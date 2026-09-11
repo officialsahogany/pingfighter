@@ -147,10 +147,10 @@ func _count_color(image: Image, region: Rect2, classifier: Callable) -> int:
 	return count
 
 
-func _is_dice_benefit_green(p: Color) -> bool:
-	# benefit (0.45, 0.95, 0.55): 녹 우세. 슬롯 카운터 청색(0.67,0.88,1.0)은
-	# g>b+0.2에서 탈락, 골드(1.0,0.84,·)는 g>r+0.2에서 탈락.
-	return p.g > 0.55 and p.g > p.r + 0.2 and p.g > p.b + 0.2
+func _is_dice_benefit_blue(p: Color) -> bool:
+	# Current presenter benefit (0.14, 0.52, 0.82): saturated blue.
+	# The pale slot counter fails b>g+0.2; gold and white also fail.
+	return p.b > 0.55 and p.b > p.r + 0.3 and p.b > p.g + 0.2
 
 
 func _is_dice_curse_red(p: Color) -> bool:
@@ -163,7 +163,7 @@ func _test_grid_renders_two_empty_and_trailing_free_cell() -> void:
 	var catalog: Object = RuntimePerkCatalog.new()
 	var state: Object = RuntimePerkState.new()
 	var levels := {
-		"item_luck": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 3)),
 		"common_bulk_up": 5,
 		"dash_lightweight": 1,
 		"dash_module_control": 1,
@@ -264,9 +264,9 @@ func _test_dice_hover_renders_right_panel_colors() -> void:
 	# 제외 — 주사위 셀의 실 아이콘 아트에 주황 픽셀이 있어 curse 판별식에
 	# 걸리는 정적 위양성이 실측됐다(제외 박스 원칙).
 	var tooltip_band := Rect2(0.0, 0.0, VIEW_SIZE.x, PANEL_RECT.position.y + 50.0)
-	var benefit_before := _count_color(image_no_hover, tooltip_band, _is_dice_benefit_green)
+	var benefit_before := _count_color(image_no_hover, tooltip_band, _is_dice_benefit_blue)
 	var curse_before := _count_color(image_no_hover, tooltip_band, _is_dice_curse_red)
-	_expect(benefit_before == 0, "without hover the dice benefit green must not appear (got %d px)" % benefit_before)
+	_expect(benefit_before == 0, "without hover the dice benefit blue must not appear (got %d px)" % benefit_before)
 	_expect(curse_before == 0, "without hover the dice curse red must not appear (got %d px)" % curse_before)
 
 	# [B] 실 hover 경로: 상태에 마우스 좌표를 실고 다시 그리면
@@ -277,9 +277,10 @@ func _test_dice_hover_renders_right_panel_colors() -> void:
 	if image_hover == null:
 		_failures.append("hover capture must produce a non-empty image")
 		return
-	var benefit_after := _count_color(image_hover, tooltip_band, _is_dice_benefit_green)
+	var benefit_after := _count_color(image_hover, tooltip_band, _is_dice_benefit_blue)
 	var curse_after := _count_color(image_hover, tooltip_band, _is_dice_curse_red)
-	_expect(benefit_after > 0, "dice hover must render benefit-green stat rows in the right panel (got 0 px)")
+	_expect(benefit_after > 0, "dice hover must render benefit-blue stat rows in the right panel (got 0 px)")
+	print("perk_status_pixels: benefit_before=%d curse_before=%d benefit_after=%d curse_after=%d" % [benefit_before, curse_before, benefit_after, curse_after])
 	_expect(curse_after > 0, "dice hover must render curse-red stat rows in the right panel (got 0 px)")
 
 

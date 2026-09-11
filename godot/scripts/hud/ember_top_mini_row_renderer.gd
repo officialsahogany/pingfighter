@@ -82,6 +82,13 @@ static func _draw_side(
 	var elapsed: float = float(envelope.get("elapsed", -1.0))
 	var strength: float = float(envelope.get("strength", 0.0))
 	var intro_elapsed: float = float(envelope.get("intro_elapsed", -1.0))
+	var pickup_elapsed: float = float(envelope.get("pickup_elapsed", -1.0))
+	var pickup_strength := 0.0
+	if pickup_elapsed >= 0.0:
+		if pickup_elapsed < Presentation.INTRO_SCALE_IN_MSEC:
+			pickup_strength = maxf(0.06, Presentation._ease(pickup_elapsed / Presentation.INTRO_SCALE_IN_MSEC))
+		else:
+			pickup_strength = clampf(1.0 - (pickup_elapsed - Presentation.INTRO_SCALE_IN_MSEC) / Presentation.INTRO_FADE_MSEC, 0.0, 1.0)
 	var final: bool = bool(payload.get("final", false))
 	var shake: float = Presentation.FINAL_SHAKE_MSEC if final else Presentation.ROUND_SHAKE_MSEC
 	var extinguish: float = Presentation.FINAL_EXTINGUISH_MSEC if final else Presentation.ROUND_EXTINGUISH_MSEC
@@ -122,11 +129,14 @@ static func _draw_side(
 			continue
 		var top: Color = core
 		var bottom: Color = halo
+		if side == "player" and pickup_elapsed >= 0.0 and slot >= int(envelope.get("pickup_from", 0)) and slot < int(envelope.get("pickup_to", 0)):
+			top = top.lerp(Color.WHITE, pickup_strength * 0.35)
+			bottom = bottom.lerp(Color.WHITE, pickup_strength * 0.35 * 0.65)
 		var alpha := 1.0
 		var size: Vector2 = quad_size
 		var rotation := 0.0
 		# 시간은 포락이 열린 때만 사용. 정지 상태는 슬롯에 상관없이 frame 0.
-		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if bool(envelope.get("animating", false)) and alive else 0
+		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if (elapsed >= 0.0 or intro_elapsed >= 0.0) and alive else 0
 		if losing and slot == event_to and alive:
 			if elapsed < shake:
 				if not reduced:

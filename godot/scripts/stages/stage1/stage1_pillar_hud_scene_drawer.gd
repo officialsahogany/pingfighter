@@ -341,12 +341,15 @@ func _draw_stage1_pillar_ui(
 			vision_ready_overrides[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = bool(
 				soul_slot_state.get("ready", false)
 			)
-			if bool(soul_slot_state.get("guardian_stowed", false)):
-				duration_pool_fill_ratios[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = clampf(
-					float(soul_slot_state.get("duration_pool_ratio", 0.0)),
-					0.0,
-					1.0
-				)
+			ui_context["duration_fill_active"] = (
+				not bool(soul_slot_state.get("guardian_stowed", false))
+				and float(soul_slot_state.get("duration_pool_ratio", 0.0)) > 0.0
+			)
+			duration_pool_fill_ratios[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = clampf(
+				float(soul_slot_state.get("duration_pool_ratio", 0.0)),
+				0.0,
+				1.0
+			)
 	ui_context["skill_cooldown_remaining_ratios"] = vision_cooldown_ratios
 	ui_context["skill_ready_overrides"] = vision_ready_overrides
 	ui_context["skill_duration_pool_fill_ratios"] = duration_pool_fill_ratios

@@ -214,6 +214,7 @@ const TOWER_SHOP_FRAME_DRAW_OP_CEILING := 180
 const CAMPFIRE_BODY_DRAW_SIZE := Vector2(190.0, 190.0)
 const CAMPFIRE_WISP_DRAW_SIZE := Vector2(72.0, 72.0)
 const CAMPFIRE_FLAME_DRAW_SIZE := Vector2(104.0, 104.0)
+const CAMPFIRE_WISP_GATHER_HEIGHT_RATIO := 0.42
 # UI-009 measured sockets in the 512px dormant-hearth source.  The dark
 # ellipse is the bowl's usable inner window; the narrow band immediately
 # below it is the painted inner rim where the flame sprite must terminate.
@@ -4456,7 +4457,7 @@ func _campfire_wisp_gather_target(
 	body_layout: Dictionary,
 	fallback: Vector2
 ) -> Vector2:
-	var anchor_value: Variant = body_layout.get("flame_anchor", fallback)
+	var anchor_value: Variant = body_layout.get("wisp_gather_target", fallback)
 	return anchor_value as Vector2 if anchor_value is Vector2 else fallback
 
 
@@ -4503,6 +4504,7 @@ func build_campfire_bitmap_layout(
 			+ CAMPFIRE_LOWER_LOG_TOP_SOURCE_Y * source_to_screen.y
 		),
 		"flame_anchor": flame_anchor,
+		"wisp_gather_target": flame_anchor - Vector2(0.0, flame_size.y * CAMPFIRE_WISP_GATHER_HEIGHT_RATIO),
 		"flame_draw_rect": Rect2(
 			Vector2(flame_anchor.x - flame_size.x * 0.5, flame_anchor.y - flame_size.y),
 			flame_size

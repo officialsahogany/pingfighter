@@ -73,7 +73,7 @@ class TransitionFixture:
 	extends "res://scripts/core/battle_scene_match_event_driver.gd"
 	# Replace heavyweight asset/weather resets only. The production work-step
 	# still installs the next encounter's ember goals after the score reset.
-	func begin_tower_boss_transition(owner: Object, registry: Object, encounter: Dictionary) -> bool:
+	func begin_tower_boss_transition(owner: Object, registry: Object, encounter: Dictionary, _resume_gauntlet_plan: Dictionary = {}) -> bool:
 		_tower_transition_encounter = encounter
 		_stage_transition_loading_work_step = 2
 		_run_stage_transition_loading_work_step(owner, registry, int(encounter.stage))

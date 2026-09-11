@@ -72,8 +72,8 @@ RIFF 크기 필드는 6개 모두 파일 길이와 일치. 문제는 트레일�
 `gameplay_loop_audio_cleanup.gd` STOP_METHODS 등록).
 
 ### S2 — 샘터 "손바닥을 대본다" (원문 2)
-`begin_guardian_spring_ritual` 이 palm 으로 시작하는 순간 `play_tower_spring_palm_touch()`. 12초 소스는 의식 bed 로 ASCEND→REVEAL→
-CONFIRM 대기까지 흐르게 두고, **아니오/ESC/모달 종료/라운드 리셋**에서 정지(STOP_METHODS 등록, GRT-034). prayer(기도)에는 재생하지
+`begin_guardian_spring_ritual` 이 palm 으로 시작하는 순간 `play_tower_spring_palm_touch()`. 12초 소스는 **1회 재생**하고 CONFIRM 대기에서 반복하지 않는다(피드백24 B3).
+**아니오/ESC/모달 종료/라운드 리셋**에서 조기 정지(STOP_METHODS 등록, GRT-034). prayer(기도)에는 재생하지
 않는다. 오디오 객체는 수련 프레젠테이션과 같은 방식으로 주입(`node_modal_state.configure_*(…, audio)`, `flow_node_progress:963` 패턴).
 
 ### S3 — "초식을 배우시겠습니까?" 예 (원문 3)

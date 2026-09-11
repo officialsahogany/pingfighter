@@ -64,6 +64,12 @@ func _run() -> void:
 		OS.get_environment(OFFSET_COPY_ENV).strip_edges() == "1"
 	)
 	var renderer: Object = TowerAscentFlowRenderer.new()
+	if OS.get_environment("FEEDBACK24_B_REVERSE") == "B2":
+		var copy := GDScript.new()
+		copy.source_code = FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd").replace(
+			"CAMPFIRE_WISP_GATHER_HEIGHT_RATIO := 0.42", "CAMPFIRE_WISP_GATHER_HEIGHT_RATIO := 0.0")
+		assert(copy.reload() == OK)
+		renderer = copy.new()
 	if use_offset_copy:
 		renderer = OffsetCampfireRenderer.new()
 	await _build_surface(renderer, bundle)
@@ -94,10 +100,12 @@ func _run() -> void:
 	)
 	var bloom_anchor: Vector2 = bloom_receipt.get("flame_anchor", Vector2.INF)
 	var flame_rect: Rect2 = bloom_receipt.get("flame_draw_rect", Rect2())
-	var target_distance := gather_target.distance_to(bloom_anchor)
+	var gather_flame_rect: Rect2 = gather_receipt.get("flame_draw_rect", Rect2())
+	var expected_target := bloom_anchor - Vector2(0.0, gather_flame_rect.size.y * 0.42)
+	var target_distance := gather_target.distance_to(expected_target)
 	_expect(
 		target_distance <= 0.01,
-		"Feedback20 DG gather target must equal the bloom flame anchor; distance=%.3fpx"
+		"Feedback24 B2 gather target must be 42 percent of flame height above the anchor; distance=%.3fpx"
 		% target_distance
 	)
 	_expect(
@@ -124,7 +132,7 @@ func _run() -> void:
 		if not (position_value is Vector2):
 			_expect(false, "Feedback20 DG wisp receipt positions must be Vector2")
 			continue
-		var distance := (position_value as Vector2).distance_to(bloom_anchor)
+		var distance := (position_value as Vector2).distance_to(expected_target)
 		max_wisp_distance = maxf(max_wisp_distance, distance)
 		_expect(
 			distance <= MAX_ANCHOR_DISTANCE_PX,

@@ -323,6 +323,15 @@ func _verify_lifecycle_and_ctrl_use_the_same_boundary() -> void:
 	_expect(_guardian_transition_mode(ready_runtime) == "summon", "Ctrl at raw 30.000 percent must start the summon lifecycle")
 	ready_runtime.update(0.60, ready_owner, ready_registry)
 	_expect(not ready_runtime.is_guardian_stowed(), "raw 30.000 percent must complete the real resummon lifecycle")
+	var active_context := _capture_production_soul_slot_context(ready_runtime, ready_registry)
+	var active_ratios: Dictionary = active_context.get("skill_duration_pool_fill_ratios", {})
+	_expect(active_ratios.has(SOUL_SUMMON_ART_ID), "B4 summoned guardian must publish duration fill")
+	_expect(bool(active_context.get("duration_fill_active", false)), "B4 summoned guardian must use bright base")
+	var before_ratio := float(active_ratios.get(SOUL_SUMMON_ART_ID, -1.0))
+	ready_runtime.update(1.0, ready_owner, ready_registry)
+	var drained_context := _capture_production_soul_slot_context(ready_runtime, ready_registry)
+	var drained_ratios: Dictionary = drained_context.get("skill_duration_pool_fill_ratios", {})
+	_expect(float(drained_ratios.get(SOUL_SUMMON_ART_ID, -1.0)) < before_ratio, "B4 active duration fill must decrease on production drain")
 	_cleanup_runtime(ready_runtime)
 
 
@@ -562,7 +571,14 @@ func _capture_production_soul_slot_context(runtime: Object, registry: Object) ->
 	registry.instances["stage1_pillar_ui_renderer"] = capture
 	registry.instances["smasher_skill_config"] = FakeSkillConfig.new()
 	registry.instances["lingpet_egg_runtime"] = runtime
-	var drawer := Stage1PillarHudSceneDrawer.new()
+	var drawer: Object = Stage1PillarHudSceneDrawer.new()
+	if OS.get_environment("FEEDBACK24_B_REVERSE") == "B4":
+		var copy := GDScript.new()
+		copy.source_code = FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd").replace(
+			'ui_context["skill_duration_pool_fill_ratios"] = duration_pool_fill_ratios',
+			'ui_context["skill_duration_pool_fill_ratios"] = {} if bool(ui_context.get("duration_fill_active", false)) else duration_pool_fill_ratios')
+		assert(copy.reload() == OK)
+		drawer = copy.new()
 	drawer._draw_stage1_pillar_ui(
 		null,
 		{

@@ -89,6 +89,7 @@ func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 		"skill_colors": skill_config_snapshot.get("skill_colors", {}),
 		"cooldown_seconds": skill_config_snapshot.get("cooldown_seconds", {}),
 		"skill_ready_overrides": context.get("skill_ready_overrides", {}),
+		"duration_fill_active": bool(context.get("duration_fill_active", false)),
 		"skill_cooldown_remaining_ratios": context.get(
 			"skill_cooldown_remaining_ratios",
 			{}

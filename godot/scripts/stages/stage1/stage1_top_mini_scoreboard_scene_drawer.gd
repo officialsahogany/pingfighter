@@ -52,6 +52,12 @@ func _should_show_top_mini_scoreboard(registry: Object) -> bool:
 	# common_shell fixture도 같은 모달 경계를 따르므로 미래/호환 폴백 누수를 막는다.
 	if registry == null or not registry.has_method("get_cached_instance"):
 		return true
+	var victory_loot: Object = registry.get_cached_instance("victory_loot_phase_state")
+	if victory_loot != null and victory_loot.has_method("is_reward_pick_active") and bool(victory_loot.is_reward_pick_active()):
+		return false
+	var perk_state: Object = registry.get_cached_instance("runtime_perk_state")
+	if perk_state != null and perk_state.has_method("is_choice_active") and bool(perk_state.is_choice_active()):
+		return false
 	var flow_owner: Object = registry.get_cached_instance("tower_ascent_flow_owner")
 	if flow_owner == null or not flow_owner.has_method("is_active") or not flow_owner.has_method("get_phase_name"):
 		return true

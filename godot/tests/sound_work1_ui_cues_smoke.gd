@@ -138,9 +138,9 @@ func _verify_registration_and_players() -> void:
 		_expect(catalog.get_sfx_bus_players().has(player), "SFX projection missing " + cue)
 	var palm := catalog.get_player("tower_spring_palm_touch")
 	if palm != null and palm.stream is AudioStreamWAV:
-		_expect(palm.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "palm must loop through unbounded confirmation")
+		_expect(palm.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "palm must play once through confirmation")
 		var cached := Loader.get_cached_audio_stream(str(catalog.get_spec("tower_spring_palm_touch").path)) as AudioStreamWAV
-		_expect(cached != palm.stream and cached.loop_mode == AudioStreamWAV.LOOP_DISABLED, "loop mutation must preserve shared cached source")
+		_expect(cached.loop_mode == AudioStreamWAV.LOOP_DISABLED, "one-shot palm must preserve shared cached source")
 	var audio := GameAudio.new()
 	audio.game_ui_feedback_audio = catalog
 	audio._ensure_audio_bus(GameAudio.SFX_BUS_NAME)

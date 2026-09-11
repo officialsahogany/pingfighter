@@ -140,19 +140,22 @@ class ProbeSlotRenderer:
 		_icon_texture: Texture2D,
 		texture_rect: Rect2,
 		modulate: Color,
-		duration_fill_ratio: float
+		duration_fill_ratio: float,
+		duration_fill_active: bool = false
 	) -> void:
 		icon_calls.append({
 			"center": texture_rect.get_center(),
 			"rect": texture_rect,
 			"modulate": modulate,
 			"fill_ratio": duration_fill_ratio,
+			"fill_active": duration_fill_active,
 		})
 
 
 func _init() -> void:
 	_verify_stowed_runtime_recovery_reaches_the_production_hud()
 	_verify_slot_one_two_parity_and_bottom_up_geometry()
+	_verify_active_fill_has_bright_base_without_ready_glow()
 	_verify_source_owner_and_visible_not_live_contract()
 
 	if _failures.is_empty():
@@ -188,8 +191,8 @@ func _verify_stowed_runtime_recovery_reaches_the_production_hud() -> void:
 		summoned_context.get("skill_duration_pool_fill_ratios", {})
 	)
 	_expect(
-		not summoned_fill_ratios.has(SOUL_SUMMON_ART_ID),
-		"summoned guardian must remove the inactive-only Soul duration fill"
+		summoned_fill_ratios.has(SOUL_SUMMON_ART_ID) and bool(summoned_context.get("duration_fill_active", false)),
+		"B4 summoned guardian must retain the live duration fill with an active base"
 	)
 	_cleanup_runtime(runtime)
 
@@ -317,6 +320,20 @@ func _assert_single_fill_call(rendered: Dictionary, expected_center: Vector2, la
 			(cooldown.calls[0].get("center", Vector2.ZERO) as Vector2).distance_to(expected_center) <= EPSILON,
 			"%s generic cooldown ring must follow the same slot center" % label
 		)
+
+
+func _verify_active_fill_has_bright_base_without_ready_glow() -> void:
+	var context := _build_slot_context([SOUL_SUMMON_ART_ID], 0.6, 0.0, true)
+	context["duration_fill_active"] = true
+	var result := _render_slot_context(context, [Vector2(80.0, 90.0)])
+	var renderer: ProbeSlotRenderer = result.renderer
+	var socket: FakeSocketRenderer = result.socket
+	_expect(renderer.icon_calls.size() == 1, "B4 active icon keeps a single texture branch")
+	if renderer.icon_calls.size() == 1:
+		_expect(renderer.icon_calls[0].modulate == Color.WHITE, "B4 active icon base is bright")
+		_expect(bool(renderer.icon_calls[0].fill_active), "B4 active shadow reaches texture renderer")
+		_expect(_is_close(float(renderer.icon_calls[0].fill_ratio), 0.6), "B4 active shadow uses remaining life")
+	_expect(socket.ready_glow_centers.is_empty(), "B4 active icon never draws the stowed readiness glow")
 
 
 func _verify_source_owner_and_visible_not_live_contract() -> void:

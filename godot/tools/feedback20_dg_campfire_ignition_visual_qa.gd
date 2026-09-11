@@ -127,6 +127,8 @@ func _run() -> void:
 		Vector2.INF
 	)
 	var bloom_anchor: Vector2 = bloom_receipt.get("flame_anchor", Vector2.INF)
+	var gather_flame_rect: Rect2 = gather_receipt.get("flame_draw_rect", Rect2())
+	var expected_target := bloom_anchor - Vector2(0.0, gather_flame_rect.size.y * 0.42)
 	var wisp_positions_value: Variant = gather_receipt.get("wisp_positions", [])
 	var wisp_positions: Array = (
 		wisp_positions_value as Array
@@ -138,18 +140,18 @@ func _run() -> void:
 		if position_value is Vector2:
 			max_wisp_distance = maxf(
 				max_wisp_distance,
-				(position_value as Vector2).distance_to(bloom_anchor)
+				(position_value as Vector2).distance_to(expected_target)
 			)
 	if (
 		wisp_positions.size() != 3
-		or gather_target.distance_to(bloom_anchor) > 0.01
+		or gather_target.distance_to(expected_target) > 0.01
 		or max_wisp_distance > MAX_ANCHOR_DISTANCE_PX
 	):
 		_fail(
 			"Feedback20 DG Vulkan receipt seal failed: wisps=%d target=%.3fpx max=%.3fpx"
 			% [
 				wisp_positions.size(),
-				gather_target.distance_to(bloom_anchor),
+				gather_target.distance_to(expected_target),
 				max_wisp_distance,
 			]
 		)

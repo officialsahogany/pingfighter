@@ -75,6 +75,7 @@ func draw(
 
 	for i in range(equipped_count):
 		var skill_name: String = str(equipped_skills[i])
+		var duration_fill_active: bool = skill_name == SOUL_SUMMON_ART_ID and bool(context.get("duration_fill_active", false))
 		var slot_pos: Vector2 = positions[i]
 		var skill_color: Color = skill_colors.get(skill_name, Color.WHITE)
 		var cooldown_ratio: float = _get_cooldown_remaining(skill_state, skill_name, time_now, cooldown_seconds, context)
@@ -83,6 +84,7 @@ func draw(
 			special_gauge >= float(skill_costs.get(skill_name, 0.0))
 			and not is_on_cooldown
 			and _is_activation_condition_met(skill_name, context)
+			and not duration_fill_active
 		)
 
 		var activation_elapsed: int = _update_activation_state(skill_state, skill_name, is_active, time_now)
@@ -130,7 +132,7 @@ func draw(
 				# The guardian body is hidden while stowed, but its duration owner is
 				# still live. Keep the full icon dim and reveal the real recovered pool
 				# from bottom to top; the existing ready glow marks the 30% Ctrl gate.
-				modulate = STOWED_DURATION_ICON_MODULATE
+				modulate = Color.WHITE if duration_fill_active else STOWED_DURATION_ICON_MODULATE
 			else:
 				modulate = Color.WHITE if is_active else Color(0.45, 0.45, 0.45, 0.78)
 			var texture_size: float = icon_size + TEXTURE_ORB_EDGE_FILL_EXTRA * scale_factor
@@ -143,7 +145,8 @@ func draw(
 				icon_texture,
 				texture_rect,
 				modulate,
-				duration_fill_ratio
+				duration_fill_ratio,
+				duration_fill_active
 			)
 		else:
 			symbol_renderer.draw(canvas, slot_pos, icon_radius, skill_name, skill_color, is_active)
@@ -164,23 +167,34 @@ func _draw_skill_icon_texture(
 	icon_texture: Texture2D,
 	texture_rect: Rect2,
 	modulate: Color,
-	duration_fill_ratio: float
+	duration_fill_ratio: float,
+	duration_fill_active: bool = false
 ) -> void:
 	canvas.draw_texture_rect(icon_texture, texture_rect, false, modulate)
-	if duration_fill_ratio <= 0.0:
+	var overlay_ratio: float = 1.0 - duration_fill_ratio if duration_fill_active else duration_fill_ratio
+	if overlay_ratio <= 0.0:
 		return
 	var fill_rects := build_bottom_up_fill_rects(
 		texture_rect,
 		icon_texture.get_size(),
-		duration_fill_ratio
+		overlay_ratio
 	)
 	if fill_rects.is_empty():
 		return
+	if duration_fill_active:
+		# Active life remains bright below the depleted top shadow. Reuse the
+		# same region draw as the stowed bottom-up recovery fill.
+		var destination: Rect2 = fill_rects.destination
+		var source: Rect2 = fill_rects.source
+		destination.position.y = texture_rect.position.y
+		source.position.y = 0.0
+		fill_rects.destination = destination
+		fill_rects.source = source
 	canvas.draw_texture_rect_region(
 		icon_texture,
 		fill_rects.get("destination", Rect2()),
 		fill_rects.get("source", Rect2()),
-		Color.WHITE
+		STOWED_DURATION_ICON_MODULATE if duration_fill_active else Color.WHITE
 	)
 
 

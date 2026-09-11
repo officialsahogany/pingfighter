@@ -817,6 +817,9 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 		match pickup_kind:
 			TowerAscentRoutePickupState.KIND_EMBER:
 				_run_state.apply_ember_delta(1, "pickup")
+				var ember_projection := _get_registry_instance(_active_registry, "ember_run_life_state")
+				if ember_projection != null:
+					ember_projection.sync()
 				accepted = true
 			TowerAscentRoutePickupState.KIND_GOLD:
 				var gold_result: Variant = call("collect_gold", awarded_amount)

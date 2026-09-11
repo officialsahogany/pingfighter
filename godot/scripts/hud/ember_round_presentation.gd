@@ -97,6 +97,10 @@ static var _last_draw_count := 0
 static var _row_envelope: Dictionary = {}
 static var _last_display_player := -1
 static var _last_display_boss := -1
+static var _pickup_started_msec := -1
+static var _pickup_seen_event: Dictionary = {}
+static var _pickup_from := 0
+static var _pickup_to := 0
 # 정리 시각 유예. 득점 경계에서는 clear() 와 배치 1 의 새 이벤트 게시가 같은 물리
 # 틱 안에서 순서가 갈릴 수 있다(이벤트 msec 이 clear 보다 몇 ms 이를 수 있다).
 # 유예보다 오래된 이벤트만 "이전 전투의 잔재"로 보고 버린다.
@@ -160,6 +164,10 @@ static func clear(now_msec: int = -1) -> void:
 	_row_envelope = {}
 	_last_display_player = -1
 	_last_display_boss = -1
+	_pickup_started_msec = -1
+	_pickup_seen_event = {}
+	_pickup_from = 0
+	_pickup_to = 0
 
 
 static func get_last_draw_count() -> int:
@@ -224,6 +232,10 @@ static func update_presentation(deps: Dictionary, now_msec: int = -1) -> void:
 	var waiting: bool = _is_waiting_for_serve(deps)
 	_ingest_banner(state, now, waiting)
 	var strength: float = _resolve_envelope(now)
+	var pickup_elapsed: float = float(now - _pickup_started_msec) if _pickup_started_msec >= 0 else -1.0
+	if pickup_elapsed >= INTRO_SCALE_IN_MSEC + INTRO_FADE_MSEC:
+		_pickup_started_msec = -1
+		pickup_elapsed = -1.0
 	var animating: bool = strength > 0.0 and (waiting or is_final_extinguish_running(now))
 	var elapsed: float = float(now - _round_started_msec) if animating and _round_started_msec >= 0 else -1.0
 	var intro_elapsed: float = float(now - _intro_started_msec) if animating and _intro_started_msec >= 0 else -1.0
@@ -231,7 +243,8 @@ static func update_presentation(deps: Dictionary, now_msec: int = -1) -> void:
 	_last_display_boss = _resolve_display_number(state, SIDE_BOSS, elapsed)
 	_row_envelope = {
 		"strength": strength if animating else 0.0,
-		"elapsed": elapsed, "intro_elapsed": intro_elapsed, "animating": animating,
+		"elapsed": elapsed, "intro_elapsed": intro_elapsed, "animating": animating or pickup_elapsed >= 0.0,
+		"pickup_elapsed": pickup_elapsed, "pickup_from": _pickup_from, "pickup_to": _pickup_to,
 		"player_display": _last_display_player, "boss_display": _last_display_boss,
 	}
 
@@ -290,6 +303,24 @@ static func _ingest_round(state: Object, now: int) -> void:
 	if not (event_value is Dictionary):
 		return
 	var event: Dictionary = event_value
+	if str(event.get("kind", "")) == "pickup":
+		var pickup_msec: int = int(event.get("msec", -1))
+		if event == _pickup_seen_event or pickup_msec <= 0:
+			return
+		_pickup_seen_event = event
+		if _cleared_at_msec >= 0 and pickup_msec < _cleared_at_msec - CLEAR_GRACE_MSEC:
+			return
+		var from_value: int = int(event.get("from", 0))
+		var to_value: int = int(event.get("to", 0))
+		if to_value > from_value:
+			var relight_running: bool = (
+				_pickup_started_msec >= 0
+				and now - _pickup_started_msec < INTRO_SCALE_IN_MSEC + INTRO_FADE_MSEC
+			)
+			_pickup_from = mini(_pickup_from, from_value) if relight_running else from_value
+			_pickup_to = to_value
+			_pickup_started_msec = mini(pickup_msec, now)
+		return
 	if str(event.get("kind", "")) != KIND_ROUND:
 		return
 	var event_msec: int = int(event.get("msec", -1))

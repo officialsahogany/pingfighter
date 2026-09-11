@@ -19,7 +19,7 @@ const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "towe
 const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
 const CUE_SPECS := {
 	"ui_overtime_notice": {"player_name": "UiOvertimeNoticeSfx", "path": "res://assets/sounds/ui_overtime_notice.wav", "gain_db": -2.0},
-	"tower_spring_palm_touch": {"player_name": "TowerSpringPalmTouchSfx", "path": "res://assets/sounds/tower_spring_palm_touch.wav", "gain_db": -6.0, "loop": true},
+	"tower_spring_palm_touch": {"player_name": "TowerSpringPalmTouchSfx", "path": "res://assets/sounds/tower_spring_palm_touch.wav", "gain_db": -6.0},
 	"tower_spring_chosik_learn": {"player_name": "TowerSpringChosikLearnSfx", "path": "res://assets/sounds/tower_spring_chosik_learn.wav", "gain_db": -4.0},
 	"ui_card_select": {"player_name": "UiCardSelectSfx", "path": "res://assets/sounds/ui_card_select.wav", "gain_db": -7.0},
 	"ui_button_hover": {"player_name": "UiButtonHoverSfx", "path": "res://assets/sounds/ui_button_hover.wav", "gain_db": -14.0},
