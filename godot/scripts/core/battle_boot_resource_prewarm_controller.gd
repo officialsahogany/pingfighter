@@ -23,6 +23,7 @@ const EmberPresentationTextureCache := preload(
 	"res://scripts/hud/ember_presentation_texture_cache.gd"
 )
 const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
+const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const PerkFusionReverbTextureCache := preload(
 	"res://scripts/characters/perk_fusion_reverb_texture_cache.gd"
 )
@@ -564,9 +565,6 @@ func _run_stage_runtime_prewarm_step(
 ) -> bool:
 	match step_index:
 		0:
-			var pillar_ui: Object = _get_module(module_getter, "stage1_pillar_ui_renderer")
-			if owner is CanvasItem and pillar_ui != null:
-				pillar_ui.prepare_retained_hud(owner)
 			var weather_renderer: Object = _get_module(module_getter, "weather_event_renderer")
 			if weather_renderer != null and weather_renderer.has_method("prewarm_assets_step"):
 				return bool(weather_renderer.prewarm_assets_step())
@@ -1843,6 +1841,10 @@ func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
 		stage_runtime_prewarm_detail_label = "ember_presentation_pieces"
 		return false
 	EmberRoundPresentation.prewarm_banner_chrome()
+	# 상단 띠 "지도 M" 힌트 아이콘(GRT-063 전투 쪽 소유자, 256px 한 장 = 한 스텝).
+	if not EmberTopBarMapHint.prewarm_step():
+		stage_runtime_prewarm_detail_label = "top_bar_map_hint"
+		return false
 	if not PerkFusionSpellbreakerWardTextureCache.prewarm_step():
 		stage_runtime_prewarm_detail_label = "spellbreaker_ward_pieces"
 		return false

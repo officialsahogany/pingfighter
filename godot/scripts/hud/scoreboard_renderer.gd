@@ -6,6 +6,7 @@ const ScoreboardOverlayRenderer := preload("res://scripts/hud/scoreboard_overlay
 const ScoreboardTopMiniRenderer := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
 const ScoreboardTopMiniRetainedHost := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
 const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
+const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 
 const TOP_MINI_RETAINED_HOST_NAME := "TopMiniScoreboardRetainedHost"
 
@@ -151,6 +152,7 @@ func _build_top_mini_state_key(
 		texture_ready,
 		legacy_ready,
 		chrome_ready, bool(chrome.get("left_plaque_visible", false)), bool(chrome.get("right_plaque_visible", false)),
+		EmberTopBarMapHint.is_enabled(),
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),
 		currency.get("top_bar_currency_divider_x", 0.0),

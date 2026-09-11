@@ -7,12 +7,14 @@ const ScoreboardTopMiniDeuceRenderer := preload("res://scripts/hud/scoreboard_to
 const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
 
 const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const TopBar := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 
 const BOARD_ASPECT := 3.585
 
 var last_ember_row_draw_count := 0
 var last_top_bar_draw_count := 0
+var last_map_hint_draw_count := 0
 
 var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
@@ -62,6 +64,7 @@ func draw(
 ) -> void:
 	last_ember_row_draw_count = 0
 	last_top_bar_draw_count = 0
+	last_map_hint_draw_count = 0
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -86,6 +89,8 @@ func draw(
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
 		if bool(chrome.left_plaque_visible) and currency_renderer != null:
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
+		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
+		last_map_hint_draw_count = EmberTopBarMapHint.draw(canvas, chrome, stakes.get("top_bar_hud_rects", {}))
 	if bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})
 		if not chrome.is_empty():

@@ -10,6 +10,7 @@ const Host := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
 const Cache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
+const MapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
@@ -121,6 +122,8 @@ func _run() -> void:
 	root.content_scale_size = Vector2i(size)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	Cache.prewarm()
+	# 명판 왼쪽 "지도 M" 힌트 아이콘(부트 소유자와 같은 순서: 불씨 조각 뒤).
+	MapHint.prewarm()
 	Presentation.prewarm_banner_chrome()
 	for path: String in [Paths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH,
 		Paths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH,
