@@ -148,7 +148,10 @@ func _verify_rev1(hud: Object, fixture: Object) -> void:
 		var after: float = before if chrome.right_plaque_visible else 0.0
 		check(before > 0.0, "R2 fixture reproduces old overlap " + str(size))
 		check(after == 0.0, "R2 visible boss overlap must be zero " + str(size))
-		check(chrome.regions.size() == 4 and chrome.left_plaque_visible, "R2 right-only suppression preserves left plaque and rail")
+		check(chrome.regions.size() == 5 and chrome.left_plaque_visible and chrome.right_cap_visible, "R2 right-only suppression keeps left plaque, rail, and closes the right end with a cap")
+		check(not chrome.left_cap_visible, "V3 no left cap while the left plaque is visible")
+		check(absf(chrome.right_cap_rect.end.x - (game.game_offset.x + game.game_size.x)) < 0.01, "V3 right end cap ends exactly at the playfield edge " + str(size))
+		check(not chrome.right_cap_rect.intersects(orb), "V3 right end cap never touches the boss orb " + str(size))
 		for maximum: int in [7, 12]:
 			var payload := {"player_max": maximum, "player_current": maximum, "top_bar_layout": chrome}
 			var row: Dictionary = Row.build_side_layout(chrome.board_rect, game.render_scale, game.game_offset, game.game_size, payload, "player")
