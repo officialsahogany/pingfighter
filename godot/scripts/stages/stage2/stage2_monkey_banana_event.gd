@@ -94,7 +94,13 @@ const GOLDEN_BURST_COLORS := [
 	Color(1.0, 0.92, 0.55, 1.0),
 ]
 
+# Three independent streams: ng drives event timing, monkey side and the
+# banana target (the authoritative gameplay sequence); golden_rng decides
+# the golden roll; presentation_rng feeds burst particles. Neither the golden
+# roll nor a presentation change may shift the target sequence for a seed.
 var rng := RandomNumberGenerator.new()
+var golden_rng := RandomNumberGenerator.new()
+var presentation_rng := RandomNumberGenerator.new()
 var event_timer := 0.0
 var next_event_time := 0.0
 var active_monkeys: Array = []
@@ -123,6 +129,8 @@ var _prewarm_step_index := 0
 
 func _init() -> void:
 	rng.randomize()
+	golden_rng.randomize()
+	presentation_rng.randomize()
 	next_event_time = rng.randf_range(FIRST_EVENT_MIN_SEC, FIRST_EVENT_MAX_SEC)
 
 
@@ -422,10 +430,10 @@ func _throw_banana(monkey: Dictionary, deps: Dictionary) -> void:
 		audio.play_banana_throw()
 
 
-# Rolled once per throw, after the target roll so the existing target RNG
-# sequence is untouched for a given seed.
+# Rolled once per throw on its own stream so the gameplay target sequence for
+# a given seed is identical with or without the golden outcome.
 func _roll_golden_banana() -> bool:
-	return rng.randf() < GOLDEN_BANANA_PROBABILITY
+	return golden_rng.randf() < GOLDEN_BANANA_PROBABILITY
 
 
 func _update_bananas(delta: float, context: Dictionary, deps: Dictionary) -> void:
@@ -553,12 +561,12 @@ func _trigger_banana_burst(banana: Dictionary) -> void:
 	var golden: bool = bool(banana.get("golden", false))
 	var origin: Vector2 = _get_vector2(banana.get("position", Vector2.ZERO), Vector2.ZERO)
 	banana["burst_origin"] = origin
-	var count: int = rng.randi_range(16, 20) if golden else rng.randi_range(12, 16)
+	var count: int = presentation_rng.randi_range(16, 20) if golden else presentation_rng.randi_range(12, 16)
 	banana["particles"] = Stage2MonkeyBananaPayloadFactory.build_burst_particles(
 		origin,
 		count,
 		GOLDEN_BURST_COLORS if golden else BURST_COLORS,
-		rng
+		presentation_rng
 	)
 
 

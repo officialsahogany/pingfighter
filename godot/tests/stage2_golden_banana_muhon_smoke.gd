@@ -12,6 +12,8 @@ const Stage2PillarBackground := preload("res://scripts/stages/stage2/stage2_pill
 const EVENT_MODULE_KEY := "stage2_monkey_banana_event"
 const ROLL_TRIALS := 400
 const ROLL_SEED := 20260912
+const TARGET_SEED := 20260912
+const SEQUENCE_THROWS := 12
 
 
 class FakeAudio:
@@ -50,6 +52,8 @@ func _init() -> void:
 	var event: Object = _instantiate_registered_event()
 	if event != null:
 		_verify_release_roll_distribution(event)
+		_verify_golden_roll_keeps_target_sequence(event)
+		_verify_presentation_does_not_touch_gameplay_rng(event)
 		_verify_golden_presentation_state_advances(event)
 		_verify_player_stomp_drops_one_muhon(event)
 		_verify_boss_stomp_drops_one_muhon(event)
@@ -87,7 +91,8 @@ func _verify_release_roll_distribution(event: Object) -> void:
 	_expect(is_equal_approx(float(snapshot.get("golden_banana_probability", 0.0)), 0.5), "debug snapshot should publish the golden roll probability")
 
 	event.rng.seed = ROLL_SEED
-	var monkey := {"position": Vector2(300.0, 300.0), "side": "left", "facing_right": true}
+	event.golden_rng.seed = ROLL_SEED
+	var monkey := _build_monkey_fixture()
 	var golden_count := 0
 	var plain_count := 0
 	for _trial in range(ROLL_TRIALS):
@@ -107,6 +112,81 @@ func _verify_release_roll_distribution(event: Object) -> void:
 		golden_ratio >= 0.40 and golden_ratio <= 0.60,
 		"seeded golden ratio should sit near 50%% (got %d / %d)" % [golden_count, ROLL_TRIALS]
 	)
+	event.reset()
+
+
+# The gameplay stream (`rng`) must produce the exact same target sequence for
+# a seed regardless of the golden outcomes: two runs with different golden
+# streams, plus an independent replica of the pre-golden consumption pattern
+# (one randf for the player/boss pick, one randf_range for x per throw).
+func _verify_golden_roll_keeps_target_sequence(event: Object) -> void:
+	var reference := RandomNumberGenerator.new()
+	reference.seed = TARGET_SEED
+	var expected_targets: Array[Vector2] = []
+	for _throw in range(SEQUENCE_THROWS):
+		var target_player: bool = reference.randf() < float(event.PLAYER_TARGET_PROBABILITY)
+		var target_x: float = reference.randf_range(30.0, float(event.WIDTH) - 30.0)
+		expected_targets.append(Vector2(target_x, 700.0 if target_player else 50.0))
+
+	var golden_patterns: Array = []
+	for golden_seed in [11, 97]:
+		event.reset()
+		event.rng.seed = TARGET_SEED
+		event.golden_rng.seed = golden_seed
+		var monkey := _build_monkey_fixture()
+		for _throw in range(SEQUENCE_THROWS):
+			event._throw_banana(monkey, {})
+		var pattern: Array[bool] = []
+		for index in range(SEQUENCE_THROWS):
+			var banana: Dictionary = event.bananas[index]
+			pattern.append(bool(banana.get("golden", false)))
+			_expect(
+				_as_vector2(banana.get("target", Vector2.ZERO)).is_equal_approx(expected_targets[index]),
+				"throw %d target must match the pre-golden gameplay sequence (golden seed %d)" % [index, golden_seed]
+			)
+		golden_patterns.append(pattern)
+	_expect(golden_patterns[0] != golden_patterns[1], "different golden streams should yield different golden patterns (non-vacuous)")
+	event.reset()
+
+
+# Burst particles are presentation: a golden burst (16-20 particles) and a
+# plain burst (12-16) must leave the next throw targets identical to the
+# untouched gameplay sequence.
+func _verify_presentation_does_not_touch_gameplay_rng(event: Object) -> void:
+	var reference := RandomNumberGenerator.new()
+	reference.seed = TARGET_SEED
+	var expected_targets: Array[Vector2] = []
+	for _throw in range(SEQUENCE_THROWS):
+		var target_player: bool = reference.randf() < float(event.PLAYER_TARGET_PROBABILITY)
+		var target_x: float = reference.randf_range(30.0, float(event.WIDTH) - 30.0)
+		expected_targets.append(Vector2(target_x, 700.0 if target_player else 50.0))
+
+	var particle_counts: Array[int] = []
+	for golden in [true, false]:
+		event.reset()
+		event.rng.seed = TARGET_SEED
+		event.golden_rng.seed = 5
+		event.presentation_rng.seed = 5
+		var context := _build_context()
+		var controller := BattleEffectsUpdateController.new()
+		var audio := FakeAudio.new()
+		var background := FakeStageBackground.new()
+		event.debug_spawn_landed_banana(Vector2(320.0, 700.0), true, golden)
+		_step(controller, event, 0.0, context, audio, background)
+		var burst: Dictionary = event.bananas[0]
+		_expect(str(burst.get("state", "")) == "bursting", "presentation leg should burst the stomped banana")
+		particle_counts.append((burst.get("particles", []) as Array).size())
+		var monkey := _build_monkey_fixture()
+		for _throw in range(SEQUENCE_THROWS):
+			event._throw_banana(monkey, {})
+		for index in range(SEQUENCE_THROWS):
+			var banana: Dictionary = event.bananas[1 + index]
+			_expect(
+				_as_vector2(banana.get("target", Vector2.ZERO)).is_equal_approx(expected_targets[index]),
+				"throw %d after a %s burst must match the untouched gameplay sequence" % [index, "golden" if golden else "plain"]
+			)
+	_expect(particle_counts[0] >= 16 and particle_counts[0] <= 20, "golden burst should draw its count from the 16-20 presentation range")
+	_expect(particle_counts[1] >= 12 and particle_counts[1] <= 16, "plain burst should draw its count from the 12-16 presentation range")
 	event.reset()
 
 
@@ -252,6 +332,10 @@ func _build_context() -> Dictionary:
 		"special_gauge": 0.0,
 		"ball_active": true,
 	}
+
+
+func _build_monkey_fixture() -> Dictionary:
+	return {"position": Vector2(300.0, 300.0), "side": "left", "facing_right": true}
 
 
 func _build_noncolliding_context() -> Dictionary:
