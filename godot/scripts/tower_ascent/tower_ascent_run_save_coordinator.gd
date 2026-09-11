@@ -3,6 +3,7 @@ extends Node
 const Job := preload("res://scripts/tower_ascent/tower_ascent_run_save_async_job.gd")
 const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
 const Receipt := preload("res://scripts/tower_ascent/tower_ascent_run_save_receipt.gd")
+const CaptureBudget := preload("res://scripts/tower_ascent/tower_combat_capture_budget.gd")
 const DEFAULT_SAVE_PATH := "user://tower_run_save.cfg"
 const DRAIN_TIMEOUT_MSEC := 4000
 const RECEIPT_HISTORY_LIMIT := 256
@@ -62,7 +63,17 @@ func _flush_combat_capture(for_shutdown: bool = false) -> void:
 	if not for_shutdown and Engine.get_process_frames() <= _combat_capture_frame: return
 	var capture := _combat_capture
 	_combat_capture = null # Callback may submit; it cannot cancel itself.
-	capture.capture_deferred()
+	var logger: Object = capture.get_capture_perf_logger() if capture.has_method("get_capture_perf_logger") else null
+	var started := int(logger.begin_sample()) if logger != null else 0
+	var complete := true
+	if capture.has_method("advance_deferred_capture"):
+		complete = bool(capture.advance_deferred_capture(for_shutdown))
+	else:
+		capture.capture_deferred()
+	if logger != null: logger.finish_sample("process.frame.combat_capture", started)
+	if not complete and _combat_capture == null:
+		_combat_capture = capture
+		_combat_capture_frame = Engine.get_process_frames()
 
 
 func _ready() -> void:
@@ -96,6 +107,13 @@ func get_durable_snapshot() -> Dictionary:
 	return {"snapshot": _durable_snapshot.duplicate(true), "generation": _generation}
 
 
+func get_durable_combat_base() -> Dictionary:
+	# The prior combat image is not part of the stable base. Do not deep-copy
+	# that large image merely to erase it again on the main thread.
+	return {"snapshot": Codec.CombatCheckpoint.base_snapshot(_durable_snapshot),
+		"generation": int(_durable_snapshot.get("combat_checkpoint", {}).get("base_generation", _generation))}
+
+
 func adopt_loaded_snapshot(snapshot: Dictionary, generation: int) -> bool:
 	if is_dirty() or generation < 1: return false
 	_durable_snapshot = snapshot.duplicate(true)
@@ -111,10 +129,25 @@ func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: N
 	var saved_session := Codec.select_session(session)
 	if saved_session.is_empty() or _has_live_reference(snapshot):
 		return {"accepted": false, "reason": "invalid_handoff", "durable": false}
+	return _admit_private_snapshot(_copy_snapshot(snapshot), saved_session, source_scene)
+
+
+func request_prepared_snapshot(image: CaptureBudget, session: Dictionary, source_scene: Node = null) -> Dictionary:
+	if _closing: return {"accepted": false, "reason": "shutting_down", "durable": false}
+	if not _deleting_run_id.is_empty(): return {"accepted": false, "reason": "delete_in_progress", "durable": false}
+	var saved_session := Codec.select_session(session)
+	if image == null or not image.is_complete() or saved_session.is_empty():
+		return {"accepted": false, "reason": "invalid_handoff", "durable": false}
+	var snapshot := image.take_snapshot()
+	if snapshot.is_empty(): return {"accepted": false, "reason": "empty_snapshot", "durable": false}
+	return _admit_private_snapshot(snapshot, saved_session, source_scene)
+
+
+func _admit_private_snapshot(snapshot: Dictionary, saved_session: Dictionary, source_scene: Node) -> Dictionary:
 	_cancel_combat_capture("combat_capture_superseded")
 	_next_request_id += 1
 	var receipt := _new_receipt("snapshot")
-	_replace_pending({"snapshot": _copy_snapshot(snapshot), "session": saved_session, "id": _next_request_id})
+	_replace_pending({"snapshot": snapshot, "session": saved_session, "id": _next_request_id})
 	_pending_ready = true
 	_bind_scene(source_scene)
 	# All requests in this main-thread turn coalesce before the next process pass.

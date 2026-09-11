@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Budget := preload("res://scripts/tower_ascent/tower_combat_capture_budget.gd")
+
 # Exercise the production queue with real private-path worker/store/barriers.
 # The probe replaces only live-owner export; S5 separately covers real export.
 class Capture:
@@ -74,3 +76,31 @@ func run(h: Object) -> void:
 	h._expect(capture.calls == 0 and capture.cancelled == "combat_capture_detached" and not service.is_dirty(), "reset cancellation retires callback without a delayed write")
 	service.free()
 	h._seal("deferred_combat_capture", before, "frame_fence+delete_barrier+shutdown+scene_exit+reset")
+	_test_prepared_admission(h)
+
+
+func _test_prepared_admission(h: Object) -> void:
+	var before: int = h._failures.size()
+	var service: Node = h._fresh("prepared_capture")
+	var source: Dictionary = h._snapshot.duplicate(true)
+	var image := Budget.new()
+	image.begin(source)
+	var session: Dictionary = h._fixture.session(source)
+	var partial: Dictionary = service.request_prepared_snapshot(image, session)
+	h._expect(not partial.accepted and not service.is_dirty() and service.get_status().accepted_requests == 0, "partial prepared image cannot enter writer or allocate receipt")
+	while not image.advance(0): pass
+	var accepted: Dictionary = service.request_prepared_snapshot(image, session)
+	h._expect(accepted.accepted and service.is_dirty(), "completed checked image enters real coordinator")
+	source.run_id = "changed_after_handoff"
+	h._wait(service)
+	var loaded: Dictionary = h._read(service.get_save_path())
+	h._expect(loaded.found and loaded.snapshot.run_id == h._snapshot.run_id, "prepared image persists without mutable source alias")
+	h._expect(not service.request_prepared_snapshot(image, session).accepted, "prepared image cannot be admitted twice")
+	image.begin(h._snapshot)
+	while not image.advance(0): pass
+	var deletion: Dictionary = service.request_delete(str(h._snapshot.run_id))
+	h._expect(deletion.accepted and not service.request_prepared_snapshot(image, session).accepted, "delete barrier rejects completed prepared admission")
+	h._wait(service)
+	h._expect(not h._read(service.get_save_path()).found, "prepared path preserves real disk tombstone")
+	service.free()
+	h._seal("budgeted_capture_admission", before, "partial_reject+copy_ownership+single_use+delete_barrier")

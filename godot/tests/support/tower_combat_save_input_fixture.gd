@@ -132,6 +132,7 @@ func modal_lifecycle() -> void:
 		w.gate.poll_wait()
 		if w.reverse == "failure_lifecycle": w.gate.release_failure_modal()
 		var paused_at: int = skill.cooldown_pause_started_msec
+		var item_paused_at: int = item.get_active_item_cooldown_time_msec(now + 60000)
 		h._expect(paused_at >= now and skill.get_cooldown_remaining("s5_pause", now + 60000, 30.0) > 0.9, "failure freezes real skill cooldown against wall clock " + exit_kind)
 		h._expect(item.get_active_item_cooldown_time_msec(now + 60000) < now + 1000, "failure freezes real active-item cooldown " + exit_kind)
 		h._expect(wheel.get("_runtime_perk_modal_pause_started_msec") >= now, "failure pauses live activation and command clocks " + exit_kind)
@@ -170,7 +171,10 @@ func modal_lifecycle() -> void:
 		h._expect(skill.cooldown_pause_started_msec == -1 and wheel.get("_runtime_perk_modal_pause_started_msec") == -1, "failure exit clears real pause markers " + exit_kind)
 		var elapsed := maxi(0, leaving_at - paused_at)
 		h._expect(int(skill.cooldowns.s5_pause.start_msec) >= now + elapsed and int(wheel.end_msec) >= now + 1200 + elapsed and int(wheel.command_buffer[0].msec) >= now + elapsed, "failure exit shifts cooldown activation and command anchors " + exit_kind)
-		h._expect(int(h._owner.active_item_slots[0].last_use_msec) >= now + elapsed, "failure exit restores item cooldown anchor " + exit_kind)
+		# Item pause samples its own clock after the skill pause. Crossing a
+		# millisecond boundary must not require the item to shift by the skill's duration.
+		var item_elapsed := maxi(0, leaving_at - item_paused_at)
+		h._expect(int(h._owner.active_item_slots[0].last_use_msec) >= now + item_elapsed, "failure exit restores item cooldown anchor " + exit_kind)
 		var anchor: int = skill.cooldowns.s5_pause.start_msec
 		w.gate.release_failure_modal()
 		h._expect(int(skill.cooldowns.s5_pause.start_msec) == anchor, "repeated failure cleanup is idempotent " + exit_kind)

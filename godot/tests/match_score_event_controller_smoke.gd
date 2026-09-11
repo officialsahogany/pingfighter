@@ -308,8 +308,10 @@ func _init() -> void:
 	})
 
 	_expect(score.score_calls == 1 and score.scoring_side == "player", "score state should receive scoring side")
-	_expect(lingpet_runtime.score_event_calls == 1 and lingpet_runtime.scoring_sides == ["player"], "lingpet affinity score hook should run once after a committed score")
-	_expect(bool(lingpet_runtime.score_results[0].get("match_finished", false)), "lingpet affinity score hook should receive the committed score result")
+	# Affinity growth and its score hook were retired in 79413220e. Keep the spy
+	# to detect accidental reintroduction without indexing an empty result array.
+	_expect(lingpet_runtime.score_event_calls == 0 and lingpet_runtime.scoring_sides.is_empty(), "committed scores should not invoke the retired lingpet affinity hook")
+	_expect(lingpet_runtime.score_results.is_empty(), "committed scores should not publish retired lingpet affinity results")
 	_expect(stage_background.expression == "sad", "player score should set sad stage expression")
 	_expect(round_state.set_player_serves_calls == 1 and not round_state.player_serves, "next serve should sync from score result")
 	_expect(scoreboard.sparkle_calls == 1, "scoreboard should trigger mini sparkle")

@@ -6,6 +6,7 @@ const Owners := preload("res://scripts/tower_ascent/tower_combat_owner_checkpoin
 const CharacterContext := preload("res://scripts/characters/runtime_perk_character_context.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const ModalLifecycle := preload("res://scripts/tower_ascent/tower_combat_save_modal_lifecycle.gd")
+const CaptureBudget := preload("res://scripts/tower_ascent/tower_combat_capture_budget.gd")
 
 signal wait_state_changed
 
@@ -45,6 +46,8 @@ var _capture_node_id := ""
 var _capture_stage := 0
 var _capture_player := 0
 var _capture_boss := 0
+var _capture_step := 0
+var _capture_image: CaptureBudget
 
 
 func begin_entry(next_encounter: Dictionary) -> void:
@@ -91,6 +94,7 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	_capture_boss = int(score.boss_score)
 	sequence += 1
 	_capture_required = true
+	_capture_step = 0
 	_held_result = 0
 	failure_reason = ""
 	_wait_started = Time.get_ticks_usec()
@@ -105,9 +109,97 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 
 
 func capture_deferred() -> void:
+	advance_deferred_capture(true)
+
+
+func advance_deferred_capture(for_shutdown: bool = false) -> bool:
+	var started := Time.get_ticks_usec()
+	var complete := _advance_deferred_capture(for_shutdown)
+	_capture_usec += Time.get_ticks_usec() - started
+	return complete
+
+
+func _advance_deferred_capture(for_shutdown: bool) -> bool:
+	# Each stage gets its own scoreboard-wait frame. Only private data is
+	# traversed incrementally; the authoritative live image remains coherent.
+	while _capture_required:
+		if not _capture_boundary_valid(): return true
+		var sample := _capture_perf_begin()
+		match _capture_step:
+			0:
+				_capture_started = Time.get_ticks_usec()
+				_capture_usec = 0
+				_capture_image = null # Retire any previous private image off the score edge.
+				_capture_flow.get_ref().call("_sync_run_state_phases")
+				_capture_perf_end("graph", sample)
+				_capture_step = 1
+			1:
+				_capture_live()
+				if not bool(_checkpoint.get("complete", false)):
+					cancel_deferred_capture("combat_required_owner_missing")
+					return true
+				_capture_step = 2
+			2:
+				var durable: Dictionary = _service.get_durable_combat_base()
+				_capture_perf_end("base_copy", sample)
+				if durable.snapshot.is_empty() or durable.snapshot.get("run_id") != _checkpoint.get("run_id"):
+					failure_reason = "combat_durable_base_missing"
+					return for_shutdown
+				_envelope = durable.snapshot
+				_clear_history_clocks(_envelope)
+				_checkpoint.base_generation = int(durable.generation)
+				_capture_step = 3
+			3:
+				_checkpoint.base_sha256 = Checkpoint.fingerprint(_envelope)
+				_capture_perf_end("fingerprint", sample)
+				_envelope["combat_checkpoint"] = _checkpoint
+				_capture_image = CaptureBudget.new()
+				_capture_image.begin(_envelope)
+				_capture_step = 4
+			4:
+				var deadline := Time.get_ticks_usec() + CaptureBudget.FRAME_BUDGET_USEC
+				if for_shutdown: deadline = 9223372036854775807
+				var complete := _capture_image.advance(deadline)
+				_capture_perf_end("admission_copy", sample)
+				if not complete: return false
+				if _capture_image.failed:
+					cancel_deferred_capture("invalid_handoff")
+					return true
+				_capture_step = 5
+			5:
+				var admission: Dictionary = _service.request_prepared_snapshot(_capture_image, _session, _scene)
+				_capture_perf_end("admission", sample)
+				_capture_required = false
+				_capture_image = null
+				if bool(admission.get("accepted", false)):
+					_receipt = admission.completion
+				else:
+					failure_reason = str(admission.get("reason", "admission_failed"))
+				return true
+		if not for_shutdown: return false
+	return true
+
+
+func _capture_boundary_valid() -> bool:
+	if not _capture_required or _capture_flow == null: return false
+	var flow: Object = _capture_flow.get_ref()
+	if not is_instance_valid(flow) or not is_instance_valid(_scene) or not is_instance_valid(_registry):
+		cancel_deferred_capture("combat_capture_owner_left")
+		return false
+	var run: Object = flow.get_ember_run_state()
+	var score: Object = _registry.get_cached_instance("match_score_state")
+	if (int(flow.get("_phase")) != 0 or run == null or run.get_run_id() != _capture_run_id
+		or str(flow.get("_current_node_id")) != _capture_node_id
+		or int(_scene.get("current_stage")) != _capture_stage
+		or score == null or int(score.player_score) != _capture_player or int(score.boss_score) != _capture_boss):
+		cancel_deferred_capture("combat_capture_boundary_changed")
+		return false
+	return true
+
+
+func _capture_live() -> void:
 	if not _capture_required or _capture_flow == null: return
 	var flow: Object = _capture_flow.get_ref()
-	_capture_flow = null
 	if not is_instance_valid(flow) or not is_instance_valid(_scene) or _registry == null:
 		cancel_deferred_capture("combat_capture_owner_left")
 		return
@@ -121,15 +213,21 @@ func capture_deferred() -> void:
 		return
 	var owner := _scene
 	var registry := _registry
+	var sample := _capture_perf_begin()
 	_session = owner.get_tree().root.get_node("GameSelectionState").get_selection()
 	if encounter.is_empty():
 		encounter = {"stage": _capture_stage, "variant": str(_session.stage_boss_variant)}
 		battle_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
-	_capture_started = Time.get_ticks_usec()
+	_capture_perf_end("identity", sample)
 	flow.set("_active_owner", owner)
 	flow.set("_active_registry", registry)
+	sample = _capture_perf_begin()
 	flow.call("_capture_runtime_perk_build_state")
-	var live: Dictionary = flow.export_snapshot()
+	_capture_perf_end("build", sample)
+	sample = _capture_perf_begin()
+	var live: Dictionary = flow.export_snapshot(false)
+	_capture_perf_end("snapshot", sample)
+	sample = _capture_perf_begin()
 	# The history is economic evidence; its old presentation clock is not.
 	_clear_history_clocks(live)
 	# Canonical node/gauntlet identity comes from the same-boundary graph, not
@@ -139,7 +237,11 @@ func capture_deferred() -> void:
 		resolved["display_name"] = encounter.get("display_name", "")
 	encounter = resolved
 	var score := ScoreCheckpoint.capture(registry.get_cached_instance("match_score_state"), registry.get_cached_instance("ember_run_life_state"), registry.get_cached_instance("round_flow_state"))
+	_capture_perf_end("score_identity", sample)
+	sample = _capture_perf_begin()
 	var owners := Owners.capture(owner, registry, int(owner.get("current_stage")), CharacterContext.new().get_owner_character_type(owner))
+	_capture_perf_end("owners", sample)
+	sample = _capture_perf_begin()
 	_checkpoint = {"version": Checkpoint.VERSION, "run_id": str(live.run_id), "node_id": str(live.current_node_id),
 		"battle_attempt": battle_attempt, "generation": 0, "base_generation": 0, "base_sha256": "",
 		"sequence": sequence, "encounter": encounter.duplicate(true), "live_snapshot": live,
@@ -147,13 +249,26 @@ func capture_deferred() -> void:
 	_receipt = null
 	_envelope.clear()
 	failure_reason = "" if _checkpoint.complete else "combat_required_owner_missing"
-	_capture_required = false
-	_try_submit()
-	_capture_usec = Time.get_ticks_usec() - _capture_started
+	_capture_perf_end("assemble", sample)
+
+
+func get_capture_perf_logger() -> Object:
+	return _registry.get_cached_instance("battle_perf_logger") if is_instance_valid(_registry) else null
+
+
+func _capture_perf_begin() -> int:
+	var logger := get_capture_perf_logger()
+	return int(logger.begin_sample()) if logger != null else 0
+
+
+func _capture_perf_end(step: String, started: int) -> void:
+	var logger := get_capture_perf_logger()
+	if logger != null: logger.finish_sample("process.frame.combat_capture." + step, started)
 
 
 func cancel_deferred_capture(reason: String) -> void:
 	_capture_flow = null
+	_capture_image = null
 	failure_reason = reason
 	# Keep the local dirty barrier; cancellation is never durability. Reset or
 	# explicit unsaved-continue remains responsible for retiring this gate.
@@ -162,6 +277,7 @@ func cancel_deferred_capture(reason: String) -> void:
 func _cancel_capture() -> void:
 	if is_instance_valid(_service): _service.cancel_combat_capture(self)
 	_capture_flow = null
+	_capture_image = null
 	_capture_required = false
 
 
@@ -272,22 +388,13 @@ func _event_combat_is_excluded(flow: Object) -> bool:
 
 func _try_submit() -> void:
 	if _checkpoint.is_empty() or not bool(_checkpoint.complete) or _service == null or _receipt != null: return
-	if _envelope.is_empty():
-		var durable: Dictionary = _service.get_durable_snapshot()
-		var previous: Dictionary = durable.snapshot
-		if previous.is_empty() or previous.get("run_id") != _checkpoint.run_id:
-			failure_reason = "combat_durable_base_missing"
-			return
-		_envelope = Checkpoint.base_snapshot(previous)
-		_clear_history_clocks(_envelope)
-		_checkpoint.base_generation = int(previous.get("combat_checkpoint", {}).get("base_generation", durable.generation))
-		_checkpoint.base_sha256 = Checkpoint.fingerprint(_envelope)
-		_envelope["combat_checkpoint"] = _checkpoint.duplicate(true)
-	var admission: Dictionary = _service.request_snapshot(_envelope, _session, _scene)
-	if bool(admission.get("accepted", false)):
-		_receipt = admission.completion
-	else:
-		failure_reason = str(admission.get("reason", "admission_failed"))
+	# Retry admission uses the same frame fence and budget as the first attempt.
+	# A failed writer with an existing receipt retries its already-private image.
+	_capture_required = true
+	_capture_step = 2
+	_capture_image = null
+	if not _service.queue_combat_capture(self, _scene):
+		cancel_deferred_capture("combat_capture_admission_closed")
 
 
 func prepare_restore(checkpoint: Dictionary) -> void:

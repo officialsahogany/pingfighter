@@ -201,9 +201,7 @@ func _skip() -> void:
 	h._service.delay_msec = 500
 	h._service.fail_next = true
 	_new_score()
-	await h.process_frame
-	await h.process_frame
-	h._service.poll()
+	await _await_capture()
 	var receipt: RefCounted = gate.get("_receipt")
 	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
 	gate.poll_wait()
@@ -238,9 +236,7 @@ func _missing_and_stage8() -> void:
 	h._expect(image.is_empty() and h._registry.get_cached_instance("stage8_minotaur_state") == null, "pinned candidate stage8 owner missing is measured, not imported from main WIP")
 	gate.begin_entry({"stage": 8})
 	h._expect(gate.accepted_score(h._flow, h._owner, h._registry), "incomplete owner still arms bounded gate")
-	await h.process_frame
-	await h.process_frame
-	h._service.poll()
+	await _await_capture()
 	h._expect(gate.is_dirty() and gate.get("_receipt") == null, "unadmitted checkpoint remains dirty at its owner")
 	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + (0 if reverse == "missing_owner" else 1))
 	if reverse == "missing_owner": gate.set("_deadline_usec", int(gate.get("_deadline_usec")) + 60000000)
@@ -256,9 +252,7 @@ func _missing_base() -> void:
 	var base: Dictionary = h._service.get("_durable_snapshot")
 	h._service.set("_durable_snapshot", {})
 	_new_score()
-	await h.process_frame
-	await h.process_frame
-	h._service.poll()
+	await _await_capture()
 	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
 	gate.poll_wait()
 	h._expect(gate.wait_state == "failed" and gate.failure_reason == "combat_durable_base_missing", "missing durable base has a finite visible failure")
@@ -294,6 +288,14 @@ func _test_history_paths() -> void:
 	Gate._clear_history_clocks(snapshot)
 	if reverse == "history": snapshot.future_gameplay.msec = 0
 	h._expect(snapshot.ember_history[0].msec == 0 and snapshot.run_state.ember_history[0].msec == 0 and snapshot.future_gameplay.msec == 73, "clock normalization changes only explicit Ember history paths")
+
+
+func _await_capture() -> void:
+	for frame in range(120):
+		await h.process_frame
+		h._service.poll()
+		if not h._service.get_status().capture_pending or gate.failure_reason == "combat_durable_base_missing": return
+	h._expect(false, "budgeted capture reaches admission or explicit failure within scoreboard hold")
 
 
 func _drain() -> void:

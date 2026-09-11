@@ -149,6 +149,8 @@ func _prepare_runtime(stage: int) -> void:
 		"scoreboard_state": _registry.get_instance("scoreboard_state"), "runtime_perk_state": _registry.get_instance("runtime_perk_state"),
 		"mythic_item_runtime": _registry.get_instance("mythic_item_runtime")}
 	_registry.get_instance("ember_run_life_state")
+	if OS.get_environment("S5_CAPTURE_PROFILE") == "1":
+		_deps.perf_logger = _registry.get_instance("battle_perf_logger")
 	_flow.set("_active_owner", _owner)
 	_flow.set("_active_registry", _registry)
 
@@ -230,7 +232,19 @@ func _write() -> void:
 		await process_frame
 		await process_frame
 		_service.poll() # process_frame resumes before Node._process callbacks.
-		_expect(_service.get_status().accepted_requests == requests_before + 1, "next-frame capture admits exactly one real snapshot point=%d before=%d after=%d reason=%s" % [point, requests_before, int(_service.get_status().accepted_requests), gate.failure_reason])
+		_expect(_service.get_status().accepted_requests == requests_before and gate.get("_capture_required"), "first wait frame cannot collapse all capture stages into one admission")
+		var capture_frames := 0
+		while bool(_service.get_status().capture_pending) and capture_frames < 120:
+			var step_before: int = gate.get("_capture_step")
+			_service.poll()
+			_service.poll()
+			_expect(int(gate.get("_capture_step")) == step_before, "same-frame repeated polls cannot spend another capture slice")
+			await process_frame
+			_service.poll()
+			capture_frames += 1
+		if OS.get_environment("S5_CAPTURE_PROFILE") == "1":
+			print("S5_CAPTURE_PROFILE point=%d samples=%s" % [point, JSON.stringify(_deps.perf_logger.get("samples"))])
+		_expect(_service.get_status().accepted_requests == requests_before + 1, "budgeted capture admits exactly one real snapshot point=%d before=%d after=%d reason=%s" % [point, requests_before, int(_service.get_status().accepted_requests), gate.failure_reason])
 		_expect(_deps.score_state.boss_score == point + 1, "accepted production score increment")
 		if point == 2 and _reverse == "durable": gate.get("_receipt").update("durable")
 		if point > 0:
@@ -314,6 +328,10 @@ func _verify_capture_lifetime() -> void:
 		var before: int = _service.get_status().accepted_requests
 		_expect(gate.accepted_score(_flow, _owner, _registry), "live capture queued before " + boundary)
 		_expect(gate.filter_result(1) == 0, "queued capture cannot reuse preceding durable receipt")
+		await process_frame
+		await process_frame
+		_service.poll()
+		_expect(_service.get_status().capture_pending and int(gate.get("_capture_step")) > 0, "partial capture exists before invalidating " + boundary)
 		if boundary == "node": _flow.set("_current_node_id", node_id + "_changed")
 		elif boundary == "stage": _owner.current_stage = stage + 1
 		elif boundary == "score": _deps.score_state.force_score(player, boss + 1)

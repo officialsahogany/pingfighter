@@ -52,14 +52,20 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 			ember.accept_score(scoring_side)
 	PerfEventTrace.emit(3, int(scoring_side == "player"))
 	_perf_end(perf_logger, "physics.score_event.score_state.score_for", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_mark_live_gate_first_score(scoring_side, perf_logger)
+	_perf_end(perf_logger, "physics.score_event.live_gate_first_score", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_clear_common_vision_round_boundary_fx(deps)
 	_perf_end(perf_logger, "physics.score_event.round_boundary.common_vision", sample_start)
 	# 불씨 연출 포락을 즉시 0 으로 내린다(GRT-062). 이번 득점의 새 last_event 는
 	# msec 이 달라 다음 드로우에서 새 연출로 다시 시작한다.
+	sample_start = _perf_begin(perf_logger)
 	EmberRoundPresentation.clear()
+	_perf_end(perf_logger, "physics.score_event.ember_presentation_clear", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_record_victory_highlight_score(scoring_side, score_result, deps)
+	_perf_end(perf_logger, "physics.score_event.victory_highlight_record", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_queue_perk_fusion_round_boundary(scoring_side, deps, score_result)
 	_perf_end(perf_logger, "physics.score_event.perk_fusion_round_boundary", sample_start)
@@ -113,6 +119,7 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	_perf_end(perf_logger, "physics.score_event.audio.total", sample_start)
 	# This edge is below every cancellation/revival return and all accepted-score
 	# consumers. The scoreboard owns the nonblocking durable-to-serve gate.
+	sample_start = _perf_begin(perf_logger)
 	var registry: Object = deps.get("registry")
 	if registry != null and registry.has_method("get_cached_instance"):
 		var tower: Object = registry.get_cached_instance("tower_ascent_flow_owner")
@@ -121,6 +128,7 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 			if gate != null and gate.accepted_score(tower, deps.get("owner") as Node, registry):
 				var scoreboard: Object = deps.get("scoreboard_state")
 				if scoreboard != null: scoreboard.set("combat_checkpoint_gate", gate)
+	_perf_end(perf_logger, "physics.score_event.combat_checkpoint_gate", sample_start)
 
 
 func _mark_live_gate_first_score(scoring_side: String, perf_logger: Object) -> void:
@@ -241,7 +249,7 @@ func _start_scoreboard_or_reset_ball(
 ) -> void:
 	var scoreboard_state: Object = deps.get("scoreboard_state", null)
 	if scoreboard_state == null:
-		_call_callback(callbacks, "reset_ball")
+		_call_callback(callbacks, "reset_ball", deps)
 		return
 	if scoreboard_state.has_method("trigger_top_mini_sparkle"):
 		scoreboard_state.trigger_top_mini_sparkle()
@@ -524,7 +532,7 @@ func _is_deuce_mode(score_state: Object) -> bool:
 func _start_boss_score_cancel_round_hold(deps: Dictionary, callbacks: Dictionary) -> void:
 	var round_state: Object = deps.get("round_state", null)
 	if round_state == null:
-		_call_callback(callbacks, "reset_ball")
+		_call_callback(callbacks, "reset_ball", deps)
 		return
 	if round_state.has_method("set_player_serves"):
 		round_state.set_player_serves(true)
@@ -561,7 +569,7 @@ func _start_boss_score_cancel_stage_hold(deps: Dictionary, callbacks: Dictionary
 			round_state.reset_round_wait()
 		if round_state.has_method("start_round_restart_notice"):
 			round_state.start_round_restart_notice()
-	_call_callback(callbacks, "reset_ball")
+	_call_callback(callbacks, "reset_ball", deps)
 
 
 func _apply_stage_score_reaction(scoring_side: String, deps: Dictionary) -> void:
@@ -705,10 +713,13 @@ func _get_owner_value(deps: Dictionary, key: String, fallback: Variant) -> Varia
 	return value if value != null else fallback
 
 
-func _call_callback(callbacks: Dictionary, key: String) -> void:
+func _call_callback(callbacks: Dictionary, key: String, deps: Dictionary) -> void:
+	var perf_logger := _get_perf_logger(deps)
+	var started := _perf_begin(perf_logger)
 	var callback: Callable = callbacks.get(key, Callable())
 	if callback.is_valid():
 		callback.call()
+	_perf_end(perf_logger, "physics.score_event.callback." + key, started)
 
 
 func _get_perf_logger(deps: Dictionary) -> Object:
