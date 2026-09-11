@@ -7,6 +7,7 @@ const ScoreboardTopMiniRenderer := preload("res://scripts/hud/scoreboard_top_min
 const ScoreboardTopMiniRetainedHost := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
 const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
+const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 
 const TOP_MINI_RETAINED_HOST_NAME := "TopMiniScoreboardRetainedHost"
 
@@ -15,7 +16,7 @@ var top_mini_renderer: Object = ScoreboardTopMiniRenderer.new()
 var _top_mini_host_pending: Node = null
 var _top_mini_external_visible := true
 var _top_mini_presentation_visible := true
-# "지도 M" 힌트 포인터 시임(스모크/시각 QA 전용): null 이면 실제 뷰포트 마우스를 읽는다.
+# 상단 띠 힌트("지도 M"·"정보창 TAB") 포인터 시임(스모크/시각 QA 전용): null 이면 실제 뷰포트 마우스를 읽는다.
 var debug_map_hint_pointer_override: Variant = null
 var debug_map_hint_pressed_override := false
 
@@ -43,12 +44,15 @@ func draw_top_mini(
 	_apply_top_mini_host_visibility(canvas, effective_visible)
 	if not effective_visible:
 		return
-	# "지도 M" 힌트 호버/프레스는 지난 draw 가 발행한 히트 사각 × 현재 포인터로 판정해
-	# stakes 에 싣는다(리테인드 키에도 실려 호버 진입/이탈 프레임에 한 번씩 다시 그린다).
+	# 상단 띠 힌트("지도 M"·"정보창 TAB") 호버/프레스는 지난 draw 가 발행한 히트 사각 × 현재
+	# 포인터로 판정해 stakes 에 싣는다(리테인드 키에도 실려 호버 진입/이탈 프레임에 한 번씩 다시 그린다).
 	if bool(stakes.get("ember_mode", false)):
-		var pointer: Dictionary = _resolve_map_hint_pointer(canvas)
-		stakes["map_hint_hover"] = bool(pointer.hover)
-		stakes["map_hint_pressed"] = bool(pointer.pressed)
+		var map_pointer: Dictionary = _resolve_hint_pointer(canvas, get_map_hint_hit_rect())
+		stakes["map_hint_hover"] = bool(map_pointer.hover)
+		stakes["map_hint_pressed"] = bool(map_pointer.pressed)
+		var info_pointer: Dictionary = _resolve_hint_pointer(canvas, get_info_hint_hit_rect())
+		stakes["info_hint_hover"] = bool(info_pointer.hover)
+		stakes["info_hint_pressed"] = bool(info_pointer.pressed)
 	# 정상 상태의 미니 스코어보드는 픽셀 불변이므로 리테인드 자식 호스트에
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
@@ -110,8 +114,14 @@ func get_map_hint_hit_rect() -> Rect2:
 	return EmberTopBarMapHint.get_hit_rect()
 
 
-func _resolve_map_hint_pointer(canvas: Object) -> Dictionary:
-	var rect: Rect2 = get_map_hint_hit_rect()
+# 입력 라우터용: 지금 화면에 보이는 "정보창 TAB" 힌트의 클릭 사각(화면 좌표). 같은 가시성 게이트.
+func get_info_hint_hit_rect() -> Rect2:
+	if not (_top_mini_external_visible and _top_mini_presentation_visible):
+		return Rect2()
+	return EmberTopBarInfoHint.get_hit_rect()
+
+
+func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 	if not rect.has_area():
 		return {"hover": false, "pressed": false}
 	var position: Vector2
@@ -187,6 +197,8 @@ func _build_top_mini_state_key(
 		chrome_ready, bool(chrome.get("left_plaque_visible", false)), bool(chrome.get("right_plaque_visible", false)),
 		EmberTopBarMapHint.is_enabled(),
 		bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false)),
+		EmberTopBarInfoHint.is_enabled(),
+		bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false)),
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),
 		currency.get("top_bar_currency_divider_x", 0.0),

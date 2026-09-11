@@ -8,6 +8,7 @@ const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_t
 
 const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
+const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 const TopBar := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 
 const BOARD_ASPECT := 3.585
@@ -15,6 +16,7 @@ const BOARD_ASPECT := 3.585
 var last_ember_row_draw_count := 0
 var last_top_bar_draw_count := 0
 var last_map_hint_draw_count := 0
+var last_info_hint_draw_count := 0
 
 var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
@@ -65,8 +67,10 @@ func draw(
 	last_ember_row_draw_count = 0
 	last_top_bar_draw_count = 0
 	last_map_hint_draw_count = 0
+	last_info_hint_draw_count = 0
 	# 이 draw 가 힌트를 안 그리면 클릭 사각도 사라져야 한다(모드 전환·띠 없음).
 	EmberTopBarMapHint.clear_hit_rect()
+	EmberTopBarInfoHint.clear_hit_rect()
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -96,6 +100,11 @@ func draw(
 		last_map_hint_draw_count = EmberTopBarMapHint.draw(
 			canvas, chrome, stakes.get("top_bar_hud_rects", {}),
 			bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false))
+		)
+		# 그 왼쪽의 "정보창 TAB" 힌트(지도 힌트 bounds 를 앵커로 쓰므로 지도 다음에 그린다).
+		last_info_hint_draw_count = EmberTopBarInfoHint.draw(
+			canvas, chrome, stakes.get("top_bar_hud_rects", {}),
+			bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false))
 		)
 	if bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})

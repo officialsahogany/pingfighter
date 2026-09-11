@@ -76,7 +76,8 @@ const PRESSED_SOURCE_DROP := 3.0
 
 static var _texture: Texture2D = null
 static var _prewarm_attempted := false
-static var _keycap_style: StyleBoxFlat = null
+# 키캡 판 스타일(지도·정보창 힌트 공용). 스크립트 로드 시 한 번 만들고 draw 에서는 값만 바꾼다.
+static var _keycap_style: StyleBoxFlat = StyleBoxFlat.new()
 # 마지막 draw 가 발행한 클릭 사각(화면 좌표). 숨김/미준비 프레임은 빈 사각.
 static var _hit_rect := Rect2()
 
@@ -105,7 +106,6 @@ static func prewarm_step() -> bool:
 	filtered.diffuse_texture = mipmapped
 	filtered.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_texture = filtered
-	_keycap_style = StyleBoxFlat.new()
 	return true
 
 
@@ -126,7 +126,6 @@ static func is_prewarmed() -> bool:
 static func reset_cache_for_test() -> void:
 	_texture = null
 	_prewarm_attempted = false
-	_keycap_style = null
 	_hit_rect = Rect2()
 
 
@@ -207,7 +206,7 @@ static func draw(
 	var icon_rect: Rect2 = layout.icon_rect
 	var draw_count := 0
 	if hover or pressed:
-		draw_count += _draw_hover_glow(canvas, icon_rect, pressed)
+		draw_count += draw_hover_glow(canvas, icon_rect, pressed)
 	var modulate: Color = ICON_MODULATE_IDLE
 	var drawn_icon: Rect2 = icon_rect
 	if pressed:
@@ -217,12 +216,13 @@ static func draw(
 		modulate = ICON_MODULATE_HOVER
 	canvas.draw_texture_rect(_texture, drawn_icon, false, modulate)
 	draw_count += 1
-	draw_count += _draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed)
+	draw_count += draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed, KEY_LABEL)
 	return draw_count
 
 
-# 아이콘 둘레의 따뜻한 빛. 조각이 아직 없으면(부트 사다리 전) 빛만 생략한다 — 폴백 원/선 없음.
-static func _draw_hover_glow(canvas: Object, icon_rect: Rect2, pressed: bool) -> int:
+# 아이콘 둘레의 따뜻한 빛(지도·정보창 힌트 공용). 조각이 아직 없으면(부트 사다리 전) 빛만
+# 생략한다 — 폴백 원/선 없음.
+static func draw_hover_glow(canvas: Object, icon_rect: Rect2, pressed: bool) -> int:
 	var halo: Texture2D = EmberPresentationTextureCache.get_texture(EmberPresentationTextureCache.PIECE_HALO)
 	if halo == null or not canvas.has_method("draw_primitive"):
 		return 0
@@ -254,7 +254,8 @@ static func _glyph_width(font_size: int) -> float:
 	return font.get_string_size(KEY_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 
 
-static func _draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int, lit: bool = false) -> int:
+# 키캡 한 개(지도·정보창 힌트 공용): 먹 그림자 판 → 몸체(놋쇠 테) → 글자.
+static func draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int, lit: bool = false, label: String = KEY_LABEL) -> int:
 	var draw_count := 0
 	var shadow_drop: float = maxf(1.0, round(3.0 * scale))
 	var border_color: Color = KEYCAP_BORDER_HOVER if lit else KEYCAP_BORDER
@@ -279,14 +280,14 @@ static func _draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: i
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return draw_count
-	var glyph_size: Vector2 = font.get_string_size(KEY_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var glyph_size: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var baseline := Vector2(
 		rect.position.x + (rect.size.x - glyph_size.x) * 0.5,
 		rect.get_center().y - glyph_size.y * 0.5 + font.get_ascent(font_size)
 	)
 	canvas.draw_string_outline(
-		font, baseline, KEY_LABEL,
+		font, baseline, label,
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, maxi(1, int(round(2.0 * scale))), KEYCAP_TEXT_OUTLINE
 	)
-	canvas.draw_string(font, baseline, KEY_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, KEYCAP_TEXT)
+	canvas.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, KEYCAP_TEXT)
 	return draw_count + 2

@@ -24,6 +24,7 @@ const EmberPresentationTextureCache := preload(
 )
 const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
+const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 const PerkFusionReverbTextureCache := preload(
 	"res://scripts/characters/perk_fusion_reverb_texture_cache.gd"
 )
@@ -1847,6 +1848,10 @@ func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
 	# 상단 띠 "지도 M" 힌트 아이콘(GRT-063 전투 쪽 소유자, 256px 한 장 = 한 스텝).
 	if not EmberTopBarMapHint.prewarm_step():
 		stage_runtime_prewarm_detail_label = "top_bar_map_hint"
+		return false
+	# 상단 띠 "정보창 TAB" 힌트 실루엣 조각(128px 한 장, 절차 베이크).
+	if not EmberTopBarInfoHint.prewarm_step():
+		stage_runtime_prewarm_detail_label = "top_bar_info_hint"
 		return false
 	if not PerkFusionSpellbreakerWardTextureCache.prewarm_step():
 		stage_runtime_prewarm_detail_label = "spellbreaker_ward_pieces"

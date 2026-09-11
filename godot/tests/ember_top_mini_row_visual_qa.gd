@@ -11,6 +11,7 @@ const Layout := preload("res://scripts/core/battle_view_layout.gd")
 const Cache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const MapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
+const InfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
@@ -124,6 +125,7 @@ func _run() -> void:
 	Cache.prewarm()
 	# 명판 왼쪽 "지도 M" 힌트 아이콘(부트 소유자와 같은 순서: 불씨 조각 뒤).
 	MapHint.prewarm()
+	InfoHint.prewarm()
 	Presentation.prewarm_banner_chrome()
 	for path: String in [Paths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH,
 		Paths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH,
@@ -173,7 +175,7 @@ func _run() -> void:
 		return
 	var captured := 0
 	var measurements: Dictionary = {}
-	var cases: Array = ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "map_hint_hover", "map_hint_pressed", "fallback_reference", "fallback_missing"]
+	var cases: Array = ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "fallback_reference", "fallback_missing"]
 	if rev1:
 		# The actual pillar background has time-driven layers. Static retained-row
 		# equality remains covered by the original flat-background QA and smoke.
@@ -188,15 +190,15 @@ func _run() -> void:
 		var canvas := QaCanvas.new()
 		canvas.fixture = fixture
 		canvas.rev1 = rev1
-		canvas.show_currency = case_name in ["currency", "stage_currency", "map_hint_hover", "map_hint_pressed", "fallback_reference", "fallback_missing"]
+		canvas.show_currency = case_name in ["currency", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "fallback_reference", "fallback_missing"]
 		if rev1:
 			canvas.show_currency = true
 			canvas.stage_background = stage_background
 		if case_name.begins_with("stage_"):
 			canvas.stage_background = stage_background
 			canvas.show_hud = case_name != "stage_off"
-		if case_name.begins_with("map_hint_"):
-			# 실제 필러 배경 위 "지도 M" 힌트 호버/프레스: 포인터 시임을 아이콘 가운데에 둔다
+		if case_name.begins_with("map_hint_") or case_name.begins_with("info_hint_"):
+			# 실제 필러 배경 위 "지도 M"/"정보창 TAB" 힌트 호버/프레스: 포인터 시임을 아이콘 가운데에 둔다
 			# (히트 사각은 그린 쪽이 발행하므로 첫 프레임 뒤 두 번째 프레임부터 호버가 선다).
 			canvas.stage_background = stage_background
 		if case_name == "fallback_reference":
@@ -205,14 +207,15 @@ func _run() -> void:
 		fixture.registry.entries.stage1_pillar_ui_renderer = canvas.hud
 		canvas.layout = Layout.new().build_game_layout(size, 760.0, 750.0)
 		canvas.view_size = size
-		if case_name.begins_with("map_hint_"):
-			var hint_layout: Dictionary = MapHint.build_layout(Chrome.build_layout(canvas.layout.game_offset, canvas.layout.game_size))
+		if case_name.begins_with("map_hint_") or case_name.begins_with("info_hint_"):
+			var band: Dictionary = Chrome.build_layout(canvas.layout.game_offset, canvas.layout.game_size)
+			var hint_layout: Dictionary = MapHint.build_layout(band) if case_name.begins_with("map_hint_") else InfoHint.build_layout(band)
 			if hint_layout.is_empty():
-				push_error("map hint must fit at " + str(size))
+				push_error("hint must fit at " + str(size) + " for " + case_name)
 				quit(1)
 				return
 			canvas.board.debug_map_hint_pointer_override = (hint_layout.icon_rect as Rect2).get_center()
-			canvas.board.debug_map_hint_pressed_override = case_name == "map_hint_pressed"
+			canvas.board.debug_map_hint_pressed_override = case_name.ends_with("_pressed")
 		if rev1:
 			fixture.registry.entries.smasher_skill_orb_renderer = canvas.skills
 			fixture.registry.entries.stage1_dalji_boss_skill_hud_renderer = canvas.skill_cards
@@ -288,12 +291,18 @@ func _run() -> void:
 		# fallback_* 는 pre-B 렌더러 스크립트를 끼우므로 영수증 필드가 없을 수 있다 — get() 으로 읽는다.
 		var hint_draws_raw: Variant = canvas.board.top_mini_renderer.get("last_map_hint_draw_count")
 		var hint_draws: int = int(hint_draws_raw) if hint_draws_raw != null else -1
-		if case_name.begins_with("map_hint_") and hint_draws != 7:
-			push_error("map hint %s must draw the glow layers (got %d)" % [case_name, hint_draws])
+		var info_draws_raw: Variant = canvas.board.top_mini_renderer.get("last_info_hint_draw_count")
+		var info_draws: int = int(info_draws_raw) if info_draws_raw != null else -1
+		if case_name.begins_with("map_hint_") and (hint_draws != 7 or info_draws != 6):
+			push_error("map hint %s must glow while the info hint stays idle (got %d/%d)" % [case_name, hint_draws, info_draws])
 			quit(1)
 			return
-		if case_name == "stage_currency" and hint_draws != 5:
-			push_error("idle map hint must draw exactly icon + keycap + glyph (got %d)" % hint_draws)
+		if case_name.begins_with("info_hint_") and (info_draws != 8 or hint_draws != 5):
+			push_error("info hint %s must glow while the map hint stays idle (got %d/%d)" % [case_name, info_draws, hint_draws])
+			quit(1)
+			return
+		if case_name == "stage_currency" and (hint_draws != 5 or info_draws != 6):
+			push_error("idle hints must draw exactly their base sets (got map %d / info %d)" % [hint_draws, info_draws])
 			quit(1)
 			return
 		var should_show: bool = case_name not in ["row_off", "hidden_margin", "stage_off"]
