@@ -23,6 +23,9 @@ const TowerRewardPickLocalization := preload(
 const TowerRewardPickState := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
 )
+const TowerRewardPickOfferBuilder := preload(
+	"res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd"
+)
 const VictoryLootPhaseState := preload(
 	"res://scripts/core/victory_loot_phase_state.gd"
 )
@@ -221,6 +224,13 @@ class CaptureRegistry:
 
 	func get_cached_instance(key: String) -> Variant:
 		return instances.get(key, null)
+
+
+class CaptureUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
 
 
 class CaptureOfferBuilder:
@@ -1143,6 +1153,21 @@ func _full_slot_levels() -> Dictionary:
 
 func _finalize_choice(source: Dictionary, kind: String, cost: int) -> Dictionary:
 	var choice := source.duplicate(true)
+	if kind == "mugong":
+		# Catalog entries carry descriptions[level], not the offered description.
+		# Use the same candidate builder as live rewards so captures retain the
+		# numeric accent and level instead of silently showing only detail.
+		var registry := CaptureRegistry.new()
+		registry.instances["tower_ascent_unlock_store"] = CaptureUnlockStore.new()
+		var catalog_data := {}
+		catalog_data[str(source.get("id", ""))] = source
+		var candidates := TowerRewardPickOfferBuilder.new()._build_mugong_choices(
+			catalog_data, CaptureOwner.new(), registry, {}
+		)
+		if candidates.size() != 1:
+			push_error("Reward capture requires one production Mugong candidate")
+			return {}
+		choice = candidates[0]
 	choice["reward_pick_kind"] = kind
 	choice["reward_pick_cost"] = cost
 	choice["reward_pick_price_text"] = TowerRewardPickLocalization.text(

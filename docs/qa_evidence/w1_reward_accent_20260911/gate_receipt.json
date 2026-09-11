@@ -1,0 +1,27 @@
+{
+  "base": "04dc27f4149ac95945853d4f3c9e1ba37393cfd7",
+  "branch": "codex/w1-reward-accent-20260911",
+  "committed": false,
+  "integrated": false,
+  "pushed": false,
+  "acceptance_checks": {
+    "focused_smoke": true,
+    "intentional_red": true,
+    "warning_scan": true,
+    "vulkan": true,
+    "diff_check": true
+  },
+  "acceptance_exit": 0,
+  "baseline_fixture_red_exit": 1,
+  "production_scaling_candidates_checked": 44,
+  "supplementary_headless": {
+    "wrapper_exit": 1,
+    "engine_exit": 0,
+    "classification": "environment_red",
+    "retry_lane_blocked_exit": 1,
+    "last_hydration_exit": 1,
+    "last_hydration_reason": "declared 4 GiB cap",
+    "not_a_runtime_regression": true
+  },
+  "aggregate_including_supplementary_exit": 1
+}

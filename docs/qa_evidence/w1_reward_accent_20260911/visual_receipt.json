@@ -1,0 +1,63 @@
+{
+	"changed_description_pixels": 12675,
+	"legs": [
+		{
+			"capture": "w1_missing_description_2020x1246.png",
+			"cards": [
+				{
+					"accent_lines": [],
+					"body_lines": [
+						"철산공으로 몸의 기세를 넓혀 몸집",
+						"크기가 증가합니다."
+					],
+					"description": "",
+					"id": "common_bulk_up"
+				},
+				{
+					"accent_lines": [],
+					"body_lines": [
+						"유운보의 가벼운 보법으로 이동 속도가",
+						"증가합니다."
+					],
+					"description": "",
+					"id": "common_swiftness"
+				}
+			],
+			"expect_accent": false
+		},
+		{
+			"capture": "w1_production_accent_2020x1246.png",
+			"cards": [
+				{
+					"accent_lines": [
+						"몸집 크기 6% 증가"
+					],
+					"body_lines": [
+						"철산공으로 몸의 기세를 넓혀 몸집",
+						"크기가 증가합니다."
+					],
+					"description": "몸집 크기 6% 증가",
+					"id": "common_bulk_up"
+				},
+				{
+					"accent_lines": [
+						"이동속도 6% 증가"
+					],
+					"body_lines": [
+						"유운보의 가벼운 보법으로 이동 속도가",
+						"증가합니다."
+					],
+					"description": "이동속도 6% 증가",
+					"id": "common_swiftness"
+				}
+			],
+			"expect_accent": true
+		}
+	],
+	"production_path": "_build_mugong_choices -> TowerRewardPickState -> VictoryLootPhaseState.draw_reward_pick -> draw_tower_reward_pick -> _ensure_card_desc_cache",
+	"renderer": "vulkan",
+	"size": [
+		2020,
+		1246
+	]
+}

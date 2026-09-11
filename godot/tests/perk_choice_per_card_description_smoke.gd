@@ -15,6 +15,18 @@ extends SceneTree
 const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const RewardBuilder := preload("res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd")
+const PerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+
+class RewardCaptureFactory:
+	extends "res://tools/tower_reward_pick_visual_qa.gd"
+	func _init() -> void:
+		pass
+
+class AllUnlocked:
+	extends RefCounted
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
 
 var _failed := false
 
@@ -34,6 +46,7 @@ func _run() -> void:
 	_test_wrap_respects_width_and_lines()
 	_test_wrap_breaks_long_single_token()
 	_test_cache_rebuild_signature()
+	_test_tower_reward_production_and_capture_accent()
 	LanguageSettings.set_test_locale_override("")
 	ProjectResourceLoader.clear_caches()
 	# `_expect`의 quit(1)은 실행을 멈추지 않는다 — 게이트 없이 말미의 무조건
@@ -195,6 +208,57 @@ func _test_cache_rebuild_signature() -> void:
 	# Different width -> rebuild.
 	renderer._ensure_card_desc_cache(choices, 180.0)
 	_expect(renderer._card_desc_cache_signature != sig_a, "a different card width must trigger a rebuild")
+
+
+func _test_tower_reward_production_and_capture_accent() -> void:
+	var catalog := PerkCatalog.new()
+	var renderer := RuntimePerkOverlayRenderer.new()
+	var all_data := catalog.get_all_perk_data()
+	var original_hash := hash(all_data)
+	var registry := RewardCaptureFactory.CaptureRegistry.new()
+	registry.instances["tower_ascent_unlock_store"] = AllUnlocked.new()
+	var generated := RewardBuilder.new()._build_mugong_choices(
+		all_data, RewardCaptureFactory.CaptureOwner.new(), registry, {}
+	)
+	_expect(hash(all_data) == original_hash, "W1 candidate generation must preserve catalog data")
+	var checked := 0
+	var found_bulk := false
+	for candidate in generated:
+		var perk_id := str(candidate.get("id", ""))
+		var description := str(candidate.get("description", ""))
+		var detail := str(candidate.get("detail", ""))
+		if not renderer._is_scaling_perk_choice(candidate) or detail.is_empty() or detail.strip_edges() == description.strip_edges():
+			continue
+		var probe := candidate.duplicate(true)
+		if OS.get_environment("W1_EMPTY_ACCENT") == "1" and perk_id == "common_bulk_up":
+			probe.erase("description")
+		renderer._ensure_card_desc_cache([probe], 353.0, null, 173.0)
+		var row: Dictionary = renderer._card_desc_cache[0]
+		var accent: Array = row.get("accent_lines", [])
+		_expect(not accent.is_empty(), "W1_EMPTY_ACCENT_REJECTED production candidate=" + perk_id)
+		_expect("".join(accent).replace(" ", "") == description.replace(" ", ""), "W1 accent must preserve the offered numeric description: " + perk_id)
+		checked += 1
+		if perk_id == "common_bulk_up":
+			found_bulk = true
+			_expect(description == "몸집 크기 6% 증가", "W1 iron body must offer level-one 6 percent")
+			print("W1_PRODUCTION_PROBE " + JSON.stringify({"id": perk_id, "description": description, "accent_lines": accent, "body_lines": row.get("body_lines", [])}))
+	_expect(found_bulk and checked > 2, "W1 must probe actual catalog scaling candidates including iron body")
+	# The old B5 fixture passed the raw catalog entry without resolving descriptions[1].
+	var raw := catalog.get_perk_data("common_bulk_up")
+	renderer._ensure_card_desc_cache([raw], 353.0, null, 173.0)
+	var raw_row: Dictionary = renderer._card_desc_cache[0]
+	_expect((raw_row.get("accent_lines", []) as Array).is_empty(), "W1 old raw fixture must reproduce missing accent")
+	_expect(not (raw_row.get("body_lines", []) as Array).is_empty(), "W1 old raw fixture must still show body")
+	print("W1_RAW_FIXTURE_PROBE " + JSON.stringify({"description": raw.get("description", ""), "accent_lines": raw_row.get("accent_lines", []), "body_lines": raw_row.get("body_lines", [])}))
+	var factory := RewardCaptureFactory.new()
+	var capture_choices := factory._build_general_choices()
+	renderer._ensure_card_desc_cache(capture_choices, 353.0, null, 173.0)
+	for index in range(2):
+		var row: Dictionary = renderer._card_desc_cache[index]
+		_expect(not (row.get("accent_lines", []) as Array).is_empty(), "W1_CAPTURE_EMPTY_ACCENT_REJECTED id=" + str(capture_choices[index].get("id", "")))
+		_expect(int(capture_choices[index].get("next_level", 0)) == 1, "W1 capture fixture must carry the production offered level")
+	factory.free()
+	print("W1_STRUCTURE_PROBE scaling_candidates=%d capture_cards=2" % checked)
 
 
 func _expect(condition: bool, message: String) -> void:
