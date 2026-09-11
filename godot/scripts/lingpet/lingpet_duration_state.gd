@@ -24,7 +24,8 @@ const SPRING_OFFER_VITALITY_MIN := 100.0
 const SPRING_OFFER_VITALITY_MAX := 200.0
 const REVALIDATION_FALLBACK_SECONDS := 15.0
 const DRAIN_PER_SECOND := 1.0
-const REST_RECOVERY_RATIO := 1.0 / 3.0
+# Tunable full recharge duration at rest multiplier 1.
+const REST_FULL_RECHARGE_SECONDS := 100.0
 const RESUMMON_THRESHOLD_RATIO := 0.30
 const WARNING_START_SECONDS := 10.0
 const VALUE_SNAP_EPSILON := 0.001
@@ -179,7 +180,7 @@ func advance_pool(
 		if _pool_current < _pool_max:
 			_pool_current = _sanitize_duration_value_for_max(
 				_pool_current
-				+ DRAIN_PER_SECOND * REST_RECOVERY_RATIO
+				+ _pool_max / REST_FULL_RECHARGE_SECONDS
 					* maxf(0.0, rest_recovery_multiplier) * delta_seconds,
 				_pool_max
 			)

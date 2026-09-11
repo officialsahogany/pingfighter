@@ -1,0 +1,37 @@
+interactive-play guard GREEN fixture proceeding while this project is running interactively (PID 424242) because this w
+rapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drop
+s.
+measurement-lane launch fixture free: ok
+measurement-lane launch fixture foreign: ok
+measurement-lane launch fixture owner: ok
+measurement-lane launch fixture empty: ok
+measurement-lane launch guard verification: ok
+interactive-play validation guard verification: ok
+py.exe : ..........
+At C:\codex_gate_trees\fb24_a_numbers_20260911\tools\verify_agent_skill_mirror.ps1:21 char:5
++     & $python.Source @pythonArgs (Join-Path $RepoRoot 'tools/test_age ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..........:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.386s
+
+OK
+agent skill mirror: ok (64 files)
+agent skill mirror verification: ok
+C:\codex_gate_trees\fb24_a_numbers_20260911\tools\verify_agent_harness.ps1 : Missing storage lifecycle owner: tools/rem
+ove_completed_agent_worktree.ps1
+At line:2 char:312
++ ... py --write; ./tools/verify_agent_harness.ps1 *> C:/codex_gate_trees/f ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,verify_agent_harness.ps1
+
+C:\codex_gate_trees\fb24_a_numbers_20260911\tools\verify_agent_harness.ps1 : Storage lifecycle policy has no active own
+er route
+At line:2 char:312
++ ... py --write; ./tools/verify_agent_harness.ps1 *> C:/codex_gate_trees/f ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,verify_agent_harness.ps1

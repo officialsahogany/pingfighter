@@ -245,6 +245,8 @@ func normalize_existing_inventory_prices(
 		if not (stock_value is Dictionary):
 			continue
 		var stock := stock_value as Dictionary
+		if ActiveItemCatalog.is_acquisition_disabled(str(stock.get("item_name", ""))):
+			continue
 		if str(stock.get("kind", "")) == "chance_gem":
 			continue
 		stock_array.append(stock)

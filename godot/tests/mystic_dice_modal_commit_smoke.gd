@@ -75,12 +75,8 @@ class OwnerSyncProbe:
 
 
 func _init() -> void:
-	_verify_d0_intercept_reroll_discard_pending_queue_and_idempotency()
-	_verify_last_choice_cancel_noop_rt_latch_and_single_close_ramp()
-	_verify_selection_gate_blocks_early_dice_entry()
-	_verify_non_rt_entry_first_rt_press_confirms()
-	_verify_real_router_rt_entry_latch_roundtrip()
-	_verify_source_contract()
+	# The production entry is retired; low-level modal helpers remain archived.
+	_failures.append_array(preload("res://tests/support/feedback24_mystic_dice_retirement_contract.gd").verify())
 
 	if _failures.is_empty():
 		print("mystic_dice_modal_commit_smoke: ok")

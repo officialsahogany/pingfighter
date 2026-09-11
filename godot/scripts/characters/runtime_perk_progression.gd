@@ -253,7 +253,7 @@ static var PROGRESSIONS: Dictionary = {
 		"rainbow_glove_trigger_chance_pct": _converted_lane([2.0, 4.0, 7.0], 1.0, 100.0),
 		"rainbow_glove_cooldown_reduction_pct": _converted_lane([5.0, 12.0, 20.0], 3.0, 95.0),
 	}),
-	"knee_pads": _converted({"knee_charge_pct": _converted_lane([18.0, 41.0, 70.0], 12.5)}),
+	"knee_pads": _converted({"knee_charge_pct": _converted_lane([50.0, 100.0, 170.0], 35.0)}),
 	"soul_burst": _converted({"soul_burst_gauge_cost": _converted_lane([166.0, 137.0, 100.0], -17.5, INF, 0.0, POLARITY_LOWER_IS_BETTER)}),
 	"venom_mist_gauntlet": _converted({
 		"mist_trigger_chance_pct": _converted_lane([14.0, 32.0, 55.0], 8.75, 100.0),

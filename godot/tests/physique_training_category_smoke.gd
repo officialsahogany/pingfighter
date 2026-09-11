@@ -52,16 +52,16 @@ func _verify_catalog_and_acquisition_rules() -> void:
 	var catalog := PhysiqueTrainingCatalog.new()
 	_expect(not RuntimePerkState.DEBUG_PHYSIQUE_TRAINING_OFFER_LOG, "shipping defaults must keep Physique Training offer telemetry silent")
 	_expect(PhysiqueTrainingCatalog.TRAINING_IDS.size() == 11, "training catalog should contain eleven cards")
-	_expect(is_equal_approx(catalog.get_amount("physique_dash_recharge"), 4.0), "dash recharge training should grant 4 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_dash_recovery"), 6.0), "dash recovery training should grant 6 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_dash_distance"), 3.0), "dash distance training should grant 3 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_move_speed"), 3.0), "move speed training should grant 3 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_posture"), 5.0), "posture training should grant 5 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_paddle_size"), 2.0), "paddle training should grant 2 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_max_gauge"), 30.0), "max-vigor training should grant 30 flat")
-	_expect(is_equal_approx(catalog.get_amount("physique_hit_gauge"), 7.0), "hit-vigor training should grant 7 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_active_item_cooldown"), 7.0), "cooldown training should grant 7 percent")
-	_expect(is_equal_approx(catalog.get_amount("physique_chosik_cooldown"), 3.0), "Chosik cooldown training should grant 3 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_dash_recharge"), 6.0), "dash recharge training should grant 4 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_dash_recovery"), 9.0), "dash recovery training should grant 6 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_dash_distance"), 4.5), "dash distance training should grant 3 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_move_speed"), 4.5), "move speed training should grant 3 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_posture"), 7.5), "posture training should grant 5 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_paddle_size"), 3.0), "paddle training should grant 2 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_max_gauge"), 45.0), "max-vigor training should grant 30 flat")
+	_expect(is_equal_approx(catalog.get_amount("physique_hit_gauge"), 10.5), "hit-vigor training should grant 7 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_active_item_cooldown"), 10.5), "cooldown training should grant 7 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_chosik_cooldown"), 4.5), "Chosik cooldown training should grant 3 percent")
 	_expect(is_equal_approx(catalog.get_amount("physique_storage"), 1.0), "storage training should stay at one slot")
 	# 상한제 폐지(2026-08-08): 능력치별 상한도 런 전체 상한도 없다. 수납술만 5회 한정.
 	for training_id: String in PhysiqueTrainingCatalog.TRAINING_IDS:
@@ -93,11 +93,11 @@ func _verify_catalog_and_acquisition_rules() -> void:
 	var deep_description := str(deep_card.get("description", ""))
 	var deep_tooltip := str(deep_card.get("training_accumulated_tooltip", ""))
 	_expect(
-		deep_description.contains("4%") and not deep_description.contains("52%"),
+		deep_description.contains("6%") and not deep_description.contains("78%"),
 		"an unlimited card body should keep only the per-level value, got '%s'" % deep_description
 	)
 	_expect(
-		deep_tooltip.contains("52%"),
+		deep_tooltip.contains("78%"),
 		"an unlimited card hover should state the full accumulated value, got '%s'" % deep_tooltip
 	)
 	var storage_state := PhysiqueTrainingState.new()
@@ -125,7 +125,7 @@ func _verify_effective_ceilings() -> void:
 		_expect(is_equal_approx(catalog.get_effective_ceiling(unbounded_id), 0.0), "%s should declare no ceiling" % unbounded_id)
 	# 순환결 −7%/회: 13회 = 91%(유효) → 14회차는 91→95로 아직 개선 → 15회차가 죽은 카드.
 	var cooldown_state := PhysiqueTrainingState.new()
-	for _index: int in range(13):
+	for _index: int in range(9):
 		cooldown_state.commit("physique_active_item_cooldown", catalog)
 	_expect(bool(cooldown_state.can_acquire("physique_active_item_cooldown", catalog)), "the last improving acquisition must stay offerable")
 	_expect(bool(cooldown_state.commit("physique_active_item_cooldown", catalog).get("accepted", false)), "the last improving acquisition should commit")
@@ -136,7 +136,7 @@ func _verify_effective_ceilings() -> void:
 	var saturated_description := str(saturated_card.get("description", ""))
 	var saturated_tooltip := str(saturated_card.get("training_accumulated_tooltip", ""))
 	_expect(
-		saturated_description.contains("7%") and not saturated_description.contains("95%"),
+		saturated_description.contains("10.5%") and not saturated_description.contains("95%"),
 		"a saturated card body should keep only the per-level value, got '%s'" % saturated_description
 	)
 	_expect(
@@ -146,27 +146,27 @@ func _verify_effective_ceilings() -> void:
 	_expect(not saturated_tooltip.contains("105%"), "a saturated card hover must not advertise an impossible reduction")
 	# 실경로 왕복: 천장이 곧 실제 포화 지점인지 소비자 출력으로 확인한다.
 	var live_cooldown := RuntimePerkState.new()
-	for _index: int in range(14):
+	for _index: int in range(10):
 		live_cooldown._apply_physique_training_choice(catalog.build_card("physique_active_item_cooldown", _index), null, null)
 	_expect(live_cooldown.get_active_item_cooldown_msec(1000) == 50, "a saturated cooldown training should land exactly on the 5 percent floor")
 	# 조식심법 수련 −3%/회: 31회 = 93%(유효) → 32회차가 95% 최종 하한에 닿는다.
 	var chosik_state := RuntimePerkState.new()
-	for index: int in range(31):
+	for index: int in range(21):
 		chosik_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", index), null, null)
 	_expect(not chosik_state.is_physique_training_saturated("physique_chosik_cooldown"), "the thirty-second Chosik cooldown training should remain improving")
-	_expect(chosik_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 31), null, null), "the thirty-second Chosik cooldown training should commit")
+	_expect(chosik_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 21), null, null), "the thirty-second Chosik cooldown training should commit")
 	_expect(is_equal_approx(chosik_state.get_player_skill_cooldown_multiplier(), 0.05), "thirty-two Chosik trainings should reach the 5 percent multiplier")
 	_expect(chosik_state.is_physique_training_saturated("physique_chosik_cooldown"), "Chosik cooldown training should saturate at the final floor")
-	_expect(not chosik_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 32), null, null), "a dead thirty-third Chosik training must be rejected")
+	_expect(not chosik_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 22), null, null), "a dead thirty-third Chosik training must be rejected")
 	var live_recharge := RuntimePerkState.new()
-	for _index: int in range(25):
+	for _index: int in range(17):
 		live_recharge._apply_physique_training_choice(catalog.build_card("physique_dash_recharge", _index), null, null)
 	_expect(is_equal_approx(live_recharge.get_dash_recharge_frames(300.0), 6.0), "full-reduction training should land on the shipped recharge frame floor")
 	_expect(
-		not live_recharge._apply_physique_training_choice(catalog.build_card("physique_dash_recharge", 25), null, null),
+		not live_recharge._apply_physique_training_choice(catalog.build_card("physique_dash_recharge", 17), null, null),
 		"a saturated training must be rejected on the real choice path, not only by the offer gate"
 	)
-	_expect(live_recharge.get_physique_training_count("physique_dash_recharge") == 25, "a rejected dead acquisition must not increment the count")
+	_expect(live_recharge.get_physique_training_count("physique_dash_recharge") == 17, "a rejected dead acquisition must not increment the count")
 	var posture_state := PhysiqueTrainingState.new()
 	for _index: int in range(20):
 		posture_state.commit("physique_posture", catalog)
@@ -177,7 +177,7 @@ func _verify_effective_ceilings() -> void:
 	for _index: int in range(30):
 		move_state.commit("physique_move_speed", catalog)
 	_expect(bool(move_state.can_acquire("physique_move_speed", catalog)), "ceiling-free trainings must never be gated out")
-	_expect(is_equal_approx(move_state.get_bonus("move_speed_bonus_pct", catalog), 90.0), "ceiling-free bonus should keep accumulating")
+	_expect(is_equal_approx(move_state.get_bonus("move_speed_bonus_pct", catalog), 135.0), "ceiling-free bonus should keep accumulating")
 
 
 # 재리뷰 P1: 카탈로그 고정 천장은 수련 누적치만 본다 — 기보유 이관 무공과 합성되는
@@ -192,25 +192,25 @@ func _verify_legacy_compat_saturation() -> void:
 		{
 			"training_id": "physique_active_item_cooldown",
 			"legacy_perk": "item_cooldown_mastery",
-			"last_improving_count": 13,
+			"last_improving_count": 9,
 			"label": "순환결 + 순환결 무공 Lv.5 (쿨타임 5% 하한)",
 		},
 		{
 			"training_id": "physique_dash_recovery",
 			"legacy_perk": "dash_module_control",
-			"last_improving_count": 13,
+			"last_improving_count": 9,
 			"label": "수세결 + 수세결 무공 Lv.5 (후딜 1프레임 하한)",
 		},
 		{
 			"training_id": "physique_dash_recharge",
 			"legacy_perk": "dash_lightweight",
-			"last_improving_count": 24,
+			"last_improving_count": 16,
 			"label": "회기보 + 회기보 무공 Lv.5 (재충전 6프레임 하한)",
 		},
 		{
 			"training_id": "physique_posture",
 			"legacy_perk": "bulletproof_hat",
-			"last_improving_count": 16,
+			"last_improving_count": 11,
 			"label": "철심공 + 철심공 무공 Lv.5 (자세 보정 100% clamp)",
 		},
 	]
@@ -271,7 +271,7 @@ func _verify_legacy_compat_saturation() -> void:
 	legacy_chosik.runtime_skill_levels["common_training"] = 5
 	_expect(is_equal_approx(legacy_chosik.get_player_skill_cooldown_multiplier(), 0.6), "legacy common_training Lv.5 should retain its 40 percent reduction")
 	_expect(legacy_chosik._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 0), null, null), "new Chosik training should coexist with a legacy-owned common_training")
-	_expect(is_equal_approx(legacy_chosik.get_player_skill_cooldown_multiplier(), 0.582), "legacy and new Chosik cooldown layers should compose multiplicatively")
+	_expect(is_equal_approx(legacy_chosik.get_player_skill_cooldown_multiplier(), 0.573), "legacy and new Chosik cooldown layers should compose multiplicatively")
 
 	# 재리뷰 P1: 중간 게터로 재면 **신화 계층**을 놓친다. 순환결 무공 Lv.5(−65%) +
 	# master Lv.5(−12%)는 실제 최종 합성에서 12회차에 이미 하한(50ms)에 닿으므로
@@ -286,7 +286,7 @@ func _verify_legacy_compat_saturation() -> void:
 		"runtime_perk_state": mythic_state,
 		"mythic_item_runtime": mythic_cooldown_runtime,
 	}
-	for index: int in range(12):
+	for index: int in range(8):
 		_expect(
 			mythic_state._apply_physique_training_choice(catalog.build_card("physique_active_item_cooldown", index), null, null),
 			"mythic compat: acquisition %d should commit" % (index + 1)
@@ -304,11 +304,11 @@ func _verify_legacy_compat_saturation() -> void:
 		"the final composed cooldown should already sit on the 5 percent floor at twelve acquisitions"
 	)
 	_expect(
-		not mythic_state._apply_physique_training_choice(catalog.build_card("physique_active_item_cooldown", 12), null, mythic_registry),
+		not mythic_state._apply_physique_training_choice(catalog.build_card("physique_active_item_cooldown", 8), null, mythic_registry),
 		"the dead thirteenth acquisition must be rejected once the registry reveals the mythic layer"
 	)
 	_expect(
-		mythic_state.get_physique_training_count("physique_active_item_cooldown") == 12,
+		mythic_state.get_physique_training_count("physique_active_item_cooldown") == 8,
 		"the rejected dead acquisition must not increment the count"
 	)
 	_expect(
@@ -331,7 +331,7 @@ func _verify_legacy_compat_saturation() -> void:
 		"runtime_perk_state": mythic_eleven,
 		"mythic_item_runtime": eleven_runtime,
 	}
-	for index: int in range(11):
+	for index: int in range(7):
 		mythic_eleven._apply_physique_training_choice(catalog.build_card("physique_active_item_cooldown", index), null, null)
 	_expect(
 		not mythic_eleven.is_physique_training_saturated("physique_active_item_cooldown", eleven_registry),
@@ -340,13 +340,13 @@ func _verify_legacy_compat_saturation() -> void:
 
 	# 초식 쿨타임도 신화 아이템 배수까지 합친 최종 5% 하한을 후보 판정에 사용한다.
 	var chosik_mythic_state := RuntimePerkState.new()
-	for index: int in range(30):
+	for index: int in range(20):
 		chosik_mythic_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", index), null, null)
 	var chosik_mythic_registry := TrainingRegistry.new()
 	chosik_mythic_registry.instances = {"mythic_item_runtime": SkillCooldownMythicStub.new()}
 	_expect(chosik_mythic_state.is_physique_training_saturated("physique_chosik_cooldown", chosik_mythic_registry), "the skill-cooldown saturation probe must include the mythic item multiplier")
 	_expect(not chosik_mythic_state.is_physique_training_saturated("physique_chosik_cooldown"), "without the mythic registry, the thirty-first Chosik training should still improve")
-	_expect(not chosik_mythic_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 30), null, chosik_mythic_registry), "a mythic-saturated Chosik training must be rejected")
+	_expect(not chosik_mythic_state._apply_physique_training_choice(catalog.build_card("physique_chosik_cooldown", 20), null, chosik_mythic_registry), "a mythic-saturated Chosik training must be rejected")
 
 
 func _verify_offer_planner() -> void:
@@ -475,16 +475,16 @@ func _verify_dispatch_and_stat_queries() -> void:
 	_expect(debug_state.get_physique_training_count("physique_move_speed") == 1, "a debug training grant should increment its acquisition count")
 	var move_state := _state_with_training("physique_move_speed")
 	move_state.runtime_skill_levels["item_polish"] = 5
-	_expect(is_equal_approx(move_state.get_player_speed_multiplier(), 1.03), "polish should not amplify the 3 percent training bonus")
+	_expect(is_equal_approx(move_state.get_player_speed_multiplier(), 1.045), "polish should not amplify the 3 percent training bonus")
 	var dash_state := _state_with_training("physique_dash_recharge")
-	_expect(is_equal_approx(dash_state.get_dash_recharge_frames(100.0), 96.0), "dash recharge training should reduce frames by 4 percent")
+	_expect(is_equal_approx(dash_state.get_dash_recharge_frames(100.0), 94.0), "dash recharge training should reduce frames by 4 percent")
 	var recovery_state := _state_with_training("physique_dash_recovery")
-	_expect(is_equal_approx(recovery_state.get_dash_recovery_frames(100.0), 94.0), "dash recovery training should reduce frames by 6 percent")
+	_expect(is_equal_approx(recovery_state.get_dash_recovery_frames(100.0), 91.0), "dash recovery training should reduce frames by 6 percent")
 	var distance_state := _state_with_training("physique_dash_distance")
 	_expect(is_equal_approx(distance_state.get_dash_duration_frames(100.0), 100.0), "dash distance training must not change dash duration")
-	_expect(is_equal_approx(distance_state.get_dash_distance_multiplier(), 1.03), "dash distance training must apply the 3 percent distance multiplier")
+	_expect(is_equal_approx(distance_state.get_dash_distance_multiplier(), 1.045), "dash distance training must apply the 3 percent distance multiplier")
 	var paddle_state := _state_with_training("physique_paddle_size")
-	_expect(is_equal_approx(paddle_state.get_player_paddle_size_multiplier(), 1.02), "paddle training should add 2 percent")
+	_expect(is_equal_approx(paddle_state.get_player_paddle_size_multiplier(), 1.03), "paddle training should add 2 percent")
 	var live_paddle_state := RuntimePerkState.new()
 	var live_paddle_owner := TrainingGaugeOwner.new()
 	var live_paddle_registry := TrainingRegistry.new()
@@ -495,13 +495,13 @@ func _verify_dispatch_and_stat_queries() -> void:
 		live_paddle_state.apply_choice(catalog.build_card("physique_paddle_size", 0), live_paddle_owner, live_paddle_registry),
 		"paddle training should be accepted through the complete choice path"
 	)
-	_expect(is_equal_approx(live_paddle_owner.player_paddle_width, 158.1), "paddle training should resize the live paddle width immediately")
-	_expect(is_equal_approx(live_paddle_owner.player_paddle_height, 51.0), "paddle training should resize the live paddle height immediately")
+	_expect(is_equal_approx(live_paddle_owner.player_paddle_width, 159.65), "paddle training should resize the live paddle width immediately")
+	_expect(is_equal_approx(live_paddle_owner.player_paddle_height, 51.5), "paddle training should resize the live paddle height immediately")
 	_expect(is_equal_approx(live_paddle_owner.player_pos.x + live_paddle_owner.player_paddle_width * 0.5, paddle_center_before), "paddle training should preserve the live paddle center")
 	_expect(is_equal_approx(live_paddle_owner.player_pos.y + live_paddle_owner.player_paddle_height, paddle_bottom_before), "paddle training should preserve the live paddle bottom anchor")
 	var gauge_state := _state_with_training("physique_max_gauge")
-	_expect(is_equal_approx(gauge_state.get_converted_perk_option_value("fuel_pouch", "fuel_bonus_flat"), 30.0), "max-vigor training should work without owning the retired Mugong")
-	_expect(is_equal_approx(MythicItemResourceBonusRuntime.new().get_effective_special_gauge_max(RuntimeBridge.new(gauge_state), 500.0), 530.0), "max-vigor training should reach the production resource consumer")
+	_expect(is_equal_approx(gauge_state.get_converted_perk_option_value("fuel_pouch", "fuel_bonus_flat"), 45.0), "max-vigor training should work without owning the retired Mugong")
+	_expect(is_equal_approx(MythicItemResourceBonusRuntime.new().get_effective_special_gauge_max(RuntimeBridge.new(gauge_state), 500.0), 545.0), "max-vigor training should reach the production resource consumer")
 	var live_gauge_state := RuntimePerkState.new()
 	var live_gauge_owner := TrainingGaugeOwner.new()
 	var live_gauge_mythic := GaugeTrainingMythicRuntime.new()
@@ -515,20 +515,20 @@ func _verify_dispatch_and_stat_queries() -> void:
 		"max-vigor training should be accepted through the complete choice path"
 	)
 	_expect(live_gauge_mythic.refresh_calls == 1, "training choice should refresh live item-backed stat consumers")
-	_expect(is_equal_approx(live_gauge_owner.special_gauge_max, 530.0), "max-vigor training should publish 530 to the live battle owner immediately")
-	_expect(is_equal_approx(live_gauge_owner.special_gauge, 265.0), "maximum growth should preserve the owner's current gauge ratio")
+	_expect(is_equal_approx(live_gauge_owner.special_gauge_max, 545.0), "max-vigor training should publish 530 to the live battle owner immediately")
+	_expect(is_equal_approx(live_gauge_owner.special_gauge, 273.0), "maximum growth should preserve the owner's current gauge ratio")
 	var hit_state := _state_with_training("physique_hit_gauge")
-	_expect(is_equal_approx(hit_state.get_converted_perk_option_value("bluetooth_ring", "gauge_gain_pct"), 7.0), "hit-vigor training should add 7 percent")
+	_expect(is_equal_approx(hit_state.get_converted_perk_option_value("bluetooth_ring", "gauge_gain_pct"), 10.5), "hit-vigor training should add 7 percent")
 	var hit_bridge := RuntimeBridge.new(hit_state)
 	var hit_resource_runtime := MythicItemResourceBonusRuntime.new()
-	_expect(is_equal_approx(hit_resource_runtime.get_bluetooth_ring_gauge_gain_pct(hit_bridge), 7.0), "hit-vigor training should reach the production hit-gauge consumer")
-	_expect(is_equal_approx(hit_resource_runtime.calculate_bluetooth_ring_gauge_charge(hit_bridge, 50.0), 53.5), "hit-vigor training should preserve the exact 53.5 vigor result")
+	_expect(is_equal_approx(hit_resource_runtime.get_bluetooth_ring_gauge_gain_pct(hit_bridge), 10.5), "hit-vigor training should reach the production hit-gauge consumer")
+	_expect(is_equal_approx(hit_resource_runtime.calculate_bluetooth_ring_gauge_charge(hit_bridge, 50.0), 55.25), "hit-vigor training should preserve the exact 55.25 vigor result")
 	var posture_state := _state_with_training("physique_posture")
-	_expect(is_equal_approx(posture_state.get_converted_perk_option_value("bulletproof_hat", "posture_correction_pct"), 5.0), "posture training should add 5 percent")
+	_expect(is_equal_approx(posture_state.get_converted_perk_option_value("bulletproof_hat", "posture_correction_pct"), 7.5), "posture training should add 5 percent")
 	var defense_runtime := MythicItemDefenseGearRuntime.new()
 	var posture_bridge := RuntimeBridge.new(posture_state)
-	_expect(is_equal_approx(defense_runtime.get_player_stun_resist_pct(posture_bridge), 5.0), "posture training should reach the production stun-resistance consumer")
-	_expect(is_equal_approx(defense_runtime.get_player_knockback_resist_pct(posture_bridge), 5.0), "posture training should reach the production knockback-resistance consumer")
+	_expect(is_equal_approx(defense_runtime.get_player_stun_resist_pct(posture_bridge), 7.5), "posture training should reach the production stun-resistance consumer")
+	_expect(is_equal_approx(defense_runtime.get_player_knockback_resist_pct(posture_bridge), 7.5), "posture training should reach the production knockback-resistance consumer")
 	var live_posture_state := RuntimePerkState.new()
 	var live_posture_owner := TrainingGaugeOwner.new()
 	var live_posture_movement := PlayerMovementState.new()
@@ -546,8 +546,8 @@ func _verify_dispatch_and_stat_queries() -> void:
 		"posture training should be accepted through the complete choice path"
 	)
 	_expect(live_posture_mythic.refresh_calls == 1, "posture training should refresh live status consumers")
-	_expect(is_equal_approx(live_posture_movement.get_posture_correction_pct(), 5.0), "posture training should update the live knockback-resistance cache immediately")
-	_expect(is_equal_approx(live_posture_status.get_player_posture_correction_pct(), 5.0), "posture training should update the live stun-resistance cache immediately")
+	_expect(is_equal_approx(live_posture_movement.get_posture_correction_pct(), 7.5), "posture training should update the live knockback-resistance cache immediately")
+	_expect(is_equal_approx(live_posture_status.get_player_posture_correction_pct(), 7.5), "posture training should update the live stun-resistance cache immediately")
 	var restored_posture_state := RuntimePerkState.new()
 	var restored_posture_movement := PlayerMovementState.new()
 	var restored_posture_status := StatusEffectState.new()
@@ -564,8 +564,8 @@ func _verify_dispatch_and_stat_queries() -> void:
 		"posture training save should restore through the owner-sync path"
 	)
 	_expect(restored_posture_mythic.refresh_calls == 1, "posture training restore should refresh live status consumers")
-	_expect(is_equal_approx(restored_posture_movement.get_posture_correction_pct(), 5.0), "posture training restore should republish knockback resistance")
-	_expect(is_equal_approx(restored_posture_status.get_player_posture_correction_pct(), 5.0), "posture training restore should republish stun resistance")
+	_expect(is_equal_approx(restored_posture_movement.get_posture_correction_pct(), 7.5), "posture training restore should republish knockback resistance")
+	_expect(is_equal_approx(restored_posture_status.get_player_posture_correction_pct(), 7.5), "posture training restore should republish stun resistance")
 	var storage_state := _state_with_training("physique_storage")
 	_expect(storage_state.get_active_item_slot_capacity(3) == 4, "storage training should add one slot through the canonical capacity query")
 	var five_storage := RuntimePerkState.new()
@@ -599,11 +599,11 @@ func _verify_dispatch_and_stat_queries() -> void:
 	_expect(not bool(slot_layout.get("overflow_visible", true)), "eight owned items should fit the eight-slot main box without an overflow lane")
 	print("physique_training_category_smoke: storage=5 capacity=8 sixth=rejected slots_rendered=%d ninth_item=rejected" % slot_rects.size())
 	var cooldown_state := _state_with_training("physique_active_item_cooldown")
-	_expect(cooldown_state.get_active_item_cooldown_msec(1000) == 930, "cooldown training should enter the perk stage at 7 percent")
+	_expect(cooldown_state.get_active_item_cooldown_msec(1000) == 895, "cooldown training should enter the perk stage at 7 percent")
 	_expect(ActiveItemCooldownComposer.compose_effective_cooldown_msec(1000, cooldown_state, FloorBreakingMythic.new()) == 50, "the composer should retain the final 5 percent cooldown floor")
 	var chosik_state := _state_with_training("physique_chosik_cooldown")
-	_expect(is_equal_approx(chosik_state.get_player_skill_cooldown_multiplier(), 0.97), "one Chosik training should reduce every player-skill cooldown by 3 percent")
-	_expect(is_equal_approx(chosik_state.get_player_skill_cooldown_seconds(20.0), 19.4), "the shared cooldown-seconds query should include Chosik training")
+	_expect(is_equal_approx(chosik_state.get_player_skill_cooldown_multiplier(), 0.955), "one Chosik training should reduce every player-skill cooldown by 3 percent")
+	_expect(is_equal_approx(chosik_state.get_player_skill_cooldown_seconds(20.0), 19.1), "the shared cooldown-seconds query should include Chosik training")
 	var live_chosik_state := RuntimePerkState.new()
 	var live_chosik_owner := TrainingGaugeOwner.new()
 	var live_chosik_registry := TrainingRegistry.new()
@@ -615,7 +615,7 @@ func _verify_dispatch_and_stat_queries() -> void:
 		live_chosik_registry.instances[key] = probe
 	_expect(live_chosik_state.apply_choice(catalog.build_card("physique_chosik_cooldown", 0), live_chosik_owner, live_chosik_registry), "Chosik training should apply through the complete choice path")
 	for probe_value: Variant in config_probes:
-		_expect(is_equal_approx((probe_value as SkillCooldownConfigProbe).last_multiplier, 0.97), "Chosik training should sync the 3 percent reduction to every character skill config")
+		_expect(is_equal_approx((probe_value as SkillCooldownConfigProbe).last_multiplier, 0.955), "Chosik training should sync the 3 percent reduction to every character skill config")
 
 
 func _verify_character_info_source_attribution() -> void:
@@ -632,16 +632,16 @@ func _verify_character_info_source_attribution() -> void:
 		null,
 		Callable(self, "_neutral_multiplier")
 	)
-	_expect(is_equal_approx(_ratio_for_label(move_entries, "유운보 수련"), 1.03), "character-info move speed should attribute the 3 percent source to Yuunbo training")
+	_expect(is_equal_approx(_ratio_for_label(move_entries, "유운보 수련"), 1.045), "character-info move speed should attribute the 3 percent source to Yuunbo training")
 
 	var hit_state := _state_with_training("physique_hit_gauge")
 	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.gauge_breakdown_from_steps(
-		[{"source": "bluetooth_ring", "before": 50.0, "after": 53.5}],
+		[{"source": "bluetooth_ring", "before": 50.0, "after": 55.25}],
 		hit_state,
 		null,
 		null
 	)
-	_expect(is_equal_approx(_ratio_for_label(gauge_entries, "격기심법 수련"), 1.07), "character-info hit vigor should split the training source from the compatibility step")
+	_expect(is_equal_approx(_ratio_for_label(gauge_entries, "격기심법 수련"), 1.105), "character-info hit vigor should split the training source from the compatibility step")
 
 	var storage_state := _state_with_training("physique_storage")
 	var slot_entries: Array = CharacterInfoOverlayStatsPresenter.active_item_slot_breakdown(storage_state, null, 3)
@@ -666,8 +666,8 @@ func _verify_save_reset_and_localization() -> void:
 		var description := str(card.get("description", ""))
 		var accumulated_tooltip := str(card.get("training_accumulated_tooltip", ""))
 		_expect(not description.contains("→"), "%s should drop the before-to-after machine notation" % locale)
-		_expect(not description.contains("8%"), "%s card body must omit the accumulated result value" % locale)
-		_expect(accumulated_tooltip.contains("8%"), "%s hover should state the accumulated result value" % locale)
+		_expect(not description.contains("12%"), "%s card body must omit the accumulated result value" % locale)
+		_expect(accumulated_tooltip.contains("12%"), "%s hover should state the accumulated result value" % locale)
 		var accumulated_labels := {
 			LanguageSettings.LANGUAGE_KOREAN: "누적",
 			LanguageSettings.LANGUAGE_ENGLISH: "cumulative",
@@ -682,12 +682,12 @@ func _verify_save_reset_and_localization() -> void:
 			"%s hover should localize the accumulated label, got '%s'" % [locale, accumulated_tooltip]
 		)
 		if locale == LanguageSettings.LANGUAGE_KOREAN:
-			_expect(description == "활주 재충전 시간 4% 감소", "korean training card should keep the per-level value in its body, got '%s'" % description)
-			_expect(accumulated_tooltip == "총 2회, 누적 -8% 감소", "korean training hover should carry the accumulated value, got '%s'" % accumulated_tooltip)
+			_expect(description == "활주 재충전 시간 6% 감소", "korean training card should keep the per-level value in its body, got '%s'" % description)
+			_expect(accumulated_tooltip == "총 2회, 누적 -12% 감소", "korean training hover should carry the accumulated value, got '%s'" % accumulated_tooltip)
 			_expect(not description.contains("—") and not accumulated_tooltip.contains("—"), "korean training copy must not use an em dash")
 		else:
-			_expect(description.contains("-4%") and not description.contains("-8%"), "%s card body should sign only the per-level reduction, got '%s'" % [locale, description])
-			_expect(accumulated_tooltip.contains("-8%"), "%s hover should sign the accumulated reduction, got '%s'" % [locale, accumulated_tooltip])
+			_expect(description.contains("-6%") and not description.contains("-12%"), "%s card body should sign only the per-level reduction, got '%s'" % [locale, description])
+			_expect(accumulated_tooltip.contains("-12%"), "%s hover should sign the accumulated reduction, got '%s'" % [locale, accumulated_tooltip])
 		# 카드 카피 계약(정본 §2.3): 등장 확률·체감률·런 총량 같은 튜닝 상수는
 		# 플레이어 카드에 노출하지 않는다 — 설계 문서·계측 로그 전용.
 		_expect(not str(card.get("detail", "")).contains("40%"), "%s detail must not expose tuning rates" % locale)
@@ -718,9 +718,9 @@ func _verify_save_reset_and_localization() -> void:
 		_expect(not str(chosik_card.get("detail", "")).strip_edges().is_empty(), "%s should localize the Chosik training detail" % locale)
 		if locale == LanguageSettings.LANGUAGE_KOREAN:
 			_expect(str(chosik_card.get("name", "")) == "조식심법 수련", "the Korean Chosik training name should preserve the retired art's identity")
-			_expect(str(chosik_card.get("description", "")) == "초식 쿨타임 3% 감소", "the Korean Chosik training effect line should state the approved 3 percent reduction")
+			_expect(str(chosik_card.get("description", "")) == "초식 쿨타임 4.5% 감소", "the Korean Chosik training effect line should state the approved 3 percent reduction")
 		else:
-			_expect(str(chosik_card.get("description", "")).contains("-3%"), "%s should localize the Chosik reduction label and retain -3%%" % locale)
+			_expect(str(chosik_card.get("description", "")).contains("-4.5%"), "%s should localize the Chosik reduction label and retain -3%%" % locale)
 			_expect(not str(chosik_card.get("description", "")).contains("초식 쿨타임"), "%s should not leak the Korean Chosik label" % locale)
 		_expect(not str(chosik_card.get("description", "")).contains("("), "%s first training card must omit an empty accumulation suffix" % locale)
 

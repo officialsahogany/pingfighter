@@ -1,0 +1,450 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/ember_run_life_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_SEAL default ember flag enabled
+EMBER_SEAL b accepted loss 0 deducts once
+EMBER_SEAL b accepted loss 1 deducts once
+EMBER_SEAL b accepted loss 2 deducts once
+EMBER_SEAL b accepted loss 3 deducts once
+EMBER_SEAL b player score leaves run unchanged 0
+EMBER_SEAL b player score leaves run unchanged 1
+EMBER_SEAL b player score leaves run unchanged 2
+EMBER_SEAL a asymmetric 3:4 victory
+EMBER_SEAL a ember deuce disabled
+EMBER_SEAL k reward source is boss maximum
+EMBER_SEAL k player capacity does not change boss reward
+EMBER_SEAL final hold capped 900ms
+EMBER_SEAL missing presentation zero hold
+EMBER_SEAL c second battle carries 3
+EMBER_SEAL c second battle loss carries
+EMBER_SEAL last ember both asymmetric goals
+EMBER_SEAL stutter_f rearm before two ember goal
+EMBER_SEAL stutter_f rearm retains rules
+EMBER_SEAL stutter_f clear target finishes new rule
+EMBER_SEAL a two ember defeat
+EMBER_SEAL n monotone phase 2:0
+EMBER_SEAL n monotone phase 2:1
+EMBER_SEAL n monotone phase 2:2
+EMBER_SEAL n monotone phase 3:0
+EMBER_SEAL n monotone phase 3:1
+EMBER_SEAL n monotone phase 3:2
+EMBER_SEAL n monotone phase 3:3
+EMBER_SEAL n monotone phase 4:0
+EMBER_SEAL n monotone phase 4:1
+EMBER_SEAL n monotone phase 4:2
+EMBER_SEAL n monotone phase 4:3
+EMBER_SEAL n monotone phase 4:4
+EMBER_SEAL n monotone phase 5:0
+EMBER_SEAL n monotone phase 5:1
+EMBER_SEAL n monotone phase 5:2
+EMBER_SEAL n monotone phase 5:3
+EMBER_SEAL n monotone phase 5:4
+EMBER_SEAL n monotone phase 5:5
+EMBER_SEAL n monotone phase 6:0
+EMBER_SEAL n monotone phase 6:1
+EMBER_SEAL n monotone phase 6:2
+EMBER_SEAL n monotone phase 6:3
+EMBER_SEAL n monotone phase 6:4
+EMBER_SEAL n monotone phase 6:5
+EMBER_SEAL n monotone phase 6:6
+EMBER_SEAL n monotone phase 7:0
+EMBER_SEAL n monotone phase 7:1
+EMBER_SEAL n monotone phase 7:2
+EMBER_SEAL n monotone phase 7:3
+EMBER_SEAL n monotone phase 7:4
+EMBER_SEAL n monotone phase 7:5
+EMBER_SEAL n monotone phase 7:6
+EMBER_SEAL n monotone phase 7:7
+EMBER_SEAL k rating tiers
+EMBER_SEAL rev1 full draw deps expose active ember owner
+EMBER_SEAL rev1 full draw requests ember exactly once
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith
+EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract
+EMBER_SEAL e no floor one heal
+EMBER_SEAL e floor two plus two
+EMBER_SEAL e same floor no repeat
+EMBER_SEAL d v11 exact roundtrip
+EMBER_SEAL e restore no repeat
+EMBER_SEAL d v10 migration 7 of 7
+EMBER_SEAL l restored gems zero
+EMBER_SEAL l bundle gems zero
+EMBER_SEAL g purify plus two clamp and gauge
+EMBER_SEAL g mutually exclusive
+EMBER_SEAL g floor five purify plus three
+EMBER_SEAL i shop one ember 1000 gold
+EMBER_SEAL i one purchase per floor
+EMBER_SEAL i full cannot buy
+EMBER_SEAL j capacity only 0
+EMBER_SEAL j no reroll duplicate 0
+EMBER_SEAL j capacity only 1
+EMBER_SEAL j no reroll duplicate 1
+EMBER_SEAL j capacity only 2
+EMBER_SEAL j no reroll duplicate 2
+EMBER_SEAL j capacity only 3
+EMBER_SEAL j no reroll duplicate 3
+EMBER_SEAL j capacity only 4
+EMBER_SEAL j no reroll duplicate 4
+EMBER_SEAL j cap twelve five purchases
+EMBER_SEAL j rollback restores capacity and history
+EMBER_SEAL g seven locale ko
+EMBER_SEAL g seven locale en
+EMBER_SEAL g seven locale zh
+EMBER_SEAL g seven locale ja
+EMBER_SEAL g seven locale es
+EMBER_SEAL g seven locale pt-BR
+EMBER_SEAL g seven locale ru
+EMBER_SEAL f generated map
+EMBER_SEAL f node floor_01_gatekeeper range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range
+EMBER_SEAL f node floor_02_gatekeeper range
+EMBER_SEAL f node floor_03_route_01_lane_01 range
+EMBER_SEAL f node floor_03_route_02_lane_03 range
+EMBER_SEAL f node floor_03_gatekeeper range
+EMBER_SEAL f node floor_04_route_01_lane_02 range
+EMBER_SEAL f node floor_04_route_02_lane_01 range
+EMBER_SEAL f node floor_04_gatekeeper range
+EMBER_SEAL f node floor_05_gatekeeper range
+EMBER_SEAL f node floor_06_gatekeeper range
+EMBER_SEAL f node floor_07_gatekeeper range
+EMBER_SEAL f node floor_08_gatekeeper range
+EMBER_SEAL f node floor_09_gatekeeper range
+EMBER_SEAL f node floor_10_gatekeeper range
+EMBER_SEAL f node floor_11_gatekeeper range
+EMBER_SEAL f node floor_12_gatekeeper range
+EMBER_SEAL f seeded node amounts stable
+EMBER_SEAL f ember RNG leaves original map stream unchanged
+EMBER_SEAL f segment floor authoritative
+EMBER_SEAL h pickup 30 percent sample=306/1000
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL j final card exposure=257/1000
+EMBER_SEAL ember tips ko
+EMBER_SEAL ember tips en
+EMBER_SEAL ember tips zh
+EMBER_SEAL ember tips ja
+EMBER_SEAL ember tips es
+EMBER_SEAL ember tips pt-BR
+EMBER_SEAL ember tips ru
+EMBER_SEAL n phase below 2/3
+EMBER_SEAL n phase crosses 2/3
+EMBER_SEAL n phase below 2/4
+EMBER_SEAL n phase crosses 2/4
+EMBER_SEAL n phase below 2/6
+EMBER_SEAL n phase crosses 2/6
+EMBER_SEAL n phase below 2/7
+EMBER_SEAL n phase crosses 2/7
+EMBER_SEAL n phase below 3/3
+EMBER_SEAL n phase crosses 3/3
+EMBER_SEAL n phase below 3/4
+EMBER_SEAL n phase crosses 3/4
+EMBER_SEAL n phase below 3/6
+EMBER_SEAL n phase crosses 3/6
+EMBER_SEAL n phase below 3/7
+EMBER_SEAL n phase crosses 3/7
+EMBER_SEAL n phase below 4/3
+EMBER_SEAL n phase crosses 4/3
+EMBER_SEAL n phase below 4/4
+EMBER_SEAL n phase crosses 4/4
+EMBER_SEAL n phase below 4/6
+EMBER_SEAL n phase crosses 4/6
+EMBER_SEAL n phase below 4/7
+EMBER_SEAL n phase crosses 4/7
+EMBER_SEAL n phase below 5/3
+EMBER_SEAL n phase crosses 5/3
+EMBER_SEAL n phase below 5/4
+EMBER_SEAL n phase crosses 5/4
+EMBER_SEAL n phase below 5/6
+EMBER_SEAL n phase crosses 5/6
+EMBER_SEAL n phase below 5/7
+EMBER_SEAL n phase crosses 5/7
+EMBER_SEAL n phase below 6/3
+EMBER_SEAL n phase crosses 6/3
+EMBER_SEAL n phase below 6/4
+EMBER_SEAL n phase crosses 6/4
+EMBER_SEAL n phase below 6/6
+EMBER_SEAL n phase crosses 6/6
+EMBER_SEAL n phase below 6/7
+EMBER_SEAL n phase crosses 6/7
+EMBER_SEAL n phase below 7/3
+EMBER_SEAL n phase crosses 7/3
+EMBER_SEAL n phase below 7/4
+EMBER_SEAL n phase crosses 7/4
+EMBER_SEAL n phase below 7/6
+EMBER_SEAL n phase crosses 7/6
+EMBER_SEAL n phase below 7/7
+EMBER_SEAL n phase crosses 7/7
+EMBER_SEAL production combat prepared
+EMBER_SEAL production ember configured
+EMBER_SEAL production 3:4 victory enters reward cards
+EMBER_SEAL A2 production context carries completed purchase count
+EMBER_SEAL production refreshed board cannot repeat capacity
+EMBER_SEAL production input router cards to next route
+EMBER_SEAL p run economy serialization retains ember fields
+EMBER_SEAL p ROUTE_AIM is not a stable save boundary
+EMBER_SEAL production floor two target exists
+EMBER_SEAL production confirmed arrival heals once
+EMBER_SEAL production transition reset installs carried goals
+EMBER_SEAL p floor history serialized in run economy
+EMBER_SEAL p restored arrival cannot pay twice
+EMBER_SEAL j production debit failure rolls capacity history and balance back
+EMBER_SEAL deuce entry absent at actual six-six ember boundary
+EMBER_SEAL n production ball stakes both last ember
+EMBER_SEAL n production ball stakes asymmetric match point
+EMBER_SEAL b cancelled foul leaves run and score unchanged
+EMBER_SEAL b cancelled lethal revival retains confirmed losses and run
+EMBER_SEAL n production phase below fraction after first of three
+EMBER_SEAL n production map and awakening cross fraction at second of three
+EMBER_SEAL n production crisis ignores raw six in ember mode
+EMBER_SEAL n production crisis consumes last ember both
+EMBER_SEAL g production rest action renamed ko
+EMBER_SEAL production ember footer ko
+EMBER_SEAL g production rest action renamed en
+EMBER_SEAL production ember footer en
+EMBER_SEAL g production rest action renamed zh
+EMBER_SEAL production ember footer zh
+EMBER_SEAL g production rest action renamed ja
+EMBER_SEAL production ember footer ja
+EMBER_SEAL g production rest action renamed es
+EMBER_SEAL production ember footer es
+EMBER_SEAL g production rest action renamed pt-BR
+EMBER_SEAL production ember footer pt-BR
+EMBER_SEAL g production rest action renamed ru
+EMBER_SEAL production ember footer ru
+EMBER_SEAL terminal phase production final score stage=2 variant=arachne
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=molewang
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal Cheongringwi suppresses crisis and cannon even when enraged
+EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=yeonmyo
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset yeonmyo
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=alice
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset alice
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=teddy_bear
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset teddy_bear
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=4 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=4
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=6 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=6
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=7 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=7
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=8 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=8
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL nonterminal phase still reserves arachne
+EMBER_SEAL nonterminal phase still reserves molewang
+EMBER_SEAL first of two Ponk points reserves map phase
+EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation
+EMBER_PHASE terminal_score_to_result_to_next=10 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_con
+trols=3
+EMBER_SEAL m off legacy gems
+EMBER_SEAL m legacy seven goal 0
+EMBER_SEAL m legacy seven goal 1
+EMBER_SEAL m legacy seven goal 2
+EMBER_SEAL m legacy seven goal 3
+EMBER_SEAL m legacy seven goal 4
+EMBER_SEAL m legacy seven goal 5
+EMBER_SEAL m legacy seven goal 6
+EMBER_SEAL m legacy deuce eight
+EMBER_SEAL m legacy deuce nine
+EMBER_SEAL m legacy ladder cap ten
+ember_run_life_rules_smoke: FAILED count=5
+ERROR: production loss carry and boss maximum bonus three
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_run_life_rules_smoke.gd:116)
+ERROR: A7 history includes boss total and exact reward
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_run_life_rules_smoke.gd:116)
+ERROR: A7 reward screen uses updated balance
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_run_life_rules_smoke.gd:116)
+ERROR: A7 production balance row carries updated amount
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_run_life_rules_smoke.gd:116)
+ERROR: production capacity transaction debits one
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_run_life_rules_smoke.gd:116)
+
+FAILED: res://tests/ember_run_life_rules_smoke.gd
+  res://tests/ember_run_life_rules_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/ember_run_life_rules_smoke.gd: res://tests/ember_run_life_rules_smoke.gd failed with exit code 1

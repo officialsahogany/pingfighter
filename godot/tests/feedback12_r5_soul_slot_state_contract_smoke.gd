@@ -534,7 +534,7 @@ func _recover_duration_state_to_ratio(target_ratio: float) -> Object:
 	var state := LingpetDurationState.new()
 	state.set_pool_for_tests(0.0, POOL_MAX)
 	var target_value := POOL_MAX * target_ratio
-	state.advance_pool(target_value / LingpetDurationState.REST_RECOVERY_RATIO, false)
+	state.advance_pool(target_value * LingpetDurationState.REST_FULL_RECHARGE_SECONDS / state.get_pool_max(), false)
 	_expect(
 		is_equal_approx(state.get_pool_current() / state.get_pool_max(), target_ratio),
 		"duration fixture must reach the requested raw ratio"

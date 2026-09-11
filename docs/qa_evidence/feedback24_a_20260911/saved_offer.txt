@@ -1,0 +1,12 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/feedback24_a_numbers_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback24_a_numbers_rules_smoke: ok count=0
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

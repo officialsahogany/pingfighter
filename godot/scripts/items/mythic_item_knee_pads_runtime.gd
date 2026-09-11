@@ -43,7 +43,6 @@ func try_apply_player_hit(
 	var charge_pct: float = get_charge_pct(runtime)
 	var base_charge: float = resolve_base_charge(context)
 	var charge_amount: float = max(0.0, base_charge * charge_pct / 100.0)
-	charge_amount = runtime.apply_gold_digger_gauge_bonus(charge_amount)
 	if charge_amount <= 0.0:
 		return {}
 

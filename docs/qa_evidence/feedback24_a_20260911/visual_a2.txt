@@ -1,0 +1,38 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+Godot_v4.6.2-stable_win64_console.exe : WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet
+/baekrin_cutin_art.png; keeping it off the main thread.
+At C:\codex_gate_trees\fb24_a_numbers_20260911\godot\tools\run_feedback24_a_ember_visual_qa.ps1:15 char:15
++ ...   $output = & $exe --path $ProjectPath --windowed --resolution 760x75 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Thread...he main thread.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:814)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:410)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:382)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1988)
+       [6] start (res://scripts/tower_ascent/tower_reward_pick_state.gd:168)
+       [7] _capture_offer (res://tools/tower_reward_pick_visual_qa.gd:537)
+       [8] _run (res://tools/feedback24_a_ember_visual_qa.gd:35)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/nekuring_cutin_art.png; keeping it off
+the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:814)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:410)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:382)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1988)
+       [6] start (res://scripts/tower_ascent/tower_reward_pick_state.gd:168)
+       [7] _capture_offer (res://tools/tower_reward_pick_visual_qa.gd:537)
+       [8] _run (res://tools/feedback24_a_ember_visual_qa.gd:35)
+[TowerRewardPickVisualQA] C:/codex_gate_trees/fb24_a_numbers_20260911/godot/.godot/codex_artifacts/fb24_a/a2_second_offer_muhon_2.png
+feedback24_a_ember_visual_qa: ok
+FEEDBACK24_A2_VULKAN_OK exit=0

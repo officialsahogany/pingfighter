@@ -10,6 +10,7 @@ var boss_max := 0
 var last_event: Dictionary = {}
 var last_ember_both := false
 var battle_started_msec := 0
+# Version-1 combat checkpoint compatibility; no longer used for reward tiers.
 var entry_ember_max := 0
 var first_battle_intro := false
 var _run_state: Object = null
@@ -80,21 +81,3 @@ func should_hold_final(presentation: Object, current_msec: int = -1) -> bool:
 	if _hold_started_msec < 0:
 		_hold_started_msec = now
 	return now - _hold_started_msec < 900
-
-
-func get_clear_bonus() -> int:
-	if _score == null or entry_ember_max <= 0:
-		return 0
-	return clear_bonus_for(int(_score.boss_score), entry_ember_max)
-
-
-static func clear_bonus_for(losses: int, entry_max: int) -> int:
-	if losses <= 0:
-		return 5
-	if losses * 10 <= entry_max * 3:
-		return 4
-	if losses * 2 <= entry_max:
-		return 3
-	if losses * 10 <= entry_max * 9:
-		return 2
-	return 1

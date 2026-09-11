@@ -78,7 +78,23 @@ class FakeRegistry:
 		return null
 
 
+class ConvertedKneeRuntime:
+	extends RefCounted
+	var level := 0
+	var runtime_perk_state_ref: Object = null
+	func get_converted_perk_effect_level(_perk_id: String) -> int:
+		return level
+
+
 func _init() -> void:
+	var conversion_flags := preload("res://scripts/characters/perk_conversion_flags.gd")
+	var previous_conversion := conversion_flags.is_enabled()
+	conversion_flags.debug_set_enabled(true)
+	var converted := ConvertedKneeRuntime.new()
+	for index in range(4):
+		converted.level = index + 1
+		_expect_close(MythicItemKneePadsRuntime.new().get_charge_pct(converted), [50.0, 100.0, 170.0, 205.0][index], "A4 production converted knee level %d" % converted.level)
+	conversion_flags.debug_set_enabled(previous_conversion)
 	_verify_runtime_constant_ownership()
 	var catalog := MythicItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("knee_pads")

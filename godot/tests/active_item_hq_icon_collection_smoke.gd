@@ -122,6 +122,9 @@ func _verify_catalog_and_assets() -> void:
 		if item_id == "lucky_pouch":
 			actual_path = RuntimePerkOverlayRenderer.SHOP_LUCKY_POUCH_ICON_PATH
 			_expect(catalog.build_item_by_name(item_id).is_empty(), "shop-only registration must not create an active inventory item")
+		elif item_id == "mystic_dice":
+			actual_path = ActiveItemCatalog.MYSTIC_DICE_ICON_PATH
+			_expect(catalog.build_item_by_name(item_id).is_empty(), "retired dice keeps its icon but cannot be acquired")
 		elif item_id == "boomerang_metal":
 			actual_path = ActiveItemCatalog.BOOMERANG_METAL_ICON_PATH
 		else:

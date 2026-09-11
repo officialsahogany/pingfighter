@@ -500,6 +500,7 @@ func get_reward_pick_context() -> Dictionary:
 		context["event_encounter_id"] = str(event_combat.get("encounter_id", ""))
 	context.merge({
 		"ember_card_available": _run_state.can_buy_ember_card(_prepared_resolution_id),
+		"ember_card_purchases": _run_state.ember_card_purchases,
 		"run_id": _run_state.get_run_id(),
 		"node_id": _current_node_id,
 		"node_resolution_id": _prepared_resolution_id,

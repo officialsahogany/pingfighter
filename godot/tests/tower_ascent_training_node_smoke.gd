@@ -303,22 +303,22 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 	_expect(bool(refreshed_stat.get("enabled", false)), "repeatable training must remain enabled after six purchases")
 	_expect(str(refreshed_choice.get("level_text", "")) == "Lv.6", "training card must refresh to the live level after six purchases")
 	_expect(runtime_state.apply_calls == 6 and int(runtime_state.training_counts.get(choice_id, 0)) == 6, "six repeated purchases must apply exactly six training levels")
-	_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 18, "six repeated training purchases must debit costs 1, 1, 2, 2, 3, and 3")
+	_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 9, "six repeated training purchases must debit costs 1, 2, 3, 4, 5, and 6")
 	var history: Array[Dictionary] = flow.get_training_history()
 	_expect(
 		history.size() == 6
 		and int(history[0].get("cost", -1)) == 1
-		and int(history[1].get("cost", -1)) == 1
-		and int(history[2].get("cost", -1)) == 2
-		and int(history[3].get("cost", -1)) == 2
-		and int(history[4].get("cost", -1)) == 3
-		and int(history[5].get("cost", -1)) == 3,
-		"training cost must advance as 1, 1, 2, 2, 3, 3 after successful training"
+		and int(history[1].get("cost", -1)) == 2
+		and int(history[2].get("cost", -1)) == 3
+		and int(history[3].get("cost", -1)) == 4
+		and int(history[4].get("cost", -1)) == 5
+		and int(history[5].get("cost", -1)) == 6,
+		"training cost must advance as 1, 2, 3, 4, 5, 6 after successful training"
 	)
 
 	var duplicate := flow.execute_node_action(str(stat_action.get("id", "")), "training-contract:stat-6")
 	_expect(bool(duplicate.get("accepted", false)) and not bool(duplicate.get("applied", true)), "duplicate node_resolution_id must remain an accepted no-op before grant")
-	_expect(runtime_state.apply_calls == 6 and int(flow.get_run_state_snapshot().get("muhon", -1)) == 18, "duplicate transaction must neither grant nor debit")
+	_expect(runtime_state.apply_calls == 6 and int(flow.get_run_state_snapshot().get("muhon", -1)) == 9, "duplicate transaction must neither grant nor debit")
 
 	var first_training_node_id := str(flow.get("_current_node_id"))
 	flow.debug_advance_to_route_aim()
@@ -345,7 +345,7 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 		"the first success after production arrival at the next training node must reset to cost 1"
 	)
 	_expect(
-		int(flow.get_run_state_snapshot().get("muhon", -1)) == 17
+		int(flow.get_run_state_snapshot().get("muhon", -1)) == 8
 		and flow.get_training_history().size() == 7,
 		"the second training node must debit only its reset cost and append one history record"
 	)
@@ -370,8 +370,8 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 		var restored_history := restored.get_training_history()
 		_expect(
 			var_to_bytes(restored_history) == var_to_bytes(snapshot.get("training_history", []))
-			and _training_costs(restored_history) == [1, 1, 2, 2, 3, 3, 1]
-			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 17,
+			and _training_costs(restored_history) == [1, 2, 3, 4, 5, 6, 1]
+			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 8,
 			"restore must retain training count, arithmetic cost history, and Muhon balance at the saved boundary"
 		)
 		_finish_flow(restored, null)
@@ -504,7 +504,7 @@ func _verify_storage_card_limits_itself_once_per_node() -> void:
 			restored_runtime.sync_owner_calls == 1
 			and restored_storage_history.size() == 2
 			and int(restored_storage_history[0].get("cost", -1)) == 1
-			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 18,
+			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 17,
 			"storage-node restore must retain both trainings, paid cost, and saved balance"
 		)
 		var restored_actions: Array = restored.get_node_modal_view_model().get(
@@ -568,7 +568,7 @@ func _verify_storage_card_limits_itself_once_per_node() -> void:
 			_expect(
 				legacy_runtime.sync_owner_calls == 1
 				and legacy_restored.get_training_history().size() == 2
-				and int(legacy_restored.get_run_state_snapshot().get("muhon", -1)) == 18,
+				and int(legacy_restored.get_run_state_snapshot().get("muhon", -1)) == 17,
 				"legacy restore must retain the completed training transactions and saved balance"
 			)
 			var migrated_offers := legacy_restored.get_generated_training_offers()
@@ -868,7 +868,7 @@ func _verify_source_contract() -> void:
 	_expect(flow_source.find("TowerAscentTrainingOfferBuilder.OFFER_KIND_TRAINING") >= 0, "production training flow must request the training-only builder lane")
 	_expect(flow_source.find('var prefix := "training_stat:"') >= 0 and flow_source.find('"training_mugong:"') < 0, "training execution must accept only stat action ids")
 	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_BASE_COST := 1"), "training cost must retain its Tower tuning base")
-	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES := 2"), "training cost must advance every two successes")
+	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES := 1"), "training cost must advance every success")
 	_expect(
 		flow_source.contains("_is_storage_choice_node_limited")
 		and flow_source.contains("_is_storage_training_used_at_current_node")

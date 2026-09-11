@@ -1,0 +1,718 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 23
+Per-test timeout: 300s
+
+==> res://tests/feedback24_a_numbers_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback24_a_numbers_rules_smoke: ok count=0
+
+==> res://tests/ember_run_life_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_SEAL default ember flag enabled
+EMBER_SEAL b accepted loss 0 deducts once
+EMBER_SEAL b accepted loss 1 deducts once
+EMBER_SEAL b accepted loss 2 deducts once
+EMBER_SEAL b accepted loss 3 deducts once
+EMBER_SEAL b player score leaves run unchanged 0
+EMBER_SEAL b player score leaves run unchanged 1
+EMBER_SEAL b player score leaves run unchanged 2
+EMBER_SEAL a asymmetric 3:4 victory
+EMBER_SEAL a ember deuce disabled
+EMBER_SEAL k reward source is boss maximum
+EMBER_SEAL k player capacity does not change boss reward
+EMBER_SEAL final hold capped 900ms
+EMBER_SEAL missing presentation zero hold
+EMBER_SEAL c second battle carries 3
+EMBER_SEAL c second battle loss carries
+EMBER_SEAL last ember both asymmetric goals
+EMBER_SEAL stutter_f rearm before two ember goal
+EMBER_SEAL stutter_f rearm retains rules
+EMBER_SEAL stutter_f clear target finishes new rule
+EMBER_SEAL a two ember defeat
+EMBER_SEAL n monotone phase 2:0
+EMBER_SEAL n monotone phase 2:1
+EMBER_SEAL n monotone phase 2:2
+EMBER_SEAL n monotone phase 3:0
+EMBER_SEAL n monotone phase 3:1
+EMBER_SEAL n monotone phase 3:2
+EMBER_SEAL n monotone phase 3:3
+EMBER_SEAL n monotone phase 4:0
+EMBER_SEAL n monotone phase 4:1
+EMBER_SEAL n monotone phase 4:2
+EMBER_SEAL n monotone phase 4:3
+EMBER_SEAL n monotone phase 4:4
+EMBER_SEAL n monotone phase 5:0
+EMBER_SEAL n monotone phase 5:1
+EMBER_SEAL n monotone phase 5:2
+EMBER_SEAL n monotone phase 5:3
+EMBER_SEAL n monotone phase 5:4
+EMBER_SEAL n monotone phase 5:5
+EMBER_SEAL n monotone phase 6:0
+EMBER_SEAL n monotone phase 6:1
+EMBER_SEAL n monotone phase 6:2
+EMBER_SEAL n monotone phase 6:3
+EMBER_SEAL n monotone phase 6:4
+EMBER_SEAL n monotone phase 6:5
+EMBER_SEAL n monotone phase 6:6
+EMBER_SEAL n monotone phase 7:0
+EMBER_SEAL n monotone phase 7:1
+EMBER_SEAL n monotone phase 7:2
+EMBER_SEAL n monotone phase 7:3
+EMBER_SEAL n monotone phase 7:4
+EMBER_SEAL n monotone phase 7:5
+EMBER_SEAL n monotone phase 7:6
+EMBER_SEAL n monotone phase 7:7
+EMBER_SEAL k rating tiers
+EMBER_SEAL rev1 full draw deps expose active ember owner
+EMBER_SEAL rev1 full draw requests ember exactly once
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith
+EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract
+EMBER_SEAL e no floor one heal
+EMBER_SEAL e floor two plus two
+EMBER_SEAL e same floor no repeat
+EMBER_SEAL d v11 exact roundtrip
+EMBER_SEAL e restore no repeat
+EMBER_SEAL d v10 migration 7 of 7
+EMBER_SEAL l restored gems zero
+EMBER_SEAL l bundle gems zero
+EMBER_SEAL g purify plus two clamp and gauge
+EMBER_SEAL g mutually exclusive
+EMBER_SEAL g floor five purify plus three
+EMBER_SEAL i shop one ember 1000 gold
+EMBER_SEAL i one purchase per floor
+EMBER_SEAL i full cannot buy
+EMBER_SEAL j capacity only 0
+EMBER_SEAL j no reroll duplicate 0
+EMBER_SEAL j capacity only 1
+EMBER_SEAL j no reroll duplicate 1
+EMBER_SEAL j capacity only 2
+EMBER_SEAL j no reroll duplicate 2
+EMBER_SEAL j capacity only 3
+EMBER_SEAL j no reroll duplicate 3
+EMBER_SEAL j capacity only 4
+EMBER_SEAL j no reroll duplicate 4
+EMBER_SEAL j cap twelve five purchases
+EMBER_SEAL j rollback restores capacity and history
+EMBER_SEAL g seven locale ko
+EMBER_SEAL g seven locale en
+EMBER_SEAL g seven locale zh
+EMBER_SEAL g seven locale ja
+EMBER_SEAL g seven locale es
+EMBER_SEAL g seven locale pt-BR
+EMBER_SEAL g seven locale ru
+EMBER_SEAL f generated map
+EMBER_SEAL f node floor_01_gatekeeper range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range
+EMBER_SEAL f node floor_02_gatekeeper range
+EMBER_SEAL f node floor_03_route_01_lane_01 range
+EMBER_SEAL f node floor_03_route_02_lane_03 range
+EMBER_SEAL f node floor_03_gatekeeper range
+EMBER_SEAL f node floor_04_route_01_lane_02 range
+EMBER_SEAL f node floor_04_route_02_lane_01 range
+EMBER_SEAL f node floor_04_gatekeeper range
+EMBER_SEAL f node floor_05_gatekeeper range
+EMBER_SEAL f node floor_06_gatekeeper range
+EMBER_SEAL f node floor_07_gatekeeper range
+EMBER_SEAL f node floor_08_gatekeeper range
+EMBER_SEAL f node floor_09_gatekeeper range
+EMBER_SEAL f node floor_10_gatekeeper range
+EMBER_SEAL f node floor_11_gatekeeper range
+EMBER_SEAL f node floor_12_gatekeeper range
+EMBER_SEAL f seeded node amounts stable
+EMBER_SEAL f ember RNG leaves original map stream unchanged
+EMBER_SEAL f segment floor authoritative
+EMBER_SEAL h pickup 30 percent sample=306/1000
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL j final card exposure=257/1000
+EMBER_SEAL ember tips ko
+EMBER_SEAL ember tips en
+EMBER_SEAL ember tips zh
+EMBER_SEAL ember tips ja
+EMBER_SEAL ember tips es
+EMBER_SEAL ember tips pt-BR
+EMBER_SEAL ember tips ru
+EMBER_SEAL n phase below 2/3
+EMBER_SEAL n phase crosses 2/3
+EMBER_SEAL n phase below 2/4
+EMBER_SEAL n phase crosses 2/4
+EMBER_SEAL n phase below 2/6
+EMBER_SEAL n phase crosses 2/6
+EMBER_SEAL n phase below 2/7
+EMBER_SEAL n phase crosses 2/7
+EMBER_SEAL n phase below 3/3
+EMBER_SEAL n phase crosses 3/3
+EMBER_SEAL n phase below 3/4
+EMBER_SEAL n phase crosses 3/4
+EMBER_SEAL n phase below 3/6
+EMBER_SEAL n phase crosses 3/6
+EMBER_SEAL n phase below 3/7
+EMBER_SEAL n phase crosses 3/7
+EMBER_SEAL n phase below 4/3
+EMBER_SEAL n phase crosses 4/3
+EMBER_SEAL n phase below 4/4
+EMBER_SEAL n phase crosses 4/4
+EMBER_SEAL n phase below 4/6
+EMBER_SEAL n phase crosses 4/6
+EMBER_SEAL n phase below 4/7
+EMBER_SEAL n phase crosses 4/7
+EMBER_SEAL n phase below 5/3
+EMBER_SEAL n phase crosses 5/3
+EMBER_SEAL n phase below 5/4
+EMBER_SEAL n phase crosses 5/4
+EMBER_SEAL n phase below 5/6
+EMBER_SEAL n phase crosses 5/6
+EMBER_SEAL n phase below 5/7
+EMBER_SEAL n phase crosses 5/7
+EMBER_SEAL n phase below 6/3
+EMBER_SEAL n phase crosses 6/3
+EMBER_SEAL n phase below 6/4
+EMBER_SEAL n phase crosses 6/4
+EMBER_SEAL n phase below 6/6
+EMBER_SEAL n phase crosses 6/6
+EMBER_SEAL n phase below 6/7
+EMBER_SEAL n phase crosses 6/7
+EMBER_SEAL n phase below 7/3
+EMBER_SEAL n phase crosses 7/3
+EMBER_SEAL n phase below 7/4
+EMBER_SEAL n phase crosses 7/4
+EMBER_SEAL n phase below 7/6
+EMBER_SEAL n phase crosses 7/6
+EMBER_SEAL n phase below 7/7
+EMBER_SEAL n phase crosses 7/7
+EMBER_SEAL production combat prepared
+EMBER_SEAL production ember configured
+EMBER_SEAL production 3:4 victory enters reward cards
+EMBER_SEAL production loss carry and boss maximum bonus three
+EMBER_SEAL A7 history includes boss total and exact reward
+EMBER_SEAL A7 reward screen uses updated balance
+EMBER_SEAL A7 production balance row carries updated amount
+EMBER_SEAL production capacity transaction debits one
+EMBER_SEAL A2 production context carries completed purchase count
+EMBER_SEAL production refreshed board cannot repeat capacity
+EMBER_SEAL production input router cards to next route
+EMBER_SEAL p run economy serialization retains ember fields
+EMBER_SEAL p ROUTE_AIM is not a stable save boundary
+EMBER_SEAL production floor two target exists
+EMBER_SEAL production confirmed arrival heals once
+EMBER_SEAL production transition reset installs carried goals
+EMBER_SEAL p floor history serialized in run economy
+EMBER_SEAL p restored arrival cannot pay twice
+EMBER_SEAL j production debit failure rolls capacity history and balance back
+EMBER_SEAL deuce entry absent at actual six-six ember boundary
+EMBER_SEAL n production ball stakes both last ember
+EMBER_SEAL n production ball stakes asymmetric match point
+EMBER_SEAL b cancelled foul leaves run and score unchanged
+EMBER_SEAL b cancelled lethal revival retains confirmed losses and run
+EMBER_SEAL n production phase below fraction after first of three
+EMBER_SEAL n production map and awakening cross fraction at second of three
+EMBER_SEAL n production crisis ignores raw six in ember mode
+EMBER_SEAL n production crisis consumes last ember both
+EMBER_SEAL g production rest action renamed ko
+EMBER_SEAL production ember footer ko
+EMBER_SEAL g production rest action renamed en
+EMBER_SEAL production ember footer en
+EMBER_SEAL g production rest action renamed zh
+EMBER_SEAL production ember footer zh
+EMBER_SEAL g production rest action renamed ja
+EMBER_SEAL production ember footer ja
+EMBER_SEAL g production rest action renamed es
+EMBER_SEAL production ember footer es
+EMBER_SEAL g production rest action renamed pt-BR
+EMBER_SEAL production ember footer pt-BR
+EMBER_SEAL g production rest action renamed ru
+EMBER_SEAL production ember footer ru
+EMBER_SEAL terminal phase production final score stage=2 variant=arachne
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=molewang
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal Cheongringwi suppresses crisis and cannon even when enraged
+EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=yeonmyo
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset yeonmyo
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=alice
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset alice
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=teddy_bear
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset teddy_bear
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=4 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=4
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=6 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=6
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=7 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=7
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=8 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=8
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL nonterminal phase still reserves arachne
+EMBER_SEAL nonterminal phase still reserves molewang
+EMBER_SEAL first of two Ponk points reserves map phase
+EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation
+EMBER_PHASE terminal_score_to_result_to_next=10 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_con
+trols=3
+EMBER_SEAL m off legacy gems
+EMBER_SEAL m legacy seven goal 0
+EMBER_SEAL m legacy seven goal 1
+EMBER_SEAL m legacy seven goal 2
+EMBER_SEAL m legacy seven goal 3
+EMBER_SEAL m legacy seven goal 4
+EMBER_SEAL m legacy seven goal 5
+EMBER_SEAL m legacy seven goal 6
+EMBER_SEAL m legacy deuce eight
+EMBER_SEAL m legacy deuce nine
+EMBER_SEAL m legacy ladder cap ten
+ember_run_life_rules_smoke: ok
+
+==> res://tests/physique_training_category_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+physique_training_category_smoke: storage=5 capacity=8 sixth=rejected slots_rendered=8 ninth_item=rejected
+physique_training_category_smoke: ok
+
+==> res://tests/physique_training_display_apply_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+physique_training_display_apply_parity_smoke: row=physique_dash_recharge front=6/7.2/10.2 base=6/7.2/10.2 great=7.8/9.4
+/13.3 critical=9/10.8/15.3 cases=9
+physique_training_display_apply_parity_smoke: row=physique_dash_recovery front=9/10.8/15.3 base=9/10.8/15.3 great=11.7/
+14.0/19.9 critical=13.5/16.2/22.9 cases=9
+physique_training_display_apply_parity_smoke: row=physique_dash_distance front=4.5/5.4/7.6 base=4.5/5.4/7.6 great=5.9/7
+.0/9.9 critical=6.8/8.1/11.5 cases=9
+physique_training_display_apply_parity_smoke: row=physique_move_speed front=4.5/5.4/7.6 base=4.5/5.4/7.6 great=5.9/7.0/
+9.9 critical=6.8/8.1/11.5 cases=9
+physique_training_display_apply_parity_smoke: row=physique_posture front=7.5/9/12.8 base=7.5/9/12.8 great=9.8/11.7/16.6
+ critical=11.3/13.5/19.1 cases=9
+physique_training_display_apply_parity_smoke: row=physique_paddle_size front=3/3.6/5.1 base=3/3.6/5.1 great=3.9/4.7/6.6
+ critical=4.5/5.4/7.6 cases=9
+physique_training_display_apply_parity_smoke: row=physique_max_gauge front=45/54/76.5 base=45/54/76.5 great=58.5/70.2/9
+9.5 critical=67.5/81/114.8 cases=9
+physique_training_display_apply_parity_smoke: row=physique_hit_gauge front=10.5/12.6/17.8 base=10.5/12.6/17.8 great=13.
+7/16.4/23.2 critical=15.8/18.9/26.8 cases=9
+physique_training_display_apply_parity_smoke: row=physique_active_item_cooldown front=10.5/12.6/17.8 base=10.5/12.6/17.
+8 great=13.7/16.4/23.2 critical=15.8/18.9/26.8 cases=9
+physique_training_display_apply_parity_smoke: row=physique_chosik_cooldown front=4.5/5.4/7.6 base=4.5/5.4/7.6 great=5.9
+/7.0/9.9 critical=6.8/8.1/11.5 cases=9
+physique_training_display_apply_parity_smoke: row=physique_storage front=1/1/1 base=1/1/1 great=1/1/1 critical=2/2/2 ca
+ses=9
+physique_training_display_apply_parity_smoke: dash_vocab=Lv1-Lv7_distance
+physique_training_display_apply_parity_smoke: dash_shipped_display=216.300/218.190/219.450 dash_shipped_72hz=218.875/22
+0.7875/222.0625
+physique_training_display_apply_parity_smoke: dash_display=219.450/222.285/224.175
+physique_training_display_apply_parity_smoke: dash_render=219.4px/222.2px/224.1px
+physique_training_display_apply_parity_smoke: dash_after_60hz=219.450/222.285/224.175 dash_after_72hz=222.062/224.931/2
+26.844
+physique_training_display_apply_parity_smoke: hit_gauge=55.25/60.5/65.75/76.25
+physique_training_display_apply_parity_smoke: hit_gauge_mastery_great=58.19 render=58.1pt
+physique_training_display_apply_parity_smoke: matrix=99 dash=base<great<critical hit_stacks=1/2/3/5 caps=4
+physique_training_display_apply_parity_smoke: ok
+
+==> res://tests/tower_ascent_training_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_training_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_training_node_smoke.gd:851)
+       [5] _init (res://tests/tower_ascent_training_node_smoke.gd:214)
+
+==> res://tests/lingpet_duration_pool_owner_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+lingpet_duration_pool_owner_smoke: ok
+
+==> res://tests/feedback12_r5_soul_slot_state_contract_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback12_r5_soul_slot_state_contract_smoke: ok
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+==> res://tests/mystic_dice_active_item_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_active_item_smoke: ok
+
+==> res://tests/mystic_dice_modal_commit_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_modal_commit_smoke: ok
+
+==> res://tests/tower_shop_item_price_table_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+fb3b_egg_seal: constant PASS
+fb3b_egg_locale: ko cost=1000 湲덊솕 shortage=湲덊솕 1000 ?꾩슂, 1 遺議?purchased=?섑샇????援щℓ ?꾨즺
+fb3b_egg_locale: en cost=1000 Gold shortage=Requires 1000 Gold, 1 short purchased=Purchased Guardian Spirit Egg
+fb3b_egg_locale: zh cost=1000 ?묈툈 shortage=?誤?1000 ?묈툈竊뚩퓲藥?1 purchased=藥꿱눌阿겼츍?ㅷ겣??
+fb3b_egg_locale: ja cost=1000 ?묋꺼 shortage=?묋꺼??000恙낁쫨?곥걗?? purchased=若덅??듽겗?듐굮蘊쇔뀯?쀣겲?쀣걼
+fb3b_egg_locale: es cost=1000 de oro shortage=Se necesitan 1000 de oro, faltan 1 purchased=Compra completada: Huevo de
+esp챠ritu guardi찼n
+fb3b_egg_locale: pt-BR cost=1000 de ouro shortage=Requer 1000 de ouro, faltam 1 purchased=Compra conclu챠da: Ovo de esp챠
+rito guardi찾o
+fb3b_egg_locale: ru cost=1000 鈞棘剋棘?逵 shortage=??菌戟棘 1000 鈞棘剋棘?逵, 戟筠 ?勻逵?逵筠? 1 purchased=??極剋筠戟棘: 赳橘?棘 畇??逵-??逵戟龜?筠剋?
+fb3b_egg_seal: display_7_locales PASS
+fb3b_egg_seal: debit PASS
+fb3b_egg_seal: boundary_999_reject_1000_accept PASS
+fb3b_egg_route: normal_shelf floor=1 seed=0 stock=regular_5 base=1000 price=1000
+fb3b_egg_route: normal_shelf floor=2 seed=0 stock=regular_5 base=1000 price=1100
+fb3b_egg_route: normal_shelf floor=5 seed=0 stock=regular_5 base=1000 price=1464
+fb3b_egg_seal: normal_offer_route PASS
+fb3b_egg_seal: cached_price_refresh PASS
+tower_shop_item_price_table_smoke: ok
+
+==> res://tests/knee_pads_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+knee_pads_port_smoke: ok
+
+==> res://tests/perk_conversion_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+perk_conversion_catalog_smoke: ok
+
+==> res://tests/feedback22_eb_numbers_copy_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback22_eb_numbers_copy_seal: training=4.5/4.5 dash=219.45/222.285/224.175 duration=15 prayer=distance dashgear=dura
+tion fusion_locales=7 guardian_locales=7
+feedback22_eb_numbers_copy_smoke: ok
+
+==> res://tests/mystic_dice_display_projection_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_display_projection_smoke: ok
+
+==> res://tests/mystic_dice_modal_flow_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_modal_flow_smoke: ok
+
+==> res://tests/mystic_dice_modal_input_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_modal_input_smoke: ok
+
+==> res://tests/mystic_dice_offer_rotation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_offer_rotation_smoke: ok
+
+==> res://tests/mystic_dice_overlay_renderer_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_overlay_renderer_smoke: ok
+
+==> res://tests/mystic_dice_paddle_effect_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_paddle_effect_smoke: ok
+
+==> res://tests/mystic_dice_state_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_state_smoke: ok
+
+==> res://tests/mystic_dice_stat_apply_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mystic_dice_stat_apply_smoke: ok
+
+==> res://tests/runtime_perk_mystic_dice_runtime_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_mystic_dice_runtime_state_refactor_smoke: ok
+
+==> res://tests/tower_combat_checkpoint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_EXIT mode=write pid=23932 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26268_1330097/project/s5_write_2626
+8.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=write pid=23932 private=C:/Users/woduq/AppData/Roaming/tower_s5_26268_1330097
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=267029
+TOWER_COMBAT_DURABLE sequence=1 generation=2 capture_usec=15323 score_to_release_usec=1771054 gate_added_wait_usec=0 re
+sult=1
+S5_TIMING natural_hold_usec=1750000 wall_usec=1876549 additional_wait_usec=126549 main_score_poll_coordinator_usec=8718
+5 performance_accepted=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=2 dirty=true
+TOWER_SAVE_DURABLE request=2 generation=3 worker_usec=376811
+TOWER_COMBAT_DURABLE sequence=2 generation=3 capture_usec=13922 score_to_release_usec=437040 gate_added_wait_usec=39667
+6 result=1
+TOWER_SAVE_DURABLE request=3 generation=4 worker_usec=647149
+TOWER_COMBAT_DURABLE sequence=3 generation=4 capture_usec=15132 score_to_release_usec=685172 gate_added_wait_usec=64667
+6 result=1
+S5_DISK_WRITE score=0:3 generation=4 pid=23932 ember=6
+TOWER_SAVE_DURABLE request=4 generation=5 worker_usec=628744
+TOWER_COMBAT_DURABLE sequence=4 generation=5 capture_usec=14182 score_to_release_usec=646740 gate_added_wait_usec=0 res
+ult=2
+TOWER_SAVE_DURABLE request=5 generation=6 worker_usec=616449
+TOWER_COMBAT_DURABLE sequence=5 generation=6 capture_usec=16083 score_to_release_usec=664000 gate_added_wait_usec=0 res
+ult=2
+TOWER_SAVE_DURABLE request=6 generation=7 worker_usec=549986
+TOWER_COMBAT_DURABLE sequence=1 generation=7 capture_usec=16869 score_to_release_usec=718235 gate_added_wait_usec=0 res
+ult=1
+TOWER_SAVE_DURABLE request=7 generation=8 worker_usec=358786
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_capture_deleted budget_usec=10000000 dirty=true
+S5_DEFER_LIFETIME node+stage+score+reset+graceful_drain+delete_barrier checked
+S5_CHILD_CHECKS mode=write assertions=76 failures=[] ember= reverse=
+S5_CHILD_DONE mode=write failures=0
+
+S5_CHILD_EXIT mode=read pid=15692 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26268_1330097/project/s5_read_26268.
+log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=read pid=15692 private=C:/Users/woduq/AppData/Roaming/tower_s5_26268_1330097
+S5_DISK_READ iteration=0 score=0:3 ember=6 sequence=3
+S5_DISK_READ iteration=1 score=0:3 ember=6 sequence=3
+TOWER_SAVE_DURABLE request=1 generation=7 worker_usec=439040
+TOWER_COMBAT_DURABLE sequence=4 generation=7 capture_usec=16737 score_to_release_usec=460286 gate_added_wait_usec=0 res
+ult=1
+S5_CHILD_CHECKS mode=read assertions=162 failures=[] ember= reverse=
+S5_CHILD_DONE mode=read failures=0
+
+S5_CHILD_EXIT mode=wait pid=47984 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26268_1330097/project/s5_wait_26268.
+log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=wait pid=47984 private=C:/Users/woduq/AppData/Roaming/tower_s5_26268_1330097
+S5_WAIT_INPUT stars=1 spawn_starts=1 dispatches=5
+TOWER_SAVE_DURABLE request=1 generation=8 worker_usec=462559
+TOWER_COMBAT_DURABLE sequence=4 generation=8 capture_usec=16310 score_to_release_usec=503653 gate_added_wait_usec=0 res
+ult=1
+TOWER_COMBAT_SAVE_FAILED sequence=5 reason=writing budget_usec=10000000 dirty=true
+S5_WAIT_TIMEOUT elapsed_usec=10029987 worker_held=true
+TOWER_SAVE_DURABLE request=2 generation=9 worker_usec=10847752
+TOWER_COMBAT_DURABLE sequence=5 generation=9 capture_usec=15175 score_to_release_usec=10896887 gate_added_wait_usec=524
+800 result=1
+TOWER_COMBAT_SAVE_FAILED sequence=6 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_COMBAT_CONTINUE_UNSAVED sequence=6 dirty=true durable=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=9 dirty=true
+TOWER_SAVE_DURABLE request=3 generation=10 worker_usec=461260
+WARNING: Unknown gameplay module key: stage8_minotaur_state
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_spec (res://scripts/resources/gameplay_module_registry.gd:98)
+       [1] get_cached_instance (res://scripts/resources/gameplay_module_registry.gd:64)
+       [2] get_cached_instance (res://tests/support/tower_combat_checkpoint_fixture.gd:41)
+       [3] resolve (res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd:128)
+       [4] capture (res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd:150)
+       [5] _missing_and_stage8 (res://tests/support/tower_combat_wait_fixture.gd:236)
+       [6] run (res://tests/support/tower_combat_wait_fixture.gd:97)
+       [7] _skip (res://tests/support/tower_combat_wait_fixture.gd:226)
+       [8] _drain (res://tests/support/tower_combat_wait_fixture.gd:302)
+TOWER_COMBAT_INCOMPLETE owner=stage8_minotaur_state
+S5_STAGE8 capture_complete=false registry_present=false fields={ "stage8_minotaur_state": "boss_special_gauge awakened
+_has_score_round_generation _last_score_round_generation _awakening_trigger_armed _awakening_intro_pending _awakening_i
+ntro_done _rng" }
+TOWER_COMBAT_INCOMPLETE owner=stage8_minotaur_state
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_required_owner_missing budget_usec=10000000 dirty=true
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_durable_base_missing budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=4 generation=11 worker_usec=459989
+TOWER_COMBAT_DURABLE sequence=1 generation=11 capture_usec=4416 score_to_release_usec=518818 gate_added_wait_usec=0 res
+ult=1
+S5_EVENT_CHECKPOINT accepted=false reason=event_combat_checkpoint_out_of_scope
+TOWER_COMBAT_SAVE_FAILED sequence=2 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=5 generation=12 worker_usec=600055
+S5_FAILURE_LIFECYCLE exit=retry paused_msec=169 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=3 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=6 generation=13 worker_usec=614845
+S5_FAILURE_LIFECYCLE exit=continue paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=4 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=7 generation=14 worker_usec=619512
+S5_FAILURE_LIFECYCLE exit=durable paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=5 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=8 generation=15 worker_usec=607164
+S5_FAILURE_LIFECYCLE exit=underlying_first paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=6 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=9 generation=16 worker_usec=724291
+S5_FAILURE_LIFECYCLE exit=failure_first paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=7 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=10 generation=17 worker_usec=647913
+S5_FAILURE_LIFECYCLE exit=teardown paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=11 generation=18 worker_usec=651764
+S5_FAILURE_LIFECYCLE exit=reset paused_msec=191 audio_stops=1
+S5_WAIT_DONE reverse= captures=[] performance_accepted=false
+S5_CHILD_CHECKS mode=wait assertions=181 failures=[] ember= reverse=
+S5_CHILD_DONE mode=wait failures=0
+
+S5_COMBAT_SUPERVISOR assertions=16 failures=[] ember= reverse=
+tower_combat_checkpoint_smoke: ok
+
+Smoke summary: PASS=23 FAIL=0 TOTAL=23
+All Godot smoke tests passed.

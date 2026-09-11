@@ -56,6 +56,9 @@ func _init() -> void:
 	_language_settings_snapshot = _snapshot_settings_file(LanguageSettings.SETTINGS_PATH)
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
+	var progression := preload("res://scripts/characters/runtime_perk_progression.gd")
+	for index in range(4):
+		_expect(is_equal_approx(progression.get_value("knee_pads", "knee_charge_pct", index + 1), [50.0, 100.0, 170.0, 205.0][index]), "A4 converted catalog knee level %d" % (index + 1))
 	_verify_catalog_lookup_and_schema()
 	_verify_mythic_schema()
 	_verify_localization_maps()

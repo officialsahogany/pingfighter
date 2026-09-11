@@ -167,7 +167,7 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 		boss_score
 	)
 	if ember_active:
-		amount = int(_ember_battle_state.get_clear_bonus())
+		amount = int(_ember_battle_state.boss_max)
 	var resolution_id := "%s:victory_margin_muhon" % _prepared_resolution_id
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
@@ -187,6 +187,7 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 			"reward_kind": "victory_margin_muhon",
 			"player_score": player_score,
 			"boss_score": boss_score,
+			"boss_ember_total": int(_ember_battle_state.boss_max) if ember_active else 0,
 			"amount": amount,
 		}
 		_victory_margin_reward_history.append(record)

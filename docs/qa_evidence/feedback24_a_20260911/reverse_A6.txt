@@ -1,0 +1,47 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/mystic_dice_active_item_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: A6 catalog must deny retired dice
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 debug and gacha acquisition retired
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 field/Pandora pool must not grant dice
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 field/Pandora pool must not grant dice
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 saved regular/capsule dice removed without blocking other stock
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 no retired item in restored stock
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 no retired item in restored stock
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+ERROR: A6 legacy reward choice cannot open modal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/mystic_dice_active_item_smoke.gd:119)
+
+FAILED: res://tests/mystic_dice_active_item_smoke.gd
+  res://tests/mystic_dice_active_item_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/mystic_dice_active_item_smoke.gd: res://tests/mystic_dice_active_item_smoke.gd failed with exit code 1

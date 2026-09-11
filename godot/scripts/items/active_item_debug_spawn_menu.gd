@@ -27,7 +27,6 @@ const DEBUG_ENTRY_ORDER := [
 	"vitamin_pill",
 	"aipill",
 	"pandora_box",
-	"mystic_dice",
 	"grenade",
 	"flare",
 	"tear_gas",
@@ -418,8 +417,6 @@ func _get_debug_item_subtitle(item_name: String) -> String:
 			return "자동 가드 / 히트당 공속 +10%"
 		"pandora_box":
 			return "귀문 개방 / 액티브 아이템 소환"
-		"mystic_dice":
-			return "7종 능력치 무작위 누적"
 		"grenade":
 			return "투척 폭발 / 스턴"
 		"flare":

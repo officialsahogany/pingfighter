@@ -19,7 +19,7 @@ const CharacterInfoOverlayStatsPresenter := preload(
 )
 
 const BASE_DASH_DURATION := 15.0
-const EXPECTED_DASH_DISTANCES := [216.30, 218.19, 219.45]
+const EXPECTED_DASH_DISTANCES := [219.45, 222.285, 224.175]
 const DASH_JUDGMENT_MULTIPLIERS := [1.0, 1.3, 1.5]
 
 const TRAINING_SPECS: Array[Dictionary] = [
@@ -89,7 +89,7 @@ func _init() -> void:
 	LanguageSettings.set_test_locale_override(original_language)
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
-		print("feedback22_eb_numbers_copy_seal: training=3/3 dash=216.30/218.19/219.45 duration=15 prayer=distance dashgear=duration fusion_locales=7 guardian_locales=7")
+		print("feedback22_eb_numbers_copy_seal: training=4.5/4.5 dash=219.45/222.285/224.175 duration=15 prayer=distance dashgear=duration fusion_locales=7 guardian_locales=7")
 		print("feedback22_eb_numbers_copy_smoke: ok")
 		quit(0)
 		return
@@ -109,12 +109,12 @@ func _verify_training_amounts_and_display_adapter() -> void:
 		var state := PhysiqueTrainingState.new()
 		var commit_result: Dictionary = state.commit(training_id, catalog)
 		var effective_bonus := state.get_bonus(stat_key, catalog, 1.0)
-		_expect(is_equal_approx(float(data.get("amount", -1.0)), 3.0), "%s catalog amount must be 3.0%%" % training_id)
+		_expect(is_equal_approx(float(data.get("amount", -1.0)), 4.5), "%s catalog amount must be 3.0%%" % training_id)
 		_expect(bool(commit_result.get("accepted", false)), "%s must apply once through PhysiqueTrainingState" % training_id)
-		_expect(is_equal_approx(effective_bonus, 3.0), "%s one-application effective bonus must be 3.0%%" % training_id)
+		_expect(is_equal_approx(effective_bonus, 4.5), "%s one-application effective bonus must be 3.0%%" % training_id)
 		_expect(
-			is_equal_approx(float(card.get("training_value_after", -1.0)), 3.0)
-			and str(card.get("description", "")) == "%s 3%% 증가" % label,
+			is_equal_approx(float(card.get("training_value_after", -1.0)), 4.5)
+			and str(card.get("description", "")) == "%s 4.5%% 증가" % label,
 			"%s card projection must expose the same 3.0%% value" % training_id
 		)
 		var display_probe := TrainingBonusProbe.new()
@@ -126,7 +126,7 @@ func _verify_training_amounts_and_display_adapter() -> void:
 					stat_key,
 					false
 				),
-				1.03
+				1.045
 			),
 			"%s character-info adapter must consume the runtime stat key without hardcoded copy"
 			% training_id
@@ -184,7 +184,7 @@ func _verify_dash_distance_lane() -> void:
 	var snapshot: Dictionary = dash_state.get_snapshot()
 	_expect(
 		is_equal_approx(float(snapshot.get("timer", 0.0)), BASE_DASH_DURATION)
-		and is_equal_approx(float(snapshot.get("dash_distance_multiplier", 0.0)), 1.03),
+		and is_equal_approx(float(snapshot.get("dash_distance_multiplier", 0.0)), 1.045),
 		"production dash snapshot must keep 15 frames and carry the 1.03 distance multiplier"
 	)
 	var duration_steps: Array = []
@@ -196,7 +196,7 @@ func _verify_dash_distance_lane() -> void:
 		1.0
 	)
 	_expect(
-		is_equal_approx(_breakdown_ratio(breakdown, "비천보 수련"), 1.03),
+		is_equal_approx(_breakdown_ratio(breakdown, "비천보 수련"), 1.045),
 		"TAB dash-distance breakdown must attribute the training distance lane"
 	)
 
@@ -257,13 +257,13 @@ func _verify_spring_prayer_distance_lane() -> void:
 	var combined_multiplier := combined.get_dash_distance_multiplier()
 	_expect(
 		is_equal_approx(combined.get_dash_duration_frames(BASE_DASH_DURATION), BASE_DASH_DURATION)
-		and is_equal_approx(combined_multiplier, 1.0918)
+		and is_equal_approx(combined_multiplier, 1.10725)
 		and is_equal_approx(
 			SmasherDashActiveMotionResolver.compute_total_dash_distance(
 				BASE_DASH_DURATION,
 				combined_multiplier
 			),
-			229.278
+			232.5225
 		),
 		"training and prayer percentage points must add before the Dice multiplier"
 	)
@@ -276,8 +276,8 @@ func _verify_spring_prayer_distance_lane() -> void:
 		1.03
 	)
 	_expect(
-		is_equal_approx(_breakdown_ratio(combined_breakdown, "비천보 수련"), 1.03)
-		and is_equal_approx(_breakdown_ratio(combined_breakdown, "샘터 기도"), 1.06 / 1.03)
+		is_equal_approx(_breakdown_ratio(combined_breakdown, "비천보 수련"), 1.045)
+		and is_equal_approx(_breakdown_ratio(combined_breakdown, "샘터 기도"), 1.075 / 1.045)
 		and is_equal_approx(_breakdown_ratio(combined_breakdown, "팔자윷"), 1.03),
 		"TAB must preserve exact additive training/prayer attribution before Dice"
 	)

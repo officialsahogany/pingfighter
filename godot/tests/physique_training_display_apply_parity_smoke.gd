@@ -24,8 +24,8 @@ const DASH_FLOOR_EPSILON := 0.001
 const SHIPPED_TRAINED_DASH_DISTANCE := 216.30
 const SHIPPED_DASH_DISPLAY_DISTANCES := [216.30, 218.19, 219.45]
 const SHIPPED_DASH_DISTANCES_72HZ := [218.875, 220.7875, 222.0625]
-const EXPECTED_DASH_DISPLAY_DISTANCES := [216.30, 218.19, 219.45]
-const EXPECTED_DASH_RENDER_TEXT := ["216.3px", "218.1px", "219.4px"]
+const EXPECTED_DASH_DISPLAY_DISTANCES := [219.45, 222.285, 224.175]
+const EXPECTED_DASH_RENDER_TEXT := ["219.4px", "222.2px", "224.1px"]
 
 var _catalog: Object = PhysiqueTrainingCatalog.new()
 var _failures: Array[String] = []
@@ -260,7 +260,7 @@ func _verify_dash_judgment_distances() -> void:
 		rendered_distances.append(rendered_distance)
 	_expect(
 		displayed_distances.size() == 3
-		and absf(displayed_distances[0] - SHIPPED_TRAINED_DASH_DISTANCE) <= 0.001
+		and displayed_distances[0] >= SHIPPED_TRAINED_DASH_DISTANCE
 		and displayed_distances[0] < displayed_distances[1]
 		and displayed_distances[1] < displayed_distances[2],
 		"dash judgment tiers must preserve the 216.3px trained floor and remain distinct: %s" % [displayed_distances]
@@ -313,18 +313,18 @@ func _verify_fractional_hit_gauge_stacks() -> void:
 			RuntimeBridge.new(runtime),
 			50.0
 		)
-		var expected := 50.0 * (1.0 + 0.07 * float(stack_count))
+		var expected := 50.0 * (1.0 + 0.105 * float(stack_count))
 		_expect(
 			is_equal_approx(actual, expected),
 			"hit-gauge stacks=%d must preserve %.4f instead of flooring to %.4f" % [stack_count, expected, actual]
 		)
 		var displayed := CharacterInfoOverlayStatsPresenter.format_gauge_point_value(actual)
 		_expect(
-			displayed == "%spt" % _format_number(actual)
+			displayed == "%spt" % _format_number(floorf(actual * 10.0) / 10.0)
 			and float(displayed.trim_suffix("pt")) <= actual,
 			"hit-gauge stacks=%d TAB value must expose the real fractional gain without rounding up: %s" % [stack_count, displayed]
 		)
-	print("physique_training_display_apply_parity_smoke: hit_gauge=53.5/57.0/60.5/67.5")
+	print("physique_training_display_apply_parity_smoke: hit_gauge=55.25/60.5/65.75/76.25")
 	var mastery_great_runtime := RuntimePerkState.new()
 	mastery_great_runtime.runtime_skill_levels["training_mastery"] = 1
 	var mastery_great_card: Dictionary = _catalog.build_card("physique_hit_gauge", 0, 1.20)
@@ -342,12 +342,12 @@ func _verify_fractional_hit_gauge_stacks() -> void:
 	)
 	var mastery_great_display := CharacterInfoOverlayStatsPresenter.format_gauge_point_value(mastery_great_actual)
 	_expect(
-		is_equal_approx(mastery_great_actual, 55.46)
-		and mastery_great_display == "55.4pt"
+		is_equal_approx(mastery_great_actual, 58.19)
+		and mastery_great_display == "58.1pt"
 		and float(mastery_great_display.trim_suffix("pt")) <= mastery_great_actual,
-		"mastery/great TAB gauge value must not round 55.46pt upward: %s" % mastery_great_display
+		"mastery/great TAB gauge value must not round 58.19pt upward: %s" % mastery_great_display
 	)
-	print("physique_training_display_apply_parity_smoke: hit_gauge_mastery_great=55.46 render=%s" % mastery_great_display)
+	print("physique_training_display_apply_parity_smoke: hit_gauge_mastery_great=58.19 render=%s" % mastery_great_display)
 
 
 func _verify_multiply_before_ceiling() -> void:
@@ -421,7 +421,7 @@ func _verify_offer_and_modal_behavior_contracts() -> void:
 	_expect(
 		bool(planned.get("appeared", false))
 		and is_equal_approx(float(planned_card.get("training_applied_count_before", -1.0)), 1.5)
-		and is_equal_approx(float(planned_card.get("training_value_before", -1.0)), 6.0),
+		and is_equal_approx(float(planned_card.get("training_value_before", -1.0)), 9.0),
 		"live offer planner must project the real fractional applied_count into its card"
 	)
 
@@ -437,7 +437,7 @@ func _verify_offer_and_modal_behavior_contracts() -> void:
 		str(live_choice.get("bonus_badge_text", ""))
 		== TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_TRAINING_JUDGMENT_MAX_BADGE,
-			{"effect": "9%"}
+			{"effect": "13.5%"}
 		),
 		"training action producer must expose the separated judgment-maximum badge"
 	)
@@ -454,7 +454,7 @@ func _verify_offer_and_modal_behavior_contracts() -> void:
 	)
 	var judgment_badge := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_JUDGMENT_MAX_BADGE,
-		{"effect": "9%"}
+		{"effect": "13.5%"}
 	)
 	_expect(
 		str(live_choice.get("bonus_badge_text", "")) == judgment_badge

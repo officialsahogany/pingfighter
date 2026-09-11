@@ -193,6 +193,9 @@ static func restore(data: Dictionary, owner: Object, registry: Object) -> bool:
 	if not validate(data): return false
 	# Validate every destination before changing any of them.
 	for path: String in data.state:
+		# The version-1 field remains readable but retired bonuses are not restored.
+		if path == "runtime_perk_state._mystic_dice_runtime_state._state":
+			continue
 		var target := resolve(path, owner, registry)
 		if target == null: return false
 		for field: String in data.state[path]:
@@ -208,6 +211,9 @@ static func restore(data: Dictionary, owner: Object, registry: Object) -> bool:
 	var pet_id := str(guardian.get("_pet_id"))
 	if not pet_id.is_empty() and not guardian.get("_companion_skill_persistence").restore_current(pet_id, guardian.get("_companion_skill_states"), _guardian_skill_ids(guardian)): return false
 	for path: String in data.state:
+		# The version-1 field remains readable but retired bonuses are not restored.
+		if path == "runtime_perk_state._mystic_dice_runtime_state._state":
+			continue
 		var target := resolve(path, owner, registry)
 		for field: String in data.state[path]:
 			var saved: Variant = data.state[path][field]
@@ -225,6 +231,7 @@ static func restore(data: Dictionary, owner: Object, registry: Object) -> bool:
 			elif current is Dictionary: current.clear(); current.merge(_restore_data(saved))
 			else: target.set(field, saved)
 	registry.get_cached_instance("mythic_item_runtime").call("_sync_owner", owner, registry)
+	registry.get_cached_instance("runtime_perk_state").call("reset_mystic_dice_state")
 	registry.get_cached_instance("runtime_perk_state").call("_sync_owner", owner)
 	registry.get_cached_instance("active_item_runtime").effect_controller.sync_long_boost_owner_state(owner, null, registry.get_cached_instance("mythic_item_runtime"))
 	# Revisions are serialized values, so an old projection with the same revision

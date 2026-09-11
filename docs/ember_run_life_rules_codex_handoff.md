@@ -23,7 +23,7 @@
 | 모닥불 | `휴식을 한다` → **`불로 정화한다`** 개명·대체(7언어). 1~4층 +2, 5층~ +3(게임플레이 층 기준), 최대치 클램프. 기존 "다음 전투 기력 풀 게이지" 효과 **유지**. 챙기기·수련과 배타 유지. `tower_ascent_rest_node.gd` `build_actions :59`/`execute_action :128`/`consume_next_battle_full_gauge :281` |
 | 경로 발사 픽업 | `tower_ascent_route_pickup_state.gd` 에 `KIND_EMBER` 추가: 화면마다 30% 확률 1개, 화면당 최대 1개, `ember_current == ember_max` 면 스폰 안 함, 맞추면 +1. 기존 `TEMP_ROUTE_PICKUP_*` 배치 규칙 재사용. 그리기는 배치 2 의 `EmberPresentationTextureCache.draw_ember_pickup(canvas, center, radius, alpha)` 를 `has_method` 게이트로 호출(부재 시 단색 원 폴백). flow_renderer 픽업 드로우 근처에 타 세션 WIP(`build_route_pickup_visual_spec`)가 있으니 최소 헝크 |
 | 상점 | 불씨 1개 상품, 층당 1개(고정 별도 슬롯, 프리미엄 아님), **1,000금화**, 최대치면 구매 불가. `tower_ascent_shop_inventory.gd`(v6 → v7) |
-| 승자의 여유 카드 | 전투 노드 클리어 보상판에 "승자의 여유 — 불씨 최대치가 1 증가합니다", 무혼 2, **최대치만 +1(현재치 유지)**, 무공 슬롯 비점유. 등장: 보상판당 최종 노출 25%(후보 풀 확률과 구분, `tower_reward_pick_offer_builder.gd:219` 자리 경쟁 고려), 최대 1장, 같은 전투 새로고침 후에도 구매 1회, 런 최대 5회, 최대치 12 도달 시 오퍼 제외. 구현은 `tower_bag_expansion` 별도 카드 종류·지급 분기(`offer_builder:452`, `tower_reward_pick_state.gd:1398`) 구조, 지급 실패 복원 시 비용과 최대치 함께 원복(`:1828`). 광맥결(`SLOT_EXPANSION_PERK_ID`, 폐기)은 참조 금지 |
+| 강자의 여유 카드 | 전투 노드 클리어 보상판에 "강자의 여유 — 불씨 최대치가 1 증가합니다", 무혼 1→2→3→4→5(런 구매 횟수 +1), **최대치만 +1(현재치 유지)**, 무공 슬롯 비점유. 등장: 보상판당 최종 노출 25%(후보 풀 확률과 구분, `tower_reward_pick_offer_builder.gd:219` 자리 경쟁 고려), 최대 1장, 같은 전투 새로고침 후에도 구매 1회, 런 최대 5회, 최대치 12 도달 시 오퍼 제외. 구현은 `tower_bag_expansion` 별도 카드 종류·지급 분기(`offer_builder:452`, `tower_reward_pick_state.gd:1398`) 구조, 지급 실패 복원 시 비용과 최대치 함께 원복(`:1828`). 광맥결(`SLOT_EXPANSION_PERK_ID`, 폐기)은 참조 금지 |
 | 샘터 | 무변경 |
 | 기회 보석 | **불씨 모드에서 컨티뉴 경로 비활성(보유량 무관)**. 기본 지급 0, 복원 시 3 주입(`tower_ascent_run_state.gd:225`) 0, 보상 번들 지급(`:350`) 0, `tower_ascent_defeat_resolver.gd:31` 컨티뉴 분기 우회 → 정산 화면. 7점제(플래그 off)는 현행 유지 |
 | 듀스 | 불씨 모드 없음. "양쪽 마지막 불씨"(둘 다 1) 플래그만 게시(표현은 배치 2) |
@@ -31,6 +31,11 @@
 | 플래그 | `TowerAscentFeatureFlags.is_ember_rules_enabled()`(env `TOWER_ASCENT_EMBER_RULES`, 기본 true). off 면 탑 런도 7점제가 바이트 수준 동일 동작 |
 
 ## 보상 (승리 마진 폐지 → 이번 전투 실점 티어)
+
+**피드백24 A 적용(2026-09-11): 현재 클리어 보상은 상대의 최초 불씨 수(`boss_max`)와 같다.**
+실점 티어는 폐기되었으며 아래 9/7 산정은 설계 이력이다. 비불씨 모드 GRT-054 점수 차 계산은 유지한다.
+결과 기록에는 `amount`와 `boss_ember_total`을 함께 남긴다.
+
 - `calculate_victory_margin_reward_amount`(`tower_ascent_flow_economy_progress.gd:103-110`, 점수 차·자국 ×2)와 자국 플래그 소비를 **제거**하고,
   불씨 모드 클리어 보너스 = 이번 전투 실점 비율 티어. **분모 = 전투 진입 시점의 `ember_max` 고정**(결과 화면에서 카드를 사도 재계산 없음).
   | 실점/최대치 | 0% | ≤30% | ≤50% | ≤90% | >90% |
@@ -78,7 +83,7 @@
 ## 씰
 - 신규 `tests/ember_run_life_rules_smoke.gd`: (a) 판정 승/패·듀스 없음 (b) 보스 득점마다 −1, 플레이어 득점은 런 상태 불변 (c) 두 전투 캐리오버 (d) 스냅샷 v11 왕복
   + v10 복원 7/7 (e) 층 전환 +2 는 `segment_floor` 증가 시 1회·복원 후 재지급 없음·1층 없음 (f) 보스 불씨 = 노드 층 기준 범위 안·생성 시 고정·스냅샷 왕복 (g) 정화
-  +2/+3·클램프·배타·풀 게이지 유지·개명 문자열 7언어 (h) 픽업 30%·최대 1·최대치 미스폰·명중 +1 (i) 상점 층당 1·1,000·최대치 불가 (j) 승자의 여유 노출 25%·1장·
+  +2/+3·클램프·배타·풀 게이지 유지·개명 문자열 7언어 (h) 픽업 30%·최대 1·최대치 미스폰·명중 +1 (i) 상점 층당 1·1,000·최대치 불가 (j) 강자의 여유 노출 25%·1장·
   전투당 1회·런 5회·상한 12 제외·최대치만 +1·복원 (k) 보너스 티어 5/4/3/2/1·분모 진입 시 고정·등급 (l) 불씨 0 → 컨티뉴 없이 정산(보석 3 보유·복원 주입·번들 지급 케이스 전부)
   (m) 플래그 off → 기존 씰(`match_score_state_ladder_smoke` 등) 무변경·온라인 무변경 (n) `ball_intensity` stakes·보스 상태 비율 매핑·순서 표 (o) 프리웜 키 == deps 빌더
   (p) 저장 경계별 일관성. 역방향: 차감 제거 → (b)(c) RED, **"점수 대소 비교가 남으면 실패하는 3:4 승리 → 보상 카드 → 다음 노드"** 경로 RED, 층 전환 이력 제거 → 복원 중복 지급 RED.
@@ -87,7 +92,7 @@
 
 ## QA
 - `tools/ember_run_life_production_qa.gd` + ps1(AllowDuringPlay·BelowNormal·고유 로그): 실제 MainScene 탑 런으로 (1) 1층 달지(대표 3~4) → 중간 보스 캐리오버
-  (2) 3:4 승리 → 보상 카드 진입 → 승자의 여유 구매 (3) 정화 (4) 픽업 명중 (5) 상점 구매 (6) 2층 진입 +2 (7) 불씨 0 → 정산 (8) 플래그 off 7점제.
+  (2) 3:4 승리 → 보상 카드 진입 → 강자의 여유 구매 (3) 정화 (4) 픽업 명중 (5) 상점 구매 (6) 2층 진입 +2 (7) 불씨 0 → 정산 (8) 플래그 off 7점제.
   캡처 6장(Vulkan 2020×1246) + 런 상태 이력 JSON + 무혼 총량 실측표.
 - 표준 게이트 전체: 접촉 .gd 경고 스캔, headless load, diff --check, 하네스 검증기.
 

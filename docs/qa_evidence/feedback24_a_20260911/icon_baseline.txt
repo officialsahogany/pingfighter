@@ -1,0 +1,36 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/active_item_hq_icon_collection_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: mythic metadata should use the HQ mastery elixir icon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)
+ERROR: milk production should use the HQ slot icon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)
+ERROR: cheddar generation should use the HQ icon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)
+ERROR: camembert generation should use the HQ icon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)
+ERROR: emmental generation should use the HQ icon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/active_item_hq_icon_collection_smoke.gd:65)
+
+FAILED: res://tests/active_item_hq_icon_collection_smoke.gd
+  res://tests/active_item_hq_icon_collection_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/active_item_hq_icon_collection_smoke.gd: res://tests/active_item_hq_icon_collection_smoke.gd failed wit
+h exit code 1

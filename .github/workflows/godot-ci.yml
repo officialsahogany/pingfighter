@@ -110,6 +110,7 @@ env:
     res://tests/battle_perf_frame_ring_smoke.gd
     res://tests/stutter_f_victory_start_smoke.gd
     res://tests/ember_run_life_rules_smoke.gd
+    res://tests/feedback24_a_numbers_rules_smoke.gd
     res://tests/stutter_f_lingpet_transition_smoke.gd
     res://tests/battle_intro_first_draw_cache_seal_smoke.gd
     res://tests/battle_shader_pso_coverage_seal_smoke.gd

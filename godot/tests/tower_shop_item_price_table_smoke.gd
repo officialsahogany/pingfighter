@@ -32,7 +32,6 @@ const EXPECTED_ACTIVE_ITEM_PRICES := {
 	"lingpet_egg": GUARDIAN_EGG_APPROVED_GOLD_PRICE,
 	"aipill": 300,
 	"pandora_box": 800,
-	"mystic_dice": 500,
 	"grenade": 250,
 	"flare": 300,
 	"tear_gas": 200,
@@ -61,7 +60,6 @@ const EXPECTED_DISPLAY_NAMES_BY_ID := {
 	"lingpet_egg": "수호령 알",
 	"aipill": "신령환",
 	"pandora_box": "도깨비 보따리",
-	"mystic_dice": "팔자윷",
 	"grenade": "폭화탄",
 	"flare": "환광탄",
 	"tear_gas": "최루탄",
@@ -279,7 +277,7 @@ func _init() -> void:
 	_verify_unpriced_sale_candidate_fails_closed()
 	_verify_unpriced_capsule_candidate_fails_closed()
 	_verify_supply_only_capsule_candidate_is_filtered()
-	_verify_mystic_dice_debits_five_hundred_gold_on_real_transaction_owner()
+	_failures.append_array(preload("res://tests/support/feedback24_mystic_dice_retirement_contract.gd").verify())
 	_verify_restored_unpriced_stock_closes_before_purchase()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -540,7 +538,7 @@ func _report_egg_leg(leg: String, failures_before: int) -> void:
 
 
 func _verify_all_twenty_seven_prices_reach_generated_stock() -> void:
-	_expect(EXPECTED_ACTIVE_ITEM_PRICES.size() == 27, "approved active-item price table must contain exactly 27 entries")
+	_expect(EXPECTED_ACTIVE_ITEM_PRICES.size() == 26, "approved active-item price table must contain exactly 26 entries")
 	var approved_ids: Array[String] = []
 	for item_name_value in EXPECTED_ACTIVE_ITEM_PRICES.keys():
 		approved_ids.append(str(item_name_value))
@@ -551,11 +549,11 @@ func _verify_all_twenty_seven_prices_reach_generated_stock() -> void:
 	field_spawn_ids.sort()
 	_expect(
 		field_spawn_ids == approved_ids,
-		"the complete field-active catalog and approved 27-entry price table must have identical ids"
+		"the complete field-active catalog and approved 26-entry price table must have identical ids"
 	)
 	_expect(
 		TowerAscentTuning.SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID == EXPECTED_ACTIVE_ITEM_PRICES,
-		"production tuning data must match the approved 27-entry table with no missing or extra ids"
+		"production tuning data must match the approved 26-entry table with no missing or extra ids"
 	)
 	var catalog := ActiveItemCatalog.new()
 	var registry := FakeRegistry.new()

@@ -705,6 +705,8 @@ func get_mystic_dice_modal_snapshot() -> Dictionary:
 # pending 큐는 전 구간 유지(새 freeze actor / modal-gate OR 금지 계약).
 # roll_units 비움 → 실 랜덤 7유닛 1회.
 func _begin_mystic_dice_modal(selected_choice: Dictionary, registry: Object, roll_units: Array = [], entered_via_rt: bool = false) -> bool:
+	if preload("res://scripts/items/active_item_catalog.gd").is_acquisition_disabled("mystic_dice"):
+		return false
 	return _mystic_dice_runtime_state.begin_modal_from_runtime_state(
 		self,
 		selected_choice,
@@ -715,16 +717,12 @@ func _begin_mystic_dice_modal(selected_choice: Dictionary, registry: Object, rol
 
 
 func begin_mystic_dice_active_item(
-	owner: Object,
-	registry: Object,
-	roll_units: Array = []
+	_owner: Object,
+	_registry: Object,
+	_roll_units: Array = []
 ) -> bool:
-	return _mystic_dice_runtime_state.begin_active_item_modal_from_runtime_state(
-		self,
-		owner,
-		registry,
-		roll_units
-	)
+	# Retired acquisition and legacy saves must never open the modal.
+	return false
 
 
 func prewarm_mystic_dice_active_item_input() -> void:

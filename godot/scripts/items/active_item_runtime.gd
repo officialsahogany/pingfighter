@@ -295,6 +295,10 @@ func restore_tower_inventory_snapshot(
 	):
 		return {"accepted": false, "restored": false, "reason": "invalid_tower_inventory_snapshot"}
 	var inventory_snapshot := (snapshot.get("active_item_slots", []) as Array).duplicate(true)
+	# Preserve saved slot positions while removing the retired active item.
+	for index in range(inventory_snapshot.size()):
+		if inventory_snapshot[index] is Dictionary and str(inventory_snapshot[index].get("name", "")) == "mystic_dice":
+			inventory_snapshot[index] = {}
 	var selection_snapshot := (snapshot.get("selection", {}) as Dictionary).duplicate(true)
 	var restored := _restore_active_item_inventory(
 		owner,

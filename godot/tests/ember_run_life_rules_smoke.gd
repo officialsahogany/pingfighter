@@ -177,7 +177,7 @@ func _test_offer_exposure() -> void:
 		for choice in result.get("choices", []):
 			if str(choice.get("reward_pick_kind", "")) == "ember_capacity":
 				count += 1
-				if int(choice.get("reward_pick_cost", 0)) != 2:
+				if int(choice.get("reward_pick_cost", 0)) != 1:
 					_failures.append("ember offer cost")
 		if count > 1:
 			_failures.append("ember offer duplicate")
@@ -322,13 +322,22 @@ func _test_production_reward_input() -> void:
 	var driver := MatchFlow.new()
 	var started: bool = driver._try_start_victory_presentation(registry, owner, Callable())
 	_check(started and loot.is_reward_pick_active(), "production 3:4 victory enters reward cards")
-	_check(run.get_ember() == 3 and int(run.export_economy().muhon) == 12, "production loss carry and clear bonus two")
+	_check(run.get_ember() == 3 and int(run.export_economy().muhon) == 13, "production loss carry and boss maximum bonus three")
+	var reward_history: Array = flow.get("_victory_margin_reward_history")
+	_check(reward_history.size() == 1 and int(reward_history[0].amount) == 3
+		and int(reward_history[0].boss_ember_total) == 3, "A7 history includes boss total and exact reward")
 	if not loot.is_reward_pick_active():
 		return
+	var reward_model: Dictionary = loot.get("_reward_pick_state").build_view_model()
+	_check(str(reward_model.get("balance_text", "")) == "13", "A7 reward screen uses updated balance")
+	var balance_renderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd").new()
+	var balance_rows := balance_renderer.build_tower_reward_balance_rows(Vector2(2020, 1246), Vector2(600, 100), 1.0, str(reward_model.balance_text))
+	_check(balance_rows.size() == 1 and str(balance_rows[0].text) == "13", "A7 production balance row carries updated amount")
 	var choice := {"id": "tower_ember_capacity", "reward_pick_kind": "ember_capacity"}
-	var bought := flow.apply_reward_pick_purchase(0, choice, 2, Callable())
+	var bought := flow.apply_reward_pick_purchase(0, choice, 1, Callable())
 	_check(bool(bought.get("applied", false)) and run.get_ember_max() == 8
-		and run.get_ember() == 3 and int(run.export_economy().muhon) == 10, "production capacity transaction debits two")
+		and run.get_ember() == 3 and int(run.export_economy().muhon) == 12, "production capacity transaction debits one")
+	_check(int(flow.get_reward_pick_context().get("ember_card_purchases", -1)) == 1, "A2 production context carries completed purchase count")
 	var duplicate := flow.apply_reward_pick_purchase(1, choice, 2, Callable(), Callable(), 1)
 	_check(not bool(duplicate.get("applied", false)), "production refreshed board cannot repeat capacity")
 	var press := InputEventKey.new()
@@ -499,9 +508,9 @@ func _test_score_and_carry() -> void:
 		_check(run.get_ember() == 3, "b player score leaves run unchanged %d" % index)
 	_check(score.is_match_won() and not score.is_player_defeated() and board.is_match_won(), "a asymmetric 3:4 victory")
 	_check(not score.deuce_mode and not round_state.has_pending_deuce_entry_announcement(), "a ember deuce disabled")
-	_check(ember.get_clear_bonus() == 2, "k 4 of 7 losses bonus 2")
+	_check(ember.boss_max == 3, "k reward source is boss maximum")
 	run.raise_ember_max(1, "card")
-	_check(ember.entry_ember_max == 7 and ember.get_clear_bonus() == 2, "k entry denominator frozen")
+	_check(ember.boss_max == 3, "k player capacity does not change boss reward")
 	_check(ember.should_hold_final(Presentation.new(), 1000) and not ember.should_hold_final(Presentation.new(), 1900), "final hold capped 900ms")
 	_check(not ember.should_hold_final(RefCounted.new(), 1000), "missing presentation zero hold")
 	score.configure_ember_goal(run.get_ember(), 2)
@@ -526,8 +535,6 @@ func _test_score_and_carry() -> void:
 			score.force_score(point, 0)
 			_check(score.get_boss_phase_score() >= last_phase, "n monotone phase %d:%d" % [boss_goal, point])
 			last_phase = score.get_boss_phase_score()
-	for pair in [[0, 5], [2, 4], [3, 3], [6, 2], [7, 1]]:
-		_check(Ember.clear_bonus_for(pair[0], 7) == pair[1], "k tier %d" % pair[0])
 	_check(Rating.calculate_score_rating(3, 1, true, 3) == 3 and Rating.calculate_score_rating(6, 3, true, 6) == 2 and Rating.calculate_score_rating(3, 4, true, 3) == 1, "k rating tiers")
 
 

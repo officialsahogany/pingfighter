@@ -109,13 +109,8 @@ func _init() -> void:
 
 
 func _run() -> void:
-	_verify_catalog_and_icon()
-	_verify_acquisition_routes()
-	_verify_localized_names()
-	_verify_slot_use_opens_modal_and_consumes_item()
-	_verify_blocked_open_keeps_item_and_cooldown()
-	_verify_item_origin_commit_skips_choice_finish()
-	_verify_item_modal_pauses_and_rearms_gameplay_clocks()
+	# Legacy routines remain for phase-2 archival; this seal now owns retirement.
+	_failures.append_array(preload("res://tests/support/feedback24_mystic_dice_retirement_contract.gd").verify())
 	if _failures.is_empty():
 		print("mystic_dice_active_item_smoke: ok")
 		call_deferred("_finish", 0)

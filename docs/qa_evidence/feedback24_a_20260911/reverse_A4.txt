@@ -1,0 +1,33 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb24_a_numbers_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/feedback24_a_numbers_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback24_a_numbers_rules_smoke: FAILED count=4
+ERROR: A4 knee level 1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/feedback24_a_numbers_rules_smoke.gd:28)
+ERROR: A4 knee level 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/feedback24_a_numbers_rules_smoke.gd:28)
+ERROR: A4 knee level 3
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/feedback24_a_numbers_rules_smoke.gd:28)
+ERROR: A4 knee level 4
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/feedback24_a_numbers_rules_smoke.gd:28)
+
+FAILED: res://tests/feedback24_a_numbers_rules_smoke.gd
+  res://tests/feedback24_a_numbers_rules_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/feedback24_a_numbers_rules_smoke.gd: res://tests/feedback24_a_numbers_rules_smoke.gd failed with exit c
+ode 1

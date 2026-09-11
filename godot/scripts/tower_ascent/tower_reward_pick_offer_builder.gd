@@ -172,7 +172,7 @@ func build_offer(
 			"detail": copy.text(3), "current_level": 0, "next_level": 0, "max_level": 0,
 			"tree": "instant", "is_instant": true, "offer_lane": "tower_reward_special",
 			"offer_protected": true,
-		}, 2, "ember_capacity")
+		}, 1 + int(context.get("ember_card_purchases", 0)), "ember_capacity")
 	var refresh_roll_performed: bool = choices.size() < target_card_count - (1 if ember_offered else 0)
 	var refresh_roll := 1.0
 	if refresh_roll_performed:

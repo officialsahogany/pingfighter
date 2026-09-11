@@ -62,7 +62,7 @@ func _verify_drain_recovery_and_both_rail_snaps() -> void:
 	state.advance_pool(3.0, true)
 	_expect_float(state.get_pool_current(), 32.0, "summoned guardian should drain at one second per second")
 	state.advance_pool(3.0, false)
-	_expect_float(state.get_pool_current(), 33.0, "stowed guardian should recover at one-third speed")
+	_expect_float(state.get_pool_current(), 33.05, "stowed guardian should recover one percent of maximum per second")
 	state.set_pool_for_tests(0.0002, 35.0)
 	_expect_float(state.get_pool_current(), 0.0, "lower rail epsilon residue should snap to exact zero")
 	state.set_pool_for_tests(34.9998, 35.0)
@@ -84,11 +84,11 @@ func _verify_expiry_threshold_and_stage_refill() -> void:
 	_expect(state.is_resummon_locked(), "expiry should latch the resummon lock")
 	var threshold_value := state.get_pool_max() * LingpetDurationState.RESUMMON_THRESHOLD_RATIO
 	state.advance_pool(
-		(threshold_value - 0.001) / LingpetDurationState.REST_RECOVERY_RATIO,
+		(threshold_value - 0.001) * LingpetDurationState.REST_FULL_RECHARGE_SECONDS / state.get_pool_max(),
 		false
 	)
 	_expect(not state.can_resummon(), "raw duration below 30 percent should keep the resummon gate closed")
-	state.advance_pool(0.001 / LingpetDurationState.REST_RECOVERY_RATIO, false)
+	state.advance_pool(0.001 * LingpetDurationState.REST_FULL_RECHARGE_SECONDS / state.get_pool_max(), false)
 	_expect_float(state.get_pool_current(), threshold_value, "stowed recovery should reach the exact 30-percent boundary")
 	_expect(state.can_resummon(), "the inclusive raw 30-percent boundary should reopen summoning")
 	state.set_pool_for_tests(12.0, 48.0)

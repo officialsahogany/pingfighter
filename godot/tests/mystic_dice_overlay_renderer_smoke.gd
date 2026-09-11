@@ -132,7 +132,8 @@ func _verify_renderer_and_icon_contract() -> void:
 		registered_icon_path == MysticDiceActiveItemIcon,
 		"compat perk id should register the canonical active-item PNG, got '%s'" % registered_icon_path
 	)
-	var catalog_icon_path := str(ActiveItemCatalog.new().build_item_by_name("mystic_dice").get("icon_path", ""))
+	_expect(ActiveItemCatalog.new().build_item_by_name("mystic_dice").is_empty(), "A6 active catalog must not grant retired dice")
+	var catalog_icon_path := ActiveItemCatalog.MYSTIC_DICE_ICON_PATH
 	_expect(
 		catalog_icon_path == MysticDiceActiveItemIcon,
 		"active-item catalog should register the same canonical yut PNG, got '%s'" % catalog_icon_path

@@ -50,6 +50,7 @@ const LINGPET_EGG_ICON_PATH := "res://assets/sprites/items/lingpet_egg_icon_hq_v
 
 const LEGACY_DISABLED_ACQUISITION_NAMES := {
 	"strange_vial": true,
+	"mystic_dice": true,
 }
 
 const CATALOG_ORDER := [
@@ -71,7 +72,6 @@ const FIELD_SPAWN_ORDER := [
 	"vitamin_pill",
 	"aipill",
 	"pandora_box",
-	"mystic_dice",
 	"grenade",
 	"flare",
 	"tear_gas",

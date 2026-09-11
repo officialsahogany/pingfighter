@@ -374,6 +374,10 @@ func _read() -> void:
 	if _reverse == "entry_max": snapshot.combat_checkpoint.score.erase("entry_ember_max")
 	_prepare_runtime(int(snapshot.combat_checkpoint.encounter.stage))
 	var checkpoint: Dictionary = snapshot.combat_checkpoint
+	# Legacy version-1 saves carry retired dice data; decoding remains valid.
+	var retired_dice: Dictionary = checkpoint.owners.state["runtime_perk_state._mystic_dice_runtime_state._state"]
+	retired_dice["use_count"] = 17
+	retired_dice["revision"] = 9
 	for iteration in range(2):
 		_expect(_flow.prepare_resume_snapshot(snapshot, _owner, _registry), "production prepare checkpoint resume")
 		if _reverse == "entry_max": return
@@ -391,6 +395,9 @@ func _read() -> void:
 		_expect(_deps.score_state.player_score == 0 and _deps.score_state.boss_score == 3, "fresh restored score remains 0:3")
 		_expect(_flow.get_ember_run_state().ember_current == manifest.get_value("writer", "ember"), "repeat resume never decrements ember")
 		_expect(_registry.get_instance("ember_run_life_state").entry_ember_max == manifest.get_value("writer", "entry_max"), "entry max preserved")
+		var retired_runtime: Object = _registry.get_instance("runtime_perk_state")
+		_expect(int(retired_runtime.get_mystic_dice_snapshot().get("use_count", -1)) == 0, "A6 legacy dice checkpoint ignored on every resume")
+		_expect(not retired_runtime.begin_mystic_dice_active_item(_owner, _registry), "A6 resumed save cannot open dice modal")
 		var active: Object = _registry.get_instance("active_item_runtime")
 		if _reverse == "consumption": active.effect_controller.doping_potion_use_count = 0
 		_expect(active.effect_controller.doping_potion_use_count == 4, "doping use count not restored to unused")
@@ -403,7 +410,7 @@ func _read() -> void:
 		_expect(is_equal_approx(float(guardian.get("_companion_skill_states")[0].cooldown), 12.5), "active guardian cooldown captures live state beyond stale per-pet store")
 		_expect(guardian.get("_companion_skill_persistence").trigger_count == 3, "guardian consumed skill count restored")
 		_expect(is_equal_approx(float(_registry.get_instance("dalji_vision_chosik_state").cooldown_remaining), 8.0), "common vision cooldown is not reset to unused")
-		_expect(_registry.get_instance("runtime_perk_state").get("_mystic_dice_runtime_state").get_state().use_count == 2, "dice consumed uses preserved")
+		_expect(_registry.get_instance("runtime_perk_state").get("_mystic_dice_runtime_state").get_state().use_count == 0, "retired dice use count ignored")
 		var runtime: Object = _registry.get_instance("runtime_perk_state")
 		_expect(runtime.get_perk_fusion_snapshot().records.size() == 1 and runtime.get_perk_fusion_slot_reduction() == 1, "nonempty fusion records and folded slot survive fresh process")
 		_expect(runtime.get_perk_fusion_display_projection().entries.size() == 1, "restored fusion reaches production display projection")
