@@ -125,13 +125,21 @@ func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
 		var fixture := State.new()
 		var lost := Fixture.lost()
 		lost["defeated"] = Fixture.defeated(count)
-		fixture.open("defeat", "record-icons", 3, lost, Fixture.income())
+		var income := Fixture.income()
+		income.record_snapshot["undefeated_true_ending_medal"] = count >= 12
+		if count in [2, 12]:
+			income["codex_new_discoveries"] = [{"pet_id": "baekrin", "display_name": "백린"}]
+		fixture.open("defeat", "record-icons", 12 if count >= 12 else 3, lost, income)
 		flow._settlement_state = fixture
 		flow._renderer.prepare_settlement(fixture.build_view_model())
 		surface.queue_redraw()
 		await process_frame
 		await process_frame
 		var debug: Dictionary = renderer.get_debug_state()
+		if count == 2 and OS.get_environment("TOWER_SETTLEMENT_CELL_REVERSE") == "1":
+			# Counterproof: rev2's 25px value box silently shrank the cached font.
+			debug.texts.run_record_value.size = 18
+		_verify_record_finish(debug)
 		_expect(debug.draw.run_record_icon_count == mini(count, 14), "bounded record icon count")
 		_expect(not debug.layout.has("best_record") and not debug.texts.has("best_record_value"), "all-time record never owns the main cell")
 		_expect(debug.texts.run_record_badge.text == ("+2" if count == 16 else ""), "overflow badge")
@@ -141,7 +149,8 @@ func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
 			var rect: Rect2 = debug.layout["run_record_icon_%d" % index]
 			_expect(rect.size == Vector2(38, 38) and debug.layout.run_record.encloses(rect), "38px icon inside record cell")
 			for text_key in ["run_record_label", "run_record_value", "run_record_sub", "run_record_badge", "codex_discovery_line", "medal_text"]:
-				_expect(not rect.intersects(debug.layout[text_key]), "icon clears " + text_key)
+				if debug.layout.has(text_key):
+					_expect(not rect.intersects(debug.layout[text_key]), "icon clears " + text_key)
 			for other in range(index):
 				_expect(not rect.intersects(debug.layout["run_record_icon_%d" % other]), "record icons never overlap")
 		if count == 2:
@@ -192,6 +201,7 @@ func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
 			Language.set_test_locale_override(locale)
 			renderer.prepare(fixture.build_view_model())
 			_verify_text_bounds(renderer.get_debug_state())
+			_verify_record_finish(renderer.get_debug_state())
 		Language.set_test_locale_override("")
 	var placement := Renderer.record_tooltip_placement(Renderer.PANEL.position + Vector2(730, 1), Vector2(150, 38), Renderer.PANEL)
 	_expect(placement.flip_x and placement.flip_y and Renderer.PANEL.encloses(placement.rect), "right/top boundary flips to opposite sides")
@@ -237,8 +247,41 @@ func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
 	_expect(seal.get_size() == Vector2i(52, 52) and Renderer._assets.strike_seal != Renderer._assets.cross, "strike seal remains separate")
 	_expect(seal.get_pixel(0, 0).a == 0.0 and seal.get_pixel(26, 4).a > 0.0, "strike seal rim and transparent corners preserved")
 	_expect(wash.get_pixel(0, 20).a == 0.0 and wash.get_pixel(128, 20).a > 0.0, "header wash fade preserved")
-	_expect(tip.get_pixel(0, 0).a == 0.0 and tip.get_pixel(128, 24).a > 0.9, "tooltip is a boot hanji fragment with faded corners")
+	_expect(tip.get_pixel(0, 0).a == 0.0 and absf(tip.get_pixel(128, 32).a - 0.90) < 0.005, "tooltip paper is 90 percent with transparent corners")
+	_expect(tip.get_pixel(6, 32).a < tip.get_pixel(12, 32).a and Renderer._tooltip_plate.get_texture_margin(SIDE_LEFT) == 12, "tooltip preserves twelve-pixel edge fade")
+	_expect(tip.get_pixel(128, 4).r > 0.95 and tip.get_pixel(4, 32).r > 0.95, "top and sides have paper rather than gold border")
+	_expect(tip.get_pixel(128, 52).r < 0.8 and tip.get_pixel(128, 51).r > 0.95 and tip.get_pixel(128, 53).r > 0.95, "only the lower one-pixel line is gold")
 	_expect(renderer.get_debug_state().texture_load_count == loads, "all hover/localization/overflow draws perform zero texture loads")
+
+
+func _verify_record_finish(debug: Dictionary) -> void:
+	var layout: Dictionary = debug.layout
+	var shaped_height := ThemeDB.fallback_font.get_multiline_string_size(debug.model.run_record.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).y
+	_expect(debug.texts.run_record_value.size == 26, "Q1 cached record font stays 26px: locale=%s actual=%d shaped_height26=%.1f" % [Language.get_language(), debug.texts.run_record_value.size, shaped_height])
+	var count: int = debug.model.run_record.defeated.size()
+	if count > 0 and count <= 7:
+		_expect(absf(layout.run_record_icon_0.get_center().y - layout.run_record_icon_area.get_center().y) < 0.1, "Q4 one row centered in remaining icon area")
+	elif count > 7:
+		_expect(layout.run_record_icon_0.position.y == layout.run_record_icon_area.position.y, "Q4 two rows start at top")
+		_expect(absf(layout.run_record.end.y - layout.run_record_icon_7.end.y - 4) < 0.1, "two rows retain four-pixel bottom clearance")
+	var discovery := not str(debug.model.get("codex_discovery_line", "")).is_empty()
+	_expect(debug.texts.has("codex_discovery_line") == (discovery and count <= 7), "Q2 discovery only rendered when a full line fits")
+	if debug.texts.has("medal_text"):
+		_expect(layout.run_record.encloses(layout.medal_badge) and not layout.medal_badge.intersects(layout.run_record_value), "Q2 medal badge belongs beside the value inside record cell")
+		_expect(debug.texts.medal_text.text == State.TowerAscentSettlementLocalization.text("tower_ascent.settlement.medal_badge"), "medal uses complete localized short badge")
+		_expect(debug.texts.medal_text.size == 12, "medal badge retains 12px copy")
+	var owners: Array[Rect2] = [layout.header, layout.summary_brush, layout.closing_line, layout.confirm]
+	for key in ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "run_record", "chosik_uses"]:
+		owners.append(layout[key])
+	for key: String in debug.texts:
+		# Tooltip caches use local coordinates; the actual popup has a separate
+		# panel-containment seal above. Every regular text must have a cell owner.
+		if key.begins_with("run_record_tooltip_"):
+			continue
+		var rect: Rect2 = debug.texts[key].rect
+		_expect(owners.any(func(owner: Rect2) -> bool: return owner.encloses(rect)), "Q2 no orphan text: " + key)
+	var locale := Language.get_language()
+	_expect(State.TowerAscentSettlementLocalization.TEXT_BY_LOCALE[locale].has("tower_ascent.settlement.medal_badge"), "medal_badge locale key exists: " + locale)
 
 
 func _verify_layout(layout: Dictionary) -> void:

@@ -206,6 +206,7 @@ func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 		return null
 	if rich:
 		DashboardFixture.seed_flow(flow)
+		flow._codex_discoveries.append({"pet_id": "baekrin", "display_name": "백린"})
 	DashboardFixture.seed_record_victories(flow, 2 if rich else 0)
 	if not flow.resolve_defeat(registry, owner, Callable(), Callable()):
 		return null
@@ -258,6 +259,7 @@ func _build_true_ending_flow() -> Object:
 			_confirm_flow(flow)
 	# The graph swap rebuilds lookup caches; insert historical fixtures afterwards.
 	DashboardFixture.seed_record_victories(flow, 8)
+	flow._codex_discoveries.append({"pet_id": "baekrin", "display_name": "백린"})
 	var ending: Dictionary = flow.begin_floor_twelve_true_ending("qa-true:floor12")
 	return flow if bool(ending.get("accepted", false)) else null
 
@@ -308,6 +310,9 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 	print("[TowerAscentPhaseDVisualQA] %s" % output_path)
 	if flow.get_phase_name() == "RUN_SETTLEMENT":
 		var debug: Dictionary = flow._renderer.get_settlement_renderer().get_debug_state()
+		if int(debug.texts.run_record_value.size) != 26:
+			_fail("record capture font must remain 26px: %s" % output_name)
+			return false
 		var expected_counts := {"04_defeat_settlement.png": 2, "06_true_ending_settlement.png": 12,
 			"07_zero_settlement.png": 0, "08_static_settlement.png": 2, "09_record_hover.png": 2, "10_record_touch.png": 2}
 		if expected_counts.has(output_name) and int(debug.draw.run_record_icon_count) != int(expected_counts[output_name]):
@@ -327,7 +332,10 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 			return false
 		metrics.store_string(JSON.stringify({"roi": [20, 30, 120, 90], "mean_hsv_saturation": mean_saturation,
 			"capture_sha256": FileAccess.get_sha256(output_path), "run_record": debug.model.run_record,
-			"icon_count": debug.draw.run_record_icon_count, "tooltip": debug.draw.tooltip}, "\t"))
+			"icon_count": debug.draw.run_record_icon_count, "tooltip": debug.draw.tooltip,
+			"record_value_font_size": debug.texts.run_record_value.size,
+			"medal_badge_text": debug.texts.get("medal_text", {}).get("text", ""),
+			"discovery_omitted": debug.draw.discovery_omitted}, "\t"))
 		metrics.close()
 		print("HEADER_VISIBILITY file=%s roi=20,30,120,90 mean_hsv_saturation=%.9f" % [output_name, mean_saturation])
 	get_root().remove_child(viewport)

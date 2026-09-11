@@ -25,6 +25,13 @@ const HEADER_LANDSCAPE_SOURCE := Rect2(48, 40, 1756, 330)
 const RECORD_LANDSCAPE_SOURCE := Rect2(48, 66, 510, 294)
 const LANDSCAPE_TINT := Color(1.0, 0.97, 0.90) # Warm ink matches the underlying hanji.
 const SHOW_RUN_RECORD_SUB := true # Optional all-time context: one rendering branch.
+const RECORD_VALUE_SIZE := 26
+const RECORD_VALUE_HEIGHT := 37.0 # Measured 26px CJK shaped height (Latin: 36px).
+const RECORD_SUB_Y := 27.0 + RECORD_VALUE_HEIGHT
+const RECORD_ICONS_Y := RECORD_SUB_Y + 20.0
+const RECORD_CELL_HEIGHT := RECORD_ICONS_Y + 82.0 + 4.0
+const TOOLTIP_FADE := 12.0
+const TOOLTIP_PAPER := Color("f7ead0")
 const ART := {
 	"paper": "res://assets/ui/runtime_perk/runtime_perk_hanji_card_surface_imagegen_v2.png",
 	"landscape": "res://assets/ui/feedback23_d/d2_panel_imagegen_c01.png",
@@ -149,23 +156,22 @@ static func _bake_fragments() -> void:
 
 
 static func _bake_record_tooltip() -> void:
-	# Small deterministic hanji fragment; softened corners and a one-pixel gold line.
-	var image := Image.create(256, 48, false, Image.FORMAT_RGBA8)
-	for y in range(48):
+	# Twelve-pixel edge fade, no shadow or enclosing border; lower gold line only.
+	var image := Image.create(256, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
 		for x in range(256):
-			var edge := minf(minf(x, 255 - x), minf(y, 47 - y))
-			var corner := Vector2(maxf(0, 7 - minf(x, 255 - x)), maxf(0, 7 - minf(y, 47 - y))).length()
-			var fade := smoothstep(0.0, 3.0, edge) * (1.0 - smoothstep(6.0, 9.0, corner))
-			var grain := sin(x * 1.7 + y * 0.3) * sin(y * 2.3) * 0.018
-			var color := Color(0.95 + grain, 0.89 + grain, 0.76 + grain, fade)
-			if is_equal_approx(edge, 4.0):
-				color = Color(GOLD, fade * 0.8)
+			var horizontal := smoothstep(0.0, TOOLTIP_FADE, minf(x, 255 - x))
+			var vertical := smoothstep(0.0, TOOLTIP_FADE, minf(y, 63 - y))
+			var fade := horizontal * vertical
+			var color := Color(TOOLTIP_PAPER, fade * 0.90)
+			if y == 52:
+				color = Color(GOLD, fade * 0.65)
 			image.set_pixel(x, y, color)
 	_assets["record_tooltip"] = ImageTexture.create_from_image(image)
 	_tooltip_plate = StyleBoxTexture.new()
 	_tooltip_plate.texture = _assets.record_tooltip
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		_tooltip_plate.set_texture_margin(side, 8.0)
+		_tooltip_plate.set_texture_margin(side, TOOLTIP_FADE)
 
 
 static func _bake_header_wash() -> void:
@@ -227,8 +233,8 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 		"summary_title": Rect2(38, 158, 206, 26),
 		"gold_gained": Rect2(26, 192, 196, 92), "muhon_gained": Rect2(234, 192, 196, 92),
 		"mugong": Rect2(442, 192, 268, 92), "ball_hits": Rect2(26, 296, 232, 98),
-		"item_uses": Rect2(270, 296, 440, 98), "run_record": Rect2(26, 406, 336, 158),
-		"chosik_uses": Rect2(374, 406, 336, 158),
+		"item_uses": Rect2(270, 296, 440, 98), "run_record": Rect2(26, 406, 336, RECORD_CELL_HEIGHT),
+		"chosik_uses": Rect2(374, 406, 336, RECORD_CELL_HEIGHT),
 		"closing_line": Rect2(100, 584, 536, 46), "confirm": Rect2(280, 642, 176, 50),
 		"closing_left": Rect2(30, 604, 54, 1), "closing_right": Rect2(652, 604, 54, 1),
 	}
@@ -244,15 +250,28 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 		boxes[key + "_empty"] = Rect2(cell.position + Vector2(14, 29), cell.size - Vector2(28, 58))
 		boxes[key + "_badge"] = Rect2(cell.end - Vector2(48, cell.size.y - 6), Vector2(36, 20))
 	var record_cell: Rect2 = boxes.run_record
-	boxes["run_record_value"] = Rect2(record_cell.position + Vector2(12, 27), Vector2(248, 25))
-	boxes["run_record_sub"] = Rect2(record_cell.position + Vector2(12, 52), Vector2(312, 18))
-	boxes["run_record_seal"] = Rect2(record_cell.position + Vector2(9, 52), Vector2(110, 18))
-	boxes["run_record_badge"] = Rect2(record_cell.position + Vector2(272, 28), Vector2(50, 22))
+	boxes["run_record_value"] = Rect2(record_cell.position + Vector2(12, 27), Vector2(248, RECORD_VALUE_HEIGHT))
+	boxes["run_record_sub"] = Rect2(record_cell.position + Vector2(12, RECORD_SUB_Y), Vector2(312, 18))
+	boxes["run_record_seal"] = Rect2(record_cell.position + Vector2(9, RECORD_SUB_Y), Vector2(110, 18))
+	boxes["run_record_badge"] = Rect2(record_cell.position + Vector2(280, 6), Vector2(44, 20))
+	boxes["run_record_label"].size.x = 258
 	boxes["run_record_landscape"] = Rect2(record_cell.position + Vector2(6, 4), Vector2(246, 66))
-	for index in range(mini(14, model.get("run_record", {}).get("defeated", []).size())):
-		boxes["run_record_icon_%d" % index] = Rect2(record_cell.position + Vector2(12 + (index % 7) * 44, 72 + floori(index / 7.0) * 44), Vector2(38, 38))
-	boxes["codex_discovery_line"] = Rect2(42, 565, 320, 18)
-	boxes["medal_text"] = Rect2(386, 565, 320, 18)
+	if bool(model.get("undefeated_medal", false)):
+		var label := Loc.text("tower_ascent.settlement.medal_badge")
+		var width := minf(174, ThemeDB.fallback_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20)
+		boxes["medal_badge"] = Rect2(record_cell.position + Vector2(324 - width, 27 + (RECORD_VALUE_HEIGHT - 22) * 0.5), Vector2(width, 22))
+		boxes["medal_text"] = Rect2(boxes.medal_badge.position + Vector2(10, 2), Vector2(width - 20, 18))
+		boxes["run_record_value"].size.x = minf(248, 304 - width)
+	var icon_count := mini(14, model.get("run_record", {}).get("defeated", []).size())
+	# Two rows leave only 4px: do not squeeze a 12px discovery line into that gap.
+	var discovery := icon_count <= 7 and not str(model.get("codex_discovery_line", "")).is_empty()
+	var icon_area := Rect2(record_cell.position + Vector2(12, RECORD_ICONS_Y), Vector2(312, 82 - (22 if discovery else 0)))
+	boxes["run_record_icon_area"] = icon_area
+	var icon_y := icon_area.position.y if icon_count > 7 else icon_area.get_center().y - 19
+	for index in range(icon_count):
+		boxes["run_record_icon_%d" % index] = Rect2(Vector2(record_cell.position.x + 12 + (index % 7) * 44, icon_y + floori(index / 7.0) * 44), Vector2(38, 38))
+	if discovery:
+		boxes["codex_discovery_line"] = Rect2(record_cell.position + Vector2(12, RECORD_CELL_HEIGHT - 22), Vector2(312, 18))
 	for index in range(mini(4, model.get("mugong", []).size())):
 		boxes["mugong_%d" % index] = Rect2(454 + index * 63, 222, 56, 56)
 	for index in range(mini(4, model.get("item_uses", []).size())):
@@ -319,17 +338,19 @@ func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL)
 		if key in ["item_uses", "chosik_uses"]:
 			var overflow := maxi(0, model.get(key, []).size() - (4 if key == "item_uses" else 8))
 			_cache_text(key + "_badge", "+%d" % overflow if overflow > 0 else "", _layout[key + "_badge"], 13)
-	_cache_text("run_record_value", str(record.get("text", "")), _layout.run_record_value, 24)
+	_cache_text("run_record_value", str(record.get("text", "")), _layout.run_record_value, RECORD_VALUE_SIZE)
 	_cache_text("run_record_sub", str(model.get("new_record_text", "")) if record.get("new_best", false) else str(record.get("all_time_text", "")), _layout.run_record_sub, 12)
 	var overflow := maxi(0, record.defeated.size() - 14)
 	_cache_text("run_record_badge", "+%d" % overflow if overflow > 0 else "", _layout.run_record_badge, 13)
 	for index in range(mini(14, record.defeated.size())):
 		var tip := str(record.defeated[index].get("tooltip", ""))
 		var size := _font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
-		var rect := Rect2(12, 8, minf(size.x + 2, panel_rect.size.x - 48), maxf(size.y, _font.get_height(14)))
+		var rect := Rect2(16, 12, minf(size.x + 2, panel_rect.size.x - 64), maxf(size.y, _font.get_height(14)))
 		_cache_text("run_record_tooltip_%d" % index, tip, rect, 14)
-	_cache_text("codex_discovery_line", str(model.get("codex_discovery_line", "")), _layout.codex_discovery_line, 12)
-	_cache_text("medal_text", str(model.get("medal_text", "")) if model.get("undefeated_medal", false) else "", _layout.medal_text, 12)
+	if _layout.has("codex_discovery_line"):
+		_cache_text("codex_discovery_line", str(model.get("codex_discovery_line", "")), _layout.codex_discovery_line, 12)
+	if _layout.has("medal_text"):
+		_cache_text("medal_text", Loc.text("tower_ascent.settlement.medal_badge"), _layout.medal_text, 12)
 	for index in range(mini(4, model.get("item_uses", []).size())):
 		var entry: Dictionary = model.item_uses[index]
 		_cache_text("item_%d_name" % index, str(entry.name), _layout["item_%d_name" % index], 12)
@@ -510,6 +531,8 @@ func draw(canvas: CanvasItem) -> void:
 	_text(canvas, "run_record_badge", RED, alpha, HORIZONTAL_ALIGNMENT_RIGHT)
 	var hovered := _draw_run_record_icons(canvas, alpha)
 	_text(canvas, "codex_discovery_line", MUTED, alpha)
+	if _layout.has("medal_badge"):
+		_texture(canvas, "brush", _layout.medal_badge, alpha * 0.18)
 	_text(canvas, "medal_text", RED, alpha)
 	canvas.draw_rect(_layout.closing_left, Color(GOLD, alpha))
 	canvas.draw_rect(_layout.closing_right, Color(GOLD, alpha))
@@ -523,6 +546,7 @@ func draw(canvas: CanvasItem) -> void:
 	_last_draw_receipt = {"panel": _layout.panel, "inner": _layout.inner, "confirm_hit": _layout.confirm_hit,
 		"button": receipt, "asset_jobs": _boot_index, "assets_ready": _boot_done, "reduced": reduced,
 		"run_record_icon_count": mini(14, _model.run_record.defeated.size()), "tooltip": tooltip,
+		"discovery_omitted": not str(_model.get("codex_discovery_line", "")).is_empty() and not _texts.has("codex_discovery_line"),
 		"elapsed": _elapsed, "numbers": _numbers.duplicate(), "mugong_count": _model.get("mugong", []).size()}
 
 
@@ -613,7 +637,7 @@ func _draw_record_tooltip(canvas: CanvasItem, hovered: int, alpha: float) -> Dic
 		return {}
 	var key := "run_record_tooltip_%d" % hovered
 	var entry: Dictionary = _texts[key]
-	var placement := record_tooltip_placement(_pointer, entry.rect.size + Vector2(24, 16), _layout.panel)
+	var placement := record_tooltip_placement(_pointer, entry.rect.size + Vector2(32, 28), _layout.panel)
 	_tooltip_plate.modulate_color = Color(1, 1, 1, alpha)
 	canvas.draw_style_box(_tooltip_plate, placement.rect)
 	_text(canvas, key, INK, alpha, HORIZONTAL_ALIGNMENT_LEFT, placement.rect.position)
