@@ -133,6 +133,9 @@ func update_scoreboard(
 	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 	if scoreboard_state != null and scoreboard_state.has_method("update_scoreboard"):
 		var update_result: int = int(scoreboard_state.update_scoreboard(delta))
+		# Ember burn-out sound: this production branch returns early on UPDATE_NONE, so the
+		# state's one-shot cue is consumed here (the controller path below is the fallback).
+		_play_ember_burn_out_cue(scoreboard_state, registry)
 		if update_result == ScoreboardState.UPDATE_NONE:
 			return
 		_apply_scoreboard_update_result(
@@ -1107,6 +1110,14 @@ func _get_scoreboard_result_deps(registry: Object, current_stage: int, owner: Ob
 		deps["stage4_temple_destruction_event"] = _get_instance(registry, "stage4_temple_destruction_event")
 		deps["audio"] = _get_instance(registry, "game_audio")
 	return deps
+
+
+func _play_ember_burn_out_cue(scoreboard_state: Object, registry: Object) -> void:
+	if not scoreboard_state.has_method("consume_ember_burn_out_cue") or not bool(scoreboard_state.consume_ember_burn_out_cue()):
+		return
+	var audio: Object = _get_instance(registry, "game_audio")
+	if audio != null and audio.has_method("play_ember_burn_out"):
+		audio.play_ember_burn_out()
 
 
 func _get_instance(registry: Object, key: String) -> Object:

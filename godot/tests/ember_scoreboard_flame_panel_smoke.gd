@@ -442,7 +442,8 @@ func _verify_atlas_path() -> void:
 
 # 2026-09-12: the burn-out starts half a second later than its local timeline and
 # the Ember-round scroll holds that much longer; a one-shot sound cue fires on the
-# physics tick that crosses the flare start, played by the scoreboard flow controller.
+# physics tick that crosses the flare start, played by battle_scene_match_flow_driver
+# (the production physics path); the scoreboard flow controller only mirrors it as fallback.
 func _verify_burn_out_delay() -> void:
 	var fixture := Fixture.new(7, 3)
 	fixture.score_for("player")
@@ -465,21 +466,33 @@ func _verify_burn_out_delay() -> void:
 	_expect(not board.consume_ember_burn_out_cue(), "delay: cue never repeats within a scroll")
 	board.start(7, 2, false, "player")
 	_expect(not board.consume_ember_burn_out_cue(), "delay: start clears a stale cue")
-	# Production physics path: the flow controller plays the cue exactly once.
-	var controller := preload("res://scripts/core/match_scoreboard_flow_controller.gd").new()
+	# Production physics path: battle_scene_match_flow_driver drives scoreboard_state
+	# directly and returns early on UPDATE_NONE, so the cue must be played there.
+	var driver := preload("res://scripts/core/battle_scene_match_flow_driver.gd").new()
 	var audio := BurnOutAudioSpy.new()
 	var fresh := Fixture.new(7, 3)
 	fresh.score_for("player")
 	fresh.registry.entries["game_audio"] = audio
 	fresh.board.timer = 0.0
-	var deps := {"scoreboard_state": fresh.board, "registry": fresh.registry, "round_state": fresh.round_state}
+	driver.update_scoreboard(fresh.registry, Fixture.Board.EMBER_BURN_OUT_CUE_TIME - 0.02, Callable(), Callable())
+	_expect(audio.burn_out_calls == 0, "delay: driver silent before the flare")
+	driver.update_scoreboard(fresh.registry, 0.04, Callable(), Callable())
+	_expect(audio.burn_out_calls == 1, "delay: driver plays the burn-out cue once on the production path")
+	driver.update_scoreboard(fresh.registry, 0.30, Callable(), Callable())
+	_expect(audio.burn_out_calls == 1, "delay: driver never repeats the cue")
+	# Fallback controller path (used only without a scoreboard_state instance) plays it once too.
+	var controller := preload("res://scripts/core/match_scoreboard_flow_controller.gd").new()
+	var fallback_audio := BurnOutAudioSpy.new()
+	var fallback := Fixture.new(7, 3)
+	fallback.score_for("player")
+	fallback.registry.entries["game_audio"] = fallback_audio
+	fallback.board.timer = 0.0
+	var deps := {"scoreboard_state": fallback.board, "registry": fallback.registry, "round_state": fallback.round_state}
 	var config := {"update_reset_game": Fixture.Board.UPDATE_RESET_GAME, "update_start_serve": Fixture.Board.UPDATE_START_SERVE}
-	controller.update_scoreboard(Fixture.Board.EMBER_BURN_OUT_CUE_TIME - 0.02, deps, {}, config)
-	_expect(audio.burn_out_calls == 0, "delay: controller silent before the flare")
-	controller.update_scoreboard(0.04, deps, {}, config)
-	_expect(audio.burn_out_calls == 1, "delay: controller plays the burn-out cue once")
+	controller.update_scoreboard(Fixture.Board.EMBER_BURN_OUT_CUE_TIME + 0.02, deps, {}, config)
+	_expect(fallback_audio.burn_out_calls == 1, "delay: controller fallback plays the cue once")
 	controller.update_scoreboard(0.30, deps, {}, config)
-	_expect(audio.burn_out_calls == 1, "delay: controller never repeats the cue")
+	_expect(fallback_audio.burn_out_calls == 1, "delay: controller fallback never repeats")
 	# Legacy seven-point scroll keeps its duration and never cues.
 	var legacy := Fixture.new(7, 3, 9, false)
 	legacy.score_for("player")

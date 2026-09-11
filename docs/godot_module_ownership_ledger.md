@@ -8846,7 +8846,9 @@ This section is intentionally long; use search to find the nearest owner.
   fallback. The drawer runs on a local clock `scroll timer - BURN_OUT_DELAY (0.5s)`
   handed over by the overlay payload; `scoreboard_state` extends the Ember-round scroll
   hold by that delay (1.75 -> 2.25s) and raises a one-shot cue at the flare start that
-  `match_scoreboard_flow_controller` plays through `game_audio.play_ember_burn_out`
+  `battle_scene_match_flow_driver.update_scoreboard` (the production physics path, which
+  returns early on UPDATE_NONE) consumes and plays through `game_audio.play_ember_burn_out`;
+  `match_scoreboard_flow_controller` mirrors it only on its no-state fallback path
   (`game_ui_feedback_audio` cue `ember_panel_burn_out`, `assets/sounds/ember_panel_burn_out.wav`).
 - `scripts/hud/scoreboard_overlay_score_panel_renderer.gd`
   Owns the full-screen score overlay score panel: split ink fields, brush-atlas
