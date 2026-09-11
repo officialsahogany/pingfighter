@@ -19,7 +19,7 @@ const SKILL_COSTS := {
 	"warp_gate": 100.0,
 	"smasher_wheel": 240.0,
 	"smasher_overdrive": 220.0,
-	"void_phantom": 320.0,
+	"void_phantom": 280.0,
 }
 const SKILL_COLORS := {
 	"drive": Color(0.36, 0.62, 1.0),
@@ -48,7 +48,7 @@ const COOLDOWN_SECONDS := {
 	# 회선반동(가드 후 재돌격)으로 한 번 발동에 보스 가드를 두 번 강요하게 되면서
 	# 25초로는 회전이 너무 빨랐다. 같은 "가드 한 번으로 안 끝나는" 급인
 	# 벽력유성(220기력/28초)에 쿨타임을 맞추고 기력은 240으로 더 비싸게 둔다
-	# (2026-08-05 게이지 소모 상향: 유성 220 / 천선무 240 / 허공환영 320).
+	# (2026-08-05 게이지 소모 상향: 유성 220 / 천선무 240 / 허공환영 320 → 2026-09-12 허공환영 280 하향).
 	"smasher_wheel": 28.0,
 	"smasher_overdrive": 28.0,
 	"void_phantom": 70.0,
@@ -185,7 +185,7 @@ const SKILL_DATA := {
 	"void_phantom": {
 		"name": "void_phantom",
 		"korean": "허공환영",
-		"cost": 320.0,
+		"cost": 280.0,
 		"color": Color(0.35, 0.90, 1.0),
 		"cooldown": 70.0,
 		"description": "허공을 갈라 받아친 공의 환영을 함께 띄워 보냅니다.\n반투명 환영 2개가 좌우로 넓게 갈라져 보스가 높은 확률로 착각합니다.",

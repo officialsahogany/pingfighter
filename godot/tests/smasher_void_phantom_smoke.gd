@@ -360,8 +360,8 @@ func _run() -> void:
 
 func _test_config_registration_and_preview() -> void:
 	var config := SmasherSkillConfig.new()
-	_expect(is_equal_approx(config.get_skill_cost("void_phantom"), 320.0), "허공환영 기력 소모는 320이어야 한다")
-	_expect(is_equal_approx(float(config.get_skill_data("void_phantom").get("cost", 0.0)), 320.0), "허공환영 HUD 데이터 기력 소모는 320이어야 한다")
+	_expect(is_equal_approx(config.get_skill_cost("void_phantom"), 280.0), "허공환영 기력 소모는 280이어야 한다")
+	_expect(is_equal_approx(float(config.get_skill_data("void_phantom").get("cost", 0.0)), 280.0), "허공환영 HUD 데이터 기력 소모는 280이어야 한다")
 	_expect(is_equal_approx(config.get_cooldown_seconds("void_phantom"), 70.0), "허공환영 쿨타임은 70초여야 한다")
 	_expect(config.unlock_and_equip_skill("void_phantom"), "허공환영은 일반 액티브 장착 경로를 타야 한다")
 	_expect(
@@ -511,8 +511,8 @@ func _test_contact_launch_through_real_paddle_path() -> void:
 	_expect(bool(cutin_profile.get("fullscreen_cover", false)), "허공환영 컷인 원화는 화면을 빈틈없이 덮어야 한다")
 	_expect(bool(cutin_profile.get("void_phantom_split_orbs", false)), "허공환영 컷인은 좌우 환영공 분열 레이어를 켜야 한다")
 	_expect(
-		is_equal_approx(float(harness["scene"].get("special_gauge", -1.0)), 80.0),
-		"발동은 스냅샷되는 scene dict 에 320을 차감해야 한다(owner 만 갱신하면 프레임 끝에 환불된다)"
+		is_equal_approx(float(harness["scene"].get("special_gauge", -1.0)), 120.0),
+		"발동은 스냅샷되는 scene dict 에 280을 차감해야 한다(owner 만 갱신하면 프레임 끝에 환불된다)"
 	)
 	_expect(
 		harness["deps"]["skill_state"].triggered_skill == "void_phantom",
@@ -909,7 +909,7 @@ func _test_launch_requires_the_full_command() -> void:
 	_expect(not descending["state"].is_active(), "하강 타구는 기만할 비행이 없어 발동하면 안 된다")
 
 	var broke: Dictionary = _drive_player_paddle_hit(_command_snapshot(), Vector2(4.0, -10.0), {}, {}, 250.0)
-	_expect(not broke["state"].is_active(), "기력 320 미만이면 발동하면 안 된다")
+	_expect(not broke["state"].is_active(), "기력 280 미만이면 발동하면 안 된다")
 
 
 func _test_one_shot_does_not_respawn_on_later_ascents() -> void:
@@ -968,7 +968,7 @@ func _test_contact_ownership_yields_power_smash_and_drive() -> void:
 		"↓ 없이 좌클릭만 누른 접촉은 천뢰격 소유이며 양보 대상이 아니다"
 	)
 
-	# ⭐대조군 3: 기력 320 미만이면 소유권을 주장하지 않는다.
+	# ⭐대조군 3: 기력 280 미만이면 소유권을 주장하지 않는다.
 	var poor: Dictionary = _drive_contact_routers(_command_snapshot(), true, 250.0)
 	_expect(
 		bool(poor["power"].get("activated", false)),
@@ -991,12 +991,12 @@ func _test_warp_gate_hold_is_suppressed_by_the_command() -> void:
 		"좌클릭 없는 ↓ 홀드는 기존 건곤환문 동작 그대로여야 한다"
 	)
 
-	# ⭐대조군 2: 기력이 건곤환문(100)은 되지만 허공환영(320)은 안 되는 구간.
+	# ⭐대조군 2: 기력이 건곤환문(100)은 되지만 허공환영(280)은 안 되는 구간.
 	# 허공환영이 못 나가는 입력이므로 소유권도 없다 — 건곤환문이 열려야 한다.
 	var poor: Dictionary = _drive_warp_gate_hold(_command_snapshot(), 250.0)
 	_expect(
 		bool(poor["result"].get("activated", false)),
-		"기력 100~319 구간에서 건곤환문이 봉인되면 허공환영은 쓰지도 못한 채 초식 하나가 죽는다"
+		"기력 100~279 구간에서 건곤환문이 봉인되면 허공환영은 쓰지도 못한 채 초식 하나가 죽는다"
 	)
 
 	# ⭐대조군 3: 허공환영만 쿨타임 중(70초). 건곤환문은 준비돼 있으므로 열려야 한다.

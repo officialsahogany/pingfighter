@@ -10,9 +10,9 @@ extends RefCounted
 # 분신 시뮬레이션을 초식으로 이관한 것이다. 이관하며 바뀐 계약:
 #   - 지속시간형 → 1회성. 타구 1회당 환영 1세트, 재상승 재스폰 없음(타이머 게이지도 없음).
 #   - 화면상 구성은 실제 공 1 + 좌우 환영 2 = 총 3개로 고정.
-#   - 아이템 사용 → 기력 320 / 쿨타임 70초의 5-오브 초식.
+#   - 아이템 사용 → 기력 280 / 쿨타임 70초의 5-오브 초식.
 const SKILL_NAME := "void_phantom"
-const DEFAULT_COST := 320.0
+const DEFAULT_COST := 280.0
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
