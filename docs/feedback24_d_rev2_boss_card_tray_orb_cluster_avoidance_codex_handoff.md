@@ -1,7 +1,8 @@
 # 피드백24 배치 D rev2 — 보스 스킬카드 트레이가 하단 초식(스킬 오브) 슬롯을 가림 (Codex)
 
 발행: 관제탑 2026-09-12. 사용자 실플레이 지적(스테이지3 포웅귀, 카드 5장, 3840×2160): 트레이 하단 캡이 좌하단 초식 오브 묶음의 위쪽 오브를 덮는다.
-기준선: `485f0e6fb` 이후 최신 HEAD. 격리 워크트리 신규 `codex/fb24-d-rev2-tray-avoid-20260912`.
+기준선: **`e34d1de3f`(D1 rev3 착지) 이후 최신 HEAD** — 이전 기준 `485f0e6fb` 로 이미 브랜치를 땄다면 e34d1de3f 위로 리베이스(9 렌더러·트레이 드로어·레일카드·컨트롤러가
+리테인드 명령 제출 경로로 바뀌었다). 격리 워크트리 신규 `codex/fb24-d-rev2-tray-avoid-20260912`.
 **금지**: 본 트리 편집·통합·푸시·헤드리스 import. 자기 브랜치에 커밋 후 보고.
 
 ## 관제탑 확정 원인
@@ -46,30 +47,34 @@
 
 ## R4 — 나이틀리 전용 프리웜 씰 3건 RED (레인 보고 2026-09-12, e31fc8cbd 귀속)
 
-본 트리 재현(관제탑, HEAD d452f6fb9): `stage4_boss_skill_hud_prewarm_smoke`(5단언)·`stage6_boss_skill_hud_prewarm_smoke`(6단언)·`stage6_visual_shell_prewarm_smoke`
+본 트리 재현(관제탑, HEAD d452f6fb9; e34d1de3f 에서 게이트 위치 재확인): `stage4_boss_skill_hud_prewarm_smoke`(5단언)·`stage6_boss_skill_hud_prewarm_smoke`(6단언)·`stage6_visual_shell_prewarm_smoke`
 (2·3단계 64회 미완료 ×2 + 스킬카드 4/4 미캐시) 모두 FAIL. 미등재라 CI 는 통과, 다음 나이틀리에서 잡힌다.
 
 관제탑 확정 원인 — 스레드 게이트가 결정적 단계 계약을 깼다:
-- D 착지가 9 렌더러 `prewarm_assets_step()` **머리**에 `if not Tray.prewarm_step(): return false`(`boss_skill_card_tray_drawer.gd:15-22`, stage4 `:33-34`) 를,
+- D 착지가 9 렌더러 `prewarm_assets_step()` **머리**에 `if not Tray.prewarm_step(): return false`(`boss_skill_card_tray_drawer.gd:17-24`, stage4 `:36-37`) 를,
   `stage1_pillar_hud_scene_drawer.gd:84-85` 머리에 `Fb24Sockets.prewarm_step()`(`fb24_socket_drawer.gd:16-27`) 를 넣었다. 둘 다
   `ProjectResourceLoader.prewarm_texture_threaded_step` = **스레드 로드 + 공유 슬롯 1개**(GRT-005). 기존 카드 단계는 `_get_skill_texture → load_texture` 동기라
   "호출 1회 = 텍스처 1장" 이 씰 계약이었다.
 - 헤드리스 씰은 프레임 없이 연속 폴링한다: 단품 씰 4회·셸 씰 64회 < 로더 폴백 상한 240회/1800ms 라 트레이(1.2MB PNG)가 끝나기 전에 단언이 끝난다.
   셸 2단계(`stage6_tetriser_pillar_scene_drawer :43-44` → hud_scene_drawer = 소켓 게이트)·3단계(`:50` → skill_hud = 트레이 게이트) 가 그래서 둘 다 막힌다.
 - 라이브는 프레임당 1폴이라 몇 프레임 뒤 끝나므로 플레이 결함은 아니다. 다만 공유 크롬 1장을 스테이지마다·렌더러마다 게이트로 다는 구조는
-  선례와 어긋난다: 같은 성격의 `LingpetRailCard`(모든 스테이지 레일 공용) 는 `battle_boot_resource_prewarm_controller.gd:645-649` **공통 11단계에 한 번** 워밍한다.
+  선례와 어긋난다: 같은 성격의 `LingpetRailCard`(모든 스테이지 레일 공용) 는 `battle_boot_resource_prewarm_controller.gd:648-652` **공통 11단계에 한 번** 워밍한다.
 
 지시(씰 기대값 갱신이 아니라 프리웜 수리로 간다 — 단품 씰이 동기 드레인을 먼저 하면 슬롯 점유가 사각이 된다):
 1. 트레이·소켓 프리웜을 공통 단계로 **호이스트**: 컨트롤러 11단계를 `LingpetRailCard.prewarm_step()` → `Fb24Sockets.prewarm_step()` → `Tray.prewarm_step()`
    순차(각각 false 면 즉시 false, `and` 단락 금지)로 확장하고 `stage_runtime_prewarm_detail_label` 로 어느 것이 대기 중인지 남긴다. 라벨 `"11_lingpet_rail_card"`
    문자열은 `battle_boot_resource_prewarm_smoke.gd:1495-1505` 소스 단언이 보므로 유지(새 라벨을 덧붙이는 건 허용).
 2. 9 렌더러 머리의 `Tray.prewarm_step()` 게이트 2줄과 `stage1_pillar_hud_scene_drawer.gd:84-85` 소켓 게이트 2줄 **제거**. 드로우 쪽은 이미 `_texture == null`
-   이면 그리지 않으니(`draw_stack :26`) 안전 폴백은 그대로. 단, 컨트롤러를 거치지 않는 진입로(연습장·QA 도구·`prewarm_assets()` 동기 경로)가 있으면
+   이면 그리지 않으니(`draw_stack :28`, 그 뒤 D1 rev3 의 `RetainedHud.is_active` 분기 `:30-35` 는 손대지 말 것) 안전 폴백은 그대로. 단, 컨트롤러를 거치지 않는 진입로(연습장·QA 도구·`prewarm_assets()` 동기 경로)가 있으면
    그 오너에서 `Tray.prewarm()`/`Fb24Sockets.prewarm()` 동기 1회를 부른다 — 진입로 목록을 보고에 적을 것.
 3. 씰: (a) 세 나이틀리 씰은 **무수정** GREEN 이어야 한다(기대값 손대지 말 것). (b) `fb24_d_chrome_smoke.gd:348` "R2 pillar prewarm owner wired" 는
    컨트롤러 11단계 소스로 재조준. (c) `battle_boot_resource_prewarm_smoke` 에 11단계가 트레이·소켓 정적 텍스처를 채운다는 단언 1개.
    역방향: stage4 렌더러 한 곳에 게이트를 되돌린 사본에서 `stage4_boss_skill_hud_prewarm_smoke` RED 재현.
 4. 보고에 세 나이틀리 씰 + `battle_boot_resource_prewarm_smoke` + `fb24_d_chrome_smoke` 의 실제 `ok` 라인과 래퍼 exit 를 붙일 것.
+
+5. D1 rev3 와의 경계: 렌더러의 `RetainedHud.begin_submit/begin_boss/take_boss_slots` 드로우 경로·`lingpet_rail_card.draw_card` 의 리테인 분기는 성능 레인 소유다.
+   R4 는 `prewarm_assets_step()` 머리 2줄과 컨트롤러 11단계만 만진다. `active_item_hud_renderer.gd` 의 미커밋 툴팁/호버 WIP 는 fb24 것이 아니다(7/22 액티브 아이템 HUD
+   레인) — 건드리지 말 것.
 
 ## 공통
 표준 게이트(접촉 .gd 경고 `-Paths`, headless load, `git diff --check`), CI/pre-push 락스텝. 접촉 파일(`stage1_pillar_hud_scene_drawer`·스펙·9 렌더러·R4 의 `battle_boot_resource_prewarm_controller`)에
