@@ -449,6 +449,8 @@ func _try_start_victory_margin_transform(
 		reset_game_callback,
 		owner
 	)
+	if scoreboard_state.has_method("is_ember_mode") and bool(scoreboard_state.is_ember_mode()):
+		return bool(scoreboard_state.start_ember_victory_transform(registry, reward_result, finish_callback))
 	return bool(scoreboard_state.start_victory_margin_transform(
 		registry,
 		reward_amount,

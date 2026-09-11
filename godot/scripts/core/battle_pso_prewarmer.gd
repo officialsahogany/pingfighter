@@ -66,6 +66,8 @@ const TowerSpringJadeVeilShader := preload(
 const TowerSpringSoulCurrentShader := preload(
 	"res://shaders/tower_spring_soul_current.gdshader"
 )
+const TowerSpringParticleClipShader := preload("res://shaders/tower_spring_particle_clip.gdshader")
+const EmberVictoryLightShader := preload("res://shaders/ember_victory_light.gdshader")
 const PlazaAssetLoader := preload("res://scripts/plaza/plaza_asset_loader.gd")
 const PlazaMapWorldHost := preload("res://scripts/plaza/plaza_map_world_host.gd")
 
@@ -158,6 +160,8 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
 	"res://shaders/tower_spring_jade_veil.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_soul_current.gdshader": "battle_pso.step30",
+	"res://shaders/tower_spring_particle_clip.gdshader": "battle_pso.step30",
+	"res://shaders/ember_victory_light.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
 }
 const PROCEDURAL_PSO_COVERAGE := {
@@ -815,6 +819,11 @@ func _prewarm_tower_guardian_spring_ritual_shader_states() -> void:
 		false,
 		true
 	)
+	for light_shader: Shader in [TowerSpringParticleClipShader, EmberVictoryLightShader]:
+		var light_material := ShaderMaterial.new()
+		light_material.shader = light_shader
+		material = light_material
+		draw_texture_rect_region(hover_left, Rect2(1100, 0, 96, 96), Rect2(0, 0, 96, 96), Color.WHITE, false, true)
 	material = previous_material
 
 

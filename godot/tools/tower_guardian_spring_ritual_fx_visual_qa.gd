@@ -14,8 +14,11 @@ const FlowRenderer := preload(
 const AssetCatalog := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_presentation_asset_catalog.gd"
 )
+const ModalLocalization := preload("res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd")
+const Language := preload("res://scripts/core/language_settings.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
+const RENDER_SIZE := Vector2i(950, 938)
 const ACQUISITION_TARGET := Vector2(380.0, 690.0)
 const BACKDROP := Color(0.024, 0.075, 0.068)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_guardian_spring_ritual_fx"
@@ -64,11 +67,12 @@ func _run() -> void:
 		return
 
 	_viewport = SubViewport.new()
-	_viewport.size = VIEW_SIZE
+	_viewport.size = RENDER_SIZE
 	_viewport.transparent_bg = false
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_viewport)
 	_canvas = SpringCanvas.new()
+	_canvas.scale = Vector2(1.25, 1.25)
 	_canvas.renderer = FlowRenderer.new()
 	var bundle: Dictionary = AssetCatalog.new().prewarm_all()
 	_expect(
@@ -77,6 +81,11 @@ func _run() -> void:
 	)
 	_canvas.render_context = {"guardian_spring_presentation_assets": bundle}
 	_viewport.add_child(_canvas)
+	var preview := TextureRect.new()
+	preview.texture = _viewport.get_texture()
+	preview.size = Vector2(RENDER_SIZE)
+	root.add_child(preview)
+	root.content_scale_size = RENDER_SIZE
 
 	var state: Object = PresentationState.new()
 	state.prewarm_ritual_fx()
@@ -98,6 +107,7 @@ func _run() -> void:
 
 	# 본선: 손바닥 3.4초 상승 -> 0.4초 계시 -> 수락 -> 3.0초 흡수 -> 착탄.
 	_begin_palm(state)
+	var start_immediate: Image = await _capture(state, 0.0, 0.0)
 	var ascend: Image = await _capture(state, 0.9)
 	var ascend_late: Image = await _capture(state, 2.0)
 	var reveal: Image = await _capture(state, 0.6)
@@ -110,6 +120,26 @@ func _run() -> void:
 		str(state.get_debug_state().get("phase", "")) == "confirm",
 		"the remaining reveal time hands the frame to the owned confirmation"
 	)
+	# Same production CONFIRM frame, with only the detached host hidden.
+	host.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var confirm_without_fx := _viewport.get_texture().get_image()
+	host.visible = true
+	var panel: Rect2 = _canvas.presentation.get("confirmation_panel_rect", Rect2())
+	var question := Rect2i(_canvas.global_transform * Rect2(panel.position + Vector2(20, 35), Vector2(panel.size.x - 40, 32)))
+	_expect(confirm_hold.get_size() == RENDER_SIZE, "non-unit canvas scale uses actual framebuffer capture dimensions")
+	var confirm_delta := _region_mean_difference(confirm_hold, confirm_without_fx, question)
+	var contrast := _question_contrast(confirm_hold, question)
+	_expect(confirm_delta < 0.02, "CONFIRM question FX contribution < 0.02 (actual=%f)" % confirm_delta)
+	_expect(contrast >= 4.5, "CONFIRM question contrast >= 4.5 (actual=%f)" % contrast)
+	host.set_confirmation_clip_disabled_for_tests(true)
+	var confirm_reverse: Image = await _capture(state, 0.0, 0.0)
+	var reverse_delta := _region_mean_difference(confirm_reverse, confirm_without_fx, question)
+	_expect(reverse_delta >= 0.02, "clip-disabled counterproof must violate the 0.02 gate (actual=%f)" % reverse_delta)
+	host.set_confirmation_clip_disabled_for_tests(false)
+	await _capture(state, 0.0, 0.0)
+	print("FB24_E2_PIXELS mean=%f contrast=%f reverse_mean=%f" % [confirm_delta, contrast, reverse_delta])
 	_expect(bool(state.confirm_palm_absorption(true)), "the capture accepts the soul summon")
 	var absorb: Image = await _capture(state, 1.4)
 	var impact: Image = await _capture(state, 1.8)
@@ -173,6 +203,12 @@ func _run() -> void:
 		_fail("could not create the guardian spring ritual FX capture directory")
 	else:
 		var panels := {
+			"fb24_e1_start_first_frames": start_immediate,
+			"fb24_e1_origin_128": start_immediate.get_region(Rect2i(0, 0, 128, 128)),
+			"fb24_e2_confirm_on": confirm_hold,
+			"fb24_e2_confirm_off": confirm_without_fx,
+			"fb24_e2_confirm_diff": _difference_image(confirm_hold, confirm_without_fx),
+			"fb24_e2_clip_disabled_reverse": confirm_reverse,
 			"00_baseline_immediate_only": baseline,
 			"01_ascend_early": ascend,
 			"02_ascend_late": ascend_late,
@@ -215,10 +251,14 @@ func _begin_palm(state: Object) -> void:
 	)
 
 
-func _capture(state: Object, advance_sec: float) -> Image:
+func _capture(state: Object, advance_sec: float, settle_sec: float = SETTLE_SEC) -> Image:
 	if advance_sec > 0.0:
 		state.advance(advance_sec)
 	_canvas.presentation = state.build_visual_model([], Vector2(VIEW_SIZE))
+	# Match NodeModalState's production localization enrichment, including real glyphs.
+	_canvas.presentation["confirmation_question"] = ModalLocalization.text(ModalLocalization.KEY_SPRING_PALM_CONFIRM)
+	_canvas.presentation["confirmation_no_text"] = Language.translate("main_menu.no")
+	_canvas.presentation["confirmation_yes_text"] = Language.translate("main_menu.yes")
 	_canvas.model = {
 		"view_size": Vector2(VIEW_SIZE),
 		"content_scale": 1.0,
@@ -235,11 +275,44 @@ func _capture(state: Object, advance_sec: float) -> Image:
 	}
 	_canvas.queue_redraw()
 	# 파티클은 실제 경과 시간으로만 전진한다. 셰이더/트윈도 같은 창에서 돈다.
-	await create_timer(SETTLE_SEC).timeout
+	await create_timer(settle_sec).timeout
 	_canvas.queue_redraw()
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	return _viewport.get_texture().get_image()
+
+
+func _region_mean_difference(actual: Image, baseline: Image, region: Rect2i) -> float:
+	var total := 0.0
+	var bounds := region.intersection(Rect2i(Vector2i.ZERO, actual.get_size()))
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var a := actual.get_pixel(x, y)
+			var b := baseline.get_pixel(x, y)
+			total += (absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)) / 3.0
+	return total / maxf(1, bounds.get_area())
+
+
+func _question_contrast(actual: Image, region: Rect2i) -> float:
+	var foreground := 0.0
+	var background := 1.0
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
+			var pixel := actual.get_pixel(x, y).srgb_to_linear()
+			var luminance := pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
+			foreground = maxf(foreground, luminance)
+			background = minf(background, luminance)
+	return (foreground + 0.05) / (background + 0.05)
+
+
+func _difference_image(actual: Image, baseline: Image) -> Image:
+	var result := Image.create(actual.get_width(), actual.get_height(), false, Image.FORMAT_RGBA8)
+	for y in range(actual.get_height()):
+		for x in range(actual.get_width()):
+			var a := actual.get_pixel(x, y)
+			var b := baseline.get_pixel(x, y)
+			result.set_pixel(x, y, Color(absf(a.r - b.r), absf(a.g - b.g), absf(a.b - b.b), 1))
+	return result
 
 
 func _changed_pixels(actual: Image, baseline: Image) -> int:

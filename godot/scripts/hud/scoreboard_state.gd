@@ -4,6 +4,7 @@ var combat_checkpoint_gate: RefCounted
 
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
+const EmberVictoryFxHost := preload("res://scripts/hud/ember_victory_fx_host.gd")
 
 const UPDATE_NONE := 0
 const UPDATE_START_SERVE := 1
@@ -52,6 +53,45 @@ var _victory_margin_finish_emitted := false
 var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
 var _ember_projection: Object = null
+var _ember_victory_mode := false
+var _ember_victory_fx: Node2D
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.tear_down()
+		if _ember_victory_fx.get_parent() != null:
+			_ember_victory_fx.get_parent().remove_child(_ember_victory_fx)
+		_ember_victory_fx.free()
+
+
+func prewarm_ember_victory_fx(capacity: int = 16, canvas: Node = null) -> bool:
+	if not is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx = EmberVictoryFxHost.new()
+	if not _ember_victory_fx.prewarm(maxi(capacity, win_goal)):
+		return false
+	if canvas != null and _ember_victory_fx.get_parent() == null:
+		_ember_victory_fx.attach_to_canvas(canvas)
+	return true
+
+
+func sync_ember_victory_fx(canvas: CanvasItem, offset: Vector2, size: Vector2) -> void:
+	if is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.sync_layout(canvas, offset, size)
+
+
+func get_ember_victory_fx_host() -> Node2D:
+	return _ember_victory_fx if is_instance_valid(_ember_victory_fx) else null
+
+
+func is_ember_victory_transform_active() -> bool:
+	return _ember_victory_mode and _victory_margin_transform_active
+
+
+func get_ember_victory_display_amount(settled_amount: int) -> int:
+	if is_ember_victory_transform_active() and _victory_margin_elapsed < EmberVictoryFxHost.CONVERGE_START:
+		return maxi(0, settled_amount - _victory_margin_reward_amount)
+	return settled_amount
 
 
 func reset() -> void:
@@ -111,6 +151,8 @@ func sync_score_rules(score: Object, ember: Object = null) -> void:
 	_score_rules.force_score(player_points, boss_points)
 	win_goal = int(score.get_win_goal())
 	deuce_mode = false
+	if is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.prewarm(maxi(16, win_goal))
 
 
 func is_ember_mode() -> bool:
@@ -202,6 +244,31 @@ func start_victory_margin_transform(
 	return true
 
 
+func start_ember_victory_transform(registry: Object, reward: Dictionary, finish_callback: Callable) -> bool:
+	var record: Dictionary = reward.get("record", {})
+	var count := int(record.get("boss_ember_total", 0))
+	if (not _final_victory_handoff_pending or _victory_margin_transform_active
+		or last_scoring_side != "player" or not is_match_won() or not is_ember_mode()
+		or count <= 0 or count != int(reward.get("amount", 0)) or count != win_goal):
+		return false
+	if not is_instance_valid(_ember_victory_fx) or not _ember_victory_fx.begin(count):
+		return false
+	_final_victory_handoff_pending = false
+	_ember_victory_mode = true
+	_victory_margin_transform_active = true
+	_victory_margin_elapsed = 0.0
+	_victory_margin_reward_amount = count
+	_victory_margin_finish_callback = finish_callback
+	_victory_margin_game_audio = _get_instance(registry, "game_audio")
+	_victory_margin_reward_audio_played = false
+	_victory_margin_finish_emitted = false
+	timer = SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION
+	animation_frame = int(floor(timer * 60.0))
+	pending_game_reset = true
+	active = true
+	return true
+
+
 func release_final_victory_handoff() -> bool:
 	if not _final_victory_handoff_pending:
 		return false
@@ -216,6 +283,15 @@ func release_final_victory_handoff() -> bool:
 func update_victory_margin_transform(delta: float) -> void:
 	if not _victory_margin_transform_active:
 		return
+	if _ember_victory_mode:
+		_victory_margin_elapsed = minf(EmberVictoryFxHost.TOTAL, _victory_margin_elapsed + maxf(0, delta))
+		if is_instance_valid(_ember_victory_fx):
+			_ember_victory_fx.sample(_victory_margin_elapsed, delta)
+		if _victory_margin_elapsed >= EmberVictoryFxHost.CONVERGE_START:
+			_play_victory_margin_reward_audio_once()
+		if _victory_margin_elapsed >= EmberVictoryFxHost.TOTAL:
+			_finish_victory_margin_transform_once()
+		return
 	_victory_margin_elapsed = minf(
 		VICTORY_MARGIN_TOTAL_DURATION,
 		_victory_margin_elapsed + maxf(0.0, delta)
@@ -229,6 +305,11 @@ func update_victory_margin_transform(delta: float) -> void:
 func handle_victory_margin_input(event: InputEvent) -> bool:
 	if not _victory_margin_transform_active or not _is_victory_margin_skip_press(event):
 		return false
+	if _ember_victory_mode:
+		_victory_margin_elapsed = EmberVictoryFxHost.TOTAL
+		_play_victory_margin_reward_audio_once()
+		_finish_victory_margin_transform_once()
+		return true
 	# A-B remains skippable, but the final Muhon total is an authored reward
 	# beat. Once deduction_reveal begins, presses are consumed by the owning
 	# battle input gate without advancing or finishing this timeline.
@@ -399,6 +480,8 @@ func _play_victory_margin_reward_audio_once() -> void:
 func _finish_victory_margin_transform_once() -> void:
 	if _victory_margin_finish_emitted:
 		return
+	if _ember_victory_mode and is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.tear_down()
 	_victory_margin_finish_emitted = true
 	_final_victory_handoff_pending = false
 	_victory_margin_transform_active = false
@@ -414,6 +497,9 @@ func _finish_victory_margin_transform_once() -> void:
 
 
 func _reset_victory_margin_transform() -> void:
+	_ember_victory_mode = false
+	if is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.tear_down()
 	_final_victory_handoff_pending = false
 	_victory_margin_transform_active = false
 	_victory_margin_elapsed = 0.0

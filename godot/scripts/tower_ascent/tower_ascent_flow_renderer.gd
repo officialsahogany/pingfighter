@@ -6593,21 +6593,14 @@ func _sync_guardian_spring_ritual_fx(
 	var host := host_value as Node2D
 	if not is_instance_valid(host) or not host.has_method("sync_ritual"):
 		return false
-	# 호스트는 프리웜 직후 트리 루트에 붙어 있다(수명 소유). 실제로 그릴
-	# 캔버스를 처음 만나면 그쪽으로 옮긴다. 캔버스가 교체되는 경우에도
-	# 같은 경로로 따라간다.
-	if canvas is Node and host.get_parent() != canvas:
-		var previous_parent := host.get_parent()
-		if previous_parent != null:
-			previous_parent.call_deferred("remove_child", host)
-		(canvas as Node).call_deferred("add_child", host)
-	return bool(host.call("sync_ritual", {
+	return bool(host.call("sync_on_canvas", canvas, {
 		"phase": str(presentation.get("phase", "")),
 		"operation": str(presentation.get("operation", "")),
 		"phase_progress": float(presentation.get("phase_progress", 0.0)),
 		"ritual_elapsed_sec": float(presentation.get("ritual_elapsed_sec", 0.0)),
 		"content_scale": float(presentation.get("content_scale", 1.0)),
 		"center": center,
+		"confirmation_panel_rect": presentation.get("confirmation_panel_rect", Rect2()),
 		"acquisition_target_pos": presentation.get("acquisition_target_pos", center),
 	}))
 

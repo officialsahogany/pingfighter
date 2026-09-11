@@ -25,6 +25,7 @@ const FxTextureCache := preload(
 const HOST_NAME := "TowerGuardianSpringRitualFxHost"
 const JADE_VEIL_SHADER_PATH := "res://shaders/tower_spring_jade_veil.gdshader"
 const SOUL_CURRENT_SHADER_PATH := "res://shaders/tower_spring_soul_current.gdshader"
+const PARTICLE_CLIP_SHADER_PATH := "res://shaders/tower_spring_particle_clip.gdshader"
 
 const PHASE_ASCEND := "ascend"
 const PHASE_REVEAL := "reveal"
@@ -69,6 +70,7 @@ const RIPPLE_BASE_EXTENT := 232.0
 
 static var _jade_veil_shader: Shader = null
 static var _soul_current_shader: Shader = null
+static var _particle_clip_shader: Shader = null
 static var _shader_load_route := "not_started"
 static var _shaders_prewarmed := false
 
@@ -129,6 +131,11 @@ var _lod_applied_reason := ""
 var _burst_fire_count := 0
 var _reset_count := 0
 var _force_resource_failure_for_tests := false
+var _pending_canvas: WeakRef
+var _pending_context: Dictionary = {}
+var _binding_scheduled := false
+var _particle_materials: Array[ShaderMaterial] = []
+var _disable_confirmation_clip_for_tests := false
 
 
 func _init() -> void:
@@ -149,9 +156,10 @@ static func prewarm_shaders() -> void:
 		return
 	_jade_veil_shader = _load_shader(JADE_VEIL_SHADER_PATH)
 	_soul_current_shader = _load_shader(SOUL_CURRENT_SHADER_PATH)
+	_particle_clip_shader = _load_shader(PARTICLE_CLIP_SHADER_PATH)
 	_shader_load_route = (
 		"dynamic_resource"
-		if _jade_veil_shader != null and _soul_current_shader != null
+		if _jade_veil_shader != null and _soul_current_shader != null and _particle_clip_shader != null
 		else "missing_or_invalid"
 	)
 	_shaders_prewarmed = true
@@ -167,6 +175,7 @@ static func _load_shader(path: String) -> Shader:
 static func reset_shader_cache_for_test() -> void:
 	_jade_veil_shader = null
 	_soul_current_shader = null
+	_particle_clip_shader = null
 	_shader_load_route = "not_started"
 	_shaders_prewarmed = false
 
@@ -212,6 +221,7 @@ func is_route_ready() -> bool:
 		and not _force_resource_failure_for_tests
 		and _jade_veil_shader != null
 		and _soul_current_shader != null
+		and _particle_clip_shader != null
 		and _veil_material != null
 		and _veil_material.shader == _jade_veil_shader
 		and _seal_material != null
@@ -229,6 +239,38 @@ func is_route_ready() -> bool:
 # 프레임 동기화
 # ---------------------------------------------------------------------------
 
+func sync_on_canvas(canvas: CanvasItem, context: Dictionary) -> bool:
+	if not is_instance_valid(canvas):
+		reset_host()
+		return false
+	if get_parent() == canvas:
+		return sync_ritual(context)
+	# _draw may request binding, but never displays a root-space frame. Both
+	# parent operations and the first layout happen in one deferred callback.
+	reset_host()
+	_pending_canvas = weakref(canvas)
+	_pending_context = context
+	if not _binding_scheduled:
+		_binding_scheduled = true
+		call_deferred("_commit_canvas_binding")
+	return is_route_ready()
+
+
+func _commit_canvas_binding() -> void:
+	_binding_scheduled = false
+	var canvas: Node = _pending_canvas.get_ref() as Node if _pending_canvas != null else null
+	var context := _pending_context
+	_pending_canvas = null
+	_pending_context = {}
+	if not is_instance_valid(canvas) or context.is_empty() or canvas.is_queued_for_deletion():
+		return
+	if get_parent() != canvas:
+		if get_parent() != null:
+			get_parent().remove_child(self)
+		canvas.add_child(self)
+	sync_ritual(context)
+
+
 func sync_ritual(context: Dictionary) -> bool:
 	if not is_route_ready():
 		reset_host()
@@ -241,13 +283,17 @@ func sync_ritual(context: Dictionary) -> bool:
 	var progress := clampf(float(context.get("phase_progress", 0.0)), 0.0, 1.0)
 	var elapsed := maxf(0.0, float(context.get("ritual_elapsed_sec", 0.0)))
 	_content_scale = maxf(0.001, float(context.get("content_scale", 1.0)))
-	var center_value: Variant = context.get("center", Vector2.ZERO)
-	_center = center_value if center_value is Vector2 else Vector2.ZERO
+	var center_value: Variant = context.get("center")
+	if not (center_value is Vector2) or not (center_value as Vector2).is_finite():
+		reset_host()
+		return false
+	_center = center_value
 	var target_value: Variant = context.get("acquisition_target_pos", _center)
 	var target: Vector2 = target_value if target_value is Vector2 else _center
 
 	_apply_quality_lod()
 	_layout(elapsed)
+	_push_confirmation_clip(context, phase)
 	_push_elapsed(elapsed)
 
 	var phase_changed := phase != _last_phase or operation != _last_operation
@@ -265,6 +311,8 @@ func sync_ritual(context: Dictionary) -> bool:
 
 
 func reset_host() -> void:
+	_pending_canvas = null
+	_pending_context = {}
 	if _active:
 		_reset_count += 1
 	_active = false
@@ -397,7 +445,7 @@ func _build_children() -> void:
 	if _built:
 		return
 	prewarm_shaders()
-	if _jade_veil_shader == null or _soul_current_shader == null:
+	if _jade_veil_shader == null or _soul_current_shader == null or _particle_clip_shader == null:
 		return
 	var veil_texture := FxTextureCache.get_texture("jade_veil")
 	var seal_texture := FxTextureCache.get_texture("lotus_seal")
@@ -535,9 +583,11 @@ func _build_particle_shell(
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	particles.emitting = false
 	particles.z_index = 4
-	var canvas_material := CanvasItemMaterial.new()
-	canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var canvas_material := ShaderMaterial.new()
+	canvas_material.shader = _particle_clip_shader
+	_particle_materials.append(canvas_material)
 	particles.material = canvas_material
+	particles.local_coords = true
 	return particles
 
 
@@ -733,6 +783,8 @@ func _layout(elapsed: float) -> void:
 		var ripple_sprite: Sprite2D = _ripple_sprites[index]
 		if ripple_sprite == null:
 			continue
+		# Both ripple pieces previously kept Sprite2D's default (0,0).
+		ripple_sprite.position = _center
 		ripple_sprite.rotation = elapsed * (0.18 if index == 0 else -0.13)
 	if _ambient_particles != null:
 		_ambient_particles.position = _center
@@ -747,6 +799,34 @@ func _layout(elapsed: float) -> void:
 					18.0 * _content_scale,
 					1.0
 				)
+
+
+func set_confirmation_clip_disabled_for_tests(disabled: bool) -> void:
+	_disable_confirmation_clip_for_tests = disabled
+
+
+func _push_confirmation_clip(context: Dictionary, phase: String) -> void:
+	var panel: Rect2 = context.get("confirmation_panel_rect", Rect2())
+	var enabled := phase == PHASE_CONFIRM and panel.has_area() and not _disable_confirmation_clip_for_tests
+	var clip := panel
+	if enabled and is_inside_tree():
+		var to_pixels := get_viewport().get_final_transform() * get_global_transform_with_canvas()
+		clip = to_pixels * panel
+	var bounds := Vector4(clip.position.x, clip.position.y, clip.end.x, clip.end.y)
+	_set_exclusion(_veil_material, enabled, bounds)
+	_set_exclusion(_seal_material, enabled, bounds)
+	for shader_material in _current_materials:
+		_set_exclusion(shader_material, enabled, bounds)
+	for shader_material in _ripple_materials:
+		_set_exclusion(shader_material, enabled, bounds)
+	for shader_material in _particle_materials:
+		_set_exclusion(shader_material, enabled, bounds)
+
+
+func _set_exclusion(shader_material: ShaderMaterial, enabled: bool, bounds: Vector4) -> void:
+	if shader_material != null:
+		shader_material.set_shader_parameter("exclusion_enabled", enabled)
+		shader_material.set_shader_parameter("exclusion_rect_px", bounds)
 
 
 func _texture_scale(sprite: Sprite2D, extent: float) -> Vector2:

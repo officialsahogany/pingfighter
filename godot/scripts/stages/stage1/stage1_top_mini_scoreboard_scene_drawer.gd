@@ -28,6 +28,8 @@ func draw(
 		"round_state": registry.get_instance("round_flow_state"),
 	})
 	var stakes: Dictionary = _build_stakes(score_state, ember)
+	if scoreboard_state != null and scoreboard_state.has_method("sync_ember_victory_fx"):
+		scoreboard_state.sync_ember_victory_fx(canvas, game_offset, game_size)
 	scoreboard_renderer.draw_top_mini(
 		canvas,
 		game_offset,

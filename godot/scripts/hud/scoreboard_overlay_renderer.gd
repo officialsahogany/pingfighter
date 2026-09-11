@@ -123,7 +123,8 @@ func draw(
 	_perf_end(perf_logger, "scoreboard.overlay.header", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	if content_alpha > 0.001:
+	var ember_transform: bool = hud_state.has_method("is_ember_victory_transform_active") and bool(hud_state.is_ember_victory_transform_active())
+	if content_alpha > 0.001 and not ember_transform:
 		score_panel_renderer.draw(
 			canvas,
 			board_rect,
@@ -186,6 +187,8 @@ func get_last_deduction_phase() -> String:
 
 
 func _resolve_deduction_presentation(hud_state: Object) -> Dictionary:
+	if hud_state != null and hud_state.has_method("is_ember_victory_transform_active") and bool(hud_state.is_ember_victory_transform_active()):
+		return {}
 	if (
 		hud_state == null
 		or not hud_state.has_method("is_victory_margin_transform_active")

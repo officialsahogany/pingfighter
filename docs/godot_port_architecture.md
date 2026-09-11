@@ -1,5 +1,14 @@
 # Godot Port Architecture
 
+## Feedback24 E presentation ownership
+
+Guardian Spring's existing ritual host binds to its drawing canvas before it
+becomes visible and masks the confirmation panel in framebuffer coordinates.
+`scoreboard_state` owns the 2.4-second Ember victory handoff and the temporary
+currency display delay. `ember_victory_fx_host` owns only prewarmed screen-space
+presentation under the shared battle FX cleanup scope. Economy settlement remains
+in `tower_ascent_flow_economy_progress`; the FX consumes `record.boss_ember_total`.
+
 FB24-C keeps Sanjeok portrait stills in `tower_sanjeok_portrait_art.gd`.
 The flow renderer's cooperative boot phase prewarms three 440x708 textures;
 portrait drawing consumes only that cache and contain-fits the existing frame.

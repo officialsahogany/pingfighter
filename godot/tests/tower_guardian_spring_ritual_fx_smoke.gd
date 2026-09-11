@@ -277,11 +277,13 @@ func _verify_state_owns_host_before_any_draw() -> void:
 				particles.process_material is ParticleProcessMaterial,
 				"%s owns a real process material" % particles.name
 			)
-			var canvas_material := particles.material as CanvasItemMaterial
+			var canvas_material := particles.material as ShaderMaterial
 			_expect(
 				canvas_material != null
-				and canvas_material.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD,
-				"%s composites additively" % particles.name
+				and canvas_material.shader != null
+				and canvas_material.shader.code.contains("render_mode blend_add")
+				and canvas_material.shader.code.contains("exclusion_rect_px"),
+				"%s composites additively with confirmation clipping" % particles.name
 			)
 		elif child is Sprite2D:
 			var sprite := child as Sprite2D

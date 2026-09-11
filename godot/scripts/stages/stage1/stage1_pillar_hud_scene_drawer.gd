@@ -695,10 +695,11 @@ func _build_tower_muhon_hud_context(registry: Object) -> Dictionary:
 			"tower_muhon_hud_visible": false,
 			"tower_muhon_hud_amount": 0,
 		}
-	return {
-		"tower_muhon_hud_visible": true,
-		"tower_muhon_hud_amount": maxi(0, int(economy.get("muhon", 0))),
-	}
+	var amount := maxi(0, int(economy.get("muhon", 0)))
+	var scoreboard: Object = _get_cached_module(registry, "scoreboard_state")
+	if scoreboard != null and scoreboard.has_method("get_ember_victory_display_amount"):
+		amount = int(scoreboard.get_ember_victory_display_amount(amount))
+	return {"tower_muhon_hud_visible": true, "tower_muhon_hud_amount": amount}
 
 
 func _get_tower_run_economy(registry: Object) -> Dictionary:

@@ -1,5 +1,7 @@
 shader_type canvas_item;
 render_mode blend_add;
+uniform bool exclusion_enabled = false;
+uniform vec4 exclusion_rect_px = vec4(0.0);
 
 // 수호의 샘터 영혼 물살.
 // 절차로 구운 water_band 조각을 축 방향으로 흘려서 샘물이 조각상을 감고
@@ -43,4 +45,8 @@ void fragment() {
 
 	float alpha = lum * along * across * pulse * head * envelope;
 	COLOR = vec4(col * shaded * intensity * envelope, alpha * COLOR.a);
+	if (exclusion_enabled && FRAGCOORD.x >= exclusion_rect_px.x && FRAGCOORD.y >= exclusion_rect_px.y
+		&& FRAGCOORD.x < exclusion_rect_px.z && FRAGCOORD.y < exclusion_rect_px.w) {
+		COLOR.a = 0.0;
+	}
 }

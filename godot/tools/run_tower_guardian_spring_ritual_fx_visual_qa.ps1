@@ -30,7 +30,7 @@ try {
         $output = & $godot `
             --path $ProjectPath `
             --windowed `
-            --resolution 1520x1500 `
+            --resolution 950x938 `
             --rendering-method mobile `
             --rendering-driver vulkan `
             --log-file $logPath `

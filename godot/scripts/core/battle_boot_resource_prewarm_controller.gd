@@ -1881,7 +1881,7 @@ func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) 
 	if not complete:
 		return false
 	_perk_overlay_node_prewarm_step += 1
-	if _perk_overlay_node_prewarm_step < 4:
+	if _perk_overlay_node_prewarm_step < 5:
 		stage_runtime_prewarm_detail_label = "overlay_nodes.%d" % _perk_overlay_node_prewarm_step
 		return false
 	battle_runtime_perk_overlay_prewarmed = true
@@ -1914,6 +1914,11 @@ func _finish_runtime_perk_overlay_node_step(owner: Object, module_getter: Callab
 			var frame: Object = _get_module(module_getter, "battle_scene_overlay_frame_controller")
 			if frame != null and frame.has_method("prewarm_angel_blessing_runtime_nodes"):
 				return bool(frame.prewarm_angel_blessing_runtime_nodes(owner))
+		4:
+			var scoreboard: Object = _get_module(module_getter, "scoreboard_state")
+			if owner is Node and scoreboard != null and scoreboard.has_method("prewarm_ember_victory_fx"):
+				stage_runtime_prewarm_detail_label = "ember_victory_fx"
+				return bool(scoreboard.prewarm_ember_victory_fx(16, owner as Node))
 	return true
 
 

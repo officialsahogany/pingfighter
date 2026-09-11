@@ -1,5 +1,7 @@
 shader_type canvas_item;
 render_mode blend_add;
+uniform bool exclusion_enabled = false;
+uniform vec4 exclusion_rect_px = vec4(0.0);
 
 // 수호의 샘터 옥 장막.
 // 절차로 구운 jade_veil / lotus_seal / ripple_ring 조각을 도메인 워프해서
@@ -81,4 +83,8 @@ void fragment() {
 	float amplitude = envelope * (0.46 + 0.30 * surge);
 
 	COLOR = vec4(col * amplitude, lum * breath * amplitude * COLOR.a);
+	if (exclusion_enabled && FRAGCOORD.x >= exclusion_rect_px.x && FRAGCOORD.y >= exclusion_rect_px.y
+		&& FRAGCOORD.x < exclusion_rect_px.z && FRAGCOORD.y < exclusion_rect_px.w) {
+		COLOR.a = 0.0;
+	}
 }
