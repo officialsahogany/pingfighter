@@ -1317,6 +1317,10 @@ func _spawn_crisis_rock_wall(deps: Dictionary = {}) -> void:
 	boss_rage_coordinator.spawn_crisis_rock_wall(deps)
 
 
+func spawn_tunnel_burst_rocks(origin: Vector2, deps: Dictionary = {}) -> int:
+	return rock_lifecycle_coordinator.spawn_tunnel_burst_rocks(origin, deps)
+
+
 func _hit_rock(index: int, deps: Dictionary, context: Dictionary = {}) -> void:
 	rock_feedback_coordinator.apply_hit(
 		index,

@@ -4710,6 +4710,20 @@ This section is intentionally long; use search to find the nearest owner.
   lifecycle coordinator owns live insertion, rock-id allocation, water-cannon
   cancellation / deferral, leaf bursts, and spawn audio; the rage owner and
   rage coordinator retain wall activation and warnings.
+- `scripts/stages/stage2/stage2_tunnel_burst_rock_payload_factory.gd`
+  Owns Stage 2 Molewang tunnel-burst rock payload assembly (extends the
+  crisis-wall factory): dig-point launch origin, boss-wall-band scatter target
+  picked by drawn footprint clearance, on-screen-capped parabolic `launch_arc`,
+  flight timer, `tunnel_burst` / `expire_destroy` tags, and the per-rock
+  crumble lifetime handed in by the caller. `stage2_rock_lifecycle_coordinator.gd`
+  owns the 4~5 count roll, the 5s hold plus shuffled 0.4~1.0s crumble gaps,
+  MAX_ROCKS slot capping, live insertion, leaf burst, and spawn audio;
+  `stage2_rock_frame_coordinator.gd` owns the `expire_destroy` fragment burst
+  and stonebreak cue on natural expiry; `stage2_quake_rock_drop_state.gd` owns
+  the arc offset inside the timed drop; `stage2_molewang_boss_state.gd` calls
+  the background facade `spawn_tunnel_burst_rocks()` on tunnel activation.
+  Seal: `tests/stage2_molewang_tunnel_burst_rocks_smoke.gd`; capture:
+  `tools/run_molewang_tunnel_burst_rocks_visual_qa.ps1`.
 - `scripts/stages/stage2/stage2_quake_rock_drop_state.gd`
   Owns Stage 2 quake-rock drop and bounce mutation helpers for both the
   original frame-stepped falling rocks and timed drop payloads. The rock

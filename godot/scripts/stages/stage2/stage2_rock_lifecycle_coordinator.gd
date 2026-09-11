@@ -5,6 +5,7 @@ const Stage2CrisisRockWallPayloadFactory := preload("res://scripts/stages/stage2
 const Stage2QuakeRockDropState := preload("res://scripts/stages/stage2/stage2_quake_rock_drop_state.gd")
 const Stage2QuakeRockPayloadFactory := preload("res://scripts/stages/stage2/stage2_quake_rock_payload_factory.gd")
 const Stage2QuakeRockSpawnFactory := preload("res://scripts/stages/stage2/stage2_quake_rock_spawn_factory.gd")
+const Stage2TunnelBurstRockPayloadFactory := preload("res://scripts/stages/stage2/stage2_tunnel_burst_rock_payload_factory.gd")
 
 const MAX_ROCKS := 8
 const ROCK_LIFE_SEC := -1.0
@@ -21,6 +22,13 @@ const QUAKE_SPAWN_LEAF_STRENGTH := 0.28
 const CRISIS_SPAWN_LEAF_STRENGTH := 0.90
 const EXPIRE_LEAF_STRENGTH := 0.70
 const LAND_LEAF_STRENGTH := 0.72
+const TUNNEL_BURST_ROCK_COUNT_MIN := 4
+const TUNNEL_BURST_ROCK_COUNT_MAX := 5
+const TUNNEL_BURST_LAUNCH_STAGGER_SEC := 0.05
+const TUNNEL_BURST_HOLD_SEC := 5.0
+const TUNNEL_BURST_DECAY_GAP_MIN_SEC := 0.4
+const TUNNEL_BURST_DECAY_GAP_MAX_SEC := 1.0
+const TUNNEL_BURST_SPAWN_LEAF_STRENGTH := 0.55
 
 var rock_state: Object = null
 var rock_query: Object = null
@@ -33,6 +41,7 @@ var rock_feedback_coordinator: Object = null
 var quake_rock_payload_factory: Object = Stage2QuakeRockPayloadFactory.new()
 var quake_rock_spawn_factory: Object = Stage2QuakeRockSpawnFactory.new()
 var crisis_rock_wall_payload_factory: Object = Stage2CrisisRockWallPayloadFactory.new()
+var tunnel_burst_rock_payload_factory: Object = Stage2TunnelBurstRockPayloadFactory.new()
 
 
 func configure(
@@ -119,6 +128,51 @@ func spawn_crisis_rock_wall(crisis_rock_count: int, deps: Dictionary = {}) -> in
 	var skill_state: Object = deps.get("stage2_boss_skill_state", null)
 	if skill_state != null and skill_state.has_method("defer_water_cannon_after_rock_spawn"):
 		skill_state.defer_water_cannon_after_rock_spawn()
+	Stage2AudioRouter.play_rock_spawn(deps)
+	return spawn_count
+
+
+func spawn_tunnel_burst_rocks(origin: Vector2, deps: Dictionary = {}) -> int:
+	if rock_state == null or random_source == null:
+		return 0
+	var rocks: Array = rock_state.rocks as Array
+	var available_slots: int = maxi(0, MAX_ROCKS - rocks.size())
+	var spawn_count: int = mini(
+		random_source.randi_range(TUNNEL_BURST_ROCK_COUNT_MIN, TUNNEL_BURST_ROCK_COUNT_MAX),
+		available_slots
+	)
+	if spawn_count <= 0:
+		return 0
+	# Natural decay: the first rock crumbles TUNNEL_BURST_HOLD_SEC after launch and
+	# the rest follow one at a time at random gaps, in a shuffled order so the
+	# wall does not always collapse from the same end.
+	var lifetimes: Array[float] = []
+	var decay_at: float = TUNNEL_BURST_HOLD_SEC
+	for index in range(spawn_count):
+		if index > 0:
+			decay_at += random_source.randf_range(TUNNEL_BURST_DECAY_GAP_MIN_SEC, TUNNEL_BURST_DECAY_GAP_MAX_SEC)
+		lifetimes.append(decay_at)
+	for index in range(lifetimes.size() - 1, 0, -1):
+		var swap_index: int = random_source.randi_range(0, index)
+		var swapped: float = lifetimes[index]
+		lifetimes[index] = lifetimes[swap_index]
+		lifetimes[swap_index] = swapped
+	for index in range(spawn_count):
+		var rock: Dictionary = tunnel_burst_rock_payload_factory.build_tunnel_burst_rock(
+			rock_state.claim_next_id(),
+			index,
+			origin,
+			random_source,
+			rock_visual_factory,
+			CRISIS_ROCK_WALL_Y_MIN,
+			CRISIS_ROCK_WALL_Y_MAX,
+			QUAKE_ROCK_SIZE_SCALE,
+			TUNNEL_BURST_LAUNCH_STAGGER_SEC,
+			lifetimes[index],
+			rocks
+		)
+		rock_state.append_rock(rock)
+	_emit_leaves(origin, TUNNEL_BURST_SPAWN_LEAF_STRENGTH)
 	Stage2AudioRouter.play_rock_spawn(deps)
 	return spawn_count
 

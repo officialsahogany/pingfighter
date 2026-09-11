@@ -48,13 +48,22 @@ static func update_timed_drop(
 	var progress: float = clampf(1.0 - fall_timer / fall_total, 0.0, 1.0)
 	var eased: float = 1.0 - pow(1.0 - progress, 3.0)
 	var start_pos: Vector2 = _get_vector2(rock.get("start_pos", rock.get("pos", Vector2.ZERO)), Vector2.ZERO)
-	rock["pos"] = start_pos.lerp(target_pos, eased)
+	var pos: Vector2 = start_pos.lerp(target_pos, eased)
+	var launch_arc: float = float(rock.get("launch_arc", 0.0))
+	if launch_arc > 0.0:
+		# Thrown rocks (tunnel burst) ride a parabola above the ground lerp; the
+		# shadow grows back toward the landing footprint as the arc descends.
+		pos.y -= launch_arc * 4.0 * progress * (1.0 - progress)
+		rock["shadow_scale"] = 0.35 + 0.65 * progress
+	rock["pos"] = pos
 	rock["fall_timer"] = fall_timer
 	rock["fall_progress"] = progress
 	if fall_timer > 0.0:
 		return {"landed": false, "land_position": target_pos}
 	rock["falling"] = false
 	rock["pos"] = target_pos
+	if launch_arc > 0.0:
+		rock["shadow_scale"] = 1.0
 	rock["flash"] = max(float(rock.get("flash", 0.0)), land_flash_sec)
 	return {"landed": true, "land_position": target_pos}
 

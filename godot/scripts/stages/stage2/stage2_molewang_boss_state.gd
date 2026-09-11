@@ -55,6 +55,7 @@ var tunnel_scripted_pos := Vector2(330.0, BOSS_HOME_Y)
 var tunnel_travel_start_pos := Vector2(330.0, BOSS_HOME_Y)
 var tunnel_emerge_pos := Vector2(330.0, 660.0)
 var tunnel_player_hit_iframes_remaining := 0.0
+var tunnel_burst_rock_count := 0
 var _owns_boss := false
 var _release_pending := false
 var _release_adopts_context_position := false
@@ -199,6 +200,7 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 			_play_audio(deps, "play_stage2_molewang_spinning_claw")
 	var result := {
 		"molewang_tunnel_triggered": tunnel_triggered,
+		"molewang_tunnel_burst_rock_count": tunnel_burst_rock_count if tunnel_triggered else 0,
 		"molewang_spinning_claw_triggered": claw_triggered,
 		"molewang_parried_skill_id": parried_skill_id,
 	}
@@ -390,7 +392,18 @@ func _activate_tunnel(context: Dictionary, deps: Dictionary) -> void:
 	_spawn_tunnel_mound(_boss_ground_point(context), 0.85)
 	_spawn_tunnel_particles(_boss_ground_point(context), 8, "dust", Color("a66a32"), 1.5, 4.0, 3.0, 7.0)
 	_spawn_tunnel_particles(_boss_ground_point(context), 6, "debris", Color("75451f"), 2.5, 6.0, 2.0, 5.0)
+	tunnel_burst_rock_count = _spawn_tunnel_burst_rocks(context, deps)
 	_play_audio(deps, "play_stage2_molewang_tunnel_start")
+
+
+func _spawn_tunnel_burst_rocks(context: Dictionary, deps: Dictionary) -> int:
+	# The dig point throws a short-lived defensive rock wall onto the boss row,
+	# mirroring the Cheongringwi crisis wall while the boss is underground. The
+	# stage background owns count, scatter, arc, and the timed crumble.
+	var stage_background: Object = deps.get("stage_background", null)
+	if stage_background == null or not stage_background.has_method("spawn_tunnel_burst_rocks"):
+		return 0
+	return int(stage_background.spawn_tunnel_burst_rocks(_boss_ground_point(context), deps))
 
 
 func _update_tunnel(step: float, context: Dictionary, deps: Dictionary) -> Dictionary:

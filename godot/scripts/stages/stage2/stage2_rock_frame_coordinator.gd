@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Stage2AudioRouter := preload("res://scripts/stages/stage2/stage2_audio_router.gd")
 const Stage2QuakeRockOffsetState := preload("res://scripts/stages/stage2/stage2_quake_rock_offset_state.gd")
 
 const ABSORBED_ROCK_LEAF_STRENGTH := 1.15
@@ -63,6 +64,8 @@ func advance(
 		var rock: Dictionary = rocks[index]
 		if rock_lifecycle_coordinator != null \
 			and rock_lifecycle_coordinator.advance_lifetime(rock, clamped_delta):
+			if bool(rock.get("expire_destroy", false)):
+				emit_expired_rock_destruction(rock, deps, debris_region_count)
 			rock_state.remove_at(index)
 			result["expired"] = int(result["expired"]) + 1
 			continue
@@ -157,6 +160,22 @@ func destroy_chaos_absorbed_rock(
 		)
 	if chaos_rock_coordinator != null:
 		chaos_rock_coordinator.queue_absorbed_rock(rock, center)
+
+
+func emit_expired_rock_destruction(rock: Dictionary, deps: Dictionary, debris_region_count: int = 0) -> void:
+	# Timed rocks tagged `expire_destroy` (molewang tunnel burst) crumble like a
+	# ball hit instead of silently vanishing: fragments + stonebreak cue. The
+	# lifecycle owner already emitted the expiry leaf burst before this call.
+	if rock_feedback_coordinator == null:
+		return
+	rock_feedback_coordinator.emit_fragment_burst(
+		rock,
+		_get_rock_center(rock),
+		rock_fragment_state,
+		random_source,
+		maxi(0, debris_region_count)
+	)
+	Stage2AudioRouter.play_rock_break(rock, deps)
 
 
 func advance_fragments(delta: float) -> void:
