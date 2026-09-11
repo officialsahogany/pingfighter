@@ -1,7 +1,5 @@
 extends RefCounted
 
-const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-
 # Shared lingpet skill rail card. The hatched companion casts on
 # EVERY stage, so its skill card rides EVERY stage's boss skill-card rail rather
 # than a separate pillar card. Each stage's boss-skill HUD composition calls
@@ -472,9 +470,6 @@ static func _localized_cooldown_text(cooldown_seconds: float = COOLDOWN_SECONDS)
 # status overlays + flash border + status border + cyan side-strip + corner badge).
 # Mirrors the proven Stage 1 boss-card visual but uses the shared static texture.
 static func draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float) -> void:
-	if RetainedHud.is_active(canvas):
-		RetainedHud.dispatch(canvas, RetainedHud.take_boss_slots(canvas), draw_card, [rect, skill, scale_factor, time_seconds], [], true)
-		return
 	if canvas == null:
 		return
 	var status: String = str(skill.get("status", "charging"))

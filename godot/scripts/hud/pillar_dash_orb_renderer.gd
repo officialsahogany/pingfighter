@@ -68,14 +68,9 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	if drawer != null and drawer.has_method("get_retained_glass_key"):
 		chrome_key.append_array(drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), context.get("frame_texture", null), atlas), _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))))
 	chrome_key.append(ThemeDB.fallback_font)
-	var host := RetainedHud.find_host(canvas)
-	var snapshot := context.duplicate(true)
 	for part in range(7):
 		var key: Array = chrome_key + [context.get("frame_spin_angle", 0.0)] if part == 2 else chrome_key
-		var continuous := part in [1, 3, 5] or (part == 0 and not atlas)
-		if not continuous and host.layers[base_slot + part].reuse(key):
-			continue
-		host.layers[base_slot + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
+		RetainedHud.dispatch(canvas, base_slot + part, Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, context, part], key, part in [1, 3, 5] or (part == 0 and not atlas))
 
 
 func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary, part: int) -> void:

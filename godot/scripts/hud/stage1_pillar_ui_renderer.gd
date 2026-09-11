@@ -100,9 +100,10 @@ func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2
 func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_seconds: float, context: Dictionary) -> void:
 	if canvas == null:
 		return
+	RetainedHud.preserve_tooltip_order(canvas, game_offset, game_size)
+	RetainedHud.mark_hud_draw(canvas)
+
 	var perf_logger: Object = context.get("battle_perf_logger", null)
-	RetainedHud.mark_hud_draw(canvas, perf_logger)
-	var submit_started := RetainedHud.begin_submit(canvas)
 	var total_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
 	var layout: Dictionary = layout_helper.build_layout(game_offset, game_size, context)
@@ -156,9 +157,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	_perf_end(perf_logger, "stage1.pillar_ui.skill_context", sample_start)
 	if active_skill_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
-		var underlay_key: Array = [active_skill_orb_renderer, left_center, orb_radius, scale_factor] + RetainedHud.project_key(skill_orb_context, ["special_gauge", "skill_state", "skill_cooldown_remaining_ratios", "skill_duration_pool_fill_ratios", "skill_ready_overrides"])
-		if not RetainedHud.reuse(canvas, 0, underlay_key):
-			RetainedHud.dispatch(canvas, 0, Callable(active_skill_orb_renderer, "draw_underlay"), [left_center, orb_radius, scale_factor, skill_orb_context], underlay_key)
+		RetainedHud.dispatch(canvas, 0, Callable(active_skill_orb_renderer, "draw_underlay"), [left_center, orb_radius, scale_factor, skill_orb_context], [active_skill_orb_renderer, left_center, orb_radius, scale_factor] + RetainedHud.project_key(skill_orb_context, ["special_gauge", "skill_state", "skill_cooldown_remaining_ratios", "skill_duration_pool_fill_ratios", "skill_ready_overrides"]))
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_underlay", sample_start)
 
 	# FB23-E1: the orb liquid shader host is shared by the ki gauge and both dash
@@ -286,7 +285,6 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		RetainedHud.dispatch(canvas, 78, Callable(combo_renderer, "draw_hud"), [context.get("combo_state", null), combo_rect, scale_factor], [], true)
 		_perf_end(perf_logger, "stage1.pillar_ui.combo", sample_start)
 	_perf_end(perf_logger, "stage1.pillar_ui.total", total_start)
-	RetainedHud.end_submit(canvas, submit_started)
 
 
 func _draw_commando_firearm_selector(
@@ -452,9 +450,7 @@ func format_gold_amount(amount: int) -> String:
 
 
 func draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
-	var key: Array = [game_offset, game_size, ThemeDB.fallback_font] + RetainedHud.project_key(context, ["battle_perf_logger"])
-	if not RetainedHud.reuse(canvas, 80, key):
-		RetainedHud.dispatch(canvas, 80, Callable(self, "_draw_currency_layer"), [game_offset, game_size, context], key)
+	RetainedHud.dispatch(canvas, 80, Callable(self, "_draw_currency_layer"), [game_offset, game_size, context], [game_offset, game_size, ThemeDB.fallback_font] + RetainedHud.project_key(context, ["battle_perf_logger"]))
 
 
 func _draw_currency_layer(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
@@ -617,10 +613,7 @@ func _draw_sensor_cooldown_orb(canvas: CanvasItem, dash_center: Vector2, orb_rad
 	if not _is_sensor_orb_visible(sensor_context):
 		return
 	for part in range(3):
-		var key: Array = [dash_center, orb_radius, scale_factor, hud_lod_scale, static_hud_lod, _sensor_static_layer_cache.get_texture(_sensor_bezel_cache_key(maxf(10.0, orb_radius * 0.42), scale_factor))]
-		if part == 1 and RetainedHud.reuse(canvas, 68, key):
-			continue
-		RetainedHud.dispatch(canvas, 67 + part, Callable(self, "_draw_sensor_part"), [dash_center, orb_radius, time_seconds, scale_factor, sensor_context, hud_lod_scale, static_hud_lod, part], key, part != 1)
+		RetainedHud.dispatch(canvas, 67 + part, Callable(self, "_draw_sensor_part"), [dash_center, orb_radius, time_seconds, scale_factor, sensor_context, hud_lod_scale, static_hud_lod, part], [dash_center, orb_radius, scale_factor, hud_lod_scale, static_hud_lod, _sensor_static_layer_cache.get_texture(_sensor_bezel_cache_key(maxf(10.0, orb_radius * 0.42), scale_factor))], part != 1)
 
 
 func _draw_sensor_part(

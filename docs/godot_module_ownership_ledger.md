@@ -12630,21 +12630,3 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `tests/pillar_hud_retained_smoke.gd`, `tools/pillar_hud_retained_visual_qa.gd`:
   state mutation, N-frame redraw, same-frame hide, reverse, exact pixels and CPU
   accounting. Guarded windowed wrapper and candidate report own the evidence.
-
-D1 rev2 adds the following consumers without moving gameplay/time-state ownership:
-
-- `active_item_hud_renderer`, `active_item_hud_slot_renderer`: ordered panel,
-  icon/background, status, number/border, cooldown-frame and acquisition-flight
-  commands. Up to 16 slots use thin layers; larger layouts use one ordered
-  dynamic callback. Icon materialization is part of the static key.
-- Stage-specific S1-S7 boss-skill HUD renderers: existing fill interpolation runs
-  once per submission, followed by independently retained fill/feedback and
-  chrome/text callbacks. Animated borders remain dynamic. Shared tray and tooltip
-  owners occupy ordered slots; Lingpet cards retain their existing dynamic owner.
-- `scoreboard_renderer` and `scoreboard_top_mini_retained_host`: early state-key
-  rejection, immutable pending arguments, shared inline policy and child timing.
-  `ember_top_bar_chrome` and `stage1_pillar_ui_layout` own immutable geometry caches.
-- `battle_perf_logger`: zero-valued retained frame costs and unitless per-window
-  `inline_frames` / `static_redraws` totals. `submit` is parent-side retained command
-  preparation CPU; `total` is child callback/visibility CPU, not an additive alias
-  for `submit`. Both are already included in inclusive `draw.shell.total`.

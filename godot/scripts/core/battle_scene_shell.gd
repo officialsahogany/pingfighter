@@ -552,7 +552,5 @@ func _record_perf_value(perf_logger: Object, label: String, elapsed_usec: int) -
 
 
 func _perf_maybe_log(perf_logger: Object) -> void:
-	if RetainedHud.defer_log(self):
-		return
 	if perf_logger != null and perf_logger.has_method("maybe_log"):
 		perf_logger.maybe_log()

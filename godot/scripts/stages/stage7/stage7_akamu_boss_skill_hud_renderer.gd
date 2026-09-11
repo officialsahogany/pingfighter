@@ -1,8 +1,5 @@
 extends RefCounted
 
-const LanguageSettings := preload("res://scripts/core/language_settings.gd")
-const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
 # Stage 7 Akamu Rigo texture-backed boss skill-card HUD.
@@ -139,13 +136,6 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
-	var started := RetainedHud.begin_submit(canvas)
-	RetainedHud.begin_boss(canvas)
-	_draw_hud(canvas, context)
-	RetainedHud.end_submit(canvas, started)
-
-
-func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 7:
 		return
 	var layout := build_card_layout(context)
@@ -222,70 +212,46 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	var skill_texture := _get_skill_texture(skill_id)
 	var has_texture := skill_texture != null
 
-	var base := RetainedHud.take_boss_slots(canvas, 2)
-	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), paused, ready, active, skill_id, has_texture, skill.get("active_count"), skill.get("name")]
-	var tail_animated: bool = false
-	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
-	var state: Dictionary = {"paused": paused, "ready": ready, "active": active, "color": color, "fill_ratio": fill_ratio, "skill_id": skill_id, "skill_texture": skill_texture, "has_texture": has_texture}
-	var fill_key: Array = [self, rect, scale_factor, ready, active, color, fill_ratio, skill_texture]
-	if active or ready:
-		fill_key.append(time_seconds)
-	if not RetainedHud.reuse(canvas, base, fill_key):
-		RetainedHud.dispatch(canvas, base, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, state, 0], fill_key, true)
-	if not reuse_chrome:
-		RetainedHud.dispatch(canvas, base + 1, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, state, 1], chrome_key, tail_animated)
+	_draw_skillcard_gauge(canvas, rect, skill_texture, fill_ratio, color)
+	if active:
+		var active_pulse := 0.55 + 0.45 * sin(time_seconds * 7.0)
+		canvas.draw_rect(rect, Color(1.0, 0.42, 0.14, 0.14 + active_pulse * 0.14))
+	elif ready:
+		var ready_pulse := 0.5 + 0.5 * sin(time_seconds * 3.1)
+		canvas.draw_rect(rect.grow(1.0 * scale_factor), Color(color.r, color.g, color.b, 0.08 + ready_pulse * 0.10), false, maxf(1.0, round(1.3 * scale_factor)))
+	elif fill_ratio > 0.0 and fill_ratio < 1.0:
+		var edge_x := rect.position.x + rect.size.x * fill_ratio
+		canvas.draw_line(
+			Vector2(edge_x, rect.position.y + 1.0),
+			Vector2(edge_x, rect.end.y - 1.0),
+			Color(1.0, 0.9, 0.5, 0.5),
+			1.0,
+			true
+		)
 
+	var border := PAUSED_BORDER if paused else CHARGING_BORDER
+	if active:
+		border = ACTIVE_BORDER
+	elif ready:
+		border = READY_BORDER
+	Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (maxf(1.0, round((1.5 if active or ready else 1.0) * scale_factor))))
 
-func _draw_card_parts(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float, state: Dictionary, part: int) -> void:
-	var paused: bool = state["paused"]
-	var ready: bool = state["ready"]
-	var active: bool = state["active"]
-	var color: Color = state["color"]
-	var fill_ratio: float = state["fill_ratio"]
-	var skill_id: String = state["skill_id"]
-	var skill_texture: Texture2D = state["skill_texture"]
-	var has_texture: bool = state["has_texture"]
-	if part == 0:
-		_draw_skillcard_gauge(canvas, rect, skill_texture, fill_ratio, color)
-		if active:
-			var active_pulse := 0.55 + 0.45 * sin(time_seconds * 7.0)
-			canvas.draw_rect(rect, Color(1.0, 0.42, 0.14, 0.14 + active_pulse * 0.14))
-		elif ready:
-			var ready_pulse := 0.5 + 0.5 * sin(time_seconds * 3.1)
-			canvas.draw_rect(rect.grow(1.0 * scale_factor), Color(color.r, color.g, color.b, 0.08 + ready_pulse * 0.10), false, maxf(1.0, round(1.3 * scale_factor)))
-		elif fill_ratio > 0.0 and fill_ratio < 1.0:
-			var edge_x := rect.position.x + rect.size.x * fill_ratio
-			canvas.draw_line(
-				Vector2(edge_x, rect.position.y + 1.0),
-				Vector2(edge_x, rect.end.y - 1.0),
-				Color(1.0, 0.9, 0.5, 0.5),
-				1.0,
-				true
-			)
-	else:
-		var border := PAUSED_BORDER if paused else CHARGING_BORDER
-		if active:
-			border = ACTIVE_BORDER
-		elif ready:
-			border = READY_BORDER
-		Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (maxf(1.0, round((1.5 if active or ready else 1.0) * scale_factor))))
-
-		var side_width := maxf(1.0, round(SIDE_STRIP_BASE * scale_factor))
-		# 2분법: 보스 스킬 = 붉은 띠(적). 수호령 카드는 위 is_lingpet 분기에서 청록 띠로 그림.
-		canvas.draw_rect(Rect2(rect.position, Vector2(side_width, rect.size.y)), BossSkillCardHudSpec.BOSS_SKILL_STRIP_COLOR)
-		BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
-		var font := ThemeDB.fallback_font
-		var active_count: int = int(skill.get("active_count", 0))
-		if font != null and not has_texture:
-			var label := str(DISPLAY_NAMES.get(skill_id, skill.get("name", "")))
-			if active_count > 0:
-				label += " ×%d" % active_count
-			var font_size: int = maxi(8, int(round(8.0 * scale_factor)))
-			var text_pos := Vector2(rect.position.x + side_width + 3.0, rect.get_center().y + float(font_size) * 0.35)
-			canvas.draw_string(font, text_pos + Vector2.ONE, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - side_width - 6.0, font_size, Color(0.0, 0.0, 0.0, 0.7))
-			canvas.draw_string(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - side_width - 6.0, font_size, Color(0.96, 0.97, 1.0, 1.0))
-		elif font != null and active_count > 0:
-			_draw_clone_count_badge(canvas, rect, font, active_count, scale_factor)
+	var side_width := maxf(1.0, round(SIDE_STRIP_BASE * scale_factor))
+	# 2분법: 보스 스킬 = 붉은 띠(적). 수호령 카드는 위 is_lingpet 분기에서 청록 띠로 그림.
+	canvas.draw_rect(Rect2(rect.position, Vector2(side_width, rect.size.y)), BossSkillCardHudSpec.BOSS_SKILL_STRIP_COLOR)
+	BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
+	var font := ThemeDB.fallback_font
+	var active_count: int = int(skill.get("active_count", 0))
+	if font != null and not has_texture:
+		var label := str(DISPLAY_NAMES.get(skill_id, skill.get("name", "")))
+		if active_count > 0:
+			label += " ×%d" % active_count
+		var font_size: int = maxi(8, int(round(8.0 * scale_factor)))
+		var text_pos := Vector2(rect.position.x + side_width + 3.0, rect.get_center().y + float(font_size) * 0.35)
+		canvas.draw_string(font, text_pos + Vector2.ONE, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - side_width - 6.0, font_size, Color(0.0, 0.0, 0.0, 0.7))
+		canvas.draw_string(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - side_width - 6.0, font_size, Color(0.96, 0.97, 1.0, 1.0))
+	elif font != null and active_count > 0:
+		_draw_clone_count_badge(canvas, rect, font, active_count, scale_factor)
 
 
 func _resolve_fill_ratio(skill: Dictionary) -> float:

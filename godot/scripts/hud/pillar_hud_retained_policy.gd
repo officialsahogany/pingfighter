@@ -13,9 +13,6 @@ func needs_inline(getter: Callable) -> bool:
 	var overlay: Object = getter.call("battle_scene_overlay_frame_controller")
 	if overlay != null and overlay.has_method("has_blocking_activity") and overlay.has_blocking_activity(getter):
 		return true
-	var active_item_hover: Object = getter.call("active_item_hud_interaction")
-	if active_item_hover != null and active_item_hover.has_method("get_hovered_slot_index") and int(active_item_hover.get_hovered_slot_index()) >= 0:
-		return true
 	var intro: Object = getter.call("battle_scene_intro_frame_controller")
 	if intro != null and intro.is_ball_spawn_overlay_active(getter):
 		return true

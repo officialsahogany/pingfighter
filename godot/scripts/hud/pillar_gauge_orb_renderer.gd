@@ -49,7 +49,6 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		_draw_part(canvas, center, orb_radius, t, scale_factor, context, -1)
 		return
 	var snapshot := context.duplicate()
-	var host := RetainedHud.find_host(canvas)
 	snapshot["retained_display_ratio"] = _update_display_ratio(clampf(float(context.get("gauge_value", 0.0)) / maxf(1.0, float(context.get("gauge_max", 500.0))), 0.0, 1.0), t)
 	var chrome_key := RetainedHud.project_key(context, ["gauge_value", "gauge_max", "flash_timer", "flash_duration", "frame_spin_angle", "orb_liquid_fx_host"])
 	chrome_key.append_array([center, orb_radius, scale_factor])
@@ -62,10 +61,7 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 			key = chrome_key + [context.get("frame_spin_angle", 0.0)]
 		elif part == 5:
 			key = chrome_key + [roundf(float(context.get("gauge_value", 0.0))), roundf(float(context.get("gauge_max", 500.0))), ThemeDB.fallback_font]
-		var continuous := part in [0, 2, 4]
-		if not continuous and host.layers[1 + part].reuse(key):
-			continue
-		host.layers[1 + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
+		RetainedHud.dispatch(canvas, 1 + part, Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, part in [0, 2, 4])
 
 
 func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary, part: int) -> void:

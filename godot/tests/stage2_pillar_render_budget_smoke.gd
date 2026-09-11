@@ -375,8 +375,7 @@ func _verify_draw_paths_use_render_caps() -> void:
 	)
 	_expect(
 		boss_hud_source.find("_metrics_cache_pillar_width") >= 0
-			and _function_body(boss_hud_source, "func draw(").find("_draw_hud(canvas, context)") >= 0
-			and _function_body(boss_hud_source, "func _draw_hud(").find("var entries := skills") >= 0
+			and _function_body(boss_hud_source, "func draw(").find("var entries := skills") >= 0
 			and boss_hud_source.find("func _skill_entries") < 0,
 		"Stage 2 boss skill HUD should reuse metrics and avoid copying the skill array every draw"
 	)

@@ -4,7 +4,6 @@ const Host := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const Layer := preload("res://scripts/hud/pillar_hud_retained_layer.gd")
 const Ui := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
 const Policy := preload("res://scripts/hud/pillar_hud_retained_policy.gd")
-const Perf := preload("res://scripts/core/battle_perf_logger.gd")
 var failures := 0
 var calls := 0
 var modules: Dictionary = {}
@@ -13,12 +12,6 @@ class Active:
 	extends RefCounted
 	func is_active() -> bool:
 		return true
-
-class HoveredItem:
-	extends RefCounted
-	func get_hovered_slot_index() -> int:
-		return 0
-
 
 class SampleProbe:
 	extends RefCounted
@@ -87,12 +80,6 @@ func _run() -> void:
 		modules[key] = Active.new()
 		_expect(policy.needs_inline(_get_module), "later overlay uses inline HUD: " + key)
 		modules.clear()
-	modules["active_item_hud_interaction"] = HoveredItem.new()
-	_expect(policy.needs_inline(_get_module), "actual active-item hover preserves inline tooltip order")
-	modules.clear()
-	Host.begin_scene_frame(canvas, _get_module)
-	Host.preserve_tooltip_order(canvas, Vector2(100000, 100000), Vector2.ONE)
-	_expect(Host.is_active(canvas), "pointer outside playfield alone never clears retention")
 	var logger := SampleProbe.new()
 	_expect(Host.defer_shell_sample(canvas, logger, Time.get_ticks_usec()), "aggregate shell sample deferred")
 	host._shell_usec = 700
@@ -102,38 +89,9 @@ func _run() -> void:
 	_expect(logger.samples.get("draw.pillar.retained.total", 0) == 300, "retained CPU separately attributed")
 	host.set_frame_immediate(true)
 	_expect(not Host.is_active(canvas) and not layer.visible, "same-frame inline gate hides retained commands")
-	_expect(Host.defer_shell_sample(canvas, logger, Time.get_ticks_usec()), "inline frames share the retained metrics denominator")
-	host.flush_shell_sample()
+	_expect(not Host.defer_shell_sample(canvas, logger, Time.get_ticks_usec()), "inline path keeps original shell accounting")
 	host.set_frame_immediate(false)
 	_expect(Host.is_active(canvas), "reverse modal close restores retention")
-	var perf := Perf.new()
-	perf.log_checked = true
-	perf.log_enabled = true
-	perf.record_retained_frame(0, 0, 1, 0)
-	perf.record_retained_frame(30, 17, 0, 2)
-	var summary: String = perf._build_sample_summary()
-	_expect("draw.pillar.retained.submit avg=8.5us max=17us n=2" in summary, "zero submit frame included")
-	_expect("draw.pillar.retained.inline_frames sum=1 max=1 n=2" in summary, "unitless fallback window total")
-	_expect("draw.pillar.retained.static_redraws sum=2 max=2 n=2" in summary, "actual static redraw total")
-	perf.samples.clear()
-	perf.counters.clear()
-	_expect("draw.pillar.retained.inline_frames sum=0 max=0 n=0" in perf._build_sample_summary(), "empty next window has no stale counts")
-	var unprepared := Node2D.new()
-	Host.mark_hud_draw(unprepared, perf)
-	_expect(int(perf.counters["draw.pillar.retained.inline_frames"].total) == 1, "missing prewarm host is counted as inline fallback")
-	unprepared.free()
-	var builds: int = layer.command_build_count
-	var same_key: Array = [17, "unchanged"]
-	Host.dispatch(canvas, 0, callback, [state], same_key)
-	builds = layer.command_build_count
-	for frame in range(120):
-		if not Host.reuse(canvas, 0, same_key):
-			Host.dispatch(canvas, 0, callback, [state], same_key)
-	_expect(layer.command_build_count == builds, "revision hit skips command argument submission")
-	layer.invalidate()
-	if not Host.reuse(canvas, 0, same_key):
-		Host.dispatch(canvas, 0, callback, [state], same_key)
-	_expect(layer.command_build_count == builds + 1, "reverse invalidation rebuilds once")
 	await process_frame
 	canvas.free()
 	other.free()

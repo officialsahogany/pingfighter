@@ -2,8 +2,6 @@ extends RefCounted
 
 const DashBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
 var _dash_body := DashBody.new()
-var _layout_key: Array = []
-var _layout: Dictionary = {}
 
 const PLAYER_SKILL_ORB_RADIUS := 24.0
 const PLAYER_SKILL_ORB_GAUGE_GAP := 38.0
@@ -41,16 +39,6 @@ func get_skill_orb_slot_layout(character_type: Variant) -> Dictionary:
 
 
 func build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
-	var key: Array = [game_offset, game_size, context.get("height", 750.0), _is_mobile_runtime()]
-	if key == _layout_key:
-		return _layout
-	_layout_key = key
-	_layout = _build_layout(game_offset, game_size, context)
-	_layout.make_read_only()
-	return _layout
-
-
-func _build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
 	var height: float = float(context.get("height", 750.0))
 	var scale_factor: float = game_size.y / height
 	var left_hud_lift: float = MOBILE_LEFT_HUD_LIFT_BASE * scale_factor if _is_mobile_runtime() else 0.0

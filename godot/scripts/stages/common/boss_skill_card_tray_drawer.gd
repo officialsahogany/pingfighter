@@ -1,7 +1,5 @@
 extends RefCounted
 
-const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const PATH := "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png"
@@ -26,12 +24,6 @@ static func prewarm_step() -> bool:
 static func draw_stack(canvas: CanvasItem, context: Dictionary, stack: Rect2) -> Rect2:
 	var rect := Spec.get_tray_rect(stack, context)
 	if _texture == null or not rect.has_area():
-		return rect
-	if RetainedHud.is_active(canvas):
-		var slot := RetainedHud.take_boss_slots(canvas)
-		var key: Array = [rect, _texture]
-		if not RetainedHud.reuse(canvas, slot, key):
-			RetainedHud.dispatch(canvas, slot, draw_stack, [context, stack], key)
 		return rect
 	var scale := rect.size.x / 761.0
 	var top := minf(444.0 * scale, rect.size.y * 0.52)

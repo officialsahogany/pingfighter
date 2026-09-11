@@ -12,8 +12,6 @@ const MODULATE := Color(1.0, 1.0, 1.0, 1.0)
 # 끝마감 조각 폭(소스 px): 옥 점 둥근 끝(명판 바깥 끝) 64, 고리+매듭 연결 장식(명판 안쪽 끝) 80.
 const END_CAP_SOURCE_WIDTH := 64.0
 const END_JOINT_SOURCE_WIDTH := 80.0
-static var _layout_key: Array = []
-static var _layout: Dictionary = {}
 
 
 static func texture() -> Texture2D:
@@ -21,23 +19,6 @@ static func texture() -> Texture2D:
 
 
 static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float = 760.0, hud_rects: Dictionary = {}) -> Dictionary:
-	var key: Array = [offset, size, gameplay_width, hud_rects]
-	if key == _layout_key:
-		return _layout
-	_layout_key = key.duplicate(true)
-	_layout = _build_layout(offset, size, gameplay_width, hud_rects)
-	# Shared geometry is read-only; caller-owned input containers are snapshotted.
-	for field in ["windows", "regions"]:
-		if _layout.has(field):
-			for entry: Variant in _layout[field]:
-				if entry is Dictionary:
-					entry.make_read_only()
-			_layout[field].make_read_only()
-	_layout.make_read_only()
-	return _layout
-
-
-static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float, hud_rects: Dictionary) -> Dictionary:
 	if offset.y < 20.0:
 		return {}
 	var height: float = minf(maxf(30.0, floorf(41.0 * size.x / gameplay_width)), offset.y * 0.92 * 142.0 / 174.0)

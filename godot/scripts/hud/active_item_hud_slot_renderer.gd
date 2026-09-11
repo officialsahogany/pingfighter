@@ -1,7 +1,5 @@
 extends RefCounted
 
-const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-
 const ActiveItemHudSlotIconRenderer := preload("res://scripts/hud/active_item_hud_slot_icon_renderer.gd")
 const ActiveItemHudSlotStatusRenderer := preload("res://scripts/hud/active_item_hud_slot_status_renderer.gd")
 
@@ -24,61 +22,30 @@ func draw_slot(
 	is_overflow_slot: bool,
 	slot_number: String
 ) -> float:
-	if not RetainedHud.is_active(canvas):
-		return _draw_slot_part(canvas, slot_rect, item_data, scale_factor, visuals, slot_status, selected, is_overflow_slot, slot_number, -1)
-	var host := RetainedHud.find_host(canvas)
-	var base: int = host.active_slot
-	host.active_slot += 4
-	var empty: bool = item_data.is_empty() or bool(slot_status.get("flight_incoming", false))
-	var animated_icon: bool = str(item_data.get("icon_sheet_path", "")) != "" or str(item_data.get("name", "")) == "megingjord"
-	var icon_key: Array = [slot_rect, item_data, scale_factor, visuals, empty, is_overflow_slot]
-	if not empty and not animated_icon:
-		icon_key.append_array(icon_renderer.get_retained_revision(item_data, visuals))
-	var chrome_key: Array = [slot_rect, scale_factor, selected, is_overflow_slot, slot_number, ThemeDB.fallback_font]
-	var snapshot: Dictionary = {}
-	for part in range(3):
-		if empty and part != 0:
-			continue
-		var continuous := part == 1 or (part == 0 and animated_icon and not empty)
-		var key: Array = icon_key if part == 0 else chrome_key
-		if not continuous and host.layers[base + part].reuse(key):
-			continue
-		if snapshot.is_empty():
-			snapshot = slot_status.duplicate(true)
-		host.layers[base + part].submit_owned(Callable(self, "_draw_slot_part"),
-			[slot_rect, item_data.duplicate(true), scale_factor, visuals, snapshot, selected, is_overflow_slot, slot_number, part], key, continuous)
-	return 0.0 if empty else float(slot_status.get("cooldown_remaining_ratio", 0.0))
+	_draw_slot_background(canvas, slot_rect, is_overflow_slot)
+	if item_data.is_empty():
+		canvas.draw_rect(slot_rect, Color(40.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), false, 1.0)
+		return 0.0
 
+	# While an acquisition flight is still carrying this item into the slot, render the
+	# destination as an empty box so the airborne icon reads as filling an EMPTY slot
+	# (not duplicating an already-shown one). The renderer's flight pass draws the icon
+	# on top; on landing this flag clears and the normal icon + pickup pop take over.
+	if bool(slot_status.get("flight_incoming", false)):
+		canvas.draw_rect(slot_rect, Color(40.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), false, 1.0)
+		return 0.0
 
-func _draw_slot_part(canvas: Node2D, slot_rect: Rect2, item_data: Dictionary, scale_factor: float, visuals, slot_status: Dictionary, selected: bool, is_overflow_slot: bool, slot_number: String, part: int) -> float:
-	if part in [-1, 0]:
-		_draw_slot_background(canvas, slot_rect, is_overflow_slot)
-		if item_data.is_empty():
-			canvas.draw_rect(slot_rect, Color(40.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), false, 1.0)
-			return 0.0
-
-		# While an acquisition flight is still carrying this item into the slot, render the
-		# destination as an empty box so the airborne icon reads as filling an EMPTY slot
-		# (not duplicating an already-shown one). The renderer's flight pass draws the icon
-		# on top; on landing this flag clears and the normal icon + pickup pop take over.
-		if bool(slot_status.get("flight_incoming", false)):
-			canvas.draw_rect(slot_rect, Color(40.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), false, 1.0)
-			return 0.0
-
-		icon_renderer.draw_icon(canvas, slot_rect, item_data, scale_factor, visuals)
-	var remaining_ratio := float(slot_status.get("cooldown_remaining_ratio", 0.0))
-	if part in [-1, 1]:
-		remaining_ratio = status_renderer.draw_status_overlays(canvas, slot_rect, scale_factor, slot_status)
-		_draw_pickup_pop(canvas, slot_rect, scale_factor, float(slot_status.get("pickup_pop_pulse", 0.0)))
-	if part in [-1, 2]:
-		_draw_slot_border(canvas, slot_rect, selected, is_overflow_slot)
-		_draw_slot_number(
-			canvas,
-			slot_rect,
-			slot_number,
-			max(10, int(14.0 * scale_factor)),
-			scale_factor
-		)
+	icon_renderer.draw_icon(canvas, slot_rect, item_data, scale_factor, visuals)
+	var remaining_ratio: float = status_renderer.draw_status_overlays(canvas, slot_rect, scale_factor, slot_status)
+	_draw_pickup_pop(canvas, slot_rect, scale_factor, float(slot_status.get("pickup_pop_pulse", 0.0)))
+	_draw_slot_border(canvas, slot_rect, selected, is_overflow_slot)
+	_draw_slot_number(
+		canvas,
+		slot_rect,
+		slot_number,
+		max(10, int(14.0 * scale_factor)),
+		scale_factor
+	)
 	return remaining_ratio
 
 
