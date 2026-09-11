@@ -1,7 +1,7 @@
 extends Node2D
 
 # Shared shader overlay host for the compatibility-owned `starpoint` reward,
-# presented to players as a crimson muhon flame. One slot per active drop; each
+# presented to players as a violet muhon soul orb. One slot per active drop; each
 # slot is a Sprite2D + ShaderMaterial that the per-stage `_draw_starpoint_drops`
 # function fills via `sync_drop(state)` after `begin_frame()`. After all drops
 # are synced for the frame the caller invokes `end_frame()` to hide any slots
@@ -26,7 +26,7 @@ const MAX_SLOTS := 32
 # Quad half-size = drop size * QUAD_SIZE_FACTOR so the outermost glow layer
 # (size * 4.0 in the original CPU code) still fits inside the quad.
 const QUAD_SIZE_FACTOR := 4.0
-# Soft-halo quad extends 1.5x beyond the flame's outer halo radius so the
+# Soft-halo quad extends 1.5x beyond the orb's outer halo radius so the
 # premium aura has room to breathe outside the existing 4-layer glow.
 const HALO_QUAD_FACTOR := 6.0
 # Side length of the prebaked radial-falloff texture used by the soft halo
@@ -38,17 +38,23 @@ const HALO_SPAWN_TWEEN_ALPHA_DURATION := 0.3
 const HALO_SPAWN_TWEEN_SCALE_DURATION := 0.45
 # Z above the pillar background and obstacle layer; below ball / paddle.
 const HOST_Z_INDEX := 12
-const MUHON_GLOW_COLOR := Color(0.92, 0.08, 0.18, 1.0)
-const MUHON_FILL_COLOR := Color(0.68, 0.015, 0.07, 1.0)
-const MUHON_MID_COLOR := Color(0.98, 0.18, 0.055, 1.0)
-const MUHON_OUTLINE_COLOR := Color(1.0, 0.62, 0.18, 1.0)
-const MUHON_CORE_COLOR := Color(1.0, 0.94, 0.70, 1.0)
+# Amethyst soul-orb palette. Cool violet keeps the reward apart from the warm
+# ember (불씨) and gold coin at a glance; the GPU shader defaults mirror these.
+const MUHON_GLOW_COLOR := Color(0.60, 0.28, 1.0, 1.0)
+const MUHON_FILL_COLOR := Color(0.30, 0.05, 0.58, 1.0)
+const MUHON_MID_COLOR := Color(0.70, 0.40, 1.0, 1.0)
+const MUHON_OUTLINE_COLOR := Color(0.86, 0.72, 1.0, 1.0)
+const MUHON_CORE_COLOR := Color(0.98, 0.94, 1.0, 1.0)
 
 static var _prewarmed: bool = false
 static var _shader_ready: bool = false
 static var _halo_shader_ready: bool = false
 static var _white_texture: Texture2D = null
 static var _halo_texture: Texture2D = null
+# Baked soul-orb body used by every immediate-mode consumer of
+# draw_muhon_fallback (HUD icon, absorption trail, result reward). Built at
+# prewarm only; draw paths peek it and fall back to the vector composition.
+static var _orb_texture: Texture2D = null
 # Pending pointer is shared across all per-stage callers; only the single
 # active stage's renderer reaches this code on any given frame, so a single
 # static slot is enough to dedupe the deferred add_child gap.
@@ -72,6 +78,7 @@ static func prewarm_assets() -> void:
 	_halo_shader_ready = STARPOINT_HALO_SHADER is Shader
 	_get_or_create_white_texture()
 	_get_or_create_halo_texture()
+	_get_or_create_orb_texture()
 	_prewarmed = true
 
 
@@ -83,7 +90,30 @@ static func build_pipeline_status() -> Dictionary:
 		"common_starpoint_drop_white_texture_ready": _white_texture != null,
 		"common_starpoint_soft_halo_shader_ready": _halo_shader_ready,
 		"common_starpoint_soft_halo_texture_ready": _halo_texture != null,
+		"common_starpoint_orb_texture_ready": _orb_texture != null,
 	}
+
+
+# Non-instantiating peeks for draw paths (GRT-003): null until prewarm ran.
+static func peek_orb_texture() -> Texture2D:
+	return _orb_texture
+
+
+static func peek_halo_texture() -> Texture2D:
+	return _halo_texture
+
+
+static func _get_or_create_orb_texture() -> Texture2D:
+	if _orb_texture != null:
+		return _orb_texture
+	var img: Image = MuhonVisualGeometry.bake_orb_image(
+		MUHON_FILL_COLOR,
+		MUHON_MID_COLOR,
+		MUHON_OUTLINE_COLOR,
+		MUHON_CORE_COLOR
+	)
+	_orb_texture = ImageTexture.create_from_image(img)
+	return _orb_texture
 
 
 static func _get_or_create_white_texture() -> Texture2D:
@@ -204,7 +234,7 @@ func begin_frame() -> void:
 
 
 # Push one drop's render state into the next free slot. `state` keys:
-#   "pos" (Vector2, world space), "size" (float, flame radius in px),
+#   "pos" (Vector2, world space), "size" (float, orb radius in px),
 #   "life" (float, raw life counter, alpha = clamp(life * 2 / 255, 0, 1)),
 #   "rotation" (float, radians), "glow_intensity" (float, 0..1),
 #   "star_detector_bonus" (bool), "glow_color" / "fill_color" / "outline_color"
@@ -339,7 +369,7 @@ func _apply_slot(slot: Sprite2D, mat: ShaderMaterial, state: Dictionary) -> void
 		slot.scale = Vector2.ONE * (quad_size / tex_w)
 	if mat == null:
 		return
-	# size_norm = flame radius / quad half-size = 1.0 / QUAD_SIZE_FACTOR.
+	# size_norm = orb radius / quad half-size = 1.0 / QUAD_SIZE_FACTOR.
 	mat.set_shader_parameter("size_norm", 1.0 / QUAD_SIZE_FACTOR)
 	mat.set_shader_parameter("alpha", alpha)
 	mat.set_shader_parameter("glow_intensity", clampf(float(state.get("glow_intensity", 1.0)), 0.0, 1.0))
@@ -381,10 +411,10 @@ func _apply_halo_slot(slot: Sprite2D, mat: ShaderMaterial, state: Dictionary) ->
 	mat.set_shader_parameter("alpha", alpha)
 	mat.set_shader_parameter("glow_intensity", clampf(float(state.get("glow_intensity", 1.0)), 0.0, 1.0))
 	mat.set_shader_parameter("elapsed", float(state.get("elapsed", 0.0)))
-	# The halo follows the shared crimson muhon palette in every stage.
+	# The halo follows the shared violet muhon palette in every stage.
 	var glow_color: Color = _as_color(state.get("glow_color", MUHON_GLOW_COLOR), MUHON_GLOW_COLOR)
 	mat.set_shader_parameter("halo_color", glow_color)
-	# Star-detector drops already carry a cyan rim from the flame shader; muting
+	# Star-detector drops already carry a cyan rim from the orb shader; muting
 	# both halo sparkles and the iridescent rim there keeps the cyan identity
 	# from getting washed out by the additive premium layer.
 	var is_detector: bool = bool(state.get("star_detector_bonus", false))
@@ -405,54 +435,56 @@ static func draw_muhon_fallback(
 		return
 	var safe_alpha: float = clampf(alpha, 0.0, 1.0)
 	var safe_glow: float = clampf(glow_intensity, 0.0, 1.4)
-	var glow_layer_count: int = 12
-	for layer in range(glow_layer_count):
-		var layer_t: float = float(layer) / float(glow_layer_count - 1)
-		var glow_radius: float = radius * lerpf(4.0, 1.16, layer_t)
-		var layer_alpha: float = safe_alpha * safe_glow * lerpf(0.018, 0.055, layer_t)
-		canvas.draw_circle(center, glow_radius, Color(MUHON_GLOW_COLOR.r, MUHON_GLOW_COLOR.g, MUHON_GLOW_COLOR.b, layer_alpha))
-	var sway: float = sin(phase) * 0.10
-	var outer_points: PackedVector2Array = MuhonVisualGeometry.smooth_flame_polygon_points(center, radius, sway, 2)
-	canvas.draw_colored_polygon(outer_points, Color(MUHON_FILL_COLOR.r, MUHON_FILL_COLOR.g, MUHON_FILL_COLOR.b, safe_alpha))
-	var closed_outer: PackedVector2Array = MuhonVisualGeometry.closed_polyline_points(outer_points)
-	if detector_bonus:
-		canvas.draw_polyline(closed_outer, Color(0.42, 0.96, 1.0, safe_alpha * 0.62), maxf(2.2, radius * 0.28), true)
-	canvas.draw_polyline(closed_outer, Color(MUHON_OUTLINE_COLOR.r, MUHON_OUTLINE_COLOR.g, MUHON_OUTLINE_COLOR.b, safe_alpha), maxf(1.5, radius * 0.16), true)
-	var fold_color := Color(0.30, 0.005, 0.025, safe_alpha * 0.48)
-	for side in [-1.0, 1.0]:
-		canvas.draw_polyline(
-			MuhonVisualGeometry.smooth_open_polyline_points(
-				MuhonVisualGeometry.flame_fold_polyline_points(center, radius, float(side), sway),
-				2
-			),
-			fold_color,
-			maxf(1.0, radius * 0.055),
-			true
+	if _halo_texture != null:
+		# Prebaked cos^2 falloff: one quad replaces the twelve stacked discs and
+		# matches their ~0.44 centre alpha.
+		var aura_half: float = radius * 4.0
+		canvas.draw_texture_rect(
+			_halo_texture,
+			Rect2(center - Vector2.ONE * aura_half, Vector2.ONE * aura_half * 2.0),
+			false,
+			Color(MUHON_GLOW_COLOR.r, MUHON_GLOW_COLOR.g, MUHON_GLOW_COLOR.b, safe_alpha * safe_glow * 0.46)
 		)
-	var middle_center: Vector2 = center + Vector2(radius * 0.015, radius * 0.10)
-	var middle_points: PackedVector2Array = MuhonVisualGeometry.smooth_flame_polygon_points(middle_center, radius * 0.72, sway * 0.46, 2)
-	canvas.draw_colored_polygon(middle_points, Color(MUHON_MID_COLOR.r, MUHON_MID_COLOR.g, MUHON_MID_COLOR.b, safe_alpha * 0.96))
-	var inner_center: Vector2 = center + Vector2(-radius * 0.04, radius * 0.22)
-	var inner_points: PackedVector2Array = MuhonVisualGeometry.smooth_flame_polygon_points(inner_center, radius * 0.43, -sway * 0.72, 2)
-	canvas.draw_colored_polygon(inner_points, Color(MUHON_CORE_COLOR.r, MUHON_CORE_COLOR.g, MUHON_CORE_COLOR.b, safe_alpha * 0.98))
-	canvas.draw_circle(center + Vector2(-radius * 0.03, radius * 0.30), maxf(1.25, radius * 0.085), Color(1.0, 0.98, 0.86, safe_alpha * safe_glow))
-	for ember_index in range(2):
-		var ember_phase: float = phase * 0.72 + float(ember_index) * 2.9
-		var ember_pos := center + Vector2(
-			cos(ember_phase) * radius * (1.22 + float(ember_index) * 0.18),
-			-radius * (0.35 + float(ember_index) * 0.22) + sin(ember_phase) * radius * 0.16
+	else:
+		var glow_layer_count: int = 12
+		for layer in range(glow_layer_count):
+			var layer_t: float = float(layer) / float(glow_layer_count - 1)
+			var glow_radius: float = radius * lerpf(4.0, 1.16, layer_t)
+			var layer_alpha: float = safe_alpha * safe_glow * lerpf(0.018, 0.055, layer_t)
+			canvas.draw_circle(center, glow_radius, Color(MUHON_GLOW_COLOR.r, MUHON_GLOW_COLOR.g, MUHON_GLOW_COLOR.b, layer_alpha))
+	MuhonVisualGeometry.draw_soul_orb(
+		canvas,
+		center,
+		radius,
+		MUHON_FILL_COLOR,
+		MUHON_MID_COLOR,
+		MUHON_OUTLINE_COLOR,
+		MUHON_CORE_COLOR,
+		safe_alpha,
+		safe_glow,
+		phase,
+		-1.0,
+		detector_bonus,
+		_orb_texture
+	)
+	# Two soul motes drift loosely around the orb, mirroring the halo shader.
+	for mote_index in range(2):
+		var mote_phase: float = phase * 0.72 + float(mote_index) * 2.9
+		var mote_pos := center + Vector2(
+			cos(mote_phase) * radius * (1.22 + float(mote_index) * 0.18),
+			-radius * (0.35 + float(mote_index) * 0.22) + sin(mote_phase) * radius * 0.16
 		)
-		canvas.draw_circle(ember_pos, maxf(0.8, radius * 0.055), Color(MUHON_OUTLINE_COLOR.r, MUHON_OUTLINE_COLOR.g, MUHON_OUTLINE_COLOR.b, safe_alpha * 0.72))
+		canvas.draw_circle(mote_pos, maxf(0.8, radius * 0.055), Color(MUHON_OUTLINE_COLOR.r, MUHON_OUTLINE_COLOR.g, MUHON_OUTLINE_COLOR.b, safe_alpha * 0.72))
 
 
 static func get_muhon_particle_color(color_shift: float, alpha: float) -> Color:
 	var t: float = clampf(color_shift, 0.0, 1.0)
-	var ember := Color(0.78, 0.02, 0.08, alpha)
-	var hot := Color(1.0, 0.72, 0.24, alpha)
-	var pale_core := Color(1.0, 0.96, 0.78, alpha)
+	var violet := Color(0.42, 0.10, 0.82, alpha)
+	var lilac := Color(0.80, 0.60, 1.0, alpha)
+	var pale_core := Color(0.97, 0.94, 1.0, alpha)
 	if t < 0.68:
-		return ember.lerp(hot, t / 0.68)
-	return hot.lerp(pale_core, (t - 0.68) / 0.32)
+		return violet.lerp(lilac, t / 0.68)
+	return lilac.lerp(pale_core, (t - 0.68) / 0.32)
 
 
 # Premium spawn animation kicked once per drop's first visible frame: alpha

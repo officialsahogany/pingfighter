@@ -2,11 +2,11 @@ shader_type canvas_item;
 render_mode blend_add;
 
 // Soft aura behind the compatibility-owned starpoint reward, now presented as
-// a crimson 무혼 flame. It adds a restrained, warm supernatural halo:
+// a violet 무혼 soul orb. It adds a restrained, cool supernatural halo:
 //   - Texture-sampled radial gradient (no banding, no per-frame CPU rebuild)
 //   - Slow breathing pulse (~1.4Hz scale + intensity)
-//   - 3 drifting ember wisps around the halo
-//   - Subtle crimson-gold rim band
+//   - 3 drifting soul motes around the halo
+//   - Subtle violet-lilac rim band
 //   - Drives a `spawn_scale` uniform animated from a Tween on first claim so
 //     the drop pops in with a back-eased zoom instead of appearing flat.
 //
@@ -22,7 +22,7 @@ uniform float glow_intensity = 1.0;
 // Implemented in-shader as an inward UV scale so we don't fight the slot's
 // per-frame size-driven Sprite2D.scale assignment.
 uniform float spawn_scale : hint_range(0.1, 1.0) = 1.0;
-uniform vec4 halo_color : source_color = vec4(0.92, 0.08, 0.18, 1.0);
+uniform vec4 halo_color : source_color = vec4(0.60, 0.28, 1.0, 1.0);
 uniform float sparkle_intensity : hint_range(0.0, 1.0) = 1.0;
 uniform float iridescent_rim_intensity : hint_range(0.0, 1.0) = 0.55;
 
@@ -42,7 +42,7 @@ void fragment() {
 	// Slow breathing pulse so the halo never feels static.
 	float breath = 0.86 + 0.14 * sin(elapsed * 2.2);
 
-	// Three ember wisps drift around the soul flame rather than forming the old
+	// Three soul motes drift loosely around the orb rather than forming the old
 	// jewel-like sparkle orbit.
 	float spark_total = 0.0;
 	if (sparkle_intensity > 0.001) {
@@ -57,19 +57,19 @@ void fragment() {
 		}
 	}
 
-	// Warm rim band around r ~= 0.42. Keep it in the crimson-gold family so the
-	// pickup cannot be mistaken for the old rainbow star reward.
+	// Cool rim band around r ~= 0.42. Keep it in the violet-lilac family so the
+	// pickup cannot be mistaken for the old rainbow star reward or the ember.
 	float rim_band = 0.0;
 	vec3 rim_rgb = vec3(0.0);
 	if (iridescent_rim_intensity > 0.001) {
 		rim_band = exp(-pow((r - 0.42) * 5.5, 2.0));
 		float heat = 0.5 + 0.5 * sin(elapsed * 1.35 + r * 4.0);
-		rim_rgb = mix(halo_color.rgb, vec3(1.0, 0.58, 0.16), heat * 0.42);
+		rim_rgb = mix(halo_color.rgb, vec3(0.92, 0.78, 1.0), heat * 0.42);
 	}
 
 	vec3 col = halo_color.rgb * base * breath;
 	col += rim_rgb * rim_band * iridescent_rim_intensity * 0.25;
-	col += vec3(1.0, 0.72, 0.30) * spark_total * sparkle_intensity;
+	col += vec3(0.84, 0.68, 1.0) * spark_total * sparkle_intensity;
 
 	float total_alpha = (
 		base * breath

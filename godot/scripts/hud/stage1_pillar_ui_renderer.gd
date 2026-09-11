@@ -516,7 +516,7 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	CommonStarpointVisualHost.draw_muhon_fallback(
 		canvas,
 		icon_center,
-		icon_size * 0.32,
+		icon_size * 0.44,
 		1.0,
 		0.62,
 		false,

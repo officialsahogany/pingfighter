@@ -1,7 +1,12 @@
 extends RefCounted
 
+const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const StageClearResultShapeHelper := preload("res://scripts/ui/stage_clear_result_shape_helper.gd")
 const StageClearResultTextLayoutHelper := preload("res://scripts/ui/stage_clear_result_text_layout_helper.gd")
+
+# Three soul motes drift around the result orb, mirroring the field halo
+# shader's motes instead of the retired stroke wisps.
+const MOTE_COUNT := 3
 
 
 static func draw_ingame_starpoint_visual(
@@ -24,18 +29,19 @@ static func draw_ingame_starpoint_visual(
 		if radius > 0.0 and color.a > 0.001:
 			canvas.draw_circle(star_center, radius, color)
 
-	StageClearResultShapeHelper.draw_soul_flame(
+	StageClearResultShapeHelper.draw_soul_orb(
 		canvas,
 		star_center,
 		star_radius,
-		float(visual_state.get("flame_sway", 0.0)),
-		visual_state.get("flame_fill", Color(0.68, 0.015, 0.07, 1.0)),
-		visual_state.get("flame_outline", Color(1.0, 0.62, 0.18, 1.0)),
-		float(visual_state.get("flame_outline_width", 3.0)),
-		visual_state.get("inner_flame_fill", Color(1.0, 0.72, 0.24, 0.96)),
-		visual_state.get("core_color", Color(1.0, 0.98, 0.86, 1.0))
+		float(visual_state.get("orb_phase", 0.0)),
+		visual_state.get("orb_fill", Color(0.30, 0.05, 0.58, 1.0)),
+		visual_state.get("orb_rim", Color(0.86, 0.72, 1.0, 1.0)),
+		float(visual_state.get("orb_rim_width", 3.0)),
+		visual_state.get("orb_haze", Color(0.70, 0.40, 1.0, 1.0)),
+		visual_state.get("core_color", Color(0.98, 0.94, 1.0, 1.0)),
+		CommonStarpointVisualHost.peek_orb_texture()
 	)
-	draw_muhon_wisps(canvas, star_center, star_radius, visual_state)
+	draw_muhon_motes(canvas, star_center, star_radius, visual_state)
 
 	if not draw_amount:
 		return
@@ -51,7 +57,7 @@ static func draw_ingame_starpoint_visual(
 	)
 
 
-static func draw_muhon_wisps(
+static func draw_muhon_motes(
 	canvas: CanvasItem,
 	center: Vector2,
 	radius: float,
@@ -59,18 +65,28 @@ static func draw_muhon_wisps(
 ) -> void:
 	if canvas == null:
 		return
-	var wisp_color: Color = visual_state.get("wisp_color", Color.TRANSPARENT)
-	if wisp_color.a <= 0.001 or radius <= 0.0:
+	var mote_color: Color = visual_state.get("mote_color", Color.TRANSPARENT)
+	if mote_color.a <= 0.001 or radius <= 0.0:
 		return
-	var phase: float = float(visual_state.get("wisp_phase", 0.0))
-	for direction in [-1.0, 1.0]:
-		var side: float = float(direction)
-		var points: PackedVector2Array = StageClearResultShapeHelper.soul_wisp_polyline_points(center, radius, side, phase)
-		var glow_color: Color = wisp_color
-		glow_color.a *= 0.28
-		canvas.draw_polyline(points, glow_color, maxf(2.0, radius * 0.14), true)
-		canvas.draw_polyline(points, wisp_color, maxf(1.0, radius * 0.045), true)
-		if not points.is_empty():
-			var ember_color: Color = wisp_color.lightened(0.52)
-			ember_color.a = minf(1.0, wisp_color.a * 1.35)
-			canvas.draw_circle(points[points.size() - 1], maxf(1.2, radius * 0.045), ember_color)
+	var phase: float = float(visual_state.get("mote_phase", 0.0))
+	var halo_texture: Texture2D = CommonStarpointVisualHost.peek_halo_texture()
+	for index in range(MOTE_COUNT):
+		var fi: float = float(index)
+		var orbit_angle: float = phase * 0.55 + fi * (TAU / float(MOTE_COUNT))
+		var orbit_radius: float = radius * (1.42 + 0.12 * sin(phase * 1.7 + fi * 1.3))
+		var mote_pos: Vector2 = center + Vector2(cos(orbit_angle), sin(orbit_angle)) * orbit_radius
+		var twinkle: float = 0.65 + 0.35 * sin(phase * 4.1 + fi * 2.1)
+		var mote_radius: float = maxf(1.5, radius * 0.075) * twinkle
+		if halo_texture != null:
+			var glow_half: float = mote_radius * 3.2
+			canvas.draw_texture_rect(
+				halo_texture,
+				Rect2(mote_pos - Vector2.ONE * glow_half, Vector2.ONE * glow_half * 2.0),
+				false,
+				Color(mote_color.r, mote_color.g, mote_color.b, mote_color.a * 0.9 * twinkle)
+			)
+		else:
+			canvas.draw_circle(mote_pos, mote_radius * 2.2, Color(mote_color.r, mote_color.g, mote_color.b, mote_color.a * 0.32 * twinkle))
+		var bright: Color = mote_color.lightened(0.55)
+		bright.a = minf(1.0, mote_color.a * 1.35 * twinkle)
+		canvas.draw_circle(mote_pos, mote_radius, bright)

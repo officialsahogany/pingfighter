@@ -133,15 +133,16 @@ func _verify_shader_resource_path_and_uniforms() -> void:
 		"shader must iterate 4 outer glow layers (restores Stage 1 glow quality)"
 	)
 	_expect(
-		shader_source.find("soul_flame_sdf") >= 0
-			and shader_source.find("flame_profile_sdf") >= 0
-			and shader_source.find("star_sdf") < 0,
-		"compatibility shader must render the muhon soul-flame profile instead of a star SDF"
+		shader_source.find("soul_orb_sdf") >= 0
+			and shader_source.find("soul_haze_mask") >= 0
+			and shader_source.find("star_sdf") < 0
+			and shader_source.find("soul_flame_sdf") < 0,
+		"compatibility shader must render the muhon soul-orb profile instead of a star or flame SDF"
 	)
 	_expect(
-		shader_source.find("vec2 side_q") >= 0
+		shader_source.find("glint_delta") >= 0
 			and shader_source.find("detector_shimmer_intensity") >= 0,
-		"muhon shader must keep a split crown and restrained detector-bonus contour"
+		"muhon shader must keep a specular glint and restrained detector-bonus contour"
 	)
 	_expect(
 		shader_source.find("sparkle_ray_intensity") < 0
@@ -159,7 +160,7 @@ func _verify_instance_slot_pool_and_gating() -> void:
 	# sync_drop with zero life must hide the slot (no wasted GPU work).
 	host.begin_frame()
 	host.sync_drop({"pos": Vector2(40.0, 40.0), "size": 12.0, "life": 0.0})
-	# Real drop with full life and the shared crimson muhon palette.
+	# Real drop with full life and the shared violet muhon palette.
 	host.sync_drop({
 		"pos": Vector2(120.0, 40.0),
 		"size": 12.0,

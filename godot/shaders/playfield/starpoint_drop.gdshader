@@ -1,71 +1,47 @@
 shader_type canvas_item;
 render_mode blend_mix;
 
-// Compatibility resource path for the reward now presented to players as
-// 무혼. One quad renders an upright crimson soul flame with a warm inner core;
-// there is deliberately no star polygon or lens-flare cross in this shader.
+// Compatibility resource path for the reward presented to players as 무혼.
+// One quad renders a rare violet soul orb: a glassy amethyst sphere with a
+// slowly turning soul haze sealed inside, a lavender-white core, a lit rim and
+// two specular glints. There is deliberately no star polygon, lens-flare cross
+// or flame silhouette here; the ember (불씨) already owns the flame read.
 
 uniform float elapsed = 0.0;
 uniform float alpha = 1.0;
 uniform float glow_intensity = 1.0;
-// Runtime drop rotation remains a stable compatibility field. Here it is used
-// as a per-drop phase so the flame sways without rotating away from upright.
+// Runtime drop rotation remains a stable compatibility field. Here it is a
+// per-drop phase for the inner soul haze so neighbouring orbs never turn in
+// lockstep; the sphere itself never rotates.
 uniform float rotation = 0.0;
 uniform float size_norm : hint_range(0.05, 0.5) = 0.25;
-uniform vec4 glow_color : source_color = vec4(0.92, 0.08, 0.18, 1.0);
-uniform vec4 fill_color : source_color = vec4(0.68, 0.015, 0.07, 1.0);
-uniform vec4 mid_color : source_color = vec4(0.98, 0.18, 0.055, 1.0);
-uniform vec4 outline_color : source_color = vec4(1.0, 0.62, 0.18, 1.0);
-uniform vec4 core_color : source_color = vec4(1.0, 0.94, 0.70, 1.0);
+uniform vec4 glow_color : source_color = vec4(0.60, 0.28, 1.0, 1.0);
+uniform vec4 fill_color : source_color = vec4(0.30, 0.05, 0.58, 1.0);
+uniform vec4 mid_color : source_color = vec4(0.70, 0.40, 1.0, 1.0);
+uniform vec4 outline_color : source_color = vec4(0.86, 0.72, 1.0, 1.0);
+uniform vec4 core_color : source_color = vec4(0.98, 0.94, 1.0, 1.0);
 // Bonus drops keep a restrained cyan contour pulse while retaining the same
-// crimson 무혼 body, so the bonus reads clearly without becoming a new object.
+// violet 무혼 body, so the bonus reads clearly without becoming a new object.
 uniform float detector_shimmer_intensity : hint_range(0.0, 1.0) = 0.0;
 
 
-// Pointed-at-the-top, rounded-at-the-base flame profile. `q` uses local flame
-// radii, with y=-1.15 at the crown and y=0.92 at the lower tip.
-float flame_profile_sdf(vec2 q) {
-	float top = -1.15;
-	float shoulder = 0.10;
-	float bottom = 0.92;
-	float width = 0.0;
-	if (q.y < shoulder) {
-		float t = clamp((q.y - top) / (shoulder - top), 0.0, 1.0);
-		width = 0.70 * pow(t, 0.58);
-	} else {
-		float t = clamp((q.y - shoulder) / (bottom - shoulder), 0.0, 1.0);
-		width = 0.70 * sqrt(max(0.0, 1.0 - t * t));
-	}
-	// A small asymmetric fold prevents the silhouette from reading as a plain
-	// water drop while preserving a bold shape at the 12px gameplay radius.
-	width *= 1.0 + 0.055 * sin(q.y * 8.0 + 0.7);
-	float horizontal = abs(q.x) - width;
-	float vertical = max(top - q.y, q.y - bottom);
-	return max(horizontal, vertical);
+float soul_orb_sdf(vec2 p, float radius) {
+	return length(p) - radius;
 }
 
 
-float soul_flame_sdf(vec2 p, float radius, float phase) {
+// Two soft lobes of soul haze turning inside the glass. The hollow keeps the
+// centre clear for the core; the inner fade keeps the haze off the rim so the
+// sphere shading still owns the silhouette.
+float soul_haze_mask(vec2 p, float radius, float phase) {
 	vec2 q = p / max(radius, 0.0001);
-	float upper_weight = pow(clamp((-q.y + 0.18) / 1.35, 0.0, 1.0), 2.0);
-	q.x += sin(elapsed * 2.8 + phase) * 0.10 * upper_weight;
-	float main_flame = flame_profile_sdf(q);
-
-	// Split crown: a smaller side tongue joins the body but keeps its own tip.
-	vec2 side_q = q - vec2(0.34, -0.10);
-	side_q /= vec2(0.54, 0.70);
-	float side_flame = flame_profile_sdf(side_q) * 0.54;
-	return min(main_flame, side_flame) * radius;
-}
-
-
-float soul_fold_mask(vec2 p, float radius, float phase) {
-	vec2 q = p / max(radius, 0.0001);
-	float center_x = 0.11 + (q.y + 0.12) * 0.15;
-	center_x += sin(elapsed * 1.9 + phase) * 0.018;
-	float line = abs(q.x - center_x);
-	float vertical_window = 1.0 - smoothstep(0.24, 0.78, abs(q.y + 0.02));
-	return (1.0 - smoothstep(0.025, 0.072, line)) * vertical_window;
+	float t = length(q);
+	float ang = atan(q.y, q.x);
+	float spin = elapsed * 0.9 + phase;
+	float lobes = 0.5 + 0.5 * sin(ang * 2.0 + spin + t * 3.2 - elapsed * 0.6);
+	float inner = 1.0 - smoothstep(0.30, 0.86, t);
+	float hollow = smoothstep(0.08, 0.34, t);
+	return lobes * inner * hollow;
 }
 
 
@@ -75,7 +51,7 @@ void fragment() {
 	vec3 col = vec3(0.0);
 	float total_alpha = 0.0;
 
-	// Four soft crimson aura layers preserve the existing readability radius.
+	// Four soft violet aura layers preserve the existing readability radius.
 	float glow_alpha_total = alpha * 0.46 * glow_intensity;
 	for (int layer = 0; layer < 4; layer++) {
 		float glow_radius_norm = size_norm * (4.0 - float(layer) * 0.7);
@@ -85,56 +61,69 @@ void fragment() {
 		total_alpha = max(total_alpha, disc * layer_alpha);
 	}
 
-	float d = soul_flame_sdf(p, size_norm, rotation);
+	float d = soul_orb_sdf(p, size_norm);
 	float aa = max(fwidth(d), 0.0025);
-	float flame_mask = smoothstep(aa, -aa, d);
-	float outline_width = size_norm * 0.105;
-	float outline_mask = 1.0 - smoothstep(outline_width - aa, outline_width + aa, abs(d));
+	float orb_mask = smoothstep(aa, -aa, d);
+	float t = clamp(r / max(size_norm, 0.0001), 0.0, 1.0);
 
-	// Deep crimson rim toward a hotter lower body. Interior depth prevents the
-	// reward from reading as a flat red sticker at close result-screen scale.
-	float vertical_heat = clamp((p.y / size_norm + 1.0) * 0.48, 0.0, 1.0);
-	float interior_depth = clamp(-d / max(size_norm * 0.62, 0.0001), 0.0, 1.0);
-	vec3 body_rgb = mix(fill_color.rgb * 0.54, fill_color.rgb, vertical_heat * 0.55 + interior_depth * 0.45);
-	col = mix(col, body_rgb, flame_mask * fill_color.a * alpha);
-	total_alpha = max(total_alpha, flame_mask * fill_color.a * alpha);
-	col = mix(col, outline_color.rgb, outline_mask * outline_color.a * alpha);
+	// Sphere shading: a normal reconstructed from the disc, lit from the upper
+	// left, with a dark violet limb so the orb reads as glass instead of a flat
+	// purple sticker at the 12px gameplay radius.
+	vec3 normal = vec3(p / max(size_norm, 0.0001), sqrt(max(0.0, 1.0 - t * t)));
+	vec3 light_dir = normalize(vec3(-0.55, -0.62, 0.56));
+	float lambert = clamp(dot(normal, light_dir), 0.0, 1.0);
+	float limb = smoothstep(0.55, 1.0, t);
+	vec3 body_rgb = mix(fill_color.rgb * 0.42, fill_color.rgb * 1.12, lambert);
+	body_rgb = mix(body_rgb, fill_color.rgb * 0.30, limb * 0.7);
+	col = mix(col, body_rgb, orb_mask * fill_color.a * alpha);
+	total_alpha = max(total_alpha, orb_mask * fill_color.a * alpha);
+
+	// Living soul haze sealed inside the glass.
+	float haze = soul_haze_mask(p, size_norm, rotation) * orb_mask;
+	col = mix(col, mid_color.rgb, haze * mid_color.a * alpha * 0.62);
+
+	// Back-lit rim on the lower right gives the sphere its volume.
+	vec3 back_light = normalize(vec3(0.62, 0.70, 0.35));
+	float rim_light = pow(clamp(dot(normal, back_light), 0.0, 1.0), 3.0) * limb;
+	col += mid_color.rgb * rim_light * orb_mask * alpha * 0.55;
+
+	// Lavender-white soul core, settled slightly below centre. Both offsets are
+	// in size_norm (orb radius) units so the GPU core lands where the CPU
+	// fallback draws it.
+	vec2 core_p = p - vec2(0.0, size_norm * 0.06);
+	float core_metric = length(core_p) / max(size_norm, 0.0001);
+	float core_glow = exp(-core_metric * core_metric * 9.0);
+	float core_pulse = 0.88 + 0.12 * sin(elapsed * 3.1 + rotation);
+	col = mix(col, core_color.rgb, core_glow * core_color.a * alpha * core_pulse * orb_mask);
+	float core_dot = 1.0 - smoothstep(0.10, 0.22, core_metric);
+	col = mix(col, vec3(1.0), core_dot * alpha * 0.85 * orb_mask);
+
+	// Thin lit rim, brighter toward the key light.
+	float outline_width = size_norm * 0.075;
+	float outline_mask = 1.0 - smoothstep(outline_width - aa, outline_width + aa, abs(d));
+	float rim_shade = 0.55 + 0.45 * lambert;
+	col = mix(col, outline_color.rgb * rim_shade, outline_mask * outline_color.a * alpha);
 	total_alpha = max(total_alpha, outline_mask * outline_color.a * alpha);
 
-	// A restrained crimson crease plus a vermilion middle flame create a clear
-	// three-layer hierarchy: shell -> living flame -> white-gold soul core.
-	float fold_mask = soul_fold_mask(p, size_norm, rotation) * flame_mask;
-	col = mix(col, fill_color.rgb * 0.28, fold_mask * alpha * 0.44);
-
-	vec2 middle_p = p - vec2(size_norm * 0.015, size_norm * 0.10);
-	float middle_d = soul_flame_sdf(middle_p, size_norm * 0.72, rotation + 1.15);
-	float middle_mask = smoothstep(aa, -aa, middle_d);
-	float middle_heat = clamp((middle_p.y / max(size_norm, 0.0001) + 0.82), 0.0, 1.0);
-	vec3 middle_rgb = mix(mid_color.rgb * 0.76, mid_color.rgb, middle_heat * 0.52);
-	col = mix(col, middle_rgb, middle_mask * mid_color.a * alpha * 0.96);
-	total_alpha = max(total_alpha, middle_mask * mid_color.a * alpha);
-
-	// A third, smaller flame forms the white-gold soul core.
-	// 두 성분 모두 size_norm(불꽃 반경) 단위여야 한다. x만 raw 쿼드 단위로 두면
-	// GPU 경로가 CPU 폴백보다 1/size_norm 배(=4배) 왼쪽에 심지를 그린다.
-	vec2 inner_p = p - vec2(size_norm * -0.04, size_norm * 0.22);
-	float inner_d = soul_flame_sdf(inner_p, size_norm * 0.43, rotation + 2.1);
-	float inner_mask = smoothstep(aa, -aa, inner_d);
-	float inner_heat = clamp((inner_p.y / max(size_norm, 0.0001) + 0.6), 0.0, 1.0);
-	vec3 inner_rgb = mix(core_color.rgb, vec3(1.0, 0.76, 0.26), inner_heat * 0.24);
-	col = mix(col, inner_rgb, inner_mask * core_color.a * alpha);
-	total_alpha = max(total_alpha, inner_mask * core_color.a * alpha);
-
-	vec2 core_delta = p - vec2(size_norm * -0.03, size_norm * 0.30);
-	vec2 core_scale = vec2(size_norm * 0.085, size_norm * 0.15);
-	float core_metric = length(core_delta / max(core_scale, vec2(0.0001)));
-	float core_dot = 1.0 - smoothstep(0.48, 1.0, core_metric);
-	float core_alpha = core_dot * alpha * glow_intensity;
-	col = mix(col, vec3(1.0, 0.98, 0.86), core_alpha);
-	total_alpha = max(total_alpha, core_alpha);
+	// Specular glints: a tilted elongated highlight at ten o'clock and a tiny
+	// counter glint at four o'clock. Offsets are in orb-radius units.
+	vec2 glint_delta = p - vec2(size_norm * -0.36, size_norm * -0.40);
+	float ca = cos(-0.65);
+	float sa = sin(-0.65);
+	vec2 glint_rot = vec2(ca * glint_delta.x - sa * glint_delta.y, sa * glint_delta.x + ca * glint_delta.y);
+	vec2 glint_scale = vec2(size_norm * 0.26, size_norm * 0.12);
+	float glint_metric = length(glint_rot / max(glint_scale, vec2(0.0001)));
+	float glint = 1.0 - smoothstep(0.55, 1.0, glint_metric);
+	col = mix(col, vec3(1.0, 0.99, 1.0), glint * alpha * 0.92);
+	total_alpha = max(total_alpha, glint * alpha * 0.92);
+	vec2 glint2_delta = p - vec2(size_norm * 0.34, size_norm * 0.42);
+	float glint2 = 1.0 - smoothstep(size_norm * 0.05, size_norm * 0.10, length(glint2_delta));
+	col = mix(col, vec3(0.98, 0.96, 1.0), glint2 * alpha * 0.55);
 
 	if (detector_shimmer_intensity > 0.001) {
-		float shimmer_band = 1.0 - smoothstep(outline_width * 1.8, outline_width * 3.4, abs(d));
+		// Band widths are absolute orb-radius fractions (not tied to the thinner
+		// rim) so the bonus contour keeps its accepted readability.
+		float shimmer_band = 1.0 - smoothstep(size_norm * 0.19, size_norm * 0.36, abs(d));
 		float pulse = 0.55 + 0.45 * sin(elapsed * 5.4);
 		vec3 cyan = vec3(0.42, 0.96, 1.0);
 		float shimmer = shimmer_band * pulse * detector_shimmer_intensity;
