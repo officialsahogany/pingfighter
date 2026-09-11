@@ -301,7 +301,7 @@ const CHARACTER_TIPS_KO := {
 	"viper": "세린은 활주 직후 선풍각을 쓰고, 이어지는 무영발로 벽을 차고 공에 돌진합니다.",
 	"commando": "호란은 공격 입력으로 단총통을 쏘고, 화기 교체 입력으로 무기를 바꿉니다.",
 	"optimus": "이오는 에너지가 계속 줄어 몸집이 작아집니다. 아래 방향을 길게 눌러 충전하세요.",
-	"blacksmith": "코하쿠는 위 방향으로 토르 실드를 펼쳐 공을 막고, 실드를 편 채 방향+공격 입력으로 휘둘러 반격합니다.",
+	"blacksmith": "벼리는 위 방향으로 토르 실드를 펼쳐 공을 막고, 실드를 편 채 방향+공격 입력으로 휘둘러 반격합니다.",
 }
 
 const CHARACTER_TIPS_EN := {
@@ -309,7 +309,7 @@ const CHARACTER_TIPS_EN := {
 	"viper": "Serin can use Whirlwind Kick right after a dash, then chain Shadowless Kick to kick off the wall at the ball.",
 	"commando": "Horan fires the short hand cannon with the attack input and changes weapons with the firearm-swap input.",
 	"optimus": "Io's energy keeps draining and its body shrinks. Hold the down direction to recharge.",
-	"blacksmith": "Kohaku opens the Thor Shield with the up direction, then swings it with direction plus attack to counter.",
+	"blacksmith": "Byeori opens the Thor Shield with the up direction, then swings it with direction plus attack to counter.",
 }
 
 const CHARACTER_TIPS_ZH := {
@@ -317,7 +317,7 @@ const CHARACTER_TIPS_ZH := {
 	"viper": "瑟琳可在冲刺后立刻施展旋风脚，再接无影脚蹬墙扑向球。",
 	"commando": "虎兰用攻击输入击发短铳筒，并用火器切换输入更换武器。",
 	"optimus": "伊奥的能量会不断消耗，体型也会变小。长按下方向充能。",
-	"blacksmith": "琥珀用上方向展开雷神盾格挡，持盾时用方向加攻击挥盾反击。",
+	"blacksmith": "璧丽用上方向展开雷神盾格挡，持盾时用方向加攻击挥盾反击。",
 }
 
 const CHARACTER_TIPS_JA := {
@@ -325,7 +325,7 @@ const CHARACTER_TIPS_JA := {
 	"viper": "セリンはダッシュ直後に旋風脚を使い、続く無影脚で壁を蹴ってボールへ突進できる。",
 	"commando": "ホランは攻撃入力で短銃筒を撃ち、火器切替入力で武器を替える。",
 	"optimus": "イオのエネルギーは常に減り、体が小さくなる。下方向を長押しして充電しよう。",
-	"blacksmith": "コハクは上方向でトールシールドを展開し、盾を構えたまま方向＋攻撃で振って反撃する。",
+	"blacksmith": "ピョリは上方向でトールシールドを展開し、盾を構えたまま方向＋攻撃で振って反撃する。",
 }
 
 const CHARACTER_TIPS_ES := {
@@ -333,7 +333,7 @@ const CHARACTER_TIPS_ES := {
 	"viper": "Serin usa Patada torbellino justo tras el dash y encadena Patada sin sombra para lanzarse hacia la pelota.",
 	"commando": "Horan dispara el cañón corto con la entrada de ataque y cambia de arma con la entrada de cambio de fuego.",
 	"optimus": "La energía de Io se agota sin parar y su cuerpo se encoge. Mantén pulsada la dirección abajo para recargar.",
-	"blacksmith": "Kohaku despliega el Thor Shield con la dirección arriba y lo blande con dirección más ataque para contraatacar.",
+	"blacksmith": "Byeori despliega el Thor Shield con la dirección arriba y lo blande con dirección más ataque para contraatacar.",
 }
 
 const CHARACTER_TIPS_PT_BR := {
@@ -341,7 +341,7 @@ const CHARACTER_TIPS_PT_BR := {
 	"viper": "Serin usa Chute Redemoinho logo após o dash e emenda Chute sem Sombra para saltar até a bola.",
 	"commando": "Horan atira com o canhão curto pelo comando de ataque e troca de arma pelo comando de troca de fogo.",
 	"optimus": "A energia de Io drena sem parar e o corpo encolhe. Segure a direção para baixo para recarregar.",
-	"blacksmith": "Kohaku abre o Thor Shield com a direção para cima e o balança com direção mais ataque para contra-atacar.",
+	"blacksmith": "Byeori abre o Thor Shield com a direção para cima e o balança com direção mais ataque para contra-atacar.",
 }
 
 const CHARACTER_TIPS_RU := {
@@ -349,7 +349,7 @@ const CHARACTER_TIPS_RU := {
 	"viper": "Серин сразу после рывка применяет Вихревой удар, а затем Удар без тени и летит к мячу.",
 	"commando": "Хоран стреляет из короткой пищали командой атаки и меняет оружие командой смены огнестрела.",
 	"optimus": "Энергия Ио постоянно тает, и тело уменьшается. Удерживайте направление вниз для подзарядки.",
-	"blacksmith": "Кохаку раскрывает Thor Shield направлением вверх и, держа щит, машет им направлением плюс атакой для контратаки.",
+	"blacksmith": "Бёри раскрывает Thor Shield направлением вверх и, держа щит, машет им направлением плюс атакой для контратаки.",
 }
 
 # Localized "TIP" tag prefixed to the tip text on screen.

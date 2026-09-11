@@ -247,7 +247,7 @@ func _verify_character_tips() -> void:
 	_expect(BattleLoadingTips.character_tip_text_for_language("smasher", "ko").contains("한미량"), "Smasher's Korean control tip should use Han Miryang's personal name")
 	_expect(BattleLoadingTips.character_tip_text_for_language("viper", "ko").contains("세린"), "Viper's Korean control tip should use Serin's personal name")
 	_expect(BattleLoadingTips.character_tip_text_for_language("optimus", "ko").contains("이오"), "Optimus's Korean control tip should use Io's personal name")
-	_expect(BattleLoadingTips.character_tip_text_for_language("blacksmith", "ko").contains("코하쿠"), "Blacksmith's Korean control tip should use Kohaku's personal name")
+	_expect(BattleLoadingTips.character_tip_text_for_language("blacksmith", "ko").contains("벼리"), "Blacksmith's Korean control tip should use Byeori's personal name")
 	_expect(not BattleLoadingTips.character_tip_text_for_language("smasher", "ko").contains("좌클릭"), "character tips should not hard-code mouse-only attack labels")
 	_expect(not BattleLoadingTips.character_tip_text_for_language("viper", "ko").contains("직후 S"), "character tips should not hard-code WASD-only follow-up labels")
 	_expect(

@@ -442,7 +442,7 @@ static func normalize_player_character_type(character_type: Variant) -> String:
 			return "soldier"
 		"io", "이오", "optimus":
 			return "optimus"
-		"kohaku", "코하쿠", "baltor":
+		"kohaku", "코하쿠", "벼리", "baltor":
 			return "baltor"
 		_:
 			return value

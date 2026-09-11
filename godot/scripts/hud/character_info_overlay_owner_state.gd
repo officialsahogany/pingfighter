@@ -76,7 +76,7 @@ const CHARACTER_PERSONAL_NAMES := {
 	"smasher": "미카",
 	"viper": "세린",
 	"soldier": "레나",
-	"blacksmith": "코하쿠",
+	"blacksmith": "벼리",
 	"optimus": "이오",
 }
 

@@ -64,7 +64,7 @@ func _run() -> void:
 	_expect(str(smasher.get("character_name", "")) == "한미량", "Smasher select card should expose Han Miryang as the character name")
 	_expect(str(commando.get("character_name", "")) == "호란", "Commando select card should expose Horan as the character name")
 	_expect(str(commando.get("name_latin", "")) == "HORAN", "Commando select card should expose HORAN as the Latin character name")
-	_expect(str(baltor.get("character_name", "")) == "코하쿠", "Baltor select card should expose Kohaku as the character name")
+	_expect(str(baltor.get("character_name", "")) == "벼리", "Baltor select card should expose Byeori as the character name")
 	_expect(str(optimus.get("character_name", "")) == "이오", "Optimus select card should expose Io as the character name")
 	_expect(str(viper.get("character_name", "")) == "세린", "Viper select card should expose Serin as the character name")
 	_expect(str(viper.get("name", "")) == "독영객" and str(viper.get("class_name", "")) == "독영객", "Serin select surfaces should use the Dokyeong Rogue class while retaining the viper runtime id")
