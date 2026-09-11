@@ -12,7 +12,9 @@ class FakeOwner:
 	var player_paddle_width := 155.0
 	var player_paddle_height := 50.0
 	var ball_active := true
-	var ball_pos := Vector2(329.5, 675.0)
+	# 1a9050002: 기파는 패들 양끝(중앙 ± 77.5)에서 48px 떨어져 출발한다.
+	# 왼쪽 전선 = 300 - 48 = 252 → 공을 그 위에 둔다.
+	var ball_pos := Vector2(252.0, 675.0)
 	var ball_vel := Vector2(5.0, 12.0)
 	var ball_radius := 14.3
 	var ball_size := 28.6
