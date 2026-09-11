@@ -38,10 +38,18 @@ var _blocked_started_usec := 0
 var _restoring := false
 var _registry: Object
 var _failure_modal := ModalLifecycle.new()
+var _capture_required := false
+var _capture_flow: WeakRef
+var _capture_run_id := ""
+var _capture_node_id := ""
+var _capture_stage := 0
+var _capture_player := 0
+var _capture_boss := 0
 
 
 func begin_entry(next_encounter: Dictionary) -> void:
 	if _restoring: return
+	_cancel_capture()
 	encounter = next_encounter.duplicate(true)
 	battle_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
 	sequence = 0
@@ -72,9 +80,51 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	if _service == null or selection == null: return false
 	_scene = owner
 	_registry = registry
-	_session = selection.get_selection()
+	# Record identity/scalars only. The scoreboard is armed before returning;
+	# all live owners are exported together in the next frame's serve-wait.
+	_capture_flow = weakref(flow)
+	_capture_run_id = run.get_run_id()
+	_capture_node_id = str(flow.get("_current_node_id"))
+	_capture_stage = int(owner.get("current_stage"))
+	var score: Object = registry.get_cached_instance("match_score_state")
+	_capture_player = int(score.player_score)
+	_capture_boss = int(score.boss_score)
+	sequence += 1
+	_capture_required = true
+	_held_result = 0
+	failure_reason = ""
+	_wait_started = Time.get_ticks_usec()
+	_blocked_started_usec = 0
+	_released = false
+	_continue_unsaved = false
+	_deadline_usec = _now_usec() + WAIT_BUDGET_USEC
+	_set_wait_state("waiting")
+	if not _service.queue_combat_capture(self, owner):
+		cancel_deferred_capture("combat_capture_admission_closed")
+	return true
+
+
+func capture_deferred() -> void:
+	if not _capture_required or _capture_flow == null: return
+	var flow: Object = _capture_flow.get_ref()
+	_capture_flow = null
+	if not is_instance_valid(flow) or not is_instance_valid(_scene) or _registry == null:
+		cancel_deferred_capture("combat_capture_owner_left")
+		return
+	var run: Object = flow.get_ember_run_state()
+	var score_state: Object = _registry.get_cached_instance("match_score_state")
+	if (int(flow.get("_phase")) != 0 or run == null or run.get_run_id() != _capture_run_id
+		or str(flow.get("_current_node_id")) != _capture_node_id
+		or int(_scene.get("current_stage")) != _capture_stage
+		or int(score_state.player_score) != _capture_player or int(score_state.boss_score) != _capture_boss):
+		cancel_deferred_capture("combat_capture_boundary_changed")
+		return
+	var owner := _scene
+	var registry := _registry
+	_session = owner.get_tree().root.get_node("GameSelectionState").get_selection()
 	if encounter.is_empty():
-		begin_entry({"stage": int(owner.get("current_stage")), "variant": str(_session.stage_boss_variant)})
+		encounter = {"stage": _capture_stage, "variant": str(_session.stage_boss_variant)}
+		battle_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
 	_capture_started = Time.get_ticks_usec()
 	flow.set("_active_owner", owner)
 	flow.set("_active_registry", registry)
@@ -90,7 +140,6 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	encounter = resolved
 	var score := ScoreCheckpoint.capture(registry.get_cached_instance("match_score_state"), registry.get_cached_instance("ember_run_life_state"), registry.get_cached_instance("round_flow_state"))
 	var owners := Owners.capture(owner, registry, int(owner.get("current_stage")), CharacterContext.new().get_owner_character_type(owner))
-	sequence += 1
 	_checkpoint = {"version": Checkpoint.VERSION, "run_id": str(live.run_id), "node_id": str(live.current_node_id),
 		"battle_attempt": battle_attempt, "generation": 0, "base_generation": 0, "base_sha256": "",
 		"sequence": sequence, "encounter": encounter.duplicate(true), "live_snapshot": live,
@@ -98,20 +147,27 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	_receipt = null
 	_envelope.clear()
 	failure_reason = "" if _checkpoint.complete else "combat_required_owner_missing"
-	_wait_started = Time.get_ticks_usec()
-	_blocked_started_usec = 0
-	_released = false
-	_continue_unsaved = false
-	_deadline_usec = _now_usec() + WAIT_BUDGET_USEC
-	_set_wait_state("waiting")
+	_capture_required = false
 	_try_submit()
 	_capture_usec = Time.get_ticks_usec() - _capture_started
-	return true
+
+
+func cancel_deferred_capture(reason: String) -> void:
+	_capture_flow = null
+	failure_reason = reason
+	# Keep the local dirty barrier; cancellation is never durability. Reset or
+	# explicit unsaved-continue remains responsible for retiring this gate.
+
+
+func _cancel_capture() -> void:
+	if is_instance_valid(_service): _service.cancel_combat_capture(self)
+	_capture_flow = null
+	_capture_required = false
 
 
 func filter_result(result: int) -> int:
 	if _released: return 0
-	if _checkpoint.is_empty(): return result
+	if not _capture_required and _checkpoint.is_empty(): return result
 	if result != 0: _held_result = result
 	if _continue_unsaved and _held_result != 0 and is_dirty():
 		_released = true
@@ -119,6 +175,7 @@ func filter_result(result: int) -> int:
 		print("TOWER_COMBAT_CONTINUE_UNSAVED sequence=%d dirty=%s durable=false" % [sequence, str(is_dirty())])
 		return _held_result # Keep checkpoint, coordinator work and receipt unchanged.
 	poll_wait()
+	if _capture_required: return 0
 	if _receipt == null or not _receipt.is_durable(): return 0
 	if _held_result == 0: return 0
 	var status: Dictionary = _receipt.get_status()
@@ -126,6 +183,7 @@ func filter_result(result: int) -> int:
 	var gate_wait_usec := 0 if _blocked_started_usec == 0 else Time.get_ticks_usec() - _blocked_started_usec
 	print("TOWER_COMBAT_DURABLE sequence=%d generation=%d capture_usec=%d score_to_release_usec=%d gate_added_wait_usec=%d result=%d" % [sequence, int(status.generation), _capture_usec, Time.get_ticks_usec() - _wait_started, gate_wait_usec, released])
 	_checkpoint.clear()
+	_envelope.clear()
 	_held_result = 0
 	_receipt = null
 	_released = true
@@ -134,8 +192,8 @@ func filter_result(result: int) -> int:
 
 
 func poll_wait() -> void:
-	if _checkpoint.is_empty() or _restoring or _released: return
-	if _receipt != null and _receipt.is_durable():
+	if (not _capture_required and _checkpoint.is_empty()) or _restoring or _released: return
+	if not _capture_required and _receipt != null and _receipt.is_durable():
 		_set_wait_state("idle")
 		return
 	if wait_state == "failed": return
@@ -144,6 +202,7 @@ func poll_wait() -> void:
 		_set_wait_state("failed")
 		print("TOWER_COMBAT_SAVE_FAILED sequence=%d reason=%s budget_usec=%d dirty=%s" % [sequence, failure_reason, WAIT_BUDGET_USEC, str(is_dirty())])
 		return
+	if _capture_required: return # Polling cannot bypass the coordinator's frame fence.
 	if _receipt == null: _try_submit()
 	if _receipt == null: return
 	var status: Dictionary = _receipt.get_status()
@@ -173,7 +232,7 @@ func continue_without_save() -> bool:
 
 
 func is_dirty() -> bool:
-	return not _checkpoint.is_empty() and (_receipt == null or not _receipt.is_durable())
+	return _capture_required or (not _checkpoint.is_empty() and (_receipt == null or not _receipt.is_durable()))
 
 
 func _set_wait_state(value: String) -> void:
@@ -190,7 +249,9 @@ func release_failure_modal() -> void:
 	_failure_modal.leave() # Also called before flow reset and scene teardown.
 
 
-func detach_scene() -> void:
+func detach_scene(flush_pending: bool = false) -> void:
+	if flush_pending and is_instance_valid(_service): _service.flush_combat_capture(self)
+	_cancel_capture()
 	release_failure_modal()
 	_registry = null
 	_scene = null
@@ -230,6 +291,7 @@ func _try_submit() -> void:
 
 
 func prepare_restore(checkpoint: Dictionary) -> void:
+	_cancel_capture()
 	_restoring = true
 	_checkpoint = checkpoint.duplicate(true)
 	encounter = checkpoint.encounter.duplicate(true)

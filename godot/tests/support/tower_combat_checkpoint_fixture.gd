@@ -47,6 +47,14 @@ class CancelScore:
 class TimedService:
 	extends AsyncFixture.Service
 	var main_usec := 0
+	var dirty_retry_events := 0
+	func _update_receipt(id: int, state: String, reason: String = "", generation: int = 0) -> void:
+		super._update_receipt(id, state, reason, generation)
+		if state == "retrying" and is_dirty(): dirty_retry_events += 1
+	func queue_combat_capture(capture: RefCounted, source_scene: Node) -> bool:
+		var accepted := super.queue_combat_capture(capture, source_scene)
+		if accepted and OS.get_environment("S5_DEFER_REVERSE") == "inline": flush_combat_capture(capture)
+		return accepted
 	func _process(delta: float) -> void:
 		var started := Time.get_ticks_usec()
 		super._process(delta)
@@ -204,14 +212,25 @@ func _write() -> void:
 	var before: int = int(_service.get_status().accepted_requests)
 	CancelScore.new().handle_score_event("boss", _deps, {})
 	if _reverse == "cancel": gate.accepted_score(_flow, _owner, _registry)
+	_expect(not gate.is_dirty(), "cancelled score has no queued capture")
 	_expect(int(_service.get_status().accepted_requests) == before, "cancelled score has no write request")
 	for point in range(3):
 		_service.delay_msec = 200 if point == 2 else 0
 		_service.fail_next = point == 1
 		var score_started := Time.get_ticks_usec()
 		var coordinator_before := int(_service.main_usec)
+		var requests_before: int = _service.get_status().accepted_requests
+		var retries_before: int = _service.dirty_retry_events
 		ScoreEvents.new().handle_score_event("boss", _deps, {})
 		var main_usec := Time.get_ticks_usec() - score_started
+		_expect(_service.get_status().accepted_requests == requests_before and gate.get("_capture_required"), "score edge records scalars without export or admission")
+		_service.poll()
+		gate.poll_wait()
+		_expect(_service.get_status().accepted_requests == requests_before, "same-frame coordinator and gate polls cannot capture")
+		await process_frame
+		await process_frame
+		_service.poll() # process_frame resumes before Node._process callbacks.
+		_expect(_service.get_status().accepted_requests == requests_before + 1, "next-frame capture admits exactly one real snapshot point=%d before=%d after=%d reason=%s" % [point, requests_before, int(_service.get_status().accepted_requests), gate.failure_reason])
 		_expect(_deps.score_state.boss_score == point + 1, "accepted production score increment")
 		if point == 2 and _reverse == "durable": gate.get("_receipt").update("durable")
 		if point > 0:
@@ -219,11 +238,8 @@ func _write() -> void:
 			_expect(_deps.scoreboard_state.is_active(), "scoreboard remains input barrier while writer delayed")
 		var deadline := Time.get_ticks_msec() + 15000
 		var released := 0
-		var retry_seen := false
 		var last_poll := Time.get_ticks_usec()
 		while (_service.is_dirty() or (point == 0 and released == 0)) and Time.get_ticks_msec() < deadline:
-			var receipt: RefCounted = gate.get("_receipt")
-			if receipt != null and str(receipt.get_status().state) == "retrying": retry_seen = true
 			var poll_started := Time.get_ticks_usec()
 			var update_result: int = _deps.scoreboard_state.update_scoreboard(float(poll_started - last_poll) / 1000000.0 if point == 0 else 0.01)
 			last_poll = poll_started
@@ -231,7 +247,7 @@ func _write() -> void:
 			if update_result != 0: released = update_result
 			await create_timer(0.01).timeout
 		_expect(not _service.is_dirty(), "async writer finishes")
-		if point == 1: _expect(retry_seen, "failed write stayed dirty and retried before releasing serve")
+		if point == 1: _expect(_service.dirty_retry_events > retries_before, "failed write stayed dirty and retried before releasing serve")
 		if released == 0: released = _deps.scoreboard_state.update_scoreboard(100.0)
 		_expect(released == Scoreboard.UPDATE_START_SERVE, "durable receipt releases exactly one next serve")
 		if point == 0:
@@ -274,6 +290,70 @@ func _write() -> void:
 		_expect(not _service.is_dirty(), "terminal score durable " + terminal)
 		_expect(_deps.scoreboard_state.update_scoreboard(100.0) == Scoreboard.UPDATE_RESET_GAME, "terminal writer never releases serve " + terminal)
 		_expect(DirAccess.copy_absolute(_service.get_save_path(), OS.get_user_data_dir().path_join(terminal + ".cfg")) == OK, "archive terminal envelope " + terminal)
+	await _verify_capture_lifetime()
+
+
+func _verify_capture_lifetime() -> void:
+	# Destructive barrier checks have their own slot; the fresh reader below
+	# continues to use the original checkpoint.cfg and its existing generations.
+	var original_path: String = _service.get_save_path()
+	var isolated_path := OS.get_user_data_dir().path_join("capture_lifetime.cfg")
+	_expect(DirAccess.copy_absolute(original_path, isolated_path) == OK, "lifetime slot isolated from fresh reader")
+	var original_store := Store.new()
+	original_store.set_save_path(original_path)
+	var original_image: Dictionary = original_store.load()
+	_expect(_service.set_save_path(isolated_path), "lifetime writer uses separate private slot")
+	_expect(_service.adopt_loaded_snapshot(original_image.snapshot, original_image.generation), "lifetime writer adopts matching base")
+	var gate: RefCounted = _flow.combat_checkpoint_gate
+	var node_id: String = _flow.get("_current_node_id")
+	var stage: int = _owner.current_stage
+	var player: int = _deps.score_state.player_score
+	var boss: int = _deps.score_state.boss_score
+	for boundary: String in ["node", "stage", "score", "reset"]:
+		gate.begin_entry(_encounter)
+		var before: int = _service.get_status().accepted_requests
+		_expect(gate.accepted_score(_flow, _owner, _registry), "live capture queued before " + boundary)
+		_expect(gate.filter_result(1) == 0, "queued capture cannot reuse preceding durable receipt")
+		if boundary == "node": _flow.set("_current_node_id", node_id + "_changed")
+		elif boundary == "stage": _owner.current_stage = stage + 1
+		elif boundary == "score": _deps.score_state.force_score(player, boss + 1)
+		else: gate.detach_scene()
+		await process_frame
+		await process_frame
+		_service.poll()
+		_expect(_service.get_status().accepted_requests == before, "changed/reset boundary cannot submit stale live capture " + boundary)
+		if boundary != "reset":
+			_expect(gate.is_dirty() and gate.failure_reason == "combat_capture_boundary_changed" and gate.filter_result(1) == 0, "invalid boundary fails closed " + boundary)
+		_flow.set("_current_node_id", node_id)
+		_owner.current_stage = stage
+		_deps.score_state.force_score(player, boss)
+
+	gate.begin_entry(_encounter)
+	_expect(gate.accepted_score(_flow, _owner, _registry), "real live capture queued before immediate shutdown")
+	var drained: Dictionary = _service.drain_scene_exit()
+	var store := Store.new()
+	store.set_save_path(_service.get_save_path())
+	var loaded: Dictionary = store.load()
+	_expect(not drained.dirty and loaded.found and loaded.snapshot.combat_checkpoint.score.boss == boss, "immediate graceful drain preserves real pending score on disk")
+	gate.filter_result(1)
+	gate.begin_entry(_encounter)
+	_expect(gate.accepted_score(_flow, _owner, _registry), "live capture queued before run discard")
+	var deletion: Dictionary = _service.request_delete(_flow.get_ember_run_state().get_run_id())
+	_expect(deletion.accepted and gate.failure_reason == "combat_capture_deleted", "run discard cancels real gate capture")
+	var deadline := Time.get_ticks_msec() + 15000
+	while _service.is_dirty() and Time.get_ticks_msec() < deadline: await create_timer(0.01).timeout
+	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
+	gate.poll_wait()
+	gate.retry_wait()
+	gate.poll_wait()
+	await process_frame
+	await process_frame
+	_expect(deletion.completion.is_durable() and not store.load().found and gate.filter_result(1) == 0, "late poll/retry cannot resurrect deleted run or open serve")
+	gate.begin_entry(_encounter)
+	gate.set_clock_for_tests(-1)
+	_expect(_service.set_save_path(original_path), "restore reader slot after lifetime checks")
+	_expect(_service.adopt_loaded_snapshot(original_image.snapshot, original_image.generation), "restore reader generation after lifetime checks")
+	print("S5_DEFER_LIFETIME node+stage+score+reset+graceful_drain+delete_barrier checked")
 
 
 func _read() -> void:

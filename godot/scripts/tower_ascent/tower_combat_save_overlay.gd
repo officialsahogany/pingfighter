@@ -147,7 +147,7 @@ func _unhandled_input(_event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
-	if gate != null: gate.detach_scene()
+	if gate != null: gate.detach_scene(true)
 
 
 func _retry() -> void:

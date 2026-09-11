@@ -30,6 +30,10 @@ func _run() -> void:
 			var pid := OS.create_process(OS.get_executable_path(), args, false)
 			_expect(pid > 0, "fresh child started " + mode)
 			if pid <= 0: break
+			if OS.get_name() == "Windows":
+				var priority_command := "$p=Get-Process -Id %d; $p.PriorityClass='BelowNormal'; if($p.PriorityClass -ne 'BelowNormal'){exit 1}" % pid
+				var priority_exit := OS.execute("powershell.exe", PackedStringArray(["-NoProfile", "-NonInteractive", "-Command", priority_command]), [], true, false)
+				_expect(priority_exit == 0, "owned child BelowNormal priority verified " + mode)
 			var deadline := Time.get_ticks_msec() + 240000
 			while OS.is_process_running(pid) and Time.get_ticks_msec() < deadline:
 				await create_timer(0.05).timeout

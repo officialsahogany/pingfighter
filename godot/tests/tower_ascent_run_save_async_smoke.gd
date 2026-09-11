@@ -55,6 +55,7 @@ func _run() -> void:
 	_verify_active_replacement_and_retry()
 	_verify_empty_noop()
 	_verify_scene_and_timeout()
+	await preload("res://tests/support/tower_combat_capture_queue_fixture.gd").new().run(self)
 	_verify_trigger(production)
 	if _reverse.is_empty(): _measure_trigger(production)
 	await _verify_timeout_quit()

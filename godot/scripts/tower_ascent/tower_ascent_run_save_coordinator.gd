@@ -26,6 +26,43 @@ var _scene: WeakRef
 var _receipts: Dictionary = {}
 var _deleting_run_id := ""
 var _durable_snapshot: Dictionary = {}
+var _combat_capture: RefCounted
+var _combat_capture_frame := -1
+
+
+# Main-thread owner reference only. No export, copy, receipt or worker launch on
+# the accepted-score edge. A process-frame fence also covers physics catch-up
+# and callers that poll repeatedly in the same rendered frame.
+func queue_combat_capture(capture: RefCounted, source_scene: Node) -> bool:
+	if _closing or not _deleting_run_id.is_empty(): return false
+	if _combat_capture != capture: _cancel_combat_capture("combat_capture_replaced")
+	_combat_capture = capture
+	_combat_capture_frame = Engine.get_process_frames()
+	_bind_scene(source_scene)
+	set_process(true)
+	return true
+
+
+func cancel_combat_capture(capture: RefCounted) -> void:
+	if _combat_capture == capture: _cancel_combat_capture("combat_capture_detached")
+
+
+func flush_combat_capture(capture: RefCounted) -> void:
+	if _combat_capture == capture: _flush_combat_capture(true)
+
+
+func _cancel_combat_capture(reason: String) -> void:
+	var capture := _combat_capture
+	_combat_capture = null
+	if capture != null: capture.cancel_deferred_capture(reason)
+
+
+func _flush_combat_capture(for_shutdown: bool = false) -> void:
+	if _combat_capture == null: return
+	if not for_shutdown and Engine.get_process_frames() <= _combat_capture_frame: return
+	var capture := _combat_capture
+	_combat_capture = null # Callback may submit; it cannot cancel itself.
+	capture.capture_deferred()
 
 
 func _ready() -> void:
@@ -74,6 +111,7 @@ func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: N
 	var saved_session := Codec.select_session(session)
 	if saved_session.is_empty() or _has_live_reference(snapshot):
 		return {"accepted": false, "reason": "invalid_handoff", "durable": false}
+	_cancel_combat_capture("combat_capture_superseded")
 	_next_request_id += 1
 	var receipt := _new_receipt("snapshot")
 	_replace_pending({"snapshot": _copy_snapshot(snapshot), "session": saved_session, "id": _next_request_id})
@@ -91,6 +129,9 @@ func request_delete(run_id: String) -> Dictionary:
 		return {"accepted": false, "reason": "writer_busy", "durable": false}
 	if run_id.strip_edges().is_empty() or run_id.length() > Codec.MAX_TEXT_FIELD:
 		return {"accepted": false, "reason": "delete_run_id", "durable": false}
+	# Cancel before queuing the serial generation barrier. Even after deletion
+	# finishes, no retained callback may re-admit the old run.
+	_cancel_combat_capture("combat_capture_deleted")
 	_next_request_id += 1
 	var receipt := _new_receipt("delete")
 	_deleting_run_id = run_id
@@ -154,7 +195,7 @@ func _replace_pending(request: Dictionary) -> void:
 
 
 func is_dirty() -> bool:
-	return _thread != null or not _pending.is_empty()
+	return _combat_capture != null or _thread != null or not _pending.is_empty()
 
 
 func get_generation() -> int:
@@ -164,6 +205,7 @@ func get_generation() -> int:
 func get_status() -> Dictionary:
 	return {"dirty": is_dirty(), "generation": _generation,
 		"pending_count": get_pending_count(), "active_count": get_active_count(),
+		"capture_pending": _combat_capture != null,
 		"accepted_requests": _next_request_id, "last_result": _last_result.duplicate(true),
 		"drain_timed_out": _drain_timed_out, "timeout_logged": _timeout_logged}
 
@@ -190,11 +232,12 @@ func _process(_delta: float) -> void:
 
 func poll() -> void:
 	_reap_completed()
+	_flush_combat_capture()
 	if not _drain_timed_out:
 		if _closing and not _pending.is_empty() and Time.get_ticks_msec() >= _retry_after_msec:
 			_pending_ready = true
 		_start_pending()
-	set_process(_thread != null or _pending_ready or (_closing and is_dirty() and not _drain_timed_out))
+	set_process(_combat_capture != null or _thread != null or _pending_ready or (_closing and is_dirty() and not _drain_timed_out))
 
 
 func _start_pending() -> void:
@@ -257,6 +300,9 @@ func _accept_completion(result: Dictionary) -> void:
 
 func begin_shutdown(timeout_msec: int = DRAIN_TIMEOUT_MSEC) -> void:
 	if _closing: return
+	# Graceful quit may arrive before the next frame. Capture while owners are
+	# alive and admission is open, then use the existing bounded worker drain.
+	_flush_combat_capture(true)
 	_closing = true
 	_drain_timed_out = false
 	_timeout_logged = false
