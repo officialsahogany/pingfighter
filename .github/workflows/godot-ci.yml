@@ -54,6 +54,7 @@ env:
     res://tests/viper_shadow_step_lockon_smoke.gd
     res://tests/short_hitstop_smoke.gd
     res://tests/viper_shadow_step_angled_kick_smoke.gd
+    res://tests/viper_marshal_kick_jetpack_landing_smoke.gd
     res://tests/character_info_chukjisin_haeng_attribution_smoke.gd
     res://tests/character_info_stat_source_attribution_smoke.gd
     res://tests/runtime_perk_debug_grants_smoke.gd

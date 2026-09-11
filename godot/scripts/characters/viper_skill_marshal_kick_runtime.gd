@@ -125,6 +125,11 @@ static func update_kick(runtime: Object, delta: float, player_pos: Vector2, spec
 			spawn_motion_particle(runtime, ViperSkillGeometry.player_center(next_pos, config), "trail", 0.4, -1.0, constants)
 			if return_progress >= 1.0:
 				next_pos = return_target
+				# The return lands on player_floor_y while viper_jetpack_state (the y owner)
+				# was skipped for every handled marshal frame, so a lift left over from a
+				# shadow-step homing rise or thrust stays frozen in offset_y. Land it here,
+				# or the next owned frame restores floor + stale offset (upward teleport).
+				runtime.runtime_action_router.force_viper_jetpack_land(deps)
 				reset_runtime(runtime)
 	runtime.marshal_visual_pos = next_pos
 	result["player_pos"] = next_pos
