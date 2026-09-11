@@ -88,7 +88,9 @@ func _verify_hot_path_source_budget() -> void:
 	var source: String = _read_renderer_source()
 	if source.is_empty():
 		return
-	var hot: String = _get_function_region(source, "_draw_sensor_cooldown_orb")
+	var route: String = _get_function_region(source, "_draw_sensor_cooldown_orb")
+	_expect(route.contains("_draw_sensor_part"), "sensor entry must dispatch production parts")
+	var hot: String = _get_function_region(source, "_draw_sensor_part")
 	if hot.is_empty():
 		return
 	var arc_count: int = _count_occurrences(hot, "canvas.draw_arc(")

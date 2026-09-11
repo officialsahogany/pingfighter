@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const PillarDashOrbBodyRenderer := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
 const PillarDashTokenRenderer := preload("res://scripts/hud/pillar_dash_token_renderer.gd")
 
@@ -55,6 +57,23 @@ func prewarm_caches(orb_radius: float, context: Dictionary = {}) -> void:
 
 
 func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary) -> void:
+	if not RetainedHud.is_active(canvas):
+		_draw_part(canvas, center, orb_radius, t, scale_factor, context, -1)
+		return
+	var base_slot := 70 if str(context.get("orb_liquid_slot_key", "")) == "boss_dash" else 60
+	var atlas := bool(body_renderer.get_state_atlas_selection(int(context.get("tokens", 0)), int(context.get("max_tokens", 1)), context).get("uses_atlas", false))
+	var chrome_key := RetainedHud.project_key(context, ["charge_timer", "charge_progress", "recharge_frames", "flash_timer", "flash_duration", "frame_spin_angle", "dash_divider_anim_progress", "boost_charging_timer", "dash_available_timer", "dash_stun_timer", "boost_fx_host", "orb_liquid_fx_host"])
+	chrome_key.append_array([center, orb_radius, scale_factor])
+	var drawer: Object = context.get("pillar_drawer", null)
+	if drawer != null and drawer.has_method("get_retained_glass_key"):
+		chrome_key.append_array(drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), context.get("frame_texture", null), atlas), _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))))
+	chrome_key.append(ThemeDB.fallback_font)
+	for part in range(7):
+		var key: Array = chrome_key + [context.get("frame_spin_angle", 0.0)] if part == 2 else chrome_key
+		RetainedHud.dispatch(canvas, base_slot + part, Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, context, part], key, part in [1, 3, 5] or (part == 0 and not atlas))
+
+
+func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary, part: int) -> void:
 	if canvas == null:
 		return
 
@@ -86,21 +105,23 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	)
 	var state_atlas_available := bool(atlas_selection.get("uses_atlas", false))
 	var content_radius: float = get_orb_content_radius(radius, frame_texture, state_atlas_available)
-	var state_atlas_drawn := bool(body_renderer.draw(
-		canvas,
-		pillar_drawer,
-		center,
-		radius,
-		frame_width,
-		t,
-		available_tokens,
-		max_tokens,
-		flash_timer,
-		flash_duration,
-		frame_texture,
-		context,
-		content_radius
-	))
+	var state_atlas_drawn := state_atlas_available
+	if part in [-1, 0]:
+		state_atlas_drawn = bool(body_renderer.draw(
+			canvas,
+			pillar_drawer,
+			center,
+			radius,
+			frame_width,
+			t,
+			available_tokens,
+			max_tokens,
+			flash_timer,
+			flash_duration,
+			frame_texture,
+			context,
+			content_radius
+		))
 
 	# FB23-E1: the liquid / sector window used to be
 	# `content_radius * TOKEN_INNER_RADIUS_RATIO`, which stacked the atlas guard
@@ -113,74 +134,80 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var start_angle_offset: float = -PI * 0.5
 	var sector_angle: float = TAU / float(max_tokens)
 
-	if should_draw_token_layers(context, state_atlas_drawn):
-		token_renderer.draw_tokens(
-			canvas,
-			pillar_drawer,
-			center,
-			token_window_radius,
-			max_tokens,
-			available_tokens,
-			charge_progress,
-			t,
-			scale_factor,
-			float(context.get("dash_divider_anim_progress", 1.0)),
-			start_angle_offset,
-			sector_angle,
-			context
-		)
+	if part in [-1, 1]:
+		if should_draw_token_layers(context, state_atlas_drawn):
+			token_renderer.draw_tokens(
+				canvas,
+				pillar_drawer,
+				center,
+				token_window_radius,
+				max_tokens,
+				available_tokens,
+				charge_progress,
+				t,
+				scale_factor,
+				float(context.get("dash_divider_anim_progress", 1.0)),
+				start_angle_offset,
+				sector_angle,
+				context
+			)
 
-	if should_draw_legacy_frame(frame_texture, state_atlas_drawn):
-		var texture: Texture2D = frame_texture
-		var spin_angle: float = _get_frame_spin_angle(context)
-		pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
+	if part in [-1, 2]:
+		if should_draw_legacy_frame(frame_texture, state_atlas_drawn):
+			var texture: Texture2D = frame_texture
+			var spin_angle: float = _get_frame_spin_angle(context)
+			pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
 
-	var glass_rim_color: Color = _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))
-	if static_hud_lod and pillar_drawer.has_method("draw_pillar_orb_glass_lod"):
-		pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, glass_rim_color)
-	else:
-		pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, glass_rim_color)
-	token_renderer.draw_decorative_bell_overlay(
-		canvas,
-		center,
-		inner_radius,
-		context,
-		content_radius if state_atlas_drawn else -1.0
-	)
-	# The rainbow ring + sector + half-ready overlays migrated to the GPU shader
-	# host. When the host is wired into the context
-	# we hand it the current state and skip the legacy CPU draws. The CPU paths
-	# stay as a runtime fallback if the host is absent (e.g. during early boot
-	# frames before deferred add_child lands, or in headless tests).
-	var boost_fx_host: Object = context.get("boost_fx_host", null) as Object
-	var fx_host_owns_boost := _sync_boost_fx_host(boost_fx_host, center, radius, t, scale_factor, context)
-	if not fx_host_owns_boost and _has_boost_charging_visual(context) and not static_hud_lod:
-		_draw_boost_charging_rainbow_ring(canvas, center, radius, t, scale_factor, lod_active)
-
-	if flash_timer > 0.0 and not static_hud_lod:
-		token_renderer.draw_flash(canvas, center, radius, flash_timer / flash_duration, scale_factor, context)
-
-	var ring_phase: float = fmod(t * 0.9, 1.0)
-	var ring_r: float = radius * (0.5 + ring_phase * 0.5)
-	var ring_alpha: float = 0.0 if static_hud_lod else 0.10 * (1.0 - ring_phase)
-	if ring_alpha > 0.01:
-		var ring_color: Color = _get_color(context, "idle_ring_color", Color(1.0, 0.50, 0.40, 1.0))
-		var idle_ring_segments: int = 14 if _is_hud_lod_active(context) else IDLE_RING_SEGMENTS
-		canvas.draw_arc(center, ring_r, 0.0, TAU, idle_ring_segments, Color(ring_color.r, ring_color.g, ring_color.b, ring_alpha), 1.5)
-
-	if bool(context.get("show_count_text", true)):
-		var count_text := "%d/%d" % [available_tokens, max_tokens]
-		var count_font_size: int = int(round(16.0 * scale_factor))
-		if static_hud_lod and pillar_drawer.has_method("draw_pillar_text_centered_lod"):
-			pillar_drawer.draw_pillar_text_centered_lod(canvas, center, count_text, count_font_size, Color.WHITE)
+		var glass_rim_color: Color = _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))
+		if static_hud_lod and pillar_drawer.has_method("draw_pillar_orb_glass_lod"):
+			pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, glass_rim_color)
 		else:
-			pillar_drawer.draw_pillar_text_centered(canvas, center, count_text, count_font_size, Color.WHITE)
-	if bool(context.get("show_half_label", true)) and available_tokens <= 0 and float(context.get("dash_available_timer", 0.0)) <= 0.0 and not bool(context.get("dash_active", false)):
-		var half_alpha: float = 0.50 + 0.30 * sin(t * 8.0)
-		pillar_drawer.draw_pillar_text_centered(canvas, center + Vector2(0.0, radius + 20.0 * scale_factor), "HALF", int(round(10.0 * scale_factor)), Color(0.72, 0.76, 1.0, half_alpha))
-	var dash_block_tint_alpha := get_dash_block_tint_alpha(context)
-	if dash_block_tint_alpha > 0.0:
-		_draw_dash_blocked_tint(canvas, center, content_radius, scale_factor, dash_block_tint_alpha)
+			pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, glass_rim_color)
+		token_renderer.draw_decorative_bell_overlay(
+			canvas,
+			center,
+			inner_radius,
+			context,
+			content_radius if state_atlas_drawn else -1.0
+		)
+	if part in [-1, 3]:
+		# The rainbow ring + sector + half-ready overlays migrated to the GPU shader
+		# host. When the host is wired into the context
+		# we hand it the current state and skip the legacy CPU draws. The CPU paths
+		# stay as a runtime fallback if the host is absent (e.g. during early boot
+		# frames before deferred add_child lands, or in headless tests).
+		var boost_fx_host: Object = context.get("boost_fx_host", null) as Object
+		var fx_host_owns_boost := _sync_boost_fx_host(boost_fx_host, center, radius, t, scale_factor, context)
+		if not fx_host_owns_boost and _has_boost_charging_visual(context) and not static_hud_lod:
+			_draw_boost_charging_rainbow_ring(canvas, center, radius, t, scale_factor, lod_active)
+
+		if flash_timer > 0.0 and not static_hud_lod:
+			token_renderer.draw_flash(canvas, center, radius, flash_timer / flash_duration, scale_factor, context)
+
+		var ring_phase: float = fmod(t * 0.9, 1.0)
+		var ring_r: float = radius * (0.5 + ring_phase * 0.5)
+		var ring_alpha: float = 0.0 if static_hud_lod else 0.10 * (1.0 - ring_phase)
+		if ring_alpha > 0.01:
+			var ring_color: Color = _get_color(context, "idle_ring_color", Color(1.0, 0.50, 0.40, 1.0))
+			var idle_ring_segments: int = 14 if _is_hud_lod_active(context) else IDLE_RING_SEGMENTS
+			canvas.draw_arc(center, ring_r, 0.0, TAU, idle_ring_segments, Color(ring_color.r, ring_color.g, ring_color.b, ring_alpha), 1.5)
+
+	if part in [-1, 4]:
+		if bool(context.get("show_count_text", true)):
+			var count_text := "%d/%d" % [available_tokens, max_tokens]
+			var count_font_size: int = int(round(16.0 * scale_factor))
+			if static_hud_lod and pillar_drawer.has_method("draw_pillar_text_centered_lod"):
+				pillar_drawer.draw_pillar_text_centered_lod(canvas, center, count_text, count_font_size, Color.WHITE)
+			else:
+				pillar_drawer.draw_pillar_text_centered(canvas, center, count_text, count_font_size, Color.WHITE)
+	if part in [-1, 5]:
+		if bool(context.get("show_half_label", true)) and available_tokens <= 0 and float(context.get("dash_available_timer", 0.0)) <= 0.0 and not bool(context.get("dash_active", false)):
+			var half_alpha: float = 0.50 + 0.30 * sin(t * 8.0)
+			pillar_drawer.draw_pillar_text_centered(canvas, center + Vector2(0.0, radius + 20.0 * scale_factor), "HALF", int(round(10.0 * scale_factor)), Color(0.72, 0.76, 1.0, half_alpha))
+	if part in [-1, 6]:
+		var dash_block_tint_alpha := get_dash_block_tint_alpha(context)
+		if dash_block_tint_alpha > 0.0:
+			_draw_dash_blocked_tint(canvas, center, content_radius, scale_factor, dash_block_tint_alpha)
 
 
 func get_dash_block_tint_alpha(context: Dictionary) -> float:

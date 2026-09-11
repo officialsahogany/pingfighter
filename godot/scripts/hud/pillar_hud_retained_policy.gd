@@ -1,0 +1,44 @@
+extends RefCounted
+
+const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
+var _modal: Object = ModalGate.new()
+
+
+# Retained children follow their owner's commands. Keep the original inline
+# ordering whenever a later presentation can cover the pillar, including hints
+# and cutins that do not block physics. The getter must be a passive cache peek.
+func needs_inline(getter: Callable) -> bool:
+	if _modal.should_block_mobile_controls(getter):
+		return true
+	var overlay: Object = getter.call("battle_scene_overlay_frame_controller")
+	if overlay != null and overlay.has_method("has_blocking_activity") and overlay.has_blocking_activity(getter):
+		return true
+	var intro: Object = getter.call("battle_scene_intro_frame_controller")
+	if intro != null and intro.is_ball_spawn_overlay_active(getter):
+		return true
+	for pair in [
+		["scoreboard_state", "is_active"],
+		["round_flow_state", "is_waiting_for_serve"],
+		["tower_ascent_flow_owner", "is_map_overlay_closing"],
+		["smasher_power_smash_state", "is_cutin_active"],
+		["smasher_power_smash_state", "is_drive_cutin_active"],
+		["viper_skill_runtime", "is_cutin_active"],
+		["junior_mika_tutorial_hint", "is_active"],
+		["skill_orb_tooltip_tutorial_hint", "is_active"],
+		["commando_firearm_tutorial_hint", "is_active"],
+		["viper_jetpack_tutorial_hint", "is_active"],
+		["viper_practice_mode", "is_active"],
+		["active_item_use_tutorial_hint", "is_active"],
+		["character_info_tutorial_hint", "is_active"],
+	]:
+		var module: Object = getter.call(pair[0])
+		if module != null and module.has_method(pair[1]) and bool(module.call(pair[1])):
+			return true
+	for key in ["smasher_shield_kiting_state", "smasher_magnum_grip_state", "smasher_plasma_state", "smasher_overdrive_state"]:
+		var module: Object = getter.call(key)
+		if module == null:
+			continue
+		var cutin: Object = module.get("cutin_state")
+		if cutin != null and cutin.is_active():
+			return true
+	return false

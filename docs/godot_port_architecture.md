@@ -5889,3 +5889,19 @@ separate lease prevents either overlapping modal from resuming the other's
 clocks. Retry, continue, actual late durability, flow reset and scene teardown
 release that lease. The private S5 seal drives real controller dispatch through
 Viewport input and tests both orders of overlapping modal closure.
+
+### D1 pillar HUD retained commands (2026-09-12 candidate)
+
+`pillar_hud_retained_host` preallocates ordered CanvasItems at stage resource
+prewarm. `stage1_pillar_ui_renderer` remains the common S1-S7 layout/composition
+owner; gauge/dash/skill-slot renderers submit immutable visual keys and argument
+snapshots. Chrome, sockets, icons and text redraw on key revisions. Liquid,
+cooldown masks, glow and timer feedback keep separate dynamic commands. No
+viewport texture bake or hot-path node allocation is introduced.
+
+`pillar_hud_retained_policy` keeps inline ordering for later modal, hint, cutin,
+spawn and pointer-tooltip presentations. Skipped HUD submission hides retained
+commands and clears detached orb effects; pending FX references belong to each
+canvas. Main-shell timing is finalized after children draw and includes their
+CPU time. See `docs/d1_pillar_retained_candidate_20260912.md` for scope and gates;
+this candidate does not establish the requested live-play performance target.

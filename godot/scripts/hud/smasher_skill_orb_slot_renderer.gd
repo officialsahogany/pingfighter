@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const SmasherSkillOrbCooldownRenderer := preload("res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd")
 const SmasherSkillOrbSocketRenderer := preload("res://scripts/hud/smasher_skill_orb_socket_renderer.gd")
 const SmasherSkillOrbSymbolRenderer := preload("res://scripts/hud/smasher_skill_orb_symbol_renderer.gd")
@@ -44,6 +46,10 @@ func draw(
 	scale_factor: float,
 	context: Dictionary
 ) -> void:
+	if RetainedHud.is_active(canvas) and positions.size() <= 8:
+		_draw_retained(canvas, icon_radius, positions, t, scale_factor, context)
+		return
+	# A non-prepared/oversized fixture retains the original immediate route.
 	var equipped_skills: Array = context.get("equipped_skills", [])
 	var equipped_count: int = min(equipped_skills.size(), positions.size())
 	var socket_overlap: float = float(context.get("socket_overlap", 1.0))
@@ -171,6 +177,10 @@ func _draw_skill_icon_texture(
 	duration_fill_active: bool = false
 ) -> void:
 	canvas.draw_texture_rect(icon_texture, texture_rect, false, modulate)
+	_draw_skill_icon_overlay(canvas, icon_texture, texture_rect, duration_fill_ratio, duration_fill_active)
+
+
+func _draw_skill_icon_overlay(canvas: CanvasItem, icon_texture: Texture2D, texture_rect: Rect2, duration_fill_ratio: float, duration_fill_active: bool) -> void:
 	var overlay_ratio: float = 1.0 - duration_fill_ratio if duration_fill_active else duration_fill_ratio
 	if overlay_ratio <= 0.0:
 		return
@@ -280,3 +290,62 @@ func _get_dictionary(value: Variant) -> Dictionary:
 	if value is Dictionary:
 		return value
 	return {}
+
+
+func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vector2], t: float, sf: float, context: Dictionary) -> void:
+	var equipped: Array = context.get("equipped_skills", [])
+	var count := mini(equipped.size(), positions.size())
+	var overlap := float(context.get("socket_overlap", 1.0))
+	var static_lod := bool(context.get("pillar_hud_static_lod", false))
+	var empty_key: Array = [positions, count, icon_radius, overlap]
+	RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap], empty_key)
+	var now := Time.get_ticks_msec()
+	var gauge := float(context.get("special_gauge", 0.0))
+	var costs: Dictionary = context.get("skill_costs", {})
+	var colors: Dictionary = context.get("skill_colors", {})
+	var icons: Dictionary = context.get("skill_icons", {})
+	var state: Object = context.get("skill_state", null)
+	var cooldowns: Dictionary = context.get("cooldown_seconds", {})
+	var drawer: Object = context.get("pillar_drawer", null)
+	var pools: Dictionary = _get_dictionary(context.get("skill_duration_pool_fill_ratios", {}))
+	for index in range(count):
+		var skill := str(equipped[index])
+		var duration_active := skill == SOUL_SUMMON_ART_ID and bool(context.get("duration_fill_active", false))
+		var pos: Vector2 = positions[index]
+		var color: Color = colors.get(skill, Color.WHITE)
+		var cooldown := _get_cooldown_remaining(state, skill, now, cooldowns, context)
+		var active := gauge >= float(costs.get(skill, 0.0)) and cooldown <= 0.0 and _is_activation_condition_met(skill, context) and not duration_active
+		var elapsed := _update_activation_state(state, skill, active, now)
+		var base := 10 + index * 6
+		if active and elapsed < 400 and not static_lod:
+			RetainedHud.dispatch(canvas, base, Callable(socket_renderer, "draw_activation_flash"), [pos, icon_radius, sf, float(elapsed) / 400.0, color], [], true)
+		var bg := Color(color.r, color.g, color.b, 200.0 / 255.0) if active else Color(color.r / 3.0, color.g / 3.0, color.b / 3.0, 150.0 / 255.0)
+		var border := Color.WHITE if active else Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 180.0 / 255.0)
+		var socket_args: Array = [pos, icon_radius, overlap, bg, border]
+		RetainedHud.dispatch(canvas, base + 1, Callable(socket_renderer, "draw_socket"), socket_args, socket_args)
+		if active:
+			RetainedHud.dispatch(canvas, base + 2, Callable(socket_renderer, "draw_ready_glow"), [pos, icon_radius + overlap * sf, t, float(index) * 0.6, color, static_lod], [pos, icon_radius, overlap, sf, index, color, static_lod], not static_lod)
+		var texture := _resolve_skill_icon_texture(skill, icons)
+		if texture != null:
+			var fill := clampf(float(pools.get(skill, 0.0)), 0.0, 1.0) if skill == SOUL_SUMMON_ART_ID and pools.has(skill) else -1.0
+			var tint: Color
+			if fill >= 0.0:
+				tint = Color.WHITE if duration_active else STOWED_DURATION_ICON_MODULATE
+			else:
+				tint = Color.WHITE if active else Color(0.45, 0.45, 0.45, 0.78)
+			var size := icon_radius * 2.0 + (2.0 + TEXTURE_ORB_EDGE_FILL_EXTRA) * sf
+			var rect := Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size)
+			var icon_args: Array = [texture, rect, tint, -1.0, false]
+			RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
+			if fill >= 0.0:
+				RetainedHud.dispatch(canvas, base + 4, Callable(self, "_draw_skill_icon_overlay"), [texture, rect, fill, duration_active], [], true)
+		else:
+			var symbol_args: Array = [pos, icon_radius, skill, color, active]
+			RetainedHud.dispatch(canvas, base + 3, Callable(symbol_renderer, "draw"), symbol_args, symbol_args)
+		if cooldown > 0.0:
+			RetainedHud.dispatch(canvas, base + 5, Callable(cooldown_renderer, "draw"), [pos, icon_radius + overlap * sf, cooldown, drawer, static_lod], [], true)
+
+
+func _draw_empty_slots(canvas: CanvasItem, positions: Array[Vector2], count: int, radius: float, overlap: float) -> void:
+	for index in range(count, positions.size()):
+		socket_renderer.draw_socket(canvas, positions[index], radius, overlap, Color(40.0 / 255.0, 40.0 / 255.0, 45.0 / 255.0, 180.0 / 255.0), Color(60.0 / 255.0, 60.0 / 255.0, 65.0 / 255.0, 200.0 / 255.0))

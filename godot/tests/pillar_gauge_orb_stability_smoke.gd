@@ -54,20 +54,20 @@ func _init() -> void:
 	)
 	var gauge_source := FileAccess.get_file_as_string("res://scripts/hud/pillar_gauge_orb_renderer.gd")
 	_expect(
-		_function_body(gauge_source, "func draw(").find("draw_pillar_orb_glass_lod") >= 0,
+		_function_body(gauge_source, "func draw(").contains("_draw_part") and _function_body(gauge_source, "func _draw_part(").find("draw_pillar_orb_glass_lod") >= 0,
 		"gauge orb draw should use cheap glass in static HUD LOD"
 	)
 	_expect(
-		_function_body(gauge_source, "func draw(").find("draw_pillar_text_centered_lod") >= 0,
+		_function_body(gauge_source, "func _draw_part(").find("draw_pillar_text_centered_lod") >= 0,
 		"gauge orb draw should use cheap text in static HUD LOD"
 	)
 	var dash_source := FileAccess.get_file_as_string("res://scripts/hud/pillar_dash_orb_renderer.gd")
 	_expect(
-		_function_body(dash_source, "func draw(").find("draw_pillar_orb_glass_lod") >= 0,
+		_function_body(dash_source, "func draw(").contains("_draw_part") and _function_body(dash_source, "func _draw_part(").find("draw_pillar_orb_glass_lod") >= 0,
 		"dash orb draw should use cheap glass in static HUD LOD"
 	)
 	_expect(
-		_function_body(dash_source, "func draw(").find("draw_pillar_text_centered_lod") >= 0,
+		_function_body(dash_source, "func _draw_part(").find("draw_pillar_text_centered_lod") >= 0,
 		"dash orb draw should use cheap text in static HUD LOD"
 	)
 

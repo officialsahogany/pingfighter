@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const Stage1PillarStatusOrbContextBuilder := preload("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
@@ -53,9 +55,6 @@ const COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME := "CommandoFirearmHudRainbowFxHost"
 
 var layout_helper: Object = Stage1PillarUiLayout.new()
 var status_context_builder: Object = Stage1PillarStatusOrbContextBuilder.new()
-var _boost_fx_host_pending: Node = null
-var _orb_liquid_fx_host_pending: Node = null
-var _firearm_rainbow_fx_host_pending: Node = null
 var _gold_text_size_cache: Dictionary = {}
 var _sensor_static_layer_cache: Object = PillarOrbStaticLayerCache.new()
 
@@ -101,6 +100,8 @@ func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2
 func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_seconds: float, context: Dictionary) -> void:
 	if canvas == null:
 		return
+	RetainedHud.preserve_tooltip_order(canvas, game_offset, game_size)
+	RetainedHud.mark_hud_draw(canvas)
 
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var total_start: int = _perf_begin(perf_logger)
@@ -156,7 +157,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	_perf_end(perf_logger, "stage1.pillar_ui.skill_context", sample_start)
 	if active_skill_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
-		active_skill_orb_renderer.draw_underlay(canvas, left_center, orb_radius, scale_factor, skill_orb_context)
+		RetainedHud.dispatch(canvas, 0, Callable(active_skill_orb_renderer, "draw_underlay"), [left_center, orb_radius, scale_factor, skill_orb_context], [active_skill_orb_renderer, left_center, orb_radius, scale_factor] + RetainedHud.project_key(skill_orb_context, ["special_gauge", "skill_state", "skill_cooldown_remaining_ratios", "skill_duration_pool_fill_ratios", "skill_ready_overrides"]))
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_underlay", sample_start)
 
 	# FB23-E1: the orb liquid shader host is shared by the ki gauge and both dash
@@ -182,7 +183,10 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 
 	if active_skill_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
-		active_skill_orb_renderer.draw_orbs(canvas, left_center, orb_radius, time_seconds, scale_factor, skill_orb_context)
+		if active_skill_orb_renderer == skill_orb_renderer:
+			active_skill_orb_renderer.draw_orbs(canvas, left_center, orb_radius, time_seconds, scale_factor, skill_orb_context)
+		else:
+			RetainedHud.dispatch(canvas, 10, Callable(active_skill_orb_renderer, "draw_orbs"), [left_center, orb_radius, time_seconds, scale_factor, skill_orb_context], [], true)
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_orbs", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
@@ -249,10 +253,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		_perf_end(perf_logger, "stage1.pillar_ui.boss_dash", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	if boost_fx_host != null and boost_fx_host.has_method("end_frame"):
-		boost_fx_host.end_frame()
-	if orb_liquid_fx_host != null and orb_liquid_fx_host.has_method("end_frame"):
-		orb_liquid_fx_host.end_frame()
+	RetainedHud.dispatch(canvas, 79, Callable(self, "_finish_orb_fx"), [boost_fx_host, orb_liquid_fx_host], [], true)
 	_perf_end(perf_logger, "stage1.pillar_ui.boost_end", sample_start)
 
 	if commando_firearm_selector_renderer != null and not horn_strawberry_hud_active and not odins_eye_hud_active:
@@ -260,7 +261,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		var firearm_rainbow_fx_host: Node = _get_or_create_firearm_rainbow_fx_host(canvas)
 		if firearm_rainbow_fx_host != null and firearm_rainbow_fx_host.has_method("begin_frame"):
 			firearm_rainbow_fx_host.begin_frame()
-		_draw_commando_firearm_selector(
+		RetainedHud.dispatch(canvas, 77, Callable(self, "_draw_retained_firearm"), [
 			canvas,
 			commando_firearm_selector_renderer,
 			left_center,
@@ -271,9 +272,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 			context,
 			firearm_rainbow_fx_host,
 			time_seconds
-		)
-		if firearm_rainbow_fx_host != null and firearm_rainbow_fx_host.has_method("end_frame"):
-			firearm_rainbow_fx_host.end_frame()
+		], [], true)
 		_perf_end(perf_logger, "stage1.pillar_ui.commando_selector", sample_start)
 	else:
 		sample_start = _perf_begin(perf_logger)
@@ -283,7 +282,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	if combo_renderer != null:
 		sample_start = _perf_begin(perf_logger)
 		var combo_rect: Rect2 = layout_helper.build_combo_rect(left_center, scale_factor, skill_cluster_bounds)
-		combo_renderer.draw_hud(canvas, context.get("combo_state", null), combo_rect, scale_factor)
+		RetainedHud.dispatch(canvas, 78, Callable(combo_renderer, "draw_hud"), [context.get("combo_state", null), combo_rect, scale_factor], [], true)
 		_perf_end(perf_logger, "stage1.pillar_ui.combo", sample_start)
 	_perf_end(perf_logger, "stage1.pillar_ui.total", total_start)
 
@@ -451,6 +450,10 @@ func format_gold_amount(amount: int) -> String:
 
 
 func draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
+	RetainedHud.dispatch(canvas, 80, Callable(self, "_draw_currency_layer"), [game_offset, game_size, context], [game_offset, game_size, ThemeDB.fallback_font] + RetainedHud.project_key(context, ["battle_perf_logger"]))
+
+
+func _draw_currency_layer(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
 	_draw_gold_hud(canvas, game_offset, game_size, context)
 	if bool(context.get("tower_muhon_hud_visible", false)):
 		_draw_muhon_hud(canvas, game_offset, game_size, context)
@@ -602,7 +605,14 @@ func _get_commando_firearm_panel_center(
 	return panel_center
 
 
-func _draw_sensor_cooldown_orb(
+func _draw_sensor_cooldown_orb(canvas: CanvasItem, dash_center: Vector2, orb_radius: float, time_seconds: float, scale_factor: float, sensor_context: Dictionary, hud_lod_scale: float, static_hud_lod: bool = false) -> void:
+	if not _is_sensor_orb_visible(sensor_context):
+		return
+	for part in range(3):
+		RetainedHud.dispatch(canvas, 67 + part, Callable(self, "_draw_sensor_part"), [dash_center, orb_radius, time_seconds, scale_factor, sensor_context, hud_lod_scale, static_hud_lod, part], [dash_center, orb_radius, scale_factor, hud_lod_scale, static_hud_lod, _sensor_static_layer_cache.get_texture(_sensor_bezel_cache_key(maxf(10.0, orb_radius * 0.42), scale_factor))], part != 1)
+
+
+func _draw_sensor_part(
 	canvas: CanvasItem,
 	dash_center: Vector2,
 	orb_radius: float,
@@ -610,7 +620,8 @@ func _draw_sensor_cooldown_orb(
 	scale_factor: float,
 	sensor_context: Dictionary,
 	hud_lod_scale: float,
-	static_hud_lod: bool = false
+	static_hud_lod: bool,
+	part: int
 ) -> void:
 	if canvas == null or not _is_sensor_orb_visible(sensor_context):
 		return
@@ -636,8 +647,9 @@ func _draw_sensor_cooldown_orb(
 	var well_radius: float = radius * 0.60
 
 	# 외곽 글로우(타이트 — 베젤 금속감을 죽이지 않도록). 펄스 알파라 동적 유지.
-	var glow_alpha: float = (0.14 if ready else 0.07) + 0.05 * pulse
-	canvas.draw_circle(center, radius + 5.0 * sf, Color(col_glow.r, col_glow.g, col_glow.b, glow_alpha))
+	if part == 0:
+		var glow_alpha: float = (0.14 if ready else 0.07) + 0.05 * pulse
+		canvas.draw_circle(center, radius + 5.0 * sf, Color(col_glow.r, col_glow.g, col_glow.b, glow_alpha))
 
 	# 정적 베젤 스택(본체/셰이딩/림/리벳/웰)은 (radius, sf)당 픽셀 불변이라 1회
 	# 베이크 후 블릿 1회로 그린다(~15드로 → 1드로). 텍스처 준비 전에는 기존 벡터
@@ -645,16 +657,19 @@ func _draw_sensor_cooldown_orb(
 	# 베이크본은 풀퀄리티 지오메트리 1벌을 LOD 상태와 무관하게 공용한다: 정적
 	# 형상 bake-once는 풀화질이면서 LOD 삭감 즉시드로보다도 싸다(순이익 —
 	# docs/severe_lod_visual_restore_slice_plan.md의 bake 원칙).
-	var bezel_key: String = _sensor_bezel_cache_key(radius, sf)
-	var bezel_texture: Texture2D = _sensor_static_layer_cache.get_texture(bezel_key)
-	if bezel_texture == null and not _sensor_static_layer_cache.is_pending(bezel_key):
-		bezel_texture = _sensor_static_layer_cache.request_build(bezel_key, _build_sensor_bezel_ops(radius, sf))
-	if bezel_texture != null:
-		_sensor_static_layer_cache.draw_centered(canvas, bezel_texture, center)
-	else:
-		_draw_sensor_bezel_vector(canvas, center, radius, sf, frame_arc_segments, lod_active)
+	if part == 1:
+		var bezel_key: String = _sensor_bezel_cache_key(radius, sf)
+		var bezel_texture: Texture2D = _sensor_static_layer_cache.get_texture(bezel_key)
+		if bezel_texture == null and not _sensor_static_layer_cache.is_pending(bezel_key):
+			bezel_texture = _sensor_static_layer_cache.request_build(bezel_key, _build_sensor_bezel_ops(radius, sf))
+		if bezel_texture != null:
+			_sensor_static_layer_cache.draw_centered(canvas, bezel_texture, center)
+		else:
+			_draw_sensor_bezel_vector(canvas, center, radius, sf, frame_arc_segments, lod_active)
 
 	# 쿨다운 진행 아크(2층: 넓은 딤 베이스 + 얇은 브라이트 톱)
+	if part != 2:
+		return
 	var end_angle: float = -PI * 0.5 + TAU * progress
 	if progress > 0.0:
 		canvas.draw_arc(center, well_radius - 1.5 * sf, -PI * 0.5, end_angle, progress_arc_segments, Color(col_gem.r, col_gem.g, col_gem.b, 0.30), max(1.0, 3.2 * sf), true)
@@ -804,76 +819,58 @@ func _get_hud_lod_scale(context: Dictionary) -> float:
 	return BattleRenderQuality.effect_scale(context)
 
 
-# Look up the boost FX host by stable name on the canvas's parent node. If it
-# doesn't exist yet, create one and defer the add_child so the new node lands on
-# the next idle frame. We keep `_boost_fx_host_pending` as a strong reference
-# only during the gap between creation and parent attach so subsequent draws
-# within the same frame don't keep instantiating duplicate hosts.
+# Pending references belong to the canvas, including the deferred-attach gap.
+# A shared renderer must never hand a main-canvas FX host to an intro canvas.
 func _get_or_create_boost_fx_host(canvas: CanvasItem) -> Node:
-	if not (canvas is Node):
-		return null
-	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null(BOOST_FX_HOST_NAME)
-	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
-		_boost_fx_host_pending = null
-		return existing
-	if _boost_fx_host_pending != null and is_instance_valid(_boost_fx_host_pending) and not _boost_fx_host_pending.is_queued_for_deletion():
-		return _boost_fx_host_pending
-	var host: Node = DashTokenBoostFxHost.new()
-	host.name = BOOST_FX_HOST_NAME
-	_boost_fx_host_pending = host
-	parent.call_deferred("add_child", host)
-	return host
+	return _get_or_create_fx_host(canvas, BOOST_FX_HOST_NAME, DashTokenBoostFxHost)
 
 
 # Same lazy-attach pattern as the boost fx host. The orb liquid host renders the
 # ki gauge and both dash orb liquids as one shader quad each, so it is looked up
 # by stable name once per frame and shared across all three call sites.
 func _get_or_create_orb_liquid_fx_host(canvas: CanvasItem) -> Node:
-	if not (canvas is Node):
-		return null
-	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null(ORB_LIQUID_FX_HOST_NAME)
-	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
-		_orb_liquid_fx_host_pending = null
-		return existing
-	if _orb_liquid_fx_host_pending != null and is_instance_valid(_orb_liquid_fx_host_pending) and not _orb_liquid_fx_host_pending.is_queued_for_deletion():
-		return _orb_liquid_fx_host_pending
-	var host: Node = PillarOrbLiquidFxHost.new()
-	host.name = ORB_LIQUID_FX_HOST_NAME
-	_orb_liquid_fx_host_pending = host
-	parent.call_deferred("add_child", host)
-	return host
+	return _get_or_create_fx_host(canvas, ORB_LIQUID_FX_HOST_NAME, PillarOrbLiquidFxHost)
 
 
-# Same lazy-attach pattern as the boost fx host: look up the rainbow border
-# host by stable name on the canvas's parent, create one if missing, and keep
-# a pending strong ref between creation and the deferred add_child so a second
-# call in the same frame doesn't spawn a duplicate host.
 func _get_or_create_firearm_rainbow_fx_host(canvas: CanvasItem) -> Node:
-	if not (canvas is Node):
+	return _get_or_create_fx_host(canvas, COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME, CommandoFirearmHudRainbowFxHost)
+
+
+func _find_fx_host(canvas: CanvasItem, host_name: String) -> Node:
+	if canvas == null:
 		return null
-	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null(COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME)
+	var existing := canvas.get_node_or_null(host_name)
 	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
-		_firearm_rainbow_fx_host_pending = null
 		return existing
-	if _firearm_rainbow_fx_host_pending != null and is_instance_valid(_firearm_rainbow_fx_host_pending) and not _firearm_rainbow_fx_host_pending.is_queued_for_deletion():
-		return _firearm_rainbow_fx_host_pending
-	var host: Node = CommandoFirearmHudRainbowFxHost.new()
-	host.name = COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME
-	_firearm_rainbow_fx_host_pending = host
-	parent.call_deferred("add_child", host)
+	var pending: WeakRef = canvas.get_meta(host_name) if canvas.has_meta(host_name) else null
+	return pending.get_ref() as Node if pending != null else null
+
+
+func _get_or_create_fx_host(canvas: CanvasItem, host_name: String, script: Script) -> Node:
+	if canvas == null:
+		return null
+	var existing := _find_fx_host(canvas, host_name)
+	if existing != null:
+		return existing
+	var host: Node = script.new()
+	host.name = host_name
+	canvas.set_meta(host_name, weakref(host))
+	_attach_fx_host.call_deferred(weakref(canvas), host)
 	return host
+
+
+func _attach_fx_host(canvas_ref: WeakRef, host: Node) -> void:
+	if not is_instance_valid(host):
+		return
+	var canvas: Node = canvas_ref.get_ref()
+	if canvas == null or canvas.is_queued_for_deletion():
+		host.free()
+		return
+	canvas.add_child(host)
 
 
 func _hide_firearm_rainbow_fx_host(canvas: CanvasItem) -> void:
-	var host: Node = null
-	if canvas is Node:
-		var parent: Node = canvas as Node
-		host = parent.get_node_or_null(COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME)
-	if host == null and _firearm_rainbow_fx_host_pending != null and is_instance_valid(_firearm_rainbow_fx_host_pending):
-		host = _firearm_rainbow_fx_host_pending
+	var host := _find_fx_host(canvas, COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME)
 	if host != null and is_instance_valid(host) and not host.is_queued_for_deletion() and host.has_method("set_active"):
 		host.set_active(false)
 
@@ -887,3 +884,21 @@ func _perf_begin(perf_logger: Object) -> int:
 func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
 	if perf_logger != null and perf_logger.has_method("finish_sample"):
 		perf_logger.finish_sample(label, start_usec)
+
+
+func prepare_retained_hud(canvas: CanvasItem) -> void:
+	var host := RetainedHud.prepare(canvas)
+	host.fx_refs.assign([weakref(_get_or_create_boost_fx_host(canvas)), weakref(_get_or_create_orb_liquid_fx_host(canvas)), weakref(_get_or_create_firearm_rainbow_fx_host(canvas))])
+
+
+func _finish_orb_fx(_canvas: CanvasItem, boost: Node, liquid: Node) -> void:
+	if is_instance_valid(boost):
+		boost.end_frame()
+	if is_instance_valid(liquid):
+		liquid.end_frame()
+
+
+func _draw_retained_firearm(canvas: CanvasItem, _source_canvas: CanvasItem, renderer: Object, center: Vector2, radius: float, sf: float, skill_renderer: Object, skill_context: Dictionary, context: Dictionary, fx: Node, t: float) -> void:
+	_draw_commando_firearm_selector(canvas, renderer, center, radius, sf, skill_renderer, skill_context, context, fx, t)
+	if is_instance_valid(fx):
+		fx.end_frame()

@@ -1,5 +1,7 @@
 extends Node2D
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
@@ -270,6 +272,7 @@ func _process(delta: float) -> void:
 	var perf_logger: Object = _get_perf_logger()
 	_record_perf_value(perf_logger, "process.shell.delta", int(delta * 1000000.0))
 	var shell_start: int = _perf_begin(perf_logger)
+	RetainedHud.begin_scene_frame(self, Callable(self, "_get_cached_module"))
 	var sample_start: int = _perf_begin(perf_logger)
 	var frame_ready := bool(_boot_frame_preparation.step(gameplay_modules))
 	_perf_end(perf_logger, "process.shell.boot_frame_preparation", sample_start)
@@ -537,6 +540,8 @@ func _perf_begin(perf_logger: Object) -> int:
 
 
 func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if label == "draw.shell.total" and RetainedHud.defer_shell_sample(self, perf_logger, start_usec):
+		return
 	if perf_logger != null and perf_logger.has_method("finish_sample"):
 		perf_logger.finish_sample(label, start_usec)
 

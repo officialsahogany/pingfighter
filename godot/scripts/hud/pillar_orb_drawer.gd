@@ -67,6 +67,10 @@ func prewarm_static_layers_step() -> bool:
 	return bool(chrome_drawer.prewarm_static_layers_step())
 
 
+func get_retained_glass_key(radius: float, rim_color: Color) -> Array:
+	return [chrome_drawer._static_layer_cache.get_texture(chrome_drawer._glass_cache_key(radius, rim_color))]
+
+
 func draw_rotating_orb_frame_texture(
 	canvas: CanvasItem,
 	texture: Texture2D,

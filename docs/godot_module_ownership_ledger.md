@@ -12546,3 +12546,18 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `tower_combat_save_input_fixture` extends the existing S5 private-process seal
   with production input dispatch, an always-blocking RED control, real timer
   effects, both overlap close orders, teardown/reset and resume-safety evidence.
+
+### D1 pillar HUD retained commands (2026-09-12 candidate)
+
+- `scripts/hud/pillar_hud_retained_host.gd`, `pillar_hud_retained_layer.gd`:
+  fixed ordered pool, immutable revisions, redraw counters, skip-frame cleanup,
+  aggregate shell CPU accounting and the immediate reverse route.
+- `pillar_hud_retained_policy.gd`: cached-module presentation policy for retaining
+  normal battle HUD while preserving inline modal/cutin/tooltip ordering.
+- `stage1_pillar_ui_renderer.gd`: common composition and canvas-local FX ownership;
+  gauge/dash/skill-slot renderers own static/dynamic command separation.
+- `battle_boot_resource_prewarm_controller.gd`: pool preparation at stage entry;
+  `battle_scene_shell.gd`: policy dispatch and inclusive timing only.
+- `tests/pillar_hud_retained_smoke.gd`, `tools/pillar_hud_retained_visual_qa.gd`:
+  state mutation, N-frame redraw, same-frame hide, reverse, exact pixels and CPU
+  accounting. Guarded windowed wrapper and candidate report own the evidence.

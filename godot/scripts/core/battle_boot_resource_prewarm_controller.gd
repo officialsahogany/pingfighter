@@ -564,6 +564,9 @@ func _run_stage_runtime_prewarm_step(
 ) -> bool:
 	match step_index:
 		0:
+			var pillar_ui: Object = _get_module(module_getter, "stage1_pillar_ui_renderer")
+			if owner is CanvasItem and pillar_ui != null:
+				pillar_ui.prepare_retained_hud(owner)
 			var weather_renderer: Object = _get_module(module_getter, "weather_event_renderer")
 			if weather_renderer != null and weather_renderer.has_method("prewarm_assets_step"):
 				return bool(weather_renderer.prewarm_assets_step())
