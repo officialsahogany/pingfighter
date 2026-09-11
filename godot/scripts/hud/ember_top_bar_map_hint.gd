@@ -5,7 +5,14 @@ extends RefCounted
 # 이전 좌측 필러 중단 힌트는 제거됨).
 #
 # 규약
-# - 표시 전용 힌트다. M 키 지도 개폐는 battle_tower_map_overlay_input_router 가 소유한다.
+# - 표시 + 클릭 진입점. M 키와 힌트 클릭(press-arm → release-open) 둘 다
+#   battle_tower_map_overlay_input_router 가 소유한다. 이 모듈은 마지막으로 그린
+#   히트 사각만 발행한다(get_hit_rect) — 그린 자리와 클릭 자리가 한 레이아웃에서
+#   나오므로 갈라질 수 없다(GRT-022 자매). 호스트 가시성 게이트는
+#   scoreboard_renderer.get_map_hint_hit_rect 가 얹는다.
+# - 호버/프레스: UI-001. 호버 = 아이콘 둘레 따뜻한 빛(불씨 halo 조각 2겹, 사각 테두리
+#   없음 — UI-008) + 아이콘 밝기 리프트 + 키캡 테 밝힘. 프레스 = 빛이 조이고 아이콘이
+#   한 px 내려앉는다. 두 플래그는 리테인드 상태 키에 실린다(GRT-020).
 # - 좌표계는 띠 크롬(ember_top_bar_chrome.build_layout)의 화면 좌표·`scale` 을 그대로 쓴다.
 #   명판이 안 보이는 해상도(letterbox 부족)나 왼쪽 HUD 사각과 겹치면 통째로 숨긴다 —
 #   잘라 그리지 않는다(GRT-021 자매).
@@ -14,11 +21,15 @@ extends RefCounted
 #   256px 아이콘을 40px 대로 줄이면 점선 행로가 깨지므로 CanvasTexture 자체 필터를
 #   LINEAR_WITH_MIPMAPS 로 못 박는다(runtime_perk_icon_renderer 와 같은 기법).
 # - GRT-063: 부트 소유자 = battle_boot_resource_prewarm_controller.prewarm_runtime_perk_overlay_assets_step
-#   (불씨 조각 사다리 바로 뒤). 소유자가 없으면 힌트는 조용히 안 그려진다.
+#   (불씨 조각 사다리 바로 뒤 — 호버 빛이 쓰는 halo 조각도 그 사다리가 굽는다).
+#   소유자가 없으면 힌트는 조용히 안 그려진다.
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
+)
+const EmberPresentationTextureCache := preload(
+	"res://scripts/hud/ember_presentation_texture_cache.gd"
 )
 
 # 수용된 imagegen 두루마리 지도 아이콘(docs/tower_map_iconography_report.md, 소비자 0 이던 것).
@@ -39,12 +50,35 @@ const SCREEN_EDGE_SOURCE_MARGIN := 16.0
 const KEYCAP_SHADOW := Color(0.0, 0.0, 0.0, 0.62)
 const KEYCAP_FILL := Color(0.075, 0.048, 0.032, 0.94)
 const KEYCAP_BORDER := Color(0.76, 0.56, 0.22, 0.96)
+const KEYCAP_BORDER_HOVER := Color(1.0, 0.82, 0.40, 1.0)
 const KEYCAP_TEXT := Color(0.98, 0.90, 0.68, 1.0)
 const KEYCAP_TEXT_OUTLINE := Color(0.02, 0.012, 0.008, 0.88)
+
+# 호버 빛: 불씨 halo 조각(흰 알파 마스크)을 금빛으로 틴트해 아이콘 뒤에 두 겹 깐다.
+# 바깥 겹은 넓고 옅게(둘레가 은은히 빛남), 안쪽 겹은 실루엣 바로 뒤를 채운다.
+# halo 조각의 밝은 띠 피크는 반지름 0.34(쿼드 반폭 기준)라 바깥 겹 2.6배 = 피크가
+# 아이콘 가장자리(0.44 아이콘)에 앉고 0.85 아이콘 안에서 사그라든다 — 명판(0.9+ 아이콘
+# 거리)에는 닿지 않는다.
+const GLOW_TOP := Color(1.0, 0.90, 0.58)
+const GLOW_BOTTOM := Color(1.0, 0.72, 0.30)
+const GLOW_OUTER_SCALE_HOVER := 2.6
+const GLOW_INNER_SCALE_HOVER := 1.9
+const GLOW_OUTER_SCALE_PRESSED := 2.3
+const GLOW_INNER_SCALE_PRESSED := 1.7
+const GLOW_OUTER_ALPHA_HOVER := 0.55
+const GLOW_INNER_ALPHA_HOVER := 0.60
+const GLOW_OUTER_ALPHA_PRESSED := 0.70
+const GLOW_INNER_ALPHA_PRESSED := 0.78
+const ICON_MODULATE_IDLE := Color(1.0, 1.0, 1.0, 1.0)
+const ICON_MODULATE_HOVER := Color(1.14, 1.10, 1.02, 1.0)
+const ICON_MODULATE_PRESSED := Color(1.06, 1.00, 0.90, 1.0)
+const PRESSED_SOURCE_DROP := 3.0
 
 static var _texture: Texture2D = null
 static var _prewarm_attempted := false
 static var _keycap_style: StyleBoxFlat = null
+# 마지막 draw 가 발행한 클릭 사각(화면 좌표). 숨김/미준비 프레임은 빈 사각.
+static var _hit_rect := Rect2()
 
 
 # 부트 사다리 한 스텝. 256px 아이콘 한 장이라 한 스텝에 끝난다. true = 준비 완료(또는
@@ -93,6 +127,16 @@ static func reset_cache_for_test() -> void:
 	_texture = null
 	_prewarm_attempted = false
 	_keycap_style = null
+	_hit_rect = Rect2()
+
+
+# 마지막 draw 가 실제로 그린 힌트(아이콘 + 키캡)의 화면 사각. 빈 사각 = 지금 안 보임.
+static func get_hit_rect() -> Rect2:
+	return _hit_rect
+
+
+static func clear_hit_rect() -> void:
+	_hit_rect = Rect2()
 
 
 # 힌트가 그려질 조건: 탑 수직 슬라이스(M 지도)가 켜져 있고 아이콘이 준비돼 있다.
@@ -144,17 +188,63 @@ static func build_layout(chrome: Dictionary, hud_rects: Dictionary = {}) -> Dict
 
 
 # 반환값 = 발행한 드로우 수(0 = 숨김/미준비). 리테인드 호스트 안에서만 불린다.
-static func draw(canvas: Object, chrome: Dictionary, hud_rects: Dictionary = {}) -> int:
+# hover/pressed 는 scoreboard_renderer 가 포인터로 판정해 stakes 로 넘긴다.
+static func draw(
+	canvas: Object,
+	chrome: Dictionary,
+	hud_rects: Dictionary = {},
+	hover: bool = false,
+	pressed: bool = false
+) -> int:
+	_hit_rect = Rect2()
 	if canvas == null or not is_enabled():
 		return 0
 	var layout: Dictionary = build_layout(chrome, hud_rects)
 	if layout.is_empty():
 		return 0
+	_hit_rect = layout.bounds
+	var scale: float = float(layout.scale)
+	var icon_rect: Rect2 = layout.icon_rect
 	var draw_count := 0
-	canvas.draw_texture_rect(_texture, layout.icon_rect, false)
+	if hover or pressed:
+		draw_count += _draw_hover_glow(canvas, icon_rect, pressed)
+	var modulate: Color = ICON_MODULATE_IDLE
+	var drawn_icon: Rect2 = icon_rect
+	if pressed:
+		modulate = ICON_MODULATE_PRESSED
+		drawn_icon = Rect2(icon_rect.position + Vector2(0.0, PRESSED_SOURCE_DROP * scale), icon_rect.size)
+	elif hover:
+		modulate = ICON_MODULATE_HOVER
+	canvas.draw_texture_rect(_texture, drawn_icon, false, modulate)
 	draw_count += 1
-	draw_count += _draw_keycap(canvas, layout.keycap_rect, float(layout.scale), int(layout.font_size))
+	draw_count += _draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed)
 	return draw_count
+
+
+# 아이콘 둘레의 따뜻한 빛. 조각이 아직 없으면(부트 사다리 전) 빛만 생략한다 — 폴백 원/선 없음.
+static func _draw_hover_glow(canvas: Object, icon_rect: Rect2, pressed: bool) -> int:
+	var halo: Texture2D = EmberPresentationTextureCache.get_texture(EmberPresentationTextureCache.PIECE_HALO)
+	if halo == null or not canvas.has_method("draw_primitive"):
+		return 0
+	var center: Vector2 = icon_rect.get_center()
+	var outer_scale: float = GLOW_OUTER_SCALE_PRESSED if pressed else GLOW_OUTER_SCALE_HOVER
+	var inner_scale: float = GLOW_INNER_SCALE_PRESSED if pressed else GLOW_INNER_SCALE_HOVER
+	var outer_alpha: float = GLOW_OUTER_ALPHA_PRESSED if pressed else GLOW_OUTER_ALPHA_HOVER
+	var inner_alpha: float = GLOW_INNER_ALPHA_PRESSED if pressed else GLOW_INNER_ALPHA_HOVER
+	var drawn := 0
+	if EmberPresentationTextureCache.draw_quad(
+		canvas, halo, center, icon_rect.size * outer_scale, 0.0,
+		Color(GLOW_TOP.r, GLOW_TOP.g, GLOW_TOP.b, outer_alpha),
+		Color(GLOW_BOTTOM.r, GLOW_BOTTOM.g, GLOW_BOTTOM.b, outer_alpha * 0.85)
+	):
+		drawn += 1
+	if EmberPresentationTextureCache.draw_quad(
+		canvas, halo, center, icon_rect.size * inner_scale, 0.0,
+		Color(GLOW_TOP.r, GLOW_TOP.g, GLOW_TOP.b, inner_alpha),
+		Color(GLOW_BOTTOM.r, GLOW_BOTTOM.g, GLOW_BOTTOM.b, inner_alpha)
+	):
+		drawn += 1
+	return drawn
 
 
 static func _glyph_width(font_size: int) -> float:
@@ -164,9 +254,10 @@ static func _glyph_width(font_size: int) -> float:
 	return font.get_string_size(KEY_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 
 
-static func _draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int) -> int:
+static func _draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int, lit: bool = false) -> int:
 	var draw_count := 0
 	var shadow_drop: float = maxf(1.0, round(3.0 * scale))
+	var border_color: Color = KEYCAP_BORDER_HOVER if lit else KEYCAP_BORDER
 	if _keycap_style != null and canvas.has_method("draw_style_box"):
 		var radius: int = maxi(2, int(round(rect.size.y * 0.24)))
 		var border: int = maxi(1, int(round(3.4 * scale)))
@@ -177,13 +268,13 @@ static func _draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: i
 		_keycap_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
 		canvas.draw_style_box(_keycap_style, Rect2(rect.position + Vector2(0.0, shadow_drop), rect.size))
 		_keycap_style.bg_color = KEYCAP_FILL
-		_keycap_style.border_color = KEYCAP_BORDER
+		_keycap_style.border_color = border_color
 		canvas.draw_style_box(_keycap_style, rect)
 		draw_count += 2
 	else:
 		canvas.draw_rect(Rect2(rect.position + Vector2(0.0, shadow_drop), rect.size), KEYCAP_SHADOW, true)
 		canvas.draw_rect(rect, KEYCAP_FILL, true)
-		canvas.draw_rect(rect, KEYCAP_BORDER, false, maxf(1.0, 3.4 * scale))
+		canvas.draw_rect(rect, border_color, false, maxf(1.0, 3.4 * scale))
 		draw_count += 3
 	var font: Font = ThemeDB.fallback_font
 	if font == null:

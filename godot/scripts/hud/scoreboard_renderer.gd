@@ -15,6 +15,9 @@ var top_mini_renderer: Object = ScoreboardTopMiniRenderer.new()
 var _top_mini_host_pending: Node = null
 var _top_mini_external_visible := true
 var _top_mini_presentation_visible := true
+# "지도 M" 힌트 포인터 시임(스모크/시각 QA 전용): null 이면 실제 뷰포트 마우스를 읽는다.
+var debug_map_hint_pointer_override: Variant = null
+var debug_map_hint_pressed_override := false
 
 
 func draw_top_mini(
@@ -40,6 +43,12 @@ func draw_top_mini(
 	_apply_top_mini_host_visibility(canvas, effective_visible)
 	if not effective_visible:
 		return
+	# "지도 M" 힌트 호버/프레스는 지난 draw 가 발행한 히트 사각 × 현재 포인터로 판정해
+	# stakes 에 싣는다(리테인드 키에도 실려 호버 진입/이탈 프레임에 한 번씩 다시 그린다).
+	if bool(stakes.get("ember_mode", false)):
+		var pointer: Dictionary = _resolve_map_hint_pointer(canvas)
+		stakes["map_hint_hover"] = bool(pointer.hover)
+		stakes["map_hint_pressed"] = bool(pointer.pressed)
 	# 정상 상태의 미니 스코어보드는 픽셀 불변이므로 리테인드 자식 호스트에
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
@@ -91,6 +100,30 @@ func draw_top_mini(
 		quality_scale,
 		stakes
 	)
+
+
+# 입력 라우터용: 지금 화면에 보이는 "지도 M" 힌트의 클릭 사각(화면 좌표). 호스트가
+# 꺼져 있으면(모달/보상/전환) 빈 사각 — 안 보이는 힌트는 클릭되지 않는다.
+func get_map_hint_hit_rect() -> Rect2:
+	if not (_top_mini_external_visible and _top_mini_presentation_visible):
+		return Rect2()
+	return EmberTopBarMapHint.get_hit_rect()
+
+
+func _resolve_map_hint_pointer(canvas: Object) -> Dictionary:
+	var rect: Rect2 = get_map_hint_hit_rect()
+	if not rect.has_area():
+		return {"hover": false, "pressed": false}
+	var position: Vector2
+	if debug_map_hint_pointer_override is Vector2:
+		position = debug_map_hint_pointer_override
+	elif canvas is CanvasItem and (canvas as CanvasItem).is_inside_tree():
+		position = (canvas as CanvasItem).get_global_mouse_position()
+	else:
+		return {"hover": false, "pressed": false}
+	var hover: bool = rect.has_point(position)
+	var pressed: bool = hover and (debug_map_hint_pressed_override or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+	return {"hover": hover, "pressed": pressed}
 
 
 func set_top_mini_visible(owner: Object, value: bool) -> void:
@@ -153,6 +186,7 @@ func _build_top_mini_state_key(
 		legacy_ready,
 		chrome_ready, bool(chrome.get("left_plaque_visible", false)), bool(chrome.get("right_plaque_visible", false)),
 		EmberTopBarMapHint.is_enabled(),
+		bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false)),
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),
 		currency.get("top_bar_currency_divider_x", 0.0),

@@ -65,6 +65,8 @@ func draw(
 	last_ember_row_draw_count = 0
 	last_top_bar_draw_count = 0
 	last_map_hint_draw_count = 0
+	# 이 draw 가 힌트를 안 그리면 클릭 사각도 사라져야 한다(모드 전환·띠 없음).
+	EmberTopBarMapHint.clear_hit_rect()
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -90,7 +92,10 @@ func draw(
 		if bool(chrome.left_plaque_visible) and currency_renderer != null:
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
-		last_map_hint_draw_count = EmberTopBarMapHint.draw(canvas, chrome, stakes.get("top_bar_hud_rects", {}))
+		last_map_hint_draw_count = EmberTopBarMapHint.draw(
+			canvas, chrome, stakes.get("top_bar_hud_rects", {}),
+			bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false))
+		)
 	if bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})
 		if not chrome.is_empty():
