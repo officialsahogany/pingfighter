@@ -112,7 +112,8 @@ func _verify_stage_renderers_use_commando_avoidance() -> void:
 	for path in renderer_paths:
 		var source := FileAccess.get_file_as_string(path)
 		_expect(source.find("commando_firearm_panel_rect") >= 0, "%s should read the Commando firearm panel rect" % path)
-		_expect(source.find("BossSkillCardHudSpec.resolve_stack_start_y") >= 0, "%s should use the shared avoidant stack layout" % path)
+		var shared_layout := "BossSkillCardHudSpec.resolve_stack_start_y" if path.contains("/stage2/") else "BossSkillCardHudSpec.resolve_tray_stack_start_y"
+		_expect(source.find(shared_layout) >= 0, "%s should use the shared avoidant stack layout" % path)
 	var scene_drawer_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 	_expect(scene_drawer_source.find("build_commando_firearm_panel_state_for_boss_hud") >= 0, "Stage 1 pillar HUD scene drawer should expose the firearm panel rect builder")
 	_expect(scene_drawer_source.find("context[\"commando_firearm_panel_rect\"]") >= 0, "post-active HUD pass should seed the firearm panel rect into the draw context")

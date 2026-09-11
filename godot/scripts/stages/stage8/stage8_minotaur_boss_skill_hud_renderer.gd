@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+
 # Stage 8 미노타우로스 boss skill-card HUD (Slice 1 THIN STUB).
 # The minotaur has NO skill card yet — the earthquake card lands in Slice 5.
 # This owner preserves the public surface the stage8 pillar_scene_drawer calls
@@ -24,6 +26,8 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if not Tray.prewarm_step():
+		return false
 	# No stage8 skillcard textures exist yet — complete immediately (no-op).
 	if _prewarmed:
 		return true
@@ -58,6 +62,7 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 8:
 		return
 	var layout := build_card_layout(context)
+	Tray.draw_stack(canvas, context, BossSkillCardHudSpec.get_stack_rect(layout.get("rects", [])))
 	if layout.is_empty():
 		return
 

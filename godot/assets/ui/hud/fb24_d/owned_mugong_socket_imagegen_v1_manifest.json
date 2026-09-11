@@ -1,0 +1,70 @@
+{
+  "asset_id": "owned_mugong_socket_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback24_d",
+    "status": "approved_rev1_wired"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback24_d/d1_owned_socket_v1_source.png",
+    "candidate_size": [
+      1254,
+      1254
+    ],
+    "candidate_sha256": "06c3f86e96ef9e62b4a5baa4818c0f525cfb61dfcf8d11ee066d3739062bdc09",
+    "crop_xyxy": [
+      188,
+      188,
+      1066,
+      1066
+    ],
+    "trim_bbox_xyxy": [
+      0,
+      0,
+      878,
+      878
+    ]
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png",
+    "size": [
+      894,
+      894
+    ],
+    "sha256": "b1fc1849e10e8db5bef66c0d78686f7de83489ad376c307da61c801a64cef24d"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "source_origin": [
+      180,
+      180
+    ],
+    "source_rects": {},
+    "alpha_bbox_xyxy": [
+      8,
+      8,
+      886,
+      886
+    ],
+    "runtime_scale": "uniform contain; reward filled-cell badge plate reused at 0.9 cell width"
+  },
+  "alpha_preparation": {
+    "opaque_threshold": 240,
+    "discard_below": 32,
+    "component": "largest 4-connected",
+    "padding": 8
+  },
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

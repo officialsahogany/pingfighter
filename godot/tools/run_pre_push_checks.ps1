@@ -50,6 +50,7 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 # add/remove a focused smoke, edit BOTH.
 $focusedSmoke = @(
     "res://tests/release_parser_compatibility_smoke.gd",
+    "res://tests/fb24_d_chrome_smoke.gd",
     "res://tests/character_info_passive_ui_retire_smoke.gd",
     "res://tests/viper_shadow_step_lockon_smoke.gd",
     "res://tests/short_hitstop_smoke.gd",

@@ -1,0 +1,83 @@
+{
+  "asset_id": "reward_upgrade_socket_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback24_d",
+    "status": "approved_rev1_wired"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback24_d/d3_reward_socket_v1_source.png",
+    "candidate_size": [
+      1254,
+      1254
+    ],
+    "candidate_sha256": "d0d06aa0394f3307f23880cd465fa3d3fd2f21a98258d2923dc14de3ac4de34a",
+    "crop_xyxy": [
+      0,
+      0,
+      1254,
+      1254
+    ],
+    "trim_bbox_xyxy": [
+      230,
+      179,
+      1023,
+      1087
+    ]
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png",
+    "size": [
+      809,
+      924
+    ],
+    "sha256": "c7ebc49e9d558eb26cdff3a84eb0a7897814ebc5a5ae0811ce0fde8eaf7e2e19"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "source_origin": [
+      222,
+      171
+    ],
+    "source_rects": {
+      "badge_plate": [
+        229,
+        735,
+        347,
+        105
+      ],
+      "badge_safe": [
+        285,
+        759,
+        238,
+        56
+      ]
+    },
+    "alpha_bbox_xyxy": [
+      8,
+      8,
+      801,
+      916
+    ],
+    "runtime_scale": "uniform contain; reward filled-cell badge plate reused at 0.9 cell width"
+  },
+  "alpha_preparation": {
+    "opaque_threshold": 240,
+    "discard_below": 32,
+    "component": "largest 4-connected",
+    "padding": 8
+  },
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

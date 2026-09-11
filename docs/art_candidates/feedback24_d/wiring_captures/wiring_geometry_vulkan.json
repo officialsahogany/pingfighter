@@ -1,0 +1,144 @@
+[
+	{
+		"case": "pillar_0",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 526.8), S: (180.0, 189.0)]",
+		"tray": "[P: (113.5933, 471.0), S: (250.2, 302.4)]"
+	},
+	{
+		"case": "pillar_1",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 460.8), S: (180.0, 321.0)]",
+		"tray": "[P: (113.5933, 405.0), S: (250.2, 434.4)]"
+	},
+	{
+		"case": "pillar_2",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 526.8), S: (180.0, 189.0)]",
+		"tray": "[P: (113.5933, 471.0), S: (250.2, 302.4)]"
+	},
+	{
+		"case": "pillar_3",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 460.8), S: (180.0, 321.0)]",
+		"tray": "[P: (113.5933, 405.0), S: (250.2, 434.4)]"
+	},
+	{
+		"case": "pillar_4",
+		"resolution": "(1456.0, 1086.0)",
+		"stack": "[P: (69.95999, 498.04), S: (84.0, 88.99997)]",
+		"tray": "[P: (53.57999, 472.0), S: (116.76, 141.92)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ko",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ko",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "en",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "en",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "zh",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "zh",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ja",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ja",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "es",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "es",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "pt-BR",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "pt-BR",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ru",
+		"panel_minimum": "(460.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(460.0, 220.0)"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ru",
+		"panel_minimum": "(800.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223371802443511939>",
+		"panel_size": "(800.0, 220.0)"
+	}
+]

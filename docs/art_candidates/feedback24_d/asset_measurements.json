@@ -1,0 +1,147 @@
+[
+  {
+    "file": "boss_skill_card_tray_imagegen_v1.png",
+    "size": [
+      761,
+      1354
+    ],
+    "alpha_bbox": [
+      8,
+      8,
+      753,
+      1346
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "center_alpha": 255,
+    "checks": {
+      "corners_transparent": true,
+      "center_opaque": true,
+      "padded_bbox": true
+    },
+    "transparent_pixels": 221635,
+    "opaque_pixels": 802399,
+    "sha256": "2299c95a1b9823697e1b52c074abcae505e4555e20872aa995ec9e777e8bb9c8",
+    "bytes": 1276065
+  },
+  {
+    "file": "confirm_dialog_panel_imagegen_v1.png",
+    "size": [
+      2079,
+      563
+    ],
+    "alpha_bbox": [
+      8,
+      8,
+      2071,
+      555
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "center_alpha": 255,
+    "checks": {
+      "corners_transparent": true,
+      "center_opaque": true,
+      "padded_bbox": true
+    },
+    "transparent_pixels": 89412,
+    "opaque_pixels": 1070478,
+    "sha256": "02dd133ea4dee1517435e909a1ab844cf24da6686fc3d106c91bad30a26fa48c",
+    "bytes": 1448463
+  },
+  {
+    "file": "owned_mugong_socket_imagegen_v1.png",
+    "size": [
+      894,
+      894
+    ],
+    "alpha_bbox": [
+      8,
+      8,
+      886,
+      886
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "center_alpha": 255,
+    "checks": {
+      "corners_transparent": true,
+      "center_opaque": true,
+      "padded_bbox": true
+    },
+    "transparent_pixels": 28352,
+    "opaque_pixels": 770884,
+    "sha256": "b1fc1849e10e8db5bef66c0d78686f7de83489ad376c307da61c801a64cef24d",
+    "bytes": 1459945
+  },
+  {
+    "file": "reward_upgrade_panel_imagegen_v1.png",
+    "size": [
+      2142,
+      302
+    ],
+    "alpha_bbox": [
+      8,
+      8,
+      2134,
+      294
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "center_alpha": 255,
+    "checks": {
+      "corners_transparent": true,
+      "center_opaque": true,
+      "padded_bbox": true
+    },
+    "transparent_pixels": 144009,
+    "opaque_pixels": 494407,
+    "sha256": "c276db84c7d6b3de531d6ddbd4c60e3c2af8e93db1e16e256d506215d9c569bb",
+    "bytes": 773276
+  },
+  {
+    "file": "reward_upgrade_socket_imagegen_v1.png",
+    "size": [
+      809,
+      924
+    ],
+    "alpha_bbox": [
+      8,
+      8,
+      801,
+      916
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "center_alpha": 255,
+    "checks": {
+      "corners_transparent": true,
+      "center_opaque": true,
+      "padded_bbox": true
+    },
+    "transparent_pixels": 246978,
+    "opaque_pixels": 494078,
+    "sha256": "c7ebc49e9d558eb26cdff3a84eb0a7897814ebc5a5ae0811ce0fde8eaf7e2e19",
+    "bytes": 884916
+  }
+]

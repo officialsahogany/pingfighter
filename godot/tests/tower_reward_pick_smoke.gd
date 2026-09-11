@@ -611,6 +611,14 @@ class RewardHoverDrawCallSpy:
 	extends RefCounted
 
 	var draw_rect_calls: Array[Dictionary] = []
+	var texture_calls: Array[Dictionary] = []
+	var circle_calls: Array[Dictionary] = []
+
+	func draw_texture_rect(texture: Texture2D, rect: Rect2, _tile: bool, color: Color) -> void:
+		texture_calls.append({"texture":texture,"rect":rect,"color":color})
+
+	func draw_circle(center: Vector2, radius: float, color: Color) -> void:
+		circle_calls.append({"center":center,"radius":radius,"color":color})
 
 	func draw_rect(
 		rect: Rect2,
@@ -2654,81 +2662,31 @@ func _verify_reward_hover_draw_wiring_behavior() -> void:
 
 func _verify_reward_hover_draw_output_contract() -> void:
 	var renderer := RuntimePerkOverlayRenderer.new()
+	renderer.prewarm_traditional_choice_assets()
 	var slot_rect := Rect2(120.0, 240.0, 72.0, 88.0)
 	var fade := 0.5
-	var landing_spy := RewardHoverDrawCallSpy.new()
-	renderer._draw_tower_reward_landing_preview(landing_spy, slot_rect, fade)
-	_expect(
-		landing_spy.draw_rect_calls.size() == 1,
-		"G1 output seal: cyan landing hover must issue exactly one canvas.draw_rect"
-	)
-	if landing_spy.draw_rect_calls.size() == 1:
-		var landing_call: Dictionary = landing_spy.draw_rect_calls[0]
-		_expect(
-			(landing_call.get("rect", Rect2()) as Rect2) == slot_rect.grow(5.0)
-			and (landing_call.get("color", Color.TRANSPARENT) as Color).is_equal_approx(
-				Color(0.22, 0.88, 1.0, 0.92 * fade)
-			)
-			and not bool(landing_call.get("filled", true))
-			and is_equal_approx(float(landing_call.get("width", 0.0)), 2.5),
-			"G1 output seal: cyan landing hover must emit the exact outside rect, color, and width"
-		)
-
-	var material_spy := RewardHoverDrawCallSpy.new()
-	renderer._draw_tower_reward_material_preview(material_spy, slot_rect, fade)
-	_expect(
-		material_spy.draw_rect_calls.size() == 1,
-		"G1 output seal: red material hover must issue exactly one canvas.draw_rect"
-	)
-	if material_spy.draw_rect_calls.size() == 1:
-		var material_call: Dictionary = material_spy.draw_rect_calls[0]
-		_expect(
-			(material_call.get("rect", Rect2()) as Rect2) == slot_rect.grow(-3.0)
-			and (material_call.get("color", Color.TRANSPARENT) as Color).is_equal_approx(
-				Color(1.0, 0.32, 0.46, 0.94 * fade)
-			)
-			and not bool(material_call.get("filled", true))
-			and is_equal_approx(float(material_call.get("width", 0.0)), 3.0),
-			"G1 output seal: red material hover must emit the exact inset rect, color, and width"
-		)
-
-	var zero_fade_spy := RewardHoverDrawCallSpy.new()
-	renderer._draw_tower_reward_landing_preview(zero_fade_spy, slot_rect, 0.0)
-	renderer._draw_tower_reward_material_preview(zero_fade_spy, slot_rect, 0.0)
-	_expect(
-		zero_fade_spy.draw_rect_calls.is_empty(),
-		"G2 output seal: zero fade must suppress both hover draw_rect calls"
-	)
-	_expect(
-		renderer.get_tower_reward_landing_draw_count_for_tests() == 1
-		and renderer.get_tower_reward_material_draw_count_for_tests() == 1,
-		"G2 output seal: zero fade must not increment visible-output counters"
-	)
-	var landing_output: Dictionary = (
-		landing_spy.draw_rect_calls[0]
-		if landing_spy.draw_rect_calls.size() == 1
-		else {}
-	)
-	var material_output: Dictionary = (
-		material_spy.draw_rect_calls[0]
-		if material_spy.draw_rect_calls.size() == 1
-		else {}
-	)
-	print(
-		"tower_reward_hover_draw_output: landing_draw_rect_calls=%d material_draw_rect_calls=%d landing_rect=%s landing_color=%s material_rect=%s material_color=%s"
-		% [
-			landing_spy.draw_rect_calls.size(),
-			material_spy.draw_rect_calls.size(),
-			landing_output.get("rect", Rect2()),
-			landing_output.get("color", Color.TRANSPARENT),
-			material_output.get("rect", Rect2()),
-			material_output.get("color", Color.TRANSPARENT),
-		]
-	)
-	print(
-		"tower_reward_hover_zero_fade: draw_rect_calls=%d"
-		% zero_fade_spy.draw_rect_calls.size()
-	)
+	for kind in ["landing", "material"]:
+		var spy := RewardHoverDrawCallSpy.new()
+		if kind == "landing":
+			renderer._draw_tower_reward_landing_preview(spy, slot_rect, fade)
+		else:
+			renderer._draw_tower_reward_material_preview(spy, slot_rect, fade)
+		_expect(spy.draw_rect_calls.is_empty(), "G1 rev1 square outlines forbidden")
+		_expect(spy.texture_calls.size() == 1 and spy.circle_calls.size() == 1, "G1 rev1 ring brightness plus internal fill")
+		if spy.texture_calls.size() == 1 and spy.circle_calls.size() == 1:
+			var art: Rect2 = spy.texture_calls[0]["rect"]
+			var fill: Dictionary = spy.circle_calls[0]
+			var color := Color(0.22,0.88,1.0,0.16*fade) if kind == "landing" else Color(1.0,0.32,0.46,0.16*fade)
+			_expect(slot_rect.encloses(art), "G1 rev1 texture inside hit cell")
+			_expect((spy.texture_calls[0]["color"] as Color).r > 1.0, "G1 rev1 ring brightens")
+			_expect((fill["color"] as Color).is_equal_approx(color), "G1 rev1 semantic fill color retained")
+			_expect(art.encloses(Rect2(fill["center"]-Vector2.ONE*float(fill["radius"]),Vector2.ONE*float(fill["radius"])*2)), "G1 rev1 glow inside socket silhouette bounds")
+	var zero := RewardHoverDrawCallSpy.new()
+	renderer._draw_tower_reward_landing_preview(zero,slot_rect,0)
+	renderer._draw_tower_reward_material_preview(zero,slot_rect,0)
+	_expect(zero.draw_rect_calls.is_empty() and zero.texture_calls.is_empty() and zero.circle_calls.is_empty(), "G2 zero fade suppresses all outputs")
+	_expect(renderer.get_tower_reward_landing_draw_count_for_tests() == 1 and renderer.get_tower_reward_material_draw_count_for_tests() == 1, "G2 zero fade leaves visible counters unchanged")
+	print("tower_reward_hover_draw_output: rev1 texture+fill routes, zero-fade sealed")
 
 
 func _build_reward_hover_draw_probe(

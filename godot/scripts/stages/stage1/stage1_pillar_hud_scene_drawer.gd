@@ -6,6 +6,7 @@ const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catal
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
+const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 const EXPRESSION_NEUTRAL := "neutral"
 const EXPRESSION_HAPPY := "happy"
 const EXPRESSION_SAD := "sad"
@@ -80,6 +81,8 @@ func prewarm_assets_step(
 	selected_character_type: String = "smasher",
 	stage1_boss_variant: String = "dalji"
 ) -> bool:
+	if not Fb24Sockets.prewarm_step():
+		return false
 	var character_type: String = character_runtime.normalize(selected_character_type)
 	var normalized_stage1_boss_variant: String = _normalize_stage1_boss_variant(stage1_boss_variant)
 	var prewarm_key := "%s:%s" % [character_type, normalized_stage1_boss_variant]

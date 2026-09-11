@@ -1,0 +1,32 @@
+[
+  {
+    "path": "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+    "source_md5": "251b01b8f943730a63a4c0ff84bf87fa",
+    "ctex_exists": true,
+    "ctex_sha256": "02074f471b7dfacbfaf3973af52b0b4e99f961b538f93a6e25d075a8dba61ffe"
+  },
+  {
+    "path": "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+    "source_md5": "db46a0d784099f517e0e8b79fdb28b1c",
+    "ctex_exists": true,
+    "ctex_sha256": "c8e8f2896830b56ecd33574b1c5d3c532bd39bc0e32f848a05befc7fa4114255"
+  },
+  {
+    "path": "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png",
+    "source_md5": "37e0c65c6d877115573918ed4e4a8984",
+    "ctex_exists": true,
+    "ctex_sha256": "4ddfbe96ff626669eb76a3a3f35f8147ea41735e082b4de9cf6b1e302ea720b3"
+  },
+  {
+    "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png",
+    "source_md5": "502befc0e3e7e0ee4b2f69ef128747e5",
+    "ctex_exists": true,
+    "ctex_sha256": "0e0ecbae8a9cfcaed9496cb4050426c7f759caee9689c10248c3df4be8a6e152"
+  },
+  {
+    "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png",
+    "source_md5": "ba4affd5d98dc2f548c05581e5e58bae",
+    "ctex_exists": true,
+    "ctex_sha256": "41bc92ffbe3fd9651803e357635113dfa173e59d45966ce5b2e6abda05313bbb"
+  }
+]

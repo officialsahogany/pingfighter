@@ -1,0 +1,101 @@
+{
+  "asset_id": "reward_upgrade_panel_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback24_d",
+    "status": "approved"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback24_d/d3_upgrade_panel_v1_source.png",
+    "candidate_size": [
+      2149,
+      732
+    ],
+    "candidate_sha256": "a74757fa1153dfd0b5cf232b39219ad2cda665297abc7d4112784a36a1ba9216",
+    "crop_xyxy": [
+      0,
+      0,
+      2149,
+      732
+    ],
+    "trim_bbox_xyxy": [
+      12,
+      201,
+      2138,
+      487
+    ]
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png",
+    "size": [
+      2142,
+      302
+    ],
+    "sha256": "c276db84c7d6b3de531d6ddbd4c60e3c2af8e93db1e16e256d506215d9c569bb"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "source_origin": [
+      4,
+      193
+    ],
+    "source_rects": {
+      "title": [
+        188,
+        14,
+        370,
+        58
+      ],
+      "information": [
+        1636,
+        110,
+        340,
+        120
+      ],
+      "slots": [
+        161,
+        94,
+        1410,
+        150
+      ],
+      "stretch": [
+        656,
+        52,
+        800,
+        210
+      ]
+    },
+    "alpha_bbox_xyxy": [
+      8,
+      8,
+      2134,
+      294
+    ],
+    "runtime_scale": "fixed decorative regions; stretch quiet spans only",
+    "source_column_edges": [
+      0,
+      630,
+      1592,
+      2142
+    ]
+  },
+  "alpha_preparation": {
+    "opaque_threshold": 240,
+    "discard_below": 32,
+    "component": "largest 4-connected",
+    "padding": 8
+  },
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

@@ -1,5 +1,9 @@
 extends RefCounted
 
+const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const Fb24RewardPanel := preload("res://scripts/ui/fb24_reward_panel_drawer.gd")
+var _fb24_reward_panel := Fb24RewardPanel.new()
+
 const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
 
 const UnlockSwapChromeDrawer := preload("res://scripts/hud/unlock_swap_chrome_drawer.gd")
@@ -358,6 +362,8 @@ func _notification(what: int) -> void:
 
 
 func prewarm_assets() -> void:
+	Fb24Sockets.prewarm()
+	_fb24_reward_panel.prewarm()
 	_unlock_swap_chrome.prewarm_assets()
 	prewarm_traditional_choice_assets()
 	if _unlock_showcase_panel_texture == null:
@@ -425,6 +431,10 @@ func prewarm_tower_training_ui_dependencies() -> Dictionary:
 
 
 func prewarm_assets_step() -> bool:
+	if not Fb24Sockets.prewarm_step():
+		return false
+	if not _fb24_reward_panel.prewarm_step():
+		return false
 	if not _unlock_swap_chrome.prewarm_assets_step():
 		return false
 	if _prewarm_assets_complete:
@@ -527,6 +537,9 @@ func get_prewarm_assets_debug_label() -> String:
 
 
 func prewarm_traditional_choice_assets() -> void:
+	Fb24Sockets.prewarm()
+	_fb24_reward_panel.prewarm()
+	_hwangyeok_unified_button_drawer.prewarm_assets()
 	if _traditional_ornament_atlas_texture == null:
 		_traditional_ornament_atlas_texture = ProjectResourceLoader.load_texture(
 			TRADITIONAL_ORNAMENT_ATLAS_PATH,
@@ -2893,25 +2906,19 @@ func draw_tower_reward_pick(
 	)
 	MetaPerf.finish("renderer.absorption_stats", reward_part_start)
 	var continue_rect := _get_rect2(view_model.get("continue_rect", Rect2()))
-	var continue_fill := (
-		Color(0.34, 0.12, 0.08, 0.96 * alpha)
-		if continue_enabled
-		else Color(0.12, 0.10, 0.08, 0.88 * alpha)
+	_hwangyeok_unified_button_drawer.draw_chrome(
+		canvas, continue_rect, continue_enabled, true,
+		continue_rect.has_point(board_mouse_pos),
+		continue_rect.has_point(board_mouse_pos) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),
+		false
 	)
-	var continue_border := (
-		Color(0.91, 0.70, 0.31, alpha)
-		if continue_enabled
-		else Color(0.42, 0.38, 0.30, 0.72 * alpha)
-	)
-	canvas.draw_rect(continue_rect, continue_fill, true)
-	canvas.draw_rect(continue_rect, continue_border, false, 2.0)
 	canvas.draw_string(
 		font,
 		continue_rect.position + Vector2(0.0, 28.0),
 		str(view_model.get("continue_text", "")),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		continue_rect.size.x,
-		18,
+		22,
 		(
 			Color(0.98, 0.92, 0.76, alpha)
 			if continue_enabled
@@ -3766,9 +3773,10 @@ func _draw_tower_reward_upgrade_current_highlight(
 	if not bool(card_model.get("is_current_level", false)):
 		return
 	var border := rect.grow(-maxf(4.0, rect.size.x * 0.018))
-	canvas.draw_rect(border, Color(1.0, 205.0 / 255.0, 91.0 / 255.0, 0.10), true)
-	canvas.draw_rect(border, Color(1.0, 218.0 / 255.0, 116.0 / 255.0, 0.96), false, 3.0)
-	canvas.draw_rect(border.grow(-4.0), Color(92.0 / 255.0, 205.0 / 255.0, 181.0 / 255.0, 0.72), false, 1.5)
+	# Preserve the stamp anchor while confining current-state light to the icon ring.
+	var radius := minf(rect.size.x, rect.size.y) * 0.23
+	var center := Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.23)
+	canvas.draw_circle(center, radius, Color(1.0, 0.82, 0.36, 0.16))
 	var stamp_receipt := _paint_tower_reward_current_owned_stamp(canvas, rect, border)
 	if bool(stamp_receipt.get("drawn", false)):
 		_record_tower_reward_current_owned_stamp_draw(stamp_receipt)
@@ -6684,7 +6692,9 @@ func _draw_status_panel(
 	absorption_target_keys: Dictionary = {},
 	owner_raw_projection: bool = false
 ) -> void:
-	RuntimePerkTraditionalChrome.draw_status_ledger(canvas, rect)
+	var fb24_panel := owner_raw_projection and _fb24_reward_panel.draw(canvas, rect)
+	if not fb24_panel:
+		RuntimePerkTraditionalChrome.draw_status_ledger(canvas, rect)
 
 	# The shared interaction builder is now the sole owner of
 	# `_build_status_slot_grid(...)`; its cells preserve the assembler's
@@ -6718,9 +6728,16 @@ func _draw_status_panel(
 		if not title_text.is_empty()
 		else STATUS_DEFAULT_HEADING
 	)
-	_draw_text(canvas, resolved_heading, rect.position + Vector2(17.0 * status_scale, 28.0 * status_scale), clampi(int(round(16.0 * status_scale)), 13, 21), Color(220.0 / 255.0, 185.0 / 255.0, 105.0 / 255.0))
+	var heading_position := rect.position + Vector2(17.0 * status_scale, 28.0 * status_scale)
+	if fb24_panel:
+		var label_rect := _fb24_reward_panel.title_rect(rect)
+		heading_position = label_rect.position + Vector2(4.0, label_rect.size.y * 0.74)
+	_draw_text(canvas, resolved_heading, heading_position, clampi(int(round(16.0 * status_scale)), 13, 21), Color(220.0 / 255.0, 185.0 / 255.0, 105.0 / 255.0))
 	var counter_rect: Rect2 = _get_status_counter_rect(rect)
-	RuntimePerkTraditionalChrome.draw_status_counter_board(canvas, counter_rect)
+	if fb24_panel:
+		counter_rect = _fb24_reward_panel.information_rect(rect)
+	else:
+		RuntimePerkTraditionalChrome.draw_status_counter_board(canvas, counter_rect)
 	var counter_x: float = counter_rect.end.x - 10.0 * status_scale
 	var counter_step: float = counter_rect.size.y / 4.0
 	_draw_text_right(canvas, "선택 대기: %d" % pending, Vector2(counter_x, counter_rect.position.y + counter_step), status_font_size, Color(214.0 / 255.0, 209.0 / 255.0, 185.0 / 255.0))
@@ -6804,8 +6821,7 @@ func _draw_status_panel(
 		)
 		if bool(skill.get("_empty_slot", false)) or is_absorption_destination:
 			# Empty slot: a recessed talisman board and seal, not a modern plus button.
-			RuntimePerkTraditionalChrome.draw_talisman_slot(canvas, slot_rect, false, Color.WHITE)
-			RuntimePerkTraditionalChrome.draw_empty_seal(canvas, slot_rect.get_center(), min(slot_rect.size.x, slot_rect.size.y) * 0.22)
+			Fb24Sockets.draw_reward(canvas, slot_rect)
 			if is_absorption_destination:
 				_last_tower_reward_absorption_draw_receipt["blanked_target_count"] = (
 					int(_last_tower_reward_absorption_draw_receipt.get(
@@ -6834,24 +6850,9 @@ func _draw_status_panel(
 			hovered_skill_key = skill_key
 			hovered_cell = cell
 		var color: Color = _get_color(skill.get("icon_color", Color(100.0 / 255.0, 150.0 / 255.0, 1.0)))
-		if reward_highlight_keys.has(skill_key):
-			var acquire_pulse := 0.5 + 0.5 * sin(float(_get_draw_msec()) * 0.008)
-			canvas.draw_rect(
-				slot_rect.grow(4.0),
-				Color(0.96, 0.72, 0.28, 0.48 + 0.24 * acquire_pulse),
-				false,
-				2.0
-			)
-		# Mythic: soft gold halo BEHIND the cell only; the interior keeps the normal dark
-		# cell so the gold reads as a surround, not a hazy tint (2026-07-09 feedback).
-		if is_mythic:
-			_draw_mythic_ornament_glow(canvas, slot_rect, 1.0, 0.72)
-		var slot_inner: Rect2 = RuntimePerkTraditionalChrome.draw_talisman_slot(canvas, slot_rect, true, color)
-		var icon_size: float = min(slot_inner.size.x, slot_inner.size.y * 0.66)
-		var icon_rect := Rect2(
-			Vector2(slot_inner.get_center().x - icon_size * 0.5, slot_inner.position.y + 2.0),
-			Vector2.ONE * icon_size
-		)
+		var socket_strength := 1.0 if reward_highlight_keys.has(skill_key) or slot_rect.has_point(mouse_pos) else (0.45 if is_mythic else 0.0)
+		Fb24Sockets.draw_reward(canvas, slot_rect, color, socket_strength)
+		var icon_rect := Fb24Sockets.icon_rect(slot_rect)
 		_draw_icon(canvas, icon_renderer, skill, icon_rect, 1.0)
 		var badge_text: String = get_status_badge_text(skill)
 		if badge_text != "":
@@ -6865,19 +6866,16 @@ func _draw_status_panel(
 				"effective_level": int(cell.get("effective_level", skill.get("level", 0))),
 			})
 			_last_tower_reward_status_badge_draw_receipt["badges"] = badge_draws
-			var badge: Dictionary = get_status_badge_geometry(slot_rect, badge_text)
-			var badge_rect: Rect2 = badge.get("rect", Rect2())
-			canvas.draw_rect(badge_rect.grow(1.0), Color(8.0 / 255.0, 12.0 / 255.0, 20.0 / 255.0, 0.92))
-			canvas.draw_rect(badge_rect, Color(188.0 / 255.0, 143.0 / 255.0, 66.0 / 255.0, 0.96))
-			_draw_text_centered(
+			var badge_rect := Fb24Sockets.draw_badge_plate(canvas, slot_rect)
+			_draw_text_centered_fitted(
 				canvas,
 				badge_text,
-				badge.get("text_center", badge_rect.get_center()),
-				int(badge.get("font_size", 9)),
-				Color(42.0 / 255.0, 30.0 / 255.0, 0.0)
+				badge_rect.get_center(),
+				14,
+				Color(0.94, 0.84, 0.55),
+				badge_rect.size.x,
+				8
 			)
-		if is_mythic:
-			_draw_mythic_ornament_frame(canvas, slot_rect, 1.0, 0.72)
 		if reward_hover_material_keys.has(skill_key):
 			_draw_tower_reward_material_preview(canvas, slot_rect, reward_hover_fade)
 
@@ -7215,13 +7213,7 @@ func _draw_tower_reward_landing_preview(
 ) -> void:
 	if fade <= 0.0:
 		return
-	# Cyan outside ring = the destination that will receive the new Mugong.
-	canvas.draw_rect(
-		slot_rect.grow(5.0),
-		Color(0.22, 0.88, 1.0, 0.92 * fade),
-		false,
-		2.5
-	)
+	Fb24Sockets.draw_reward(canvas, slot_rect, Color(0.22, 0.88, 1.0), fade)
 	_tower_reward_landing_draw_count += 1
 
 
@@ -7232,15 +7224,7 @@ func _draw_tower_reward_material_preview(
 ) -> void:
 	if fade <= 0.0:
 		return
-	# Red inset ring = an owned source that can be consumed. It is deliberately
-	# inside the cell, unlike the destination ring, so the two meanings survive
-	# desaturation as well as color differences.
-	canvas.draw_rect(
-		slot_rect.grow(-3.0),
-		Color(1.0, 0.32, 0.46, 0.94 * fade),
-		false,
-		3.0
-	)
+	Fb24Sockets.draw_reward(canvas, slot_rect, Color(1.0, 0.32, 0.46), fade)
 	_tower_reward_material_draw_count += 1
 
 

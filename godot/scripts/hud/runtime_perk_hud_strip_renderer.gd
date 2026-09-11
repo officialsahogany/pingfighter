@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
+const Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 
 # Vampire-Survivors-style acquired-perk strip (2026-07-09 request): a vertical stack
 # of large perk icons in the top-left letterbox margin, showing the player's current
@@ -382,8 +383,7 @@ func draw(
 	var scale := float(layout.get("scale", 1.0))
 	# Span the left letterbox margin (window edge → playfield edge).
 	var strip_right := float(layout.get("strip_right", game_offset.x - MARGIN_BASE))
-	var border_width: float = max(1.0, 1.2 * scale)
-	var icon_inset: float = 2.0 * scale
+	var icon_inset: float = 9.0 * scale / (85.0 / 52.0)
 	var hover_receipt: Variant = resolve_hovered_entry(entries, layout, pointer_position)
 	var hovered_index := (
 		int((hover_receipt as Dictionary).get("index", -1))
@@ -398,25 +398,7 @@ func draw(
 			continue
 		var color: Color = entry.get("color", Color.WHITE) if entry.get("color") is Color else Color.WHITE
 		var hovered := i == hovered_index
-		canvas.draw_rect(
-			rect,
-			Color(10.0 / 255.0, 15.0 / 255.0, 26.0 / 255.0, 0.96)
-			if hovered
-			else Color(6.0 / 255.0, 9.0 / 255.0, 16.0 / 255.0, 0.82)
-		)
-		if hovered:
-			canvas.draw_rect(
-				rect.grow(2.0 * scale),
-				Color(color.r, color.g, color.b, 0.34),
-				false,
-				maxf(1.0, 2.0 * scale)
-			)
-		canvas.draw_rect(
-			rect,
-			Color(color.r, color.g, color.b, 0.96 if hovered else 0.62),
-			false,
-			maxf(border_width, 2.0 * scale) if hovered else border_width
-		)
+		Sockets.draw_owned(canvas, rect, color, hovered)
 		icon_renderer.draw_icon(canvas, str(entry.get("draw_id", entry.get("id", ""))), rect.grow(-icon_inset), 1.0, true)
 	return hover_receipt
 

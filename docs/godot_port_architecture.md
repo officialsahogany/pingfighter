@@ -5,6 +5,18 @@ The flow renderer's cooperative boot phase prewarms three 440x708 textures;
 portrait drawing consumes only that cache and contain-fits the existing frame.
 Background and Ember perk-icon prewarm stay with their existing catalog owners.
 
+Feedback24 D chrome uses cached texture drawers: the shared boss skill tray
+derives its outer rect from the card stack and includes decoration in firearm
+avoidance. Confirm panels render fixed corner and center ornaments through a
+segmented StyleBoxTexture adapter; PanelContainer owns deferred content fitting.
+The reward overlay delegates only its status panel art and title/info anchors
+to `ui/fb24_reward_panel_drawer.gd`. Gameplay, hit rects and reward flow remain
+with their existing owners. Approved rev1 sockets share cached texture loading in
+`ui/fb24_socket_drawer.gd`; pillar prewarm and reward prewarm own readiness.
+The strip keeps its hit geometry and activation host. Reward slots keep their
+hit rects while moving icons to ring centers and highlights inside the silhouette.
+[Candidate wiring evidence](art_candidates/feedback24_d/WIRING_REPORT.md).
+
 The persistent Ember rows live inside the top-mini retained scoreboard host.
 `ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down
 counts and the playfield banner; `ember_top_mini_row_renderer.gd` only draws the

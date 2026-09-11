@@ -1,0 +1,110 @@
+{
+  "asset_id": "confirm_dialog_panel_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback24_d",
+    "status": "approved"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback24_d/d2_confirm_panel_v1_source.png",
+    "candidate_size": [
+      2115,
+      744
+    ],
+    "candidate_sha256": "848140b81b5a874557af4facf46495f38b363d77d12808c0d8fccf74c4e54cc8",
+    "crop_xyxy": [
+      0,
+      0,
+      2115,
+      744
+    ],
+    "trim_bbox_xyxy": [
+      26,
+      81,
+      2089,
+      628
+    ]
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+    "size": [
+      2079,
+      563
+    ],
+    "sha256": "02dd133ea4dee1517435e909a1ab844cf24da6686fc3d106c91bad30a26fa48c"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "source_origin": [
+      18,
+      73
+    ],
+    "source_rects": {
+      "center_top": [
+        992,
+        -8,
+        96,
+        85
+      ],
+      "center_bottom": [
+        992,
+        507,
+        96,
+        60
+      ],
+      "content": [
+        232,
+        107,
+        1615,
+        365
+      ]
+    },
+    "alpha_bbox_xyxy": [
+      8,
+      8,
+      2071,
+      555
+    ],
+    "runtime_scale": "fixed decorative regions; stretch quiet spans only",
+    "source_column_edges": [
+      0,
+      250,
+      992,
+      1088,
+      1829,
+      2079
+    ],
+    "source_row_edges": [
+      0,
+      200,
+      383,
+      563
+    ],
+    "target_caps": {
+      "left": 78,
+      "center": 36,
+      "right": 78,
+      "top": 62,
+      "bottom": 62
+    }
+  },
+  "alpha_preparation": {
+    "opaque_threshold": 240,
+    "discard_below": 32,
+    "component": "largest 4-connected",
+    "padding": 8
+  },
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

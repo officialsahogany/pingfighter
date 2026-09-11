@@ -1,0 +1,19 @@
+FB24_D_CANDIDATE_PRECOMMIT_RECEIPT
+base_head=ed6d56923ef14b10ce2b26196c000889fa803a12
+main_head_at_final_read=ed6d56923ef14b10ce2b26196c000889fa803a12
+branch=codex/fb24-d-ui-chrome-20260911
+scope=docs/art_candidates/feedback24_d/
+index_before_evidence=13 exact candidate paths; runtime paths=0
+index_after_this_receipt=14 exact candidate paths
+git_diff_check=exit_0
+git_diff_cached_check=exit_0
+LFS_pointer_oid_and_size_vs_local_sha256_and_bytes=PASS_5_FAIL_0
+asset_strict_alpha_readiness=PASS_0_FAIL_5_exit_1
+cache_seed=PASS_exit_0_artifacts_2657_bytes_12270544047
+runtime_checks=UNRUN_candidate_only_no_Godot_changes
+promotion=NONE
+integration=NONE
+push=NONE
+
+SHA256 and byte counts for every candidate PNG are in asset_measurements.json.
+This receipt describes precommit evidence; final commit SHA is reported in the conversation.

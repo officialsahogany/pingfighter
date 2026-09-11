@@ -1,0 +1,213 @@
+{
+  "branch": "codex/fb24-d-ui-chrome-20260911",
+  "parent": "101aebba0e554c167687009bc1415822b309a2c6",
+  "validated_inventory_tree": "c4ee01fa6b7595a506e8eaa0b01783ae7ee10c47",
+  "scope_count": 74,
+  "scope_paths": [
+    ".github/workflows/godot-ci.yml",
+    "docs/art_candidates/feedback24_d/WIRING_REPORT.md",
+    "docs/art_candidates/feedback24_d/asset_measurements.json",
+    "docs/art_candidates/feedback24_d/cache_seed_receipt.json",
+    "docs/art_candidates/feedback24_d/inspect_assets.py",
+    "docs/art_candidates/feedback24_d/prepare_approved_assets.py",
+    "docs/art_candidates/feedback24_d/report.md",
+    "docs/art_candidates/feedback24_d/seed_cache.py",
+    "docs/art_candidates/feedback24_d/verification.json",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_after_0.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_after_1.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_after_2.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_after_3.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_after_4.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_before_0.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d1_before_1.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d2_NewJourneyConfirmOverlay_ko.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d2_QuitConfirmOverlay_ko.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d2_gamepad_focus.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d2_new_journey_ru.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d3_after_0_of_6.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d3_after_2_of_6.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d3_before_2_of_6.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/d3_continue_hover.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/import_materialization.json",
+    "docs/art_candidates/feedback24_d/wiring_captures/socket_geometry.json",
+    "docs/art_candidates/feedback24_d/wiring_captures/sockets_aligned_0_of_6.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/sockets_aligned_2_of_6.png",
+    "docs/art_candidates/feedback24_d/wiring_captures/wiring_geometry_vulkan.json",
+    "docs/godot_module_ownership_ledger.md",
+    "docs/godot_port_architecture.md",
+    "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+    "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png.import",
+    "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1_manifest.json",
+    "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+    "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png.import",
+    "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1_manifest.json",
+    "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png",
+    "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png.import",
+    "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1_manifest.json",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png.import",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1_manifest.json",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png.import",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1_manifest.json",
+    "godot/scenes/main_menu.tscn",
+    "godot/scripts/hud/runtime_perk_overlay_renderer.gd",
+    "godot/scripts/stages/common/boss_skill_card_hud_spec.gd",
+    "godot/scripts/stages/common/boss_skill_card_tray_drawer.gd",
+    "godot/scripts/stages/common/boss_skill_card_tray_drawer.gd.uid",
+    "godot/scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage1/stage1_gaksital_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage6/stage6_tetriser_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage7/stage7_akamu_boss_skill_hud_renderer.gd",
+    "godot/scripts/stages/stage8/stage8_minotaur_boss_skill_hud_renderer.gd",
+    "godot/scripts/ui/fb24_confirm_panel_layout.gd",
+    "godot/scripts/ui/fb24_confirm_panel_layout.gd.uid",
+    "godot/scripts/ui/fb24_confirm_panel_style.gd",
+    "godot/scripts/ui/fb24_confirm_panel_style.gd.uid",
+    "godot/scripts/ui/fb24_reward_panel_drawer.gd",
+    "godot/scripts/ui/fb24_reward_panel_drawer.gd.uid",
+    "godot/scripts/ui/main_menu_run_controls.gd",
+    "godot/tests/boss_skill_card_hud_spec_smoke.gd",
+    "godot/tests/fb24_d_chrome_smoke.gd",
+    "godot/tests/fb24_d_chrome_smoke.gd.uid",
+    "godot/tools/fb24_d_socket_visual_qa.gd",
+    "godot/tools/fb24_d_socket_visual_qa.gd.uid",
+    "godot/tools/run_fb24_d_visual_qa.ps1",
+    "godot/tools/run_pre_push_checks.ps1"
+  ],
+  "lfs_pointer_and_payload": {
+    "passed": 22,
+    "failed": 0,
+    "assets": [
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_after_0.png",
+        "sha256": "be214ddd43038f959547928f76c6aaf3251132302dc6240f3ba548a7562b9156",
+        "bytes": 122800
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_after_1.png",
+        "sha256": "ac525878d4cb23309540dc40aac670f380d6dff8ef8e6ff671c23eb8f53074f6",
+        "bytes": 164031
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_after_2.png",
+        "sha256": "be214ddd43038f959547928f76c6aaf3251132302dc6240f3ba548a7562b9156",
+        "bytes": 122800
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_after_3.png",
+        "sha256": "ac525878d4cb23309540dc40aac670f380d6dff8ef8e6ff671c23eb8f53074f6",
+        "bytes": 164031
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_after_4.png",
+        "sha256": "8bc645bcbb9b3adffd1298db388546391c750c5896f0eec8794896085be2363e",
+        "bytes": 37324
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_before_0.png",
+        "sha256": "70b872e7fd9a72a55bbd9a965081ade4f6e155cbba18d614988762ade477346f",
+        "bytes": 64557
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d1_before_1.png",
+        "sha256": "616893940dcdbdabc340bfa5e6065a096ac7c2a453dbe9c57714feb112a3d932",
+        "bytes": 92603
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d2_NewJourneyConfirmOverlay_ko.png",
+        "sha256": "ed5424a7eb75ea5bd017dab6cb276f1b3947b1335a79e6b8dae09d17c60b146b",
+        "bytes": 243637
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d2_QuitConfirmOverlay_ko.png",
+        "sha256": "339cc77486ba28b3e25fa10c433bda71bf5444afcbab7cdc31fdd521cc9cecf2",
+        "bytes": 160801
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d2_gamepad_focus.png",
+        "sha256": "fe048822a428c6d66c75e854f81260f64158adc7ebd7a7b3e8dda40c121de5bb",
+        "bytes": 243882
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d2_new_journey_ru.png",
+        "sha256": "5510eaf26c899566817aeb6d45305b1fcc3a40bf5061039c573f5a4d8d8ddcf9",
+        "bytes": 242614
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d3_after_0_of_6.png",
+        "sha256": "ecebe3b3a33c3fa63580c92c8894e780da8c758207d3542be39813e6d3e57de2",
+        "bytes": 1173379
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d3_after_2_of_6.png",
+        "sha256": "874785651936ee35b4a4a197e8293c69cab2fc9eebd7f5ba30d7814cec8f5d98",
+        "bytes": 1190747
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d3_before_2_of_6.png",
+        "sha256": "283487740f886c2bcf0e4a1ee5fd8e6da62f5396684933ea996afab353aba54d",
+        "bytes": 918595
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/d3_continue_hover.png",
+        "sha256": "d9122644b7b0ffd85ec0bc47eddffd80ed45d4af256e2fe14ae639f4eed80aaf",
+        "bytes": 1191538
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/sockets_aligned_0_of_6.png",
+        "sha256": "07ca1faff24d39b33bb83cb53e8b3f992a67baf89d9deb8fa10431a8f58d9b64",
+        "bytes": 73597
+      },
+      {
+        "path": "docs/art_candidates/feedback24_d/wiring_captures/sockets_aligned_2_of_6.png",
+        "sha256": "7bcfe27850662f9ad0d9f1daca629011226fdab77489787697e5b797f4617988",
+        "bytes": 84738
+      },
+      {
+        "path": "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+        "sha256": "2299c95a1b9823697e1b52c074abcae505e4555e20872aa995ec9e777e8bb9c8",
+        "bytes": 1276065
+      },
+      {
+        "path": "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+        "sha256": "02dd133ea4dee1517435e909a1ab844cf24da6686fc3d106c91bad30a26fa48c",
+        "bytes": 1448463
+      },
+      {
+        "path": "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png",
+        "sha256": "b1fc1849e10e8db5bef66c0d78686f7de83489ad376c307da61c801a64cef24d",
+        "bytes": 1459945
+      },
+      {
+        "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png",
+        "sha256": "c276db84c7d6b3de531d6ddbd4c60e3c2af8e93db1e16e256d506215d9c569bb",
+        "bytes": 773276
+      },
+      {
+        "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png",
+        "sha256": "c7ebc49e9d558eb26cdff3a84eb0a7897814ebc5a5ae0811ce0fde8eaf7e2e19",
+        "bytes": 884916
+      }
+    ]
+  },
+  "gates": {
+    "strict_alpha": "PASS=5 FAIL=0; exit=0",
+    "focused_smokes": "PASS=2 FAIL=0 TOTAL=2; exit=0",
+    "vulkan": "PASS=131 FAIL=0; exit=0",
+    "socket_vulkan": "exit=0; production_wiring=false",
+    "warning_scan": "18 scripts plus two follow-up focused scans; exit=0",
+    "headless_load": "exit=0",
+    "native_editor_reimport": "exit=0 serious_errors=0",
+    "import_materialization": "PASS=5 FAIL=0",
+    "diff_check": "exit=0",
+    "focused_inventory": "exit=0; immutable tree",
+    "harness": "exit=1; two baseline storage lifecycle owner/route issues; mirror PASS=64"
+  },
+  "socket_approval": "capture_review_pending",
+  "external_logs": "D:/codex_tmp/fb24_d_evidence_20260911"
+}

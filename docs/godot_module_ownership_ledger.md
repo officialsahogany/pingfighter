@@ -1,5 +1,22 @@
 # Godot Module Ownership Ledger
 
+## Feedback24 D chrome candidate (2026-09-11)
+
+- `stages/common/boss_skill_card_tray_drawer.gd`: cached tray texture and fixed
+  caps; nine renderer consumers, with Stage 8 retaining its empty-card stub.
+- `boss_skill_card_hud_spec.gd`: stack-derived tray geometry and firearm avoidance.
+- `ui/fb24_confirm_panel_style.gd`: fixed corner/center segmented texture draw.
+- `ui/fb24_confirm_panel_layout.gd`: deferred minimum-size fitting and centering.
+- `ui/main_menu_run_controls.gd`: duplicate scripts and existing dialog input.
+- `ui/fb24_reward_panel_drawer.gd`: cached status panel and measured title/info
+  anchors; overlay keeps slots, interaction and unified continue-button routing.
+- `tests/fb24_d_chrome_smoke.gd`: owner-path geometry, locale, gamepad, reward
+  capture and reverse checks, including rev1 button containment and socket routes.
+- `ui/fb24_socket_drawer.gd`: approved owned/reward texture cache, contained ring
+  rects, icon centers, filled selection light and reused rank plaque region.
+  Pillar scene and reward overlay prewarm it; strip and status row consume it.
+- [Evidence and approval boundary](art_candidates/feedback24_d/WIRING_REPORT.md).
+
 ## SW-D short combat hitstop (2026-09-10)
 
 - `core/short_hitstop_state.gd`: 60Hz reference-frame request/max/advance/reset.

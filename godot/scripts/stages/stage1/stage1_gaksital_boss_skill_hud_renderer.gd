@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -28,6 +30,8 @@ func reset() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if not Tray.prewarm_step():
+		return false
 	if _prewarm_skillcard_done:
 		return true
 	_get_skillcard_texture("fan_throw")
@@ -70,7 +74,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var total_h: float = float(entries.size()) * (card_size.y + card_gap) - card_gap
 	var card_x: float = max(1.0, pillar_w - card_size.x - margin_x)
 	var avoid_rect: Rect2 = Stage1DaljiBossSkillHudUtils.as_rect2(context.get("commando_firearm_panel_rect", Rect2()), Rect2())
-	var start_y: float = BossSkillCardHudSpec.resolve_stack_start_y(
+	var start_y: float = BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset,
 		pillar_h,
 		total_h,
@@ -80,6 +84,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		scale_factor,
 		avoid_rect
 	)
+	card_x -= card_size.x * 0.20
 	var rects := []
 	for i in range(entries.size()):
 		rects.append(Rect2(
@@ -113,6 +118,7 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	var mouse_pos: Vector2 = BossSkillCardHudSpec.get_mouse_position(canvas)
 	var hovered_skill: Dictionary = {}
 	var hovered_rect := Rect2()
+	Tray.draw_stack(canvas, context, BossSkillCardHudSpec.get_stack_rect(rects))
 
 	for i in range(entries.size()):
 		var entry: Dictionary = entries[i]
@@ -179,8 +185,7 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 		canvas.draw_rect(
 			rect.grow(2.0 * scale_factor),
 			Color(skill_color.r, skill_color.g, skill_color.b, 0.20 * flash),
-			false,
-			max(1.0, round(2.0 * scale_factor))
+			true
 		)
 	var border_color := Color(0.24, 0.24, 0.32, 0.56)
 	var border_width: float = max(1.0, round(1.0 * scale_factor))
@@ -193,7 +198,7 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 		border_color = Color(0.40, 0.86, 0.58, 0.70 * ready_pulse)
 	elif used:
 		border_color = Color(0.28, 0.25, 0.25, 0.54)
-	canvas.draw_rect(rect, border_color, false, border_width)
+	Tray.draw_state_fill(canvas, rect, border_color, 0.14 + 0.01 * (border_width))
 	var side_w: float = max(1.0, round(SIDE_STRIP_BASE * scale_factor))
 	canvas.draw_rect(
 		Rect2(rect.position + Vector2(0.0, border_width), Vector2(side_w, max(1.0, rect.size.y - border_width * 2.0))),
@@ -210,7 +215,6 @@ func _draw_skillcard_gauge(
 	fallback_color: Color
 ) -> void:
 	var clamped_fill: float = clamp(fill_ratio, 0.0, 1.0)
-	canvas.draw_rect(rect, Color(0.06, 0.045, 0.075, 1.0))
 	if skillcard == null:
 		canvas.draw_rect(rect, Color(fallback_color.r * 0.16, fallback_color.g * 0.13, fallback_color.b * 0.10, 1.0))
 		if clamped_fill > 0.0:

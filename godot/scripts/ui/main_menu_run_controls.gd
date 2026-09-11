@@ -30,15 +30,13 @@ func configure(menu: Control, stack: VBoxContainer, template: Control, font: Fon
 	new_button.pressed.connect(open_confirmation)
 	# Reuse the menu's established confirmation layout, fonts and panel styles.
 	# No signal connections are duplicated from the quit dialog.
-	dialog = template.duplicate(0) as Control
+	dialog = template.duplicate(Node.DUPLICATE_SCRIPTS) as Control
 	dialog.name = "NewJourneyConfirmOverlay"
 	dialog.visible = false
 	menu.add_child(dialog)
 	var panel := dialog.get_node("DialogPanel") as Control
-	panel.offset_left = -400
-	panel.offset_right = 400
-	panel.offset_top = -140
-	panel.offset_bottom = 140
+	panel.custom_minimum_size.x = 800.0
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	prompt = dialog.get_node("DialogPanel/DialogMargin/DialogVBox/PromptLabel") as Label
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	confirm_button = dialog.get_node("DialogPanel/DialogMargin/DialogVBox/ButtonRow/YesButton") as Button

@@ -119,6 +119,38 @@ static func get_card_metrics(pillar_width: float) -> Dictionary:
 	}
 
 
+static func get_stack_rect(rects: Array) -> Rect2:
+	var result := Rect2()
+	for value: Variant in rects:
+		if value is Rect2:
+			result = result.merge(value) if result.has_area() else value
+	return result
+
+
+static func resolve_tray_stack_start_y(
+	game_offset: Vector2, pillar_height: float, cards_height: float,
+	margin_y: float, card_x: float, card_width: float,
+	scale_factor: float, avoid_rect: Rect2
+) -> float:
+	# Resolve avoidance for the complete frame before placing cards inside it.
+	return resolve_stack_start_y(
+		game_offset, pillar_height, cards_height + card_width * 0.63,
+		margin_y, card_x - card_width * 0.395, card_width * 1.39,
+		scale_factor, avoid_rect
+	) + card_width * 0.31
+
+
+static func get_tray_rect(stack: Rect2, context: Dictionary) -> Rect2:
+	if not stack.has_area():
+		return Rect2()
+	# card width + source-measured frame insets, never a constant card count.
+	var card_width := stack.size.x
+	var frame := stack.grow_individual(card_width * 0.195, card_width * 0.31, card_width * 0.195, card_width * 0.32)
+	var offset: Vector2 = context.get("game_offset", Vector2.ZERO)
+	var game_size: Vector2 = context.get("game_size", Vector2.ZERO)
+	return frame.intersection(Rect2(Vector2(0, offset.y), Vector2(offset.x, game_size.y)))
+
+
 static func should_draw_trigger_marker(skill: Dictionary) -> bool:
 	return str(skill.get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
 

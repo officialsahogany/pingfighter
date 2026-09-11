@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+
 # Stage 7 Akamu Rigo texture-backed boss skill-card HUD.
 # Card state comes from stage7_akamu_state; this owner handles staged texture
 # prewarm, cooldown wipes, status presentation, and the clone-count badge.
@@ -68,6 +70,8 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if not Tray.prewarm_step():
+		return false
 	if _prewarmed:
 		return true
 	if _prewarm_step_index >= PREWARM_SKILL_IDS.size():
@@ -120,10 +124,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var total_height := float(entries.size()) * (card_size.y + card_gap) - card_gap
 	var card_x := maxf(1.0, pillar_width - card_size.x - margin_x)
 	var avoid_rect := _as_rect2(context.get("commando_firearm_panel_rect", Rect2()))
-	var start_y := BossSkillCardHudSpec.resolve_stack_start_y(
+	var start_y := BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset, game_size.y, total_height, margin_y,
 		card_x, card_size.x, scale_factor, avoid_rect
 	)
+	card_x -= card_size.x * 0.20
 	var rects: Array = []
 	for index in range(entries.size()):
 		rects.append(Rect2(Vector2(card_x, start_y + float(index) * (card_size.y + card_gap)), card_size))
@@ -148,6 +153,7 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	var mouse_pos := BossSkillCardHudSpec.get_mouse_position(canvas)
 	var hovered: Dictionary = {}
 	var hovered_rect := Rect2()
+	Tray.draw_stack(canvas, context, BossSkillCardHudSpec.get_stack_rect(rects))
 
 	for index in range(entries.size()):
 		var entry: Dictionary = entries[index]
@@ -228,7 +234,7 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 		border = ACTIVE_BORDER
 	elif ready:
 		border = READY_BORDER
-	canvas.draw_rect(rect, border, false, maxf(1.0, round((1.5 if active or ready else 1.0) * scale_factor)))
+	Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (maxf(1.0, round((1.5 if active or ready else 1.0) * scale_factor))))
 
 	var side_width := maxf(1.0, round(SIDE_STRIP_BASE * scale_factor))
 	# 2분법: 보스 스킬 = 붉은 띠(적). 수호령 카드는 위 is_lingpet 분기에서 청록 띠로 그림.
@@ -271,7 +277,6 @@ func _draw_skillcard_gauge(
 	fallback_color: Color
 ) -> void:
 	var clamped_fill := clampf(fill_ratio, 0.0, 1.0)
-	canvas.draw_rect(rect, CARD_BG)
 	if texture == null:
 		if clamped_fill > 0.0:
 			canvas.draw_rect(

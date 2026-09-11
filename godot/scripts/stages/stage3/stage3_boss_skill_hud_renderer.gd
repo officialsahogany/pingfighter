@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -20,6 +22,7 @@ var _metrics_cache: Dictionary = {}
 
 
 func prewarm_assets() -> void:
+	Tray.prewarm()
 	_get_skillcard_atlas()
 
 
@@ -81,7 +84,7 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	var total_h: float = float(entries.size()) * (card_h + card_gap) - card_gap
 	var card_x: float = max(1.0, pillar_w - card_w - margin_x)
 	var avoid_rect: Rect2 = _as_rect2(context.get("commando_firearm_panel_rect", Rect2()), Rect2())
-	var start_y: float = BossSkillCardHudSpec.resolve_stack_start_y(
+	var start_y: float = BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset,
 		game_size.y,
 		total_h,
@@ -91,7 +94,9 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 		scale_factor,
 		avoid_rect
 	)
+	card_x -= card_w * 0.20
 	var card_rects: Array = []
+	Tray.draw_stack(canvas, context, Rect2(card_x, start_y, card_w, total_h))
 	var time_seconds: float = float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 	for i in range(entries.size()):
 		var skill: Dictionary = entries[i]
@@ -165,7 +170,7 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 		border = Color(0.64, 1.0, 0.72, 0.84)
 	elif locked:
 		border = Color(0.36, 0.34, 0.38, 0.60)
-	canvas.draw_rect(rect, border, false, max(1.0, round(scale_factor)))
+	Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (max(1.0, round(scale_factor))))
 	canvas.draw_rect(Rect2(rect.position + Vector2(0.0, 1.0), Vector2(max(1.0, 2.0 * scale_factor), rect.size.y - 2.0)), Color(1.0, 0.28, 0.58, 0.70))
 	BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
 
@@ -173,7 +178,6 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 func _draw_skillcard_gauge(canvas: CanvasItem, rect: Rect2, skill_id: String, fill_ratio: float, fallback_color: Color) -> void:
 	var clamped_fill: float = clamp(fill_ratio, 0.0, 1.0)
 	var atlas: Texture2D = _get_skillcard_atlas()
-	canvas.draw_rect(rect, Color(0.055, 0.035, 0.060, 0.94))
 	var source_rect := Rect2()
 	if atlas != null:
 		source_rect = get_debug_skillcard_source_rect(atlas.get_size(), skill_id)

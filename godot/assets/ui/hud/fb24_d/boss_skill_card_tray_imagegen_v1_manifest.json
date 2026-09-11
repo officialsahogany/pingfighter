@@ -1,0 +1,95 @@
+{
+  "asset_id": "boss_skill_card_tray_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback24_d",
+    "status": "approved"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback24_d/d1_boss_tray_v1_source.png",
+    "candidate_size": [
+      1122,
+      1402
+    ],
+    "candidate_sha256": "0296475a733ae5a2e5d979120aca8020946e33edd1366b0c937f826043c21995",
+    "crop_xyxy": [
+      0,
+      0,
+      1122,
+      1402
+    ],
+    "trim_bbox_xyxy": [
+      189,
+      34,
+      934,
+      1372
+    ]
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+    "size": [
+      761,
+      1354
+    ],
+    "sha256": "2299c95a1b9823697e1b52c074abcae505e4555e20872aa995ec9e777e8bb9c8"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "source_origin": [
+      181,
+      26
+    ],
+    "source_rects": {
+      "top_cap": [
+        0,
+        0,
+        761,
+        444
+      ],
+      "stretch_body": [
+        0,
+        444,
+        761,
+        500
+      ],
+      "bottom_cap": [
+        0,
+        944,
+        761,
+        410
+      ],
+      "content": [
+        104,
+        169,
+        550,
+        1010
+      ]
+    },
+    "alpha_bbox_xyxy": [
+      8,
+      8,
+      753,
+      1346
+    ],
+    "runtime_scale": "fixed decorative regions; stretch quiet spans only"
+  },
+  "alpha_preparation": {
+    "opaque_threshold": 240,
+    "discard_below": 32,
+    "component": "largest 4-connected",
+    "padding": 8
+  },
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

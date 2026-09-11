@@ -1,0 +1,171 @@
+{
+  "parent": "cb45a9e687edfd14bb5a7bdff3d032c6cd05d30f",
+  "branch": "codex/fb24-d-ui-chrome-20260911",
+  "inventory_tree": "edf648ad44ea569642c6787efa2e805dd8995a53",
+  "scope_paths": [
+    "docs/art_candidates/feedback24_d/WIRING_REPORT.md",
+    "docs/art_candidates/feedback24_d/prepare_approved_assets.py",
+    "docs/art_candidates/feedback24_d/rev1/REPORT.md",
+    "docs/art_candidates/feedback24_d/rev1/d2_NewJourneyConfirmOverlay_ko.png",
+    "docs/art_candidates/feedback24_d/rev1/d2_QuitConfirmOverlay_ko.png",
+    "docs/art_candidates/feedback24_d/rev1/d2_gamepad_focus.png",
+    "docs/art_candidates/feedback24_d/rev1/d2_new_journey_ru.png",
+    "docs/art_candidates/feedback24_d/rev1/d3_after_0_of_6.png",
+    "docs/art_candidates/feedback24_d/rev1/d3_after_2_of_6.png",
+    "docs/art_candidates/feedback24_d/rev1/import_materialization.json",
+    "docs/art_candidates/feedback24_d/rev1/rev1_buttons_2x.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_0_owned.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_1_owned.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_2_owned.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_0.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_1.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_2.png",
+    "docs/art_candidates/feedback24_d/rev1/rev1_reward_selected.png",
+    "docs/art_candidates/feedback24_d/rev1/verification.json",
+    "docs/art_candidates/feedback24_d/rev1/wiring_geometry_vulkan.json",
+    "docs/godot_module_ownership_ledger.md",
+    "docs/godot_port_architecture.md",
+    "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1_manifest.json",
+    "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1_manifest.json",
+    "godot/scenes/main_menu.tscn",
+    "godot/scripts/hud/runtime_perk_hud_strip_renderer.gd",
+    "godot/scripts/hud/runtime_perk_overlay_renderer.gd",
+    "godot/scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd",
+    "godot/scripts/ui/fb24_confirm_panel_layout.gd",
+    "godot/scripts/ui/fb24_socket_drawer.gd",
+    "godot/scripts/ui/fb24_socket_drawer.gd.uid",
+    "godot/tests/fb24_d_chrome_smoke.gd",
+    "godot/tests/tower_reward_pick_smoke.gd"
+  ],
+  "gates": {
+    "vulkan": "PASS=251 FAIL=0; engine/wrapper exit 0",
+    "focused_smokes": "5 unique tests PASS; rev1 and tower reward rerun after test updates PASS; exit 0",
+    "warnings": "7 changed/new gd paths covered; exit 0",
+    "headless_load": "exit 0",
+    "strict_alpha": "PASS=5 FAIL=0; exit 0",
+    "native_editor": "2 attempts: engine -1073741819, wrapper 1; NOT PASS",
+    "imports": "5 matching source MD5 and ctex payloads; PNG unchanged",
+    "inventory": "immutable staged tree exit 0; existing missing allowlist retained",
+    "diff": "exit 0"
+  },
+  "lfs_captures": [
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d2_NewJourneyConfirmOverlay_ko.png",
+      "sha256": "77f01eb54518b7f96983db29e92471e112f0455eb66e023835d1d7ac503fb6d4",
+      "bytes": 277695
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d2_QuitConfirmOverlay_ko.png",
+      "sha256": "a6b8b7032b035e3cb701edd7251a8b6fcdddf38a6a2fd0c46ca1ceefa271e22e",
+      "bytes": 273589
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d2_gamepad_focus.png",
+      "sha256": "b6aa5d6b2365a80f1418db3eac7eac366bbc2ef9b7fe7566ae9cbf7bcb929bce",
+      "bytes": 277882
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d2_new_journey_ru.png",
+      "sha256": "93e4e6e9adfb02a627cfa26fd3bede0494f72e7345e75ccb75fc273d7b7a1642",
+      "bytes": 275729
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d3_after_0_of_6.png",
+      "sha256": "2cd71e5d1d377621d97c8d745220aba97005521e1cd5f6cbce95a6fae0a6a5b2",
+      "bytes": 1193260
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/d3_after_2_of_6.png",
+      "sha256": "fcfe7387269d97987b931f574e7d934f50d68b02f0db6402f42107217dfea7bb",
+      "bytes": 1224152
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_buttons_2x.png",
+      "sha256": "c96e5209d04739282781069b78532d7f8ed2d8a99925c8c9673086d22df127fe",
+      "bytes": 144580
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_0_owned.png",
+      "sha256": "be214ddd43038f959547928f76c6aaf3251132302dc6240f3ba548a7562b9156",
+      "bytes": 122800
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_1_owned.png",
+      "sha256": "dc46f16ce3f3cb90a67409cdd9d5546b860093e89b4a07820df4ae5e78940674",
+      "bytes": 144057
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_2_owned.png",
+      "sha256": "e9da896748aef3bdedd2d83010cdadcf3e195ec6cc6b489ea373ebd5a9dbddd1",
+      "bytes": 163746
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_0.png",
+      "sha256": "97d00c64431452c139d3cf41b835930da9e4c34161aeae9df62718de69e7b892",
+      "bytes": 165315
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_1.png",
+      "sha256": "2591dc21dac933ef2607f7cf667a3e1d06cde2c9997eaab58cf8f877dd75c1fc",
+      "bytes": 165443
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_pillar_activation_lod_2.png",
+      "sha256": "6bc78b8c7ccc8333ac751659283b584069db42fa406dc690d853007f698eaeb9",
+      "bytes": 165347
+    },
+    {
+      "path": "docs/art_candidates/feedback24_d/rev1/rev1_reward_selected.png",
+      "sha256": "5cfb0f971ba4df8db83e2c412c227f53f1c3190ce88b22a8653b82216911caec",
+      "bytes": 1214554
+    }
+  ],
+  "unchanged_assets": [
+    {
+      "path": "godot/assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+      "sha256": "2299c95a1b9823697e1b52c074abcae505e4555e20872aa995ec9e777e8bb9c8",
+      "unchanged_from_parent": true
+    },
+    {
+      "path": "godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+      "sha256": "02dd133ea4dee1517435e909a1ab844cf24da6686fc3d106c91bad30a26fa48c",
+      "unchanged_from_parent": true
+    },
+    {
+      "path": "godot/assets/ui/hud/fb24_d/owned_mugong_socket_imagegen_v1.png",
+      "sha256": "b1fc1849e10e8db5bef66c0d78686f7de83489ad376c307da61c801a64cef24d",
+      "unchanged_from_parent": true
+    },
+    {
+      "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_panel_imagegen_v1.png",
+      "sha256": "c276db84c7d6b3de531d6ddbd4c60e3c2af8e93db1e16e256d506215d9c569bb",
+      "unchanged_from_parent": true
+    },
+    {
+      "path": "godot/assets/ui/hud/fb24_d/reward_upgrade_socket_imagegen_v1.png",
+      "sha256": "c7ebc49e9d558eb26cdff3a84eb0a7897814ebc5a5ae0811ce0fde8eaf7e2e19",
+      "unchanged_from_parent": true
+    }
+  ],
+  "unchanged_owner_functions": {
+    "_get_status_slot_rect": "96a9df1f06cdb570ec3c281998168b0b410af6f29bc83d7ef1bd195e30165242",
+    "_get_status_counter_rect": "1d65b6e14f7f40130e2284e711c1eba207cfea393f38e3d8e993092585f3a61b",
+    "_fit_tower_reward_title_position": "e52b83304a9c91fb5bef16db17d2df80df350323df8502da52eaed30a05c9804",
+    "_paint_tower_reward_current_owned_stamp": "12e4c27636cb43c3979969d92ef8b8ffc1049b6bdfa37fee53bd21b2b86175a9"
+  },
+  "buttons": {
+    "width": 417,
+    "height_range": [
+      78,
+      85
+    ],
+    "safe_inset": [
+      68,
+      14
+    ],
+    "outline": 3,
+    "minimum_text_gap": 6,
+    "max_dialog_center_deviation": 0.5
+  },
+  "logs": "D:/codex_tmp/fb24_d_rev1_evidence"
+}
