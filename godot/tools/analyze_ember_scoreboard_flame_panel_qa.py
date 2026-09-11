@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 # Control-tower verdict 2026-09-12 (landing): the rev2 5:2 capture was accepted by eye.
 # The colour gates in analyze_colors are the accepted values. The earlier spec assumed a
@@ -21,6 +21,14 @@ RING_DELTA_E_MIN = 0.03
 # aggregate metrics) into <dir>/<capture folder name>/ and <dir>/, reading captures only.
 ANALYSIS_OUT = os.environ.get("EMBER_PANEL_ANALYSIS_OUT", "")
 METRICS_NAME = os.environ.get("EMBER_PANEL_METRICS_NAME", "pixel_metrics.json")
+# v3 (painted atlas, 2026-09-12): flames are authored bitmaps with a baked glow, so the
+# procedural colour gates do not apply. Body boxes use a 35% alpha isocontour to exclude
+# the glow, and the burn-out only has to lift the silhouette (ribbons rise top-first).
+PAINTED_REVISIONS = ("v3",)
+
+
+def is_painted(receipt):
+    return receipt.get("revision") in PAINTED_REVISIONS
 
 
 def out_path(folder, name):
@@ -35,6 +43,9 @@ def analyze(folder):
     receipt = json.loads((folder / "receipt.json").read_text())
     width, height = receipt["resolution"]
     assert receipt["content_scale_mode"] == 0 and receipt["renderer"] == "vulkan"
+    painted = is_painted(receipt)
+    if painted:
+        assert receipt.get("mode") == "atlas", ("painted revision must draw from the atlas", receipt.get("mode"))
 
     def pixels(name):
         image = Image.open(folder / (name + ".png")).convert("RGBA")
@@ -66,12 +77,13 @@ def analyze(folder):
         clipping[name] = int(((alpha > 4) & ~inside).sum())
         assert clipping[name] == 0, (name, clipping[name])
     bodies = {}
+    body_threshold = .35 if painted else .04
     for time in ("0.35", "0.85"):
         if not (folder / f"body_{time}.png").is_file():
             continue
         image = pixels("body_" + time)
         position, size = fields[1]
-        if receipt.get("revision") in ("rev1", "rev2"):
+        if receipt.get("revision") in ("rev1", "rev2") or painted:
             layout = receipt["layouts"]["body_" + time]
             last = [body for body in layout["bodies"] if body["side"] == "boss"][-1]
             center = np.array(last["center"])
@@ -83,8 +95,8 @@ def analyze(folder):
             x1, y1 = np.ceil(position + size).astype(int)
         alpha = image[y0:y1, x0:x1, 3]
         # Normalize to this body's peak to compare the same silhouette isocontour
-        # before and during its authored 50% fade.
-        y, x = np.where(alpha > alpha.max() * .04)
+        # before and during its authored fade.
+        y, x = np.where(alpha > alpha.max() * body_threshold)
         bbox = [int(x.min() + x0), int(y.min() + y0), int(x.max() + x0 + 1), int(y.max() + y0 + 1)]
         bodies[time] = dict(bbox=bbox, height_px=bbox[3] - bbox[1], peak_alpha=int(alpha.max()))
     seal_overlap = None
@@ -101,18 +113,20 @@ def analyze(folder):
     ratio = None
     if bodies:
         ratio = bodies["0.85"]["height_px"] / bodies["0.35"]["height_px"]
-        assert ratio > 1.20 and bodies["0.85"]["bbox"][1] < bodies["0.35"]["bbox"][1]
+        # Painted burn-out: the top ribbons have already lifted at .85, so the box top rises
+        # and the silhouette spans more than its resting body.
+        assert ratio > (1.05 if painted else 1.20) and bodies["0.85"]["bbox"][1] < bodies["0.35"]["bbox"][1]
     frames = [Image.open(folder / f"motion_{index:02d}.png").convert("RGB") for index in range(30)]
     frames[0].save(out_path(folder, "evaporation_30_frames.gif"), save_all=True, append_images=frames[1:], duration=45, loop=0)
-    rev1 = analyze_revision(receipt, pixels, fields) if receipt.get("revision") in ("rev1", "rev2") else None
+    rev1 = analyze_revision(receipt, pixels, fields) if receipt.get("revision") in ("rev1", "rev2") or painted else None
     rev2 = analyze_colors(pixels, fields) if receipt.get("revision") == "rev2" else None
-    if rev2:
+    if rev2 or painted:
         lower = np.floor(fields[0][0] - 12).astype(int)
         upper = np.ceil(fields[1][0] + fields[1][1] + 12).astype(int)
         crop = Image.open(folder / "reference_5_2.png").crop((*lower, *upper))
         crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.NEAREST).save(out_path(folder, "reference_5_2_panel_2x.png"))
     return dict(folder=folder.name, resolution=[width, height], legacy_diff_pixels=legacy_diff, rev1=rev1,
-                rev2=rev2,
+                rev2=rev2, revision=receipt.get("revision"), mode=receipt.get("mode"),
                 drawer_source_sha256=receipt.get("drawer_source_sha256"), cache_source_sha256=receipt.get("cache_source_sha256"),
                 outside_field_pixels=clipping, seal_overlap_pixels=seal_overlap,
                 body_bbox=bodies, body_height_ratio=ratio,
@@ -122,6 +136,7 @@ def analyze(folder):
 
 def analyze_revision(receipt, pixels, fields):
     assert receipt["legacy_flame_baseline_hash"] == receipt["legacy_flame_candidate_hash"]
+    painted = is_painted(receipt)
     measured = {}
     for name in ("body_0.35", "reference_5_2_body"):
         rgba = pixels(name)
@@ -133,23 +148,27 @@ def analyze_revision(receipt, pixels, fields):
             x0, y0 = np.floor(center - quad * .5).astype(int)
             x1, y1 = np.ceil(center + quad * .5).astype(int)
             alpha = rgba[y0:y1, x0:x1, 3]
-            mask = alpha > alpha.max() * .04
+            mask = alpha > alpha.max() * (.35 if painted else .04)
             y, x = np.where(mask)
             bbox = [int(x.min() + x0), int(y.min() + y0), int(x.max() + x0 + 1), int(y.max() + y0 + 1)]
             solid_y = np.where(alpha > alpha.max() * .35)[0]
             values.append(dict(side=body["side"], index=body["index"], bbox=bbox, height_px=bbox[3]-bbox[1],
                                body_height_alpha35_px=int(solid_y.max() - solid_y.min() + 1)))
         # Compare the same atlas cell across both sides, allowing only raster rounding.
+        # Painted cells share one quad size but the blue and red silhouettes are authored
+        # separately, so their bodies may differ by a few pixels.
+        tolerance = 4 if painted else 1
         first = [value["height_px"] for value in values if value["index"] == 0]
-        assert max(first) - min(first) <= 1, (name, first)
+        assert max(first) - min(first) <= tolerance, (name, first)
         solid_first = [value["body_height_alpha35_px"] for value in values if value["index"] == 0]
-        assert max(solid_first) == min(solid_first), (name, solid_first)
+        assert max(solid_first) - min(solid_first) <= (tolerance if painted else 0), (name, solid_first)
         ratio = min(value["height_px"] for value in values) / fields[0][1][1]
         if name == "reference_5_2_body":
-            assert ratio >= .33, ratio
+            # Painted cells share the row with .62-cell pitch: five bodies span >= .28H.
+            assert ratio >= (.28 if painted else .33), ratio
         measured[name] = dict(bodies=values, first_body_height_difference_px=max(first)-min(first),
                              first_body_alpha35_height_difference_px=max(solid_first)-min(solid_first), min_body_field_height_ratio=ratio)
-    if receipt.get("revision") == "rev2":
+    if receipt.get("revision") == "rev2" or painted:
         return dict(legacy_flame_hash=receipt["legacy_flame_candidate_hash"], common_size=measured)
     body_alpha = pixels("reference_5_2_body")[:, :, 3]
     body_mask = body_alpha > 4
@@ -262,14 +281,16 @@ def analyze_colors(pixels, fields):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--revision", choices=("batch6", "rev1", "rev2"), default="rev2")
+    parser.add_argument("--revision", choices=("batch6", "rev1", "rev2", "v3"), default="v3")
     parser.add_argument("--folders", nargs="*")
     args = parser.parse_args()
-    output = Path(__file__).resolve().parents[1] / (".godot/ember_batch6" + ("_" + args.revision if args.revision != "batch6" else ""))
+    # The QA wrapper keeps writing capture folders under the rev2 directory; v3 shares it.
+    folder_revision = "rev2" if args.revision == "v3" else args.revision
+    output = Path(__file__).resolve().parents[1] / (".godot/ember_batch6" + ("_" + folder_revision if folder_revision != "batch6" else ""))
     folders = [Path(name) for name in args.folders] if args.folders else [path.parent for path in sorted(output.glob("stutter_f_probe_ember_panel*/receipt.json"))]
     if ANALYSIS_OUT:
         output = Path(ANALYSIS_OUT)
-    if args.revision in ("rev1", "rev2") and not args.folders:
+    if args.revision in ("rev1", "rev2", "v3") and not args.folders:
         project = Path(__file__).resolve().parents[1]
         pins = {key: hashlib.sha256((project / path).read_bytes()).hexdigest() for key, path in (
             ("drawer_source_sha256", "scripts/hud/scoreboard_overlay_ember_panel_renderer.gd"),
@@ -277,7 +298,10 @@ def main():
         admitted, superseded = [], []
         for folder in folders:
             receipt = json.loads((folder / "receipt.json").read_text())
-            (admitted if all(receipt.get(key) == value for key, value in pins.items()) else superseded).append(folder)
+            matches = all(receipt.get(key) == value for key, value in pins.items())
+            if args.revision == "v3":
+                matches = matches and is_painted(receipt)
+            (admitted if matches else superseded).append(folder)
         print(json.dumps(dict(admission="exact current drawer and cache source hashes", pins=pins,
                               superseded_retained=[folder.name for folder in superseded])))
         folders = admitted

@@ -39,6 +39,23 @@ the rev2 5:2 capture by eye at landing (2026-09-12) and corrected the composite-
 gates in `analyze_ember_scoreboard_flame_panel_qa.py` to the accepted values; the
 verdict and measured numbers are appended to `ember_scoreboard_flame_panel_rev2_report.md`.
 
+Batch 6 v3 (2026-09-12, drawn directly in the control-tower session at the user's
+request) replaces the procedural panel flames with a painted atlas,
+`assets/ui/hud/ember_panel_flames_v1.png`, generated deterministically by
+`tools/render_ember_panel_flame_atlas.py` (three-tongue silhouettes with domain-warped
+edges, dark rim / body / white core ramps, baked glow, wisps and sparkles; plus smoke,
+ember-dot and scorch cells). `battle_resources._get_core_texture_specs` prewarms it as
+`ember_panel_flames_texture` (VRAM import) and the drawer peeks
+`ProjectResourceLoader.get_cached_texture` at draw time, so a cold cache falls back to
+the rev2 procedural quads. Each flame is one untinted quad; the lost flame burns out as
+flare + flash (0.50-0.70s), eight UV ribbons lifting top-first (0.70-1.18s), ten ember
+motes and four ash-grey smoke puffs (to 1.58s) and a scorch fading on the paper (to
+1.68s), all kept inside the field rect; reduced LOD keeps a single fade. Budgets are 19
+static / 50 animated draws. `ember_scoreboard_flame_panel_smoke` drives the painted path
+with a stand-in cached texture; the Vulkan QA (`revision v3`) skips the procedural
+colour gates and keeps legacy-diff, containment, seal-clearance, common-size and lift
+checks.
+
 ## Feedback24 E presentation ownership
 
 Guardian Spring's existing ritual host binds to its drawing canvas before it

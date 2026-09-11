@@ -1,0 +1,45 @@
+{
+  "atlas": 1024,
+  "regions": {
+    "flame_player": [
+      0,
+      0,
+      512,
+      512
+    ],
+    "flame_boss": [
+      512,
+      0,
+      512,
+      512
+    ],
+    "smoke": [
+      0,
+      512,
+      256,
+      256
+    ],
+    "ember_player": [
+      256,
+      512,
+      128,
+      128
+    ],
+    "ember_boss": [
+      384,
+      512,
+      128,
+      128
+    ],
+    "scorch": [
+      512,
+      512,
+      256,
+      256
+    ]
+  },
+  "flame_base_v": 0.1,
+  "flame_body_span": 0.78,
+  "renderer": "tools/render_ember_panel_flame_atlas.py",
+  "supersample": 2
+}

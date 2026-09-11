@@ -6,6 +6,8 @@ const ScorePanel := preload("res://scripts/hud/scoreboard_overlay_score_panel_re
 const Flames := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 const Cache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const BOARD := Rect2(30, 179.41176, 700, 391.17648)
 const LEGACY_FLAME_SHA256 := "b5c8ada96ef6253de93f082edb89cb3a1efba57284265fdcebf43c42f2c82000"
 
@@ -65,6 +67,7 @@ func _run() -> void:
 	_verify_final("boss", 1, 3)
 	_verify_event_snapshot()
 	_verify_fallbacks()
+	_verify_atlas_path()
 	await _verify_transform_gate()
 	var source := FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 	for forbidden: String in ["ResourceLoader.load", "ImageTexture", "get_image()", "duplicate(", "PackedVector2Array("]:
@@ -331,3 +334,99 @@ func _verify_color_layers() -> void:
 		_expect(Vector3(top.r, top.g, top.b).is_equal_approx(Vector3(expected_top.r, expected_top.g, expected_top.b)) and Vector3(bottom.r, bottom.g, bottom.b).is_equal_approx(Vector3(halo_color.r, halo_color.g, halo_color.b)), "rev2 body uses shared colors without WHITE addition")
 		_expect(Vector3(wick.r, wick.g, wick.b).is_equal_approx(Vector3(core_color.r, core_color.g, core_color.b)) and core.colors[0] == core.colors[2], "rev2 separate core keeps shared side color")
 		_expect(is_equal_approx(glow.colors[0].a, top.a * 0.36) and is_equal_approx(wick.a, top.a), "rev2 layers follow the same presentation alpha")
+
+
+# v3: painted atlas path. A tiny stand-in texture is enough to drive the branch
+# (draw counts, regions, budgets, containment); pixels are judged by the Vulkan QA.
+func _atlas_calls(atlas: Texture2D, region: Rect2 = Rect2()) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for call: Dictionary in recorder.calls:
+		if call.texture != atlas:
+			continue
+		if region.size != Vector2.ZERO and not region.has_point(call.uvs[0] + Vector2.ONE * 0.0001):
+			continue
+		result.append(call)
+	return result
+
+
+func _verify_atlas_path() -> void:
+	var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var atlas := ImageTexture.create_from_image(image)
+	Loader.store_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH, atlas)
+	_expect(Flames.atlas_texture() == atlas and Flames.is_ready(), "v3: cached atlas selects the painted path")
+	var fixture := Fixture.new(7, 3)
+	fixture.score_for("player")
+	_draw_fixture(fixture, 0.30)
+	_expect(Flames.get_last_mode() == "atlas", "v3: drawer reports atlas mode")
+	_expect(panel.digits.is_empty(), "v3: atlas path suppresses brush digits")
+	var player_flames := _atlas_calls(atlas, Flames.ATLAS_FLAME_PLAYER)
+	var boss_flames := _atlas_calls(atlas, Flames.ATLAS_FLAME_BOSS)
+	_expect(player_flames.size() == 7 and boss_flames.size() == 3 and recorder.calls.size() == 10, "v3: one painted quad per flame, no extras before the flare")
+	var first: Vector2 = player_flames[0].points[2] - player_flames[0].points[0]
+	_expect(is_equal_approx(first.x, first.y), "v3: painted cell is square")
+	for call: Dictionary in player_flames + boss_flames:
+		_expect((call.points[2] - call.points[0]).is_equal_approx(first), "v3: both sides share one cell size")
+		var tint: Color = call.colors[0]
+		# Painted cells are never recoloured; only the presentation alpha (trailing side .82) varies.
+		_expect(tint.r == 1.0 and tint.g == 1.0 and tint.b == 1.0 and call.colors[2] == tint, "v3: painted cells are untinted")
+	var player_field: Rect2 = panel._get_score_field_rect(BOARD, false)
+	var boss_field: Rect2 = panel._get_score_field_rect(BOARD, true)
+	_expect(first.y * Flames.ATLAS_BODY_SPAN >= player_field.size.y * 0.21, "v3: 7:3 (two rows) body height >= .21H")
+	var reference := Fixture.new(5, 2)
+	reference.score_for("player")
+	_draw_fixture(reference, 0.30)
+	var reference_cell: Vector2 = _atlas_calls(atlas, Flames.ATLAS_FLAME_PLAYER)[0].points[2] - _atlas_calls(atlas, Flames.ATLAS_FLAME_PLAYER)[0].points[0]
+	# Five square cells share the row with .62-cell pitch; the painted body then spans >= .28H
+	# (85px on the 1080p panel, the accepted reference size).
+	_expect(reference_cell.y * Flames.ATLAS_BODY_SPAN >= player_field.size.y * 0.28, "v3: 5:2 (one row) body height >= .28H")
+	# Flare: the lost flame swells and a white flash copy is added.
+	_draw_fixture(fixture, 0.60)
+	_expect(recorder.calls.size() == 11 and _atlas_calls(atlas, Flames.ATLAS_FLAME_BOSS).size() == 4, "v3: flare adds exactly one flash quad")
+	# Burn-out window: ribbons, embers, smoke and scorch stay inside the boss field.
+	var peak := 0
+	for step in range(71, 170):
+		_draw_fixture(fixture, step / 100.0)
+		peak = maxi(peak, recorder.calls.size())
+		_expect(recorder.calls.size() <= 50, "v3: burn-out draw budget <= 50")
+		for call: Dictionary in recorder.calls:
+			var center: Vector2 = (call.points[0] + call.points[2]) * 0.5
+			if center.x <= BOARD.get_center().x:
+				continue
+			for point: Vector2 in call.points:
+				_expect(boss_field.grow(1.0).has_point(point), "v3: burn-out transient inside its field at t=%.2f" % (step / 100.0))
+	_draw_fixture(fixture, 0.85)
+	var ribbons := 0
+	for call: Dictionary in _atlas_calls(atlas, Flames.ATLAS_FLAME_BOSS):
+		if call.uvs[2].y - call.uvs[0].y < Flames.ATLAS_FLAME_BOSS.size.y * 0.5:
+			ribbons += 1
+	_expect(ribbons >= 4, "v3: ribbons tear the lost flame at t=0.85")
+	_expect(_atlas_calls(atlas, Flames.ATLAS_EMBER_BOSS).size() >= 6, "v3: embers scatter at t=0.85")
+	_expect(_atlas_calls(atlas, Flames.ATLAS_SMOKE).size() >= 1, "v3: smoke rises at t=0.85")
+	_expect(_atlas_calls(atlas, Flames.ATLAS_SCORCH).size() == 1, "v3: scorch smudge on the paper at t=0.85")
+	_expect(_atlas_calls(atlas, Flames.ATLAS_FLAME_PLAYER).size() == 7, "v3: winners untouched during the burn-out")
+	_draw_fixture(fixture, 1.60)
+	_expect(_atlas_calls(atlas, Flames.ATLAS_FLAME_BOSS).size() == 2 and _atlas_calls(atlas, Flames.ATLAS_EMBER_BOSS).is_empty() and _atlas_calls(atlas, Flames.ATLAS_SMOKE).is_empty(), "v3: settled at t=1.60 with only the scorch left")
+	_draw_fixture(fixture, 1.70)
+	_expect(recorder.calls.size() == 9, "v3: fully settled at t=1.70 (7 + 2 painted quads)")
+	_expect(Flames.SETTLE_V2 <= Fixture.Board.SCOREBOARD_TOTAL_DURATION - 0.05, "v3: scorch ends inside the scroll window")
+	# Reduced LOD: only the plain fade, no transients.
+	_draw_fixture(fixture, 0.85, true)
+	_expect(recorder.calls.size() == 10 and _atlas_calls(atlas, Flames.ATLAS_EMBER_BOSS).is_empty() and _atlas_calls(atlas, Flames.ATLAS_SMOKE).is_empty() and _atlas_calls(atlas, Flames.ATLAS_SCORCH).is_empty(), "v3: LOD keeps a single fading quad")
+	# Maximum layout: two balanced rows inside each field, static 19 painted quads.
+	var maximum := Fixture.new(12, 7, 12)
+	maximum.score_for("player")
+	_draw_fixture(maximum, 0.30)
+	_expect(recorder.calls.size() == 19, "v3: maximum static draw=19")
+	for call: Dictionary in recorder.calls:
+		var center: Vector2 = (call.points[0] + call.points[2]) * 0.5
+		var field := boss_field if center.x > BOARD.get_center().x else player_field
+		_expect(field.has_point(center), "v3: maximum centers inside their field")
+	_draw_fixture(maximum, 0.85)
+	_expect(recorder.calls.size() <= 50, "v3: maximum burn-out <= 50")
+	print("EMBER_PANEL_V3 static=10 flare=11 peak=%d maximum_static=19 maximum_animated=%d" % [peak, recorder.calls.size()])
+	# Cold atlas falls back to the procedural path.
+	Loader.evict_cached_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
+	_expect(Flames.atlas_texture() == null, "v3: evicted atlas restores the procedural path")
+	_draw_fixture(fixture, 0.30)
+	_expect(Flames.get_last_mode() == "procedural" and recorder.calls.size() == 30, "v3: procedural fallback still draws halo + body + core")

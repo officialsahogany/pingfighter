@@ -847,6 +847,7 @@ func _store_texture_spec(spec: Dictionary, texture: Texture2D) -> void:
 func _get_core_texture_specs() -> Array:
 	return [
 		_imported_texture_spec(["top_bar_chrome_texture"], BattleCoreTexturePaths.TOP_BAR_CHROME_TEXTURE_PATH),
+		_imported_texture_spec(["ember_panel_flames_texture"], BattleCoreTexturePaths.EMBER_PANEL_FLAMES_TEXTURE_PATH),
 		_texture_spec(["pingpong_ball_texture"], PINGPONG_BALL_TEXTURE_PATH),
 		_texture_spec(["gauge_orb_frame_texture"], GAUGE_ORB_FRAME_TEXTURE_PATH),
 		_texture_spec(["gauge_orb_ki_jade_ornament_texture"], GAUGE_ORB_KI_JADE_ORNAMENT_TEXTURE_PATH),

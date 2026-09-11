@@ -32,13 +32,17 @@ class QaCanvas:
 	var omit_flames := false
 	@warning_ignore("native_method_override")
 	func draw_primitive(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D = null) -> void:
-		if omit_flames and texture in [Cache.get_texture(Cache.PIECE_FLAME_PANEL), Cache.get_texture(Cache.PIECE_FLAME_PANEL_CORE), Cache.get_texture(Cache.PIECE_HALO), Cache.get_texture(Cache.PIECE_SMOKE), Cache.get_texture(Cache.PIECE_SPARK)]:
+		var atlas := Flames.atlas_texture()
+		var is_atlas := atlas != null and texture == atlas
+		# Atlas path: "body" = painted flame cells (top half of the atlas); no separate core/halo layers exist.
+		var is_atlas_flame := is_atlas and uvs.size() > 0 and uvs[0].y < 0.5
+		if omit_flames and (is_atlas or texture in [Cache.get_texture(Cache.PIECE_FLAME_PANEL), Cache.get_texture(Cache.PIECE_FLAME_PANEL_CORE), Cache.get_texture(Cache.PIECE_HALO), Cache.get_texture(Cache.PIECE_SMOKE), Cache.get_texture(Cache.PIECE_SPARK)]):
 			return
-		if body_only and texture != Cache.get_texture(Cache.PIECE_FLAME_PANEL):
+		if body_only and not (is_atlas_flame or (atlas == null and texture == Cache.get_texture(Cache.PIECE_FLAME_PANEL))):
 			return
-		if core_only and texture != Cache.get_texture(Cache.PIECE_FLAME_PANEL_CORE):
+		if core_only and (atlas != null or texture != Cache.get_texture(Cache.PIECE_FLAME_PANEL_CORE)):
 			return
-		if halo_only and texture != Cache.get_texture(Cache.PIECE_HALO):
+		if halo_only and (atlas != null or texture != Cache.get_texture(Cache.PIECE_HALO)):
 			return
 		super.draw_primitive(points, colors, uvs, texture)
 	func _draw() -> void:
@@ -96,6 +100,13 @@ func _run() -> void:
 	var size := Vector2(root.size)
 	Cache.prewarm()
 	print("EMBER_PANEL_PREWARM expected_steps=%d baked_roles=%d pixels_per_step_limit=%d" % [Cache.expected_prewarm_steps(), Cache.get_bake_count(), Cache.MAX_PIXELS_PER_STEP])
+	# v3: the painted atlas must be in the loader cache exactly as the battle boot prewarm leaves it.
+	var atlas := Loader.load_imported_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
+	if atlas == null or Flames.atlas_texture() == null:
+		push_error("QA needs the imported ember panel flame atlas: " + Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
+		quit(1)
+		return
+	print("EMBER_PANEL_ATLAS size=%dx%d mode_probe=%s" % [atlas.get_width(), atlas.get_height(), "atlas" if Flames.atlas_texture() != null else "procedural"])
 	var old_cache: Script = load("res://.godot/ember_batch6_rev2/baseline_ember_cache.gd")
 	old_cache.prewarm()
 	var old_image: Image = old_cache.get_texture(old_cache.PIECE_FLAME).get_image()
@@ -226,7 +237,8 @@ func _run() -> void:
 		print("EMBER_PANEL_PERF arm=%s n=%d mean_usec=%.3f" % [arm, values.size(), mean])
 	var receipt := {"resolution": [int(size.x), int(size.y)], "content_scale_mode": root.content_scale_mode,
 		"renderer": RenderingServer.get_current_rendering_driver_name(), "captures": captures, "perf": perf,
-		"base": "6625b3ada45dbb4c1fa2490a4f38df67f0f88d2d", "revision": "rev2", "layouts": layouts,
+		"base": "6625b3ada45dbb4c1fa2490a4f38df67f0f88d2d", "revision": "v3", "mode": Flames.get_last_mode(),
+		"atlas_path": Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH, "layouts": layouts,
 		"cache_source_sha256": FileAccess.get_file_as_string("res://scripts/hud/ember_presentation_texture_cache.gd").sha256_text(),
 		"drawer_source_sha256": FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd").sha256_text(),
 		"prewarm_steps": Cache.expected_prewarm_steps(), "baked_roles": Cache.get_bake_count(),

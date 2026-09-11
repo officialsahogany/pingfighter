@@ -8794,6 +8794,17 @@ This section is intentionally long; use search to find the nearest owner.
   (2026-09-12) and corrected the composite-pixel gates of
   `tools/analyze_ember_scoreboard_flame_panel_qa.py` to the accepted values; see the
   verdict appended to `ember_scoreboard_flame_panel_rev2_report.md`.
+  v3 (2026-09-12, user request "draw it cooler in this session"): the panel draws
+  painted flame cells from `assets/ui/hud/ember_panel_flames_v1.png` (1024 atlas
+  rendered by `tools/render_ember_panel_flame_atlas.py`: blue/red flames with baked
+  glow, smoke puff, ember dots, scorch) via `ProjectResourceLoader.get_cached_texture`;
+  the atlas is prewarmed by `battle_resources._get_core_texture_specs`
+  (`ember_panel_flames_texture`, VRAM import). One untinted quad per flame, square
+  cells sized per row count with glow overlap. Burn-out v2: flare + white flash,
+  eight UV ribbons lift top-first, ten ember motes, four ash-grey smoke puffs, a
+  fading scorch (settled at 1.68s); reduced LOD keeps a single fade. Budgets 19
+  static / 50 animated. The rev2 procedural three-quad path stays as the cold-cache
+  fallback.
 - `scripts/hud/scoreboard_overlay_score_panel_renderer.gd`
   Owns the full-screen score overlay score panel: split ink fields, brush-atlas
   score placement, scorer/winner hierarchy, and the in-place victory-margin
