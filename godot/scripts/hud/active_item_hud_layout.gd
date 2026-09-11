@@ -15,7 +15,7 @@ const ACTIVE_ITEM_MOBILE_SIDE_MARGIN_MIN := 10.0
 const ACTIVE_ITEM_MOBILE_SIDE_Y_RATIO := 0.42
 const ACTIVE_ITEM_MOBILE_SIDE_MAX_Y_RATIO := 0.62
 
-var _cached_layout_key: String = ""
+var _cached_layout_key: Array = []
 var _cached_layout: Dictionary = {}
 
 
@@ -28,7 +28,7 @@ func build_layout(
 	slot_capacity: int = DEFAULT_ACTIVE_ITEM_MAX_SLOTS
 ) -> Dictionary:
 	var resolved_capacity: int = max(1, slot_capacity)
-	var layout_key: String = "%s|%s|%s|%.3f|%d|%d|%s" % [
+	var layout_key: Array = [
 		view_size,
 		game_offset,
 		game_size,
@@ -196,7 +196,7 @@ func _is_mobile_runtime() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 
 
-func _cache_layout(key: String, layout: Dictionary) -> Dictionary:
+func _cache_layout(key: Array, layout: Dictionary) -> Dictionary:
 	_cached_layout_key = key
 	_cached_layout = layout
 	return layout

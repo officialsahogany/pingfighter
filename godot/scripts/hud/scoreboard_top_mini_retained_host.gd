@@ -1,5 +1,7 @@
 extends Node2D
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 # 상단 미니 스코어보드 리테인드 호스트.
 #
 # 미니 스코어보드는 정상 상태(스파클/듀스 애니메이션 없음)에서 픽셀 불변인데도
@@ -17,6 +19,8 @@ extends Node2D
 # 스모크 직교 카운터: redraw 게이팅 계약을 엔진 draw 디스패치 없이 검증한다.
 var draw_invocation_count: int = 0
 var redraw_request_count: int = 0
+var command_build_count: int = 0
+var _animated := false
 
 var _top_mini_renderer: Object = null
 var _draw_args: Array = []
@@ -39,10 +43,16 @@ func update_state(top_mini_renderer: Object, draw_args: Array, state_key: Array,
 	_top_mini_renderer = top_mini_renderer
 	_draw_args = draw_args
 	if animated or not _has_state or state_key != _last_state_key:
+		_animated = animated
+		command_build_count += 1
 		_has_state = true
 		_last_state_key = state_key.duplicate(true)
 		redraw_request_count += 1
 		queue_redraw()
+
+
+func can_reuse(state_key: Array) -> bool:
+	return _has_state and state_key == _last_state_key
 
 
 func set_presentation_visible(value: bool) -> void:
@@ -58,7 +68,13 @@ func _draw() -> void:
 	if not _presentation_visible:
 		return
 	draw_invocation_count += 1
+	var started := Time.get_ticks_usec()
 	render_to(self)
+	var host := RetainedHud.find_host(get_parent() as CanvasItem)
+	if host != null:
+		host.retained_usec += Time.get_ticks_usec() - started
+		if not _animated:
+			host.static_redraws += 1
 
 
 # 테스트 시임: 엔진 draw 디스패치 없이 위임 파이프라인(최신 인자 그대로 전달)을

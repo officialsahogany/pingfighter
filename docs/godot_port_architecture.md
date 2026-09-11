@@ -5967,8 +5967,21 @@ cooldown masks, glow and timer feedback keep separate dynamic commands. No
 viewport texture bake or hot-path node allocation is introduced.
 
 `pillar_hud_retained_policy` keeps inline ordering for later modal, hint, cutin,
-spawn and pointer-tooltip presentations. Skipped HUD submission hides retained
+spawn and actual active-item hover presentations. A pointer outside the playfield
+alone does not invalidate retained commands. Boss tooltips occupy the final
+ordered layer. Skipped HUD submission hides retained
 commands and clears detached orb effects; pending FX references belong to each
 canvas. Main-shell timing is finalized after children draw and includes their
 CPU time. See `docs/d1_pillar_retained_candidate_20260912.md` for scope and gates;
 this candidate does not establish the requested live-play performance target.
+
+D1 rev2 extends the same pool to active-item panels, icon/number chrome and S1-S7
+boss-card chrome/text. Gauge fills and animated feedback retain separate ordered
+callbacks. Producers test keys before constructing static command arguments;
+gauge/dash parts share an owned context snapshot. Top-mini geometry is cached and
+its existing host rejects unchanged state before draw-argument construction.
+The host visits submitted/previously visible layers, not its entire reserved pool.
+`BattlePerf-Samples` includes unitless window totals for inline frames and actual
+static redraws, plus submission CPU and child CPU with matching HUD-frame counts.
+Shell log publication waits for child accounting. The rev2 receipt is
+`docs/d1_pillar_retained_rev2_20260912.md`.
