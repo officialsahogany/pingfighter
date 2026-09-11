@@ -107,6 +107,20 @@ func _run() -> void:
 			>= float(right_guard.get("origin_x", INF)) - 0.001,
 		"each bitmap body must remain on its own side of the emission origin"
 	)
+	# A negative-width rect flips in place (FLIP_H + abs width, no position
+	# shift), so the mirrored left body must be proven to extend outward from
+	# the origin: its outer edge sits at or beyond the authoritative front.
+	_expect(
+		float(left_guard.get("outer_x", INF))
+			<= float(left_guard.get("front_x", -INF)) + 0.001
+		and float(right_guard.get("outer_x", -INF))
+			>= float(right_guard.get("front_x", INF)) - 0.001
+		and float(left_guard.get("front_x", INF))
+			< float(left_guard.get("origin_x", -INF))
+		and float(right_guard.get("front_x", -INF))
+			> float(right_guard.get("origin_x", INF)),
+		"each bitmap body must extend outward from its origin past its own front"
+	)
 	_expect(
 		bool(status.get("prewarm_attempted", false))
 		and bool(status.get("approved_sheet_enabled", false))

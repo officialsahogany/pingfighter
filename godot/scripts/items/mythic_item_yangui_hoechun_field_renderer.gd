@@ -348,20 +348,37 @@ func _draw_wave_sheet(
 		Vector2(clipped_draw_length, draw_height)
 	)
 	if side < 0 and WAVE_SHEET_LEFT_SIDE_MIRRORED:
+		# Godot turns a negative-width rect into FLIP_H + abs(width) without
+		# moving its position, so the flipped quad still occupies
+		# [position.x, position.x + width]. Anchor the position at the inner
+		# (origin-side) edge minus the clipped length so the mirrored sheet
+		# spans [origin - clipped_length, origin] and the tip lands on front.x.
 		destination = Rect2(
-			Vector2(front.x + allowed_back_length, draw_y),
+			Vector2(front.x + allowed_back_length - clipped_draw_length, draw_y),
 			Vector2(-clipped_draw_length, draw_height)
 		)
 	var origin_x := front.x - float(side) * maxf(0.0, max_back_distance)
+	# The occupied span is always [position.x, position.x + |size.x|]; the
+	# inner (origin-side) edge is its right end for the mirrored left side.
+	var inner_x := (
+		destination.position.x + absf(destination.size.x)
+		if side < 0
+		else destination.position.x
+	)
 	_last_origin_guard_by_side["left" if side < 0 else "right"] = {
 		"front_x": front.x,
 		"origin_x": origin_x,
-		"inner_x": destination.position.x,
+		"inner_x": inner_x,
+		"outer_x": (
+			destination.position.x
+			if side < 0
+			else destination.position.x + absf(destination.size.x)
+		),
 		"back_length": allowed_back_length,
 		"preserved": (
-			destination.position.x <= origin_x + 0.001
+			inner_x <= origin_x + 0.001
 			if side < 0
-			else destination.position.x >= origin_x - 0.001
+			else inner_x >= origin_x - 0.001
 		),
 	}
 	canvas.draw_texture_rect_region(
