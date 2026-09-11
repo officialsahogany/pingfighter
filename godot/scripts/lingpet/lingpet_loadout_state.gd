@@ -248,6 +248,17 @@ func set_pet_loadout_and_invalidate(
 	return loadout
 
 
+# Borrowed, read-only production view. Every store writer normalizes before
+# publishing, and public save/offer getters keep their detached-copy semantics.
+# The legacy getter stays available for same-source M4 differential proof.
+func get_runtime_loadout(pet_id: String) -> Dictionary:
+	if preload("res://scripts/lingpet/lingpet_cost_policy.gd").optimized:
+		var value: Variant = loadouts_by_pet_id.get(pet_id)
+		if value is Dictionary and not (value as Dictionary).is_empty():
+			return value as Dictionary
+	return get_loadout(pet_id)
+
+
 func get_loadout(pet_id: String) -> Dictionary:
 	var normalized_pet_id := normalize_pet_id(pet_id)
 	if normalized_pet_id == "":

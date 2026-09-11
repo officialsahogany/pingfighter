@@ -13,9 +13,15 @@ const GUARDIAN_STAR_MIN := 1
 const GUARDIAN_STAR_MAX := 5
 
 var _rolls: Dictionary = {}
+var _profile_revision := 0
+
+
+func get_profile_revision() -> int:
+	return _profile_revision
 
 
 func reset_for_new_run() -> void:
+	_profile_revision += 1
 	_rolls.clear()
 
 
@@ -31,6 +37,7 @@ func export_run_state() -> Dictionary:
 
 
 func import_run_state(data: Dictionary) -> void:
+	_profile_revision += 1
 	_rolls.clear()
 	var raw_rolls: Variant = data.get(SAVE_KEY, {})
 	if raw_rolls is Dictionary:
@@ -38,6 +45,7 @@ func import_run_state(data: Dictionary) -> void:
 			var pet_id := _normalize_raw_pet_id(str(raw_pet_id))
 			var raw_roll: Variant = (raw_rolls as Dictionary).get(raw_pet_id, {})
 			if not pet_id.is_empty() and raw_roll is Dictionary:
+				_profile_revision += 1
 				_rolls[pet_id] = _sanitize_roll(raw_roll as Dictionary)
 
 	# Compatibility reader for saves written while hatch individuality lived in
@@ -52,6 +60,7 @@ func import_run_state(data: Dictionary) -> void:
 			var legacy_pet := raw_pet as Dictionary
 			if not bool(legacy_pet.get(LEGACY_SET_KEY, false)):
 				continue
+			_profile_revision += 1
 			_rolls[pet_id] = _sanitize_roll({
 				"mobility": legacy_pet.get(LEGACY_MOBILITY_KEY, 0.0),
 				"defense": legacy_pet.get(LEGACY_DEFENSE_KEY, 0.0),
@@ -78,6 +87,7 @@ func set_hatch_stat_roll(
 		)
 		if current_profile_value is Dictionary and not (current_profile_value as Dictionary).is_empty():
 			next_roll[GUARDIAN_OFFER_PROFILE_KEY] = (current_profile_value as Dictionary).duplicate(true)
+	_profile_revision += 1
 	_rolls[normalized_pet_id] = _sanitize_roll(next_roll)
 	return get_hatch_stat_roll(normalized_pet_id)
 
@@ -90,6 +100,7 @@ func set_guardian_offer_profile(pet_id: String, raw_profile: Dictionary) -> Dict
 	if profile.is_empty():
 		return {}
 	var current_roll := get_hatch_stat_roll(normalized_pet_id)
+	_profile_revision += 1
 	_rolls[normalized_pet_id] = _sanitize_roll({
 		"mobility": current_roll.get("mobility", 0.0),
 		"defense": current_roll.get("defense", 0.0),
@@ -175,6 +186,7 @@ func forget_hatch_stat_roll(pet_id: String) -> bool:
 	var normalized_pet_id := _normalize_raw_pet_id(pet_id)
 	if normalized_pet_id.is_empty() or not _rolls.has(normalized_pet_id):
 		return false
+	_profile_revision += 1
 	_rolls.erase(normalized_pet_id)
 	return true
 

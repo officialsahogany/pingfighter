@@ -260,6 +260,7 @@ var _current_loadout_applier: Object = LingpetCurrentLoadoutApplier.new()
 var _loadout_state: Object = LingpetLoadoutState.new()
 var _plaza_resonance_egg_summary_builder: Object = LingpetPlazaResonanceEggSummaryBuilder.new()
 var _perf_probe: Object = LingpetPerfProbe.new()
+var _m4_profile_enabled: bool = OS.get_environment("STUTTER_M4_PROFILE") == "1"
 var _round_resetter: Object = LingpetRoundResetter.new()
 var _tutorial_bootstrap: Object = LingpetTutorialBootstrap.new()
 var _unlock_loadout_reconciler: Object = LingpetUnlockLoadoutReconciler.new()
@@ -430,6 +431,8 @@ func _init() -> void:
 func update(delta: float, owner: Object, registry: Object = null) -> bool:
 	if owner == null:
 		return false
+	var m4_setup_logger: Object = _perf_probe.get_runtime_logger(registry) if _m4_profile_enabled else null
+	var m4_setup_start: int = _perf_probe.begin(m4_setup_logger)
 	_invalidate_runtime_snapshot_cache()
 	_flush_pending_absorbed_collection_owner_sync(owner)
 	_companion_skill_persistence.maybe_reset_runtime_transients_for_stage(
@@ -439,6 +442,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 		owner,
 		registry
 	)
+	_perf_probe.end(m4_setup_logger, "physics.lingpet.setup", m4_setup_start)
 	var perf_logger: Object = _perf_probe.get_runtime_logger(registry)
 	var sample_start: int = _perf_probe.begin(perf_logger)
 	_switch_transition_state.advance(delta)
@@ -3078,25 +3082,34 @@ func _clear_pending_egg_without_collection_reset(owner: Object = null, registry:
 
 
 func _sync_owner(owner: Object, registry: Object = null) -> void:
+	var m4_logger: Object = _perf_probe.get_runtime_logger(registry) if _m4_profile_enabled else null
+	var m4_start: int = _perf_probe.begin(m4_logger)
 	if _state == STATE_COMPANION:
 		if not _loadout_state.has_applied_runtime_cache():
 			_apply_current_loadout(owner, true, false, registry)
 		else:
 			# TAB and any owner-backed display are lazy migration boundaries: an
 			# imported stale cache is refreshed immediately before its fields publish.
+			var m4_loadout: Dictionary = _loadout_state.get_runtime_loadout(_pet_id)
+			_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.loadout", m4_start)
+			m4_start = _perf_probe.begin(m4_logger)
 			_guardian_run_context_coordinator.sync_current_profile(
 				_pet_id,
 				_pet_id,
 				_current_profile,
 				_loadout_state,
 				_guardian_run_state,
-				_loadout_state.get_loadout(_pet_id),
+				m4_loadout,
 				_hatch_stat_roll_state
 			)
 	else:
 		_loadout_state.sync_owner(owner, "")
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.context", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	var should_sync_loadouts: bool = bool(_loadout_state.should_sync_owner_loadouts_for_runtime(_state == STATE_COMPANION))
 	var loadouts_snapshot: Dictionary = _loadout_state.get_loadouts() if should_sync_loadouts else {}
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.loadouts_snapshot", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	var active_slot_count: int = _skill_runtime_surface.get_active_slot_count(_current_profile, _active_skill_slot_resolver, _skill_runtime_host)
 	var primary_skill_surface: Dictionary = _skill_runtime_surface.get_active_surface_for_slot(
 		_current_profile,
@@ -3117,6 +3130,8 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 		COMPANION_SKILL_WINDUP_SECONDS,
 		active_slot_count
 	)
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.skill_surfaces", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	var profile_surface: Dictionary = _profile_runtime_surface.build_runtime_surface(
 		_current_profile,
 		REQUIRED_HITS,
@@ -3124,6 +3139,8 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 		COMPANION_HIT_HALF_HEIGHT * 2.0,
 		COMPANION_HIT_GAUGE_GAIN
 	)
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.profile_surface", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	var runtime_state := STATE_NONE if _state == STATE_COMPANION and _guardian_stowed else _state
 	_snapshot_builder.sync_owner(
 		owner,
@@ -3155,6 +3172,8 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 		profile_surface.get("passive_skill", {}) as Dictionary,
 		should_sync_loadouts
 	)
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.snapshot_publish", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	# Appearance rate (flight-only 출현율) is synced directly here rather than threaded
 	# through the snapshot builder; the panel reads owner.lingpet_companion_appearance_rate.
 	# Route through the builder's gated setters so these stable-most-ticks keys
@@ -3179,6 +3198,8 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 		"ringpet_guardian_star_rating",
 		_current_profile.get_guardian_star_rating()
 	)
+	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.extra_publish", m4_start)
+	m4_start = _perf_probe.begin(m4_logger)
 	if should_sync_loadouts:
 		_loadout_state.mark_owner_loadouts_synced_for_runtime()
 	_invalidate_runtime_snapshot_cache()

@@ -49,6 +49,19 @@ var _passive_skill_cache_keys: Dictionary = {}
 var _passive_skill_caches: Dictionary = {}
 var _passive_effect_cache_key := ""
 var _passive_effect_cache: Dictionary = {}
+var _profile_revision := 0
+var _revision_debug_second_active := false
+var _revision_debug_hit_gauge := -1.0
+
+
+func get_profile_revision() -> int:
+	# These two debug controls are also assigned directly by the production
+	# grant path. All authored loadout/reward/hatch/offer writes use setters.
+	if _revision_debug_second_active != debug_second_active_unlocked or _revision_debug_hit_gauge != debug_hit_gauge_gain_override:
+		_revision_debug_second_active = debug_second_active_unlocked
+		_revision_debug_hit_gauge = debug_hit_gauge_gain_override
+		_profile_revision += 1
+	return _profile_revision
 
 
 func set_pet_id(value: String, fallback: String = DEFAULT_PET_ID) -> String:
@@ -562,6 +575,7 @@ func _is_flight_motion_style() -> bool:
 
 
 func _invalidate_metadata_cache() -> void:
+	_profile_revision += 1
 	_active_skill_cache_key = ""
 	# Runtime/display snapshots borrow these dictionaries. Drop our references
 	# instead of emptying metadata already published to a cached surface.

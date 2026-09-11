@@ -8,6 +8,7 @@ param(
     [switch]$ContendedExperiment,
     [string]$ExperimentContractPath='',
     [string]$DedicatedContractPath='',
+    [string]$M4PairPlanPath='',
     [string]$ProjectPath='',
     [string]$GodotExe='C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64.exe'
 )
@@ -26,6 +27,24 @@ $root=[IO.Path]::GetFullPath($EvidenceRoot)
 $manifestPath=Join-Path $root ($Tag+'_manifest.json')
 if(Test-Path -LiteralPath $manifestPath){throw 'Never overwrite a prior M3 leg'}
 $owner=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'lane_owner.json') | ConvertFrom-Json
+$m4PairPlan=$null
+if($M4PairPlanPath){
+    $m4PairPlan=Get-Content -Raw -Encoding UTF8 -LiteralPath $M4PairPlanPath | ConvertFrom-Json
+    $m4Slot=@($m4PairPlan.slots | Where-Object {$_.tag -eq $Tag -and $_.leg -eq $Leg})
+    if($Arm -ne 'GI' -or $ContendedExperiment -or $DedicatedContractPath -or
+        $m4PairPlan.purpose -ne 'm4_paired_acceptance' -or $m4Slot.Count -ne 1 -or
+        $m4PairPlan.window_tag -ne $owner.tag -or $m4PairPlan.lane_token -ne $owner.token -or
+        $env:STUTTER_M4_BASELINE -ne $m4Slot[0].baseline -or $env:STUTTER_M4_PROFILE -ne '1'){
+        throw 'Invalid M4 pair plan, mode, or window ownership'
+    }
+    if([IO.Path]::GetFullPath($ProjectPath) -ne $m4PairPlan.project_path -or
+        [IO.Path]::GetFullPath($SourceReceipt) -ne $m4PairPlan.source_receipt -or
+        (Get-FileHash -LiteralPath $SourceReceipt).Hash -ne $m4PairPlan.source_receipt_sha256 -or
+        [IO.Path]::GetFullPath($ContractPath) -ne $m4PairPlan.contract_path -or
+        (Get-FileHash -LiteralPath $ContractPath).Hash -ne $m4PairPlan.contract_sha256){
+        throw 'M4 frozen source, contract, or isolated tree differs from pair plan'
+    }
+}
 if($DedicatedContractPath){
     $dedicatedContract=Get-Content -Raw -Encoding UTF8 -LiteralPath $DedicatedContractPath | ConvertFrom-Json
     $authorized=@($dedicatedContract.legs | Where-Object {$_.tag -eq $Tag -and $_.arm -eq $Arm -and $_.leg -eq $Leg})
@@ -41,6 +60,13 @@ $log=Join-Path $root ($Tag+'_wrapper.log')
 $row=[ordered]@{arm=$Arm;leg=$Leg;stage=7;condition='D';log=$log;wrapper_exit=$null;source_before=$false;source_after=$false;case=$null}
 $manifest=[ordered]@{schema=1;batch='M3';purpose='canonical';tag=$Tag;window_tag=$owner.tag;candidate_head=$source.base_head;source_receipt=$SourceReceipt;source_receipt_sha256=(Get-FileHash -LiteralPath $SourceReceipt).Hash;contract_path=$ContractPath;contract_sha256=(Get-FileHash -LiteralPath $ContractPath).Hash;profiles=@{D=@{renderer='forward_plus';width=3840;height=2160;fullscreen=$true}};runs=@($row);started_kst=(Get-Date -Format o);exit_code=$null}
 $manifest.contended=[bool]$ContendedExperiment
+if($m4PairPlan){
+    $manifest.m4_pair_plan_path=[IO.Path]::GetFullPath($M4PairPlanPath)
+    $manifest.m4_pair_plan_sha256=(Get-FileHash -LiteralPath $M4PairPlanPath).Hash
+    $manifest.m4_mode=$m4Slot[0].mode
+    $manifest.m4_mode_environment=@{STUTTER_M4_BASELINE=$env:STUTTER_M4_BASELINE;STUTTER_M4_PROFILE=$env:STUTTER_M4_PROFILE}
+    $manifest.m4_source_io_receipts=@()
+}
 if($DedicatedContractPath){
     $manifest.dedicated_contract_path=[IO.Path]::GetFullPath($DedicatedContractPath)
     $manifest.dedicated_contract_sha256=(Get-FileHash -LiteralPath $DedicatedContractPath).Hash
@@ -59,7 +85,13 @@ $savedReverse=@{}
 . (Join-Path $PSScriptRoot 'stutter_f_external_io_guard.ps1')
 function Save-M3Manifest {$manifest | ConvertTo-Json -Depth 12 | Set-Content -Encoding UTF8 -LiteralPath $manifestPath}
 function Assert-M3Source {
-    & py -3.12 (Join-Path $PSScriptRoot 'stutter_m3_source.py') verify --repo $repo --receipt $SourceReceipt
+    if($m4PairPlan){
+        $ioReceipt=Join-Path $root ($Tag+'_source_io_'+$manifest.m4_source_io_receipts.Count+'.json')
+        $manifest.m4_source_io_receipts+= $ioReceipt
+        & py -3.12 (Join-Path $PSScriptRoot 'stutter_m4_source_audit.py') --repo $repo --receipt $SourceReceipt --output $ioReceipt
+    }else{
+        & py -3.12 (Join-Path $PSScriptRoot 'stutter_m3_source.py') verify --repo $repo --receipt $SourceReceipt
+    }
     if($LASTEXITCODE -ne 0){throw 'Frozen M3 source verification failed'}
 }
 try {
@@ -69,6 +101,13 @@ try {
     foreach($name in $reverseVariables){$savedReverse[$name]=[Environment]::GetEnvironmentVariable($name,'Process');[Environment]::SetEnvironmentVariable($name,'0','Process')}
     $manifest.fixture_environment=@{}
     foreach($name in $reverseVariables){$manifest.fixture_environment[$name]='0'}
+    if($m4PairPlan){
+        foreach($name in @('STUTTER_M4_PARITY_REVERSE','STUTTER_M4_REVISION_REVERSE')){
+            $savedReverse[$name]=[Environment]::GetEnvironmentVariable($name,'Process')
+            [Environment]::SetEnvironmentVariable($name,'0','Process')
+            $manifest.fixture_environment[$name]='0'
+        }
+    }
     Save-M3Manifest
     Assert-M3Source
     $row.source_before=$true
@@ -114,8 +153,12 @@ try {
 } finally {
     try {
         Save-M3Manifest
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'manage_stutter_s57_lane.ps1') -Action release -EvidenceRoot $root -Tag $owner.tag
-        if($LASTEXITCODE -ne 0){throw 'M3 window release failed'}
+        # M4's explicit two-leg plan retains this SAME window between legs.
+        # Failure still releases immediately; the pair driver releases success.
+        if(-not $m4PairPlan -or $manifest.exit_code -ne 0){
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'manage_stutter_s57_lane.ps1') -Action release -EvidenceRoot $root -Tag $owner.tag
+            if($LASTEXITCODE -ne 0){throw 'M3 window release failed'}
+        }
     } finally {
         $manifest.finished_kst=Get-Date -Format o
         Save-M3Manifest

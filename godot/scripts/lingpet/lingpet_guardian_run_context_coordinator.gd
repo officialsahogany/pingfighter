@@ -4,10 +4,24 @@ const LingpetGuardianRunState := preload("res://scripts/lingpet/lingpet_guardian
 const LingpetCurrentProfile := preload("res://scripts/lingpet/lingpet_current_profile.gd")
 
 var _context_profile: Object = LingpetCurrentProfile.new()
+var _synced_profile: Object = null
+var _synced_run_state: Object = null
+var _synced_hatch_state: Object = null
+var _synced_loadout: Dictionary = {}
+var _synced_pet_id := ""
+var _synced_current_pet_id := ""
+var _synced_profile_revision := -1
+var _synced_run_revision := -1
+var _synced_hatch_revision := -1
+var _synced_duration_max := -1.0
+var sync_build_count_for_tests := 0
 
 
 func reset_for_new_run() -> void:
-	pass
+	_synced_profile = null
+	_synced_run_state = null
+	_synced_hatch_state = null
+	_synced_loadout = {}
 
 
 func configure(
@@ -58,6 +72,22 @@ func sync_current_profile(
 	loadout: Dictionary = {},
 	hatch_stat_roll_state: Object = null
 ) -> void:
+	# Stable frames only compare identity, integer revisions and maximum
+	# duration. No catalog scans, snapshots or array keys are built here.
+	var cacheable := current_profile != null and guardian_run_state != null and hatch_stat_roll_state != null and not loadout.is_empty()
+	cacheable = cacheable and current_profile.has_method("get_profile_revision") and guardian_run_state.has_method("get_profile_revision") and hatch_stat_roll_state.has_method("get_profile_revision")
+	if cacheable and preload("res://scripts/lingpet/lingpet_cost_policy.gd").optimized:
+		if (
+			_synced_profile == current_profile and _synced_run_state == guardian_run_state
+			and _synced_hatch_state == hatch_stat_roll_state and is_same(_synced_loadout, loadout)
+			and _synced_pet_id == pet_id and _synced_current_pet_id == current_pet_id
+			and _synced_profile_revision == current_profile.get_profile_revision()
+			and _synced_run_revision == guardian_run_state.get_profile_revision()
+			and _synced_hatch_revision == hatch_stat_roll_state.get_profile_revision()
+			and _synced_duration_max == guardian_run_state.get_duration_pool_max()
+		):
+			return
+	sync_build_count_for_tests += 1
 	var normalized_pet_id := _normalize_pet_id(pet_id, current_profile)
 	if normalized_pet_id == "":
 		if current_profile != null:
@@ -99,6 +129,19 @@ func sync_current_profile(
 				current_profile,
 				guardian_run_state.get_duration_pool_max()
 			)
+	if cacheable:
+		# configure/rating migration may write owners. Cache their POST-sync
+		# revisions so a cold migration is complete before a warm hit is possible.
+		_synced_profile = current_profile
+		_synced_run_state = guardian_run_state
+		_synced_hatch_state = hatch_stat_roll_state
+		_synced_loadout = loadout
+		_synced_pet_id = pet_id
+		_synced_current_pet_id = current_pet_id
+		_synced_profile_revision = current_profile.get_profile_revision()
+		_synced_run_revision = guardian_run_state.get_profile_revision()
+		_synced_hatch_revision = hatch_stat_roll_state.get_profile_revision()
+		_synced_duration_max = guardian_run_state.get_duration_pool_max()
 
 
 func handle_enhancement_gain(

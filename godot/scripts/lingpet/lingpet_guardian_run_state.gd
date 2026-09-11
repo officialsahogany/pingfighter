@@ -59,6 +59,11 @@ const RETIRED_RUN_STATE_KEYS := [
 ]
 
 var _pets: Dictionary = {}
+var _profile_revision := 0
+
+
+func get_profile_revision() -> int:
+	return _profile_revision
 var _dirty := false
 var _duration_state: Object = LingpetDurationState.new()
 var _debug_saved_duration_state: Object = null
@@ -89,6 +94,7 @@ func _init() -> void:
 
 func reset_all() -> void:
 	set_debug_vitality_override(-1.0)
+	_profile_revision += 1
 	_pets.clear()
 	_duration_state.reset_run()
 	_dirty = false
@@ -114,12 +120,14 @@ func import_run_state(data: Dictionary) -> void:
 	set_debug_vitality_override(-1.0)
 	if data.is_empty():
 		return
+	_profile_revision += 1
 	_pets.clear()
 	var raw_pets: Variant = data.get("pets", {})
 	if raw_pets is Dictionary:
 		for raw_pet_id in (raw_pets as Dictionary).keys():
 			var raw_pet: Variant = (raw_pets as Dictionary).get(raw_pet_id, {})
 			if raw_pet is Dictionary:
+				_profile_revision += 1
 				_pets[_normalize_pet_id(str(raw_pet_id))] = _sanitize_pet_run_state(raw_pet as Dictionary)
 	_duration_state.import_run_state(data)
 	_dirty = true
@@ -303,6 +311,7 @@ func apply_guardian_enhancement(
 	if bool(result.get("accepted", false)):
 		result["previous_reward_counts"] = previous_counts
 		_mark_enhancement_earned_unlock(pet_data, str(candidate.get("type", "")))
+		_profile_revision += 1
 		_pets[normalized_pet_id] = pet_data
 		_dirty = true
 		result["pet_id"] = normalized_pet_id
@@ -334,6 +343,7 @@ func configure_reward_context(
 	pet_data["passive_skill_base_level"] = clampi(passive_skill_base_level, 1, SKILL_LEVEL_MAX)
 	_seed_present_skill(pet_data, REWARD_TYPE_ACTIVE_UNLOCK, active_present_id)
 	_seed_present_skill(pet_data, REWARD_TYPE_PASSIVE_UNLOCK, passive_present_id)
+	_profile_revision += 1
 	_pets[normalized_pet_id] = pet_data
 
 
@@ -347,6 +357,7 @@ func forget_pet_data(pet_id: String) -> bool:
 	var normalized_pet_id := _normalize_pet_id(pet_id)
 	if normalized_pet_id == "" or not _pets.has(normalized_pet_id):
 		return false
+	_profile_revision += 1
 	_pets.erase(normalized_pet_id)
 	_dirty = true
 	return true
@@ -404,6 +415,7 @@ func set_unlock_choice_candidates(pet_id: String, reward_type: String, candidate
 			"candidates": normalized_candidates.duplicate(),
 		}
 		pet_data["pending_unlock_choices"] = pending
+	_profile_revision += 1
 	_pets[normalized_pet_id] = pet_data
 
 
@@ -483,6 +495,7 @@ func apply_resolved_unlock_choice(
 	var pending: Dictionary = pet_data.get("pending_unlock_choices", {}) as Dictionary
 	pending.erase(choice_key)
 	pet_data["pending_unlock_choices"] = pending
+	_profile_revision += 1
 	_pets[normalized_pet_id] = pet_data
 	_dirty = true
 	return {"accepted": true, "choice": resolved_choice.duplicate(true)}
@@ -568,6 +581,7 @@ func _get_or_create_pet_data(pet_id: String) -> Dictionary:
 	}
 	_duration_state.initialize_pet_state(pet_data)
 	LingpetEnhancementBuffStore.initialize_pet_state(pet_data)
+	_profile_revision += 1
 	_pets[pet_id] = pet_data
 	return pet_data
 
