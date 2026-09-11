@@ -8655,6 +8655,12 @@ This section is intentionally long; use search to find the nearest owner.
   panel handoff, and combo-HUD draw handoff.
   `stage1_pillar_hud_scene_drawer.gd` gathers live gameplay snapshots and
   passes them into this renderer.
+  The Stage 1-only reactive pillar portrait widget
+  (`right_pillar_portrait_renderer.gd`, boss/player face boxes between the
+  dash orbs) was removed on 2026-09-11 by user decision; the scene drawer no
+  longer publishes `portrait_*` context keys and `battle_resources.gd` no
+  longer loads `boss_portrait_sheet`. The Dalji portrait atlas stays as the
+  tower flow renderer's boss face source.
 - `scripts/hud/stage1_pillar_ui_layout.gd`
   Owns Stage 1 pillar HUD placement and draw-context assembly: gauge /
   dash orb centers, mobile-only pillar HUD lift above the thumb-control

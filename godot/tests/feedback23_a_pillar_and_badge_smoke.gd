@@ -1,7 +1,6 @@
 extends SceneTree
 
 const Layout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
-const Portraits := preload("res://scripts/hud/right_pillar_portrait_renderer.gd")
 const TouchControls := preload("res://scripts/core/mobile_touch_controls.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const OrbBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
@@ -29,13 +28,6 @@ func _initialize() -> void:
 		var avoidance: Dictionary = TouchControls.new().call("_get_pillar_hud_avoid_rects", screen_rect, {"field_height": 750.0}, Rect2(offset, game_size))
 		var expected_avoidance := Rect2(player - Vector2(125, 125) * scale_value, Vector2(250, 250) * scale_value).intersection(screen_rect)
 		_expect((avoidance.right as Rect2).is_equal_approx(expected_avoidance), "mobile touch avoidance must follow the clamped orb column")
-		var boxes: Dictionary = Portraits.new().compute_boxes(layout)
-		_expect(bool(boxes.get("ok", false)), "portrait column must remain available")
-		if bool(boxes.get("ok", false)):
-			for key in ["boss_rect", "player_rect"]:
-				var rect: Rect2 = boxes[key]
-				_expect(is_equal_approx(rect.get_center().x, boss.x), "portrait must follow orb column")
-				_expect(screen_rect.encloses(rect), "portrait must remain within the narrow window")
 		print("feedback23_a3_gap: resolution=%s gap=%f expected=%f" % [resolution, gap, expected_gap])
 	var source := FileAccess.get_file_as_string("res://scripts/stages/common/lingpet_rail_card.gd")
 	var start := source.find("func _draw_level_badge(")

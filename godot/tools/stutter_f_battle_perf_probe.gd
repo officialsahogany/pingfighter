@@ -122,7 +122,6 @@ const COMPONENT_LABELS := [
 	"physics.ball.controller",
 	"physics.ball.apply_and_events",
 	"stage1.pillar_ui.layout",
-	"stage1.pillar_ui.portrait",
 	"stage1.pillar_ui.skill_context",
 	"stage1.pillar_ui.skill_underlay",
 	"stage1.pillar_ui.sensor",

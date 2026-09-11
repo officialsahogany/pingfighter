@@ -1,5 +1,10 @@
 # Reactive Pillar Portrait — Phase 1 Slice Plan
 
+> **상태: 제거됨 (2026-09-11, 사용자 결정).** Stage 1 전용으로 착지했던 Phase 1
+> 슬라이스(`right_pillar_portrait_renderer.gd`, 씬 드로어 `portrait_*` 컨텍스트,
+> `boss_portrait_sheet` 로드, `reactive_pillar_portrait_smoke.gd`)를 전부 걷어냈다.
+> 아래 내용은 설계 이력 보존용이며 현행 런타임을 서술하지 않는다.
+
 환격전. 오른쪽 필러 HUD의 비어 있는 세로 밴드(보스 대쉬토큰 오브 `0/1`와
 플레이어 대쉬토큰 오브 `1/1` 사이)에 **상단=보스 초상화 / 하단=플레이어 초상화**를 넣고,
 스턴=아픈 얼굴 / 승리=기쁜 얼굴 / 패배=슬픈 얼굴로 실시간 반응하게 한다. 말풍선은 Phase 2.

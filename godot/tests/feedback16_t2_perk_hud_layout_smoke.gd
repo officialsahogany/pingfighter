@@ -4,7 +4,6 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const RightPillarPortraitRenderer := preload("res://scripts/hud/right_pillar_portrait_renderer.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkHudStripRenderer := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
@@ -216,11 +215,7 @@ func _verify_sibling_clearance(rects: Array, game_offset: Vector2, game_size: Ve
 	)
 	var right_gauge_rect := Rect2(right_center - Vector2.ONE * orb_radius, Vector2.ONE * orb_radius * 2.0)
 	var boss_gauge_rect := Rect2(boss_right_top_center - Vector2.ONE * orb_radius, Vector2.ONE * orb_radius * 2.0)
-	var portrait_layout: Dictionary = RightPillarPortraitRenderer.new().compute_boxes(ui_layout)
 	var sibling_rects: Array[Rect2] = [six_chosik_cluster, right_gauge_rect, boss_gauge_rect]
-	if bool(portrait_layout.get("ok", false)):
-		sibling_rects.append(portrait_layout.get("boss_rect", Rect2()))
-		sibling_rects.append(portrait_layout.get("player_rect", Rect2()))
 	var currency_layout: Dictionary = Stage1PillarUiRenderer.new().build_currency_hud_layout(game_offset, game_size, {
 		"gold_hud_amount": 123456,
 		"tower_muhon_hud_amount": 123,
@@ -247,7 +242,7 @@ func _verify_sibling_clearance(rects: Array, game_offset: Vector2, game_size: Ve
 				continue
 			_expect(
 				not slot_rect.intersects(sibling_rect),
-				"slot %d must not overlap portrait, gauge, six-Chosik, or currency sibling geometry" % index
+				"slot %d must not overlap gauge, six-Chosik, or currency sibling geometry" % index
 			)
 
 
