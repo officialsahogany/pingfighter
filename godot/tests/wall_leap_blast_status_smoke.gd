@@ -10,16 +10,16 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	_verify_blast_offset(50.0, true)
-	_verify_blast_offset(130.0, true)
-	_verify_blast_offset(131.0, false)
+	_verify_blast_offset(230.0, true)
+	_verify_blast_offset(231.0, false)
 	_verify_staged_detonation()
 	_finish()
 
 
-# 1차 폭발(±50, 커밋 즉시) 과 2차 폭발(±130, 0.4초 뒤) 의 단계 분리.
+# 1차 폭발(±50, 커밋 즉시) 과 2차 폭발(±230, 0.4초 뒤) 의 단계 분리.
 # 오프셋 50 → 1차에서 1회, 2차는 재적용하지 않는다.
-# 오프셋 130 → 1차는 빗나가고(22프레임까지 0회) 2차가 맞힌다(27프레임 1회).
-# 오프셋 131 → 둘 다 빗나간다. reset 은 대기 중인 2차를 취소한다.
+# 오프셋 230 → 1차는 빗나가고(22프레임까지 0회) 2차가 맞힌다(27프레임 1회).
+# 오프셋 231 → 둘 다 빗나간다. reset 은 대기 중인 2차를 취소한다.
 func _verify_staged_detonation() -> void:
 	var aligned: Dictionary = _make_probe_blast_fixture(50.0)
 	_support.advance_frames(aligned, 2)
@@ -29,12 +29,12 @@ func _verify_staged_detonation() -> void:
 	_expect(_stun_call_count(aligned) == 1, "secondary blast must not re-stun a boss the primary already hit")
 	_expect(not bool(aligned["runtime"].get_snapshot().get("wall_leap_raid_secondary_blast_vfx_hit", true)), "already-stunned boss must not draw the secondary hit accent")
 
-	var extended: Dictionary = _make_probe_blast_fixture(130.0)
+	var extended: Dictionary = _make_probe_blast_fixture(230.0)
 	_support.advance_frames(extended, 22)
-	_expect(_stun_call_count(extended) == 0, "130px boss must survive the primary blast and the 0.4-second gap")
+	_expect(_stun_call_count(extended) == 0, "230px boss must survive the primary blast and the 0.4-second gap")
 	_expect(not bool(extended["runtime"].get_snapshot().get("wall_leap_raid_secondary_blast_vfx_active", true)), "secondary blast must not fire before its 0.4-second delay")
 	_support.advance_frames(extended, 5)
-	_expect(_stun_call_count(extended) == 1, "secondary blast must stun a 130px boss after the 0.4-second delay")
+	_expect(_stun_call_count(extended) == 1, "secondary blast must stun a 230px boss after the 0.4-second delay")
 	var extended_snapshot: Dictionary = extended["runtime"].get_snapshot()
 	_expect(bool(extended_snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)), "secondary detonation must start its own presentation")
 	_expect(bool(extended_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", false)), "secondary detonation must carry the hit accent when it lands")
@@ -44,12 +44,12 @@ func _verify_staged_detonation() -> void:
 		var data: Dictionary = calls[0].get("data", {})
 		_expect(is_equal_approx(float(calls[0].get("duration_frames", 0.0)), 180.0) and is_equal_approx(float(data.get("knockback_vel", 0.0)), 19.0), "secondary stun must reuse the primary stun/knockback payload")
 
-	var far: Dictionary = _make_probe_blast_fixture(131.0)
+	var far: Dictionary = _make_probe_blast_fixture(231.0)
 	_support.advance_frames(far, 43)
-	_expect(_stun_call_count(far) == 0, "131px boss must stay outside both detonations")
+	_expect(_stun_call_count(far) == 0, "231px boss must stay outside both detonations")
 	_expect(not bool(far["runtime"].get_snapshot().get("wall_leap_raid_secondary_blast_vfx_hit", true)), "secondary miss must not draw a hit accent")
 
-	var cancelled: Dictionary = _make_probe_blast_fixture(130.0)
+	var cancelled: Dictionary = _make_probe_blast_fixture(230.0)
 	_support.advance_frames(cancelled, 10)
 	cancelled["runtime"].reset()
 	_expect(not bool(cancelled["runtime"].get_snapshot().get("wall_leap_raid_secondary_blast_pending", true)), "runtime reset must cancel the pending secondary blast")

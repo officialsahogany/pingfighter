@@ -39,12 +39,12 @@ const BLADE_BURST_DRAW_SIZE := Vector2(126.0, 96.0)
 const BLADE_TRAIL_SOURCE_RECT := Rect2(0.0, 264.0, 954.0, 301.0)
 const BLADE_BURST_SOURCE_RECT := Rect2(14.0, 96.0, 1007.0, 767.0)
 const BLAST_RANGE_X := 50.0
-const BLAST_SECONDARY_EXTRA_RANGE_X := 80.0
+const BLAST_SECONDARY_EXTRA_RANGE_X := 180.0
 const BLAST_SECONDARY_RANGE_X := BLAST_RANGE_X + BLAST_SECONDARY_EXTRA_RANGE_X
 const BLAST_SECONDARY_DELAY_SECONDS := 0.40
 const BLAST_SECONDARY_VFX_SECONDS := 0.44
-const BLAST_SECONDARY_FRONT_SECONDS := 0.14
-const BLAST_SECONDARY_EMBER_COUNT := 11
+const BLAST_SECONDARY_Y_OFFSET := -14.0
+const BLAST_SECONDARY_EMBER_COUNT := 14
 const BLAST_SECONDARY_SHAKE_AMOUNT := 0.10
 const BLAST_SECONDARY_SHAKE_HIT_INTENSITY := 5.6
 const BLAST_SECONDARY_SHAKE_MISS_INTENSITY := 3.6
@@ -915,55 +915,60 @@ func _draw_blast_vfx_fallback(canvas: CanvasItem, shake_offset: Vector2) -> void
 	ImpactFlareTextureCache.draw_burst(canvas, center, lerpf(46.0, 118.0, ratio), Color(1.0, 0.84, 0.34), fade * 0.82)
 
 
-# 2차 폭발(추가 폭발): 1차 폭발 원점에서 지면을 따라 양옆으로 밀려 나가는 과압 띠와
-# 화염 선단. 선단이 BLAST_SECONDARY_RANGE_X 에 닿으면 그 자리에서 터지고 불티가 남는다.
+# 2차 폭발(추가 폭발): 1차 폭발 원점의 양옆 ±BLAST_SECONDARY_RANGE_X 지점에서 각각 따로
+# 불기둥이 솟구치고 불티가 튀어오른다. 두 분출은 서로 이어지지 않는다(가운데 띠 없음).
 # 절차 드로우만 사용하며(발광 텍스처 캐시), 불티 흩어짐은 결정적 해시라 게임플레이 RNG 를 건드리지 않는다.
-# 겹 구성: 띠 = 심홍 헤일로 / 주황 블룸 / 금색 코어 / 백열 줄기 4겹, 선단 = 3겹, 도달 폭발 = 광선+발광 4겹+섬광.
+# 겹 구성(한쪽): 바닥 점화 2겹 / 불기둥 세로 발광 4겹(심홍→주황→금→백열) / 점화 폭발 광선+발광+섬광 / 불티 11개.
 func _draw_secondary_blast_vfx(canvas: CanvasItem, shake_offset: Vector2) -> void:
 	if not secondary_blast_vfx_active:
 		return
 	var glow_texture: Texture2D = ImpactFlareTextureCache.get_glow_texture()
-	var ratio := clampf(secondary_blast_vfx_elapsed_seconds / BLAST_SECONDARY_VFX_SECONDS, 0.0, 1.0)
-	var front_ratio := clampf(secondary_blast_vfx_elapsed_seconds / BLAST_SECONDARY_FRONT_SECONDS, 0.0, 1.0)
-	var front_ease := 1.0 - pow(1.0 - front_ratio, 2.4)
-	var fade := pow(1.0 - ratio, 1.05)
-	var center := secondary_blast_vfx_origin + shake_offset
-	var reach := lerpf(BLAST_RANGE_X * 0.7, BLAST_SECONDARY_RANGE_X, front_ease)
-	var burst_ratio := clampf((secondary_blast_vfx_elapsed_seconds - BLAST_SECONDARY_FRONT_SECONDS) / (BLAST_SECONDARY_VFX_SECONDS - BLAST_SECONDARY_FRONT_SECONDS), 0.0, 1.0)
-	var burst_fade := pow(1.0 - burst_ratio, 0.85)
-	# 도달 순간 띠 전체가 한 번 더 번쩍인다(추가 폭발의 "쾅").
-	var arrival_flash := 0.0
-	if front_ratio >= 1.0:
-		arrival_flash = pow(maxf(0.0, 1.0 - burst_ratio / 0.28), 1.4)
-	var band_strength := (0.55 + 0.45 * (1.0 - front_ratio)) * fade + arrival_flash * 0.55
-	var band_center := center + Vector2(0.0, 5.0)
-	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 150.0, 126.0), Color(0.86, 0.10, 0.02), band_strength * 0.42)
-	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 96.0, 84.0), Color(1.0, 0.36, 0.06), band_strength * 0.70)
-	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 44.0, 44.0), Color(1.0, 0.76, 0.30), band_strength * 0.92)
-	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 12.0, 18.0), Color(1.0, 0.97, 0.84), (0.95 * (1.0 - front_ratio) + arrival_flash) * fade)
+	var elapsed := secondary_blast_vfx_elapsed_seconds
+	var ratio := clampf(elapsed / BLAST_SECONDARY_VFX_SECONDS, 0.0, 1.0)
+	var rise := 1.0 - pow(1.0 - ratio, 2.2)
+	var flash := pow(maxf(0.0, 1.0 - ratio / 0.22), 1.3)
+	var fade := pow(1.0 - ratio, 0.9)
+	var center := secondary_blast_vfx_origin + shake_offset + Vector2(0.0, BLAST_SECONDARY_Y_OFFSET)
 	for side_index in range(2):
 		var side := -1.0 if side_index == 0 else 1.0
-		var front_pos := center + Vector2(side * reach, 3.0 - front_ease * 6.0)
-		var front_alpha := (0.70 + 0.30 * (1.0 - front_ratio)) * fade
-		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(40.0, 66.0, front_ease), Color(0.92, 0.16, 0.03), front_alpha * 0.62)
-		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(26.0, 44.0, front_ease), Color(1.0, 0.46, 0.10), front_alpha * 0.90)
-		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(14.0, 24.0, front_ease), Color(1.0, 0.96, 0.78), front_alpha)
-		if front_ratio >= 1.0:
-			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(52.0, 112.0, burst_ratio), Color(0.86, 0.12, 0.02), burst_fade * 0.60)
-			ImpactFlareTextureCache.draw_burst(canvas, front_pos, lerpf(44.0, 124.0, burst_ratio), Color(1.0, 0.82, 0.38), burst_fade * 0.96)
-			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(36.0, 74.0, burst_ratio), Color(1.0, 0.40, 0.08), burst_fade * 0.88)
-			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(20.0, 42.0, burst_ratio), Color(1.0, 0.98, 0.86), pow(burst_fade, 1.8) * 0.98)
-			ImpactFlareTextureCache.draw_sparkle(canvas, front_pos, lerpf(18.0, 44.0, burst_ratio), Color(1.0, 0.97, 0.84), burst_fade * 0.95)
+		var base := center + Vector2(side * BLAST_SECONDARY_RANGE_X, 0.0)
+		var flicker := 1.0 + 0.08 * sin(elapsed * 41.0 + side * 1.7)
+		# 바닥 점화 발광: 좁게 두어 반대쪽과 이어지지 않는다.
+		ImpactFlareTextureCache.draw_glow(canvas, base, lerpf(18.0, 34.0, rise), Color(0.90, 0.14, 0.03), fade * 0.55)
+		ImpactFlareTextureCache.draw_glow(canvas, base, lerpf(12.0, 22.0, rise), Color(1.0, 0.44, 0.09), fade * 0.80)
+		# 불기둥: 세로로 늘어난 발광이 위로 자란다. 가운데 기둥 + 좌우로 갈라지는 불혀 2개.
+		var plume_h := lerpf(52.0, 150.0, rise) * flicker
+		var plume_w := lerpf(46.0, 82.0, rise) * (2.0 - flicker)
+		var plume_center := base + Vector2(side * 4.0 * rise, -plume_h * 0.5 + 8.0)
+		_draw_stretched_glow(canvas, glow_texture, plume_center, Vector2(plume_w * 1.8, plume_h * 1.25), Color(0.86, 0.10, 0.02), fade * 0.50)
+		_draw_stretched_glow(canvas, glow_texture, plume_center, Vector2(plume_w * 1.25, plume_h), Color(1.0, 0.38, 0.06), fade * 0.84)
+		_draw_stretched_glow(canvas, glow_texture, plume_center + Vector2(0.0, plume_h * 0.12), Vector2(plume_w * 0.72, plume_h * 0.78), Color(1.0, 0.78, 0.30), fade * 0.95)
+		_draw_stretched_glow(canvas, glow_texture, plume_center + Vector2(0.0, plume_h * 0.22), Vector2(plume_w * 0.38, plume_h * 0.50), Color(1.0, 0.97, 0.84), minf(1.0, flash * 0.9 + fade * 0.42))
+		for tongue_index in range(2):
+			var tongue_side := -1.0 if tongue_index == 0 else 1.0
+			var tongue_phase := sin(elapsed * 27.0 + tongue_side * 2.1 + side)
+			var tongue_h := plume_h * (0.46 + 0.16 * tongue_phase)
+			var tongue_center := base + Vector2(tongue_side * plume_w * (0.42 + 0.22 * rise), -tongue_h * 0.5 + 4.0)
+			_draw_stretched_glow(canvas, glow_texture, tongue_center, Vector2(plume_w * 0.62, tongue_h * 1.1), Color(1.0, 0.30, 0.05), fade * 0.62)
+			_draw_stretched_glow(canvas, glow_texture, tongue_center + Vector2(0.0, tongue_h * 0.14), Vector2(plume_w * 0.34, tongue_h * 0.7), Color(1.0, 0.74, 0.26), fade * 0.80)
+		# 점화 폭발: 처음 0.1초에 광선과 백열 코어가 터진다.
+		var ignition := base + Vector2(0.0, -10.0)
+		ImpactFlareTextureCache.draw_burst(canvas, ignition, lerpf(44.0, 118.0, rise), Color(1.0, 0.82, 0.38), minf(1.0, flash * 0.98 + fade * 0.28))
+		ImpactFlareTextureCache.draw_glow(canvas, ignition, lerpf(26.0, 50.0, rise), Color(1.0, 0.98, 0.88), flash)
+		ImpactFlareTextureCache.draw_sparkle(canvas, ignition, lerpf(20.0, 42.0, rise), Color(1.0, 0.97, 0.84), flash * 0.9)
+		# 튀어오르는 불티: 부채꼴로 위로 발사되고 중력에 끌린다.
 		for index in range(BLAST_SECONDARY_EMBER_COUNT):
 			var seed_value := float(index) * 1.618 + (0.0 if side > 0.0 else 3.3)
-			var spread := fposmod(sin(seed_value * 12.9898) * 43758.5453, 1.0)
-			var along := reach * (0.40 + 0.72 * spread) + burst_ratio * 26.0 * spread
-			var lift := -(10.0 + 52.0 * ratio) * (0.55 + 0.45 * fposmod(seed_value * 0.731, 1.0))
-			var ember_pos := center + Vector2(side * along, lift + 5.0 * sin(seed_value + ratio * 9.0))
-			var ember_alpha := fade * (0.55 + 0.45 * fposmod(seed_value * 0.437, 1.0))
+			var h1 := fposmod(sin(seed_value * 12.9898) * 43758.5453, 1.0)
+			var h2 := fposmod(seed_value * 0.731, 1.0)
+			var h3 := fposmod(seed_value * 0.437, 1.0)
+			var angle := -PI * 0.5 + (h1 - 0.5) * 1.5 + side * 0.12
+			var speed := 220.0 + 240.0 * h2
+			var ember_pos := base + Vector2(cos(angle), sin(angle)) * speed * elapsed + Vector2(0.0, 300.0 * elapsed * elapsed)
+			var ember_alpha := fade * (0.60 + 0.40 * h3)
 			var ember_color := Color(1.0, 0.60, 0.16) if index % 3 != 0 else Color(1.0, 0.94, 0.70)
-			ImpactFlareTextureCache.draw_glow(canvas, ember_pos, 7.0 + 5.0 * fposmod(seed_value * 0.913, 1.0), Color(1.0, 0.34, 0.06), ember_alpha * 0.55)
-			ImpactFlareTextureCache.draw_sparkle(canvas, ember_pos, 4.0 + 3.5 * fposmod(seed_value * 0.913, 1.0), ember_color, ember_alpha)
+			ImpactFlareTextureCache.draw_glow(canvas, ember_pos, 8.0 + 6.0 * h3, Color(1.0, 0.34, 0.06), ember_alpha * 0.60)
+			ImpactFlareTextureCache.draw_sparkle(canvas, ember_pos, 4.0 + 4.0 * h2, ember_color, ember_alpha)
 	if secondary_blast_vfx_hit:
 		var hit_center := secondary_blast_vfx_hit_pos + shake_offset
 		ImpactFlareTextureCache.draw_glow(canvas, hit_center, lerpf(44.0, 84.0, ratio), Color(1.0, 0.44, 0.10), fade * 0.62)

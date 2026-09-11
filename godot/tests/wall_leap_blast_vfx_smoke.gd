@@ -99,7 +99,7 @@ func _run() -> void:
 	_expect(not bool(expired_host_status.get("blade_shards_visible", false)), "blast expiry must hide the detached ADD shard layer outside the draw gate")
 	_expect(not bool(expired_host_status.get("shock_ring_visible", false)), "blast expiry must hide the detached ADD ring layer outside the draw gate")
 
-	var miss_fixture: Dictionary = _make_committed_blast_fixture(131.0)
+	var miss_fixture: Dictionary = _make_committed_blast_fixture(231.0)
 	var miss_snapshot: Dictionary = miss_fixture["runtime"].get_snapshot()
 	_expect(bool(miss_snapshot.get("wall_leap_raid_blast_vfx_active", false)), "a range miss must still render the committed explosion")
 	_expect(not bool(miss_snapshot.get("wall_leap_raid_blast_vfx_hit", true)), "a range miss must not render the boss hit accent")
@@ -107,12 +107,12 @@ func _run() -> void:
 	_expect(miss_shakes.size() == 1 and miss_shakes[0].is_equal_approx(Vector2(0.12, 5.2)), "a range miss must retain the lighter explosion shake")
 	_support.advance_frames(miss_fixture, 27)
 	miss_snapshot = miss_fixture["runtime"].get_snapshot()
-	_expect(bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)) and not bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", true)), "a 131px miss must still render the secondary blast without a hit accent")
-	var extended_fixture: Dictionary = _make_committed_blast_fixture(130.0)
-	_expect(not bool(extended_fixture["runtime"].get_snapshot().get("wall_leap_raid_blast_vfx_hit", true)), "130px boss must miss the primary 50px blast")
+	_expect(bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)) and not bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", true)), "a 231px miss must still render the secondary blast without a hit accent")
+	var extended_fixture: Dictionary = _make_committed_blast_fixture(230.0)
+	_expect(not bool(extended_fixture["runtime"].get_snapshot().get("wall_leap_raid_blast_vfx_hit", true)), "230px boss must miss the primary 50px blast")
 	_support.advance_frames(extended_fixture, 27)
 	var extended_snapshot: Dictionary = extended_fixture["runtime"].get_snapshot()
-	_expect(bool(extended_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", false)), "130px boss must be caught by the secondary blast accent")
+	_expect(bool(extended_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", false)), "230px boss must be caught by the secondary blast accent")
 	var extended_shakes: Array[Vector2] = extended_fixture["feedback"].shakes
 	_expect(extended_shakes.size() == 2 and extended_shakes[1].is_equal_approx(Vector2(0.10, 5.6)), "secondary hit must use the authored 0.10s / 5.6 impact shake")
 	extended_fixture["runtime"].reset()
@@ -174,13 +174,14 @@ func _make_late_blast_fixture() -> Dictionary:
 
 
 func _make_secondary_blast_fixture() -> Dictionary:
-	var fixture := _make_committed_blast_fixture(130.0)
-	_support.advance_frames(fixture, 34)
+	var fixture := _make_committed_blast_fixture(230.0)
+	_support.advance_frames(fixture, 35)
 	return fixture
 
 
-# 2차 폭발 픽셀 씰: 1차 폭발 잔광(파편)만 남은 0.5초 시점에 원점 좌우 ±(100~150)px 지면 띠에서
-# 따뜻한 픽셀을 센다. 같은 시점을 2차 폭발 없이 그리면(강제 비활성) 그 띠는 어둡다 — 비공허 대조.
+# 2차 폭발 픽셀 씰: 1차 폭발 잔광(파편)만 남은 0.5초 시점에 원점 좌우 ±230px 분출 지점(가로 ±40·위 110px)에서
+# 따뜻한 픽셀을 센다. 같은 시점을 2차 폭발 없이 그리면(강제 비활성) 그 자리는 어둡다 — 비공허 대조.
+# 가운데(원점 ±60px)는 2차가 있어도 따뜻한 픽셀이 늘지 않아야 한다 — 두 분출이 띠로 이어지지 않는다는 씰.
 func _verify_secondary_blast_render(fixture: Dictionary) -> void:
 	var wall_state: Object = fixture["runtime"].wall_leap_state
 	var snapshot: Dictionary = fixture["runtime"].get_snapshot()
@@ -195,9 +196,12 @@ func _verify_secondary_blast_render(fixture: Dictionary) -> void:
 		return
 	var lit_with := _count_lateral_warm_pixels(with_secondary, origin)
 	var lit_without := _count_lateral_warm_pixels(without_secondary, origin)
-	print("wall_leap_secondary_lateral_warm_pixels: with=%d without=%d" % [lit_with, lit_without])
-	_expect(lit_with >= 1500, "secondary blast must light the extra ±80px ground band on both sides (measured 3188 at the edge-burst peak)")
-	_expect(lit_with > lit_without * 3 + 200, "lateral warm footprint must come from the secondary blast, not the primary tail")
+	var center_with := _count_center_warm_pixels(with_secondary, origin)
+	var center_without := _count_center_warm_pixels(without_secondary, origin)
+	print("wall_leap_secondary_eruption_warm_pixels: with=%d without=%d center_with=%d center_without=%d" % [lit_with, lit_without, center_with, center_without])
+	_expect(lit_with >= 1800, "secondary blast must raise a readable flame eruption at both ±230px points (measured 3676 at 0.18s)")
+	_expect(lit_with > lit_without * 3 + 200, "eruption warm footprint must come from the secondary blast, not the primary tail")
+	_expect(center_with <= center_without + 40, "the two eruptions must stay separate: no warm band may bridge the origin")
 
 
 func _render_wall_state_capture(wall_state: Object, capture_path: String) -> Image:
@@ -227,18 +231,36 @@ func _count_lateral_warm_pixels(image: Image, origin: Vector2) -> int:
 	var count := 0
 	for side_index in range(2):
 		var side := -1.0 if side_index == 0 else 1.0
-		for dx in range(100, 151):
+		for dx in range(190, 271):
 			var x := int(round(origin.x + side * float(dx)))
 			if x < 0 or x >= image.get_width():
 				continue
-			for dy in range(-40, 41):
+			for dy in range(-124, 21):
 				var y := int(round(origin.y + float(dy)))
 				if y < 0 or y >= image.get_height():
 					continue
-				var color := image.get_pixel(x, y)
-				if color.r > 0.40 and color.g > 0.14 and color.r > color.b * 1.6:
+				if _is_warm_pixel(image.get_pixel(x, y)):
 					count += 1
 	return count
+
+
+func _count_center_warm_pixels(image: Image, origin: Vector2) -> int:
+	var count := 0
+	for dx in range(-60, 61):
+		var x := int(round(origin.x + float(dx)))
+		if x < 0 or x >= image.get_width():
+			continue
+		for dy in range(-60, 41):
+			var y := int(round(origin.y + float(dy)))
+			if y < 0 or y >= image.get_height():
+				continue
+			if _is_warm_pixel(image.get_pixel(x, y)):
+				count += 1
+	return count
+
+
+func _is_warm_pixel(color: Color) -> bool:
+	return color.r > 0.40 and color.g > 0.14 and color.r > color.b * 1.6
 
 
 func _verify_fuse_render(fixture: Dictionary) -> void:
