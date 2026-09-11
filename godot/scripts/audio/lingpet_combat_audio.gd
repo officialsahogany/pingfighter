@@ -16,6 +16,8 @@ const ITEM_PLAYER_IDS := [
 	"star_coil_move",
 	"ring_dash",
 	"egg_hit",
+	"guardian_summon",
+	"guardian_stow",
 ]
 const PROJECTILE_PLAYER_IDS := [
 	"gatling_transform",
@@ -48,6 +50,8 @@ const ITEM_PREWARM_IDS := [
 	"wild_roar",
 	"star_coil_bind",
 	"ring_dash",
+	"guardian_summon",
+	"guardian_stow",
 ]
 const EGG_HIT_STREAM_PATHS := [
 	"res://assets/sounds/lingpet/lingpet_egg_hit_bone_break_1.wav",
@@ -106,6 +110,18 @@ const PLAYER_SPECS := {
 		"player_name": "LingpetEggHitSfx",
 		"path": "res://assets/sounds/lingpet/lingpet_egg_hit_bone_break_1.wav",
 		"gain_db": -5.0,
+	},
+	"guardian_summon": {
+		# 영혼소환술 소환(수납 -> 소환 전이 시작). 초기 gain 은 -16.2 LUFS 소스 기준.
+		"player_name": "LingpetGuardianSummonSfx",
+		"path": "res://assets/sounds/lingpet/guardian_summon_cast.wav",
+		"gain_db": -3.0,
+	},
+	"guardian_stow": {
+		# 수호령이 몸속으로 돌아올 때(영혼소환술 수납·생명력 0 강제 수납 공통).
+		"player_name": "LingpetGuardianStowSfx",
+		"path": "res://assets/sounds/lingpet/guardian_stow_return.wav",
+		"gain_db": -1.0,
 	},
 	"gatling_transform": {
 		"player_name": "LingpetGatlingTransformSfx",

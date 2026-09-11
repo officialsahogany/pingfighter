@@ -2683,6 +2683,23 @@ func play_lingpet_ring_dash() -> void:
 		play_active_item()
 
 
+func play_lingpet_guardian_summon_transition() -> void:
+	# 영혼소환술: 수납 -> 소환 전이가 시작되는 프레임에 한 번(코디네이터 set_stowed 가 호출).
+	# 소환/수납은 같은 몸의 들숨·날숨이라 서로를 끊고 재생한다.
+	var stow_player: AudioStreamPlayer = lingpet_combat_audio.get_player("guardian_stow")
+	if stow_player != null and stow_player.playing:
+		stow_player.stop()
+	_play_with_pitch(lingpet_combat_audio.get_player("guardian_summon"), randf_range(0.98, 1.02))
+
+
+func play_lingpet_guardian_stow_transition() -> void:
+	# 수호령이 몸속으로 돌아올 때: 영혼소환술 수납 전이와 생명력 0 강제 수납이 같은 큐를 쓴다.
+	var summon_player: AudioStreamPlayer = lingpet_combat_audio.get_player("guardian_summon")
+	if summon_player != null and summon_player.playing:
+		summon_player.stop()
+	_play_with_pitch(lingpet_combat_audio.get_player("guardian_stow"), randf_range(0.98, 1.02))
+
+
 func play_lingpet_egg_hit() -> void:
 	# 수호령 알이 공에 맞을 때: 뼈 부러지는 임팩트 2종 중 하나를 랜덤 재생(피치 지터)해
 	# 연속 히트가 똑같이 들리지 않게 한다.

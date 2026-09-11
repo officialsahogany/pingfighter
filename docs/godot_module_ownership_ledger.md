@@ -264,6 +264,17 @@ Current implementation target: Godot **환격전**.
 - `tools/wav_container.py`: GRT-036 RIFF/PCM16 공용 컨테이너 원시 함수.
   `derive_guardian_enhance_audio.py`의 기존 3개 출력 바이트를 보존한다.
 
+### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
+
+- `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·
+  `guardian_stow`(guardian_stow_return.wav) 아이템 페이즈 플레이어, step 3 프리웜.
+- `audio/game_audio.gd`: `play_lingpet_guardian_summon_transition` /
+  `play_lingpet_guardian_stow_transition` 구현(둘은 서로를 끊고 재생). 디스패처
+  훅(`lingpet/lingpet_audio_dispatcher.gd`)은 이전부터 존재, 오너만 비어 있었다.
+- 발화는 `lingpet/lingpet_guardian_duration_lifecycle_coordinator.gd` 한 곳:
+  `set_stowed` 비강제 전이(영혼소환술 토글)와 `advance` 의 지속 풀 소진 강제 수납.
+  초식 제거의 강제 수납(이미 수납된 상태)은 큐 없음.
+
 ### 사운드작업2 패배 스팅어·층 소개 큐 (2026-09-12)
 
 - `audio/shared_stage_feedback_audio.gd`: `match_defeat_stinger` 를 라운드 결과

@@ -28,8 +28,11 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   audio +6 = 사운드작업1 효과음 6종(db055c3e1)이 상한 동반 조정 없이 착지해 HEAD 가 RED 였다.
 #   textures 85 -> 59 = 85 는 본 트리 battle_resources.gd WIP 가 만든 값이었다.
 #     클린 HEAD 실측 59 로 조인다. 판정 환경은 그 축의 입력 오너가 clean 한 트리다.
+# 2026-09-12 audio 220 -> 225: 사운드작업2(match_defeat_stinger, tower_floor_reveal
+#   0f6285408) +2, 불씨 전광판 소멸 큐(41d2a11e2) +1 이 상한 동반 조정 없이 착지해
+#   HEAD 가 223 RED 였고, 사운드작업3 수호령 소환/귀환 큐 2종이 +2. 실측 225 로 맞춘다.
 const MAX_CONFIRM_SCRIPTS := 351
-const MAX_CONFIRM_AUDIO := 220
+const MAX_CONFIRM_AUDIO := 225
 const MAX_TRANSITION_TEXTURES := 59
 const MAX_SYNTHETIC_FRAMES := 4
 const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"

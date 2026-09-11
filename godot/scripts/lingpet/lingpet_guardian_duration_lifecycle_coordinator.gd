@@ -241,6 +241,9 @@ func advance(
 		draining
 	)
 	if bool(result.get("expired", false)):
+		# 생명력 0 강제 수납도 플레이어가 몸속으로 집어넣는 수납과 같은 귀환 큐를 낸다.
+		# forced 경로는 전이 연출 없이 즉시 수납하므로 큐는 여기서 한 번만 낸다.
+		var was_summoned := not _stowed
 		set_stowed(
 			runtime_state,
 			companion_state,
@@ -250,6 +253,8 @@ func advance(
 			true,
 			pet_id == "nekuring"
 		)
+		if was_summoned and _stowed:
+			_audio_dispatcher.play_lingpet_guardian_stow_transition(registry)
 	var next_warning_stage := get_duration_warning_stage()
 	if next_warning_stage > _warning_stage:
 		_audio_dispatcher.play_lingpet_duration_warning(registry, next_warning_stage)
