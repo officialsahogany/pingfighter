@@ -9,8 +9,9 @@ const WINDOWS: Array[Rect2] = [Rect2(817, 52, 153, 96), Rect2(1019, 52, 153, 96)
 const PLAQUE_WELL := Rect2(43, 43, 450, 111)
 const PLAQUE_DIVIDER_X := 261.0
 const MODULATE := Color(1.0, 1.0, 1.0, 1.0)
-# 명판 바깥 끝(모서리 필리그리 + 옥 점) 끝마감 폭, 소스 px.
+# 끝마감 조각 폭(소스 px): 옥 점 둥근 끝(명판 바깥 끝) 64, 고리+매듭 연결 장식(명판 안쪽 끝) 80.
 const END_CAP_SOURCE_WIDTH := 64.0
+const END_JOINT_SOURCE_WIDTH := 80.0
 
 
 static func texture() -> Texture2D:
@@ -49,15 +50,21 @@ static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float =
 	# 명판이 없는 쪽은 레일이 허공에서 끊긴다. 명판의 바깥 끝 64px(모서리 필리그리 + 옥 점)을
 	# 끝마감으로 잘라 레일 끝 **안쪽**에 정확히 맞춰 붙인다. 플레이필드 밖으로 한 px 도 안 나가므로
 	# 옆 HUD(보스 구슬 등)와 겹칠 수 없고, 명판이 못 들어가는 어느 해상도에서도 띠가 닫힌다.
-	var cap_size := Vector2(END_CAP_SOURCE_WIDTH, 158) * scale
-	var left_cap_rect := Rect2(Vector2(offset.x, board.position.y - 16.0 * scale), cap_size)
-	var right_cap_rect := Rect2(Vector2(offset.x + size.x - cap_size.x, board.position.y - 16.0 * scale), cap_size)
+	# 끝마감 = 명판이 있을 때와 같은 문법: 레일 → 고리+매듭 연결 장식 → 옥 점 둥근 끝.
+	# 연결 장식은 명판 안쪽 끝(좌 500~580 / 우 1400~1480), 둥근 끝은 명판 바깥 끝(좌 10~74 / 우 1912~1976).
+	var cap_y: float = board.position.y - 16.0 * scale
+	var joint_w: float = END_JOINT_SOURCE_WIDTH * scale
+	var tip_w: float = END_CAP_SOURCE_WIDTH * scale
+	var left_cap_rect := Rect2(Vector2(offset.x, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
+	var right_cap_rect := Rect2(Vector2(offset.x + size.x - tip_w - joint_w, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
 	var left_cap: bool = not left_visible
 	var right_cap: bool = not right_visible
 	if left_cap:
-		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "rect": left_cap_rect})
+		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(left_cap_rect.position, Vector2(tip_w, 158.0 * scale))})
+		regions.append({"source": Rect2(500, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(left_cap_rect.position + Vector2(tip_w, 0.0), Vector2(joint_w, 158.0 * scale))})
 	if right_cap:
-		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "rect": right_cap_rect})
+		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
+		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
 	return {"board_rect": board, "windows": windows, "regions": regions,
 		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
 		"left_cap_visible": left_cap, "right_cap_visible": right_cap,
