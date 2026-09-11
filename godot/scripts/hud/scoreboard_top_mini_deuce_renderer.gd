@@ -45,43 +45,16 @@ func draw(
 	var glow_strength: float = maxf(0.7, pulse + sparkle_intensity * 0.4)
 
 	if texture_ready:
-		chrome_renderer.draw_background(
-			canvas,
-			rect,
-			scale_factor,
-			0.0,
-			quality_scale,
-			stakes,
-			textures,
-			DEUCE_FRAME_GLOW_COLOR,
-			0.0
-		)
+		if not stakes.has("top_bar_layout"):
+			_draw_background(canvas, rect, scale_factor, quality_scale, stakes, textures)
 		_draw_textured_deuce(
-			canvas,
-			rect,
-			scale_factor,
-			t,
-			player_score,
-			boss_score,
-			quality_scale,
-			stakes,
-			digit_texture,
-			pulse,
-			glow_strength
+			canvas, rect, scale_factor, t, player_score, boss_score,
+			quality_scale, stakes, digit_texture, pulse, glow_strength
 		)
 	else:
-		pulse = effect_renderer.draw(canvas, rect, scale_factor, t, quality_scale, stakes)
-		_draw_segment_fallback(
-			canvas,
-			rect,
-			scale_factor,
-			t,
-			player_score,
-			boss_score,
-			stakes,
-			pulse,
-			glow_strength
-		)
+		if not stakes.has("top_bar_layout"):
+			pulse = effect_renderer.draw(canvas, rect, scale_factor, t, quality_scale, stakes)
+		_draw_segment_fallback(canvas, rect, scale_factor, t, player_score, boss_score, stakes, pulse, glow_strength)
 
 	var deuce_label_y: float = maxf(10.0 * scale_factor, rect.position.y - 12.0 * scale_factor)
 	text_renderer.draw_score_text(
@@ -94,6 +67,20 @@ func draw(
 		DEUCE_GLOW_COLOR,
 		pulse if not lod_active else 0.0
 	)
+
+
+func _draw_background(canvas: Node2D, rect: Rect2, scale_factor: float, quality_scale: float, stakes: Dictionary, textures: Dictionary) -> void:
+	chrome_renderer.draw_background(
+			canvas,
+			rect,
+			scale_factor,
+			0.0,
+			quality_scale,
+			stakes,
+			textures,
+			DEUCE_FRAME_GLOW_COLOR,
+			0.0
+		)
 
 
 func _peek_hwangyeok_textures() -> Dictionary:
@@ -125,7 +112,7 @@ func _draw_textured_deuce(
 ) -> void:
 	var center_offset := Vector2(sin(t * 20.0), cos(t * 25.0) * 0.5)
 	center_offset *= scale_factor * _get_stakes_jitter_multiplier(stakes, quality_scale)
-	var layout: Dictionary = _get_score_layout(rect, scale_factor)
+	var layout: Dictionary = _get_score_layout(rect, scale_factor, stakes.get("top_bar_layout", {}).get("windows", []))
 	var core_alpha: float = 0.88 + 0.12 * clampf(pulse, 0.0, 1.0)
 	atlas_renderer.draw_number(
 		canvas,
@@ -185,7 +172,7 @@ func _draw_segment_fallback(
 ) -> void:
 	var center_offset := Vector2(sin(t * 20.0), cos(t * 25.0) * 0.5)
 	center_offset *= scale_factor * _get_stakes_jitter_multiplier(stakes)
-	var layout: Dictionary = _get_score_layout(rect, scale_factor)
+	var layout: Dictionary = _get_score_layout(rect, scale_factor, stakes.get("top_bar_layout", {}).get("windows", []))
 	var player_rect: Rect2 = layout.get("player_rect", Rect2())
 	var boss_rect: Rect2 = layout.get("boss_rect", Rect2())
 	var digit_height: float = _get_fallback_digit_height(player_rect, boss_rect, player_score, boss_score)
@@ -211,7 +198,9 @@ func _draw_segment_fallback(
 	)
 
 
-func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0) -> Dictionary:
+func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0, windows: Array = []) -> Dictionary:
+	if windows.size() == 2:
+		return {"player_rect": (windows[0] as Rect2).grow(-1.5), "boss_rect": (windows[1] as Rect2).grow(-1.5)}
 	return {
 		"player_rect": Rect2(
 			rect.position + Vector2(rect.size.x * 0.133, rect.size.y * 0.225),

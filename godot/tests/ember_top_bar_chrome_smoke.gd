@@ -1,0 +1,139 @@
+extends SceneTree
+
+const Chrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
+const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const Layout := preload("res://scripts/core/battle_view_layout.gd")
+const Board := preload("res://scripts/hud/scoreboard_renderer.gd")
+const Host := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
+const Hud := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
+const Fixture := preload("res://tests/support/ember_scoreboard_currency_fixture.gd")
+const Normal := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
+const Deuce := preload("res://scripts/hud/scoreboard_top_mini_deuce_renderer.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const Resources := preload("res://scripts/resources/battle_resources.gd")
+
+var checks := 0
+var failures: Array[String] = []
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var resources := Resources.new()
+	check(Chrome.texture() == null, "cold cache starts empty")
+	var specs: Array = resources._get_core_texture_specs()
+	var chrome_step := -1
+	for index in range(specs.size()):
+		if specs[index].get("path", "") == Paths.TOP_BAR_CHROME_TEXTURE_PATH:
+			chrome_step = index
+			check(bool(specs[index].get("prefer_imported", false)), "core prewarm prefers VRAM import")
+	check(chrome_step >= 0, "production core prewarm owns c07")
+	if chrome_step >= 0:
+		for frame in range(300):
+			if resources._prewarm_core_texture_step(chrome_step):
+				break
+			await process_frame
+	check(Chrome.texture() != null, "production cold prewarm publishes c07 cache")
+	var hud := Hud.new()
+	var fixture := Fixture.new(7, 7, 7)
+	fixture.registry.entries.stage1_pillar_ui_renderer = hud
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(760, 750), Vector2(2560, 1440)]:
+		var game: Dictionary = Layout.new().build_game_layout(size, 760, 750)
+		var chrome: Dictionary = Chrome.build_layout(game.game_offset, game.game_size)
+		var box: Rect2 = chrome.board_rect
+		check(absf(box.size.x / box.size.y - 476.0 / 142.0) < 0.0001, "board aspect source-preserving " + str(size))
+		var region: Dictionary = chrome.regions[2]
+		var source: Rect2 = region.source
+		var target: Rect2 = region.rect
+		var draw_scale: Vector2 = target.size / source.size
+		check(absf(draw_scale.x - draw_scale.y) < 0.0001, "actual board draw region preserves aspect")
+		var mapped_body := Rect2(target.position + (Chrome.BOARD_SOURCE.position - source.position) * draw_scale, Chrome.BOARD_SOURCE.size * draw_scale)
+		check(mapped_body.is_equal_approx(box), "actual drawn body matches number/socket anchor authority")
+		check(chrome.regions.size() <= 7, "chrome draw budget")
+		check(int(chrome.plaque_count) == (0 if size.x == 760 else 2), "plaque 46/478 gate " + str(size))
+		for renderer: Object in [Normal.new(), Deuce.new()]:
+			var digits: Dictionary = renderer._get_score_layout(box, 1.0, chrome.windows)
+			check((chrome.windows[0] as Rect2).encloses(digits.player_rect), "player digit window")
+			check((chrome.windows[1] as Rect2).encloses(digits.boss_rect), "boss digit window")
+		for maximum: int in [7, 12]:
+			var payload := {"player_max": maximum, "player_current": maximum - 3, "boss_max": maximum, "boss_current": maximum, "top_bar_layout": chrome}
+			for side: String in ["player", "boss"]:
+				var row: Dictionary = Row.build_side_layout(box, game.render_scale, game.game_offset, game.game_size, payload, side)
+				check(bool(row.hide_rail), "old rail suppressed")
+				check(absf(row.anchor.y + row.height * 0.40 - float(chrome.groove_center_y)) < 0.001, "socket groove center")
+				var geometry: Dictionary = Row.build_socket_geometry(row)
+				var fallback: Dictionary = row.duplicate()
+				fallback.hide_rail = false
+				check(geometry.points.size() < Row.build_socket_geometry(fallback).points.size(), "only plates/caps removed")
+				for point: Vector2 in geometry.points:
+					check(absf(point.y - float(chrome.groove_center_y)) <= float(chrome.groove_height) * 0.5, "socket inside groove")
+		var context := {"width": 760.0, "height": 750.0}
+		fixture.pillar.prepare_top_bar_currency(context, fixture.registry, game.game_offset, game.game_size)
+		if size.x == 760:
+			check(not context.has("top_bar_currency_rect"), "FALLBACK_SPACE plaques=0 currency=inside")
+			var fallback: Dictionary = hud.build_currency_hud_layout(game.game_offset, game.game_size, fixture.hud_context())
+			check(fallback.gold_rect.position.x > game.game_offset.x, "inside fallback gold")
+		else:
+			check(context.has("top_bar_currency_rect"), "currency anchor supplied by production owner")
+			var currency: Dictionary = context.top_bar_currency_context
+			currency.gold_hud_amount = 99999
+			currency.tower_muhon_hud_amount = 99999
+			var pair: Dictionary = hud.build_currency_hud_layout(game.game_offset, game.game_size, currency)
+			check((chrome.currency_rect as Rect2).encloses(pair.gold_rect) and (chrome.currency_rect as Rect2).encloses(pair.muhon_rect), "currency inside plaque")
+			check(pair.gold_rect.end.x < chrome.currency_divider_x and pair.muhon_rect.position.x > chrome.currency_divider_x, "divider respected")
+			check(Hud.GOLD_HUD_COIN_SIZE * pair.content_scale <= chrome.currency_rect.size.y * 0.55 + 0.001, "currency icon height cap")
+	check(Chrome.build_layout(Vector2(478, 19), Vector2(964, 952)).is_empty(), "FALLBACK_MARGIN top_bar=none")
+	check(Chrome.build_layout(Vector2(46, 45), Vector2(668, 660)).plaque_count == 0, "explicit offset.x=46 plaques=0")
+	check(Chrome.build_layout(Vector2(478, 64), Vector2(964, 952)).plaque_count == 2, "explicit offset.x=478 plaques=2")
+	var old: Texture2D = Chrome.texture()
+	Loader._texture_cache.erase(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
+	var absent_context := {}
+	fixture.pillar.prepare_top_bar_currency(absent_context, fixture.registry, Vector2(478, 64), Vector2(964, 952))
+	check(Chrome.texture() == null and not absent_context.has("top_bar_currency_rect"), "FALLBACK_TEXTURE legacy route")
+	Loader._texture_cache[Paths.TOP_BAR_CHROME_TEXTURE_PATH] = old
+	_verify_retention()
+	if failures.is_empty():
+		print("EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PASS")
+		print("ember_top_bar_chrome_smoke: ok checks=%d" % checks)
+		quit(0)
+	else:
+		for failure: String in failures:
+			push_error(failure)
+		print("ember_top_bar_chrome_smoke: FAILED checks=%d failures=%d" % [checks, failures.size()])
+		quit(1)
+
+
+func _verify_retention() -> void:
+	var board := Board.new()
+	var host := Host.new()
+	var stakes := {"ember_mode": true, "top_bar_currency_context": {"gold_hud_amount": 1, "tower_muhon_hud_amount": 2, "tower_muhon_hud_visible": true}}
+	var args: Array = [Vector2(478, 64), Vector2(964, 952), 760.0, 7, 7, false, 0.0, 0.35, 0.0, 1.0, stakes]
+	for index in range(121):
+		host.update_state(board.top_mini_renderer, args, _key(board, stakes), false)
+	check(host.redraw_request_count == 1, "121 stationary updates = one initial command publication")
+	for key: String in ["gold_hud_amount", "tower_muhon_hud_amount"]:
+		stakes.top_bar_currency_context[key] += 1
+		var before: int = host.redraw_request_count
+		host.update_state(board.top_mini_renderer, args, _key(board, stakes), false)
+		check(host.redraw_request_count == before + 1, key + " invalidates retained key")
+	var before_key: Array = _key(board, stakes)
+	var old: Texture2D = Chrome.texture()
+	Loader._texture_cache.erase(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
+	check(_key(board, stakes) != before_key, "chrome readiness invalidates independent of legacy readiness")
+	Loader._texture_cache[Paths.TOP_BAR_CHROME_TEXTURE_PATH] = old
+	check(host.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF, "screen host interpolation off")
+	print("EMBER_CHROME_RETAINED calls=121 initial_redraw=1 static_reissue=0 currency_updates=2 args=%d" % args.size())
+	host.free()
+
+
+func _key(board: Object, stakes: Dictionary) -> Array:
+	return board._build_top_mini_state_key(Vector2(478, 64), Vector2(964, 952), 760.0, 7, 7, false, 1.0, stakes, 0.0, true)
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)

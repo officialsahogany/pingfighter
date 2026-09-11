@@ -62,7 +62,13 @@ static func build_side_layout(
 	var fit: float = minf(1.0, maxf(0.0, available - edge) / maxf(1.0, pitch * slots + gap * 2.0))
 	pitch *= fit
 	gap *= fit
+	var chrome: Dictionary = payload.get("top_bar_layout", {})
+	if not chrome.is_empty():
+		# Socket center is anchor.y + height * 0.40. One shared anchor moves
+		# both sockets and flames; the flame body rises above the groove.
+		anchor.y = float(chrome.groove_center_y) - box_rect.size.y * 0.62 * fit * 0.40
 	return {
+		"hide_rail": not chrome.is_empty(),
 		"maximum": maximum, "current": current, "slots": slots,
 		"icon_slots": maximum,
 		"anchor": anchor + Vector2(direction * gap, 0.0), "direction": direction,
@@ -183,12 +189,13 @@ static func build_socket_geometry(layout: Dictionary) -> Dictionary:
 	var finish: float = anchor.x + direction * (slots * pitch + height * 0.08)
 	var rail_center := Vector2((start + finish) * 0.5, anchor.y + height * 0.55)
 	var rail_width: float = absf(finish - start)
-	_append_plate(geometry, rail_center, rail_width, rail_width, height * 0.18, SOCKET_SHADOW, SOCKET_BODY)
-	_append_plate(geometry, rail_center - Vector2(0, height * 0.025), rail_width, rail_width, height * 0.055, SOCKET_RIM, SOCKET_BODY)
-	# 바깥 레일 마감도 같은 삼각형 배치에 포함해 추가 draw 없이 연결한다.
-	var cap_center := Vector2(finish, rail_center.y - height * 0.025)
-	_append_plate(geometry, cap_center - Vector2(0, height * 0.06), 0.0, height * 0.22, height * 0.12, SOCKET_RIM, SOCKET_RIM)
-	_append_plate(geometry, cap_center + Vector2(0, height * 0.06), height * 0.22, 0.0, height * 0.12, SOCKET_RIM, SOCKET_BODY)
+	if not bool(layout.get("hide_rail", false)):
+		_append_plate(geometry, rail_center, rail_width, rail_width, height * 0.18, SOCKET_SHADOW, SOCKET_BODY)
+		_append_plate(geometry, rail_center - Vector2(0, height * 0.025), rail_width, rail_width, height * 0.055, SOCKET_RIM, SOCKET_BODY)
+		# 바깥 레일 마감도 같은 삼각형 배치에 포함해 추가 draw 없이 연결한다.
+		var cap_center := Vector2(finish, rail_center.y - height * 0.025)
+		_append_plate(geometry, cap_center - Vector2(0, height * 0.06), 0.0, height * 0.22, height * 0.12, SOCKET_RIM, SOCKET_RIM)
+		_append_plate(geometry, cap_center + Vector2(0, height * 0.06), height * 0.22, 0.0, height * 0.12, SOCKET_RIM, SOCKET_BODY)
 	for slot in range(slots):
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, height * 0.40)
 		_append_plate(geometry, center + Vector2(0, height * 0.10), pitch * 0.56, pitch * 0.70, height * 0.20, SOCKET_BODY, SOCKET_SHADOW)

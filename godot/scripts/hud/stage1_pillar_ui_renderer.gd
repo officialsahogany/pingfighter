@@ -326,6 +326,9 @@ func build_currency_hud_layout(
 	game_size: Vector2,
 	context: Dictionary = {}
 ) -> Dictionary:
+	var plaque: Rect2 = context.get("top_bar_currency_rect", Rect2())
+	if plaque.has_area():
+		return _build_top_bar_currency_layout(plaque, context)
 	var scale_factor: float = _get_gold_hud_scale(game_size, context)
 	var gold_text: String = format_gold_amount(int(context.get("gold_hud_amount", 0)))
 	var gold_size: Vector2 = _build_currency_hud_item_size(gold_text, scale_factor)
@@ -400,6 +403,18 @@ func build_currency_hud_layout(
 	}
 
 
+func _build_top_bar_currency_layout(plaque: Rect2, context: Dictionary) -> Dictionary:
+	var divider: float = float(context.get("top_bar_currency_divider_x", plaque.get_center().x))
+	var pad: float = maxf(1.0, plaque.size.y * 0.055)
+	var left := Rect2(plaque.position + Vector2(pad, 0), Vector2(divider - plaque.position.x - pad * 2.0, plaque.size.y))
+	var right := Rect2(Vector2(divider + pad, plaque.position.y), Vector2(plaque.end.x - divider - pad * 2.0, plaque.size.y))
+	# Both icon and complete font height fit 55% of the measured well height.
+	var scale: float = plaque.size.y * 0.55 / GOLD_HUD_COIN_SIZE
+	return {"gold_rect": left, "muhon_rect": right if bool(context.get("tower_muhon_hud_visible", false)) else Rect2(),
+		"content_scale": scale, "pair_fits": left.has_area() and right.has_area(),
+		"top_bar_font_cap": maxi(1, int(floorf(plaque.size.y * 0.55 / 1.4))), "top_bar": true}
+
+
 func build_gold_hud_rect(game_offset: Vector2, game_size: Vector2, context: Dictionary = {}) -> Rect2:
 	var layout: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
 	return layout.get("gold_rect", Rect2())
@@ -462,6 +477,8 @@ func _draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2
 	var text_left: float = coin_center.x + coin_size * 0.5 + GOLD_HUD_TEXT_GAP * scale_factor
 	var max_text_width: float = max(8.0, rect.end.x - text_left - GOLD_HUD_TEXT_RIGHT_PAD * scale_factor)
 	var font_size: int = _fit_gold_font_size(font, text, int(round(float(GOLD_HUD_FONT_SIZE) * scale_factor)), max_text_width)
+	if bool(layout.get("top_bar", false)):
+		font_size = _fit_top_bar_font(font, text, int(layout.top_bar_font_cap), max_text_width)
 	var text_size: Vector2 = _get_gold_text_size(text, font_size)
 	var baseline := Vector2(
 		text_left,
@@ -507,6 +524,8 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	var text_left: float = icon_center.x + icon_size * 0.5 + GOLD_HUD_TEXT_GAP * scale_factor
 	var max_text_width: float = max(8.0, rect.end.x - text_left - GOLD_HUD_TEXT_RIGHT_PAD * scale_factor)
 	var font_size: int = _fit_gold_font_size(font, text, int(round(float(GOLD_HUD_FONT_SIZE) * scale_factor)), max_text_width)
+	if bool(layout.get("top_bar", false)):
+		font_size = _fit_top_bar_font(font, text, int(layout.top_bar_font_cap), max_text_width)
 	var text_size: Vector2 = _get_gold_text_size(text, font_size)
 	var baseline := Vector2(
 		text_left,
@@ -526,6 +545,13 @@ func _draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scal
 	canvas.draw_circle(center, max(1.0, radius - 1.8 * scale_factor), Color(1.0, 0.82, 0.26, 1.0))
 	canvas.draw_arc(center, max(1.0, radius - 3.0 * scale_factor), 0.0, TAU, 20, Color(0.80, 0.56, 0.16, 0.45), max(1.0, 1.0 * scale_factor), true)
 	canvas.draw_circle(center + Vector2(-radius * 0.26, -radius * 0.30), max(1.0, radius * 0.26), Color(1.0, 0.95, 0.66, 0.55))
+
+
+func _fit_top_bar_font(font: Font, text: String, base_size: int, max_width: float) -> int:
+	var size: int = maxi(1, base_size)
+	while size > 1 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x > max_width:
+		size -= 1
+	return size
 
 
 func _fit_gold_font_size(font: Font, text: String, base_size: int, max_width: float) -> int:

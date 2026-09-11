@@ -343,6 +343,7 @@ $focusedSmoke = @(
     "res://tests/ember_round_presentation_smoke.gd",
     "res://tests/ember_top_mini_row_smoke.gd",
     "res://tests/feedback24_b_bugfix_smoke.gd",
+    "res://tests/ember_top_bar_chrome_smoke.gd",
     "res://tests/energy_ball_fx_host_lifecycle_smoke.gd",
     "res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd",
     "res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd",

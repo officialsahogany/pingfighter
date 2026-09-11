@@ -1,0 +1,847 @@
+{
+  "method": "Semantic rects visually checked, approximate +/-3px. Exact alpha bbox/crop. Palette uses six functional well centers32x32, excludes gold divider. Luma=0.2126R+0.7152G+0.0722B on encoded8bit sRGB (not linear-light luminance). Red denominator is all pixels alpha>0, unweighted; strict requested inequalities.",
+  "candidates": {
+    "c06": {
+      "metrics": {
+        "board_wh": 3.352112676056338,
+        "rail_h_over_board_h": 1.0,
+        "upper_over_board_h": 0.1056338028169014,
+        "plaque_w_over_board_w": [
+          1.0819327731092436,
+          1.084033613445378
+        ],
+        "groove_h_over_rail_h": [
+          0.7112676056338029,
+          0.7112676056338029
+        ],
+        "at1080_total_h": 57.49295774647887,
+        "at1080_board_w": 174.30985915492957
+      },
+      "gates": {
+        "board_wh": true,
+        "constant_body": true,
+        "upper_protrusion": true,
+        "plaque_width": true,
+        "groove_height": true,
+        "palette_luma": true,
+        "palette_red": true,
+        "total1080": true
+      },
+      "palette_samples": {
+        "rail_L": {
+          "source_rect": [
+            715,
+            317,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            27.9248046875,
+            16.9716796875,
+            14.1982421875
+          ],
+          "luma_255": 19.100071875,
+          "pass_luma": true
+        },
+        "rail_R": {
+          "source_rect": [
+            1422,
+            317,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            28.2421875,
+            17.302734375,
+            14.30078125
+          ],
+          "luma_255": 19.41172109375,
+          "pass_luma": true
+        },
+        "plaque_L": {
+          "source_rect": [
+            227,
+            319,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            28.0576171875,
+            17.3388671875,
+            14.2744140625
+          ],
+          "luma_255": 19.396419921874998,
+          "pass_luma": true
+        },
+        "plaque_R": {
+          "source_rect": [
+            456,
+            319,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            28.0908203125,
+            17.4970703125,
+            14.052734375
+          ],
+          "luma_255": 19.5006205078125,
+          "pass_luma": true
+        },
+        "board_L": {
+          "source_rect": [
+            970,
+            321,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            28.2001953125,
+            17.37890625,
+            14.35546875
+          ],
+          "luma_255": 19.461220117187498,
+          "pass_luma": true
+        },
+        "board_R": {
+          "source_rect": [
+            1172,
+            321,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            28.7158203125,
+            17.810546875,
+            14.7685546875
+          ],
+          "luma_255": 19.909376171875,
+          "pass_luma": true
+        }
+      },
+      "max_sample_luma": 19.909376171875,
+      "red_pixel_count": 12263,
+      "alpha_pixel_count": 279278,
+      "red_area_ratio": 0.043909652747441616,
+      "source_size": [
+        2172,
+        724
+      ],
+      "alpha_size": [
+        1986,
+        177
+      ],
+      "source_keyed_bbox": [
+        103,
+        248,
+        1966,
+        157
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1966,
+        157
+      ],
+      "crop_offset": [
+        93,
+        238
+      ],
+      "source_margins_ltrb": [
+        103,
+        248,
+        103,
+        319
+      ],
+      "source_corner_rgb": [
+        15,
+        240,
+        44
+      ],
+      "source_rects": {
+        "board": [
+          847,
+          263,
+          476,
+          142
+        ],
+        "plaque_well": [
+          136,
+          280,
+          450,
+          111
+        ],
+        "knot": [
+          1057,
+          248,
+          57,
+          20
+        ],
+        "plaques_1": [
+          103,
+          263,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1553,
+          263,
+          516,
+          142
+        ],
+        "rails_1": [
+          618,
+          263,
+          229,
+          142
+        ],
+        "rails_2": [
+          1323,
+          263,
+          230,
+          142
+        ],
+        "windows_1": [
+          910,
+          289,
+          153,
+          96
+        ],
+        "windows_2": [
+          1112,
+          289,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          685,
+          283,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1395,
+          283,
+          86,
+          101
+        ],
+        "corners_1": [
+          103,
+          263,
+          36,
+          142
+        ],
+        "corners_2": [
+          2032,
+          263,
+          37,
+          142
+        ],
+        "repeat_rects_1": [
+          702,
+          267,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1410,
+          267,
+          1,
+          134
+        ],
+        "L-plaque": [
+          103,
+          248,
+          515,
+          157
+        ],
+        "L-rail": [
+          618,
+          248,
+          229,
+          157
+        ],
+        "BOARD": [
+          847,
+          248,
+          476,
+          157
+        ],
+        "R-rail": [
+          1323,
+          248,
+          230,
+          157
+        ],
+        "R-plaque": [
+          1553,
+          248,
+          516,
+          157
+        ]
+      },
+      "alpha_rects": {
+        "board": [
+          754,
+          25,
+          476,
+          142
+        ],
+        "plaque_well": [
+          43,
+          42,
+          450,
+          111
+        ],
+        "knot": [
+          964,
+          10,
+          57,
+          20
+        ],
+        "plaques_1": [
+          10,
+          25,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1460,
+          25,
+          516,
+          142
+        ],
+        "rails_1": [
+          525,
+          25,
+          229,
+          142
+        ],
+        "rails_2": [
+          1230,
+          25,
+          230,
+          142
+        ],
+        "windows_1": [
+          817,
+          51,
+          153,
+          96
+        ],
+        "windows_2": [
+          1019,
+          51,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          592,
+          45,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1302,
+          45,
+          86,
+          101
+        ],
+        "corners_1": [
+          10,
+          25,
+          36,
+          142
+        ],
+        "corners_2": [
+          1939,
+          25,
+          37,
+          142
+        ],
+        "repeat_rects_1": [
+          609,
+          29,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1317,
+          29,
+          1,
+          134
+        ],
+        "L-plaque": [
+          10,
+          10,
+          515,
+          157
+        ],
+        "L-rail": [
+          525,
+          10,
+          229,
+          157
+        ],
+        "BOARD": [
+          754,
+          10,
+          476,
+          157
+        ],
+        "R-rail": [
+          1230,
+          10,
+          230,
+          157
+        ],
+        "R-plaque": [
+          1460,
+          10,
+          516,
+          157
+        ]
+      },
+      "board_divider_x_source": 1086,
+      "plaque_divider_x_source": 354,
+      "board_divider_x_alpha": 993,
+      "plaque_divider_x_alpha": 261,
+      "upper_protrusion_px": 15,
+      "below_body_px": 0,
+      "repeat_width_px": [
+        1,
+        1
+      ],
+      "repeat_note": "No periodic motif in smooth span. 1px column is a proposed stretch seed, not a measured repeat period; RGB seamless tile is unverified.",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source_sha256": "65ba96eb70662df0ed7276b5e04a863ab219b4b3335ad5c5088f7a131b1bfefa",
+      "alpha_sha256": "aa7b10e6e77328f5ed6624d059937f55c525c2b39af39eec9bff36b14bdd71e2"
+    },
+    "c07": {
+      "metrics": {
+        "board_wh": 3.352112676056338,
+        "rail_h_over_board_h": 1.0,
+        "upper_over_board_h": 0.11267605633802817,
+        "plaque_w_over_board_w": [
+          1.0819327731092436,
+          1.084033613445378
+        ],
+        "groove_h_over_rail_h": [
+          0.7112676056338029,
+          0.7112676056338029
+        ],
+        "at1080_total_h": 57.859154929577464,
+        "at1080_board_w": 174.30985915492957
+      },
+      "gates": {
+        "board_wh": true,
+        "constant_body": true,
+        "upper_protrusion": true,
+        "plaque_width": true,
+        "groove_height": true,
+        "palette_luma": true,
+        "palette_red": true,
+        "total1080": true
+      },
+      "palette_samples": {
+        "rail_L": {
+          "source_rect": [
+            715,
+            315,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.580078125,
+            16.193359375,
+            13.8515625
+          ],
+          "luma_255": 18.019898046875,
+          "pass_luma": true
+        },
+        "rail_R": {
+          "source_rect": [
+            1422,
+            315,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.455078125,
+            15.919921875,
+            13.6298828125
+          ],
+          "luma_255": 17.7817552734375,
+          "pass_luma": true
+        },
+        "plaque_L": {
+          "source_rect": [
+            227,
+            317,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.6328125,
+            16.107421875,
+            13.609375
+          ],
+          "luma_255": 17.952160937499997,
+          "pass_luma": true
+        },
+        "plaque_R": {
+          "source_rect": [
+            456,
+            317,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.5615234375,
+            16.1279296875,
+            13.65625
+          ],
+          "luma_255": 17.955056445312497,
+          "pass_luma": true
+        },
+        "board_L": {
+          "source_rect": [
+            970,
+            319,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.298828125,
+            16.0068359375,
+            13.8427734375
+          ],
+          "luma_255": 17.8260681640625,
+          "pass_luma": true
+        },
+        "board_R": {
+          "source_rect": [
+            1172,
+            319,
+            32,
+            32
+          ],
+          "mean_rgb": [
+            25.4560546875,
+            16.23828125,
+            13.9306640625
+          ],
+          "luma_255": 18.031369921875,
+          "pass_luma": true
+        }
+      },
+      "max_sample_luma": 18.031369921875,
+      "red_pixel_count": 2842,
+      "alpha_pixel_count": 279306,
+      "red_area_ratio": 0.01017522000959521,
+      "source_size": [
+        2172,
+        724
+      ],
+      "alpha_size": [
+        1986,
+        178
+      ],
+      "source_keyed_bbox": [
+        103,
+        245,
+        1966,
+        158
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1966,
+        158
+      ],
+      "crop_offset": [
+        93,
+        235
+      ],
+      "source_margins_ltrb": [
+        103,
+        245,
+        103,
+        321
+      ],
+      "source_corner_rgb": [
+        15,
+        241,
+        41
+      ],
+      "source_rects": {
+        "board": [
+          847,
+          261,
+          476,
+          142
+        ],
+        "plaque_well": [
+          136,
+          278,
+          450,
+          111
+        ],
+        "knot": [
+          1057,
+          245,
+          57,
+          21
+        ],
+        "plaques_1": [
+          103,
+          261,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1553,
+          261,
+          516,
+          142
+        ],
+        "rails_1": [
+          618,
+          261,
+          229,
+          142
+        ],
+        "rails_2": [
+          1323,
+          261,
+          230,
+          142
+        ],
+        "windows_1": [
+          910,
+          287,
+          153,
+          96
+        ],
+        "windows_2": [
+          1112,
+          287,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          685,
+          281,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1395,
+          281,
+          86,
+          101
+        ],
+        "corners_1": [
+          103,
+          261,
+          36,
+          142
+        ],
+        "corners_2": [
+          2032,
+          261,
+          37,
+          142
+        ],
+        "repeat_rects_1": [
+          702,
+          265,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1410,
+          265,
+          1,
+          134
+        ],
+        "L-plaque": [
+          103,
+          245,
+          515,
+          158
+        ],
+        "L-rail": [
+          618,
+          245,
+          229,
+          158
+        ],
+        "BOARD": [
+          847,
+          245,
+          476,
+          158
+        ],
+        "R-rail": [
+          1323,
+          245,
+          230,
+          158
+        ],
+        "R-plaque": [
+          1553,
+          245,
+          516,
+          158
+        ]
+      },
+      "alpha_rects": {
+        "board": [
+          754,
+          26,
+          476,
+          142
+        ],
+        "plaque_well": [
+          43,
+          43,
+          450,
+          111
+        ],
+        "knot": [
+          964,
+          10,
+          57,
+          21
+        ],
+        "plaques_1": [
+          10,
+          26,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1460,
+          26,
+          516,
+          142
+        ],
+        "rails_1": [
+          525,
+          26,
+          229,
+          142
+        ],
+        "rails_2": [
+          1230,
+          26,
+          230,
+          142
+        ],
+        "windows_1": [
+          817,
+          52,
+          153,
+          96
+        ],
+        "windows_2": [
+          1019,
+          52,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          592,
+          46,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1302,
+          46,
+          86,
+          101
+        ],
+        "corners_1": [
+          10,
+          26,
+          36,
+          142
+        ],
+        "corners_2": [
+          1939,
+          26,
+          37,
+          142
+        ],
+        "repeat_rects_1": [
+          609,
+          30,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1317,
+          30,
+          1,
+          134
+        ],
+        "L-plaque": [
+          10,
+          10,
+          515,
+          158
+        ],
+        "L-rail": [
+          525,
+          10,
+          229,
+          158
+        ],
+        "BOARD": [
+          754,
+          10,
+          476,
+          158
+        ],
+        "R-rail": [
+          1230,
+          10,
+          230,
+          158
+        ],
+        "R-plaque": [
+          1460,
+          10,
+          516,
+          158
+        ]
+      },
+      "board_divider_x_source": 1086,
+      "plaque_divider_x_source": 354,
+      "board_divider_x_alpha": 993,
+      "plaque_divider_x_alpha": 261,
+      "upper_protrusion_px": 16,
+      "below_body_px": 0,
+      "repeat_width_px": [
+        1,
+        1
+      ],
+      "repeat_note": "No periodic motif in smooth span. 1px column is a proposed stretch seed, not a measured repeat period; RGB seamless tile is unverified.",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source_sha256": "3827cd948b4345b4d74d5dca82d36f605f29e1ee5841bf83ab7a60d8e699dbbe",
+      "alpha_sha256": "165fc2fe412dc2018f3fb0dbbf5a1911cca24dcfc20a0706cb779c0ffd230bd6"
+    }
+  }
+}

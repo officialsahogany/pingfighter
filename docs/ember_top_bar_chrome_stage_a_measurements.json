@@ -1,0 +1,809 @@
+{
+  "coordinates": "x,y,width,height; half-open; source and cropped alpha explicitly separate",
+  "measurement_method": "Alpha support computed exactly. Semantic bounds manually inspected to approx +/-3px; repeat widths approximate, not seamless tile guarantees.",
+  "candidates": {
+    "c01": {
+      "source_size": [
+        1774,
+        887
+      ],
+      "alpha_size": [
+        1760,
+        276
+      ],
+      "source_keyed_bbox": [
+        18,
+        279,
+        1740,
+        256
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1740,
+        256
+      ],
+      "source_to_alpha_offset": [
+        8,
+        269
+      ],
+      "source_rects": {
+        "body": [
+          654,
+          354,
+          465,
+          127
+        ],
+        "plaque_body": [
+          66,
+          357,
+          211,
+          123
+        ],
+        "plaque_well": [
+          86,
+          386,
+          159,
+          69
+        ],
+        "knot": [
+          786,
+          279,
+          202,
+          95
+        ],
+        "windows_1": [
+          728,
+          385,
+          143,
+          70
+        ],
+        "windows_2": [
+          904,
+          385,
+          143,
+          70
+        ],
+        "corners_1": [
+          18,
+          349,
+          61,
+          136
+        ],
+        "corners_2": [
+          1696,
+          349,
+          62,
+          136
+        ],
+        "rail_wells_1": [
+          340,
+          402,
+          307,
+          36
+        ],
+        "rail_wells_2": [
+          1129,
+          402,
+          303,
+          36
+        ],
+        "repeat_rects_1": [
+          372,
+          385,
+          46,
+          67
+        ],
+        "repeat_rects_2": [
+          1174,
+          385,
+          46,
+          67
+        ],
+        "L-plaque": [
+          18,
+          279,
+          260,
+          256
+        ],
+        "L-rail": [
+          278,
+          279,
+          378,
+          256
+        ],
+        "BOARD": [
+          656,
+          279,
+          462,
+          256
+        ],
+        "R-rail": [
+          1118,
+          279,
+          380,
+          256
+        ],
+        "R-plaque": [
+          1498,
+          279,
+          260,
+          256
+        ]
+      },
+      "alpha_rects": {
+        "body": [
+          646,
+          85,
+          465,
+          127
+        ],
+        "plaque_body": [
+          58,
+          88,
+          211,
+          123
+        ],
+        "plaque_well": [
+          78,
+          117,
+          159,
+          69
+        ],
+        "knot": [
+          778,
+          10,
+          202,
+          95
+        ],
+        "windows_1": [
+          720,
+          116,
+          143,
+          70
+        ],
+        "windows_2": [
+          896,
+          116,
+          143,
+          70
+        ],
+        "corners_1": [
+          10,
+          80,
+          61,
+          136
+        ],
+        "corners_2": [
+          1688,
+          80,
+          62,
+          136
+        ],
+        "rail_wells_1": [
+          332,
+          133,
+          307,
+          36
+        ],
+        "rail_wells_2": [
+          1121,
+          133,
+          303,
+          36
+        ],
+        "repeat_rects_1": [
+          364,
+          116,
+          46,
+          67
+        ],
+        "repeat_rects_2": [
+          1166,
+          116,
+          46,
+          67
+        ],
+        "L-plaque": [
+          10,
+          10,
+          260,
+          256
+        ],
+        "L-rail": [
+          270,
+          10,
+          378,
+          256
+        ],
+        "BOARD": [
+          648,
+          10,
+          462,
+          256
+        ],
+        "R-rail": [
+          1110,
+          10,
+          380,
+          256
+        ],
+        "R-plaque": [
+          1490,
+          10,
+          260,
+          256
+        ]
+      },
+      "divider_x_source": 887,
+      "divider_x_alpha": 879,
+      "plaque_divider_x_source": 166,
+      "plaque_divider_x_alpha": 158,
+      "knot_rise_px": 75,
+      "repeat_width_px": [
+        46,
+        46
+      ],
+      "repeat_status": "Approximate decorative motif only; textured wells, no exact tile verified",
+      "board_body_aspect": 3.661,
+      "plaque_to_board_width": 0.454,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "remaining_green_dominant_pixels": 2576,
+      "source_corner_rgba": [
+        20,
+        240,
+        31,
+        255
+      ],
+      "note": "Comparison only: dense textured rail wells, long tassels and narrow plaques.",
+      "enclosed_key_cleanup_source_rects": []
+    },
+    "c02": {
+      "source_size": [
+        1774,
+        887
+      ],
+      "alpha_size": [
+        1764,
+        203
+      ],
+      "source_keyed_bbox": [
+        15,
+        321,
+        1744,
+        183
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1744,
+        183
+      ],
+      "source_to_alpha_offset": [
+        5,
+        311
+      ],
+      "source_rects": {
+        "body": [
+          716,
+          378,
+          343,
+          104
+        ],
+        "plaque_body": [
+          57,
+          370,
+          266,
+          112
+        ],
+        "plaque_well": [
+          79,
+          389,
+          224,
+          75
+        ],
+        "knot": [
+          789,
+          322,
+          196,
+          66
+        ],
+        "windows_1": [
+          739,
+          400,
+          140,
+          61
+        ],
+        "windows_2": [
+          894,
+          400,
+          140,
+          61
+        ],
+        "corners_1": [
+          15,
+          381,
+          45,
+          121
+        ],
+        "corners_2": [
+          1713,
+          381,
+          46,
+          121
+        ],
+        "rail_wells_1": [
+          400,
+          413,
+          279,
+          25
+        ],
+        "rail_wells_2": [
+          1097,
+          413,
+          278,
+          25
+        ],
+        "repeat_rects_1": [
+          414,
+          401,
+          40,
+          50
+        ],
+        "repeat_rects_2": [
+          1141,
+          401,
+          40,
+          50
+        ],
+        "L-plaque": [
+          15,
+          321,
+          308,
+          183
+        ],
+        "L-rail": [
+          323,
+          321,
+          361,
+          183
+        ],
+        "BOARD": [
+          684,
+          321,
+          407,
+          183
+        ],
+        "R-rail": [
+          1091,
+          321,
+          360,
+          183
+        ],
+        "R-plaque": [
+          1451,
+          321,
+          308,
+          183
+        ]
+      },
+      "alpha_rects": {
+        "body": [
+          711,
+          67,
+          343,
+          104
+        ],
+        "plaque_body": [
+          52,
+          59,
+          266,
+          112
+        ],
+        "plaque_well": [
+          74,
+          78,
+          224,
+          75
+        ],
+        "knot": [
+          784,
+          11,
+          196,
+          66
+        ],
+        "windows_1": [
+          734,
+          89,
+          140,
+          61
+        ],
+        "windows_2": [
+          889,
+          89,
+          140,
+          61
+        ],
+        "corners_1": [
+          10,
+          70,
+          45,
+          121
+        ],
+        "corners_2": [
+          1708,
+          70,
+          46,
+          121
+        ],
+        "rail_wells_1": [
+          395,
+          102,
+          279,
+          25
+        ],
+        "rail_wells_2": [
+          1092,
+          102,
+          278,
+          25
+        ],
+        "repeat_rects_1": [
+          409,
+          90,
+          40,
+          50
+        ],
+        "repeat_rects_2": [
+          1136,
+          90,
+          40,
+          50
+        ],
+        "L-plaque": [
+          10,
+          10,
+          308,
+          183
+        ],
+        "L-rail": [
+          318,
+          10,
+          361,
+          183
+        ],
+        "BOARD": [
+          679,
+          10,
+          407,
+          183
+        ],
+        "R-rail": [
+          1086,
+          10,
+          360,
+          183
+        ],
+        "R-plaque": [
+          1446,
+          10,
+          308,
+          183
+        ]
+      },
+      "divider_x_source": 887,
+      "divider_x_alpha": 882,
+      "plaque_divider_x_source": 188,
+      "plaque_divider_x_alpha": 183,
+      "knot_rise_px": 56,
+      "repeat_width_px": [
+        40,
+        40
+      ],
+      "repeat_status": "Approximate motif pitch only; ornaments occupy flame channel, no exact tile verified",
+      "board_body_aspect": 3.298,
+      "plaque_to_board_width": 0.776,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "remaining_green_dominant_pixels": 2311,
+      "source_corner_rgba": [
+        18,
+        240,
+        19,
+        255
+      ],
+      "note": "Comparison only: rail ornament competes with flame sockets; plaques too narrow.",
+      "enclosed_key_cleanup_source_rects": [
+        [
+          324,
+          404,
+          28,
+          37
+        ],
+        [
+          1423,
+          404,
+          28,
+          37
+        ]
+      ]
+    },
+    "c03": {
+      "source_size": [
+        2048,
+        768
+      ],
+      "alpha_size": [
+        2001,
+        224
+      ],
+      "source_keyed_bbox": [
+        34,
+        222,
+        1981,
+        204
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1981,
+        204
+      ],
+      "source_to_alpha_offset": [
+        24,
+        212
+      ],
+      "source_rects": {
+        "body": [
+          814,
+          293,
+          421,
+          131
+        ],
+        "plaque_body": [
+          101,
+          284,
+          341,
+          138
+        ],
+        "plaque_well": [
+          120,
+          306,
+          302,
+          94
+        ],
+        "knot": [
+          906,
+          222,
+          237,
+          79
+        ],
+        "windows_1": [
+          844,
+          320,
+          161,
+          73
+        ],
+        "windows_2": [
+          1043,
+          320,
+          161,
+          73
+        ],
+        "corners_1": [
+          35,
+          285,
+          70,
+          136
+        ],
+        "corners_2": [
+          1943,
+          285,
+          73,
+          136
+        ],
+        "rail_wells_1": [
+          505,
+          328,
+          277,
+          51
+        ],
+        "rail_wells_2": [
+          1265,
+          328,
+          279,
+          51
+        ],
+        "repeat_rects_1": [
+          523,
+          307,
+          46,
+          96
+        ],
+        "repeat_rects_2": [
+          1297,
+          307,
+          46,
+          96
+        ],
+        "L-plaque": [
+          34,
+          222,
+          408,
+          204
+        ],
+        "L-rail": [
+          442,
+          222,
+          352,
+          204
+        ],
+        "BOARD": [
+          794,
+          222,
+          461,
+          204
+        ],
+        "R-rail": [
+          1255,
+          222,
+          352,
+          204
+        ],
+        "R-plaque": [
+          1607,
+          222,
+          408,
+          204
+        ]
+      },
+      "alpha_rects": {
+        "body": [
+          790,
+          81,
+          421,
+          131
+        ],
+        "plaque_body": [
+          77,
+          72,
+          341,
+          138
+        ],
+        "plaque_well": [
+          96,
+          94,
+          302,
+          94
+        ],
+        "knot": [
+          882,
+          10,
+          237,
+          79
+        ],
+        "windows_1": [
+          820,
+          108,
+          161,
+          73
+        ],
+        "windows_2": [
+          1019,
+          108,
+          161,
+          73
+        ],
+        "corners_1": [
+          11,
+          73,
+          70,
+          136
+        ],
+        "corners_2": [
+          1919,
+          73,
+          73,
+          136
+        ],
+        "rail_wells_1": [
+          481,
+          116,
+          277,
+          51
+        ],
+        "rail_wells_2": [
+          1241,
+          116,
+          279,
+          51
+        ],
+        "repeat_rects_1": [
+          499,
+          95,
+          46,
+          96
+        ],
+        "repeat_rects_2": [
+          1273,
+          95,
+          46,
+          96
+        ],
+        "L-plaque": [
+          10,
+          10,
+          408,
+          204
+        ],
+        "L-rail": [
+          418,
+          10,
+          352,
+          204
+        ],
+        "BOARD": [
+          770,
+          10,
+          461,
+          204
+        ],
+        "R-rail": [
+          1231,
+          10,
+          352,
+          204
+        ],
+        "R-plaque": [
+          1583,
+          10,
+          408,
+          204
+        ]
+      },
+      "divider_x_source": 1024,
+      "divider_x_alpha": 1000,
+      "plaque_divider_x_source": 270,
+      "plaque_divider_x_alpha": 246,
+      "knot_rise_px": 71,
+      "repeat_width_px": [
+        46,
+        46
+      ],
+      "repeat_status": "Approximate border motif pitch; smooth well stretch candidate, no exact tile verified",
+      "board_body_aspect": 3.214,
+      "plaque_to_board_width": 0.81,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "remaining_green_dominant_pixels": 2182,
+      "source_corner_rgba": [
+        22,
+        241,
+        17,
+        255
+      ],
+      "note": "Preferred art direction only: clearer empty channels; plaque width and BOARD aspect still miss target.",
+      "enclosed_key_cleanup_source_rects": [
+        [
+          1014,
+          230,
+          21,
+          22
+        ]
+      ]
+    }
+  }
+}

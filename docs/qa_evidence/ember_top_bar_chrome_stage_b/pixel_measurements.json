@@ -1,0 +1,98 @@
+[
+  {
+    "resolution": "1920x1080",
+    "body_rect": [
+      562,
+      19,
+      594,
+      51
+    ],
+    "body_luma": 17.41363125,
+    "underlay_same_32x32_luma": 110.676972265625,
+    "same_location_delta": -93.263341015625,
+    "same_location_abs_ge_12": true,
+    "above_32x32_requested": [
+      562,
+      -13,
+      594,
+      19
+    ],
+    "above_32x32_fits": false,
+    "above_available_rect": [
+      562,
+      0,
+      594,
+      19
+    ],
+    "above_available_luma": 107.61750756578945,
+    "above_available_delta": -90.20387631578944,
+    "board_aspect": 3.3521130131740597,
+    "modulate": 1.0,
+    "source_on_sha256": "e06a74658179aefd636068bb9bdac1222e2a914e127d57de21d750ef07458638",
+    "source_off_sha256": "897234b51bd5de9241bfeae853a8fad240e652b14ef1e1f3f8f8f038d7ffda43"
+  },
+  {
+    "resolution": "760x750",
+    "body_rect": [
+      99,
+      8,
+      131,
+      40
+    ],
+    "body_luma": 27.28076875,
+    "underlay_same_32x32_luma": 103.114835546875,
+    "same_location_delta": -75.83406679687499,
+    "same_location_abs_ge_12": true,
+    "above_32x32_requested": [
+      99,
+      -24,
+      131,
+      8
+    ],
+    "above_32x32_fits": false,
+    "above_available_rect": [
+      99,
+      0,
+      131,
+      8
+    ],
+    "above_available_luma": 102.9487328125,
+    "above_available_delta": -75.6679640625,
+    "board_aspect": 3.3521126883370567,
+    "modulate": 1.0,
+    "source_on_sha256": "24780fec397d42804c5912eb2a92773507e7d7a989d9a72df53abe6cb7462caf",
+    "source_off_sha256": "b7d69cb9a33c97c6682ec2de2ce9bf31a1df10a49d7b8419b5dfed44451cfedb"
+  },
+  {
+    "resolution": "2560x1440",
+    "body_rect": [
+      754,
+      30,
+      786,
+      62
+    ],
+    "body_luma": 17.6167125,
+    "underlay_same_32x32_luma": 109.225837109375,
+    "same_location_delta": -91.60912460937499,
+    "same_location_abs_ge_12": true,
+    "above_32x32_requested": [
+      754,
+      -2,
+      786,
+      30
+    ],
+    "above_32x32_fits": false,
+    "above_available_rect": [
+      754,
+      0,
+      786,
+      30
+    ],
+    "above_available_luma": 108.80280583333334,
+    "above_available_delta": -91.18609333333333,
+    "board_aspect": 3.3521136115579413,
+    "modulate": 1.0,
+    "source_on_sha256": "bea5e7fc9eb02b6869ebb753d79aa002bee5f3ea4c4cd435d3a5bd158f6c3e22",
+    "source_off_sha256": "5379d3ae1492e275c8fb80fb3628acae2330dc852463898f2c556dedeb74e8d4"
+  }
+]

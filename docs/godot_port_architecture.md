@@ -25,6 +25,13 @@ with their existing owners. Approved rev1 sockets share cached texture loading i
 The strip keeps its hit geometry and activation host. Reward slots keep their
 hit rects while moving icons to ring centers and highlights inside the silhouette.
 [Candidate wiring evidence](art_candidates/feedback24_d/WIRING_REPORT.md).
+Ember Batch 5 uses the accepted c07 bitmap through `hud/ember_top_bar_chrome.gd`.
+It owns measured board/window/groove/plaque geometry and cached region draws;
+`battle_resources` prewarms the imported atlas. The mini host owns plaque gold
+and Muhon commands through stakes, with both amounts and visibility in its key.
+The pillar scene drawer prepares the same currency context and keeps the old
+immediate path when the atlas, plaque space or mini presentation is absent.
+Only the flat rail columns stretch. No combat or run-life owner changes.
 
 The persistent Ember rows live inside the top-mini retained scoreboard host.
 `ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down

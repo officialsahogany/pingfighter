@@ -1,0 +1,64 @@
+QA_PRIORITY=BelowNormal
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+EMBER_TOP_CAPTURE case=row_off size=(2560, 1440) draw=0 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1.0,
+"intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_ember_to
+p_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/row_off_2560x1440.png
+EMBER_TOP_CAPTURE case=static_7_7 size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1
+.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_embe
+r_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/static_7_7_2560x1440.png
+EMBER_TOP_CAPTURE case=static_repeat size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+ -1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_e
+mber_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/static_repeat_2560x1440.png
+EMBER_TOP_CAPTURE case=partial_4_7 size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -
+1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 4, "boss_display": 7 } path=D:/codex_tmp/bosspong_emb
+er_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/partial_4_7_2560x1440.png
+EMBER_TOP_CAPTURE case=intro size=(2560, 1440) draw=16 banner=0 redraw=3 envelope={ "strength": 0.42030340740741, "elap
+sed": -1.0, "intro_elapsed": 67.0, "animating": true, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspo
+ng_ember_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/intro_2560x1440.png
+EMBER_TOP_CAPTURE case=deduction size=(2560, 1440) draw=22 banner=0 redraw=3 envelope={ "strength": 1.0, "elapsed": 350
+.0, "intro_elapsed": -1.0, "animating": true, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_ember
+_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/deduction_2560x1440.png
+EMBER_TOP_CAPTURE case=zero_hold size=(2560, 1440) draw=21 banner=0 redraw=3 envelope={ "strength": 1.0, "elapsed": 658
+.0, "intro_elapsed": -1.0, "animating": true, "player_display": 0, "boss_display": 7 } path=D:/codex_tmp/bosspong_ember
+_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/zero_hold_2560x1440.png
+EMBER_TOP_CAPTURE case=zero_settled size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+-1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 0, "boss_display": 7 } path=D:/codex_tmp/bosspong_em
+ber_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/zero_settled_2560x1440.png
+EMBER_TOP_CAPTURE case=compressed_12 size=(2560, 1440) draw=26 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+ -1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 12, "boss_display": 12 } path=D:/codex_tmp/bosspong
+_ember_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/compressed_12_2560x1440.png
+EMBER_TOP_CAPTURE case=compressed_8 size=(2560, 1440) draw=26 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+-1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 8, "boss_display": 12 } path=D:/codex_tmp/bosspong_e
+mber_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/compressed_8_2560x1440.png
+EMBER_TOP_CAPTURE case=last_banner size=(2560, 1440) draw=16 banner=19 redraw=1 envelope={ "strength": 0.0, "elapsed":
+-1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 1, "boss_display": 1 } path=D:/codex_tmp/bosspong_em
+ber_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/last_banner_2560x1440.png
+EMBER_TOP_CAPTURE case=thin_margin size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -
+1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_emb
+er_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/thin_margin_2560x1440.png
+EMBER_TOP_CAPTURE case=hidden_margin size=(2560, 1440) draw=0 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+-1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_em
+ber_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/hidden_margin_2560x1440.png
+EMBER_TOP_CAPTURE case=currency size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1.0
+, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_ember_
+top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/currency_2560x1440.png
+EMBER_TOP_CAPTURE case=stage_off size=(2560, 1440) draw=0 banner=0 redraw=0 envelope={ "strength": 0.0, "elapsed": -1.0
+, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_ember_
+top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/stage_off_2560x1440.png
+EMBER_TOP_CAPTURE case=stage_currency size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed"
+: -1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspong_
+ember_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/stage_currency_2560x1440.png
+EMBER_TOP_CAPTURE case=fallback_reference size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elap
+sed": -1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bossp
+ong_ember_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/fallback_reference_2560x1440.p
+ng
+EMBER_CHROME_FALLBACK_PIXELS identical_to_pre_B=true resolution=(2560.0, 1440.0)
+EMBER_TOP_CAPTURE case=fallback_missing size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapse
+d": -1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:/codex_tmp/bosspon
+g_ember_top_bar_chrome_20260911/docs/qa_evidence/ember_top_bar_chrome_stage_b/captures/fallback_missing_2560x1440.png
+ember_top_mini_row_visual_qa: ok captures=18 resolution=2560x1440
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+Ember top mini row Vulkan visual QA passed (2560x1440).

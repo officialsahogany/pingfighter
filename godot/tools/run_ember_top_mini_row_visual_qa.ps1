@@ -2,7 +2,8 @@ param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
     [ValidatePattern('^\d{3,5}x\d{3,5}$')]
-    [string]$Resolution = "760x750"
+    [string]$Resolution = "760x750",
+    [string]$BaselineRef = "20470955303b1d24d7de830cbd5b85e140687366"
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +21,8 @@ try {
     [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = "BelowNormal"
     if ([System.Diagnostics.Process]::GetCurrentProcess().PriorityClass -ne "BelowNormal") { throw "QA priority demotion failed" }
     Write-Host "QA_PRIORITY=BelowNormal"
+    & py -3 (Join-Path $PSScriptRoot 'prepare_ember_top_bar_cache.py') --baseline-ref $BaselineRef
+    if ($LASTEXITCODE -ne 0) { throw 'Pre-B reference preparation failed' }
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
     . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
@@ -65,10 +68,8 @@ try {
         }
         throw "$qaPath did not emit its ok marker"
     }
-    Remove-Item -LiteralPath $logPath -Force
-    if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
-        Remove-Item -LiteralPath $logDir -Force
-    }
+    if ($outputText -match 'ObjectDB instances leaked') { throw "QA teardown leaked objects; log=$logPath" }
+    Write-Host "QA_ENGINE_EXIT=$exitCode log=$logPath"
     Write-Host "Ember top mini row Vulkan visual QA passed ($Resolution)."
 }
 finally {

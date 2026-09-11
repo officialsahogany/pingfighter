@@ -1,0 +1,45 @@
+Godot headless load check proceeding while this project is running interactively (PID 57812, PID 30852) because this wr
+apper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops
+.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_ember_top_bar_chrome_20260911\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: Failed to decode mp3 file. Make sure it is a valid mp3 audio file.
+   at: set_data (modules/mp3/audio_stream_mp3.cpp:227)
+   GDScript backtrace (most recent call first):
+       [0] load_audio_stream (res://scripts/resources/project_resource_loader.gd:897)
+       [1] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:452)
+       [2] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [3] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [4] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [5] _process (res://scripts/core/boot_flow_scene.gd:133)
+ERROR: MP3 decoding failed. Check that your data is a valid MP3 audio stream.
+   at: load_from_buffer (modules/mp3/audio_stream_mp3.cpp:319)
+   GDScript backtrace (most recent call first):
+       [0] load_audio_stream (res://scripts/resources/project_resource_loader.gd:897)
+       [1] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:452)
+       [2] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [3] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [4] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [5] _process (res://scripts/core/boot_flow_scene.gd:133)
+ERROR: Failed to decode mp3 file. Make sure it is a valid mp3 audio file.
+   at: set_data (modules/mp3/audio_stream_mp3.cpp:227)
+   GDScript backtrace (most recent call first):
+       [0] load_audio_stream (res://scripts/resources/project_resource_loader.gd:897)
+       [1] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:452)
+       [2] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [3] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [4] _begin_character_select_background_prewarm (res://scripts/ui/main_menu_scene.gd:136)
+       [5] _ready (res://scripts/ui/main_menu_scene.gd:119)
+ERROR: MP3 decoding failed. Check that your data is a valid MP3 audio stream.
+   at: load_from_buffer (modules/mp3/audio_stream_mp3.cpp:319)
+   GDScript backtrace (most recent call first):
+       [0] load_audio_stream (res://scripts/resources/project_resource_loader.gd:897)
+       [1] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:452)
+       [2] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [3] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [4] _begin_character_select_background_prewarm (res://scripts/ui/main_menu_scene.gd:136)
+       [5] _ready (res://scripts/ui/main_menu_scene.gd:119)
+[ApplicationQuitCoordinator] graceful headless shutdown complete

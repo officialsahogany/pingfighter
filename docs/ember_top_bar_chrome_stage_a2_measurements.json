@@ -1,0 +1,676 @@
+{
+  "method": "Exact alpha support; manual semantic rectangles approx +/-3px. Body means outer lacquer rectangle, including red side caps but excluding attached chain rings. Constant-height gate uses rail body, not full envelope.",
+  "candidates": {
+    "c04": {
+      "ratios": {
+        "board_wh": 2.8850574712643677,
+        "rail_body_h_over_board_h": [
+          0.9022988505747126,
+          0.9022988505747126
+        ],
+        "upper_protrusion_over_board_h": 0.22413793103448276,
+        "plaque_w_over_board_w": [
+          0.8187250996015937,
+          0.8207171314741036
+        ],
+        "groove_h_over_rail_h": [
+          0.4968152866242038,
+          0.4968152866242038
+        ],
+        "groove_h_over_body_envelope_h": [
+          0.4482758620689655,
+          0.4482758620689655
+        ],
+        "at1080_total_h": 63.6551724137931,
+        "at1080_board_w": 150.02298850574712
+      },
+      "gates": {
+        "board_wh": "FAIL",
+        "constant_body": "FAIL",
+        "upper_protrusion": "FAIL",
+        "plaque_width": "FAIL",
+        "groove_height": "FAIL",
+        "total1080": "PASS",
+        "source_margin": "FAIL"
+      },
+      "source_size": [
+        2135,
+        737
+      ],
+      "alpha_size": [
+        2076,
+        233
+      ],
+      "source_keyed_bbox": [
+        42,
+        209,
+        2056,
+        213
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        2056,
+        213
+      ],
+      "crop_offset": [
+        32,
+        199
+      ],
+      "source_margins_ltrb": [
+        42,
+        209,
+        37,
+        315
+      ],
+      "source_corner_rgb": [
+        19,
+        241,
+        20
+      ],
+      "source_rects": {
+        "board": [
+          819,
+          248,
+          502,
+          174
+        ],
+        "plaque_well": [
+          91,
+          275,
+          300,
+          127
+        ],
+        "knot": [
+          986,
+          209,
+          165,
+          52
+        ],
+        "plaques_1": [
+          42,
+          248,
+          411,
+          174
+        ],
+        "plaques_2": [
+          1686,
+          248,
+          412,
+          174
+        ],
+        "rails_1": [
+          453,
+          256,
+          366,
+          157
+        ],
+        "rails_2": [
+          1321,
+          256,
+          365,
+          157
+        ],
+        "windows_1": [
+          868,
+          292,
+          171,
+          91
+        ],
+        "windows_2": [
+          1094,
+          292,
+          181,
+          91
+        ],
+        "rail_wells_1": [
+          521,
+          296,
+          252,
+          78
+        ],
+        "rail_wells_2": [
+          1370,
+          296,
+          251,
+          78
+        ],
+        "corners_1": [
+          42,
+          248,
+          64,
+          174
+        ],
+        "corners_2": [
+          2035,
+          248,
+          63,
+          174
+        ],
+        "repeat_rects_1": [
+          513,
+          259,
+          89,
+          151
+        ],
+        "repeat_rects_2": [
+          1387,
+          259,
+          89,
+          151
+        ],
+        "L-plaque": [
+          42,
+          209,
+          411,
+          213
+        ],
+        "L-rail": [
+          453,
+          209,
+          366,
+          213
+        ],
+        "BOARD": [
+          819,
+          209,
+          502,
+          213
+        ],
+        "R-rail": [
+          1321,
+          209,
+          365,
+          213
+        ],
+        "R-plaque": [
+          1686,
+          209,
+          412,
+          213
+        ]
+      },
+      "alpha_rects": {
+        "board": [
+          787,
+          49,
+          502,
+          174
+        ],
+        "plaque_well": [
+          59,
+          76,
+          300,
+          127
+        ],
+        "knot": [
+          954,
+          10,
+          165,
+          52
+        ],
+        "plaques_1": [
+          10,
+          49,
+          411,
+          174
+        ],
+        "plaques_2": [
+          1654,
+          49,
+          412,
+          174
+        ],
+        "rails_1": [
+          421,
+          57,
+          366,
+          157
+        ],
+        "rails_2": [
+          1289,
+          57,
+          365,
+          157
+        ],
+        "windows_1": [
+          836,
+          93,
+          171,
+          91
+        ],
+        "windows_2": [
+          1062,
+          93,
+          181,
+          91
+        ],
+        "rail_wells_1": [
+          489,
+          97,
+          252,
+          78
+        ],
+        "rail_wells_2": [
+          1338,
+          97,
+          251,
+          78
+        ],
+        "corners_1": [
+          10,
+          49,
+          64,
+          174
+        ],
+        "corners_2": [
+          2003,
+          49,
+          63,
+          174
+        ],
+        "repeat_rects_1": [
+          481,
+          60,
+          89,
+          151
+        ],
+        "repeat_rects_2": [
+          1355,
+          60,
+          89,
+          151
+        ],
+        "L-plaque": [
+          10,
+          10,
+          411,
+          213
+        ],
+        "L-rail": [
+          421,
+          10,
+          366,
+          213
+        ],
+        "BOARD": [
+          787,
+          10,
+          502,
+          213
+        ],
+        "R-rail": [
+          1289,
+          10,
+          365,
+          213
+        ],
+        "R-plaque": [
+          1654,
+          10,
+          412,
+          213
+        ]
+      },
+      "board_divider_x_source": 1068,
+      "plaque_divider_x_source": 247,
+      "board_divider_x_alpha": 1036,
+      "plaque_divider_x_alpha": 215,
+      "upper_protrusion_px": 39,
+      "below_body_px": 0,
+      "repeat_width_px": [
+        89,
+        89
+      ],
+      "repeat_note": "Border motif pitch approx89px; no seamless tile proof.",
+      "enclosed_key_rects": [
+        [
+          1055,
+          214,
+          30,
+          24
+        ]
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source_sha256": "2d16d7efae1b6ebfdfdf1897858669b5b97c355a55ea77e14bde2e3a32835d09",
+      "alpha_sha256": "2624024b49b6d9ba2fba54bcc8bb05474df99606a099dff3f6cba4fc787bcadc"
+    },
+    "c05": {
+      "ratios": {
+        "board_wh": 3.352112676056338,
+        "rail_body_h_over_board_h": [
+          1.0,
+          1.0
+        ],
+        "upper_protrusion_over_board_h": 0.1056338028169014,
+        "plaque_w_over_board_w": [
+          1.0819327731092436,
+          1.0819327731092436
+        ],
+        "groove_h_over_rail_h": [
+          0.7112676056338029,
+          0.7112676056338029
+        ],
+        "groove_h_over_body_envelope_h": [
+          0.7112676056338029,
+          0.7112676056338029
+        ],
+        "at1080_total_h": 57.49295774647887,
+        "at1080_board_w": 174.30985915492957
+      },
+      "gates": {
+        "board_wh": "FAIL",
+        "constant_body": "PASS",
+        "upper_protrusion": "PASS",
+        "plaque_width": "PASS",
+        "groove_height": "PASS",
+        "total1080": "PASS",
+        "source_margin": "PASS"
+      },
+      "source_size": [
+        2172,
+        724
+      ],
+      "alpha_size": [
+        1985,
+        177
+      ],
+      "source_keyed_bbox": [
+        103,
+        252,
+        1965,
+        157
+      ],
+      "alpha_bbox": [
+        10,
+        10,
+        1965,
+        157
+      ],
+      "crop_offset": [
+        93,
+        242
+      ],
+      "source_margins_ltrb": [
+        103,
+        252,
+        104,
+        315
+      ],
+      "source_corner_rgb": [
+        16,
+        240,
+        38
+      ],
+      "source_rects": {
+        "board": [
+          847,
+          267,
+          476,
+          142
+        ],
+        "plaque_well": [
+          136,
+          284,
+          450,
+          111
+        ],
+        "knot": [
+          1057,
+          252,
+          57,
+          20
+        ],
+        "plaques_1": [
+          103,
+          267,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1553,
+          267,
+          515,
+          142
+        ],
+        "rails_1": [
+          618,
+          267,
+          229,
+          142
+        ],
+        "rails_2": [
+          1323,
+          267,
+          230,
+          142
+        ],
+        "windows_1": [
+          910,
+          293,
+          153,
+          96
+        ],
+        "windows_2": [
+          1112,
+          293,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          685,
+          287,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1395,
+          287,
+          86,
+          101
+        ],
+        "corners_1": [
+          103,
+          267,
+          36,
+          142
+        ],
+        "corners_2": [
+          2032,
+          267,
+          36,
+          142
+        ],
+        "repeat_rects_1": [
+          702,
+          271,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1410,
+          271,
+          1,
+          134
+        ],
+        "L-plaque": [
+          103,
+          252,
+          515,
+          157
+        ],
+        "L-rail": [
+          618,
+          252,
+          229,
+          157
+        ],
+        "BOARD": [
+          847,
+          252,
+          476,
+          157
+        ],
+        "R-rail": [
+          1323,
+          252,
+          230,
+          157
+        ],
+        "R-plaque": [
+          1553,
+          252,
+          515,
+          157
+        ]
+      },
+      "alpha_rects": {
+        "board": [
+          754,
+          25,
+          476,
+          142
+        ],
+        "plaque_well": [
+          43,
+          42,
+          450,
+          111
+        ],
+        "knot": [
+          964,
+          10,
+          57,
+          20
+        ],
+        "plaques_1": [
+          10,
+          25,
+          515,
+          142
+        ],
+        "plaques_2": [
+          1460,
+          25,
+          515,
+          142
+        ],
+        "rails_1": [
+          525,
+          25,
+          229,
+          142
+        ],
+        "rails_2": [
+          1230,
+          25,
+          230,
+          142
+        ],
+        "windows_1": [
+          817,
+          51,
+          153,
+          96
+        ],
+        "windows_2": [
+          1019,
+          51,
+          153,
+          96
+        ],
+        "rail_wells_1": [
+          592,
+          45,
+          93,
+          101
+        ],
+        "rail_wells_2": [
+          1302,
+          45,
+          86,
+          101
+        ],
+        "corners_1": [
+          10,
+          25,
+          36,
+          142
+        ],
+        "corners_2": [
+          1939,
+          25,
+          36,
+          142
+        ],
+        "repeat_rects_1": [
+          609,
+          29,
+          1,
+          134
+        ],
+        "repeat_rects_2": [
+          1317,
+          29,
+          1,
+          134
+        ],
+        "L-plaque": [
+          10,
+          10,
+          515,
+          157
+        ],
+        "L-rail": [
+          525,
+          10,
+          229,
+          157
+        ],
+        "BOARD": [
+          754,
+          10,
+          476,
+          157
+        ],
+        "R-rail": [
+          1230,
+          10,
+          230,
+          157
+        ],
+        "R-plaque": [
+          1460,
+          10,
+          515,
+          157
+        ]
+      },
+      "board_divider_x_source": 1086,
+      "plaque_divider_x_source": 354,
+      "board_divider_x_alpha": 993,
+      "plaque_divider_x_alpha": 261,
+      "upper_protrusion_px": 15,
+      "below_body_px": 0,
+      "repeat_width_px": [
+        1,
+        1
+      ],
+      "repeat_note": "No periodic motif in smooth span. 1px column is a proposed stretch seed, not a measured repeat period; RGB seamless tile is unverified.",
+      "enclosed_key_rects": [],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source_sha256": "2613bf737d4c43e921166512265d7d38daa49140bd2f0c4d302419905e5b6a3a",
+      "alpha_sha256": "856fe95ac2086d34f7d560d38408492247d225f930353bb653e26a90bb4532d6"
+    }
+  }
+}

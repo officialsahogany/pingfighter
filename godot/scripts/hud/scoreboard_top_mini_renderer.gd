@@ -7,10 +7,12 @@ const ScoreboardTopMiniDeuceRenderer := preload("res://scripts/hud/scoreboard_to
 const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
 
 const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const TopBar := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 
 const BOARD_ASPECT := 3.585
 
 var last_ember_row_draw_count := 0
+var last_top_bar_draw_count := 0
 
 var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
@@ -18,6 +20,7 @@ var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
 
 func peek_hwangyeok_textures() -> Dictionary:
 	return {
+		"top_bar": TopBar.texture(),
 		"frame": ProjectResourceLoader.get_cached_texture(
 			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH
 		),
@@ -31,6 +34,10 @@ func peek_hwangyeok_textures() -> Dictionary:
 
 
 func are_hwangyeok_textures_ready() -> bool:
+	return are_legacy_hwangyeok_textures_ready() and TopBar.texture() != null
+
+
+func are_legacy_hwangyeok_textures_ready() -> bool:
 	var textures: Dictionary = peek_hwangyeok_textures()
 	return (
 		textures.get("frame", null) is Texture2D
@@ -54,6 +61,7 @@ func draw(
 	stakes: Dictionary = {}
 ) -> void:
 	last_ember_row_draw_count = 0
+	last_top_bar_draw_count = 0
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -68,10 +76,24 @@ func draw(
 		box_height
 	)
 
+	var chrome: Dictionary = {}
+	if bool(stakes.get("ember_mode", false)) and TopBar.texture() != null:
+		chrome = TopBar.build_layout(game_offset, game_size, gameplay_width)
+		box_rect = chrome.board_rect
+		stakes = stakes.duplicate()
+		stakes["top_bar_layout"] = chrome
+		last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
+		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
+		if bool(chrome.plaques_visible) and currency_renderer != null:
+			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 	if bool(stakes.get("ember_mode", false)):
+		var row: Dictionary = stakes.get("ember_row", {})
+		if not chrome.is_empty():
+			row = row.duplicate()
+			row["top_bar_layout"] = chrome
 		last_ember_row_draw_count = EmberTopMiniRowRenderer.draw(
 			canvas, box_rect, scale_factor, game_offset, game_size,
-			stakes.get("ember_row", {}), quality_scale
+			row, quality_scale
 		)
 
 	var sparkle_progress := 0.0

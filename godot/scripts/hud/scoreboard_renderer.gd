@@ -5,6 +5,7 @@ const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardOverlayRenderer := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScoreboardTopMiniRenderer := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
 const ScoreboardTopMiniRetainedHost := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
+const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 
 const TOP_MINI_RETAINED_HOST_NAME := "TopMiniScoreboardRetainedHost"
 
@@ -132,6 +133,10 @@ func _build_top_mini_state_key(
 ) -> Array:
 	var row: Dictionary = stakes.get("ember_row", {})
 	var envelope: Dictionary = row.get("envelope", {})
+	var currency: Dictionary = stakes.get("top_bar_currency_context", {})
+	var chrome_ready: bool = TopBarChrome.texture() != null
+	var legacy_ready: bool = top_mini_renderer != null and top_mini_renderer.has_method("are_legacy_hwangyeok_textures_ready") and bool(top_mini_renderer.are_legacy_hwangyeok_textures_ready())
+	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, gameplay_width) if chrome_ready and bool(stakes.get("ember_mode", false)) else {}
 	return [
 		game_offset,
 		game_size,
@@ -144,6 +149,14 @@ func _build_top_mini_state_key(
 		bool(stakes.get("boss_can_win", false)),
 		sparkle_timer > 0.0,
 		texture_ready,
+		legacy_ready,
+		chrome_ready, bool(chrome.get("plaques_visible", false)),
+		stakes.get("top_bar_currency_renderer", null),
+		currency.get("top_bar_currency_rect", Rect2()),
+		currency.get("top_bar_currency_divider_x", 0.0),
+		int(currency.get("gold_hud_amount", 0)),
+		int(currency.get("tower_muhon_hud_amount", 0)),
+		bool(currency.get("tower_muhon_hud_visible", false)),
 		bool(stakes.get("ember_mode", false)),
 		bool(row.get("rules_active", false)),
 		int(row.get("player_current", 0)), int(row.get("boss_current", 0)),

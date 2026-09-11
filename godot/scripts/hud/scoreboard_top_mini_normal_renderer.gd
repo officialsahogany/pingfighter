@@ -44,6 +44,19 @@ func draw(
 	var digit_texture: Texture2D = textures.get("digits", null) as Texture2D
 	var texture_ready: bool = frame_texture != null and glow_texture != null and digit_texture != null
 	var status_color: Color = _get_frame_status_color(stakes)
+	if not stakes.has("top_bar_layout"):
+		_draw_background(canvas, rect, scale_factor, quality_scale, stakes, textures if texture_ready else {}, status_color)
+
+	var chrome: Dictionary = stakes.get("top_bar_layout", {})
+	var layout: Dictionary = _get_score_layout(rect, scale_factor, chrome.get("windows", []))
+	var score_layout := {
+		"player_rect": _get_score_pulse_rect(layout.get("player_rect", Rect2()), sparkle_intensity),
+		"boss_rect": _get_score_pulse_rect(layout.get("boss_rect", Rect2()), sparkle_intensity),
+	}
+	_draw_scores(canvas, score_layout, player_score, boss_score, sparkle_intensity, quality_scale, stakes, digit_texture, texture_ready)
+
+
+func _draw_background(canvas: Node2D, rect: Rect2, scale_factor: float, quality_scale: float, stakes: Dictionary, textures: Dictionary, status_color: Color) -> void:
 	chrome_renderer.draw_background(
 		canvas,
 		rect,
@@ -51,23 +64,15 @@ func draw(
 		0.0,
 		quality_scale,
 		stakes,
-		textures if texture_ready else {},
+		textures,
 		status_color,
 		0.0,
 		_get_stakes_peak_strength(stakes)
 	)
 
-	var layout: Dictionary = _get_score_layout(rect, scale_factor)
-	var score_layout := {
-		"player_rect": _get_score_pulse_rect(
-			layout.get("player_rect", Rect2()),
-			sparkle_intensity
-		),
-		"boss_rect": _get_score_pulse_rect(
-			layout.get("boss_rect", Rect2()),
-			sparkle_intensity
-		),
-	}
+
+
+func _draw_scores(canvas: Node2D, score_layout: Dictionary, player_score: int, boss_score: int, sparkle_intensity: float, quality_scale: float, stakes: Dictionary, digit_texture: Texture2D, texture_ready: bool) -> void:
 	if texture_ready:
 		var core_alpha: float = 0.88 + 0.12 * clampf(
 			sparkle_intensity + _get_stakes_peak_strength(stakes) * 0.28,
@@ -121,7 +126,9 @@ func _peek_hwangyeok_textures() -> Dictionary:
 	}
 
 
-func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0) -> Dictionary:
+func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0, windows: Array = []) -> Dictionary:
+	if windows.size() == 2:
+		return {"player_rect": (windows[0] as Rect2).grow(-1.5), "boss_rect": (windows[1] as Rect2).grow(-1.5)}
 	return {
 		"player_rect": Rect2(
 			rect.position + Vector2(rect.size.x * 0.133, rect.size.y * 0.225),

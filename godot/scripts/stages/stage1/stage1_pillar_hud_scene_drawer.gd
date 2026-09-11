@@ -2,6 +2,8 @@ extends RefCounted
 
 const Stage1ActiveItemHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_active_item_hud_scene_drawer.gd")
 const Stage1TopMiniScoreboardSceneDrawer := preload("res://scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd")
+const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
+const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -184,6 +186,7 @@ func draw(
 ) -> void:
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
+	prepare_top_bar_currency(context, registry, game_offset, game_size)
 	top_mini_scoreboard_drawer.draw(canvas, context, registry, states, game_offset, game_size, time_seconds)
 	_perf_end(perf_logger, "stage1.pillar.top_mini_scoreboard", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -550,6 +553,11 @@ func _draw_gold_hud(
 	game_offset: Vector2,
 	game_size: Vector2
 ) -> void:
+	# The top-mini host owns plaque currency commands. The old immediate path
+	# remains the sole fallback when chrome, space or presentation is absent.
+	prepare_top_bar_currency(context, registry, game_offset, game_size)
+	if context.has("top_bar_currency_rect"):
+		return
 	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
 	if renderer == null or not renderer.has_method("draw_gold_hud"):
 		return
@@ -562,6 +570,29 @@ func _draw_gold_hud(
 		hud_context["battle_perf_logger"] = perf_logger
 	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
 	renderer.draw_gold_hud(canvas, game_offset, game_size, hud_context)
+
+
+func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> void:
+	context.erase("top_bar_currency_rect")
+	context.erase("top_bar_currency_context")
+	context.erase("top_bar_currency_renderer")
+	if TopBarChrome.texture() == null or game_offset.y < 20.0:
+		return
+	var score: Object = _get_cached_module(registry, "match_score_state")
+	if not EmberScoreDisplay.is_ember_mode(score) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
+		return
+	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)))
+	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
+	if not bool(chrome.get("plaques_visible", false)) or renderer == null:
+		return
+	var hud_context: Dictionary = {"height": float(context.get("height", 750.0)),
+		"gold_hud_amount": _build_gold_hud_amount(context, registry),
+		"top_bar_currency_rect": chrome.currency_rect,
+		"top_bar_currency_divider_x": chrome.currency_divider_x}
+	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
+	context["top_bar_currency_rect"] = chrome.currency_rect
+	context["top_bar_currency_context"] = hud_context
+	context["top_bar_currency_renderer"] = renderer
 
 
 func build_commando_firearm_panel_state_for_boss_hud(

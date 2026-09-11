@@ -163,6 +163,8 @@ func _run() -> void:
 func _verify_texture_ready_state_key_and_retained_reapply() -> void:
 	ProjectResourceLoader.clear_caches()
 	var top_renderer := ScoreboardTopMiniRenderer.new()
+	var fallback_board := ScoreboardRenderer.new()
+	var cold_fallback_key: Array = fallback_board._build_top_mini_state_key(Vector2(478, 64), Vector2(964, 952), 760.0, 7, 3, false, 1.0, {"ember_mode": true}, 0.0, false)
 	_expect(
 		not top_renderer.are_hwangyeok_textures_ready(),
 		"texture_ready should be false when the cache has none of A/B/C"
@@ -179,9 +181,16 @@ func _verify_texture_ready_state_key_and_retained_reapply() -> void:
 		placeholder.size = Vector2(64.0, 64.0)
 		placeholders.append(placeholder)
 		ProjectResourceLoader.store_texture(path, placeholder)
+	_expect(not top_renderer.are_hwangyeok_textures_ready(), "legacy A/B/C alone must not claim c07 readiness")
+	var warmed_fallback_key: Array = fallback_board._build_top_mini_state_key(Vector2(478, 64), Vector2(964, 952), 760.0, 7, 3, false, 1.0, {"ember_mode": true}, 0.0, false)
+	_expect(warmed_fallback_key != cold_fallback_key, "missing c07 must not mask legacy texture ready reapply")
+	var chrome_placeholder := PlaceholderTexture2D.new()
+	chrome_placeholder.size = Vector2(1986.0, 178.0)
+	placeholders.append(chrome_placeholder)
+	ProjectResourceLoader.store_texture(BattleCoreTexturePaths.TOP_BAR_CHROME_TEXTURE_PATH, chrome_placeholder)
 	_expect(
 		top_renderer.are_hwangyeok_textures_ready(),
-		"texture_ready should become true only after all three cached peeks succeed"
+		"texture_ready requires the legacy A/B/C and accepted c07 cached peeks"
 	)
 
 	var scoreboard_renderer := ScoreboardRenderer.new()

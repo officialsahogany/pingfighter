@@ -31,6 +31,21 @@
   rects, icon centers, filled selection light and reused rank plaque region.
   Pillar scene and reward overlay prewarm it; strip and status row consume it.
 - [Evidence and approval boundary](art_candidates/feedback24_d/WIRING_REPORT.md).
+## Ember Batch 5 accepted c07 top bar (2026-09-11)
+
+- `hud/ember_top_bar_chrome.gd`: measured c07 regions, aspect-preserving board,
+  windows, grooves and conditional plaques; cache-only texture access.
+- `resources/battle_resources.gd`: imported atlas prewarm before rendering.
+- `stage1_pillar_hud_scene_drawer.gd`: currency snapshots and plaque anchor;
+  immediate gold/Muhon remains the missing-texture/space/presentation fallback.
+- `stage1_top_mini_scoreboard_scene_drawer.gd`: passes currency through stakes.
+- `scoreboard_renderer.gd`: readiness, plaque visibility, currency values and
+  visibility invalidate the retained host; eleven-argument delegation unchanged.
+- `scoreboard_top_mini_renderer.gd`: atlas, currency, sockets/flames, digits;
+  normal/deuce digit owners consume the measured screen windows.
+- `stage1_pillar_ui_renderer.gd`: gold/Muhon fitting within the plaque divider.
+- `ember_top_mini_row_renderer.gd`: suppresses only the old rail plates/caps,
+  shares the groove-aligned socket/flame anchor and preserves event envelopes.
 
 ## SW-D short combat hitstop (2026-09-10)
 

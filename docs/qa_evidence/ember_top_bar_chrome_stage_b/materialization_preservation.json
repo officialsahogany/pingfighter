@@ -1,0 +1,584 @@
+[
+  {
+    "path": "godot/assets/bgm/joseon_dalbuk_bgm.wav",
+    "expected": "1f770bbc9d25090c891e3cf8188868ca2b153f5012dbf404ee268b95dc9256cd",
+    "actual": "1f770bbc9d25090c891e3cf8188868ca2b153f5012dbf404ee268b95dc9256cd",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/fonts/NanumBrushScript-Regular.ttf",
+    "expected": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+    "actual": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sounds/voice/kohaku_select_confirm_naneun_domangchilggeoya_v4.mp3",
+    "expected": "8a9bfb1b0610e76de48e59f50e8d14b231bd0699d940e60f0de765416f596e09",
+    "actual": "8a9bfb1b0610e76de48e59f50e8d14b231bd0699d940e60f0de765416f596e09",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/hud/round_result_hwangyeokjeon_scroll_imagegen_v1.png",
+    "expected": "777be724d09351116468edb38776d88fe058004f1118d518b6af26af42f42220",
+    "actual": "777be724d09351116468edb38776d88fe058004f1118d518b6af26af42f42220",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/hud/scoreboard_victory_ceremonial_bak_imagegen_v1.png",
+    "expected": "727f1c5aa9c864a4dbd165b2365318c0556a02c2e9820d890c7ceeb47f390d20",
+    "actual": "727f1c5aa9c864a4dbd165b2365318c0556a02c2e9820d890c7ceeb47f390d20",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/hud/scoreboard_victory_ceremonial_bak_right_imagegen_v1.png",
+    "expected": "b58a64a0542f0464154554b6ff296ae3e9fc7c25105db82d5304d3875c6d676d",
+    "actual": "b58a64a0542f0464154554b6ff296ae3e9fc7c25105db82d5304d3875c6d676d",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/hud/stage1_layered_tree_sidewallroot_imagegen_v3.png",
+    "expected": "5ff2ec2d1b630abef5815d62ad2d4ca5a45a8e3edf1c89210aa1917d301433cf",
+    "actual": "5ff2ec2d1b630abef5815d62ad2d4ca5a45a8e3edf1c89210aa1917d301433cf",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/items/campfire_icon_hq_v1.png",
+    "expected": "4c56811caa0036e8dc9cf206dc4c5fa548f8b3e60eb920a89df6d3d3bfd94185",
+    "actual": "4c56811caa0036e8dc9cf206dc4c5fa548f8b3e60eb920a89df6d3d3bfd94185",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png",
+    "expected": "7c7ba617f9dc6caaf9088113930ffd7c21a6578d44a6705bbbae20ecd3aa7d47",
+    "actual": "7c7ba617f9dc6caaf9088113930ffd7c21a6578d44a6705bbbae20ecd3aa7d47",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/common_training_perk_icon.png",
+    "expected": "1f2741b812dc950795d3628ec682d3a1f1bdd8fb9c7521fd1db71de9e4b7b8dd",
+    "actual": "1f2741b812dc950795d3628ec682d3a1f1bdd8fb9c7521fd1db71de9e4b7b8dd",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/convert_to_gold_perk_icon.png",
+    "expected": "312b97d8f30205871462bc42efcf392187f6e8d837c190414f645a059ae78acf",
+    "actual": "312b97d8f30205871462bc42efcf392187f6e8d837c190414f645a059ae78acf",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/item_bag_expansion_perk_icon.png",
+    "expected": "796e6e7dcc72ff0505ab9d85286751773c5f61b7fd7970b14f55f3cb9ebd2739",
+    "actual": "796e6e7dcc72ff0505ab9d85286751773c5f61b7fd7970b14f55f3cb9ebd2739",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/sage_ring_mugong_icon.png",
+    "expected": "c13f84bdd5ee1587e95088487db69f30a699d7d004fd3829d58d71a3633d8ae3",
+    "actual": "c13f84bdd5ee1587e95088487db69f30a699d7d004fd3829d58d71a3633d8ae3",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/soul_summon_art_manual_icon.png",
+    "expected": "14f2a0e0b5d23da965049f5b5f18e954d6189ce855deba0a4c73affa8cfc0901",
+    "actual": "14f2a0e0b5d23da965049f5b5f18e954d6189ce855deba0a4c73affa8cfc0901",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/cheongringwi_vision_earth_vein_quake_skill_orb_imagegen_v1.png",
+    "expected": "4b35c798c954a15f212994fa2c03e93995f2a83f7f72906358de4605b0d9ef16",
+    "actual": "4b35c798c954a15f212994fa2c03e93995f2a83f7f72906358de4605b0d9ef16",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/dalji_vision_chain_top_skill_orb_imagegen_v1.png",
+    "expected": "58f3a0867163bb78250ec54706eaeb77940efec2c07a9720104a8bd9c2dcc95a",
+    "actual": "58f3a0867163bb78250ec54706eaeb77940efec2c07a9720104a8bd9c2dcc95a",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/soul_summon_art_skill_orb_imagegen_v1.png",
+    "expected": "aa6904e17e18798a8952ad4a3761074672c54c06da58d5c3e98626e16f143743",
+    "actual": "aa6904e17e18798a8952ad4a3761074672c54c06da58d5c3e98626e16f143743",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/viper_blade_rush_skill_orb.png",
+    "expected": "3acc20abff4af09ec19d11731871feedc3aead7b24c3db03f5d1d46c6d69ffab",
+    "actual": "3acc20abff4af09ec19d11731871feedc3aead7b24c3db03f5d1d46c6d69ffab",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/viper_marshal_kick_skill_orb.png",
+    "expected": "a9e1ce74f4645b7992ad1b2d6bd4a21a7131d022e2035c8cb6fe67d6c5553aad",
+    "actual": "a9e1ce74f4645b7992ad1b2d6bd4a21a7131d022e2035c8cb6fe67d6c5553aad",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/viper_shadow_step_skill_orb.png",
+    "expected": "27992d4fa977d780109b115f66c09db2fb23f5e7db64d5b6e1d3474380dd330e",
+    "actual": "27992d4fa977d780109b115f66c09db2fb23f5e7db64d5b6e1d3474380dd330e",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
+    "expected": "44fdcf35f0d80c803fed44f1ee6bff0ecdf664ff306aee53fa4cb885b78a43b5",
+    "actual": "44fdcf35f0d80c803fed44f1ee6bff0ecdf664ff306aee53fa4cb885b78a43b5",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png",
+    "expected": "f452bb402b0bdd517bf8c62414c9962a4acab5aa0819c9fb7a0e20875fd5e917",
+    "actual": "f452bb402b0bdd517bf8c62414c9962a4acab5aa0819c9fb7a0e20875fd5e917",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png",
+    "expected": "e9666d6fda72f5a7211cac29e827ad276246ca32b83bd8aa46ce990fdd2be8d4",
+    "actual": "e9666d6fda72f5a7211cac29e827ad276246ca32b83bd8aa46ce990fdd2be8d4",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/stage1/gaksital/gaksital_fan_projectile_imagegen_v1.png",
+    "expected": "5ffcfac5bea4bf527b9c2ad44de91eebcdf03677fdbd588a7a694568ebf8f6a4",
+    "actual": "5ffcfac5bea4bf527b9c2ad44de91eebcdf03677fdbd588a7a694568ebf8f6a4",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/training_dummy_imagegen_v1.png",
+    "expected": "da674f5b6e2df25e6a10126d637e1a21812449b46618d1e774b186a94dac0c58",
+    "actual": "da674f5b6e2df25e6a10126d637e1a21812449b46618d1e774b186a94dac0c58",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/route_aim_gauge_arrow_imagegen_v1.png",
+    "expected": "641c7ee222ae9ce9868129083ecf69ebb0f8f455c9034d1480da9a6c9a30da26",
+    "actual": "641c7ee222ae9ce9868129083ecf69ebb0f8f455c9034d1480da9a6c9a30da26",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png",
+    "expected": "bf3d0b2fb95a1f979ad1adcf5c4c42e7707faa65fd953d50f28a029f865f97d2",
+    "actual": "bf3d0b2fb95a1f979ad1adcf5c4c42e7707faa65fd953d50f28a029f865f97d2",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/route_wind_vane_imagegen_v4b_atlas.png",
+    "expected": "05c7285e4be8863e7b25c07f5722af7a88af503da7ecc044b45ac2aa56e12b33",
+    "actual": "05c7285e4be8863e7b25c07f5722af7a88af503da7ecc044b45ac2aa56e12b33",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_cards/baltor_card_kohaku_moe_hammerbehind_l2d_imagegen_v9_cutout_clean_padded.png",
+    "expected": "225462d9b232beec29390e24716d76e1cde1c7c76bfe0584c810673d7305a92c",
+    "actual": "225462d9b232beec29390e24716d76e1cde1c7c76bfe0584c810673d7305a92c",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_cards/commando_card_pistol_close_smasher_pose_imagegen_v4_cutout_clean_padded.png",
+    "expected": "c071a5bbec4b538b106debf977ad8f1a21c204f090b3b819132e074cfb513af0",
+    "actual": "c071a5bbec4b538b106debf977ad8f1a21c204f090b3b819132e074cfb513af0",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_cards/optimus_engineer_glasses_manual_fishnet_l2d_samecrop_cutout_v1.png",
+    "expected": "847db95a0d8a3e22b272d6ba74abaf30198c998299e6823cca93ef63d3ce8695",
+    "actual": "847db95a0d8a3e22b272d6ba74abaf30198c998299e6823cca93ef63d3ce8695",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_cards/smasher_card_female_bionic_paddle_helmet_imagegen_v1_cutout_clean_padded.png",
+    "expected": "87943fee908d621b2a0565d1dc0500ae9a582fe9f230d13930e49e377b3c4570",
+    "actual": "87943fee908d621b2a0565d1dc0500ae9a582fe9f230d13930e49e377b3c4570",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_cards/viper_card_headhand_blade_lips_pose_imagegen_v4_cutout_clean_padded.png",
+    "expected": "2779ab672fdc9d8ee42ab646e0f453aa4c6ee4efb5de9dfdb32cfa7c81711700",
+    "actual": "2779ab672fdc9d8ee42ab646e0f453aa4c6ee4efb5de9dfdb32cfa7c81711700",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/baltor_kohaku_fullbody_proportionfix_idle_loop49_autosprite_asset_v8b_frame0_safe.png",
+    "expected": "2c36f84b370ed9eace33a8b26bdcb976a54dd8ea86cb021a393051291caf0790",
+    "actual": "2c36f84b370ed9eace33a8b26bdcb976a54dd8ea86cb021a393051291caf0790",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/baltor_kohaku_fullbody_proportionfix_idle_loop49_autosprite_asset_v8b_realesrgan_animev3_hq1024_safe.png",
+    "expected": "797b9b63c2b6a9e54efa789cfd12cfae1126d9f6a9652c03099e829c96c1158f",
+    "actual": "797b9b63c2b6a9e54efa789cfd12cfae1126d9f6a9652c03099e829c96c1158f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/baltor_kohaku_select_click_escape_talk_loop98_autosprite_v4_cleanedge_realesrgan_animev3_hq1024_safe.png",
+    "expected": "59d0e75cdbd798fdfb0bb56d3bba9999f177156a766eaa96075f8df6aa17b413",
+    "actual": "59d0e75cdbd798fdfb0bb56d3bba9999f177156a766eaa96075f8df6aa17b413",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/baltor_kohaku_upperthigh_redraw_idle_loop49_autosprite_v1_frame0_safe.png",
+    "expected": "cea8de24e71a0652e87b3c438ce335a71fac901ec7611e65b95e92981ccd8e76",
+    "actual": "cea8de24e71a0652e87b3c438ce335a71fac901ec7611e65b95e92981ccd8e76",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/baltor_kohaku_upperthigh_redraw_idle_loop49_autosprite_v1_realesrgan_animev3_hq1024_safe.png",
+    "expected": "340372301ab62fcde2ffc04a92248a447e3e3abad85c155542bb0ac66d743b53",
+    "actual": "340372301ab62fcde2ffc04a92248a447e3e3abad85c155542bb0ac66d743b53",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/commando_fullbody_hatfix_padded_idle_loop49_autosprite_v6_frame0_safe.png",
+    "expected": "f526024cf122a594bef0942fa75b5762d23b790965b70a8b87ea40cc5a56a896",
+    "actual": "f526024cf122a594bef0942fa75b5762d23b790965b70a8b87ea40cc5a56a896",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/commando_fullbody_hatfix_padded_idle_loop49_autosprite_v6_safe.png",
+    "expected": "be6d72478ed774b6ff0d8ca848ae55d7e41ccedf8dcfd0a9b8705556eb9ecacd",
+    "actual": "be6d72478ed774b6ff0d8ca848ae55d7e41ccedf8dcfd0a9b8705556eb9ecacd",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/commando_pistol_close_card_idle_loop49_autosprite_v1_realesrgan_animev3_hq1536_safe.png",
+    "expected": "498e186f642e1432e9c84cb43d3a2e46b989741e521eaac97225b9c637de7846",
+    "actual": "498e186f642e1432e9c84cb43d3a2e46b989741e521eaac97225b9c637de7846",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/commando_select_confirm_radio_ready_loop98_autosprite_v1_stable_realesrgan_animev3_hq1152_safe.png",
+    "expected": "7ddc372ce2ac33a91e9c7bb2e19350e30abf8bc43c611e0e537bfd8f8ca9d097",
+    "actual": "7ddc372ce2ac33a91e9c7bb2e19350e30abf8bc43c611e0e537bfd8f8ca9d097",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/optimus_fullbody_capsule_mecha_idle_micro_loop49_autosprite_v4_frame0_safe.png",
+    "expected": "dbeb21952385bb39cacc24f4ee69812af859fc937b9dbbf3a794eaedbb3a9edc",
+    "actual": "dbeb21952385bb39cacc24f4ee69812af859fc937b9dbbf3a794eaedbb3a9edc",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/optimus_fullbody_capsule_mecha_idle_micro_loop49_autosprite_v4_realesrgan_animev3_hq1024_safe.png",
+    "expected": "2f5c542220388dc40be84d0994d60e3f0e009283109abe63ffe8acd8d24b2264",
+    "actual": "2f5c542220388dc40be84d0994d60e3f0e009283109abe63ffe8acd8d24b2264",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/optimus_io_magenta_onebounce_idle_loop64_autosprite_v5_realesrgan_animev3_hq1536_safe.png",
+    "expected": "5f5a88693783359132f5e718133aefbff7e6f24dff0adfc86611e45a7214380a",
+    "actual": "5f5a88693783359132f5e718133aefbff7e6f24dff0adfc86611e45a7214380a",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/optimus_io_magenta_talk_nozoom_click_loop64_autosprite_v6_realesrgan_animev3_hq1152_safe.png",
+    "expected": "c5b7c22c57c77801181481298cb373170c6a8be7f06af7640c71cadbc6027bcb",
+    "actual": "c5b7c22c57c77801181481298cb373170c6a8be7f06af7640c71cadbc6027bcb",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/smasher_female_bionic_white_chest_no_fins_smooth_menu_idle_loop49_autosprite_v8_realesrgan_animev3_hq1536_safe.png",
+    "expected": "6addaadfad02d216180f70fcd9c71791b7d8def646ef114439b6016075f4ff72",
+    "actual": "6addaadfad02d216180f70fcd9c71791b7d8def646ef114439b6016075f4ff72",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/smasher_fullbody_hover_idle_loop49_assetanim_v2_realesrgan_animev3_hq1024_frame0_safe.png",
+    "expected": "d4d03c935c0cc0b41ae537042e61871ef5f6888ce951572c14a385d6df994cdd",
+    "actual": "d4d03c935c0cc0b41ae537042e61871ef5f6888ce951572c14a385d6df994cdd",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/smasher_fullbody_hover_idle_loop49_assetanim_v2_realesrgan_animev3_hq1024_safe.png",
+    "expected": "cadb3a96f74b73ba3720e83112c19d79d02d83a7ae6b717bac980af17062302c",
+    "actual": "cadb3a96f74b73ba3720e83112c19d79d02d83a7ae6b717bac980af17062302c",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/smasher_select_confirm_swing_bada_loop98_autosprite_v2_stable_realesrgan_animev3_hq1152_safe.png",
+    "expected": "cac5507b1828b05662747a4405ec49c841dc5d2bd661955e80860e6267e2d28a",
+    "actual": "cac5507b1828b05662747a4405ec49c841dc5d2bd661955e80860e6267e2d28a",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/viper_blade_lips_headhand_idle_loop49_autosprite_v1_realesrgan_animev3_hq1536_safe.png",
+    "expected": "ab8b25c6b7f94350aaff94d4ed13cbbdd9ae6975e52e7ef11804fcb7a201272f",
+    "actual": "ab8b25c6b7f94350aaff94d4ed13cbbdd9ae6975e52e7ef11804fcb7a201272f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/viper_select_confirm_idle_to_mumble_slash_loop98_autosprite_v13_jetpackflame_clean_realesrgan_animev3_hq1152_safe.png",
+    "expected": "3f39c01f90fb805a53c0ef7e11889d7492d10d09cfa5e4a78ab796a799fc2a43",
+    "actual": "3f39c01f90fb805a53c0ef7e11889d7492d10d09cfa5e4a78ab796a799fc2a43",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/viper_serin_fullbody_closed_suit_idle_loop49_autosprite_asset_v2_realesrgan_animev3_hq1024_frame0_safe.png",
+    "expected": "c75df2c0e326112d6fd6c72e4c1dc3b3b7c7c8d35868800fc918eaeae65ab18e",
+    "actual": "c75df2c0e326112d6fd6c72e4c1dc3b3b7c7c8d35868800fc918eaeae65ab18e",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_live2d/viper_serin_fullbody_closed_suit_idle_loop49_autosprite_asset_v2_realesrgan_animev3_hq1024_safe.png",
+    "expected": "61f87986c53fd75836b712895da719304b073ad03b0c9d6841013e21f540773c",
+    "actual": "61f87986c53fd75836b712895da719304b073ad03b0c9d6841013e21f540773c",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_chrome/hwangyeokjeon/scroll_frame_9p.png",
+    "expected": "72050950e134d63cf933f303575133550ec25e1f089424a41aaff666ed93b030",
+    "actual": "72050950e134d63cf933f303575133550ec25e1f089424a41aaff666ed93b030",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_city_backdrop_imagegen_v1.png",
+    "expected": "7698a209e51ca337d050bb58acf62202c5cf71ef6daca43a98550674c17cf8d9",
+    "actual": "7698a209e51ca337d050bb58acf62202c5cf71ef6daca43a98550674c17cf8d9",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_city_backdrop_io_imagegen_v1.png",
+    "expected": "95209ef796ee7bd3399d4223f918138ea1fcce91745d02b35a3e87f9417e1483",
+    "actual": "95209ef796ee7bd3399d4223f918138ea1fcce91745d02b35a3e87f9417e1483",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_city_backdrop_kohaku_imagegen_v1.png",
+    "expected": "272b0b38aae49aee774cc1e432ca9551050aac080cd4ab70ca3ed147e3604690",
+    "actual": "272b0b38aae49aee774cc1e432ca9551050aac080cd4ab70ca3ed147e3604690",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_city_backdrop_rena_imagegen_v1.png",
+    "expected": "02d5d936f3e4b153f635da4b8fb5ca584c04a5169415d37aca48885bed9f57ca",
+    "actual": "02d5d936f3e4b153f635da4b8fb5ca584c04a5169415d37aca48885bed9f57ca",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_city_backdrop_serin_imagegen_v1.png",
+    "expected": "33ce385b04f3283904ac69b6946ef08cd3d9515eb68940a7aa0a85619aff6094",
+    "actual": "33ce385b04f3283904ac69b6946ef08cd3d9515eb68940a7aa0a85619aff6094",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_mandala_blacksmith.png",
+    "expected": "096dfd99ae5cb0953bbddf78bb0d2dbc3e911d031cd7c3b23ae75da262deb615",
+    "actual": "096dfd99ae5cb0953bbddf78bb0d2dbc3e911d031cd7c3b23ae75da262deb615",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_mandala_optimus.png",
+    "expected": "9e64990173e514b5362b0bc99232430a84a98e3a4930481c1b5a26a70d8e0e1e",
+    "actual": "9e64990173e514b5362b0bc99232430a84a98e3a4930481c1b5a26a70d8e0e1e",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_mandala_soldier.png",
+    "expected": "ad5b4d610e78c6b3319dbe66a3d6eae13a901a726aa055aa5bd47f6b2bbc2e8b",
+    "actual": "ad5b4d610e78c6b3319dbe66a3d6eae13a901a726aa055aa5bd47f6b2bbc2e8b",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_mandala_ufo_player.png",
+    "expected": "785454680cccb0d7d8007cfc28f0aba84cced46497b4271bea3e279e9417d89f",
+    "actual": "785454680cccb0d7d8007cfc28f0aba84cced46497b4271bea3e279e9417d89f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_mandala_viper.png",
+    "expected": "8ba3abb42461d1b04c06868f853dc5c0e23ff0731cd8d66c73907b91dd1f3b1b",
+    "actual": "8ba3abb42461d1b04c06868f853dc5c0e23ff0731cd8d66c73907b91dd1f3b1b",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/character_select_vfx/character_select_particle_mote.png",
+    "expected": "2646438a456ffbd4615b7eba82b3ca110eec316e4257fc8507d15dbc9920fc61",
+    "actual": "2646438a456ffbd4615b7eba82b3ca110eec316e4257fc8507d15dbc9920fc61",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/feedback23_d/d3_cloud_1_imagegen_c01.png",
+    "expected": "9cccaef1b952ea57cf226523ca9ea5a36626244d759f9c64da355d7d1697d3a3",
+    "actual": "9cccaef1b952ea57cf226523ca9ea5a36626244d759f9c64da355d7d1697d3a3",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/feedback23_d/d3_cloud_2_imagegen_c01.png",
+    "expected": "7d7f185eb4ef83715ee451ef01bec2f1e1a3edcac70fe3c611e9305c7772862f",
+    "actual": "7d7f185eb4ef83715ee451ef01bec2f1e1a3edcac70fe3c611e9305c7772862f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/feedback23_d/d3_cloud_3_imagegen_c01.png",
+    "expected": "1ac310fcb543f5f74c5b37b8e930e136624416edf25f538e9373f64831b527d1",
+    "actual": "1ac310fcb543f5f74c5b37b8e930e136624416edf25f538e9373f64831b527d1",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/feedback23_d/d3_nameplate_imagegen_c01.png",
+    "expected": "f9e5f79b10d80ee07678f15acf52663ef35f8c0f25fa0d614a278771222a7188",
+    "actual": "f9e5f79b10d80ee07678f15acf52663ef35f8c0f25fa0d614a278771222a7188",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/feedback23_d/d3_seal_imagegen_c01.png",
+    "expected": "364c3686baf04cdc619b2cd0d7cef24ff5c68d1111b09c5166538625d353fab4",
+    "actual": "364c3686baf04cdc619b2cd0d7cef24ff5c68d1111b09c5166538625d353fab4",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/hud/scoreboard_overlay_hwangyeok_digits_v3.png",
+    "expected": "c775473e1be4d260e96aebc81fac91a37b441e8443428a39d93456cfd131d94a",
+    "actual": "c775473e1be4d260e96aebc81fac91a37b441e8443428a39d93456cfd131d94a",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/hud/scoreboard_top_mini_hwangyeok_digits_v4.png",
+    "expected": "8d4d065ee41f349ca937998da4f2ecb412f0667cf45e2e4007bf46488e37f7fa",
+    "actual": "8d4d065ee41f349ca937998da4f2ecb412f0667cf45e2e4007bf46488e37f7fa",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/hud/scoreboard_top_mini_hwangyeok_frame_v1.png",
+    "expected": "328a186efc52077f6c2990d27980848c18ee3ca90906550fe7bd38b40f3bf372",
+    "actual": "328a186efc52077f6c2990d27980848c18ee3ca90906550fe7bd38b40f3bf372",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/hud/scoreboard_top_mini_hwangyeok_glow_v1.png",
+    "expected": "6c57bd4e59f5a022cfe83986a80ee4f0e05dab2dabfc7973f1ca097edb439899",
+    "actual": "6c57bd4e59f5a022cfe83986a80ee4f0e05dab2dabfc7973f1ca097edb439899",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/loading/hwangyeok_ink_body_l1_v1.png",
+    "expected": "0c85583bb203c50a5a6b2c4d173b9db0751b075d92d76c50e3b1d2103dc1ac1f",
+    "actual": "0c85583bb203c50a5a6b2c4d173b9db0751b075d92d76c50e3b1d2103dc1ac1f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/loading/loading_cameo_dalji_hoop_roll_16f_autosprite_v1.png",
+    "expected": "6ec628b5a7d6d51fc2d24350826d67f82d4e957e5e0424ba2e28b1878d779a3b",
+    "actual": "6ec628b5a7d6d51fc2d24350826d67f82d4e957e5e0424ba2e28b1878d779a3b",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/lingpia_main_menu_bg_no_logo.png",
+    "expected": "10262397e83ee0f418bd90c7ef91197d76ec555011c4020147978521dd3ba174",
+    "actual": "10262397e83ee0f418bd90c7ef91197d76ec555011c4020147978521dd3ba174",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_fog_left.png",
+    "expected": "e90dc7400e823ac06307ffe340571648910d7109a2ec9ea651f6329586d36570",
+    "actual": "e90dc7400e823ac06307ffe340571648910d7109a2ec9ea651f6329586d36570",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_fog_lower.png",
+    "expected": "32c371c723cc4101769397ea87f3718aa6ca660f94dea9e45e465b5d5a02bbe8",
+    "actual": "32c371c723cc4101769397ea87f3718aa6ca660f94dea9e45e465b5d5a02bbe8",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_fog_right.png",
+    "expected": "4cf5eca70c1ea971269dcbe2a3b45d5474002d9e22bee3985a17853a322dd3dd",
+    "actual": "4cf5eca70c1ea971269dcbe2a3b45d5474002d9e22bee3985a17853a322dd3dd",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_hwangyeokjeon_gold_frame_layer.png",
+    "expected": "68d4fc83ef2a0326b8cda979b214936d9ef351dbc4302fa6f2eea56bc7ab8eab",
+    "actual": "68d4fc83ef2a0326b8cda979b214936d9ef351dbc4302fa6f2eea56bc7ab8eab",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_hwangyeokjeon_title_lockup_a.png",
+    "expected": "c445a9fcd0a0e8750ceab79d3e8f25a7a685fd71a37f1cc3766d52ef5a33671f",
+    "actual": "c445a9fcd0a0e8750ceab79d3e8f25a7a685fd71a37f1cc3766d52ef5a33671f",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/main_menu/main_menu_ink_cloud_mask.png",
+    "expected": "e91ffb9a58aee3bf4caa45b608959af6909ab4fed7ceb59c0c70aea1196fa9d9",
+    "actual": "e91ffb9a58aee3bf4caa45b608959af6909ab4fed7ceb59c0c70aea1196fa9d9",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_autosprite_static_v1.png",
+    "expected": "7b117daab6b5dd1d4f941b392de88727c3b075621cd6fd664240440ff5975b83",
+    "actual": "7b117daab6b5dd1d4f941b392de88727c3b075621cd6fd664240440ff5975b83",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_gauge/tower_training_gauge_frame_imagegen_v1.png",
+    "expected": "127019a4e3dd3b41351508c821088e529bf4670dc04f36e339e3db8fb9fe8401",
+    "actual": "127019a4e3dd3b41351508c821088e529bf4670dc04f36e339e3db8fb9fe8401",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_gauge/tower_training_gauge_pointer_imagegen_v2.png",
+    "expected": "e69b3e712dc9b44b7bea500b3d920d6df1cba2354b51fb6d9d844722cffeb1f6",
+    "actual": "e69b3e712dc9b44b7bea500b3d920d6df1cba2354b51fb6d9d844722cffeb1f6",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_screen/c01/tower_training_background_imagegen_c01.png",
+    "expected": "9d0336b60edf1aa075db01266bf69d1532e5d91664969e8e485cebe85deabd74",
+    "actual": "9d0336b60edf1aa075db01266bf69d1532e5d91664969e8e485cebe85deabd74",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_screen/c01/tower_training_card_chrome_imagegen_c01.png",
+    "expected": "73bf2e0b868c821165f194733f5587f728447150de226a04b0ac2f3cf0ddc1ab",
+    "actual": "73bf2e0b868c821165f194733f5587f728447150de226a04b0ac2f3cf0ddc1ab",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_screen/c01/tower_training_stage_panel_imagegen_c01.png",
+    "expected": "f726e7b8b040e234a0656eae74ce6077a48ec77bdaf012e3a96d7a8d0549f94e",
+    "actual": "f726e7b8b040e234a0656eae74ce6077a48ec77bdaf012e3a96d7a8d0549f94e",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/tower_training_screen/c01/tower_training_stats_panel_imagegen_c01.png",
+    "expected": "25450e7d85833a48d000ecc81f71d0308a1e0ccc273ef5e8a7f9845a8ffd2736",
+    "actual": "25450e7d85833a48d000ecc81f71d0308a1e0ccc273ef5e8a7f9845a8ffd2736",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_hover_v1.png",
+    "expected": "3b8f22e5cc2464555921954bc6cea2d5492f529ac2a2ff8366bc56a578f269f8",
+    "actual": "3b8f22e5cc2464555921954bc6cea2d5492f529ac2a2ff8366bc56a578f269f8",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png",
+    "expected": "7effd7cf4a5b2e2a55a60837c34ada451af254350aedb6120e1e1721ecb7a811",
+    "actual": "7effd7cf4a5b2e2a55a60837c34ada451af254350aedb6120e1e1721ecb7a811",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_pressed_v1.png",
+    "expected": "ac3b1fe982400dc5678ce55aa9f84d006a4d92d2de327b87f0438142ace880ad",
+    "actual": "ac3b1fe982400dc5678ce55aa9f84d006a4d92d2de327b87f0438142ace880ad",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_hover_v1.png",
+    "expected": "2e384eab4bb6ebf93ce0ad0dbbce0bec3647f73728b3914c99eea2bae768bb3e",
+    "actual": "2e384eab4bb6ebf93ce0ad0dbbce0bec3647f73728b3914c99eea2bae768bb3e",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_idle_v1.png",
+    "expected": "46c1fc4fdf7461183f41a731377a155ed6b47d0c3fdfee280d5e965489e2a44b",
+    "actual": "46c1fc4fdf7461183f41a731377a155ed6b47d0c3fdfee280d5e965489e2a44b",
+    "equal": true
+  },
+  {
+    "path": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_pressed_v1.png",
+    "expected": "d1df3141cf0daf55c6531c63f77eced6c5f439fc3727dc23551b41447d73abf6",
+    "actual": "d1df3141cf0daf55c6531c63f77eced6c5f439fc3727dc23551b41447d73abf6",
+    "equal": true
+  }
+]
