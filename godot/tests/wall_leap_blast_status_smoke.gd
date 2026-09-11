@@ -9,8 +9,8 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
-	_verify_blast_offset(50.0, true)
-	_verify_blast_offset(51.0, false)
+	_verify_blast_offset(130.0, true)
+	_verify_blast_offset(131.0, false)
 	_finish()
 
 

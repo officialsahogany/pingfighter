@@ -85,7 +85,7 @@ func _run() -> void:
 	_expect(not bool(expired_host_status.get("blade_shards_visible", false)), "blast expiry must hide the detached ADD shard layer outside the draw gate")
 	_expect(not bool(expired_host_status.get("shock_ring_visible", false)), "blast expiry must hide the detached ADD ring layer outside the draw gate")
 
-	var miss_fixture: Dictionary = _make_committed_blast_fixture(51.0)
+	var miss_fixture: Dictionary = _make_committed_blast_fixture(131.0)
 	var miss_snapshot: Dictionary = miss_fixture["runtime"].get_snapshot()
 	_expect(bool(miss_snapshot.get("wall_leap_raid_blast_vfx_active", false)), "a range miss must still render the committed explosion")
 	_expect(not bool(miss_snapshot.get("wall_leap_raid_blast_vfx_hit", true)), "a range miss must not render the boss hit accent")
