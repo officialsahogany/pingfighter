@@ -11818,6 +11818,10 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 
 - `scripts/core/victory_highlight_recorder.gd` owns visual/event history,
   time-based eviction, goal promotion, and dramatic clip selection.
+- `scripts/core/victory_highlight_promotion_job.gd` owns deferred goal-copy
+  cursors, sample/event time filtering, and the goal hold sample. The recorder
+  owns next-frame 2ms scheduling, threatened-slot preservation, and reset/release
+  cancellation; the public clip schema and frame-capture metadata stay unchanged.
 - `scripts/core/victory_highlight_actor_resolver.gd` owns the flat replay actor
   snapshot contract and the slice-1 silhouette fallback.
 - `scripts/core/victory_highlight_playback_state.gd` owns timeline, input skip,

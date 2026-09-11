@@ -153,6 +153,8 @@ env:
     res://tests/tower_combat_checkpoint_smoke.gd
     res://tests/tower_combat_capture_budget_smoke.gd
     res://tests/combat_capture_score_labels_smoke.gd
+    res://tests/victory_highlight_promotion_budget_smoke.gd
+    res://tests/victory_highlight_score_route_smoke.gd
     res://tests/frame_cost_p1_context_smoke.gd
     res://tests/tower_ascent_localization_complete_smoke.gd
     res://tests/battle_ui_localization_complete_smoke.gd

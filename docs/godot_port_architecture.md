@@ -5453,6 +5453,16 @@ renderer-facing `BattleDrawActorContext.build()` dictionary. The
 reusable snapshot slots; stages whose private renderer textures are not in the
 shared actor context intentionally fall back to silhouettes in slice 1.
 
+Goal promotion records ring indices and clip metadata in the score call.
+`victory_highlight_promotion_job.gd` owns the sample/event copy cursors and hold
+sample; the recorder advances them from the next `SceneTree.process_frame`
+with a shared 2ms deadline. Before a ring slot is overwritten or its textures
+are cleared, pending cursors consume that one threatened slot. This preserves
+overlapping goals without clearing the active history. Reset/release cancel
+jobs and disconnect the frame callback. Synchronous clip reads retain their
+existing contract by finishing outstanding work; normal scoreboard time drains
+the cursor before playback selection. See `docs/m6_highlight_promotion.md`.
+
 `victory_highlight_playback_state.gd` owns the 2.8-3.2 second timeline,
 0.12-second crossfade, skip guard, loop-audio cleanup, full-760x750 clipped FX
 host, and direct finish/F9/reset teardown. Its host never processes itself.

@@ -1749,6 +1749,8 @@ func prewarm_ball_update_runtime_resources_step(owner: Object, module_getter: Ca
 func prewarm_victory_highlight_frame_lane_step(owner: Object, module_getter: Callable) -> bool:
 	var frame_capture: Object = _get_module(module_getter, "victory_highlight_frame_capture_state")
 	var recorder: Object = _get_module(module_getter, "victory_highlight_recorder")
+	if recorder != null and recorder.has_method("set_perf_logger"):
+		recorder.set_perf_logger(_get_module(module_getter, "battle_perf_logger"))
 	if recorder != null and recorder.has_method("set_frame_capture_state"):
 		recorder.set_frame_capture_state(frame_capture)
 	var frame_capture_available := (

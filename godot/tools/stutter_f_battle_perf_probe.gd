@@ -1002,6 +1002,10 @@ func _measure_companion_contact() -> void:
 
 
 func _measure_steady() -> void:
+	if OS.get_cmdline_user_args().has("--m6-highlight"):
+		_result["m6"] = await preload("res://tools/stutter_m6_highlight_probe.gd").run(self, _scene, _registry, _logger, _seconds)
+		_finish("M6 production score window", int(_result["m6"].get("player_goals", 0)) >= 1)
+		return
 	var setup_start := Time.get_ticks_usec()
 	var end_usec := Time.get_ticks_usec() + int(_seconds * 1_000_000.0)
 	var round_state: Object = _registry.get_instance("round_flow_state")

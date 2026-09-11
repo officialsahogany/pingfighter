@@ -2,6 +2,8 @@ extends RefCounted
 
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const VictoryHighlightActorResolver := preload("res://scripts/core/victory_highlight_actor_resolver.gd")
+const PromotionJob := preload("res://scripts/core/victory_highlight_promotion_job.gd")
+const PROMOTION_BUDGET_USEC := 2000
 
 const MAX_CAPTURE_HZ := 120.0
 const MAX_RECORD_SEC := 2.0
@@ -50,6 +52,10 @@ var _next_clip_id := 1
 var _pose_coverage_log_enabled := false
 var _pose_coverage_report_emitted := false
 var _frame_capture_state: Object = null
+var _perf_logger: Object = null
+var _pending_promotions: Array[RefCounted] = []
+var _promotion_tree: SceneTree = null
+var _promotion_queued_frame := -1
 
 
 func _init() -> void:
@@ -60,6 +66,11 @@ func _init() -> void:
 	_event_slots.resize(EVENT_CAPACITY)
 	for index in range(EVENT_CAPACITY):
 		_event_slots[index] = _make_event_slot()
+
+
+# Boot/frame-lane prewarm supplies the shared registry logger before recording.
+func set_perf_logger(perf_logger: Object) -> void:
+	_perf_logger = perf_logger
 
 
 func capture_visual(
@@ -74,6 +85,7 @@ func capture_visual(
 		return false
 	_evict_visual_before(capture_sec - MAX_RECORD_SEC)
 	_evict_events_before(capture_sec - MAX_RECORD_SEC)
+	_preserve_visual_slot(_visual_write_index)
 	var slot: Dictionary = _visual_slots[_visual_write_index]
 	slot["capture_time_sec"] = capture_sec
 	var ball_pos: Vector2 = BallRenderInterpolation.get_render_ball_pos(
@@ -156,6 +168,7 @@ func record_score_event(
 
 
 func get_selected_victory_clips() -> Array[Dictionary]:
+	_complete_promotions_for_read()
 	var selected: Array[Dictionary] = []
 	var finisher_index := -1
 	for index in range(_promoted_clips.size()):
@@ -207,6 +220,7 @@ func has_victory_clips() -> bool:
 
 
 func release_match_clips() -> void:
+	_cancel_promotions()
 	_promoted_clips.clear()
 	_recording_enabled = false
 	_clear_ring_texture_refs()
@@ -215,6 +229,7 @@ func release_match_clips() -> void:
 
 
 func reset() -> void:
+	_cancel_promotions()
 	_promoted_clips.clear()
 	_visual_head = 0
 	_visual_write_index = 0
@@ -248,10 +263,12 @@ func get_debug_snapshot() -> Dictionary:
 		"recording_enabled": _recording_enabled,
 		"pose_coverage_log_enabled": _pose_coverage_log_enabled,
 		"frame_lane_attached": _frame_capture_state != null,
+		"pending_promotions": _pending_promotions.size(),
 	}
 
 
 func get_promoted_clips_for_tests() -> Array[Dictionary]:
+	_complete_promotions_for_read()
 	return _promoted_clips.duplicate()
 
 
@@ -279,32 +296,21 @@ func _promote_player_goal(
 	if _visual_count <= 0:
 		return false
 	var clip_start: float = maxf(goal_sec - MAX_ACTION_SEC, _oldest_visual_time())
-	var samples: Array[Dictionary] = []
-	for offset in range(_visual_count):
-		var slot: Dictionary = _visual_slots[(_visual_head + offset) % VISUAL_CAPACITY]
-		var sample_sec: float = float(slot.get("capture_time_sec", -INF))
-		if sample_sec < clip_start or sample_sec > goal_sec + 0.0001:
-			continue
-		var copy: Dictionary = slot.duplicate()
-		copy["t_sec"] = maxf(0.0, sample_sec - clip_start)
-		samples.append(copy)
-	if samples.is_empty():
+	# Captures are time ordered (capture_visual rejects backwards timestamps).
+	# Find eligibility with indices only; slot copies belong to later frames.
+	var lo := 0
+	var hi := _visual_count
+	while lo < hi:
+		var mid: int = (lo + hi) >> 1
+		if float(_visual_slots[(_visual_head + mid) % VISUAL_CAPACITY]["capture_time_sec"]) < clip_start:
+			lo = mid + 1
+		else:
+			hi = mid
+	if lo == _visual_count or float(_visual_slots[(_visual_head + lo) % VISUAL_CAPACITY]["capture_time_sec"]) > goal_sec + 0.0001:
 		return false
+	var samples: Array[Dictionary] = []
 	var goal_t_sec: float = clampf(goal_sec - clip_start, 0.0, MAX_ACTION_SEC)
-	var hold_sample: Dictionary = samples[-1].duplicate()
-	hold_sample["capture_time_sec"] = goal_sec + GOAL_HOLD_SEC
-	hold_sample["t_sec"] = goal_t_sec + GOAL_HOLD_SEC
-	samples.append(hold_sample)
-
 	var events: Array[Dictionary] = []
-	for offset in range(_event_count):
-		var event_slot: Dictionary = _event_slots[(_event_head + offset) % EVENT_CAPACITY]
-		var event_sec: float = float(event_slot.get("capture_time_sec", -INF))
-		if event_sec < clip_start or event_sec > goal_sec + 0.0001:
-			continue
-		var event_copy: Dictionary = event_slot.duplicate()
-		event_copy["t_sec"] = maxf(0.0, event_sec - clip_start)
-		events.append(event_copy)
 
 	var player_score: int = int(score_result.get("player_score", 0))
 	var boss_score: int = int(score_result.get("boss_score", 0))
@@ -345,10 +351,74 @@ func _promote_player_goal(
 		"is_final": bool(score_result.get("match_finished", false)),
 	}
 	_promoted_clips.append(promoted_clip)
+	_pending_promotions.append(PromotionJob.new(
+		_visual_slots, _event_slots, _visual_head, _visual_count,
+		_event_head, _event_count, promoted_clip, clip_start, GOAL_HOLD_SEC
+	))
+	_schedule_promotion_frames()
 	if _frame_capture_state != null and _frame_capture_state.has_method("request_goal_capture"):
 		_frame_capture_state.request_goal_capture(promoted_clip, _get_provisional_selected_clip_ids())
 	_next_clip_id += 1
 	return true
+
+
+func _schedule_promotion_frames() -> void:
+	if _promotion_tree != null:
+		return
+	_promotion_tree = Engine.get_main_loop() as SceneTree
+	_promotion_queued_frame = Engine.get_process_frames()
+	if _promotion_tree != null:
+		_promotion_tree.process_frame.connect(_process_promotion_frame)
+
+
+func _process_promotion_frame() -> void:
+	# Never drain on the process frame that accepted the goal, including a goal
+	# accepted in physics before process_frame is emitted.
+	if Engine.get_process_frames() <= _promotion_queued_frame:
+		return
+	var logger: Object = _perf_logger if is_instance_valid(_perf_logger) else null
+	var started := int(logger.begin_sample()) if logger != null else 0
+	advance_promotions(PROMOTION_BUDGET_USEC, Engine.get_process_frames())
+	if logger != null:
+		logger.finish_sample("process.frame.victory_highlight_promotion", started)
+
+
+func advance_promotions(budget_usec: int = PROMOTION_BUDGET_USEC, process_frame_limit: int = -1) -> void:
+	var deadline: int = Time.get_ticks_usec() + maxi(0, budget_usec)
+	while not _pending_promotions.is_empty() and Time.get_ticks_usec() < deadline:
+		var job: RefCounted = _pending_promotions[0]
+		if process_frame_limit >= 0 and int(job.queued_process_frame) >= process_frame_limit:
+			break
+		job.step(deadline)
+		if not job.is_complete():
+			break
+		_pending_promotions.pop_front()
+	if _pending_promotions.is_empty():
+		_disconnect_promotion_frames()
+
+
+func _complete_promotions_for_read() -> void:
+	# Preserve the synchronous read API for tools/early consumers. Normal victory
+	# selection happens after the scoreboard, by which time the frame cursor has
+	# completed. No score-path consumer reads the samples/events arrays.
+	while not _pending_promotions.is_empty():
+		advance_promotions()
+
+
+func _preserve_visual_slot(index: int) -> void:
+	for job in _pending_promotions:
+		job.preserve_visual(index)
+
+
+func _cancel_promotions() -> void:
+	_disconnect_promotion_frames()
+	_pending_promotions.clear()
+
+
+func _disconnect_promotion_frames() -> void:
+	if is_instance_valid(_promotion_tree) and _promotion_tree.process_frame.is_connected(_process_promotion_frame):
+		_promotion_tree.process_frame.disconnect(_process_promotion_frame)
+	_promotion_tree = null
 
 
 func _copy_selected_clip(clip: Dictionary, label_key: String) -> Dictionary:
@@ -390,6 +460,8 @@ func _get_provisional_selected_clip_ids() -> Array[int]:
 
 func _write_event(kind: int, pos: Vector2, skill_tag: String, capture_sec: float) -> void:
 	_evict_events_before(capture_sec - MAX_RECORD_SEC)
+	for job in _pending_promotions:
+		job.preserve_event(_event_write_index)
 	var slot: Dictionary = _event_slots[_event_write_index]
 	slot["capture_time_sec"] = capture_sec
 	slot["kind"] = kind
@@ -415,6 +487,7 @@ func _evict_visual_before(cutoff_sec: float) -> void:
 		var slot: Dictionary = _visual_slots[_visual_head]
 		if float(slot.get("capture_time_sec", INF)) >= cutoff_sec:
 			break
+		_preserve_visual_slot(_visual_head)
 		_clear_slot_texture_refs(slot)
 		_visual_head = (_visual_head + 1) % VISUAL_CAPACITY
 		_visual_count -= 1
