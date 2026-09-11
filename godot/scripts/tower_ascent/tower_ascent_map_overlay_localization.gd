@@ -4,7 +4,6 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const KEY_TITLE := "tower_ascent.map_overlay.title"
 const KEY_CLOSE_HINT := "tower_ascent.map_overlay.close_hint"
-const KEY_HUD_HINT := "tower_ascent.map_overlay.hud_hint"
 const KEY_REALM_HUMAN := "tower_ascent.map_overlay.realm.human"
 const KEY_REALM_IMMORTAL := "tower_ascent.map_overlay.realm.immortal"
 const KEY_REALM_IMMORTAL_LOCKED := "tower_ascent.map_overlay.realm.immortal_locked"
@@ -34,7 +33,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "선택한 행로로 이동 중",
 		KEY_TITLE: "지도",
 		KEY_CLOSE_HINT: "M 또는 ESC로 닫기",
-		KEY_HUD_HINT: "M 지도",
 		KEY_REALM_HUMAN: "인간계",
 		KEY_REALM_IMMORTAL: "신선계",
 		KEY_REALM_IMMORTAL_LOCKED: "10~12층 신선계 잠김",
@@ -60,7 +58,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "Heading to the selected route",
 		KEY_TITLE: "Map",
 		KEY_CLOSE_HINT: "M or Esc to close",
-		KEY_HUD_HINT: "M Map",
 		KEY_REALM_HUMAN: "Mortal Realm",
 		KEY_REALM_IMMORTAL: "Immortal Realm",
 		KEY_REALM_IMMORTAL_LOCKED: "Floors 10–12: Immortal Realm locked",
@@ -86,7 +83,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "正在前往所选路线",
 		KEY_TITLE: "地图",
 		KEY_CLOSE_HINT: "按 M 或 Esc 关闭",
-		KEY_HUD_HINT: "M 地图",
 		KEY_REALM_HUMAN: "人界",
 		KEY_REALM_IMMORTAL: "仙界",
 		KEY_REALM_IMMORTAL_LOCKED: "第10～12层仙界尚未解锁",
@@ -112,7 +108,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "選んだルートへ移動中",
 		KEY_TITLE: "地図",
 		KEY_CLOSE_HINT: "M または Esc で閉じる",
-		KEY_HUD_HINT: "M 地図",
 		KEY_REALM_HUMAN: "人間界",
 		KEY_REALM_IMMORTAL: "仙界",
 		KEY_REALM_IMMORTAL_LOCKED: "10～12階の仙界は未解放",
@@ -138,7 +133,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "Avanzando hacia la ruta elegida",
 		KEY_TITLE: "Mapa",
 		KEY_CLOSE_HINT: "M o Esc para cerrar",
-		KEY_HUD_HINT: "M Mapa",
 		KEY_REALM_HUMAN: "Reino mortal",
 		KEY_REALM_IMMORTAL: "Reino inmortal",
 		KEY_REALM_IMMORTAL_LOCKED: "Pisos 10–12: reino inmortal bloqueado",
@@ -164,7 +158,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "Seguindo para a rota escolhida",
 		KEY_TITLE: "Mapa",
 		KEY_CLOSE_HINT: "M ou Esc para fechar",
-		KEY_HUD_HINT: "M Mapa",
 		KEY_REALM_HUMAN: "Reino mortal",
 		KEY_REALM_IMMORTAL: "Reino imortal",
 		KEY_REALM_IMMORTAL_LOCKED: "Andares 10–12: reino imortal bloqueado",
@@ -190,7 +183,6 @@ const TEXT_BY_LOCALE := {
 		KEY_ROUTE_MOVING: "Переход по выбранному маршруту",
 		KEY_TITLE: "Карта",
 		KEY_CLOSE_HINT: "M или Esc — закрыть",
-		KEY_HUD_HINT: "M Карта",
 		KEY_REALM_HUMAN: "Мир смертных",
 		KEY_REALM_IMMORTAL: "Мир бессмертных",
 		KEY_REALM_IMMORTAL_LOCKED: "Этажи 10–12: мир бессмертных закрыт",

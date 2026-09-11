@@ -1,26 +1,25 @@
 extends SceneTree
 
-const LanguageSettings := preload("res://scripts/core/language_settings.gd")
-const TowerAscentFeatureFlags := preload(
-	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
-)
-const TowerAscentMapHintRenderer := preload(
-	"res://scripts/tower_ascent/tower_ascent_map_hint_renderer.gd"
-)
+# 전투 노드 좌측 필러의 "M 지도" 힌트는 제거됐다(2026-09-11 사용자 결정).
+# 이 씰은 프로덕션 스크린-스페이스 드로어와 플레이필드 드로어 어느 쪽도 힌트를
+# 다시 소유하지 않는지, 죽은 렌더러·현지화 키가 되살아나지 않는지 못 박는다.
+
+const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
 const TowerAscentMapOverlayLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_overlay_localization.gd"
 )
+
+const REMOVED_RENDERER_PATH := "res://scripts/tower_ascent/tower_ascent_map_hint_renderer.gd"
+const REMOVED_VISUAL_QA_PATH := "res://tools/tower_map_hint_pillar_visual_qa.gd"
+const REMOVED_HUD_HINT_KEY := "tower_ascent.map_overlay.hud_hint"
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
-	_verify_hint_visibility_and_copy()
-	_verify_left_pillar_geometry()
-	_verify_production_drawer_uses_screen_space_owner()
-	_verify_visual_qa_contract()
-	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
-	LanguageSettings.set_test_locale_override("")
+	_verify_production_drawer_no_longer_owns_hint()
+	_verify_playfield_drawer_no_longer_owns_hint()
+	_verify_renderer_and_localization_removed()
 	if _failures.is_empty():
 		print("tower_ascent_map_hint_smoke: ok")
 		quit(0)
@@ -30,75 +29,40 @@ func _init() -> void:
 	quit(1)
 
 
-func _verify_hint_visibility_and_copy() -> void:
-	var renderer := TowerAscentMapHintRenderer.new()
-	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
-	_expect(not renderer.is_visible(false), "flag OFF must suppress the map hint")
-	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
-	_expect(renderer.is_visible(false), "flag ON combat must show the map hint")
-	_expect(not renderer.is_visible(true), "an active tower surface must hide the underlying map hint")
-	_expect(renderer.get_hint_text() == "M 지도", "the Korean HUD hint must be exactly M 지도")
-	_expect(renderer.get_key_label() == "M", "the pillar hint must keep the M shortcut label")
+func _verify_production_drawer_no_longer_owns_hint() -> void:
+	var drawer: RefCounted = BattleSceneDrawer.new()
 	_expect(
-		TowerAscentMapOverlayLocalization.get_registered_keys().has(
-			TowerAscentMapOverlayLocalization.KEY_HUD_HINT
-		),
-		"the HUD hint must have a registered localization key"
-	)
-
-
-func _verify_left_pillar_geometry() -> void:
-	var renderer := TowerAscentMapHintRenderer.new()
-	var view_size := Vector2(2020.0, 1246.0)
-	var game_size := Vector2(1098.0, 1084.0)
-	var game_offset := Vector2(461.0, 81.0)
-	var hint_rect := renderer.get_hint_rect(view_size, game_offset, game_size)
-	var playfield_rect := Rect2(game_offset, game_size)
-	_expect(hint_rect.size.x > 0.0, "a wide 2020 by 1246 view must expose the left-pillar hint")
-	_expect(hint_rect.end.x <= playfield_rect.position.x, "the M hint must stay wholly left of the full 760 by 750 playfield")
-	_expect(not hint_rect.intersects(playfield_rect), "the M hint must not cover the combat canvas")
-	_expect(
-		renderer.get_hint_rect(Vector2(760.0, 750.0), Vector2.ZERO, Vector2(760.0, 750.0)).size == Vector2.ZERO,
-		"a view without a side letterbox must hide the hint instead of applying a legacy 80px inset"
+		not drawer.has_method("_draw_tower_ascent_map_hint"),
+		"the production screen-space drawer must not expose a map hint draw pass"
 	)
 	_expect(
-		renderer.get_hint_rect(Vector2(800.0, 750.0), Vector2(20.0, 0.0), Vector2(760.0, 750.0)).size == Vector2.ZERO,
-		"an undersized left letterbox must hide the hint instead of overlapping the playfield"
+		drawer.get("_tower_ascent_map_hint_renderer") == null,
+		"the production screen-space drawer must not construct a map hint renderer"
 	)
-
-
-func _verify_production_drawer_uses_screen_space_owner() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_drawer.gd")
-	var start := source.find("func _draw_tower_ascent_map_hint(")
-	var finish := source.find("\nfunc ", start + 1)
-	var body := source.substr(start) if finish < 0 else source.substr(start, finish - start)
-	var draw_start := source.find("func draw(")
-	var draw_finish := source.find("\nfunc ", draw_start + 1)
-	var draw_body := source.substr(draw_start) if draw_finish < 0 else source.substr(draw_start, draw_finish - draw_start)
+	_expect(source.find("tower_ascent_map_hint_renderer.gd") < 0, "the drawer must not preload the removed hint renderer")
+	_expect(source.find("_draw_tower_ascent_map_hint(") < 0, "the drawer draw sequence must not call a map hint pass")
+	_expect(source.find("draw.scene.tower_map_hint") < 0, "the perf sample for the removed hint pass must be gone")
+	drawer = null
+
+
+func _verify_playfield_drawer_no_longer_owns_hint() -> void:
 	var playfield_source := FileAccess.get_file_as_string("res://scripts/core/battle_playfield_scene_drawer.gd")
-	_expect(start >= 0, "the production screen-space scene drawer must own the tower HUD hint")
-	_expect(body.find("_get_cached_instance(registry, \"tower_ascent_flow_owner\")") >= 0, "the hot draw path must use cached flow lookup")
-	_expect(body.find("_get_instance(registry, \"tower_ascent_flow_owner\")") < 0, "the map hint must not cold-instantiate the flow owner in draw")
-	_expect(body.find("_tower_ascent_map_hint_renderer.draw(") >= 0, "the screen-space owner must draw the pillar hint")
-	_expect(draw_body.find("_draw_pillar_scene(canvas, registry, view_size, layout)") < draw_body.find("_draw_tower_ascent_map_hint(canvas, registry, view_size, layout)"), "the hint must draw after the pillar background")
-	_expect(draw_body.find("_draw_tower_ascent_map_hint(canvas, registry, view_size, layout)") < draw_body.find("_draw_transformed_playfield_scene(canvas, registry, surface)"), "the hint must draw before the transformed playfield")
-	_expect(playfield_source.find("TowerAscentMapHintRenderer") < 0, "the transformed playfield drawer must no longer own the hint")
+	_expect(playfield_source.find("TowerAscentMapHintRenderer") < 0, "the transformed playfield drawer must not own the hint")
 	_expect(playfield_source.find("_tower_ascent_map_hint_renderer") < 0, "the transformed playfield path must not draw the hint")
 
 
-func _verify_visual_qa_contract() -> void:
-	var source := FileAccess.get_file_as_string(
-		"res://tools/tower_map_hint_pillar_visual_qa.gd"
+func _verify_renderer_and_localization_removed() -> void:
+	_expect(not ResourceLoader.exists(REMOVED_RENDERER_PATH), "the pillar map hint renderer must stay deleted")
+	_expect(not ResourceLoader.exists(REMOVED_VISUAL_QA_PATH), "the pillar map hint visual QA tool must stay deleted")
+	_expect(
+		not TowerAscentMapOverlayLocalization.get_registered_keys().has(REMOVED_HUD_HINT_KEY),
+		"the M 지도 HUD hint localization key must stay unregistered"
 	)
-	var wrapper := FileAccess.get_file_as_string(
-		"res://tools/run_tower_map_hint_pillar_visual_qa.ps1"
+	_expect(
+		TowerAscentMapOverlayLocalization.get_missing_translation_locales().is_empty(),
+		"removing the HUD hint key must leave every locale table complete"
 	)
-	_expect(source.find("BattleSceneDrawer.new()") >= 0, "visual QA must use the production screen-space drawer")
-	_expect(source.find("const VIEW_SIZE := Vector2i(2020, 1246)") >= 0, "visual QA must use the acceptance resolution")
-	_expect(source.find("RenderingServer.get_rendering_device()") >= 0, "visual QA must fail closed without Vulkan")
-	_expect(wrapper.find("-AllowDuringPlay") >= 0, "visual QA wrapper must declare the play-mode policy")
-	_expect(wrapper.find("--rendering-driver vulkan") >= 0, "visual QA wrapper must request Vulkan")
-	_expect(wrapper.find("Restore-GodotValidationPriority") >= 0, "visual QA wrapper must restore caller priority")
 
 
 func _expect(condition: bool, message: String) -> void:
