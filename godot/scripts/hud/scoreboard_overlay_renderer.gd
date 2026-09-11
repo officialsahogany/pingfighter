@@ -176,7 +176,9 @@ func _build_ember_panel_payload(hud_state: Object) -> Dictionary:
 	if _ember_panel_payload.active:
 		_ember_panel_payload.player = int(hud_state.get_player_display_points())
 		_ember_panel_payload.boss = int(hud_state.get_boss_display_points())
-		_ember_panel_payload.timer = float(hud_state.get_timer())
+		# Panel burn-out runs on a local clock delayed behind the scroll timer.
+		var burn_out_delay: float = float(hud_state.get_ember_burn_out_delay()) if hud_state.has_method("get_ember_burn_out_delay") else 0.0
+		_ember_panel_payload.timer = float(hud_state.get_timer()) - burn_out_delay
 		_ember_panel_payload.event = hud_state.get_ember_round_event()
 	return _ember_panel_payload
 

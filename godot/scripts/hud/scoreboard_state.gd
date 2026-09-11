@@ -5,6 +5,7 @@ var combat_checkpoint_gate: RefCounted
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 const EmberVictoryFxHost := preload("res://scripts/hud/ember_victory_fx_host.gd")
+const EmberPanel := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 
 const UPDATE_NONE := 0
 const UPDATE_START_SERVE := 1
@@ -18,6 +19,10 @@ const SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION := (
 	SCOREBOARD_FADE_IN_DURATION + SCOREBOARD_FINAL_VICTORY_HOLD_DURATION
 )
 const TOP_MINI_SCORE_SPARKLE_DURATION := 0.16
+# Ember mode: the lost flame burns out on the scroll half a second later than the
+# painted timeline (user request 2026-09-12), so the round scroll holds that much longer.
+const EMBER_BURN_OUT_DELAY: float = EmberPanel.BURN_OUT_DELAY
+const EMBER_BURN_OUT_CUE_TIME: float = EmberPanel.BURN_OUT_DELAY + EmberPanel.SHAKE_START
 
 const VICTORY_MARGIN_PHASE_MINUS_REVEAL := "minus_reveal"
 const VICTORY_MARGIN_PHASE_SCORE_MIRAGE := "score_mirage"
@@ -54,6 +59,8 @@ var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
 var _ember_projection: Object = null
 var _ember_round_event: Dictionary = {}
+var _ember_burn_out_cued := false
+var _ember_burn_out_cue_pending := false
 const EMPTY_EMBER_EVENT: Dictionary = {}
 var _ember_victory_mode := false
 var _ember_victory_fx: Node2D
@@ -100,6 +107,8 @@ func reset() -> void:
 	combat_checkpoint_gate = null
 	_ember_projection = null
 	_ember_round_event.clear()
+	_ember_burn_out_cued = false
+	_ember_burn_out_cue_pending = false
 	_score_rules.reset()
 	_reset_victory_margin_transform()
 	active = false
@@ -126,6 +135,8 @@ func start(
 ) -> void:
 	_reset_victory_margin_transform()
 	_ember_round_event.clear()
+	_ember_burn_out_cued = false
+	_ember_burn_out_cue_pending = false
 	player_points = new_player_points
 	boss_points = new_boss_points
 	win_goal = max(1, new_win_goal)
@@ -190,6 +201,10 @@ func update_scoreboard(delta: float) -> int:
 
 	timer += delta
 	animation_frame = int(floor(timer * 60.0))
+	if not _ember_burn_out_cued and timer >= EMBER_BURN_OUT_CUE_TIME and has_ember_burn_out():
+		# One cue per scroll, raised on the physics tick that crosses the flare start.
+		_ember_burn_out_cued = true
+		_ember_burn_out_cue_pending = true
 	if timer < get_total_duration():
 		return UPDATE_NONE
 
@@ -406,6 +421,9 @@ func get_overlay_alpha() -> float:
 func get_total_duration() -> float:
 	if pending_game_reset and is_match_won():
 		return SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION
+	if has_ember_burn_out():
+		# The delayed burn-out must settle before the scroll closes (SETTLE_V2 + delay < total).
+		return SCOREBOARD_TOTAL_DURATION + EMBER_BURN_OUT_DELAY
 	return SCOREBOARD_TOTAL_DURATION
 
 
@@ -443,6 +461,22 @@ func get_ember_round_event() -> Dictionary:
 	if loser.is_empty() or str(_ember_round_event.get("side", "")) != loser:
 		return EMPTY_EMBER_EVENT
 	return _ember_round_event
+
+
+func has_ember_burn_out() -> bool:
+	return is_ember_mode() and not get_ember_round_event().is_empty()
+
+
+func get_ember_burn_out_delay() -> float:
+	return EMBER_BURN_OUT_DELAY if has_ember_burn_out() else 0.0
+
+
+# Physics-side one-shot for the burn-out sound; the flow controller plays it.
+func consume_ember_burn_out_cue() -> bool:
+	if not _ember_burn_out_cue_pending:
+		return false
+	_ember_burn_out_cue_pending = false
+	return true
 
 
 func get_boss_display_points() -> int:

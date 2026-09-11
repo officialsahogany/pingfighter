@@ -3965,6 +3965,10 @@ func play_ui_card_select() -> void:
 	game_ui_feedback_audio.play_cue("ui_card_select")
 
 
+func play_ember_burn_out() -> void:
+	game_ui_feedback_audio.play_cue("ember_panel_burn_out")
+
+
 func play_ui_button_hover() -> void:
 	game_ui_feedback_audio.play_cue("ui_button_hover")
 

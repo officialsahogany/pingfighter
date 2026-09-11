@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpr8r18teheo2"
 path.bptc="res://.godot/imported/ember_panel_flames_v1.png-a6f7105e970c55b2e0e45e518b3a193e.bptc.ctex"
+path.astc="res://.godot/imported/ember_panel_flames_v1.png-a6f7105e970c55b2e0e45e518b3a193e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/hud/ember_panel_flames_v1.png"
-dest_files=["res://.godot/imported/ember_panel_flames_v1.png-a6f7105e970c55b2e0e45e518b3a193e.bptc.ctex"]
+dest_files=["res://.godot/imported/ember_panel_flames_v1.png-a6f7105e970c55b2e0e45e518b3a193e.bptc.ctex", "res://.godot/imported/ember_panel_flames_v1.png-a6f7105e970c55b2e0e45e518b3a193e.astc.ctex"]
 
 [params]
 

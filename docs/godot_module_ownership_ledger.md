@@ -8843,7 +8843,11 @@ This section is intentionally long; use search to find the nearest owner.
   eight UV ribbons lift top-first, ten ember motes, four ash-grey smoke puffs, a
   fading scorch (settled at 1.68s); reduced LOD keeps a single fade. Budgets 19
   static / 50 animated. The rev2 procedural three-quad path stays as the cold-cache
-  fallback.
+  fallback. The drawer runs on a local clock `scroll timer - BURN_OUT_DELAY (0.5s)`
+  handed over by the overlay payload; `scoreboard_state` extends the Ember-round scroll
+  hold by that delay (1.75 -> 2.25s) and raises a one-shot cue at the flare start that
+  `match_scoreboard_flow_controller` plays through `game_audio.play_ember_burn_out`
+  (`game_ui_feedback_audio` cue `ember_panel_burn_out`, `assets/sounds/ember_panel_burn_out.wav`).
 - `scripts/hud/scoreboard_overlay_score_panel_renderer.gd`
   Owns the full-screen score overlay score panel: split ink fields, brush-atlas
   score placement, scorer/winner hierarchy, and the in-place victory-margin

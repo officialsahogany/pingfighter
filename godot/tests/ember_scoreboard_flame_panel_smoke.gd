@@ -38,6 +38,12 @@ class OverlayPanelSpy:
 		_texture: Texture2D, _deduction: Dictionary, _context: Dictionary) -> void:
 		calls += 1
 
+class BurnOutAudioSpy:
+	extends RefCounted
+	var burn_out_calls := 0
+	func play_ember_burn_out() -> void:
+		burn_out_calls += 1
+
 class TransformCanvas:
 	extends Node2D
 	var fixture: Object
@@ -68,6 +74,7 @@ func _run() -> void:
 	_verify_event_snapshot()
 	_verify_fallbacks()
 	_verify_atlas_path()
+	_verify_burn_out_delay()
 	await _verify_transform_gate()
 	var source := FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 	for forbidden: String in ["ResourceLoader.load", "ImageTexture", "get_image()", "duplicate(", "PackedVector2Array("]:
@@ -79,8 +86,9 @@ func _run() -> void:
 	print("ember_scoreboard_flame_panel_smoke: %s checks=%d failures=%d" % ["ok" if failures.is_empty() else "FAILED", checks, failures.size()])
 	quit(0 if failures.is_empty() else 1)
 
+# `timer` is the burn-out-local clock; the scroll timer runs BURN_OUT_DELAY ahead of it.
 func _draw_fixture(fixture: Object, timer: float, lod: bool = false) -> void:
-	fixture.board.timer = timer
+	fixture.board.timer = timer + Flames.BURN_OUT_DELAY
 	recorder.calls.clear()
 	panel.digits.clear()
 	var context := {"ember_panel": overlay._build_ember_panel_payload(fixture.board), "pillar_hud_static_lod": lod}
@@ -430,3 +438,53 @@ func _verify_atlas_path() -> void:
 	_expect(Flames.atlas_texture() == null, "v3: evicted atlas restores the procedural path")
 	_draw_fixture(fixture, 0.30)
 	_expect(Flames.get_last_mode() == "procedural" and recorder.calls.size() == 30, "v3: procedural fallback still draws halo + body + core")
+
+
+# 2026-09-12: the burn-out starts half a second later than its local timeline and
+# the Ember-round scroll holds that much longer; a one-shot sound cue fires on the
+# physics tick that crosses the flare start, played by the scoreboard flow controller.
+func _verify_burn_out_delay() -> void:
+	var fixture := Fixture.new(7, 3)
+	fixture.score_for("player")
+	var board: Object = fixture.board
+	var extended_total: float = board.get_total_duration()
+	_expect(Flames.BURN_OUT_DELAY == 0.5, "delay: half-second burn-out delay")
+	_expect(board.has_ember_burn_out() and is_equal_approx(board.get_ember_burn_out_delay(), Flames.BURN_OUT_DELAY), "delay: ember round exposes the delay")
+	_expect(is_equal_approx(board.get_total_duration(), Fixture.Board.SCOREBOARD_TOTAL_DURATION + Flames.BURN_OUT_DELAY), "delay: ember round scroll holds the delay longer")
+	_expect(Flames.SETTLE_V2 + Flames.BURN_OUT_DELAY <= board.get_total_duration() - 0.05, "delay: painted burn-out settles inside the extended scroll")
+	_expect(Flames.SETTLE_TIME + Flames.BURN_OUT_DELAY <= board.get_total_duration() - 0.2, "delay: procedural fallback settles inside the extended scroll")
+	board.timer = Flames.BURN_OUT_DELAY + 0.30
+	_expect(is_equal_approx(float(overlay._build_ember_panel_payload(board).timer), 0.30), "delay: payload clock = scroll timer - delay")
+	board.timer = 0.0
+	board.update_scoreboard(Fixture.Board.EMBER_BURN_OUT_CUE_TIME - 0.02)
+	_expect(not board.consume_ember_burn_out_cue(), "delay: no cue before the flare")
+	board.update_scoreboard(0.04)
+	_expect(board.consume_ember_burn_out_cue(), "delay: cue on the flare tick")
+	_expect(not board.consume_ember_burn_out_cue(), "delay: cue consumed once")
+	board.update_scoreboard(0.5)
+	_expect(not board.consume_ember_burn_out_cue(), "delay: cue never repeats within a scroll")
+	board.start(7, 2, false, "player")
+	_expect(not board.consume_ember_burn_out_cue(), "delay: start clears a stale cue")
+	# Production physics path: the flow controller plays the cue exactly once.
+	var controller := preload("res://scripts/core/match_scoreboard_flow_controller.gd").new()
+	var audio := BurnOutAudioSpy.new()
+	var fresh := Fixture.new(7, 3)
+	fresh.score_for("player")
+	fresh.registry.entries["game_audio"] = audio
+	fresh.board.timer = 0.0
+	var deps := {"scoreboard_state": fresh.board, "registry": fresh.registry, "round_state": fresh.round_state}
+	var config := {"update_reset_game": Fixture.Board.UPDATE_RESET_GAME, "update_start_serve": Fixture.Board.UPDATE_START_SERVE}
+	controller.update_scoreboard(Fixture.Board.EMBER_BURN_OUT_CUE_TIME - 0.02, deps, {}, config)
+	_expect(audio.burn_out_calls == 0, "delay: controller silent before the flare")
+	controller.update_scoreboard(0.04, deps, {}, config)
+	_expect(audio.burn_out_calls == 1, "delay: controller plays the burn-out cue once")
+	controller.update_scoreboard(0.30, deps, {}, config)
+	_expect(audio.burn_out_calls == 1, "delay: controller never repeats the cue")
+	# Legacy seven-point scroll keeps its duration and never cues.
+	var legacy := Fixture.new(7, 3, 9, false)
+	legacy.score_for("player")
+	_expect(is_equal_approx(legacy.board.get_total_duration(), Fixture.Board.SCOREBOARD_TOTAL_DURATION), "delay: legacy duration unchanged")
+	legacy.board.timer = 0.0
+	legacy.board.update_scoreboard(Fixture.Board.EMBER_BURN_OUT_CUE_TIME + 0.1)
+	_expect(not legacy.board.consume_ember_burn_out_cue(), "delay: legacy never cues")
+	print("EMBER_PANEL_DELAY delay=%.2f cue=%.2f ember_round_total=%.2f" % [Flames.BURN_OUT_DELAY, Fixture.Board.EMBER_BURN_OUT_CUE_TIME, extended_total])

@@ -9,6 +9,11 @@ const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 
+# The painted/procedural timelines below run on a local clock; the overlay hands this
+# drawer `scroll timer - BURN_OUT_DELAY`, so the burn-out starts half a second after the
+# scroll would otherwise have shown it (user request 2026-09-12). scoreboard_state extends
+# the Ember-round scroll hold by the same amount and raises the sound cue at SHAKE_START.
+const BURN_OUT_DELAY := 0.5
 const SHAKE_START := 0.50
 const EVAPORATE_START := 0.70
 const BODY_END := 1.00

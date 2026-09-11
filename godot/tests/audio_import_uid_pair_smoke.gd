@@ -9,6 +9,7 @@ const AUDIO_PATHS := [
 	"res://assets/sounds/ui_button_click.wav",
 	"res://assets/sounds/skill_cutin1.wav",
 	"res://assets/sounds/power_smash.wav",
+	"res://assets/sounds/ember_panel_burn_out.wav",
 ]
 
 var _failures: Array[String] = []

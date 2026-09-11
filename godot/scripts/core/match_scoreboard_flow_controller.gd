@@ -7,6 +7,13 @@ func update_scoreboard(delta: float, deps: Dictionary, callbacks: Dictionary, co
 		return
 
 	var update_result: int = scoreboard_state.update_scoreboard(delta)
+	# Ember burn-out sound: the scoreboard state raises a one-shot cue when its timer
+	# crosses the flare start; the audio owner plays it here on the physics path.
+	if scoreboard_state.has_method("consume_ember_burn_out_cue") and bool(scoreboard_state.consume_ember_burn_out_cue()):
+		var registry: Object = deps.get("registry", null)
+		var audio: Object = registry.get_instance("game_audio") if registry != null and registry.has_method("get_instance") else null
+		if audio != null and audio.has_method("play_ember_burn_out"):
+			audio.play_ember_burn_out()
 	if update_result == int(config.get("update_reset_game", -1)):
 		if _call_callback_bool(callbacks, "resolve_match_defeat"):
 			return

@@ -55,8 +55,10 @@ class QaCanvas:
 			var board_size: Vector2 = overlay._resolve_scroll_board_size(760, 750)
 			var board := Rect2((Vector2(760, 750) - board_size) * 0.5, board_size)
 			var panel: Object = overlay.score_panel_renderer
+			# The payload carries the burn-out-local clock (scroll timer - BURN_OUT_DELAY).
+			var payload: Dictionary = overlay._build_ember_panel_payload(fixture.board)
 			Flames.draw(self, panel._get_score_field_rect(board, false), panel._get_score_field_rect(board, true),
-				overlay._build_ember_panel_payload(fixture.board), fixture.board.timer, 1.0, 1.0, body_only)
+				payload, float(payload.timer), 1.0, 1.0, body_only)
 		else:
 			overlay.draw(self, fixture.board, 760, 750, 7, 0.25, context, samples)
 		draw_set_transform(Vector2.ZERO)
@@ -150,30 +152,30 @@ func _run() -> void:
 	canvas.fixture.score_for("player")
 	root.add_child(canvas)
 	for timer: float in [0.35, 0.60, 0.85, 1.60]:
-		canvas.fixture.board.timer = timer
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + timer
 		await _capture("boss_loss_%.2f" % timer)
 	canvas.fixture = Fixture.new()
 	canvas.fixture.score_for("boss")
-	canvas.fixture.board.timer = 0.85
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.85
 	await _capture("player_loss_0.85")
 	canvas.fixture = Fixture.new(12, 7, 12)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 0.35
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
 	await _capture("maximum_12_7")
 	canvas.fixture = Fixture.new(5, 2)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 0.35
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
 	await _capture("reference_5_2")
 	canvas.omit_flames = true
 	await _capture("reference_5_2_paper")
 	canvas.omit_flames = false
 	canvas.fixture = Fixture.new(7, 1)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 1.60
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 1.60
 	await _capture("final_empty_boss")
 	canvas.fixture = Fixture.new(7, 3, 9, false)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 0.85
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.85
 	await _capture("legacy_candidate")
 	canvas.overlay = baseline
 	await _capture("legacy_baseline")
@@ -181,26 +183,26 @@ func _run() -> void:
 	canvas.fixture = Fixture.new()
 	canvas.fixture.score_for("player")
 	for index in 30:
-		canvas.fixture.board.timer = 0.30 + index * (1.30 / 29.0)
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.30 + index * (1.30 / 29.0)
 		await _capture("motion_%02d" % index)
 	# Transparent render receipts isolate the real flame pixels for bbox checks.
 	root.transparent_bg = true
 	canvas.flames_only = true
 	for timer: float in [0.35, 0.85]:
-		canvas.fixture.board.timer = timer
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + timer
 		await _capture("flames_%.2f" % timer)
 	canvas.body_only = true
 	for timer: float in [0.35, 0.85]:
-		canvas.fixture.board.timer = timer
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + timer
 		await _capture("body_%.2f" % timer)
 	canvas.fixture = Fixture.new(12, 7, 12)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 0.35
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
 	canvas.body_only = false
 	await _capture("maximum_flames")
 	canvas.fixture = Fixture.new(5, 2)
 	canvas.fixture.score_for("player")
-	canvas.fixture.board.timer = 0.35
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
 	canvas.body_only = true
 	await _capture("reference_5_2_body")
 	canvas.body_only = false
@@ -224,7 +226,7 @@ func _run() -> void:
 		canvas.overlay = baseline if arm == "baseline" else current
 		canvas.samples.values.clear()
 		for frame in 121:
-			canvas.fixture.board.timer = 0.38 + (frame % 120) * (1.36 / 120.0)
+			canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.38 + (frame % 120) * (1.36 / 120.0)
 			canvas.queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw

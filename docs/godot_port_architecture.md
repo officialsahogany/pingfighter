@@ -71,7 +71,13 @@ motes and four ash-grey smoke puffs (to 1.58s) and a scorch fading on the paper 
 static / 50 animated draws. `ember_scoreboard_flame_panel_smoke` drives the painted path
 with a stand-in cached texture; the Vulkan QA (`revision v3`) skips the procedural
 colour gates and keeps legacy-diff, containment, seal-clearance, common-size and lift
-checks.
+checks. The burn-out timeline is local: the overlay payload carries
+`scroll timer - EmberPanel.BURN_OUT_DELAY (0.5s)`, `scoreboard_state.get_total_duration`
+adds the same delay to Ember-round scrolls (1.75 -> 2.25s, final victory unchanged at
+3.0s), and `update_scoreboard` raises a one-shot cue when the timer crosses
+`EMBER_BURN_OUT_CUE_TIME` (1.0s); `match_scoreboard_flow_controller` consumes it and
+calls `game_audio.play_ember_burn_out()` on the physics path (cue
+`ember_panel_burn_out`, `assets/sounds/ember_panel_burn_out.wav`, gain -5 dB).
 
 ## Feedback24 E presentation ownership
 
