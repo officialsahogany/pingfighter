@@ -1,0 +1,134 @@
+# D2 실판 판정 도구와 재현 영수증
+
+기준 커밋 `f20f9080b845e69adf6b47625c7a01138229d7c7`, 격리 브랜치
+`codex/d2-live-report-20260912`. 본 트리 편집·착지·푸시는 하지 않았다.
+사용자의 **Godot 미실행** 지시가 핸드오프의 런타임 검사 목록에 우선한다.
+Python/PowerShell 실행 증거와 Godot 미검증을 구분한다.
+
+## 실행
+
+```powershell
+# 활성 로그를 먼저 새 폴더에 복사한다. 이전 동일 캐릭터 집합 보고서가 있으면 자동 대조한다.
+./godot/tools/run_live_play_report.ps1
+./godot/tools/run_live_play_report.ps1 -Log D:/tmp/rotated.log -Baseline D:/tmp/previous.log
+# 자동 대조를 생략하려면 -NoBaseline. 기본 출력 루트는 D:/tmp/live_play_reports.
+
+# 분석기 직접 실행은 이미 복사한 로그에 사용한다.
+py -3 -B godot/tools/analyze_live_play.py D:/tmp/snapshot/godot.log --json
+py -3 -B godot/tools/tests/test_analyze_live_play.py
+py -3 -B godot/tools/tests/test_analyze_live_play.py --reverse-fixture
+py -3 -B godot/tools/tests/test_analyze_live_play.py --reference-dir D:/tmp/live_play_reports/d2_validation_20260912_035540
+```
+
+래퍼는 `yyyyMMdd_HHmmss` 폴더에 `godot.log`, 선택적 `baseline.log`, 정책 사본,
+`report.json`, `report.txt`, `snapshot.json`을 남긴다. 같은 초에 충돌하면 GUID
+접미사를 붙인다. 원본 로그는 읽기 위한 복사 이외에 접근하지 않는다. 기본 기준선은
+이번 호출 전에 만들어진, **전체 캐릭터 집합이 같은** 직전 정상 파싱 보고서의
+사본이며, SHA256 불일치는 오류다. 정책 FAIL 보고서도 유효한 기준선이다.
+
+마지막 줄은 `LIVE_PLAY_REPORT exit=<n> report=<경로>`다.
+종료 0은 모든 정책 PASS/UNOBSERVED, 1은 하나 이상의 정책 FAIL, 2는 입력·파싱·출력 오류다.
+정책은 파일의 `checks`와 `<`, `<=`, `==` 연산으로 평가한다.
+그룹 내 알려진 FAIL이 UNOBSERVED보다 우선한다. 관측 누락을 PASS나 0으로 만들지 않는다.
+
+## 집계 계약과 핸드오프 수치의 서로 다른 모집단
+
+정본 `canonical_by_stage` / `canonical_by_character`는 항상
+`00.playfield_frame_total n >= 100`, 메타 7종 중 `max > 1000us` 창 제외,
+`process.shell.delta max >= 27776us`를 사용한다. 정지급은 유효 창의 shell max
+`>=60000us`다. `low_n_windows`와 playfield 라벨 자체가 없는 창은 따로 표시한다.
+flow/playfield 평균과 정본 라벨 Δ는 관측한 창들의 avg 산술평균이며 n 가중치를 쓰지 않는다.
+정본 Δ는 같은 스테이지/캐릭터의 **각 라벨 관측 창이 양쪽 모두 50개 이상**일 때만 출력한다.
+
+핸드오프의 정본 전체 스테이지 수치는 이 규칙과 일치하지만, 캐릭터별 예시와
+`+1.38ms` 대조는 다른 필터였다. 로그에서 다음 산식을 재현했다.
+
+| 예시 | 재현 모집단 | 결과 |
+|---|---|---|
+| run8_2029 viper S1 | n>=100, 메타·득점 모두 포함 | 93창, 37 더블링, 39.7849% |
+| run9a viper S1 | n>=100, 득점만 제외, 메타 포함 | 181창, 25 더블링, 13.8122% |
+| run10 smasher S1 | n>=100, 득점만 제외, 메타 포함 | 113창, 66 더블링, 58.4071% |
+| run9a 제어기 합 | 두 라벨 avg 합계를 위 181창 전체로 나눔 | 648.569613us |
+| run10 - run8 smasher S1 | n>=100, 득점만 제외, 메타 포함 | battle_scene +1381.102us, playfield +839.318us, pillar.hud_scene +439.932us |
+
+따라서 `historical_by_character` 두 모집단과 `historical_delta`를 별도로 제공한다.
+과거 산식의 제어기 합/Δ는 **라벨이 없는 창까지 분모에 포함**해 비용을 희석한다.
+관측 창 수와 분모를 함께 노출하며, 라벨이 전체 모집단에서 없으면 null/UNOBSERVED다.
+이 값은 재현 대조용이며 **정본·정책 판정에는 사용하지 않는다**.
+동일한 자료의 정본 run9a viper S1은 145창/10 더블링/6.8966%,
+두 제어기를 함께 관측한 123창의 avg 합은 985.228455us다.
+정본 run10 - run8 smasher S1 Δ는 각각 +1067.705/+703.148/+448.674us다.
+
+득점 집계는 controller 라벨이 관측된 모든 창을 포함한다(메타·n<100도 포함).
+잔여는 각 창의 `process.shell.delta max - process.shell.total max - physics.shell.total max - draw.shell.total max`다.
+이는 동일 프레임의 비용 분해가 아니며 음수도 보존한다. 더블링 최대 라벨 귀속 역시
+창 단위 동반 관측이다. 총계·shell·오케스트레이션·playfield 총계를 제외하고
+max 동률은 라벨 사전순으로 하나만 선택한다.
+
+로딩 영수증은 session/character/stage가 일치하는 다음 첫 정본 창에 연결한다.
+새 로딩 진입이나 새 세션을 넘겨 빌리지 않으며, 첫 창에 프리웜 라벨이 없으면
+나중 창의 값을 대입하지 않는다. 제공된 네 로그에서는 첫 정본 창의 해당 라벨이
+모두 미관측이었다. 그러므로 P2의 첫 창 항목은 UNOBSERVED이며, run8_current는
+별도의 득점 threaded 영수증 1건으로 P2 FAIL이다.
+
+## 실로그 결과
+
+원본 `D:/tmp/live_play_20260910_loadout/`의 네 파일을 먼저
+`D:/tmp/live_play_reports/d2_validation_20260912_035540/`로 복사했다.
+이후 검증과 래퍼 호출은 사본만 사용했다.
+
+| 사본 | 정본 스테이지별 더블링 | 득점 창/더블링 | 득점 threaded>0 | 래퍼 보고서 폴더 |
+|---|---|---|---|---|
+| run8_2029.log | S1 45/230 = 19.57%, S2 9/80 = 11.25% | 47/7 | 0 | `D:/tmp/live_play_reports/20260912_041457` |
+| run9a_0218.log | S1 10/145 = 6.90%, S2 3/73 = 4.11%, S3 22/45 = 48.89%, S4 11/108 = 10.19% | 67/12 | 0 | `D:/tmp/live_play_reports/20260912_041458` |
+| run10_hanmiryang.log | S1 39/67 = 58.21%, S2 49/67 = 73.13% | 20/13 | 0 | `D:/tmp/live_play_reports/20260912_041459` |
+| run8_current.log | S1 30/77 = 38.96%, S2 8/14 = 57.14% | 15/8 | **1** | `D:/tmp/live_play_reports/20260912_041500` |
+
+네 래퍼 모두 실제 프로세스 종료와 마지막 줄이 **exit=1**이었다(정책 위반 검출).
+검증 도구 오류나 파싱 오류가 아니다.
+
+| 로그 | P2 | S5 | M6 | M7 | M5 |
+|---|---|---|---|---|---|
+| run8_2029 | UNOBSERVED | PASS | FAIL | FAIL | FAIL |
+| run9a | UNOBSERVED | PASS | FAIL | FAIL | PASS |
+| run10 | UNOBSERVED | FAIL | FAIL | UNOBSERVED | UNOBSERVED |
+| run8_current | FAIL | FAIL | FAIL | FAIL | FAIL |
+
+`reference_check.txt`의 `LIVE_PLAY_REFERENCE_CHECK exit=0 checks=28`로 위 정본·보조 모집단·Δ·영수증·시간을 검증했다.
+전체 5.08~17.68MB 로그 4개의 분석 시간은 각각 0.4471/0.5100/0.5088/0.1901초였다.
+반복 중 좋은 값만 선택하지 않았다. 파일별 SHA256:
+
+```text
+run8_2029        b2988ff48568cc1757e083f46fb5c3dc55e69f2131a9478eaa4aef665644568f
+run9a_0218       92959255011ab237a68754cd97f0938f9bf639990045158f27f367f3ffe28958
+run10_hanmiryang 5dc3b86101033cb9379c93eac89fb3345030843afc167799c5a0e7196d49e0fa
+run8_current    29cdad152f82af9b55674597154f792b8aee12175917bc89294241f60f42862e
+```
+
+## 로드아웃과 검증 경계
+
+기존 owner/call path `battle_scene_stage_intro_flow_lifecycle.begin_ball_spawn_intro`
+→ `battle_perf_logger.log_battle_entry_loadout` → `battle_perf_loadout_snapshot.build`를 유지한다.
+새 키는 `equipped_mythic_ids`, `owned_passive_ids`, `guardian_summary`, `effective_perk_levels`다.
+아이템 분류는 런타임 카탈로그 type/rarity를 따르며 **soul_burst는 passive**다.
+신화 장착은 장착 플래그 또는 `_equipped_slot`을 사용한다. 수호령은 현재 id와
+두 액티브·두 패시브 스킬의 유효 레벨을 표시한다. 존재하지 않는 단일 수호령 레벨을 만들지 않는다.
+퍽은 보너스·융합을 반영하는 production accessor를 호출한다.
+기존 로드아웃 키·compatibility id·진입 1회 계측 소유권은 유지한다.
+
+Python 씰 20개는 `LIVE_PLAY_REPORT_TESTS exit=0 tests=20 failures=0 errors=0`으로 통과했다.
+임계값 양방향, 메타 7종, 잔여 누락/음수, 영수증 경계,
+Δ 49/50창·정렬·역방향, 정책 경계, 원본 보존, 래퍼 종료 0/1/2,
+동일 캐릭터 기준선·충돌 회피, CI/pre-push 등재를 검사한다.
+27,777us로 바꾼 `--reverse-fixture`는 **의도한 exit=1**이다.
+P1 기존 Python 14개 검사도 통과했다.
+CI/pre-push focused 목록은 483/483으로 일치한다. 이것은 Godot smoke 실행 결과가 아니다.
+하네스는 sparse 입력 문서를 추가 실물화한 뒤
+`agent harness verification: ok`, 실제 종료 코드 0이었다.
+
+실제 아이템/퍽/수호령 런타임 객체를 사용하는 기존
+`battle_perf_loadout_entry_smoke.gd`를 확장하고 CI/pre-push에 함께 등재했다.
+장착/보유, 유효 Lv7→Lv5, 수호령 id/스킬 레벨, 빈 배열·재진입 역방향을 단언한다.
+그러나 **Godot smoke, 접촉 .gd warning scan, headless load는 사용자 지시로 미실행**이다.
+Python 소스 계약 검사나 실로그 재현을 이 런타임 씰의 통과로 취급하지 않는다.
+이번 후보는 이 명시된 런타임 검증 경계를 포함해 관제탑 검토 대상으로 전달한다.

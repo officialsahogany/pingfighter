@@ -3,6 +3,10 @@ extends SceneTree
 const PerfLoggerScript := preload("res://scripts/core/battle_perf_logger.gd")
 const Lifecycle := preload("res://scripts/core/battle_scene_stage_intro_flow_lifecycle.gd")
 const CommandoSkills := preload("res://scripts/characters/commando_skill_config.gd")
+const Snapshot := preload("res://scripts/core/battle_perf_loadout_snapshot.gd")
+const ItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
+const PerkRuntime := preload("res://scripts/characters/runtime_perk_state.gd")
+const GuardianRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 
 class CountingLogger extends PerfLoggerScript:
 	var lines: Array[String] = []
@@ -28,6 +32,8 @@ class Perks extends RefCounted:
 		return {"version": 3, "runtime_skill_levels": {"common_swiftness": 6}, "physique_training": {"level": 2}, "tower_bag_expansion_count": 1}
 	func get_perk_fusion_snapshot() -> Dictionary:
 		return {"records": [{"id": "fixture_fusion", "level": 3}]}
+	func get_effective_runtime_skill_levels() -> Dictionary:
+		return {"common_swiftness": 8}
 
 class Guardian extends RefCounted:
 	var reads := 0
@@ -100,5 +106,49 @@ func _init() -> void:
 	logger.log_battle_entry_loadout(owner, registry)
 	assert(logger.last_loadout_snapshot.complete)
 	assert(logger.last_loadout_snapshot.equipped_player_skills == registry.modules["commando_skill_config"].get_equipped_skills())
+	_check_d2_runtime_state()
 	print("battle_perf_loadout_entry_smoke: ok (one entry / repeat / same-stage reentry / disabled / missing-owner)")
 	quit(0)
+
+
+func _check_d2_runtime_state() -> void:
+	# Real production state/catalog/projection owners, not JSON fixture summaries.
+	var items := ItemRuntime.new()
+	var perks := PerkRuntime.new()
+	var guardian := GuardianRuntime.new()
+	var owner := Owner.new()
+	var registry := Registry.new()
+	registry.modules = {"mythic_item_runtime": items, "runtime_perk_state": perks,
+		"lingpet_egg_runtime": guardian, "smasher_skill_config": Skills.new()}
+	var mythic: Dictionary = items.catalog.build_item_by_name("megingjord")
+	mythic["_equipped_slot"] = "belt"
+	mythic["equipped"] = false  # Slot-only equipment is a production-supported state.
+	var spare: Dictionary = items.catalog.build_item_by_name("sacred_laurel")
+	spare["equipped"] = false
+	spare["_equipped_slot"] = ""
+	items.inventory_items = [mythic, spare, items.catalog.build_item_by_name("speedboots"), items.catalog.build_item_by_name("soul_burst")]
+	perks.runtime_skill_levels = {"common_swiftness": 5}
+	perks.item_perk_level_bonus = 2
+	guardian._state = GuardianRuntime.STATE_COMPANION
+	guardian._pet_id = "maribo"
+	guardian._current_profile.set_pet_id("maribo")
+	guardian._loadout_state.set_pet_loadout(null, "maribo", "maribo_hydro_sphere", "lingpet_ring_dash", 3, 2)
+	guardian._current_profile.set_loadout_from_data(guardian._loadout_state.get_loadout("maribo"))
+	guardian._guardian_run_state.set_duration_pool_for_tests(100.0, 100.0)
+	var snapshot := Snapshot.build(owner, registry, 7)
+	assert(snapshot.equipped_mythic_ids == ["megingjord"])
+	assert(snapshot.owned_passive_ids == ["soul_burst", "speedboots"])
+	assert(snapshot.effective_perk_levels.common_swiftness == 7, "raw Lv5 must not replace effective Lv7")
+	assert(snapshot.guardian_summary.id == "maribo")
+	assert(snapshot.guardian_summary.skills[0].id == "maribo_hydro_sphere")
+	assert(snapshot.guardian_summary.skills[0].level == 3)
+	assert(snapshot.guardian_summary.skills[1].level == 2)
+	# Reverse the loadout in place: a cached previous summary must not survive.
+	items.inventory_items.clear()
+	perks.item_perk_level_bonus = 0
+	guardian._state = GuardianRuntime.STATE_NONE
+	var empty := Snapshot.build(owner, registry, 8)
+	assert(empty.equipped_mythic_ids.is_empty() and empty.owned_passive_ids.is_empty())
+	assert(empty.guardian_summary.id == "" and empty.guardian_summary.skills.is_empty())
+	assert(empty.effective_perk_levels.common_swiftness == 5)
+	assert(snapshot.equipped_mythic_ids == ["megingjord"], "previous receipt must stay detached")

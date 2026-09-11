@@ -160,6 +160,7 @@ $focusedSmoke = @(
     "res://tests/victory_highlight_promotion_budget_smoke.gd",
     "res://tests/victory_highlight_score_route_smoke.gd",
     "res://tests/frame_cost_p1_context_smoke.gd",
+    "res://tests/battle_perf_loadout_entry_smoke.gd",
     "res://tests/tower_ascent_localization_complete_smoke.gd",
     "res://tests/battle_ui_localization_complete_smoke.gd",
     "res://tests/lingpet_localization_complete_smoke.gd",
@@ -599,6 +600,8 @@ try {
         Invoke-Step "frame cost P1 numeric counterproofs" {
             & py -3 (Join-Path $tools "tests\test_frame_cost_p1.py")
             if ($LASTEXITCODE -ne 0) { throw "P1 numeric counterproofs failed" }
+            & py -3 -B (Join-Path $tools "tests\test_analyze_live_play.py")
+            if ($LASTEXITCODE -ne 0) { throw "D2 live play report counterproofs failed" }
         }
     }
 

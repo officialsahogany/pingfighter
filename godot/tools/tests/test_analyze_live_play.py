@@ -1,0 +1,384 @@
+"""D2 parser -> report -> policy counterproofs; no Godot, assets or live logs."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+TOOLS = Path(__file__).resolve().parents[1]
+REPO = TOOLS.parents[1]
+sys.path.insert(0, str(TOOLS))
+import analyze_live_play as live
+
+POLICY = json.loads((TOOLS / "live_play_policy.json").read_text(encoding="utf-8"))
+
+
+def window(delta=27775, n=100, labels=None, stage=1, character="viper"):
+    values = {
+        "00.playfield_frame_total": (1000, 2000, n),
+        live.SHELL: (13889, delta, n),
+        "process.shell.total": (100, 1000, n),
+        "physics.shell.total": (200, 2000, n),
+        "draw.shell.total": (300, 3000, n),
+    }
+    values.update(labels or {})
+    return f"[BattlePerf-Samples] stage={stage} char={character} weather= | " + "; ".join(
+        f"{key} avg={avg}us max={maximum}us n={count}"
+        for key, value in values.items() if value is not None for avg, maximum, count in [value])
+
+
+def receipt(phase, threaded=0):
+    return '[ResultTexturePrewarm] ' + json.dumps({"phase": phase, "threaded_requests": threaded})
+
+
+def passing_fixture():
+    return [receipt("loading:viper:1:podo", 8), window(labels={
+        live.SCORE: (20, 30, 1), live.PREWARM: (0, 0, 100),
+        live.CAPTURE + ".build": (20, 4000, 100), live.RECORD: (10, 999, 1),
+        live.PROMOTION: (10, 2000, 1), "physics.player_control.controller": (250, 300, 100),
+        "physics.ball.controller": (250, 300, 100),
+        "paddle_bounce.post_hit.air_strike": (100, 120, 1),
+        "physics.items.mythic_total": (200, 250, 100),
+    }), receipt("score")]
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def log(self, lines, name="fixture.log"):
+        path = self.root / name
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return live.read_log(path)
+
+    def report(self, lines):
+        return live.analyze(self.log(lines), POLICY)
+
+    def test_exact_threshold_and_stop_reverse(self):
+        report = self.report([window(27775), window(27776), window(59999), window(60000)])
+        row = report["canonical_by_stage"][0]
+        self.assertEqual((row["windows"], row["doubling"], row["doubling_pct"], row["stop_windows"]), (4, 3, 75, 1))
+        self.assertEqual(self.report([window(27775)])["canonical_by_stage"][0]["doubling"], 0)
+
+    def test_minimum_n_reverse_and_missing_playfield(self):
+        report = self.report([window(60000, 99), window(27775, 100), window(labels={"00.playfield_frame_total": None})])
+        row = report["canonical_by_stage"][0]
+        self.assertEqual((row["windows"], row["doubling"], row["low_n_windows"], row["missing_playfield_windows"]), (1, 0, 1, 1))
+        self.assertEqual(self.report([window(60000, 100)])["canonical_by_stage"][0]["doubling"], 1)
+
+    def test_each_of_seven_meta_labels_strict_boundary(self):
+        self.assertEqual(len(live.META_LABELS), 7)
+        for label in live.META_LABELS:
+            with self.subTest(label=label):
+                row = self.report([window(30000, labels={label: (1, 1000, 1)}),
+                                   window(30000, labels={label: (1, 1001, 1)})])["canonical_by_stage"][0]
+                self.assertEqual((row["windows"], row["doubling"], row["meta_windows"]), (1, 1, 1))
+        row = self.report([window(30000, labels={"unrelated.meta": (1, 100000, 1)})])["canonical_by_stage"][0]
+        self.assertEqual(row["windows"], 1)
+
+    def test_score_scope_and_signed_residual_not_clamped(self):
+        report = self.report([window(30000, 1, {live.SCORE: (1, 1, 1), live.META_LABELS[0]: (2, 9000, 1)}),
+                              window(5000, labels={live.SCORE: (1, 1, 1)}), window(60000)])
+        score = report["score"]
+        self.assertEqual((score["windows"], score["doubling"]), (2, 1))
+        self.assertEqual(score["residual_max_median_us"], (24000 - 1000) / 2)
+        self.assertEqual(report["canonical_by_stage"][0]["windows"], 2)
+        missing = self.report([window(labels={live.SCORE: (1, 1, 1), "draw.shell.total": None})])
+        self.assertIsNone(missing["score"]["residual_max_median_us"])
+
+    def test_capture_children_and_record_promotion(self):
+        row = self.report([window(labels={live.SCORE: (1, 1, 1), live.CAPTURE: (100, 800, 100),
+                                          live.CAPTURE + ".build": (20, 700, 100), live.RECORD: (1, 900, 1),
+                                          live.PROMOTION: (80, 1000, 2)})])["score"]
+        self.assertEqual(row["combat_capture"]["max_us"], 800)
+        self.assertEqual(row["combat_capture_children"][0]["max_us"], 700)
+        self.assertEqual(row["victory_highlight_promotion"]["avg_us"], 80)
+        self.assertIsNone(self.report([window()])["score"]["victory_highlight_record"]["max_us"])
+
+    def test_receipts_first_valid_entry_association_reverse(self):
+        lines = [receipt("loading:viper:1:podo", 8), window(labels={live.PREWARM: (2, 9999, 1)}, n=99),
+                 window(labels={live.PREWARM: (2, 80, 1)}), receipt("score"), receipt("score", 2),
+                 receipt("loading:viper:2:dalji", 2), window(stage=1, labels={live.PREWARM: (2, 9000, 1)}),
+                 window(stage=2, labels={live.PREWARM: (2, 70, 1)})]
+        row = self.report(lines)["prewarm"]
+        self.assertEqual((row["score_receipts"], row["score_threaded_positive"]), (2, 1))
+        self.assertEqual([v["prewarm_max_us"] for v in row["first_valid_windows"]], [80, 70])
+        self.assertEqual(row["score_threaded_positive_receipts"][0]["data"]["threaded_requests"], 2)
+        self.assertIsNone(self.report([window()])["prewarm"]["score_threaded_positive"])
+
+    def test_no_borrowing_prewarm_from_later_window_or_entry(self):
+        row = self.report([receipt("loading:viper:1:podo"), window(), window(labels={live.PREWARM: (0, 90, 1)})])
+        self.assertIsNone(row["prewarm"]["first_valid_windows"][0]["prewarm_max_us"])
+        row = self.report([receipt("loading:viper:1:podo"), receipt("loading:viper:1:gaksi"),
+                           window(labels={live.PREWARM: (0, 90, 1)})])
+        self.assertIsNone(row["prewarm"]["first_valid_windows"][0]["window_line"])
+        self.assertEqual(row["prewarm"]["first_valid_windows"][1]["prewarm_max_us"], 90)
+
+    def test_sessions_loadouts_identity_and_no_cross_session_receipts(self):
+        entry = {"entry_sequence": 2, "character": "viper", "equipped_mythic_ids": ["soul_burst"], "owned_passive_ids": [],
+                 "guardian_summary": {"id": "maribo", "skills": [{"level": 3}]}, "effective_perk_levels": {"dash": 7}}
+        row = self.report(["Godot Engine v4.6.2", "Vulkan 1.4 - Forward+ - Device", '[BattlePerf-Loadout] ' + json.dumps(entry),
+                           receipt("loading:viper:1:podo"), "Godot Engine v4.6.2", window()])
+        self.assertEqual(row["identity"]["loadouts"][0]["data"], entry)
+        self.assertEqual(len(row["identity"]["sessions"]), 2)
+        self.assertIsNone(row["prewarm"]["first_valid_windows"][0]["window_line"])
+
+    def test_attribution_filters_and_separate_draw_winner(self):
+        labels = {k: (10, 99999, 1) for k in ["draw.frame.total", "draw.frame.battle_scene", "draw.pillar.total", "draw.scene.playfield",
+                  "00.playfield_frame_total", "physics.frame_flow.x", "physics.update_driver.x", "draw.callback.x",
+                  "draw.shell.x", "draw.frame_controller.x", "draw.intro.x"]}
+        labels["00.playfield_frame_total"] = (10, 99999, 100)
+        labels.update({"physics.ball.controller": (10, 8000, 100), "stage1.pillar.hud_scene": (10, 7000, 100)})
+        row = self.report([window(40000, labels=labels), window(15000)])["attribution"][0]
+        self.assertEqual(row["all_labels"]["labels"][0]["label"], "physics.ball.controller")
+        self.assertEqual(row["draw_labels"]["labels"][0]["label"], "stage1.pillar.hud_scene")
+        self.assertEqual(row["normal_max_medians"]["shell_us"], 15000)
+        self.assertEqual(row["doubling_max_medians"]["residual_us"], 34000)
+        self.assertEqual(self.report([window()])["attribution"][0]["all_labels"]["labels"], [])
+
+    def test_delta_50_window_boundary_sort_sign_and_sparse_observation(self):
+        def rows(cost):
+            return [window(labels={"draw.frame.battle_scene": (cost, 4000, 100), "actors.player": (cost / 2, 4000, 100),
+                                   "draw.intro.x": (cost, 4000, 100)}) for _ in range(50)]
+        old = self.log(rows(100), "old.log")
+        current = self.log(rows(400), "current.log")
+        delta = live.baseline_delta(current, old)[0]["labels"]
+        self.assertEqual((delta[0]["label"], delta[0]["delta_us"], delta[0]["flag"]), ("draw.frame.battle_scene", 300, "REGRESSION?"))
+        self.assertNotIn("draw.intro.x", [r["label"] for r in delta])
+        self.assertEqual(next(r for r in live.baseline_delta(old, current)[0]["labels"] if r["label"] == "draw.frame.battle_scene")["delta_us"], -300)
+        current["windows"].pop()
+        self.assertEqual(live.baseline_delta(current, old)[0]["labels"], [])
+        sparse = self.log(rows(400)[:-1] + [window()], "sparse.log")
+        self.assertNotIn("draw.frame.battle_scene", [r["label"] for r in live.baseline_delta(sparse, old)[0]["labels"]])
+
+    def test_policy_all_pass_and_empty_unobserved(self):
+        report = self.report(passing_fixture())
+        self.assertEqual([r["status"] for r in report["policy"]], ["PASS"] * 5)
+        self.assertEqual(report["exit_code"], 0)
+        report = self.report([window(character="smasher")])
+        self.assertEqual([r["status"] for r in report["policy"]], ["UNOBSERVED"] * 5)
+        self.assertEqual(report["exit_code"], 0)
+
+    def test_historical_crosscheck_never_changes_canonical_or_policy(self):
+        rows = [window(30000, labels={live.META_LABELS[0]: (2, 2000, 1),
+                 "physics.player_control.controller": (300, 400, 100), "physics.ball.controller": (200, 300, 100)}),
+                window(30000, labels={live.SCORE: (1, 1, 1)}), window()]
+        report = self.report(rows)
+        self.assertEqual(report["canonical_by_stage"][0]["windows"], 2)
+        history = report["historical_by_character"]
+        self.assertEqual((history[0]["windows"], history[0]["doubling"]), (3, 2))
+        self.assertEqual((history[1]["windows"], history[1]["doubling"]), (2, 1))
+        self.assertEqual(history[1]["historical_controller_sum_us"], 250)
+        self.assertEqual(history[1]["controller_labels"][0]["windows"], 1)
+        self.assertIsNone(report["policy"][3]["checks"][1]["value"])
+        self.assertIsNone(self.report([window()])["historical_by_character"][0]["historical_controller_sum_us"])
+
+    def test_each_policy_violation_reverse(self):
+        mutations = [("P2", '"threaded_requests": 0', '"threaded_requests": 1'),
+                     ("P2", 'max=0us', 'max=2000us'),
+                     ("S5", 'max=27775us', 'max=27776us'),
+                     ("S5", 'max=4000us', 'max=4001us'),
+                     ("M6", 'max=999us', 'max=1000us'),
+                     ("M6", 'max=2000us', 'max=2001us'),
+                     ("M7", 'avg=250us', 'avg=251us'),
+                     ("M5", 'avg=100us max=120us', 'avg=100.1us max=120us'),
+                     ("M5", 'avg=200us max=250us', 'avg=200.1us max=250us')]
+        for policy_id, old, new in mutations:
+            with self.subTest(policy=policy_id, mutation=new):
+                changed = [line.replace(old, new) for line in passing_fixture()]
+                report = self.report(changed)
+                self.assertEqual(next(r for r in report["policy"] if r["id"] == policy_id)["status"], "FAIL")
+                self.assertEqual(report["exit_code"], 1)
+        # Changing the JSON policy, rather than Python, changes the decision.
+        policy = copy.deepcopy(POLICY)
+        policy["policies"][3]["checks"][1]["limit"] = 499
+        row = live.analyze(self.log(passing_fixture()), policy)
+        self.assertEqual(row["policy"][3]["status"], "FAIL")
+
+    def test_policy_percentage_boundaries_reverse(self):
+        for doubled, expected in ((3, "PASS"), (4, "FAIL")):
+            report = self.report([window(27776 if i < doubled else 27775, labels={live.SCORE: (1, 1, 1)}) for i in range(10)])
+            self.assertEqual(report["policy"][1]["checks"][0]["status"], expected)
+        for doubled, expected in ((2, "PASS"), (3, "FAIL")):
+            report = self.report([window(27776 if i < doubled else 27775) for i in range(10)])
+            self.assertEqual(report["policy"][3]["checks"][0]["status"], expected)
+
+    def test_missing_values_are_never_zero_and_fail_dominates(self):
+        lines = [line.replace('"threaded_requests": 0', '"other": 0') for line in passing_fixture()]
+        row = self.report(lines)
+        self.assertEqual(row["policy"][0]["status"], "UNOBSERVED")
+        row = self.report(lines + [receipt("score", 1)])
+        self.assertEqual(row["policy"][0]["status"], "FAIL")
+        row = self.report([window(labels={live.SHELL: None})])
+        self.assertIsNone(row["canonical_by_stage"][0]["doubling_pct"])
+        self.assertIsNone(row["policy"][3]["checks"][1]["value"])
+        row = self.report([window(labels={"physics.player_control.controller": (1, 1, 100)})])
+        self.assertIsNone(row["policy"][3]["checks"][1]["value"])
+
+    def test_input_corruption_is_parse_error(self):
+        for line in ("not a perf log", "[BattlePerf-Samples] stage=1 char=viper | truncated",
+                     "[BattlePerf-Loadout] []", "[ResultTexturePrewarm] {", receipt("score", -1)):
+            with self.subTest(line=line), self.assertRaises(live.ParseError):
+                self.log([window(), line] if line != "not a perf log" else [line])
+        with self.assertRaises(live.ParseError):
+            self.report([window() + "; process.shell.delta avg=1us max=1us n=1"])
+
+    def test_valid_session_without_samples_is_unobserved(self):
+        report = self.report(["Godot Engine v4.6.2", '[BattlePerf-Loadout] {"character":"smasher","stage":3}'])
+        self.assertEqual(report["identity"]["characters"], ["smasher"])
+        self.assertEqual(report["identity"]["stages"], [3])
+        self.assertEqual([r["status"] for r in report["policy"]], ["UNOBSERVED"] * 5)
+        policy = copy.deepcopy(POLICY)
+        policy["policies"][1]["checks"][0]["scope"] = "scroe"
+        with self.assertRaises(live.ParseError):
+            live.analyze(self.log([window()]), policy)
+
+    def test_cli_codes_json_text_and_source_preservation(self):
+        source = Path(self.log(passing_fixture())["path"])
+        before = source.read_bytes()
+        for json_mode in (False, True):
+            result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source),
+                                     *(["--json"] if json_mode else [])], capture_output=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            if json_mode:
+                self.assertEqual(json.loads(result.stdout)["policy"][0]["status"], "PASS")
+            else:
+                self.assertIn("POLICY P2 PASS", result.stdout)
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source),
+                                 "--output-json", str(source)], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(source.read_bytes(), before)
+        source.write_text(window() + "\n" + receipt("score", 1), encoding="utf-8")
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source), "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        source.write_text("empty", encoding="utf-8")
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source)], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+
+    @unittest.skipUnless(sys.platform == "win32", "PowerShell wrapper is Windows-only")
+    def test_wrapper_copy_first_baseline_selection_and_terminal_codes(self):
+        shell = shutil.which("powershell") or shutil.which("pwsh")
+        self.assertIsNotNone(shell)
+        reports = self.root / "reports"
+        source = Path(self.log([window()], "godot20260910.log")["path"])
+        original_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+        def run(*extra):
+            process = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                      str(TOOLS / "run_live_play_report.ps1"), "-Log", str(source),
+                                      "-ReportRoot", str(reports), *extra], capture_output=True, encoding="utf-8", errors="replace")
+            last = process.stdout.strip().splitlines()[-1]
+            self.assertTrue(last.startswith(f"LIVE_PLAY_REPORT exit={process.returncode} report="), process.stdout + process.stderr)
+            directory = Path(last.split(" report=", 1)[1])
+            self.assertEqual((directory / "godot.log").read_bytes(), source.read_bytes())
+            return process, directory
+        first, first_dir = run("-NoBaseline")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        second, second_dir = run()
+        self.assertEqual(second.returncode, 0)
+        self.assertNotEqual(first_dir, second_dir)
+        self.assertEqual((second_dir / "baseline.log").read_bytes(), source.read_bytes())
+        third, third_dir = run("-Baseline", str(first_dir / "godot.log"))
+        self.assertEqual(third.returncode, 0)
+        self.assertEqual(json.loads((third_dir / "report.json").read_text(encoding="utf-8"))["baseline"]["path"], str((third_dir / "baseline.log").resolve()))
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), original_hash)
+        source.write_text(window(character="smasher"), encoding="utf-8")
+        mismatch, mismatch_dir = run()
+        self.assertEqual(mismatch.returncode, 0)
+        self.assertFalse((mismatch_dir / "baseline.log").exists())
+        source.write_text(window() + "\n" + receipt("score", 1), encoding="utf-8")
+        failed, _ = run("-NoBaseline")
+        self.assertEqual(failed.returncode, 1)
+        source.write_text("malformed", encoding="utf-8")
+        corrupt, _ = run("-NoBaseline")
+        self.assertEqual(corrupt.returncode, 2)
+
+    def test_gate_lockstep_and_loadout_source_contract(self):
+        ci = (REPO / ".github/workflows/godot-ci.yml").read_text(encoding="utf-8")
+        hook = (TOOLS / "run_pre_push_checks.ps1").read_text(encoding="utf-8")
+        for script in ("test_frame_cost_p1.py", "test_analyze_live_play.py"):
+            self.assertEqual(ci.count(script), 1)
+            self.assertEqual(hook.count(script), 1)
+        snapshot = (REPO / "godot/scripts/core/battle_perf_loadout_snapshot.gd").read_text(encoding="utf-8")
+        for field in ("equipped_mythic_ids", "owned_passive_ids", "guardian_summary", "effective_perk_levels"):
+            self.assertIn('"' + field + '"', snapshot)
+        self.assertIn("perks.get_effective_runtime_skill_levels()", snapshot)
+        self.assertNotIn("get_instance(", snapshot)
+        self.assertNotIn("ResourceLoader", snapshot)
+        self.assertEqual(ci.count("res://tests/battle_perf_loadout_entry_smoke.gd"), 1)
+        self.assertEqual(hook.count("res://tests/battle_perf_loadout_entry_smoke.gd"), 1)
+
+
+def verify_reference_logs(directory):
+    """Opt-in local acceptance, separate from the portable synthetic CI suite."""
+    reports = {}
+    timings = {}
+    checks = []
+    baseline = live.read_log(directory / "run8_2029.log")
+    for name in ("run8_2029", "run9a_0218", "run10_hanmiryang", "run8_current"):
+        start = time.perf_counter()
+        log = live.read_log(directory / (name + ".log"))
+        reports[name] = live.analyze(log, POLICY, baseline if name == "run10_hanmiryang" else None)
+        timings[name] = time.perf_counter() - start
+
+    def check(name, actual, expected, tolerance=0):
+        passed = abs(actual - expected) <= tolerance if tolerance else actual == expected
+        checks.append({"check": name, "actual": actual, "expected": expected, "pass": passed})
+
+    for name, expected in {"run8_2029": [(230, 45), (80, 9)],
+                           "run9a_0218": [(145, 10), (73, 3), (45, 22), (108, 11)],
+                           "run10_hanmiryang": [(67, 39), (67, 49)]}.items():
+        for stage, pair in enumerate(expected, 1):
+            row = next(r for r in reports[name]["canonical_by_stage"] if r["stage"] == stage)
+            check(f"{name} canonical S{stage} (windows,doubling)", [row["windows"], row["doubling"]], list(pair))
+    for name, count, doubled in (("run8_2029", 47, 7), ("run9a_0218", 67, 12), ("run10_hanmiryang", 20, 13)):
+        score = reports[name]["score"]
+        check(name + " score (windows,doubling)", [score["windows"], score["doubling"]], [count, doubled])
+    for name, character, scope, count, doubled in (
+            ("run8_2029", "viper", "n100_including_meta_and_score", 93, 37),
+            ("run9a_0218", "viper", "n100_no_score_including_meta", 181, 25),
+            ("run10_hanmiryang", "smasher", "n100_no_score_including_meta", 113, 66)):
+        row = next(r for r in reports[name]["historical_by_character"]
+                   if r["stage"] == 1 and r["character"] == character and r["scope"] == scope)
+        check(name + " historical " + scope, [row["windows"], row["doubling"]], [count, doubled])
+        if name == "run9a_0218":
+            check("run9a historical controller sum us", row["historical_controller_sum_us"], 648.5696132596686, 0.001)
+    check("run9a score threaded positive", reports["run9a_0218"]["prewarm"]["score_threaded_positive"], 0)
+    check("run8_current score threaded positive", reports["run8_current"]["prewarm"]["score_threaded_positive"], 1)
+    check("run8_current P2", reports["run8_current"]["policy"][0]["status"], "FAIL")
+    delta = next(r for r in reports["run10_hanmiryang"]["historical_delta"] if r["stage"] == 1 and r["character"] == "smasher")
+    for label, expected in (("draw.frame.battle_scene", 1381.102448377582),
+                            ("draw.scene.playfield", 839.3180235988202), ("stage1.pillar.hud_scene", 439.9323097345132)):
+        row = next(r for r in delta["labels"] if r["label"] == label)
+        check("historical delta " + label, row["delta_us"], expected, 0.001)
+        check("historical regression flag " + label, row["flag"], "REGRESSION?")
+    # These whole real logs are larger than 5 MB. Retain every timing; no retry selection.
+    for name, elapsed in timings.items():
+        check(name + " under 5 seconds", elapsed < 5, True)
+    code = int(any(not row["pass"] for row in checks))
+    print(json.dumps({"source_snapshots": {name: r["source"] for name, r in reports.items()},
+                      "timings_seconds": timings, "checks": checks, "exit_code": code}, indent=2))
+    print(f"LIVE_PLAY_REFERENCE_CHECK exit={code} checks={len(checks)}")
+    return code
+
+
+if __name__ == "__main__":
+    if "--reference-dir" in sys.argv:
+        sys.exit(verify_reference_logs(Path(sys.argv[sys.argv.index("--reference-dir") + 1])))
+    if "--reverse-fixture" in sys.argv:
+        # Deliberately violate the exact-threshold assertion. This must exit 1.
+        live.DOUBLING_US = 27_777
+        suite = unittest.defaultTestLoader.loadTestsFromName("ReportTests.test_exact_threshold_and_stop_reverse", sys.modules[__name__])
+    else:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(ReportTests)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    code = 0 if result.wasSuccessful() else 1
+    print(f"LIVE_PLAY_REPORT_TESTS exit={code} tests={result.testsRun} failures={len(result.failures)} errors={len(result.errors)}")
+    sys.exit(code)

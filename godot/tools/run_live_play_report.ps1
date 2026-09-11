@@ -1,0 +1,82 @@
+param(
+    [string]$Log = (Join-Path $env:APPDATA 'Godot/app_userdata/pingfighter/logs/godot.log'),
+    [string]$Baseline = '',
+    [string]$ReportRoot = 'D:/tmp/live_play_reports',
+    [switch]$NoBaseline
+)
+$ErrorActionPreference = 'Stop'
+$reportExit = 2
+$reportDirectory = ''
+$reportStartedUtc = [datetime]::UtcNow
+try {
+    if ($NoBaseline -and $Baseline) { throw '-Baseline and -NoBaseline are mutually exclusive' }
+    New-Item -ItemType Directory -Path $ReportRoot -Force | Out-Null
+    $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+    $reportDirectory = Join-Path $ReportRoot $stamp
+    # Create without -Force: a concurrent invocation must never overwrite a report.
+    try { New-Item -ItemType Directory -Path $reportDirectory | Out-Null }
+    catch {
+        if (-not (Test-Path -LiteralPath $reportDirectory -PathType Container)) { throw }
+        $reportDirectory = Join-Path $ReportRoot ($stamp + '_' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $reportDirectory | Out-Null
+    }
+    $snapshot = Join-Path $reportDirectory 'godot.log'
+    $baselineSnapshot = Join-Path $reportDirectory 'baseline.log'
+    # The source may be the active or a rotated Godot log. Copy BEFORE any parsing.
+    # No engine, lane guard, log rotation, source writes or source deletion here.
+    Copy-Item -LiteralPath $Log -Destination $snapshot
+    if ($Baseline) { Copy-Item -LiteralPath $Baseline -Destination $baselineSnapshot }
+    $policySnapshot = Join-Path $reportDirectory 'live_play_policy.json'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'live_play_policy.json') -Destination $policySnapshot
+    $jsonPath = Join-Path $reportDirectory 'report.json'
+    $textPath = Join-Path $reportDirectory 'report.txt'
+    $analyzer = Join-Path $PSScriptRoot 'analyze_live_play.py'
+    $arguments = @('-3', '-B', $analyzer, $snapshot, '--policy', $policySnapshot,
+        '--output-json', $jsonPath, '--output-text', $textPath)
+    if ($Baseline) { $arguments += @('--baseline', $baselineSnapshot) }
+    & py @arguments | Out-Null
+    $reportExit = $LASTEXITCODE
+    if ($reportExit -notin @(0, 1)) { throw "Analyzer could not parse snapshot (exit=$reportExit)" }
+    $current = Get-Content -LiteralPath $jsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $baselineSource = $Baseline
+    if (-not $Baseline -and -not $NoBaseline) {
+        # Compare complete character sets. Multi-character sessions must not silently
+        # choose an unrelated or merely overlapping session. Failed policies are
+        # valid historical evidence too. Only completed, parseable reports qualify.
+        $characterKey = (@($current.identity.characters | Sort-Object) -join '|')
+        $previous = Get-ChildItem -LiteralPath $ReportRoot -Directory |
+            Where-Object { $_.CreationTimeUtc -le $reportStartedUtc -and $_.FullName -ne [IO.Path]::GetFullPath($reportDirectory) -and $_.Name -match '^\d{8}_\d{6}($|_)' } |
+            Sort-Object CreationTimeUtc, Name -Descending
+        foreach ($directory in $previous) {
+            $oldReport = Join-Path $directory.FullName 'report.json'
+            $oldSnapshot = Join-Path $directory.FullName 'godot.log'
+            if (-not (Test-Path -LiteralPath $oldReport) -or -not (Test-Path -LiteralPath $oldSnapshot)) { continue }
+            try { $old = Get-Content -LiteralPath $oldReport -Raw -Encoding UTF8 | ConvertFrom-Json }
+            catch { continue }
+            if ($old.schema -ne 1 -or $old.exit_code -notin @(0, 1)) { continue }
+            if (-not $characterKey -or (@($old.identity.characters | Sort-Object) -join '|') -ne $characterKey) { continue }
+            Copy-Item -LiteralPath $oldSnapshot -Destination $baselineSnapshot
+            if ((Get-FileHash -LiteralPath $baselineSnapshot -Algorithm SHA256).Hash.ToLowerInvariant() -ne $old.source.sha256) {
+                throw "Prior snapshot hash mismatch: $oldSnapshot"
+            }
+            $baselineSource = $oldSnapshot
+            & py @arguments --baseline $baselineSnapshot | Out-Null
+            $reportExit = $LASTEXITCODE
+            if ($reportExit -notin @(0, 1)) { throw "Analyzer could not parse baseline snapshot (exit=$reportExit)" }
+            break
+        }
+    }
+    [ordered]@{ source = [IO.Path]::GetFullPath($Log); snapshot = [IO.Path]::GetFullPath($snapshot);
+        baseline_source = $baselineSource; automatic_baseline = [bool](-not $Baseline -and $baselineSource);
+        copied_before_analysis = $true; exit_code = $reportExit; created_utc = [datetime]::UtcNow.ToString('o') } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $reportDirectory 'snapshot.json') -Encoding UTF8
+    Get-Content -LiteralPath $textPath -Encoding UTF8 | Write-Output
+}
+catch {
+    $reportExit = 2
+    Write-Output "LIVE_PLAY_REPORT_ERROR: $($_.Exception.Message)"
+}
+finally {
+    Write-Output "LIVE_PLAY_REPORT exit=$reportExit report=$reportDirectory"
+}
+exit $reportExit

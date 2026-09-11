@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+"""Read BattlePerf live-log snapshots. Standard library only; all costs are us.
+
+Window averages are averaged without n weighting. Missing observations stay null.
+Residuals subtract window maxima, which need not belong to the same frame; label
+attribution is association within a window, not a causal frame reconstruction.
+"""
+from __future__ import annotations
+
+import argparse
+from bisect import bisect_right
+from collections import defaultdict
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import statistics
+import sys
+
+META_LABELS = (
+    "draw.scene.tower_reward_pick", "draw.scene.tower_fullscreen_map",
+    "physics.update_driver.scoreboard_result", "physics.frame_flow.victory_highlight",
+    "draw.scene.reward_external_modal", "process.frame.stage_transition_loading",
+    "process.frame.intro",
+)
+DOUBLING_US = 27_776
+STOP_US = 60_000
+MIN_N = 100
+SHELL = "process.shell.delta"
+SCORE = "physics.score_event.match_flow.controller"
+CAPTURE = "process.frame.combat_capture"
+RECORD = "physics.score_event.victory_highlight_record"
+PROMOTION = "process.frame.victory_highlight_promotion"
+PREWARM = "process.frame.result_texture_prewarm"
+SAMPLE_RE = re.compile(r"^\[BattlePerf-Samples\]\s+stage=(\d+)\s+char=(\S+)[^|]*\|\s*(.*)$")
+LABEL_RE = re.compile(r"([A-Za-z0-9_.]+)\s+avg=(\d+(?:\.\d+)?)us\s+max=(\d+)us\s+n=(\d+)")
+
+
+class ParseError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Sample:
+    avg: float
+    max: int
+    n: int
+
+
+@dataclass
+class Window:
+    line: int
+    session: int
+    stage: int
+    character: str
+    labels: dict[str, Sample]
+
+    def value(self, label, field="max"):
+        sample = self.labels.get(label)
+        return getattr(sample, field) if sample and sample.n > 0 else None
+
+    def exclusion(self):
+        pf = self.labels.get("00.playfield_frame_total")
+        if pf is None:
+            return "missing_playfield"
+        if pf.n < MIN_N:
+            return "low_n"
+        if any((self.value(label) or 0) > 1000 for label in META_LABELS):
+            return "meta"
+        return None
+
+    def residual(self):
+        values = [self.value(k) for k in (SHELL, "process.shell.total", "physics.shell.total", "draw.shell.total")]
+        return values[0] - sum(values[1:]) if all(v is not None for v in values) else None
+
+
+def mean(values):
+    values = [v for v in values if v is not None]
+    return statistics.fmean(values) if values else None
+
+
+def median(values):
+    values = [v for v in values if v is not None]
+    return statistics.median(values) if values else None
+
+
+def maximum(values):
+    values = [v for v in values if v is not None]
+    return max(values) if values else None
+
+
+def read_log(path):
+    path = Path(path)
+    windows, loadouts, receipts, sessions = [], [], [], []
+    session = 0
+    digest = hashlib.sha256()
+    size = 0
+    with path.open("rb") as stream:
+        for number, raw in enumerate(stream, 1):
+            digest.update(raw)
+            size += len(raw)
+            line = raw.decode("utf-8", errors="replace").strip().lstrip("\ufeff")
+            if line.startswith("Godot Engine "):
+                session += 1
+                sessions.append({"session": session, "line": number, "godot": line, "renderer_device": None})
+            elif re.match(r"^(Vulkan|OpenGL|Direct3D|Metal)\b", line):
+                if not sessions:
+                    sessions.append({"session": session, "line": number, "godot": None, "renderer_device": None})
+                sessions[-1]["renderer_device"] = line
+            elif line.startswith("[BattlePerf-Samples]"):
+                match = SAMPLE_RE.fullmatch(line)
+                if not match:
+                    raise ParseError(f"{path}:{number}: malformed sample header")
+                body = match[3].split(" | ", 1)[0]
+                labels = {}
+                for entry in body.split(";"):
+                    parsed = LABEL_RE.fullmatch(entry.strip())
+                    if not parsed or parsed[1] in labels:
+                        raise ParseError(f"{path}:{number}: malformed or duplicate sample label")
+                    avg = float(parsed[2])
+                    if not math.isfinite(avg):
+                        raise ParseError(f"{path}:{number}: non-finite sample")
+                    labels[parsed[1]] = Sample(avg, int(parsed[3]), int(parsed[4]))
+                windows.append(Window(number, session, int(match[1]), match[2], labels))
+            else:
+                for prefix, target in (("[BattlePerf-Loadout]", loadouts), ("[ResultTexturePrewarm]", receipts)):
+                    if line.startswith(prefix):
+                        try:
+                            payload = json.loads(line[len(prefix):].strip())
+                        except ValueError as exc:
+                            raise ParseError(f"{path}:{number}: malformed {prefix} JSON") from exc
+                        if not isinstance(payload, dict):
+                            raise ParseError(f"{path}:{number}: {prefix} must contain an object")
+                        if target is receipts:
+                            count = payload.get("threaded_requests")
+                            if not isinstance(payload.get("phase"), str) or (count is not None and (type(count) is not int or count < 0)):
+                                raise ParseError(f"{path}:{number}: invalid prewarm receipt")
+                        target.append({"line": number, "session": session, "data": payload})
+                        break
+    if not (windows or sessions or loadouts or receipts):
+        raise ParseError(f"{path}: no recognizable Godot / BattlePerf records")
+    return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size,
+            "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts}
+
+
+def label_summary(windows, label):
+    observations = [w.labels[label] for w in windows if w.value(label) is not None]
+    return {"label": label, "windows": len(observations), "avg_us": mean(s.avg for s in observations),
+            "max_us": maximum(s.max for s in observations)}
+
+
+def doubling(windows):
+    observed = [w for w in windows if w.value(SHELL) is not None]
+    count = sum(w.value(SHELL) >= DOUBLING_US for w in observed)
+    return {"windows": len(windows), "doubling": count if observed else None,
+            "doubling_pct": 100 * count / len(windows) if windows and len(observed) == len(windows) else None,
+            "missing_shell": len(windows) - len(observed),
+            "stop_windows": sum(w.value(SHELL) >= STOP_US for w in observed) if observed else None}
+
+
+def canonical_summary(windows):
+    valid = [w for w in windows if w.exclusion() is None]
+    return {**doubling(valid), "sample_windows": len(windows),
+            "low_n_windows": sum(w.exclusion() == "low_n" for w in windows),
+            "missing_playfield_windows": sum(w.exclusion() == "missing_playfield" for w in windows),
+            "meta_windows": sum(w.exclusion() == "meta" for w in windows),
+            "flow_avg_us": mean(w.value("physics.update_driver.flow_update", "avg") for w in valid),
+            "playfield_avg_us": mean(w.value("draw.scene.playfield", "avg") for w in valid)}
+
+
+def score_summary(windows):
+    scored = [w for w in windows if w.value(SCORE) is not None]
+    children = sorted({k for w in scored for k in w.labels if k.startswith(CAPTURE + ".")})
+    return {**doubling(scored), "lines": [w.line for w in scored],
+            "residual_max_median_us": median(w.residual() for w in scored),
+            "residual_observed_windows": sum(w.residual() is not None for w in scored),
+            "combat_capture": label_summary(scored, CAPTURE),
+            "combat_capture_children": [label_summary(scored, k) for k in children],
+            "victory_highlight_record": label_summary(scored, RECORD),
+            "victory_highlight_promotion": label_summary(scored, PROMOTION)}
+
+
+def warm_label(label):
+    return any(word in label.lower() for word in ("boot", "intro", "prewarm"))
+
+
+def attribution_label(label):
+    return not (label in ("draw.scene.playfield", "draw.scene.pillar") or warm_label(label) or "total" in label or any(token in label for token in
+                ("shell", "frame_controller", "update_driver", "frame_flow", "callback", "battle_scene")))
+
+
+def draw_label(label):
+    return bool(re.match(r"^(draw\.|\d+\.|actors\.|stage\d+\.pillar\.)", label))
+
+
+def winners(windows, draw_only=False):
+    selected = defaultdict(list)
+    unobserved = 0
+    for window in windows:
+        eligible = [(s.max, k) for k, s in window.labels.items()
+                    if s.n > 0 and attribution_label(k) and (not draw_only or draw_label(k))]
+        if not eligible:
+            unobserved += 1
+            continue
+        # Lexical tie break is deterministic; exactly one winner per window.
+        value, key = sorted(eligible, key=lambda pair: (-pair[0], pair[1]))[0]
+        selected[key].append(value)
+    return {"unobserved_windows": unobserved, "labels": sorted(
+        ({"label": k, "windows": len(v), "mean_max_us": mean(v)} for k, v in selected.items()),
+        key=lambda row: (-row["windows"], -row["mean_max_us"], row["label"]))}
+
+
+def max_medians(windows):
+    return {"windows": len(windows), "shell_us": median(w.value(SHELL) for w in windows),
+            "residual_us": median(w.residual() for w in windows),
+            "draw_us": median(w.value("draw.shell.total") for w in windows),
+            "physics_us": median(w.value("physics.shell.total") for w in windows)}
+
+
+def group_windows(windows):
+    groups = defaultdict(list)
+    for window in windows:
+        groups[(window.stage, window.character)].append(window)
+    return groups
+
+
+def historical_windows(windows, exclude_score):
+    """Audit the handoff's older arithmetic; NEVER used by canonical/policy."""
+    return [w for w in windows if "00.playfield_frame_total" in w.labels
+            and w.labels["00.playfield_frame_total"].n >= MIN_N
+            and (not exclude_score or w.value(SCORE) is None)]
+
+
+def historical_summary(windows):
+    rows = []
+    for (stage, character), group in sorted(group_windows(windows).items()):
+        for exclude_score in (False, True):
+            selected = historical_windows(group, exclude_score)
+            labels = [label_summary(selected, k) for k in ("physics.player_control.controller", "physics.ball.controller")]
+            # Historical hand arithmetic diluted present-label avg sums over ALL
+            # selected windows, including windows where the label was absent.
+            # Preserve that diagnostic explicitly, alongside observation coverage.
+            # Entirely absent labels remain null, and this is not a policy input.
+            contributions = [row["avg_us"] * row["windows"] / len(selected)
+                             if row["windows"] and selected else None for row in labels]
+            rows.append({"stage": stage, "character": character,
+                         "scope": "n100_no_score_including_meta" if exclude_score else "n100_including_meta_and_score",
+                         **doubling(selected), "controller_labels": labels,
+                         "historical_controller_sum_us": sum(contributions) if all(v is not None for v in contributions) else None})
+    return rows
+
+
+def attribution(windows):
+    rows = []
+    for (stage, character), group in sorted(group_windows(windows).items()):
+        valid = [w for w in group if w.exclusion() is None and w.value(SHELL) is not None]
+        doubled = [w for w in valid if w.value(SHELL) >= DOUBLING_US]
+        normal = [w for w in valid if w.value(SHELL) < DOUBLING_US]
+        rows.append({"stage": stage, "character": character, "all_labels": winners(doubled),
+                     "draw_labels": winners(doubled, True), "doubling_max_medians": max_medians(doubled),
+                     "normal_max_medians": max_medians(normal)})
+    return rows
+
+
+def receipt_summary(log):
+    receipts = log["receipts"]
+    scores = [r for r in receipts if r["data"].get("phase") == "score"]
+    loading = [r for r in receipts if r["data"].get("phase", "").startswith("loading:")]
+    valid = defaultdict(list)
+    for window in log["windows"]:
+        if window.exclusion() is None:
+            valid[(window.session, window.character, window.stage)].append(window)
+    lines = {key: [w.line for w in rows] for key, rows in valid.items()}
+    first_windows = []
+    for index, receipt in enumerate(loading):
+        phase = receipt["data"]["phase"]
+        parts = phase.split(":")
+        if len(parts) < 3 or not parts[2].isdigit():
+            raise ParseError(f"invalid loading key at line {receipt['line']}: {phase}")
+        key = (receipt["session"], parts[1], int(parts[2]))
+        candidates = valid.get(key, [])
+        pos = bisect_right(lines.get(key, []), receipt["line"])
+        window = candidates[pos] if pos < len(candidates) else None
+        # Never assign a later loading entry's window to an unobserved entry.
+        next_line = loading[index + 1]["line"] if index + 1 < len(loading) else math.inf
+        if window is not None and window.line >= next_line:
+            window = None
+        first_windows.append({"loading_key": phase, "receipt_line": receipt["line"],
+                              "session": receipt["session"], "window_line": window.line if window else None,
+                              "prewarm_max_us": window.value(PREWARM) if window else None})
+    counts = [r["data"].get("threaded_requests") for r in scores]
+    return {"loading_keys": sorted({r["data"]["phase"] for r in loading}),
+            "score_receipts": len(scores), "score_threaded_observed": sum(c is not None for c in counts),
+            "score_threaded_positive": sum(c > 0 for c in counts if c is not None) if any(c is not None for c in counts) else None,
+            "score_threaded_positive_receipts": [r for r in scores if (r["data"].get("threaded_requests") or 0) > 0],
+            "first_valid_windows": first_windows, "receipts": receipts}
+
+
+def baseline_delta(current, baseline, historical=False):
+    select = lambda log: historical_windows(log["windows"], True) if historical else [w for w in log["windows"] if w.exclusion() is None]
+    a = group_windows(select(current))
+    b = group_windows(select(baseline))
+    result = []
+    for key in sorted(a.keys() & b.keys()):
+        labels = {k for w in a[key] for k in w.labels} & {k for w in b[key] for k in w.labels}
+        rows = []
+        for label in labels:
+            if warm_label(label):
+                continue
+            now, old = label_summary(a[key], label), label_summary(b[key], label)
+            if min(now["windows"], old["windows"]) < 50:
+                continue
+            now_avg = now["avg_us"] * now["windows"] / len(a[key]) if historical else now["avg_us"]
+            old_avg = old["avg_us"] * old["windows"] / len(b[key]) if historical else old["avg_us"]
+            delta = now_avg - old_avg
+            rows.append({"label": label, "current_windows": now["windows"], "baseline_windows": old["windows"],
+                         "current_scope_windows": len(a[key]), "baseline_scope_windows": len(b[key]),
+                         "current_avg_us": now_avg, "baseline_avg_us": old_avg,
+                         "delta_us": delta, "flag": "REGRESSION?" if delta >= 300 else ""})
+        result.append({"stage": key[0], "character": key[1],
+                       "labels": sorted(rows, key=lambda r: (-r["delta_us"], r["label"]))})
+    return result
+
+
+def policy_metric(rule, log, report):
+    metric = rule["metric"]
+    if metric == "score_threaded_positive":
+        receipts = report["prewarm"]
+        value = receipts["score_threaded_positive"]
+        # A known violation still fails even when other receipts are missing.
+        if value == 0 and receipts["score_threaded_observed"] != receipts["score_receipts"]:
+            return None
+        return value
+    if metric == "first_prewarm_max_us":
+        values = [r["prewarm_max_us"] for r in report["prewarm"]["first_valid_windows"]]
+        observed = maximum(values)
+        if any(v is None for v in values) and (observed is None or observed < rule["limit"]):
+            return None
+        return observed
+    windows = log["windows"]
+    if rule.get("scope") == "score":
+        windows = [w for w in windows if w.value(SCORE) is not None]
+    else:
+        windows = [w for w in windows if w.exclusion() is None]
+    if "stage" in rule:
+        windows = [w for w in windows if w.stage == rule["stage"]]
+    if "character" in rule:
+        windows = [w for w in windows if w.character == rule["character"]]
+    if metric == "doubling_pct":
+        return doubling(windows)["doubling_pct"]
+    if metric == "prefix_max_us":
+        return maximum(s.max for w in windows for k, s in w.labels.items() if k.startswith(rule["prefix"]) and s.n > 0)
+    if metric == "label_max_us":
+        return maximum(w.value(rule["label"]) for w in windows)
+    if metric == "label_avg_us":
+        return mean(w.value(rule["label"], "avg") for w in windows)
+    if metric == "paired_avg_sum_us":
+        # Both owners must be observed in the SAME window; absent is never zero.
+        return mean(sum(w.value(k, "avg") for k in rule["labels"])
+                    for w in windows if all(w.value(k, "avg") is not None for k in rule["labels"]))
+    raise ParseError(f"unknown policy metric: {metric}")
+
+
+def evaluate_policy(policy, log, report):
+    if not isinstance(policy, dict) or policy.get("schema") != 1 or not policy.get("policies"):
+        raise ParseError("policy must have schema=1 and nonempty policies")
+    result = []
+    for item in policy["policies"]:
+        if not item.get("checks"):
+            raise ParseError("policy checks cannot be empty")
+        checks = []
+        for rule in item["checks"]:
+            if rule.get("scope", "canonical") not in ("canonical", "score"):
+                raise ParseError("invalid policy window scope")
+            op, limit = rule["op"], rule["limit"]
+            if op not in ("<", "<=", "==") or type(limit) not in (int, float) or not math.isfinite(limit):
+                raise ParseError("invalid policy operator/limit")
+            value = policy_metric(rule, log, report)
+            passed = value is not None and {"<": value < limit, "<=": value <= limit, "==": value == limit}[op]
+            checks.append({**rule, "value": value, "status": "UNOBSERVED" if value is None else "PASS" if passed else "FAIL"})
+        states = {c["status"] for c in checks}
+        status = "FAIL" if "FAIL" in states else "UNOBSERVED" if "UNOBSERVED" in states else "PASS"
+        result.append({"id": item["id"], "status": status, "checks": checks})
+    return result
+
+
+def analyze(log, policy, baseline=None):
+    windows = log["windows"]
+    groups = group_windows(windows)
+    stages = defaultdict(list)
+    for window in windows:
+        stages[window.stage].append(window)
+    characters = {w.character for w in windows}
+    stage_ids = set(stages)
+    for entry in log["loadouts"]:
+        character, stage = entry["data"].get("character"), entry["data"].get("stage")
+        if isinstance(character, str) and character:
+            characters.add(character)
+        if type(stage) is int:
+            stage_ids.add(stage)
+    result = {"schema": 1, "source": {k: log[k] for k in ("path", "sha256", "bytes")},
+              "identity": {"sessions": log["sessions"], "characters": sorted(characters),
+                           "stages": sorted(stage_ids), "loadouts": log["loadouts"]},
+              "method": {"minimum_playfield_n": MIN_N, "doubling_us": DOUBLING_US, "meta_max_exclusive_us": 1000,
+                         "meta_labels": list(META_LABELS), "averaging": "unweighted observed-window avg",
+                         "residual": "process.shell.delta max - process.shell.total max - physics.shell.total max - draw.shell.total max; not same-frame timing",
+                         "attribution": "window association; maximum label, lexical tie break; not causality"},
+              "canonical_by_stage": [{"stage": k, **canonical_summary(v)} for k, v in sorted(stages.items())],
+              "canonical_by_character": [{"stage": s, "character": c, **canonical_summary(v)} for (s, c), v in sorted(groups.items())],
+              "score": score_summary(windows), "prewarm": receipt_summary(log), "attribution": attribution(windows),
+              "baseline": None, "delta": [], "historical_delta": [], "historical_by_character": historical_summary(windows)}
+    result["method"]["historical"] = (
+        "Handoff crosscheck only, not canonical or policy: n>=100, meta INCLUDED; with/without score windows. "
+        "Historical controller sum and delta divide present-label avg sums by ALL scope windows (absent labels dilute). "
+        "Entirely absent labels remain UNOBSERVED; observed counts are exposed. Historical delta excludes score windows.")
+    if baseline:
+        result["baseline"] = {k: baseline[k] for k in ("path", "sha256", "bytes")}
+        result["delta"] = baseline_delta(log, baseline)
+        result["historical_delta"] = baseline_delta(log, baseline, historical=True)
+    result["policy"] = evaluate_policy(policy, log, result)
+    result["exit_code"] = int(any(row["status"] == "FAIL" for row in result["policy"]))
+    return result
+
+
+def format_value(value):
+    if value is None:
+        return "UNOBSERVED"
+    if isinstance(value, float):
+        return f"{value:.2f}"
+    return str(value)
+
+
+def table(title, rows, keys):
+    lines = ["", title, " | ".join(keys), " | ".join("---" for _ in keys)]
+    lines.extend(" | ".join(format_value(row.get(k)) for k in keys) for row in rows)
+    if not rows:
+        lines.append("UNOBSERVED")
+    return lines
+
+
+def render_text(report):
+    lines = [f"Live play report: {report['source']['path']}", f"SHA256 {report['source']['sha256']}",
+             "Costs: us. Averages: unweighted observed windows. Missing: UNOBSERVED.",
+             report["method"]["residual"], report["method"]["attribution"]]
+    lines += table("Session identity", report["identity"]["sessions"], ("session", "godot", "renderer_device"))
+    lines.append(f"Characters={report['identity']['characters']} stages={report['identity']['stages']}")
+    lines.append("Loadout entries (all original keys retained):")
+    lines.extend(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in report["identity"]["loadouts"])
+    keys = ("stage", "windows", "doubling", "doubling_pct", "flow_avg_us", "playfield_avg_us", "low_n_windows", "missing_playfield_windows", "meta_windows", "stop_windows", "missing_shell")
+    lines += table("Canonical by stage", report["canonical_by_stage"], keys)
+    lines += table("Canonical by stage / character", report["canonical_by_character"], ("character", *keys))
+    lines.append(report["method"]["historical"])
+    lines += table("Historical handoff crosscheck (NOT canonical / policy)", report["historical_by_character"],
+                   ("stage", "character", "scope", "windows", "doubling", "doubling_pct", "historical_controller_sum_us"))
+    for row in report["historical_by_character"]:
+        lines += table(f"Historical observation coverage S{row['stage']} {row['character']} {row['scope']}", row["controller_labels"],
+                       ("label", "windows", "avg_us"))
+    score = report["score"]
+    lines += table("Score windows (all score-event windows, including meta / n<100)", [score],
+                   ("windows", "doubling", "doubling_pct", "residual_max_median_us", "residual_observed_windows", "missing_shell"))
+    lines += table("Score capture / record / promotion", [score["combat_capture"], *score["combat_capture_children"],
+                   score["victory_highlight_record"], score["victory_highlight_promotion"]], ("label", "windows", "avg_us", "max_us"))
+    prewarm = report["prewarm"]
+    lines += table("Prewarm score receipts", [prewarm], ("score_receipts", "score_threaded_observed", "score_threaded_positive"))
+    lines.append("Loading keys: " + json.dumps(prewarm["loading_keys"]))
+    lines += table("First valid window per loading entry", prewarm["first_valid_windows"],
+                   ("session", "loading_key", "receipt_line", "window_line", "prewarm_max_us"))
+    for row in report["attribution"]:
+        title = f"S{row['stage']} {row['character']}"
+        for category in ("all_labels", "draw_labels"):
+            lines += table(title + " doubling winners: " + category, row[category]["labels"], ("label", "windows", "mean_max_us"))
+            lines.append(f"Unattributed windows: {row[category]['unobserved_windows']}")
+        lines += table(title + " window-max medians", [{"kind": k, **row[k]} for k in ("doubling_max_medians", "normal_max_medians")],
+                       ("kind", "windows", "shell_us", "residual_us", "draw_us", "physics_us"))
+    if report["baseline"]:
+        lines.append("Baseline: " + json.dumps(report["baseline"]))
+    for row in report["delta"]:
+        lines += table(f"S{row['stage']} {row['character']} label delta (current - baseline)", row["labels"],
+                       ("label", "baseline_windows", "current_windows", "baseline_avg_us", "current_avg_us", "delta_us", "flag"))
+    for row in report["historical_delta"]:
+        lines += table(f"Historical handoff delta S{row['stage']} {row['character']} (NOT canonical / policy)", row["labels"],
+                       ("label", "baseline_windows", "current_windows", "baseline_scope_windows", "current_scope_windows",
+                        "baseline_avg_us", "current_avg_us", "delta_us", "flag"))
+    for row in report["policy"]:
+        lines += table(f"POLICY {row['id']} {row['status']}", row["checks"], ("id", "value", "op", "limit", "status"))
+    return "\n".join(lines) + "\n"
+
+
+def default_log():
+    return Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "Godot/app_userdata/pingfighter/logs/godot.log"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log", nargs="?", type=Path, default=default_log())
+    parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("live_play_policy.json"))
+    parser.add_argument("--json", action="store_true", help="print the complete report as JSON")
+    parser.add_argument("--output-json", type=Path, help="also save JSON (must differ from every input)")
+    parser.add_argument("--output-text", type=Path, help="also save text (must differ from every input)")
+    args = parser.parse_args(argv)
+    try:
+        inputs = {p.resolve() for p in (args.log, args.baseline, args.policy) if p}
+        outputs = [p.resolve() for p in (args.output_json, args.output_text) if p]
+        aliases_input = any(dst.exists() and src.exists() and dst.samefile(src) for dst in outputs for src in inputs)
+        if inputs.intersection(outputs) or aliases_input or len(set(outputs)) != len(outputs):
+            raise ParseError("report outputs must be distinct from inputs and each other")
+        policy = json.loads(args.policy.read_text(encoding="utf-8-sig"))
+        report = analyze(read_log(args.log), policy, read_log(args.baseline) if args.baseline else None)
+        encoded = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        rendered = render_text(report)
+        if args.output_json:
+            args.output_json.write_text(encoded, encoding="utf-8")
+        if args.output_text:
+            args.output_text.write_text(rendered, encoding="utf-8")
+        print(encoded if args.json else rendered, end="")
+        return report["exit_code"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"LIVE_PLAY_PARSE_ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main())

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "policies": [
+    {"id": "P2", "checks": [
+      {"id": "score_threaded", "metric": "score_threaded_positive", "op": "==", "limit": 0},
+      {"id": "first_window_prewarm", "metric": "first_prewarm_max_us", "op": "<", "limit": 2000}
+    ]},
+    {"id": "S5", "checks": [
+      {"id": "score_doubling", "metric": "doubling_pct", "scope": "score", "op": "<=", "limit": 30},
+      {"id": "capture_child", "metric": "prefix_max_us", "scope": "score", "prefix": "process.frame.combat_capture.", "op": "<=", "limit": 4000}
+    ]},
+    {"id": "M6", "checks": [
+      {"id": "highlight_record", "metric": "label_max_us", "scope": "score", "label": "physics.score_event.victory_highlight_record", "op": "<", "limit": 1000},
+      {"id": "highlight_promotion", "metric": "label_max_us", "scope": "score", "label": "process.frame.victory_highlight_promotion", "op": "<=", "limit": 2000}
+    ]},
+    {"id": "M7", "checks": [
+      {"id": "viper_s1_doubling", "metric": "doubling_pct", "character": "viper", "stage": 1, "op": "<=", "limit": 20},
+      {"id": "viper_s1_controllers", "metric": "paired_avg_sum_us", "character": "viper", "stage": 1, "labels": ["physics.player_control.controller", "physics.ball.controller"], "op": "<=", "limit": 500}
+    ]},
+    {"id": "M5", "checks": [
+      {"id": "air_strike", "metric": "label_avg_us", "label": "paddle_bounce.post_hit.air_strike", "op": "<=", "limit": 100},
+      {"id": "mythic_total", "metric": "label_avg_us", "label": "physics.items.mythic_total", "op": "<=", "limit": 200}
+    ]}
+  ]
+}
