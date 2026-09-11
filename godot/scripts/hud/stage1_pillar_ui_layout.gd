@@ -1,5 +1,8 @@
 extends RefCounted
 
+const DashBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
+var _dash_body := DashBody.new()
+
 const PLAYER_SKILL_ORB_RADIUS := 24.0
 const PLAYER_SKILL_ORB_GAUGE_GAP := 38.0
 const PLAYER_SKILL_ORB_SOCKET_RADIUS_OVERLAP := 1.0
@@ -58,6 +61,8 @@ func build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary)
 		"left_center": left_center,
 		"right_center": right_center,
 		"boss_right_top_center": boss_right_top_center,
+		# Same target rect consumed by the atlas renderer, including its bezel.
+		"boss_dash_rect": _dash_body.get_state_atlas_draw_rect(boss_right_top_center, PILLAR_ORB_RADIUS_BASE * scale_factor),
 		"orb_radius": PILLAR_ORB_RADIUS_BASE * scale_factor,
 		"mobile_hud_lifted": left_hud_lift > 0.0 or right_hud_lift > 0.0,
 	}

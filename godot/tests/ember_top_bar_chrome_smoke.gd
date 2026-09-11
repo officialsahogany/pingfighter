@@ -12,6 +12,8 @@ const Deuce := preload("res://scripts/hud/scoreboard_top_mini_deuce_renderer.gd"
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
+const FlameCache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
+const PillarLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -63,7 +65,7 @@ func _run() -> void:
 			for side: String in ["player", "boss"]:
 				var row: Dictionary = Row.build_side_layout(box, game.render_scale, game.game_offset, game.game_size, payload, side)
 				check(bool(row.hide_rail), "old rail suppressed")
-				check(absf(row.anchor.y + row.height * 0.40 - float(chrome.groove_center_y)) < 0.001, "socket groove center")
+				check(absf(row.socket_center_y + row.height * 0.20 - (float(chrome.groove_center_y) + float(chrome.groove_height) * 0.44)) < 0.001, "socket bottom inset")
 				var geometry: Dictionary = Row.build_socket_geometry(row)
 				var fallback: Dictionary = row.duplicate()
 				fallback.hide_rail = false
@@ -95,6 +97,7 @@ func _run() -> void:
 	check(Chrome.texture() == null and not absent_context.has("top_bar_currency_rect"), "FALLBACK_TEXTURE legacy route")
 	Loader._texture_cache[Paths.TOP_BAR_CHROME_TEXTURE_PATH] = old
 	_verify_retention()
+	_verify_rev1(hud, fixture)
 	if failures.is_empty():
 		print("EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PASS")
 		print("ember_top_bar_chrome_smoke: ok checks=%d" % checks)
@@ -131,6 +134,55 @@ func _verify_retention() -> void:
 
 func _key(board: Object, stakes: Dictionary) -> Array:
 	return board._build_top_mini_state_key(Vector2(478, 64), Vector2(964, 952), 760.0, 7, 7, false, 1.0, stakes, 0.0, true)
+
+
+func _verify_rev1(hud: Object, fixture: Object) -> void:
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(2560, 1440), Vector2(3440, 1440)]:
+		var game: Dictionary = Layout.new().build_game_layout(size, 760, 750)
+		var context := {"width": 760.0, "height": 750.0}
+		fixture.pillar.prepare_top_bar_currency(context, fixture.registry, game.game_offset, game.game_size)
+		var chrome: Dictionary = Chrome.build_layout(game.game_offset, game.game_size, 760.0, context.top_bar_hud_rects)
+		var orb: Rect2 = PillarLayout.new().build_layout(game.game_offset, game.game_size, context).boss_dash_rect
+		check(context.top_bar_hud_rects.right[0] == orb, "R2 production owner forwards exact boss rect")
+		var before: float = (chrome.right_plaque_rect as Rect2).intersection(orb).get_area()
+		var after: float = before if chrome.right_plaque_visible else 0.0
+		check(before > 0.0, "R2 fixture reproduces old overlap " + str(size))
+		check(after == 0.0, "R2 visible boss overlap must be zero " + str(size))
+		check(chrome.regions.size() == 4 and chrome.left_plaque_visible, "R2 right-only suppression preserves left plaque and rail")
+		for maximum: int in [7, 12]:
+			var payload := {"player_max": maximum, "player_current": maximum, "top_bar_layout": chrome}
+			var row: Dictionary = Row.build_side_layout(chrome.board_rect, game.render_scale, game.game_offset, game.game_size, payload, "player")
+			var quad_height: float = row.height / FlameCache.FLAME_BODY_HEIGHT_RATIO
+			var top: float = row.anchor.y - quad_height * 0.5
+			var bottom: float = row.anchor.y + quad_height * 0.5
+			var groove_top: float = chrome.groove_center_y - chrome.groove_height * 0.5
+			var groove_bottom: float = chrome.groove_center_y + chrome.groove_height * 0.5
+			check(top >= groove_top + chrome.groove_height * 0.04 - 0.001, "R1 quad top inside groove " + str(size))
+			check(bottom <= groove_bottom, "R1 quad bottom inside groove")
+			check(absf(bottom - (row.socket_center_y - row.height * 0.1775)) < 0.001, "R1 quad rests on socket top")
+			var old_height: float = chrome.board_rect.size.y * 0.62
+			var old_top: float = chrome.groove_center_y - old_height * 0.4 - old_height / FlameCache.FLAME_BODY_HEIGHT_RATIO * 0.5
+			print("EMBER_REV1_FLAME size=%s max=%d groove=[%.4f,%.4f] before_top=%.4f after=[%.4f,%.4f]" % [size, maximum, groove_top, groove_bottom, old_top, top, bottom])
+		print("EMBER_REV1_OVERLAP size=%s before=%.4f after=%.4f" % [size, before, after])
+		# Exact touching and 8px-only overlap must also reject the left plaque.
+		context.top_left_hud_rects = [Rect2(chrome.left_plaque_rect.end + Vector2(3, -10), Vector2(5, 5))]
+		fixture.pillar.prepare_top_bar_currency(context, fixture.registry, game.game_offset, game.game_size)
+		check(not context.has("top_bar_currency_rect") and context.top_bar_currency_inside, "R2 left collision selects inside currency")
+		var fallback: Dictionary = fixture.hud_context()
+		fallback.top_bar_currency_inside = context.top_bar_currency_inside
+		check(hud.build_currency_hud_layout(game.game_offset, game.game_size, fallback).gold_rect.position.x > game.game_offset.x, "R2 inside fallback reaches currency renderer")
+	var board := Board.new()
+	var stakes := {"ember_mode": true, "top_bar_hud_rects": {"left": [], "right": []}}
+	var base_key: Array = _key(board, stakes)
+	var plaque: Dictionary = Chrome.build_layout(Vector2(478, 64), Vector2(964, 952))
+	stakes.top_bar_hud_rects.left = [plaque.left_plaque_rect]
+	var left_key: Array = _key(board, stakes)
+	stakes.top_bar_hud_rects.left = []
+	stakes.top_bar_hud_rects.right = [plaque.right_plaque_rect]
+	var right_key: Array = _key(board, stakes)
+	check(base_key != left_key and base_key != right_key and left_key != right_key, "R2 independent left/right retained keys")
+	if failures.is_empty():
+		print("EMBER_REV1_SEALS flame_containment=PASS boss_overlap=PASS left_inside=PASS independent_keys=PASS")
 
 
 func check(condition: bool, message: String) -> void:

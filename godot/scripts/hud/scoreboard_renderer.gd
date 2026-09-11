@@ -136,7 +136,7 @@ func _build_top_mini_state_key(
 	var currency: Dictionary = stakes.get("top_bar_currency_context", {})
 	var chrome_ready: bool = TopBarChrome.texture() != null
 	var legacy_ready: bool = top_mini_renderer != null and top_mini_renderer.has_method("are_legacy_hwangyeok_textures_ready") and bool(top_mini_renderer.are_legacy_hwangyeok_textures_ready())
-	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, gameplay_width) if chrome_ready and bool(stakes.get("ember_mode", false)) else {}
+	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, gameplay_width, stakes.get("top_bar_hud_rects", {})) if chrome_ready and bool(stakes.get("ember_mode", false)) else {}
 	return [
 		game_offset,
 		game_size,
@@ -150,7 +150,7 @@ func _build_top_mini_state_key(
 		sparkle_timer > 0.0,
 		texture_ready,
 		legacy_ready,
-		chrome_ready, bool(chrome.get("plaques_visible", false)),
+		chrome_ready, bool(chrome.get("left_plaque_visible", false)), bool(chrome.get("right_plaque_visible", false)),
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),
 		currency.get("top_bar_currency_divider_x", 0.0),

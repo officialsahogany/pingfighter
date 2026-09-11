@@ -1,0 +1,47 @@
+{
+  "base_head": "2a678799e98dc50c4098c6b406ddafca39928f52",
+  "branch": "codex/ember-top-bar-chrome-20260911",
+  "candidate_only": true,
+  "scope_gd_scripts": 11,
+  "positive_smokes": {
+    "pass": 7,
+    "fail": 0,
+    "exit": 0
+  },
+  "negative_legs": {
+    "collision_exit": 1,
+    "collision_failures": 13,
+    "flame_exit": 1,
+    "flame_failures": 252
+  },
+  "reverse_restore_hashes": {
+    "scripts/hud/ember_top_mini_row_renderer.gd": "7CADFF61F97CF570B0F264A531F18F2FE674F3C45EDC8279352921CA8F3F792B",
+    "scripts/hud/ember_top_bar_chrome.gd": "9B144C2A6FB4F16D62DD06921CAE6B848647A13E8B24B7B934F6DCB878BC5FE4"
+  },
+  "qa": {
+    "resolutions": [
+      "1920x1080",
+      "2560x1440",
+      "3440x1440"
+    ],
+    "captures": 21,
+    "engine_and_wrapper_exit": 0,
+    "final_log_prefix": "ember_rev1_qa_terminal_",
+    "leaks": 0,
+    "player_top_row_is_qa_fixture": true
+  },
+  "pixel_profiles": 12,
+  "flame_pixels_above_border": 0,
+  "flame_pixels_above_groove": 0,
+  "visible_plaque_boss_overlap": 0,
+  "inventory": {
+    "tests": 464,
+    "missing": 6,
+    "allowed": 6,
+    "new": 0,
+    "stale": 0,
+    "errors": 0
+  },
+  "nightly_run": false,
+  "unrelated_materialized_assets_equal_HEAD": 100
+}

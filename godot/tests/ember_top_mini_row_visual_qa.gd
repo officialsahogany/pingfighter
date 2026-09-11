@@ -18,6 +18,12 @@ const Dash := preload("res://scripts/hud/pillar_dash_orb_renderer.gd")
 const OrbDrawer := preload("res://scripts/hud/pillar_orb_drawer.gd")
 const Chrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 const StageBackground := preload("res://scripts/stages/stage1/stage1_pillar_background.gd")
+const StatusContext := preload("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
+const SkillOrbs := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
+const SkillCards := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd")
+const SkillCooldown := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_cooldown_state.gd")
+const PLAYER_QA_ICON_PATHS := ["res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
+	"res://assets/sprites/skills/viper_blade_rush_skill_orb.png", "res://assets/sprites/skills/viper_marshal_kick_skill_orb.png"]
 
 class RoundStub:
 	extends RefCounted
@@ -49,6 +55,15 @@ class QaCanvas:
 	var stage_background: Object = null
 	var show_hud := true
 	var currency_context: Dictionary = {}
+	var rev1 := false
+	var skills := SkillOrbs.new()
+	var skill_cards := SkillCards.new()
+	var skill_cooldown := SkillCooldown.new()
+	var skill_card_context: Dictionary = {}
+	var boss_context: Dictionary = {}
+	var hud_rects: Dictionary = {}
+	var player_top_skill_rects: Array[Rect2] = []
+	var player_top_skill_icons: Array[Texture2D] = []
 	func _draw() -> void:
 		var offset: Vector2 = layout.game_offset
 		var size: Vector2 = layout.game_size
@@ -65,6 +80,14 @@ class QaCanvas:
 			{"pillar_drawer": orb_drawer, "gauge_value": 300.0, "gauge_max": 500.0, "pillar_hud_static_lod": true})
 		dash.draw(self, offset + Vector2(695, 660) * sf, radius, 1.0, sf,
 			{"pillar_drawer": orb_drawer, "tokens": 2, "max_tokens": 3, "pillar_hud_static_lod": true})
+		if rev1:
+			var pillar: Dictionary = hud.layout_helper.build_layout(offset, size, {"height": 750.0})
+			dash.draw(self, pillar.boss_right_top_center, pillar.orb_radius, 0.0, sf, boss_context)
+			var skill_context: Dictionary = hud.layout_helper.build_skill_orb_context({"skill_config_snapshot": {"max_slots": 5}, "pillar_hud_static_lod": true}, orb_drawer)
+			skills.draw(self, pillar.left_center, pillar.orb_radius, 0.0, sf, skill_context)
+			skill_cards.draw(self, skill_card_context)
+			for index in range(player_top_skill_rects.size()):
+				draw_texture_rect(player_top_skill_icons[index], player_top_skill_rects[index], false)
 		draw_set_transform(offset, 0.0, Vector2.ONE * sf)
 		banner_draws = Presentation.draw_overlay(self, 760.0, 750.0, {},
 			{"ember_run_life_state": fixture.ember, "round_state": round_state})
@@ -72,11 +95,15 @@ class QaCanvas:
 		if not show_hud:
 			return
 		currency_context = {"width": 760.0, "height": 750.0}
+		if rev1:
+			# QA-only upper player row: drawing and collision consume identical rects.
+			currency_context["top_left_hud_rects"] = player_top_skill_rects
 		if show_currency:
 			fixture.pillar.prepare_top_bar_currency(currency_context, fixture.registry, offset, size)
+			hud_rects = currency_context.get("top_bar_hud_rects", {})
 		mini.draw(self, currency_context, fixture.registry, {}, offset, size, 0.0)
 		if show_currency:
-			fixture.pillar._draw_gold_hud(self, {"height": 750.0}, fixture.registry, offset, size)
+			fixture.pillar._draw_gold_hud(self, currency_context, fixture.registry, offset, size)
 
 
 func _init() -> void:
@@ -90,6 +117,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var size := Vector2(root.size)
+	var rev1: bool = OS.get_environment("EMBER_CHROME_REV1_QA") == "1"
 	root.content_scale_size = Vector2i(size)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	Cache.prewarm()
@@ -102,6 +130,19 @@ func _run() -> void:
 			push_error("Required mini-board texture missing: " + path)
 			quit(1)
 			return
+	if rev1 and Loader.load_imported_texture(Paths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH) == null:
+		push_error("Rev1 QA requires the production boss orb atlas")
+		quit(1)
+		return
+	var player_icons: Array[Texture2D] = []
+	if rev1:
+		for icon_path: String in PLAYER_QA_ICON_PATHS:
+			var icon: Texture2D = Loader.load_texture(icon_path)
+			if icon == null:
+				push_error("Rev1 QA player skill icon missing: " + icon_path)
+				quit(1)
+				return
+			player_icons.append(icon)
 	var output: String = OS.get_environment("EMBER_HUD_QA_OUTPUT")
 	if output.is_empty():
 		output = ProjectSettings.globalize_path("res://../docs/qa_evidence/ember_top_hud_consolidation_20260911/after/captures")
@@ -110,14 +151,31 @@ func _run() -> void:
 	var fallback_baseline: Image = null
 	var chrome_texture: Texture2D = Chrome.texture()
 	var stage_background := StageBackground.new()
-	stage_background.prewarm_assets(size, Layout.new().build_game_layout(size, 760.0, 750.0).game_offset, Layout.new().build_game_layout(size, 760.0, 750.0).game_size)
+	var background_game: Dictionary = Layout.new().build_game_layout(size, 760.0, 750.0)
+	var background_ready := false
+	# This owner uses threaded texture steps. Yield between polls just like the
+	# production loading driver; a tight loop exhausts its poll budget early.
+	for attempt in range(600):
+		if stage_background.prewarm_assets_step(size, background_game.game_offset, background_game.game_size):
+			background_ready = true
+			break
+		await process_frame
+	if not background_ready:
+		push_error("QA background prewarm did not complete")
+		quit(1)
+		return
 	if stage_background.hanji_texture == null:
 		push_error("Actual Dalji pillar background is required")
 		quit(1)
 		return
 	var captured := 0
 	var measurements: Dictionary = {}
-	for case_name: String in ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "fallback_reference", "fallback_missing"]:
+	var cases: Array = ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "fallback_reference", "fallback_missing"]
+	if rev1:
+		# The actual pillar background has time-driven layers. Static retained-row
+		# equality remains covered by the original flat-background QA and smoke.
+		cases = ["row_off", "static_7_7", "compressed_8", "deduction", "unlit_7", "unlit_12", "left_skill_collision"]
+	for case_name: String in cases:
 		Loader._texture_cache[Paths.TOP_BAR_CHROME_TEXTURE_PATH] = chrome_texture
 		if case_name.begins_with("fallback_"):
 			Loader._texture_cache.erase(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
@@ -126,7 +184,11 @@ func _run() -> void:
 		fixture.ember.last_event = {}
 		var canvas := QaCanvas.new()
 		canvas.fixture = fixture
+		canvas.rev1 = rev1
 		canvas.show_currency = case_name in ["currency", "stage_currency", "fallback_reference", "fallback_missing"]
+		if rev1:
+			canvas.show_currency = true
+			canvas.stage_background = stage_background
 		if case_name.begins_with("stage_"):
 			canvas.stage_background = stage_background
 			canvas.show_hud = case_name != "stage_off"
@@ -136,13 +198,33 @@ func _run() -> void:
 		fixture.registry.entries.stage1_pillar_ui_renderer = canvas.hud
 		canvas.layout = Layout.new().build_game_layout(size, 760.0, 750.0)
 		canvas.view_size = size
+		if rev1:
+			fixture.registry.entries.smasher_skill_orb_renderer = canvas.skills
+			fixture.registry.entries.stage1_dalji_boss_skill_hud_renderer = canvas.skill_cards
+			fixture.registry.entries.stage1_dalji_boss_skill_cooldown_state = canvas.skill_cooldown
+			canvas.skill_card_context = canvas.skill_cooldown.get_hud_context()
+			canvas.skill_card_context.merge({"current_stage": 1, "view_size": size, "game_offset": canvas.layout.game_offset,
+				"game_size": canvas.layout.game_size, "time_seconds": 0.0}, true)
+			canvas.skill_cards.prewarm_assets()
+			canvas.boss_context = StatusContext.new().build_boss_dash_orb_context({"dash_orb_state_atlas_texture": Loader.get_cached_texture(Paths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH), "pillar_hud_static_lod": true}, canvas.orb_drawer)
+			var pillar: Dictionary = canvas.hud.layout_helper.build_layout(canvas.layout.game_offset, canvas.layout.game_size, {"height": 750.0})
+			canvas.dash.prewarm_caches(pillar.orb_radius, canvas.boss_context)
+			canvas.player_top_skill_icons = player_icons
+			var plaque: Dictionary = Chrome.build_layout(canvas.layout.game_offset, canvas.layout.game_size)
+			var icon_size: float = 40.0 * canvas.layout.render_scale
+			for index in range(player_icons.size()):
+				var icon_y: float = plaque.board_rect.position.y + 4.0 if case_name == "left_skill_collision" else canvas.layout.game_offset.y + 10.0 * canvas.layout.render_scale
+				canvas.player_top_skill_rects.append(Rect2(plaque.left_plaque_rect.position.x + index * icon_size * 1.15, icon_y, icon_size, icon_size))
 		if case_name == "row_off":
 			canvas.mini = MutedMini.new()
-		if case_name in ["compressed_12", "compressed_8"]:
+		if case_name in ["compressed_12", "compressed_8", "unlit_12"]:
 			fixture.ember.player_max = 12
 			fixture.ember.player_current = 12 if case_name == "compressed_12" else 8
 			fixture.ember.boss_max = 12
 			fixture.ember.boss_current = 12
+		if case_name.begins_with("unlit_"):
+			fixture.ember.player_current = 0
+			fixture.ember.boss_current = 0
 		if case_name == "partial_4_7":
 			fixture.ember.player_current = 4
 		if case_name in ["zero_hold", "zero_settled"]:
@@ -219,7 +301,13 @@ func _run() -> void:
 				quit(1)
 				return
 		var payload: Dictionary = Presentation.get_row_payload(fixture.ember)
-		measurements[case_name] = _measurement_regions(canvas.layout, payload)
+		measurements[case_name] = _measurement_regions(canvas.layout, payload, canvas.hud_rects)
+		if case_name == "left_skill_collision":
+			if bool(measurements[case_name].left_plaque_visible) or not bool(canvas.currency_context.get("top_bar_currency_inside", false)):
+				push_error("Rev1 visible player skill row must suppress left plaque and force inside currency")
+				quit(1)
+				return
+			print("EMBER_REV1_LEFT_PIXELS row_icons=3 same_draw_rects=true left_plaque=false currency=inside")
 		measurements[case_name]["currency_context"] = str(canvas.currency_context)
 		print("EMBER_TOP_CAPTURE case=%s size=%s draw=%d banner=%d redraw=%d envelope=%s path=%s" %
 			[case_name, img.get_size(), row_draws, canvas.banner_draws, host.redraw_request_count, payload.get("envelope", {}), path])
@@ -236,18 +324,32 @@ func _run() -> void:
 func _finish() -> void:
 	# Release _run's local resource graph before asking the engine to quit.
 	Presentation.clear(0)
+	Loader.clear_caches()
+	# Short QA scenes can finish while a detached background prewarm request is
+	# still decoding. Collect its terminal result, as the live frame driver does.
+	for attempt in range(600):
+		Loader.poll_detached_threaded_texture_results()
+		if Loader._detached_threaded_texture_paths.is_empty():
+			break
+		await process_frame
+	if not Loader._detached_threaded_texture_paths.is_empty():
+		push_error("QA shutdown left detached texture requests")
+		call_deferred("quit", 1)
+		return
+	print("EMBER_REV1_QA_TEARDOWN detached_texture_requests=0")
 	for frame in range(3):
 		await process_frame
-	quit(0)
+	# Let this coroutine release its final continuation before shutdown too.
+	call_deferred("quit", 0)
 
 
-func _measurement_regions(game: Dictionary, payload: Dictionary) -> Dictionary:
+func _measurement_regions(game: Dictionary, payload: Dictionary, hud_rects: Dictionary = {}) -> Dictionary:
 	var offset: Vector2 = game.game_offset
 	var size: Vector2 = game.game_size
 	var scale: float = size.x / 760.0
 	var height: float = minf(maxf(30.0, floorf(41.0 * scale)), offset.y * 0.86)
 	var box := Rect2(offset.x + (size.x - height * 3.585) * 0.5, maxf(2.0, (offset.y - height) * 0.5), height * 3.585, height)
-	var chrome: Dictionary = Chrome.build_layout(offset, size) if Chrome.texture() != null else {}
+	var chrome: Dictionary = Chrome.build_layout(offset, size, 760.0, hud_rects) if Chrome.texture() != null else {}
 	if not chrome.is_empty():
 		box = chrome.board_rect
 		payload = payload.duplicate()
@@ -259,6 +361,11 @@ func _measurement_regions(game: Dictionary, payload: Dictionary) -> Dictionary:
 		result["groove_center_y"] = chrome.groove_center_y
 		result["groove_height"] = chrome.groove_height
 		result["plaque_count"] = chrome.plaque_count
+		result["left_plaque_visible"] = chrome.left_plaque_visible
+		result["right_plaque_visible"] = chrome.right_plaque_visible
+		result["left_plaque_rect"] = _rect_array(chrome.left_plaque_rect)
+		result["right_plaque_rect"] = _rect_array(chrome.right_plaque_rect)
+		result["boss_orb_rect"] = _rect_array(hud_rects.get("right", [Rect2()])[0]) if not hud_rects.get("right", []).is_empty() else []
 	for side: String in ["player", "boss"]:
 		var layout: Dictionary = Row.build_side_layout(box, scale, offset, size, payload, side)
 		var cells: Array = []
@@ -267,7 +374,9 @@ func _measurement_regions(game: Dictionary, payload: Dictionary) -> Dictionary:
 			cells.append([center.x - float(layout.pitch) * 0.42, center.y - float(layout.height) * 0.72,
 				center.x + float(layout.pitch) * 0.42, center.y + float(layout.height) * 0.75])
 		result[side] = {"cells": cells, "current": int(layout.current), "maximum": int(layout.maximum),
-			"slots": int(layout.slots), "icon_slots": int(layout.icon_slots)}
+			"slots": int(layout.slots), "icon_slots": int(layout.icon_slots),
+			"quad_top": layout.anchor.y - layout.height / Cache.FLAME_BODY_HEIGHT_RATIO * 0.5,
+			"quad_bottom": layout.anchor.y + layout.height / Cache.FLAME_BODY_HEIGHT_RATIO * 0.5}
 	return result
 
 

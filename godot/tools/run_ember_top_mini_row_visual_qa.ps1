@@ -3,14 +3,21 @@ param(
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
     [ValidatePattern('^\d{3,5}x\d{3,5}$')]
     [string]$Resolution = "760x750",
-    [string]$BaselineRef = "20470955303b1d24d7de830cbd5b85e140687366"
+    [string]$BaselineRef = "20470955303b1d24d7de830cbd5b85e140687366",
+    [switch]$Rev1,
+    [string]$OutputPath = "",
+    [switch]$VerboseEngine
 )
 
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
+$previousRev1 = $env:EMBER_CHROME_REV1_QA
+$previousOutput = $env:EMBER_HUD_QA_OUTPUT
 try {
+    if ($Rev1) { $env:EMBER_CHROME_REV1_QA = '1' }
+    if ($OutputPath) { $env:EMBER_HUD_QA_OUTPUT = [IO.Path]::GetFullPath($OutputPath) }
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
         -OperationName "Ember top mini row Vulkan visual QA" `
@@ -38,6 +45,8 @@ try {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
+        $verboseArguments = @()
+        if ($VerboseEngine) { $verboseArguments = @('--verbose') }
         $output = & $godot `
             --path $ProjectPath `
             --windowed `
@@ -45,7 +54,7 @@ try {
             --rendering-method mobile `
             --rendering-driver vulkan `
             --log-file $logPath `
-            -s $qaPath 2>&1
+            -s $qaPath @verboseArguments 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -73,6 +82,8 @@ try {
     Write-Host "Ember top mini row Vulkan visual QA passed ($Resolution)."
 }
 finally {
+    $env:EMBER_CHROME_REV1_QA = $previousRev1
+    $env:EMBER_HUD_QA_OUTPUT = $previousOutput
     if ($null -ne $originalQaPriority) { [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = $originalQaPriority }
     Restore-GodotValidationPriority -Context $validationPriorityContext
 }

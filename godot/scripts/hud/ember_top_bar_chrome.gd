@@ -15,7 +15,7 @@ static func texture() -> Texture2D:
 	return Loader.get_cached_texture(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
 
 
-static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float = 760.0) -> Dictionary:
+static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float = 760.0, hud_rects: Dictionary = {}) -> Dictionary:
 	if offset.y < 20.0:
 		return {}
 	var height: float = minf(maxf(30.0, floorf(41.0 * size.x / gameplay_width)), offset.y * 0.92 * 142.0 / 174.0)
@@ -24,7 +24,11 @@ static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float =
 	var plaques: bool = offset.x >= 516.0 * scale + 16.0
 	var left_origin := Vector2(offset.x - 515.0 * scale, board.position.y)
 	var right_origin := Vector2(offset.x + size.x, board.position.y)
-	var well := Rect2(left_origin + Vector2(33, 17) * scale, PLAQUE_WELL.size * scale) if plaques else Rect2()
+	var left_rect := Rect2(left_origin + Vector2(0, -16) * scale, Vector2(565, 158) * scale)
+	var right_rect := Rect2(right_origin + Vector2(-50, -16) * scale, Vector2(566, 158) * scale)
+	var left_visible: bool = plaques and not _intersects_hud(left_rect, hud_rects.get("left", []))
+	var right_visible: bool = plaques and not _intersects_hud(right_rect, hud_rects.get("right", []))
+	var well := Rect2(left_origin + Vector2(33, 17) * scale, PLAQUE_WELL.size * scale) if left_visible else Rect2()
 	var windows: Array[Rect2] = []
 	for source: Rect2 in WINDOWS:
 		windows.append(Rect2(board.position + (source.position - BOARD_SOURCE.position) * scale, source.size * scale))
@@ -36,14 +40,25 @@ static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float =
 		{"source": Rect2(1317, 26, 1, 142), "rect": Rect2(board.end.x, board.position.y, offset.x + size.x - board.end.x, height)},
 		{"source": board_slice, "rect": Rect2(board.position + (board_slice.position - BOARD_SOURCE.position) * scale, board_slice.size * scale)},
 	]
-	if plaques:
-		regions.append({"source": Rect2(10, 10, 565, 158), "rect": Rect2(left_origin + Vector2(0, -16) * scale, Vector2(565, 158) * scale)})
-		regions.append({"source": Rect2(1410, 10, 566, 158), "rect": Rect2(right_origin + Vector2(-50, -16) * scale, Vector2(566, 158) * scale)})
+	if left_visible:
+		regions.append({"source": Rect2(10, 10, 565, 158), "rect": left_rect})
+	if right_visible:
+		regions.append({"source": Rect2(1410, 10, 566, 158), "rect": right_rect})
 	return {"board_rect": board, "windows": windows, "regions": regions,
-		"plaques_visible": plaques, "plaque_count": 2 if plaques else 0,
+		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
+		"plaque_count": int(left_visible) + int(right_visible),
+		"left_plaque_rect": left_rect, "right_plaque_rect": right_rect,
+		"left_plaque_blocked": plaques and not left_visible,
 		"currency_rect": well, "currency_divider_x": left_origin.x + 251.0 * scale,
 		"groove_center_y": board.position.y + 70.5 * scale,
 		"groove_height": 101.0 * scale, "scale": scale}
+
+
+static func _intersects_hud(plaque: Rect2, rects: Array) -> bool:
+	for rect: Rect2 in rects:
+		if rect.has_area() and plaque.grow(8.0).intersects(rect):
+			return true
+	return false
 
 
 static func draw(canvas: Object, layout: Dictionary, atlas: Texture2D) -> int:

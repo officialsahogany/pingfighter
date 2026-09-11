@@ -63,16 +63,23 @@ static func build_side_layout(
 	pitch *= fit
 	gap *= fit
 	var chrome: Dictionary = payload.get("top_bar_layout", {})
+	var height: float = box_rect.size.y * 0.62 * fit
+	var socket_center_y: float = anchor.y + height * 0.40
 	if not chrome.is_empty():
-		# Socket center is anchor.y + height * 0.40. One shared anchor moves
-		# both sockets and flames; the flame body rises above the groove.
-		anchor.y = float(chrome.groove_center_y) - box_rect.size.y * 0.62 * fit * 0.40
+		# Quad + socket occupy the groove, leaving 4% above and 6% below.
+		# Socket geometry spans [-0.1775, +0.20] * icon height.
+		var groove_height: float = chrome.groove_height
+		var socket_bottom: float = float(chrome.groove_center_y) + groove_height * 0.44
+		height = groove_height * 0.90 / (1.0 / TextureCache.FLAME_BODY_HEIGHT_RATIO + 0.3775) * fit
+		socket_center_y = socket_bottom - height * 0.20
+		anchor.y = socket_center_y - height * 0.1775 - height / TextureCache.FLAME_BODY_HEIGHT_RATIO * 0.5
 	return {
 		"hide_rail": not chrome.is_empty(),
+		"socket_center_y": socket_center_y,
 		"maximum": maximum, "current": current, "slots": slots,
 		"icon_slots": maximum,
 		"anchor": anchor + Vector2(direction * gap, 0.0), "direction": direction,
-		"pitch": pitch, "height": box_rect.size.y * 0.62 * fit,
+		"pitch": pitch, "height": height,
 	}
 
 
@@ -197,7 +204,7 @@ static func build_socket_geometry(layout: Dictionary) -> Dictionary:
 		_append_plate(geometry, cap_center - Vector2(0, height * 0.06), 0.0, height * 0.22, height * 0.12, SOCKET_RIM, SOCKET_RIM)
 		_append_plate(geometry, cap_center + Vector2(0, height * 0.06), height * 0.22, 0.0, height * 0.12, SOCKET_RIM, SOCKET_BODY)
 	for slot in range(slots):
-		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, height * 0.40)
+		var center := Vector2(anchor.x + direction * (slot + 0.5) * pitch, float(layout.get("socket_center_y", anchor.y + height * 0.40)))
 		_append_plate(geometry, center + Vector2(0, height * 0.10), pitch * 0.56, pitch * 0.70, height * 0.20, SOCKET_BODY, SOCKET_SHADOW)
 		_append_plate(geometry, center, pitch * 0.78, pitch * 0.50, height * 0.30, SOCKET_RIM, SOCKET_BODY)
 		_append_plate(geometry, center - Vector2(0, height * 0.13), pitch * 0.82, pitch * 0.76, height * 0.09, SOCKET_RIM, SOCKET_BODY)

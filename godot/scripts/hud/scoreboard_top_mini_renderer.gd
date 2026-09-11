@@ -78,13 +78,13 @@ func draw(
 
 	var chrome: Dictionary = {}
 	if bool(stakes.get("ember_mode", false)) and TopBar.texture() != null:
-		chrome = TopBar.build_layout(game_offset, game_size, gameplay_width)
+		chrome = TopBar.build_layout(game_offset, game_size, gameplay_width, stakes.get("top_bar_hud_rects", {}))
 		box_rect = chrome.board_rect
 		stakes = stakes.duplicate()
 		stakes["top_bar_layout"] = chrome
 		last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
-		if bool(chrome.plaques_visible) and currency_renderer != null:
+		if bool(chrome.left_plaque_visible) and currency_renderer != null:
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 	if bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})

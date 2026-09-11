@@ -30,6 +30,7 @@ func draw(
 	var stakes: Dictionary = _build_stakes(score_state, ember)
 	if scoreboard_state != null and scoreboard_state.has_method("sync_ember_victory_fx"):
 		scoreboard_state.sync_ember_victory_fx(canvas, game_offset, game_size)
+	stakes["top_bar_hud_rects"] = context.get("top_bar_hud_rects", {})
 	if context.has("top_bar_currency_rect"):
 		stakes["top_bar_currency_context"] = context.get("top_bar_currency_context", {})
 		stakes["top_bar_currency_renderer"] = context.get("top_bar_currency_renderer", null)

@@ -33,6 +33,15 @@ The pillar scene drawer prepares the same currency context and keeps the old
 immediate path when the atlas, plaque space or mini presentation is absent.
 Only the flat rail columns stretch. No combat or run-life owner changes.
 
+Batch 5 rev1 constrains the full flame quad and socket to the measured groove
+(4% upper / 6% lower clearance). Pillar layout supplies the boss atlas footprint
+through the same `pillar_dash_orb_body_renderer.get_state_atlas_draw_rect` used
+to draw it. Existing currency, player skill-cluster and Stage 1 skill-card layout
+owners supply left-side exclusions. The scene drawer passes these screen rects
+through stakes; chrome rejects each plaque independently with an 8px guard.
+Left rejection forces the existing currency renderer inside the playfield.
+Both visibility bits participate independently in retained invalidation.
+
 The persistent Ember rows live inside the top-mini retained scoreboard host.
 `ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down
 counts and the playfield banner; `ember_top_mini_row_renderer.gd` only draws the

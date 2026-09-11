@@ -1,0 +1,26 @@
+QA_PRIORITY=BelowNormal
+EMBER_PRE_B_REFERENCE 20470955303b1d24d7de830cbd5b85e140687366 files=4 dependency-path-redirection-only
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+EMBER_TOP_CAPTURE case=row_off size=(2560, 1440) draw=0 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1.0,
+"intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:\codex_tmp\bosspong_ember_to
+p_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/row_off_2560x1440.png
+EMBER_TOP_CAPTURE case=static_7_7 size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1
+.0, "intro_elapsed": -1.0, "animating": false, "player_display": 7, "boss_display": 7 } path=D:\codex_tmp\bosspong_embe
+r_top_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/static_7_7_2560x1440.png
+EMBER_TOP_CAPTURE case=compressed_8 size=(2560, 1440) draw=26 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed":
+-1.0, "intro_elapsed": -1.0, "animating": false, "player_display": 8, "boss_display": 12 } path=D:\codex_tmp\bosspong_e
+mber_top_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/compressed_8_2560x1440.png
+EMBER_TOP_CAPTURE case=deduction size=(2560, 1440) draw=22 banner=0 redraw=3 envelope={ "strength": 1.0, "elapsed": 366
+.0, "intro_elapsed": -1.0, "animating": true, "player_display": 7, "boss_display": 7 } path=D:\codex_tmp\bosspong_ember
+_top_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/deduction_2560x1440.png
+EMBER_TOP_CAPTURE case=unlit_7 size=(2560, 1440) draw=16 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1.0,
+ "intro_elapsed": -1.0, "animating": false, "player_display": 0, "boss_display": 0 } path=D:\codex_tmp\bosspong_ember_t
+op_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/unlit_7_2560x1440.png
+EMBER_TOP_CAPTURE case=unlit_12 size=(2560, 1440) draw=26 banner=0 redraw=1 envelope={ "strength": 0.0, "elapsed": -1.0
+, "intro_elapsed": -1.0, "animating": false, "player_display": 0, "boss_display": 0 } path=D:\codex_tmp\bosspong_ember_
+top_bar_chrome_20260911\docs\qa_evidence\ember_top_bar_chrome_rev1\final_captures/unlit_12_2560x1440.png
+ember_top_mini_row_visual_qa: ok captures=6 resolution=2560x1440
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)

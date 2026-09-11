@@ -179,17 +179,20 @@ func _draw_state_atlas_cell(
 		return
 	var texture: Texture2D = texture_value
 	var source_rect: Rect2i = source_rect_value
-	var diameter := get_state_atlas_draw_diameter(radius)
-	var target_size := Vector2(diameter, diameter)
 	canvas.draw_texture_rect_region(
 		texture,
-		Rect2(center - target_size * 0.5, target_size),
+		get_state_atlas_draw_rect(center, radius),
 		Rect2(source_rect)
 	)
 
 
 func get_state_atlas_draw_diameter(radius: float) -> float:
 	return maxf(1.0, radius * 2.0 * STATE_ATLAS_DRAW_DIAMETER_RATIO)
+
+
+func get_state_atlas_draw_rect(center: Vector2, radius: float) -> Rect2:
+	var size := Vector2.ONE * get_state_atlas_draw_diameter(radius)
+	return Rect2(center - size * 0.5, size)
 
 
 func _draw_outer_glow(canvas: CanvasItem, center: Vector2, radius: float, frame_width: float, outer_glow: float, glow_color: Color, lod_active: bool) -> void:

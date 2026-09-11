@@ -1,0 +1,1034 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_ember_top_bar_chrome_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/ember_top_bar_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_CHROME_RETAINED calls=121 initial_redraw=1 static_reissue=0 currency_updates=2 args=11
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=7 groove=[16.6831,52.9577] before_top=2.8919 after=[2.8919,41.4529]
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=12 groove=[16.6831,52.9577] before_top=2.8919 after=[2.8919,41.4529]
+EMBER_REV1_OVERLAP size=(1920.0, 1080.0) before=2706.7231 after=0.0000
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[3.6892,55.1039]
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[3.6892,55.1039]
+EMBER_REV1_OVERLAP size=(2560.0, 1440.0) before=4852.8877 after=0.0000
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[3.6892,55.1039]
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[3.6892,55.1039]
+EMBER_REV1_OVERLAP size=(3440.0, 1440.0) before=4852.8799 after=0.0000
+ember_top_bar_chrome_smoke: FAILED checks=1947 failures=252
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket bottom inset
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: socket inside groove
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (1920.0, 1080.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (1920.0, 1080.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (2560.0, 1440.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (2560.0, 1440.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (3440.0, 1440.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad top inside groove (3440.0, 1440.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+ERROR: R1 quad rests on socket top
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_top_bar_chrome_smoke.gd:107)
+
+FAILED: res://tests/ember_top_bar_chrome_smoke.gd
+  res://tests/ember_top_bar_chrome_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/ember_top_bar_chrome_smoke.gd: res://tests/ember_top_bar_chrome_smoke.gd failed with exit code 1

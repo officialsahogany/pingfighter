@@ -60,6 +60,18 @@ var _gold_text_size_cache: Dictionary = {}
 var _sensor_static_layer_cache: Object = PillarOrbStaticLayerCache.new()
 
 
+func build_top_bar_hud_rects(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
+	var layout: Dictionary = layout_helper.build_layout(game_offset, game_size, context)
+	var currency: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
+	var left: Array = [currency.gold_rect, currency.muhon_rect]
+	var skill_renderer: Object = context.get("skill_orb_renderer", null)
+	if skill_renderer != null and skill_renderer.has_method("get_cluster_bounds"):
+		left.append(skill_renderer.get_cluster_bounds(layout.left_center, layout.orb_radius, layout.scale_factor,
+			layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null))))
+	left.append_array(context.get("top_left_hud_rects", []))
+	return {"left": left, "right": [layout.boss_dash_rect] if bool(context.get("boss_dash_visible", true)) else []}
+
+
 func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
 	var renderer: Object = context.get("commando_firearm_selector_renderer", null)
 	if renderer == null or not renderer.has_method("build_panel_state"):
@@ -332,7 +344,7 @@ func build_currency_hud_layout(
 	var gap: float = GOLD_HUD_PILLAR_GAP * scale_factor
 	if not bool(context.get("tower_muhon_hud_visible", false)):
 		var rect_x: float
-		if game_offset.x >= wanted_width + gap + side_margin:
+		if not bool(context.get("top_bar_currency_inside", false)) and game_offset.x >= wanted_width + gap + side_margin:
 			rect_x = game_offset.x - wanted_width - gap
 		else:
 			var max_inside_width: float = max(64.0 * scale_factor, game_size.x - side_margin * 2.0)
@@ -358,7 +370,7 @@ func build_currency_hud_layout(
 	# 좌측 필러에 두 셀을 담을 수 없으면 기존 셀을 플레이필드 안으로 옮긴다.
 	var minimum_scale: float = scale_factor * CURRENCY_HUD_MIN_CONTENT_RATIO
 	var minimum_width: float = _build_currency_hud_item_size(gold_text, minimum_scale).x + _build_currency_hud_item_size(muhon_text, minimum_scale).x + CURRENCY_HUD_PAIR_GAP * minimum_scale
-	var inside: bool = minimum_width > available_width
+	var inside: bool = bool(context.get("top_bar_currency_inside", false)) or minimum_width > available_width
 	if inside:
 		available_width = maxf(0.0, game_size.x - side_margin * 2.0)
 	if total_width > available_width and total_width > 0.0:

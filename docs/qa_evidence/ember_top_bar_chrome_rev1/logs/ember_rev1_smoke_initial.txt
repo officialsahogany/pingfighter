@@ -1,0 +1,25 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_ember_top_bar_chrome_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/ember_top_bar_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_CHROME_RETAINED calls=121 initial_redraw=1 static_reissue=0 currency_updates=2 args=11
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=7 groove=[16.6831,52.9577] before_top=2.8919 after=[18.1341,43.0642]
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=12 groove=[16.6831,52.9577] before_top=2.8919 after=[18.1341,43.0642]
+EMBER_REV1_OVERLAP size=(1920.0, 1080.0) before=2706.7231 after=0.0000
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_OVERLAP size=(2560.0, 1440.0) before=4852.8877 after=0.0000
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_OVERLAP size=(3440.0, 1440.0) before=4852.8799 after=0.0000
+EMBER_REV1_SEALS flame_containment=PASS boss_overlap=PASS left_inside=PASS independent_keys=PASS
+EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PAS
+S
+ember_top_bar_chrome_smoke: ok checks=1947
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

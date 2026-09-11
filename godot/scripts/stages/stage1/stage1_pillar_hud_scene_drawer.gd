@@ -542,6 +542,7 @@ func _draw_gold_hud(
 	var hud_context: Dictionary = {
 		"height": float(context.get("height", 750.0)),
 		"gold_hud_amount": _build_gold_hud_amount(context, registry),
+		"top_bar_currency_inside": bool(context.get("top_bar_currency_inside", false)),
 	}
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	if perf_logger != null and perf_logger.has_method("should_sample_detail") and bool(perf_logger.should_sample_detail()):
@@ -554,23 +555,59 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 	context.erase("top_bar_currency_rect")
 	context.erase("top_bar_currency_context")
 	context.erase("top_bar_currency_renderer")
+	context.erase("top_bar_hud_rects")
+	context.erase("top_bar_currency_inside")
 	if TopBarChrome.texture() == null or game_offset.y < 20.0:
 		return
 	var score: Object = _get_cached_module(registry, "match_score_state")
 	if not EmberScoreDisplay.is_ember_mode(score) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
 		return
-	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)))
 	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
-	if not bool(chrome.get("plaques_visible", false)) or renderer == null:
+	if renderer == null:
 		return
+	var character_type: String = character_runtime.normalize(context.get("selected_character_type", "smasher"))
+	var skill_config: Object = _get_cached_module(registry, character_runtime.get_skill_config_key(character_type))
 	var hud_context: Dictionary = {"height": float(context.get("height", 750.0)),
 		"gold_hud_amount": _build_gold_hud_amount(context, registry),
-		"top_bar_currency_rect": chrome.currency_rect,
-		"top_bar_currency_divider_x": chrome.currency_divider_x}
+		"boss_dash_visible": not bool(context.get("arena_mode_enabled", false)),
+		"top_left_hud_rects": context.get("top_left_hud_rects", []),
+		"selected_character_type": character_type,
+		"skill_config_snapshot": skill_config.get_snapshot() if skill_config != null and skill_config.has_method("get_snapshot") else {},
+		"skill_orb_renderer": _get_cached_module(registry, "smasher_skill_orb_renderer")}
 	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
+	hud_context["top_left_hud_rects"] = _top_bar_left_skill_rects(context, registry, game_offset, game_size)
+	var hud_rects: Dictionary = renderer.build_top_bar_hud_rects(game_offset, game_size, hud_context)
+	context["top_bar_hud_rects"] = hud_rects
+	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)), hud_rects)
+	context["top_bar_currency_inside"] = bool(chrome.get("left_plaque_blocked", false))
+	if not bool(chrome.get("left_plaque_visible", false)):
+		return
+	hud_context["top_bar_currency_rect"] = chrome.currency_rect
+	hud_context["top_bar_currency_divider_x"] = chrome.currency_divider_x
 	context["top_bar_currency_rect"] = chrome.currency_rect
 	context["top_bar_currency_context"] = hud_context
 	context["top_bar_currency_renderer"] = renderer
+
+
+func _top_bar_left_skill_rects(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> Array:
+	var rects: Array = context.get("top_left_hud_rects", []).duplicate()
+	if int(context.get("current_stage", 1)) != 1 or bool(context.get("suppress_boss_skill_hud", false)):
+		return rects
+	var variant: String = _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+	var renderer: Object = _get_cached_module(registry, _get_stage1_boss_skill_hud_key(variant))
+	var cooldown: Object = _get_cached_module(registry, _get_stage1_boss_skill_cooldown_key(variant))
+	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout") or not cooldown.has_method("get_hud_context"):
+		return rects
+	var card_context: Dictionary = context.duplicate()
+	card_context.merge(cooldown.get_hud_context(), true)
+	card_context["view_size"] = context.get("view_size", game_offset * 2.0 + game_size)
+	card_context["game_offset"] = game_offset
+	card_context["game_size"] = game_size
+	var prefix: String = _get_stage1_boss_skill_hud_key(variant).trim_suffix("_renderer")
+	LingpetRailCard.append_entry(card_context, registry, prefix + "_skills", prefix + "_active")
+	# Consume the same card-layout owner used by draw; never rederive its stack.
+	rects.append_array(renderer.build_card_layout(card_context).get("rects", []))
+	return rects
 
 
 func build_commando_firearm_panel_state_for_boss_hud(

@@ -46,6 +46,14 @@
 - `stage1_pillar_ui_renderer.gd`: gold/Muhon fitting within the plaque divider.
 - `ember_top_mini_row_renderer.gd`: suppresses only the old rail plates/caps,
   shares the groove-aligned socket/flame anchor and preserves event envelopes.
+- Rev1: `stage1_pillar_ui_layout.gd` exposes the boss atlas screen footprint from
+  the actual dash-body draw-rect owner. `stage1_pillar_ui_renderer.gd` gathers
+  currency and player skill-cluster rects; the scene drawer also consumes the
+  Stage 1 card renderer's layout. No second orb/card positioning formula.
+- Rev1: chrome gates left/right plaques separately against these rects (+8px),
+  and the retained key carries both bits. A rejected left plaque selects inside
+  currency. The row derives flame height from groove minus socket/clearances,
+  with a shared flame/silhouette/effect anchor and unchanged chrome-free fallback.
 
 ## SW-D short combat hitstop (2026-09-10)
 

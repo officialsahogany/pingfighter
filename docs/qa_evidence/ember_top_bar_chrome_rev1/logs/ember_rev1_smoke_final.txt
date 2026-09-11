@@ -1,0 +1,92 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_ember_top_bar_chrome_20260911\godot
+Smoke count: 7
+Per-test timeout: 300s
+
+==> res://tests/ember_top_bar_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_CHROME_RETAINED calls=121 initial_redraw=1 static_reissue=0 currency_updates=2 args=11
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=7 groove=[16.6831,52.9577] before_top=2.8919 after=[18.1341,43.0642]
+EMBER_REV1_FLAME size=(1920.0, 1080.0) max=12 groove=[16.6831,52.9577] before_top=2.8919 after=[18.1341,43.0642]
+EMBER_REV1_OVERLAP size=(1920.0, 1080.0) before=2706.7231 after=0.0000
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_FLAME size=(2560.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_OVERLAP size=(2560.0, 1440.0) before=4852.8877 after=0.0000
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=7 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_FLAME size=(3440.0, 1440.0) max=12 groove=[22.0775,70.4437] before_top=3.6892 after=[24.0121,57.2522]
+EMBER_REV1_OVERLAP size=(3440.0, 1440.0) before=4852.8799 after=0.0000
+EMBER_REV1_SEALS flame_containment=PASS boss_overlap=PASS left_inside=PASS independent_keys=PASS
+EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PAS
+S
+ember_top_bar_chrome_smoke: ok checks=1947
+
+==> res://tests/ember_top_mini_row_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ROW_STATIC draw=12 lit=7 empty=3 socket_layers=4 chrome_batches=2 pixels_time_invariant=true
+ROW_SLOTS boundaries=10,11,12 slots=maximum outer_text=0
+ROW_PHASE elapsed=100 draw=21
+ROW_PHASE elapsed=400 draw=27
+ROW_PHASE elapsed=650 draw=26
+ROW_PHASE elapsed=950 draw=21
+ROW_PHASE elapsed=1400 draw=21
+ROW_DENSE side=player draw=27 budget=40
+ROW_DENSE side=boss draw=27 budget=40
+ROW_MAXIMUM_PAIR draw=32 budget=40 headroom=8
+ROW_RETAINED static_frames=121 redraw_request_count=1
+ROW_RETAINED animation_redraw_delta=1
+ROW_DUAL_DRIVER cached_null=["round_flow_state"] first_draw=7 starts=1 expired_draw=0
+ROW_DUAL_DRIVER cached_null=["round_flow_state", "ember_run_life_state"] first_draw=7 starts=1 expired_draw=0
+ember_top_mini_row_smoke: ok checks=930
+
+==> res://tests/ember_round_presentation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ember_round_presentation_smoke: 173 checks
+ember_round_presentation_smoke: battle_overlay_usec_before = 0.1
+ember_round_presentation_smoke: battle_overlay_usec_after = 170.2
+ember_round_presentation_smoke: battle_overlay_usec_delta = 170.1
+ember_round_presentation_smoke: map_layer_usec_before = 0.2
+ember_round_presentation_smoke: map_layer_usec_after = 331.0
+ember_round_presentation_smoke: map_layer_usec_delta = 330.9
+ember_round_presentation_smoke: battle_frames = 123
+ember_round_presentation_smoke: map_frames = 123
+ember_round_presentation_smoke: ok
+
+==> res://tests/ember_scoreboard_currency_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_BATCH3_FORWARD values=(7, 3)
+EMBER_BATCH3_FORWARD values=(6, 3)
+EMBER_BATCH3_FORWARD values=(6, 2)
+EMBER_BATCH3_FORWARD values=(7, 2)
+EMBER_BATCH3_FORWARD values=(3, 0)
+EMBER_BATCH3_FORWARD values=(1, 3)
+EMBER_BATCH3_FORWARD values=(3, 1)
+EMBER_BATCH3_FORWARD values=(1, 1)
+EMBER_BATCH3_FORWARD values=(12, 8)
+EMBER_BATCH4_FORWARD hud=two-cells ember_dispatch=0
+EMBER_BATCH3_WIDTH resolution=760x750 surface=overlay number_px=148.035 limit_px=148.035
+EMBER_BATCH3_WIDTH resolution=760x750 surface=mini number_px=27.725 limit_px=35.670
+EMBER_BATCH3_WIDTH resolution=2020x1246 surface=overlay number_px=245.819 limit_px=245.819
+EMBER_BATCH3_WIDTH resolution=2020x1246 surface=mini number_px=46.737 limit_px=60.129
+ember_scoreboard_currency_smoke: ok checks=160
+
+==> res://tests/scoreboard_top_mini_retained_host_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_retained_host_smoke: ok
+
+==> res://tests/scoreboard_top_mini_hwangyeok_restyle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_hwangyeok_restyle_smoke: ok
+
+==> res://tests/scoreboard_top_mini_stakes_director_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_stakes_director_smoke: ok
+
+Smoke summary: PASS=7 FAIL=0 TOTAL=7
+All Godot smoke tests passed.
