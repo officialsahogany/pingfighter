@@ -1,6 +1,10 @@
 extends "res://scripts/core/battle_field_fx_host.gd"
 
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
+const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
+const MuhonVisualGeometry := preload("res://scripts/effects/muhon_visual_geometry.gd")
+# 무혼 보옥 지름(스케일 1 기준). 옛 58px 불꽃과 같은 시각 무게로 맞춘 값.
+const MUHON_ORB_DIAMETER := 46.0
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const LightShader := preload("res://shaders/ember_victory_light.gdshader")
 const FontResource := preload("res://assets/fonts/NanumSquareB.ttf")
@@ -25,8 +29,9 @@ var _controls := PackedVector2Array()
 var _light: ShaderMaterial
 var _tails: GPUParticles2D
 var _flash: Sprite2D
+# 무혼 보옥: 공용 베이크 텍스처(필드 드롭·결과창과 같은 몸체) + 보라 헤일로.
 var _muhon: Sprite2D
-var _muhon_core: Sprite2D
+var _muhon_halo: Sprite2D
 var _number: Label
 var _pop_tween: Tween
 var _target := Vector2.ZERO
@@ -55,6 +60,11 @@ func prewarm(capacity: int = 16) -> bool:
 	var spark := Pieces.get_texture(Pieces.PIECE_SPARK)
 	if flame == null or halo == null or spark == null:
 		return false
+	# 부트 프리웜 전용(멱등). 무혼 몸체는 공용 베이크를 쓰므로 여기서 보장한다.
+	CommonStarpointVisualHost.prewarm_assets()
+	var orb := CommonStarpointVisualHost.peek_orb_texture()
+	if orb == null:
+		return false
 	if _light == null:
 		_light = ShaderMaterial.new()
 		_light.shader = LightShader
@@ -81,14 +91,14 @@ func prewarm(capacity: int = 16) -> bool:
 		_tails.process_material = motion
 		add_child(_tails)
 		_flash = _sprite("ConvergenceFlash", halo, true)
-		_muhon = _sprite("MuhonFlame", flame, false)
-		_muhon.hframes = Pieces.FLAME_FRAMES
-		_muhon.frame = 1
-		_muhon.modulate = Color(0.94, 0.19, 0.035)
-		_muhon_core = _sprite("MuhonFlameCore", flame, false)
-		_muhon_core.hframes = Pieces.FLAME_FRAMES
-		_muhon_core.frame = 1
-		_muhon_core.modulate = Color(1.0, 0.83, 0.28)
+		_muhon_halo = _sprite("MuhonOrbHalo", halo, true)
+		_muhon_halo.modulate = Color(
+			CommonStarpointVisualHost.MUHON_GLOW_COLOR.r,
+			CommonStarpointVisualHost.MUHON_GLOW_COLOR.g,
+			CommonStarpointVisualHost.MUHON_GLOW_COLOR.b,
+			0.55
+		)
+		_muhon = _sprite("MuhonOrb", orb, false)
 		_number = Label.new()
 		_number.name = "MuhonRewardNumber"
 		_number.add_theme_font_override("font", FontResource)
@@ -173,9 +183,11 @@ func _layout_paths() -> void:
 	_number.scale = Vector2.ONE * _scale
 	_flash.position = _target
 	_muhon.position = _target + Vector2(-39, -7) * _scale
-	_muhon.scale = Vector2.ONE * (58.0 * _scale / Pieces.FLAME_CELL)
-	_muhon_core.position = _muhon.position + Vector2(0, 8) * _scale
-	_muhon_core.scale = _muhon.scale * 0.53
+	# 베이크 텍스처 안의 보옥 지름 = BAKE_TEXTURE_SIZE * BAKE_ORB_RADIUS_NORM.
+	var baked_diameter := float(MuhonVisualGeometry.BAKE_TEXTURE_SIZE) * MuhonVisualGeometry.BAKE_ORB_RADIUS_NORM
+	_muhon.scale = Vector2.ONE * (MUHON_ORB_DIAMETER * _scale / baked_diameter)
+	_muhon_halo.position = _muhon.position
+	_muhon_halo.scale = Vector2.ONE * (MUHON_ORB_DIAMETER * 2.6 * _scale / Pieces.HALO_SIZE)
 
 
 func sample(time: float, delta: float) -> void:
@@ -211,7 +223,7 @@ func sample(time: float, delta: float) -> void:
 		_converged = true
 		_number.visible = true
 		_muhon.visible = true
-		_muhon_core.visible = true
+		_muhon_halo.visible = true
 		pop = 0
 		if is_inside_tree():
 			_pop_tween = create_tween()
