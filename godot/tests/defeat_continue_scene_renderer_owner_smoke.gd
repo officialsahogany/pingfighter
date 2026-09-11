@@ -24,7 +24,7 @@ func _verify_source_rect_contract() -> void:
 	var stage1 := DefeatContinueSceneRenderer.get_boss_victory_source_rect(standard, 1, 5)
 	_expect(stage1 == Rect2(Vector2(100.0, 100.0), Vector2(100.0, 100.0)), "stage 1 portal sheet must preserve its 4x2 frame projection")
 	var stage2 := DefeatContinueSceneRenderer.get_boss_victory_source_rect(standard, 2, 9)
-	_expect(stage2 == Rect2(Vector2(100.0, 0.0), Vector2(100.0, 100.0)), "stage 2 portal sheet must use its 4x2 Cheongringwi frame projection")
+	_expect(stage2 == Rect2(Vector2(50.0, 25.0), Vector2(50.0, 25.0)), "stage 2 portal sheet must use its 8x8 alligator-general frame projection")
 	var wrapped := DefeatContinueSceneRenderer.get_boss_victory_source_rect(standard, 1, -1)
 	_expect(wrapped == Rect2(Vector2(300.0, 100.0), Vector2(100.0, 100.0)), "negative frame indices must wrap within the portal sheet")
 

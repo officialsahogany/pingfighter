@@ -101,7 +101,7 @@ func _init() -> void:
 	_expect(stage2_textures.get("boss_attack_sheet", null) is Texture2D, "Stage 2 resources should expose the attack sheet")
 	var sprite_context: Dictionary = EffectsSpriteContextBuilder.new().build_context(stage2_textures, "smasher")
 	_expect(bool(sprite_context.get("boss_has_hit_sprite", false)), "Stage 2 attack sheet should arm boss hit animation")
-	_expect(int(sprite_context.get("boss_hit_frame_count", 0)) == 8, "Stage 2 attack sheet should animate over 8 accepted hit frames")
+	_expect(int(sprite_context.get("boss_hit_frame_count", 0)) == 16, "Stage 2 alligator-general attack sheet should animate over 16 hit frames (4x4)")
 
 	var state: Object = Stage2BossSkillState.new()
 	var audio := FakeAudio.new()

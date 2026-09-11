@@ -5,7 +5,7 @@ const DefeatChanceGemsContinueScreen := preload("res://scripts/core/defeat_chanc
 
 const EXPECTED_BOSS_VICTORY_PATHS := {
 	1: "res://assets/sprites/stage1/dalji/dalji_boss_victory.png",
-	2: "res://assets/sprites/stage2/cheongringwi/stage2_cheongringwi_victory_8f_autosprite_v10_4x2.png",
+	2: "res://assets/sprites/stage2/stage2_boss_victory_hop_autosprite_v1_64f.png",
 	3: "res://assets/sprites/stage3/menhera_boss_victory.png",
 	4: "res://assets/sprites/stage4/stage4_ponk_boss_victory.png",
 	5: "res://assets/sprites/stage5/stage5_hongryun_boss_victory.png",
@@ -67,9 +67,9 @@ func _verify_boss_victory_result_spec(stage_id: int) -> void:
 		return
 
 	if stage_id == 2:
-		_expect(texture.get_size() == Vector2(2048.0, 1024.0), "Stage 2 boss victory sheet should keep the accepted v10 4x2 512px cells")
-		var source_rect: Rect2 = DefeatChanceGemsContinueScreen.new()._get_boss_victory_source_rect(texture, stage_id, 7)
-		_expect(source_rect == Rect2(1536.0, 512.0, 512.0, 512.0), "Stage 2 continue portal slicer should select the last of 8 accepted cells")
+		_expect(texture.get_size() == Vector2(4096.0, 4096.0), "Stage 2 boss victory hop sheet should keep its 8x8 512px cells")
+		var source_rect: Rect2 = DefeatChanceGemsContinueScreen.new()._get_boss_victory_source_rect(texture, stage_id, 9)
+		_expect(source_rect == Rect2(512.0, 512.0, 512.0, 512.0), "Stage 2 continue portal slicer should read the hop sheet as an 8x8 grid")
 	elif stage_id >= 4:
 		_expect(
 			texture.get_size() == Vector2(1536.0, 768.0),

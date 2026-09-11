@@ -2,7 +2,6 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
-const Stage2CheongringwiFrameMetadata := preload("res://scripts/stages/stage2/stage2_cheongringwi_frame_metadata.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
@@ -17,47 +16,46 @@ const QUAKE_STOMP_TEXTURE_PATH := BattleBossSpritePaths.STAGE2_BOSS_QUAKE_STOMP_
 const VICTORY_TEXTURE_PATH := BattleBossSpritePaths.STAGE2_BOSS_VICTORY_PATH
 const DEFEAT_TEXTURE_PATH := BattleBossSpritePaths.STAGE2_BOSS_DEFEAT_PATH
 const GROUND_SHADOW_SEGMENTS := 18
-const SPEED_DEFENSE_DRAW_SIZE := Vector2(160.0, 104.0)
-const SPEED_DEFENSE_CENTER_OFFSET := Vector2(0.0, 14.0)
+const SPEED_DEFENSE_DRAW_SIZE := Vector2(116.0, 142.0)
 const WALK_LEFT_SHEET_COLS := 4
-const WALK_LEFT_SHEET_ROWS := 2
+const WALK_LEFT_SHEET_ROWS := 4
 const WALK_LEFT_FRAME_COUNT := WALK_LEFT_SHEET_COLS * WALK_LEFT_SHEET_ROWS
 const WALK_LEFT_FRAME_INTERVAL_MS := 70.0
 const WALK_RIGHT_SHEET_COLS := 4
-const WALK_RIGHT_SHEET_ROWS := 2
+const WALK_RIGHT_SHEET_ROWS := 4
 const WALK_RIGHT_FRAME_COUNT := WALK_RIGHT_SHEET_COLS * WALK_RIGHT_SHEET_ROWS
 const WALK_RIGHT_FRAME_INTERVAL_MS := 70.0
-const WALK_DRAW_SIZE := Vector2(160.0, 104.0)
-const WALK_CENTER_OFFSET := Vector2(0.0, 14.0)
+const WALK_DRAW_SIZE := Vector2(150.0, 150.0)
+const WALK_CENTER_OFFSET := Vector2(0.0, -4.0)
 const ATTACK_SHEET_COLS := 4
-const ATTACK_SHEET_ROWS := 2
+const ATTACK_SHEET_ROWS := 4
 const ATTACK_FRAME_COUNT := ATTACK_SHEET_COLS * ATTACK_SHEET_ROWS
-const ATTACK_DRAW_SIZE := Vector2(160.0, 104.0)
-const ATTACK_CENTER_OFFSET := Vector2(0.0, 14.0)
+const ATTACK_DRAW_SIZE := Vector2(156.0, 156.0)
+const ATTACK_CENTER_OFFSET := Vector2(0.0, -7.0)
 const QUAKE_STOMP_SHEET_COLS := 4
-const QUAKE_STOMP_SHEET_ROWS := 2
+const QUAKE_STOMP_SHEET_ROWS := 4
 const QUAKE_STOMP_FRAME_COUNT := QUAKE_STOMP_SHEET_COLS * QUAKE_STOMP_SHEET_ROWS
-const QUAKE_STOMP_IMPACT_FRAME := 4
-const QUAKE_STOMP_DRAW_SIZE := Vector2(160.0, 104.0)
-const QUAKE_STOMP_CENTER_OFFSET := Vector2(0.0, 14.0)
+const QUAKE_STOMP_FRAME_INTERVAL_SEC := 5.0 / 60.0
+const QUAKE_STOMP_DRAW_SIZE := Vector2(166.0, 166.0)
+const QUAKE_STOMP_CENTER_OFFSET := Vector2(0.0, -9.0)
 const IDLE_SHEET_COLS := 4
 const IDLE_SHEET_ROWS := 2
 const IDLE_FRAME_COUNT := IDLE_SHEET_COLS * IDLE_SHEET_ROWS
-const IDLE_FRAME_INTERVAL_MS := 160.0
-const IDLE_DRAW_SIZE := Vector2(160.0, 104.0)
-const IDLE_CENTER_OFFSET := Vector2(0.0, 14.0)
-const VICTORY_SHEET_COLS := 4
-const VICTORY_SHEET_ROWS := 2
+const IDLE_FRAME_INTERVAL_MS := 250.0
+const IDLE_DRAW_SIZE := Vector2(150.0, 150.0)
+const IDLE_CENTER_OFFSET := Vector2(0.0, -4.0)
+const VICTORY_SHEET_COLS := 8
+const VICTORY_SHEET_ROWS := 8
 const VICTORY_FRAME_COUNT := VICTORY_SHEET_COLS * VICTORY_SHEET_ROWS
-const VICTORY_FRAME_INTERVAL_MS := 160.0
-const VICTORY_DRAW_SIZE := Vector2(160.0, 104.0)
-const VICTORY_CENTER_OFFSET := Vector2(0.0, 14.0)
-const DEFEAT_SHEET_COLS := 4
-const DEFEAT_SHEET_ROWS := 2
+const VICTORY_FRAME_INTERVAL_MS := 40.0
+const VICTORY_DRAW_SIZE := Vector2(156.0, 156.0)
+const VICTORY_CENTER_OFFSET := Vector2(0.0, -10.0)
+const DEFEAT_SHEET_COLS := 8
+const DEFEAT_SHEET_ROWS := 8
 const DEFEAT_FRAME_COUNT := DEFEAT_SHEET_COLS * DEFEAT_SHEET_ROWS
-const DEFEAT_FRAME_INTERVAL_MS := 100.0
-const DEFEAT_DRAW_SIZE := Vector2(160.0, 104.0)
-const DEFEAT_CENTER_OFFSET := Vector2(0.0, 14.0)
+const DEFEAT_FRAME_INTERVAL_MS := 25.0
+const DEFEAT_DRAW_SIZE := Vector2(164.0, 164.0)
+const DEFEAT_CENTER_OFFSET := Vector2(0.0, -8.0)
 const STUN_STAR_FILL := Color(1.0, 1.0, 100.0 / 255.0, 1.0)
 const STUN_STAR_OUTLINE := Color(1.0, 200.0 / 255.0, 0.0, 1.0)
 const STUN_STAR_GLOW_OUTER := Color(1.0, 0.92, 0.20, 0.14)
@@ -133,7 +131,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var pulse: float = 1.0 + (0.07 if hit_active else 0.0) + rage_tint * 0.05
 
 	_draw_speed_defense_trails(canvas, context, shake_offset)
-	_draw_shadow(canvas, center + Vector2(0.0, 52.0), Vector2(58.0, 10.0))
+	_draw_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(78.0, 13.0))
 	if bool(context.get("boss_defeat_active", false)) and _draw_defeat_sheet(canvas, center, context):
 		_draw_emp_status_overlay(canvas, center, DEFEAT_DRAW_SIZE, context)
 		_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
@@ -184,7 +182,7 @@ func _draw_speed_defense_trails(canvas: CanvasItem, context: Dictionary, shake_o
 	var texture: Texture2D = _get_speed_defense_texture()
 	for idx in range(trails.size() - 1, -1, -1):
 		var trail: Dictionary = trails[idx] if trails[idx] is Dictionary else {}
-		var center: Vector2 = _as_vector2(trail.get("center", Vector2.ZERO), Vector2.ZERO) + shake_offset + SPEED_DEFENSE_CENTER_OFFSET
+		var center: Vector2 = _as_vector2(trail.get("center", Vector2.ZERO), Vector2.ZERO) + shake_offset
 		var alpha: float = clamp(float(trail.get("alpha", 0.0)), 0.0, 0.72)
 		if alpha <= 0.0:
 			continue
@@ -192,7 +190,7 @@ func _draw_speed_defense_trails(canvas: CanvasItem, context: Dictionary, shake_o
 		var draw_size: Vector2 = SPEED_DEFENSE_DRAW_SIZE * shrink
 		var rect := Rect2(center - draw_size * 0.5, draw_size)
 		if texture != null:
-			canvas.draw_texture_rect(texture, rect, false, Color(0.54, 0.88, 0.76, alpha))
+			canvas.draw_texture_rect(texture, rect, false, Color(0.65, 0.92, 1.0, alpha))
 		else:
 			_draw_speed_defense_fallback_shield(canvas, center, draw_size, alpha)
 
@@ -201,27 +199,26 @@ func _draw_speed_defense_form(canvas: CanvasItem, center: Vector2, context: Dict
 	var progress: float = clamp(float(context.get("stage2_speed_defense_progress", 1.0)), 0.0, 1.0)
 	var pulse: float = 1.0 + sin(float(Time.get_ticks_msec()) * 0.026) * 0.035 + (1.0 - progress) * 0.04
 	var draw_size: Vector2 = SPEED_DEFENSE_DRAW_SIZE * pulse
-	var visual_center := center + SPEED_DEFENSE_CENTER_OFFSET
-	var rect := Rect2(visual_center - draw_size * 0.5, draw_size)
+	var rect := Rect2(center - draw_size * 0.5, draw_size)
 	var texture: Texture2D = _get_speed_defense_texture()
 	if texture != null:
 		canvas.draw_texture_rect(texture, rect, false, Color(1.0, 1.0, 1.0, 1.0))
-		_draw_speed_defense_energy(canvas, visual_center, draw_size, progress)
+		_draw_speed_defense_energy(canvas, center, draw_size, progress)
 		return true
-	_draw_speed_defense_fallback_shield(canvas, visual_center, draw_size, 1.0)
-	_draw_speed_defense_energy(canvas, visual_center, draw_size, progress)
+	_draw_speed_defense_fallback_shield(canvas, center, draw_size, 1.0)
+	_draw_speed_defense_energy(canvas, center, draw_size, progress)
 	return true
 
 
 func _draw_speed_defense_energy(canvas: CanvasItem, center: Vector2, draw_size: Vector2, progress: float) -> void:
 	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.020)
 	var radius: float = max(draw_size.x, draw_size.y) * (0.48 + 0.04 * pulse)
-	canvas.draw_arc(center, radius, -0.28, TAU - 0.28, 44, Color(0.30, 0.76, 0.66, 0.48), 2.4, true)
-	canvas.draw_arc(center, radius * 0.78, 0.30, TAU + 0.30, 36, Color(0.78, 0.62, 0.32, 0.28), 1.6, true)
+	canvas.draw_arc(center, radius, -0.28, TAU - 0.28, 44, Color(0.38, 0.90, 1.0, 0.48), 2.4, true)
+	canvas.draw_arc(center, radius * 0.78, 0.30, TAU + 0.30, 36, Color(0.80, 1.0, 0.94, 0.28), 1.6, true)
 	for idx in range(3):
 		var angle: float = float(Time.get_ticks_msec()) * 0.006 + TAU * float(idx) / 3.0
 		var spark_pos := center + Vector2(cos(angle), sin(angle)) * radius * 0.58
-		canvas.draw_circle(spark_pos, 2.4 + pulse * 1.2, Color(0.54, 0.90, 0.76, 0.48 + 0.22 * progress))
+		canvas.draw_circle(spark_pos, 2.4 + pulse * 1.2, Color(0.50, 0.96, 1.0, 0.48 + 0.22 * progress))
 
 
 func _draw_speed_defense_fallback_shield(canvas: CanvasItem, center: Vector2, draw_size: Vector2, alpha: float) -> void:
@@ -259,10 +256,11 @@ func _draw_walk_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary, 
 		return false
 
 	var frame: int = _get_walk_frame_index(facing)
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"walk_left" if facing < 0.0 else "walk_right",
+		WALK_LEFT_SHEET_COLS if facing < 0.0 else WALK_RIGHT_SHEET_COLS,
+		WALK_LEFT_SHEET_ROWS if facing < 0.0 else WALK_RIGHT_SHEET_ROWS,
 		frame,
 		center,
 		WALK_DRAW_SIZE,
@@ -306,10 +304,11 @@ func _draw_attack_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary
 		return false
 
 	var frame: int = int(context.get("boss_hit_frame", 0)) % ATTACK_FRAME_COUNT
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"attack",
+		ATTACK_SHEET_COLS,
+		ATTACK_SHEET_ROWS,
 		frame,
 		center,
 		ATTACK_DRAW_SIZE,
@@ -336,10 +335,11 @@ func _draw_quake_stomp_sheet(canvas: CanvasItem, center: Vector2, context: Dicti
 		return false
 
 	var frame: int = _get_quake_stomp_frame_index(context)
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"quake_stomp",
+		QUAKE_STOMP_SHEET_COLS,
+		QUAKE_STOMP_SHEET_ROWS,
 		frame,
 		center,
 		QUAKE_STOMP_DRAW_SIZE,
@@ -352,8 +352,8 @@ func _draw_quake_stomp_sheet(canvas: CanvasItem, center: Vector2, context: Dicti
 func _get_quake_stomp_frame_index(context: Dictionary) -> int:
 	var duration: float = max(0.001, float(context.get("stage2_quake_duration", 0.0)))
 	var timer: float = clamp(float(context.get("stage2_quake_timer", duration)), 0.0, duration)
-	var progress: float = clamp((duration - timer) / duration, 0.0, 1.0)
-	return min(QUAKE_STOMP_FRAME_COUNT - 1, int(floor(progress * float(QUAKE_STOMP_FRAME_COUNT))))
+	var elapsed: float = max(0.0, duration - timer)
+	return int(floor((elapsed + 0.0001) / QUAKE_STOMP_FRAME_INTERVAL_SEC)) % QUAKE_STOMP_FRAME_COUNT
 
 
 func _get_quake_stomp_texture() -> Texture2D:
@@ -375,10 +375,11 @@ func _draw_idle_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) 
 		return false
 
 	var frame: int = _get_idle_frame_index()
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"idle",
+		IDLE_SHEET_COLS,
+		IDLE_SHEET_ROWS,
 		frame,
 		center,
 		IDLE_DRAW_SIZE,
@@ -409,10 +410,11 @@ func _draw_victory_sheet(canvas: CanvasItem, center: Vector2, context: Dictionar
 		return false
 
 	var frame: int = _get_victory_frame_index(context)
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"victory",
+		VICTORY_SHEET_COLS,
+		VICTORY_SHEET_ROWS,
 		frame,
 		center,
 		VICTORY_DRAW_SIZE,
@@ -446,10 +448,11 @@ func _draw_defeat_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary
 		return false
 
 	var frame: int = _get_defeat_frame_index(context)
-	return _draw_metadata_frame(
+	return _draw_grid_frame(
 		canvas,
 		texture,
-		"defeat",
+		DEFEAT_SHEET_COLS,
+		DEFEAT_SHEET_ROWS,
 		frame,
 		center,
 		DEFEAT_DRAW_SIZE,
@@ -477,10 +480,14 @@ func _get_defeat_texture() -> Texture2D:
 	return defeat_texture
 
 
-func _draw_metadata_frame(
+# Alligator-general sheets are uniform grids: every cell is the full sheet
+# divided by (cols, rows) declared per role above, drawn at a fixed draw size
+# around `center + center_offset`. Never infer the grid from texture size.
+func _draw_grid_frame(
 	canvas: CanvasItem,
 	texture: Texture2D,
-	role: String,
+	sheet_cols: int,
+	sheet_rows: int,
 	frame: int,
 	center: Vector2,
 	draw_size: Vector2,
@@ -488,60 +495,31 @@ func _draw_metadata_frame(
 	modulate: Color,
 	context: Dictionary
 ) -> bool:
-	if texture == null or texture.get_size() != Stage2CheongringwiFrameMetadata.TEXTURE_SIZE:
+	if texture == null or sheet_cols <= 0 or sheet_rows <= 0:
 		return false
-	var source_data: Dictionary = _as_dictionary(
-		Stage2CheongringwiFrameMetadata.FRAME_SOURCES.get(role, {})
+	var texture_size: Vector2 = texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return false
+	var cell_width: float = texture_size.x / float(sheet_cols)
+	var cell_height: float = texture_size.y / float(sheet_rows)
+	var cell: int = posmod(frame, sheet_cols * sheet_rows)
+	var col: int = cell % sheet_cols
+	@warning_ignore("integer_division")
+	var row: int = int(cell / sheet_cols)
+	var source_rect := Rect2(
+		float(col) * cell_width,
+		float(row) * cell_height,
+		cell_width,
+		cell_height
 	)
-	var frame_rects: Array = _as_array(source_data.get("frames", []))
-	if frame_rects.size() != ATTACK_FRAME_COUNT:
-		return false
-	var source_rect: Rect2 = _as_rect2(frame_rects[posmod(frame, frame_rects.size())], Rect2())
-	if source_rect.size.x <= 0.0 or source_rect.size.y <= 0.0:
-		return false
-	var reference: Vector2 = _get_body_scale_reference()
-	var scale: float = min(
-		draw_size.x / max(1.0, reference.x),
-		draw_size.y / max(1.0, reference.y)
-	)
-	var target_size: Vector2 = source_rect.size * scale
-	var baseline: Vector2 = center + center_offset + Vector2(0.0, draw_size.y * 0.5)
-	var target_rect := Rect2(
-		Vector2(baseline.x - target_size.x * 0.5, baseline.y - target_size.y),
-		target_size
+	var draw_rect := Rect2(
+		center + center_offset - draw_size * 0.5,
+		draw_size
 	)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
-	canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
+	canvas.draw_texture_rect_region(texture, draw_rect, source_rect, modulate, false, true)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
 	return true
-
-
-func _get_body_scale_reference() -> Vector2:
-	var reference_key: String = Stage2CheongringwiFrameMetadata.BODY_SCALE_REFERENCE_KEY
-	var reference_data: Dictionary = _as_dictionary(
-		Stage2CheongringwiFrameMetadata.FRAME_SOURCES.get(reference_key, {})
-	)
-	return _as_vector2(reference_data.get("reference", Vector2.ONE), Vector2.ONE)
-
-
-func get_debug_frame_source(role: String, frame: int) -> Rect2:
-	var source_data: Dictionary = _as_dictionary(
-		Stage2CheongringwiFrameMetadata.FRAME_SOURCES.get(role, {})
-	)
-	var frame_rects: Array = _as_array(source_data.get("frames", []))
-	if frame_rects.is_empty():
-		return Rect2()
-	return _as_rect2(frame_rects[posmod(frame, frame_rects.size())], Rect2())
-
-
-func get_debug_pose_scale(role: String, draw_size: Vector2 = WALK_DRAW_SIZE) -> float:
-	if not Stage2CheongringwiFrameMetadata.FRAME_SOURCES.has(role):
-		return 0.0
-	var reference: Vector2 = _get_body_scale_reference()
-	return min(
-		draw_size.x / max(1.0, reference.x),
-		draw_size.y / max(1.0, reference.y)
-	)
 
 
 func _draw_body(canvas: CanvasItem, center: Vector2, _facing: float, pulse: float) -> void:
@@ -741,18 +719,6 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	if value is Vector2:
 		return value
 	return fallback
-
-
-func _as_rect2(value: Variant, fallback: Rect2) -> Rect2:
-	if value is Rect2:
-		return value
-	return fallback
-
-
-func _as_dictionary(value: Variant) -> Dictionary:
-	if value is Dictionary:
-		return value
-	return {}
 
 
 func _as_array(value: Variant) -> Array:

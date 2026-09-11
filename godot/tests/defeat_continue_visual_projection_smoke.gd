@@ -46,8 +46,8 @@ func _verify_impact_envelopes() -> void:
 
 
 func _verify_sprite_and_view_geometry() -> void:
-	var stage2_cell := VisualProjection.get_boss_victory_source_rect(Vector2(2048.0, 1024.0), 2, 9)
-	_expect(stage2_cell == Rect2(512.0, 0.0, 512.0, 512.0), "Stage 2 victory sheet should use the Cheongringwi 4x2 grid")
+	var stage2_cell := VisualProjection.get_boss_victory_source_rect(Vector2(4096.0, 4096.0), 2, 9)
+	_expect(stage2_cell == Rect2(512.0, 512.0, 512.0, 512.0), "Stage 2 victory hop sheet should use the alligator-general 8x8 grid")
 	var stage6_cell := VisualProjection.get_boss_victory_source_rect(Vector2(1536.0, 768.0), 6, 7)
 	_expect(stage6_cell == Rect2(1152.0, 384.0, 384.0, 384.0), "wide modern victory sheets should use a 4x2 grid")
 	var single_cell := VisualProjection.get_boss_victory_source_rect(Vector2(768.0, 768.0), 4, 7)
