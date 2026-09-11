@@ -171,6 +171,7 @@ var _m3_source_log := ""
 var _m3_source_row_sha256 := ""
 var _m3_fixture: Object = null
 var _ember_rules_fixture := false
+var _p1_checkpoint_context := false
 var _item := "grenade"
 var _pet := "maribo"
 var _stage := 1
@@ -227,6 +228,8 @@ func _run() -> void:
 			_m3_source_row_sha256 = argument.trim_prefix("--m3-source-row-sha256=")
 		elif argument == "--ember-rules":
 			_ember_rules_fixture = true
+		elif argument == "--p1-checkpoint-context":
+			_p1_checkpoint_context = true
 		elif argument.begins_with("--item="):
 			_item = argument.trim_prefix("--item=")
 		elif argument.begins_with("--stage="):
@@ -412,6 +415,15 @@ func _run() -> void:
 			if cached:
 				_finish("cold input fixture was prewarmed before the measurement boundary", false)
 				return
+	if _p1_checkpoint_context:
+		if _mode != "steady" or _stage != 7 or _m3_arm != "O" or _ember_rules_fixture:
+			_finish("P1 checkpoint context requires S7 steady O without alternate rules fixture", false)
+			return
+		var context := preload("res://tools/stutter_f_ember_rules_fixture.gd").prepare_checkpoint_context(_registry, _scene, _output_dir)
+		_result["p1_checkpoint_context"] = context
+		if not bool(context.get("ok", false)):
+			_finish("P1 context rejected: " + str(context.get("reason", "")), false)
+			return
 	if _ember_rules_fixture:
 		if not preload("res://tools/stutter_f_ember_rules_fixture.gd").prepare(_registry, _scene):
 			_finish("ember rules fixture did not enter tower battle", false)
@@ -440,6 +452,13 @@ func _run() -> void:
 		print("[M3-Loadout] ", JSON.stringify(_m3_fixture.result))
 		_m3_fixture.begin_observation()
 		_logger.reset_content_window()
+	if _p1_checkpoint_context:
+		var entry_gate: Object = _registry.get_instance("tower_ascent_flow_owner").combat_checkpoint_gate
+		while not preload("res://tools/stutter_f_ember_rules_fixture.gd").checkpoint_can_advance(entry_gate):
+			if _timed_out() or not str(entry_gate.failure_reason).is_empty():
+				_finish("P1 entry checkpoint did not become durable", false)
+				return
+			await process_frame
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
 	if (not _canonical and not _samples_only) or _canonical_ring:
@@ -993,19 +1012,43 @@ func _measure_steady() -> void:
 	var tower: Object = _registry.get_instance("tower_ascent_flow_owner")
 	var ember_run: Object = tower.get_ember_run_state() if tower != null else null
 	var serve_pulses := 0
+	var checkpoint_gate: Object = tower.combat_checkpoint_gate if _p1_checkpoint_context else null
+	var starting_sequence: int = int(checkpoint_gate.sequence) if checkpoint_gate != null else 0
+	var durable_sequences: Array[int] = []
 	while Time.get_ticks_usec() < end_usec:
+		if checkpoint_gate != null:
+			if str(checkpoint_gate.wait_state) == "failed" or not str(checkpoint_gate.failure_reason).is_empty():
+				_finish("P1 checkpoint failed: " + str(checkpoint_gate.failure_reason), false)
+				return
 		if bool(round_state.is_waiting_for_serve()):
+			if checkpoint_gate != null:
+				if not preload("res://tools/stutter_f_ember_rules_fixture.gd").checkpoint_can_advance(checkpoint_gate):
+					_finish("P1 serve opened before real durable completion", false)
+					return
+				var sequence: int = int(checkpoint_gate.sequence)
+				if sequence > starting_sequence and not durable_sequences.has(sequence): durable_sequences.append(sequence)
+				# Only after durable release, before the next serve; never change
+				# score scalars while dde2ea8b5's capture is pending.
+				if preload("res://tools/stutter_f_ember_rules_fixture.gd").should_rearm(score):
+					preload("res://tools/stutter_f_ember_rules_fixture.gd").rearm(score, ember, ember_run)
 			await _pulse_key(KEY_SPACE)
 			serve_pulses += 1
 		# Repeated rallies are diagnostic stimulus; avoid ending the match. Do not
 		# certify this controlled no-loadout fixture as user-play acceptance.
-		if preload("res://tools/stutter_f_ember_rules_fixture.gd").should_rearm(score):
+		if not _p1_checkpoint_context and preload("res://tools/stutter_f_ember_rules_fixture.gd").should_rearm(score):
 			preload("res://tools/stutter_f_ember_rules_fixture.gd").rearm(score, ember, ember_run)
 			if _ember_rules_fixture:
 				_result["ember_rearm_count"] += 1
 		await process_frame
 	_result["duration_sec"] = _seconds
 	_result["serve_pulses"] = serve_pulses
+	if checkpoint_gate != null:
+		_result["p1_checkpoint_progress"] = {"starting_sequence": starting_sequence, "accepted_sequence": int(checkpoint_gate.sequence),
+			"durable_serve_sequences": durable_sequences, "next_serve_pulses": serve_pulses,
+			"tail_dirty": bool(checkpoint_gate.is_dirty())}
+		if durable_sequences.size() < 3:
+			_finish("P1 requires at least three real durable-to-serve boundaries", false)
+			return
 	if _m3_fixture != null:
 		var verified: bool = bool(_m3_fixture.finish(_scene, _registry))
 		if not verified:
@@ -1184,9 +1227,20 @@ func _release_boot_input_guard() -> void:
 
 
 func _shutdown_probe(exit_code: int) -> void:
+	var p1_drain: Dictionary = {}
+	if _p1_checkpoint_context:
+		# Measured window is already closed. Keep the source scene alive while
+		# production shutdown flushes any last deferred capture and disk worker.
+		var save_service := root.get_node("TowerRunSaveCoordinator")
+		save_service.begin_shutdown()
+		while not save_service.advance_shutdown():
+			await process_frame
+		p1_drain = save_service.get_status()
+		if bool(p1_drain.dirty) or bool(p1_drain.drain_timed_out): exit_code = 1
 	# Release the real shell through its teardown owner before the SceneTree exits.
 	# Keeping the registry in this probe until process shutdown retains resources.
 	var retirement := _prepare_retirement_diagnostic()
+	if _p1_checkpoint_context: retirement["p1_save_drain"] = p1_drain
 	if _ember_rules_fixture:
 		retirement["ember_fixture"] = preload("res://tools/stutter_f_ember_rules_fixture.gd").retire(_registry)
 	var background_ref: WeakRef = retirement.get("background_ref", null)

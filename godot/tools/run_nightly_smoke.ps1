@@ -831,6 +831,24 @@ try {
         throw "Committed symbol integrity full gate failed with exit code $symbolIntegrityCode"
     }
 
+    $stage = "frame-cost-p1"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    $p1Result = Invoke-Sub "frame cost P1 numeric counterproofs" {
+        & py -3 (Join-Path $runTools "tests\test_frame_cost_p1.py")
+        if ($LASTEXITCODE -ne 0) { throw "P1 numeric counterproofs failed" }
+    }
+    $p1Code = Get-NightlyStepExitCode -StepOutput @($p1Result)
+    . (Join-Path $runTools 'nightly_frame_cost_p1.ps1')
+    if ($p1Code -eq 0) {
+        $p1Measurement = Invoke-NightlyFrameCostP1 -ProjectPath $runProjectPath -GodotExe $godot `
+            -EvidenceRoot (Join-Path $LogDir 'frame_cost_p1')
+        $p1Code = $p1Measurement.ExitCode
+        Write-NightlyLog ("P1 exit={0} reason={1} evidence={2}" -f $p1Code, $p1Measurement.Reason, $p1Measurement.EvidenceRoot)
+    }
+    if ($p1Code -eq 2) {
+        Set-NightlyIncompleteCheckpoint -CheckpointStage 'frame-cost-p1-blocked'
+    }
+
     $stage = "load"
     Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
     $loadResult = Invoke-Sub "headless load check" {
@@ -876,6 +894,10 @@ try {
             $stage = "smoke"
         }
     }
+    $p1Outcome = Complete-NightlyFrameCostP1 -P1Code $p1Code -RemainingCode $code
+    $code = $p1Outcome.ExitCode
+    $result = $p1Outcome.Result
+    $stage = $p1Outcome.Stage
 }
 catch {
     $code = 1

@@ -9,6 +9,7 @@ param(
     [switch]$RequireExclusive,
     [switch]$RequireQuiescentIo,
     [switch]$ObserveIoContention,
+    [switch]$P1ObserveContention,
     [switch]$PreflightOnly,
     [switch]$VerboseEngine,
     [switch]$Canonical,
@@ -25,6 +26,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if($P1ObserveContention -and (-not $ObserveIoContention -or $RequireExclusive)){
+    throw 'P1 observation requires contention telemetry and non-exclusive execution'
+}
 if ($ObserveIoContention -and (-not $RequireQuiescentIo -or -not $Canonical -or $Probe -ne 'battle')) {
     throw 'ObserveIoContention requires a canonical battle probe with unchanged IO sampling enabled'
 }
@@ -103,7 +107,7 @@ try {
             $ioSample | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'preflight_io.json')
             $ioClear=Test-StutterFExternalIoClear $ioSample
         }
-        if ((-not $RequireExclusive -or $companions.Count -eq 0) -and $ioClear) { break }
+        if ((-not $RequireExclusive -or $companions.Count -eq 0) -and ($ioClear -or $P1ObserveContention)) { break }
         Write-Output ('STUTTER_F_WAIT companion_processes={0} pids={1}' -f $companions.Count,($companions.ProcessId -join ','))
         if ([DateTime]::UtcNow -ge $deadline) {
             Write-Output ('STUTTER_F_BLOCKED exit=3 reason=exclusive_or_io_environment_required output={0}' -f $runRoot)

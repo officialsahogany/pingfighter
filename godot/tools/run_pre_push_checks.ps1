@@ -149,6 +149,7 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_run_end_discard_smoke.gd",
     "res://tests/tower_ascent_resume_entry_polish_smoke.gd",
     "res://tests/tower_combat_checkpoint_smoke.gd",
+    "res://tests/frame_cost_p1_context_smoke.gd",
     "res://tests/tower_ascent_localization_complete_smoke.gd",
     "res://tests/battle_ui_localization_complete_smoke.gd",
     "res://tests/lingpet_localization_complete_smoke.gd",
@@ -580,6 +581,13 @@ try {
         if (-not (Test-Path -LiteralPath $python)) { $python = "python" }
         & $python (Join-Path $repoRoot "tools\test_prepare_stage7_akamu_promotion.py")
         if ($LASTEXITCODE -ne 0) { throw "stage7 asset tool regression failed ($LASTEXITCODE)" }
+    }
+
+    if ($Mode -ne "load") {
+        Invoke-Step "frame cost P1 numeric counterproofs" {
+            & py -3 (Join-Path $tools "tests\test_frame_cost_p1.py")
+            if ($LASTEXITCODE -ne 0) { throw "P1 numeric counterproofs failed" }
+        }
     }
 
     if ($Mode -eq "full" -or $Mode -eq "all") {

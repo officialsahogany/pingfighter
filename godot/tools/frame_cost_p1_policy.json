@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "status": "approved_partial",
+  "approved_by": "control_tower_user_20260911_provisional_caps",
+  "measurement_evidence": [
+    "repaired_window2/p1_repaired_l1_manifest.json",
+    "repaired_window2/p1_repaired_l2_manifest.json",
+    "repaired_window2/p1_repaired_l3_manifest.json"
+  ],
+  "rationale": "Control-tower provisional values; fixed S7 smasher O tower checkpoint harness only. Flow is coarse, not a +0.5ms detector. See docs/frame_cost_tripwire_p1_contract.md for run7 attribution and independent remeasurement.",
+  "baseline_head": "dde2ea8b557268297821a128352cd12a38b9c2b8",
+  "scope": "tower_s7_real_checkpoint_v1; O; smasher; Forward+ 3840x2160; M1 window rules",
+  "attribution": {
+    "flow": "3.19ms coarse ceiling; calibration minimum 2.188582ms plus approximately 1ms, not a +0.5ms detector",
+    "playfield": "3.170ms approved by control tower; fixed S7 harness only, not all stages/loadouts",
+    "pillar": "2.040ms applies to stage7.pillar.total only, not stage1.pillar.hud_scene",
+    "run7_source": "D:/tmp/live_play_20260910_loadout/run7_verify.log",
+    "run7_sha256": "b9e0056cfde7a6a1f31414bb50cc256b65c64f93aa05553ec6df7d66d58c88da",
+    "run7_limit": "S1-S4 viper live play, no S7 pillar population; per-stage flow exceeds 3.19. Attribution evidence, not harness gate PASS or verified source-HEAD provenance.",
+    "independent_remeasurement": "provisional_confirmation/p1_caps_confirmation_manifest.json",
+    "independent_result": "flow=3.043100; playfield=3.150126; S7 pillar=2.028891 ms; observed contention, not strict M3 performance certification",
+    "evidence_root": "C:/codex_gate_trees/frame_cost_p1_evidence_20260911"
+  },
+  "deferred_axes": {
+    "score_event_sum": {
+      "owner": "S5 autosave control tower",
+      "reason": "Deferred capture has no cost label; score-event labels do not cover capture/request work. Reconsider after remaining autosave repair. Not performance-approved."
+    }
+  },
+  "first_window_observed_head": "78f24f557e74e7e23202c82ec281eca4866f7995",
+  "first_window_status": "invalid_battle_progression_0_of_3_admitted",
+  "score_labels": null,
+  "ceilings_ms": {
+    "physics.update_driver.flow_update": 3.19,
+    "draw.scene.playfield": 3.170,
+    "score_event_sum": null,
+    "stage7.pillar.total": 2.040
+  },
+  "change_rule": "Increasing a cap requires measurements, rationale and control-tower approval in the same commit. See docs/frame_cost_tripwire_p1_contract.md."
+}
