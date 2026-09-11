@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage2MonkeyBananaPayloadFactory := preload("res://scripts/stages/stage2/stage2_monkey_banana_payload_factory.gd")
 
@@ -64,6 +65,34 @@ const BURST_COLORS := [
 	Color(1.0, 1.0, 0.78, 1.0),
 	Color(0.55, 0.35, 0.17, 1.0),
 ]
+# Golden banana: every throw rolls once at release; a golden banana keeps the
+# same flight / slip contract and additionally drops 무혼 when it is stomped.
+const GOLDEN_BANANA_PROBABILITY := 0.50
+const GOLDEN_BANANA_MUHON_DROP_COUNT := 1
+const GOLDEN_BANANA_MUHON_SOURCE_TYPE := "golden_banana"
+const GOLDEN_BANANA_TINT := Color(1.0, 0.88, 0.40, 1.0)
+const GOLDEN_BANANA_SHEEN := Color(1.0, 0.97, 0.78, 1.0)
+const GOLDEN_BANANA_SHEEN_ALPHA := 0.22
+const GOLDEN_BANANA_SHEEN_PULSE_ALPHA := 0.18
+const GOLDEN_BANANA_GLOW_COLOR := Color(1.0, 0.78, 0.26, 1.0)
+const GOLDEN_BANANA_GLOW_CORE_COLOR := Color(1.0, 0.94, 0.66, 1.0)
+const GOLDEN_BANANA_GLOW_RADIUS_FACTOR := 2.20
+const GOLDEN_BANANA_GLOW_CORE_RADIUS_FACTOR := 1.15
+const GOLDEN_BANANA_GLOW_ALPHA := 0.30
+const GOLDEN_BANANA_GLOW_PULSE_ALPHA := 0.10
+const GOLDEN_BANANA_GLOW_PULSE_HZ := 1.1
+const GOLDEN_BANANA_SPARKLE_COUNT := 3
+const GOLDEN_BANANA_SPARKLE_ORBIT_FACTOR := 0.62
+const GOLDEN_BANANA_SPARKLE_RADIUS := 8.0
+const GOLDEN_BANANA_SPARKLE_ORBIT_SPEED := 0.9
+const GOLDEN_BANANA_BURST_FLASH_ALPHA := 0.40
+const GOLDEN_BURST_COLORS := [
+	Color(1.0, 0.86, 0.30, 1.0),
+	Color(1.0, 0.76, 0.18, 1.0),
+	Color(0.96, 0.64, 0.12, 1.0),
+	Color(1.0, 0.97, 0.80, 1.0),
+	Color(1.0, 0.92, 0.55, 1.0),
+]
 
 var rng := RandomNumberGenerator.new()
 var event_timer := 0.0
@@ -121,20 +150,20 @@ func prewarm_assets_step() -> bool:
 	if _prewarm_done:
 		return true
 	match _prewarm_step_index:
-		0, 1, 2:
+		0, 1, 2, 3:
 			_prewarm_texture_step(_prewarm_step_index)
-		3:
-			_get_tree_source_image()
 		4:
-			_get_tree_source_path_points("left", TREE_LEFT_SOURCE_REGION)
+			_get_tree_source_image()
 		5:
+			_get_tree_source_path_points("left", TREE_LEFT_SOURCE_REGION)
+		6:
 			_get_tree_source_path_points("right", TREE_RIGHT_SOURCE_REGION)
 		_:
 			_prewarm_done = true
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 5:
+	if _prewarm_step_index > 6:
 		_prewarm_done = true
 		_prewarm_step_index = 0
 		return true
@@ -225,8 +254,8 @@ func force_spawn_monkey(side: String = "") -> bool:
 	return _spawn_monkey(side)
 
 
-func debug_spawn_landed_banana(position: Vector2, target_player: bool = true) -> void:
-	bananas.append(Stage2MonkeyBananaPayloadFactory.build_landed_banana(position, target_player))
+func debug_spawn_landed_banana(position: Vector2, target_player: bool = true, golden: bool = false) -> void:
+	bananas.append(Stage2MonkeyBananaPayloadFactory.build_landed_banana(position, target_player, golden))
 
 
 func debug_trigger_boss_slip(direction: int = 1) -> void:
@@ -247,6 +276,8 @@ func get_debug_snapshot() -> Dictionary:
 		"repeat_event_max": REPEAT_EVENT_MAX_SEC,
 		"player_target_probability": PLAYER_TARGET_PROBABILITY,
 		"boss_target_probability": BOSS_TARGET_PROBABILITY,
+		"golden_banana_probability": GOLDEN_BANANA_PROBABILITY,
+		"golden_banana_muhon_drop_count": GOLDEN_BANANA_MUHON_DROP_COUNT,
 		"throw_delay_min": MONKEY_THROW_DELAY_MIN_SEC,
 		"throw_delay_max": MONKEY_THROW_DELAY_MAX_SEC,
 		"tree_path_source": "stage2_tree_alpha_median",
@@ -379,14 +410,22 @@ func _throw_banana(monkey: Dictionary, deps: Dictionary) -> void:
 	var target_player: bool = rng.randf() < PLAYER_TARGET_PROBABILITY
 	var target_y: float = 700.0 if target_player else 50.0
 	var target_x: float = rng.randf_range(30.0, WIDTH - 30.0)
+	var golden: bool = _roll_golden_banana()
 	bananas.append(Stage2MonkeyBananaPayloadFactory.build_flying_banana(
 		start_game,
 		Vector2(target_x, target_y),
-		target_player
+		target_player,
+		golden
 	))
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_banana_throw"):
 		audio.play_banana_throw()
+
+
+# Rolled once per throw, after the target roll so the existing target RNG
+# sequence is untouched for a given seed.
+func _roll_golden_banana() -> bool:
+	return rng.randf() < GOLDEN_BANANA_PROBABILITY
 
 
 func _update_bananas(delta: float, context: Dictionary, deps: Dictionary) -> void:
@@ -397,6 +436,7 @@ func _update_bananas(delta: float, context: Dictionary, deps: Dictionary) -> voi
 		if not (banana_value is Dictionary):
 			continue
 		var banana: Dictionary = banana_value
+		banana["age"] = float(banana.get("age", 0.0)) + delta
 		var state: String = str(banana.get("state", "flying"))
 		if state == "flying":
 			_update_flying_banana(banana, delta)
@@ -470,8 +510,7 @@ func _resolve_banana_collisions(banana: Dictionary, context: Dictionary, deps: D
 	var player_rect := Rect2(player_pos, player_size)
 	if not bool(banana.get("slip_triggered", false)) and player_rect.intersects(ground_rect):
 		banana["slip_triggered"] = true
-		_trigger_banana_burst(banana)
-		_play_banana_slip_audio(deps)
+		_stomp_banana(banana, context, deps)
 		if not _is_player_slip_immune(context, deps):
 			_trigger_player_slip(player_rect, _get_player_dash_direction(context))
 		return true
@@ -482,22 +521,43 @@ func _resolve_banana_collisions(banana: Dictionary, context: Dictionary, deps: D
 	var boss_rect := Rect2(boss_pos, Vector2(boss_width, boss_height))
 	if not bool(banana.get("boss_slip_triggered", false)) and boss_rect.intersects(ground_rect):
 		banana["boss_slip_triggered"] = true
-		_trigger_banana_burst(banana)
-		_play_banana_slip_audio(deps)
+		_stomp_banana(banana, context, deps)
 		_trigger_boss_slip(boss_rect, _get_boss_move_direction(context))
 		return true
 	return false
 
 
+func _stomp_banana(banana: Dictionary, context: Dictionary, deps: Dictionary) -> void:
+	_trigger_banana_burst(banana)
+	_play_banana_slip_audio(deps)
+	_spawn_golden_banana_muhon(banana, context, deps)
+
+
+# 무혼 drops are owned by the Stage 2 pillar background's starpoint
+# coordinator (the same route rock hits use), reached through the shared
+# `stage_background` effects dep; the banana event never holds drop state.
+func _spawn_golden_banana_muhon(banana: Dictionary, context: Dictionary, deps: Dictionary) -> void:
+	if not bool(banana.get("golden", false)):
+		return
+	var stage_background: Object = deps.get("stage_background", null)
+	if stage_background == null or not stage_background.has_method("spawn_starpoint_drop"):
+		return
+	var pos: Vector2 = _get_vector2(banana.get("position", Vector2.ZERO), Vector2.ZERO)
+	for _index in range(GOLDEN_BANANA_MUHON_DROP_COUNT):
+		stage_background.spawn_starpoint_drop(pos, GOLDEN_BANANA_MUHON_SOURCE_TYPE, deps, context)
+
+
 func _trigger_banana_burst(banana: Dictionary) -> void:
 	banana["state"] = "bursting"
 	banana["burst_timer"] = 0.0
+	var golden: bool = bool(banana.get("golden", false))
 	var origin: Vector2 = _get_vector2(banana.get("position", Vector2.ZERO), Vector2.ZERO)
-	var count: int = rng.randi_range(12, 16)
+	banana["burst_origin"] = origin
+	var count: int = rng.randi_range(16, 20) if golden else rng.randi_range(12, 16)
 	banana["particles"] = Stage2MonkeyBananaPayloadFactory.build_burst_particles(
 		origin,
 		count,
-		BURST_COLORS,
+		GOLDEN_BURST_COLORS if golden else BURST_COLORS,
 		rng
 	)
 
@@ -720,7 +780,7 @@ func _viewport_to_game(pos: Vector2) -> Vector2:
 
 
 func _ensure_textures() -> void:
-	for step_index in range(3):
+	for step_index in range(4):
 		_prewarm_texture_step(step_index)
 
 
@@ -735,6 +795,11 @@ func _prewarm_texture_step(step_index: int) -> void:
 		2:
 			if banana_texture == null:
 				banana_texture = ProjectResourceLoader.load_texture(BANANA_TEXTURE_PATH)
+		3:
+			# Golden banana halo / sparkles blit the prebaked impact-flare
+			# fragments; the cache is static and a no-op once built.
+			ImpactFlareTextureCache.get_glow_texture()
+			ImpactFlareTextureCache.get_sparkle_texture()
 
 
 func _draw_monkey(canvas: CanvasItem, monkey: Dictionary) -> void:
@@ -839,6 +904,8 @@ func _draw_banana(canvas: CanvasItem, banana: Dictionary, shake_offset: Vector2)
 		return
 	if not _is_banana_in_draw_area(pos):
 		return
+	var golden: bool = bool(banana.get("golden", false))
+	var age: float = float(banana.get("age", 0.0))
 	if state == "landed":
 		var land_timer: float = float(banana.get("land_timer", 0.0))
 		var alpha := 1.0
@@ -847,28 +914,78 @@ func _draw_banana(canvas: CanvasItem, banana: Dictionary, shake_offset: Vector2)
 			if land_timer > BANANA_LAND_DURATION_SEC * 0.70 and int(land_timer * 10.0) % 2 == 0:
 				alpha = min(alpha, 0.45)
 		_draw_ellipse(canvas, Rect2(pos + Vector2(-BANANA_SIZE, 5.0), Vector2(BANANA_SIZE * 2.0, 10.0)), Color(0.0, 0.0, 0.0, 0.16 * alpha))
-		_draw_banana_texture(canvas, pos, 0.0, alpha)
+		if golden:
+			_draw_golden_banana_halo(canvas, pos, age, alpha)
+		_draw_banana_texture(canvas, pos, 0.0, alpha, golden, age)
 	else:
-		_draw_banana_texture(canvas, pos, deg_to_rad(float(banana.get("rotation_degrees", 0.0))), 1.0)
+		if golden:
+			_draw_golden_banana_halo(canvas, pos, age, 1.0)
+		_draw_banana_texture(canvas, pos, deg_to_rad(float(banana.get("rotation_degrees", 0.0))), 1.0, golden, age)
 
 
-func _draw_banana_texture(canvas: CanvasItem, center: Vector2, rotation: float, alpha: float) -> void:
+func _draw_banana_texture(canvas: CanvasItem, center: Vector2, rotation: float, alpha: float, golden: bool = false, age: float = 0.0) -> void:
 	if banana_texture == null:
-		_draw_banana_fallback(canvas, center, rotation, alpha)
+		_draw_banana_fallback(canvas, center, rotation, alpha, golden)
 		return
 	var size := Vector2(BANANA_DRAW_SIZE, BANANA_DRAW_SIZE)
 	var texture_size: Vector2 = banana_texture.get_size()
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		return
-	canvas.draw_texture_rect(
-		banana_texture,
-		Rect2(center - size * 0.5, size),
-		false,
-		Color(1.0, 1.0, 1.0, alpha)
+	var rect := Rect2(center - size * 0.5, size)
+	if not golden:
+		canvas.draw_texture_rect(banana_texture, rect, false, Color(1.0, 1.0, 1.0, alpha))
+		return
+	var tint: Color = GOLDEN_BANANA_TINT
+	tint.a = alpha
+	canvas.draw_texture_rect(banana_texture, rect, false, tint)
+	# Sheen pass: the fruit silhouette itself breathes brighter so the gold
+	# reads as lit metal rather than a flat recolor.
+	var sheen: Color = GOLDEN_BANANA_SHEEN
+	sheen.a = alpha * (
+		GOLDEN_BANANA_SHEEN_ALPHA
+		+ GOLDEN_BANANA_SHEEN_PULSE_ALPHA * (0.5 + 0.5 * sin(age * TAU * GOLDEN_BANANA_GLOW_PULSE_HZ))
 	)
+	canvas.draw_texture_rect(banana_texture, rect, false, sheen)
 
 
-func _draw_banana_fallback(canvas: CanvasItem, center: Vector2, rotation: float, alpha: float) -> void:
+# Soft halo behind a golden banana: a wide warm-gold radial glow, a tighter
+# pale core, and three slow orbiting sparkles. Every layer is a prebaked
+# texture blit in game coordinates; nothing is allocated per frame.
+func _draw_golden_banana_halo(canvas: CanvasItem, center: Vector2, age: float, alpha: float) -> void:
+	if alpha <= 0.0:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(age * TAU * GOLDEN_BANANA_GLOW_PULSE_HZ)
+	var glow_alpha: float = alpha * (GOLDEN_BANANA_GLOW_ALPHA + GOLDEN_BANANA_GLOW_PULSE_ALPHA * pulse)
+	ImpactFlareTextureCache.draw_glow(
+		canvas,
+		center,
+		BANANA_DRAW_SIZE * GOLDEN_BANANA_GLOW_RADIUS_FACTOR,
+		GOLDEN_BANANA_GLOW_COLOR,
+		glow_alpha
+	)
+	ImpactFlareTextureCache.draw_glow(
+		canvas,
+		center,
+		BANANA_DRAW_SIZE * GOLDEN_BANANA_GLOW_CORE_RADIUS_FACTOR,
+		GOLDEN_BANANA_GLOW_CORE_COLOR,
+		glow_alpha * 1.3
+	)
+	var orbit_radius: float = BANANA_DRAW_SIZE * GOLDEN_BANANA_SPARKLE_ORBIT_FACTOR
+	for index in range(GOLDEN_BANANA_SPARKLE_COUNT):
+		var phase: float = TAU * float(index) / float(GOLDEN_BANANA_SPARKLE_COUNT)
+		var angle: float = age * GOLDEN_BANANA_SPARKLE_ORBIT_SPEED + phase
+		var twinkle: float = 0.5 + 0.5 * sin(age * 3.1 + phase * 2.0)
+		var sparkle_pos: Vector2 = center + Vector2(cos(angle) * orbit_radius, sin(angle) * orbit_radius * 0.55)
+		ImpactFlareTextureCache.draw_sparkle(
+			canvas,
+			sparkle_pos,
+			GOLDEN_BANANA_SPARKLE_RADIUS * (0.7 + 0.3 * twinkle),
+			GOLDEN_BANANA_GLOW_CORE_COLOR,
+			alpha * (0.30 + 0.45 * twinkle)
+		)
+
+
+func _draw_banana_fallback(canvas: CanvasItem, center: Vector2, rotation: float, alpha: float, golden: bool = false) -> void:
 	var points := PackedVector2Array()
 	for i in range(12):
 		var t: float = float(i) / 11.0
@@ -880,10 +997,23 @@ func _draw_banana_fallback(canvas: CanvasItem, center: Vector2, rotation: float,
 		var x2: float = lerp(-18.0, 18.0, t2)
 		var y2: float = -sin(t2 * PI) * 4.0 + 5.0
 		points.append(center + Vector2(x2, y2).rotated(rotation))
-	canvas.draw_colored_polygon(points, Color(1.0, 0.86, 0.18, alpha))
+	var fill: Color = GOLDEN_BANANA_TINT if golden else Color(1.0, 0.86, 0.18, 1.0)
+	fill.a = alpha
+	canvas.draw_colored_polygon(points, fill)
 
 
 func _draw_banana_burst(canvas: CanvasItem, banana: Dictionary, shake_offset: Vector2) -> void:
+	if bool(banana.get("golden", false)) and BANANA_BURST_DURATION_SEC > 0.0:
+		var burst_progress: float = clamp(float(banana.get("burst_timer", 0.0)) / BANANA_BURST_DURATION_SEC, 0.0, 1.0)
+		var origin: Vector2 = _get_vector2(banana.get("burst_origin", banana.get("position", Vector2.ZERO)), Vector2.ZERO) + shake_offset
+		var fade: float = 1.0 - burst_progress
+		ImpactFlareTextureCache.draw_glow(
+			canvas,
+			origin,
+			BANANA_DRAW_SIZE * (2.0 + 1.2 * burst_progress),
+			GOLDEN_BANANA_GLOW_COLOR,
+			GOLDEN_BANANA_BURST_FLASH_ALPHA * fade
+		)
 	var particles: Array = banana.get("particles", [])
 	for particle_value in particles:
 		if not (particle_value is Dictionary):

@@ -27,25 +27,28 @@ static func build_monkey(
 	}
 
 
-static func build_flying_banana(start: Vector2, target: Vector2, target_player: bool) -> Dictionary:
+static func build_flying_banana(start: Vector2, target: Vector2, target_player: bool, golden: bool = false) -> Dictionary:
 	return {
 		"state": "flying",
 		"position": start,
 		"start": start,
 		"target": target,
 		"target_player": target_player,
+		"golden": golden,
+		"age": 0.0,
 		"flight_progress": 0.0,
 		"rotation_degrees": 0.0,
 		"land_timer": 0.0,
 		"slip_triggered": false,
 		"boss_slip_triggered": false,
 		"burst_timer": 0.0,
+		"burst_origin": start,
 		"particles": [],
 	}
 
 
-static func build_landed_banana(position: Vector2, target_player: bool) -> Dictionary:
-	var banana: Dictionary = build_flying_banana(position, position, target_player)
+static func build_landed_banana(position: Vector2, target_player: bool, golden: bool = false) -> Dictionary:
+	var banana: Dictionary = build_flying_banana(position, position, target_player, golden)
 	banana["state"] = "landed"
 	banana["flight_progress"] = 1.0
 	return banana
