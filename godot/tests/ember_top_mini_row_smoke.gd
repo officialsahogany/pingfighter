@@ -114,14 +114,29 @@ func _verify_static_rows() -> void:
 	var flames := 0
 	var empty := 0
 	var batches := 0
+	var mirrored := 0
+	var frames_seen: Dictionary = {}
+	var hud_atlas: Texture2D = Cache.get_texture(Cache.PIECE_HUD_FLAME_BLUE)
+	var colored := 0
 	for call: Dictionary in canvas.calls:
 		if call.has("texture"):
 			flames += 1
-			if call.colors[0] == Row.EMPTY_FLAME_COLOR:
+			# 꺼진 자리: 회색 조각 폴백은 EMPTY_FLAME_COLOR, 컬러 아틀라스는 숯빛 곱셈 틴트.
+			if call.colors[0] in [Row.EMPTY_FLAME_COLOR, Row.BOSS_EMPTY_FLAME_COLOR, Row.CHAR_TINT_BLUE, Row.CHAR_TINT_RED]:
 				empty += 1
+			if call.texture == hud_atlas:
+				colored += 1
+			# 슬롯 변주: 홀수 슬롯은 UV x 가 뒤집힌다(uvs[0].x > uvs[1].x). 프레임은 u 오프셋으로 구분.
+			var uvs: PackedVector2Array = call.uvs
+			if uvs[0].x > uvs[1].x:
+				mirrored += 1
+			frames_seen[snappedf(minf(uvs[0].x, uvs[1].x), 0.01)] = true
 		if call.has("chrome_batch"):
 			batches += 1
 	_expect(flames == 10 and empty == 3 and batches == 2, "current=4/7 vs3: seven lit, three silhouettes, two socket batches")
+	_expect(colored == 7, "player side draws the colored HUD atlas (7 quads incl. silhouettes)")
+	_expect(mirrored >= 4 and mirrored <= 6, "odd slots mirror the flame (10 quads -> 5 mirrored, got %d)" % mirrored)
+	_expect(frames_seen.size() == 3, "static row cycles three baked poses across slots (got %d)" % frames_seen.size())
 	var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
 	var geometry: Dictionary = Row.build_socket_geometry(layout)
 	_expect(geometry.points.size() == (4 + 7 * 4) * 4, "two rail plates, two cap plates and four filled plates per socket")

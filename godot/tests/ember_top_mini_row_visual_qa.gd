@@ -290,11 +290,30 @@ func _run() -> void:
 		if case_name == "fallback_reference":
 			fallback_baseline = img
 		elif case_name == "fallback_missing":
-			if fallback_baseline.get_data() != img.get_data():
-				push_error("FALLBACK_TEXTURE pixels differ from exact pre-B renderer")
+			# 불꽃 아트는 의도적으로 진화한다(9/12 컬러 아틀라스). 폴백 씰은 불꽃 쿼드 밖의
+			# 크롬·레일·소켓·숫자 픽셀만 pre-B 와 동일함을 본다. 마스크는 드로어와 같은
+			# 레이아웃 함수로 구하고, 마스크가 전체를 덮으면(공허) RED.
+			var masks: Array[Rect2i] = _flame_mask_rects(canvas, fixture, size)
+			var masked_ref: Image = fallback_baseline.duplicate()
+			var masked_cur: Image = img.duplicate()
+			var masked_pixels := 0
+			for rect: Rect2i in masks:
+				masked_ref.fill_rect(rect, Color.BLACK)
+				masked_cur.fill_rect(rect, Color.BLACK)
+				masked_pixels += rect.size.x * rect.size.y
+			if masked_pixels <= 0 or masked_pixels * 4 >= int(size.x) * int(size.y):
+				push_error("FALLBACK_TEXTURE flame mask is vacuous (%d px)" % masked_pixels)
 				quit(1)
 				return
-			print("EMBER_CHROME_FALLBACK_PIXELS identical_to_pre_B=true resolution=%s" % str(size))
+			if masked_ref.get_data() != masked_cur.get_data():
+				push_error("FALLBACK_TEXTURE pixels differ from pre-B renderer outside flame quads")
+				quit(1)
+				return
+			if fallback_baseline.get_data() == img.get_data():
+				push_error("FALLBACK_TEXTURE flames unchanged: colored HUD atlas not in effect")
+				quit(1)
+				return
+			print("EMBER_CHROME_FALLBACK_PIXELS identical_to_pre_B_outside_flames=true masked_px=%d resolution=%s" % [masked_pixels, str(size)])
 		elif case_name == "static_repeat":
 			if baseline.get_data() != img.get_data():
 				push_error("Stationary row pixels changed between identical captures")
@@ -382,3 +401,30 @@ func _measurement_regions(game: Dictionary, payload: Dictionary, hud_rects: Dict
 
 func _rect_array(rect: Rect2) -> Array:
 	return [rect.position.x, rect.position.y, rect.end.x, rect.end.y]
+
+
+
+# 폴백(띠 없음) 경로의 불꽃 쿼드 rect. 드로어와 같은 box_rect 공식·같은 build_side_layout 을 쓴다.
+func _flame_mask_rects(canvas: Node, fixture: Object, size: Vector2) -> Array[Rect2i]:
+	var offset: Vector2 = canvas.layout.game_offset
+	var game_size: Vector2 = canvas.layout.game_size
+	var scale_factor: float = game_size.x / 760.0
+	var box_height: float = minf(maxf(30.0, floorf(41.0 * scale_factor)), offset.y * 0.86)
+	var box_width: float = box_height * 3.585
+	var box_rect := Rect2(offset.x + (game_size.x - box_width) * 0.5, maxf(2.0, (offset.y - box_height) * 0.5), box_width, box_height)
+	var payload := {"player_max": int(fixture.ember.player_max), "player_current": int(fixture.ember.player_current),
+		"boss_max": int(fixture.ember.boss_max), "boss_current": int(fixture.ember.boss_current)}
+	var rects: Array[Rect2i] = []
+	for side: String in ["player", "boss"]:
+		var layout: Dictionary = Row.build_side_layout(box_rect, scale_factor, offset, game_size, payload, side)
+		var quad_h: float = float(layout.height) / Cache.FLAME_BODY_HEIGHT_RATIO * (1.0 + Row.SLOT_SCALE_JITTER)
+		var quad_w: float = quad_h * Row.QUAD_ASPECT
+		var anchor: Vector2 = layout.anchor
+		for slot in range(int(layout.icon_slots)):
+			var center := anchor + Vector2(float(layout.direction) * (slot + 0.5) * float(layout.pitch), 0.0)
+			var r := Rect2(center - Vector2(quad_w, quad_h) * 0.5, Vector2(quad_w, quad_h)).grow(2.0)
+			var ri := Rect2i(Vector2i(floori(r.position.x), floori(r.position.y)), Vector2i(ceili(r.size.x), ceili(r.size.y)))
+			ri = ri.intersection(Rect2i(Vector2i.ZERO, Vector2i(size)))
+			if ri.size.x > 0 and ri.size.y > 0:
+				rects.append(ri)
+	return rects

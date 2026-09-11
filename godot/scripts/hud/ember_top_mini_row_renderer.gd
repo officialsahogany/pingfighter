@@ -21,6 +21,12 @@ const EMPTY_FLAME_COLOR := Color(0.24, 0.25, 0.27, 0.48)
 const BOSS_EMPTY_FLAME_COLOR := Color(0.27, 0.25, 0.24, 0.48)
 
 
+# 컬러 아틀라스(hud_flame_*)를 쓸 때 꺼진 자리의 숯빛 틴트(곱셈). 거의 검지만 편색이 희미하게 남는다.
+const CHAR_TINT_BLUE := Color(0.20, 0.21, 0.25, 0.55)
+const CHAR_TINT_RED := Color(0.25, 0.20, 0.19, 0.55)
+# 슬롯별 미세 변주: 자세 3종 순환·홀수 슬롯 좌우 반전·±3% 크기. 정지 픽셀은 슬롯 함수라 시간 불변.
+const SLOT_SCALE_JITTER := 0.03
+
 const QUAD_ASPECT := 0.86
 const SPARK_COUNT := 4
 const DRAW_BUDGET := 40
@@ -40,7 +46,10 @@ static func draw(
 	var count := 0
 	for side: String in ["player", "boss"]:
 		var layout: Dictionary = build_side_layout(box_rect, scale_factor, game_offset, game_size, payload, side)
-		count += _draw_side(canvas, flame, layout, payload, side, reduced)
+		# 편색이 구워진 HUD 전용 아틀라스. 프리웜 전이면 기존 회색 조각 + 정점 틴트로 폴백.
+		var hud_role: String = TextureCache.PIECE_HUD_FLAME_BLUE if side == "player" else TextureCache.PIECE_HUD_FLAME_RED
+		var hud_flame: Texture2D = TextureCache.get_texture(hud_role)
+		count += _draw_side(canvas, hud_flame if hud_flame != null else flame, layout, payload, side, reduced, hud_flame != null)
 	return count
 
 
@@ -55,14 +64,17 @@ static func build_side_layout(
 	var slots: int = maximum
 	var direction: float = -1.0 if side == "player" else 1.0
 	var anchor := Vector2(box_rect.position.x if direction < 0.0 else box_rect.end.x, box_rect.get_center().y)
+	var chrome: Dictionary = payload.get("top_bar_layout", {})
 	var gap: float = box_rect.size.y * 0.24
+	if not chrome.is_empty():
+		# 띠의 고리 장식이 판 몸체 밖으로 나와 있다. 첫 불꽃은 그 장식 바깥에서 시작한다.
+		gap = maxf(gap, float(chrome.get("flame_inset", gap)))
 	var pitch: float = box_rect.size.y * 0.54
 	var available: float = anchor.x - game_offset.x if direction < 0.0 else game_offset.x + game_size.x - anchor.x
 	var edge: float = maxf(1.0, scale_factor * 4.0)
 	var fit: float = minf(1.0, maxf(0.0, available - edge) / maxf(1.0, pitch * slots + gap * 2.0))
 	pitch *= fit
 	gap *= fit
-	var chrome: Dictionary = payload.get("top_bar_layout", {})
 	var height: float = box_rect.size.y * 0.62 * fit
 	var socket_center_y: float = anchor.y + height * 0.40
 	if not chrome.is_empty():
@@ -85,7 +97,7 @@ static func build_side_layout(
 
 static func _draw_side(
 	canvas: Object, flame: Texture2D, layout: Dictionary, payload: Dictionary,
-	side: String, reduced: bool
+	side: String, reduced: bool, colored_atlas: bool = false
 ) -> int:
 	var maximum: int = layout.maximum
 	if maximum <= 0 or float(layout.height) <= 0.0:
@@ -127,12 +139,15 @@ static func _draw_side(
 	var count := 0
 	# 흐린 실루엣은 받침 뒤에 둬 금속 입술의 가독성을 어둡게 덮지 않는다.
 	var empty_color: Color = EMPTY_FLAME_COLOR if side == "player" else BOSS_EMPTY_FLAME_COLOR
+	if colored_atlas:
+		# 컬러 아틀라스는 곱셈 틴트로 숯빛을 낸다: 실루엣은 남고 편색은 희미하게만.
+		empty_color = CHAR_TINT_BLUE if side == "player" else CHAR_TINT_RED
 	for slot in range(int(layout.icon_slots)):
 		if slot < lit:
 			continue
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
-		if TextureCache.draw_quad(canvas, flame, center, quad_size, 0.0,
-			empty_color, empty_color, TextureCache.flame_frame_uv(0)):
+		if TextureCache.draw_quad(canvas, flame, center, _slot_size(quad_size, slot), 0.0,
+			empty_color, empty_color, _slot_uv(slot, 0)):
 			count += 1
 	count += _draw_socket_rail(canvas, layout)
 	for slot in range(int(layout.icon_slots)):
@@ -145,11 +160,17 @@ static func _draw_side(
 		if side == "player" and pickup_elapsed >= 0.0 and slot >= int(envelope.get("pickup_from", 0)) and slot < int(envelope.get("pickup_to", 0)):
 			top = top.lerp(Color.WHITE, pickup_strength * 0.35)
 			bottom = bottom.lerp(Color.WHITE, pickup_strength * 0.35 * 0.65)
+		if colored_atlas:
+			# 편색은 텍스처에 있다. 정점색은 흰색이고, 펄스는 곱셈으로 못 밝히니 크기로 보탄다.
+			top = Color.WHITE
+			bottom = Color.WHITE
 		var alpha := 1.0
-		var size: Vector2 = quad_size
+		var size: Vector2 = _slot_size(quad_size, slot) * (1.0 + pulse * 0.08)
 		var rotation := 0.0
 		# 시간은 포락이 열린 때만 사용. 정지 상태는 슬롯에 상관없이 frame 0.
 		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if (elapsed >= 0.0 or intro_elapsed >= 0.0) and alive else 0
+		# 시간은 포락이 열린 때만 사용. 정지 상태는 슬롯 함수(자세 3종 순환)라 시간 불변.
+		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if bool(envelope.get("animating", false)) and alive else slot % TextureCache.FLAME_FRAMES
 		if losing and slot == event_to and alive:
 			if elapsed < shake:
 				if not reduced:
@@ -161,7 +182,7 @@ static func _draw_side(
 				alpha = 1.0 - dying
 				size *= 1.0 - 0.35 * sin(PI * dying)
 		if TextureCache.draw_quad(canvas, flame, center, size, rotation,
-			Color(top, alpha), Color(bottom, alpha), TextureCache.flame_frame_uv(frame)):
+			Color(top, alpha), Color(bottom, alpha), _slot_uv(slot, frame)):
 			count += 1
 	if losing and not reduced:
 		var dying_slot: int = event_to
@@ -169,6 +190,20 @@ static func _draw_side(
 			anchor + Vector2(direction * (dying_slot + 0.5) * pitch, 0.0),
 			height, elapsed, shake, extinguish, halo, strength)
 	return count
+
+
+# 슬롯별 미세 변주. 홀수 슬롯은 좌우 반전(UV x 뒤집기), 크기는 ±SLOT_SCALE_JITTER.
+# 전부 슬롯 인덱스의 결정적 함수라 정지 픽셀이 시간에 따라 변하지 않는다.
+static func _slot_uv(slot: int, frame: int) -> Rect2:
+	var uv: Rect2 = TextureCache.flame_frame_uv(frame)
+	if slot % 2 == 1:
+		return Rect2(uv.end.x, uv.position.y, -uv.size.x, uv.size.y)
+	return uv
+
+
+static func _slot_size(quad_size: Vector2, slot: int) -> Vector2:
+	var jitter: float = SLOT_SCALE_JITTER * sin(float(slot) * 2.399 + 0.7)
+	return quad_size * (1.0 + jitter)
 
 
 # 레일과 소켓의 바닥/몸통/입술/속 홈을 채운 삼각형 한 묶음으로 낸다.

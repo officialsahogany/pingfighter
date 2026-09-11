@@ -163,7 +163,12 @@ func _verify_rev1(hud: Object, fixture: Object) -> void:
 			var old_height: float = chrome.board_rect.size.y * 0.62
 			var old_top: float = chrome.groove_center_y - old_height * 0.4 - old_height / FlameCache.FLAME_BODY_HEIGHT_RATIO * 0.5
 			print("EMBER_REV1_FLAME size=%s max=%d groove=[%.4f,%.4f] before_top=%.4f after=[%.4f,%.4f]" % [size, maximum, groove_top, groove_bottom, old_top, top, bottom])
-		print("EMBER_REV1_OVERLAP size=%s before=%.4f after=%.4f" % [size, before, after])
+			# V2: 첫 불꽃 쿼드는 판 몸체 밖 고리 장식(소스 50px = flame_inset - 12px)과 겹치지 않는다.
+			var quad_half_w: float = quad_height * Row.QUAD_ASPECT * 0.5 * (1.0 + Row.SLOT_SCALE_JITTER)
+			var first_inner_edge: float = row.anchor.x - float(row.direction) * 0.0 + float(row.direction) * (0.5 * float(row.pitch)) - float(row.direction) * quad_half_w
+			var ring_edge: float = chrome.board_rect.position.x - 50.0 * float(chrome.scale)
+			check(first_inner_edge <= ring_edge - 4.0 * float(chrome.scale), "V2 first player flame clears the ring ornament by >=4px(src) " + str(size))
+			check(float(chrome.flame_inset) > chrome.board_rect.size.y * 0.24, "V2 flame_inset exceeds the legacy 0.24H gap")
 		# Exact touching and 8px-only overlap must also reject the left plaque.
 		context.top_left_hud_rects = [Rect2(chrome.left_plaque_rect.end + Vector2(3, -10), Vector2(5, 5))]
 		fixture.pillar.prepare_top_bar_currency(context, fixture.registry, game.game_offset, game.game_size)

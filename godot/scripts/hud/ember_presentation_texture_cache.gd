@@ -32,6 +32,10 @@ const PIECE_FLAME_PANEL_CORE := "flame_panel_core"
 const PIECE_HALO := "halo"
 const PIECE_SMOKE := "smoke"
 const PIECE_SPARK := "spark"
+# 상단 미니판 줄 전용 컬러 불꽃 2장(편색이 텍스처에 구워져 있다). 기존 `flame` 은
+# 픽업 아이콘·승리 연출 등 다른 소비자가 쓰므로 건드리지 않고 별도 조각으로 둔다.
+const PIECE_HUD_FLAME_BLUE := "hud_flame_blue"
+const PIECE_HUD_FLAME_RED := "hud_flame_red"
 
 const PIECE_ROLES: Array[String] = [
 	PIECE_FLAME,
@@ -40,6 +44,8 @@ const PIECE_ROLES: Array[String] = [
 	PIECE_SPARK,
 	PIECE_FLAME_PANEL,
 	PIECE_FLAME_PANEL_CORE,
+	PIECE_HUD_FLAME_BLUE,
+	PIECE_HUD_FLAME_RED,
 ]
 
 const MAX_PIXELS_PER_STEP := 6144
@@ -70,6 +76,26 @@ const FLAME_FRAME_SHAPE: Array = [
 	[0.13, 0.94, 1.08],
 	[-0.11, 1.05, 0.93],
 ]
+
+# HUD 불꽃 3자세(끝 기울기, 곁불 쪽(+1 오른쪽/-1 왼쪽), 곁불 높이 배율, 끝 높이 배율).
+# 프레임 0 이 정지 자세다. 난수 없음 — 게임플레이 RNG 와 무관하다.
+const HUD_FLAME_FRAME_SHAPE: Array = [
+	[0.00, 1.0, 1.00, 1.00],
+	[0.10, -1.0, 1.12, 1.06],
+	[-0.09, 1.0, 0.90, 0.95],
+]
+# 편색 램프: 가장자리 → 중간 → 심지 하이라이트, 그리고 얇은 바깥 글로우.
+const HUD_FLAME_BLUE_EDGE := Color(0.08, 0.24, 0.80)
+const HUD_FLAME_BLUE_MID := Color(0.44, 0.74, 1.00)
+const HUD_FLAME_BLUE_CORE := Color(0.90, 0.97, 1.00)
+const HUD_FLAME_BLUE_GLOW := Color(0.30, 0.55, 1.00)
+const HUD_FLAME_RED_EDGE := Color(0.74, 0.08, 0.10)
+const HUD_FLAME_RED_MID := Color(1.00, 0.60, 0.20)
+const HUD_FLAME_RED_CORE := Color(1.00, 0.94, 0.76)
+const HUD_FLAME_RED_GLOW := Color(1.00, 0.36, 0.14)
+# 글로우 두께(u 단위)와 최대 알파. 네온이 아니라 얇고 부드러운 테두리다.
+const HUD_FLAME_GLOW_WIDTH := 0.13
+const HUD_FLAME_GLOW_ALPHA := 0.30
 
 static var _textures: Dictionary = {}
 static var _prewarmed := false
@@ -285,6 +311,8 @@ static func _piece_size(role: String) -> Vector2i:
 			return Vector2i(SMOKE_WIDTH, SMOKE_HEIGHT)
 		PIECE_SPARK:
 			return Vector2i(SPARK_SIZE, SPARK_SIZE)
+		PIECE_HUD_FLAME_BLUE, PIECE_HUD_FLAME_RED:
+			return Vector2i(FLAME_ATLAS_WIDTH, FLAME_CELL)
 	return Vector2i(SPARK_SIZE, SPARK_SIZE)
 
 
@@ -302,6 +330,10 @@ static func _bake_row(role: String, image: Image, y: int) -> void:
 			_bake_smoke_row(image, y)
 		PIECE_SPARK:
 			_bake_spark_row(image, y)
+		PIECE_HUD_FLAME_BLUE:
+			_bake_hud_flame_row(image, y, HUD_FLAME_BLUE_EDGE, HUD_FLAME_BLUE_MID, HUD_FLAME_BLUE_CORE, HUD_FLAME_BLUE_GLOW)
+		PIECE_HUD_FLAME_RED:
+			_bake_hud_flame_row(image, y, HUD_FLAME_RED_EDGE, HUD_FLAME_RED_MID, HUD_FLAME_RED_CORE, HUD_FLAME_RED_GLOW)
 
 
 # 불꽃 본체 3프레임. 셀마다 밑동이 넓고 끝이 가는 물방울 실루엣에 심지·바깥 결·
@@ -424,6 +456,83 @@ static func _bake_panel_flame_row(image: Image, y: int, core_only: bool = false)
 				alpha = smoothstep(0.0, core_feather, core_distance)
 				value = lerpf(0.85, 1.0, smoothstep(0.0, core_feather * 1.5, core_distance))
 			image.set_pixel(frame * PANEL_FLAME_CELL + cx, y, Color(value, value, value, alpha))
+# 상단 미니판 줄 전용 컬러 불꽃. 셀 좌표계·밑동 위치·본체 높이 비율은 `flame` 과
+# 같아서 드로어의 쿼드 수학이 그대로 맞는다(크기·간격 불변). 실루엣은 물방울이
+# 아니라 밑동이 좁고 낮은 곳에서 부풀어 끝이 가늘게 휘는 불꽃이며, 한쪽에 곁불이
+# 하나 붙어 좌우가 다르다. 색은 가장자리(짙은 편색) → 중간 → 심지(옅은 백색)로
+# 바뀌고, 바깥에 얇은 소프트 글로우가 한 겹 있다. 배틀 캔버스에 ADD 가 없으므로
+# 글로우도 MIX 알파로 낸다(GRT-065 비해당).
+static func _bake_hud_flame_row(
+	image: Image, y: int, edge: Color, mid: Color, core_color: Color, glow_color: Color
+) -> void:
+	var v: float = 1.0 - (float(y) + 0.5) / float(FLAME_CELL)
+	for frame in range(FLAME_FRAMES):
+		var shape: Array = HUD_FLAME_FRAME_SHAPE[frame]
+		for cx in range(FLAME_CELL):
+			var u: float = (float(cx) + 0.5) / float(FLAME_CELL) * 2.0 - 1.0
+			var f: Vector3 = _hud_flame_field(u, v, float(shape[0]), float(shape[1]), float(shape[2]), float(shape[3]))
+			var body: float = f.x
+			var core: float = f.y
+			var glow: float = f.z
+			var pixel := Color(1.0, 1.0, 1.0, 0.0)
+			if body > 0.0:
+				var ramp: Color = edge.lerp(mid, pow(body, 0.70))
+				ramp = ramp.lerp(core_color, pow(core, 1.15))
+				pixel = Color(ramp.r, ramp.g, ramp.b, clampf(pow(body, 0.46), 0.0, 1.0))
+			if glow > 0.0 and glow * HUD_FLAME_GLOW_ALPHA > pixel.a:
+				var ga: float = glow * HUD_FLAME_GLOW_ALPHA
+				pixel = Color(glow_color.r, glow_color.g, glow_color.b, ga)
+			# 셀 가장자리 페더(회전 쿼드에서 사각 테두리 금지).
+			var edge_fade: float = clampf(min(1.0 - absf(u), min(v, 1.0 - v)) / 0.05, 0.0, 1.0)
+			pixel.a = clampf(pixel.a * edge_fade, 0.0, 1.0)
+			if pixel.a <= 0.0:
+				pixel = Color(1.0, 1.0, 1.0, 0.0)
+			image.set_pixel(frame * FLAME_CELL + cx, y, pixel)
+
+
+# 불꽃 장(場): x = 본체 채움(0~1, 가장자리 페더), y = 심지 세기(0~1), z = 바깥 글로우(0~1).
+static func _hud_flame_field(
+	u: float, v: float, lean: float, lick_side: float, lick_height: float, tip_height: float
+) -> Vector3:
+	var t: float = (v - FLAME_BASE_V) / max(0.001, FLAME_BODY_HEIGHT_RATIO)
+	var body := 0.0
+	var core := 0.0
+	var signed_dist := 9.0
+	if t >= -0.10 and t <= 1.02:
+		var ct: float = clampf(t, 0.0, 1.0)
+		# 축: 위로 갈수록 기울고 살짝 S 로 휜다.
+		var axis: float = lean * pow(ct, 1.6) + 0.05 * sin(ct * 3.3) * ct
+		# 반폭: 밑동 좁게(0.30) → t≈0.28 에서 최대(0.50) → 끝으로 오목하게 죈다.
+		var rise: float = clampf(ct / 0.30, 0.0, 1.0)
+		var fall: float = clampf((ct - 0.30) / (0.70 * tip_height), 0.0, 1.0)
+		var half_w: float = lerpf(0.38, 0.62, pow(rise, 0.75)) * pow(1.0 - fall, 1.25)
+		if t < 0.0:
+			var below: float = -t / 0.10
+			half_w = 0.38 * sqrt(max(0.0, 1.0 - below * below))
+		var d: float = absf(u - axis) - half_w
+		# 곁불: 한쪽 옆구리에서 갈라져 올라가는 작은 불길.
+		var lt: float = (ct - 0.36) / (0.38 * lick_height)
+		if lt >= 0.0 and lt <= 1.0:
+			var lick_axis: float = axis + lick_side * (0.24 + 0.22 * lt)
+			var lick_w: float = 0.16 * sin(PI * pow(lt, 0.65))
+			d = min(d, absf(u - lick_axis) - lick_w)
+		signed_dist = d
+		if d < 0.0:
+			var inside: float = clampf(-d / max(0.02, half_w * 0.72), 0.0, 1.0)
+			body = pow(inside, 0.6)
+			# 심지: 본체보다 좁고, 밑동 위 0.15~0.6 구간이 가장 밝다.
+			var core_w: float = half_w * 0.55 * clampf(1.0 - pow(ct, 2.0), 0.0, 1.0)
+			var core_d: float = absf(u - axis * 0.7) - core_w
+			if core_d < 0.0 and ct < 0.82:
+				var c_in: float = clampf(-core_d / max(0.02, core_w), 0.0, 1.0)
+				var c_h: float = 1.0 - clampf(absf(ct - 0.34) / 0.46, 0.0, 1.0)
+				core = pow(c_in, 0.8) * pow(c_h, 0.7)
+	# 얇은 바깥 글로우: 본체 윤곽에서 HUD_FLAME_GLOW_WIDTH 안쪽으로 감쇠.
+	var glow := 0.0
+	if signed_dist > 0.0 and signed_dist < HUD_FLAME_GLOW_WIDTH * 2.4:
+		var g: float = signed_dist / HUD_FLAME_GLOW_WIDTH
+		glow = exp(-g * g * 1.6)
+	return Vector3(body, core, glow)
 
 
 # 꺼짐 섬광·픽업 뒷광에 쓰는 소프트 원형 헤일로.

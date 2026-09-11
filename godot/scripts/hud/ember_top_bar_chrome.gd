@@ -51,7 +51,9 @@ static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float =
 		"left_plaque_blocked": plaques and not left_visible,
 		"currency_rect": well, "currency_divider_x": left_origin.x + 251.0 * scale,
 		"groove_center_y": board.position.y + 70.5 * scale,
-		"groove_height": 101.0 * scale, "scale": scale}
+		"groove_height": 101.0 * scale, "scale": scale,
+		# 판 몸체 밖으로 나온 고리 장식(소스 50px) + 여백 12px. 첫 불꽃은 이 안쪽에서 시작한다.
+		"flame_inset": 62.0 * scale}
 
 
 static func _intersects_hud(plaque: Rect2, rects: Array) -> bool:
