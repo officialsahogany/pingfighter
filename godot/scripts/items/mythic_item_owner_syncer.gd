@@ -1,5 +1,14 @@
 extends RefCounted
 
+const SyncCostPolicy := preload("res://scripts/items/mythic_item_sync_cost_policy.gd")
+const SyncProjection := preload("res://scripts/items/mythic_item_sync_projection.gd")
+
+var _sync_projection := SyncProjection.new()
+var _transient_owner_id := 0
+var _transient_runtime_id := 0
+var _transient_full_snapshot_shape := false
+var _full_update_configuration_revision := -1
+
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
@@ -33,6 +42,11 @@ var _pushed_state_dict: Dictionary = {}
 
 
 func invalidate_transient_sync_cache() -> void:
+	_sync_projection.invalidate()
+	_transient_owner_id = 0
+	_transient_runtime_id = 0
+	_transient_full_snapshot_shape = false
+	_full_update_configuration_revision = -1
 	_transient_sync_primed = false
 	_transient_state_cache = {}
 	_transient_owner_cache = {}
@@ -71,6 +85,8 @@ func sync_owner(runtime: Object, owner: Object, registry: Object, constants: Dic
 	owner.set("mythic_item_state", full_state_snapshot)
 	# Refresh the pushed cache with what the full sync just wrote so the next
 	# transient tick neither re-reads the owner nor pushes stale values.
+	_transient_owner_id = owner.get_instance_id()
+	_transient_runtime_id = runtime.get_instance_id()
 	_pushed_state_dict = full_state_snapshot
 	_pushed_state_rebased = true
 	owner.set("megingjord_equipped", runtime.is_equipped(str(constants.get("item_megingjord", "megingjord"))))
@@ -328,6 +344,14 @@ func sync_ragnarok_transient_owner_state(runtime: Object, owner: Object) -> void
 		return
 	var next_stun_ball_active: bool = runtime.ragnarok_stun_ball_active
 	var next_boss_stun_active: bool = runtime.ragnarok_boss_stun_timer_frames > 0.0
+	if SyncCostPolicy.optimized:
+		_bind_transient_target(runtime, owner)
+		_full_update_configuration_revision = -1
+		_publish_transient_values(runtime, owner, {
+			"ragnarok_hammer_stun_ball_active": next_stun_ball_active,
+			"ragnarok_hammer_boss_stun_active": next_boss_stun_active,
+		}, {})
+		return
 	var state: Dictionary = runtime._get_dict(runtime._safe_owner_get(owner, "mythic_item_state", {}))
 	if (
 		bool(state.get("ragnarok_hammer_stun_ball_active", false)) == next_stun_ball_active
@@ -355,13 +379,73 @@ func sync_ragnarok_transient_owner_state(runtime: Object, owner: Object) -> void
 # PUSHED values cached on this syncer instance; the owner is only touched on
 # dirty ticks, through the same write helpers as before so the owner output
 # stays identical (see docs/mythic_transient_sync_slimming_design.md).
-func sync_transient_owner_state(runtime: Object, owner: Object) -> void:
+func sync_transient_owner_state(runtime: Object, owner: Object, full_snapshot_shape: bool = false) -> void:
 	if owner == null:
 		return
-	var contexts: Dictionary = _build_transient_contexts(runtime)
-	var state_values: Dictionary = _build_transient_state_values(runtime, contexts)
-	var owner_values: Dictionary = _build_transient_owner_values(runtime, contexts)
+	_bind_transient_target(runtime, owner, full_snapshot_shape)
+	var state_values: Dictionary
+	var owner_values: Dictionary
+	if SyncCostPolicy.optimized:
+		var changed: Array = _sync_projection.collect_changes(runtime)
+		state_values = changed[0]
+		owner_values = changed[1]
+		if state_values.is_empty() and owner_values.is_empty():
+			return
+	else:
+		var contexts: Dictionary = _build_transient_contexts(runtime)
+		state_values = _build_transient_state_values(runtime, contexts)
+		owner_values = _build_transient_owner_values(runtime, contexts)
+	_publish_transient_values(runtime, owner, state_values, owner_values)
 
+
+func sync_update_owner_state(runtime: Object, owner: Object, registry: Object, full_snapshot_shape: bool) -> void:
+	if owner == null:
+		return
+	if full_snapshot_shape:
+		_sync_projection._refresh_configuration(runtime)
+		if (
+			_full_update_configuration_revision != _sync_projection._configuration_revision
+			or _transient_owner_id != owner.get_instance_id()
+			or _transient_runtime_id != runtime.get_instance_id()
+		):
+			# Entering a legacy full-snapshot mode or changing its configuration is
+			# a real boundary: refresh static stats/config consumers exactly once.
+			sync_owner(runtime, owner, registry, runtime.CONTEXT_CONSTANTS)
+		sync_transient_owner_state(runtime, owner, true)
+		_full_update_configuration_revision = _sync_projection._configuration_revision
+	else:
+		sync_transient_owner_state(runtime, owner)
+		_full_update_configuration_revision = -1
+
+
+func sync_modal_owner_state(runtime: Object, owner: Object) -> void:
+	if owner == null:
+		return
+	_bind_transient_target(runtime, owner, _transient_full_snapshot_shape)
+	var selection: Object = runtime.pandora_legacy_selection_state
+	var owner_values: Dictionary = {
+		"pandora_legacy_equipped": runtime.is_pandora_legacy_equipped(),
+		"pandora_legacy_active": runtime.is_pandora_legacy_active(),
+		"pandora_legacy_selection_quality": runtime.get_pandora_legacy_selection_quality(),
+		"pandora_legacy_trigger_chance": runtime.get_pandora_legacy_trigger_chance(),
+		"pandora_legacy_pending": runtime.has_pending_pandora_legacy_selection(),
+		"pandora_legacy_selection_active": runtime.is_pandora_legacy_selection_active(),
+		"pandora_legacy_selection_items": selection.get_items(),
+		"pandora_legacy_selected_index": int(selection.selected_index),
+	}
+	var state_values: Dictionary = owner_values.duplicate(false)
+	state_values["pandora_legacy_selection_timer_frames"] = float(selection.timer_frames)
+	state_values["pandora_legacy_last_trigger_roll_pct"] = float(selection.last_trigger_roll_pct)
+	state_values["pandora_legacy_last_triggered"] = bool(selection.last_triggered)
+	_publish_transient_values(runtime, owner, state_values, owner_values)
+
+
+func _publish_transient_values(runtime: Object, owner: Object, state_values: Dictionary, owner_values: Dictionary) -> void:
+	# Legacy full snapshots omit this key while the transient snapshot includes it.
+	# Keep that public shape on activation/modal frames; the top-level field exists
+	# in both modes. A shape transition invalidates the family and pushed caches.
+	if _transient_full_snapshot_shape:
+		state_values.erase("celestial_armor_context")
 	var state_dirty: bool = not _transient_sync_primed
 	if not state_dirty:
 		for key in state_values:
@@ -379,7 +463,7 @@ func sync_transient_owner_state(runtime: Object, owner: Object) -> void:
 			base_state = runtime._get_dict(runtime._safe_owner_get(owner, "mythic_item_state", {})).duplicate(true)
 			_pushed_state_rebased = true
 		var state: Dictionary = base_state.duplicate(false)
-		var state_changed := false
+		var state_changed: bool = _transient_full_snapshot_shape and state.erase("celestial_armor_context")
 		for key in state_values:
 			state_changed = _put_state_if_changed(state, key, state_values[key]) or state_changed
 		if state_changed:
@@ -395,8 +479,8 @@ func sync_transient_owner_state(runtime: Object, owner: Object) -> void:
 			continue
 		_set_owner_if_changed(owner, runtime, key, owner_values[key])
 
-	_transient_state_cache = state_values
-	_transient_owner_cache = owner_values
+	_transient_state_cache.merge(state_values, true)
+	_transient_owner_cache.merge(owner_values, true)
 	_transient_sync_primed = true
 
 
@@ -941,3 +1025,12 @@ func _is_empty_transient_value(value: Variant) -> bool:
 	if value is Array:
 		return value.is_empty()
 	return false
+
+
+func _bind_transient_target(runtime: Object, owner: Object, full_snapshot_shape: bool = false) -> void:
+	if _transient_owner_id == owner.get_instance_id() and _transient_runtime_id == runtime.get_instance_id() and _transient_full_snapshot_shape == full_snapshot_shape:
+		return
+	invalidate_transient_sync_cache()
+	_transient_owner_id = owner.get_instance_id()
+	_transient_runtime_id = runtime.get_instance_id()
+	_transient_full_snapshot_shape = full_snapshot_shape

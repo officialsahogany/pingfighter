@@ -11175,6 +11175,21 @@ This section is intentionally long; use search to find the nearest owner.
   one-line private bridges for these detail methods or owner-geometry reads;
   focused helpers should call this owner directly when they need those
   behaviors.
+- `scripts/items/mythic_item_sync_projection.gd`
+  Owns M5 observed input revisions and changed-family projections for the
+  per-update owner sync. It audits raw scalar/configuration inputs before
+  calling the existing context/stat getters; live nested effect arrays use a
+  conservative refresh. The syncer owns publication, owner identity and
+  reset/full-sync invalidation. Full-mode entry/configuration changes still
+  refresh static config consumers once. `mythic_item_sync_cost_policy.gd`
+  supplies the same-source baseline switch. Contracts and reverse seals:
+  `docs/stutter_m5_owner_sync_contract.md`.
+- `scripts/core/method_arity_cache.gd`
+  Owns shared Script/method declared-argument metadata for the six gold-award
+  adapters in Viper jetpack/chaos spear/action router, Smasher shield/wheel,
+  and battle actor update result application. No actor instance is retained.
+  Script replacement changes the key; in-place reload owners must explicitly
+  invalidate the script. Native objects are keyed by engine class.
 - `scripts/items/mythic_item_stat_bonus_runtime.gd`
   Owns aggregate player stat composition for mythic / passive items. Player
   speed composition should pass Baal's Boots constants directly to

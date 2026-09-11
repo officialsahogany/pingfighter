@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MethodArityCache := preload("res://scripts/core/method_arity_cache.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 
@@ -131,15 +133,7 @@ func _call_award_gold(runtime_perk_state: Object, amount: int, context: Dictiona
 
 
 func _method_accepts_arg_count(target: Object, method_name: String, arg_count: int) -> bool:
-	if target == null:
-		return false
-	for method in target.get_method_list():
-		if str(method.get("name", "")) != method_name:
-			continue
-		var args: Variant = method.get("args", [])
-		if args is Array:
-			return (args as Array).size() >= arg_count
-	return false
+	return MethodArityCache.accepts_arg_count(target, method_name, arg_count)
 
 
 func _build_owner_gold_gain_context(owner: Object, registry: Object) -> Dictionary:

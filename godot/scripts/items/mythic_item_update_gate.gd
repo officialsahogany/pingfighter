@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SyncCostPolicy := preload("res://scripts/items/mythic_item_sync_cost_policy.gd")
+
 
 func has_runtime_update_work(runtime: Object) -> bool:
 	if has_modal_runtime_update_work(runtime):
@@ -118,6 +120,24 @@ func build_update_scope(runtime: Object) -> Dictionary:
 
 
 func sync_after_update(runtime: Object, owner: Object, registry: Object, update_scope: Dictionary) -> void:
+	# Equipment, grant, restore and reset still use the explicit full-sync facade.
+	# Stable activation-only frames must not republish inventory/static properties.
+	if SyncCostPolicy.optimized:
+		var modal_frame: bool = has_modal_runtime_update_work(runtime) or bool(update_scope.get("had_modal_runtime_work", false))
+		var non_ragnarok_now: bool = has_non_ragnarok_transient_runtime_update_work(runtime)
+		var transient_frame: bool = (non_ragnarok_now or bool(update_scope.get("had_non_ragnarok_transient_work", false))) and not modal_frame
+		if transient_frame:
+			runtime.owner_syncer.sync_update_owner_state(runtime, owner, registry, false)
+			return
+		# Preserve the legacy precedence even with a concurrent modal. Its final
+		# Ragnarok-only scope still owns just these two booleans for this frame.
+		if bool(update_scope.get("had_only_ragnarok_transient_work", false)) and not non_ragnarok_now:
+			runtime.owner_syncer.sync_ragnarok_transient_owner_state(runtime, owner)
+			return
+		runtime.owner_syncer.sync_update_owner_state(runtime, owner, registry, true)
+		if modal_frame:
+			runtime.owner_syncer.sync_modal_owner_state(runtime, owner)
+		return
 	var has_non_ragnarok_transient_work: bool = has_non_ragnarok_transient_runtime_update_work(runtime)
 	var has_modal_runtime_work: bool = has_modal_runtime_update_work(runtime)
 	if (

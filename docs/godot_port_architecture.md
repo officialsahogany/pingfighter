@@ -2480,7 +2480,12 @@ already-synced owner maximum and would multiply the blessing twice.
 math: raw Fuel changes preserve the rounded fill ratio, Angel changes preserve
 the absolute current value, and the final result clamps after both causes.
 `mythic_item_owner_syncer.gd` is the single maximum-gauge writer and keeps raw
-maximum plus Angel multiplier caches separate. Optimus consumes the effective
+maximum plus Angel multiplier caches separate. Per-update publication delegates
+input revision and family projection work to `mythic_item_sync_projection.gd`;
+owner identity, invalidation and changed-field writes stay in the syncer.
+Equipment/restore/reset and full-mode configuration boundaries retain the full
+sync. See `docs/stutter_m5_owner_sync_contract.md` for its differential seals.
+Optimus consumes the effective
 owner/config maximum throughout its energy path. Its per-physics energy and
 manual-charge snapshots publish only the gauge-derived runtime paddle base;
 `active_item_paddle_sync.gd` remains the final size compositor for runtime

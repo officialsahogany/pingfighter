@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MethodArityCache := preload("res://scripts/core/method_arity_cache.gd")
+
 const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
 
 const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
@@ -1017,15 +1019,7 @@ func _call_award_gold(runtime_perk_state: Object, amount: int, context: Dictiona
 
 
 func _method_accepts_arg_count(target: Object, method_name: String, arg_count: int) -> bool:
-	if target == null:
-		return false
-	for method in target.get_method_list():
-		if str(method.get("name", "")) != method_name:
-			continue
-		var args: Variant = method.get("args", [])
-		if args is Array:
-			return (args as Array).size() >= arg_count
-	return false
+	return MethodArityCache.accepts_arg_count(target, method_name, arg_count)
 
 
 func _snap_ball_above_player(ball_pos: Vector2, context: Dictionary) -> Vector2:
