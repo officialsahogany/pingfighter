@@ -177,6 +177,13 @@ RUN_SETTLEMENT independently of legacy gem balance; confirmation owns exit once.
 수행한다. WAV 청크 워커·PCM16 정본 작성/검사는 `tools/wav_container.py`를
 신규 인테이크와 기존 수호령 강화 파생 도구가 공유한다.
 
+## 패배 스팅어·층 소개 앰비언트 (사운드작업2, 2026-09-12)
+
+보스의 결승점은 `play_match_defeat` 로 일반 실점 큐 대신 스팅어만 남긴다(플레이어
+쪽 징과 대칭, 같은 배타 정지 그룹). 층 소개 큐는 `floor_reveal_state`의
+`begin_visible_animation()` 이 true 를 돌려주는 프레임에만 울려 pending·재호출·
+틱 진행에서 중복 재생이 없다. 새 런 1층과 전투 후 새 층이 같은 헬퍼를 지난다.
+
 This document records the long-term structure for the Godot project now
 officially titled 환격전. The English product title remains undecided. The Python PingFighter version is the
 behavior reference, not the

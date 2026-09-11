@@ -1221,6 +1221,11 @@ var round_defeat_sfx: AudioStreamPlayer:
 		return shared_stage_feedback_audio.get_player("round_defeat") as AudioStreamPlayer
 	set(value):
 		shared_stage_feedback_audio.set_player("round_defeat", value)
+var match_defeat_stinger_sfx: AudioStreamPlayer:
+	get:
+		return shared_stage_feedback_audio.get_player("match_defeat_stinger") as AudioStreamPlayer
+	set(value):
+		shared_stage_feedback_audio.set_player("match_defeat_stinger", value)
 var stage_clear_gong_sfx: AudioStreamPlayer:
 	get:
 		return shared_stage_feedback_audio.get_player("stage_clear_gong") as AudioStreamPlayer
@@ -3295,6 +3300,11 @@ func play_round_defeat() -> void:
 	_play_exclusive_round_result_sfx(round_defeat_sfx)
 
 
+func play_match_defeat() -> void:
+	# 보스의 결승점: 일반 실점 큐 대신 패배 스팅어 하나만 남긴다(승리 쪽의 징과 대칭).
+	_play_exclusive_round_result_sfx(match_defeat_stinger_sfx)
+
+
 func play_stage_clear_gong() -> void:
 	if stage_clear_gong_sfx != null:
 		stage_clear_gong_sfx.pitch_scale = 1.0
@@ -3304,7 +3314,7 @@ func play_stage_clear_gong() -> void:
 func _play_exclusive_round_result_sfx(target: AudioStreamPlayer) -> void:
 	if target == null or target.stream == null:
 		return
-	for player: AudioStreamPlayer in [round_set_sfx, round_defeat_sfx, stage_clear_gong_sfx]:
+	for player: AudioStreamPlayer in [round_set_sfx, round_defeat_sfx, stage_clear_gong_sfx, match_defeat_stinger_sfx]:
 		if player != null and player.playing:
 			player.stop()
 	PerfEventTrace.emit(16, 221)
@@ -3961,6 +3971,10 @@ func play_ui_button_hover() -> void:
 
 func play_ui_button_click() -> void:
 	game_ui_feedback_audio.play_cue("ui_button_click")
+
+
+func play_tower_floor_reveal() -> void:
+	game_ui_feedback_audio.play_cue("tower_floor_reveal")
 
 
 func play_ui_move() -> void:

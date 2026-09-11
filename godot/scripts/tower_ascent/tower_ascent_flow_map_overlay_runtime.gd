@@ -339,7 +339,7 @@ func _update_map_transition_with_floor_reveal(delta: float) -> void:
 				bool(visual.get("map_visible", false))
 				and is_zero_approx(float(visual.get("blackout_alpha", 1.0)))
 			):
-				_floor_reveal_state.begin_visible_animation()
+				_start_floor_reveal_visible_animation()
 			return
 		if _floor_reveal_state.update(delta):
 			_complete_pending_floor_reveal()
@@ -350,6 +350,16 @@ func _update_map_transition_with_floor_reveal(delta: float) -> void:
 	_map_transition_progress = _transition_fade_state.get_map_transition_progress()
 	if transition_finished:
 		_complete_map_transition()
+
+
+func _start_floor_reveal_visible_animation() -> void:
+	# 층 소개 연출이 실제로 보이기 시작하는 프레임에서만 한 번 울린다. 대기(pending)
+	# 상태나 이미 시작된 연출에는 begin_visible_animation() 이 false 를 돌려주므로 중복 재생이 없다.
+	if not _floor_reveal_state.begin_visible_animation():
+		return
+	var game_audio := _tower_node_game_audio()
+	if game_audio != null and game_audio.has_method("play_tower_floor_reveal"):
+		game_audio.call("play_tower_floor_reveal")
 
 
 func _complete_pending_floor_reveal() -> void:

@@ -259,6 +259,15 @@ Current implementation target: Godot **환격전**.
 - `tools/wav_container.py`: GRT-036 RIFF/PCM16 공용 컨테이너 원시 함수.
   `derive_guardian_enhance_audio.py`의 기존 3개 출력 바이트를 보존한다.
 
+### 사운드작업2 패배 스팅어·층 소개 큐 (2026-09-12)
+
+- `audio/shared_stage_feedback_audio.gd`: `match_defeat_stinger` 를 라운드 결과
+  배타 그룹(round_set/round_defeat/stage_clear_gong)에 추가, step 5 프리웜.
+- `audio/game_ui_feedback_audio.gd`: `tower_floor_reveal` 큐 사양, step 0 경로.
+- 패배 발화는 `core/match_score_event_controller.gd` 의 득점 경계(보스 결승점만),
+  층 소개 발화는 `tower_ascent_flow_map_overlay_runtime.gd`
+  `_start_floor_reveal_visible_animation()` 한 곳(새 런 1층·전투 후 새 층 공용).
+
 This ledger was split out of `docs/godot_port_architecture.md` to keep the
 architecture guide readable. It records module ownership, split history, and
 current port status so future work can resume without re-discovering every

@@ -9,6 +9,9 @@ const ROUND_SET_SOUND_PATH := "res://assets/sounds/roundset.wav"
 const ROUND_SET_GAIN_DB := -8.0
 const ROUND_DEFEAT_SOUND_PATH := "res://assets/sounds/round_defeat.wav"
 const ROUND_DEFEAT_GAIN_DB := 6.0206
+# 보스가 승리 점수에 도달해 라운드 점수판이 뜨는 순간의 패배 스팅어(ESM negative stinger 01, 48k 스테레오 PCM16).
+const MATCH_DEFEAT_STINGER_SOUND_PATH := "res://assets/sounds/match_defeat_stinger.wav"
+const MATCH_DEFEAT_STINGER_GAIN_DB := -3.0
 const STAGE_CLEAR_GONG_SOUND_PATH := "res://assets/sounds/roundgong.wav"
 const STAGE_CLEAR_GONG_GAIN_DB := -6.0
 const BALL_SPAWN_INTRO_SOUND_PATH := "res://assets/sounds/stagestart_godot_short.wav"
@@ -31,6 +34,7 @@ const PRIMARY_CUE_IDS := [
 	"stage1_balloon_door",
 	"stage1_balloon_machine",
 	"star_collect",
+	"match_defeat_stinger",
 ]
 const TAIL_CUE_IDS := [
 	"leaf_shield",
@@ -46,6 +50,7 @@ const CUE_SPECS := {
 	"stage1_balloon_door": {"player_name": "Stage1BalloonDoorSfx", "path": STAGE1_BALLOON_DOOR_SOUND_PATH, "gain_db": -6.0},
 	"stage1_balloon_machine": {"player_name": "Stage1BalloonMachineSfx", "path": STAGE1_BALLOON_MACHINE_SOUND_PATH, "gain_db": -7.0},
 	"star_collect": {"player_name": "StarCollectSfx", "path": STAR_COLLECT_SOUND_PATH, "gain_db": -4.0},
+	"match_defeat_stinger": {"player_name": "MatchDefeatStingerSfx", "path": MATCH_DEFEAT_STINGER_SOUND_PATH, "gain_db": MATCH_DEFEAT_STINGER_GAIN_DB},
 	"leaf_shield": {"player_name": "LeafShieldSfx", "path": LEAF_SHIELD_SOUND_PATH, "gain_db": -4.5},
 	"trampoline_bounce": {"player_name": "TrampolineBounceSfx", "path": TRAMPOLINE_BOUNCE_SOUND_PATH, "gain_db": TRAMPOLINE_BOUNCE_GAIN_DB},
 }

@@ -16,7 +16,7 @@ const UI_PERK_SELECT_GAIN_DB := 0.0
 const CHARACTER_INFO_TOGGLE_GAIN_DB := 0.0
 
 const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal"]
 const CUE_SPECS := {
 	"ui_overtime_notice": {"player_name": "UiOvertimeNoticeSfx", "path": "res://assets/sounds/ui_overtime_notice.wav", "gain_db": -2.0},
 	"tower_spring_palm_touch": {"player_name": "TowerSpringPalmTouchSfx", "path": "res://assets/sounds/tower_spring_palm_touch.wav", "gain_db": -6.0},
@@ -24,6 +24,8 @@ const CUE_SPECS := {
 	"ui_card_select": {"player_name": "UiCardSelectSfx", "path": "res://assets/sounds/ui_card_select.wav", "gain_db": -7.0},
 	"ui_button_hover": {"player_name": "UiButtonHoverSfx", "path": "res://assets/sounds/ui_button_hover.wav", "gain_db": -14.0},
 	"ui_button_click": {"player_name": "UiButtonClickSfx", "path": "res://assets/sounds/ui_button_click.wav", "gain_db": -9.0},
+	# 노드 지도에서 새 층이 열려 층 소개 연출이 보이기 시작하는 프레임의 단발 앰비언트 스웰(ESM stealth dark air 04).
+	"tower_floor_reveal": {"player_name": "TowerFloorRevealSfx", "path": "res://assets/sounds/tower_floor_reveal.wav", "gain_db": -6.0},
 	"ui_move": {"player_name": "UiMoveSfx", "path": UI_MOVE_SOUND_PATH, "gain_db": UI_MOVE_GAIN_DB},
 	"ui_confirm": {"player_name": "UiConfirmSfx", "path": UI_CONFIRM_SOUND_PATH, "gain_db": UI_CONFIRM_GAIN_DB},
 	"ui_back": {"player_name": "UiBackSfx", "path": UI_BACK_SOUND_PATH, "gain_db": UI_BACK_GAIN_DB},

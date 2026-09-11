@@ -182,7 +182,7 @@ func _mark_new_run_map_visible() -> void:
 		_active and _map_overlay_active and _new_run_map_intro_active
 		and is_zero_approx(get_fullscreen_fade_alpha())
 	):
-		_floor_reveal_state.begin_visible_animation()
+		_start_floor_reveal_visible_animation()
 
 
 func begin_vertical_slice(

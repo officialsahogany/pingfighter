@@ -302,10 +302,18 @@ func _play_score_audio(scoring_side: String, score_result: Dictionary, deps: Dic
 		scoring_side == "player"
 		and bool(score_result.get("match_finished", false))
 	)
+	var is_boss_match_defeat := (
+		scoring_side == "boss"
+		and bool(score_result.get("match_finished", false))
+	)
 	var perf_label := "physics.score_event.audio.round_set"
 	if is_player_stage_clear and audio.has_method("play_stage_clear_gong"):
 		audio.play_stage_clear_gong()
 		perf_label = "physics.score_event.audio.stage_clear_gong"
+	elif is_boss_match_defeat and audio.has_method("play_match_defeat"):
+		# 보스의 결승점 = 플레이어 패배. 점수판이 뜨는 이 득점 경계에서 패배 스팅어를 울린다.
+		audio.play_match_defeat()
+		perf_label = "physics.score_event.audio.match_defeat"
 	elif scoring_side == "player" and audio.has_method("play_round_victory"):
 		audio.play_round_victory()
 		perf_label = "physics.score_event.audio.round_victory"
