@@ -108,7 +108,7 @@ class MissingEncounterFlow:
 class RejectRecordStore:
 	extends "res://scripts/tower_ascent/tower_ascent_record_store.gd"
 	var rejects := 0
-	func record_floor_reached(_floor: int, _event_id: String) -> Dictionary:
+	func record_floor_reached(_floor: int, _event_id: String, _boss_id: String = "", _boss_display_name: String = "") -> Dictionary:
 		rejects += 1
 		return {"accepted": false, "reason": "fixture_store_failure"}
 
