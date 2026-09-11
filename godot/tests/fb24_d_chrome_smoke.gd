@@ -350,6 +350,14 @@ func _socket_seals() -> void:
 	check(Sockets.draw_owned(probe,Rect2(0,0,85,85),Color.WHITE,false),"R2 owned texture route")
 	check(Sockets.draw_reward(probe,Rect2(0,0,96,119)),"R2 reward texture route")
 	check(probe.textures == 2,"R2 actual texture calls")
+	# Icon fills the ring's measured inner disc (0.805 x width, centre 0.459 y):
+	# at the production 96x119 cell the icon must be at least 74px wide and its
+	# centre must sit on the ring centre, not the cell centre (user report 09-11).
+	var socket_cell := Rect2(0, 0, 96, 119.04)
+	var socket_rect := Sockets.reward_rect(socket_cell)
+	var icon := Sockets.icon_rect(socket_cell)
+	check(icon.size.x >= socket_rect.size.x * 0.76 and icon.size.x <= socket_rect.size.x * 0.805,"R2 icon fills ring inner disc (%.1f of %.1f)" % [icon.size.x, socket_rect.size.x])
+	check(absf(icon.get_center().y - (socket_rect.position.y + socket_rect.size.y * 0.459)) <= 0.5,"R2 icon centred on ring centre")
 	var script := GDScript.new()
 	script.source_code = FileAccess.get_file_as_string("res://scripts/ui/fb24_socket_drawer.gd").replace("owned_mugong_socket_imagegen_v1.png","missing_owned_rev1.png").replace("reward_upgrade_socket_imagegen_v1.png","missing_reward_rev1.png")
 	check(script.reload() == OK,"R2 typo copy compiles")

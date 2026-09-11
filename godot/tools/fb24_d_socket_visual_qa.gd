@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+
 const Overlay := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
 const ChoiceLayout := preload("res://scripts/characters/runtime_perk_choice_layout.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -32,11 +34,8 @@ class Sheet:
 			var art := Rect2(cell.get_center() - extent * 0.5, extent)
 			draw_texture_rect(reward, art, false)
 			if i < count:
-				# Preserve production icon dimensions; propose centering in the new ring.
-				var inner := cell.grow(-6)
-				var diameter := minf(inner.size.x, inner.size.y * 0.66)
-				var icon_rect := Rect2(art.get_center() - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter)
-				draw_texture_rect(icon, icon_rect, false)
+				# Same geometry as production: the icon fills the ring's inner disc.
+				draw_texture_rect(icon, Sockets.icon_rect(cell), false)
 				draw_string(font, Vector2(cell.position.x, cell.end.y + 24), "%.1f x %.1f" % [cell.size.x, cell.size.y], HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 
 func _initialize() -> void:

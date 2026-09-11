@@ -30,10 +30,19 @@ static func reward_rect(cell: Rect2) -> Rect2:
 	var extent := REWARD_SIZE * minf(cell.size.x / REWARD_SIZE.x, cell.size.y / REWARD_SIZE.y)
 	return Rect2(cell.get_center() - extent * 0.5, extent)
 
+# Measured on the runtime texture (809x924): the ring's inner dark disc is
+# 651px wide (0.805 of the width) and centred at y = 424 (0.459 of the height).
+# The icon fills that window instead of the old cell-derived diameter, which
+# left a visible empty band inside the ring (user report, 2026-09-11).
+const REWARD_INNER_DISC_WIDTH_RATIO := 0.805
+const REWARD_INNER_DISC_CENTER_Y_RATIO := 0.459
+const REWARD_ICON_FILL_RATIO := 0.97
+
 static func icon_rect(cell: Rect2) -> Rect2:
-	var inner := cell.grow(-6)
-	var diameter := minf(inner.size.x, inner.size.y * 0.66)
-	return Rect2(reward_rect(cell).get_center() - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter)
+	var socket := reward_rect(cell)
+	var diameter := socket.size.x * REWARD_INNER_DISC_WIDTH_RATIO * REWARD_ICON_FILL_RATIO
+	var center := socket.position + Vector2(socket.size.x * 0.5, socket.size.y * REWARD_INNER_DISC_CENTER_Y_RATIO)
+	return Rect2(center - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter)
 
 static func draw_badge_plate(canvas: Object, cell: Rect2) -> Rect2:
 	# Preserve readable live rank text: reuse the approved lower plate region.
