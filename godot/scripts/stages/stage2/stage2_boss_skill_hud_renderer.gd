@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -55,6 +57,13 @@ func get_debug_card_metrics(pillar_width: float) -> Dictionary:
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
+	var started := RetainedHud.begin_submit(canvas)
+	RetainedHud.begin_boss(canvas)
+	_draw_hud(canvas, context)
+	RetainedHud.end_submit(canvas, started)
+
+
+func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 2:
 		return
 	if not bool(context.get("stage2_boss_skill_hud_active", false)):
@@ -165,28 +174,48 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	)
 
 	var skillcard := _get_skillcard_texture(str(skill.get("id", "")))
-	_draw_skillcard_gauge(canvas, rect, skillcard, fill_ratio, skill_color, locked)
+	var base := RetainedHud.take_boss_slots(canvas, 2)
+	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), ready, active, locked, skillcard, skill.get("label")]
+	var tail_animated: bool = false
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
+	var state: Dictionary = {"ready": ready, "active": active, "locked": locked, "skill_color": skill_color, "fill_ratio": fill_ratio, "skillcard": skillcard}
+	var fill_key: Array = [self, rect, scale_factor, locked, skill_color, fill_ratio, skillcard]
+	if not RetainedHud.reuse(canvas, base, fill_key):
+		RetainedHud.dispatch(canvas, base, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, font, time_seconds, state, 0], fill_key, true)
+	if not reuse_chrome:
+		RetainedHud.dispatch(canvas, base + 1, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, font, time_seconds, state, 1], chrome_key, tail_animated)
 
-	var border_color := Color(0.22, 0.25, 0.30, 0.70)
-	if active:
-		border_color = Color(0.80, 0.94, 1.0, 0.96)
-	elif ready:
-		border_color = Color(0.45, 1.0, 0.62, 0.84)
-	elif locked:
-		border_color = Color(0.36, 0.38, 0.40, 0.64)
-	canvas.draw_rect(rect, border_color, false, max(1.0, round(1.0 * scale_factor)))
-	BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
 
-	if skillcard != null or font == null or rect.size.x < 31.0:
-		return
-	var label: String = LanguageSettings.translate_text(str(skill.get("label", "")))
-	var font_size: int = max(8, int(round(9.0 * scale_factor)))
-	var text_width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
-	if text_width > rect.size.x - 4.0:
-		label = label.substr(0, 1)
-	var text_pos := Vector2(rect.position.x + 3.0, rect.position.y + rect.size.y - 3.0)
-	canvas.draw_string(font, text_pos + Vector2(1.0, 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6.0, font_size, Color(0.0, 0.0, 0.0, 0.72))
-	canvas.draw_string(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6.0, font_size, Color(0.93, 0.96, 0.98, 0.95))
+func _draw_card_parts(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, font: Font, _time_seconds: float, state: Dictionary, part: int) -> void:
+	var ready: bool = state["ready"]
+	var active: bool = state["active"]
+	var locked: bool = state["locked"]
+	var skill_color: Color = state["skill_color"]
+	var fill_ratio: float = state["fill_ratio"]
+	var skillcard = state["skillcard"]
+	if part == 0:
+		_draw_skillcard_gauge(canvas, rect, skillcard, fill_ratio, skill_color, locked)
+	else:
+		var border_color := Color(0.22, 0.25, 0.30, 0.70)
+		if active:
+			border_color = Color(0.80, 0.94, 1.0, 0.96)
+		elif ready:
+			border_color = Color(0.45, 1.0, 0.62, 0.84)
+		elif locked:
+			border_color = Color(0.36, 0.38, 0.40, 0.64)
+		canvas.draw_rect(rect, border_color, false, max(1.0, round(1.0 * scale_factor)))
+		BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
+
+		if skillcard != null or font == null or rect.size.x < 31.0:
+			return
+		var label: String = LanguageSettings.translate_text(str(skill.get("label", "")))
+		var font_size: int = max(8, int(round(9.0 * scale_factor)))
+		var text_width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+		if text_width > rect.size.x - 4.0:
+			label = label.substr(0, 1)
+		var text_pos := Vector2(rect.position.x + 3.0, rect.position.y + rect.size.y - 3.0)
+		canvas.draw_string(font, text_pos + Vector2(1.0, 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6.0, font_size, Color(0.0, 0.0, 0.0, 0.72))
+		canvas.draw_string(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6.0, font_size, Color(0.93, 0.96, 0.98, 0.95))
 
 
 func _draw_skillcard_gauge(

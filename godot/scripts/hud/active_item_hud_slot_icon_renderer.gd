@@ -41,6 +41,11 @@ func draw_icon(canvas: CanvasItem, slot_rect: Rect2, item_data: Dictionary, scal
 	canvas.draw_circle(center + Vector2(-radius * 0.30, -radius * 0.35), max(1.0, radius * 0.28), Color(1.0, 1.0, 1.0, 0.28))
 
 
+func get_retained_revision(item_data: Dictionary, visuals) -> Array:
+	# Texture materialization and fallback palette changes invalidate the icon.
+	return [_get_icon_texture(item_data, visuals), _get_item_color(item_data, visuals)]
+
+
 func prewarm_item_icons(items: Array, visuals = null) -> void:
 	for item_value in items:
 		if item_value is Dictionary:

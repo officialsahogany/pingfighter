@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardOverlayRenderer := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
@@ -58,6 +60,11 @@ func draw_top_mini(
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
 	# 즉시 경로로 폴백한다 — 폴백 동안에도 시각 동일.
 	var host: Node2D = _get_or_create_top_mini_retained_host(canvas)
+	var pillar_host := RetainedHud.find_host(canvas)
+	if pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate):
+		_set_top_mini_host_visible(host, false)
+		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
+		return
 	if host != null:
 		_set_top_mini_host_visible(host, true)
 		# 발동선은 룰 정본에서 읽는다. 리터럴 4를 두면 7점제에서 평범한 4:4·5:5가
@@ -76,18 +83,17 @@ func draw_top_mini(
 		var ember_row: Dictionary = stakes.get("ember_row", {})
 		var envelope: Dictionary = ember_row.get("envelope", {})
 		var ember_animating: bool = bool(stakes.get("ember_mode", false)) and bool(ember_row.get("rules_active", false)) and bool(envelope.get("animating", false))
-		host.update_state(
-			top_mini_renderer,
-			[
-				game_offset, game_size, gameplay_width, player_score, boss_score,
-				deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes,
-			],
-			_build_top_mini_state_key(
-				game_offset, game_size, gameplay_width, player_score, boss_score,
-				is_deuce, quality_scale, stakes, sparkle_timer, texture_ready
-			),
-			sparkle_timer > 0.0 or is_deuce or ember_animating
+		var state_key := _build_top_mini_state_key(
+			game_offset, game_size, gameplay_width, player_score, boss_score,
+			is_deuce, quality_scale, stakes, sparkle_timer, texture_ready
 		)
+		var animated := sparkle_timer > 0.0 or is_deuce or ember_animating
+		if not animated and host.is_inside_tree() and host.can_reuse(state_key):
+			return
+		host.update_state(top_mini_renderer, [
+			game_offset, game_size, gameplay_width, player_score, boss_score,
+			deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes.duplicate(true),
+		], state_key, animated)
 		if host.is_inside_tree():
 			return
 	top_mini_renderer.draw(
@@ -134,6 +140,8 @@ func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 	var hover: bool = rect.has_point(position)
 	var pressed: bool = hover and (debug_map_hint_pressed_override or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	return {"hover": hover, "pressed": pressed}
+func prepare_retained_hud(canvas: CanvasItem) -> void:
+	_get_or_create_top_mini_retained_host(canvas)
 
 
 func set_top_mini_visible(owner: Object, value: bool) -> void:

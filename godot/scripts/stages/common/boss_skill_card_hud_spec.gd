@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
@@ -387,6 +389,11 @@ static func draw_skill_tooltip(
 	scale_factor: float,
 	style: Dictionary = {}
 ) -> void:
+	if RetainedHud.is_active(canvas):
+		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style, ThemeDB.fallback_font, LanguageSettings.get_language()]
+		if not RetainedHud.reuse(canvas, 255, key):
+			RetainedHud.dispatch(canvas, 255, draw_skill_tooltip, [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style], key)
+		return
 	var font: Font = ThemeDB.fallback_font
 	if canvas == null or font == null or view_size.x <= 0.0 or view_size.y <= 0.0:
 		return

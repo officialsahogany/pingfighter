@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const ActiveItemHudPanelRenderer := preload("res://scripts/hud/active_item_hud_panel_renderer.gd")
 const ActiveItemHudSlotContextBuilder := preload("res://scripts/hud/active_item_hud_slot_context_builder.gd")
 const ActiveItemHudSlotRenderer := preload("res://scripts/hud/active_item_hud_slot_renderer.gd")
@@ -23,6 +25,14 @@ func draw_slots(
 	if canvas == null or not bool(layout.get("visible", false)):
 		return
 
+	var submit_started := RetainedHud.begin_submit(canvas)
+	var host := RetainedHud.find_host(canvas)
+	if host != null:
+		host.active_slot = 104
+	if RetainedHud.is_active(canvas) and layout["slot_rects"].size() > 16:
+		RetainedHud.dispatch(canvas, 96, Callable(self, "draw_slots"), [layout, active_item_slots, round_start_time_msec, hud_state, visuals, registry, game_offset, render_scale], [], true)
+		RetainedHud.end_submit(canvas, submit_started)
+		return
 	var scale_factor: float = float(layout["scale_factor"])
 	var slot_rects: Array = layout["slot_rects"]
 	var slot_overflow_flags: Array = layout["slot_overflow_flags"]
@@ -52,22 +62,10 @@ func draw_slots(
 
 	var cooldown_frame_rect: Rect2 = _get_cooldown_frame_rect(layout)
 	if has_ready_slot:
-		_draw_ready_group_glow(canvas, cooldown_frame_rect, scale_factor)
-	panel_renderer.draw_slot_panel(
-		canvas,
-		main_box_rect,
-		Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 200.0 / 255.0),
-		Color(120.0 / 255.0, 150.0 / 255.0, 190.0 / 255.0)
-	)
-	if bool(layout.get("overflow_visible", false)):
-		var overflow_box_rect: Rect2 = layout["overflow_box_rect"]
-		panel_renderer.draw_slot_panel(
-			canvas,
-			overflow_box_rect,
-			Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 120.0 / 255.0),
-			Color(100.0 / 255.0, 125.0 / 255.0, 160.0 / 255.0, 130.0 / 255.0)
-		)
-
+		RetainedHud.dispatch(canvas, 96, Callable(self, "_draw_ready_group_glow"), [cooldown_frame_rect, scale_factor], [], true)
+	var panel_key: Array = [main_box_rect, layout.get("overflow_visible", false), layout.get("overflow_box_rect", Rect2())]
+	if not RetainedHud.reuse(canvas, 97, panel_key):
+		RetainedHud.dispatch(canvas, 97, Callable(self, "_draw_panels"), [layout], panel_key)
 	var cooldown_group_remaining_ratio := 0.0
 	for i in range(slot_rects.size()):
 		var slot_rect: Rect2 = slot_rects[i]
@@ -87,19 +85,32 @@ func draw_slots(
 		cooldown_group_remaining_ratio = max(cooldown_group_remaining_ratio, remaining_ratio)
 
 	if cooldown_group_remaining_ratio > 0.0:
-		slot_renderer.draw_group_cooldown_frame(canvas, cooldown_frame_rect, cooldown_group_remaining_ratio, scale_factor)
+		RetainedHud.dispatch(canvas, 168, Callable(slot_renderer, "draw_group_cooldown_frame"), [cooldown_frame_rect, cooldown_group_remaining_ratio, scale_factor], [], true)
 
-	_draw_slot_flights(
+	RetainedHud.dispatch(canvas, 169, Callable(self, "_draw_slot_flights"), [
+		hud_state, slot_rects, main_box_rect, scale_factor, visuals,
+		game_offset, render_scale, current_time,
+	], [], true)
+	RetainedHud.end_submit(canvas, submit_started)
+
+
+func _draw_panels(canvas: Node2D, layout: Dictionary) -> void:
+	var main_box_rect: Rect2 = layout["main_box_rect"]
+	panel_renderer.draw_slot_panel(
 		canvas,
-		hud_state,
-		slot_rects,
 		main_box_rect,
-		scale_factor,
-		visuals,
-		game_offset,
-		render_scale,
-		current_time
+		Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 200.0 / 255.0),
+		Color(120.0 / 255.0, 150.0 / 255.0, 190.0 / 255.0)
 	)
+	if bool(layout.get("overflow_visible", false)):
+		var overflow_box_rect: Rect2 = layout["overflow_box_rect"]
+		panel_renderer.draw_slot_panel(
+			canvas,
+			overflow_box_rect,
+			Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 120.0 / 255.0),
+			Color(100.0 / 255.0, 125.0 / 255.0, 160.0 / 255.0, 130.0 / 255.0)
+		)
+
 
 
 func _get_cooldown_frame_rect(layout: Dictionary) -> Rect2:

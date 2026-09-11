@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -100,6 +103,13 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
+	var started := RetainedHud.begin_submit(canvas)
+	RetainedHud.begin_boss(canvas)
+	_draw_hud(canvas, context)
+	RetainedHud.end_submit(canvas, started)
+
+
+func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 1:
 		return
 	var layout: Dictionary = build_card_layout(context)
@@ -167,44 +177,67 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	fill_ratio = BossSkillCardHudSpec.advance_card_fill(
 		_card_fills, str(skill.get("id", "")), fill_ratio, time_seconds
 	)
-	_draw_skillcard_gauge(canvas, rect, _get_skillcard_texture(str(skill.get("id", ""))), fill_ratio, skill_color)
-	if active:
-		var active_pulse: float = 0.5 + 0.5 * sin(time_seconds * 6.7)
-		canvas.draw_rect(rect, Color(1.0, 0.78, 0.22, 0.16 + 0.12 * active_pulse))
-	elif used:
-		canvas.draw_rect(rect, Color(0.0, 0.0, 0.0, 0.58))
-	elif not ready and fill_ratio > 0.0 and fill_ratio < 1.0:
-		var edge_x: float = rect.position.x + rect.size.x * fill_ratio
-		canvas.draw_line(
-			Vector2(edge_x, rect.position.y + 1.0),
-			Vector2(edge_x, rect.end.y - 1.0),
-			Color(1.0, 0.86, 0.34, 0.48),
-			max(1.0, round(1.0 * scale_factor))
-		)
-	if flash > 0.0:
+	var base := RetainedHud.take_boss_slots(canvas, 2)
+	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), ready, active, used]
+	var tail_animated: bool = active or ready
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
+	var state: Dictionary = {"ready": ready, "active": active, "used": used, "flash": flash, "skill_color": skill_color, "fill_ratio": fill_ratio}
+	var fill_key: Array = [self, rect, scale_factor, ready, active, used, flash, skill_color, fill_ratio, skill.get("id"), _get_skillcard_texture(str(skill.get("id", "")))]
+	if active or ready:
+		fill_key.append(time_seconds)
+	if not RetainedHud.reuse(canvas, base, fill_key):
+		RetainedHud.dispatch(canvas, base, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, state, 0], fill_key, true)
+	if not reuse_chrome:
+		RetainedHud.dispatch(canvas, base + 1, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, state, 1], chrome_key, tail_animated)
+
+
+func _draw_card_parts(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float, state: Dictionary, part: int) -> void:
+	var ready: bool = state["ready"]
+	var active: bool = state["active"]
+	var used: bool = state["used"]
+	var flash: float = state["flash"]
+	var skill_color: Color = state["skill_color"]
+	var fill_ratio: float = state["fill_ratio"]
+	if part == 0:
+		_draw_skillcard_gauge(canvas, rect, _get_skillcard_texture(str(skill.get("id", ""))), fill_ratio, skill_color)
+		if active:
+			var active_pulse: float = 0.5 + 0.5 * sin(time_seconds * 6.7)
+			canvas.draw_rect(rect, Color(1.0, 0.78, 0.22, 0.16 + 0.12 * active_pulse))
+		elif used:
+			canvas.draw_rect(rect, Color(0.0, 0.0, 0.0, 0.58))
+		elif not ready and fill_ratio > 0.0 and fill_ratio < 1.0:
+			var edge_x: float = rect.position.x + rect.size.x * fill_ratio
+			canvas.draw_line(
+				Vector2(edge_x, rect.position.y + 1.0),
+				Vector2(edge_x, rect.end.y - 1.0),
+				Color(1.0, 0.86, 0.34, 0.48),
+				max(1.0, round(1.0 * scale_factor))
+			)
+		if flash > 0.0:
+			canvas.draw_rect(
+				rect.grow(2.0 * scale_factor),
+				Color(skill_color.r, skill_color.g, skill_color.b, 0.20 * flash),
+				true
+			)
+	else:
+		var border_color := Color(0.24, 0.24, 0.32, 0.56)
+		var border_width: float = max(1.0, round(1.0 * scale_factor))
+		if active:
+			var cast_pulse: float = 0.7 + 0.3 * sin(time_seconds * 5.0)
+			border_color = Color(1.0, 0.84, 0.26, 0.88 * cast_pulse)
+			border_width = max(1.0, round(2.0 * scale_factor))
+		elif ready:
+			var ready_pulse: float = 0.6 + 0.4 * sin(time_seconds * 2.9)
+			border_color = Color(0.40, 0.86, 0.58, 0.70 * ready_pulse)
+		elif used:
+			border_color = Color(0.28, 0.25, 0.25, 0.54)
+		Tray.draw_state_fill(canvas, rect, border_color, 0.14 + 0.01 * (border_width))
+		var side_w: float = max(1.0, round(SIDE_STRIP_BASE * scale_factor))
 		canvas.draw_rect(
-			rect.grow(2.0 * scale_factor),
-			Color(skill_color.r, skill_color.g, skill_color.b, 0.20 * flash),
-			true
+			Rect2(rect.position + Vector2(0.0, border_width), Vector2(side_w, max(1.0, rect.size.y - border_width * 2.0))),
+			Color(0.86, 0.20, 0.18, 0.72)
 		)
-	var border_color := Color(0.24, 0.24, 0.32, 0.56)
-	var border_width: float = max(1.0, round(1.0 * scale_factor))
-	if active:
-		var cast_pulse: float = 0.7 + 0.3 * sin(time_seconds * 5.0)
-		border_color = Color(1.0, 0.84, 0.26, 0.88 * cast_pulse)
-		border_width = max(1.0, round(2.0 * scale_factor))
-	elif ready:
-		var ready_pulse: float = 0.6 + 0.4 * sin(time_seconds * 2.9)
-		border_color = Color(0.40, 0.86, 0.58, 0.70 * ready_pulse)
-	elif used:
-		border_color = Color(0.28, 0.25, 0.25, 0.54)
-	Tray.draw_state_fill(canvas, rect, border_color, 0.14 + 0.01 * (border_width))
-	var side_w: float = max(1.0, round(SIDE_STRIP_BASE * scale_factor))
-	canvas.draw_rect(
-		Rect2(rect.position + Vector2(0.0, border_width), Vector2(side_w, max(1.0, rect.size.y - border_width * 2.0))),
-		Color(0.86, 0.20, 0.18, 0.72)
-	)
-	BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
+		BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
 
 
 func _draw_skillcard_gauge(

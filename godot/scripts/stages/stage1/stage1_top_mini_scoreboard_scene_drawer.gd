@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
@@ -7,6 +9,20 @@ const EmberRunHudProjection := preload("res://scripts/hud/ember_run_hud_projecti
 
 
 func draw(
+	canvas: CanvasItem,
+	context: Dictionary,
+	registry: Object,
+	states: Dictionary,
+	game_offset: Vector2,
+	game_size: Vector2,
+	time_seconds: float
+) -> void:
+	var started := RetainedHud.begin_submit(canvas)
+	_draw_hud(canvas, context, registry, states, game_offset, game_size, time_seconds)
+	RetainedHud.end_submit(canvas, started)
+
+
+func _draw_hud(
 	canvas: CanvasItem,
 	context: Dictionary,
 	registry: Object,

@@ -246,6 +246,17 @@ func record_value_sample(label: String, elapsed_usec: int) -> void:
 	_store_sample(label, elapsed_usec)
 
 
+func record_retained_frame(total_usec: int, submit_usec: int, inline_frames: int, static_redraws: int) -> void:
+	if not _is_enabled():
+		return
+	# Zero-cost/fallback frames are samples too: all four labels have the same
+	# HUD-frame denominator. Counts are unitless window totals, never microseconds.
+	_store_sample("draw.pillar.retained.total", total_usec)
+	_store_sample("draw.pillar.retained.submit", submit_usec)
+	record_counter_sample("draw.pillar.retained.inline_frames", inline_frames)
+	record_counter_sample("draw.pillar.retained.static_redraws", static_redraws)
+
+
 func record_counter_sample(label: String, value: float) -> void:
 	if not _is_enabled():
 		return
@@ -519,6 +530,11 @@ func _build_sample_summary() -> String:
 			int(sample.get("max_usec", 0)),
 			count,
 		])
+	for label in ["draw.pillar.retained.inline_frames", "draw.pillar.retained.static_redraws"]:
+		var counter: Dictionary = counters.get(label, {})
+		parts.append("%s sum=%d max=%d n=%d" % [label, int(counter.get("total", 0)), int(counter.get("max", 0)), int(counter.get("count", 0))])
+	if not samples.has("draw.pillar.retained.submit"):
+		parts.append("draw.pillar.retained.submit avg=0.0us max=0us n=0")
 	return "; ".join(parts)
 
 

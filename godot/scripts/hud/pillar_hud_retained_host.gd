@@ -6,14 +6,23 @@ const HOST_NAME := "PillarHudRetainedHost"
 const META_KEY := &"d1_pillar_retained_host"
 const REVERSE_ENV := "PILLAR_HUD_RETAINED_REVERSE"
 # Fixed ordered slots are prepared at stage entry, never allocated in draw.
-const LAYER_COUNT := 96
+const LAYER_COUNT := 256
 
 var layers: Array[Node2D] = []
+var submitted_layers: Array[Node2D] = []
+var previous_layers: Array[Node2D] = []
 var force_immediate := false
 var frame_immediate := false
 var uses_scene_policy := false
 var _policy: Object = Policy.new()
 var retained_usec := 0
+var submit_usec := 0
+var static_redraws := 0
+var inline_frames := 0
+var _frame_had_hud := false
+var _log_pending := false
+var active_slot := 0
+var boss_slot := 0
 var _shell_usec := 0
 var _shell_pending := false
 var _perf_logger_ref: WeakRef
@@ -35,6 +44,7 @@ static func prepare(canvas: CanvasItem) -> Node2D:
 	for index in range(LAYER_COUNT):
 		var layer := Layer.new()
 		layer.name = "Layer%02d" % index
+		layer.tracking_host = host
 		host.layers.append(layer)
 		host.add_child(layer)
 	canvas.add_child(host)
@@ -62,28 +72,70 @@ static func is_active(canvas: CanvasItem) -> bool:
 static func begin_scene_frame(canvas: CanvasItem, getter: Callable) -> void:
 	var host := find_host(canvas)
 	if host != null:
+		host.submit_usec = 0
+		host.static_redraws = 0
+		host.inline_frames = 0
 		host.uses_scene_policy = true
 		host.set_frame_immediate(host._policy.needs_inline(getter))
 
 
-static func preserve_tooltip_order(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2) -> void:
+static func preserve_tooltip_order(_canvas: CanvasItem, _game_offset: Vector2, _game_size: Vector2) -> void:
+	# Pointer location alone is not an overlay. Actual modal owners choose the
+	# inline route; boss tooltips use the final ordered layer (255).
+	pass
+
+
+static func reuse(canvas: CanvasItem, slot: int, key: Array) -> bool:
 	var host := find_host(canvas)
-	if host == null or not host.uses_scene_policy or not canvas.is_inside_tree():
-		return
-	var pointer := canvas.get_viewport().get_mouse_position()
-	if not Rect2(game_offset, game_size).has_point(pointer):
-		host.set_frame_immediate(true)
+	return host != null and not host.force_immediate and not host.frame_immediate and host.layers[slot].reuse(key)
 
 
-static func mark_hud_draw(canvas: CanvasItem) -> void:
+static func begin_boss(canvas: CanvasItem) -> void:
+	var host := find_host(canvas)
+	if host != null:
+		host.boss_slot = 170
+
+
+static func take_boss_slots(canvas: CanvasItem, count: int = 1) -> int:
+	var host := find_host(canvas)
+	if host == null:
+		return 170
+	var slot: int = host.boss_slot
+	host.boss_slot += count
+	assert(host.boss_slot <= 254, "Boss HUD exceeded its prewarmed ordered layer pool")
+	return slot
+
+
+static func begin_submit(canvas: CanvasItem) -> int:
+	return Time.get_ticks_usec() if is_active(canvas) else 0
+
+
+static func end_submit(canvas: CanvasItem, started: int) -> void:
+	if started > 0:
+		var host := find_host(canvas)
+		if host != null:
+			host.submit_usec += Time.get_ticks_usec() - started
+
+
+static func defer_log(canvas: CanvasItem) -> bool:
+	var host := find_host(canvas)
+	if host == null or not host._shell_pending:
+		return false
+	host._log_pending = true
+	return true
+
+
+static func mark_hud_draw(canvas: CanvasItem, logger: Object = null) -> void:
 	var host := find_host(canvas)
 	if host != null:
 		host._hud_submitted = true
+	elif logger != null and logger.has_method("record_retained_frame"):
+		logger.record_retained_frame(0, 0, 1, 0)
 
 
 static func defer_shell_sample(canvas: CanvasItem, logger: Object, started: int) -> bool:
 	var host := find_host(canvas)
-	if not is_active(canvas) or logger == null or started <= 0:
+	if host == null or logger == null or started <= 0:
 		return false
 	host._perf_logger_ref = weakref(logger)
 	host._shell_usec = Time.get_ticks_usec() - started
@@ -112,8 +164,15 @@ static func dispatch(canvas: CanvasItem, slot: int, callback: Callable, args: Ar
 
 func finish_owner_draw() -> void:
 	var started := Time.get_ticks_usec()
-	for layer in layers:
-		layer.finish_owner_draw()
+	# Walk only last/current visible layers. The reserved pool is not a per-frame
+	# workload (especially on inline frames, where no child commands are touched).
+	for layer in previous_layers:
+		if not layer.touched and layer.visible:
+			layer.visible = false
+	for layer in submitted_layers:
+		layer.touched = false
+	previous_layers = submitted_layers
+	submitted_layers = []
 	if _had_hud and not _hud_submitted:
 		hide_count += 1
 		for reference in fx_refs:
@@ -121,6 +180,8 @@ func finish_owner_draw() -> void:
 			if fx != null:
 				fx.begin_frame()
 				fx.end_frame()
+	_frame_had_hud = _hud_submitted
+	inline_frames = int(_hud_submitted and (force_immediate or frame_immediate))
 	_had_hud = _hud_submitted
 	_hud_submitted = false
 	# This signal is also outside shell._draw. Include visibility/revision-host
@@ -137,7 +198,15 @@ func flush_shell_sample() -> void:
 		# Moving a callback out of shell._draw must not manufacture a speedup.
 		# Keep one shell sample per frame, including all D1 child submission CPU.
 		logger.record_value_sample("draw.shell.total", _shell_usec + retained_usec)
-		logger.record_value_sample("draw.pillar.retained.total", retained_usec)
+		if _frame_had_hud and logger.has_method("record_retained_frame"):
+			logger.record_retained_frame(retained_usec, submit_usec, inline_frames, static_redraws)
+		elif not logger.has_method("record_retained_frame"):
+			logger.record_value_sample("draw.pillar.retained.total", retained_usec)
+		if _log_pending:
+			logger.maybe_log()
+	_log_pending = false
+	submit_usec = 0
+	static_redraws = 0
 
 
 func set_immediate(value: bool) -> void:
@@ -156,9 +225,10 @@ func set_frame_immediate(value: bool) -> void:
 
 
 func get_counts() -> Dictionary:
-	var result := {"static_requests": 0, "static_draws": 0, "dynamic_requests": 0, "dynamic_draws": 0}
+	var result := {"static_requests": 0, "static_draws": 0, "static_builds": 0, "dynamic_requests": 0, "dynamic_draws": 0, "dynamic_builds": 0}
 	for layer in layers:
 		var prefix := "dynamic" if layer.animated else "static"
 		result[prefix + "_requests"] += layer.redraw_request_count
 		result[prefix + "_draws"] += layer.draw_invocation_count
+		result[prefix + "_builds"] += layer.command_build_count
 	return result

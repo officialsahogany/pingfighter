@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -155,6 +157,13 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
+	var started := RetainedHud.begin_submit(canvas)
+	RetainedHud.begin_boss(canvas)
+	_draw_hud(canvas, context)
+	RetainedHud.end_submit(canvas, started)
+
+
+func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 5:
 		return
 	var layout: Dictionary = build_card_layout(context)
@@ -219,47 +228,69 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	fill_ratio = BossSkillCardHudSpec.advance_card_fill(
 		_card_fills, str(skill.get("id", "")), fill_ratio, time_seconds
 	)
-	_draw_skillcard_gauge(canvas, rect, str(skill.get("id", "")), fill_ratio, skill_color)
+	var base := RetainedHud.take_boss_slots(canvas, 2)
+	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), status, ready, active, locked, skill.get("id")]
+	var tail_animated: bool = active or ready
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
+	var state: Dictionary = {"status": status, "ready": ready, "active": active, "locked": locked, "skill_color": skill_color, "fill_ratio": fill_ratio}
+	var fill_key: Array = [self, rect, scale_factor, status, ready, active, skill_color, fill_ratio, skill.get("id"), skill.get("inferno_charge_progress"), skill.get("render_kind"), skill.get("gauge"), skill.get("gauge_max"), quality_scale, _get_skill_texture(str(skill.get("id", ""))), _get_orb_fill_texture()]
+	if active or ready or str(skill.get("render_kind", "")) == "dragon_orb_gauge":
+		fill_key.append(time_seconds)
+	if not RetainedHud.reuse(canvas, base, fill_key):
+		RetainedHud.dispatch(canvas, base, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, quality_scale, state, 0], fill_key, true)
+	if not reuse_chrome:
+		RetainedHud.dispatch(canvas, base + 1, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, time_seconds, quality_scale, state, 1], chrome_key, tail_animated)
 
-	if status == "inferno_charge":
-		var charge_pulse: float = 0.55 + 0.45 * sin(time_seconds * INFERNO_CHARGE_PULSE_FREQ)
-		canvas.draw_rect(rect, Color(1.0, 0.22, 0.12, 0.18 + charge_pulse * 0.16))
-		_draw_inferno_charge_wedge(canvas, rect, float(skill.get("inferno_charge_progress", 0.0)), scale_factor, quality_scale)
-	elif active:
-		var active_pulse: float = 0.55 + 0.45 * sin(time_seconds * 7.0)
-		canvas.draw_rect(rect, Color(1.0, 0.38, 0.12, 0.14 + active_pulse * 0.12))
-	elif ready:
-		var ready_pulse: float = 0.5 + 0.5 * sin(time_seconds * 3.1)
-		canvas.draw_rect(rect.grow(1.0 * scale_factor), Color(skill_color.r, skill_color.g, skill_color.b, 0.10 + ready_pulse * 0.10), false, maxf(1.0, round(1.4 * scale_factor)))
-	elif fill_ratio > 0.0 and fill_ratio < 1.0:
-		var edge_x: float = rect.position.x + rect.size.x * fill_ratio
-		canvas.draw_line(Vector2(edge_x, rect.position.y + 1.0), Vector2(edge_x, rect.end.y - 1.0), Color(1.0, 0.88, 0.44, 0.50), 1.0, true)
 
-	if str(skill.get("render_kind", "")) == "dragon_orb_gauge":
-		_draw_dragon_orb_overlay(
-			canvas,
-			rect,
-			float(skill.get("gauge", 0.0)),
-			max(1, int(skill.get("gauge_max", 5))),
-			ready,
-			status == "inferno_charge",
-			time_seconds,
-			scale_factor,
-			quality_scale
+func _draw_card_parts(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float, quality_scale: float, state: Dictionary, part: int) -> void:
+	var status: String = state["status"]
+	var ready: bool = state["ready"]
+	var active: bool = state["active"]
+	var locked: bool = state["locked"]
+	var skill_color: Color = state["skill_color"]
+	var fill_ratio: float = state["fill_ratio"]
+	if part == 0:
+		_draw_skillcard_gauge(canvas, rect, str(skill.get("id", "")), fill_ratio, skill_color)
+
+		if status == "inferno_charge":
+			var charge_pulse: float = 0.55 + 0.45 * sin(time_seconds * INFERNO_CHARGE_PULSE_FREQ)
+			canvas.draw_rect(rect, Color(1.0, 0.22, 0.12, 0.18 + charge_pulse * 0.16))
+			_draw_inferno_charge_wedge(canvas, rect, float(skill.get("inferno_charge_progress", 0.0)), scale_factor, quality_scale)
+		elif active:
+			var active_pulse: float = 0.55 + 0.45 * sin(time_seconds * 7.0)
+			canvas.draw_rect(rect, Color(1.0, 0.38, 0.12, 0.14 + active_pulse * 0.12))
+		elif ready:
+			var ready_pulse: float = 0.5 + 0.5 * sin(time_seconds * 3.1)
+			canvas.draw_rect(rect.grow(1.0 * scale_factor), Color(skill_color.r, skill_color.g, skill_color.b, 0.10 + ready_pulse * 0.10), false, maxf(1.0, round(1.4 * scale_factor)))
+		elif fill_ratio > 0.0 and fill_ratio < 1.0:
+			var edge_x: float = rect.position.x + rect.size.x * fill_ratio
+			canvas.draw_line(Vector2(edge_x, rect.position.y + 1.0), Vector2(edge_x, rect.end.y - 1.0), Color(1.0, 0.88, 0.44, 0.50), 1.0, true)
+
+		if str(skill.get("render_kind", "")) == "dragon_orb_gauge":
+			_draw_dragon_orb_overlay(
+				canvas,
+				rect,
+				float(skill.get("gauge", 0.0)),
+				max(1, int(skill.get("gauge_max", 5))),
+				ready,
+				status == "inferno_charge",
+				time_seconds,
+				scale_factor,
+				quality_scale
+			)
+	else:
+		var border := _get_border_color(status, ready, active, locked, time_seconds)
+		var border_width: float = maxf(1.0, round(scale_factor))
+		if active or ready:
+			border_width = maxf(1.0, round(1.5 * scale_factor))
+		Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (border_width))
+
+		var side_w: float = maxf(1.0, round(SIDE_STRIP_BASE * scale_factor))
+		canvas.draw_rect(
+			Rect2(rect.position + Vector2(0.0, border_width), Vector2(side_w, maxf(1.0, rect.size.y - border_width * 2.0))),
+			_get_side_strip_color(str(skill.get("id", "")))
 		)
-
-	var border := _get_border_color(status, ready, active, locked, time_seconds)
-	var border_width: float = maxf(1.0, round(scale_factor))
-	if active or ready:
-		border_width = maxf(1.0, round(1.5 * scale_factor))
-	Tray.draw_state_fill(canvas, rect, border, 0.14 + 0.01 * (border_width))
-
-	var side_w: float = maxf(1.0, round(SIDE_STRIP_BASE * scale_factor))
-	canvas.draw_rect(
-		Rect2(rect.position + Vector2(0.0, border_width), Vector2(side_w, maxf(1.0, rect.size.y - border_width * 2.0))),
-		_get_side_strip_color(str(skill.get("id", "")))
-	)
-	BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
+		BossSkillCardHudSpec.draw_trigger_marker(canvas, skill, rect, scale_factor)
 
 
 func _draw_skillcard_gauge(canvas: CanvasItem, rect: Rect2, skill_id: String, fill_ratio: float, fallback_color: Color) -> void:
@@ -416,6 +447,22 @@ func _draw_inferno_charge_wedge(canvas: CanvasItem, rect: Rect2, progress: float
 
 
 func _draw_skill_tooltip(
+	canvas: CanvasItem,
+	skill: Dictionary,
+	card_rect: Rect2,
+	view_size: Vector2,
+	pillar_width: float,
+	tooltip_scale: float
+) -> void:
+	if RetainedHud.is_active(canvas):
+		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_scale, ThemeDB.fallback_font, LanguageSettings.get_language()]
+		if not RetainedHud.reuse(canvas, 255, key):
+			RetainedHud.dispatch(canvas, 255, Callable(self, "_draw_skill_tooltip_inline"), [skill, card_rect, view_size, pillar_width, tooltip_scale], key)
+		return
+	_draw_skill_tooltip_inline(canvas, skill, card_rect, view_size, pillar_width, tooltip_scale)
+
+
+func _draw_skill_tooltip_inline(
 	canvas: CanvasItem,
 	skill: Dictionary,
 	card_rect: Rect2,

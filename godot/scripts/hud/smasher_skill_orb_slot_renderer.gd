@@ -298,7 +298,8 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 	var overlap := float(context.get("socket_overlap", 1.0))
 	var static_lod := bool(context.get("pillar_hud_static_lod", false))
 	var empty_key: Array = [positions, count, icon_radius, overlap]
-	RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap], empty_key)
+	if not RetainedHud.reuse(canvas, 8, empty_key):
+		RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap], empty_key)
 	var now := Time.get_ticks_msec()
 	var gauge := float(context.get("special_gauge", 0.0))
 	var costs: Dictionary = context.get("skill_costs", {})
@@ -322,7 +323,8 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 		var bg := Color(color.r, color.g, color.b, 200.0 / 255.0) if active else Color(color.r / 3.0, color.g / 3.0, color.b / 3.0, 150.0 / 255.0)
 		var border := Color.WHITE if active else Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 180.0 / 255.0)
 		var socket_args: Array = [pos, icon_radius, overlap, bg, border]
-		RetainedHud.dispatch(canvas, base + 1, Callable(socket_renderer, "draw_socket"), socket_args, socket_args)
+		if not RetainedHud.reuse(canvas, base + 1, socket_args):
+			RetainedHud.dispatch(canvas, base + 1, Callable(socket_renderer, "draw_socket"), socket_args, socket_args)
 		if active:
 			RetainedHud.dispatch(canvas, base + 2, Callable(socket_renderer, "draw_ready_glow"), [pos, icon_radius + overlap * sf, t, float(index) * 0.6, color, static_lod], [pos, icon_radius, overlap, sf, index, color, static_lod], not static_lod)
 		var texture := _resolve_skill_icon_texture(skill, icons)
@@ -336,12 +338,14 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 			var size := icon_radius * 2.0 + (2.0 + TEXTURE_ORB_EDGE_FILL_EXTRA) * sf
 			var rect := Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size)
 			var icon_args: Array = [texture, rect, tint, -1.0, false]
-			RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
+			if not RetainedHud.reuse(canvas, base + 3, icon_args):
+				RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
 			if fill >= 0.0:
 				RetainedHud.dispatch(canvas, base + 4, Callable(self, "_draw_skill_icon_overlay"), [texture, rect, fill, duration_active], [], true)
 		else:
 			var symbol_args: Array = [pos, icon_radius, skill, color, active]
-			RetainedHud.dispatch(canvas, base + 3, Callable(symbol_renderer, "draw"), symbol_args, symbol_args)
+			if not RetainedHud.reuse(canvas, base + 3, symbol_args):
+				RetainedHud.dispatch(canvas, base + 3, Callable(symbol_renderer, "draw"), symbol_args, symbol_args)
 		if cooldown > 0.0:
 			RetainedHud.dispatch(canvas, base + 5, Callable(cooldown_renderer, "draw"), [pos, icon_radius + overlap * sf, cooldown, drawer, static_lod], [], true)
 
