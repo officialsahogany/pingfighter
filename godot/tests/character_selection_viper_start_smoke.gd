@@ -6,6 +6,7 @@ const CharacterSelectScene := preload("res://scenes/character_select.tscn")
 const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
 const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewarm.gd")
+const CharacterLive2DFrameTiming := preload("res://scripts/ui/character_live2d_frame_timing.gd")
 const GameSelectionState := preload("res://scripts/core/game_selection_state.gd")
 const BattleSceneStartupController := preload("res://scripts/core/battle_scene_startup_controller.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -95,16 +96,18 @@ func _run() -> void:
 		"Han Miryang catalog portrait should share the accepted exact-five-head design"
 	)
 	_expect(
-		str(smasher.get("live2d_preview_still_path", "")).ends_with("han_miryang_idle_max97_clean_master_v37_white_edge_locked_slow_still_safe.png"),
-		"Han Miryang live actor should use the current white-edge-locked Max still"
+		str(smasher.get("live2d_preview_still_path", "")).ends_with("han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_still_safe.png"),
+		"Han Miryang live actor should use the accepted v47 edge-polish still"
 	)
 	_expect(
 		str(smasher.get("live2d_fullframe_sheet_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_idle_loop49_realesrgan_animev3_hq1024_temporal_e2_residual_r5_global_g17_r8n_rgb_lossless_safe.png"),
 		"Han Miryang should retain G17 as the one-sheet rollback"
 	)
-	_expect(int(smasher.get("live2d_fullframe_cols", 0)) == 7, "smasher AutoSprite idle should use seven columns")
-	_expect(int(smasher.get("live2d_fullframe_rows", 0)) == 7, "smasher AutoSprite idle should use seven rows")
-	_expect(int(smasher.get("live2d_fullframe_count", 0)) == 49, "smasher AutoSprite idle should expose all frames")
+	_expect(int(smasher.get("live2d_fullframe_cols", 0)) == 5, "smasher AutoSprite idle should use five columns per page")
+	_expect(int(smasher.get("live2d_fullframe_rows", 0)) == 5, "smasher AutoSprite idle should use five rows per page")
+	_expect(int(smasher.get("live2d_fullframe_count", 0)) == 97, "smasher AutoSprite idle should expose all v46 frames")
+	_expect(not bool(smasher.get("live2d_outer_haze_enabled", true)), "Han Miryang should disable the optional outer haze for comparison")
+	_expect(str(smasher.get("live2d_outer_haze_style", "")) == "broad_orbit", "Han Miryang should retain the reversible broad-orbit recipe")
 	_expect(not bool(smasher.get("live2d_deform_still", true)), "smasher AutoSprite idle should not stack GPU deformation")
 	_expect(is_zero_approx(float(smasher.get("live2d_float_bob", 1.0))), "smasher AutoSprite idle should not stack bob")
 	_expect(is_zero_approx(float(smasher.get("live2d_float_sway", 1.0))), "smasher AutoSprite idle should not stack sway")
@@ -127,7 +130,7 @@ func _run() -> void:
 	)
 	_expect(str(smasher.get("click_motion_sheet_path", "")) == str(smasher.get("confirm_intro_sheet_path", "")), "Han Miryang preview click should share the accepted confirm reaction")
 	_expect(not bool(smasher.get("click_motion_disabled", true)), "Han Miryang preview click reaction should remain enabled")
-	_expect(smasher.get("live2d_trim_rect", null) == Rect2(228.0, 48.0, 1080.0, 1440.0), "Han Miryang idle should use the promoted legacy1536 crop")
+	_expect(smasher.get("live2d_trim_rect", null) == Rect2(142.0, 32.0, 739.0, 957.0), "Han Miryang idle should match the reviewed click-state v46 fixed crop")
 	_expect(
 		str(smasher.get("confirm_intro_voice_path", "")).ends_with("voice/smasherselect.mp3"),
 		"smasher confirm intro should use the unchanged original smasher select voice file"
@@ -266,16 +269,16 @@ func _run() -> void:
 	var commando_sheet := load(str(commando.get("live2d_fullframe_sheet_path", ""))) as Texture2D
 	_expect(commando_sheet != null, "commando pistol AutoSprite sheet should load")
 	_expect(
-		str(commando.get("confirm_intro_sheet_path", "")).ends_with("rena_hwangyeok_bandit_upperbody_click_bang_blow49_autosprite_v30_x4plusanime_hq1024_hardcut.png"),
+		str(commando.get("confirm_intro_sheet_path", "")).ends_with("horan_click_max97_v5_hq1536_page00.png"),
 		"Rena confirm intro should use the cleaned neutral-to-neutral click round-trip"
 	)
-	_expect(int(commando.get("confirm_intro_cols", 0)) == 7, "Rena confirm intro should use the seven-column runtime sheet")
-	_expect(int(commando.get("confirm_intro_rows", 0)) == 7, "commando confirm intro should use the 7-row runtime sheet")
-	_expect(int(commando.get("confirm_intro_count", 0)) == 49, "Rena confirm intro should expose all 49 authored frames")
-	_expect(is_equal_approx(float(commando.get("confirm_intro_interval", 0.0)), 0.042), "Rena confirm intro should preserve the generated two-second bang-and-blow cadence")
-	_expect(is_equal_approx(float(commando.get("confirm_intro_min_duration", 0.0)), 2.38), "Rena confirm intro should hold its neutral return through the restored voice tail")
+	_expect(int(commando.get("confirm_intro_cols", 0)) == 5, "Horan confirm should use five-column pages")
+	_expect(int(commando.get("confirm_intro_rows", 0)) == 5, "Horan confirm should use five-row pages")
+	_expect(int(commando.get("confirm_intro_count", 0)) == 97, "Horan confirm should expose all 97 authored frames")
+	_expect(is_equal_approx(float(commando.get("confirm_intro_interval", 0.0)), 0.021), "Horan confirm should preserve the accepted v5 base cadence")
+	_expect(is_equal_approx(float(commando.get("confirm_intro_min_duration", 0.0)), 2.415), "Rena confirm intro should hold its neutral return through the restored voice tail")
 	_expect(bool(commando.get("confirm_intro_trim_transparent_source", false)), "commando confirm intro should trim its transparent source for stable scale")
-	_expect(commando.get("confirm_intro_trim_rect", null) == Rect2(94.0, 0.0, 855.0, 1024.0), "Rena confirm intro should use the all-frame complete-musket trim")
+	_expect(commando.get("confirm_intro_trim_rect", null) == Rect2(0.0, 0.0, 1536.0, 1536.0), "Horan confirm should preserve the full 1536 cell and fixed framing")
 	var commando_confirm_trim: Rect2 = commando.get("confirm_intro_trim_rect", Rect2())
 	_expect(commando_confirm_trim.size.x >= 850.0 and commando_confirm_trim.size.y >= 1024.0, "Rena confirm intro trim should preserve idle-sized padding")
 	_expect(not bool(commando.get("confirm_intro_float_motion_enabled", true)), "commando confirm intro should not layer runtime bob over the AutoSprite motion")
@@ -480,55 +483,70 @@ func _run() -> void:
 	_expect(viper_has_previous_hwangyeok_fallback, "viper idle candidates should retain the previous Hwangyeok redraw as the first safe fallback")
 	_expect(viper_has_previous_idle_fallback, "viper idle candidates should retain the previous safe blade-lips loop as a fallback")
 	_expect(
-		str(viper.get("full_body_live2d_sheet_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_idle_loop49_autosprite_v1_x4plusanime_hq1024_safe.png"),
-		"Serin right-side full-body panel should use the approved five-head Hwangyeok bandit AutoSprite loop"
+		str(viper.get("full_body_live2d_sheet_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_page00_safe.png"),
+		"Serin right-side full-body panel should use the approved v19 reference-pose vertical-kick AutoSprite pages"
 	)
 	_expect(
-		str(viper.get("full_body_live2d_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_idle_loop49_autosprite_v1_still_hq1024_safe.png"),
-		"Serin right-side full-body panel should retain the matching five-head frame-zero fallback"
+		str(viper.get("full_body_live2d_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_still_safe.png"),
+		"Serin right-side full-body panel should retain the matching v19 frame-zero fallback"
 	)
-	_expect(int(viper.get("full_body_live2d_cols", 0)) == 7, "viper full-body Live2D should use the 7-column runtime sheet")
-	_expect(int(viper.get("full_body_live2d_rows", 0)) == 7, "viper full-body Live2D should use the 7-row runtime sheet")
-	_expect(int(viper.get("full_body_live2d_count", 0)) == 49, "viper full-body Live2D should expose the native 49-frame idle loop")
-	_expect(is_equal_approx(float(viper.get("full_body_live2d_interval", 0.0)), 0.083), "Serin five-head full-body idle should preserve the natural four-second source motion")
+	_expect(int(viper.get("full_body_live2d_cols", 0)) == 5, "viper full-body Live2D should use five columns per v19 page")
+	_expect(int(viper.get("full_body_live2d_rows", 0)) == 5, "viper full-body Live2D should use five rows per v19 page")
+	_expect(int(viper.get("full_body_live2d_count", 0)) == 97, "viper full-body Live2D should expose all 97 vertical-kick frames")
+	_expect(is_equal_approx(float(viper.get("full_body_live2d_interval", 0.0)), 0.021), "Serin v19 full-body vertical kick should retain the neutral-and-rise cadence")
+	var viper_full_body_timing_phases: Array = viper.get("full_body_live2d_timing_phases", [])
+	_expect(CharacterLive2DFrameTiming.is_valid_profile(viper_full_body_timing_phases, 97), "Serin full-body timing phases should cover the complete v19 frame order")
+	_expect(is_equal_approx(CharacterLive2DFrameTiming.get_total_duration(97, 0.021, viper_full_body_timing_phases), 2.31), "Serin approved v20 timing should hold the apex and lower over 2.31 seconds")
+	var viper_full_body_pages: Array = viper.get("full_body_live2d_pages", [])
+	_expect(viper_full_body_pages.size() == 4, "Serin v19 full-body vertical kick should declare four fixed-grid pages")
+	var viper_full_body_declared_count := 0
+	for page_index in range(viper_full_body_pages.size()):
+		var page: Dictionary = viper_full_body_pages[page_index]
+		var expected_page_count := 22 if page_index == 3 else 25
+		_expect(int(page.get("cols", 0)) == 5 and int(page.get("rows", 0)) == 5, "Serin v19 page %d should retain its 5x5 grid" % page_index)
+		_expect(int(page.get("count", 0)) == expected_page_count, "Serin v19 page %d should retain its frame count" % page_index)
+		viper_full_body_declared_count += int(page.get("count", 0))
+		_expect(_prewarm_has_job(prewarm, str(page.get("path", "")), "Texture2D"), "character-select loading should prewarm Serin v19 page %d" % page_index)
+	_expect(viper_full_body_declared_count == 97, "Serin v19 page manifest should total 97 frames")
 	_expect(viper.get("full_body_live2d_trim_rect", null) is Rect2, "viper full-body Live2D should use a precomputed trim rect")
 	var viper_full_body_trim: Rect2 = viper.get("full_body_live2d_trim_rect", Rect2())
-	_expect(is_equal_approx(viper_full_body_trim.position.x, 283.0) and is_equal_approx(viper_full_body_trim.position.y, 16.0), "Serin five-head full-body trim should preserve the measured hair and dagger safety margin")
-	_expect(is_equal_approx(viper_full_body_trim.size.x, 451.0) and is_equal_approx(viper_full_body_trim.size.y, 991.0), "Serin full-body trim should use the 49-frame union alpha bbox (291,24)..(726,999) plus 8 px safety")
+	_expect(viper_full_body_trim == Rect2(4.0, 6.0, 1020.0, 1016.0), "Serin v19 trim should preserve the full 97-frame vertical-kick union plus 8px safety")
 	var viper_full_body_stage_scale := float(viper.get("full_body_live2d_stage_scale", 0.0))
-	_expect(is_equal_approx(viper_full_body_stage_scale, 1.0), "Serin five-head full-body AutoSprite should preserve the accepted body scale")
+	_expect(is_equal_approx(viper_full_body_stage_scale, 1.0), "Serin v19 full-body AutoSprite should preserve the approved proportional scale")
+	_expect(is_equal_approx(float(viper.get("full_body_live2d_stage_x_scale", 0.0)), 1.0), "Serin v19 vertical kick should not stretch horizontally")
+	_expect(is_equal_approx(float(viper.get("full_body_live2d_stage_y_scale", 0.0)), 1.0), "Serin v19 vertical kick should not stretch vertically")
 	var viper_full_body_sheet := load(str(viper.get("full_body_live2d_sheet_path", ""))) as Texture2D
 	_expect(viper_full_body_sheet != null, "viper full-body Live2D sheet should load")
 	if viper_full_body_sheet != null:
-		_expect(viper_full_body_sheet.get_size() == Vector2(7168, 7168), "viper full-body Real-ESRGAN asset sheet should use 1024 px cells in a 7x7 grid")
+		_expect(viper_full_body_sheet.get_size() == Vector2(5120, 5120), "viper v19 page zero should use 1024px cells in a 5x5 grid")
 	_expect(
 		_prewarm_has_job(prewarm, str(viper.get("full_body_live2d_sheet_path", "")), "Texture2D"),
-		"restored full-body rail should prewarm the viper full-body Live2D sheet"
+		"restored full-body rail should prewarm the first viper v19 full-body page"
 	)
 	_expect(
-		str(viper.get("confirm_intro_sheet_path", "")).ends_with("viper_select_confirm_idle_to_mumble_slash_loop98_autosprite_v13_jetpackflame_clean_realesrgan_animev3_hq1152_safe.png"),
-		"viper confirm intro should use the Real-ESRGAN hq1152 unified idle-to-mumble-slash click one-shot with cleaned idle jetpack flame detail"
+		str(viper.get("confirm_intro_sheet_path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_click_coy_dagger_lick97_autosprite_v4_max_flagship_native97_2s_x4plusanime_hq1024_cutlinelock_paged_page00.png"),
+		"Serin confirm should reuse the accepted Hwangyeok bandit click"
 	)
-	_expect(int(viper.get("confirm_intro_cols", 0)) == 14, "viper confirm intro should use the 14-column runtime sheet")
-	_expect(int(viper.get("confirm_intro_rows", 0)) == 7, "viper confirm intro should use the 7-row runtime sheet")
-	_expect(int(viper.get("confirm_intro_count", 0)) == 98, "viper confirm intro should expose the unified 49-frame AutoSprite motion held twice")
-	_expect(float(viper.get("confirm_intro_interval", 0.0)) <= 0.022, "viper confirm intro should keep smasher-style duplicate-frame pacing")
-	_expect(float(viper.get("confirm_intro_min_duration", 0.0)) >= 1.95, "viper confirm intro should last through all 98 frames")
+	_expect(int(viper.get("confirm_intro_cols", 0)) == 5, "Serin confirm pages should have five columns")
+	_expect(int(viper.get("confirm_intro_rows", 0)) == 5, "Serin confirm pages should have five rows")
+	_expect(int(viper.get("confirm_intro_count", 0)) == 97, "Serin confirm should expose all 97 native frames")
+	_expect(is_equal_approx(float(viper.get("confirm_intro_interval", 0.0)), 0.021), "Serin confirm should retain native click cadence")
+	_expect(is_equal_approx(float(viper.get("confirm_intro_min_duration", 0.0)), 2.10), "Serin confirm should retain the complete neutral return")
 	var viper_confirm_stage_scale := float(viper.get("confirm_intro_stage_scale", 0.0))
-	_expect(viper_confirm_stage_scale >= 0.905 and viper_confirm_stage_scale <= 0.915, "viper confirm intro should stay slightly smaller than the idle Live2D after the latest click-size reduction")
-	_expect(viper_idle_stage_scale * viper_confirm_stage_scale >= 0.95 and viper_idle_stage_scale * viper_confirm_stage_scale <= 0.96, "viper confirm intro should render below the idle apparent size without changing the idle Live2D")
+	_expect(is_equal_approx(viper_confirm_stage_scale, 1.0), "Serin confirm should retain idle apparent scale")
+	_expect(bool(viper.get("confirm_intro_align_bottom_to_cutline", false)), "Serin confirm should retain the idle cutline")
 	_expect(bool(viper.get("confirm_intro_trim_transparent_source", false)), "viper confirm intro should trim its transparent source for stable scale")
 	_expect(viper.get("confirm_intro_trim_rect", null) is Rect2, "viper confirm intro should use a precomputed trim rect")
 	var viper_confirm_trim: Rect2 = viper.get("confirm_intro_trim_rect", Rect2())
-	_expect(viper_confirm_trim.size.x >= 810.0 and viper_confirm_trim.size.y >= 1020.0, "viper confirm intro trim should preserve the upscaled unified blade-slash motion")
-	_expect(is_equal_approx(float(viper.get("confirm_intro_stage_x_offset_ratio", 0.0)), -0.042), "viper confirm intro should apply the refined rightward offset")
+	_expect(viper_confirm_trim == Rect2(138.0, 34.0, 744.0, 963.0), "Serin confirm should use the accepted fixed click trim")
+	_expect(is_equal_approx(float(viper.get("confirm_intro_stage_x_offset_ratio", 0.0)), -0.0085), "Serin confirm should correct the measured eight-pixel horizontal seam")
 	var viper_confirm_effective_y_offset := viper_idle_stage_y_offset + float(viper.get("confirm_intro_stage_y_offset_ratio", 0.0))
-	_expect(viper_confirm_effective_y_offset >= 0.041 and viper_confirm_effective_y_offset <= 0.043, "viper confirm intro should apply the refined upward offset")
+	_expect(is_equal_approx(viper_confirm_effective_y_offset, viper_idle_stage_y_offset + 0.002), "Serin confirm should correct the measured two-pixel vertical seam")
 	_expect(
 		str(viper.get("confirm_intro_voice_path", "")).ends_with("viper_select_confirm_puppy_clean_v7_ang_wang.mp3"),
 		"viper confirm intro should use the short clean puppy voice candidate"
 	)
-	_expect(float(viper.get("confirm_intro_voice_delay", -1.0)) <= 0.30, "viper confirm voice should start with the early unified mouth motion")
+	_expect(is_equal_approx(float(viper.get("confirm_intro_voice_delay", -1.0)), 0.50), "Serin confirm voice should overlap the new mouth-open window")
 	_expect(is_equal_approx(float(viper.get("confirm_intro_voice_volume_db", 0.0)), -5.0), "viper confirm voice should sit under the character-select BGM")
 	_expect(bool(viper.get("confirm_intro_exit_flash_enabled", false)), "viper confirm intro should hide the one-shot-to-battle cut with an exit flash")
 	_expect(str(viper.get("confirm_intro_exit_flash_style", "")) == "slash", "viper exit flash should use the blade-slash style")
@@ -556,7 +574,9 @@ func _run() -> void:
 	var viper_intro_sheet := load(str(viper.get("confirm_intro_sheet_path", ""))) as Texture2D
 	_expect(viper_intro_sheet != null, "viper Real-ESRGAN confirm intro AutoSprite sheet should load")
 	if viper_intro_sheet != null:
-		_expect(viper_intro_sheet.get_size() == Vector2(16128, 8064), "viper Real-ESRGAN confirm intro sheet should use 1152 px cells in a 14x7 grid")
+		_expect(viper_intro_sheet.get_size() == Vector2(5120, 5120), "Serin confirm should use 1024 px cells in bounded 5x5 pages")
+	for page in viper.get("confirm_intro_pages", []):
+		_expect(_prewarm_has_job(prewarm, str(page.get("path", "")), "Texture2D"), "Every Serin confirm page must be prewarmed")
 	var viper_voice := load(str(viper.get("confirm_intro_voice_path", ""))) as AudioStream
 	_expect(viper_voice != null, "viper confirm intro puppy voice should load")
 	_expect(
@@ -645,7 +665,10 @@ func _run() -> void:
 	var viper_index: int = _find_character_index(screen.characters, "viper")
 	_expect(viper_index >= 0, "character select screen should expose the viper card")
 	_expect_face_card_crop(screen, viper_index, "viper")
-	_expect(screen.full_body_live2d_textures.has(viper_index), "restored full-body rail should preload the viper Live2D sheet")
+	_expect(screen.full_body_live2d_textures.has(viper_index), "restored full-body rail should preload the viper v19 fallback page")
+	_expect(screen.full_body_live2d_page_records.has(viper_index), "restored full-body rail should preload the viper v19 page manifest")
+	if screen.full_body_live2d_page_records.has(viper_index):
+		_expect((screen.full_body_live2d_page_records[viper_index] as Array).size() == 4, "restored full-body rail should retain all four viper v19 pages")
 	_expect(bool(viper.get("click_motion_voice_disabled", false)), "Serin's silent dagger glance should not inherit the select-confirm voice")
 	screen._stop_click_motion_voice()
 	screen._prepare_click_motion_voice(viper)
@@ -667,14 +690,13 @@ func _run() -> void:
 		await _wait_for_one_shot_load(preview_node, "viper confirm intro")
 		_expect(bool(preview_node.call("is_one_shot_playing")), "viper confirm intro should remain active after starting")
 		_expect(is_equal_approx(float(preview_node.get("one_shot_min_duration")), float(screen.characters[viper_index].get("confirm_intro_min_duration", 0.0))), "viper confirm intro should preserve the configured minimum duration in the preview runtime")
-		_expect(int(preview_node.get("fullframe_cols")) == 14, "viper confirm intro should use the 14-column click sheet")
-		_expect(int(preview_node.get("fullframe_rows")) == 7, "viper confirm intro should use the 7-row click sheet")
-		_expect(int(preview_node.get("fullframe_count")) == 98, "viper confirm intro should expose all 98 held frames")
-		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "viper confirm intro should load the v13 flame-clean Texture2D")
-		_expect(is_equal_approx(float(preview_node.get("one_shot_stage_scale")), 0.91), "viper confirm intro should apply the reduced one-shot scale")
+		_expect(int(preview_node.get("fullframe_cols")) == 5, "Serin runtime confirm must use five columns")
+		_expect(int(preview_node.get("fullframe_rows")) == 5, "Serin runtime confirm must use five rows")
+		_expect(int(preview_node.get("fullframe_count")) == 97, "Serin runtime confirm must expose all 97 frames")
+		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "Serin runtime confirm must load the bandit Texture2D")
+		_expect(is_equal_approx(float(preview_node.get("one_shot_stage_scale")), 1.0), "Serin runtime confirm must retain idle scale")
 		var stage_offset_value: Variant = preview_node.get("one_shot_stage_offset_ratio")
-		_expect(stage_offset_value is Vector2 and is_equal_approx(float(stage_offset_value.x), -0.042), "viper confirm intro should apply the refined rightward one-shot offset")
-		_expect(stage_offset_value is Vector2 and is_equal_approx(float(stage_offset_value.y), -0.018), "viper confirm intro should apply the refined upward one-shot offset")
+		_expect(stage_offset_value is Vector2 and stage_offset_value.is_equal_approx(Vector2(-0.0085, 0.002)), "Serin runtime confirm must apply the measured neutral seam correction")
 	if preview_node != null:
 		_expect(bool(screen._try_begin_confirm_intro(screen.characters[viper_index], "")), "viper live confirm intro should start through the character-select gate")
 		await _wait_for_one_shot_load(preview_node, "viper character-select confirm gate")
@@ -781,6 +803,7 @@ func _find_character_index(characters: Array, character_id: String) -> int:
 func _confirm_intro_config(character: Dictionary) -> Dictionary:
 	return {
 		"path": str(character.get("confirm_intro_sheet_path", "")),
+		"pages": character.get("confirm_intro_pages", []),
 		"overlay_only": bool(character.get("confirm_intro_overlay_only", false)),
 		"overlay_source_rect": character.get("confirm_intro_overlay_source_rect", Rect2()),
 		"cols": int(character.get("confirm_intro_cols", 1)),

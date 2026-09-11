@@ -1,12 +1,15 @@
 extends SceneTree
 
 const ConfirmIntroState := preload("res://scripts/ui/character_select_confirm_intro_state.gd")
+const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
+const MotionConfigBuilder := preload("res://scripts/ui/character_select_motion_config_builder.gd")
 
 var failure_count := 0
 
 
 func _init() -> void:
 	_verify_screen_single_owner_contract()
+	_verify_serin_confirm_motion()
 	var state := ConfirmIntroState.new()
 	_expect(state.request_finish() == ConfirmIntroState.ACTION_NONE, "inactive state should ignore finish requests")
 	_expect(state.advance(1.0) == ConfirmIntroState.ACTION_NONE and state.elapsed == 0.0, "inactive state should not advance")
@@ -69,6 +72,33 @@ func _init() -> void:
 		return
 	print("character_select_confirm_intro_state_smoke: ok")
 	quit(0)
+
+
+func _verify_serin_confirm_motion() -> void:
+	var serin: Dictionary = {}
+	for character in CharacterSelectData.get_characters():
+		if str(character.get("id", "")) == "viper":
+			serin = character
+	_expect(not serin.is_empty(), "Serin must exist in the production catalog")
+	var config := MotionConfigBuilder.build_confirm_intro_config(serin)
+	var click := MotionConfigBuilder.build_preview_click_motion_config(serin)
+	_expect(str(config.get("path", "")).contains("hwangyeok_bandit"), "Serin confirm must use the Hwangyeok bandit sheet, never the legacy jetpack")
+	var pages: Array = config.get("pages", [])
+	_expect(pages.size() == 4, "Serin confirm must prewarm all four pages")
+	var total := 0
+	for index in pages.size():
+		var page: Dictionary = pages[index]
+		total += int(page.get("count", 0))
+		_expect(int(page.get("cols", 0)) == 5 and int(page.get("rows", 0)) == 5, "Serin confirm page grid must be 5x5")
+		_expect(int(page.get("count", 0)) == (22 if index == 3 else 25), "Serin confirm pages must hold 25/25/25/22 frames")
+	_expect(total == 97 and int(config.get("count", 0)) == 97, "Serin confirm must play all 97 frames")
+	for key in ["path", "pages", "cols", "rows", "count", "interval", "min_interval", "min_duration", "trim_transparent_source", "trim_rect", "float_motion_enabled", "align_bottom_to_cutline", "transition_duration", "return_transition_duration", "restore_elapsed_mode", "stage_scale"]:
+		_expect(config.get(key) == click.get(key), "Serin confirm must retain the accepted click contract: %s" % key)
+	_expect(is_equal_approx(float(config.get("stage_x_offset_ratio", 0.0)), -0.0085) and is_equal_approx(float(config.get("stage_y_offset_ratio", 0.0)), 0.002), "Serin confirm must preserve the measured neutral seam correction")
+	_expect(is_equal_approx(float(serin.get("confirm_intro_voice_delay", 0.0)), 0.50), "Serin confirm voice must overlap the measured mouth-open window")
+	_expect(not bool(config.get("restore_after_finish", true)), "Confirm must retain battle handoff instead of becoming an ordinary preview click")
+	_expect(str(serin.get("confirm_intro_voice_path", "")).ends_with("viper_select_confirm_puppy_clean_v7_ang_wang.mp3"), "Serin must retain the existing confirm voice")
+	_expect(bool(serin.get("confirm_intro_exit_flash_enabled", false)), "Serin must retain the exit flash")
 
 
 func _verify_screen_single_owner_contract() -> void:

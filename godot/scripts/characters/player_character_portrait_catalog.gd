@@ -5,6 +5,11 @@ extends RefCounted
 ## prevents each renderer from drifting to a different character identity.
 
 const PORTRAIT_SPECS := {
+	"yeonhwa": {
+		"path": "res://assets/ui/character_live2d/yeonhwa/yeonhwa_upperbody_idle_v6_still.png",
+		"face_focus": Vector2(0.49, 0.30),
+		"source_height_ratio": 0.43,
+	},
 	"smasher": {
 		"path": "res://assets/ui/character_live2d/han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_still_hq1024_safe.png",
 		"face_focus": Vector2(0.52, 0.20),

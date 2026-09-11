@@ -10,7 +10,11 @@ const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_selec
 const CharacterLivePreviewSheetGeometry := preload(
 	"res://scripts/ui/character_live_preview_sheet_geometry.gd"
 )
+const CharacterLive2DOuterHazeDraw := preload(
+	"res://scripts/ui/character_live2d_outer_haze_draw.gd"
+)
 const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
+const CharacterLive2DFrameTiming := preload("res://scripts/ui/character_live2d_frame_timing.gd")
 const HEADLESS_SYNC_PREWARM_ARG := "--ringpia-headless-sync-prewarm"
 
 const LAYER_ORDER := [
@@ -83,12 +87,15 @@ var fullframe_loading_candidates: Array = []
 var fullframe_loading_candidate_index: int = 0
 var fullframe_loading_progress: float = 0.0
 var fullframe_loading_failed: bool = false
+var last_outer_haze_pass_count: int = 0
 var fullframe_loading_page_textures: Array = []
 var fullframe_loading_page_configs: Array = []
 var fullframe_loading_page_index: int = 0
 var one_shot_active: bool = false
 var one_shot_finished_emitted: bool = false
 var one_shot_min_duration: float = 0.0
+var one_shot_timing_phases: Array = []
+var one_shot_framing_rect := Rect2()
 var one_shot_overlay_active: bool = false
 var one_shot_overlay_texture: Texture2D = null
 var one_shot_overlay_cols: int = 1
@@ -151,6 +158,7 @@ var return_transition_trim_valid: bool = false
 var return_transition_stage_scale: float = 1.0
 var return_transition_stage_offset_ratio: Vector2 = Vector2.ZERO
 var return_transition_float_motion_enabled: bool = false
+var return_transition_framing_rect := Rect2()
 var preview_vfx_host: Control = null
 var preview_vfx_enabled: bool = true
 # Slice H: true after the owning screen adopts the host as its own fullscreen
@@ -183,6 +191,9 @@ func _notification(what: int) -> void:
 
 
 func clear_runtime_state() -> void:
+	one_shot_timing_phases = []
+	one_shot_framing_rect = Rect2()
+	clip_contents = true
 	_clear_preview_vfx()
 	_cancel_one_shot_sheet_load()
 	# Teardown never needs the pending idle sheet result. Waiting for an
@@ -227,6 +238,9 @@ func clear_runtime_state() -> void:
 
 
 func set_character(data: Dictionary, texture: Texture2D) -> void:
+	one_shot_timing_phases = []
+	one_shot_framing_rect = Rect2()
+	clip_contents = true
 	_cancel_one_shot_sheet_load()
 	_drain_fullframe_sheet_load()
 	one_shot_active = false
@@ -424,6 +438,9 @@ func _start_fullframe_one_shot(config: Dictionary, texture: Texture2D, page_text
 	one_shot_playing_configured_return = false
 	_apply_fullframe_sheet_config(config)
 	one_shot_min_duration = max(0.0, float(config.get("min_duration", 0.0)))
+	# The reference rectangle keeps body scale fixed; its intentional motion/FX
+	# margins may extend above the preview control (still clipped by viewport).
+	clip_contents = not one_shot_framing_rect.has_area()
 	fullframe_sheet_texture = texture
 	fullframe_page_textures = page_textures
 	fullframe_page_configs = page_configs
@@ -595,6 +612,7 @@ func _clear_one_shot_transition() -> void:
 
 
 func _clear_return_transition() -> void:
+	return_transition_framing_rect = Rect2()
 	return_transition_texture = null
 	return_transition_page_textures.clear()
 	return_transition_page_configs.clear()
@@ -731,6 +749,7 @@ func _capture_return_transition_source() -> void:
 	return_transition_stage_scale = one_shot_return_transition_stage_scale_pending
 	return_transition_stage_offset_ratio = one_shot_return_transition_stage_offset_ratio_pending
 	return_transition_float_motion_enabled = one_shot_return_transition_float_motion_pending
+	return_transition_framing_rect = one_shot_framing_rect
 
 
 func is_one_shot_playing() -> bool:
@@ -739,6 +758,10 @@ func is_one_shot_playing() -> bool:
 
 func is_one_shot_loading() -> bool:
 	return one_shot_loading
+
+
+func is_one_shot_returning() -> bool:
+	return return_transition_texture != null and elapsed < return_transition_start_elapsed + return_transition_duration
 
 
 func _process(delta: float) -> void:
@@ -784,7 +807,7 @@ func _update_one_shot_state() -> void:
 	if not one_shot_active or one_shot_finished_emitted:
 		return
 	var frame_total: int = maxi(1, fullframe_count)
-	var duration: float = maxf(maxf(fullframe_interval, fullframe_interval * float(frame_total)), one_shot_min_duration)
+	var duration: float = maxf(CharacterLive2DFrameTiming.get_total_duration(frame_total, fullframe_interval, one_shot_timing_phases), one_shot_min_duration)
 	if elapsed < duration:
 		return
 	one_shot_finished_emitted = true
@@ -800,7 +823,10 @@ func _update_one_shot_state() -> void:
 func _restore_one_shot_source() -> void:
 	var completed_one_shot_elapsed := elapsed
 	_capture_return_transition_source()
+	one_shot_timing_phases = []
+	one_shot_framing_rect = Rect2()
 	one_shot_active = false
+	clip_contents = true
 	one_shot_finished_emitted = false
 	one_shot_min_duration = 0.0
 	one_shot_trim_transparent_source = false
@@ -881,7 +907,9 @@ func _draw() -> void:
 	_draw_character_bottom_apron(accent, glow)
 	_draw_nameplate(accent, glow)
 	_draw_interaction_overlay(accent, glow)
-	_draw_fullframe_loading_badge(accent, glow)
+	# Character-select entry is gated on the complete warm set. If an asset is
+	# unexpectedly unavailable, keep the usable still-image fallback without
+	# covering it with the old player-facing "animation preparing" badge.
 	if preview_card_frame_enabled:
 		_draw_preview_card_frame(accent, glow)
 
@@ -1290,6 +1318,9 @@ func _finish_paged_fullframe_sheet_load(config: Dictionary) -> void:
 
 
 func _apply_fullframe_sheet_config(config: Dictionary) -> void:
+	var phases_value: Variant = config.get("timing_phases", [])
+	one_shot_timing_phases = phases_value.duplicate(true) if phases_value is Array else []
+	one_shot_framing_rect = CharacterLivePreviewSheetGeometry.parse_rect(config.get("framing_rect", Rect2()))
 	fullframe_cols = max(1, int(config.get("cols", fullframe_cols)))
 	fullframe_rows = max(1, int(config.get("rows", fullframe_rows)))
 	var max_frame_count: int = fullframe_cols * fullframe_rows
@@ -1616,7 +1647,7 @@ func _draw_fullframe_sheet_preview(art_rect: Rect2) -> void:
 		return
 	var frame_index := int(floor(elapsed / fullframe_interval)) % fullframe_count
 	if one_shot_active:
-		frame_index = clamp(int(floor(elapsed / fullframe_interval)), 0, max(0, fullframe_count - 1))
+		frame_index = get_one_shot_frame_index()
 	var frame_source := _resolve_frame_source(
 		frame_index,
 		fullframe_sheet_texture,
@@ -1653,10 +1684,13 @@ func _draw_fullframe_sheet_preview(art_rect: Rect2) -> void:
 	if one_shot_active:
 		should_align_bottom = should_align_bottom and one_shot_align_bottom_to_cutline
 	if should_align_bottom:
-		var aligned_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
+		var alignment_size := one_shot_framing_rect.size if one_shot_active and one_shot_framing_rect.has_area() else render_source_rect.size
+		var aligned_rect := _live2d_stage_fit_rect(alignment_size, target_rect)
 		if aligned_rect.size.y > 1.0:
 			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
 	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
+	if one_shot_active and one_shot_framing_rect.has_area():
+		fitted_rect = CharacterLivePreviewSheetGeometry.fit_framed_region_rect(render_source_rect.size, one_shot_framing_rect, target_rect, float(character.get("live2d_stage_y_scale", 1.0)))
 	var current_modulate := Color.WHITE
 	if one_shot_active and one_shot_transition_texture != null and one_shot_transition_duration > 0.0:
 		var transition_progress: float = clamp(elapsed / one_shot_transition_duration, 0.0, 1.0)
@@ -1670,14 +1704,24 @@ func _draw_fullframe_sheet_preview(art_rect: Rect2) -> void:
 			return_progress = return_progress * return_progress * (3.0 - 2.0 * return_progress)
 			current_modulate.a = return_progress
 	if deform_still:
+		last_outer_haze_pass_count = 0
 		_draw_texture_region_deformed(source_texture, render_source_rect, target_rect, current_modulate)
 		if bool(character.get("live2d_motion_regions_enabled", false)):
 			_draw_still_motion_regions(source_texture, render_source_rect, target_rect, current_modulate)
 		_draw_blink_overlay(render_source_rect, target_rect)
 	elif bool(character.get("live2d_deform_fullframe_sheet", false)):
+		last_outer_haze_pass_count = 0
 		_draw_texture_region_deformed(source_texture, render_source_rect, target_rect, current_modulate)
 	else:
-		draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, current_modulate, false, true)
+		last_outer_haze_pass_count = CharacterLive2DOuterHazeDraw.draw_texture_region(
+			self,
+			source_texture,
+			fitted_rect,
+			render_source_rect,
+			character,
+			current_modulate,
+			_outer_haze_phase()
+		)
 	_draw_one_shot_overlay(render_source_rect, fitted_rect)
 	_draw_return_transition_overlay(art_rect)
 
@@ -1752,11 +1796,20 @@ func _draw_return_transition_overlay(art_rect: Rect2) -> void:
 		target_rect = _scale_rect(target_rect, return_transition_stage_scale)
 	target_rect.position += Vector2(size.x * return_transition_stage_offset_ratio.x, size.y * return_transition_stage_offset_ratio.y)
 	if bool(character.get("live2d_align_bottom_to_cutline", false)):
-		var aligned_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
+		var alignment_size := return_transition_framing_rect.size if return_transition_framing_rect.has_area() else render_source_rect.size
+		var aligned_rect := _live2d_stage_fit_rect(alignment_size, target_rect)
 		if aligned_rect.size.y > 1.0:
 			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
-	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
-	draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
+	var fitted_rect := CharacterLivePreviewSheetGeometry.fit_framed_region_rect(render_source_rect.size, return_transition_framing_rect, target_rect, float(character.get("live2d_stage_y_scale", 1.0)))
+	CharacterLive2DOuterHazeDraw.draw_texture_region(
+		self,
+		source_texture,
+		fitted_rect,
+		render_source_rect,
+		character,
+		Color(1.0, 1.0, 1.0, alpha),
+		_outer_haze_phase()
+	)
 
 
 func _draw_one_shot_transition_source(art_rect: Rect2, alpha: float) -> void:
@@ -1794,7 +1847,20 @@ func _draw_one_shot_transition_source(art_rect: Rect2, alpha: float) -> void:
 		if aligned_rect.size.y > 1.0:
 			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
 	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
-	draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
+	CharacterLive2DOuterHazeDraw.draw_texture_region(
+		self,
+		source_texture,
+		fitted_rect,
+		render_source_rect,
+		character,
+		Color(1.0, 1.0, 1.0, alpha),
+		_outer_haze_phase()
+	)
+
+
+func _outer_haze_phase() -> float:
+	var period: float = maxf(0.25, float(character.get("live2d_outer_haze_orbit_period_seconds", 2.037)))
+	return fmod(elapsed, period) / period * TAU
 
 
 func _draw_layered_preview(art_rect: Rect2) -> void:
@@ -2393,6 +2459,13 @@ func _live2d_stage_fit_rect(source_size: Vector2, target: Rect2) -> Rect2:
 		target,
 		float(character.get("live2d_stage_y_scale", 1.0))
 	)
+
+
+func get_one_shot_frame_index() -> int:
+	var duration := CharacterLive2DFrameTiming.get_total_duration(fullframe_count, fullframe_interval, one_shot_timing_phases)
+	if elapsed >= duration:
+		return maxi(0, fullframe_count - 1)
+	return CharacterLive2DFrameTiming.get_frame_index(elapsed, fullframe_count, fullframe_interval, one_shot_timing_phases)
 
 
 func _scale_rect(rect: Rect2, scale_factor: float) -> Rect2:

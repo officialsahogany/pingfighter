@@ -132,3 +132,13 @@ static func live2d_stage_fit_rect(source_size: Vector2, target: Rect2, stage_y_s
 static func scale_rect(rect: Rect2, scale_factor: float) -> Rect2:
 	var scaled_size := rect.size * scale_factor
 	return Rect2(rect.get_center() - scaled_size * 0.5, scaled_size)
+
+
+static func fit_framed_region_rect(source_size: Vector2, framing: Rect2, target: Rect2, stage_y_scale: float) -> Rect2:
+	if framing.size.x <= 1.0 or framing.size.y <= 1.0:
+		return live2d_stage_fit_rect(source_size, target, stage_y_scale)
+	# Frame the character's fixed idle reference, while retaining transparent
+	# motion/FX margins. This is one affine map, never per-frame auto-centering.
+	var reference_fit := live2d_stage_fit_rect(framing.size, target, stage_y_scale)
+	var pixel_scale := reference_fit.size / framing.size
+	return Rect2(reference_fit.position - framing.position * pixel_scale, source_size * pixel_scale)

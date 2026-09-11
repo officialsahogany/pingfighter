@@ -7,24 +7,33 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const CharacterSelectVfxMaterial := preload("res://scripts/ui/character_select_vfx_material.gd")
 
 const ASSET_ROOT := "res://assets/ui/character_select_vfx/"
-# Slice D (2026-07-03): city night backdrop replaces the chamber backplate
-# (D2 replace-only — same layer slot, texture_layers stays 2). Codex built-in
-# image_gen, 1672x941 source upscaled to 1920x1080; source kept as
-# *_source_1672.png and the old chamber PNG retained as rollback reference.
+# Slice D (2026-07-21): the 환격전 ink-night backdrop replaces the old city
+# art in the same layer slot (texture_layers stays 2). Codex built-in imagegen,
+# 1672x941 source -> realesr-animevideov3 x2 -> 1920x1080 runtime; source kept
+# as *_source_1672.png and historical assets retained as rollback references.
 const DEEP_BACKPLATE_PATH := ASSET_ROOT + "character_select_city_backdrop_imagegen_v1.png"
-# Slice I: per-character themed city backdrops (Codex image_gen). Mika keeps
-# the original cyan city; unknown ids fall back to it via the getter.
+# Character-specific dark-zone-safe 환격전 environments. Han Miryang keeps
+# the master ink-night scene; unknown ids fall back to it via the getter.
 const BACKPLATE_PATHS := {
 	"ufo_player": ASSET_ROOT + "character_select_city_backdrop_imagegen_v1.png",
-	"soldier": ASSET_ROOT + "character_select_city_backdrop_rena_imagegen_v1.png",
-	"viper": ASSET_ROOT + "character_select_city_backdrop_serin_imagegen_v1.png",
+	"soldier": ASSET_ROOT + "character_select_backdrop_horan_sangun_imagegen_v2.png",
+	"viper": ASSET_ROOT + "character_select_backdrop_serin_shadow_imagegen_v2.png",
 	"blacksmith": ASSET_ROOT + "character_select_city_backdrop_kohaku_imagegen_v1.png",
 	"optimus": ASSET_ROOT + "character_select_city_backdrop_io_imagegen_v1.png",
+	"yeonhwa": ASSET_ROOT + "character_select_backdrop_yeonhwa_lotus_imagegen_v1.png",
 }
-const PARTICLE_MOTE_PATH := ASSET_ROOT + "character_select_particle_mote.png"
+const PARTICLE_PETAL_PATH := ASSET_ROOT + "character_select_plum_petal.svg"
 # Rail holo-stage stills — RETIRED from the live draw (2026-07-04 사용자
 # 디렉션: 정적 원형 장식 → 상승 랩 에너지로 교체). PNGs stay on disk as
 # rollback references; not prewarmed, not wired.
+
+# 2026-07-21 환격전 pass: restrained gold/dancheong line rings replace the
+# per-character cyber holograms. The five textures share a center-clear,
+# radially balanced language so the slow continuous rotation cannot seam-pop.
+# 링을 통째로 끄고 싶은 캐릭터를 여기 넣는다(빈 경로 -> 레이어 미드로우).
+# 한미량은 2026-07-29 실루엣 간섭 우려로 잠시 비활성했다가, 라투디 pristine 재제작으로
+# 실루엣이 또렷해진 뒤 2026-07-30 다시 활성화했다.
+const MANDALA_DISABLED_CHARACTERS: Array[String] = []
 
 const MANDALA_PATHS := {
 	"ufo_player": ASSET_ROOT + "character_select_mandala_ufo_player.png",
@@ -32,6 +41,7 @@ const MANDALA_PATHS := {
 	"viper": ASSET_ROOT + "character_select_mandala_viper.png",
 	"blacksmith": ASSET_ROOT + "character_select_mandala_blacksmith.png",
 	"optimus": ASSET_ROOT + "character_select_mandala_optimus.png",
+	"yeonhwa": ASSET_ROOT + "character_select_mandala_yeonhwa_lotus_imagegen_v1.png",
 }
 
 const PARTICLE_FIXED_FPS := 30
@@ -61,7 +71,7 @@ var _additive_canvas_material: CanvasItemMaterial = null
 
 
 static func get_vfx_texture_paths() -> Array[String]:
-	var paths: Array[String] = [PARTICLE_MOTE_PATH]
+	var paths: Array[String] = [PARTICLE_PETAL_PATH]
 	for character_id in BACKPLATE_PATHS:
 		paths.append(str(BACKPLATE_PATHS[character_id]))
 	for character_id in MANDALA_PATHS:
@@ -74,6 +84,9 @@ static func get_backplate_texture_path(character_id: String) -> String:
 
 
 static func get_mandala_texture_path(character_id: String) -> String:
+	# 비활성 캐릭터는 빈 경로 — _load_vfx_texture가 null로 처리해 레이어가 그려지지 않는다.
+	if character_id in MANDALA_DISABLED_CHARACTERS:
+		return ""
 	return str(MANDALA_PATHS.get(character_id, MANDALA_PATHS["ufo_player"]))
 
 
@@ -243,6 +256,11 @@ func get_runtime_status() -> Dictionary:
 		"look_offset": _look_offset,
 		"gpu_particle_layers": 1 if _mote_particles != null else 0,
 		"particles_emitting": _mote_particles != null and _mote_particles.emitting,
+		"particle_style": "plum_petals",
+		"particle_texture": PARTICLE_PETAL_PATH,
+		"mandala_position": _mandala_rect.position if _mandala_rect != null else Vector2.ZERO,
+		"mandala_rotation": _mandala_rect.rotation if _mandala_rect != null else 0.0,
+		"mandala_scale": _mandala_rect.scale if _mandala_rect != null else Vector2.ONE,
 		"texture_layers": _get_texture_layer_count(),
 	}
 
@@ -293,8 +311,8 @@ func _build_layers() -> void:
 	add_child(_background_inner_rect)
 
 	_backplate_rect = _build_texture_layer("DeepBackplate", get_backplate_texture_path(_character_id), null, -4)
-	# The 16:9 city backdrop must cover-crop into the preview rect (~1.33 on
-	# desktop) — the shared STRETCH_SCALE default would squash the skyline.
+	# The 16:9 themed backdrop must cover-crop into the preview rect (~1.33 on
+	# desktop) — the shared STRETCH_SCALE default would squash the composition.
 	_backplate_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_mandala_rect = _build_texture_layer("CharacterMandala", get_mandala_texture_path(_character_id), null, -3)
 
@@ -309,18 +327,20 @@ func _build_layers() -> void:
 
 	_mote_process_material = _build_mote_process_material()
 	_mote_particles = GPUParticles2D.new()
-	_mote_particles.name = "DataMoteParticles"
-	_mote_particles.amount = 78
-	_mote_particles.amount_ratio = 0.48
-	_mote_particles.lifetime = 4.6
+	_mote_particles.name = "PlumPetalParticles"
+	_mote_particles.amount = 28
+	_mote_particles.amount_ratio = 0.56
+	_mote_particles.lifetime = 5.2
 	_mote_particles.preprocess = 1.0
 	_mote_particles.one_shot = false
 	_mote_particles.explosiveness = 0.0
 	_mote_particles.randomness = 0.74
 	_mote_particles.fixed_fps = PARTICLE_FIXED_FPS
 	_mote_particles.local_coords = true
-	_mote_particles.texture = _load_vfx_texture(PARTICLE_MOTE_PATH)
-	_mote_particles.material = _additive_canvas_material
+	_mote_particles.texture = _load_vfx_texture(PARTICLE_PETAL_PATH)
+	# Petals use ordinary alpha blending. The old additive material made every
+	# particle read as a cyan light mote regardless of the source silhouette.
+	_mote_particles.material = null
 	_mote_particles.process_material = _mote_process_material
 	_mote_particles.emitting = false
 	_mote_particles.z_index = 5
@@ -337,13 +357,12 @@ func _apply_particle_palette() -> void:
 		return
 	var palette := CharacterSelectVfxMaterial.get_palette(_character_id)
 	var primary: Color = palette["primary"]
-	var accent: Color = palette["accent"]
-	_mote_process_material.color = Color(primary.r, primary.g, primary.b, 0.86)
+	_mote_process_material.color = Color.WHITE
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(accent.r, accent.g, accent.b, 0.0))
-	gradient.set_color(1, Color(primary.r, primary.g, primary.b, 0.0))
-	gradient.add_point(0.18, Color(accent.r, accent.g, accent.b, 0.86))
-	gradient.add_point(0.62, Color(primary.r, primary.g, primary.b, 0.58))
+	gradient.set_color(0, Color(1.0, 0.86, 0.88, 0.0))
+	gradient.set_color(1, Color(0.94, 0.60, 0.68, 0.0))
+	gradient.add_point(0.14, Color(1.0, 0.94, 0.92, 0.92))
+	gradient.add_point(0.68, Color(0.98, 0.70, 0.76, 0.78))
 	var gradient_texture := GradientTexture1D.new()
 	gradient_texture.gradient = gradient
 	_mote_process_material.color_ramp = gradient_texture
@@ -415,13 +434,14 @@ func _update_runtime_uniforms() -> void:
 	if _backplate_rect != null:
 		_backplate_rect.visible = _active
 		_backplate_rect.position = -view_size * 0.018 + drift
-		# City backdrop is authored dark with a baked haze/vignette; run it
+		# The themed backdrop is authored dark with a baked haze/vignette; run it
 		# near-opaque so the room reads as space instead of a faint texture.
 		_backplate_rect.modulate = Color(1.0, 1.0, 1.0, 0.88 + _hover_amount * 0.08)
 	var stage := _resolved_stage_rect()
 	if _mandala_rect != null:
 		_mandala_rect.visible = _active
-		_mandala_rect.position = stage.position + Vector2((stage.size.x - _mandala_rect.size.x) * 0.5, stage.size.y * 0.045) - drift * 0.36
+		var mandala_drift := drift * 0.36
+		_mandala_rect.position = stage.position + Vector2((stage.size.x - _mandala_rect.size.x) * 0.5, stage.size.y * 0.045) - mandala_drift
 		_mandala_rect.rotation = _elapsed * 0.030
 		var mandala_pulse: float = 1.0 + sin(_elapsed * 1.05) * 0.010 + _hover_amount * 0.018
 		_mandala_rect.scale = Vector2(mandala_pulse, mandala_pulse)
@@ -438,14 +458,16 @@ func _update_runtime_uniforms() -> void:
 func _build_mote_process_material() -> ParticleProcessMaterial:
 	var process_material := ParticleProcessMaterial.new()
 	process_material.direction = Vector3(0.0, -1.0, 0.0)
-	process_material.spread = 18.0
-	process_material.gravity = Vector3(0.0, -4.0, 0.0)
-	process_material.initial_velocity_min = 8.0
-	process_material.initial_velocity_max = 22.0
-	process_material.damping_min = 0.2
-	process_material.damping_max = 1.1
+	process_material.spread = 26.0
+	process_material.gravity = Vector3(0.0, -2.5, 0.0)
+	process_material.initial_velocity_min = 10.0
+	process_material.initial_velocity_max = 20.0
+	process_material.damping_min = 0.35
+	process_material.damping_max = 1.25
+	process_material.angular_velocity_min = -72.0
+	process_material.angular_velocity_max = 72.0
 	process_material.scale_min = 0.18
-	process_material.scale_max = 0.62
+	process_material.scale_max = 0.34
 	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process_material.emission_box_extents = Vector3(260.0, 220.0, 0.0)
 	var scale_curve := Curve.new()

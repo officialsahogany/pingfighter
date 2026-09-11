@@ -29,6 +29,12 @@ const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_selec
 const CharacterSelectLive2DTouchCursor := preload(
 	"res://scripts/ui/character_select_live2d_touch_cursor.gd"
 )
+const CharacterLive2DFrameTiming := preload(
+	"res://scripts/ui/character_live2d_frame_timing.gd"
+)
+const CharacterLive2DOuterHazeDraw := preload(
+	"res://scripts/ui/character_live2d_outer_haze_draw.gd"
+)
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -140,6 +146,7 @@ var skill_icon_textures: Dictionary = {}
 var skill_config_instances: Dictionary = {}
 var full_body_live2d_textures: Dictionary = {}
 var full_body_live2d_page_records: Dictionary = {}
+var last_full_body_live2d_outer_haze_pass_count: int = 0
 var full_body_live2d_still_textures: Dictionary = {}
 var hwangyeokjeon_chrome_textures: Dictionary = {}
 var confirm_rect := Rect2()
@@ -321,6 +328,8 @@ func _process(delta: float) -> void:
 func _update_entry_background_prewarm() -> void:
 	if Engine.is_editor_hint():
 		return
+	if selected_index >= 0 and selected_index < characters.size() and bool(characters[selected_index].get("preview_only", false)):
+		return
 	if _confirm_intro_state.active:
 		if (
 			_confirm_intro_state.exit_flash_started
@@ -416,6 +425,15 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if preview_rect_cache.has_point(pos) and selected_index >= 0 and selected_index < characters.size():
+		# A reaction owns its complete round trip. Re-entry would capture the
+		# active reaction as the restore source and lose the original idle.
+		if preview != null and (
+			(preview.has_method("is_one_shot_playing") and bool(preview.call("is_one_shot_playing")))
+			or (preview.has_method("is_one_shot_loading") and bool(preview.call("is_one_shot_loading")))
+			or (preview.has_method("is_one_shot_returning") and bool(preview.call("is_one_shot_returning")))
+		):
+			accept_event()
+			return
 		_note_live_gate_idle_interaction("preview_one_shot")
 		var selected_character: Dictionary = characters[selected_index]
 		if _is_preview_chest_click(selected_character, pos):
@@ -957,6 +975,10 @@ func _confirm_selection() -> void:
 	if selected_index < 0 or selected_index >= characters.size():
 		return
 	var character: Dictionary = characters[selected_index]
+	if bool(character.get("preview_only", false)):
+		# Preview-only entries support portrait interactions, never battle handoff.
+		_show_locked_character_feedback()
+		return
 	if not _is_character_unlocked(character):
 		_note_live_gate_idle_interaction("locked_confirm")
 		_show_locked_character_feedback()
@@ -1637,7 +1659,11 @@ func _draw_full_body_rail(view_size: Vector2) -> void:
 	var inner := rail.grow(-8.0)
 	var font := ThemeDB.fallback_font
 	var header_height := 0.0
-	if unlocked:
+	if bool(character.get("preview_only", false)):
+		skill_icon_rects.clear()
+		_draw_text_left(font, LanguageSettings.translate_text("준비중"), inner.position + Vector2(SCROLL_CONTENT_INSET_LEFT, SCROLL_OVERHANG_HEADER_RESERVE + 26.0), 18, Color(0.78, 0.73, 0.62, 0.92))
+		header_height = SCROLL_OVERHANG_HEADER_RESERVE + 70.0
+	elif unlocked:
 		var header_left: float = inner.position.x + SCROLL_CONTENT_INSET_LEFT
 		var header_right: float = inner.end.x - SCROLL_CONTENT_INSET_RIGHT
 		var header_width: float = maxf(1.0, header_right - header_left)
@@ -1696,9 +1722,11 @@ func _draw_info_panel(rect: Rect2) -> void:
 		_draw_text_line_block(font, _layout_string_lines(layout, "tagline_lines"), layout.get("tagline_top_left", rect.position), 20, Color(0.88, 0.92, 0.97, 0.98), 26.0)
 	if bool(blocks.get("description", false)):
 		_draw_text_line_block(font, _layout_string_lines(layout, "description_lines"), layout.get("description_top_left", rect.position), 17, Color(0.78, 0.75, 0.67, 0.96), 25.0)
-	if bool(blocks.get("difficulty", false)):
+	if bool(blocks.get("difficulty", false)) and not bool(character.get("preview_only", false)):
 		_draw_difficulty(layout.get("difficulty_top_left", rect.position), int(character.get("difficulty_stars", 1)), accent)
-	if unlocked:
+	if bool(character.get("preview_only", false)):
+		skill_icon_rects.clear()
+	elif unlocked:
 		if bool(blocks.get("skills", false)):
 			_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), layout.get("skills_label_top_left", rect.position), 15, Color(0.78, 0.73, 0.62, 0.92))
 			_draw_skill_icons(layout.get("skill_rect", Rect2()), selected_index, character, accent, glow)
@@ -1819,6 +1847,9 @@ func _draw_action_bar(view_size: Vector2) -> void:
 	_draw_league_button(limit_rect, LanguageSettings.translate_text("극한"), "limit", LEAGUE_CHROME_COLORS["limit"])
 	_draw_league_button(mythic_rect, LanguageSettings.translate_text("초월"), "mythic", LEAGUE_CHROME_COLORS["mythic"])
 	var select_name := str(character.get("character_name", character.get("name", "")))
+	if bool(character.get("preview_only", false)):
+		_draw_button(confirm_rect, LanguageSettings.translate_text("준비중"), Color(0.62, 0.66, 0.74, 0.82), Color(0.055, 0.060, 0.072, 0.94), true)
+		return
 	if not character.is_empty() and not _is_character_unlocked(character):
 		var locked_label := "아직 해금되지 않음" if locked_character_feedback_timer > 0.0 else "해금 필요"
 		_draw_button(confirm_rect, LanguageSettings.translate_text(locked_label), Color(0.62, 0.66, 0.74, 0.82), Color(0.055, 0.060, 0.072, 0.94), true)
@@ -2089,8 +2120,7 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 	var live_available := has_paged_sheet or sheet_texture != null
 	var strip_center_y: float = rect.end.y - rows_band - strip_band * 0.5
 	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
-	var frame_interval: float = max(0.01, float(character.get("full_body_live2d_interval", 0.033)))
-	var current_frame: int = int(animation_time / frame_interval) % frame_count
+	var current_frame := _full_body_live2d_frame_index(character, frame_count)
 	var active_dot: int = int(float(current_frame) * 5.0 / float(frame_count)) % 5
 	for marker_index in range(5):
 		var marker_active: bool = live_available and marker_index == active_dot
@@ -2298,15 +2328,13 @@ func _draw_full_body_live2d_sheet(texture: Texture2D, target: Rect2, character: 
 	var cols: int = max(1, int(character.get("full_body_live2d_cols", 1)))
 	var rows: int = max(1, int(character.get("full_body_live2d_rows", 1)))
 	var frame_count: int = clamp(int(character.get("full_body_live2d_count", cols * rows)), 1, cols * rows)
-	var interval: float = max(0.016, float(character.get("full_body_live2d_interval", 0.033)))
-	var frame_index: int = int(floor(animation_time / interval)) % frame_count
+	var frame_index := _full_body_live2d_frame_index(character, frame_count)
 	_draw_full_body_live2d_frame(texture, frame_index, cols, rows, target, character)
 
 
 func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictionary) -> void:
 	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
-	var interval: float = max(0.016, float(character.get("full_body_live2d_interval", 0.033)))
-	var remaining_frame: int = int(floor(animation_time / interval)) % frame_count
+	var remaining_frame := _full_body_live2d_frame_index(character, frame_count)
 	for page_value in pages:
 		if not (page_value is Dictionary):
 			continue
@@ -2321,6 +2349,16 @@ func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictio
 		if texture != null:
 			_draw_full_body_live2d_frame(texture, remaining_frame, cols, rows, target, character)
 		return
+
+
+func _full_body_live2d_frame_index(character: Dictionary, frame_count: int) -> int:
+	var interval := maxf(0.016, float(character.get("full_body_live2d_interval", 0.033)))
+	return CharacterLive2DFrameTiming.get_frame_index(
+		animation_time,
+		frame_count,
+		interval,
+		character.get("full_body_live2d_timing_phases", [])
+	)
 
 
 func _draw_full_body_live2d_frame(
@@ -2344,7 +2382,20 @@ func _draw_full_body_live2d_frame(
 		if trim_rect.size.x > 1.0 and trim_rect.size.y > 1.0:
 			source_rect = Rect2(source_rect.position + trim_rect.position, trim_rect.size)
 	var fit_rect := _build_full_body_live2d_fit_rect(source_rect.size, target, character)
-	draw_texture_rect_region(texture, fit_rect, source_rect, Color.WHITE)
+	last_full_body_live2d_outer_haze_pass_count = CharacterLive2DOuterHazeDraw.draw_texture_region(
+		self,
+		texture,
+		fit_rect,
+		source_rect,
+		character,
+		Color.WHITE,
+		_full_body_outer_haze_phase(character)
+	)
+
+
+func _full_body_outer_haze_phase(character: Dictionary) -> float:
+	var period: float = maxf(0.25, float(character.get("live2d_outer_haze_orbit_period_seconds", 2.037)))
+	return fmod(animation_time, period) / period * TAU
 
 
 func _build_full_body_live2d_fit_rect(source_size: Vector2, target: Rect2, character: Dictionary) -> Rect2:
