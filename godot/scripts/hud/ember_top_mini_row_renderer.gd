@@ -157,20 +157,22 @@ static func _draw_side(
 			continue
 		var top: Color = core
 		var bottom: Color = halo
+		# 픽업 회복 강조(fb24-B): 새로 켜진 자리를 잠깐 밝힌다. 컬러 아틀라스는 곱셈이라 흰색으로 못 밝히니 크기 펄스로 보탄다.
+		var slot_pulse: float = pulse
 		if side == "player" and pickup_elapsed >= 0.0 and slot >= int(envelope.get("pickup_from", 0)) and slot < int(envelope.get("pickup_to", 0)):
 			top = top.lerp(Color.WHITE, pickup_strength * 0.35)
 			bottom = bottom.lerp(Color.WHITE, pickup_strength * 0.35 * 0.65)
+			slot_pulse = maxf(slot_pulse, pickup_strength * 0.35)
 		if colored_atlas:
 			# 편색은 텍스처에 있다. 정점색은 흰색이고, 펄스는 곱셈으로 못 밝히니 크기로 보탄다.
 			top = Color.WHITE
 			bottom = Color.WHITE
 		var alpha := 1.0
-		var size: Vector2 = _slot_size(quad_size, slot) * (1.0 + pulse * 0.08)
+		var size: Vector2 = _slot_size(quad_size, slot) * (1.0 + slot_pulse * 0.08)
 		var rotation := 0.0
-		# 시간은 포락이 열린 때만 사용. 정지 상태는 슬롯에 상관없이 frame 0.
-		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if (elapsed >= 0.0 or intro_elapsed >= 0.0) and alive else 0
-		# 시간은 포락이 열린 때만 사용. 정지 상태는 슬롯 함수(자세 3종 순환)라 시간 불변.
-		var frame: int = int((elapsed if elapsed >= 0.0 else intro_elapsed) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if bool(envelope.get("animating", false)) and alive else slot % TextureCache.FLAME_FRAMES
+		# 시간은 포락(차감·인트로·픽업)이 열린 때만 사용. 정지 상태는 슬롯 함수(자세 3종 순환)라 시간 불변.
+		var time_open: bool = elapsed >= 0.0 or intro_elapsed >= 0.0 or pickup_elapsed >= 0.0
+		var frame: int = int((elapsed if elapsed >= 0.0 else (intro_elapsed if intro_elapsed >= 0.0 else pickup_elapsed)) * 0.006 + slot * 0.73) % TextureCache.FLAME_FRAMES if time_open and alive else slot % TextureCache.FLAME_FRAMES
 		if losing and slot == event_to and alive:
 			if elapsed < shake:
 				if not reduced:
