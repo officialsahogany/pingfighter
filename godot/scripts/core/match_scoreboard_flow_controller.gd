@@ -8,7 +8,7 @@ func update_scoreboard(delta: float, deps: Dictionary, callbacks: Dictionary, co
 
 	var update_result: int = scoreboard_state.update_scoreboard(delta)
 	# Ember burn-out sound: the scoreboard state raises a one-shot cue when its timer
-	# crosses the flare start; the audio owner plays it here on the physics path.
+	# crosses the flare start; mirror the process driver on this legacy fallback.
 	if scoreboard_state.has_method("consume_ember_burn_out_cue") and bool(scoreboard_state.consume_ember_burn_out_cue()):
 		var registry: Object = deps.get("registry", null)
 		var audio: Object = registry.get_instance("game_audio") if registry != null and registry.has_method("get_instance") else null

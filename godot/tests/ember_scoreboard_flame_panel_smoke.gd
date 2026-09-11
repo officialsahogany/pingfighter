@@ -442,8 +442,8 @@ func _verify_atlas_path() -> void:
 
 # 2026-09-12: the burn-out starts half a second later than its local timeline and
 # the Ember-round scroll holds that much longer; a one-shot sound cue fires on the
-# physics tick that crosses the flare start, played by battle_scene_match_flow_driver
-# (the production physics path); the scoreboard flow controller only mirrors it as fallback.
+# update that crosses the flare start. The separate burn_out_audio smoke covers
+# the live process owner; this test also retains both legacy direct-update routes.
 func _verify_burn_out_delay() -> void:
 	var fixture := Fixture.new(7, 3)
 	fixture.score_for("player")
@@ -466,8 +466,7 @@ func _verify_burn_out_delay() -> void:
 	_expect(not board.consume_ember_burn_out_cue(), "delay: cue never repeats within a scroll")
 	board.start(7, 2, false, "player")
 	_expect(not board.consume_ember_burn_out_cue(), "delay: start clears a stale cue")
-	# Production physics path: battle_scene_match_flow_driver drives scoreboard_state
-	# directly and returns early on UPDATE_NONE, so the cue must be played there.
+	# Legacy direct-update fallback must still consume its own one-shot cue.
 	var driver := preload("res://scripts/core/battle_scene_match_flow_driver.gd").new()
 	var audio := BurnOutAudioSpy.new()
 	var fresh := Fixture.new(7, 3)
@@ -477,10 +476,10 @@ func _verify_burn_out_delay() -> void:
 	driver.update_scoreboard(fresh.registry, Fixture.Board.EMBER_BURN_OUT_CUE_TIME - 0.02, Callable(), Callable())
 	_expect(audio.burn_out_calls == 0, "delay: driver silent before the flare")
 	driver.update_scoreboard(fresh.registry, 0.04, Callable(), Callable())
-	_expect(audio.burn_out_calls == 1, "delay: driver plays the burn-out cue once on the production path")
+	_expect(audio.burn_out_calls == 1, "delay: direct-update fallback plays the burn-out cue once")
 	driver.update_scoreboard(fresh.registry, 0.30, Callable(), Callable())
 	_expect(audio.burn_out_calls == 1, "delay: driver never repeats the cue")
-	# Fallback controller path (used only without a scoreboard_state instance) plays it once too.
+	# The controller's direct-update fallback plays it once too.
 	var controller := preload("res://scripts/core/match_scoreboard_flow_controller.gd").new()
 	var fallback_audio := BurnOutAudioSpy.new()
 	var fallback := Fixture.new(7, 3)

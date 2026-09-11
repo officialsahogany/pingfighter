@@ -35,6 +35,9 @@ func update_scoreboard_overlay(
 	if scoreboard_state.has_method("update_scoreboard"):
 		sample_start = _perf_begin(perf_logger)
 		var update_result: int = int(scoreboard_state.update_scoreboard(delta))
+		# The live scroll advances on process frames while battle physics is paused.
+		# Consume presentation cues here, before deferring only the terminal result.
+		_play_ember_burn_out_cue(scoreboard_state, registry)
 		_perf_end(perf_logger, "process.scoreboard_overlay.state_update", sample_start)
 		if update_result != 0:
 			sample_start = _perf_begin(perf_logger)
@@ -47,6 +50,14 @@ func update_scoreboard_overlay(
 	sample_start = _perf_begin(perf_logger)
 	_call(frame_callbacks, "queue_redraw")
 	_perf_end(perf_logger, "process.scoreboard_overlay.queue_redraw", sample_start)
+
+
+func _play_ember_burn_out_cue(scoreboard_state: Object, registry: Object) -> void:
+	if not scoreboard_state.has_method("consume_ember_burn_out_cue") or not bool(scoreboard_state.consume_ember_burn_out_cue()):
+		return
+	var audio: Object = _get_instance(registry, "game_audio")
+	if audio != null and audio.has_method("play_ember_burn_out"):
+		audio.play_ember_burn_out()
 
 
 func update_scoreboard_visuals(owner: Object, registry: Object, delta: float) -> void:

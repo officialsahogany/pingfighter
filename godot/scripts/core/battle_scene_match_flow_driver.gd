@@ -133,8 +133,8 @@ func update_scoreboard(
 	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 	if scoreboard_state != null and scoreboard_state.has_method("update_scoreboard"):
 		var update_result: int = int(scoreboard_state.update_scoreboard(delta))
-		# Ember burn-out sound: this production branch returns early on UPDATE_NONE, so the
-		# state's one-shot cue is consumed here (the controller path below is the fallback).
+		# Legacy direct-update fallback. Live scrolls consume this cue in
+		# battle_scene_scoreboard_update_driver's process update instead.
 		_play_ember_burn_out_cue(scoreboard_state, registry)
 		if update_result == ScoreboardState.UPDATE_NONE:
 			return

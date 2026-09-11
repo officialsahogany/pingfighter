@@ -91,18 +91,22 @@ the rev2 procedural quads. Each flame is one untinted quad; the lost flame burns
 flare + flash (0.50-0.70s), eight UV ribbons lifting top-first (0.70-1.18s), ten ember
 motes and four ash-grey smoke puffs (to 1.58s) and a scorch fading on the paper (to
 1.68s), all kept inside the field rect; reduced LOD keeps a single fade. Budgets are 19
-static / 50 animated draws. `ember_scoreboard_flame_panel_smoke` drives the painted path
-with a stand-in cached texture; the Vulkan QA (`revision v3`) skips the procedural
-colour gates and keeps legacy-diff, containment, seal-clearance, common-size and lift
-checks. The burn-out timeline is local: the overlay payload carries
+static / 50 animated draws. `ember_scoreboard_flame_panel_smoke` drives the painted path with a
+stand-in cached texture; the Vulkan QA (`revision v3`) skips the procedural colour
+gates and keeps legacy-diff, containment, seal-clearance, common-size and lift checks.
+The burn-out timeline is local: the overlay payload carries
 `scroll timer - EmberPanel.BURN_OUT_DELAY (0.5s)`, `scoreboard_state.get_total_duration`
 adds the same delay to Ember-round scrolls (1.75 -> 2.25s, final victory unchanged at
 3.0s), and `update_scoreboard` raises a one-shot cue when the timer crosses
-`EMBER_BURN_OUT_CUE_TIME` (1.0s); `battle_scene_match_flow_driver.update_scoreboard`, the
-production physics path that drives the state directly and returns early on UPDATE_NONE,
-consumes it and calls `game_audio.play_ember_burn_out()` (`match_scoreboard_flow_controller`
-mirrors this only on its no-state fallback path) (cue
+`EMBER_BURN_OUT_CUE_TIME` (1.0s). The live process route is
+`battle_scene_frame_controller` -> `battle_scene_update_driver` ->
+`battle_scene_scoreboard_update_driver.update_scoreboard_overlay`: it consumes the cue
+immediately and calls `game_audio.play_ember_burn_out()`, while only the terminal round
+result is deferred to physics. `battle_scene_match_flow_driver.update_scoreboard` and
+`match_scoreboard_flow_controller` retain legacy direct-update fallback consumption (cue
 `ember_panel_burn_out`, `assets/sounds/ember_panel_burn_out.wav`, gain -5 dB).
+`ember_scoreboard_burn_out_audio_smoke` seals this process route through real GameAudio
+players; checking only the legacy flow methods missed the silent live path.
 
 ## Feedback24 E presentation ownership
 

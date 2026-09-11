@@ -202,7 +202,7 @@ func update_scoreboard(delta: float) -> int:
 	timer += delta
 	animation_frame = int(floor(timer * 60.0))
 	if not _ember_burn_out_cued and timer >= EMBER_BURN_OUT_CUE_TIME and has_ember_burn_out():
-		# One cue per scroll, raised on the physics tick that crosses the flare start.
+		# One cue per scroll, raised on the update that crosses the flare start.
 		_ember_burn_out_cued = true
 		_ember_burn_out_cue_pending = true
 	if timer < get_total_duration():
@@ -471,7 +471,7 @@ func get_ember_burn_out_delay() -> float:
 	return EMBER_BURN_OUT_DELAY if has_ember_burn_out() else 0.0
 
 
-# Physics-side one-shot for the burn-out sound; the flow controller plays it.
+# One-shot consumed by the process scoreboard driver (or legacy flow fallback).
 func consume_ember_burn_out_cue() -> bool:
 	if not _ember_burn_out_cue_pending:
 		return false
