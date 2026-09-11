@@ -51,6 +51,7 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 $focusedSmoke = @(
     "res://tests/stutter_m5_mythic_sync_smoke.gd",
     "res://tests/stutter_m5_arity_cache_smoke.gd",
+    "res://tests/stutter_m7_viper_revision_smoke.gd",
     "res://tests/release_parser_compatibility_smoke.gd",
     "res://tests/fb24_d_chrome_smoke.gd",
     "res://tests/character_info_passive_ui_retire_smoke.gd",

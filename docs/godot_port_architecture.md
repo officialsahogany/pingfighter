@@ -1,5 +1,15 @@
 # Godot Port Architecture
 
+## M7 Viper physics projections (2026-09-11 candidate)
+
+`viper_skill_runtime.gd` owns observed revisions for the narrow jetpack-control
+view and ball collision projection. `viper_jetpack_state.gd` retains the
+effective-level capacity coefficient. Existing player/ball/observer owners
+keep movement, timers and lifecycle updates; only unchanged projection work
+and proven empty activation delegates are skipped. See
+[`stutter_m7_viper_physics_contract.md`](stutter_m7_viper_physics_contract.md)
+for dependencies, raw labels, reverse seals and the separate live A/B gate.
+
 ## Feedback24 E presentation ownership
 
 Guardian Spring's existing ritual host binds to its drawing canvas before it

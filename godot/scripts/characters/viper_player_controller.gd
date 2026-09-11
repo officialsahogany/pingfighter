@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const SmasherPlayerController := preload("res://scripts/characters/smasher_player_controller.gd")
 
 var shared_controller: Object = SmasherPlayerController.new()
@@ -13,7 +15,16 @@ func update(
 	config: Dictionary,
 	deps: Dictionary
 ) -> Dictionary:
+	# The production actor dependency builder supplies its registry, while the
+	# microprofile supplies a logger directly. Resolve once only in M7 profiling.
+	if M7Cost.profile and not deps.has("perf_logger"):
+		var registry: Object = deps.get("registry", null)
+		if registry != null:
+			deps["perf_logger"] = registry.get_cached_instance("battle_perf_logger")
+	var m7_player_config_copy: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var viper_config: Dictionary = config.duplicate(true)
+	if m7_player_config_copy > 0:
+		M7Cost.end(deps, "player.config_copy", m7_player_config_copy)
 	viper_config["paddle_speed"] = float(viper_config.get("paddle_speed", 4.0))
 	viper_config["paddle_max_speed"] = float(viper_config.get("paddle_max_speed", 4.0))
 	viper_config["paddle_accel"] = float(viper_config.get("paddle_accel", 0.38))
@@ -29,6 +40,7 @@ func update(
 	var lingpet_mount_active := bool(viper_config.get("lingpet_mount_active", deps.get("lingpet_mount_active", false)))
 	var skill_runtime: Object = deps.get("viper_skill_runtime", null)
 	if not aipill_active and not lingpet_mount_active and skill_runtime != null and skill_runtime.has_method("try_activate_before_movement"):
+		var m7_skill := M7Cost.begin(deps) if M7Cost.profile else 0
 		var skill_result: Dictionary = skill_runtime.try_activate_before_movement(
 			delta,
 			player_pos,
@@ -36,6 +48,8 @@ func update(
 			viper_config,
 			deps
 		)
+		if m7_skill > 0:
+			M7Cost.end(deps, "player.skill_runner", m7_skill)
 		if bool(skill_result.get("handled", false)) or bool(skill_result.get("activated", false)):
 			skill_result = _try_apply_chaos_jetpack_overlay(delta, skill_result, player_pos, viper_config, deps)
 			var blade_dash_result: Dictionary = _try_apply_blade_dash_overlay(
@@ -50,11 +64,21 @@ func update(
 			if not blade_dash_result.is_empty():
 				return blade_dash_result
 			return _build_skill_control_result(frame_counter, skill_result, player_pos, viper_config)
+	var m7_player_jetpack: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var jetpack_result: Dictionary = {"player_pos": player_pos} if lingpet_mount_active else _apply_jetpack_update(delta, {"player_pos": player_pos}, player_pos, viper_config, deps)
+	if m7_player_jetpack > 0:
+		M7Cost.end(deps, "player.jetpack", m7_player_jetpack)
 	var movement_start_pos: Vector2 = jetpack_result.get("player_pos", player_pos)
+	var m7_player_glide_config: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var movement_config: Dictionary = viper_config if lingpet_mount_active else _get_jetpack_movement_config(viper_config, deps.get("viper_jetpack_state", null))
+	if m7_player_glide_config > 0:
+		M7Cost.end(deps, "player.glide_config", m7_player_glide_config)
+	var m7_player_shared_movement: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var result: Dictionary = shared_controller.update(delta, frame_counter, movement_start_pos, player_speed, movement_config, deps)
+	if m7_player_shared_movement > 0:
+		M7Cost.end(deps, "player.shared_movement", m7_player_shared_movement)
 	_merge_jetpack_result_metadata(result, jetpack_result)
+	var m7_observe := M7Cost.begin(deps) if M7Cost.profile else 0
 	if skill_runtime != null and skill_runtime.has_method("observe_after_movement"):
 		var next_pos: Variant = result.get("player_pos", player_pos)
 		skill_runtime.observe_after_movement(
@@ -64,6 +88,8 @@ func update(
 			deps,
 			movement_config
 		)
+	if m7_observe > 0:
+		M7Cost.end(deps, "player.observe_movement", m7_observe)
 	return result
 
 

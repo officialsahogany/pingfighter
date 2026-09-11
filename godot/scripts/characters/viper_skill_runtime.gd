@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const TimerGaugeStack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
@@ -255,6 +257,24 @@ var chaos_ball_motion_owned := false
 var viper_hologram_attack_left_sheet: Texture2D; var viper_hologram_attack_right_sheet: Texture2D
 var _asset_prewarm_step_index := 0
 var _runtime_perk_modal_pause_started_msec := -1
+# Observed revisions include direct debug/restore writes, not only setters.
+var m7_jetpack_revision := 0
+var m7_ball_revision := 0
+var _m7_jetpack_inputs: Array = []
+var _m7_jetpack_context: Dictionary = {}
+var _m7_ball_inputs: Array = []
+var _m7_ball_context: Dictionary = {}
+var _m7_activation_constants: Dictionary = {}
+
+func get_jetpack_control_context() -> Dictionary:
+	var inputs := [shadow_windup_frames, dive_active, marshal_active, core_flip_attack_active, blade_motion_active, dive_hold_start_msec > 0, dive_hold_ratio]
+	if inputs != _m7_jetpack_inputs:
+		_m7_jetpack_inputs = inputs
+		m7_jetpack_revision += 1
+		_m7_jetpack_context = {"shadow_windup_frames": shadow_windup_frames, "dive_active": dive_active, "marshal_active": marshal_active, "core_flip_attack_active": core_flip_attack_active, "blade_motion_active": blade_motion_active, "dive_hold_active": dive_hold_start_msec > 0, "dive_hold_ratio": dive_hold_ratio}
+	return _m7_jetpack_context.duplicate()
+
+
 func _init() -> void:
 	pass
 func prewarm_assets() -> void:
@@ -345,7 +365,14 @@ func _clear_marshal_ready_window() -> void: marshal_ready = false; marshal_ready
 func _clear_double_marshal_ready_window() -> void: double_marshal_ready = false; double_marshal_ready_frames = 0.0
 func _clear_marshal_first_hit_pending() -> void: marshal_first_hit_pending = false; marshal_first_hit_delay_frames = 0.0
 func try_activate_before_movement(delta: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary:
+	var m7_started := M7Cost.begin(deps) if M7Cost.profile else 0
 	ViperSkillShadowStepRuntime.update_lockon(self, player_pos, config)
+	if m7_started > 0:
+		M7Cost.end(deps, "skill_runner.lockon_pre", m7_started)
+		m7_started = M7Cost.begin(deps)
+	var activation_constants := _get_activation_runtime_constants()
+	if m7_started > 0:
+		M7Cost.end(deps, "skill_runner.constants", m7_started)
 	var result: Dictionary = ViperSkillActivationRuntime.try_activate_before_movement(
 		self,
 		delta,
@@ -353,7 +380,7 @@ func try_activate_before_movement(delta: float, player_pos: Vector2, special_gau
 		special_gauge,
 		config,
 		deps,
-		_get_activation_runtime_constants()
+		activation_constants
 	)
 	if not bool(result.get("activated", false)):
 		return result
@@ -373,7 +400,10 @@ func try_activate_before_movement(delta: float, player_pos: Vector2, special_gau
 			{"skill_name": skill_name}
 		)
 	return result
-func _get_activation_runtime_constants() -> Dictionary: return {"shadow_step": SHADOW_STEP, "marshal_kick": MARSHAL_KICK, "phantom_kick": PHANTOM_KICK, "blade_rush": BLADE_RUSH, "dark_blade": DARK_BLADE, "nerve_strike": NERVE_STRIKE, "chaos_spear": CHAOS_SPEAR, "core_flip": CORE_FLIP, "dive_strike": DIVE_STRIKE, "dual_glitch": DUAL_GLITCH, "ignition_aura": IGNITION_AURA, "shadow_step_ready_frames": SHADOW_STEP_READY_FRAMES, "shadow_step_kick_ready_frames": SHADOW_STEP_KICK_READY_FRAMES, "shadow_step_phantom_frames": SHADOW_STEP_PHANTOM_FRAMES, "chaos_cmd_window_msec": CHAOS_CMD_WINDOW_MSEC, "chaos_cmd_buffer_max": CHAOS_CMD_BUFFER_MAX, "chaos_cooldown_seconds": 30.0, "core_flip_ready_window_msec": CORE_FLIP_READY_WINDOW_MSEC, "core_flip_input_frame_gap": CORE_FLIP_INPUT_FRAME_GAP, "core_flip_input_max_age_frames": CORE_FLIP_INPUT_MAX_AGE_FRAMES, "core_flip_fallback_cost": 120.0, "core_flip_start_shake_amount": CORE_FLIP_START_SHAKE_AMOUNT, "core_flip_start_shake_intensity": CORE_FLIP_START_SHAKE_INTENSITY, "core_flip_apex_offset_y": CORE_FLIP_APEX_OFFSET_Y, "dual_glitch_window_msec": DUAL_GLITCH_CMD_WINDOW_MSEC, "dual_glitch_max_key_gap_msec": DUAL_GLITCH_MAX_KEY_GAP_MSEC, "dual_glitch_active_frames": DUAL_GLITCH_ACTIVE_FRAMES, "dual_glitch_duration_pct_values": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_BY_LEVEL, "dual_glitch_duration_pct_cap": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_CAP, "dual_glitch_duration_pct_per_extra": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_PER_EXTRA_LEVEL, "dual_glitch_clone_hp_values": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_BY_LEVEL, "dual_glitch_clone_hp_cap": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_CAP, "dual_glitch_cooldown_seconds": 40.0, "nerve_window_start_frames": NERVE_STRIKE_WINDOW_START_FRAMES, "nerve_window_end_frames": NERVE_STRIKE_WINDOW_END_FRAMES, "nerve_dark_blade_split_frames": NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES, "nerve_fallback_cost": 90.0, "nerve_cooldown_base": 35.0, "ignition_hold_required_msec": IGNITION_HOLD_REQUIRED_MSEC, "ignition_duration_frames": IGNITION_DURATION_FRAMES, "ignition_gauge_cost": IGNITION_GAUGE_COST, "ignition_particle_limit": IGNITION_PARTICLE_LIMIT, "ignition_charge_particle_limit": IGNITION_CHARGE_PARTICLE_LIMIT, "ignition_fallback_cooldown_seconds": 70.0, "dive_gauge_cost": DIVE_GAUGE_COST, "dive_hold_required_msec": DIVE_HOLD_REQUIRED_MSEC, "dive_charge_particle_limit": DIVE_CHARGE_PARTICLE_LIMIT, "dive_min_airborne_height": 20.0, "debug_emp": DEBUG_EMP}
+func _get_activation_runtime_constants() -> Dictionary:
+	if M7Cost.baseline or _m7_activation_constants.is_empty():
+		_m7_activation_constants = {"shadow_step": SHADOW_STEP, "marshal_kick": MARSHAL_KICK, "phantom_kick": PHANTOM_KICK, "blade_rush": BLADE_RUSH, "dark_blade": DARK_BLADE, "nerve_strike": NERVE_STRIKE, "chaos_spear": CHAOS_SPEAR, "core_flip": CORE_FLIP, "dive_strike": DIVE_STRIKE, "dual_glitch": DUAL_GLITCH, "ignition_aura": IGNITION_AURA, "shadow_step_ready_frames": SHADOW_STEP_READY_FRAMES, "shadow_step_kick_ready_frames": SHADOW_STEP_KICK_READY_FRAMES, "shadow_step_phantom_frames": SHADOW_STEP_PHANTOM_FRAMES, "chaos_cmd_window_msec": CHAOS_CMD_WINDOW_MSEC, "chaos_cmd_buffer_max": CHAOS_CMD_BUFFER_MAX, "chaos_cooldown_seconds": 30.0, "core_flip_ready_window_msec": CORE_FLIP_READY_WINDOW_MSEC, "core_flip_input_frame_gap": CORE_FLIP_INPUT_FRAME_GAP, "core_flip_input_max_age_frames": CORE_FLIP_INPUT_MAX_AGE_FRAMES, "core_flip_fallback_cost": 120.0, "core_flip_start_shake_amount": CORE_FLIP_START_SHAKE_AMOUNT, "core_flip_start_shake_intensity": CORE_FLIP_START_SHAKE_INTENSITY, "core_flip_apex_offset_y": CORE_FLIP_APEX_OFFSET_Y, "dual_glitch_window_msec": DUAL_GLITCH_CMD_WINDOW_MSEC, "dual_glitch_max_key_gap_msec": DUAL_GLITCH_MAX_KEY_GAP_MSEC, "dual_glitch_active_frames": DUAL_GLITCH_ACTIVE_FRAMES, "dual_glitch_duration_pct_values": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_BY_LEVEL, "dual_glitch_duration_pct_cap": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_CAP, "dual_glitch_duration_pct_per_extra": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_PER_EXTRA_LEVEL, "dual_glitch_clone_hp_values": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_BY_LEVEL, "dual_glitch_clone_hp_cap": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_CAP, "dual_glitch_cooldown_seconds": 40.0, "nerve_window_start_frames": NERVE_STRIKE_WINDOW_START_FRAMES, "nerve_window_end_frames": NERVE_STRIKE_WINDOW_END_FRAMES, "nerve_dark_blade_split_frames": NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES, "nerve_fallback_cost": 90.0, "nerve_cooldown_base": 35.0, "ignition_hold_required_msec": IGNITION_HOLD_REQUIRED_MSEC, "ignition_duration_frames": IGNITION_DURATION_FRAMES, "ignition_gauge_cost": IGNITION_GAUGE_COST, "ignition_particle_limit": IGNITION_PARTICLE_LIMIT, "ignition_charge_particle_limit": IGNITION_CHARGE_PARTICLE_LIMIT, "ignition_fallback_cooldown_seconds": 70.0, "dive_gauge_cost": DIVE_GAUGE_COST, "dive_hold_required_msec": DIVE_HOLD_REQUIRED_MSEC, "dive_charge_particle_limit": DIVE_CHARGE_PARTICLE_LIMIT, "dive_min_airborne_height": 20.0, "debug_emp": DEBUG_EMP}
+	return _m7_activation_constants.duplicate()
 func observe_after_movement(delta: float, before_player_pos: Vector2, _after_player_pos: Vector2, deps: Dictionary, config: Dictionary = {}) -> void:
 	if dual_glitch_state in ["spawn", "active", "fade"]:
 		dual_glitch_base_pos = _after_player_pos
@@ -405,9 +435,16 @@ func get_actor_draw_context() -> Dictionary:
 	context.merge(wall_leap_state.get_actor_draw_context(), true)
 	return context
 func get_ball_collision_context() -> Dictionary:
-	var context: Dictionary = context_builder.build_ball_collision_context(self)
-	context.merge(wall_leap_state.get_ball_collision_context(), true)
-	return context
+	# A nonempty clone collection remains live, including same-size edits to its
+	# nested entries. No hash/size-based early return for moving collision boxes.
+	var inputs := [dmk_freeze_active, dmk_freeze_frames, nerve_strike_freeze_active, nerve_strike_phase_frames, core_flip_attack_active, kick_skill_knockback_pending_pct, dual_glitch_state, phantom_kick_speed_limit_disabled, dive_active, dive_phase, dive_player_pos, dive_floor_y, blade_motion_active, blade_motion_phase, blade_motion_pos, blade_paddle_size, blade_dark_mode, blade_motion_frames, wall_leap_state.state, not dual_glitch_clones.is_empty()]
+	if M7Cost.baseline or inputs != _m7_ball_inputs or not dual_glitch_clones.is_empty():
+		_m7_ball_inputs = inputs
+		m7_ball_revision += 1
+		_m7_ball_context = context_builder.build_ball_collision_context(self)
+		_m7_ball_context.merge(wall_leap_state.get_ball_collision_context(), true)
+	# Callers receive independent nested containers, as they did before caching.
+	return _m7_ball_context.duplicate(true)
 func get_blade_hit_speed_cap() -> float: return max(0.0, blade_hit_speed_cap_active)
 func clear_blade_hit_speed_cap() -> void: blade_hit_speed_cap_active = 0.0
 func is_phantom_kick_speed_limit_disabled() -> bool: return phantom_kick_speed_limit_disabled

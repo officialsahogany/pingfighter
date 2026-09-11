@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const SmasherPlayerDashController := preload("res://scripts/characters/smasher_player_dash_controller.gd")
 
 var dash_controller: Object = SmasherPlayerDashController.new()
@@ -142,6 +144,7 @@ func update(
 	var recovery_activated := false
 	var recovery_state: Object = deps.get("smasher_recovery_state", null)
 	if recovery_state != null and recovery_state.has_method("update_input"):
+		var m7_shared_recovery_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var recovery_result: Dictionary = recovery_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -150,12 +153,15 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_recovery_result > 0:
+			M7Cost.end(deps, "shared.recovery_result", m7_shared_recovery_result)
 		next_special_gauge = float(recovery_result.get("special_gauge", next_special_gauge))
 		recovery_activated = bool(recovery_result.get("activated", false))
 
 	var cleanse_activated := false
 	var cleanse_state: Object = deps.get("smasher_cleanse_state", null)
 	if not recovery_activated and cleanse_state != null and cleanse_state.has_method("update_input"):
+		var m7_shared_cleanse_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var cleanse_result: Dictionary = cleanse_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -164,6 +170,8 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_cleanse_result > 0:
+			M7Cost.end(deps, "shared.cleanse_result", m7_shared_cleanse_result)
 		next_special_gauge = float(cleanse_result.get("special_gauge", next_special_gauge))
 		cleanse_activated = bool(cleanse_result.get("activated", false))
 
@@ -175,14 +183,18 @@ func update(
 	var overdrive_state: Object = deps.get("smasher_overdrive_state", null)
 	var overdrive_active: bool = overdrive_state != null and overdrive_state.has_method("is_active") and bool(overdrive_state.is_active())
 	if overdrive_state != null and overdrive_state.has_method("update_input") and (overdrive_active or (not recovery_activated and not cleanse_activated)):
+		var m7_shared_overdrive_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var overdrive_result: Dictionary = overdrive_state.update_input(
 			input_snapshot, current_msec, next_special_gauge, next_pos, config, deps
 		)
+		if m7_shared_overdrive_result > 0:
+			M7Cost.end(deps, "shared.overdrive_result", m7_shared_overdrive_result)
 		next_special_gauge = float(overdrive_result.get("special_gauge", next_special_gauge))
 	var overdrive_live: bool = overdrive_state != null and overdrive_state.has_method("is_active") and bool(overdrive_state.is_active())
 
 	var warp_gate_activated := false
 	if not recovery_activated and not cleanse_activated and warp_gate_state != null and warp_gate_state.has_method("update_input"):
+		var m7_shared_warp_gate_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var warp_gate_result: Dictionary = warp_gate_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -191,12 +203,15 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_warp_gate_result > 0:
+			M7Cost.end(deps, "shared.warp_gate_result", m7_shared_warp_gate_result)
 		next_special_gauge = float(warp_gate_result.get("special_gauge", next_special_gauge))
 		warp_gate_activated = bool(warp_gate_result.get("activated", false))
 
 	var smasher_wheel_state: Object = deps.get("smasher_wheel_state", null)
 	var wheel_activated := false
 	if not recovery_activated and not cleanse_activated and not overdrive_live and not warp_gate_activated and smasher_wheel_state != null and smasher_wheel_state.has_method("update_input"):
+		var m7_shared_wheel_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var wheel_result: Dictionary = smasher_wheel_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -205,6 +220,8 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_wheel_result > 0:
+			M7Cost.end(deps, "shared.wheel_result", m7_shared_wheel_result)
 		next_special_gauge = float(wheel_result.get("special_gauge", next_special_gauge))
 		wheel_activated = bool(wheel_result.get("activated", false))
 		if wheel_result.has("player_speed"):
@@ -223,6 +240,7 @@ func update(
 	var plasma_activated := false
 	var plasma_state: Object = deps.get("smasher_plasma_state", null)
 	if not recovery_activated and not cleanse_activated and not warp_gate_activated and not wheel_active and plasma_state != null and plasma_state.has_method("update_input"):
+		var m7_shared_plasma_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var plasma_result: Dictionary = plasma_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -231,6 +249,8 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_plasma_result > 0:
+			M7Cost.end(deps, "shared.plasma_result", m7_shared_plasma_result)
 		next_special_gauge = float(plasma_result.get("special_gauge", next_special_gauge))
 		plasma_charging = bool(plasma_result.get("charging", false))
 		plasma_activated = bool(plasma_result.get("activated", false))
@@ -245,12 +265,15 @@ func update(
 			if audio != null and audio.has_method("stop_magnum_grip"):
 				audio.stop_magnum_grip()
 	elif not wheel_active and not overdrive_live and magnum_grip_state != null and magnum_grip_state.has_method("update_input"):
+		var m7_shared_magnum_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var magnum_result: Dictionary = magnum_grip_state.update_input(
 			input_snapshot,
 			current_msec,
 			next_special_gauge,
 			deps
 		)
+		if m7_shared_magnum_result > 0:
+			M7Cost.end(deps, "shared.magnum_result", m7_shared_magnum_result)
 		next_special_gauge = float(magnum_result.get("special_gauge", next_special_gauge))
 		magnum_activated = bool(magnum_result.get("activated", false))
 		if magnum_activated:
@@ -277,6 +300,7 @@ func update(
 
 	var shield_kiting_state: Object = deps.get("smasher_shield_kiting_state", null)
 	if not wheel_active and shield_kiting_state != null and shield_kiting_state.has_method("update_input"):
+		var m7_shared_shield_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var shield_result: Dictionary = shield_kiting_state.update_input(
 			input_snapshot,
 			current_msec,
@@ -285,6 +309,8 @@ func update(
 			config,
 			deps
 		)
+		if m7_shared_shield_result > 0:
+			M7Cost.end(deps, "shared.shield_result", m7_shared_shield_result)
 		next_special_gauge = float(shield_result.get("special_gauge", next_special_gauge))
 		if bool(shield_result.get("activated", false)) and fusion_skill_edge.is_empty():
 			fusion_skill_edge = "shield_kiting"
@@ -308,7 +334,10 @@ func update(
 	var handled_by_dash := false
 	if not wheel_active and not lingpet_mount_active:
 		motion_config["special_gauge"] = next_special_gauge
+		var m7_shared_sensor_dash: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var sensor_dash: Dictionary = _try_sensor_auto_dash(next_pos, next_speed, motion_config, deps)
+		if m7_shared_sensor_dash > 0:
+			M7Cost.end(deps, "shared.sensor_dash", m7_shared_sensor_dash)
 		if bool(sensor_dash.get("activated", false)):
 			next_speed = float(sensor_dash.get("player_speed", 0.0))
 			next_special_gauge = float(sensor_dash.get("special_gauge", next_special_gauge))
@@ -319,6 +348,7 @@ func update(
 	# (무장은 우클릭 홀드, 대시는 S+방향). 활주 차단 게이트를 유지할 이유가 없다.
 	if not wheel_active and not lingpet_mount_active and not handled_by_dash:
 		motion_config["special_gauge"] = next_special_gauge
+		var m7_shared_dash_input: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var dash_input: Dictionary = dash_controller.handle_dash_input(
 			down_pressed,
 			direction,
@@ -327,6 +357,8 @@ func update(
 			motion_config,
 			deps
 		)
+		if m7_shared_dash_input > 0:
+			M7Cost.end(deps, "shared.dash_input", m7_shared_dash_input)
 		next_speed = float(dash_input.get("player_speed", next_speed))
 		next_special_gauge = float(dash_input.get("special_gauge", next_special_gauge))
 		handled_by_dash = bool(dash_input.get("handled_by_dash", false))
@@ -334,6 +366,7 @@ func update(
 	if not handled_by_dash:
 		var movement_state: Object = deps.get("movement_state", null)
 		if movement_state != null:
+			var m7_shared_movement: int = M7Cost.begin(deps) if M7Cost.profile else 0
 			var movement: Dictionary = movement_state.update_horizontal(
 				delta,
 				next_pos,
@@ -344,19 +377,27 @@ func update(
 				float(motion_config.get("paddle_width", 0.0)),
 				motion_config
 			)
+			if m7_shared_movement > 0:
+				M7Cost.end(deps, "shared.movement", m7_shared_movement)
 			var moved_pos: Variant = movement.get("player_pos", next_pos)
 			if moved_pos is Vector2:
 				next_pos = moved_pos
 			next_speed = float(movement.get("player_speed", next_speed))
 
 	if not wheel_active and not lingpet_mount_active:
+		var m7_shared_dash_update: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var dash_update: Dictionary = dash_controller.update_dash_motion(delta, next_pos, next_speed, motion_config, deps)
+		if m7_shared_dash_update > 0:
+			M7Cost.end(deps, "shared.dash_update", m7_shared_dash_update)
 		var dash_pos: Variant = dash_update.get("player_pos", next_pos)
 		if dash_pos is Vector2:
 			next_pos = dash_pos
 		next_speed = float(dash_update.get("player_speed", next_speed))
 
+	var m7_shared_final_wrap: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var final_wrap: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)
+	if m7_shared_final_wrap > 0:
+		M7Cost.end(deps, "shared.final_wrap", m7_shared_final_wrap)
 	var final_pos: Variant = final_wrap.get("player_pos", next_pos)
 	if final_pos is Vector2:
 		next_pos = final_pos

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const BattleSceneBossHealthFlow := preload("res://scripts/core/battle_scene_boss_health_flow.gd")
 
 var _fallback_boss_health_flow: Object = BattleSceneBossHealthFlow.new()
@@ -165,9 +167,15 @@ func _observe_viper_wall_leap_ball_availability(owner: Object, registry: Object)
 	# This callback runs for every character before the first serve tick. A
 	# creating registry lookup made Smasher cold-create the entire Viper runtime
 	# here; character-specific boot prewarm is the only creation owner.
+	var m7_started := _perf_begin(perf_logger) if M7Cost.profile else 0
 	var runtime: Object = _get_cached_instance(registry, "viper_skill_runtime")
+	if m7_started > 0:
+		_perf_end(perf_logger, "physics.viper.m7.observer.cached_lookup", m7_started)
+		m7_started = _perf_begin(perf_logger)
 	if runtime != null and runtime.has_method("observe_wall_leap_ball_availability_from_owner"):
 		runtime.observe_wall_leap_ball_availability_from_owner(owner, registry)
+	if m7_started > 0:
+		_perf_end(perf_logger, "physics.viper.m7.observer.availability", m7_started)
 	_perf_end(perf_logger, "physics.callback.viper_wall_leap_observe", sample_start)
 
 

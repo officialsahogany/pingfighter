@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const MethodArityCache := preload("res://scripts/core/method_arity_cache.gd")
 
 const ViperAirStrikeFlashOverride := preload("res://scripts/core/viper_air_strike_flash_override.gd")
@@ -49,6 +51,11 @@ var _last_floor_y := 700.0
 var _last_max_hold_frames := BASE_MAX_HOLD_FRAMES
 
 
+var m7_capacity_revision := 0
+var _m7_capacity_level := -1
+var _m7_capacity_multiplier := 1.0
+
+
 func reset() -> void:
 	reset_round()
 
@@ -88,8 +95,12 @@ func update(delta: float, player_pos: Vector2, config: Dictionary, deps: Diction
 	)
 	_last_player_size = paddle_size
 	_last_floor_y = float(config.get("player_floor_y", HEIGHT - paddle_size.y))
+	var m7_jetpack_perk_capacity: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	_last_max_hold_frames = get_max_hold_frames(deps)
+	if m7_jetpack_perk_capacity > 0:
+		M7Cost.end(deps, "jetpack.perk_capacity", m7_jetpack_perk_capacity)
 
+	var m7_vertical := M7Cost.begin(deps) if M7Cost.profile else 0
 	var next_pos: Vector2 = player_pos
 	var input_snapshot: Dictionary = _get_input_snapshot(deps)
 	var wants_jetpack: bool = bool(input_snapshot.get("jetpack_pressed", false))
@@ -121,9 +132,13 @@ func update(delta: float, player_pos: Vector2, config: Dictionary, deps: Diction
 		if overheat:
 			overheat = false
 		if hold_timer > 0.0 and not active:
-			var recharge_multiplier: float = 1.0 + RuntimePerkProgression.get_value("jetpack_enhance", "max_gauge_bonus", _get_jetpack_enhance_level(deps))
+			var recharge_multiplier: float = _get_capacity_multiplier(deps)
 			hold_timer = max(0.0, hold_timer - HOLD_RECHARGE_SPEED * recharge_multiplier * fps_scale)
 
+	if m7_vertical > 0:
+
+		M7Cost.end(deps, "jetpack.vertical_state", m7_vertical)
+	var m7_fx := M7Cost.begin(deps) if M7Cost.profile else 0
 	_sync_audio(deps.get("audio", null), active)
 	if bool(config.get("viper_jetpack_hover_sheet_fx", false)):
 		particles.clear()
@@ -137,6 +152,9 @@ func update(delta: float, player_pos: Vector2, config: Dictionary, deps: Diction
 		air_strike_text_timer = max(0.0, air_strike_text_timer - fps_scale)
 		air_strike_text_pos.y -= 1.2 * fps_scale
 
+	if m7_fx > 0:
+
+		M7Cost.end(deps, "jetpack.audio_particles", m7_fx)
 	next_pos.y = _last_floor_y + offset_y
 	_last_player_pos = next_pos
 	return {
@@ -154,7 +172,7 @@ func is_airborne(threshold: float = AIRBORNE_THRESHOLD) -> bool:
 
 
 func get_max_hold_frames(deps: Dictionary = {}) -> float:
-	return BASE_MAX_HOLD_FRAMES * (1.0 + RuntimePerkProgression.get_value("jetpack_enhance", "max_gauge_bonus", _get_jetpack_enhance_level(deps)))
+	return BASE_MAX_HOLD_FRAMES * _get_capacity_multiplier(deps)
 
 
 func get_height_ratio() -> float:
@@ -281,7 +299,7 @@ func _is_jetpack_blocked(config: Dictionary, deps: Dictionary) -> bool:
 			return true
 	var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
 	if viper_skill_runtime != null and viper_skill_runtime.has_method("get_snapshot"):
-		var snapshot: Variant = viper_skill_runtime.get_snapshot()
+		var snapshot: Variant = _get_skill_control_context(viper_skill_runtime)
 		if snapshot is Dictionary:
 			if float(snapshot.get("shadow_windup_frames", 0.0)) > 0.0:
 				return true
@@ -299,7 +317,7 @@ func _is_jetpack_blocked(config: Dictionary, deps: Dictionary) -> bool:
 func _get_emp_hold_fall_multiplier(deps: Dictionary) -> float:
 	var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
 	if viper_skill_runtime != null and viper_skill_runtime.has_method("get_snapshot"):
-		var snapshot: Variant = viper_skill_runtime.get_snapshot()
+		var snapshot: Variant = _get_skill_control_context(viper_skill_runtime)
 		if snapshot is Dictionary and bool(snapshot.get("dive_hold_active", false)):
 			var hold_ratio: float = clamp(float(snapshot.get("dive_hold_ratio", 0.0)), 0.0, 1.0)
 			return max(0.1, 1.0 - hold_ratio * 0.9)
@@ -417,3 +435,20 @@ func _call_award_gold(runtime_perk_state: Object, amount: int, context: Dictiona
 
 func _method_accepts_arg_count(target: Object, method_name: String, arg_count: int) -> bool:
 	return MethodArityCache.accepts_arg_count(target, method_name, arg_count)
+
+
+func _get_capacity_multiplier(deps: Dictionary) -> float:
+	# Effective-level query remains authoritative for bonus/fusion/ignition and
+	# direct debug writes. Only the unchanged coefficient projection is skipped.
+	var level := _get_jetpack_enhance_level(deps)
+	if M7Cost.baseline or level != _m7_capacity_level:
+		_m7_capacity_level = level
+		m7_capacity_revision += 1
+		_m7_capacity_multiplier = 1.0 + RuntimePerkProgression.get_value("jetpack_enhance", "max_gauge_bonus", level)
+	return _m7_capacity_multiplier
+
+
+func _get_skill_control_context(runtime: Object) -> Dictionary:
+	if not M7Cost.baseline and runtime.has_method("get_jetpack_control_context"):
+		return runtime.get_jetpack_control_context()
+	return runtime.get_snapshot()

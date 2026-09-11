@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const ViperSkillBladeMotionRuntime := preload("res://scripts/characters/viper_skill_blade_motion_runtime.gd")
 const ViperSkillChaosSpearRuntime := preload("res://scripts/characters/viper_skill_chaos_spear_runtime.gd")
 const ViperSkillCoreFlipRuntime := preload("res://scripts/characters/viper_skill_core_flip_runtime.gd")
@@ -22,7 +24,10 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 	if not wall_leap_result.is_empty():
 		return wall_leap_result
 	var command_skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
+	var m7_skill_runner_input_state: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var input_state: Dictionary = runtime.command_tracker.update_before_movement(runtime, input_snapshot, command_skill_config, deps, now_msec, _command_tracker_constants(constants))
+	if m7_skill_runner_input_state > 0:
+		M7Cost.end(deps, "skill_runner.input_state", m7_skill_runner_input_state)
 	var down_pressed: bool = bool(input_state.get("down_pressed", false))
 	var pressed_edge: bool = bool(input_state.get("pressed_edge", false))
 	var up_pressed: bool = bool(input_state.get("up_pressed", false))
@@ -41,19 +46,42 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 			runtime._reset_core_flip_runtime(false)
 			return runtime._start_blade_motion(core_flip_blade_handoff_pos, special_gauge, config, deps, true, now_msec)
 		return runtime._update_core_flip(delta, player_pos, special_gauge, config, deps)
-	var core_flip_activation_result: Dictionary = ViperSkillCoreFlipRuntime.try_ready_activation(runtime, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _core_flip_constants(constants))
+	var m7_skill_runner_core_flip_activation_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
+	var core_flip_activation_result: Dictionary = {}
+	if M7Cost.baseline or (runtime.core_flip_ready_msec > 0 and not runtime.core_flip_consumed):
+		core_flip_activation_result = ViperSkillCoreFlipRuntime.try_ready_activation(runtime, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _core_flip_constants(constants))
+	if m7_skill_runner_core_flip_activation_result > 0:
+		M7Cost.end(deps, "skill_runner.core_flip_activation_result", m7_skill_runner_core_flip_activation_result)
 	if not core_flip_activation_result.is_empty():
 		return core_flip_activation_result
-	var dual_glitch_activation_result: Dictionary = ViperSkillDualGlitchCloneRuntime.try_command_activation(runtime, player_pos, special_gauge, config, deps, now_msec, _dual_glitch_constants(constants))
+	var m7_skill_runner_dual_glitch_activation_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
+	var dual_glitch_activation_result: Dictionary = {}
+	if M7Cost.baseline or (not runtime.dual_glitch_cmd_buffer.is_empty()):
+		dual_glitch_activation_result = ViperSkillDualGlitchCloneRuntime.try_command_activation(runtime, player_pos, special_gauge, config, deps, now_msec, _dual_glitch_constants(constants))
+	if m7_skill_runner_dual_glitch_activation_result > 0:
+		M7Cost.end(deps, "skill_runner.dual_glitch_activation_result", m7_skill_runner_dual_glitch_activation_result)
 	if not dual_glitch_activation_result.is_empty():
 		return dual_glitch_activation_result
-	var blade_followup_activation_result: Dictionary = ViperSkillBladeMotionRuntime.try_phase2_followup_activation(runtime, up_edge, player_pos, special_gauge, config, deps, now_msec, _blade_followup_constants(constants))
+	var m7_skill_runner_blade_followup_activation_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
+	var blade_followup_activation_result: Dictionary = {}
+	if M7Cost.baseline or (up_edge and runtime.blade_motion_active and runtime.blade_motion_phase == 2):
+		blade_followup_activation_result = ViperSkillBladeMotionRuntime.try_phase2_followup_activation(runtime, up_edge, player_pos, special_gauge, config, deps, now_msec, _blade_followup_constants(constants))
+	if m7_skill_runner_blade_followup_activation_result > 0:
+		M7Cost.end(deps, "skill_runner.blade_followup_activation_result", m7_skill_runner_blade_followup_activation_result)
 	if not blade_followup_activation_result.is_empty():
 		return blade_followup_activation_result
-	var chaos_activation_result: Dictionary = ViperSkillChaosSpearRuntime.try_command_activation(runtime, player_pos, special_gauge, config, deps, now_msec, _chaos_constants(constants))
+	var m7_skill_runner_chaos_activation_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
+	var chaos_activation_result: Dictionary = {}
+	if M7Cost.baseline or (runtime.chaos_state == "startup" or runtime.chaos_cmd_buffer.size() >= 3):
+		chaos_activation_result = ViperSkillChaosSpearRuntime.try_command_activation(runtime, player_pos, special_gauge, config, deps, now_msec, _chaos_constants(constants))
+	if m7_skill_runner_chaos_activation_result > 0:
+		M7Cost.end(deps, "skill_runner.chaos_activation_result", m7_skill_runner_chaos_activation_result)
 	if not chaos_activation_result.is_empty():
 		return chaos_activation_result
+	var m7_skill_runner_ignition_hold_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var ignition_hold_result: Dictionary = ViperSkillIgnitionAuraRuntime.try_hold_activation(runtime, up_pressed, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _ignition_constants(constants))
+	if m7_skill_runner_ignition_hold_result > 0:
+		M7Cost.end(deps, "skill_runner.ignition_hold_result", m7_skill_runner_ignition_hold_result)
 	if not ignition_hold_result.is_empty():
 		return ignition_hold_result
 	runtime.shadow_step_ready_frames = max(0.0, runtime.shadow_step_ready_frames - delta * 60.0)
@@ -67,7 +95,10 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 			runtime.marshal_particles.clear()
 			return runtime._start_blade_motion(marshal_blade_handoff_pos, special_gauge, config, deps, true, now_msec)
 		return runtime._update_marshal_kick(delta, player_pos, special_gauge, config, deps)
+	var m7_skill_runner_dive_hold_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var dive_hold_result: Dictionary = ViperSkillEmpStrikeRuntime.try_hold_activation(runtime, down_pressed, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _dive_constants(constants))
+	if m7_skill_runner_dive_hold_result > 0:
+		M7Cost.end(deps, "skill_runner.dive_hold_result", m7_skill_runner_dive_hold_result)
 	if not dive_hold_result.is_empty():
 		return dive_hold_result
 	if pressed_edge:
@@ -85,7 +116,12 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 			var blade_rush: String = str(constants.get("blade_rush", "blade_rush"))
 			if runtime.visibility_query.is_skill_equipped(air_blade_skill_config, blade_rush) and special_gauge >= runtime._get_blade_skill_cost(air_blade_skill_config, deps, blade_rush) and runtime.visibility_query.is_configured_skill_ready(blade_rush, deps, -1):
 				return runtime._start_blade_motion(player_pos, special_gauge, config, deps, false, now_msec)
-	var shadow_step_activation_result: Dictionary = ViperSkillShadowStepRuntime.try_dash_activation(runtime, pressed_edge, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _shadow_step_constants(constants))
+	var m7_skill_runner_shadow_step_activation_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
+	var shadow_step_activation_result: Dictionary = {}
+	if M7Cost.baseline or (pressed_edge):
+		shadow_step_activation_result = ViperSkillShadowStepRuntime.try_dash_activation(runtime, pressed_edge, input_snapshot, player_pos, special_gauge, config, deps, now_msec, _shadow_step_constants(constants))
+	if m7_skill_runner_shadow_step_activation_result > 0:
+		M7Cost.end(deps, "skill_runner.shadow_step_activation_result", m7_skill_runner_shadow_step_activation_result)
 	if not shadow_step_activation_result.is_empty():
 		return shadow_step_activation_result
 	return {"handled": false, "activated": false, "special_gauge": special_gauge}

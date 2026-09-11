@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M7Cost := preload("res://scripts/characters/viper_frame_cost_policy.gd")
+
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
@@ -71,7 +73,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	frame_motion_controller.apply_impact_decay(scene, fps_scale, frame_deps)
 	frame_motion_controller.apply_ball_spin(scene, fps_scale, frame_deps)
 	frame_motion_controller.apply_power_motion(scene, fps_scale, frame_context, frame_deps)
+	var m7_ball_skill_motion: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	frame_motion_controller.apply_viper_chaos_spear(scene, fps_scale, frame_context, frame_deps)
+	if m7_ball_skill_motion > 0:
+		M7Cost.end(deps, "ball.skill_motion", m7_ball_skill_motion)
 	# 연습모드 정지공 홀드는 바이퍼 스킬 패스 직후·skip 단축 평가 전이어야 한다:
 	# 홀드 중에도 쉐도우 스텝이 공을 때릴 수 있고, 히트 프레임에 같은 프레임 해제된다.
 	frame_motion_controller.apply_viper_practice_hold(scene, frame_context, frame_deps)
@@ -738,15 +743,25 @@ func _apply_stage_background_ball_motion(
 
 func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 	var frame_context: Dictionary = context.duplicate()
+	var m7_context := M7Cost.begin(deps) if M7Cost.profile else 0
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
 	if active_item_runtime != null and active_item_runtime.has_method("get_ball_collision_context"):
 		frame_context.merge(active_item_runtime.get_ball_collision_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.active_item_runtime", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var mythic_item_runtime: Object = deps.get("mythic_item_runtime", null)
 	if mythic_item_runtime != null and mythic_item_runtime.has_method("get_ball_collision_context"):
 		frame_context.merge(mythic_item_runtime.get_ball_collision_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.mythic_item_runtime", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var lingpet_runtime: Object = deps.get("lingpet_egg_runtime", null)
 	if lingpet_runtime != null and lingpet_runtime.has_method("get_ball_collision_context"):
 		frame_context.merge(lingpet_runtime.get_ball_collision_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.lingpet_runtime", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var viper_jetpack_state: Object = deps.get("viper_jetpack_state", null)
 	if (
 		str(frame_context.get("selected_character_type", "smasher")) == "viper"
@@ -757,6 +772,9 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 			_get_vector2(frame_context, "player_pos", Vector2.ZERO),
 			_get_vector2(frame_context, "player_paddle_size", Vector2(155.0, 50.0))
 		), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.viper_jetpack_state", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
 	if (
 		str(frame_context.get("selected_character_type", "smasher")) == "viper"
@@ -764,18 +782,30 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 		and viper_skill_runtime.has_method("get_ball_collision_context")
 	):
 		frame_context.merge(viper_skill_runtime.get_ball_collision_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.viper_skill_runtime", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var runtime_perk_state: Object = deps.get("runtime_perk_state", null)
 	if runtime_perk_state != null and runtime_perk_state.has_method("get_ball_resume_context"):
 		frame_context.merge(runtime_perk_state.get_ball_resume_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.runtime_perk_state", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var dash_state: Object = deps.get("dash_state", null)
 	if dash_state != null and dash_state.has_method("get_ball_collision_context"):
 		frame_context.merge(dash_state.get_ball_collision_context(), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.dash_state", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
 	if warp_gate_state != null and warp_gate_state.has_method("get_ball_collision_context"):
 		frame_context.merge(warp_gate_state.get_ball_collision_context(
 			_get_vector2(frame_context, "player_pos", Vector2.ZERO),
 			_get_vector2(frame_context, "player_paddle_size", Vector2(155.0, 50.0))
 		), true)
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.warp_gate_state", m7_context)
+	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var ball_intensity: Object = deps.get("ball_intensity", null)
 	if ball_intensity != null:
 		if ball_intensity.has_method("get_rally_count"):
@@ -783,6 +813,8 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 			frame_context["rally_count"] = int(ball_intensity.get_rally_count())
 		if ball_intensity.has_method("get_last_hit_by"):
 			frame_context["last_hit_by"] = str(ball_intensity.get_last_hit_by())
+	if m7_context > 0:
+		M7Cost.end(deps, "ball.context.ball_intensity", m7_context)
 	return frame_context
 
 

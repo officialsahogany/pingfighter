@@ -1,5 +1,19 @@
 # Godot Module Ownership Ledger
 
+## M7 Viper unchanged-state gates (2026-09-11 candidate)
+
+- `viper_skill_runtime.gd`: per-instance observed input revisions, narrow
+  jetpack-control context, cached collision projection and immutable activation
+  constants. Nonempty nested clone state is always reprojected.
+- `viper_jetpack_state.gd`: capacity coefficient keyed by authoritative effective
+  skill level; vertical motion, recharge, audio and FX remain live.
+- `viper_skill_activation_runtime.gd`: no-op delegate admission before argument
+  construction; input sequence, command expiration and hold cleanup stay live.
+- `viper_frame_cost_policy.gd`: process-start A/B/profile switches and child
+  sampling. `stutter_m7_viper_revision_smoke.gd` owns parity/revision counterproof.
+- Contract and acceptance boundaries:
+  [`stutter_m7_viper_physics_contract.md`](stutter_m7_viper_physics_contract.md).
+
 ## Feedback24 E procedural FX candidate (2026-09-11)
 
 - `tower_ascent/tower_guardian_spring_ritual_fx_host.gd`: atomic deferred canvas
