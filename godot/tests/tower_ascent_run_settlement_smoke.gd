@@ -91,6 +91,8 @@ func _init() -> void:
 	_verify_currency_summary_locales()
 	_verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
 	_cleanup(save_path)
+	_verify_defeat_floor_uses_segment_floor(save_path)
+	_cleanup(save_path)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_ascent_run_settlement_smoke: ok")
@@ -170,6 +172,16 @@ func _verify_run_record() -> void:
 		flow._graph_all_phase_node_by_id["qa_unfinished"] = {"id": "qa_unfinished", "floor": 3, "boss_slot_id": "floor_03_yeonmyo"}
 		flow._graph_all_phase_node_by_id["qa_event"] = {"id": "qa_event", "floor": 2, "kind": "scripted_event", "encounter_id": "sanjeok"}
 		flow.call("_commit_node_resolution", "qa_event", "combat_victory", {})
+		# The settled floor comes from the current node's player-facing floor, so
+		# stand on a real third-floor node of the generated map (stage id stays 3
+		# only as the fallback for an unknown node).
+		var third_floor_node: Dictionary = {}
+		for node_value in flow._graph_nodes:
+			if preload("res://scripts/tower_ascent/tower_ascent_tuning.gd").ember_floor(node_value) == 3:
+				third_floor_node = node_value
+				break
+		_expect(not third_floor_node.is_empty(), "generated map must expose a third-floor node")
+		flow._current_node_id = str(third_floor_node.get("id", ""))
 		_expect(flow.resolve_defeat(registry, owner, Callable(), Callable()), "production defeat opens settlement")
 		var model: Dictionary = flow.get_settlement_view_model()
 		print("RUN_RECORD prior=%d record=%s" % [prior, JSON.stringify(model.run_record)])
@@ -318,7 +330,11 @@ func _verify_zero_gem_defeat_routes_to_shared_settlement(save_path: String) -> v
 	_expect(flow.resolve_defeat(registry, owner, Callable(), Callable(self, "_record_exit")), "zero-gem defeat should be handled")
 	_expect(flow.get_phase_name() == "RUN_SETTLEMENT", "zero-gem defeat should open the tower shared settlement")
 	_expect(registry.legacy_settlement.show_calls == 0, "tower settlement must not fall through to the legacy defeat settlement")
-	_expect(int(flow.get_record_snapshot().get("highest_floor", 0)) == owner.current_stage, "defeat should persist the reached floor immediately")
+	# The fixture owner reports battle stage 6 while the fresh run stands on its first node.
+	# The settled floor is the node's player-facing floor, never the stage id.
+	_expect(int(flow.get_settlement_state_snapshot().get("floor", 0)) == 1, "defeat settles on the current node's floor, not the battle stage id")
+	_expect(int(flow.get_record_snapshot().get("highest_floor", 0)) == 1, "defeat should persist the reached floor immediately")
+	_expect(owner.current_stage != 1, "fixture stage id must differ from the node floor for this leg to discriminate")
 	var model: Dictionary = flow.get_settlement_view_model()
 	_expect(str(model.get("result_kind", "")) == "defeat", "defeat settlement should use the defeat variant")
 	_expect(not model.has("unlock_currency"), "defeat variant must not invent unlock currency")
@@ -377,3 +393,38 @@ func _cleanup(save_path: String) -> void:
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
+
+func _verify_defeat_floor_uses_segment_floor(save_path: String) -> void:
+	# An optional route row placed before the N층 gate belongs to N-1층 (segment
+	# floor) while its graph row index reads N. The player sees the segment floor
+	# in the floor title, so the settlement and the permanent record must use it.
+	_exit_calls = 0
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var flow := TowerAscentFlowOwner.new()
+	flow.set_record_store_path_for_tests(save_path)
+	_expect(flow.prepare_vertical_slice_combat(owner, {
+		"run_id": "settlement-segment-floor",
+		"current_stage": owner.current_stage,
+		"map_seed": 4606,
+		"run_state": {"chance_gems": 0},
+		"registry": registry,
+	}), "segment-floor fixture should prepare a generated run")
+	_expect(flow.begin_vertical_slice(owner, Callable(), {"registry": registry}), "segment-floor fixture should enter the generated flow")
+	var split_node: Dictionary = {}
+	for node_value in flow.get("_graph_nodes"):
+		var node: Dictionary = node_value
+		if node.has("segment_floor") and int(node.segment_floor) < int(node.get("floor", 0)):
+			split_node = node
+			break
+	_expect(not split_node.is_empty(), "generated map must contain a route-row node whose segment floor is below its row floor")
+	if split_node.is_empty():
+		return
+	flow.set("_current_node_id", str(split_node.id))
+	_expect(flow.resolve_defeat(registry, owner, Callable(), Callable(self, "_record_exit")), "segment-floor defeat should be handled")
+	var settled_floor := int(flow.get_settlement_state_snapshot().get("floor", 0))
+	_expect(settled_floor == int(split_node.segment_floor), "defeat on a pre-gate route row settles as the segment floor (%d), not the row floor (%d) or stage %d" % [int(split_node.segment_floor), int(split_node.get("floor", 0)), owner.current_stage])
+	_expect(int(flow.get_record_snapshot().get("highest_floor", 0)) == int(split_node.segment_floor), "permanent record follows the segment floor")
+	var record: Dictionary = flow.get_settlement_view_model().get("run_record", {})
+	_expect(int(record.get("floor", 0)) == int(split_node.segment_floor), "dashboard run record shows the segment floor")

@@ -49,10 +49,12 @@ func resolve_defeat_scoped(
 			str(defeat_result.get("event_id", ""))
 		)
 	if TowerAscentFeatureFlags.is_ember_rules_enabled() or _run_state.get_chance_gems() <= 0:
-		var floor := maxi(
-			int(get_current_node_risk_context().get("floor", 1)),
-			_get_owner_int(owner, "current_stage", 1)
-		)
+		# The player-facing floor is the node's segment floor (the floor title and
+		# ember rules use the same rule); an optional route row before the N층 gate
+		# still belongs to N-1층. The battle stage id is only a fallback when the
+		# current node is unknown, never a maximum: a stage-3 encounter on 2층 must
+		# settle as 2층.
+		var floor := _settlement_floor_for_node(_get_node(_current_node_id), owner)
 		var settlement_result := begin_run_settlement(
 			TowerAscentSettlementState.RESULT_DEFEAT,
 			floor,
@@ -394,7 +396,7 @@ func _build_settlement_defeated() -> Array[Dictionary]:
 		# The group is represented by its actually defeated members below.
 		if str(node.get("boss_slot_id", "")) == "floor_11_four_kings_group":
 			continue
-		_append_settlement_defeated(result, node, int(node.get("floor", 0)))
+		_append_settlement_defeated(result, node, TowerAscentTuning.ember_floor(node) if not node.is_empty() else 0)
 	# Scripted victories use their own visit ledger, not normal combat resolutions.
 	# Resolve a node icon only if the event has an authored map boss identity.
 	var event_state: Dictionary = _scripted_event_node.export_state()
@@ -407,7 +409,7 @@ func _build_settlement_defeated() -> Array[Dictionary]:
 		if node.is_empty():
 			node = _get_node_in_all_phases(node_id)
 		var before := result.size()
-		_append_settlement_defeated(result, node, int(node.get("floor", 0)))
+		_append_settlement_defeated(result, node, TowerAscentTuning.ember_floor(node) if not node.is_empty() else 0)
 		if result.size() > before:
 			var event: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
 			result[-1]["boss_id"] = "event:" + str(combat.get("encounter_id", ""))
@@ -431,6 +433,12 @@ func _append_settlement_defeated(result: Array[Dictionary], node: Dictionary, fl
 		return
 	result.append({"floor": floor, "boss_id": str(encounter.get("boss_id", "")),
 		"display_name": str(encounter.get("display_name", "")), "icon_id": icon_id})
+
+
+func _settlement_floor_for_node(node: Dictionary, owner: Object) -> int:
+	if node.is_empty():
+		return maxi(1, _get_owner_int(owner, "current_stage", 1))
+	return TowerAscentTuning.ember_floor(node)
 
 
 func _resolve_settlement_encounter(result_kind: String) -> Dictionary:
