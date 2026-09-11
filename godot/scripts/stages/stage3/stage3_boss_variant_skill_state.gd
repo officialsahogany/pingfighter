@@ -131,6 +131,14 @@ func get_snapshot() -> Dictionary:
 	return super.get_snapshot()
 
 
+# 스테이지 진입(탑 노드 전환 리셋 직후) 시 오너의 변형 보스를 즉시 고른다.
+# `update()` 는 공 생성 인트로 동안 호출되지 않으므로, 이 훅이 없으면 이전
+# 노드의 `active_variant` 가 인트로 내내 draw/HUD/AI 컨텍스트로 새어 나간다.
+# 반환값은 _select_explicit_variant 와 같다(키 부재·미포팅 변형이면 false, 유지).
+func sync_variant_for_stage_entry(context: Dictionary) -> bool:
+	return _select_explicit_variant(context)
+
+
 func _select_explicit_variant(context: Dictionary) -> bool:
 	# An ABSENT key means the caller lost the variant context, so fail closed
 	# rather than routing a variant boss into the default boss logic. A key that

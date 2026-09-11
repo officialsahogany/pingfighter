@@ -1282,8 +1282,12 @@ input blocking remain in their focused gate/input owners. Do not restore direct
 transition update/draw or driver lookup to the frame controller. Regression
 guard: `battle_stage_transition_frame_coordinator_owner_smoke.gd`,
 `battle_scene_frame_controller_draw_order_smoke.gd`,
-`battle_scene_stage_transition_loading_smoke.gd`, and
-`stage_transition_ball_spawn_intro_replay_smoke.gd`.
+`battle_scene_stage_transition_loading_smoke.gd`,
+`stage_transition_ball_spawn_intro_replay_smoke.gd`, and
+`stage_transition_boss_variant_intro_sync_smoke.gd` (transition work step 2
+calls `sync_variant_for_stage_entry` on the stage 2/3 variant skill states so
+the previous node's variant boss cannot draw through the ball-spawn intro,
+where `update()` never runs).
 
 ### Battle defeat-flow resolution boundary
 

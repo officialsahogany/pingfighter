@@ -366,6 +366,7 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 				return false
 		2:
 			_reset_match_for_stage_transition(owner, registry)
+			_sync_stage_boss_variant_states(owner, registry)
 			if not _tower_transition_encounter.is_empty():
 				var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
 				if tower != null and tower.has_method("configure_ember_battle"):
@@ -562,6 +563,22 @@ func _apply_tower_encounter_identity(owner: Object, encounter: Dictionary) -> vo
 	owner.set("stage_boss_variant", stage_variant)
 	owner.set("boss_paddle_width", 100.0 * paddle_scale)
 	owner.set("boss_hitbox_height", 40.0 * paddle_scale)
+
+
+# 스테이지 2/3 변형 보스 스킬 상태는 `update()` 안에서만 오너의
+# `stage_boss_variant` 를 읽어 `active_variant` 를 고른다. 공 생성 인트로
+# 동안은 update 가 돌지 않으므로, 전환 리셋 직후 여기서 한 번 동기화하지
+# 않으면 이전 노드의 변형(예: 아라크네)이 인트로 내내 draw/HUD/AI 컨텍스트에
+# 남아 이전 보스가 그려진다.
+func _sync_stage_boss_variant_states(owner: Object, registry: Object) -> void:
+	var context := {
+		"current_stage": int(_get_owner_value(owner, "current_stage", 1)),
+		"stage_boss_variant": str(_get_owner_value(owner, "stage_boss_variant", "")),
+	}
+	for key in ["stage2_boss_skill_state", "stage3_boss_skill_state"]:
+		var state: Object = _get_instance(registry, key)
+		if state != null and state.has_method("sync_variant_for_stage_entry"):
+			state.sync_variant_for_stage_entry(context)
 
 
 func _configure_ball_physics(owner: Object, registry: Object, stage_id: int) -> void:
