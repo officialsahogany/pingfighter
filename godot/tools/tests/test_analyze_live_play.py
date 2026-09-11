@@ -74,8 +74,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual((row["windows"], row["doubling"], row["low_n_windows"], row["missing_playfield_windows"]), (1, 0, 1, 1))
         self.assertEqual(self.report([window(60000, 100)])["canonical_by_stage"][0]["doubling"], 1)
 
-    def test_each_of_seven_meta_labels_strict_boundary(self):
-        self.assertEqual(len(live.META_LABELS), 7)
+    def test_each_of_eight_meta_labels_strict_boundary(self):
+        self.assertEqual(len(live.META_LABELS), 8)
         for label in live.META_LABELS:
             with self.subTest(label=label):
                 row = self.report([window(30000, labels={label: (1, 1000, 1)}),
@@ -83,6 +83,25 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual((row["windows"], row["doubling"], row["meta_windows"]), (1, 1, 1))
         row = self.report([window(30000, labels={"unrelated.meta": (1, 100000, 1)})])["canonical_by_stage"][0]
         self.assertEqual(row["windows"], 1)
+
+    def test_tower_dashboard_exclusion_reaches_canonical_policy_and_attribution(self):
+        # A dashboard can run in the playfield pass with n>=100. It must not
+        # become a combat doubling/stop sample merely because its draw host does.
+        label = "35.tower_ascent_flow"
+        for maximum, expected_windows, expected_pct, expected_state in (
+                (1000, 2, 50, "FAIL"), (1001, 1, 0, "PASS")):
+            with self.subTest(maximum=maximum):
+                report = self.report([window(), window(60000, labels={label: (1, maximum, 100)})])
+                for group in ("canonical_by_stage", "canonical_by_character"):
+                    row = report[group][0]
+                    self.assertEqual(row["windows"], expected_windows)
+                    self.assertEqual(row["doubling_pct"], expected_pct)
+                    self.assertEqual(row["meta_windows"], 2 - expected_windows)
+                    self.assertEqual(row["stop_windows"], expected_windows - 1)
+                self.assertEqual(report["policy"][3]["checks"][0]["status"], expected_state)
+                self.assertEqual(report["attribution"][0]["doubling_max_medians"]["windows"], expected_windows - 1)
+                # Historical handoff arithmetic deliberately retains meta windows.
+                self.assertEqual(report["historical_by_character"][0]["windows"], 2)
 
     def test_score_scope_and_signed_residual_not_clamped(self):
         report = self.report([window(30000, 1, {live.SCORE: (1, 1, 1), live.META_LABELS[0]: (2, 9000, 1)}),

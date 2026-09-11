@@ -34,11 +34,14 @@ py -3 -B godot/tools/tests/test_analyze_live_play.py --reference-dir D:/tmp/live
 ## 집계 계약과 핸드오프 수치의 서로 다른 모집단
 
 정본 `canonical_by_stage` / `canonical_by_character`는 항상
-`00.playfield_frame_total n >= 100`, 메타 7종 중 `max > 1000us` 창 제외,
+`00.playfield_frame_total n >= 100`, 메타 8종 중 `max > 1000us` 창 제외,
 `process.shell.delta max >= 27776us`를 사용한다. 정지급은 유효 창의 shell max
 `>=60000us`다. `low_n_windows`와 playfield 라벨 자체가 없는 창은 따로 표시한다.
 flow/playfield 평균과 정본 라벨 Δ는 관측한 창들의 avg 산술평균이며 n 가중치를 쓰지 않는다.
 정본 Δ는 같은 스테이지/캐릭터의 **각 라벨 관측 창이 양쪽 모두 50개 이상**일 때만 출력한다.
+rev1은 기존 7종에 `35.tower_ascent_flow`를 추가했다. 플레이필드 패스에서 그리는
+등정 종료 대시보드도 전투 모집단에서 제외하며, 정확히 1000us인 창은 유지한다.
+아래 표는 D2 최초 실로그의 보존된 기대값이며 rev1에서 수정하지 않는다.
 
 핸드오프의 정본 전체 스테이지 수치는 이 규칙과 일치하지만, 캐릭터별 예시와
 `+1.38ms` 대조는 다른 필터였다. 로그에서 다음 산식을 재현했다.
@@ -132,3 +135,18 @@ CI/pre-push focused 목록은 483/483으로 일치한다. 이것은 Godot smoke 
 그러나 **Godot smoke, 접촉 .gd warning scan, headless load는 사용자 지시로 미실행**이다.
 Python 소스 계약 검사나 실로그 재현을 이 런타임 씰의 통과로 취급하지 않는다.
 이번 후보는 이 명시된 런타임 검증 경계를 포함해 관제탑 검토 대상으로 전달한다.
+
+## D2 rev1 소스 수정 (2026-09-12)
+
+최초 D2는 `2b92f9743`으로 착지됐다. rev1은 현재 HEAD
+`41d2a11e28c5e2d5da5a77bbf4a534f2c2d0eefe`에서 별도 브랜치로 작업했다.
+`mythic_item_runtime.catalog`는 null로 시작해 프로덕션 초기화에서 주입된다.
+런타임 객체만 직접 만든 씰은 이 초기화를 거치지 않았으므로, 아이템 생성 전에
+`MythicItemCatalog.new()`를 주입하도록 수정했다.
+
+Python 씰은 21개 통과(exit=0). `35.tower_ascent_flow`를 메타 목록에서 제거한
+역방향은 1001us 창을 잘못 포함해 실패(exit=1)했다. 기존 기대값 표는 보존했고
+`git diff --check`도 통과했다. 에셋·캐시를 준비하거나 Godot을 실행하지 않았다.
+런타임 씰은 관제탑이 착지 후 전체 에셋이 있는 본 트리에서 수행한다.
+앞서 보고된 `Nonexistent function 'new' in base 'GDScript'`는 발생 스크립트·행과
+선행 파싱 오류가 제공되지 않아 원인 및 해소 여부를 확인하지 못했다.

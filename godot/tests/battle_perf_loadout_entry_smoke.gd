@@ -5,6 +5,7 @@ const Lifecycle := preload("res://scripts/core/battle_scene_stage_intro_flow_lif
 const CommandoSkills := preload("res://scripts/characters/commando_skill_config.gd")
 const Snapshot := preload("res://scripts/core/battle_perf_loadout_snapshot.gd")
 const ItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
+const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const PerkRuntime := preload("res://scripts/characters/runtime_perk_state.gd")
 const GuardianRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 
@@ -114,6 +115,9 @@ func _init() -> void:
 func _check_d2_runtime_state() -> void:
 	# Real production state/catalog/projection owners, not JSON fixture summaries.
 	var items := ItemRuntime.new()
+	# Direct construction skips the production helper-prewarm injection.
+	# Install the same catalog owner before creating the inventory fixtures.
+	items.catalog = MythicItemCatalog.new()
 	var perks := PerkRuntime.new()
 	var guardian := GuardianRuntime.new()
 	var owner := Owner.new()

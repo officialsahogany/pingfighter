@@ -24,7 +24,7 @@ META_LABELS = (
     "draw.scene.tower_reward_pick", "draw.scene.tower_fullscreen_map",
     "physics.update_driver.scoreboard_result", "physics.frame_flow.victory_highlight",
     "draw.scene.reward_external_modal", "process.frame.stage_transition_loading",
-    "process.frame.intro",
+    "process.frame.intro", "35.tower_ascent_flow",
 )
 DOUBLING_US = 27_776
 STOP_US = 60_000
