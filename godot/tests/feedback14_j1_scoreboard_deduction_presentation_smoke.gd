@@ -313,7 +313,8 @@ class FooterRendererProxy:
 		overtime_mode: bool,
 		victory_goal: int,
 		overtime_entry: bool = false,
-		scoreboard_timer: float = 1.0
+		scoreboard_timer: float = 1.0,
+		ember_mode: bool = false
 	) -> void:
 		draw_calls += 1
 		delegate.draw(
@@ -323,7 +324,8 @@ class FooterRendererProxy:
 			overtime_mode,
 			victory_goal,
 			overtime_entry,
-			scoreboard_timer
+			scoreboard_timer,
+			ember_mode
 		)
 
 
@@ -682,7 +684,7 @@ func _test_frame_flow_exclusive_tick() -> void:
 	var registry := FakeRegistry.new()
 	registry.modules["game_audio"] = FakeAudio.new()
 	var state: Object = ScoreboardState.new()
-	state.start(6, 4, true, "player", 7)
+	state.start(7, 5, true, "player", 7)
 	_settle_final_scoreboard(state, "frame-flow fixture")
 	_expect(_start_transform(state, registry, 2, Callable()), "frame-flow fixture must start")
 	var redraw_calls := [0]

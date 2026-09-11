@@ -25,6 +25,7 @@ var header_renderer: Object = ScoreboardOverlayHeaderRenderer.new()
 var score_panel_renderer: Object = ScoreboardOverlayScorePanelRenderer.new()
 var footer_renderer: Object = ScoreboardOverlayFooterRenderer.new()
 var victory_renderer: Object = ScoreboardOverlayVictoryRenderer.new()
+var _ember_panel_payload: Dictionary = {"active": false, "player": 0, "boss": 0, "timer": 0.0, "event": {}}
 
 
 func draw(
@@ -125,6 +126,7 @@ func draw(
 	sample_start = _perf_begin(perf_logger)
 	var ember_transform: bool = hud_state.has_method("is_ember_victory_transform_active") and bool(hud_state.is_ember_victory_transform_active())
 	if content_alpha > 0.001 and not ember_transform:
+		draw_context["ember_panel"] = _build_ember_panel_payload(hud_state)
 		score_panel_renderer.draw(
 			canvas,
 			board_rect,
@@ -166,6 +168,17 @@ func draw(
 			hud_state.has_method("is_ember_mode") and bool(hud_state.is_ember_mode())
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.footer", sample_start)
+
+
+func _build_ember_panel_payload(hud_state: Object) -> Dictionary:
+	_ember_panel_payload.active = (hud_state.has_method("is_ember_mode") and bool(hud_state.is_ember_mode())
+		and hud_state.has_method("has_ember_display_projection") and bool(hud_state.has_ember_display_projection()))
+	if _ember_panel_payload.active:
+		_ember_panel_payload.player = int(hud_state.get_player_display_points())
+		_ember_panel_payload.boss = int(hud_state.get_boss_display_points())
+		_ember_panel_payload.timer = float(hud_state.get_timer())
+		_ember_panel_payload.event = hud_state.get_ember_round_event()
+	return _ember_panel_payload
 
 
 func get_last_deduction_lod_trace() -> String:

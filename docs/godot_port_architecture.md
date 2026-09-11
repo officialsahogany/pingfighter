@@ -10,6 +10,35 @@ and proven empty activation delegates are skipped. See
 [`stutter_m7_viper_physics_contract.md`](stutter_m7_viper_physics_contract.md)
 for dependencies, raw labels, reverse seals and the separate live A/B gate.
 
+## Ember Batch 6 round-result panels
+
+`scoreboard_state.gd` snapshots the accepted round's lost-side Ember event at
+`sync_score_rules`; start/reset clear it. The overlay builds a reused
+`draw_context.ember_panel` payload from that state. The existing score-panel
+owner delegates only its digit position to `scoreboard_overlay_ember_panel_renderer.gd`.
+This pure drawer reuses prewarmed fragments and top-row colors, balances up to
+six flames per row, and evaporates the last lost-side flame on the scroll timer
+(0.50s shake, 0.70s stretch/evaporate, 1.50s settled). Layout stays fixed through
+the loss. Missing projection/fragments and legacy mode keep the digit path.
+Static HUD, FPS-cap and high-refresh LOD omit shake/smoke/sparks while retaining
+the count/fade transition. Top-row envelopes, judgment, audio, and the later
+Ember victory transform remain with their existing owners.
+
+Batch 6 rev1 adds only `PIECE_FLAME_PANEL` to the same cache's bounded row-band
+ladder (160px cells, three fixed poses, 14 extra steps). Legacy flame pixels and
+their top-row/map/pickup consumers are unchanged. The panel drawer resolves one
+shared size from the larger displayed count, then draws a luminous halo and a
+three-tongue body per flame. No extra prewarm owner or scene host is introduced.
+
+Batch 6 rev2 separates panel halo/body/core into three quads. The body multiplies
+the shared side colors by an inward .50/.85/.95 luminance ramp; it no longer
+adds WHITE. `PIECE_FLAME_PANEL_CORE` uses the same pose at .55 scale and the
+existing bounded prewarm ladder (37 total steps, six roles). The rev1 panel alpha,
+shared size, timers, and legacy pieces remain unchanged. The control tower accepted
+the rev2 5:2 capture by eye at landing (2026-09-12) and corrected the composite-pixel
+gates in `analyze_ember_scoreboard_flame_panel_qa.py` to the accepted values; the
+verdict and measured numbers are appended to `ember_scoreboard_flame_panel_rev2_report.md`.
+
 ## Feedback24 E presentation ownership
 
 Guardian Spring's existing ritual host binds to its drawing canvas before it

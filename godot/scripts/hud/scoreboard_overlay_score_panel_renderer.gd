@@ -6,6 +6,7 @@ const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboa
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const EmberPanel := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 
 const INK_COLOR := Color(0.095, 0.055, 0.030, 1.0)
 const MIST_INK_COLOR := Color(0.20, 0.16, 0.11, 1.0)
@@ -102,28 +103,41 @@ func draw(
 		_last_deduction_phase = ""
 		_draw_center_divider(canvas, board_rect, alpha)
 		var shared_score_y_offset: float = board_rect.size.y * SCORE_BASELINE_Y_RATIO
-		_draw_ink_score(
-			canvas,
-			player_rect,
-			player_score,
-			player_alpha,
-			emphasis_side == "player",
-			Vector2(0.0, shared_score_y_offset),
-			digit_texture
-		)
-		_draw_ink_score(
-			canvas,
-			boss_rect,
-			boss_score,
-			boss_alpha,
-			emphasis_side == "boss",
-			Vector2(0.0, shared_score_y_offset),
-			digit_texture
-		)
+		if not _draw_ember_panel(canvas, player_rect, boss_rect, player_alpha, boss_alpha, draw_context):
+			_draw_ink_score(
+				canvas,
+				player_rect,
+				player_score,
+				player_alpha,
+				emphasis_side == "player",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
+			_draw_ink_score(
+				canvas,
+				boss_rect,
+				boss_score,
+				boss_alpha,
+				emphasis_side == "boss",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
 	if emphasis_side == "player":
 		_draw_victory_seal(canvas, player_rect, player_alpha, match_finished)
 	elif emphasis_side == "boss":
 		_draw_victory_seal(canvas, boss_rect, boss_alpha, match_finished)
+
+
+func _draw_ember_panel(canvas: Node2D, player_rect: Rect2, boss_rect: Rect2,
+	player_alpha: float, boss_alpha: float, draw_context: Dictionary) -> bool:
+	if not draw_context.has("ember_panel"):
+		return false
+	var payload: Dictionary = draw_context.ember_panel
+	if not bool(payload.get("active", false)) or not EmberPanel.is_ready():
+		return false
+	EmberPanel.draw(canvas, player_rect, boss_rect, payload, float(payload.timer),
+		player_alpha, boss_alpha, _resolve_deduction_static_lod(draw_context))
+	return true
 
 
 func get_last_deduction_lod_trace() -> String:

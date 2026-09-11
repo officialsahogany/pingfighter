@@ -53,6 +53,8 @@ var _victory_margin_finish_emitted := false
 var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
 var _ember_projection: Object = null
+var _ember_round_event: Dictionary = {}
+const EMPTY_EMBER_EVENT: Dictionary = {}
 var _ember_victory_mode := false
 var _ember_victory_fx: Node2D
 
@@ -97,6 +99,7 @@ func get_ember_victory_display_amount(settled_amount: int) -> int:
 func reset() -> void:
 	combat_checkpoint_gate = null
 	_ember_projection = null
+	_ember_round_event.clear()
 	_score_rules.reset()
 	_reset_victory_margin_transform()
 	active = false
@@ -122,6 +125,7 @@ func start(
 	new_deuce_goal: int = MatchScoreState.DEUCE_GOAL_BASE
 ) -> void:
 	_reset_victory_margin_transform()
+	_ember_round_event.clear()
 	player_points = new_player_points
 	boss_points = new_boss_points
 	win_goal = max(1, new_win_goal)
@@ -143,8 +147,11 @@ func start(
 
 
 func sync_score_rules(score: Object, ember: Object = null) -> void:
+	_ember_round_event.clear()
 	if ember != null:
 		_ember_projection = ember
+		# Snapshot once at the score boundary; draw calls only borrow this record.
+		_ember_round_event = ember.last_event.duplicate()
 	if score == null or not score.has_method("is_ember_mode") or not score.is_ember_mode():
 		return
 	_score_rules.configure_ember_goal(score.get_loss_goal(), score.get_win_goal())
@@ -423,6 +430,19 @@ func get_boss_points() -> int:
 func get_player_display_points() -> int:
 	var ember: Object = EmberScoreDisplay.resolve(_score_rules, _ember_projection)
 	return int(ember.player_current) if ember != null else player_points
+
+
+func has_ember_display_projection() -> bool:
+	return EmberScoreDisplay.resolve(_score_rules, _ember_projection) != null
+
+
+func get_ember_round_event() -> Dictionary:
+	if not has_ember_display_projection() or str(_ember_round_event.get("kind", "")) != "round":
+		return EMPTY_EMBER_EVENT
+	var loser := "boss" if last_scoring_side == "player" else "player" if last_scoring_side == "boss" else ""
+	if loser.is_empty() or str(_ember_round_event.get("side", "")) != loser:
+		return EMPTY_EMBER_EVENT
+	return _ember_round_event
 
 
 func get_boss_display_points() -> int:

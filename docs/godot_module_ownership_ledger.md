@@ -8780,6 +8780,20 @@ This section is intentionally long; use search to find the nearest owner.
   boss logo orbs, glow halos, the PLAYER label, and the localized Stage 1
   boss name resolved from `stage1_boss_variant`. `stage_boss_variant` remains
   a separate compatibility key and is not used for Stage 1 identity.
+- `scripts/hud/scoreboard_overlay_ember_panel_renderer.gd`
+  Owns only the round-result scroll's Ember rows and last-lost-flame evaporation.
+  Consumes the overlay's reused `ember_panel` payload, the scoreboard timer,
+  existing field rectangles/alpha/LOD, and prewarmed Ember fragments. No rules,
+  allocation/prewarm, audio, top-mini state, or victory-transform ownership.
+  Rev1 established one common size for both sides. Rev2 uses three quads per
+  flame (halo/body/core), without additive WHITE in the panel body or halo.
+  Its dedicated three-frame `PIECE_FLAME_PANEL` is baked by the existing
+  `ember_presentation_texture_cache` row-band ladder; legacy pieces are unchanged.
+  The panel-only core role extends that same ladder to 37 steps. Static/animated
+  budgets are 57/70. The control tower accepted the rev2 capture by eye at landing
+  (2026-09-12) and corrected the composite-pixel gates of
+  `tools/analyze_ember_scoreboard_flame_panel_qa.py` to the accepted values; see the
+  verdict appended to `ember_scoreboard_flame_panel_rev2_report.md`.
 - `scripts/hud/scoreboard_overlay_score_panel_renderer.gd`
   Owns the full-screen score overlay score panel: split ink fields, brush-atlas
   score placement, scorer/winner hierarchy, and the in-place victory-margin

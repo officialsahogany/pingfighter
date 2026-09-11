@@ -27,6 +27,8 @@ extends RefCounted
 
 # 불꽃 본체 3프레임 아틀라스 1장. 프레임은 가로로 이어 붙인다.
 const PIECE_FLAME := "flame"
+const PIECE_FLAME_PANEL := "flame_panel"
+const PIECE_FLAME_PANEL_CORE := "flame_panel_core"
 const PIECE_HALO := "halo"
 const PIECE_SMOKE := "smoke"
 const PIECE_SPARK := "spark"
@@ -36,6 +38,8 @@ const PIECE_ROLES: Array[String] = [
 	PIECE_HALO,
 	PIECE_SMOKE,
 	PIECE_SPARK,
+	PIECE_FLAME_PANEL,
+	PIECE_FLAME_PANEL_CORE,
 ]
 
 const MAX_PIXELS_PER_STEP := 6144
@@ -43,6 +47,11 @@ const MAX_PIXELS_PER_STEP := 6144
 const FLAME_FRAMES := 3
 const FLAME_CELL := 96
 const FLAME_ATLAS_WIDTH := FLAME_CELL * FLAME_FRAMES
+const PANEL_FLAME_CELL := 160
+const PANEL_FLAME_BODY_HEIGHT_RATIO := 0.82
+const PANEL_FLAME_BASE_V := 0.08
+# Only the two outer tongues change; the central tongue and rounded foot stay fixed.
+const PANEL_FLAME_SHAPES: Array = [[0.60, 0.63, 0.34, 0.39], [0.64, 0.57, 0.40, 0.31], [0.56, 0.65, 0.30, 0.42]]
 const HALO_SIZE := 96
 const SMOKE_WIDTH := 64
 const SMOKE_HEIGHT := 96
@@ -268,6 +277,8 @@ static func _piece_size(role: String) -> Vector2i:
 	match role:
 		PIECE_FLAME:
 			return Vector2i(FLAME_ATLAS_WIDTH, FLAME_CELL)
+		PIECE_FLAME_PANEL, PIECE_FLAME_PANEL_CORE:
+			return Vector2i(PANEL_FLAME_CELL * FLAME_FRAMES, PANEL_FLAME_CELL)
 		PIECE_HALO:
 			return Vector2i(HALO_SIZE, HALO_SIZE)
 		PIECE_SMOKE:
@@ -281,6 +292,10 @@ static func _bake_row(role: String, image: Image, y: int) -> void:
 	match role:
 		PIECE_FLAME:
 			_bake_flame_row(image, y)
+		PIECE_FLAME_PANEL:
+			_bake_panel_flame_row(image, y)
+		PIECE_FLAME_PANEL_CORE:
+			_bake_panel_flame_row(image, y, true)
 		PIECE_HALO:
 			_bake_halo_row(image, y)
 		PIECE_SMOKE:
@@ -366,6 +381,49 @@ static func _flame_pixel(
 		return Color(1.0, 1.0, 1.0, 0.0)
 	var value: float = clampf(luminance, 0.0, 1.0)
 	return Color(value, value, value, alpha)
+
+
+# Panel-only three-tongue fill. The legacy flame bake above is byte-preserved.
+# Distances are in body-height units; the 2-3px feather never becomes a halo wash.
+static func _panel_flame_distance(x: float, t: float, shape: Array) -> float:
+	if t <= 0.0 or t >= 1.0:
+		return -absf(t if t <= 0.0 else t - 1.0)
+	var width := 0.20 * pow(sin(PI * pow(t, 0.70)), 0.65)
+	var distance := width - absf(x)
+	for side in 2:
+		var height: float = shape[side]
+		var phase := t / height
+		if phase >= 1.0:
+			continue
+		var axis := (0.075 + float(shape[side + 2]) * t) * (-1.0 if side == 0 else 1.0)
+		var side_width := 0.135 * pow(sin(PI * pow(phase, 0.70)), 0.72)
+		distance = maxf(distance, minf(side_width - absf(x - axis), (1.0 - phase) * height))
+	return minf(distance, minf(t, 1.0 - t))
+
+
+static func _bake_panel_flame_row(image: Image, y: int, core_only: bool = false) -> void:
+	var v := 1.0 - (float(y) + 0.5) / PANEL_FLAME_CELL
+	var t := (v - PANEL_FLAME_BASE_V) / PANEL_FLAME_BODY_HEIGHT_RATIO
+	var feather := 2.0 / (PANEL_FLAME_CELL * PANEL_FLAME_BODY_HEIGHT_RATIO)
+	for frame in FLAME_FRAMES:
+		var shape: Array = PANEL_FLAME_SHAPES[frame]
+		for cx in PANEL_FLAME_CELL:
+			if cx < 4 or cx >= PANEL_FLAME_CELL - 4 or y < 4 or y >= PANEL_FLAME_CELL - 4:
+				image.set_pixel(frame * PANEL_FLAME_CELL + cx, y, Color(1, 1, 1, 0))
+				continue
+			var x := ((float(cx) + 0.5) / PANEL_FLAME_CELL - 0.5) * 0.82
+			var distance := _panel_flame_distance(x, t, shape)
+			var alpha := smoothstep(0.0, feather, distance)
+			# Filled depth, rather than a uniform face or a drawn outline. Keep alpha
+			# byte-identical to rev1; only the inward luminance ramp changes.
+			var value := lerpf(0.50, 0.85, smoothstep(0.0, 0.055, distance))
+			value = lerpf(value, 0.95, smoothstep(0.055, 0.16, distance))
+			if core_only:
+				var core_distance := _panel_flame_distance(x / 0.55, t / 0.55, shape) * 0.55
+				var core_feather := 2.0 * 0.82 / PANEL_FLAME_CELL
+				alpha = smoothstep(0.0, core_feather, core_distance)
+				value = lerpf(0.85, 1.0, smoothstep(0.0, core_feather * 1.5, core_distance))
+			image.set_pixel(frame * PANEL_FLAME_CELL + cx, y, Color(value, value, value, alpha))
 
 
 # 꺼짐 섬광·픽업 뒷광에 쓰는 소프트 원형 헤일로.

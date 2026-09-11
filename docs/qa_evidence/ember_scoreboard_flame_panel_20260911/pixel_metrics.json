@@ -1,0 +1,210 @@
+[
+  {
+    "folder": "stutter_f_probe_ember_panel_47432_20260911133045164",
+    "resolution": [
+      760,
+      750
+    ],
+    "legacy_diff_pixels": 0,
+    "outside_field_pixels": {
+      "flames_0.35": 0,
+      "flames_0.85": 0
+    },
+    "seal_overlap_pixels": null,
+    "body_bbox": {},
+    "body_height_ratio": null,
+    "perf": [
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 285.166666666667,
+        "excluded_first": 348
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 329.15,
+        "excluded_first": 364
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 343.691666666667,
+        "excluded_first": 325
+      },
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 298.233333333333,
+        "excluded_first": 298
+      }
+    ]
+  },
+  {
+    "folder": "stutter_f_probe_ember_panel_48808_20260911133606613",
+    "resolution": [
+      760,
+      750
+    ],
+    "legacy_diff_pixels": 0,
+    "outside_field_pixels": {
+      "flames_0.35": 0,
+      "flames_0.85": 0,
+      "maximum_flames": 0
+    },
+    "seal_overlap_pixels": 0,
+    "body_bbox": {
+      "0.35": {
+        "bbox": [
+          531,
+          352,
+          570,
+          410
+        ],
+        "height_px": 58,
+        "peak_alpha": 252
+      },
+      "0.85": {
+        "bbox": [
+          536,
+          335,
+          566,
+          409
+        ],
+        "height_px": 74,
+        "peak_alpha": 126
+      }
+    },
+    "body_height_ratio": 1.2758620689655173,
+    "perf": [
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 282.358333333333,
+        "excluded_first": 316
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 333.741666666667,
+        "excluded_first": 311
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 331.808333333333,
+        "excluded_first": 893
+      },
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 301.058333333333,
+        "excluded_first": 299
+      }
+    ]
+  },
+  {
+    "folder": "stutter_f_probe_ember_panel_48808_20260911133638098",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "legacy_diff_pixels": 0,
+    "outside_field_pixels": {
+      "flames_0.35": 0,
+      "flames_0.85": 0,
+      "maximum_flames": 0
+    },
+    "seal_overlap_pixels": 0,
+    "body_bbox": {
+      "0.35": {
+        "bbox": [
+          1261,
+          585,
+          1326,
+          680
+        ],
+        "height_px": 95,
+        "peak_alpha": 252
+      },
+      "0.85": {
+        "bbox": [
+          1268,
+          556,
+          1318,
+          680
+        ],
+        "height_px": 124,
+        "peak_alpha": 126
+      }
+    },
+    "body_height_ratio": 1.305263157894737,
+    "perf": [
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 330.633333333333,
+        "excluded_first": 472
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 356.566666666667,
+        "excluded_first": 334
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 327.3,
+        "excluded_first": 329
+      },
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 275.941666666667,
+        "excluded_first": 267
+      }
+    ]
+  },
+  {
+    "folder": "stutter_f_probe_ember_panel_57460_20260911133139517",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "legacy_diff_pixels": 0,
+    "outside_field_pixels": {
+      "flames_0.35": 0,
+      "flames_0.85": 0
+    },
+    "seal_overlap_pixels": null,
+    "body_bbox": {},
+    "body_height_ratio": null,
+    "perf": [
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 278.85,
+        "excluded_first": 359
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 331.308333333333,
+        "excluded_first": 307
+      },
+      {
+        "arm": "candidate",
+        "n": 120,
+        "mean_usec": 351.308333333333,
+        "excluded_first": 382
+      },
+      {
+        "arm": "baseline",
+        "n": 120,
+        "mean_usec": 286.95,
+        "excluded_first": 325
+      }
+    ]
+  }
+]
