@@ -209,6 +209,7 @@ func _test_continue_reset_self_heals_and_attaches_goal_frames() -> void:
 			"",
 			1.0
 		)
+		await process_frame
 		if capture.has_method("force_pending_capture_success_for_tests"):
 			capture.call("force_pending_capture_success_for_tests", frame)
 		else:
@@ -262,6 +263,7 @@ func _test_queued_goal_retry_driver_and_bounded_recovery() -> void:
 	transient.call("force_queued_goal_viewport_degeneracy_for_tests", 1)
 	var descriptor := _goal_descriptor(41)
 	transient.request_goal_capture(descriptor, [41])
+	await process_frame
 	var queued: Dictionary = transient.get_debug_snapshot()
 	_expect(
 		bool(queued.get("queued_goal", false))
@@ -295,6 +297,7 @@ func _test_queued_goal_retry_driver_and_bounded_recovery() -> void:
 		bounded.store_frame_for_tests(frame, 0.20 + float(index) / 72.0)
 	bounded.call("force_queued_goal_viewport_degeneracy_for_tests", EXPECTED_GOAL_RETRY_LIMIT)
 	bounded.request_goal_capture(_goal_descriptor(42), [42])
+	await process_frame
 	for _step in range(EXPECTED_GOAL_RETRY_LIMIT - 1):
 		bounded.call("_on_frame_post_draw")
 	var exhausted: Dictionary = bounded.get_debug_snapshot()

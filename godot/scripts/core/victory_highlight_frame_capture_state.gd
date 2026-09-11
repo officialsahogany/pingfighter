@@ -31,6 +31,11 @@ const FAILURE_REASON_FRAME_LANE_NOT_PREWARMED := "frame_lane_not_prewarmed"
 const ARM_RESULT_NOT_ARMED := 0
 const ARM_RESULT_ARMED := 1
 const ARM_RESULT_RETRY := 2
+const SCORE_CAPTURE_LABEL := "physics.score_event.victory_highlight_record.request_goal_capture"
+const PROCESS_CAPTURE_LABEL := "process.frame.victory_highlight_goal_capture"
+const RETIREMENT_LABEL := "process.frame.victory_highlight_frame_retirement"
+const RETIREMENT_BUDGET_USEC := 2000
+const SYNC_REVERSE_ENV := "STUTTER_M6_GOAL_CAPTURE_SYNC_REVERSE"
 const DEBUG_CAPTURE_ARG := "--victory-highlight-frame-capture-debug"
 const DEBUG_CAPTURE_PNG_PATH := "user://victory_highlight_frame_capture_debug.png"
 const NORMALIZED_CROP_SHADER_CODE := """
@@ -64,6 +69,14 @@ var _retained_clip_ids: Array[int] = []
 var _pending_capture: Dictionary = {}
 var _queued_goal: Dictionary = {}
 var _queued_goal_retry_count := 0
+var _perf_logger: Object = null
+var _goal_dispatch_pending := false
+var _goal_dispatch_tree: SceneTree = null
+var _retired_frame_batches: Array[Array] = []
+var _retirement_tree: SceneTree = null
+var _retirement_queued_frame := -1
+# Diagnostic reverse leg only; default production requests defer GPU work.
+var _defer_goal_capture := OS.get_environment(SYNC_REVERSE_ENV) != "1"
 var _in_flight := 0
 var _in_flight_high_water := 0
 var _capture_epoch := 1
@@ -106,6 +119,19 @@ func _init() -> void:
 	for index in range(RING_SLOT_COUNT):
 		_ring_frames[index] = PackedByteArray()
 		_ring_times[index] = -INF
+
+
+func set_perf_logger(perf_logger: Object) -> void:
+	_perf_logger = perf_logger
+
+
+func _perf_begin(prefix: String) -> int:
+	return int(_perf_logger.begin_sample()) if not prefix.is_empty() and is_instance_valid(_perf_logger) else 0
+
+
+func _perf_end(prefix: String, suffix: String, started: int) -> void:
+	if not prefix.is_empty() and is_instance_valid(_perf_logger):
+		_perf_logger.finish_sample(prefix + suffix, started)
 
 
 func prewarm_step(owner: Object) -> bool:
@@ -187,8 +213,10 @@ func capture_visual(logical_time_sec: float) -> bool:
 func request_goal_capture(state_clip: Dictionary, retained_clip_ids: Array[int]) -> bool:
 	if not _ready or _failed or state_clip.is_empty():
 		return false
+	var started := _perf_begin(SCORE_CAPTURE_LABEL)
 	_replace_retained_clip_ids(retained_clip_ids)
-	_prune_frame_clips()
+	_perf_end(SCORE_CAPTURE_LABEL, ".retain_ids", started)
+	started = _perf_begin(SCORE_CAPTURE_LABEL)
 	_queued_goal = {
 		"clip_id": int(state_clip.get("id", -1)),
 		"goal_sec": float(state_clip.get("capture_time_sec", 0.0)),
@@ -197,8 +225,48 @@ func request_goal_capture(state_clip: Dictionary, retained_clip_ids: Array[int])
 		"is_final": bool(state_clip.get("is_final", false)),
 	}
 	_queued_goal_retry_count = 0
-	_arm_queued_goal_if_possible()
+	if _defer_goal_capture:
+		_schedule_goal_dispatch()
+	_perf_end(SCORE_CAPTURE_LABEL, ".queue_goal", started)
+	if not _defer_goal_capture:
+		_dispatch_goal_capture(SCORE_CAPTURE_LABEL)
 	return true
+
+
+func _schedule_goal_dispatch() -> void:
+	if _goal_dispatch_pending:
+		return
+	_goal_dispatch_pending = true
+	_goal_dispatch_tree = Engine.get_main_loop() as SceneTree
+	if _goal_dispatch_tree != null:
+		_goal_dispatch_tree.process_frame.connect(_process_goal_capture)
+
+
+func _cancel_goal_dispatch() -> void:
+	if is_instance_valid(_goal_dispatch_tree) and _goal_dispatch_tree.process_frame.is_connected(_process_goal_capture):
+		_goal_dispatch_tree.process_frame.disconnect(_process_goal_capture)
+	_goal_dispatch_tree = null
+	_goal_dispatch_pending = false
+
+
+func _process_goal_capture() -> void:
+	_cancel_goal_dispatch()
+	# The next signal after a physics goal is BEFORE that iteration's draw.
+	# Do not copy the state-promotion frame fence here: waiting for a larger
+	# Engine frame number would capture a different root-viewport image.
+	var started := _perf_begin(PROCESS_CAPTURE_LABEL)
+	_dispatch_goal_capture(PROCESS_CAPTURE_LABEL)
+	_perf_end(PROCESS_CAPTURE_LABEL, "", started)
+
+
+func _dispatch_goal_capture(prefix: String) -> void:
+	var started := _perf_begin(prefix)
+	# Dropping a retained clip can free hundreds of MiB of pixel buffers.
+	_prune_frame_clips()
+	_perf_end(prefix, ".prune_frame_clips", started)
+	started = _perf_begin(prefix)
+	_arm_queued_goal_if_possible(prefix + ".arm_capture")
+	_perf_end(prefix, ".arm_capture", started)
 
 
 func attach_frame_payloads(selected_clips: Array[Dictionary]) -> bool:
@@ -243,6 +311,9 @@ func release_all(
 	preserve_promoted_clips: bool = false
 ) -> void:
 	_capture_epoch += 1
+	_cancel_goal_dispatch()
+	_disconnect_frame_retirement()
+	_retired_frame_batches.clear()
 	_recording_enabled = false
 	_pending_capture.clear()
 	_queued_goal.clear()
@@ -404,6 +475,8 @@ func get_debug_snapshot() -> Dictionary:
 		"in_flight_high_water": _in_flight_high_water,
 		"pending_capture": not _pending_capture.is_empty(),
 		"queued_goal": not _queued_goal.is_empty(),
+		"goal_dispatch_pending": _goal_dispatch_pending,
+		"retired_frame_batches": _retired_frame_batches.size(),
 		"queued_goal_retry_count": _queued_goal_retry_count,
 		"queued_goal_retry_limit": QUEUED_GOAL_VIEWPORT_RETRY_LIMIT,
 		"capture_due_count": _capture_due_count,
@@ -476,10 +549,12 @@ func _disconnect_frame_signal() -> void:
 		RenderingServer.frame_post_draw.disconnect(callback)
 
 
-func _arm_capture(logical_time_sec: float, goal_descriptor: Dictionary) -> int:
+func _arm_capture(logical_time_sec: float, goal_descriptor: Dictionary, perf_prefix: String = "") -> int:
 	if not _ready or _failed or _blit_viewport == null:
 		return ARM_RESULT_NOT_ARMED
-	var crop_sync := _sync_blit_crop()
+	var started := _perf_begin(perf_prefix)
+	var crop_sync := _sync_blit_crop(perf_prefix + ".sync_blit_crop" if not perf_prefix.is_empty() else "")
+	_perf_end(perf_prefix, ".sync_blit_crop", started)
 	if _forced_crop_sync_failure_once:
 		_forced_crop_sync_failure_once = false
 		crop_sync = {
@@ -511,13 +586,17 @@ func _arm_capture(logical_time_sec: float, goal_descriptor: Dictionary) -> int:
 			goal_descriptor
 		)
 		return ARM_RESULT_NOT_ARMED
+	started = _perf_begin(perf_prefix)
 	_pending_capture = {
 		"epoch": _capture_epoch,
 		"logical_time_sec": logical_time_sec,
 		"goal_descriptor": goal_descriptor.duplicate(),
 	}
+	_perf_end(perf_prefix, ".pending_capture", started)
+	started = _perf_begin(perf_prefix)
 	_maybe_log_capture_geometry("arm")
 	_blit_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_perf_end(perf_prefix, ".viewport_update", started)
 	return ARM_RESULT_ARMED
 
 
@@ -667,14 +746,14 @@ func _promote_frame_clip(descriptor: Dictionary) -> void:
 	_prune_frame_clips()
 
 
-func _arm_queued_goal_if_possible() -> void:
-	if _queued_goal.is_empty() or not _ready or _failed:
+func _arm_queued_goal_if_possible(perf_prefix: String = "victory_highlight.goal_capture_retry") -> void:
+	if _goal_dispatch_pending or _queued_goal.is_empty() or not _ready or _failed:
 		return
 	if not _pending_capture.is_empty() or _in_flight >= MAX_IN_FLIGHT:
 		return
 	var descriptor := _queued_goal.duplicate()
 	_queued_goal.clear()
-	var arm_result := _arm_capture(float(descriptor.get("goal_sec", 0.0)), descriptor)
+	var arm_result := _arm_capture(float(descriptor.get("goal_sec", 0.0)), descriptor, perf_prefix)
 	if arm_result == ARM_RESULT_RETRY:
 		_queued_goal_retry_count += 1
 		if _queued_goal_retry_count >= QUEUED_GOAL_VIEWPORT_RETRY_LIMIT:
@@ -688,7 +767,50 @@ func _arm_queued_goal_if_possible() -> void:
 func _prune_frame_clips() -> void:
 	for value in _frame_clips_by_id.keys():
 		if int(value) not in _retained_clip_ids:
+			if _defer_goal_capture:
+				var frames: Array = _frame_clips_by_id[value].get("frames", [])
+				if not frames.is_empty():
+					# Shallow-copy only the small reference list, never pixel bytes.
+					# An already-attached consumer may still own the original array;
+					# mutating that array while retiring would destroy its clip.
+					_retired_frame_batches.append(frames.duplicate())
+					_schedule_frame_retirement()
 			_frame_clips_by_id.erase(value)
+
+
+func _schedule_frame_retirement() -> void:
+	if _retirement_tree != null:
+		return
+	_retirement_tree = Engine.get_main_loop() as SceneTree
+	_retirement_queued_frame = Engine.get_process_frames()
+	if _retirement_tree != null:
+		_retirement_tree.process_frame.connect(_process_frame_retirement)
+
+
+func _process_frame_retirement() -> void:
+	if Engine.get_process_frames() <= _retirement_queued_frame:
+		return
+	var started := _perf_begin(RETIREMENT_LABEL)
+	_advance_frame_retirement(RETIREMENT_BUDGET_USEC)
+	_perf_end(RETIREMENT_LABEL, "", started)
+
+
+func _advance_frame_retirement(budget_usec: int) -> void:
+	var deadline: int = Time.get_ticks_usec() + maxi(0, budget_usec)
+	while not _retired_frame_batches.is_empty() and Time.get_ticks_usec() < deadline:
+		var frames: Array = _retired_frame_batches[0]
+		# One PackedByteArray release is the smallest non-preemptible unit.
+		frames.pop_back()
+		if frames.is_empty():
+			_retired_frame_batches.pop_front()
+	if _retired_frame_batches.is_empty():
+		_disconnect_frame_retirement()
+
+
+func _disconnect_frame_retirement() -> void:
+	if is_instance_valid(_retirement_tree) and _retirement_tree.process_frame.is_connected(_process_frame_retirement):
+		_retirement_tree.process_frame.disconnect(_process_frame_retirement)
+	_retirement_tree = null
 
 
 func _replace_retained_clip_ids(retained_clip_ids: Array[int]) -> void:
@@ -727,21 +849,25 @@ func _reset_capture_metrics() -> void:
 	_capture_deadline_miss_count = 0
 
 
-func _sync_blit_crop() -> Dictionary:
+func _sync_blit_crop(perf_prefix: String = "") -> Dictionary:
 	if _root_viewport == null or _blit_rect == null or _blit_material == null:
 		return {
 			"synced": false,
 			"retry": false,
 			"detail": "capture crop owners are unavailable",
 		}
+	var started := _perf_begin(perf_prefix)
 	var root_texture := _root_viewport.get_texture()
+	_perf_end(perf_prefix, ".viewport_texture", started)
 	if root_texture == null:
 		return {
 			"synced": false,
 			"retry": true,
 			"detail": "root viewport texture is null",
 		}
+	started = _perf_begin(perf_prefix)
 	var canvas_size := _root_viewport.get_visible_rect().size
+	_perf_end(perf_prefix, ".viewport_geometry", started)
 	if canvas_size.x <= 0.0 or canvas_size.y <= 0.0:
 		return {
 			"synced": false,
@@ -758,11 +884,15 @@ func _sync_blit_crop() -> Dictionary:
 	# The crop is expressed only in normalized source UVs. Canvas units,
 	# framebuffer pixels, and a temporarily stale ViewportTexture size therefore
 	# cannot produce an out-of-range absolute AtlasTexture.region.
+	started = _perf_begin(perf_prefix)
 	_blit_rect.texture = root_texture
+	_perf_end(perf_prefix, ".apply_texture", started)
+	started = _perf_begin(perf_prefix)
 	_blit_material.set_shader_parameter(
 		"crop_uv_rect",
 		Vector4(crop_uv_rect.position.x, crop_uv_rect.position.y, crop_uv_rect.size.x, crop_uv_rect.size.y)
 	)
+	_perf_end(perf_prefix, ".apply_crop", started)
 	_crop_uv_rect = crop_uv_rect
 	return {"synced": true, "retry": false, "detail": ""}
 

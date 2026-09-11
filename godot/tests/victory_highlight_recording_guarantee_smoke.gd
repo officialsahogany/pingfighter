@@ -66,8 +66,8 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_recorded_payload_selects_frame_renderer()
 	_test_mid_playback_frame_failure_keeps_renderer()
-	_test_two_failures_then_successful_final_goal_promotes_and_resets()
-	_test_third_failure_on_final_goal_salvages_ring_frames()
+	await _test_two_failures_then_successful_final_goal_promotes_and_resets()
+	await _test_third_failure_on_final_goal_salvages_ring_frames()
 	_test_state_fallback_emits_actionable_startup_log()
 	if _failures.is_empty():
 		print("victory_highlight_recording_guarantee_smoke: ok")
@@ -127,6 +127,7 @@ func _test_two_failures_then_successful_final_goal_promotes_and_resets() -> void
 	)
 	var descriptor := _goal_descriptor(21)
 	_expect(capture.request_goal_capture(descriptor, [21]), "healthy final-goal request must arm after two errors")
+	await process_frame
 	_expect(
 		capture.force_pending_capture_success_for_tests(frame),
 		"the final-goal async success seam must consume the armed production request"
@@ -155,6 +156,7 @@ func _test_third_failure_on_final_goal_salvages_ring_frames() -> void:
 	capture.force_async_capture_error_for_tests()
 	var descriptor := _goal_descriptor(22)
 	_expect(capture.request_goal_capture(descriptor, [22]), "third-error fixture must arm the deciding goal")
+	await process_frame
 	_expect(
 		capture.force_pending_capture_error_for_tests("forced deciding-goal readback error"),
 		"the third-error seam must consume the armed deciding-goal request"
@@ -183,6 +185,7 @@ func _test_third_failure_on_final_goal_salvages_ring_frames() -> void:
 		capture.request_goal_capture(next_descriptor, [23]),
 		"the next match must accept a goal capture after terminal-failure reset"
 	)
+	await process_frame
 	_expect(
 		capture.force_pending_capture_success_for_tests(frame),
 		"the next match must complete a healthy goal capture after reset"

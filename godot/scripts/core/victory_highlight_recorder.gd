@@ -71,6 +71,7 @@ func _init() -> void:
 # Boot/frame-lane prewarm supplies the shared registry logger before recording.
 func set_perf_logger(perf_logger: Object) -> void:
 	_perf_logger = perf_logger
+	_sync_capture_perf_logger()
 
 
 func capture_visual(
@@ -109,6 +110,12 @@ func capture_visual(
 
 func set_frame_capture_state(frame_capture_state: Object) -> void:
 	_frame_capture_state = frame_capture_state
+	_sync_capture_perf_logger()
+
+
+func _sync_capture_perf_logger() -> void:
+	if is_instance_valid(_frame_capture_state) and _frame_capture_state.has_method("set_perf_logger"):
+		_frame_capture_state.set_perf_logger(_perf_logger)
 
 
 func record_contact(
@@ -357,7 +364,15 @@ func _promote_player_goal(
 	))
 	_schedule_promotion_frames()
 	if _frame_capture_state != null and _frame_capture_state.has_method("request_goal_capture"):
-		_frame_capture_state.request_goal_capture(promoted_clip, _get_provisional_selected_clip_ids())
+		var logger: Object = _perf_logger if is_instance_valid(_perf_logger) else null
+		var selected_started := int(logger.begin_sample()) if logger != null else 0
+		var retained_ids := _get_provisional_selected_clip_ids()
+		if logger != null:
+			logger.finish_sample("physics.score_event.victory_highlight_record.select_clip_ids", selected_started)
+		var request_started := int(logger.begin_sample()) if logger != null else 0
+		_frame_capture_state.request_goal_capture(promoted_clip, retained_ids)
+		if logger != null:
+			logger.finish_sample("physics.score_event.victory_highlight_record.request_goal_capture", request_started)
 	_next_clip_id += 1
 	return true
 

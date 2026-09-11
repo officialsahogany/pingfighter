@@ -4,6 +4,7 @@ const Controller := preload("res://scripts/core/match_score_event_controller.gd"
 const Score := preload("res://scripts/core/match_score_state.gd")
 const Recorder := preload("res://scripts/core/victory_highlight_recorder.gd")
 const Eager := preload("res://tests/fixtures/victory_highlight_eager_recorder.gd")
+const GoalCaptureChecks := preload("res://tests/fixtures/victory_highlight_goal_capture_checks.gd")
 const LABEL := "physics.score_event.victory_highlight_record"
 
 class ScoreTimer:
@@ -21,6 +22,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var failures: Array[String] = await GoalCaptureChecks.new().run(self)
+	if not failures.is_empty():
+		for failure in failures:
+			printerr("M6_GOAL_CAPTURE_FAIL: " + failure)
+		quit(1)
+		return
 	var legs: Array[Dictionary] = []
 	for mode in ["before", "after", "after", "before"]:
 		var costs: Array[int] = []

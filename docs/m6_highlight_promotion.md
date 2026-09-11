@@ -5,6 +5,10 @@ Branch: `codex/m6-highlight-budget-20260911`.
 Worktree: `C:/codex_gate_trees/m6_highlight_20260911`.
 Evidence: `C:/codex_gate_trees/m6_highlight_evidence_20260911`.
 
+Follow-up: [M6 rev2 goal capture timing and frame retirement](m6_highlight_goal_capture_rev2.md)
+documents the remaining run9 score spike, child labels, preserved GPU-frame timing,
+and the separate pixel-buffer retirement cursor.
+
 ## M6 rev1
 
 Approved parent: `f79c0e76918761de1c199502fdad3a43a4691659`.
