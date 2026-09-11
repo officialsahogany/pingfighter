@@ -144,6 +144,9 @@ func _verify_feedback_payloads() -> void:
 	_expect(cancel_body.find("_unlock_swap_flow.cancel_pending_swap_from_runtime_state") >= 0, "state cancel wrapper should delegate runtime-state cancel orchestration")
 	_expect(cancel_body.find("has_pending_unlock_swap") < 0, "state cancel wrapper should not guard pending swap inline")
 	_expect(cancel_body.find("build_cancel_state_update") < 0, "state cancel wrapper should not build cancel state updates inline")
+	# 탑 보상판 외부 모달 후조건: 위임된 취소가 accepted 면 합성 선택지와
+	# choice_active 를 닫는다(행동 봉인은 chosik_slot_full_swap_offer_smoke).
+	_expect(cancel_body.find("end_tower_reward_external_modal") >= 0, "state cancel wrapper should close the tower reward external modal after a delegated cancel")
 	_expect(state_source.find("_unlock_swap_flow.confirm_pending_swap_from_runtime_state") >= 0, "state should consume state-facing confirm orchestration helper")
 	_expect(helper_source.find("build_confirm_completion_plan") >= 0, "helper should own confirm completion-plan construction")
 	_expect(state_source.find("apply_state_update_and_sync_owner_from_runtime_state") >= 0, "state should delegate runtime-state swap state application and owner sync to helper")

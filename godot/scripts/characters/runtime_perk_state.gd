@@ -2349,10 +2349,11 @@ func cancel_pending_unlock_swap(owner: Object = null) -> bool:
 	# choice_active 만 남기면 물리 모달 게이트가 계속 닫혀 보상판 update 가
 	# 돌지 않고, 외부 모달 복귀 훅이 영영 안 불려 마우스 입력이 퍽 선택
 	# 라우터에 갇힌다. 취소 갱신이 컨텍스트를 지우므로 먼저 읽어 둔다.
+	# pending 검사는 헬퍼가 소유한다(accepted 가 곧 pending 소거).
 	var tower_reward_modal := _is_tower_reward_external_modal_context()
 	var cancel_result: Dictionary = _unlock_swap_flow.cancel_pending_swap_from_runtime_state(self, owner)
 	var accepted := bool(cancel_result.get("accepted", false))
-	if accepted and tower_reward_modal and not has_pending_unlock_swap():
+	if accepted and tower_reward_modal:
 		end_tower_reward_external_modal(owner)
 	return accepted
 
