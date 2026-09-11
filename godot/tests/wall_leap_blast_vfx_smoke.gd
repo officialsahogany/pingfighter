@@ -7,6 +7,7 @@ const DRAW_OFFSET := Vector2(0.0, 72.0)
 const WINDOWED_CAPTURE_PATH := "res://.godot/codex_logs/wall_leap_body_detonation_windowed.png"
 const FUSE_CAPTURE_PATH := "res://.godot/codex_logs/wall_leap_body_heat_windowed.png"
 const LATE_SHARDS_CAPTURE_PATH := "res://.godot/codex_logs/wall_leap_rev10_late_shards_windowed.png"
+const SECONDARY_CAPTURE_PATH := "res://.godot/codex_logs/wall_leap_secondary_blast_windowed.png"
 const SMOKE_PATH := "res://assets/sprites/characters/viper/wall_leap_raid/serin_blast_smoke_bloom_imagegen_v1.png"
 const SHARDS_PATH := "res://assets/sprites/characters/viper/wall_leap_raid/serin_blast_blade_shards_imagegen_v1.png"
 const RING_PATH := "res://assets/sprites/characters/viper/wall_leap_raid/serin_blast_shock_ring_imagegen_v1.png"
@@ -75,10 +76,23 @@ func _run() -> void:
 	_expect(str(snapshot.get("wall_leap_raid_state", "")) == "idle", "blast fixture must finish the return before testing its detached tail")
 	_expect(bool(snapshot.get("wall_leap_raid_blast_vfx_active", false)), "blast afterglow must survive the return landing")
 	_expect(runtime.has_visible_effects(), "detached afterglow must keep the production visibility query open")
+	_expect(bool(snapshot.get("wall_leap_raid_secondary_blast_pending", false)) and not bool(snapshot.get("wall_leap_raid_secondary_blast_vfx_active", true)), "secondary blast must still be waiting before its 0.4-second delay")
+	_expect(shakes.size() == 1, "no secondary shake may fire before the 0.4-second delay")
 
-	_support.advance_frames(fixture, 34)
+	_support.advance_frames(fixture, 13)
+	snapshot = runtime.get_snapshot()
+	_expect(bool(snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)), "secondary blast presentation must be alive after the 0.4-second delay")
+	_expect((snapshot.get("wall_leap_raid_secondary_blast_vfx_origin", Vector2.INF) as Vector2).is_equal_approx(fixture["committed_body_center"]), "secondary blast must erupt from the primary detonation origin")
+	_expect(shakes.size() == 2, "secondary detonation must trigger exactly one extra shake")
+	if shakes.size() == 2:
+		_expect(shakes[1].is_equal_approx(Vector2(0.10, 3.6)), "already-hit boss must receive the lighter secondary miss-shake, not a second impact")
+	if DisplayServer.get_name().to_lower().find("headless") < 0:
+		await _verify_secondary_blast_render(_make_secondary_blast_fixture())
+
+	_support.advance_frames(fixture, 27)
 	snapshot = runtime.get_snapshot()
 	_expect(not bool(snapshot.get("wall_leap_raid_blast_vfx_active", true)), "blast afterglow must self-clear after its bounded lifetime")
+	_expect(not bool(snapshot.get("wall_leap_raid_secondary_blast_vfx_active", true)), "secondary blast presentation must self-clear after its bounded lifetime")
 	_expect(not runtime.has_visible_effects(), "visibility query must close after the detached blast tail expires")
 	var expired_host_status: Dictionary = wall_state.get_blast_vfx_host_status()
 	_expect(not bool(expired_host_status.get("smoke_visible", false)), "blast expiry must hide the detached MIX smoke layer outside the draw gate")
@@ -91,6 +105,17 @@ func _run() -> void:
 	_expect(not bool(miss_snapshot.get("wall_leap_raid_blast_vfx_hit", true)), "a range miss must not render the boss hit accent")
 	var miss_shakes: Array[Vector2] = miss_fixture["feedback"].shakes
 	_expect(miss_shakes.size() == 1 and miss_shakes[0].is_equal_approx(Vector2(0.12, 5.2)), "a range miss must retain the lighter explosion shake")
+	_support.advance_frames(miss_fixture, 27)
+	miss_snapshot = miss_fixture["runtime"].get_snapshot()
+	_expect(bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)) and not bool(miss_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", true)), "a 131px miss must still render the secondary blast without a hit accent")
+	var extended_fixture: Dictionary = _make_committed_blast_fixture(130.0)
+	_expect(not bool(extended_fixture["runtime"].get_snapshot().get("wall_leap_raid_blast_vfx_hit", true)), "130px boss must miss the primary 50px blast")
+	_support.advance_frames(extended_fixture, 27)
+	var extended_snapshot: Dictionary = extended_fixture["runtime"].get_snapshot()
+	_expect(bool(extended_snapshot.get("wall_leap_raid_secondary_blast_vfx_hit", false)), "130px boss must be caught by the secondary blast accent")
+	var extended_shakes: Array[Vector2] = extended_fixture["feedback"].shakes
+	_expect(extended_shakes.size() == 2 and extended_shakes[1].is_equal_approx(Vector2(0.10, 5.6)), "secondary hit must use the authored 0.10s / 5.6 impact shake")
+	extended_fixture["runtime"].reset()
 	miss_fixture["runtime"].reset()
 	miss_snapshot = miss_fixture["runtime"].get_snapshot()
 	_expect(not bool(miss_snapshot.get("wall_leap_raid_blast_vfx_active", true)), "runtime reset must tear down an active blast presentation")
@@ -146,6 +171,74 @@ func _make_late_blast_fixture() -> Dictionary:
 	var fixture := _make_committed_blast_fixture(50.0)
 	_support.advance_frames(fixture, 29)
 	return fixture
+
+
+func _make_secondary_blast_fixture() -> Dictionary:
+	var fixture := _make_committed_blast_fixture(130.0)
+	_support.advance_frames(fixture, 34)
+	return fixture
+
+
+# 2차 폭발 픽셀 씰: 1차 폭발 잔광(파편)만 남은 0.5초 시점에 원점 좌우 ±(100~150)px 지면 띠에서
+# 따뜻한 픽셀을 센다. 같은 시점을 2차 폭발 없이 그리면(강제 비활성) 그 띠는 어둡다 — 비공허 대조.
+func _verify_secondary_blast_render(fixture: Dictionary) -> void:
+	var wall_state: Object = fixture["runtime"].wall_leap_state
+	var snapshot: Dictionary = fixture["runtime"].get_snapshot()
+	_expect(bool(snapshot.get("wall_leap_raid_secondary_blast_vfx_active", false)), "secondary render fixture must capture the live secondary blast")
+	var origin: Vector2 = snapshot.get("wall_leap_raid_secondary_blast_vfx_origin", Vector2.ZERO) + DRAW_OFFSET
+	var with_secondary := await _render_wall_state_capture(wall_state, SECONDARY_CAPTURE_PATH)
+	wall_state.secondary_blast_vfx_active = false
+	var without_secondary := await _render_wall_state_capture(wall_state, "")
+	wall_state.secondary_blast_vfx_active = true
+	if with_secondary == null or without_secondary == null:
+		_expect(false, "secondary blast seal must render both comparison frames")
+		return
+	var lit_with := _count_lateral_warm_pixels(with_secondary, origin)
+	var lit_without := _count_lateral_warm_pixels(without_secondary, origin)
+	print("wall_leap_secondary_lateral_warm_pixels: with=%d without=%d" % [lit_with, lit_without])
+	_expect(lit_with >= 1500, "secondary blast must light the extra ±80px ground band on both sides (measured 3188 at the edge-burst peak)")
+	_expect(lit_with > lit_without * 3 + 200, "lateral warm footprint must come from the secondary blast, not the primary tail")
+
+
+func _render_wall_state_capture(wall_state: Object, capture_path: String) -> Image:
+	var viewport := SubViewport.new()
+	viewport.size = VIEW_SIZE
+	viewport.transparent_bg = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var canvas := BlastCanvas.new()
+	canvas.wall_leap_state = wall_state
+	viewport.add_child(canvas)
+	wall_state.prewarm_runtime_nodes(canvas)
+	canvas.queue_redraw()
+	for _index in range(3):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image: Image = viewport.get_texture().get_image()
+	if image != null and not image.is_empty() and not capture_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(capture_path.get_base_dir()))
+		_expect(image.save_png(ProjectSettings.globalize_path(capture_path)) == OK, "secondary blast capture must save for visual review")
+	viewport.queue_free()
+	await process_frame
+	return image if image != null and not image.is_empty() else null
+
+
+func _count_lateral_warm_pixels(image: Image, origin: Vector2) -> int:
+	var count := 0
+	for side_index in range(2):
+		var side := -1.0 if side_index == 0 else 1.0
+		for dx in range(100, 151):
+			var x := int(round(origin.x + side * float(dx)))
+			if x < 0 or x >= image.get_width():
+				continue
+			for dy in range(-40, 41):
+				var y := int(round(origin.y + float(dy)))
+				if y < 0 or y >= image.get_height():
+					continue
+				var color := image.get_pixel(x, y)
+				if color.r > 0.40 and color.g > 0.14 and color.r > color.b * 1.6:
+					count += 1
+	return count
 
 
 func _verify_fuse_render(fixture: Dictionary) -> void:

@@ -38,7 +38,16 @@ const BLADE_TRAIL_DRAW_SIZE := Vector2(176.0, 56.0)
 const BLADE_BURST_DRAW_SIZE := Vector2(126.0, 96.0)
 const BLADE_TRAIL_SOURCE_RECT := Rect2(0.0, 264.0, 954.0, 301.0)
 const BLADE_BURST_SOURCE_RECT := Rect2(14.0, 96.0, 1007.0, 767.0)
-const BLAST_RANGE_X := 130.0
+const BLAST_RANGE_X := 50.0
+const BLAST_SECONDARY_EXTRA_RANGE_X := 80.0
+const BLAST_SECONDARY_RANGE_X := BLAST_RANGE_X + BLAST_SECONDARY_EXTRA_RANGE_X
+const BLAST_SECONDARY_DELAY_SECONDS := 0.40
+const BLAST_SECONDARY_VFX_SECONDS := 0.44
+const BLAST_SECONDARY_FRONT_SECONDS := 0.14
+const BLAST_SECONDARY_EMBER_COUNT := 11
+const BLAST_SECONDARY_SHAKE_AMOUNT := 0.10
+const BLAST_SECONDARY_SHAKE_HIT_INTENSITY := 5.6
+const BLAST_SECONDARY_SHAKE_MISS_INTENSITY := 3.6
 const BLAST_VFX_SECONDS := 0.46
 const BLAST_SHARDS_TAIL_SECONDS := 0.78
 const BLAST_SHAKE_AMOUNT := 0.12
@@ -97,6 +106,15 @@ var blast_vfx_elapsed_seconds := 0.0
 var blast_vfx_origin := Vector2.ZERO
 var blast_vfx_hit := false
 var blast_vfx_hit_pos := Vector2.ZERO
+var secondary_blast_pending := false
+var secondary_blast_delay_elapsed_seconds := 0.0
+var secondary_blast_center := Vector2.ZERO
+var secondary_blast_primary_hit := false
+var secondary_blast_vfx_active := false
+var secondary_blast_vfx_elapsed_seconds := 0.0
+var secondary_blast_vfx_origin := Vector2.ZERO
+var secondary_blast_vfx_hit := false
+var secondary_blast_vfx_hit_pos := Vector2.ZERO
 var forced_return_reason := ""
 var last_action := ""
 var last_action_hit := false
@@ -121,6 +139,7 @@ func try_update_or_activate(
 	now_msec: int
 ) -> Dictionary:
 	_update_presentation_effects(maxf(0.0, delta))
+	_update_secondary_blast(maxf(0.0, delta), config, deps)
 	if state != STATE_IDLE:
 		return _update_active(runtime, delta, player_pos, special_gauge, config, deps, input_snapshot, now_msec)
 	if not bool(input_snapshot.get("secondary_action_just_pressed", false)):
@@ -137,7 +156,7 @@ func is_active() -> bool:
 
 
 func has_visible_effects() -> bool:
-	return is_active() or blade_burst_active or blast_vfx_active
+	return is_active() or blade_burst_active or blast_vfx_active or secondary_blast_pending or secondary_blast_vfx_active
 
 
 func is_input_owned() -> bool:
@@ -191,6 +210,10 @@ func get_blast_vfx_pipeline_status() -> Dictionary:
 	status["wall_leap_blast_shards_tail_seconds"] = BLAST_SHARDS_TAIL_SECONDS
 	status["wall_leap_fuse_body_heat_seconds"] = FUSE_SECONDS
 	status["wall_leap_blast_body_core_seconds"] = BLAST_BODY_CORE_SECONDS
+	status["wall_leap_blast_range_x"] = BLAST_RANGE_X
+	status["wall_leap_secondary_blast_range_x"] = BLAST_SECONDARY_RANGE_X
+	status["wall_leap_secondary_blast_delay_seconds"] = BLAST_SECONDARY_DELAY_SECONDS
+	status["wall_leap_secondary_blast_vfx_seconds"] = BLAST_SECONDARY_VFX_SECONDS
 	return status
 
 
@@ -392,6 +415,12 @@ func get_snapshot() -> Dictionary:
 		"wall_leap_raid_blast_vfx_origin": blast_vfx_origin,
 		"wall_leap_raid_blast_vfx_hit": blast_vfx_hit,
 		"wall_leap_raid_blast_vfx_hit_pos": blast_vfx_hit_pos,
+		"wall_leap_raid_secondary_blast_pending": secondary_blast_pending,
+		"wall_leap_raid_secondary_blast_vfx_active": secondary_blast_vfx_active,
+		"wall_leap_raid_secondary_blast_vfx_elapsed_seconds": secondary_blast_vfx_elapsed_seconds,
+		"wall_leap_raid_secondary_blast_vfx_origin": secondary_blast_vfx_origin,
+		"wall_leap_raid_secondary_blast_vfx_hit": secondary_blast_vfx_hit,
+		"wall_leap_raid_secondary_blast_vfx_hit_pos": secondary_blast_vfx_hit_pos,
 		"wall_leap_raid_elapsed_seconds": elapsed_seconds,
 		"wall_leap_raid_forced_return_reason": forced_return_reason,
 		"wall_leap_raid_last_action": last_action,
@@ -668,6 +697,7 @@ func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, node
 	_draw_body_heat_telegraph(canvas, shake_offset)
 	if not _sync_blast_fx_host(canvas, shake_offset, node_fx_layout):
 		_draw_blast_vfx_fallback(canvas, shake_offset)
+	_draw_secondary_blast_vfx(canvas, shake_offset)
 	if blade_active and _blade_trail_texture != null:
 		var tip := blade_pos + shake_offset
 		var trail_rect := _blade_tip_rect(tip, blade_direction, BLADE_TRAIL_DRAW_SIZE)
@@ -717,7 +747,21 @@ func _update_presentation_effects(delta: float) -> void:
 		return
 	blast_vfx_elapsed_seconds += delta
 	if blast_vfx_elapsed_seconds >= BLAST_SHARDS_TAIL_SECONDS:
-		_clear_blast_vfx()
+		_clear_primary_blast_vfx()
+
+
+func _update_secondary_blast(delta: float, config: Dictionary, deps: Dictionary) -> void:
+	if secondary_blast_vfx_active:
+		secondary_blast_vfx_elapsed_seconds += delta
+		if secondary_blast_vfx_elapsed_seconds >= BLAST_SECONDARY_VFX_SECONDS:
+			_clear_secondary_blast_vfx()
+	if not secondary_blast_pending:
+		return
+	secondary_blast_delay_elapsed_seconds += delta
+	if secondary_blast_delay_elapsed_seconds < BLAST_SECONDARY_DELAY_SECONDS:
+		return
+	secondary_blast_pending = false
+	_commit_secondary_blast(config, deps)
 
 
 func _draw_body_heat_telegraph(canvas: CanvasItem, shake_offset: Vector2) -> void:
@@ -871,6 +915,68 @@ func _draw_blast_vfx_fallback(canvas: CanvasItem, shake_offset: Vector2) -> void
 	ImpactFlareTextureCache.draw_burst(canvas, center, lerpf(46.0, 118.0, ratio), Color(1.0, 0.84, 0.34), fade * 0.82)
 
 
+# 2차 폭발(추가 폭발): 1차 폭발 원점에서 지면을 따라 양옆으로 밀려 나가는 과압 띠와
+# 화염 선단. 선단이 BLAST_SECONDARY_RANGE_X 에 닿으면 그 자리에서 터지고 불티가 남는다.
+# 절차 드로우만 사용하며(발광 텍스처 캐시), 불티 흩어짐은 결정적 해시라 게임플레이 RNG 를 건드리지 않는다.
+# 겹 구성: 띠 = 심홍 헤일로 / 주황 블룸 / 금색 코어 / 백열 줄기 4겹, 선단 = 3겹, 도달 폭발 = 광선+발광 4겹+섬광.
+func _draw_secondary_blast_vfx(canvas: CanvasItem, shake_offset: Vector2) -> void:
+	if not secondary_blast_vfx_active:
+		return
+	var glow_texture: Texture2D = ImpactFlareTextureCache.get_glow_texture()
+	var ratio := clampf(secondary_blast_vfx_elapsed_seconds / BLAST_SECONDARY_VFX_SECONDS, 0.0, 1.0)
+	var front_ratio := clampf(secondary_blast_vfx_elapsed_seconds / BLAST_SECONDARY_FRONT_SECONDS, 0.0, 1.0)
+	var front_ease := 1.0 - pow(1.0 - front_ratio, 2.4)
+	var fade := pow(1.0 - ratio, 1.05)
+	var center := secondary_blast_vfx_origin + shake_offset
+	var reach := lerpf(BLAST_RANGE_X * 0.7, BLAST_SECONDARY_RANGE_X, front_ease)
+	var burst_ratio := clampf((secondary_blast_vfx_elapsed_seconds - BLAST_SECONDARY_FRONT_SECONDS) / (BLAST_SECONDARY_VFX_SECONDS - BLAST_SECONDARY_FRONT_SECONDS), 0.0, 1.0)
+	var burst_fade := pow(1.0 - burst_ratio, 0.85)
+	# 도달 순간 띠 전체가 한 번 더 번쩍인다(추가 폭발의 "쾅").
+	var arrival_flash := 0.0
+	if front_ratio >= 1.0:
+		arrival_flash = pow(maxf(0.0, 1.0 - burst_ratio / 0.28), 1.4)
+	var band_strength := (0.55 + 0.45 * (1.0 - front_ratio)) * fade + arrival_flash * 0.55
+	var band_center := center + Vector2(0.0, 5.0)
+	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 150.0, 126.0), Color(0.86, 0.10, 0.02), band_strength * 0.42)
+	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 96.0, 84.0), Color(1.0, 0.36, 0.06), band_strength * 0.70)
+	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 44.0, 44.0), Color(1.0, 0.76, 0.30), band_strength * 0.92)
+	_draw_stretched_glow(canvas, glow_texture, band_center, Vector2(reach * 2.0 + 12.0, 18.0), Color(1.0, 0.97, 0.84), (0.95 * (1.0 - front_ratio) + arrival_flash) * fade)
+	for side_index in range(2):
+		var side := -1.0 if side_index == 0 else 1.0
+		var front_pos := center + Vector2(side * reach, 3.0 - front_ease * 6.0)
+		var front_alpha := (0.70 + 0.30 * (1.0 - front_ratio)) * fade
+		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(40.0, 66.0, front_ease), Color(0.92, 0.16, 0.03), front_alpha * 0.62)
+		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(26.0, 44.0, front_ease), Color(1.0, 0.46, 0.10), front_alpha * 0.90)
+		ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(14.0, 24.0, front_ease), Color(1.0, 0.96, 0.78), front_alpha)
+		if front_ratio >= 1.0:
+			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(52.0, 112.0, burst_ratio), Color(0.86, 0.12, 0.02), burst_fade * 0.60)
+			ImpactFlareTextureCache.draw_burst(canvas, front_pos, lerpf(44.0, 124.0, burst_ratio), Color(1.0, 0.82, 0.38), burst_fade * 0.96)
+			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(36.0, 74.0, burst_ratio), Color(1.0, 0.40, 0.08), burst_fade * 0.88)
+			ImpactFlareTextureCache.draw_glow(canvas, front_pos, lerpf(20.0, 42.0, burst_ratio), Color(1.0, 0.98, 0.86), pow(burst_fade, 1.8) * 0.98)
+			ImpactFlareTextureCache.draw_sparkle(canvas, front_pos, lerpf(18.0, 44.0, burst_ratio), Color(1.0, 0.97, 0.84), burst_fade * 0.95)
+		for index in range(BLAST_SECONDARY_EMBER_COUNT):
+			var seed_value := float(index) * 1.618 + (0.0 if side > 0.0 else 3.3)
+			var spread := fposmod(sin(seed_value * 12.9898) * 43758.5453, 1.0)
+			var along := reach * (0.40 + 0.72 * spread) + burst_ratio * 26.0 * spread
+			var lift := -(10.0 + 52.0 * ratio) * (0.55 + 0.45 * fposmod(seed_value * 0.731, 1.0))
+			var ember_pos := center + Vector2(side * along, lift + 5.0 * sin(seed_value + ratio * 9.0))
+			var ember_alpha := fade * (0.55 + 0.45 * fposmod(seed_value * 0.437, 1.0))
+			var ember_color := Color(1.0, 0.60, 0.16) if index % 3 != 0 else Color(1.0, 0.94, 0.70)
+			ImpactFlareTextureCache.draw_glow(canvas, ember_pos, 7.0 + 5.0 * fposmod(seed_value * 0.913, 1.0), Color(1.0, 0.34, 0.06), ember_alpha * 0.55)
+			ImpactFlareTextureCache.draw_sparkle(canvas, ember_pos, 4.0 + 3.5 * fposmod(seed_value * 0.913, 1.0), ember_color, ember_alpha)
+	if secondary_blast_vfx_hit:
+		var hit_center := secondary_blast_vfx_hit_pos + shake_offset
+		ImpactFlareTextureCache.draw_glow(canvas, hit_center, lerpf(44.0, 84.0, ratio), Color(1.0, 0.44, 0.10), fade * 0.62)
+		ImpactFlareTextureCache.draw_burst(canvas, hit_center, lerpf(40.0, 104.0, ratio), Color(1.0, 0.88, 0.52), fade * 0.86)
+		ImpactFlareTextureCache.draw_glow(canvas, hit_center, lerpf(26.0, 52.0, ratio), Color(1.0, 0.97, 0.82), fade * 0.80)
+
+
+func _draw_stretched_glow(canvas: CanvasItem, texture: Texture2D, center: Vector2, size: Vector2, color: Color, alpha: float) -> void:
+	if texture == null or alpha <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
+		return
+	canvas.draw_texture_rect(texture, Rect2(center - size * 0.5, size), false, Color(color.r, color.g, color.b, alpha))
+
+
 func _start_blade_burst(position: Vector2, direction: int) -> void:
 	blade_burst_active = true
 	blade_burst_elapsed_seconds = 0.0
@@ -894,12 +1000,44 @@ func _start_blast_vfx(origin: Vector2, hit_pos: Vector2, hit: bool) -> void:
 
 
 func _clear_blast_vfx() -> void:
+	_clear_primary_blast_vfx()
+	_clear_secondary_blast_vfx()
+	secondary_blast_pending = false
+	secondary_blast_delay_elapsed_seconds = 0.0
+	secondary_blast_center = Vector2.ZERO
+	secondary_blast_primary_hit = false
+
+
+func _clear_primary_blast_vfx() -> void:
 	blast_vfx_active = false
 	blast_vfx_elapsed_seconds = 0.0
 	blast_vfx_origin = Vector2.ZERO
 	blast_vfx_hit = false
 	blast_vfx_hit_pos = Vector2.ZERO
 	_hide_blast_fx_host()
+
+
+func _arm_secondary_blast(player_center: Vector2, primary_hit: bool) -> void:
+	secondary_blast_pending = true
+	secondary_blast_delay_elapsed_seconds = 0.0
+	secondary_blast_center = player_center
+	secondary_blast_primary_hit = primary_hit
+
+
+func _start_secondary_blast_vfx(origin: Vector2, hit_pos: Vector2, hit: bool) -> void:
+	secondary_blast_vfx_active = true
+	secondary_blast_vfx_elapsed_seconds = 0.0
+	secondary_blast_vfx_origin = origin
+	secondary_blast_vfx_hit = hit
+	secondary_blast_vfx_hit_pos = hit_pos if hit else origin
+
+
+func _clear_secondary_blast_vfx() -> void:
+	secondary_blast_vfx_active = false
+	secondary_blast_vfx_elapsed_seconds = 0.0
+	secondary_blast_vfx_origin = Vector2.ZERO
+	secondary_blast_vfx_hit = false
+	secondary_blast_vfx_hit_pos = Vector2.ZERO
 
 
 func _clear_blade_action_state(clear_slash_clock: bool = true) -> void:
@@ -970,10 +1108,28 @@ func _commit_blast(config: Dictionary, deps: Dictionary) -> bool:
 	var boss_center: Vector2 = centers.get("boss", Vector2.ZERO)
 	var hit := absf(boss_center.x - player_center.x) <= BLAST_RANGE_X
 	_start_blast_vfx(_presentation_body_center(config), boss_center, hit)
+	_arm_secondary_blast(player_center, hit)
 	_trigger_blast_feedback(deps, hit)
 	if not hit:
 		return false
-	var knockback_dir := signf(boss_center.x - player_center.x)
+	_apply_blast_stun(deps, signf(boss_center.x - player_center.x))
+	return true
+
+
+func _commit_secondary_blast(config: Dictionary, deps: Dictionary) -> void:
+	var boss_center: Vector2 = _combat_centers(config).get("boss", Vector2.ZERO)
+	var in_range := absf(boss_center.x - secondary_blast_center.x) <= BLAST_SECONDARY_RANGE_X
+	var hit := in_range and not secondary_blast_primary_hit
+	var origin := blast_vfx_origin if blast_vfx_active else secondary_blast_center
+	_start_secondary_blast_vfx(origin, boss_center, hit)
+	_trigger_blast_feedback(deps, hit, BLAST_SECONDARY_SHAKE_AMOUNT, BLAST_SECONDARY_SHAKE_HIT_INTENSITY, BLAST_SECONDARY_SHAKE_MISS_INTENSITY)
+	if not hit:
+		return
+	last_action_hit = true
+	_apply_blast_stun(deps, signf(boss_center.x - secondary_blast_center.x))
+
+
+func _apply_blast_stun(deps: Dictionary, knockback_dir: float) -> void:
 	if is_zero_approx(knockback_dir):
 		knockback_dir = float(facing_dir)
 	var knockback_vel := knockback_dir * KNOCKBACK_VELOCITY
@@ -987,18 +1143,23 @@ func _commit_blast(config: Dictionary, deps: Dictionary) -> bool:
 			"knockback_active": true,
 			"cleansable": true,
 		}, SKILL_ID)
-	return true
 
 
-func _trigger_blast_feedback(deps: Dictionary, hit: bool) -> void:
+func _trigger_blast_feedback(
+	deps: Dictionary,
+	hit: bool,
+	amount: float = BLAST_SHAKE_AMOUNT,
+	hit_intensity: float = BLAST_SHAKE_HIT_INTENSITY,
+	miss_intensity: float = BLAST_SHAKE_MISS_INTENSITY
+) -> void:
 	var feedback: Object = deps.get("feedback", null)
 	if feedback == null:
 		return
-	var intensity := BLAST_SHAKE_HIT_INTENSITY if hit else BLAST_SHAKE_MISS_INTENSITY
+	var intensity := hit_intensity if hit else miss_intensity
 	if feedback.has_method("max_screen_shake"):
-		feedback.max_screen_shake(BLAST_SHAKE_AMOUNT, intensity)
+		feedback.max_screen_shake(amount, intensity)
 	elif feedback.has_method("set_screen_shake"):
-		feedback.set_screen_shake(BLAST_SHAKE_AMOUNT, intensity)
+		feedback.set_screen_shake(amount, intensity)
 
 
 func _combat_centers(config: Dictionary) -> Dictionary:
