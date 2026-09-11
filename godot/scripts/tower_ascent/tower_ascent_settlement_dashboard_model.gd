@@ -77,7 +77,8 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 	var records: Dictionary = income.get("record_snapshot", {})
 	var floor_number := maxi(0, int(records.get("highest_floor", 0)))
 	var boss_id := str(income.get("highest_floor_boss_id", records.get("highest_floor_boss_id", "")))
-	var boss_name := _boss_name(boss_id, str(income.get("highest_floor_boss_name", records.get("highest_floor_boss_name", ""))))
+	var boss := _boss_presentation(boss_id, str(income.get("highest_floor_boss_name", records.get("highest_floor_boss_name", ""))))
+	var boss_name := str(boss.name)
 	var best_text := ""
 	if floor_number > 0:
 		best_text = _text("best_record_format", {"floor": floor_number, "boss": boss_name}) if not boss_name.is_empty() else Loc.text(Loc.KEY_FLOOR, {"floor": floor_number})
@@ -90,7 +91,8 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 		"summary_title": _text("summary_title"), "gold_gained": int(lost.get("gold_gained", 0)),
 		"muhon_gained": int(lost.get("muhon_gained", 0)), "ball_hits": int(lost.get("ball_hits", 0)),
 		"mugong": mugong, "item_uses": items, "chosik_uses": chosik, "character_type": character,
-		"best_record": {"floor": floor_number, "boss_id": boss_id, "boss_name": boss_name, "text": best_text},
+		"best_record": {"floor": floor_number, "boss_id": boss_id, "boss_name": boss_name,
+			"boss_icon_id": str(boss.icon_id) if floor_number > 0 else "", "text": best_text},
 		"codex_discovery_line": "" if discovery_names.is_empty() else Loc.text(Loc.KEY_DISCOVERIES, {"count": discovery_names.size(), "names": ", ".join(discovery_names)}),
 		"undefeated_medal": bool(records.get("undefeated_true_ending_medal", false)),
 		"medal_text": Loc.text(Loc.KEY_UNDEFEATED_MEDAL),
@@ -103,17 +105,19 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 	return model
 
 
-func _boss_name(id: String, saved_name: String) -> String:
+func _boss_presentation(id: String, saved_name: String) -> Dictionary:
 	if not id.is_empty():
 		if id.begins_with("event:"):
 			var event := Events.resolve(id.trim_prefix("event:"))
-			return str(event.get("display_name", Language.translate_text(saved_name)))
+			return {"name": str(event.get("display_name", Language.translate_text(saved_name))), "icon_id": ""}
 		for floor_number in range(1, 13):
 			for slot: Dictionary in _bosses.get_floor_slots(floor_number):
-				var entry := _bosses.resolve_battle_encounter_for_node({"boss_slot_id": slot.get("slot_id", "")})
+				var node := {"boss_slot_id": slot.get("slot_id", "")}
+				var entry := _bosses.resolve_battle_encounter_for_node(node)
 				if str(entry.get("boss_id", "")) == id:
-					return Language.translate_text(str(entry.get("display_name", saved_name)))
-	return Language.translate_text(saved_name)
+					return {"name": Language.translate_text(str(entry.get("display_name", saved_name))),
+						"icon_id": _bosses.resolve_boss_icon_id_for_node(node)}
+	return {"name": Language.translate_text(saved_name), "icon_id": ""}
 
 
 func _usage_before(a: Dictionary, b: Dictionary) -> bool:

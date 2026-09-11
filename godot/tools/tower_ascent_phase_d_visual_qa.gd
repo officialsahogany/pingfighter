@@ -17,6 +17,7 @@ const TowerAscentRecordStore := preload(
 const GAME_SIZE := Vector2i(760, 750)
 const DashboardFixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_ascent_phase_d"
+const HEADER_VISIBILITY_ROI := Rect2i(20, 30, 120, 90)
 
 var _save_paths: Array[String] = []
 
@@ -100,6 +101,13 @@ func _run() -> void:
 		return
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var output_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	# Keep reviewed captures intact when comparing successive polish candidates.
+	var capture_tag := OS.get_environment("TOWER_SETTLEMENT_QA_CAPTURE_TAG").strip_edges()
+	if not capture_tag.is_empty():
+		if not capture_tag.is_valid_identifier():
+			_fail("capture tag must be a directory-safe identifier")
+			return
+		output_dir = output_dir.path_join(capture_tag)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
 	if mkdir_error != OK:
 		_fail("tower-ascent Phase-D capture directory creation failed: %d" % mkdir_error)
@@ -168,7 +176,7 @@ func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 	if rich:
 		var records := TowerAscentRecordStore.new()
 		records.set_save_path(path)
-		records.record_floor_reached(7, "qa-defeat:best", "akamu", "아카무 리고")
+		records.record_floor_reached(7, "qa-defeat:best", "akamu_rigo", "아카무 리고")
 	var flow := TowerAscentFlowOwner.new()
 	flow.set_record_store_path_for_tests(path)
 	var registry := CaptureRegistry.new()
@@ -281,6 +289,20 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 		_fail("tower-ascent Phase-D capture failed: %s" % output_path)
 		return false
 	print("[TowerAscentPhaseDVisualQA] %s" % output_path)
+	if flow.get_phase_name() == "RUN_SETTLEMENT":
+		var saturation_sum := 0.0
+		for y in range(HEADER_VISIBILITY_ROI.position.y, HEADER_VISIBILITY_ROI.end.y):
+			for x in range(HEADER_VISIBILITY_ROI.position.x, HEADER_VISIBILITY_ROI.end.x):
+				saturation_sum += image.get_pixel(x, y).s
+		var mean_saturation := saturation_sum / float(HEADER_VISIBILITY_ROI.get_area())
+		var metrics := FileAccess.open(output_path + ".json", FileAccess.WRITE)
+		if metrics == null:
+			_fail("header visibility receipt could not be written")
+			return false
+		metrics.store_string(JSON.stringify({"roi": [20, 30, 120, 90], "mean_hsv_saturation": mean_saturation,
+			"capture_sha256": FileAccess.get_sha256(output_path)}, "\t"))
+		metrics.close()
+		print("HEADER_VISIBILITY file=%s roi=20,30,120,90 mean_hsv_saturation=%.9f" % [output_name, mean_saturation])
 	get_root().remove_child(viewport)
 	viewport.queue_free()
 	await process_frame

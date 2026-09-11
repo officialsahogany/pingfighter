@@ -19,6 +19,11 @@ const SkillPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd"
 const Normalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const Quality := preload("res://scripts/core/battle_render_quality.gd")
 const Loc := preload("res://scripts/tower_ascent/tower_ascent_settlement_localization.gd")
+const Bosses := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd")
+const MapIcons := preload("res://scripts/tower_ascent/tower_ascent_map_iconography.gd")
+const HEADER_LANDSCAPE_SOURCE := Rect2(48, 40, 1756, 330)
+const RECORD_LANDSCAPE_SOURCE := Rect2(48, 66, 510, 294)
+const LANDSCAPE_TINT := Color(1.0, 0.97, 0.90) # Warm ink matches the underlying hanji.
 const ART := {
 	"paper": "res://assets/ui/runtime_perk/runtime_perk_hanji_card_surface_imagegen_v2.png",
 	"landscape": "res://assets/ui/feedback23_d/d2_panel_imagegen_c01.png",
@@ -29,9 +34,11 @@ static var _perks := PerkIcons.new()
 static var _items := ItemIcons.new()
 static var _item_catalog := ItemCatalog.new()
 static var _buttons := Buttons.new()
+static var _boss_registry := Bosses.new()
 static var _boot_jobs: Array = []
 static var _boot_index := 0
 static var _boot_done := false
+static var _texture_load_count := 0
 var _pillar := PillarUi.new()
 var _model: Dictionary = {}
 var _layout: Dictionary = {}
@@ -53,6 +60,10 @@ func prewarm_step() -> bool:
 			_boot_jobs.append({"kind": "art", "id": key, "path": ART[key]})
 		_boot_jobs.append({"kind": "fragments"})
 		_boot_jobs.append({"kind": "buttons"})
+		for floor_number in range(Bosses.PLAYABLE_ROSTER_FLOOR_MIN, Bosses.PLAYABLE_ROSTER_FLOOR_MAX + 1):
+			for slot: Dictionary in _boss_registry.get_floor_slots(floor_number):
+				var id := _boss_registry.resolve_boss_icon_id_for_node({"boss_slot_id": slot.slot_id})
+				_boot_jobs.append({"kind": "boss", "id": id, "path": MapIcons.BOSS_ICON_PATH_FORMAT % id})
 		for id: String in ItemCatalog.CATALOG_ORDER:
 			_boot_jobs.append({"kind": "item", "id": id})
 		for id: String in _perks.covered_ids():
@@ -66,6 +77,8 @@ func prewarm_step() -> bool:
 	match str(job.kind):
 		"art":
 			_assets[job.id] = _load_texture(job.path)
+		"boss":
+			_assets["boss:" + str(job.id)] = _load_texture(job.path)
 		"fragments":
 			_bake_fragments()
 		"buttons":
@@ -88,6 +101,7 @@ func prewarm_step() -> bool:
 
 
 static func _load_texture(path: String) -> Texture2D:
+	_texture_load_count += 1
 	var texture := Loader.load_imported_texture(path,
 		"Settlement texture missing at %s", "Settlement texture failed at %s")
 	if texture != null:
@@ -124,6 +138,57 @@ static func _bake_fragments() -> void:
 			_assets["fret_br"] = ImageTexture.create_from_image(image)
 			image.flip_x()
 			_assets["fret_bl"] = ImageTexture.create_from_image(image)
+	_bake_header_wash()
+	_bake_strike_seal()
+
+
+static func _bake_header_wash() -> void:
+	# Hanji wash fades on all edges; no flat plate behind the title or subtitle.
+	var image := Image.create(256, 40, false, Image.FORMAT_RGBA8)
+	for y in range(40):
+		for x in range(256):
+			var horizontal := smoothstep(0.0, 0.23, minf(x / 255.0, 1.0 - x / 255.0))
+			var vertical := smoothstep(0.0, 0.22, minf(y / 39.0, 1.0 - y / 39.0))
+			image.set_pixel(x, y, Color(Color("f3e4c5"), horizontal * vertical * 0.62))
+	_assets["header_wash"] = ImageTexture.create_from_image(image)
+
+
+static func _strike_coverage(point: Vector2, rising: bool) -> float:
+	var start := Vector2(12, 11) if not rising else Vector2(40, 11)
+	var finish := Vector2(41, 41) if not rising else Vector2(11, 40)
+	var tangent := (finish - start).normalized()
+	var relative := point - start
+	var along := relative.dot(tangent)
+	var length := start.distance_to(finish)
+	if along < 0.0 or along > length:
+		return 0.0
+	var side := relative.dot(Vector2(-tangent.y, tangent.x))
+	var t := along / length
+	var half_width := 3.0 + sin(t * PI) * 0.9
+	var coverage := clampf(half_width + 0.5 - absf(side), 0.0, 1.0)
+	coverage *= smoothstep(0.0, 1.3, along) * smoothstep(0.0, 1.8, length - along)
+	# Broken bristles split the dry ends; deterministic texture, no gameplay RNG.
+	if t > 0.72 or t < 0.13:
+		var grain := sin(side * 3.2 + along * 0.32 + (1.1 if rising else 0.0))
+		coverage *= lerpf(0.15, 1.0, smoothstep(-0.4, 0.4, grain))
+	return coverage
+
+
+static func _bake_strike_seal() -> void:
+	var image := Image.create(52, 52, false, Image.FORMAT_RGBA8)
+	for y in range(52):
+		for x in range(52):
+			var point := Vector2(x + 0.5, y + 0.5)
+			var radius := point.distance_to(Vector2(26, 26))
+			var fill := clampf(22.0 - radius, 0.0, 1.0) * 0.10
+			var rim := clampf(1.0 - absf(radius - 21.0), 0.0, 1.0) * 0.22
+			var color := Color(RED, maxf(fill, rim))
+			var shadow_point := point - Vector2(0, 1)
+			var shadow := maxf(_strike_coverage(shadow_point, false), _strike_coverage(shadow_point, true))
+			color = color.blend(Color(GOLD, shadow * 0.72))
+			var ink := maxf(_strike_coverage(point, false), _strike_coverage(point, true))
+			image.set_pixel(x, y, color.blend(Color(INK, ink * 0.90)))
+	_assets["strike_seal"] = ImageTexture.create_from_image(image)
 
 
 static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
@@ -131,6 +196,7 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 	var boxes := {
 		"header": Rect2(8, 8, 720, 138), "title": Rect2(106, 27, 524, 50),
 		"floor_text": Rect2(566, 32, 140, 38), "body": Rect2(30, 84, 676, 48),
+		"title_wash": Rect2(156, 24, 424, 58), "body_wash": Rect2(106, 82, 524, 54),
 		"divider": Rect2(40, 145, 656, 1), "summary_brush": Rect2(26, 158, 230, 26),
 		"summary_title": Rect2(38, 158, 206, 26),
 		"gold_gained": Rect2(26, 192, 196, 92), "muhon_gained": Rect2(234, 192, 196, 92),
@@ -148,9 +214,15 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 	for key: String in ["mugong", "item_uses", "best_record", "chosik_uses"]:
 		var cell: Rect2 = boxes[key]
 		boxes[key + "_label"] = Rect2(cell.position + Vector2(12, 7), Vector2(cell.size.x - 24, 20))
-		boxes[key + "_empty"] = Rect2(cell.position + Vector2(14, 33), Vector2(cell.size.x - 28, 40))
+		# Symmetric label clearance keeps the empty copy at the actual cell center.
+		boxes[key + "_empty"] = Rect2(cell.position + Vector2(14, 29), cell.size - Vector2(28, 58))
 		boxes[key + "_badge"] = Rect2(cell.end - Vector2(48, cell.size.y - 6), Vector2(36, 20))
 	boxes["best_record_value"] = Rect2(42, 450, 302, 50)
+	var record_cell: Rect2 = boxes.best_record
+	boxes["best_record_landscape"] = Rect2(record_cell.position + Vector2(6, 34), Vector2(246, 118))
+	if not str(model.get("best_record", {}).get("boss_icon_id", "")).is_empty():
+		boxes["best_record_icon"] = Rect2(record_cell.position + Vector2(250, 30), Vector2(72, 72))
+		boxes["best_record_value"].size.x = 220
 	boxes["codex_discovery_line"] = Rect2(42, 510, 300, 22)
 	boxes["medal_text"] = Rect2(42, 535, 300, 20)
 	for index in range(mini(4, model.get("mugong", []).size())):
@@ -207,7 +279,7 @@ func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL)
 		label_rect.size.x -= 38
 		_cache_text(key + "_label", str(model.get(label_key, "")), label_rect, 14)
 		var empty_key := {"mugong": "empty_mugong_text", "item_uses": "empty_items_text", "best_record": "empty_record_text", "chosik_uses": "empty_chosik_text"}
-		_cache_text(key + "_empty", str(model.get(empty_key[key], "")), _layout[key + "_empty"], 14, true)
+		_cache_text(key + "_empty", str(model.get(empty_key[key], "")), _layout[key + "_empty"], 15, true, HORIZONTAL_ALIGNMENT_CENTER)
 		if key in ["item_uses", "chosik_uses"]:
 			var overflow := maxi(0, model.get(key, []).size() - (4 if key == "item_uses" else 8))
 			_cache_text(key + "_badge", "+%d" % overflow if overflow > 0 else "", _layout[key + "_badge"], 13)
@@ -273,7 +345,7 @@ func _count_times(value: int) -> String:
 	return Loc.text("tower_ascent.settlement.count_times", {"count": _pillar.format_gold_amount(value)})
 
 
-func _cache_text(key: String, value: String, rect: Rect2, size: int, wrap: bool = false) -> void:
+func _cache_text(key: String, value: String, rect: Rect2, size: int, wrap: bool = false, alignment: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	var fitted := size
 	var text := value
 	if wrap:
@@ -304,7 +376,8 @@ func _cache_text(key: String, value: String, rect: Rect2, size: int, wrap: bool 
 			lines[index] = line + ".."
 	var final_text := "\n".join(lines)
 	_texts[key] = {"text": final_text, "rect": rect, "size": fitted,
-		"height": _font.get_multiline_string_size(final_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).y, "ascent": _font.get_ascent(fitted)}
+		"height": _font.get_multiline_string_size(final_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).y,
+		"ascent": _font.get_ascent(fitted), "alignment": alignment}
 
 
 func _wrap(value: String, width: float, size: int) -> String:
@@ -334,7 +407,9 @@ func draw(canvas: CanvasItem) -> void:
 	canvas.draw_rect(_layout.inner, Color(GOLD, alpha), false, 1.5)
 	for corner: String in ["fret", "fret_tr", "fret_br", "fret_bl"]:
 		_texture(canvas, corner, _layout[corner], alpha)
-	_draw_landscape(canvas, _layout.header, Rect2(48, 48, 1756, 398), 0.38 * alpha, false)
+	_draw_landscape(canvas, _layout.header, HEADER_LANDSCAPE_SOURCE, 0.62 * alpha, false, 0.70)
+	_texture(canvas, "header_wash", _layout.title_wash, alpha)
+	_texture(canvas, "header_wash", _layout.body_wash, alpha)
 	canvas.draw_rect(_layout.divider, Color(GOLD, alpha))
 	_texture(canvas, "brush", _layout.summary_brush, alpha)
 	_text(canvas, "summary_title", Color("f5e7c8"), alpha)
@@ -352,12 +427,16 @@ func draw(canvas: CanvasItem) -> void:
 		elif key == "muhon_gained":
 			Muhon.draw_muhon_fallback(canvas, rect.get_center(), rect.size.x * 0.43, alpha, 0.0)
 		else:
-			_texture(canvas, "cross", rect, alpha)
+			_texture(canvas, "strike_seal", rect, alpha)
 		_text(canvas, key + "_value", INK, alpha)
 	_draw_mugong(canvas, alpha, reduced)
 	_draw_usage(canvas, alpha)
-	_draw_landscape(canvas, _layout.best_record.grow(-6), Rect2(48, 48, 590, 350), 0.25 * alpha, true)
-	_text(canvas, "best_record_value" if not str(_model.get("best_record", {}).get("text", "")).is_empty() else "best_record_empty", INK, alpha)
+	_draw_landscape(canvas, _layout.best_record_landscape, RECORD_LANDSCAPE_SOURCE, 0.50 * alpha, true, 0.52)
+	var boss_icon_drawn := _draw_best_record_icon(canvas, alpha)
+	if str(_model.get("best_record", {}).get("text", "")).is_empty():
+		_text(canvas, "best_record_empty", MUTED, alpha, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_text(canvas, "best_record_value", INK, alpha)
 	_text(canvas, "codex_discovery_line", MUTED, alpha)
 	_text(canvas, "medal_text", RED, alpha)
 	canvas.draw_rect(_layout.closing_left, Color(GOLD, alpha))
@@ -370,6 +449,7 @@ func draw(canvas: CanvasItem) -> void:
 	_text(canvas, "confirm_label", Color("f8e6b6"), 1.0, HORIZONTAL_ALIGNMENT_CENTER, button_label_rect.get_center() - _layout.confirm.get_center())
 	_last_draw_receipt = {"panel": _layout.panel, "inner": _layout.inner, "confirm_hit": _layout.confirm_hit,
 		"button": receipt, "asset_jobs": _boot_index, "assets_ready": _boot_done, "reduced": reduced,
+		"boss_icon_drawn": boss_icon_drawn, "boss_socket_drawn": boss_icon_drawn,
 		"elapsed": _elapsed, "numbers": _numbers.duplicate(), "mugong_count": _model.get("mugong", []).size()}
 
 
@@ -403,7 +483,7 @@ func _draw_usage(canvas: CanvasItem, alpha: float) -> void:
 	for key: String in ["item_uses", "chosik_uses"]:
 		var entries: Array = _model.get(key, [])
 		if entries.is_empty():
-			_text(canvas, key + "_empty", MUTED, alpha)
+			_text(canvas, key + "_empty", MUTED, alpha, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(canvas, key + "_badge", RED, alpha, HORIZONTAL_ALIGNMENT_RIGHT)
 		for index in range(mini(4 if key == "item_uses" else 8, entries.size())):
 			var entry: Dictionary = entries[index]
@@ -428,29 +508,42 @@ func _texture(canvas: CanvasItem, key: String, rect: Rect2, alpha: float) -> voi
 		canvas.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
 
 
-func _draw_landscape(canvas: CanvasItem, rect: Rect2, source: Rect2, alpha: float, fade_right: bool) -> void:
+func _draw_best_record_icon(canvas: CanvasItem, alpha: float) -> bool:
+	var id := str(_model.get("best_record", {}).get("boss_icon_id", ""))
+	var texture: Texture2D = _assets.get("boss:" + id)
+	if texture == null or not _layout.has("best_record_icon"):
+		return false
+	var rect: Rect2 = _layout.best_record_icon
+	canvas.draw_texture_rect(texture, rect.grow(-7), false, Color(1, 1, 1, alpha * 0.9))
+	_texture(canvas, "socket", rect, alpha * 0.9)
+	return true
+
+
+func _draw_landscape(canvas: CanvasItem, rect: Rect2, source: Rect2, alpha: float, fade_right: bool, plateau: float = 0.0) -> void:
 	var texture: Texture2D = _assets.get("landscape")
 	if texture == null:
 		return
-	for index in range(12):
-		var offset := float(index) / 12.0
+	for index in range(24):
+		var offset := float(index) / 24.0
 		var direction := Vector2(1, 0) if fade_right else Vector2(0, 1)
-		var span := Vector2(1.0 / 12, 1) if fade_right else Vector2(1, 1.0 / 12)
+		var span := Vector2(1.0 / 24, 1) if fade_right else Vector2(1, 1.0 / 24)
 		var target := Rect2(rect.position + rect.size * direction * offset, rect.size * span)
 		var region := Rect2(source.position + source.size * direction * offset, source.size * span)
-		canvas.draw_texture_rect_region(texture, target, region, Color(1, 1, 1, alpha * (1 - offset)))
+		var fade := 1.0 - smoothstep(plateau, 1.0, offset + 0.5 / 24.0)
+		canvas.draw_texture_rect_region(texture, target, region, Color(LANDSCAPE_TINT, alpha * fade))
 
 
-func _text(canvas: CanvasItem, key: String, color: Color, alpha: float, align: int = HORIZONTAL_ALIGNMENT_LEFT, offset: Vector2 = Vector2.ZERO) -> void:
+func _text(canvas: CanvasItem, key: String, color: Color, alpha: float, align: int = -1, offset: Vector2 = Vector2.ZERO) -> void:
 	var entry: Dictionary = _texts.get(key, {})
 	if entry.is_empty() or str(entry.text).is_empty():
 		return
 	var rect: Rect2 = entry.rect
+	var alignment: int = int(entry.get("alignment", HORIZONTAL_ALIGNMENT_LEFT)) if align < 0 else align
 	var baseline := rect.position + offset + Vector2(0, (rect.size.y - float(entry.height)) * 0.5 + float(entry.ascent))
-	canvas.draw_multiline_string(_font, baseline, entry.text, align, rect.size.x, entry.size, -1, Color(color, alpha))
+	canvas.draw_multiline_string(_font, baseline, entry.text, alignment, rect.size.x, entry.size, -1, Color(color, alpha))
 
 
 func get_debug_state() -> Dictionary:
 	return {"model": _model.duplicate(true), "layout": _layout.duplicate(true), "texts": _texts.duplicate(true),
 		"numbers": _numbers.duplicate(), "elapsed": _elapsed, "asset_jobs": _boot_index,
-		"assets_ready": _boot_done, "draw": _last_draw_receipt.duplicate(true)}
+		"assets_ready": _boot_done, "texture_load_count": _texture_load_count, "draw": _last_draw_receipt.duplicate(true)}

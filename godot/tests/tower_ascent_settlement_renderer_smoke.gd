@@ -70,11 +70,16 @@ func _run() -> void:
 	_expect(renderer.get_debug_state().draw.button.get("state", "") == "pressed", "unified press")
 	var resource_count := Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)
 	var boot_jobs: int = drawn.asset_jobs
+	var loads: int = drawn.texture_load_count
 	for _index in range(12):
 		surface.queue_redraw()
 		await process_frame
 	_expect(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT) == resource_count, "repeated draw creates no resources")
 	_expect(renderer.get_debug_state().asset_jobs == boot_jobs and drawn.assets_ready, "draw never enters boot/load jobs")
+	_expect(renderer.get_debug_state().texture_load_count == loads, "draw performs no settlement texture loads")
+	await _verify_polish(flow, surface, renderer)
+	flow._settlement_state = state
+	flow._renderer.prepare_settlement(model)
 	for locale: String in Language.SUPPORTED_LANGUAGES:
 		Language.set_test_locale_override(locale)
 		renderer.prepare(state.build_view_model())
@@ -104,6 +109,73 @@ func _run() -> void:
 	print("SETTLEMENT_RENDERER checks=%d failures=%s" % [_checks, JSON.stringify(_failed)])
 	if _failed.is_empty(): print("tower_ascent_settlement_renderer_smoke: ok")
 	quit(0 if _failed.is_empty() else 1)
+
+
+func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
+	var registry := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd").new()
+	var icon_count := 0
+	for floor_number in range(1, 9):
+		for slot: Dictionary in registry.get_floor_slots(floor_number):
+			var fixture := State.new()
+			fixture.open("defeat", "boss-icons", floor_number, {}, State.build_persistent_income({
+				"highest_floor": floor_number, "highest_floor_boss_id": slot.boss_id}, []))
+			var model := fixture.build_view_model()
+			var expected: String = registry.resolve_boss_icon_id_for_node({"boss_slot_id": slot.slot_id})
+			_expect(model.best_record.boss_icon_id is String and model.best_record.boss_icon_id == expected, "boss map identity: " + str(slot.boss_id))
+			_expect(Renderer._assets.get("boss:" + expected) is Texture2D, "boss map texture ready at boot: " + expected)
+			icon_count += 1
+	_expect(icon_count == 14, "all fourteen shipped boss icons prewarmed")
+	for id in ["akamu_rigo", "hongryun", "event:sanjeok", "unknown_boss", ""]:
+		var fixture := State.new()
+		fixture.open("defeat", "icon-draw", 7, {}, State.build_persistent_income({
+			"highest_floor": 7, "highest_floor_boss_id": id, "highest_floor_boss_name": "저장 이름"}, []))
+		var model := fixture.build_view_model()
+		var should_show: bool = id in ["akamu_rigo", "hongryun"]
+		_expect(not str(model.best_record.boss_icon_id).is_empty() if should_show else str(model.best_record.boss_icon_id).is_empty(), "only resolvable roster identity receives icon: " + id)
+		if id == "event:sanjeok" and OS.get_environment("TOWER_SETTLEMENT_POLISH_REVERSE") == "1":
+			# Counterproof: an event accidentally borrowing its reused podo portrait.
+			model.best_record.boss_icon_id = "podo"
+		flow._settlement_state = fixture
+		flow._renderer.prepare_settlement(model)
+		surface.queue_redraw()
+		await process_frame
+		await process_frame
+		var debug: Dictionary = renderer.get_debug_state()
+		_expect(debug.draw.boss_icon_drawn == should_show and debug.draw.boss_socket_drawn == should_show, "actual draw omits unknown/event socket: " + id)
+		if should_show:
+			var rect: Rect2 = debug.layout.best_record_icon
+			_expect(rect.size == Vector2(72, 72) and debug.layout.best_record.encloses(rect), "boss icon inside record cell")
+			_expect(not rect.intersects(debug.layout.best_record_value) and not rect.intersects(debug.layout.codex_discovery_line), "boss portrait leaves record copy and discovery clear")
+	var missing := State.new()
+	missing.open("defeat", "missing-texture", 7, {}, State.build_persistent_income({"highest_floor": 7, "highest_floor_boss_id": "akamu_rigo"}, []))
+	var saved_texture: Texture2D = Renderer._assets["boss:akamu_rigo"]
+	Renderer._assets["boss:akamu_rigo"] = null
+	flow._settlement_state = missing
+	flow._renderer.prepare_settlement(missing.build_view_model())
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(not renderer.get_debug_state().draw.boss_socket_drawn, "missing cached icon draws no empty socket")
+	Renderer._assets["boss:akamu_rigo"] = saved_texture
+	var empty := State.new()
+	empty.open("defeat", "centered-empty", 1, {}, State.build_persistent_income({"highest_floor": 0}, []))
+	flow._settlement_state = empty
+	flow._renderer.prepare_settlement(empty.build_view_model())
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	var debug: Dictionary = renderer.get_debug_state()
+	for key in ["mugong", "item_uses", "chosik_uses", "best_record"]:
+		var entry: Dictionary = debug.texts[key + "_empty"]
+		_expect(entry.rect.get_center().distance_to(debug.layout[key].get_center()) <= 2.0, "empty rect centered in cell: " + key)
+		_expect(entry.alignment == HORIZONTAL_ALIGNMENT_CENTER and entry.size == 15, "empty centered 15px copy: " + key)
+		_expect(entry.rect.position.y >= debug.layout[key + "_label"].end.y, "empty copy clears label: " + key)
+	_verify_text_bounds(debug)
+	var seal: Image = Renderer._assets.strike_seal.get_image()
+	var wash: Image = Renderer._assets.header_wash.get_image()
+	_expect(seal.get_size() == Vector2i(52, 52) and Renderer._assets.strike_seal != Renderer._assets.cross, "strike seal is a separate 52px boot fragment")
+	_expect(seal.get_pixel(0, 0).a == 0.0 and seal.get_pixel(26, 4).a > 0.0, "strike seal has circular vermilion rim and transparent corners")
+	_expect(wash.get_pixel(0, 20).a == 0.0 and wash.get_pixel(255, 20).a == 0.0 and wash.get_pixel(128, 20).a > 0.0, "header wash fades at both ends")
 
 
 func _verify_layout(layout: Dictionary) -> void:
