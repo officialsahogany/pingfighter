@@ -1,12 +1,16 @@
 param(
     [switch]$Sanjeok,
     [switch]$EncounterCombat,
+    [switch]$SanjeokSkill,
+    [switch]$SanjeokMap,
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 $ErrorActionPreference = "Stop"
 if ($Sanjeok -and $EncounterCombat) { throw 'Select one Tower visual QA scenario per run' }
+if ($SanjeokSkill -and -not $EncounterCombat) { throw 'SanjeokSkill requires EncounterCombat' }
+if ($SanjeokMap -and -not $EncounterCombat) { throw 'SanjeokMap requires EncounterCombat' }
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
@@ -37,6 +41,8 @@ try {
     $previousErrorActionPreference = $ErrorActionPreference
     $qaArguments = ""
     if ($EncounterCombat) { $qaArguments = " --verbose -- --encounter-combat" }
+    if ($SanjeokSkill) { $qaArguments += " --sanjeok-skill" }
+    if ($SanjeokMap) { $qaArguments += " --sanjeok-map" }
     if ($Sanjeok) { $qaArguments = " -- --sanjeok" }
     $ErrorActionPreference = "Continue"
     try {
@@ -90,7 +96,7 @@ try {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
     if ($Sanjeok) {
-        $sanjeokMarker = "tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=4"
+        $sanjeokMarker = "tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=8"
         if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($sanjeokMarker) -or -not $outputText.Contains("tower_sanjeok_visual: ok")) {
             Write-Host "Tower sanjeok visual QA log preserved for triage: $logPath"
             throw "Tower sanjeok visual QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"
@@ -99,7 +105,13 @@ try {
         return
     }
     if ($EncounterCombat) {
-        $encounterMarker = "tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 podo_draw=1 scoreboard_name=1 restored_name=1"
+        $encounterMarker = "tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 sanjeok_states=7 scoreboard_name=1 restored_name=1 runtime_cells=64 restored_art=1"
+        if ($SanjeokMap -and (-not $outputText.Contains('sanjeok_stockade_map_visual: ok sizes=1440x900,2020x1246 layers=3 missing_layer_reverse=1 restored=1') -or -not $outputText.Contains('sanjeok_stockade_map_visual: border_pixels=1'))) {
+            throw "Sanjeok map visual QA missing production marker; log: $logPath"
+        }
+        if ($SanjeokSkill -and (-not $outputText.Contains('sanjeok_club_strike_visual: ok size=1440x900 production_ball=1 windup=1 vertical=1 boost=1.5 guard_restore=1 hud_only_sanjeok=1') -or -not $outputText.Contains('sanjeok_club_strike_visual: reentry_cooldown=1'))) {
+            throw "Sanjeok skill visual QA missing production marker; log: $logPath"
+        }
         if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($encounterMarker) -or -not $outputText.Contains("tower_event_encounter_visual: ok")) {
             Write-Host "Tower encounter visual QA log preserved for triage: $logPath"
             throw "Tower encounter visual QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"

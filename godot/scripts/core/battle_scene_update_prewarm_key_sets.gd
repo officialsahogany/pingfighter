@@ -158,6 +158,7 @@ const STAGE1_RUNTIME_PREWARM_KEYS := [
 	"stage1_pododaejang_patrol_guards_skill_state",
 	"stage1_pododaejang_arrest_rope_skill_state",
 	"stage1_pododaejang_boss_skill_cooldown_state",
+	"tower_sanjeok_combat_state",
 	"stage1_balloon_event",
 ]
 const STAGE2_RUNTIME_PREWARM_KEYS := [

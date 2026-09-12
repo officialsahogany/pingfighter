@@ -1,12 +1,14 @@
 extends RefCounted
 
-# Approved FB24-C stills. Prewarm owns I/O; render only reads this cache.
+# Anime dialogue stills. Prewarm owns I/O; render only reads this cache.
 const POSE_PATHS := {
-	"closed_sleeve": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_imagegen_v1.png",
-	"shadow": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_imagegen_v1.png",
-	"sleeve_raised": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_sleeve_raised_imagegen_v1.png",
+	"closed_sleeve": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_55head_upperbody_imagegen_v3.png",
+	"shadow": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_55head_upperbody_imagegen_v3.png",
+	"sleeve_raised": "res://assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_sleeve_raised_55head_upperbody_imagegen_v3.png",
 }
-const PORTRAIT_SIZE := Vector2i(440, 708)
+# 5.5-head character proportions, cropped to the waist. Three RGBA stills:
+# 8.4375 MiB total, no mipmaps or runtime image processing.
+const PORTRAIT_SIZE := Vector2i(768, 960)
 var _textures: Dictionary = {}
 var _next_pose := 0
 

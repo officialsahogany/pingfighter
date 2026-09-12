@@ -92,6 +92,7 @@ class CaptureCanvas:
 	var renderer: Object
 	var flow: Object
 	var draw_completed := false
+	var capture_size := VIEW_SIZE
 
 	func _init(renderer_value: Object, flow_value: Object) -> void:
 		renderer = renderer_value
@@ -101,7 +102,7 @@ class CaptureCanvas:
 		renderer.draw_fullscreen_surface(
 			self,
 			flow,
-			Rect2(Vector2.ZERO, Vector2(VIEW_SIZE))
+			Rect2(Vector2.ZERO, Vector2(capture_size))
 		)
 		draw_completed = true
 
@@ -271,6 +272,13 @@ func _capture_sanjeok() -> void:
 			if (dialogue.get("nameplate_rect", Rect2()) as Rect2).has_area():
 				_fail("sanjeok monologue must hide the nameplate")
 			_verify_dialogue_text_color(captured, dialogue, TowerAscentFlowRenderer.SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR, "sanjeok_monologue")
+		if index == 2:
+			var portrait: Rect2 = presentation.get("portrait_rect", Rect2())
+			var panel: Rect2 = presentation.rpg_dialogue.dialogue_box_rect
+			if not portrait.intersects(panel) or (presentation.nameplate_rect as Rect2).has_area():
+				_fail("Sanjeok must join the shared dialogue with no separate nameplate")
+			await _capture("sanjeok_revealed_2020x1246.png", "", Vector2i(2020, 1246))
+			await _capture("sanjeok_revealed_2856x2151.png", "", Vector2i(2856, 2151))
 		_advance_visual_line("sanjeok_intro_%d" % index)
 	if images[0] != null and images[2] != null:
 		var changed := _count_changed_pixels(images[0], images[2], Rect2(44, 120, 216, 308), 0.04)
@@ -302,14 +310,30 @@ func _capture_sanjeok() -> void:
 		var changed := _count_changed_pixels(before, spend, Rect2(260, 340, 240, 170), 0.08)
 		if changed < 80: _fail("sanjeok committed currency cue did not draw")
 		print("tower_sanjeok_visual: currency_spend_changed_pixels=%d gold=%d" % [changed, int(run.export_economy().gold)])
+	_scripted_node.reset()
+	snapshot = _scripted_node.begin_visit("sanjeok", NODE_ID, 90213)
+	_modal_state.open(NODE_ID, "scripted_event", run.export_economy(), _scripted_node.build_actions(NODE_ID))
+	_modal_state.configure_scripted_event_presentation(snapshot)
+	for _index in range(4):
+		_modal_state.advance_scripted_event_typing(20.0)
+		_modal_state.advance_scripted_event_dialogue()
+	await _capture("sanjeok_decision.png")
+	var fight: Dictionary = _scripted_node.execute_action("scripted_event:sanjeok:fight", "sanjeok-visual-fight", NODE_ID, run, {})
+	_modal_state.set_actions(_scripted_node.build_actions(NODE_ID))
+	_modal_state.begin_scripted_event_action_result(fight, _scripted_node.get_modal_snapshot(NODE_ID))
+	_modal_state.advance_scripted_event_typing(20.0)
+	var threat := _presentation(_modal_state.build_view_model(Vector2(VIEW_SIZE)))
+	if str(threat.get("portrait_pose", "")) != "sleeve_raised":
+		_fail("production fight reply must select the matching raised-sleeve artwork")
+	await _capture("sanjeok_threat.png")
 	_finish_sanjeok()
 
 
 func _finish_sanjeok() -> void:
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
-		print("tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=4")
-		print("tower_sanjeok_visual: captures=sanjeok_shadow.png,sanjeok_monologue.png,sanjeok_revealed.png,sanjeok_pay_currency.png")
+		print("tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=8")
+		print("tower_sanjeok_visual: captures=sanjeok_shadow.png,sanjeok_monologue.png,sanjeok_revealed.png,sanjeok_pay_currency.png,sanjeok_decision.png,sanjeok_threat.png,sanjeok_revealed_2020x1246.png,sanjeok_revealed_2856x2151.png")
 		print("tower_sanjeok_visual: ok")
 		quit(0)
 	else:
@@ -534,12 +558,13 @@ func _advance_visual_line(scope: String) -> void:
 		_fail("%s did not advance exactly one fully revealed line" % scope)
 
 
-func _capture(file_name: String, currency_kind: String = "") -> Image:
+func _capture(file_name: String, currency_kind: String = "", capture_size: Vector2i = VIEW_SIZE) -> Image:
 	var viewport := SubViewport.new()
-	viewport.size = VIEW_SIZE
+	viewport.size = capture_size
 	viewport.transparent_bg = false
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var canvas := CaptureCanvas.new(_renderer, _flow)
+	canvas.capture_size = capture_size
 	get_root().add_child(viewport)
 	viewport.add_child(canvas)
 	if not currency_kind.is_empty():
@@ -734,9 +759,19 @@ class EncounterActorProbe:
 	var texture_path := ""
 	var draw_state: Dictionary = {}
 	var suppress := false
+	var forced_state := ""
+	var forced_frame := 0
 	func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 		if suppress:
 			return
+		if not forced_state.is_empty():
+			context = context.duplicate()
+			for flag in ["boss_defeat_active", "boss_victory_active", "boss_whip_post_stun_active", "active_item_boss_stun_active", "boss_dash_active", "boss_hit_active", "boss_is_walking", "boss_patrol_guards_summon_active", "boss_arrest_rope_active", "stage1_pododaejang_arrest_rope_active"]:
+				context[flag] = false
+			var states := {"walk": "boss_is_walking", "attack": "boss_hit_active", "dash": "boss_dash_active", "stun": "active_item_boss_stun_active", "victory": "boss_victory_active", "defeat": "boss_defeat_active"}
+			if states.has(forced_state): context[states[forced_state]] = true
+			for frame_key in ["boss_sprite_frame", "boss_idle_frame", "boss_hit_frame", "boss_dash_frame", "active_item_boss_stun_frame", "boss_result_frame"]:
+				context[frame_key] = forced_frame
 		var selection: Dictionary = _select_sheet(context)
 		var texture: Variant = selection.get("texture")
 		draw_state = {"visible": context.get("paddle_hologram_should_draw"), "hologram": context.get("paddle_hologram_active"), "progress": context.get("paddle_hologram_progress"), "pos": context.get("boss_pos"), "size": context.get("boss_sprite_draw_size")}
@@ -823,15 +858,33 @@ func _capture_encounter_combat() -> void:
 	var changed := 0
 	if battle_image != null and absent_image != null:
 		changed = _count_changed_pixels(battle_image, absent_image, Rect2(260, 0, 240, 160), 0.04)
-	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("podo"):
-		_fail("actual podo sprite draw failed: calls=%d pixels=%d texture=%s state=%s" % [actor_probe.calls, changed, actor_probe.texture_path, str(actor_probe.draw_state)])
+	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("sanjeok_boss_"):
+		_fail("actual sanjeok sprite draw failed: calls=%d pixels=%d texture=%s state=%s" % [actor_probe.calls, changed, actor_probe.texture_path, str(actor_probe.draw_state)])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR.path_join("sanjeok_cells")))
+	var cells_captured := 0
+	for state in ["idle", "walk", "attack", "dash", "stun", "victory", "defeat"]:
+		actor_probe.forced_state = state
+		actor_probe.forced_frame = 3 if state == "attack" else 5
+		await _encounter_capture(main, "sanjeok_combat_%s.png" % state)
+		if not actor_probe.texture_path.contains("sanjeok_boss_%s_" % state):
+			_fail("production Sanjeok state capture selected wrong texture: %s %s" % [state, actor_probe.texture_path])
+		for frame_index in range(16 if state == "walk" else 8):
+			actor_probe.forced_frame = frame_index
+			var cell_image := await _encounter_capture(main, "sanjeok_cells/%s_%02d.png" % [state, frame_index])
+			if cell_image != null:
+				cells_captured += 1
+	actor_probe.forced_state = ""
+	if cells_captured != 64:
+		_fail("Sanjeok runtime cell capture count: %d" % cells_captured)
 	var scoreboard: Object = registry.get_instance("scoreboard_state")
 	scoreboard.start(2, 1, false, "player", 7)
 	scoreboard.set("timer", 0.7)
 	await _encounter_capture(main, "sanjeok_scoreboard.png")
 	if header_probe.calls == 0 or header_probe.name != "산적":
 		_fail("production scoreboard header did not draw the encounter name")
-	print("tower_event_encounter_visual: podo_draw_calls=%d actor_removed_changed_pixels=%d texture=%s header_draw_calls=%d header_name=%s name_rect=%s" % [actor_probe.calls, changed, actor_probe.texture_path, header_probe.calls, header_probe.name, str(header_probe.name_rect)])
+	print("tower_event_encounter_visual: sanjeok_draw_calls=%d actor_removed_changed_pixels=%d texture=%s header_draw_calls=%d header_name=%s name_rect=%s" % [actor_probe.calls, changed, actor_probe.texture_path, header_probe.calls, header_probe.name, str(header_probe.name_rect)])
+	if "--sanjeok-skill" in OS.get_cmdline_user_args():
+		registry.get_cached_instance("tower_sanjeok_combat_state").set("cooldown_remaining_frames", 1234.0)
 	var snapshot: Dictionary = flow.export_persistable_snapshot()
 	scoreboard.reset()
 	main.set_process(true)
@@ -846,10 +899,20 @@ func _capture_encounter_combat() -> void:
 	await _encounter_capture(main, "sanjeok_restored_scoreboard.png")
 	if header_probe.name != "산적":
 		_fail("restored live scoreboard lost encounter name")
+	if not actor_probe.texture_path.contains("sanjeok_boss_"):
+		_fail("restored live encounter lost Sanjeok art")
+	if "--sanjeok-skill" in OS.get_cmdline_user_args():
+		scoreboard.reset()
+		if not is_equal_approx(float(registry.get_cached_instance("tower_sanjeok_combat_state").get("cooldown_remaining_frames")), 1800.0):
+			_fail("event reentry must start its fresh combat cooldown")
+		await _capture_sanjeok_skill(main, registry)
+	if "--sanjeok-map" in OS.get_cmdline_user_args():
+		scoreboard.reset()
+		await _capture_sanjeok_map(main, registry)
 	flags.debug_clear_vertical_slice_override()
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
-		print("tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 podo_draw=1 scoreboard_name=1 restored_name=1")
+		print("tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 sanjeok_states=7 scoreboard_name=1 restored_name=1 runtime_cells=64 restored_art=1")
 		print("tower_event_encounter_visual: captures=sanjeok_battle.png,sanjeok_scoreboard.png,sanjeok_restored_scoreboard.png")
 		print("tower_event_encounter_visual: ok")
 	else:
@@ -923,18 +986,140 @@ func _encounter_freeze(main: Node2D) -> void:
 	main.set_physics_process(false)
 
 
-func _encounter_capture(main: Node2D, file_name: String) -> Image:
+func _encounter_capture(main: Node2D, file_name: String, expected_size: Vector2i = VIEW_SIZE) -> Image:
 	for frame in range(4):
 		main.queue_redraw()
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var capture := root.get_texture().get_image()
-	if capture == null or capture.get_size() != VIEW_SIZE:
-		_fail("encounter capture must be 760x750")
+	if capture == null or capture.get_size() != expected_size:
+		_fail("encounter capture size mismatch: %s" % str(expected_size))
 		return null
 	if capture.save_png(ProjectSettings.globalize_path(OUTPUT_DIR.path_join(file_name))) != OK:
 		_fail("could not save encounter capture")
 	return capture
+
+
+func _capture_sanjeok_map(main: Node2D, registry: Object) -> void:
+	var art := preload("res://scripts/tower_ascent/tower_sanjeok_map_art.gd")
+	_encounter_freeze(main)
+	main.set("ball_pos", Vector2(380, 410))
+	main.set("ball_active", true)
+	var textures: Dictionary = main.get("battle_textures")
+	if not art.ready(textures):
+		_fail("real encounter transition did not prewarm every map layer")
+		return
+	var large: Image
+	for size in [Vector2i(1440, 900), Vector2i(2020, 1246)]:
+		root.size = size
+		DisplayServer.window_set_size(size)
+		# Let retained HUD placements settle after the window resize.
+		for settle in range(36):
+			main.queue_redraw()
+			await process_frame
+		large = await _encounter_capture(main, "sanjeok_map_%dx%d.png" % [size.x, size.y], size)
+	var saved_border: Variant = textures["sanjeok_map_border_texture"]
+	var clear_image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	clear_image.fill(Color.TRANSPARENT)
+	textures["sanjeok_map_border_texture"] = ImageTexture.create_from_image(clear_image)
+	var no_border := await _encounter_capture(main, "sanjeok_map_border_removed_reverse.png", Vector2i(2020, 1246))
+	textures["sanjeok_map_border_texture"] = saved_border
+	var border_changed := _map_changed_samples(large, no_border)
+	if border_changed < 400: _fail("dedicated timber border is not visible in the production retained pass")
+	var saved: Variant = textures["sanjeok_map_outer_texture"]
+	textures.erase("sanjeok_map_outer_texture")
+	var fallback := await _encounter_capture(main, "sanjeok_map_missing_layer_reverse.png", Vector2i(2020, 1246))
+	textures["sanjeok_map_outer_texture"] = saved
+	await _encounter_capture(main, "sanjeok_map_restored.png", Vector2i(2020, 1246))
+	var changed := _map_changed_samples(large, fallback)
+	if changed < 5000: _fail("missing map layer did not change production center and pillars")
+	print("sanjeok_stockade_map_visual: reverse_changed_samples=%d border_changed_samples=%d" % [changed, border_changed])
+	if _failures.is_empty():
+		print("sanjeok_stockade_map_visual: ok sizes=1440x900,2020x1246 layers=3 missing_layer_reverse=1 restored=1")
+		print("sanjeok_stockade_map_visual: border_pixels=1")
+	main.set("ball_active", false)
+	registry.get_cached_instance("tower_sanjeok_combat_state").reset_round()
+
+
+func _map_changed_samples(before: Image, after: Image) -> int:
+	var changed := 0
+	if before == null or after == null or before.get_size() != after.get_size(): return 0
+	for y in range(0, before.get_height(), 8):
+		for x in range(0, before.get_width(), 8):
+			var a := before.get_pixel(x, y)
+			var b := after.get_pixel(x, y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.1: changed += 1
+	return changed
+
+
+func _capture_sanjeok_skill(main: Node2D, registry: Object) -> void:
+	var skill_size := Vector2i(1440, 900)
+	root.size = skill_size
+	DisplayServer.window_set_size(skill_size)
+	var sanjeok: Object = registry.get_cached_instance("tower_sanjeok_combat_state")
+	if sanjeok == null:
+		_fail("Sanjeok skill owner was not prewarmed")
+		return
+	var update_driver: Object = registry.get_instance("battle_scene_update_driver")
+	var callbacks: Dictionary = update_driver.get("_callbacks").build_frame_callbacks(main, registry)
+	main.set("ball_active", true)
+	main.set("ball_pos", Vector2(385, 450))
+	main.set("ball_vel", Vector2(0, -20))
+	main.set("ball_impact_boost", 1.0)
+	main.set("ball_boost_decay_rate", 1.0)
+	main.set("ball_min_boost", 1.0)
+	main.set("boss_collision_cooldown", 0.0)
+	main.set("player_collision_cooldown", 0.0)
+	sanjeok.set("cooldown_remaining_frames", 0.0)
+	callbacks["update_effects"].call(1.0 / 60.0)
+	if not bool(sanjeok.get("preparing")):
+		_fail("live approaching ball did not arm windup")
+	await _encounter_capture(main, "sanjeok_skill_windup.png", skill_size)
+	var trace: Array[Dictionary] = []
+	var strike_seen := false
+	var guard_seen := false
+	var original_speed := 0.0
+	var strike_speed := 0.0
+	for tick in range(150):
+		callbacks["update_ball"].call(1.0 / 60.0)
+		callbacks["update_effects"].call(1.0 / 60.0)
+		var velocity: Vector2 = main.get("ball_vel")
+		var position: Vector2 = main.get("ball_pos")
+		var effective_speed := velocity.length() * float(main.get("ball_impact_boost"))
+		trace.append({"tick": tick, "x": position.x, "y": position.y, "vx": velocity.x, "vy": velocity.y, "speed": effective_speed})
+		if not strike_seen and float(sanjeok.get("restore_speed")) > 0.0:
+			strike_seen = true
+			original_speed = float(sanjeok.get("restore_speed"))
+			strike_speed = effective_speed
+			if not is_zero_approx(velocity.x) or not is_equal_approx(effective_speed, original_speed * 1.5):
+				_fail("live strike must be vertical and exactly 1.5x: %s" % str(trace.back()))
+			await _encounter_capture(main, "sanjeok_skill_impact.png", skill_size)
+		elif strike_seen and velocity.y < 0.0 and float(sanjeok.get("restore_speed")) == 0.0:
+			guard_seen = true
+			if not is_equal_approx(effective_speed, original_speed):
+				_fail("live guard restore mismatch: %f != %f" % [effective_speed, original_speed])
+			await _encounter_capture(main, "sanjeok_skill_guard.png", skill_size)
+			break
+		if strike_seen and velocity.y > 0.0 and not is_equal_approx(effective_speed, strike_speed):
+			_fail("strike speed changed before player defense")
+		main.queue_redraw()
+		await process_frame
+	if not strike_seen or not guard_seen:
+		_fail("live strike/guard route missing: strike=%s guard=%s" % [strike_seen, guard_seen])
+	var hud: Dictionary = sanjeok.get_hud_context()
+	var entries: Array = hud.get("sanjeok_boss_skill_hud_skills", [])
+	if entries.size() != 1 or str(entries[0].get("id", "")) != "sanjeok_club_strike":
+		_fail("Sanjeok HUD must contain only its dedicated skill")
+	var trace_file := FileAccess.open(OUTPUT_DIR.path_join("sanjeok_skill_trace.json"), FileAccess.WRITE)
+	if trace_file != null:
+		trace_file.store_string(JSON.stringify({"original_speed": original_speed, "strike_speed": strike_speed, "guard_seen": guard_seen, "frames": trace}, "  "))
+		trace_file.close()
+	print("sanjeok_club_strike_visual: original=%f strike=%f guard=%s frames=%d" % [original_speed, strike_speed, guard_seen, trace.size()])
+	if _failures.is_empty():
+		print("sanjeok_club_strike_visual: ok size=1440x900 production_ball=1 windup=1 vertical=1 boost=1.5 guard_restore=1 hud_only_sanjeok=1")
+		print("sanjeok_club_strike_visual: reentry_cooldown=1")
+	main.set("ball_active", false)
+	sanjeok.reset_round()
 
 
 func _finish() -> void:

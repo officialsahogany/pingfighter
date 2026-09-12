@@ -138,6 +138,11 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 		canvas.draw_texture_rect(background_texture, Rect2(0.0, 0.0, width, height), false)
 	else:
 		_draw_actual_stage1_center_background(canvas, width, height, quality_scale)
+	if bool(context.get("sanjeok_map_active", false)):
+		# The authored dirt floor supplies its own lighting. Keep contact feedback;
+		# palace flooring, electric lines and the dancheong border belong to Stage 1.
+		_draw_stage1_wall_contact_flash(canvas, context, width, height, _shake_offset, quality_scale)
+		return
 	_draw_stage1_floor_vignette(canvas, context, width, height, quality_scale)
 	_draw_stage1_depth_layers(canvas, context, width, height, quality_scale)
 	_draw_stage1_mood_grade(canvas, width, height, quality_scale)

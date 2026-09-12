@@ -508,6 +508,19 @@ func _test_boss_once() -> void:
 		var data := Owners.capture(_owner, _registry, stage, "smasher")
 		_expect(Owners.validate(data), "complete logical boss manifest stage " + str(stage))
 		if data.is_empty(): continue
+		if stage == 1:
+			_expect(not data.state.has(Owners.RETIRED_SANJEOK_OWNER), "new checkpoint omits retired Sanjeok field")
+			var retired := data.duplicate(true)
+			retired.state[Owners.RETIRED_SANJEOK_OWNER] = {"cooldown_remaining_frames": 1234.0}
+			_expect(Owners.validate(retired), "live-session Sanjeok field remains readable")
+			_expect(Owners.restore(retired, _owner, _registry), "retired Sanjeok owner is not required for restore")
+			retired.state[Owners.RETIRED_SANJEOK_OWNER].cooldown_remaining_frames = -1.0
+			_expect(not Owners.validate(retired), "invalid retired cooldown rejected")
+			retired.state[Owners.RETIRED_SANJEOK_OWNER] = {"unknown_field": 0.0}
+			_expect(not Owners.validate(retired), "unknown retired fields rejected")
+			retired.state[Owners.RETIRED_SANJEOK_OWNER] = {"cooldown_remaining_frames": 1234.0}
+			retired.state["unknown_owner"] = {}
+			_expect(not Owners.validate(retired), "unknown owner remains rejected")
 		for path: String in Owners.STAGES[stage]:
 			var target := Owners.resolve(path, _owner, _registry)
 			for field: String in str(Owners.STAGES[stage][path]).split(" "):

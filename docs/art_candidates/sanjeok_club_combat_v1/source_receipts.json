@@ -1,0 +1,167 @@
+{
+  "credits_used": 75,
+  "remaining": 5,
+  "windup": {
+    "id": "cmtxuduuq0008qdmsaja1yixc",
+    "prompt": "Exact same bandit, face, body proportions, tiger mantle and CEL art as reference. Create ONE anticipatory full-body combat pose: hips twisted slightly, knees braced, BOTH HANDS close together gripping the SMALL NARROW HANDLE at ONE END of the SAME giant WOODEN CLUB. Raise this single club diagonally back above his right shoulder like preparing a massive baseball swing. It has ONE BIG THICK blunt striking head at the FAR END, and ONE SMALL narrow handle end held in both hands. NOT a double-ended staff, NO second large head, NO second weapon, NO loose objects. Preserve length, log grain, rope band and club head thickness. Fierce face still visible, both arms anatomically correct. Small entire figure and full weapon inside the middle 60% of square white canvas, wide margins, feet at reference ground baseline, fixed front camera, no shadow or text."
+  },
+  "attack_v4_request": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Two hand club strike v4",
+        "first_frame_pose_id": "cmtxuduuq0008qdmsaja1yixc",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "From this raised two-handed stance, swing the club forcefully DOWN AND ACROSS toward the viewer's left in ONE heavy strike. Both hands stay together at the short narrow handle end. Club has ONE thick striking head and ONE thin handle, NEVER two thick heads. Twist waist, bend knees, follow through low left, hold. Keep exact same rigid wooden weapon, bandit and proportions. Full-body fixed camera, no zoom or travel, wide white margins, no effects or text."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "turbo",
+    "durationSec": 2,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "attack_v4_job": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "status": "queued",
+    "queuedAt": "2026-09-12T03:46:20.095Z",
+    "workflows": [
+      {
+        "jobId": "wf_d981f77b-9b58-47ea-94ae-ce1231326717",
+        "kind": "custom",
+        "videoId": "cmtxuf5kv00072a8padg0j5wk"
+      }
+    ],
+    "message": "Queued 1 workflow(s) for spritesheet generation.",
+    "usage": {
+      "creditsUsed": 5,
+      "creditsRemaining": 5
+    }
+  },
+  "sheets": [
+    {
+      "name": "attack_safe",
+      "id": "cmtxub8zp0009kyqnauh5hkqk",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu8zbc000mv2ovjmo5sj1p",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:15.014Z"
+    },
+    {
+      "name": "walk_safe",
+      "id": "cmtxubzvz000rv1y541vm9p46",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu91hh000rdh05b5fds11w",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:49.871Z"
+    },
+    {
+      "name": "idle_safe",
+      "id": "cmtxub8d3000dv1y5gj24pxp1",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu91mt0013dh054b9mxzlg",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:14.200Z"
+    },
+    {
+      "name": "dash_safe",
+      "id": "cmtxuc1oj000dkyqn6307iebx",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu91is000tdh050celwdip",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:52.195Z"
+    },
+    {
+      "name": "stun_safe",
+      "id": "cmtxubprp000nv1y5l3xrerqm",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu91ka000xdh05aa9gglci",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:36.757Z"
+    },
+    {
+      "name": "victory_safe",
+      "id": "cmtxuamxw0001kyqn8f257782",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu915k000ldh05epuvt84h",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:42:46.436Z"
+    },
+    {
+      "name": "defeat_safe",
+      "id": "cmtxubgtc000hv1y5j69a1vtf",
+      "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+      "kind": "custom",
+      "direction": "right",
+      "version": 1,
+      "status": "succeeded",
+      "isSelected": true,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 25,
+      "columns": 5,
+      "sourceVideoId": "cmtxu914d000jdh0571qe08o2",
+      "errorText": null,
+      "createdAt": "2026-09-12T03:43:25.152Z"
+    }
+  ]
+}

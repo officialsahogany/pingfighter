@@ -99,6 +99,9 @@ func reset_actor_round_state(deps: Dictionary) -> void:
 		gaksital_cooldown_state.reset_round()
 
 	var pododaejang_patrol_guards_state = deps.get("stage1_pododaejang_patrol_guards_skill_state", null)
+	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
+	if sanjeok != null:
+		sanjeok.reset_round()
 	if pododaejang_patrol_guards_state != null and pododaejang_patrol_guards_state.has_method("reset_round"):
 		pododaejang_patrol_guards_state.reset_round()
 

@@ -1,0 +1,30 @@
+﻿Tower scripted-event Vulkan visual QA proceeding while this project is running interactively (PID 59592) because this w
+rapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drop
+s.
+Tower visual QA priority verified: BelowNormal
+Tower visual QA Godot priority verified: BelowNormal samples=35
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+tower_sanjeok_visual: approved_shadow_pixels=51565
+tower_sanjeok_visual: approved_shadow_pixels=51565
+tower_scripted_event_visual_qa: sanjeok_monologue_text_color_pixels=4169
+tower_sanjeok_visual: reveal_changed_pixels=51308
+tower_sanjeok_visual: kind_removed_procedural_reverse_pixels=52549
+tower_sanjeok_visual: currency_spend_changed_pixels=2159 gold=0
+ERROR: production fight reply must select the matching raised-sleeve artwork
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _finish_sanjeok (res://tools/tower_scripted_event_visual_qa.gd:340)
+       [1] _capture_sanjeok (res://tools/tower_scripted_event_visual_qa.gd:329)
+       [2] _capture (res://tools/tower_scripted_event_visual_qa.gd:596)
+
+Tower sanjeok visual QA log preserved for triage: D:\main\bosspong\godot\.godot\codex_logs\tower_scripted_event_visual_
+qa_43644_20260911172845815.log
+Tower sanjeok visual QA failed: exit=1 serious_errors=1
+At D:\main\bosspong\godot\tools\run_tower_scripted_event_visual_qa.ps1:96 char:13
++             throw "Tower sanjeok visual QA failed: exit=$exitCode ser ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Tower sanjeok v...erious_errors=1:String) [], RuntimeException
+    + FullyQualifiedErrorId : Tower sanjeok visual QA failed: exit=1 serious_errors=1
+ 

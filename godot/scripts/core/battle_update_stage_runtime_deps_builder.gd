@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
+
 
 func build_deps(
 	registry: Object,
@@ -26,7 +28,7 @@ func build_deps(
 		_append_stage6_deps(deps, registry, true)
 		_append_stage7_deps(deps, registry, true)
 	else:
-		_append_current_stage_deps(deps, registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant))
+		_append_current_stage_deps(deps, registry, current_stage, SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant)))
 	return deps
 
 
@@ -59,6 +61,8 @@ func _append_stage1_deps(
 	peek_only: bool = false,
 	stage1_boss_variant: String = "dalji"
 ) -> void:
+	if peek_only or stage1_boss_variant == "sanjeok":
+		deps["tower_sanjeok_combat_state"] = _lookup_instance(registry, "tower_sanjeok_combat_state", peek_only)
 	if peek_only or stage1_boss_variant == "dalji":
 		deps["stage1_dalji_whip_skill_state"] = _lookup_instance(registry, "stage1_dalji_whip_skill_state", peek_only)
 		deps["stage1_dalji_spinning_top_skill_state"] = _lookup_instance(registry, "stage1_dalji_spinning_top_skill_state", peek_only)
@@ -138,6 +142,7 @@ func _get_instance(registry: Object, key: String) -> Object:
 
 func _normalize_stage1_boss_variant(value: Variant) -> String:
 	var variant: String = str(value).strip_edges().to_lower()
+	if variant == "sanjeok": return variant
 	if variant in ["gaksi", "gaksital", "talkwangdae", "talchum"]:
 		return "gaksi"
 	if variant in ["podo", "pododaejang", "podo_daejang"]:

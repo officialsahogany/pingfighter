@@ -1,5 +1,92 @@
 # Godot Port Architecture
 
+## Perk and Tower presentation decomposition (2026-09-13, working-tree candidate)
+
+`runtime_perk_stats_panel_renderer.gd` owns the choice/Tower-training stat
+buffers and hover-preview caches. The existing perk overlay supplies its
+cached font and sampled frame time and retains its public entry points.
+`tower_training_presentation_renderer.gd` owns training artwork, prepared
+textures, dummy/character placement and judgment/gauge drawing. The Tower
+renderer retains node dispatch and its existing ordered boot jobs.
+Both components are eagerly owned RefCounted objects without a back-reference
+to their facade. Gameplay, acquisition and input geometry retain their owners.
+`runtime_perk_overlay_text_renderer.gd` separately owns the bounded text-fit,
+measurement and prepared-font caches and the existing wrapping/drawing helpers.
+The facade shares this one instance across card, tooltip and panel consumers.
+`runtime_perk_choice_labels.gd` owns rank/effect copy. The card-description
+presenter owns hover variants and their fitting cache; the choice-card presenter
+owns card painting, character/rarity decorations and selection transitions.
+Both receive the shared text/label leaves. `runtime_perk_presentation_clock.gd`
+retains one sampled animation time for all overlay presenters.
+Tower's campfire and event presenters own their artwork, dialogue/offer painting
+and draw receipts. The event presenter also owns Sanjeok portrait preparation.
+`tower_node_button_renderer.gd` owns the one shared button drawer and static
+text cache; all node surfaces continue to use that same prepared drawer.
+`tower_node_visual_policy.gd` supplies pure card flags and action-row geometry.
+Dialogue receipts return explicitly to the facade; presenters do not retain it.
+`tower_guardian_spring_renderer.gd` owns the Spring screen and forwards ritual
+updates to the existing host supplied by presentation state. The shop presenter
+owns its screen, tooltip and sale float. Both use `tower_balance_renderer.gd`.
+`runtime_perk_tower_shop_card_renderer.gd` owns product/owned-slot painting and
+visible-cell preparation. `runtime_perk_tower_card_icon_renderer.gd` owns the
+shared Tower icon dispatch, active-item icon renderer and lucky-pouch cache.
+`runtime_perk_tower_node_card_renderer.gd` owns service-card text/hover layouts,
+hover cache, canonical/hero painting and feedback receipts. Its explicit leaves
+are text, choice labels, ordinary choice-card painting and Tower icons. The
+facade validates the draw request and samples time before handing it off.
+The shared text presenter also owns fitted action-cost text and the Muhon glyph.
+`tower_map_route_geometry.gd` owns pure route-strip sampling and culling.
+`tower_map_render_model.gd` owns graph/fullscreen caches, prepared geometry,
+camera projection and hit testing; generation and camera state remain external.
+`tower_map_presentation_renderer.gd` owns fullscreen/legacy map painting,
+floor-title chrome and draw receipts. Model and painter receive the same existing
+iconography and cloud instances. The painter also receives shared node buttons.
+`tower_route_presentation_renderer.gd` owns aim, wind, pickup and arrival drawing
+with their existing prepared renderers. Boot order and compatibility properties
+remain on the facade, and route simulation/FX lifecycle owners are unchanged.
+`runtime_perk_status_panel_renderer.gd` owns ledger slot/hover projection caches,
+badges, acquired-perk assembly and owned-perk/fusion tooltips. It receives shared
+text, labels, card painting and sampled time. The caller passes the absorption
+draw receipt explicitly so blanked destinations still update the same receipt.
+The status owner also retains the existing prepared FB24 ledger panel instance.
+`runtime_perk_button_renderer.gd` owns button text fitting and the shared chrome
+drawer. `runtime_perk_selection_effect_renderer.gd` paints existing card-flight,
+particle and absorption snapshots; runtime state retains their lifecycle.
+The reward-upgrade presenter owns layout, textures, receipts and success-host
+preparation/reset/predelete. The reward-swap presenter owns replacement layout
+and painting. Both share text/card/button/time owners. The unlock presenter owns
+showcase/reveal caches and standalone unlock-swap painting. Its facade retains
+the entry guard and clock capture; explicit prewarm fills the same caches.
+`runtime_perk_title_renderer.gd` owns title/plaque drawing and title caches.
+`runtime_perk_card_tooltip_dispatcher.gd` routes hovered offered Chosik cards to
+the skill-orb tooltip owner supplied by the view model. The start/reward screen
+presenters compose the shared title, cards, descriptions, effects and tooltips.
+The reward screen owns absorption draw receipts and passes the same Dictionary
+to the status presenter; the stat adapter still supplies shared font/time.
+The facade retains valid-canvas checks and frame-time capture. Start-screen
+timing begins before that capture and is passed into the screen presenter.
+`tower_node_backdrop_renderer.gd` owns retained noncombat background models,
+draw counts, fallback background painting and the scripted-event catalog.
+It receives the existing training, spring and event presentation owners.
+`tower_common_node_renderer.gd` composes common node chrome, service cards and
+page controls with those same owners, the shop, balance and shared buttons.
+Training C01, shop and button receipts stay in their existing instances.
+`tower_transition_presentation_renderer.gd` owns map travel, ending choice and
+gauntlet-transition painting. Pure line clipping lives in the route geometry
+owner. The facade retains specialized screen routing and render-context checks.
+See `renderer_refactor_20260913.md` for scope, evidence and validation limits.
+
+## Sanjeok stockade map (2026-09-12)
+
+`tower_sanjeok_map_art.gd` owns three prewarmed bitmap layers for the Sanjeok
+encounter: the complete 760x750 floor, two outer environment wings, and a
+transparent timber frame. `battle_resources.gd` prewarms and clears their
+encounter aliases. Actor context and the Stage 1 pillar drawer select the same
+complete set only for Sanjeok; a missing layer restores the original Stage 1 map.
+The Stage 1 floor renderer retains contact feedback but skips its palace-specific
+decoration for this map. No new procedural effects or gameplay geometry changes.
+See `docs/sanjeok_stockade_map.md` for source geometry and validation receipts.
+
 ## Mugong terminology and contact gold (MC-C, 2026-09-12 candidate)
 
 The existing progression lane owns contact-gold tuning, and the existing route
@@ -28,6 +115,49 @@ when the complete block fits; both tooltip drawers expose actual appended and
 drawn row counts. Non-Korean localization removes fine_print.
 The contract is sealed by mugong_card_copy_style_smoke.gd and
 mugong_card_fine_print_smoke.gd.
+
+## Sanjeok encounter skills (2026-09-12)
+
+`tower_sanjeok_combat_identity.gd` resolves the active encounter's skill owner
+without changing the saved stage 1 / `podo` identifiers. Ball update/round,
+effects prewarm/update, actor sources, boss AI and pillar HUD use this routing.
+Ball/effects dependency caches include the resolved skill identity so a
+same-stage Podo → Sanjeok → Podo transition cannot reuse the wrong skill set.
+Legacy dependency builders apply the same exclusion.
+
+`tower_sanjeok_combat_state.gd` owns 방망이강타: a 30-second rally-time cooldown,
+approach windup using the accepted attack sheet, contact-triggered vertical
+launch at 1.5× the incoming effective speed, and one-use player-defense restore.
+The normal impact impulse is replaced with a baked velocity for this flight;
+the scoped cap in `ball_frame_motion_controller.gd` preserves the 50% boost.
+Paddle returns and the existing defensive-reflection dispatch consume it.
+Round/reset boundaries clear windup, recovery and launch state; round transitions
+retain cooldown, while a new match starts with 30 seconds remaining.
+
+`tower_sanjeok_skill_hud_renderer.gd` reuses the existing card presentation code
+only, with its own one-skill payload, accepted attack-frame artwork and tooltip.
+No Pododaejang cooldown, patrol, rope or skill AI enters the Sanjeok deps.
+The existing scripted-event save contract restarts its battle on reentry, so
+the dedicated skill resets with that new battle. The ordinary boss combat
+checkpoint capture schema is unchanged; event combat remains outside it.
+The owner reader accepts and retires the exact optional Sanjeok cooldown field
+written by a live session during integration. It is never captured again or
+restored into runtime, and unknown owners/fields remain rejected.
+See `docs/sanjeok_club_strike.md` for behavior and validation evidence.
+
+## Sanjeok encounter combat art (2026-09-12)
+
+`tower_sanjeok_combat_art.gd` owns the seven AutoSprite body paths and the
+cache-only actor alias projection for encounter `sanjeok`. The scene context
+reads the active encounter's stable ID together with its localized name;
+the actor context applies the skin after result/status composition. The
+encounter retains stage 1 / `podo` compatibility identifiers. Its skills now
+use the dedicated encounter owner above; ordinary Pododaejang art is unchanged.
+`battle_resources.gd` prewarms five combat sheets in the existing Pododaejang
+entry sequence and two result sheets in the result sequence, then clears
+their scoped aliases with boss resources. The existing Stage 1 renderer
+consumes its 256px cells (walk 4x4/16; other states 3x3/8). See the source
+records and visual receipts in `docs/art_candidates/sanjeok_club_combat_v1/`.
 
 ## Ember node modal top bar (2026-09-12 candidate)
 

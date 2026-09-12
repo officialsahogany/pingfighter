@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -200,6 +202,8 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 			_merge_ai_state(context, registry, "stage1_gaksital_fan_wind_skill_state")
 			return
 		if stage1_variant == "podo":
+			if SanjeokIdentity.skill_variant(registry, current_stage, stage1_variant) == "sanjeok":
+				return
 			_merge_ai_state(context, registry, "stage1_pododaejang_patrol_guards_skill_state")
 			_merge_ai_state(context, registry, "stage1_pododaejang_arrest_rope_skill_state")
 			return

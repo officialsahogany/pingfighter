@@ -85,6 +85,14 @@ const MODULES := {
 		"path": "res://scripts/stages/stage1/stage1_pododaejang_patrol_guards_skill_state.gd",
 		"label": "stage1 Pododaejang patrol guards skill state",
 	},
+	"tower_sanjeok_combat_state": {
+		"path": "res://scripts/tower_ascent/tower_sanjeok_combat_state.gd",
+		"label": "Sanjeok encounter combat skills",
+	},
+	"tower_sanjeok_skill_hud_renderer": {
+		"path": "res://scripts/tower_ascent/tower_sanjeok_skill_hud_renderer.gd",
+		"label": "Sanjeok encounter skill HUD",
+	},
 	"stage1_pododaejang_arrest_rope_skill_state": {
 		"path": "res://scripts/stages/stage1/stage1_pododaejang_arrest_rope_skill_state.gd",
 		"label": "stage1 Pododaejang arrest rope skill state",

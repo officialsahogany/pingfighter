@@ -7,6 +7,8 @@ const BattleDrawActorCommandoContext := preload("res://scripts/core/battle_draw_
 const BattleDrawActorStageContext := preload("res://scripts/core/battle_draw_actor_stage_context.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const ViperHoverSheetOverride := preload("res://scripts/core/viper_hover_sheet_override.gd")
+const SanjeokCombatArt := preload("res://scripts/tower_ascent/tower_sanjeok_combat_art.gd")
+const SanjeokMapArt := preload("res://scripts/tower_ascent/tower_sanjeok_map_art.gd")
 
 const PLAYER_DIRECTIONAL_WALK_FRAME_COUNT := 8
 const PLAYER_DIRECTIONAL_WALK_GRID_COLS := 4
@@ -833,6 +835,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	if _is_stage2_speed_defense_status_immune(actor_context):
 		_suppress_boss_disable_draw_context(actor_context)
 	actor_context.merge(_get_paddle_hologram_context(deps), true)
+	SanjeokCombatArt.apply(actor_context, textures, str(context.get("event_encounter_id", "")), boss_paddle_shrink_scale)
+	SanjeokMapArt.apply(actor_context, textures, str(context.get("event_encounter_id", "")))
 	_perf_end(perf_logger, "context.actor.merge", actor_sample_start)
 	return actor_context
 

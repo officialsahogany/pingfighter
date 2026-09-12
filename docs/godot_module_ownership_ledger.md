@@ -1,5 +1,121 @@
 # Godot Module Ownership Ledger
 
+## Perk and Tower renderer decomposition (2026-09-13, working-tree candidate)
+
+- `scripts/hud/runtime_perk_overlay_text_renderer.gd`: owns shared prepared
+  fonts, bounded measurement/fitting caches, wrapping and text drawing.
+  The overlay retains the compatibility methods and captures animation time.
+- `scripts/hud/runtime_perk_presentation_clock.gd`: owns the shared sampled
+  draw time and test override; child presenters only read the same snapshot.
+- `scripts/hud/runtime_perk_choice_labels.gd`: owns choice rank/level labels,
+  scaling/unlock classification, effect copy and tooltip rows.
+- `scripts/hud/runtime_perk_card_description_renderer.gd`: owns card-description
+  fitting/cache, hover variants and per-card description painting.
+- `scripts/hud/runtime_perk_choice_card_renderer.gd`: owns ordinary choice-card
+  painting, selection-transition state, medallions and character/rarity chrome.
+  Existing facade prewarm writes into its texture caches before display.
+- `scripts/hud/runtime_perk_stats_panel_renderer.gd`: owns stat-row assembly
+  caches, measured value/hover buffers, Tower training-stat preparation and
+  hovered training-preview caches. Uses the canonical character-info presenter;
+  receives the overlay's cached font and sampled time. No facade back-reference.
+- `scripts/hud/runtime_perk_status_panel_renderer.gd`: owns ledger/slot layout,
+  acquired-perk assembly, hover projection/cache, slot highlight state, badges
+  and owned-perk/fusion tooltips. Shares prepared text, labels, card painting and
+  sampled time. Absorption receipts are supplied per draw; the FB24 ledger panel
+  and status/tooltip draw receipts are owned here, with facade compatibility access.
+- `scripts/hud/runtime_perk_button_renderer.gd`: shared button painting, text-pair
+  fitting and the existing prepared chrome drawer, using shared text.
+- `scripts/hud/runtime_perk_selection_effect_renderer.gd`: existing card-flight,
+  particle and absorption painting from runtime snapshots. Shares cards/time;
+  effect lifecycle and gameplay remain in the original runtime owners.
+- `scripts/hud/runtime_perk_reward_upgrade_renderer.gd`: upgrade layout, chrome,
+  stamps, receipts and success-host preparation/reset/predelete. Shares existing
+  text, labels, cards, buttons and time without a facade reference.
+- `scripts/hud/runtime_perk_reward_swap_renderer.gd`: Mugong replacement layout,
+  hit queries and painting with existing shared unlock-option geometry.
+- `scripts/hud/runtime_perk_unlock_presentation_renderer.gd`: showcase/reveal
+  textures and painting, keycap normalization and standalone unlock-swap chrome.
+  Facade prewarm fills its caches; cold getters only return cached data.
+- `scripts/hud/runtime_perk_title_renderer.gd`: title fitting, plaques and
+  font/language-aware title TextLine/size caches using the shared text owner.
+- `scripts/hud/runtime_perk_card_tooltip_dispatcher.gd`: offered Chosik hover
+  routing to the view-model-provided skill-orb tooltip owner. No mutable state.
+- `scripts/hud/runtime_perk_start_screen_renderer.gd`: Tower start-card screen
+  composition, footer/countdown and shared description/effect/tooltip dispatch.
+  Receives the performance timer started by the facade before clock capture.
+- `scripts/hud/runtime_perk_reward_screen_renderer.gd`: reward-pick composition,
+  balance/acquisition rows and absorption draw receipts. Shares the prepared
+  title/card/description/effect/tooltip/status/stats/modal presenters. Passes the
+  same absorption Dictionary to status and preserves stat font/time forwarding.
+- `scripts/tower_ascent/tower_training_presentation_renderer.gd`: owns prepared
+  training art/textures, dummy and character drawing, timing gauge and judgment
+  presentation, stat-panel dispatch and training draw receipts. The flow facade
+  retains modal selection, hit-test contracts and the ordered boot job cursor.
+- `scripts/tower_ascent/tower_campfire_presentation_renderer.gd`: owns campfire
+  artwork, action rows and receipts; borrows the existing shared button drawer.
+- `scripts/tower_ascent/tower_node_button_renderer.gd`: owns that single drawer,
+  the static text measurement cache and node-button receipts. Retains the same
+  button visuals across spring, scripted events, ending, shop and page controls.
+- `scripts/tower_ascent/tower_node_visual_policy.gd`: pure shared card flags and
+  action-row visual rectangles. Hit rectangles stay unchanged.
+- `scripts/tower_ascent/tower_event_presentation_renderer.gd`: owns scripted-event
+  and Taiji-elder backdrops, portraits, dialogue/offer painting, question-layout
+  receipts and Sanjeok portrait prewarm. Uses the shared node-button presenter.
+  Campfire/event entry calls return the last dialogue receipt to the facade;
+  no child holds a facade reference or changes gameplay/save ownership.
+- The legacy renderer APIs remain forwarding surfaces for these responsibilities.
+- `scripts/tower_ascent/tower_map_route_geometry.gd`: pure route brush strips,
+  polyline sampling, completion trimming, line clipping and viewport culling;
+  no mutable cache.
+- `scripts/tower_ascent/tower_map_render_model.gd`: graph/fullscreen models and
+  geometry caches, projection and hit testing. Receives the existing iconography
+  and cloud owners; generation and camera state are external inputs.
+- `scripts/tower_ascent/tower_map_presentation_renderer.gd`: fullscreen/legacy
+  map painting, floor-title chrome, reveal presentation and draw counters.
+  Receives shared map models, route geometry, buttons, iconography and clouds.
+- `scripts/tower_ascent/tower_route_presentation_renderer.gd`: route aim, wind,
+  pickup/feedback and arrival painting with the same prepared weather/collision
+  renderers. Uses shared balance painting; the facade retains boot ordering.
+- `scripts/tower_ascent/tower_node_backdrop_renderer.gd`: retained noncombat
+  background models, draw counts, fallback backgrounds and scripted-event
+  catalog. Receives existing training, spring and event presentation owners.
+- `scripts/tower_ascent/tower_common_node_renderer.gd`: common node chrome,
+  service cards and page controls. Receives those same screen owners, shop,
+  balances and buttons; writes the existing training C01/shop/button receipts.
+  The facade validates render context and routes specialized screens first.
+- `scripts/tower_ascent/tower_transition_presentation_renderer.gd`: map travel,
+  ending-choice and gauntlet-transition painting, sharing buttons and receipts.
+- `scripts/hud/runtime_perk_tower_node_card_renderer.gd`: owns Tower service-card
+  text/hover layouts and cache, compact/canonical/hero drawing, success receipts
+  and node feedback counters. Borrows the same shared text, labels, choice-card
+  chrome and Tower icon owners. The facade aggregates training debug counters
+  separately and samples time only for a valid card draw request.
+- `scripts/tower_ascent/tower_balance_renderer.gd`: shared node balance layout,
+  live currency text and icon painting. No economy or resource-loading ownership.
+- `scripts/tower_ascent/tower_guardian_spring_renderer.gd`: Spring title/balances,
+  statue, ritual, confirmation, capsule/tooltip drawing and capsule draw observer.
+  Prepared assets and the ritual host remain supplied by presentation state;
+  the existing host owns effect allocation, processing and cleanup.
+- `scripts/tower_ascent/tower_shop_presentation_renderer.gd`: stacked shop screen,
+  header, tooltip, sale float and draw-operation receipts. Uses shared balances.
+- `scripts/hud/runtime_perk_tower_card_icon_renderer.gd`: Tower card icon dispatch,
+  active-item icon preparation and approved lucky-pouch bitmap/fallback cache.
+- `scripts/hud/runtime_perk_tower_shop_card_renderer.gd`: Tower item/product and
+  owned-slot painting, product-card layout and visible-cell prewarm traversal.
+  Receives the shared Tower icon and overlay text presenters.
+  All new presenters are eagerly owned without a renderer back-reference.
+  The wider decomposition is tracked in `renderer_refactor_20260913.md`.
+
+## Sanjeok stockade map (2026-09-12)
+
+- `tower_sanjeok_map_art.gd`: bitmap manifest, complete-set selection, measured
+  frame opening and letterbox texture layout; no resource I/O during drawing.
+- `battle_resources.gd`: stage-entry prewarm and stage-exit alias cleanup.
+- `battle_draw_actor_context.gd`: encounter-only floor projection.
+- `stage1_playfield_renderer.gd`: authored floor with existing contact feedback.
+- `stage1_pillar_scene_drawer.gd`: dedicated outer/frame passes and original-map
+  fallback; shared pillar HUD keeps its existing owner.
+
 ## MC-C terminology and tuning (2026-09-12 candidate)
 
 - runtime_perk_progression.gd retains contact-gold lane ownership; no reward,
@@ -27,6 +143,35 @@
   retain drawing and final row-budget ownership; character_info_overlay_perk_presenter.gd
   carries the optional field through its existing cache.
 - Production seals: mugong_card_copy_style_smoke.gd, mugong_card_fine_print_smoke.gd.
+
+## Sanjeok encounter skills (2026-09-12)
+
+- `tower_sanjeok_combat_identity.gd`: cached active-encounter skill routing,
+  including legacy dependency exclusion. Does not mutate stage/variant IDs.
+- `tower_sanjeok_combat_state.gd`: cooldown, approach pose, vertical strike,
+  temporary speed ownership, defense consumption and round/match cleanup.
+- Ball/effects dependency builders: resolved encounter identity in cache keys.
+- `paddle_bounce_controller.gd`: applies the dedicated contact result after
+  ordinary bounce handling; `ball_frame_motion_controller.gd` opens its cap;
+  `ball_motion_event_processor.gd` consumes it on defensive returns.
+- `tower_sanjeok_skill_hud_renderer.gd`: dedicated skill payload/art/tooltip
+  presented through shared card code; no Pododaejang skill state access.
+- Existing event-combat reentry restarts the battle and dedicated cooldown;
+  the ordinary combat checkpoint capture schema is unchanged.
+- `tower_combat_owner_checkpoint.gd`: read-only compatibility for the retired
+  optional Sanjeok cooldown field from a live integration session. New saves
+  omit it; restoration skips it without requiring a Sanjeok owner.
+
+## Sanjeok encounter combat art (2026-09-12)
+
+- `tower_sanjeok_combat_art.gd`: versioned body-art paths, prewarm specs and
+  active-encounter-only actor texture aliases. No loading in draw.
+- `battle_draw_playfield_scene_context.gd`: active encounter ID/name projection.
+- `battle_draw_actor_context.gd`: final texture selection with existing shrink,
+  status, result and hologram contracts composed.
+- `battle_resources.gd`: stage-entry/result texture loading and alias cleanup.
+- `stage1_boss_actor_renderer.gd`: existing grids, draw and state priority;
+  gameplay stays stage 1 / `podo`, with no roster/save migration.
 
 ## Tower settlement dashboard (2026-09-12 candidate)
 

@@ -5528,7 +5528,11 @@ func _draw_scripted_event_presentation(
 	var font := ThemeDB.fallback_font
 	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
 	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
-	var title_baseline := _screen_point(Vector2(286.0, 78.0), content_scale, content_offset)
+	var scene_portrait := str(presentation.get("portrait_kind", "")) == "sanjeok"
+	var title_baseline := _screen_point(
+		Vector2(170.0, 68.0) if scene_portrait else Vector2(286.0, 78.0),
+		content_scale, content_offset
+	)
 	canvas.draw_string_outline(
 		font,
 		title_baseline,
@@ -5614,7 +5618,7 @@ func _draw_scripted_event_presentation(
 		-1,
 		Color("f4ecd8")
 	)
-	if bool(presentation.get("final_offer", false)):
+	if bool(presentation.get("final_offer", false)) and not scene_portrait:
 		var card_rect: Rect2 = presentation.get("final_card_rect", Rect2())
 		canvas.draw_rect(card_rect, Color(0.10, 0.085, 0.08, 0.96), true)
 		canvas.draw_rect(card_rect, Color("d0ad62"), false, 3.0 * content_scale)
@@ -5663,12 +5667,14 @@ func _draw_scripted_event_portrait(
 	if not rect.has_area():
 		return
 	var shadow := str(presentation.get("portrait_pose", "")) == "shadow"
-	canvas.draw_rect(
-		rect,
-		SCRIPTED_EVENT_SHADOW_PORTRAIT_BACKDROP_COLOR if shadow else Color(0.025, 0.028, 0.035, 0.84),
-		true
-	)
-	canvas.draw_rect(rect, Color("8f7e62"), false, 2.0 * content_scale)
+	var scene_portrait := str(presentation.get("portrait_kind", "")) == "sanjeok"
+	if not scene_portrait:
+		canvas.draw_rect(
+			rect,
+			SCRIPTED_EVENT_SHADOW_PORTRAIT_BACKDROP_COLOR if shadow else Color(0.025, 0.028, 0.035, 0.84),
+			true
+		)
+		canvas.draw_rect(rect, Color("8f7e62"), false, 2.0 * content_scale)
 	var portrait_texture: Texture2D = _sanjeok_portrait_art.get_cached_texture(
 		str(presentation.get("portrait_kind", "generic_npc")),
 		str(presentation.get("portrait_pose", "closed_sleeve"))
@@ -5723,6 +5729,8 @@ func _draw_scripted_event_portrait(
 	if speaker.is_empty():
 		return
 	var nameplate_rect: Rect2 = presentation.get("nameplate_rect", Rect2())
+	if not nameplate_rect.has_area():
+		return
 	canvas.draw_rect(nameplate_rect, Color(0.08, 0.065, 0.055, 0.96), true)
 	canvas.draw_rect(nameplate_rect, Color("c6a966"), false, 2.0 * content_scale)
 	canvas.draw_string(

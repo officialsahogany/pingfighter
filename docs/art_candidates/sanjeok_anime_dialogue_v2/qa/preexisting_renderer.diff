@@ -1,0 +1,92 @@
+﻿diff --git a/godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd b/godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd
+index e7a287286..140d5de29 100644
+--- a/godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd
++++ b/godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd
+@@ -8432,8 +8432,8 @@ func _draw_route_aim(canvas: Object, flow: Object) -> void:
+ 	_draw_route_arrival_flash(canvas, flow)
+ 	_draw_route_aim_gauge(canvas, flow)
+ 	_draw_route_wind_indicator(canvas, flow)
+-	canvas.draw_string(font, Vector2(80.0, 42.0), "서브로 다음 행로의 표적을 맞히세요", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, PAPER)
+-	canvas.draw_string(font, Vector2(80.0, 64.0), "명중할 때까지 다시 서브할 수 있습니다", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 15, Color(PAPER, 0.82))
++	canvas.draw_string(font, Vector2(80.0, 42.0), TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_ROUTE_AIM_HINT), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, PAPER)
++	canvas.draw_string(font, Vector2(80.0, 64.0), TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_ROUTE_RETRY_HINT), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 15, Color(PAPER, 0.82))
+ 
+ 
+ func _draw_route_wind_effect(canvas: Object, flow: Object) -> int:
+@@ -8474,12 +8474,10 @@ func _draw_route_pickups(canvas: Object, flow: Object) -> void:
+ 		return
+ 	for pickup_variant in flow.get_route_pickups():
+ 		var pickup: Dictionary = pickup_variant
+-		var center := _vector2(pickup.get("position", Vector2.ZERO))
+-		var radius := maxf(4.0, float(pickup.get(
+-			"draw_radius",
+-			TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS
+-		)))
+-		match str(pickup.get("kind", "")):
++		var visual := build_route_pickup_visual_spec(pickup)
++		var center: Vector2 = visual.get("center", Vector2.ZERO)
++		var radius: float = float(visual.get("radius", 4.0))
++		match str(visual.get("kind", "")):
+ 			TowerAscentRoutePickupState.KIND_EMBER:
+ 				if _ember_pickup_drawer != null and _ember_pickup_drawer.has_method("draw_ember_pickup"):
+ 					_ember_pickup_drawer.draw_ember_pickup(canvas, center, radius, 1.0)
+@@ -8488,12 +8486,21 @@ func _draw_route_pickups(canvas: Object, flow: Object) -> void:
+ 			TowerAscentRoutePickupState.KIND_GOLD:
+ 				_draw_gold_coin_icon(canvas, center, radius * 1.55, 1.0)
+ 			TowerAscentRoutePickupState.KIND_MUHON:
++				var backplate_radius := float(visual.get("backplate_radius", radius))
++				canvas.draw_circle(center, backplate_radius, Color(0.12, 0.01, 0.035, 0.88))
++				canvas.draw_circle(
++					center,
++					backplate_radius,
++					Color(1.0, 0.42, 0.46, 0.92),
++					false,
++					2.0
++				)
+ 				CommonStarpointVisualHost.draw_muhon_fallback(
+ 					canvas,
+ 					center,
+-					radius * 0.52,
++					float(visual.get("muhon_radius", radius * 0.84)),
+ 					1.0,
+-					0.72,
++					0.92,
+ 					false,
+ 					0.0
+ 				)
+@@ -8512,6 +8519,26 @@ func debug_draw_route_pickups(canvas: Object, flow: Object) -> void:
+ 	_draw_route_pickups(canvas, flow)
+ 
+ 
++func build_route_pickup_visual_spec(pickup: Dictionary) -> Dictionary:
++	var radius := maxf(4.0, float(pickup.get(
++		"draw_radius",
++		TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS
++	)))
++	var kind := str(pickup.get("kind", ""))
++	var spec := {
++		"kind": kind,
++		"center": _vector2(pickup.get("position", Vector2.ZERO)),
++		"radius": radius,
++	}
++	if kind == TowerAscentRoutePickupState.KIND_MUHON:
++		# The old 0.52x flame was only ~9 px at route scale and disappeared into
++		# the map. Match the gold pickup's readable body size and add a compact
++		# high-contrast plate so the crimson silhouette survives every backdrop.
++		spec["muhon_radius"] = radius * 0.84
++		spec["backplate_radius"] = radius * 1.02
++	return spec
++
++
+ func _draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
+ 	if (
+ 		canvas == null
+@@ -8948,7 +8975,7 @@ func _draw_map_transition(canvas: CanvasItem, flow: Object) -> void:
+ 	canvas.draw_string(
+ 		ThemeDB.fallback_font,
+ 		Vector2(80.0, 704.0),
+-		"선택한 행로로 이동 중",
++		TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_ROUTE_MOVING),
+ 		HORIZONTAL_ALIGNMENT_CENTER,
+ 		600.0,
+ 		20,

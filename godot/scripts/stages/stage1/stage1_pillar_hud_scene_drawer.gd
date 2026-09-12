@@ -10,6 +10,7 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 const VISION_STATE_KEYS := {
 	CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID: "dalji_vision_chosik_state",
 	CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_ID: "gaksital_vision_chosik_state",
@@ -109,6 +110,10 @@ func prewarm_assets_step(
 	var special_step := character_step - character_keys.size()
 	match special_step:
 		0:
+			if normalized_stage1_boss_variant == "podo":
+				var sanjeok_hud: Object = _get_module(module_getter, "tower_sanjeok_skill_hud_renderer")
+				if sanjeok_hud != null and not sanjeok_hud.prewarm_assets_step():
+					return false
 			var cooldown_key: String = _get_stage1_boss_skill_cooldown_key(normalized_stage1_boss_variant)
 			if cooldown_key != "":
 				_get_module(module_getter, cooldown_key)
@@ -394,7 +399,9 @@ func _draw_stage1_boss_skill_hud(
 	if int(context.get("current_stage", 1)) != 1:
 		return
 	var stage1_boss_variant: String = _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
-	if stage1_boss_variant == "gaksi":
+	if SanjeokIdentity.skill_variant(registry, 1, stage1_boss_variant) == "sanjeok":
+		_draw_stage1_pododaejang_boss_skill_hud(canvas, context, registry, view_size, game_offset, game_size, time_seconds, true)
+	elif stage1_boss_variant == "gaksi":
 		_draw_stage1_gaksital_boss_skill_hud(canvas, context, registry, view_size, game_offset, game_size, time_seconds)
 	elif stage1_boss_variant == "podo":
 		_draw_stage1_pododaejang_boss_skill_hud(canvas, context, registry, view_size, game_offset, game_size, time_seconds)
@@ -485,15 +492,19 @@ func _draw_stage1_pododaejang_boss_skill_hud(
 	view_size: Vector2,
 	game_offset: Vector2,
 	game_size: Vector2,
-	time_seconds: float
+	time_seconds: float,
+	sanjeok: bool = false
 ) -> void:
-	var renderer: Object = _get_cached_module(registry, "stage1_pododaejang_boss_skill_hud_renderer")
+	var renderer_key := "tower_sanjeok_skill_hud_renderer" if sanjeok else "stage1_pododaejang_boss_skill_hud_renderer"
+	var state_key := "tower_sanjeok_combat_state" if sanjeok else "stage1_pododaejang_boss_skill_cooldown_state"
+	var prefix := "sanjeok" if sanjeok else "stage1_pododaejang"
+	var renderer: Object = _get_cached_module(registry, renderer_key)
 	if renderer == null or not renderer.has_method("draw"):
-		_warn_missing_stage1_boss_skill_hud_module_once("stage1_pododaejang_boss_skill_hud_renderer")
+		_warn_missing_stage1_boss_skill_hud_module_once(renderer_key)
 		return
-	var cooldown_state: Object = _get_cached_module(registry, "stage1_pododaejang_boss_skill_cooldown_state")
+	var cooldown_state: Object = _get_cached_module(registry, state_key)
 	if cooldown_state == null or not cooldown_state.has_method("get_hud_context"):
-		_warn_missing_stage1_boss_skill_hud_module_once("stage1_pododaejang_boss_skill_cooldown_state")
+		_warn_missing_stage1_boss_skill_hud_module_once(state_key)
 		return
 	var hud_context: Dictionary = context.duplicate()
 	hud_context.merge(cooldown_state.get_hud_context(), true)
@@ -513,8 +524,8 @@ func _draw_stage1_pododaejang_boss_skill_hud(
 	LingpetRailCard.append_entry(
 		hud_context,
 		registry,
-		"stage1_pododaejang_boss_skill_hud_skills",
-		"stage1_pododaejang_boss_skill_hud_active"
+		prefix + "_boss_skill_hud_skills",
+		prefix + "_boss_skill_hud_active"
 	)
 	renderer.draw(canvas, hud_context)
 

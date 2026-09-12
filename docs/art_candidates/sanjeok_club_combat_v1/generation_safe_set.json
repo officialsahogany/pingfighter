@@ -1,0 +1,190 @@
+{
+  "credits_used": 67,
+  "credits_remaining_from_last_generation": 13,
+  "final_master_character": "cmtxu7tjr000so1hq8l0dncl0",
+  "final_master_pose": "cmtxu7tkz000uo1hqtn11c11d",
+  "source_padding_percent": 72,
+  "attack_v2_request": {
+    "characterId": "cmtxtvy3a000h64nfcyfdbj6s",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Sanjeok club swing v2",
+        "first_frame_pose_id": "cmtxtyh6c000dwobagmth9mmu",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "The bandit takes the giant wooden club OFF his shoulder and forcefully SWINGS it across his entire body from right to left, like hitting a ball with a heavy baseball bat. One huge 120-degree horizontal swing, torso twisting, knees driving, weapon moving in a broad fast arc. Right hand keeps the handle. Finish holding the club low to his left after follow-through. He MUST visibly swing the club, not squat while holding it. Fixed front camera, full body, same character and proportions, rigid unchanged weapon, plain white background, no camera movement."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "pro",
+    "durationSec": 4,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "attack_v2_job": {
+    "characterId": "cmtxtvy3a000h64nfcyfdbj6s",
+    "status": "queued",
+    "queuedAt": "2026-09-12T03:37:22.199Z",
+    "workflows": [
+      {
+        "jobId": "wf_661385e4-b0b2-4490-8649-b669395770e6",
+        "kind": "custom",
+        "videoId": "cmtxu3nyj0004dw06pagig8xo"
+      }
+    ],
+    "message": "Queued 1 workflow(s) for spritesheet generation.",
+    "usage": {
+      "creditsUsed": 10,
+      "creditsRemaining": 54
+    }
+  },
+  "attack_v3_request": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Club swing safe v3",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "Bandit swings his HUGE THICK LOG CLUB off his right shoulder in ONE mighty horizontal baseball-bat strike, twisting hips and torso, following through low across his front. Take club OFF shoulder by 0.5s, wind up, powerful swing by 2s, recover onto shoulder by 4s. Right hand holds handle throughout, left hand may brace same handle. Log stays rigid, very THICK, exact same shape/length/rope bands, never thinner. Use the reference's SMALL figure with WIDE WHITE MARGINS: NEVER zoom in; full weapon arc remains inside frame. Fixed camera and body scale. No text or FX."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "pro",
+    "durationSec": 4,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "attack_v3_job": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "status": "queued",
+    "queuedAt": "2026-09-12T03:41:29.676Z",
+    "workflows": [
+      {
+        "jobId": "wf_142da430-2ef6-409e-b6df-9c825de0583e",
+        "kind": "custom",
+        "videoId": "cmtxu8zbc000mv2ovjmo5sj1p"
+      }
+    ],
+    "message": "Queued 1 workflow(s) for spritesheet generation.",
+    "usage": {
+      "creditsUsed": 10,
+      "creditsRemaining": 43
+    }
+  },
+  "support_request": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Frontal heavy walk",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "last_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "Front-facing lively walking IN PLACE. Alternate obvious lifted knees and grounded steps, body bob, lateral weight transfer, fur/topknot bounce. BOTH eyes always toward viewer; torso stays frontal. Huge club rests on RIGHT shoulder in same right-hand grip, left arm swings. No swing attacks. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      },
+      {
+        "kind": "custom",
+        "name": "Club idle breathing",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "last_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "Idle breathing loop. Bandit stands confidently, knees slightly bent, subtle chest and shoulder breathing, small fur/topknot motion, threatening eyes. Huge club rests on RIGHT shoulder in same right-hand grip. Feet stationary, body stays centered. No crouching, walking or attack. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      },
+      {
+        "kind": "custom",
+        "name": "Heavy dash steps",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "last_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "Front-facing powerful rapid run IN PLACE. Low athletic knee bend, visibly fast alternating lifted feet, strong whole-body bounce, fur/topknot flutters. Both eyes forward. Huge club stays braced on RIGHT shoulder in same right-hand grip. No weapon swing, no horizontal travel. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      },
+      {
+        "kind": "custom",
+        "name": "Dazed stagger",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "last_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "Bandit stunned and dizzy, short left-right body wobble, knees shake, head sways and eyes blink dazedly. Both feet stay planted. Heavy club remains on RIGHT shoulder in same right-hand grip, no weapon swing or drop. Loop back to ready stance. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      },
+      {
+        "kind": "custom",
+        "name": "Bandit triumphant",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "Triumphant bandit laughs proudly, straightens chest, pumps his FREE LEFT FIST once, then returns left hand to hip. Huge club rests on RIGHT shoulder in same right-hand grip throughout. Feet planted, front facing. One clear victory gesture, no attack. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      },
+      {
+        "kind": "custom",
+        "name": "Bandit collapse",
+        "first_frame_pose_id": "cmtxu7tkz000uo1hqtn11c11d",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "Defeated bandit slowly drops to ONE KNEE, shoulders slump and head lowers. RIGHT hand keeps the heavy log club; club comes down from shoulder to rest horizontally across his lap. Hold final kneeling exhausted pose. One controlled defeat, full body visible, no disintegration. Preserve exact reference identity, proportions, thick rigid club and cel art. Keep SMALL reference figure/WIDE white margins, fixed camera and scale, no zoom or travel. Entire body and weapon inside frame. No text, FX or shadows."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "turbo",
+    "durationSec": 2,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "support_job": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "status": "queued",
+    "queuedAt": "2026-09-12T03:41:32.547Z",
+    "workflows": [
+      {
+        "jobId": "wf_6ea24a70-825a-42d5-9d69-03ad21fdd210",
+        "kind": "custom",
+        "videoId": "cmtxu91hh000rdh05b5fds11w"
+      },
+      {
+        "jobId": "wf_60b1b610-4f73-4f26-92b5-8c2684776113",
+        "kind": "custom",
+        "videoId": "cmtxu91mt0013dh054b9mxzlg"
+      },
+      {
+        "jobId": "wf_a77bb39b-f7f7-4342-a2de-99fc1c3ce4cb",
+        "kind": "custom",
+        "videoId": "cmtxu91is000tdh050celwdip"
+      },
+      {
+        "jobId": "wf_837fdf1a-3bc1-4d44-b984-d6f4687ae039",
+        "kind": "custom",
+        "videoId": "cmtxu91ka000xdh05aa9gglci"
+      },
+      {
+        "jobId": "wf_0b029a99-8cba-47c9-a425-eef4d40987d8",
+        "kind": "custom",
+        "videoId": "cmtxu915k000ldh05epuvt84h"
+      },
+      {
+        "jobId": "wf_3562e8e9-f702-4353-a1d4-cbd3a558c009",
+        "kind": "custom",
+        "videoId": "cmtxu914d000jdh0571qe08o2"
+      }
+    ],
+    "message": "Queued 6 workflow(s) for spritesheet generation.",
+    "usage": {
+      "creditsUsed": 30,
+      "creditsRemaining": 13
+    }
+  }
+}

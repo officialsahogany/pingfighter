@@ -1,0 +1,48 @@
+gate=warning
+exit=1
+Godot warning scan blocked: the exclusive performance measurement lane is busy (D:\tmp\stutter_audit_0902\LANE_BUSY.fla
+g, written 01:51:44). Another session is running companion-0 legs and any Godot launch invalidates them. Wait until the
+ flag is removed, or run inside the lane owner session (PINGFIGHTER_MEASUREMENT_LANE_TOKEN must equal the flag content)
+.
+At D:\main\bosspong\godot\tools\assert_no_interactive_godot_game.ps1:77 char:5
++     throw (
++     ~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot warning s... flag content).:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot warning scan blocked: the exclusive performance measurement lane is busy (D:\tmp\s 
+   tutter_audit_0902\LANE_BUSY.flag, written 01:51:44). Another session is running companion-0 legs and any Godot lau  
+  nch invalidates them. Wait until the flag is removed, or run inside the lane owner session (PINGFIGHTER_MEASUREMEN   
+ T_LANE_TOKEN must equal the flag content).
+ 
+
+gate=headless_load
+exit=1
+Godot headless load check blocked: the exclusive performance measurement lane is busy (D:\tmp\stutter_audit_0902\LANE_B
+USY.flag, written 01:51:44). Another session is running companion-0 legs and any Godot launch invalidates them. Wait un
+til the flag is removed, or run inside the lane owner session (PINGFIGHTER_MEASUREMENT_LANE_TOKEN must equal the flag c
+ontent).
+At D:\main\bosspong\godot\tools\assert_no_interactive_godot_game.ps1:77 char:5
++     throw (
++     ~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot headless ... flag content).:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot headless load check blocked: the exclusive performance measurement lane is busy (D 
+   :\tmp\stutter_audit_0902\LANE_BUSY.flag, written 01:51:44). Another session is running companion-0 legs and any Go  
+  dot launch invalidates them. Wait until the flag is removed, or run inside the lane owner session (PINGFIGHTER_MEA   
+ SUREMENT_LANE_TOKEN must equal the flag content).
+ 
+
+gate=sanjeok_vulkan
+exit=1
+Tower scripted-event Vulkan visual QA blocked: the exclusive performance measurement lane is busy (D:\tmp\stutter_audit
+_0902\LANE_BUSY.flag, written 01:51:44). Another session is running companion-0 legs and any Godot launch invalidates t
+hem. Wait until the flag is removed, or run inside the lane owner session (PINGFIGHTER_MEASUREMENT_LANE_TOKEN must equa
+l the flag content).
+At D:\main\bosspong\godot\tools\assert_no_interactive_godot_game.ps1:77 char:5
++     throw (
++     ~~~~~~~
+    + CategoryInfo          : OperationStopped: (Tower scripted-... flag content).:String) [], RuntimeException
+    + FullyQualifiedErrorId : Tower scripted-event Vulkan visual QA blocked: the exclusive performance measurement lan 
+   e is busy (D:\tmp\stutter_audit_0902\LANE_BUSY.flag, written 01:51:44). Another session is running companion-0 leg  
+  s and any Godot launch invalidates them. Wait until the flag is removed, or run inside the lane owner session (PIN   
+ GFIGHTER_MEASUREMENT_LANE_TOKEN must equal the flag content).
+ 
+

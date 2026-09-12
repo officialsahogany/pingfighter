@@ -5,6 +5,8 @@ const Catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalo
 const Background := preload("res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd")
 const Icons := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const Renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
+const Presentation := preload("res://scripts/tower_ascent/tower_scripted_event_presentation_state.gd")
+const ScriptedNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
 var _failures: Array[String] = []
 
 class IconCanvas:
@@ -23,6 +25,7 @@ func _run() -> void:
 	var catalog := Catalog.new()
 	_expect(catalog.validate_registry().accepted, "production catalog schema")
 	var descriptor := catalog.get_descriptor("sanjeok")
+	_verify_sanjeok_dialogue_layout()
 	_expect(descriptor.presentation.portrait_kind == "sanjeok", "production portrait kind")
 	var generic := descriptor.duplicate(true)
 	generic.presentation.erase("portrait_kind")
@@ -39,7 +42,9 @@ func _run() -> void:
 		if FileAccess.file_exists(path):
 			var image := Image.new()
 			image.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
-			_expect(image.get_size() == Art.PORTRAIT_SIZE, "portrait size 440x708")
+			_expect(image.get_size() == Art.PORTRAIT_SIZE, "portrait uses the declared offline size")
+			_expect(image.has_mipmaps() == false and image.get_format() == Image.FORMAT_RGBA8, "portrait source preserves RGBA")
+			_expect(image.get_pixel(0, 0).a == 0.0, "portrait background is transparent")
 	var art := Art.new()
 	_expect(art.get_cached_texture("sanjeok", "closed_sleeve") == null, "cold lookup does not load")
 	while not art.prewarm_step():
@@ -97,3 +102,27 @@ func _run() -> void:
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
+
+func _verify_sanjeok_dialogue_layout() -> void:
+	var node := ScriptedNode.new()
+	var snapshot: Dictionary = node.begin_visit("sanjeok", "art-layout", 90213)
+	if OS.get_environment("SANJEOK_DETACHED_PORTRAIT_REVERSE") == "1":
+		snapshot.presentation.erase("portrait_kind")
+	var state := Presentation.new()
+	state.configure(true, snapshot)
+	for view_size: Vector2 in [Vector2(760, 750), Vector2(2020, 1246), Vector2(2856, 2151)]:
+		var model := state.build_visual_model([], 0, view_size)
+		var portrait: Rect2 = model.portrait_rect
+		var panel: Rect2 = model.rpg_dialogue.dialogue_box_rect
+		_expect(portrait.intersects(panel), "Sanjeok illustration must continue behind dialogue at %s" % view_size)
+		_expect(portrait.end.y >= panel.end.y, "upper-body crop ends behind the panel")
+		_expect(not (model.nameplate_rect as Rect2).has_area(), "no separate portrait nameplate")
+		_expect(model.rpg_dialogue.speaker_name == "???", "shared chrome retains anonymous first speaker")
+	var generic := snapshot.duplicate(true)
+	generic.presentation.erase("portrait_kind")
+	state.configure(true, generic)
+	var fallback := state.build_visual_model([], 0)
+	_expect((fallback.portrait_rect as Rect2).is_equal_approx(Rect2(42, 118, 220, 354)), "kind removed restores generic portrait geometry")
+	_expect((fallback.nameplate_rect as Rect2).has_area(), "generic portrait keeps its plate")
+	print("sanjeok_dialogue_layout: attached=1 single_nameplate=1 resolutions=3 generic_reverse=1")

@@ -17,6 +17,8 @@ const BattleSkillIconPaths := preload("res://scripts/resources/battle_skill_icon
 const BattleSmasherSpritePaths := preload("res://scripts/resources/battle_smasher_sprite_paths.gd")
 const BattleViperSpritePaths := preload("res://scripts/resources/battle_viper_sprite_paths.gd")
 const Smasher25DSheetOverride := preload("res://scripts/core/smasher_25d_sheet_override.gd")
+const SanjeokCombatArt := preload("res://scripts/tower_ascent/tower_sanjeok_combat_art.gd")
+const SanjeokMapArt := preload("res://scripts/tower_ascent/tower_sanjeok_map_art.gd")
 const BattleResultTexturePrewarmController := preload(
 	"res://scripts/resources/battle_result_texture_prewarm_controller.gd"
 )
@@ -647,6 +649,8 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 		elif stage1_boss_variant == "podo":
 			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))
+			boss_victory_specs.append(SanjeokCombatArt.texture_spec("victory"))
+			boss_defeat_specs.append(SanjeokCombatArt.texture_spec("defeat"))
 		elif stage1_boss_variant == "dalji":
 			boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], DALJI_BOSS_VICTORY_PATH))
 			boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], DALJI_BOSS_DEFEAT_PATH))
@@ -1191,6 +1195,10 @@ func _clear_smasher_player_fallback_textures() -> void:
 
 
 func _clear_boss_textures() -> void:
+	for key: String in SanjeokMapArt.PATHS:
+		_resource_cache.erase(key)
+	for state: String in SanjeokCombatArt.PATHS:
+		_resource_cache.erase("sanjeok_%s_sheet" % state)
 	for key in [
 		"boss_walk_left_sheet",
 		"boss_walk_right_sheet",
@@ -1318,6 +1326,8 @@ func _get_stage1_pododaejang_boss_texture_specs(include_result_sheets: bool) -> 
 		_texture_spec(["boss_stun_sheet"], PODODAEJANG_BOSS_STUN_PATH),
 		_texture_spec(["stage1_pojol_patrol_walk_sheet"], PODODAEJANG_POJOL_PATROL_WALK_PATH),
 	]
+	specs.append_array(SanjeokCombatArt.texture_specs(include_result_sheets))
+	specs.append_array(SanjeokMapArt.texture_specs())
 	if include_result_sheets:
 		specs.append(_texture_spec(["boss_victory_sheet"], PODODAEJANG_BOSS_VICTORY_PATH))
 		specs.append(_texture_spec(["boss_defeat_sheet"], PODODAEJANG_BOSS_DEFEAT_PATH))

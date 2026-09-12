@@ -1,0 +1,232 @@
+{
+  "source": "AutoSprite MCP",
+  "status": "prepared_candidate",
+  "transform": "One fixed transform per motion; no per-frame recentering or interpolation",
+  "sheets": [
+    {
+      "state": "attack",
+      "file": "sanjeok_boss_attack_8f_autosprite_v1.png",
+      "source": "attack_v5",
+      "source_indices": [
+        4,
+        7,
+        9,
+        11,
+        13,
+        16,
+        19,
+        22
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 60,
+      "fixed_transform": [
+        0.54,
+        -3.0,
+        -7.2
+      ],
+      "sha256": "143323177bad040dde357801fcf20481d7e9ca0585495f73323645537050e6e5"
+    },
+    {
+      "state": "walk",
+      "file": "sanjeok_boss_walk_16f_autosprite_v1.png",
+      "source": "walk_safe",
+      "source_indices": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        17,
+        19
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "frame_count": 16,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 80,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "77d40392da0c4beee4830cb69fcabab300957b53a73e532f38202dc5657ecc10"
+    },
+    {
+      "state": "idle",
+      "file": "sanjeok_boss_idle_8f_autosprite_v1.png",
+      "source": "idle_safe",
+      "source_indices": [
+        0,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        16
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 140,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "8f1de4ca8d0c3a7e6ebee53dcd7933ed081704a2f70dc6cc6db79cc940a5734f"
+    },
+    {
+      "state": "dash",
+      "file": "sanjeok_boss_dash_8f_autosprite_v1.png",
+      "source": "dash_safe",
+      "source_indices": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        16,
+        19
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 60,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "3da72df3186fbd3d5ce733ed70f8584bb42c58636dc1126a6a06016c7b62d439"
+    },
+    {
+      "state": "stun",
+      "file": "sanjeok_boss_stun_8f_autosprite_v1.png",
+      "source": "stun_safe",
+      "source_indices": [
+        0,
+        4,
+        6,
+        8,
+        11,
+        14,
+        17,
+        21
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 100,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "4f370b943dd8b38a6ba4b21f8560ddaad5f6ea4c4ae38eb097487a2987d89a65"
+    },
+    {
+      "state": "victory",
+      "file": "sanjeok_boss_victory_8f_autosprite_v1.png",
+      "source": "victory_safe",
+      "source_indices": [
+        0,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        19
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 90,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "9180d13f0f63414d420f63d642d389a09de6385db387b1e00905d89856a3e223"
+    },
+    {
+      "state": "defeat",
+      "file": "sanjeok_boss_defeat_8f_autosprite_v1.png",
+      "source": "defeat_safe",
+      "source_indices": [
+        0,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 120,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "3bfcca5d02dc0b7c37b9b4415ef5aec35b453584f469af3053a8f9d4ee011813"
+    }
+  ]
+}

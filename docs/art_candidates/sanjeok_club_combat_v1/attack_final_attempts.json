@@ -1,0 +1,59 @@
+{
+  "credits_used": 80,
+  "remaining": 0,
+  "attack_v4": {
+    "id": "cmtxuh5wu000q6e8n9ncn5r79",
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "kind": "custom",
+    "direction": "right",
+    "version": 1,
+    "status": "succeeded",
+    "isSelected": true,
+    "frameWidth": 512,
+    "frameHeight": 512,
+    "frameCount": 25,
+    "columns": 5,
+    "sourceVideoId": "cmtxuf5kv00072a8padg0j5wk",
+    "errorText": null,
+    "createdAt": "2026-09-12T03:47:50.959Z"
+  },
+  "attack_v5_request": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Club single strike v5",
+        "first_frame_pose_id": "cmtxuduuq0008qdmsaja1yixc",
+        "last_frame_pose_id": "cmtxuduuq0008qdmsaja1yixc",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "One powerful TWO-HANDED DOWNWARD DIAGONAL CLUB SWING, then recoil and raise back to this exact ready pose. Windup -> big fast strike toward lower left -> heavy follow-through -> recover. Same single thick log club with ONE large head and small handle, both hands on handle. Do NOT turn it into a staff. Full body and weapon visible. Fixed camera, scale and ground. Pure white background."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "turbo",
+    "durationSec": 2,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "attack_v5_job": {
+    "characterId": "cmtxu7tjr000so1hq8l0dncl0",
+    "status": "queued",
+    "queuedAt": "2026-09-12T03:50:21.192Z",
+    "workflows": [
+      {
+        "jobId": "wf_f8a9e056-0ccf-444f-ab74-fdb4b9a8cd09",
+        "kind": "custom",
+        "videoId": "cmtxukdg50008evc0igal6bgy"
+      }
+    ],
+    "message": "Queued 1 workflow(s) for spritesheet generation.",
+    "usage": {
+      "creditsUsed": 5,
+      "creditsRemaining": 0
+    }
+  }
+}

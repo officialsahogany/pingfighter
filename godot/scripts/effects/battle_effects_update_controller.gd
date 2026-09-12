@@ -52,7 +52,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 
 	var stage1_boss_variant: String = _normalize_stage1_boss_variant(context.get("stage1_boss_variant", deps.get("stage1_boss_variant", "dalji")))
 	var gaksital_cooldown_state = deps.get("stage1_gaksital_boss_skill_cooldown_state", null)
-	if stage1_boss_variant == "gaksi" \
+	var sanjeok_state: Object = deps.get("tower_sanjeok_combat_state")
+	if sanjeok_state != null:
+		sanjeok_state.update(fps_scale, context, effect_deps)
+	elif stage1_boss_variant == "gaksi" \
 			and gaksital_cooldown_state != null \
 			and gaksital_cooldown_state.has_method("update"):
 		var active_item_runtime = deps.get("active_item_runtime", null)

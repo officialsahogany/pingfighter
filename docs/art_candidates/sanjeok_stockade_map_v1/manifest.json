@@ -1,0 +1,30 @@
+{
+  "generator": "built-in image_gen",
+  "runtime_root": "godot/assets/sprites/tower/combat/sanjeok/map/",
+  "rgba_upper_bound_mib": 14.18,
+  "import_owner": "running Godot editor",
+  "source_md5_matches_import_receipt": true,
+  "assets": [
+    {
+      "file": "sanjeok_stockade_floor_v1.png",
+      "size": [760, 750],
+      "source": "floor_source.png",
+      "preparation": "aspect-preserving centered crop and resize",
+      "sha256": "EB3379903E6B32455757642B3E0BA1532237B04DD0A1EE05ACE831A9ED310D96"
+    },
+    {
+      "file": "sanjeok_stockade_outer_v1.png",
+      "size": [1024, 1536],
+      "left_source": [0, 0, 512, 1536],
+      "right_source": [512, 0, 512, 1536],
+      "sha256": "2394DB256934238DD28786FB04E75092C63BC138A593AF490B4AC15D2AB5D73A"
+    },
+    {
+      "file": "sanjeok_stockade_border_v1.png",
+      "size": [1254, 1254],
+      "transparent_window": [150, 150, 954, 954],
+      "window_alpha_max": 1,
+      "sha256": "10EDF25AC9E6CE78D10B81F43EE28D49D44662F3208A150BD633B2107FBA1FFA"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 
 var character_runtime: Object = PlayerCharacterRuntime.new()
 
@@ -21,11 +22,11 @@ var _has_cached_round_deps := false
 
 func build_update_deps(registry, runtime_context: Dictionary = {}) -> Dictionary:
 	if not _has_runtime_selection_context(runtime_context):
-		return _build_legacy_update_deps(registry)
+		return SanjeokIdentity.route_legacy_deps(_build_legacy_update_deps(registry), registry)
 
 	var character_type: String = character_runtime.normalize(runtime_context.get("selected_character_type", "smasher"))
 	var current_stage: int = _normalize_stage(runtime_context.get("current_stage", 1))
-	var stage1_boss_variant: String = _normalize_stage1_boss_variant(runtime_context.get("stage1_boss_variant", "dalji"))
+	var stage1_boss_variant: String = SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(runtime_context.get("stage1_boss_variant", "dalji")))
 	if (
 		_has_cached_update_deps
 		and registry == _cached_update_registry
@@ -97,11 +98,11 @@ func build_round_deps(registry, runtime_context: Dictionary = {}) -> Dictionary:
 	if registry == null:
 		return {}
 	if not _has_runtime_selection_context(runtime_context):
-		return _build_legacy_round_deps(registry)
+		return SanjeokIdentity.route_legacy_deps(_build_legacy_round_deps(registry), registry)
 
 	var character_type: String = character_runtime.normalize(runtime_context.get("selected_character_type", "smasher"))
 	var current_stage: int = _normalize_stage(runtime_context.get("current_stage", 1))
-	var stage1_boss_variant: String = _normalize_stage1_boss_variant(runtime_context.get("stage1_boss_variant", "dalji"))
+	var stage1_boss_variant: String = SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(runtime_context.get("stage1_boss_variant", "dalji")))
 	if (
 		_has_cached_round_deps
 		and registry == _cached_round_registry
@@ -129,7 +130,9 @@ static func get_stage_round_dep_keys(current_stage: int, stage1_boss_variant: St
 	var keys: Array[String] = []
 	match current_stage:
 		1:
-			if stage1_boss_variant == "gaksi":
+			if stage1_boss_variant == "sanjeok":
+				keys.append("tower_sanjeok_combat_state")
+			elif stage1_boss_variant == "gaksi":
 				keys.append("stage1_gaksital_fan_throw_skill_state")
 				keys.append("stage1_gaksital_fan_wind_skill_state")
 				keys.append("stage1_gaksital_boss_skill_cooldown_state")
@@ -473,7 +476,9 @@ func _append_stage_update_deps(
 
 	match current_stage:
 		1:
-			if stage1_boss_variant == "gaksi":
+			if stage1_boss_variant == "sanjeok":
+				deps["tower_sanjeok_combat_state"] = _get_instance(registry, "tower_sanjeok_combat_state")
+			elif stage1_boss_variant == "gaksi":
 				deps["stage1_gaksital_fan_throw_skill_state"] = _get_instance(registry, "stage1_gaksital_fan_throw_skill_state")
 				deps["stage1_gaksital_fan_wind_skill_state"] = _get_instance(registry, "stage1_gaksital_fan_wind_skill_state")
 				deps["stage1_gaksital_boss_skill_cooldown_state"] = _get_instance(registry, "stage1_gaksital_boss_skill_cooldown_state")

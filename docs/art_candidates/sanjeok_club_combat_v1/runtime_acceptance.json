@@ -1,0 +1,340 @@
+{
+  "status": "promoted_local_uncommitted",
+  "source": "AutoSprite MCP",
+  "source_character_id": "cmtxu7tjr000so1hq8l0dncl0",
+  "attack_workflow_id": "wf_f8a9e056-0ccf-444f-ab74-fdb4b9a8cd09",
+  "generation_credits_used": 80,
+  "runtime_path": "res://assets/sprites/tower/combat/sanjeok/",
+  "png_bytes": 2403807,
+  "rgba_gpu_mib_no_mipmaps": 17.5,
+  "cells": 64,
+  "sheets": [
+    {
+      "state": "attack",
+      "file": "sanjeok_boss_attack_8f_autosprite_v1.png",
+      "source": "attack_v5",
+      "source_indices": [
+        4,
+        7,
+        9,
+        11,
+        13,
+        16,
+        19,
+        22
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 60,
+      "fixed_transform": [
+        0.54,
+        -3.0,
+        -7.2
+      ],
+      "sha256": "143323177bad040dde357801fcf20481d7e9ca0585495f73323645537050e6e5",
+      "autosprite_sheet_id": "cmtxun52z0001hauubfcp5zgm",
+      "source_md5": "e61b11d076b980e8087519f8b20ac329",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "walk",
+      "file": "sanjeok_boss_walk_16f_autosprite_v1.png",
+      "source": "walk_safe",
+      "source_indices": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        17,
+        19
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "frame_count": 16,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 80,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "77d40392da0c4beee4830cb69fcabab300957b53a73e532f38202dc5657ecc10",
+      "autosprite_sheet_id": "cmtxubzvz000rv1y541vm9p46",
+      "source_md5": "3e0fdeb2f5c3ccc343379e03b05e46fa",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "idle",
+      "file": "sanjeok_boss_idle_8f_autosprite_v1.png",
+      "source": "idle_safe",
+      "source_indices": [
+        0,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        16
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 140,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "8f1de4ca8d0c3a7e6ebee53dcd7933ed081704a2f70dc6cc6db79cc940a5734f",
+      "autosprite_sheet_id": "cmtxub8d3000dv1y5gj24pxp1",
+      "source_md5": "9c2c5041d12faf246d219a65546f27da",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "dash",
+      "file": "sanjeok_boss_dash_8f_autosprite_v1.png",
+      "source": "dash_safe",
+      "source_indices": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        16,
+        19
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 60,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "3da72df3186fbd3d5ce733ed70f8584bb42c58636dc1126a6a06016c7b62d439",
+      "autosprite_sheet_id": "cmtxuc1oj000dkyqn6307iebx",
+      "source_md5": "09a3eb59bca10419f7424cabfb434393",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "stun",
+      "file": "sanjeok_boss_stun_8f_autosprite_v1.png",
+      "source": "stun_safe",
+      "source_indices": [
+        0,
+        4,
+        6,
+        8,
+        11,
+        14,
+        17,
+        21
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 100,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "4f370b943dd8b38a6ba4b21f8560ddaad5f6ea4c4ae38eb097487a2987d89a65",
+      "autosprite_sheet_id": "cmtxubprp000nv1y5l3xrerqm",
+      "source_md5": "fd334f2c2ee7d60aed6d1afd5451d4a3",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "victory",
+      "file": "sanjeok_boss_victory_8f_autosprite_v1.png",
+      "source": "victory_safe",
+      "source_indices": [
+        0,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        19
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 90,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "9180d13f0f63414d420f63d642d389a09de6385db387b1e00905d89856a3e223",
+      "autosprite_sheet_id": "cmtxuamxw0001kyqn8f257782",
+      "source_md5": "96757c080445f31183ecca03d157f136",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    },
+    {
+      "state": "defeat",
+      "file": "sanjeok_boss_defeat_8f_autosprite_v1.png",
+      "source": "defeat_safe",
+      "source_indices": [
+        0,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "frame_count": 8,
+      "cell_size": [
+        256,
+        256
+      ],
+      "frame_duration_ms": 120,
+      "fixed_transform": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "sha256": "3bfcca5d02dc0b7c37b9b4415ef5aec35b453584f469af3053a8f9d4ee011813",
+      "autosprite_sheet_id": "cmtxubgtc000hv1y5j69a1vtf",
+      "source_md5": "cb3b07213bab543910a7ce36e78646d4",
+      "import_source_match": true,
+      "ctex_materialized": true,
+      "edge_clipping": false
+    }
+  ],
+  "vulkan_capture_sha256": {
+    "idle_00.png": "15daaa8d7a1e96f151bb8586ce33cb94523de7b523448df3f0a4077bf2c7e933",
+    "idle_01.png": "f6127bff4ba5ecb5b3629915aa6f56ee1ff4086d6e0a6dc743bf64136154cf04",
+    "idle_02.png": "501d843999b1e8e0dda145ceb3167350d824b1785cb6559d9408bcdc391a773a",
+    "idle_03.png": "8bcd47f5bf519de59405765f9847f90e940f85c109f49fdfdb0fbafaf017c648",
+    "idle_04.png": "a71a28a68122462504eb11c9dfef3c833b1119a48238d560e29ca01c3be3aa01",
+    "idle_05.png": "40ae0fbd5aa98b5146ce7d396471dbb7c560804f47c46354603d3f88fbaf011d",
+    "idle_06.png": "2a8e1ea30c256392f33e569791cace0f539093353d6c535234a5d8e24d5fe9ce",
+    "idle_07.png": "f1c87be8219f2880905577e71d46e06ab95c4e1950a9d329578efe11798fd747",
+    "walk_00.png": "2667c3870576b673a445fc0e11b271ee8e3d8303dfb51b37dff6eccbf82c2f28",
+    "walk_01.png": "e25cb90b86e28fdada354189ebd6c3bdfd3f6de0d72f4ba119df8de9d588d56c",
+    "walk_02.png": "dc095e2e3c1f788de5e6d8de17050555cb9e9c3a3363e435b1bb78c24a83ecec",
+    "walk_03.png": "a4d6f44d0f6eeeb598aa6ae8b083611a1d19c55406b109d56fe78f74f6bb4872",
+    "walk_04.png": "4ae92e0ab31863ec9297881b6e5bf903716d69bca47e58d18fb88a81793900c4",
+    "walk_05.png": "37acbea13c2fc16dcd9a37cee7223717d2433d07047ef4507b18a29e60c941e6",
+    "walk_06.png": "0a82fc6707d054d9a5efb0314ff4f07dae9c555dc191f98eb0dd4d32c475e0dd",
+    "walk_07.png": "14e5087e3a2d774237f2f9157945eef93ed89142e563caf030293cc172314e55",
+    "walk_08.png": "06c666610389213673e1039c79ffe4f5d007747d11e08edb270ca8cb0e075da8",
+    "walk_09.png": "e8192b0fd52d0cdc342481a5e73c59f01879ca8a4ec5616f5dae489d28a0c904",
+    "walk_10.png": "dae951f7293e68d782c1cdb9952c578b34991ff2ca635210de985b723c936193",
+    "walk_11.png": "c73b9f235acc94b850970c3368302507a59d9a55867b557d17a418c85f3350bc",
+    "walk_12.png": "2e7ecc0bd9d70186acf072dfa652a495bb3c3e8386fa9ff3593e06721bb8ffd3",
+    "walk_13.png": "cefc4b10b2a8271d0dd5152e75f4611e32ab7b131cc367942eb43b26da65c7be",
+    "walk_14.png": "104186df2c57a66b19fc8c475e30ca9838f7b8b03ca2e3265ca3136b3d774090",
+    "walk_15.png": "f0c989bd8941059625d2136008e202d86fb2ee03dee3903b2640957ad7f3e17b",
+    "attack_00.png": "67372734bdb92d715ec8aa207448b1be2f796792c909e269c0ab4f4faa5898a8",
+    "attack_01.png": "fbadb642f885c3be85b03a6db9cb864652d850dd0537d2dad4abfcb4c1567fb1",
+    "attack_02.png": "81809b67e7b83118592a9640baba545f8ee1dae278b764d740b25eb41822fd94",
+    "attack_03.png": "e2ca4c16688fdfa9bf8dad11c0c071233a9cdeed9e817bba352eb273945125b6",
+    "attack_04.png": "2b5ca04a87fd4e5c16e340954b7b7f3d93dce6deb74b12db010b6b55b9a99f76",
+    "attack_05.png": "95b44c8a7c2cbeac97782a0d24b7db3173759e3cdaa6b038cd2b816df4752d26",
+    "attack_06.png": "da21887e7234440ae6e9edc39ffa1f83876d3f8674974fd9f5ef55829f408c93",
+    "attack_07.png": "a30a53bba10a9aecd132a3c6c2375661fa03e1b8de7eb263317ca23b6a060798",
+    "dash_00.png": "6f14b4baa15e6df179a253d2a82ec6f01786f413c05f3da4667a88b350afa1e8",
+    "dash_01.png": "88dab0690496bbb4ed65685318c21e1270c15e1903c8e233c387817540949a5d",
+    "dash_02.png": "708c38ff25b2ca5e15918798e5166ab497f9bf3dbf36b7c8522aee6d06c0115a",
+    "dash_03.png": "71f7dea7581f5e440dd853c0fcdae401079ad336ad7c7161decea9dff84e4a13",
+    "dash_04.png": "309245228649256fd4de4aea36b85b76963a3edc172aafb1aefca690daee5962",
+    "dash_05.png": "001eac15d157b1f7782992403418936e411806c040896bb4791588e7c3b301ad",
+    "dash_06.png": "1ede820458139c6f91e3b878d5f374624c0d5421720af39be92f14cbb2e1d8ab",
+    "dash_07.png": "41cf5fe32ce2b87fd379a71808dd161d82715400283c8feb68f7487e263dd0a7",
+    "stun_00.png": "47715c2b422c7cf810e89d087d91b9854600f064827b0143ac2f61e99719f4e7",
+    "stun_01.png": "a6a78ec18bfefb186ee30f709fe67d4095629eebb0b844f14e5874414645e041",
+    "stun_02.png": "d6944f36bddf4bed68435ac52b2daf1edb1b048df2416b510c3d15696b1fe7bc",
+    "stun_03.png": "28539b6ea4c400c04f41d869315a43dc19aa74aaf980cd0989fa29bec9c066a4",
+    "stun_04.png": "415845f52a1532281cfb842206712b1b803286a6148287881b17e7283bdb16a7",
+    "stun_05.png": "043fc287daf041438a68a6eaf7e7eea3ef293cfb448e3dcafddc2f8ac4f246ab",
+    "stun_06.png": "06044dbebb85bd6fc2f2403822d4e2b06af39699934d0c027418e45cc17740e7",
+    "stun_07.png": "9fd3fd8bb8509f3176b3a8b94a779dab3c03e7ea1555b6676aad2c461d53cc59",
+    "victory_00.png": "cf2c825512231a951656fd1cd373b8bea6090cb1b6f48bd9d29c19289830ed3b",
+    "victory_01.png": "dc6e4cda60a10d483b529976d453de3520f844a33c2a88ea746223e608bfe6fa",
+    "victory_02.png": "8025e42afaa4edab941a2f7291c87d6b2dd822cca10a85cf2611765f21458aea",
+    "victory_03.png": "270d0baf7cecb89a0f8f0506d5bac01636a0dd1500da85f6d13598a5c37d7728",
+    "victory_04.png": "418687d544705e7bc770a08469a81a529d9bf137fa8cb2f3889075af7d7082a2",
+    "victory_05.png": "12bed90b58559f351363698041e88098e701f413fb73e986b8a7d2b2fd8e461a",
+    "victory_06.png": "3ec2abd760244402a03b3508d556bbb8815b42f5471810cae52f1e3c4a0edf8a",
+    "victory_07.png": "3c86b21c34658f982c70fc53e19a081980829e1a5900533981ceea7f9d3a55f0",
+    "defeat_00.png": "60ea7e842e26727470d03bf5726122731b775258369bb79ec60a895f43d0f75d",
+    "defeat_01.png": "29541f1d2795251989b4c785bc67fcdc4db78ae6fcfcd7fa65ec59777e5a7dea",
+    "defeat_02.png": "1e71794c22c6c7d360ca30aa2b0233a1dbf61f5a4c794bc5168164b1c78e838d",
+    "defeat_03.png": "2090922c88016b05679cad77d2c39c4b89c52a861bda6023fe5abd1b5421baab",
+    "defeat_04.png": "81204c4e47ae114800c0ce08ad3856de43051774d8db394de75487b363ef5c02",
+    "defeat_05.png": "40af266932a90a6a69e82cca902287b11147a5a927afc1e2669698e2b309ff43",
+    "defeat_06.png": "e272a390855e8ddb769b533c5eef83f1e9aedd879b05abc02a96ad3559a040d6",
+    "defeat_07.png": "7ad0b612f9e64189bae4b13a0f76c6e62f4bda27f177a91f77a85ad67e7aeb1c"
+  },
+  "note": "Vulkan state/frame forcing verifies visuals; GIF cadence is a preview, not a measured gameplay timing trace."
+}

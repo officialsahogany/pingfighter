@@ -69,7 +69,11 @@ func merge_into(actor_context: Dictionary) -> void:
 
 
 func _capture_stage1(stage1_boss_variant: String, deps: Dictionary) -> void:
-	if stage1_boss_variant == "gaksi":
+	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
+	if sanjeok != null:
+		_spinning_top_context = sanjeok.get_draw_context()
+		_stage1_boss_cooldown_context = sanjeok.get_hud_context()
+	elif stage1_boss_variant == "gaksi":
 		var fan_throw_state: Object = deps.get("stage1_gaksital_fan_throw_skill_state", null) as Object
 		_spinning_top_context = fan_throw_state.get_draw_context() if fan_throw_state != null and fan_throw_state.has_method("get_draw_context") else null
 		var fan_wind_state: Object = deps.get("stage1_gaksital_fan_wind_skill_state", null) as Object

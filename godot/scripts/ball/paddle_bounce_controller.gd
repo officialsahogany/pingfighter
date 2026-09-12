@@ -183,6 +183,25 @@ func bounce(
 		# 소비하도록 하는 표식 — 빈/미확정 결과에는 실리지 않는다.
 		result["normal_boss_bounce_committed"] = true
 	apply_rally_speed_cap_progression(result, context)
+	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
+	if sanjeok != null:
+		var final_velocity := _get_vector2(result, "ball_vel", ball_vel)
+		var replace_impact_boost := false
+		if is_player:
+			replace_impact_boost = sanjeok.get_ball_speed_cap() > 0.0
+			result["ball_vel"] = sanjeok.register_player_hit(final_velocity)
+		else:
+			var was_ready: bool = sanjeok.cooldown_remaining_frames <= 0.0
+			var incoming_effective_speed := pre_hit_speed * maxf(0.01, float(context.get("ball_impact_boost", 1.0)))
+			result["ball_vel"] = sanjeok.register_boss_hit(final_velocity, context, deps, incoming_effective_speed)
+			replace_impact_boost = was_ready and sanjeok.get_ball_speed_cap() > 0.0
+		if replace_impact_boost:
+			# Bake the pre-contact effective speed into raw velocity. The normal
+			# hit impulse/decay must not turn an exact 50% strike into another boost.
+			result["ball_spin_strength"] = 0.0
+			result["ball_impact_boost"] = 1.0
+			result["ball_boost_decay_rate"] = 1.0
+			result["ball_min_boost"] = 1.0
 	return result
 
 

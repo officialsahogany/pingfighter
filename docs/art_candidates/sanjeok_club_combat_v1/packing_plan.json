@@ -1,0 +1,9 @@
+[
+  {"state":"attack", "source":"attack_v5", "indices":[4,7,9,11,13,16,19,22], "frame_duration_ms":60, "transform":[0.54,-3.0,-7.2]},
+  {"state":"walk", "source":"walk_safe", "indices":[2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19], "frame_duration_ms":80},
+  {"state":"idle", "source":"idle_safe", "indices":[0,3,5,7,9,11,13,16], "frame_duration_ms":140},
+  {"state":"dash", "source":"dash_safe", "indices":[3,5,7,9,11,13,16,19], "frame_duration_ms":60},
+  {"state":"stun", "source":"stun_safe", "indices":[0,4,6,8,11,14,17,21], "frame_duration_ms":100},
+  {"state":"victory", "source":"victory_safe", "indices":[0,4,6,8,10,12,15,19], "frame_duration_ms":90},
+  {"state":"defeat", "source":"defeat_safe", "indices":[0,6,9,12,15,18,21,24], "frame_duration_ms":120}
+]

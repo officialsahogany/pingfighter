@@ -237,6 +237,7 @@ func reset_stage_state(deps: Dictionary) -> void:
 		"stage1_pododaejang_patrol_guards_skill_state",
 		"stage1_pododaejang_arrest_rope_skill_state",
 		"stage1_pododaejang_boss_skill_cooldown_state",
+		"tower_sanjeok_combat_state",
 		"weather_event_state",
 		"stage2_boss_skill_state",
 		"stage3_boss_skill_state",

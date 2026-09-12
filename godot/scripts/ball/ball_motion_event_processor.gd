@@ -88,6 +88,9 @@ func step_motion(
 	elif event == "boss_scored":
 		_close_perk_fusion_overload_cap(scene)
 		outcome = "boss"
+	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
+	if sanjeok != null:
+		sanjeok.restore_defensive_return(event, scene)
 	if overdrive_reflection:
 		_notify_smasher_overdrive_reflection(
 			scene,

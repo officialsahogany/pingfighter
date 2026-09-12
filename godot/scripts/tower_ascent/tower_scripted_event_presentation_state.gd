@@ -13,6 +13,8 @@ const PHASE_COMPLETED := "completed"
 
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
 const PORTRAIT_RECT := Rect2(42.0, 118.0, 220.0, 354.0)
+# A large upper-body portrait continues behind the shared dialogue, like Taiji.
+const SANJEOK_SCENE_PORTRAIT_RECT := Rect2(-52.0, 35.0, 572.0, 715.0)
 const NAMEPLATE_RECT := Rect2(52.0, 430.0, 200.0, 42.0)
 const QUESTION_RECT := Rect2(286.0, 208.0, 420.0, 112.0)
 const OPTION_LEFT_RECT := Rect2(286.0, 342.0, 196.0, 62.0)
@@ -231,6 +233,7 @@ func build_visual_model(
 		else {}
 	)
 	var presentation := _dictionary(_snapshot.get("presentation", {}))
+	var scene_portrait := str(presentation.get("portrait_kind", "generic_npc")) == "sanjeok"
 	var current_speaker := str(dialogue_model.get("speaker_name", _speaker))
 	var current_style := str(dialogue_model.get("style", "normal"))
 	var current_portrait_pose := str(
@@ -256,8 +259,11 @@ func build_visual_model(
 		"portrait_pose": current_portrait_pose,
 		"card_title": str(presentation.get("card_title", "")),
 		"card_description": str(presentation.get("card_description", "")),
-		"portrait_rect": _scale_rect(PORTRAIT_RECT, view_size),
-		"nameplate_rect": _scale_rect(NAMEPLATE_RECT, view_size),
+		"portrait_rect": _scale_rect(
+			SANJEOK_SCENE_PORTRAIT_RECT if scene_portrait else PORTRAIT_RECT, view_size
+		),
+		# The shared dialogue chrome owns the only speaker nameplate.
+		"nameplate_rect": Rect2() if scene_portrait else _scale_rect(NAMEPLATE_RECT, view_size),
 		"question_rect": _scale_rect(
 			FINAL_QUESTION_RECT
 			if str(_snapshot.get("phase_id", "")) == "__final__"

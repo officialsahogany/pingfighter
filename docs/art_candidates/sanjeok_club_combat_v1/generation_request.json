@@ -1,0 +1,48 @@
+{
+  "reference_path": "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_55head_upperbody_imagegen_v3.png",
+  "character_id": "cmtxtvy3a000h64nfcyfdbj6s",
+  "poses": [
+    {
+      "id": "cmtxtyh6c000dwobagmth9mmu",
+      "label": "Club SD combat",
+      "prompt": "One complete full-body front-facing Korean mountain bandit, adapted from the reference, for a small in-game boss sprite. Match current modern Korean fantasy SD anime cel-shaded game art: clean crisp dark outlines, clear flat light/mid/dark color blocks, controlled soft-cel finish, NOT pixel art, NOT realistic. Compact 3-head SD proportions. Preserve adult fierce face, full short black beard, heavy brows, black topknot tan tie, ochre tiger-skin mantle, charcoal crossed hanbok, rope belt. Add charcoal baggy trousers, calf wraps, straw shoes. ONE absurdly big crude knotted wooden log CLUB slanted over RIGHT shoulder, right-hand grip at same rope-wrapped handle, head wider than his head, thick blunt wood cylinder, no spikes, no metal, no other weapon. Left fist rests near hip. Broad stocky body, forward gaze, both eyes visible. No charming baby face. Readable at 80px, separate hair/face/arms/torso. Full body 60% canvas height; entire rigid club visible with generous margins for swing. Fixed eye-level camera, white plain background, no cast shadow, no text."
+    },
+    {
+      "id": "cmtxtwswg000buchow1xkeq4f",
+      "label": "Club pixel combat",
+      "prompt": "Convert the reference adult Korean mountain bandit into ONE complete front-facing in-game boss, 16-bit retro pixel art, chibi proportions, thick black pixel outlines, flat limited-saturation palette, clean hard-edged pixels, NO painterly rendering, NO soft shading, NO photorealism. Preserve black topknot with tan tie, fierce thick eyebrows, short full beard, ochre tiger-skin mantle over charcoal crossed hanbok, rope belt. Add baggy charcoal pants, calf wraps and straw shoes. He holds ONE absurdly thick blunt knotted wooden log club with rope-wrapped handle, over his RIGHT shoulder, one right-hand grip always, club head wider than his head, primitive crude log not a hammer, no spikes. Feet braced, knees slightly bent, front-facing eyes and shoulders. Small compact boss body, head 35-40% of body height, complete body fills 50-55% canvas height, generous margins for club swings, fixed ground baseline. Face, brows, hands and limbs must remain readable at 80px gameplay height. Flat white background, no shadow, no text, no scene, only ONE sprite."
+    }
+  ],
+  "initial_motion_request": {
+    "characterId": "cmtxtvy3a000h64nfcyfdbj6s",
+    "animations": [
+      {
+        "kind": "custom",
+        "name": "Sanjeok club swing v1",
+        "first_frame_pose_id": "cmtxtyh6c000dwobagmth9mmu",
+        "last_frame_pose_id": "cmtxtyh6c000dwobagmth9mmu",
+        "loop": false,
+        "raw_prompt": true,
+        "prompt": "Fixed-camera front-facing game sprite. Preserve exact reference bandit identity, cel art, body scale and RIGHT-hand grip on ONE rigid log club. Plant feet, bend knees, twist torso into clear backswing, then ONE huge forceful horizontal club swing across body. Hips and shoulders drive the weight; broad follow-through, recoil, return club to right shoulder. No weapon bending, duplication or changing hands. Face readable, no side turn. Fixed camera, scale and ground center. Entire body and club inside generous white margins throughout. No zoom, travel, effects, shadows or text."
+      },
+      {
+        "kind": "custom",
+        "name": "Sanjeok frontal walk v1",
+        "first_frame_pose_id": "cmtxtyh6c000dwobagmth9mmu",
+        "last_frame_pose_id": "cmtxtyh6c000dwobagmth9mmu",
+        "loop": true,
+        "raw_prompt": true,
+        "prompt": "Fixed-camera FRONT-FACING walking-in-place loop, exact reference bandit and cel art. BOTH eyes forward, neutral shoulders, no profile or 3/4 turn. Lively alternating lifted feet, knee bends, full-body bob, lateral weight shift, hip/shoulder counter-sway, fur and topknot follow-through. ONE rigid log club stays over RIGHT shoulder, same right-hand grip always; left arm swings. Distinct walking keyposes readable small, no limb-only wiggle. Fixed scale, centered ground and camera, no travel. Entire body and club inside safe white margins. No effects, text or shadows."
+      }
+    ],
+    "spritesheet": {
+      "frameCount": 25,
+      "frameSize": 512
+    },
+    "videoTier": "turbo",
+    "durationSec": 2,
+    "removeBg": "ultra",
+    "withSound": false
+  },
+  "credits_used": 16
+}

@@ -4,6 +4,7 @@ const BattleUpdateEffectsCharacterDepsBuilder := preload("res://scripts/core/bat
 const BattleUpdateEffectsCoreDepsBuilder := preload("res://scripts/core/battle_update_effects_core_deps_builder.gd")
 const BattleUpdateStageRuntimeDepsBuilder := preload("res://scripts/core/battle_update_stage_runtime_deps_builder.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 
 var character_deps_builder: Object = BattleUpdateEffectsCharacterDepsBuilder.new()
 var core_deps_builder: Object = BattleUpdateEffectsCoreDepsBuilder.new()
@@ -33,7 +34,7 @@ func build_deps(
 ) -> Dictionary:
 	var trimmed_character_type: String = character_type.strip_edges()
 	var cache_character_type: String = "" if trimmed_character_type == "" else _character_runtime.normalize(trimmed_character_type)
-	var normalized_stage1_boss_variant: String = _normalize_stage1_boss_variant(stage1_boss_variant)
+	var normalized_stage1_boss_variant: String = SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant))
 	if (
 		_has_cached_deps
 		and registry == _cached_registry
@@ -62,7 +63,7 @@ func build_deps_step(
 	stage1_boss_variant: String = "dalji"
 ) -> bool:
 	var normalized_character := _normalize_character_cache_key(character_type)
-	var normalized_variant := _normalize_stage1_boss_variant(stage1_boss_variant)
+	var normalized_variant := SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant))
 	if _matches_cache(registry, current_stage, normalized_character, normalized_variant):
 		_prewarm_debug_label = "done"
 		return true

@@ -1,0 +1,41 @@
+﻿Godot smoke tests proceeding while this project is running interactively (PID 59592) because this wrapper declares -All
+owDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\main\bosspong\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/feedback24_c_art_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+sanjeok_dialogue_layout: attached=1 single_nameplate=1 resolutions=3 generic_reverse=1
+feedback24_c_art_wiring: bitmap=1 poses=3 boot_prewarm=1 contain=1 icon_draw=1 generic_fallback=1 missing_bitmap_fallba
+ck=1 schema_reverse=1
+feedback24_c_art_wiring_smoke: ok
+
+==> res://tests/tower_sanjeok_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_o
+rder=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchan
+ged=1 fallback=rest,sanjeok reentry_fields=31 checks=287
+tower_sanjeok_event_smoke: ok
+
+==> res://tests/tower_scripted_event_dialogue_line_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_scripted_event_dialogue_line_seal: mixed=6 schema_red=5 speaker_switch=1 empty_nameplate=1 monologue=1 pose_carry
+=1 pose_switch=1 snapshot_equivalence=1 qna_descriptor=1 legacy_activation=1 cps=30 long_name_shrink=1 reentry_fields=3
+1 scripted_pairs=2
+tower_scripted_event_dialogue_line_checks: 41
+tower_scripted_event_dialogue_line_smoke: ok
+
+==> res://tests/tower_taiji_elder_rpg_dialogue_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_rpg_q2_seal: reusable=1 typing=1 first_input_skip=2 second_input_advance=2 nameplate=1 bottom_box=1 npc_lef
+t=1 mid_typing_restore=1 exact_ko=2 asset_promotion=0 negative_legs=2
+tower_taiji_elder_rpg_dialogue_smoke: ok
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.

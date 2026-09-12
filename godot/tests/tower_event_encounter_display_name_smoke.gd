@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_expect(Fixture.begin(flow, _capture, Fixture.Arrival.find_initial_question_route_seed("taiji_elder")), "event node arrival")
 	var pending_context: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
 	_expect(pending_context.get("boss_display_name", "") == "", "event modal must not override combat name")
+	_expect(pending_context.get("event_encounter_id", "") == "", "event modal must not select combat skin")
 	flow.execute_node_action(Fixture.ACTION, "display-choice")
 	Fixture.drain(flow)
 	flow.update_selective(0.01)
@@ -46,6 +47,7 @@ func _initialize() -> void:
 		var context: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
 		var name := Localization.text(Localization.KEY_ENCOUNTER_SANJEOK)
 		_expect(context.get("boss_display_name") == name and header.resolve_boss_name(context) == name, "production context/header localized name: %s" % locale)
+		_expect(context.get("event_encounter_id", "") == "sanjeok", "combat skin uses stable identity independent of locale")
 	var snapshot: Dictionary = flow.export_persistable_snapshot()
 	var restored := Flow.new()
 	Fixture.install_declaration(restored, "sanjeok")
@@ -54,6 +56,7 @@ func _initialize() -> void:
 	Language.set_test_locale_override("ko")
 	var restored_context: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
 	_expect(header.resolve_boss_name(restored_context) == "산적", "restored combat header identity")
+	_expect(restored_context.get("event_encounter_id", "") == "sanjeok", "restored combat sprite identity")
 	print("tower_event_encounter_display: production_context=battle_draw_playfield_scene_context active_name=%s locales=7 restored_name=%s" % [str(restored_context.get("boss_display_name")), header.resolve_boss_name(restored_context)])
 	restored.call("_reset_runtime_state")
 	for variant in ["dalji", "podo", "gaksi"]:
@@ -61,6 +64,7 @@ func _initialize() -> void:
 		var regular: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
 		var expected := Language.translate_text(str(Variants.get_entry(1, variant).display_name))
 		_expect(regular.get("boss_display_name", "") == "" and header.resolve_boss_name(regular) == expected, "ordinary boss name unchanged: %s" % variant)
+		_expect(regular.get("event_encounter_id", "") == "", "ordinary boss clears encounter sprite identity")
 		print("tower_event_encounter_reverse: variant=%s override_empty=%d name=%s" % [variant, int(regular.get("boss_display_name", "") == ""), header.resolve_boss_name(regular)])
 	registry.flow = null
 	_expect(builder.build_scene_context(owner, Vector2.ZERO, registry).get("boss_display_name", "") == "", "absent cached owner stays empty")

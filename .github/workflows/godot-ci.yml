@@ -318,6 +318,9 @@ env:
     res://tests/tower_sanjeok_event_smoke.gd
     res://tests/feedback24_c_art_wiring_smoke.gd
     res://tests/tower_sanjeok_ember_smoke.gd
+    res://tests/tower_sanjeok_club_strike_smoke.gd
+    res://tests/tower_sanjeok_combat_art_smoke.gd
+    res://tests/tower_sanjeok_map_smoke.gd
     res://tests/tower_scripted_event_currency_fx_smoke.gd
     res://tests/tower_scripted_event_shadow_portrait_smoke.gd
     res://tests/tower_taiji_elder_rpg_dialogue_smoke.gd

@@ -1,0 +1,287 @@
+{
+  "name": "walk",
+  "sheet_size": [
+    2560,
+    2560
+  ],
+  "frame_count": 25,
+  "source_seconds": 2.0,
+  "frames": [
+    {
+      "frame": 0,
+      "bbox": [
+        53,
+        6,
+        420,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 88291
+    },
+    {
+      "frame": 1,
+      "bbox": [
+        53,
+        6,
+        420,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 88288
+    },
+    {
+      "frame": 2,
+      "bbox": [
+        57,
+        6,
+        424,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 89031
+    },
+    {
+      "frame": 3,
+      "bbox": [
+        62,
+        6,
+        430,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 90638
+    },
+    {
+      "frame": 4,
+      "bbox": [
+        69,
+        8,
+        438,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91335
+    },
+    {
+      "frame": 5,
+      "bbox": [
+        74,
+        14,
+        444,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91181
+    },
+    {
+      "frame": 6,
+      "bbox": [
+        73,
+        21,
+        447,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91665
+    },
+    {
+      "frame": 7,
+      "bbox": [
+        77,
+        26,
+        448,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 92305
+    },
+    {
+      "frame": 8,
+      "bbox": [
+        73,
+        33,
+        446,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 92670
+    },
+    {
+      "frame": 9,
+      "bbox": [
+        64,
+        40,
+        440,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 93504
+    },
+    {
+      "frame": 10,
+      "bbox": [
+        31,
+        28,
+        402,
+        505
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91314
+    },
+    {
+      "frame": 11,
+      "bbox": [
+        14,
+        18,
+        390,
+        497
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91036
+    },
+    {
+      "frame": 12,
+      "bbox": [
+        2,
+        15,
+        512,
+        497
+      ],
+      "edge_alpha_nonzero": 2,
+      "opaque_pixels": 90627
+    },
+    {
+      "frame": 13,
+      "bbox": [
+        0,
+        18,
+        512,
+        497
+      ],
+      "edge_alpha_nonzero": 22,
+      "opaque_pixels": 89667
+    },
+    {
+      "frame": 14,
+      "bbox": [
+        0,
+        21,
+        390,
+        497
+      ],
+      "edge_alpha_nonzero": 25,
+      "opaque_pixels": 88273
+    },
+    {
+      "frame": 15,
+      "bbox": [
+        0,
+        24,
+        394,
+        497
+      ],
+      "edge_alpha_nonzero": 26,
+      "opaque_pixels": 88300
+    },
+    {
+      "frame": 16,
+      "bbox": [
+        0,
+        26,
+        399,
+        497
+      ],
+      "edge_alpha_nonzero": 7,
+      "opaque_pixels": 89814
+    },
+    {
+      "frame": 17,
+      "bbox": [
+        8,
+        26,
+        406,
+        497
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91363
+    },
+    {
+      "frame": 18,
+      "bbox": [
+        27,
+        26,
+        413,
+        505
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 91621
+    },
+    {
+      "frame": 19,
+      "bbox": [
+        45,
+        25,
+        415,
+        505
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 90334
+    },
+    {
+      "frame": 20,
+      "bbox": [
+        56,
+        15,
+        422,
+        505
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 89915
+    },
+    {
+      "frame": 21,
+      "bbox": [
+        57,
+        10,
+        423,
+        505
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 89496
+    },
+    {
+      "frame": 22,
+      "bbox": [
+        56,
+        7,
+        422,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 88883
+    },
+    {
+      "frame": 23,
+      "bbox": [
+        55,
+        6,
+        421,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 88544
+    },
+    {
+      "frame": 24,
+      "bbox": [
+        54,
+        6,
+        420,
+        506
+      ],
+      "edge_alpha_nonzero": 0,
+      "opaque_pixels": 88246
+    }
+  ],
+  "edge_alpha_nonzero": 82
+}

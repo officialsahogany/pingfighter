@@ -3,6 +3,9 @@ extends RefCounted
 # Versioned, explicit ownership surface. Dotted paths stop at data owners;
 # render hosts, audio, ball physics and input latches never enter this schema.
 const VERSION := 1
+# A live session briefly wrote this field during Sanjeok integration. Read and
+# retire it without adding it to new checkpoints; event combat restarts on load.
+const RETIRED_SANJEOK_OWNER := "tower_sanjeok_combat_state"
 const COMMON := {
 	"lingpet_egg_runtime": "_guardian_active_elapsed _duration_warning_stage",
 	"dalji_vision_chosik_state": "cooldown_remaining cooldown_duration",
@@ -202,7 +205,14 @@ static func validate(data: Dictionary) -> bool:
 	if not data.get("guardian") is Dictionary or data.guardian.is_empty(): return false
 	if data.get("version") != VERSION or typeof(data.get("stage")) != TYPE_INT or typeof(data.get("character")) != TYPE_STRING or not data.get("state") is Dictionary: return false
 	var fields := schema(data.stage, data.character)
-	if fields.is_empty() or data.state.size() != fields.size(): return false
+	if fields.is_empty(): return false
+	if data.state.has(RETIRED_SANJEOK_OWNER):
+		var retired: Variant = data.state[RETIRED_SANJEOK_OWNER]
+		if data.stage != 1 or not retired is Dictionary or retired.size() != 1: return false
+		var remaining: Variant = retired.get("cooldown_remaining_frames")
+		if typeof(remaining) != TYPE_FLOAT or not is_finite(remaining) or remaining < 0.0 or remaining > 1800.0: return false
+		fields[RETIRED_SANJEOK_OWNER] = "cooldown_remaining_frames"
+	if data.state.size() != fields.size(): return false
 	for path: String in fields:
 		var saved: Variant = data.state.get(path)
 		if not saved is Dictionary: return false
@@ -224,7 +234,7 @@ static func restore(data: Dictionary, owner: Object, registry: Object) -> bool:
 	# Validate every destination before changing any of them.
 	for path: String in data.state:
 		# The version-1 field remains readable but retired bonuses are not restored.
-		if path == "runtime_perk_state._mystic_dice_runtime_state._state":
+		if path in ["runtime_perk_state._mystic_dice_runtime_state._state", RETIRED_SANJEOK_OWNER]:
 			continue
 		var target := resolve(path, owner, registry)
 		if target == null: return false
@@ -242,7 +252,7 @@ static func restore(data: Dictionary, owner: Object, registry: Object) -> bool:
 	if not pet_id.is_empty() and not guardian.get("_companion_skill_persistence").restore_current(pet_id, guardian.get("_companion_skill_states"), _guardian_skill_ids(guardian)): return false
 	for path: String in data.state:
 		# The version-1 field remains readable but retired bonuses are not restored.
-		if path == "runtime_perk_state._mystic_dice_runtime_state._state":
+		if path in ["runtime_perk_state._mystic_dice_runtime_state._state", RETIRED_SANJEOK_OWNER]:
 			continue
 		var target := resolve(path, owner, registry)
 		for field: String in data.state[path]:

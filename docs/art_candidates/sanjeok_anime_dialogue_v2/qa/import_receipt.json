@@ -1,0 +1,20 @@
+﻿[
+    {
+        "asset":  "sanjeok_portrait_shadow_anime_imagegen_v2.png",
+        "sha256":  "02D7784CA6C2E408B35F8B3295B12A617FDA9CAB3DF5B32F288B870970E80B72",
+        "editor_import_materialized":  true,
+        "source_md5_matches":  true
+    },
+    {
+        "asset":  "sanjeok_portrait_sleeve_raised_anime_imagegen_v2.png",
+        "sha256":  "C8D5A07FFADF10E376F8E79B9CB48AF6990F41209B91ECD9E916315EFE5014F9",
+        "editor_import_materialized":  true,
+        "source_md5_matches":  true
+    },
+    {
+        "asset":  "sanjeok_portrait_closed_sleeve_anime_imagegen_v2.png",
+        "sha256":  "3AA25B6410321E34BF2778377E114DB0E1065DA9F495DF4F668BA8757F72918B",
+        "editor_import_materialized":  true,
+        "source_md5_matches":  true
+    }
+]

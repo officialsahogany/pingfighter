@@ -94,13 +94,13 @@ const DESCRIPTORS: Dictionary = {
 			{
 				"action_suffix": "fight", "label_key": "tower_ascent.node_modal.sanjeok.fight",
 				"cost": {}, "conditions": {},
-				"reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.fight_reply", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+				"reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.fight_reply", "speaker_key": "tower_ascent.node_modal.sanjeok.title", "portrait_pose": "sleeve_raised"},
 				"fail_key": "tower_ascent.node_modal.status.disabled",
 				"next_phase": COMPLETE_PHASE_ID,
 				"effect": {"combat": {
 					"encounter_id": "sanjeok",
-					"victory_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.victory", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
-					"defeat_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.defeat", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+					"victory_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.victory", "speaker_key": "tower_ascent.node_modal.sanjeok.title", "portrait_pose": "closed_sleeve"},
+					"defeat_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.defeat", "speaker_key": "tower_ascent.node_modal.sanjeok.title", "portrait_pose": "closed_sleeve"},
 				}},
 			},
 		],

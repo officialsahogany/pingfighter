@@ -164,20 +164,22 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"power_smash_text_duration_frames": POWER_SMASH_TEXT_DURATION_FRAMES,
 	}
 	_merge_blacksmith_thor_shield_state_context(context, selected_character_type, registry)
-	context["boss_display_name"] = _event_combat_display_name(registry)
+	var encounter := _event_combat_encounter(registry)
+	context["boss_display_name"] = str(encounter.get("display_name", ""))
+	context["event_encounter_id"] = str(encounter.get("encounter_id", ""))
 	return context
 
 
-func _event_combat_display_name(registry: Object) -> String:
+func _event_combat_encounter(registry: Object) -> Dictionary:
 	# Draw must not create a flow owner. Its active encounter is the only
 	# identity authority, including saved combat restored through batch A.
 	if registry == null or not registry.has_method("get_cached_instance"):
-		return ""
+		return {}
 	var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner")
 	if flow == null or not flow.has_method("get_event_combat_encounter"):
-		return ""
+		return {}
 	var encounter: Dictionary = flow.get_event_combat_encounter()
-	return str(encounter.get("display_name", ""))
+	return encounter
 
 
 func _build_game_layout(owner: Object, registry, width: float, height: float) -> Dictionary:
