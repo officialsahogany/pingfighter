@@ -12,11 +12,11 @@ const VARIANT_ID := "molewang"
 const TUNNEL_COOLDOWN_SEC := 25.0
 const TUNNEL_INITIAL_COOLDOWN_SEC := TUNNEL_COOLDOWN_SEC
 const TUNNEL_DIG_SEC := 30.0 / 60.0
-const TUNNEL_TRAVEL_SEC := 40.0 / 60.0
-const TUNNEL_EMERGE_SEC := 40.0 / 60.0
-const TUNNEL_RETURN_SEC := 36.0 / 60.0
-const TUNNEL_MOUND_INTERVAL_SEC := 4.0 / 60.0
+const TUNNEL_TRAVEL_SEC := 60.0 / 60.0
+const TUNNEL_EMERGE_SEC := 30.0 / 60.0
+const TUNNEL_RETURN_SEC := 60.0 / 60.0
 const TUNNEL_MAX_MOUNDS := 10
+const TUNNEL_MOUND_INTERVAL_SEC := TUNNEL_TRAVEL_SEC / float(TUNNEL_MAX_MOUNDS)
 const TUNNEL_PLAYER_HIT_IFRAMES := 36.0
 const TUNNEL_PLAYER_STUN_FRAMES := 60.0
 const TUNNEL_PLAYER_KNOCKBACK_SPEED := 14.0
@@ -289,6 +289,7 @@ func get_actor_draw_context() -> Dictionary:
 		"molewang_tunnel_active": tunnel_active,
 		"molewang_tunnel_phase": tunnel_phase,
 		"molewang_tunnel_warning_active": tunnel_active and tunnel_phase == "dig",
+		"molewang_tunnel_boss_collision_blocked": tunnel_active and tunnel_phase == "return",
 		"molewang_tunnel_progress": _phase_progress(),
 		"molewang_tunnel_target_x": tunnel_target_x,
 		"molewang_tunnel_scripted_boss_pos": tunnel_scripted_pos,
@@ -667,6 +668,8 @@ func _build_scripted_boss_result(active: bool) -> Dictionary:
 		"boss_pos": tunnel_scripted_pos,
 		"boss_vel": 0.0,
 		"stage2_molewang_tunnel_scripted_active": active,
+		# The homeward dive is underground: no ball contact with the boss body.
+		"stage2_molewang_tunnel_boss_collision_blocked": active and tunnel_phase == "return",
 	}
 
 
@@ -675,6 +678,7 @@ func _build_release_boss_result() -> Dictionary:
 		"boss_pos": tunnel_home_pos,
 		"boss_vel": 0.0,
 		"stage2_molewang_tunnel_scripted_active": false,
+		"stage2_molewang_tunnel_boss_collision_blocked": false,
 	}
 
 

@@ -5,6 +5,7 @@ const BallRoundController := preload("res://scripts/ball/ball_round_controller.g
 const BallRoundState := preload("res://scripts/ball/ball_round_state.gd")
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const BallUpdateContext := preload("res://scripts/ball/ball_update_context.gd")
+const BattleSceneEffectsUpdateResultApplier := preload("res://scripts/core/battle_scene_effects_update_result_applier.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const BattleSceneSelectionStartupLifecycle := preload("res://scripts/core/battle_scene_selection_startup_lifecycle.gd")
 const GameAudio := preload("res://scripts/audio/game_audio.gd")
@@ -72,6 +73,7 @@ class FakeBallOwner:
 	var boss_collision_cooldown := 0.0
 	var lingpet_puppet_grab_active := false
 	var stage2_molewang_tunnel_scripted_active := false
+	var stage2_molewang_tunnel_boss_collision_blocked := false
 	var special_gauge_max := 500.0
 
 
@@ -532,9 +534,9 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(bool(ai_context.get("stage2_molewang_tunnel_scripted_active", false)), "boss AI context must expose the exact scripted-paddle owner flag")
 
 	_expect(int(travel_entry.get("steps", 0)) >= 29 and int(travel_entry.get("steps", 0)) <= 31, "dig must last the intended 30-frame window")
-	var emerge_entry: Dictionary = _advance_until_tunnel_phase(state, "emerge", context, deps, 46)
+	var emerge_entry: Dictionary = _advance_until_tunnel_phase(state, "emerge", context, deps, 66)
 	_expect(bool(emerge_entry.get("reached", false)), "Tunnel Raid phase order must advance travel -> emerge")
-	_expect(int(emerge_entry.get("steps", 0)) >= 39 and int(emerge_entry.get("steps", 0)) <= 41, "underground travel must last the intended 40-frame window")
+	_expect(int(emerge_entry.get("steps", 0)) >= 59 and int(emerge_entry.get("steps", 0)) <= 61, "underground travel must last the intended 60-frame window (50% longer approach)")
 	_expect(state.molewang_state.tunnel_mounds.size() == 10, "underground travel must publish exactly ten sequential mound pulses")
 	_expect(audio.spike_spawns == 10, "each of the ten mound pulses must route the established odinspirit cue")
 	_expect(int(state.molewang_state.rng.state) == gameplay_rng_state_before, "tunnel presentation must not advance the authoritative gameplay RNG")
@@ -575,17 +577,19 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(state.molewang_state.tunnel_player_hit_iframes_remaining > 0, "the repeat-hit rejection must occur while the explicit i-frame counter is live")
 
 	var return_entry: Dictionary = _advance_until_tunnel_phase(state, "return", context, deps, 48)
-	_expect(bool(return_entry.get("reached", false)), "Tunnel Raid must enter return after the 40-frame emerge window")
+	_expect(bool(return_entry.get("reached", false)), "Tunnel Raid must enter return after the 30-frame emerge window")
+	_expect(int(return_entry.get("steps", 0)) >= 29 and int(return_entry.get("steps", 0)) <= 31, "emerge hold must complete in the tuned 30-frame window (50% longer surfacing)")
 	var first_return_result: Dictionary = state.update(1.0 / 60.0, context, deps)
 	_expect(first_return_result.has("boss_pos"), "GRT-025: every return tick must publish the live collision anchor")
 	_apply_tunnel_result_to_context(context, first_return_result)
 	var return_pos: Vector2 = _as_vector2(first_return_result.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
-	_expect(return_pos.y >= 680.0, "return must begin from the lowered emerge anchor before the faster homeward travel")
-	_verify_live_displaced_boss_collision(return_pos, boss_size, context, "return")
-	var idle_entry: Dictionary = _advance_until_tunnel_phase(state, "idle", context, deps, 42)
+	_expect(return_pos.y >= 680.0, "return must begin from the lowered emerge anchor before the slowed homeward travel")
+	_verify_return_boss_collision_blocked(first_return_result, return_pos, boss_size, context)
+	var idle_entry: Dictionary = _advance_until_tunnel_phase(state, "idle", context, deps, 72)
 	_expect(bool(idle_entry.get("reached", false)), "Tunnel Raid must complete return -> idle")
 	var return_steps := 1 + int(idle_entry.get("steps", 0))
-	_expect(return_steps >= 35 and return_steps <= 37, "return must complete in the tuned 36-frame window")
+	_expect(return_steps >= 59 and return_steps <= 61, "return must complete in the tuned 60-frame window (half speed)")
+	_expect(not bool(idle_entry.get("result", {}).get("stage2_molewang_tunnel_boss_collision_blocked", true)), "natural completion must clear the boss-body collision block")
 	var completed_result: Dictionary = idle_entry.get("result", {})
 	_expect(not state.molewang_state.tunnel_active and state.molewang_state.tunnel_phase == "idle", "Tunnel Raid must complete emerge -> return -> idle")
 	_expect(completed_result.has("stage2_molewang_tunnel_scripted_active") and not bool(completed_result.get("stage2_molewang_tunnel_scripted_active", true)), "natural completion must release scripted-paddle ownership")
@@ -676,7 +680,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	# contract below; the sibling leg must not contaminate later fixtures.
 	_prepare_tunnel_context(context)
 	print("[MolewangTunnelHitTrigger] no_hit_updates_sec=10 ready_hit_success=true priority=tunnel_over_claw next_hit_claw=true target_lock=hit_moment")
-	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=36 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=true")
+	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=60 travel_frames=60 emerge_frames=30 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=false")
 
 
 func _verify_tunnel_hit_immunity_legs(
@@ -723,7 +727,7 @@ func _verify_tunnel_off_target_miss(
 	context["player_pos"] = Vector2(570.0, 700.0)
 	var saw_player_hit := false
 	var completed_result: Dictionary = {}
-	for _step in range(150):
+	for _step in range(240):
 		completed_result = state.update(1.0 / 60.0, context, deps)
 		_apply_tunnel_result_to_context(context, completed_result)
 		saw_player_hit = saw_player_hit or bool(completed_result.get("molewang_tunnel_player_hit", false))
@@ -796,6 +800,32 @@ func _verify_puppet_grab_mutual_exclusion() -> void:
 	in_flight.update(PuppetGrabSkill.EXTEND_SECONDS + 0.01, claimed_during_flight, null, {})
 	_expect(not claimed_during_flight.lingpet_puppet_grab_active, "in-flight Puppet Grab must abort before writing ownership when Molewang claims the paddle")
 	_expect(not in_flight.is_active(), "aborted in-flight Puppet Grab must leave no live ownership or deferred release")
+
+
+func _verify_return_boss_collision_blocked(return_result: Dictionary, displaced_pos: Vector2, boss_size: Vector2, context: Dictionary) -> void:
+	# GRT-018: the block is produced on the effects path and consumed on the ball
+	# path. Drive the real applier -> owner -> ball context -> detector route.
+	_expect(bool(return_result.get("stage2_molewang_tunnel_boss_collision_blocked", false)), "every return tick must publish the boss-body collision block")
+	var owner := FakeBallOwner.new()
+	owner.boss_pos = displaced_pos
+	owner.ball_pos = displaced_pos + boss_size * 0.5
+	owner.ball_vel = Vector2(0.0, -12.0)
+	owner.boss_collision_cooldown = 0.0
+	BattleSceneEffectsUpdateResultApplier.new().apply_effects_result(owner, return_result)
+	_expect(owner.stage2_molewang_tunnel_boss_collision_blocked, "the effects result applier must land the return collision block on the owner")
+	var ball_context: Dictionary = BallUpdateContext.new().build_update_context(owner)
+	_expect(bool(ball_context.get("boss_collision_blocked", false)), "the production ball context must read the owner collision block")
+	var detector := BallMotionCollisionDetector.new()
+	var ball_size := float(context.get("ball_size", 32.0))
+	var blocked: Dictionary = detector.check_paddles(owner.ball_pos, owner.ball_vel, ball_size, ball_context)
+	_expect(str(blocked.get("event", "")) != BallMotionCollisionDetector.EVENT_BOSS_PADDLE, "a rising ball must pass through the returning (underground) boss body")
+	ball_context["boss_collision_blocked"] = false
+	var live: Dictionary = detector.check_paddles(owner.ball_pos, owner.ball_vel, ball_size, ball_context)
+	_expect(str(live.get("event", "")) == BallMotionCollisionDetector.EVENT_BOSS_PADDLE, "reverse leg: the same anchor must collide once the block is cleared")
+	var released := FakeBallOwner.new()
+	released.stage2_molewang_tunnel_boss_collision_blocked = true
+	BattleSceneEffectsUpdateResultApplier.new().apply_effects_result(released, {"stage2_molewang_tunnel_boss_collision_blocked": false})
+	_expect(not released.stage2_molewang_tunnel_boss_collision_blocked, "an explicit release result must clear the owner collision block")
 
 
 func _verify_live_displaced_boss_collision(displaced_pos: Vector2, boss_size: Vector2, context: Dictionary, phase_label: String) -> void:

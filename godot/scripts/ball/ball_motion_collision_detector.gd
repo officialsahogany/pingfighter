@@ -103,6 +103,8 @@ func check_paddles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, conte
 	if ball_vel.y < 0.0:
 		if float(context.get("boss_collision_cooldown", 0.0)) > 0.0:
 			return {}
+		if bool(context.get("boss_collision_blocked", false)):
+			return {}
 		var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
 		var boss_paddle_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2.ZERO), Vector2.ZERO)
 		# Lingpet 난쟁이마술: centered collision shrink. The effective hit width is

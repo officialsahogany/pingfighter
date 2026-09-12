@@ -113,6 +113,13 @@ func _apply_boss_paddle_owner_state(context: Dictionary, owner: Object) -> void:
 	# (so the boss render center, which reads boss_paddle_width, never drifts); the
 	# collision detector re-centers the shrunk hit rect on the unchanged center.
 	context["boss_collision_shrink_scale"] = _get_dwarf_magic_shrink_scale(owner)
+	# Molewang tunnel return: the effects path publishes the block through the
+	# owner (GRT-018), the ball path reads it here for the collision detector.
+	context["boss_collision_blocked"] = bool(owner_snapshot.get_owner_value(
+		owner,
+		"stage2_molewang_tunnel_boss_collision_blocked",
+		false
+	))
 
 
 func _get_dwarf_magic_shrink_scale(owner: Object) -> float:

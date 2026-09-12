@@ -71,6 +71,9 @@ const DEFAULT_VALUES: Dictionary = {
 	"lingpet_puppet_grab_active": false,
 	# Stage 2 Molewang tunnel raid owns the live boss paddle while scripted.
 	"stage2_molewang_tunnel_scripted_active": false,
+	# While the tunnel return phase runs the boss body is underground: the ball
+	# passes through instead of bouncing off the invisible paddle.
+	"stage2_molewang_tunnel_boss_collision_blocked": false,
 	"lingpet_sand_prison_clamp_active": false,
 	"lingpet_sand_prison_cage_left": 0.0,
 	"lingpet_sand_prison_cage_right": 760.0,
