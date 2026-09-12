@@ -329,6 +329,14 @@ const MODULES := {
 		"path": "res://scripts/stages/stage2/stage2_rock_fragment_payload_config_builder.gd",
 		"label": "stage2 rock fragment payload config builder",
 	},
+	"tower_monkey_combat_state": {
+		"path": "res://scripts/tower_ascent/tower_monkey_combat_state.gd",
+		"label": "monkey encounter combat state",
+	},
+	"tower_monkey_skill_hud_renderer": {
+		"path": "res://scripts/tower_ascent/tower_monkey_skill_hud_renderer.gd",
+		"label": "monkey encounter skill HUD",
+	},
 	"stage2_boss_skill_state": {
 		"path": "res://scripts/stages/stage2/stage2_boss_variant_skill_state.gd",
 		"label": "stage2 boss variant skill state",

@@ -104,6 +104,11 @@ func _capture_stage1(stage1_boss_variant: String, deps: Dictionary) -> void:
 
 
 func _capture_stage2(deps: Dictionary) -> void:
+	var monkey: Object = deps.get("tower_monkey_combat_state")
+	if monkey != null:
+		_stage2_context = monkey.get_draw_context()
+		_stage2_skill_context = monkey.get_hud_context()
+		return
 	var stage2_background: Object = deps.get("stage2_pillar_background", null) as Object
 	_stage2_context = stage2_background.get_actor_draw_context() if stage2_background != null and stage2_background.has_method("get_actor_draw_context") else null
 	var stage2_skill_state: Object = deps.get("stage2_boss_skill_state", null) as Object

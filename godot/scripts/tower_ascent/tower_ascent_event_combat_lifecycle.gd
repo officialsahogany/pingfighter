@@ -13,7 +13,7 @@ func get_event_combat_encounter() -> Dictionary:
 	var combat := get_event_combat_state()
 	if str(combat.get("status", "")) != "in_combat":
 		return {}
-	var encounter: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
+	var encounter: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")), _current_node_id)
 	if not encounter.is_empty():
 		encounter["source_node_id"] = _current_node_id
 		encounter["node_resolution_id"] = str(combat.get("node_resolution_id", ""))

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
+
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 
@@ -88,9 +90,9 @@ func step_motion(
 	elif event == "boss_scored":
 		_close_perk_fusion_overload_cap(scene)
 		outcome = "boss"
-	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
-	if sanjeok != null:
-		sanjeok.restore_defensive_return(event, scene)
+	var event_combat: Object = EventCombatIdentity.skill_state(deps)
+	if event_combat != null:
+		event_combat.restore_defensive_return(event, scene)
 	if overdrive_reflection:
 		_notify_smasher_overdrive_reflection(
 			scene,

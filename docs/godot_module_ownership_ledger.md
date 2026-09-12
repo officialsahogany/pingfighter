@@ -115,6 +115,24 @@
 - `stage1_playfield_renderer.gd`: authored floor with existing contact feedback.
 - `stage1_pillar_scene_drawer.gd`: dedicated outer/frame passes and original-map
   fallback; shared pillar HUD keeps its existing owner.
+## MF-B monkey event combat (2026-09-12 candidate)
+
+- `tower_event_combat_identity.gd` (rev2): shared Sanjeok/Monkey ball and core
+  entry point; delegates encounter identity and legacy filtering, and selects
+  the event state for speed caps and return hooks. Art, cooldowns and attacks
+  remain in each encounter's existing identity/art/state owners.
+- `tower_monkey_combat_identity.gd`: encounter skill identity and jungle theme
+  selection; legacy skill-dependency exclusion, independent of saved IDs.
+- `tower_monkey_combat_art.gd`: optional six-role sheet manifest, explicit
+  grids and cache-only actor aliases; no MF-ART asset promotion.
+- `tower_monkey_combat_state.gd`: fixed Lv.1 banana/roar timing, separate
+  banana field, parry, boost restoration and round/match cleanup.
+- `tower_monkey_skill_hud_renderer.gd`: two encounter-owned skill cards on
+  the shared tray, using existing Monkeyring art and separate context keys.
+- `tower_ascent_scripted_event_node.gd`: first-arrival ranged ember receipt
+  and strict restore validation; lifecycle reads the persisted node value.
+- `stage2_pillar_assets.gd` / `stage2_pillar_asset_state.gd`: per-theme source
+  paths/measurements and stage-entry prewarming, retaining default aliases.
 
 ## MC-C terminology and tuning (2026-09-12 candidate)
 

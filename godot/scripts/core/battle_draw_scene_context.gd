@@ -1,9 +1,10 @@
 extends RefCounted
 
+const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
+
 const BattleDrawPlayfieldSceneContext := preload("res://scripts/core/battle_draw_playfield_scene_context.gd")
 const BattleDrawPillarContext := preload("res://scripts/core/battle_draw_pillar_context.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
-const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 
 var playfield_context: Object = BattleDrawPlayfieldSceneContext.new()
 var pillar_context: Object = BattleDrawPillarContext.new()
@@ -29,13 +30,13 @@ func build_scene_context(owner: Object, shake_offset: Vector2, registry) -> Dict
 
 func build_scene_deps(registry, feedback, power_state, draw_context: Dictionary = {}) -> Dictionary:
 	if draw_context.is_empty():
-		return SanjeokIdentity.route_legacy_deps(_build_full_scene_deps(registry, feedback, power_state), registry)
+		return EventCombatIdentity.route_legacy_deps(_build_full_scene_deps(registry, feedback, power_state), registry)
 	var deps: Dictionary = _build_common_scene_deps(registry, feedback, power_state)
 	_append_stage_scene_deps(
 		deps,
 		registry,
 		int(draw_context.get("current_stage", 1)),
-		SanjeokIdentity.skill_variant(registry, int(draw_context.get("current_stage", 1)), _normalize_stage1_boss_variant(draw_context.get("stage1_boss_variant", "dalji")))
+		EventCombatIdentity.skill_variant(registry, int(draw_context.get("current_stage", 1)), _normalize_stage1_boss_variant(draw_context.get("stage1_boss_variant", "dalji")))
 	)
 	_append_character_scene_deps(
 		deps,
@@ -150,7 +151,8 @@ func _append_stage_scene_deps(
 				deps["stage1_dalji_boss_skill_cooldown_state"] = _get_instance(registry, "stage1_dalji_boss_skill_cooldown_state")
 		2:
 			deps["stage2_pillar_background"] = _get_instance(registry, "stage2_pillar_background")
-			deps["stage2_boss_skill_state"] = _get_instance(registry, "stage2_boss_skill_state")
+			var skill_key := "tower_monkey_combat_state" if EventCombatIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey" else "stage2_boss_skill_state"
+			deps[skill_key] = _get_instance(registry, skill_key)
 		3:
 			deps["stage3_boss_skill_state"] = _get_instance(registry, "stage3_boss_skill_state")
 		4:

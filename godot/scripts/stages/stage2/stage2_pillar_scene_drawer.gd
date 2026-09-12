@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
+
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -45,6 +47,14 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 					return false
 			elif hud_scene_drawer != null and hud_scene_drawer.has_method("prewarm_assets"):
 				hud_scene_drawer.prewarm_assets(module_getter, character_type)
+		1:
+			var renderer: Object = module_getter.call("tower_monkey_skill_hud_renderer")
+			if renderer != null and not renderer.prewarm_assets_step():
+				return false
+		2:
+			var combat: Object = module_getter.call("tower_monkey_combat_state")
+			if combat != null and not combat.prewarm_assets_step():
+				return false
 		_:
 			_prewarm_finished_for = character_type
 			_prewarm_step_index = 0
@@ -74,7 +84,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary)
 	_perf_end(perf_logger, "stage2.pillar.background", sample_start)
 	var monkey_event: Object = registry.get_instance("stage2_monkey_banana_event")
 	sample_start = _perf_begin(perf_logger)
-	if monkey_event != null and monkey_event.has_method("draw_pillar"):
+	if MonkeyIdentity.skill_variant(registry, 2, "cheongringwi") != "monkey" and monkey_event != null and monkey_event.has_method("draw_pillar"):
 		monkey_event.draw_pillar(canvas, context)
 	_perf_end(perf_logger, "stage2.pillar.monkey", sample_start)
 
@@ -156,16 +166,17 @@ func _draw_stage2_boss_skill_hud(
 	game_offset: Vector2,
 	game_size: Vector2
 ) -> void:
-	var renderer: Object = registry.get_instance("stage2_boss_skill_hud_renderer")
+	var monkey := MonkeyIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey"
+	var renderer: Object = registry.get_instance("tower_monkey_skill_hud_renderer" if monkey else "stage2_boss_skill_hud_renderer")
 	if renderer == null or not renderer.has_method("draw"):
 		return
-	var skill_state: Object = registry.get_instance("stage2_boss_skill_state")
+	var skill_state: Object = registry.get_instance("tower_monkey_combat_state" if monkey else "stage2_boss_skill_state")
 	if skill_state == null or not skill_state.has_method("get_hud_context"):
 		return
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
 	var stage_background: Object = registry.get_instance("stage2_pillar_background")
-	var hud_context: Dictionary = _get_dictionary(skill_state.get_hud_context(stage_background, context))
+	var hud_context: Dictionary = _get_dictionary(skill_state.get_hud_context() if monkey else skill_state.get_hud_context(stage_background, context))
 	hud_context["current_stage"] = int(context.get("current_stage", 2))
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
@@ -175,7 +186,7 @@ func _draw_stage2_boss_skill_hud(
 	if avoid_rect_value is Rect2:
 		hud_context["commando_firearm_panel_rect"] = avoid_rect_value
 	# Hatched lingpet rides this stage's boss skill rail too (companion persists across stages).
-	LingpetRailCard.append_entry(hud_context, registry, "stage2_boss_skill_hud_skills", "stage2_boss_skill_hud_active")
+	LingpetRailCard.append_entry(hud_context, registry, "monkey_boss_skill_hud_skills" if monkey else "stage2_boss_skill_hud_skills", "monkey_boss_skill_hud_active" if monkey else "stage2_boss_skill_hud_active")
 	_perf_end(perf_logger, "stage2.rail.context_build", sample_start)
 	renderer.draw(canvas, hud_context)
 

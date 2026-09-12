@@ -593,6 +593,13 @@ func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> vo
 	var perf_start := _perf_begin()
 	var clamped_delta: float = max(0.0, delta)
 	_update_ambient_visuals(clamped_delta)
+	# The event keeps jungle ambience while its independent combat owner owns
+	# every enemy skill. Pillar-owned rage/quake/water calls also need this gate;
+	# removing only the legacy dependency keys cannot suppress these members.
+	if str(asset_state.theme_id) == "jungle_legacy" or str(context.get("event_combat_encounter_id", "")) == "monkey_forest":
+		ambient_state.advance_leaf_particles(clamped_delta)
+		_perf_end("stage2_update", perf_start)
+		return
 	_update_boss_expression(clamped_delta)
 	_update_rustle_reactions(clamped_delta, context)
 	_check_crisis_situation(context)
@@ -1078,6 +1085,15 @@ func get_imagegen_asset_status() -> Dictionary:
 		rock_debris_texture,
 		rock_debris_source_regions
 	)
+
+
+func select_theme(theme_id: String) -> bool:
+	if not asset_state.select_theme(theme_id):
+		return false
+	# A retained stage-2 instance can cross normal/event boundaries. Clear
+	# outstanding legacy attacks on either transition before loading resumes.
+	reset()
+	return true
 
 
 func prewarm_assets(

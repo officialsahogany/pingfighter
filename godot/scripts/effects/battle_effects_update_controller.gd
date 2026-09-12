@@ -83,6 +83,19 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 
 	var stage2_boss_skill_state = deps.get("stage2_boss_skill_state", null)
 	var stage2_boss_skill_result: Dictionary = {}
+	var monkey: Object = deps.get("tower_monkey_combat_state")
+	if monkey != null:
+		context["event_combat_encounter_id"] = "monkey_forest"
+		var monkey_pause := bool(context.get("active_item_boss_skill_cooldown_paused", false))
+		var monkey_active_items: Object = deps.get("active_item_runtime")
+		if monkey_active_items != null and monkey_active_items.has_method("get_boss_ai_context"):
+			context.merge(monkey_active_items.get_boss_ai_context(), true)
+		if status_effect_state != null and status_effect_state.has_method("get_boss_ai_context"):
+			context.merge(status_effect_state.get_boss_ai_context(), true)
+		context["active_item_boss_skill_cooldown_paused"] = monkey_pause or bool(context.get("active_item_boss_skill_cooldown_paused", false))
+		_merge_score_context(context, deps.get("score_state"))
+		stage2_boss_skill_result = monkey.update(fps_scale, context, effect_deps)
+		context.merge(stage2_boss_skill_result, true)
 	if stage2_boss_skill_state != null and stage2_boss_skill_state.has_method("update"):
 		_merge_score_context(context, deps.get("score_state", null))
 		stage2_boss_skill_result = stage2_boss_skill_state.update(delta, context, effect_deps)

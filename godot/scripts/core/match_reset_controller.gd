@@ -240,6 +240,7 @@ func reset_stage_state(deps: Dictionary) -> void:
 		"tower_sanjeok_combat_state",
 		"weather_event_state",
 		"stage2_boss_skill_state",
+		"tower_monkey_combat_state",
 		"stage3_boss_skill_state",
 		"stage2_monkey_banana_event",
 		"stage4_map_state",

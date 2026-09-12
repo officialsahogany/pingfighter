@@ -104,8 +104,41 @@ func begin_visit(
 		"choice_committed": false,
 		"completed": false,
 	}
+	var encounter_embers := _roll_visit_encounter_embers(descriptor, map_seed, normalized_node_id)
+	if not encounter_embers.is_empty():
+		visit["encounter_embers"] = encounter_embers
 	_visits_by_node_id[normalized_node_id] = visit
 	return get_modal_snapshot(normalized_node_id)
+
+
+func _roll_visit_encounter_embers(descriptor: Dictionary, map_seed: int, node_id: String) -> Dictionary:
+	var rolls: Dictionary = {}
+	var ranges := _encounter_ember_ranges_for_descriptor(descriptor)
+	for id: String in ranges:
+		var limits: Vector2i = ranges[id]
+		# Same run-local ember namespace as TowerAscentTuning.seed_node_embers,
+		# salted by arrived node/encounter: no topology or gameplay RNG advances.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = absi(hash("%d:ember_nodes_v1:%s:%s" % [map_seed, node_id, id]))
+		rolls[id] = rng.randi_range(limits.x, limits.y)
+	return rolls
+
+
+func _encounter_ember_ranges_for_descriptor(descriptor: Dictionary) -> Dictionary:
+	var ranges: Dictionary = {}
+	var options: Array = descriptor.get("final_options", []).duplicate()
+	for phase: Dictionary in descriptor.get("phases", []):
+		options.append_array(phase.get("options", []))
+	for option: Dictionary in options:
+		var combat := _dictionary(_dictionary(option.get("effect", {})).get("combat", {}))
+		var id := str(combat.get("encounter_id", ""))
+		if id.is_empty() or ranges.has(id):
+			continue
+		var encounter := resolve_encounter(id)
+		if not encounter.has("boss_ember_max"):
+			continue
+		ranges[id] = Vector2i(int(encounter["boss_ember"]), int(encounter["boss_ember_max"]))
+	return ranges
 
 
 func get_modal_snapshot(node_id: String) -> Dictionary:
@@ -333,7 +366,7 @@ func set_encounter_resolver(resolver: Callable) -> void:
 	_encounter_resolver = resolver
 
 
-func resolve_encounter(encounter_id: String) -> Dictionary:
+func resolve_encounter(encounter_id: String, node_id: String = "") -> Dictionary:
 	var normalized_id := encounter_id.strip_edges()
 	if normalized_id.is_empty() or not _encounter_resolver.is_valid():
 		return {}
@@ -345,6 +378,9 @@ func resolve_encounter(encounter_id: String) -> Dictionary:
 		return {}
 	if not StageBossVariantCatalog.is_ported_variant(int(encounter.get("stage", 0)), encounter.get("variant", "")):
 		return {}
+	var rolls := _dictionary(_get_visit(node_id).get("encounter_embers", {})) if not node_id.is_empty() else {}
+	if rolls.has(normalized_id):
+		encounter["boss_ember"] = int(rolls[normalized_id])
 	return encounter
 
 
@@ -361,7 +397,7 @@ func request_combat(node_id: String) -> Dictionary:
 	var combat := get_combat_state(node_id)
 	if str(combat.get("status", "")) not in ["entry_pending", "retry_ready"]:
 		return {}
-	var encounter := resolve_encounter(str(combat.get("encounter_id", "")))
+	var encounter := resolve_encounter(str(combat.get("encounter_id", "")), node_id)
 	if encounter.is_empty():
 		return {}
 	combat["status"] = "in_combat"
@@ -510,6 +546,29 @@ func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
 			return false
 		if visit.has("combat") and not _valid_combat_state(visit):
 			return false
+		if not visit.has("encounter_embers"):
+			# Older visits may predate the ranged encounter registration. Recover
+			# the same arrival roll from their persisted seed without rerolling it.
+			var recovered_rolls := _roll_visit_encounter_embers(
+				_catalog.get_descriptor(descriptor_id), int(visit.get("map_seed", 0)), node_id
+			)
+			if not recovered_rolls.is_empty():
+				visit["encounter_embers"] = recovered_rolls
+		if visit.has("encounter_embers"):
+			if not visit["encounter_embers"] is Dictionary:
+				return false
+			var ranges := _encounter_ember_ranges_for_descriptor(_catalog.get_descriptor(descriptor_id))
+			# A present field is a complete arrival receipt. Missing/foreign keys
+			# must not turn a saved 4 into the unresolved catalog default of 3.
+			if visit["encounter_embers"].size() != ranges.size():
+				return false
+			for id: Variant in visit["encounter_embers"]:
+				var ember_value: Variant = visit["encounter_embers"][id]
+				if not id is String or not ranges.has(id) or not ember_value is int:
+					return false
+				var limits: Vector2i = ranges[id]
+				if int(ember_value) < limits.x or int(ember_value) > limits.y:
+					return false
 		restored_visits[node_id] = visit
 	var restored_history: Array[Dictionary] = []
 	var resolution_ids: Dictionary = {}

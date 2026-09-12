@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MonkeyCombatArt := preload("res://scripts/tower_ascent/tower_monkey_combat_art.gd")
+
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -657,6 +659,11 @@ func _get_result_texture_specs(character_type: String, current_stage: int, resul
 	elif current_stage == 2:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE2_BOSS_VICTORY_PATH))
 		boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], STAGE2_BOSS_DEFEAT_PATH))
+		for spec: Dictionary in MonkeyCombatArt.texture_specs(true):
+			if "monkey_victory_sheet" in spec["keys"]:
+				boss_victory_specs.append(spec)
+			elif "monkey_defeat_sheet" in spec["keys"]:
+				boss_defeat_specs.append(spec)
 	elif current_stage == 3:
 		boss_victory_specs.append(_texture_spec(["boss_victory_sheet"], STAGE3_MENHERA_BOSS_VICTORY_PATH))
 		boss_defeat_specs.append(_texture_spec(["boss_defeat_sheet"], STAGE3_MENHERA_BOSS_DEFEAT_PATH))
@@ -1199,6 +1206,8 @@ func _clear_boss_textures() -> void:
 		_resource_cache.erase(key)
 	for state: String in SanjeokCombatArt.PATHS:
 		_resource_cache.erase("sanjeok_%s_sheet" % state)
+	for role: String in MonkeyCombatArt.PATHS:
+		_resource_cache.erase("monkey_%s_sheet" % role)
 	for key in [
 		"boss_walk_left_sheet",
 		"boss_walk_right_sheet",
@@ -1342,6 +1351,7 @@ func _get_stage2_boss_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["boss_attack_sheet", "boss_hit_sprite_sheet"], STAGE2_BOSS_ATTACK_PATH),
 		_texture_spec(["boss_quake_stomp_sheet"], STAGE2_BOSS_QUAKE_STOMP_PATH),
 	]
+	specs.append_array(MonkeyCombatArt.texture_specs(include_result_sheets))
 	if include_result_sheets:
 		specs.append(_texture_spec(["boss_victory_sheet"], STAGE2_BOSS_VICTORY_PATH))
 		specs.append(_texture_spec(["boss_defeat_sheet"], STAGE2_BOSS_DEFEAT_PATH))

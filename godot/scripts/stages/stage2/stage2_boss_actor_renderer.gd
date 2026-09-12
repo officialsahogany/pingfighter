@@ -140,7 +140,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		_draw_emp_status_overlay(canvas, center, VICTORY_DRAW_SIZE, context)
 		_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 		return
-	if bool(context.get("stage2_quake_active", false)) and _draw_quake_stomp_sheet(canvas, center, context):
+	if (bool(context.get("stage2_quake_active", false)) or bool(context.get("monkey_roar_cast_active", false))) and _draw_quake_stomp_sheet(canvas, center, context):
 		_draw_rage_overlay(canvas, center, rage_tint)
 		_draw_emp_status_overlay(canvas, center, QUAKE_STOMP_DRAW_SIZE, context)
 		_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
@@ -251,7 +251,9 @@ func _get_speed_defense_texture() -> Texture2D:
 func _draw_walk_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary, facing: float) -> bool:
 	if not bool(context.get("boss_is_walking", false)):
 		return false
-	var texture: Texture2D = _get_walk_left_texture() if facing < 0.0 else _get_walk_right_texture()
+	var texture: Texture2D = context.get("boss_walk_left_sheet" if facing < 0.0 else "boss_walk_right_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_walk_left_texture() if facing < 0.0 else _get_walk_right_texture()
 	if texture == null:
 		return false
 
@@ -299,7 +301,9 @@ func _get_walk_right_texture() -> Texture2D:
 
 
 func _draw_attack_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) -> bool:
-	var texture: Texture2D = _get_attack_texture()
+	var texture: Texture2D = context.get("boss_attack_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_attack_texture()
 	if texture == null:
 		return false
 
@@ -330,11 +334,13 @@ func _get_attack_texture() -> Texture2D:
 
 
 func _draw_quake_stomp_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) -> bool:
-	var texture: Texture2D = _get_quake_stomp_texture()
+	var texture: Texture2D = context.get("boss_quake_stomp_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_quake_stomp_texture()
 	if texture == null:
 		return false
 
-	var frame: int = _get_quake_stomp_frame_index(context)
+	var frame: int = int(context.get("monkey_roar_cast_frame", 0)) if bool(context.get("monkey_roar_cast_active", false)) else _get_quake_stomp_frame_index(context)
 	return _draw_grid_frame(
 		canvas,
 		texture,
@@ -370,7 +376,9 @@ func _get_quake_stomp_texture() -> Texture2D:
 func _draw_idle_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) -> bool:
 	if bool(context.get("boss_is_walking", false)):
 		return false
-	var texture: Texture2D = _get_idle_texture()
+	var texture: Texture2D = context.get("boss_idle_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_idle_texture()
 	if texture == null:
 		return false
 
@@ -405,7 +413,9 @@ func _get_idle_texture() -> Texture2D:
 
 
 func _draw_victory_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) -> bool:
-	var texture: Texture2D = _get_victory_texture()
+	var texture: Texture2D = context.get("boss_victory_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_victory_texture()
 	if texture == null:
 		return false
 
@@ -443,7 +453,9 @@ func _get_victory_texture() -> Texture2D:
 
 
 func _draw_defeat_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary) -> bool:
-	var texture: Texture2D = _get_defeat_texture()
+	var texture: Texture2D = context.get("boss_defeat_sheet") as Texture2D if str(context.get("boss_sprite_identity", "")) == "monkey" else null
+	if texture == null:
+		texture = _get_defeat_texture()
 	if texture == null:
 		return false
 

@@ -86,6 +86,36 @@ complete set only for Sanjeok; a missing layer restores the original Stage 1 map
 The Stage 1 floor renderer retains contact feedback but skips its palace-specific
 decoration for this map. No new procedural effects or gameplay geometry changes.
 See `docs/sanjeok_stockade_map.md` for source geometry and validation receipts.
+## Monkey forest event combat (MF-B, 2026-09-12 candidate)
+
+MF-B rev2 shares the landed Sanjeok ball/core entry points through
+`tower_event_combat_identity.gd`: it dispatches resolved skill variants and
+legacy dependency filtering to each encounter identity. Ball speed caps,
+player returns and defensive returns select the same event state; only the
+Sanjeok state exposes the boss-hit strike callback. Selective dependency
+caches include resolved identity, while all-stage cleanup only peeks both
+cached owners. Neither route instantiates the Tower flow or changes save IDs.
+
+`tower_monkey_combat_identity.gd` selects the event's skill owner and jungle
+theme while retaining stage 2 / `cheongringwi` compatibility IDs. Ball,
+effects, actor, AI and HUD dependency paths exclude the ordinary Stage 2
+skill owner; dependency caches distinguish same-stage encounter changes.
+Stage 2 pillar updates also suppress their internal rage/quake/water paths.
+`stage2_pillar_asset_state.gd` switches the four theme textures and measured
+source regions in stage-entry prewarm. Ordinary Stage 2 keeps its assets.
+
+`tower_monkey_combat_art.gd` declares optional per-role grids and applies
+cached sheet aliases only for this encounter. MF-ART has not landed: missing
+art keeps the shipped base skin without failed loading requests.
+`tower_monkey_combat_state.gd` owns two fixed Lv.1 skills, their cooldowns,
+projectile field, roar presentation and one-return speed restoration. Banana
+flight/collision/slip uses the shared Stage 2 implementation in a separate
+field instance. Round and match boundaries retire both skills' field state.
+
+The scripted visit owner stores the seeded 3-4 ember roll at first arrival;
+the event lifecycle projects that stored value through retries and restore.
+MF-A's descriptor is supplied only by test overrides in this candidate.
+See `docs/tower_monkey_forest_mf_b_report.md` for checks and landing boundaries.
 
 ## Mugong terminology and contact gold (MC-C, 2026-09-12 candidate)
 

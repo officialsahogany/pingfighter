@@ -1,0 +1,179 @@
+{
+  "revision": "MF-B rev1",
+  "parent_commit": "d045f35d3a2b12992bb9fb69245cbb9657169e73",
+  "branch": "codex/tower-monkey-forest-b-20260912",
+  "worktree": "D:\\codex_worktrees\\tower-monkey-forest-b-20260912",
+  "evidence_root": "D:\\codex_tmp\\mf_b_rev1_evidence_20260913",
+  "gate_exit_codes": {
+    "cooldown_baseline": 0,
+    "focused_final2": 0,
+    "warning_5": 0,
+    "warning_final_2": 0,
+    "headless_load": 0,
+    "vulkan": 0,
+    "reverse_omit_event_discovery": 1,
+    "reverse_release_frame_6": 1,
+    "scoped_diff_check": 0
+  },
+  "discovery": {
+    "baseline_bosses": 14,
+    "baseline_skills": 39,
+    "bosses": 15,
+    "skills": 41,
+    "event_producer": "res://scripts/tower_ascent/tower_monkey_combat_state.gd",
+    "hud_key": "monkey_boss_skill_hud_skills",
+    "cards": 2,
+    "ids": [
+      "monkey_banana_slice",
+      "monkey_wild_roar"
+    ],
+    "green": true,
+    "timed_skills": 36,
+    "round_preserve": 36,
+    "round_reset_exceptions": 1,
+    "round_cast_cancel": 8,
+    "no_contact_frames": 6,
+    "monkey_each_cooldown_drop_seconds": 0.1
+  },
+  "release": {
+    "sheet_grid": [
+      4,
+      4,
+      16
+    ],
+    "frame_index": "zero_based",
+    "previous_release_frame": 6,
+    "release_frame": 11,
+    "windup_seconds": 0.45,
+    "recovery_seconds": 0.3,
+    "all_16_cells_covered": true,
+    "vulkan_size": [
+      2020,
+      1246
+    ],
+    "vulkan_frames": [
+      10,
+      11,
+      12
+    ],
+    "projectiles": [
+      0,
+      1,
+      1
+    ]
+  },
+  "commands": {
+    "focused": "./tools/run_smoke_tests.ps1 -Tests @('res://tests/boss_skill_card_cooldown_contract_smoke.gd','res://tests/tower_monkey_combat_smoke.gd','res://tests/tower_monkey_combat_pipeline_smoke.gd')",
+    "warning": "./tools/run_warning_scan.ps1 -Paths <five changed GDScript paths; final two output-only changes rechecked>",
+    "load": "./tools/run_headless_load_check.ps1",
+    "vulkan": "./tools/run_tower_monkey_combat_visual_qa.ps1 -EvidenceDir D:\\codex_tmp\\mf_b_rev1_evidence_20260913\\vulkan",
+    "reverse_discovery": "BOSS_SKILL_CARD_OMIT_EVENT_DISCOVERY_FIXTURE=1; existing cooldown contract smoke",
+    "reverse_release": "Temporary in-place BANANA_RELEASE_SHEET_FRAME=6; existing combat pipeline smoke; restored to 11 and final focused suite GREEN"
+  },
+  "limitations": [
+    "MF-ART is not landed in this candidate; Vulkan uses the base Stage 2 skin. The separate MF-ART attack candidate was inspected read-only.",
+    "Vulkan retains the existing ObjectDB leak warning; serious-error classifier count is zero.",
+    "Headless load rejected and quarantined existing user://tower_run_save.cfg.last_good with combat_node_encounter; no further user-save manipulation.",
+    "Full nightly and exclusive real-play performance acceptance not run.",
+    "Existing asset materialization dirt retained and excluded from this commit. Main tree not edited; landing belongs to control tower."
+  ],
+  "sources": [
+    {
+      "path": "godot/scripts/tower_ascent/tower_monkey_combat_state.gd",
+      "bytes": 11066,
+      "sha256": "5fb8022192aa36433ea2696990e240ddc57d0d3ffc949cdf7c0bb64e2e66c7d7"
+    },
+    {
+      "path": "godot/tests/boss_skill_card_cooldown_contract_smoke.gd",
+      "bytes": 72831,
+      "sha256": "87f31455775879b4ed2ecafb74b849bc3a8c79ffc13cf73f20cf5facc1f9fa8d"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_smoke.gd",
+      "bytes": 21796,
+      "sha256": "fe6dbe517338df46167617a38c7f9dd9dbcb4f32d13856c300a43eac0c482731"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_pipeline_smoke.gd",
+      "bytes": 12432,
+      "sha256": "ddf6229b78beae52573bc3599fd7e15cc8b59ed4bbca4981771f56c9364e3585"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_visual_probe.gd",
+      "bytes": 20593,
+      "sha256": "0fde129a552d7f7a85825143639febe33b1a79f3b7e5e61cbca9ddd48b987f79"
+    },
+    {
+      "path": "docs/boss_skill_card_cooldown_contract.md",
+      "bytes": 20204,
+      "sha256": "7a754c6354544492c02c483d543e21ca42a63f57608ca379eb2be95b1d7ff525"
+    },
+    {
+      "path": "docs/tower_monkey_forest_mf_b_report.md",
+      "bytes": 12670,
+      "sha256": "22078542099cdd6d54080f0ee360b4de41fbd54b77b006a09163649c2d788e4e"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "cooldown_baseline.log",
+      "bytes": 9622,
+      "sha256": "39a99841341352aed20babbc04b79223622f69cc483a000ce5862fa6f2b28fc5"
+    },
+    {
+      "path": "focused_final2.log",
+      "bytes": 13366,
+      "sha256": "2bb4904574c54dd1accee29ba7724a5a62eee0b5ea3aa0a350d893e5ca84365f"
+    },
+    {
+      "path": "red_discovery.log",
+      "bytes": 9500,
+      "sha256": "b477a1b74a3e644e5a4a5d7276692778510343f14456c8623ef44f6f9ba95580"
+    },
+    {
+      "path": "red_release_frame6.log",
+      "bytes": 2586,
+      "sha256": "512d61cec3b11e5f83e8bda2cf83f9bca9717438b5fdb345535ae6c659494ef4"
+    },
+    {
+      "path": "warning.log",
+      "bytes": 930,
+      "sha256": "9e4d4f95d8ddac24b4c354e28a4d93a74100fcbe58f3dbe336ec2063ed472845"
+    },
+    {
+      "path": "warning_final2.log",
+      "bytes": 930,
+      "sha256": "afe184d8cb7a8ab5e96e79c1df415e9fb60165be5cac1ea2b013d53a99375bd2"
+    },
+    {
+      "path": "headless.log",
+      "bytes": 1218,
+      "sha256": "6f7170357694eb2604470e676391b4f8566d9029c41f8d03a21dbcbd57e82736"
+    },
+    {
+      "path": "vulkan_wrapper.log",
+      "bytes": 16728,
+      "sha256": "fae0aebeb0e33fa06a260738a79fe69a7e5dc48cbfcf14f43b90b1d3cdd5dcda"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame10_held.png",
+      "bytes": 3103782,
+      "sha256": "44d4e2d7de63fd0b517019e6d8f8d0cdf0817d537b762df8f87755e10111a029"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame11_release.png",
+      "bytes": 3095175,
+      "sha256": "18be7255e32e3ae4850a3b292d6079ce883beb488c77bd9fd2d9ba89d040e044"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame12_recovery.png",
+      "bytes": 3098702,
+      "sha256": "02d90877d2364f4d440219ad1118f69cb108b84133a206b729a54e4e8b1c77b0"
+    },
+    {
+      "path": "vulkan/monkey_two_skill_cards.png",
+      "bytes": 3096029,
+      "sha256": "4ac2a28678202dc8dcd64903fffdd8923e4a30ee79d3191a25d9abbb17663b96"
+    }
+  ]
+}

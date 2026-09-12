@@ -64,6 +64,9 @@ func apply_effects_result(owner: Object, result: Dictionary) -> void:
 			"ball_impact_boost",
 			_get_owner_value(owner, "ball_impact_boost", 1.0)
 		)))
+	for key: String in ["ball_boost_decay_rate", "ball_min_boost"]:
+		if result.has(key):
+			owner.set(key, float(result[key]))
 	if result.has("stage3_kuromi_ball_hidden"):
 		owner.set("stage3_kuromi_ball_hidden", bool(result.get("stage3_kuromi_ball_hidden", false)))
 	if result.has("commando_firearm_boss_damage_units"):

@@ -316,6 +316,9 @@ env:
     res://tests/tower_scripted_event_dialogue_line_smoke.gd
     res://tests/tower_scripted_event_reply_array_smoke.gd
     res://tests/tower_sanjeok_event_smoke.gd
+    res://tests/tower_monkey_combat_smoke.gd
+    res://tests/tower_monkey_combat_pipeline_smoke.gd
+    res://tests/tower_monkey_ember_persistence_smoke.gd
     res://tests/feedback24_c_art_wiring_smoke.gd
     res://tests/tower_sanjeok_ember_smoke.gd
     res://tests/tower_sanjeok_club_strike_smoke.gd

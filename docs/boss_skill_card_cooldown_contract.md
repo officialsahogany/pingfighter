@@ -62,7 +62,8 @@ serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=
 게시하지 않는다.
 
 아래 표는 공 접촉·득점 사건 없이 실제 `BattleEffectsUpdateController.update()`를
-6프레임 호출한 감사 결과다. 시간 레일은 34개 전부 감소/증가했고, 비시간 계약 5개는
+6프레임 호출한 감사 결과다. MF-B rev2는 Tower 원숭이 2장과 산적 1장을 포함하여 시간 레일
+37개 전부 감소/증가했고, 비시간 계약 5개는
 종류를 명시한 채 숫자 감소 판정에서 제외했다.
 
 | 층/보스 | production update 종단선 | 무접촉 시간 레일 | 비시간 계약 | 결과 |
@@ -70,9 +71,11 @@ serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=
 | 1 달지 | controller → 달지 cooldown state | spinning_top, whip | 없음 | 기존 GREEN |
 | 1 각시탈 | controller → 각시탈 cooldown state | fan_throw, fan_wind | 없음 | 기존 GREEN |
 | 1 포도대장 | controller → 포도대장 cooldown state | arrest_rope, patrol_guards | 없음 | 기존 GREEN |
+| 1 산적 이벤트 | controller → tower_sanjeok_combat_state | sanjeok_club_strike | 없음 | 30초, 무접촉 6프레임 정확히 0.1초 감소, 실제 boss-hit 발동과 round/cast 취소 잔량 보존 |
 | 2 청린귀 | controller → Stage 2 variant router → 청린귀 state | jungle_quake, speed_defense, water_cannon | 없음 | water_cannon 점수-lock의 progress 덮어쓰기 제거 |
 | 2 지굴왕 | controller → Stage 2 variant router → 지굴왕 state | spinning_claw, tunnel_raid | friend_moles(event_cycle) | 게이지 합성 제거, tunnel_raid shared predicate 봉인 |
 | 2 거미각시 | controller → Stage 2 variant router → 거미각시 state | spider_rage, web_rescue, web_trap | 없음 | web_trap 게이지 합성 제거, spider_rage 해금 후 50초 레일 전환 |
+| 2 원숭이 이벤트 | controller → tower_monkey_combat_state | monkey_banana_slice, monkey_wild_roar | 없음 | 18/27초, 무접촉 6프레임 각각 정확히 0.1초 감소, round/cast 취소 잔량 보존 |
 | 3 연묘 | controller → Stage 3 variant router → 연묘 state | curse_chest, psycho_ball, tear_shower | 없음 | 기존 GREEN |
 | 3 포웅귀 | controller → Stage 3 variant router → 포웅귀 state | cotton_bomb, cotton_throw, deadly_hug, heart_beam | 없음 | 4카드 게이지 합성 제거 |
 | 3 옥토선자 | controller → Stage 3 variant router → 옥토선자 state | mirror_world, rabbit_projectile, size_shift | 없음 | 3카드 게이지 합성 제거 |
@@ -82,10 +85,23 @@ serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=
 | 7 아카무 | controller → Akamu state | stage7_clone, stage7_cloud, stage7_shuriken, stage7_superspeed | 없음 | 기존 GREEN |
 | 8 미노타우로스 | controller → Minotaur state | 없음 | stage8_earthquake(placeholder) | route 감사, 숫자 감소 비대상 |
 
-보스 목록을 별도 상수로 손 관리하지 않는다. 새 stage state가 런타임 HUD payload를
+보스 목록을 별도 상수로 손 관리하지 않는다. `scripts/stages/stage*`와
+`scripts/tower_ascent`의 `get_hud_context()` 소유자가 런타임 HUD payload를
 게시하면 탐색 결과에 자동 진입하며, metadata나 시전 fixture가 없으면 씰이 RED가
 된다. 시전 fixture는 발견된 스킬을 production activation owner로 통과시키는
 adapter일 뿐이며 보스 전수 목록의 원천이 아니다.
+
+MF-B rev1은 `monkey_boss_skill_hud_skills`의 두 ID를 자동 발견 결과에서 요구한다.
+전수 검증 후 `EVENT_PRODUCER=tower_monkey_combat_state … CARDS=2 … GREEN=true`를
+출력한다. `BOSS_SKILL_CARD_OMIT_EVENT_DISCOVERY_FIXTURE=1`은 Tower 디렉터리를
+발견에서 제외하는 의도한 RED다. 기준 `d045f35d3`는 원숭이 없이 14보스/39스킬로
+통과했으며, rev1은 15보스/41스킬을 검사한다.
+
+산적 착지 `63845dfd3` 위의 rev2는 같은 자동 탐색으로 16보스/42스킬을 검사한다.
+산적의 `on_boss_hit` 시전 adapter는 실제 `register_boss_hit()`를 호출하며,
+무접촉 검사는 산적 전용 deps를 생산 effects controller로 보낸다.
+`ROUND_PRESERVE=37`, `ROUND_RESET_EXCEPTIONS=1`, `ROUND_CAST_CANCEL=9`를 검증하고
+원숭이 카드 2장의 `GREEN=true` 출력과 프레임 11 투척 계약을 유지한다.
 
 ## 카드 payload
 

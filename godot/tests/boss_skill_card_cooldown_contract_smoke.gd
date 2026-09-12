@@ -18,6 +18,12 @@ const Stage4MapState := preload("res://scripts/stages/stage4/stage4_map_state.gd
 const Stage4PillarBackground := preload("res://scripts/stages/stage4/stage4_pillar_background.gd")
 
 const PRODUCER_ROOT := "res://scripts/stages"
+const EVENT_PRODUCER_ROOT := "res://scripts/tower_ascent"
+# Expectations/adapters only: discovery still reads the directory and runtime HUD.
+const MONKEY_PRODUCER_PATH := "res://scripts/tower_ascent/tower_monkey_combat_state.gd"
+const SANJEOK_PRODUCER_PATH := "res://scripts/tower_ascent/tower_sanjeok_combat_state.gd"
+const MONKEY_SKILL_IDS := ["monkey_banana_slice", "monkey_wild_roar"]
+const OMIT_EVENT_DISCOVERY_FIXTURE_ENV := "BOSS_SKILL_CARD_OMIT_EVENT_DISCOVERY_FIXTURE"
 const ZERO_INITIAL_FIXTURE_ENV := "BOSS_SKILL_CARD_ZERO_INITIAL_FIXTURE"
 const AUTO_TRIGGER_BLOCK_FIXTURE_ENV := "BOSS_SKILL_BLOCK_AUTO_TRIGGER_FIXTURE"
 const ZERO_ROUND_RESET_FIXTURE_ENV := "BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE"
@@ -34,6 +40,7 @@ const VALID_CONTRACTS := [
 	"placeholder",
 ]
 const ON_BOSS_HIT_SKILL_IDS := [
+	"sanjeok_club_strike",
 	"whip",
 	"fan_wind",
 	"arrest_rope",
@@ -229,6 +236,7 @@ func _init() -> void:
 			NO_CONTACT_TICK_REMOVAL_FIXTURE_ENV,
 		]
 	)
+	print("[BossSkillCardCooldownContract] EVENT_PRODUCER=tower_monkey_combat_state HUD_KEY=monkey_boss_skill_hud_skills CARDS=2 IDS=%s GREEN=true RESET=true ROUND_PRESERVE=true CAST_RELOAD=true NO_CONTACT_SINGLE_UPDATE=true" % str(MONKEY_SKILL_IDS))
 	print("boss_skill_card_cooldown_contract_smoke: ok")
 	quit(0)
 
@@ -437,11 +445,15 @@ func _verify_hit_trigger_ready_gates() -> void:
 
 func _discover_all_producers() -> void:
 	var paths: Array[String] = []
+	var directories: Array[String] = []
 	for stage_dir_value in DirAccess.get_directories_at(PRODUCER_ROOT):
 		var stage_dir := str(stage_dir_value)
 		if not stage_dir.begins_with("stage"):
 			continue
-		var directory_path := PRODUCER_ROOT.path_join(stage_dir)
+		directories.append(PRODUCER_ROOT.path_join(stage_dir))
+	if OS.get_environment(OMIT_EVENT_DISCOVERY_FIXTURE_ENV) != "1":
+		directories.append(EVENT_PRODUCER_ROOT)
+	for directory_path in directories:
 		for file_value in DirAccess.get_files_at(directory_path):
 			var file_name := str(file_value)
 			if not file_name.ends_with(".gd"):
@@ -458,6 +470,7 @@ func _discover_all_producers() -> void:
 	paths.sort()
 
 	var covered_stages := {}
+	var monkey_discovered := false
 	for path in paths:
 		var state := _new_state(path)
 		if state == null:
@@ -470,6 +483,10 @@ func _discover_all_producers() -> void:
 		for skill_id_value in skills.keys():
 			skill_ids.append(str(skill_id_value))
 		skill_ids.sort()
+		if path == MONKEY_PRODUCER_PATH:
+			monkey_discovered = true
+			_expect(skill_ids == MONKEY_SKILL_IDS, "monkey runtime HUD discovery must find exactly both skill cards: %s" % str(skill_ids))
+			print("[BossSkillCardDiscovery] path=%s HUD_KEY=monkey_boss_skill_hud_skills CARDS=%d IDS=%s" % [path, skill_ids.size(), str(skill_ids)])
 		var stage := int(context.get("current_stage", 0))
 		covered_stages[stage] = true
 		_producers.append({
@@ -479,6 +496,7 @@ func _discover_all_producers() -> void:
 			"skill_ids": skill_ids,
 		})
 	_boss_count = _producers.size()
+	_expect(monkey_discovered, "runtime HUD discovery must include monkey_boss_skill_hud_skills from the Tower event producer directory")
 	_expect(_boss_count > 0, "runtime HUD producer discovery must find at least one boss")
 	for stage in range(1, 9):
 		_expect(bool(covered_stages.get(stage, false)), "runtime HUD producer discovery must cover Stage %d" % stage)
@@ -709,6 +727,8 @@ func _verify_target_cast_round_cleanup_preserves() -> void:
 			"path": "res://scripts/stages/stage3/stage3_alice_boss_state.gd",
 			"skills": ["mirror_world", "size_shift", "rabbit_projectile"],
 		},
+		{"path": MONKEY_PRODUCER_PATH, "skills": MONKEY_SKILL_IDS},
+		{"path": SANJEOK_PRODUCER_PATH, "skills": ["sanjeok_club_strike"]},
 	]
 	for spec_value in specs:
 		var spec: Dictionary = spec_value
@@ -736,6 +756,10 @@ func _verify_target_cast_round_cleanup_preserves() -> void:
 
 func _cast_transients_cleared(state: Object, skill_id: String) -> bool:
 	match skill_id:
+		"sanjeok_club_strike":
+			return not bool(state.preparing) and state.recovery_remaining_frames <= EPSILON and state.get_ball_speed_cap() == 0.0
+		"monkey_banana_slice", "monkey_wild_roar":
+			return not bool(state.banana_preparing) and float(state.banana_recovery_remaining_frames) <= EPSILON and not state.has_visible_effects() and state.get_ball_speed_cap() == 0.0
 		"tunnel_raid":
 			return not bool(state.tunnel_active) and str(state.tunnel_phase) == "idle"
 		"spinning_claw":
@@ -928,6 +952,22 @@ func _assert_remaining_drop(
 
 
 func _cast_skill(skill_id: String, state: Object, context: Dictionary, background: FakeStage2Background) -> bool:
+	if skill_id == "sanjeok_club_strike":
+		state.cooldown_remaining_frames = 0.0
+		return state.register_boss_hit(Vector2(0.0, 10.0), context, {}) == Vector2(0.0, 15.0)
+	if skill_id in MONKEY_SKILL_IDS:
+		var controller := BattleEffectsUpdateController.new()
+		var deps := {"tower_monkey_combat_state": state}
+		if skill_id == "monkey_banana_slice":
+			state.banana_cooldown_remaining_frames = 0.0
+			controller.update(0.0, context, deps)
+			controller.update(0.45, context, deps)
+			return state.banana_field.bananas.size() == 1
+		state.roar_cooldown_remaining_frames = 0.0
+		context["ball_pos"] = Vector2(380.0, 200.0)
+		context["ball_vel"] = Vector2(0.0, -10.0)
+		controller.update(0.0, context, deps)
+		return state.get_ball_speed_cap() > 0.0
 	if skill_id in ["whip", "fan_wind", "arrest_rope"]:
 		var runtime: Dictionary = state._get_runtime(skill_id)
 		runtime["timer"] = float(runtime.get("duration", 1.0))
@@ -1104,6 +1144,8 @@ func _verify_production_update_owner() -> void:
 		var path := str(producer.get("path", ""))
 		if int(producer.get("stage", 0)) != 1:
 			continue
+		if path == SANJEOK_PRODUCER_PATH:
+			continue # The event owner is measured through its actual deps below.
 		var state := _new_state(path, false)
 		var context := _context_for_path(path)
 		var dep_key := _stage1_cooldown_dep_key(path)
@@ -1249,6 +1291,9 @@ func _verify_no_contact_per_frame_cooldowns() -> void:
 			var after_total := maxf(EPSILON, float(after_skill.get("cooldown_total", 0.0)))
 			var expected_before := clampf(1.0 - before_remaining / before_total, 0.0, 1.0)
 			var expected_after := clampf(1.0 - after_remaining / after_total, 0.0, 1.0)
+			if path in [MONKEY_PRODUCER_PATH, SANJEOK_PRODUCER_PATH]:
+				_expect(absf(before_remaining - after_remaining - float(NO_CONTACT_FRAMES) / 60.0) <= EPSILON,
+					"%s/%s production controller must tick exactly once per frame" % [producer_id, skill_id])
 			_expect(
 				before_remaining > EPSILON,
 				"%s/%s no-contact probe must start with positive cooldown remaining"
@@ -1288,10 +1333,16 @@ func _verify_no_contact_per_frame_cooldowns() -> void:
 		if cleanup_owner != null and cleanup_owner.has_method("reset"):
 			cleanup_owner.reset()
 	_expect(_no_contact_boss_count == _boss_count, "no-contact audit must cover every discovered boss")
-	_expect(_no_contact_boss_count == 14, "feedback13 no-contact audit must cover the current 14-boss roster")
+	_expect(_no_contact_boss_count >= 16, "no-contact audit must retain the 14 stage bosses plus both Tower event producers")
 
 
 func _build_no_contact_production_probe(path: String, stage: int) -> Dictionary:
+	if path == SANJEOK_PRODUCER_PATH:
+		var sanjeok := _new_state(path)
+		return {"hud_owner": sanjeok, "deps": {"tower_sanjeok_combat_state": sanjeok}}
+	if path == MONKEY_PRODUCER_PATH:
+		var monkey := _new_state(path)
+		return {"hud_owner": monkey, "deps": {"tower_monkey_combat_state": monkey}}
 	var state: Object = null
 	var deps := {}
 	var cleanup_owner: Object = null
@@ -1336,6 +1387,10 @@ func _build_no_contact_production_probe(path: String, stage: int) -> Dictionary:
 
 
 func _no_contact_route_label(stage: int, path: String) -> String:
+	if path == SANJEOK_PRODUCER_PATH:
+		return "battle_effects_update_controller->tower_sanjeok_combat_state"
+	if path == MONKEY_PRODUCER_PATH:
+		return "battle_effects_update_controller->tower_monkey_combat_state"
 	match stage:
 		1:
 			return "battle_effects_update_controller->%s" % _stage1_cooldown_dep_key(path)
@@ -1358,7 +1413,9 @@ func _no_contact_route_label(stage: int, path: String) -> String:
 
 func _tick_state(path: String, state: Object, context: Dictionary, background: FakeStage2Background, count: int) -> void:
 	for _index in range(count):
-		if int(context.get("current_stage", 0)) == 1:
+		if path == MONKEY_PRODUCER_PATH:
+			state.update(3.0, context, {}) # 0.05 seconds in the owner's 60 Hz units.
+		elif int(context.get("current_stage", 0)) == 1:
 			state.update(1.0, context, {})
 		elif int(context.get("current_stage", 0)) == 2 and path.ends_with("stage2_boss_skill_state.gd"):
 			state.update(0.05, context, {"stage_background": background})
@@ -1413,6 +1470,8 @@ func _new_state(path: String, prepare_first_publication: bool = true) -> Object:
 func _context_for_path(path: String) -> Dictionary:
 	var stage := _stage_from_path(path)
 	var context := _base_context(stage)
+	if path == MONKEY_PRODUCER_PATH:
+		context["event_combat_encounter_id"] = "monkey_forest"
 	if stage == 1:
 		if path.contains("gaksital"):
 			context["stage1_boss_variant"] = "gaksi"
@@ -1434,6 +1493,9 @@ func _context_for_path(path: String) -> Dictionary:
 			context["stage_boss_variant"] = "alice"
 		else:
 			context["stage_boss_variant"] = "yeonmyo"
+	if path == SANJEOK_PRODUCER_PATH:
+		context["stage1_boss_variant"] = "podo"
+		context["event_combat_encounter_id"] = "sanjeok"
 	return context
 
 
@@ -1458,6 +1520,10 @@ func _base_context(stage: int) -> Dictionary:
 
 
 func _stage_from_path(path: String) -> int:
+	if path == SANJEOK_PRODUCER_PATH:
+		return 1
+	if path == MONKEY_PRODUCER_PATH:
+		return 2
 	# Do not cap discovery at today's highest stage. A future stage directory
 	# must enter the seal automatically and fail on missing metadata/fixtures.
 	for segment_value in path.split("/"):

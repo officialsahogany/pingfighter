@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
+
 const TowerAscentScreenSpaceSurfacePolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_screen_space_surface_policy.gd"
 )
@@ -1052,6 +1054,11 @@ func _draw_stage2_monkey_banana_event(
 	draw_context: Dictionary
 ) -> void:
 	if int(draw_context.get("current_stage", 1)) != 2:
+		return
+	if MonkeyIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey":
+		var combat: Object = _get_instance(registry, "tower_monkey_combat_state")
+		if combat != null:
+			combat.draw_playfield(canvas, draw_context, shake_offset)
 		return
 	var monkey_event: Object = _get_instance(registry, "stage2_monkey_banana_event")
 	if monkey_event != null and monkey_event.has_method("draw_playfield"):

@@ -4,6 +4,7 @@ const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss
 const Localization := preload("res://scripts/tower_ascent/tower_event_encounter_localization.gd")
 
 const REQUIRED_KEYS: Array[String] = ["encounter_id", "display_name_key", "stage", "variant", "boss_ember"]
+const OPTIONAL_KEYS: Array[String] = ["boss_ember_max"]
 
 # Pure encounter entries. Event descriptors, roster slots and runtime owners
 # do not grow with this dictionary. Display identity is separate from reuse.
@@ -14,6 +15,14 @@ const ENCOUNTERS := {
 		"stage": 1,
 		"variant": "podo",
 		"boss_ember": 3,
+	},
+	"monkey_forest": {
+		"encounter_id": "monkey_forest",
+		"display_name_key": Localization.KEY_ENCOUNTER_MONKEY_FOREST,
+		"stage": 2,
+		"variant": "cheongringwi",
+		"boss_ember": 3,
+		"boss_ember_max": 4,
 	},
 }
 
@@ -61,7 +70,7 @@ static func validate_entry(entry: Dictionary) -> Dictionary:
 		if not entry.has(key):
 			errors.append("missing_key:%s" % key)
 	for key: Variant in entry:
-		if key not in REQUIRED_KEYS:
+		if key not in REQUIRED_KEYS and key not in OPTIONAL_KEYS:
 			errors.append("unknown_key:%s" % str(key))
 	for key in ["encounter_id", "display_name_key", "variant"]:
 		var value: Variant = entry.get(key)
@@ -71,6 +80,10 @@ static func validate_entry(entry: Dictionary) -> Dictionary:
 	var boss_ember: Variant = entry.get("boss_ember")
 	if not boss_ember is int or int(boss_ember) < 1:
 		errors.append("invalid_boss_ember")
+	if entry.has("boss_ember_max"):
+		var boss_ember_max: Variant = entry["boss_ember_max"]
+		if not boss_ember_max is int or not boss_ember is int or int(boss_ember_max) < int(boss_ember):
+			errors.append("invalid_boss_ember_max")
 	if not stage is int:
 		errors.append("invalid_stage")
 	elif not StageBossVariantCatalog.is_ported_variant(stage, entry.get("variant", "")):

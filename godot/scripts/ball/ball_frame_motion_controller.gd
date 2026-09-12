@@ -1,5 +1,7 @@
 extends RefCounted
 
+const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
+
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 
 
@@ -129,9 +131,9 @@ func _get_effective_speed_cap(scene: Dictionary, impact_boost: float, deps: Dict
 	# 연환팽이의 명시적 +50% -> 벽 반사 +30% 궤적은 일반/기상 캡에서
 	# 즉시 잘리지 않도록 짧은 전용 캡 창으로 보존한다.
 	speed_cap = max(speed_cap, _get_dalji_vision_speed_cap(deps) * maxf(1.0, impact_boost))
-	var sanjeok: Object = deps.get("tower_sanjeok_combat_state")
-	if sanjeok != null:
-		speed_cap = maxf(speed_cap, sanjeok.get_ball_speed_cap() * maxf(1.0, impact_boost))
+	var event_combat: Object = EventCombatIdentity.skill_state(deps)
+	if event_combat != null:
+		speed_cap = maxf(speed_cap, event_combat.get_ball_speed_cap() * maxf(1.0, impact_boost))
 	return speed_cap
 
 

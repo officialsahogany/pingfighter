@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
+const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
 
 
 func build_deps(
@@ -28,7 +28,7 @@ func build_deps(
 		_append_stage6_deps(deps, registry, true)
 		_append_stage7_deps(deps, registry, true)
 	else:
-		_append_current_stage_deps(deps, registry, current_stage, SanjeokIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant)))
+		_append_current_stage_deps(deps, registry, current_stage, EventCombatIdentity.skill_variant(registry, current_stage, _normalize_stage1_boss_variant(stage1_boss_variant)))
 	return deps
 
 
@@ -79,7 +79,10 @@ func _append_stage1_deps(
 
 
 func _append_stage2_deps(deps: Dictionary, registry: Object, peek_only: bool = false) -> void:
-	deps["stage2_boss_skill_state"] = _lookup_instance(registry, "stage2_boss_skill_state", peek_only)
+	if peek_only or EventCombatIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey":
+		deps["tower_monkey_combat_state"] = _lookup_instance(registry, "tower_monkey_combat_state", peek_only)
+	if peek_only or not deps.has("tower_monkey_combat_state"):
+		deps["stage2_boss_skill_state"] = _lookup_instance(registry, "stage2_boss_skill_state", peek_only)
 	deps["stage2_monkey_banana_event"] = _lookup_instance(registry, "stage2_monkey_banana_event", peek_only)
 
 

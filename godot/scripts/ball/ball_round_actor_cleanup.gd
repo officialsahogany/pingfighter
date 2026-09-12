@@ -113,6 +113,9 @@ func reset_actor_round_state(deps: Dictionary) -> void:
 	if pododaejang_cooldown_state != null and pododaejang_cooldown_state.has_method("reset_round"):
 		pododaejang_cooldown_state.reset_round()
 
+	var monkey: Object = deps.get("tower_monkey_combat_state")
+	if monkey != null:
+		monkey.reset_round()
 	var stage2_boss_skill_state = deps.get("stage2_boss_skill_state", null)
 	if stage2_boss_skill_state != null and stage2_boss_skill_state.has_method("reset_round"):
 		stage2_boss_skill_state.reset_round()

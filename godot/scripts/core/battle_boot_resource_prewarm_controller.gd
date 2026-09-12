@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TowerMonkeyCombatIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
+
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
@@ -516,6 +518,10 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 	if not prewarm_victory_highlight_frame_lane_step(owner, module_getter):
 		return false
 	if stage_runtime_resources_prewarmed_for_key == prewarm_key:
+		# Event themes may change while the physical stage remains 2. The first
+		# visit keeps the normal staged plan; cached rematches revalidate here.
+		if current_stage == 2 and not prewarm_stage2_pillar_background_step(module_getter):
+			return false
 		# The stage plan is cached, but detached presentation hosts are battle-scoped:
 		# scene teardown/cancel can free one while this controller stays alive. Every
 		# battle-entry caller must revalidate the host before accepting the stage gate.
@@ -1340,9 +1346,14 @@ func prewarm_stage2_pillar_background(module_getter: Callable) -> void:
 
 
 func prewarm_stage2_pillar_background_step(module_getter: Callable) -> bool:
+	var stage_background: Object = _get_module(module_getter, "stage2_pillar_background")
+	if stage_background != null and stage_background.has_method("select_theme"):
+		var flow := _peek_cached_module(module_getter, "tower_ascent_flow_owner")
+		var encounter: Dictionary = flow.get_event_combat_encounter() if flow != null and flow.has_method("get_event_combat_encounter") else {}
+		if bool(stage_background.select_theme(TowerMonkeyCombatIdentity.theme_for_encounter(str(encounter.get("encounter_id", ""))))):
+			battle_stage2_pillar_background_prewarmed = false
 	if battle_stage2_pillar_background_prewarmed:
 		return true
-	var stage_background: Object = _get_module(module_getter, "stage2_pillar_background")
 	if stage_background != null and stage_background.has_method("prewarm_assets_step"):
 		if not bool(stage_background.prewarm_assets_step()):
 			return false

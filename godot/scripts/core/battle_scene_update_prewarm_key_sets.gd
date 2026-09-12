@@ -162,6 +162,7 @@ const STAGE1_RUNTIME_PREWARM_KEYS := [
 	"stage1_balloon_event",
 ]
 const STAGE2_RUNTIME_PREWARM_KEYS := [
+	"tower_monkey_combat_state",
 	"stage2_pillar_background",
 	"stage2_boss_skill_state",
 	"stage2_monkey_banana_event",

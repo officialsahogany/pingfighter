@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MonkeyCombatArt := preload("res://scripts/tower_ascent/tower_monkey_combat_art.gd")
+
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const ResultContext := preload("res://scripts/core/battle_draw_actor_result_context.gd")
 const BattleDrawActorCustomizationContext := preload("res://scripts/core/battle_draw_actor_customization_context.gd")
@@ -837,6 +839,7 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	actor_context.merge(_get_paddle_hologram_context(deps), true)
 	SanjeokCombatArt.apply(actor_context, textures, str(context.get("event_encounter_id", "")), boss_paddle_shrink_scale)
 	SanjeokMapArt.apply(actor_context, textures, str(context.get("event_encounter_id", "")))
+	MonkeyCombatArt.apply(actor_context, textures, str(context.get("event_encounter_id", "")))
 	_perf_end(perf_logger, "context.actor.merge", actor_sample_start)
 	return actor_context
 

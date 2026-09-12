@@ -1,0 +1,618 @@
+{
+  "base_commit": "11ff0a545f924185f890bf24e067ccbbf74205d0",
+  "branch": "codex/tower-monkey-forest-b-20260912",
+  "evidence_root": "D:\\codex_tmp\\mf_b_evidence",
+  "accepted_vulkan_directory": "vulkan_acceptance",
+  "gate_exit_codes": {
+    "focused_12": 0,
+    "warning_39": 0,
+    "headless_load": 0,
+    "vulkan_acceptance": 0,
+    "harness": 0,
+    "inventory_candidate": 0,
+    "diff_check": 0,
+    "reverse_theme": 1,
+    "reverse_tree_suppression": 1,
+    "reverse_live_owner_applier": 1
+  },
+  "first_visible_textures": {
+    "all_diagnostic_events": 6,
+    "frame": 2380,
+    "overflow": false,
+    "owners_ready": true,
+    "prewarmed_textures": 7,
+    "scope": "MF-B seven textures only",
+    "scoped_cache_ref_changes": 0,
+    "scoped_texture_io_or_commit_events": 0,
+    "scoped_unique_request_paths": 0,
+    "unattributed_texture_events": 0
+  },
+  "limitations": [
+    "MF-A descriptor is a test override, no production registration",
+    "MF-ART absent; base Stage 2 sheets rendered",
+    "Pixel equality covers theme background and six leaf cells",
+    "Vulkan teardown ObjectDB warning remains; no whole-project leak-free claim",
+    "No nightly or uncontended real-play performance acceptance"
+  ],
+  "verified_gd_sources": [
+    {
+      "path": "godot/scripts/ball/ball_dependency_context.gd",
+      "bytes": 32398,
+      "sha256": "76a5afef37694b00ed822687b010dac2a0cc4fc7a28f935537c4b5a3d665548f"
+    },
+    {
+      "path": "godot/scripts/ball/ball_frame_motion_controller.gd",
+      "bytes": 31777,
+      "sha256": "533b84ecf7f8f53c9083ae3b16571956d59ca762f47744c3282d494510655092"
+    },
+    {
+      "path": "godot/scripts/ball/ball_motion_event_processor.gd",
+      "bytes": 46772,
+      "sha256": "b875b2281b58d78d507b8a8f3a2683eec007c3783ac3ec47f0bba46eb8b1a4bc"
+    },
+    {
+      "path": "godot/scripts/ball/ball_round_actor_cleanup.gd",
+      "bytes": 9341,
+      "sha256": "a1e048a72c5d7605e292b9a985a68caf3d51b05d4711bbcf657f84d352aecf33"
+    },
+    {
+      "path": "godot/scripts/ball/paddle_bounce_controller.gd",
+      "bytes": 12070,
+      "sha256": "caec4a64d065db8634c9e472c941b38be817f5db7108c46314c3126cac64826c"
+    },
+    {
+      "path": "godot/scripts/core/battle_boot_resource_prewarm_controller.gd",
+      "bytes": 107737,
+      "sha256": "e9676efb0e87b84f339f1d6fd62f56980f82fcb9cf0907490a56d9453c48ec17"
+    },
+    {
+      "path": "godot/scripts/core/battle_draw_actor_context.gd",
+      "bytes": 59356,
+      "sha256": "b08c54689005f77d37f48f5e69b805aa77660d6c4accfb6bfef513160f8353c6"
+    },
+    {
+      "path": "godot/scripts/core/battle_draw_actor_stage_context.gd",
+      "bytes": 10001,
+      "sha256": "0b13eac22609b9b0c84de65fef3d3ada79a82fca881ff0fe1368547de9c5cd50"
+    },
+    {
+      "path": "godot/scripts/core/battle_draw_playfield_scene_context.gd",
+      "bytes": 17958,
+      "sha256": "724c9e03f93e885bccc0aa12db235048fe4e8e6e10da2e048723c7ff4aa405f9"
+    },
+    {
+      "path": "godot/scripts/core/battle_draw_scene_context.gd",
+      "bytes": 11798,
+      "sha256": "5d373fa891a9c533f50f38a351eaa2f8e15b84071a6b16cdcc626a9b35038a63"
+    },
+    {
+      "path": "godot/scripts/core/battle_playfield_scene_drawer.gd",
+      "bytes": 47379,
+      "sha256": "6ec44237daec47f98bec1327cbadf904f8afbfd64460abbb76b2b18ff7b376b0"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_effects_update_result_applier.gd",
+      "bytes": 7849,
+      "sha256": "a9e78fd967703b71047eab0219071a0c702852ff734c1974a4bdfcee801e4e4a"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_update_prewarm_key_sets.gd",
+      "bytes": 5289,
+      "sha256": "7f975959bcae479097d53c872d76161d8307d248c3edf954c41d7d94fbee02ec"
+    },
+    {
+      "path": "godot/scripts/core/battle_update_boss_ai_context_builder.gd",
+      "bytes": 25344,
+      "sha256": "4986e00381973a5cd4ebe4c3ebddde024d77b0cc2c57cb025da175fb348bc41c"
+    },
+    {
+      "path": "godot/scripts/core/battle_update_effects_deps_builder.gd",
+      "bytes": 5291,
+      "sha256": "d7730cdd5d1fd62b37dc1cf0f01cce8bab66964905814f0482cfdcb534206173"
+    },
+    {
+      "path": "godot/scripts/core/battle_update_stage_runtime_deps_builder.gd",
+      "bytes": 7106,
+      "sha256": "03993f4d9c8f3943a62309cb480caa035db57782b0b1d3b01bb7c405bb97cdd6"
+    },
+    {
+      "path": "godot/scripts/core/match_reset_controller.gd",
+      "bytes": 15722,
+      "sha256": "4b3a53b9c7819e35d046ef000bae0c759017cc12961ae965d400f35004f9f15d"
+    },
+    {
+      "path": "godot/scripts/effects/battle_effects_update_controller.gd",
+      "bytes": 25763,
+      "sha256": "4ade7e83e580c9d748e2229356e2ddcbbd1f660854bd11c48fe913071bf5e613"
+    },
+    {
+      "path": "godot/scripts/resources/battle_resources.gd",
+      "bytes": 81632,
+      "sha256": "43be69cbc781360528069a52f26b88a4f889572abd612b55f513973f58496c5a"
+    },
+    {
+      "path": "godot/scripts/resources/gameplay_stage_module_catalog.gd",
+      "bytes": 24624,
+      "sha256": "9f9cb74b9cc85e8ca0ee869a0897334ab7d1b69d7f8970ee8ae7e03704a8a061"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_boss_actor_renderer.gd",
+      "bytes": 30451,
+      "sha256": "0114b9956a2a87808d9c6b2808716d24793ea43a1b959c8d2f9db54fd9c4c1e3"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_monkey_banana_event.gd",
+      "bytes": 44275,
+      "sha256": "bc0a338465120c8d075b9c5465f2eec8637d2587b9126e333318c49abe26cde2"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_pillar_asset_state.gd",
+      "bytes": 6254,
+      "sha256": "8f357652ff028734d558c59e8a8e06e5ae570fd33c3a47010df9d2cd52b2e104"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_pillar_assets.gd",
+      "bytes": 6299,
+      "sha256": "53aa093f7c1c0327f20b8b232bedb5518be69c483481f1d07e42c1732e12410a"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_pillar_background.gd",
+      "bytes": 53661,
+      "sha256": "2bd8a0f8e48e8e9fd55f9e43b1ce0afa74bfdbb9c8d509899a1e359274a94e08"
+    },
+    {
+      "path": "godot/scripts/stages/stage2/stage2_pillar_scene_drawer.gd",
+      "bytes": 12772,
+      "sha256": "aaee41d9b970f8826d6b6a44fa3e95a0e4d2c0fc9abbe93731d4d01517783d1a"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd",
+      "bytes": 5762,
+      "sha256": "9277dd89fba43cf548267a0a486aa326e3e34426810b08221371894ace590b37"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_scripted_event_node.gd",
+      "bytes": 34173,
+      "sha256": "f3ac9e21dcd6481ec06d216eaf9bcf55978361cdf7d70b17719ab1c90d159a57"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_event_encounter_catalog.gd",
+      "bytes": 3692,
+      "sha256": "f0b400374ea53a9f15e6f0cb3c890d065b7848251339be0caee2b266beb63af7"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_event_encounter_localization.gd",
+      "bytes": 1606,
+      "sha256": "418898ae7681dd3efdcc7caad0bea648c35207207a1cbe2e46e54137fb332572"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_monkey_combat_art.gd",
+      "bytes": 2371,
+      "sha256": "753ee55a26d272f56c002ab2e8c16c44d2377ccbd0a1c42253ec031188b89dd9"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_monkey_combat_identity.gd",
+      "bytes": 1467,
+      "sha256": "112b81d3e1a0c95889f5f9e719c9f902700a297936b66ae85b2a31b6fcd25619"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_monkey_combat_state.gd",
+      "bytes": 10582,
+      "sha256": "a76d60293efe9fb53f93241fd789cfe6d83cc9158fcc892dc3491faa2879bd07"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_monkey_skill_hud_renderer.gd",
+      "bytes": 2191,
+      "sha256": "36a2ecc660f732e3676f21cca6137effda72cf344e52a96f76968942c3c06013"
+    },
+    {
+      "path": "godot/tests/support/tower_monkey_combat_test_fixture.gd",
+      "bytes": 4236,
+      "sha256": "081090789c04018fdb4fd746f53dc15e25fdcdefe528ff4d92c4204a45731bac"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_pipeline_smoke.gd",
+      "bytes": 11573,
+      "sha256": "b306f1bf65100e66d0c4233034bf31bd8ee95fefe77e0d466efa6bdb71f93a81"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_smoke.gd",
+      "bytes": 21328,
+      "sha256": "18b4385823677117f712d18a6242d4cb2a07f416699a1a99f08c07334dcb9118"
+    },
+    {
+      "path": "godot/tests/tower_monkey_combat_visual_probe.gd",
+      "bytes": 19676,
+      "sha256": "d10bf255c4052656577617b4cac69924f0f0a526004ef6f3207623d7682beb49"
+    },
+    {
+      "path": "godot/tests/tower_monkey_ember_persistence_smoke.gd",
+      "bytes": 6803,
+      "sha256": "d600c190044e24bc1ae0073efec6d786226fcff480de52297cfcefde951cf4bd"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "cache_supplement.log",
+      "bytes": 14328,
+      "sha256": "31af275948d6922a6b2d48707d6fb51f383e33d1324f9d0ab425e6415cf24436"
+    },
+    {
+      "path": "donor_cache.log",
+      "bytes": 8854,
+      "sha256": "9753a4c227987b5984ec2c33859e78a5ab4f4c31b3c45f383c65eaac61a0beb0"
+    },
+    {
+      "path": "exact_sources.log",
+      "bytes": 4098,
+      "sha256": "b29f6432dfd2d0f066cf3f98c2bab883545613180549fac10b3c17ee58cb79f2"
+    },
+    {
+      "path": "focused_final.log",
+      "bytes": 12556,
+      "sha256": "256dd83e166ae9cd5983eb2fabc3ce9fc365ade6e82d0afc2021d26bf154a55b"
+    },
+    {
+      "path": "focused_green.log",
+      "bytes": 11306,
+      "sha256": "846be2c95d94d8a3b593d29b7a24bc337aef78f802a4f8747a2cf81ffea79422"
+    },
+    {
+      "path": "harness.log",
+      "bytes": 11982,
+      "sha256": "558e5c09186eef88df96b9bc7a3a7e3026afb666380b380d88c10d7f032038bb"
+    },
+    {
+      "path": "harness_final.log",
+      "bytes": 2270,
+      "sha256": "4968e92d824b8d748bd76ba0ad568e5ba546f251f1f741805469c3f7021281b5"
+    },
+    {
+      "path": "headless_final.log",
+      "bytes": 734,
+      "sha256": "9f843e79330a89f811f7d977a267049c27cbaad8a111612f1d308a8e4ff87a46"
+    },
+    {
+      "path": "headless_initial.log",
+      "bytes": 397104,
+      "sha256": "28cd401df5aef77752b08fa2ce24793a720c14736628e9e1e3ff9d03197a6cad"
+    },
+    {
+      "path": "inventory_candidate.log",
+      "bytes": 4216,
+      "sha256": "060920a6383adfbdf6a1292b14d2d52e4c1812261f408af03d99b59f25cf457e"
+    },
+    {
+      "path": "new_smokes_initial.log",
+      "bytes": 67100,
+      "sha256": "e0bbf825e4ef3e8913bc67d65152ba219ac3159e994a0d2f8818e865572b167d"
+    },
+    {
+      "path": "red_applier.log",
+      "bytes": 2280,
+      "sha256": "a034b18b99549e9a9cdab942a19965d270c36684ee295a1c02b77991cd24fdce"
+    },
+    {
+      "path": "red_suppression.log",
+      "bytes": 2274,
+      "sha256": "abcad63b64635a1812abbbcc85bebf2f57a7f4f1189acea0a0d43ab4bb3c1322"
+    },
+    {
+      "path": "red_theme.log",
+      "bytes": 4884,
+      "sha256": "cb0a2bde15a118b441c4690a73b15254f1947446845ca686bbc4eba455120412"
+    },
+    {
+      "path": "related_smokes.log",
+      "bytes": 113610,
+      "sha256": "fe0dcf0ef6c77fee93c9c1ad2f29c0f36ca72129ef92a8141f4e3327c96b17a2"
+    },
+    {
+      "path": "uid_generate.log",
+      "bytes": 840,
+      "sha256": "2cd1a96d4ccc2dd74f06bfaf2f31dc8745720a0c4370b95165099d56d1470621"
+    },
+    {
+      "path": "vulkan/monkey_banana_landed.png",
+      "bytes": 3098139,
+      "sha256": "c6566930b76692072d84743a4d378271c0a73b0c7f1453314f6eca156716062b"
+    },
+    {
+      "path": "vulkan/monkey_jungle_entry.png",
+      "bytes": 3096757,
+      "sha256": "2d05f960066cd8ff4f35ae059ed68d5b37cc4b847447fe3d4a9b53f7d21d2b11"
+    },
+    {
+      "path": "vulkan/monkey_roar_active.png",
+      "bytes": 3077707,
+      "sha256": "22df8f111726fac32d9682caeca633bb7847317a2aab769b8760cec4fd72d4b9"
+    },
+    {
+      "path": "vulkan/monkey_two_skill_cards.png",
+      "bytes": 3099177,
+      "sha256": "869a2acd6c8e6589056bf067e2776952fee2558eb507c412d24dd6dbbc3f9625"
+    },
+    {
+      "path": "vulkan/ordinary_stage2_entry.png",
+      "bytes": 3368602,
+      "sha256": "93324777fed4e789a80d9c807ab99a0aa37e3f03c290621e240f1406950b4afd"
+    },
+    {
+      "path": "vulkan/output_39220_20260912054354259.txt",
+      "bytes": 199634,
+      "sha256": "b2491d37a4210ca3606c133e9517a18f6e32a58a7bbff87c1ddb488360a80462"
+    },
+    {
+      "path": "vulkan/vulkan_39220_20260912054354259.log",
+      "bytes": 197397,
+      "sha256": "c8d3bb2cc8226586c8bbbb1c67cccda7bcd0131d50f39993cc8daa65612213a6"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_banana_landed.png",
+      "bytes": 3097402,
+      "sha256": "77e15600ce257ba25ab4d4a557a4face8bcb7092eff56f3242d3a104d5b37a56"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_first_post_loading_frame.png",
+      "bytes": 3018588,
+      "sha256": "52268fa27df1d6430daa87678ac898c52bf768e2231e43e30d62bb2b6d83f89e"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_first_visible_texture_report.json",
+      "bytes": 298,
+      "sha256": "0b7155762b9e8f53355a04c73405946f63f3bd1b36e434df7d10ea26e62ae3fe"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_first_visible_texture_trace.tsv",
+      "bytes": 442,
+      "sha256": "a9354e7c4556f0cbdb4fb11ba602b70c41078332a8f67a8d4b6b5f199d93bc96"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_jungle_entry.png",
+      "bytes": 3096325,
+      "sha256": "16680deb517030201c6a4ff8a4e0e389e605454d993ea18d18e09a472c02e1b1"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_roar_active.png",
+      "bytes": 3063493,
+      "sha256": "42f352fd3a8fb2c9952d0924e421449d8e0fba1f1ffc5851ffe49b0892b74730"
+    },
+    {
+      "path": "vulkan_acceptance/monkey_two_skill_cards.png",
+      "bytes": 3098554,
+      "sha256": "616936c016de4e80e96ebc1a229cd86f0597386ee91b9ef3339a878a2a2c1211"
+    },
+    {
+      "path": "vulkan_acceptance/ordinary_stage2_after_monkey.png",
+      "bytes": 3347524,
+      "sha256": "c385a821b2168ad0cfaf2a6128a6ec44f512fd0afcb8864a7413d68b806d05db"
+    },
+    {
+      "path": "vulkan_acceptance/ordinary_stage2_entry.png",
+      "bytes": 3367478,
+      "sha256": "8b0e1d8c79079df5e39b83c7a68b435f73e856d7f7fcd4ea8dae72388b2a64d9"
+    },
+    {
+      "path": "vulkan_acceptance/ordinary_theme_after_monkey.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_acceptance/ordinary_theme_base_11ff0a54.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_acceptance/ordinary_theme_before.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_acceptance/output_51408_20260912055757442.txt",
+      "bytes": 11348,
+      "sha256": "72303d298438ac134edb8182b32566098be18817e69441d1190faf0d06bf6262"
+    },
+    {
+      "path": "vulkan_acceptance/vulkan_51408_20260912055757442.log",
+      "bytes": 11225,
+      "sha256": "97c12d208e11744ccacb1fe794e3f80f8464f05b0f858677567b4b006d1f8a78"
+    },
+    {
+      "path": "vulkan_acceptance_wrapper.log",
+      "bytes": 22968,
+      "sha256": "e868374caed6e3088c9ffbf666dfc417555accbfec4da7eb81656a8b110f4673"
+    },
+    {
+      "path": "vulkan_final/monkey_banana_landed.png",
+      "bytes": 3099808,
+      "sha256": "397633a89c5742a54b806b5af6e80bd2da813b7e685b231755c81a13abab0f25"
+    },
+    {
+      "path": "vulkan_final/monkey_first_post_loading_frame.png",
+      "bytes": 3017124,
+      "sha256": "ec0d555d9fd680071e392009c869a7034596acb31f58de8ee8f619a7d3990a69"
+    },
+    {
+      "path": "vulkan_final/monkey_first_visible_texture_report.json",
+      "bytes": 298,
+      "sha256": "3e7f477ebda0176bc570a7478d0ce5c666413ff4d7d6a4972f7ec42404737790"
+    },
+    {
+      "path": "vulkan_final/monkey_first_visible_texture_trace.tsv",
+      "bytes": 442,
+      "sha256": "578a5667e295e3a17432be4d7f00aad75d775cc22b1ff2908dbeeac35c71029c"
+    },
+    {
+      "path": "vulkan_final/monkey_jungle_entry.png",
+      "bytes": 3097056,
+      "sha256": "a404f655ea808cf56472474daced248c6e1cc9089f9a0b282b5f23fa500cf1e5"
+    },
+    {
+      "path": "vulkan_final/monkey_roar_active.png",
+      "bytes": 3072393,
+      "sha256": "09e8a44aa2f9cde8a0a85f2765471b75e424dd2981fb0581f7ee59b5f045f318"
+    },
+    {
+      "path": "vulkan_final/monkey_two_skill_cards.png",
+      "bytes": 3095082,
+      "sha256": "bca6269234c9793d96d15003fe24c33aa36b8728a45e6172c4977db81880dfe1"
+    },
+    {
+      "path": "vulkan_final/ordinary_stage2_after_monkey.png",
+      "bytes": 3349213,
+      "sha256": "0bd55dfd8dbb35d11090fdb0449c3ca1ebe091228da0fef833611ff4038fa275"
+    },
+    {
+      "path": "vulkan_final/ordinary_stage2_entry.png",
+      "bytes": 3364691,
+      "sha256": "55c7a1d87a3a9840dccb0136cf1a4efa5fcb9b67dca8564d16350b008afd12d0"
+    },
+    {
+      "path": "vulkan_final/ordinary_theme_after_monkey.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_final/ordinary_theme_base_11ff0a54.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_final/ordinary_theme_before.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_final/output_35760_20260912055227511.txt",
+      "bytes": 32880,
+      "sha256": "b9a4f48a2f952c234b91d7f0a12215dc2c7785da16512575bce14823f7fbaf5f"
+    },
+    {
+      "path": "vulkan_final/vulkan_35760_20260912055227511.log",
+      "bytes": 32502,
+      "sha256": "77fccb962c6e74f43fd6ae7be53713fb23b0b1a7cc04ce1b6d9f38ce59d6c527"
+    },
+    {
+      "path": "vulkan_final_wrapper.log",
+      "bytes": 65924,
+      "sha256": "41f9ebb044ea713e71b8672a1b6f675b3eae45baf026de9c7cd29f1c8f68f20f"
+    },
+    {
+      "path": "vulkan_green/monkey_banana_landed.png",
+      "bytes": 3103000,
+      "sha256": "00a78b05c30595764a9b4646561037e352e98592e52a3c89078580444e91420d"
+    },
+    {
+      "path": "vulkan_green/monkey_first_post_loading_frame.png",
+      "bytes": 3033708,
+      "sha256": "e12a5db5b8e492bc34629b8aec15aa5a0c1e3d6f9a401bcd431bcac096c81982"
+    },
+    {
+      "path": "vulkan_green/monkey_first_visible_texture_report.json",
+      "bytes": 298,
+      "sha256": "782f4c0b067abc33a00349297854912de6e695290cd453da44e5e10e98172123"
+    },
+    {
+      "path": "vulkan_green/monkey_first_visible_texture_trace.tsv",
+      "bytes": 442,
+      "sha256": "37d97c8d2d8fb64bdf04b31e6c1e9a11c036cd570629932be6864256e0c0756d"
+    },
+    {
+      "path": "vulkan_green/monkey_jungle_entry.png",
+      "bytes": 3097297,
+      "sha256": "93240591edd5e3830a3eed883e317e8d930c19453d317df7cd2060c2cf448859"
+    },
+    {
+      "path": "vulkan_green/monkey_roar_active.png",
+      "bytes": 3076062,
+      "sha256": "af9e7d755e400485913ca8eb9704d5ef8c71b9cc40143f8bed4f8ff1b1428633"
+    },
+    {
+      "path": "vulkan_green/monkey_two_skill_cards.png",
+      "bytes": 3097623,
+      "sha256": "101471849976cfda5f62a3e2840469c100bf1fcc4583c36395b0abb71f404fec"
+    },
+    {
+      "path": "vulkan_green/ordinary_stage2_after_monkey.png",
+      "bytes": 3350417,
+      "sha256": "5e3b2a100d4f150d3c96703f99963b01bdf0bb877807cc0b2a0c6dead43034aa"
+    },
+    {
+      "path": "vulkan_green/ordinary_stage2_entry.png",
+      "bytes": 3366697,
+      "sha256": "a100a0280b152950db748f3d8d35f1f658a6be956a29de1850e3d88826252e8d"
+    },
+    {
+      "path": "vulkan_green/ordinary_theme_after_monkey.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_green/ordinary_theme_base_11ff0a54.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_green/ordinary_theme_before.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan_green/output_63072_20260912055517938.txt",
+      "bytes": 25015,
+      "sha256": "fc88fb5dc54f33f43c86d8ce53449b3635b78405cf961afa58837982ad687db6"
+    },
+    {
+      "path": "vulkan_green/vulkan_63072_20260912055517938.log",
+      "bytes": 24725,
+      "sha256": "6d694ef76ff6ee8cd6f33a64763503e8a77591da0d5b010881069bc40e1f1686"
+    },
+    {
+      "path": "vulkan_green_wrapper.log",
+      "bytes": 50130,
+      "sha256": "be75a5af0bcf17f1891b2d49b29bc0f1bbf29ad55606eef41bc2ee18527c3e7a"
+    },
+    {
+      "path": "vulkan_wrapper.log",
+      "bytes": 399768,
+      "sha256": "b50a23bae726d9c533a8a02ed20e2787d346df67787cfcf04d13f69d5462e979"
+    },
+    {
+      "path": "warning_final.log",
+      "bytes": 1410,
+      "sha256": "07d26d2e48ec9be6533131596057fa54b3d1f7ee8c5e8b1b1ae0833382343946"
+    },
+    {
+      "path": "warning_initial.log",
+      "bytes": 938,
+      "sha256": "74ce3d9175e2ab6b043244a45a1daed881132f9312dc293bc00dcfed71ca1601"
+    }
+  ],
+  "cache_source_receipts": [
+    {
+      "path": "mf_b_audio_receipt.json",
+      "bytes": 584,
+      "sha256": "32be3742c22de461601cb0cfd0f91e23bf0ff84f2ec0c41cbb2645b10fbe5b3d"
+    },
+    {
+      "path": "mf_b_cache_receipt.json",
+      "bytes": 1088658,
+      "sha256": "82ad4159dbeca7419247e019b3b5476c543bbbfc1617615560256d7ec8d3794f"
+    },
+    {
+      "path": "mf_b_cache_supplement_receipt.json",
+      "bytes": 40911,
+      "sha256": "c80a69621f5d3f2a732610137f8db57017706bd0bfc18c4757a0d9242b080e85"
+    },
+    {
+      "path": "mf_b_donor_cache_receipt.json",
+      "bytes": 21077,
+      "sha256": "0ff7cd16ea9ce4aab13fe20498be5fe258e0d3eb7f1315250c9bace09b8565c1"
+    },
+    {
+      "path": "mf_b_exact_source_receipt.json",
+      "bytes": 4622,
+      "sha256": "af7338e2b7016a0bc006ba071a323dba7201d5f3b520609b1b615ae0508bdc53"
+    }
+  ]
+}

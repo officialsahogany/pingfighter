@@ -94,7 +94,7 @@ const GOLDEN_BURST_COLORS := [
 	Color(1.0, 0.92, 0.55, 1.0),
 ]
 
-# Three independent streams: ng drives event timing, monkey side and the
+# Three independent streams: rng drives event timing, monkey side and the
 # banana target (the authoritative gameplay sequence); golden_rng decides
 # the golden roll; presentation_rng feeds burst particles. Neither the golden
 # roll nor a presentation change may shift the target sequence for a seed.
@@ -108,6 +108,7 @@ var bananas: Array = []
 var player_slip_active := false
 var player_slip_timer := 0.0
 var player_slip_duration := PLAYER_SLIP_DURATION_SEC
+var player_slip_speed := PLAYER_SLIP_SPEED
 var player_slip_direction := 0
 var player_wall_slip := false
 var boss_slip_active := false
@@ -125,6 +126,7 @@ var tree_source_image_load_attempted := false
 var tree_source_path_cache: Dictionary = {}
 var _prewarm_done := false
 var _prewarm_step_index := 0
+var _projectile_prewarm_step_index := 0
 
 
 func _init() -> void:
@@ -142,6 +144,7 @@ func reset() -> void:
 	player_slip_active = false
 	player_slip_timer = 0.0
 	player_slip_duration = PLAYER_SLIP_DURATION_SEC
+	player_slip_speed = PLAYER_SLIP_SPEED
 	player_slip_direction = 0
 	player_wall_slip = false
 	boss_slip_active = false
@@ -187,13 +190,33 @@ func sync_layout(context: Dictionary) -> void:
 	render_scale = max(0.01, game_size.x / WIDTH)
 
 
+# Enemy skill owners reuse only projectile assets, without tree image scans.
+func prewarm_projectile_assets_step() -> bool:
+	if _projectile_prewarm_step_index >= 2:
+		return true
+	_prewarm_texture_step(2 + _projectile_prewarm_step_index)
+	_projectile_prewarm_step_index += 1
+	return _projectile_prewarm_step_index >= 2
+
+
 func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:
+	if str(context.get("event_combat_encounter_id", "")) == "monkey_forest":
+		reset()
+		return {}
 	if int(context.get("current_stage", 2)) != 2:
 		return {}
 	var clamped_delta: float = max(0.0, delta)
 	sync_layout(context)
 	_update_event_timer(clamped_delta, deps)
 	_update_monkeys(clamped_delta, deps)
+	return update_projectiles(clamped_delta, context, deps)
+
+
+# Shared flight, landing, stomp and player slip path. This never runs the
+# ambient event timer, so a dedicated enemy field cannot spawn tree monkeys.
+func update_projectiles(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:
+	var clamped_delta := maxf(0.0, delta)
+	sync_layout(context)
 	_update_bananas(clamped_delta, context, deps)
 	_update_slip_timers(clamped_delta)
 	return _build_player_slip_result(clamped_delta, context, deps)
@@ -252,6 +275,13 @@ func draw_playfield(canvas: CanvasItem, _context: Dictionary = {}, shake_offset:
 	if canvas == null:
 		return
 	_ensure_textures()
+	draw_projectiles(canvas, shake_offset)
+
+
+# Caller prewarms at stage entry; there is no resource access in this path.
+func draw_projectiles(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
+	if canvas == null:
+		return
 	for banana_value in bananas:
 		if not (banana_value is Dictionary):
 			continue
@@ -260,6 +290,18 @@ func draw_playfield(canvas: CanvasItem, _context: Dictionary = {}, shake_offset:
 
 func force_spawn_monkey(side: String = "") -> bool:
 	return _spawn_monkey(side)
+
+
+func spawn_enemy_banana(start: Vector2, target: Vector2, options: Dictionary = {}, deps: Dictionary = {}) -> void:
+	var banana := Stage2MonkeyBananaPayloadFactory.build_flying_banana(start, target, true)
+	banana["enemy_only_player"] = true
+	for key in ["land_duration", "player_slip_duration", "player_slip_speed"]:
+		if options.has(key):
+			banana[key] = maxf(0.001, float(options[key]))
+	bananas.append(banana)
+	var audio: Object = deps.get("audio", deps.get("game_audio", null))
+	if audio != null and audio.has_method("play_banana_throw"):
+		audio.play_banana_throw()
 
 
 func debug_spawn_landed_banana(position: Vector2, target_player: bool = true, golden: bool = false) -> void:
@@ -480,7 +522,7 @@ func _update_landed_banana(banana: Dictionary, delta: float, context: Dictionary
 	banana["land_timer"] = land_timer
 	if _resolve_banana_collisions(banana, context, deps):
 		return
-	if land_timer >= BANANA_LAND_DURATION_SEC:
+	if land_timer >= float(banana.get("land_duration", BANANA_LAND_DURATION_SEC)):
 		banana["state"] = "expired"
 
 
@@ -520,9 +562,11 @@ func _resolve_banana_collisions(banana: Dictionary, context: Dictionary, deps: D
 		banana["slip_triggered"] = true
 		_stomp_banana(banana, context, deps)
 		if not _is_player_slip_immune(context, deps):
-			_trigger_player_slip(player_rect, _get_player_dash_direction(context))
+			_trigger_player_slip(player_rect, _get_player_dash_direction(context), banana)
 		return true
 
+	if bool(banana.get("enemy_only_player", false)):
+		return false
 	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
 	var boss_width: float = float(context.get("boss_paddle_width", 100.0))
 	var boss_height: float = float(context.get("boss_hitbox_height", 40.0))
@@ -570,7 +614,7 @@ func _trigger_banana_burst(banana: Dictionary) -> void:
 	)
 
 
-func _trigger_player_slip(player_rect: Rect2, dash_dir: int = 0) -> void:
+func _trigger_player_slip(player_rect: Rect2, dash_dir: int = 0, options: Dictionary = {}) -> void:
 	player_slip_active = true
 	player_slip_timer = 0.0
 	if dash_dir != 0:
@@ -582,6 +626,11 @@ func _trigger_player_slip(player_rect: Rect2, dash_dir: int = 0) -> void:
 		player_slip_duration = PLAYER_SLIP_DURATION_SEC
 		var center_x: float = WIDTH * 0.5
 		player_slip_direction = -1 if player_rect.get_center().x < center_x else 1
+	player_slip_speed = PLAYER_WALL_SLIP_SPEED if player_wall_slip else PLAYER_SLIP_SPEED
+	# Skill-specific Lv.1 values also apply when the player is dashing. Ambient
+	# bananas retain their original dash-wall duration and speed defaults.
+	player_slip_duration = float(options.get("player_slip_duration", player_slip_duration))
+	player_slip_speed = float(options.get("player_slip_speed", player_slip_speed))
 
 
 func _trigger_boss_slip(boss_rect: Rect2, boss_move_dir: int = 0) -> void:
@@ -631,8 +680,7 @@ func _get_player_slip_speed() -> float:
 		return 0.0
 	var progress: float = player_slip_timer / max(0.001, player_slip_duration)
 	var strength: float = 1.0 - clamp(progress, 0.0, 1.0)
-	var speed: float = PLAYER_WALL_SLIP_SPEED if player_wall_slip else PLAYER_SLIP_SPEED
-	return float(player_slip_direction) * speed * strength
+	return float(player_slip_direction) * player_slip_speed * strength
 
 
 func _get_boss_slip_speed() -> float:
@@ -916,10 +964,11 @@ func _draw_banana(canvas: CanvasItem, banana: Dictionary, shake_offset: Vector2)
 	var age: float = float(banana.get("age", 0.0))
 	if state == "landed":
 		var land_timer: float = float(banana.get("land_timer", 0.0))
+		var land_duration := float(banana.get("land_duration", BANANA_LAND_DURATION_SEC))
 		var alpha := 1.0
-		if BANANA_LAND_DURATION_SEC > 0.0:
-			alpha = 1.0 - min(0.40, land_timer / BANANA_LAND_DURATION_SEC * 0.40)
-			if land_timer > BANANA_LAND_DURATION_SEC * 0.70 and int(land_timer * 10.0) % 2 == 0:
+		if land_duration > 0.0:
+			alpha = 1.0 - min(0.40, land_timer / land_duration * 0.40)
+			if land_timer > land_duration * 0.70 and int(land_timer * 10.0) % 2 == 0:
 				alpha = min(alpha, 0.45)
 		_draw_ellipse(canvas, Rect2(pos + Vector2(-BANANA_SIZE, 5.0), Vector2(BANANA_SIZE * 2.0, 10.0)), Color(0.0, 0.0, 0.0, 0.16 * alpha))
 		if golden:

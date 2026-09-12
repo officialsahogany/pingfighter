@@ -1,0 +1,388 @@
+{
+  "revision": "MF-B rev2",
+  "status": "review_pending",
+  "branch": "codex/tower-monkey-forest-b-20260912",
+  "base_commit": "63845dfd351c0e177822e45727ef0e2b331bf412",
+  "original_tip": "0f30450b2dcf45c2f2903dabde23e1091356a128",
+  "rebased_tip": "e25f6357dfcd3435391c95139fe0489d4f2b878e",
+  "worktree": "D:/codex_worktrees/tower-monkey-forest-b-20260912",
+  "evidence_root": "D:/codex_tmp/mf_b_rev2_evidence_20260913",
+  "rebase_mapping": [
+    [
+      "51b28fc499694385a3e29765b95414be3e2a0b89",
+      "7a11b72254651da44142c46c8e57d10740f2fab2"
+    ],
+    [
+      "e41d282d904bcfb2e20e40a8f35c5416db6b2697",
+      "91fb7260cb51122f2dca580323dc7740e175d766"
+    ],
+    [
+      "d045f35d3a2b12992bb9fb69245cbb9657169e73",
+      "c3426c855a4bd26a79a87d55c690cd14cc72c4a5"
+    ],
+    [
+      "0f30450b2dcf45c2f2903dabde23e1091356a128",
+      "e25f6357dfcd3435391c95139fe0489d4f2b878e"
+    ]
+  ],
+  "gate_exit_codes": {
+    "focused": 0,
+    "focused_final3": 0,
+    "warning": 0,
+    "headless": 0,
+    "vulkan": 0,
+    "red_discovery_and_sanjeok": 1,
+    "red_shared_monkey_hook": 1,
+    "red_release_frame6": 1
+  },
+  "focused": {
+    "repo_smokes": 17,
+    "isolated_user_dir_probe": 1,
+    "total": 18,
+    "passed": 18,
+    "final_restored_smokes": 3,
+    "tests": [
+      "res://tests/boss_skill_card_cooldown_contract_smoke.gd",
+      "res://tests/tower_monkey_combat_smoke.gd",
+      "res://tests/tower_monkey_combat_pipeline_smoke.gd",
+      "res://tests/tower_monkey_ember_persistence_smoke.gd",
+      "res://tests/tower_sanjeok_club_strike_smoke.gd",
+      "res://tests/tower_sanjeok_combat_art_smoke.gd",
+      "res://tests/tower_sanjeok_event_smoke.gd",
+      "res://tests/tower_sanjeok_ember_smoke.gd",
+      "res://tests/tower_sanjeok_map_smoke.gd",
+      "res://tests/tower_event_encounter_registry_smoke.gd",
+      "res://tests/tower_event_encounter_catalog_smoke.gd",
+      "res://tests/tower_event_encounter_display_name_smoke.gd",
+      "res://tests/ball_dependency_context_scope_smoke.gd",
+      "res://tests/stage1_variant_boss_routing_smoke.gd",
+      "res://tests/stage2_monkey_banana_event_smoke.gd",
+      "res://tests/stage2_monkey_banana_payload_factory_smoke.gd",
+      "res://tests/stage2_monkey_banana_visual_contract_smoke.gd"
+    ]
+  },
+  "shared_routes": {
+    "transitions": 6,
+    "selective_builders": 6,
+    "legacy_builders": 3,
+    "ai_reverse": 6,
+    "cleanup_cached_owners": 2,
+    "flow_created": 0,
+    "pipeline_assertions": 190,
+    "sanjeok_assertions": 70
+  },
+  "cooldown": {
+    "bosses": 16,
+    "skills": 42,
+    "timed_skills": 37,
+    "round_preserve": 37,
+    "round_reset_exceptions": 1,
+    "round_cast_cancel": 9,
+    "event_producer": "res://scripts/tower_ascent/tower_monkey_combat_state.gd",
+    "hud_key": "monkey_boss_skill_hud_skills",
+    "cards": 2,
+    "ids": [
+      "monkey_banana_slice",
+      "monkey_wild_roar"
+    ],
+    "green": true,
+    "no_contact_frames": 6,
+    "each_monkey_and_sanjeok_drop_seconds": 0.1
+  },
+  "vulkan": {
+    "size": [
+      2020,
+      1246
+    ],
+    "release_frames": [
+      10,
+      11,
+      12
+    ],
+    "projectiles": [
+      0,
+      1,
+      1
+    ],
+    "frame_index": "zero_based",
+    "cards": 2,
+    "art_fallback": "base Stage 2 skin",
+    "theme_changed_pixels": 0,
+    "theme_renderer_reference_matches_new_base": true,
+    "first_visible": {
+      "all_diagnostic_events": 6,
+      "frame": 2345,
+      "overflow": false,
+      "owners_ready": true,
+      "prewarmed_textures": 7,
+      "scope": "MF-B seven textures only",
+      "scoped_cache_ref_changes": 0,
+      "scoped_texture_io_or_commit_events": 0,
+      "scoped_unique_request_paths": 0,
+      "unattributed_texture_events": 0
+    }
+  },
+  "warning": {
+    "touched_gd": 41,
+    "gdscript_warnings": 0,
+    "serious_errors": 0
+  },
+  "counterproofs": {
+    "discovery_omission": "two failures: missing monkey producer and missing Tower producer count",
+    "sanjeok_hook_omission": "five strike, cap and restore assertions fail",
+    "shared_monkey_hook_omission": "six assertions across three context-less legacy builders fail",
+    "release_frame_6": "frame 10 and frame 11 assertions fail",
+    "sources_restored": true
+  },
+  "environment": {
+    "initial_source_materializations_verified": 2176,
+    "initial_materialized_bytes": 11810923481,
+    "hydrated_sources": 16,
+    "copied_bytes": 12795110,
+    "copied_ctex": 0,
+    "reserve_gib": 80,
+    "existing_sources_and_caches_preserved": true,
+    "headless_import_run": false,
+    "temporary_user_dir": "C:/Users/woduq/AppData/Roaming/CodexQA/mf_b_rev2_20260913",
+    "temporary_override_removed": true,
+    "allow_during_play": true,
+    "verified_priority": "BelowNormal",
+    "priority_restored": true,
+    "unique_engine_logs": true
+  },
+  "ci_prepush_inventory": {
+    "smokes": 507,
+    "equal": true,
+    "full_suite_run": false
+  },
+  "commands": {
+    "focused": "./tools/run_smoke_tests.ps1 -Tests <focused.tests plus external user_dir_probe.gd>",
+    "warning": "./tools/run_warning_scan.ps1 -Paths <41 files in validated_script_sha256>",
+    "headless": "./tools/run_headless_load_check.ps1",
+    "vulkan": "./tools/run_tower_monkey_combat_visual_qa.ps1 -EvidenceDir D:/codex_tmp/mf_b_rev2_evidence_20260913/vulkan",
+    "priority_and_exit_receipts": "D:/codex_tmp/mf_b_rev2_evidence_20260913/run_gate.ps1"
+  },
+  "limitations": [
+    "MF-A remains a test descriptor override; production catalog not registered.",
+    "MF-ART is not promoted; captures do not accept final monkey sprite sheets.",
+    "Existing unknown smasher_void_phantom_writhe preset, cold prewarm and ObjectDB exit warnings remain.",
+    "Initial PNG pointer and user-dir probe marker errors are retained in initial_focused.log; final gates pass.",
+    "Full nightly and uncontended real-play performance gates were not run.",
+    "No main-tree edit, landing, integration or push; landing belongs to the control tower."
+  ],
+  "validated_script_sha256": {
+    "godot/scripts/ball/ball_dependency_context.gd": "bfd655f5a0474fca64b47436b86a7f33970e9d7fd0f2f0cb1cd23a71128e33d2",
+    "godot/scripts/ball/ball_frame_motion_controller.gd": "5c0a7e97718311e9d4c0f103953dd6eab51b27aafc9669944294cb52e211d67a",
+    "godot/scripts/ball/ball_motion_event_processor.gd": "27537ba5e0c254a93084c140b06010054ae250c788792c2df3c96931d6325a66",
+    "godot/scripts/ball/ball_round_actor_cleanup.gd": "9b39c48e7e3e1837c6470962cc676fb6d5fcba43aeefbf636200f10ae4c54429",
+    "godot/scripts/ball/paddle_bounce_controller.gd": "f6722260e25f18e9145bdbc203ed54afb7d23d9c8912930514bfdb4fd44e2519",
+    "godot/scripts/core/battle_boot_resource_prewarm_controller.gd": "e9676efb0e87b84f339f1d6fd62f56980f82fcb9cf0907490a56d9453c48ec17",
+    "godot/scripts/core/battle_draw_actor_context.gd": "852a36b46e003d6c460d13d6a9f8058a72c97516c336f38971c04acf6a34c9cf",
+    "godot/scripts/core/battle_draw_actor_stage_context.gd": "95ecc81e38afc107cd98603af7173c48041920781639ebe90b2e230a54ce5ec8",
+    "godot/scripts/core/battle_draw_playfield_scene_context.gd": "a3effe4a5cc70337e714b5c4000acc2b9dc683027cfb81e6a78782e316a90c0e",
+    "godot/scripts/core/battle_draw_scene_context.gd": "d42671fec706162301439780aeb4f29e15b00295ef9c2f76bac51e5bf08fd405",
+    "godot/scripts/core/battle_playfield_scene_drawer.gd": "6ec44237daec47f98bec1327cbadf904f8afbfd64460abbb76b2b18ff7b376b0",
+    "godot/scripts/core/battle_scene_effects_update_result_applier.gd": "a9e78fd967703b71047eab0219071a0c702852ff734c1974a4bdfcee801e4e4a",
+    "godot/scripts/core/battle_scene_update_prewarm_key_sets.gd": "625af3cab1ee19d51bd47a53e2a55fc408e320e5a875037c3de63c85c47ce848",
+    "godot/scripts/core/battle_update_boss_ai_context_builder.gd": "5262ea482c56f938637e13c43594ed1dfdea4cca80662697bfaa476170da3287",
+    "godot/scripts/core/battle_update_effects_deps_builder.gd": "5b248c186b3364ca0041240319af345477bf47dd8a8cc3a52e4af76c939969b1",
+    "godot/scripts/core/battle_update_stage_runtime_deps_builder.gd": "03952e7e906d13ec55f830dd69febf8951d41e52158298c0b515aedb6ad404de",
+    "godot/scripts/core/match_reset_controller.gd": "1fcd543c1d0a0fb70ebc4872aaf86745995e59cb0bc9419786d09d4f3e0ddf90",
+    "godot/scripts/effects/battle_effects_update_controller.gd": "8173e52e7f17f4f7fdde59f941f68dc3c1cffb75ac5d03a648e69abd983e7545",
+    "godot/scripts/resources/battle_resources.gd": "48454b0df0ee493aa89bfef24d7dd2fe1720a46b13c08b74a1adb90d9470a11a",
+    "godot/scripts/resources/gameplay_stage_module_catalog.gd": "14f1019c577fb3870929fb7a317c529bf763a82e01e3b6575267a8f509db0881",
+    "godot/scripts/stages/stage2/stage2_boss_actor_renderer.gd": "0114b9956a2a87808d9c6b2808716d24793ea43a1b959c8d2f9db54fd9c4c1e3",
+    "godot/scripts/stages/stage2/stage2_monkey_banana_event.gd": "bc0a338465120c8d075b9c5465f2eec8637d2587b9126e333318c49abe26cde2",
+    "godot/scripts/stages/stage2/stage2_pillar_asset_state.gd": "8f357652ff028734d558c59e8a8e06e5ae570fd33c3a47010df9d2cd52b2e104",
+    "godot/scripts/stages/stage2/stage2_pillar_assets.gd": "53aa093f7c1c0327f20b8b232bedb5518be69c483481f1d07e42c1732e12410a",
+    "godot/scripts/stages/stage2/stage2_pillar_background.gd": "2bd8a0f8e48e8e9fd55f9e43b1ce0afa74bfdbb9c8d509899a1e359274a94e08",
+    "godot/scripts/stages/stage2/stage2_pillar_scene_drawer.gd": "aaee41d9b970f8826d6b6a44fa3e95a0e4d2c0fc9abbe93731d4d01517783d1a",
+    "godot/scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd": "9277dd89fba43cf548267a0a486aa326e3e34426810b08221371894ace590b37",
+    "godot/scripts/tower_ascent/tower_ascent_scripted_event_node.gd": "1f2c7df405802b62d89069cdca5caadfe1833b2bc6bf8e794346eb4a46b0737d",
+    "godot/scripts/tower_ascent/tower_event_combat_identity.gd": "19fbf933987c8c206bc200ccffb14927c5c3ac6c552bc8f37affe0e6e786d56e",
+    "godot/scripts/tower_ascent/tower_event_encounter_catalog.gd": "f0b400374ea53a9f15e6f0cb3c890d065b7848251339be0caee2b266beb63af7",
+    "godot/scripts/tower_ascent/tower_event_encounter_localization.gd": "418898ae7681dd3efdcc7caad0bea648c35207207a1cbe2e46e54137fb332572",
+    "godot/scripts/tower_ascent/tower_monkey_combat_art.gd": "753ee55a26d272f56c002ab2e8c16c44d2377ccbd0a1c42253ec031188b89dd9",
+    "godot/scripts/tower_ascent/tower_monkey_combat_identity.gd": "112b81d3e1a0c95889f5f9e719c9f902700a297936b66ae85b2a31b6fcd25619",
+    "godot/scripts/tower_ascent/tower_monkey_combat_state.gd": "5fb8022192aa36433ea2696990e240ddc57d0d3ffc949cdf7c0bb64e2e66c7d7",
+    "godot/scripts/tower_ascent/tower_monkey_skill_hud_renderer.gd": "36a2ecc660f732e3676f21cca6137effda72cf344e52a96f76968942c3c06013",
+    "godot/tests/boss_skill_card_cooldown_contract_smoke.gd": "821c79c366de14506fa4c9b7e17a1a771fd5ca897f2213e321b20fe5190beaed",
+    "godot/tests/support/tower_monkey_combat_test_fixture.gd": "081090789c04018fdb4fd746f53dc15e25fdcdefe528ff4d92c4204a45731bac",
+    "godot/tests/tower_monkey_combat_pipeline_smoke.gd": "90c30b9fbbe4dd0c1449b5df92cfcde860936911de1e1997409de98c9862abcb",
+    "godot/tests/tower_monkey_combat_smoke.gd": "fe6dbe517338df46167617a38c7f9dd9dbcb4f32d13856c300a43eac0c482731",
+    "godot/tests/tower_monkey_combat_visual_probe.gd": "0fde129a552d7f7a85825143639febe33b1a79f3b7e5e61cbca9ddd48b987f79",
+    "godot/tests/tower_monkey_ember_persistence_smoke.gd": "d600c190044e24bc1ae0073efec6d786226fcff480de52297cfcefde951cf4bd"
+  },
+  "artifacts": [
+    {
+      "path": "initial_focused.log",
+      "bytes": 18956,
+      "sha256": "46f07bda22cc936f85dd4b8ca182d8391f90452d7c2d401c5dbf79892bb3fc57"
+    },
+    {
+      "path": "focused.log",
+      "bytes": 27396,
+      "sha256": "1aaf020ab029ba64e3a4c1c28e74b99346b0a8243fad607a7a9c6af313669482"
+    },
+    {
+      "path": "focused_final3.log",
+      "bytes": 13422,
+      "sha256": "8accf64f1e9403d2a7e5359d7895d6865ba316033ccb01fb93f7b974cce4c6c7"
+    },
+    {
+      "path": "warning.log",
+      "bytes": 1116,
+      "sha256": "07819f2e2bf9821aee3cf0382621a241dd01dbe8b9205a07801ad7c2ac9b93f0"
+    },
+    {
+      "path": "headless.log",
+      "bytes": 870,
+      "sha256": "b620e21f0f9ad941e1f315fb50724c2ebf1ba451d9075030cab4f713cf86c9c5"
+    },
+    {
+      "path": "vulkan.log",
+      "bytes": 24410,
+      "sha256": "e868faa43e121e21e4113088b1a744b3068cf8eeb493f2bd899593e8790d4f62"
+    },
+    {
+      "path": "red_discovery_and_sanjeok.log",
+      "bytes": 13892,
+      "sha256": "20ecc5a1f51986c8d78270ea4b834ab3586b6718e758f484a09f523385b637c6"
+    },
+    {
+      "path": "red_shared_monkey_hook.log",
+      "bytes": 6676,
+      "sha256": "7bc68222eb35bcacadbc4a993fc348510b3e2f7afc5a451f83822cc56963403e"
+    },
+    {
+      "path": "red_release_frame6.log",
+      "bytes": 4000,
+      "sha256": "cef6a1e0a23bf599cb52df3d9f70aa1edf8efe64c7d244b78845c3afa84cf3d5"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 973,
+      "sha256": "dda9005bf9d5fb083bcd8cbccee514c43f710d6f1f792f88d727b308c2fc1b62"
+    },
+    {
+      "path": "hydration.json",
+      "bytes": 8515,
+      "sha256": "bd502910262301ee38db3cfa76e4cb043259dbde40b0f6531a333d4314902545"
+    },
+    {
+      "path": "materialization_verified.json",
+      "bytes": 593082,
+      "sha256": "78332a0557d0d11096d0d678906034d6e314b68ea54b7817e6a101ea9efd900f"
+    },
+    {
+      "path": "range_diff.txt",
+      "bytes": 27351,
+      "sha256": "76c9a0d2a1e454b33b0536dfa53677562ce28432ed75dc013e50abb281160a53"
+    },
+    {
+      "path": "run_gate.ps1",
+      "bytes": 1722,
+      "sha256": "f7aa26c3c87a4f431678b00ec58ddf4673554a064c43e739035e3bbad9dbc462"
+    },
+    {
+      "path": "hydrate_sanjeok.py",
+      "bytes": 2708,
+      "sha256": "687b5c6439577a087b49da6a4e61fd769b9e14865f46ce6efa2d79f75fcbab09"
+    },
+    {
+      "path": "verify_evidence.py",
+      "bytes": 3859,
+      "sha256": "5a7d6c60f6add130d2fed581657ea39baa5cb4d34b51221c4d05c432c2f428e9"
+    },
+    {
+      "path": "user_dir_probe.gd",
+      "bytes": 231,
+      "sha256": "84fee45cee11559e687c0a4e3a49d16c927c8fa3db87d66540d7ece2389498a8"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame10_held.png",
+      "bytes": 3100115,
+      "sha256": "ef76155604519e3633c7f6d7c8388590e4a72275cef98766cca4204bae45e919"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame11_release.png",
+      "bytes": 3097498,
+      "sha256": "d9379dda68249633535b6f75e8947d47356b6bffee78e3d54576dce97058cb01"
+    },
+    {
+      "path": "vulkan/monkey_banana_frame12_recovery.png",
+      "bytes": 3097190,
+      "sha256": "a19486e975ba6ec8c1881090a7b4d3e5f18fcfbc5ee1662cd86f077326a463fe"
+    },
+    {
+      "path": "vulkan/monkey_banana_landed.png",
+      "bytes": 3097867,
+      "sha256": "9aca4b858a2f7d45d63019dfbd8fd3293e7dfe48c4a678cb3933cfefa8363e0b"
+    },
+    {
+      "path": "vulkan/monkey_first_post_loading_frame.png",
+      "bytes": 3038238,
+      "sha256": "3d2f1d2d9808bb3dd053508caf8849b0de2237b3c7e218b10be7d6af447bb264"
+    },
+    {
+      "path": "vulkan/monkey_first_visible_texture_report.json",
+      "bytes": 298,
+      "sha256": "685bd2f682579f0509569783715a9212640e550d7ecd7a116291770c5f26a17d"
+    },
+    {
+      "path": "vulkan/monkey_first_visible_texture_trace.tsv",
+      "bytes": 442,
+      "sha256": "956f73950d151a269965a6a212c6512212331b900009737896c7daad4868e5be"
+    },
+    {
+      "path": "vulkan/monkey_jungle_entry.png",
+      "bytes": 3097657,
+      "sha256": "4a094adbc4f54ea3f68bd0003f712d5b0b3649fafea56c77f39da1768192236c"
+    },
+    {
+      "path": "vulkan/monkey_roar_active.png",
+      "bytes": 3065728,
+      "sha256": "70cd661f32013895a6ccc7a4b7e2082f86c7d9a59d8daa8bcd46f13363cb574f"
+    },
+    {
+      "path": "vulkan/monkey_two_skill_cards.png",
+      "bytes": 3098996,
+      "sha256": "9b372a489e3412207b965c68b23a706ac4348553441ece855b0c64f7ad03edb8"
+    },
+    {
+      "path": "vulkan/ordinary_stage2_after_monkey.png",
+      "bytes": 3346488,
+      "sha256": "1fafdf0363a99f8d3a980e1af44f3e958c20fd8863de9a4ac5b253d8670e3a37"
+    },
+    {
+      "path": "vulkan/ordinary_stage2_entry.png",
+      "bytes": 3367191,
+      "sha256": "d94007f2d9858130b0153eb460e9e3902b135f7d8a3e897eb6fd24c210e50407"
+    },
+    {
+      "path": "vulkan/ordinary_theme_after_monkey.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan/ordinary_theme_base_11ff0a54.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan/ordinary_theme_before.png",
+      "bytes": 3263182,
+      "sha256": "de4b6cefbd1eea1c3437cee38f7837bc4653e8f6d692b8bc94bafbe93385a2f0"
+    },
+    {
+      "path": "vulkan/output_9912_20260912231748029.txt",
+      "bytes": 11992,
+      "sha256": "4ed622d769bf21ccc7aec7c16d32f8242616fc9a6b4b9a1840cabd3d2f90bca6"
+    },
+    {
+      "path": "vulkan/vulkan_9912_20260912231748029.log",
+      "bytes": 11864,
+      "sha256": "bd6921b90a0820fcbd86fe4edf3290cc72f249e3b82b763f63b4ca45b12b4dd9"
+    }
+  ]
+}
