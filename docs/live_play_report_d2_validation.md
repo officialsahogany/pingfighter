@@ -199,3 +199,75 @@ SHA256 `ddf2c907d6dae7bed6651063116addabac5669b85718e088f1353c7e54d75715`).
 `LIVE_PLAY_COUNTER_REVERSE exit=1 tests=1 failures=1 errors=0`으로 실패했다.
 CI/pre-push는 기존 Python 씰 진입점을 각각 1회 호출하며 해당 락스텝 검사도 통과했다.
 `git diff --check` exit=0. 본 트리 파일 수정, 에셋·캐시 준비, Godot 실행은 없었다.
+
+## D2 rev3 간섭 사이드카 (2026-09-12)
+
+기준 HEAD `17989c564b923ef09ce8ce920c9d55247d85682c`, 격리 브랜치
+`codex/d2-rev3-20260912`. 소스 전용 트리에서 작업했다.
+`battle_perf_logger.maybe_log`의 `[BattlePerf-Samples]` 출력에
+`wall=%.6f;` 항목 하나를 추가했다. 값은 `Time.get_unix_time_from_system()`의
+Unix UTC 초이며, 분석기는 비용·계수와 별도 시각 종류로 파싱한다.
+
+플레이 중 실행 예시(godot 디렉터리 기준):
+
+```powershell
+./tools/run_live_play_report.ps1 -Watch -WatchSeconds 120 -NoBaseline
+```
+
+`-WatchSeconds`를 생략하면 계속 수집한다. 시작 줄에 출력된 보고서 폴더의
+`STOP_WATCH` 파일을 만들면 수집을 끝내고 최종 보고서를 작성한다.
+`-StopFile <경로>`로 중지 파일 위치를 지정할 수도 있다.
+`-Log`·`-Baseline`·`-ReportRoot`는 기존과 같고 마지막 줄은 계속
+`LIVE_PLAY_REPORT exit=<n> report=<경로>`다.
+Ctrl+C 강제 취소 대신 시간 제한/중지 파일을 사용해야 최종 보고서까지 완료된다.
+
+래퍼는 먼저 로그를 고유 폴더에 복사한다. `live_play_contention.ps1`이 2초 주기로
+`contention.jsonl`을 flush하고, 종료 때 로그를 다시 복사한 뒤 사본만 분석한다.
+일반 모드도 원본 폴더의 사이드카를 먼저 복사한다. 기준선 사이드카는
+`baseline.contention.jsonl`로 복사해 현재 세션의 CPU를 기준선에 붙이지 않는다.
+분석 입력에 포함된 사이드카 경로로 보고서를 덮어쓰는 것도 거부한다.
+
+사이드카는 실제 구간 `start_wall`/`wall`, 전체 `total_cpu_pct`, CPU 상위 5개
+`top_processes`(pid/name/cpu_pct/godot), Godot 외 **전체 관측 프로세스** 합
+`external_cpu_pct`를 담는다. CPU%는 전체 논리 CPU 용량을 100%로 정규화한다.
+전체 CPU는 [GetSystemTimes](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes)의
+kernel+user에서 idle을 빼며, 프로세스는 누적 CPU 초의 차분을 같은 용량으로 나눈다.
+Godot 이름은 `Godot`, `Godot_*`/`Godot.*`/`Godot-*`, `pingfighter`를 제외한다.
+PID와 생성 시각으로 프로세스를 구분한다. 보호 프로세스 및 두 관측 사이에
+시작/종료한 프로세스의 CPU가 누락될 수 있으므로 unreadable/new/exited 수와
+전체 CPU 중 프로세스에 귀속되지 않은 `unattributed_cpu_pct`를 함께 보존한다.
+외부 CPU는 관측 가능한 프로세스 합이며 완전한 OS 스케줄링 추적은 아니다.
+수집기는 BelowNormal을 확인하고 종료 시 호출자 우선순위를 복원한다.
+
+정렬은 로그의 `[wall-2, wall]`과 사이드카 구간의 겹친 길이를 가중치로 사용한다.
+2초 전부 관측됐을 때 외부 CPU 평균 ≥25%이면 `CONTENDED`, 미만이면
+`NON_CONTENDED`다. 파일 순서 대신 시각으로 정렬한다. wall·사이드카 누락이나
+관측 공백은 `UNOBSERVED`이며 가까운 다른 시각을 빌리지 않는다.
+잘못된 사이드카 구간/중복 구간은 파싱 오류로 처리한다.
+창별 **외부 CPU%** 표와 정본 더블링의 **ALL / NON_CONTENDED** 두 줄을 출력한다.
+JSON의 기존 정본 행은 ALL이며 `non_contended` 하위 행과 간섭/미관측 창 수가 추가됐다.
+
+정책은 **NON_CONTENDED만** 사용한다. 득점 영수증은 같은 세션의 다음 sample flush에
+귀속한다. 첫 prewarm 창이 간섭이면 나중 창으로 대체하지 않는다.
+기존 역사 대조·득점 진단·귀속·Δ는 전체 창을 보존한다.
+위 rev2까지의 기대값/정책 표는 당시 검증 기록이다. wall/CPU가 없는 과거 로그도
+전체 수치는 그대로지만 rev3 정책은 UNOBSERVED가 된다. 로컬 과거 로그 씰의 P2 기대만
+이 명시된 모집단 변경에 맞췄으며 양성 영수증 1건 자체는 계속 검사한다.
+
+검증 결과:
+
+- `LIVE_PLAY_REPORT_TESTS exit=0 tests=29 failures=0 errors=0`.
+  시각 정/역·겹침 가중·관측 공백·25/24.999% 경계, CONTENDED 분리,
+  정책/영수증 제외, 기준선 분리, Windows CPU 산식·실수집·중지 파일,
+  원본 보존 및 CI/pre-push 기존 진입점 락스텝을 검사했다.
+- 임계값을 메모리에서 25.001로 바꾼 역방향은
+  `LIVE_PLAY_CONTENTION_REVERSE exit=1 tests=1 failures=1 errors=0`이었다.
+- 기존 실로그 사본 대조: `LIVE_PLAY_REFERENCE_CHECK exit=0 checks=28`.
+- 실제 Windows CPU 수집 + 수집 중 추가한 합성 로그의 통합 검증:
+  `D:/tmp/live_play_reports/20260912_135530/`, 사이드카 4행, 두 로그 창 모두
+  2초 완전 관측(외부 CPU 16.1940%, 9.7594%), 래퍼 실제 exit=0 및 마지막 줄 확인.
+  이것은 합성 로그/실제 CPU 검증이며 게임 플레이 성능 증거가 아니다.
+- 개발 중 CPU 정수 반올림과 로컬 날짜 변환의 9시간 오프셋을 발견·수정했다.
+  오프셋 실패 수집 `20260912_135423`도 보존했다. 관련 산식/Unix 시각 씰을 추가했다.
+- `git diff --check` exit=0. 본 트리 파일 편집, 에셋/캐시 준비, Godot 실행은 없었다.
+  로거의 실제 엔진 출력은 전체 에셋 트리에서 후속 실판으로 확인해야 한다.

@@ -39,6 +39,8 @@ PREWARM = "process.frame.result_texture_prewarm"
 SAMPLE_RE = re.compile(r"^\[BattlePerf-Samples\]\s+stage=(\d+)\s+char=(\S+)[^|]*\|\s*(.*)$")
 LABEL_RE = re.compile(r"([A-Za-z0-9_.]+)\s+avg=(\d+(?:\.\d+)?)us\s+max=(\d+)us\s+n=(\d+)")
 COUNTER_RE = re.compile(r"([A-Za-z0-9_.]+)\s+sum=(-?\d+)\s+max=(-?\d+)\s+n=(\d+)")
+WALL_RE = re.compile(r"wall=(\d+(?:\.\d+)?)")
+CONTENTION_THRESHOLD = 25.0
 RETAINED = "draw.pillar.retained."
 
 
@@ -68,6 +70,14 @@ class Window:
     character: str
     labels: dict[str, Sample]
     counters: dict[str, CounterSample] = field(default_factory=dict)
+    wall: float | None = None
+    external_cpu_pct: float | None = None
+    cpu_coverage_seconds: float = 0.0
+
+    def contention(self):
+        if self.external_cpu_pct is None:
+            return "UNOBSERVED"
+        return "CONTENDED" if self.external_cpu_pct >= CONTENTION_THRESHOLD else "NON_CONTENDED"
 
     def value(self, label, field="max"):
         sample = self.labels.get(label)
@@ -127,8 +137,15 @@ def read_log(path):
                     raise ParseError(f"{path}:{number}: malformed sample header")
                 body = match[3].split(" | ", 1)[0]
                 labels, counters = {}, {}
+                wall = None
                 for entry in body.split(";"):
                     entry = entry.strip()
+                    timestamp = WALL_RE.fullmatch(entry)
+                    if timestamp and math.isfinite(float(timestamp[1])):
+                        if wall is not None:
+                            raise ParseError(f"{path}:{number}: duplicate wall timestamp")
+                        wall = float(timestamp[1])
+                        continue
                     timing = LABEL_RE.fullmatch(entry)
                     counter = COUNTER_RE.fullmatch(entry)
                     parsed = timing or counter
@@ -145,7 +162,7 @@ def read_log(path):
                         labels[timing[1]] = Sample(avg, int(timing[3]), int(timing[4]))
                     else:
                         counters[counter[1]] = CounterSample(*(int(counter[i]) for i in (2, 3, 4)))
-                windows.append(Window(number, session, int(match[1]), match[2], labels, counters))
+                windows.append(Window(number, session, int(match[1]), match[2], labels, counters, wall))
             else:
                 for prefix, target in (("[BattlePerf-Loadout]", loadouts), ("[ResultTexturePrewarm]", receipts)):
                     if line.startswith(prefix):
@@ -163,9 +180,58 @@ def read_log(path):
                         break
     if not (windows or sessions or loadouts or receipts):
         raise ParseError(f"{path}: no recognizable Godot / BattlePerf records")
+    contention = read_contention(path)
+    align_contention(windows, contention["samples"])
     return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size,
             "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts,
-            "unknown_labels": unknown_labels}
+            "unknown_labels": unknown_labels, "contention": contention}
+
+
+def read_contention(log_path):
+    # Baseline copies must not accidentally consume the current run's sidecar.
+    path = log_path.with_name("baseline.contention.jsonl" if log_path.name == "baseline.log" else "contention.jsonl")
+    if not path.exists():
+        return {"source": None, "samples": []}
+    raw = path.read_bytes()
+    samples = []
+    for number, line in enumerate(raw.decode("utf-8-sig").splitlines(), 1):
+        try:
+            row = json.loads(line)
+            start, end, cpu = (row[k] for k in ("start_wall", "wall", "external_cpu_pct"))
+            if not all(type(v) in (int, float) and math.isfinite(v) for v in (start, end)) or end <= start:
+                raise ValueError("invalid interval")
+            if cpu is not None and (type(cpu) not in (int, float) or not math.isfinite(cpu) or not 0 <= cpu <= 100):
+                raise ValueError("invalid external CPU percentage")
+            samples.append({**row, "line": number})
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ParseError(f"{path}:{number}: invalid contention sample") from exc
+    samples.sort(key=lambda r: r["start_wall"])
+    if any(a["wall"] > b["start_wall"] + 1e-6 for a, b in zip(samples, samples[1:])):
+        raise ParseError(f"{path}: overlapping contention intervals")
+    return {"source": {"path": str(path.resolve()), "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)},
+            "samples": samples}
+
+
+def align_contention(windows, samples):
+    starts = [s["start_wall"] for s in samples]
+    for w in windows:
+        w.external_cpu_pct, w.cpu_coverage_seconds = None, 0.0
+        if w.wall is None:
+            continue
+        # A sample line is the end of its two-second observation window. Use
+        # interval overlap, not file order or nearest timestamps across gaps.
+        begin, end = w.wall - 2.0, w.wall
+        index = max(0, bisect_right(starts, begin) - 1)
+        weighted = 0.0
+        while index < len(samples) and samples[index]["start_wall"] < end:
+            sample = samples[index]
+            overlap = max(0.0, min(end, sample["wall"]) - max(begin, sample["start_wall"]))
+            if sample["external_cpu_pct"] is not None:
+                w.cpu_coverage_seconds += overlap
+                weighted += overlap * sample["external_cpu_pct"]
+            index += 1
+        if w.cpu_coverage_seconds >= 2.0 - 1e-6:
+            w.external_cpu_pct = weighted / w.cpu_coverage_seconds
 
 
 def label_summary(windows, label):
@@ -220,6 +286,33 @@ def retained_hud_summary(windows):
     result.update({"cost_windows": len(pairs), "cost_frames": frames, "cost_mismatched_windows": mismatched,
                    "retained_total_submit_avg_us": sum((total.avg + submit.avg) * total.n
                                                         for total, submit in pairs) / frames if frames else None})
+    return result
+
+
+def canonical_pair(windows):
+    valid = [w for w in windows if w.exclusion() is None]
+    return {**canonical_summary(windows),
+            "non_contended": canonical_summary([w for w in windows if w.contention() == "NON_CONTENDED"]),
+            "contended_windows": sum(w.contention() == "CONTENDED" for w in valid),
+            "cpu_unobserved_windows": sum(w.contention() == "UNOBSERVED" for w in valid)}
+
+
+def policy_prewarm_summary(log):
+    # Receipts are emitted before the sample flush that contains their work.
+    # Never borrow an earlier window or cross a Godot session boundary.
+    windows = log["windows"]
+    lines = [w.line for w in windows]
+    admitted = []
+    for receipt in log["receipts"]:
+        pos = bisect_right(lines, receipt["line"])
+        if pos < len(windows) and windows[pos].session == receipt["session"] and windows[pos].contention() == "NON_CONTENDED":
+            admitted.append(receipt)
+    result = receipt_summary({**log, "receipts": admitted})
+    # Find the actual first canonical window before applying CPU admission.
+    # Filtering windows first would silently substitute a later cheap prewarm.
+    all_first = receipt_summary(log)["first_valid_windows"]
+    clean_lines = {w.line for w in windows if w.contention() == "NON_CONTENDED"}
+    result["first_valid_windows"] = [r for r in all_first if r["window_line"] in clean_lines or r["window_line"] is None]
     return result
 
 
@@ -384,19 +477,19 @@ def baseline_delta(current, baseline, historical=False):
 def policy_metric(rule, log, report):
     metric = rule["metric"]
     if metric == "score_threaded_positive":
-        receipts = report["prewarm"]
+        receipts = report["policy_prewarm"]
         value = receipts["score_threaded_positive"]
         # A known violation still fails even when other receipts are missing.
         if value == 0 and receipts["score_threaded_observed"] != receipts["score_receipts"]:
             return None
         return value
     if metric == "first_prewarm_max_us":
-        values = [r["prewarm_max_us"] for r in report["prewarm"]["first_valid_windows"]]
+        values = [r["prewarm_max_us"] for r in report["policy_prewarm"]["first_valid_windows"]]
         observed = maximum(values)
         if any(v is None for v in values) and (observed is None or observed < rule["limit"]):
             return None
         return observed
-    windows = log["windows"]
+    windows = [w for w in log["windows"] if w.contention() == "NON_CONTENDED"]
     if rule.get("scope") == "score":
         windows = [w for w in windows if w.value(SCORE) is not None]
     else:
@@ -464,12 +557,23 @@ def analyze(log, policy, baseline=None):
                          "meta_labels": list(META_LABELS), "averaging": "unweighted observed-window avg",
                          "residual": "process.shell.delta max - process.shell.total max - physics.shell.total max - draw.shell.total max; not same-frame timing",
                          "attribution": "window association; maximum label, lexical tie break; not causality"},
-              "canonical_by_stage": [{"stage": k, **canonical_summary(v)} for k, v in sorted(stages.items())],
-              "canonical_by_character": [{"stage": s, "character": c, **canonical_summary(v)} for (s, c), v in sorted(groups.items())],
+              "canonical_by_stage": [{"stage": k, **canonical_pair(v)} for k, v in sorted(stages.items())],
+              "canonical_by_character": [{"stage": s, "character": c, **canonical_pair(v)} for (s, c), v in sorted(groups.items())],
+              "contention": {"source": log["contention"]["source"], "threshold_pct": CONTENTION_THRESHOLD,
+                             "windows": [{"line": w.line, "session": w.session, "stage": w.stage, "character": w.character,
+                                          "wall": w.wall, "external_cpu_pct": w.external_cpu_pct,
+                                          "coverage_seconds": w.cpu_coverage_seconds, "status": w.contention(),
+                                          "canonical": w.exclusion() is None} for w in windows]},
+              "policy_prewarm": policy_prewarm_summary(log),
               "retained_hud_by_stage": [{"stage": k, **retained_hud_summary(v)} for k, v in sorted(stages.items())],
               "warnings": warning_summary(log),
               "score": score_summary(windows), "prewarm": receipt_summary(log), "attribution": attribution(windows),
               "baseline": None, "delta": [], "historical_delta": [], "historical_by_character": historical_summary(windows)}
+    result["method"]["contention"] = (
+        "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals by duration-weighted external CPU; "
+        "require full 2-second coverage. >=25% is CONTENDED. Missing wall/sidecar/coverage is UNOBSERVED, never clean. "
+        "All policy checks use NON_CONTENDED windows only; score receipts use the next sample in the same session; "
+        "first-prewarm admission never substitutes a later window. Historical, attribution and delta remain all-window diagnostics.")
     result["method"]["retained_hud"] = (
         "Canonical combat windows only. Unitless ratios: sum(counter.sum) / sum(counter.n), using observed HUD frames, "
         "not playfield n. Cost: sum((retained.total avg + retained.submit avg) * n) / sum(n), paired within windows "
@@ -482,6 +586,7 @@ def analyze(log, policy, baseline=None):
     if baseline:
         result["baseline"] = {k: baseline[k] for k in ("path", "sha256", "bytes")}
         result["baseline"]["warnings"] = warning_summary(baseline)
+        result["baseline"]["contention_source"] = baseline["contention"]["source"]
         result["delta"] = baseline_delta(log, baseline)
         result["historical_delta"] = baseline_delta(log, baseline, historical=True)
     result["policy"] = evaluate_policy(policy, log, result)
@@ -514,8 +619,17 @@ def render_text(report):
     lines.append("Loadout entries (all original keys retained):")
     lines.extend(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in report["identity"]["loadouts"])
     keys = ("stage", "windows", "doubling", "doubling_pct", "flow_avg_us", "playfield_avg_us", "low_n_windows", "missing_playfield_windows", "meta_windows", "stop_windows", "missing_shell")
-    lines += table("Canonical by stage", report["canonical_by_stage"], keys)
-    lines += table("Canonical by stage / character", report["canonical_by_character"], ("character", *keys))
+    def population_rows(rows):
+        return [item for row in rows for item in
+                ({**row, "population": "ALL"},
+                 {**row, **row["non_contended"], "population": "NON_CONTENDED",
+                  "contended_windows": 0, "cpu_unobserved_windows": 0})]
+    lines += table("Canonical by stage", population_rows(report["canonical_by_stage"]), ("population", *keys, "contended_windows", "cpu_unobserved_windows"))
+    lines += table("Canonical by stage / character", population_rows(report["canonical_by_character"]), ("population", "character", *keys))
+    lines.append(report["method"]["contention"])
+    lines.append("Contention source: " + json.dumps(report["contention"]["source"]))
+    lines += table("외부 CPU% (2초 창)", [{**r, "외부 CPU%": r["external_cpu_pct"]} for r in report["contention"]["windows"]],
+                   ("line", "session", "stage", "character", "wall", "외부 CPU%", "coverage_seconds", "status", "canonical"))
     lines += table("리테인드 HUD 계수", report["retained_hud_by_stage"],
                    ("stage", "windows", "inline_windows", "inline_n", "inline_sum", "inline_max", "inline_per_frame",
                     "static_windows", "static_n", "static_sum", "static_max", "static_per_frame",
@@ -579,6 +693,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         inputs = {p.resolve() for p in (args.log, args.baseline, args.policy) if p}
+        inputs.update(p.with_name("baseline.contention.jsonl" if p.name == "baseline.log" else "contention.jsonl").resolve()
+                      for p in (args.log, args.baseline) if p)
         outputs = [p.resolve() for p in (args.output_json, args.output_text) if p]
         aliases_input = any(dst.exists() and src.exists() and dst.samefile(src) for dst in outputs for src in inputs)
         if inputs.intersection(outputs) or aliases_input or len(set(outputs)) != len(outputs):

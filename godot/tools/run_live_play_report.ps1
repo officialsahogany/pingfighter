@@ -2,7 +2,10 @@ param(
     [string]$Log = (Join-Path $env:APPDATA 'Godot/app_userdata/pingfighter/logs/godot.log'),
     [string]$Baseline = '',
     [string]$ReportRoot = 'D:/tmp/live_play_reports',
-    [switch]$NoBaseline
+    [switch]$NoBaseline,
+    [switch]$Watch,
+    [ValidateRange(0, 86400)][double]$WatchSeconds = 0,
+    [string]$StopFile = ''
 )
 $ErrorActionPreference = 'Stop'
 $reportExit = 2
@@ -10,6 +13,8 @@ $reportDirectory = ''
 $reportStartedUtc = [datetime]::UtcNow
 try {
     if ($NoBaseline -and $Baseline) { throw '-Baseline and -NoBaseline are mutually exclusive' }
+    if (-not $Watch -and ($WatchSeconds -or $StopFile)) { throw '-WatchSeconds and -StopFile require -Watch' }
+    if ($Watch -and $WatchSeconds -gt 0 -and $WatchSeconds -lt 2) { throw '-WatchSeconds must be zero (until StopFile) or at least 2' }
     New-Item -ItemType Directory -Path $ReportRoot -Force | Out-Null
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $reportDirectory = Join-Path $ReportRoot $stamp
@@ -22,10 +27,29 @@ try {
     }
     $snapshot = Join-Path $reportDirectory 'godot.log'
     $baselineSnapshot = Join-Path $reportDirectory 'baseline.log'
+    function Copy-ContentionSidecar([string]$SourceLog, [string]$Destination) {
+        $sourceName = if ([IO.Path]::GetFileName($SourceLog) -eq 'baseline.log') { 'baseline.contention.jsonl' } else { 'contention.jsonl' }
+        $sidecar = Join-Path (Split-Path ([IO.Path]::GetFullPath($SourceLog)) -Parent) $sourceName
+        if (Test-Path -LiteralPath $sidecar) { Copy-Item -LiteralPath $sidecar -Destination $Destination }
+    }
     # The source may be the active or a rotated Godot log. Copy BEFORE any parsing.
     # No engine, lane guard, log rotation, source writes or source deletion here.
     Copy-Item -LiteralPath $Log -Destination $snapshot
-    if ($Baseline) { Copy-Item -LiteralPath $Baseline -Destination $baselineSnapshot }
+    $contentionSnapshot = Join-Path $reportDirectory 'contention.jsonl'
+    $baselineContention = Join-Path $reportDirectory 'baseline.contention.jsonl'
+    if ($Watch) {
+        . (Join-Path $PSScriptRoot 'live_play_contention.ps1')
+        if (-not $StopFile) { $StopFile = Join-Path $reportDirectory 'STOP_WATCH' }
+        Write-Output "LIVE_PLAY_WATCH report=$reportDirectory interval=2s stop_file=$StopFile seconds=$WatchSeconds"
+        Watch-LiveContention -Path $contentionSnapshot -StopFile $StopFile -Seconds $WatchSeconds
+        # Refresh the log only by copying after collection. Analyze copies only.
+        Copy-Item -LiteralPath $Log -Destination $snapshot
+    }
+    else { Copy-ContentionSidecar $Log $contentionSnapshot }
+    if ($Baseline) {
+        Copy-Item -LiteralPath $Baseline -Destination $baselineSnapshot
+        Copy-ContentionSidecar $Baseline $baselineContention
+    }
     $policySnapshot = Join-Path $reportDirectory 'live_play_policy.json'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'live_play_policy.json') -Destination $policySnapshot
     $jsonPath = Join-Path $reportDirectory 'report.json'
@@ -60,6 +84,7 @@ try {
                 throw "Prior snapshot hash mismatch: $oldSnapshot"
             }
             $baselineSource = $oldSnapshot
+            Copy-ContentionSidecar $oldSnapshot $baselineContention
             & py @arguments --baseline $baselineSnapshot | Out-Null
             $reportExit = $LASTEXITCODE
             if ($reportExit -notin @(0, 1)) { throw "Analyzer could not parse baseline snapshot (exit=$reportExit)" }
@@ -68,7 +93,8 @@ try {
     }
     [ordered]@{ source = [IO.Path]::GetFullPath($Log); snapshot = [IO.Path]::GetFullPath($snapshot);
         baseline_source = $baselineSource; automatic_baseline = [bool](-not $Baseline -and $baselineSource);
-        copied_before_analysis = $true; exit_code = $reportExit; created_utc = [datetime]::UtcNow.ToString('o') } |
+        copied_before_analysis = $true; watch = [bool]$Watch; contention = $current.contention.source;
+        exit_code = $reportExit; created_utc = [datetime]::UtcNow.ToString('o') } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $reportDirectory 'snapshot.json') -Encoding UTF8
     Get-Content -LiteralPath $textPath -Encoding UTF8 | Write-Output
 }

@@ -19,7 +19,7 @@ import analyze_live_play as live
 POLICY = json.loads((TOOLS / "live_play_policy.json").read_text(encoding="utf-8"))
 
 
-def window(delta=27775, n=100, labels=None, stage=1, character="viper", counters=None):
+def window(delta=27775, n=100, labels=None, stage=1, character="viper", counters=None, wall=1002):
     values = {
         "00.playfield_frame_total": (1000, 2000, n),
         live.SHELL: (13889, delta, n),
@@ -33,6 +33,8 @@ def window(delta=27775, n=100, labels=None, stage=1, character="viper", counters
         for key, value in values.items() if value is not None for avg, maximum, count in [value]]
     entries += [f"{key} sum={total} max={maximum} n={count}"
                 for key, (total, maximum, count) in (counters or {}).items()]
+    if wall is not None:
+        entries.insert(0, f"wall={wall}")
     return f"[BattlePerf-Samples] stage={stage} char={character} weather= | " + "; ".join(entries)
 
 
@@ -41,14 +43,14 @@ def receipt(phase, threaded=0):
 
 
 def passing_fixture():
-    return [receipt("loading:viper:1:podo", 8), window(labels={
+    return [receipt("loading:viper:1:podo", 8), receipt("score"), window(labels={
         live.SCORE: (20, 30, 1), live.PREWARM: (0, 0, 100),
         live.CAPTURE + ".build": (20, 4000, 100), live.RECORD: (10, 999, 1),
         live.PROMOTION: (10, 2000, 1), "physics.player_control.controller": (250, 300, 100),
         "physics.ball.controller": (250, 300, 100),
         "paddle_bounce.post_hit.air_strike": (100, 120, 1),
         "physics.items.mythic_total": (200, 250, 100),
-    }), receipt("score")]
+    })]
 
 
 class ReportTests(unittest.TestCase):
@@ -57,13 +59,167 @@ class ReportTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def log(self, lines, name="fixture.log"):
+    def log(self, lines, name="fixture.log", cpu="clean"):
         path = self.root / name
+        if cpu == "clean":
+            # Existing policy fixtures now explicitly observe clean CPU. Legacy
+            # logs without timestamps/sidecars have a separate reverse test.
+            rows = []
+            rewritten = []
+            for line in lines:
+                if line.startswith("[BattlePerf-Samples]") and "wall=" in line:
+                    wall = 1002 + 2 * len(rows)
+                    line = re.sub(r"wall=[\d.]+", f"wall={wall}", line)
+                    rows.append({"start_wall": wall - 2, "wall": wall, "external_cpu_pct": 0})
+                rewritten.append(line)
+            lines = rewritten
+            cpu = rows
+        sidecar = path.with_name("contention.jsonl")
+        if cpu is not None:
+            sidecar.write_text("".join(json.dumps(row) + "\n" for row in cpu), encoding="utf-8")
+        elif sidecar.exists():
+            sidecar.unlink()
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return live.read_log(path)
 
     def report(self, lines):
         return live.analyze(self.log(lines), POLICY)
+
+    def test_contention_alignment_boundary_reverse_and_split(self):
+        rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 25},
+                {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 24.999}]
+        lines = [window(60000, wall=1002), window(wall=1004), window(60000, wall=1010)]
+        log = self.log(lines, cpu=list(reversed(rows)))
+        self.assertEqual([w.wall for w in log["windows"]], [1002, 1004, 1010])
+        self.assertNotIn("wall", log["windows"][0].labels)
+        report = live.analyze(log, POLICY)
+        aligned = report["contention"]["windows"]
+        self.assertEqual([r["status"] for r in aligned], ["CONTENDED", "NON_CONTENDED", "UNOBSERVED"])
+        self.assertEqual([r["external_cpu_pct"] for r in aligned], [25, 24.999, None])
+        row = report["canonical_by_stage"][0]
+        self.assertEqual((row["windows"], row["doubling"], row["contended_windows"], row["cpu_unobserved_windows"]), (3, 2, 1, 1))
+        self.assertEqual((row["non_contended"]["windows"], row["non_contended"]["doubling_pct"]), (1, 0))
+        self.assertEqual(report["policy"][3]["checks"][0]["status"], "PASS")
+        self.assertIn("외부 CPU%", live.render_text(report))
+        # Swap CPU time positions: the expensive window is now clean and must
+        # fail policy. Neither input ordering nor nearest-neighbour borrowing works.
+        rows[0]["external_cpu_pct"], rows[1]["external_cpu_pct"] = 24.999, 25
+        reverse = live.analyze(self.log(lines, cpu=rows), POLICY)
+        self.assertEqual(reverse["policy"][3]["checks"][0]["status"], "FAIL")
+        self.assertEqual(reverse["canonical_by_stage"][0]["non_contended"]["doubling_pct"], 100)
+
+    def test_contention_overlap_gap_missing_and_malformed_wall(self):
+        rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 0},
+                {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 50}]
+        log = self.log([window(wall=1003), window(wall=1001), window(wall=None)], cpu=rows)
+        self.assertEqual(log["windows"][0].external_cpu_pct, 25)
+        self.assertEqual(log["windows"][0].contention(), "CONTENDED")
+        self.assertIsNone(log["windows"][1].external_cpu_pct) # Partial coverage is not clean.
+        self.assertIsNone(log["windows"][2].external_cpu_pct)
+        rows[1]["start_wall"] = 1002.1
+        self.assertIsNone(self.log([window(wall=1003)], cpu=rows)["windows"][0].external_cpu_pct)
+        rows[1]["start_wall"] = 1002
+        rows[1]["external_cpu_pct"] = None
+        self.assertIsNone(self.log([window(wall=1003)], cpu=rows)["windows"][0].external_cpu_pct)
+        report = live.analyze(self.log(passing_fixture(), cpu=None), POLICY)
+        self.assertEqual([p["status"] for p in report["policy"]], ["UNOBSERVED"] * 5)
+        self.assertEqual(report["canonical_by_stage"][0]["windows"], 1)
+        self.assertEqual(report["canonical_by_stage"][0]["non_contended"]["windows"], 0)
+        log = self.log([window(wall=None) + "; wall=broken"], cpu=rows)
+        self.assertEqual(len(log["unknown_labels"]), 1)
+        self.assertIsNone(log["windows"][0].wall)
+        with self.assertRaises(live.ParseError):
+            self.log([window() + "; wall=1004"])
+        rows[1]["start_wall"] = 1001.9
+        with self.assertRaises(live.ParseError):
+            self.log([window()], cpu=rows)
+        baseline = self.log([window()], name="baseline.log")
+        self.assertIsNone(baseline["contention"]["source"]) # Current sidecar must not bleed into baseline.
+        self.assertIsNone(baseline["windows"][0].external_cpu_pct)
+
+    def test_contention_filters_score_and_prewarm_without_borrowing(self):
+        cpu = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 25},
+               {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 0}]
+        bad = [receipt("loading:viper:1:podo"), receipt("score", 1),
+               window(60000, labels={live.SCORE: (1, 1, 1), live.PREWARM: (1, 5000, 100),
+                                    live.CAPTURE + ".build": (1, 9999, 1), live.RECORD: (1, 9999, 1)})]
+        good = [line.replace("wall=1002", "wall=1004") for line in passing_fixture()]
+        report = live.analyze(self.log(bad + good, cpu=cpu), POLICY)
+        self.assertEqual(report["prewarm"]["score_threaded_positive"], 1)
+        self.assertEqual(report["policy_prewarm"]["score_threaded_positive"], 0)
+        self.assertEqual([p["status"] for p in report["policy"]], ["PASS"] * 5)
+        only_bad_entry = bad + [window(wall=1004, labels={live.PREWARM: (0, 0, 100)})]
+        report = live.analyze(self.log(only_bad_entry, cpu=cpu), POLICY)
+        self.assertEqual(report["policy"][0]["checks"][1]["status"], "UNOBSERVED")
+        # A receipt after the last flush or across an engine restart cannot use
+        # a prior clean window to manufacture a policy observation.
+        for lines in ([window(), receipt("score", 1)],
+                      [receipt("score", 1), "Godot Engine v4.6.2", window()]):
+            self.assertIsNone(live.analyze(self.log(lines), POLICY)["policy"][0]["checks"][0]["value"])
+
+    @unittest.skipUnless(sys.platform == "win32", "PowerShell CPU watcher is Windows-only")
+    def test_watch_cpu_math_and_bounded_real_collection(self):
+        shell = shutil.which("powershell") or shutil.which("pwsh")
+        helper = str(TOOLS / "live_play_contention.ps1").replace("'", "''")
+        script = """
+. '__HELPER__'
+$before = @{wall=1000;tick=0;system=@(0L,0L,0L);processes=@{};unreadable=0}
+$after = @{wall=1002;tick=2*[Diagnostics.Stopwatch]::Frequency;system=@(40000000L,80000000L,0L);processes=@{};unreadable=0}
+for ($i=1; $i -le 7; $i++) {
+    $before.processes[$i] = @{pid=$i;name='worker';seconds=0}
+    $after.processes[$i] = @{pid=$i;name='worker';seconds=0.4}
+}
+$after.processes[1].name = 'Godot_v4.6.2-stable_win64'
+$after.processes[1].seconds = 1
+Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
+$after.processes[1].name = 'worker'
+Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
+$after.wall = 1005
+Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
+""".replace("__HELPER__", helper)
+        measured = subprocess.run([shell, "-NoProfile", "-Command", script], capture_output=True, encoding="utf-8")
+        self.assertEqual(measured.returncode, 0, measured.stderr)
+        row, reverse, clock_jump = [json.loads(line) for line in measured.stdout.splitlines()]
+        self.assertAlmostEqual(row["total_cpu_pct"], 50)
+        self.assertAlmostEqual(row["external_cpu_pct"], 30) # Six workers, not just top five.
+        self.assertEqual(len(row["top_processes"]), 5)
+        self.assertTrue(row["top_processes"][0]["godot"])
+        self.assertAlmostEqual(row["top_processes"][0]["cpu_pct"], 12.5)
+        self.assertAlmostEqual(reverse["external_cpu_pct"], 42.5)
+        self.assertIsNone(clock_jump["external_cpu_pct"])
+        source = Path(self.log([window()])["path"])
+        original = source.read_bytes()
+        started_wall = time.time()
+        run = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                              str(TOOLS / "run_live_play_report.ps1"), "-Log", str(source), "-NoBaseline",
+                              "-ReportRoot", str(self.root / "watch_reports"), "-Watch", "-WatchSeconds", "4"],
+                             capture_output=True, encoding="utf-8", errors="replace", timeout=30)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        last = run.stdout.strip().splitlines()[-1]
+        self.assertTrue(last.startswith("LIVE_PLAY_REPORT exit=0 report="), last)
+        directory = Path(last.split(" report=", 1)[1])
+        samples = [json.loads(line) for line in (directory / "contention.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(samples), 2)
+        for row in samples:
+            self.assertGreater(row["wall"], row["start_wall"])
+            self.assertGreaterEqual(row["start_wall"], started_wall)
+            self.assertLessEqual(row["wall"], time.time())
+            self.assertTrue(0 <= row["external_cpu_pct"] <= 100)
+            self.assertTrue(0 <= row["total_cpu_pct"] <= 100)
+            self.assertEqual(len(row["top_processes"]), 5)
+            self.assertTrue(row["clock_valid"])
+            self.assertEqual(row["observer_priority"], "BelowNormal")
+        self.assertEqual(source.read_bytes(), original)
+        self.assertEqual((directory / "godot.log").read_bytes(), original)
+        self.assertNotEqual((directory / "contention.jsonl").read_bytes(), source.with_name("contention.jsonl").read_bytes())
+        stop = self.root / "STOP_WATCH"
+        stop.touch()
+        stopped = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                  str(TOOLS / "run_live_play_report.ps1"), "-Log", str(source), "-NoBaseline",
+                                  "-ReportRoot", str(self.root / "watch_reports"), "-Watch", "-StopFile", str(stop)],
+                                 capture_output=True, encoding="utf-8", errors="replace", timeout=30)
+        self.assertEqual(stopped.returncode, 0, stopped.stdout + stopped.stderr)
+        self.assertTrue(stopped.stdout.strip().splitlines()[-1].startswith("LIVE_PLAY_REPORT exit=0 report="))
 
     def test_counter_parsing_and_timing_isolation(self):
         inline = live.RETAINED + "inline_frames"
@@ -322,7 +478,7 @@ class ReportTests(unittest.TestCase):
         lines = [line.replace('"threaded_requests": 0', '"other": 0') for line in passing_fixture()]
         row = self.report(lines)
         self.assertEqual(row["policy"][0]["status"], "UNOBSERVED")
-        row = self.report(lines + [receipt("score", 1)])
+        row = self.report([receipt("score", 1)] + lines)
         self.assertEqual(row["policy"][0]["status"], "FAIL")
         row = self.report([window(labels={live.SHELL: None})])
         self.assertIsNone(row["canonical_by_stage"][0]["doubling_pct"])
@@ -363,7 +519,13 @@ class ReportTests(unittest.TestCase):
                                  "--output-json", str(source)], capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(source.read_bytes(), before)
-        source.write_text(window() + "\n" + receipt("score", 1), encoding="utf-8")
+        sidecar = source.with_name("contention.jsonl")
+        before_cpu = sidecar.read_bytes()
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source),
+                                 "--output-json", str(sidecar)], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(sidecar.read_bytes(), before_cpu)
+        source.write_text(receipt("score", 1) + "\n" + window(), encoding="utf-8")
         result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), str(source), "--json"], capture_output=True)
         self.assertEqual(result.returncode, 1)
         source.write_text("empty", encoding="utf-8")
@@ -392,6 +554,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(second.returncode, 0)
         self.assertNotEqual(first_dir, second_dir)
         self.assertEqual((second_dir / "baseline.log").read_bytes(), source.read_bytes())
+        self.assertEqual((second_dir / "baseline.contention.jsonl").read_bytes(), source.with_name("contention.jsonl").read_bytes())
         third, third_dir = run("-Baseline", str(first_dir / "godot.log"))
         self.assertEqual(third.returncode, 0)
         self.assertEqual(json.loads((third_dir / "report.json").read_text(encoding="utf-8"))["baseline"]["path"], str((third_dir / "baseline.log").resolve()))
@@ -400,7 +563,7 @@ class ReportTests(unittest.TestCase):
         mismatch, mismatch_dir = run()
         self.assertEqual(mismatch.returncode, 0)
         self.assertFalse((mismatch_dir / "baseline.log").exists())
-        source.write_text(window() + "\n" + receipt("score", 1), encoding="utf-8")
+        source.write_text(receipt("score", 1) + "\n" + window(), encoding="utf-8")
         failed, _ = run("-NoBaseline")
         self.assertEqual(failed.returncode, 1)
         source.write_text("malformed", encoding="utf-8")
@@ -421,6 +584,9 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("ResourceLoader", snapshot)
         self.assertEqual(ci.count("res://tests/battle_perf_loadout_entry_smoke.gd"), 1)
         self.assertEqual(hook.count("res://tests/battle_perf_loadout_entry_smoke.gd"), 1)
+        logger = (REPO / "godot/scripts/core/battle_perf_logger.gd").read_text(encoding="utf-8")
+        flush = next(line for line in logger.splitlines() if 'print("[BattlePerf-Samples]' in line)
+        self.assertIn('" | wall=%.6f; " % Time.get_unix_time_from_system()', flush)
 
 
 def verify_reference_logs(directory):
@@ -459,7 +625,8 @@ def verify_reference_logs(directory):
             check("run9a historical controller sum us", row["historical_controller_sum_us"], 648.5696132596686, 0.001)
     check("run9a score threaded positive", reports["run9a_0218"]["prewarm"]["score_threaded_positive"], 0)
     check("run8_current score threaded positive", reports["run8_current"]["prewarm"]["score_threaded_positive"], 1)
-    check("run8_current P2", reports["run8_current"]["policy"][0]["status"], "FAIL")
+    # Rev3 cannot certify CPU admission retroactively for timestamp-free logs.
+    check("run8_current P2 without CPU observation", reports["run8_current"]["policy"][0]["status"], "UNOBSERVED")
     delta = next(r for r in reports["run10_hanmiryang"]["historical_delta"] if r["stage"] == 1 and r["character"] == "smasher")
     for label, expected in (("draw.frame.battle_scene", 1381.102448377582),
                             ("draw.scene.playfield", 839.3180235988202), ("stage1.pillar.hud_scene", 439.9323097345132)):

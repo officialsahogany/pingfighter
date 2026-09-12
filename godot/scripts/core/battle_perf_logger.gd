@@ -410,7 +410,7 @@ func maybe_log(context: Dictionary = {}) -> void:
 	if _is_detail_enabled() and _should_emit_spike_detail():
 		print("[BattlePerf-Detail] ", header, " | ", _build_spike_detail_summary())
 	if _is_sample_summary_enabled():
-		print("[BattlePerf-Samples] ", header, " | ", _build_sample_summary(), " | content=", JSON.stringify(_build_content_window()))
+		print("[BattlePerf-Samples] ", header, " | wall=%.6f; " % Time.get_unix_time_from_system(), _build_sample_summary(), " | content=", JSON.stringify(_build_content_window()))
 	_trace_log_step(trace_ring, "diagnostic.logger.samples", trace_step)
 	samples.clear()
 	counters.clear()
