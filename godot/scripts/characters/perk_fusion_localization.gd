@@ -180,7 +180,7 @@ const BYPRODUCT_EN := {
 const BYPRODUCT_DETAIL_KO := {
 	"overload_circuit": "활주 타격 시 15% 확률로 공 속도 +80%·붉은보라색 변환, 보스 가드 시 속도·색 원복",
 	"reverb": "초식 사용 뒤 3초 동안 이동 속도 +70%",
-	"golden_trajectory": "벽 반사마다 골드 2, 라운드당 최대 40",
+	"golden_trajectory": "벽 반사마다 골드 2",
 	"static_field": "실점 뒤 서브 대기 중 최대 10초 동안 보스 이동 속도 -30%",
 	"recycle_protocol": "실점 시 25% 확률로 활주 횟수 전부 회복",
 	"meridian_expand": "이번 런의 무공 최대 슬롯 +1",
@@ -197,7 +197,7 @@ const BYPRODUCT_DETAIL_KO := {
 const BYPRODUCT_DETAIL_EN := {
 	"overload_circuit": "15% chance for +80% ball speed and a red-purple ball on a dash hit; speed and color reset when the boss guards",
 	"reverb": "+70% move speed for 3 seconds after using a skill",
-	"golden_trajectory": "+2 gold per wall bounce, up to 40 each round",
+	"golden_trajectory": "+2 gold per wall bounce",
 	"static_field": "-30% boss move speed for up to 10 seconds during the serve wait after conceding",
 	"recycle_protocol": "25% chance to refill every dash token after conceding",
 	"meridian_expand": "+1 maximum Mugong slot for this run",

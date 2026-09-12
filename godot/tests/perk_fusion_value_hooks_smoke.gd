@@ -25,7 +25,7 @@ func _init() -> void:
 	_verify_polish_limit_break_and_penalty_reach_amplification()
 	_verify_common_bonus_hook_and_limit_break_stack()
 	_verify_live_hover_projection_tracks_effective_level_growth()
-	_verify_golden_trajectory_caps_actual_modified_gold()
+	_verify_golden_trajectory_modified_gold_has_no_round_cap()
 	_verify_laurel_limit_break_reaches_leaf_count()
 	PerkConversionFlags.debug_set_enabled(false)
 
@@ -235,7 +235,8 @@ func _verify_live_hover_projection_tracks_effective_level_growth() -> void:
 	_expect(str(fusion_presented.get("description", "")).contains(PerkFusionLocalization.option_value_text("runtime_skill_bonus", after_live.get("adjusted_value", 0.0))), "TAB tooltip should consume the live adjusted option payload")
 
 
-func _verify_golden_trajectory_caps_actual_modified_gold() -> void:
+# 2026-09-13: 라운드당 40골드 상한 제거. 배율은 그대로 곱하고, 상한에 걸려 0 이 되는 반사가 없어야 한다.
+func _verify_golden_trajectory_modified_gold_has_no_round_cap() -> void:
 	var state := RuntimePerkState.new()
 	state.runtime_skill_levels = {
 		"common_bulk_up": _catalog_max_level("common_bulk_up"),
@@ -250,13 +251,14 @@ func _verify_golden_trajectory_caps_actual_modified_gold() -> void:
 	state.set_item_gold_gain_multiplier(10.0)
 	state.set_viper_ignition_aura_active(true)
 	var first_award := state.award_perk_fusion_wall_bounce_gold({}, {})
-	_expect(first_award == 40, "gold modifiers should be applied before clamping Golden Trajectory to the remaining actual-gold budget")
-	_expect(state.gold_from_perks == 40, "Golden Trajectory must award at most 40 actual gold in the round")
+	_expect(first_award == 40, "gold modifiers (x10 item, x2 ignition aura) apply to the 2-gold wall bounce award")
+	_expect(state.gold_from_perks == 40, "first modified award is stored as actual gold")
 	_expect(state.get_runtime_perk_gold_total() == 40, "Golden Trajectory should expose the synchronized cumulative gold total to the ball snapshot")
 	_expect(state.feedback_timer > 0.0 and state.feedback_text.contains("40"), "Golden Trajectory should use the canonical visible gold feedback path")
-	_expect(state.get_perk_fusion_round_golden_trajectory_gold() == 40, "Golden Trajectory cap counter should track actual stored gold")
-	_expect(state.award_perk_fusion_wall_bounce_gold({}, {}) == 0, "wall bounces after the actual-gold cap must award nothing")
-	_expect(state.gold_from_perks == 40, "post-cap bounces must not exceed 40 actual gold")
+	_expect(state.get_perk_fusion_round_golden_trajectory_gold() == 40, "round counter should track actual stored gold")
+	_expect(state.award_perk_fusion_wall_bounce_gold({}, {}) == 40, "a second bounce past the old 40 cap must award the full modified amount again")
+	_expect(state.gold_from_perks == 80, "round gold keeps accumulating with no cap")
+	_expect(state.get_perk_fusion_round_golden_trajectory_gold() == 80, "round counter keeps accumulating with no cap")
 
 
 func _verify_laurel_limit_break_reaches_leaf_count() -> void:

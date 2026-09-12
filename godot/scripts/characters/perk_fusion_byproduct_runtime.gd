@@ -17,7 +17,6 @@ const THUNDER_DRIVE_SPEED_MULTIPLIER := 1.80
 const REVERB_DURATION_SEC := 3.0
 const REVERB_MOVE_SPEED_MULTIPLIER := 1.70
 const GOLD_PER_WALL_BOUNCE := 2
-const GOLDEN_TRAJECTORY_ROUND_CAP := 40
 const STATIC_FIELD_DURATION_SEC := 10.0
 const RECYCLE_PROTOCOL_CHANCE := 0.25
 
@@ -241,19 +240,12 @@ func on_wall_bounce(owned_ids: Variant) -> int:
 func get_wall_bounce_gold_offer(owned_ids: Variant) -> int:
 	if not _owns_byproduct(owned_ids, GOLDEN_TRAJECTORY_ID):
 		return 0
-	var remaining_gold: int = GOLDEN_TRAJECTORY_ROUND_CAP - _golden_trajectory_round_gold
-	if remaining_gold <= 0:
-		return 0
-	return mini(GOLD_PER_WALL_BOUNCE, remaining_gold)
+	return GOLD_PER_WALL_BOUNCE
 
 
+# 라운드당 상한 없음 (사용자 결정 2026-09-13). 카운터는 HUD/체크포인트 표시용으로만 누적한다.
 func record_wall_bounce_gold(actual_award: int) -> void:
-	var remaining_gold := maxi(0, GOLDEN_TRAJECTORY_ROUND_CAP - _golden_trajectory_round_gold)
-	_golden_trajectory_round_gold += mini(maxi(0, actual_award), remaining_gold)
-
-
-func get_remaining_wall_bounce_gold() -> int:
-	return maxi(0, GOLDEN_TRAJECTORY_ROUND_CAP - _golden_trajectory_round_gold)
+	_golden_trajectory_round_gold += maxi(0, actual_award)
 
 
 func get_round_golden_trajectory_gold() -> int:

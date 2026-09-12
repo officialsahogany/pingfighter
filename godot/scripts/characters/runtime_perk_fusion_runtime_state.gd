@@ -495,7 +495,7 @@ func consume_wall_bounce_gold_award(gold_multiplier: float, ignition_aura_active
 	var modified := float(offer) * maxf(0.0, gold_multiplier)
 	if ignition_aura_active:
 		modified *= 2.0
-	var actual := mini(int(round(modified)), int(runtime.get_remaining_wall_bounce_gold()))
+	var actual := int(round(modified))
 	if actual <= 0:
 		return 0
 	runtime.record_wall_bounce_gold(actual)

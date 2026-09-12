@@ -87,16 +87,20 @@ func _verify_active_item_slot_bonus_breakdown() -> void:
 
 
 func _verify_golden_trajectory_round_cap() -> void:
+	# 2026-09-13: 라운드당 40골드 상한 제거. 반사마다 2골드가 끝까지 붙고 카운터만 누적한다.
 	var runtime := PerkFusionByproductRuntime.new()
 	var owned := [PerkFusionByproductRuntime.GOLDEN_TRAJECTORY_ID]
 	var awarded_total := 0
 	for _bounce_index in range(25):
 		awarded_total += runtime.on_wall_bounce(owned)
-	_expect(awarded_total == 40, "golden trajectory awards should stop at exactly 40 gold per round")
-	_expect(runtime.get_round_golden_trajectory_gold() == 40, "round gold total should expose the capped award")
-	_expect(runtime.on_wall_bounce(owned) == 0, "wall bounces after the round cap should award no gold")
+	_expect(awarded_total == 50, "golden trajectory must keep awarding 2 gold per bounce past the old 40 cap")
+	_expect(runtime.get_round_golden_trajectory_gold() == 50, "round gold total should expose the uncapped award")
+	_expect(runtime.on_wall_bounce(owned) == 2, "wall bounces past 40 gold still award 2 gold")
+	_expect(runtime.get_wall_bounce_gold_offer(owned) == 2, "offer never shrinks with round gold")
+	var runtime_script: Script = PerkFusionByproductRuntime
+	_expect(not runtime_script.get_script_constant_map().has("GOLDEN_TRAJECTORY_ROUND_CAP"), "round cap constant must be retired")
 	runtime.reset_round()
-	_expect(runtime.get_round_golden_trajectory_gold() == 0, "round reset should clear the golden trajectory cap counter")
+	_expect(runtime.get_round_golden_trajectory_gold() == 0, "round reset should clear the golden trajectory counter")
 	_expect(runtime.on_wall_bounce(owned) == 2, "golden trajectory should award gold again in the next round")
 
 
