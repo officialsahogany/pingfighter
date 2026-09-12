@@ -32,7 +32,10 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		):
 			if scoreboard_state.has_method("update_victory_margin_transform"):
 				var margin_start := _perf_begin(perf_logger)
-				scoreboard_state.update_victory_margin_transform(delta)
+				if scoreboard_state.has_method("is_ember_victory_transform_active") and scoreboard_state.is_ember_victory_transform_active():
+					scoreboard_state.finish_ember_victory_on_physics()
+				else:
+					scoreboard_state.update_victory_margin_transform(delta)
 				_perf_end(perf_logger, "physics.frame_flow.scoreboard.margin_transform", margin_start)
 			_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 			return

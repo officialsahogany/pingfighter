@@ -112,10 +112,9 @@ players; checking only the legacy flow methods missed the silent live path.
 
 Guardian Spring's existing ritual host binds to its drawing canvas before it
 becomes visible and masks the confirmation panel in framebuffer coordinates.
-`scoreboard_state` owns the 2.4-second Ember victory handoff and the temporary
-currency display delay. `ember_victory_fx_host` owns only prewarmed screen-space
-presentation under the shared battle FX cleanup scope. Economy settlement remains
-in `tower_ascent_flow_economy_progress`; the FX consumes `record.boss_ember_total`.
+`scoreboard_state` owns the count-dependent Ember victory timeline and per-arrival currency projection; `battle_scene_scoreboard_update_driver` advances it on process frames and `battle_frame_flow_controller` consumes its terminal gameplay callback once on physics.
+`ember_victory_fx_host` extracts boss sockets into a left-to-right Muhon row, then sends each orb to the pillar renderer's shared icon geometry; its prewarmed screen-space sprites and GPU tails remain under the existing battle FX cleanup scope.
+Economy settlement stays in `tower_ascent_flow_economy_progress`; the FX consumes `record.boss_ember_total`, the pillar draws the arrival pulse, and only the first arrival plays the existing reward cue.
 
 FB24-C keeps Sanjeok portrait stills in `tower_sanjeok_portrait_art.gd`.
 The flow renderer's cooperative boot phase prewarms three 440x708 textures;

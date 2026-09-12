@@ -40,14 +40,14 @@
 - `tower_ascent/tower_guardian_spring_ritual_fx_host.gd`: atomic deferred canvas
   binding, validated ritual center, positioned ripple pieces and framebuffer
   exclusion of the confirmation panel across sprites and particles.
-- `hud/scoreboard_state.gd`: Ember victory timeline, record validation, display
-  delay, skip and exactly-once reward handoff; classic subtraction remains separate.
-- `hud/ember_victory_fx_host.gd`: prewarmed flame pool, fixed Bezier paths, one GPU
-  tail layer, convergence flash and number Tween in a registered screen-space scope.
+- `hud/scoreboard_state.gd`: count-dependent Ember victory timeline, record validation, per-arrival +1 display, HUD pulse, skip-to-final-glow and exactly-once reward handoff; classic subtraction remains separate.
+- `hud/ember_victory_fx_host.gd`: prewarmed 16-slot flame/orb body and halo pool, sequential row/collection Beziers, one GPU tail layer and colored arrival glows in a registered full-width screen-space scope; no reward number label.
+- `hud/stage1_pillar_ui_renderer.gd`: shared Muhon icon center/radius helpers and icon/text pulse; `stage1_pillar_hud_scene_drawer.gd` supplies the same currency context to rendering and FX destination.
+- `core/battle_scene_scoreboard_update_driver.gd` advances Ember victory on process; `core/battle_frame_flow_controller.gd` consumes only the deferred terminal handoff on physics, retaining classic subtraction timing.
 - `core/battle_boot_resource_prewarm_controller.gd` and `core/battle_pso_prewarmer.gd`:
   CPU resource/node preparation and shader pipeline warmup respectively.
 - `stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd`: supplies screen layout;
-  `stage1_pillar_hud_scene_drawer.gd` consumes the delayed currency presentation.
+  `stage1_pillar_hud_scene_drawer.gd` consumes per-arrival currency presentation.
 
 
 ## Feedback24 D chrome candidate (2026-09-11)

@@ -25,12 +25,15 @@ class CachedOnlyRegistry:
 	extends RefCounted
 
 	var flow_owner: Object
+	var scoreboard: Object
 	var cold_get_calls := 0
 
 	func _init(value: Object) -> void:
 		flow_owner = value
 
 	func get_cached_instance(key: String) -> Object:
+		if key == "scoreboard_state":
+			return scoreboard
 		return flow_owner if key == "tower_ascent_flow_owner" else null
 
 	func get_instance(_key: String) -> Object:
@@ -44,6 +47,7 @@ func _init() -> void:
 	_verify_layout_pairs_horizontally_at_acceptance_resolution()
 	_verify_non_tower_gold_layout_stays_single()
 	_verify_frame_free_draw_contract()
+	_verify_victory_arrival_projection()
 	if _failures.is_empty():
 		print("tower_battle_muhon_hud_smoke: ok")
 		quit(0)
@@ -51,6 +55,24 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_victory_arrival_projection() -> void:
+	var flow := FakeTowerFlow.new()
+	var registry := CachedOnlyRegistry.new(flow)
+	var board := preload("res://scripts/hud/scoreboard_state.gd").new()
+	var fx := preload("res://scripts/hud/ember_victory_fx_host.gd")
+	registry.scoreboard = board
+	board.set("_ember_victory_mode", true)
+	board.set("_victory_margin_transform_active", true)
+	board.set("_victory_margin_reward_amount", 3)
+	var drawer := Stage1PillarHudSceneDrawer.new()
+	_expect(drawer._build_tower_muhon_hud_context(registry).tower_muhon_hud_amount == 14, "pillar withholds all three prepaid rewards")
+	for index in range(3):
+		board.set("_victory_margin_elapsed", fx.hud_arrival_time(3, index))
+		_expect(drawer._build_tower_muhon_hud_context(registry).tower_muhon_hud_amount == 15 + index, "pillar projection advances on every arrival")
+	_expect(registry.cold_get_calls == 0, "arrival projection remains cached-only")
+	board.reset()
 
 
 func _verify_cached_run_balance_projection() -> void:

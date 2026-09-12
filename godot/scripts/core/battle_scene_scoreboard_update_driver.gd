@@ -32,6 +32,13 @@ func update_scoreboard_overlay(
 	if not is_scoreboard_active:
 		return
 
+	if scoreboard_state.has_method("is_ember_victory_transform_active") and scoreboard_state.is_ember_victory_transform_active():
+		sample_start = _perf_begin(perf_logger)
+		scoreboard_state.update_victory_margin_transform(delta, true)
+		_perf_end(perf_logger, "process.scoreboard_overlay.ember_victory", sample_start)
+		_call(frame_callbacks, "queue_redraw")
+		return
+
 	if scoreboard_state.has_method("update_scoreboard"):
 		sample_start = _perf_begin(perf_logger)
 		var update_result: int = int(scoreboard_state.update_scoreboard(delta))

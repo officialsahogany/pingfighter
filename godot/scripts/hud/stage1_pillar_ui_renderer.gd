@@ -428,6 +428,22 @@ func build_muhon_hud_rect(game_offset: Vector2, game_size: Vector2, context: Dic
 	return layout.get("muhon_rect", Rect2())
 
 
+func build_muhon_hud_icon_center(game_offset: Vector2, game_size: Vector2, context: Dictionary = {}) -> Vector2:
+	return _muhon_icon_center(build_currency_hud_layout(game_offset, game_size, context))
+
+
+func build_muhon_hud_icon_radius(game_offset: Vector2, game_size: Vector2, context: Dictionary = {}) -> float:
+	var layout := build_currency_hud_layout(game_offset, game_size, context)
+	return GOLD_HUD_COIN_SIZE * float(layout.content_scale) * 0.44 if Rect2(layout.muhon_rect).has_area() else 0.0
+
+
+func _muhon_icon_center(layout: Dictionary) -> Vector2:
+	var rect: Rect2 = layout.muhon_rect
+	var scale_factor: float = layout.content_scale
+	var icon_size := GOLD_HUD_COIN_SIZE * scale_factor
+	return Vector2(rect.position.x + GOLD_HUD_SIDE_MARGIN * scale_factor + icon_size * 0.5, rect.get_center().y + icon_size * 0.04)
+
+
 func _build_currency_hud_item_size(text: String, content_scale: float) -> Vector2:
 	var font_size: int = max(1, int(round(float(GOLD_HUD_FONT_SIZE) * content_scale)))
 	var text_width: float = _get_gold_text_size(text, font_size).x
@@ -513,14 +529,12 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	var scale_factor: float = float(layout.get("content_scale", _get_gold_hud_scale(game_size, context)))
 
 	var icon_size: float = GOLD_HUD_COIN_SIZE * scale_factor
-	var icon_center := Vector2(
-		rect.position.x + GOLD_HUD_SIDE_MARGIN * scale_factor + icon_size * 0.5,
-		rect.get_center().y + icon_size * 0.04
-	)
+	var icon_center := _muhon_icon_center(layout)
+	var pulse_scale := 1.0 + 0.18 * clampf(float(context.get("tower_muhon_hud_pulse", 0.0)), 0.0, 1.0)
 	CommonStarpointVisualHost.draw_muhon_fallback(
 		canvas,
 		icon_center,
-		icon_size * 0.44,
+		icon_size * 0.44 * pulse_scale,
 		1.0,
 		0.62,
 		false,
@@ -536,13 +550,17 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	if bool(layout.get("top_bar", false)):
 		font_size = _fit_top_bar_font(font, text, int(layout.top_bar_font_cap), max_text_width)
 	var text_size: Vector2 = _get_gold_text_size(text, font_size)
-	var baseline := Vector2(
-		text_left,
-		rect.position.y + (rect.size.y - text_size.y) * 0.5 + font.get_ascent(font_size)
-	)
 	var outline_size: int = max(1, int(round(CURRENCY_HUD_TEXT_OUTLINE_SOURCE_SIZE * scale_factor)))
-	canvas.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, outline_size, Color(0.02, 0.01, 0.015, 0.90))
-	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(1.0, 0.73, 0.34, 1.0))
+	# The arrival pulse scales the glyphs through the font size around the
+	# text centre; the canvas transform stays untouched (GRT-061 sibling rule).
+	var pulsed_font_size: int = maxi(1, int(round(float(font_size) * pulse_scale)))
+	var pulsed_text_size: Vector2 = _get_gold_text_size(text, pulsed_font_size)
+	var pulsed_baseline := Vector2(
+		text_left + (text_size.x - pulsed_text_size.x) * 0.5,
+		rect.position.y + (rect.size.y - pulsed_text_size.y) * 0.5 + font.get_ascent(pulsed_font_size)
+	)
+	canvas.draw_string_outline(font, pulsed_baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, pulsed_font_size, outline_size, Color(0.02, 0.01, 0.015, 0.90))
+	canvas.draw_string(font, pulsed_baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, pulsed_font_size, Color(1.0, 0.73, 0.34, 1.0))
 
 
 func draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scale_factor: float = 1.0, alpha: float = 1.0) -> void:

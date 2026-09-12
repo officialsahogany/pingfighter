@@ -5,6 +5,7 @@ const Score := preload("res://scripts/core/match_score_state.gd")
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const FxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const VictoryFx := preload("res://scripts/hud/ember_victory_fx_host.gd")
 var failures: Array[String] = []
 var assertions := 0
 
@@ -92,7 +93,7 @@ func verify_transform(skip: bool, count: int) -> void:
 	for child: Node in state.get_ember_victory_fx_host().get_children():
 		if child is Sprite2D and str(child.name).begins_with("RecoveredEmber") and child.visible:
 			visible_flames += 1
-	expect(visible_flames == count, "exactly N real flame sprites activated")
+	expect(visible_flames == 0, "extraction waits for its first stagger")
 	expect(state.get_ember_victory_display_amount(27) == 27 - count, "paid balance display delayed")
 	expect(not driver._try_start_victory_margin_transform(fixture.registry, null, Callable()), "duplicate dispatch rejected")
 	expect(fixture.economy.calls == 1, "duplicate dispatch does not settle again")
@@ -101,18 +102,21 @@ func verify_transform(skip: bool, count: int) -> void:
 		event.pressed = true
 		event.keycode = KEY_SPACE
 		expect(state.handle_victory_margin_input(event), "skip consumed")
-		expect(driver.finishes == 1, "skip immediately emits one finish")
+		expect(state.get_ember_victory_display_amount(27) == 27, "skip immediately settles display")
+		state.update_victory_margin_transform(VictoryFx.FINISH_HOLD + 0.001)
+		expect(driver.finishes == 1, "skip glow emits one finish")
 	else:
-		state.update_victory_margin_transform(1.699)
+		var first_arrival := VictoryFx.hud_arrival_time(count, 0)
+		state.update_victory_margin_transform(first_arrival - 0.001)
 		expect(driver.finishes == 0, "reward flow waits during flight")
 		expect(state.get_ember_victory_display_amount(27) == 27 - count, "flight still shows previous balance")
 		state.update_victory_margin_transform(0.002)
-		expect(state.get_ember_victory_display_amount(27) == 27, "convergence reveals settled balance")
+		expect(state.get_ember_victory_display_amount(27) == 27 - count + 1, "first arrival reveals one reward")
 		expect(driver.finishes == 0, "pop precedes reward handoff")
-		state.update_victory_margin_transform(0.698)
-		expect(driver.finishes == 0, "2.399 seconds does not finish")
+		state.update_victory_margin_transform(VictoryFx.total_duration(count) - first_arrival - 0.002)
+		expect(driver.finishes == 0, "last arrival glow precedes finish")
 		state.update_victory_margin_transform(0.002)
-		expect(driver.finishes == 1, "2.4 seconds emits one finish")
+		expect(driver.finishes == 1, "count-dependent duration emits one finish")
 	state.update_victory_margin_transform(10.0)
 	expect(driver.finishes == 1, "finish remains exactly once")
 	expect(state.get_ember_victory_display_amount(27) == 27, "final balance visible")

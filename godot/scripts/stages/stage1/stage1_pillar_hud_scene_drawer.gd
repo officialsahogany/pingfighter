@@ -537,6 +537,7 @@ func _draw_gold_hud(
 	# Other fallback layouts retain their existing immediate owner.
 	prepare_top_bar_currency(context, registry, game_offset, game_size)
 	if context.has("top_bar_currency_context"):
+		_sync_victory_hud_target(context, registry, game_offset, game_size, context.top_bar_currency_renderer, context.top_bar_currency_context)
 		return
 	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
 	if renderer == null or not renderer.has_method("draw_gold_hud"):
@@ -550,7 +551,15 @@ func _draw_gold_hud(
 	if perf_logger != null and perf_logger.has_method("should_sample_detail") and bool(perf_logger.should_sample_detail()):
 		hud_context["battle_perf_logger"] = perf_logger
 	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
+	_sync_victory_hud_target(context, registry, game_offset, game_size, renderer, hud_context)
 	renderer.draw_gold_hud(canvas, game_offset, game_size, hud_context)
+
+
+func _sync_victory_hud_target(context: Dictionary, registry: Object, offset: Vector2, size: Vector2, renderer: Object, hud_context: Dictionary) -> void:
+	var scoreboard := _get_cached_module(registry, "scoreboard_state")
+	if scoreboard != null and scoreboard.has_method("sync_ember_victory_hud_target"):
+		var lod := bool(context.get("pillar_hud_static_lod", false)) or preload("res://scripts/core/battle_render_quality.gd").is_high_refresh_lod_active()
+		scoreboard.sync_ember_victory_hud_target(renderer, offset, size, hud_context, lod)
 
 
 func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> void:
@@ -751,10 +760,12 @@ func _build_tower_muhon_hud_context(registry: Object) -> Dictionary:
 			"tower_muhon_hud_amount": 0,
 		}
 	var amount := maxi(0, int(economy.get("muhon", 0)))
+	var pulse := 0.0
 	var scoreboard: Object = _get_cached_module(registry, "scoreboard_state")
 	if scoreboard != null and scoreboard.has_method("get_ember_victory_display_amount"):
 		amount = int(scoreboard.get_ember_victory_display_amount(amount))
-	return {"tower_muhon_hud_visible": true, "tower_muhon_hud_amount": amount}
+		pulse = float(scoreboard.get_ember_victory_hud_pulse())
+	return {"tower_muhon_hud_visible": true, "tower_muhon_hud_amount": amount, "tower_muhon_hud_pulse": pulse}
 
 
 func _get_tower_run_economy(registry: Object) -> Dictionary:

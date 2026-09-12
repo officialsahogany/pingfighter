@@ -63,6 +63,8 @@ var _ember_burn_out_cued := false
 var _ember_burn_out_cue_pending := false
 const EMPTY_EMBER_EVENT: Dictionary = {}
 var _ember_victory_mode := false
+var _ember_victory_finish_pending := false
+var _ember_victory_skipped := false
 var _ember_victory_fx: Node2D
 
 
@@ -98,9 +100,31 @@ func is_ember_victory_transform_active() -> bool:
 
 
 func get_ember_victory_display_amount(settled_amount: int) -> int:
-	if is_ember_victory_transform_active() and _victory_margin_elapsed < EmberVictoryFxHost.CONVERGE_START:
-		return maxi(0, settled_amount - _victory_margin_reward_amount)
+	if is_ember_victory_transform_active():
+		return maxi(0, settled_amount - (_victory_margin_reward_amount - EmberVictoryFxHost.arrivals_at(_victory_margin_reward_amount, _victory_margin_elapsed)))
 	return settled_amount
+
+
+func get_ember_victory_hud_pulse() -> float:
+	if not is_ember_victory_transform_active() or not is_instance_valid(_ember_victory_fx) or not _ember_victory_fx.hud_available:
+		return 0.0
+	return EmberVictoryFxHost.pulse_at(_victory_margin_reward_amount, _victory_margin_elapsed)
+
+
+func sync_ember_victory_hud_target(renderer: Object, offset: Vector2, size: Vector2, context: Dictionary, lod: bool) -> void:
+	# The pillar drawer calls this every frame; rebuilding the currency layout
+	# (two text measurements) is only worth it from the final-victory handoff
+	# until the transform ends.
+	if not (_final_victory_handoff_pending or is_ember_victory_transform_active()):
+		return
+	if is_instance_valid(_ember_victory_fx) and renderer != null:
+		_ember_victory_fx.sync_hud_target(renderer.build_muhon_hud_icon_center(offset, size, context), renderer.build_muhon_hud_icon_radius(offset, size, context), lod)
+
+
+func finish_ember_victory_on_physics() -> void:
+	if _ember_victory_finish_pending:
+		_ember_victory_finish_pending = false
+		_finish_victory_margin_transform_once()
 
 
 func reset() -> void:
@@ -302,17 +326,21 @@ func release_final_victory_handoff() -> bool:
 	return true
 
 
-func update_victory_margin_transform(delta: float) -> void:
+func update_victory_margin_transform(delta: float, defer_ember_finish: bool = false) -> void:
 	if not _victory_margin_transform_active:
 		return
 	if _ember_victory_mode:
-		_victory_margin_elapsed = minf(EmberVictoryFxHost.TOTAL, _victory_margin_elapsed + maxf(0, delta))
+		var duration := EmberVictoryFxHost.total_duration(_victory_margin_reward_amount)
+		_victory_margin_elapsed = minf(duration, _victory_margin_elapsed + maxf(0, delta))
 		if is_instance_valid(_ember_victory_fx):
 			_ember_victory_fx.sample(_victory_margin_elapsed, delta)
-		if _victory_margin_elapsed >= EmberVictoryFxHost.CONVERGE_START:
+		if EmberVictoryFxHost.arrivals_at(_victory_margin_reward_amount, _victory_margin_elapsed) > 0:
 			_play_victory_margin_reward_audio_once()
-		if _victory_margin_elapsed >= EmberVictoryFxHost.TOTAL:
-			_finish_victory_margin_transform_once()
+		if _victory_margin_elapsed >= duration:
+			if defer_ember_finish:
+				_ember_victory_finish_pending = true
+			else:
+				_finish_victory_margin_transform_once()
 		return
 	_victory_margin_elapsed = minf(
 		VICTORY_MARGIN_TOTAL_DURATION,
@@ -328,9 +356,11 @@ func handle_victory_margin_input(event: InputEvent) -> bool:
 	if not _victory_margin_transform_active or not _is_victory_margin_skip_press(event):
 		return false
 	if _ember_victory_mode:
-		_victory_margin_elapsed = EmberVictoryFxHost.TOTAL
+		if _ember_victory_skipped:
+			return true
+		_ember_victory_skipped = true
+		_victory_margin_elapsed = _ember_victory_fx.snap_to_hud()
 		_play_victory_margin_reward_audio_once()
-		_finish_victory_margin_transform_once()
 		return true
 	# A-B remains skippable, but the final Muhon total is an authored reward
 	# beat. Once deduction_reveal begins, presses are consumed by the owning
@@ -552,6 +582,8 @@ func _finish_victory_margin_transform_once() -> void:
 
 func _reset_victory_margin_transform() -> void:
 	_ember_victory_mode = false
+	_ember_victory_finish_pending = false
+	_ember_victory_skipped = false
 	if is_instance_valid(_ember_victory_fx):
 		_ember_victory_fx.tear_down()
 	_final_victory_handoff_pending = false

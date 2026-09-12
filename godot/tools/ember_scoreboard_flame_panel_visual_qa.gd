@@ -8,6 +8,7 @@ const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Flames := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
 const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
+const VictoryHost := preload("res://scripts/hud/ember_victory_fx_host.gd")
 
 class EmptyPanel:
 	extends RefCounted
@@ -75,6 +76,7 @@ var canvas: QaCanvas
 var captures := 0
 var failures: Array[String] = []
 var layouts: Dictionary = {}
+var baseline_overlay: Object
 
 func _init() -> void:
 	Engine.max_fps = 90
@@ -107,6 +109,9 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_size = Vector2i.ZERO
 	var size := Vector2(root.size)
+	if OS.get_environment("EMBER_SINGLE_WINDOW_REV1_QA") == "1":
+		await _run_single_window_rev1(size)
+		return
 	Cache.prewarm()
 	print("EMBER_PANEL_PREWARM expected_steps=%d baked_roles=%d pixels_per_step_limit=%d" % [Cache.expected_prewarm_steps(), Cache.get_bake_count(), Cache.MAX_PIXELS_PER_STEP])
 	# v3: the painted atlas must be in the loader cache exactly as the battle boot prewarm leaves it.
@@ -216,7 +221,9 @@ func _run() -> void:
 	canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
 	if not canvas.fixture.board.start_ember_victory_transform(null, {"amount": 1, "record": {"boss_ember_total": 1}}, Callable()):
 		failures.append("Ember production transform could not start")
-	canvas.fixture.board.update_victory_margin_transform(1.74)
+	# Batch 7-B: sample the transform while the Muhon row is complete and still
+	# inside the window (collection to the HUD leaves the frame by design).
+	canvas.fixture.board.update_victory_margin_transform(VictoryHost.collection_start(1) - 0.02)
 	canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
 	await _capture("ember_victory_transform")
 	var fx: Node2D = canvas.fixture.board.get_ember_victory_fx_host()
@@ -363,3 +370,99 @@ func _image_hash(image: Image) -> String:
 	context.start(HashingContext.HASH_SHA256)
 	context.update(image.get_data())
 	return context.finish().hex_encode()
+
+
+func _run_single_window_rev1(size: Vector2) -> void:
+	Cache.prewarm()
+	Loader.load_imported_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
+	var digit := Loader.load_texture(Paths.SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH)
+	var current := Overlay.new()
+	var baseline_script: Script = load("res://.godot/ember_batch6/baseline_scoreboard_overlay_renderer.gd")
+	baseline_overlay = baseline_script.new()
+	canvas = QaCanvas.new()
+	canvas.overlay = current
+	canvas.view_size = size
+	canvas.layout = Layout.new().build_game_layout(size, 760, 750)
+	canvas.context = {"current_stage": 1, "selected_character_type": "smasher", "stage1_boss_variant": "dalji",
+		"textures": {"scoreboard_overlay_hwangyeok_digits_texture": digit}}
+	canvas.fixture = Fixture.new(7, 3, 9, false)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.timer = 1.35
+	root.add_child(canvas)
+	await _capture_rev1_pair("legacy_round")
+	canvas.fixture.board.start(10, 9, false, "player", 10, true, 10)
+	canvas.fixture.board.timer = .85
+	await _capture_rev1_pair("legacy_10_9")
+	canvas.fixture.board.start(10, 9, true, "player", 10, true, 10)
+	canvas.fixture.board.update_scoreboard(Fixture.Board.SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION)
+	if not canvas.fixture.board.start_victory_margin_transform(null, 1, Callable()):
+		failures.append("legacy deduction did not start")
+	var elapsed := 0.0
+	for phase: Dictionary in [{"name": "minus_reveal", "time": .75}, {"name": "score_mirage", "time": 2.0}, {"name": "deduction_reveal", "time": 3.125}]:
+		canvas.fixture.board.update_victory_margin_transform(float(phase.time) - elapsed)
+		elapsed = float(phase.time)
+		await _capture_rev1_pair("legacy_" + str(phase.name))
+	canvas.fixture = Fixture.new(5, 2)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + .35
+	await _capture_rev1_pair("ember_5_2")
+	canvas.fixture = Fixture.new(7, 3)
+	canvas.fixture.score_for("player")
+	for phase: Dictionary in [{"name": "static", "time": .35}, {"name": "burn", "time": Flames.FLARE_START + .35}, {"name": "settled", "time": 1.70}]:
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + float(phase.time)
+		await _capture_rev1_pair("ember_7_3_" + str(phase.name))
+	canvas.fixture = Fixture.new(7, 1)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.prewarm_ember_victory_fx(1, canvas)
+	canvas.fixture.board.update_scoreboard(4.0)
+	canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
+	await _capture("transform_before")
+	if not canvas.fixture.board.start_ember_victory_transform(null, {"amount": 1, "record": {"boss_ember_total": 1}}, Callable()):
+		failures.append("Ember transform did not start")
+	var previous_time := 0.0
+	for seconds: float in [0.0, .075, .15, .35, 1.74]:
+		canvas.fixture.board.update_victory_margin_transform(seconds - previous_time)
+		previous_time = seconds
+		canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
+		await _capture("transform_%.3f" % seconds)
+	var fx: Node2D = canvas.fixture.board.get_ember_victory_fx_host()
+	fx.visible = false
+	await _capture("transform_empty")
+	# At the identical state/timer, v1 is an independent chrome-only counterfactual.
+	var actual_frame: Object = canvas.overlay.frame_renderer
+	var old_frame: Object = baseline_overlay.frame_renderer
+	canvas.overlay.frame_renderer = LegacyFrameAdapter.new(old_frame)
+	await _capture("transform_v1_counterfactual")
+	canvas.overlay.frame_renderer = actual_frame
+	canvas.fixture.board.reset()
+	var receipt := {"revision": "v4-rev1", "base": "ad68b4484c7353d028ac92e93c0d522f381a1c3d",
+		"resolution": [int(size.x), int(size.y)], "renderer": RenderingServer.get_current_rendering_driver_name(),
+		"captures": captures, "failures": failures, "score_window_rect": _half_receipts(true)[0],
+		"chrome_texture_steps_before": 1, "chrome_texture_steps_after": ScrollFrame.SCROLL_PREWARM_TEXTURE_COUNT,
+		"sources": {}}
+	for name in ["scoreboard_overlay_renderer", "scoreboard_overlay_frame_renderer", "scoreboard_overlay_score_panel_renderer", "scoreboard_overlay_ember_panel_renderer"]:
+		receipt.sources[name] = FileAccess.get_file_as_string("res://scripts/hud/" + name + ".gd").sha256_text()
+	var file := FileAccess.open(output.path_join("receipt.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(receipt, "\t"))
+	file.close()
+	canvas.queue_free()
+	await process_frame
+	print("ember_scoreboard_flame_panel_visual_qa: %s captures=%d resolution=%dx%d revision=v4-rev1" % ["ok" if failures.is_empty() else "FAILED", captures, int(size.x), int(size.y)])
+	quit(0 if failures.is_empty() else 1)
+
+
+class LegacyFrameAdapter:
+	extends RefCounted
+	var delegate: Object
+	func _init(frame: Object) -> void:
+		delegate = frame
+	func draw(target: Node2D, rect: Rect2, alpha: float, _transform: bool = false) -> void:
+		delegate.draw(target, rect, alpha)
+
+
+func _capture_rev1_pair(label: String) -> void:
+	await _capture(label)
+	var current: Object = canvas.overlay
+	canvas.overlay = baseline_overlay
+	await _capture(label + "_baseline")
+	canvas.overlay = current
