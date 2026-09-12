@@ -391,13 +391,17 @@ func _sync_modal_identity(snapshot: Dictionary) -> void:
 	var pending_pet_id := str(snapshot.get("pending_pet_id", "")).strip_edges().to_lower()
 	if pending_pet_id == _active_pending_pet_id:
 		return
-	_active_pending_pet_id = pending_pet_id
 	_reset_phase()
+	_active_pending_pet_id = pending_pet_id
 	if bool(snapshot.get("compare_only", false)):
 		_phase = PHASE_COMPARE
 
 
 func _reset_phase() -> void:
+	# Every close path (cancel, absorb, replace) ends here. Forget the identity
+	# so re-opening the same candidate re-enters its declared phase instead of
+	# inheriting the stale CHOICE phase from the cancelled session.
+	_active_pending_pet_id = ""
 	_phase = PHASE_CHOICE
 	_selected_index = CHOICE_REPLACE
 	_hover_index = -1

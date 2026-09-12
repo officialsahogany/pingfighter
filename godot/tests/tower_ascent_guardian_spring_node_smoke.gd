@@ -210,6 +210,41 @@ class FakeRegistry:
 		return value as Object if value is Object else null
 
 
+# Browse-purchase wiring lives on a subclass so sibling fixtures that extend
+# FakeLingpetRuntime (run-save fan-out) keep their own compare/replace signatures.
+class BrowseFakeLingpetRuntime:
+	extends FakeLingpetRuntime
+
+	var pending_browse_offer: Dictionary = {}
+	var replace_calls := 0
+
+	func begin_tower_spring_overflow_compare(
+		offer: Dictionary,
+		_owner: Object = null,
+		_registry: Object = null
+	) -> bool:
+		pending_browse_offer = offer.duplicate(true)
+		return not pending_browse_offer.is_empty()
+
+	func commit_tower_spring_overflow_replace(
+		_slot_index: int,
+		offer: Dictionary,
+		owner: Object = null,
+		_registry: Object = null
+	) -> bool:
+		var new_pet_id := str(offer.get("pet_id", ""))
+		if new_pet_id == "" or str(snapshot.get("state", "")) != "companion":
+			return false
+		replace_calls += 1
+		snapshot["pet_id"] = new_pet_id
+		snapshot["owned_pet_ids"] = [new_pet_id]
+		snapshot["lingpet_slots"] = [new_pet_id]
+		snapshot["battle_slot_pet_ids"] = [new_pet_id]
+		pending_browse_offer.clear()
+		_publish_owner(owner)
+		return true
+
+
 class FakeTowerRevealFlow:
 	extends RefCounted
 
@@ -234,6 +269,7 @@ func _initialize() -> void:
 	_verify_first_pick_cutin_blocks_auto_route_until_full_close()
 	_verify_acquire_cutin_freezes_an_already_restored_route_ball()
 	_verify_auto_route_rng_matches_the_existing_exit()
+	_verify_browse_purchase_closes_the_visit_and_auto_routes()
 	_verify_actual_egg_reveal_routes_to_tower_owner()
 	_verify_flag_off_is_untouched()
 	_verify_source_contracts()
@@ -767,6 +803,109 @@ func _verify_auto_route_rng_matches_the_existing_exit() -> void:
 	_finish_flow(source_flow, source_owner)
 	_finish_flow(manual_flow, manual_owner)
 	_finish_flow(auto_flow, auto_owner)
+	fixture.registry.instances.clear()
+	fixture.codex.clear()
+
+
+func _verify_browse_purchase_closes_the_visit_and_auto_routes() -> void:
+	var fixture := _build_fixture()
+	var runtime := BrowseFakeLingpetRuntime.new()
+	fixture.runtime = runtime
+	fixture.registry.instances["lingpet_egg_runtime"] = runtime
+	var owner := FakeOwner.new()
+	var flow := TowerAscentFlowOwner.new()
+	fixture.registry.instances["tower_ascent_flow_owner"] = flow
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "guardian-spring-browse-purchase-auto-route",
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "guardian_spring",
+		"run_state": {"muhon": 20, "gold": 100000},
+		"registry": fixture.registry,
+	}), "browse-purchase leg must enter the real Tower flow")
+	_expect(
+		TowerAscentNodeArrivalTestFixture.advance_to_node_modal(
+			flow,
+			"guardian_spring",
+			owner
+		),
+		"browse-purchase leg must arrive at the production guardian spring"
+	)
+	var palm_result := flow.execute_node_action(
+		"guardian_spring:palm",
+		"guardian-spring-browse-purchase-auto-route:palm"
+	)
+	_expect(bool(palm_result.get("applied", false)), "browse-purchase leg palm must commit")
+	var first_pick := _find_action_with_operation(
+		flow.get_node_modal_view_model().get("actions", []),
+		"first_pick"
+	)
+	_expect(not first_pick.is_empty(), "browse-purchase leg must expose a first pick")
+	var first_pick_result := flow.execute_node_action(str(first_pick.get("id", "")))
+	_expect(bool(first_pick_result.get("applied", false)), "browse-purchase leg first pick must commit")
+	var browse := _find_action_with_operation(
+		flow.get_node_modal_view_model().get("actions", []),
+		"browse"
+	)
+	_expect(not browse.is_empty(), "active guardian must expose the browse card")
+	var browse_result := flow.execute_node_action(str(browse.get("id", "")))
+	_expect(bool(browse_result.get("applied", false)), "browse must commit the candidate cache")
+	var candidate := _find_action_with_operation(
+		flow.get_node_modal_view_model().get("actions", []),
+		"browse_candidate"
+	)
+	_expect(bool(candidate.get("enabled", false)), "candidate card must be affordable before purchase")
+	var compare_result := flow.execute_node_action(str(candidate.get("id", "")))
+	_expect(
+		str(compare_result.get("reason", "")) == "compare_opened"
+		and flow.has_pending_guardian_spring_browse_compare(),
+		"candidate click must open the comparison"
+	)
+	# Opening the comparison is not a purchase: no auto route may be armed.
+	flow.update_selective(0.50, owner)
+	flow.update_selective(0.50, owner)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"an open comparison must not auto-route"
+	)
+	var pet_before := str(fixture.runtime.snapshot.get("pet_id", ""))
+	var wind_rolls_before := flow.get_route_wind_roll_count()
+	var purchase_result := flow.commit_guardian_spring_browse_purchase(0)
+	_expect(
+		bool(purchase_result.get("accepted", false))
+		and bool(purchase_result.get("applied", false))
+		and fixture.runtime.replace_calls == 1
+		and str(fixture.runtime.snapshot.get("pet_id", "")) != pet_before,
+		"Gold purchase must replace the active guardian"
+	)
+	# The shared "end_work" leave button stays (it is the same exit the auto
+	# route takes); every spring card itself must be unclickable.
+	var post_actions: Array = flow.get_node_modal_view_model().get("actions", [])
+	var spring_cards_after := 0
+	var enabled_after := 0
+	for raw_action in post_actions:
+		if not (raw_action is Dictionary):
+			continue
+		if not str((raw_action as Dictionary).get("id", "")).begins_with("guardian_spring:"):
+			continue
+		spring_cards_after += 1
+		if bool((raw_action as Dictionary).get("enabled", false)):
+			enabled_after += 1
+	_expect(
+		spring_cards_after > 0 and enabled_after == 0,
+		"no spring card may remain clickable after the purchase (cards=%d enabled=%d)" % [spring_cards_after, enabled_after]
+	)
+	flow.update_selective(0.10, owner)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"the purchase receipt must stay drawable for one selective frame"
+	)
+	flow.update_selective(0.36, owner)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.get_route_wind_roll_count() == wind_rolls_before + 1,
+		"the purchase must auto-enter route aim exactly once"
+	)
+	_finish_flow(flow, owner)
 	fixture.registry.instances.clear()
 	fixture.codex.clear()
 

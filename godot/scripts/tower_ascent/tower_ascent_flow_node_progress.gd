@@ -1470,7 +1470,7 @@ func _arm_guardian_spring_auto_route(result: Dictionary) -> void:
 	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
 		return
 	var record := _dictionary_copy(result.get("record", {}))
-	if str(record.get("operation", "")) not in ["palm", "prayer", "first_pick"]:
+	if str(record.get("operation", "")) not in ["palm", "prayer", "first_pick", "browse_candidate"]:
 		return
 	if _guardian_spring_node.is_first_pick_pending():
 		return
@@ -1581,6 +1581,7 @@ func commit_guardian_spring_browse_purchase_scoped(
 		_guardian_state = _guardian_spring_node.export_state()
 		_guardian_spring_node.sync_owner_projection(commit_owner, _run_state, commit_registry)
 		_refresh_guardian_spring_modal(_player_facing_node_status(result))
+		_arm_guardian_spring_auto_route(result)
 	_request_run_autosave(_guardian_spring_node.export_state() != save_before, result)
 	return result
 

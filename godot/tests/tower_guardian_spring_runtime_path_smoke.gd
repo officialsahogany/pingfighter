@@ -901,6 +901,37 @@ func _verify_actual_runtime_and_input_route() -> void:
 	)
 	_expect(flow.discovery_calls.is_empty(), "viewing a comparison must not record first_seen")
 
+	# Cancel fixture runs before the purchase: a purchase ends the visit, so no
+	# second comparison can open afterwards.
+	var module_getter := Callable(modules, "get_module")
+	_dispatch_key(input_controller, KEY_ESCAPE, owner, registry, module_getter)
+	_expect(not spring.has_pending_browse_compare(), "Tower-active ESC must clear Spring pending compare")
+	_expect(not runtime.is_overflow_choice_active(), "Tower-active ESC must clear runtime overflow gate")
+	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
+	_expect(
+		_count_operation(actions, "browse_candidate") == 3
+		and _find_operation(actions, "browse").is_empty(),
+		"cancelled comparison keeps the same three cached node offers"
+	)
+	_expect(
+		not modal_gate.is_lingpet_overflow_choice_active(module_getter),
+		"next battle gate evaluation must not see a stale comparison"
+	)
+	_expect(flow.input_calls == 0, "Tower flow must not close its node modal before compare cancellation")
+	compare_result = spring.execute_action(
+		str(candidate.get("id", "")),
+		"spring-runtime:compare:2",
+		"spring-runtime",
+		88051,
+		run_state,
+		flow.resolution_ids,
+		transaction,
+		owner,
+		registry
+	)
+	_expect(str(compare_result.get("reason", "")) == "compare_opened", "cancelled candidate must reopen the comparison")
+	_expect(runtime.is_overflow_choice_active(), "reopened comparison must reactivate the runtime overflow state")
+
 	var rollback_before := runtime.build_tower_spring_replace_rollback_snapshot()
 	var reject_result := spring.commit_browse_purchase(
 		0,
@@ -922,7 +953,6 @@ func _verify_actual_runtime_and_input_route() -> void:
 		"rollback must restore runtime, loadout, run data, and companion-skill persistence"
 	)
 
-	var module_getter := Callable(modules, "get_module")
 	_dispatch_key(input_controller, KEY_ENTER, owner, registry, module_getter)
 	_expect(
 		overflow_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_CONFIRM,
@@ -976,11 +1006,20 @@ func _verify_actual_runtime_and_input_route() -> void:
 
 	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
 	_expect(_find_operation(actions, "browse").is_empty(), "post-purchase reentry must reuse the cached node offers without a reroll action")
+	_expect(
+		_count_operation(actions, "browse_candidate") == 3,
+		"post-purchase receipt view keeps the three cached cards drawable"
+	)
+	var enabled_after_purchase := 0
+	for post_action in actions:
+		if bool(post_action.get("enabled", false)):
+			enabled_after_purchase += 1
+	_expect(enabled_after_purchase == 0, "a Gold purchase ends the visit: no spring card may stay enabled (enabled=%d)" % enabled_after_purchase)
 	candidate = _find_browse_candidate_excluding(actions, new_pet_id)
-	_expect(not candidate.is_empty(), "cached offers retain another guardian for the cancel fixture")
+	_expect(not candidate.is_empty(), "cached offers retain another guardian for the post-purchase rejection fixture")
 	compare_result = spring.execute_action(
 		str(candidate.get("id", "")),
-		"spring-runtime:compare:2",
+		"spring-runtime:compare:3",
 		"spring-runtime",
 		88051,
 		run_state,
@@ -989,21 +1028,18 @@ func _verify_actual_runtime_and_input_route() -> void:
 		owner,
 		registry
 	)
-	_expect(str(compare_result.get("reason", "")) == "compare_opened", "second candidate must open cancel fixture")
-	_dispatch_key(input_controller, KEY_ESCAPE, owner, registry, module_getter)
-	_expect(not spring.has_pending_browse_compare(), "Tower-active ESC must clear Spring pending compare")
-	_expect(not runtime.is_overflow_choice_active(), "Tower-active ESC must clear runtime overflow gate")
-	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
 	_expect(
-		_count_operation(actions, "browse_candidate") == 3
-		and _find_operation(actions, "browse").is_empty(),
-		"cancelled comparison keeps the same three cached node offers"
+		not bool(compare_result.get("accepted", false))
+		and str(compare_result.get("reason", "")) == "guardian_spring_visit_action_committed",
+		"a second candidate click after purchase must be rejected without opening a comparison"
 	)
+	_expect(not spring.has_pending_browse_compare(), "rejected post-purchase click must leave no pending comparison")
+	_expect(not runtime.is_overflow_choice_active(), "rejected post-purchase click must not touch the runtime overflow gate")
 	_expect(
 		not modal_gate.is_lingpet_overflow_choice_active(module_getter),
 		"next battle gate evaluation must not see a stale comparison"
 	)
-	_expect(flow.input_calls == 0, "Tower flow must not close its node modal before compare cancellation")
+	_expect(flow.input_calls == 0, "Tower flow must not close its node modal through the fixture's own input path")
 	runtime.reset_for_tests()
 	registry.instances.clear()
 	modules.modules.clear()

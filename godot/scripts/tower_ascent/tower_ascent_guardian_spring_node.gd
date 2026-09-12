@@ -199,18 +199,22 @@ func build_actions(
 			_state["browse_offers"] = []
 			_state["browse_view_active"] = false
 			_state["pending_browse_offer"] = {}
+		var purchase_committed := _has_committed_browse_purchase(node_id)
 		if (
 			not browse_offers.is_empty()
 			and bool(_state.get("browse_view_active", false))
 		):
-			return _build_browse_candidate_actions(browse_offers, balances)
-		return [_build_enhance_action(
+			return _close_visit_after_purchase(
+				_build_browse_candidate_actions(browse_offers, balances),
+				purchase_committed
+			)
+		return _close_visit_after_purchase([_build_enhance_action(
 			node_id,
 			map_seed,
 			balances,
 			owner,
 			runtime
-		), _build_browse_action(runtime != null, node_id)]
+		), _build_browse_action(runtime != null, node_id)], purchase_committed)
 	var visit_action_committed := _has_committed_visit_action(node_id)
 	var first_visit_spoiler_gate := _is_spoiler_free_first_visit(run_state)
 	if (
@@ -630,6 +634,7 @@ func _build_prayer_action(
 				{"amount": cost}
 			)
 		),
+		"cost_muhon": cost,
 		"enabled": affordable and not visit_action_committed,
 		"disabled_reason": (
 			"guardian_spring_visit_action_committed"
@@ -682,6 +687,7 @@ func _mask_first_visit_action(source: Dictionary) -> Dictionary:
 	var action := source.duplicate(true)
 	if not FIRST_VISIT_COST_VISIBLE:
 		action["cost_text"] = ""
+		action["cost_muhon"] = 0
 	action["unavailable_reason"] = ""
 	action["first_visit_spoiler_gate"] = true
 	var payload: Dictionary = _dictionary(action.get("payload", {}))
@@ -978,6 +984,7 @@ func _build_enhance_action(
 			TowerAscentNodeModalLocalization.KEY_COST_MUHON,
 			{"amount": cost}
 		),
+		"cost_muhon": cost,
 		"enabled": enabled,
 		"disabled_reason": disabled_reason,
 		"unavailable_reason": unavailable_reason,
@@ -1616,6 +1623,28 @@ func _has_committed_visit_action(node_id: String) -> bool:
 		_operation_count(node_id, OP_PALM) > 0
 		or _operation_count(node_id, OP_PRAYER) > 0
 	)
+
+
+func _has_committed_browse_purchase(node_id: String) -> bool:
+	return _operation_count(node_id, OP_BROWSE_CANDIDATE) > 0
+
+
+# A Gold purchase replaces the active guardian and ends the visit: the flow
+# auto-routes to route aim, and every remaining card must stay unclickable
+# during that hold (and after a save/load lands back on this node).
+func _close_visit_after_purchase(
+	actions: Array[Dictionary],
+	purchase_committed: bool
+) -> Array[Dictionary]:
+	if not purchase_committed:
+		return actions
+	for action in actions:
+		action["enabled"] = false
+		action["disabled_reason"] = "guardian_spring_visit_action_committed"
+		action["unavailable_reason"] = TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_SPRING_VISIT_ACTION_COMPLETED
+		)
+	return actions
 
 
 func _is_chosik_swap_required(owner: Object, registry: Object) -> bool:

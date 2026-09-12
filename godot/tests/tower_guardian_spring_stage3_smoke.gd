@@ -418,6 +418,41 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	)
 	_expect(runtime.replace_calls == 2 and runtime.old_pet_forgotten, "replacement must run once for rollback proof and once for commit while forgetting the old guardian")
 	_expect(not spring.has_pending_browse_compare(), "successful purchase must clear the pending comparison")
+	# A Gold purchase ends the visit: every remaining card (candidate view now,
+	# base enhance/browse view after the cache leaves) must be unclickable.
+	var after_purchase := spring.build_actions("spring-05", 5005, run_state, owner, registry)
+	_expect(after_purchase.size() == 3, "purchase must leave the candidate receipt view drawable")
+	var enabled_after_purchase := 0
+	for action in after_purchase:
+		if bool(action.get("enabled", false)):
+			enabled_after_purchase += 1
+		_expect(
+			str(action.get("disabled_reason", "")) == "guardian_spring_visit_action_committed"
+			and not str(action.get("unavailable_reason", "")).is_empty(),
+			"post-purchase cards must carry the visit-completed reason"
+		)
+	_expect(enabled_after_purchase == 0, "no further spring action may stay enabled after a purchase (enabled=%d)" % enabled_after_purchase)
+	var repeat_result := spring.execute_action(
+		str(after_purchase[1].get("id", "")),
+		"spring-s3:compare-open-2",
+		"spring-05",
+		5005,
+		run_state,
+		resolution_ids,
+		transaction,
+		owner,
+		registry
+	)
+	_expect(
+		not bool(repeat_result.get("accepted", false))
+		and str(repeat_result.get("reason", "")) == "guardian_spring_visit_action_committed",
+		"a second candidate click after purchase must be rejected"
+	)
+	_expect(spring.return_from_browse("spring-05", 5005).get("accepted", false), "browse view must still close after purchase")
+	var base_after_purchase := spring.build_actions("spring-05", 5005, run_state, owner, registry)
+	_expect(base_after_purchase.size() == 2, "base view must rebuild after leaving the candidate view")
+	for action in base_after_purchase:
+		_expect(not bool(action.get("enabled", false)), "enhance/browse must stay disabled after a purchase")
 
 
 func _verify_existing_compare_modal_and_forget_hooks() -> void:
