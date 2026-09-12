@@ -241,11 +241,11 @@ func _destroy_leaf(leaf: Dictionary, position: Vector2) -> void:
 	leaf["active"] = false
 	leaf["regen_timer"] = 0.0
 	var colors := [
-		Color(1.0, 215.0 / 255.0, 100.0 / 255.0),
-		Color(1.0, 240.0 / 255.0, 150.0 / 255.0),
-		Color(1.0, 200.0 / 255.0, 80.0 / 255.0),
-		Color(220.0 / 255.0, 180.0 / 255.0, 60.0 / 255.0),
-		Color(1.0, 1.0, 200.0 / 255.0),
+		Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0),
+		Color(200.0 / 255.0, 250.0 / 255.0, 170.0 / 255.0),
+		Color(110.0 / 255.0, 215.0 / 255.0, 95.0 / 255.0),
+		Color(80.0 / 255.0, 175.0 / 255.0, 70.0 / 255.0),
+		Color(225.0 / 255.0, 1.0, 200.0 / 255.0),
 	]
 	for _i in range(PARTICLE_COUNT):
 		particles.append({
@@ -280,10 +280,10 @@ func _draw_leaf(canvas: CanvasItem, entry: Dictionary) -> void:
 	var axis := Vector2(cos(angle), sin(angle))
 	var perp := Vector2(-axis.y, axis.x)
 
-	# Elliptical golden glow oriented with the leaf (matches Python ArenaLeafShield).
+	# Elliptical green glow oriented with the leaf (shape matches Python ArenaLeafShield; palette re-tinted green by user request).
 	var glow_w: float = sz * 4.0
 	var glow_h: float = sz * 3.0
-	var glow_color := Color(1.0, 215.0 / 255.0, 100.0 / 255.0, (40.0 / 255.0) * alpha_f)
+	var glow_color := Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0, (40.0 / 255.0) * alpha_f)
 	_draw_oriented_ellipse(canvas, position, axis, perp, 0.0, 0.0, glow_w * 0.5, glow_h * 0.5, glow_color, 24)
 
 	var leaf_w: float = max(4.0, sz * 2.5)
@@ -317,25 +317,25 @@ func _draw_leaf_lod(canvas: CanvasItem, entry: Dictionary, severe_lod: bool) -> 
 	var tip: Vector2 = position + axis * leaf_w * 0.46
 	var leaf_type: int = int(leaf.get("type", 0))
 	var base_color := Color(
-		220.0 / 255.0 * depth_factor,
-		178.0 / 255.0 * depth_factor,
-		54.0 / 255.0 * depth_factor,
+		95.0 / 255.0 * depth_factor,
+		188.0 / 255.0 * depth_factor,
+		78.0 / 255.0 * depth_factor,
 		0.86 * alpha_f
 	)
 	var highlight_color := Color(
-		1.0 * depth_factor,
-		235.0 / 255.0 * depth_factor,
-		120.0 / 255.0 * depth_factor,
+		180.0 / 255.0 * depth_factor,
+		240.0 / 255.0 * depth_factor,
+		150.0 / 255.0 * depth_factor,
 		0.72 * alpha_f
 	)
 	var vein_color := Color(
-		125.0 / 255.0 * depth_factor,
-		92.0 / 255.0 * depth_factor,
-		25.0 / 255.0 * depth_factor,
+		35.0 / 255.0 * depth_factor,
+		95.0 / 255.0 * depth_factor,
+		35.0 / 255.0 * depth_factor,
 		0.84 * alpha_f
 	)
 	if not severe_lod and depth > -0.45:
-		var glow_color := Color(1.0, 215.0 / 255.0, 100.0 / 255.0, (24.0 / 255.0) * alpha_f)
+		var glow_color := Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0, (24.0 / 255.0) * alpha_f)
 		_draw_oriented_ellipse(canvas, position, axis, perp, 0.0, 0.0, leaf_w * 0.90, leaf_h * 1.45, glow_color, LOD_GLOW_SEGMENTS)
 
 	var shoulder_x: float = 0.18 if severe_lod else 0.22
@@ -457,21 +457,21 @@ func _draw_leaf_type_0(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		w: float, h: float, depth_factor: float) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_gold := Color(180.0 / 255.0 * depth_factor, 140.0 / 255.0 * depth_factor, 50.0 / 255.0 * depth_factor)
-	var mid_gold := Color(220.0 / 255.0 * depth_factor, 180.0 / 255.0 * depth_factor, 60.0 / 255.0 * depth_factor)
-	var light_gold := Color(255.0 / 255.0 * depth_factor, 215.0 / 255.0 * depth_factor, 80.0 / 255.0 * depth_factor)
-	var highlight := Color(255.0 / 255.0 * depth_factor, 240.0 / 255.0 * depth_factor, 150.0 / 255.0 * depth_factor)
-	var vein_color := Color(150.0 / 255.0 * depth_factor, 110.0 / 255.0 * depth_factor, 30.0 / 255.0 * depth_factor)
+	var base_green := Color(70.0 / 255.0 * depth_factor, 150.0 / 255.0 * depth_factor, 60.0 / 255.0 * depth_factor)
+	var mid_green := Color(95.0 / 255.0 * depth_factor, 190.0 / 255.0 * depth_factor, 80.0 / 255.0 * depth_factor)
+	var light_green := Color(140.0 / 255.0 * depth_factor, 225.0 / 255.0 * depth_factor, 110.0 / 255.0 * depth_factor)
+	var highlight := Color(200.0 / 255.0 * depth_factor, 245.0 / 255.0 * depth_factor, 170.0 / 255.0 * depth_factor)
+	var vein_color := Color(40.0 / 255.0 * depth_factor, 105.0 / 255.0 * depth_factor, 40.0 / 255.0 * depth_factor)
 	var w_third: float = floor(w / 3.0)
 	var w_fifth: float = floor(w / 5.0)
 	var h_half: float = floor(h * 0.5)
 	var h_quarter: float = floor(h * 0.25)
 	var h_three_q: float = floor(h * 0.75)
 	# Outer shadow / main leaf body.
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_gold)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 2.0, 2.0, w - 4.0, h - 4.0, mid_gold)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_green)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 2.0, 2.0, w - 4.0, h - 4.0, mid_green)
 	# Stacked highlight near stem-side upper quadrant.
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w_third, h_half, light_gold)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w_third, h_half, light_green)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 4.0, 3.0, w_fifth, floor(h / 3.0), highlight)
 	# Central spine.
 	_draw_pyg_line(canvas, position, axis, perp, half_w, half_h, w - 2.0, h_half, 3.0, h_half, vein_color, 2.0)
@@ -488,11 +488,11 @@ func _draw_leaf_type_1(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		w: float, h: float, depth_factor: float) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_gold := Color(170.0 / 255.0 * depth_factor, 130.0 / 255.0 * depth_factor, 40.0 / 255.0 * depth_factor)
-	var mid_gold := Color(210.0 / 255.0 * depth_factor, 170.0 / 255.0 * depth_factor, 55.0 / 255.0 * depth_factor)
-	var light_gold := Color(245.0 / 255.0 * depth_factor, 205.0 / 255.0 * depth_factor, 70.0 / 255.0 * depth_factor)
-	var highlight := Color(255.0 / 255.0 * depth_factor, 235.0 / 255.0 * depth_factor, 140.0 / 255.0 * depth_factor)
-	var vein_color := Color(140.0 / 255.0 * depth_factor, 100.0 / 255.0 * depth_factor, 25.0 / 255.0 * depth_factor)
+	var base_green := Color(62.0 / 255.0 * depth_factor, 140.0 / 255.0 * depth_factor, 55.0 / 255.0 * depth_factor)
+	var mid_green := Color(88.0 / 255.0 * depth_factor, 180.0 / 255.0 * depth_factor, 75.0 / 255.0 * depth_factor)
+	var light_green := Color(130.0 / 255.0 * depth_factor, 215.0 / 255.0 * depth_factor, 100.0 / 255.0 * depth_factor)
+	var highlight := Color(190.0 / 255.0 * depth_factor, 240.0 / 255.0 * depth_factor, 160.0 / 255.0 * depth_factor)
+	var vein_color := Color(35.0 / 255.0 * depth_factor, 95.0 / 255.0 * depth_factor, 35.0 / 255.0 * depth_factor)
 	# Lance-shaped outer polygon.
 	var pts := PackedVector2Array([
 		Vector2(w - 2.0, h * 0.5),
@@ -502,17 +502,17 @@ func _draw_leaf_type_1(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		Vector2(w * 0.25, h * 0.75),
 		Vector2(w * 2.0 / 3.0, h * 0.8),
 	])
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_gold)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_green)
 	# Inner polygon (scaled toward center).
 	var inner := PackedVector2Array()
 	inner.resize(pts.size())
 	for i in pts.size():
 		var p: Vector2 = pts[i]
 		inner[i] = Vector2(p.x * 0.9 + w * 0.05, p.y * 0.85 + h * 0.075)
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, inner, mid_gold)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, inner, mid_green)
 	# Highlight stack.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w / 3.0), floor(h * 0.25), floor(w * 0.25), floor(h / 3.0), light_gold)
+		floor(w / 3.0), floor(h * 0.25), floor(w * 0.25), floor(h / 3.0), light_green)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w / 3.0) + 2.0, floor(h * 0.25) + 2.0, floor(w / 6.0), floor(h * 0.2), highlight)
 	# Central spine.
@@ -524,19 +524,19 @@ func _draw_leaf_type_2(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		w: float, h: float, depth_factor: float) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_gold := Color(190.0 / 255.0 * depth_factor, 150.0 / 255.0 * depth_factor, 55.0 / 255.0 * depth_factor)
-	var mid_gold := Color(225.0 / 255.0 * depth_factor, 185.0 / 255.0 * depth_factor, 65.0 / 255.0 * depth_factor)
-	var light_gold := Color(255.0 / 255.0 * depth_factor, 220.0 / 255.0 * depth_factor, 90.0 / 255.0 * depth_factor)
-	var highlight := Color(255.0 / 255.0 * depth_factor, 245.0 / 255.0 * depth_factor, 160.0 / 255.0 * depth_factor)
-	var vein_color := Color(155.0 / 255.0 * depth_factor, 115.0 / 255.0 * depth_factor, 35.0 / 255.0 * depth_factor)
-	var edge_color := Color(130.0 / 255.0 * depth_factor, 95.0 / 255.0 * depth_factor, 25.0 / 255.0 * depth_factor)
+	var base_green := Color(75.0 / 255.0 * depth_factor, 158.0 / 255.0 * depth_factor, 65.0 / 255.0 * depth_factor)
+	var mid_green := Color(100.0 / 255.0 * depth_factor, 196.0 / 255.0 * depth_factor, 85.0 / 255.0 * depth_factor)
+	var light_green := Color(145.0 / 255.0 * depth_factor, 228.0 / 255.0 * depth_factor, 115.0 / 255.0 * depth_factor)
+	var highlight := Color(205.0 / 255.0 * depth_factor, 248.0 / 255.0 * depth_factor, 175.0 / 255.0 * depth_factor)
+	var vein_color := Color(42.0 / 255.0 * depth_factor, 110.0 / 255.0 * depth_factor, 42.0 / 255.0 * depth_factor)
+	var edge_color := Color(30.0 / 255.0 * depth_factor, 88.0 / 255.0 * depth_factor, 32.0 / 255.0 * depth_factor)
 	# Rounded outline.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 0.0, 0.0, w, h, edge_color)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_gold)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w - 6.0, h - 4.0, mid_gold)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_green)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w - 6.0, h - 4.0, mid_green)
 	# Highlights.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w * 0.25), floor(h * 0.2), floor(w / 3.0), floor(h * 0.5), light_gold)
+		floor(w * 0.25), floor(h * 0.2), floor(w / 3.0), floor(h * 0.5), light_green)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w * 0.25) + 2.0, floor(h * 0.2) + 2.0, floor(w * 0.2), floor(h / 3.0), highlight)
 	# Soft veins: arc then central spine.
@@ -550,11 +550,11 @@ func _draw_leaf_type_3(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		w: float, h: float, depth_factor: float) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_gold := Color(175.0 / 255.0 * depth_factor, 135.0 / 255.0 * depth_factor, 45.0 / 255.0 * depth_factor)
-	var mid_gold := Color(215.0 / 255.0 * depth_factor, 175.0 / 255.0 * depth_factor, 60.0 / 255.0 * depth_factor)
-	var light_gold := Color(250.0 / 255.0 * depth_factor, 210.0 / 255.0 * depth_factor, 75.0 / 255.0 * depth_factor)
-	var highlight := Color(255.0 / 255.0 * depth_factor, 238.0 / 255.0 * depth_factor, 145.0 / 255.0 * depth_factor)
-	var vein_color := Color(145.0 / 255.0 * depth_factor, 105.0 / 255.0 * depth_factor, 28.0 / 255.0 * depth_factor)
+	var base_green := Color(66.0 / 255.0 * depth_factor, 145.0 / 255.0 * depth_factor, 58.0 / 255.0 * depth_factor)
+	var mid_green := Color(92.0 / 255.0 * depth_factor, 185.0 / 255.0 * depth_factor, 78.0 / 255.0 * depth_factor)
+	var light_green := Color(135.0 / 255.0 * depth_factor, 220.0 / 255.0 * depth_factor, 105.0 / 255.0 * depth_factor)
+	var highlight := Color(195.0 / 255.0 * depth_factor, 242.0 / 255.0 * depth_factor, 165.0 / 255.0 * depth_factor)
+	var vein_color := Color(38.0 / 255.0 * depth_factor, 100.0 / 255.0 * depth_factor, 38.0 / 255.0 * depth_factor)
 	# Serrated outer polygon (matches ArenaLeafShield._draw_leaf_type_3 sweep).
 	var pts := PackedVector2Array()
 	var num_teeth := 6
@@ -576,12 +576,12 @@ func _draw_leaf_type_3(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 			y = base_y + curve + y_offset
 		y = clamp(y, 1.0, h - 1.0)
 		pts.append(Vector2(x, y))
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_gold)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_green)
 	# Inner highlight stack.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w / 6.0), floor(h * 0.25), floor(w * 2.0 / 3.0), floor(h * 0.5), mid_gold)
+		floor(w / 6.0), floor(h * 0.25), floor(w * 2.0 / 3.0), floor(h * 0.5), mid_green)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w * 0.25), floor(h * 0.25), floor(w / 3.0), floor(h / 3.0), light_gold)
+		floor(w * 0.25), floor(h * 0.25), floor(w / 3.0), floor(h / 3.0), light_green)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w * 0.25) + 3.0, floor(h * 0.25) + 2.0, floor(w * 0.2), floor(h * 0.2), highlight)
 	# Central spine.
@@ -608,7 +608,7 @@ func _draw_particles(canvas: CanvasItem, shake_offset: Vector2, effect_lod_scale
 		if ratio <= 0.0:
 			continue
 		var pos: Vector2 = _get_vector2(particle.get("position", Vector2.ZERO), Vector2.ZERO) + shake_offset
-		var color: Color = particle.get("color", Color(1.0, 220.0 / 255.0, 100.0 / 255.0))
+		var color: Color = particle.get("color", Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0))
 		var radius: float = max(1.0, life / 8.0)
 		canvas.draw_circle(pos, radius, Color(color.r, color.g, color.b, 0.86 * ratio))
 

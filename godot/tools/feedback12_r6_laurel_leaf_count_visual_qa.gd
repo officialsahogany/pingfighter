@@ -95,7 +95,7 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	var original_max_fps := Engine.max_fps
-	var gold_pixel_counts: Array[int] = []
+	var leaf_pixel_counts: Array[int] = []
 	for case_value in CAPTURE_CASES:
 		var case_data: Dictionary = case_value
 		Engine.max_fps = int(case_data.get("max_fps", 0))
@@ -123,20 +123,20 @@ func _run() -> void:
 			viewport.queue_free()
 			quit(1)
 			return
-		gold_pixel_counts.append(_count_gold_pixels(image))
+		leaf_pixel_counts.append(_count_leaf_pixels(image))
 	Engine.max_fps = original_max_fps
 	if (
-		gold_pixel_counts.size() != 5
-		or gold_pixel_counts[1] <= gold_pixel_counts[0] * 1.35
-		or gold_pixel_counts[2] <= gold_pixel_counts[1] * 1.18
-		or gold_pixel_counts[3] <= 0
-		or gold_pixel_counts[4] <= 0
+		leaf_pixel_counts.size() != 5
+		or leaf_pixel_counts[1] <= leaf_pixel_counts[0] * 1.35
+		or leaf_pixel_counts[2] <= leaf_pixel_counts[1] * 1.18
+		or leaf_pixel_counts[3] <= 0
+		or leaf_pixel_counts[4] <= 0
 	):
-		push_error("Laurel 1/2/3 presentation did not produce increasing leaf silhouettes: %s" % str(gold_pixel_counts))
+		push_error("Laurel 1/2/3 presentation did not produce increasing leaf silhouettes: %s" % str(leaf_pixel_counts))
 		viewport.queue_free()
 		quit(1)
 		return
-	print("feedback12_r6_laurel_leaf_count_visual_qa: gold_pixels=%s" % str(gold_pixel_counts))
+	print("feedback12_r6_laurel_leaf_count_visual_qa: leaf_pixels=%s" % str(leaf_pixel_counts))
 	print("feedback12_r6_laurel_leaf_count_visual_qa: lod=static_hud/high_refresh")
 	print("feedback12_r6_laurel_leaf_count_visual_qa: captures=5")
 	print("feedback12_r6_laurel_leaf_count_visual_qa: output_dir=%s" % output_dir)
@@ -165,16 +165,15 @@ func _capture_case(
 	return image
 
 
-func _count_gold_pixels(image: Image) -> int:
+func _count_leaf_pixels(image: Image) -> int:
 	var count := 0
 	for y in range(int(SHIELD_CENTER.y - 95.0), int(SHIELD_CENTER.y + 95.0) + 1):
 		for x in range(int(SHIELD_CENTER.x - 245.0), int(SHIELD_CENTER.x + 245.0) + 1):
 			var color := image.get_pixel(x, y)
 			if (
-				color.r >= 0.24
-				and color.g >= 0.16
-				and color.r >= color.b * 1.45
-				and color.g >= color.b * 1.18
+				color.g >= 0.30
+				and color.g >= color.r * 1.25
+				and color.g >= color.b * 1.45
 			):
 				count += 1
 	return count
