@@ -536,7 +536,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(int(travel_entry.get("steps", 0)) >= 29 and int(travel_entry.get("steps", 0)) <= 31, "dig must last the intended 30-frame window")
 	var emerge_entry: Dictionary = _advance_until_tunnel_phase(state, "emerge", context, deps, 66)
 	_expect(bool(emerge_entry.get("reached", false)), "Tunnel Raid phase order must advance travel -> emerge")
-	_expect(int(emerge_entry.get("steps", 0)) >= 59 and int(emerge_entry.get("steps", 0)) <= 61, "underground travel must last the intended 60-frame window (50% longer approach)")
+	_expect(int(emerge_entry.get("steps", 0)) >= 45 and int(emerge_entry.get("steps", 0)) <= 47, "underground travel must last the intended 46-frame window (60 frames at +30% approach speed)")
 	_expect(state.molewang_state.tunnel_mounds.size() == 10, "underground travel must publish exactly ten sequential mound pulses")
 	_expect(audio.spike_spawns == 10, "each of the ten mound pulses must route the established odinspirit cue")
 	_expect(int(state.molewang_state.rng.state) == gameplay_rng_state_before, "tunnel presentation must not advance the authoritative gameplay RNG")
@@ -588,7 +588,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	var idle_entry: Dictionary = _advance_until_tunnel_phase(state, "idle", context, deps, 72)
 	_expect(bool(idle_entry.get("reached", false)), "Tunnel Raid must complete return -> idle")
 	var return_steps := 1 + int(idle_entry.get("steps", 0))
-	_expect(return_steps >= 59 and return_steps <= 61, "return must complete in the tuned 60-frame window (half speed)")
+	_expect(return_steps >= 49 and return_steps <= 51, "return must complete in the tuned 50-frame window (60 frames at +20% return speed)")
 	_expect(not bool(idle_entry.get("result", {}).get("stage2_molewang_tunnel_boss_collision_blocked", true)), "natural completion must clear the boss-body collision block")
 	var completed_result: Dictionary = idle_entry.get("result", {})
 	_expect(not state.molewang_state.tunnel_active and state.molewang_state.tunnel_phase == "idle", "Tunnel Raid must complete emerge -> return -> idle")
@@ -680,7 +680,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	# contract below; the sibling leg must not contaminate later fixtures.
 	_prepare_tunnel_context(context)
 	print("[MolewangTunnelHitTrigger] no_hit_updates_sec=10 ready_hit_success=true priority=tunnel_over_claw next_hit_claw=true target_lock=hit_moment")
-	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=60 travel_frames=60 emerge_frames=30 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=false")
+	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=50 travel_frames=46 emerge_frames=30 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=false")
 
 
 func _verify_tunnel_hit_immunity_legs(
