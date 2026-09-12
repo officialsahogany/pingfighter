@@ -20,6 +20,8 @@ func _init() -> void:
 	_verify_modal_overlay_lod_helpers()
 	_verify_playfield_visibility_helpers()
 	_verify_draw_paths_use_render_caps()
+	_verify_skill_warning_delegation_owners()
+	_verify_texture_prewarm_owner()
 
 	if _failures.is_empty():
 		print("stage2_pillar_render_budget_smoke: ok")
@@ -195,9 +197,9 @@ func _verify_draw_paths_use_render_caps() -> void:
 		"Stage 2 overlay draw should pass the leaf severe render cap"
 	)
 	_expect(
-		background_source.find("skill_warning_state.trigger") >= 0
+		background_source.find("skill_warning_state.trigger") < 0
 			and background_source.find("func _trigger_skill_warning") < 0,
-		"Stage 2 background should trigger delegated skill-warning state directly"
+		"Stage 2 background should not re-own skill-warning triggers next to the coordinator owners (c2cc477a6 split)"
 	)
 	_expect(
 		background_source.find("Stage2RenderBudgetHelper.get_playfield_quality_scale") >= 0
@@ -389,15 +391,15 @@ func _verify_draw_paths_use_render_caps() -> void:
 		"Stage 2 obstacle draw should cap water-splash rendering with severe LOD"
 	)
 	_expect(
-		_function_body(background_source, "func _prewarm_texture_step").find("ProjectResourceLoader.prewarm_texture_threaded_step") >= 0
-			and _function_body(background_source, "func _load_texture_step").find("ProjectResourceLoader.load_texture") >= 0
+		background_source.find("func _prewarm_texture_step") < 0
+			and background_source.find("func _load_texture_step") < 0
 			and background_source.find("func _load_base_texture") < 0
 			and background_source.find("func _load_tree_texture") < 0
 			and background_source.find("func _load_game_frame_texture") < 0
 			and background_source.find("func _load_leaf_texture") < 0
 			and background_source.find("func _load_rock_texture") < 0
 			and background_source.find("func _load_rock_debris_texture") < 0,
-		"Stage 2 texture prewarm should load staged texture chunks directly without one-line pass-through wrappers"
+		"Stage 2 background should not keep a second texture prewarm chain next to the asset-state owner (c2cc477a6 split)"
 	)
 	_expect(
 		_function_body(background_source, "func draw_playfield_obstacles").find("quake_wave_visual_state_builder.build_state") >= 0
@@ -498,6 +500,102 @@ func _verify_draw_paths_use_render_caps() -> void:
 		_function_body(obstacle_source, "func draw_starpoint_particles").find("_recent_start(starpoint_particles, render_limit)") >= 0,
 		"Stage 2 obstacle renderer should cap starpoint rendering"
 	)
+
+
+# The May refactor made the background trigger the shared skill-warning state
+# directly for quake / rage / water charge / water cancel. c2cc477a6 moved those
+# four call sites (plus rage_wall, water_fire, fragment) into tracked coordinator
+# owners that the background configures with the same state object. The contract
+# is unchanged: one direct `skill_warning_state.trigger` per kind at its owner,
+# no pass-through wrapper in the background, and every kind still reachable
+# through the background's public API.
+func _verify_skill_warning_delegation_owners() -> void:
+	var background_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var quake_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_quake_coordinator.gd")
+	var rage_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_boss_rage_coordinator.gd")
+	var water_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd")
+	var impact_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_impact_coordinator.gd")
+	_expect(quake_source != "" and rage_source != "" and water_source != "" and impact_source != "", "Stage 2 skill-warning coordinator sources should be readable")
+	var configure_body := _function_body(background_source, "func _init")
+	_expect(
+		configure_body.count("skill_warning_state,") >= 3,
+		"Stage 2 background _init should hand the shared skill_warning_state to the water-cannon, rage, and quake coordinators"
+	)
+	_expect(
+		_function_body(quake_source, "func activate").find("skill_warning_state.trigger(\"quake\"") >= 0,
+		"Stage 2 quake coordinator activate should trigger the quake warning directly"
+	)
+	_expect(
+		_function_body(rage_source, "func start").find("_trigger_warning(\"rage\"") >= 0
+			and _function_body(rage_source, "func _trigger_warning").find("skill_warning_state.trigger(kind, text, duration_sec)") >= 0,
+		"Stage 2 rage coordinator start should trigger the rage warning through its guarded owner call"
+	)
+	_expect(
+		_function_body(water_source, "func activate").find("_trigger_warning(\"water_charge\"") >= 0
+			and _function_body(water_source, "func interrupt_charge_on_boss_hit").find("_trigger_warning(\"water_cancel\"") >= 0
+			and _function_body(water_source, "func _trigger_warning").find("skill_warning_state.trigger(kind, text, duration)") >= 0,
+		"Stage 2 water-cannon coordinator should trigger charge / cancel warnings through its guarded owner call"
+	)
+	_expect(
+		impact_source.find("skill_warning_state.trigger(\"fragment\"") >= 0,
+		"Stage 2 water-cannon impact coordinator should keep the fragment warning"
+	)
+
+	var background := Stage2PillarBackground.new()
+	_expect(not background.skill_warning_state.is_active(), "Stage 2 skill warning should start inactive")
+	_expect(background.activate_quake(Stage2PillarBackground.QUAKE_DURATION_SEC, 4, true, false, {}), "Stage 2 quake activation should succeed through the background API")
+	_expect(str(background.get_skill_warning_snapshot().get("kind", "")) == "quake", "Stage 2 quake activation should reach the shared warning state with kind=quake")
+	_expect(background.activate_water_cannon({}, {}), "Stage 2 water cannon should arm against the freshly spawned quake rocks")
+	_expect(str(background.get_skill_warning_snapshot().get("kind", "")) == "water_charge", "Stage 2 water cannon charge should reach the shared warning state with kind=water_charge")
+	_expect(background.interrupt_water_cannon_charge_on_boss_hit(), "Stage 2 boss hit during charge should cancel the water cannon")
+	_expect(str(background.get_skill_warning_snapshot().get("kind", "")) == "water_cancel", "Stage 2 water cannon cancel should reach the shared warning state with kind=water_cancel")
+	background.boss_rage_state.pending = true
+	_expect(background.start_boss_rage_animation({}), "Stage 2 pending rage should start through the background API")
+	_expect(str(background.get_skill_warning_snapshot().get("kind", "")) == "rage", "Stage 2 rage start should reach the shared warning state with kind=rage")
+	_expect(background.skill_warning_state.is_active(), "Stage 2 delegated warning should leave the shared state active for the banner draw")
+
+
+# Staged texture prewarm (threaded chunk per step, sync fallback loader) moved
+# from the background into stage2_pillar_asset_state.gd in c2cc477a6. The
+# background must drive that owner, not keep a parallel chain.
+func _verify_texture_prewarm_owner() -> void:
+	var background_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var asset_state_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_asset_state.gd")
+	_expect(asset_state_source != "", "Stage 2 pillar asset state source should be readable")
+	_expect(
+		_function_body(asset_state_source, "func _prewarm_texture_step").find("ProjectResourceLoader.prewarm_texture_threaded_step") >= 0
+			and _function_body(asset_state_source, "func _load_texture_step").find("ProjectResourceLoader.load_texture") >= 0
+			and asset_state_source.find("func _load_base_texture") < 0
+			and asset_state_source.find("func _load_tree_texture") < 0
+			and asset_state_source.find("func _load_game_frame_texture") < 0
+			and asset_state_source.find("func _load_leaf_texture") < 0
+			and asset_state_source.find("func _load_rock_texture") < 0
+			and asset_state_source.find("func _load_rock_debris_texture") < 0,
+		"Stage 2 asset-state prewarm should load staged texture chunks directly without one-line pass-through wrappers"
+	)
+	_expect(
+		_function_body(asset_state_source, "func prewarm_assets_step").find("_prewarm_texture_step(") >= 0
+			and _function_body(asset_state_source, "func ensure_textures").find("_load_texture_step(") >= 0,
+		"Stage 2 asset-state should step the threaded prewarm chain and fall back to the sync loader"
+	)
+	_expect(
+		_function_body(background_source, "func prewarm_assets_step").find("asset_state.prewarm_assets_step()") >= 0
+			and _function_body(background_source, "func draw(").find("asset_state.ensure_textures()") >= 0,
+		"Stage 2 background should drive the asset-state prewarm owner instead of loading textures itself"
+	)
+	var background := Stage2PillarBackground.new()
+	_expect(background.base_texture == null, "Stage 2 background construction must not sync-load textures")
+	# Threaded texture chunks need wall time, not step count: ~1.4k polls /
+	# ~250 ms on a warm cache. Bound by time so a stalled loader still fails.
+	var prewarm_started_msec := Time.get_ticks_msec()
+	var prewarm_done := false
+	while Time.get_ticks_msec() - prewarm_started_msec < 15000:
+		if background.prewarm_assets_step():
+			prewarm_done = true
+			break
+		OS.delay_msec(1)
+	_expect(prewarm_done, "Stage 2 staged prewarm should finish within a bounded wall-time budget")
+	_expect(background.texture_loaded and background.base_texture != null and background.rock_debris_texture != null, "Stage 2 staged prewarm should leave every pillar texture resident through the asset-state owner")
 
 
 func _function_body(source: String, signature: String) -> String:
