@@ -1,0 +1,35 @@
+Observed wrapper exit: 0
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 2
+Per-test timeout: 120s
+
+==> res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+DC1 rewards owned=false
+DC1 training owned=false
+DC1 nodes owned=false
+DC1 rewards owned=true
+DC1 training owned=true
+DC1 nodes owned=true
+DC1 checks=176 failures=0
+perk_fusion_dual_catalyst_muhon_cost_smoke: ok
+
+==> res://tests/tower_ascent_scripted_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_du
+plicate_red=1 retired_history_drop=1
+tower_scripted_event_second_descriptor: descriptors=2 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_sta
+te_fields=1 reentry_history_fields=1 dummy_source_mentions=0
+tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 conditio
+n_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixtu
+re_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate
+_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7
+tower_ascent_scripted_event_checks: 158
+tower_ascent_scripted_event_smoke: ok
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.

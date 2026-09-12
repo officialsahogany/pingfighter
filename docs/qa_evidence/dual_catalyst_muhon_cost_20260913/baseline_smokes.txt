@@ -1,0 +1,81 @@
+Observed wrapper exit: 1
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 4
+Per-test timeout: 120s
+
+==> res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+DOWSING_GRID_10000 Lv0 count=5714/2857/1429 rare=1500/2500/10000
+DOWSING_GRID_10000 Lv1 count=5114/3257/1629 rare=2000/3000/10000
+DOWSING_GRID_10000 Lv2 count=4514/3657/1829 rare=2500/3500/10000
+DOWSING_GRID_10000 Lv3 count=3914/4057/2029 rare=3000/4000/10000
+ERROR: Korean detail must disclose both overflow caps
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd:53)
+
+FAILED: res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd
+  res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd failed with exit code 1
+
+==> res://tests/perk_fusion_byproduct_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: live contextual pool should contain all fourteen wired byproducts
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:89)
+ERROR: two owned ids plus contextual limit-break exclusion should leave eleven choices
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:89)
+ERROR: flag OFF should exclude only the inert meridian expansion reward
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:89)
+
+FAILED: res://tests/perk_fusion_byproduct_catalog_smoke.gd
+  res://tests/perk_fusion_byproduct_catalog_smoke.gd failed with exit code 1
+
+==> res://tests/tower_reward_pick_upgrade_rework_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+ERROR: all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+ERROR: refreshing away an offered Vision must retain the original boss burn identity until Continue
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+
+FAILED: res://tests/tower_reward_pick_upgrade_rework_smoke.gd
+  res://tests/tower_reward_pick_upgrade_rework_smoke.gd failed with exit code 1
+
+==> res://tests/treasure_map_fusion_cost_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: Korean detail must explain fixed-zero max rank
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+
+FAILED: res://tests/treasure_map_fusion_cost_smoke.gd
+  res://tests/treasure_map_fusion_cost_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=4 TOTAL=4
+Failed smoke tests:
+  - res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd: res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd fail
+ed with exit code 1
+  - res://tests/perk_fusion_byproduct_catalog_smoke.gd: res://tests/perk_fusion_byproduct_catalog_smoke.gd failed with
+exit code 1
+  - res://tests/tower_reward_pick_upgrade_rework_smoke.gd: res://tests/tower_reward_pick_upgrade_rework_smoke.gd failed
+ with exit code 1
+  - res://tests/treasure_map_fusion_cost_smoke.gd: res://tests/treasure_map_fusion_cost_smoke.gd failed with exit code
+1

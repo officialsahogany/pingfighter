@@ -1,0 +1,23 @@
+Command: rg -n cost_muhon godot/scripts -g *.gd
+Exit: 0
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8273:	var campfire_cost_muhon := int(action.get("cost_muhon", 0))
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8274:	if campfire_cost_muhon > 0:
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8278:			campfire_cost_muhon,
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8345:	var cost_muhon := int(action.get("cost_muhon", 0))
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8349:			font, cost_muhon, maxi(9, int(round(14.0 * content_scale))), 9,
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8352:		if cost_muhon > 0
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8359:		MuhonCostGlyph.measure(font, cost_muhon, cost_size).x
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8360:		if cost_muhon > 0
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8376:	if cost_muhon > 0:
+godot/scripts\tower_ascent\tower_ascent_flow_renderer.gd:8379:			canvas, font, cost_muhon,
+godot/scripts\tower_ascent\tower_ascent_flow_economy_progress.gd:1238:		"cost_muhon": cost,
+godot/scripts\tower_ascent\tower_ascent_fallen_monk_node.gd:470:		"cost_muhon": cost,
+godot/scripts\tower_ascent\tower_ascent_node_modal_state.gd:2620:		"cost_muhon": maxi(0, int(source.get("cost_muhon", 0))),
+godot/scripts\tower_ascent\tower_ascent_guardian_spring_node.gd:645:		"cost_muhon": cost,
+godot/scripts\tower_ascent\tower_ascent_guardian_spring_node.gd:699:		action["cost_muhon"] = 0
+godot/scripts\tower_ascent\tower_ascent_guardian_spring_node.gd:998:		"cost_muhon": cost,
+godot/scripts\tower_ascent\tower_ascent_scripted_event_node.gd:580:		"cost_muhon": maxi(0, int(cost.get("muhon", 0))),
+godot/scripts\hud\muhon_cost_glyph.gd:8:# `cost_muhon`; renderers route through here only when that number is > 0.
+godot/scripts\hud\runtime_perk_overlay_renderer.gd:8960:	var cost_muhon := int(action.get("cost_muhon", 0))
+godot/scripts\hud\runtime_perk_overlay_renderer.gd:8961:	if cost_muhon > 0:
+godot/scripts\hud\runtime_perk_overlay_renderer.gd:8965:			cost_muhon,

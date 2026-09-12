@@ -1,0 +1,14 @@
+Observed wrapper exit: 0
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 1
+Per-test timeout: 120s
+
+==> res://tests/treasure_map_fusion_cost_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+treasure_map_fusion_cost_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

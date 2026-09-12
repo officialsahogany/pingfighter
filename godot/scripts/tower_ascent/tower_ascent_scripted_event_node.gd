@@ -565,7 +565,7 @@ func _build_action(
 			"message": TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_STATUS_DISABLED),
 		}
 	var cost := _get_effective_cost(_dictionary(option.get("cost", {})), economy_owner)
-	if run_state != null and bool(condition_result.get("enabled", true)):
+	if cost.has("muhon") and run_state != null and bool(condition_result.get("enabled", true)):
 		var affordability: Dictionary = run_state.call("can_afford", cost)
 		if not bool(affordability.get("accepted", false)):
 			condition_result = {"enabled": false, "reason": str(affordability.get("reason", "")), "message": ""}

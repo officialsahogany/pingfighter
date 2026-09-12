@@ -1,0 +1,388 @@
+Observed wrapper exit: 1
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 16
+Per-test timeout: 120s
+
+==> res://tests/perk_fusion_state_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+perk_fusion_state_smoke: ok
+
+==> res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+DOWSING_GRID_10000 Lv0 count=5714/2857/1429 rare=1500/2500/10000
+DOWSING_GRID_10000 Lv1 count=5114/3257/1629 rare=2000/3000/10000
+DOWSING_GRID_10000 Lv2 count=4514/3657/1829 rare=2500/3500/10000
+DOWSING_GRID_10000 Lv3 count=3914/4057/2029 rare=3000/4000/10000
+ERROR: Korean detail must disclose both overflow caps
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd:53)
+
+FAILED: res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd
+  res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd failed with exit code 1
+
+==> res://tests/runtime_perk_fusion_modal_integration_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+perk_fusion_k4_production_pointer_seal: input=RuntimePerkState.handle_input flow_snapshot=1 outer_canvas=RuntimePerkOve
+rlayRenderer pointer_hover_out=1 pointer_press_release=1 keyboard_focus=1 gamepad_focus=1 premium_buttons=4 static_lod=
+visible removed_route_red=1
+perk_fusion_k6_production_hover_seal: input=RuntimePerkState.handle_input outer_canvas=RuntimePerkOverlayRenderer medal
+lions=5 tooltips=5 hover_out=1 no_click_commit=1 non_confirm=1 static_lod=visible removed_hover_red=1
+runtime_perk_fusion_modal_integration_smoke: ok
+
+==> res://tests/perk_fusion_byproduct_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: live contextual pool should contain all fourteen wired byproducts
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:90)
+ERROR: two owned ids plus contextual limit-break exclusion should leave eleven choices
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:90)
+ERROR: flag OFF should exclude only the inert meridian expansion reward
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/perk_fusion_byproduct_catalog_smoke.gd:90)
+
+FAILED: res://tests/perk_fusion_byproduct_catalog_smoke.gd
+  res://tests/perk_fusion_byproduct_catalog_smoke.gd failed with exit code 1
+
+==> res://tests/tower_ascent_taiji_elder_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_ind
+ependent=1 ko_copy=6 card_labels=2x7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 r
+esult_dialogue=2 result_no_auto=2 result_click_route=2 result_persist=1 fresh_runtime_restore=1 fresh_owner_raw_project
+ion=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 p
+ointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1
+tower_ascent_taiji_elder_node_smoke: ok
+
+==> res://tests/tower_reward_runtime_mutations_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_elder_atomic_exchange_seal: target_pool_sorted=1 unlocked=1 compatible=1 source_whole=1 target_lv1=1 grant_
+rejection_precommit=1 postcondition_precommit=1 partial_commit_rollback=1 fusion_hidden_rejected=1 source_character_rej
+ected=1 acquisition_only_rejected=1 training_migrated_rejected=1 slot_expansion_rejected=1 owner_raw_sync_success_once=
+1 failure_owner_raw_sync=0 dash_whole=1 dash_resync=1 dash_owner_raw_sync_once=1 dash_mythic_refresh_once=1 dash_reject
+ion_side_effects=0 cinematic_started=0 angel_acquisition_unchanged=1 angel_next_stage_active=1 mythic_refresh_success_o
+nce=1 failure_external_side_effects=0 unlock_byte_exact=1 fusion_byte_exact=1
+tower_reward_runtime_mutations_smoke: ok
+
+==> res://tests/tower_combat_checkpoint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_EXIT mode=write pid=4132 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_8496_1043408/project/s5_write_8496.l
+og
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=write pid=4132 private=C:/Users/woduq/AppData/Roaming/tower_s5_8496_1043408
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=160292
+TOWER_COMBAT_DURABLE sequence=1 generation=2 capture_usec=32423 score_to_release_usec=2708592 gate_added_wait_usec=0 re
+sult=1
+S5_TIMING natural_hold_usec=1750000 wall_usec=2804351 additional_wait_usec=1054351 main_score_poll_coordinator_usec=678
+60 performance_accepted=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=2 dirty=true
+TOWER_SAVE_DURABLE request=2 generation=3 worker_usec=251833
+TOWER_COMBAT_DURABLE sequence=2 generation=3 capture_usec=27512 score_to_release_usec=733190 gate_added_wait_usec=29996
+6 result=1
+TOWER_SAVE_DURABLE request=3 generation=4 worker_usec=458773
+TOWER_COMBAT_DURABLE sequence=3 generation=4 capture_usec=26039 score_to_release_usec=903358 gate_added_wait_usec=47101
+5 result=1
+S5_DISK_WRITE score=0:3 generation=4 pid=4132 ember=6
+TOWER_SAVE_DURABLE request=4 generation=5 worker_usec=458435
+TOWER_COMBAT_DURABLE sequence=4 generation=5 capture_usec=31341 score_to_release_usec=917410 gate_added_wait_usec=0 res
+ult=2
+TOWER_SAVE_DURABLE request=5 generation=6 worker_usec=462421
+TOWER_COMBAT_DURABLE sequence=5 generation=6 capture_usec=31554 score_to_release_usec=946086 gate_added_wait_usec=0 res
+ult=2
+TOWER_SAVE_DURABLE request=6 generation=7 worker_usec=433078
+TOWER_COMBAT_DURABLE sequence=1 generation=7 capture_usec=23580 score_to_release_usec=557550 gate_added_wait_usec=0 res
+ult=1
+TOWER_SAVE_DURABLE request=7 generation=8 worker_usec=299426
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_capture_deleted budget_usec=10000000 dirty=true
+S5_DEFER_LIFETIME node+stage+score+reset+graceful_drain+delete_barrier checked
+S5_CHILD_CHECKS mode=write assertions=163 failures=[] ember= reverse=
+S5_CHILD_DONE mode=write failures=0
+
+S5_CHILD_EXIT mode=read pid=12404 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_8496_1043408/project/s5_read_8496.lo
+g
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=read pid=12404 private=C:/Users/woduq/AppData/Roaming/tower_s5_8496_1043408
+S5_DISK_READ iteration=0 score=0:3 ember=6 sequence=3
+S5_DISK_READ iteration=1 score=0:3 ember=6 sequence=3
+TOWER_SAVE_DURABLE request=1 generation=7 worker_usec=260700
+TOWER_COMBAT_DURABLE sequence=4 generation=7 capture_usec=36409 score_to_release_usec=740564 gate_added_wait_usec=0 res
+ult=1
+S5_CHILD_CHECKS mode=read assertions=164 failures=[] ember= reverse=
+S5_CHILD_DONE mode=read failures=0
+
+S5_CHILD_EXIT mode=wait pid=14828 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_8496_1043408/project/s5_wait_8496.lo
+g
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=wait pid=14828 private=C:/Users/woduq/AppData/Roaming/tower_s5_8496_1043408
+S5_WAIT_INPUT stars=1 spawn_starts=1 dispatches=5
+TOWER_SAVE_DURABLE request=1 generation=8 worker_usec=271647
+TOWER_COMBAT_DURABLE sequence=4 generation=8 capture_usec=33010 score_to_release_usec=711592 gate_added_wait_usec=0 res
+ult=1
+TOWER_COMBAT_SAVE_FAILED sequence=5 reason=writing budget_usec=10000000 dirty=true
+S5_WAIT_TIMEOUT elapsed_usec=10018974 worker_held=true
+TOWER_SAVE_DURABLE request=2 generation=9 worker_usec=10333708
+TOWER_COMBAT_DURABLE sequence=5 generation=9 capture_usec=30186 score_to_release_usec=10812755 gate_added_wait_usec=437
+772 result=1
+TOWER_COMBAT_SAVE_FAILED sequence=6 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_COMBAT_CONTINUE_UNSAVED sequence=6 dirty=true durable=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=9 dirty=true
+TOWER_SAVE_DURABLE request=3 generation=10 worker_usec=373269
+WARNING: Unknown gameplay module key: stage8_minotaur_state
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_spec (res://scripts/resources/gameplay_module_registry.gd:98)
+       [1] get_cached_instance (res://scripts/resources/gameplay_module_registry.gd:64)
+       [2] get_cached_instance (res://tests/support/tower_combat_checkpoint_fixture.gd:41)
+       [3] resolve (res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd:128)
+       [4] advance_capture (res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd:172)
+       [5] capture (res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd:144)
+       [6] _missing_and_stage8 (res://tests/support/tower_combat_wait_fixture.gd:234)
+       [7] run (res://tests/support/tower_combat_wait_fixture.gd:97)
+       [8] _skip (res://tests/support/tower_combat_wait_fixture.gd:224)
+       [9] _drain (res://tests/support/tower_combat_wait_fixture.gd:304)
+TOWER_COMBAT_INCOMPLETE owner=stage8_minotaur_state
+S5_STAGE8 capture_complete=false registry_present=false fields={ "stage8_minotaur_state": "boss_special_gauge awakened
+_has_score_round_generation _last_score_round_generation _awakening_trigger_armed _awakening_intro_pending _awakening_i
+ntro_done _rng" }
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_capture_boundary_changed budget_usec=10000000 dirty=true
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_durable_base_missing budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=4 generation=11 worker_usec=370416
+TOWER_COMBAT_DURABLE sequence=1 generation=11 capture_usec=32757 score_to_release_usec=889484 gate_added_wait_usec=0 re
+sult=1
+S5_EVENT_CHECKPOINT accepted=false reason=event_combat_checkpoint_out_of_scope
+TOWER_COMBAT_SAVE_FAILED sequence=2 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=5 generation=12 worker_usec=366663
+S5_FAILURE_LIFECYCLE exit=retry paused_msec=170 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=3 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=6 generation=13 worker_usec=363524
+S5_FAILURE_LIFECYCLE exit=continue paused_msec=205 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=4 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=7 generation=14 worker_usec=365416
+S5_FAILURE_LIFECYCLE exit=durable paused_msec=219 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=5 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=8 generation=15 worker_usec=364422
+S5_FAILURE_LIFECYCLE exit=underlying_first paused_msec=218 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=6 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=9 generation=16 worker_usec=359982
+S5_FAILURE_LIFECYCLE exit=failure_first paused_msec=216 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=7 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=10 generation=17 worker_usec=357323
+S5_FAILURE_LIFECYCLE exit=teardown paused_msec=201 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+S5_FAILURE_LIFECYCLE exit=reset paused_msec=208 audio_stops=1
+S5_WAIT_DONE reverse= captures=[] performance_accepted=false
+S5_CHILD_CHECKS mode=wait assertions=181 failures=[] ember= reverse=
+S5_CHILD_DONE mode=wait failures=0
+
+S5_COMBAT_SUPERVISOR assertions=16 failures=[] ember= reverse=
+tower_combat_checkpoint_smoke: ok
+
+==> res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback19_cd2_rare_ascension_icon_wiring_smoke: frame_advancement=ok cadence_msec=250
+feedback19_cd2_rare_ascension_icon_wiring_smoke: static_lod=48+144fps frame0 tab_redraw=0
+feedback19_cd2_rare_ascension_icon_wiring_smoke: consumers=reward+fusion+tab+battle+result
+feedback19_cd2_rare_ascension_icon_wiring_smoke: ok
+
+==> res://tests/tower_reward_pick_upgrade_rework_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+ERROR: all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+ERROR: refreshing away an offered Vision must retain the original boss burn identity until Continue
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_upgrade_rework_smoke.gd:245)
+
+FAILED: res://tests/tower_reward_pick_upgrade_rework_smoke.gd
+  res://tests/tower_reward_pick_upgrade_rework_smoke.gd failed with exit code 1
+
+==> res://tests/tower_ascent_training_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_training_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_training_node_smoke.gd:851)
+       [5] _init (res://tests/tower_ascent_training_node_smoke.gd:214)
+
+==> res://tests/tower_training_timing_judgment_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_training_timing_judgment_smoke: ok
+
+==> res://tests/tower_ascent_guardian_spring_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_guardian_spring_node_smoke: M1_CUTIN_ROUTE_LOCK_NORMAL_SKIP_OK
+tower_ascent_guardian_spring_node_smoke: M1_RESTORED_ROUTE_TICK_LOCK_OK
+tower_ascent_guardian_spring_node_smoke: forced_cleanup_count=0 rng_parity=true
+tower_ascent_guardian_spring_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_guardian_spring_node_smoke.gd:980)
+       [5] _initialize (res://tests/tower_ascent_guardian_spring_node_smoke.gd:274)
+
+==> res://tests/tower_ascent_fallen_monk_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_fallen_monk_n1_seal: class_only=1 cards=2 visit_pick_limit=1 cost=4 pool=1/0 runtime_swap=1 rollback=1 restore_lo
+ck=1 authority_rng_unchanged=1 generation=0
+tower_ascent_fallen_monk_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_fallen_monk_node_smoke.gd:730)
+       [5] _init (res://tests/tower_ascent_fallen_monk_node_smoke.gd:347)
+
+==> res://tests/feedback19_cd_samjaegaemun_muhon_waiver_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback19_cd_r2_node_rate: samples=5000 observed=0.4028 max_waivers_per_node=1 slots=4 reroll_slots=4
+feedback19_cd_r2_zero_probe: cards=4 reroll_slots=4 upgrade=blocked roll_count=0
+feedback19_cd_r2_payment_seal: charged_reverse=reward+upgrade+training effect_rejection_consumes_roll=false
+feedback19_cd_samjaegaemun_muhon_waiver_smoke: ok
+
+==> res://tests/tower_ascent_scripted_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_du
+plicate_red=1 retired_history_drop=1
+tower_scripted_event_second_descriptor: descriptors=2 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_sta
+te_fields=1 reentry_history_fields=1 dummy_source_mentions=0
+tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 conditio
+n_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixtu
+re_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate
+_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7
+tower_ascent_scripted_event_checks: 158
+tower_ascent_scripted_event_smoke: ok
+
+==> res://tests/treasure_map_fusion_cost_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: Lv.1 base 3 transaction cost: got 3 expected 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.1 base 3 real Muhon debit: got 2 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.1 base 3 purchase must commit once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.2 base 3 transaction cost: got 3 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.2 base 3 purchase must commit once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.3 base 3 transaction cost: got 3 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.3 base 3 purchase must commit once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.2 base 1 transaction cost: got 1 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.2 base 1 purchase must commit once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.3 base 9 transaction cost: got 9 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Lv.3 base 9 purchase must commit once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: same-screen refreshed transaction cost: got 3 expected 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: same-screen refreshed real Muhon debit: got 2 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: same-screen Fusion must commit after the Treasure Map purchase
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: production RunState must debit the resolved Lv.1 cost: got 2 expected 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: production flow must record exactly one reward-pick transaction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: production flow history must record the resolved cost: got -1 expected 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: production flow history must retain the Fusion kind
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+ERROR: Korean detail must explain fixed-zero max rank
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/treasure_map_fusion_cost_smoke.gd:142)
+
+FAILED: res://tests/treasure_map_fusion_cost_smoke.gd
+  res://tests/treasure_map_fusion_cost_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=12 FAIL=4 TOTAL=16
+Failed smoke tests:
+  - res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd: res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd fail
+ed with exit code 1
+  - res://tests/perk_fusion_byproduct_catalog_smoke.gd: res://tests/perk_fusion_byproduct_catalog_smoke.gd failed with
+exit code 1
+  - res://tests/tower_reward_pick_upgrade_rework_smoke.gd: res://tests/tower_reward_pick_upgrade_rework_smoke.gd failed
+ with exit code 1
+  - res://tests/treasure_map_fusion_cost_smoke.gd: res://tests/treasure_map_fusion_cost_smoke.gd failed with exit code
+1

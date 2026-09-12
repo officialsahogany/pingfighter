@@ -1,0 +1,230 @@
+Observed wrapper exit: 1
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 1
+Per-test timeout: 120s
+
+==> res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+DC1 rewards owned=false
+DC1 training owned=false
+DC1 nodes owned=false
+DC1 rewards owned=true
+DC1 nodes owned=true
+DC1 checks=171 failures=50
+perk_fusion_dual_catalyst_muhon_cost_smoke: RED
+SCRIPT ERROR: Out of bounds get index '0' (on base: 'Array[Dictionary]')
+   at: _verify_training (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:132)
+   GDScript backtrace (most recent call first):
+       [0] _verify_training (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:132)
+       [1] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:38)
+ERROR: policy owned base=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: policy owned base=3
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: ownership is not stack count
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward upgrade display owned=true sequence=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: upgrade charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: upgrade journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward upgrade display owned=true sequence=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: upgrade charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: upgrade journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward mugong display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward mugong charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward mugong journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward chosik display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward chosik charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward chosik journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward refresh display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward refresh charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward refresh journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward bag_expansion display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward bag_expansion charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward bag_expansion journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward dash display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward dash charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward dash journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward fusion display owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward fusion charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: reward fusion journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: treasure map + catalyst additive level=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: fusion combined charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: fusion combined journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: training first numeric cost owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: training zero balance affordability owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: training actual transaction owned=true
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: free training uses existing zero-text folding
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer cost owned=true count=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer cost text
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer cost owned=true count=2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer cost text
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring enhance listed cost and availability
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring enhancement cost text
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer transaction charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: spring prayer transaction journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk cost and availability
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk cost text
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk cost and availability
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk cost text
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk transaction charged agrees with journal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: monk transaction journal base/reduction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: acquisition immediately changes next quote
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+ERROR: save restore retains owned passive
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd:46)
+
+FAILED: res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd
+  res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd: res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.g
+d failed with exit code 1

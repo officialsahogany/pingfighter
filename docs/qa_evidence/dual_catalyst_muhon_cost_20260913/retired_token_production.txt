@@ -1,0 +1,2 @@
+Command: rg -n next_fusion_dual_catalyst|dual_catalyst_armed|dual_catalyst_consumed|DUAL_CATALYST_BYPRODUCT_BONUS_PERCENT godot/scripts -g *.gd
+Exit: 1

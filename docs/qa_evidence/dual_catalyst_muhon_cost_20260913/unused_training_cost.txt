@@ -1,0 +1,3 @@
+Command: rg -n TEMP_PHASE_C_TRAINING_MUGONG_COST godot/scripts -g *.gd
+Exit: 0
+godot/scripts\tower_ascent\tower_ascent_tuning.gd:272:const TEMP_PHASE_C_TRAINING_MUGONG_COST := 2

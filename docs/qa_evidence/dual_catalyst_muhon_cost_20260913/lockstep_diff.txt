@@ -1,0 +1,26 @@
+Command: git diff d29d8843f -- .github/workflows/godot-ci.yml godot/tools/run_pre_push_checks.ps1
+Exit: 0
+diff --git a/.github/workflows/godot-ci.yml b/.github/workflows/godot-ci.yml
+index 2f498f1ca..46bf1ecb8 100644
+--- a/.github/workflows/godot-ci.yml
++++ b/.github/workflows/godot-ci.yml
+@@ -409,6 +409,7 @@ env:
+     res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd
+     res://tests/perk_fusion_penalty_lane_builder_smoke.gd
+     res://tests/perk_fusion_byproduct_catalog_smoke.gd
++    res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd
+     res://tests/perk_fusion_spectral_twin_throw_smoke.gd
+     res://tests/active_item_throw_molotov_draw_rng_smoke.gd
+     res://tests/game_audio_throw_rng_smoke.gd
+diff --git a/godot/tools/run_pre_push_checks.ps1 b/godot/tools/run_pre_push_checks.ps1
+index 2939cf0bd..74a595cd4 100644
+--- a/godot/tools/run_pre_push_checks.ps1
++++ b/godot/tools/run_pre_push_checks.ps1
+@@ -412,6 +412,7 @@ $focusedSmoke = @(
+     "res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd",
+     "res://tests/perk_fusion_penalty_lane_builder_smoke.gd",
+     "res://tests/perk_fusion_byproduct_catalog_smoke.gd",
++    "res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd",
+     "res://tests/perk_fusion_spectral_twin_throw_smoke.gd",
+     "res://tests/active_item_throw_molotov_draw_rng_smoke.gd",
+     "res://tests/game_audio_throw_rng_smoke.gd",

@@ -1,0 +1,101 @@
+{
+  "required_final.txt": {
+    "sha256": "02777205c524dc803071bf721c2808829e49fff545628853a081ab7ffef08066",
+    "wrapper_exit": 0
+  },
+  "additional_final.txt": {
+    "sha256": "21ef44c4a57838125bce166c9637371b2f57f427b5ec2010e5dc7d8aea86df49",
+    "wrapper_exit": 0
+  },
+  "intentional_red.txt": {
+    "sha256": "ac7c7a99d9379938515577cab389e90fc8293b2fae4861a399b7ab8340466b97",
+    "wrapper_exit": 1
+  },
+  "baseline_smokes.txt": {
+    "sha256": "85add2426b3cc9801ece59395de35cb63b7199d7f947f884190cc25b106fd838",
+    "wrapper_exit": 1
+  },
+  "regression_smokes.txt": {
+    "sha256": "d82189f123ceeeeaec8d74aa37ee9fce0281279a1b9cbbfc65fd9f75fa1809ca",
+    "wrapper_exit": 1
+  },
+  "headless_load.txt": {
+    "sha256": "b1c257c0c1672d1a9b3908d0c0e883c8f4d4ae561df753367ed7e4301bfc523a",
+    "wrapper_exit": 0
+  },
+  "warning.txt": {
+    "sha256": "43549b6c7ecbf4deef773015cf7ac1fa3a6771a08a88403339eebb6be3180271",
+    "wrapper_exit": 0
+  },
+  "warning_final.txt": {
+    "sha256": "d8c3436bce3ed5aa3b349bfa4282ebe03bcabd432bc6caf54cb0f68816d4d5bb",
+    "wrapper_exit": 0
+  },
+  "visual_final.txt": {
+    "sha256": "bc617194a7291a66cb115afa105612c37bb064b2205d687dfe768a7a7bfbd550",
+    "wrapper_exit": 0
+  },
+  "harness_final.txt": {
+    "sha256": "3a0c0753a46be9ad51d005dee938b129eb3898717d90246ed379e4a7e6540b29",
+    "wrapper_exit": 0
+  },
+  "treasure_map_final.txt": {
+    "sha256": "99402f4dad18d4b284eb3aa330e37f1a06f63655bae8eca64faeeb5cd7b7c326",
+    "wrapper_exit": 0
+  },
+  "inventory.txt": {
+    "sha256": "fa87a63f407fca4d2dfba6f9c5440fa1ae32b632bf68d8d701937367925acc0d",
+    "wrapper_exit": 0
+  },
+  "event_scope_final.txt": {
+    "sha256": "e26bf1181d1259f354a1738673b50f87080762f756e8651be8c0e799c7c92c88",
+    "wrapper_exit": 0
+  },
+  "event_warning_final.txt": {
+    "sha256": "477ed6a0ab845b44e0dbddc915b9c0689aac808303276e638901e2ee90ae691a",
+    "wrapper_exit": 0
+  },
+  "headless_load_final.txt": {
+    "sha256": "b1c257c0c1672d1a9b3908d0c0e883c8f4d4ae561df753367ed7e4301bfc523a",
+    "wrapper_exit": 0
+  },
+  "upgrade_owned.png": {
+    "sha256": "e5d19a8c914dccdeeffc0d69700830667414c106ad5e8c7eff8ec2cd08bc91b0",
+    "size": [
+      2020,
+      1246
+    ]
+  },
+  "upgrade_unowned.png": {
+    "sha256": "b83704972c6699778922f5d5c65cc1c58ab69072da20969dde3797e4692ddf3d",
+    "size": [
+      2020,
+      1246
+    ]
+  },
+  "training_owned_free.png": {
+    "sha256": "22baa83f4d8f028863e7a7c51cf4f00505a99280b707a6bbb6a83e2017a73c12",
+    "size": [
+      2020,
+      1246
+    ]
+  },
+  "upgrade_comparison": {
+    "different_pixel_bounds": [
+      1427,
+      1160,
+      1435,
+      1170
+    ]
+  },
+  "focused_lists": {
+    "ci": 501,
+    "pre_push": 501,
+    "exact_sequence_equal": true
+  },
+  "cache_materialization": {
+    "task_local_bytes": 3958249611,
+    "cache_committed": false,
+    "source_and_import_hash_matched": true
+  }
+}

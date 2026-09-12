@@ -1,0 +1,2 @@
+Command: rg -n muhon godot/scripts/tower_ascent/tower_scripted_event_catalog.gd
+Exit: 1

@@ -1,0 +1,177 @@
+Observed wrapper exit: 0
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/baekrin_cutin_art.png; keeping it off t
+he main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_c
+utin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_c
+utin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lunabi/lunabi_c
+utin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/maribo/maribo_c
+utin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/milkring/milkri
+ng_cutin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/monkeyring/monk
+eyring_cutin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru
+_cutin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orbi/orbi_cutin
+_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_c
+utin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_cutin
+_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset
+_cutin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_
+dragon_cutin_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/volty/volty_cut
+in_art.png; keeping it off the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/nekuring_cutin_art.png; keeping it off
+the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1424)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:752)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:1997)
+       [6] _run (res://tools/dual_catalyst_muhon_cost_visual_qa.gd:58)
+DC1_CAPTURE res://../docs/qa_evidence/dual_catalyst_muhon_cost_20260913/upgrade_unowned.png
+DC1_CAPTURE res://../docs/qa_evidence/dual_catalyst_muhon_cost_20260913/upgrade_owned.png
+DC1_CAPTURE res://../docs/qa_evidence/dual_catalyst_muhon_cost_20260913/training_owned_free.png
+DC1 Vulkan captures=3 size=2020x1246 content_scale=DISABLED
+dual_catalyst_muhon_cost_visual_qa: ok
+DC1 Vulkan visual QA passed. Log: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot\.godot\codex_logs\dc1_visual_30336
+_20260912170359574.log

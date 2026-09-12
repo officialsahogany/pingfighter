@@ -1,0 +1,83 @@
+Observed wrapper exit: 0
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_dc1_d29d8843f_20260913\godot
+Smoke count: 6
+Per-test timeout: 180s
+
+==> res://tests/tower_ascent_training_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_training_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_training_node_smoke.gd:851)
+       [5] _init (res://tests/tower_ascent_training_node_smoke.gd:214)
+
+==> res://tests/tower_training_timing_judgment_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_training_timing_judgment_smoke: ok
+
+==> res://tests/tower_ascent_guardian_spring_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_guardian_spring_node_smoke: M1_CUTIN_ROUTE_LOCK_NORMAL_SKIP_OK
+tower_ascent_guardian_spring_node_smoke: M1_RESTORED_ROUTE_TICK_LOCK_OK
+tower_ascent_guardian_spring_node_smoke: forced_cleanup_count=0 rng_parity=true
+tower_ascent_guardian_spring_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_guardian_spring_node_smoke.gd:980)
+       [5] _initialize (res://tests/tower_ascent_guardian_spring_node_smoke.gd:274)
+
+==> res://tests/tower_ascent_fallen_monk_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_fallen_monk_n1_seal: class_only=1 cards=2 visit_pick_limit=1 cost=4 pool=1/0 runtime_swap=1 rollback=1 restore_lo
+ck=1 authority_rng_unchanged=1 generation=0
+tower_ascent_fallen_monk_node_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:202)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:8)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:193)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_fallen_monk_node_smoke.gd:730)
+       [5] _init (res://tests/tower_ascent_fallen_monk_node_smoke.gd:347)
+
+==> res://tests/feedback19_cd_samjaegaemun_muhon_waiver_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback19_cd_r2_node_rate: samples=5000 observed=0.4028 max_waivers_per_node=1 slots=4 reroll_slots=4
+feedback19_cd_r2_zero_probe: cards=4 reroll_slots=4 upgrade=blocked roll_count=0
+feedback19_cd_r2_payment_seal: charged_reverse=reward+upgrade+training effect_rejection_consumes_roll=false
+feedback19_cd_samjaegaemun_muhon_waiver_smoke: ok
+
+==> res://tests/tower_ascent_scripted_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_du
+plicate_red=1 retired_history_drop=1
+tower_scripted_event_second_descriptor: descriptors=2 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_sta
+te_fields=1 reentry_history_fields=1 dummy_source_mentions=0
+tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 conditio
+n_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixtu
+re_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate
+_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7
+tower_ascent_scripted_event_checks: 158
+tower_ascent_scripted_event_smoke: ok
+
+Smoke summary: PASS=6 FAIL=0 TOTAL=6
+All Godot smoke tests passed.
