@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Read BattlePerf live-log snapshots. Standard library only; all costs are us.
 
-Window averages are averaged without n weighting. Missing observations stay null.
+Timing window averages are averaged without n weighting, except retained HUD
+per-frame statistics. Counters are unitless. Missing observations stay null.
 Residuals subtract window maxima, which need not belong to the same frame; label
 attribution is association within a window, not a causal frame reconstruction.
 """
@@ -10,7 +11,7 @@ from __future__ import annotations
 import argparse
 from bisect import bisect_right
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 import math
@@ -37,6 +38,8 @@ PROMOTION = "process.frame.victory_highlight_promotion"
 PREWARM = "process.frame.result_texture_prewarm"
 SAMPLE_RE = re.compile(r"^\[BattlePerf-Samples\]\s+stage=(\d+)\s+char=(\S+)[^|]*\|\s*(.*)$")
 LABEL_RE = re.compile(r"([A-Za-z0-9_.]+)\s+avg=(\d+(?:\.\d+)?)us\s+max=(\d+)us\s+n=(\d+)")
+COUNTER_RE = re.compile(r"([A-Za-z0-9_.]+)\s+sum=(-?\d+)\s+max=(-?\d+)\s+n=(\d+)")
+RETAINED = "draw.pillar.retained."
 
 
 class ParseError(ValueError):
@@ -50,6 +53,13 @@ class Sample:
     n: int
 
 
+@dataclass(frozen=True)
+class CounterSample:
+    sum: int
+    max: int
+    n: int
+
+
 @dataclass
 class Window:
     line: int
@@ -57,6 +67,7 @@ class Window:
     stage: int
     character: str
     labels: dict[str, Sample]
+    counters: dict[str, CounterSample] = field(default_factory=dict)
 
     def value(self, label, field="max"):
         sample = self.labels.get(label)
@@ -94,7 +105,7 @@ def maximum(values):
 
 def read_log(path):
     path = Path(path)
-    windows, loadouts, receipts, sessions = [], [], [], []
+    windows, loadouts, receipts, sessions, unknown_labels = [], [], [], [], []
     session = 0
     digest = hashlib.sha256()
     size = 0
@@ -115,16 +126,26 @@ def read_log(path):
                 if not match:
                     raise ParseError(f"{path}:{number}: malformed sample header")
                 body = match[3].split(" | ", 1)[0]
-                labels = {}
+                labels, counters = {}, {}
                 for entry in body.split(";"):
-                    parsed = LABEL_RE.fullmatch(entry.strip())
-                    if not parsed or parsed[1] in labels:
-                        raise ParseError(f"{path}:{number}: malformed or duplicate sample label")
-                    avg = float(parsed[2])
-                    if not math.isfinite(avg):
-                        raise ParseError(f"{path}:{number}: non-finite sample")
-                    labels[parsed[1]] = Sample(avg, int(parsed[3]), int(parsed[4]))
-                windows.append(Window(number, session, int(match[1]), match[2], labels))
+                    entry = entry.strip()
+                    timing = LABEL_RE.fullmatch(entry)
+                    counter = COUNTER_RE.fullmatch(entry)
+                    parsed = timing or counter
+                    if not parsed:
+                        unknown_labels.append({"code": "UNKNOWN_LABEL", "line": number, "session": session,
+                                               "stage": int(match[1]), "character": match[2], "entry": entry})
+                        continue
+                    if parsed[1] in labels or parsed[1] in counters:
+                        raise ParseError(f"{path}:{number}: duplicate sample label")
+                    if timing:
+                        avg = float(timing[2])
+                        if not math.isfinite(avg):
+                            raise ParseError(f"{path}:{number}: non-finite sample")
+                        labels[timing[1]] = Sample(avg, int(timing[3]), int(timing[4]))
+                    else:
+                        counters[counter[1]] = CounterSample(*(int(counter[i]) for i in (2, 3, 4)))
+                windows.append(Window(number, session, int(match[1]), match[2], labels, counters))
             else:
                 for prefix, target in (("[BattlePerf-Loadout]", loadouts), ("[ResultTexturePrewarm]", receipts)):
                     if line.startswith(prefix):
@@ -143,7 +164,8 @@ def read_log(path):
     if not (windows or sessions or loadouts or receipts):
         raise ParseError(f"{path}: no recognizable Godot / BattlePerf records")
     return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size,
-            "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts}
+            "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts,
+            "unknown_labels": unknown_labels}
 
 
 def label_summary(windows, label):
@@ -169,6 +191,40 @@ def canonical_summary(windows):
             "meta_windows": sum(w.exclusion() == "meta" for w in windows),
             "flow_avg_us": mean(w.value("physics.update_driver.flow_update", "avg") for w in valid),
             "playfield_avg_us": mean(w.value("draw.scene.playfield", "avg") for w in valid)}
+
+
+def retained_hud_summary(windows):
+    valid = [w for w in windows if w.exclusion() is None]
+    result = {"windows": len(valid)}
+    for suffix, key in (("inline_frames", "inline"), ("static_redraws", "static")):
+        observed = [w.counters[RETAINED + suffix] for w in valid
+                    if RETAINED + suffix in w.counters and w.counters[RETAINED + suffix].n > 0]
+        frames = sum(s.n for s in observed)
+        total = sum(s.sum for s in observed) if observed else None
+        result.update({key + "_windows": len(observed), key + "_n": frames,
+                       key + "_sum": total, key + "_max": maximum(s.max for s in observed),
+                       key + "_per_frame": total / frames if frames else None})
+    # Production records both costs once per HUD frame, including zero costs.
+    # Pair within each window; absent/n=0 or mismatched denominators cannot be
+    # borrowed from another window or silently treated as zero.
+    pairs = []
+    mismatched = 0
+    for w in valid:
+        total, submit = (w.labels.get(RETAINED + suffix) for suffix in ("total", "submit"))
+        if total and submit and total.n > 0 and submit.n > 0:
+            if total.n == submit.n:
+                pairs.append((total, submit))
+            else:
+                mismatched += 1
+    frames = sum(total.n for total, _ in pairs)
+    result.update({"cost_windows": len(pairs), "cost_frames": frames, "cost_mismatched_windows": mismatched,
+                   "retained_total_submit_avg_us": sum((total.avg + submit.avg) * total.n
+                                                        for total, submit in pairs) / frames if frames else None})
+    return result
+
+
+def warning_summary(log):
+    return {"UNKNOWN_LABEL": len(log["unknown_labels"]), "items": log["unknown_labels"]}
 
 
 def score_summary(windows):
@@ -410,14 +466,22 @@ def analyze(log, policy, baseline=None):
                          "attribution": "window association; maximum label, lexical tie break; not causality"},
               "canonical_by_stage": [{"stage": k, **canonical_summary(v)} for k, v in sorted(stages.items())],
               "canonical_by_character": [{"stage": s, "character": c, **canonical_summary(v)} for (s, c), v in sorted(groups.items())],
+              "retained_hud_by_stage": [{"stage": k, **retained_hud_summary(v)} for k, v in sorted(stages.items())],
+              "warnings": warning_summary(log),
               "score": score_summary(windows), "prewarm": receipt_summary(log), "attribution": attribution(windows),
               "baseline": None, "delta": [], "historical_delta": [], "historical_by_character": historical_summary(windows)}
+    result["method"]["retained_hud"] = (
+        "Canonical combat windows only. Unitless ratios: sum(counter.sum) / sum(counter.n), using observed HUD frames, "
+        "not playfield n. Cost: sum((retained.total avg + retained.submit avg) * n) / sum(n), paired within windows "
+        "with equal positive n. Missing/n=0 excluded, coverage shown; zero with positive n is observed. "
+        "Counters never enter timing attribution, delta or policy.")
     result["method"]["historical"] = (
         "Handoff crosscheck only, not canonical or policy: n>=100, meta INCLUDED; with/without score windows. "
         "Historical controller sum and delta divide present-label avg sums by ALL scope windows (absent labels dilute). "
         "Entirely absent labels remain UNOBSERVED; observed counts are exposed. Historical delta excludes score windows.")
     if baseline:
         result["baseline"] = {k: baseline[k] for k in ("path", "sha256", "bytes")}
+        result["baseline"]["warnings"] = warning_summary(baseline)
         result["delta"] = baseline_delta(log, baseline)
         result["historical_delta"] = baseline_delta(log, baseline, historical=True)
     result["policy"] = evaluate_policy(policy, log, result)
@@ -443,7 +507,7 @@ def table(title, rows, keys):
 
 def render_text(report):
     lines = [f"Live play report: {report['source']['path']}", f"SHA256 {report['source']['sha256']}",
-             "Costs: us. Averages: unweighted observed windows. Missing: UNOBSERVED.",
+             "Costs: us. Averages: unweighted observed windows except retained HUD. Missing: UNOBSERVED.",
              report["method"]["residual"], report["method"]["attribution"]]
     lines += table("Session identity", report["identity"]["sessions"], ("session", "godot", "renderer_device"))
     lines.append(f"Characters={report['identity']['characters']} stages={report['identity']['stages']}")
@@ -452,6 +516,17 @@ def render_text(report):
     keys = ("stage", "windows", "doubling", "doubling_pct", "flow_avg_us", "playfield_avg_us", "low_n_windows", "missing_playfield_windows", "meta_windows", "stop_windows", "missing_shell")
     lines += table("Canonical by stage", report["canonical_by_stage"], keys)
     lines += table("Canonical by stage / character", report["canonical_by_character"], ("character", *keys))
+    lines += table("리테인드 HUD 계수", report["retained_hud_by_stage"],
+                   ("stage", "windows", "inline_windows", "inline_n", "inline_sum", "inline_max", "inline_per_frame",
+                    "static_windows", "static_n", "static_sum", "static_max", "static_per_frame",
+                    "cost_windows", "cost_frames", "retained_total_submit_avg_us", "cost_mismatched_windows"))
+    lines.append(report["method"]["retained_hud"])
+    for source, warnings in [("current", report["warnings"]),
+                             *([("baseline", report["baseline"]["warnings"])] if report["baseline"] else [])]:
+        lines.append(f"Warnings ({source}): UNKNOWN_LABEL={warnings['UNKNOWN_LABEL']}")
+        if warnings["items"]:
+            lines += table(f"UNKNOWN_LABEL ({source}; skipped entries)", warnings["items"],
+                           ("line", "session", "stage", "character", "entry"))
     lines.append(report["method"]["historical"])
     lines += table("Historical handoff crosscheck (NOT canonical / policy)", report["historical_by_character"],
                    ("stage", "character", "scope", "windows", "doubling", "doubling_pct", "historical_controller_sum_us"))

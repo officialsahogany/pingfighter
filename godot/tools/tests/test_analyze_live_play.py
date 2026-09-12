@@ -19,7 +19,7 @@ import analyze_live_play as live
 POLICY = json.loads((TOOLS / "live_play_policy.json").read_text(encoding="utf-8"))
 
 
-def window(delta=27775, n=100, labels=None, stage=1, character="viper"):
+def window(delta=27775, n=100, labels=None, stage=1, character="viper", counters=None):
     values = {
         "00.playfield_frame_total": (1000, 2000, n),
         live.SHELL: (13889, delta, n),
@@ -28,9 +28,12 @@ def window(delta=27775, n=100, labels=None, stage=1, character="viper"):
         "draw.shell.total": (300, 3000, n),
     }
     values.update(labels or {})
-    return f"[BattlePerf-Samples] stage={stage} char={character} weather= | " + "; ".join(
+    entries = [
         f"{key} avg={avg}us max={maximum}us n={count}"
-        for key, value in values.items() if value is not None for avg, maximum, count in [value])
+        for key, value in values.items() if value is not None for avg, maximum, count in [value]]
+    entries += [f"{key} sum={total} max={maximum} n={count}"
+                for key, (total, maximum, count) in (counters or {}).items()]
+    return f"[BattlePerf-Samples] stage={stage} char={character} weather= | " + "; ".join(entries)
 
 
 def receipt(phase, threaded=0):
@@ -61,6 +64,91 @@ class ReportTests(unittest.TestCase):
 
     def report(self, lines):
         return live.analyze(self.log(lines), POLICY)
+
+    def test_counter_parsing_and_timing_isolation(self):
+        inline = live.RETAINED + "inline_frames"
+        static = live.RETAINED + "static_redraws"
+        log = self.log([window(30000, counters={inline: (100, 1, 100), static: (0, 0, 100),
+                                               "future.counter": (900000, 900000, 100)})] * 50)
+        self.assertEqual(log["unknown_labels"], [])
+        first = log["windows"][0]
+        self.assertEqual(first.counters[inline], live.CounterSample(100, 1, 100))
+        self.assertEqual(first.counters[static], live.CounterSample(0, 0, 100))
+        self.assertNotIn(inline, first.labels)
+        self.assertIsNone(first.value(inline))
+        self.assertEqual(live.label_summary(log["windows"], inline)["windows"], 0)
+        report = live.analyze(log, POLICY, log)
+        plain = self.report([window(30000)] * 50)
+        self.assertEqual(report["policy"], plain["policy"])
+        self.assertEqual(report["attribution"], plain["attribution"])
+        self.assertFalse(any("future.counter" == row["label"] for group in report["delta"] for row in group["labels"]))
+        self.assertEqual(report["warnings"]["UNKNOWN_LABEL"], 0)
+        self.assertIn("리테인드 HUD 계수", live.render_text(report))
+
+    def test_retained_hud_combat_stage_frame_weighting(self):
+        def hud(frames, inline, redraws, cost, **kwargs):
+            return window(labels={live.RETAINED + "total": (cost, 100, frames),
+                                  live.RETAINED + "submit": (cost / 5, 100, frames),
+                                  **kwargs.pop("labels", {})},
+                          counters={live.RETAINED + "inline_frames": (inline, 1, frames),
+                                    live.RETAINED + "static_redraws": (redraws, 4, frames)}, **kwargs)
+        report = self.report([hud(100, 20, 4, 10), hud(300, 180, 8, 30),
+                              hud(500, 500, 9999, 9000, n=99),
+                              hud(500, 500, 9999, 9000, labels={"35.tower_ascent_flow": (1, 1001, 1)}),
+                              hud(500, 500, 9999, 9000, labels={"00.playfield_frame_total": None}),
+                              hud(200, 200, 0, 0, stage=2)])
+        first, second = report["retained_hud_by_stage"]
+        self.assertEqual((first["stage"], first["windows"], first["inline_n"], first["static_n"], first["cost_frames"]),
+                         (1, 2, 400, 400, 400))
+        self.assertEqual((first["inline_sum"], first["inline_max"], first["static_sum"], first["static_max"]), (200, 1, 12, 4))
+        self.assertEqual(first["inline_per_frame"], 0.5)
+        self.assertEqual(first["static_per_frame"], 0.03)
+        self.assertEqual(first["retained_total_submit_avg_us"], 30)
+        self.assertEqual((second["stage"], second["inline_per_frame"], second["static_per_frame"],
+                          second["retained_total_submit_avg_us"]), (2, 1, 0, 0))
+
+    def test_retained_missing_zero_and_mismatched_observations(self):
+        rows = [window(), window(counters={live.RETAINED + "inline_frames": (0, 0, 0)},
+                                 labels={live.RETAINED + "submit": (0, 0, 0)}),
+                window(labels={live.RETAINED + "total": (10, 20, 100)}),
+                window(labels={live.RETAINED + "submit": (5, 20, 100)}),
+                window(labels={live.RETAINED + "total": (10, 20, 100), live.RETAINED + "submit": (5, 20, 200)})]
+        row = self.report(rows)["retained_hud_by_stage"][0]
+        self.assertEqual((row["windows"], row["inline_windows"], row["cost_windows"], row["cost_mismatched_windows"]), (5, 0, 0, 1))
+        for key in ("inline_sum", "inline_max", "inline_per_frame", "static_per_frame", "retained_total_submit_avg_us"):
+            self.assertIsNone(row[key], key)
+        # Observed zeros have a positive denominator; older missing telemetry
+        # does not dilute either the count ratio or timing average.
+        rows.append(window(counters={live.RETAINED + "inline_frames": (0, 0, 100)},
+                           labels={live.RETAINED + "total": (0, 0, 100), live.RETAINED + "submit": (0, 0, 100)}))
+        row = self.report(rows)["retained_hud_by_stage"][0]
+        self.assertEqual((row["inline_per_frame"], row["retained_total_submit_avg_us"], row["cost_frames"]), (0, 0, 100))
+
+    def test_unknown_label_formats_warn_and_continue_reverse(self):
+        broken = [live.RETAINED + "inline_frames sum=100us max=1 n=100",
+                  live.RETAINED + "inline_frames sum=100 max=1", "new.metric p95=5ms",
+                  "truncated", "new.timing avg=oopsus max=5us n=1"]
+        line = window(counters={live.RETAINED + "static_redraws": (3, 2, 100)})
+        line += "; " + "; ".join(broken) + "; later.valid avg=12us max=15us n=100 | content={}"
+        log = self.log([line])
+        report = live.analyze(log, POLICY, log)
+        self.assertEqual(report["warnings"]["UNKNOWN_LABEL"], len(broken))
+        self.assertEqual([row["entry"] for row in report["warnings"]["items"]], broken)
+        self.assertTrue(all(row["line"] == 1 and row["stage"] == 1 and row["code"] == "UNKNOWN_LABEL"
+                            for row in report["warnings"]["items"]))
+        self.assertEqual(log["windows"][0].value("later.valid", "avg"), 12)
+        self.assertEqual(report["retained_hud_by_stage"][0]["static_sum"], 3)
+        self.assertIsNone(report["retained_hud_by_stage"][0]["inline_per_frame"])
+        self.assertEqual(report["canonical_by_stage"][0]["windows"], 1)
+        self.assertEqual(report["exit_code"], 0)
+        self.assertEqual(report["baseline"]["warnings"]["UNKNOWN_LABEL"], len(broken))
+        rendered = live.render_text(report)
+        self.assertIn("Warnings (current): UNKNOWN_LABEL=5", rendered)
+        self.assertIn("Warnings (baseline): UNKNOWN_LABEL=5", rendered)
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), log["path"], "--json"],
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["warnings"]["UNKNOWN_LABEL"], len(broken))
 
     def test_exact_threshold_and_stop_reverse(self):
         report = self.report([window(27775), window(27776), window(59999), window(60000)])
@@ -243,7 +331,7 @@ class ReportTests(unittest.TestCase):
         self.assertIsNone(row["policy"][3]["checks"][1]["value"])
 
     def test_input_corruption_is_parse_error(self):
-        for line in ("not a perf log", "[BattlePerf-Samples] stage=1 char=viper | truncated",
+        for line in ("not a perf log", "[BattlePerf-Samples] stage=oops char=viper | truncated",
                      "[BattlePerf-Loadout] []", "[ResultTexturePrewarm] {", receipt("score", -1)):
             with self.subTest(line=line), self.assertRaises(live.ParseError):
                 self.log([window(), line] if line != "not a perf log" else [line])

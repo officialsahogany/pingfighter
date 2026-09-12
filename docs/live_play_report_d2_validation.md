@@ -150,3 +150,52 @@ Python 씰은 21개 통과(exit=0). `35.tower_ascent_flow`를 메타 목록에�
 런타임 씰은 관제탑이 착지 후 전체 에셋이 있는 본 트리에서 수행한다.
 앞서 보고된 `Nonexistent function 'new' in base 'GDScript'`는 발생 스크립트·행과
 선행 파싱 오류가 제공되지 않아 원인 및 해소 여부를 확인하지 못했다.
+
+## D2 rev2 계수 라벨 호환 (2026-09-12)
+
+기준 HEAD `bfa46e3c83786db1562db915d41168e825c5990a`, 격리 브랜치
+`codex/d2-rev2-20260912`. 위 기존 기대값 표는 변경하지 않았다.
+`battle_perf_logger.record_retained_frame`은 HUD 프레임마다 두 비용과 두 계수를
+같은 n으로 기록한다. `_build_sample_summary`의 `sum=<정수> max=<정수> n=<정수>`는
+별도 `CounterSample`로 파싱해 us 라벨의 귀속·Δ·정책에 섞이지 않게 했다.
+미지/깨진 개별 항목은 건별 `UNKNOWN_LABEL` 경고와 원문·행·세션·스테이지를 남기고
+뒤의 정상 항목도 읽는다. 현재/기준선 경고를 JSON과 텍스트에 각각 표시한다.
+헤더·영수증 JSON 파손과 정상 형식 라벨의 중복은 계속 파싱 오류다.
+
+새 **리테인드 HUD 계수** 절은 정본 전투 창(n≥100, 메타 8종 max>1000us 제외)을
+스테이지별로 집계한다. inline/static 각각 `sum(계수.sum)/sum(계수.n)`을 사용한다.
+분모는 해당 라벨이 관측한 HUD 프레임이며, playfield n과 로그 경계에서 다를 수 있다.
+`inline_n`/`static_n`, 합, 최대, 관측 창 수도 함께 표시한다.
+`retained.total+submit avg`는 같은 창에서 두 n이 같은 양수일 때만
+`sum((total.avg+submit.avg)*n)/sum(n)`으로 계산한다.
+n=0·누락을 0으로 대체하지 않고 비용의 n 불일치 창 수도 표시한다.
+양수 n에서 실제 측정된 0은 유효하다. 기존 비용 집계의 창 평균 방식은 유지한다.
+
+실로그는 먼저
+`D:/tmp/live_play_reports/d2_rev2_validation_20260912_101524/run13_0929_godot.log`로
+복사했다(4,941,826 bytes,
+SHA256 `ddf2c907d6dae7bed6651063116addabac5669b85718e088f1353c7e54d75715`).
+수정 전 같은 사본은 10행 `malformed or duplicate sample label`로 exit=2였다.
+수정 후 표준 래퍼가 이 사본을 다시 복사한 최종 보고서는
+`D:/tmp/live_play_reports/20260912_102136/report.json` 및 `report.txt`다.
+직전 스키마 열 이름 정리 전 실행도 `20260912_102006`에 보존했다.
+
+| 스테이지 | 전투 창 | HUD n | inline 합 / n | static redraw 합 / n | total+submit avg |
+|---|---:|---:|---:|---:|---:|
+| S1 | 60 | 7,634 | 2,131 / 7,634 = 0.2791459261 | 2,409 / 7,634 = 0.3155619597 | 1,031.858541us |
+
+두 계수와 비용 모두 60창에서 관측됐고 비용 n 불일치 창은 0이다.
+분리한 정규식/산식으로 사본을 재계산해 위 합·분모·비용이 일치함을 확인했다.
+`UNKNOWN_LABEL=0`. 정책은 P2 UNOBSERVED, S5 FAIL, M6 PASS, M7 FAIL, M5 FAIL이다.
+실제 래퍼 종료 코드는 1이고 마지막 줄은
+`LIVE_PLAY_REPORT exit=1 report=D:\tmp\live_play_reports\20260912_102136`이다.
+이는 정책 위반 검출이며 파싱 실패(exit=2)가 아니다.
+
+검증: `py -3 -B godot/tools/tests/test_analyze_live_play.py`의
+`LIVE_PLAY_REPORT_TESTS exit=0 tests=25 failures=0 errors=0`.
+새 씰은 계수 정방향 파싱·타이밍 통계 격리, 스테이지/전투 창 필터,
+프레임 가중·미관측/0·분모 불일치, 깨진 항목 경고/계속 읽기 및 CLI exit=0을 검사한다.
+계수 정규식을 메모리에서 `(?!)`로 바꾼 역방향은
+`LIVE_PLAY_COUNTER_REVERSE exit=1 tests=1 failures=1 errors=0`으로 실패했다.
+CI/pre-push는 기존 Python 씰 진입점을 각각 1회 호출하며 해당 락스텝 검사도 통과했다.
+`git diff --check` exit=0. 본 트리 파일 수정, 에셋·캐시 준비, Godot 실행은 없었다.
