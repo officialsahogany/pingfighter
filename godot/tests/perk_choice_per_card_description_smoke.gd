@@ -3,8 +3,11 @@ extends SceneTree
 # Seals the per-card perk-choice descriptions (2026-07-09 request): the perk choice
 # modal no longer shows one shared panel for the selected/hovered perk -- every
 # perk's description is laid out at once in a column under its own card. Guards:
-#  - _ensure_card_desc_cache() builds one entry per choice with an accent line
-#    (the numeric effect, ONLY for scaling Lv. perks) and a body (the friendly detail),
+#  - _ensure_card_desc_cache() builds one entry per choice with a rest variant
+#    (body = the friendly detail; MC-D 2026-09-12: scaling Mugong shows NO numeric
+#    line at rest) and a prebuilt `hover` variant (rank rows 1..max_level with the
+#    offered rank emphasized, then fine_print) that the card swaps to on mouse hover,
+#  - training keeps its numeric accent at rest (no Mugong rank list exists for it),
 #  - unlock/instant/gold perks skip the accent so the column does not repeat the card
 #    name, and the level tag is never repeated (the card already shows it),
 #  - the body falls back to `description` when `detail` collapses to the same text
@@ -66,6 +69,13 @@ func _make_choices() -> Array:
 			# max_level > 1 or its tag collapses to the single-perk "고유" wording.
 			"name": "부메랑장인",
 			"description": "넉백 +20%, 스턴 +20%, 발사속도 +15%",
+			"descriptions": {
+				1: "넉백 +10%, 스턴 +10%, 발사속도 +8%",
+				2: "넉백 +20%, 스턴 +20%, 발사속도 +15%",
+				3: "넉백 +30%, 스턴 +30%, 발사속도 +23%",
+				4: "넉백 +40%, 스턴 +40%, 발사속도 +30%",
+				5: "넉백 +50%, 스턴 +50%, 발사속도 +38%",
+			},
 			"detail": "액티브 아이템 부메랑이 강철 부메랑으로 바뀌어 더 강하게 던집니다.",
 			"current_level": 1,
 			"next_level": 2,
@@ -102,11 +112,37 @@ func _test_cache_builds_per_choice() -> void:
 	var cache: Array = renderer._card_desc_cache
 	_expect(cache.size() == 3, "cache must hold one entry per choice, got %d" % cache.size())
 	var first: Dictionary = cache[0]
-	_expect(not (first.get("accent_lines", []) as Array).is_empty(), "scaling perk must have an accent (numeric) line")
+	# MC-D: at rest the scaling perk shows only the friendly detail; the numeric
+	# stat moves into the hover variant (rank rows, offered rank emphasized).
+	_expect((first.get("accent_lines", []) as Array).is_empty(), "scaling perk must NOT show a numeric line at rest (MC-D)")
 	_expect(not (first.get("body_lines", []) as Array).is_empty(), "scaling perk must have a body (detail) line")
-	# The accent must be the numeric stat, and the body must be the friendly detail.
-	var accent_joined: String = " ".join(first.get("accent_lines", []))
-	_expect(accent_joined.find("넉백") >= 0, "accent should carry the numeric stat text")
+	var body_joined: String = " ".join(first.get("body_lines", []))
+	_expect(body_joined.find("넉백") < 0 and body_joined.find("강철") >= 0, "rest body must be the friendly detail, not the numeric stat")
+	var hover: Dictionary = first.get("hover", {})
+	_expect(bool(hover.get("swaps", false)), "scaling perk must carry a hover variant")
+	_expect(int(hover.get("rank_row_count", 0)) == 5, "hover variant must list every authored rank (max_level=5), got %d" % int(hover.get("rank_row_count", 0)))
+	var hover_joined: String = " ".join(hover.get("lines", []))
+	_expect(hover_joined.find("2성: 넉백 +20%") >= 0, "hover variant must carry the offered rank's numeric stat with its rank label: " + hover_joined)
+	var offered_indices: Array = hover.get("offered_line_indices", [])
+	_expect(not offered_indices.is_empty(), "hover variant must mark the offered rank rows")
+	var offered_segments: Array = (hover.get("segment_lines", []) as Array)[int(offered_indices[0])]
+	var all_emphasized := not offered_segments.is_empty()
+	for segment_value in offered_segments:
+		all_emphasized = all_emphasized and bool((segment_value as Dictionary).get("emphasized", false))
+	_expect(all_emphasized, "offered rank row must be emphasized as a whole line (every segment)")
+	var other_row_index := -1
+	for line_index in range(int(hover.get("rank_line_count", 0))):
+		if not offered_indices.has(line_index):
+			other_row_index = line_index
+			break
+	_expect(other_row_index >= 0, "hover variant must also carry non-offered rank rows")
+	if other_row_index >= 0:
+		var plain := false
+		for segment_value in (hover.get("segment_lines", []) as Array)[other_row_index]:
+			plain = plain or not bool((segment_value as Dictionary).get("emphasized", false))
+		_expect(plain, "non-offered rank rows keep body ink outside their numeric tokens")
+	var collapsed_hover: Dictionary = (cache[1] as Dictionary).get("hover", {})
+	_expect(not bool(collapsed_hover.get("swaps", false)), "collapsed summary perk without rank rows or fine_print must not swap on hover")
 
 
 func _test_training_keeps_numeric_accent_without_level() -> void:
@@ -231,23 +267,37 @@ func _test_tower_reward_production_and_capture_accent() -> void:
 			continue
 		var probe := candidate.duplicate(true)
 		if OS.get_environment("W1_EMPTY_ACCENT") == "1" and perk_id == "common_bulk_up":
+			# Reverse leg: strip both the offered text and the authored rank table so
+			# the hover variant has nothing to list. Production must never reach this.
 			probe.erase("description")
+			probe.erase("descriptions")
 		renderer._ensure_card_desc_cache([probe], 353.0, null, 173.0)
 		var row: Dictionary = renderer._card_desc_cache[0]
-		var accent: Array = row.get("accent_lines", [])
-		_expect(not accent.is_empty(), "W1_EMPTY_ACCENT_REJECTED production candidate=" + perk_id)
-		_expect("".join(accent).replace(" ", "") == description.replace(" ", ""), "W1 accent must preserve the offered numeric description: " + perk_id)
+		# MC-D: the card face at rest shows only the detail; the numeric stat lives in
+		# the hover variant as "<rank>: <stat>" rows with the offered rank emphasized.
+		_expect((row.get("accent_lines", []) as Array).is_empty(), "MC-D rest variant must not carry a numeric line: " + perk_id)
+		var hover: Dictionary = row.get("hover", {})
+		var hover_lines: Array = hover.get("lines", [])
+		_expect(bool(hover.get("swaps", false)) and not hover_lines.is_empty(), "W1_EMPTY_ACCENT_REJECTED production candidate=" + perk_id)
+		_expect(int(hover.get("rank_row_count", 0)) >= int(candidate.get("max_level", 1)), "hover variant must list every authored rank: " + perk_id)
+		var offered_indices: Array = hover.get("offered_line_indices", [])
+		var offered_joined := ""
+		for offered_index in offered_indices:
+			offered_joined += str(hover_lines[int(offered_index)])
+		_expect(offered_joined.replace(" ", "").ends_with(description.replace(" ", "")), "W1 offered rank row must preserve the offered numeric description: " + perk_id)
+		_expect(bool(hover.get("fits_height", false)) and int(hover.get("discarded_line_count", -1)) == 0, "hover variant must fit the card description budget without discarding rows: " + perk_id)
 		checked += 1
 		if perk_id == "common_bulk_up":
 			found_bulk = true
 			_expect(description == "몸집 크기 6% 증가", "W1 iron body must offer level-one 6 percent")
-			print("W1_PRODUCTION_PROBE " + JSON.stringify({"id": perk_id, "description": description, "accent_lines": accent, "body_lines": row.get("body_lines", [])}))
+			print("W1_PRODUCTION_PROBE " + JSON.stringify({"id": perk_id, "description": description, "hover_lines": hover_lines, "body_lines": row.get("body_lines", [])}))
 	_expect(found_bulk and checked > 2, "W1 must probe actual catalog scaling candidates including iron body")
 	# The old B5 fixture passed the raw catalog entry without resolving descriptions[1].
+	# Its rest face is body-only like production; without next_level it offers rank 1.
 	var raw := catalog.get_perk_data("common_bulk_up")
 	renderer._ensure_card_desc_cache([raw], 353.0, null, 173.0)
 	var raw_row: Dictionary = renderer._card_desc_cache[0]
-	_expect((raw_row.get("accent_lines", []) as Array).is_empty(), "W1 old raw fixture must reproduce missing accent")
+	_expect((raw_row.get("accent_lines", []) as Array).is_empty(), "W1 old raw fixture must reproduce the body-only face")
 	_expect(not (raw_row.get("body_lines", []) as Array).is_empty(), "W1 old raw fixture must still show body")
 	print("W1_RAW_FIXTURE_PROBE " + JSON.stringify({"description": raw.get("description", ""), "accent_lines": raw_row.get("accent_lines", []), "body_lines": raw_row.get("body_lines", [])}))
 	var factory := RewardCaptureFactory.new()
@@ -255,7 +305,8 @@ func _test_tower_reward_production_and_capture_accent() -> void:
 	renderer._ensure_card_desc_cache(capture_choices, 353.0, null, 173.0)
 	for index in range(2):
 		var row: Dictionary = renderer._card_desc_cache[index]
-		_expect(not (row.get("accent_lines", []) as Array).is_empty(), "W1_CAPTURE_EMPTY_ACCENT_REJECTED id=" + str(capture_choices[index].get("id", "")))
+		var capture_hover: Dictionary = row.get("hover", {})
+		_expect(bool(capture_hover.get("swaps", false)) and int(capture_hover.get("rank_row_count", 0)) > 0, "W1_CAPTURE_EMPTY_ACCENT_REJECTED id=" + str(capture_choices[index].get("id", "")))
 		_expect(int(capture_choices[index].get("next_level", 0)) == 1, "W1 capture fixture must carry the production offered level")
 	factory.free()
 	print("W1_STRUCTURE_PROBE scaling_candidates=%d capture_cards=2" % checked)

@@ -105,13 +105,17 @@ func _verify_renderer_cache_consumes_shared_owner() -> void:
 	}
 	renderer._ensure_card_desc_cache([choice], 353.0, null, 173.0)
 	var cached: Dictionary = renderer._card_desc_cache[0] if renderer._card_desc_cache.size() > 0 else {}
-	var accent_segment_lines: Array = cached.get("accent_segment_lines", []) if cached.get("accent_segment_lines", []) is Array else []
+	# MC-D: the numeric effect line lives in the hover variant (rank rows); the rest
+	# face carries only the friendly body. Both go through the shared emphasis owner.
+	var hover: Dictionary = cached.get("hover", {}) if cached.get("hover", {}) is Dictionary else {}
+	var hover_segment_lines: Array = hover.get("segment_lines", []) if hover.get("segment_lines", []) is Array else []
 	var body_segment_lines: Array = cached.get("body_segment_lines", []) if cached.get("body_segment_lines", []) is Array else []
-	_expect(not accent_segment_lines.is_empty(), "shared renderer cache must carry emphasized segments for the numeric effect line")
+	_expect((cached.get("accent_segment_lines", []) as Array).is_empty(), "rest face must not carry the numeric effect line (MC-D)")
+	_expect(not hover_segment_lines.is_empty(), "shared renderer cache must carry emphasized segments for the hover rank rows")
 	_expect(not body_segment_lines.is_empty(), "shared renderer cache must carry emphasized segments for the friendly body line")
-	_expect(_nested_has_emphasized_token(accent_segment_lines, "+25%"), "renderer effect cache must use the shared owner for +25%")
+	_expect(_nested_has_emphasized_token(hover_segment_lines, "+25%"), "renderer hover cache must use the shared owner for +25%")
 	_expect(_nested_has_emphasized_token(body_segment_lines, "2배"), "renderer body cache must use the shared owner for 2배")
-	_verify_cached_line_segments(renderer, cached, "accent_lines", "accent_segment_lines", 353.0 - 44.0)
+	_verify_cached_line_segments(renderer, hover, "lines", "segment_lines", 353.0 - 44.0)
 	_verify_cached_line_segments(renderer, cached, "body_lines", "body_segment_lines", 353.0 - 44.0)
 	_expect(
 		RuntimePerkOverlayRenderer.CARD_DESCRIPTION_BODY_COLOR.is_equal_approx(Color(50.0 / 255.0, 42.0 / 255.0, 34.0 / 255.0)),

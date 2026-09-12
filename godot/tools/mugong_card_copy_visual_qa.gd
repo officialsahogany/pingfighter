@@ -13,7 +13,8 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const Flags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const SIZE := Vector2(2020, 1246)
-const OUTPUT := "res://../docs/qa_evidence/mugong_card_copy_20260912"
+# MC-D 이후 캡처는 별도 폴더에 남긴다(MC-A~C 증거 폴더를 덮어쓰지 않는다).
+const OUTPUT := "res://../docs/qa_evidence/mugong_card_hover_swap_20260912"
 
 class CaptureCanvas:
 	extends Node2D
@@ -119,20 +120,26 @@ func _run() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var captured := root.get_texture().get_image()
-		var filename: String = ["01_start_cards.png", "02_victory_reward_cards.png", "03_reward_mugong_tooltip.png", "04_upgrade_band_fine_print.png"][capture_index]
+		var filename: String = ["01_start_cards.png", "02_reward_cards_rest.png", "03_reward_card_hover_swap.png", "04_upgrade_band_fine_print.png"][capture_index]
 		assert(captured.get_size() == Vector2i(SIZE))
 		assert(captured.save_png(output_dir.path_join(filename)) == OK)
 		var receipt: Dictionary = canvas.renderer._last_perk_tooltip_copy_rows
-		if capture_index >= 2:
+		var hover_receipt: Dictionary = {}
+		if capture_index == 3:
 			assert(int(receipt.get("fine_print_appended_line_count", 0)) > 0)
 			assert(int(receipt["drawn_line_count"]) == int(receipt["appended_line_count"]))
 		if capture_index == 2:
-			var tooltip: Dictionary = canvas.renderer._last_tower_mugong_tooltip_state
-			assert(int(tooltip["rank_row_count"]) == int(choices[1]["max_level"]))
-			assert(Rect2(Vector2.ZERO, SIZE).encloses(tooltip["tooltip_rect"]))
-			for card: Rect2 in rects:
-				assert(not (tooltip["tooltip_rect"] as Rect2).intersects(card))
-		captures.append({"file": filename, "size": captured.get_size(), "draw_count": canvas.draw_count, "mouse": canvas.mouse, "copy_rows": receipt.duplicate(true), "card_rects": rects})
+			# MC-D: 카드 1 위의 마우스는 그 카드의 설명 영역을 능력치(성급 행 + fine_print)로
+			# 바꾼다. 떠 있는 패널은 없다(상태 툴팁 영수증이 비어 있다).
+			assert(int(canvas.renderer._last_card_desc_hovered_index) == 1)
+			assert(receipt.is_empty())
+			hover_receipt = (canvas.renderer._card_desc_cache[1] as Dictionary).get("hover", {})
+			assert(bool(hover_receipt["swaps"]))
+			assert(int(hover_receipt["rank_row_count"]) == int(choices[1]["max_level"]))
+			assert(bool(hover_receipt["fits_height"]) and int(hover_receipt["discarded_line_count"]) == 0)
+		elif capture_index == 1:
+			assert(int(canvas.renderer._last_card_desc_hovered_index) == -1)
+		captures.append({"file": filename, "size": captured.get_size(), "draw_count": canvas.draw_count, "mouse": canvas.mouse, "copy_rows": receipt.duplicate(true), "hover_variant": hover_receipt.duplicate(true), "hovered_card_index": canvas.renderer._last_card_desc_hovered_index, "card_rects": rects})
 	var receipt_file := FileAccess.open(output_dir.path_join("capture_receipt.json"), FileAccess.WRITE)
 	receipt_file.store_string(JSON.stringify({"renderer": RenderingServer.get_video_adapter_name(), "backend": "Vulkan", "priority": priority_receipt, "captures": captures}, "  "))
 	receipt_file.close()

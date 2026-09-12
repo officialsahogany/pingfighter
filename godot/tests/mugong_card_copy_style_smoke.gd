@@ -56,10 +56,20 @@ func _run() -> void:
 		renderer._ensure_card_desc_cache([choice], card_size.x, null, card_size.y * ChoiceLayout.CARD_DESCRIPTION_HEIGHT_RATIO)
 		var cached: Dictionary = renderer._card_desc_cache[0]
 		_expect(int(cached.get("discarded_line_count", -1)) == 0, "%s approved card must discard zero rows" % perk_id)
+		# MC-D: fine_print never touches the rest face; it only lives in the hover
+		# variant, so compare the entry with the hover variant masked out.
 		var with_fine: Dictionary = cached.duplicate(true)
+		var with_fine_hover: Dictionary = with_fine.get("hover", {})
+		with_fine.erase("hover")
 		choice.erase("fine_print")
 		renderer._ensure_card_desc_cache([choice], card_size.x, null, card_size.y * ChoiceLayout.CARD_DESCRIPTION_HEIGHT_RATIO)
-		_expect(with_fine == renderer._card_desc_cache[0], "%s fine_print must not affect the card face" % perk_id)
+		var without_fine: Dictionary = (renderer._card_desc_cache[0] as Dictionary).duplicate(true)
+		var without_fine_hover: Dictionary = without_fine.get("hover", {})
+		without_fine.erase("hover")
+		_expect(with_fine == without_fine, "%s fine_print must not affect the card face at rest" % perk_id)
+		if not str(data.get("fine_print", "")).is_empty():
+			_expect(int(with_fine_hover.get("fine_print_line_count", 0)) > 0 or bool(with_fine_hover.get("fine_print_omitted", false)), "%s hover variant must carry fine_print rows unless the budget omits them whole" % perk_id)
+			_expect(int(without_fine_hover.get("fine_print_line_count", 0)) == 0, "%s hover variant without fine_print must carry no fine_print rows" % perk_id)
 	_expect(accepted == 81, "style acceptance scope must contain 81 cards")
 	_expect(fine_count == 24, "24 accepted cards require fine_print")
 	_expect(str(raw["megingjord"]["detail"]).contains("{chance}"), "Samjaegaemun must preserve its chance placeholder")

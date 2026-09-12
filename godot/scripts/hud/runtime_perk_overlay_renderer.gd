@@ -1,8 +1,5 @@
 extends RefCounted
 
-const TowerCardTooltipLayout := preload("res://scripts/hud/tower_card_tooltip_layout.gd")
-var _last_tower_mugong_tooltip_state: Dictionary = {}
-
 const RuntimePerkTooltipCopy := preload("res://scripts/hud/runtime_perk_tooltip_copy.gd")
 
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
@@ -112,6 +109,8 @@ const CARD_NAMEPLATE_HEIGHT_RATIO := 0.092
 # numeric/time/multiplier segments receive the existing warm-brown accent.
 const CARD_DESCRIPTION_BODY_COLOR := Color(50.0 / 255.0, 42.0 / 255.0, 34.0 / 255.0)
 const CARD_DESCRIPTION_EMPHASIS_COLOR := Color(96.0 / 255.0, 55.0 / 255.0, 26.0 / 255.0)
+# MC-D: 카드 호버 변형에서 능력치 행 묶음과 fine_print 사이 간격(px).
+const CARD_HOVER_FINE_PRINT_GAP := 6.0
 # 메달리온이 앉을 수 있는 세로 밴드 = [종이 상단 + 위 여백, 이름판 상단 - 아래 여백].
 # 카드 높이 390 -> 316 축소(2026-08-06) 뒤 비율식 반지름(0.315 * h * 0.56 + 5)이
 # 밴드보다 커져 바깥 링이 상단 황동 테두리를 파고들고(라이브 1.32배율에서 종이면
@@ -262,6 +261,8 @@ var _back_glow_stylebox: StyleBoxFlat = null
 # width changes (the modal redraws every frame for its animation).
 var _card_desc_cache_signature := 0
 var _card_desc_cache: Array = []
+# MC-D: 마지막 draw 에서 실제로 호버 변형(능력치)을 그린 카드 인덱스. 씰 영수증용.
+var _last_card_desc_hovered_index := -1
 var _choice_visual_signature := 0
 var _choice_visual_index := -1
 var _choice_visual_previous_index := -1
@@ -765,7 +766,8 @@ func draw(
 	_draw_cards(canvas, runtime_state, choices, selected_index, view_size, animation_time, icon_renderer)
 	_perf_end(perf_logger, "hud.perk_overlay.cards", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_per_card_descriptions(canvas, runtime_state, choices, selected_index, layout, animation_time)
+	# 레거시 전투 내 모달은 마우스 호버가 selected_index 로 흡수되므로 포커스 카드가 능력치를 보인다.
+	_draw_per_card_descriptions(canvas, runtime_state, choices, selected_index, layout, animation_time, selected_index)
 	_perf_end(perf_logger, "hud.perk_overlay.description", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_status_panel(canvas, runtime_state, snapshot, catalog, _get_rect2(layout.get("panel_rect", Rect2())), icon_renderer, view_size)
@@ -901,7 +903,8 @@ func draw_tower_start_card(
 		choices,
 		selected_index,
 		layout,
-		animation_time
+		animation_time,
+		_hovered_card_index(view_model, mouse_pos)
 	)
 	_perf_end(perf_logger, "draw.tower_start_card.descriptions", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -935,7 +938,7 @@ func draw_tower_start_card(
 		)
 	_perf_end(perf_logger, "draw.tower_start_card.footer", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_hovered_tower_mugong_tooltip(canvas, view_model, view_size, mouse_pos)
+	# MC-D: 무공 카드는 카드 안에서 설명↔능력치 전환(위 descriptions). 떠 있는 패널은 초식 카드만.
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, mouse_pos)
 	_perf_end(perf_logger, "draw.tower_start_card.tooltip", sample_start)
 
@@ -2852,7 +2855,8 @@ func draw_tower_reward_pick(
 		choices,
 		selected_index,
 		layout,
-		animation_time
+		animation_time,
+		_hovered_card_index(view_model, board_mouse_pos)
 	)
 	MetaPerf.finish("renderer.descriptions", reward_part_start)
 	reward_part_start = MetaPerf.begin()
@@ -2960,7 +2964,7 @@ func draw_tower_reward_pick(
 		14,
 		Color(0.82, 0.80, 0.72, alpha)
 	)
-	_draw_hovered_tower_mugong_tooltip(canvas, view_model, view_size, board_mouse_pos)
+	# MC-D: 무공 카드는 카드 안에서 설명↔능력치 전환(위 descriptions). 떠 있는 패널은 초식 카드만.
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, board_mouse_pos)
 	if not inline_modal.is_empty():
 		_draw_tower_reward_inline_modal(
@@ -4783,120 +4787,54 @@ func _draw_tower_reward_mugong_swap_option(
 	)
 
 
-func _perk_card_rank_entries(skill: Dictionary) -> Array:
-	var entries: Array = []
-	if not _is_scaling_perk_choice(skill) or not str(skill.get("rank_tag", "")).is_empty() or bool(skill.get("is_weapon_unlock", false)):
-		return entries
-	var offered := maxi(1, int(skill.get("next_level", skill.get("level", 1))))
-	var max_rank := maxi(int(skill.get("max_level", 1)), offered)
-	var descriptions := _get_dict(skill.get("descriptions", {}))
-	for rank in range(1, max_rank + 1):
-		var text := RuntimePerkOverflowDescriptions.resolve_stats_text(str(skill.get("id", "")), descriptions, rank)
-		entries.append({
-			"text": LanguageSettings.format_mugong_rank(skill, rank) + ": " + text,
-			"rank": rank,
-			"offered": rank == offered,
-			"color": Color(1.0, 0.84, 0.5) if rank == offered else Color(0.72, 0.86, 1.0),
-		})
-	return entries
-
-
 func _build_perk_status_tooltip_layout(
 	skill: Dictionary, anchor_rect: Rect2, view_size: Vector2,
-	runtime_state: Object = null, action_hint: String = "", card_context: Dictionary = {}
+	runtime_state: Object = null, action_hint: String = ""
 ) -> Dictionary:
-	var card_mode := not card_context.is_empty()
 	var detail := str(skill.get("detail", ""))
 	var stats := _perk_stats_for_level(skill, runtime_state)
 	var left_body := detail if not detail.is_empty() else stats
 	var level_text := str(skill.get("_level_text", ""))
 	if level_text.is_empty():
 		level_text = LanguageSettings.format_mugong_rank(skill, int(skill.get("level", 1)))
-	var stat_entries: Array = _perk_card_rank_entries(skill) if card_mode else _perk_status_tooltip_stat_entries(skill, runtime_state)
+	var stat_entries: Array = _perk_status_tooltip_stat_entries(skill, runtime_state)
 	var pad := 12.0
 	var gap := 10.0
 	var line_h := 20.0
-	var left_w := minf(320.0 if card_mode else 300.0, view_size.x * 0.44)
+	var left_w := minf(300.0, view_size.x * 0.44)
 	var action_height := 30.0 if not action_hint.is_empty() else 0.0
 	var fixed_h := 20.0 + 22.0 + (19.0 if level_text != "" else 2.0) + 8.0 + action_height
-	var body_limit := maxi(1, int(floor((view_size.y - 20.0 - fixed_h) / line_h))) if card_mode else 6
+	var body_limit := 6
 	var copy_rows := _perk_tooltip_body_rows(left_body, str(skill.get("fine_print", "")), left_w - pad * 2.0, body_limit)
 	var body_lines: Array = copy_rows.get("lines", []) as Array
 	var left_h := fixed_h + float(body_lines.size()) * line_h
 	var has_right := not stat_entries.is_empty()
-	var right_w := minf(520.0 if card_mode else 214.0, view_size.x - left_w - gap - 20.0)
+	var right_w := minf(214.0, view_size.x - left_w - gap - 20.0)
 	var right_rows: Array = []
 	for entry_value in stat_entries:
 		var entry := _get_dict(entry_value)
 		var text := str(entry.get("text", ""))
-		var wrap_limit := text.length() + 1 if card_mode else 2
+		var wrap_limit := 2
 		for wrapped in _wrap_text_px(text, 14, right_w - pad * 2.0, wrap_limit):
 			right_rows.append({
 				"text": str(wrapped),
 				"color": _get_color(entry.get("color", Color(0.72, 0.86, 1.0))),
 				"strikethrough": bool(entry.get("strikethrough", false)),
-				"rank": int(entry.get("rank", 0)),
-				"offered": bool(entry.get("offered", false)),
 			})
 	var right_h := 52.0 + float(right_rows.size()) * line_h
 	var total_size := Vector2(left_w + (gap + right_w if has_right else 0.0), maxf(left_h, right_h if has_right else 0.0))
 	var position := Vector2(anchor_rect.position.x - 6.0, anchor_rect.position.y - total_size.y - 12.0)
-	if card_mode:
-		position = TowerCardTooltipLayout.resolve_position(card_context, view_size, total_size.x, total_size.y, 1.0)
-	else:
-		if position.y < 8.0:
-			position.y = anchor_rect.end.y + 12.0
-		position.x = clampf(position.x, 8.0, maxf(8.0, view_size.x - total_size.x - 8.0))
-		position.y = clampf(position.y, 8.0, maxf(8.0, view_size.y - total_size.y - 8.0))
+	if position.y < 8.0:
+		position.y = anchor_rect.end.y + 12.0
+	position.x = clampf(position.x, 8.0, maxf(8.0, view_size.x - total_size.x - 8.0))
+	position.y = clampf(position.y, 8.0, maxf(8.0, view_size.y - total_size.y - 8.0))
 	return {
 		"skill": skill, "anchor_rect": anchor_rect, "view_size": view_size,
 		"left_rect": Rect2(position, Vector2(left_w, left_h)),
 		"right_rect": Rect2(position + Vector2(left_w + gap, 0.0), Vector2(right_w, right_h)) if has_right else Rect2(),
 		"tooltip_rect": Rect2(position, total_size), "copy_rows": copy_rows,
 		"body_lines": body_lines, "right_rows": right_rows, "rank_entries": stat_entries,
-		"rank_row_count": stat_entries.size() if card_mode else 0,
 	}
-
-
-func build_tower_mugong_tooltip_state(
-	canvas: CanvasItem, view_model: Dictionary, fallback_view_size: Vector2, mouse_pos: Vector2
-) -> Dictionary:
-	if canvas == null:
-		return {}
-	var view_size := TowerCardTooltipLayout.resolve_view_size(canvas, fallback_view_size)
-	var choices := _get_array(view_model.get("choices", []))
-	var rects := _get_array(view_model.get("card_rects", []))
-	for index in range(mini(choices.size(), rects.size())):
-		if not (choices[index] is Dictionary) or not (rects[index] is Rect2):
-			continue
-		var choice := _get_dict(choices[index])
-		var anchor := _get_rect2(rects[index])
-		if not anchor.has_point(mouse_pos):
-			continue
-		var kind := str(choice.get("start_card_kind", choice.get("reward_pick_kind", "")))
-		if kind not in ["mugong", "supreme"]:
-			return {}
-		if str(choice.get("tree", "")) == "fusion" or bool(choice.get("is_instant", false)) or bool(choice.get("is_gold_conversion", false)) or bool(choice.get("is_skill_manual", false)):
-			return {}
-		if bool(choice.get("reward_pick_spent", false)) or bool(choice.get("reward_pick_absorbing", false)) or bool(choice.get("start_card_absorbing", false)):
-			return {}
-		var skill := choice.duplicate(true)
-		skill["level"] = maxi(1, int(skill.get("next_level", skill.get("level", 1))))
-		return _build_perk_status_tooltip_layout(skill, anchor, view_size, null, "", {
-			"card_tooltip_anchor_rect": anchor,
-			"card_tooltip_avoid_rects": rects,
-		})
-	return {}
-
-
-func _draw_hovered_tower_mugong_tooltip(
-	canvas: CanvasItem, view_model: Dictionary, view_size: Vector2, mouse_pos: Vector2
-) -> void:
-	_last_tower_mugong_tooltip_state = build_tower_mugong_tooltip_state(canvas, view_model, view_size, mouse_pos)
-	if _last_tower_mugong_tooltip_state.is_empty():
-		return
-	var state := _last_tower_mugong_tooltip_state
-	_draw_perk_status_tooltip(canvas, _get_dict(state["skill"]), state["anchor_rect"], state["view_size"], null, null, "", state)
 
 
 func _draw_hovered_tower_chosik_tooltip(
@@ -6331,7 +6269,12 @@ func _perimeter_point(r: Rect2, dist: float) -> Vector2:
 # at once in a column directly under its own card. The selected card's column is
 # brighter. Wrapped lines are cached and only recomputed when the choice set or
 # card width changes (the modal redraws every frame for its animation).
-func _draw_per_card_descriptions(canvas: CanvasItem, runtime_state: Object, choices: Array, selected_index: int, layout: Dictionary, animation_time: float) -> void:
+# MC-D (사용자 결정 2026-09-12): 무공 카드 설명 영역은 호버 여부로 내용이 바뀐다.
+# 평소 = 본문(detail)만, 호버 = 성급별 능력치 행(제공 성급 강조) + fine_print. 떠 있는
+# 툴팁 패널 대신 카드 안에서 전환한다. `hovered_index` 는 실제 마우스가 올라간 카드
+# (시작/보상 카드) 또는 레거시 모달의 포커스 카드다. 두 변형은 캐시에 미리 감겨 있어
+# 호버 프레임에 wrap/할당이 없다(GRT-003).
+func _draw_per_card_descriptions(canvas: CanvasItem, runtime_state: Object, choices: Array, selected_index: int, layout: Dictionary, animation_time: float, hovered_index: int = -1) -> void:
 	if choices.is_empty():
 		return
 	var alpha: float = clamp(animation_time / 0.3, 0.0, 1.0)
@@ -6344,22 +6287,56 @@ func _draw_per_card_descriptions(canvas: CanvasItem, runtime_state: Object, choi
 	if card_size.x <= 0.0 or desc_rect.size.y <= 0.0:
 		return
 	_ensure_card_desc_cache(choices, card_size.x, runtime_state, desc_rect.size.y)
+	_last_card_desc_hovered_index = -1
 	for i in range(min(choices.size(), _card_desc_cache.size())):
 		var choice: Dictionary = _get_dict(choices[i])
 		if bool(choice.get("reward_pick_spent", false)) or bool(choice.get("start_card_absorbing", false)):
 			continue
 		var col_x: float = cards_start.x + float(i) * (card_size.x + card_gap)
 		var block := Rect2(Vector2(col_x, desc_rect.position.y), Vector2(card_size.x, desc_rect.size.y))
-		_draw_card_description_block(canvas, choice, _get_dict(_card_desc_cache[i]), block, i == selected_index, alpha)
+		var hovered := i == hovered_index and _card_desc_hover_swaps(_get_dict(_card_desc_cache[i]))
+		if hovered:
+			_last_card_desc_hovered_index = i
+		_draw_card_description_block(canvas, choice, _get_dict(_card_desc_cache[i]), block, i == selected_index, alpha, hovered)
 
 
-func _draw_card_description_block(canvas: CanvasItem, choice: Dictionary, cached: Dictionary, rect: Rect2, selected: bool, alpha: float) -> void:
+# 마우스가 올라간 카드 인덱스(시작/보상 카드 공용). 흡수 중·소비된 카드는 -1.
+func _hovered_card_index(view_model: Dictionary, mouse_pos: Vector2) -> int:
+	var choices := _get_array(view_model.get("choices", []))
+	var rects := _get_array(view_model.get("card_rects", []))
+	for index in range(mini(choices.size(), rects.size())):
+		if not (choices[index] is Dictionary) or not (rects[index] is Rect2):
+			continue
+		if not _get_rect2(rects[index]).has_point(mouse_pos):
+			continue
+		var choice := _get_dict(choices[index])
+		if bool(choice.get("reward_pick_spent", false)) or bool(choice.get("reward_pick_absorbing", false)) or bool(choice.get("start_card_absorbing", false)):
+			return -1
+		return index
+	return -1
+
+
+static func _card_desc_hover_swaps(cached: Dictionary) -> bool:
+	var hover_value: Variant = cached.get("hover", {})
+	return hover_value is Dictionary and bool((hover_value as Dictionary).get("swaps", false))
+
+
+func _draw_card_description_block(canvas: CanvasItem, choice: Dictionary, cached: Dictionary, rect: Rect2, selected: bool, alpha: float, hovered: bool = false) -> void:
 	var icon_color: Color = _get_color(choice.get("icon_color", Color.WHITE))
 	var accent_lines: Array = _get_array(cached.get("accent_lines", []))
 	var body_lines: Array = _get_array(cached.get("body_lines", []))
 	var accent_segment_lines: Array = _get_array(cached.get("accent_segment_lines", []))
 	var body_segment_lines: Array = _get_array(cached.get("body_segment_lines", []))
 	var font_size: int = int(cached.get("font_size", 14))
+	var fine_print_gap_index := -1
+	if hovered and _card_desc_hover_swaps(cached):
+		var hover: Dictionary = _get_dict(cached.get("hover", {}))
+		accent_lines = []
+		accent_segment_lines = []
+		body_lines = _get_array(hover.get("lines", []))
+		body_segment_lines = _get_array(hover.get("segment_lines", []))
+		font_size = int(hover.get("font_size", font_size))
+		fine_print_gap_index = int(hover.get("fine_print_gap_index", -1))
 	var line_h: float = float(font_size + 4)
 	var box := Rect2(rect.position + Vector2(14.0, 3.0), rect.size - Vector2(28.0, 6.0))
 	if selected:
@@ -6387,6 +6364,8 @@ func _draw_card_description_block(canvas: CanvasItem, choice: Dictionary, cached
 		if not accent_lines.is_empty():
 			y += 2.0
 		for line_index in range(body_lines.size()):
+			if line_index == fine_print_gap_index:
+				y += CARD_HOVER_FINE_PRINT_GAP
 			var segments: Array = (
 				_get_array(body_segment_lines[line_index])
 				if line_index < body_segment_lines.size()
@@ -6469,13 +6448,15 @@ func _ensure_card_desc_cache(
 		var has_distinct_detail: bool = detail != "" and detail.strip_edges() != description.strip_edges()
 		# Training has no Mugong level by contract, but its repeatable stat delta is
 		# still the primary card information and must retain the numeric accent.
-		var is_scaling: bool = _is_scaling_perk_choice(choice) or bool(choice.get("is_physique_training", false))
+		var is_training: bool = bool(choice.get("is_physique_training", false))
+		var is_scaling: bool = _is_scaling_perk_choice(choice)
 		var accent_text := ""
 		var body_text := ""
-		if is_scaling and has_distinct_detail:
+		if is_training and has_distinct_detail:
 			accent_text = description
 			body_text = detail
 		elif has_distinct_detail:
+			# MC-D: 성급 무공의 수치 줄은 카드 면(평소)에서 빠지고 호버 변형으로 간다.
 			body_text = detail
 		else:
 			body_text = description
@@ -6490,6 +6471,19 @@ func _ensure_card_desc_cache(
 		)
 		var accent_wrap: Dictionary = fitted.get("accent_wrap", _empty_wrap_result())
 		var body_wrap: Dictionary = fitted.get("body_wrap", _empty_wrap_result())
+		# Collapsed summaries (non-Korean fallback: description == detail) carry no
+		# distinct rank text, so they never swap into a rank list.
+		var hover: Dictionary = _build_card_hover_variant(
+			choice,
+			runtime_state,
+			is_scaling and not is_training and has_distinct_detail,
+			description,
+			body_text,
+			description_font_size,
+			minimum_font_size,
+			inner_width,
+			description_height
+		)
 		_card_desc_cache.append({
 			"font_size": int(fitted.get("font_size", description_font_size)),
 			"accent_lines": accent_wrap.get("lines", []),
@@ -6503,7 +6497,147 @@ func _ensure_card_desc_cache(
 			"required_text_height": float(fitted.get("required_text_height", 0.0)),
 			"available_text_height": float(fitted.get("available_text_height", 0.0)),
 			"fits_height": bool(fitted.get("fits_height", true)),
+			"hover": hover,
 		})
+
+
+# MC-D 호버 변형. 성급 무공 = 1성~최대 성급(제공 성급이 오버플로면 그 성급까지)의
+# 능력치 행, 제공 성급 행은 줄 전체 강조. 그 아래 6px 띄우고 fine_print 행.
+# 비성급 카드(비급·화기·절세·즉시·골드) = 본문 + fine_print (fine_print 없으면 전환 없음).
+# 예산(카드 설명 영역, 폰트 하한 10px)을 넘기면 fine_print 부터 통째로 생략하고 그래도
+# 넘기면 폰트 하한에서 `fits_height=false` 를 남긴다. 잘라 그리지 않는다(GRT-021).
+func _build_card_hover_variant(
+	choice: Dictionary,
+	runtime_state: Object,
+	is_scaling_mugong: bool,
+	offered_description: String,
+	rest_body_text: String,
+	preferred_font_size: int,
+	minimum_font_size: int,
+	inner_width: float,
+	description_height: float
+) -> Dictionary:
+	var fine_print := LanguageSettings.translate_text(str(choice.get("fine_print", ""))).strip_edges()
+	var rows: Array = []  # [{text, offered}]
+	var rank_row_count := 0
+	if is_scaling_mugong:
+		var perk_id := str(choice.get("id", ""))
+		var descriptions: Dictionary = _get_dict(choice.get("descriptions", {}))
+		var max_level := maxi(1, int(choice.get("max_level", 1)))
+		var offered := maxi(1, int(choice.get("next_level", choice.get("level", 1))))
+		var top_rank := maxi(max_level, offered)
+		for rank in range(1, top_rank + 1):
+			var text := ""
+			if rank == offered and offered_description.strip_edges() != "":
+				text = offered_description
+			else:
+				text = RuntimePerkOverflowDescriptions.resolve_stats_text_with_polish(perk_id, descriptions, rank, runtime_state)
+			if text.strip_edges() == "":
+				continue
+			rows.append({
+				"text": "%s: %s" % [LanguageSettings.format_mugong_level(rank, max_level), text],
+				"offered": rank == offered,
+			})
+		rank_row_count = rows.size()
+	else:
+		if fine_print == "":
+			return {"swaps": false, "lines": [], "segment_lines": [], "rank_row_count": 0, "fine_print_line_count": 0, "fine_print_omitted": false, "fits_height": true, "font_size": preferred_font_size}
+		if rest_body_text.strip_edges() != "":
+			rows.append({"text": rest_body_text, "offered": false})
+	if rows.is_empty() and fine_print == "":
+		return {"swaps": false, "lines": [], "segment_lines": [], "rank_row_count": 0, "fine_print_line_count": 0, "fine_print_omitted": false, "fits_height": true, "font_size": preferred_font_size}
+	var fitted := _fit_card_hover_text(rows, fine_print, preferred_font_size, minimum_font_size, inner_width, description_height)
+	var lines: Array = []
+	var segment_lines: Array = []
+	var offered_line_indices: Array = []
+	var row_wraps: Array = fitted.get("row_wraps", [])
+	for row_index in range(row_wraps.size()):
+		var wrap: Dictionary = _get_dict(row_wraps[row_index])
+		var offered := bool(_get_dict(rows[row_index]).get("offered", false))
+		for line_value in _get_array(wrap.get("lines", [])):
+			var line := str(line_value)
+			var segments: Array = RuntimePerkDescriptionEmphasis.split_segments(line)
+			if offered:
+				# 제공 성급 행은 줄 전체를 강조색으로. 토큰 분할은 유지해 공용 강조 소유자의
+				# 수치 세그먼트 계약(S3 씰)이 그대로 관통한다.
+				offered_line_indices.append(lines.size())
+				var emphasized: Array = []
+				for segment_value in segments:
+					var segment: Dictionary = _get_dict(segment_value).duplicate()
+					segment["emphasized"] = true
+					emphasized.append(segment)
+				segments = emphasized
+			segment_lines.append(segments)
+			lines.append(line)
+	var fine_wrap: Dictionary = _get_dict(fitted.get("fine_wrap", _empty_wrap_result()))
+	var fine_lines: Array = _get_array(fine_wrap.get("lines", []))
+	var rank_line_count := lines.size()
+	if not fine_lines.is_empty():
+		for line_value in fine_lines:
+			segment_lines.append(RuntimePerkDescriptionEmphasis.split_segments(str(line_value)))
+			lines.append(str(line_value))
+	return {
+		"swaps": true,
+		"font_size": int(fitted.get("font_size", preferred_font_size)),
+		"lines": lines,
+		"segment_lines": segment_lines,
+		"rank_row_count": rank_row_count,
+		"rank_line_count": rank_line_count,
+		"offered_line_indices": offered_line_indices,
+		"fine_print_line_count": fine_lines.size(),
+		"fine_print_omitted": bool(fitted.get("fine_print_omitted", false)),
+		"fine_print_gap_index": rank_line_count if not fine_lines.is_empty() and rank_line_count > 0 else -1,
+		"appended_line_count": lines.size(),
+		"discarded_line_count": int(fitted.get("discarded_line_count", 0)),
+		"required_text_height": float(fitted.get("required_text_height", 0.0)),
+		"available_text_height": float(fitted.get("available_text_height", 0.0)),
+		"fits_height": bool(fitted.get("fits_height", true)),
+	}
+
+
+func _fit_card_hover_text(
+	rows: Array,
+	fine_print: String,
+	preferred_font_size: int,
+	minimum_font_size: int,
+	inner_width: float,
+	description_height: float
+) -> Dictionary:
+	var available_text_height := INF if description_height <= 0.0 else maxf(0.0, description_height - 6.0)
+	var attempts: Array = [true, false] if fine_print != "" else [false]
+	var last: Dictionary = {}
+	for with_fine in attempts:
+		for candidate_font_size in range(preferred_font_size, minimum_font_size - 1, -1):
+			var row_wraps: Array = []
+			var row_line_count := 0
+			var discarded := 0
+			for row_value in rows:
+				var wrap := _wrap_text_px_with_budget(str(_get_dict(row_value).get("text", "")), candidate_font_size, inner_width, 10000)
+				row_wraps.append(wrap)
+				row_line_count += int(wrap.get("appended_line_count", 0))
+				discarded += int(wrap.get("discarded_line_count", 0))
+			var fine_wrap: Dictionary = _wrap_text_px_with_budget(fine_print, candidate_font_size, inner_width, 10000) if with_fine else _empty_wrap_result()
+			var fine_line_count := int(fine_wrap.get("appended_line_count", 0))
+			discarded += int(fine_wrap.get("discarded_line_count", 0))
+			var line_count := row_line_count + fine_line_count
+			var required := 0.0
+			if line_count > 0:
+				required = float(candidate_font_size + 8) + float(line_count) * float(candidate_font_size + 4)
+				if row_line_count > 0 and fine_line_count > 0:
+					required += CARD_HOVER_FINE_PRINT_GAP
+			last = {
+				"font_size": candidate_font_size,
+				"row_wraps": row_wraps,
+				"fine_wrap": fine_wrap,
+				"fine_print_omitted": fine_print != "" and not with_fine,
+				"discarded_line_count": discarded,
+				"required_text_height": required,
+				"available_text_height": available_text_height,
+				"fits_height": required <= available_text_height,
+			}
+			if required <= available_text_height:
+				return last
+	return last
 
 
 func _fit_card_description_text(

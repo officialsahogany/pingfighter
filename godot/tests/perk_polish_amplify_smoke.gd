@@ -339,11 +339,18 @@ func _cached_offer_accent_text(renderer: Object) -> String:
 	var first_value: Variant = (cache_value as Array)[0]
 	if not (first_value is Dictionary):
 		return ""
+	# MC-D: the offered numeric line is the emphasized rank row of the hover
+	# variant (the rest face shows only the friendly detail).
+	var hover: Dictionary = (first_value as Dictionary).get("hover", {}) if (first_value as Dictionary).get("hover", {}) is Dictionary else {}
+	var lines: Array = hover.get("lines", []) if hover.get("lines", []) is Array else []
 	var text := ""
-	for line_value: Variant in (first_value as Dictionary).get("accent_lines", []):
+	for index_value: Variant in hover.get("offered_line_indices", []):
+		var index := int(index_value)
+		if index < 0 or index >= lines.size():
+			continue
 		if text != "":
 			text += " "
-		text += str(line_value)
+		text += str(lines[index])
 	return text
 
 

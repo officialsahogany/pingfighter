@@ -375,6 +375,18 @@ func _verify_worst_case_description_stays_inside_card() -> void:
 		"worst-case description must fit the shrunk card's text box (%.1f > %.1f)" % [cursor, box_bottom]
 	)
 	_expect(box_bottom <= card_size.y, "description box must stay inside the card")
+	# MC-D: the hover variant (rank rows + fine_print) is a second layout under the
+	# same box. It must also append every row and stay inside the box.
+	var hover: Dictionary = cached.get("hover", {}) if cached.get("hover", {}) is Dictionary else {}
+	_expect(bool(hover.get("swaps", false)), "worst-case scaling fixture must carry a hover variant")
+	_expect(int(hover.get("discarded_line_count", -1)) == 0, "hover variant must discard zero wrapped rows")
+	_expect(bool(hover.get("fits_height", false)), "hover variant must fit the description box (required %.1f / available %.1f)" % [float(hover.get("required_text_height", 0.0)), float(hover.get("available_text_height", 0.0))])
+	var hover_font: int = int(hover.get("font_size", 0))
+	var hover_line_h: float = float(hover_font + 4)
+	var hover_cursor: float = box_top + float(hover_font) + 8.0 + float((hover.get("lines", []) as Array).size()) * hover_line_h
+	if int(hover.get("fine_print_gap_index", -1)) >= 0:
+		hover_cursor += RuntimePerkOverlayRenderer.CARD_HOVER_FINE_PRINT_GAP
+	_expect(hover_cursor <= box_bottom, "hover variant rows must stay inside the text box (%.1f > %.1f)" % [hover_cursor, box_bottom])
 
 	# 성급 밑줄과 설명 괘선이 이중선으로 붙지 않아야 한다(_draw_card 기하).
 	var rank_underline_y: float = card_size.y * 0.386 + clamp(card_size.y * 0.092, 27.0, 38.0) + max(14.0, card_size.y * 0.045) + 12.0
