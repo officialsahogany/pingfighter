@@ -104,3 +104,20 @@ S2는 7로케일 1,505개 표본에서 현재 캐시의 discarded=0, overflow=0,
 격리 에디터가 만든 범위 밖 sidecar 217개는 SHA-256을 확인해 외부 archive로 옮겨 보존했다. 자동 변경된 기존 import UID 2개는 원래 헝크로 복구했다. 이 부수 파일과 .godot 캐시는 커밋하지 않았다.
 
 커밋 후 브랜치와 worktree를 review_pending으로 보존한다. 통합·푸시 없이 SHA를 보고하고 관제탑 지시를 기다린다.
+
+## 착지 메모 (관제탑, 2026-09-12)
+
+- 본 트리 착지 `fd89ea1da`(3-way 72파일, HEAD 기준 충돌 0, 증거 `*.log` 32건 제외) + 정정
+  `814b826cd`(프로브 뒤 착지된 2956f0df7 렌더러 변경을 후보 blob 이 덮어 복원). 미푸시.
+- 표 대조: 후보 카탈로그 detail 96건·fine_print 27건이 정본 표 §2 와 글자 그대로 일치, 옛 용어 0.
+- 워킹 트리: 다른 세션 WIP 9파일은 WIP 위에 후보 헝크만 얹음(원장·아키텍처는 Edit 로 절 삽입).
+  분류기가 `checkout-index` 다경로를 막아 사용자가 Git Bash 로 물질화 스크립트를 실행했다.
+- 본 트리 게이트(WIP 포함 워킹): 씰 11/13 PASS, 접촉 16 스크립트 경고 0, headless load 통과.
+  실패 2건 `mugong_card_terms_tuning_smoke`·`common_mugong_dash_rebrand_smoke` 은 **워킹 트리
+  전용**이다. 둘 다 "비한국어는 요약문 폴백" 전제(위 §MC-C)로 쓰였는데, 본 트리에만 있는 미추적
+  `runtime_perk_localization.gd` 절 번역기(다국어 강화 WIP)가 성급별 정확 번역을 내놓아
+  "40%·80%·150% 동시 포함"·리터럴 요약문 단언이 깨진다. HEAD 는 격리 12/12 와 같은 상태이며
+  81fcd0664 이후 HEAD 델타는 `hud.top_bar.tooltip.*` 문자열뿐이다. 그 WIP 를 착지하는 세션이
+  두 씰의 비한국어 기대값을 정확 번역 기준으로 갱신해야 한다.
+- 기준선 RED 3(`runtime_perk_progression_equivalence`·`gold_digger_port`·`perk_polish_amplify`)은
+  본 트리에서도 같은 오류로 재현(knee_pads 50/100/170 등). 후보와 무관, 별건.
