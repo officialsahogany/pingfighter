@@ -869,6 +869,7 @@ func _verify_browse_purchase_closes_the_visit_and_auto_routes() -> void:
 	)
 	var pet_before := str(fixture.runtime.snapshot.get("pet_id", ""))
 	var wind_rolls_before := flow.get_route_wind_roll_count()
+	var compare_only_save: Dictionary = flow.export_persistable_snapshot()
 	var purchase_result := flow.commit_guardian_spring_browse_purchase(0)
 	_expect(
 		bool(purchase_result.get("accepted", false))
@@ -899,12 +900,63 @@ func _verify_browse_purchase_closes_the_visit_and_auto_routes() -> void:
 		flow.get_phase_name() == "NODE_MODAL",
 		"the purchase receipt must stay drawable for one selective frame"
 	)
+	var purchase_save: Dictionary = flow.export_persistable_snapshot()
+	_expect(not purchase_save.is_empty(), "the post-purchase receipt must be a persistable boundary")
 	flow.update_selective(0.36, owner)
 	_expect(
 		flow.get_phase_name() == "ROUTE_AIM"
 		and flow.get_route_wind_roll_count() == wind_rolls_before + 1,
 		"the purchase must auto-enter route aim exactly once"
 	)
+	_finish_flow(flow, owner)
+	fixture.registry.instances.clear()
+	fixture.codex.clear()
+	# The pending auto-route flag is transient: a save taken on the receipt
+	# (autosave fires on commit) must re-arm it on restore.
+	_verify_spring_restore_leg(purchase_save, true, "post-purchase save")
+	# A save taken with only a comparison open is not a purchase.
+	_verify_spring_restore_leg(compare_only_save, false, "compare-only save")
+
+
+func _verify_spring_restore_leg(
+	saved: Dictionary,
+	expect_auto_route: bool,
+	leg_name: String
+) -> void:
+	var fixture := _build_fixture()
+	var runtime := BrowseFakeLingpetRuntime.new()
+	fixture.runtime = runtime
+	fixture.registry.instances["lingpet_egg_runtime"] = runtime
+	var owner := FakeOwner.new()
+	var flow := TowerAscentFlowOwner.new()
+	fixture.registry.instances["tower_ascent_flow_owner"] = flow
+	_expect(
+		flow.restore_snapshot(saved, Callable(), owner, fixture.registry),
+		"%s must restore" % leg_name
+	)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL" and flow.get_node_modal_kind() == "guardian_spring",
+		"%s must land back on the spring modal" % leg_name
+	)
+	var wind_rolls_before := flow.get_route_wind_roll_count()
+	flow.update_selective(0.10, owner)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"%s must keep one drawable receipt frame" % leg_name
+	)
+	for _frame in range(9):
+		flow.update_selective(0.10, owner)
+	if expect_auto_route:
+		_expect(
+			flow.get_phase_name() == "ROUTE_AIM"
+			and flow.get_route_wind_roll_count() == wind_rolls_before + 1,
+			"%s must resume the automatic route transition exactly once" % leg_name
+		)
+	else:
+		_expect(
+			flow.get_phase_name() == "NODE_MODAL",
+			"%s must stay on the spring modal" % leg_name
+		)
 	_finish_flow(flow, owner)
 	fixture.registry.instances.clear()
 	fixture.codex.clear()

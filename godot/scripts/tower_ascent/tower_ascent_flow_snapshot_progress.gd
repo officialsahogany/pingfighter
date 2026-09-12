@@ -408,6 +408,8 @@ func _activate_restored_snapshot(
 				snapshot.get("scripted_event_presentation_state", {})
 			):
 				return _reject_snapshot_restore(rollback, owner, registry)
+		elif _node_modal_kind == "guardian_spring":
+			_rearm_guardian_spring_auto_route_after_restore()
 	else:
 		_node_modal_state.close()
 	if _phase == PHASE_FAKE_ENDING_TEASER and not _ending_state.is_teaser_pending():

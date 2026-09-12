@@ -1479,6 +1479,23 @@ func _arm_guardian_spring_auto_route(result: Dictionary) -> void:
 	_guardian_spring_auto_route_update_count = 0
 
 
+func _rearm_guardian_spring_auto_route_after_restore() -> void:
+	# The pending flag is transient and not persisted. A save taken right after
+	# a Gold purchase (autosave fires on commit) must still leave the visit on
+	# restore instead of parking the player on a modal with every card disabled.
+	if _guardian_spring_node.has_pending_browse_compare() or _guardian_spring_node.is_first_pick_pending():
+		return
+	for record in _guardian_spring_node.get_history():
+		if (
+			str(record.get("node_id", "")) == _current_node_id
+			and str(record.get("operation", "")) == "browse_candidate"
+		):
+			_guardian_spring_auto_route_pending = true
+			_guardian_spring_auto_route_elapsed_sec = 0.0
+			_guardian_spring_auto_route_update_count = 0
+			return
+
+
 func _advance_guardian_spring_auto_route(delta: float) -> bool:
 	if not _guardian_spring_auto_route_pending:
 		return false
