@@ -5,10 +5,12 @@ const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const ActiveItemHudPanelRenderer := preload("res://scripts/hud/active_item_hud_panel_renderer.gd")
 const ActiveItemHudSlotContextBuilder := preload("res://scripts/hud/active_item_hud_slot_context_builder.gd")
 const ActiveItemHudSlotRenderer := preload("res://scripts/hud/active_item_hud_slot_renderer.gd")
+const ActiveItemHudTooltipRenderer := preload("res://scripts/hud/active_item_hud_tooltip_renderer.gd")
 
 var panel_renderer: Object = ActiveItemHudPanelRenderer.new()
 var slot_context_builder: Object = ActiveItemHudSlotContextBuilder.new()
 var slot_renderer: Object = ActiveItemHudSlotRenderer.new()
+var tooltip_renderer: Object = ActiveItemHudTooltipRenderer.new()
 
 
 func draw_slots(
@@ -60,9 +62,8 @@ func draw_slots(
 		slot_status_by_slot.append(slot_status)
 		has_ready_slot = has_ready_slot or _should_draw_ready_glow(item_data, slot_status)
 
-	# D1 rev3: hover WIP owner declares hovered_slot_index here with
-	# _get_hovered_slot_index(canvas, registry, layout, actual_item_count).
-	# Keep slot_rects/item_data_by_slot/slot_status_by_slot/scale_factor in draw_slots.
+	var hovered_slot_index: int = _get_hovered_slot_index(canvas, registry, layout, actual_item_count)
+
 	var cooldown_frame_rect: Rect2 = _get_cooldown_frame_rect(layout)
 	if has_ready_slot:
 		RetainedHud.dispatch(canvas, 96, Callable(self, "_draw_ready_group_glow"), [cooldown_frame_rect, scale_factor], [], true)
@@ -85,8 +86,8 @@ func draw_slots(
 			bool(slot_overflow_flags[i]),
 			str(i + 1)
 		)
-		# Hover outline hook: if i == hovered_slot_index and not item_data.is_empty(),
-		# call _draw_hover_outline(canvas, slot_rect, scale_factor) here.
+		if i == hovered_slot_index and not item_data.is_empty():
+			_draw_hover_outline(canvas, slot_rect, scale_factor)
 		cooldown_group_remaining_ratio = max(cooldown_group_remaining_ratio, remaining_ratio)
 
 	if cooldown_group_remaining_ratio > 0.0:
@@ -96,10 +97,16 @@ func draw_slots(
 		hud_state, slot_rects, main_box_rect, scale_factor, visuals,
 		game_offset, render_scale, current_time,
 	], [], true)
-	# Tooltip WIP integration point: after flights, BEFORE leaving draw_slots.
-	# _draw_hover_tooltip(canvas, hovered_slot_index, slot_rects,
-	#     item_data_by_slot, slot_status_by_slot, scale_factor)
-	# The active-item hover policy selects inline drawing to preserve tooltip order.
+	# Tooltip stays inline after the flights so it draws above every retained slot
+	# command (active-item hover policy selects inline for this owner).
+	_draw_hover_tooltip(
+		canvas,
+		hovered_slot_index,
+		slot_rects,
+		item_data_by_slot,
+		slot_status_by_slot,
+		scale_factor
+	)
 	RetainedHud.end_submit(canvas, submit_started)
 
 
@@ -120,6 +127,79 @@ func _draw_panels(canvas: Node2D, layout: Dictionary) -> void:
 			Color(100.0 / 255.0, 125.0 / 255.0, 160.0 / 255.0, 130.0 / 255.0)
 		)
 
+
+func _get_hovered_slot_index(
+	canvas: CanvasItem,
+	registry: Object,
+	layout: Dictionary,
+	actual_item_count: int
+) -> int:
+	if canvas == null or canvas.get_viewport() == null:
+		return -1
+	var interaction: Object = _get_registry_instance(registry, "active_item_hud_interaction")
+	if interaction == null or not interaction.has_method("resolve_hovered_slot"):
+		return -1
+	return int(interaction.resolve_hovered_slot(
+		layout,
+		actual_item_count,
+		canvas.get_viewport().get_mouse_position()
+	))
+
+
+func _draw_hover_outline(canvas: CanvasItem, slot_rect: Rect2, scale_factor: float) -> void:
+	canvas.draw_rect(
+		slot_rect.grow(maxf(1.0, scale_factor)),
+		Color(0.62, 0.94, 1.0, 0.95),
+		false,
+		maxf(1.0, 2.0 * scale_factor)
+	)
+
+
+func _draw_hover_tooltip(
+	canvas: CanvasItem,
+	hovered_slot_index: int,
+	slot_rects: Array,
+	item_data_by_slot: Array[Dictionary],
+	slot_status_by_slot: Array[Dictionary],
+	scale_factor: float
+) -> void:
+	if (
+		hovered_slot_index < 0
+		or hovered_slot_index >= slot_rects.size()
+		or hovered_slot_index >= item_data_by_slot.size()
+		or hovered_slot_index >= slot_status_by_slot.size()
+		or not (slot_rects[hovered_slot_index] is Rect2)
+		or tooltip_renderer == null
+		or not tooltip_renderer.has_method("draw")
+		or canvas.get_viewport() == null
+	):
+		return
+	var item_data: Dictionary = item_data_by_slot[hovered_slot_index]
+	if item_data.is_empty() or bool(slot_status_by_slot[hovered_slot_index].get("flight_incoming", false)):
+		return
+	tooltip_renderer.draw(
+		canvas,
+		item_data,
+		slot_status_by_slot[hovered_slot_index],
+		hovered_slot_index,
+		slot_rects[hovered_slot_index] as Rect2,
+		canvas.get_viewport_rect().size,
+		scale_factor
+	)
+
+
+func _get_registry_instance(registry: Object, key: String) -> Object:
+	if registry == null:
+		return null
+	if registry.has_method("get_cached_instance"):
+		var cached: Variant = registry.get_cached_instance(key)
+		if typeof(cached) == TYPE_OBJECT and is_instance_valid(cached):
+			return cached as Object
+	if registry.has_method("get_instance"):
+		var instance: Variant = registry.get_instance(key)
+		if typeof(instance) == TYPE_OBJECT and is_instance_valid(instance):
+			return instance as Object
+	return null
 
 
 func _get_cooldown_frame_rect(layout: Dictionary) -> Rect2:
