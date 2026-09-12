@@ -85,6 +85,39 @@ class ReportTests(unittest.TestCase):
     def report(self, lines):
         return live.analyze(self.log(lines), POLICY)
 
+    def test_policy_contention_fallback_and_verified_reverse(self):
+        bad = [receipt("loading:viper:1:podo"), receipt("score", 1),
+               window(60000, labels={live.SCORE: (1, 1, 1), live.PREWARM: (1, 5000, 100),
+                                    live.CAPTURE + ".build": (1, 5001, 1), live.RECORD: (1, 1000, 1),
+                                    live.PROMOTION: (1, 2001, 1), "physics.player_control.controller": (800, 800, 100),
+                                    "physics.ball.controller": (800, 800, 100),
+                                    "paddle_bounce.post_hit.air_strike": (201, 201, 100),
+                                    "physics.items.mythic_total": (201, 201, 100)})]
+        lines = bad + [line.replace("wall=1002", "wall=1004") for line in passing_fixture()]
+        aligned = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 25},
+                   {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 0}]
+        cases = [(aligned, "VERIFIED", "NON_CONTENDED", 2, "PASS"),
+                 (None, "UNVERIFIED", "ALL", 0, "FAIL"),
+                 ([], "UNVERIFIED", "ALL", 0, "FAIL"),
+                 ([{"start_wall": 2000, "wall": 2002, "external_cpu_pct": 0}], "UNVERIFIED", "ALL", 0, "FAIL"),
+                 ([{"start_wall": 1001, "wall": 1002, "external_cpu_pct": 0}], "UNVERIFIED", "ALL", 0, "FAIL")]
+        for cpu, status, population, count, expected in cases:
+            with self.subTest(cpu=cpu):
+                report = live.analyze(self.log(lines, cpu=cpu), POLICY)
+                self.assertEqual(report["policy_admission"], {"contention": status, "population": population, "aligned_windows": count})
+                self.assertEqual([p["status"] for p in report["policy"]], [expected] * 5)
+                self.assertIn(f"Policy decisions: CONTENTION={status} population={population}", live.render_text(report))
+                self.assertEqual(report["exit_code"], int(expected == "FAIL"))
+        no_wall = [re.sub(r"wall=\d+; ", "", line) for line in lines]
+        report = live.analyze(self.log(no_wall, cpu=aligned), POLICY)
+        self.assertEqual(report["policy_admission"]["contention"], "UNVERIFIED")
+        self.assertEqual(report["exit_code"], 1)
+        # Aligned but entirely contended is VERIFIED with zero admitted windows;
+        # it must not trigger ALL merely because no clean window remains.
+        report = live.analyze(self.log(lines, cpu=[{**r, "external_cpu_pct": 25} for r in aligned]), POLICY)
+        self.assertEqual(report["policy_admission"]["population"], "NON_CONTENDED")
+        self.assertEqual([p["status"] for p in report["policy"]], ["UNOBSERVED"] * 5)
+
     def test_contention_alignment_boundary_reverse_and_split(self):
         rows = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 25},
                 {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 24.999}]
@@ -122,7 +155,8 @@ class ReportTests(unittest.TestCase):
         rows[1]["external_cpu_pct"] = None
         self.assertIsNone(self.log([window(wall=1003)], cpu=rows)["windows"][0].external_cpu_pct)
         report = live.analyze(self.log(passing_fixture(), cpu=None), POLICY)
-        self.assertEqual([p["status"] for p in report["policy"]], ["UNOBSERVED"] * 5)
+        self.assertEqual([p["status"] for p in report["policy"]], ["PASS"] * 5)
+        self.assertEqual(report["policy_admission"]["contention"], "UNVERIFIED")
         self.assertEqual(report["canonical_by_stage"][0]["windows"], 1)
         self.assertEqual(report["canonical_by_stage"][0]["non_contended"]["windows"], 0)
         log = self.log([window(wall=None) + "; wall=broken"], cpu=rows)
@@ -196,7 +230,7 @@ Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
                              capture_output=True, encoding="utf-8", errors="replace", timeout=30)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         last = run.stdout.strip().splitlines()[-1]
-        self.assertTrue(last.startswith("LIVE_PLAY_REPORT exit=0 report="), last)
+        self.assertTrue(last.startswith("LIVE_PLAY_REPORT exit=0 CONTENTION=UNVERIFIED report="), last)
         directory = Path(last.split(" report=", 1)[1])
         samples = [json.loads(line) for line in (directory / "contention.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(samples), 2)
@@ -219,7 +253,7 @@ Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
                                   "-ReportRoot", str(self.root / "watch_reports"), "-Watch", "-StopFile", str(stop)],
                                  capture_output=True, encoding="utf-8", errors="replace", timeout=30)
         self.assertEqual(stopped.returncode, 0, stopped.stdout + stopped.stderr)
-        self.assertTrue(stopped.stdout.strip().splitlines()[-1].startswith("LIVE_PLAY_REPORT exit=0 report="))
+        self.assertTrue(stopped.stdout.strip().splitlines()[-1].startswith("LIVE_PLAY_REPORT exit=0 CONTENTION=UNVERIFIED report="))
 
     def test_counter_parsing_and_timing_isolation(self):
         inline = live.RETAINED + "inline_frames"
@@ -544,7 +578,7 @@ Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
                                       str(TOOLS / "run_live_play_report.ps1"), "-Log", str(source),
                                       "-ReportRoot", str(reports), *extra], capture_output=True, encoding="utf-8", errors="replace")
             last = process.stdout.strip().splitlines()[-1]
-            self.assertTrue(last.startswith(f"LIVE_PLAY_REPORT exit={process.returncode} report="), process.stdout + process.stderr)
+            self.assertRegex(last, rf"^LIVE_PLAY_REPORT exit={process.returncode} CONTENTION=(UNVERIFIED|VERIFIED) report=", process.stdout + process.stderr)
             directory = Path(last.split(" report=", 1)[1])
             self.assertEqual((directory / "godot.log").read_bytes(), source.read_bytes())
             return process, directory
@@ -566,6 +600,20 @@ Get-LiveCpuInterval $before $after | ConvertTo-Json -Depth 5 -Compress
         source.write_text(receipt("score", 1) + "\n" + window(), encoding="utf-8")
         failed, _ = run("-NoBaseline")
         self.assertEqual(failed.returncode, 1)
+        # Same log, opposite admission: a contended spike is excluded only when
+        # CPU alignment is verified. Both header and terminal marker must agree.
+        rows = [window(60000), window(wall=1004)]
+        cpu = [{"start_wall": 1000, "wall": 1002, "external_cpu_pct": 25},
+               {"start_wall": 1002, "wall": 1004, "external_cpu_pct": 0}]
+        for sidecar, status, population, code in ((cpu, "VERIFIED", "NON_CONTENDED", 0),
+                                                 (None, "UNVERIFIED", "ALL", 1)):
+            self.log(rows, name=source.name, cpu=sidecar)
+            result, directory = run("-NoBaseline")
+            self.assertEqual(result.returncode, code)
+            self.assertIn(f"Policy decisions: CONTENTION={status} population={population}", result.stdout)
+            self.assertTrue(result.stdout.strip().splitlines()[-1].startswith(f"LIVE_PLAY_REPORT exit={code} CONTENTION={status} report="))
+            report = json.loads((directory / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["policy_admission"]["population"], population)
         source.write_text("malformed", encoding="utf-8")
         corrupt, _ = run("-NoBaseline")
         self.assertEqual(corrupt.returncode, 2)
@@ -625,8 +673,8 @@ def verify_reference_logs(directory):
             check("run9a historical controller sum us", row["historical_controller_sum_us"], 648.5696132596686, 0.001)
     check("run9a score threaded positive", reports["run9a_0218"]["prewarm"]["score_threaded_positive"], 0)
     check("run8_current score threaded positive", reports["run8_current"]["prewarm"]["score_threaded_positive"], 1)
-    # Rev3 cannot certify CPU admission retroactively for timestamp-free logs.
-    check("run8_current P2 without CPU observation", reports["run8_current"]["policy"][0]["status"], "UNOBSERVED")
+    # Rev3.1 restores ALL policy when CPU alignment cannot be verified.
+    check("run8_current P2 without CPU observation", reports["run8_current"]["policy"][0]["status"], "FAIL")
     delta = next(r for r in reports["run10_hanmiryang"]["historical_delta"] if r["stage"] == 1 and r["character"] == "smasher")
     for label, expected in (("draw.frame.battle_scene", 1381.102448377582),
                             ("draw.scene.playfield", 839.3180235988202), ("stage1.pillar.hud_scene", 439.9323097345132)):

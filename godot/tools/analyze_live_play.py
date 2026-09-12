@@ -297,7 +297,16 @@ def canonical_pair(windows):
             "cpu_unobserved_windows": sum(w.contention() == "UNOBSERVED" for w in valid)}
 
 
-def policy_prewarm_summary(log):
+def policy_admission(log):
+    aligned = sum(w.external_cpu_pct is not None for w in log["windows"])
+    verified = log["contention"]["source"] is not None and aligned > 0
+    return {"contention": "VERIFIED" if verified else "UNVERIFIED",
+            "population": "NON_CONTENDED" if verified else "ALL", "aligned_windows": aligned}
+
+
+def policy_prewarm_summary(log, population):
+    if population == "ALL":
+        return receipt_summary(log)
     # Receipts are emitted before the sample flush that contains their work.
     # Never borrow an earlier window or cross a Godot session boundary.
     windows = log["windows"]
@@ -489,7 +498,9 @@ def policy_metric(rule, log, report):
         if any(v is None for v in values) and (observed is None or observed < rule["limit"]):
             return None
         return observed
-    windows = [w for w in log["windows"] if w.contention() == "NON_CONTENDED"]
+    windows = log["windows"]
+    if report["policy_admission"]["population"] == "NON_CONTENDED":
+        windows = [w for w in windows if w.contention() == "NON_CONTENDED"]
     if rule.get("scope") == "score":
         windows = [w for w in windows if w.value(SCORE) is not None]
     else:
@@ -538,6 +549,7 @@ def evaluate_policy(policy, log, report):
 
 def analyze(log, policy, baseline=None):
     windows = log["windows"]
+    admission = policy_admission(log)
     groups = group_windows(windows)
     stages = defaultdict(list)
     for window in windows:
@@ -564,7 +576,8 @@ def analyze(log, policy, baseline=None):
                                           "wall": w.wall, "external_cpu_pct": w.external_cpu_pct,
                                           "coverage_seconds": w.cpu_coverage_seconds, "status": w.contention(),
                                           "canonical": w.exclusion() is None} for w in windows]},
-              "policy_prewarm": policy_prewarm_summary(log),
+              "policy_admission": admission,
+              "policy_prewarm": policy_prewarm_summary(log, admission["population"]),
               "retained_hud_by_stage": [{"stage": k, **retained_hud_summary(v)} for k, v in sorted(stages.items())],
               "warnings": warning_summary(log),
               "score": score_summary(windows), "prewarm": receipt_summary(log), "attribution": attribution(windows),
@@ -572,8 +585,10 @@ def analyze(log, policy, baseline=None):
     result["method"]["contention"] = (
         "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals by duration-weighted external CPU; "
         "require full 2-second coverage. >=25% is CONTENDED. Missing wall/sidecar/coverage is UNOBSERVED, never clean. "
-        "All policy checks use NON_CONTENDED windows only; score receipts use the next sample in the same session; "
-        "first-prewarm admission never substitutes a later window. Historical, attribution and delta remain all-window diagnostics.")
+        "With at least one aligned window, policy uses NON_CONTENDED only (CONTENTION=VERIFIED); "
+        "score receipts use the next same-session sample and first-prewarm never substitutes a later window. "
+        "Missing sidecar or zero aligned windows falls back to ALL policy windows/receipts (CONTENTION=UNVERIFIED), "
+        "retaining canonical/score scope filters. Historical, attribution and delta remain all-window diagnostics.")
     result["method"]["retained_hud"] = (
         "Canonical combat windows only. Unitless ratios: sum(counter.sum) / sum(counter.n), using observed HUD frames, "
         "not playfield n. Cost: sum((retained.total avg + retained.submit avg) * n) / sum(n), paired within windows "
@@ -673,6 +688,8 @@ def render_text(report):
         lines += table(f"Historical handoff delta S{row['stage']} {row['character']} (NOT canonical / policy)", row["labels"],
                        ("label", "baseline_windows", "current_windows", "baseline_scope_windows", "current_scope_windows",
                         "baseline_avg_us", "current_avg_us", "delta_us", "flag"))
+    admission = report["policy_admission"]
+    lines.append(f"\nPolicy decisions: CONTENTION={admission['contention']} population={admission['population']} aligned_windows={admission['aligned_windows']}")
     for row in report["policy"]:
         lines += table(f"POLICY {row['id']} {row['status']}", row["checks"], ("id", "value", "op", "limit", "status"))
     return "\n".join(lines) + "\n"

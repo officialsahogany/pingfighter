@@ -9,6 +9,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $reportExit = 2
+$contentionStatus = 'UNVERIFIED'
 $reportDirectory = ''
 $reportStartedUtc = [datetime]::UtcNow
 try {
@@ -62,6 +63,7 @@ try {
     $reportExit = $LASTEXITCODE
     if ($reportExit -notin @(0, 1)) { throw "Analyzer could not parse snapshot (exit=$reportExit)" }
     $current = Get-Content -LiteralPath $jsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $contentionStatus = $current.policy_admission.contention
     $baselineSource = $Baseline
     if (-not $Baseline -and -not $NoBaseline) {
         # Compare complete character sets. Multi-character sessions must not silently
@@ -94,6 +96,7 @@ try {
     [ordered]@{ source = [IO.Path]::GetFullPath($Log); snapshot = [IO.Path]::GetFullPath($snapshot);
         baseline_source = $baselineSource; automatic_baseline = [bool](-not $Baseline -and $baselineSource);
         copied_before_analysis = $true; watch = [bool]$Watch; contention = $current.contention.source;
+        policy_admission = $current.policy_admission;
         exit_code = $reportExit; created_utc = [datetime]::UtcNow.ToString('o') } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $reportDirectory 'snapshot.json') -Encoding UTF8
     Get-Content -LiteralPath $textPath -Encoding UTF8 | Write-Output
@@ -103,6 +106,6 @@ catch {
     Write-Output "LIVE_PLAY_REPORT_ERROR: $($_.Exception.Message)"
 }
 finally {
-    Write-Output "LIVE_PLAY_REPORT exit=$reportExit report=$reportDirectory"
+    Write-Output "LIVE_PLAY_REPORT exit=$reportExit CONTENTION=$contentionStatus report=$reportDirectory"
 }
 exit $reportExit

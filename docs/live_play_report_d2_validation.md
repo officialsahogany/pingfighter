@@ -271,3 +271,49 @@ JSON의 기존 정본 행은 ALL이며 `non_contended` 하위 행과 간섭/미�
   오프셋 실패 수집 `20260912_135423`도 보존했다. 관련 산식/Unix 시각 씰을 추가했다.
 - `git diff --check` exit=0. 본 트리 파일 편집, 에셋/캐시 준비, Godot 실행은 없었다.
   로거의 실제 엔진 출력은 전체 에셋 트리에서 후속 실판으로 확인해야 한다.
+
+## D2 rev3.1 사이드카 부재 폴백 (2026-09-12)
+
+기준 HEAD `bab97586e96a22c5cefabc41e7e1ced124d4e06b`, 격리 브랜치
+`codex/d2-rev3-1-20260912`. rev3의 관측 부재 정책을 다음과 같이 변경했다.
+
+| CPU 관측 | 정책 모집단 | 표기 |
+|---|---|---|
+| 사이드카가 있고 외부 CPU까지 정렬된 창 ≥1개 | NON_CONTENDED | CONTENTION=VERIFIED |
+| 사이드카 없음, 또는 정렬된 창 0개 | ALL | CONTENTION=UNVERIFIED |
+
+빈 사이드카, wall 누락, 시각 불일치, 2초 미만 부분 관측만 있는 경우도
+UNVERIFIED다. 모든 정렬 창이 CONTENDED인 경우는 VERIFIED를 유지하고
+NON_CONTENDED 모집단이 비어 있으므로 해당 정책은 UNOBSERVED다.
+폴백은 CPU 입장 조건만 바꾼다. 정본 n/메타 제외와 득점 scope 조건은 유지하며,
+P2 영수증/첫 prewarm도 ALL 기준으로 돌아간다. 진단 표의 미관측 CPU 값을
+비간섭이나 0으로 바꾸지는 않는다.
+
+JSON `policy_admission`에 contention/population/aligned_windows를 기록한다.
+텍스트 정책 절 머리는 `Policy decisions: CONTENTION=... population=...`이며,
+래퍼 마지막 줄은 `LIVE_PLAY_REPORT exit=<n> CONTENTION=<상태> report=<폴더>`다.
+`snapshot.json`에도 같은 admission 정보를 보존한다.
+
+실로그 `run15_1254_godot.log`는 먼저
+`D:/tmp/live_play_reports/d2_rev3_1_validation_20260912_142539/`로 복사했다.
+11,119,384 bytes, SHA256
+`06db328ac623aa908616acddf0ab718fa6f6e167f75dde059569adbd38a4a480`.
+수정 전 같은 사본은 CPU 미관측으로 정책을 제외해 exit=0이었다.
+수정 후 표준 래퍼의 최종 사본/보고서는
+`D:/tmp/live_play_reports/20260912_142809/`이며 사본 byte/hash 일치를 확인했다.
+사이드카 없음, 정렬 창 0개, 정책 모집단 ALL. P2 UNOBSERVED, S5 FAIL,
+M6 PASS, M7 FAIL, M5 FAIL이었다. 실제 프로세스 exit=1과 마지막 줄:
+
+```text
+LIVE_PLAY_REPORT exit=1 CONTENTION=UNVERIFIED report=D:\tmp\live_play_reports\20260912_142809
+```
+
+Python 씰은 `LIVE_PLAY_REPORT_TESTS exit=0 tests=30 failures=0 errors=0`.
+같은 로그의 사이드카 유/무에 따른 정책 PASS/FAIL 및 JSON·정책 절·래퍼 표기를
+정/역으로 검사했다. 정렬 0개 변형과 모든 창 간섭인 경우도 검사한다.
+메모리에서 NON_CONTENDED를 강제해 폴백을 제거한 역방향은
+`LIVE_PLAY_FALLBACK_REVERSE exit=1 tests=1 failures=5 errors=0`이었다.
+기존 실로그 대조는 `LIVE_PLAY_REFERENCE_CHECK exit=0 checks=28`이며,
+run8_current P2의 ALL 기대값 FAIL을 복원했다. CI/pre-push의 동일 씰 진입점
+검사와 `git diff --check`도 통과했다. 본 트리 편집, 에셋/캐시 준비,
+Godot 실행은 없었다.
