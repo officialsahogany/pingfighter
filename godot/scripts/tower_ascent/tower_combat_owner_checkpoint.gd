@@ -11,7 +11,7 @@ const COMMON := {
 	"yeonmyo_vision_chosik_state": "cooldown_remaining cooldown_duration smoke_confusion_consumed",
 	"$": "special_gauge special_gauge_max chance_gems_count chance_gems_max sage_ring_count runtime_laurel_leaf_count tower_ascent_prayer_count tower_ascent_prayer_locked optimus_energy_ratio optimus_energy_initialized",
 	"runtime_perk_state": "runtime_skill_levels starpoint_for_skills gold_from_perks last_selected_id last_selected_choice selected_choice_sequence item_gold_gain_multiplier item_perk_level_bonus viper_ignition_aura_active tower_spring_prayer_count tower_bag_expansion_count",
-	"runtime_perk_state._fusion_runtime_state._fusion_state": "_records _next_fusion_index _revision _next_fusion_core_stabilize _next_fusion_dual_catalyst",
+	"runtime_perk_state._fusion_runtime_state._fusion_state": "_records _next_fusion_index _revision _next_fusion_core_stabilize",
 	"runtime_perk_state._fusion_runtime_state._byproduct_runtime": "_thunder_drive_active _thunder_drive_restore_effective_speed _reverb_remaining_sec _golden_trajectory_round_gold _pending_point_loss_effects",
 	"runtime_perk_state._fusion_runtime_state._byproduct_runtime._returning_light_step_state": "_rolled_this_descent _last_roll_unit _trigger_count",
 	"runtime_perk_state._fusion_runtime_state._byproduct_runtime._spellbreaker_guard_state": "_remaining_sec _last_roll_unit _last_skill_id _last_skill_label _trigger_count _parry_count",

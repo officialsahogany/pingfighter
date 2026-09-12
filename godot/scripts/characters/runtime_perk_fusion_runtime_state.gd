@@ -342,7 +342,6 @@ func build_commit_result_from_runtime_state(
 		PerkConversionFlags.is_enabled()
 	)
 	context["core_stabilize_armed"] = bool(tokens.get("core_stabilize_armed", false))
-	context["dual_catalyst_armed"] = bool(tokens.get("dual_catalyst_armed", false))
 	context["rare_slot_chance_bonus_percent"] = get_rare_slot_bonus_percent(runtime_state)
 	context["byproduct_count_shift_percent"] = get_byproduct_count_shift_percent(runtime_state)
 	context["penalty_lanes"] = lane_builder.build(source_ids, runtime_state, catalog)

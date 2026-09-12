@@ -14,7 +14,7 @@ func _init() -> void:
 	_verify_integer_quantization_and_stable_fallback()
 	_verify_delete_marks_without_removing_input()
 	_verify_zero_pool_distribution_and_token_consumption()
-	_verify_dual_catalyst_distribution()
+	_verify_owned_catalyst_does_not_change_distribution()
 	_verify_byproduct_count_boundaries()
 	_verify_core_stabilization()
 	_verify_owned_exclusion_and_count_clamp()
@@ -40,10 +40,6 @@ func _verify_production_outcome_boundaries() -> void:
 	_expect(_raw_outcome_at(0.30) == "byproduct", "production 30-percent boundary should grant Superior Martial Arts")
 	_expect(_raw_outcome_at(1.0) == "byproduct", "production one-unit roll should clamp to byproduct")
 
-	_expect(_raw_outcome_at(0.049999, true) == "success", "production dual roll below 5 percent should preserve the source options")
-	_expect(_raw_outcome_at(0.05, true) == "side_effect", "production dual 5-percent boundary should enter qi deviation")
-	_expect(_raw_outcome_at(0.149999, true) == "side_effect", "production dual roll below 15 percent should remain qi deviation")
-	_expect(_raw_outcome_at(0.15, true) == "byproduct", "production dual 15-percent boundary should grant Superior Martial Arts")
 
 
 func _verify_float_penalties_and_unique_lane_selection() -> void:
@@ -160,8 +156,7 @@ func _verify_delete_marks_without_removing_input() -> void:
 func _verify_zero_pool_distribution_and_token_consumption() -> void:
 	var context: Dictionary = _context([_lane("source_a", "power", 100.0, "forward", "float")])
 	context["available_byproducts"] = ["owned", "limit_break", "owned"]
-	context["owned_byproducts"] = ["owned"]
-	context["dual_catalyst_armed"] = true
+	context["owned_byproducts"] = ["owned", "dual_catalyst"]
 	var result: Dictionary = PerkFusionResultBuilder.build_result(
 		context,
 		{"outcome": 0.95, "magnitude": [0.0], "lane_selection": [0.0], "delete": 1.0}
@@ -172,27 +167,27 @@ func _verify_zero_pool_distribution_and_token_consumption() -> void:
 	_expect_float(float(weights.get("side_effect", 0.0)), 10.0, "empty byproduct pool should preserve qi-deviation weight")
 	_expect_float(float(weights.get("byproduct", -1.0)), 0.0, "empty byproduct pool should have no byproduct bucket")
 	_expect(str(result.get("raw_outcome", "")) == "side_effect", "95-percent empty-pool roll should resolve against 90/10/0")
-	_expect(not bool(consumption.get("dual_catalyst", true)), "dual catalyst should wait for a byproduct-capable fusion")
-	_expect(_raw_outcome_at(0.899999, false, true) == "success", "empty-pool roll below 90 percent should preserve the source options")
-	_expect(_raw_outcome_at(0.90, false, true) == "side_effect", "empty-pool 90-percent boundary should resolve to qi deviation")
-	_expect(_raw_outcome_at(1.0, false, true) == "side_effect", "empty-pool final bucket should remain side effect")
+	_expect(not consumption.has("dual_catalyst"), "retired catalyst token must be absent")
+	_expect(_raw_outcome_at(0.899999, true) == "success", "empty-pool roll below 90 percent should preserve the source options")
+	_expect(_raw_outcome_at(0.90, true) == "side_effect", "empty-pool 90-percent boundary should resolve to qi deviation")
+	_expect(_raw_outcome_at(1.0, true) == "side_effect", "empty-pool final bucket should remain side effect")
 
 
-func _verify_dual_catalyst_distribution() -> void:
+func _verify_owned_catalyst_does_not_change_distribution() -> void:
 	var context: Dictionary = _context([])
 	context["available_byproducts"] = ["reverb"]
-	context["dual_catalyst_armed"] = true
+	context["owned_byproducts"] = ["dual_catalyst"]
 	var result: Dictionary = PerkFusionResultBuilder.build_result(
 		context,
 		{"outcome": 0.70, "byproduct_count": 0.0, "byproduct_selection": [0.0]}
 	)
 	var weights: Dictionary = _as_dict(result.get("weights", {}))
 	var consumption: Dictionary = _as_dict(result.get("token_consumption", {}))
-	_expect_float(float(weights.get("success", 0.0)), 5.0, "dual catalyst should transfer 15 points out of preservation")
+	_expect_float(float(weights.get("success", 0.0)), 20.0, "owned catalyst must preserve success weight")
 	_expect_float(float(weights.get("side_effect", 0.0)), 10.0, "dual catalyst should preserve qi-deviation weight")
-	_expect_float(float(weights.get("byproduct", 0.0)), 85.0, "dual catalyst should transfer 15 points into Superior Martial Arts")
+	_expect_float(float(weights.get("byproduct", 0.0)), 70.0, "owned catalyst must preserve byproduct weight")
 	_expect(str(result.get("outcome", "")) == "byproduct", "70-percent dual-catalyst roll should grant a byproduct")
-	_expect(bool(consumption.get("dual_catalyst", false)), "byproduct-capable fusion should consume the armed dual catalyst")
+	_expect(not consumption.has("dual_catalyst") and not result.has("dual_catalyst_consumed"), "retired catalyst token must be absent")
 
 
 func _verify_byproduct_count_boundaries() -> void:
@@ -407,13 +402,11 @@ func _verify_rare_slot_policy() -> void:
 
 func _raw_outcome_at(
 	roll_unit: float,
-	dual_catalyst_armed: bool = false,
 	byproduct_pool_is_empty: bool = false
 ) -> String:
 	var context: Dictionary = _context([
 		_lane("source_a", "power", 100.0, "forward", "float"),
 	])
-	context["dual_catalyst_armed"] = dual_catalyst_armed
 	if byproduct_pool_is_empty:
 		context["available_byproducts"] = []
 	var result: Dictionary = PerkFusionResultBuilder.build_result(
@@ -452,7 +445,6 @@ func _context(penalty_lanes: Array) -> Dictionary:
 		"owned_byproducts": [],
 		"limit_break_eligible_sources": [],
 		"core_stabilize_armed": false,
-		"dual_catalyst_armed": false,
 	}
 
 

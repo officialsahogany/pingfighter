@@ -45,7 +45,7 @@ const DATA := {
 	"smartphone": {"name": "응변결", "detail": "위급 상황에서 회복·스톱워치·금강결계 액티브 아이템을 자동 사용합니다.", "rarity": "general", "runtime_enabled": true},
 	"core_stabilize": {"name": "합일 안정화", "detail": "다음 합일 1회의 주화입마를 안정 합일로 바꿉니다.", "rarity": "rare", "runtime_enabled": true},
 	"limit_break": {"name": "한계 돌파", "detail": "적용 가능한 무공의 유효 경지가 1 증가합니다.", "rarity": "rare", "runtime_enabled": true},
-	"dual_catalyst": {"name": "이중 촉매", "detail": "다음 상승무공 발현 가능 합일의 발현 확률이 15%p 증가합니다.", "rarity": "rare", "runtime_enabled": true},
+	"dual_catalyst": {"name": "이중 촉매", "detail": "모든 무혼 소모 활동의 비용이 1 감소합니다.", "detail_en": "Every activity that spends Martial Souls costs 1 less.", "rarity": "rare", "runtime_enabled": true},
 	"linked_arsenal": {"name": "연환병장", "detail": "보유한 활주구슬마다 액티브 아이템 슬롯이 1칸 늘어납니다.", "rarity": "rare", "runtime_enabled": true},
 	"returning_light_step": {"name": "회광환보", "detail": "발동 가능한 활주 토큰이 없고 실점이 임박하면 30% 확률로 공의 예상 낙하지점으로 순간이동합니다.", "rarity": "rare", "runtime_enabled": true},
 	"spellbreaker_guard": {"name": "파법호신결", "detail": "공을 받아칠 때 12% 확률로 5초간 파법결계를 펼칩니다. 결계 중 패링 가능한 보스 스킬을 무효화하며 해당 스킬의 사용은 소모됩니다.", "rarity": "rare", "runtime_enabled": true},

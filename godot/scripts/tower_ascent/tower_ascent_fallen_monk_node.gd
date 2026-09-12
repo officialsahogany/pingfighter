@@ -111,7 +111,8 @@ func build_actions(
 	map_seed: int,
 	run_state: Object,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	economy_owner: Object = null
 ) -> Array[Dictionary]:
 	var offer := _get_or_create_offer(node_id, map_seed, owner, registry)
 	if (
@@ -145,7 +146,8 @@ func build_actions(
 			OP_ACQUIRE,
 			choice,
 			unlocked_skill,
-			balances
+			balances,
+			economy_owner
 		))
 	return result
 
@@ -159,7 +161,8 @@ func execute_action(
 	resolution_ids: Dictionary,
 	action_transaction: Object,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	economy_owner: Object = null
 ) -> Dictionary:
 	if has_pending_chosik_swap():
 		return {"accepted": false, "applied": false, "reason": "chosik_swap_pending"}
@@ -167,7 +170,7 @@ func execute_action(
 		return {"accepted": false, "applied": false, "reason": "fallen_monk_visit_completed"}
 	var action := _find_action(
 		action_id,
-		build_actions(node_id, map_seed, run_state, owner, registry)
+		build_actions(node_id, map_seed, run_state, owner, registry, economy_owner)
 	)
 	if action.is_empty():
 		return {"accepted": false, "reason": "unknown_fallen_monk_action"}
@@ -183,7 +186,8 @@ func execute_action(
 	var operation := str(payload.get("operation", ""))
 	if operation != OP_ACQUIRE:
 		return {"accepted": false, "applied": false, "reason": "invalid_fallen_monk_operation"}
-	var cost := TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST
+	var base_cost := TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST
+	var cost := _get_effective_muhon_cost(base_cost, economy_owner)
 	var effect_context := {
 		"operation": operation,
 		"choice": _dictionary(payload.get("choice", {})),
@@ -231,6 +235,8 @@ func execute_action(
 		"unlocked_skill": str(choice.get("unlocks_skill", "")),
 		"removed_skill": "",
 		"display_name": str(choice.get("name", choice.get("id", ""))),
+		"base_cost": base_cost,
+		"muhon_cost_reduction": base_cost - cost,
 		"cost": cost,
 	}
 	_history.append(record)
@@ -266,7 +272,8 @@ func commit_chosik_swap(
 	resolution_ids: Dictionary,
 	action_transaction: Object,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	economy_owner: Object = null
 ) -> Dictionary:
 	var pending := _pending_chosik_swap.duplicate(true)
 	if pending.is_empty():
@@ -294,10 +301,12 @@ func commit_chosik_swap(
 		missing_result["reason"] = "missing_action_transaction"
 		return missing_result
 	var resolution_id := str(pending.get("resolution_id", "")).strip_edges()
+	var base_cost := TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST
+	var cost := _get_effective_muhon_cost(base_cost, economy_owner)
 	var result: Dictionary = action_transaction.call(
 		"apply_once",
 		resolution_id,
-		{"muhon": TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST},
+		{"muhon": cost},
 		{},
 		run_state,
 		resolution_ids,
@@ -319,7 +328,9 @@ func commit_chosik_swap(
 		"unlocked_skill": str(choice.get("unlocks_skill", "")),
 		"removed_skill": str(confirmation.get("removed_skill", "")),
 		"display_name": str(choice.get("name", choice.get("id", ""))),
-		"cost": TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST,
+		"base_cost": base_cost,
+		"muhon_cost_reduction": base_cost - cost,
+		"cost": cost,
 	}
 	_history.append(record)
 	_pending_chosik_swap.clear()
@@ -426,10 +437,11 @@ func _build_action(
 	operation: String,
 	choice: Dictionary,
 	unlocked_skill: String,
-	balances: Dictionary
+	balances: Dictionary,
+	economy_owner: Object = null
 ) -> Dictionary:
 	var choice_id := str(choice.get("id", "")).strip_edges()
-	var cost := TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST
+	var cost := _get_effective_muhon_cost(TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST, economy_owner)
 	var affordable := int(balances.get("muhon", 0)) >= cost
 	var enabled := affordable
 	var unavailable_reason := ""
@@ -470,6 +482,12 @@ func _build_action(
 			},
 		},
 	}
+
+
+func _get_effective_muhon_cost(base_cost: int, economy_owner: Object) -> int:
+	if economy_owner != null and economy_owner.has_method("_get_effective_muhon_cost"):
+		return int(economy_owner.call("_get_effective_muhon_cost", base_cost))
+	return maxi(0, base_cost)
 
 
 func _apply_operation(context: Dictionary) -> bool:

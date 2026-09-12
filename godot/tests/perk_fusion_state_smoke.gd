@@ -280,20 +280,20 @@ func _test_next_fusion_tokens_are_atomic_and_persistent() -> void:
 		levels
 	)
 	_expect(not first.is_empty(), "token byproducts should commit with the fusion record")
-	_expect(state.is_core_stabilize_armed() and state.is_dual_catalyst_armed(), "new tokens should arm only after the owning record commits")
+	_expect(state.is_core_stabilize_armed(), "core token should arm only after the owning record commits")
 	_expect(state.get_revision() == 1, "record plus token arm should advance revision exactly once")
 
 	var second: Dictionary = state.commit_fusion(
 		["common_swiftness", "common_training"],
 		{
 			"outcome": "success",
-			"token_consumption": {"core_stabilize": true, "dual_catalyst": true},
+			"token_consumption": {"core_stabilize": true},
 		},
 		_catalog,
 		levels
 	)
 	_expect(not second.is_empty(), "a second valid fusion should consume armed tokens atomically")
-	_expect(not state.is_core_stabilize_armed() and not state.is_dual_catalyst_armed(), "consumed one-shot tokens should disarm")
+	_expect(not state.is_core_stabilize_armed(), "consumed one-shot tokens should disarm")
 	_expect(state.get_revision() == 2, "record plus token consumption should advance revision exactly once")
 	_expect(state.get_owned_byproduct_ids() == ["core_stabilize", "dual_catalyst"], "consumption must not erase byproduct acquisition history")
 
@@ -302,7 +302,7 @@ func _test_next_fusion_tokens_are_atomic_and_persistent() -> void:
 	_expect(not snapshot.has("revision"), "snapshot should not duplicate the canonical fusion_revision under a generic revision key")
 	var restored := PerkFusionState.new()
 	restored.restore_snapshot(snapshot, _catalog, levels)
-	_expect(not restored.is_core_stabilize_armed() and not restored.is_dual_catalyst_armed(), "snapshot restore should preserve consumed token state")
+	_expect(not restored.is_core_stabilize_armed(), "snapshot restore should preserve consumed token state")
 
 
 func _test_canonical_api_and_schema_surface() -> void:

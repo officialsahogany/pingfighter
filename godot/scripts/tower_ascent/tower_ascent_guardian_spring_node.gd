@@ -181,7 +181,8 @@ func build_actions(
 	map_seed: int,
 	run_state: Object,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	economy_owner: Object = null
 ) -> Array[Dictionary]:
 	_sync_active_guardian_from_runtime(owner, registry)
 	var runtime := _get_registry_instance(registry, "lingpet_egg_runtime")
@@ -213,7 +214,8 @@ func build_actions(
 			map_seed,
 			balances,
 			owner,
-			runtime
+			runtime,
+			economy_owner
 		), _build_browse_action(runtime != null, node_id)], purchase_committed)
 	var visit_action_committed := _has_committed_visit_action(node_id)
 	var first_visit_spoiler_gate := _is_spoiler_free_first_visit(run_state)
@@ -243,7 +245,8 @@ func build_actions(
 			run_state,
 			balances,
 			visit_action_committed,
-			first_visit_spoiler_gate
+			first_visit_spoiler_gate,
+			economy_owner
 		))
 	return actions
 
@@ -257,7 +260,8 @@ func execute_action(
 	resolution_ids: Dictionary,
 	action_transaction: Object,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	economy_owner: Object = null
 ) -> Dictionary:
 	var normalized_resolution_id := resolution_id.strip_edges()
 	if normalized_resolution_id.is_empty():
@@ -271,7 +275,7 @@ func execute_action(
 		}
 	var action := _find_action(
 		action_id,
-		build_actions(node_id, map_seed, run_state, owner, registry)
+		build_actions(node_id, map_seed, run_state, owner, registry, economy_owner)
 	)
 	if action.is_empty():
 		return {"accepted": false, "reason": "unknown_guardian_spring_action"}
@@ -328,6 +332,8 @@ func execute_action(
 		"operation": operation,
 		"pet_id": str(payload.get("pet_id", "")),
 		"cost": cost,
+		"base_cost": int(payload.get("base_cost", cost)),
+		"muhon_cost_reduction": int(payload.get("base_cost", cost)) - cost,
 		"effect_result": _last_effect_result.duplicate(true),
 	}
 	var history: Array = _state.get("history", [])
@@ -613,10 +619,12 @@ func _build_prayer_action(
 	run_state: Object,
 	balances: Dictionary,
 	visit_action_committed: bool,
-	first_visit_spoiler_gate: bool = false
+	first_visit_spoiler_gate: bool = false,
+	economy_owner: Object = null
 ) -> Dictionary:
 	var count := _prayer_count(run_state)
-	var cost := count * TowerAscentTuning.TEMP_SPRING_PRAYER_COST_STEP
+	var base_cost := count * TowerAscentTuning.TEMP_SPRING_PRAYER_COST_STEP
+	var cost := _get_effective_muhon_cost(base_cost, economy_owner)
 	var affordable := int(balances.get("muhon", 0)) >= cost
 	var label := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_SPRING_PRAYER_OPTION
@@ -656,6 +664,7 @@ func _build_prayer_action(
 		),
 		"payload": {
 			"operation": OP_PRAYER,
+			"base_cost": base_cost,
 			"cost": cost,
 			"choice": _build_guardian_card_choice(
 				"",
@@ -933,10 +942,12 @@ func _build_enhance_action(
 	map_seed: int,
 	balances: Dictionary,
 	owner: Object,
-	runtime: Object
+	runtime: Object,
+	economy_owner: Object = null
 ) -> Dictionary:
 	var sequence := _operation_count(node_id, OP_ENHANCE)
-	var cost := TowerAscentTuning.guardian_spring_enhance_cost(sequence)
+	var base_cost := TowerAscentTuning.guardian_spring_enhance_cost(sequence)
+	var cost := _get_effective_muhon_cost(base_cost, economy_owner)
 	var candidates: Array = []
 	if runtime != null and runtime.has_method("build_guardian_enhance_live_candidates"):
 		var candidates_value: Variant = runtime.call("build_guardian_enhance_live_candidates", owner)
@@ -990,6 +1001,7 @@ func _build_enhance_action(
 		"unavailable_reason": unavailable_reason,
 		"payload": {
 			"operation": OP_ENHANCE,
+			"base_cost": base_cost,
 			"cost": cost,
 			"pet_id": pet_id,
 			"rng_seed": absi(hash("%s:%d:%s:%d" % [RNG_VERSION, map_seed, node_id, sequence])),
@@ -1012,6 +1024,12 @@ func _build_enhance_action(
 			),
 		},
 	}
+
+
+func _get_effective_muhon_cost(base_cost: int, economy_owner: Object) -> int:
+	if economy_owner != null and economy_owner.has_method("_get_effective_muhon_cost"):
+		return int(economy_owner.call("_get_effective_muhon_cost", base_cost))
+	return maxi(0, base_cost)
 
 
 func _build_guardian_card_choice(

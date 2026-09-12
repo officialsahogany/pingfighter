@@ -73,10 +73,23 @@ class FakeRuntimeState:
 		return {"accepted": true, "applied": true}
 
 
+class CostRegistry:
+	extends RefCounted
+	var runtime: Object
+	func get_instance(key: String) -> Object:
+		return runtime if key == "runtime_perk_state" else null
+
+
 class FakeFlowOwner:
 	extends RefCounted
 
 	var muhon := 0
+	var runtime: Object
+
+	func _get_effective_reward_pick_cost(choice: Dictionary, base_cost: int) -> int:
+		if str(choice.get("reward_pick_kind", "")) == "fusion" and runtime != null:
+			return runtime.get_downtown_treasure_map_fusion_muhon_cost(base_cost)
+		return base_cost
 	var last_purchase_cost := -1
 	var last_offer_generation := -1
 
@@ -88,12 +101,13 @@ class FakeFlowOwner:
 
 	func apply_reward_pick_purchase(
 		_slot_index: int,
-		_choice: Dictionary,
+		choice: Dictionary,
 		cost: int,
 		effect_callback: Callable,
 		_rollback_callback: Callable = Callable(),
 		offer_generation: int = 0
 	) -> Dictionary:
+		cost = _get_effective_reward_pick_cost(choice, cost)
 		last_purchase_cost = cost
 		last_offer_generation = offer_generation
 		if muhon < cost:
@@ -231,6 +245,7 @@ func _verify_live_reward_pick_payment_path() -> void:
 func _verify_same_screen_treasure_map_purchase() -> void:
 	var runtime := FakeRuntimeState.new()
 	var flow := FakeFlowOwner.new()
+	flow.runtime = runtime
 	flow.muhon = 2
 	var state := TowerRewardPickState.new()
 	state.active = true
@@ -355,6 +370,9 @@ func _verify_production_flow_debit_history() -> void:
 
 	var runtime := FakeRuntimeState.new()
 	runtime.runtime_skill_levels[TREASURE_MAP_ID] = 1
+	var registry := CostRegistry.new()
+	registry.runtime = runtime
+	flow.set("_active_registry", registry)
 	var state := TowerRewardPickState.new()
 	state.active = true
 	state.choices = [{
@@ -407,6 +425,7 @@ func _fusion_fixture(level: int, base_cost: int, balance: int) -> Dictionary:
 	if level > 0:
 		runtime.runtime_skill_levels[TREASURE_MAP_ID] = level
 	var flow := FakeFlowOwner.new()
+	flow.runtime = runtime
 	flow.muhon = balance
 	var state := TowerRewardPickState.new()
 	state.active = true
@@ -432,7 +451,7 @@ func _verify_catalog_and_seven_locale_copy() -> void:
 	_expect(str(descriptions.get(1, "")).contains("무공 합일 무혼 비용 -1"), "Korean Lv.1 copy must show -1")
 	_expect(str(descriptions.get(2, "")).contains("무공 합일 무혼 비용 -3"), "Korean Lv.2 copy must show -3")
 	_expect(str(descriptions.get(3, "")).contains("무공 합일 무혼 비용 없음"), "Korean max-rank copy must show free")
-	_expect(str(treasure_map.get("detail", "")).contains("0으로 고정"), "Korean detail must explain fixed-zero max rank")
+	_expect(str(treasure_map.get("fine_print", "")).contains("0으로 고정"), "Korean detail must explain fixed-zero max rank")
 
 	var localized := {
 		"en": [LanguageSettingsData.PERK_SUMMARY_EN, "1 less", "3 less", "is free"],

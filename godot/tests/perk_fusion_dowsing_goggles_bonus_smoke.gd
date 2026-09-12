@@ -37,7 +37,7 @@ func _init() -> void:
 	_verify_exact_distribution_table()
 	_verify_runtime_preview_commit_and_polish_consumer()
 	_verify_rare_slot_roll_boundaries()
-	_verify_total_chance_dual_catalyst_and_pool_folding()
+	_verify_total_chance_and_pool_folding()
 	_verify_overflow_caps_and_monotonicity()
 	_verify_retired_saved_option_is_pruned()
 	_verify_catalog_overflow_and_seven_locales()
@@ -201,7 +201,7 @@ func _verify_exact_distribution_table() -> void:
 	for level: int in range(4):
 		var shift: float = 0.0 if level == 0 else float(COUNT_SHIFT_VALUES[level - 1])
 		var rare_bonus: float = 0.0 if level == 0 else float(RARE_BONUS_VALUES[level - 1])
-		var weights := PerkFusionResultBuilder.build_weight_table(8, false, shift)
+		var weights := PerkFusionResultBuilder.build_weight_table(8, shift)
 		_expect_float(float(weights.get("success", -1.0)), 20.0, "success must stay 20 at Lv.%d" % level)
 		_expect_float(float(weights.get("side_effect", -1.0)), 10.0, "side effect must stay 10 at Lv.%d" % level)
 		_expect_float(float(weights.get("byproduct", -1.0)), 70.0, "byproduct total must stay 70 at Lv.%d" % level)
@@ -473,7 +473,7 @@ func _verify_rare_slot_roll_boundaries() -> void:
 	for level: int in range(4):
 		var shift: float = 0.0 if level == 0 else float(COUNT_SHIFT_VALUES[level - 1])
 		var rare_bonus: float = 0.0 if level == 0 else float(RARE_BONUS_VALUES[level - 1])
-		var weights := PerkFusionResultBuilder.build_weight_table(8, false, shift)
+		var weights := PerkFusionResultBuilder.build_weight_table(8, shift)
 		var count_2_roll := (
 			float(weights.get("byproduct_count_1", 0.0))
 			+ float(weights.get("byproduct_count_2", 0.0)) * 0.5
@@ -506,29 +506,24 @@ func _verify_rare_slot_roll_boundaries() -> void:
 		_expect(_last_result_is_rare(count_3), "Lv.%d count-3 final slot must stay guaranteed rare" % level)
 
 
-func _verify_total_chance_dual_catalyst_and_pool_folding() -> void:
-	var base := PerkFusionResultBuilder.build_weight_table(8, false, 18.0)
-	var catalyst := PerkFusionResultBuilder.build_weight_table(8, true, 18.0)
+func _verify_total_chance_and_pool_folding() -> void:
+	var base := PerkFusionResultBuilder.build_weight_table(8, 18.0)
 	_expect_float(float(base.get("byproduct", 0.0)), 70.0, "Lv.3 Dowsing must not change total byproduct chance")
-	_expect_float(float(catalyst.get("success", 0.0)), 5.0, "Dual Catalyst must still move 15 points out of preservation")
-	_expect_float(float(catalyst.get("side_effect", 0.0)), 10.0, "Dual Catalyst must preserve side-effect chance")
-	_expect_float(float(catalyst.get("byproduct", 0.0)), 85.0, "Dual Catalyst must still add 15 points to byproduct chance")
-	_expect_float(_sum_count_weights(catalyst), 85.0, "shifted count weights must sum to the catalyst total")
 
 	_expect_float(
 		float(base.get("success", 0.0)),
 		20.0,
 		"Dowsing shift must leave the base preservation weight unchanged"
 	)
-	var pool_1 := PerkFusionResultBuilder.build_weight_table(1, false, 18.0)
-	var pool_2 := PerkFusionResultBuilder.build_weight_table(2, false, 18.0)
+	var pool_1 := PerkFusionResultBuilder.build_weight_table(1, 18.0)
+	var pool_2 := PerkFusionResultBuilder.build_weight_table(2, 18.0)
 	_expect_float(float(pool_1.get("byproduct_count_1", 0.0)), 70.0, "one-item pool must fold all shifted weight into count 1")
 	_expect_float(float(pool_1.get("byproduct_count_2", 0.0)), 0.0, "one-item pool cannot offer count 2")
 	_expect_float(float(pool_2.get("byproduct_count_1", 0.0)), 27.4, "two-item pool must preserve shifted count-1 weight")
 	_expect_float(float(pool_2.get("byproduct_count_2", 0.0)), 42.6, "two-item pool must fold count-3 weight into count 2")
 	_expect_float(float(pool_2.get("byproduct_count_3", 0.0)), 0.0, "two-item pool cannot offer count 3")
 
-	var empty := PerkFusionResultBuilder.build_weight_table(0, true, 999.0)
+	var empty := PerkFusionResultBuilder.build_weight_table(0, 999.0)
 	_expect_float(float(empty.get("success", 0.0)), 90.0, "empty pool must return weight to preservation")
 	_expect_float(float(empty.get("side_effect", 0.0)), 10.0, "empty pool must preserve side-effect chance")
 	_expect_float(float(empty.get("byproduct", -1.0)), 0.0, "empty pool must suppress byproducts")
@@ -543,7 +538,7 @@ func _verify_overflow_caps_and_monotonicity() -> void:
 	for level: int in range(1, 21):
 		var rare_bonus := PerkConversionValues.get_value(DOWSING_GOGGLES_ID, RARE_KEY, level)
 		var count_shift := PerkConversionValues.get_value(DOWSING_GOGGLES_ID, COUNT_SHIFT_KEY, level)
-		var weights := PerkFusionResultBuilder.build_weight_table(8, false, count_shift)
+		var weights := PerkFusionResultBuilder.build_weight_table(8, count_shift)
 		var count_1_share := float(weights.get("byproduct_count_1", 0.0)) / 70.0
 		var count_2 := float(weights.get("byproduct_count_2", 0.0))
 		var count_3 := float(weights.get("byproduct_count_3", 0.0))
@@ -654,7 +649,7 @@ func _verify_catalog_overflow_and_seven_locales() -> void:
 			not text.contains("발현 확률"),
 			"Korean Lv.%d copy must remove retired total-chance wording" % level
 		)
-	var detail := str(korean.get("detail", ""))
+	var detail := str(korean.get("detail", "")) + str(korean.get("fine_print", ""))
 	_expect(
 		detail.contains("최대 60%") and detail.contains("최소 20%"),
 		"Korean detail must disclose both overflow caps"
@@ -732,7 +727,7 @@ func _run_deterministic_10000_roll_report() -> void:
 	for level: int in range(4):
 		var shift: float = 0.0 if level == 0 else float(COUNT_SHIFT_VALUES[level - 1])
 		var rare_bonus: float = 0.0 if level == 0 else float(RARE_BONUS_VALUES[level - 1])
-		var weights := PerkFusionResultBuilder.build_weight_table(8, false, shift)
+		var weights := PerkFusionResultBuilder.build_weight_table(8, shift)
 		var count_hits := [0, 0, 0]
 		var rare_1_hits := 0
 		var rare_2_hits := 0

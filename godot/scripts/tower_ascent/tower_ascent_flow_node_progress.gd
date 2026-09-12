@@ -1169,7 +1169,7 @@ func _build_node_modal_actions() -> Array[Dictionary]:
 	if _node_modal_kind == "taiji_elder":
 		return _build_taiji_elder_actions()
 	if _node_modal_kind == "scripted_event":
-		return _scripted_event_node.build_actions(_current_node_id)
+		return _scripted_event_node.build_actions(_current_node_id, {}, self, _run_state)
 	return []
 
 
@@ -1186,7 +1186,9 @@ func _execute_scripted_event_action(
 		resolution_id,
 		_current_node_id,
 		_run_state,
-		_resolution_ids
+		_resolution_ids,
+		{},
+		self
 	)
 	_node_modal_state.set_actions(_build_node_modal_actions())
 	_node_modal_state.set_balances(_run_state.export_economy())
@@ -1250,7 +1252,8 @@ func _build_fallen_monk_actions() -> Array[Dictionary]:
 		_map_seed,
 		_run_state,
 		_active_owner,
-		_active_registry
+		_active_registry,
+		self
 	)
 
 func _execute_fallen_monk_action(
@@ -1277,7 +1280,8 @@ func _execute_fallen_monk_action_scoped(
 		_resolution_ids,
 		_node_action_transaction,
 		_active_owner,
-		_active_registry
+		_active_registry,
+		self
 	)
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
 		_build_state["chosik"] = _fallen_monk_node.get_history()
@@ -1297,7 +1301,8 @@ func _build_guardian_spring_actions() -> Array[Dictionary]:
 		_map_seed,
 		_run_state,
 		_active_owner,
-		_active_registry
+		_active_registry,
+		self
 	)
 
 func _execute_guardian_spring_action(
@@ -1324,7 +1329,8 @@ func _execute_guardian_spring_action_scoped(
 		_resolution_ids,
 		_node_action_transaction,
 		_active_owner,
-		_active_registry
+		_active_registry,
+		self
 	)
 	_guardian_state = _guardian_spring_node.export_state()
 	_guardian_spring_node.sync_owner_projection(_active_owner, _run_state, _active_registry)
@@ -1418,7 +1424,8 @@ func commit_guardian_spring_chosik_swap_scoped() -> Dictionary:
 			_resolution_ids,
 			_node_action_transaction,
 			_active_owner,
-			_active_registry
+			_active_registry,
+			self
 		)
 		if not bool(monk_result.get("handled", false)):
 			return monk_result

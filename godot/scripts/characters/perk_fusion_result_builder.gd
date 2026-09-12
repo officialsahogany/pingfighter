@@ -31,8 +31,6 @@ static func build_result(context: Dictionary, rolls: Dictionary) -> Dictionary:
 		limit_break_sources
 	)
 	var core_stabilize_armed := bool(context.get("core_stabilize_armed", false))
-	var dual_catalyst_armed := bool(context.get("dual_catalyst_armed", false))
-	var dual_catalyst_consumed := dual_catalyst_armed and not byproduct_pool.is_empty()
 	var byproduct_count_shift_percent := maxf(
 		0.0,
 		float(context.get("byproduct_count_shift_percent", 0.0))
@@ -43,7 +41,6 @@ static func build_result(context: Dictionary, rolls: Dictionary) -> Dictionary:
 	)
 	var weights: Dictionary = build_weight_table(
 		byproduct_pool.size(),
-		dual_catalyst_consumed,
 		byproduct_count_shift_percent
 	)
 	var raw_outcome := _resolve_weighted_outcome(float(rolls.get("outcome", 0.0)), weights)
@@ -65,10 +62,8 @@ static func build_result(context: Dictionary, rolls: Dictionary) -> Dictionary:
 		"byproduct_payloads": {},
 		"token_consumption": {
 			"core_stabilize": core_stabilize_armed,
-			"dual_catalyst": dual_catalyst_consumed,
 		},
 		"core_stabilize_consumed": core_stabilize_armed,
-		"dual_catalyst_consumed": dual_catalyst_consumed,
 	}
 
 	if outcome == PerkFusionOutcomeRules.OUTCOME_SIDE_EFFECT:
@@ -118,12 +113,10 @@ static func _build_source_options(context: Dictionary, source_ids: Array[String]
 
 static func build_weight_table(
 	available_byproduct_count: int,
-	dual_catalyst_consumed: bool,
 	byproduct_count_shift_percent: float = 0.0
 ) -> Dictionary:
 	return PerkFusionOutcomeRules.build_final_outcome_weights(
 		available_byproduct_count <= 0,
-		dual_catalyst_consumed,
 		byproduct_count_shift_percent,
 		available_byproduct_count
 	)

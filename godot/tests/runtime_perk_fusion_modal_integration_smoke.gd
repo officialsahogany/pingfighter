@@ -396,6 +396,7 @@ func _verify_modal_preview_matches_commit_catalog_for_non_default_max_levels() -
 		catalog
 	)
 	_expect(not grant_record.is_empty(), "catalog-parity fixture should pre-own every non-limit-break byproduct")
+	_expect(state.get_effective_muhon_cost(3) == 2, "the committed catalyst must immediately discount Muhon costs")
 	state.pending_skill_choices = 1
 	state.choice_active = true
 	state.animation_time = 10.0
@@ -412,6 +413,7 @@ func _verify_modal_preview_matches_commit_catalog_for_non_default_max_levels() -
 	var preview: Dictionary = state.get_perk_fusion_modal_snapshot().get("outcome_preview", {}) as Dictionary
 	var commit_result: Dictionary = state._confirm_perk_fusion_modal(null, registry, _success_rolls())
 	var record: Dictionary = commit_result.get("record", {}) as Dictionary
+	_expect(not record.has("dual_catalyst_consumed"), "modal commit must omit retired catalyst consumption")
 	_expect(bool(commit_result.get("accepted", false)), "catalog-parity fixture should commit through the registry catalog")
 	_expect(
 		record.get("weights", {}) == preview.get("weights", {}),

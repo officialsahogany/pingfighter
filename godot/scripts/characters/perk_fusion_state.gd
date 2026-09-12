@@ -40,7 +40,6 @@ var _records: Array[Dictionary] = []
 var _next_fusion_index := 0
 var _revision := 0
 var _next_fusion_core_stabilize := false
-var _next_fusion_dual_catalyst := false
 var _fusion_catalog := PerkFusionCatalog.new()
 
 
@@ -48,7 +47,6 @@ func reset() -> void:
 	_records.clear()
 	_next_fusion_index = 0
 	_next_fusion_core_stabilize = false
-	_next_fusion_dual_catalyst = false
 	_revision += 1
 
 
@@ -63,7 +61,6 @@ func get_snapshot() -> Dictionary:
 		"next_fusion_index": _next_fusion_index,
 		"fusion_revision": _revision,
 		"next_fusion_core_stabilize": _next_fusion_core_stabilize,
-		"next_fusion_dual_catalyst": _next_fusion_dual_catalyst,
 	}
 
 
@@ -78,16 +75,11 @@ func get_next_fusion_index() -> int:
 func get_next_fusion_token_snapshot() -> Dictionary:
 	return {
 		"core_stabilize_armed": _next_fusion_core_stabilize,
-		"dual_catalyst_armed": _next_fusion_dual_catalyst,
 	}
 
 
 func is_core_stabilize_armed() -> bool:
 	return _next_fusion_core_stabilize
-
-
-func is_dual_catalyst_armed() -> bool:
-	return _next_fusion_dual_catalyst
 
 
 func get_owned_byproduct_ids() -> Array[String]:
@@ -299,7 +291,6 @@ func restore_snapshot(
 	var serialized_next: int = maxi(0, int(snapshot.get("next_fusion_index", 0)))
 	_next_fusion_index = maxi(serialized_next, max_valid_index + 1)
 	_next_fusion_core_stabilize = bool(snapshot.get("next_fusion_core_stabilize", false))
-	_next_fusion_dual_catalyst = bool(snapshot.get("next_fusion_dual_catalyst", false))
 	var serialized_revision: int = maxi(0, int(snapshot.get("fusion_revision", 0)))
 	_revision = maxi(_revision, serialized_revision) + 1
 	return {
@@ -544,13 +535,9 @@ func _apply_token_transaction(record: Dictionary) -> void:
 	var consumption: Dictionary = _dictionary_or_empty(record.get("token_consumption", {}))
 	if bool(consumption.get("core_stabilize", false)):
 		_next_fusion_core_stabilize = false
-	if bool(consumption.get("dual_catalyst", false)):
-		_next_fusion_dual_catalyst = false
 	var byproducts: Array = _array_or_empty(record.get("byproducts", []))
 	if "core_stabilize" in byproducts:
 		_next_fusion_core_stabilize = true
-	if "dual_catalyst" in byproducts:
-		_next_fusion_dual_catalyst = true
 
 
 func _is_option_deleted(record: Dictionary, perk_id: String, option_key: String) -> bool:

@@ -6419,6 +6419,14 @@ This section is intentionally long; use search to find the nearest owner.
   `runtime_perk_state.gd` keeps the live fields and exposes the public
   `get_snapshot()` wrapper.
   `runtime_perk_fusion_runtime_state.gd` owns the lazy lifetime and cohesive
+  fusion state. `perk_fusion_muhon_cost_policy.gd` separately owns Dual
+  Catalyst's permanent run-owned Muhon reduction and zero floor. The runtime
+  facade feeds ownership into it; `tower_ascent_flow_economy_progress.gd`
+  supplies the shared quote for display, affordability, and transactions,
+  including delegated spring/monk/scripted-event nodes. Treasure-map fusion
+  reduction precedes this quote and existing waiver evaluation follows it.
+  `perk_fusion_dual_catalyst_muhon_cost_smoke.gd` guards both ownership legs.
+  `runtime_perk_fusion_runtime_state.gd` retains the cohesive
   behavior of the fusion core state, byproduct transient runtime, and offer
   planner. It owns commit/restore/query delegation, catalog-aware max-level
   result context, fail-closed offer planning, production offer injection,

@@ -208,7 +208,6 @@ func _build_modal_preview(runtime_state: Object, snapshot: Dictionary, catalog: 
 		_get_array(limit_context.get("limit_break_eligible_sources", [])),
 		PerkConversionFlags.is_enabled()
 	))
-	var dual_catalyst_armed := bool(tokens.get("dual_catalyst_armed", false))
 	var rare_slot_chance_bonus_percent := 0.0
 	if runtime_state.has_method("get_perk_fusion_rare_slot_bonus_percent"):
 		rare_slot_chance_bonus_percent = maxf(
@@ -223,7 +222,6 @@ func _build_modal_preview(runtime_state: Object, snapshot: Dictionary, catalog: 
 		)
 	var weights: Dictionary = result_builder.build_weight_table(
 		available.size(),
-		dual_catalyst_armed,
 		byproduct_count_shift_percent
 	)
 	var runtime_skill_levels: Dictionary = _get_dictionary(runtime_state.get("runtime_skill_levels"))

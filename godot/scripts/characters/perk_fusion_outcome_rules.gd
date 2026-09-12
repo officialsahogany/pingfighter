@@ -17,7 +17,6 @@ const BYPRODUCT_COUNT_3_SHARE := 1.0 / 7.0
 const BYPRODUCT_COUNT_1_MIN_SHARE := 0.20
 const BYPRODUCT_SHIFT_TO_COUNT_2_RATIO := 2.0 / 3.0
 const BYPRODUCT_SHIFT_TO_COUNT_3_RATIO := 1.0 / 3.0
-const DUAL_CATALYST_BYPRODUCT_BONUS_PERCENT := 15.0
 const EMPTY_POOL_SUCCESS_PERCENT := 90.0
 const EMPTY_POOL_SIDE_EFFECT_PERCENT := 10.0
 const EMPTY_POOL_BYPRODUCT_PERCENT := 0.0
@@ -27,14 +26,12 @@ const SIDE_EFFECT_MAX_MAGNITUDE := 0.30
 
 
 static func build_outcome_weights(
-	dual_catalyst_armed: bool = false,
 	byproduct_count_shift_percent: float = 0.0,
 	max_byproduct_count: int = 3
 ) -> Dictionary:
-	var catalyst_bonus: float = DUAL_CATALYST_BYPRODUCT_BONUS_PERCENT if dual_catalyst_armed else 0.0
-	var byproduct_percent := BASE_BYPRODUCT_PERCENT + catalyst_bonus
+	var byproduct_percent := BASE_BYPRODUCT_PERCENT
 	var weights := {
-		OUTCOME_SUCCESS: BASE_SUCCESS_PERCENT - catalyst_bonus,
+		OUTCOME_SUCCESS: BASE_SUCCESS_PERCENT,
 		OUTCOME_SIDE_EFFECT: BASE_SIDE_EFFECT_PERCENT,
 		OUTCOME_BYPRODUCT: byproduct_percent,
 	}
@@ -48,7 +45,6 @@ static func build_outcome_weights(
 
 static func build_final_outcome_weights(
 	byproduct_pool_is_empty: bool,
-	dual_catalyst_armed: bool = false,
 	byproduct_count_shift_percent: float = 0.0,
 	available_byproduct_count: int = -1
 ) -> Dictionary:
@@ -62,7 +58,6 @@ static func build_final_outcome_weights(
 		return empty_weights
 	var max_byproduct_count := 3 if available_byproduct_count < 0 else available_byproduct_count
 	return build_outcome_weights(
-		dual_catalyst_armed,
 		byproduct_count_shift_percent,
 		max_byproduct_count
 	)

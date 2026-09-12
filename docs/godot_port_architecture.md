@@ -2727,6 +2727,14 @@ and stop Angel audio even when the normal draw fanout is no longer active.
 
 ### Runtime perk fusion state boundary
 
+`perk_fusion_muhon_cost_policy.gd` owns the run-owned Dual Catalyst passive's
+single reduction value and zero floor. `runtime_perk_state.gd` projects owned
+byproducts into that policy. `tower_ascent_flow_economy_progress.gd` owns the
+shared Muhon quote used by reward, training, spring, monk, and scripted-event
+display/affordability/payment paths; fusion-only treasure-map reduction runs
+before it, and the existing waiver runs after it. Dual Catalyst no longer
+participates in fusion probability or one-shot token state.
+
 `runtime_perk_fusion_runtime_state.gd` is the feature-state owner for the
 perk-fusion core record state, byproduct transient state, and offer-planner
 lifetime. It owns commit/restore/query delegation, catalog-aware limit-break

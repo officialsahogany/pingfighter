@@ -825,7 +825,6 @@ func _mutation_semantics(snapshot: Dictionary) -> Dictionary:
 		"fusion_records": (fusion_snapshot.get("records", []) as Array).duplicate(true),
 		"next_fusion_index": int(fusion_snapshot.get("next_fusion_index", 0)),
 		"next_fusion_core_stabilize": bool(fusion_snapshot.get("next_fusion_core_stabilize", false)),
-		"next_fusion_dual_catalyst": bool(fusion_snapshot.get("next_fusion_dual_catalyst", false)),
 	}
 
 

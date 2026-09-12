@@ -242,6 +242,26 @@ func _find_victory_margin_reward_record(resolution_id: String) -> Dictionary:
 	return {}
 
 
+func _get_effective_muhon_cost(base_cost: int) -> int:
+	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if runtime_state != null and runtime_state.has_method("get_effective_muhon_cost"):
+		return maxi(0, int(runtime_state.call("get_effective_muhon_cost", base_cost)))
+	return maxi(0, base_cost)
+
+
+# Quotes and payments both start from the undiscounted authored list price.
+func _get_effective_reward_pick_cost(choice: Dictionary, base_cost: int) -> int:
+	var discounted_cost := maxi(0, base_cost)
+	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if (
+		str(choice.get("reward_pick_kind", "")) == "fusion"
+		and runtime_state != null
+		and runtime_state.has_method("get_downtown_treasure_map_fusion_muhon_cost")
+	):
+		discounted_cost = int(runtime_state.call("get_downtown_treasure_map_fusion_muhon_cost", discounted_cost))
+	return _get_effective_muhon_cost(discounted_cost)
+
+
 func apply_reward_pick_purchase(
 	slot_index: int,
 	choice: Dictionary,
@@ -265,7 +285,7 @@ func apply_reward_pick_purchase(
 		))
 	)
 	var resolution_id := _reward_pick_resolution_id(slot_index, generation)
-	var normalized_cost := maxi(0, cost)
+	var normalized_cost := _get_effective_reward_pick_cost(choice, cost)
 	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": normalized_cost})
 	if not bool(listed_affordability.get("accepted", false)):
 		return listed_affordability
@@ -274,7 +294,7 @@ func apply_reward_pick_purchase(
 		resolution_id,
 		normalized_cost
 	)
-	var effective_cost := int(waiver.get("effective_cost", maxi(0, cost)))
+	var effective_cost := int(waiver.get("effective_cost", normalized_cost))
 	var grant := effect_callback
 	var rollback := rollback_callback
 	if str(choice.get("reward_pick_kind", "")) == "ember_capacity":
@@ -309,6 +329,7 @@ func apply_reward_pick_purchase(
 			"choice_id": choice_id,
 			"choice_kind": str(choice.get("reward_pick_kind", "")),
 			"base_cost": maxi(0, cost),
+			"muhon_cost_reduction": maxi(0, cost) - normalized_cost,
 			"cost": effective_cost,
 			"muhon_waived": waiver_applied,
 			"muhon_waiver": waiver.duplicate(true),
@@ -336,7 +357,7 @@ func apply_reward_pick_upgrade(
 	if choice_id.is_empty():
 		return {"accepted": false, "applied": false, "reason": "invalid_reward_pick_choice"}
 	var resolution_id := _reward_pick_upgrade_resolution_id(upgrade_sequence)
-	var normalized_cost := maxi(0, cost)
+	var normalized_cost := _get_effective_muhon_cost(cost)
 	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": normalized_cost})
 	if not bool(listed_affordability.get("accepted", false)):
 		return listed_affordability
@@ -345,7 +366,7 @@ func apply_reward_pick_upgrade(
 		resolution_id,
 		normalized_cost
 	)
-	var effective_cost := int(waiver.get("effective_cost", maxi(0, cost)))
+	var effective_cost := int(waiver.get("effective_cost", normalized_cost))
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
 		{"muhon": effective_cost},
@@ -374,6 +395,7 @@ func apply_reward_pick_upgrade(
 			"target_level": target_level,
 			"upgrade_sequence": upgrade_sequence,
 			"base_cost": maxi(0, cost),
+			"muhon_cost_reduction": maxi(0, cost) - normalized_cost,
 			"cost": effective_cost,
 			"muhon_waived": waiver_applied,
 			"muhon_waiver": waiver.duplicate(true),
@@ -1064,7 +1086,7 @@ func _build_training_actions() -> Array[Dictionary]:
 	if offer.is_empty():
 		return []
 	var balances: Dictionary = _run_state.export_economy()
-	var cost := _get_current_training_cost()
+	var cost := _get_current_training_base_cost()
 	var result: Array[Dictionary] = []
 	for choice_value in offer.get("stat_choices", []):
 		if choice_value is Dictionary:
@@ -1089,6 +1111,10 @@ func _get_current_training_success_count() -> int:
 
 
 func _get_current_training_cost() -> int:
+	return _get_effective_muhon_cost(_get_current_training_base_cost())
+
+
+func _get_current_training_base_cost() -> int:
 	var step_successes := maxi(
 		1,
 		TowerAscentTuning.TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES
@@ -1136,6 +1162,8 @@ func _build_training_action(
 	cost: int,
 	balances: Dictionary
 ) -> Dictionary:
+	var base_cost := cost
+	cost = _get_effective_muhon_cost(base_cost)
 	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
 	var live_choice: Dictionary = _training_offer_builder.build_live_choice_projection(
 		choice_kind,
@@ -1208,7 +1236,8 @@ func _build_training_action(
 		),
 		# Numeric twin of `cost_text`: renderers draw it as "<amount> <soul orb>".
 		"cost_muhon": cost,
-		"base_cost": cost,
+		"base_cost": base_cost,
+		"muhon_cost_reduction": base_cost - cost,
 		"cost": cost,
 		"muhon_waived": false,
 		"enabled": enabled,
@@ -1332,14 +1361,14 @@ func _prepare_training_timing_action(
 			"reason": "training_maximum_reached",
 			"message": maximum_message,
 		}
-	var base_cost := _get_current_training_cost()
+	var base_cost := _get_current_training_base_cost()
 	var resolution_id := requested_resolution
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(
 			_current_node_id,
 			"%s:%d" % [action_id, _training_history.size()]
 		)
-	var cost := base_cost
+	var cost := _get_effective_muhon_cost(base_cost)
 	var affordability: Dictionary = _run_state.can_afford({"muhon": cost})
 	if not bool(affordability.get("accepted", false)):
 		var insufficient_message := TowerAscentNodeModalLocalization.text(
@@ -1370,6 +1399,7 @@ func _prepare_training_timing_action(
 		"node_resolution_id": resolution_id,
 		"base_cost": base_cost,
 		"cost": cost,
+		"muhon_cost_reduction": base_cost - cost,
 		"muhon_waived": false,
 		"luck_percent": float(live_choice.get(
 			"training_timing_luck_percent",
@@ -1426,20 +1456,21 @@ func _execute_training_action(
 			"reason": "training_maximum_reached",
 			"message": maximum_message,
 		}
-	var base_cost := _get_current_training_cost()
+	var base_cost := _get_current_training_base_cost()
+	var listed_cost := _get_effective_muhon_cost(base_cost)
 	var resolution_id := requested_resolution
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(
 			_current_node_id,
 			"%s:%d" % [action_id, _training_history.size()]
 		)
-	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": base_cost})
+	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": listed_cost})
 	if not bool(listed_affordability.get("accepted", false)):
 		var insufficient_message := TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_MUHON,
 			{
-				"required": base_cost,
-				"shortfall": int(listed_affordability.get("shortfall", base_cost)),
+				"required": listed_cost,
+				"shortfall": int(listed_affordability.get("shortfall", listed_cost)),
 			}
 		)
 		listed_affordability["message"] = insufficient_message
@@ -1448,9 +1479,9 @@ func _execute_training_action(
 	var waiver := _preview_samjaegaemun_muhon_waiver(
 		_samjaegaemun_muhon_waiver_opportunity_id(),
 		resolution_id,
-		base_cost
+		listed_cost
 	)
-	var cost := int(waiver.get("effective_cost", base_cost))
+	var cost := int(waiver.get("effective_cost", listed_cost))
 	var effect_receipt: Dictionary = {}
 	var transaction_result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
@@ -1492,6 +1523,7 @@ func _execute_training_action(
 		"choice_id": choice_id,
 		"display_name": display_name,
 		"base_cost": base_cost,
+		"muhon_cost_reduction": base_cost - listed_cost,
 		"cost": cost,
 		"muhon_waived": waiver_applied,
 		"muhon_waiver": waiver.duplicate(true),

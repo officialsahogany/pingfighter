@@ -160,7 +160,7 @@ func get_modal_snapshot(node_id: String) -> Dictionary:
 	}
 
 
-func build_actions(node_id: String, condition_context: Dictionary = {}) -> Array[Dictionary]:
+func build_actions(node_id: String, condition_context: Dictionary = {}, economy_owner: Object = null, run_state: Object = null) -> Array[Dictionary]:
 	var visit: Dictionary = _get_visit(node_id)
 	if visit.is_empty() or bool(visit.get("completed", false)) or has_unresolved_combat(node_id):
 		return []
@@ -174,7 +174,7 @@ func build_actions(node_id: String, condition_context: Dictionary = {}) -> Array
 		if not (option_value is Dictionary):
 			continue
 		var option := option_value as Dictionary
-		actions.append(_build_action(descriptor, visit, option, condition_context))
+		actions.append(_build_action(descriptor, visit, option, condition_context, economy_owner, run_state))
 	return actions
 
 
@@ -184,7 +184,8 @@ func execute_action(
 	node_id: String,
 	run_state: Object,
 	committed_resolution_ids: Dictionary,
-	condition_context: Dictionary = {}
+	condition_context: Dictionary = {},
+	economy_owner: Object = null
 ) -> Dictionary:
 	var visit: Dictionary = _get_visit(node_id)
 	if visit.is_empty():
@@ -215,7 +216,7 @@ func execute_action(
 	var option: Dictionary = _find_option(phase, action_id.trim_prefix(expected_prefix))
 	if option.is_empty():
 		return _rejected("unknown_scripted_event_action")
-	var built_action: Dictionary = _build_action(descriptor, visit, option, condition_context)
+	var built_action: Dictionary = _build_action(descriptor, visit, option, condition_context, economy_owner, run_state)
 	if not bool(built_action.get("enabled", false)):
 		return {
 			"accepted": false,
@@ -252,7 +253,8 @@ func execute_action(
 			"presentation_effect": _dictionary(_dictionary(option.get("effect", {})).get("presentation", {})),
 			"modal_snapshot": get_modal_snapshot(node_id),
 		}
-	var cost := _dictionary(option.get("cost", {}))
+	var base_cost := _dictionary(option.get("cost", {}))
+	var cost := _get_effective_cost(base_cost, economy_owner)
 	var effect := _dictionary(option.get("effect", {}))
 	var result: Dictionary = _transaction.apply_once(
 		normalized_resolution_id,
@@ -276,6 +278,9 @@ func execute_action(
 		var effect_record := _dictionary(effect.get("record", {}))
 		var record := {
 			"descriptor_id": str(descriptor.get("id", "")),
+			"base_cost": maxi(0, int(base_cost.get("muhon", 0))),
+			"cost": maxi(0, int(cost.get("muhon", 0))),
+			"muhon_cost_reduction": maxi(0, int(base_cost.get("muhon", 0))) - maxi(0, int(cost.get("muhon", 0))),
 			"node_id": str(visit.get("node_id", "")),
 			"node_resolution_id": str(result.get("node_resolution_id", normalized_resolution_id)),
 			"action_id": action_id,
@@ -547,7 +552,9 @@ func _build_action(
 	descriptor: Dictionary,
 	visit: Dictionary,
 	option: Dictionary,
-	condition_context: Dictionary
+	condition_context: Dictionary,
+	economy_owner: Object = null,
+	run_state: Object = null
 ) -> Dictionary:
 	var conditions := _dictionary(option.get("conditions", {}))
 	var condition_result: Dictionary = _evaluate_conditions(conditions, visit, condition_context)
@@ -557,7 +564,11 @@ func _build_action(
 			"enabled": false, "reason": "unknown_event_encounter",
 			"message": TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_STATUS_DISABLED),
 		}
-	var cost := _dictionary(option.get("cost", {}))
+	var cost := _get_effective_cost(_dictionary(option.get("cost", {})), economy_owner)
+	if run_state != null and bool(condition_result.get("enabled", true)):
+		var affordability: Dictionary = run_state.call("can_afford", cost)
+		if not bool(affordability.get("accepted", false)):
+			condition_result = {"enabled": false, "reason": str(affordability.get("reason", "")), "message": ""}
 	var suffix := str(option.get("action_suffix", ""))
 	var enabled := bool(condition_result.get("enabled", true))
 	return {
@@ -566,6 +577,7 @@ func _build_action(
 		"cost_text": _cost_text(cost),
 		"price_text": "",
 		"cost_gold": maxi(0, int(cost.get("gold", 0))),
+		"cost_muhon": maxi(0, int(cost.get("muhon", 0))),
 		"enabled": enabled,
 		"disabled_reason": str(condition_result.get("reason", "")),
 		"unavailable_reason": str(condition_result.get("message", "")),
@@ -718,6 +730,13 @@ func _stable_context_seed(map_seed: int, node_id: String) -> int:
 	for index in range(node_id.length()):
 		mixed = (mixed * 1664525 + node_id.unicode_at(index) + 1013904223) & 0x7fffffff
 	return maxi(1, mixed)
+
+
+func _get_effective_cost(base_cost: Dictionary, economy_owner: Object) -> Dictionary:
+	var cost := base_cost.duplicate(true)
+	if cost.has("muhon") and economy_owner != null and economy_owner.has_method("_get_effective_muhon_cost"):
+		cost["muhon"] = int(economy_owner.call("_get_effective_muhon_cost", int(cost["muhon"])))
+	return cost
 
 
 func _cost_text(cost: Dictionary) -> String:

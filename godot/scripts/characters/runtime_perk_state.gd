@@ -50,6 +50,7 @@ const RuntimePerkModalInput := preload("res://scripts/characters/runtime_perk_mo
 const RuntimePerkDynamicEffects := preload("res://scripts/characters/runtime_perk_dynamic_effects.gd")
 const RuntimePerkDisplayProjectionState := preload("res://scripts/characters/runtime_perk_display_projection_state.gd")
 const RuntimePerkFusionRuntimeState := preload("res://scripts/characters/runtime_perk_fusion_runtime_state.gd")
+const PerkFusionMuhonCostPolicy := preload("res://scripts/characters/perk_fusion_muhon_cost_policy.gd")
 const RuntimePerkTowerRewardMutations := preload("res://scripts/characters/runtime_perk_tower_reward_mutations.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
@@ -2219,6 +2220,14 @@ func get_downtown_treasure_map_vision_box_chance(base_chance: float) -> float:
 
 func get_downtown_treasure_map_fusion_muhon_cost(base_cost: int) -> int:
 	return _effective_stat_queries.get_downtown_treasure_map_fusion_muhon_cost_from_runtime_state(self, base_cost)
+
+
+func get_perk_fusion_muhon_cost_reduction() -> int:
+	return PerkFusionMuhonCostPolicy.get_reduction(get_perk_fusion_owned_byproduct_ids())
+
+
+func get_effective_muhon_cost(base_cost: int) -> int:
+	return PerkFusionMuhonCostPolicy.apply(base_cost, get_perk_fusion_owned_byproduct_ids())
 
 
 func get_player_speed_multiplier() -> float:

@@ -834,6 +834,13 @@ func _build_upgrade_card(
 
 
 func _get_current_upgrade_cost() -> int:
+	var base_cost := _get_current_upgrade_base_cost()
+	if _flow_owner != null and _flow_owner.has_method("_get_effective_muhon_cost"):
+		return int(_flow_owner.call("_get_effective_muhon_cost", base_cost))
+	return base_cost
+
+
+func _get_current_upgrade_base_cost() -> int:
 	return UPGRADE_BASE_COST + _upgrade_purchase_count * UPGRADE_COST_STEP
 
 
@@ -874,7 +881,7 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 	after_card["cool_tone"] = false
 	after_card["is_current_level"] = true
 	var success_target_rect := _resolve_upgrade_success_target_rect(model)
-	var cost := int(model.get("cost", _get_current_upgrade_cost()))
+	var cost := _get_current_upgrade_base_cost()
 	var result: Dictionary = _flow_owner.call(
 		"apply_reward_pick_upgrade",
 		_upgrade_purchase_count,
@@ -1264,7 +1271,7 @@ func _confirm_mugong_replacement() -> void:
 	)
 	if target_token.is_empty():
 		return
-	var cost := maxi(0, int(choice.get("reward_pick_cost", 0)))
+	var cost := _get_effective_reward_pick_cost(choice)
 	if int(_get_balances().get("muhon", 0)) < cost:
 		_status_text = TowerRewardPickLocalization.text("insufficient")
 		return
@@ -1273,7 +1280,7 @@ func _confirm_mugong_replacement() -> void:
 		"apply_reward_pick_purchase",
 		index,
 		choice,
-		cost,
+		maxi(0, int(choice.get("reward_pick_cost", 0))),
 		Callable(self, "_grant_mugong_replacement").bind(target_token, choice),
 		Callable(self, "_rollback_choice"),
 		_reroll_counter
@@ -1409,7 +1416,7 @@ func _purchase(index: int, view_size: Vector2 = VIEW_SIZE) -> void:
 		"apply_reward_pick_purchase",
 		index,
 		choice,
-		cost,
+		maxi(0, int(choice.get("reward_pick_cost", 0))),
 		Callable(self, "_grant_choice").bind(choice),
 		Callable(self, "_rollback_choice"),
 		_reroll_counter
@@ -1453,7 +1460,7 @@ func _grant_choice(choice: Dictionary) -> bool:
 	return accepted
 
 
-func _purchase_refresh(index: int, choice: Dictionary, cost: int) -> void:
+func _purchase_refresh(index: int, choice: Dictionary, _cost: int) -> void:
 	var next_generation := _reroll_counter + 1
 	var next_offer := _build_offer_for_generation(next_generation)
 	if not bool(next_offer.get("accepted", false)):
@@ -1468,7 +1475,7 @@ func _purchase_refresh(index: int, choice: Dictionary, cost: int) -> void:
 		"apply_reward_pick_purchase",
 		index,
 		choice,
-		cost,
+		maxi(0, int(choice.get("reward_pick_cost", 0))),
 		Callable(self, "_accept_existing_external_effect"),
 		Callable(),
 		_reroll_counter
@@ -1728,6 +1735,8 @@ func _is_mugong_replacement_required(
 
 func _get_effective_reward_pick_cost(choice: Dictionary) -> int:
 	var base_cost := maxi(0, int(choice.get("reward_pick_cost", 0)))
+	if _flow_owner != null and _flow_owner.has_method("_get_effective_reward_pick_cost"):
+		return int(_flow_owner.call("_get_effective_reward_pick_cost", choice, base_cost))
 	if str(choice.get("reward_pick_kind", "")) != "fusion":
 		return base_cost
 	if (
