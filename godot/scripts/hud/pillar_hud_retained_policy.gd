@@ -34,6 +34,10 @@ func needs_inline(getter: Callable) -> bool:
 	var active_item_hover: Object = getter.call("active_item_hud_interaction")
 	if active_item_hover != null and active_item_hover.has_method("get_hovered_slot_index") and int(active_item_hover.get_hovered_slot_index()) >= 0:
 		return true
+	# 상단 띠 금화·무혼·불씨 툴팁이 떠 있는 프레임도 인라인(툴팁 판이 리테인드 형제 위에 남아야 한다).
+	var scoreboard: Object = getter.call("scoreboard_renderer")
+	if scoreboard != null and scoreboard.has_method("get_top_bar_tooltip_kind") and str(scoreboard.get_top_bar_tooltip_kind()) != "":
+		return true
 	var intro: Object = getter.call("battle_scene_intro_frame_controller")
 	if intro != null and intro.is_ball_spawn_overlay_active(getter):
 		return true

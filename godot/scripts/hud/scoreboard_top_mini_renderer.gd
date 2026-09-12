@@ -9,6 +9,7 @@ const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_t
 const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
+const EmberTopBarCurrencyTooltip := preload("res://scripts/hud/ember_top_bar_currency_tooltip.gd")
 const TopBar := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 
 const BOARD_ASPECT := 3.585
@@ -81,6 +82,11 @@ func draw(
 	if part <= 0:
 		EmberTopBarMapHint.clear_hit_rect()
 		EmberTopBarInfoHint.clear_hit_rect()
+		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_GOLD, Rect2())
+		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_MUHON, Rect2())
+	if part == -1 or part == 1:
+		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_EMBER_PLAYER, Rect2())
+		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_EMBER_BOSS, Rect2())
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -107,6 +113,11 @@ func draw(
 		var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
 		if part <= 0 and currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
+			# 금화·무혼 호버 툴팁의 히트 사각 = 방금 그린 재화 레이아웃의 두 칸(그린 자리 = 호버 자리).
+			if currency_renderer.has_method("build_currency_hud_layout"):
+				var currency_layout: Dictionary = currency_renderer.build_currency_hud_layout(game_offset, game_size, currency_context)
+				EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_GOLD, currency_layout.get("gold_rect", Rect2()))
+				EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_MUHON, currency_layout.get("muhon_rect", Rect2()))
 		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
 		if part <= 0:
 			last_map_hint_draw_count = EmberTopBarMapHint.draw(
@@ -128,6 +139,14 @@ func draw(
 			canvas, box_rect, scale_factor, game_offset, game_size,
 			row, quality_scale
 		)
+		# 불씨 호버 툴팁의 히트 사각 = 양옆 불꽃 줄 bounds(그린 줄이 없으면 빈 사각).
+		if last_ember_row_draw_count > 0:
+			for side: String in ["player", "boss"]:
+				var side_layout: Dictionary = EmberTopMiniRowRenderer.build_side_layout(box_rect, scale_factor, game_offset, game_size, row, side)
+				EmberTopBarCurrencyTooltip.publish_hit_rect(
+					EmberTopBarCurrencyTooltip.KIND_EMBER_PLAYER if side == "player" else EmberTopBarCurrencyTooltip.KIND_EMBER_BOSS,
+					EmberTopMiniRowRenderer.build_side_bounds(side_layout)
+				)
 
 	if part == 0 or part == 1:
 		return

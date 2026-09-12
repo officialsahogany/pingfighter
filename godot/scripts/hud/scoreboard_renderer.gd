@@ -10,6 +10,7 @@ const ScoreboardTopMiniRetainedHost := preload("res://scripts/hud/scoreboard_top
 const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
+const EmberTopBarCurrencyTooltip := preload("res://scripts/hud/ember_top_bar_currency_tooltip.gd")
 
 const TOP_MINI_RETAINED_HOST_NAME := "TopMiniScoreboardRetainedHost"
 const TOP_MINI_KEY_FIELDS := ["offset", "size", "gameplay_width", "player_score", "boss_score", "deuce", "quality", "player_can_win", "boss_can_win", "sparkle_active", "textures_ready", "legacy_ready", "chrome_ready", "left_plaque", "right_plaque", "map_hint_enabled", "map_hover", "map_pressed", "info_hint_enabled", "info_hover", "info_pressed", "currency_renderer", "currency_rect", "currency_divider", "currency_inside", "gold", "muhon", "muhon_visible", "ember_mode", "ember_rules", "player_hp", "boss_hp", "player_hp_max", "boss_hp_max", "hp_animating", "high_refresh_lod"]
@@ -22,9 +23,36 @@ var _top_mini_presentation_visible := true
 # 상단 띠 힌트("지도 M"·"정보창 TAB") 포인터 시임(스모크/시각 QA 전용): null 이면 실제 뷰포트 마우스를 읽는다.
 var debug_map_hint_pointer_override: Variant = null
 var debug_map_hint_pressed_override := false
+# 상단 띠 금화·무혼·불씨 호버 툴팁: 이번 draw 가 판정한 종류(""=없음)와 발행 드로우 수.
+var _top_bar_tooltip_kind := ""
+var last_top_bar_tooltip_draw_count := 0
 
 
 func draw_top_mini(
+	canvas: Node2D,
+	game_offset: Vector2,
+	game_size: Vector2,
+	gameplay_width: float,
+	player_score: int,
+	boss_score: int,
+	deuce_mode: bool,
+	sparkle_timer: float,
+	sparkle_duration: float,
+	t: float,
+	quality_scale: float = 1.0,
+	stakes: Dictionary = {},
+	presentation_visible: bool = true
+) -> void:
+	_draw_top_mini_body(
+		canvas, game_offset, game_size, gameplay_width, player_score, boss_score,
+		deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes, presentation_visible
+	)
+	# 툴팁 판은 띠(리테인드/즉시 어느 경로든) 위에 즉시 경로로 얹는다. 호버 중에는 리테인드 정책이
+	# 프레임 전체를 인라인으로 돌리므로 형제 리테인드 자식 위에 남는다.
+	_draw_top_bar_tooltip(canvas, game_offset, game_size, gameplay_width, stakes)
+
+
+func _draw_top_mini_body(
 	canvas: Node2D,
 	game_offset: Vector2,
 	game_size: Vector2,
@@ -43,6 +71,7 @@ func draw_top_mini(
 	# 리테인드 호스트의 지난 프레임 커맨드까지 숨겨야 하므로 단순 draw skip으로
 	# 끝내지 않고, 이미 부착됐거나 deferred 부착 대기 중인 호스트도 끈다.
 	_top_mini_presentation_visible = presentation_visible
+	_top_bar_tooltip_kind = ""
 	var submit_started := RetainedHud.begin_submit(canvas)
 	var pillar_host := RetainedHud.find_host(canvas)
 	var effective_visible: bool = _top_mini_external_visible and _top_mini_presentation_visible
@@ -60,6 +89,11 @@ func draw_top_mini(
 		var info_pointer: Dictionary = _resolve_hint_pointer(canvas, get_info_hint_hit_rect())
 		stakes["info_hint_hover"] = bool(info_pointer.hover)
 		stakes["info_hint_pressed"] = bool(info_pointer.pressed)
+		# 금화·무혼·불씨 툴팁도 지난 draw 의 히트 사각 × 현재 포인터. 키에는 싣지 않는다(리테인드 픽셀 불변).
+		var pointer: Variant = _resolve_pointer_position(canvas)
+		if pointer is Vector2:
+			_top_bar_tooltip_kind = EmberTopBarCurrencyTooltip.resolve_hovered_kind(pointer)
+		stakes["top_bar_tooltip_kind"] = _top_bar_tooltip_kind
 	# 정상 상태의 미니 스코어보드는 픽셀 불변이므로 리테인드 자식 호스트에
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
@@ -141,19 +175,53 @@ func get_info_hint_hit_rect() -> Rect2:
 	return EmberTopBarInfoHint.get_hit_rect()
 
 
+# 리테인드 정책용: 지금 프레임에 툴팁이 떠 있는가(""=없음). 호버 중엔 프레임 전체를 인라인으로 돌린다.
+func get_top_bar_tooltip_kind() -> String:
+	return _top_bar_tooltip_kind
+
+
+# 입력/QA 용: 종류별 히트 사각(화면 좌표). 호스트가 꺼져 있으면 빈 사각.
+func get_top_bar_tooltip_hit_rect(kind: String) -> Rect2:
+	if not (_top_mini_external_visible and _top_mini_presentation_visible):
+		return Rect2()
+	return EmberTopBarCurrencyTooltip.get_hit_rect(kind)
+
+
+func _resolve_pointer_position(canvas: Object) -> Variant:
+	if debug_map_hint_pointer_override is Vector2:
+		return debug_map_hint_pointer_override
+	if canvas is CanvasItem and (canvas as CanvasItem).is_inside_tree():
+		return (canvas as CanvasItem).get_global_mouse_position()
+	return null
+
+
 func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 	if not rect.has_area():
 		return {"hover": false, "pressed": false}
-	var position: Vector2
-	if debug_map_hint_pointer_override is Vector2:
-		position = debug_map_hint_pointer_override
-	elif canvas is CanvasItem and (canvas as CanvasItem).is_inside_tree():
-		position = (canvas as CanvasItem).get_global_mouse_position()
-	else:
+	var pointer: Variant = _resolve_pointer_position(canvas)
+	if not (pointer is Vector2):
 		return {"hover": false, "pressed": false}
+	var position: Vector2 = pointer
 	var hover: bool = rect.has_point(position)
 	var pressed: bool = hover and (debug_map_hint_pressed_override or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	return {"hover": hover, "pressed": pressed}
+
+
+func _draw_top_bar_tooltip(canvas: Object, game_offset: Vector2, game_size: Vector2, gameplay_width: float, stakes: Dictionary) -> void:
+	last_top_bar_tooltip_draw_count = 0
+	if _top_bar_tooltip_kind == "" or canvas == null:
+		return
+	var anchor: Rect2 = EmberTopBarCurrencyTooltip.get_hit_rect(_top_bar_tooltip_kind)
+	if not anchor.has_area():
+		return
+	# GRT-044: 트리 안이면 실제 뷰포트 크기, 밖이면 레터박스 대칭 가정.
+	var view_size: Vector2 = game_size + game_offset * 2.0
+	if canvas is CanvasItem and (canvas as CanvasItem).is_inside_tree():
+		view_size = (canvas as CanvasItem).get_viewport_rect().size
+	var scale_factor: float = game_size.x / maxf(1.0, gameplay_width)
+	last_top_bar_tooltip_draw_count = EmberTopBarCurrencyTooltip.draw(canvas, _top_bar_tooltip_kind, stakes, anchor, view_size, scale_factor)
+
+
 func prepare_retained_hud(canvas: CanvasItem) -> void:
 	if RetainedHud.is_enabled():
 		_get_or_create_top_mini_retained_host(canvas)

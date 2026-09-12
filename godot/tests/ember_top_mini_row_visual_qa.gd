@@ -13,6 +13,7 @@ const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const MapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
 const InfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const Tooltip := preload("res://scripts/hud/ember_top_bar_currency_tooltip.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Gauge := preload("res://scripts/hud/pillar_gauge_orb_renderer.gd")
@@ -175,7 +176,7 @@ func _run() -> void:
 		return
 	var captured := 0
 	var measurements: Dictionary = {}
-	var cases: Array = ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "fallback_reference", "fallback_missing"]
+	var cases: Array = ["row_off", "static_7_7", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency", "stage_off", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "tooltip_gold", "tooltip_muhon", "tooltip_ember_player", "tooltip_ember_boss", "fallback_reference", "fallback_missing"]
 	if rev1:
 		# The actual pillar background has time-driven layers. Static retained-row
 		# equality remains covered by the original flat-background QA and smoke.
@@ -190,16 +191,17 @@ func _run() -> void:
 		var canvas := QaCanvas.new()
 		canvas.fixture = fixture
 		canvas.rev1 = rev1
-		canvas.show_currency = case_name in ["currency", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "fallback_reference", "fallback_missing"]
+		canvas.show_currency = case_name in ["currency", "stage_currency", "map_hint_hover", "map_hint_pressed", "info_hint_hover", "info_hint_pressed", "fallback_reference", "fallback_missing"] or case_name.begins_with("tooltip_")
 		if rev1:
 			canvas.show_currency = true
 			canvas.stage_background = stage_background
 		if case_name.begins_with("stage_"):
 			canvas.stage_background = stage_background
 			canvas.show_hud = case_name != "stage_off"
-		if case_name.begins_with("map_hint_") or case_name.begins_with("info_hint_"):
+		if case_name.begins_with("map_hint_") or case_name.begins_with("info_hint_") or case_name.begins_with("tooltip_"):
 			# 실제 필러 배경 위 "지도 M"/"정보창 TAB" 힌트 호버/프레스: 포인터 시임을 아이콘 가운데에 둔다
 			# (히트 사각은 그린 쪽이 발행하므로 첫 프레임 뒤 두 번째 프레임부터 호버가 선다).
+			# tooltip_* 는 금화·무혼·불씨 툴팁: 첫 프레임이 발행한 히트 사각 가운데로 포인터를 옮긴다.
 			canvas.stage_background = stage_background
 		if case_name == "fallback_reference":
 			var old_script: Script = load("res://.godot/ember_b_baseline/scoreboard_top_mini_renderer.gd")
@@ -277,7 +279,15 @@ func _run() -> void:
 		root.add_child(canvas)
 		var host := Host.new()
 		canvas.add_child(host)
-		for frame in range(3):
+		var tooltip_kind: String = case_name.trim_prefix("tooltip_") if case_name.begins_with("tooltip_") else ""
+		for frame in range(3 if tooltip_kind == "" else 4):
+			if tooltip_kind != "" and frame == 1:
+				var tooltip_anchor: Rect2 = canvas.board.get_top_bar_tooltip_hit_rect(tooltip_kind)
+				if not tooltip_anchor.has_area():
+					push_error("tooltip hit rect for %s was not published by the first frame" % tooltip_kind)
+					quit(1)
+					return
+				canvas.board.debug_map_hint_pointer_override = tooltip_anchor.get_center()
 			canvas.queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -301,6 +311,26 @@ func _run() -> void:
 			push_error("info hint %s must glow while the map hint stays idle (got %d/%d)" % [case_name, info_draws, hint_draws])
 			quit(1)
 			return
+		if tooltip_kind != "":
+			var tooltip_draws: int = int(canvas.board.last_top_bar_tooltip_draw_count)
+			var panel: Rect2 = Tooltip.get_last_panel_rect()
+			if tooltip_draws <= 0 or not panel.has_area() or str(canvas.board.get_top_bar_tooltip_kind()) != tooltip_kind:
+				push_error("tooltip %s must draw its panel on hover (draws=%d kind=%s)" % [tooltip_kind, tooltip_draws, str(canvas.board.get_top_bar_tooltip_kind())])
+				quit(1)
+				return
+			# 판 안쪽 픽셀이 실제로 옻칠 판으로 덮였는지: 글자가 없는 위쪽 광택 띠(테 안쪽 6px)의 가로줄이 어둡다.
+			var probe_y: int = int(panel.position.y + 6.0)
+			var lit := 0
+			for x in range(int(panel.position.x) + 4, int(panel.end.x) - 4):
+				var pixel: Color = img.get_pixel(x, probe_y)
+				if pixel.a > 0.5 and pixel.get_luminance() < 0.35:
+					lit += 1
+			var probe_width: int = maxi(1, int(panel.size.x) - 8)
+			if lit < probe_width / 2:
+				push_error("tooltip %s panel pixels are not present in the capture (%d/%d dark)" % [tooltip_kind, lit, probe_width])
+				quit(1)
+				return
+			print("EMBER_TOOLTIP_CAPTURE kind=%s draws=%d panel=%s dark_row=%d/%d" % [tooltip_kind, tooltip_draws, str(panel), lit, probe_width])
 		if case_name == "stage_currency" and (hint_draws != 5 or info_draws != 6):
 			push_error("idle hints must draw exactly their base sets (got map %d / info %d)" % [hint_draws, info_draws])
 			quit(1)

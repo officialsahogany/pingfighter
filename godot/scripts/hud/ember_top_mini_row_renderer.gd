@@ -95,6 +95,24 @@ static func build_side_layout(
 	}
 
 
+# 한쪽 불꽃 줄이 차지하는 화면 사각(불꽃 쿼드 위 끝 ~ 소켓 아래 끝, 슬롯 전 폭). 호버 툴팁의
+# 히트 사각으로 쓴다. build_side_layout 과 같은 치수식이라 그린 자리와 호버 자리가 갈라지지 않는다.
+static func build_side_bounds(layout: Dictionary) -> Rect2:
+	var slots: int = int(layout.get("icon_slots", 0))
+	var height: float = float(layout.get("height", 0.0))
+	if layout.is_empty() or slots <= 0 or height <= 0.0:
+		return Rect2()
+	var anchor: Vector2 = layout.anchor
+	var direction: float = float(layout.direction)
+	var pitch: float = float(layout.pitch)
+	var quad_height: float = height / TextureCache.FLAME_BODY_HEIGHT_RATIO
+	var top: float = anchor.y - quad_height * 0.5
+	var bottom: float = float(layout.get("socket_center_y", anchor.y + height * 0.40)) + height * 0.20
+	var start_x: float = anchor.x
+	var end_x: float = anchor.x + direction * float(slots) * pitch
+	return Rect2(Vector2(minf(start_x, end_x), top), Vector2(absf(end_x - start_x), bottom - top))
+
+
 static func _draw_side(
 	canvas: Object, flame: Texture2D, layout: Dictionary, payload: Dictionary,
 	side: String, reduced: bool, colored_atlas: bool = false

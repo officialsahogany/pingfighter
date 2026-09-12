@@ -359,6 +359,7 @@ env:
     res://tests/ember_top_bar_chrome_smoke.gd
     res://tests/ember_top_bar_map_hint_smoke.gd
     res://tests/ember_top_bar_info_hint_smoke.gd
+    res://tests/ember_top_bar_currency_tooltip_smoke.gd
     res://tests/ember_top_bar_node_modal_smoke.gd
     res://tests/energy_ball_fx_host_lifecycle_smoke.gd
     res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd
