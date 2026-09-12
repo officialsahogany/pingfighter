@@ -57,6 +57,10 @@ const MODULES := {
 		"path": "res://scripts/hud/active_item_hud_renderer.gd",
 		"label": "active item HUD renderer",
 	},
+	"active_item_hud_interaction": {
+		"path": "res://scripts/hud/active_item_hud_interaction_controller.gd",
+		"label": "active item HUD interaction",
+	},
 	"horizontal_timer_gauge_stack": {
 		"path": "res://scripts/hud/horizontal_timer_gauge_stack.gd",
 		"label": "horizontal timer gauge stack",
