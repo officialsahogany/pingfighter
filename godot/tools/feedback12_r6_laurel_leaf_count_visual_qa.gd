@@ -16,6 +16,8 @@ const CAPTURE_CASES := [
 	{"rank": 3, "logical": 3, "display": 3, "max_fps": 60, "static_hud_lod": true, "suffix": "static_hud_lod"},
 	{"rank": 3, "logical": 3, "display": 3, "max_fps": 144, "static_hud_lod": false, "suffix": "high_refresh_lod"},
 ]
+# 팔엽금강(sacred_laurel) 8장은 금색 팔레트를 유지해야 한다 (오엽호신 잎만 초록).
+const SACRED_CASE := {"rank": 8, "logical": 8, "sacred": 8, "display": 8, "max_fps": 0, "static_hud_lod": false, "suffix": "sacred_gold"}
 
 
 class CaptureRegistry:
@@ -36,6 +38,7 @@ class CaptureCanvas:
 	extends Node2D
 
 	var logical_leaf_count := 1
+	var sacred_leaf_count := 0
 	var static_hud_lod := false
 	var state: Object = null
 	var registry: Object = null
@@ -44,7 +47,7 @@ class CaptureCanvas:
 	func _ready() -> void:
 		seed(0x6A17E1)
 		state = LaurelLeafShieldState.new()
-		state.activate(logical_leaf_count)
+		state.activate(logical_leaf_count, sacred_leaf_count)
 		state.owner_center = SHIELD_CENTER
 		registry = CaptureRegistry.new(state)
 
@@ -124,7 +127,37 @@ func _run() -> void:
 			quit(1)
 			return
 		leaf_pixel_counts.append(_count_leaf_pixels(image))
+	Engine.max_fps = int(SACRED_CASE.get("max_fps", 0))
+	var sacred_image := await _capture_case(
+		viewport,
+		int(SACRED_CASE.get("logical", 0)),
+		bool(SACRED_CASE.get("static_hud_lod", false)),
+		int(SACRED_CASE.get("sacred", 0))
+	)
 	Engine.max_fps = original_max_fps
+	if sacred_image == null:
+		viewport.queue_free()
+		quit(1)
+		return
+	var sacred_capture_path := output_dir.path_join(
+		"feedback13_b1_rank_%d_leaves_%d_%s_2020x1246.png" % [
+			int(SACRED_CASE.get("rank", 0)),
+			int(SACRED_CASE.get("display", 0)),
+			str(SACRED_CASE.get("suffix", "sacred_gold")),
+		]
+	)
+	if sacred_image.save_png(sacred_capture_path) != OK:
+		push_error("failed to save feedback12 R6 sacred capture: %s" % sacred_capture_path)
+		viewport.queue_free()
+		quit(1)
+		return
+	var sacred_gold_pixels := _count_gold_pixels(sacred_image)
+	var sacred_green_pixels := _count_leaf_pixels(sacred_image)
+	if sacred_gold_pixels <= leaf_pixel_counts[2] or sacred_green_pixels > 0:
+		push_error("Sacred Laurel 8 leaves must render gold, not green: gold=%d green=%d" % [sacred_gold_pixels, sacred_green_pixels])
+		viewport.queue_free()
+		quit(1)
+		return
 	if (
 		leaf_pixel_counts.size() != 5
 		or leaf_pixel_counts[1] <= leaf_pixel_counts[0] * 1.35
@@ -137,8 +170,9 @@ func _run() -> void:
 		quit(1)
 		return
 	print("feedback12_r6_laurel_leaf_count_visual_qa: leaf_pixels=%s" % str(leaf_pixel_counts))
+	print("feedback12_r6_laurel_leaf_count_visual_qa: sacred_gold_pixels=%d sacred_green_pixels=%d" % [sacred_gold_pixels, sacred_green_pixels])
 	print("feedback12_r6_laurel_leaf_count_visual_qa: lod=static_hud/high_refresh")
-	print("feedback12_r6_laurel_leaf_count_visual_qa: captures=5")
+	print("feedback12_r6_laurel_leaf_count_visual_qa: captures=6")
 	print("feedback12_r6_laurel_leaf_count_visual_qa: output_dir=%s" % output_dir)
 	print("feedback12_r6_laurel_leaf_count_visual_qa: ok")
 	viewport.queue_free()
@@ -148,10 +182,12 @@ func _run() -> void:
 func _capture_case(
 	viewport: SubViewport,
 	logical_leaf_count: int,
-	static_hud_lod: bool
+	static_hud_lod: bool,
+	sacred_leaf_count: int = 0
 ) -> Image:
 	var canvas := CaptureCanvas.new()
 	canvas.logical_leaf_count = logical_leaf_count
+	canvas.sacred_leaf_count = sacred_leaf_count
 	canvas.static_hud_lod = static_hud_lod
 	viewport.add_child(canvas)
 	canvas.queue_redraw()
@@ -163,6 +199,21 @@ func _capture_case(
 	canvas.queue_free()
 	await process_frame
 	return image
+
+
+func _count_gold_pixels(image: Image) -> int:
+	var count := 0
+	for y in range(int(SHIELD_CENTER.y - 95.0), int(SHIELD_CENTER.y + 95.0) + 1):
+		for x in range(int(SHIELD_CENTER.x - 245.0), int(SHIELD_CENTER.x + 245.0) + 1):
+			var color := image.get_pixel(x, y)
+			if (
+				color.r >= 0.24
+				and color.g >= 0.16
+				and color.r >= color.b * 1.45
+				and color.g >= color.b * 1.18
+			):
+				count += 1
+	return count
 
 
 func _count_leaf_pixels(image: Image) -> int:

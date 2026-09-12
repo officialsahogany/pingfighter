@@ -94,6 +94,18 @@ func _init() -> void:
 	var shield_snapshot: Dictionary = shield_state.get_snapshot()
 	_expect(int(shield_snapshot.get("leaf_count", 0)) == 10, "Laurel shield state should consume the mythic leaf bonus")
 	_expect(int(shield_snapshot.get("active_leaf_count", 0)) == 10, "all mythic-boosted Laurel leaves should start active")
+	_expect(int(shield_snapshot.get("sacred_leaf_count", 0)) == 8, "shield state should track the Sacred Laurel leaf share")
+	var gold_leaf_count := 0
+	for leaf in shield_state.leaves:
+		if bool(leaf.get("gold", false)):
+			gold_leaf_count += 1
+	_expect(gold_leaf_count == 8, "the 8 Sacred Laurel leaves should keep the gold palette (Laurel Leaf leaves stay green)")
+	_expect(not bool(shield_state.leaves[0].get("gold", true)), "invested Laurel Leaf leaves come first and stay green")
+	_expect(bool(shield_state.leaves[9].get("gold", false)), "trailing Sacred Laurel leaves are gold")
+	_expect(
+		shield_state._leaf_palette(shield_state.leaves[9]).get("glow", Color.BLACK).r > shield_state._leaf_palette(shield_state.leaves[0]).get("glow", Color.BLACK).r,
+		"gold leaf glow must be warmer than the green leaf glow"
+	)
 
 	var spawn_pool := ActiveItemFieldSpawnPool.new()
 	var fresh_registry := FakeRegistry.new(MythicItemRuntime.new(), RuntimePerkState.new())

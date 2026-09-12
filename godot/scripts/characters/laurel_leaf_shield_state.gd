@@ -20,9 +20,46 @@ const SEVERE_LOD_ACTIVE_THRESHOLD := 0.66
 const LOD_GLOW_SEGMENTS := 10
 const LOD_PARTICLE_STRIDE := 2
 const SEVERE_LOD_PARTICLE_STRIDE := 3
+# 오엽호신(perk_laurel_shield) 잎은 초록, 팔엽금강(sacred_laurel) 보너스 잎은 원래 금색.
+# 잎마다 "gold" 플래그로 팔레트를 고른다 (사용자 결정 2026-09-12).
+const LEAF_PALETTE_GREEN := {
+	"glow": Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0),
+	"lod": {"base": Color(95.0 / 255.0, 188.0 / 255.0, 78.0 / 255.0), "highlight": Color(180.0 / 255.0, 240.0 / 255.0, 150.0 / 255.0), "vein": Color(35.0 / 255.0, 95.0 / 255.0, 35.0 / 255.0)},
+	"types": [
+		{"base": Color(70.0 / 255.0, 150.0 / 255.0, 60.0 / 255.0), "mid": Color(95.0 / 255.0, 190.0 / 255.0, 80.0 / 255.0), "light": Color(140.0 / 255.0, 225.0 / 255.0, 110.0 / 255.0), "highlight": Color(200.0 / 255.0, 245.0 / 255.0, 170.0 / 255.0), "vein": Color(40.0 / 255.0, 105.0 / 255.0, 40.0 / 255.0)},
+		{"base": Color(62.0 / 255.0, 140.0 / 255.0, 55.0 / 255.0), "mid": Color(88.0 / 255.0, 180.0 / 255.0, 75.0 / 255.0), "light": Color(130.0 / 255.0, 215.0 / 255.0, 100.0 / 255.0), "highlight": Color(190.0 / 255.0, 240.0 / 255.0, 160.0 / 255.0), "vein": Color(35.0 / 255.0, 95.0 / 255.0, 35.0 / 255.0)},
+		{"base": Color(75.0 / 255.0, 158.0 / 255.0, 65.0 / 255.0), "mid": Color(100.0 / 255.0, 196.0 / 255.0, 85.0 / 255.0), "light": Color(145.0 / 255.0, 228.0 / 255.0, 115.0 / 255.0), "highlight": Color(205.0 / 255.0, 248.0 / 255.0, 175.0 / 255.0), "vein": Color(42.0 / 255.0, 110.0 / 255.0, 42.0 / 255.0), "edge": Color(30.0 / 255.0, 88.0 / 255.0, 32.0 / 255.0)},
+		{"base": Color(66.0 / 255.0, 145.0 / 255.0, 58.0 / 255.0), "mid": Color(92.0 / 255.0, 185.0 / 255.0, 78.0 / 255.0), "light": Color(135.0 / 255.0, 220.0 / 255.0, 105.0 / 255.0), "highlight": Color(195.0 / 255.0, 242.0 / 255.0, 165.0 / 255.0), "vein": Color(38.0 / 255.0, 100.0 / 255.0, 38.0 / 255.0)},
+	],
+	"particles": [
+		Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0),
+		Color(200.0 / 255.0, 250.0 / 255.0, 170.0 / 255.0),
+		Color(110.0 / 255.0, 215.0 / 255.0, 95.0 / 255.0),
+		Color(80.0 / 255.0, 175.0 / 255.0, 70.0 / 255.0),
+		Color(225.0 / 255.0, 255.0 / 255.0, 200.0 / 255.0),
+	],
+}
+const LEAF_PALETTE_GOLD := {
+	"glow": Color(255.0 / 255.0, 215.0 / 255.0, 100.0 / 255.0),
+	"lod": {"base": Color(220.0 / 255.0, 178.0 / 255.0, 54.0 / 255.0), "highlight": Color(255.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0), "vein": Color(125.0 / 255.0, 92.0 / 255.0, 25.0 / 255.0)},
+	"types": [
+		{"base": Color(180.0 / 255.0, 140.0 / 255.0, 50.0 / 255.0), "mid": Color(220.0 / 255.0, 180.0 / 255.0, 60.0 / 255.0), "light": Color(255.0 / 255.0, 215.0 / 255.0, 80.0 / 255.0), "highlight": Color(255.0 / 255.0, 240.0 / 255.0, 150.0 / 255.0), "vein": Color(150.0 / 255.0, 110.0 / 255.0, 30.0 / 255.0)},
+		{"base": Color(170.0 / 255.0, 130.0 / 255.0, 40.0 / 255.0), "mid": Color(210.0 / 255.0, 170.0 / 255.0, 55.0 / 255.0), "light": Color(245.0 / 255.0, 205.0 / 255.0, 70.0 / 255.0), "highlight": Color(255.0 / 255.0, 235.0 / 255.0, 140.0 / 255.0), "vein": Color(140.0 / 255.0, 100.0 / 255.0, 25.0 / 255.0)},
+		{"base": Color(190.0 / 255.0, 150.0 / 255.0, 55.0 / 255.0), "mid": Color(225.0 / 255.0, 185.0 / 255.0, 65.0 / 255.0), "light": Color(255.0 / 255.0, 220.0 / 255.0, 90.0 / 255.0), "highlight": Color(255.0 / 255.0, 245.0 / 255.0, 160.0 / 255.0), "vein": Color(155.0 / 255.0, 115.0 / 255.0, 35.0 / 255.0), "edge": Color(130.0 / 255.0, 95.0 / 255.0, 25.0 / 255.0)},
+		{"base": Color(175.0 / 255.0, 135.0 / 255.0, 45.0 / 255.0), "mid": Color(215.0 / 255.0, 175.0 / 255.0, 60.0 / 255.0), "light": Color(250.0 / 255.0, 210.0 / 255.0, 75.0 / 255.0), "highlight": Color(255.0 / 255.0, 238.0 / 255.0, 145.0 / 255.0), "vein": Color(145.0 / 255.0, 105.0 / 255.0, 28.0 / 255.0)},
+	],
+	"particles": [
+		Color(255.0 / 255.0, 215.0 / 255.0, 100.0 / 255.0),
+		Color(255.0 / 255.0, 240.0 / 255.0, 150.0 / 255.0),
+		Color(255.0 / 255.0, 200.0 / 255.0, 80.0 / 255.0),
+		Color(220.0 / 255.0, 180.0 / 255.0, 60.0 / 255.0),
+		Color(255.0 / 255.0, 255.0 / 255.0, 200.0 / 255.0),
+	],
+}
 
 var active := false
 var leaf_count := 0
+var sacred_leaf_count := 0
 var leaves: Array = []
 var current_angle := 0.0
 var owner_center := Vector2.ZERO
@@ -36,6 +73,7 @@ func reset() -> void:
 func deactivate() -> void:
 	active = false
 	leaf_count = 0
+	sacred_leaf_count = 0
 	leaves.clear()
 	particles.clear()
 	current_angle = 0.0
@@ -50,15 +88,22 @@ func update_from_runtime(owner: Object, registry: Object, delta: float) -> void:
 		if active:
 			deactivate()
 		return
+	var target_sacred_count := _read_sacred_leaf_count(registry)
 
 	owner_center = _read_player_center(owner)
-	if not active or leaf_count != target_count or leaves.size() != target_count:
-		activate(target_count)
+	if (
+		not active
+		or leaf_count != target_count
+		or leaves.size() != target_count
+		or sacred_leaf_count != target_sacred_count
+	):
+		activate(target_count, target_sacred_count)
 	_update(max(0.0, float(delta)) * 60.0)
 
 
-func activate(count: int) -> void:
+func activate(count: int, sacred_count: int = 0) -> void:
 	leaf_count = max(0, count)
+	sacred_leaf_count = clampi(sacred_count, 0, leaf_count)
 	if leaf_count <= 0:
 		deactivate()
 		return
@@ -66,6 +111,8 @@ func activate(count: int) -> void:
 	current_angle = 0.0
 	leaves.clear()
 	particles.clear()
+	# 앞쪽 (leaf_count - sacred) 장은 오엽호신 초록 잎, 나머지는 팔엽금강 금색 잎.
+	var green_count: int = leaf_count - sacred_leaf_count
 	for i in range(leaf_count):
 		leaves.append({
 			"active": true,
@@ -73,7 +120,23 @@ func activate(count: int) -> void:
 			"regen_timer": 0.0,
 			"type": randi_range(0, 3),
 			"size_variation": randf_range(0.8, 1.2),
+			"gold": i >= green_count,
 		})
+
+
+func _read_sacred_leaf_count(registry: Object) -> int:
+	var mythic_item_runtime: Object = _get_instance(registry, "mythic_item_runtime")
+	if mythic_item_runtime != null and mythic_item_runtime.has_method("get_sacred_laurel_leaf_bonus"):
+		return max(0, int(mythic_item_runtime.get_sacred_laurel_leaf_bonus()))
+	return 0
+
+
+func _leaf_palette(leaf: Dictionary) -> Dictionary:
+	return LEAF_PALETTE_GOLD if bool(leaf.get("gold", false)) else LEAF_PALETTE_GREEN
+
+
+static func _tint(color: Color, factor: float, alpha: float = 1.0) -> Color:
+	return Color(color.r * factor, color.g * factor, color.b * factor, alpha)
 
 
 func resolve_ball_collision(scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
@@ -164,6 +227,7 @@ func get_snapshot() -> Dictionary:
 	return {
 		"active": active,
 		"leaf_count": leaf_count,
+		"sacred_leaf_count": sacred_leaf_count,
 		"active_leaf_count": active_count,
 		"display_leaf_count": get_display_leaf_count(),
 		"display_active_leaf_count": get_display_active_leaf_count(),
@@ -240,13 +304,7 @@ func _get_leaf_position(leaf: Dictionary) -> Vector2:
 func _destroy_leaf(leaf: Dictionary, position: Vector2) -> void:
 	leaf["active"] = false
 	leaf["regen_timer"] = 0.0
-	var colors := [
-		Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0),
-		Color(200.0 / 255.0, 250.0 / 255.0, 170.0 / 255.0),
-		Color(110.0 / 255.0, 215.0 / 255.0, 95.0 / 255.0),
-		Color(80.0 / 255.0, 175.0 / 255.0, 70.0 / 255.0),
-		Color(225.0 / 255.0, 1.0, 200.0 / 255.0),
-	]
+	var colors: Array = _leaf_palette(leaf).get("particles", [])
 	for _i in range(PARTICLE_COUNT):
 		particles.append({
 			"position": position,
@@ -280,10 +338,12 @@ func _draw_leaf(canvas: CanvasItem, entry: Dictionary) -> void:
 	var axis := Vector2(cos(angle), sin(angle))
 	var perp := Vector2(-axis.y, axis.x)
 
-	# Elliptical green glow oriented with the leaf (shape matches Python ArenaLeafShield; palette re-tinted green by user request).
+	# Elliptical glow oriented with the leaf (shape matches Python ArenaLeafShield; hue follows the leaf palette).
+	var palette: Dictionary = _leaf_palette(leaf)
 	var glow_w: float = sz * 4.0
 	var glow_h: float = sz * 3.0
-	var glow_color := Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0, (40.0 / 255.0) * alpha_f)
+	var glow_base: Color = palette.get("glow", Color.WHITE)
+	var glow_color := Color(glow_base.r, glow_base.g, glow_base.b, (40.0 / 255.0) * alpha_f)
 	_draw_oriented_ellipse(canvas, position, axis, perp, 0.0, 0.0, glow_w * 0.5, glow_h * 0.5, glow_color, 24)
 
 	var leaf_w: float = max(4.0, sz * 2.5)
@@ -291,13 +351,13 @@ func _draw_leaf(canvas: CanvasItem, entry: Dictionary) -> void:
 	var leaf_type: int = int(leaf.get("type", 0))
 	match leaf_type:
 		0:
-			_draw_leaf_type_0(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor)
+			_draw_leaf_type_0(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor, palette)
 		1:
-			_draw_leaf_type_1(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor)
+			_draw_leaf_type_1(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor, palette)
 		2:
-			_draw_leaf_type_2(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor)
+			_draw_leaf_type_2(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor, palette)
 		_:
-			_draw_leaf_type_3(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor)
+			_draw_leaf_type_3(canvas, position, axis, perp, leaf_w, leaf_h, depth_factor, palette)
 
 
 func _draw_leaf_lod(canvas: CanvasItem, entry: Dictionary, severe_lod: bool) -> void:
@@ -316,26 +376,14 @@ func _draw_leaf_lod(canvas: CanvasItem, entry: Dictionary, severe_lod: bool) -> 
 	var stem: Vector2 = position - axis * leaf_w * 0.46
 	var tip: Vector2 = position + axis * leaf_w * 0.46
 	var leaf_type: int = int(leaf.get("type", 0))
-	var base_color := Color(
-		95.0 / 255.0 * depth_factor,
-		188.0 / 255.0 * depth_factor,
-		78.0 / 255.0 * depth_factor,
-		0.86 * alpha_f
-	)
-	var highlight_color := Color(
-		180.0 / 255.0 * depth_factor,
-		240.0 / 255.0 * depth_factor,
-		150.0 / 255.0 * depth_factor,
-		0.72 * alpha_f
-	)
-	var vein_color := Color(
-		35.0 / 255.0 * depth_factor,
-		95.0 / 255.0 * depth_factor,
-		35.0 / 255.0 * depth_factor,
-		0.84 * alpha_f
-	)
+	var palette: Dictionary = _leaf_palette(leaf)
+	var lod_palette: Dictionary = palette.get("lod", {})
+	var base_color := _tint(lod_palette.get("base", Color.WHITE), depth_factor, 0.86 * alpha_f)
+	var highlight_color := _tint(lod_palette.get("highlight", Color.WHITE), depth_factor, 0.72 * alpha_f)
+	var vein_color := _tint(lod_palette.get("vein", Color.WHITE), depth_factor, 0.84 * alpha_f)
 	if not severe_lod and depth > -0.45:
-		var glow_color := Color(140.0 / 255.0, 235.0 / 255.0, 120.0 / 255.0, (24.0 / 255.0) * alpha_f)
+		var glow_base: Color = palette.get("glow", Color.WHITE)
+		var glow_color := Color(glow_base.r, glow_base.g, glow_base.b, (24.0 / 255.0) * alpha_f)
 		_draw_oriented_ellipse(canvas, position, axis, perp, 0.0, 0.0, leaf_w * 0.90, leaf_h * 1.45, glow_color, LOD_GLOW_SEGMENTS)
 
 	var shoulder_x: float = 0.18 if severe_lod else 0.22
@@ -422,6 +470,14 @@ func _draw_pyg_polygon(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 	for i in points_local.size():
 		var p: Vector2 = points_local[i]
 		pts[i] = position + axis * (p.x - half_w) + perp * (p.y - half_h)
+	# GRT-006: the serrated / lance outlines self-touch at small depth-scaled sizes and
+	# fail triangulation ("Invalid polygon data" spam). Fall back to the convex hull so
+	# the leaf stays visible instead of vanishing.
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		var hull: PackedVector2Array = Geometry2D.convex_hull(pts)
+		if hull.size() >= 3:
+			canvas.draw_colored_polygon(hull, color)
+		return
 	canvas.draw_colored_polygon(pts, color)
 
 
@@ -454,24 +510,25 @@ func _draw_pyg_arc(canvas: CanvasItem, position: Vector2, axis: Vector2, perp: V
 # ----- per-type leaf renderers (port of ArenaLeafShield._draw_leaf_type_*) ----
 
 func _draw_leaf_type_0(canvas: CanvasItem, position: Vector2, axis: Vector2, perp: Vector2,
-		w: float, h: float, depth_factor: float) -> void:
+		w: float, h: float, depth_factor: float, palette: Dictionary) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_green := Color(70.0 / 255.0 * depth_factor, 150.0 / 255.0 * depth_factor, 60.0 / 255.0 * depth_factor)
-	var mid_green := Color(95.0 / 255.0 * depth_factor, 190.0 / 255.0 * depth_factor, 80.0 / 255.0 * depth_factor)
-	var light_green := Color(140.0 / 255.0 * depth_factor, 225.0 / 255.0 * depth_factor, 110.0 / 255.0 * depth_factor)
-	var highlight := Color(200.0 / 255.0 * depth_factor, 245.0 / 255.0 * depth_factor, 170.0 / 255.0 * depth_factor)
-	var vein_color := Color(40.0 / 255.0 * depth_factor, 105.0 / 255.0 * depth_factor, 40.0 / 255.0 * depth_factor)
+	var type_palette: Dictionary = palette.get("types", [])[0]
+	var base_fill := _tint(type_palette.get("base", Color.WHITE), depth_factor)
+	var mid_fill := _tint(type_palette.get("mid", Color.WHITE), depth_factor)
+	var light_fill := _tint(type_palette.get("light", Color.WHITE), depth_factor)
+	var highlight := _tint(type_palette.get("highlight", Color.WHITE), depth_factor)
+	var vein_color := _tint(type_palette.get("vein", Color.WHITE), depth_factor)
 	var w_third: float = floor(w / 3.0)
 	var w_fifth: float = floor(w / 5.0)
 	var h_half: float = floor(h * 0.5)
 	var h_quarter: float = floor(h * 0.25)
 	var h_three_q: float = floor(h * 0.75)
 	# Outer shadow / main leaf body.
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_green)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 2.0, 2.0, w - 4.0, h - 4.0, mid_green)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_fill)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 2.0, 2.0, w - 4.0, h - 4.0, mid_fill)
 	# Stacked highlight near stem-side upper quadrant.
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w_third, h_half, light_green)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w_third, h_half, light_fill)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 4.0, 3.0, w_fifth, floor(h / 3.0), highlight)
 	# Central spine.
 	_draw_pyg_line(canvas, position, axis, perp, half_w, half_h, w - 2.0, h_half, 3.0, h_half, vein_color, 2.0)
@@ -485,14 +542,15 @@ func _draw_leaf_type_0(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 
 
 func _draw_leaf_type_1(canvas: CanvasItem, position: Vector2, axis: Vector2, perp: Vector2,
-		w: float, h: float, depth_factor: float) -> void:
+		w: float, h: float, depth_factor: float, palette: Dictionary) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_green := Color(62.0 / 255.0 * depth_factor, 140.0 / 255.0 * depth_factor, 55.0 / 255.0 * depth_factor)
-	var mid_green := Color(88.0 / 255.0 * depth_factor, 180.0 / 255.0 * depth_factor, 75.0 / 255.0 * depth_factor)
-	var light_green := Color(130.0 / 255.0 * depth_factor, 215.0 / 255.0 * depth_factor, 100.0 / 255.0 * depth_factor)
-	var highlight := Color(190.0 / 255.0 * depth_factor, 240.0 / 255.0 * depth_factor, 160.0 / 255.0 * depth_factor)
-	var vein_color := Color(35.0 / 255.0 * depth_factor, 95.0 / 255.0 * depth_factor, 35.0 / 255.0 * depth_factor)
+	var type_palette: Dictionary = palette.get("types", [])[1]
+	var base_fill := _tint(type_palette.get("base", Color.WHITE), depth_factor)
+	var mid_fill := _tint(type_palette.get("mid", Color.WHITE), depth_factor)
+	var light_fill := _tint(type_palette.get("light", Color.WHITE), depth_factor)
+	var highlight := _tint(type_palette.get("highlight", Color.WHITE), depth_factor)
+	var vein_color := _tint(type_palette.get("vein", Color.WHITE), depth_factor)
 	# Lance-shaped outer polygon.
 	var pts := PackedVector2Array([
 		Vector2(w - 2.0, h * 0.5),
@@ -502,17 +560,17 @@ func _draw_leaf_type_1(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 		Vector2(w * 0.25, h * 0.75),
 		Vector2(w * 2.0 / 3.0, h * 0.8),
 	])
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_green)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_fill)
 	# Inner polygon (scaled toward center).
 	var inner := PackedVector2Array()
 	inner.resize(pts.size())
 	for i in pts.size():
 		var p: Vector2 = pts[i]
 		inner[i] = Vector2(p.x * 0.9 + w * 0.05, p.y * 0.85 + h * 0.075)
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, inner, mid_green)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, inner, mid_fill)
 	# Highlight stack.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w / 3.0), floor(h * 0.25), floor(w * 0.25), floor(h / 3.0), light_green)
+		floor(w / 3.0), floor(h * 0.25), floor(w * 0.25), floor(h / 3.0), light_fill)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w / 3.0) + 2.0, floor(h * 0.25) + 2.0, floor(w / 6.0), floor(h * 0.2), highlight)
 	# Central spine.
@@ -521,22 +579,23 @@ func _draw_leaf_type_1(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 
 
 func _draw_leaf_type_2(canvas: CanvasItem, position: Vector2, axis: Vector2, perp: Vector2,
-		w: float, h: float, depth_factor: float) -> void:
+		w: float, h: float, depth_factor: float, palette: Dictionary) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_green := Color(75.0 / 255.0 * depth_factor, 158.0 / 255.0 * depth_factor, 65.0 / 255.0 * depth_factor)
-	var mid_green := Color(100.0 / 255.0 * depth_factor, 196.0 / 255.0 * depth_factor, 85.0 / 255.0 * depth_factor)
-	var light_green := Color(145.0 / 255.0 * depth_factor, 228.0 / 255.0 * depth_factor, 115.0 / 255.0 * depth_factor)
-	var highlight := Color(205.0 / 255.0 * depth_factor, 248.0 / 255.0 * depth_factor, 175.0 / 255.0 * depth_factor)
-	var vein_color := Color(42.0 / 255.0 * depth_factor, 110.0 / 255.0 * depth_factor, 42.0 / 255.0 * depth_factor)
-	var edge_color := Color(30.0 / 255.0 * depth_factor, 88.0 / 255.0 * depth_factor, 32.0 / 255.0 * depth_factor)
+	var type_palette: Dictionary = palette.get("types", [])[2]
+	var base_fill := _tint(type_palette.get("base", Color.WHITE), depth_factor)
+	var mid_fill := _tint(type_palette.get("mid", Color.WHITE), depth_factor)
+	var light_fill := _tint(type_palette.get("light", Color.WHITE), depth_factor)
+	var highlight := _tint(type_palette.get("highlight", Color.WHITE), depth_factor)
+	var vein_color := _tint(type_palette.get("vein", Color.WHITE), depth_factor)
+	var edge_color := _tint(type_palette.get("edge", Color.WHITE), depth_factor)
 	# Rounded outline.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 0.0, 0.0, w, h, edge_color)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_green)
-	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w - 6.0, h - 4.0, mid_green)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 1.0, 1.0, w - 2.0, h - 2.0, base_fill)
+	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h, 3.0, 2.0, w - 6.0, h - 4.0, mid_fill)
 	# Highlights.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w * 0.25), floor(h * 0.2), floor(w / 3.0), floor(h * 0.5), light_green)
+		floor(w * 0.25), floor(h * 0.2), floor(w / 3.0), floor(h * 0.5), light_fill)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w * 0.25) + 2.0, floor(h * 0.2) + 2.0, floor(w * 0.2), floor(h / 3.0), highlight)
 	# Soft veins: arc then central spine.
@@ -547,14 +606,15 @@ func _draw_leaf_type_2(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 
 
 func _draw_leaf_type_3(canvas: CanvasItem, position: Vector2, axis: Vector2, perp: Vector2,
-		w: float, h: float, depth_factor: float) -> void:
+		w: float, h: float, depth_factor: float, palette: Dictionary) -> void:
 	var half_w: float = w * 0.5
 	var half_h: float = h * 0.5
-	var base_green := Color(66.0 / 255.0 * depth_factor, 145.0 / 255.0 * depth_factor, 58.0 / 255.0 * depth_factor)
-	var mid_green := Color(92.0 / 255.0 * depth_factor, 185.0 / 255.0 * depth_factor, 78.0 / 255.0 * depth_factor)
-	var light_green := Color(135.0 / 255.0 * depth_factor, 220.0 / 255.0 * depth_factor, 105.0 / 255.0 * depth_factor)
-	var highlight := Color(195.0 / 255.0 * depth_factor, 242.0 / 255.0 * depth_factor, 165.0 / 255.0 * depth_factor)
-	var vein_color := Color(38.0 / 255.0 * depth_factor, 100.0 / 255.0 * depth_factor, 38.0 / 255.0 * depth_factor)
+	var type_palette: Dictionary = palette.get("types", [])[3]
+	var base_fill := _tint(type_palette.get("base", Color.WHITE), depth_factor)
+	var mid_fill := _tint(type_palette.get("mid", Color.WHITE), depth_factor)
+	var light_fill := _tint(type_palette.get("light", Color.WHITE), depth_factor)
+	var highlight := _tint(type_palette.get("highlight", Color.WHITE), depth_factor)
+	var vein_color := _tint(type_palette.get("vein", Color.WHITE), depth_factor)
 	# Serrated outer polygon (matches ArenaLeafShield._draw_leaf_type_3 sweep).
 	var pts := PackedVector2Array()
 	var num_teeth := 6
@@ -576,12 +636,12 @@ func _draw_leaf_type_3(canvas: CanvasItem, position: Vector2, axis: Vector2, per
 			y = base_y + curve + y_offset
 		y = clamp(y, 1.0, h - 1.0)
 		pts.append(Vector2(x, y))
-	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_green)
+	_draw_pyg_polygon(canvas, position, axis, perp, half_w, half_h, pts, base_fill)
 	# Inner highlight stack.
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w / 6.0), floor(h * 0.25), floor(w * 2.0 / 3.0), floor(h * 0.5), mid_green)
+		floor(w / 6.0), floor(h * 0.25), floor(w * 2.0 / 3.0), floor(h * 0.5), mid_fill)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
-		floor(w * 0.25), floor(h * 0.25), floor(w / 3.0), floor(h / 3.0), light_green)
+		floor(w * 0.25), floor(h * 0.25), floor(w / 3.0), floor(h / 3.0), light_fill)
 	_draw_pyg_ellipse(canvas, position, axis, perp, half_w, half_h,
 		floor(w * 0.25) + 3.0, floor(h * 0.25) + 2.0, floor(w * 0.2), floor(h * 0.2), highlight)
 	# Central spine.
