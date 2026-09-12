@@ -825,6 +825,11 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	if is_viper:
 		actor_context.merge(viper_jetpack_context, true)
 		actor_context.merge(viper_skill_context, true)
+	if is_smasher:
+		# 캐릭터 옆 세로 콤보 바 입력. 상태가 평면 키를 제자리 기록한다.
+		var smasher_combo_state = deps.get("smasher_combo_state", null)
+		if smasher_combo_state != null and smasher_combo_state.has_method("write_side_gauge_draw_context"):
+			smasher_combo_state.write_side_gauge_draw_context(actor_context)
 	if _is_stage2_speed_defense_status_immune(actor_context):
 		_suppress_boss_disable_draw_context(actor_context)
 	actor_context.merge(_get_paddle_hologram_context(deps), true)

@@ -123,7 +123,6 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	var skill_orb_renderer: Object = context.get("skill_orb_renderer", null)
 	var horn_strawberry_skill_renderer: Object = context.get("horn_strawberry_skill_pillar_renderer", null)
 	var status_orb_renderer: Object = context.get("status_orb_renderer", null)
-	var combo_renderer: Object = context.get("combo_renderer", null)
 	var commando_firearm_selector_renderer: Object = context.get("commando_firearm_selector_renderer", null)
 	var status_context: Dictionary = _build_status_context(context)
 	var hud_lod_scale: float = float(status_context.get("hud_lod_scale", 1.0))
@@ -218,11 +217,6 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 			RetainedHud.dispatch(canvas, 10, Callable(active_skill_orb_renderer, "draw_orbs"), [left_center, orb_radius, time_seconds, scale_factor, skill_orb_context], [], true)
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_orbs", sample_start)
 
-	sample_start = _perf_begin(perf_logger)
-	var skill_cluster_bounds := Rect2()
-	if active_skill_orb_renderer != null and active_skill_orb_renderer.has_method("get_cluster_bounds"):
-		skill_cluster_bounds = active_skill_orb_renderer.get_cluster_bounds(left_center, orb_radius, scale_factor, skill_orb_context)
-	_perf_end(perf_logger, "stage1.pillar_ui.cluster_bounds", sample_start)
 	# The hatched lingpet's skill card now rides the Dalji boss skill-card rail
 	# (composed in stage1_pillar_hud_scene_drawer._build_lingpet_boss_rail_entry),
 	# and the battle-slot list HUD is intentionally hidden in the play screen.
@@ -308,11 +302,8 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		_hide_firearm_rainbow_fx_host(canvas)
 		_perf_end(perf_logger, "stage1.pillar_ui.firearm_hide", sample_start)
 
-	if combo_renderer != null:
-		sample_start = _perf_begin(perf_logger)
-		var combo_rect: Rect2 = layout_helper.build_combo_rect(left_center, scale_factor, skill_cluster_bounds)
-		RetainedHud.dispatch(canvas, 78, Callable(combo_renderer, "draw_hud"), [context.get("combo_state", null), combo_rect, scale_factor], [], true)
-		_perf_end(perf_logger, "stage1.pillar_ui.combo", sample_start)
+	# 콤보 게이지는 필러에서 빠졌다. 캐릭터 몸 왼쪽 세로 바가 정본이다:
+	# stage1_smasher_combo_side_gauge_renderer.gd (player actor 레이어).
 	_perf_end(perf_logger, "stage1.pillar_ui.total", total_start)
 	RetainedHud.end_submit(canvas, submit_started)
 

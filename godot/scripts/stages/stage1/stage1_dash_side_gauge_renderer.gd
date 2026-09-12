@@ -14,6 +14,10 @@ const BAR_BODY_CENTER_OFFSET := 62.0
 # bar-width + gap further left so the two read as a side-by-side pair (the hold
 # bar keeps the inner slot nearest the body).
 const VIPER_JETPACK_PAIR_SHIFT := -6.0
+# Same pairing for the smasher combo side bar: the combo bar keeps the inner
+# slot nearest the body whenever it is visible, and the dash gauge (the outer
+# bar) slides its own width + gap further left, exactly like the viper pair.
+const SMASHER_COMBO_PAIR_SHIFT := -6.0
 
 
 # Visibility gate for the dash-token side gauge. Pure decision (no drawing) so
@@ -55,7 +59,8 @@ func get_primary_bar_anchor_x(
 
 
 # Dash gauge anchor x: the primary anchor, slid left by one bar-width + gap when
-# the viper jetpack hold bar is also on screen so the two sit side by side.
+# the viper jetpack hold bar (viper) or the combo side bar (smasher) is also on
+# screen so the two sit side by side.
 func get_bar_anchor_x(
 	context: Dictionary,
 	player_pos: Vector2,
@@ -68,6 +73,8 @@ func get_bar_anchor_x(
 		var jetpack_overheat: bool = bool(context.get("viper_jetpack_overheat", false))
 		if jetpack_hold_ratio > 0.01 or jetpack_overheat:
 			bar_x += VIPER_JETPACK_PAIR_SHIFT
+	elif bool(context.get("smasher_combo_side_gauge_visible", false)):
+		bar_x += SMASHER_COMBO_PAIR_SHIFT
 	return bar_x
 
 

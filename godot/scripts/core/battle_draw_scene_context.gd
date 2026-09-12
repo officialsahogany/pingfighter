@@ -89,6 +89,7 @@ func _build_full_scene_deps(registry, feedback, power_state) -> Dictionary:
 		"status_effect_state": _get_instance(registry, "status_effect_state"),
 		"smasher_warp_gate_state": _get_instance(registry, "smasher_warp_gate_state"),
 		"smasher_wheel_state": _get_instance(registry, "smasher_wheel_state"),
+		"smasher_combo_state": _get_instance(registry, "smasher_combo_state"),
 		"commando_firearm_runtime": _get_instance(registry, "commando_firearm_runtime"),
 		"commando_weapon_controller": _get_instance(registry, "commando_weapon_controller"),
 		"commando_supply_drop_state": _get_instance(registry, "commando_supply_drop_state"),
@@ -174,6 +175,7 @@ func _append_character_scene_deps(deps: Dictionary, registry, character_type: St
 			deps["drive_input_state"] = _get_instance(registry, "smasher_drive_input_state")
 			deps["smasher_warp_gate_state"] = _get_instance(registry, "smasher_warp_gate_state")
 			deps["smasher_wheel_state"] = _get_instance(registry, "smasher_wheel_state")
+			deps["smasher_combo_state"] = _get_instance(registry, "smasher_combo_state")
 		"soldier":
 			deps["commando_firearm_runtime"] = _get_instance(registry, "commando_firearm_runtime")
 			deps["commando_weapon_controller"] = _get_instance(registry, "commando_weapon_controller")

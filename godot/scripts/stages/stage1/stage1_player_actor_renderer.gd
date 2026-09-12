@@ -3,6 +3,7 @@ extends RefCounted
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 const Stage1DashSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1_dash_side_gauge_renderer.gd")
+const Stage1SmasherComboSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1_smasher_combo_side_gauge_renderer.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const PaddleHologramGlitchRenderer := preload("res://scripts/effects/paddle_hologram_glitch_renderer.gd")
@@ -98,6 +99,7 @@ const POSSESSION_LEAD_TELEPORT_PX := 60.0
 
 var sprite_renderer: Object = Stage1PlayerSpriteRenderer.new()
 var dash_side_gauge_renderer: Object = Stage1DashSideGaugeRenderer.new()
+var smasher_combo_side_gauge_renderer: Object = Stage1SmasherComboSideGaugeRenderer.new()
 var horn_strawberry_paddle_renderer: Object = HornStrawberryPaddleRenderer.new()
 var odins_eye_presentation_renderer: Object = OdinsEyePresentationRenderer.new()
 var _state_glow_renderer: Object = PlayerStateGlowRenderer.new()
@@ -576,6 +578,9 @@ func draw(
 			sample_start = _perf_begin(perf_logger)
 			dash_side_gauge_renderer.draw(canvas, context, player_pos, paddle_size, shake_offset)
 			_perf_end(perf_logger, "actors.stage1.player.dash_side_gauge", sample_start)
+			sample_start = _perf_begin(perf_logger)
+			smasher_combo_side_gauge_renderer.draw(canvas, context, player_pos, paddle_size, shake_offset)
+			_perf_end(perf_logger, "actors.stage1.player.combo_side_gauge", sample_start)
 			return
 	# §B-3 탑다운 M 베이스: 라이더 최종 rect 가 확정된 뒤, 상태 글로우 **앞**에
 	# 깔린다(M 은 라이더 아래 · 글로우는 라이더 소유). flicker 프레임은 위에서
@@ -727,6 +732,9 @@ func draw(
 	sample_start = _perf_begin(perf_logger)
 	dash_side_gauge_renderer.draw(canvas, context, player_pos, paddle_size, shake_offset)
 	_perf_end(perf_logger, "actors.stage1.player.dash_side_gauge", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	smasher_combo_side_gauge_renderer.draw(canvas, context, player_pos, paddle_size, shake_offset)
+	_perf_end(perf_logger, "actors.stage1.player.combo_side_gauge", sample_start)
 	if paddle_hologram_active and not horn_strawberry_transformed and not horn_strawberry_event_playing:
 		# Scanlines / noise / edge-glow ride on top of the multi-pass sprite
 		# so they read across the whole materializing silhouette, including
