@@ -67,6 +67,8 @@ func _init() -> void:
 
 
 func _run() -> void:
+	OS.set_environment("PILLAR_HUD_RETAINED_ENABLE", "1")
+	preload("res://scripts/hud/pillar_hud_retained_host.gd")._enabled = null
 	_verify_prewarm_and_enable_gate()
 	_verify_layout_geometry()
 	_verify_boot_owner_contract()

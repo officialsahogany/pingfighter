@@ -1,6 +1,10 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const BODY_FIELDS := ["center", "radius", "scale", "drawer", "atlas_texture", "atlas_column", "atlas_row"]
+const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "frame_spin_angle", "rim", "static_lod", "bell_texture", "glass_cache"]
+const COUNT_FIELDS := ["center", "radius", "scale", "drawer", "tokens", "max_tokens", "show_count", "static_lod", "font"]
+const BLOCKED_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "blocked_alpha"]
 
 const PillarDashOrbBodyRenderer := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
 const PillarDashTokenRenderer := preload("res://scripts/hud/pillar_dash_token_renderer.gd")
@@ -61,19 +65,35 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		_draw_part(canvas, center, orb_radius, t, scale_factor, context, -1)
 		return
 	var base_slot := 70 if str(context.get("orb_liquid_slot_key", "")) == "boss_dash" else 60
-	var atlas := bool(body_renderer.get_state_atlas_selection(int(context.get("tokens", 0)), int(context.get("max_tokens", 1)), context).get("uses_atlas", false))
-	var chrome_key := RetainedHud.project_key(context, ["charge_timer", "charge_progress", "recharge_frames", "flash_timer", "flash_duration", "frame_spin_angle", "dash_divider_anim_progress", "boost_charging_timer", "dash_available_timer", "dash_stun_timer", "boost_fx_host", "orb_liquid_fx_host"])
-	chrome_key.append_array([center, orb_radius, scale_factor])
+	var max_tokens := maxi(1, int(context.get("max_tokens", 1)))
+	var tokens := clampi(int(context.get("tokens", 0)), 0, max_tokens)
+	var selection: Dictionary = body_renderer.get_state_atlas_selection(tokens, max_tokens, context)
+	var atlas := bool(selection.get("uses_atlas", false))
 	var drawer: Object = context.get("pillar_drawer", null)
-	if drawer != null and drawer.has_method("get_retained_glass_key"):
-		chrome_key.append_array(drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), context.get("frame_texture", null), atlas), _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))))
-	chrome_key.append(ThemeDB.fallback_font)
+	var frame_texture: Variant = context.get("frame_texture", null)
+	var rim := _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))
+	var glass_key: Array = drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), frame_texture, atlas), rim) if drawer != null and drawer.has_method("get_retained_glass_key") else []
+	var geometry := [center, orb_radius, scale_factor, drawer]
 	var host := RetainedHud.find_host(canvas)
 	var snapshot := context.duplicate(true)
 	for part in range(7):
-		var key: Array = chrome_key + [context.get("frame_spin_angle", 0.0)] if part == 2 else chrome_key
-		var continuous := part in [1, 3, 5] or (part == 0 and not atlas)
-		if not continuous and host.layers[base_slot + part].reuse(key):
+		var key: Array = []
+		var fields: Array = []
+		match part:
+			0:
+				key = geometry + [selection.get("texture", null), selection.get("column", -1), selection.get("row", -1)]
+				fields = BODY_FIELDS
+			2:
+				key = geometry + [atlas, frame_texture, 0.0 if atlas else context.get("frame_spin_angle", 0.0), rim, context.get("pillar_hud_static_lod", false), context.get("bell_cell_texture", null), glass_key]
+				fields = GLASS_FIELDS
+			4:
+				key = geometry + [tokens, max_tokens, context.get("show_count_text", true), context.get("pillar_hud_static_lod", false), ThemeDB.fallback_font]
+				fields = COUNT_FIELDS
+			6:
+				key = geometry + [atlas, frame_texture, get_dash_block_tint_alpha(context)]
+				fields = BLOCKED_FIELDS
+		var continuous := part == 1 or part == 3 or part == 5 or (part == 0 and not atlas)
+		if not continuous and host.layers[base_slot + part].reuse(key, fields):
 			continue
 		host.layers[base_slot + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
 

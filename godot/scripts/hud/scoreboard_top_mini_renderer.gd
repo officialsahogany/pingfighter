@@ -22,6 +22,10 @@ var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
 
 
+func supports_retained_parts() -> bool:
+	return true
+
+
 func peek_hwangyeok_textures() -> Dictionary:
 	return {
 		"top_bar": TopBar.texture(),
@@ -64,13 +68,19 @@ func draw(
 	quality_scale: float = 1.0,
 	stakes: Dictionary = {}
 ) -> void:
-	last_ember_row_draw_count = 0
-	last_top_bar_draw_count = 0
-	last_map_hint_draw_count = 0
-	last_info_hint_draw_count = 0
+	# Preserve the 11-argument entry point; only the retained host supplies this
+	# private presentation selector in its owned stakes snapshot.
+	var part := int(stakes.get("_retained_part", -1))
+	if part == -1 or part == 1:
+		last_ember_row_draw_count = 0
+	if part <= 0:
+		last_top_bar_draw_count = 0
+		last_map_hint_draw_count = 0
+		last_info_hint_draw_count = 0
 	# 이 draw 가 힌트를 안 그리면 클릭 사각도 사라져야 한다(모드 전환·띠 없음).
-	EmberTopBarMapHint.clear_hit_rect()
-	EmberTopBarInfoHint.clear_hit_rect()
+	if part <= 0:
+		EmberTopBarMapHint.clear_hit_rect()
+		EmberTopBarInfoHint.clear_hit_rect()
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -91,22 +101,25 @@ func draw(
 		box_rect = chrome.board_rect
 		stakes = stakes.duplicate()
 		stakes["top_bar_layout"] = chrome
-		last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
+		if part <= 0:
+			last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
 		var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
-		if currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):
+		if part <= 0 and currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
-		last_map_hint_draw_count = EmberTopBarMapHint.draw(
-			canvas, chrome, stakes.get("top_bar_hud_rects", {}),
-			bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false))
-		)
+		if part <= 0:
+			last_map_hint_draw_count = EmberTopBarMapHint.draw(
+				canvas, chrome, stakes.get("top_bar_hud_rects", {}),
+				bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false))
+			)
 		# 그 왼쪽의 "정보창 TAB" 힌트(지도 힌트 bounds 를 앵커로 쓰므로 지도 다음에 그린다).
-		last_info_hint_draw_count = EmberTopBarInfoHint.draw(
-			canvas, chrome, stakes.get("top_bar_hud_rects", {}),
-			bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false))
-		)
-	if bool(stakes.get("ember_mode", false)):
+		if part <= 0:
+			last_info_hint_draw_count = EmberTopBarInfoHint.draw(
+				canvas, chrome, stakes.get("top_bar_hud_rects", {}),
+				bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false))
+			)
+	if (part == -1 or part == 1) and bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})
 		if not chrome.is_empty():
 			row = row.duplicate()
@@ -116,6 +129,8 @@ func draw(
 			row, quality_scale
 		)
 
+	if part == 0 or part == 1:
+		return
 	var sparkle_progress := 0.0
 	var sparkle_intensity := 0.0
 	if sparkle_timer > 0.0:

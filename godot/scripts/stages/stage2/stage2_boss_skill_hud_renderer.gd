@@ -1,6 +1,7 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const CHROME_FIELDS := ["renderer","rect","scale","font","language","marker_texture","marker_visible","marker_intensity","ready","active","locked","skillcard","label"]
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
@@ -174,11 +175,15 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	)
 
 	var skillcard := _get_skillcard_texture(str(skill.get("id", "")))
+	var state: Dictionary = {"ready": ready, "active": active, "locked": locked, "skill_color": skill_color, "fill_ratio": fill_ratio, "skillcard": skillcard}
+	if not RetainedHud.is_active(canvas):
+		_draw_card_parts(canvas, rect, skill, scale_factor, font, time_seconds, state, 0)
+		_draw_card_parts(canvas, rect, skill, scale_factor, font, time_seconds, state, 1)
+		return
 	var base := RetainedHud.take_boss_slots(canvas, 2)
 	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), ready, active, locked, skillcard, skill.get("label")]
 	var tail_animated: bool = false
-	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
-	var state: Dictionary = {"ready": ready, "active": active, "locked": locked, "skill_color": skill_color, "fill_ratio": fill_ratio, "skillcard": skillcard}
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key, CHROME_FIELDS)
 	var fill_key: Array = [self, rect, scale_factor, locked, skill_color, fill_ratio, skillcard]
 	if not RetainedHud.reuse(canvas, base, fill_key):
 		RetainedHud.dispatch(canvas, base, Callable(self, "_draw_card_parts"), [rect, skill, scale_factor, font, time_seconds, state, 0], fill_key, true)

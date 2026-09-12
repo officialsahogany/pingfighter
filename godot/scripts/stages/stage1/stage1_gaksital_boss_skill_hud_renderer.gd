@@ -2,6 +2,7 @@ extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const CHROME_FIELDS := ["renderer","rect","scale","font","language","marker_texture","marker_visible","marker_intensity","ready","active","used"]
 
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
@@ -177,11 +178,15 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	fill_ratio = BossSkillCardHudSpec.advance_card_fill(
 		_card_fills, str(skill.get("id", "")), fill_ratio, time_seconds
 	)
+	var state: Dictionary = {"ready": ready, "active": active, "used": used, "flash": flash, "skill_color": skill_color, "fill_ratio": fill_ratio}
+	if not RetainedHud.is_active(canvas):
+		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, state, 0)
+		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, state, 1)
+		return
 	var base := RetainedHud.take_boss_slots(canvas, 2)
 	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), ready, active, used]
 	var tail_animated: bool = active or ready
-	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
-	var state: Dictionary = {"ready": ready, "active": active, "used": used, "flash": flash, "skill_color": skill_color, "fill_ratio": fill_ratio}
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key, CHROME_FIELDS)
 	var fill_key: Array = [self, rect, scale_factor, ready, active, used, flash, skill_color, fill_ratio, skill.get("id"), _get_skillcard_texture(str(skill.get("id", "")))]
 	if active or ready:
 		fill_key.append(time_seconds)

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const ICON_FIELDS := ["rect", "scale", "empty", "overflow", "icon_texture", "icon_color"]
+const CHROME_FIELDS := ["rect", "scale", "selected", "overflow", "slot_number", "font"]
 
 const ActiveItemHudSlotIconRenderer := preload("res://scripts/hud/active_item_hud_slot_icon_renderer.gd")
 const ActiveItemHudSlotStatusRenderer := preload("res://scripts/hud/active_item_hud_slot_status_renderer.gd")
@@ -31,7 +33,9 @@ func draw_slot(
 	host.active_slot += 4
 	var empty: bool = item_data.is_empty() or bool(slot_status.get("flight_incoming", false))
 	var animated_icon: bool = str(item_data.get("icon_sheet_path", "")) != "" or str(item_data.get("name", "")) == "megingjord"
-	var icon_key: Array = [slot_rect, item_data, scale_factor, visuals, empty, is_overflow_slot]
+	# Static icons consume only the resolved texture/fallback color. Item HP,
+	# cooldown and other runtime fields belong to the status layer.
+	var icon_key: Array = [slot_rect, scale_factor, empty, is_overflow_slot]
 	if not empty and not animated_icon:
 		icon_key.append_array(icon_renderer.get_retained_revision(item_data, visuals))
 	var chrome_key: Array = [slot_rect, scale_factor, selected, is_overflow_slot, slot_number, ThemeDB.fallback_font]
@@ -41,7 +45,7 @@ func draw_slot(
 			continue
 		var continuous := part == 1 or (part == 0 and animated_icon and not empty)
 		var key: Array = icon_key if part == 0 else chrome_key
-		if not continuous and host.layers[base + part].reuse(key):
+		if not continuous and host.layers[base + part].reuse(key, ICON_FIELDS if part == 0 else CHROME_FIELDS):
 			continue
 		if snapshot.is_empty():
 			snapshot = slot_status.duplicate(true)

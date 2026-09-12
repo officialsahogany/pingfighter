@@ -12,6 +12,7 @@ const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd
 const EmberTopBarInfoHint := preload("res://scripts/hud/ember_top_bar_info_hint.gd")
 
 const TOP_MINI_RETAINED_HOST_NAME := "TopMiniScoreboardRetainedHost"
+const TOP_MINI_KEY_FIELDS := ["offset", "size", "gameplay_width", "player_score", "boss_score", "deuce", "quality", "player_can_win", "boss_can_win", "sparkle_active", "textures_ready", "legacy_ready", "chrome_ready", "left_plaque", "right_plaque", "map_hint_enabled", "map_hover", "map_pressed", "info_hint_enabled", "info_hover", "info_pressed", "currency_renderer", "currency_rect", "currency_divider", "currency_inside", "gold", "muhon", "muhon_visible", "ember_mode", "ember_rules", "player_hp", "boss_hp", "player_hp_max", "boss_hp_max", "hp_animating", "high_refresh_lod"]
 
 var overlay_renderer: Object = ScoreboardOverlayRenderer.new()
 var top_mini_renderer: Object = ScoreboardTopMiniRenderer.new()
@@ -42,9 +43,13 @@ func draw_top_mini(
 	# 리테인드 호스트의 지난 프레임 커맨드까지 숨겨야 하므로 단순 draw skip으로
 	# 끝내지 않고, 이미 부착됐거나 deferred 부착 대기 중인 호스트도 끈다.
 	_top_mini_presentation_visible = presentation_visible
+	var submit_started := RetainedHud.begin_submit(canvas)
+	var pillar_host := RetainedHud.find_host(canvas)
 	var effective_visible: bool = _top_mini_external_visible and _top_mini_presentation_visible
-	_apply_top_mini_host_visibility(canvas, effective_visible)
+	var inline_frame: bool = pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate)
+	_apply_top_mini_host_visibility(canvas, effective_visible and not inline_frame)
 	if not effective_visible:
+		RetainedHud.end_submit(canvas, submit_started)
 		return
 	# 상단 띠 힌트("지도 M"·"정보창 TAB") 호버/프레스는 지난 draw 가 발행한 히트 사각 × 현재
 	# 포인터로 판정해 stakes 에 싣는다(리테인드 키에도 실려 호버 진입/이탈 프레임에 한 번씩 다시 그린다).
@@ -59,8 +64,14 @@ func draw_top_mini(
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
 	# 즉시 경로로 폴백한다 — 폴백 동안에도 시각 동일.
+	if not RetainedHud.is_enabled():
+		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
+		return
 	var host: Node2D = _get_or_create_top_mini_retained_host(canvas)
-	var pillar_host := RetainedHud.find_host(canvas)
+	if host != null and pillar_host != null:
+		host.metrics = pillar_host.metrics
+		host.key_fields = TOP_MINI_KEY_FIELDS
+		host.accounting_host = pillar_host
 	if pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate):
 		_set_top_mini_host_visible(host, false)
 		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
@@ -89,13 +100,16 @@ func draw_top_mini(
 		)
 		var animated := sparkle_timer > 0.0 or is_deuce or ember_animating
 		if not animated and host.is_inside_tree() and host.can_reuse(state_key):
+			RetainedHud.end_submit(canvas, submit_started)
 			return
 		host.update_state(top_mini_renderer, [
 			game_offset, game_size, gameplay_width, player_score, boss_score,
 			deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes.duplicate(true),
 		], state_key, animated)
 		if host.is_inside_tree():
+			RetainedHud.end_submit(canvas, submit_started)
 			return
+	RetainedHud.end_submit(canvas, submit_started)
 	top_mini_renderer.draw(
 		canvas,
 		game_offset,
@@ -141,7 +155,8 @@ func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 	var pressed: bool = hover and (debug_map_hint_pressed_override or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	return {"hover": hover, "pressed": pressed}
 func prepare_retained_hud(canvas: CanvasItem) -> void:
-	_get_or_create_top_mini_retained_host(canvas)
+	if RetainedHud.is_enabled():
+		_get_or_create_top_mini_retained_host(canvas)
 
 
 func set_top_mini_visible(owner: Object, value: bool) -> void:
@@ -150,6 +165,10 @@ func set_top_mini_visible(owner: Object, value: bool) -> void:
 
 
 func _apply_top_mini_host_visibility(owner: Object, value: bool) -> void:
+	if value and owner is CanvasItem:
+		var pillar_host := RetainedHud.find_host(owner)
+		if pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate):
+			value = false
 	if _top_mini_host_pending != null and is_instance_valid(_top_mini_host_pending):
 		_set_top_mini_host_visible(_top_mini_host_pending, value)
 	if owner is Node:

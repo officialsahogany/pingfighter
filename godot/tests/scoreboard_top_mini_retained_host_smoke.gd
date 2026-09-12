@@ -148,6 +148,9 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# Retention is experimental until the live combat aggregate clears 1 ms.
+	OS.set_environment("PILLAR_HUD_RETAINED_ENABLE", "1")
+	preload("res://scripts/hud/pillar_hud_retained_host.gd")._enabled = null
 	await _verify_non_node_canvas_falls_back_inline()
 	await _verify_retained_host_redraw_gating()
 	await _verify_visibility_survives_pending_attach()

@@ -257,6 +257,11 @@ func record_retained_frame(total_usec: int, submit_usec: int, inline_frames: int
 	record_counter_sample("draw.pillar.retained.static_redraws", static_redraws)
 
 
+func record_retained_value(label: String, elapsed_usec: int) -> void:
+	if _is_enabled():
+		_store_sample(label, elapsed_usec)
+
+
 func record_counter_sample(label: String, value: float) -> void:
 	if not _is_enabled():
 		return
@@ -530,7 +535,12 @@ func _build_sample_summary() -> String:
 			int(sample.get("max_usec", 0)),
 			count,
 		])
+	var retained_counters: Array = counters.keys().filter(func(label): return str(label).begins_with("draw.pillar.retained."))
 	for label in ["draw.pillar.retained.inline_frames", "draw.pillar.retained.static_redraws"]:
+		if not retained_counters.has(label):
+			retained_counters.append(label)
+	retained_counters.sort()
+	for label in retained_counters:
 		var counter: Dictionary = counters.get(label, {})
 		parts.append("%s sum=%d max=%d n=%d" % [label, int(counter.get("total", 0)), int(counter.get("max", 0)), int(counter.get("count", 0))])
 	if not samples.has("draw.pillar.retained.submit"):

@@ -3,6 +3,7 @@ param(
     [string]$OutputDir = '',
     [string]$GodotExe = '',
     [switch]$BaselineOnly,
+    [switch]$RetainedDisabled,
     [switch]$ReverseStaticRedraw,
     [switch]$ForegroundOverlays,
     [switch]$ReverseOverlayOrder
@@ -28,7 +29,7 @@ try {
     if (-not (Test-Path -LiteralPath $engine)) { $engine = $godot }
     $gatePath = Join-Path $OutputDir ("priority_{0}_{1}.json" -f $PID, [datetime]::UtcNow.ToString('yyyyMMddHHmmssfff'))
     $fixtureArgs = @("--output-dir=$OutputDir", "--priority-gate=$gatePath")
-    if ($BaselineOnly) { $fixtureArgs += '--baseline-only' }
+    if ($BaselineOnly -or $RetainedDisabled) { $fixtureArgs += '--baseline-only' }
     if ($ReverseStaticRedraw) { $fixtureArgs += '--reverse-static-redraw' }
     if ($ForegroundOverlays) { $fixtureArgs += '--foreground-overlays' }
     if ($ReverseOverlayOrder) { $fixtureArgs += '--reverse-overlay-order' }
@@ -43,6 +44,8 @@ try {
         '"' + $_ + '"'
     }) -join ' ')
     $start.UseShellExecute = $false
+    # Keep the experiment opt-in and permit an actual no-host baseline capture.
+    $start.EnvironmentVariables['PILLAR_HUD_RETAINED_ENABLE'] = if ($RetainedDisabled) { '0' } else { '1' }
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true

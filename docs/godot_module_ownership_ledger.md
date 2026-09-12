@@ -12671,3 +12671,24 @@ D1 rev4 adds foreground ordering to the existing owners:
   info, map and scoreboard renderers for the existing guarded Vulkan QA. The
   reverse case suppresses draw-entry policy only in the fixture, reproducing
   stale retained child ordering without a production bypass switch.
+
+D1 rev5 keeps retention opt-in until live combat acceptance:
+
+- `pillar_hud_retained_host` reads `PILLAR_HUD_RETAINED_ENABLE=1` once at
+  preparation. Disabled sessions prepare no retained CanvasItem pool; detached
+  liquid/boost/firearm FX still use their existing stage-entry owners.
+- `pillar_hud_retained_metrics` owns field-level revision counters, per-frame
+  redraw denominators and submit/canvas/snapshot cost accounting. The existing
+  `battle_perf_logger` publishes them in each BattlePerf sample window.
+- Gauge/dash/skill-underlay/active-slot renderers own their exact visual keys.
+  The gauge glass is separate from its rotating frame and numeric value.
+  Modal suspension preserves command snapshots while hiding them in the same
+  render; it does not clear the pool.
+- `scoreboard_top_mini_retained_host` prepares three ordered children for
+  chrome, the HP row and score. They delegate to the existing 11-argument
+  `scoreboard_top_mini_renderer.draw` with a private owned stakes selector.
+  Their draw CPU is charged to the pillar accounting host. Legacy standalone
+  delegates and unknown key schemas keep the full-board path.
+- `tools/pillar_hud_retained_visual_qa` now also seals changing-value chrome,
+  field attribution and the no-host default-off capture. No new CI/nightly test
+  entry is needed: the existing retained smoke and guarded QA own these legs.

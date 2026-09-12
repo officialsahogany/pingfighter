@@ -8,6 +8,8 @@ const Perf := preload("res://scripts/core/battle_perf_logger.gd")
 const OverlayFrame := preload("res://scripts/core/battle_scene_overlay_frame_controller.gd")
 const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
 const SourceBody := preload("res://tests/source_contract_function_body.gd")
+const Metrics := preload("res://scripts/hud/pillar_hud_retained_metrics.gd")
+const Skills := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 var failures := 0
 var calls := 0
 var modules: Dictionary = {}
@@ -49,12 +51,21 @@ func _init() -> void:
 
 
 func _run() -> void:
+	OS.set_environment(Host.ENABLE_ENV, "0")
+	Host._enabled = null
 	var canvas := Node2D.new()
 	root.add_child(canvas)
+	_expect(Host.prepare(canvas) == null and not Host.is_active(canvas), "default/disabled route allocates no retained pool")
+	OS.unset_environment(Host.ENABLE_ENV)
+	Host._enabled = null
+	_expect(Host.prepare(canvas) == null, "unset environment defaults to immediate")
+	OS.set_environment(Host.ENABLE_ENV, "1")
+	Host._enabled = null
 	var host: Node2D = Host.prepare(canvas)
 	_expect(Host.prepare(canvas) == host, "prewarm reuses this canvas's host")
 	_expect(host.layers.size() == Host.LAYER_COUNT, "fixed pool prepared before first draw")
 	var callback := Callable(self, "_count")
+	_verify_metrics()
 	var state := {"score": 2, "slots": ["a"]}
 	Host.dispatch(canvas, 0, callback, [state], [state])
 	var layer: Node2D = host.layers[0]
@@ -68,9 +79,9 @@ func _run() -> void:
 	state.slots.append("b")
 	Host.dispatch(canvas, 0, callback, [state], [state])
 	_expect(layer.redraw_request_count == initial + 2, "in-place nested slot mutation invalidates")
-	_expect(layer._args[0].slots.size() == 2, "latest draw arguments owned")
+	_expect(layer._args[1].slots.size() == 2, "latest draw arguments owned")
 	state.slots.append("c")
-	_expect(layer._args[0].slots.size() == 2, "borrowed producer mutation cannot alter pending draw")
+	_expect(layer._args[1].slots.size() == 2, "borrowed producer mutation cannot alter pending draw")
 	host.finish_owner_draw()
 	_expect(layer.visible, "submitted layer visible")
 	host.finish_owner_draw()
@@ -84,15 +95,21 @@ func _run() -> void:
 		Host.dispatch(canvas, 0, callback, [state], [state])
 	_expect(layer.redraw_request_count - reverse_before == 12, "reverse invalidation restores per-frame redraw")
 	host.set_immediate(true)
+	var suspended_builds: int = layer.command_build_count
 	for frame in range(12):
 		Host.dispatch(canvas, 0, callback, [state], [state])
 	_expect(calls == 12, "reverse immediate route invokes original renderer every frame")
 	host.set_immediate(false)
 	Host.dispatch(canvas, 0, callback, [state], [state])
 	_expect(layer.visible, "forward route returns after reverse leg")
+	_expect(layer.command_build_count == suspended_builds, "modal return reuses immutable commands without clear/rebuild")
 	var other := Node2D.new()
 	root.add_child(other)
-	_expect(Host.prepare(other) != host, "intro/replay canvas has independent host")
+	OS.set_environment(Host.REVERSE_ENV, "1")
+	var reverse_host := Host.prepare(other)
+	_expect(reverse_host != host and reverse_host.force_immediate, "reverse environment wins over explicit enable on an independent canvas")
+	OS.unset_environment(Host.REVERSE_ENV)
+	reverse_host.set_immediate(false)
 	var ui := Ui.new()
 	ui.prepare_retained_hud(canvas)
 	ui.prepare_retained_hud(other)
@@ -186,6 +203,40 @@ func _run() -> void:
 	other.free()
 	print("pillar_hud_retained_smoke: %s failures=%d N=120 reverse_frames=12" % ["ok" if failures == 0 else "FAILED", failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _verify_metrics() -> void:
+	var metrics := Metrics.new()
+	metrics.enabled = true
+	metrics.key_change("probe", ["hp", "cooldown", "slots"], [10, 2.0, {"active": 1}], [9, 1.9, {"active": 2}], true, false)
+	_expect(metrics.events.get("key_changed.probe.hp", 0) == 1, "HP key changes have a named counter")
+	_expect(metrics.events.get("key_changed.probe.cooldown", 0) == 1, "cooldown changes have a named counter")
+	_expect(metrics.events.get("key_changed.probe.slots.active", 0) == 1, "nested state changes retain field names")
+	metrics.key_change("pairs", ["geometry", "$pairs"], [1, "timer", 2.0], [1, "timer", 1.9], true, false)
+	_expect(metrics.events.get("key_changed.pairs.timer", 0) == 1, "projected key pairs preserve producer field names")
+	var perf := Perf.new()
+	perf.log_checked = true
+	perf.log_enabled = true
+	metrics.key_compare = 2
+	metrics.snapshot = 3
+	metrics.layer_update = 4
+	metrics.canvas = 5
+	metrics.diagnostics = 6
+	metrics.publish(perf, 30)
+	_expect("draw.pillar.retained.submit.producer avg=10.0us max=10us n=1" in perf._build_sample_summary(), "submit children plus producer equal inclusive submit")
+	_expect("draw.pillar.retained.clear avg=0.0us max=0us n=1" in perf._build_sample_summary(), "zero clear cost is observable")
+	_expect("key_changed.probe.hp sum=1" in perf._build_sample_summary(), "sparse field counters appear in BattlePerf windows")
+	metrics.reset()
+	_expect(metrics.events.is_empty() and metrics.submit_calls == 0, "next frame cannot inherit field counts")
+	var skills := Skills.new()
+	var context := {"max_slots": 5, "duration_fill_active": false, "special_gauge": 100.0, "skill_cooldown_remaining_ratios": {"drive": 0.5}}
+	var key: Array = skills.retained_underlay_key(context)
+	context.duration_fill_active = true
+	context.special_gauge = 95.0
+	context.skill_cooldown_remaining_ratios.drive = 0.4
+	_expect(key == skills.retained_underlay_key(context), "gauge/duration/cooldown changes cannot invalidate static skill chrome")
+	context.max_slots = 4
+	_expect(key != skills.retained_underlay_key(context), "reverse geometry mutation invalidates skill chrome")
 
 
 func _count(_canvas: CanvasItem, _state: Dictionary) -> void:

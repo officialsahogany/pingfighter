@@ -1,6 +1,11 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const EMPTY_FIELDS := ["positions", "equipped_count", "radius", "overlap"]
+const SOCKET_FIELDS := ["center", "radius", "overlap", "ready_background", "ready_border"]
+const ICON_FIELDS := ["texture", "rect", "ready_tint", "fill", "duration"]
+const SYMBOL_FIELDS := ["center", "radius", "skill", "color", "ready"]
+const READY_FIELDS := ["center", "radius", "overlap", "scale", "slot_index", "color", "static_lod"]
 
 const SmasherSkillOrbCooldownRenderer := preload("res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd")
 const SmasherSkillOrbSocketRenderer := preload("res://scripts/hud/smasher_skill_orb_socket_renderer.gd")
@@ -298,7 +303,7 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 	var overlap := float(context.get("socket_overlap", 1.0))
 	var static_lod := bool(context.get("pillar_hud_static_lod", false))
 	var empty_key: Array = [positions, count, icon_radius, overlap]
-	if not RetainedHud.reuse(canvas, 8, empty_key):
+	if not RetainedHud.reuse(canvas, 8, empty_key, EMPTY_FIELDS):
 		RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap], empty_key)
 	var now := Time.get_ticks_msec()
 	var gauge := float(context.get("special_gauge", 0.0))
@@ -323,9 +328,11 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 		var bg := Color(color.r, color.g, color.b, 200.0 / 255.0) if active else Color(color.r / 3.0, color.g / 3.0, color.b / 3.0, 150.0 / 255.0)
 		var border := Color.WHITE if active else Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 180.0 / 255.0)
 		var socket_args: Array = [pos, icon_radius, overlap, bg, border]
-		if not RetainedHud.reuse(canvas, base + 1, socket_args):
+		if not RetainedHud.reuse(canvas, base + 1, socket_args, SOCKET_FIELDS):
 			RetainedHud.dispatch(canvas, base + 1, Callable(socket_renderer, "draw_socket"), socket_args, socket_args)
 		if active:
+			var ready_host := RetainedHud.find_host(canvas)
+			ready_host.layers[base + 2].key_fields = READY_FIELDS
 			RetainedHud.dispatch(canvas, base + 2, Callable(socket_renderer, "draw_ready_glow"), [pos, icon_radius + overlap * sf, t, float(index) * 0.6, color, static_lod], [pos, icon_radius, overlap, sf, index, color, static_lod], not static_lod)
 		var texture := _resolve_skill_icon_texture(skill, icons)
 		if texture != null:
@@ -338,13 +345,13 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 			var size := icon_radius * 2.0 + (2.0 + TEXTURE_ORB_EDGE_FILL_EXTRA) * sf
 			var rect := Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size)
 			var icon_args: Array = [texture, rect, tint, -1.0, false]
-			if not RetainedHud.reuse(canvas, base + 3, icon_args):
+			if not RetainedHud.reuse(canvas, base + 3, icon_args, ICON_FIELDS):
 				RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
 			if fill >= 0.0:
 				RetainedHud.dispatch(canvas, base + 4, Callable(self, "_draw_skill_icon_overlay"), [texture, rect, fill, duration_active], [], true)
 		else:
 			var symbol_args: Array = [pos, icon_radius, skill, color, active]
-			if not RetainedHud.reuse(canvas, base + 3, symbol_args):
+			if not RetainedHud.reuse(canvas, base + 3, symbol_args, SYMBOL_FIELDS):
 				RetainedHud.dispatch(canvas, base + 3, Callable(symbol_renderer, "draw"), symbol_args, symbol_args)
 		if cooldown > 0.0:
 			RetainedHud.dispatch(canvas, base + 5, Callable(cooldown_renderer, "draw"), [pos, icon_radius + overlap * sf, cooldown, drawer, static_lod], [], true)

@@ -2,6 +2,7 @@ extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const CHROME_FIELDS := ["renderer","rect","scale","font","language","marker_texture","marker_visible","marker_intensity","status","ready","active","color","has_texture","name"]
 
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 
@@ -208,11 +209,15 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 	var skill_texture: Texture2D = _get_skill_texture(skill_id)
 	var has_texture: bool = skill_texture != null
 
+	var state: Dictionary = {"status": status, "ready": ready, "active": active, "color": color, "fill_ratio": fill_ratio, "skill_texture": skill_texture, "has_texture": has_texture}
+	if not RetainedHud.is_active(canvas):
+		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, state, 0)
+		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, state, 1)
+		return
 	var base := RetainedHud.take_boss_slots(canvas, 2)
 	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), status, ready, active, color, has_texture, skill.get("name")]
 	var tail_animated: bool = false
-	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key)
-	var state: Dictionary = {"status": status, "ready": ready, "active": active, "color": color, "fill_ratio": fill_ratio, "skill_texture": skill_texture, "has_texture": has_texture}
+	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key, CHROME_FIELDS)
 	var fill_key: Array = [self, rect, scale_factor, ready, active, color, fill_ratio, skill_texture]
 	if active or ready:
 		fill_key.append(time_seconds)

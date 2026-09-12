@@ -1,6 +1,7 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const PANEL_FIELDS := ["rect", "overflow_visible", "overflow_rect"]
 
 const ActiveItemHudPanelRenderer := preload("res://scripts/hud/active_item_hud_panel_renderer.gd")
 const ActiveItemHudSlotContextBuilder := preload("res://scripts/hud/active_item_hud_slot_context_builder.gd")
@@ -68,7 +69,7 @@ func draw_slots(
 	if has_ready_slot:
 		RetainedHud.dispatch(canvas, 96, Callable(self, "_draw_ready_group_glow"), [cooldown_frame_rect, scale_factor], [], true)
 	var panel_key: Array = [main_box_rect, layout.get("overflow_visible", false), layout.get("overflow_box_rect", Rect2())]
-	if not RetainedHud.reuse(canvas, 97, panel_key):
+	if not RetainedHud.reuse(canvas, 97, panel_key, PANEL_FIELDS):
 		RetainedHud.dispatch(canvas, 97, Callable(self, "_draw_panels"), [layout], panel_key)
 	var cooldown_group_remaining_ratio := 0.0
 	for i in range(slot_rects.size()):

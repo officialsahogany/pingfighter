@@ -78,6 +78,8 @@ func _init() -> void:
 
 
 func run() -> void:
+	OS.set_environment("PILLAR_HUD_RETAINED_ENABLE", "1")
+	preload("res://scripts/hud/pillar_hud_retained_host.gd")._enabled = null
 	var saved_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
 	Pieces.prewarm()

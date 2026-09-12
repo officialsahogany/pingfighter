@@ -1,6 +1,10 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const UNDERLAY_KEY_FIELDS := ["renderer", "center", "radius", "scale", "$pairs"]
+const UNDERLAY_DYNAMIC_FIELDS := ["special_gauge", "skill_state", "skill_cooldown_remaining_ratios", "skill_duration_pool_fill_ratios", "skill_ready_overrides"]
+const CURRENCY_KEY_FIELDS := ["offset", "size", "font", "$pairs"]
+const SENSOR_KEY_FIELDS := ["center", "radius", "scale", "quality", "static_lod", "bezel_cache"]
 
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const Stage1PillarStatusOrbContextBuilder := preload("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
@@ -156,9 +160,16 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	_perf_end(perf_logger, "stage1.pillar_ui.skill_context", sample_start)
 	if active_skill_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
-		var underlay_key: Array = [active_skill_orb_renderer, left_center, orb_radius, scale_factor] + RetainedHud.project_key(skill_orb_context, ["special_gauge", "skill_state", "skill_cooldown_remaining_ratios", "skill_duration_pool_fill_ratios", "skill_ready_overrides"])
-		if not RetainedHud.reuse(canvas, 0, underlay_key):
-			RetainedHud.dispatch(canvas, 0, Callable(active_skill_orb_renderer, "draw_underlay"), [left_center, orb_radius, scale_factor, skill_orb_context], underlay_key)
+		if not RetainedHud.is_active(canvas):
+			active_skill_orb_renderer.draw_underlay(canvas, left_center, orb_radius, scale_factor, skill_orb_context)
+		else:
+			var underlay_key: Array = [active_skill_orb_renderer, left_center, orb_radius, scale_factor]
+			if active_skill_orb_renderer.has_method("retained_underlay_key"):
+				underlay_key.append_array(active_skill_orb_renderer.retained_underlay_key(skill_orb_context))
+			else:
+				underlay_key.append_array(RetainedHud.project_key(skill_orb_context, UNDERLAY_DYNAMIC_FIELDS))
+			if not RetainedHud.reuse(canvas, 0, underlay_key, UNDERLAY_KEY_FIELDS):
+				RetainedHud.dispatch(canvas, 0, Callable(active_skill_orb_renderer, "draw_underlay"), [left_center, orb_radius, scale_factor, skill_orb_context], underlay_key)
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_underlay", sample_start)
 
 	# FB23-E1: the orb liquid shader host is shared by the ki gauge and both dash
@@ -468,9 +479,14 @@ func format_gold_amount(amount: int) -> String:
 
 
 func draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
+	if not RetainedHud.is_active(canvas):
+		_draw_currency_layer(canvas, game_offset, game_size, context)
+		return
+	var submit_started := RetainedHud.begin_submit(canvas)
 	var key: Array = [game_offset, game_size, ThemeDB.fallback_font] + RetainedHud.project_key(context, ["battle_perf_logger"])
-	if not RetainedHud.reuse(canvas, 80, key):
+	if not RetainedHud.reuse(canvas, 80, key, CURRENCY_KEY_FIELDS):
 		RetainedHud.dispatch(canvas, 80, Callable(self, "_draw_currency_layer"), [game_offset, game_size, context], key)
+	RetainedHud.end_submit(canvas, submit_started)
 
 
 func _draw_currency_layer(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
@@ -636,7 +652,7 @@ func _draw_sensor_cooldown_orb(canvas: CanvasItem, dash_center: Vector2, orb_rad
 		return
 	for part in range(3):
 		var key: Array = [dash_center, orb_radius, scale_factor, hud_lod_scale, static_hud_lod, _sensor_static_layer_cache.get_texture(_sensor_bezel_cache_key(maxf(10.0, orb_radius * 0.42), scale_factor))]
-		if part == 1 and RetainedHud.reuse(canvas, 68, key):
+		if part == 1 and RetainedHud.reuse(canvas, 68, key, SENSOR_KEY_FIELDS):
 			continue
 		RetainedHud.dispatch(canvas, 67 + part, Callable(self, "_draw_sensor_part"), [dash_center, orb_radius, time_seconds, scale_factor, sensor_context, hud_lod_scale, static_hud_lod, part], key, part != 1)
 
@@ -917,7 +933,9 @@ func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
 
 func prepare_retained_hud(canvas: CanvasItem) -> void:
 	var host := RetainedHud.prepare(canvas)
-	host.fx_refs.assign([weakref(_get_or_create_boost_fx_host(canvas)), weakref(_get_or_create_orb_liquid_fx_host(canvas)), weakref(_get_or_create_firearm_rainbow_fx_host(canvas))])
+	var refs := [weakref(_get_or_create_boost_fx_host(canvas)), weakref(_get_or_create_orb_liquid_fx_host(canvas)), weakref(_get_or_create_firearm_rainbow_fx_host(canvas))]
+	if host != null:
+		host.fx_refs.assign(refs)
 
 
 func _finish_orb_fx(_canvas: CanvasItem, boost: Node, liquid: Node) -> void:

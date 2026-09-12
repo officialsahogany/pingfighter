@@ -1,6 +1,22 @@
 extends RefCounted
 
 const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
+const INLINE_STATES := [
+	["scoreboard_state", "is_active"],
+	["round_flow_state", "is_waiting_for_serve"],
+	["tower_ascent_flow_owner", "is_map_overlay_closing"],
+	["smasher_power_smash_state", "is_cutin_active"],
+	["smasher_power_smash_state", "is_drive_cutin_active"],
+	["viper_skill_runtime", "is_cutin_active"],
+	["junior_mika_tutorial_hint", "is_active"],
+	["skill_orb_tooltip_tutorial_hint", "is_active"],
+	["commando_firearm_tutorial_hint", "is_active"],
+	["viper_jetpack_tutorial_hint", "is_active"],
+	["viper_practice_mode", "is_active"],
+	["active_item_use_tutorial_hint", "is_active"],
+	["character_info_tutorial_hint", "is_active"],
+]
+const CUTIN_STATES := ["smasher_shield_kiting_state", "smasher_magnum_grip_state", "smasher_plasma_state", "smasher_overdrive_state"]
 var _modal: Object = ModalGate.new()
 
 
@@ -21,25 +37,11 @@ func needs_inline(getter: Callable) -> bool:
 	var intro: Object = getter.call("battle_scene_intro_frame_controller")
 	if intro != null and intro.is_ball_spawn_overlay_active(getter):
 		return true
-	for pair in [
-		["scoreboard_state", "is_active"],
-		["round_flow_state", "is_waiting_for_serve"],
-		["tower_ascent_flow_owner", "is_map_overlay_closing"],
-		["smasher_power_smash_state", "is_cutin_active"],
-		["smasher_power_smash_state", "is_drive_cutin_active"],
-		["viper_skill_runtime", "is_cutin_active"],
-		["junior_mika_tutorial_hint", "is_active"],
-		["skill_orb_tooltip_tutorial_hint", "is_active"],
-		["commando_firearm_tutorial_hint", "is_active"],
-		["viper_jetpack_tutorial_hint", "is_active"],
-		["viper_practice_mode", "is_active"],
-		["active_item_use_tutorial_hint", "is_active"],
-		["character_info_tutorial_hint", "is_active"],
-	]:
+	for pair in INLINE_STATES:
 		var module: Object = getter.call(pair[0])
 		if module != null and module.has_method(pair[1]) and bool(module.call(pair[1])):
 			return true
-	for key in ["smasher_shield_kiting_state", "smasher_magnum_grip_state", "smasher_plasma_state", "smasher_overdrive_state"]:
+	for key in CUTIN_STATES:
 		var module: Object = getter.call(key)
 		if module == null:
 			continue

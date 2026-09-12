@@ -2,6 +2,15 @@ extends "res://scripts/hud/smasher_skill_orb_layout.gd"
 
 const SmasherSkillOrbUnderlayRenderer := preload("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
 const SmasherSkillOrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
+const UNDERLAY_FIELDS := ["skill_orb_radius", "max_slots", "gauge_gap", "orb_radius_base", "slot_base_angle", "slot_angle_step", "cluster_frame_texture", "cluster_frame_slots", "cluster_source_size", "cluster_gauge_center", "frame_safe_pad", "skill_orb_frame_texture"]
+
+
+func retained_underlay_key(context: Dictionary) -> Array:
+	var key: Array = []
+	for field in UNDERLAY_FIELDS:
+		key.append(field)
+		key.append(context.get(field))
+	return key
 
 var underlay_renderer: Object = SmasherSkillOrbUnderlayRenderer.new()
 var slot_renderer: Object = SmasherSkillOrbSlotRenderer.new()

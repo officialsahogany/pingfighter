@@ -1,6 +1,10 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const BACKGROUND_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "frame_width"]
+const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "static_lod", "glass_cache"]
+const FRAME_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "ornament_texture", "frame_spin_angle"]
+const VALUE_FIELDS := ["center", "radius", "scale", "drawer", "gauge_value", "gauge_max", "static_lod", "font"]
 
 const PillarOrbBackgroundCache := preload("res://scripts/hud/pillar_orb_background_cache.gd")
 const PillarGaugeOrbFillRenderer := preload("res://scripts/hud/pillar_gauge_orb_fill_renderer.gd")
@@ -51,19 +55,28 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var snapshot := context.duplicate()
 	var host := RetainedHud.find_host(canvas)
 	snapshot["retained_display_ratio"] = _update_display_ratio(clampf(float(context.get("gauge_value", 0.0)) / maxf(1.0, float(context.get("gauge_max", 500.0))), 0.0, 1.0), t)
-	var chrome_key := RetainedHud.project_key(context, ["gauge_value", "gauge_max", "flash_timer", "flash_duration", "frame_spin_angle", "orb_liquid_fx_host"])
-	chrome_key.append_array([center, orb_radius, scale_factor])
 	var drawer: Object = context.get("pillar_drawer", null)
-	if drawer != null and drawer.has_method("get_retained_glass_key"):
-		chrome_key.append_array(drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), context.get("frame_texture", null)), Color(0.50, 0.74, 1.0, 1.0)))
-	for part in range(6):
-		var key: Array = chrome_key
-		if part == 3:
-			key = chrome_key + [context.get("frame_spin_angle", 0.0)]
-		elif part == 5:
-			key = chrome_key + [roundf(float(context.get("gauge_value", 0.0))), roundf(float(context.get("gauge_max", 500.0))), ThemeDB.fallback_font]
-		var continuous := part in [0, 2, 4]
-		if not continuous and host.layers[1 + part].reuse(key):
+	var geometry := [center, orb_radius, scale_factor, drawer]
+	var frame_texture: Variant = context.get("frame_texture", null)
+	var glass_key: Array = drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), frame_texture), Color(0.50, 0.74, 1.0, 1.0)) if drawer != null and drawer.has_method("get_retained_glass_key") else []
+	for part in range(7):
+		var key: Array = []
+		var fields: Array = []
+		match part:
+			1:
+				key = geometry + [frame_texture, context.get("frame_width_base", 7.0)]
+				fields = BACKGROUND_FIELDS
+			3:
+				key = geometry + [frame_texture, context.get("pillar_hud_static_lod", false), glass_key]
+				fields = GLASS_FIELDS
+			4:
+				key = geometry + [frame_texture, context.get("ornament_texture", null), context.get("frame_spin_angle", 0.0)]
+				fields = FRAME_FIELDS
+			6:
+				key = geometry + [roundf(float(context.get("gauge_value", 0.0))), roundf(float(context.get("gauge_max", 500.0))), context.get("pillar_hud_static_lod", false), ThemeDB.fallback_font]
+				fields = VALUE_FIELDS
+		var continuous := part == 0 or part == 2 or part == 5
+		if not continuous and host.layers[1 + part].reuse(key, fields):
 			continue
 		host.layers[1 + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
 
@@ -151,13 +164,14 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 			pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, Color(0.50, 0.74, 1.0, 1.0))
 		else:
 			pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, Color(0.50, 0.74, 1.0, 1.0))
+	if part in [-1, 4]:
 		if frame_texture is Texture2D:
 			var texture: Texture2D = frame_texture
 			var spin_angle: float = _get_frame_spin_angle(context)
 			pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
 		_draw_ki_jade_ornament_overlay(canvas, center, radius, context)
 
-	if part in [-1, 4]:
+	if part in [-1, 5]:
 		if flash_timer > 0.0 and not static_hud_lod:
 			var flash_progress: float = flash_timer / flash_duration
 			var flash_layer_count: int = FLASH_LAYER_COUNT_LOD if lod_active else FLASH_LAYER_COUNT
@@ -176,7 +190,7 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 			canvas.draw_arc(center, ring_r, 0.0, TAU, idle_ring_segments, Color(0.50, 0.74, 1.0, ring_alpha), 1.5)
 
 		canvas.draw_circle(center, content_radius * 0.40, Color(0.78, 0.90, 1.0, 0.12 + display_full_ratio * 0.18))
-	if part in [-1, 5]:
+	if part in [-1, 6]:
 		var gauge_text := "%d/%d" % [int(round(gauge_value)), int(round(gauge_max))]
 		var gauge_font_size: int = int(round(16.0 * scale_factor))
 		if static_hud_lod and pillar_drawer.has_method("draw_pillar_text_centered_lod"):

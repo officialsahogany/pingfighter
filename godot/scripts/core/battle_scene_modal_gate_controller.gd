@@ -16,6 +16,11 @@ const FRONTMOST_SCENE_STATES := [
 	["runtime_perk_state", "is_perk_fusion_modal_active"],
 	["runtime_perk_state", "is_unlock_showcase_active"],
 ]
+const FRONTMOST_FLOW_METHODS := ["is_map_overlay_closing", "is_read_only_map_preview_visible"]
+const FRONTMOST_FLOW_PHASES := [
+	"MAP_OVERLAY", "MAP_TRANSITION", "NODE_MODAL", "RUN_SETTLEMENT",
+	"ROUTE_AIM", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION",
+]
 
 
 static func has_frontmost_scene_overlay(module_getter: Callable) -> bool:
@@ -28,16 +33,13 @@ static func has_frontmost_scene_overlay(module_getter: Callable) -> bool:
 	var flow: Object = module_getter.call("tower_ascent_flow_owner")
 	if flow == null:
 		return false
-	for method in ["is_map_overlay_closing", "is_read_only_map_preview_visible"]:
+	for method in FRONTMOST_FLOW_METHODS:
 		if flow.has_method(method) and bool(flow.call(method)):
 			return true
 	# Noncombat phases include the fullscreen map, external node modals and the
 	# run-settlement dashboard. Use actual presentation state, not feature flags.
 	if flow.has_method("get_phase_name"):
-		return str(flow.get_phase_name()) in [
-			"MAP_OVERLAY", "MAP_TRANSITION", "NODE_MODAL", "RUN_SETTLEMENT",
-			"ROUTE_AIM", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION",
-		]
+		return str(flow.get_phase_name()) in FRONTMOST_FLOW_PHASES
 	return false
 
 

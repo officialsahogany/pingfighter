@@ -2,9 +2,13 @@ extends Node2D
 
 const Layer := preload("res://scripts/hud/pillar_hud_retained_layer.gd")
 const Policy := preload("res://scripts/hud/pillar_hud_retained_policy.gd")
+const Metrics := preload("res://scripts/hud/pillar_hud_retained_metrics.gd")
 const HOST_NAME := "PillarHudRetainedHost"
 const META_KEY := &"d1_pillar_retained_host"
 const REVERSE_ENV := "PILLAR_HUD_RETAINED_REVERSE"
+const ENABLE_ENV := "PILLAR_HUD_RETAINED_ENABLE"
+# Read once at stage preparation; normal draws never query the environment.
+static var _enabled: Variant = null
 # Fixed ordered slots are prepared at stage entry, never allocated in draw.
 const LAYER_COUNT := 256
 
@@ -30,9 +34,12 @@ var fx_refs: Array[WeakRef] = []
 var _hud_submitted := false
 var _had_hud := false
 var hide_count := 0
+var metrics := Metrics.new()
 
 
 static func prepare(canvas: CanvasItem) -> Node2D:
+	if not is_enabled():
+		return null
 	var existing := find_host(canvas)
 	if existing != null:
 		return existing
@@ -45,6 +52,8 @@ static func prepare(canvas: CanvasItem) -> Node2D:
 		var layer := Layer.new()
 		layer.name = "Layer%02d" % index
 		layer.tracking_host = host
+		layer.metrics = host.metrics
+		layer.metric_label = Metrics.layer_label(index)
 		host.layers.append(layer)
 		host.add_child(layer)
 	canvas.add_child(host)
@@ -55,6 +64,12 @@ static func prepare(canvas: CanvasItem) -> Node2D:
 	canvas.draw.connect(host.finish_owner_draw)
 	RenderingServer.frame_post_draw.connect(host.flush_shell_sample)
 	return host
+
+
+static func is_enabled() -> bool:
+	if _enabled == null:
+		_enabled = OS.get_environment(ENABLE_ENV) == "1"
+	return bool(_enabled)
 
 
 static func find_host(canvas: CanvasItem) -> Node2D:
@@ -72,6 +87,7 @@ static func is_active(canvas: CanvasItem) -> bool:
 static func begin_scene_frame(canvas: CanvasItem, getter: Callable) -> void:
 	var host := find_host(canvas)
 	if host != null:
+		host.metrics.reset()
 		host.submit_usec = 0
 		host.static_redraws = 0
 		host.inline_frames = 0
@@ -85,9 +101,9 @@ static func preserve_tooltip_order(_canvas: CanvasItem, _game_offset: Vector2, _
 	pass
 
 
-static func reuse(canvas: CanvasItem, slot: int, key: Array) -> bool:
+static func reuse(canvas: CanvasItem, slot: int, key: Array, fields: Array = []) -> bool:
 	var host := find_host(canvas)
-	return host != null and not host.force_immediate and not host.frame_immediate and host.layers[slot].reuse(key)
+	return host != null and not host.force_immediate and not host.frame_immediate and host.layers[slot].reuse(key, fields)
 
 
 static func begin_boss(canvas: CanvasItem) -> void:
@@ -129,7 +145,9 @@ static func mark_hud_draw(canvas: CanvasItem, logger: Object = null) -> void:
 	var host := find_host(canvas)
 	if host != null:
 		host._hud_submitted = true
-	elif logger != null and logger.has_method("record_retained_frame"):
+		if logger != null:
+			host.metrics.enabled = logger.has_method("begin_sample") and int(logger.begin_sample()) > 0
+	elif is_enabled() and logger != null and logger.has_method("record_retained_frame"):
 		logger.record_retained_frame(0, 0, 1, 0)
 
 
@@ -168,7 +186,7 @@ func finish_owner_draw() -> void:
 	# workload (especially on inline frames, where no child commands are touched).
 	for layer in previous_layers:
 		if not layer.touched and layer.visible:
-			layer.visible = false
+			layer.suspend()
 	for layer in submitted_layers:
 		layer.touched = false
 	previous_layers = submitted_layers
@@ -200,6 +218,8 @@ func flush_shell_sample() -> void:
 		logger.record_value_sample("draw.shell.total", _shell_usec + retained_usec)
 		if _frame_had_hud and logger.has_method("record_retained_frame"):
 			logger.record_retained_frame(retained_usec, submit_usec, inline_frames, static_redraws)
+			if logger.has_method("record_retained_value"):
+				metrics.publish(logger, submit_usec)
 		elif not logger.has_method("record_retained_frame"):
 			logger.record_value_sample("draw.pillar.retained.total", retained_usec)
 		if _log_pending:
@@ -207,12 +227,15 @@ func flush_shell_sample() -> void:
 	_log_pending = false
 	submit_usec = 0
 	static_redraws = 0
+	metrics.reset()
 
 
 func set_immediate(value: bool) -> void:
+	if value == force_immediate:
+		return
 	force_immediate = value
-	for layer in layers:
-		layer.clear()
+	if value:
+		_suspend_layers()
 
 
 func set_frame_immediate(value: bool) -> void:
@@ -220,8 +243,16 @@ func set_frame_immediate(value: bool) -> void:
 		return
 	frame_immediate = value
 	if value:
-		for layer in layers:
-			layer.clear()
+		_suspend_layers()
+
+
+func _suspend_layers() -> void:
+	# Foreground ordering only needs a same-render hide. Keep immutable keys and
+	# command arguments so returning from a tooltip/modal does not rebuild chrome.
+	for layer in previous_layers:
+		layer.suspend()
+	for layer in submitted_layers:
+		layer.suspend()
 
 
 func get_counts() -> Dictionary:

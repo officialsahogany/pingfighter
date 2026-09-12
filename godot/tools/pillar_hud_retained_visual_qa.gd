@@ -244,7 +244,8 @@ func _run() -> void:
 		elif case == 3:
 			probe.context.pillar_hud_static_lod = true
 			probe.context.hud_lod_scale = 0.58
-		host.set_immediate(true)
+		if host != null:
+			host.set_immediate(true)
 		var before := await _capture("case%d_before" % case)
 		if baseline_only:
 			continue
@@ -298,6 +299,7 @@ func _run() -> void:
 	var reverse_draws := int(reverse_counts.static_draws) - int(reverse_initial.static_draws)
 	_expect(reverse_draws > 0, "forced invalidation reverse detects static redraw regression")
 	print("D1_REVERSE static_draws=%d frames=12" % reverse_draws)
+	await _verify_changing_values(host)
 	probe.context.pillar_hud_static_lod = false
 	var boost_idle := await _capture("boost_idle")
 	probe.context.dash_snapshot.boost_charging_active = true
@@ -459,6 +461,65 @@ func _frames(count: int) -> void:
 func _prewarm_glass(orbs: Object, radius: float, color: Color) -> void:
 	var chrome: Object = orbs.chrome_drawer
 	chrome._static_layer_cache.build_now(chrome._glass_cache_key(radius, color), chrome._build_glass_ops(radius, color))
+
+
+func _verify_changing_values(host: Node2D) -> void:
+	# Production draw path: changing numbers/timers must not rebuild chrome.
+	var saved_context: Dictionary = probe.context.duplicate(true)
+	var saved_stakes: Dictionary = probe.stakes.duplicate(true)
+	var saved_items: Array = probe.items.duplicate(true)
+	var saved_ratio: float = probe.active.slot_context_builder.ratio
+	var saved_boss: Dictionary = probe.boss_context.duplicate(true)
+	probe.context.special_gauge = 310.0
+	probe.context.dash_snapshot.tokens = 1
+	await _frames(5)
+	const CHROME_SLOTS := [0, 2, 4, 60, 62, 72, 97, 104, 106]
+	var mini_host: Node = probe.get_node("TopMiniScoreboardRetainedHost")
+	var mini_chrome_builds: int = mini_host.part_layers[0].command_build_count
+	var mini_chrome_draws: int = mini_host.part_layers[0].draw_invocation_count
+	var before: Dictionary = {}
+	for slot in CHROME_SLOTS:
+		before[slot] = [host.layers[slot].command_build_count, host.layers[slot].draw_invocation_count]
+	probe.perf.samples.clear()
+	probe.perf.counters.clear()
+	for frame in range(N):
+		probe.context.special_gauge = 311.0 + frame
+		probe.context.gauge_frame_spin_angle = float(frame + 1) * 0.02
+		probe.context.dash_frame_spin_angle = float(frame + 1) * 0.02
+		probe.context.dash_snapshot.tokens = 1 + frame % 2
+		probe.context.dash_snapshot.charge_timer = 149.0 - frame
+		probe.context.duration_fill_active = frame % 2 == 0
+		probe.active.slot_context_builder.ratio = 0.2 + float(frame) * 0.005
+		probe.items[0]["hp"] = frame
+		probe.items[0]["cooldown"] = float(frame) * 0.01
+		probe.stakes.ember_row.player_current = 1 + frame % 3
+		probe.boss_context.stage3_boss_skill_hud_skills[0].progress = float(frame) / 100.0
+		await _frames(1)
+	for slot in CHROME_SLOTS:
+		var builds: int = host.layers[slot].command_build_count - int(before[slot][0])
+		var draws: int = host.layers[slot].draw_invocation_count - int(before[slot][1])
+		print("D1_REV5_CHROME label=%s frames=%d builds=%d draws=%d" % [host.layers[slot].metric_label, N, builds, draws])
+		_expect(builds == 0 and draws == 0, "changing values leave chrome unchanged: " + host.layers[slot].metric_label)
+	print("[BattlePerf-Samples] fixture_arm=REV5_MUTATIONS | " + probe.perf._build_sample_summary())
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.gauge.value.gauge_value", {}).get("total", 0)) == N, "gauge digits have exactly N field invalidations")
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.gauge.frame.frame_spin_angle", {}).get("total", 0)) == N, "frame rotation has exactly N field invalidations")
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.top_mini.hp.player_hp", {}).get("total", 0)) == N, "top mini HP invalidation stays observable")
+	print("D1_REV5_CHROME label=top_mini.chrome frames=%d builds=%d draws=%d" % [N, mini_host.part_layers[0].command_build_count - mini_chrome_builds, mini_host.part_layers[0].draw_invocation_count - mini_chrome_draws])
+	_expect(mini_host.part_layers[0].command_build_count == mini_chrome_builds and mini_host.part_layers[0].draw_invocation_count == mini_chrome_draws, "HP changes cannot rebuild/redraw top mini chrome")
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.clear_calls", {}).get("total", -1)) == 0, "retained combat does not clear CanvasItems")
+	var retained := await _capture("rev5_values_retained")
+	host.set_immediate(true)
+	var immediate := await _capture("rev5_values_inline")
+	var changed := _changed(retained, immediate)
+	print("D1_REV5_VALUES_PIXEL changed_pixels=%d" % changed)
+	_expect(changed == 0, "changing-value endpoint retains exact pixels")
+	host.set_immediate(false)
+	probe.context = saved_context
+	probe.stakes = saved_stakes
+	probe.items = saved_items
+	probe.boss_context = saved_boss
+	probe.active.slot_context_builder.ratio = saved_ratio
+	await _frames(5)
 
 
 func _capture(label: String) -> Image:

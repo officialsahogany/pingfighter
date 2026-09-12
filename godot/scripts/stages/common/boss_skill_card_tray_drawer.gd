@@ -1,6 +1,7 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const KEY_FIELDS := ["rect", "texture"]
 
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
@@ -30,7 +31,7 @@ static func draw_stack(canvas: CanvasItem, context: Dictionary, stack: Rect2) ->
 	if RetainedHud.is_active(canvas):
 		var slot := RetainedHud.take_boss_slots(canvas)
 		var key: Array = [rect, _texture]
-		if not RetainedHud.reuse(canvas, slot, key):
+		if not RetainedHud.reuse(canvas, slot, key, KEY_FIELDS):
 			RetainedHud.dispatch(canvas, slot, draw_stack, [context, stack], key)
 		return rect
 	var scale := rect.size.x / 761.0
