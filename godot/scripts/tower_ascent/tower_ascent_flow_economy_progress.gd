@@ -1206,6 +1206,8 @@ func _build_training_action(
 			TowerAscentNodeModalLocalization.KEY_COST_MUHON,
 			{"amount": cost}
 		),
+		# Numeric twin of `cost_text`: renderers draw it as "<amount> <soul orb>".
+		"cost_muhon": cost,
 		"base_cost": cost,
 		"cost": cost,
 		"muhon_waived": false,

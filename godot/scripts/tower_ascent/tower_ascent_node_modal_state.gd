@@ -2617,6 +2617,7 @@ func _normalize_action(source: Dictionary) -> Dictionary:
 		"cost_text": normalize_node_choice_cost_text(source),
 		"price_text": str(source.get("price_text", "")).strip_edges(),
 		"cost_gold": maxi(0, int(source.get("cost_gold", 0))),
+		"cost_muhon": maxi(0, int(source.get("cost_muhon", 0))),
 		"enabled": enabled,
 		"disabled_reason": str(source.get("disabled_reason", "")).strip_edges(),
 		"unavailable_reason": str(source.get(

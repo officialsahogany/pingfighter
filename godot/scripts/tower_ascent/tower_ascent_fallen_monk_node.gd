@@ -455,6 +455,7 @@ func _build_action(
 			TowerAscentNodeModalLocalization.KEY_COST_MUHON,
 			{"amount": cost}
 		),
+		"cost_muhon": cost,
 		"enabled": enabled,
 		"disabled_reason": disabled_reason,
 		"unavailable_reason": unavailable_reason,

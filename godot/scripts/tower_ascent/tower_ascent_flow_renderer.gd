@@ -30,6 +30,7 @@ const PlazaInteriorRoomRenderer := preload(
 const CommonStarpointVisualHost := preload(
 	"res://scripts/effects/common_starpoint_visual_host.gd"
 )
+const MuhonCostGlyph := preload("res://scripts/hud/muhon_cost_glyph.gd")
 const TowerAscentMapIconography := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_iconography.gd"
 )
@@ -8269,15 +8270,18 @@ func _draw_campfire_action_row(
 		maxi(10, int(round(16.0 * content_scale))),
 		text_color
 	)
-	canvas.draw_string(
-		ThemeDB.fallback_font,
-		Vector2(label_rect.end.x - cost_width, baseline_y),
-		str(action.get("cost_text", "")),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		cost_width,
-		maxi(9, int(round(14.0 * content_scale))),
-		text_color
-	)
+	var campfire_cost_muhon := int(action.get("cost_muhon", 0))
+	if campfire_cost_muhon > 0:
+		MuhonCostGlyph.draw_aligned(
+			canvas,
+			ThemeDB.fallback_font,
+			campfire_cost_muhon,
+			Vector2(label_rect.end.x - cost_width, baseline_y),
+			cost_width,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			maxi(9, int(round(14.0 * content_scale))),
+			text_color
+		)
 
 
 func _draw_modal_action_row(
@@ -8338,12 +8342,24 @@ func _draw_node_modal_unified_button(
 	var cost := str(action.get("cost_text", ""))
 	var font := ThemeDB.fallback_font
 	var text_color := PAPER if enabled else Color(SEALED, 0.86)
+	var cost_muhon := int(action.get("cost_muhon", 0))
 	var gap := 8.0 * content_scale if not cost.is_empty() else 0.0
-	var cost_size := _node_modal_fitted_font_size(
-		font, cost, maxi(9, int(round(14.0 * content_scale))),
-		label_rect.size.x * 0.35, label_rect.size.y
+	var cost_size := (
+		MuhonCostGlyph.fit_font_size(
+			font, cost_muhon, maxi(9, int(round(14.0 * content_scale))), 9,
+			label_rect.size.x * 0.35
+		)
+		if cost_muhon > 0
+		else _node_modal_fitted_font_size(
+			font, cost, maxi(9, int(round(14.0 * content_scale))),
+			label_rect.size.x * 0.35, label_rect.size.y
+		)
 	)
-	var cost_width := _node_modal_text_size(font, cost, cost_size).x
+	var cost_width := (
+		MuhonCostGlyph.measure(font, cost_muhon, cost_size).x
+		if cost_muhon > 0
+		else _node_modal_text_size(font, cost, cost_size).x
+	)
 	var label_width := maxf(1.0, label_rect.size.x - cost_width - gap)
 	var label_size := _node_modal_fitted_font_size(
 		font, label, maxi(10, int(round(16.0 * content_scale))),
@@ -8357,7 +8373,15 @@ func _draw_node_modal_unified_button(
 		HORIZONTAL_ALIGNMENT_CENTER if centered and cost.is_empty() else HORIZONTAL_ALIGNMENT_LEFT,
 		label_width, label_size, text_color
 	)
-	if not cost.is_empty():
+	if cost_muhon > 0:
+		# 무혼 cost draws as "<amount> <soul orb>"; `cost_text` stays for receipts.
+		MuhonCostGlyph.draw(
+			canvas, font, cost_muhon,
+			Vector2(label_rect.end.x - cost_width, label_rect.get_center().y + (
+				font.get_ascent(cost_size) - font.get_descent(cost_size)
+			) * 0.5), cost_size, text_color
+		)
+	elif not cost.is_empty():
 		canvas.draw_string(
 			font, Vector2(label_rect.end.x - cost_width, label_rect.get_center().y + (
 				font.get_ascent(cost_size) - font.get_descent(cost_size)

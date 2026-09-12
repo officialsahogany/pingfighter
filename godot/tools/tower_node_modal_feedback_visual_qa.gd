@@ -328,11 +328,15 @@ func _actions(node_kind: String, disabled_first: bool) -> Array:
 		var result_text := "Lv.3"
 		var cost_text := "2 무혼"
 		var cost_gold := 0
+		# Production muhon lanes carry the numeric twin so the card draws
+		# "<amount> <soul orb>"; mirror it here to capture the real glyph.
+		var cost_muhon := 2
 		if node_kind == "shop":
 			current_text = "진열 중"
 			result_text = "획득"
 			cost_gold = int([200, 250, 300, 350, 80, 150][index])
 			cost_text = "%d 금화" % cost_gold
+			cost_muhon = 0
 		elif node_kind == "fallen_monk":
 			current_text = "Lv.0"
 			result_text = "Lv.1"
@@ -341,6 +345,7 @@ func _actions(node_kind: String, disabled_first: bool) -> Array:
 			"label": display_name,
 			"cost_text": cost_text,
 			"cost_gold": cost_gold,
+			"cost_muhon": cost_muhon,
 			"enabled": not disabled_first or index != 0,
 			"disabled_reason": "insufficient_muhon" if disabled_first and index == 0 else "",
 			"unavailable_reason": "무혼 2 필요, 2 부족" if disabled_first and index == 0 else "",
