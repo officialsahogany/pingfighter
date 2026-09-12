@@ -23,6 +23,7 @@ class UnifiedAction:
 			label.size = safe.size
 
 var gate: RefCounted
+var registry: Object
 var retry_button: UnifiedAction
 var continue_button: UnifiedAction
 var waiting_label: Label
@@ -36,12 +37,13 @@ var _ready_assets := false
 
 
 # Stage-loading-only construction/prewarm. Nothing is loaded at a score edge.
-static func prepare(owner: Node, checkpoint_gate: RefCounted) -> Control:
+static func prepare(owner: Node, checkpoint_gate: RefCounted, module_registry: Object = null) -> Control:
 	var overlay := owner.get_node_or_null("TowerCombatSaveOverlay") as Control
 	if overlay == null:
 		overlay = load("res://scripts/tower_ascent/tower_combat_save_overlay.gd").new()
 		overlay.name = "TowerCombatSaveOverlay"
 		owner.add_child(overlay)
+	if module_registry != null: overlay.registry = module_registry
 	overlay.bind_gate(checkpoint_gate)
 	return overlay
 
@@ -110,6 +112,7 @@ func refresh_language() -> void:
 
 func _sync() -> void:
 	if not _ready_assets or gate == null: return
+	_sync_layout()
 	var failed: bool = gate.wait_state == "failed"
 	mouse_filter = Control.MOUSE_FILTER_STOP if failed else Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_ALL if failed else Control.FOCUS_NONE
@@ -129,7 +132,21 @@ func _sync() -> void:
 
 
 func _process(_delta: float) -> void:
+	_sync_layout() # Window/fullscreen changes move the playfield while the modal holds.
 	gate.poll_wait() # Monotonic timeout also advances if another scoreboard FX holds.
+
+
+# 뷰포트 캔버스(2020x1246 기본) 안에서 플레이필드는 game_offset/render_scale 로
+# 놓인다(BattleSceneDrawer._resolve_playfield_transform 과 같은 정본). 이 Control
+# 을 (0,0)·760x750 그대로 두면 모달이 캔버스 좌측 상단에 별도 화면처럼 떴다 —
+# 스테이지 FX 호스트처럼 같은 변환을 싣는다. registry 없는 픽스처 경로는 항등.
+func _sync_layout() -> void:
+	if registry == null or not registry.has_method("get_instance"): return
+	var layout_module: Object = registry.get_instance("battle_view_layout")
+	if layout_module == null or not layout_module.has_method("build_game_layout"): return
+	var layout: Dictionary = layout_module.build_game_layout(get_viewport_rect().size, size.x, size.y)
+	position = layout.get("game_offset", Vector2.ZERO)
+	scale = Vector2.ONE * maxf(0.001, float(layout.get("render_scale", 1.0)))
 
 
 func _draw() -> void:

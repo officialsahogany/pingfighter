@@ -385,7 +385,7 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 					var checkpoint_gate: RefCounted = checkpoint_tower.get("combat_checkpoint_gate")
 					if checkpoint_gate != null:
 						checkpoint_gate.prepare_owners(owner, registry)
-						CombatSaveOverlay.prepare(owner, checkpoint_gate)
+						CombatSaveOverlay.prepare(owner, checkpoint_gate, registry)
 		6:
 			if not _prewarm_stage_clear_result_transition_resources(owner, registry):
 				return false

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
+const COMBAT_SAVE_OVERLAY_PATH := "res://scripts/tower_ascent/tower_combat_save_overlay.gd"
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const StageBossVariantCatalog := preload(
 	"res://scripts/stages/common/stage_boss_variant_catalog.gd"
@@ -351,6 +352,7 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	_clear_transient_effects(registry)
 	_reset_stage_modules(registry)
 	_prewarm_selected_stage_modules(owner, registry, stage_id)
+	_prepare_combat_checkpoint(owner, registry)
 
 	var commando_weapon_controller: Object = _get_instance(registry, "commando_weapon_controller")
 	if commando_weapon_controller != null and commando_weapon_controller.has_method("prepare_stage_start"):
@@ -376,6 +378,27 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	var update_driver: Object = _get_instance(registry, "battle_scene_update_driver")
 	if update_driver != null and update_driver.has_method("reset_ball"):
 		update_driver.reset_ball(owner, registry)
+
+
+# 정상 스테이지 전환(match_event_driver 전환 스텝 5)은 체크포인트 스키마 소유자를
+# 인스턴스화하고 저장 오버레이를 부착한다. F5 직접 진입이 이를 건너뛰면 첫 득점
+# 캡처가 stage2_boss_rage_state 같은 미생성 소유자에서 combat_required_owner_missing
+# 으로 실패해 "저장 실패" 모달이 뜬다 — 같은 두 호출을 여기서도 밟는다.
+func _prepare_combat_checkpoint(owner: Object, registry: Object) -> void:
+	var tower_flow: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if tower_flow == null:
+		return
+	var checkpoint_gate: Variant = tower_flow.get("combat_checkpoint_gate")
+	if typeof(checkpoint_gate) != TYPE_OBJECT or checkpoint_gate == null:
+		return
+	if checkpoint_gate.has_method("prepare_owners"):
+		checkpoint_gate.prepare_owners(owner, registry)
+	if owner is Node:
+		# 전환 드라이버가 이미 preload 한 스크립트라 캐시 히트; 디버그 경로에서만
+		# 필요하므로 피커 클래스 로드에 오버레이 사슬을 끌어들이지 않는다.
+		var overlay_script: Script = load(COMBAT_SAVE_OVERLAY_PATH)
+		if overlay_script != null:
+			overlay_script.prepare(owner as Node, checkpoint_gate, registry)
 
 
 func _reset_match_runtime(owner: Object, registry: Object) -> void:
@@ -449,6 +472,9 @@ func _prewarm_selected_stage_modules(owner: Object, registry: Object, stage_id: 
 	if stage_id == 8:
 		_prewarm_stage8_minotaur_selected_modules(owner, registry)
 		return
+	if stage_id == 4:
+		_prewarm_stage4_selected_modules(registry)
+		return
 	if stage_id != 2:
 		return
 	for key in [
@@ -485,6 +511,27 @@ func _prewarm_stage1_selected_modules(owner: Object, registry: Object) -> void:
 	if skill_hud_key != "":
 		keys.append(skill_hud_key)
 	for key in keys:
+		var stage_module: Object = _get_instance(registry, str(key))
+		if stage_module != null and stage_module.has_method("prewarm_assets"):
+			stage_module.prewarm_assets()
+
+
+func _prewarm_stage4_selected_modules(registry: Object) -> void:
+	# 퐁크 렌더러는 draw 에서 자체 지연 로드하지만 우레/비연 렌더러는 액터
+	# 렌더러 프리웜 스텝(6·7)에서만 텍스처·FX 호스트를 만든다. 정상 스테이지
+	# 전환은 부트 프리웜 컨트롤러가 이를 밟지만 F5 직접 진입은 그 경로를
+	# 건너뛰어 보스와 스킬 이펙트가 통째로 비어 보였다 — 부트 컨트롤러의
+	# stage4 런타임 목록과 같은 모듈을 여기서 동기 프리웜한다.
+	for key in [
+		"stage4_pillar_background",
+		"stage4_actor_renderer",
+		"stage4_ponk_gauge_hud_renderer",
+		"stage4_bird_event",
+		"stage4_brazier_monk_event",
+		"stage4_moon_event",
+		"stage4_ponk_skill_state",
+		"stage4_ponk_boss_skill_hud_renderer",
+	]:
 		var stage_module: Object = _get_instance(registry, str(key))
 		if stage_module != null and stage_module.has_method("prewarm_assets"):
 			stage_module.prewarm_assets()

@@ -167,8 +167,27 @@ class FakeActiveItemHudVisuals:
 		prewarm_count += 1
 
 
+class FakeCheckpointGate:
+	# 강한 참조로 registry 를 잡으면 registry -> tower_flow -> gate -> registry
+	# 순환이 생겨 픽스처가 영영 해제되지 않는다(실물 액터 렌더러 텍스처 누수).
+	var prepare_count := 0
+	var prepared_owner_id := 0
+	var prepared_registry_id := 0
+
+	func prepare_owners(owner: Object, registry: Object) -> bool:
+		prepare_count += 1
+		prepared_owner_id = owner.get_instance_id()
+		prepared_registry_id = registry.get_instance_id()
+		return true
+
+
+class FakeTowerFlow:
+	var combat_checkpoint_gate: RefCounted = FakeCheckpointGate.new()
+
+
 class FakeRegistry:
 	var requested_keys: Array[String] = []
+	var tower_flow := FakeTowerFlow.new()
 	var audio := FakeAudio.new()
 	var match_flow := FakeMatchFlowDriver.new()
 	var stage_intro := FakeResetModule.new()
@@ -196,6 +215,8 @@ class FakeRegistry:
 	func get_instance(key: String) -> Object:
 		requested_keys.append(key)
 		match key:
+			"tower_ascent_flow_owner":
+				return tower_flow
 			"game_audio":
 				return audio
 			"battle_scene_match_flow_driver":
@@ -281,6 +302,11 @@ func _init() -> void:
 	_expect(registry.ball_physics.configured_weather == "", "ball physics should receive cleared weather")
 	_expect(registry.update_driver.reset_ball_count == 1, "stage debug reset should reset the ball once")
 	_expect(owner.redraw_count == 1, "stage debug reset should queue one redraw")
+	# F5 직접 진입은 전환 스텝 5 를 건너뛴다 — 체크포인트 스키마 소유자를 여기서
+	# 준비하지 않으면 첫 득점 캡처가 combat_required_owner_missing 으로 실패한다.
+	var checkpoint_gate: RefCounted = registry.tower_flow.combat_checkpoint_gate
+	_expect(checkpoint_gate.prepare_count == 1, "stage debug reset should prepare combat checkpoint owners exactly once (F5 skipped transition step 5)")
+	_expect(checkpoint_gate.prepared_owner_id == owner.get_instance_id() and checkpoint_gate.prepared_registry_id == registry.get_instance_id(), "checkpoint owner prepare should receive the live owner and registry")
 
 	var stage1_owner := FakeOwner.new()
 	stage1_owner.selected_character_type = " Commando "
@@ -382,9 +408,19 @@ func _init() -> void:
 	_expect(not real_prebattle.blocks_battle_physics(), "no-driver fallback must disarm the Stage 7 prebattle intro (no leftover video host behind restarted BGM)")
 	_expect(fallback_registry.audio.played_stage == 7, "no-driver fallback should still restart Stage 7 BGM after the prebattle cleanup")
 
-	var panel_rect: Rect2 = picker._get_panel_rect(Vector2(1280.0, 720.0))
-	var last_card_rect: Rect2 = picker._get_card_rect(picker._find_stage_index(12), panel_rect)
-	_expect(last_card_rect.end.y <= panel_rect.end.y - 20.0, "stage debug picker panel should expand for the fourth row after adding Stage 1-C")
+	# 로스터가 늘면 목록이 한 화면을 넘는다 — 피커는 스크롤을 지원하므로 "전부
+	# 들어간다"가 아니라 "마지막 항목을 선택하면 스크롤로 보이게 된다"를 봉인.
+	var view_size := Vector2(1280.0, 720.0)
+	picker.toggle(owner)
+	var last_index: int = picker._find_stage_index(12)
+	_expect(last_index >= 0, "stage debug picker should list the last special stage")
+	picker.selected_index = last_index
+	picker._ensure_selected_visible(view_size)
+	var panel_rect: Rect2 = picker._get_panel_rect(view_size)
+	var list_rect: Rect2 = picker._get_list_rect(panel_rect)
+	_expect(list_rect.encloses(picker._get_card_rect(last_index, panel_rect)), "selecting the last stage card should scroll it fully into the picker list")
+	_expect(picker._get_card_index_at(picker._get_card_rect(last_index, panel_rect).get_center(), view_size) == last_index, "the scrolled last card should be hit-testable at its drawn rect")
+	picker.close()
 
 	print("stage_debug_picker_runtime_reset_smoke: ok")
 	quit(0)
