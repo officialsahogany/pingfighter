@@ -52,10 +52,10 @@ class Lingpet:
 			owner.set(key, snapshot.get("lingpet_slots", []).duplicate(true))
 		for key in ["lingpet_active_slot_index", "ringpet_active_slot_index"]:
 			owner.set(key, 0 if companion else -1)
-	func begin_tower_spring_overflow_compare(offer: Dictionary, _owner: Object, _registry: Object) -> bool:
+	func begin_tower_spring_overflow_compare(offer: Dictionary, _owner: Object = null, _registry: Object = null) -> bool:
 		pending_offer = offer.duplicate(true)
 		return not pending_offer.is_empty()
-	func commit_tower_spring_overflow_replace(slot_index: int, offer: Dictionary, owner: Object, registry: Object) -> bool:
+	func commit_tower_spring_overflow_replace(slot_index: int, offer: Dictionary, owner: Object = null, registry: Object = null) -> bool:
 		if slot_index != 0 or offer != pending_offer: return false
 		return grant_and_activate_tower_spring_guardian(str(offer.get("pet_id", "")), owner, registry)
 	func record_tower_spring_guardian_purchase_discovery(pet_id: String, registry: Object) -> void:
