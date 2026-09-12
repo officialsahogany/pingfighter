@@ -43,6 +43,8 @@ func draw_slot(
 	for part in range(3):
 		if empty and part != 0:
 			continue
+		if part == 1 and not _has_status_commands(slot_status):
+			continue
 		var continuous := part == 1 or (part == 0 and animated_icon and not empty)
 		var key: Array = icon_key if part == 0 else chrome_key
 		if not continuous and host.layers[base + part].reuse(key, ICON_FIELDS if part == 0 else CHROME_FIELDS):
@@ -50,8 +52,12 @@ func draw_slot(
 		if snapshot.is_empty():
 			snapshot = slot_status.duplicate(true)
 		host.layers[base + part].submit_owned(Callable(self, "_draw_slot_part"),
-			[slot_rect, item_data.duplicate(true), scale_factor, visuals, snapshot, selected, is_overflow_slot, slot_number, part], key, continuous)
+			[slot_rect, {} if part == 1 else item_data.duplicate(true), scale_factor, visuals, snapshot, selected, is_overflow_slot, slot_number, part], key, continuous)
 	return 0.0 if empty else float(slot_status.get("cooldown_remaining_ratio", 0.0))
+
+
+func _has_status_commands(status: Dictionary) -> bool:
+	return float(status.get("cooldown_remaining_ratio", 0.0)) > 0.0 or float(status.get("cooldown_flash_pulse", 0.0)) > 0.0 or int(status.get("throw_lock_remaining_seconds", 0)) > 0 or float(status.get("alchemy_notice_ratio", 0.0)) > 0.0 or float(status.get("pickup_pop_pulse", 0.0)) > 0.0
 
 
 func _draw_slot_part(canvas: Node2D, slot_rect: Rect2, item_data: Dictionary, scale_factor: float, visuals, slot_status: Dictionary, selected: bool, is_overflow_slot: bool, slot_number: String, part: int) -> float:

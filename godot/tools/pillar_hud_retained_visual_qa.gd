@@ -7,6 +7,7 @@ const Status := preload("res://scripts/hud/pillar_status_orb_renderer.gd")
 const Skills := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Boss := preload("res://scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd")
+const Podo := preload("res://scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd")
 const Ponk := preload("res://scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const Active := preload("res://scripts/hud/active_item_hud_renderer.gd")
@@ -68,6 +69,8 @@ class Probe:
 	var gauge_reference := false
 	var foreground: Object
 	var skip_foreground_policy := false
+	var rail_renderer: Object
+	var rail_cases: Array[Dictionary] = []
 	func _draw() -> void:
 		var started := Time.get_ticks_usec()
 		if foreground != null and not skip_foreground_policy:
@@ -75,6 +78,14 @@ class Probe:
 		parent_draws += 1
 		draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color(0.09, 0.12, 0.15))
 		draw_rect(Rect2(OFFSET, GAME_SIZE), Color(0.28, 0.24, 0.18))
+		if not rail_cases.is_empty():
+			board.set_top_mini_visible(self, false)
+			Host.mark_hud_draw(self, perf)
+			Host.begin_boss(self)
+			for card in rail_cases:
+				rail_renderer._draw_card(self, card.rect, card.skill, 1.44, time)
+			Host.defer_shell_sample(self, perf, started)
+			return
 		if not gauge_cases.is_empty():
 			board.set_top_mini_visible(self, false)
 			for gauge in gauge_cases:
@@ -300,6 +311,7 @@ func _run() -> void:
 	_expect(reverse_draws > 0, "forced invalidation reverse detects static redraw regression")
 	print("D1_REVERSE static_draws=%d frames=12" % reverse_draws)
 	await _verify_changing_values(host)
+	await _verify_moving_rail(host)
 	probe.context.pillar_hud_static_lod = false
 	var boost_idle := await _capture("boost_idle")
 	probe.context.dash_snapshot.boost_charging_active = true
@@ -463,6 +475,34 @@ func _prewarm_glass(orbs: Object, radius: float, color: Color) -> void:
 	chrome._static_layer_cache.build_now(chrome._glass_cache_key(radius, color), chrome._build_glass_ops(radius, color))
 
 
+func _verify_moving_rail(host: Node2D) -> void:
+	probe.rail_renderer = Podo.new()
+	probe.rail_renderer.prewarm_assets()
+	probe.rail_cases = [
+		{"rect": Rect2(100.25, 200.0, 150.5, 50.0), "skill": {"id": "patrol_guards", "status": "charging", "progress": 0.4}},
+		{"rect": Rect2(125.25, 220.0, 150.5, 50.0), "skill": {"id": "arrest_rope", "status": "charging", "progress": 0.7}},
+	]
+	await _frames(5)
+	var slots := [int(host._boss_slots["boss_patrol_guards"]) + 1, int(host._boss_slots["boss_arrest_rope"]) + 1]
+	var builds := [host.layers[slots[0]].command_build_count, host.layers[slots[1]].command_build_count]
+	for frame in range(N):
+		probe.rail_cases.reverse()
+		for card in probe.rail_cases:
+			card.rect.position.y += 1.0
+		await _frames(1)
+	for index in range(slots.size()):
+		_expect(host.layers[slots[index]].command_build_count == builds[index], "moving/reordering cards do not rebuild chrome")
+	var retained := await _capture("rev6_rail_retained")
+	host.set_immediate(true)
+	var immediate := await _capture("rev6_rail_inline")
+	var changed := _changed(retained, immediate)
+	print("D1_REV6_RAIL frames=%d chrome_builds=0 changed_pixels=%d" % [N, changed])
+	_expect(changed == 0, "moving/reordered overlapping production cards preserve immediate pixels")
+	probe.rail_cases.clear()
+	host.set_immediate(false)
+	await _frames(5)
+
+
 func _verify_changing_values(host: Node2D) -> void:
 	# Production draw path: changing numbers/timers must not rebuild chrome.
 	var saved_context: Dictionary = probe.context.duplicate(true)
@@ -473,7 +513,7 @@ func _verify_changing_values(host: Node2D) -> void:
 	probe.context.special_gauge = 310.0
 	probe.context.dash_snapshot.tokens = 1
 	await _frames(5)
-	const CHROME_SLOTS := [0, 2, 4, 60, 62, 72, 97, 104, 106]
+	const CHROME_SLOTS := [0, 2, 4, 5, 9, 60, 62, 72, 97, 104, 106]
 	var mini_host: Node = probe.get_node("TopMiniScoreboardRetainedHost")
 	var mini_chrome_builds: int = mini_host.part_layers[0].command_build_count
 	var mini_chrome_draws: int = mini_host.part_layers[0].draw_invocation_count
@@ -502,7 +542,8 @@ func _verify_changing_values(host: Node2D) -> void:
 		_expect(builds == 0 and draws == 0, "changing values leave chrome unchanged: " + host.layers[slot].metric_label)
 	print("[BattlePerf-Samples] fixture_arm=REV5_MUTATIONS | " + probe.perf._build_sample_summary())
 	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.gauge.value.gauge_value", {}).get("total", 0)) == N, "gauge digits have exactly N field invalidations")
-	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.gauge.frame.frame_spin_angle", {}).get("total", 0)) == N, "frame rotation has exactly N field invalidations")
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.gauge.frame.frame_spin_angle", {}).get("total", 0)) == 0, "frame rotation cannot invalidate static commands")
+	_expect(int(probe.perf.counters.get("draw.pillar.retained.transform.gauge.frame", {}).get("total", 0)) == N, "frame rotation has exactly N CanvasItem transform updates")
 	_expect(int(probe.perf.counters.get("draw.pillar.retained.key_changed.top_mini.hp.player_hp", {}).get("total", 0)) == N, "top mini HP invalidation stays observable")
 	print("D1_REV5_CHROME label=top_mini.chrome frames=%d builds=%d draws=%d" % [N, mini_host.part_layers[0].command_build_count - mini_chrome_builds, mini_host.part_layers[0].draw_invocation_count - mini_chrome_draws])
 	_expect(mini_host.part_layers[0].command_build_count == mini_chrome_builds and mini_host.part_layers[0].draw_invocation_count == mini_chrome_draws, "HP changes cannot rebuild/redraw top mini chrome")

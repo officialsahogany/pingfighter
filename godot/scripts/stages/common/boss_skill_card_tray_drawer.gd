@@ -29,7 +29,7 @@ static func draw_stack(canvas: CanvasItem, context: Dictionary, stack: Rect2) ->
 	if _texture == null or not rect.has_area():
 		return rect
 	if RetainedHud.is_active(canvas):
-		var slot := RetainedHud.take_boss_slots(canvas)
+		var slot := RetainedHud.take_boss_slots(canvas, 1, "tray")
 		var key: Array = [rect, _texture]
 		if not RetainedHud.reuse(canvas, slot, key, KEY_FIELDS):
 			RetainedHud.dispatch(canvas, slot, draw_stack, [context, stack], key)

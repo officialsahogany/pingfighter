@@ -234,7 +234,12 @@ func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor
 		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, quality_scale, state, 0)
 		_draw_card_parts(canvas, rect, skill, scale_factor, time_seconds, quality_scale, state, 1)
 		return
-	var base := RetainedHud.take_boss_slots(canvas, 2)
+	var base := RetainedHud.take_boss_slots(canvas, 2, "boss_" + str(skill.get("id", "")))
+	var host := RetainedHud.find_host(canvas)
+	host.layers[base].set_retained_origin(rect.position)
+	host.layers[base + 1].set_retained_origin(rect.position)
+	# Queue slide is a CanvasItem transform; chrome commands stay in local space.
+	rect = Rect2(Vector2.ZERO, rect.size)
 	var chrome_key: Array = [self, rect, scale_factor, ThemeDB.fallback_font, LanguageSettings.get_language(), (BossSkillCardHudSpec.get_trigger_marker_texture() if BossSkillCardHudSpec.should_draw_trigger_marker(skill) else null), BossSkillCardHudSpec.should_draw_trigger_marker(skill), BossSkillCardHudSpec.get_trigger_marker_intensity(skill), status, ready, active, locked, skill.get("id")]
 	var tail_animated: bool = active or ready
 	var reuse_chrome := not tail_animated and RetainedHud.reuse(canvas, base + 1, chrome_key, CHROME_FIELDS)

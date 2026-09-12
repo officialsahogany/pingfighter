@@ -5,6 +5,7 @@ var redraw_request_count := 0
 var draw_invocation_count := 0
 var command_build_count := 0
 var animated := false
+var dynamic_content := false
 var touched := false
 var _has_key := false
 var _key: Array = []
@@ -15,11 +16,44 @@ var accounting_host: Node
 var metrics: RefCounted
 var metric_label := ""
 var key_fields: Array = []
+var _retained_order := -1
 
 
 func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	visible = false
+
+
+func set_retained_order(order: int) -> void:
+	if _retained_order == order:
+		return
+	_retained_order = order
+	var started := Time.get_ticks_usec() if metrics != null and metrics.enabled else 0
+	RenderingServer.canvas_item_set_draw_index(get_canvas_item(), order)
+	if started > 0:
+		metrics.canvas += Time.get_ticks_usec() - started
+		metrics.count_event("order_calls")
+
+
+func set_retained_origin(origin: Vector2) -> void:
+	if position == origin:
+		return
+	var started := Time.get_ticks_usec() if metrics != null and metrics.enabled else 0
+	position = origin
+	if started > 0:
+		metrics.canvas += Time.get_ticks_usec() - started
+		metrics.count_event("transform_calls")
+
+
+func set_retained_transform(value: Transform2D) -> void:
+	if transform == value:
+		return
+	var started := Time.get_ticks_usec() if metrics != null and metrics.enabled else 0
+	transform = value
+	if started > 0:
+		metrics.canvas += Time.get_ticks_usec() - started
+		metrics.count_event("transform_calls")
+		metrics.count_event("transform." + metric_label)
 
 
 func submit(callback: Callable, args: Array, key: Array, continuous: bool) -> void:
@@ -58,7 +92,7 @@ func submit_owned(callback: Callable, args: Array, key: Array, continuous: bool)
 	if tracing:
 		metrics.submit_calls += 1
 	_touch()
-	animated = continuous
+	animated = continuous or dynamic_content
 	# The producer reuses dictionaries. Own a value snapshot on invalidation;
 	# never retain a borrowed mutable revision key or draw argument container.
 	if continuous or not _has_key or key != _key or callback != _callback:

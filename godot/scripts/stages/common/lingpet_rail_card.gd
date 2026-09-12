@@ -473,7 +473,7 @@ static func _localized_cooldown_text(cooldown_seconds: float = COOLDOWN_SECONDS)
 # Mirrors the proven Stage 1 boss-card visual but uses the shared static texture.
 static func draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float) -> void:
 	if RetainedHud.is_active(canvas):
-		RetainedHud.dispatch(canvas, RetainedHud.take_boss_slots(canvas), draw_card, [rect, skill, scale_factor, time_seconds], [], true)
+		RetainedHud.dispatch(canvas, RetainedHud.take_boss_slots(canvas, 1, "guardian_" + str(skill.get("id", ""))), draw_card, [rect, skill, scale_factor, time_seconds], [], true)
 		return
 	if canvas == null:
 		return

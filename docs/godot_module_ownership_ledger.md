@@ -12725,3 +12725,15 @@ D1 rev5 keeps retention opt-in until live combat acceptance:
 - `tools/pillar_hud_retained_visual_qa` now also seals changing-value chrome,
   field attribution and the no-host default-off capture. No new CI/nightly test
   entry is needed: the existing retained smoke and guarded QA own these legs.
+
+D1 rev6 preserves the opt-in gate:
+
+- `pillar_hud_retained_host/layer` retain boss-card identity across rail sorting,
+  apply movement/draw order without regenerating local commands, and recycle
+  fully hidden identities within the prewarmed pool. Gauge rotation is a layer
+  transform; the fixed jade ornament has its own ordered layer.
+- `tools/d1_pillar_live_probe.gd` extends the established M7 production input
+  harness, installs the recorded guardian plus mythic/active loadout, and records
+  frame-aligned HUD samples. The guarded wrapper owns isolated saves, priority,
+  source hashes and lane admission; the Python analyzer preserves excluded
+  windows and joins actual BattlePerf window IDs. See the rev6 candidate report.

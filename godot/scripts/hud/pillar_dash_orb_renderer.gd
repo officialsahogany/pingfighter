@@ -77,6 +77,10 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var host := RetainedHud.find_host(canvas)
 	var snapshot := context.duplicate(true)
 	for part in range(7):
+		if part == 5 and not (bool(context.get("show_half_label", true)) and tokens <= 0 and float(context.get("dash_available_timer", 0.0)) <= 0.0 and not bool(context.get("dash_active", false))):
+			continue
+		if part == 6 and get_dash_block_tint_alpha(context) <= 0.0:
+			continue
 		var key: Array = []
 		var fields: Array = []
 		match part:

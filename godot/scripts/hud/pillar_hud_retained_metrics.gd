@@ -63,9 +63,9 @@ func key_change(label: String, fields: Array, before: Array, after: Array, had_k
 			var field := str(fields[index]) if index < fields.size() else "key_%d" % index
 			if field == "$pairs":
 				while index + 1 < mini(before.size(), after.size()):
-					if before[index] != after[index]:
+					if not _same(before[index], after[index]):
 						count_event("key_changed." + label + ".field_set")
-					elif before[index + 1] != after[index + 1]:
+					elif not _same(before[index + 1], after[index + 1]):
 						_diff("key_changed." + label + "." + str(after[index]), before[index + 1], after[index + 1], 0)
 					index += 2
 				if before.size() != after.size():
@@ -73,19 +73,19 @@ func key_change(label: String, fields: Array, before: Array, after: Array, had_k
 				break
 			if index >= before.size() or index >= after.size():
 				count_event("key_changed." + label + ".field_set")
-			elif before[index] != after[index]:
+			elif not _same(before[index], after[index]):
 				_diff("key_changed." + label + "." + field, before[index], after[index], 0)
 			index += 1
 	diagnostics += Time.get_ticks_usec() - started
 
 
 func _diff(label: String, before: Variant, after: Variant, depth: int) -> void:
-	if before == after:
+	if _same(before, after):
 		return
 	if depth < 3 and before is Dictionary and after is Dictionary:
 		for field: Variant in after:
 			if before.has(field):
-				if before[field] != after[field]:
+				if not _same(before[field], after[field]):
 					_diff(label + "." + str(field), before[field], after[field], depth + 1)
 			else:
 				count_event(label + "." + str(field))
@@ -94,6 +94,12 @@ func _diff(label: String, before: Variant, after: Variant, depth: int) -> void:
 				count_event(label + "." + str(field))
 	else:
 		count_event(label)
+
+
+static func _same(before: Variant, after: Variant) -> bool:
+	# Ordered pool slots can change producer/schema when the skill rail reorders.
+	# GDScript rejects scalar bool/Object comparison; type changes are revisions.
+	return typeof(before) == typeof(after) and before == after
 
 
 func publish(logger: Object, submit_usec: int) -> void:
@@ -119,14 +125,14 @@ func publish(logger: Object, submit_usec: int) -> void:
 
 
 static func layer_label(slot: int) -> String:
-	const FIXED := {0: "skill_underlay", 1: "gauge.glow", 2: "gauge.background", 3: "gauge.fill", 4: "gauge.glass", 5: "gauge.frame", 6: "gauge.flash", 7: "gauge.value", 8: "skill_empty", 67: "sensor.fill", 68: "sensor.chrome", 69: "sensor.feedback", 77: "firearm", 78: "combo", 79: "orb_fx", 80: "currency", 96: "active.glow", 97: "active.panel", 168: "active.cooldown_frame", 169: "active.flight", 255: "boss.tooltip"}
+	const FIXED := {0: "skill_underlay", 1: "gauge.glow", 2: "gauge.background", 3: "gauge.fill", 4: "gauge.glass", 5: "gauge.frame", 6: "gauge.flash", 7: "gauge.value", 8: "skill_empty", 9: "gauge.ornament", 67: "sensor.fill", 68: "sensor.chrome", 69: "sensor.feedback", 77: "firearm", 78: "combo", 79: "orb_fx", 80: "currency", 96: "active.glow", 97: "active.panel", 168: "active.cooldown_frame", 169: "active.flight", 255: "boss.tooltip"}
 	if FIXED.has(slot):
 		return FIXED[slot]
 	if slot >= 60 and slot <= 76:
 		var part := slot - (70 if slot >= 70 else 60)
 		const PARTS := ["body", "fill", "glass", "feedback", "count", "half", "blocked"]
 		return ("boss_dash." if slot >= 70 else "player_dash.") + str(PARTS[part])
-	if slot >= 10 and slot < 40:
+	if slot >= 10 and slot < 58:
 		const SKILL_PARTS := ["flash", "socket", "ready", "icon", "duration", "cooldown"]
 		return "skill.%d.%s" % [floori(float(slot - 10) / 6.0), SKILL_PARTS[(slot - 10) % 6]]
 	if slot >= 104 and slot < 168:

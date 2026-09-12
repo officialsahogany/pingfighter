@@ -3,7 +3,8 @@ extends RefCounted
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const BACKGROUND_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "frame_width"]
 const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "static_lod", "glass_cache"]
-const FRAME_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "ornament_texture", "frame_spin_angle"]
+const FRAME_FIELDS := ["radius", "drawer", "frame_texture"]
+const ORNAMENT_FIELDS := ["center", "radius", "ornament_texture"]
 const VALUE_FIELDS := ["center", "radius", "scale", "drawer", "gauge_value", "gauge_max", "static_lod", "font"]
 
 const PillarOrbBackgroundCache := preload("res://scripts/hud/pillar_orb_background_cache.gd")
@@ -58,8 +59,21 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var drawer: Object = context.get("pillar_drawer", null)
 	var geometry := [center, orb_radius, scale_factor, drawer]
 	var frame_texture: Variant = context.get("frame_texture", null)
+	var frame_layer: Node2D = host.layers[5]
+	var spin := float(context.get("frame_spin_angle", 0.0))
+	frame_layer.set_retained_transform(Transform2D(-deg_to_rad(spin) if absf(spin) > 0.01 else 0.0, center))
+	var frame_key: Array = [orb_radius, drawer, frame_texture]
+	if not frame_layer.reuse(frame_key, FRAME_FIELDS):
+		frame_layer.submit_owned(Callable(self, "_draw_retained_frame"), [drawer, frame_texture, maxf(16.0, orb_radius)], frame_key, false)
+	var ornament_key: Array = [center, orb_radius, context.get("ornament_texture", null)]
+	if not host.layers[9].reuse(ornament_key, ORNAMENT_FIELDS):
+		host.layers[9].submit_owned(Callable(self, "_draw_ki_jade_ornament_overlay"), [center, maxf(16.0, orb_radius), snapshot], ornament_key, false)
 	var glass_key: Array = drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), frame_texture), Color(0.50, 0.74, 1.0, 1.0)) if drawer != null and drawer.has_method("get_retained_glass_key") else []
 	for part in range(7):
+		if part == 4:
+			continue
+		if part == 0 and bool(context.get("pillar_hud_static_lod", false)):
+			continue # No glow commands in the production static-LOD branch.
 		var key: Array = []
 		var fields: Array = []
 		match part:
@@ -69,9 +83,6 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 			3:
 				key = geometry + [frame_texture, context.get("pillar_hud_static_lod", false), glass_key]
 				fields = GLASS_FIELDS
-			4:
-				key = geometry + [frame_texture, context.get("ornament_texture", null), context.get("frame_spin_angle", 0.0)]
-				fields = FRAME_FIELDS
 			6:
 				key = geometry + [roundf(float(context.get("gauge_value", 0.0))), roundf(float(context.get("gauge_max", 500.0))), context.get("pillar_hud_static_lod", false), ThemeDB.fallback_font]
 				fields = VALUE_FIELDS
@@ -79,6 +90,11 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		if not continuous and host.layers[1 + part].reuse(key, fields):
 			continue
 		host.layers[1 + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
+
+
+func _draw_retained_frame(canvas: CanvasItem, drawer: Object, texture: Texture2D, radius: float) -> void:
+	if drawer != null and texture != null:
+		drawer.draw_rotating_orb_frame_texture(canvas, texture, Vector2.ZERO, radius, 0.0)
 
 
 func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary, part: int) -> void:

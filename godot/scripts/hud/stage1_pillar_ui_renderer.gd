@@ -60,6 +60,8 @@ const COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME := "CommandoFirearmHudRainbowFxHost"
 var layout_helper: Object = Stage1PillarUiLayout.new()
 var status_context_builder: Object = Stage1PillarStatusOrbContextBuilder.new()
 var _gold_text_size_cache: Dictionary = {}
+var _currency_layout_key: Array = []
+var _currency_layout: Dictionary = {}
 var _sensor_static_layer_cache: Object = PillarOrbStaticLayerCache.new()
 
 
@@ -355,6 +357,19 @@ func build_currency_hud_layout(
 	game_size: Vector2,
 	context: Dictionary = {}
 ) -> Dictionary:
+	var key: Array = [game_offset, game_size, context.get("top_bar_currency_rect", Rect2()),
+		context.get("top_bar_currency_divider_x"), context.get("height", 750.0),
+		context.get("gold_hud_amount", 0), context.get("tower_muhon_hud_visible", false),
+		context.get("tower_muhon_hud_amount", 0), context.get("top_bar_currency_inside", false), ThemeDB.fallback_font]
+	if key == _currency_layout_key:
+		return _currency_layout
+	_currency_layout_key = key
+	_currency_layout = _build_currency_hud_layout(game_offset, game_size, context)
+	_currency_layout.make_read_only()
+	return _currency_layout
+
+
+func _build_currency_hud_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
 	var plaque: Rect2 = context.get("top_bar_currency_rect", Rect2())
 	if plaque.has_area():
 		return _build_top_bar_currency_layout(plaque, context)

@@ -94,10 +94,11 @@ func draw_slots(
 	if cooldown_group_remaining_ratio > 0.0:
 		RetainedHud.dispatch(canvas, 168, Callable(slot_renderer, "draw_group_cooldown_frame"), [cooldown_frame_rect, cooldown_group_remaining_ratio, scale_factor], [], true)
 
-	RetainedHud.dispatch(canvas, 169, Callable(self, "_draw_slot_flights"), [
-		hud_state, slot_rects, main_box_rect, scale_factor, visuals,
-		game_offset, render_scale, current_time,
-	], [], true)
+	if hud_state != null and (not hud_state.has_method("get_slot_flights") or not hud_state.get_slot_flights().is_empty()):
+		RetainedHud.dispatch(canvas, 169, Callable(self, "_draw_slot_flights"), [
+			hud_state, slot_rects, main_box_rect, scale_factor, visuals,
+			game_offset, render_scale, current_time,
+		], [], true)
 	# Tooltip stays inline after the flights so it draws above every retained slot
 	# command (active-item hover policy selects inline for this owner).
 	_draw_hover_tooltip(

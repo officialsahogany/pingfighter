@@ -66,6 +66,7 @@ func _run() -> void:
 	_expect(host.layers.size() == Host.LAYER_COUNT, "fixed pool prepared before first draw")
 	var callback := Callable(self, "_count")
 	_verify_metrics()
+	_verify_boss_identity_pool(canvas, host)
 	var state := {"score": 2, "slots": ["a"]}
 	Host.dispatch(canvas, 0, callback, [state], [state])
 	var layer: Node2D = host.layers[0]
@@ -205,6 +206,26 @@ func _run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
+func _verify_boss_identity_pool(canvas: Node2D, host: Node2D) -> void:
+	Host.begin_boss(canvas)
+	var first := Host.take_boss_slots(canvas, 2, "first")
+	var second := Host.take_boss_slots(canvas, 2, "second")
+	Host.begin_boss(canvas)
+	_expect(Host.take_boss_slots(canvas, 2, "second") == second, "queue reorder preserves second card identity")
+	_expect(Host.take_boss_slots(canvas, 2, "first") == first, "queue reorder preserves first card identity")
+	_expect(host.layers[first]._retained_order > host.layers[second]._retained_order, "CanvasItem order follows the current rail order")
+	for identity in range(90):
+		Host.begin_boss(canvas)
+		var slot := Host.take_boss_slots(canvas, 2, "stage_card_%d" % identity)
+		_expect(slot >= 170 and slot + 2 <= 254, "long Tower runs recycle hidden cards within the fixed pool")
+	var ui := Ui.new()
+	var context := {"gold_hud_amount": 100, "tower_muhon_hud_visible": true, "tower_muhon_hud_amount": 20}
+	var layout: Dictionary = ui.build_currency_hud_layout(Vector2(300, 60), Vector2(760, 750), context)
+	_expect(is_same(layout, ui.build_currency_hud_layout(Vector2(300, 60), Vector2(760, 750), context)), "unchanged currency layout reuses its immutable result")
+	context.gold_hud_amount = 1234567
+	_expect(not is_same(layout, ui.build_currency_hud_layout(Vector2(300, 60), Vector2(760, 750), context)), "currency width revision rebuilds layout")
+
+
 func _verify_metrics() -> void:
 	var metrics := Metrics.new()
 	metrics.enabled = true
@@ -214,6 +235,10 @@ func _verify_metrics() -> void:
 	_expect(metrics.events.get("key_changed.probe.slots.active", 0) == 1, "nested state changes retain field names")
 	metrics.key_change("pairs", ["geometry", "$pairs"], [1, "timer", 2.0], [1, "timer", 1.9], true, false)
 	_expect(metrics.events.get("key_changed.pairs.timer", 0) == 1, "projected key pairs preserve producer field names")
+	var changed_owner := RefCounted.new()
+	metrics.key_change("variant", ["owner"], [false], [changed_owner], true, false)
+	metrics.key_change("variant", ["owner"], [changed_owner], [null], true, false)
+	_expect(metrics.events.get("key_changed.variant.owner", 0) == 2, "changing slot roles can compare bool, Object and null without an invalid operator")
 	var perf := Perf.new()
 	perf.log_checked = true
 	perf.log_enabled = true

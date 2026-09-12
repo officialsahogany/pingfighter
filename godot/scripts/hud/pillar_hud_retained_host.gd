@@ -21,12 +21,16 @@ var uses_scene_policy := false
 var _policy: Object = Policy.new()
 var retained_usec := 0
 var submit_usec := 0
+var _submit_open := false
 var static_redraws := 0
 var inline_frames := 0
 var _frame_had_hud := false
 var _log_pending := false
 var active_slot := 0
 var boss_slot := 0
+var _boss_next_slot := 170
+var _boss_slots: Dictionary = {}
+var _boss_slot_counts: Dictionary = {}
 var _shell_usec := 0
 var _shell_pending := false
 var _perf_logger_ref: WeakRef
@@ -54,8 +58,13 @@ static func prepare(canvas: CanvasItem) -> Node2D:
 		layer.tracking_host = host
 		layer.metrics = host.metrics
 		layer.metric_label = Metrics.layer_label(index)
+		# Revision-driven readouts are thin dynamic content, even between changes.
+		layer.dynamic_content = index in [7, 64, 74]
 		host.layers.append(layer)
 		host.add_child(layer)
+		layer.set_retained_order(index * 2)
+	# The fixed jade ornament follows the rotating gauge frame and precedes flash.
+	host.layers[9].set_retained_order(11)
 	canvas.add_child(host)
 	canvas.set_meta(META_KEY, weakref(host))
 	# CanvasItem emits draw after the owner's _draw callback. A skipped HUD
@@ -89,6 +98,7 @@ static func begin_scene_frame(canvas: CanvasItem, getter: Callable) -> void:
 	if host != null:
 		host.metrics.reset()
 		host.submit_usec = 0
+		host._submit_open = false
 		host.static_redraws = 0
 		host.inline_frames = 0
 		host.uses_scene_policy = true
@@ -112,18 +122,56 @@ static func begin_boss(canvas: CanvasItem) -> void:
 		host.boss_slot = 170
 
 
-static func take_boss_slots(canvas: CanvasItem, count: int = 1) -> int:
+static func take_boss_slots(canvas: CanvasItem, count: int = 1, identity: String = "") -> int:
 	var host := find_host(canvas)
 	if host == null:
 		return 170
-	var slot: int = host.boss_slot
+	var order: int = host.boss_slot
 	host.boss_slot += count
 	assert(host.boss_slot <= 254, "Boss HUD exceeded its prewarmed ordered layer pool")
+	var key := identity if not identity.is_empty() else "ordinal_%d" % order
+	if not host._boss_slots.has(key):
+		var allocated: int = host._boss_next_slot
+		if allocated + count > 254:
+			# A Tower run can visit more identities than the simultaneous rail.
+			# Recycle only fully hidden cards; live/current submissions keep slots.
+			allocated = -1
+			for old_key: String in host._boss_slots:
+				if int(host._boss_slot_counts[old_key]) != count:
+					continue
+				var old_slot: int = host._boss_slots[old_key]
+				var cold := true
+				for offset in range(count):
+					cold = cold and not host.layers[old_slot + offset].visible and not host.layers[old_slot + offset].touched
+				if cold:
+					allocated = old_slot
+					host._boss_slots.erase(old_key)
+					host._boss_slot_counts.erase(old_key)
+					for offset in range(count):
+						host.layers[old_slot + offset].invalidate()
+						host.layers[old_slot + offset].metric_label = Metrics.layer_label(old_slot + offset)
+						host.layers[old_slot + offset].set_retained_transform(Transform2D.IDENTITY)
+					break
+			assert(allocated >= 0, "Boss HUD simultaneous identity pool exhausted")
+		else:
+			host._boss_next_slot += count
+		host._boss_slots[key] = allocated
+		host._boss_slot_counts[key] = count
+	assert(int(host._boss_slot_counts[key]) == count, "Boss HUD identity changed layer arity")
+	var slot: int = host._boss_slots[key]
+	for index in range(count):
+		host.layers[slot + index].set_retained_order((order + index) * 2)
 	return slot
 
 
 static func begin_submit(canvas: CanvasItem) -> int:
-	return Time.get_ticks_usec() if is_active(canvas) else 0
+	var host := find_host(canvas)
+	if host == null or host.force_immediate or host.frame_immediate or host._submit_open:
+		return 0
+	# A scene producer may call another instrumented producer (top-mini facade).
+	# Count the inclusive outer interval once; its child still records its labels.
+	host._submit_open = true
+	return Time.get_ticks_usec()
 
 
 static func end_submit(canvas: CanvasItem, started: int) -> void:
@@ -131,6 +179,7 @@ static func end_submit(canvas: CanvasItem, started: int) -> void:
 		var host := find_host(canvas)
 		if host != null:
 			host.submit_usec += Time.get_ticks_usec() - started
+			host._submit_open = false
 
 
 static func defer_log(canvas: CanvasItem) -> bool:

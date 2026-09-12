@@ -51,6 +51,7 @@ func _init() -> void:
 		var layer := Layer.new()
 		layer.name = PART_NAMES[part]
 		layer.metric_label = "top_mini." + PART_NAMES[part]
+		layer.dynamic_content = part == 1
 		part_layers.append(layer)
 		add_child(layer)
 
