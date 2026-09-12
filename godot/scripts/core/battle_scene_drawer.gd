@@ -100,6 +100,7 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	if not reward_pick_external_modal_active:
 		_draw_hud_overlays(canvas, registry, view_size, layout)
 		_draw_perk_hud_strip_tooltip(canvas, registry, view_size, perk_hud_hover)
+		_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.scene.hud_overlays", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	preload("res://scripts/core/meta_screen_perf.gd").enter(perf_logger, "draw.reward_pick")
@@ -458,6 +459,16 @@ func _draw_perk_hud_strip_tooltip(
 	)
 
 
+# 상단 띠 금화·무혼·불씨 툴팁. 호버 판정과 히트 사각은 필러 단계의 draw_top_mini 가 남기고, 판은 여기
+# HUD 오버레이 단계에서 그린다 — 필러 단계에서 그리면 뒤에 오는 플레이필드가 띠 아래로 내려온 판을
+# 덮는다(코덱스 리뷰 9/12, 퍽 스트립 툴팁과 같은 자리). 렌더러는 캐시 조회만(GRT-003).
+func _draw_top_bar_currency_tooltip(canvas: CanvasItem, registry: Object) -> void:
+	var scoreboard: Object = _get_cached_instance(registry, "scoreboard_renderer")
+	if scoreboard == null or not scoreboard.has_method("draw_top_bar_tooltip_overlay"):
+		return
+	scoreboard.draw_top_bar_tooltip_overlay(canvas)
+
+
 func draw_playfield_underlay(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void:
 	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
 	var total_start: int = _perf_begin(perf_logger)
@@ -505,6 +516,7 @@ func draw_pillar_overlay(canvas: CanvasItem, registry: Object, config: Dictionar
 	_perf_end(perf_logger, "draw.pillar_overlay.post_hud", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_hud_overlays(canvas, registry, view_size, layout)
+	_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.pillar_overlay.hud_overlays", sample_start)
 	_perf_end(perf_logger, "draw.pillar_overlay.total", total_start)
 

@@ -5,6 +5,9 @@ extends SceneTree
 #   불씨 = 양옆 불꽃 줄 bounds 를 발행한다(그린 자리 = 호버 자리). 서로·힌트와 안 겹친다.
 # - 호버: 포인터 시임을 각 사각 가운데에 두면 그 종류만 판정되고, 판은 띠 아래·화면 안에 그려진다.
 #   리테인드 키는 호버로 바뀌지 않는다(툴팁은 즉시 경로). 이탈/숨김/비불씨 모드 = 판 없음.
+# - 단계: 판은 필러 단계(draw_top_mini)가 아니라 HUD 오버레이 단계(draw_top_bar_tooltip_overlay)에서 그린다.
+#   필러 단계에서 그리면 뒤의 플레이필드가 덮는다(코덱스 리뷰 9/12). 씰은 draw_top_mini 만 돌린 프레임의 드로우 0 과
+#   battle_scene_drawer 소스의 호출 순서(플레이필드 → HUD 오버레이 → 툴팁)를 함께 본다.
 # - 정책: 툴팁이 떠 있는 프레임은 pillar_hud_retained_policy 가 인라인을 요구한다.
 # - 문구: 7개 언어 키 전부 존재, 본문 wrap 은 공백 없는 CJK 문장도 폭 안으로 접는다.
 # - 역방향: 히트 사각을 비우면 같은 포인터로도 판정 "" / 판 0 드로우.
@@ -35,8 +38,14 @@ class ProductionCanvas:
 	var board: Object = null
 	var game: Dictionary = {}
 	var stakes: Dictionary = {}
+	var overlay_phase := true
+	var pillar_phase_draw_count := -1
 	func _draw() -> void:
+		# 생산 순서: 필러 단계(draw_top_mini) → 플레이필드 → HUD 오버레이 단계(툴팁).
 		board.draw_top_mini(self, game.game_offset, game.game_size, 760.0, 7, 3, false, 0.0, 0.35, 0.0, 1.0, stakes)
+		pillar_phase_draw_count = int(board.last_top_bar_tooltip_draw_count)
+		if overlay_phase:
+			board.draw_top_bar_tooltip_overlay(self)
 
 
 var checks := 0
@@ -55,7 +64,7 @@ func _run() -> void:
 	await _verify_production_hit_rects_and_hover()
 	Flags.debug_clear_vertical_slice_override()
 	if failures.is_empty():
-		print("EMBER_CURRENCY_TOOLTIP_SEALS copy=PASS wrap=PASS hit_rects=PASS hover=PASS key_stable=PASS policy=PASS reverse=PASS")
+		print("EMBER_CURRENCY_TOOLTIP_SEALS copy=PASS wrap=PASS hit_rects=PASS hover=PASS key_stable=PASS overlay_phase=PASS policy=PASS reverse=PASS")
 		print("ember_top_bar_currency_tooltip_smoke: ok checks=%d" % checks)
 		quit(0)
 		return
@@ -183,6 +192,23 @@ func _verify_production_hit_rects_and_hover() -> void:
 		check(not panel.intersects(chrome.board_rect) and not panel.intersects(chrome.left_plaque_rect), "%s panel does not cover the bar" % kind)
 		check(_key(board, game, hover_stakes) == idle_key, "%s hover leaves the retained key untouched (tooltip is inline)" % kind)
 		check(not bool(hover_stakes.get("map_hint_hover", false)) and not bool(hover_stakes.get("info_hint_hover", false)), "%s hover does not light the hints" % kind)
+	# 단계: 필러 단계 자체는 판을 안 그린다(플레이필드에 덮이는 자리). 오버레이 호출을 빼면 드로우 0.
+	check(canvas.pillar_phase_draw_count == 0, "draw_top_mini leaves only a receipt, the pillar phase draws no panel (%d)" % canvas.pillar_phase_draw_count)
+	canvas.overlay_phase = false
+	await _draw_and_settle(canvas, board, stakes, gold_rect.get_center())
+	check(board.get_top_bar_tooltip_kind() == Tooltip.KIND_GOLD and board.last_top_bar_tooltip_draw_count == 0, "without the overlay phase nothing is drawn even though the hover resolved")
+	canvas.overlay_phase = true
+	await _draw_and_settle(canvas, board, stakes, gold_rect.get_center())
+	check(board.last_top_bar_tooltip_draw_count > 0, "the overlay phase draws the panel from the receipt")
+	var drawer_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_scene_drawer.gd")
+	var draw_index: int = drawer_source.find("func draw(")
+	var playfield_index: int = drawer_source.find("_draw_transformed_playfield_scene(canvas, registry, surface)", draw_index)
+	var overlays_index: int = drawer_source.find("_draw_hud_overlays(canvas, registry, view_size, layout)", playfield_index)
+	var tooltip_index: int = drawer_source.find("_draw_top_bar_currency_tooltip(canvas, registry)", overlays_index)
+	var reward_index: int = drawer_source.find("_draw_tower_reward_pick(canvas, registry, view_size)", draw_index)
+	check(draw_index >= 0 and playfield_index > draw_index and overlays_index > playfield_index and tooltip_index > overlays_index and tooltip_index < reward_index, "battle_scene_drawer.draw orders playfield -> HUD overlays -> top bar tooltip -> reward pick")
+	var overlay_pass_index: int = drawer_source.find("func draw_pillar_overlay(")
+	check(overlay_pass_index > 0 and drawer_source.find("_draw_top_bar_currency_tooltip(canvas, registry)", overlay_pass_index) > drawer_source.find("_draw_hud_overlays(canvas, registry, view_size, layout)", overlay_pass_index), "the ball-spawn pillar overlay pass draws the tooltip after its HUD overlays too")
 	# 정책: 툴팁이 뜬 프레임은 인라인.
 	_modules = {"scoreboard_renderer": board}
 	var policy := Policy.new()

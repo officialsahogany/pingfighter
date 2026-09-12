@@ -23,8 +23,9 @@ var _top_mini_presentation_visible := true
 # 상단 띠 힌트("지도 M"·"정보창 TAB") 포인터 시임(스모크/시각 QA 전용): null 이면 실제 뷰포트 마우스를 읽는다.
 var debug_map_hint_pointer_override: Variant = null
 var debug_map_hint_pressed_override := false
-# 상단 띠 금화·무혼·불씨 호버 툴팁: 이번 draw 가 판정한 종류(""=없음)와 발행 드로우 수.
+# 상단 띠 금화·무혼·불씨 호버 툴팁: 이번 draw 가 판정한 종류(""=없음)·오버레이 단계용 프레임 영수증·발행 드로우 수.
 var _top_bar_tooltip_kind := ""
+var _top_bar_tooltip_receipt: Dictionary = {}
 var last_top_bar_tooltip_draw_count := 0
 
 
@@ -47,9 +48,12 @@ func draw_top_mini(
 		canvas, game_offset, game_size, gameplay_width, player_score, boss_score,
 		deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes, presentation_visible
 	)
-	# 툴팁 판은 띠(리테인드/즉시 어느 경로든) 위에 즉시 경로로 얹는다. 호버 중에는 리테인드 정책이
-	# 프레임 전체를 인라인으로 돌리므로 형제 리테인드 자식 위에 남는다.
-	_draw_top_bar_tooltip(canvas, game_offset, game_size, gameplay_width, stakes)
+	# 툴팁 판은 여기서 그리지 않는다. 필러 단계는 플레이필드보다 먼저 그려져 띠 아래로 내려온 판이
+	# 플레이필드에 덮인다(코덱스 리뷰 9/12). 영수증만 남기고 battle_scene_drawer 가 HUD 오버레이
+	# 단계(플레이필드·일반 HUD 뒤, 퍽 스트립 툴팁과 같은 자리)에서 draw_top_bar_tooltip_overlay 를 부른다.
+	_top_bar_tooltip_receipt = {}
+	if _top_bar_tooltip_kind != "":
+		_top_bar_tooltip_receipt = {"game_offset": game_offset, "game_size": game_size, "gameplay_width": gameplay_width, "stakes": stakes}
 
 
 func _draw_top_mini_body(
@@ -72,6 +76,7 @@ func _draw_top_mini_body(
 	# 끝내지 않고, 이미 부착됐거나 deferred 부착 대기 중인 호스트도 끈다.
 	_top_mini_presentation_visible = presentation_visible
 	_top_bar_tooltip_kind = ""
+	last_top_bar_tooltip_draw_count = 0
 	var submit_started := RetainedHud.begin_submit(canvas)
 	var pillar_host := RetainedHud.find_host(canvas)
 	var effective_visible: bool = _top_mini_external_visible and _top_mini_presentation_visible
@@ -205,6 +210,19 @@ func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 	var hover: bool = rect.has_point(position)
 	var pressed: bool = hover and (debug_map_hint_pressed_override or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	return {"hover": hover, "pressed": pressed}
+
+
+# 오버레이 단계 진입점(battle_scene_drawer.draw / draw_pillar_overlay): 같은 프레임의 draw_top_mini 가 남긴
+# 영수증으로 판을 그린다. 영수증이 없으면(호버 없음·띠 숨김·비불씨 모드) 아무것도 안 그린다.
+func draw_top_bar_tooltip_overlay(canvas: Object) -> int:
+	last_top_bar_tooltip_draw_count = 0
+	if _top_bar_tooltip_kind == "" or canvas == null or _top_bar_tooltip_receipt.is_empty():
+		return 0
+	if not (_top_mini_external_visible and _top_mini_presentation_visible):
+		return 0
+	var receipt: Dictionary = _top_bar_tooltip_receipt
+	_draw_top_bar_tooltip(canvas, receipt.game_offset, receipt.game_size, float(receipt.gameplay_width), receipt.stakes)
+	return last_top_bar_tooltip_draw_count
 
 
 func _draw_top_bar_tooltip(canvas: Object, game_offset: Vector2, game_size: Vector2, gameplay_width: float, stakes: Dictionary) -> void:

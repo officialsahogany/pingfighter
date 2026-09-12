@@ -57,6 +57,8 @@ class QaCanvas:
 	var hud := Hud.new()
 	var stage_background: Object = null
 	var show_hud := true
+	var opaque_playfield_after_hud := false
+	var overlay_enabled := true
 	var currency_context: Dictionary = {}
 	var rev1 := false
 	var skills := SkillOrbs.new()
@@ -107,6 +109,12 @@ class QaCanvas:
 		mini.draw(self, currency_context, fixture.registry, {}, offset, size, 0.0)
 		if show_currency:
 			fixture.pillar._draw_gold_hud(self, currency_context, fixture.registry, offset, size)
+		if opaque_playfield_after_hud:
+			# 생산 순서 재현: 필러 단계 뒤에 불투명 플레이필드가 오고, 툴팁은 그 뒤 HUD 오버레이 단계에서 그린다.
+			# overlay_enabled=false 는 대조군(오버레이 단계 생략 = 판이 플레이필드에 덮인 상태).
+			draw_rect(Rect2(offset, size), Color(0.05, 0.06, 0.07))
+			if overlay_enabled:
+				board.draw_top_bar_tooltip_overlay(self)
 
 
 func _init() -> void:
@@ -280,6 +288,7 @@ func _run() -> void:
 		var host := Host.new()
 		canvas.add_child(host)
 		var tooltip_kind: String = case_name.trim_prefix("tooltip_") if case_name.begins_with("tooltip_") else ""
+		canvas.opaque_playfield_after_hud = tooltip_kind != ""
 		for frame in range(3 if tooltip_kind == "" else 4):
 			if tooltip_kind != "" and frame == 1:
 				var tooltip_anchor: Rect2 = canvas.board.get_top_bar_tooltip_hit_rect(tooltip_kind)
@@ -318,19 +327,28 @@ func _run() -> void:
 				push_error("tooltip %s must draw its panel on hover (draws=%d kind=%s)" % [tooltip_kind, tooltip_draws, str(canvas.board.get_top_bar_tooltip_kind())])
 				quit(1)
 				return
-			# 판 안쪽 픽셀이 실제로 옻칠 판으로 덮였는지: 글자가 없는 위쪽 광택 띠(테 안쪽 6px)의 가로줄이 어둡다.
-			var probe_y: int = int(panel.position.y + 6.0)
-			var lit := 0
-			for x in range(int(panel.position.x) + 4, int(panel.end.x) - 4):
-				var pixel: Color = img.get_pixel(x, probe_y)
-				if pixel.a > 0.5 and pixel.get_luminance() < 0.35:
-					lit += 1
-			var probe_width: int = maxi(1, int(panel.size.x) - 8)
-			if lit < probe_width / 2:
-				push_error("tooltip %s panel pixels are not present in the capture (%d/%d dark)" % [tooltip_kind, lit, probe_width])
+			# 대조군: 오버레이 단계를 빼고 같은 프레임을 다시 찍으면 판 자리는 불투명 플레이필드/필러만 남는다.
+			# 판 사각 안에서 두 캡처가 다른 픽셀이 면적의 절반 이상이어야 "플레이필드 위에 판이 있다".
+			canvas.overlay_enabled = false
+			canvas.queue_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var control: Image = root.get_texture().get_image()
+			canvas.overlay_enabled = true
+			var control_path: String = output.path_join("%s_control_%dx%d.png" % [case_name, int(size.x), int(size.y)])
+			control.save_png(control_path)
+			var differing := 0
+			var total := 0
+			for y in range(int(panel.position.y), int(panel.end.y)):
+				for x in range(int(panel.position.x), int(panel.end.x)):
+					total += 1
+					if img.get_pixel(x, y) != control.get_pixel(x, y):
+						differing += 1
+			if total <= 0 or differing * 2 < total:
+				push_error("tooltip %s panel is not visible above the opaque playfield (%d/%d px differ from the no-overlay control)" % [tooltip_kind, differing, total])
 				quit(1)
 				return
-			print("EMBER_TOOLTIP_CAPTURE kind=%s draws=%d panel=%s dark_row=%d/%d" % [tooltip_kind, tooltip_draws, str(panel), lit, probe_width])
+			print("EMBER_TOOLTIP_CAPTURE kind=%s draws=%d panel=%s above_playfield_px=%d/%d control=%s" % [tooltip_kind, tooltip_draws, str(panel), differing, total, control_path])
 		if case_name == "stage_currency" and (hint_draws != 5 or info_draws != 6):
 			push_error("idle hints must draw exactly their base sets (got map %d / info %d)" % [hint_draws, info_draws])
 			quit(1)
