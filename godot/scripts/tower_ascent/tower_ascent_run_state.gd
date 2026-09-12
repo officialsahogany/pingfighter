@@ -461,7 +461,7 @@ func try_grant_floor_transition_ember(gameplay_floor: int) -> bool:
 
 
 func can_buy_ember_card(battle_id: String) -> bool:
-	return EmberFlags.is_ember_rules_enabled() and has_started() and not battle_id.is_empty() and ember_max < EMBER_CAP and ember_card_purchases < EMBER_CARD_LIMIT and not ember_card_battles.has(battle_id)
+	return EmberFlags.is_ember_rules_enabled() and has_started() and not battle_id.is_empty() and ember_current < ember_max and ember_card_purchases < EMBER_CARD_LIMIT and not ember_card_battles.has(battle_id)
 
 
 func grant_ember_card(battle_id: String) -> bool:
@@ -469,7 +469,7 @@ func grant_ember_card(battle_id: String) -> bool:
 		return false
 	ember_card_purchases += 1
 	ember_card_battles.append(battle_id)
-	raise_ember_max(1, "card")
+	apply_ember_delta(1, "card")
 	return true
 
 

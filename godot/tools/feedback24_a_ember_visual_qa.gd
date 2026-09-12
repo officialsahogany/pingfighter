@@ -25,7 +25,7 @@ func _run() -> void:
 	for choice in offer.get("choices", []):
 		choices.append(choice)
 		if str(choice.get("reward_pick_kind", "")) == "ember_capacity":
-			found = int(choice.get("reward_pick_cost", -1)) == 2 and str(choice.get("name", "")) == "강자의 여유"
+			found = int(choice.get("reward_pick_cost", -1)) == 2 and str(choice.get("name", "")) == "승자의 여유"
 	if not found:
 		push_error("A2 production builder failed second-offer name/cost")
 		quit(1)

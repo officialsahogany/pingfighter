@@ -36,8 +36,8 @@ func _check(ok: bool, label: String) -> void:
 
 
 func _check_names() -> void:
-	var names := {"ko": "강자의 여유", "en": "Respite of the Strong", "zh": "强者余裕", "ja": "強者の余裕",
-		"es": "Respiro del fuerte", "pt-BR": "Respiro do forte", "ru": "Передышка сильного"}
+	var names := {"ko": "승자의 여유", "en": "Victor's Respite", "zh": "胜者余裕", "ja": "勝者の余裕",
+		"es": "Respiro del vencedor", "pt-BR": "Respiro do vencedor", "ru": "Передышка победителя"}
 	for locale in names:
 		_check(Copy.text(2, locale) == names[locale], "A1 locale " + locale)
 
@@ -45,6 +45,7 @@ func _check_names() -> void:
 func _check_capacity() -> void:
 	var run := Run.new()
 	run.begin("fb24-costs", {}, [{"floor_start": 1, "floor_end": 12}])
+	run.apply_ember_delta(-1, "round_lost")
 	var registry := OfferFixtures.FakeRegistry.new()
 	registry.instances = {
 		"tower_ascent_unlock_store": OfferFixtures.FakeUnlockStore.new(),
@@ -73,7 +74,7 @@ func _check_capacity() -> void:
 	run.ember_card_purchases = 2
 	var restored := Run.new()
 	_check(restored.restore_snapshot(run.export_snapshot_fields()), "A2 restore run")
-	_check(restored.ember_card_purchases == 2, "A2 saved purchases restore next cost three")
+	_check(restored.ember_card_purchases == 2 and restored.get_ember() < restored.get_ember_max(), "A2 saved purchases restore next cost three")
 	var restored_offer := builder.build_offer({
 		"node_resolution_id": "fb24-restored", "boss_slot_id": "floor_01_dalji", "floor": 2,
 		"ember_card_available": restored.can_buy_ember_card("fb24-restored"),

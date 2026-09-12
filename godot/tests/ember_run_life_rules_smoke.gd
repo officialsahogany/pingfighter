@@ -335,8 +335,8 @@ func _test_production_reward_input() -> void:
 	_check(balance_rows.size() == 1 and str(balance_rows[0].text) == "13", "A7 production balance row carries updated amount")
 	var choice := {"id": "tower_ember_capacity", "reward_pick_kind": "ember_capacity"}
 	var bought := flow.apply_reward_pick_purchase(0, choice, 1, Callable())
-	_check(bool(bought.get("applied", false)) and run.get_ember_max() == 8
-		and run.get_ember() == 3 and int(run.export_economy().muhon) == 12, "production capacity transaction debits one")
+	_check(bool(bought.get("applied", false)) and run.get_ember_max() == 7
+		and run.get_ember() == 4 and int(run.export_economy().muhon) == 12, "production charge transaction debits one")
 	_check(int(flow.get_reward_pick_context().get("ember_card_purchases", -1)) == 1, "A2 production context carries completed purchase count")
 	var duplicate := flow.apply_reward_pick_purchase(1, choice, 2, Callable(), Callable(), 1)
 	_check(not bool(duplicate.get("applied", false)), "production refreshed board cannot repeat capacity")
@@ -359,15 +359,15 @@ func _test_production_reward_input() -> void:
 	if not floor_two.is_empty():
 		flow.set("_selected_target_id", floor_two)
 		flow._complete_map_transition()
-		_check(run.get_ember() == 5 and run.ember_floor_grant_history == [2], "production confirmed arrival heals once")
-		_check(score.is_ember_mode() and score.get_loss_goal() == 5 and score.boss_score == 0,
+		_check(run.get_ember() == 6 and run.ember_floor_grant_history == [2], "production confirmed arrival heals once")
+		_check(score.is_ember_mode() and score.get_loss_goal() == 6 and score.boss_score == 0,
 			"production transition reset installs carried goals")
 		var arrival_snapshot: Dictionary = flow.export_snapshot()
 		var arrival_economy: Dictionary = arrival_snapshot.get("run_state", {})
 		_check(arrival_economy.get("ember_floor_grant_history", []) == [2], "p floor history serialized in run economy")
 		var carried := Run.new()
 		carried.restore_snapshot(arrival_snapshot)
-		_check(not carried.try_grant_floor_transition_ember(2) and carried.get_ember() == 5,
+		_check(not carried.try_grant_floor_transition_ember(2) and carried.get_ember() == 6,
 			"p restored arrival cannot pay twice")
 	registry.instances.clear()
 
@@ -571,15 +571,18 @@ func _test_save_heal_economy() -> void:
 	_check(not run.can_buy_shop_ember(5), "i one purchase per floor")
 	run.apply_ember_delta(99, "heal")
 	_check(not run.can_buy_shop_ember(6), "i full cannot buy")
+	_check(not run.can_buy_ember_card("full"), "j full cannot buy card")
+	run.apply_ember_delta(-6, "round_lost")
+	var max_before := run.get_ember_max()
 	for index in range(5):
 		var before := run.get_ember()
-		_check(run.grant_ember_card("battle-%d" % index) and run.get_ember() == before, "j capacity only %d" % index)
+		_check(run.grant_ember_card("battle-%d" % index) and run.get_ember() == before + 1 and run.get_ember_max() == max_before, "j charge only %d" % index)
 		_check(not run.grant_ember_card("battle-%d" % index), "j no reroll duplicate %d" % index)
-	_check(run.get_ember_max() == 12 and not run.can_buy_ember_card("six"), "j cap twelve five purchases")
+	_check(run.get_ember() == max_before - 1 and not run.can_buy_ember_card("six"), "j five purchases retire card")
 	var rollback := run.export_economy()
 	run.apply_ember_delta(-3, "round_lost")
 	run.restore_ember_state(rollback)
-	_check(run.get_ember() == int(rollback.ember_current) and run.ember_card_purchases == 5, "j rollback restores capacity and history")
+	_check(run.get_ember() == int(rollback.ember_current) and run.ember_card_purchases == 5, "j rollback restores charge and history")
 	for locale in Copy.COPY:
 		_check(not Copy.text(1, locale).is_empty() and not Copy.text(3, locale).is_empty(), "g seven locale %s" % locale)
 
