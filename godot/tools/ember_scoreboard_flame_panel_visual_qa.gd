@@ -7,6 +7,13 @@ const Layout := preload("res://scripts/core/battle_view_layout.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Flames := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
+const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
+
+class EmptyPanel:
+	extends RefCounted
+	func draw(_canvas: Node2D, _rect: Rect2, _player: int, _boss: int, _alpha: float, _emphasis: String,
+		_player_alpha: float, _boss_alpha: float, _finished: bool, _texture: Texture2D, _deduction: Dictionary, _context: Dictionary) -> void:
+		pass
 
 class Samples:
 	extends RefCounted
@@ -169,6 +176,10 @@ func _run() -> void:
 	canvas.omit_flames = true
 	await _capture("reference_5_2_paper")
 	canvas.omit_flames = false
+	canvas.fixture = Fixture.new(14, 8, 14)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + .35
+	await _capture("maximum_14_8")
 	canvas.fixture = Fixture.new(7, 1)
 	canvas.fixture.score_for("player")
 	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 1.60
@@ -180,6 +191,39 @@ func _run() -> void:
 	canvas.overlay = baseline
 	await _capture("legacy_baseline")
 	canvas.overlay = current
+	canvas.fixture = Fixture.new(10, 9, 14, false)
+	canvas.fixture.board.start(10, 9, false, "player", 10, true, 10)
+	canvas.fixture.board.timer = .85
+	await _capture_with_paper("legacy_round_10_9")
+	canvas.fixture.board.start(10, 9, true, "player", 10, true, 10)
+	canvas.fixture.board.update_scoreboard(Fixture.Board.SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION)
+	if not canvas.fixture.board.start_victory_margin_transform(null, 1, Callable()):
+		failures.append("legacy production deduction could not start")
+	var deduction_elapsed := 0.0
+	for phase: Dictionary in [{"name": "minus_reveal", "time": .75}, {"name": "score_mirage", "time": 2.0}, {"name": "deduction_reveal", "time": 3.125}]:
+		canvas.fixture.board.update_victory_margin_transform(float(phase.time) - deduction_elapsed)
+		deduction_elapsed = float(phase.time)
+		await _capture_with_paper("legacy_" + str(phase.name))
+	canvas.fixture = Fixture.new(7, 3)
+	canvas.fixture.score_for("player")
+	for phase: Dictionary in [{"name": "ember_7_3_static", "time": .35}, {"name": "ember_7_3_burn_0_35", "time": Flames.FLARE_START + .35}, {"name": "ember_7_3_settled", "time": 1.70}]:
+		canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + float(phase.time)
+		await _capture_with_paper(str(phase.name))
+	canvas.fixture = Fixture.new(7, 1)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.prewarm_ember_victory_fx(1, canvas)
+	canvas.fixture.board.update_scoreboard(4.0)
+	canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
+	if not canvas.fixture.board.start_ember_victory_transform(null, {"amount": 1, "record": {"boss_ember_total": 1}}, Callable()):
+		failures.append("Ember production transform could not start")
+	canvas.fixture.board.update_victory_margin_transform(1.74)
+	canvas.fixture.board.sync_ember_victory_fx(canvas, canvas.layout.game_offset, canvas.layout.game_size)
+	await _capture("ember_victory_transform")
+	var fx: Node2D = canvas.fixture.board.get_ember_victory_fx_host()
+	if fx != null:
+		fx.visible = false
+		await _capture("ember_victory_empty_window")
+	canvas.fixture.board.reset()
 	canvas.fixture = Fixture.new()
 	canvas.fixture.score_for("player")
 	for index in 30:
@@ -200,6 +244,10 @@ func _run() -> void:
 	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
 	canvas.body_only = false
 	await _capture("maximum_flames")
+	canvas.fixture = Fixture.new(14, 8, 14)
+	canvas.fixture.score_for("player")
+	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + .35
+	await _capture("maximum_14_8_flames")
 	canvas.fixture = Fixture.new(5, 2)
 	canvas.fixture.score_for("player")
 	canvas.fixture.board.timer = Flames.BURN_OUT_DELAY + 0.35
@@ -239,7 +287,10 @@ func _run() -> void:
 		print("EMBER_PANEL_PERF arm=%s n=%d mean_usec=%.3f" % [arm, values.size(), mean])
 	var receipt := {"resolution": [int(size.x), int(size.y)], "content_scale_mode": root.content_scale_mode,
 		"renderer": RenderingServer.get_current_rendering_driver_name(), "captures": captures, "perf": perf,
-		"base": "6625b3ada45dbb4c1fa2490a4f38df67f0f88d2d", "revision": "v3", "mode": Flames.get_last_mode(),
+		"base": "ad68b4484c7353d028ac92e93c0d522f381a1c3d", "revision": "v4", "mode": Flames.get_last_mode(),
+		"score_half_rects": _half_receipts(),
+		"score_window_rect": _half_receipts(true)[0],
+		"frame_source_sha256": FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_frame_renderer.gd").sha256_text(),
 		"atlas_path": Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH, "layouts": layouts,
 		"cache_source_sha256": FileAccess.get_file_as_string("res://scripts/hud/ember_presentation_texture_cache.gd").sha256_text(),
 		"drawer_source_sha256": FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd").sha256_text(),
@@ -253,6 +304,34 @@ func _run() -> void:
 	await process_frame
 	print("ember_scoreboard_flame_panel_visual_qa: %s captures=%d resolution=%dx%d content_scale=DISABLED" % ["ok" if failures.is_empty() else "FAILED", captures, int(size.x), int(size.y)])
 	quit(0 if failures.is_empty() else 1)
+
+func _half_receipts(window: bool = false) -> Array[Dictionary]:
+	var board_size: Vector2 = canvas.overlay._resolve_scroll_board_size(760, 750)
+	var board := Rect2((Vector2(760, 750) - board_size) * .5, board_size)
+	var result: Array[Dictionary] = []
+	for boss in [false, true]:
+		if window and boss:
+			break
+		var half := ScrollFrame.get_score_window_rect(board) if window else ScrollFrame.get_score_half_rect(board, boss)
+		var pos: Vector2 = half.position * float(canvas.layout.render_scale) + Vector2(canvas.layout.game_offset)
+		var size: Vector2 = half.size * float(canvas.layout.render_scale)
+		result.append({"position": [pos.x, pos.y], "size": [size.x, size.y]})
+	return result
+
+func _capture_with_paper(label: String) -> void:
+	await _capture(label)
+	var panel: Object = canvas.overlay.score_panel_renderer
+	canvas.overlay.score_panel_renderer = EmptyPanel.new()
+	# Layout metadata must still come from the production owner in _capture.
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var captured := root.get_texture().get_image()
+	if captured.save_png(output.path_join(label + "_paper.png")) != OK:
+		failures.append("paper capture failed " + label)
+	captures += 1
+	canvas.overlay.score_panel_renderer = panel
 
 func _capture(label: String) -> void:
 	var board_size: Vector2 = canvas.overlay._resolve_scroll_board_size(760, 750)

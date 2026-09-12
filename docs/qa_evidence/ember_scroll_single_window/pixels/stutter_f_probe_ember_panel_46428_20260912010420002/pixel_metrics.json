@@ -1,0 +1,278 @@
+{
+  "folder": "stutter_f_probe_ember_panel_46428_20260912010420002",
+  "resolution": [
+    760,
+    750
+  ],
+  "legacy_diff_pixels": 69554,
+  "legacy_outside_edit_pixels": 0,
+  "rev1": {
+    "legacy_flame_hash": "b5c8ada96ef6253de93f082edb89cb3a1efba57284265fdcebf43c42f2c82000",
+    "common_size": {
+      "body_0.35": {
+        "bodies": [
+          {
+            "side": "player",
+            "index": 0,
+            "bbox": [
+              249,
+              361,
+              276,
+              393
+            ],
+            "height_px": 32,
+            "body_height_alpha35_px": 32
+          },
+          {
+            "side": "player",
+            "index": 1,
+            "bbox": [
+              274,
+              361,
+              308,
+              393
+            ],
+            "height_px": 32,
+            "body_height_alpha35_px": 32
+          },
+          {
+            "side": "player",
+            "index": 2,
+            "bbox": [
+              306,
+              361,
+              340,
+              393
+            ],
+            "height_px": 32,
+            "body_height_alpha35_px": 32
+          },
+          {
+            "side": "player",
+            "index": 3,
+            "bbox": [
+              338,
+              361,
+              365,
+              393
+            ],
+            "height_px": 32,
+            "body_height_alpha35_px": 32
+          },
+          {
+            "side": "player",
+            "index": 4,
+            "bbox": [
+              258,
+              388,
+              292,
+              421
+            ],
+            "height_px": 33,
+            "body_height_alpha35_px": 33
+          },
+          {
+            "side": "player",
+            "index": 5,
+            "bbox": [
+              290,
+              388,
+              324,
+              421
+            ],
+            "height_px": 33,
+            "body_height_alpha35_px": 33
+          },
+          {
+            "side": "player",
+            "index": 6,
+            "bbox": [
+              322,
+              388,
+              356,
+              421
+            ],
+            "height_px": 33,
+            "body_height_alpha35_px": 33
+          },
+          {
+            "side": "boss",
+            "index": 0,
+            "bbox": [
+              411,
+              363,
+              430,
+              394
+            ],
+            "height_px": 31,
+            "body_height_alpha35_px": 31
+          },
+          {
+            "side": "boss",
+            "index": 1,
+            "bbox": [
+              443,
+              363,
+              462,
+              394
+            ],
+            "height_px": 31,
+            "body_height_alpha35_px": 31
+          },
+          {
+            "side": "boss",
+            "index": 2,
+            "bbox": [
+              475,
+              363,
+              494,
+              394
+            ],
+            "height_px": 31,
+            "body_height_alpha35_px": 31
+          }
+        ],
+        "first_body_height_difference_px": 1,
+        "first_body_alpha35_height_difference_px": 1,
+        "min_body_field_height_ratio": 0.30996254114797983
+      },
+      "reference_5_2_body": {
+        "bodies": [
+          {
+            "side": "player",
+            "index": 0,
+            "bbox": [
+              243,
+              359,
+              275,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "player",
+            "index": 1,
+            "bbox": [
+              261,
+              359,
+              301,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "player",
+            "index": 2,
+            "bbox": [
+              287,
+              359,
+              327,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "player",
+            "index": 3,
+            "bbox": [
+              313,
+              359,
+              353,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "player",
+            "index": 4,
+            "bbox": [
+              339,
+              359,
+              370,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "boss",
+            "index": 0,
+            "bbox": [
+              422,
+              359,
+              445,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          },
+          {
+            "side": "boss",
+            "index": 1,
+            "bbox": [
+              460,
+              359,
+              483,
+              397
+            ],
+            "height_px": 38,
+            "body_height_alpha35_px": 38
+          }
+        ],
+        "first_body_height_difference_px": 0,
+        "first_body_alpha35_height_difference_px": 0,
+        "min_body_field_height_ratio": 0.3799540826975237
+      }
+    }
+  },
+  "rev2": null,
+  "revision": "v4",
+  "mode": "atlas",
+  "drawer_source_sha256": "83c9dfe6f294cca1863531a01da55e44e7a51e0c0767d7122a1413fcad424053",
+  "cache_source_sha256": "03a75b557b612c042d7ec92e703b2efaedbc46b45b4dfd4c4d2831916fd0d3b9",
+  "outside_field_pixels": {
+    "flames_0.35": 0,
+    "flames_0.85": 0,
+    "maximum_flames": 0,
+    "maximum_14_8_flames": 0
+  },
+  "content_outside_window_pixels": {
+    "legacy_round_10_9": 0,
+    "legacy_minus_reveal": 0,
+    "legacy_score_mirage": 0,
+    "legacy_deduction_reveal": 0,
+    "ember_7_3_static": 0,
+    "ember_7_3_burn_0_35": 0,
+    "ember_7_3_settled": 0,
+    "ember_victory_transform": 0
+  },
+  "seal_overlap_pixels": 0,
+  "body_bbox": {
+    "0.35": {
+      "bbox": [
+        475,
+        363,
+        494,
+        394
+      ],
+      "height_px": 31,
+      "peak_alpha": 255
+    },
+    "0.85": {
+      "bbox": [
+        477,
+        355,
+        493,
+        394
+      ],
+      "height_px": 39,
+      "peak_alpha": 127
+    }
+  },
+  "body_height_ratio": 1.2580645161290323,
+  "perf": []
+}

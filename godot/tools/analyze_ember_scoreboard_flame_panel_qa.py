@@ -24,7 +24,7 @@ METRICS_NAME = os.environ.get("EMBER_PANEL_METRICS_NAME", "pixel_metrics.json")
 # v3 (painted atlas, 2026-09-12): flames are authored bitmaps with a baked glow, so the
 # procedural colour gates do not apply. Body boxes use a 35% alpha isocontour to exclude
 # the glow, and the burn-out only has to lift the silhouette (ribbons rise top-first).
-PAINTED_REVISIONS = ("v3",)
+PAINTED_REVISIONS = ("v3", "v4")
 
 
 def is_painted(receipt):
@@ -41,6 +41,7 @@ def out_path(folder, name):
 
 def analyze(folder):
     receipt = json.loads((folder / "receipt.json").read_text())
+    assert not receipt.get("failures"), ("runtime capture failed", receipt.get("failures"))
     width, height = receipt["resolution"]
     assert receipt["content_scale_mode"] == 0 and receipt["renderer"] == "vulkan"
     painted = is_painted(receipt)
@@ -53,24 +54,57 @@ def analyze(folder):
         return np.array(image)
 
     legacy_diff = int(np.any(pixels("legacy_candidate") != pixels("legacy_baseline"), axis=2).sum())
-    assert legacy_diff == 0
+    if receipt.get("revision") != "v4":
+        assert legacy_diff == 0
     # Same desktop geometry as BattleViewLayout.build_game_layout (0.065 margin).
     scale = min(width / 760, (height - 2 * max(int(height * .065), 30)) / 750)
     offset = np.array([(width - 760 * scale) / 2, (height - 750 * scale) / 2])
     board_size = np.array([700, 700 * 380 / 680])
     board_origin = (np.array([760, 750]) - board_size) / 2
     fields = []
-    for x_ratio in (.165, .532):
-        position = board_origin + board_size * [x_ratio, .305]
-        size = board_size * [.303, .420]
-        fields.append((offset + position * scale, size * scale))
+    if receipt.get("revision") == "v4":
+        # Geometry comes from the runtime owner, never a second ratio literal.
+        fields = [(np.array(field["position"]), np.array(field["size"])) for field in receipt["score_half_rects"]]
+    else:
+        for x_ratio in (.165, .532):
+            position = board_origin + board_size * [x_ratio, .305]
+            size = board_size * [.303, .420]
+            fields.append((offset + position * scale, size * scale))
     yy, xx = np.mgrid[:height, :width]
+    legacy_outside = 0
+    if receipt.get("revision") == "v4":
+        lo = offset + (board_origin + board_size * [.14, .28]) * scale - 2
+        hi = offset + (board_origin + board_size * [.86, .75]) * scale + 2
+        edit = (xx >= lo[0]) & (xx <= hi[0]) & (yy >= lo[1]) & (yy <= hi[1])
+        legacy_outside = int((np.any(pixels("legacy_candidate") != pixels("legacy_baseline"), axis=2) & ~edit).sum())
+        assert legacy_diff > 0 and legacy_outside == 0, ("v4 legacy change confined to edit region", legacy_diff, legacy_outside)
     inside = np.zeros((height, width), dtype=bool)
     for position, size in fields:
         inside |= ((xx + .5 >= position[0]) & (xx + .5 <= position[0] + size[0])
                    & (yy + .5 >= position[1]) & (yy + .5 <= position[1] + size[1]))
     clipping = {}
-    for name in ("flames_0.35", "flames_0.85", "maximum_flames"):
+    content_clipping = {}
+    if receipt.get("revision") == "v4":
+        # All content (including the subtraction operator in the center gap)
+        # stays within the continuous paper between the measured halves.
+        lo = fields[0][0]
+        hi = fields[1][0] + fields[1][1]
+        window = (xx + .5 >= lo[0]) & (xx + .5 <= hi[0]) & (yy + .5 >= lo[1]) & (yy + .5 <= hi[1])
+        for name in ("legacy_round_10_9", "legacy_minus_reveal", "legacy_score_mirage", "legacy_deduction_reveal",
+                     "ember_7_3_static", "ember_7_3_burn_0_35", "ember_7_3_settled"):
+            delta = np.max(np.abs(pixels(name).astype(int) - pixels(name + "_paper").astype(int)), axis=2)
+            content_clipping[name] = int(((delta > 3) & ~window).sum())
+            assert content_clipping[name] == 0, ("content crossed window paper", name, content_clipping[name])
+        transform_delta = np.max(np.abs(pixels("ember_victory_transform").astype(int) - pixels("ember_victory_empty_window").astype(int)), axis=2)
+        # The unchanged 7-B host spans the continuous window. Its glow need not
+        # fit the smaller knot-safe score halves, but cannot cross the ink frame.
+        frame = receipt["score_window_rect"]
+        lo = np.array(frame["position"]) + 2
+        hi = np.array(frame["position"]) + frame["size"] - 2
+        transform_window = (xx + .5 >= lo[0]) & (xx + .5 <= hi[0]) & (yy + .5 >= lo[1]) & (yy + .5 <= hi[1])
+        content_clipping["ember_victory_transform"] = int(((transform_delta > 3) & ~transform_window).sum())
+        assert content_clipping["ember_victory_transform"] == 0
+    for name in ("flames_0.35", "flames_0.85", "maximum_flames", "maximum_14_8_flames"):
         if not (folder / (name + ".png")).is_file():
             continue
         alpha = pixels(name)[:, :, 3]
@@ -110,6 +144,9 @@ def analyze(folder):
                      & (yy + .5 >= seal_origin[1] - guard) & (yy + .5 <= seal_origin[1] + seal_size + guard))
         seal_overlap = int(((pixels("maximum_flames")[:, :, 3] > 4) & seal_mask).sum())
         assert seal_overlap == 0, ("seal_and_3px_guard_overlap", seal_overlap)
+        if receipt.get("revision") == "v4":
+            maximum_overlap = int(((pixels("maximum_14_8_flames")[:, :, 3] > 4) & seal_mask).sum())
+            assert maximum_overlap == 0, ("14:8 seal_and_3px_guard_overlap", maximum_overlap)
     ratio = None
     if bodies:
         ratio = bodies["0.85"]["height_px"] / bodies["0.35"]["height_px"]
@@ -125,10 +162,10 @@ def analyze(folder):
         upper = np.ceil(fields[1][0] + fields[1][1] + 12).astype(int)
         crop = Image.open(folder / "reference_5_2.png").crop((*lower, *upper))
         crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.NEAREST).save(out_path(folder, "reference_5_2_panel_2x.png"))
-    return dict(folder=folder.name, resolution=[width, height], legacy_diff_pixels=legacy_diff, rev1=rev1,
+    return dict(folder=folder.name, resolution=[width, height], legacy_diff_pixels=legacy_diff, legacy_outside_edit_pixels=legacy_outside, rev1=rev1,
                 rev2=rev2, revision=receipt.get("revision"), mode=receipt.get("mode"),
                 drawer_source_sha256=receipt.get("drawer_source_sha256"), cache_source_sha256=receipt.get("cache_source_sha256"),
-                outside_field_pixels=clipping, seal_overlap_pixels=seal_overlap,
+                outside_field_pixels=clipping, content_outside_window_pixels=content_clipping, seal_overlap_pixels=seal_overlap,
                 body_bbox=bodies, body_height_ratio=ratio,
                 perf=[dict(arm=arm["arm"], n=len(arm["samples_usec"]), mean_usec=arm["mean_usec"],
                            excluded_first=arm["excluded_first"]) for arm in receipt["perf"]])
@@ -281,31 +318,35 @@ def analyze_colors(pixels, fields):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--revision", choices=("batch6", "rev1", "rev2", "v3"), default="v3")
+    parser.add_argument("--revision", choices=("batch6", "rev1", "rev2", "v3", "v4"), default="v3")
     parser.add_argument("--folders", nargs="*")
     args = parser.parse_args()
     # The QA wrapper keeps writing capture folders under the rev2 directory; v3 shares it.
-    folder_revision = "rev2" if args.revision == "v3" else args.revision
+    folder_revision = "rev2" if args.revision in PAINTED_REVISIONS else args.revision
     output = Path(__file__).resolve().parents[1] / (".godot/ember_batch6" + ("_" + folder_revision if folder_revision != "batch6" else ""))
     folders = [Path(name) for name in args.folders] if args.folders else [path.parent for path in sorted(output.glob("stutter_f_probe_ember_panel*/receipt.json"))]
     if ANALYSIS_OUT:
         output = Path(ANALYSIS_OUT)
-    if args.revision in ("rev1", "rev2", "v3") and not args.folders:
+    if args.revision in ("rev1", "rev2", "v3", "v4") and not args.folders:
         project = Path(__file__).resolve().parents[1]
         pins = {key: hashlib.sha256((project / path).read_bytes()).hexdigest() for key, path in (
             ("drawer_source_sha256", "scripts/hud/scoreboard_overlay_ember_panel_renderer.gd"),
             ("cache_source_sha256", "scripts/hud/ember_presentation_texture_cache.gd"))}
+        if args.revision == "v4":
+            pins["frame_source_sha256"] = hashlib.sha256((project / "scripts/hud/scoreboard_overlay_frame_renderer.gd").read_bytes()).hexdigest()
         admitted, superseded = [], []
         for folder in folders:
             receipt = json.loads((folder / "receipt.json").read_text())
             matches = all(receipt.get(key) == value for key, value in pins.items())
-            if args.revision == "v3":
-                matches = matches and is_painted(receipt)
+            if args.revision in PAINTED_REVISIONS:
+                matches = matches and receipt.get("revision") == args.revision
             (admitted if matches else superseded).append(folder)
         print(json.dumps(dict(admission="exact current drawer and cache source hashes", pins=pins,
                               superseded_retained=[folder.name for folder in superseded])))
         folders = admitted
     assert folders, "No matching runtime captures; run the Vulkan QA wrapper first"
+    for folder in folders:
+        assert json.loads((folder / "receipt.json").read_text()).get("revision") == args.revision, ("revision mismatch", folder)
     results = [analyze(folder) for folder in folders]
     for folder, result in zip(folders, results):
         out_path(folder, METRICS_NAME).write_text(json.dumps(result, indent=2), encoding="utf-8")

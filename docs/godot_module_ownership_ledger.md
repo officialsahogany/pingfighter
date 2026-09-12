@@ -8830,6 +8830,10 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/hud/scoreboard_overlay_frame_renderer.gd`
   Owns the full-screen Hwangyeokjeon result-scroll texture, its shadow,
   fallback paper treatment, and the scroll-only draw boundary.
+  Batch 7-A also makes it the single owner of the v2 bitmap's measured outer
+  window, knot-safe inner paper, and player/boss half rectangles. Score-panel
+  draw, deduction geometry, flame tests, and Vulkan receipts consume these
+  helpers; see `ember_scoreboard_single_window_report.md` for pixel anchors.
 - `scripts/hud/scoreboard_overlay_header_renderer.gd`
   Owns the full-screen score overlay header: header panel chrome, player /
   boss logo orbs, glow halos, the PLAYER label, and the localized Stage 1

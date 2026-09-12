@@ -1,0 +1,18 @@
+{
+  "size": [
+    1601,
+    897
+  ],
+  "mask_ratio": [
+    0.14,
+    0.28,
+    0.72,
+    0.47
+  ],
+  "outside_changed_pixels": 0,
+  "outside_v1_sha256": "6738e483e8f88d6d55b8a21966a107df0cfce810eb0d0cc487196a025df3f311",
+  "outside_v2_sha256": "6738e483e8f88d6d55b8a21966a107df0cfce810eb0d0cc487196a025df3f311",
+  "generated_original_sha256": "2fc96c86dd16ce2ae0aebd3b856de894d7167e1f2246a3d90a257b64daff515f",
+  "runtime_png_sha256": "efdeac2c8f59e203b663e3e56f1d3cd9ebb4fd79e6dbf6aafa3cf486ca50d781",
+  "alpha_changed_pixels": 0
+}

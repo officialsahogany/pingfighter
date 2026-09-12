@@ -34,12 +34,17 @@ def main():
     rev1_cache = git("show", "799b53cf4091221673b37208bdb03d3241f37dba:godot/scripts/hud/ember_presentation_texture_cache.gd")
     (rev2_output / "baseline_ember_cache.gd").write_bytes(rev1_cache)
     scripts["baseline_ember_cache_799b53cf4"] = hashlib.sha256(rev1_cache).hexdigest()
-    for name in ("scoreboard_overlay_renderer", "scoreboard_overlay_score_panel_renderer"):
+    for name in ("scoreboard_overlay_renderer", "scoreboard_overlay_score_panel_renderer", "scoreboard_overlay_frame_renderer", "scoreboard_overlay_ember_panel_renderer"):
         data = git("show", f"{args.base}:godot/scripts/hud/{name}.gd")
         scripts[name] = hashlib.sha256(data).hexdigest()
         if name == "scoreboard_overlay_renderer":
             data = data.replace(b"res://scripts/hud/scoreboard_overlay_score_panel_renderer.gd",
                                 b"res://.godot/ember_batch6/baseline_scoreboard_overlay_score_panel_renderer.gd")
+            data = data.replace(b"res://scripts/hud/scoreboard_overlay_frame_renderer.gd",
+                                b"res://.godot/ember_batch6/baseline_scoreboard_overlay_frame_renderer.gd")
+        if name == "scoreboard_overlay_score_panel_renderer":
+            data = data.replace(b"res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd",
+                                b"res://.godot/ember_batch6/baseline_scoreboard_overlay_ember_panel_renderer.gd")
         (output / f"baseline_{name}.gd").write_bytes(data)
     changed = git("diff", "--name-only", "--diff-filter=ACMR", args.old, args.base,
                   "--", "godot/assets", "godot/shaders").decode().splitlines()
