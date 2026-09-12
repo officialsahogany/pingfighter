@@ -8,6 +8,9 @@ const Policy := preload("res://scripts/tower_ascent/tower_ascent_perk_candidate_
 const Items := preload("res://scripts/items/active_item_catalog.gd")
 const Bosses := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd")
 const Events := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
+const Guardians := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const Stars := preload("res://scripts/lingpet/lingpet_guardian_star_presentation.gd")
+static var _guardian_profile := preload("res://scripts/lingpet/lingpet_current_profile.gd").new()
 var _perks := Perks.new()
 var _items := Items.new()
 var _bosses := Bosses.new()
@@ -101,6 +104,7 @@ func build(lost: Dictionary, income: Dictionary, run_floor: int = 0) -> Dictiona
 		if not name.is_empty() and not discovery_names.has(name):
 			discovery_names.append(Language.translate_text(name))
 	var model := {
+		"guardian": _guardian_presentation(lost.get("guardian", {})),
 		"summary_title": _text("summary_title"), "gold_gained": int(lost.get("gold_gained", 0)),
 		"muhon_gained": int(lost.get("muhon_gained", 0)), "ball_hits": int(lost.get("ball_hits", 0)),
 		"mugong": mugong, "item_uses": items, "chosik_uses": chosik, "character_type": character,
@@ -120,6 +124,81 @@ func build(lost: Dictionary, income: Dictionary, run_floor: int = 0) -> Dictiona
 	for key in ["gold_gained", "muhon_gained", "mugong_gained", "ball_hits", "items_used", "best_record", "run_record", "chosik_uses"]:
 		model[key + "_label"] = _text(key)
 	return model
+
+
+static func capture_guardian(source: Dictionary) -> Dictionary:
+	var guardian: Dictionary = source.get("active_guardian", {}).duplicate(true)
+	var sealed := false
+	if guardian.is_empty():
+		var archive: Array = source.get("sealed_guardians", [])
+		if not archive.is_empty() and archive.back() is Dictionary:
+			guardian = archive.back().duplicate(true)
+		else:
+			# Retired Spring sealing records remain readable without reviving seals.
+			var history: Array = source.get("history", [])
+			for index in range(history.size() - 1, -1, -1):
+				var record: Dictionary = history[index]
+				if str(record.get("operation", "")) in ["seal", "seal_guardian"]:
+					var effect: Dictionary = record.get("effect_result", {})
+					guardian = effect.get("guardian", record.get("guardian", record)).duplicate(true)
+					break
+		sealed = not guardian.is_empty()
+	var id := str(guardian.get("pet_id", "")).strip_edges()
+	if id.is_empty():
+		return {}
+	var snapshot: Dictionary = guardian.get("runtime_snapshot", {}) if sealed else source.get("runtime_snapshot", {})
+	var run: Dictionary = guardian.get("guardian_run_state", snapshot.get("guardian_run_state", {}))
+	var roll: Dictionary = run.get("hatch_stat_rolls", {}).get(id, {})
+	var offer: Dictionary = roll.get("guardian_offer_profile", {})
+	var loadout: Dictionary = snapshot.get("lingpet_loadouts", snapshot.get("ringpet_loadouts", {})).get(id, guardian.get("loadout", {}))
+	_guardian_profile.set_pet_id(id)
+	_guardian_profile.set_loadout_from_data(loadout)
+	_guardian_profile.set_enhancement_rewards(run.get("pets", {}).get(id, {}).get("reward_counts", {}))
+	_guardian_profile.set_hatch_stat_roll(float(roll.get("mobility", 0)), float(roll.get("defense", 0)))
+	_guardian_profile.set_guardian_offer_profile(offer)
+	var rating := int(offer.get("guardian_star_rating", guardian.get("guardian_star_rating", 0)))
+	if rating <= 0:
+		rating = int(Stars.compute_from_profile(_guardian_profile, float(run.get("duration_pool_max", 100))).guardian_star_rating)
+	var active: Array[String] = []
+	var passive: Array[String] = []
+	for slot in range(2):
+		var suffix := "" if slot == 0 else "_1"
+		for is_active: bool in [true, false]:
+			var prefix := "companion_skill" if is_active else "companion_passive_skill"
+			var skill_id := str(snapshot.get(prefix + "_id" + suffix, _guardian_profile.get_skill_id(slot) if is_active else _guardian_profile.get_passive_skill_id_for_slot(slot)))
+			if skill_id.is_empty():
+				continue
+			var skill := Guardians.get_active_skill(id, skill_id) if is_active else Guardians.get_passive_skill(id, skill_id)
+			# Explicit empty slots never borrow the catalog's default passive.
+			if str(skill.get("id", "")) != skill_id:
+				continue
+			var names := active if is_active else passive
+			names.append(str(skill.get("name", skill_id)))
+	return {"pet_id": id, "display_name": str(guardian.get("display_name", Guardians.get_display_name(id))),
+		"star_rating": clampi(rating, 1, 5), "sealed": sealed,
+		"active_skill_names": active, "passive_skill_names": passive}
+
+
+func _guardian_presentation(saved: Dictionary) -> Dictionary:
+	if saved.is_empty() or str(saved.get("pet_id", "")).is_empty():
+		return {}
+	var guardian := saved.duplicate(true)
+	var id := str(saved.pet_id)
+	var name := Guardians.get_display_name(id) if Guardians.has_pet(id) else str(saved.get("display_name", id))
+	guardian["display_name"] = Language.translate_text(name)
+	guardian["title_text"] = Stars.format_name(guardian.display_name, int(saved.get("star_rating", 1)))
+	guardian["with_text"] = _text("guardian_with")
+	guardian["sealed_text"] = _text("guardian_sealed") if bool(saved.get("sealed", false)) else ""
+	var lines: Array[String] = [guardian.title_text]
+	for category: String in ["active", "passive"]:
+		var names: Array[String] = []
+		for skill_name: String in saved.get(category + "_skill_names", []):
+			names.append(Language.translate_text(skill_name))
+		guardian[category + "_skill_names"] = names
+		if not names.is_empty():
+			lines.append(_text("guardian_" + category + "_skills", {"names": ", ".join(names)}))
+	guardian["tooltip_lines"] = lines
+	return guardian
 
 
 func _boss_presentation(id: String, saved_name: String) -> Dictionary:

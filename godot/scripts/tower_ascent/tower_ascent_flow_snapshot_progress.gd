@@ -431,7 +431,7 @@ func _activate_restored_snapshot(
 		_floor_reveal_state.begin_if_needed(maxi(1, int(_get_node(_current_node_id).get("floor", 1))), 0)
 	_start_tower_node_bgm(registry)
 	if _phase == PHASE_RUN_SETTLEMENT:
-		_renderer.prepare_settlement(get_settlement_view_model())
+		_renderer.prepare_settlement(get_settlement_view_model(), true, get_node_modal_render_context().get("icon_renderer"))
 	return true
 
 

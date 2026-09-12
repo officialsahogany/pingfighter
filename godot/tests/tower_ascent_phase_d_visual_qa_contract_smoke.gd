@@ -17,6 +17,7 @@ func _init() -> void:
 		"08_static_settlement.png",
 		"09_record_hover.png",
 		"10_record_touch.png",
+		"11_guardian_hover.png",
 	]:
 		_expect(source.find(file_name) >= 0, "visual QA must capture %s" % file_name)
 	_expect(source.find("BattlePlayfieldSceneDrawer") >= 0, "visual QA must use the production playfield drawer")

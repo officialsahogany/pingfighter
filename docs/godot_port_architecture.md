@@ -40,6 +40,13 @@ lookups after a streamed graph switch; settlement resume reads the captured list
 Record-icon touch sequences are consumed before the existing any-click confirm
 route, allowing a pressed tooltip. Other confirmation inputs retain their owner.
 
+Rev4: settlement captures a data-only guardian summary from the Spring snapshot,
+refreshing it from the cached pet runtime at opening. The dashboard model owns
+equipped-slot names and star/name localization; settlement restore uses the frozen
+summary. Opening and restore pass the registry's warmed icon renderer by weak
+reference. Its cache-only portrait draw falls back to the existing guardian
+symbol; guardian-tag touch shares the record-tooltip input lifecycle.
+
 ## M7 Viper physics projections (2026-09-11 candidate)
 
 `viper_skill_runtime.gd` owns observed revisions for the narrow jetpack-control

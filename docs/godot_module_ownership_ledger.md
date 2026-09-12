@@ -20,6 +20,11 @@
   idempotency compares the original event semantics, allowing old payloads.
 - New run-stats and settlement-renderer smokes cover production hooks, negative
   legs, snapshots and attached draw; the Phase-D QA tool owns Vulkan evidence.
+- Rev4 guardian summary: the dashboard model captures scalar/name data from
+  Spring's active guardian, saved loadout and hatch offer rating (or the final
+  legacy sealed entry). Ending progress refreshes the cached runtime projection
+  before capture. The renderer weakly borrows the registry portrait cache on
+  opening/restore and owns the optional tag, symbol fallback and pressed tooltip.
 
 ## M7 Viper unchanged-state gates (2026-09-11 candidate)
 

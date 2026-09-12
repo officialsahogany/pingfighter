@@ -59,7 +59,10 @@ class FakeRegistry:
 	var scoreboard := FakeScoreboard.new()
 	var runtime := FakeRuntimeState.new()
 	var legacy_settlement := TrapLegacySettlement.new()
+	var guardian := preload("res://tests/support/tower_settlement_dashboard_fixture.gd").GuardianRuntime.new()
 	func get_instance(key: String) -> Object:
+		if key == "lingpet_egg_runtime":
+			return guardian
 		if key == "scoreboard_state":
 			return scoreboard
 		if key == "runtime_perk_state":
@@ -87,6 +90,7 @@ func _init() -> void:
 	_cleanup(save_path)
 	_verify_summary_assembly_contract()
 	_verify_dashboard_model()
+	_verify_guardian()
 	_verify_run_record()
 	_verify_currency_summary_locales()
 	_verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
@@ -147,6 +151,59 @@ func _verify_dashboard_model() -> void:
 	LanguageSettings.set_test_locale_override("")
 
 
+func _verify_guardian() -> void:
+	var fixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
+	var catalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+	var source := fixture.guardian_source()
+	var lost := TowerAscentSettlementState.build_lost_build_summary({}, {}, source)
+	var guardian: Dictionary = lost.guardian
+	if OS.get_environment("TOWER_SETTLEMENT_GUARDIAN_REVERSE") == "1":
+		guardian.active_skill_names.resize(1)
+	_expect(guardian.star_rating == 3 and guardian.active_skill_names.size() == 2 and guardian.passive_skill_names.size() == 1, "G1 canonical rating and both equipped active slots")
+	_expect(guardian.keys().size() == 6 and not guardian.sealed, "guardian save shape contains six data-only fields")
+	for value: Variant in guardian.values():
+		if value is Array:
+			for name: Variant in value:
+				_expect(name is String, "guardian saved names are strings")
+		else:
+			_expect(value is String or value is int or value is bool, "guardian has no resource or float payload")
+	var state := TowerAscentSettlementState.new()
+	state.open("defeat", "guardian", 3, lost, fixture.income())
+	var restored := TowerAscentSettlementState.new()
+	_expect(restored.restore_state(state.export_state()), "guardian settlement restores")
+	source.active_guardian.clear()
+	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
+		LanguageSettings.set_test_locale_override(locale)
+		var model := state.build_view_model()
+		_expect(model.guardian == restored.build_view_model().guardian, "guardian locale restore identical: " + locale)
+		_expect(model.guardian.title_text == LanguageSettings.translate_text(catalog.get_display_name("rabi")) + " ★★★", "guardian current catalog name and star glyph: " + locale)
+		_expect(model.guardian.tooltip_lines.size() == 3, "guardian tooltip has name, active and passive lines")
+		for key in ["guardian_with", "guardian_sealed", "guardian_active_skills", "guardian_passive_skills"]:
+			var text := TowerAscentSettlementLocalization.text("tower_ascent.settlement." + key)
+			_expect(not text.is_empty() and not text.contains("—"), "guardian locale copy: " + key)
+	LanguageSettings.set_test_locale_override("")
+	var sealed_source := fixture.guardian_source()
+	var last: Dictionary = sealed_source.active_guardian.duplicate(true)
+	last["runtime_snapshot"] = sealed_source.runtime_snapshot
+	sealed_source["sealed_guardians"] = [{"pet_id": "baekrin"}, last]
+	sealed_source["active_guardian"] = {}
+	var sealed: Dictionary = TowerAscentSettlementState.build_lost_build_summary({}, {}, sealed_source).guardian
+	_expect(sealed.pet_id == "rabi" and sealed.sealed and sealed.active_skill_names.size() == 2, "last sealed guardian retains its own snapshot")
+	sealed_source["sealed_guardians"] = []
+	sealed_source["history"] = [{"operation": "seal", "effect_result": {"guardian": last}}]
+	_expect(TowerAscentSettlementState.build_lost_build_summary({}, {}, sealed_source).guardian == sealed, "legacy sealed history projection")
+	_expect(TowerAscentSettlementState.build_lost_build_summary({}, {}, {}).guardian.is_empty(), "absent guardian is an empty dictionary")
+	var dual := fixture.guardian_source()
+	dual.runtime_snapshot["companion_skill_id"] = ""
+	dual.runtime_snapshot["companion_skill_id_1"] = "rabi_ghost_summon"
+	var slots: Dictionary = TowerAscentSettlementState.build_lost_build_summary({}, {}, dual).guardian
+	_expect(slots.active_skill_names == [catalog.get_active_skill("rabi", "rabi_ghost_summon").name], "GRT-024 explicit empty primary keeps only second active")
+	var fallback := fixture.guardian_source()
+	fallback.active_guardian.guardian_run_state.clear()
+	var calculated: Dictionary = TowerAscentSettlementState.build_lost_build_summary({}, {}, fallback).guardian
+	_expect(calculated.star_rating >= 1 and calculated.star_rating <= 5, "missing offer rating computes from profile")
+
+
 func _verify_run_record() -> void:
 	var fixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
 	var record_type := preload("res://scripts/tower_ascent/tower_ascent_record_store.gd")
@@ -164,6 +221,8 @@ func _verify_run_record() -> void:
 		_expect(flow.prepare_vertical_slice_combat(owner, {"run_id": "run-record", "map_seed": 4303, "current_stage": 3, "registry": registry}), "run record production preparation")
 		_expect(flow.begin_vertical_slice(owner, Callable(), {"registry": registry}), "run record flow entry")
 		fixture.seed_record_victories(flow, 2)
+		flow._guardian_spring_node.restore_state(fixture.guardian_source())
+		registry.guardian.snapshot = fixture.guardian_source().runtime_snapshot
 		# Out-of-order and repeated history must not duplicate a defeated node.
 		flow._completed_nodes.reverse()
 		flow._completed_nodes.append(flow._completed_nodes[0].duplicate(true))
@@ -184,6 +243,7 @@ func _verify_run_record() -> void:
 		flow._current_node_id = str(third_floor_node.get("id", ""))
 		_expect(flow.resolve_defeat(registry, owner, Callable(), Callable()), "production defeat opens settlement")
 		var model: Dictionary = flow.get_settlement_view_model()
+		_expect(model.guardian.star_rating == 3 and model.guardian.active_skill_names.size() == 2, "production settlement captures guardian")
 		print("RUN_RECORD prior=%d record=%s" % [prior, JSON.stringify(model.run_record)])
 		if OS.get_environment("TOWER_SETTLEMENT_RECORD_REVERSE") == "1" and prior == 7:
 			# Counterproof: reintroduce the exact all-time/current-run regression.
@@ -201,6 +261,7 @@ func _verify_run_record() -> void:
 		restored.set_record_store_path_for_tests(path)
 		_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), FakeRegistry.new()), "run record full flow restore")
 		_expect(restored.get_settlement_view_model().run_record == flow.get_settlement_view_model().run_record, "restored settlement retains record and defeated history")
+		_expect(restored.get_settlement_view_model().guardian == flow.get_settlement_view_model().guardian, "full flow restore retains guardian independently of live runtime")
 		var raw: Array = flow.get_settlement_state_snapshot().lost_build.defeated
 		for entry: Dictionary in raw:
 			for value: Variant in entry.values():

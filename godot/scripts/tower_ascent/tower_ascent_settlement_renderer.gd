@@ -32,6 +32,7 @@ const RECORD_ICONS_Y := RECORD_SUB_Y + 20.0
 const RECORD_CELL_HEIGHT := RECORD_ICONS_Y + 82.0 + 4.0
 const TOOLTIP_FADE := 12.0
 const TOOLTIP_PAPER := Color("f7ead0")
+const CELL_SHIFT_Y := 8.0
 const ART := {
 	"paper": "res://assets/ui/runtime_perk/runtime_perk_hanji_card_surface_imagegen_v2.png",
 	"landscape": "res://assets/ui/feedback23_d/d2_panel_imagegen_c01.png",
@@ -62,6 +63,11 @@ var _touch_pointer := false
 var _record_touch_active := false
 var _static_hud_lod := false
 var _last_draw_receipt: Dictionary = {}
+var _guardian_icons: WeakRef
+
+
+func set_guardian_icon_renderer(renderer: Object) -> void:
+	_guardian_icons = weakref(renderer) if is_instance_valid(renderer) else null
 
 
 func prewarm_step() -> bool:
@@ -285,6 +291,23 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 		boxes["chosik_%d_icon" % index] = Rect2(x, y, 30, 30)
 		boxes["chosik_%d_name" % index] = Rect2(x + 34, y, 73, 30)
 		boxes["chosik_%d_count" % index] = Rect2(x + 109, y, 43, 30)
+	# All cell children have been derived; move the grid once, including hit rects.
+	for key: String in boxes:
+		if boxes[key].position.y >= 192 and boxes[key].position.y < 584:
+			boxes[key].position.y += CELL_SHIFT_Y
+	var guardian: Dictionary = model.get("guardian", {})
+	if not guardian.is_empty():
+		var font := ThemeDB.fallback_font
+		var title_width := font.get_string_size(str(guardian.title_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var sealed_width := font.get_string_size(str(guardian.sealed_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var with_width := font.get_string_size(str(guardian.with_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var text_width := minf(354, maxf(with_width, title_width + (sealed_width + 6 if sealed_width > 0 else 0)))
+		var left := 710 - text_width
+		boxes["guardian_tag"] = Rect2(left - 56, 150, text_width + 56, 44)
+		boxes["guardian_portrait"] = Rect2(left - 56, 150, 44, 44)
+		boxes["guardian_with"] = Rect2(left, 150, text_width, 19)
+		boxes["guardian_title"] = Rect2(left, 169, text_width - (sealed_width + 6 if sealed_width > 0 else 0), 25)
+		boxes["guardian_sealed"] = Rect2(710 - sealed_width, 172, sealed_width, 20)
 	var scale := panel_rect.size / PANEL.size
 	for key: String in boxes:
 		var rect: Rect2 = boxes[key]
@@ -351,6 +374,18 @@ func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL)
 		_cache_text("codex_discovery_line", str(model.get("codex_discovery_line", "")), _layout.codex_discovery_line, 12)
 	if _layout.has("medal_text"):
 		_cache_text("medal_text", Loc.text("tower_ascent.settlement.medal_badge"), _layout.medal_text, 12)
+	if _layout.has("guardian_tag"):
+		var guardian: Dictionary = model.guardian
+		_cache_text("guardian_with", str(guardian.with_text), _layout.guardian_with, 12)
+		_cache_text("guardian_title", str(guardian.title_text), _layout.guardian_title, 15)
+		_cache_text("guardian_sealed", str(guardian.sealed_text), _layout.guardian_sealed, 12)
+		var line_height := maxf(_font.get_height(14), _font.get_multiline_string_size("수호령", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).y)
+		var width := 0.0
+		for line: String in guardian.tooltip_lines:
+			width = maxf(width, _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		width = minf(width + 2, panel_rect.size.x - 64)
+		for index in range(mini(3, guardian.tooltip_lines.size())):
+			_cache_text("guardian_tooltip_%d" % index, guardian.tooltip_lines[index], Rect2(16, 12 + index * line_height, width, line_height), 14)
 	for index in range(mini(4, model.get("item_uses", []).size())):
 		var entry: Dictionary = model.item_uses[index]
 		_cache_text("item_%d_name" % index, str(entry.name), _layout["item_%d_name" % index], 12)
@@ -390,7 +425,7 @@ func handle_pointer(event: InputEvent) -> bool:
 		_touch_pointer = true
 		var consumed := _record_touch_active
 		if event.pressed:
-			_record_touch_active = _record_icon_at_pointer() >= 0
+			_record_touch_active = _record_icon_at_pointer() >= 0 or _guardian_at_pointer()
 			consumed = _record_touch_active
 		else:
 			_record_touch_active = false
@@ -408,6 +443,10 @@ func _record_icon_at_pointer() -> int:
 		if _layout["run_record_icon_%d" % index].has_point(_pointer):
 			return index
 	return -1
+
+
+func _guardian_at_pointer() -> bool:
+	return _layout.has("guardian_tag") and _layout.guardian_tag.has_point(_pointer)
 
 
 func is_confirm_hovered() -> bool:
@@ -530,6 +569,7 @@ func draw(canvas: CanvasItem) -> void:
 		_text(canvas, "run_record_sub", RED if _model.run_record.get("new_best", false) else MUTED, alpha)
 	_text(canvas, "run_record_badge", RED, alpha, HORIZONTAL_ALIGNMENT_RIGHT)
 	var hovered := _draw_run_record_icons(canvas, alpha)
+	var guardian_receipt := _draw_guardian(canvas, alpha)
 	_text(canvas, "codex_discovery_line", MUTED, alpha)
 	if _layout.has("medal_badge"):
 		_texture(canvas, "brush", _layout.medal_badge, alpha * 0.18)
@@ -542,8 +582,9 @@ func draw(canvas: CanvasItem) -> void:
 		is_confirm_hovered(), _pressed and is_confirm_hovered(), reduced)
 	var button_label_rect: Rect2 = receipt.get("label_rect", _layout.confirm)
 	_text(canvas, "confirm_label", Color("f8e6b6"), 1.0, HORIZONTAL_ALIGNMENT_CENTER, button_label_rect.get_center() - _layout.confirm.get_center())
-	var tooltip := _draw_record_tooltip(canvas, hovered, alpha)
+	var tooltip := _draw_guardian_tooltip(canvas, alpha) if _guardian_at_pointer() and (not _touch_pointer or _pressed) else _draw_record_tooltip(canvas, hovered, alpha)
 	_last_draw_receipt = {"panel": _layout.panel, "inner": _layout.inner, "confirm_hit": _layout.confirm_hit,
+		"guardian": guardian_receipt, "guardian_tag_draws": 0 if guardian_receipt.is_empty() else 1,
 		"button": receipt, "asset_jobs": _boot_index, "assets_ready": _boot_done, "reduced": reduced,
 		"run_record_icon_count": mini(14, _model.run_record.defeated.size()), "tooltip": tooltip,
 		"discovery_omitted": not str(_model.get("codex_discovery_line", "")).is_empty() and not _texts.has("codex_discovery_line"),
@@ -603,6 +644,39 @@ func _texture(canvas: CanvasItem, key: String, rect: Rect2, alpha: float) -> voi
 	var texture: Texture2D = _assets.get(key)
 	if texture != null:
 		canvas.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
+
+
+func _draw_guardian(canvas: CanvasItem, alpha: float) -> Dictionary:
+	if not _layout.has("guardian_tag"):
+		return {}
+	var rect: Rect2 = _layout.guardian_portrait
+	var icons: Object = _guardian_icons.get_ref() if _guardian_icons != null else null
+	var portrait := false
+	if is_instance_valid(icons) and icons.has_method("draw_guardian_portrait"):
+		portrait = bool(icons.call("draw_guardian_portrait", canvas, str(_model.guardian.pet_id), rect.grow(-4), alpha))
+	if not portrait:
+		_perks._draw_guardian_enhance_placeholder_icon(canvas, rect.grow(-4), alpha, true)
+	_texture(canvas, "socket", rect, alpha * 0.9)
+	_text(canvas, "guardian_with", MUTED, alpha)
+	_text(canvas, "guardian_title", INK, alpha)
+	_text(canvas, "guardian_sealed", MUTED, alpha)
+	return {"rect": _layout.guardian_tag, "portrait": portrait, "symbol": not portrait}
+
+
+func _draw_guardian_tooltip(canvas: CanvasItem, alpha: float) -> Dictionary:
+	var count := mini(3, _model.guardian.tooltip_lines.size())
+	if count == 0:
+		return {}
+	var first: Dictionary = _texts.guardian_tooltip_0
+	var placement := record_tooltip_placement(_pointer, Vector2(first.rect.size.x + 32, first.rect.size.y * count + 28), _layout.panel)
+	_tooltip_plate.modulate_color = Color(1, 1, 1, alpha)
+	canvas.draw_style_box(_tooltip_plate, placement.rect)
+	for index in range(count):
+		_text(canvas, "guardian_tooltip_%d" % index, INK, alpha, HORIZONTAL_ALIGNMENT_LEFT, placement.rect.position)
+	placement["guardian"] = true
+	placement["lines"] = count
+	placement["text"] = "\n".join(_model.guardian.tooltip_lines)
+	return placement
 
 
 func _draw_run_record_icons(canvas: CanvasItem, alpha: float) -> int:

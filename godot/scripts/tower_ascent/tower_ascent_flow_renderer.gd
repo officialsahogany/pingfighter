@@ -9006,7 +9006,8 @@ func _draw_ending_choice(canvas: CanvasItem, flow: Object) -> void:
 	canvas.draw_string(font, Vector2(132.0, 548.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 14, CINNABAR_DARK)
 
 
-func prepare_settlement(model: Dictionary, restart: bool = true) -> void:
+func prepare_settlement(model: Dictionary, restart: bool = true, icon_renderer: Object = null) -> void:
+	_settlement_renderer.set_guardian_icon_renderer(icon_renderer)
 	_settlement_renderer.prepare(model, restart)
 
 

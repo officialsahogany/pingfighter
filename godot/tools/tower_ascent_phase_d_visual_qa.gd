@@ -62,9 +62,12 @@ class CaptureRegistry:
 	var flow_owner: Object
 	var scoreboard := FakeScoreboard.new()
 	var runtime := FakeRuntimeState.new()
+	var guardian_icons: Object
 	func _init(new_flow_owner: Object = null) -> void:
 		flow_owner = new_flow_owner
 	func get_instance(key: String) -> Variant:
+		if key == "runtime_perk_icon_renderer":
+			return guardian_icons
 		if key == "tower_ascent_flow_owner":
 			return flow_owner
 		if key == "scoreboard_state":
@@ -123,6 +126,7 @@ func _run() -> void:
 		{"name": "08_static_settlement.png", "flow": _build_defeat_settlement_flow(), "static": true},
 		{"name": "09_record_hover.png", "flow": _build_defeat_settlement_flow(), "static": true, "hover": true},
 		{"name": "10_record_touch.png", "flow": _build_defeat_settlement_flow(), "static": true, "touch": true},
+		{"name": "11_guardian_hover.png", "flow": _build_defeat_settlement_flow(), "static": true, "guardian_hover": true},
 	]
 	for fixture_variant in fixtures:
 		var fixture: Dictionary = fixture_variant
@@ -133,6 +137,10 @@ func _run() -> void:
 		if flow.get_phase_name() == "RUN_SETTLEMENT":
 			flow._renderer.get_settlement_renderer().set_static_hud_lod(bool(fixture.get("static", false)))
 			flow.update_selective(1.2)
+			if bool(fixture.get("guardian_hover", false)):
+				var mouse := InputEventMouseMotion.new()
+				mouse.position = flow._renderer.get_settlement_renderer().get_debug_state().layout.guardian_tag.get_center()
+				flow.handle_input(mouse)
 			if bool(fixture.get("hover", false)):
 				var mouse := InputEventMouseMotion.new()
 				mouse.position = flow._renderer.get_settlement_renderer().get_debug_state().layout.run_record_icon_0.get_center()
@@ -194,6 +202,11 @@ func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 	var flow := TowerAscentFlowOwner.new()
 	flow.set_record_store_path_for_tests(path)
 	var registry := CaptureRegistry.new()
+	if rich:
+		# Fixture acquisition prewarm, before settlement entry, using the same
+		# registry instance that production Spring cards/cut-ins already warmed.
+		registry.guardian_icons = preload("res://scripts/hud/runtime_perk_icon_renderer.gd").new()
+		registry.guardian_icons._get_texture(registry.guardian_icons.get_guardian_portrait_path("rabi"))
 	if not flow.prepare_vertical_slice_combat(owner, {
 		"run_id": "qa-defeat",
 		"current_stage": owner.current_stage,
@@ -206,6 +219,7 @@ func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 		return null
 	if rich:
 		DashboardFixture.seed_flow(flow)
+		flow._guardian_spring_node.restore_state(DashboardFixture.guardian_source())
 		flow._codex_discoveries.append({"pet_id": "baekrin", "display_name": "백린"})
 	DashboardFixture.seed_record_victories(flow, 2 if rich else 0)
 	if not flow.resolve_defeat(registry, owner, Callable(), Callable()):
@@ -321,6 +335,15 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 		if output_name in ["09_record_hover.png", "10_record_touch.png"] and str(debug.draw.tooltip.get("text", "")) != "1층 - 달지":
 			_fail("record capture missing hover tooltip")
 			return false
+		if output_name in ["04_defeat_settlement.png", "11_guardian_hover.png"] and not bool(debug.draw.guardian.get("portrait", false)):
+			_fail("guardian capture must draw the shared cached portrait")
+			return false
+		if output_name == "07_zero_settlement.png" and debug.draw.guardian_tag_draws != 0:
+			_fail("absent guardian capture must not draw a tag")
+			return false
+		if output_name == "11_guardian_hover.png" and int(debug.draw.tooltip.get("lines", 0)) != 3:
+			_fail("guardian hover capture must contain three lines")
+			return false
 		var saturation_sum := 0.0
 		for y in range(HEADER_VISIBILITY_ROI.position.y, HEADER_VISIBILITY_ROI.end.y):
 			for x in range(HEADER_VISIBILITY_ROI.position.x, HEADER_VISIBILITY_ROI.end.x):
@@ -334,6 +357,7 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 			"capture_sha256": FileAccess.get_sha256(output_path), "run_record": debug.model.run_record,
 			"icon_count": debug.draw.run_record_icon_count, "tooltip": debug.draw.tooltip,
 			"record_value_font_size": debug.texts.run_record_value.size,
+			"guardian": debug.model.guardian, "guardian_draw": debug.draw.guardian,
 			"medal_badge_text": debug.texts.get("medal_text", {}).get("text", ""),
 			"discovery_omitted": debug.draw.discovery_omitted}, "\t"))
 		metrics.close()

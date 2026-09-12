@@ -180,6 +180,7 @@ static func build_lost_build_summary(
 		))
 	return {
 		"rows": rows,
+		"guardian": preload("res://scripts/tower_ascent/tower_ascent_settlement_dashboard_model.gd").capture_guardian(guardian_state),
 		"mugong_count": _static_array(build_state.get("mugong", [])).size(),
 		"chosik_count": _static_array(build_state.get("chosik", [])).size(),
 		"active_item_count": _static_array(build_state.get("active_items", [])).size(),

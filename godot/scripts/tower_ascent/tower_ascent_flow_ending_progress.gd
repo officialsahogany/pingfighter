@@ -324,6 +324,10 @@ func begin_run_settlement(
 	_build_state["mugong"] = _settlement_state.build_held_mugong(
 		_build_state, _run_state.get_start_card_result(), _reward_pick_history
 	)
+	# Refresh the Spring projection from the already-cached runtime before freezing
+	# current equipment into settlement. No resource loads or new runtime owner.
+	if _get_cached_node_modal_render_module("lingpet_egg_runtime") != null:
+		_guardian_spring_node._capture_committed_runtime_snapshot(owner, _active_registry)
 	var lost_build := TowerAscentSettlementState.build_lost_build_summary(
 		_run_state.export_economy(),
 		_build_state,
@@ -374,7 +378,7 @@ func begin_run_settlement(
 	_run_stats_closed = true
 	_run_stats_bindings.clear()
 	_node_modal_state.close()
-	_renderer.prepare_settlement(get_settlement_view_model())
+	_renderer.prepare_settlement(get_settlement_view_model(), true, get_node_modal_render_context().get("icon_renderer"))
 	_request_redraw(owner)
 	_request_run_autosave(save_before != [_settlement_state.export_state(), _phase], open_result)
 	return open_result

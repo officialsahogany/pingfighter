@@ -103,12 +103,89 @@ func _run() -> void:
 	_expect(renderer.get_debug_state().texts.has("gold_gained_value"), "prompt change preserves numeric text cache")
 	var unbound := Renderer.new()
 	_expect(not unbound.is_confirm_hovered(), "negative unprepared hit is false")
+	await _verify_guardian_tag(flow, surface, renderer)
 	surface.queue_free()
 	await process_frame
 	Flags.debug_clear_vertical_slice_override()
 	print("SETTLEMENT_RENDERER checks=%d failures=%s" % [_checks, JSON.stringify(_failed)])
 	if _failed.is_empty(): print("tower_ascent_settlement_renderer_smoke: ok")
 	quit(0 if _failed.is_empty() else 1)
+
+
+func _verify_guardian_tag(flow: Object, surface: Surface, renderer: Object) -> void:
+	var lost := Fixture.lost()
+	lost["guardian"] = State.build_lost_build_summary({}, {}, Fixture.guardian_source()).guardian
+	var state := State.new()
+	state.open("defeat", "guardian-render", 3, lost, Fixture.income())
+	flow._active = true
+	flow._phase = flow.PHASE_RUN_SETTLEMENT
+	flow._settlement_state = state
+	var icons := preload("res://scripts/hud/runtime_perk_icon_renderer.gd").new()
+	flow._renderer.prepare_settlement(state.build_view_model(), true, icons)
+	var debug: Dictionary = renderer.get_debug_state()
+	var tag: Rect2 = debug.layout.guardian_tag
+	_expect(tag.position.x >= Renderer.PANEL.position.x + 300 and tag.end.x == Renderer.PANEL.position.x + 710, "guardian tag right aligned in header space")
+	_expect(not tag.intersects(debug.layout.summary_brush) and tag.end.y < debug.layout.gold_gained.position.y, "guardian tag clears brush and first row")
+	_expect(debug.layout.guardian_portrait.size == Vector2(44, 44), "guardian jade socket is 44px")
+	_expect(debug.layout.gold_gained.position.y == Renderer.PANEL.position.y + 200, "grid shifts down eight pixels")
+	var loads: int = debug.texture_load_count
+	var mouse := InputEventMouseMotion.new()
+	mouse.position = tag.get_center()
+	flow.handle_input(mouse)
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	debug = renderer.get_debug_state()
+	_expect(debug.draw.guardian.symbol and not debug.draw.guardian.portrait and icons._texture_cache.is_empty(), "missing portrait uses procedural symbol without populating cache")
+	_expect(debug.draw.tooltip.guardian and debug.draw.tooltip.lines == 3 and debug.layout.panel.encloses(debug.draw.tooltip.rect), "guardian tooltip has three lines inside panel")
+	# A released cached owner must not be kept alive by the settlement renderer.
+	var weak_icons: WeakRef = weakref(icons)
+	icons = null
+	_expect(weak_icons.get_ref() == null, "guardian portrait owner is weakly held")
+	var touch := InputEventScreenTouch.new()
+	touch.position = mouse.position
+	touch.pressed = true
+	flow.handle_input(touch)
+	_expect(flow.is_active(), "guardian touch retains settlement")
+	touch.pressed = false
+	flow.handle_input(touch)
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(renderer.get_debug_state().draw.tooltip.is_empty(), "guardian tooltip only remains while touch held")
+	for locale: String in Language.SUPPORTED_LANGUAGES:
+		Language.set_test_locale_override(locale)
+		renderer.prepare(state.build_view_model())
+		_verify_text_bounds(renderer.get_debug_state())
+		_verify_record_finish(renderer.get_debug_state())
+		_expect(renderer.get_debug_state().texts.guardian_title.size == 15, "guardian title retains 15px: " + locale)
+	Language.set_test_locale_override("")
+	lost.guardian["sealed"] = true
+	state.reset()
+	state.open("defeat", "guardian-sealed", 3, lost, Fixture.income())
+	renderer.prepare(state.build_view_model())
+	_expect(renderer.get_debug_state().texts.guardian_sealed.text == "(봉인)", "sealed suffix has separate muted text")
+	_verify_text_bounds(renderer.get_debug_state())
+	state.reset()
+	state.open("defeat", "guardian-absent", 3, Fixture.lost(), Fixture.income())
+	renderer.prepare(state.build_view_model())
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	debug = renderer.get_debug_state()
+	_expect(debug.draw.guardian_tag_draws == 0 and not debug.layout.has("guardian_portrait"), "no guardian means no tag or empty socket")
+	_expect(debug.layout.gold_gained.position.y == Renderer.PANEL.position.y + 200, "absent guardian never moves grid")
+	_expect(debug.texture_load_count == loads, "guardian prepare and draws perform zero settlement texture loads")
+	# Ordinary mouse clicks on the guardian retain the established confirmation.
+	state.reset()
+	state.open("defeat", "guardian-click", 3, lost, Fixture.income())
+	renderer.prepare(state.build_view_model())
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = tag.get_center()
+	click.pressed = true
+	flow.handle_input(click)
+	_expect(not state.is_active(), "guardian mouse click keeps existing confirmation")
 
 
 func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
@@ -271,12 +348,14 @@ func _verify_record_finish(debug: Dictionary) -> void:
 		_expect(debug.texts.medal_text.text == State.TowerAscentSettlementLocalization.text("tower_ascent.settlement.medal_badge"), "medal uses complete localized short badge")
 		_expect(debug.texts.medal_text.size == 12, "medal badge retains 12px copy")
 	var owners: Array[Rect2] = [layout.header, layout.summary_brush, layout.closing_line, layout.confirm]
+	if layout.has("guardian_tag"):
+		owners.append(layout.guardian_tag)
 	for key in ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "run_record", "chosik_uses"]:
 		owners.append(layout[key])
 	for key: String in debug.texts:
 		# Tooltip caches use local coordinates; the actual popup has a separate
 		# panel-containment seal above. Every regular text must have a cell owner.
-		if key.begins_with("run_record_tooltip_"):
+		if key.begins_with("run_record_tooltip_") or key.begins_with("guardian_tooltip_"):
 			continue
 		var rect: Rect2 = debug.texts[key].rect
 		_expect(owners.any(func(owner: Rect2) -> bool: return owner.encloses(rect)), "Q2 no orphan text: " + key)
