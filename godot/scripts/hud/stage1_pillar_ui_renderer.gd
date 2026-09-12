@@ -91,6 +91,8 @@ func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2
 		return {}
 	if _is_odins_eye_skill_hud_active(context.get("odins_eye_skill_pillar_renderer", null), _get_dict(context.get("odins_eye_context", {}))):
 		return {}
+	if _is_baekrin_mount_skill_hud_active(context.get("baekrin_mount_skill_pillar_renderer", null), _get_dict(context.get("baekrin_mount_context", {}))):
+		return {}
 	var panel_center: Vector2 = _get_commando_firearm_panel_center(
 		left_center,
 		orb_radius,
@@ -136,6 +138,9 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	var odins_eye_skill_renderer: Object = context.get("odins_eye_skill_pillar_renderer", null)
 	var odins_eye_context: Dictionary = _get_dict(context.get("odins_eye_context", {}))
 	var odins_eye_hud_active: bool = _is_odins_eye_skill_hud_active(odins_eye_skill_renderer, odins_eye_context)
+	var baekrin_mount_skill_renderer: Object = context.get("baekrin_mount_skill_pillar_renderer", null)
+	var baekrin_mount_context: Dictionary = _get_dict(context.get("baekrin_mount_context", {}))
+	var baekrin_mount_hud_active: bool = _is_baekrin_mount_skill_hud_active(baekrin_mount_skill_renderer, baekrin_mount_context)
 	var active_skill_orb_renderer: Object = skill_orb_renderer
 	if horn_strawberry_hud_active:
 		active_skill_orb_renderer = horn_strawberry_skill_renderer
@@ -153,6 +158,16 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		if odins_eye_skill_renderer.has_method("build_skill_orb_context"):
 			skill_orb_context = odins_eye_skill_renderer.build_skill_orb_context(
 				odins_eye_context,
+				float(context.get("special_gauge", 0.0)),
+				orb_drawer,
+				skill_orb_context
+			)
+	elif baekrin_mount_hud_active:
+		# 탑승 중 기존 캐릭터 기술 클러스터를 비활성 백린 전용 2칸으로 대체한다.
+		active_skill_orb_renderer = baekrin_mount_skill_renderer
+		if baekrin_mount_skill_renderer.has_method("build_skill_orb_context"):
+			skill_orb_context = baekrin_mount_skill_renderer.build_skill_orb_context(
+				baekrin_mount_context,
 				float(context.get("special_gauge", 0.0)),
 				orb_drawer,
 				skill_orb_context
@@ -268,7 +283,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	RetainedHud.dispatch(canvas, 79, Callable(self, "_finish_orb_fx"), [boost_fx_host, orb_liquid_fx_host], [], true)
 	_perf_end(perf_logger, "stage1.pillar_ui.boost_end", sample_start)
 
-	if commando_firearm_selector_renderer != null and not horn_strawberry_hud_active and not odins_eye_hud_active:
+	if commando_firearm_selector_renderer != null and not horn_strawberry_hud_active and not odins_eye_hud_active and not baekrin_mount_hud_active:
 		sample_start = _perf_begin(perf_logger)
 		var firearm_rainbow_fx_host: Node = _get_or_create_firearm_rainbow_fx_host(canvas)
 		if firearm_rainbow_fx_host != null and firearm_rainbow_fx_host.has_method("begin_frame"):
@@ -851,6 +866,14 @@ func _is_odins_eye_skill_hud_active(odins_renderer: Object, odins_context: Dicti
 	return bool(odins_context.get("transformed", false))
 
 
+func _is_baekrin_mount_skill_hud_active(mount_renderer: Object, mount_context: Dictionary) -> bool:
+	if mount_renderer == null:
+		return false
+	if mount_renderer.has_method("is_active"):
+		return bool(mount_renderer.is_active(mount_context))
+	return bool(mount_context.get("mounted", false))
+
+
 func _build_status_context(context: Dictionary) -> Dictionary:
 	var lod_scale: float = _get_hud_lod_scale(context)
 	if lod_scale >= 0.99:
@@ -900,6 +923,10 @@ func _get_or_create_fx_host(canvas: CanvasItem, host_name: String, script: Scrip
 	var host: Node = script.new()
 	host.name = host_name
 	canvas.set_meta(host_name, weakref(host))
+	if host is PillarOrbLiquidFxHost and host.has_method("attach_to_hud_canvas"):
+		# Keep canvas-local pending lookup while the liquid host owns its attachment.
+		host.call("attach_to_hud_canvas", canvas)
+		return host
 	_attach_fx_host.call_deferred(weakref(canvas), host)
 	return host
 
