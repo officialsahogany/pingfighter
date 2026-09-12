@@ -1,0 +1,25 @@
+﻿{
+    "label":  "C_focused",
+    "gate":  "Smoke",
+    "wrapper_exit":  1,
+    "head":  "4b66a29a5e60873c2a1c91660989e402f968c73c",
+    "tests":  [
+                  "res://tests/mugong_card_terms_tuning_smoke.gd",
+                  "res://tests/runtime_perk_overflow_description_smoke.gd",
+                  "res://tests/runtime_perk_progression_equivalence_smoke.gd",
+                  "res://tests/gold_digger_port_smoke.gd",
+                  "res://tests/perk_conversion_catalog_smoke.gd",
+                  "res://tests/perk_polish_amplify_smoke.gd",
+                  "res://tests/remaining_mugong_collection_rebrand_smoke.gd",
+                  "res://tests/viper_jetpack_tutorial_hint_smoke.gd",
+                  "res://tests/viper_marshal_kick_jetpack_landing_smoke.gd",
+                  "res://tests/mobile_touch_accept_channel_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\C_focused_50820_20260912031418721.transcript.log",
+    "utc":  "2026-09-12T03:16:25.8811485Z"
+}

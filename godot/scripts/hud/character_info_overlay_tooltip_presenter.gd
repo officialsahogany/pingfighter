@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RuntimePerkTooltipCopy := preload("res://scripts/hud/runtime_perk_tooltip_copy.gd")
+
 const CharacterInfoOverlayTextureDrawer := preload("res://scripts/hud/character_info_overlay_texture_drawer.gd")
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
 
@@ -107,6 +109,11 @@ static func draw_tooltip(
 	var fixed_height: float = 38.0 + float(title_lines.size() + subtitle_lines.size()) * line_height
 	var body_line_limit: int = max(1, int(floor((max_tooltip_height - fixed_height) / line_height)))
 	var body_lines: Array = _call_array(wrap_text_callable, [font, body, 13, text_width, body_line_limit])
+	var fine_print := str(data.get("fine_print", ""))
+	var fine_lines: Array = _call_array(wrap_text_callable, [font, fine_print, 13, text_width, fine_print.length() + 1])
+	var copy_rows := RuntimePerkTooltipCopy.append_fine_print(body_lines, fine_lines, body_line_limit)
+	body_lines = copy_rows.get("lines", []) as Array
+	data["_mugong_copy_rows"] = copy_rows
 	var breakdown_block_h: float = (6.0 + float(breakdown_rows.size()) * breakdown_line_height) if not breakdown_rows.is_empty() else 0.0
 	var height: float = fixed_height + float(body_lines.size()) * line_height + breakdown_block_h
 	var anchor_rect: Rect2 = CharacterInfoOverlayValueUtils.tooltip_anchor_rect(data, mouse_pos)
@@ -130,9 +137,13 @@ static func draw_tooltip(
 		for line in subtitle_lines:
 			draw_text_callable.call(canvas, font, str(line), text_x, y, 12, subtitle_color)
 			y += line_height
+	var drawn_body_rows := 0
 	for line in body_lines:
 		draw_text_callable.call(canvas, font, str(line), text_x, y, 13, text_soft)
 		y += line_height
+		drawn_body_rows += 1
+	copy_rows["drawn_line_count"] = drawn_body_rows
+	assert(drawn_body_rows == int(copy_rows.get("appended_line_count", -1)))
 	if not breakdown_rows.is_empty():
 		y += 6.0
 		var breakdown_color := Color(text_soft.r, text_soft.g, text_soft.b, text_soft.a * 0.88)
@@ -413,6 +424,11 @@ static func draw_dual_item_tooltip(
 	if is_fusion or tooltip_kind == "mystic_dice":
 		entry_line_limit = 24 if is_fusion else 14
 	var body_lines: Array = _call_array(wrap_text_callable, [font, body, 13, desc_width - 28.0, 8])
+	var fine_print := str(data.get("fine_print", ""))
+	var fine_lines: Array = _call_array(wrap_text_callable, [font, fine_print, 13, desc_width - 28.0, fine_print.length() + 1])
+	var copy_rows := RuntimePerkTooltipCopy.append_fine_print(body_lines, fine_lines, 8)
+	body_lines = copy_rows.get("lines", []) as Array
+	data["_mugong_copy_rows"] = copy_rows
 	var roll_lines: Array = _call_array(build_entry_lines_callable, [font, roll_entries, 13, roll_width - 24.0, entry_line_limit])
 	var title_color: Color = CharacterInfoOverlayValueUtils.get_color(data.get("title_color", Color.WHITE))
 	var line_height := 20.0
@@ -442,9 +458,13 @@ static func draw_dual_item_tooltip(
 		var subtitle_color: Color = _call_color(tooltip_subtitle_color_callable, color)
 		draw_text_callable.call(canvas, font, subtitle, desc_text_x, desc_y, 12, subtitle_color)
 		desc_y += line_height
+	var drawn_body_rows := 0
 	for line in body_lines:
 		draw_text_callable.call(canvas, font, str(line), desc_text_x, desc_y, 13, text_soft)
 		desc_y += line_height
+		drawn_body_rows += 1
+	copy_rows["drawn_line_count"] = drawn_body_rows
+	assert(drawn_body_rows == int(copy_rows.get("appended_line_count", -1)))
 
 	CharacterInfoOverlayTextureDrawer.draw_panel(canvas, roll_rect, roll_panel_fill, roll_border, 2.0)
 	var roll_text_x: float = pos_x + desc_width + gap + 12.0

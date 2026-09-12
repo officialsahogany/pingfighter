@@ -8,8 +8,8 @@ const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_re
 const ICON_SIZE := Vector2i(256, 256)
 const EXPECTED := {
 	"ko": {
-		"common_bulk_up": ["철산공", "철산공으로 몸의 기세를 넓혀 몸집 크기가 증가합니다."],
-		"common_swiftness": ["유운보", "유운보의 가벼운 보법으로 이동 속도가 증가합니다."],
+		"common_bulk_up": ["철산공", "몸집이 커져 공을 받아내기 쉬워집니다."],
+		"common_swiftness": ["유운보", "이동 속도가 빨라집니다."],
 	},
 	"en": {
 		"common_bulk_up": ["Iron Mountain Art", "Iron Mountain training increases body size."],
@@ -49,6 +49,7 @@ var _failed := false
 
 
 func _init() -> void:
+	_verify_replaced_copy()
 	_test_names_and_localization()
 	_test_compatibility_ids_and_values()
 	_test_icon_contract()
@@ -113,6 +114,22 @@ func _test_icon_contract() -> void:
 			var manifest: Dictionary = parsed
 			_expect(str(manifest.get("perk_id", "")) == perk_id, "%s manifest should preserve its compatibility id" % perk_id)
 			_expect(str(manifest.get("runtime_path", "")) == icon_path, "%s manifest should record its production path" % perk_id)
+
+
+
+
+func _verify_replaced_copy() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var replaced := {
+		"common_swiftness": ["유운보의 가벼운 보법으로 이동 속도가 증가합니다.", "이동 속도가 빨라집니다."],
+		"common_bulk_up": ["철산공으로 몸의 기세를 넓혀 몸집 크기가 증가합니다.", "몸집이 커져 공을 받아내기 쉬워집니다."],
+	}
+	for perk_id: String in replaced:
+		var detail := str(catalog.get_perk_data(perk_id).get("detail", ""))
+		_expect(detail != str(replaced[perk_id][0]), "%s must remove the old Korean detail" % perk_id)
+		_expect(detail == str(replaced[perk_id][1]), "%s must expose the approved Korean detail" % perk_id)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _expect(condition: bool, message: String) -> void:

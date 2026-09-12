@@ -1,5 +1,34 @@
 # Godot Port Architecture
 
+## Mugong terminology and contact gold (MC-C, 2026-09-12 candidate)
+
+The existing progression lane owns contact-gold tuning, and the existing route
+award owner consumes the effective runtime query. Catalog authored rows and
+overflow templates share the new terminology. In this baseline, localized
+rows fall back to language_settings_data.gd summaries; the six gold summaries
+retain their wording with the approved numeric values. No clause translator
+module is present in this candidate base.
+
+## Mugong card hover (MC-B, 2026-09-12 candidate)
+
+Start and reward Mugong cards route to the existing status tooltip drawer.
+Its card layout lists authored ranks and offered overflow ranks, highlights
+the offered rank, and keeps non-scaling cards left-only. Chosik and Mugong
+share tower_card_tooltip_layout.gd for S5 placement and live-viewport priority.
+The production draw and excluded routes are sealed at 2020x1246 by
+tower_card_mugong_tooltip_smoke.gd; Chosik retains its existing renderer.
+
+## Mugong card copy (MC-A, 2026-09-12 candidate)
+
+The catalog owns the approved Korean detail and optional fine_print. The card
+description cache consumes detail only. Character-info caches preserve both
+fields separately until the tooltip presenter knows its actual row budget.
+runtime_perk_tooltip_copy.gd appends a blank row and all fine_print rows only
+when the complete block fits; both tooltip drawers expose actual appended and
+drawn row counts. Non-Korean localization removes fine_print.
+The contract is sealed by mugong_card_copy_style_smoke.gd and
+mugong_card_fine_print_smoke.gd.
+
 ## Ember node modal top bar (2026-09-12 candidate)
 
 `ember_run_hud_projection.gd` is a prewarmed display adapter for the active

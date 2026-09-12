@@ -9,10 +9,10 @@ const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_re
 const ICON_SIZE := Vector2i(256, 256)
 const EXPECTED := {
 	"ko": {
-		"common_expansion": ["광맥결", "광맥결로 기맥을 넓혀 이번 런의 무공 최대 슬롯을 1칸씩 늘립니다. 자신은 무공 슬롯을 차지하지 않으며, 직접 투자한 레벨만 적용됩니다. 초월자의 왕관·현문차력·점화 등 유효 레벨 보너스로는 슬롯이 늘지 않습니다."],
-		"perk_boost_charge": ["축기결", "축기결이 발동하면 다음 활주 횟수 소모를 1회 무효화하고, 재충전 중인 활주 1회의 남은 시간을 90% 줄입니다."],
-		"perk_laurel_shield": ["오엽호신", "공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다."],
-		"common_training": ["조식심법", "호흡과 기운을 고르게 하여 모든 초식을 더 빠르게 다시 펼칩니다. 모든 효과 적용 후 최종 쿨타임은 기본값의 5% 미만으로 내려가지 않습니다. (최대 95% 감소)"],
+		"common_expansion": ["광맥결", "이번 런의 무공 슬롯이 1칸 늘어납니다. 이 무공은 슬롯을 차지하지 않습니다."],
+		"perk_boost_charge": ["축기결", "가끔 발동해 다음 활주가 횟수를 쓰지 않고, 재충전 중이던 활주 1회도 거의 바로 찹니다."],
+		"perk_laurel_shield": ["오엽호신", "벽사 잎이 몸 주위를 돌며 공을 대신 막아 줍니다."],
+		"common_training": ["조식심법", "모든 초식을 더 자주 쓸 수 있습니다."],
 	},
 	"en": {
 		"common_expansion": ["Meridian-Widening Art", "Meridian-Widening Art increases maximum Mugong slots by 1 per level. Only directly invested levels count; effective-level bonuses do not add slots."],
@@ -78,6 +78,7 @@ var _failed := false
 
 func _init() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
+	_verify_replaced_copy()
 	_test_names_and_localization()
 	_test_materialized_roll_label()
 	_test_compatibility_ids_and_values()
@@ -160,6 +161,24 @@ func _test_icon_contract() -> void:
 			var manifest: Dictionary = parsed
 			_expect(str(manifest.get("perk_id", "")) == perk_id, "%s manifest should preserve its compatibility id" % perk_id)
 			_expect(str(manifest.get("runtime_path", "")) == icon_path, "%s manifest should record its production path" % perk_id)
+
+
+
+
+func _verify_replaced_copy() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var replaced := {
+		"common_expansion": ["광맥결로 기맥을 넓혀 이번 런의 무공 최대 슬롯을 1칸씩 늘립니다. 자신은 무공 슬롯을 차지하지 않으며, 직접 투자한 레벨만 적용됩니다. 초월자의 왕관·현문차력·점화 등 유효 레벨 보너스로는 슬롯이 늘지 않습니다.", "이번 런의 무공 슬롯이 1칸 늘어납니다. 이 무공은 슬롯을 차지하지 않습니다."],
+		"perk_boost_charge": ["축기결이 발동하면 다음 활주 횟수 소모를 1회 무효화하고, 재충전 중인 활주 1회의 남은 시간을 90% 줄입니다.", "가끔 발동해 다음 활주가 횟수를 쓰지 않고, 재충전 중이던 활주 1회도 거의 바로 찹니다."],
+		"perk_laurel_shield": ["공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다.", "벽사 잎이 몸 주위를 돌며 공을 대신 막아 줍니다."],
+		"common_training": ["호흡과 기운을 고르게 하여 모든 초식을 더 빠르게 다시 펼칩니다. 모든 효과 적용 후 최종 쿨타임은 기본값의 5% 미만으로 내려가지 않습니다. (최대 95% 감소)", "모든 초식을 더 자주 쓸 수 있습니다."],
+	}
+	for perk_id: String in replaced:
+		var detail := str(catalog.get_perk_data(perk_id).get("detail", ""))
+		_expect(detail != str(replaced[perk_id][0]), "%s must remove the old Korean detail" % perk_id)
+		_expect(detail == str(replaced[perk_id][1]), "%s must expose the approved Korean detail" % perk_id)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _expect(condition: bool, message: String) -> void:

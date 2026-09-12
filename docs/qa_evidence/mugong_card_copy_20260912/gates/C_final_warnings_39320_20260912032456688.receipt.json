@@ -1,0 +1,24 @@
+﻿{
+    "label":  "C_final_warnings",
+    "gate":  "Warning",
+    "wrapper_exit":  0,
+    "head":  "4b66a29a5e60873c2a1c91660989e402f968c73c",
+    "tests":  [
+
+              ],
+    "paths":  [
+                  "res://scripts/characters/runtime_perk_catalog.gd",
+                  "res://scripts/characters/runtime_perk_overflow_descriptions.gd",
+                  "res://scripts/characters/runtime_perk_progression.gd",
+                  "res://scripts/core/language_settings_data.gd",
+                  "res://tests/runtime_perk_progression_equivalence_smoke.gd",
+                  "res://tests/runtime_perk_overflow_description_smoke.gd",
+                  "res://tests/perk_polish_amplify_smoke.gd",
+                  "res://tests/mugong_card_terms_tuning_smoke.gd",
+                  "res://tools/mugong_card_copy_visual_qa.gd"
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\C_final_warnings_39320_20260912032456688.transcript.log",
+    "utc":  "2026-09-12T03:25:51.0968348Z"
+}

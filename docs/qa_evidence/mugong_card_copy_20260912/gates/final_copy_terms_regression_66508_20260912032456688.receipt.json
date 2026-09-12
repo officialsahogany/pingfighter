@@ -1,0 +1,27 @@
+﻿{
+    "label":  "final_copy_terms_regression",
+    "gate":  "Smoke",
+    "wrapper_exit":  0,
+    "head":  "4b66a29a5e60873c2a1c91660989e402f968c73c",
+    "tests":  [
+                  "res://tests/mugong_card_terms_tuning_smoke.gd",
+                  "res://tests/mugong_card_copy_style_smoke.gd",
+                  "res://tests/mugong_card_fine_print_smoke.gd",
+                  "res://tests/tower_card_mugong_tooltip_smoke.gd",
+                  "res://tests/common_mugong_cheolsan_yuun_rebrand_smoke.gd",
+                  "res://tests/common_mugong_dash_rebrand_smoke.gd",
+                  "res://tests/common_mugong_item_rebrand_smoke.gd",
+                  "res://tests/common_mugong_foundation_rebrand_smoke.gd",
+                  "res://tests/perk_fusion_source_cards_tooltip_smoke.gd",
+                  "res://tests/runtime_perk_choice_stats_band_smoke.gd",
+                  "res://tests/runtime_perk_overflow_description_smoke.gd",
+                  "res://tests/perk_conversion_catalog_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\final_copy_terms_regression_66508_20260912032456688.transcript.log",
+    "utc":  "2026-09-12T03:27:01.6292550Z"
+}

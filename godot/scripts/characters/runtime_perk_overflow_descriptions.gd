@@ -41,7 +41,7 @@ const LINEAR_PATTERNS := {
 	"dash_module_control": {"prefix": "활주 후딜 ", "per_level": 18, "suffix": "% 감소"},
 	"dash_jump": {"prefix": "활주 거리 ", "per_level": 7, "suffix": "% 증가"},
 	"dash_amplification": {"prefix": "최대 활주 횟수 +", "per_level": 1, "suffix": ""},
-	"dash_spirit": {"prefix": "활주시 ", "lane": "laser_chance", "scale": 100.0, "suffix": "% 확률로 레이저 잔상"},
+	"dash_spirit": {"prefix": "활주시 ", "lane": "laser_chance", "scale": 100.0, "suffix": "% 확률로 운기장막"},
 	"item_luck": {"prefix": "아이템 스폰 시간 ", "lane": "spawn_wait_reduction", "scale": 100.0, "suffix": "% 단축"},
 	"item_cooldown_mastery": {"prefix": "액티브 아이템 쿨타임 ", "per_level": 13, "suffix": "% 감소"},
 	"item_gauge_mastery": {"prefix": "액티브 사용시 기력 +", "lane": "gauge_gain", "scale": 1.0, "suffix": ""},
@@ -120,7 +120,7 @@ const CONVERTED_TEMPLATES := {
 		"keys": ["aipill_gauge_reduction", "aipill_ball_speed_bonus_pct", "aipill_spawn_bonus_pct"],
 	},
 	"commando_arm": {
-		"format": "투척 속도 +%s%%, 폭발 +%s%%, 연막 +%s%%, 준비 %s%% 감소",
+		"format": "투척 속도 +%s%%, 폭발 범위 +%s%%, 연막 +%s%%, 준비 %s%% 감소",
 		"keys": ["throw_speed_pct", "explosion_range_pct", "smoke_duration_pct", "prep_reduction_pct"],
 	},
 	"rainbow_fur_glove": {
@@ -499,7 +499,7 @@ static func _pistol_enhance_text(level: int) -> String:
 # gauge gain (L-2)*10% from Lv.3 uncapped.
 static func _jetpack_enhance_text(level: int) -> String:
 	var max_gauge := _round_display_int(RuntimePerkProgression.get_value("jetpack_enhance", "max_gauge_bonus", level) * 100.0)
-	var text: String = "제트팩 최대 게이지 +%d%%" % max_gauge
+	var text: String = "능공허도 최대 게이지 +%d%%" % max_gauge
 	var airborne_start := RuntimePerkProgression.get_milestone_level("jetpack_enhance", "airborne_gauge_gain_bonus", "starts")
 	if level >= airborne_start:
 		var airborne := _round_display_int(RuntimePerkProgression.get_value("jetpack_enhance", "airborne_gauge_gain_bonus", level) * 100.0)

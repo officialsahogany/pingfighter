@@ -8,6 +8,7 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	_verify_replaced_copy()
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	var catalog := RuntimePerkCatalog.new()
 	var fusion_entry := _fusion_entry_fixture()
@@ -28,7 +29,7 @@ func _init() -> void:
 			"common_bulk_up",
 			"무공 A",
 			"철산공",
-			"철산공으로 몸의 기세를 넓혀 몸집 크기가 증가합니다.",
+			"몸집이 커져 공을 받아내기 쉬워집니다.",
 			"몸집 크기 30% 증가"
 		)
 		_verify_source_card(
@@ -36,7 +37,7 @@ func _init() -> void:
 			"dash_lightweight",
 			"무공 B",
 			"회기보",
-			"회기보로 흩어진 기운을 거두어 소모한 활주 횟수를 더 빠르게 회복합니다.",
+			"활주 횟수가 더 빨리 다시 찹니다.",
 			"활주 재충전 60% 감소"
 		)
 		var source_a_rows: Array = (sections[0] as Dictionary).get("rows", []) as Array
@@ -226,6 +227,22 @@ func _fusion_entry_fixture() -> Dictionary:
 			"byproduct_payloads": {},
 		},
 	}
+
+
+
+
+func _verify_replaced_copy() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var replaced := {
+		"dash_lightweight": ["회기보로 흩어진 기운을 거두어 소모한 활주 횟수를 더 빠르게 회복합니다.", "활주 횟수가 더 빨리 다시 찹니다."],
+		"common_bulk_up": ["철산공으로 몸의 기세를 넓혀 몸집 크기가 증가합니다.", "몸집이 커져 공을 받아내기 쉬워집니다."],
+	}
+	for perk_id: String in replaced:
+		var detail := str(catalog.get_perk_data(perk_id).get("detail", ""))
+		_expect(detail != str(replaced[perk_id][0]), "%s must remove the old Korean detail" % perk_id)
+		_expect(detail == str(replaced[perk_id][1]), "%s must expose the approved Korean detail" % perk_id)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _expect(condition: bool, message: String) -> void:

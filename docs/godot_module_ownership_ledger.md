@@ -1,5 +1,33 @@
 # Godot Module Ownership Ledger
 
+## MC-C terminology and tuning (2026-09-12 candidate)
+
+- runtime_perk_progression.gd retains contact-gold lane ownership; no reward,
+  save-key, item-roll, or Stage 6 laser owner moved.
+- Authored catalog rows, runtime_perk_overflow_descriptions.gd, and the six
+  existing gold summaries stay in lockstep with the approved lane.
+- mugong_card_terms_tuning_smoke.gd exercises the real route award owner,
+  unowned/zero/unrelated-currency legs, an old-value copy, and seven locales.
+
+## MC-B card tooltip placement (2026-09-12 candidate)
+
+- tower_card_tooltip_layout.gd owns the existing S5 placement calculation,
+  extracted from smasher_skill_orb_tooltip_renderer.gd without changing order.
+- runtime_perk_overlay_renderer.gd routes eligible card hovers into its existing
+  status tooltip drawer and owns the full rank list and offered-rank emphasis.
+- tower_card_mugong_tooltip_smoke.gd verifies live viewport, actual body drawing,
+  complete rank wrapping, card non-overlap, and excluded card states.
+
+## MC-A Mugong tooltip copy (2026-09-12 candidate)
+
+- runtime_perk_catalog.gd owns approved detail/fine_print; language_settings.gd
+  removes the Korean-only optional field for other locales.
+- runtime_perk_tooltip_copy.gd owns cache packing and atomic row admission.
+  runtime_perk_overlay_renderer.gd and character_info_overlay_tooltip_presenter.gd
+  retain drawing and final row-budget ownership; character_info_overlay_perk_presenter.gd
+  carries the optional field through its existing cache.
+- Production seals: mugong_card_copy_style_smoke.gd, mugong_card_fine_print_smoke.gd.
+
 ## Tower settlement dashboard (2026-09-12 candidate)
 
 - `tower_ascent_run_stats.gd`: flow-owned hit/use counters and optional typed

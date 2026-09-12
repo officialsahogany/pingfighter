@@ -228,7 +228,7 @@ static var PROGRESSIONS: Dictionary = {
 	}),
 	"gold_digger": _converted({
 		"gold_bonus_pct": _converted_lane([14.0, 32.0, 55.0], 10.0),
-		"route_contact_gold_bonus_pct": _converted_lane([15.0, 30.0, 45.0], 15.0),
+		"route_contact_gold_bonus_pct": _converted_lane([40.0, 80.0, 150.0], 70.0),
 	}),
 	"lucky_coin": _converted({"double_spawn_pct": _converted_lane([4.0, 10.0, 17.0], 3.5, 100.0)}),
 	"shrapnel_armor": _converted({

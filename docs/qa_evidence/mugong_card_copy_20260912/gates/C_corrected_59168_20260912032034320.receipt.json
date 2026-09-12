@@ -1,0 +1,16 @@
+﻿{
+    "label":  "C_corrected",
+    "gate":  "Smoke",
+    "wrapper_exit":  0,
+    "head":  "4b66a29a5e60873c2a1c91660989e402f968c73c",
+    "tests":  [
+                  "res://tests/mugong_card_terms_tuning_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\C_corrected_59168_20260912032034320.transcript.log",
+    "utc":  "2026-09-12T03:21:27.3106304Z"
+}

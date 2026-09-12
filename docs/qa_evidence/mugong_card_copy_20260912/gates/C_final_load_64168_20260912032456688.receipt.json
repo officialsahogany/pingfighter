@@ -1,0 +1,16 @@
+﻿{
+    "label":  "C_final_load",
+    "gate":  "Load",
+    "wrapper_exit":  0,
+    "head":  "4b66a29a5e60873c2a1c91660989e402f968c73c",
+    "tests":  [
+
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\C_final_load_64168_20260912032456688.transcript.log",
+    "utc":  "2026-09-12T03:26:38.3979938Z"
+}

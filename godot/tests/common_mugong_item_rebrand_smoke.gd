@@ -20,13 +20,13 @@ const EXPECTED_NAMES := {
 	"ru": ["Искусство Притяжения Сокровищ", "Искусство Круговорота", "Внутреннее Искусство Духа Сосуда", "Искусство Продления Эффекта", "Искусство Освящающего Света", "Искусство Возвращения Сокровищ", "Карта Небесной Тайны"],
 }
 const EXPECTED_KO_DETAILS := [
-	"인보결로 필드 아이템 스폰 시간을 단축합니다.",
-	"순환결로 액티브 아이템의 기운을 빠르게 되돌려 사용 간격을 줄입니다. 모든 효과 적용 후 최종 쿨타임은 기본값의 5% 미만으로 내려가지 않습니다. (최대 95% 감소)",
-	"기령심법으로 액티브 아이템을 쓸 때 기물의 영기를 받아 기력을 얻습니다.",
-	"연효결로 지속시간형 액티브 아이템의 효력을 더 오래 이어갑니다.",
-	"개광결로 모든 일반 성장형 무공의 증폭 가능한 수치 효과를 독립적으로 강화합니다. 횟수·슬롯·해금·활성 여부 같은 구조값은 그대로 유지됩니다.",
-	"환보결로 사용한 아이템을 확률적으로 되돌려 보존합니다. 자체 회수되는 부메랑은 제외됩니다.",
-	"천기보도가 승리 보상 픽에 절세무공 카드가 등장할 확률을 레벨당 150% 높입니다.",
+	"필드 아이템이 더 자주 나타납니다.",
+	"액티브 아이템을 더 자주 쓸 수 있습니다.",
+	"액티브 아이템을 쓸 때마다 기력을 얻습니다. 기물에 깃든 영기를 받아들이는 심법입니다.",
+	"지속시간이 있는 액티브 아이템의 효과가 더 오래 갑니다.",
+	"보유한 일반 무공의 수치 효과가 모두 강해집니다. 횟수나 슬롯처럼 개수로 정해진 값은 그대로입니다.",
+	"액티브 아이템을 써도 가끔 사라지지 않고 남습니다.",
+	"승리 보상에 절세무공 카드가 훨씬 자주 나옵니다. 무공 합일의 무혼 비용도 줄어듭니다.",
 ]
 const ICON_PATHS := {
 	"item_luck": "res://assets/sprites/perks/item_luck_perk_icon.png",
@@ -46,6 +46,7 @@ var _failed := false
 
 
 func _init() -> void:
+	_verify_replaced_copy()
 	_test_names_and_localization()
 	_test_compatibility_ids_and_values()
 	_test_icon_contract()
@@ -89,11 +90,11 @@ func _test_compatibility_ids_and_values() -> void:
 	var contracts := {
 		"item_luck": [3, 1, "아이템 스폰 시간 10% 단축", 3, "아이템 스폰 시간 30% 단축"],
 		"item_cooldown_mastery": [5, 1, "액티브 아이템 쿨타임 13% 감소", 5, "액티브 아이템 쿨타임 65% 감소"],
-		"item_gauge_mastery": [5, 1, "액티브 사용시 기력 +15", 5, "액티브 사용시 기력 +75"],
-		"item_caffeine": [5, 1, "타이머형 아이템 지속 30% 증가", 5, "타이머형 아이템 지속 150% 증가"],
-		"item_polish": [5, 1, "모든 일반 성장형 무공의 수치 능력치 5% 증폭", 5, "모든 일반 성장형 무공의 수치 능력치 25% 증폭"],
-		"item_recycle": [5, 1, "아이템 유지 확률 7%", 5, "아이템 유지 확률 35%"],
-		"downtown_treasure_map": [5, 1, "승리 보상 픽 절세무공 등장 확률 +150%", 5, "승리 보상 픽 절세무공 등장 확률 +750%"],
+		"item_gauge_mastery": [3, 1, "액티브 사용시 기력 +19", 3, "액티브 사용시 기력 +75"],
+		"item_caffeine": [3, 1, "타이머형 아이템 지속 38% 증가", 3, "타이머형 아이템 지속 150% 증가"],
+		"item_polish": [3, 1, "모든 일반 성장형 무공의 수치 능력치 6% 증폭", 3, "모든 일반 성장형 무공의 수치 능력치 25% 증폭"],
+		"item_recycle": [3, 1, "아이템 유지 확률 9%", 3, "아이템 유지 확률 35%"],
+		"downtown_treasure_map": [3, 1, "승리 보상 픽 절세무공 등장 확률 +188%, 무공 합일 무혼 비용 -1", 3, "승리 보상 픽 절세무공 등장 확률 +750%, 무공 합일 무혼 비용 없음"],
 	}
 	for perk_id: String in contracts.keys():
 		var data: Dictionary = RuntimePerkCatalog.COMMON_PERKS.get(perk_id, {})
@@ -145,6 +146,27 @@ func _summary_map_for_locale(locale: String) -> Dictionary:
 		"pt-BR": return LanguageSettingsData.PERK_SUMMARY_PT_BR
 		"ru": return LanguageSettingsData.PERK_SUMMARY_RU
 	return {}
+
+
+
+
+func _verify_replaced_copy() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var replaced := {
+		"item_luck": ["인보결로 필드 아이템 스폰 시간을 단축합니다.", "필드 아이템이 더 자주 나타납니다."],
+		"item_cooldown_mastery": ["순환결로 액티브 아이템의 기운을 빠르게 되돌려 사용 간격을 줄입니다. 모든 효과 적용 후 최종 쿨타임은 기본값의 5% 미만으로 내려가지 않습니다. (최대 95% 감소)", "액티브 아이템을 더 자주 쓸 수 있습니다."],
+		"item_gauge_mastery": ["기령심법으로 액티브 아이템을 쓸 때 기물의 영기를 받아 기력을 얻습니다.", "액티브 아이템을 쓸 때마다 기력을 얻습니다. 기물에 깃든 영기를 받아들이는 심법입니다."],
+		"item_caffeine": ["연효결로 지속시간형 액티브 아이템의 효력을 더 오래 이어갑니다.", "지속시간이 있는 액티브 아이템의 효과가 더 오래 갑니다."],
+		"item_polish": ["개광결로 모든 일반 성장형 무공의 증폭 가능한 수치 효과를 독립적으로 강화합니다. 횟수·슬롯·해금·활성 여부 같은 구조값은 그대로 유지됩니다.", "보유한 일반 무공의 수치 효과가 모두 강해집니다. 횟수나 슬롯처럼 개수로 정해진 값은 그대로입니다."],
+		"item_recycle": ["환보결로 사용한 아이템을 확률적으로 되돌려 보존합니다. 자체 회수되는 부메랑은 제외됩니다.", "액티브 아이템을 써도 가끔 사라지지 않고 남습니다."],
+		"downtown_treasure_map": ["천기보도가 승리 보상 픽에 절세무공 카드가 등장할 확률을 레벨당 150% 높입니다.", "승리 보상에 절세무공 카드가 훨씬 자주 나옵니다. 무공 합일의 무혼 비용도 줄어듭니다."],
+	}
+	for perk_id: String in replaced:
+		var detail := str(catalog.get_perk_data(perk_id).get("detail", ""))
+		_expect(detail != str(replaced[perk_id][0]), "%s must remove the old Korean detail" % perk_id)
+		_expect(detail == str(replaced[perk_id][1]), "%s must expose the approved Korean detail" % perk_id)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -1,5 +1,10 @@
 extends RefCounted
 
+const TowerCardTooltipLayout := preload("res://scripts/hud/tower_card_tooltip_layout.gd")
+var _last_tower_mugong_tooltip_state: Dictionary = {}
+
+const RuntimePerkTooltipCopy := preload("res://scripts/hud/runtime_perk_tooltip_copy.gd")
+
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 const Fb24RewardPanel := preload("res://scripts/ui/fb24_reward_panel_drawer.gd")
 var _fb24_reward_panel := Fb24RewardPanel.new()
@@ -40,7 +45,6 @@ const HwangyeokUnifiedButtonDrawer := preload(
 )
 const RuntimePerkTraditionalChrome := preload("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
-const MuhonCostGlyph := preload("res://scripts/hud/muhon_cost_glyph.gd")
 const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
@@ -930,6 +934,7 @@ func draw_tower_start_card(
 		)
 	_perf_end(perf_logger, "draw.tower_start_card.footer", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	_draw_hovered_tower_mugong_tooltip(canvas, view_model, view_size, mouse_pos)
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, mouse_pos)
 	_perf_end(perf_logger, "draw.tower_start_card.tooltip", sample_start)
 
@@ -1789,9 +1794,9 @@ func draw_tower_node_card(
 			"training_c01_cost_content_rect",
 			Rect2()
 		)
-		_draw_action_cost_centered_fitted(
+		_draw_text_centered_fitted(
 			canvas,
-			action,
+			str(action.get("cost_text", "")),
 			(
 				training_cost_content_rect.get_center() + content_offset
 				if training_c01_chrome and training_cost_content_rect.has_area()
@@ -1812,7 +1817,7 @@ func draw_tower_node_card(
 						+ content_offset.y
 				)
 			),
-			clampi(int(round(14.0 * compact_scale)), 11, 24),
+			clampi(int(round(10.0 * compact_scale)), 9, 18),
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
 			(
 				maxf(1.0, training_cost_content_rect.size.x - 2.0 * compact_scale)
@@ -2007,9 +2012,9 @@ func draw_tower_node_card(
 			clampi(int(round(9.0 * compact_scale)), 9, 16) if compact_card else 9
 		)
 	if hover_blend <= 0.0 and not compact_card:
-		_draw_action_cost_centered_fitted(
+		_draw_text_centered_fitted(
 			canvas,
-			action,
+			str(action.get("cost_text", "")),
 			Vector2(rect.get_center().x + content_offset.x, rect.end.y - 17.0 + content_offset.y),
 			12,
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
@@ -2165,9 +2170,9 @@ func _draw_tower_node_canonical_reward_card(
 			9
 		)
 	if hover_blend <= 0.0:
-		_draw_action_cost_centered_fitted(
+		_draw_text_centered_fitted(
 			canvas,
-			action,
+			str(action.get("cost_text", "")),
 			Vector2(
 				rect.get_center().x + content_offset.x,
 				rect.end.y - 16.0 + content_offset.y
@@ -2378,9 +2383,9 @@ func _draw_tower_node_hero_card(
 			10
 		)
 	if hover_blend <= 0.0:
-		_draw_action_cost_centered_fitted(
+		_draw_text_centered_fitted(
 			canvas,
-			action,
+			str(action.get("cost_text", "")),
 			Vector2(rect.get_center().x + content_offset.x, rect.end.y - 18.0 + content_offset.y),
 			13,
 			Color(0.23, 0.30, 0.36) if enabled else Color(0.35, 0.30, 0.26),
@@ -2804,38 +2809,19 @@ func draw_tower_reward_pick(
 			_choice_visual_blend(index),
 			index
 		)
-		var strip := Rect2(rect.position + Vector2(0.0, rect.size.y + 3.0), Vector2(rect.size.x, 28.0))
+		var strip := Rect2(rect.position + Vector2(0.0, rect.size.y + 3.0), Vector2(rect.size.x, 24.0))
 		var enabled := bool(choice.get("reward_pick_enabled", true))
 		canvas.draw_rect(strip, Color(0.07, 0.055, 0.04, 0.92 * alpha), true)
 		canvas.draw_rect(strip, Color(0.74, 0.55, 0.25, 0.85 * alpha), false, 1.0)
-		var strip_color := (
-			Color(0.62, 0.62, 0.62, alpha)
-			if spent or not enabled
-			else Color(0.96, 0.84, 0.52, alpha)
+		canvas.draw_string(
+			font,
+			strip.position + Vector2(0.0, 17.0),
+			str(view_model.get("spent_text", "")) if spent else str(choice.get("reward_pick_price_text", "")),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			strip.size.x,
+			13,
+			Color(0.62, 0.62, 0.62, alpha) if spent or not enabled else Color(0.96, 0.84, 0.52, alpha)
 		)
-		if not spent and choice.has("reward_pick_cost"):
-			# Card price reads "<amount> <soul orb>"; the localized
-			# `reward_pick_price_text` stays for receipts and tooltips.
-			MuhonCostGlyph.draw_aligned(
-				canvas,
-				font,
-				int(choice.get("reward_pick_cost", 0)),
-				strip.position + Vector2(0.0, 21.0),
-				strip.size.x,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				19,
-				strip_color
-			)
-		else:
-			canvas.draw_string(
-				font,
-				strip.position + Vector2(0.0, 20.0),
-				str(view_model.get("spent_text", "")) if spent else str(choice.get("reward_pick_price_text", "")),
-				HORIZONTAL_ALIGNMENT_CENTER,
-				strip.size.x,
-				16,
-				strip_color
-			)
 		if not enabled:
 			canvas.draw_rect(rect, Color(0.02, 0.02, 0.025, 0.28 * alpha), true)
 	MetaPerf.finish("renderer.cards", reward_part_start)
@@ -2954,6 +2940,7 @@ func draw_tower_reward_pick(
 		14,
 		Color(0.82, 0.80, 0.72, alpha)
 	)
+	_draw_hovered_tower_mugong_tooltip(canvas, view_model, view_size, board_mouse_pos)
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, board_mouse_pos)
 	if not inline_modal.is_empty():
 		_draw_tower_reward_inline_modal(
@@ -4774,6 +4761,122 @@ func _draw_tower_reward_mugong_swap_option(
 		rect.size.x - 24.0,
 		10
 	)
+
+
+func _perk_card_rank_entries(skill: Dictionary) -> Array:
+	var entries: Array = []
+	if not _is_scaling_perk_choice(skill) or not str(skill.get("rank_tag", "")).is_empty() or bool(skill.get("is_weapon_unlock", false)):
+		return entries
+	var offered := maxi(1, int(skill.get("next_level", skill.get("level", 1))))
+	var max_rank := maxi(int(skill.get("max_level", 1)), offered)
+	var descriptions := _get_dict(skill.get("descriptions", {}))
+	for rank in range(1, max_rank + 1):
+		var text := RuntimePerkOverflowDescriptions.resolve_stats_text(str(skill.get("id", "")), descriptions, rank)
+		entries.append({
+			"text": LanguageSettings.format_mugong_rank(skill, rank) + ": " + text,
+			"rank": rank,
+			"offered": rank == offered,
+			"color": Color(1.0, 0.84, 0.5) if rank == offered else Color(0.72, 0.86, 1.0),
+		})
+	return entries
+
+
+func _build_perk_status_tooltip_layout(
+	skill: Dictionary, anchor_rect: Rect2, view_size: Vector2,
+	runtime_state: Object = null, action_hint: String = "", card_context: Dictionary = {}
+) -> Dictionary:
+	var card_mode := not card_context.is_empty()
+	var detail := str(skill.get("detail", ""))
+	var stats := _perk_stats_for_level(skill, runtime_state)
+	var left_body := detail if not detail.is_empty() else stats
+	var level_text := str(skill.get("_level_text", ""))
+	if level_text.is_empty():
+		level_text = LanguageSettings.format_mugong_rank(skill, int(skill.get("level", 1)))
+	var stat_entries: Array = _perk_card_rank_entries(skill) if card_mode else _perk_status_tooltip_stat_entries(skill, runtime_state)
+	var pad := 12.0
+	var gap := 10.0
+	var line_h := 20.0
+	var left_w := minf(320.0 if card_mode else 300.0, view_size.x * 0.44)
+	var action_height := 30.0 if not action_hint.is_empty() else 0.0
+	var fixed_h := 20.0 + 22.0 + (19.0 if level_text != "" else 2.0) + 8.0 + action_height
+	var body_limit := maxi(1, int(floor((view_size.y - 20.0 - fixed_h) / line_h))) if card_mode else 6
+	var copy_rows := _perk_tooltip_body_rows(left_body, str(skill.get("fine_print", "")), left_w - pad * 2.0, body_limit)
+	var body_lines: Array = copy_rows.get("lines", []) as Array
+	var left_h := fixed_h + float(body_lines.size()) * line_h
+	var has_right := not stat_entries.is_empty()
+	var right_w := minf(520.0 if card_mode else 214.0, view_size.x - left_w - gap - 20.0)
+	var right_rows: Array = []
+	for entry_value in stat_entries:
+		var entry := _get_dict(entry_value)
+		var text := str(entry.get("text", ""))
+		var wrap_limit := text.length() + 1 if card_mode else 2
+		for wrapped in _wrap_text_px(text, 14, right_w - pad * 2.0, wrap_limit):
+			right_rows.append({
+				"text": str(wrapped),
+				"color": _get_color(entry.get("color", Color(0.72, 0.86, 1.0))),
+				"strikethrough": bool(entry.get("strikethrough", false)),
+				"rank": int(entry.get("rank", 0)),
+				"offered": bool(entry.get("offered", false)),
+			})
+	var right_h := 52.0 + float(right_rows.size()) * line_h
+	var total_size := Vector2(left_w + (gap + right_w if has_right else 0.0), maxf(left_h, right_h if has_right else 0.0))
+	var position := Vector2(anchor_rect.position.x - 6.0, anchor_rect.position.y - total_size.y - 12.0)
+	if card_mode:
+		position = TowerCardTooltipLayout.resolve_position(card_context, view_size, total_size.x, total_size.y, 1.0)
+	else:
+		if position.y < 8.0:
+			position.y = anchor_rect.end.y + 12.0
+		position.x = clampf(position.x, 8.0, maxf(8.0, view_size.x - total_size.x - 8.0))
+		position.y = clampf(position.y, 8.0, maxf(8.0, view_size.y - total_size.y - 8.0))
+	return {
+		"skill": skill, "anchor_rect": anchor_rect, "view_size": view_size,
+		"left_rect": Rect2(position, Vector2(left_w, left_h)),
+		"right_rect": Rect2(position + Vector2(left_w + gap, 0.0), Vector2(right_w, right_h)) if has_right else Rect2(),
+		"tooltip_rect": Rect2(position, total_size), "copy_rows": copy_rows,
+		"body_lines": body_lines, "right_rows": right_rows, "rank_entries": stat_entries,
+		"rank_row_count": stat_entries.size() if card_mode else 0,
+	}
+
+
+func build_tower_mugong_tooltip_state(
+	canvas: CanvasItem, view_model: Dictionary, fallback_view_size: Vector2, mouse_pos: Vector2
+) -> Dictionary:
+	if canvas == null:
+		return {}
+	var view_size := TowerCardTooltipLayout.resolve_view_size(canvas, fallback_view_size)
+	var choices := _get_array(view_model.get("choices", []))
+	var rects := _get_array(view_model.get("card_rects", []))
+	for index in range(mini(choices.size(), rects.size())):
+		if not (choices[index] is Dictionary) or not (rects[index] is Rect2):
+			continue
+		var choice := _get_dict(choices[index])
+		var anchor := _get_rect2(rects[index])
+		if not anchor.has_point(mouse_pos):
+			continue
+		var kind := str(choice.get("start_card_kind", choice.get("reward_pick_kind", "")))
+		if kind not in ["mugong", "supreme"]:
+			return {}
+		if str(choice.get("tree", "")) == "fusion" or bool(choice.get("is_instant", false)) or bool(choice.get("is_gold_conversion", false)) or bool(choice.get("is_skill_manual", false)):
+			return {}
+		if bool(choice.get("reward_pick_spent", false)) or bool(choice.get("reward_pick_absorbing", false)) or bool(choice.get("start_card_absorbing", false)):
+			return {}
+		var skill := choice.duplicate(true)
+		skill["level"] = maxi(1, int(skill.get("next_level", skill.get("level", 1))))
+		return _build_perk_status_tooltip_layout(skill, anchor, view_size, null, "", {
+			"card_tooltip_anchor_rect": anchor,
+			"card_tooltip_avoid_rects": rects,
+		})
+	return {}
+
+
+func _draw_hovered_tower_mugong_tooltip(
+	canvas: CanvasItem, view_model: Dictionary, view_size: Vector2, mouse_pos: Vector2
+) -> void:
+	_last_tower_mugong_tooltip_state = build_tower_mugong_tooltip_state(canvas, view_model, view_size, mouse_pos)
+	if _last_tower_mugong_tooltip_state.is_empty():
+		return
+	var state := _last_tower_mugong_tooltip_state
+	_draw_perk_status_tooltip(canvas, _get_dict(state["skill"]), state["anchor_rect"], state["view_size"], null, null, "", state)
 
 
 func _draw_hovered_tower_chosik_tooltip(
@@ -7932,6 +8035,17 @@ func _perk_status_tooltip_stat_entries(skill: Dictionary, runtime_state: Object 
 	return CharacterInfoOverlayPerkPresenter.build_perk_stat_entries(stats, str(skill.get("detail", "")))
 
 
+var _last_perk_tooltip_copy_rows: Dictionary = {}
+
+
+func _perk_tooltip_body_rows(body: String, fine_print: String, width: float, line_limit: int) -> Dictionary:
+	return RuntimePerkTooltipCopy.append_fine_print(
+		_wrap_text_px(body, 15, width, line_limit),
+		_wrap_text_px(fine_print, 15, width, fine_print.length() + 1),
+		line_limit
+	)
+
+
 func _draw_perk_status_tooltip(
 	canvas: CanvasItem,
 	skill: Dictionary,
@@ -7939,13 +8053,10 @@ func _draw_perk_status_tooltip(
 	view_size: Vector2,
 	runtime_state: Object = null,
 	icon_renderer_override: Object = null,
-	action_hint: String = ""
+	action_hint: String = "",
+	tooltip_layout: Dictionary = {}
 ) -> void:
 	var name := str(skill.get("name", ""))
-	var detail := str(skill.get("detail", ""))
-	var stats := _perk_stats_for_level(skill, runtime_state)
-	var stat_entries: Array = _perk_status_tooltip_stat_entries(skill, runtime_state)
-	var left_body: String = detail if detail != "" else stats
 	var accent: Color = _get_color(skill.get("icon_color", Color(0.55, 0.72, 1.0)))
 	# 단일/카운트형 무공은 성장 경지 대신 "절세무공"/"고유" 태그를 쓴다. 융합/주사위
 	# projection 엔트리는 자기 라벨(_level_text: "융합" 등)을
@@ -7977,44 +8088,17 @@ func _draw_perk_status_tooltip(
 		)
 		return
 
+	var layout := tooltip_layout if not tooltip_layout.is_empty() else _build_perk_status_tooltip_layout(skill, anchor_rect, view_size, runtime_state, action_hint)
 	var pad := 12.0
-	var gap := 10.0
 	var line_h := 20.0
-	var left_w := 300.0
-	var body_lines: Array = _wrap_text_px(left_body, 15, left_w - pad * 2.0, 6)
-	var action_height: float = 30.0 if not action_hint.is_empty() else 0.0
-	var left_h: float = 20.0 + 22.0 + (19.0 if level_text != "" else 2.0) + float(body_lines.size()) * line_h + 8.0 + action_height
-
-	var has_right: bool = not stat_entries.is_empty()
-	var right_w := 214.0
-	var right_rows: Array = []
-	if has_right:
-		for entry_value in stat_entries:
-			var entry: Dictionary = _get_dict(entry_value)
-			var entry_color: Color = _get_color(entry.get("color", Color(0.72, 0.86, 1.0)))
-			var entry_strike: bool = bool(entry.get("strikethrough", false))
-			for wrapped in _wrap_text_px(str(entry.get("text", "")), 14, right_w - pad * 2.0, 2):
-				right_rows.append({
-					"text": str(wrapped),
-					"color": entry_color,
-					"strikethrough": entry_strike,
-				})
-	var right_h: float = 20.0 + 24.0 + float(right_rows.size()) * line_h + 8.0
-
-	var total_w: float = left_w + (gap + right_w if has_right else 0.0)
-	var total_h: float = max(left_h, right_h if has_right else 0.0)
-
-	# Prefer above the icon (the status row sits at the screen bottom); fall below only
-	# if there is no room, then clamp inside the view.
-	var px: float = anchor_rect.position.x - 6.0
-	var py: float = anchor_rect.position.y - total_h - 12.0
-	if py < 8.0:
-		py = anchor_rect.end.y + 12.0
-	px = clamp(px, 8.0, max(8.0, view_size.x - total_w - 8.0))
-	py = clamp(py, 8.0, max(8.0, view_size.y - total_h - 8.0))
-
-	# Left panel: name, level, friendly detail.
-	var left_rect := Rect2(Vector2(px, py), Vector2(left_w, left_h))
+	var left_rect: Rect2 = layout["left_rect"]
+	var right_rect: Rect2 = layout["right_rect"]
+	var px := left_rect.position.x
+	var py := left_rect.position.y
+	var body_lines: Array = layout["body_lines"]
+	var right_rows: Array = layout["right_rows"]
+	var has_right := right_rect.size != Vector2.ZERO
+	_last_perk_tooltip_copy_rows = layout["copy_rows"]
 	canvas.draw_rect(left_rect, Color(12.0 / 255.0, 16.0 / 255.0, 28.0 / 255.0, 0.97))
 	canvas.draw_rect(left_rect, Color(accent.r, accent.g, accent.b, 0.85), false, 2.0)
 	var tx: float = px + pad
@@ -8026,9 +8110,13 @@ func _draw_perk_status_tooltip(
 		ty += 19.0
 	else:
 		ty += 2.0
+	var drawn_body_rows := 0
 	for line in body_lines:
 		_draw_text(canvas, str(line), Vector2(tx, ty), 15, Color(0.86, 0.91, 0.98))
 		ty += line_h
+		drawn_body_rows += 1
+	_last_perk_tooltip_copy_rows["drawn_line_count"] = drawn_body_rows
+	assert(drawn_body_rows == int(_last_perk_tooltip_copy_rows.get("appended_line_count", -1)))
 	if not action_hint.is_empty():
 		var action_y: float = left_rect.end.y - 25.0
 		canvas.draw_line(
@@ -8051,8 +8139,7 @@ func _draw_perk_status_tooltip(
 		return
 
 	# Right panel: "능력치" numeric breakdown.
-	var rx: float = px + left_w + gap
-	var right_rect := Rect2(Vector2(rx, py), Vector2(right_w, right_h))
+	var rx: float = right_rect.position.x
 	canvas.draw_rect(right_rect, Color(18.0 / 255.0, 22.0 / 255.0, 40.0 / 255.0, 0.97))
 	canvas.draw_rect(right_rect, Color(1.0, 140.0 / 255.0, 70.0 / 255.0, 0.85), false, 2.0)
 	_draw_text(canvas, "능력치", Vector2(rx + pad, py + 24.0), 14, Color(1.0, 215.0 / 255.0, 85.0 / 255.0))
@@ -8702,41 +8789,6 @@ func _draw_text_centered_fitted(
 		-1.0,
 		int(draw_layout.get("font_size", font_size)),
 		color
-	)
-
-
-# Node-card cost lane: a 무혼 cost draws as "<amount> <soul orb>" through the
-# shared glyph; every other cost (gold, free, mixed copy) keeps its text.
-func _draw_action_cost_centered_fitted(
-	canvas: CanvasItem,
-	action: Dictionary,
-	center: Vector2,
-	font_size: int,
-	color: Color,
-	max_width: float,
-	min_font_size: int = 10
-) -> void:
-	var cost_muhon := int(action.get("cost_muhon", 0))
-	if cost_muhon > 0:
-		MuhonCostGlyph.draw_centered_fitted(
-			canvas,
-			_get_font(),
-			cost_muhon,
-			center,
-			font_size,
-			color,
-			max_width,
-			min_font_size
-		)
-		return
-	_draw_text_centered_fitted(
-		canvas,
-		str(action.get("cost_text", "")),
-		center,
-		font_size,
-		color,
-		max_width,
-		min_font_size
 	)
 
 

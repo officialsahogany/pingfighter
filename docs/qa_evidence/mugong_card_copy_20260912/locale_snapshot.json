@@ -1,0 +1,338 @@
+[
+  {
+    "detail": "활주할 때 가끔 운기장막이 남아 공을 대신 막습니다.",
+    "id": "dash_spirit",
+    "locale": "ko",
+    "ranks_1_to_5": [
+      "활주시 9% 확률로 운기장막",
+      "활주시 20% 확률로 운기장막",
+      "활주시 35% 확률로 운기장막",
+      "활주시 42% 확률로 운기장막",
+      "활주시 49% 확률로 운기장막"
+    ]
+  },
+  {
+    "detail": "능공허도 게이지가 늘어 공중에 더 오래 떠 있을 수 있습니다.",
+    "id": "jetpack_enhance",
+    "locale": "ko",
+    "ranks_1_to_5": [
+      "능공허도 최대 게이지 +25%",
+      "능공허도 최대 게이지 +58%, 체공 중 게이지 획득 +17%",
+      "능공허도 최대 게이지 +100%, 체공 중 게이지 획득 +30%",
+      "능공허도 최대 게이지 +120%, 체공 중 게이지 획득 +40%",
+      "능공허도 최대 게이지 +140%, 체공 중 게이지 획득 +50%"
+    ]
+  },
+  {
+    "detail": "던지는 액티브 아이템이 더 빠르고 폭발 범위가 넓어지며, 준비 동작이 짧아집니다.",
+    "id": "commando_arm",
+    "locale": "ko",
+    "ranks_1_to_5": [
+      "투척 속도 +6%, 폭발 범위 +5%, 연막 +12%, 준비 12% 감소",
+      "투척 속도 +14%, 폭발 범위 +10%, 연막 +28%, 준비 28% 감소",
+      "투척 속도 +24%, 폭발 범위 +18%, 연막 +48%, 준비 48% 감소",
+      "투척 속도 +28.5%, 폭발 범위 +21.75%, 연막 +57%, 준비 57% 감소",
+      "투척 속도 +33%, 폭발 범위 +25.5%, 연막 +66%, 준비 66% 감소"
+    ]
+  },
+  {
+    "detail": "전투 중 얻는 골드가 늘어납니다. 지도에서 공으로 직접 주운 금화도 더 많이 받습니다.",
+    "id": "gold_digger",
+    "locale": "ko",
+    "ranks_1_to_5": [
+      "골드 획득량 +14%, 노드 선택 접촉 금화 +40%",
+      "골드 획득량 +32%, 노드 선택 접촉 금화 +80%",
+      "골드 획득량 +55%, 노드 선택 접촉 금화 +150%",
+      "골드 획득량 +65%, 노드 선택 접촉 금화 +220%",
+      "골드 획득량 +75%, 노드 선택 접촉 금화 +290%"
+    ]
+  },
+  {
+    "detail": "Laser afterimages may block the ball during a glide.",
+    "id": "dash_spirit",
+    "locale": "en",
+    "ranks_1_to_5": [
+      "Laser afterimages may block the ball during a glide.",
+      "Laser afterimages may block the ball during a glide.",
+      "Laser afterimages may block the ball during a glide.",
+      "Laser afterimages may block the ball during a glide.",
+      "Laser afterimages may block the ball during a glide."
+    ]
+  },
+  {
+    "detail": "Improves Viper's aerial control.",
+    "id": "jetpack_enhance",
+    "locale": "en",
+    "ranks_1_to_5": [
+      "Improves Viper's aerial control.",
+      "Improves Viper's aerial control.",
+      "Improves Viper's aerial control.",
+      "Improves Viper's aerial control.",
+      "Improves Viper's aerial control."
+    ]
+  },
+  {
+    "detail": "Strengthens thrown combat active items.",
+    "id": "commando_arm",
+    "locale": "en",
+    "ranks_1_to_5": [
+      "Strengthens thrown combat active items.",
+      "Strengthens thrown combat active items.",
+      "Strengthens thrown combat active items.",
+      "Strengthens thrown combat active items.",
+      "Strengthens thrown combat active items."
+    ]
+  },
+  {
+    "detail": "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3.",
+    "id": "gold_digger",
+    "locale": "en",
+    "ranks_1_to_5": [
+      "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3.",
+      "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3.",
+      "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3.",
+      "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3.",
+      "Increases gold gained. Ball-contact gold on route selection gains +40%/+80%/+150% at stars 1/2/3."
+    ]
+  },
+  {
+    "detail": "冲刺残影可能挡住球。",
+    "id": "dash_spirit",
+    "locale": "zh",
+    "ranks_1_to_5": [
+      "冲刺残影可能挡住球。",
+      "冲刺残影可能挡住球。",
+      "冲刺残影可能挡住球。",
+      "冲刺残影可能挡住球。",
+      "冲刺残影可能挡住球。"
+    ]
+  },
+  {
+    "detail": "提升毒蛇空中控制。",
+    "id": "jetpack_enhance",
+    "locale": "zh",
+    "ranks_1_to_5": [
+      "提升毒蛇空中控制。",
+      "提升毒蛇空中控制。",
+      "提升毒蛇空中控制。",
+      "提升毒蛇空中控制。",
+      "提升毒蛇空中控制。"
+    ]
+  },
+  {
+    "detail": "强化投掷类战斗主动道具。",
+    "id": "commando_arm",
+    "locale": "zh",
+    "ranks_1_to_5": [
+      "强化投掷类战斗主动道具。",
+      "强化投掷类战斗主动道具。",
+      "强化投掷类战斗主动道具。",
+      "强化投掷类战斗主动道具。",
+      "强化投掷类战斗主动道具。"
+    ]
+  },
+  {
+    "detail": "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。",
+    "id": "gold_digger",
+    "locale": "zh",
+    "ranks_1_to_5": [
+      "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。",
+      "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。",
+      "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。",
+      "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。",
+      "增加金币获得量。路线选择中球接触获得的金币在1/2/3星时增加40%/80%/150%。"
+    ]
+  },
+  {
+    "detail": "ダッシュ中、レーザー残像がボールを防ぐことがあります。",
+    "id": "dash_spirit",
+    "locale": "ja",
+    "ranks_1_to_5": [
+      "ダッシュ中、レーザー残像がボールを防ぐことがあります。",
+      "ダッシュ中、レーザー残像がボールを防ぐことがあります。",
+      "ダッシュ中、レーザー残像がボールを防ぐことがあります。",
+      "ダッシュ中、レーザー残像がボールを防ぐことがあります。",
+      "ダッシュ中、レーザー残像がボールを防ぐことがあります。"
+    ]
+  },
+  {
+    "detail": "バイパーの空中制御が向上します。",
+    "id": "jetpack_enhance",
+    "locale": "ja",
+    "ranks_1_to_5": [
+      "バイパーの空中制御が向上します。",
+      "バイパーの空中制御が向上します。",
+      "バイパーの空中制御が向上します。",
+      "バイパーの空中制御が向上します。",
+      "バイパーの空中制御が向上します。"
+    ]
+  },
+  {
+    "detail": "投擲系戦闘アクティブアイテムを強化します。",
+    "id": "commando_arm",
+    "locale": "ja",
+    "ranks_1_to_5": [
+      "投擲系戦闘アクティブアイテムを強化します。",
+      "投擲系戦闘アクティブアイテムを強化します。",
+      "投擲系戦闘アクティブアイテムを強化します。",
+      "投擲系戦闘アクティブアイテムを強化します。",
+      "投擲系戦闘アクティブアイテムを強化します。"
+    ]
+  },
+  {
+    "detail": "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。",
+    "id": "gold_digger",
+    "locale": "ja",
+    "ranks_1_to_5": [
+      "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。",
+      "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。",
+      "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。",
+      "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。",
+      "獲得ゴールドが増加します。ルート選択中にボールで接触したゴールドは1/2/3星で40%/80%/150%増加します。"
+    ]
+  },
+  {
+    "detail": "Sombras láser pueden bloquear la pelota durante el dash.",
+    "id": "dash_spirit",
+    "locale": "es",
+    "ranks_1_to_5": [
+      "Sombras láser pueden bloquear la pelota durante el dash.",
+      "Sombras láser pueden bloquear la pelota durante el dash.",
+      "Sombras láser pueden bloquear la pelota durante el dash.",
+      "Sombras láser pueden bloquear la pelota durante el dash.",
+      "Sombras láser pueden bloquear la pelota durante el dash."
+    ]
+  },
+  {
+    "detail": "Mejora el control aéreo de Viper.",
+    "id": "jetpack_enhance",
+    "locale": "es",
+    "ranks_1_to_5": [
+      "Mejora el control aéreo de Viper.",
+      "Mejora el control aéreo de Viper.",
+      "Mejora el control aéreo de Viper.",
+      "Mejora el control aéreo de Viper.",
+      "Mejora el control aéreo de Viper."
+    ]
+  },
+  {
+    "detail": "Refuerza los objetos activos de combate arrojadizos.",
+    "id": "commando_arm",
+    "locale": "es",
+    "ranks_1_to_5": [
+      "Refuerza los objetos activos de combate arrojadizos.",
+      "Refuerza los objetos activos de combate arrojadizos.",
+      "Refuerza los objetos activos de combate arrojadizos.",
+      "Refuerza los objetos activos de combate arrojadizos.",
+      "Refuerza los objetos activos de combate arrojadizos."
+    ]
+  },
+  {
+    "detail": "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas.",
+    "id": "gold_digger",
+    "locale": "es",
+    "ranks_1_to_5": [
+      "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas.",
+      "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas.",
+      "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas.",
+      "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas.",
+      "Aumenta el oro obtenido. El oro tocado por la bola al elegir ruta aumenta un 40%/80%/150% con 1/2/3 estrellas."
+    ]
+  },
+  {
+    "detail": "Pós-imagens de laser podem bloquear a bola durante o dash.",
+    "id": "dash_spirit",
+    "locale": "pt_BR",
+    "ranks_1_to_5": [
+      "Pós-imagens de laser podem bloquear a bola durante o dash.",
+      "Pós-imagens de laser podem bloquear a bola durante o dash.",
+      "Pós-imagens de laser podem bloquear a bola durante o dash.",
+      "Pós-imagens de laser podem bloquear a bola durante o dash.",
+      "Pós-imagens de laser podem bloquear a bola durante o dash."
+    ]
+  },
+  {
+    "detail": "Melhora o controle aéreo da Viper.",
+    "id": "jetpack_enhance",
+    "locale": "pt_BR",
+    "ranks_1_to_5": [
+      "Melhora o controle aéreo da Viper.",
+      "Melhora o controle aéreo da Viper.",
+      "Melhora o controle aéreo da Viper.",
+      "Melhora o controle aéreo da Viper.",
+      "Melhora o controle aéreo da Viper."
+    ]
+  },
+  {
+    "detail": "Fortalece itens ativos de combate arremessáveis.",
+    "id": "commando_arm",
+    "locale": "pt_BR",
+    "ranks_1_to_5": [
+      "Fortalece itens ativos de combate arremessáveis.",
+      "Fortalece itens ativos de combate arremessáveis.",
+      "Fortalece itens ativos de combate arremessáveis.",
+      "Fortalece itens ativos de combate arremessáveis.",
+      "Fortalece itens ativos de combate arremessáveis."
+    ]
+  },
+  {
+    "detail": "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas.",
+    "id": "gold_digger",
+    "locale": "pt_BR",
+    "ranks_1_to_5": [
+      "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas.",
+      "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas.",
+      "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas.",
+      "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas.",
+      "Aumenta o ouro recebido. O ouro tocado pela bola na escolha de rota aumenta 40%/80%/150% com 1/2/3 estrelas."
+    ]
+  },
+  {
+    "detail": "Лазерные следы могут блокировать мяч во время рывка.",
+    "id": "dash_spirit",
+    "locale": "ru",
+    "ranks_1_to_5": [
+      "Лазерные следы могут блокировать мяч во время рывка.",
+      "Лазерные следы могут блокировать мяч во время рывка.",
+      "Лазерные следы могут блокировать мяч во время рывка.",
+      "Лазерные следы могут блокировать мяч во время рывка.",
+      "Лазерные следы могут блокировать мяч во время рывка."
+    ]
+  },
+  {
+    "detail": "Улучшает воздушное управление Viper.",
+    "id": "jetpack_enhance",
+    "locale": "ru",
+    "ranks_1_to_5": [
+      "Улучшает воздушное управление Viper.",
+      "Улучшает воздушное управление Viper.",
+      "Улучшает воздушное управление Viper.",
+      "Улучшает воздушное управление Viper.",
+      "Улучшает воздушное управление Viper."
+    ]
+  },
+  {
+    "detail": "Усиливает метательные боевые активные предметы.",
+    "id": "commando_arm",
+    "locale": "ru",
+    "ranks_1_to_5": [
+      "Усиливает метательные боевые активные предметы.",
+      "Усиливает метательные боевые активные предметы.",
+      "Усиливает метательные боевые активные предметы.",
+      "Усиливает метательные боевые активные предметы.",
+      "Усиливает метательные боевые активные предметы."
+    ]
+  },
+  {
+    "detail": "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде.",
+    "id": "gold_digger",
+    "locale": "ru",
+    "ranks_1_to_5": [
+      "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде.",
+      "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде.",
+      "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде.",
+      "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде.",
+      "Увеличивает получение золота. Золото, собранное мячом при выборе маршрута, увеличивается на 40%/80%/150% на 1/2/3 звезде."
+    ]
+  }
+]

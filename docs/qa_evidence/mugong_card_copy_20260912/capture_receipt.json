@@ -1,0 +1,92 @@
+{
+  "backend": "Vulkan",
+  "captures": [
+    {
+      "card_rects": [
+        "[P: (454.0, 414.0), S: (353.0, 417.0)]",
+        "[P: (833.0, 414.0), S: (353.0, 417.0)]",
+        "[P: (1212.0, 414.0), S: (353.0, 417.0)]"
+      ],
+      "copy_rows": {
+
+      },
+      "draw_count": 1,
+      "file": "01_start_cards.png",
+      "mouse": "(-1.0, -1.0)",
+      "size": "(2020, 1246)"
+    },
+    {
+      "card_rects": [
+        "[P: (454.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (833.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (1212.0, 289.0), S: (353.0, 417.0)]"
+      ],
+      "copy_rows": {
+
+      },
+      "draw_count": 2,
+      "file": "02_victory_reward_cards.png",
+      "mouse": "(-1.0, -1.0)",
+      "size": "(2020, 1246)"
+    },
+    {
+      "card_rects": [
+        "[P: (454.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (833.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (1212.0, 289.0), S: (353.0, 417.0)]"
+      ],
+      "copy_rows": {
+        "appended_line_count": 4,
+        "body_line_count": 2,
+        "drawn_line_count": 4,
+        "fine_print_appended_line_count": 1,
+        "fine_print_omitted": false,
+        "fine_print_source_line_count": 1,
+        "line_limit": 57,
+        "lines": [
+          "액티브 아이템을 써도 가끔 사라지지 않고",
+          "남습니다.",
+          "",
+          "스스로 돌아오는 부메랑은 대상이 아닙니다."
+        ]
+      },
+      "draw_count": 3,
+      "file": "03_reward_mugong_tooltip.png",
+      "mouse": "(1009.5, 497.5)",
+      "size": "(2020, 1246)"
+    },
+    {
+      "card_rects": [
+        "[P: (454.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (833.0, 289.0), S: (353.0, 417.0)]",
+        "[P: (1212.0, 289.0), S: (353.0, 417.0)]"
+      ],
+      "copy_rows": {
+        "appended_line_count": 5,
+        "body_line_count": 2,
+        "drawn_line_count": 5,
+        "fine_print_appended_line_count": 2,
+        "fine_print_omitted": false,
+        "fine_print_source_line_count": 2,
+        "line_limit": 6,
+        "lines": [
+          "액티브 아이템을 써도 가끔 사라지지 않고",
+          "남습니다.",
+          "",
+          "스스로 돌아오는 부메랑은 대상이",
+          "아닙니다."
+        ]
+      },
+      "draw_count": 4,
+      "file": "04_upgrade_band_fine_print.png",
+      "mouse": "(827.0, 841.465)",
+      "size": "(2020, 1246)"
+    }
+  ],
+  "priority": {
+    "pid": 62820.0,
+    "priority": "BelowNormal",
+    "utc": "2026-09-12T03:23:36.6409771Z"
+  },
+  "renderer": "NVIDIA GeForce RTX 5070"
+}

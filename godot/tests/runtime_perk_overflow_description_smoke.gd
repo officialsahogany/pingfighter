@@ -140,7 +140,7 @@ func _test_special_overflow_values() -> void:
 	)
 	_expect_text("pistol_enhance", 5, "단총통 정확도 ±1°, 탄속 +50%, 넉백 +150%, 장전 9발")
 	# S3 Lv.4 is legacy Lv.6.
-	_expect_text("jetpack_enhance", 4, "제트팩 최대 게이지 +120%, 체공 중 게이지 획득 +40%")
+	_expect_text("jetpack_enhance", 4, "능공허도 최대 게이지 +120%, 체공 중 게이지 획득 +40%")
 	_expect_text("kick_enhance", 5, "킥 발사 정밀도 +56%, 공속 +84%, 준비 -49%, 용광로 넉백볼 50%")
 	_expect_text("blade_amp", 4, "참격 사거리/가로폭 +50%(캡), 참격 속도 +60%, 추가 유도검기")
 	_expect_text(

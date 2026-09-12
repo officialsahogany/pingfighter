@@ -1,0 +1,28 @@
+﻿{
+    "label":  "A_warnings",
+    "gate":  "Warning",
+    "wrapper_exit":  0,
+    "head":  "81fcd0664aab9a1200f83defdabad9646fc1c096",
+    "tests":  [
+
+              ],
+    "paths":  [
+                  "scripts/characters/runtime_perk_catalog.gd",
+                  "scripts/core/language_settings.gd",
+                  "scripts/hud/character_info_overlay_perk_presenter.gd",
+                  "scripts/hud/character_info_overlay_tooltip_presenter.gd",
+                  "scripts/hud/runtime_perk_overlay_renderer.gd",
+                  "tests/common_mugong_cheolsan_yuun_rebrand_smoke.gd",
+                  "tests/common_mugong_dash_rebrand_smoke.gd",
+                  "tests/common_mugong_foundation_rebrand_smoke.gd",
+                  "tests/common_mugong_item_rebrand_smoke.gd",
+                  "tests/perk_fusion_source_cards_tooltip_smoke.gd",
+                  "scripts/hud/runtime_perk_tooltip_copy.gd",
+                  "tests/mugong_card_copy_style_smoke.gd",
+                  "tests/mugong_card_fine_print_smoke.gd"
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\A_warnings_58712_20260912024910684.transcript.log",
+    "utc":  "2026-09-12T02:49:59.7129292Z"
+}

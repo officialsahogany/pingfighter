@@ -1,0 +1,18 @@
+﻿{
+    "label":  "A_related_corrected",
+    "gate":  "Smoke",
+    "wrapper_exit":  0,
+    "head":  "81fcd0664aab9a1200f83defdabad9646fc1c096",
+    "tests":  [
+                  "res://tests/common_mugong_dash_rebrand_smoke.gd",
+                  "res://tests/common_mugong_item_rebrand_smoke.gd",
+                  "res://tests/common_mugong_foundation_rebrand_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\A_related_corrected_63508_20260912025237692.transcript.log",
+    "utc":  "2026-09-12T02:53:08.4717497Z"
+}

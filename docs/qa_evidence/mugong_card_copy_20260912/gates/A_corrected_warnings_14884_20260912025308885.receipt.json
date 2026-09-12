@@ -1,0 +1,18 @@
+﻿{
+    "label":  "A_corrected_warnings",
+    "gate":  "Warning",
+    "wrapper_exit":  0,
+    "head":  "81fcd0664aab9a1200f83defdabad9646fc1c096",
+    "tests":  [
+
+              ],
+    "paths":  [
+                  "tests/common_mugong_dash_rebrand_smoke.gd",
+                  "tests/common_mugong_item_rebrand_smoke.gd",
+                  "tests/common_mugong_foundation_rebrand_smoke.gd"
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\A_corrected_warnings_14884_20260912025308885.transcript.log",
+    "utc":  "2026-09-12T02:53:33.7236638Z"
+}

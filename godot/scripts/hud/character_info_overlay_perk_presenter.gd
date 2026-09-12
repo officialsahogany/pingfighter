@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RuntimePerkTooltipCopy := preload("res://scripts/hud/runtime_perk_tooltip_copy.gd")
+
 const CharacterInfoOverlayFormatter := preload("res://scripts/hud/character_info_overlay_formatter.gd")
 const CharacterInfoOverlayTextureDrawer := preload("res://scripts/hud/character_info_overlay_texture_drawer.gd")
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
@@ -1080,7 +1082,10 @@ static func refresh_draw_arrays(
 			hover_detail_cache[i] = ""
 		else:
 			hover_body_cache[i] = CharacterInfoOverlayValueUtils.get_string_fallback(perk, "description", "detail")
-			hover_detail_cache[i] = CharacterInfoOverlayValueUtils.get_string_fallback(perk, "detail", "description")
+			hover_detail_cache[i] = RuntimePerkTooltipCopy.pack_detail(
+				CharacterInfoOverlayValueUtils.get_string_fallback(perk, "detail", "description"),
+				str(perk.get("fine_print", ""))
+			)
 
 
 static func draw_grid_cells(
@@ -1153,11 +1158,14 @@ static func draw_grid_cells(
 				if fusion_sections.size() == 3:
 					hover_data["fusion_sections"] = fusion_sections
 			else:
-				var detail_body: String = hover_detail_cache[i] if i < hover_detail_cache.size() else ""
+				var copy_payload := RuntimePerkTooltipCopy.unpack_detail(hover_detail_cache[i] if i < hover_detail_cache.size() else "")
+				var detail_body := str(copy_payload.get("detail", ""))
 				var stat_entries: Array = build_perk_stat_entries(hover_body_cache[i], detail_body)
 				var left_body: String = detail_body if detail_body != "" else hover_body_cache[i]
 				var right_header: String = PERK_STAT_HEADER if not stat_entries.is_empty() else ""
 				hover_data = set_hover_data_callable.call(hover_data, hover_title_cache[i], level_text, left_body, color, null, null, stat_entries, right_header)
+				hover_data["tooltip_kind"] = "perk"
+				hover_data["fine_print"] = str(copy_payload.get("fine_print", ""))
 	return hover_data
 
 

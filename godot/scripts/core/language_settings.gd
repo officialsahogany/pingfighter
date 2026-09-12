@@ -698,6 +698,8 @@ static func localize_perk_data(perk_data: Dictionary) -> Dictionary:
 	if language == LANGUAGE_KOREAN:
 		return _format_samjaegaemun_copy(perk_data.duplicate(true))
 	var result := _localize_visible_dictionary(perk_data.duplicate(true), "")
+	# MC-A: fine_print is Korean-only until dedicated translations are approved.
+	result.erase("fine_print")
 	var perk_id := _get_perk_localization_key(str(result.get("id", "")))
 	var perk_name_map := _get_perk_name_map(language)
 	var perk_summary_map := _get_perk_summary_map(language)

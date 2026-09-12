@@ -63,8 +63,9 @@ func _verify_catalog_wording() -> void:
 	for level in range(1, max_level + 1):
 		var expected_percent := int(floor(RuntimePerkProgression.get_value("item_polish", "general_amplify", level) * 100.0 + 0.5001))
 		_expect(str(descriptions.get(level, "")).find("%d%%" % expected_percent) >= 0, "Polish Lv.%d text should match the authored amplifier" % level)
-	_expect(str(data.get("detail", "")).find("모든 일반 성장형 무공") >= 0, "Polish detail should cover every scalable general growth Mugong")
-	_expect(str(data.get("detail", "")).find("구조값") >= 0, "Polish detail should explain the structural-value exception")
+	_expect(str(data.get("detail", "")) == "보유한 일반 무공의 수치 효과가 모두 강해집니다. 횟수나 슬롯처럼 개수로 정해진 값은 그대로입니다.", "Polish must show the approved body")
+	_expect(not str(data.get("detail", "")).begins_with("개광결로"), "Polish must remove the old self-naming body")
+	_expect(str(data.get("fine_print", "")) == "대상은 성급이 있는 일반 무공입니다. 해금·활성 여부 같은 구조값은 바뀌지 않습니다.", "Polish structural exception must move to the tooltip")
 
 
 func _verify_amplifiable_set_contract() -> void:

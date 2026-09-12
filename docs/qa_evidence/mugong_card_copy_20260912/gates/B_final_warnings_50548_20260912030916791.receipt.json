@@ -1,0 +1,19 @@
+﻿{
+    "label":  "B_final_warnings",
+    "gate":  "Warning",
+    "wrapper_exit":  0,
+    "head":  "a50b8025a4aa0b2fc7a2150990c52af4c9677eff",
+    "tests":  [
+
+              ],
+    "paths":  [
+                  "res://scripts/hud/runtime_perk_overlay_renderer.gd",
+                  "res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd",
+                  "res://scripts/hud/tower_card_tooltip_layout.gd",
+                  "res://tests/tower_card_mugong_tooltip_smoke.gd"
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\B_final_warnings_50548_20260912030916791.transcript.log",
+    "utc":  "2026-09-12T03:10:55.9244922Z"
+}

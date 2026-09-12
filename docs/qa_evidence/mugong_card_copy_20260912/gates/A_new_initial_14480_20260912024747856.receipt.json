@@ -1,0 +1,17 @@
+﻿{
+    "label":  "A_new_initial",
+    "gate":  "Smoke",
+    "wrapper_exit":  0,
+    "head":  "81fcd0664aab9a1200f83defdabad9646fc1c096",
+    "tests":  [
+                  "res://tests/mugong_card_copy_style_smoke.gd",
+                  "res://tests/mugong_card_fine_print_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  false,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\A_new_initial_14480_20260912024747856.transcript.log",
+    "utc":  "2026-09-12T02:48:23.2315686Z"
+}

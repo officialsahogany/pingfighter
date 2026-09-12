@@ -1,0 +1,16 @@
+﻿{
+    "label":  "A_old_copy_reverse",
+    "gate":  "Smoke",
+    "wrapper_exit":  1,
+    "head":  "81fcd0664aab9a1200f83defdabad9646fc1c096",
+    "tests":  [
+                  "res://tests/mugong_card_copy_style_smoke.gd"
+              ],
+    "paths":  [
+
+              ],
+    "reverse_copy":  true,
+    "reverse_tuning":  false,
+    "transcript":  "D:\\codex_tmp\\mc_evidence_20260912\\A_old_copy_reverse_45956_20260912024909526.transcript.log",
+    "utc":  "2026-09-12T02:50:00.2108085Z"
+}

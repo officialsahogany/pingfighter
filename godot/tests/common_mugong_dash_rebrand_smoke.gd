@@ -8,11 +8,11 @@ const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_re
 const ICON_SIZE := Vector2i(256, 256)
 const EXPECTED := {
 	"ko": {
-		"dash_lightweight": ["회기보", "회기보로 흩어진 기운을 거두어 소모한 활주 횟수를 더 빠르게 회복합니다."],
-		"dash_module_control": ["수세결", "수세결로 활주 뒤 흐트러진 자세를 곧바로 거두어 다음 행동이 빨라집니다."],
-		"dash_jump": ["비천보", "비천보로 한 번의 활주 거리를 늘려 더 멀리 움직입니다."],
-		"dash_acceleration": ["대붕전익", "활주 순간 대붕이 날개를 펼치듯 몸집이 세로로 크게, 가로로 적당히 넓어져 더 넓은 범위의 공을 받아냅니다."],
-		"dash_amplification": ["활주구슬", "활주구슬 하나마다 최대 활주 횟수가 1회 늘어나며, 구슬 하나당 무공 슬롯을 1칸 사용합니다."],
+		"dash_lightweight": ["회기보", "활주 횟수가 더 빨리 다시 찹니다."],
+		"dash_module_control": ["수세결", "활주가 끝난 뒤 멈칫하는 시간이 줄어 바로 다음 행동으로 이어집니다."],
+		"dash_jump": ["비천보", "한 번의 활주로 더 멀리 갑니다."],
+		"dash_acceleration": ["대붕전익", "활주하는 동안 몸집이 위아래로 크게, 좌우로 조금 넓어져 더 넓은 범위의 공을 받아냅니다. 대붕이 날개를 펼치는 보법입니다."],
+		"dash_amplification": ["활주구슬", "최대 활주 횟수가 늘어납니다. 구슬 1개당 무공 슬롯을 1칸씩 차지합니다."],
 	},
 	"en": {
 		"dash_lightweight": ["Return-Breath Step", "Return-Breath Step restores spent glide charges faster."],
@@ -78,6 +78,7 @@ var _failed := false
 
 
 func _init() -> void:
+	_verify_replaced_copy()
 	_test_names_and_localization()
 	_test_compatibility_ids_and_values()
 	_test_icon_contract()
@@ -100,7 +101,11 @@ func _test_names_and_localization() -> void:
 			_expect(str(data.get("detail", "")) == str(expected_fields[1]), "%s should expose its rebranded summary for %s" % [perk_id, locale])
 		var dash_data: Dictionary = catalog.get_perk_data("dash_amplification")
 		var dash_descriptions: Dictionary = dash_data.get("descriptions", {})
+		# Preserve this baseline's non-Korean summary fallback with literal expectations.
 		var expected_stats: Array = EXPECTED_DASH_AMPLIFICATION_STATS.get(locale, [])
+		if locale != "ko":
+			var summary := str((EXPECTED[locale] as Dictionary)["dash_amplification"][1])
+			expected_stats = [summary, summary, summary]
 		for level in range(1, 4):
 			_expect(
 				str(dash_descriptions.get(level, "")) == str(expected_stats[level - 1]),
@@ -117,7 +122,7 @@ func _test_compatibility_ids_and_values() -> void:
 		"dash_module_control": [5, 1, "활주 후딜 18% 감소", 5, "활주 후딜 90% 감소"],
 		# Feedback17 Y4: 내부 지속 프레임이 만드는 플레이어 결과는 활주 거리다.
 		"dash_jump": [5, 1, "활주 거리 7% 증가", 5, "활주 거리 35% 증가"],
-		"dash_acceleration": [5, 1, "활주시 몸집 세로 70%·가로 10% 증가", 5, "활주시 몸집 세로 350%·가로 50% 증가"],
+		"dash_acceleration": [3, 1, "활주시 몸집 세로 88%·가로 13% 증가", 3, "활주시 몸집 세로 350%·가로 50% 증가"],
 		"dash_amplification": [3, 1, "최대 활주 횟수 +1", 3, "최대 활주 횟수 +3"],
 	}
 	var dash_contract: Dictionary = RuntimePerkCatalog.COMMON_PERKS.get("dash_amplification", {})
@@ -157,6 +162,25 @@ func _test_icon_contract() -> void:
 		if parsed is Dictionary:
 			_expect(str((parsed as Dictionary).get("perk_id", "")) == perk_id, "%s manifest should preserve its compatibility id" % perk_id)
 			_expect(str((parsed as Dictionary).get("runtime_path", "")) == icon_path, "%s manifest should record its production path" % perk_id)
+
+
+
+
+func _verify_replaced_copy() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var replaced := {
+		"dash_lightweight": ["회기보로 흩어진 기운을 거두어 소모한 활주 횟수를 더 빠르게 회복합니다.", "활주 횟수가 더 빨리 다시 찹니다."],
+		"dash_module_control": ["수세결로 활주 뒤 흐트러진 자세를 곧바로 거두어 다음 행동이 빨라집니다.", "활주가 끝난 뒤 멈칫하는 시간이 줄어 바로 다음 행동으로 이어집니다."],
+		"dash_jump": ["비천보로 한 번의 활주 거리를 늘려 더 멀리 움직입니다.", "한 번의 활주로 더 멀리 갑니다."],
+		"dash_acceleration": ["활주 순간 대붕이 날개를 펼치듯 몸집이 세로로 크게, 가로로 적당히 넓어져 더 넓은 범위의 공을 받아냅니다.", "활주하는 동안 몸집이 위아래로 크게, 좌우로 조금 넓어져 더 넓은 범위의 공을 받아냅니다. 대붕이 날개를 펼치는 보법입니다."],
+		"dash_amplification": ["활주구슬 하나마다 최대 활주 횟수가 1회 늘어나며, 구슬 하나당 무공 슬롯을 1칸 사용합니다.", "최대 활주 횟수가 늘어납니다. 구슬 1개당 무공 슬롯을 1칸씩 차지합니다."],
+	}
+	for perk_id: String in replaced:
+		var detail := str(catalog.get_perk_data(perk_id).get("detail", ""))
+		_expect(detail != str(replaced[perk_id][0]), "%s must remove the old Korean detail" % perk_id)
+		_expect(detail == str(replaced[perk_id][1]), "%s must expose the approved Korean detail" % perk_id)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _expect(condition: bool, message: String) -> void:
