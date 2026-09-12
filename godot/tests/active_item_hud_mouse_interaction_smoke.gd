@@ -1,6 +1,8 @@
 extends SceneTree
 
 const ActiveItemHudInteractionController := preload("res://scripts/hud/active_item_hud_interaction_controller.gd")
+const ActiveItemHudRenderer := preload("res://scripts/hud/active_item_hud_renderer.gd")
+const PillarHudRetainedPolicy := preload("res://scripts/hud/pillar_hud_retained_policy.gd")
 const ActiveItemHudTooltipRenderer := preload("res://scripts/hud/active_item_hud_tooltip_renderer.gd")
 const BattleSceneInputController := preload("res://scripts/core/battle_scene_input_controller.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -83,6 +85,9 @@ class FakeModules:
 				return readiness
 		return null
 
+	func get_instance(key: String) -> Object:
+		return get_module(key)
+
 
 func _init() -> void:
 	_settings_snapshot = _snapshot_settings_file(LanguageSettings.SETTINGS_PATH)
@@ -90,6 +95,7 @@ func _init() -> void:
 	_verify_slot_hit_testing_and_click_use()
 	_verify_battle_input_route()
 	_verify_tooltip_content()
+	_verify_renderer_hover_matches_retained_policy()
 	_verify_runtime_wiring()
 	_restore_settings_snapshot()
 	if _failures.is_empty():
@@ -152,6 +158,44 @@ func _verify_tooltip_content() -> void:
 		1
 	)
 	_expect(str(cooldown_data.get("status", "")) == "재사용 대기 중", "cooling item tooltip should expose the cooldown state")
+
+
+# bfa46e3c8 P2: the renderer must take hover from the same controller cache that
+# pillar_hud_retained_policy.needs_inline reads. A cursor parked over an empty
+# slot that then receives an item stays "not hovered" for both until the next
+# mouse event; otherwise the tooltip draws inline under retained child layers
+# on a frame the policy left retained, and the inline-frame counter misses it.
+func _verify_renderer_hover_matches_retained_policy() -> void:
+	var owner := FakeOwner.new()
+	owner.active_item_slots = []
+	var modules := FakeModules.new()
+	var module_getter := Callable(modules, "get_module")
+	var renderer := ActiveItemHudRenderer.new()
+	var policy := PillarHudRetainedPolicy.new()
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(121.0, 721.0)
+	modules.interaction.handle_input(motion, owner, modules, module_getter, true)
+	_expect(modules.interaction.get_hovered_slot_index() == -1, "parking the cursor over an empty slot must not hover")
+
+	# Item lands under the stationary cursor: no new mouse event yet.
+	owner.active_item_slots.append({"name": "gauge_charge", "display_name": "탕약", "description": "기력을 회복합니다."})
+	var renderer_hover: int = renderer._get_hovered_slot_index(modules, owner.active_item_slots.size())
+	var policy_inline: bool = policy.needs_inline(module_getter)
+	_expect(
+		renderer_hover == modules.interaction.get_hovered_slot_index() and renderer_hover == -1 and not policy_inline,
+		"stationary cursor + acquired item: renderer hover (%d) must equal the retained-policy cache (%d) and stay retained" % [renderer_hover, modules.interaction.get_hovered_slot_index()]
+	)
+
+	# The next mouse event resolves the hover for both readers on the same frame.
+	modules.interaction.handle_input(motion, owner, modules, module_getter, true)
+	renderer_hover = renderer._get_hovered_slot_index(modules, owner.active_item_slots.size())
+	policy_inline = policy.needs_inline(module_getter)
+	_expect(
+		renderer_hover == 0 and modules.interaction.get_hovered_slot_index() == 0 and policy_inline,
+		"after the mouse event the renderer hover, the controller cache and the inline policy must agree on slot 0"
+	)
+	# The hovered slot emptied without a mouse event: renderer clamps to the real item count.
+	_expect(renderer._get_hovered_slot_index(modules, 0) == -1, "renderer hover must clear when the cached slot no longer holds an item")
 
 
 func _verify_runtime_wiring() -> void:

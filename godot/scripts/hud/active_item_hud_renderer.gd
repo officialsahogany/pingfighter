@@ -63,7 +63,7 @@ func draw_slots(
 		slot_status_by_slot.append(slot_status)
 		has_ready_slot = has_ready_slot or _should_draw_ready_glow(item_data, slot_status)
 
-	var hovered_slot_index: int = _get_hovered_slot_index(canvas, registry, layout, actual_item_count)
+	var hovered_slot_index: int = _get_hovered_slot_index(registry, actual_item_count)
 
 	var cooldown_frame_rect: Rect2 = _get_cooldown_frame_rect(layout)
 	if has_ready_slot:
@@ -129,22 +129,19 @@ func _draw_panels(canvas: Node2D, layout: Dictionary) -> void:
 		)
 
 
-func _get_hovered_slot_index(
-	canvas: CanvasItem,
-	registry: Object,
-	layout: Dictionary,
-	actual_item_count: int
-) -> int:
-	if canvas == null or canvas.get_viewport() == null:
-		return -1
+# Hover comes from the interaction controller's cached slot (set on mouse
+# events), never from a fresh cursor resolve here: pillar_hud_retained_policy
+# reads that same cache before this draw to decide the inline frame, so a
+# stationary cursor over a slot that just received an item must not draw the
+# outline/tooltip inline under retained child layers until the next mouse event.
+func _get_hovered_slot_index(registry: Object, actual_item_count: int) -> int:
 	var interaction: Object = _get_registry_instance(registry, "active_item_hud_interaction")
-	if interaction == null or not interaction.has_method("resolve_hovered_slot"):
+	if interaction == null or not interaction.has_method("get_hovered_slot_index"):
 		return -1
-	return int(interaction.resolve_hovered_slot(
-		layout,
-		actual_item_count,
-		canvas.get_viewport().get_mouse_position()
-	))
+	var hovered: int = int(interaction.get_hovered_slot_index())
+	if hovered < 0 or hovered >= actual_item_count:
+		return -1
+	return hovered
 
 
 func _draw_hover_outline(canvas: CanvasItem, slot_rect: Rect2, scale_factor: float) -> void:
