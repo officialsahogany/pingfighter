@@ -15,6 +15,10 @@ const Stage1DashSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1
 
 const BAR_HEIGHT := 40.0
 const BAR_WIDTH := 5.0
+# 대시 게이지는 패들 중심에 세로 중앙 정렬이라 구름(발판) 높이에 앉는다. 콤보 바는
+# 그보다 위, 캐릭터 몸통 높이로 올린다(사용자 요청 2026-09-13). 스프라이트가
+# player_paddle_scale 로 커지므로 리프트도 같은 배율로 따라간다.
+const BAR_BODY_LIFT := 40.0
 const LABEL_FONT_SIZE := 12
 const LABEL_GAP := 7.0
 const MAX_TEXT_SIZE_CACHE_ENTRIES := 32
@@ -30,6 +34,17 @@ static func is_gauge_visible(context: Dictionary) -> bool:
 	if str(context.get("selected_character_type", "")) != "smasher":
 		return false
 	return bool(context.get("smasher_combo_side_gauge_visible", false))
+
+
+## 바의 top y. 패들 중심에서 BAR_BODY_LIFT * 패들 배율만큼 위(몸통 높이).
+static func get_bar_top_y(
+	context: Dictionary,
+	player_pos: Vector2,
+	paddle_size: Vector2,
+	shake_offset: Vector2
+) -> float:
+	var paddle_scale: float = max(0.1, float(context.get("player_paddle_scale", 1.0)))
+	return player_pos.y + paddle_size.y * 0.5 - BAR_HEIGHT * 0.5 - BAR_BODY_LIFT * paddle_scale + shake_offset.y
 
 
 ## 바의 x. 대시 게이지와 같은 1차 슬롯(패들 중심 - 62 * 패들 배율).
@@ -67,7 +82,7 @@ func draw(
 	var tick_ms: float = float(Time.get_ticks_msec())
 
 	var bar_x: float = get_bar_anchor_x(context, player_pos, paddle_size, shake_offset)
-	var bar_y: float = player_pos.y + paddle_size.y * 0.5 - BAR_HEIGHT * 0.5 + shake_offset.y
+	var bar_y: float = get_bar_top_y(context, player_pos, paddle_size, shake_offset)
 	var bar_rect := Rect2(bar_x, bar_y, BAR_WIDTH, BAR_HEIGHT)
 
 	# 뒤판 + 트랙: 대시 게이지와 같은 어두운 판.

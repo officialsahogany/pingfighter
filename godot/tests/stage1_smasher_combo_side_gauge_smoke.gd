@@ -42,6 +42,7 @@ func _run() -> void:
 	_verify_context_writer_grace()
 	_verify_visibility_is_smasher_only()
 	_verify_anchor_shares_primary_slot_and_pairs_with_dash()
+	_verify_bar_lifted_above_dash_gauge()
 	_verify_pillar_no_longer_draws_combo()
 	await _verify_draw_paths_do_not_crash()
 
@@ -196,6 +197,26 @@ func _verify_anchor_shares_primary_slot_and_pairs_with_dash() -> void:
 		),
 		"viper pairing must keep its own shift and ignore the smasher combo flag"
 	)
+
+
+# 콤보 바는 대시 게이지(패들 중심 세로 정렬)보다 BAR_BODY_LIFT * 패들 배율만큼
+# 위에 앉는다(몸통 높이). 셰이크 y 는 그대로 더해진다.
+func _verify_bar_lifted_above_dash_gauge() -> void:
+	var lift: float = float(Stage1SmasherComboSideGaugeRenderer.BAR_BODY_LIFT)
+	var bar_h: float = float(Stage1SmasherComboSideGaugeRenderer.BAR_HEIGHT)
+	_expect(lift >= 30.0, "combo bar lift must be a real lift (>= 30px at scale 1), got %.1f" % lift)
+	for scale in [0.5, 1.0, 2.0]:
+		var geo: Dictionary = _geo(scale, "smasher", {"smasher_combo_side_gauge_visible": true})
+		var dash_top: float = geo.player_pos.y + geo.paddle_size.y * 0.5 - bar_h * 0.5
+		var combo_top: float = Stage1SmasherComboSideGaugeRenderer.get_bar_top_y(geo.context, geo.player_pos, geo.paddle_size, geo.shake)
+		_expect(
+			is_equal_approx(dash_top - combo_top, lift * scale),
+			"combo bar top must sit lift*scale above the dash gauge top at scale %.2f (dash %.2f combo %.2f)" % [scale, dash_top, combo_top]
+		)
+	var geo1: Dictionary = _geo(1.0, "smasher", {"smasher_combo_side_gauge_visible": true})
+	var no_shake: float = Stage1SmasherComboSideGaugeRenderer.get_bar_top_y(geo1.context, geo1.player_pos, geo1.paddle_size, Vector2.ZERO)
+	var shaken: float = Stage1SmasherComboSideGaugeRenderer.get_bar_top_y(geo1.context, geo1.player_pos, geo1.paddle_size, Vector2(0.0, -7.0))
+	_expect(is_equal_approx(shaken, no_shake - 7.0), "shake y must be added to the combo bar top")
 
 
 func _verify_pillar_no_longer_draws_combo() -> void:
