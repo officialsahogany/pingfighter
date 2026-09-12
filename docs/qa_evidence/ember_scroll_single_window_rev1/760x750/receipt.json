@@ -1,0 +1,29 @@
+{
+	"base": "ad68b4484c7353d028ac92e93c0d522f381a1c3d",
+	"captures": 26,
+	"chrome_texture_steps_after": 2,
+	"chrome_texture_steps_before": 1,
+	"failures": [],
+	"renderer": "vulkan",
+	"resolution": [
+		760,
+		750
+	],
+	"revision": "v4-rev1",
+	"score_window_rect": {
+		"position": [
+			229.973526000977,
+			311.304077148438
+		],
+		"size": [
+			300.052947998047,
+			131.574844360352
+		]
+	},
+	"sources": {
+		"scoreboard_overlay_ember_panel_renderer": "7464e7299f34bf7dfcbc98ba7c26fdc068bcbbad0c5259e934a33d7d96c716ee",
+		"scoreboard_overlay_frame_renderer": "3a8e721c3c5900df5154630ac1ef495e5b51aa7115151ab9ee4c366cb2a249ef",
+		"scoreboard_overlay_renderer": "ef062f3d3cbcc88fa9651076fea3b5010ccd2718e316221c4cfc9db382d65616",
+		"scoreboard_overlay_score_panel_renderer": "a75fb575855b8b1b64a185432323f8bfb5dbcaba3c88241a38b66ffde4186cc1"
+	}
+}

@@ -3,6 +3,7 @@ param(
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
     [ValidateSet('760x750','2020x1246')][string]$Resolution = '760x750',
     [switch]$LiveProbe,
+    [switch]$SingleWindowRev1 = $true,
     [switch]$SkipPerf
 )
 $ErrorActionPreference = 'Stop'
@@ -14,7 +15,7 @@ $engineProcess = $null
 $verifiedEngine = $null
 $caller = [Diagnostics.Process]::GetCurrentProcess()
 $priority = $caller.PriorityClass
-$names = @('APPDATA','EMBER_PANEL_QA_OUTPUT','EMBER_PANEL_SKIP_PERF','STUTTER_F_PROBE_OUTPUT','TOWER_ASCENT_EMBER_RULES','PINGFIGHTER_BATTLE_PERF_LOG','PINGFIGHTER_BATTLE_PERF_DETAIL')
+$names = @('APPDATA','EMBER_PANEL_QA_OUTPUT','EMBER_PANEL_SKIP_PERF','EMBER_SINGLE_WINDOW_REV1_QA','STUTTER_F_PROBE_OUTPUT','TOWER_ASCENT_EMBER_RULES','PINGFIGHTER_BATTLE_PERF_LOG','PINGFIGHTER_BATTLE_PERF_DETAIL')
 $previous = @{}
 foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -30,6 +31,7 @@ try {
     New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
     $env:EMBER_PANEL_QA_OUTPUT = $outputDir
     $env:EMBER_PANEL_SKIP_PERF = if ($SkipPerf) { '1' } else { '0' }
+    $env:EMBER_SINGLE_WINDOW_REV1_QA = if ($SingleWindowRev1) { '1' } else { '0' }
     $env:STUTTER_F_PROBE_OUTPUT = $outputDir
     $env:TOWER_ASCENT_EMBER_RULES = '1'
     $env:PINGFIGHTER_BATTLE_PERF_LOG = '1'

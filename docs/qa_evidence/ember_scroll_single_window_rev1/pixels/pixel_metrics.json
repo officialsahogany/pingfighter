@@ -1,0 +1,46 @@
+[
+  {
+    "folder": ".godot\\ember_batch6_rev2\\stutter_f_probe_ember_panel_16140_20260912020348915",
+    "resolution": [
+      760,
+      750
+    ],
+    "parity": {
+      "legacy_round": 0,
+      "legacy_10_9": 0,
+      "legacy_minus_reveal": 0,
+      "legacy_score_mirage": 0,
+      "legacy_deduction_reveal": 0,
+      "ember_5_2": 0,
+      "ember_7_3_static": 0,
+      "ember_7_3_burn": 0,
+      "ember_7_3_settled": 0
+    },
+    "transform_chrome_changed_pixels": 69508,
+    "transform_outside_mask_pixels": 0,
+    "chrome_texture_steps_before": 1,
+    "chrome_texture_steps_after": 2
+  },
+  {
+    "folder": ".godot\\ember_batch6_rev2\\stutter_f_probe_ember_panel_36916_20260912020411139",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "parity": {
+      "legacy_round": 0,
+      "legacy_10_9": 0,
+      "legacy_minus_reveal": 0,
+      "legacy_score_mirage": 0,
+      "legacy_deduction_reveal": 0,
+      "ember_5_2": 0,
+      "ember_7_3_static": 0,
+      "ember_7_3_burn": 0,
+      "ember_7_3_settled": 0
+    },
+    "transform_chrome_changed_pixels": 191517,
+    "transform_outside_mask_pixels": 0,
+    "chrome_texture_steps_before": 1,
+    "chrome_texture_steps_after": 2
+  }
+]

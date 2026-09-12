@@ -91,6 +91,8 @@ func draw(
 		null
 	) as Texture2D
 	var deduction_presentation: Dictionary = _resolve_deduction_presentation(hud_state)
+	# One production state gates the transform-only chrome and hidden score panel.
+	var ember_transform: bool = hud_state.has_method("is_ember_victory_transform_active") and bool(hud_state.is_ember_victory_transform_active())
 
 	var sample_start: int = _perf_begin(perf_logger)
 	_draw_shadow_backdrop(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha)
@@ -103,7 +105,7 @@ func draw(
 		victory_renderer.draw_celebration_back(canvas, board_rect, alpha, scoreboard_timer)
 	_perf_end(perf_logger, "scoreboard.overlay.celebration", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	frame_renderer.draw(canvas, scroll_draw_rect, alpha)
+	frame_renderer.draw(canvas, scroll_draw_rect, alpha, ember_transform)
 	_perf_end(perf_logger, "scoreboard.overlay.frame", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if alpha > 0.001 and player_stage_clear:
@@ -124,7 +126,6 @@ func draw(
 	_perf_end(perf_logger, "scoreboard.overlay.header", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	var ember_transform: bool = hud_state.has_method("is_ember_victory_transform_active") and bool(hud_state.is_ember_victory_transform_active())
 	if content_alpha > 0.001 and not ember_transform:
 		draw_context["ember_panel"] = _build_ember_panel_payload(hud_state)
 		score_panel_renderer.draw(

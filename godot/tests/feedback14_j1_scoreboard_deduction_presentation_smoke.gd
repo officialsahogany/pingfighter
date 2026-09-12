@@ -179,10 +179,10 @@ class FrameRendererProxy:
 	func _init(value: Object) -> void:
 		delegate = value
 
-	func draw(canvas: Node2D, rect: Rect2, alpha: float) -> void:
+	func draw(canvas: Node2D, rect: Rect2, alpha: float, ember_transform: bool = false) -> void:
 		draw_calls += 1
 		last_rect = rect
-		delegate.draw(canvas, rect, alpha)
+		delegate.draw(canvas, rect, alpha, ember_transform)
 
 
 class ScorePanelRendererProxy:
