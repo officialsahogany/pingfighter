@@ -45,6 +45,7 @@ const HwangyeokUnifiedButtonDrawer := preload(
 )
 const RuntimePerkTraditionalChrome := preload("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
+const MuhonCostGlyph := preload("res://scripts/hud/muhon_cost_glyph.gd")
 const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
@@ -1794,9 +1795,9 @@ func draw_tower_node_card(
 			"training_c01_cost_content_rect",
 			Rect2()
 		)
-		_draw_text_centered_fitted(
+		_draw_action_cost_centered_fitted(
 			canvas,
-			str(action.get("cost_text", "")),
+			action,
 			(
 				training_cost_content_rect.get_center() + content_offset
 				if training_c01_chrome and training_cost_content_rect.has_area()
@@ -1817,7 +1818,7 @@ func draw_tower_node_card(
 						+ content_offset.y
 				)
 			),
-			clampi(int(round(10.0 * compact_scale)), 9, 18),
+			clampi(int(round(14.0 * compact_scale)), 11, 24),
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
 			(
 				maxf(1.0, training_cost_content_rect.size.x - 2.0 * compact_scale)
@@ -2012,9 +2013,9 @@ func draw_tower_node_card(
 			clampi(int(round(9.0 * compact_scale)), 9, 16) if compact_card else 9
 		)
 	if hover_blend <= 0.0 and not compact_card:
-		_draw_text_centered_fitted(
+		_draw_action_cost_centered_fitted(
 			canvas,
-			str(action.get("cost_text", "")),
+			action,
 			Vector2(rect.get_center().x + content_offset.x, rect.end.y - 17.0 + content_offset.y),
 			12,
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
@@ -2170,9 +2171,9 @@ func _draw_tower_node_canonical_reward_card(
 			9
 		)
 	if hover_blend <= 0.0:
-		_draw_text_centered_fitted(
+		_draw_action_cost_centered_fitted(
 			canvas,
-			str(action.get("cost_text", "")),
+			action,
 			Vector2(
 				rect.get_center().x + content_offset.x,
 				rect.end.y - 16.0 + content_offset.y
@@ -2383,9 +2384,9 @@ func _draw_tower_node_hero_card(
 			10
 		)
 	if hover_blend <= 0.0:
-		_draw_text_centered_fitted(
+		_draw_action_cost_centered_fitted(
 			canvas,
-			str(action.get("cost_text", "")),
+			action,
 			Vector2(rect.get_center().x + content_offset.x, rect.end.y - 18.0 + content_offset.y),
 			13,
 			Color(0.23, 0.30, 0.36) if enabled else Color(0.35, 0.30, 0.26),
@@ -2809,19 +2810,38 @@ func draw_tower_reward_pick(
 			_choice_visual_blend(index),
 			index
 		)
-		var strip := Rect2(rect.position + Vector2(0.0, rect.size.y + 3.0), Vector2(rect.size.x, 24.0))
+		var strip := Rect2(rect.position + Vector2(0.0, rect.size.y + 3.0), Vector2(rect.size.x, 28.0))
 		var enabled := bool(choice.get("reward_pick_enabled", true))
 		canvas.draw_rect(strip, Color(0.07, 0.055, 0.04, 0.92 * alpha), true)
 		canvas.draw_rect(strip, Color(0.74, 0.55, 0.25, 0.85 * alpha), false, 1.0)
-		canvas.draw_string(
-			font,
-			strip.position + Vector2(0.0, 17.0),
-			str(view_model.get("spent_text", "")) if spent else str(choice.get("reward_pick_price_text", "")),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			strip.size.x,
-			13,
-			Color(0.62, 0.62, 0.62, alpha) if spent or not enabled else Color(0.96, 0.84, 0.52, alpha)
+		var strip_color := (
+			Color(0.62, 0.62, 0.62, alpha)
+			if spent or not enabled
+			else Color(0.96, 0.84, 0.52, alpha)
 		)
+		if not spent and choice.has("reward_pick_cost"):
+			# Card price reads "<amount> <soul orb>"; the localized
+			# `reward_pick_price_text` stays for receipts and tooltips.
+			MuhonCostGlyph.draw_aligned(
+				canvas,
+				font,
+				int(choice.get("reward_pick_cost", 0)),
+				strip.position + Vector2(0.0, 21.0),
+				strip.size.x,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				19,
+				strip_color
+			)
+		else:
+			canvas.draw_string(
+				font,
+				strip.position + Vector2(0.0, 20.0),
+				str(view_model.get("spent_text", "")) if spent else str(choice.get("reward_pick_price_text", "")),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				strip.size.x,
+				16,
+				strip_color
+			)
 		if not enabled:
 			canvas.draw_rect(rect, Color(0.02, 0.02, 0.025, 0.28 * alpha), true)
 	MetaPerf.finish("renderer.cards", reward_part_start)
@@ -8789,6 +8809,41 @@ func _draw_text_centered_fitted(
 		-1.0,
 		int(draw_layout.get("font_size", font_size)),
 		color
+	)
+
+
+# Node-card cost lane: a 무혼 cost draws as "<amount> <soul orb>" through the
+# shared glyph; every other cost (gold, free, mixed copy) keeps its text.
+func _draw_action_cost_centered_fitted(
+	canvas: CanvasItem,
+	action: Dictionary,
+	center: Vector2,
+	font_size: int,
+	color: Color,
+	max_width: float,
+	min_font_size: int = 10
+) -> void:
+	var cost_muhon := int(action.get("cost_muhon", 0))
+	if cost_muhon > 0:
+		MuhonCostGlyph.draw_centered_fitted(
+			canvas,
+			_get_font(),
+			cost_muhon,
+			center,
+			font_size,
+			color,
+			max_width,
+			min_font_size
+		)
+		return
+	_draw_text_centered_fitted(
+		canvas,
+		str(action.get("cost_text", "")),
+		center,
+		font_size,
+		color,
+		max_width,
+		min_font_size
 	)
 
 
