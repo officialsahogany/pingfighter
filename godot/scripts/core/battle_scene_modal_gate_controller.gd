@@ -2,6 +2,44 @@ extends RefCounted
 
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
+# Draw ordering is broader than process-idle ownership. These screens are drawn
+# after the pillar HUD even when another owner drives their process/physics.
+const FRONTMOST_SCENE_STATES := [
+	["victory_loot_phase_state", "is_reward_pick_active"],
+	["victory_loot_phase_state", "is_reward_pick_external_modal_active"],
+	["character_info_overlay", "is_active"],
+	["scoreboard_state", "is_active"],
+	["round_flow_state", "is_waiting_for_serve"],
+	["stage_clear_result_screen", "is_active"],
+	["defeat_settlement_screen", "is_active"],
+	["defeat_chance_gems_continue_screen", "is_active"],
+	["runtime_perk_state", "is_perk_fusion_modal_active"],
+	["runtime_perk_state", "is_unlock_showcase_active"],
+]
+
+
+static func has_frontmost_scene_overlay(module_getter: Callable) -> bool:
+	if not module_getter.is_valid():
+		return false
+	for pair in FRONTMOST_SCENE_STATES:
+		var state: Object = module_getter.call(pair[0])
+		if state != null and state.has_method(pair[1]) and bool(state.call(pair[1])):
+			return true
+	var flow: Object = module_getter.call("tower_ascent_flow_owner")
+	if flow == null:
+		return false
+	for method in ["is_map_overlay_closing", "is_read_only_map_preview_visible"]:
+		if flow.has_method(method) and bool(flow.call(method)):
+			return true
+	# Noncombat phases include the fullscreen map, external node modals and the
+	# run-settlement dashboard. Use actual presentation state, not feature flags.
+	if flow.has_method("get_phase_name"):
+		return str(flow.get_phase_name()) in [
+			"MAP_OVERLAY", "MAP_TRANSITION", "NODE_MODAL", "RUN_SETTLEMENT",
+			"ROUTE_AIM", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION",
+		]
+	return false
+
 
 func should_block_battle_physics(module_getter: Callable) -> bool:
 	return _should_block_battle_physics(module_getter, null)

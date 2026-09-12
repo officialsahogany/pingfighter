@@ -5985,3 +5985,12 @@ The host visits submitted/previously visible layers, not its entire reserved poo
 static redraws, plus submission CPU and child CPU with matching HUD-frame counts.
 Shell log publication waits for child accounting. The rev2 receipt is
 `docs/d1_pillar_retained_rev2_20260912.md`.
+
+D1 rev4 resolves the retained policy at shell `_draw` entry, after the frame's
+input/process/physics transitions. `battle_scene_modal_gate_controller` owns the
+passive foreground-screen query; `battle_scene_overlay_frame_controller` includes
+it in `has_blocking_activity` without changing idle-update ownership. Reward pick
+and external reward modals, terminal/settlement screens, character info, round
+scoreboards and fullscreen Tower phases therefore use the immediate HUD path in
+the same render. Closing the screen restores retention. See
+`docs/d1_pillar_retained_rev4_20260912.md` for first-frame pixel counterproofs.

@@ -5,6 +5,9 @@ const Layer := preload("res://scripts/hud/pillar_hud_retained_layer.gd")
 const Ui := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
 const Policy := preload("res://scripts/hud/pillar_hud_retained_policy.gd")
 const Perf := preload("res://scripts/core/battle_perf_logger.gd")
+const OverlayFrame := preload("res://scripts/core/battle_scene_overlay_frame_controller.gd")
+const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
+const SourceBody := preload("res://tests/source_contract_function_body.gd")
 var failures := 0
 var calls := 0
 var modules: Dictionary = {}
@@ -18,6 +21,20 @@ class HoveredItem:
 	extends RefCounted
 	func get_hovered_slot_index() -> int:
 		return 0
+
+class Foreground:
+	extends RefCounted
+	var method := ""
+	var phase := "COMBAT"
+	func is_active() -> bool: return method == "is_active"
+	func is_reward_pick_active() -> bool: return method == "is_reward_pick_active"
+	func is_reward_pick_external_modal_active() -> bool: return method == "is_reward_pick_external_modal_active"
+	func is_waiting_for_serve() -> bool: return method == "is_waiting_for_serve"
+	func is_perk_fusion_modal_active() -> bool: return method == "is_perk_fusion_modal_active"
+	func is_unlock_showcase_active() -> bool: return method == "is_unlock_showcase_active"
+	func is_map_overlay_closing() -> bool: return method == "is_map_overlay_closing"
+	func is_read_only_map_preview_visible() -> bool: return method == "is_read_only_map_preview_visible"
+	func get_phase_name() -> String: return phase
 
 
 class SampleProbe:
@@ -83,6 +100,36 @@ func _run() -> void:
 		_expect(ui._find_fx_host(canvas, name) != ui._find_fx_host(other, name), "pending FX host is owned by each canvas: " + name)
 	var policy := Policy.new()
 	_expect(not policy.needs_inline(_get_module), "normal battle retains HUD")
+	var overlay := OverlayFrame.new()
+	for pair in ModalGate.FRONTMOST_SCENE_STATES:
+		var foreground := Foreground.new()
+		foreground.method = pair[1]
+		modules = {pair[0]: foreground, "battle_scene_overlay_frame_controller": overlay}
+		_expect(overlay.has_blocking_activity(_get_module), "scene-owned foreground blocks draw: " + str(pair))
+		_expect(policy.needs_inline(_get_module), "foreground selects inline: " + str(pair))
+		Host.begin_scene_frame(canvas, _get_module)
+		_expect(not Host.is_active(canvas) and not layer.visible, "opening foreground clears old retained commands in same render")
+		modules.clear()
+		Host.begin_scene_frame(canvas, _get_module)
+		_expect(Host.is_active(canvas), "closing foreground restores retention")
+	for phase in ["MAP_OVERLAY", "MAP_TRANSITION", "NODE_MODAL", "RUN_SETTLEMENT", "ROUTE_AIM", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION"]:
+		var flow := Foreground.new()
+		flow.phase = phase
+		modules = {"tower_ascent_flow_owner": flow, "battle_scene_overlay_frame_controller": overlay}
+		_expect(overlay.has_blocking_activity(_get_module) and policy.needs_inline(_get_module), "fullscreen Tower phase: " + phase)
+	for method in ["is_map_overlay_closing", "is_read_only_map_preview_visible"]:
+		var flow := Foreground.new()
+		flow.method = method
+		modules = {"tower_ascent_flow_owner": flow, "battle_scene_overlay_frame_controller": overlay}
+		_expect(overlay.has_blocking_activity(_get_module) and policy.needs_inline(_get_module), "map presentation after combat phase resumes: " + method)
+	var fallback_reward := Foreground.new()
+	fallback_reward.method = "is_reward_pick_active"
+	modules = {"victory_loot_phase_state": fallback_reward}
+	_expect(policy.needs_inline(_get_module), "passive policy works before overlay controller materializes")
+	modules.clear()
+	var shell_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_shell.gd")
+	_expect(SourceBody.extract(shell_source, "func _draw(").contains("RetainedHud.begin_scene_frame("), "retained policy resolves at actual draw entry")
+	_expect(not SourceBody.extract(shell_source, "func _process(").contains("RetainedHud.begin_scene_frame("), "process-entry policy cannot go stale before draw")
 	for key in ["scoreboard_state", "pause_menu_overlay", "character_info_overlay", "junior_mika_tutorial_hint"]:
 		modules[key] = Active.new()
 		_expect(policy.needs_inline(_get_module), "later overlay uses inline HUD: " + key)

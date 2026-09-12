@@ -500,11 +500,13 @@ func _is_ball_speed_debug_active(module_getter: Callable) -> bool:
 
 
 func has_blocking_activity(module_getter: Callable) -> bool:
-	return _has_process_overlay_activity(module_getter)
+	# Reward/map/result screens are rendered by other scene owners. They still
+	# cover cut-ins and retained pillar children, without stealing idle updates.
+	return preload("res://scripts/core/battle_scene_modal_gate_controller.gd").has_frontmost_scene_overlay(module_getter) or _has_process_overlay_activity(module_getter)
 
 
 func _has_process_overlay_activity(module_getter: Callable) -> bool:
-	# This gate is consumed ONLY by the skill / drive cut-in draws
+	# The legacy process-owned portion of the skill / drive cut-in draw gate
 	# (battle_scene_frame_controller._draw_skill_cutin_if_active /
 	# _draw_drive_cutin_if_active) to suppress the cut-in while a real blocking
 	# MODAL is up. It must NOT include runtime perk FEEDBACK: that is a transient,

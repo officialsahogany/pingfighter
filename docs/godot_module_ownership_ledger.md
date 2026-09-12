@@ -12649,3 +12649,19 @@ D1 rev2 adds the following consumers without moving gameplay/time-state ownershi
   `inline_frames` / `static_redraws` totals. `submit` is parent-side retained command
   preparation CPU; `total` is child callback/visibility CPU, not an additive alias
   for `submit`. Both are already included in inclusive `draw.shell.total`.
+
+D1 rev4 adds foreground ordering to the existing owners:
+
+- `battle_scene_modal_gate_controller.has_frontmost_scene_overlay`: passive
+  presentation query for reward/external modals, info, score/result/settlement
+  screens and Tower fullscreen phases, including map close/read-only preview.
+- `battle_scene_overlay_frame_controller.has_blocking_activity`: combines that
+  scene-wide query with the existing process-owned modal query. Idle scheduling
+  and transient perk-feedback behavior keep their existing owners.
+- `battle_scene_shell._draw`: resolves retained policy immediately before drawing,
+  so an overlay opened after `_process` entry clears old child commands in this
+  render. `pillar_hud_retained_policy` also supports a not-yet-cached controller.
+- `tools/pillar_hud_foreground_visual_cases.gd`: frozen production reward, upgrade,
+  info, map and scoreboard renderers for the existing guarded Vulkan QA. The
+  reverse case suppresses draw-entry policy only in the fixture, reproducing
+  stale retained child ordering without a production bypass switch.

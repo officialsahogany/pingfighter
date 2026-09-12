@@ -272,7 +272,6 @@ func _process(delta: float) -> void:
 	var perf_logger: Object = _get_perf_logger()
 	_record_perf_value(perf_logger, "process.shell.delta", int(delta * 1000000.0))
 	var shell_start: int = _perf_begin(perf_logger)
-	RetainedHud.begin_scene_frame(self, Callable(self, "_get_cached_module"))
 	var sample_start: int = _perf_begin(perf_logger)
 	var frame_ready := bool(_boot_frame_preparation.step(gameplay_modules))
 	_perf_end(perf_logger, "process.shell.boot_frame_preparation", sample_start)
@@ -344,6 +343,9 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var perf_logger: Object = _get_perf_logger()
 	var shell_start: int = _perf_begin(perf_logger)
+	# Input/process/physics may open a foreground screen after _process starts.
+	# Select inline drawing and clear retained children in this same render.
+	RetainedHud.begin_scene_frame(self, Callable(self, "_get_cached_module"))
 	var sample_start: int = _perf_begin(perf_logger)
 	# The reverse fixture restores precisely the old cold draw owner. The
 	# production getter below always remains a non-instantiating peek.

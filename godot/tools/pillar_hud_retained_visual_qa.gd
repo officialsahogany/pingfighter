@@ -25,6 +25,8 @@ var output_dir := ""
 var baseline_only := false
 var priority_gate := ""
 var reverse_redraw := false
+var foreground_overlays := false
+var reverse_overlay_order := false
 var probe: Probe
 var hud_viewport: SubViewport
 
@@ -64,8 +66,12 @@ class Probe:
 	var ponk := Ponk.new()
 	var gauge_cases: Array[Dictionary] = []
 	var gauge_reference := false
+	var foreground: Object
+	var skip_foreground_policy := false
 	func _draw() -> void:
 		var started := Time.get_ticks_usec()
+		if foreground != null and not skip_foreground_policy:
+			Host.begin_scene_frame(self, Callable(foreground, "get_module"))
 		parent_draws += 1
 		draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color(0.09, 0.12, 0.15))
 		draw_rect(Rect2(OFFSET, GAME_SIZE), Color(0.28, 0.24, 0.18))
@@ -88,6 +94,8 @@ class Probe:
 			board.set_top_mini_visible(self, false)
 		if overlay:
 			draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color(0.2, 0.1, 0.4, 0.75))
+		if foreground != null:
+			foreground.draw(self)
 		last_draw_usec = Time.get_ticks_usec() - started
 		Host.defer_shell_sample(self, perf, started)
 
@@ -109,6 +117,10 @@ func _run() -> void:
 			baseline_only = true
 		if arg == "--reverse-static-redraw":
 			reverse_redraw = true
+		if arg == "--foreground-overlays":
+			foreground_overlays = true
+		if arg == "--reverse-overlay-order":
+			reverse_overlay_order = true
 		if arg.begins_with("--output-dir="):
 			output_dir = arg.trim_prefix("--output-dir=")
 	if not priority_gate.is_empty():
@@ -197,6 +209,12 @@ func _run() -> void:
 		probe.board.prepare_retained_hud(probe)
 	var host := Host.find_host(probe)
 	await _frames(5)
+	if foreground_overlays:
+		await _verify_foreground_overlays(host)
+		probe.free()
+		print("pillar_hud_retained_visual_qa: %s failures=%d" % ["ok" if failures == 0 else "FAILED", failures])
+		quit(0 if failures == 0 else 1)
+		return
 	for case in range(4):
 		if case == 1:
 			probe.player_score = 1
@@ -376,6 +394,51 @@ func _verify_ponk_gauge_pixels(host: Node) -> void:
 	var changed := _changed(actual, expected)
 	print("D1_STAGE4_GAUGE cases=6 changed_pixels=%d" % changed)
 	_expect(changed == 0, "Stage4 production gauge matches shared cover-crop pixels at empty/partial/full fill")
+
+
+func _verify_foreground_overlays(host: Node) -> void:
+	var cases: Object = load("res://tools/pillar_hud_foreground_visual_cases.gd").new()
+	var prepared: bool = cases.prepare(probe)
+	_expect(prepared, "production foreground fixtures prepare")
+	if not prepared:
+		return
+	probe.foreground = cases
+	probe.skip_foreground_policy = reverse_overlay_order
+	var saved_reverse := OS.get_environment(Host.REVERSE_ENV)
+	for kind in ["reward", "reward_upgrade", "info", "map", "scoreboard"]:
+		cases.select("")
+		host.set_frame_immediate(false)
+		host.set_immediate(false)
+		await _frames(5)
+		_expect(Host.is_active(probe), "battle keeps retention before " + kind)
+		# Baseline uses the exact environment-selected immediate route.
+		OS.set_environment(Host.REVERSE_ENV, "1")
+		host.set_immediate(OS.get_environment(Host.REVERSE_ENV) == "1")
+		cases.select(kind)
+		await _frames(1)
+		var before := hud_viewport.get_texture().get_image()
+		before.save_png(output_dir.path_join(kind + "_inline.png"))
+		cases.select("")
+		OS.set_environment(Host.REVERSE_ENV, "0")
+		host.set_immediate(false)
+		host.set_frame_immediate(false)
+		await _frames(5)
+		# Open after the previous render, with retained HUD commands still live.
+		cases.select(kind)
+		await _frames(1)
+		var after := hud_viewport.get_texture().get_image()
+		after.save_png(output_dir.path_join(kind + "_retained.png"))
+		var changed := _changed(before, after)
+		print("D1_FOREGROUND case=%s first_frame_changed_pixels=%d inline=%s" % [kind, changed, host.frame_immediate])
+		if not reverse_overlay_order:
+			_expect(host.frame_immediate, "foreground is active at actual draw entry: " + kind)
+		_expect(changed == 0, "same-render foreground pixels match immediate HUD: " + kind)
+		cases.select("")
+		await _frames(1)
+		_expect(Host.is_active(probe), "foreground close restores retained HUD: " + kind)
+	OS.set_environment(Host.REVERSE_ENV, saved_reverse)
+	cases.close()
+	probe.foreground = null
 
 
 func _set_pointer(position: Vector2) -> void:

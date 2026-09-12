@@ -3,7 +3,9 @@ param(
     [string]$OutputDir = '',
     [string]$GodotExe = '',
     [switch]$BaselineOnly,
-    [switch]$ReverseStaticRedraw
+    [switch]$ReverseStaticRedraw,
+    [switch]$ForegroundOverlays,
+    [switch]$ReverseOverlayOrder
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
@@ -28,6 +30,8 @@ try {
     $fixtureArgs = @("--output-dir=$OutputDir", "--priority-gate=$gatePath")
     if ($BaselineOnly) { $fixtureArgs += '--baseline-only' }
     if ($ReverseStaticRedraw) { $fixtureArgs += '--reverse-static-redraw' }
+    if ($ForegroundOverlays) { $fixtureArgs += '--foreground-overlays' }
+    if ($ReverseOverlayOrder) { $fixtureArgs += '--reverse-overlay-order' }
     $arguments = @('--path', $ProjectPath, '--windowed', '--resolution', '2020x1246',
         '--rendering-method', 'mobile', '--rendering-driver', 'vulkan', '--log-file', $log,
         '--script', 'res://tools/pillar_hud_retained_visual_qa.gd', '--') + $fixtureArgs
