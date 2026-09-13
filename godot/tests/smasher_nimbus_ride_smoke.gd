@@ -138,7 +138,8 @@ func _run() -> void:
 	_check(state.offset_y == 0.0 and state.is_flying(), 5, "hold_down offset=%s phase=%s" % [state.offset_y, state.state])
 	var opposite: Dictionary = state.apply_movement_config(controls, 6.0, -1.0)
 	var forward: Dictionary = state.apply_movement_config(controls, 6.0, 1.0)
-	_check(is_equal_approx(opposite["paddle_max_speed_multiplier"], 1.1) and is_equal_approx(opposite["paddle_accel"], 0.5 / 1.3) and is_equal_approx(opposite["paddle_turn_decel"], 1.0 / 1.3) and forward["paddle_accel"] == 0.5 and forward["paddle_decel"] == 0.3, 6, "reverse=%s forward=%s" % [opposite, forward])
+	_check(is_equal_approx(opposite["paddle_max_speed_multiplier"], 1.8) and is_equal_approx(opposite["paddle_accel"], 0.5 / 1.3) and is_equal_approx(opposite["paddle_turn_decel"], 1.0 / 1.3) and forward["paddle_accel"] == 0.5 and forward["paddle_decel"] == 0.3, 6, "reverse=%s forward=%s" % [opposite, forward])
+	_test_localized_speed()
 	_fresh()
 	_fly()
 	var before := gauge
@@ -299,12 +300,75 @@ func _run() -> void:
 	_step({}, 35)
 	var actual := randi()
 	_check(actual == expected, 15, "rng=%s expected=%s" % [actual, expected])
+	_test_flight_speed_and_walls()
 	_test_localized_names()
 	_test_airborne_wheel()
 	_test_fast_land()
 	_test_approved_orb()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _test_localized_speed() -> void:
+	for language in Locale.SUPPORTED_LANGUAGES:
+		Locale.set_test_locale_override(language)
+		var description := str(Config.new().get_skill_data("nimbus_ride")["description"])
+		_check(description.contains("80%") and not description.contains("10%"), 6,
+			"locale=%s speed80=%s stale10=%s" % [language, description.contains("80%"), description.contains("10%")])
+	Locale.set_test_locale_override("")
+
+
+func _test_flight_speed_and_walls() -> void:
+	_fresh()
+	_fly()
+	var controller := Controller.new()
+	var reader := Reader.new()
+	deps["input_reader"] = reader
+	deps["movement_state"] = Movement.new()
+	pos.x = 0.0
+	var speed := 0.0
+	var max_step := 0.0
+	var bounded := true
+	var right_wall := -1.0
+	for direction in [1.0, -1.0]:
+		reader.snapshot = {"direction": direction, "right_pressed": direction > 0.0, "left_pressed": direction < 0.0}
+		for frame in range(100):
+			var tick_config := controls.duplicate()
+			tick_config["special_gauge"] = gauge
+			var result: Dictionary = controller.update(1.0 / 60.0, frame, pos, speed, tick_config, deps)
+			var next_pos: Vector2 = result["player_pos"]
+			max_step = maxf(max_step, absf(next_pos.x - pos.x))
+			bounded = bounded and next_pos.x >= 0.0 and next_pos.x <= 605.0
+			pos = next_pos
+			speed = result["player_speed"]
+			gauge = result["special_gauge"]
+		if direction > 0.0:
+			right_wall = pos.x
+	_check(is_equal_approx(max_step, 10.8) and bounded and right_wall == 605.0 and pos.x == 0.0 and state.is_flying(), 10,
+		"controller max_step=%.6f right_wall=%s left_wall=%s bounded=%s phase=%s" % [max_step, right_wall, pos.x, bounded, state.state])
+	# Drive the same movement/finalize owners on an explicit 60Hz clock so the
+	# 120ms sampling assertion is independent of headless execution speed.
+	_fresh()
+	_fly()
+	pos.x = 0.0
+	speed = 10.8
+	state.finalize_position(now, pos)
+	var movement := Movement.new()
+	for frame in range(48):
+		var movement_config: Dictionary = state.apply_movement_config(controls, speed, 1.0)
+		var result: Dictionary = movement.update_horizontal(1.0 / 60.0, pos, speed, 1.0, 0.0, 760.0, 155.0, movement_config)
+		pos = result["player_pos"]
+		speed = result["player_speed"]
+		now += 17
+		state.finalize_position(now, pos)
+	var entries: Array = state.get_ball_collision_context()["warp_gate_afterimage_rects"]
+	var width := -1.0 if entries.is_empty() else float(entries[0]["rect"].size.x)
+	var samples: Array = state.get_actor_draw_context()["trail_samples"]
+	var intervals: Array[int] = []
+	for index in range(1, samples.size()):
+		intervals.append(int(samples[index]["spawn_msec"]) - int(samples[index - 1]["spawn_msec"]))
+	_check(is_equal_approx(pos.x, 518.4) and entries.size() == 4 and is_equal_approx(width, 93.0) and intervals == [136, 136, 136], 10,
+		"10.8px/frame frames=48 x=%.6f samples=%s width=%s sample_intervals_ms=%s (17ms ticks; profile120ms/min5px)" % [pos.x, entries.size(), width, intervals])
 
 
 func _test_localized_names() -> void:

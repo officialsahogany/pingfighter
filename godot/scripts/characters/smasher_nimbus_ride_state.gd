@@ -11,6 +11,7 @@ const LAUNCH_SECONDS := 0.8
 const LAUNCH_HEIGHT := 160.0
 const MAX_HEIGHT := 350.0
 const VERTICAL_SPEED := 4.0
+const FLY_SPEED_MULT := 1.80
 const LAND_SPEED := 10.0
 const LAND_FAST_SPEED := 24.0
 const REARM_MSEC := 300
@@ -193,7 +194,7 @@ func apply_movement_config(config: Dictionary, player_speed: float, direction: f
 	if state != Phase.FLY and state != Phase.LAND:
 		return config
 	var result := config.duplicate()
-	result["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * 1.10
+	result["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * FLY_SPEED_MULT
 	if player_speed * direction < 0.0:
 		result["paddle_turn_decel"] = float(config.get("paddle_turn_decel", 1.0)) / 1.3
 		result["paddle_accel"] = float(config.get("paddle_accel", 0.5)) / 1.3

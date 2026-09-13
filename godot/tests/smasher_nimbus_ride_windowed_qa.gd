@@ -116,6 +116,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-speed" in OS.get_cmdline_user_args():
+		await _run_speed()
+		return
 	if "--nimbus-rev1" in OS.get_cmdline_user_args():
 		await _run_rev1()
 		return
@@ -166,6 +169,37 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_speed() -> void:
+	battle.set("player_pos", Vector2(0.0, 700.0))
+	battle.set("player_speed", 0.0)
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	var last_step := 0.0
+	for index in range(80):
+		if float(battle.get("player_pos").x) >= 520.0:
+			break
+		var old_x := float(battle.get("player_pos").x)
+		await _tick({"direction": 1.0, "right_pressed": true})
+		last_step = float(battle.get("player_pos").x) - old_x
+		await create_timer(1.0 / 60.0).timeout
+	if not state.is_flying() or float(battle.get("player_pos").x) < 520.0 or not is_equal_approx(last_step, 10.8) or state.afterimage.get_sample_count() != 4:
+		_fail("speed flight must move 10.8px/frame with four trail samples")
+		return
+	print("NR-QA speed last_step=%.6f velocity=%s trail_samples=%s" % [last_step, battle.get("player_speed"), state.afterimage.get_sample_count()])
+	await _capture("09_fly_speed_80_trail4")
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 speed root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 
