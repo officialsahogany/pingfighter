@@ -44,6 +44,12 @@ func begin_activation(
 	text_state.begin(text_duration_frames)
 
 
+func begin_cinematic_freeze() -> void:
+	lifecycle_state.begin_cinematic_freeze()
+	speed_state.reset()
+	text_state.reset()
+
+
 func finish_motion() -> void:
 	lifecycle_state.finish_motion()
 	speed_state.reset()

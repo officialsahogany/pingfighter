@@ -7,11 +7,13 @@ const PowerSmashParabolaState := preload("res://scripts/characters/smasher_power
 var activation_rules: Object = PowerSmashActivationRules.new()
 var freeze_state: Object = PowerSmashFreezeState.new()
 var parabola_state: Object = PowerSmashParabolaState.new()
+var _launch_after_freeze: bool = false
 
 
 func reset() -> void:
 	freeze_state.reset()
 	parabola_state.reset()
+	_launch_after_freeze = false
 
 
 func can_activate(
@@ -37,11 +39,19 @@ func can_activate(
 func begin_activation(new_direction: int, new_arc_strength: float, new_combo_consumed: int) -> void:
 	freeze_state.begin()
 	parabola_state.prepare(new_direction, new_arc_strength, new_combo_consumed)
+	_launch_after_freeze = true
+
+
+func begin_cinematic_freeze() -> void:
+	freeze_state.begin()
+	parabola_state.reset()
+	_launch_after_freeze = false
 
 
 func finish_motion() -> void:
 	freeze_state.reset()
 	parabola_state.finish()
+	_launch_after_freeze = false
 
 
 func lock_freeze_pose(pos: Vector2) -> void:
@@ -52,6 +62,9 @@ func update_freeze(delta: float, freeze_duration: float) -> bool:
 	if not freeze_state.update(delta, freeze_duration):
 		return false
 
+	if not _launch_after_freeze:
+		return false
+	_launch_after_freeze = false
 	parabola_state.start()
 	return true
 
