@@ -65,3 +65,37 @@
 ## 5. 재제출 요구
 
 **§3 하나다.** 나머지는 관제탑이 확인했으니 재작업 불필요. §3 수정 뒤 진입-kill 씰·실창·접촉 게이트만 재실행하고 무관 레그는 인용해도 된다.
+
+---
+
+## 6. r1 `32a315da4` 검수·착지 `281f71d3b` (2026-09-14)
+
+§3 이행 확인: `begin_run_settlement` 이 `discard_owner.wait_for_entry(source, entry_started_msec)` 를 300ms 예산으로 await 한 뒤 공개, 초과 시 공개하되 확인이 대기. 역레그 `no_budget`(부활 검출)·`blocking`(842ms·프레임 비양보 검출)·`no_wait`(확인 조기 종료 검출) 전부 의도한 RED. runtime 537/550.
+
+착지: 58경로, 기준 == HEAD 라 blob 58/58 동일. LFS PNG 24장 실물. 본 트리 WIP 5건 보존(`main_menu_scene.gd` 에 다른 세션의 `character_select_change_pending` 과 S11 의 `run_ended` 2차 방어 공존).
+
+### 6.1 착지 후 게이트
+
+warning 8/8 · 헤드리스 로드 통과 · S6 폐기·S4 재개·S0a 검증기·S1 저장소·S8 구조 씰 **전부 ok**(S11 이 반전한 계약이 새 단언으로 통과). S3 팬아웃은 fb25 B 선재 41건.
+
+### 6.2 ★S11 자체 씰 RED — 제품 아닌 하네스, 검증 환경 결합
+
+`tower_ascent_settlement_no_resume_smoke` 가 래퍼 300초 타임아웃. 900초로 단독 재실행하니 **제품 단언은 전부 통과**했다.
+
+```
+S11_KILL_READY kind=defeat/standard_clear/true_ending/standard_descend  durable_at_marker=true  entry_usec=146k~165k
+S11_FRESH_READ  save_found=false  failures=[]   (네 종류)
+S11_LEGACY_MENU continue=false deleted=true
+S11_CHECKS mode=contracts assertions=30 failures=[]
+```
+
+실패 7건은 전부 supervisor 의 **`writer force-killed at open handshake`** 와 그 파생(`fallback_defeat` 의 timeout 창 미재현)이다. 원인:
+
+| 쪽 | 마커 경로 |
+|---|---|
+| 자식(사설 프로젝트, `custom_user_dir_name=token`) | `%APPDATA%/<token>/kill_ready.cfg` — **실재 확인** |
+| supervisor(본 트리, `OS.get_user_data_dir().get_base_dir().path_join(token)`) | `%APPDATA%/Godot/app_userdata/<token>/kill_ready.cfg` — **부재** |
+
+supervisor 가 마커를 영영 못 보고 각 kill 자식이 120초 예산을 다 쓴다(→ 300초 초과). 후보 환경에선 supervisor 자체가 사설 프로젝트(`codex_s11_validation_…/project`)에서 돌아 부모 경로가 우연히 일치했다. **검증 환경에서만 GREEN 인 씰**이며 [[reference-retained-hud-optin-top-mini-regression]] 계열이다.
+
+**판정:** 제품 착지 유지. 씰은 소유자가 수리한다 — 마커 경로를 supervisor 의 user dir 이 아니라 **자식의 custom user dir**(`OS.get_data_dir().path_join(token)` 또는 `PrivateProject.create` 가 돌려주는 경로)에서 찾는다. **이 씰이 CI·pre-push 에 등재돼 있어 수리 전까지 CI 가 300초 타임아웃**이므로 우선 처리.
