@@ -67,6 +67,7 @@ class FakeAudio:
 	var backstep := 0
 	var marshal_charge := 0
 	var phantom_show := 0
+	var full_skill_cutin := 0
 	var phantom_hit := 0
 	var shadow_kick := 0
 	var dash_start := 0
@@ -82,6 +83,9 @@ class FakeAudio:
 
 	func play_viper_phantom_show() -> void:
 		phantom_show += 1
+
+	func play_full_skill_cutin() -> void:
+		full_skill_cutin += 1
 
 	func play_viper_phantom_kick_hit() -> void:
 		phantom_hit += 1
@@ -197,6 +201,8 @@ func _run() -> void:
 	_test_new_kick_start_clears_stale_dark_blade_window()
 	_test_dark_blade_window_expires_after_one_second()
 	_test_dark_blade_window_copy_is_one_second()
+	_test_grounded_shadow_chain_opens_phantom_kick()
+	_test_grounded_marshal_without_phantom_allowance_stays_closed()
 
 	var runtime: Object = ViperSkillRuntime.new()
 	var input := FakeInput.new()
@@ -319,12 +325,20 @@ func _run() -> void:
 			phantom_hit_result = result
 			break
 	_expect(audio.phantom_show == 1, "phantom kick should play the original show sound at freeze entry")
+	_expect(audio.full_skill_cutin == 1, "phantom kick full-screen cut-in should play skill_cutin1 once")
 	_expect(phantom_freeze_checked, "phantom kick show text should expose the freeze window before charge")
 	_expect(phantom_hit_result.has("ball_vel"), "phantom kick should charge after the freeze and hit the ball")
 	_expect(_has_shake(feedback.shakes, 20.0 / 60.0, 8.0), "Phantom hit should request the original 20-frame, 8px shake")
 	_expect(not runtime.is_cutin_active(), "phantom kick cut-in should finish by the live kick hit")
 	_expect(_get_vector2(phantom_hit_result, "ball_vel", Vector2.ZERO).length() >= 22.3, "phantom kick should use the original 2.8x speed path")
 	_expect(audio.phantom_hit == 1, "phantom kick ball hit should play the original hit sound")
+	# 사용자 보고 봉인: "연환무영각 발동 사운드가 원본보다 1개 적다".
+	# 원본은 프리즈가 풀린 뒤 돌진 시작(_start_viper_wall_dive_charge)에서
+	# VIPER_MARSHAL_KICK(shadowkick.wav x0.6)을 한 번 더 재생한다. Godot는
+	# enter_charge()가 같은 큐를 -4.4dB로 호출한다. 1차 등벽비룡각 1회 +
+	# 연환무영각 1회 = 정확히 2회여야 하며, 이 카운트가 없으면 돌진음 누락이
+	# 조용히 통과한다(이전에는 1차 == 1 만 검사했다).
+	_expect(audio.marshal_charge == 2, "phantom kick charge should replay the original marshal/shadowkick dive sound exactly once more")
 	_expect(perk_state.gold == 120, "airborne phantom chain should add the original 75 gold")
 	snap = runtime.get_snapshot()
 	_expect(bool(snap.get("shadow_starburst_is_double", false)), "phantom hit should use the stronger starburst variant")
@@ -634,6 +648,77 @@ func _test_dark_blade_window_copy_is_one_second() -> void:
 	_expect(perk_summary.find("1초") >= 0 and perk_summary.find("3초") < 0, "Dark Blade perk summary should describe the 1-second chain window")
 	_expect(perk_detail.find("1초") >= 0 and perk_detail.find("3초") < 0, "Dark Blade perk detail should describe the 1-second chain window")
 	_expect(perk_detail.find("붉게") >= 0, "Dark Blade perk detail should mention the red chain glow")
+
+
+func _test_grounded_shadow_chain_opens_phantom_kick() -> void:
+	# 사용자 결정(2026-09-13): 지상 선풍각 -> 무영발 적중도 연환무영각을 연다.
+	# shadow_was_airborne 은 골드 배율에만 남는다(45 -> 30).
+	var setup: Dictionary = _start_marshal_prep_case(true)
+	var runtime: Object = setup["runtime"]
+	var deps: Dictionary = setup["deps"]
+	var config: Dictionary = setup["config"]
+	var input: FakeInput = setup["input"]
+	var perk_state: FakePerkState = deps["runtime_perk_state"]
+	runtime.shadow_was_airborne = false
+	var player_pos: Vector2 = setup["player_pos"]
+	var gauge: float = setup["gauge"]
+	var hit_result: Dictionary = {}
+	var result: Dictionary = {}
+	for _i in range(90):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+		gauge = float(result.get("special_gauge", gauge))
+		runtime.update_effects(1.0, Time.get_ticks_msec(), _context_with_gauge(config, gauge), deps)
+		if result.has("ball_vel"):
+			hit_result = result
+			break
+	_expect(hit_result.has("ball_vel"), "grounded shadow-chain marshal kick should still hit the ball")
+	_expect(perk_state.gold == 30, "grounded shadow-chain marshal hit keeps the flat 30 gold (no airborne 1.5x)")
+	var snap: Dictionary = runtime.get_snapshot()
+	_expect(bool(snap.get("marshal_first_hit_pending", false)), "grounded first marshal hit should arm the phantom delay")
+	for _i in range(48):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+		runtime.update_effects(1.0, Time.get_ticks_msec(), _context_with_gauge(config, 200.0), deps)
+	snap = runtime.get_snapshot()
+	_expect(not bool(snap.get("marshal_active", false)), "grounded chain first marshal kick should finish returning before the phantom input")
+	_expect(bool(snap.get("double_marshal_ready", false)), "grounded chain should open the phantom kick window after the delay")
+	input.snapshot["down_pressed"] = true
+	result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 200.0, config, deps)
+	input.snapshot["down_pressed"] = false
+	_expect(bool(result.get("activated", false)) and str(result.get("skill_name", "")) == "phantom_kick", "grounded chain S input should activate phantom_kick")
+
+
+func _test_grounded_marshal_without_phantom_allowance_stays_closed() -> void:
+	# 반증 레그: 혈영참 경로처럼 marshal_phantom_allowed 가 꺼진 무영발은
+	# 지상 개방 뒤에도 연환무영각을 열지 않는다.
+	var setup: Dictionary = _start_marshal_prep_case(false)
+	var runtime: Object = setup["runtime"]
+	var deps: Dictionary = setup["deps"]
+	var config: Dictionary = setup["config"]
+	runtime.shadow_was_airborne = false
+	runtime.marshal_phantom_allowed = false
+	var player_pos: Vector2 = setup["player_pos"]
+	var gauge: float = setup["gauge"]
+	var hit_result: Dictionary = {}
+	var result: Dictionary = {}
+	for _i in range(90):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+		gauge = float(result.get("special_gauge", gauge))
+		runtime.update_effects(1.0, Time.get_ticks_msec(), _context_with_gauge(config, gauge), deps)
+		if result.has("ball_vel"):
+			hit_result = result
+			break
+	_expect(hit_result.has("ball_vel"), "phantom-disallowed grounded marshal kick should still hit the ball")
+	var snap: Dictionary = runtime.get_snapshot()
+	_expect(not bool(snap.get("marshal_first_hit_pending", false)), "phantom-disallowed marshal hit must not arm the phantom delay")
+	for _i in range(48):
+		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
+		player_pos = _get_vector2(result, "player_pos", player_pos)
+		runtime.update_effects(1.0, Time.get_ticks_msec(), _context_with_gauge(config, 200.0), deps)
+	snap = runtime.get_snapshot()
+	_expect(not bool(snap.get("double_marshal_ready", false)), "phantom-disallowed chain must keep the phantom window closed")
 
 
 func _make_airborne_dark_blade_window_case() -> Dictionary:

@@ -112,7 +112,7 @@ const SKILL_DATA := {
 		"cost": 60.0,
 		"color": Color(180.0 / 255.0, 0.0, 1.0),
 		"cooldown": 40.0,
-		"description": "무영발 반동에 암흑 에너지를 싣습니다.\n선풍각 연계 시 공중 백스텝만 가능합니다.",
+		"description": "무영발 반동에 암흑 에너지를 싣습니다.\n선풍각은 지상과 공중 어디서 발동해도 연계됩니다.",
 		"how_to_use": "무영발 적중 후 S키 또는 아래쪽 방향키",
 		"motion_hint": "암흑반물질 발차기",
 		"effect_type": "wall_dive_purple",

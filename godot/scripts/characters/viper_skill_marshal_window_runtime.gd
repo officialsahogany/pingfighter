@@ -11,7 +11,7 @@ static func update_windows(runtime: Object, fps_scale: float, context: Dictionar
 		runtime.marshal_first_hit_delay_frames = max(0.0, runtime.marshal_first_hit_delay_frames - fps_scale)
 		if runtime.marshal_first_hit_delay_frames <= 0.0:
 			runtime._clear_marshal_first_hit_pending()
-			if runtime.marshal_phantom_allowed and runtime.shadow_was_airborne and runtime.visibility_query.get_runtime_skill_level(deps, str(constants.get("double_marshal_kick", "double_marshal_kick"))) > 0 and runtime.visibility_query.is_skill_equipped(skill_config, str(constants.get("phantom_kick", "phantom_kick"))) and runtime.visibility_query.context_has_enough_gauge(context, runtime.visibility_query.get_marshal_skill_cost(skill_config, str(constants.get("phantom_kick", "phantom_kick")), str(constants.get("phantom_kick", "phantom_kick")))) and runtime.visibility_query.is_configured_skill_ready(str(constants.get("phantom_kick", "phantom_kick")), deps, -1):
+			if runtime.marshal_phantom_allowed and runtime.visibility_query.get_runtime_skill_level(deps, str(constants.get("double_marshal_kick", "double_marshal_kick"))) > 0 and runtime.visibility_query.is_skill_equipped(skill_config, str(constants.get("phantom_kick", "phantom_kick"))) and runtime.visibility_query.context_has_enough_gauge(context, runtime.visibility_query.get_marshal_skill_cost(skill_config, str(constants.get("phantom_kick", "phantom_kick")), str(constants.get("phantom_kick", "phantom_kick")))) and runtime.visibility_query.is_configured_skill_ready(str(constants.get("phantom_kick", "phantom_kick")), deps, -1):
 				runtime.double_marshal_ready = true; runtime.double_marshal_ready_frames = float(constants.get("marshal_ready_frames", 90.0))
 			else:
 				runtime._clear_phantom_kick_chain_window()

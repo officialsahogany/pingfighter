@@ -326,7 +326,9 @@ static func _apply_charge_hit(runtime: Object, next_pos: Vector2, ball_pos: Vect
 	else:
 		mark_kick_guard_speed_reduction_pending(runtime, constants)
 		var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
-		if runtime.shadow_was_airborne and runtime.marshal_phantom_allowed and runtime.visibility_query.get_runtime_skill_level(deps, str(constants.get("double_marshal_kick", "double_marshal_kick"))) > 0 and runtime.visibility_query.is_skill_equipped(skill_config, str(constants.get("phantom_kick", "phantom_kick"))):
+		# 연환무영각 개방은 지상/공중 선풍각을 가리지 않는다(사용자 결정 2026-09-13).
+		# shadow_was_airborne 은 골드 배율·혈영참 개방에만 남는다.
+		if runtime.marshal_phantom_allowed and runtime.visibility_query.get_runtime_skill_level(deps, str(constants.get("double_marshal_kick", "double_marshal_kick"))) > 0 and runtime.visibility_query.is_skill_equipped(skill_config, str(constants.get("phantom_kick", "phantom_kick"))):
 			runtime.marshal_first_hit_pending = true
 			runtime.marshal_first_hit_delay_frames = float(constants.get("phantom_delay_frames", 12.0))
 		else:
