@@ -130,11 +130,15 @@ func _normal() -> void:
 
 func _debug_override() -> void:
 	# F5 디버그 피커가 고른 전투는 런의 현재 노드가 아니다. 피커가 registry 경유로
-	# 실 플로우 게이트에 오버라이드를 표시하면, 직전 자연 득점이 내구 해제된 뒤에도
-	# 새 득점이 대기를 무장하지 않고 코디네이터에 닿지 않으며 서브가 바로 열려야
-	# 한다. 자연 전환의 begin_entry 가 해제하고 그 다음 득점은 다시 체크포인트된다.
+	# 실 플로우 게이트에 오버라이드를 표시하면 (1) 직전 자연 득점이 내구 해제된 뒤에도
+	# 새 득점이 대기를 무장하지 않고 서브가 바로 열리며, (2) 미승인 캡처 도중이면 그
+	# 경계가 폐기되어 마감 뒤에도 낡은 실패면이 뜨지 않고, (3) 승인된 쓰기 대기 도중이면
+	# 게이트만 풀리고 쓰기는 코디네이터에서 끝까지 내구화된다. 자연 전환의 begin_entry
+	# 가 해제하고 그 다음 득점은 다시 체크포인트된다.
 	var entry_encounter: Dictionary = gate.encounter.duplicate(true)
-	if reverse != "debug_override": Picker.new()._mark_debug_combat_override(h._registry)
+	var mark := reverse != "debug_override"
+	# (1) released natural score
+	if mark: Picker.new()._mark_debug_combat_override(h._registry)
 	h._expect(gate.is_debug_combat_override(), "picker marks the live flow gate through the registry")
 	var before: int = h._service.get_status().accepted_requests
 	_new_score()
@@ -143,7 +147,44 @@ func _debug_override() -> void:
 	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "debug battle score opens serve immediately after a released natural score")
 	gate.begin_entry(entry_encounter)
 	h._expect(not gate.is_debug_combat_override(), "natural transition entry clears the debug override")
+	# (2) F5 while a natural capture is still unadmitted (same frame as the score edge)
+	before = h._service.get_status().accepted_requests
+	_new_score()
+	h._expect(gate.is_dirty() and gate.wait_state == "waiting" and bool(gate.get("_capture_required")), "control: natural score is mid-capture before F5")
+	var deadline: int = int(gate.get("_deadline_usec"))
+	if mark: Picker.new()._mark_debug_combat_override(h._registry)
+	h._expect(not gate.is_dirty() and gate.wait_state == "idle" and not bool(gate.get("_capture_required")), "F5 during an unadmitted capture retires the natural boundary")
+	gate.set_clock_for_tests(deadline + 1)
+	for frame in range(3):
+		await h.process_frame
+		h._service.poll()
+		gate.poll_wait()
+	h._expect(gate.wait_state == "idle" and not ui.visible and h._service.get_status().accepted_requests == before, "retired capture never reaches admission nor resurfaces as a stale failure after its deadline")
+	gate.set_clock_for_tests(-1)
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "scoreboard hold from the retired score releases")
+	gate.begin_entry(entry_encounter)
+	# (3) F5 while an admitted natural write is still pending (worker held)
 	var latch := hold_new_score()
+	await _await_capture()
+	h._expect(gate.get("_receipt") != null and gate.wait_state == "waiting" and h._service.is_dirty(), "control: natural write is admitted and pending before F5")
+	deadline = int(gate.get("_deadline_usec"))
+	if mark: Picker.new()._mark_debug_combat_override(h._registry)
+	h._expect(not gate.is_dirty() and gate.wait_state == "idle" and gate.get("_receipt") == null, "F5 during a pending write releases the gate without waiting")
+	h._expect(h._service.is_dirty(), "admitted natural write keeps running in the coordinator")
+	gate.set_clock_for_tests(deadline + 1)
+	gate.poll_wait()
+	h._expect(gate.wait_state == "idle", "released gate has no deadline left to fail")
+	gate.set_clock_for_tests(-1)
+	latch.release()
+	h._service.latch = null
+	await _drain()
+	h._expect(not h._service.is_dirty(), "admitted natural write still completes durably")
+	h._expect(gate.wait_state == "idle" and not ui.visible, "completed natural write does not resurface a wait or failure in the debug battle")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "scoreboard hold from the pending-write score releases")
+	gate.begin_entry(entry_encounter)
+	h._expect(not gate.is_debug_combat_override(), "natural transition entry clears the debug override again")
+	# control: the natural battle checkpoints again after the override is cleared
+	latch = hold_new_score()
 	h._expect(gate.is_dirty() and gate.wait_state == "waiting", "natural battle after the debug override checkpoints again")
 	latch.release()
 	h._service.latch = null

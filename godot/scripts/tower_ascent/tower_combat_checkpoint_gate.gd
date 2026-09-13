@@ -66,10 +66,18 @@ var _debug_combat_override := false
 
 func begin_entry(next_encounter: Dictionary) -> void:
 	if _restoring: return
-	_cancel_capture()
+	_retire_boundary()
 	encounter = next_encounter.duplicate(true)
 	battle_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
 	sequence = 0
+	_debug_combat_override = false
+
+
+# 미저장 자연 경계를 정리한다: 미승인 캡처는 폐기하고(런의 진실은 마지막 내구
+# 체크포인트), 이미 승인된 쓰기는 코디네이터에서 계속 돌되 이 게이트를 더 붙들지
+# 않는다(코디네이터의 cancel_combat_capture 는 승인 전 등록만 취소한다).
+func _retire_boundary() -> void:
+	_cancel_capture()
 	_checkpoint.clear()
 	_envelope.clear()
 	_receipt = null
@@ -77,16 +85,21 @@ func begin_entry(next_encounter: Dictionary) -> void:
 	failure_reason = ""
 	_released = false
 	_continue_unsaved = false
-	_debug_combat_override = false
 	_set_wait_state("idle")
 
 
 # F5 디버그 피커가 고른 전투는 런의 현재 노드 encounter 가 아니다. 그대로 캡처하면
 # 같은 층에선 그래프 보스 정체성으로 기록되고 다른 층이면 combat_encounter 검증
 # 실패로 저장 실패 모달이 뜬다 — 자연 전환의 begin_entry 가 해제할 때까지 이 게이트는
-# 대기를 무장하지 않고 실 슬롯에서 분리된다.
+# 대기를 무장하지 않고 실 슬롯에서 분리된다. 피커는 스테이지·점수를 리셋하므로 진행
+# 중이던 자연 득점 캡처는 다음 스텝에서 combat_capture_boundary_changed 로 무효화되는데,
+# 대기만 남기면 디버그 전투 도중 낡은 실패면이 뜬다 — 표시 시점에 그 경계를 정리한다
+# (복원 중이면 finish_restore 가 쓰는 체크포인트를 지키기 위해 플래그만 세운다).
 func mark_debug_combat_override() -> void:
 	_debug_combat_override = true
+	if _restoring: return
+	_retire_boundary()
+	failure_reason = "debug_combat_override"
 
 
 func is_debug_combat_override() -> bool:
