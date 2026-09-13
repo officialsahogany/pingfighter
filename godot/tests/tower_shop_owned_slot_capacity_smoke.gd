@@ -126,7 +126,7 @@ func _verify_actual_draw_path_budget_and_negative_leg() -> void:
 	var debug: Dictionary = flow_renderer.get_tower_shop_draw_debug_state_for_tests()
 	_expect(int(debug.get("product_count", -1)) == 8, "actual shop _draw path must render exactly eight product cards")
 	_expect(int(debug.get("owned_slot_count", -1)) == 8, "actual shop _draw path must render all eight capacity slots")
-	_expect(int(debug.get("currency_entry_count", -1)) == 2, "shop header must render exactly gold and Muhon")
+	_expect(int(debug.get("currency_entry_count", -1)) == 0, "shop header must not render gold/Muhon (top bar owns them, 2026-09-13)")
 	_expect(bool(debug.get("used_stacked_layout", false)), "actual shop _draw path must use the stacked layout")
 	_expect(
 		bool(debug.get("within_ceiling", false))

@@ -366,7 +366,7 @@ func _verify_draw_debug(
 	return (
 		int(debug.get("product_count", -1)) == 7
 		and int(debug.get("owned_slot_count", -1)) == 3
-		and int(debug.get("currency_entry_count", -1)) == 2
+		and int(debug.get("currency_entry_count", -1)) == 0
 		and bool(debug.get("drag_active", false)) == expected_drag_active
 		and int(debug.get("gold_float_count", -1)) == expected_float_count
 		and int(debug.get("gold_float_number_draw_count", -1)) == expected_float_count

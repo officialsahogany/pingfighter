@@ -5093,10 +5093,9 @@ func build_tower_shop_header_layout(
 	content_offset: Vector2 = Vector2.ZERO
 ) -> Dictionary:
 	var safe_scale := maxf(0.001, content_scale)
-	var entry_sources := [
-		{"currency": "gold", "rect": Rect2(430.0, 30.0, 132.0, 34.0)},
-		{"currency": "muhon", "rect": Rect2(578.0, 30.0, 132.0, 34.0)},
-	]
+	# 상점 헤더의 금화·무혼 잔액은 상단 띠(F1/F2 착지)가 같은 값을 상시 표시하므로 그리지 않는다
+	# (사용자 결정 2026-09-13). 레이아웃 계약(entries 키)은 유지하되 비워 둔다.
+	var entry_sources: Array = []
 	var entries: Array[Dictionary] = []
 	for entry_source in entry_sources:
 		var entry_rect := _screen_rect(
@@ -5160,21 +5159,8 @@ func _draw_shop_stacked_screen(
 		2.0 * content_scale
 	)
 	draw_ops += 2
+	# 잔액 행은 상단 띠가 대신한다(build_tower_shop_header_layout 참조). 영수증 계수만 남긴다.
 	var balance_entries: Array = header.get("entries", [])
-	if balance_entries.size() == 2:
-		_draw_balance_entry(
-			canvas,
-			balance_entries[0] as Dictionary,
-			str(model.get("gold_text", "")),
-			content_scale
-		)
-		_draw_balance_entry(
-			canvas,
-			balance_entries[1] as Dictionary,
-			str(model.get("muhon_text", "")),
-			content_scale
-		)
-		draw_ops += 8
 	for panel_rect in [stock_panel, owned_panel]:
 		if not panel_rect.has_area():
 			continue
