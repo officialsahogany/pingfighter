@@ -1,0 +1,39 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_restored_final.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=464 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":25228,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893370426
+81000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":55,"pid":25228,"span_usec":22,"stage":"audio_stop_done","wall_unix_usec":178933
+7042681000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":93,"pid":25228,"span_usec":0,"stage":"save_begin","wall_unix_usec":178933704268
+1000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":117,"pid":25228,"span_usec":24,"stage":"save_begin_done","wall_unix_usec":17893
+37042681000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":131,"pid":25228,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9337042681000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":159,"pid":25228,"span_usec":28,"stage":"clear_caches_done","wall_unix_usec":178
+9337042681000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":172,"pid":25228,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+337042681000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312737,"pid":25228,"span_usec":313493,"stage":"audio_drain_done","wall_unix_use
+c":1789337042994000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312779,"pid":25228,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89337042994000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312835,"pid":25228,"span_usec":57,"stage":"save_drain_done","wall_unix_usec":17
+89337042994000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354424,"pid":25228,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933704
+3036000}
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

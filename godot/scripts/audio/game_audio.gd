@@ -2149,7 +2149,7 @@ func play_viper_venom_moving() -> void:
 
 
 func play_viper_venom_attack() -> void:
-	_play_with_pitch(viper_venom_attack_sfx, randf_range(0.98, 1.02))
+	_play_with_pitch(viper_venom_attack_sfx, _core_match_feedback_randf_range(0.98, 1.02))
 
 
 func play_viper_hwarang_kick() -> void:

@@ -1,0 +1,4 @@
+ci=529 prepush=529 new_skill_each=1
+comm -3 rs1_ci_smokes.txt rs1_prepush_smokes.txt
+exit=0
+stdout=<empty>

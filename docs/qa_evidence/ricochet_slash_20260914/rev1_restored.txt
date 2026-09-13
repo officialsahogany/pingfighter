@@ -1,0 +1,41 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_rev1_restored_green.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=474 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":0,"pid":50400,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893396634
+96000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":68,"pid":50400,"span_usec":26,"stage":"audio_stop_done","wall_unix_usec":178933
+9663496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":107,"pid":50400,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893396634
+96000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":128,"pid":50400,"span_usec":21,"stage":"save_begin_done","wall_unix_usec":17893
+39663496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":150,"pid":50400,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9339663496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":183,"pid":50400,"span_usec":33,"stage":"clear_caches_done","wall_unix_usec":178
+9339663496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":194,"pid":50400,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+339663496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312803,"pid":50400,"span_usec":312814,"stage":"audio_drain_done","wall_unix_use
+c":1789339663809000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312861,"pid":50400,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89339663809000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312964,"pid":50400,"span_usec":103,"stage":"save_drain_done","wall_unix_usec":1
+789339663809000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354498,"pid":50400,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933966
+3850000}
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

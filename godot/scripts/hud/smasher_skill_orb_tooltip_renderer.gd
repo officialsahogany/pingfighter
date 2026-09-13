@@ -90,6 +90,11 @@ const CONTROL_ROWS := {
 }
 
 const VIPER_CONTROL_ROWS := {
+	"ricochet_slash": [
+		[["key", "A"], ["slash", "/"], ["key", "D"], ["accent", "더블탭 발동"], ["dim", "기력 180 소모"]],
+		[["text", "검기 적중"], ["dim", "보스 기절 0.3초 · 넉백"]],
+		[["text", "발사 반동"], ["dim", "0.4초 경직 · 뒤로 밀림"]],
+	],
 	"wall_leap_raid": [
 		[["mouse_right", ""], ["text", "잠입"], ["dim", "기력 180 소모"]],
 		[["mouse_left", ""], ["text", "참격"], ["dim", "추가 소모 없음 · 둔화 5초"]],

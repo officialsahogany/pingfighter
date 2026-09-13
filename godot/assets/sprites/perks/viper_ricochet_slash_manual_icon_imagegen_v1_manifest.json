@@ -1,0 +1,51 @@
+{
+    "asset_id":  "viper_ricochet_slash_manual_icon_imagegen_v1",
+    "skill_id":  "ricochet_slash",
+    "display_name_ko":  "반탄검기(가칭) 비급",
+    "runtime_path":  "res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+    "dimensions":  [
+                       256,
+                       256
+                   ],
+    "source_generation":  {
+                              "tool":  "built-in image_gen",
+                              "mode":  "approved reference-guided static raster; no regeneration in rev1",
+                              "generated_output":  "docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+                              "source_sha256":  "7125c63ab7a3c12fd38c597c06d25c533ec343bddff345da9b5d7d12da89a676",
+                              "approval":  "docs/viper_ricochet_slash_skill_codex_directive_2026_09_14.md RS-1 rev1 R1",
+                              "style_references":  [
+                                                       "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1.png"
+                                                   ],
+                              "prompt_record":  "docs/art_candidates/viper_ricochet_slash/README.md"
+                          },
+    "postprocess":  {
+                        "helper":  "godot/tools/prepare_ricochet_slash_icons.ps1",
+                        "tool":  "ffmpeg Lanczos",
+                        "filter":  "format=rgba,scale=248:248:flags=lanczos,pad=256:256:4:4:color=0x00000000",
+                        "resize":  "1254x1254 RGBA to 248x248 with ffmpeg Lanczos, centered on transparent 256x256",
+                        "alpha":  "Preserve approved source alpha; no repaint, chroma key, or new edge mask",
+                        "reference_manifest":  "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1_manifest.json"
+                    },
+    "qa":  {
+               "rgba":  true,
+               "corner_alpha":  [
+                                    0,
+                                    0,
+                                    0,
+                                    0
+                                ],
+               "alpha_bbox":  [
+                                  9,
+                                  10,
+                                  248,
+                                  249
+                              ],
+               "sha256":  "49c805baf898ceb4c14cd0f17b07b84008a621a2210cc0beb48ba6c92b5f6a0f",
+               "file_size_bytes":  86066,
+               "rendered_sizes":  [
+                                      96,
+                                      32
+                                  ]
+           },
+    "perk_id":  "unlock_ricochet_slash"
+}

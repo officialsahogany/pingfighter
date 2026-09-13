@@ -1,0 +1,111 @@
+wrapper_exit=1 engine_exit=0
+Full original: E:/claude_tmp/rs1_rev1_headless_after.log
+Missing runtime perk icon matches=0
+First lines:
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/loading/hwangyeok_ink_body_l1_
+v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:277)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.cte
+x.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:277)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+ERROR: Failed loading resource: res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:277)
+       [1] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [2] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [3] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [4] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [5] _ready (res://scripts/core/boot_flow_scene.gd:78)
+
+Final lines:
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: Failed loading resource: res://scenes/main_menu.tscn.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":50896,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893395577
+62000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":77,"pid":50896,"span_usec":36,"stage":"audio_stop_done","wall_unix_usec":178933
+9557762000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":154,"pid":50896,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893395577
+62000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":190,"pid":50896,"span_usec":37,"stage":"save_begin_done","wall_unix_usec":17893
+39557762000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":204,"pid":50896,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1
+789339557762000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":639,"pid":50896,"span_usec":435,"stage":"scene_teardown_done","wall_unix_usec":
+1789339557762000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":667,"pid":50896,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9339557762000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":249905,"pid":50896,"span_usec":249239,"stage":"clear_caches_done","wall_unix_us
+ec":1789339558012000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":249981,"pid":50896,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1
+789339558012000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":554575,"pid":50896,"span_usec":304636,"stage":"audio_drain_done","wall_unix_use
+c":1789339558317000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":554655,"pid":50896,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89339558317000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":554691,"pid":50896,"span_usec":37,"stage":"save_drain_done","wall_unix_usec":17
+89339558317000}
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+APPLICATION_QUIT_TIMING {"elapsed_usec":600875,"pid":50896,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933955
+8363000}

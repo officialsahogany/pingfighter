@@ -31,6 +31,8 @@ godot/assets/**/*.zip filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/autosave_s4_20260910/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/mugong_card_copy_20260912/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/triumph_kindle_20260914/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/ricochet_slash_20260914/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/viper_ricochet_slash/**/*.png filter=lfs diff=lfs merge=lfs -text
 art_sources/araul_prologue/**/*.png filter=lfs diff=lfs merge=lfs -text
 art_sources/araul_prologue/**/*.json text eol=lf
 docs/qa_evidence/araul_prologue_v2/**/*.png filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,362 @@
+wrapper_exit=1
+source_log=E:\claude_tmp\rs1_reverse_01_tap_window.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 45s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 checks=429 failures=83
+SCRIPT ERROR: Invalid access of index '0' on a base object of type: 'Array[Dictionary]'.
+   at: _test_recoil_and_animation (res://tests/viper_ricochet_slash_smoke.gd:146)
+   GDScript backtrace (most recent call first):
+       [0] _test_recoil_and_animation (res://tests/viper_ricochet_slash_smoke.gd:146)
+       [1] _init (res://tests/viper_ricochet_slash_smoke.gd:30)
+ERROR: leg1 D double tap must enter swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg1 spawn charges 180 actual=500.0000 expected=320.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg10 cooldown actual=0.0000 expected=22.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash frame actual=-1.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash facing actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 no visual-only lunge actual=-1.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg4 physical recoil actual=300.0000 expected=204.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash frame actual=-1.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash facing actual=0.0000 expected=-1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 no visual-only lunge actual=-1.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg4 physical recoil actual=300.0000 expected=396.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash frame actual=-1.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash facing actual=0.0000 expected=-1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 no visual-only lunge actual=-1.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg4 physical recoil actual=20.0000 expected=116.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash frame actual=-1.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash facing actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 no visual-only lunge actual=-1.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg4 physical recoil actual=600.0000 expected=504.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash frame actual=-1.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 slash facing actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg15 no visual-only lunge actual=-1.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg4 physical recoil actual=5.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 RMB cannot preempt swing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 terminal command buffers empty
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 terminal core input discarded actual=4.0000 expected=-999999.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg3 no delayed skill on release frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=582.8800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=585.7600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=588.6400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=591.5200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=594.4000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=597.2800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=600.1600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=603.0400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=605.9200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=608.8000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=611.6801 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=614.5601 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=617.4401 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=620.3201 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=623.2001 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=626.0801 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=628.9601 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=631.8401 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=634.7201 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=637.6001 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=640.4801 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=643.3601 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=646.2401 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=649.1201 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 natural fall resumes from held height actual=652.1201 expected=583.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: dash
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: recover
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: lock
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: serve
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: wall
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: blade
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: inactive
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg12 opposite enabled: vision
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+Godot smoke suite failed: 1 of 1 tests failed
+At E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

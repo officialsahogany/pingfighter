@@ -1,0 +1,82 @@
+wrapper_exit=1
+source_log=E:\claude_tmp\rs1_reverse_08_audio_rng.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=464 failures=8
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":30976,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893364541
+61000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":48,"pid":30976,"span_usec":21,"stage":"audio_stop_done","wall_unix_usec":178933
+6454161000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":82,"pid":30976,"span_usec":0,"stage":"save_begin","wall_unix_usec":178933645416
+1000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":104,"pid":30976,"span_usec":22,"stage":"save_begin_done","wall_unix_usec":17893
+36454161000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":118,"pid":30976,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9336454161000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":145,"pid":30976,"span_usec":28,"stage":"clear_caches_done","wall_unix_usec":178
+9336454161000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":157,"pid":30976,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+336454161000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312720,"pid":30976,"span_usec":313480,"stage":"audio_drain_done","wall_unix_use
+c":1789336454473000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312767,"pid":30976,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89336454473000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312848,"pid":30976,"span_usec":81,"stage":"save_drain_done","wall_unix_usec":17
+89336454473000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354408,"pid":30976,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933645
+4515000}
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+ERROR: leg14 production slash audio preserves global RNG
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:45)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:375)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1

@@ -4,6 +4,7 @@ extends RefCounted
 func has_visible_effects(runtime: Object) -> bool:
 	return (
 		runtime.wall_leap_state.has_visible_effects()
+		or runtime.ricochet_slash_state.has_visible_effects()
 		or has_shadow_step_visuals(runtime)
 		or has_blade_visuals(runtime)
 		or has_nerve_strike_visuals(runtime)
@@ -132,7 +133,8 @@ func needs_effect_update(runtime: Object) -> bool:
 
 func needs_ball_motion_update(runtime: Object) -> bool:
 	return (
-		runtime.shadow_wave_active
+		runtime.ricochet_slash_state.needs_ball_motion_update()
+		or runtime.shadow_wave_active
 		or runtime.shadow_hologram_active
 		or runtime.shadow_curve_active
 		or runtime.blade_projectile_active

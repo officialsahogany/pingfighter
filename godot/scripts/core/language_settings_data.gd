@@ -914,6 +914,7 @@ const MYTHIC_DESCRIPTION_RU := {
 
 const PERK_NAME_EN := {
 	"viper_unlock_wall_leap_raid": "Wall-Leap Night Raid Manual",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "Fate Yut",
 	"physique_dash_recharge": "Return-Breath Step Training",
 	"physique_dash_recovery": "Posture-Recovery Art Training",
@@ -1029,6 +1030,7 @@ const PERK_NAME_EN := {
 
 const PERK_NAME_ZH := {
 	"viper_unlock_wall_leap_raid": "越墙夜袭秘笈",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "八字柶",
 	"physique_dash_recharge": "回气步修炼",
 	"physique_dash_recovery": "收势诀修炼",
@@ -1144,6 +1146,7 @@ const PERK_NAME_ZH := {
 
 const PERK_NAME_JA := {
 	"viper_unlock_wall_leap_raid": "壁越え夜襲の秘伝書",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "八字ユッ",
 	"physique_dash_recharge": "回気歩の修練",
 	"physique_dash_recovery": "収勢訣の修練",
@@ -1259,6 +1262,7 @@ const PERK_NAME_JA := {
 
 const PERK_NAME_ES := {
 	"viper_unlock_wall_leap_raid": "Manual de incursión nocturna sobre el muro",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "Yut del Destino",
 	"physique_dash_recharge": "Entrenamiento del Paso de Aliento Retornado",
 	"physique_dash_recovery": "Entrenamiento del Arte de Recuperación de Postura",
@@ -1374,6 +1378,7 @@ const PERK_NAME_ES := {
 
 const PERK_NAME_PT_BR := {
 	"viper_unlock_wall_leap_raid": "Manual da incursão noturna sobre o muro",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "Yut do Destino",
 	"physique_dash_recharge": "Treino do Passo do Retorno do Fôlego",
 	"physique_dash_recovery": "Treino da Arte de Recuperação da Postura",
@@ -1489,6 +1494,7 @@ const PERK_NAME_PT_BR := {
 
 const PERK_NAME_RU := {
 	"viper_unlock_wall_leap_raid": "Руководство по ночному рейду через стену",
+	"viper_unlock_ricochet_slash": "Ricochet Slash Manual",
 	"mystic_dice": "Ют судьбы",
 	"physique_dash_recharge": "Тренировка Шага Возвращённого Дыхания",
 	"physique_dash_recovery": "Тренировка Искусства Возврата Стойки",
@@ -1604,6 +1610,7 @@ const PERK_NAME_RU := {
 
 const PERK_SUMMARY_EN := {
 	"viper_unlock_wall_leap_raid": "Learn Wall-Leap Night Raid: infiltrate with RMB, then slash or blast before returning.",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Yut sticks that fortune smiles upon, ever so faintly. However they land, that fate follows you for the rest of the run.",
 	"physique_dash_recharge": "Spent glide charges refill faster. Uses no Mugong slot.",
 	"physique_dash_recovery": "Shortens the recovery after a glide. Uses no Mugong slot.",
@@ -1719,6 +1726,7 @@ const PERK_SUMMARY_EN := {
 
 const PERK_SUMMARY_ZH := {
 	"viper_unlock_wall_leap_raid": "习得越墙夜袭：右键潜入，随后斩击或爆破并返回。",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "微笑的幸运寄宿在这副柶木之中。无论落成何面，那份八字都会伴随你直到本局结束。",
 	"physique_dash_recharge": "消耗的滑步次数恢复得更快。不占用武功栏位。",
 	"physique_dash_recovery": "滑步后的硬直变短，下一步行动更快。不占用武功栏位。",
@@ -1834,6 +1842,7 @@ const PERK_SUMMARY_ZH := {
 
 const PERK_SUMMARY_JA := {
 	"viper_unlock_wall_leap_raid": "右クリックで潜入し、斬撃か爆破の後に帰還する壁越え夜襲を習得します。",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "幸運がかすかに微笑むユッの木片です。伏せようと返ろうと、その八字はランの終わりまであなたに付き従います。",
 	"physique_dash_recharge": "消費した滑走回数の回復が早くなります。武功枠は使いません。",
 	"physique_dash_recovery": "滑走後の硬直が短くなり、次の行動が早くなります。武功枠は使いません。",
@@ -1949,6 +1958,7 @@ const PERK_SUMMARY_JA := {
 
 const PERK_SUMMARY_ES := {
 	"viper_unlock_wall_leap_raid": "Aprende la incursión nocturna: infíltrate con RMB, ataca y regresa.",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Palos de yut sobre los que la fortuna parece sonreír. Caigan como caigan, ese destino te acompaña durante el resto de la partida.",
 	"physique_dash_recharge": "Las cargas de deslizamiento gastadas se recuperan más rápido. No ocupa espacio de Mugong.",
 	"physique_dash_recovery": "Reduce la recuperación tras un deslizamiento. No ocupa espacio de Mugong.",
@@ -2064,6 +2074,7 @@ const PERK_SUMMARY_ES := {
 
 const PERK_SUMMARY_PT_BR := {
 	"viper_unlock_wall_leap_raid": "Aprenda a incursão noturna: infiltre com RMB, ataque e retorne.",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Varetas de yut sobre as quais a sorte parece sorrir. Caiam como caírem, esse destino acompanha você pelo restante da partida.",
 	"physique_dash_recharge": "As cargas de deslize gastas se recuperam mais rápido. Não ocupa espaço de Mugong.",
 	"physique_dash_recovery": "Reduz a recuperação após um deslize. Não ocupa espaço de Mugong.",
@@ -2179,6 +2190,7 @@ const PERK_SUMMARY_PT_BR := {
 
 const PERK_SUMMARY_RU := {
 	"viper_unlock_wall_leap_raid": "Освойте ночной рейд: проникните по ПКМ, атакуйте и вернитесь.",
+	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Палочки ют, которым словно улыбается удача. Как бы они ни легли, эта судьба остаётся с вами до конца забега.",
 	"physique_dash_recharge": "Потраченные заряды скольжения восстанавливаются быстрее. Не занимает ячейку мугон.",
 	"physique_dash_recovery": "Сокращает задержку после скольжения. Не занимает ячейку мугон.",
@@ -2294,6 +2306,7 @@ const PERK_SUMMARY_RU := {
 
 const PERK_LOCALIZATION_ALIASES := {
 	"unlock_wall_leap_raid": "viper_unlock_wall_leap_raid",
+	"unlock_ricochet_slash": "viper_unlock_ricochet_slash",
 	"item_caffeine": "active_duration_boost",
 	"item_polish": "passive_polish",
 	"item_recycle": "alchemy",
@@ -2697,6 +2710,7 @@ const SKILL_DATA_ZH := {
 	"dual_glitch": {"korean": "双影分身", "description": "以古代秘术分出两道影身。分身会镜像玩家移动，从两侧防守球。", "how_to_use": "输入A, D, A, D或左-右-左-右", "motion_hint": "召唤左右影身"},
 	"ignition_aura": {"korean": "炎火开脉", "description": "开启体内火焰经脉。所有升级等级在一段时间内提高，金币加成也提高。", "how_to_use": "满足条件后发动", "motion_hint": "开启炎脉并释放力量"},
 	"wall_leap_raid": {"korean": "越墙夜袭", "description": "越墙潜入敌阵。左右移动确定朝向，再发射剑气或引爆。剑气消失或爆破完成后返回原位。", "how_to_use": "右键潜入 · 左键剑气 · 右键爆破", "motion_hint": "沿抛物线越墙并返回至球的预测落点X"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_JA := {
@@ -2734,6 +2748,7 @@ const SKILL_DATA_JA := {
 	"dual_glitch": {"korean": "双影分身", "description": "古代秘術で二つの影身を分けます。分身はプレイヤーの移動を鏡写しにし、左右からボールを守ります。", "how_to_use": "A, D, A, Dまたは左-右-左-右を入力", "motion_hint": "左右の影身を召喚"},
 	"ignition_aura": {"korean": "炎火開脈", "description": "体内の炎の経脈を開きます。すべてのアップグレードレベルが一定時間上がり、ゴールドボーナスも上昇します。", "how_to_use": "条件達成後に発動", "motion_hint": "炎脈を開いて力を解放"},
 	"wall_leap_raid": {"korean": "壁越え夜襲", "description": "壁を越えて敵陣へ潜入します。左右で向きを定め、剣気か爆破を放ちます。剣気の消滅または爆破完了後に元の位置へ戻ります。", "how_to_use": "右クリック潜入・左クリック剣気・右クリック爆破", "motion_hint": "放物線で壁を越え、ボールの予測到達Xへ帰還"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_ES := {
@@ -2771,6 +2786,7 @@ const SKILL_DATA_ES := {
 	"dual_glitch": {"korean": "Doble de sombras gemelas", "description": "Separa dos sombras con un arte antiguo. Los dobles reflejan tu movimiento y defienden desde ambos lados.", "how_to_use": "Introduce A, D, A, D o Izquierda-Derecha-Izquierda-Derecha", "motion_hint": "Invoca dobles de sombra a izquierda y derecha"},
 	"ignition_aura": {"korean": "Apertura de meridianos de fuego", "description": "Abre los meridianos de fuego internos. Todos los niveles de mejora suben durante un tiempo y también aumenta el bonus de oro.", "how_to_use": "Activa tras cumplir las condiciones", "motion_hint": "Abre los meridianos de fuego y libera poder"},
 	"wall_leap_raid": {"korean": "Incursión nocturna sobre el muro", "description": "Salta el muro e infíltrate en territorio enemigo. Mira a izquierda o derecha y lanza una onda cortante o una explosión. Regresa cuando la onda desaparece o la explosión termina.", "how_to_use": "RMB infiltra · LMB onda cortante · RMB explosión", "motion_hint": "Salta el muro en arco y vuelve a la X prevista del disco"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_PT_BR := {
@@ -2808,6 +2824,7 @@ const SKILL_DATA_PT_BR := {
 	"dual_glitch": {"korean": "Duplo das sombras gêmeas", "description": "Separa duas sombras com uma arte antiga. Os duplos espelham seu movimento e defendem dos dois lados.", "how_to_use": "Digite A, D, A, D ou Esquerda-Direita-Esquerda-Direita", "motion_hint": "Invoca duplos de sombra à esquerda e à direita"},
 	"ignition_aura": {"korean": "Abertura dos meridianos de fogo", "description": "Abre os meridianos de fogo internos. Todos os níveis de melhoria sobem por um tempo e o bônus de ouro também aumenta.", "how_to_use": "Ative após cumprir as condições", "motion_hint": "Abre os meridianos de fogo e libera poder"},
 	"wall_leap_raid": {"korean": "Incursão noturna sobre o muro", "description": "Salte o muro e infiltre-se no território inimigo. Vire para a esquerda ou direita e lance uma lâmina de ar ou explosão. Retorne quando o golpe sumir ou a explosão terminar.", "how_to_use": "RMB infiltra · LMB lâmina de ar · RMB explode", "motion_hint": "Salta o muro em arco e volta à X prevista do disco"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_RU := {
@@ -2845,6 +2862,7 @@ const SKILL_DATA_RU := {
 	"dual_glitch": {"korean": "Двойник парных теней", "description": "Отделяет две тени древним искусством. Двойники зеркалят движение игрока и защищают с обеих сторон.", "how_to_use": "Введите A, D, A, D или Влево-Вправо-Влево-Вправо", "motion_hint": "Призывает теневых двойников слева и справа"},
 	"ignition_aura": {"korean": "Открытие огненных меридианов", "description": "Открывает внутренние огненные меридианы. Все уровни улучшений на время повышаются, а бонус золота тоже растет.", "how_to_use": "Активируется после выполнения условий", "motion_hint": "Открывает огненные меридианы и высвобождает силу"},
 	"wall_leap_raid": {"korean": "Ночной рейд через стену", "description": "Перепрыгните стену и проникните на сторону врага. Выберите направление и выпустите волну клинка или взрыв. Вернитесь после исчезновения волны или завершения взрыва.", "how_to_use": "ПКМ проникнуть · ЛКМ волна клинка · ПКМ взрыв", "motion_hint": "Перепрыгните стену по дуге и вернитесь к прогнозируемой X диска"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const EXACT_TEXT_EN := {

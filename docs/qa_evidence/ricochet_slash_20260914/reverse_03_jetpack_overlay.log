@@ -1,0 +1,229 @@
+wrapper_exit=1
+source_log=E:\claude_tmp\rs1_reverse_03_jetpack_overlay.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 45s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 checks=435 failures=51
+ERROR: leg5 real controller altitude lock actual=582.8800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-117.1200 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=585.7600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-114.2400 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=588.6400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-111.3600 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=591.5200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-108.4800 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=594.4000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-105.6000 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=597.2800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-102.7200 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=600.1600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-99.8400 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=603.0400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-96.9600 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=605.9200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-94.0800 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=608.8000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-91.2000 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=611.6800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-88.3200 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=614.5600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-85.4400 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=617.4400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-82.5600 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=620.3200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-79.6800 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=623.2000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-76.8000 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=626.0800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-73.9200 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=628.9600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-71.0400 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=631.8400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-68.1600 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=634.7200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-65.2800 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=637.6000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-62.4000 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=640.4800 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-59.5200 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=643.3600 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-56.6400 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=646.2400 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-53.7600 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=649.1200 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-50.8800 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real controller altitude lock actual=652.0000 expected=580.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 real jetpack offset lock actual=-48.0000 expected=-120.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg5 natural fall resumes from held height actual=655.0000 expected=583.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+Godot smoke suite failed: 1 of 1 tests failed
+At E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

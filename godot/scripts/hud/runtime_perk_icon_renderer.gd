@@ -269,6 +269,7 @@ const SKILL_ICON_PATHS := {
 	"nimbus_ride": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 	"shadow_step": "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
 	"wall_leap_raid": "res://assets/sprites/skills/viper_wall_leap_raid_skill_orb_imagegen_v1.png",
+	"ricochet_slash": "res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png",
 	"blade_rush": "res://assets/sprites/skills/viper_blade_rush_skill_orb.png",
 	"nerve_strike": "res://assets/sprites/skills/viper_nerve_strike_skill_orb.png",
 	"dive_strike": "res://assets/sprites/skills/viper_emp_strike_skill_orb.png",
@@ -301,6 +302,7 @@ const MANUAL_ICON_PATHS := {
 	"unlock_cheongringwi_vision_dragon_torrent": "res://assets/sprites/perks/cheongringwi_vision_earth_vein_quake_manual_icon_imagegen_v1.png",
 	"unlock_yeonmyo_vision_bonghongwe": "res://assets/sprites/perks/yeonmyo_vision_bonghongwe_manual_icon_imagegen_v1.png",
 	"unlock_wall_leap_raid": "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1.png",
+	"unlock_ricochet_slash": "res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png",
 	"unlock_magnum_grip": "res://assets/sprites/perks/smasher_heubinjang_manual_icon.png",
 	"unlock_plasma": "res://assets/sprites/perks/smasher_hanryeongtan_manual_icon.png",
 	"unlock_recovery_skill": "res://assets/sprites/perks/smasher_gyeongsinbo_manual_icon.png",
@@ -323,6 +325,7 @@ const MANUAL_ICON_PATHS := {
 
 const UNLOCK_ALIASES := {
 	"unlock_wall_leap_raid": "wall_leap_raid",
+	"unlock_ricochet_slash": "ricochet_slash",
 	"unlock_plasma": "plasma",
 	"unlock_recovery_skill": "recovery",
 	"unlock_cleanse": "cleanse",

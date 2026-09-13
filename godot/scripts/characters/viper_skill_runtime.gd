@@ -49,6 +49,7 @@ const ViperSkillTimerGaugeRenderer := preload("res://scripts/characters/viper_sk
 const ViperSkillTransientEffectRuntime := preload("res://scripts/characters/viper_skill_transient_effect_runtime.gd")
 const ViperSkillVisibilityQuery := preload("res://scripts/characters/viper_skill_visibility_query.gd")
 const ViperSkillWallLeapRuntime := preload("res://scripts/characters/viper_skill_wall_leap_runtime.gd")
+const ViperSkillRicochetSlashRuntime := preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd")
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const ViperPhantomKickCutinState := preload("res://scripts/characters/viper_phantom_kick_cutin_state.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
@@ -168,6 +169,7 @@ var runtime_action_router: Object = ViperSkillRuntimeActionRouter.new(); var sha
 var skill_scaling: Object = ViperSkillScaling.new(); var timer_gauge_renderer: Object = ViperSkillTimerGaugeRenderer.new(); var visibility_query: Object = ViperSkillVisibilityQuery.new()
 var cutin_state: Object = ViperPhantomKickCutinState.new()
 var wall_leap_state: Object = ViperSkillWallLeapRuntime.new()
+var ricochet_slash_state: Object = ViperSkillRicochetSlashRuntime.new()
 var dash_origin_pos := Vector2.ZERO; var dash_origin_valid := false; var dash_grace_frames := 0.0
 var shadow_lockon_active := false
 var shadow_lockon_radius := 0.0
@@ -298,6 +300,7 @@ func prewarm_assets_step() -> bool:
 		5:
 			if not bool(wall_leap_state.prewarm_assets_step()):
 				return false
+			ricochet_slash_state.bind_prewarmed_assets(wall_leap_state)
 		_:
 			_asset_prewarm_step_index = 0
 			return true
@@ -424,6 +427,7 @@ func observe_after_movement(delta: float, before_player_pos: Vector2, _after_pla
 func get_snapshot() -> Dictionary:
 	var snapshot: Dictionary = snapshot_builder.build(self)
 	snapshot.merge(wall_leap_state.get_snapshot(), true)
+	snapshot.merge(ricochet_slash_state.get_snapshot(), true)
 	return snapshot
 func is_air_blade_dash_window_open(deps: Dictionary = {}) -> bool: return (blade_motion_active and blade_motion_phase == 2) and not blade_dark_mode and blade_motion_frames >= BLADE_DASH_RELEASE_DELAY_FRAMES and not visibility_query.is_control_locked(deps)
 func is_dark_blade_rising_contact_active() -> bool: return blade_motion_active and blade_dark_mode and blade_motion_phase == 2 and blade_motion_frames <= BLADE_DARK_RISE_FRAMES
@@ -433,6 +437,7 @@ func sync_blade_motion_position(player_pos: Vector2) -> void:
 func get_actor_draw_context() -> Dictionary:
 	var context: Dictionary = context_builder.build_actor_draw_context(self)
 	context.merge(wall_leap_state.get_actor_draw_context(), true)
+	context.merge(ricochet_slash_state.get_actor_draw_context(), true)
 	return context
 func get_ball_collision_context() -> Dictionary:
 	# A nonempty clone collection remains live, including same-size edits to its
@@ -466,9 +471,18 @@ func mark_kick_read_event(chained: bool) -> void:
 
 func is_command_armable(owner: Object, registry: Object) -> bool: return wall_leap_state.is_command_armable_from_owner(owner, registry)
 func is_wall_leap_input_owned() -> bool: return wall_leap_state.is_input_owned()
+
+func apply_ricochet_slash_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
+	return ricochet_slash_state.apply_ball_motion(self, fps_scale, scene, context, deps)
 func is_player_guard_available() -> bool: return not wall_leap_state.is_active()
-func observe_wall_leap_ball_availability(context: Dictionary, deps: Dictionary) -> bool: return wall_leap_state.observe_ball_availability(context, deps)
-func observe_wall_leap_ball_availability_from_owner(owner: Object, registry: Object) -> bool: return wall_leap_state.observe_ball_availability_from_owner(owner, registry)
+func observe_wall_leap_ball_availability(context: Dictionary, deps: Dictionary) -> bool:
+	if ricochet_slash_state.has_visible_effects() and wall_leap_state.is_ball_unavailable(context, deps):
+		ricochet_slash_state.reset()
+	return wall_leap_state.observe_ball_availability(context, deps)
+func observe_wall_leap_ball_availability_from_owner(owner: Object, registry: Object) -> bool:
+	if ricochet_slash_state.has_visible_effects() and wall_leap_state.is_ball_unavailable_from_owner(owner, registry):
+		ricochet_slash_state.reset()
+	return wall_leap_state.observe_ball_availability_from_owner(owner, registry)
 func get_emp_shockwave_progress() -> float: return ViperSkillGeometry.emp_strike_shockwave_progress(dive_shockwave_timer, dive_shockwave_pos, DIVE_SHOCKWAVE_FRAMES)
 func get_emp_shockwave_radius() -> float: return ViperSkillGeometry.emp_strike_shockwave_radius(dive_shockwave_timer, dive_shockwave_pos, DIVE_SHOCKWAVE_FRAMES, DIVE_SHOCKWAVE_START_RADIUS, dive_shockwave_max_radius)
 func is_kick_skill_knockback_ball_active() -> bool: return visibility_query.is_kick_skill_knockback_ball_active(self)

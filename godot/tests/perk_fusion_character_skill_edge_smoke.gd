@@ -41,6 +41,7 @@ const CHOSIK_ROUTE_AUDIT := {
 		"dual_glitch": "player_controller_edge",
 		"ignition_aura": "player_controller_edge",
 		"wall_leap_raid": "player_controller_edge",
+		"ricochet_slash": "player_controller_edge",
 	},
 	"soldier": {
 		"supply_drop": "player_controller_edge",
@@ -552,7 +553,7 @@ func _verify_all_chosik_route_table() -> void:
 		total += routes.size()
 		for skill_id in routes.keys():
 			_expect(not str(routes[skill_id]).is_empty(), "%s/%s must declare a production activation owner" % [character_id, skill_id])
-	_expect(total == 40, "five character kits plus five common Chosik entries should audit exactly 40 activation routes")
+	_expect(total == 41, "five character kits plus five common Chosik entries should audit exactly 41 activation routes")
 
 
 func _guardian_toggle_event() -> InputEventKey:

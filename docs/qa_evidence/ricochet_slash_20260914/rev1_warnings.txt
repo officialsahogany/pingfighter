@@ -1,0 +1,14 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_rev1_warnings.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 3 scripts
+gd_warning_scan: checked 0/3
+gd_warning_scan: checked 3/3
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.

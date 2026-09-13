@@ -265,6 +265,9 @@ func apply_viper_chaos_spear(scene: Dictionary, fps_scale: float, context: Dicti
 			viper_skill_runtime.apply_blade_rush_ball_motion(fps_scale, scene, motion_context, deps)
 		)
 		motion_context.merge(scene, true)
+	if viper_skill_runtime.has_method("apply_ricochet_slash_ball_motion"):
+		_apply_viper_motion_result(scene, viper_skill_runtime.apply_ricochet_slash_ball_motion(fps_scale, scene, motion_context, deps))
+		motion_context.merge(scene, true)
 	if viper_skill_runtime.has_method("apply_emp_strike_ball_motion"):
 		_apply_viper_motion_result(
 			scene,
@@ -320,6 +323,8 @@ func apply_smasher_void_phantom_charge(
 
 
 func _apply_viper_motion_result(scene: Dictionary, result: Dictionary) -> void:
+	if result.has("special_gauge"):
+		scene["special_gauge"] = float(result["special_gauge"])
 	# SW-C loss-line acceleration may finish approach in the ball pass. Preserve
 	# the jetpack-owned position through the scene snapshot (GRT-049).
 	if result.has("player_pos"):

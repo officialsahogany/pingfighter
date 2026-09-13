@@ -1,0 +1,98 @@
+[
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/01_slash_frame_2.png",
+    "sha256": "7e688266f1f3b550545547ad3feaa0506057c51b15a37c8140a09af55ef3b4ca",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/02_spawn_burst.png",
+    "sha256": "a7b60ba28694964d4ecf440c101557f4baced8dbf7823b98a469eddfea217404",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/03_recoil_025.png",
+    "sha256": "c6bfe55acf5639a4c8aea1c3acca449bac49d3002deccd0e324756f53f511cbc",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/04_first_wall_reflection.png",
+    "sha256": "8eea3eb7ceba48676bf7a66ae38405805eeb21a5b53d0571af6159948802d5e7",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/05_ball_hit.png",
+    "sha256": "6df30103bb0e40671f38081ad9def3c7a75fd0d84710cfd8f98e0183305272d8",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/06_boss_stun.png",
+    "sha256": "0fa5f2a0c26387f5d521deb7085dd2610939e9c25f0f76f513be9f17aae3f3c8",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/07_tooltip_300px.png",
+    "sha256": "1d3b6cab99f83457dae788cb043ef74367fa95e66710595fde70cb9466cbf00d",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+    "sha256": "7125c63ab7a3c12fd38c597c06d25c533ec343bddff345da9b5d7d12da89a676",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "path": "docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_skill_orb_imagegen_v1.png",
+    "sha256": "5c81755455726b9997d0c93bcac98df91ca9f0ddfbee2265f48669232472164e",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  }
+]

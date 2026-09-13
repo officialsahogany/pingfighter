@@ -1,0 +1,94 @@
+wrapper_exit=1
+source_log=E:\claude_tmp\rs1_reverse_07_motion_gate.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 45s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 checks=427 failures=16
+SCRIPT ERROR: Invalid access to property or key 'player_collision_cooldown' on a base object of type 'Dictionary'.
+   at: _test_ball_hit (res://tests/viper_ricochet_slash_smoke.gd:227)
+   GDScript backtrace (most recent call first):
+       [0] _test_ball_hit (res://tests/viper_ricochet_slash_smoke.gd:227)
+       [1] _init (res://tests/viper_ricochet_slash_smoke.gd:34)
+ERROR: leg7 first wall x actual=750.0000 expected=752.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg7 first reflection actual=11.4900 expected=-11.4900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg7 one ball-pass tick per frame actual=96.0000 expected=30.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg7 above ceiling removed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg7 life expires after 96 frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg8 reflected launch vx actual=3.0000 expected=6.4463
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg8 reflected launch vy actual=4.0000 expected=-5.4091
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg8 one gauge award actual=320.0000 expected=350.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 projectile consumed on boss
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 stun duration actual=-1.0000 expected=18.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 signed status knockback actual=0.0000 expected=-12.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 no duplicate boss feedback actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 projectile consumed on boss
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 stun duration actual=-1.0000 expected=18.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 signed status knockback actual=0.0000 expected=12.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+ERROR: leg9 no duplicate boss feedback actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_ricochet_slash_smoke.gd:39)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+Godot smoke suite failed: 1 of 1 tests failed
+At E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

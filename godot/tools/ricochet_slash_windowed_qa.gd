@@ -1,0 +1,151 @@
+extends SceneTree
+
+const Support := preload("res://tests/wall_leap_test_support.gd")
+const Player := preload("res://scripts/characters/viper_player_controller.gd")
+const Dash := preload("res://scripts/characters/smasher_dash_state.gd")
+const Motion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
+const Sprite := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
+const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const Status := preload("res://scripts/status/status_effect_state.gd")
+const StatusDraw := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const Flare := preload("res://scripts/effects/impact_flare_texture_cache.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Language := preload("res://scripts/core/language_settings.gd")
+const OUTPUT := "res://../docs/qa_evidence/ricochet_slash_20260914"
+
+class QaCanvas:
+	extends Node2D
+	var fixture: Dictionary
+	var scene: Dictionary
+	var actor: Dictionary
+	var label := ""
+	var tooltip_visible := false
+	var sprite := Sprite.new()
+	var tooltip := Tooltip.new()
+	var status_draw := StatusDraw.new()
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, 760, 750), Color(0.035, 0.06, 0.10))
+		draw_line(Vector2(8, 0), Vector2(8, 750), Color(0.20, 0.32, 0.44), 2.0)
+		draw_line(Vector2(752, 0), Vector2(752, 750), Color(0.20, 0.32, 0.44), 2.0)
+		var pos: Vector2 = fixture.player_pos
+		var rect := Rect2(pos + Vector2(-2.5, -98.0), Vector2(160, 160))
+		sprite.draw(self, actor, rect, false, pos, Vector2(155, 50), Vector2.ZERO)
+		draw_rect(Rect2(pos, Vector2(155, 50)), Color(0.35, 0.7, 0.8, 0.4), false)
+		var boss_pos: Vector2 = fixture.context.boss_pos
+		draw_rect(Rect2(boss_pos, Vector2(100, 40)), Color(0.5, 0.18, 0.2))
+		draw_circle(scene.ball_pos, 14.3, Color(0.90, 0.96, 1.0))
+		fixture.runtime.ricochet_slash_state.draw_effects(self)
+		status_draw.draw_boss_status_overlays(self, fixture.deps.status_effect_state.get_actor_draw_context(), boss_pos, Vector2(100, 40), 40.0, Vector2.ZERO)
+		draw_string(ThemeDB.fallback_font, Vector2(24, 28), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color.WHITE)
+		if tooltip_visible:
+			tooltip._draw_tooltip(self, {"scale_factor": 1.0, "view_size": Vector2(760,750), "mouse_pos": Vector2(330,260), "selected_character_type": "viper", "special_gauge": fixture.special_gauge}, fixture.skill_config.get_skill_data("ricochet_slash"))
+
+var f: Dictionary
+var scene: Dictionary
+var canvas: QaCanvas
+var controller := Player.new()
+var motion := Motion.new()
+var textures: Dictionary
+var frame := 0
+
+func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		push_error("RS1 requires windowed Vulkan")
+		quit(1)
+		return
+	root.size = Vector2i(760, 750)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	Language.set_test_locale_override("ko")
+	ThemeDB.fallback_font = load("res://assets/fonts/NanumSquareB.ttf")
+	f = Support.new().make_fixture()
+	f.skill_config.equipped_skills = ["ricochet_slash"]
+	f.deps.status_effect_state = Status.new()
+	f.deps.dash_state = Dash.new()
+	textures = {
+		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
+		"player_attack_right_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png"),
+		"player_walk_left_texture": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_walk_sheet.png"),
+		"player_walk_right_texture": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_right_walk_sheet.png"),
+		"player_idle_sprite_texture": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_idle_sheet.png"),
+		"player_idle_grid_cols": 4, "player_idle_grid_rows": 2, "player_idle_frame_count": 8,
+		"player_walk_direction": 1,
+		"player_directional_attack_grid_cols": 4, "player_directional_attack_grid_rows": 2,
+	}
+	for key in textures:
+		if key.ends_with("sheet") or key.ends_with("texture"):
+			if textures[key] == null:
+				push_error("RS1 missing production texture " + key)
+				quit(1)
+				return
+	Flare.prewarm()
+	f.runtime.wall_leap_state._blade_trail_texture = Loader.load_texture(f.runtime.wall_leap_state.BLADE_TRAIL_TEXTURE_PATH)
+	f.runtime.wall_leap_state._blade_burst_texture = Loader.load_texture(f.runtime.wall_leap_state.BLADE_BURST_TEXTURE_PATH)
+	f.runtime.ricochet_slash_state.bind_prewarmed_assets(f.runtime.wall_leap_state)
+	scene = {"ball_pos": Vector2(100,300), "ball_vel": Vector2(0,7), "ball_active": true, "special_gauge": 500.0}
+	canvas = QaCanvas.new()
+	canvas.fixture = f
+	canvas.scene = scene
+	canvas.actor = textures
+	root.add_child(canvas)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.05)
+	await capture("01_slash_frame_2")
+	step(0.046)
+	await capture("02_spawn_burst")
+	step(0.154)
+	await capture("03_recoil_025")
+	while f.runtime.ricochet_slash_state.projectiles.size() > 0 and f.runtime.ricochet_slash_state.projectiles[0].vel.x > 0:
+		step(1.0 / 60.0)
+	await capture("04_first_wall_reflection")
+	if f.runtime.ricochet_slash_state.projectiles.is_empty():
+		push_error("RS1 missing projectile at reflection")
+		quit(1)
+		return
+	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+	scene.ball_pos = p.pos + p.vel
+	step(1.0 / 60.0)
+	await capture("05_ball_hit")
+	scene.ball_pos = Vector2(100,300)
+	f.context.boss_pos = p.pos + p.vel - Vector2(50,20)
+	step(1.0 / 60.0)
+	await capture("06_boss_stun")
+	canvas.tooltip_visible = true
+	await capture("07_tooltip_300px")
+	var data: Dictionary = f.skill_config.get_skill_data("ricochet_slash")
+	var lines: Array = canvas.tooltip._wrap_text(data.description, ThemeDB.fallback_font, 12, 276.0, 100)
+	print("RS1 tooltip_lines=%d budget=%d" % [lines.size(), data.description_max_lines])
+	if lines.size() > int(data.description_max_lines):
+		push_error("RS1 tooltip budget exceeded")
+		quit(1)
+		return
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
+func step(delta: float, keys: Dictionary = {}) -> void:
+	f.input.snapshot = keys
+	f.context.special_gauge = f.special_gauge
+	var result: Dictionary = controller.update(delta, frame, f.player_pos, 0.0, f.context, f.deps)
+	f.player_pos = result.get("player_pos", f.player_pos)
+	f.special_gauge = result.get("special_gauge", f.special_gauge)
+	scene.special_gauge = f.special_gauge
+	motion.apply_viper_chaos_spear(scene, delta * 60.0, f.context, f.deps)
+	f.special_gauge = scene.special_gauge
+	canvas.actor = f.runtime.get_actor_draw_context()
+	canvas.actor.merge(textures, true)
+	frame += 1
+
+func capture(label: String) -> void:
+	canvas.label = label
+	canvas.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var capture_image := root.get_texture().get_image()
+	var path := OUTPUT.path_join(label + ".png")
+	capture_image.save_png(path)
+	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])

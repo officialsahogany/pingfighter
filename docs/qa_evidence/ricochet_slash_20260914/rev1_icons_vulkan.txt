@@ -1,0 +1,9 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_rev1_icons_vulkan.log
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1_ICON_QA draws=8 sizes=32,96 view=760x750 output=res://../docs/qa_evidence/ricochet_slash_20260914/08_icons_32_96px.png
+ricochet_slash_icon_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750

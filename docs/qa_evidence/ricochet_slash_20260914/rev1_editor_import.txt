@@ -1,0 +1,15 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_rev1_editor_import_green.log
+
+RS1_EDITOR_PID=42500 PRIORITY=BelowNormal scratch=E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot\.godot\rs1_rev1_editor_52128_20260913224253396
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1_EDITOR_FOCUS focused=true display=Windows
+RS1_EDITOR_TEXTURE path=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png size=(256.0, 256.0)
+RS1_EDITOR_TEXTURE path=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png size=(256.0, 256.0)
+RS1_EDITOR_IMPORT_OK textures=2 focus_reimport=true
+
+RS1_EDITOR_MATERIALIZED assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png.import
+RS1_EDITOR_MATERIALIZED assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png.import
+RS1_EDITOR_WRAPPER_PASS exit=0 assets=2

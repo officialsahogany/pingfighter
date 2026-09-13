@@ -1,0 +1,16 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_windowed_final.log
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/01_slash_frame_2.png size=(760, 750) x=300.000 gauge=500.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/02_spawn_burst.png size=(760, 750) x=300.000 gauge=320.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/03_recoil_025.png size=(760, 750) x=226.737 gauge=320.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/04_first_wall_reflection.png size=(760, 750) x=204.000 gauge=320.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/05_ball_hit.png size=(760, 750) x=204.000 gauge=350.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/06_boss_stun.png size=(760, 750) x=204.000 gauge=350.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/07_tooltip_300px.png size=(760, 750) x=204.000 gauge=350.0
+RS1 tooltip_lines=4 budget=6
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750

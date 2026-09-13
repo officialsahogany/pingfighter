@@ -29,6 +29,7 @@ const VIPER_EFFECT_PREVIEW_TYPES := {
 	"glitch_clone": true,
 	"ignition_burst": true,
 	"wall_leap_raid": true,
+	"ricochet_slash": true,
 }
 const ODINS_EYE_EFFECT_PREVIEW_TYPES := {
 	"odins_eye_dark_swamp": true,
@@ -62,6 +63,7 @@ const VIPER_EFFECT_INPUT_OVERLAY := {
 	"glitch_clone": ["sequence", "A,D,A,D"],
 	"ignition_burst": ["hold", "W"],
 	"wall_leap_raid": ["sequence", "RMB,LMB,RMB"],
+	"ricochet_slash": ["sequence", "A,A / D,D"],
 }
 const VIPER_INPUT_CYCLE_MS := 2400.0
 const VIPER_INPUT_VISIBLE_RATIO := 0.45
@@ -172,9 +174,23 @@ func _draw_viper_effect_preview(canvas: CanvasItem, rect: Rect2, effect_type: St
 			_draw_viper_ignition_preview(canvas, rect, color)
 		"wall_leap_raid":
 			_draw_viper_wall_leap_raid_preview(canvas, rect, color)
+		"ricochet_slash":
+			_draw_viper_ricochet_slash_preview(canvas, rect, color)
 		_:
 			_draw_viper_shadow_teleport_preview(canvas, rect, color)
 	_draw_viper_input_overlay(canvas, rect, effect_type, color, Time.get_ticks_msec())
+
+
+func _draw_viper_ricochet_slash_preview(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
+	var area := rect.grow(-16.0)
+	var points := PackedVector2Array([area.position + area.size * Vector2(0.25, 0.80), area.position + area.size * Vector2(0.93, 0.48), area.position + area.size * Vector2(0.10, 0.16)])
+	canvas.draw_polyline(points, Color(color, 0.45), 2.0, true)
+	var progress := fposmod(float(Time.get_ticks_msec()) / 1300.0, 1.0) * 2.0
+	var segment := mini(1, int(progress))
+	var tip := points[segment].lerp(points[segment + 1], fmod(progress, 1.0))
+	var angle := (points[segment + 1] - points[segment]).angle()
+	canvas.draw_arc(tip, 9.0, angle - PI * 0.45, angle + PI * 0.45, 12, color, 3.0, true)
+	_draw_preview_paddle(canvas, points[0] + Vector2(-4.0, 7.0), color)
 
 
 func _draw_preview_paddle(canvas: CanvasItem, center: Vector2, color: Color) -> void:

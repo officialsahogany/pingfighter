@@ -1,0 +1,24 @@
+param([string]$GodotExe = '', [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path, [switch]$IconsOnly)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
+. (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
+. (Join-Path $PSScriptRoot 'godot_output_classifier.ps1')
+$priority = $null
+try {
+    $priority = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'RS-1 windowed Vulkan QA' -AllowDuringPlay
+    $engine = Resolve-GodotConsolePath -GodotExe $GodotExe
+    $qaScript = if ($IconsOnly) { 'res://tools/ricochet_slash_icon_qa.gd' } else { 'res://tools/ricochet_slash_windowed_qa.gd' }
+    $terminal = if ($IconsOnly) { 'ricochet_slash_icon_qa: ok' } else { 'ricochet_slash_windowed_qa: ok' }
+    $log = Join-Path $ProjectPath ('.godot/rs1_windowed_{0}_{1}.log' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))
+    Assert-MeasurementLaneFree -OperationName 'RS-1 windowed Vulkan launch'
+    $previousError = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $engine --path $ProjectPath --windowed --resolution 760x750 --rendering-method mobile --log-file $log --script $qaScript --quit-after 900 2>&1
+        $engineExit = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousError }
+    $output | ForEach-Object { Write-Output $_ }
+    $errors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
+    if ($engineExit -ne 0 -or $errors.Count -gt 0 -or -not ($output -join "`n").Contains($terminal)) { throw 'RS-1 windowed QA failed' }
+    Write-Output 'RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750'
+} finally { Restore-GodotValidationPriority -Context $priority }

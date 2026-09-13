@@ -1,0 +1,416 @@
+[
+  {
+    "test": "res://tests/active_item_hud_visuals_prewarm_step_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "active_item_hud_visuals_prewarm_step_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/active_item_runtime_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "active_item_runtime_prewarm_smoke: ok",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/daeseong_glow_backplate_imagegen_v2.png-310390815637fc8e369adcdd27beb",
+      "ERROR: Failed loading resource: res://.godot/imported/daeseong_glow_backplate_imagegen_v2.png-310390815637fc8e369adcdd2",
+      "ERROR: Failed loading resource: res://assets/sprites/effects/daeseong_yeongdan/daeseong_glow_backplate_imagegen_v2.png."
+    ]
+  },
+  {
+    "test": "res://tests/battle_entry_background_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/loading_energy_wave_loop64_autosprite_v1.png-443015c01537ee30d7c4fb9b",
+      "ERROR: Failed loading resource: res://.godot/imported/loading_energy_wave_loop64_autosprite_v1.png-443015c01537ee30d7c4",
+      "ERROR: Failed loading resource: res://assets/ui/loading/loading_energy_wave_loop64_autosprite_v1.png."
+    ]
+  },
+  {
+    "test": "res://tests/battle_pso_prewarmer_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/boss_electrocution_field_spark_imagegen_v1.png-c057c24ea42b15971fcd72",
+      "ERROR: Failed loading resource: res://.godot/imported/boss_electrocution_field_spark_imagegen_v1.png-c057c24ea42b15971f",
+      "ERROR: Failed loading resource: res://assets/sprites/effects/boss_electrocution_field_spark_imagegen_v1.png."
+    ]
+  },
+  {
+    "test": "res://tests/battle_resources_result_prewarm_defer_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_resources_result_prewarm_defer_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_resources_transition_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_resources_transition_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_result_prewarm_frame_coordinator_owner_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_result_prewarm_frame_coordinator_owner_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_scene_bootstrap_result_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_scene_bootstrap_result_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_scene_update_prewarm_plan_owner_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_scene_update_prewarm_plan_owner_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_transition_texture_prewarm_controller_owner_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: BattleResources should compose the dedicated transition prewarm controller",
+      "ERROR: BattleResources should not retain the transition key",
+      "ERROR: BattleResources should not retain the transition step cursor"
+    ]
+  },
+  {
+    "test": "res://tests/character_info_overlay_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "character_info_overlay_prewarm_smoke: ok",
+    "errors": [
+      "ERROR: Lunabi character info panel should use the 98-frame panel Live2D sheet path",
+      "ERROR: Unable to open file: res://.godot/imported/stage_ball_spawn_vortex_imagegen_v1.png-f2026375357cedbc0f9ab22b44d40",
+      "ERROR: Failed loading resource: res://.godot/imported/stage_ball_spawn_vortex_imagegen_v1.png-f2026375357cedbc0f9ab22b4"
+    ]
+  },
+  {
+    "test": "res://tests/character_select_prewarm_cancel_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "character_select_prewarm_cancel_smoke: ok",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/confirm_dialog_panel_imagegen_v1.png-7683d296f30e6f2f52d66bfaf9c33630",
+      "ERROR: Failed loading resource: res://.godot/imported/confirm_dialog_panel_imagegen_v1.png-7683d296f30e6f2f52d66bfaf9c3",
+      "ERROR: Failed loading resource: res://assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png."
+    ]
+  },
+  {
+    "test": "res://tests/commando_firearm_renderer_prewarm_gate_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "commando_firearm_renderer_prewarm_gate_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/gaksital_vision_input_exclusivity_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "gaksital_vision_input_exclusivity_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/feedback22_ec_guardian_egg_loading_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "feedback22_ec_guardian_egg_loading_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/guardian_portrait_prewarm_cache_commit_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://assets/sprites/lingpet/nekuring_cutin_art.png."
+    ]
+  },
+  {
+    "test": "res://tests/lingpet_acquire_cutin_asset_prewarm_state_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "lingpet_acquire_cutin_asset_prewarm_state_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/lingpet_companion_click_reaction_visual_prewarm_state_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "lingpet_companion_click_reaction_visual_prewarm_state_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/monkey_blessing_delivery_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "monkey_blessing_delivery_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/perk_fusion_character_skill_edge_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "perk_fusion_character_skill_edge_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/pillar_status_orb_prewarm_step_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "pillar_status_orb_prewarm_step_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/plaza_r3c_lifecycle_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/smasher_subculture_idle_sheet.png-27c7ca95e1061c9a047754b3e3c18c51.ct",
+      "ERROR: Failed loading resource: res://.godot/imported/smasher_subculture_idle_sheet.png-27c7ca95e1061c9a047754b3e3c18c5",
+      "ERROR: Failed loading resource: res://assets/sprites/characters/smasher/smasher_subculture_idle_sheet.png."
+    ]
+  },
+  {
+    "test": "res://tests/runtime_perk_debug_picker_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "runtime_perk_debug_picker_prewarm_smoke: ok",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://assets/sprites/lingpet/nekuring_cutin_art.png."
+    ]
+  },
+  {
+    "test": "res://tests/runtime_perk_debug_picker_tabs_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "runtime_perk_debug_picker_tabs_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage1_boss_card_reencounter_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/maribo_hydro_sphere_skillcard_imagegen_v2.png-5ef0d62580988ca14155f36",
+      "ERROR: Failed loading resource: res://.godot/imported/maribo_hydro_sphere_skillcard_imagegen_v2.png-5ef0d62580988ca1415",
+      "ERROR: Failed loading resource: res://assets/sprites/lingpet/maribo_hydro_sphere_skillcard_imagegen_v2.png."
+    ]
+  },
+  {
+    "test": "res://tests/stage1_pillar_scene_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "",
+    "errors": [
+      "res://tests/stage1_pillar_scene_prewarm_smoke.gd timed out after 60s"
+    ]
+  },
+  {
+    "test": "res://tests/stage1_pillar_prewarm_gold_no_result_screen_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "stage1_pillar_prewarm_gold_no_result_screen_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage1_pillar_background_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage1_pillar_background_prewarm_smoke: ok",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/stage1_layered_cyber_hanji_base_imagegen_v1.png-812d0df0048fe5fafee97",
+      "ERROR: Failed loading resource: res://.godot/imported/stage1_layered_cyber_hanji_base_imagegen_v1.png-812d0df0048fe5faf",
+      "ERROR: Failed loading resource: res://assets/sprites/hud/stage1_layered_cyber_hanji_base_imagegen_v1.png."
+    ]
+  },
+  {
+    "test": "res://tests/stage2_viper_blade_rock_collision_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage2_viper_blade_rock_collision_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage4_boss_skill_hud_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage4_boss_skill_hud_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage6_boss_skill_hud_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage6_boss_skill_hud_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage6_visual_shell_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "stage6_visual_shell_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage4_ponk_fx_host_prewarm_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage4_ponk_fx_host_prewarm_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stage_clear_result_prewarm_flow_handler_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stage_clear_result_prewarm_flow_handler_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/stutter_f_dynamite_audio_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "stutter_f_dynamite_audio_prewarm_smoke: ok boot_cache=true playback_reuses_stream=true rng_and_cleanup_preserved=true",
+    "errors": [
+      "ERROR: Cannot open file 'res://.godot/imported/grenade.wav-9ba564e18c62b0b846b69350f12d8f93.sample'.",
+      "ERROR: Failed loading resource: res://.godot/imported/grenade.wav-9ba564e18c62b0b846b69350f12d8f93.sample.",
+      "ERROR: Failed loading resource: res://assets/sounds/grenade.wav."
+    ]
+  },
+  {
+    "test": "res://tests/venom_mist_boot_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "",
+    "errors": [
+      "res://tests/venom_mist_boot_prewarm_smoke.gd timed out after 60s"
+    ]
+  },
+  {
+    "test": "res://tests/update_prewarm_driver_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "update_prewarm_driver_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_dual_glitch_port_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "viper_dual_glitch_port_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_core_flip_port_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "viper_core_flip_port_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_blade_rush_port_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "viper_blade_rush_port_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_air_blade_venom_edge_fallback_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "viper_air_blade_venom_edge_fallback_smoke: ok",
+    "errors": [
+      "ERROR: Moon Shadow Slash follow-up should activate Venom Edge when Dark Blade is on cooldown",
+      "ERROR: cooldown fallback should fire nerve_strike (Venom Edge), got 'blade_rush'",
+      "ERROR: Venom Edge fallback should enter the nerve strike runtime"
+    ]
+  },
+  {
+    "test": "res://tests/wall_leap_ball_passthrough_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "wall_leap_ball_passthrough_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_manual_collection_rebrand_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_hydrated_regressions.log",
+    "terminal": "viper_manual_collection_rebrand_smoke: ok",
+    "errors": [
+      "ERROR: Unable to open file: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://.godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex.",
+      "ERROR: Failed loading resource: res://assets/sprites/lingpet/nekuring_cutin_art.png."
+    ]
+  },
+  {
+    "test": "res://tests/wall_leap_slash_facing_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "wall_leap_slash_facing_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/wall_leap_entry_gate_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "wall_leap_entry_gate_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "battle_result_texture_prewarm_controller_owner_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/battle_boot_resource_prewarm_smoke.gd",
+    "status": "RED",
+    "log": "E:\\claude_tmp\\rs1_regressions.log",
+    "terminal": "- res://tests/active_item_runtime_prewarm_smoke.gd: res://tests/active_item_runtime_prewarm_smoke.gd emitted a Godot",
+    "errors": [
+      "res://tests/battle_boot_resource_prewarm_smoke.gd timed out after 60s",
+      "- res://tests/stage1_pillar_scene_prewarm_smoke.gd: res://tests/stage1_pillar_scene_prewarm_smoke.gd timed out after",
+      "- res://tests/venom_mist_boot_prewarm_smoke.gd: res://tests/venom_mist_boot_prewarm_smoke.gd timed out after 60s"
+    ]
+  },
+  {
+    "test": "res://tests/viper_ricochet_slash_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "RS1 checks=464 failures=0",
+    "errors": []
+  },
+  {
+    "test": "res://tests/viper_shadow_step_lockon_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "viper_shadow_step_lockon_smoke: ok",
+    "errors": []
+  },
+  {
+    "test": "res://tests/game_audio_throw_rng_smoke.gd",
+    "status": "GREEN",
+    "log": "E:\\claude_tmp\\rs1_accepted_functional.log",
+    "terminal": "game_audio_throw_rng_smoke: ok",
+    "errors": []
+  }
+]

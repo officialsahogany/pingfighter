@@ -18,7 +18,7 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 	if runtime.shadow_windup_frames > 0.0:
 		runtime.command_tracker.update_before_movement(runtime, input_snapshot, runtime.visibility_query.get_viper_skill_config(deps), deps, now_msec, _command_tracker_constants(constants))
 		return ViperSkillShadowStepRuntime.update_windup(runtime, delta * 60.0, player_pos, special_gauge, config, deps)
-	var wall_leap_result: Dictionary = runtime.wall_leap_state.try_update_or_activate(
+	var wall_leap_result: Dictionary = {} if runtime.ricochet_slash_state.is_active() else runtime.wall_leap_state.try_update_or_activate(
 		runtime, delta, player_pos, special_gauge, config, deps, input_snapshot, now_msec
 	)
 	if not wall_leap_result.is_empty():
@@ -28,6 +28,9 @@ static func try_activate_before_movement(runtime: Object, delta: float, player_p
 	var input_state: Dictionary = runtime.command_tracker.update_before_movement(runtime, input_snapshot, command_skill_config, deps, now_msec, _command_tracker_constants(constants))
 	if m7_skill_runner_input_state > 0:
 		M7Cost.end(deps, "skill_runner.input_state", m7_skill_runner_input_state)
+	var ricochet_result: Dictionary = runtime.ricochet_slash_state.try_update_or_activate(runtime, delta, player_pos, special_gauge, config, deps, input_state, now_msec)
+	if not ricochet_result.is_empty():
+		return ricochet_result
 	var down_pressed: bool = bool(input_state.get("down_pressed", false))
 	var pressed_edge: bool = bool(input_state.get("pressed_edge", false))
 	var up_pressed: bool = bool(input_state.get("up_pressed", false))

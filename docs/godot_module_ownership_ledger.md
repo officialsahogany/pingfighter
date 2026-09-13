@@ -12265,6 +12265,24 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   scene, ambient, gem, UI, detached-host, and revival-beat work using the
   shared pure projection, existing screen clocks, and derived impact envelopes.
 
+## 2026-09-14 Viper Ricochet Slash (RS-1)
+
+- `scripts/characters/viper_skill_ricochet_slash_runtime.gd` owns double-tap
+  timing, the 0.4-second input lock, physical recoil, and projectile state.
+  Its player-pass method never advances projectiles. The ball-pass facade
+  in `viper_skill_runtime.gd` is called by `ball_frame_motion_controller.gd`
+  for movement, wall reflection, ball contact, and boss status commits.
+- `viper_skill_runtime_action_router.gd` returns gauge rewards through
+  `special_gauge`; the ball-frame result merger writes the scene snapshot,
+  and the existing final snapshot applier commits it to the owner.
+- Boss motion belongs to `status_effect_state.gd`. Existing Wall-Leap
+  textures, slash audio, and fallback blast drawing are reused without
+  creating another FX host. RS-1 grants 30 gauge once per projectile and
+  has no separate skill-gold payout or temporary speed-restore multiplier.
+- Art paths are registered pending approval; candidate images remain in
+  `docs/art_candidates/viper_ricochet_slash/`. The five provisional control-
+  tower assumptions and the placeholder name remain landing decisions.
+
 ## 2026-08-01 Viper Wall-Leap Night Raid
 
 - `scripts/characters/viper_skill_wall_leap_runtime.gd` owns Wall-Leap Night

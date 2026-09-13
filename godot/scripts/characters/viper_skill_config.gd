@@ -21,6 +21,7 @@ const SKILL_COSTS := {
 	"dual_glitch": 220.0,
 	"ignition_aura": 230.0,
 	"wall_leap_raid": 180.0,
+	"ricochet_slash": 180.0,
 }
 const SKILL_COLORS := {
 	"shadow_step": Color(100.0 / 255.0, 0.0, 180.0 / 255.0),
@@ -35,6 +36,7 @@ const SKILL_COLORS := {
 	"dual_glitch": Color(60.0 / 255.0, 220.0 / 255.0, 150.0 / 255.0),
 	"ignition_aura": Color(1.0, 130.0 / 255.0, 40.0 / 255.0),
 	"wall_leap_raid": Color(0.30, 0.82, 0.92),
+	"ricochet_slash": Color(0.78, 0.86, 0.96),
 }
 const COOLDOWN_SECONDS := {
 	"shadow_step": 15.0,
@@ -49,6 +51,7 @@ const COOLDOWN_SECONDS := {
 	"dual_glitch": 40.0,
 	"ignition_aura": 70.0,
 	"wall_leap_raid": 40.0,
+	"ricochet_slash": 22.0,
 }
 const SKILL_DATA := {
 	"shadow_step": {
@@ -171,6 +174,15 @@ const SKILL_DATA := {
 		"how_to_use": "지상에서 W키 또는 위쪽 방향키를 0.5초 이상 누르기",
 		"motion_hint": "화염 경맥을 열어 기운 분출",
 		"effect_type": "ignition_burst",
+	},
+	"ricochet_slash": {
+		"name": "ricochet_slash", "korean": "반탄검기(가칭)", "cost": 180.0, "cooldown": 22.0,
+		"color": Color(0.78, 0.86, 0.96),
+		"description": "칼을 휘둘러 검기를 비스듬히 쏘아 올립니다.\n검기는 벽에 튕기며 날아가 공을 쳐 내고,\n적에게 닿으면 밀쳐 내며 잠시 기절시킵니다.\n발사 반동으로 세린이 뒤로 밀려납니다.",
+		"description_max_lines": 6,
+		"how_to_use": "A 또는 D 를 빠르게 두 번 눌러 그 방향으로 발사, 공중에서도 가능",
+		"motion_hint": "참격 모션으로 검기를 40도 위로 발사하고 반동으로 뒤로 밀림",
+		"effect_type": "ricochet_slash",
 	},
 	"wall_leap_raid": {
 		"name": "wall_leap_raid",
@@ -459,6 +471,11 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["description"] = "Vault over the wall into enemy territory. Face left or right, then launch a blade wave or blast. Return when the blade vanishes or the blast resolves."
 			data["how_to_use"] = "RMB to infiltrate · LMB blade wave · RMB blast"
 			data["motion_hint"] = "Vault in a parabolic arc and return to the ball's predicted arrival X"
+		"ricochet_slash":
+			data["korean"] = "Ricochet Slash"
+			data["description"] = "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward."
+			data["how_to_use"] = "Double-tap A or D to fire in that direction, including in midair"
+			data["motion_hint"] = "Swing and fire at 40 degrees upward, then recoil backward"
 
 
 func _get_effective_cooldown_seconds_map() -> Dictionary:

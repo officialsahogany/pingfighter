@@ -1,0 +1,4 @@
+command=rg --encoding utf-16 -n -F "Missing runtime perk icon" E:/claude_tmp/rs1_rev1_headless_after.log
+rg_exit=1
+matches=0
+headless_wrapper_exit=1 engine_exit=0; unrelated baseline asset errors remain

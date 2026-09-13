@@ -72,3 +72,8 @@ func trigger_feedback(deps: Dictionary, amount: float, intensity: float) -> void
 		feedback.max_screen_shake(amount, intensity)
 	elif feedback.has_method("set_screen_shake"):
 		feedback.set_screen_shake(amount, intensity)
+
+
+func award_special_gauge(_deps: Dictionary, amount: float, context: Dictionary) -> Dictionary:
+	# GRT-049: merge into the authoritative ball scene; never mutate its owner.
+	return {"special_gauge": minf(float(context.get("gauge_max", 500.0)), float(context.get("special_gauge", 0.0)) + amount)}

@@ -1,0 +1,38 @@
+[
+  {
+    "path": "docs/qa_evidence/ricochet_slash_20260914/08_icons_32_96px.png",
+    "sha256": "67e5a407662323e006b21cc5c1cad5e37a451148d96536d1e9ebe97b3ad3cf12",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null
+  },
+  {
+    "path": "godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png",
+    "sha256": "d3d26aa364904a85fb7ff898e9782fb003ecf911749869bfd72280dc2934bac8",
+    "size": [
+      256,
+      256
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "path": "godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+    "sha256": "49c805baf898ceb4c14cd0f17b07b84008a621a2210cc0beb48ba6c92b5f6a0f",
+    "size": [
+      256,
+      256
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  }
+]

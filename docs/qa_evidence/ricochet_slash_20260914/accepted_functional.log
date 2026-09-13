@@ -1,0 +1,220 @@
+wrapper_exit=0
+source_log=E:\claude_tmp\rs1_accepted_functional.log
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 12
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=464 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":52752,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893366506
+08000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":52,"pid":52752,"span_usec":19,"stage":"audio_stop_done","wall_unix_usec":178933
+6650608000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":86,"pid":52752,"span_usec":0,"stage":"save_begin","wall_unix_usec":178933665060
+8000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":106,"pid":52752,"span_usec":20,"stage":"save_begin_done","wall_unix_usec":17893
+36650608000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":118,"pid":52752,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9336650608000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":166,"pid":52752,"span_usec":49,"stage":"clear_caches_done","wall_unix_usec":178
+9336650608000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":186,"pid":52752,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+336650608000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312754,"pid":52752,"span_usec":313319,"stage":"audio_drain_done","wall_unix_use
+c":1789336650920000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312808,"pid":52752,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89336650920000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312890,"pid":52752,"span_usec":82,"stage":"save_drain_done","wall_unix_usec":17
+89336650920000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354506,"pid":52752,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933665
+0962000}
+
+==> res://tests/wall_leap_slash_facing_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_slash_facing_smoke: ok
+
+==> res://tests/wall_leap_ball_passthrough_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_ball_passthrough_smoke: ok
+
+==> res://tests/wall_leap_entry_gate_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_entry_gate_smoke: ok
+
+==> res://tests/gaksital_vision_input_exclusivity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[GaksitalVisionInputExclusivitySeal] CONSUMERS=GREEN smasher=0 viper=0 commando=0 baekrin_mount=0
+[GaksitalVisionInputExclusivitySeal] PADDLE_CONTACT=GREEN power_smash=0 void_phantom=0 shared_proxy=true
+[GaksitalVisionInputExclusivitySeal] MYTHIC=GREEN odins_eye=0 horn_strawberry=0 shared_proxy=true
+[GaksitalVisionInputExclusivitySeal] POSITIVE=GREEN gaksital=1 cost=80 cooldown=5
+[GaksitalVisionInputExclusivitySeal] VISIONS=GREEN dalji=1 yeonmyo=1 cheongringwi_lrl=1 shared_gauge=unlocked
+[GaksitalVisionInputExclusivitySeal] RELEASE=GREEN discard_until_release=true delayed_combat=0
+[GaksitalVisionInputExclusivitySeal] NO_VISION=GREEN policy=passthrough smasher_baseline=1
+[GaksitalVisionInputExclusivitySeal] UI=GREEN pause_rmb=preserved character_info_rmb=preserved map_priority=preserved
+[GaksitalVisionInputExclusivitySeal] SNAPSHOT=GREEN raw_reader_calls=1 reader_split=status_proxy_vs_raw cache_key=frame
+_owner
+gaksital_vision_input_exclusivity_smoke: ok
+
+==> res://tests/perk_fusion_character_skill_edge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete
+perk_fusion_character_skill_edge_smoke: ok
+
+==> res://tests/runtime_perk_debug_picker_tabs_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_debug_picker_tabs_smoke: ok
+
+==> res://tests/viper_core_flip_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_core_flip_port_smoke: ok
+
+==> res://tests/viper_dual_glitch_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_dual_glitch_port_smoke: ok
+
+==> res://tests/viper_blade_rush_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_blade_rush_port_smoke: ok
+
+==> res://tests/game_audio_throw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+play_throw call=1 cold=true global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=
+1.004132
+play_throw call=2 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.006223
+play_throw call=3 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=0.996635
+play_throw call=4 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.014552
+play_throw call=5 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=0.982651
+play_throw call=6 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.003505
+play_throw call=7 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.018192
+play_throw call=8 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.014308
+play_throw call=9 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch
+=1.001250
+play_throw call=10 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.988135
+play_throw call=11 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.991425
+play_throw call=12 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.019669
+play_throw call=13 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.016988
+play_throw call=14 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.017495
+play_throw call=15 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.016296
+play_throw call=16 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.990907
+play_throw call=17 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.982491
+play_throw call=18 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.004286
+play_throw call=19 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.002981
+play_throw call=20 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.995974
+play_throw call=21 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.006608
+play_throw call=22 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.984291
+play_throw call=23 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.989365
+play_throw call=24 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.015241
+play_throw call=25 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.017168
+play_throw call=26 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.989046
+play_throw call=27 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=1.009854
+play_throw call=28 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.980207
+play_throw call=29 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.992235
+play_throw call=30 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.995672
+play_throw call=31 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.985666
+play_throw call=32 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitc
+h=0.990108
+game_audio_throw_rng_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":0,"pid":40388,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893366772
+06000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":41,"pid":40388,"span_usec":17,"stage":"audio_stop_done","wall_unix_usec":178933
+6677206000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":65,"pid":40388,"span_usec":0,"stage":"save_begin","wall_unix_usec":178933667720
+6000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":86,"pid":40388,"span_usec":21,"stage":"save_begin_done","wall_unix_usec":178933
+6677206000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":98,"pid":40388,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789
+336677206000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":122,"pid":40388,"span_usec":25,"stage":"clear_caches_done","wall_unix_usec":178
+9336677206000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":133,"pid":40388,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+336677206000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312701,"pid":40388,"span_usec":313139,"stage":"audio_drain_done","wall_unix_use
+c":1789336677518000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312763,"pid":40388,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89336677518000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312846,"pid":40388,"span_usec":83,"stage":"save_drain_done","wall_unix_usec":17
+89336677518000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354390,"pid":40388,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178933667
+7560000}
+
+==> res://tests/viper_shadow_step_lockon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SW-C windup] dir=-1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C windup] dir=1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C loss-line] hit_before_frame9=true audio=1 scene_position=PASS velocity_y=-19.067
+[SW-C landing] natural_descent=3 hold_time_preserved=true floor=680 air_gold=24 cancel/reset=PASS
+[SW-C symmetry] high/short/front/rear/same-x/wall/frozen-angle=PASS
+[SW-C strength] ball_y=625.0 center_t=0.757143 expected=0.757143
+[SW-C strength] ball_y=525.0 center_t=0.757143 expected=0.757143
+[SW-C advance] dir=-1 target_x=140.0 wave_dir=-1
+[SW-C advance] dir=1 target_x=560.0 wave_dir=1
+[SW-C guards] inactive-ball/zero-radius return; invalid/expired ticket; real edge=PASS
+[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS
+[Lockon h/bonus] duration=20 multiplier=1.5 cap=570
+[SW-C RNG differential] seeds=17,91007,20260909 homing=0 nonhoming=2 global draws
+[SW-C controller] result propagation and real deps dampening=PASS
+[Lockon production-input] raw KEY_S -> BattleSceneInputController -> ViperInputReader -> command tracker -> hit
+[SW-E diagonal] offset=(180.0, -180.0) rx=210.0 target=(479.0, 520.0) hit=true
+[SW-E diagonal] offset=(190.0, -150.0) rx=210.0 target=(489.0, 550.0) hit=true
+[SW-E diagonal] offset=(200.0, -180.0) rx=240.0 target=(499.0, 520.0) hit=true
+[SW-E diagonal] offset=(200.0, -150.0) rx=240.0 target=(499.0, 550.0) hit=true
+[SW-E boundary] default rx=210 ry=378 y_min=347 horizontal=210; measured bonus rx=570.0 ry=1026.0
+[SW-E advance] offset=(300.0, -450.0) destination=(511.3265, 458.0103) angle=-0.982794 owned_y=-241.990 next_y=461.010
+[SW-E advance] offset=(-300.0, -450.0) destination=(188.6735, 458.0103) angle=-2.158799 owned_y=-241.990 next_y=461.010
+[SW-E advance] offset=(0.0, -450.0) destination=(350.0, 322.0) angle=-1.570796 owned_y=-378.000 next_y=325.000
+[SW-E strength] observed_size=(420.0, 756.0) dy=0.0 center_t=1.000000
+[SW-E strength] observed_size=(420.0, 756.0) dy=100.0 center_t=0.735450
+[SW-E strength] observed_size=(420.0, 756.0) dy=250.0 center_t=0.338624
+[SW-E strength] observed_size=(420.0, 756.0) dy=350.0 center_t=0.074074
+[SW-E strength] observed_size=(420.0, 756.0) dy=378.0 center_t=0.000000
+[SW-E strength] observed_size=(420.0, 756.0) dy=500.0 center_t=0.000000
+viper_shadow_step_lockon_smoke: ok
+
+Smoke summary: PASS=12 FAIL=0 TOTAL=12
+All Godot smoke tests passed.
