@@ -75,7 +75,7 @@ func update_selection_frames(runtime: Object, fps_scale: float) -> void:
 		return
 	var owner: Object = state.selection_owner.get_ref() if state.selection_owner != null else null
 	var renderer: Object = runtime.pandora_legacy_selection_renderer
-	if renderer.chrome._prewarm_pending or renderer.is_open_fx_prewarm_pending(is_equipped(runtime)):
+	if renderer.chrome._prewarm_pending or renderer.is_open_fx_prewarm_pending(is_active(runtime)):
 		prewarm_chrome_step(runtime, owner)
 	state.advance_timer(fps_scale)
 	renderer.chrome.prepare_view(_selection_view(owner))
@@ -83,10 +83,14 @@ func update_selection_frames(runtime: Object, fps_scale: float) -> void:
 		_finish_confirmation(runtime)
 
 
-# Chrome textures and the E2 open-FX host share one equipped-only lane. Without an owner
+# Chrome textures and the E2 open-FX host share one active-only lane. Without an owner
 # Node (no canvas yet) only the textures step; the host joins at boot / selection entry.
+# "Active" = converted 금기개함 perk level > 0 (production perk conversion) or the legacy
+# equipped item; the trigger predicate (try_queue_round_win) uses the same is_active().
+# Gating on is_equipped() alone left every converted-perk run on the chromeless fallback
+# (user report 2026-09-13: 금기개함 발동 시 함 그림이 안 보임).
 func prewarm_chrome_step(runtime: Object, owner: Object = null) -> bool:
-	var equipped: bool = is_equipped(runtime)
+	var equipped: bool = is_active(runtime)
 	var renderer: Object = runtime.pandora_legacy_selection_renderer
 	var chrome_ready: bool = renderer.chrome.prewarm_step(equipped)
 	var fx_ready: bool = renderer.prewarm_open_fx_step(equipped, owner)

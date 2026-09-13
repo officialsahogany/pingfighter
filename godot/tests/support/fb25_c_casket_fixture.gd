@@ -31,8 +31,11 @@ class Runtime:
 	var catalog: Object
 	var equipped := false
 	var owned := false
+	var converted_level := 0
 	func is_equipped(item: String) -> bool:
 		return equipped and item == "pandora_legacy"
+	func get_converted_perk_effect_level(perk_id: String) -> int:
+		return converted_level if perk_id == "pandora_legacy" else 0
 	func _sync_owner(_owner: Object, _registry: Object) -> void:
 		pass
 

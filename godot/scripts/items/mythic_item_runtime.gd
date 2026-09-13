@@ -282,6 +282,10 @@ func prewarm_acquisition_cinematic(owner: Object = null, registry: Object = null
 
 func prewarm_acquisition_cinematic_step(owner: Object = null, registry: Object = null) -> bool:
 	_ensure_helpers_ready()
+	# The casket chrome gate reads the converted perk level through runtime_perk_state_ref,
+	# which the per-frame owner sync has not bound yet at boot step 17.
+	if registry != null:
+		owner_syncer.sync_runtime_perk_state_ref(self, registry)
 	if not pandora_legacy_runtime.prewarm_chrome_step(self, owner):
 		return false
 	if acquisition_cinematic_runtime != null and acquisition_cinematic_runtime.has_method("prewarm_step"):

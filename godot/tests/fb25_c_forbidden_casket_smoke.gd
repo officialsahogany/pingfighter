@@ -1,4 +1,5 @@
 extends SceneTree
+const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 
 const Layout := preload("res://scripts/items/pandora_casket_layout.gd")
 const Fixture := preload("res://tests/support/fb25_c_casket_fixture.gd")
@@ -21,6 +22,18 @@ func run() -> void:
 	check(chrome.texture_loads == 0 and chrome._step == 0, "unowned requests zero textures")
 	runtime.owned = true
 	check(fixture.pandora.prewarm_chrome_step(runtime) and chrome.texture_loads == 0 and chrome._step == 0, "owned but unequipped requests zero textures")
+	# Production path: 금기개함 is a converted mugong perk, never an equipped item. The chrome
+	# gate must follow is_active() (converted level > 0), not is_equipped() (2026-09-13 report).
+	PerkConversionFlags.debug_set_enabled(true)
+	check(fixture.pandora.prewarm_chrome_step(runtime) and chrome.texture_loads == 0 and chrome._step == 0, "conversion on, perk level 0 requests zero textures")
+	runtime.converted_level = 1
+	check(fixture.pandora.is_active(runtime) and not fixture.pandora.is_equipped(runtime), "converted perk is active without an equipped item")
+	var conversion_deadline := Time.get_ticks_msec() + 30000
+	while not fixture.pandora.prewarm_chrome_step(runtime) and Time.get_ticks_msec() < conversion_deadline:
+		await process_frame
+	check(chrome.is_prewarmed() and chrome.texture_loads == 4, "converted-perk run loads the four chrome textures")
+	PerkConversionFlags.debug_set_enabled(false)
+	runtime.converted_level = 0
 	runtime.equipped = true
 	var deadline := Time.get_ticks_msec() + 30000
 	while not fixture.pandora.prewarm_chrome_step(runtime) and Time.get_ticks_msec() < deadline:
