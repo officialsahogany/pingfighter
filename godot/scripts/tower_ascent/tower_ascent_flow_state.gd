@@ -1,54 +1,6 @@
 extends RefCounted
 
 const RunSaveTrigger := preload("res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd")
-const FloorCombatLedger := preload("res://scripts/tower_ascent/tower_ascent_floor_combat_ledger.gd")
-const FloorEmberCharge := preload("res://scripts/tower_ascent/tower_ascent_floor_ember_charge.gd")
-var _run_save_trigger: RefCounted = RunSaveTrigger.new()
-var _floor_ember_charge := FloorEmberCharge.new()
-var _floor_ember_preview: Dictionary = {}
-var _empty_floor_ember_preview: Dictionary = {}
-var _floor_combat_entries: Array[Dictionary] = []
-
-
-func _floor_combat_lookup(node_id: String) -> Dictionary:
-	var node: Dictionary = call("_get_node", node_id)
-	return call("_get_node_in_all_phases", node_id) if node.is_empty() else node
-
-
-func _refresh_floor_ember_preview() -> void:
-	_floor_combat_entries = FloorCombatLedger.collect(_completed_nodes,
-		_scripted_event_node.export_state().get("visits", []), Callable(self, "_floor_combat_lookup"))
-	_floor_ember_preview.clear()
-	if not _run_state.has_started() or not TowerAscentFeatureFlags.is_ember_rules_enabled():
-		return
-	var next_floor: int = _run_state.ember_gameplay_floor + 1
-	if _run_state.ember_floor_grant_history.has(next_floor):
-		return
-	var fights := count_floor_combat_victories(_run_state.ember_gameplay_floor)
-	_floor_ember_preview.merge({"floor": next_floor, "fights": fights, "amount": TowerAscentTuning.floor_ember_amount(fights)})
-
-
-func count_floor_combat_victories(floor_number: int) -> int:
-	return FloorCombatLedger.count_floor(_floor_combat_entries, floor_number)
-
-
-func get_pending_floor_ember_preview() -> Dictionary:
-	if not _run_state.has_started() or not TowerAscentFeatureFlags.is_ember_rules_enabled() \
-		or _run_state.ember_floor_grant_history.has(int(_floor_ember_preview.get("floor", 0))):
-		return _empty_floor_ember_preview
-	return _floor_ember_preview
-
-
-func _run_save_action(action: Callable, source: Node = null) -> Variant:
-	return _run_save_trigger.run(self, action, source)
-
-
-func _request_run_autosave(changed: bool, result: Dictionary, source: Node = null) -> void:
-	if _floor_ember_charge.granted and _phase == PHASE_MAP_TRANSITION:
-		return # Only arrival completion may publish the already granted economy.
-	_run_save_trigger.request(self, changed, result, source)
-
-
 const TowerAscentRunIdentity := preload("res://scripts/tower_ascent/tower_ascent_run_identity.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
 
@@ -342,6 +294,54 @@ var _guardian_spring_absorption_target_resolver: Object = (
 	TowerCardAbsorptionTargetResolver.new()
 )
 var _tower_node_bgm_controller: Object = TowerNodeBgmController.new()
+
+const FloorCombatLedger := preload("res://scripts/tower_ascent/tower_ascent_floor_combat_ledger.gd")
+const FloorEmberCharge := preload("res://scripts/tower_ascent/tower_ascent_floor_ember_charge.gd")
+var _run_save_trigger: RefCounted = RunSaveTrigger.new()
+var _floor_ember_charge := FloorEmberCharge.new()
+var _floor_ember_preview: Dictionary = {}
+var _empty_floor_ember_preview: Dictionary = {}
+var _floor_combat_entries: Array[Dictionary] = []
+
+
+func _floor_combat_lookup(node_id: String) -> Dictionary:
+	var node: Dictionary = call("_get_node", node_id)
+	return call("_get_node_in_all_phases", node_id) if node.is_empty() else node
+
+
+func _refresh_floor_ember_preview() -> void:
+	_floor_combat_entries = FloorCombatLedger.collect(_completed_nodes,
+		_scripted_event_node.export_state().get("visits", []), Callable(self, "_floor_combat_lookup"))
+	_floor_ember_preview.clear()
+	if not _run_state.has_started() or not TowerAscentFeatureFlags.is_ember_rules_enabled():
+		return
+	var next_floor: int = _run_state.ember_gameplay_floor + 1
+	if _run_state.ember_floor_grant_history.has(next_floor):
+		return
+	var fights := count_floor_combat_victories(_run_state.ember_gameplay_floor)
+	_floor_ember_preview.merge({"floor": next_floor, "fights": fights, "amount": TowerAscentTuning.floor_ember_amount(fights)})
+
+
+func count_floor_combat_victories(floor_number: int) -> int:
+	return FloorCombatLedger.count_floor(_floor_combat_entries, floor_number)
+
+
+func get_pending_floor_ember_preview() -> Dictionary:
+	if not _run_state.has_started() or not TowerAscentFeatureFlags.is_ember_rules_enabled() \
+		or _run_state.ember_floor_grant_history.has(int(_floor_ember_preview.get("floor", 0))):
+		return _empty_floor_ember_preview
+	return _floor_ember_preview
+
+
+func _run_save_action(action: Callable, source: Node = null) -> Variant:
+	return _run_save_trigger.run(self, action, source)
+
+
+func _request_run_autosave(changed: bool, result: Dictionary, source: Node = null) -> void:
+	if _floor_ember_charge.granted and _phase == PHASE_MAP_TRANSITION:
+		return # Only arrival completion may publish the already granted economy.
+	_run_save_trigger.request(self, changed, result, source)
+
 
 func prewarm_boot_renderer_assets_step() -> bool:
 	return _renderer == null or bool(_renderer.prewarm_boot_assets_step())

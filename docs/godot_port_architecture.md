@@ -5949,7 +5949,9 @@ the canonical persistable snapshot, gameplay RNG, and route history.
 update/draw; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay open/
 close, pointer drag/zoom, transition fade, and repeated floor reveal;
 `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshots and
-pending-reward journals; `tower_ascent_flow_ending_progress.gd` owns ending,
+pending-reward journals, prepared-resume render/BGM readiness and its failure
+state; new-run shared prewarm steps stay on the runtime coordinator.
+`tower_ascent_flow_ending_progress.gd` owns ending,
 settlement, gauntlet, and defeat progression;
 `tower_ascent_event_combat_lifecycle.gd` owns scripted-event combat request,
 source-node return, victory settlement and retry resumption, reusing the same
@@ -5964,7 +5966,8 @@ active event modal at its route node. Economy progress has one nonnegative
 score-margin reward formula. Shared event seals use injected Taiji text fixtures.
 `tower_ascent_flow_node_progress.gd`
 owns node-modal routing; `tower_ascent_flow_economy_progress.gd` owns run economy
-and shop/training transactions; `tower_ascent_flow_map_progress.gd` owns graph,
+and shop/training transactions, including floor Ember grants and their existing
+projection/audio handoff; `tower_ascent_flow_map_progress.gd` owns graph,
 route, selector-ball, movement, and idempotent resolution state; and
 `tower_ascent_flow_state.gd` eagerly constructs shared dependencies and owns
 reset utilities. Public signatures and `SNAPSHOT_SCHEMA_VERSION` remain on the

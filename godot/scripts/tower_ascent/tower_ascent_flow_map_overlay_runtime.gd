@@ -12,25 +12,6 @@ func _prepare_floor_ember_charge() -> void:
 	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount)
 
 
-func _grant_floor_ember_charge() -> void:
-	if _floor_ember_charge.floor_number <= 0:
-		return
-	if not _run_state.try_grant_floor_transition_ember(_floor_ember_charge.floor_number, _floor_ember_charge.amount):
-		_floor_ember_charge.clear()
-		_transition_fade_state.set_ember_charge_count(0)
-		return
-	var projection: Object = _active_registry.get_cached_instance("ember_run_hud_projection") if _active_registry != null else null
-	_floor_ember_charge.from_value = int(_run_state.ember_last_event.get("from", _run_state.get_ember()))
-	var viewport: Rect2 = _renderer.get("_last_fullscreen_model").get("viewport_rect", Rect2(0, 0, 760, 750))
-	_floor_ember_charge.begin(_run_state.get_ember(), projection, _tower_node_game_audio(), Vector2(viewport.get_center().x, viewport.position.y + 20.0))
-	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount)
-	_floor_ember_preview.clear()
-
-
-func get_floor_ember_charge_visual_model() -> Dictionary:
-	return _floor_ember_charge.get_visual_model()
-
-
 func _skip_floor_ember_charge() -> bool:
 	if not _transition_fade_state.skip_ember_charge():
 		return false

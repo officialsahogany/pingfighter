@@ -5,10 +5,12 @@ const CombatCheckpoint := preload("res://scripts/tower_ascent/tower_combat_check
 const CombatGate := preload("res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd")
 
 var _resume_activation: Dictionary = {}
+var _resume_prepare_failure := ""
 var combat_checkpoint_gate: RefCounted = CombatGate.new()
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	_resume_prepare_failure = ""
 	_resume_activation.clear()
 	combat_checkpoint_gate.detach_scene()
 	combat_checkpoint_gate = CombatGate.new()
@@ -17,6 +19,32 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 
 func is_combat_save_failure_active() -> bool:
 	return combat_checkpoint_gate.wait_state == "failed"
+
+
+func prewarm_resume_render_step(owner: Object, registry: Object) -> bool:
+	# Same catalogs, ritual owner and graph render caches as new-run entry. Only
+	# graph generation/publication is omitted: prepare_resume_snapshot installed it.
+	if _resume_activation.is_empty(): return false
+	# Shared entry steps remain on the derived runtime facade.
+	if not bool(call("prewarm_entry_map_assets_step")): return false
+	if not bool(call("prewarm_new_run_map_render_step", owner, registry)): return false
+	if not bool(get_tower_node_bgm_debug_state().get("prepared", false)):
+		var bgm: Dictionary = _prepare_tower_node_bgm(registry)
+		if not bool(bgm.get("accepted", false)):
+			_resume_prepare_failure = "resume_bgm_unavailable"
+			return true
+	prewarm_rpg_dialogue_chrome_assets()
+	prewarm_scripted_event_currency_fx(owner)
+	if str(get_event_combat_state().get("status", "")) == "victory_pending":
+		var loot: Object = registry.get_instance("victory_loot_phase_state") if registry != null else null
+		if loot == null or not loot.prepare_restored_event_victory(owner, registry):
+			_resume_prepare_failure = "resume_victory_cards_unavailable"
+			return true
+	return true
+
+
+func get_resume_prepare_failure() -> String:
+	return _resume_prepare_failure
 
 
 func prepare_resume_snapshot(snapshot: Dictionary, owner: Object, registry: Object) -> bool:

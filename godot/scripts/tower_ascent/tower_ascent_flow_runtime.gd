@@ -6,7 +6,6 @@ var _new_run_asset_prewarm_key: Array = []
 var _new_run_icon_prewarm_index := 0
 var _new_run_floor_text_prewarm_index := 1
 var _new_run_prewarm_detail := ""
-var _resume_prepare_failure := ""
 
 
 func get_new_run_map_prewarm_detail() -> String:
@@ -14,7 +13,6 @@ func get_new_run_map_prewarm_detail() -> String:
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
-	_resume_prepare_failure = ""
 	if not preserve_static_assets:
 		_new_run_asset_prewarm_jobs.clear()
 		_new_run_asset_prewarm_key.clear()
@@ -50,31 +48,6 @@ func prepare_new_run_map_step(owner: Object, context: Dictionary = {}) -> bool:
 		return false
 	_new_run_prewarm_detail = "publish_graph"
 	return prepare_new_run_map(owner, context)
-
-
-func prewarm_resume_render_step(owner: Object, registry: Object) -> bool:
-	# Same catalogs, ritual owner and graph render caches as new-run entry. Only
-	# graph generation/publication is omitted: prepare_resume_snapshot installed it.
-	if _resume_activation.is_empty(): return false
-	if not prewarm_entry_map_assets_step(): return false
-	if not prewarm_new_run_map_render_step(owner, registry): return false
-	if not bool(get_tower_node_bgm_debug_state().get("prepared", false)):
-		var bgm: Dictionary = _prepare_tower_node_bgm(registry)
-		if not bool(bgm.get("accepted", false)):
-			_resume_prepare_failure = "resume_bgm_unavailable"
-			return true
-	prewarm_rpg_dialogue_chrome_assets()
-	prewarm_scripted_event_currency_fx(owner)
-	if str(get_event_combat_state().get("status", "")) == "victory_pending":
-		var loot: Object = registry.get_instance("victory_loot_phase_state") if registry != null else null
-		if loot == null or not loot.prepare_restored_event_victory(owner, registry):
-			_resume_prepare_failure = "resume_victory_cards_unavailable"
-			return true
-	return true
-
-
-func get_resume_prepare_failure() -> String:
-	return _resume_prepare_failure
 
 
 func prewarm_entry_map_assets_step() -> bool:
@@ -554,46 +527,6 @@ func draw_fullscreen_fade(canvas: CanvasItem, fallback_rect: Rect2 = Rect2()) ->
 	var alpha := get_fullscreen_fade_alpha()
 	if alpha > 0.0:
 		canvas.draw_rect(rect, Color(0.0, 0.0, 0.0, alpha), true)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 func get_header_subtitle() -> String:

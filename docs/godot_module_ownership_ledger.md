@@ -468,6 +468,28 @@ when legacy gems remain in memory. Full flow snapshots resume at MAP_TRANSITION,
 NODE_MODAL, event COMBAT and RUN_SETTLEMENT. Boss owners cancel final-score phase
 reservations; Stage 3 also clears awakening before forced/update reentry.
 
+## S8 flow structure seal repair (2026-09-11; rebased 2026-09-13)
+
+- `tower_ascent_flow_state.gd`: all 41 shared eager fields (40 constructor
+  expressions), including the S3 trigger, floor Ember charge, run statistics,
+  bindings and both boss registries, precede methods. FloorCombatLedger uses
+  static methods and contributes no constructor. The granted-transition save
+  guard, forwarding bodies and call sites stay unchanged. One argumentful event
+  factory and two entry-prewarmed Nodes bring the exact constructor total to 44.
+- `tower_ascent_flow_snapshot_progress.gd`: prepared-resume render/BGM
+  readiness, failure state and reset now live with snapshot preparation and
+  activation. The runtime retains the shared new-run asset/render steps.
+- `tower_ascent_flow_economy_progress.gd`: `_grant_floor_ember_charge` owns
+  the floor economy grant and its existing projection/audio handoff, alongside
+  `get_floor_ember_charge_visual_model`. Both bodies moved unchanged from
+  map-overlay runtime; transition timing and call sites remain in their existing
+  owners. Map-overlay runtime is 496/500 lines, with its cap unchanged.
+- `tower_ascent_flow_owner_refactor_smoke.gd`: the existing 550-line runtime
+  cap, strict >95% warning and boundary counterchecks, constructor count/order,
+  and actual save-helper forwarding, including the granted-transition guard.
+  The rebased runtime is 532/550 lines and intentionally emits the 95% warning.
+  CI and pre-push both run this seal, with 525 focused entries in lockstep.
+
 ## FB23 R1 static preparation (2026-09-07)
 
 - `hud/meta_screen_text_layout_cache.gd`: bounded font/text/bounds measurement
