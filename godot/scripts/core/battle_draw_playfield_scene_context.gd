@@ -60,6 +60,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 			if "air_strike_flash_timer" in viper_jetpack_state:
 				viper_air_strike_flash_timer = float(viper_jetpack_state.air_strike_flash_timer)
 	var context := {
+		"boss_soul_ascension_hidden": bool(_get_owner_value(owner, "boss_soul_ascension_hidden", false)),
 		"shake_offset": shake_offset,
 		"current_msec": current_msec,
 		"width": WIDTH,

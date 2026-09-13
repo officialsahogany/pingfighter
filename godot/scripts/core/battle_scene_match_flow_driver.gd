@@ -398,6 +398,8 @@ func _try_start_victory_presentation(
 	sample_start = _perf_begin(perf_logger)
 	_release_final_victory_scoreboard_handoff(registry)
 	_perf_end(perf_logger, "physics.victory_presentation.scoreboard_handoff", sample_start)
+	if _try_start_boss_soul_ascension(registry, owner, Callable(self, "_finish_boss_soul_ascension").bind(registry, reset_game_callback, owner)):
+		return true
 	return _try_start_victory_highlight_or_loot(registry, owner, reset_game_callback)
 
 
@@ -509,6 +511,17 @@ func _finish_victory_margin_transform(
 	reset_game_callback: Callable,
 	owner: Object
 ) -> void:
+	if _try_start_boss_soul_ascension(registry, owner, Callable(self, "_finish_boss_soul_ascension").bind(registry, reset_game_callback, owner)):
+		return
+	_finish_boss_soul_ascension(registry, reset_game_callback, owner)
+
+
+func _try_start_boss_soul_ascension(registry: Object, owner: Object, next_callable: Callable) -> bool:
+	var state: Object = _get_instance(registry, "boss_soul_ascension_state")
+	return state != null and state.has_method("start") and bool(state.start(owner, registry, next_callable))
+
+
+func _finish_boss_soul_ascension(registry: Object, reset_game_callback: Callable, owner: Object) -> void:
 	if _try_start_victory_highlight_or_loot(registry, owner, reset_game_callback):
 		return
 	_continue_after_victory_presentation(registry, reset_game_callback, owner)

@@ -56,14 +56,15 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var bob: float = sin(float(Time.get_ticks_msec()) * 0.0038) * (4.0 if meditation_active else 2.2)
 	center.y += bob
 	center += ElectricStunVisual.body_jitter(context)
-	ElectrocutionFieldHost.drive_from_context(canvas, center, context)
-	var illusion_aura_intensity := _get_illusion_awaken_aura_intensity(context)
-	var modular_aura_ready: bool = bool(context.get("stage4_illusion_awaken_aura_modular_ready", false))
-	_draw_shadow(canvas, center + Vector2(0.0, 46.0), 58.0 + abs(bob) * 2.0)
-	if not modular_aura_ready:
-		_draw_illusion_awaken_aura(canvas, center, red, illusion_aura_intensity)
-	_draw_illusion_awaken_burst(canvas, center, context)
-	_draw_chi_orbit(canvas, center, red, meditation_active, 0.0 if modular_aura_ready else illusion_aura_intensity)
+	if not bool(context.get("boss_soul_snapshot", false)):
+		ElectrocutionFieldHost.drive_from_context(canvas, center, context)
+		var illusion_aura_intensity := _get_illusion_awaken_aura_intensity(context)
+		var modular_aura_ready: bool = bool(context.get("stage4_illusion_awaken_aura_modular_ready", false))
+		_draw_shadow(canvas, center + Vector2(0.0, 46.0), 58.0 + abs(bob) * 2.0)
+		if not modular_aura_ready:
+			_draw_illusion_awaken_aura(canvas, center, red, illusion_aura_intensity)
+		_draw_illusion_awaken_burst(canvas, center, context)
+		_draw_chi_orbit(canvas, center, red, meditation_active, 0.0 if modular_aura_ready else illusion_aura_intensity)
 	var has_sprite_sheet := _sheet != null and _cell_size_px != Vector2.ZERO
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	if has_sprite_sheet:

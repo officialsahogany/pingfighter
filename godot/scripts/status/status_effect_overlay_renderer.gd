@@ -24,6 +24,8 @@ func draw_boss_status_overlays(
 	shake_offset: Vector2,
 	options: Dictionary = {}
 ) -> void:
+	if bool(context.get("boss_soul_snapshot", false)) or bool(context.get("boss_soul_ascension_hidden", false)):
+		return
 	if canvas == null:
 		return
 	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):

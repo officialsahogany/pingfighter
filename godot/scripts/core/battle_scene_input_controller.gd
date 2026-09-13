@@ -65,6 +65,12 @@ func handle_unhandled_input(
 		return
 	if _handle_victory_margin_transform_input(event, owner, module_getter):
 		return
+	var soul_state: Object = _get_module(module_getter, "boss_soul_ascension_state")
+	if soul_state != null and soul_state.is_active():
+		soul_state.handle_input(event)
+		_queue_redraw(owner)
+		_mark_handled(owner)
+		return
 	if _handle_victory_highlight_input(event, owner, module_getter):
 		return
 	if _handle_tower_ascent_flow_input(event, owner, registry, module_getter, context):

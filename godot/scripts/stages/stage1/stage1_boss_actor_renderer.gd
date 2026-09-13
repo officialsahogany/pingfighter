@@ -108,7 +108,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			boss_draw_size.y
 		)
 		boss_visual_rect.position += emp_offset
-		_draw_ground_shadow(canvas, boss_visual_rect)
+		if not bool(context.get("boss_soul_snapshot", false)):
+			_draw_ground_shadow(canvas, boss_visual_rect)
 		var region: Rect2 = _get_cell_region(
 			int(sheet_selection.get("frame", 0)),
 			float(sheet_selection.get("cell_width", WALK_CELL_WIDTH)),
@@ -149,6 +150,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			context
 		)
 
+	if bool(context.get("boss_soul_snapshot", false)):
+		return
 	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):
 		_draw_boss_stun_stars(canvas, boss_pos, boss_paddle_size, shake_offset)
 	if bool(context.get("active_item_boss_confusion_active", false)):

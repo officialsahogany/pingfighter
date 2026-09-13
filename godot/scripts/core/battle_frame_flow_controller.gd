@@ -16,6 +16,10 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	_mark_live_gate_battle_playable(perf_logger)
 	if _process_hitstop(delta, deps, callbacks):
 		return
+	var soul_state: Object = deps.get("boss_soul_ascension_state", null)
+	if soul_state != null and soul_state.is_active():
+		# The outer physics gate owns this modal's clock.
+		return
 	var victory_loot_state = deps.get("victory_loot_phase_state", null)
 	var victory_reward_pick_active := _is_victory_reward_pick_active(victory_loot_state)
 	if not victory_reward_pick_active:

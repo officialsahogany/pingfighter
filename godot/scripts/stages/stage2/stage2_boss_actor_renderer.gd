@@ -131,7 +131,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var pulse: float = 1.0 + (0.07 if hit_active else 0.0) + rage_tint * 0.05
 
 	_draw_speed_defense_trails(canvas, context, shake_offset)
-	_draw_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(78.0, 13.0))
+	if not bool(context.get("boss_soul_snapshot", false)):
+		_draw_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(78.0, 13.0))
 	if bool(context.get("boss_defeat_active", false)) and _draw_defeat_sheet(canvas, center, context):
 		_draw_emp_status_overlay(canvas, center, DEFEAT_DRAW_SIZE, context)
 		_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)

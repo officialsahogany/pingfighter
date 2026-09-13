@@ -92,10 +92,11 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	player_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage2.player", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	if str(context.get("stage_boss_variant", "cheongringwi")) in ["molewang", "arachne"]:
-		variant_boss_renderer.draw(canvas, context, shake_offset)
-	else:
-		boss_renderer.draw(canvas, context, shake_offset)
+	if not bool(context.get("boss_soul_ascension_hidden", false)):
+		if str(context.get("stage_boss_variant", "cheongringwi")) in ["molewang", "arachne"]:
+			variant_boss_renderer.draw(canvas, context, shake_offset)
+		else:
+			boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage2.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	commando_firearm_renderer.draw(canvas, context, shake_offset)
@@ -145,3 +146,10 @@ func _get_method_argument_count(target: Object, method_name: String) -> int:
 			return args_count
 	_method_argument_count_cache[cache_key] = 0
 	return 0
+
+
+# Snapshot A consumes the exact same stage/variant renderer as live draw.
+func get_boss_soul_renderer(context: Dictionary) -> Object:
+	if str(context.get("stage_boss_variant", "cheongringwi")) in ["molewang", "arachne"]:
+		return variant_boss_renderer
+	return boss_renderer

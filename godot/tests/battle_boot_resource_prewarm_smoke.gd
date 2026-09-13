@@ -734,7 +734,29 @@ func _init() -> void:
 	call_deferred("_run")
 
 
+func _verify_boss_soul_boot() -> void:
+	preload("res://scripts/hud/ember_presentation_texture_cache.gd").prewarm()
+	var state := preload("res://scripts/core/boss_soul_ascension_state.gd").new()
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var controller := BattleBootResourcePrewarmController.new()
+	controller.set("_perk_overlay_node_prewarm_step", 5)
+	var getter := func(key: String) -> Object: return state if key == "boss_soul_ascension_state" else null
+	while not controller._finish_runtime_perk_overlay_node_step(canvas, getter):
+		await process_frame
+	var host: Object = state.get_fx_host()
+	_expect(host != null and host.is_inside_tree(), "E3 boot attaches pooled host")
+	_expect(host.snapshot_viewport.size == Vector2i(512, 512), "E3 boot owns the 512 snapshot viewport")
+	_expect(host.body.texture == host.soul.texture, "E3 body and soul share the prewarmed target")
+	_expect(host.wisps.get_parent().clip_contents and host.dust.get_parent().clip_contents, "E3 particles return from PSO target to playfield clip")
+	_expect(not host.playing and host.active_layer_count() == 0, "E3 boot leaves no live presentation")
+	print("[E3BootPrewarm] host=1 snapshot512=1 sprites=2 particles=2 active=0")
+	canvas.free()
+	await process_frame
+
+
 func _run() -> void:
+	await _verify_boss_soul_boot()
 	_seed_lingpet_skillcard_texture_cache()
 	await _verify_common_chrome_step()
 	var controller := BattleBootResourcePrewarmController.new()

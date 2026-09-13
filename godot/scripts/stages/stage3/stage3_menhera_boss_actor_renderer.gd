@@ -272,7 +272,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var overdrive_active: bool = bool(context.get("stage3_emotional_overdrive_active", false))
 
 	_draw_overdrive_trails(canvas, context, pose, draw_size)
-	_draw_ground_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(72.0, 11.0))
+	if not bool(context.get("boss_soul_snapshot", false)):
+		_draw_ground_shadow(canvas, center + Vector2(0.0, 36.0), Vector2(72.0, 11.0))
 	if ready_glow or overdrive_active:
 		_draw_ready_aura(canvas, center, draw_size, overdrive_active)
 

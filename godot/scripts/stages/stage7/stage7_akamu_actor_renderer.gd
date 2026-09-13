@@ -77,7 +77,8 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	player_renderer.draw(canvas, context, shake_offset, perf_logger)
 	_perf_end(perf_logger, "actors.stage7.player", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	boss_renderer.draw(canvas, context, shake_offset)
+	if not bool(context.get("boss_soul_ascension_hidden", false)):
+		boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage7.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	commando_firearm_renderer.draw(canvas, context, shake_offset)
@@ -124,3 +125,8 @@ func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
 func _clear_renderer_transients(renderer: Object) -> void:
 	if renderer != null and renderer.has_method("clear_transient_canvas_items"):
 		renderer.clear_transient_canvas_items()
+
+
+# Snapshot A consumes the exact same stage/variant renderer as live draw.
+func get_boss_soul_renderer(_context: Dictionary) -> Object:
+	return boss_renderer

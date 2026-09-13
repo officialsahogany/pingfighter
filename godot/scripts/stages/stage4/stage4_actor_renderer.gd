@@ -84,6 +84,11 @@ func reset() -> void:
 		ponk_skill_renderer.reset()
 
 
+# Snapshot A consumes the same Ponk renderer as live draw.
+func get_boss_soul_renderer(_context: Dictionary) -> Object:
+	return boss_renderer
+
+
 func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -> void:
 	if canvas == null:
 		return
@@ -106,13 +111,16 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	_draw_player_burn_overlay(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage4.player_burn_overlay", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	boss_renderer.draw(canvas, context, shake_offset)
+	if not bool(context.get("boss_soul_ascension_hidden", false)):
+		boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage4.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	ponk_skill_renderer.draw(canvas, context, shake_offset)
+	if not bool(context.get("boss_soul_ascension_hidden", false)):
+		ponk_skill_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage4.ponk_skill", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_boss_status_overlays(canvas, context, shake_offset)
+	if not bool(context.get("boss_soul_ascension_hidden", false)):
+		_draw_boss_status_overlays(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage4.status_overlays", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	bird_event_renderer.draw(canvas, context, shake_offset)

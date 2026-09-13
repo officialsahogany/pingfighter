@@ -122,16 +122,17 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var inferno_phase := int(context.get("stage5_hongryun_inferno_phase", 0))
 	var hit_active := bool(context.get("boss_hit_active", false))
 
-	_draw_ground_shadow(
-		canvas,
-		center + Vector2(0.0, draw_size.y * 0.40),
-		Vector2(maxf(42.0, draw_size.x * 0.58), 8.0)
-	)
+	if not bool(context.get("boss_soul_snapshot", false)):
+		_draw_ground_shadow(
+			canvas,
+			center + Vector2(0.0, draw_size.y * 0.40),
+			Vector2(maxf(42.0, draw_size.x * 0.58), 8.0)
+		)
 	# 2026-05-18 사용자 보고: phase 2(trail)에서는 보스 옆 inferno overlay가
 	# trail VFX(ball 따라감)와 분리되어 stuck처럼 보임. Phase 2 시각 강조는
 	# trail_fx_host에 전적으로 위임하고, boss_actor는 charge phase(보스가
 	# 공을 잡고 응축하는 시점)에만 inferno aura/dragon_head 오버레이를 그림.
-	if inferno_active and inferno_phase == 1:
+	if inferno_active and inferno_phase == 1 and not bool(context.get("boss_soul_snapshot", false)):
 		_draw_inferno_aura(canvas, center, inferno_phase)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	var drawn := _draw_pose(canvas, context, pose, center, draw_size, ElectricStunVisual.body_modulate(context))
@@ -140,7 +141,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	if not drawn:
 		_draw_fallback(canvas, center, draw_size, hit_active, inferno_active)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
-	if inferno_active and inferno_phase == 1:
+	if inferno_active and inferno_phase == 1 and not bool(context.get("boss_soul_snapshot", false)):
 		_draw_dragon_head(canvas, context, center)
 	_draw_status_overlays(canvas, context, boss_pos, boss_size, boss_hitbox_height, shake_offset)
 

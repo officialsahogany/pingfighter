@@ -41,6 +41,8 @@ const DEFAULT_VALUES: Dictionary = {
 	"victory_loot_phase_active": false,
 	# 승리 하이라이트 재생 중에는 전투 입력과 물리 진행을 모두 동결한다.
 	"victory_highlight_active": false,
+	"boss_soul_ascension_active": false,
+	"boss_soul_ascension_hidden": false,
 	"boost_charging_active": false,
 	"poisoned_ball_overlay_active": false,
 	"viper_knockback_overlay_active": false,

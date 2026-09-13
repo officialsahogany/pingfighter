@@ -5,6 +5,7 @@ const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascen
 # Draw ordering is broader than process-idle ownership. These screens are drawn
 # after the pillar HUD even when another owner drives their process/physics.
 const FRONTMOST_SCENE_STATES := [
+	["boss_soul_ascension_state", "is_active"],
 	["victory_loot_phase_state", "is_reward_pick_active"],
 	["victory_loot_phase_state", "is_reward_pick_external_modal_active"],
 	["character_info_overlay", "is_active"],
@@ -213,6 +214,8 @@ func is_tower_start_card_active(module_getter: Callable) -> bool:
 
 
 func _should_block_battle_physics(module_getter: Callable, perf_logger: Object = null) -> bool:
+	if _module_bool(module_getter, "boss_soul_ascension_state", "is_active"):
+		return true
 	if is_tower_combat_save_failure_active(module_getter):
 		return true
 	if _timed_bool(perf_logger, "physics.modal_gate.tower_start_card", Callable(self, "is_tower_start_card_active").bind(module_getter)):

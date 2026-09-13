@@ -1,5 +1,20 @@
 # Godot Port Architecture
 
+## FB25 E3 boss soul ascension (2026-09-13, isolated candidate)
+
+`boss_soul_ascension_state.gd` owns the offline victory beat between the Tower
+margin reward (when present) and highlight playback. `battle_physics_gate_coordinator`
+advances its clock before returning from the blocking gate; the inner frame flow
+only guards against duplicate updates. The state owns its audio cleanup, cooldown
+pause lease, input skip, completion and cancellation independently of other modals.
+`boss_soul_snapshot_source.gd` builds the production actor context and chooses the
+same stage/variant body renderer. A boot-owned 512-square SubViewport captures it
+once. The scoped `boss_soul_ascension_fx_host.gd` reuses that texture for body/soul,
+two GPU particle layers and a halo inside a playfield clip. Shader draws and
+particle pools warm during boot; no new assets or nodes are created by the beat.
+The actor context hides the live boss until teardown restores it. See
+`feedback25_e3_boss_soul_implementation_report.md` for evidence and baseline limits.
+
 ## Perk and Tower presentation decomposition (2026-09-13, working-tree candidate)
 
 `runtime_perk_stats_panel_renderer.gd` owns the choice/Tower-training stat

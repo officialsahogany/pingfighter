@@ -99,6 +99,8 @@ static func _load_textures() -> void:
 # Boss-renderer-facing one-call driver. Reads the shared electric-stun flags;
 # activates / fades the field, or hides it when no electric stun is present.
 static func drive_from_context(canvas: CanvasItem, center: Vector2, context: Dictionary) -> void:
+	if bool(context.get("boss_soul_snapshot", false)):
+		return
 	var active: bool = (
 		bool(context.get("ragnarok_hammer_electric_stun_active", false))
 		or bool(context.get("boss_electric_stun_active", false))

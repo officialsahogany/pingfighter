@@ -64,6 +64,12 @@ func clear_transient_canvas_items() -> void:
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
+	if bool(context.get("boss_soul_snapshot", false)):
+		if str(context.get("stage_boss_variant", "")) == "alice":
+			_draw_alice(canvas, context, shake_offset)
+		elif str(context.get("stage_boss_variant", "")) == "teddy_bear":
+			_draw_teddy(canvas, context, shake_offset)
+		return
 	_reset_legacy_skill_layer_invocations()
 	var variant := str(context.get("stage_boss_variant", ""))
 	_teddy_skill_fx_render_route = _sync_teddy_skill_fx_host(canvas, context, shake_offset)

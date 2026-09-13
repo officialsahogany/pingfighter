@@ -88,6 +88,7 @@ const MATCH_STATE_PREWARM_KEYS := [
 	"scoreboard_state",
 	"ball_intensity",
 	"victory_highlight_playback_state",
+	"boss_soul_ascension_state",
 	"victory_highlight_recorder",
 	"victory_loot_phase_state",
 	"game_audio",

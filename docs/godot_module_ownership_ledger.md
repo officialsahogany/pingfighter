@@ -1,5 +1,20 @@
 # Godot Module Ownership Ledger
 
+## FB25 E3 boss soul ascension (2026-09-13, isolated candidate)
+
+- `scripts/core/boss_soul_ascension_state.gd`: owns the 2.4-second victory modal,
+  0.5-second skip threshold, hidden flags, cooldown lease, audio cleanup and next
+  callback. Its only production clock is the outer physics gate coordinator.
+- `scripts/core/boss_soul_snapshot_source.gd`: resolves the current production
+  stage/variant renderer and actor context without the highlight walk fallback.
+- `scripts/effects/boss_soul_snapshot_canvas.gd`: draws that renderer once into
+  the retained viewport; it does not select poses or load assets.
+- `scripts/effects/boss_soul_ascension_fx_host.gd`: owns boot-prewarmed nodes,
+  shared snapshot texture, dissolve/additive shaders, fixed-seed GPU emitters,
+  LOD, playfield clipping and detached-scope teardown. Scene ownership frees it.
+- Stage actor renderers retain body/variant selection and gate live boss draws.
+  The existing match-flow driver retains reward, highlight and loot sequencing.
+
 ## Perk and Tower renderer decomposition (2026-09-13, working-tree candidate)
 
 - `scripts/hud/runtime_perk_overlay_text_renderer.gd`: owns shared prepared

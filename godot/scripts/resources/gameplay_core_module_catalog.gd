@@ -1,6 +1,10 @@
 extends RefCounted
 
 const MODULES := {
+	"boss_soul_ascension_state": {
+		"path": "res://scripts/core/boss_soul_ascension_state.gd",
+		"label": "boss soul ascension presentation",
+	},
 	"battle_scene_bootstrap": {
 		"path": "res://scripts/core/battle_scene_bootstrap.gd",
 		"label": "battle scene bootstrap",

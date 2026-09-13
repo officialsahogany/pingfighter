@@ -50,6 +50,12 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 	if canvas == null:
 		return
 	var variant := str(context.get("stage_boss_variant", ""))
+	if bool(context.get("boss_soul_snapshot", false)):
+		if variant == "molewang":
+			_draw_molewang(canvas, context, shake_offset)
+		elif variant == "arachne":
+			_draw_arachne(canvas, context, shake_offset)
+		return
 	if variant != "arachne":
 		_set_arachne_web_host_active(false)
 	match variant:

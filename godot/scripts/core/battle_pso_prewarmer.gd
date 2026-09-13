@@ -68,6 +68,8 @@ const TowerSpringSoulCurrentShader := preload(
 )
 const TowerSpringParticleClipShader := preload("res://shaders/tower_spring_particle_clip.gdshader")
 const EmberVictoryLightShader := preload("res://shaders/ember_victory_light.gdshader")
+const BossSoulDissolveShader := preload("res://shaders/boss_soul_dissolve.gdshader")
+const BossSoulLightShader := preload("res://shaders/boss_soul_light.gdshader")
 const PlazaAssetLoader := preload("res://scripts/plaza/plaza_asset_loader.gd")
 const PlazaMapWorldHost := preload("res://scripts/plaza/plaza_map_world_host.gd")
 
@@ -162,6 +164,8 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/tower_spring_soul_current.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_particle_clip.gdshader": "battle_pso.step30",
 	"res://shaders/ember_victory_light.gdshader": "battle_pso.step30",
+	"res://shaders/boss_soul_dissolve.gdshader": "battle_pso.step30",
+	"res://shaders/boss_soul_light.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
 }
 const PROCEDURAL_PSO_COVERAGE := {
@@ -819,7 +823,7 @@ func _prewarm_tower_guardian_spring_ritual_shader_states() -> void:
 		false,
 		true
 	)
-	for light_shader: Shader in [TowerSpringParticleClipShader, EmberVictoryLightShader]:
+	for light_shader: Shader in [TowerSpringParticleClipShader, EmberVictoryLightShader, BossSoulDissolveShader, BossSoulLightShader]:
 		var light_material := ShaderMaterial.new()
 		light_material.shader = light_shader
 		material = light_material

@@ -30,6 +30,13 @@ func should_block(
 		return true
 	_perf_end(perf_logger, "physics.frame.gate.boot_warmup", sample_start)
 
+	# This modal closes the ordinary frame-flow lane. Advance its own clock
+	# here exactly once, including its final tick; gameplay resumes next tick.
+	var soul := _get_cached_module(registry, module_getter, "boss_soul_ascension_state")
+	if soul != null and soul.is_active():
+		soul.update(delta)
+		return true
+
 	# Failure can outlive scoreboard/intro animation. Its entry owns the clock
 	# and audio hooks; block before any intro or sibling modal can advance.
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():

@@ -16,6 +16,8 @@ func draw(
 	boss_hitbox_height: float,
 	shake_offset: Vector2
 ) -> void:
+	if bool(context.get("boss_soul_snapshot", false)) or bool(context.get("boss_soul_ascension_hidden", false)):
+		return
 	if canvas == null:
 		return
 	var max_health: int = max(0, int(context.get("boss_max_health", 0)))

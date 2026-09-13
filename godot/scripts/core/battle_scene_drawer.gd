@@ -72,6 +72,9 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 		return
 	var view_size: Vector2 = _get_vector2(surface, "view_size", Vector2.ZERO)
 	var layout: Dictionary = surface.get("layout", {})
+	var soul_state: Object = _get_cached_instance(registry, "boss_soul_ascension_state")
+	if soul_state != null:
+		soul_state.sync_layout(_get_vector2(layout, "game_offset", Vector2.ZERO), _get_vector2(layout, "game_size", Vector2(760, 750)))
 	var loot_state: Object = _get_instance(registry, "victory_loot_phase_state")
 	var reward_pick_external_modal_active := (
 		loot_state != null

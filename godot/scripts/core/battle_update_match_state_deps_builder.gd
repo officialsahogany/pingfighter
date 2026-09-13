@@ -8,6 +8,7 @@ func build_deps(registry: Object) -> Dictionary:
 		"scoreboard_state": _get_instance(registry, "scoreboard_state"),
 		"ball_intensity": _get_instance(registry, "ball_intensity"),
 		"victory_highlight_playback_state": _get_instance(registry, "victory_highlight_playback_state"),
+		"boss_soul_ascension_state": _get_instance(registry, "boss_soul_ascension_state"),
 		"victory_highlight_recorder": _get_instance(registry, "victory_highlight_recorder"),
 		"victory_loot_phase_state": _get_instance(registry, "victory_loot_phase_state"),
 		"audio": _get_instance(registry, "game_audio"),
