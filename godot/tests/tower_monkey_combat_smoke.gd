@@ -160,8 +160,12 @@ func _verify_themes_and_art() -> void:
 	_expect(Identity.theme_for_encounter("") == "cheongringwi", "ordinary Stage 2 keeps default theme")
 	var jungle: Dictionary = Assets.get_theme(theme_id)
 	var ordinary: Dictionary = Assets.get_theme("cheongringwi")
+	# User decision 2026-09-13/14: ordinary Stage 2 (alligator general, molewang,
+	# arachne) uses the restored cyber-jungle map too, so both theme IDs share
+	# the same art. The IDs stay distinct only as the update-lane gate below.
 	for key: String in ["base_texture_path", "tree_texture_path", "game_frame_texture_path", "leaf_texture_path"]:
-		_expect(jungle.has(key) and jungle.get(key) != ordinary.get(key), "jungle-specific asset: " + key)
+		_expect(jungle.has(key) and jungle.get(key) == ordinary.get(key), "shared restored jungle asset: " + key)
+		_expect(str(jungle.get(key, "")).find("/stage2_cheongringwi_") < 0, "restored jungle art must not be the Cheongringwi set: " + key)
 		_expect(ResourceLoader.exists(str(jungle.get(key, ""))), "prewarm source exists: " + key)
 	_expect(jungle.get("game_frame_source_hole") is Rect2, "jungle declares measured frame hole")
 	var background := Background.new()
