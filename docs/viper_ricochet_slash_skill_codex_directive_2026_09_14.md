@@ -273,3 +273,64 @@ docs/art_candidates/viper_ricochet_slash/**/*.png filter=lfs diff=lfs merge=lfs 
 rev1 접촉 파일 warning scan, `viper_ricochet_slash_smoke`(레그 16 포함)·`wall_leap_slash_facing_smoke`·
 `perk_fusion_character_skill_edge_smoke`, 격리 트리 headless load(경고 0 grep 인용),
 `git diff --cached --check`, `git lfs ls-files` 4경로 인용, 반증 RED 로그 1건 인용. 새 SHA 보고.
+
+---
+
+# RS-2 — 실플레이 1차 피드백 4건 (사용자 결정 2026-09-14, 착지 `21de85405` 뒤)
+
+기준선: 본 트리 `15fec2517` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs2-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+기존 게이트 트리 `E:/claude_tmp/bosspong_sound_gate_db055c3e1`(15fec2517, porcelain 0) 재사용.
+
+## 사용자 결정 (확정값, §0 표를 덮어쓴다)
+
+| 항목 | 이전 | 확정 |
+| --- | --- | --- |
+| 검기 속도 | 15 px/frame | **19.5 px/frame**(+30%). `vel = (±19.5cos40°, −19.5sin40°) ≈ (±14.94, −12.53)` |
+| 쿨타임 | 22초 | **10초** |
+| 기력 소모 | 180 | **120** |
+| 검기 표현 | 강철빛, 트레일 쿼드 92×40 | **붉은 빛, 더 크게**(아래 임시 표현 규격) |
+
+수명 96프레임·반경 14·반사·공/보스 판정·반동·0.4초 창은 **불변**.
+
+## 1. 상수·등록 표면 (`viper_skill_ricochet_slash_runtime.gd` / `viper_skill_config.gd`)
+
+- `PROJECTILE_SPEED := 19.5`.
+- `viper_skill_config.gd`: `SKILL_COSTS["ricochet_slash"] = 120.0`, `COOLDOWN_SECONDS = 10.0`, `SKILL_DATA` 의 `cost 120.0`·`cooldown 10.0`.
+- 툴팁 행 `smasher_skill_orb_tooltip_renderer.gd:94` 의 `["dim", "기력 180 소모"]` → `"기력 120 소모"`. 이 키는
+  `language_settings_data.gd` 에 **없다**(180 만 6 로케일에 있음, `:2990/3719/4448/5177/6315/7004`). 같은 6곳 옆에
+  `"기력 120 소모"` 항목을 추가하라(EN `Costs 120 Energy`, ZH `消耗120能量`, JA `気力120消費`, ES `Cuesta 120 de energía`,
+  PT `Custa 120 de energia`, RU `Стоимость: 120 энергии`). 기존 180 항목은 월담야습이 쓰므로 지우지 마라.
+- 비급 `unlock_ricochet_slash` detail·설명 문구에는 숫자가 없으니 손대지 마라.
+
+## 2. 임시 표현 규격 (Codex 범위 = 기존 비트맵의 틴트·배율. 셰이더 검기는 Claude 후속 그대로)
+
+`viper_skill_ricochet_slash_runtime.gd draw_effects`:
+
+- 색 상수 `STEEL` 을 유지하되(오브 색·config `SKILL_COLORS` 는 그대로), 검기 본체 전용 `BLADE_TINT := Color(1.0, 0.34, 0.26)`
+  와 잔광 전용 `TRAIL_TINT := Color(1.0, 0.22, 0.18)` 을 추가한다. 트레일 쿼드·버스트·스파크·잔광 선은 전부 이 붉은
+  계열로 그린다. 오브·툴팁·`SKILL_COLORS` 는 바꾸지 마라(사용자 요청은 검기 자체).
+- 트레일 쿼드 `along −76/+16, across ±20` → **`along −122/+26, across ±32`**(1.6배). 텍스처 소스 rect 는 그대로.
+- 잔광 선 폭 3 → 5, 알파 0.35 → 0.5. 반사 스파크 반경 18 → 26.
+- 발사 버스트 `lerpf(0.72, 1.12, ratio)` → `lerpf(0.9, 1.4, ratio)`.
+- 판정 반경(`PROJECTILE_RADIUS 14`)은 **바꾸지 않는다**. 그림만 커진다.
+- 캡처 3장: 스폰 버스트 / 첫 벽 반사 직후 / 공 타격 순간(760x750, content scale DISABLED). 기존 QA 도구
+  `ricochet_slash_windowed_qa.gd` 의 프레임 그대로.
+
+## 3. 씰 갱신 (`viper_ricochet_slash_smoke.gd`)
+
+값이 바뀌는 레그를 새 확정값으로 다시 쓴다. 불리언으로 때우지 마라.
+
+- 레그 1: 기력 500 → **380**(스폰 프레임 이후). 레그 10: `get_cooldown_total_seconds == 10.0`, 기력 **119** 거부·**120** 허용.
+- 레그 6: `vel ≈ (±14.94, −12.53)` (±0.05).
+- 레그 7: 첫 벽 x 752 유지, 반사 뒤 `vx == −14.94`, 두 번째 `+14.94`, `vy == −12.53` 불변. 수명 96프레임 소멸 유지.
+- 레그 8: `ball_vel == normalize(vel) × max(|v|×1.05, 8.415)` 는 방향 벡터만 바뀌므로 기대값을 새 vel 로 재계산.
+- 레그 12: 기력 게이트 경계 119/120.
+- 반증 3건: `PROJECTILE_SPEED` 15 로 되돌리면 레그 6·7 RED / 비용 180 으로 되돌리면 레그 1 RED / 쿨 22 로 되돌리면 레그 10 RED.
+- 툴팁 예산(레그 13)은 문구 길이 불변이라 그대로.
+
+## 4. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`wall_leap_slash_facing_smoke`·`perk_fusion_character_skill_edge_smoke`·
+`viper_manual_collection_rebrand_smoke`, `./tools/run_headless_load_check.ps1`, `git diff --cached --check`, 캡처 3장,
+반증 RED 로그 3건 인용, 새 SHA 보고. 로케일 6곳 추가는 `git diff --numstat` 로 +6 만 증명.
