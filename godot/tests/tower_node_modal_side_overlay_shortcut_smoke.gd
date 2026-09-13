@@ -4,8 +4,20 @@ extends SceneTree
 # 생산 진입점 BattleSceneInputController.handle_unhandled_input 을 실제 탑 흐름
 # (모닥불 노드 도달) 위에서 구동한다. 반증 다리: 게이트가 닫힌 노드(프리웜 전 /
 # 수호의 샘터 의식)에서는 M 도 TAB 도 열리지 않고 흐름이 이벤트를 삼킨다.
+# 리뷰 d62eb8eb6 씰: (P1) 정보창 닫기가 탑 노드 모달의 쿨타임 정지 임대를 되돌리지
+# 않는다. (P2) 수호의 샘터 기도 뒤 자동 경로 진행이 정보창 뒤에서 흐르지 않는다.
 
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
+const BattlePhysicsGateCoordinator := preload(
+	"res://scripts/core/battle_physics_gate_coordinator.gd"
+)
+const BattleSceneSkillTooltipDriver := preload(
+	"res://scripts/core/battle_scene_skill_tooltip_driver.gd"
+)
+const CharacterInfoOverlay := preload("res://scripts/hud/character_info_overlay.gd")
+const CharacterInfoOverlayLifecycle := preload(
+	"res://scripts/hud/character_info_overlay_lifecycle.gd"
+)
 const BattleSceneInputController := preload(
 	"res://scripts/core/battle_scene_input_controller.gd"
 )
@@ -137,6 +149,8 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_node_modal_side_overlays()
+	_verify_nested_cooldown_pause_lease()
+	_verify_guardian_spring_auto_route_frozen_under_info()
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -285,6 +299,128 @@ func _verify_node_modal_side_overlays() -> void:
 	_expect(str(flow.get_phase_name()) == "NODE_MODAL", "NODE_MODAL survives the refused interactive open")
 	flow.call("_reset_runtime_state")
 	print("NODE_MODAL_SIDE_OVERLAY_SEALS map_preview=read_only tab=character_info route_aim_tab=disabled unready_gate=closed ritual_gate=closed")
+
+
+# P1: 탑 노드 모달은 공유 임대(0)로 쿨타임을 멈춘다. 그 위에 연 정보창은 자기 임대로
+# 잡고 풀어야 하며, 정보창을 닫아도 탑 임대가 남아 쿨타임 정지가 유지된다.
+func _verify_nested_cooldown_pause_lease() -> void:
+	var owner := FakeOwner.new()
+	var flow := ObservedFlow.new()
+	var registry := FakeRegistry.new()
+	var driver := BattleSceneSkillTooltipDriver.new()
+	var runtime_state := RuntimePerkState.new()
+	registry.instances["runtime_perk_state"] = runtime_state
+	registry.instances["active_item_runtime"] = ActiveItemRuntime.new()
+	registry.instances["battle_scene_skill_tooltip_driver"] = driver
+	registry.instances["tower_ascent_flow_owner"] = flow
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "node-modal-cooldown-lease",
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "rest",
+		"registry": registry,
+	}), "lease fixture must enter through the real tower flow")
+	_expect(
+		TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "question", owner, "rest"),
+		"lease fixture must arrive at the rest node"
+	)
+	var tower_lifecycle: Object = flow.get("_modal_lifecycle")
+	_expect(tower_lifecycle.is_active() and driver.has_skill_cooldown_pause(), "tower NODE_MODAL must hold the shared cooldown pause")
+	var info := CharacterInfoOverlay.new()
+	var pause_state: Dictionary = CharacterInfoOverlayLifecycle.open(info, owner, registry)
+	_expect(bool(pause_state.get("active", false)) and driver.has_skill_cooldown_pause(), "info open over the tower keeps cooldowns paused")
+	CharacterInfoOverlayLifecycle.close(
+		info,
+		false,
+		bool(pause_state.get("active", false)),
+		pause_state.get("owner", null),
+		pause_state.get("registry", null)
+	)
+	_expect(not bool(info.get("active")), "info must close")
+	_expect(tower_lifecycle.is_active(), "closing info must leave the tower lifecycle active")
+	_expect(driver.has_skill_cooldown_pause(), "closing info over NODE_MODAL must not release the tower cooldown pause (review d62eb8eb6 P1)")
+	var runtime_pause: Object = runtime_state.get("_skill_cooldown_pause")
+	_expect(runtime_pause != null and bool(runtime_pause.is_active()), "runtime perk pause owner must stay active under the tower")
+	# 반대 다리: 정보창 임대는 자기 몫을 정확히 풀어야 한다. 탑이 떠나면 정지가 끝난다.
+	tower_lifecycle.leave()
+	_expect(not driver.has_skill_cooldown_pause(), "tower leave after info close must release the last lease")
+	var standalone: Dictionary = CharacterInfoOverlayLifecycle.open(info, owner, registry)
+	_expect(driver.has_skill_cooldown_pause(), "standalone info open must pause cooldowns")
+	CharacterInfoOverlayLifecycle.close(
+		info,
+		false,
+		bool(standalone.get("active", false)),
+		standalone.get("owner", null),
+		standalone.get("registry", null)
+	)
+	_expect(not driver.has_skill_cooldown_pause(), "standalone info close must release its own lease")
+	flow.call("_reset_runtime_state")
+	registry.instances.clear()
+	print("NODE_MODAL_COOLDOWN_LEASE_SEAL nested_close_keeps_tower_pause=1 standalone_release=1")
+
+
+# P2: 기도 확정 뒤 자동 경로 대기 구간에 TAB 을 열면, 생산 물리 게이트가 탑 선택 갱신을
+# 돌려도 정보창 뒤에서 ROUTE_AIM 으로 넘어가거나 저장 스냅샷이 바뀌지 않는다. 닫으면 재개.
+func _verify_guardian_spring_auto_route_frozen_under_info() -> void:
+	var route_seed := TowerAscentNodeArrivalTestFixture.find_initial_route_seed("guardian_spring")
+	_expect(route_seed > 0, "generator must expose a first-floor guardian spring route")
+	var owner := FakeOwner.new()
+	var flow := ObservedFlow.new()
+	var registry := FakeRegistry.new()
+	var info := FakeCharacterInfoOverlay.new()
+	registry.instances = {
+		"runtime_perk_state": RuntimePerkState.new(),
+		"tower_ascent_flow_owner": flow,
+		"character_info_overlay": info,
+	}
+	var holder := ModuleHolder.new()
+	holder.modules = {
+		"battle_scene_readiness_controller": FakeReadiness.new(),
+		"battle_scene_overlay_input_controller": BattleSceneOverlayInputController.new(),
+		"battle_scene_modal_gate_controller": BattleSceneModalGateController.new(),
+		"character_info_overlay": info,
+		"tower_ascent_flow_owner": flow,
+	}
+	var controller := BattleSceneInputController.new()
+	var physics := BattlePhysicsGateCoordinator.new()
+	var module_getter := Callable(holder, "get_module")
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "node-modal-spring-freeze",
+		"map_seed": route_seed,
+		"node_modal_kind": "guardian_spring",
+		"run_state": {"muhon": 10},
+		"registry": registry,
+	}), "spring fixture must enter through the real tower flow")
+	_expect(
+		TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "guardian_spring", owner),
+		"spring fixture must arrive at the guardian spring"
+	)
+	var prayer_id := ""
+	for action_value in flow.get_node_modal_view_model().get("actions", []):
+		if action_value is Dictionary and str((action_value as Dictionary).get("id", "")).begins_with("guardian_spring:prayer:"):
+			prayer_id = str((action_value as Dictionary).get("id", ""))
+			break
+	_expect(prayer_id != "", "spring modal must offer a prayer action")
+	var result: Dictionary = flow.execute_node_action(prayer_id)
+	_expect(bool(result.get("applied", false)), "prayer must commit")
+	_expect(bool(flow.get("_guardian_spring_auto_route_pending")), "prayer must arm the auto-route wait")
+	_expect(flow.can_open_node_modal_side_overlay(), "post-prayer wait allows the side overlays")
+	var snapshot_before: Dictionary = flow.export_persistable_snapshot()
+	_send(controller, _key(KEY_TAB), owner, registry, holder)
+	_expect(info.active, "TAB opens info during the auto-route wait")
+	for _frame in range(12):
+		_expect(bool(physics.call("_update_tower_ascent_flow", 0.10, owner, registry, module_getter)), "physics gate must keep routing the tower flow")
+	_expect(info.active and str(flow.get_phase_name()) == "NODE_MODAL", "auto-route must not advance behind an open info overlay (review d62eb8eb6 P2)")
+	_expect(bool(flow.get("_guardian_spring_auto_route_pending")), "auto-route wait must stay armed under info")
+	_expect(flow.export_persistable_snapshot() == snapshot_before, "frozen wait must leave the persistable snapshot byte-identical")
+	_send(controller, _key(KEY_TAB), owner, registry, holder)
+	_expect(not info.active, "second TAB closes info")
+	for _frame in range(12):
+		physics.call("_update_tower_ascent_flow", 0.10, owner, registry, module_getter)
+	_expect(str(flow.get_phase_name()) == "ROUTE_AIM", "auto-route must resume and reach ROUTE_AIM after info closes")
+	flow.call("_reset_runtime_state")
+	registry.instances.clear()
+	holder.modules.clear()
+	print("NODE_MODAL_SPRING_FREEZE_SEAL frozen_updates=12 phase_after_close=ROUTE_AIM")
 
 
 class _ProductionCacheRegistry:

@@ -1562,6 +1562,19 @@ func _advance_guardian_spring_auto_route(delta: float) -> bool:
 	return _try_enter_route_aim_from_node_modal()
 
 
+# NODE_MODAL 위에 열린 정보창(TAB). 입력만 막고 탑 갱신을 계속 돌리면 수호의 샘터 기도 뒤
+# 자동 경로 진행이 정보창 뒤에서 ROUTE_AIM 으로 넘어가 저장 스냅샷까지 바뀐다(리뷰
+# d62eb8eb6 P2). 선택 갱신 레인은 이 술어가 참인 동안 노드 모달 프레젠테이션·의식 완료·
+# 자동 경로 타이머를 모두 얼린다. 셀렉티브 핫패스에서 샘플되므로 캐시 조회만 한다.
+func _is_node_modal_side_overlay_active() -> bool:
+	var info := _get_cached_registry_instance(_active_registry, "character_info_overlay")
+	return (
+		info != null
+		and info.has_method("is_active")
+		and bool(info.call("is_active"))
+	)
+
+
 func _is_lingpet_acquire_cutin_active() -> bool:
 	# This predicate is sampled by the selective hot path. An active cut-in can
 	# only belong to an already-instantiated runtime, so never sync-create one.

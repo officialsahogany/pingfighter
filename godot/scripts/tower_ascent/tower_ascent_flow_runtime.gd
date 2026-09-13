@@ -451,6 +451,11 @@ func update_selective(delta: float, owner: Object = null) -> void:
 		_update_map_transition_with_floor_reveal(maxf(0.0, delta))
 	elif _phase == PHASE_NODE_MODAL:
 		_transition_fade_state.update_node_modal_fade(maxf(0.0, delta))
+		# 정보창(TAB)이 위에 열려 있으면 여기서 멈춘다: 프레젠테이션·의식 완료·수호의 샘터
+		# 자동 경로 타이머가 정보창 뒤에서 국면을 바꾸지 못한다(리뷰 d62eb8eb6 P2).
+		if _is_node_modal_side_overlay_active():
+			_request_redraw(owner)
+			return
 		# GRT-016 / GRT-043: modal physics is blocked, so the training gauge and strike
 		# advances from wall time in the existing selective-idle gate. The state
 		# update is never entered before a card click or after cleanup.
