@@ -143,6 +143,15 @@ func _init() -> void:
 	next_event_time = rng.randf_range(FIRST_EVENT_MIN_SEC, FIRST_EVENT_MAX_SEC)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_loading_cursor.cancel_and_wait()
+
+
+func tear_down() -> void:
+	_loading_cursor.cancel_and_wait()
+
+
 func reset() -> void:
 	event_timer = 0.0
 	next_event_time = rng.randf_range(REPEAT_EVENT_MIN_SEC, REPEAT_EVENT_MAX_SEC)

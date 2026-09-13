@@ -3,6 +3,7 @@ extends Node
 signal current_scene_released
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 
 const HEADLESS_LOAD_QUIT_ARG_PREFIX := "--ringpia-headless-load-quit-after="
 const HEADLESS_LOAD_QUIT_MARKER := "[ApplicationQuitCoordinator] graceful headless shutdown complete"
@@ -39,6 +40,14 @@ func _notification(what: int) -> void:
 		request_quit()
 
 
+func _exit_tree() -> void:
+	# Raw SceneTree.quit(), --quit and script-error exits can bypass request_quit.
+	# Autoload retirement runs while WorkerThreadPool/RenderingServer still live.
+	if LoadingCursor.cleanup_enabled():
+		LoadingCursor.begin_shutdown()
+		ProjectResourceLoader.finish_loading_harvest()
+
+
 func _process(_delta: float) -> void:
 	if _quit_pending:
 		_advance_pending_quit()
@@ -72,6 +81,7 @@ func is_quit_pending() -> bool:
 
 
 func _begin_shutdown_drain() -> void:
+	LoadingCursor.begin_shutdown()
 	var tree := get_tree()
 	if tree == null:
 		return
@@ -174,6 +184,7 @@ func _advance_save_drain() -> bool:
 
 
 func _finalize_quit() -> void:
+	LoadingCursor.cancel_all_and_wait()
 	var tree := get_tree()
 	if tree == null:
 		return

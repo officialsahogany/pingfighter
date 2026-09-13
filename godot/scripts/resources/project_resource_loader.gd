@@ -157,7 +157,6 @@ const HARVEST_KIND_AUDIO_BATCH := "audio_batch"
 const HARVEST_KIND_BOOT_AUDIO_BATCH := "boot_audio_batch"
 
 const THREADED_TEXTURE_PREWARM_STALE_WARNING_MSEC := 15000
-const THREADED_TEXTURE_PREWARM_STALE_WARNING_POLLS := 1200
 # Hard upper bound: a threaded load that never reaches LOADED/FAILED (stuck
 # status or evicted request) is abandoned at this bound and normally resolved
 # synchronously. Live presentation callers can explicitly forbid that fallback;
@@ -1383,8 +1382,8 @@ static func _is_thread_loadable_audio_path(path: String) -> bool:
 static func _is_threaded_texture_prewarm_stale() -> bool:
 	if _threaded_texture_prewarm_path == "":
 		return false
-	if _threaded_texture_prewarm_poll_count >= THREADED_TEXTURE_PREWARM_STALE_WARNING_POLLS:
-		return true
+	# Synchronous prewarm facades may poll thousands of times in milliseconds.
+	# Poll count is not elapsed time; retain the real 15 s stale diagnostic.
 	var elapsed_msec := Time.get_ticks_msec() - _threaded_texture_prewarm_started_msec
 	return elapsed_msec >= THREADED_TEXTURE_PREWARM_STALE_WARNING_MSEC
 
@@ -1522,6 +1521,12 @@ static func _drain_threaded_audio_prewarm() -> void:
 	if stream != null:
 		store_audio_stream(path, stream)
 	_clear_threaded_audio_prewarm()
+
+
+static func finish_loading_harvest() -> void:
+	# A raw SceneTree.quit may bypass cache teardown. A completed Thread still
+	# requires wait_to_finish(), separately from the metadata WorkerThreadPool.
+	_release_threaded_resource_harvest_worker()
 
 
 static func clear_caches() -> void:

@@ -34,16 +34,18 @@ func _run() -> void:
 	_check(Loader.get_threaded_texture_prewarm_path_for_tests() == FOREIGN, "expiry must preserve foreign ownership")
 	_check(cursor.texture_step(PATH) and cursor.texture(PATH) == null, "completed fallback must not retry on a visible frame")
 	Loader.clear_caches()
-	# Cancellation retains only the worker's completion callback, then releases it.
+	Loader.force_threaded_texture_prewarm_in_progress_for_tests(FOREIGN, 0, 9000)
+	_check(not Loader._is_threaded_texture_prewarm_stale(), "fast facade polls must not imply 15 seconds of loading")
+	Loader.force_threaded_texture_prewarm_in_progress_for_tests(FOREIGN, 15001, 0)
+	_check(Loader._is_threaded_texture_prewarm_stale(), "a real 15 second stall must retain its diagnostic")
+	Loader.clear_caches()
+	# Cursor deletion joins its task even if no more deferred frames can run.
 	var cancelled := Cursor.new()
 	cancelled.texture_step(PATH)
 	var weak: WeakRef = weakref(cancelled)
 	cancelled = null
-	_check(weak.get_ref() != null, "cancelled worker must retain its collector until completion")
-	deadline = Time.get_ticks_msec() + 5000
-	while weak.get_ref() != null and Time.get_ticks_msec() < deadline:
-		await process_frame
-	_check(weak.get_ref() == null, "cancelled metadata owner must release after completion")
+	_check(weak.get_ref() == null, "cancelled metadata cursor must not retain itself")
+	_check(Cursor.active_task_count() == 0, "PREDELETE must collect metadata without a future frame")
 	job = null
 	cursor = null
 	await process_frame

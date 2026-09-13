@@ -47,6 +47,19 @@
 - `ember_run_hud_projection.gd` / `ember_top_mini_row_renderer.gd`: display-only
   balance and continuous adjacent-to-outward slot mask (player: right-to-left);
   no combat/economy ownership transfer.
+## L1 rev1-c loading-task retirement (2026-09-13, candidate)
+
+- `loading_prewarm_cursor.gd` owns the task-ID registry, cancellation flag and
+  exactly-once WorkerThreadPool join. Jobs retain read stores, not their cursor.
+  Cursor/event PREDELETE, controller retirement and battle scene teardown join
+  outstanding metadata work. Loading-frame collection remains nonblocking.
+- `application_quit_coordinator.gd` closes admission during quit and drains raw
+  SceneTree.quit/script-error exits in its autoload exit hook. The resource loader
+  separately joins its reusable native harvest Thread; it is not a pool task.
+- The loader's stale warning uses elapsed time, not tight-loop poll count.
+  The foreign-owner loading rules and the real 15-second diagnostic remain.
+- Evidence and excluded incidents: `l1_rev1c_loading_shutdown_20260913.md`.
+
 ## L1 rev1-b Stage 2 loading cursors (2026-09-13, candidate)
 
 - `scripts/resources/loading_prewarm_cursor.gd`: finite texture metadata admission

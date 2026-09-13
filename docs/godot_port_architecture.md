@@ -6317,3 +6317,12 @@ PlazaSaveStore worker and publishes it after collection. The scene never reads
 that store while the task is alive. See the ownership ledger,
 `l1_rev1b_stage2_prewarm_20260913.md` for measurements, and
 `l1_shutdown_incidents_20260913.md` for the separate shutdown scope.
+
+L1 rev1-c removes the cursor/job retention cycle. A process-level task-ID registry
+can join metadata work even when a script error prevents deferred collection.
+Cursor and event PREDELETE, controller retirement and battle scene teardown use
+the same idempotent cancellation/join operation. Quit closes new cursor admission;
+the ApplicationQuitCoordinator autoload exit hook also covers raw SceneTree.quit.
+ProjectResourceLoader retains separate ownership of its native harvest Thread
+and explicitly joins it at that boundary. Loading-frame polls remain nonblocking.
+See `l1_rev1c_loading_shutdown_20260913.md` for exit-time and reverse evidence.

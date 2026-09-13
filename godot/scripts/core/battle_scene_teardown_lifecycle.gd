@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewarm.gd")
@@ -8,6 +9,7 @@ const MobileTouchControls := preload("res://scripts/core/mobile_touch_controls.g
 
 
 func exit_tree(owner: Node, registry: Object, cached_module_getter: Callable, callbacks: Dictionary) -> void:
+	LoadingCursor.cancel_all_and_wait()
 	var round_state: Object = _get_module(cached_module_getter, "round_flow_state")
 	if round_state != null and round_state.has_method("cancel_hitstop"):
 		round_state.cancel_hitstop()

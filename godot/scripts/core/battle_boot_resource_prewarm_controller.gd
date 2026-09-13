@@ -207,6 +207,15 @@ class ModuleGetterRegistryAdapter:
 		return null
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Stage2LoadingCursor.cancel_all_and_wait()
+
+
+func tear_down() -> void:
+	Stage2LoadingCursor.cancel_all_and_wait()
+
+
 static func is_deferred_runtime_prewarm_enabled() -> bool:
 	return not OS.has_environment(DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV)
 
