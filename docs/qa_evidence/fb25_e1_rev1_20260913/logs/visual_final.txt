@@ -1,0 +1,8 @@
+FB25_E1_CAPTURE 2020x1246_charge_lift flights=0 halos=0 lit=7183 changed=5823
+FB25_E1_CAPTURE 2020x1246_charge_middle flights=2 halos=1 lit=4168 changed=5132
+FB25_E1_CAPTURE 2020x1246_charge_end flights=0 halos=0 lit=0 changed=1058
+FB25_E1_CAPTURE 2020x1246_charge_full flights=0 halos=0 lit=8801 changed=7349
+fb25_e1_floor_ember_visual_qa: ok captures=4 failures=[]
+FB25_E1_ENGINE_EXIT=0 LOG=C:\codex_gate_trees\fb25_e3_fx_20260913\godot\.godot\fb25_e1_visual_2628_20260913124107192\en
+gine.log
+FB25 E1 Vulkan QA passed.

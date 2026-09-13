@@ -1,0 +1,29 @@
+{
+  "window": [
+    2020,
+    1246
+  ],
+  "elapsed_sec": 0.779999999999999,
+  "blue_mask": "B > 100, B-R > 35, B-G > 5 inside live sprite bbox",
+  "note": "FlyingEmber2 is away from HUD slots; FlyingEmber1 overlaps the arrival region.",
+  "measurements": [
+    {
+      "sprite": "FlyingEmber1",
+      "bbox_width_before": 25,
+      "bbox_width_after": 56,
+      "bbox_ratio": 2.24,
+      "blue_pixel_width_before": 20,
+      "blue_pixel_width_after": 43,
+      "blue_pixel_ratio": 2.15
+    },
+    {
+      "sprite": "FlyingEmber2",
+      "bbox_width_before": 29,
+      "bbox_width_after": 50,
+      "bbox_ratio": 1.7241379310344827,
+      "blue_pixel_width_before": 18,
+      "blue_pixel_width_after": 30,
+      "blue_pixel_ratio": 1.6666666666666667
+    }
+  ]
+}

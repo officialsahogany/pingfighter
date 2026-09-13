@@ -1,0 +1,164 @@
+[
+	{
+		"active": true,
+		"arrived": [
+			0,
+			0,
+			0
+		],
+		"badge": true,
+		"capture": "2020x1246_charge_lift",
+		"changed_vs_hidden": 651,
+		"count": 3,
+		"elapsed_sec": 0.18,
+		"flights": 0,
+		"halos": 0,
+		"hud_available": true,
+		"lit_total": 576,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"sprite_boxes": [
+			{
+				"box": [
+					1163,
+					122,
+					32,
+					37
+				],
+				"lit": 576,
+				"sprite": "BadgeEmber"
+			}
+		],
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"active": true,
+		"arrived": [
+			1,
+			0,
+			0
+		],
+		"badge": false,
+		"capture": "2020x1246_charge_middle",
+		"changed_vs_hidden": 3318,
+		"count": 3,
+		"elapsed_sec": 0.779999999999999,
+		"flights": 2,
+		"halos": 1,
+		"hud_available": true,
+		"lit_total": 1544,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"sprite_boxes": [
+			{
+				"box": [
+					806,
+					4,
+					61,
+					61
+				],
+				"lit": 771,
+				"sprite": "ArrivalHalo0"
+			},
+			{
+				"box": [
+					808,
+					21,
+					25,
+					29
+				],
+				"lit": 217,
+				"sprite": "FlyingEmber1"
+			},
+			{
+				"box": [
+					1068,
+					52,
+					29,
+					34
+				],
+				"lit": 556,
+				"sprite": "FlyingEmber2"
+			}
+		],
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"active": false,
+		"arrived": [
+			1,
+			1,
+			1
+		],
+		"badge": false,
+		"capture": "2020x1246_charge_end",
+		"changed_vs_hidden": 1058,
+		"count": 3,
+		"elapsed_sec": 1.45,
+		"flights": 0,
+		"halos": 0,
+		"hud_available": true,
+		"lit_total": 0,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"sprite_boxes": [],
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	}
+]

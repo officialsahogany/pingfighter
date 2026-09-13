@@ -1,0 +1,97 @@
+FB25_E1_REV1_VALIDATION priority=BelowNormal wrapper=focused_final
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb25_e3_fx_20260913\godot
+Smoke count: 3
+Per-test timeout: 300s
+
+==> res://tests/fb25_e1_floor_ember_charge_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FB25_E1_PHASE natural_completion
+FB25_E1_PHASE skip
+FB25_E1_PHASE fixture_done
+FB25_E1_REV1 scale_points=3 full_flights=0 lift_glow_swirl=ok readonly=ok cleanup=ok
+FB25_E1_PHASE boot_step
+FB25_E1_PHASE production_draw_pass
+FB25_E1_CHECKS checks=102 failures=[]
+fb25_e1_floor_ember_charge_fx_smoke: ok
+WARNING: [Stage1BossSkillHud] prewarmed module unavailable during draw: stage1_dalji_boss_skill_hud_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _warn_missing_stage1_boss_skill_hud_module_once (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.
+gd:598)
+       [1] _draw_stage1_dalji_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:484)
+       [2] _draw_stage1_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:470)
+       [3] draw_active_item_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:281)
+       [4] draw_post_playfield_hud (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:154)
+       [5] _draw_post_playfield_pillar_hud (res://scripts/core/battle_scene_drawer.gd:1035)
+       [6] draw (res://scripts/core/battle_scene_drawer.gd:112)
+       [7] _draw (res://tests/support/ember_top_bar_over_surface_fixture.gd:143)
+       [8] _draw (res://tests/support/ember_top_bar_noncombat_fixture.gd:70)
+
+==> res://tests/fb25_b_floor_ember_charge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FB25_B_DURATION count=0 extra=0.00 total=3.73
+FB25_B_DURATION count=2 extra=1.28 total=5.01
+FB25_B_DURATION count=4 extra=1.60 total=5.33
+FB25_B_PHASE production_fixture_ready
+FB25_B_PHASE restore_fixture_ready
+FB25_B_PHASE restore_complete
+FB25_B_PHASE charge_started
+FB25_B_PHASE arrival_completed
+FB25_B_CHECKS checks=57 failures=[]
+fb25_b_floor_ember_charge_smoke: ok
+
+==> res://tests/ember_top_bar_noncombat_surfaces_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+NONCOMBAT_SURFACE_GREEN leg=default_unset surface=reward samples=3 pillar=0 late=1 commands=6 normal=1 gold_fallback=0
+player=4 boss=3
+NONCOMBAT_SURFACE_GREEN leg=default_unset surface=overlay samples=3 pillar=0 late=1 commands=6 normal=1 gold_fallback=0
+ player=4 boss=3
+NONCOMBAT_SURFACE_GREEN leg=default_unset surface=transition samples=3 pillar=0 late=1 commands=6 normal=0 gold_fallbac
+k=0 player=4 boss=-1
+NONCOMBAT_SURFACE_GREEN leg=default_unset surface=route samples=3 pillar=0 late=1 commands=6 normal=0 gold_fallback=0 p
+layer=4 boss=-1
+NONCOMBAT_INPUT_GREEN leg=default_unset reward_M=read_only route_M=press_release TAB=disabled map_hints=disabled
+NONCOMBAT_SURFACE_GREEN leg=retained_inline surface=reward samples=3 pillar=0 late=1 commands=6 normal=1 gold_fallback=
+0 player=4 boss=3
+NONCOMBAT_SURFACE_GREEN leg=retained_inline surface=overlay samples=3 pillar=0 late=1 commands=6 normal=1 gold_fallback
+=0 player=4 boss=3
+NONCOMBAT_SURFACE_GREEN leg=retained_inline surface=transition samples=3 pillar=0 late=1 commands=6 normal=0 gold_fallb
+ack=0 player=4 boss=-1
+NONCOMBAT_SURFACE_GREEN leg=retained_inline surface=route samples=3 pillar=0 late=1 commands=6 normal=0 gold_fallback=0
+ player=4 boss=-1
+NONCOMBAT_INPUT_GREEN leg=retained_inline reward_M=read_only route_M=press_release TAB=disabled map_hints=disabled
+ember_top_bar_noncombat_surfaces_smoke: ok failures=0
+WARNING: [Stage1BossSkillHud] prewarmed module unavailable during draw: stage1_dalji_boss_skill_hud_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _warn_missing_stage1_boss_skill_hud_module_once (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.
+gd:598)
+       [1] _draw_stage1_dalji_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:484)
+       [2] _draw_stage1_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:470)
+       [3] draw_active_item_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:281)
+       [4] draw_post_playfield_hud (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:154)
+       [5] _draw_post_playfield_pillar_hud (res://scripts/core/battle_scene_drawer.gd:1035)
+       [6] draw (res://scripts/core/battle_scene_drawer.gd:112)
+       [7] _draw (res://tests/support/ember_top_bar_over_surface_fixture.gd:143)
+       [8] _draw (res://tests/support/ember_top_bar_noncombat_fixture.gd:70)
+WARNING: [Stage1BossSkillHud] prewarmed module unavailable during draw: stage1_dalji_boss_skill_hud_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _warn_missing_stage1_boss_skill_hud_module_once (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.
+gd:598)
+       [1] _draw_stage1_dalji_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:484)
+       [2] _draw_stage1_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:470)
+       [3] draw_active_item_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:281)
+       [4] draw_post_playfield_hud (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:154)
+       [5] _draw_post_playfield_pillar_hud (res://scripts/core/battle_scene_drawer.gd:1035)
+       [6] draw (res://scripts/core/battle_scene_drawer.gd:112)
+       [7] _draw (res://tests/support/ember_top_bar_over_surface_fixture.gd:143)
+       [8] _draw (res://tests/support/ember_top_bar_noncombat_fixture.gd:70)
+
+Smoke summary: PASS=3 FAIL=0 TOTAL=3
+All Godot smoke tests passed.
+FB25_E1_REV1_WRAPPER_EXIT=0

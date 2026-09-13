@@ -8,7 +8,7 @@ extends Node2D
 # 탑 지도 호스트(비전투 예외, 인벤토리 등재): 탑 진입·이벤트 전투가 BattleFieldFxScope 를
 # suspend 해 지도 국면 내내 스코프가 숨겨지므로, 스코프 자식이면 비행이 보이지 않는다.
 # 그래서 배틀 FX 베이스 대신 캔버스 직속 top_level 자식으로 붙고 수명은 드로어(부트 소유자)와
-# B 모델 경계(count 0·비활성 꼬리 끝)·배틀 씬 비표시 프레임(suspend)에서 tear_down 으로 닫는다.
+# B 모델 경계(비활성 count 0·비활성 꼬리 끝)·배틀 씬 비표시 프레임(suspend)에서 닫는다.
 const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Tuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
@@ -20,7 +20,10 @@ const HALO_POP := 0.25
 const LIFT_SCALE := 1.3
 const LIFT_RISE := 8.0
 const FLAME_FRAME_SEC := 0.09
-const TAIL_RATE := 30.0
+const FLIGHT_SCALE := 1.5
+const ABSORB_START := 0.85
+const FULL_SWIRL_SEC := 0.5
+const TAIL_RATE := 60.0
 const SOUL_BLUE := Color(0.55, 0.85, 1.0)
 const PARTICLE_FLAGS := GPUParticles2D.EMIT_FLAG_POSITION | GPUParticles2D.EMIT_FLAG_VELOCITY | GPUParticles2D.EMIT_FLAG_COLOR
 
@@ -29,6 +32,8 @@ var elapsed := 0.0
 var count := 0
 var reduced_fx := false
 var badge: Sprite2D
+var launch_glow: Sprite2D
+var swirl_active := false
 var flames: Array[Sprite2D] = []
 var halos: Array[Sprite2D] = []
 var tails: GPUParticles2D
@@ -103,6 +108,8 @@ func prewarm() -> bool:
 	_warm_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_warm_viewport)
 	badge = _sprite("BadgeEmber", flame, null)
+	launch_glow = _sprite("LaunchGlow", halo, _light)
+	launch_glow.z_index = -1
 	for index in range(CAPACITY):
 		flames.append(_sprite("FlyingEmber%d" % index, flame, null))
 		halos.append(_sprite("ArrivalHalo%d" % index, halo, _light))
@@ -110,8 +117,8 @@ func prewarm() -> bool:
 	tails.name = "EmberFlightTails"
 	tails.texture = spark
 	tails.material = _light
-	tails.amount = 192
-	tails.lifetime = 0.30
+	tails.amount = 384
+	tails.lifetime = 0.42
 	tails.emitting = false
 	tails.local_coords = true
 	tails.use_fixed_seed = true
@@ -169,13 +176,19 @@ func is_prewarmed() -> bool:
 # resource or node construction happens here (GRT-003). `clip` is the viewport rect.
 func sync(model: Dictionary, clip: Rect2, lod: bool) -> void:
 	if not _warm_ready or model.is_empty():
-		return
-	var active := bool(model.get("active", false))
-	var next_count := mini(int(model.get("count", 0)), CAPACITY)
-	if next_count <= 0 or (not active and not playing):
 		if playing:
 			tear_down()
 		return
+	var active := bool(model.get("active", false))
+	var next_count := clampi(int(model.get("count", 0)), 0, CAPACITY)
+	# B rev2: active count 0 is a full row, with empty targets/times. The model
+	# (including requested/clamped) stays read-only; only inactive zero is a boundary.
+	if (next_count == 0 and not active) or (not active and not playing):
+		if playing:
+			tear_down()
+		return
+	if playing and (next_count != count or float(model.elapsed_sec) < _last_elapsed):
+		tear_down()
 	if active and not playing:
 		_begin(next_count, float(model.elapsed_sec), lod)
 	_sync_clip(clip, bool(model.hud_available))
@@ -190,6 +203,7 @@ func _begin(next_count: int, start_elapsed: float, lod: bool) -> void:
 	_last_elapsed = start_elapsed
 	_tail_accumulator = 0.0
 	_skip_seen = false
+	swirl_active = false
 	_rng.seed = 250913 + count
 	for index in range(count):
 		# Convex-upward arc: both handles sit above the chord with a fixed-seed
@@ -236,19 +250,39 @@ func _sample(model: Dictionary, active: bool) -> void:
 	var quad := _flame_height / Pieces.FLAME_BODY_HEIGHT_RATIO / float(Pieces.FLAME_CELL)
 	var lift: float = Tween.interpolate_value(0.0, 1.0, clampf(elapsed / LEAD, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_OUT)
 	var lifted := origin + Vector2(0.0, -LIFT_RISE * _scale * lift)
-	var last_depart := float(times[count - 1]) - FLIGHT if times.size() >= count else LEAD
+	var last_depart := float(times[count - 1]) - FLIGHT if count > 0 and times.size() >= count else FULL_SWIRL_SEC
 	badge.visible = not skipped and elapsed < last_depart
+	badge.modulate.a = 1.0
 	if badge.visible:
 		badge.position = lifted
 		var breath := 1.0 + 0.04 * sin(elapsed * 9.0)
 		badge.scale = Vector2(Row.QUAD_ASPECT, 1.0) * quad * lerpf(1.0, LIFT_SCALE, lift) * breath
 		badge.frame = int(elapsed / FLAME_FRAME_SEC) % Pieces.FLAME_FRAMES
-	_tail_accumulator += delta * (TAIL_RATE * 0.5 if reduced_fx else TAIL_RATE)
+		if count == 0:
+			badge.modulate.a = 1.0 - clampf((elapsed - LEAD) / (FULL_SWIRL_SEC - LEAD), 0.0, 1.0)
+	launch_glow.visible = not skipped and elapsed < LEAD
+	if launch_glow.visible:
+		var glow_progress := clampf(elapsed / LEAD, 0.0, 1.0)
+		launch_glow.position = origin + Vector2(0, _flame_height * 0.25)
+		launch_glow.scale = Vector2.ONE * (_flame_height * 3.2 / float(Pieces.HALO_SIZE)) * lerpf(0.5, 1.7, glow_progress)
+		launch_glow.modulate = Color(SOUL_BLUE, sin(glow_progress * PI) * 0.8)
+	# Bound catch-up to one presentation frame; a late sync never dumps old sparks.
+	_tail_accumulator += minf(delta, 1.0 / 30.0) * (TAIL_RATE * 0.5 if reduced_fx else TAIL_RATE)
 	var emit := 0
 	while _tail_accumulator >= 1.0:
 		_tail_accumulator -= 1.0
 		emit += 1
-	var live := badge.visible
+	swirl_active = count == 0 and not skipped and elapsed < FULL_SWIRL_SEC
+	if count == 0:
+		tails.visible = swirl_active
+		if swirl_active:
+			for spark_index in range(emit):
+				var angle := elapsed / FULL_SWIRL_SEC * TAU * 2.0 + float(spark_index) * PI
+				var radial := Vector2.from_angle(angle)
+				var radius := _flame_height * lerpf(0.75, 0.25, elapsed / FULL_SWIRL_SEC)
+				tails.emit_particle(Transform2D(0, origin + radial * radius),
+					radial.orthogonal() * 22.0 * _scale, Color(SOUL_BLUE, 0.85), Color(), PARTICLE_FLAGS)
+	var live := badge.visible or launch_glow.visible or swirl_active
 	for index in range(count):
 		var flame := flames[index]
 		var halo := halos[index]
@@ -262,14 +296,14 @@ func _sample(model: Dictionary, active: bool) -> void:
 			var progress: float = Tween.interpolate_value(0.0, 1.0, clampf((elapsed - depart) / FLIGHT, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 			# The HUD row sits near the window top, so the upward handles are clamped to keep
 			# the whole quad on screen (a cubic stays inside its control hull).
-			var top_limit := _clip.position.y + _flame_height * 1.6
+			var top_limit := _clip.position.y + _flame_height * 1.6 * FLIGHT_SCALE
 			var handle_out := lifted + _controls[index * 2] * _scale
 			var handle_in := target + _controls[index * 2 + 1] * _scale
 			handle_out.y = maxf(handle_out.y, top_limit)
 			handle_in.y = maxf(handle_in.y, top_limit)
 			var at := lifted.bezier_interpolate(handle_out, handle_in, target, progress)
 			flame.position = at
-			flame.scale = Vector2(Row.QUAD_ASPECT, 1.0) * quad * lerpf(LIFT_SCALE, 1.0, progress)
+			flame.scale = Vector2(Row.QUAD_ASPECT, 1.0) * quad * flight_scale_at(progress)
 			flame.frame = int(elapsed / FLAME_FRAME_SEC + index) % Pieces.FLAME_FRAMES
 			for _spark in range(emit):
 				tails.emit_particle(Transform2D(0.0, at + Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-2.0, 4.0)) * _scale),
@@ -284,6 +318,13 @@ func _sample(model: Dictionary, active: bool) -> void:
 		live = live or flame.visible or halo.visible
 	if not active and not live:
 		tear_down()
+
+
+func flight_scale_at(progress: float) -> float:
+	var travel := clampf(progress, 0.0, 1.0)
+	if travel <= ABSORB_START:
+		return FLIGHT_SCALE * lerpf(1.2, 1.6, travel / ABSORB_START)
+	return FLIGHT_SCALE * lerpf(1.6, 0.9, (travel - ABSORB_START) / (1.0 - ABSORB_START))
 
 
 func flight_count() -> int:
@@ -305,16 +346,17 @@ func halo_count() -> int:
 func active_layer_count() -> int:
 	if not playing:
 		return 0
-	return int(badge.visible) + flight_count() + halo_count() + int(tails.visible)
+	return int(badge.visible) + int(launch_glow.visible) + flight_count() + halo_count() + int(tails.visible)
 
 
-# Explicit lifecycle: model boundary (count 0 / inactive tail end), battle-scene
+# Explicit lifecycle: model boundary (inactive count 0 / inactive tail end), battle-scene
 # non-draw frames and drawer destruction all land here. Warmed children stay.
 func tear_down(free_self: bool = false) -> void:
 	playing = false
 	count = 0
 	elapsed = 0.0
 	_skip_seen = false
+	swirl_active = false
 	if is_instance_valid(tails) and _warm_ready:
 		# restart() re-arms emitting; clear it afterwards so idle frames stay quiet.
 		tails.restart()

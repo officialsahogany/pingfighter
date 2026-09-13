@@ -1,0 +1,7 @@
+FB25_E1_REVERSE leg=arrival WRAPPER_EXIT=1 INTENTIONAL_RED=flights at t= LOG=C:\codex_gate_trees\fb25_e3_fx_20260913\go
+dot\.godot\fb25_e1_reverse_53056_20260913123751479\arrival.log
+FB25_E1_REVERSE leg=boundary WRAPPER_EXIT=1 INTENTIONAL_RED=map boundary clear leaves 0 active children LOG=C:\codex_ga
+te_trees\fb25_e3_fx_20260913\godot\.godot\fb25_e1_reverse_53056_20260913123751479\boundary.log
+FB25_E1_REVERSE leg=scale WRAPPER_EXIT=1 INTENTIONAL_RED=rev1 sprite scale consumes curve LOG=C:\codex_gate_trees\fb25_
+e3_fx_20260913\godot\.godot\fb25_e1_reverse_53056_20260913123751479\scale.log
+FB25 E1 reverse copies passed: 3 intentional REDs; production hashes unchanged.

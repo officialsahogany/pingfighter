@@ -37,6 +37,7 @@ func run() -> void:
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
 	Pieces.prewarm()
 	await verify_model_fixture()
+	await verify_rev1_visibility()
 	await verify_scope_exception()
 	await verify_boot_step()
 	await verify_production_draw_pass()
@@ -189,6 +190,63 @@ func verify_scope_exception() -> void:
 	await process_frame
 
 
+func verify_rev1_visibility() -> void:
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var host: Node2D = await make_host(canvas)
+	expect(host.tails.amount == 384 and is_equal_approx(host.tails.lifetime, 0.42) and is_equal_approx(HostScript.TAIL_RATE, 60.0), "rev1 tails: double pool/rate, lifetime +40 percent")
+	var charge := make_model(1, true)
+	var model: Dictionary = charge.get_visual_model()
+	var quad := 18.0 / Pieces.FLAME_BODY_HEIGHT_RATIO / float(Pieces.FLAME_CELL)
+	for point: Vector2 in [Vector2(0.0, 1.8), Vector2(0.85, 2.4), Vector2(1.0, 1.35)]:
+		expect(is_equal_approx(host.flight_scale_at(point.x), point.y), "rev1 scale curve at %.2f = %.2f" % [point.x, point.y])
+		# Invert the production sine ease to sample the actual Sprite2D scale,
+		# including the last visible frame immediately before B's arrival edge.
+		var progress := minf(point.x, 0.999)
+		var time := float(model.arrival_times[0]) - Tuning.EMBER_CHARGE_FLIGHT + Tuning.EMBER_CHARGE_FLIGHT * acos(1.0 - progress * 2.0) / PI
+		charge.sample(time)
+		var before := var_to_str(model)
+		host.sync(model, VIEW, false)
+		expect(host.flames[0].visible and absf(host.flames[0].scale.y / quad - point.y) < 0.01, "rev1 sprite scale consumes curve at %.2f" % point.x)
+		expect(var_to_str(model) == before, "rev1 host never mutates the B model")
+	charge.clear()
+	host.sync(model, VIEW, false)
+	# Contract fixture for B rev2 before landing: active zero count and empty buffers.
+	charge.prepare(2, 3, 7, 7, Vector2(400, 500))
+	charge.begin(7, null, null, Vector2(760, 20))
+	model.active = true
+	model.requested = 3
+	model.clamped = true
+	model.elapsed_sec = 0.15
+	var full_before := var_to_str(model)
+	host.sync(model, VIEW, false)
+	expect(model.targets.is_empty() and model.arrival_times.is_empty() and host.flight_count() == 0 and host.halo_count() == 0, "rev1 full row: zero flights/arrival halos, empty targets/times")
+	expect(host.playing and host.badge.visible and host.badge.position.y < model.origin.y and host.launch_glow.visible and host.launch_glow.modulate.a > 0.1 and host.swirl_active and host.tails.visible, "rev1 full row: lift/glow/swirl active")
+	expect(var_to_str(model) == full_before, "rev1 full model including requested/clamped is read-only")
+	model.elapsed_sec = 0.31
+	host.sync(model, VIEW, false)
+	expect(not host.launch_glow.visible and host.badge.visible and host.swirl_active, "rev1 launch glow ends at LEAD, full swirl continues")
+	model.elapsed_sec = 0.50
+	host.sync(model, VIEW, false)
+	expect(host.playing and model.active and not host.badge.visible and not host.swirl_active and not host.tails.visible and host.active_layer_count() == 0, "rev1 full presentation ends at 0.5s without ending B segment")
+	model.active = false
+	host.sync(model, VIEW, false)
+	expect(not host.playing and not host.visible, "rev1 full row inactive boundary closes")
+	model.active = true
+	model.elapsed_sec = 0.15
+	host.sync(model, VIEW, true)
+	expect(host.reduced_fx and host.swirl_active, "rev1 full LOD retains swirl timing")
+	model.skipped = true
+	host.sync(model, VIEW, true)
+	expect(host.active_layer_count() == 0 and not host.swirl_active, "rev1 full skip removes lift/glow/swirl without a fake arrival")
+	charge.clear()
+	host.sync(model, VIEW, true)
+	expect(not host.playing and host.active_layer_count() == 0, "rev1 full clear tears down all layers")
+	canvas.free()
+	await process_frame
+	print("FB25_E1_REV1 scale_points=3 full_flights=0 lift_glow_swirl=ok readonly=ok cleanup=ok")
+
+
 func _boot_module(key: String) -> Object:
 	return _boot_drawer if key == "battle_scene_drawer" else null
 
@@ -250,6 +308,20 @@ func verify_production_draw_pass() -> void:
 	fixture.advance_until(charge_start + Tuning.floor_ember_charge_duration(3) + 0.01)
 	await render(canvas)
 	expect(not model.active and not host.playing and host.active_layer_count() == 0, "segment end closes the host through the draw pass")
+	# B rev2 model consumed by the unchanged production drawer (no B source edit).
+	model.active = true
+	model.count = 0
+	model.requested = 3
+	model.clamped = true
+	model.targets = PackedVector2Array()
+	model.arrival_times = PackedFloat32Array()
+	model.arrived = PackedByteArray()
+	model.elapsed_sec = 0.15
+	await render(canvas)
+	expect(host.playing and host.flight_count() == 0 and host.badge.visible and host.launch_glow.visible and host.swirl_active, "rev1 full model reaches host through production drawer")
+	fixture.flow.get("_floor_ember_charge").clear()
+	await render(canvas)
+	expect(not host.playing and host.active_layer_count() == 0, "rev1 full model clears through production drawer")
 	# 스킵 경로도 드로어 패스를 통해 닫힌다.
 	fixture.configure(2)
 	fixture.start_transition()

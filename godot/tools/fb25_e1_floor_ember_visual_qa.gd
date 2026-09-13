@@ -9,7 +9,7 @@ const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Language := preload("res://scripts/core/language_settings.gd")
 const Tuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
-const OUTPUT := "res://../docs/qa_evidence/fb25_e1_floor_ember_fx_20260913"
+const OUTPUT := "res://../docs/qa_evidence/fb25_e1_rev1_20260913/after"
 const SIZE := Vector2i(2020, 1246)
 
 var failures: Array[String] = []
@@ -35,6 +35,8 @@ func run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_size = Vector2i.ZERO
 	output = ProjectSettings.globalize_path(OUTPUT)
+	if not OS.get_environment("FB25_E1_QA_OUTPUT").is_empty():
+		output = OS.get_environment("FB25_E1_QA_OUTPUT")
 	DirAccess.make_dir_recursive_absolute(output)
 	var fixture := Fixture.new()
 	fixture.prepare_visuals()
@@ -78,6 +80,34 @@ func run() -> void:
 	await render(canvas)
 	expect(not model.active and not host.playing and host.active_layer_count() == 0, "end host closed")
 	await record(canvas, host, model, "charge_end", false)
+	# B rev2 full-row contract through the same production drawer. The baseline B
+	# does not open this segment yet, so only the QA fixture supplies its new model.
+	var full_origin: Vector2 = model.origin
+	fixture.configure(2, 7)
+	fixture.base.run.reveal_floor(2)
+	fixture.start_transition()
+	# Run the actual preview/grant boundary first (including badge removal), then
+	# supply only the future active-zero presentation contract at that visible map.
+	fixture.advance_until(charge_start - Tuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC - 0.5)
+	await render(canvas)
+	fixture.advance_until(charge_start)
+	model = fixture.flow.get_floor_ember_charge_visual_model()
+	model.active = true
+	model.count = 0
+	model.requested = 3
+	model.clamped = true
+	model.targets = PackedVector2Array()
+	model.arrival_times = PackedFloat32Array()
+	model.arrived = PackedByteArray()
+	model.origin = full_origin
+	model.elapsed_sec = 0.18
+	await render(canvas)
+	expect(host.playing and host.flight_count() == 0 and host.halo_count() == 0 and host.badge.visible and host.launch_glow.visible and host.swirl_active, "full row: production host lift/glow/swirl without flights")
+	# Let the GPU emitter receive successive B clock samples before freezing capture.
+	for step in range(4):
+		model.elapsed_sec = 0.19 + float(step) * 0.01
+		await render(canvas)
+	await record(canvas, host, model, "charge_full", true)
 	var file := FileAccess.open(output.path_join("capture_receipts.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(receipts, "\t"))
 	fixture.flow.get("_floor_ember_charge").clear()
@@ -100,11 +130,12 @@ func render(canvas: Node2D) -> void:
 func record(canvas: Node2D, host: Node2D, model: Dictionary, label: String, live: bool) -> void:
 	var prefix := "%dx%d_%s" % [SIZE.x, SIZE.y, label]
 	var picture := root.get_texture().get_image()
+	var raw_path := OS.get_environment("FB25_E1_QA_RAW").path_join(prefix + ".png")
 	expect(picture.get_size() == SIZE, "actual window framebuffer " + prefix)
-	expect(picture.save_png(OS.get_environment("FB25_E1_QA_RAW").path_join(prefix + ".png")) == OK, "preserve original " + prefix)
+	expect(picture.save_png(raw_path) == OK, "preserve original " + prefix)
 	var boxes: Array = []
 	var lit_total := 0
-	var sprites: Array[Sprite2D] = [host.badge]
+	var sprites: Array[Sprite2D] = [host.badge, host.launch_glow]
 	for index in range(host.count):
 		sprites.append(host.flames[index])
 		sprites.append(host.halos[index])
@@ -158,7 +189,8 @@ func record(canvas: Node2D, host: Node2D, model: Dictionary, label: String, live
 	receipts.append({"capture": prefix, "window": [root.size.x, root.size.y], "elapsed_sec": model.elapsed_sec,
 		"active": model.active, "count": model.count, "arrived": Array(model.arrived), "hud_available": model.hud_available,
 		"origin": [model.origin.x, model.origin.y], "targets": targets, "flights": host.flight_count(), "halos": host.halo_count(),
-		"badge": host.badge.visible, "sprite_boxes": boxes, "lit_total": lit_total, "changed_vs_hidden": changed})
+		"badge": host.badge.visible, "launch_glow": host.launch_glow.visible, "swirl": host.swirl_active,
+		"raw_path": raw_path, "sprite_boxes": boxes, "lit_total": lit_total, "changed_vs_hidden": changed})
 	print("FB25_E1_CAPTURE ", prefix, " flights=", host.flight_count(), " halos=", host.halo_count(), " lit=", lit_total, " changed=", changed)
 
 

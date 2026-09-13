@@ -1,0 +1,13 @@
+FB25_E1_REV1_VALIDATION priority=BelowNormal wrapper=warning_final
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb25_e3_fx_20260913\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 3 scripts
+gd_warning_scan: checked 0/3
+gd_warning_scan: checked 3/3
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+FB25_E1_REV1_WRAPPER_EXIT=0

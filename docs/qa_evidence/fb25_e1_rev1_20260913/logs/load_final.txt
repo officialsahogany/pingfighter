@@ -1,0 +1,36 @@
+FB25_E1_REV1_VALIDATION priority=BelowNormal wrapper=load_final
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb25_e3_fx_20260913\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+APPLICATION_QUIT_TIMING {"elapsed_usec":38,"pid":53568,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789303491
+889000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":816,"pid":53568,"span_usec":106,"stage":"audio_stop_done","wall_unix_usec":1789
+303491890000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1621,"pid":53568,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789303491
+890000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":2044,"pid":53568,"span_usec":424,"stage":"save_begin_done","wall_unix_usec":178
+9303491891000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":2501,"pid":53568,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":
+1789303491891000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":4028,"pid":53568,"span_usec":1528,"stage":"scene_teardown_done","wall_unix_usec
+":1789303491893000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":4065,"pid":53568,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":17
+89303491893000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":293526,"pid":53568,"span_usec":289461,"stage":"clear_caches_done","wall_unix_us
+ec":1789303492182000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":293616,"pid":53568,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1
+789303492182000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":597218,"pid":53568,"span_usec":303912,"stage":"audio_drain_done","wall_unix_use
+c":1789303492485000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":597280,"pid":53568,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89303492485000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":597349,"pid":53568,"span_usec":70,"stage":"save_drain_done","wall_unix_usec":17
+89303492485000}
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+APPLICATION_QUIT_TIMING {"elapsed_usec":630809,"pid":53568,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178930349
+2519000}
+
+Godot headless load check passed.
+FB25_E1_REV1_WRAPPER_EXIT=0

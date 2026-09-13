@@ -1,0 +1,43 @@
+﻿{
+    "baseline":  "7d0da3637806afa6cb440cb4fb7f8930fc6b6fb4",
+    "runtime_validation_base":  "479f9fe18b400608c7bd9c50c62e0d72e46c91ff",
+    "branch":  "claude/fb25-e1-rev1-flight-scale-20260913",
+    "sources":  [
+                    {
+                        "path":  "godot/scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd",
+                        "sha256":  "4705644c75eab7477aaea75f02862754a7c238e3dd6d8ae049de728e460abdee"
+                    },
+                    {
+                        "path":  "godot/tests/fb25_e1_floor_ember_charge_fx_smoke.gd",
+                        "sha256":  "d7cece8d214ab2f5c49f478525a6b80a24596094fad48a0b1c1304544cd91cd6"
+                    },
+                    {
+                        "path":  "godot/tools/fb25_e1_floor_ember_visual_qa.gd",
+                        "sha256":  "f530803f647556ddba1f6e6d24ef9725eede67324f6b6889f9c558ef1ae1a8de"
+                    },
+                    {
+                        "path":  "godot/tools/run_fb25_e1_floor_ember_fx_reverse.ps1",
+                        "sha256":  "0f6d45d45a1f2a07e5d68dc676042c22c62642d64e81939ea3bfe881437a46c9"
+                    },
+                    {
+                        "path":  "godot/tools/run_fb25_e1_floor_ember_qa.ps1",
+                        "sha256":  "5a439635c7383ec9effbf6c11e220d147761d98d1e75520afd1c2468c608861e"
+                    },
+                    {
+                        "path":  "godot/tools/verify_fb25_e1_rev1_capture.py",
+                        "sha256":  "e979d34ace721d65f216eff4c76d2cfc44bb4416a9e9d4a32b320e950a52773d"
+                    }
+                ],
+    "godot_delta_between_bases":  0,
+    "protected_B_and_drawer_delta":  0,
+    "focused_exit":  0,
+    "reverse_wrapper_exit":  0,
+    "reverse_leg_exits":  [
+                              1,
+                              1,
+                              1
+                          ],
+    "warning_exit":  0,
+    "load_exit":  0,
+    "vulkan_exit":  0
+}

@@ -1,0 +1,53 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\fb25_e3_fx_20260913\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FB25_E1_PHASE natural_completion
+FB25_E1_PHASE skip
+FB25_E1_PHASE fixture_done
+FB25_E1_REV1 scale_points=3 full_flights=0 lift_glow_swirl=ok readonly=ok cleanup=ok
+FB25_E1_PHASE boot_step
+FB25_E1_PHASE production_draw_pass
+FB25_E1_CHECKS checks=102 failures=["map boundary clear leaves 0 active children", "rev1 full row inactive boundary clo
+ses", "rev1 full clear tears down all layers"]
+fb25_e1_floor_ember_charge_fx_smoke: FAILED
+WARNING: [Stage1BossSkillHud] prewarmed module unavailable during draw: stage1_dalji_boss_skill_hud_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _warn_missing_stage1_boss_skill_hud_module_once (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.
+gd:598)
+       [1] _draw_stage1_dalji_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:484)
+       [2] _draw_stage1_boss_skill_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:470)
+       [3] draw_active_item_hud (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:281)
+       [4] draw_post_playfield_hud (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:154)
+       [5] _draw_post_playfield_pillar_hud (res://scripts/core/battle_scene_drawer.gd:1035)
+       [6] draw (res://scripts/core/battle_scene_drawer.gd:112)
+       [7] _draw (res://tests/support/ember_top_bar_over_surface_fixture.gd:143)
+       [8] _draw (res://tests/support/ember_top_bar_noncombat_fixture.gd:70)
+ERROR: map boundary clear leaves 0 active children
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:46)
+       [1] verify_production_draw_pass (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:354)
+ERROR: rev1 full row inactive boundary closes
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:46)
+       [1] verify_production_draw_pass (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:354)
+ERROR: rev1 full clear tears down all layers
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:46)
+       [1] verify_production_draw_pass (res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd:354)
+
+FAILED: res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd
+  res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://.godot/fb25_e1_reverse_53056_20260913123751479/boundary_smoke.gd: res://.godot/fb25_e1_reverse_53056_20260913
+123751479/boundary_smoke.gd failed with exit code 1

@@ -1,0 +1,230 @@
+[
+	{
+		"active": true,
+		"arrived": [
+			0,
+			0,
+			0
+		],
+		"badge": true,
+		"capture": "2020x1246_charge_lift",
+		"changed_vs_hidden": 5823,
+		"count": 3,
+		"elapsed_sec": 0.18,
+		"flights": 0,
+		"halos": 0,
+		"hud_available": true,
+		"launch_glow": true,
+		"lit_total": 7183,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"raw_path": "C:\\codex_gate_trees\\fb25_e3_fx_20260913\\godot\\.godot\\fb25_e1_visual_2628_20260913124107192/2020x1246_charge_lift.png",
+		"sprite_boxes": [
+			{
+				"box": [
+					1163,
+					122,
+					32,
+					37
+				],
+				"lit": 984,
+				"sprite": "BadgeEmber"
+			},
+			{
+				"box": [
+					1133,
+					111,
+					92,
+					92
+				],
+				"lit": 6199,
+				"sprite": "LaunchGlow"
+			}
+		],
+		"swirl": false,
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"active": true,
+		"arrived": [
+			1,
+			0,
+			0
+		],
+		"badge": false,
+		"capture": "2020x1246_charge_middle",
+		"changed_vs_hidden": 5132,
+		"count": 3,
+		"elapsed_sec": 0.779999999999999,
+		"flights": 2,
+		"halos": 1,
+		"hud_available": true,
+		"launch_glow": false,
+		"lit_total": 4168,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"raw_path": "C:\\codex_gate_trees\\fb25_e3_fx_20260913\\godot\\.godot\\fb25_e1_visual_2628_20260913124107192/2020x1246_charge_middle.png",
+		"sprite_boxes": [
+			{
+				"box": [
+					806,
+					4,
+					61,
+					61
+				],
+				"lit": 1191,
+				"sprite": "ArrivalHalo0"
+			},
+			{
+				"box": [
+					792,
+					9,
+					56,
+					65
+				],
+				"lit": 1159,
+				"sprite": "FlyingEmber1"
+			},
+			{
+				"box": [
+					1058,
+					52,
+					50,
+					58
+				],
+				"lit": 1818,
+				"sprite": "FlyingEmber2"
+			}
+		],
+		"swirl": false,
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"active": false,
+		"arrived": [
+			1,
+			1,
+			1
+		],
+		"badge": false,
+		"capture": "2020x1246_charge_end",
+		"changed_vs_hidden": 1058,
+		"count": 3,
+		"elapsed_sec": 1.45,
+		"flights": 0,
+		"halos": 0,
+		"hud_available": true,
+		"launch_glow": false,
+		"lit_total": 0,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"raw_path": "C:\\codex_gate_trees\\fb25_e3_fx_20260913\\godot\\.godot\\fb25_e1_visual_2628_20260913124107192/2020x1246_charge_end.png",
+		"sprite_boxes": [],
+		"swirl": false,
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"active": true,
+		"arrived": [],
+		"badge": true,
+		"capture": "2020x1246_charge_full",
+		"changed_vs_hidden": 7349,
+		"count": 0,
+		"elapsed_sec": 0.22,
+		"flights": 0,
+		"halos": 0,
+		"hud_available": true,
+		"launch_glow": true,
+		"lit_total": 8801,
+		"origin": [
+			1179.44909667969,
+			151.896057128906
+		],
+		"raw_path": "C:\\codex_gate_trees\\fb25_e3_fx_20260913\\godot\\.godot\\fb25_e1_visual_2628_20260913124107192/2020x1246_charge_full.png",
+		"sprite_boxes": [
+			{
+				"box": [
+					1163,
+					120,
+					32,
+					38
+				],
+				"lit": 988,
+				"sprite": "BadgeEmber"
+			},
+			{
+				"box": [
+					1127,
+					105,
+					104,
+					104
+				],
+				"lit": 7813,
+				"sprite": "LaunchGlow"
+			}
+		],
+		"swirl": true,
+		"targets": [],
+		"window": [
+			2020,
+			1246
+		]
+	}
+]
