@@ -81,7 +81,7 @@ E1 이 없어도 이 배치만으로 기능이 완결돼야 한다(세그먼트 
    count: int                       # 지급 수량(클램프 전 요청량이 아니라 실지급량 to-from)
    elapsed_sec: float               # 세그먼트 진입 후 경과
    origin: Vector2                  # 배지 중심(스크린, B2 영수증) — 없으면 명패 rect 우측 중심
-   targets: PackedVector2Array      # HUD 줄에서 새로 켜질 슬롯 i 의 불꽃 중심(스크린) count 개, 왼쪽부터 (build_side_layout 식)
+   targets: PackedVector2Array      # HUD 줄에서 새로 켜질 슬롯 i 의 불꽃 중심(스크린) count 개, 기존 점등 옆(가까운 슬롯)부터 바깥쪽으로 (rev1 정정: "왼쪽부터" 아님)
    arrival_times: PackedFloat32Array# i 번째 도착 시각 = LEAD + FLIGHT + i*STAGGER
    arrived: PackedByteArray         # 도착 처리됨 플래그(표시 잔액 override 와 동기)
    skipped: bool

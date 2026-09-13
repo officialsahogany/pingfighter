@@ -62,7 +62,7 @@ GRT-039(스폰 프레임 글라이드: 정지 오버레이 호스트 `physics_in
 ## E1 — 층 전환 불씨: 명패 배지에서 상단 띠 불씨 줄로 날아가 슬롯을 하나씩 켠다 (원문 2 연출; 배치 B 착지 뒤)
 
 관제탑 확정 현황: 배치 B(`docs/feedback25_b_floor_ember_charge_codex_handoff.md`) 가 arrive_vanish 와 map_fade_out 사이 `ember_charge` 세그먼트, 시각 모델
-`get_floor_ember_charge_visual_model()`(§B3: active·count·elapsed_sec·origin·targets·arrival_times·arrived·skipped·hud_available), 표시 잔액 마스킹, 도착 오디오, 배지 앵커 영수증을
+`get_floor_ember_charge_visual_model()`(§B3: active·count·elapsed_sec·origin·targets·arrival_times·arrived·skipped·hud_available — `targets[i]` 는 기존 점등 옆 슬롯부터 바깥쪽 순서, B rev1 정정), 표시 잔액 마스킹, 도착 오디오, 배지 앵커 영수증을
 소유한다. E1 은 **그리기만** 소유한다: 모델을 읽어 origin → targets[i] 비행과 도착 점등 강조를 그린다. 타이밍·수량·경제는 건드리지 않는다.
 
 지시:
