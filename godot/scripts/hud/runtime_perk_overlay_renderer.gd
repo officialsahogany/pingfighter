@@ -4777,8 +4777,9 @@ func _draw_tower_reward_mugong_swap_option(
 		entry.get("id", entry.get("_draw_id", ""))
 	))
 	entry["id"] = draw_id
+	var locked := bool(candidate_model.get("locked", false))
 	var pulse: float = 0.5 + 0.5 * sin(float(_get_draw_msec()) * 0.006)
-	if selected:
+	if selected and not locked:
 		canvas.draw_rect(
 			rect.grow(6.0),
 			Color(1.0, 190.0 / 255.0, 80.0 / 255.0, 0.18 + 0.10 * pulse),
@@ -4786,12 +4787,10 @@ func _draw_tower_reward_mugong_swap_option(
 			2.0
 		)
 	canvas.draw_rect(rect, Color(24.0 / 255.0, 31.0 / 255.0, 46.0 / 255.0, 0.96))
-	canvas.draw_rect(
-		rect,
-		Color(1.0, 205.0 / 255.0, 90.0 / 255.0, 0.90 if selected else 0.42),
-		false,
-		2.0 if selected else 1.2
-	)
+	var border_color := Color(1.0, 205.0 / 255.0, 90.0 / 255.0, 0.90 if selected else 0.42)
+	if locked:
+		border_color = Color(150.0 / 255.0, 150.0 / 255.0, 160.0 / 255.0, 0.70 if selected else 0.35)
+	canvas.draw_rect(rect, border_color, false, 2.0 if selected else 1.2)
 	var content_layout := build_unlock_swap_option_content_layout(rect)
 	var icon_rect: Rect2 = _get_rect2(content_layout.get("icon_rect", Rect2()))
 	canvas.draw_rect(icon_rect, Color(10.0 / 255.0, 14.0 / 255.0, 24.0 / 255.0, 0.88))
@@ -4808,10 +4807,13 @@ func _draw_tower_reward_mugong_swap_option(
 		label,
 		_get_vector2(content_layout.get("label_baseline", rect.end - Vector2(rect.size.x - 12.0, 8.0))),
 		int(content_layout.get("label_font_size", 14)),
-		Color(0.94, 0.97, 1.0),
+		Color(0.66, 0.68, 0.74) if locked else Color(0.94, 0.97, 1.0),
 		rect.size.x - 24.0,
 		10
 	)
+	if locked:
+		# 잠금 칸: 아이콘·이름은 읽히되 선택 가능한 칸과 구분되도록 어둡게 덮는다.
+		canvas.draw_rect(rect, Color(6.0 / 255.0, 8.0 / 255.0, 14.0 / 255.0, 0.48))
 
 
 func _build_perk_status_tooltip_layout(

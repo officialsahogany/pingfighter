@@ -234,6 +234,7 @@ func _run() -> void:
 	_verify_upgrade_debit_rejection_rolls_back()
 	_verify_refresh_generation_and_sticky_vision()
 	_verify_full_slot_replacement_cancel_success_and_failure()
+	_verify_sole_meridian_fusion_stays_visible_as_locked_replacement_cell()
 	_verify_production_flow_generation_transaction_ids()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
@@ -558,6 +559,109 @@ func _verify_full_slot_replacement_cancel_success_and_failure() -> void:
 		"failed replacement must remain cancellable in the same modal with an explicit reason"
 	)
 	failing_state.reset()
+
+
+func _verify_sole_meridian_fusion_stays_visible_as_locked_replacement_cell() -> void:
+	# 기맥 확장 합일 하나로 7/7 을 채운 런: 그 합일을 빼면 한도가 6 으로
+	# 줄어 교체 계획이 거부된다(정본 씰 tower_reward_runtime_mutations_smoke).
+	# 거부된 칸을 모달에서 빼 버리면 7칸 스트립이 6칸으로 보이는 버그로
+	# 읽히므로, 잠금 칸으로 남아 이유를 보이고 확정만 막혀야 한다.
+	var catalog: Object = RuntimePerkCatalog.new()
+	var renderer: Object = RuntimePerkOverlayRenderer.new()
+	var runtime: Object = RuntimePerkState.new()
+	runtime.runtime_skill_levels = {
+		"item_luck": 3,
+		"common_bulk_up": 5,
+		"dash_lightweight": 1,
+		"dash_module_control": 1,
+		"dash_jump": 1,
+		"common_swiftness": 1,
+		"item_recycle": 1,
+		"item_caffeine": 1,
+	}
+	var record: Dictionary = runtime.commit_perk_fusion(
+		["item_luck", "common_bulk_up"],
+		{"outcome": "byproduct", "byproducts": ["meridian_expand"]},
+		catalog
+	)
+	_expect(not record.is_empty(), "sole-meridian modal fixture must commit its expansion composite")
+	var fusion_id := str(record.get("fusion_id", ""))
+	var initial_levels: Dictionary = runtime.runtime_skill_levels.duplicate(true)
+	var replacement_choice := _catalog_reward_choice(catalog, "item_gauge_mastery", "mugong", 2)
+	var builder := GenerationOfferBuilder.new()
+	builder.offers[0] = _offer([replacement_choice], 0)
+	var flow := FakeFlowOwner.new()
+	flow.balances["muhon"] = 8
+	var registry := _registry(runtime, catalog, renderer, flow)
+	var state: Object = TowerRewardPickState.new()
+	state.set("_offer_builder", builder)
+	_expect(state.start(FakeOwner.new(), registry, Callable()), "sole-meridian modal fixture must start")
+	var slot_status: Dictionary = catalog.get_perk_slot_status(runtime.runtime_skill_levels, registry)
+	_expect(
+		int(slot_status.get("count", -1)) == 7 and int(slot_status.get("limit", 0)) == 7,
+		"sole-meridian modal fixture must begin at exactly 7/7"
+	)
+	_click_reward_card(state, 0)
+	var modal := _inline_modal(state)
+	var candidates: Array = modal.get("candidates", []) as Array
+	_expect(
+		str(modal.get("kind", "")) == "mugong_replace" and candidates.size() == 7,
+		"the replacement modal must list every occupied 7/7 cell, including the limit-bearing fusion (got %d)" % candidates.size()
+	)
+	var locked_ids: Array[String] = []
+	var unlocked_count := 0
+	for candidate_value: Variant in candidates:
+		var candidate: Dictionary = candidate_value as Dictionary
+		if bool(candidate.get("locked", false)):
+			locked_ids.append(str(candidate.get("canonical_id", "")))
+			_expect(
+				str(candidate.get("locked_reason", "")) == "replacement_drops_slot_limit"
+				and not str(candidate.get("locked_reason_text", "")).is_empty()
+				and not str(candidate.get("locked_reason_text", "")).begins_with("mugong_swap_locked_"),
+				"the locked cell must carry the limit-drop reason and a localized explanation"
+			)
+		else:
+			unlocked_count += 1
+	_expect(
+		locked_ids == [fusion_id] and unlocked_count == 6,
+		"exactly the sole meridian fusion must be locked; the other six cells stay swappable"
+	)
+	var selected_index := int(modal.get("selected_index", -1))
+	_expect(
+		selected_index >= 0
+		and selected_index < candidates.size()
+		and not bool((candidates[selected_index] as Dictionary).get("locked", false)),
+		"initial replacement selection must land on a swappable cell"
+	)
+	var locked_index := -1
+	for index in range(candidates.size()):
+		if bool((candidates[index] as Dictionary).get("locked", false)):
+			locked_index = index
+			break
+	state.set("_replacement_selected_index", locked_index)
+	modal = _inline_modal(state)
+	_expect(
+		str(modal.get("hint_text", "")) == str((candidates[locked_index] as Dictionary).get("locked_reason_text", "")),
+		"selecting the locked cell must surface its reason as the modal hint"
+	)
+	_press_key(state, KEY_ENTER)
+	_expect(
+		str(_inline_modal(state).get("kind", "")) == "mugong_replace"
+		and runtime.runtime_skill_levels == initial_levels
+		and int(flow.balances.get("muhon", -1)) == 8
+		and not state.spent_flags[0],
+		"confirming on the locked cell must not replace, debit, spend, or close the modal"
+	)
+	state.set("_replacement_selected_index", selected_index)
+	_press_key(state, KEY_ENTER)
+	_expect(
+		int(runtime.runtime_skill_levels.get("item_gauge_mastery", 0)) == 1
+		and int(flow.balances.get("muhon", -1)) == 6
+		and state.spent_flags[0]
+		and _inline_modal(state).is_empty(),
+		"confirming on a swappable cell beside the locked fusion must still replace normally"
+	)
+	state.reset()
 
 
 func _verify_production_flow_generation_transaction_ids() -> void:

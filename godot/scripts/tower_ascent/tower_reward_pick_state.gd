@@ -37,6 +37,8 @@ const TEMP_REWARD_PICK_ABSORB_DURATION_SEC := 0.78
 const TEMP_REWARD_PICK_PANEL_GAP_PX := 32.0
 const DISABLED_REASON_INSUFFICIENT_MUHON := "insufficient_muhon"
 const DISABLED_REASON_PERK_SLOT_LIMIT := "perk_slot_limit"
+# 교체 계획이 이 사유로 막힌 칸은 모달에서 빠지지 않고 잠금 칸으로 남는다.
+const MUGONG_REPLACE_LOCKED_REASONS: Array[String] = ["replacement_drops_slot_limit"]
 const UPGRADE_BASE_COST := 3
 const UPGRADE_COST_STEP := 1
 const UPGRADE_SUCCESS_DURATION_SEC := 2.0
@@ -1111,6 +1113,7 @@ func _begin_mugong_replacement(
 	var cells_value: Variant = interaction_model.get("cells", [])
 	var cells: Array = cells_value if cells_value is Array else []
 	var candidates: Array[Dictionary] = []
+	var locked_count := 0
 	for cell_value: Variant in cells:
 		if not (cell_value is Dictionary):
 			continue
@@ -1132,23 +1135,34 @@ func _begin_mugong_replacement(
 			_catalog,
 			_registry
 		)
-		if not (plan_value is Dictionary) or not bool((plan_value as Dictionary).get(
-			"accepted",
-			false
-		)):
+		var plan: Dictionary = plan_value if plan_value is Dictionary else {}
+		var plan_accepted := bool(plan.get("accepted", false))
+		var locked_reason := str(plan.get("blocked_reason", ""))
+		# 슬롯 한도를 떠받치는 유일한 기맥 확장 합일은 빼면 한도가 줄어
+		# 교체할 수 없다. 그 칸을 조용히 빼면 7/7 스트립이 6칸으로 보이는
+		# "칸이 사라진" 버그로 읽히므로, 잠금 칸으로 남겨 이유를 보여 준다.
+		if not plan_accepted and locked_reason not in MUGONG_REPLACE_LOCKED_REASONS:
 			continue
 		cell["target_token"] = target_token
-		cell["replacement_plan"] = (plan_value as Dictionary).duplicate(true)
+		cell["replacement_plan"] = plan.duplicate(true)
 		cell["name"] = str(entry.get("name", cell.get("canonical_id", "")))
 		cell["rank_text"] = str(entry.get("rank", entry.get("tier", "")))
+		cell["locked"] = not plan_accepted
+		if not plan_accepted:
+			cell["locked_reason"] = locked_reason
+			cell["locked_reason_text"] = TowerRewardPickLocalization.text(
+				"mugong_swap_locked_%s" % locked_reason
+			)
+			cell["rank_text"] = TowerRewardPickLocalization.text("mugong_swap_locked_tag")
+			locked_count += 1
 		candidates.append(cell)
-	if candidates.is_empty():
+	if candidates.is_empty() or locked_count >= candidates.size():
 		_status_text = TowerRewardPickLocalization.text(DISABLED_REASON_PERK_SLOT_LIMIT)
 		return
 	_replacement_slot_index = index
 	_replacement_choice = choice.duplicate(true)
 	_replacement_candidates = candidates
-	_replacement_selected_index = 0
+	_replacement_selected_index = _first_unlocked_replacement_index()
 	_mode = MODE_MUGONG_REPLACE
 	_reset_auto_finish_hold()
 	reward_hover_mouse_pos = Vector2(-1.0, -1.0)
@@ -1262,6 +1276,13 @@ func _move_replacement_selection(
 		_replacement_selected_index = candidate
 
 
+func _first_unlocked_replacement_index() -> int:
+	for index in range(_replacement_candidates.size()):
+		if not bool(_replacement_candidates[index].get("locked", false)):
+			return index
+	return 0
+
+
 func _confirm_mugong_replacement() -> void:
 	if (
 		_replacement_slot_index < 0
@@ -1273,6 +1294,8 @@ func _confirm_mugong_replacement() -> void:
 	var index := _replacement_slot_index
 	var choice := _replacement_choice.duplicate(true)
 	var candidate := _replacement_candidates[_replacement_selected_index]
+	if bool(candidate.get("locked", false)):
+		return
 	var token_value: Variant = candidate.get("target_token", {})
 	var target_token: Dictionary = (
 		(token_value as Dictionary).duplicate(true)
@@ -1340,6 +1363,16 @@ func _grant_mugong_replacement(
 func _build_mugong_replace_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 	if _replacement_candidates.is_empty():
 		return {}
+	var hint_text := TowerRewardPickLocalization.text("mugong_swap_hint")
+	if (
+		_replacement_selected_index >= 0
+		and _replacement_selected_index < _replacement_candidates.size()
+		and bool(_replacement_candidates[_replacement_selected_index].get("locked", false))
+	):
+		hint_text = str(_replacement_candidates[_replacement_selected_index].get(
+			"locked_reason_text",
+			hint_text
+		))
 	var model := {
 		"kind": MODE_MUGONG_REPLACE,
 		"candidates": _replacement_candidates.duplicate(true),
@@ -1350,7 +1383,7 @@ func _build_mugong_replace_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictio
 			"mugong_swap_new_label",
 			{"name": str(_replacement_choice.get("name", _replacement_choice.get("id", "")))}
 		),
-		"hint_text": TowerRewardPickLocalization.text("mugong_swap_hint"),
+		"hint_text": hint_text,
 		"cancel_text": TowerRewardPickLocalization.text("upgrade_back"),
 	}
 	if _card_renderer != null and _card_renderer.has_method("build_tower_reward_mugong_swap_layout"):

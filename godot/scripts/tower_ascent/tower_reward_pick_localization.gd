@@ -91,6 +91,14 @@ const TEXT := {
 		"ko": "교체할 무공을 클릭하세요. Esc로 취소", "en": "Click a Mugong to replace. Press Esc to cancel", "zh": "点击要替换的武功。按 Esc 取消", "ja": "入れ替える武功をクリック。Escでキャンセル",
 		"es": "Haz clic en el Mugong que reemplazar. Pulsa Esc para cancelar", "pt-BR": "Clique no Mugong para substituir. Pressione Esc para cancelar", "ru": "Нажмите на мугон для замены. Esc для отмены",
 	},
+	"mugong_swap_locked_tag": {
+		"ko": "교체 불가", "en": "Locked", "zh": "不可替换", "ja": "入れ替え不可",
+		"es": "No reemplazable", "pt-BR": "Não substituível", "ru": "Нельзя заменить",
+	},
+	"mugong_swap_locked_replacement_drops_slot_limit": {
+		"ko": "이 합일 무공을 빼면 기맥 확장이 사라져 무공 슬롯이 줄어들므로 교체할 수 없습니다", "en": "Replacing this fused Mugong removes Meridian Expansion and shrinks your Mugong slots, so it cannot be swapped out", "zh": "替换这项合一武功会失去经脉扩张并减少武功栏位，因此无法替换", "ja": "この合一武功を外すと気脈拡張が失われ武功スロットが減るため、入れ替えできません",
+		"es": "Reemplazar este Mugong fusionado elimina Expansión de Meridianos y reduce tus espacios de Mugong, así que no se puede cambiar", "pt-BR": "Substituir este Mugong fundido remove Expansão dos Meridianos e reduz seus espaços de Mugong, então não pode ser trocado", "ru": "Замена этого слитого мугона уберёт Расширение меридианов и сократит ячейки мугона, поэтому его нельзя заменить",
+	},
 	"refresh_name": {
 		"ko": "새로고침", "en": "Refresh", "zh": "刷新", "ja": "更新",
 		"es": "Actualizar", "pt-BR": "Atualizar", "ru": "Обновить",
