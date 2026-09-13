@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BootMarkers := preload("res://scripts/core/battle_perf_boot_markers.gd")
+
 
 func draw(
 	canvas: CanvasItem,
@@ -11,6 +13,7 @@ func draw(
 	view_size: Vector2,
 	perf_logger: Object = null
 ) -> void:
+	BootMarkers.first_battle_frame(owner)
 	var overlay_active := (
 		intro_frame != null
 		and intro_frame.has_method("is_ball_spawn_overlay_active")

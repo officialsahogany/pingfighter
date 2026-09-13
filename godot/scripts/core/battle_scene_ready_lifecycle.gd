@@ -1,9 +1,12 @@
 extends RefCounted
 
+const BootMarkers := preload("res://scripts/core/battle_perf_boot_markers.gd")
+
 const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 
 
 func ready(startup: Object, owner: Node, _registry: Object, module_getter: Callable, _callbacks: Dictionary) -> void:
+	BootMarkers.begin(owner)
 	if startup == null:
 		return
 	var started := Diagnostic.begin()
