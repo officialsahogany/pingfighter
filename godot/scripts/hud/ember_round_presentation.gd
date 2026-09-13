@@ -314,7 +314,8 @@ static func _ingest_round(state: Object, now: int) -> void:
 	if not (event_value is Dictionary):
 		return
 	var event: Dictionary = event_value
-	if str(event.get("kind", "")) == "pickup" or str(event.get("kind", "")) == "floor":
+	# 경로 픽업·층 전환·승자의 여유(card) 충전은 같은 점등 연출을 탄다.
+	if str(event.get("kind", "")) in ["pickup", "floor", "card"]:
 		var pickup_msec: int = int(event.get("msec", -1))
 		if event == _pickup_seen_event or pickup_msec <= 0:
 			return

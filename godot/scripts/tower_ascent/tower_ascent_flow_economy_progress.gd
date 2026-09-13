@@ -319,6 +319,10 @@ func apply_reward_pick_purchase(
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
 		waiver = _commit_samjaegaemun_muhon_waiver(waiver)
 		waiver_applied = bool(waiver.get("waived", false))
+		# 보상 카드 국면은 스코어보드가 닫혀 있어 매-프레임 ember.sync() 가 돌지 않는다.
+		# 승자의 여유는 상단 띠 불씨 줄에 즉시 반영돼야 하므로 경로 픽업과 같이 여기서 동기화한다.
+		if str(choice.get("reward_pick_kind", "")) == "ember_capacity" and _ember_battle_state != null:
+			_ember_battle_state.sync()
 	result["muhon_waived"] = waiver_applied
 	result["muhon_waiver"] = waiver.duplicate(true)
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):

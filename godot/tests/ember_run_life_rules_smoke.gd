@@ -13,6 +13,7 @@ const Pickup := preload("res://scripts/tower_ascent/tower_ascent_route_pickup_st
 const Transaction := preload("res://scripts/tower_ascent/tower_ascent_node_action_transaction.gd")
 const Probe := preload("res://tools/stutter_f_ember_rules_fixture.gd")
 const Copy := preload("res://scripts/tower_ascent/ember_localization.gd")
+const RowPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const Rating := preload("res://scripts/ui/stage_clear_result_summary_builder.gd")
 const RewardFixtures := preload("res://tests/tower_reward_pick_smoke.gd")
 const OfferFixtures := preload("res://tests/tower_reward_pick_v3_offer_smoke.gd")
@@ -366,6 +367,17 @@ func _test_production_reward_input() -> void:
 	_check(bool(bought.get("applied", false)) and run.get_ember_max() == 7
 		and run.get_ember() == 4 and int(run.export_economy().muhon) == 12, "production charge transaction debits one")
 	_check(int(flow.get_reward_pick_context().get("ember_card_purchases", -1)) == 1, "A2 production context carries completed purchase count")
+	# 실제 흐름은 최종 승리 핸드오프(release_final_victory_handoff)로 스코어보드를 닫은 뒤
+	# 보상 카드에 들어가므로 매-프레임 ember.sync() 가 돌지 않는다. 승자의 여유 구매 경로가
+	# 전투 표시 투영을 직접 동기화해야 상단 띠 불씨 줄이 즉시 4 를 보여준다(경로 픽업과 동일).
+	_check(int(ember.player_current) == 4 and str(ember.last_event.get("kind", "")) == "card",
+		"reward ember card syncs the battle life projection immediately")
+	var relight_now := int(ember.last_event.get("msec", 0)) + 10
+	RowPresentation.update_presentation({"ember_run_life_state": ember, "round_state": Round.new()}, relight_now)
+	var relight: Dictionary = RowPresentation.get_row_payload(ember).get("envelope", {})
+	_check(float(relight.get("pickup_elapsed", -1.0)) >= 0.0 and int(relight.get("pickup_from", -1)) == 3
+		and int(relight.get("pickup_to", -1)) == 4 and bool(relight.get("animating", false)),
+		"reward ember card relights the fourth top-bar flame like a route pickup")
 	var duplicate := flow.apply_reward_pick_purchase(1, choice, 2, Callable(), Callable(), 1)
 	_check(not bool(duplicate.get("applied", false)), "production refreshed board cannot repeat capacity")
 	var press := InputEventKey.new()
