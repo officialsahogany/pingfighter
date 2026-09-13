@@ -207,3 +207,69 @@ Claude 후속 레인(착지 뒤 별도 handoff): 검기 본체 셰이더(강철 
 - 기력 +30 을 볼 패스에서 돌려준 방식(어느 키·어느 병합 지점)
 - 실창 캡처 6장 경로, 오브·비급 후보 PNG 경로
 - 착지 보류/블록 항목은 명시적으로 분리
+
+---
+
+# RS-1 rev1 — 후보 `c0defc65f` 검수 회신 (2026-09-14)
+
+후보 `c0defc65f`(브랜치 `codex/viper-ricochet-slash-20260914`) 위에 이어서 작업하고 새 SHA 를
+보고하라. 격리 트리·격리 브랜치·본 트리 편집 금지·착지는 관제탑.
+
+관제탑 독립 재실행(격리 트리, 표준 래퍼): `viper_ricochet_slash_smoke`(464 checks / 0 failures)·
+월담야습 4종·비전 독점·비급 입력 감사 = PASS 7/7. 씰 15 레그가 x·y·vel·기력·검기 수·상태
+duration 값으로 단언함을 확인. 반증 8건 로그 확인. 캡처 7장 육안 확인. 관제탑 가정 5건 그대로 구현.
+기력 +30 경로(볼 패스 결과 → `_apply_viper_motion_result` → snapshot applier `owner.set`)는
+GRT-049 준수. 코드는 **통과**. 반송 1건 + 부수 1건.
+
+## R1. 반송: 미생성 아이콘 경로가 실물 없이 배선됨 (매 부팅 경고 2건)
+
+`battle_skill_icon_paths.gd`·`runtime_perk_icon_renderer.gd` 에 등록한 두 경로의 PNG 가 없다.
+`project_resource_loader.gd:282` 는 미존재 경로에 `_push_path_warning` 을 부르므로 **매 부팅
+"Missing runtime perk icon" 경고 2건**이 난다(부팅 경고 게이트 RED). GRT-004 규칙: 미생성 경로를
+배선하지 말고 아트를 같은 슬라이스에 착지시킨다.
+
+**오브·비급 후보 v1 승인**(관제탑 판정: 월담야습 오브와 테두리·남색 바탕·비급 책 구조 일치, 강철빛
+지그재그 검기 실루엣이 32px 에서 읽힘. 사용자가 뒤집으면 문자열이 아니라 PNG 만 교체).
+
+- 월담야습 오브·비급과 **같은 규격**으로 납품: 256×256, 같은 마스크·테두리, 같은 이름의
+  `_manifest.json`(`viper_wall_leap_raid_skill_orb_imagegen_v1_manifest.json` 형식, `dimensions [256,256]`,
+  `runtime_path`, 생성·후처리 기록).
+- 목적지는 **코드에 등록한 경로 그대로**: `godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png`,
+  `godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png`.
+  후보 README 의 비급 목적지(`skills/`)는 오기다. README 를 `perks/` 로 고쳐라.
+- `.import` 는 **에디터 포커스 재임포트**로 물질화하고 헤드리스 `--import` 금지(AGENTS 규칙).
+  `godot/assets/**/*.png` 는 LFS 라 커밋 블롭은 포인터여야 한다(`git lfs ls-files` 로 두 경로 확인).
+- 씰(`viper_ricochet_slash_smoke` 레그 16 추가): 두 등록 경로 `FileAccess.file_exists == true`,
+  `ProjectResourceLoader.load_texture` 결과 non-null 이고 `get_size() == (256, 256)`. 반증: 경로 하나를
+  존재하지 않는 이름으로 바꾸면 RED.
+- 게이트: 격리 트리 `./tools/run_headless_load_check.ps1` 로그에 `Missing runtime perk icon` 0건을
+  grep 으로 증명(로그 인용).
+
+## R2. 부수: 증거·후보 PNG 를 LFS 로
+
+후보 커밋의 `docs/art_candidates/viper_ricochet_slash/*.png`(1254px 2장, 3.3MB)와
+`docs/qa_evidence/ricochet_slash_20260914/*.png` 가 raw 블롭이다. 이전 배치 관례대로 `.gitattributes` 에
+
+```
+docs/qa_evidence/ricochet_slash_20260914/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/viper_ricochet_slash/**/*.png filter=lfs diff=lfs merge=lfs -text
+```
+
+를 추가하고 해당 파일을 다시 add 해 포인터로 만든다(브랜치 이력 재작성 불필요, 새 커밋으로).
+
+## R3. 착지 메모 (Codex 작업 아님, 관제탑이 처리)
+
+- `viper_air_blade_venom_edge_fallback_smoke` RED 3건은 본 트리 기준선에서 같은 3오류로 재현했다.
+  별건이며 착지 판단에서 제외.
+- `battle_transition_texture_prewarm_controller_owner_smoke` 는 본 트리 GREEN. 격리 트리 환경(LFS
+  미실물화) 원인으로 분류.
+- 검기 임시 표현(`draw_line` 잔광, 월담야습 주황 폭발 폴백, 얇은 트레일 쿼드)은 지시문 §4 대로
+  Claude 후속 레인이 셰이더·파티클로 교체한다. 사용자 실플레이 시각 판정은 그 뒤에 받는다.
+- `_presentation = WallLeap.new()` 로 월담야습 비공개 멤버를 빌려 쓰는 결합은 착지 허용. 후속 레인에서
+  표현 소유자를 분리할 때 정리.
+
+## R4. 게이트·보고
+
+rev1 접촉 파일 warning scan, `viper_ricochet_slash_smoke`(레그 16 포함)·`wall_leap_slash_facing_smoke`·
+`perk_fusion_character_skill_edge_smoke`, 격리 트리 headless load(경고 0 grep 인용),
+`git diff --cached --check`, `git lfs ls-files` 4경로 인용, 반증 RED 로그 1건 인용. 새 SHA 보고.
