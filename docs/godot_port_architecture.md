@@ -5956,6 +5956,16 @@ reset utilities. Public signatures and `SNAPSHOT_SCHEMA_VERSION` remain on the
 facade through inheritance. `update_selective()` and `draw()` must not become
 lazy construction sites under GRT-003/GRT-042.
 
+The live selector in `tower_ascent_route_serve_runtime.gd` returns through the
+battle shell's existing `reset_ball_interpolation()` after each route step.
+`battle_physics_gate_coordinator.gd` bypasses `BallUpdateController.update()`
+while the map is active, including its interpolation clock capture. A resumed
+map has a zero clock and otherwise lerps from the serve origin; an old battle
+clock merely hid that missing update ownership on normal routes. The shared
+route owner now collapses the render segment to the current physical selector
+position. Collision geometry, speed, wind, pickup radii and save schemas stay
+with their existing owners. See `tower_run_autosave_s9_implementation_report.md`.
+
 The Tower entry paths pair the node-modal cache-only render context with
 `tower_ascent_flow_node_progress.gd::begin_node_modal_render_module_prewarm()`.
 That owner creates and caches `runtime_perk_overlay_renderer`,

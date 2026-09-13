@@ -12426,7 +12426,15 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   the receipt and activation event (GRT-011). `tower_ascent_route_serve_runtime.gd`
   owns the selector ball's bottom-edge wrap: it preserves x and velocity while
   moving y to the ball radius, and only a physical node hit may start the normal
-  target-arrival presentation. `tower_ascent_route_wrap_escape_smoke.gd` seals
+  target-arrival presentation. It also publishes every live route step through
+  the existing `BallRenderInterpolation` reset on the battle shell: the Tower
+  gate bypasses the regular ball
+  update's timestamp/previous-position capture. Normal and resumed routes both
+  render the current selector position; no resume-only state repair or physics
+  retuning is involved. `tower_route_resume_serve_smoke.gd` covers disk resume,
+  full-main render context and checkpoint-to-victory handoff; the companion
+  geometry smoke provides radius/velocity/installation counterproofs.
+  `tower_ascent_route_wrap_escape_smoke.gd` seals
   the production-reachable aim angles emitted after the 0.35-second arm gate:
   full 2.4-second oscillator sweeps at 72 and 60 Hz are crossed with calm/all-
   strength bidirectional wind and one-, two-, and three-node layouts through

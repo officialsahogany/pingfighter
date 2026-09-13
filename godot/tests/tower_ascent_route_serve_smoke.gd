@@ -1957,6 +1957,7 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	var wrap_x := owner.ball_pos.x
 	var wrap_velocity := owner.ball_vel
 	var wall_hits_before_wrap := game_audio.wall_hit_calls.size()
+	var interpolation_resets_before_wrap := owner.ball_interpolation_reset_calls
 	var wrap_result: Dictionary = runtime.update(0.1, empty_targets)
 	_expect(
 		str(wrap_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT,
@@ -1974,7 +1975,7 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	_expect(
 		owner.ball_pos_prev == owner.ball_pos
 		and owner.ball_interp_reset_requested
-		and owner.ball_interpolation_reset_calls == 1,
+		and owner.ball_interpolation_reset_calls == interpolation_resets_before_wrap + 1,
 		"the live bottom wrap must reset interpolation at the top re-entry snapshot"
 	)
 	_expect(
@@ -2052,6 +2053,7 @@ func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 	var game_audio_value: Variant = registry.instances.get("game_audio", null)
 	if game_audio_value is FakeGameAudio:
 		wall_hits_before_wrap = (game_audio_value as FakeGameAudio).wall_hit_calls.size()
+	var interpolation_resets_before_wrap := owner.ball_interpolation_reset_calls
 	var wrap_result: Dictionary = runtime.update(0.1, targets)
 	_expect(
 		str(wrap_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT,
@@ -2066,7 +2068,7 @@ func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 	_expect(
 		owner.ball_pos_prev == owner.ball_pos
 		and owner.ball_interp_reset_requested
-		and owner.ball_interpolation_reset_calls == 1,
+		and owner.ball_interpolation_reset_calls == interpolation_resets_before_wrap + 1,
 		"the live serve bottom wrap must publish an interpolation reset at re-entry"
 	)
 	_expect(owner.ball_active and ball_driver.reset_calls == 1, "bottom wrap must not finish or rearm the shared serve owner")
@@ -2079,6 +2081,7 @@ func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 	var wrap_count := 1
 	var continued_status := TowerAscentRouteServeRuntime.STATUS_FLIGHT
 	var previous_y := owner.ball_pos.y
+	var interpolation_resets_before_continuation := owner.ball_interpolation_reset_calls
 	for _frame in range(360):
 		var continued_result: Dictionary = runtime.update(1.0 / 60.0, targets)
 		continued_status = str(continued_result.get("status", ""))
@@ -2092,8 +2095,8 @@ func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 		"unassisted bottom wraps must remain unlimited flight across repeated field passes"
 	)
 	_expect(
-		owner.ball_interpolation_reset_calls == wrap_count,
-		"every repeated bottom wrap must reset only the discontinuous render snapshot"
+		owner.ball_interpolation_reset_calls == interpolation_resets_before_continuation + 360,
+		"every live route step including repeated wraps publishes one current render snapshot"
 	)
 	_expect(
 		owner.player_score == 7

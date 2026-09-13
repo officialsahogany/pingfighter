@@ -170,7 +170,14 @@ func update(
 	if not bool(_owner_value("ball_active", false)):
 		_prepare_next_serve()
 		return {"status": STATUS_MISS}
-	return _advance_live_ball(delta, targets, pickups)
+	var result := _advance_live_ball(delta, targets, pickups)
+	# The Tower gate bypasses BallUpdateController's interpolation step. A fresh
+	# resume has no battle timestamp, so its renderer would keep lerping from
+	# the serve origin. Normal post-combat routes only appeared correct because
+	# their old timestamp had expired. Both routes publish the current selector
+	# position through the same reset owner used by normal serve/teleport paths.
+	_reset_owner_ball_interpolation()
+	return result
 
 
 func debug_serve_toward(target_position: Vector2) -> void:
@@ -444,7 +451,6 @@ func _advance_live_ball(
 			current = _wrap_route_ball_from_bottom(current)
 			_set_owner_value("ball_pos", current)
 			_set_owner_value("ball_vel", velocity)
-			_reset_owner_ball_interpolation()
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	_set_owner_value("ball_pos", current)
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
