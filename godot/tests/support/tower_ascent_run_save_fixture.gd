@@ -38,7 +38,11 @@ func build(root: String) -> Dictionary:
 	_place_gate(ending, 9)
 	_expect(bool(ending.begin_floor_nine_resolution("s1:ending").get("accepted", false)), "production ending")
 	ending.call("_dismiss_fake_ending_teaser")
-	_export(ending, "RUN_SETTLEMENT")
+	# S11: legacy codec fixture only; production export must reject this phase.
+	_expect(ending.export_persistable_snapshot().is_empty(), "settlement is not a save boundary")
+	var legacy: Dictionary = ending.export_snapshot()
+	legacy.stable_boundary = true
+	snapshots["RUN_SETTLEMENT"] = legacy
 	ending.call("_reset_runtime_state")
 	return snapshots
 
@@ -71,8 +75,10 @@ func late_snapshot(ember_pairs_per_node: int = 4) -> Dictionary:
 	var terminal_floor := int(terminal_node.get("floor", 1))
 	var result: Dictionary = flow.begin_run_settlement("defeat", terminal_floor, "s1:late:settlement")
 	_expect(bool(result.get("accepted", false)), "late production settlement")
-	var snapshot: Dictionary = flow.export_persistable_snapshot()
-	_expect(not snapshot.is_empty(), "late production export")
+	# Preserve S1's large legacy payload/codec workload, not resume eligibility.
+	_expect(flow.export_persistable_snapshot().is_empty(), "late settlement cannot autosave")
+	var snapshot: Dictionary = flow.export_snapshot()
+	snapshot.stable_boundary = true
 	flow.call("_reset_runtime_state")
 	return snapshot
 

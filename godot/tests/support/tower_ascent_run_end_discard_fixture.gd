@@ -94,7 +94,7 @@ func _run() -> void:
 	_service = AsyncFixture.Service.new()
 	_service.name = "TowerRunSaveCoordinator"
 	root.add_child(_service)
-	_expect(_reverse in ["", "no_delete", "defeat_only", "early", "barrier", "permanent", "order", "menu", "new_journey"], "known counterproof")
+	_expect(_reverse in ["", "no_delete", "defeat_only", "barrier", "permanent", "order", "menu", "new_journey"], "known counterproof (S11 supersedes early-delete RED)")
 	if _mode == "write":
 		_manifest.set_value("writer", "pid", OS.get_process_id())
 		for kind: String in Settlement.VALID_RESULT_KINDS:
@@ -105,6 +105,7 @@ func _run() -> void:
 				await _verify_entry_in_flight(kind)
 			await _verify_failure_and_timeout()
 			await _verify_reset_pending()
+			await _verify_source_freed_pending()
 		_expect(_manifest.save(_path("manifest")) == OK, "manifest committed")
 	elif _mode == "read":
 		_expect(_manifest.load(_path("manifest")) == OK, "manifest reloaded")
@@ -135,11 +136,12 @@ func _open(kind: String, label: String) -> Dictionary:
 	if kind == Settlement.RESULT_DEFEAT: owner.values["current_stage"] = 4
 	root.add_child(owner)
 	var registry := Ports.registry(_private)
-	var flow: Object = BrokenFlow.new() if _reverse in ["no_delete", "defeat_only"] else Flow.new()
+	var flow: Object = _make_flow()
 	flow.set("_route_serve_runtime", Ports.RouteServe.new())
 	if flow is BrokenFlow: flow.reverse = _reverse
 	if _reverse == "order": flow.set("_record_store", LateRecords.new())
 	flow.set_record_store_path_for_tests(_path(label + "_records"))
+	if flow.get("record_path") != null: flow.set("record_path", _path(label + "_records"))
 	registry.instances["tower_ascent_flow_owner"] = flow
 	registry.instances["scoreboard_state"] = Ports.DefeatScoreboard.new()
 	# Seed determines only graph layout. End conditions use production resolvers.
@@ -147,6 +149,21 @@ func _open(kind: String, label: String) -> Dictionary:
 		"run_id": "s6-" + label, "map_seed": 771122, "registry": registry,
 		"run_state": {"chance_gems": 0},
 	}), "production begin: " + label)
+	# Persist a real pre-ending map boundary, including a rotation. S11 must
+	# discard this checkpoint, not merely stop saving the final dashboard.
+	flow.debug_launch_at_target(0)
+	flow.update_selective(SaveFixture.Arrival.REFERENCE_FLIGHT_SECONDS * SaveFixture.Arrival.REFERENCE_SERVE_SPEED_PER_SECOND / SaveFixture.Tuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND)
+	flow.update_selective(SaveFixture.Flash.DURATION_SEC)
+	var before_snapshot: Dictionary = flow.export_persistable_snapshot()
+	_expect(not before_snapshot.is_empty(), "pre-ending boundary exists: " + label)
+	var before_store := Store.new()
+	before_store.set_save_path(_path(label))
+	if not before_snapshot.is_empty():
+		for _rotation in range(2):
+			_expect(bool(before_store.save(selection.get_selection(), before_snapshot).ok), "pre-ending boundary durable")
+	var baseline := Store.new()
+	baseline.set_save_path(_path(label + "_before"))
+	if not before_snapshot.is_empty(): _expect(bool(baseline.save(selection.get_selection(), before_snapshot).ok), "separate living-run fixture")
 	var clear_floor := BuildConfig.get_clear_floor()
 	if kind != Settlement.RESULT_DEFEAT:
 		SaveFixture.new().call("_place_gate", flow, clear_floor)
@@ -169,6 +186,18 @@ func _open(kind: String, label: String) -> Dictionary:
 	flow.set("_active_registry", registry)
 	selection.tower_map_seed = flow.get_map_seed()
 	selection.tower_map_seed_available = true
+	if label == "timeout": flow.set("_settlement_discard", ShortWait.new())
+	if _reverse == "barrier":
+		var writer := BarrierlessWriter.new()
+		writer.path = _service.get_save_path()
+		_service.set("_writer", writer)
+	var pre_entry_pending := {}
+	if label.begins_with("entry_pending_"):
+		_service.request_snapshot(before_snapshot, selection.get_selection(), owner)
+		_service.poll()
+		_expect(_service.get_active_count() == 1, "previous checkpoint worker active before settlement")
+		pre_entry_pending = _service.request_snapshot(before_snapshot, selection.get_selection(), owner)
+	var entry_start := Time.get_ticks_usec()
 	if kind == Settlement.RESULT_DEFEAT:
 		_expect(flow.resolve_defeat(registry, owner, Callable(), Callable(self, "_exit")), "production defeat opens settlement")
 	elif kind == Settlement.RESULT_STANDARD_CLEAR:
@@ -178,33 +207,34 @@ func _open(kind: String, label: String) -> Dictionary:
 			flow.call("_dismiss_fake_ending_teaser")
 	else:
 		_expect(bool(flow.begin_floor_twelve_true_ending(label + ":true", Callable(self, "_exit"), owner, registry).accepted), "production true ending opens settlement")
+	# Facades report admission; entry owns the bounded wait before display.
+	while flow.get("_settlement_entry_pending"): await process_frame
 	_expect(flow.get_phase_name() == "RUN_SETTLEMENT", "settlement phase: " + label)
 	_expect(flow.get_settlement_state_snapshot().result_kind == kind, "expected result kind: " + label)
-	return {"owner": owner, "registry": registry, "flow": flow, "label": label}
+	return {"owner": owner, "registry": registry, "flow": flow, "label": label, "before_snapshot": before_snapshot, "entry_usec": Time.get_ticks_usec() - entry_start, "pre_entry_pending": pre_entry_pending}
+
+
+func _make_flow() -> Object:
+	return BrokenFlow.new() if _reverse in ["no_delete", "defeat_only"] else Flow.new()
 
 
 func _write_kind(result_kind: String, label: String = "") -> void:
 	var kind := result_kind if label.is_empty() else label
 	var start_checks := _checks
 	var start_failures := _failures.size()
-	var bundle := _open(result_kind, kind)
+	var bundle := await _open(result_kind, kind)
 	var flow: Object = bundle.flow
 	await _wait_clean()
-	if _reverse == "early":
-		_service.request_delete(flow.get_run_id())
-		await _wait_clean()
 	var opened := _load(kind)
-	_expect(bool(opened.get("found", false)), "unconfirmed settlement remains: " + kind)
-	var snapshot: Dictionary = flow.export_persistable_snapshot()
-	_expect(not snapshot.is_empty(), "RUN_SETTLEMENT remains a stable export")
-	if _reverse == "early":
-		_close(bundle)
-		return
+	_expect(not bool(opened.get("found", false)), "S11 unconfirmed settlement is already discarded: " + kind)
+	_expect(flow.export_persistable_snapshot().is_empty(), "S11 RUN_SETTLEMENT is not a stable export")
+	var snapshot: Dictionary = bundle.before_snapshot
 	var session: Dictionary = root.get_node("GameSelectionState").get_selection()
 	var preserved := Store.new()
 	preserved.set_save_path(_path(kind + "_open"))
-	if bool(opened.get("found", false)):
-		_expect(bool(preserved.save(opened.session, opened.snapshot).ok), "retain exact open worker snapshot for fresh-process resume")
+	var legacy: Dictionary = flow.export_snapshot()
+	legacy.stable_boundary = true
+	_expect(bool(preserved.save(session, legacy).ok), "seed legacy settlement for fresh-process rejection")
 	var records := Records.new()
 	records.set_save_path(_path(kind + "_records"))
 	var record_snapshot := records.get_snapshot()
@@ -226,27 +256,11 @@ func _write_kind(result_kind: String, label: String = "") -> void:
 		_expect(config.save(_permanent_path(kind, name)) == OK, "production permanent path sentinel seeded")
 	var hashes := _permanent_hashes(kind)
 	_manifest.set_value(kind, "hashes", hashes)
-	# The actual settlement save has completed once. Launch a new in-flight
-	# snapshot plus one coalescing slot to prove both are ordered before deletion.
-	_service.delay_msec = 180
-	if _reverse == "barrier":
-		var writer := BarrierlessWriter.new()
-		writer.path = _service.get_save_path()
-		_service.set("_writer", writer)
-	_service.request_snapshot(snapshot, session, bundle.owner)
-	_service.poll()
-	_expect(_service.get_active_count() == 1, "write active at confirmation")
-	var pending: Dictionary = _service.request_snapshot(snapshot, session, bundle.owner)
-	_expect(_service.get_pending_count() == 1, "coalesced snapshot pending at confirmation")
 	var exits_before := _exits
+	var requests_before: int = _service.get_status().accepted_requests
 	_confirm(flow)
-	var requests_after: int = _service.get_status().accepted_requests
 	_confirm(flow)
-	_expect(int(_service.get_status().accepted_requests) == requests_after, "duplicate confirmation admits no second delete")
-	_expect(_exits == exits_before, "confirmation never exits before durable barrier")
-	_expect(flow.get_settlement_state_snapshot().active, "settlement visible while delete pending")
-	_expect(flow.get_settlement_view_model().closing_line == Localization.text(Localization.KEY_DISCARD_PENDING), "dashboard footer shows pending durable discard")
-	_expect(str(pending.completion.get_status().state) == "superseded", "delete invalidates coalesced snapshot")
+	_expect(int(_service.get_status().accepted_requests) == requests_before, "confirmation reuses durable entry deletion")
 	await _wait_clean()
 	await process_frame
 	_expect(_exits == exits_before + 1, "exit exactly once after durable barrier")
@@ -271,17 +285,8 @@ func _read_kind(kind: String) -> void:
 	_expect(_permanent_hashes(kind) == _manifest.get_value(kind, "hashes", {}), "fresh-process permanent data unchanged: " + kind)
 	var entry := Entry.new()
 	entry.inspect_slot(_path(kind + "_open"))
-	_expect(entry.has_save(), "fresh-process unconfirmed slot available: " + kind)
-	if entry.has_save():
-		var owner := Ports.owner()
-		root.add_child(owner)
-		var registry := Ports.registry(_private)
-		var flow := Flow.new()
-		flow.set_record_store_path_for_tests(_path(kind + "_records"))
-		_expect(flow.restore_snapshot(entry.get_snapshot(), Callable(), owner, registry), "production restore unconfirmed settlement: " + kind)
-		_expect(flow.get_phase_name() == "RUN_SETTLEMENT" and flow.get_settlement_state_snapshot().active, "fresh resume opens unread settlement: " + kind)
-		flow.call("_reset_runtime_state")
-		owner.free()
+	_expect(not entry.has_save(), "S11 fresh-process legacy settlement unavailable: " + kind)
+	_expect(not Flow.new().restore_snapshot(_load(kind + "_open").get("snapshot", {})), "S11 legacy settlement restore rejects: " + kind)
 	_expect(_service.set_save_path(_path(kind)), "menu reads confirmed slot")
 	var menu := await _menu()
 	if _reverse == "menu": menu.touch_start_prompt.set_prompt_text(Language.translate("main_menu.continue"))
@@ -294,37 +299,36 @@ func _read_kind(kind: String) -> void:
 
 
 func _verify_entry_in_flight(kind: String) -> void:
-	# This worker is launched by the real settlement-entry autosave, without
-	# first waiting for it or replacing it with a manually submitted snapshot.
+	# Keep a pre-entry write active and another snapshot coalesced. The real
+	# settlement entry supersedes the latter and queues deletion after the worker.
 	_service.delay_msec = 180
 	var label := "entry_pending_" + kind
-	var bundle := _open(kind, label)
+	var bundle := await _open(kind, label)
 	_service.poll()
-	_expect(_service.get_active_count() == 1, "production settlement entry worker in flight: " + kind)
-	var pending: Dictionary = _service.request_snapshot(bundle.flow.export_persistable_snapshot(), root.get_node("GameSelectionState").get_selection(), bundle.owner)
+	_expect(_service.get_active_count() == 1, "pre-entry worker finishes before serial entry deletion: " + kind)
+	_expect(str(bundle.pre_entry_pending.completion.get_status().state) == "superseded", "entry deletion supersedes coalesced previous checkpoint: " + kind)
+	var pending: Dictionary = _service.request_snapshot(bundle.before_snapshot, root.get_node("GameSelectionState").get_selection(), bundle.owner)
 	var exits_before := _exits
 	_confirm(bundle.flow)
 	_expect(_exits == exits_before, "entry worker finishes before run exit: " + kind)
-	_expect(str(pending.completion.get_status().state) == "superseded", "entry worker pending slot invalidated: " + kind)
+	_expect(not bool(pending.accepted) and pending.reason == "delete_in_progress", "entry deletion refuses late snapshots: " + kind)
+	_expect(bundle.flow.get_settlement_state_snapshot().active, "dashboard opens after bounded entry wait: " + kind)
+	_expect(bundle.flow.get_settlement_view_model().closing_line == Localization.text(Localization.KEY_DISCARD_PENDING), "dashboard displays pending delete: " + kind)
 	await _wait_clean()
 	await process_frame
 	_expect(_exits == exits_before + 1 and not bool(_load(label).found), "entry worker followed by durable discard: " + kind)
 	_service.delay_msec = 0
 	_close(bundle)
-	print("S6_ENTRY_WORKER kind=%s actual_entry_autosave=true discarded=true" % kind)
+	print("S6_ENTRY_WORKER kind=%s actual_entry_delete=true discarded=true confirmation_waited=true" % kind)
 
 
 func _verify_failure_and_timeout() -> void:
 	for label in ["failure", "timeout"]:
-		var bundle := _open(Settlement.RESULT_DEFEAT, label)
-		await _wait_clean()
-		var flow: Object = bundle.flow
 		if label == "failure": _service.fail_next = true
-		else:
-			flow.set("_settlement_discard", ShortWait.new())
-			_service.delay_msec = 180
+		else: _service.delay_msec = 180
+		var bundle := await _open(Settlement.RESULT_DEFEAT, label)
+		var flow: Object = bundle.flow
 		var exits_before := _exits
-		_confirm(flow)
 		var deadline := Time.get_ticks_msec() + 10000
 		while not flow.get("_settlement_discard").failed and Time.get_ticks_msec() < deadline: await process_frame
 		_expect(_exits == exits_before and flow.get_settlement_state_snapshot().active, label + " keeps settlement visible")
@@ -332,7 +336,7 @@ func _verify_failure_and_timeout() -> void:
 		_expect(flow.get_settlement_view_model().prompt == Localization.text(Localization.KEY_DISCARD_FAILED), label + " shows failure rather than success")
 		_expect(flow.get_settlement_view_model().closing_line == Localization.text(Localization.KEY_DISCARD_FAILED), label + " dashboard footer replaces closing copy with retry failure")
 		if label == "failure":
-			_expect(bool(_load(label).found), "failed barrier leaves unread settlement recoverable")
+			_expect(bool(_load(label).found), "failed barrier has not falsely deleted previous checkpoint")
 			_expect(not bool(_service.request_snapshot(flow.export_persistable_snapshot(), root.get_node("GameSelectionState").get_selection(), bundle.owner).accepted), "failed pending deletion blocks late saves")
 		else:
 			await _wait_clean()
@@ -346,7 +350,8 @@ func _verify_failure_and_timeout() -> void:
 
 
 func _verify_new_journey() -> void:
-	var source := _load(Settlement.RESULT_DEFEAT + "_open")
+	var source := _load(Settlement.RESULT_DEFEAT + "_before")
+	_expect(bool(source.get("found", false)), "living run fixture exists for new journey seal")
 	if not bool(source.get("found", false)): return
 	var store := Store.new()
 	store.set_save_path(_path("new_journey"))
@@ -370,11 +375,10 @@ func _verify_new_journey() -> void:
 
 
 func _verify_reset_pending() -> void:
-	var bundle := _open(Settlement.RESULT_DEFEAT, "reset_pending")
-	await _wait_clean()
+	_service.delay_msec = 800
+	var bundle := await _open(Settlement.RESULT_DEFEAT, "reset_pending")
 	var flow: Object = bundle.flow
 	var exits_before := _exits
-	_service.delay_msec = 180
 	_confirm(flow)
 	flow.call("_reset_runtime_state")
 	_expect(flow.begin_vertical_slice(bundle.owner, Callable(self, "_exit"), {
@@ -387,6 +391,28 @@ func _verify_reset_pending() -> void:
 	_service.delay_msec = 0
 	_close(bundle)
 	print("S6_RESET_PENDING old_completion_cannot_finish_new_run=true")
+
+
+func _verify_source_freed_pending() -> void:
+	for confirm_pending: bool in [false, true]:
+		_service.delay_msec = 800
+		var label := "source_freed_pending_%s" % confirm_pending
+		var bundle := await _open(Settlement.RESULT_DEFEAT, label)
+		var flow: Object = bundle.flow
+		var exits_before := _exits
+		if confirm_pending: _confirm(flow)
+		# Battle teardown drops registry references and frees the scene. It does
+		# not promise to reset every RefCounted Flow before an entry receipt returns.
+		current_scene = null
+		bundle.registry.instances.clear()
+		bundle.owner.free()
+		await _wait_clean()
+		await process_frame
+		_expect(_exits == exits_before, "freed source cannot dispatch settlement exit")
+		_expect(flow.get("_settlement_discard").reason == "source_scene_left", "entry waiter retires when source is freed")
+		_expect(not bool(_load(label).found), "authorized discard survives source retirement")
+		_service.delay_msec = 0
+		print("S6_SOURCE_FREED_PENDING confirm_pending=%s source_retired=true exit_calls=0 discarded=true" % confirm_pending)
 
 
 func _menu() -> Node:

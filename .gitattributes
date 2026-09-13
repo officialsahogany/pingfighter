@@ -57,6 +57,10 @@ docs/qa_evidence/feedback18_campfire_finish/**/*.mp4 filter=lfs diff=lfs merge=l
 docs/qa_evidence/feedback18_taiji_illust_restyle/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback20_campfire_ignition/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/autosave_s6_20260911/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/autosave_s11_20260914/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/autosave_s11_20260914/*.json text eol=lf
+docs/qa_evidence/autosave_s11_20260914/*.txt text eol=lf
+docs/qa_evidence/autosave_s11_20260914/*.md text eol=lf
 docs/qa_evidence/mugong_card_hover_swap_20260912/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/sanjeok_*/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/sanjeok_*/**/*.gif filter=lfs diff=lfs merge=lfs -text

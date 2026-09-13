@@ -1,0 +1,17 @@
+{
+  "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd": "cd2b72e4dcecdfc33e15be16d43df9f9228a437e21080556e5cd52073fd657b1",
+  "godot/scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd": "bbab577bd20334d812a449b1632a2d38863118fe5dc6681dfb5fb3430ae45e46",
+  "godot/scripts/tower_ascent/tower_ascent_resume_entry.gd": "70d5cffc35d0c138d8a96c3ff057e1820da3b16b509e2e0a33b508b94f7ca755",
+  "godot/scripts/tower_ascent/tower_ascent_run_end_discard.gd": "e6472c2b88ffe392105f316ec79e220a8899194e3dbf45c7b8b56de1e51e22c0",
+  "godot/scripts/tower_ascent/tower_ascent_run_save_codec.gd": "74718c45eb842a902479541f70b87cac7bdd9ecc59016b2630a2021a904b04d2",
+  "godot/scripts/ui/main_menu_scene.gd": "50cafbc4f8ec3e881a59c494ea4843adacaa82427105bc2c17b73771192dbf59",
+  "godot/tests/support/tower_ascent_resume_entry_fixture.gd": "fb75f495274a45c0bef68e9d1b0def9bc45dbeea2bb3c1e2c801217e9425d943",
+  "godot/tests/support/tower_ascent_run_end_discard_fixture.gd": "d9ff370ac40ddcf4c98a3ad0fedb9624dfec50953afe412cd5ad9a8d2b024ab1",
+  "godot/tests/support/tower_ascent_run_end_discard_visual_fixture.gd": "aaeaad05b57b85d2d487aed743b9845c21bb06a9f4888055865bc910968124a0",
+  "godot/tests/support/tower_ascent_run_save_fixture.gd": "63a5693e1973524e66a3cd82c17c105f304afcde49be8050bc6656abc72a140d",
+  "godot/tests/tower_ascent_restore_validator_smoke.gd": "46c76319f57144f5c4d20a5a065d28a3f45b84e817ab9cfd8d5ebd9f410ba171",
+  "godot/tests/tower_ascent_run_save_fanout_smoke.gd": "24917a1ab6e1531d2ad172435ae367508ca00aa5d2e5a1c7b1a8a4968670caa3",
+  "godot/tests/tower_ascent_run_save_store_smoke.gd": "cd2c41e7fd6ca506c0726db36f78ce67ba044587b0802e260656242472287063",
+  "godot/tests/support/tower_ascent_settlement_no_resume_fixture.gd": "e5a8009a73ee042a880dae14b368545928c62e5d6a3bdee7392e7182dfcacc5d",
+  "godot/tests/tower_ascent_settlement_no_resume_smoke.gd": "65c4b1f311505af458b43680f6773b06803c39df5da2f7e87bb071be5d07a6da"
+}

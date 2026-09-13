@@ -160,6 +160,7 @@ $focusedSmoke = @(
     "res://tests/tower_route_resume_geometry_smoke.gd",
     "res://tests/tower_route_resume_checkpoint_smoke.gd",
     "res://tests/tower_ascent_run_end_discard_smoke.gd",
+    "res://tests/tower_ascent_settlement_no_resume_smoke.gd",
     "res://tests/tower_ascent_resume_entry_polish_smoke.gd",
     "res://tests/tower_combat_checkpoint_smoke.gd",
     "res://tests/tower_combat_checkpoint_degrade_smoke.gd",

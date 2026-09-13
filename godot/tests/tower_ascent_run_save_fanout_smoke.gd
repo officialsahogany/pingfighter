@@ -52,6 +52,10 @@ func _run() -> void:
 	_expect(only.is_empty() or suites.has(only), "selected suite exists")
 	for suite: String in suites:
 		if only.is_empty() or only == suite: (suites[suite] as Callable).call()
+	# S11 entry coroutines resume on process_frame after this synchronous fanout
+	# driver has polled its workers; release them before leak-checked tree exit.
+	await process_frame
+	await process_frame
 	_expect(not _points.is_empty(), "at least one production point executed")
 	_expect(_live_signature() == _live_before, "real user primary backup and tombstone unchanged")
 	Flags.debug_clear_vertical_slice_override()
@@ -175,6 +179,21 @@ func _perform(label: String, bundle: Dictionary, action: Callable, requests: int
 
 func _noop(label: String, bundle: Dictionary, action: Callable, exports: int = 0) -> Variant:
 	return _perform(label, bundle, action, 0, exports)
+
+
+func _discard_action(label: String, bundle: Dictionary, action: Callable) -> void:
+	_wait()
+	var flow: Object = bundle.flow
+	var before: int = _service.get_status().accepted_requests
+	flow.snapshot_exports = 0
+	action.call()
+	_expect(flow.snapshot_exports == 0, label + " emits no snapshot")
+	_expect(int(_service.get_status().accepted_requests) == before + 1, label + " admits one delete")
+	_expect(flow.export_persistable_snapshot().is_empty(), label + " cannot persist settlement")
+	_wait()
+	_expect(not bool(_read().get("found", false)), label + " tombstone hides previous boundary")
+	_points.append(label)
+	print("S3_POINT %s snapshots=0 delete_requests=1 ended_run=true" % label)
 
 
 func _wait() -> void:
@@ -512,7 +531,7 @@ func _verify_endings() -> void:
 	var flow: Object = bundle.flow
 	SaveFixture.new().call("_place_gate", flow, 9)
 	_perform("ending_teaser_open", bundle, Callable(flow, "begin_floor_nine_resolution").bind("s3:ending", Callable(), bundle.owner, bundle.registry))
-	_perform("ending_teaser_confirm_settlement", bundle, Callable(flow, "_dismiss_fake_ending_teaser"))
+	_discard_action("ending_teaser_confirm_settlement", bundle, Callable(flow, "_dismiss_fake_ending_teaser"))
 	_noop("settlement_reopen", bundle, Callable(flow, "begin_run_settlement").bind(
 		"standard_clear", 9, str(flow.get_settlement_state_snapshot().get("resolution_id", "")), Callable(), bundle.owner, bundle.registry))
 	_close(bundle)
@@ -546,7 +565,7 @@ func _verify_endings() -> void:
 		else:
 			_perform("gauntlet_followup_victory", bundle, victory)
 			_noop("gauntlet_followup_confirm", bundle, Callable(flow, "_confirm_gauntlet_transition"))
-	_perform("true_ending_settlement", bundle, Callable(flow, "begin_floor_twelve_true_ending").bind("s3:true-ending", Callable(), bundle.owner, bundle.registry))
+	_discard_action("true_ending_settlement", bundle, Callable(flow, "begin_floor_twelve_true_ending").bind("s3:true-ending", Callable(), bundle.owner, bundle.registry))
 	_noop("true_ending_duplicate", bundle, Callable(flow, "begin_floor_twelve_true_ending").bind("s3:true-ending", Callable(), bundle.owner, bundle.registry))
 	_close(bundle)
 
@@ -630,10 +649,16 @@ func _verify_ending_choices() -> void:
 		SaveFixture.new().call("_place_gate", flow, 9)
 		_bind(bundle, false)
 		_perform("ending_choice_open", bundle, Callable(flow, "begin_floor_nine_resolution").bind("s3:choice:" + choice, Callable(), bundle.owner, bundle.registry))
-		_perform("ending_choose_" + choice, bundle, Callable(flow, "choose_ending_route").bind(choice))
+		if choice == "descend":
+			_discard_action("ending_choose_descend", bundle, Callable(flow, "choose_ending_route").bind(choice))
+		else:
+			_perform("ending_choose_continue", bundle, Callable(flow, "choose_ending_route").bind(choice))
 		_noop("ending_choice_duplicate", bundle, Callable(flow, "choose_ending_route").bind(choice))
 		var chosen: Dictionary = _read().get("snapshot", {})
-		_expect(flow.restore_snapshot(chosen, Callable(), bundle.owner, bundle.registry), "chosen ending restores including cross-phase bridge")
+		if choice == "descend":
+			_expect(chosen.is_empty(), "descend ends run instead of restoring settlement")
+		else:
+			_expect(flow.restore_snapshot(chosen, Callable(), bundle.owner, bundle.registry), "chosen continuation restores including cross-phase bridge")
 		if choice == "continue":
 			const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
 			var session: Dictionary = root.get_node("GameSelectionState").get_selection()
@@ -700,7 +725,11 @@ func _verify_event_combat() -> void:
 	bundle.registry.instances["scoreboard_state"] = Fixture.DefeatScoreboard.new()
 	var continue_screen := Fixture.ContinueScreen.new()
 	bundle.registry.instances["defeat_chance_gems_continue_screen"] = continue_screen
-	_perform("event_resolve_defeat", bundle, Callable(flow, "resolve_defeat").bind(bundle.registry, bundle.owner, Callable(self, "_finish_encounter"), Callable()))
+	var resolve_defeat := Callable(flow, "resolve_defeat").bind(bundle.registry, bundle.owner, Callable(self, "_finish_encounter"), Callable())
+	if Flags.is_ember_rules_enabled():
+		_discard_action("event_resolve_defeat", bundle, resolve_defeat)
+	else:
+		_perform("event_resolve_defeat", bundle, resolve_defeat)
 	_noop("event_resolve_defeat_duplicate", bundle, Callable(flow, "resolve_defeat").bind(bundle.registry, bundle.owner, Callable(self, "_finish_encounter"), Callable()))
 	if not Flags.is_ember_rules_enabled():
 		var gems_before: int = flow.get("_run_state").get_chance_gems()

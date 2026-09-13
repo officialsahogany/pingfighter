@@ -2,10 +2,12 @@ extends RefCounted
 
 const Coordinator := preload("res://scripts/tower_ascent/tower_ascent_run_save_coordinator.gd")
 const Localization := preload("res://scripts/tower_ascent/tower_ascent_settlement_localization.gd")
+const ENTRY_BUDGET_MSEC := 300
 
 var busy := false
 var failed := false
 var reason := ""
+var _durable_run_id := ""
 var _receipt: RefCounted
 var _run_id := ""
 
@@ -16,8 +18,27 @@ func prompt_key() -> String:
 	return ""
 
 
+func wait_for_entry(source: Node, started_msec: int) -> void:
+	if not busy or not is_instance_valid(source) or not source.is_inside_tree(): return
+	var tree := source.get_tree()
+	while busy and is_instance_valid(source) and source.is_inside_tree() and tree.current_scene == source:
+		var elapsed := Time.get_ticks_msec() - started_msec
+		if elapsed >= ENTRY_BUDGET_MSEC:
+			print("TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=%d elapsed_msec=%d" % [ENTRY_BUDGET_MSEC, elapsed])
+			return # Entry opens; the original receipt waiter continues for confirm.
+		await tree.process_frame
+
+
 func discard(source: Node, run_id: String) -> bool:
-	if busy: return false
+	# Entry and confirmation share one receipt. Confirmation joins the entry
+	# request, including its failure result, instead of requiring a second press.
+	if busy:
+		if not is_instance_valid(source) or not source.is_inside_tree(): return false
+		var wait_tree := source.get_tree()
+		while busy and is_instance_valid(source) and source.is_inside_tree():
+			await wait_tree.process_frame
+		return _durable_run_id == run_id
+	if _durable_run_id == run_id: return true
 	# Match the autosave trigger's ownership boundary. Detached model/preview
 	# Flows cannot touch the player's slot; a live battle must have its writer.
 	if not is_instance_valid(source) or not source.is_inside_tree(): return true
@@ -45,6 +66,7 @@ func discard(source: Node, run_id: String) -> bool:
 			busy = false
 			failed = false
 			reason = "deleted"
+			_durable_run_id = run_id
 			_receipt = null
 			_run_id = ""
 			print("TOWER_RUN_END_DISCARD durable=true run_id=%s" % run_id)

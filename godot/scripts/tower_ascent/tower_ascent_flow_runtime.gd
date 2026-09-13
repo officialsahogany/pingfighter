@@ -313,6 +313,7 @@ func get_phase() -> int:
 
 
 func handle_input(event: InputEvent) -> bool:
+	if _settlement_entry_pending: return true
 	if _map_overlay_active:
 		if _new_run_map_intro_active:
 			# Before visibility, even a click is inert. During the title only its
@@ -384,6 +385,7 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func update_selective(delta: float, owner: Object = null) -> void:
+	if _settlement_entry_pending: return
 	if (not _active or _phase != PHASE_MAP_TRANSITION) and _floor_ember_charge.granted:
 		_floor_ember_charge.clear()
 	# 피드백2 5항: 구름 상시 드리프트용 단조증가 앰비언트 클록. 걷힘 타이머와
@@ -486,6 +488,7 @@ func get_run_intro_title_visual_model() -> Dictionary:
 
 
 func draw(canvas: CanvasItem) -> void:
+	if _settlement_entry_pending: return
 	if _renderer != null and _renderer.has_method("draw"):
 		_renderer.draw(canvas, self)
 
@@ -504,6 +507,7 @@ func draw_fullscreen_surface(
 	fallback_rect: Rect2 = Rect2(),
 	walker_model: Dictionary = {}
 ) -> void:
+	if _settlement_entry_pending: return
 	if _renderer != null and _renderer.has_method("draw_fullscreen_surface"):
 		_renderer.draw_fullscreen_surface(canvas, self, fallback_rect, walker_model)
 

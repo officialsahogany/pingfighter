@@ -1,0 +1,86 @@
+{
+  "changed_paths.txt": {
+    "bytes": 2603,
+    "sha256": "82cbb41b985da61fbe6b2847bb44bd22f4ac175378cdc910cd8a6ccce7842bb3"
+  },
+  "ember_0_defeat_restart_menu.png": {
+    "bytes": 2200339,
+    "sha256": "6ebc2b962148c41cd15dab9c3fe74f843a2da43ae3c8cbb0ead180eada8681f4"
+  },
+  "ember_0_defeat_settlement.png": {
+    "bytes": 751574,
+    "sha256": "0ae550d6a9306c87d0b7bce37956e70d1b368679219ef0dbcdfb8164f3f7cf29"
+  },
+  "ember_0_standard_clear_restart_menu.png": {
+    "bytes": 2201554,
+    "sha256": "87d481833356e043a8c542806508479cc605f9bc2d1239609719a535de56532c"
+  },
+  "ember_0_standard_clear_settlement.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "ember_0_standard_descend_restart_menu.png": {
+    "bytes": 2200889,
+    "sha256": "f5cbdce174e5139ffa77edf063dda9c03756a9c0c0066c4494cb4156822634a5"
+  },
+  "ember_0_standard_descend_settlement.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "ember_0_true_ending_restart_menu.png": {
+    "bytes": 2201786,
+    "sha256": "78d06d0b70144b09c6808290bc7f4b97dcd17c14290974e772c8b02ddba5fe53"
+  },
+  "ember_0_true_ending_settlement.png": {
+    "bytes": 761290,
+    "sha256": "fde2795431742cb1927e3b8c500f17c15a441b1e969f6fbd2765cb9c226ffe37"
+  },
+  "ember_1_defeat_restart_menu.png": {
+    "bytes": 2201035,
+    "sha256": "df56a64c6217d47d4b1feb5371498498d122e9e0f300b7c91171f1fb94446b8f"
+  },
+  "ember_1_defeat_settlement.png": {
+    "bytes": 751574,
+    "sha256": "0ae550d6a9306c87d0b7bce37956e70d1b368679219ef0dbcdfb8164f3f7cf29"
+  },
+  "ember_1_standard_clear_restart_menu.png": {
+    "bytes": 2201467,
+    "sha256": "7d5a67fde86aa7ab8b40a01bf3e415fa8ba55e0de0ae7b45c5fc955b28ef8bdd"
+  },
+  "ember_1_standard_clear_settlement.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "ember_1_standard_descend_restart_menu.png": {
+    "bytes": 2200739,
+    "sha256": "3723822ff5b0d083a0b24c51f7bb6335cee3eeceb5c946a389e98b4b941757c5"
+  },
+  "ember_1_standard_descend_settlement.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "ember_1_true_ending_restart_menu.png": {
+    "bytes": 2201904,
+    "sha256": "bfa86f390b13fa940972de53083a1337391c48f5b5f2499c5374d97d44e9190b"
+  },
+  "ember_1_true_ending_settlement.png": {
+    "bytes": 761290,
+    "sha256": "fde2795431742cb1927e3b8c500f17c15a441b1e969f6fbd2765cb9c226ffe37"
+  },
+  "results.json": {
+    "bytes": 116522,
+    "sha256": "56082c28ab08c5ef0f846320139e5ff1c89db485f0ab8e2ee2bb457d85c6bdee"
+  },
+  "source_sha256.json": {
+    "bytes": 1945,
+    "sha256": "5758728b365d23f7bf84d53ac33b4b42d7b9a82a7341beb2add0d8147fa4512d"
+  },
+  "terminal_evidence.md": {
+    "bytes": 76172,
+    "sha256": "ad509c418cb4c1c1a5a51a26c509b837fd029a6fdcb7daae57bf2e2b58b1c374"
+  },
+  "validation_logs.zip": {
+    "bytes": 257535,
+    "sha256": "f16061bf5fbeb48bdecf63ae6f656fede477f3f72c85a9355394fc52b154081b"
+  }
+}

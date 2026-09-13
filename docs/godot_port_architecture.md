@@ -6181,11 +6181,19 @@ trigger/worker timings are diagnostics (`performance_accepted=false`).
 
 ### Tower run-end save discard (S6, 2026-09-11)
 
-`tower_ascent_flow_ending_progress._confirm_run_settlement` requests discard
-before confirming the settlement state or dispatching its finish callback.
-Settlement entry still records permanent gains and autosaves the unread report.
+S11 (2026-09-14) supersedes the S6 confirmation-only policy:
+`tower_ascent_flow_ending_progress.begin_run_settlement` requests discard after
+the permanent records are ready. R1 waits with `await process_frame` for durable
+discard within a 300ms budget measured from entry (including hidden renderer
+preparation), then displays the dashboard. The synchronous defeat/ending/restore facades
+report admission through `_request_run_settlement`; `begin_run_settlement`
+itself returns after the bounded wait. Pending entry holds the modal lease and
+blocks input, selective updates and drawing. A slow receipt logs
+`TOWER_SETTLEMENT_DISCARD_SLOW`, opens the dashboard and keeps confirmation
+waiting on that same receipt or retrying its failure before exit.
 `_finish_vertical_slice` also dispatches combat and degenerate map arrivals, so
-it has no discard authority. Existing snapshot boundaries are unchanged.
+it has no discard authority. `RUN_SETTLEMENT` is excluded from persistable export
+and Flow restore; the other stable boundaries remain unchanged.
 
 `tower_ascent_run_end_discard` owns the per-Flow receipt and bounded asynchronous
 wait. The current battle scene uses S4's serial `request_delete`: it supersedes
@@ -6198,11 +6206,19 @@ Only durable deletion permits exit. Failure/timeout keeps settlement active,
 shows localized retry text and accepts another confirmation against the same
 receipt. Reset replaces the waiter identity, preventing an old coroutine from
 finishing a new run. The existing resume reader checks the tombstone on disk;
-no second settlement marker or automatic resume-time deletion is introduced.
-Before durable confirmation a restart may still reopen the unread settlement.
+`tower_ascent_resume_entry.inspect_slot` hides legacy settlement payloads as
+`run_ended`, and `main_menu_scene` requests their serial deletion on entry.
+The codec still decodes legacy files to identify the ended run; decoding does
+not authorize resume. No new disk format or synchronous storage path is added.
+A kill after a budget-exceeded entry can still expose the preceding boundary;
+the slow-worker kill case explicitly proves this exception. Normal entry-return
+kill and fresh-process menu evidence are recorded in
+`docs/tower_run_autosave_s11_r1_implementation_report.md`.
 The fresh writer/reader smoke and Vulkan capture wrappers are
 `tower_ascent_run_end_discard_smoke.gd` and
 `run_tower_ascent_run_end_discard_visual_qa.ps1`.
+S11 adds `tower_ascent_settlement_no_resume_smoke.gd` with actual owned-process
+kill and fresh-menu readers; `S11_VISUAL=1` selects its Vulkan capture lane.
 
 ## Batch F rev6 pre-frame boot barrier
 

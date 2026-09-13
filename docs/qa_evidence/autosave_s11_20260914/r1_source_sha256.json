@@ -1,0 +1,12 @@
+{
+  "base": "8296e87bd9973f97e45e159b577756199685c875",
+  "sources": {
+    "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd": "0ddc7ba6f12bf6a41ff92fbdf4dfdc5548cd8f6a2f257818f7d15b4cf62a3e80",
+    "godot/scripts/tower_ascent/tower_ascent_flow_runtime.gd": "eb0ca46ff9306bc1eb45161692b22bb807fd5b3469adf1527341a420bf001f4f",
+    "godot/scripts/tower_ascent/tower_ascent_run_end_discard.gd": "3fb47fe0b7f822864f1cf868af3cde9d9bb1660698f1624523310f6cd1326f3e",
+    "godot/tests/support/tower_ascent_run_end_discard_fixture.gd": "ac0f6d7db4485819aba9ee5084e09d2fa225b02ad24cf378afd3dec6e7638bc2",
+    "godot/tests/support/tower_ascent_run_end_discard_visual_fixture.gd": "a4b7771db88ee98b4cff9ce345c8ffbaa0ddc2bb0921cdde8805605a81d1a03f",
+    "godot/tests/support/tower_ascent_settlement_no_resume_fixture.gd": "64c31e0279dead094bf8615b66a7ece96f778ec5810ade3835b0cf29bd81507c",
+    "godot/tests/tower_ascent_settlement_no_resume_smoke.gd": "b91c8a2888c28d7886ed81c75c40dd23783e07eec754e1ce952c616378e95ffa"
+  }
+}

@@ -16,6 +16,7 @@ var _checks := 0
 var _exits := 0
 var _paths: Array[String] = []
 var _fixtures: Dictionary = {}
+var _legacy_settlement: Dictionary = {}
 
 class Owner:
 	extends RefCounted
@@ -174,7 +175,9 @@ func _build_fixtures() -> void:
 	_expect(bool(ending.begin_floor_nine_resolution("s0a:first").get("accepted", false)), "terminal first clear commits")
 	_save_fixture(ending)
 	ending.call("_dismiss_fake_ending_teaser")
-	_save_fixture(ending)
+	_expect(ending.export_persistable_snapshot().is_empty(), "S11 settlement export is empty")
+	_legacy_settlement = ending.export_snapshot()
+	_legacy_settlement.stable_boundary = true
 	ending.call("_reset_runtime_state")
 	var choice := _fresh(9)
 	var store := RecordStore.new()
@@ -201,7 +204,7 @@ func _build_fixtures() -> void:
 	_expect(combat.get_phase_name() == "COMBAT", "actual event dispatch reaches COMBAT")
 	_save_fixture(combat)
 	combat.call("_reset_runtime_state")
-	_expect(_fixtures.size() == 7, "all seven stable phases have production fixtures")
+	_expect(_fixtures.size() == 6, "six stable phases excluding settlement have production fixtures")
 
 func _event_flow(missing: bool = false) -> Object:
 	var flow: Object = MissingEncounterFlow.new() if missing else Flow.new()
@@ -244,21 +247,19 @@ func _verify_phases() -> void:
 	_expect(not Flow.new().restore_snapshot(plain), "ordinary COMBAT rejects")
 
 func _verify_targets() -> void:
-	var data: Dictionary = _fixtures.get(Flow.PHASE_RUN_SETTLEMENT, {})
+	var data: Dictionary = _legacy_settlement
 	_expect(not data.is_empty() and data.route_target_ids.is_empty(), "terminal production settlement has zero targets")
 	var restored := Flow.new()
 	var owner := Owner.new()
 	var registry := Registry.new()
-	_expect(restored.restore_snapshot(data, Callable(self, "_exit_run"), owner, registry), "terminal settlement restores")
-	_expect(restored.is_active() and restored.blocks_battle_physics(), "restored settlement physically opens")
-	_expect(not restored.get_settlement_view_model().is_empty(), "settlement view model exists")
-	_expect(restored.get_route_aim_targets().is_empty(), "empty route cache is safe")
+	_expect(not restored.restore_snapshot(data, Callable(self, "_exit_run"), owner, registry), "S11 terminal settlement restore rejects")
+	_expect(not restored.is_active(), "rejected settlement does not open")
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_SPACE
-	_expect(restored.handle_input(key), "settlement consumes real confirmation input")
-	_expect(_exits == 1 and not restored.is_active(), "restored settlement exits exactly once")
-	print("S0A_SETTLEMENT targets=0 opened=%d exit_calls=%d pauses=%d resumes=%d" % [int(not restored.get_settlement_view_model().is_empty()), _exits, registry.perks.pauses, registry.perks.resumes])
+	_expect(not restored.handle_input(key), "rejected settlement consumes no confirmation")
+	_expect(_exits == 0 and not restored.is_active(), "rejected settlement invokes no exit callback")
+	print("S0A_SETTLEMENT rejected=true exit_calls=%d" % _exits)
 	for phase in [Flow.PHASE_NODE_MODAL, Flow.PHASE_MAP_TRANSITION, Flow.PHASE_COMBAT]:
 		for count in [0, 3]:
 			var invalid: Dictionary = _fixtures.get(phase, {}).duplicate(true)

@@ -1,0 +1,355 @@
+{
+  "wrappers": [
+    {
+      "test": "tower_ascent_run_end_discard",
+      "ember": "0",
+      "lane": "r1_compat_s6",
+      "exit": 0,
+      "log": "r1_compat_0_s6.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=317",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=317",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=313",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=316",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=313",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=316",
+        "S6_CHECKS mode=write assertions=257 failures=[] ember=0 reverse=",
+        "S6_CHILD_EXIT mode=write pid=39056 exit=0 log=C:/Users/woduq/AppData/Local/tower_s6_41352_1566248/project/s6_write_41352.log",
+        "S6_CHECKS mode=read assertions=49 failures=[] ember=0 reverse=",
+        "S6_CHILD_EXIT mode=read pid=51224 exit=0 log=C:/Users/woduq/AppData/Local/tower_s6_41352_1566248/project/s6_read_41352.log",
+        "S6_SUPERVISOR assertions=9 failures=[] ember=0",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_run_save_fanout",
+      "ember": "0",
+      "lane": "r1_compat_endings",
+      "exit": 0,
+      "log": "r1_compat_0_endings.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S3_CHECKS assertions=138 failures=[] points=[\"ending_teaser_open\", \"ending_teaser_confirm_settlement\", \"settlement_reopen\", \"gauntlet_start_combat_boundary\", \"gauntlet_victory\", \"gauntlet_victory_duplicate\", \"gauntlet_confirm_combat\", \"gauntlet_followup_victory\", \"gauntlet_followup_confirm\", \"gauntlet_followup_victory\", \"gauntlet_followup_confirm\", \"gauntlet_terminal_reward_boundary\", \"true_ending_settlement\", \"true_ending_duplicate\"] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_36112_7063484 performance_accepted=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_run_save_fanout",
+      "ember": "0",
+      "lane": "r1_compat_ending_choices",
+      "exit": 0,
+      "log": "r1_compat_0_ending_choices.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S3_CHECKS assertions=90 failures=[] points=[\"ending_choice_open\", \"ending_choose_descend\", \"ending_choice_duplicate\", \"ending_choice_open\", \"ending_choose_continue\", \"ending_choice_duplicate\"] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_38248_12216931 performance_accepted=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_run_end_discard",
+      "ember": "1",
+      "lane": "r1_compat_s6",
+      "exit": 0,
+      "log": "r1_compat_1_s6.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=314",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=311",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=311",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=320",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=319",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=315",
+        "S6_CHECKS mode=write assertions=257 failures=[] ember=1 reverse=",
+        "S6_CHILD_EXIT mode=write pid=14592 exit=0 log=C:/Users/woduq/AppData/Local/tower_s6_51028_1856366/project/s6_write_51028.log",
+        "S6_CHECKS mode=read assertions=49 failures=[] ember=1 reverse=",
+        "S6_CHILD_EXIT mode=read pid=34204 exit=0 log=C:/Users/woduq/AppData/Local/tower_s6_51028_1856366/project/s6_read_51028.log",
+        "S6_SUPERVISOR assertions=9 failures=[] ember=1",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_run_save_fanout",
+      "ember": "1",
+      "lane": "r1_compat_endings",
+      "exit": 0,
+      "log": "r1_compat_1_endings.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S3_CHECKS assertions=138 failures=[] points=[\"ending_teaser_open\", \"ending_teaser_confirm_settlement\", \"settlement_reopen\", \"gauntlet_start_combat_boundary\", \"gauntlet_victory\", \"gauntlet_victory_duplicate\", \"gauntlet_confirm_combat\", \"gauntlet_followup_victory\", \"gauntlet_followup_confirm\", \"gauntlet_followup_victory\", \"gauntlet_followup_confirm\", \"gauntlet_terminal_reward_boundary\", \"true_ending_settlement\", \"true_ending_duplicate\"] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_32976_8676774 performance_accepted=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_run_save_fanout",
+      "ember": "1",
+      "lane": "r1_compat_ending_choices",
+      "exit": 0,
+      "log": "r1_compat_1_ending_choices.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S3_CHECKS assertions=90 failures=[] points=[\"ending_choice_open\", \"ending_choose_descend\", \"ending_choice_duplicate\", \"ending_choice_open\", \"ending_choose_continue\", \"ending_choice_duplicate\"] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_1464_7557836 performance_accepted=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "",
+      "lane": "s11",
+      "exit": 0,
+      "log": "s11_0__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=53536 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_33492_1897396/project/s11_kill_defeat_33492.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=149005 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=32044 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_33492_1897396/project/s11_read_defeat_33492.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=49268 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_33492_29016033/project/s11_kill_standard_clear_33492.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=11 failures=[] entry_usec=150344 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=40024 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_33492_29016033/project/s11_read_standard_clear_33492.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=38244 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_33492_70903746/project/s11_kill_true_ending_33492.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=11 failures=[] entry_usec=165808 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=34344 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_33492_70903746/project/s11_read_true_ending_33492.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=47380 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_33492_99594658/project/s11_kill_standard_descend_33492.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=11 failures=[] entry_usec=179661 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=52840 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_33492_99594658/project/s11_read_standard_descend_33492.log",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=318",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=42924 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_33492_139716586/project/s11_kill_fallback_defeat_33492.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=318733 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=50036 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_33492_139716586/project/s11_read_fallback_defeat_33492.log",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=320",
+        "S11_ENTRY_BUDGET entry_usec=320751 budget_msec=300 delayed_worker_msec=1200 confirmation_waited=true prior_boundary_at_timeout=true",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=42364 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_33492_178127229/project/s11_contracts_33492.log",
+        "S11_SUPERVISOR assertions=51 failures=[] ember=0 reverse= visual=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "blocking",
+      "lane": "s11",
+      "exit": 1,
+      "log": "s11_0_blocking_tower_ascent_settlement_no_resume.log",
+      "classification": "intentional_RED",
+      "terminal_lines": [
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=843",
+        "S11_ENTRY_BUDGET entry_usec=842609 budget_msec=300 delayed_worker_msec=1200 confirmation_waited=true prior_boundary_at_timeout=true",
+        "S11_CHECKS mode=contracts assertions=30 failures=[\"entry stops at 300ms budget plus frame scheduling tolerance\",\"entry yields frames instead of blocking main thread\"] ember=0 reverse=blocking",
+        "S11_CHILD_EXIT mode=contracts pid=35976 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_51892_1612252/project/s11_contracts_51892.log",
+        "S11_SUPERVISOR assertions=6 failures=[\"real child exit: contracts\",\"terminal assertions: contracts\"] ember=0 reverse=blocking visual=false",
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "no_budget",
+      "lane": "s11",
+      "exit": 1,
+      "log": "s11_0_no_budget_tower_ascent_settlement_no_resume.log",
+      "classification": "intentional_RED",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=15328 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_42500_3174660/project/s11_kill_defeat_42500.log",
+        "S11_FRESH_READ kind=defeat save_found=true assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: defeat\",\"Continue absent normally and retained by forced slow-writer kill: defeat\",\"restart prompt matches observed durability: defeat\"] entry_usec=38624 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: defeat\",\"Continue absent normally and retained by forced slow-writer kill: defeat\",\"restart prompt matches observed durability: defeat\"] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=read_defeat pid=42572 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_42500_3174660/project/s11_read_defeat_42500.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=11756 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_42500_36106244/project/s11_kill_standard_clear_42500.log",
+        "S11_FRESH_READ kind=standard_clear save_found=true assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: standard_clear\",\"Continue absent normally and retained by forced slow-writer kill: standard_clear\",\"restart prompt matches observed durability: standard_clear\"] entry_usec=49362 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: standard_clear\",\"Continue absent normally and retained by forced slow-writer kill: standard_clear\",\"restart prompt matches observed durability: standard_clear\"] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=36320 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_42500_36106244/project/s11_read_standard_clear_42500.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=46808 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_42500_76842945/project/s11_kill_true_ending_42500.log",
+        "S11_FRESH_READ kind=true_ending save_found=true assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: true_ending\",\"Continue absent normally and retained by forced slow-writer kill: true_ending\",\"restart prompt matches observed durability: true_ending\"] entry_usec=74886 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: true_ending\",\"Continue absent normally and retained by forced slow-writer kill: true_ending\",\"restart prompt matches observed durability: true_ending\"] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=read_true_ending pid=41804 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_42500_76842945/project/s11_read_true_ending_42500.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=54044 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_42500_114274546/project/s11_kill_standard_descend_42500.log",
+        "S11_FRESH_READ kind=standard_descend save_found=true assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: standard_descend\",\"Continue absent normally and retained by forced slow-writer kill: standard_descend\",\"restart prompt matches observed durability: standard_descend\"] entry_usec=48847 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[\"writer assertions are nonempty and passed\",\"marker classifies normal durability versus timeout window\",\"fresh disk proves no resume, or explicit timeout crash window: standard_descend\",\"Continue absent normally and retained by forced slow-writer kill: standard_descend\",\"restart prompt matches observed durability: standard_descend\"] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=18380 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_42500_114274546/project/s11_read_standard_descend_42500.log",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=52796 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_42500_155220153/project/s11_kill_fallback_defeat_42500.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=48665 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=47956 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_42500_155220153/project/s11_read_fallback_defeat_42500.log",
+        "S11_ENTRY_BUDGET entry_usec=44951 budget_msec=300 delayed_worker_msec=1200 confirmation_waited=true prior_boundary_at_timeout=true",
+        "S11_CHECKS mode=contracts assertions=30 failures=[\"entry stops at 300ms budget plus frame scheduling tolerance\",\"entry yields frames instead of blocking main thread\"] ember=0 reverse=no_budget",
+        "S11_CHILD_EXIT mode=contracts pid=50116 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_42500_179712315/project/s11_contracts_42500.log",
+        "S11_SUPERVISOR assertions=51 failures=[\"real child exit: read_defeat\",\"terminal assertions: read_defeat\",\"real child exit: read_standard_clear\",\"terminal assertions: read_standard_clear\",\"real child exit: read_true_ending\",\"terminal assertions: read_true_ending\",\"real child exit: read_standard_descend\",\"terminal assertions: read_standard_descend\",\"real child exit: contracts\",\"terminal assertions: contracts\"] ember=0 reverse=no_budget visual=false",
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "no_wait",
+      "lane": "s11",
+      "exit": 1,
+      "log": "s11_0_no_wait_tower_ascent_settlement_no_resume.log",
+      "classification": "intentional_RED",
+      "terminal_lines": [
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=310",
+        "S11_ENTRY_BUDGET entry_usec=310338 budget_msec=300 delayed_worker_msec=1200 confirmation_waited=true prior_boundary_at_timeout=true",
+        "S11_CHECKS mode=contracts assertions=30 failures=[\"confirmation joins pending receipt before exit\"] ember=0 reverse=no_wait",
+        "S11_CHILD_EXIT mode=contracts pid=41856 exit=1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_39832_1408351/project/s11_contracts_39832.log",
+        "S11_SUPERVISOR assertions=6 failures=[\"real child exit: contracts\",\"terminal assertions: contracts\"] ember=0 reverse=no_wait visual=false",
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "1",
+      "reverse": "",
+      "lane": "s11",
+      "exit": 0,
+      "log": "s11_1__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=14820 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_49572_1580175/project/s11_kill_defeat_49572.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=137961 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=24064 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_49572_1580175/project/s11_read_defeat_49572.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=16528 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_49572_40378862/project/s11_kill_standard_clear_49572.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=11 failures=[] entry_usec=120346 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=50316 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_49572_40378862/project/s11_read_standard_clear_49572.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=14236 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_49572_68655288/project/s11_kill_true_ending_49572.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=11 failures=[] entry_usec=171448 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=53164 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_49572_68655288/project/s11_read_true_ending_49572.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=47676 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_49572_100381037/project/s11_kill_standard_descend_49572.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=11 failures=[] entry_usec=139181 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=48696 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_49572_100381037/project/s11_read_standard_descend_49572.log",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=308",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=40572 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_49572_133247606/project/s11_kill_fallback_defeat_49572.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=308378 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=54756 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_49572_133247606/project/s11_read_fallback_defeat_49572.log",
+        "TOWER_SETTLEMENT_DISCARD_SLOW budget_msec=300 elapsed_msec=306",
+        "S11_ENTRY_BUDGET entry_usec=306147 budget_msec=300 delayed_worker_msec=1200 confirmation_waited=true prior_boundary_at_timeout=true",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=19048 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_49572_174106321/project/s11_contracts_49572.log",
+        "S11_SUPERVISOR assertions=51 failures=[] ember=1 reverse= visual=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": []
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "",
+      "lane": "visual_defeat",
+      "exit": 0,
+      "log": "visual_defeat_0__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=18868 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_15076_2004334/project/s11_kill_defeat_15076.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=14 failures=[] entry_usec=168764 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=14 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=48200 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_15076_2004334/project/s11_read_defeat_15076.log",
+        "S11_SUPERVISOR assertions=10 failures=[] ember=0 reverse= visual=true",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": [],
+      "captures": [
+        "r1_ember_0_settlement_defeat.png",
+        "r1_ember_0_restart_menu_defeat.png"
+      ]
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "1",
+      "reverse": "",
+      "lane": "visual_standard_clear",
+      "exit": 0,
+      "log": "visual_standard_clear_1__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=41392 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_46840_1983678/project/s11_kill_standard_clear_46840.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=14 failures=[] entry_usec=149231 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=14 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=30800 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_46840_1983678/project/s11_read_standard_clear_46840.log",
+        "S11_SUPERVISOR assertions=10 failures=[] ember=1 reverse= visual=true",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": [],
+      "captures": [
+        "r1_ember_1_settlement_standard_clear.png",
+        "r1_ember_1_restart_menu_standard_clear.png"
+      ]
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "1",
+      "reverse": "",
+      "lane": "visual_standard_descend",
+      "exit": 0,
+      "log": "visual_standard_descend_1__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=7456 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_50412_2001778/project/s11_kill_standard_descend_50412.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=14 failures=[] entry_usec=154640 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=14 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=41880 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_50412_2001778/project/s11_read_standard_descend_50412.log",
+        "S11_SUPERVISOR assertions=10 failures=[] ember=1 reverse= visual=true",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": [],
+      "captures": [
+        "r1_ember_1_settlement_standard_descend.png",
+        "r1_ember_1_restart_menu_standard_descend.png"
+      ]
+    },
+    {
+      "test": "tower_ascent_settlement_no_resume",
+      "ember": "0",
+      "reverse": "",
+      "lane": "visual_true_ending",
+      "exit": 0,
+      "log": "visual_true_ending_0__tower_ascent_settlement_no_resume.log",
+      "classification": "focused_GREEN",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_true_ending pid=49648 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_54544_1380975/project/s11_kill_true_ending_54544.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=14 failures=[] entry_usec=137604 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=14 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=46584 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_54544_1380975/project/s11_read_true_ending_54544.log",
+        "S11_SUPERVISOR assertions=10 failures=[] ember=0 reverse= visual=true",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "engine_errors": [],
+      "captures": [
+        "r1_ember_0_settlement_true_ending.png",
+        "r1_ember_0_restart_menu_true_ending.png"
+      ]
+    }
+  ],
+  "gates": {
+    "warning_exit": 0,
+    "load_exit": 0,
+    "priority": "BelowNormal",
+    "paths": [
+      "res://scripts/tower_ascent/tower_ascent_flow_ending_progress.gd",
+      "res://scripts/tower_ascent/tower_ascent_flow_runtime.gd",
+      "res://scripts/tower_ascent/tower_ascent_run_end_discard.gd",
+      "res://tests/support/tower_ascent_run_end_discard_fixture.gd",
+      "res://tests/support/tower_ascent_run_end_discard_visual_fixture.gd",
+      "res://tests/support/tower_ascent_settlement_no_resume_fixture.gd",
+      "res://tests/tower_ascent_settlement_no_resume_smoke.gd"
+    ]
+  }
+}

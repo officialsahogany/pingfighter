@@ -3,6 +3,8 @@ extends "res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd"
 const RunEndDiscard := preload("res://scripts/tower_ascent/tower_ascent_run_end_discard.gd")
 const GuestGuardian := preload("res://scripts/tower_ascent/tower_guest_guardian_lifecycle.gd")
 var _settlement_discard: RefCounted = RunEndDiscard.new()
+var _settlement_entry_pending := false
+var _settlement_entry_admission: Dictionary = {}
 var _guest_registry_ref: WeakRef = null
 var _guest_owner_ref: WeakRef = null
 
@@ -32,6 +34,8 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	# A pending coroutine may finish after reset; its captured owner below must
 	# never confirm a later run. The coordinator retains the authorized delete.
 	_settlement_discard = RunEndDiscard.new()
+	_settlement_entry_pending = false
+	_settlement_entry_admission = {}
 	super._reset_runtime_state(preserve_static_assets)
 
 func resolve_defeat(
@@ -79,7 +83,7 @@ func resolve_defeat_scoped(
 		# current node is unknown, never a maximum: a stage-3 encounter on 2층 must
 		# settle as 2층.
 		var floor := _settlement_floor_for_node(_get_node(_current_node_id), owner)
-		var settlement_result := begin_run_settlement(
+		var settlement_result := _request_run_settlement(
 			TowerAscentSettlementState.RESULT_DEFEAT,
 			floor,
 			_make_resolution_id("floor_%02d" % floor, "defeat_settlement"),
@@ -318,7 +322,7 @@ func begin_floor_twelve_true_ending_scoped(
 	)
 	if not bool(record_result.get("accepted", false)):
 		return record_result
-	var settlement_result := begin_run_settlement(
+	var settlement_result := _request_run_settlement(
 		TowerAscentSettlementState.RESULT_TRUE_ENDING,
 		12,
 		"%s:settlement" % normalized_id,
@@ -331,6 +335,56 @@ func begin_floor_twelve_true_ending_scoped(
 	return settlement_result
 
 func begin_run_settlement(
+	result_kind: String,
+	floor: int,
+	resolution_id: String,
+	finish_callback: Callable = Callable(),
+	owner: Object = null,
+	registry: Object = null
+) -> Dictionary:
+	if _settlement_entry_pending:
+		return {"accepted": false, "reason": "settlement_entry_pending"}
+	var entry_started_msec := Time.get_ticks_msec()
+	_settlement_entry_admission = _prepare_run_settlement(result_kind, floor, resolution_id, finish_callback, owner, registry)
+	var result := _settlement_entry_admission
+	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
+		return result
+	var retained_flow: RefCounted = self
+	var discard_owner := _settlement_discard
+	var run_id: String = _run_state.get_run_id()
+	var source := owner as Node
+	var source_tree := source.get_tree() if is_instance_valid(source) and source.is_inside_tree() else null
+	_settlement_entry_pending = true
+	# Records and the modal lease are ready; the dashboard is still hidden.
+	_begin_settlement_discard()
+	# Prepare under the draw gate so its cost also consumes the entry budget.
+	_renderer.prepare_settlement(get_settlement_view_model(), true, get_node_modal_render_context().get("icon_renderer"))
+	await discard_owner.wait_for_entry(source, entry_started_msec)
+	if discard_owner != _settlement_discard or run_id != _run_state.get_run_id():
+		return {"accepted": false, "reason": "settlement_entry_cancelled"}
+	_settlement_entry_pending = false
+	if owner != null and not is_instance_valid(owner):
+		return {"accepted": false, "reason": "source_scene_left"}
+	if source_tree != null and (not source.is_inside_tree() or source_tree.current_scene != source):
+		return {"accepted": false, "reason": "source_scene_left"}
+	_renderer.update_settlement(0.0, get_settlement_view_model())
+	retained_flow.call("_request_redraw", owner)
+	return result
+
+
+func _request_run_settlement(
+	result_kind: String, floor: int, resolution_id: String,
+	finish_callback: Callable, owner: Object, registry: Object
+) -> Dictionary:
+	if _settlement_entry_pending:
+		return {"accepted": true, "changed": false, "reason": "settlement_entry_pending"}
+	# Scoreboard/restore/ending facades return synchronous admission. This owned
+	# coroutine completes entry only after the bounded durable wait, before draw.
+	begin_run_settlement(result_kind, floor, resolution_id, finish_callback, owner, registry)
+	return _settlement_entry_admission
+
+
+func _prepare_run_settlement(
 	result_kind: String,
 	floor: int,
 	resolution_id: String,
@@ -375,7 +429,6 @@ func begin_run_settlement(
 		_record_store.get_snapshot(),
 		_codex_discoveries
 	)
-	var save_before := [_settlement_state.export_state(), _phase]
 	var open_result: Dictionary = _settlement_state.open(
 		result_kind,
 		resolution_id,
@@ -403,9 +456,6 @@ func begin_run_settlement(
 	_run_stats_closed = true
 	_run_stats_bindings.clear()
 	_node_modal_state.close()
-	_renderer.prepare_settlement(get_settlement_view_model(), true, get_node_modal_render_context().get("icon_renderer"))
-	_request_redraw(owner)
-	_request_run_autosave(save_before != [_settlement_state.export_state(), _phase], open_result)
 	return open_result
 
 
@@ -480,7 +530,7 @@ func choose_ending_route_scoped(choice: String) -> Dictionary:
 		return result
 	if choice.strip_edges().to_lower() == TowerAscentEndingState.CHOICE_DESCEND:
 		var clear_floor: int = _ending_state.get_clear_floor()
-		return begin_run_settlement(
+		return _request_run_settlement(
 			TowerAscentSettlementState.RESULT_STANDARD_CLEAR,
 			clear_floor,
 			_make_resolution_id("floor_%02d" % clear_floor, "standard_clear_settlement"),
@@ -620,7 +670,7 @@ func _dismiss_fake_ending_teaser_scoped() -> void:
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return
 	var clear_floor: int = _ending_state.get_clear_floor()
-	begin_run_settlement(
+	_request_run_settlement(
 		TowerAscentSettlementState.RESULT_STANDARD_CLEAR,
 		clear_floor,
 		_make_resolution_id("floor_%02d" % clear_floor, "standard_clear_settlement"),
@@ -630,23 +680,34 @@ func _dismiss_fake_ending_teaser_scoped() -> void:
 	)
 
 func _confirm_run_settlement() -> void:
-	if not _settlement_state.is_active() or _settlement_discard.busy:
+	if _settlement_entry_pending or not _settlement_state.is_active():
 		return
+	var retained_flow: RefCounted = self
 	var discard_owner := _settlement_discard
 	var run_id: String = _run_state.get_run_id()
 	_request_redraw(_active_owner)
-	# Confirmation is the only run-end boundary. _finish_vertical_slice also
-	# dispatches combat encounters and degenerate arrivals, so it cannot delete.
+	# Join entry's receipt (or retry its failure) before leaving the dashboard.
 	var discarded := await _discard_settlement_save()
-	if discard_owner != _settlement_discard or run_id != _run_state.get_run_id():
+	if discard_owner != _settlement_discard or run_id != _run_state.get_run_id() or not is_instance_valid(_active_owner):
 		return
-	_request_redraw(_active_owner)
+	retained_flow.call("_request_redraw", _active_owner)
 	if not discarded:
 		return
 	var result: Dictionary = _settlement_state.confirm()
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return
 	_finish_vertical_slice()
+
+
+func _begin_settlement_discard() -> void:
+	# A registry/reset may release this RefCounted Flow while its child is
+	# awaiting process_frame. Retain it until the child coroutine has returned.
+	var retained_flow: RefCounted = self
+	var discard_owner := _settlement_discard
+	var run_id: String = _run_state.get_run_id()
+	await _discard_settlement_save()
+	if discard_owner == _settlement_discard and run_id == _run_state.get_run_id() and is_instance_valid(_active_owner):
+		retained_flow.call("_request_redraw", _active_owner)
 
 
 func _discard_settlement_save() -> bool:

@@ -1,0 +1,50 @@
+{
+  "r1_changed_paths.txt": {
+    "bytes": 1518,
+    "sha256": "bb065d22002abc13aeecba3059ad14b0696c47a28cb3ed22130b6715c7948f10"
+  },
+  "r1_ember_0_restart_menu_defeat.png": {
+    "bytes": 2201970,
+    "sha256": "22af2bdf45d0d5c1edf5bf60d7bc6b096ec4f7bdb98a13a570a9125cbdf25625"
+  },
+  "r1_ember_0_restart_menu_true_ending.png": {
+    "bytes": 2201393,
+    "sha256": "5b3a19a2110bcdb5fc72dc6fab3af5306360e1c15a273aac9d7c9e63fc8e7154"
+  },
+  "r1_ember_0_settlement_defeat.png": {
+    "bytes": 751574,
+    "sha256": "0ae550d6a9306c87d0b7bce37956e70d1b368679219ef0dbcdfb8164f3f7cf29"
+  },
+  "r1_ember_0_settlement_true_ending.png": {
+    "bytes": 761290,
+    "sha256": "fde2795431742cb1927e3b8c500f17c15a441b1e969f6fbd2765cb9c226ffe37"
+  },
+  "r1_ember_1_restart_menu_standard_clear.png": {
+    "bytes": 2199848,
+    "sha256": "8f047aba4dc3df838e817353e7e88b8a1a5f0c8c3b3af82b94ec4df9bc120064"
+  },
+  "r1_ember_1_restart_menu_standard_descend.png": {
+    "bytes": 2200247,
+    "sha256": "b719b703db1c335d9d0c528751f168aaf9cf4f60e7b26e9f5c443b6eed7007ee"
+  },
+  "r1_ember_1_settlement_standard_clear.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "r1_ember_1_settlement_standard_descend.png": {
+    "bytes": 751051,
+    "sha256": "df826012114e46aa2c0b482ae2388d3bb874f1c2c5fea88acd319bbaf47b28c1"
+  },
+  "r1_logs.zip": {
+    "bytes": 57560,
+    "sha256": "be9c814d3db412ce0a7f021cf65f6a666c4cdd88ca48c64375ffdf6f2b07fbe9"
+  },
+  "r1_results.json": {
+    "bytes": 28216,
+    "sha256": "9a7e5da871f8a2f5f93ea0fe404b41b4c4d386ba91147585136916e9cd04e1ed"
+  },
+  "r1_source_sha256.json": {
+    "bytes": 1027,
+    "sha256": "d8d6b95ad332643bea9c4b5d79c3ecbf6a6662415b17a0e6f7119359fcc30556"
+  }
+}

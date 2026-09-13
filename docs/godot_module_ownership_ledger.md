@@ -12903,9 +12903,13 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 
 ### 2026-09-11 — Tower autosave S6 run-end discard
 
-- `tower_ascent_flow_ending_progress`: shared settlement-confirm input boundary,
-  await-before-confirm/exit order, waiter reset identity and prompt projection.
-  No deletion at settlement entry or `_finish_vertical_slice`.
+- `tower_ascent_flow_ending_progress`: S11 (2026-09-14) moves deletion to shared
+  settlement entry after durable records. Confirmation joins/retries the same
+  receipt before exit. Waiter reset identity and prompt projection remain.
+  R1 bounds entry at 300ms (including hidden renderer preparation) before display;
+  the synchronous result facades report admission while the owned entry awaits.
+  `tower_ascent_flow_runtime` blocks input/update/draw during that wait.
+  `_finish_vertical_slice` has no delete authority.
 - `tower_ascent_run_end_discard`: receipt retention, live-scene guard, bounded
   asynchronous wait and explicit confirm-to-retry failure policy.
 - Existing coordinator/job/store: serial worker, pending-slot replacement,
@@ -12914,7 +12918,16 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - Seals: `tower_ascent_run_end_discard_smoke`, separate private writer/reader
   fixture, deliberate counterproofs, S4 new-journey regression and real menu
   Vulkan capture. Permanent records/unlocks/codex/settings, S5 checkpoints,
-  exhibition/F10, W1/W2 and stable-boundary policy do not move.
+  exhibition/F10 and W1/W2 do not move. S11 removes only `RUN_SETTLEMENT` from
+  Flow export/restore; legacy codec decoding remains for menu cleanup.
+- S11 `tower_ascent_resume_entry` classifies legacy settlement as `run_ended`;
+  `main_menu_scene` hides Continue and submits its serial discard request.
+- S11 `tower_ascent_settlement_no_resume_smoke`: forced writer termination,
+  fresh-process menu, bounded entry delay, receipt joining, record order and
+  legacy cleanup; private Vulkan capture uses the same supervisor/fixture.
+  R1 kills on the frame after the production entry coroutine returns. A delayed
+  worker separately proves the budget-timeout crash window; this is not an
+  unconditional no-undo guarantee. See the S11 R1 implementation report.
 
 ### 2026-09-09 — Tower autosave S2 asynchronous execution
 

@@ -810,6 +810,10 @@ func _setup_run_controls() -> void:
 	var service := get_node_or_null("/root/TowerRunSaveCoordinator")
 	if service == null: return
 	var inspected: Dictionary = run_entry.inspect_slot(service.get_save_path())
+	if str(inspected.get("reason", "")) == "run_ended":
+		# Secondary defense for old versions or a failed settlement-entry delete.
+		# The process-lifetime writer owns the request; menu presentation is immediate.
+		service.request_delete(str(inspected.get("ended_run_id", "")))
 	run_controls.set_available(run_entry.has_save())
 	if run_entry.has_save():
 		button_stack.offset_top = -178
@@ -818,7 +822,7 @@ func _setup_run_controls() -> void:
 		start_button.focus_mode = Control.FOCUS_ALL
 		start_button.mouse_filter = Control.MOUSE_FILTER_STOP
 		start_button.grab_focus()
-	elif str(inspected.get("reason", "missing")) not in ["missing", "deleted", "feature_disabled"]:
+	elif str(inspected.get("reason", "missing")) not in ["missing", "deleted", "feature_disabled", "run_ended"]:
 		run_controls.show_failure()
 		print("TOWER_RESUME_FALLBACK reason=%s count=1 menu=true" % inspected.get("reason", "invalid_save"))
 

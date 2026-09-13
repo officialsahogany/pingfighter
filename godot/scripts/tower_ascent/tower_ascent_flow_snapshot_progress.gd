@@ -122,7 +122,7 @@ func _restore_snapshot_without_save(
 	var snapshot_phase: int = snapshot["phase"]
 	if snapshot_phase not in [
 		PHASE_NODE_MODAL, PHASE_MAP_TRANSITION, PHASE_FAKE_ENDING_TEASER,
-		PHASE_ENDING_CHOICE, PHASE_RUN_SETTLEMENT, PHASE_GAUNTLET_TRANSITION,
+		PHASE_ENDING_CHOICE, PHASE_GAUNTLET_TRANSITION,
 		PHASE_COMBAT, # Its unresolved-event condition is checked after event restore.
 	]:
 		return false
@@ -678,7 +678,6 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 			PHASE_MAP_TRANSITION,
 			PHASE_FAKE_ENDING_TEASER,
 			PHASE_ENDING_CHOICE,
-			PHASE_RUN_SETTLEMENT,
 			PHASE_GAUNTLET_TRANSITION,
 		],
 	}, true)

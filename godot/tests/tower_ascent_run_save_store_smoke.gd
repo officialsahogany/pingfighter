@@ -55,7 +55,7 @@ func _initialize() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
 	_snapshots = _fixture.build(_root)
 	for failure in _fixture.failures: _expect(false, failure)
-	_expect(_snapshots.size() == 4, "all four real export fixtures")
+	_expect(_snapshots.size() == 4, "three live boundaries plus one legacy settlement codec fixture")
 	if _snapshots.size() == 4:
 		_verify_roundtrip()
 		_verify_types()
@@ -98,7 +98,7 @@ func _verify_roundtrip() -> void:
 		_expect(loaded.session == _fixture.session(original), phase + " same-file session")
 		loaded.snapshot.run_id = "mutated-memory"
 		_expect(str(_fresh(store.save_path).load().snapshot.run_id) == str(original.run_id), phase + " disk does not reuse returned Dictionary")
-	_seal("four_boundaries", before, "disk_reopen=4 memory_alias_rejected=true")
+	_seal("three_boundaries_and_legacy", before, "disk_reopen=4 legacy_is_not_resume_authority=true memory_alias_rejected=true")
 
 
 func _verify_types() -> void:

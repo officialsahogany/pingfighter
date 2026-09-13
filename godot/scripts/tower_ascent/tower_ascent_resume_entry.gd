@@ -5,6 +5,7 @@ extends RefCounted
 const Store := preload("res://scripts/tower_ascent/tower_ascent_run_save_store.gd")
 const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const FlowState := preload("res://scripts/tower_ascent/tower_ascent_flow_state.gd")
 
 var state := "idle"
 var failure_reason := ""
@@ -26,6 +27,10 @@ func inspect_slot(path: String) -> Dictionary:
 	if not store.set_save_path(path):
 		return {"found": false, "reason": "invalid_save_path"}
 	_loaded = store.load()
+	# Keep the legacy disk format readable so its exact run can be tombstoned.
+	# Do not expose a resumable snapshot or installable session for an ended run.
+	if bool(_loaded.get("found", false)) and int(_loaded.get("snapshot", {}).get("phase", -1)) == FlowState.PHASE_RUN_SETTLEMENT:
+		_loaded = {"found": false, "reason": "run_ended", "ended_run_id": str(_loaded.snapshot.run_id)}
 	return _loaded.duplicate(true)
 
 

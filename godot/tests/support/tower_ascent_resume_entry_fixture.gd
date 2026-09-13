@@ -215,6 +215,12 @@ func _read_boundary(phase: String) -> void:
 	var before_failures := _failures.size()
 	var entry := Entry.new()
 	if _reverse != "disk": entry.inspect_slot(_slot(phase))
+	if phase == "RUN_SETTLEMENT":
+		_expect(not entry.has_save(), "S11 legacy settlement is an ended run")
+		_expect(entry.get_snapshot().is_empty() and entry.get_session().is_empty(), "ended run exposes no resume payload")
+		_expect(not entry.install(root.get_node("GameSelectionState")), "ended run cannot install resume")
+		print("S4_ENDED_RUN assertions=%d failures=%d" % [_checks - before_checks, _failures.size() - before_failures])
+		return
 	_expect(entry.has_save(), "validated disk load: " + phase)
 	if not entry.has_save(): return
 	var snapshot := entry.get_snapshot()
@@ -317,21 +323,6 @@ func _read_boundary(phase: String) -> void:
 				_expect(events.encounters.size() == 1, "unresolved event resumes through route callback once")
 				if events.encounters.size() == 1:
 					_expect(str(events.encounters[0].encounter_id) == "s1-event", "disk event identity reaches encounter loader")
-			"RUN_SETTLEMENT":
-				# S6 confirms through the live scene's writer and waits for its
-				# durable tombstone before the existing menu callback can run.
-				current_scene = owner
-				var service := root.get_node("TowerRunSaveCoordinator")
-				_expect(service.set_save_path(_slot(phase)), "settlement coordinator uses resumed private slot")
-				var confirm := InputEventKey.new()
-				confirm.keycode = KEY_ENTER
-				confirm.pressed = true
-				_expect(tower.handle_input(confirm), "settlement confirmation consumed")
-				await _wait_clean(service)
-				await process_frame
-				_expect(driver.destinations == ["res://scenes/main_menu.tscn"], "settlement callback exits to menu once")
-				_expect(events.resets == 0 and events.encounters.is_empty(), "settlement never uses route/reset callback")
-				current_scene = null
 		tower.call("_finish_vertical_slice")
 		_expect(not registry.instances.runtime_perk_state.get("_skill_cooldown_pause").is_active(), "modal close resumes cooldown owner")
 		var safety: Dictionary = registry.instances.runtime_perk_state.get_ball_resume_context()

@@ -6,9 +6,12 @@ const VIEW := Vector2i(2020, 1246)
 class SettlementCanvas:
 	extends Node2D
 	var flow: Object
-	var renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd").new()
+	func _process(delta: float) -> void:
+		if flow != null:
+			flow.update_selective(delta)
+			queue_redraw()
 	func _draw() -> void:
-		if flow != null: renderer.call("_draw_run_settlement", self, flow)
+		if flow != null: flow.draw(self)
 
 
 func _run() -> void:
@@ -24,21 +27,21 @@ func _run() -> void:
 	_service = AsyncFixture.Service.new()
 	_service.name = "TowerRunSaveCoordinator"
 	root.add_child(_service)
-	var bundle := _open(Settlement.RESULT_DEFEAT, "visual_defeat")
-	await _wait_clean()
+	_service.delay_msec = 400
+	_service.fail_next = true
+	var bundle := await _open(Settlement.RESULT_DEFEAT, "visual_defeat")
 	var canvas := SettlementCanvas.new()
 	canvas.flow = bundle.flow
 	canvas.position = Vector2((VIEW.x - 760) / 2.0, (VIEW.y - 750) / 2.0)
 	bundle.owner.add_child(canvas)
 	canvas.queue_redraw()
 	await _capture("settlement_unconfirmed")
-	_service.fail_next = true
-	_confirm(bundle.flow)
 	var deadline := Time.get_ticks_msec() + 10000
 	while not bundle.flow.get("_settlement_discard").failed and Time.get_ticks_msec() < deadline: await process_frame
 	_expect(bundle.flow.get("_settlement_discard").failed, "failure keeps settlement for retry")
 	canvas.queue_redraw()
 	await _capture("settlement_delete_failed")
+	_service.delay_msec = 0
 	_confirm(bundle.flow)
 	await _wait_clean()
 	await process_frame
