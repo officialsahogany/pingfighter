@@ -129,6 +129,13 @@ class FakeMatchFlowDriver:
 		reset_for_continue_count += 1
 
 
+class FakeMatchEventDriver:
+	var applied_encounters: Array[Dictionary] = []
+
+	func apply_tower_encounter_identity(_owner: Object, encounter: Dictionary) -> void:
+		applied_encounters.append(encounter.duplicate(true))
+
+
 class FakeVariantSkillState:
 	var reset_count := 0
 	var synced_contexts: Array[Dictionary] = []
@@ -201,6 +208,7 @@ class FakeRegistry:
 	var tower_flow := FakeTowerFlow.new()
 	var audio := FakeAudio.new()
 	var match_flow := FakeMatchFlowDriver.new()
+	var match_event := FakeMatchEventDriver.new()
 	var stage_intro := FakeResetModule.new()
 	var stage1_bg := FakeResetModule.new()
 	var stage1_pillar_scene := FakeStage1PillarSceneModule.new()
@@ -233,6 +241,8 @@ class FakeRegistry:
 				return audio
 			"battle_scene_match_flow_driver":
 				return match_flow
+			"battle_scene_match_event_driver":
+				return match_event
 			"stage_ball_spawn_intro":
 				return stage_intro
 			"stage1_pillar_background":
@@ -321,6 +331,9 @@ func _init() -> void:
 	_expect(registry.ball_physics.configured_weather == "", "ball physics should receive cleared weather")
 	_expect(registry.update_driver.reset_ball_count == 1, "stage debug reset should reset the ball once")
 	_expect(owner.redraw_count == 1, "stage debug reset should queue one redraw")
+	# 보존형 리셋은 보스 치수도 보존하므로 피커가 자연 전환과 같은 정체성 매핑(드라이버)을
+	# 밟아 카탈로그 boss_paddle_scale 로 보스 패들 폭·히트박스를 다시 놓아야 한다.
+	_expect(registry.match_event.applied_encounters.size() == 1 and int(registry.match_event.applied_encounters[0].get("stage", 0)) == 2 and str(registry.match_event.applied_encounters[0].get("variant", "")) == "cheongringwi", "stage debug apply should route the selected encounter through the driver's identity mapping")
 	# F5 로 고른 전투는 런의 현재 노드가 아니다 — 실 슬롯 저장에서 분리하도록
 	# 게이트에 디버그 오버라이드를 정확히 한 번 표시해야 한다.
 	_expect(registry.tower_flow.combat_checkpoint_gate.override_count == 1, "stage debug reset should mark the combat checkpoint gate as debug override exactly once")
@@ -349,6 +362,7 @@ func _init() -> void:
 	_expect(picker.handle_input(event, gaksi_owner, gaksi_registry, Vector2(1280.0, 720.0)), "Enter should apply Stage 1 Gaksital")
 	_expect(gaksi_owner.current_stage == 1, "Gaksital debug route should remain Stage 1")
 	_expect(gaksi_owner.stage1_boss_variant == "gaksi", "Gaksital debug route should set the Stage 1 boss variant")
+	_expect(gaksi_registry.match_event.applied_encounters.size() == 1 and int(gaksi_registry.match_event.applied_encounters[0].get("stage", 0)) == 1 and str(gaksi_registry.match_event.applied_encounters[0].get("variant", "")) == "gaksi", "Gaksital debug route should apply the Stage 1 boss identity through the driver")
 	_expect(gaksi_owner.selection_state.stage_id == 1, "Gaksital debug route should sync selected Stage 1")
 	_expect(gaksi_owner.selection_state.stage1_boss_variant == "gaksi", "Gaksital debug route should sync selected boss variant")
 	_expect(gaksi_owner.selection_state.stage1_boss_variant_explicit, "Gaksital debug route should mark the selected boss variant explicit")

@@ -336,11 +336,23 @@ func _apply_selected_stage(owner: Object, registry: Object) -> void:
 	owner.set("stage1_boss_variant", stage1_boss_variant if stage_id == 1 else "dalji")
 	if stage_id in [2, 3]:
 		owner.set("stage_boss_variant", str(selected_option.get("variant", "")))
+	_apply_boss_identity(owner, registry, stage_id, str(selected_option.get("variant", "")))
 	_sync_selection_state(owner, stage_id, stage1_boss_variant)
 	_reset_runtime_for_stage(owner, registry, stage_id)
 	close()
 	if owner.has_method("queue_redraw"):
 		owner.queue_redraw()
+
+
+# 자연 전환은 begin_tower_boss_transition 에서 encounter 정체성을 적용해 보스 패들 폭·
+# 히트박스를 카탈로그 boss_paddle_scale 로 다시 놓는다. 보존형 리셋(reset_for_continue)
+# 은 보스 치수도 보존하므로 F5 도 같은 매핑을 밟아야 이전 보스(거미각시 130×52)의
+# 충돌 크기가 새 보스(지굴왕 100×40)에 남지 않는다. 변형 owner 필드도 같은 정본으로
+# 정규화된다.
+func _apply_boss_identity(owner: Object, registry: Object, stage_id: int, variant: String) -> void:
+	var event_driver: Object = _get_instance(registry, "battle_scene_match_event_driver")
+	if event_driver != null and event_driver.has_method("apply_tower_encounter_identity"):
+		event_driver.apply_tower_encounter_identity(owner, {"stage": stage_id, "variant": variant})
 
 
 func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) -> void:

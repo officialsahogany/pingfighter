@@ -9,6 +9,7 @@ extends SceneTree
 const Picker := preload("res://scripts/core/stage_debug_picker.gd")
 const State := preload("res://scripts/core/battle_scene_state.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const BallContext := preload("res://scripts/ball/ball_update_context.gd")
 
 
 class Owner:
@@ -76,6 +77,11 @@ func _run() -> void:
 	current_scene = owner
 	var registry := Registry.new()
 	_seed_progression(owner, registry)
+	# 자연 진입한 거미각시(카탈로그 boss_paddle_scale 1.30 → 130×52)에서 출발한다.
+	var event_driver: Object = registry.get_instance("battle_scene_match_event_driver")
+	event_driver.apply_tower_encounter_identity(owner, {"stage": 2, "variant": "arachne"})
+	var ball_context := BallContext.new()
+	_expect(_boss_size(ball_context, owner).is_equal_approx(Vector2(130.0, 52.0)), "control: natural Arachne identity sets the 130x52 collision size")
 	var score: Object = registry.get_instance("match_score_state")
 	score.force_score(2, 1)
 
@@ -90,8 +96,18 @@ func _run() -> void:
 	_expect(owner.current_stage == 2 and owner.stage_boss_variant == "molewang", "F5 switches to Stage 2 Molewang")
 	_expect(score.player_score == 0 and score.boss_score == 0, "match score resets for the new boss")
 	_check_progression(owner, registry, "after F5 boss switch")
+	# 보존형 리셋은 보스 치수를 보존하므로 피커가 선택 보스의 카탈로그 치수를 다시 놓아야
+	# 이전 보스의 충돌 크기(130×52)가 지굴왕(100×40)에 남지 않는다.
+	_expect(_boss_size(ball_context, owner).is_equal_approx(Vector2(100.0, 40.0)), "F5 Molewang uses Molewang's 100x40 collision size, not the previous Arachne size")
 	var stage2_state: Object = registry.get_cached_instance("stage2_boss_skill_state")
 	_expect(stage2_state != null and str(stage2_state.get("active_variant")) == "molewang", "stage-2 variant skill state is synced to the new boss before any update tick")
+
+	# 반대 방향: F5 거미각시는 카탈로그 배율(1.30)을 다시 적용한다 — 기본값 리셋이 아니다.
+	picker.toggle(owner)
+	picker.selected_index = picker._find_stage_variant_index(2, "arachne")
+	_expect(picker.handle_input(enter, owner, registry, Vector2(1280, 720)), "production picker accepts the second boss switch")
+	_expect(owner.stage_boss_variant == "arachne" and _boss_size(ball_context, owner).is_equal_approx(Vector2(130.0, 52.0)), "F5 Arachne re-applies the catalog paddle scale (130x52)")
+	_check_progression(owner, registry, "after second F5 boss switch")
 
 	# 대조군: 새 매치 리셋은 같은 진행 상태를 지운다 — 보존 단언이 공허하지 않다.
 	var driver: Object = registry.get_instance("battle_scene_match_flow_driver")
@@ -143,6 +159,11 @@ func _check_progression(owner: Object, registry: Object, label: String) -> void:
 	_expect(is_equal_approx(float(owner.get("runtime_paddle_scale")), 1.3) and is_equal_approx(float(owner.get("player_paddle_width")), 155.0 * 1.3), "paddle scale survives " + label)
 	var skill_config: Object = registry.get_cached_instance("smasher_skill_config")
 	_expect(skill_config != null and is_equal_approx(float(skill_config.runtime_cooldown_multiplier), 0.8), "skill cooldown multiplier survives " + label)
+
+
+func _boss_size(ball_context: Object, owner: Object) -> Vector2:
+	var context: Dictionary = ball_context.build_update_context(owner)
+	return context.get("boss_paddle_size", Vector2.ZERO)
 
 
 func _expect(condition: bool, message: String) -> void:

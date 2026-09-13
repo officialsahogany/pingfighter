@@ -559,6 +559,13 @@ func _sync_selection_stage(owner: Object, stage_id: int) -> void:
 			selection_state.set_stage(stage_id)
 
 
+# F5 디버그 피커 같은 자연 전환 밖의 직접 진입도 같은 정체성 매핑(스테이지·변형 정규화·
+# 카탈로그 boss_paddle_scale 기반 보스 패들 폭/히트박스)을 밟아야 이전 보스의 충돌
+# 크기가 새 보스에 남지 않는다.
+func apply_tower_encounter_identity(owner: Object, encounter: Dictionary) -> void:
+	_apply_tower_encounter_identity(owner, encounter)
+
+
 func _apply_tower_encounter_identity(owner: Object, encounter: Dictionary) -> void:
 	var stage_id := int(encounter.get("stage", 1))
 	var requested_variant := str(encounter.get("variant", ""))
