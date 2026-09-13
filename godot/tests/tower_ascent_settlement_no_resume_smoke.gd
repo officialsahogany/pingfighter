@@ -49,7 +49,9 @@ func _child(project: Dictionary, token: String, mode: String, visual: bool) -> v
 	if pid <= 0: return
 	var deadline := Time.get_ticks_msec() + 120000
 	var killed := false
-	var marker_path := OS.get_user_data_dir().get_base_dir().path_join(token).path_join("kill_ready.cfg")
+	# PrivateProject configures custom_user_dir_name=token. Its directory is
+	# rooted at the OS data directory, independently of this supervisor's project.
+	var marker_path := OS.get_data_dir().path_join(token).path_join("kill_ready.cfg")
 	while OS.is_process_running(pid) and Time.get_ticks_msec() < deadline:
 		if mode.begins_with("kill_") and FileAccess.file_exists(marker_path):
 			var marker := ConfigFile.new()

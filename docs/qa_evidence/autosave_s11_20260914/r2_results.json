@@ -1,0 +1,288 @@
+{
+  "base": "32a315da47f164305f85c17cf206d110238520cd",
+  "source_sha256": "eaa372d6fba29520d62ba55c4bd40f225491571e5860725a079fa161f856103d",
+  "warning": "1/1 no GDScript warnings",
+  "product_code_changed": false,
+  "runs": [
+    {
+      "lane": "positive_serial",
+      "ember": "0",
+      "project": "D:/main/bosspong/godot",
+      "cwd": "D:\\main\\bosspong\\godot",
+      "test": "E:/codex_tmp/bosspong_autosave_s6_9c44dfecf/godot/tests/tower_ascent_settlement_no_resume_smoke.gd",
+      "test_sha256": "EAA372D6FBA29520D62BA55C4BD40F225491571E5860725A079FA161F856103D",
+      "main_smoke_sha256": "B91C8A2888C28D7886ED81C75C40DD23783E07EEC754E1CE952C616378E95FFA",
+      "timeout_sec": 300,
+      "elapsed_sec": 169.9604379,
+      "wrapper_exit": 0,
+      "priority": "BelowNormal",
+      "log": "positive_serial_0.log",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=51172 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_45700_1788509/project/s11_kill_defeat_45700.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=142679 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=32928 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_45700_1788509/project/s11_read_defeat_45700.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=47504 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_45700_23541236/project/s11_kill_standard_clear_45700.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=11 failures=[] entry_usec=145023 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=30236 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_45700_23541236/project/s11_read_standard_clear_45700.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=54160 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_45700_46233391/project/s11_kill_true_ending_45700.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=11 failures=[] entry_usec=160542 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=40088 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_45700_46233391/project/s11_read_true_ending_45700.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=36072 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_45700_70243797/project/s11_kill_standard_descend_45700.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=11 failures=[] entry_usec=146569 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=37964 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_45700_70243797/project/s11_read_standard_descend_45700.log",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=46368 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_45700_92610270/project/s11_kill_fallback_defeat_45700.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=302763 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=28456 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_45700_92610270/project/s11_read_fallback_defeat_45700.log",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=32440 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_45700_117952434/project/s11_contracts_45700.log",
+        "S11_SUPERVISOR assertions=51 failures=[] ember=0 reverse= visual=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "warnings": [
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png"
+      ],
+      "classification": "GREEN_under_300s",
+      "marker_paths": [
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_defeat_45700_1788509\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_defeat_45700_1788509\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_clear_45700_23541236\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_clear_45700_23541236\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_true_ending_45700_46233391\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_true_ending_45700_46233391\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_descend_45700_70243797\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_descend_45700_70243797\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_fallback_defeat_45700_92610270\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_fallback_defeat_45700_92610270\\kill_ready.cfg",
+          "old_exists": false
+        }
+      ]
+    },
+    {
+      "lane": "positive",
+      "ember": "1",
+      "project": "D:/main/bosspong/godot",
+      "cwd": "D:\\main\\bosspong\\godot",
+      "test": "E:/codex_tmp/bosspong_autosave_s6_9c44dfecf/godot/tests/tower_ascent_settlement_no_resume_smoke.gd",
+      "test_sha256": "EAA372D6FBA29520D62BA55C4BD40F225491571E5860725A079FA161F856103D",
+      "main_smoke_sha256": "B91C8A2888C28D7886ED81C75C40DD23783E07EEC754E1CE952C616378E95FFA",
+      "timeout_sec": 300,
+      "elapsed_sec": 286.8837618,
+      "wrapper_exit": 0,
+      "priority": "BelowNormal",
+      "log": "positive_1.log",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=45960 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_53844_1919794/project/s11_kill_defeat_53844.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=157325 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=46508 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_53844_1919794/project/s11_read_defeat_53844.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=10844 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_53844_41593757/project/s11_kill_standard_clear_53844.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=11 failures=[] entry_usec=167091 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=35772 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_53844_41593757/project/s11_read_standard_clear_53844.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=31620 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_53844_91390469/project/s11_kill_true_ending_53844.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=11 failures=[] entry_usec=197548 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=40068 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_53844_91390469/project/s11_read_true_ending_53844.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=23808 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_53844_144077602/project/s11_kill_standard_descend_53844.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=11 failures=[] entry_usec=143755 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=13236 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_53844_144077602/project/s11_read_standard_descend_53844.log",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=38176 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_53844_194377343/project/s11_kill_fallback_defeat_53844.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=316272 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=45836 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_53844_194377343/project/s11_read_fallback_defeat_53844.log",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=1 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=24036 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_53844_229073477/project/s11_contracts_53844.log",
+        "S11_SUPERVISOR assertions=51 failures=[] ember=1 reverse= visual=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "warnings": [
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png"
+      ],
+      "classification": "GREEN_under_300s",
+      "marker_paths": [
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_defeat_53844_1919794\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_defeat_53844_1919794\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_clear_53844_41593757\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_clear_53844_41593757\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_true_ending_53844_91390469\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_true_ending_53844_91390469\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_descend_53844_144077602\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_descend_53844_144077602\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_fallback_defeat_53844_194377343\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_fallback_defeat_53844_194377343\\kill_ready.cfg",
+          "old_exists": false
+        }
+      ]
+    },
+    {
+      "lane": "positive",
+      "ember": "0",
+      "project": "D:/main/bosspong/godot",
+      "cwd": "D:\\main\\bosspong\\godot",
+      "test": "E:/codex_tmp/bosspong_autosave_s6_9c44dfecf/godot/tests/tower_ascent_settlement_no_resume_smoke.gd",
+      "test_sha256": "EAA372D6FBA29520D62BA55C4BD40F225491571E5860725A079FA161F856103D",
+      "main_smoke_sha256": "B91C8A2888C28D7886ED81C75C40DD23783E07EEC754E1CE952C616378E95FFA",
+      "timeout_sec": 300,
+      "elapsed_sec": 326.4632908,
+      "wrapper_exit": 0,
+      "priority": "BelowNormal",
+      "log": "positive_0.log",
+      "terminal_lines": [
+        "S11_CHILD_EXIT mode=kill_defeat pid=6884 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_36732_4005808/project/s11_kill_defeat_36732.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=149469 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=32496 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_36732_4005808/project/s11_read_defeat_36732.log",
+        "S11_CHILD_EXIT mode=kill_standard_clear pid=40116 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_36732_45330127/project/s11_kill_standard_clear_36732.log",
+        "S11_FRESH_READ kind=standard_clear save_found=false assertions=11 failures=[] entry_usec=174627 entry_returned=true",
+        "S11_CHECKS mode=read_standard_clear assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_clear pid=53688 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_clear_36732_45330127/project/s11_read_standard_clear_36732.log",
+        "S11_CHILD_EXIT mode=kill_true_ending pid=31728 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_36732_87875287/project/s11_kill_true_ending_36732.log",
+        "S11_FRESH_READ kind=true_ending save_found=false assertions=11 failures=[] entry_usec=177571 entry_returned=true",
+        "S11_CHECKS mode=read_true_ending assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_true_ending pid=51928 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_true_ending_36732_87875287/project/s11_read_true_ending_36732.log",
+        "S11_CHILD_EXIT mode=kill_standard_descend pid=54888 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_36732_145801168/project/s11_kill_standard_descend_36732.log",
+        "S11_FRESH_READ kind=standard_descend save_found=false assertions=11 failures=[] entry_usec=151299 entry_returned=true",
+        "S11_CHECKS mode=read_standard_descend assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_standard_descend pid=49016 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_standard_descend_36732_145801168/project/s11_read_standard_descend_36732.log",
+        "S11_CHILD_EXIT mode=kill_fallback_defeat pid=49576 exit=-1 killed=true log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_36732_197431321/project/s11_kill_fallback_defeat_36732.log",
+        "S11_FRESH_READ kind=fallback_defeat save_found=true assertions=11 failures=[] entry_usec=317540 entry_returned=true",
+        "S11_CHECKS mode=read_fallback_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_fallback_defeat pid=43768 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_fallback_defeat_36732_197431321/project/s11_read_fallback_defeat_36732.log",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=14208 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_36732_239962462/project/s11_contracts_36732.log",
+        "S11_SUPERVISOR assertions=51 failures=[] ember=0 reverse= visual=false",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "warnings": [
+        "WARNING: Godot smoke tests proceeding while this project is running interactively (PID 53684) because this wrapper ",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png"
+      ],
+      "classification": "GREEN_with_preflight_over_300s",
+      "marker_paths": [
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_defeat_36732_4005808\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_defeat_36732_4005808\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_clear_36732_45330127\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_clear_36732_45330127\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_true_ending_36732_87875287\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_true_ending_36732_87875287\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_standard_descend_36732_145801168\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_standard_descend_36732_145801168\\kill_ready.cfg",
+          "old_exists": false
+        },
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_fallback_defeat_36732_197431321\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_fallback_defeat_36732_197431321\\kill_ready.cfg",
+          "old_exists": false
+        }
+      ]
+    },
+    {
+      "lane": "reverse_marker",
+      "ember": "0",
+      "project": "D:/main/bosspong/godot",
+      "cwd": "D:\\main\\bosspong\\godot",
+      "test": "E:/codex_tmp/autosave_s11_r2_evidence_20260914/reverse_marker/tower_ascent_settlement_no_resume_smoke.gd",
+      "test_sha256": "C11842ECDAFC0F13BFB989C19D11328775E75D601314CCC4607211B5B75C078C",
+      "main_smoke_sha256": "B91C8A2888C28D7886ED81C75C40DD23783E07EEC754E1CE952C616378E95FFA",
+      "timeout_sec": 300,
+      "elapsed_sec": 106.90536089999999,
+      "wrapper_exit": 1,
+      "priority": "BelowNormal",
+      "log": "reverse_marker_0.log",
+      "terminal_lines": [
+        "S11_KILL_READY kind=defeat pid=48956 assertions=17 failures=[] durable_at_marker=true entry_usec=136225 entry_returned=true",
+        "S11_CHILD_EXIT mode=kill_defeat pid=48956 exit=-1 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_55120_1785797/project/s11_kill_defeat_55120.log",
+        "S11_FRESH_READ kind=defeat save_found=false assertions=11 failures=[] entry_usec=136225 entry_returned=true",
+        "S11_CHECKS mode=read_defeat assertions=11 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=read_defeat pid=54860 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_defeat_55120_1785797/project/s11_read_defeat_55120.log",
+        "S11_CHECKS mode=contracts assertions=30 failures=[] ember=0 reverse=",
+        "S11_CHILD_EXIT mode=contracts pid=55204 exit=0 killed=false log=C:/Users/woduq/AppData/Local/tower_s6_s11_contracts_55120_41709831/project/s11_contracts_55120.log",
+        "S11_SUPERVISOR assertions=14 failures=[\"writer force-killed at open handshake: kill_defeat\"] ember=0 reverse= visual=false",
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "warnings": [
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png",
+        "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png"
+      ],
+      "classification": "intentional_RED",
+      "marker_paths": [
+        {
+          "actual": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s6_s11_defeat_55120_1785797\\kill_ready.cfg",
+          "actual_exists": true,
+          "old_parent_derived": "C:\\Users\\woduq\\AppData\\Roaming\\Godot\\app_userdata\\tower_s6_s11_defeat_55120_1785797\\kill_ready.cfg",
+          "old_exists": false
+        }
+      ]
+    }
+  ],
+  "archive_sha256": "2a79ac5ac860aab59d32cd0c7361636f9cfdc09f7bea2e4fe35b8c4b64178580"
+}
