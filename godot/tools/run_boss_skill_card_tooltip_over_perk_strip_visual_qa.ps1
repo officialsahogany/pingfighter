@@ -10,16 +10,16 @@ $validationPriorityContext = $null
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
-        -OperationName "Boss skillcard tooltip perk-strip avoidance Vulkan visual QA" `
+        -OperationName "Boss skillcard tooltip over perk-strip Vulkan visual QA" `
         -AllowDuringPlay
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
     . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
     $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
-    $qaPath = "res://tools/boss_skill_card_tooltip_strip_avoidance_visual_qa.gd"
+    $qaPath = "res://tools/boss_skill_card_tooltip_over_perk_strip_visual_qa.gd"
     $logDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-    $logPath = Join-Path $logDir ("boss_skill_card_tooltip_strip_avoidance_visual_qa_{0}_{1}.log" -f `
+    $logPath = Join-Path $logDir ("boss_skill_card_tooltip_over_perk_strip_visual_qa_{0}_{1}.log" -f `
         $PID,
         [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
     )
@@ -46,9 +46,9 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
-    $okMarker = "boss_skill_card_tooltip_strip_avoidance_visual_qa: ok"
+    $okMarker = "boss_skill_card_tooltip_over_perk_strip_visual_qa: ok"
     if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($okMarker)) {
-        Write-Host "Boss skillcard tooltip strip avoidance visual QA log preserved for triage: $logPath"
+        Write-Host "Boss skillcard tooltip over perk-strip visual QA log preserved for triage: $logPath"
         if ($exitCode -ne 0) {
             throw "$qaPath failed with exit code $exitCode"
         }
@@ -61,7 +61,7 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Boss skillcard tooltip perk-strip avoidance Vulkan visual QA passed: before-leg covered, after-leg clear."
+    Write-Host "Boss skillcard tooltip over perk-strip Vulkan visual QA passed: before-leg covered, after-leg drawn on top at the same slot."
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

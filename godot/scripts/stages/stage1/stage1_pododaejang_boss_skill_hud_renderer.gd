@@ -158,8 +158,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			maxf(0.0, game_offset.x),
 			_get_tooltip_info(hovered_skill),
 			scale_factor,
-			{"meta_separator": " / "},
-			BossSkillCardHudSpec.get_owned_strip_rect(context)
+			{"meta_separator": " / "}
 		)
 
 

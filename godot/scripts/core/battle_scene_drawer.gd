@@ -14,6 +14,7 @@ const CharacterInfoOverlayPerkPresenter := preload(
 )
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const EmberRunHudProjection := preload("res://scripts/hud/ember_run_hud_projection.gd")
+const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const BattleSceneModalGateController := preload(
 	"res://scripts/core/battle_scene_modal_gate_controller.gd"
 )
@@ -106,10 +107,13 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_draw_transformed_playfield_scene(canvas, registry, surface)
 	_perf_end(perf_logger, "draw.scene.playfield", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	# 보스 스킬카드 호버 툴팁은 자리를 유지한 채 퍽 스트립 다음에 그린다(스트립이 덮지 않게).
+	BossSkillCardHudSpec.begin_tooltip_deferral()
 	_draw_post_playfield_pillar_hud(canvas, registry, view_size, layout)
 	_perf_end(perf_logger, "draw.scene.post_pillar_hud", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var perk_hud_hover: Variant = _draw_perk_hud_strip(canvas, registry, view_size, layout)
+	BossSkillCardHudSpec.flush_deferred_tooltip(canvas)
 	_perf_end(perf_logger, "draw.scene.perk_hud_strip", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if not reward_pick_external_modal_active:

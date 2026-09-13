@@ -426,133 +426,44 @@ static func get_skill_entry_status_sort_priority(skill: Dictionary) -> int:
 	return 2
 
 
-# 툴팁 왼쪽 경계 기본값(화면 가장자리 여백).
-const TOOLTIP_EDGE_MARGIN := 6.0
+# --- 툴팁 지연 드로우 ---
+# 배틀 씬은 보스 카드 HUD(툴팁 포함) → 좌측 보유 무공 스트립 순으로 그리므로 즉시
+# 모드에서는 스트립이 카드 옆 툴팁을 덮는다(2026-09-13 사용자 지적). 자리는 그대로
+# 두고 그리기만 미룬다: battle_scene_drawer 가 보스 HUD 패스 앞에서 창을 열고
+# (begin) 스트립 다음에 비운다(flush). 창이 닫혀 있으면(필러 오버레이 경로 등)
+# 예전처럼 그 자리에서 바로 그린다. 리테인드 모드는 255 슬롯 자식이 이미 위에
+# 있으므로 미루지 않는다. 한 프레임에 호버 카드는 하나지만 순서 보존을 위해 배열.
+static var _tooltip_deferral_open := false
+static var _deferred_tooltip_draws: Array[Callable] = []
 
 
-# 좌측 보유 무공 스트립 사각(stage1_pillar_hud_scene_drawer 가 보스 HUD 앞에서
-# context 에 발행). 스트립은 보스 카드 HUD 뒤(battle_scene_drawer 의 다음 패스)에
-# 그려지므로 툴팁이 이 사각을 피해야 가려지지 않는다. 없으면 빈 Rect2.
-static func get_owned_strip_rect(context: Dictionary) -> Rect2:
-	var value: Variant = context.get("boss_skill_card_owned_strip_rect", Rect2())
-	return value if value is Rect2 else Rect2()
+static func begin_tooltip_deferral() -> void:
+	_tooltip_deferral_open = true
+	_deferred_tooltip_draws.clear()
 
 
-# 툴팁 폭. 카드 왼쪽에서 left_bound 까지의 틈이 최소 폭 이상이면 그 틈에 맞춰
-# 줄이고, 그보다 좁으면 기본 폭을 유지한다(자리는 resolve_tooltip_position 이
-# 다른 곳으로 옮긴다).
-static func resolve_tooltip_width(card_rect: Rect2, tooltip_scale: float, gap: float, left_bound: float = TOOLTIP_EDGE_MARGIN) -> float:
-	var left_available: float = maxf(0.0, card_rect.position.x - gap - left_bound)
-	var width: float = TOOLTIP_WIDTH_BASE * tooltip_scale
-	if left_available >= TOOLTIP_MIN_LEFT_WIDTH:
-		width = minf(width, left_available)
-	return width
+# draw 는 canvas 하나를 받는 Callable(나머지 인자는 bind). 창이 열려 있을 때만
+# 받아 두고 true 를 돌려준다; false 면 호출자가 즉시 그린다.
+static func defer_tooltip_draw(draw: Callable) -> bool:
+	if not _tooltip_deferral_open or not draw.is_valid():
+		return false
+	_deferred_tooltip_draws.append(draw)
+	return true
 
 
-# 툴팁 왼쪽 경계. 좌측 보유 무공 스트립(avoid_rect)은 보스 카드 HUD 뒤에 그려져
-# 카드 왼쪽 기본 자리의 툴팁을 덮는다. 기본 자리(카드 왼쪽·세로 중앙)가 그 사각과
-# 겹칠 때만 경계를 스트립 오른쪽 + gap 으로 밀어 툴팁이 스트립과 카드 사이로
-# 들어가게 한다. 겹치지 않으면 기존 배치 그대로.
-static func resolve_tooltip_left_bound(
-	card_rect: Rect2, view_size: Vector2, width: float, height: float, gap: float, avoid_rect: Rect2
-) -> float:
-	if not avoid_rect.has_area():
-		return TOOLTIP_EDGE_MARGIN
-	var pos := Vector2(card_rect.position.x - width - gap, card_rect.position.y + card_rect.size.y * 0.5 - height * 0.5)
-	pos.y = clampf(pos.y, TOOLTIP_EDGE_MARGIN, maxf(TOOLTIP_EDGE_MARGIN, view_size.y - height - TOOLTIP_EDGE_MARGIN))
-	if Rect2(pos, Vector2(width, height)).intersects(avoid_rect):
-		return maxf(TOOLTIP_EDGE_MARGIN, avoid_rect.end.x + gap)
-	return TOOLTIP_EDGE_MARGIN
+static func has_deferred_tooltip() -> bool:
+	return not _deferred_tooltip_draws.is_empty()
 
 
-# 스트립 세로 범위 밖(아래 → 위 순)으로 밀어낸 카드-왼쪽 y. 화면 안에 자리가
-# 없으면 -1. 카드 왼쪽 x 자체가 화면 밖이면 회피 대상이 아니다(-1).
-static func resolve_tooltip_vertical_dodge_y(
-	card_rect: Rect2, view_size: Vector2, width: float, height: float, gap: float, avoid_rect: Rect2
-) -> float:
-	if not avoid_rect.has_area() or card_rect.position.x - width - gap < TOOLTIP_EDGE_MARGIN:
-		return -1.0
-	var y_max: float = maxf(TOOLTIP_EDGE_MARGIN, view_size.y - height - TOOLTIP_EDGE_MARGIN)
-	var below_y: float = avoid_rect.end.y + gap
-	if below_y <= y_max:
-		return below_y
-	var above_y: float = avoid_rect.position.y - gap - height
-	if above_y >= TOOLTIP_EDGE_MARGIN:
-		return above_y
-	return -1.0
-
-
-# 툴팁 위치. 우선순위: 카드 왼쪽(스트립과 카드 사이) → 스트립 세로 범위 밖으로
-# 밀어낸 카드 왼쪽(아래·위 순, 폭 유지) → 카드 오른쪽(플레이필드 쪽 폴백).
-# 필러 경계에 걸치는 자리는 왼쪽이 가능하면 왼쪽으로 되돌린다(기존 규칙).
-static func resolve_tooltip_position(
-	card_rect: Rect2,
-	view_size: Vector2,
-	pillar_width: float,
-	width: float,
-	height: float,
-	gap: float,
-	left_bound: float = TOOLTIP_EDGE_MARGIN,
-	avoid_rect: Rect2 = Rect2()
-) -> Vector2:
-	var y_max: float = maxf(TOOLTIP_EDGE_MARGIN, view_size.y - height - TOOLTIP_EDGE_MARGIN)
-	var left_x: float = card_rect.position.x - width - gap
-	var pos := Vector2(left_x, card_rect.position.y + card_rect.size.y * 0.5 - height * 0.5)
-	pos.y = clampf(pos.y, TOOLTIP_EDGE_MARGIN, y_max)
-	if pos.x < left_bound:
-		var dodge_y: float = resolve_tooltip_vertical_dodge_y(card_rect, view_size, width, height, gap, avoid_rect)
-		if dodge_y >= 0.0:
-			pos.y = dodge_y
-		else:
-			pos.x = minf(card_rect.end.x + gap, view_size.x - width - TOOLTIP_EDGE_MARGIN)
-	if pos.x < pillar_width and pos.x + width > pillar_width and left_x >= left_bound:
-		pos.x = left_x
-	return pos
-
-
-# 툴팁 폭·높이·자리·설명 줄을 한 번에 결정한다(공용 스펙과 달지·홍련 인라인 툴팁이
-# 같은 규칙을 쓰도록). wrap_lines(width, max_lines) -> Array[String] 는 호출자의
-# 줄바꿈(패딩 차감 포함). 높이 = fixed_height + 줄수 * line_advance, 최소 min_height.
-#  1. 기본 자리(왼쪽 경계 6)로 잡는다. 스트립(avoid_rect)과 안 겹치면 그대로.
-#  2. 겹치면 경계를 스트립 오른쪽으로 밀고 스트립~카드 틈에 맞춰 폭을 줄인다.
-#     단, 줄인 폭에서 설명이 max_lines 를 넘쳐 잘리면 폭을 유지하고 스트립 세로
-#     범위 밖(아래·위)으로 피한다. 그 자리도 없을 때만 잘리는 축소를 받아들인다.
-#  3. 틈이 최소 폭보다 좁으면 폭을 유지한 채 세로 회피, 안 되면 카드 오른쪽 폴백
-#     (resolve_tooltip_position).
-static func resolve_tooltip_layout(
-	card_rect: Rect2,
-	view_size: Vector2,
-	pillar_width: float,
-	tooltip_scale: float,
-	gap: float,
-	avoid_rect: Rect2,
-	wrap_lines: Callable,
-	max_desc_lines: int,
-	fixed_height: float,
-	line_advance: float,
-	min_height: float
-) -> Dictionary:
-	var left_bound: float = TOOLTIP_EDGE_MARGIN
-	var width: float = resolve_tooltip_width(card_rect, tooltip_scale, gap, left_bound)
-	var desc_lines: Array[String] = wrap_lines.call(width, max_desc_lines)
-	var height: float = maxf(min_height, fixed_height + float(desc_lines.size()) * line_advance)
-	var strip_bound: float = resolve_tooltip_left_bound(card_rect, view_size, width, height, gap, avoid_rect)
-	if strip_bound > left_bound:
-		left_bound = strip_bound
-		var fit_width: float = resolve_tooltip_width(card_rect, tooltip_scale, gap, left_bound)
-		var shrink_truncates: bool = false
-		if fit_width < width:
-			var needed: Array[String] = wrap_lines.call(fit_width, max_desc_lines + 1)
-			shrink_truncates = needed.size() > max_desc_lines
-		if shrink_truncates and resolve_tooltip_vertical_dodge_y(card_rect, view_size, width, height, gap, avoid_rect) >= 0.0:
-			# 폭 유지 + 세로 회피: 자리는 resolve_tooltip_position 이 left_bound 미달로 판단해 옮긴다.
-			pass
-		else:
-			width = fit_width
-			desc_lines = wrap_lines.call(width, max_desc_lines)
-			height = maxf(min_height, fixed_height + float(desc_lines.size()) * line_advance)
-	var pos: Vector2 = resolve_tooltip_position(card_rect, view_size, pillar_width, width, height, gap, left_bound, avoid_rect)
-	return {"width": width, "height": height, "pos": pos, "desc_lines": desc_lines, "left_bound": left_bound}
+static func flush_deferred_tooltip(canvas: CanvasItem) -> void:
+	var draws: Array[Callable] = _deferred_tooltip_draws.duplicate()
+	_deferred_tooltip_draws.clear()
+	_tooltip_deferral_open = false
+	if canvas == null:
+		return
+	for draw in draws:
+		if draw.is_valid():
+			draw.call(canvas)
 
 
 static func draw_skill_tooltip(
@@ -563,14 +474,28 @@ static func draw_skill_tooltip(
 	pillar_width: float,
 	tooltip_info: Dictionary,
 	scale_factor: float,
-	style: Dictionary = {},
-	avoid_rect: Rect2 = Rect2()
+	style: Dictionary = {}
 ) -> void:
 	if RetainedHud.is_active(canvas):
-		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style, avoid_rect, ThemeDB.fallback_font, LanguageSettings.get_language()]
+		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style, ThemeDB.fallback_font, LanguageSettings.get_language()]
 		if not RetainedHud.reuse(canvas, 255, key):
-			RetainedHud.dispatch(canvas, 255, draw_skill_tooltip, [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style, avoid_rect], key)
+			RetainedHud.dispatch(canvas, 255, draw_skill_tooltip_immediate, [skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style], key)
 		return
+	if defer_tooltip_draw(draw_skill_tooltip_immediate.bind(skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style)):
+		return
+	draw_skill_tooltip_immediate(canvas, skill, card_rect, view_size, pillar_width, tooltip_info, scale_factor, style)
+
+
+static func draw_skill_tooltip_immediate(
+	canvas: CanvasItem,
+	skill: Dictionary,
+	card_rect: Rect2,
+	view_size: Vector2,
+	pillar_width: float,
+	tooltip_info: Dictionary,
+	scale_factor: float,
+	style: Dictionary = {}
+) -> void:
 	var font: Font = ThemeDB.fallback_font
 	if canvas == null or font == null or view_size.x <= 0.0 or view_size.y <= 0.0:
 		return
@@ -580,29 +505,32 @@ static func draw_skill_tooltip(
 
 	var tooltip_scale: float = get_tooltip_scale(scale_factor)
 	var gap: float = maxf(4.0, round(TOOLTIP_GAP_BASE * tooltip_scale))
+	var left_available: float = maxf(0.0, card_rect.position.x - gap - 6.0)
+	var width: float = TOOLTIP_WIDTH_BASE * tooltip_scale
+	if left_available >= TOOLTIP_MIN_LEFT_WIDTH:
+		width = minf(width, left_available)
 	var padding: float = TOOLTIP_PADDING_BASE * tooltip_scale
 	var line_gap: float = TOOLTIP_LINE_SPACING_BASE * tooltip_scale
 	var title_size: int = max(13, int(round(15.0 * tooltip_scale)))
 	var normal_size: int = max(10, int(round(11.0 * tooltip_scale)))
 	var small_size: int = max(9, int(round(9.0 * tooltip_scale)))
+	var max_text_width: float = width - padding * 2.0
 	var max_desc_lines: int = max(1, int(style.get("max_desc_lines", TOOLTIP_MAX_DESC_LINES)))
-	var description_text: String = LanguageSettings.translate_text(str(info.get("description", "")))
+	var desc_lines: Array[String] = _wrap_text(LanguageSettings.translate_text(str(info.get("description", ""))), font, normal_size, max_text_width, max_desc_lines)
 	var status_text: String = _get_tooltip_status_text(skill, style)
 	var meta_text: String = _build_meta_text(LanguageSettings.translate_text(str(info.get("trigger", ""))), LanguageSettings.translate_text(str(info.get("cooldown", ""))), str(style.get("meta_separator", " / ")))
 	var title_h: float = 20.0 * tooltip_scale
 	var meta_h: float = 17.0 * tooltip_scale if not meta_text.is_empty() else 0.0
 	var line_h: float = 14.0 * tooltip_scale
-	# 폭·높이·자리는 좌측 보유 무공 스트립(avoid_rect) 회피를 포함한 공용 규칙.
-	var layout: Dictionary = resolve_tooltip_layout(
-		card_rect, view_size, pillar_width, tooltip_scale, gap, avoid_rect,
-		func(wrap_width: float, max_lines: int) -> Array[String]:
-			return _wrap_text(description_text, font, normal_size, wrap_width - padding * 2.0, max_lines),
-		max_desc_lines, padding * 2.0 + title_h + meta_h, line_h + line_gap, 58.0 * tooltip_scale
-	)
-	var width: float = float(layout.get("width", 0.0))
-	var height: float = float(layout.get("height", 0.0))
-	var desc_lines: Array[String] = layout.get("desc_lines", [] as Array[String])
-	var pos: Vector2 = layout.get("pos", Vector2.ZERO)
+	var height: float = padding * 2.0 + title_h + meta_h + float(desc_lines.size()) * (line_h + line_gap)
+	height = maxf(58.0 * tooltip_scale, height)
+
+	var pos := Vector2(card_rect.position.x - width - gap, card_rect.position.y + card_rect.size.y * 0.5 - height * 0.5)
+	if pos.x < 6.0:
+		pos.x = minf(card_rect.end.x + gap, view_size.x - width - 6.0)
+	if pos.x < pillar_width and pos.x + width > pillar_width and card_rect.position.x - width - gap >= 6.0:
+		pos.x = card_rect.position.x - width - gap
+	pos.y = clampf(pos.y, 6.0, maxf(6.0, view_size.y - height - 6.0))
 	var rect := Rect2(pos, Vector2(width, height))
 
 	var skill_color: Color = _as_color(skill.get("color", Color(1.0, 0.76, 0.18, 1.0)), Color(1.0, 0.76, 0.18, 1.0))

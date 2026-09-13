@@ -22,7 +22,7 @@ func _init() -> void:
 	_verify_stage_renderers_use_commando_avoidance()
 	_verify_stage6_layout_avoids_commando_panel()
 	_verify_stage_renderers_have_hover_tooltips()
-	_verify_tooltip_avoids_owned_perk_strip()
+	_verify_tooltip_draws_over_owned_perk_strip()
 	_verify_stage_renderers_sort_by_next_activation()
 	_verify_stage1_layout_uses_spec()
 	_verify_stage1_layout_sorts_by_next_activation()
@@ -221,128 +221,69 @@ func _verify_stage_renderers_have_hover_tooltips() -> void:
 
 
 # 2026-09-13 사용자 지적: 보스 스킬카드 툴팁이 좌측 보유 무공 스트립(카드 HUD 뒤
-# 패스에서 그려짐)에 가려졌다. 툴팁은 스트립 사각을 받아 스트립과 카드 사이로
-# 들어가고, 틈이 좁으면 스트립 세로 범위 밖으로, 그래도 안 되면 카드 오른쪽으로.
-func _verify_tooltip_avoids_owned_perk_strip() -> void:
+# 패스에서 그려짐)에 가려졌다. 자리는 기존(카드 옆) 그대로 두고, 배틀 씬이 보스 HUD
+# 패스 앞에서 지연 창을 열어(begin) 스트립 다음에 그린다(flush). 창이 닫혀 있으면
+# 즉시 그린다(필러 오버레이 경로 등). 리테인드 모드는 255 슬롯이라 미루지 않는다.
+func _verify_tooltip_draws_over_owned_perk_strip() -> void:
+	var calls: Array = []
+	var stub := func(canvas: CanvasItem) -> void:
+		calls.append(canvas)
+	# 창 밖: 미루지 않는다(호출자가 즉시 그림).
+	BossSkillCardHudSpec.flush_deferred_tooltip(null)
+	_expect(not BossSkillCardHudSpec.defer_tooltip_draw(stub), "outside the deferral window the tooltip must draw immediately (defer refused)")
+	_expect(not BossSkillCardHudSpec.has_deferred_tooltip(), "refused defer must not enqueue")
+	# 창 안: 받아 두고, flush 가 그 캔버스로 한 번 그린 뒤 창을 닫는다.
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	_expect(BossSkillCardHudSpec.defer_tooltip_draw(stub), "inside the deferral window the tooltip draw is deferred")
+	_expect(calls.is_empty(), "deferred draw must not run before flush")
+	_expect(BossSkillCardHudSpec.has_deferred_tooltip(), "deferred draw is queued")
+	var canvas := Node2D.new()
+	BossSkillCardHudSpec.flush_deferred_tooltip(canvas)
+	_expect(calls.size() == 1 and calls[0] == canvas, "flush runs the deferred draw once on the flush canvas")
+	_expect(not BossSkillCardHudSpec.has_deferred_tooltip(), "flush consumes the queue")
+	BossSkillCardHudSpec.flush_deferred_tooltip(canvas)
+	_expect(calls.size() == 1, "a second flush draws nothing")
+	_expect(not BossSkillCardHudSpec.defer_tooltip_draw(stub), "flush closes the window")
+	# 낡은 항목: 창을 다시 열면 비운다(flush 누락 프레임이 다음 프레임에 유령 툴팁을 남기지 않게).
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	BossSkillCardHudSpec.defer_tooltip_draw(stub)
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	_expect(not BossSkillCardHudSpec.has_deferred_tooltip(), "begin clears stale deferred draws")
+	BossSkillCardHudSpec.flush_deferred_tooltip(canvas)
+	_expect(calls.size() == 1, "stale entry cleared by begin never draws")
+
+	# 생산 경로: 공용 스펙 툴팁과 달지·홍련 인라인 툴팁 모두 창 안에서는 미룬다
+	# (즉시 그리면 트리 밖 Node2D 에 draw 호출이 가서 엔진 오류가 난다 → 러너 RED).
 	var view_size := Vector2(1920.0, 1080.0)
-	var pillar_w := 580.0
-	var scale := 1.0
-	var gap: float = maxf(4.0, round(BossSkillCardHudSpec.TOOLTIP_GAP_BASE * scale))
-	var width: float = BossSkillCardHudSpec.TOOLTIP_WIDTH_BASE * scale
-	var height := 90.0
-	# 스트립: 좌측 letterbox 세로 한 줄(x 6..58, y 60..540). 카드는 필러 오른쪽 가장자리.
-	var strip := Rect2(6.0, 60.0, 52.0, 480.0)
-	var card := Rect2(pillar_w - 60.0, 300.0, 40.0, 12.0)
+	var card := Rect2(Vector2(520.0, 300.0), Vector2(40.0, 12.0))
+	var skill := {"id": "seal_probe", "status": "charging", "progress": 0.5, "color": Color.WHITE}
+	var info := {"name": "봉인", "trigger": "자동발동", "cooldown": "쿨타임 9초", "description": "지연 드로우 씰."}
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	BossSkillCardHudSpec.draw_skill_tooltip(canvas, skill, card, view_size, 580.0, info, 1.0)
+	_expect(BossSkillCardHudSpec.has_deferred_tooltip(), "shared spec tooltip defers inside the window instead of drawing")
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	var dalji_renderer := Stage1DaljiBossSkillHudRenderer.new()
+	dalji_renderer._draw_skill_tooltip(canvas, {"id": "whip", "status": "charging", "progress": 0.5}, card, view_size, 580.0, 1.0)
+	_expect(BossSkillCardHudSpec.has_deferred_tooltip(), "Stage 1 Dalji inline tooltip defers inside the window")
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	var hongryun_renderer := Stage5HongryunBossSkillHudRenderer.new()
+	hongryun_renderer._draw_skill_tooltip(canvas, {"id": "hongryun_fireball", "status": "charging", "progress": 0.5}, card, view_size, 580.0, 1.0)
+	_expect(BossSkillCardHudSpec.has_deferred_tooltip(), "Stage 5 Hongryun inline tooltip defers inside the window")
+	BossSkillCardHudSpec.begin_tooltip_deferral()
+	BossSkillCardHudSpec.flush_deferred_tooltip(null)
+	canvas.free()
 
-	# 기본 자리(카드 왼쪽·세로 중앙)가 스트립과 안 겹치면 경계는 6 그대로 = 기존 배치.
-	var far_card := Rect2(pillar_w - 60.0, 800.0, 40.0, 12.0)
-	_expect(is_equal_approx(BossSkillCardHudSpec.resolve_tooltip_left_bound(far_card, view_size, width, height, gap, strip), BossSkillCardHudSpec.TOOLTIP_EDGE_MARGIN), "tooltip left bound should stay at the edge margin when the default slot does not overlap the strip")
-	var far_pos: Vector2 = BossSkillCardHudSpec.resolve_tooltip_position(far_card, view_size, pillar_w, width, height, gap, BossSkillCardHudSpec.TOOLTIP_EDGE_MARGIN, strip)
-	_expect(is_equal_approx(far_pos.x, far_card.position.x - width - gap), "non-overlapping tooltip should keep the legacy left-of-card slot")
-	# 빈 회피 사각 = 옛 동작과 동일(회귀 방지).
-	_expect(is_equal_approx(BossSkillCardHudSpec.resolve_tooltip_left_bound(card, view_size, width, height, gap, Rect2()), BossSkillCardHudSpec.TOOLTIP_EDGE_MARGIN), "empty avoid rect should not move the tooltip left bound")
-
-	# 넓은 필러: 기본 자리 x = 520-168-8 = 344 → 스트립(끝 58)과 안 겹친다. 기존 자리 유지.
-	_expect(not Rect2(card.position.x - width - gap, 261.0, width, height).intersects(strip), "fixture sanity: wide pillar default slot is clear of the strip")
-
-	# 좁은 필러(카드가 스트립 바로 옆): 기본 자리가 스트립을 덮는다 → 경계가 스트립 오른쪽으로.
-	var narrow_pillar := 240.0
-	var narrow_card := Rect2(narrow_pillar - 50.0, 300.0, 40.0, 12.0)
-	var default_rect := Rect2(narrow_card.position.x - width - gap, 261.0, width, height)
-	_expect(default_rect.intersects(strip), "fixture sanity: narrow pillar default slot overlaps the strip")
-	var bound: float = BossSkillCardHudSpec.resolve_tooltip_left_bound(narrow_card, view_size, width, height, gap, strip)
-	_expect(is_equal_approx(bound, strip.end.x + gap), "overlapping tooltip should push its left bound to the strip's right edge + gap")
-	# 스트립~카드 틈 = 190-8-66 = 116 < 최소폭 120 → 폭 유지·세로 회피(스트립 아래).
-	var narrow_width: float = BossSkillCardHudSpec.resolve_tooltip_width(narrow_card, scale, gap, bound)
-	_expect(is_equal_approx(narrow_width, width), "gap narrower than the minimum width should keep the full tooltip width")
-	var narrow_pos: Vector2 = BossSkillCardHudSpec.resolve_tooltip_position(narrow_card, view_size, narrow_pillar, narrow_width, height, gap, bound, strip)
-	var narrow_rect := Rect2(narrow_pos, Vector2(narrow_width, height))
-	_expect(not narrow_rect.intersects(strip), "resolved tooltip must not intersect the owned perk strip")
-	_expect(is_equal_approx(narrow_pos.y, strip.end.y + gap), "narrow gap should dodge below the strip at full width")
-	_expect(narrow_rect.end.x <= narrow_pillar, "vertical dodge should stay on the pillar side, not over the playfield")
-
-	# 중간 필러: 틈이 최소폭 이상이면 폭을 줄여 스트립과 카드 사이로 들어간다.
-	var mid_pillar := 260.0
-	var mid_card := Rect2(mid_pillar - 50.0, 300.0, 40.0, 12.0)
-	var mid_bound: float = BossSkillCardHudSpec.resolve_tooltip_left_bound(mid_card, view_size, width, height, gap, strip)
-	_expect(is_equal_approx(mid_bound, strip.end.x + gap), "mid pillar default slot overlaps the strip and should be pushed")
-	var mid_width: float = BossSkillCardHudSpec.resolve_tooltip_width(mid_card, scale, gap, mid_bound)
-	_expect(mid_width < width and mid_width >= BossSkillCardHudSpec.TOOLTIP_MIN_LEFT_WIDTH, "mid pillar should shrink the tooltip into the strip-card gap")
-	var mid_pos: Vector2 = BossSkillCardHudSpec.resolve_tooltip_position(mid_card, view_size, mid_pillar, mid_width, height, gap, mid_bound, strip)
-	var mid_rect := Rect2(mid_pos, Vector2(mid_width, height))
-	_expect(not mid_rect.intersects(strip), "shrunk tooltip must clear the strip")
-	_expect(is_equal_approx(mid_pos.x, mid_card.position.x - mid_width - gap), "shrunk tooltip should sit directly left of the card")
-	_expect(is_equal_approx(mid_pos.y, 261.0), "shrunk tooltip keeps the card-centred vertical slot")
-
-	# 세로 회피도 불가(스트립이 화면 세로를 다 차지)하면 카드 오른쪽 폴백.
-	var tall_strip := Rect2(6.0, 6.0, 52.0, view_size.y - 12.0)
-	var tall_bound: float = BossSkillCardHudSpec.resolve_tooltip_left_bound(narrow_card, view_size, width, height, gap, tall_strip)
-	var tall_pos: Vector2 = BossSkillCardHudSpec.resolve_tooltip_position(narrow_card, view_size, narrow_pillar, width, height, gap, tall_bound, tall_strip)
-	_expect(is_equal_approx(tall_pos.x, narrow_card.end.x + gap), "no vertical room should fall back to the right of the card")
-
-	# 통합 레이아웃 정책: 축소해도 설명이 안 잘리면 축소, 잘리면 폭 유지 + 세로 회피,
-	# 세로 자리도 없으면 잘리는 축소. 줄바꿈은 "폭 - 20 패딩당 글자 수" 스텁으로 결정적.
-	var text_px := 260.0  # 168 폭(텍스트 148)에 2줄, 136 폭(텍스트 116)엔 3줄 필요
-	var wrap_stub := func(wrap_width: float, max_lines: int) -> Array[String]:
-		var needed: int = int(ceil(text_px / maxf(1.0, wrap_width - 20.0)))
-		var lines: Array[String] = []
-		for i in range(mini(needed, max_lines)):
-			lines.append("line%d" % i)
-		return lines
-	var short_stub := func(wrap_width: float, max_lines: int) -> Array[String]:
-		var lines: Array[String] = []
-		for i in range(mini(1, max_lines)):
-			lines.append("short")
-		return lines
-	var fixed_h := 57.0
-	var line_adv := 18.0
-	var min_h := 58.0
-	# (a) 짧은 설명: 축소해도 안 잘림 → 스트립~카드 틈으로 축소.
-	var short_layout: Dictionary = BossSkillCardHudSpec.resolve_tooltip_layout(mid_card, view_size, mid_pillar, scale, gap, strip, short_stub, 2, fixed_h, line_adv, min_h)
-	_expect(float(short_layout.get("width", 0.0)) < width, "short description should accept the strip-card shrink")
-	_expect(is_equal_approx((short_layout.get("pos", Vector2.ZERO) as Vector2).x, mid_card.position.x - float(short_layout.get("width", 0.0)) - gap), "shrunk short tooltip sits left of the card")
-	_expect(not Rect2(short_layout.get("pos", Vector2.ZERO), Vector2(float(short_layout.get("width", 0.0)), float(short_layout.get("height", 0.0)))).intersects(strip), "shrunk short tooltip clears the strip")
-	# (b) 긴 설명: 축소하면 3줄 > 2줄 캡 → 폭 유지, 스트립 아래로 세로 회피(잘림 없음).
-	var long_layout: Dictionary = BossSkillCardHudSpec.resolve_tooltip_layout(mid_card, view_size, mid_pillar, scale, gap, strip, wrap_stub, 2, fixed_h, line_adv, min_h)
-	_expect(is_equal_approx(float(long_layout.get("width", 0.0)), width), "truncating shrink should be refused when a vertical dodge exists (full width kept)")
-	_expect((long_layout.get("desc_lines", []) as Array).size() == 2, "full-width long description keeps both lines")
-	var long_pos: Vector2 = long_layout.get("pos", Vector2.ZERO)
-	_expect(is_equal_approx(long_pos.y, strip.end.y + gap), "long description dodges below the strip instead of truncating")
-	_expect(not Rect2(long_pos, Vector2(float(long_layout.get("width", 0.0)), float(long_layout.get("height", 0.0)))).intersects(strip), "dodged long tooltip clears the strip")
-	# (c) 긴 설명 + 세로 자리 없음(스트립이 화면 세로 전부): 잘리는 축소를 받아들인다.
-	var cramped_layout: Dictionary = BossSkillCardHudSpec.resolve_tooltip_layout(mid_card, view_size, mid_pillar, scale, gap, tall_strip, wrap_stub, 2, fixed_h, line_adv, min_h)
-	_expect(float(cramped_layout.get("width", 0.0)) < width, "no vertical room: accept the truncating shrink as the last pillar-side option")
-	_expect(not Rect2(cramped_layout.get("pos", Vector2.ZERO), Vector2(float(cramped_layout.get("width", 0.0)), float(cramped_layout.get("height", 0.0)))).intersects(tall_strip), "cramped shrunk tooltip still clears the strip")
-	# (d) 겹침 없음: 옛 배치 그대로(폭·자리 불변).
-	var clear_layout: Dictionary = BossSkillCardHudSpec.resolve_tooltip_layout(far_card, view_size, pillar_w, scale, gap, strip, wrap_stub, 2, fixed_h, line_adv, min_h)
-	_expect(is_equal_approx(float(clear_layout.get("width", 0.0)), width) and is_equal_approx((clear_layout.get("pos", Vector2.ZERO) as Vector2).x, far_card.position.x - width - gap), "non-overlapping layout keeps the legacy slot and width")
-
-	# 배선: 공용 스펙 호출자 전부와 인라인 복사본(달지·홍련)이 스트립 사각을 넘긴다.
-	var caller_paths := [
-		"res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage1/stage1_gaksital_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage2/stage2_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage6/stage6_tetriser_boss_skill_hud_renderer.gd",
-		"res://scripts/stages/stage7/stage7_akamu_boss_skill_hud_renderer.gd",
-	]
-	for path in caller_paths:
-		var source := FileAccess.get_file_as_string(path)
-		_expect(source.find("BossSkillCardHudSpec.get_owned_strip_rect(context)") >= 0, "%s should hand the owned perk strip rect to its skillcard tooltip" % path)
-	for inline_path in ["res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd", "res://scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd"]:
-		var inline_source := FileAccess.get_file_as_string(inline_path)
-		_expect(inline_source.find("BossSkillCardHudSpec.resolve_tooltip_layout(") >= 0, "%s inline tooltip should lay itself out through the shared strip-aware resolver" % inline_path)
-	# 스테이지 2·3 필러 드로어는 hud_context 를 새로 만들므로 스트립 사각을 전달해야 한다.
-	for drawer_path in ["res://scripts/stages/stage2/stage2_pillar_scene_drawer.gd", "res://scripts/stages/stage3/stage3_pillar_scene_drawer.gd"]:
-		var drawer_source := FileAccess.get_file_as_string(drawer_path)
-		_expect(drawer_source.find("hud_context[\"boss_skill_card_owned_strip_rect\"]") >= 0, "%s should forward the owned perk strip rect into the boss skill hud context" % drawer_path)
-	# 발행자: 보스 HUD 앞에서 스트립 사각을 context 에 싣는 stage1 필러 HUD 드로어.
-	var publisher_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
-	_expect(publisher_source.find("context[\"boss_skill_card_owned_strip_rect\"] = strip") >= 0, "stage1 pillar hud drawer should publish the owned perk strip rect before the boss skill hud draws")
-
+	# 배선: 배틀 씬 드로어의 draw_scene 이 보스 HUD 패스 앞에서 열고 퍽 스트립 다음에 비운다.
+	var drawer_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_drawer.gd")
+	var begin_at := drawer_source.find("BossSkillCardHudSpec.begin_tooltip_deferral()")
+	var hud_at := drawer_source.find("_draw_post_playfield_pillar_hud(canvas, registry, view_size, layout)", begin_at)
+	var strip_at := drawer_source.find("_draw_perk_hud_strip(canvas, registry, view_size, layout)", hud_at)
+	var flush_at := drawer_source.find("BossSkillCardHudSpec.flush_deferred_tooltip(canvas)", strip_at)
+	var overlays_at := drawer_source.find("_draw_hud_overlays(canvas, registry, view_size, layout)", flush_at)
+	_expect(begin_at >= 0 and hud_at > begin_at and strip_at > hud_at and flush_at > strip_at, "battle_scene_drawer must open the tooltip deferral before the boss HUD pass and flush it right after the perk strip")
+	_expect(overlays_at > flush_at, "deferred tooltip must flush before HUD overlays so modals still cover it")
+	var retained_dispatch := FileAccess.get_file_as_string("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
+	_expect(retained_dispatch.find("RetainedHud.dispatch(canvas, 255, draw_skill_tooltip_immediate,") >= 0, "retained-mode dispatch must target the immediate drawer so a layer redraw never re-enters the deferral gate")
 
 func _verify_stage_renderers_sort_by_next_activation() -> void:
 	var renderer_paths := [

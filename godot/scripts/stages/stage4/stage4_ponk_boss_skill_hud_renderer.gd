@@ -148,8 +148,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			{
 				"background_color": Color(0.055, 0.045, 0.035, 0.94),
 				"inner_color": Color(0.15, 0.11, 0.07, 0.54),
-			},
-			BossSkillCardHudSpec.get_owned_strip_rect(context)
+			}
 		)
 
 

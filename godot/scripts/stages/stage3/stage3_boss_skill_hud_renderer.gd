@@ -150,8 +150,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			{
 				"background_color": Color(0.055, 0.035, 0.060, 0.94),
 				"inner_color": Color(0.13, 0.08, 0.13, 0.54),
-			},
-			BossSkillCardHudSpec.get_owned_strip_rect(context)
+			}
 		)
 	_perf_end(perf_logger, "stage3.rail.tooltip", tooltip_sample_start)
 
