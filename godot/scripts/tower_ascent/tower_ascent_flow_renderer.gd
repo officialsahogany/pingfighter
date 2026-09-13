@@ -4848,21 +4848,8 @@ func _draw_node_modal(
 			maxi(10, int(round(16.0 * content_scale))),
 			INK_SOFT
 		)
-		var balance_layout := build_balance_row_layout(content_scale, content_offset)
-		var balance_entries: Array = balance_layout.get("entries", [])
-		if balance_entries.size() == 2:
-			_draw_balance_entry(
-				canvas,
-				balance_entries[0] as Dictionary,
-				str(model.get("muhon_text", "")),
-				content_scale
-			)
-			_draw_balance_entry(
-				canvas,
-				balance_entries[1] as Dictionary,
-				str(model.get("gold_text", "")),
-				content_scale
-			)
+		# 공통 노드 셸(파계승 등)의 무혼·금화 잔액 행은 상단 띠가 같은 값을 상시 표시하므로
+		# 그리지 않는다(사용자 결정 2026-09-13). build_balance_row_layout 계약은 포인터 씰용으로 유지.
 	if bool(layout_flags.get(LAYOUT_FLAG_TRAINING_STAGE, false)):
 		_draw_training_stage_layout(canvas, model, content_scale, render_context)
 	var actions: Array = model.get("actions", [])
@@ -6218,7 +6205,8 @@ func _draw_guardian_spring_presentation(
 	)
 	canvas.draw_rect(view_rect, Color(0.015, 0.055, 0.050, 0.18), true)
 	_draw_guardian_spring_title(canvas, model)
-	_draw_guardian_spring_balances(canvas, model)
+	# 샘터의 금화·무혼 잔액 행은 상단 띠가 같은 값을 상시 표시하므로 그리지 않는다
+	# (사용자 결정 2026-09-13). _draw_guardian_spring_balances/레이아웃 빌더는 씰 계약용으로 유지.
 	var phase := str(presentation.get("phase", "statue"))
 	if phase in ["ascend", "reveal", "confirm", "absorb", "impact", "prayer"]:
 		if phase == "impact":

@@ -601,8 +601,8 @@ func _verify_localization_and_source_ownership() -> void:
 	_expect(
 		rich_start >= 0
 		and rich_end > rich_start
-		and rich_entry_source.find("_draw_guardian_spring_balances(canvas, model)") >= 0,
-		"production Spring drawer invokes its live balance header before phase routing"
+		and rich_entry_source.find("_draw_guardian_spring_balances(canvas, model)") < 0,
+		"production Spring drawer no longer draws its own balance header (top bar owns balances, 2026-09-13)"
 	)
 	var rich_source := renderer_source.substr(rich_start, renderer_source.length() - rich_start)
 	_expect(rich_source.find("ResourceLoader") < 0, "guardian draw path performs no resource load")
