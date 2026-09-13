@@ -1624,14 +1624,32 @@ forwarding it as the 8th `resolve_stack_start_y` arg.
 
 Standing rules:
 - Any new stage boss-skill card rail renderer MUST read
-  `commando_firearm_panel_rect` from its context and pass it as `avoid_rect`,
-  exactly like Stages 1-5. Do not rely on the default-empty `avoid_rect`.
+  `boss_skill_card_avoid_rect`, falling back to `commando_firearm_panel_rect`,
+  and pass it as `avoid_rect`. Do not rely on the default-empty `avoid_rect`.
 - The coverage smoke `boss_skill_card_hud_spec_smoke._verify_stage_renderers_use_commando_avoidance`
   is a hardcoded per-stage path list — ADD the new stage's renderer path to it
   (a new stage is silently uncovered otherwise). Prefer the BEHAVIORAL seal
   `_verify_stage6_layout_avoids_commando_panel` (build_card_layout with an
   overlapping panel rect must shift the stack up above the panel; reverse-verified
   to FAIL when `avoid_rect` is dropped) over a source-string check alone.
+
+Feedback24 D rev2 (2026-09-13): the shared pillar drawer derives the cluster
+from `Stage1PillarUiLayout` and `SmasherSkillOrbLayout.get_cluster_bounds`,
+including character angles, sixth-slot correction and frame padding, then
+merges the firearm rect while preserving its legacy key. Eight active tray
+renderers consume the new key: Dalji, Gaksital, Pododaejang, Stage 3, Ponk,
+Hongryun, Tetriser and Akamu. Minotaur retains its no-card stub; Stage 2's
+legacy card route keeps its original firearm seal. Stage 3 builds a fresh HUD
+dictionary and must explicitly forward the avoid rect and upper limit.
+
+The spec centers trays between the upper HUD reservation and lower avoid
+boundary, then fits card size/pitch only when needed, respecting `CARD_MIN_SIZE`.
+Owned-strip bounds reserve vertical space when they intersect the card lane;
+an adjacent left column does not force a right-column stack downward. Caps stay
+at 0.16 of the unfitted card width, side rails at 0.08 of fitted width. The old
+`resolve_stack_start_y` remains unchanged. The smoke matrix covers 3/4/5/7 cards,
+Smasher/Viper, three resolutions, and a firearm-only producer copy that must
+overlap the orb cluster. See the [rev2 evidence](qa_evidence/fb24_d_rev2_20260913/REPORT.md).
 
 <a id="grt-024"></a>
 ## Godot Lingpet Second-Active-Slot HUD Parity Trap

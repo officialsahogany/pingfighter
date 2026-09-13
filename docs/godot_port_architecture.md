@@ -1033,11 +1033,16 @@ During implementation:
 - [ ] Treat Stage 1 Dalji's runtime skill-card metrics as the official
   Godot boss skill-card size contract. All stage boss skill-card HUD
   renderers should use `scripts/stages/common/boss_skill_card_hud_spec.gd`:
-  base pillar width `80`, card base size `33.6x9.0`, minimum card rect
+  base pillar width `80`, card base size `38x12`, minimum card rect
   `24x10`, gap `2`, right margin `3`, and left-pillar Y margin `5`. Source
   PNGs may have different pixel dimensions, but the final rendered `Rect2`
   should resolve through this shared Dalji-size spec unless a documented
   unique HUD exception is requested.
+- [ ] Boss trays consume the shared pillar drawer's `boss_skill_card_avoid_rect`
+  (actual orb cluster merged with the legacy firearm panel) and upper HUD limit.
+  Center in the safe interval before uniformly fitting cards/pitch; keep the
+  v1b caps fixed. Common boot step 11 owns rail-card, socket and tray prewarm;
+  incremental stage card steps must not acquire shared chrome loader gates.
 - [ ] Localize every visible UI surface touched by the port: menu titles,
   tab labels, button/action hints, empty-state text, status strings,
   tooltips, roll-option labels, debug panels, and acquisition/equip

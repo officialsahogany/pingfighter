@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
+const Fb24Rev2 := preload("res://tests/support/fb24_d_rev2_contract.gd")
 const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const Dalji := preload("res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd")
 const Stage3 := preload("res://scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd")
@@ -81,6 +82,7 @@ func _capture(name: String) -> void:
 		check(im.save_png(output_dir + name + ".png") == OK, name + " save")
 
 func _run() -> void:
+	evidence.append({"rev2_geometry": Fb24Rev2.run(check)})
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(2020, 1246)
 	Language.set_test_locale_override("ko")
@@ -344,8 +346,9 @@ func _socket_seals() -> void:
 	Sockets.reward = null
 	Overlay.new().prewarm_traditional_choice_assets()
 	check(Sockets.owned != null and Sockets.reward != null,"R2 production prewarm both sockets")
-	var pillar_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
-	check(pillar_source.get_slice("func prewarm_assets_step(",1).get_slice("\nfunc ",0).contains("Fb24Sockets.prewarm_step()"),"R2 pillar prewarm owner wired")
+	var boot_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+	var common_step := boot_source.get_slice("\n\t\t11:\n", 1).get_slice("\n\t\t12:", 0)
+	check(common_step.contains("Fb24Sockets.prewarm_step()") and common_step.contains("Tray.prewarm_step()"), "R4 common step 11 prewarm owner wired")
 	var probe := SocketProbe.new()
 	check(Sockets.draw_owned(probe,Rect2(0,0,85,85),Color.WHITE,false),"R2 owned texture route")
 	check(Sockets.draw_reward(probe,Rect2(0,0,96,119)),"R2 reward texture route")

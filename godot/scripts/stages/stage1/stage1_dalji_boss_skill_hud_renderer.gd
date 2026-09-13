@@ -31,6 +31,7 @@ var _prewarm_skillcard_step_index := 0
 
 
 func prewarm_assets() -> void:
+	Tray.prewarm()
 	while not prewarm_assets_step():
 		pass
 
@@ -41,8 +42,6 @@ func reset() -> void:
 
 
 func prewarm_assets_step() -> bool:
-	if not Tray.prewarm_step():
-		return false
 	if _prewarm_skillcard_step_index >= 2:
 		return true
 	match _prewarm_skillcard_step_index:
@@ -81,7 +80,9 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	if pillar_w < BossSkillCardHudSpec.CARD_MIN_SIZE.x + 4.0 or pillar_h < BossSkillCardHudSpec.CARD_MIN_SIZE.y:
 		return {}
 
+	var avoid_rect: Rect2 = Stage1DaljiBossSkillHudUtils.as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())), Rect2())
 	var metrics: Dictionary = BossSkillCardHudSpec.get_card_metrics(pillar_w)
+	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
 	var scale_factor: float = float(metrics.get("scale_factor", 1.0))
 	var card_size: Vector2 = Stage1DaljiBossSkillHudUtils.as_vector2(metrics.get("card_size", Vector2(34.0, 10.0)), Vector2(34.0, 10.0))
 	var card_w: float = card_size.x
@@ -91,7 +92,6 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var margin_y: float = float(metrics.get("margin_y", 5.0))
 	var total_h: float = float(entries.size()) * (card_h + card_gap) - card_gap
 	var card_x: float = max(1.0, pillar_w - card_w - margin_x)
-	var avoid_rect: Rect2 = Stage1DaljiBossSkillHudUtils.as_rect2(context.get("commando_firearm_panel_rect", Rect2()), Rect2())
 	var start_y: float = BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset,
 		pillar_h,
@@ -100,9 +100,9 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		card_x,
 		card_w,
 		scale_factor,
-		avoid_rect
+		avoid_rect, float(metrics.tray_cap_width)
 	)
-	card_x -= card_w * 0.20
+	card_x -= card_w * BossSkillCardHudSpec.TRAY_CARD_SHIFT
 	var rects := []
 	for i in range(entries.size()):
 		rects.append(Rect2(

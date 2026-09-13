@@ -69,13 +69,12 @@ var _prewarmed := false
 
 
 func prewarm_assets() -> void:
+	Tray.prewarm()
 	while not prewarm_assets_step():
 		pass
 
 
 func prewarm_assets_step() -> bool:
-	if not Tray.prewarm_step():
-		return false
 	if _prewarmed:
 		return true
 	if _prewarm_step_index >= PREWARM_SKILL_IDS.size():
@@ -119,7 +118,9 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
 	var pillar_width := maxf(0.0, game_offset.x)
+	var avoid_rect := _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())))
 	var metrics := BossSkillCardHudSpec.get_card_metrics(pillar_width)
+	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
 	var scale_factor := float(metrics.get("scale_factor", 1.0))
 	var card_size := _as_vector2(metrics.get("card_size", Vector2(34.0, 10.0)))
 	var card_gap := float(metrics.get("card_gap", 2.0))
@@ -127,12 +128,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var margin_y := float(metrics.get("margin_y", 5.0))
 	var total_height := float(entries.size()) * (card_size.y + card_gap) - card_gap
 	var card_x := maxf(1.0, pillar_width - card_size.x - margin_x)
-	var avoid_rect := _as_rect2(context.get("commando_firearm_panel_rect", Rect2()))
 	var start_y := BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset, game_size.y, total_height, margin_y,
-		card_x, card_size.x, scale_factor, avoid_rect
+		card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width)
 	)
-	card_x -= card_size.x * 0.20
+	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
 	var rects: Array = []
 	for index in range(entries.size()):
 		rects.append(Rect2(Vector2(card_x, start_y + float(index) * (card_size.y + card_gap)), card_size))

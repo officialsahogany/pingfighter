@@ -1,0 +1,32 @@
+{
+  "candidate_boot_failures": [
+    "runtime perk overlay prewarm must expose the approved current-owned stamp stage\r",
+    "runtime perk overlay prewarm must expose the shared six-state button stage\r",
+    "shared button staged prewarm must hold the parent cursor while its child yields\r",
+    "shared button staged prewarm must advance exactly once without using monolithic prewarm\r",
+    "runtime perk overlay prewarm must expose its constantized completion boundary\r",
+    "runtime perk overlay prewarm should complete after its final staged step\r",
+    "runtime perk overlay prewarm should retain completion after resetting its cursor\r",
+    "a later parent-stage yield must not restart the runtime perk overlay\r"
+  ],
+  "baseline_boot_failures": [
+    "runtime perk overlay prewarm must expose the approved current-owned stamp stage\r",
+    "runtime perk overlay prewarm must expose the shared six-state button stage\r",
+    "shared button staged prewarm must hold the parent cursor while its child yields\r",
+    "shared button staged prewarm must advance exactly once without using monolithic prewarm\r",
+    "runtime perk overlay prewarm must expose its constantized completion boundary\r",
+    "runtime perk overlay prewarm should complete after its final staged step\r",
+    "runtime perk overlay prewarm should retain completion after resetting its cursor\r",
+    "a later parent-stage yield must not restart the runtime perk overlay\r"
+  ],
+  "identical_baseline_failures": true,
+  "common_11_terminal": "FB24_D_REV2_COMMON_11: ok sockets=2 tray=1",
+  "stage4_restored_gate_failures": [
+    "first Stage 4 boss skill HUD prewarm step should load exactly one skillcard texture\r",
+    "second Stage 4 boss skill HUD prewarm step should load two skillcard textures\r",
+    "third Stage 4 boss skill HUD prewarm step should complete\r",
+    "completed Stage 4 boss skill HUD prewarm should load all three skillcard textures\r",
+    "completed Stage 4 boss skill HUD prewarm should remain idempotent\r"
+  ],
+  "wrapper_exit": 1
+}

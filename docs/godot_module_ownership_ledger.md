@@ -250,7 +250,15 @@
 
 - `stages/common/boss_skill_card_tray_drawer.gd`: cached tray texture and fixed
   caps; nine renderer consumers, with Stage 8 retaining its empty-card stub.
-- `boss_skill_card_hud_spec.gd`: stack-derived tray geometry and firearm avoidance.
+- `boss_skill_card_hud_spec.gd`: stack-derived v1b tray geometry, safe-interval
+  centering, and uniform card/pitch fit with fixed caps and minimum card size.
+- `stage1_pillar_hud_scene_drawer.gd`: production orb-cluster AABB merged with
+  the legacy firearm panel, currency/owned-strip upper reservation; Stage 3's
+  explicit HUD projection forwards both new geometry keys.
+- `core/battle_boot_resource_prewarm_controller.gd`: shared chrome loads once
+  at common step 11, in rail-card / sockets / tray order. Renderer incremental
+  steps retain their deterministic card-only contract. Synchronous renderer
+  `prewarm_assets()` and shared pillar `prewarm_assets()` cover alternate entries.
 - `ui/fb24_confirm_panel_style.gd`: fixed corner/center segmented texture draw.
 - `ui/fb24_confirm_panel_layout.gd`: deferred minimum-size fitting and centering.
 - `ui/main_menu_run_controls.gd`: duplicate scripts and existing dialog input.
@@ -260,8 +268,10 @@
   capture and reverse checks, including rev1 button containment and socket routes.
 - `ui/fb24_socket_drawer.gd`: approved owned/reward texture cache, contained ring
   rects, icon centers, filled selection light and reused rank plaque region.
-  Pillar scene and reward overlay prewarm it; strip and status row consume it.
+  Common boot step 11, synchronous pillar entry and reward overlay prewarm it;
+  strip and status row consume it.
 - [Evidence and approval boundary](art_candidates/feedback24_d/WIRING_REPORT.md).
+- [Rev2 isolated candidate evidence](qa_evidence/fb24_d_rev2_20260913/REPORT.md).
 ## Ember Batch 5 accepted c07 top bar (2026-09-11)
 
 - `hud/ember_top_bar_chrome.gd`: measured c07 regions, aspect-preserving board,

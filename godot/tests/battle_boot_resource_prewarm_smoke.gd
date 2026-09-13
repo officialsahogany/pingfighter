@@ -9,6 +9,8 @@ const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_pla
 const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const BossCardTray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
@@ -734,6 +736,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_seed_lingpet_skillcard_texture_cache()
+	await _verify_common_chrome_step()
 	var controller := BattleBootResourcePrewarmController.new()
 	var owner := FakeOwner.new()
 
@@ -852,6 +855,24 @@ func _run() -> void:
 func _quit_with_code(exit_code: int) -> void:
 	await process_frame
 	quit(exit_code)
+
+
+func _verify_common_chrome_step() -> void:
+	Fb24Sockets.owned = null
+	Fb24Sockets.reward = null
+	BossCardTray._texture = null
+	var controller := BattleBootResourcePrewarmController.new()
+	var owner := FakeOwner.new()
+	var done := false
+	for attempt in range(600):
+		done = controller._run_stage_runtime_prewarm_step(owner, Callable(self, "_get_module"), 1, 11)
+		if done:
+			break
+		await process_frame
+	_expect(done and Fb24Sockets.owned != null and Fb24Sockets.reward != null and BossCardTray._texture != null,
+		"R4 common step 11 must populate both sockets and the shared tray before completing")
+	if done and Fb24Sockets.owned != null and Fb24Sockets.reward != null and BossCardTray._texture != null:
+		print("FB24_D_REV2_COMMON_11: ok sockets=2 tray=1")
 
 
 func _get_module(key: String) -> Object:

@@ -9,11 +9,13 @@ const Stage5HongryunBossSkillHudRenderer := preload("res://scripts/stages/stage5
 const Stage5HongryunState := preload("res://scripts/stages/stage5/stage5_hongryun_state.gd")
 const Stage6TetriserBossSkillHudRenderer := preload("res://scripts/stages/stage6/stage6_tetriser_boss_skill_hud_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const Fb24Rev2 := preload("res://tests/support/fb24_d_rev2_contract.gd")
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
+	Fb24Rev2.run(_expect)
 	_verify_official_dalji_spec()
 	_verify_commando_panel_avoidance_contract()
 	_verify_stage_renderers_share_spec()
@@ -103,20 +105,27 @@ func _verify_stage_renderers_share_spec() -> void:
 func _verify_stage_renderers_use_commando_avoidance() -> void:
 	var renderer_paths := [
 		"res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd",
+		"res://scripts/stages/stage1/stage1_gaksital_boss_skill_hud_renderer.gd",
+		"res://scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd",
 		"res://scripts/stages/stage2/stage2_boss_skill_hud_renderer.gd",
 		"res://scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd",
 		"res://scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd",
 		"res://scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd",
 		"res://scripts/stages/stage6/stage6_tetriser_boss_skill_hud_renderer.gd",
+		"res://scripts/stages/stage7/stage7_akamu_boss_skill_hud_renderer.gd",
 	]
 	for path in renderer_paths:
 		var source := FileAccess.get_file_as_string(path)
 		_expect(source.find("commando_firearm_panel_rect") >= 0, "%s should read the Commando firearm panel rect" % path)
+		if not path.contains("/stage2/"):
+			_expect(source.contains("context.get(\"boss_skill_card_avoid_rect\", context.get(\"commando_firearm_panel_rect\", Rect2()))"), "%s must prefer the merged orb/firearm bounds" % path)
 		var shared_layout := "BossSkillCardHudSpec.resolve_stack_start_y" if path.contains("/stage2/") else "BossSkillCardHudSpec.resolve_tray_stack_start_y"
 		_expect(source.find(shared_layout) >= 0, "%s should use the shared avoidant stack layout" % path)
 	var scene_drawer_source := FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 	_expect(scene_drawer_source.find("build_commando_firearm_panel_state_for_boss_hud") >= 0, "Stage 1 pillar HUD scene drawer should expose the firearm panel rect builder")
 	_expect(scene_drawer_source.find("context[\"commando_firearm_panel_rect\"]") >= 0, "post-active HUD pass should seed the firearm panel rect into the draw context")
+	var stage3_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_pillar_scene_drawer.gd")
+	_expect(stage3_source.contains("hud_context[\"boss_skill_card_avoid_rect\"]") and stage3_source.contains("hud_context[\"boss_skill_card_top_limit\"]"), "Stage 3 fresh HUD context must forward both layout bounds")
 
 
 func _verify_stage6_layout_avoids_commando_panel() -> void:

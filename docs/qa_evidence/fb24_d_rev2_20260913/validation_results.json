@@ -1,0 +1,22 @@
+{
+  "focused_wrapper_exit": 0,
+  "focused_terminal": "Smoke summary: PASS=5 FAIL=0 TOTAL=5",
+  "focused_tests": [
+    "boss_skill_card_hud_spec_smoke",
+    "fb24_d_chrome_smoke",
+    "stage4_boss_skill_hud_prewarm_smoke",
+    "stage6_boss_skill_hud_prewarm_smoke",
+    "stage6_visual_shell_prewarm_smoke"
+  ],
+  "boot_wrapper_exit": 1,
+  "boot_common_11_pass": true,
+  "boot_baseline_identical_failures": 8,
+  "stage4_restored_gate_errors": 5,
+  "headless_load_wrapper_exit": 0,
+  "warning_wrapper_exit": 0,
+  "warning_scanned_gd": 19,
+  "vulkan_immediate_wrapper_exit": 0,
+  "vulkan_retained_wrapper_exit": 0,
+  "full_nightly_executed": false,
+  "classification": "review_pending with baseline boot RED"
+}

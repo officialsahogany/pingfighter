@@ -1,0 +1,18 @@
+{
+  "source_sha256": "a85be3acc4339d6b716e14c1caf136da8d0062439ed7d6c41e012e7afc34a31f",
+  "import_sha256": "50a6620ae62f6a3a558a1c426cfe9c3adb60c9d852131019d68a03038f26e060",
+  "artifacts": [
+    {
+      "path": ".godot\\imported\\boss_skill_card_tray_imagegen_v1b.png-8f17b4192b842db2d09f5021d2f654c6.ctex",
+      "sha256": "bc54822d52b43ea0aad0137c54145720065a4bd34881f10c7573f7644d98502b",
+      "bytes": 407442
+    },
+    {
+      "path": ".godot\\imported\\boss_skill_card_tray_imagegen_v1b.png-8f17b4192b842db2d09f5021d2f654c6.md5",
+      "sha256": "351f888023dba9c501e6c0932eb9780d9904d234b300448987a0e71da5ec6ae4",
+      "bytes": 91
+    }
+  ],
+  "editor_exit": 0,
+  "headless_import": false
+}

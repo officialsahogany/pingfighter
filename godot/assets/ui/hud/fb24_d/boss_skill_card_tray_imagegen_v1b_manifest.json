@@ -1,0 +1,171 @@
+{
+  "asset_id": "boss_skill_card_tray_imagegen_v1b",
+  "approval": {
+    "feedback_batch": "feedback24_d_rev2",
+    "status": "approved_source_recut_candidate"
+  },
+  "approved_source": {
+    "path": "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png",
+    "sha256": "2299c95a1b9823697e1b52c074abcae505e4555e20872aa995ec9e777e8bb9c8",
+    "original_candidate": "docs/art_candidates/feedback24_d/d1_boss_tray_v1_source.png"
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1b.png",
+    "size": [
+      638,
+      816
+    ],
+    "sha256": "a85be3acc4339d6b716e14c1caf136da8d0062439ed7d6c41e012e7afc34a31f"
+  },
+  "coordinate_contract": {
+    "rect_format": "xywh",
+    "grid": [
+      1,
+      1,
+      1
+    ],
+    "nine_patch_x": [
+      0,
+      44,
+      594,
+      638
+    ],
+    "nine_patch_y": [
+      0,
+      88,
+      728,
+      816
+    ],
+    "content": [
+      44,
+      88,
+      550,
+      640
+    ],
+    "alpha_bbox_xyxy": [
+      0,
+      2,
+      638,
+      813
+    ],
+    "side_per_card_width": 0.08,
+    "cap_per_unfitted_card_width": 0.16,
+    "runtime_scale": "fixed caps and corner flowers; stretch quiet well and brass rails"
+  },
+  "recut_pieces": [
+    {
+      "name": "quiet_well",
+      "source_xyxy": [
+        104,
+        444,
+        654,
+        944
+      ],
+      "target_xywh": [
+        44,
+        88,
+        550,
+        640
+      ]
+    },
+    {
+      "name": "left_inner_rail",
+      "source_xyxy": [
+        52,
+        450,
+        96,
+        944
+      ],
+      "target_xywh": [
+        0,
+        88,
+        44,
+        640
+      ]
+    },
+    {
+      "name": "right_inner_rail",
+      "source_xyxy": [
+        665,
+        450,
+        709,
+        944
+      ],
+      "target_xywh": [
+        594,
+        88,
+        44,
+        640
+      ]
+    },
+    {
+      "name": "top_inner_rule",
+      "source_xyxy": [
+        214,
+        145,
+        557,
+        160
+      ],
+      "target_xywh": [
+        0,
+        73,
+        638,
+        15
+      ]
+    },
+    {
+      "name": "bottom_inner_rule",
+      "source_xyxy": [
+        213,
+        1198,
+        560,
+        1216
+      ],
+      "target_xywh": [
+        0,
+        728,
+        638,
+        18
+      ]
+    },
+    {
+      "name": "top_flower",
+      "source_xyxy": [
+        276,
+        0,
+        487,
+        146
+      ],
+      "target_xywh": [
+        266,
+        0,
+        106,
+        73
+      ]
+    },
+    {
+      "name": "bottom_flower",
+      "source_xyxy": [
+        276,
+        1209,
+        487,
+        1354
+      ],
+      "target_xywh": [
+        268,
+        744,
+        102,
+        70
+      ]
+    }
+  ],
+  "runtime_contract": {
+    "label_policy": "live_runtime_text_only",
+    "hot_path_load": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false
+  }
+}

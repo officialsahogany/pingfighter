@@ -1,0 +1,19 @@
+{
+  "source_sha256": "24236c29ba15485bbce8a90acbf77d4b48a7df2f0741525066c838b446188bbf",
+  "sidecar_unchanged": true,
+  "artifacts": [
+    {
+      "path": ".godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex",
+      "bytes": 821398,
+      "sha256": "e9f56b8051a93fd27a9e48614b408ca649c47767822e865e41059629411f87c3"
+    },
+    {
+      "path": ".godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.md5",
+      "bytes": 91,
+      "sha256": "5f2178a11a84bbd647ff90a79a986658f7bb291e4254144ede4169d967266349"
+    }
+  ],
+  "headless_import": false,
+  "editor_exit": 0,
+  "donor_main_source_mismatch": true
+}

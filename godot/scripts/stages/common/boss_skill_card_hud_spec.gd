@@ -17,6 +17,13 @@ const CARD_MIN_SIZE := Vector2(24.0, 10.0)
 const LEFT_PILLAR_Y_MARGIN_BASE := 5.0
 const COMMANDO_FIREARM_PANEL_GAP_BASE := 14.0
 const COMMANDO_FIREARM_PANEL_GAP_MIN := 8.0
+const TRAY_SIDE_INSET := 0.08
+const TRAY_CAP_INSET := 0.16
+const TRAY_MAX_PILLAR_WIDTH_RATIO := 0.62
+const TRAY_CARD_SHIFT := 0.20
+const PerkStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
+static var _tray_fit_key: Array = []
+static var _tray_fit_metrics: Dictionary = {}
 const TOOLTIP_WIDTH_BASE := 168.0
 const TOOLTIP_PADDING_BASE := 10.0
 const TOOLTIP_GAP_BASE := 8.0
@@ -132,14 +139,53 @@ static func get_stack_rect(rects: Array) -> Rect2:
 static func resolve_tray_stack_start_y(
 	game_offset: Vector2, pillar_height: float, cards_height: float,
 	margin_y: float, card_x: float, card_width: float,
-	scale_factor: float, avoid_rect: Rect2
+	scale_factor: float, avoid_rect: Rect2, cap_width: float = -1.0
 ) -> float:
-	# Resolve avoidance for the complete frame before placing cards inside it.
-	return resolve_stack_start_y(
-		game_offset, pillar_height, cards_height + card_width * 0.63,
-		margin_y, card_x - card_width * 0.395, card_width * 1.39,
-		scale_factor, avoid_rect
-	) + card_width * 0.31
+	# margin_y is the reserved top boundary, including currency/owned perks.
+	# Centre in the free interval; move up before asking the metrics owner to fit.
+	var cap := (card_width if cap_width < 0.0 else cap_width) * TRAY_CAP_INSET
+	var top_limit := game_offset.y + margin_y
+	var safe_bottom := game_offset.y + pillar_height - get_left_pillar_y_margin(scale_factor)
+	var lane := Rect2(card_x - card_width * (TRAY_CARD_SHIFT + TRAY_SIDE_INSET), game_offset.y,
+		card_width * (1.0 + 2.0 * TRAY_SIDE_INSET), pillar_height)
+	if avoid_rect.has_area() and rects_overlap_x(lane, avoid_rect):
+		safe_bottom = minf(safe_bottom, avoid_rect.position.y - get_commando_firearm_panel_gap(scale_factor))
+	var total_h := cards_height + cap * 2.0
+	return maxf(top_limit, floor((top_limit + safe_bottom - total_h) * 0.5)) + cap
+
+
+static func fit_tray_card_metrics(metrics: Dictionary, context: Dictionary, count: int, avoid_rect: Rect2) -> Dictionary:
+	var offset: Vector2 = context.get("game_offset", Vector2.ZERO)
+	var game_size: Vector2 = context.get("game_size", Vector2.ZERO)
+	var key: Array = [offset, game_size, count, avoid_rect, context.get("boss_skill_card_top_limit"), metrics]
+	if key == _tray_fit_key:
+		return _tray_fit_metrics
+	_tray_fit_key = key
+	var result := metrics.duplicate()
+	var base_size: Vector2 = metrics.card_size
+	var scale: float = metrics.scale_factor
+	var top_limit := maxf(offset.y + float(metrics.margin_y),
+		float(context.get("boss_skill_card_top_limit", offset.y + PerkStrip.CURRENCY_BAND_BOTTOM_BASE * game_size.y / 750.0)))
+	var lane := Rect2(offset.x - base_size.x * (1.0 + TRAY_CARD_SHIFT + TRAY_SIDE_INSET) - float(metrics.margin_x),
+		offset.y, base_size.x * (1.0 + TRAY_SIDE_INSET * 2.0), game_size.y)
+	var bottom := offset.y + game_size.y - float(metrics.margin_y)
+	if avoid_rect.has_area() and rects_overlap_x(lane, avoid_rect):
+		bottom = minf(bottom, avoid_rect.position.y - get_commando_firearm_panel_gap(scale))
+	# Fixed caps retain their source proportions while the card body/pitch fits.
+	var cards_height := float(count) * base_size.y + float(maxi(0, count - 1)) * float(metrics.card_gap)
+	var available := maxf(0.0, bottom - top_limit - base_size.x * TRAY_CAP_INSET * 2.0)
+	var minimum_fit := maxf(CARD_MIN_SIZE.x / base_size.x, CARD_MIN_SIZE.y / base_size.y)
+	var fit := clampf(available / maxf(1.0, cards_height), minimum_fit, 1.0)
+	result["card_size"] = base_size * fit
+	result["card_gap"] = float(metrics.card_gap) * fit
+	result["margin_y"] = top_limit - offset.y
+	result["tray_cap_width"] = base_size.x
+	result["fit"] = fit
+	result["top_limit"] = top_limit
+	result["safe_bottom"] = bottom
+	result.make_read_only()
+	_tray_fit_metrics = result
+	return result
 
 
 static func get_tray_rect(stack: Rect2, context: Dictionary) -> Rect2:
@@ -147,9 +193,10 @@ static func get_tray_rect(stack: Rect2, context: Dictionary) -> Rect2:
 		return Rect2()
 	# card width + source-measured frame insets, never a constant card count.
 	var card_width := stack.size.x
-	var frame := stack.grow_individual(card_width * 0.195, card_width * 0.31, card_width * 0.195, card_width * 0.32)
 	var offset: Vector2 = context.get("game_offset", Vector2.ZERO)
 	var game_size: Vector2 = context.get("game_size", Vector2.ZERO)
+	var cap := get_card_size(get_scale_factor(offset.x)).x * TRAY_CAP_INSET
+	var frame := stack.grow_individual(card_width * TRAY_SIDE_INSET, cap, card_width * TRAY_SIDE_INSET, cap)
 	return frame.intersection(Rect2(Vector2(0, offset.y), Vector2(offset.x, game_size.y)))
 
 

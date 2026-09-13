@@ -55,13 +55,12 @@ var _prewarmed := false
 
 
 func prewarm_assets() -> void:
+	Tray.prewarm()
 	while not prewarm_assets_step():
 		pass
 
 
 func prewarm_assets_step() -> bool:
-	if not Tray.prewarm_step():
-		return false
 	if _prewarmed:
 		return true
 	if _prewarm_step_index >= PREWARM_SKILL_IDS.size():
@@ -106,7 +105,9 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
 	var pillar_w: float = maxf(0.0, game_offset.x)
+	var avoid_rect: Rect2 = _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())))
 	var metrics: Dictionary = BossSkillCardHudSpec.get_card_metrics(pillar_w)
+	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
 	var scale_factor: float = float(metrics.get("scale_factor", 1.0))
 	var card_size: Vector2 = _as_vector2(metrics.get("card_size", Vector2(34.0, 10.0)))
 	var card_gap: float = float(metrics.get("card_gap", 2.0))
@@ -118,11 +119,10 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	# centered stack overlapped the Commando firearm HUD. Shift the stack above the
 	# firearm panel exactly like Stages 1-5 (this renderer was the only stage rail
 	# that never read the panel rect / passed avoid_rect to the shared layout).
-	var avoid_rect: Rect2 = _as_rect2(context.get("commando_firearm_panel_rect", Rect2()))
 	var start_y: float = BossSkillCardHudSpec.resolve_tray_stack_start_y(
-		game_offset, game_size.y, total_h, margin_y, card_x, card_size.x, scale_factor, avoid_rect
+		game_offset, game_size.y, total_h, margin_y, card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width)
 	)
-	card_x -= card_size.x * 0.20
+	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
 	var rects: Array = []
 	for idx in range(entries.size()):
 		rects.append(Rect2(Vector2(card_x, start_y + float(idx) * (card_size.y + card_gap)), card_size))

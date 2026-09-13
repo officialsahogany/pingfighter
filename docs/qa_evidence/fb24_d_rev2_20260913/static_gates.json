@@ -1,0 +1,83 @@
+{
+  "ci_prepush_equal": true,
+  "focused_count": 512,
+  "unchanged_nightly_smokes": [
+    {
+      "path": "godot/tests/stage4_boss_skill_hud_prewarm_smoke.gd",
+      "sha256": "6f5f6788fd163996339afd979b4339ce8ca205c8250884e77c44be7b7af53ad9",
+      "unchanged": true
+    },
+    {
+      "path": "godot/tests/stage6_boss_skill_hud_prewarm_smoke.gd",
+      "sha256": "75ed10dee54598e68f948a2f6c2dedbe83781b5e8f882aaec6abcab69a29b53b",
+      "unchanged": true
+    },
+    {
+      "path": "godot/tests/stage6_visual_shell_prewarm_smoke.gd",
+      "sha256": "43bf0923b50453d84bff4337d909f0a4314eaa242ac0725d3a38c9fc9ba826be",
+      "unchanged": true
+    }
+  ],
+  "frozen_base": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+  "retained_calls": [
+    {
+      "path": "godot/scripts/core/battle_boot_resource_prewarm_controller.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/common/boss_skill_card_hud_spec.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/common/boss_skill_card_tray_drawer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_gaksital_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage3/stage3_pillar_scene_drawer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage4/stage4_ponk_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage5/stage5_hongryun_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage6/stage6_tetriser_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage7/stage7_akamu_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    },
+    {
+      "path": "godot/scripts/stages/stage8/stage8_minotaur_boss_skill_hud_renderer.gd",
+      "retained_calls_unchanged": true
+    }
+  ],
+  "legacy_resolve_stack_start_y_unchanged": true,
+  "lingpet_rail_and_active_item_renderer_untouched": true,
+  "diff_check_exit": 0
+}

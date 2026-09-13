@@ -5,7 +5,9 @@ const KEY_FIELDS := ["rect", "texture"]
 
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
-const PATH := "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1.png"
+const PATH := "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1b.png"
+const SOURCE_X := [0.0, 44.0, 594.0, 638.0]
+const SOURCE_Y := [0.0, 88.0, 728.0, 816.0]
 static var _texture: Texture2D
 
 
@@ -34,14 +36,15 @@ static func draw_stack(canvas: CanvasItem, context: Dictionary, stack: Rect2) ->
 		if not RetainedHud.reuse(canvas, slot, key, KEY_FIELDS):
 			RetainedHud.dispatch(canvas, slot, draw_stack, [context, stack], key)
 		return rect
-	var scale := rect.size.x / 761.0
-	var top := minf(444.0 * scale, rect.size.y * 0.52)
-	var bottom := minf(410.0 * scale, rect.size.y - top)
-	canvas.draw_texture_rect_region(_texture, Rect2(rect.position, Vector2(rect.size.x, top)), Rect2(0, 0, 761, 444))
-	var middle := rect.size.y - top - bottom
-	if middle > 0.0:
-		canvas.draw_texture_rect_region(_texture, Rect2(rect.position + Vector2(0, top), Vector2(rect.size.x, middle)), Rect2(0, 444, 761, 500))
-	canvas.draw_texture_rect_region(_texture, Rect2(Vector2(rect.position.x, rect.end.y - bottom), Vector2(rect.size.x, bottom)), Rect2(0, 944, 761, 410))
+	# Source-measured 9-patch: quiet spans stretch, caps keep their height.
+	var xs := [rect.position.x, stack.position.x, stack.end.x, rect.end.x]
+	var ys := [rect.position.y, stack.position.y, stack.end.y, rect.end.y]
+	for row in range(3):
+		for col in range(3):
+			var target := Rect2(xs[col], ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row])
+			var source := Rect2(SOURCE_X[col], SOURCE_Y[row], SOURCE_X[col + 1] - SOURCE_X[col], SOURCE_Y[row + 1] - SOURCE_Y[row])
+			if target.has_area():
+				canvas.draw_texture_rect_region(_texture, target, source)
 	return rect
 
 

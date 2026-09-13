@@ -31,6 +31,8 @@ const PerkFusionReverbTextureCache := preload(
 	"res://scripts/characters/perk_fusion_reverb_texture_cache.gd"
 )
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
@@ -655,7 +657,17 @@ func _run_stage_runtime_prewarm_step(
 			# Lingpet rail card art (the hatched companion's skill card rides every
 			# stage's boss skill rail, so warm it once here rather than lazy-loading
 			# in any stage's HUD draw hot path).
-			return bool(LingpetRailCard.prewarm_step())
+			stage_runtime_prewarm_detail_label = "lingpet_rail_card"
+			if not LingpetRailCard.prewarm_step():
+				return false
+			stage_runtime_prewarm_detail_label = "fb24_sockets"
+			if not Fb24Sockets.prewarm_step():
+				return false
+			stage_runtime_prewarm_detail_label = "boss_card_tray"
+			if not Tray.prewarm_step():
+				return false
+			stage_runtime_prewarm_detail_label = ""
+			return true
 		12:
 			return prewarm_tower_ascent_runtime_step(owner, module_getter)
 		_:

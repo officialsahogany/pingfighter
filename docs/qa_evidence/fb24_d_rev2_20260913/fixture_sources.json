@@ -1,0 +1,44 @@
+[
+  {
+    "path": "res://.godot/fb24_d_rev2_before/spec.gd",
+    "origin": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+    "transform": "none",
+    "sha256": "848522cf97e8eceb249a13a9de7d32aa62839fcb3ac76f00ca5342aa64909f71"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_before/tray.gd",
+    "origin": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+    "transform": "redirect spec dependency",
+    "sha256": "9d6f497393c0110cdcc25c16ff94ab2cf14a21218f3df9415be0a08abc0aef05"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_before/stage3.gd",
+    "origin": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+    "transform": "redirect spec and tray dependencies",
+    "sha256": "14434970a9fed4a247e02353a9244d9bbe1f52921736c78277882f1f73c144f5"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_counterproof/boot_controller.gd",
+    "origin": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+    "transform": "none",
+    "sha256": "e9676efb0e87b84f339f1d6fd62f56980f82fcb9cf0907490a56d9453c48ec17"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_counterproof/boot_smoke.gd",
+    "origin": "d3a6ea52391f6acc425c1cd366bd6c9d84626210",
+    "transform": "redirect controller dependency and source seal",
+    "sha256": "6c164c781a9848d8418037da2e8b34314d785b02049afe10f085c4bdf134bb0c"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_counterproof/stage4.gd",
+    "origin": "candidate stage4",
+    "transform": "restore only the removed tray gate",
+    "sha256": "c0f79a65262f8c86dd6f02b4ac525b020232817af8f1528fae9dfc610ec8c2bb"
+  },
+  {
+    "path": "res://.godot/fb24_d_rev2_counterproof/stage4_smoke.gd",
+    "origin": "unchanged production smoke",
+    "transform": "redirect renderer dependency only",
+    "sha256": "3e0a3cf4737dec70a9c6bbb1637f08cfa600866f393a268359d8828f00fe13ef"
+  }
+]

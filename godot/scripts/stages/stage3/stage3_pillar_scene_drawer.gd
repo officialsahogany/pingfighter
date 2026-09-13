@@ -115,6 +115,8 @@ func _draw_stage3_boss_skill_hud(
 	hud_context["game_size"] = game_size
 	hud_context["battle_perf_logger"] = perf_logger
 	hud_context["commando_firearm_panel_rect"] = context.get("commando_firearm_panel_rect", Rect2())
+	hud_context["boss_skill_card_avoid_rect"] = context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2()))
+	hud_context["boss_skill_card_top_limit"] = context.get("boss_skill_card_top_limit", game_offset.y)
 	# Hatched lingpet rides this stage's boss skill rail too (companion persists across stages).
 	LingpetRailCard.append_entry(hud_context, registry, "stage3_boss_skill_hud_skills", "stage3_boss_skill_hud_active")
 	_perf_end(perf_logger, "stage3.rail.context_build", sample_start)

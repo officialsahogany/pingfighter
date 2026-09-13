@@ -21,13 +21,12 @@ var _prewarmed := false
 
 
 func prewarm_assets() -> void:
+	Tray.prewarm()
 	while not prewarm_assets_step():
 		pass
 
 
 func prewarm_assets_step() -> bool:
-	if not Tray.prewarm_step():
-		return false
 	# No stage8 skillcard textures exist yet — complete immediately (no-op).
 	if _prewarmed:
 		return true

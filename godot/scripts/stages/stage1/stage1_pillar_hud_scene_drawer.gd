@@ -10,6 +10,11 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const BossCardSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
+const BossCardTray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+const BossCardUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const BossCardOrbLayout := preload("res://scripts/hud/smasher_skill_orb_layout.gd")
+const BossCardPerkStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 const VISION_STATE_KEYS := {
 	CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID: "dalji_vision_chosik_state",
@@ -66,6 +71,12 @@ var _plaza_gold_cache_value := 0
 # 새 소비자가 이 dict를 보관하거나 수정하면 안 된다.
 var _pillar_ui_render_context: Dictionary = {}
 var _default_boss_dash_snapshot: Dictionary = {}
+var _boss_card_ui_layout := BossCardUiLayout.new()
+var _boss_card_orb_layout := BossCardOrbLayout.new()
+var _boss_card_perk_strip := BossCardPerkStrip.new()
+var _boss_card_bounds_key: Array = []
+var _boss_card_cluster_rect := Rect2()
+var _boss_card_geometry_context: Dictionary = {}
 
 
 func prewarm_assets(
@@ -73,6 +84,8 @@ func prewarm_assets(
 	selected_character_type: String = "smasher",
 	stage1_boss_variant: String = "dalji"
 ) -> void:
+	Fb24Sockets.prewarm()
+	BossCardTray.prewarm()
 	while not prewarm_assets_step(module_getter, selected_character_type, stage1_boss_variant):
 		pass
 
@@ -82,8 +95,6 @@ func prewarm_assets_step(
 	selected_character_type: String = "smasher",
 	stage1_boss_variant: String = "dalji"
 ) -> bool:
-	if not Fb24Sockets.prewarm_step():
-		return false
 	var character_type: String = character_runtime.normalize(selected_character_type)
 	var normalized_stage1_boss_variant: String = _normalize_stage1_boss_variant(stage1_boss_variant)
 	var prewarm_key := "%s:%s" % [character_type, normalized_stage1_boss_variant]
@@ -234,6 +245,7 @@ func draw_active_item_hud(
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	_sync_commando_firearm_panel_rect_for_boss_hud(context, registry, game_offset, game_size)
+	_sync_boss_card_avoid_rect_for_boss_hud(context, registry, game_offset, game_size)
 	var sample_start: int = _perf_begin(perf_logger)
 	if not EmberRunHudProjection.should_defer_top_bar(registry):
 		_draw_gold_hud(canvas, context, registry, game_offset, game_size)
@@ -673,6 +685,49 @@ func build_commando_firearm_panel_state_for_boss_hud(
 	game_size: Vector2
 ) -> Dictionary:
 	return _build_commando_firearm_panel_state_for_boss_hud(context, registry, game_offset, game_size)
+
+
+func _sync_boss_card_avoid_rect_for_boss_hud(
+	context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2
+) -> void:
+	var character_type: String = character_runtime.normalize(context.get("selected_character_type", "smasher"))
+	var config := _get_cached_module(registry, character_runtime.get_skill_config_key(character_type))
+	var snapshot: Dictionary = config.get_snapshot() if config != null else _get_dict(context.get("skill_config_snapshot", {}))
+	var key: Array = [game_offset, game_size, context.get("height", 750.0), character_type, snapshot.get("max_slots", 5)]
+	if key != _boss_card_bounds_key:
+		_boss_card_bounds_key = key
+		_boss_card_geometry_context["height"] = context.get("height", 750.0)
+		_boss_card_geometry_context["selected_character_type"] = character_type
+		_boss_card_geometry_context["skill_config_snapshot"] = snapshot
+		var layout: Dictionary = _boss_card_ui_layout.build_layout(game_offset, game_size, _boss_card_geometry_context)
+		var orbs: Dictionary = _boss_card_ui_layout.build_skill_orb_context(_boss_card_geometry_context, null)
+		_boss_card_cluster_rect = _boss_card_orb_layout.get_cluster_bounds(layout.left_center, layout.orb_radius, layout.scale_factor, orbs)
+	var panel := _get_rect(context.get("commando_firearm_panel_rect", Rect2()))
+	context["boss_skill_orb_cluster_rect"] = _boss_card_cluster_rect
+	context["boss_skill_card_avoid_rect"] = _boss_card_cluster_rect.merge(panel) if panel.has_area() else _boss_card_cluster_rect
+	var hud_scale := game_size.y / 750.0
+	var top_limit := game_offset.y + BossCardPerkStrip.CURRENCY_BAND_BOTTOM_BASE * hud_scale
+	var currency := _get_rect(context.get("top_bar_currency_rect", Rect2()))
+	top_limit = maxf(top_limit, currency.end.y)
+	var perk_state := _get_cached_module(registry, "runtime_perk_state")
+	var levels := _get_dict(perk_state.get("runtime_skill_levels")) if perk_state != null else _get_dict(context.get("runtime_skill_levels", {}))
+	var projection: Dictionary = perk_state.get_perk_fusion_display_projection() if perk_state != null and perk_state.has_method("get_perk_fusion_display_projection") else {}
+	var catalog := _get_cached_module(registry, "runtime_perk_catalog")
+	var entries: Array = _boss_card_perk_strip.get_strip_entries_cached(levels, catalog, projection)
+	var strip_layout: Dictionary = _boss_card_perk_strip.get_strip_layout(entries.size(), game_offset, game_size)
+	var strip := Rect2()
+	if bool(strip_layout.get("visible", false)):
+		strip = _boss_card_perk_strip.get_strip_entry_rect(strip_layout, 0).merge(
+			_boss_card_perk_strip.get_strip_entry_rect(strip_layout, entries.size() - 1))
+		var metrics := BossCardSpec.get_card_metrics(game_offset.x)
+		var card_width: float = metrics.card_size.x
+		var lane := Rect2(game_offset.x - card_width * (1.0 + BossCardSpec.TRAY_CARD_SHIFT + BossCardSpec.TRAY_SIDE_INSET) - float(metrics.margin_x),
+			game_offset.y, card_width * (1.0 + BossCardSpec.TRAY_SIDE_INSET * 2.0), game_size.y)
+		# A separate left column does not consume the right-hand card lane.
+		if BossCardSpec.rects_overlap_x(lane, strip):
+			top_limit = maxf(top_limit, strip.end.y)
+	context["boss_skill_card_owned_strip_rect"] = strip
+	context["boss_skill_card_top_limit"] = top_limit + maxf(8.0, BossCardPerkStrip.GAP_BASE * hud_scale)
 
 
 func _sync_commando_firearm_panel_rect_for_boss_hud(

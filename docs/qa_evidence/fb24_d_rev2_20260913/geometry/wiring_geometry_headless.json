@@ -1,0 +1,1060 @@
+[
+	{
+		"rev2_geometry": [
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "smasher",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 236.608093261719,
+				"orbs": [
+					103.53271484375,
+					848.368103027344,
+					363.468078613281,
+					358.175903320313
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					313.0,
+					252.880004882813,
+					298.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "smasher",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 196.608093261719,
+				"orbs": [
+					103.53271484375,
+					848.368103027344,
+					363.468078613281,
+					358.175903320313
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					273.0,
+					252.880004882813,
+					378.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "smasher",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 156.608093261719,
+				"orbs": [
+					103.53271484375,
+					848.368103027344,
+					363.468078613281,
+					358.175903320313
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					233.0,
+					252.880004882813,
+					458.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					214.864654541016,
+					68.0076217651367
+				],
+				"character": "smasher",
+				"count": 7,
+				"fit": 0.985617674002448,
+				"gap_px": 79.9999389648438,
+				"orbs": [
+					103.53271484375,
+					848.368103027344,
+					363.468078613281,
+					358.175903320313
+				],
+				"top_limit": 157.504,
+				"tray": [
+					167.733245849609,
+					157.503997802734,
+					249.243011474609,
+					610.864135742188
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "viper",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 239.971801757813,
+				"orbs": [
+					99.0228118896484,
+					855.731811523438,
+					357.841186523438,
+					350.812194824219
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					317.0,
+					252.880004882813,
+					298.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "viper",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 199.971801757813,
+				"orbs": [
+					99.0228118896484,
+					855.731811523438,
+					357.841186523438,
+					350.812194824219
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					277.0,
+					252.880004882813,
+					378.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					218.0,
+					69.0
+				],
+				"character": "viper",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 159.971801757813,
+				"orbs": [
+					99.0228118896484,
+					855.731811523438,
+					357.841186523438,
+					350.812194824219
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.720001220703,
+					237.0,
+					252.880004882813,
+					458.760009765625
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					217.788681030273,
+					68.9331130981445
+				],
+				"character": "viper",
+				"count": 7,
+				"fit": 0.999030622082764,
+				"gap_px": 80.0,
+				"orbs": [
+					99.0228118896484,
+					855.731811523438,
+					357.841186523438,
+					350.812194824219
+				],
+				"top_limit": 157.504,
+				"tray": [
+					163.990493774414,
+					157.503997802734,
+					252.634872436523,
+					618.227783203125
+				],
+				"view": [
+					2020.0,
+					1246.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "smasher",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 242.555053710938,
+				"orbs": [
+					-61.6114692687988,
+					739.315063476563,
+					316.612182617188,
+					312.002258300781
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					336.0,
+					136.880004882813,
+					160.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "smasher",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 220.555053710938,
+				"orbs": [
+					-61.6114692687988,
+					739.315063476563,
+					316.612182617188,
+					312.002258300781
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					315.0,
+					136.880004882813,
+					203.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "smasher",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 199.555053710938,
+				"orbs": [
+					-61.6114692687988,
+					739.315063476563,
+					316.612182617188,
+					312.002258300781
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					293.0,
+					136.880004882813,
+					246.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "smasher",
+				"count": 7,
+				"fit": 1.0,
+				"gap_px": 156.555053710938,
+				"orbs": [
+					-61.6114692687988,
+					739.315063476563,
+					316.612182617188,
+					312.002258300781
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					250.0,
+					136.880004882813,
+					332.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "viper",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 245.969482421875,
+				"orbs": [
+					-65.5399932861328,
+					745.7294921875,
+					311.710662841797,
+					305.587829589844
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					339.0,
+					136.880004882813,
+					160.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "viper",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 223.969482421875,
+				"orbs": [
+					-65.5399932861328,
+					745.7294921875,
+					311.710662841797,
+					305.587829589844
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					318.0,
+					136.880004882813,
+					203.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "viper",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 202.969482421875,
+				"orbs": [
+					-65.5399932861328,
+					745.7294921875,
+					311.710662841797,
+					305.587829589844
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					296.0,
+					136.880004882813,
+					246.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					118.0,
+					37.0
+				],
+				"character": "viper",
+				"count": 7,
+				"fit": 1.0,
+				"gap_px": 159.969482421875,
+				"orbs": [
+					-65.5399932861328,
+					745.7294921875,
+					311.710662841797,
+					305.587829589844
+				],
+				"top_limit": 138.544,
+				"tray": [
+					88.6533279418945,
+					253.0,
+					136.880004882813,
+					332.760009765625
+				],
+				"view": [
+					1456.0,
+					1086.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "smasher",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 369.940063476563,
+				"orbs": [
+					350.793273925781,
+					1470.14001464844,
+					629.208129882813,
+					620.046691894531
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					469.999969482422,
+					533.599975585938,
+					630.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "smasher",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 284.940063476563,
+				"orbs": [
+					350.793273925781,
+					1470.14001464844,
+					629.208129882813,
+					620.046691894531
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					386.0,
+					533.599975585938,
+					799.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "smasher",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 200.940063476563,
+				"orbs": [
+					350.793273925781,
+					1470.14001464844,
+					629.208129882813,
+					620.046691894531
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					301.0,
+					533.599975585938,
+					968.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					350.692810058594,
+					110.544471740723
+				],
+				"character": "smasher",
+				"count": 7,
+				"fit": 0.762375623797904,
+				"gap_px": 169.0,
+				"orbs": [
+					350.793273925781,
+					1470.14001464844,
+					629.208129882813,
+					620.046691894531
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					482.579895019531,
+					270.346649169922,
+					406.803649902344,
+					1030.79333496094
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "viper",
+				"count": 3,
+				"fit": 1.0,
+				"gap_px": 375.6875,
+				"orbs": [
+					342.986053466797,
+					1482.88745117188,
+					619.46728515625,
+					607.299255371094
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					476.999969482422,
+					533.599975585938,
+					630.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "viper",
+				"count": 4,
+				"fit": 1.0,
+				"gap_px": 291.6875,
+				"orbs": [
+					342.986053466797,
+					1482.88745117188,
+					619.46728515625,
+					607.299255371094
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					392.0,
+					533.599975585938,
+					799.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					460.0,
+					145.0
+				],
+				"character": "viper",
+				"count": 5,
+				"fit": 1.0,
+				"gap_px": 206.6875,
+				"orbs": [
+					342.986053466797,
+					1482.88745117188,
+					619.46728515625,
+					607.299255371094
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					342.666687011719,
+					308.0,
+					533.599975585938,
+					968.199951171875
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			},
+			{
+				"card_size": [
+					355.752166748047,
+					112.139266967773
+				],
+				"character": "viper",
+				"count": 7,
+				"fit": 0.773374274810361,
+				"gap_px": 169.0,
+				"orbs": [
+					342.986053466797,
+					1482.88745117188,
+					619.46728515625,
+					607.299255371094
+				],
+				"top_limit": 270.346666666667,
+				"tray": [
+					476.103912353516,
+					270.346649169922,
+					412.672576904297,
+					1043.54077148438
+				],
+				"view": [
+					3840.0,
+					2160.0
+				]
+			}
+		]
+	},
+	{
+		"case": "pillar_0",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 555.8), S: (180.0, 189.0)]",
+		"tray": "[P: (134.2933, 527.0), S: (208.8, 246.6)]"
+	},
+	{
+		"case": "pillar_1",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 489.8), S: (180.0, 321.0)]",
+		"tray": "[P: (134.2933, 461.0), S: (208.8, 378.6)]"
+	},
+	{
+		"case": "pillar_2",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 555.8), S: (180.0, 189.0)]",
+		"tray": "[P: (134.2933, 527.0), S: (208.8, 246.6)]"
+	},
+	{
+		"case": "pillar_3",
+		"resolution": "(2020.0, 1246.0)",
+		"stack": "[P: (148.6933, 489.8), S: (180.0, 321.0)]",
+		"tray": "[P: (134.2933, 461.0), S: (208.8, 378.6)]"
+	},
+	{
+		"case": "pillar_4",
+		"resolution": "(1456.0, 1086.0)",
+		"stack": "[P: (69.95999, 527.44), S: (84.0, 89.0)]",
+		"tray": "[P: (63.23999, 514.0), S: (97.44, 115.88)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ko",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "예",
+		"text_rect": "[P: (777.0, 631.0), S: (31.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ko",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "아니오",
+		"text_rect": "[P: (1186.5, 631.0), S: (82.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ko",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ko",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "새 여정",
+		"text_rect": "[P: (748.0, 631.0), S: (89.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ko",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "취소",
+		"text_rect": "[P: (1199.0, 631.0), S: (57.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ko",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "en",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Yes",
+		"text_rect": "[P: (767.0, 631.0), S: (51.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "en",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "No",
+		"text_rect": "[P: (1206.5, 631.0), S: (42.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "en",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "en",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "New Journey",
+		"text_rect": "[P: (705.0, 631.0), S: (175.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "en",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Cancel",
+		"text_rect": "[P: (1181.0, 631.0), S: (93.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "en",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "zh",
+		"safe_rect": "[P: (652.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "是",
+		"text_rect": "[P: (776.5, 634.0), S: (32.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "zh",
+		"safe_rect": "[P: (1087.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "否",
+		"text_rect": "[P: (1211.5, 634.0), S: (32.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "zh",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "zh",
+		"safe_rect": "[P: (652.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "新旅程",
+		"text_rect": "[P: (750.0, 634.0), S: (85.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "zh",
+		"safe_rect": "[P: (1087.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "取消",
+		"text_rect": "[P: (1198.0, 634.0), S: (59.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "zh",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ja",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "はい",
+		"text_rect": "[P: (764.0, 631.0), S: (57.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ja",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "いいえ",
+		"text_rect": "[P: (1186.5, 631.0), S: (82.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ja",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ja",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "新たな旅",
+		"text_rect": "[P: (738.0, 631.0), S: (109.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ja",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "キャンセル",
+		"text_rect": "[P: (1161.0, 631.0), S: (133.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ja",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "es",
+		"safe_rect": "[P: (652.0, 621.0), S: (281.0, 57.0)]",
+		"size": "(417.0, 85.0)",
+		"text": "Sí",
+		"text_rect": "[P: (777.0, 630.5), S: (31.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "es",
+		"safe_rect": "[P: (1087.0, 621.0), S: (281.0, 57.0)]",
+		"size": "(417.0, 85.0)",
+		"text": "No",
+		"text_rect": "[P: (1206.5, 630.5), S: (42.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "es",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "es",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Nuevo viaje",
+		"text_rect": "[P: (714.0, 631.0), S: (157.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "es",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Cancelar",
+		"text_rect": "[P: (1167.5, 631.0), S: (120.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "es",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "pt-BR",
+		"safe_rect": "[P: (652.0, 621.0), S: (281.0, 57.0)]",
+		"size": "(417.0, 85.0)",
+		"text": "Sim",
+		"text_rect": "[P: (764.5, 630.5), S: (56.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "pt-BR",
+		"safe_rect": "[P: (1087.0, 621.0), S: (281.0, 57.0)]",
+		"size": "(417.0, 85.0)",
+		"text": "Não",
+		"text_rect": "[P: (1199.0, 630.5), S: (57.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "pt-BR",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "pt-BR",
+		"safe_rect": "[P: (652.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Nova jornada",
+		"text_rect": "[P: (703.0, 634.0), S: (179.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "pt-BR",
+		"safe_rect": "[P: (1087.0, 628.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Cancelar",
+		"text_rect": "[P: (1167.5, 634.0), S: (120.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.5,
+		"locale": "pt-BR",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ru",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Да",
+		"text_rect": "[P: (772.5, 631.0), S: (40.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "QuitConfirmOverlay",
+		"locale": "ru",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Нет",
+		"text_rect": "[P: (1200.5, 631.0), S: (54.0, 38.0)]"
+	},
+	{
+		"case": "QuitConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ru",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ru",
+		"safe_rect": "[P: (652.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Новое путешествие",
+		"text_rect": "[P: (658.0, 631.0), S: (269.0, 38.0)]"
+	},
+	{
+		"case": "R1_button",
+		"dialog": "NewJourneyConfirmOverlay",
+		"locale": "ru",
+		"safe_rect": "[P: (1087.0, 625.0), S: (281.0, 50.0)]",
+		"size": "(417.0, 78.0)",
+		"text": "Отмена",
+		"text_rect": "[P: (1174.5, 631.0), S: (106.0, 38.0)]"
+	},
+	{
+		"case": "NewJourneyConfirmOverlay",
+		"center_deviation_px": 0.0,
+		"locale": "ru",
+		"panel_minimum": "(900.0, 220.0)",
+		"panel_script": "(res://scripts/ui/fb24_confirm_panel_layout.gd):<GDScript#-9223372006521567788>",
+		"panel_size": "(900.0, 220.0)"
+	},
+	{
+		"case": "R2_slots",
+		"panel": "[P: (191.5, 586.0), S: (1637.0, 187.0)]",
+		"slots": [
+			"[P: (519.0, 629.945), S: (96.0, 119.04)]",
+			"[P: (649.0, 629.945), S: (96.0, 119.04)]",
+			"[P: (779.0, 629.945), S: (96.0, 119.04)]",
+			"[P: (909.0, 629.945), S: (96.0, 119.04)]",
+			"[P: (1039.0, 629.945), S: (96.0, 119.04)]",
+			"[P: (1169.0, 629.945), S: (96.0, 119.04)]"
+		]
+	}
+]
