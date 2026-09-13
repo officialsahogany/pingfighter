@@ -1,0 +1,925 @@
+[
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628
+		],
+		"arrived": [
+			0,
+			0
+		],
+		"badge_center": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"badge_changed_pixels": 1801,
+		"capture": "2020x1246_preview_plus2",
+		"charge_active": false,
+		"count": 2,
+		"economy": 1,
+		"elapsed_sec": 0.0,
+		"floor": 2,
+		"hud_available": false,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.geometry.curves",
+				"draw.tower_map.geometry.dots",
+				"draw.tower_map.geometry.brush_strips",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 1,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			0.0,
+			0.0
+		],
+		"plaque_rect": [
+			693.10498046875,
+			581.6650390625,
+			633.78955078125,
+			82.6682052612305
+		],
+		"targets": [
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			0,
+			0,
+			0
+		],
+		"badge_center": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"badge_changed_pixels": 1812,
+		"capture": "2020x1246_preview_plus3",
+		"charge_active": false,
+		"count": 3,
+		"economy": 1,
+		"elapsed_sec": 0.0,
+		"floor": 2,
+		"hud_available": false,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 1,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"plaque_rect": [
+			693.10498046875,
+			581.6650390625,
+			633.78955078125,
+			82.6682052612305
+		],
+		"targets": [
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			1,
+			0,
+			0
+		],
+		"badge_center": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"capture": "2020x1246_charge_middle",
+		"charge_active": true,
+		"count": 3,
+		"economy": 4,
+		"elapsed_sec": 0.75,
+		"floor": 0,
+		"hud_available": true,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 2,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"plaque_rect": [
+			693.10498046875,
+			581.6650390625,
+			633.78955078125,
+			82.6682052612305
+		],
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			1,
+			1,
+			1
+		],
+		"badge_center": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"capture": "2020x1246_charge_end",
+		"charge_active": false,
+		"count": 3,
+		"economy": 4,
+		"elapsed_sec": 1.44,
+		"floor": 0,
+		"hud_available": true,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 4,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			1199.92553710938,
+			603.588623046875
+		],
+		"plaque_rect": [
+			693.10498046875,
+			581.6650390625,
+			633.78955078125,
+			82.6682052612305
+		],
+		"targets": [
+			[
+				837.562133789063,
+				34.9087905883789
+			],
+			[
+				805.702087402344,
+				34.9087905883789
+			],
+			[
+				773.842102050781,
+				34.9087905883789
+			]
+		],
+		"window": [
+			2020,
+			1246
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628
+		],
+		"arrived": [
+			0,
+			0
+		],
+		"badge_center": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"badge_changed_pixels": 6367,
+		"capture": "3840x2160_preview_plus2",
+		"charge_active": false,
+		"count": 2,
+		"economy": 1,
+		"elapsed_sec": 0.0,
+		"floor": 2,
+		"hud_available": false,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 1,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			2522.41455078125,
+			1080.00146484375
+		],
+		"plaque_rect": [
+			1317.5869140625,
+			1001.42578125,
+			1204.82775878906,
+			157.151443481445
+		],
+		"targets": [
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			]
+		],
+		"window": [
+			3840,
+			2160
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			0,
+			0,
+			0
+		],
+		"badge_center": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"badge_changed_pixels": 6368,
+		"capture": "3840x2160_preview_plus3",
+		"charge_active": false,
+		"count": 3,
+		"economy": 1,
+		"elapsed_sec": 0.0,
+		"floor": 2,
+		"hud_available": false,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 1,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"plaque_rect": [
+			1317.5869140625,
+			1001.42578125,
+			1204.82775878906,
+			157.151443481445
+		],
+		"targets": [
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			],
+			[
+				0.0,
+				0.0
+			]
+		],
+		"window": [
+			3840,
+			2160
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			1,
+			0,
+			0
+		],
+		"badge_center": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"capture": "3840x2160_charge_middle",
+		"charge_active": true,
+		"count": 3,
+		"economy": 4,
+		"elapsed_sec": 0.75,
+		"floor": 0,
+		"hud_available": true,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 2,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"plaque_rect": [
+			1317.5869140625,
+			1001.42578125,
+			1204.82775878906,
+			157.151443481445
+		],
+		"targets": [
+			[
+				1621.88708496094,
+				61.1982460021973
+			],
+			[
+				1566.80712890625,
+				61.1982460021973
+			],
+			[
+				1511.72705078125,
+				61.1982460021973
+			]
+		],
+		"window": [
+			3840,
+			2160
+		]
+	},
+	{
+		"arrival_times": [
+			0.720000028610229,
+			0.879999995231628,
+			1.03999996185303
+		],
+		"arrived": [
+			1,
+			1,
+			1
+		],
+		"badge_center": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"capture": "3840x2160_charge_end",
+		"charge_active": false,
+		"count": 3,
+		"economy": 4,
+		"elapsed_sec": 1.44,
+		"floor": 0,
+		"hud_available": true,
+		"hud_draw": {
+			"balance_calls": 0,
+			"boss": -1,
+			"currency_calls": 1,
+			"early_tooltip_calls": 0,
+			"ember_mode": true,
+			"gold_fallback_calls": 0,
+			"info_hit": false,
+			"labels": [
+				"draw.scene.surface",
+				"draw.scene.background",
+				"draw.pillar.context",
+				"draw.pillar.states",
+				"stage1.pillar.background",
+				"stage1.pillar.ui_prepare",
+				"stage1.pillar_ui.layout",
+				"stage1.pillar_ui.skill_context",
+				"stage1.pillar_ui.boost_begin",
+				"stage1.pillar_ui.sensor",
+				"stage1.pillar_ui.boost_end",
+				"stage1.pillar_ui.firearm_hide",
+				"stage1.pillar_ui.total",
+				"stage1.pillar.ui_renderer",
+				"stage1.pillar.ui_total",
+				"stage1.pillar.hud_scene",
+				"stage1.pillar.total",
+				"draw.pillar.stage_draw",
+				"draw.pillar.total",
+				"draw.scene.pillar_scene",
+				"draw.scene.tower_noncombat_background",
+				"draw.scene.playfield",
+				"stage1.pillar.gold_hud",
+				"stage1.pillar.active_item_hud",
+				"stage1.pillar.post_active_hud",
+				"draw.scene.post_pillar_hud",
+				"draw.scene.perk_hud_strip",
+				"draw.scene.hud_overlays",
+				"draw.scene.tower_reward_pick",
+				"draw.tower_map.model",
+				"draw.tower_map.background",
+				"draw.tower_map.routes",
+				"draw.tower_map.floor_guides",
+				"draw.tower_map.nodes_marker",
+				"draw.tower_map.map_clouds",
+				"draw.tower_map.floor_title.e_backdrop",
+				"draw.tower_map.floor_title.d_chrome",
+				"draw.tower_map.floor_title.e_overlay",
+				"draw.scene.tower_fullscreen_map",
+				"stage1.pillar.top_mini_scoreboard",
+				"draw.scene.top_bar_over_surface",
+				"draw.scene.tower_fullscreen_fade",
+				"draw.scene.total"
+			],
+			"late_calls": 1,
+			"map_hit": false,
+			"normal_calls": 0,
+			"pillar_calls": 0,
+			"player": 4,
+			"samples": 1,
+			"tooltip_calls": 1,
+			"tooltip_commands": 0,
+			"tooltip_panels": 0,
+			"top_bar_commands": 6,
+			"total_calls": 1
+		},
+		"origin": [
+			2284.89404296875,
+			1043.10229492188
+		],
+		"plaque_rect": [
+			1317.5869140625,
+			1001.42578125,
+			1204.82775878906,
+			157.151443481445
+		],
+		"targets": [
+			[
+				1621.88708496094,
+				61.1982460021973
+			],
+			[
+				1566.80712890625,
+				61.1982460021973
+			],
+			[
+				1511.72705078125,
+				61.1982460021973
+			]
+		],
+		"window": [
+			3840,
+			2160
+		]
+	}
+]

@@ -472,14 +472,14 @@ func _record_ember_event(before: int, after: int, reason: String) -> Dictionary:
 	return ember_last_event.duplicate()
 
 
-func try_grant_floor_transition_ember(gameplay_floor: int) -> bool:
+func try_grant_floor_transition_ember(gameplay_floor: int, amount: int = 2) -> bool:
 	if not EmberFlags.is_ember_rules_enabled() or gameplay_floor <= 1:
 		return false
 	if gameplay_floor <= ember_gameplay_floor or ember_floor_grant_history.has(gameplay_floor):
 		return false
 	ember_gameplay_floor = gameplay_floor
 	ember_floor_grant_history.append(gameplay_floor)
-	apply_ember_delta(2, "floor")
+	apply_ember_delta(maxi(0, amount), "floor")
 	return true
 
 

@@ -30,6 +30,8 @@ const SLOT_SCALE_JITTER := 0.03
 const QUAD_ASPECT := 0.86
 const SPARK_COUNT := 4
 const DRAW_BUDGET := 40
+static var last_player_layout: Dictionary = {}
+static var last_player_frame := -1
 
 
 static func draw(
@@ -46,6 +48,9 @@ static func draw(
 	var count := 0
 	for side: String in ["player", "boss"]:
 		var layout: Dictionary = build_side_layout(box_rect, scale_factor, game_offset, game_size, payload, side)
+		if side == "player":
+			last_player_layout = layout
+			last_player_frame = Engine.get_process_frames()
 		# 편색이 구워진 HUD 전용 아틀라스. 프리웜 전이면 기존 회색 조각 + 정점 틴트로 폴백.
 		var hud_role: String = TextureCache.PIECE_HUD_FLAME_BLUE if side == "player" else TextureCache.PIECE_HUD_FLAME_RED
 		var hud_flame: Texture2D = TextureCache.get_texture(hud_role)
@@ -161,7 +166,7 @@ static func _draw_side(
 		# 컬러 아틀라스는 곱셈 틴트로 숯빛을 낸다: 실루엣은 남고 편색은 희미하게만.
 		empty_color = CHAR_TINT_BLUE if side == "player" else CHAR_TINT_RED
 	for slot in range(int(layout.icon_slots)):
-		if slot < lit:
+		if is_slot_lit(slot, lit, payload, side):
 			continue
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
 		if TextureCache.draw_quad(canvas, flame, center, _slot_size(quad_size, slot), 0.0,
@@ -170,7 +175,7 @@ static func _draw_side(
 	count += _draw_socket_rail(canvas, layout)
 	for slot in range(int(layout.icon_slots)):
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
-		var alive: bool = slot < lit
+		var alive: bool = is_slot_lit(slot, lit, payload, side)
 		if not alive:
 			continue
 		var top: Color = core
@@ -210,6 +215,13 @@ static func _draw_side(
 			anchor + Vector2(direction * (dying_slot + 0.5) * pitch, 0.0),
 			height, elapsed, shake, extinguish, halo, strength)
 	return count
+
+
+static func is_slot_lit(slot: int, lit: int, payload: Dictionary, side: String) -> bool:
+	var before := int(payload.get("floor_charge_from", -1))
+	if side == "player" and before >= 0:
+		return slot < before + int(payload.get("floor_charge_arrived", 0))
+	return slot < lit
 
 
 # 슬롯별 미세 변주. 홀수 슬롯은 좌우 반전(UV x 뒤집기), 크기는 ±SLOT_SCALE_JITTER.

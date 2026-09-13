@@ -1,4 +1,7 @@
 extends RefCounted
+const FloorEmberBadge := preload("res://scripts/tower_ascent/tower_floor_plaque_ember_badge_drawer.gd")
+var last_floor_ember_badge_anchor := {"floor": 0, "center": Vector2.ZERO, "plaque_rect": Rect2()}
+var _floor_ember_badge_model: Dictionary = {}
 
 const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
 const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
@@ -943,6 +946,7 @@ func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield:
 	if _cached_fullscreen_model.is_empty():
 		return {}
 	var model := _cached_fullscreen_model.duplicate(false)
+	model["floor_ember_preview"] = flow.get_pending_floor_ember_preview() if flow.has_method("get_pending_floor_ember_preview") else {}
 	model["active_candidate_ids"] = base.get("active_candidate_ids", [])
 	model["current_node_id"] = str(base.get("current_node_id", ""))
 	model["selected_target_id"] = str(base.get("selected_target_id", ""))
@@ -1821,6 +1825,8 @@ func _draw_fullscreen_map_model(
 	walker_model: Dictionary = {}
 ) -> void:
 	var part_start := MetaPerf.begin()
+	_floor_ember_badge_model = model
+	last_floor_ember_badge_anchor.floor = 0
 	var viewport_rect: Rect2 = model.get("viewport_rect", Rect2())
 	var panel_rect: Rect2 = model.get("panel_rect", Rect2())
 	var content_rect: Rect2 = model.get("content_rect", Rect2())
@@ -2198,7 +2204,7 @@ func _draw_fullscreen_floor_guides(
 				plaque_texture,
 				plaque_rect,
 				content_rect,
-				int(band.get("floor", 0))
+				int(band.get("floor", 0)), true
 			)
 		else:
 			canvas.draw_line(
@@ -3623,7 +3629,7 @@ func _draw_floor_plaque(
 	texture: Texture2D,
 	target_rect: Rect2,
 	clip_rect: Rect2,
-	floor_number: int
+	floor_number: int, fullscreen: bool = false
 ) -> void:
 	_draw_horizontal_three_slice(canvas, texture, target_rect, clip_rect)
 	var font_size := maxi(12, int(round(target_rect.size.y * 0.42)))
@@ -3642,6 +3648,8 @@ func _draw_floor_plaque(
 		font_size,
 		INK
 	)
+	if fullscreen:
+		FloorEmberBadge.draw(canvas, target_rect, clip_rect, floor_number, _floor_ember_badge_model, last_floor_ember_badge_anchor)
 
 
 func build_floor_plaque_target_rect(center: Vector2, map_scale: float = 1.0) -> Rect2:

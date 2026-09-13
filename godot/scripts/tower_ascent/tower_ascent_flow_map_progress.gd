@@ -194,6 +194,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	)
 	_sync_run_state_phases()
 	_meta_prepare_end(perf_logger, "restore_progress", prepare_start)
+	_refresh_floor_ember_preview()
 	if bool(context.get("new_run_map", false)):
 		# The authored entry boss is still unresolved. Its first arrival needs
 		# neither a route selection nor a fabricated victory transaction.
@@ -982,6 +983,7 @@ func _resolve_route_target(target_id: String) -> void:
 	_start_tower_node_bgm(_active_registry)
 	_map_transition_progress = 0.0
 	_transition_fade_state.begin_map_transition()
+	_transition_fade_state.set_floor_charge_callbacks(Callable(self, "_prepare_floor_ember_charge"), Callable(self, "_grant_floor_ember_charge"))
 	_selector_launched = false
 	_selector_velocity = Vector2.ZERO
 	_request_run_autosave(true, {"accepted": true})
@@ -1012,6 +1014,7 @@ func _commit_node_resolution(
 		"resolution_kind": resolution_kind,
 		"payload": payload.duplicate(true),
 	})
+	_refresh_floor_ember_preview()
 	var node := _get_node(node_id)
 	if not node.is_empty():
 		node["completed"] = true

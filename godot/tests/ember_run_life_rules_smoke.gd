@@ -100,6 +100,15 @@ func _run() -> void:
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "")
 	_check(preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled(), "default ember flag enabled")
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	for fights in [0, 1, 2, 3, 5]:
+		var floor_run := Run.new()
+		floor_run.begin("fb25-floor-rule-%d" % fights)
+		floor_run.ember_current = 1
+		var amount: int = [2, 2, 3, 4, 4][[0, 1, 2, 3, 5].find(fights)]
+		_check(floor_run.try_grant_floor_transition_ember(2, Tuning.floor_ember_amount(fights)) and floor_run.get_ember() == 1 + amount,
+			"fb25 previous fights %d grant %d" % [fights, amount])
+		_check(not floor_run.try_grant_floor_transition_ember(2, amount) and floor_run.ember_history.size() == 1,
+			"fb25 duplicate floor never pays twice %d" % fights)
 	_test_score_and_carry()
 	_test_draw_deps_and_prewarm()
 	_test_save_heal_economy()

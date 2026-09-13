@@ -9,7 +9,7 @@ static func uses_screen_space_flow_phase(
 ) -> bool:
 	if phase_name != "MAP_TRANSITION":
 		return phase_name in FLOW_PHASES
-	# MAP_TRANSITION owns the screen pass for all six beats, including the 2-b
+	# MAP_TRANSITION owns the screen pass for every beat, including the 2-b
 	# camera intro. During the first
 	# beat the map itself stays hidden, but this pass still draws the blackout
 	# over the live battle scene.
@@ -21,6 +21,7 @@ static func uses_screen_space_flow_phase(
 			"camera_zoom_in",
 			"travel",
 			"arrive_vanish",
+			"ember_charge",
 			"map_fade_out",
 		]
 	)

@@ -15,6 +15,19 @@
 - Stage actor renderers retain body/variant selection and gate live boss draws.
   The existing match-flow driver retains reward, highlight and loot sequencing.
 
+## Feedback25 B floor Ember candidate (2026-09-13)
+
+- `tower_ascent_floor_combat_ledger.gd`: shared deduplicated normal/event victory
+  predicate consumed by settlement and the mutation-cached next-floor preview.
+- `tower_floor_plaque_ember_badge_drawer.gd`: clipped blue plaque badge and screen
+  anchor receipt; fullscreen renderer contains only ten added/delegated lines.
+- `tower_ascent_floor_ember_charge.gd`: reusable E1 visual model, arrival timing,
+  temporary `play_starpoint_collect` cue and display hold lifecycle. The existing
+  fade owner inserts the segment; flow owns payment, input and save boundaries.
+- `ember_run_hud_projection.gd` / `ember_top_mini_row_renderer.gd`: display-only
+  balance and continuous adjacent-to-outward slot mask (player: right-to-left);
+  no combat/economy ownership transfer.
+
 ## Perk and Tower renderer decomposition (2026-09-13, working-tree candidate)
 
 - `scripts/hud/runtime_perk_overlay_text_renderer.gd`: owns shared prepared

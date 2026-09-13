@@ -9,6 +9,7 @@ const SEGMENT_MAP_FADE_IN := "map_fade_in"
 const SEGMENT_CAMERA_ZOOM_IN := "camera_zoom_in"
 const SEGMENT_TRAVEL := "travel"
 const SEGMENT_ARRIVE_VANISH := "arrive_vanish"
+const SEGMENT_EMBER_CHARGE := "ember_charge"
 const SEGMENT_MAP_FADE_OUT := "map_fade_out"
 const SEGMENT_BOUNDARY_EPSILON_SEC := 0.000001
 
@@ -17,9 +18,15 @@ var _transition_active := false
 var _node_modal_fade_progress := 1.0
 var _map_overlay_fade_progress := 0.0
 var _map_overlay_fade_direction := 0
+var _charge_count := 0
+var _prepare_charge := Callable()
+var _grant_charge := Callable()
 
 
 func reset() -> void:
+	_charge_count = 0
+	_prepare_charge = Callable()
+	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
 	_transition_active = false
 	_node_modal_fade_progress = 1.0
@@ -27,15 +34,55 @@ func reset() -> void:
 	_map_overlay_fade_direction = 0
 
 
-func begin_map_transition() -> void:
+func begin_map_transition(charge_count: int = 0) -> void:
+	_charge_count = maxi(0, charge_count)
+	_prepare_charge = Callable()
+	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
 	_transition_active = true
 	_node_modal_fade_progress = 1.0
 
 
+func set_floor_charge_callbacks(prepare: Callable, grant: Callable) -> void:
+	_prepare_charge = prepare
+	_grant_charge = grant
+
+
+func set_ember_charge_count(count: int) -> void:
+	_charge_count = maxi(0, count)
+
+
+func get_ember_charge_start_sec() -> float:
+	return TowerAscentTuning.TEMP_MAP_TRANSITION_BATTLE_FADE_OUT_SEC \
+		+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_IN_SEC \
+		+ TowerAscentTuning.TEMP_MAP_TRANSITION_CAMERA_ZOOM_IN_SEC \
+		+ TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC \
+		+ TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
+
+
+func get_ember_charge_elapsed_sec() -> float:
+	return _transition_elapsed_sec - get_ember_charge_start_sec()
+
+
+func skip_ember_charge() -> bool:
+	var elapsed := get_ember_charge_elapsed_sec()
+	if _charge_count <= 0 or elapsed < 0.25 or elapsed >= TowerAscentTuning.floor_ember_charge_duration(_charge_count):
+		return false
+	_transition_elapsed_sec = get_ember_charge_start_sec() + TowerAscentTuning.floor_ember_charge_duration(_charge_count)
+	return true
+
+
 func update_map_transition(delta: float, hold_for_floor_reveal: bool = false) -> bool:
 	if not _transition_active:
 		return false
+	if not hold_for_floor_reveal:
+		var next_elapsed := _transition_elapsed_sec + maxf(0.0, delta)
+		if _prepare_charge.is_valid() and (delta >= 1.0 or next_elapsed >= get_ember_charge_start_sec() - TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC - SEGMENT_BOUNDARY_EPSILON_SEC):
+			_prepare_charge.call()
+			_prepare_charge = Callable()
+		if _grant_charge.is_valid() and (delta >= 1.0 or next_elapsed >= get_ember_charge_start_sec() - SEGMENT_BOUNDARY_EPSILON_SEC):
+			_grant_charge.call()
+			_grant_charge = Callable()
 	# A one-second-or-larger gap means the app was suspended or the window was
 	# dragged. Do not strand a physics-blocking presentation after resume. Normal
 	# 72 Hz ticks still advance the exact six-beat duration deterministically.
@@ -83,6 +130,7 @@ func get_map_transition_duration_sec() -> float:
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_OUT_SEC
+		+ TowerAscentTuning.floor_ember_charge_duration(_charge_count)
 	)
 
 
@@ -99,9 +147,10 @@ func get_map_transition_visual_model() -> Dictionary:
 	)
 	var travel_end := camera_zoom_end + TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC
 	var vanish_end := travel_end + TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
+	var charge_duration := TowerAscentTuning.floor_ember_charge_duration(_charge_count)
 	var segment := SEGMENT_MAP_FADE_OUT
 	var local_progress := _ratio(
-		elapsed - vanish_end,
+		elapsed - vanish_end - charge_duration,
 		TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_OUT_SEC
 	)
 	var blackout_alpha := local_progress
@@ -170,7 +219,12 @@ func get_map_transition_visual_model() -> Dictionary:
 		travel_progress = 1.0
 		marker_scale = 1.0 - smoothstep(0.0, 1.0, local_progress)
 		marker_alpha = 1.0 - local_progress
+	elif _charge_count > 0 and _is_before_segment_boundary(elapsed, vanish_end + charge_duration):
+		segment = SEGMENT_EMBER_CHARGE
+		local_progress = _ratio(elapsed - vanish_end, charge_duration)
+		blackout_alpha = 0.0
 	return {
+		"charge_progress": _ratio(elapsed - vanish_end, charge_duration) if _charge_count > 0 else 0.0,
 		"segment": segment,
 		"segment_progress": local_progress,
 		"progress": get_map_transition_progress(),

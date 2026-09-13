@@ -1,0 +1,109 @@
+{
+  "status": "review_pending",
+  "baseline": "1f09d2bdd37936a82c1ffbe647719f3d22214264",
+  "preserved_d1_wip": "c1760a172b23ac6c91de0d36f6a7c30701b8ff2a",
+  "gates": {
+    "production_smoke": {
+      "wrapper_exit": 0,
+      "checks": 56,
+      "failures": 0
+    },
+    "regressions": {
+      "wrapper_exit": 0,
+      "pass": 4,
+      "fail": 0
+    },
+    "reverse": {
+      "wrapper_exit": 0,
+      "expected_red_exits": [
+        1,
+        1
+      ],
+      "production_hashes_unchanged": true
+    },
+    "warning": {
+      "wrapper_exit": 0,
+      "scripts": 23,
+      "warnings": 0
+    },
+    "vulkan": {
+      "wrapper_exit": 0,
+      "captures": 8,
+      "resolutions": [
+        [
+          2020,
+          1246
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "zero_count_f2_framebuffers_equal": 14
+    },
+    "harness": {
+      "wrapper_exit": 0
+    },
+    "inventory": {
+      "wrapper_exit": 0,
+      "tests": 513,
+      "missing": 5,
+      "existing_allowed_missing": 5,
+      "new_missing": 0
+    },
+    "staged_diff_check": {
+      "exit": 0
+    },
+    "headless_load": {
+      "wrapper_exit": 1,
+      "engine_exit": 0,
+      "classification": "environment RED: baseline LFS/cache deficits; 80 GiB reserve blocks hydration",
+      "resource_paths": 75,
+      "estimated_bytes": 3431183428,
+      "free_bytes_at_admission": 87373643776,
+      "reserve_bytes": 85899345920
+    }
+  },
+  "logs": [
+    {
+      "path": "godot/.godot/fb25_b_smoke_20260913030151880.log",
+      "sha256": "54cf1de13fd90dc630049c8f8f5f555465d30dc47f3b1e674cb9253654887bc7"
+    },
+    {
+      "path": "godot/.godot/fb25_b_regressions.log",
+      "sha256": "228f8c94cf53c001269caf09b1225cc1406905ad9667e945bef016fc8bf44f78"
+    },
+    {
+      "path": "godot/.godot/fb25_b_reverse_46316_20260913025522094/formula.log",
+      "sha256": "dea1b1419bc25e50ee5ae35f5e8e76c87030b51c4517e52989bd5ad30483a5a3"
+    },
+    {
+      "path": "godot/.godot/fb25_b_reverse_46316_20260913025522094/hold.log",
+      "sha256": "7b60f5691a0c7031a1cb968823419d97ec2490c8c0492c87b2e53ef2e4be97eb"
+    },
+    {
+      "path": "godot/.godot/fb25_b_warning_latest.log",
+      "sha256": "0a9289af449b44b9ab94a066bafc54d01739762722543f7c9d51747bce18fb51"
+    },
+    {
+      "path": "godot/.godot/fb25_b_visual_22036_20260913030546946/engine.log",
+      "sha256": "4a3f91c0dda4f5b31287d027cec0b050c5a99b892b92f28b8addead30928c1a3"
+    },
+    {
+      "path": "godot/.godot/fb25_b_harness_final.log",
+      "sha256": "f8ae739e886abc066160aebe9739543622c66e4dfe942aa5d880499c602d52e4"
+    },
+    {
+      "path": "godot/.godot/fb25_b_inventory.log",
+      "sha256": "ed11b7f5788cbdb3533b7d890457ea9d35732b62917b8a0577cd18d85244a4e0"
+    },
+    {
+      "path": "godot/.godot/fb25_b_load_20260913025521871.log",
+      "sha256": "26dce1e3905c7d101883468ab601465f7136bdd602d6cab5b30b911faa0cd68f"
+    },
+    {
+      "path": "godot/.godot/fb25_load_cache_plan.json",
+      "sha256": "db60c602ad93b6060d31a42fabb315a0e8578745b64afa6dcec4d0030fe133eb"
+    }
+  ]
+}

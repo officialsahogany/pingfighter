@@ -371,6 +371,9 @@ func handle_input(event: InputEvent) -> bool:
 	if _is_map_toggle_event(event) and can_open_map_overlay():
 		return open_map_overlay(_active_owner, _active_registry)
 	if _phase == PHASE_MAP_TRANSITION:
+		var charge_confirm: bool = _is_confirm_event(event) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A)
+		if charge_confirm and _skip_floor_ember_charge():
+			return true
 		_handle_fullscreen_map_pointer_input(event, false)
 		return true
 	if _phase == PHASE_FAKE_ENDING_TEASER:
@@ -401,6 +404,8 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func update_selective(delta: float, owner: Object = null) -> void:
+	if (not _active or _phase != PHASE_MAP_TRANSITION) and _floor_ember_charge.granted:
+		_floor_ember_charge.clear()
 	# 피드백2 5항: 구름 상시 드리프트용 단조증가 앰비언트 클록. 걷힘 타이머와
 	# 합류해 하나의 시간원만 소비되므로 걷힘 시작/종료에 구름이 스냅하지 않는다.
 	_map_ambient_drift_sec += maxf(0.0, delta)

@@ -1,6 +1,21 @@
 extends RefCounted
 
 const EMBER_ENRAGED_BONUS_RESERVED := 1 # Combat enraged mode is not implemented.
+const EMBER_FLOOR_GRANT_BASE := 1
+const EMBER_FLOOR_GRANT_MIN := 2
+const EMBER_FLOOR_GRANT_MAX := 4
+const EMBER_CHARGE_LEAD := 0.30
+const EMBER_CHARGE_FLIGHT := 0.42
+const EMBER_CHARGE_STAGGER := 0.16
+const EMBER_CHARGE_HOLD := 0.40
+
+
+static func floor_ember_amount(fights: int) -> int:
+	return clampi(EMBER_FLOOR_GRANT_BASE + fights, EMBER_FLOOR_GRANT_MIN, EMBER_FLOOR_GRANT_MAX)
+
+
+static func floor_ember_charge_duration(count: int) -> float:
+	return EMBER_CHARGE_LEAD + EMBER_CHARGE_FLIGHT + (count - 1) * EMBER_CHARGE_STAGGER + EMBER_CHARGE_HOLD if count > 0 else 0.0
 
 
 static func ember_floor(node: Dictionary) -> int:

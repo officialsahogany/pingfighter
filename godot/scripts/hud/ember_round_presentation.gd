@@ -174,6 +174,14 @@ static func get_last_draw_count() -> int:
 	return _last_draw_count
 
 
+static func clear_floor_relight() -> void:
+	if str(_pickup_seen_event.get("kind", "")) == "floor":
+		_pickup_started_msec = -1
+		_pickup_from = 0
+		_pickup_to = 0
+		_pickup_seen_event.clear()
+
+
 # 이 프레임에 확정된 숫자. 서브 입력으로 창이 일찍 닫혀도 논리 값은 이미 `to` 다
 # (연출 상태 머신과 논리 값 분리).
 static func get_display_counts() -> Dictionary:
@@ -259,6 +267,9 @@ static func get_row_payload(state: Object) -> Dictionary:
 		"player_max": _get_int(state, &"player_max", 0),
 		"boss_current": _get_int(state, &"boss_current", 0),
 		"boss_max": _get_int(state, &"boss_max", 0),
+		"floor_charge_from": _get_int(state, &"floor_charge_from", -1),
+		"floor_charge_to": _get_int(state, &"floor_charge_to", -1),
+		"floor_charge_arrived": _get_int(state, &"floor_charge_arrived", 0),
 		"envelope": _row_envelope, "event": _round_event, "final": _final_extinguish,
 	}
 
@@ -303,7 +314,7 @@ static func _ingest_round(state: Object, now: int) -> void:
 	if not (event_value is Dictionary):
 		return
 	var event: Dictionary = event_value
-	if str(event.get("kind", "")) == "pickup":
+	if str(event.get("kind", "")) == "pickup" or str(event.get("kind", "")) == "floor":
 		var pickup_msec: int = int(event.get("msec", -1))
 		if event == _pickup_seen_event or pickup_msec <= 0:
 			return
@@ -317,7 +328,7 @@ static func _ingest_round(state: Object, now: int) -> void:
 				_pickup_started_msec >= 0
 				and now - _pickup_started_msec < INTRO_SCALE_IN_MSEC + INTRO_FADE_MSEC
 			)
-			_pickup_from = mini(_pickup_from, from_value) if relight_running else from_value
+			_pickup_from = mini(_pickup_from, from_value) if relight_running and str(event.get("kind", "")) == "pickup" else from_value
 			_pickup_to = to_value
 			_pickup_started_msec = mini(pickup_msec, now)
 		return

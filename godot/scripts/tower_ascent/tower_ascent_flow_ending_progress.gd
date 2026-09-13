@@ -411,35 +411,16 @@ func begin_run_settlement(
 
 func _build_settlement_defeated() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var seen: Dictionary = {}
-	for resolution: Dictionary in _completed_nodes:
-		if str(resolution.get("resolution_kind", "")) != "combat_victory":
-			continue
-		var node_id := str(resolution.get("node_id", ""))
-		if seen.has(node_id):
-			continue
-		seen[node_id] = true
-		var node := _get_node(node_id)
-		if node.is_empty():
-			node = _get_node_in_all_phases(node_id)
+	_refresh_floor_ember_preview()
+	for entry: Dictionary in _floor_combat_entries:
+		var node: Dictionary = entry.node
 		# The group is represented by its actually defeated members below.
 		if str(node.get("boss_slot_id", "")) == "floor_11_four_kings_group":
 			continue
-		_append_settlement_defeated(result, node, TowerAscentTuning.ember_floor(node) if not node.is_empty() else 0)
-	# Scripted victories use their own visit ledger, not normal combat resolutions.
-	# Resolve a node icon only if the event has an authored map boss identity.
-	var event_state: Dictionary = _scripted_event_node.export_state()
-	for visit: Dictionary in event_state.get("visits", []):
-		var combat: Dictionary = visit.get("combat", {})
-		var node_id := str(visit.get("node_id", ""))
-		if seen.has(node_id) or str(combat.get("status", "")) != "resolved" or str(combat.get("result", "")) != "victory":
-			continue
-		var node := _get_node(node_id)
-		if node.is_empty():
-			node = _get_node_in_all_phases(node_id)
+		var combat: Dictionary = entry.combat
 		var before := result.size()
-		_append_settlement_defeated(result, node, TowerAscentTuning.ember_floor(node) if not node.is_empty() else 0)
-		if result.size() > before:
+		_append_settlement_defeated(result, node, int(entry.floor))
+		if result.size() > before and not combat.is_empty():
 			var event: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
 			result[-1]["boss_id"] = "event:" + str(combat.get("encounter_id", ""))
 			result[-1]["display_name"] = str(event.get("display_name", ""))
@@ -592,7 +573,9 @@ func _complete_map_transition_scoped() -> void:
 		# The following node-modal frame can then stay cache-only.
 		return
 	_current_node_id = _selected_target_id
-	_run_state.try_grant_floor_transition_ember(TowerAscentTuning.ember_floor(arrived_node))
+	_run_state.try_grant_floor_transition_ember(TowerAscentTuning.ember_floor(arrived_node),
+		TowerAscentTuning.floor_ember_amount(count_floor_combat_victories(_run_state.ember_gameplay_floor)))
+	_floor_ember_charge.finish()
 	_route_source_node_id = _current_node_id
 	_route_target_ids.assign(_outgoing_target_ids(_current_node_id))
 	_selected_target_id = ""

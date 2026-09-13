@@ -15,6 +15,18 @@ particle pools warm during boot; no new assets or nodes are created by the beat.
 The actor context hides the live boss until teardown restores it. See
 `feedback25_e3_boss_soul_implementation_report.md` for evidence and baseline limits.
 
+## Feedback25 B floor Ember charge candidate (2026-09-13)
+
+The settlement victory predicate is shared through `tower_ascent_floor_combat_ledger`.
+Flow refreshes the next-floor preview after normal/event victory mutations and
+restore. Fullscreen map models carry that cached preview to a separate badge drawer.
+At arrive-vanish entry, flow freezes the preview; at the following charge boundary,
+the run owner grants once and records the actual delta in the existing schema.
+`tower_ascent_floor_ember_charge` publishes the retained E1 model and advances the
+display-only HUD hold. Arrival completion remains the save boundary. Reset, restore,
+skip and phase exit release the hold. Existing floor reveal and combat rules retain
+their owners; this candidate contains no E1 flight effect.
+
 ## Perk and Tower presentation decomposition (2026-09-13, working-tree candidate)
 
 `runtime_perk_stats_panel_renderer.gd` owns the choice/Tower-training stat

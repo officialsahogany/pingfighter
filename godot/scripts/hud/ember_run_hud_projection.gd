@@ -3,6 +3,7 @@ extends RefCounted
 const TowerFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 const SurfacePolicy := preload("res://scripts/tower_ascent/tower_ascent_screen_space_surface_policy.gd")
+const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
 
 # Display-only projection, prewarmed with the pillar HUD. Battle life/reset and
 # run rewards retain their existing owners. A fallback run projection has no boss.
@@ -11,6 +12,52 @@ var player_current := 0
 var player_max := 0
 var boss_current := 0
 var boss_max := 0
+var last_event: Dictionary = {}
+var floor_charge_from := -1
+var floor_charge_to := -1
+var floor_charge_arrived := 0
+var display_hold := {"player_current_override": -1}
+
+
+func begin_floor_display_hold(before: int, after: int) -> void:
+	floor_charge_from = before
+	floor_charge_to = after
+	floor_charge_arrived = 0
+	display_hold.player_current_override = before
+	player_current = before
+	last_event = {}
+
+
+func advance_floor_display_hold(arrived_count: int, present: bool = true) -> void:
+	floor_charge_arrived = arrived_count
+	player_current = floor_charge_from + arrived_count
+	display_hold.player_current_override = player_current
+	if present:
+		var slot := floor_charge_from + arrived_count - 1
+		last_event = {"side": "player", "from": slot, "to": slot + 1,
+			"kind": "floor", "msec": maxi(1, Time.get_ticks_msec()), "arrival": arrived_count}
+
+
+func clear_display_hold() -> void:
+	if floor_charge_to >= 0:
+		player_current = floor_charge_to
+	display_hold.player_current_override = -1
+	floor_charge_from = -1
+	floor_charge_to = -1
+	floor_charge_arrived = 0
+
+
+func sync_run(run: Object, phase: String) -> void:
+	if phase != "MAP_TRANSITION":
+		clear_floor_presentation()
+	player_current = int(display_hold.player_current_override) if int(display_hold.player_current_override) >= 0 else run.get_ember()
+	player_max = run.get_ember_max()
+
+
+func clear_floor_presentation() -> void:
+	clear_display_hold()
+	Presentation.clear_floor_relight()
+	last_event.clear()
 
 
 static func is_node_modal(registry: Object) -> bool:
@@ -66,7 +113,10 @@ static func hint_enabled(registry: Object, map_hint: bool) -> bool:
 
 
 static func cached_projection(registry: Object) -> Object:
+	var cached: Object = registry.get_cached_instance("ember_run_hud_projection") if registry != null and registry.has_method("get_cached_instance") else null
 	if not is_run_projection_phase(registry) or not TowerFlags.is_ember_rules_enabled():
+		if cached != null:
+			cached.clear_floor_presentation()
 		return null
 	var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner")
 	if not flow.has_method("get_ember_run_state"):
@@ -77,6 +127,5 @@ static func cached_projection(registry: Object) -> Object:
 	var projection: Object = registry.get_cached_instance("ember_run_hud_projection")
 	if projection == null:
 		return null
-	projection.player_current = run.get_ember()
-	projection.player_max = run.get_ember_max()
+	projection.sync_run(run, str(flow.get_phase_name()))
 	return projection

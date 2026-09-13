@@ -47,7 +47,7 @@ func _draw_hud(
 	# 두 표시 드라이버는 draw_overlay deps와 같은 원시 상태 객체를 읽는다.
 	# 투영/캐시 누락을 waiting=false로 소비하면 배너의 한 번뿐인 트리거를 잃는다.
 	EmberRoundPresentation.update_presentation({
-		"ember_run_life_state": registry.get_instance("ember_run_life_state"),
+		"ember_run_life_state": ember if run_projection else registry.get_instance("ember_run_life_state"),
 		"round_state": registry.get_instance("round_flow_state"),
 	})
 	var stakes: Dictionary = _build_stakes(score_state, ember)

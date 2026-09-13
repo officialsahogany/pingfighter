@@ -312,7 +312,9 @@ func _restore_snapshot_without_save(
 	_map_transition_progress = clampf(float(snapshot.get("map_transition_progress", 0.0)), 0.0, 1.0)
 	if _phase == PHASE_MAP_TRANSITION:
 		_transition_fade_state.begin_map_transition()
+		_transition_fade_state.set_floor_charge_callbacks(Callable(self, "_prepare_floor_ember_charge"), Callable(self, "_grant_floor_ember_charge"))
 		_transition_fade_state.set_map_transition_progress_for_qa(_map_transition_progress)
+	_refresh_floor_ember_preview()
 	_finish_callback = finish_callback
 	_gauntlet_transition_callback = gauntlet_transition_callback
 	if not _restore_runtime_perk_build_state(owner, registry):
@@ -457,6 +459,9 @@ func _reject_snapshot_restore(rollback: TowerAscentSnapshotRestoreRollback, owne
 
 
 func _finish_snapshot_restore(accepted: bool, rollback: TowerAscentSnapshotRestoreRollback, owner: Object, registry: Object) -> bool:
+	_floor_ember_charge.clear()
+	if accepted:
+		_refresh_floor_ember_preview()
 	return true if accepted else _reject_snapshot_restore(rollback, owner, registry)
 
 
@@ -649,9 +654,13 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 			PHASE_GAUNTLET_TRANSITION,
 		],
 	}, true)
+	if _floor_ember_charge.granted and _phase == PHASE_MAP_TRANSITION:
+		snapshot["stable_boundary"] = false
 	return snapshot
 
 func export_persistable_snapshot() -> Dictionary:
+	if _floor_ember_charge.granted and _phase == PHASE_MAP_TRANSITION:
+		return {} # Mid-charge economy is intentionally not a restore boundary.
 	var snapshot := export_snapshot()
 	if not bool(snapshot.get("stable_boundary", false)) or not _pending_rewards.is_empty():
 		return {}
