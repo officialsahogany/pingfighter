@@ -554,21 +554,22 @@ func _test_ponk_illusion_last_ember_unlock() -> void:
 
 func _test_stage2_pressure_last_ember_both() -> void:
 	# 임계 7(듀스 전용 고압 티어)은 불씨 투영이 종료 득점 전용이라 닿지 않는다 → 양쪽 마지막 불씨가 연다.
+	# 이 level 은 get_pressure_snapshot() 진단값이며 낙석 수·쿨다운 동작 소비자는 없다(범위 정정 2026-09-13).
 	var variants := preload("res://scripts/stages/stage2/stage2_boss_skill_state.gd").new()
 	var calm := {"current_stage": 2, "ember_mode": true, "ai_mode": "champion", "boss_phase_score": 6, "player_score": 2, "match_finished": false, "last_ember_both": false}
-	_check(int(variants.call("_get_pressure_level", calm)) == 1, "stage2 last-ember projection alone reaches cannon pressure only")
+	_check(int(variants.call("_get_pressure_level", calm)) == 1, "stage2 diagnostic pressure level: last-ember projection alone reaches cannon tier only")
 	var both := calm.duplicate()
 	both["last_ember_both"] = true
-	_check(int(variants.call("_get_pressure_level", both)) == 2, "stage2 last ember both opens the high-pressure tier under ember rules")
+	_check(int(variants.call("_get_pressure_level", both)) == 2, "stage2 diagnostic pressure level: last ember both projects the high tier under ember rules")
 	var enraged := both.duplicate()
 	enraged["enraged_boss_active"] = true
-	_check(int(variants.call("_get_pressure_level", enraged)) == 3, "stage2 enraged still outranks the last-ember tier")
+	_check(int(variants.call("_get_pressure_level", enraged)) == 3, "stage2 diagnostic pressure level: enraged still outranks the last-ember tier")
 	var terminal := both.duplicate()
 	terminal["match_finished"] = true
-	_check(int(variants.call("_get_pressure_level", terminal)) == 0, "stage2 terminal context suppresses the last-ember tier")
+	_check(int(variants.call("_get_pressure_level", terminal)) == 0, "stage2 diagnostic pressure level: terminal context suppresses the last-ember tier")
 	var legacy := both.duplicate()
 	legacy["ember_mode"] = false
-	_check(int(variants.call("_get_pressure_level", legacy)) == 1, "stage2 seven-point rules ignore last_ember_both")
+	_check(int(variants.call("_get_pressure_level", legacy)) == 1, "stage2 diagnostic pressure level: seven-point rules ignore last_ember_both")
 
 
 func _ponk_illusion_card(ponk: Object) -> Dictionary:

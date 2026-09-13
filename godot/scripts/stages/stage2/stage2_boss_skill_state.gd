@@ -23,7 +23,9 @@ const WATER_CANNON_UNLOCK_PLAYER_SCORE := 4
 # 도달 가능한 특수 상태였다. 7점제에서 5를 그대로 두면 5·6점이 평범한 중후반이라
 # 최고 압박이 상시화된다 -> WIN_GOAL과 같은 7로 올려 "듀스 전용"을 유지한다.
 # 불씨 모드: 투영은 종료 득점 전용 7에 닿지 않으므로 양쪽 마지막 불씨(last_ember_both)가
-# 이 티어를 연다(_get_pressure_level, 2026-09-13).
+# 이 티어를 연다(_get_pressure_level, 2026-09-13). ★이 티어는 get_pressure_snapshot().level
+# 진단값에만 실린다 — 낙석 수·물대포/지진 쿨다운은 level 을 읽지 않는다(7점제도 동일,
+# 파이썬 원본에 압박 티어 없음). 실제 압박 상승은 별도 설계 결정이 필요하다.
 const HIGH_PRESSURE_PLAYER_SCORE := 7
 const BOSS_GAUGE_MAX := 500.0
 const BOSS_GAUGE_GAIN_ON_HIT := 60.0
@@ -658,6 +660,7 @@ func _get_pressure_level(context: Dictionary) -> int:
 		return 0
 	if bool(context.get("enraged_boss_active", false)):
 		return 3
+	# 진단 스냅샷 전용 티어(위 상수 주석): 동작 소비자 없음.
 	if bool(context.get("ember_mode", false)) and bool(context.get("last_ember_both", false)):
 		return 2
 	var player_score: int = MatchScoreRules.boss_phase_trigger_score(context)

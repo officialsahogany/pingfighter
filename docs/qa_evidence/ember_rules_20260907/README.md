@@ -100,7 +100,8 @@ QA 래퍼는 기존 F 래퍼의 AllowDuringPlay, BelowNormal 검증, 고유 로�
 위 floor 표는 임계 6이 불씨 2~6에서, 임계 4가 2불씨에서 승리 전에 닿지 않아 보스 페이즈가
 조용히 사라지는 결함이 있었다(퐁크 몽환포영 사고, `a1e249c0e`). 투영을
 `6 (득점 = 불씨-1)` / `min(6, roundi(7·득점/불씨)) (그 외 비종료)` / `7 (종료)` 로 바꿨다.
-임계 7(청린귀 고압 티어)은 종료 득점 전용이라 `last_ember_both`가 대신 연다. 최초 발동 득점:
+임계 7(청린귀 고압 티어)은 종료 득점 전용이라 `last_ember_both`가 대신 연다 — 단 이 티어는
+`get_pressure_snapshot().level` 진단값에만 실리며 낙석 수·쿨다운 동작 소비자가 없다(7점제도 동일). 최초 발동 득점:
 
 | 보스 불씨 | 임계 3 | 임계 4 | 임계 6 |
 |---:|---:|---:|---:|
@@ -113,7 +114,7 @@ QA 래퍼는 기존 F 래퍼의 AllowDuringPlay, BelowNormal 검증, 고유 로�
 | 8 | 3 | 4 | 7 |
 
 종료 우선·예약 불허 정책은 그대로다. 씰 = `ember_run_life_rules_smoke` "n phase" 계열(표 값 그대로),
-stage2 last-ember 고압 티어, ponk illusion 항목.
+stage2 last-ember 고압 티어(진단값), ponk illusion 항목.
 
 ## 검증 기록
 

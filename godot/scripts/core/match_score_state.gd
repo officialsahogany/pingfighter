@@ -153,7 +153,8 @@ func is_last_ember_both() -> bool:
 # 비종료 득점은 반올림(roundi)으로 환산해 6으로 캡하고, 보스 마지막 불씨(득점 =
 # 목표-1)는 항상 6이다. 옛 임계 3/4/6은 모든 보스 불씨에서 최소 한 번 발동 기회를
 # 갖고 순서(3 <= 4 <= 6)와 단조성은 유지된다. 7은 종료(승리 확정) 득점 전용이므로
-# 듀스 전용이던 임계 7 소비자는 last_ember_both 로 갈아탄다. Trigger consumers use
+# 듀스 전용이던 임계 7 소비자(청린귀 압박 진단 스냅샷 level)는 last_ember_both 로
+# 갈아탄다. Trigger consumers use
 # boss_phase_trigger_score, which gives match completion priority over unlocks.
 func get_boss_phase_score() -> int:
 	if not _ember_mode:
