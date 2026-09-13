@@ -120,3 +120,43 @@ S2 가 세운 계약이 "정상 종료는 손실 0, 강제 종료만 마지막 �
 **§3 하나다.** 나머지는 관제탑이 코드로 확인했으니 다시 하지 않아도 된다.
 
 §3 수정 뒤 접촉 씰과 종료 계측만 재실행하고, 무관한 레그의 이전 PASS 는 인용해도 된다.
+
+---
+
+## 9. §3 재제출 `6b097b0e0` — 수용. 착지는 리베이스 뒤
+
+### 9.1 §3 수정 확인
+
+`_shutdown_pending_id` 를 종료 진입 시점에 **한 번 얼려** 두고, 워커가 끝나면 예산 안에서 `_start_shutdown_pending()` 으로 **딱 한 번** 시작한다. 허용량은 실행 전에 소비되므로 drain 중 실패가 그것을 다시 채우지 못한다. `_shutdown_pending_is_normal()` 은 `queued` 이거나 **IO 계열 오류로만** 실패한 `retrying` 만 정상으로 본다(허용 오류 목록 명시). `rejected`·terminal·그 외는 버린다.
+
+**관제탑이 요구한 규칙 그대로다.** S2 의 "정상 종료는 손실 0" 이 복원됐다.
+
+### 9.2 ★착지 차단 — 기준 이후 게이트가 세 번 바뀌었다
+
+본 트리 HEAD `d3a6ea523`, 후보 기준 `1311a018e`, **드리프트 20커밋.** 그중 셋이 `tower_combat_checkpoint_gate.gd` 를 건드렸다.
+
+```
+741f4c4a7  F5 디버그 오버라이드 시점 미저장 자연 경계 정리 (_retire_boundary)
+472743534  F5 디버그 전투를 실 슬롯 체크포인트에서 분리 (_debug_combat_override)
+57ad36b9f  MF-C 빠나몽 게스트 동행 — 저장 v12
+```
+
+관제탑이 시험 3-way 를 돌렸다. **게이트에 충돌 3구역.** 나머지 5경로는 CLEAN.
+
+| 구역 | 양쪽 |
+|---|---|
+| 필드 선언 | `_debug_combat_override` vs `_checkpoint_skipped` |
+| `begin_entry` 리셋 + `_retire_boundary()` 신설 | `_debug_combat_override = false` vs `_checkpoint_skipped = false` |
+| `accepted_score` 조기 반환 | 오버라이드면 `_released=false; return false` vs 스킵이면 `_released=false; _held_result=0; return true` |
+
+**구조는 단순하나 의미가 얽힌다.** 두 조기 반환의 **순서**, 그리고 `_retire_boundary()` 와 `_skip_checkpoint()` 가 모두 `_cancel_capture()` 를 부르는 것의 합류는 게이트 소유자의 판단이다. **관제탑이 손으로 합치지 않는다.**
+
+**저장 v12** 도 있다. S10 의 픽스처·씰이 v11 을 전제하면 재검증 대상이다.
+
+### 9.3 요구
+
+같은 격리 브랜치에서 **현재 본 트리 HEAD 위로 리베이스**하고, 게이트 충돌 3구역을 F5 오버라이드의 의미를 살려 해소한 뒤, 저장 v12 와 F5 경로를 포함해 씰 전량을 재실행하라. 그 tip 을 받으면 관제탑이 8축으로 검수해 착지한다.
+
+### 9.4 착지 시 주의 (관제탑 메모)
+
+본 트리에서 `.github/workflows/godot-ci.yml`·`docs/godot_module_ownership_ledger.md`·`godot/tools/run_pre_push_checks.ps1` 가 **`MM`(스테이지+미스테이지)** 상태다. 다른 세션이 그 경로들을 스테이징해 두었다. 착지 후 본 인덱스 갱신에서 **그 세 경로는 건드리지 않는다.** 그 세션이 커밋하면 착지분을 되돌릴 수 있으므로 통보 대상이다.
