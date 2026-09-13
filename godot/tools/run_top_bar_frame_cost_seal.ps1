@@ -3,7 +3,8 @@ param(
     [string]$OutputDir = '',
     [string]$GodotExe = '',
     [switch]$ReverseImmediate,
-    [switch]$ReverseSum
+    [switch]$ReverseSum,
+    [switch]$ReversePrepare
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
@@ -28,6 +29,7 @@ try {
         '--pixels', "--output-dir=$OutputDir", "--priority-gate=$gate")
     if ($ReverseImmediate) { $arguments += '--reverse-immediate' }
     if ($ReverseSum) { $arguments += '--reverse-sum' }
+    if ($ReversePrepare) { $arguments += '--reverse-prepare' }
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = $engine
     $start.WorkingDirectory = $ProjectPath

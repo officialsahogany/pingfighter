@@ -1,5 +1,9 @@
 # 상단 띠 프레임 비용 씰 — D1 소유 후보
 
+**현재 판정은 아래 [D1 rev2.1](#d1-rev21--제품-48fps-준비-캡-교정) 참고.**
+제품 48fps 하네스와 준비 캡 78.24µs / 경고 74.328µs로 교정했다.
+다음 rev2 본문은 이전 실행의 실패·제약을 포함한 당시 기록으로 보존한다.
+
 작성 2026-09-12, 최종 검증 2026-09-13. 지시문:
 [top_bar_frame_cost_seal_codex_handoff.md](top_bar_frame_cost_seal_codex_handoff.md).
 
@@ -165,3 +169,90 @@ Godot 4.6.2, Vulkan Mobile, Ryzen 7 7800X3D, 실제 QA 엔진 BelowNormal.
 `-ReverseImmediate`, `-ReverseSum`은 각각 별도 출력 경로로 실행하며 종료 1이 기대값이다.
 래퍼는 `-AllowDuringPlay`, 독점 lane 확인, 실제 엔진 BelowNormal 영수증, 고유 로그,
 호출자 우선순위 복구를 수행한다. 다른 세션 프로세스를 종료하지 않는다.
+
+## D1 rev2.1 — 제품 48fps 준비 캡 교정
+
+요청: 관제탑 제품 조건(48fps)에서 합계 220–277µs와 픽셀 0은 통과했으나,
+1280×720 / D1 미설정의 prepare 65.2µs가 기존 60µs 캡에서 RED였다.
+사용자가 허용한 두 경로 중 **실측 기반 캡 교정**을 적용했다. 런타임 최적화로
+60µs를 안정적으로 보장했다고 주장하지 않는다.
+
+기준 커밋은 `53f7c39d871621a6e337caf55e1d94421643c75c`, 브랜치는
+`codex/d1-top-bar-cost-seal-rev2-20260913`이며 같은 격리 트리를 재사용한다.
+이 revision은 테스트·래퍼·문서만 바꾼다. 통화/슬롯 peek, rect 키의 입력 검증,
+부모/자식 시간 범위, 실제 HUD 생산 경로는 기준 커밋 그대로다.
+
+### 교정 근거와 고정 상수
+
+현재 준비 경로를 확인했다. 경제/무혼 peek의 결과는 값이 같으면 이미 읽기 전용
+Dictionary를 재사용하며, 슬롯은 전체 스냅샷 대신 슬롯 수만 읽는다. 정지 구간의
+레이아웃 재생성·skill snapshot 호출은 계속 0이다. 남은 통화/슬롯 읽기와 rect 키
+검증을 생략하면 실제 변경 감지를 잃으므로, 미검증 캐시를 추가하지 않았다.
+
+런타임을 바꾸지 않은 새 48fps 3해상도 × 2환경 기준 행렬은 아래와 같다.
+모두 60프레임 중 첫 3프레임 제외(n=57)의 prepare/상단 합계 평균 µs다.
+
+| 환경 | 해상도 | 교정 전 prepare | 교정 전 합계 | 교정 후 prepare | 교정 후 합계 |
+|---|---|---:|---:|---:|---:|
+| 미설정 | 1280×720 | 58.439 | 234.474 | 32.070 | 136.070 |
+| 미설정 | 1920×1080 | 52.386 | 212.667 | 33.211 | 139.228 |
+| 미설정 | 2020×1246 | 59.316 | 247.982 | 32.737 | 136.842 |
+| =1 | 1280×720 | 39.088 | 162.246 | 28.474 | 124.404 |
+| =1 | 1920×1080 | 52.702 | 225.193 | 27.754 | 144.614 |
+| =1 | 2020×1246 | 45.684 | 189.456 | 30.281 | 129.228 |
+
+이 행렬의 기준 최대 59.315789µs와 **사용자가 전달한 관제탑 제품 행렬의 초과값
+65.2µs**를 함께 포함하여 최대 65.2µs를 채택한다. 관제탑 수치는 사용자 제공
+측정값이며 이 세션에서 원시 로그를 다시 읽은 값은 아니다.
+
+```text
+prepare cap     = max(local matrix 59.315789, control-tower matrix 65.2) × 1.2
+                = 78.24 µs
+prepare warning = 78.24 × 0.95 = 74.328 µs
+top-mini total cap = 350 µs, warning = 332 µs (기존 그대로)
+pixel difference = 0 (기존 그대로)
+```
+
+`PREPARE_BUDGET_USEC`와 `PREPARE_WARN_USEC`는 고정 상수다. 실행 결과에 따라
+자동으로 캡을 키우거나 실패 프레임을 버리지 않는다. 최대는 개별 프레임 max가
+아닌 **행렬 각 창의 57프레임 평균 중 최대**이며, 원래 prepare 평균 게이트와 같은 단위다.
+교정 후 실행의 낮은 값으로 관제탑 65.2µs를 제외하거나 캡을 다시 낮추지 않는다.
+런타임이 같으므로 표의 실행별 차이를 최적화 성과로 해석하지 않는다.
+이전 rev2의 62–98µs와 실패 로그도 위에 보존한다. 서로 다른 중간 코드/조건의
+기록이며 현 기준 코드의 재측정을 대체하지 않는다.
+
+### 48fps 실행·픽셀·역방향
+
+하네스의 `QA_FPS`를 144에서 **48**로 바꿨다. `report.json`에 fps/두 캡/두 경고선을
+기록하고, 각 창에는 실제 측정 시간과 draw cadence도 남긴다. 교정 후 Vulkan
+행렬의 관측 cadence는 **47.9998–48.0092fps**다. 두 환경 모두 명시적으로 확인한다.
+48fps 계측을 144fps로 보정하거나 다른 분모로 나누지 않는다.
+
+- `rev2_1_baseline48.wrapper.log`: wrapper 0 / engine 0, 원래 60µs 캡의 새 48fps
+  행렬. 최대 prepare 59.315789µs, 모든 픽셀 차이 0. 57µs 경고도 실제 출력됐다.
+- `rev2_1_calibrated48.wrapper.log`: wrapper 0 / engine 0,
+  `TOP_BAR_FRAME_COST_SEAL_OK`. 고정 교정 캡의 6개 창 모두 통과.
+  세 해상도 × 두 환경의 대응 retained/immediate 캡처 **6쌍 픽셀 차이 0**.
+  정적 redraw 요청·레이아웃 재생성·원시 자식 합계 오차 모두 0이다.
+- `rev2_1_reverse_prepare48.wrapper.log`: wrapper 1 / engine 1. 새 `-ReversePrepare`로
+  평균 79.245614µs를 주입하고 부모·`.sum_usec`·peak도 일관되게 조정했다.
+  **정확히 6개 PREPARE_RED**, 경고 `warning=74.328us limit=78.240us`도 6회 출력.
+  합계는 169.789–186.596µs, 자식 합계 오차 0이므로 교정 캡만 초과한 반증이다.
+- `rev2_1_reverse_immediate48.wrapper.log`: wrapper 1 / engine 1,
+  **정확히 6개 BUDGET_RED**, 합계 848.614–956.070µs. 준비 캡 초과는 없다.
+- `rev2_1_reverse_sum48.wrapper.log`: wrapper 1 / engine 1,
+  **정확히 6개 PARTITION_RED child_sum-parent=1us**. 다른 예산 초과는 없다.
+- `rev2_1_evidence_check.log`: 실제 D2 파서로 5개 실행 / 30창을 읽어 unknown labels=0,
+  의도한 오류 종류와 수, 나머지 합계·픽셀 불변식을 확인했다.
+  `TOP_BAR_REV2_1_EVIDENCE_OK windows=30`. 교정 후 12개 PNG 해시는
+  `rev2_1_calibrated48/capture_sha256.json`에 보관했다.
+
+이번에는 생산 `.gd`·리소스·import 설정 변경이 없다. 이전 관련 기능 스모크,
+18파일 경고 검사, 환경 RED였던 전체 headless load 기록은 위 rev2에 보존한다.
+새 하네스의 headless smoke/경고와 실제 Vulkan/역방향은 이번 코드로 검증했다.
+`rev2_1_smoke.log`: wrapper 0, PASS=1 FAIL=0 TOTAL=1, `All Godot smoke tests passed.`
+`rev2_1_warning.log`: wrapper 0, 변경 1파일 checked 1/1, GDScript 경고 없음.
+`rev2_1_harness.log`: wrapper 0, `agent harness verification: ok`.
+래퍼 PowerShell AST 구문 검사와 변경 범위 `git diff --check`도 통과했다.
+본 트리 편집·통합·푸시는 하지 않는다. D1 전체 전투 1.0ms와 rev7 기본 ON은
+이 준비 캡 교정의 범위 밖이며, D1 옵트인은 유지한다.

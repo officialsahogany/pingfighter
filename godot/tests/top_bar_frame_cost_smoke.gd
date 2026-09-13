@@ -22,12 +22,18 @@ const FRAMES := 60
 const WARMUP := 3
 const BUDGET_USEC := 350.0
 const WARN_USEC := 332.0
-const QA_FPS := 144
+const QA_FPS := 48
+# rev2.1: max current-code 48fps matrix mean 65.2us (control-tower product
+# run; local six legs max 59.315789us) * 1.2. Fixed, never learned from this run.
+# Calibration and retained failed legs: docs/top_bar_frame_cost_seal_report_20260912.md.
+const PREPARE_BUDGET_USEC := 78.24
+const PREPARE_WARN_USEC := PREPARE_BUDGET_USEC * 0.95
 
 var failures: Array[String] = []
 var pixels := false
 var reverse_immediate := false
 var reverse_sum := false
+var reverse_prepare := false
 var output_dir := ""
 var priority_gate := ""
 var reports: Array[Dictionary] = []
@@ -91,6 +97,7 @@ func _run() -> void:
 		pixels = pixels or arg == "--pixels"
 		reverse_immediate = reverse_immediate or arg == "--reverse-immediate"
 		reverse_sum = reverse_sum or arg == "--reverse-sum"
+		reverse_prepare = reverse_prepare or arg == "--reverse-prepare"
 		if arg.begins_with("--output-dir="):
 			output_dir = arg.trim_prefix("--output-dir=")
 		if arg.begins_with("--priority-gate="):
@@ -100,8 +107,8 @@ func _run() -> void:
 			await process_frame
 	OS.set_environment("PINGFIGHTER_BATTLE_PERF_LOG", "1")
 	OS.set_environment("PINGFIGHTER_BATTLE_PERF_DETAIL", "1")
-	# Pin the same high-refresh cadence for forward and reverse, independent of
-	# a checkout's user-facing cap (currently 48). Never modify project settings.
+	# Product-cadence seal: forward and reverse must both use 48fps. A 144Hz
+	# measurement cannot stand in for the product preparation budget.
 	Engine.max_fps = QA_FPS
 	if pixels:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -130,7 +137,10 @@ func _run() -> void:
 			await _measure(enabled, size)
 	if not output_dir.is_empty():
 		var report := FileAccess.open(output_dir.path_join("report.json"), FileAccess.WRITE)
-		report.store_string(JSON.stringify({"frames": FRAMES, "warmup": WARMUP, "reports": reports, "failures": failures}, "\t"))
+		report.store_string(JSON.stringify({"fps": QA_FPS, "frames": FRAMES, "warmup": WARMUP,
+			"prepare_budget_usec": PREPARE_BUDGET_USEC, "prepare_warning_usec": PREPARE_WARN_USEC,
+			"total_budget_usec": BUDGET_USEC, "total_warning_usec": WARN_USEC,
+			"reports": reports, "failures": failures}, "\t"))
 	_finish()
 
 
@@ -158,20 +168,37 @@ func _measure(enabled: bool, size: Vector2i) -> void:
 	var host: Node2D = probe.get_node("TopMiniScoreboardRetainedHost")
 	var requests_before := 0
 	var builds_before := 0
+	var measured_started := 0
 	for frame in range(FRAMES):
 		if frame == WARMUP:
 			probe.perf.samples.clear()
 			probe.perf.counters.clear()
 			requests_before = host.redraw_request_count
 			builds_before = probe.hud.top_bar_hud_layout_builds
+			measured_started = Time.get_ticks_usec()
 		await _frame(probe)
+	var measured_usec := Time.get_ticks_usec() - measured_started
 	_expect(probe.context.has("top_bar_currency_context"), "actual currency preparation was not skipped")
 	_expect(probe.late_context.get("top_bar_currency_context") == probe.context.top_bar_currency_context, "later LOD pass uses actual submitted currency layout")
 	_expect(Host.is_enabled() == enabled, "D1 mode did not match fixture")
 	_expect(OS.has_environment(Host.ENABLE_ENV) == enabled, "product default must unset enable env")
 	if reverse_sum:
 		probe.perf.counters[Cost.PREFIX + "hint.sum_usec"].total += 1
+	if reverse_prepare:
+		# Inject only the preparation fault. Keep the parent and counter sums
+		# consistent so the corrected cap, not PARTITION_RED, must reject it.
+		var label := Cost.PREFIX + "prepare"
+		var forced := int(ceil((PREPARE_BUDGET_USEC + 1.0) * (FRAMES - WARMUP)))
+		var added := forced - int(probe.perf.samples[label].total_usec)
+		for target: String in [label, Cost.TOTAL]:
+			probe.perf.samples[target].total_usec += added
+			probe.perf.counters[target + ".sum_usec"].total += added
+			var peak_added := maxi(0, int(ceil(float(added) / (FRAMES - WARMUP))))
+			probe.perf.samples[target].max_usec += peak_added
+			probe.perf.counters[target + ".sum_usec"].max += peak_added
 	var row := _read_report(probe.perf, enabled, size)
+	row["elapsed_usec"] = measured_usec
+	row["draw_cadence_fps"] = float(FRAMES - WARMUP) * 1000000.0 / maxi(1, measured_usec)
 	row["redraw_requests"] = host.redraw_request_count - requests_before
 	row["layout_rebuilds"] = probe.hud.top_bar_hud_layout_builds - builds_before
 	reports.append(row)
@@ -181,7 +208,9 @@ func _measure(enabled: bool, size: Vector2i) -> void:
 	_expect(float(row.total_usec) <= BUDGET_USEC, "BUDGET_RED mean=%.3fus limit=350us mode=%s" % [row.total_usec, row.mode])
 	if float(row.total_usec) > WARN_USEC:
 		print("TOP_BAR_BUDGET_WARN mean=%.3fus warning=332us" % row.total_usec)
-	_expect(float(row.prepare) <= 60.0, "PREPARE_RED mean=%.3fus limit=60us" % row.prepare)
+	_expect(float(row.prepare) <= PREPARE_BUDGET_USEC, "PREPARE_RED mean=%.3fus limit=%.3fus" % [row.prepare, PREPARE_BUDGET_USEC])
+	if float(row.prepare) > PREPARE_WARN_USEC:
+		print("TOP_BAR_PREPARE_WARN mean=%.3fus warning=%.3fus limit=%.3fus" % [row.prepare, PREPARE_WARN_USEC, PREPARE_BUDGET_USEC])
 	_expect(int(row.sum_error_usec) == 0, "PARTITION_RED child_sum-parent=%dus" % row.sum_error_usec)
 	_expect(int(row.redraw_sum_error_usec) == 0, "REDRAW_PARTITION_RED")
 	if not reverse_immediate:
@@ -201,7 +230,7 @@ func _measure(enabled: bool, size: Vector2i) -> void:
 		_expect(changed == 0, "PIXEL_RED " + tag)
 		probe.board._top_mini_reverse = false
 		await _frame(probe)
-	if not reverse_immediate and not reverse_sum:
+	if not reverse_immediate and not reverse_sum and not reverse_prepare:
 		if pixels:
 			await _verify_detached_partition(probe, host)
 		_verify_preparation_inputs(probe)
