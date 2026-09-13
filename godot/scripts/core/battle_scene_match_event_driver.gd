@@ -235,6 +235,7 @@ func _reset_match_for_stage_transition(owner: Object, registry: Object) -> void:
 		# A restored intra-node opponent is not a newly cleared floor. Reuse the
 		# existing match-only reset: no mythic stage advance or recovery callback.
 		match_flow_driver.reset_for_continue(owner, registry, reset_drive_input_callback, reset_ball_callback)
+		_begin_tower_guest_guardian(owner, registry)
 		return
 	var reset_applied := false
 	if match_flow_driver.has_method("reset_for_stage_transition"):
@@ -255,6 +256,13 @@ func _reset_match_for_stage_transition(owner: Object, registry: Object) -> void:
 		reset_applied = true
 	if reset_applied:
 		_consume_pending_tower_full_gauge(owner, registry)
+		_begin_tower_guest_guardian(owner, registry)
+
+
+func _begin_tower_guest_guardian(owner: Object, registry: Object) -> void:
+	var flow: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if flow != null and flow.has_method("begin_guest_guardian_battle"):
+		flow.begin_guest_guardian_battle(owner, registry)
 
 
 func _consume_pending_tower_full_gauge(owner: Object, registry: Object) -> void:

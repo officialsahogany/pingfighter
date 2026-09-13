@@ -1,10 +1,34 @@
 extends "res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd"
 
 const RunEndDiscard := preload("res://scripts/tower_ascent/tower_ascent_run_end_discard.gd")
+const GuestGuardian := preload("res://scripts/tower_ascent/tower_guest_guardian_lifecycle.gd")
 var _settlement_discard: RefCounted = RunEndDiscard.new()
+var _guest_registry_ref: WeakRef = null
+var _guest_owner_ref: WeakRef = null
+
+
+func begin_guest_guardian_battle(owner: Object, registry: Object) -> bool:
+	if not GuestGuardian.begin_battle(_run_state, owner, registry):
+		return false
+	_guest_registry_ref = weakref(registry)
+	_guest_owner_ref = weakref(owner) if owner != null else null
+	return true
+
+
+func end_guest_guardian_battle(owner: Object = null, registry: Object = null, run_ended: bool = false) -> bool:
+	if registry == null and _guest_registry_ref != null:
+		registry = _guest_registry_ref.get_ref()
+	if owner == null and _guest_owner_ref != null:
+		owner = _guest_owner_ref.get_ref()
+	var ended := GuestGuardian.finish_battle(_run_state, owner, registry, run_ended)
+	if ended:
+		_guest_registry_ref = null
+		_guest_owner_ref = null
+	return ended
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	end_guest_guardian_battle(null, null, true)
 	# A pending coroutine may finish after reset; its captured owner below must
 	# never confirm a later run. The coordinator retains the authorized delete.
 	_settlement_discard = RunEndDiscard.new()
@@ -320,6 +344,7 @@ func begin_run_settlement(
 		return {"accepted": false, "reason": "run_unavailable"}
 	if registry != null:
 		_active_registry = registry
+	end_guest_guardian_battle(owner, registry, true)
 	_capture_runtime_perk_build_state()
 	_build_state["mugong"] = _settlement_state.build_held_mugong(
 		_build_state, _run_state.get_start_card_result(), _reward_pick_history

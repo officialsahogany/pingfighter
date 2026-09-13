@@ -97,6 +97,9 @@ static func _build_prewarm_paths() -> void:
 	_prewarm_level_badge_text()
 	var seen := {}
 	_append_prewarm_path(TEXTURE_PATH, seen)
+	for passive: Dictionary in LingpetCatalog.get_passive_skill_pool("monkeyring"):
+		if str(passive.get("id", "")) in ["lingpet_tailwind_steps", "lingpet_starlight_tracking"]:
+			_append_prewarm_path(str(passive.get("icon_texture_path", "")), seen)
 	for pet_id in LingpetCatalog.get_pet_ids(true):
 		for active_skill in LingpetCatalog.get_active_skill_pool(str(pet_id)):
 			if not bool(active_skill.get("enabled", true)):
@@ -244,6 +247,8 @@ static func build_entries(registry: Object) -> Array[Dictionary]:
 	var second := _build_entry_from_snapshot(snapshot, "_1")
 	if not second.is_empty():
 		entries.append(second)
+	if runtime.has_method("is_guest_companion_active") and runtime.is_guest_companion_active():
+		entries.append_array(runtime.get_guest_passive_rail_entries())
 	return entries
 
 
@@ -405,13 +410,14 @@ static func tooltip_info(skill: Dictionary = {}) -> Dictionary:
 	# 권한형은 카드 엔트리와 같은 값(activation_model)으로 갈린다 — 툴팁만 따로
 	# 판정하면 카드는 "토글", 툴팁은 "자동발동 · 쿨타임 40초"로 어긋난다.
 	var is_permit := str(skill.get("activation_model", "")) == ACTIVATION_MODEL_PERMIT
+	var no_cooldown := is_permit or bool(skill.get("is_guest_passive", false))
 	var trigger_label := str(skill.get("trigger_label", skill.get("trigger", ""))).strip_edges()
 	if trigger_label == "":
 		trigger_label = localized_permit_trigger_label() if is_permit else "자동발동"
 	# 권한형엔 쿨다운이 없다. 0초를 그대로 흘리면 스테이지 툴팁이 "쿨타임 0초"를
 	# 찍으므로 초와 문자열을 함께 비워 메타라인이 트리거만 남기게 한다.
 	var cooldown_seconds := 0.0
-	if not is_permit:
+	if not no_cooldown:
 		cooldown_seconds = float(skill.get("cooldown_total", skill.get("cooldown_seconds", COOLDOWN_SECONDS)))
 		if cooldown_seconds <= 0.0:
 			cooldown_seconds = COOLDOWN_SECONDS
@@ -422,7 +428,7 @@ static func tooltip_info(skill: Dictionary = {}) -> Dictionary:
 		"name": skill_name,
 		"trigger": "자동발동",
 		"cooldown_seconds": cooldown_seconds,
-		"cooldown": "" if is_permit else _localized_cooldown_text(cooldown_seconds),
+		"cooldown": "" if no_cooldown else _localized_cooldown_text(cooldown_seconds),
 		"description": "마리보가 물의 창을 던집니다. 상대 진영 벽에 닿으면 5초 동안 가로로 넓은 물장판을 만듭니다.",
 	}
 	info["trigger"] = trigger_label

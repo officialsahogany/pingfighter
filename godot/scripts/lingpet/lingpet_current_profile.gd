@@ -38,6 +38,7 @@ var enhancement_reward_signature := "0|0|0|0|0|0"
 var _hatch_mobility_headstart := 0.0
 var _hatch_defense_headstart := 0.0
 var _guardian_offer_profile: Dictionary = {}
+var guest_companion := false
 var _visual_texture_cache: Object = LingpetVisualTextureCache.new()
 var _active_skill_cache_key := ""
 var _active_skill_cache: Dictionary = {}
@@ -404,7 +405,7 @@ func get_passive_slot_count() -> int:
 
 
 func is_second_active_unlocked() -> bool:
-	return debug_second_active_unlocked or bool(_get_enhancement_rewards().get("second_active_unlocked", false))
+	return guest_companion or debug_second_active_unlocked or bool(_get_enhancement_rewards().get("second_active_unlocked", false))
 
 
 func set_debug_hit_gauge_gain_override(value: float) -> void:

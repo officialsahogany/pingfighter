@@ -57,6 +57,8 @@ func _begin_event_combat_victory_scoped(owner: Object, finish_callback: Callable
 	var registry: Object = context.get("registry", null)
 	if not _enter_event_combat_modal(owner, registry, finish_callback):
 		return false
+	# Retire the previous guest before this encounter's receipt can queue another.
+	call("end_guest_guardian_battle", owner, registry)
 	var result: Dictionary = _scripted_event_node.complete_combat_victory(_current_node_id, _run_state, _resolution_ids)
 	if not bool(result.get("accepted", false)):
 		return false

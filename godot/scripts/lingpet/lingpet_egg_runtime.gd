@@ -103,6 +103,8 @@ const LingpetUnlockLoadoutReconciler := preload("res://scripts/lingpet/lingpet_u
 
 const PET_ID := LingpetCurrentProfile.DEFAULT_PET_ID
 const STATE_NONE := "none"
+const GuestCompanion := preload("res://scripts/lingpet/lingpet_guest_companion_state.gd")
+var _guest_companion: RefCounted = GuestCompanion.new()
 const STATE_EGG := "egg"
 const STATE_COMPANION := "companion"
 const REQUIRED_HITS := 1
@@ -654,6 +656,8 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 # (STATE_EGG main egg or active coexist egg) so two eggs never incubate at once.
 # Junior never offers the item (its lingpet is auto-present).
 func build_guardian_enhance_offer(owner: Object) -> Dictionary:
+	if is_guest_companion_active():
+		return {}
 	return _guardian_enhance_flow.build_offer(owner, _pet_id)
 
 
@@ -664,6 +668,8 @@ func apply_guardian_enhance_random_roll(
 	trigger_source: String = "perk",
 	rng_override: RandomNumberGenerator = null
 ) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "reason": "guest_companion"}
 	return _guardian_enhance_flow.apply_random_roll(
 		candidates,
 		owner,
@@ -675,6 +681,8 @@ func apply_guardian_enhance_random_roll(
 
 
 func build_guardian_enhance_live_candidates(owner: Object = null) -> Array:
+	if is_guest_companion_active():
+		return []
 	return _guardian_enhance_flow.build_live_candidates(owner, _pet_id)
 
 
@@ -682,10 +690,14 @@ func trigger_guardian_enhancement_from_absorption(
 	owner: Object = null,
 	registry: Object = null
 ) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "reason": "guest_companion"}
 	return _guardian_enhance_flow.trigger_from_absorption(owner, registry, _pet_id)
 
 
 func can_apply_guardian_enhancement_candidate(candidate: Dictionary, pet_id: String) -> bool:
+	if is_guest_companion_active():
+		return false
 	return bool(_guardian_enhance_flow.can_apply_candidate(candidate, pet_id))
 
 
@@ -695,6 +707,8 @@ func apply_guardian_enhancement_candidate(
 	registry: Object = null,
 	pet_id: String = ""
 ) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "reason": "guest_companion"}
 	return _guardian_enhance_flow.apply_candidate(
 		candidate,
 		owner,
@@ -708,6 +722,8 @@ func apply_guardian_enhance_duration_fallback(
 	owner: Object = null,
 	registry: Object = null
 ) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "reason": "guest_companion"}
 	return _guardian_enhance_flow.apply_duration_fallback(owner, registry)
 
 
@@ -761,6 +777,8 @@ func get_guardian_enhance_last_result_for_tests() -> Dictionary:
 
 
 func can_offer_egg_item(owner: Object, registry: Object = null) -> bool:
+	if is_guest_companion_active():
+		return false
 	if owner == null:
 		return false
 	if not GuardianEggAccessPolicy.has_egg_access(owner, registry):
@@ -788,6 +806,8 @@ func deploy_egg_from_item(
 	registry: Object = null,
 	bypass_soul_summon_gate: bool = false
 ) -> bool:
+	if is_guest_companion_active():
+		return false
 	if owner == null:
 		return false
 	_invalidate_runtime_snapshot_cache()
@@ -844,6 +864,8 @@ func deploy_egg_from_item(
 
 
 func deploy_soul_summon_egg(owner: Object, registry: Object = null) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "blocked_reason": "guest_companion"}
 	if owner == null:
 		return {"dropped": false, "skipped_reason": "missing_owner"}
 	if (
@@ -952,6 +974,10 @@ func prewarm_current_companion_runtime_step(owner: Object = null) -> bool:
 		CLICK_REACTION_TEXTURE_PREWARM_MAX_POLLS
 	):
 		return false
+	# The fixed guest profile is already installed. Its personal loadout cache
+	# must remain untouched; only its visual prewarm above can delay readiness.
+	if is_guest_companion_active():
+		return true
 	if not _loadout_state.has_applied_runtime_cache() and owner != null:
 		_apply_current_loadout(owner, true, false)
 	# Missing owner is pending, never proof that the battle loadout is warm.
@@ -1877,6 +1903,8 @@ func _grant_and_activate_pet(
 	second_passive_skill_level: int = 1,
 	preserve_debug_loadout: bool = false
 ) -> bool:
+	if is_guest_companion_active():
+		return false
 	var normalized_pet_id: String = _current_profile.normalize_pet_id(pet_id)
 	if normalized_pet_id == "":
 		return false
@@ -2048,6 +2076,8 @@ func _set_current_pet_id(value: String) -> void:
 
 
 func switch_lingpet_slot(slot_index: int, owner: Object = null, registry: Object = null) -> bool:
+	if is_guest_companion_active():
+		return false
 	_companion_skill_persistence.save_current(_pet_id, _companion_skill_states, _skill_runtime_surface.get_active_skill_ids(_current_profile, _active_skill_slot_resolver, _skill_runtime_host))
 	var next_pet_id: String = _collection_state.select_active_slot(slot_index, owner)
 	if next_pet_id == "":
@@ -2473,6 +2503,8 @@ func is_item_egg_absorbing() -> bool:
 
 
 func get_save_snapshot() -> Dictionary:
+	if is_guest_companion_active():
+		return _guest_companion.saved.save.duplicate(true)
 	var guardian_run_state: Dictionary = _guardian_run_state.export_run_state()
 	guardian_run_state.merge(_hatch_stat_roll_state.export_run_state(), true)
 	guardian_run_state.merge(_spirit_water_drop_state.export_run_state(), true)
@@ -2503,6 +2535,9 @@ func build_save_snapshot() -> Dictionary:
 
 
 func build_tower_spring_replace_rollback_snapshot() -> Dictionary:
+	if is_guest_companion_active():
+		return {"save_snapshot": _guest_companion.saved.save.duplicate(true),
+			"companion_skill_persistence": _guest_companion.saved.skills.duplicate(true)}
 	return {
 		"save_snapshot": build_save_snapshot().duplicate(true),
 		"companion_skill_persistence": _companion_skill_persistence.build_store_snapshot(),
@@ -2535,6 +2570,8 @@ func restore_tower_spring_replace_rollback_snapshot(
 
 
 func export_guardian_run_state() -> Dictionary:
+	if is_guest_companion_active():
+		return _guest_companion.saved.save.guardian_run_state.duplicate(true)
 	var run_state: Dictionary = _guardian_run_state.export_run_state()
 	run_state.merge(_hatch_stat_roll_state.export_run_state(), true)
 	run_state.merge(_spirit_water_drop_state.export_run_state(), true)
@@ -2555,6 +2592,8 @@ func import_guardian_run_state(run_state: Dictionary) -> void:
 
 
 func apply_save_snapshot(snapshot: Dictionary, owner: Object = null, registry: Object = null) -> Dictionary:
+	if is_guest_companion_active():
+		end_guest_companion(owner, registry)
 	_invalidate_runtime_snapshot_cache()
 	cancel_guardian_enhance_cutin(registry)
 	_overflow_choice_state.reset()
@@ -2593,6 +2632,8 @@ func restore_save_snapshot(snapshot: Dictionary, owner: Object = null, registry:
 
 
 func reset_for_tests() -> void:
+	_guest_companion = GuestCompanion.new()
+	_current_profile.guest_companion = false
 	clear_debug_overrides()
 	_guardian_enhance_flow.reset_for_tests()
 	_invalidate_runtime_snapshot_cache()
@@ -2674,6 +2715,9 @@ func reset_round(deps: Dictionary = {}) -> void:
 
 
 func _clear_lingpet_field_state() -> void:
+	if is_guest_companion_active():
+		end_guest_companion()
+	_current_profile.guest_companion = false
 	_invalidate_runtime_snapshot_cache()
 	_guardian_enhance_presentation.reset_presentation_state()
 	_guardian_transition_state.reset()
@@ -2941,6 +2985,8 @@ func _begin_overflow_hatch(owner: Object, registry: Object = null, perf_logger: 
 
 
 func _record_guardian_discovery_at_reveal(pet_id: String, registry: Object) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "reason": "guest_companion"}
 	var tower_flow := _get_reveal_registry_instance(registry, "tower_ascent_flow_owner")
 	if tower_flow != null and tower_flow.has_method("record_guardian_identity_reveal"):
 		var tower_value: Variant = tower_flow.call(
@@ -3084,7 +3130,7 @@ func _clear_pending_egg_without_collection_reset(owner: Object = null, registry:
 func _sync_owner(owner: Object, registry: Object = null) -> void:
 	var m4_logger: Object = _perf_probe.get_runtime_logger(registry) if _m4_profile_enabled else null
 	var m4_start: int = _perf_probe.begin(m4_logger)
-	if _state == STATE_COMPANION:
+	if _state == STATE_COMPANION and not is_guest_companion_active():
 		if not _loadout_state.has_applied_runtime_cache():
 			_apply_current_loadout(owner, true, false, registry)
 		else:
@@ -3102,11 +3148,11 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 				m4_loadout,
 				_hatch_stat_roll_state
 			)
-	else:
+	elif not is_guest_companion_active():
 		_loadout_state.sync_owner(owner, "")
 	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.context", m4_start)
 	m4_start = _perf_probe.begin(m4_logger)
-	var should_sync_loadouts: bool = bool(_loadout_state.should_sync_owner_loadouts_for_runtime(_state == STATE_COMPANION))
+	var should_sync_loadouts: bool = not is_guest_companion_active() and bool(_loadout_state.should_sync_owner_loadouts_for_runtime(_state == STATE_COMPANION))
 	var loadouts_snapshot: Dictionary = _loadout_state.get_loadouts() if should_sync_loadouts else {}
 	_perf_probe.end(m4_logger, "physics.lingpet.owner_sync.loadouts_snapshot", m4_start)
 	m4_start = _perf_probe.begin(m4_logger)
@@ -3272,6 +3318,8 @@ func get_debug_move_speed_override() -> float:
 
 
 func _apply_current_loadout(owner: Object, ensure: bool, randomize_missing: bool = false, registry: Object = null) -> void:
+	if is_guest_companion_active():
+		return
 	_current_loadout_applier.apply(
 		_pet_id,
 		owner,
@@ -4038,6 +4086,8 @@ func mark_spirit_water_field_drop_succeeded() -> bool:
 
 
 func use_spirit_water(owner: Object = null, registry: Object = null) -> Dictionary:
+	if is_guest_companion_active():
+		return {"accepted": false, "blocked_reason": "guest_companion"}
 	var owned_pet_ids: Array[String] = _collection_state.get_owned_pet_ids_from_owner(owner)
 	if owned_pet_ids.is_empty():
 		return {"accepted": false, "blocked_reason": "missing_guardian"}
@@ -4067,10 +4117,15 @@ func get_duration_pool_pct() -> int:
 
 
 func can_resummon_guardian() -> bool:
+	if is_guest_companion_active():
+		return true
 	return _guardian_run_state.can_resummon_guardian()
 
 
 func get_guardian_toggle_slot_state() -> Dictionary:
+	if is_guest_companion_active():
+		return {"ready": false, "cooldown_ratio": 0.0, "duration_pool_ratio": 1.0,
+			"guardian_stowed": false, "transition_active": false}
 	return _guardian_duration_lifecycle.get_toggle_slot_state(
 		_state,
 		STATE_COMPANION,
@@ -4086,6 +4141,8 @@ func try_toggle_guardian_stow(
 	owner: Object = null,
 	registry: Object = null
 ) -> bool:
+	if is_guest_companion_active():
+		return true # Consume Ctrl/R3 silently; the guest cannot be stowed.
 	if _state != STATE_COMPANION or _pet_id.strip_edges() == "":
 		return false
 	if not GuardianEggAccessPolicy.has_egg_access(owner, registry):
@@ -4172,6 +4229,8 @@ func _set_guardian_stowed(
 	forced: bool = false,
 	preserve_nekuring_deployments: bool = false
 ) -> bool:
+	if is_guest_companion_active():
+		return false
 	return bool(_guardian_duration_lifecycle.set_stowed(
 		_state,
 		STATE_COMPANION,
@@ -4213,6 +4272,29 @@ func _end_guardian_runtime_for_stow(
 
 func _is_guardian_summoned() -> bool:
 	return bool(_guardian_duration_lifecycle.is_summoned(_state, STATE_COMPANION))
+
+
+func is_guest_companion_active() -> bool:
+	return _guest_companion.active
+
+
+func get_guest_passive_rail_entries() -> Array[Dictionary]:
+	return _guest_companion.passive_rail_entries
+
+
+func get_personal_guardian_checkpoint_field(field: String) -> Variant:
+	if is_guest_companion_active():
+		if field == "_guardian_active_elapsed": return _guest_companion.saved.elapsed
+		if field == "_duration_warning_stage": return _guest_companion.saved.warning
+	return get(field)
+
+
+func begin_guest_companion(owner: Object, registry: Object = null, spec: Dictionary = GuestCompanion.SPEC) -> bool:
+	return _guest_companion.begin(self, owner, registry, spec)
+
+
+func end_guest_companion(owner: Object = null, registry: Object = null) -> bool:
+	return _guest_companion.finish(self, owner, registry)
 
 
 func _get_duration_warning_stage() -> int:

@@ -117,6 +117,16 @@ the event lifecycle projects that stored value through retries and restore.
 MF-A's descriptor is supplied only by test overrides in this candidate.
 See `docs/tower_monkey_forest_mf_b_report.md` for checks and landing boundaries.
 
+## Monkey forest guest guardian (MF-C, 2026-09-12 candidate)
+
+RunState owns the pending/active guest receipt. The common stage-transition
+reset calls the flow guest lifecycle before stage asset prewarm. EggRuntime
+delegates fixed guest profile installation and private personal-state suspension
+to `lingpet_guest_companion_state.gd`. Collection, loadouts, discovery and
+enhancement acquisition remain with their existing personal owners. The guest
+adds two passive entries to the existing Lingpet rail; TAB uses its usual runtime
+profile projection. Victory/run-end cleanup is coordinated by the tower flow.
+
 ## Mugong terminology and contact gold (MC-C, 2026-09-12 candidate)
 
 The existing progression lane owns contact-gold tuning, and the existing route

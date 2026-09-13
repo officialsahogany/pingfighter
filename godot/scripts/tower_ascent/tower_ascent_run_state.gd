@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SNAPSHOT_SCHEMA_VERSION := 11
+const SNAPSHOT_SCHEMA_VERSION := 12
+const PRE_GUEST_SCHEMA_VERSION := 11
 const PRE_EMBER_SCHEMA_VERSION := 10
 const EmberFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const EMBER_START := 7
@@ -16,6 +17,7 @@ var ember_history: Array[Dictionary] = []
 var ember_last_event: Dictionary = {}
 var ember_gameplay_floor := 1
 var ember_intro_seen := false
+var guest_guardian := {"pet_id": "", "status": ""}
 const PRE_GUARDIAN_PRAYER_SCHEMA_VERSION := 9
 const PRE_VISION_BURN_SCHEMA_VERSION := 8
 const LEGACY_SINGLE_PHASE_SCHEMA_VERSION := 7
@@ -85,6 +87,7 @@ func begin(
 
 
 func reset() -> void:
+	guest_guardian = {"pet_id": "", "status": ""}
 	ember_current = EMBER_START
 	ember_max = EMBER_START
 	ember_floor_grant_history.clear()
@@ -114,6 +117,9 @@ func reset() -> void:
 func restore_snapshot(snapshot: Dictionary) -> bool:
 	if snapshot_restore_policy(snapshot) != SNAPSHOT_POLICY_CURRENT:
 		return false
+	var guest: Variant = snapshot.get("guest_guardian", {"pet_id": "", "status": ""})
+	if not is_valid_guest_guardian(guest):
+		return false
 	var run_id := str(snapshot.get("run_id", "")).strip_edges()
 	if run_id.is_empty():
 		return false
@@ -134,17 +140,33 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		for key in restored_economy.keys():
 			if str(key).begins_with("ember_"):
 				restored_economy.erase(key)
-	return begin(
+	var restored := begin(
 		run_id,
 		restored_economy,
 		phases_variant as Array,
 		progress_variant as Dictionary
 	)
+	if restored:
+		guest_guardian = guest.duplicate(true)
+	return restored
+
+
+static func is_valid_guest_guardian(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != 2:
+		return false
+	if typeof(value.get("pet_id")) != TYPE_STRING or typeof(value.get("status")) != TYPE_STRING:
+		return false
+	return (value.status == "" and value.pet_id == "") or (value.status in ["pending", "active"] and value.pet_id == "monkeyring")
+
+
+func queue_monkey_guest() -> void:
+	guest_guardian = {"pet_id": "monkeyring", "status": "pending"}
 
 
 func export_snapshot_fields(combat_graph: Dictionary = {}) -> Dictionary:
 	return {
 		"schema_version": SNAPSHOT_SCHEMA_VERSION,
+		"guest_guardian": guest_guardian.duplicate(true),
 		"run_id": _run_id,
 		"map_graph": {"phases": _phases.duplicate(true)} if combat_graph.is_empty() else combat_graph,
 		"run_state": export_economy(),
@@ -198,6 +220,7 @@ static func snapshot_restore_policy(snapshot: Dictionary) -> String:
 	var schema_version := int(snapshot.get("schema_version", -1))
 	if schema_version in [
 		SNAPSHOT_SCHEMA_VERSION,
+		PRE_GUEST_SCHEMA_VERSION,
 		PRE_EMBER_SCHEMA_VERSION,
 		PRE_GUARDIAN_PRAYER_SCHEMA_VERSION,
 		PRE_VISION_BURN_SCHEMA_VERSION,

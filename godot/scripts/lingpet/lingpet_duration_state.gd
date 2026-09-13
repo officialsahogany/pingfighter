@@ -36,6 +36,7 @@ var _pool_current := 0.0
 var _pool_max := 0.0
 var _resummon_locked := false
 var _drain_exempt_latched := false
+var _guest_drain_exempt := false
 var _duration_increase_count := 0
 
 
@@ -50,6 +51,7 @@ func reset_run() -> void:
 	_pool_max = 0.0
 	_resummon_locked = false
 	_drain_exempt_latched = false
+	_guest_drain_exempt = false
 	_duration_increase_count = 0
 
 
@@ -140,10 +142,10 @@ func import_run_state(data: Dictionary) -> void:
 
 func latch_drain_exempt(owner: Object, collection_state: Object) -> bool:
 	_drain_exempt_latched = (
-		owner != null
+		_guest_drain_exempt or (owner != null
 		and collection_state != null
 		and collection_state.has_method("is_auto_present_league")
-		and bool(collection_state.is_auto_present_league(owner))
+		and bool(collection_state.is_auto_present_league(owner)))
 	)
 	return _drain_exempt_latched
 
@@ -153,7 +155,11 @@ func clear_drain_exempt_latch() -> void:
 
 
 func is_drain_exempt_latched() -> bool:
-	return _drain_exempt_latched
+	return _guest_drain_exempt or _drain_exempt_latched
+
+
+func set_guest_drain_exempt(enabled: bool) -> void:
+	_guest_drain_exempt = enabled
 
 
 func advance_pool(

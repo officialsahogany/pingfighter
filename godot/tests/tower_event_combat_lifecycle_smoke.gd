@@ -347,7 +347,7 @@ func _verify_extension_contract() -> void:
 	for uid_path in ["res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd.uid", "res://tests/tower_event_combat_lifecycle_smoke.gd.uid"]:
 		var uid_text := FileAccess.get_file_as_string(uid_path).strip_edges()
 		_expect(ResourceUID.text_to_id(uid_text) > 0 and ResourceUID.id_to_text(ResourceUID.text_to_id(uid_text)) == uid_text, "new script UID must be canonical")
-	_expect(_snapshot_keys == 56, "SE-C 55 snapshot fields plus optional run_stats must remain 56")
+	_expect(_snapshot_keys == 57, "SE-C snapshot retains optional run_stats and guest receipt")
 	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 31, "SE-C reentry field count must remain 31")
 	var descriptor := _descriptor()
 	descriptor["id"] = "temporary_combat_descriptor"

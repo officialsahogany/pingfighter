@@ -461,6 +461,10 @@ func complete_combat_victory(node_id: String, run_state: Object, resolution_ids:
 		return result
 	combat["status"] = "resolved"
 	combat["result"] = "victory"
+	# The encounter receipt, not a descriptor effect, owns this one-time grant.
+	# MF-A/B may be absent; their lookup is not needed at result commit.
+	if str(combat.get("encounter_id", "")) == "monkey_forest" and run_state != null:
+		run_state.call("queue_monkey_guest")
 	_store_combat(node_id, combat)
 	var visit := _get_visit(node_id)
 	visit["current_phase_id"] = str(combat.get("resume_phase_id", ""))

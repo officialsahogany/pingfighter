@@ -161,6 +161,7 @@ static func validate_snapshot(snapshot: Dictionary, session: Dictionary, combat_
 			if not live_error.is_empty(): return "combat_live_" + live_error
 	if not _fields_match(snapshot, SNAPSHOT_TYPES): return "snapshot_required_fields"
 	if RunState.snapshot_restore_policy(snapshot) != RunState.SNAPSHOT_POLICY_CURRENT: return "snapshot_version"
+	if not RunState.is_valid_guest_guardian(snapshot.get("guest_guardian", {"pet_id": "", "status": ""})): return "guest_guardian"
 	if not _identity(snapshot.run_id) or (not snapshot.stable_boundary and not combat_live) or not snapshot.pending_rewards.is_empty(): return "unstable_snapshot"
 	# Keep in lockstep with Flow.restore_snapshot; the seal compares both allowlists.
 	if snapshot.map_graph_storage != "full_graph" or snapshot.map_generator_version not in [MapGenerator.GENERATOR_VERSION, "tower_map_v19_question_event_pool"]:

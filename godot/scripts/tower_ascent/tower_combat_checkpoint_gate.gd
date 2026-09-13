@@ -515,6 +515,15 @@ func finish_restore(flow: Object, owner: Object, registry: Object) -> bool:
 	if not ScoreCheckpoint.restore(_checkpoint.score, registry.get_cached_instance("match_score_state"), registry.get_cached_instance("ember_run_life_state"), registry.get_cached_instance("round_flow_state"), registry.get_cached_instance("scoreboard_state"), flow.get_ember_run_state()):
 		failure_reason = "combat_restore_score"
 		return false
+	# Owners.restore reinstalls the suspended personal guardian; reapply the
+	# run's active guest only after that image has finished restoring.
+	if flow.has_method("begin_guest_guardian_battle"):
+		flow.begin_guest_guardian_battle(owner, registry)
+	var guest_image: Dictionary = _checkpoint.owners.guardian.get("guest_runtime", {})
+	if not guest_image.is_empty() and not preload("res://scripts/lingpet/lingpet_guest_companion_checkpoint.gd").restore(
+		guest_image, registry.get_cached_instance("lingpet_egg_runtime"), owner, registry):
+		failure_reason = "combat_restore_guest"
+		return false
 	_restoring = false
 	registry.get_cached_instance("scoreboard_state").set("combat_checkpoint_gate", null)
 	_checkpoint.clear() # Already durable on disk; do not create a new score event.

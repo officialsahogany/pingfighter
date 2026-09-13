@@ -942,6 +942,10 @@ This section is intentionally long; use search to find the nearest owner.
   should add catalog `visuals` paths and reuse this cache instead of adding
   more per-pet texture dictionaries to `lingpet_egg_runtime.gd`.
 - `scripts/lingpet/lingpet_current_profile.gd`
+  Guest identity is temporarily installed by `lingpet_guest_companion_state.gd`,
+  which owns the fixed specification, personal-state suspension, guest duration
+  exemption and restoration. `tower_guest_guardian_lifecycle.gd` bridges the
+  run receipt to this runtime API at battle entry and node/run resolution.
   Owns the currently selected Ringpet profile view: normalized pet id,
   display name, hatch-hit requirement, stats, selected active-skill metadata,
   selected passive-skill metadata, active / passive slot id-level arrays,

@@ -221,6 +221,7 @@ func begin_vertical_slice_scoped(
 		_modal_lifecycle.leave()
 		push_warning("[TowerAscent] begin rejected: prepared_combat_resolution_failed")
 		return false
+	end_guest_guardian_battle(owner, context.get("registry", null))
 	_prepared = false
 	_prepared_resolution_id = ""
 	_active_owner = owner

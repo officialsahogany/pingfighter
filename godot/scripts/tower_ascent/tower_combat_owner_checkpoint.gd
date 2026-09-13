@@ -6,6 +6,7 @@ const VERSION := 1
 # A live session briefly wrote this field during Sanjeok integration. Read and
 # retire it without adding it to new checkpoints; event combat restarts on load.
 const RETIRED_SANJEOK_OWNER := "tower_sanjeok_combat_state"
+const GuestCheckpoint := preload("res://scripts/lingpet/lingpet_guest_companion_checkpoint.gd")
 const COMMON := {
 	"lingpet_egg_runtime": "_guardian_active_elapsed _duration_warning_stage",
 	"dalji_vision_chosik_state": "cooldown_remaining cooldown_duration",
@@ -152,6 +153,11 @@ static func _capture_guardian(registry: Object) -> Dictionary:
 	var guardian: Object = registry.get_cached_instance("lingpet_egg_runtime")
 	if guardian == null: return {}
 	var guardian_image: Dictionary = guardian.build_tower_spring_replace_rollback_snapshot()
+	# The guest receipt is stored by RunState. Preserve the suspended personal
+	# guardian image here, without manufacturing a collected monkeyring loadout.
+	if guardian.is_guest_companion_active():
+		guardian_image["guest_runtime"] = GuestCheckpoint.capture(guardian)
+		return _copy_data(guardian_image)
 	# The per-pet store is refreshed on switching pets, not on every live skill
 	# tick. Fold the active pet's current consumption into this private image.
 	var persistence: Object = guardian.get("_companion_skill_persistence")
@@ -183,6 +189,8 @@ static func advance_capture(cursor: Dictionary, deadline_usec: int) -> bool:
 		while int(cursor.field_index) < fields.size():
 			var field: String = fields[cursor.field_index]
 			var value: Variant = target.get(field)
+			if path == "lingpet_egg_runtime" and target.has_method("get_personal_guardian_checkpoint_field"):
+				value = target.get_personal_guardian_checkpoint_field(field)
 			if value == null:
 				print("TOWER_COMBAT_INCOMPLETE field=%s.%s" % [path, field])
 				cursor.failed = true
@@ -203,6 +211,7 @@ static func advance_capture(cursor: Dictionary, deadline_usec: int) -> bool:
 static func validate(data: Dictionary) -> bool:
 	if not _valid_data_tags(data): return false
 	if not data.get("guardian") is Dictionary or data.guardian.is_empty(): return false
+	if data.guardian.has("guest_runtime") and (not data.guardian.guest_runtime is Dictionary or not GuestCheckpoint.validate(data.guardian.guest_runtime)): return false
 	if data.get("version") != VERSION or typeof(data.get("stage")) != TYPE_INT or typeof(data.get("character")) != TYPE_STRING or not data.get("state") is Dictionary: return false
 	var fields := schema(data.stage, data.character)
 	if fields.is_empty(): return false

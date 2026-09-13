@@ -50,3 +50,12 @@ static func stop_all(audio: Object, preserve_ui_presentation: bool = false) -> v
 			continue
 		if audio.has_method(method):
 			audio.call(method)
+
+
+static func stop_guardian(audio: Object) -> void:
+	if audio == null:
+		return
+	# Guest teardown uses the same registered stop methods as score/reset/cancel.
+	for method: String in STOP_METHODS:
+		if method.begins_with("stop_lingpet_") and audio.has_method(method):
+			audio.call(method)

@@ -319,6 +319,9 @@ env:
     res://tests/tower_monkey_combat_smoke.gd
     res://tests/tower_monkey_combat_pipeline_smoke.gd
     res://tests/tower_monkey_ember_persistence_smoke.gd
+    res://tests/tower_monkey_guest_save_smoke.gd
+    res://tests/lingpet_guest_companion_smoke.gd
+    res://tests/tower_monkey_guest_lifecycle_smoke.gd
     res://tests/feedback24_c_art_wiring_smoke.gd
     res://tests/tower_sanjeok_ember_smoke.gd
     res://tests/tower_sanjeok_club_strike_smoke.gd

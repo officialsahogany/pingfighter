@@ -576,6 +576,7 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 	if sync_phases: _sync_run_state_phases()
 	_guardian_state = _guardian_spring_node.export_state()
 	var snapshot: Dictionary = _run_state.export_snapshot_fields(combat_graph)
+	# guest_guardian is run-owned and travels through both snapshot paths above.
 	snapshot.merge({
 		"map_generator_version": MAP_GENERATOR_VERSION,
 		"map_graph_storage": MAP_GRAPH_STORAGE_FULL,
