@@ -371,8 +371,10 @@ func handle_input(event: InputEvent) -> bool:
 	if _is_map_toggle_event(event) and can_open_map_overlay():
 		return open_map_overlay(_active_owner, _active_registry)
 	if _phase == PHASE_MAP_TRANSITION:
-		var charge_confirm: bool = _is_confirm_event(event) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A)
-		if charge_confirm and _skip_floor_ember_charge():
+		if not event.is_pressed():
+			_floor_ember_charge.refresh_skip_armed()
+		var charge_confirm: bool = _is_confirm_event(event) or event.is_action_pressed("ui_accept") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A)
+		if charge_confirm and _floor_ember_charge.consume_skip_press(event) and _skip_floor_ember_charge():
 			return true
 		_handle_fullscreen_map_pointer_input(event, false)
 		return true

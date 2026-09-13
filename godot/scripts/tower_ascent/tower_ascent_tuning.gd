@@ -8,6 +8,8 @@ const EMBER_CHARGE_LEAD := 0.30
 const EMBER_CHARGE_FLIGHT := 0.42
 const EMBER_CHARGE_STAGGER := 0.16
 const EMBER_CHARGE_HOLD := 0.40
+const EMBER_CHARGE_MIN_SEC := 1.20
+const EMBER_CHARGE_SKIP_SEC := 0.80
 
 
 static func floor_ember_amount(fights: int) -> int:
@@ -15,7 +17,8 @@ static func floor_ember_amount(fights: int) -> int:
 
 
 static func floor_ember_charge_duration(count: int) -> float:
-	return EMBER_CHARGE_LEAD + EMBER_CHARGE_FLIGHT + (count - 1) * EMBER_CHARGE_STAGGER + EMBER_CHARGE_HOLD if count > 0 else 0.0
+	var flight_duration := EMBER_CHARGE_LEAD + EMBER_CHARGE_FLIGHT + (count - 1) * EMBER_CHARGE_STAGGER + EMBER_CHARGE_HOLD if count > 0 else 0.0
+	return maxf(flight_duration, EMBER_CHARGE_MIN_SEC)
 
 
 static func ember_floor(node: Dictionary) -> int:

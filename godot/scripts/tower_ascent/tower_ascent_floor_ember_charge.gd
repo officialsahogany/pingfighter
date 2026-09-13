@@ -6,6 +6,7 @@ const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 # Event-boundary setup owns the packed buffers. Sampling/getters retain this
 # dictionary and never rebuild containers, query resources or advance game RNG.
 var model: Dictionary = {"active": false, "count": 0, "elapsed_sec": 0.0,
+	"requested": 0, "clamped": false,
 	"origin": Vector2.ZERO, "targets": PackedVector2Array(),
 	"arrival_times": PackedFloat32Array(), "arrived": PackedByteArray(),
 	"skipped": false, "hud_available": false}
@@ -20,12 +21,14 @@ var _audio: Object = null
 var _target_anchor := Vector2.INF
 var _target_pitch := -1.0
 var _fallback := Vector2(380, 20)
+var _charge_skip_armed := false
 
 
 func prepare(floor_value: int, requested: int, before: int, maximum: int, origin: Vector2) -> void:
 	clear()
 	floor_number = floor_value
-	amount = requested
+	amount = maxi(0, requested)
+	model.requested = amount
 	from_value = before
 	to_value = mini(maximum, before + requested)
 	model.origin = origin
@@ -34,6 +37,7 @@ func prepare(floor_value: int, requested: int, before: int, maximum: int, origin
 
 func _set_count(count: int) -> void:
 	model.count = count
+	model.clamped = count < int(model.requested)
 	var targets := PackedVector2Array()
 	var times := PackedFloat32Array()
 	var arrived := PackedByteArray()
@@ -57,7 +61,8 @@ func begin(after: int, projection: Object, audio: Object, fallback: Vector2) -> 
 	_projection = projection
 	_audio = audio
 	_fallback = fallback
-	model.active = int(model.count) > 0
+	model.active = amount > 0
+	_charge_skip_armed = not _confirm_is_down()
 	if _projection != null and model.active:
 		_projection.begin_floor_display_hold(from_value, to_value)
 	sync_targets()
@@ -69,8 +74,11 @@ func sample(elapsed: float) -> void:
 	model.elapsed_sec = maxf(0.0, elapsed)
 	if not bool(model.active):
 		return
+	refresh_skip_armed()
 	sync_targets()
 	var duration := Tuning.floor_ember_charge_duration(int(model.count))
+	if _projection != null:
+		_projection.sample_floor_glow(elapsed, Tuning.EMBER_CHARGE_LEAD, duration)
 	if elapsed >= duration:
 		complete_arrivals(true)
 		finish(false)
@@ -101,8 +109,10 @@ func skip() -> void:
 
 func finish(release_grant: bool = true) -> void:
 	model.active = false
+	_charge_skip_armed = false
 	if _projection != null:
 		_projection.clear_display_hold()
+		_projection.clear_floor_glow()
 	if release_grant:
 		granted = false
 
@@ -115,6 +125,8 @@ func clear() -> void:
 	amount = 0
 	_arrivals = 0
 	model.count = 0
+	model.requested = 0
+	model.clamped = false
 	model.origin = Vector2.ZERO
 	model.targets = PackedVector2Array()
 	model.arrival_times = PackedFloat32Array()
@@ -124,6 +136,36 @@ func clear() -> void:
 	model.hud_available = false
 	_projection = null
 	_audio = null
+
+
+func refresh_skip_armed() -> void:
+	if bool(model.active) and not _confirm_is_down():
+		_charge_skip_armed = true
+
+
+# The segment samples held inputs at begin. A release rearms the next press;
+# key repeat and presses before the minimum skip time cannot queue a skip.
+func consume_skip_press(event: InputEvent) -> bool:
+	if not bool(model.active):
+		return false
+	if not event.is_pressed():
+		refresh_skip_armed()
+		return false
+	if event.is_echo():
+		return false
+	var armed := _charge_skip_armed
+	_charge_skip_armed = false
+	return armed
+
+
+static func _confirm_is_down() -> bool:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("ui_accept") \
+		or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER) or Input.is_key_pressed(KEY_SPACE):
+		return true
+	for device in range(16):
+		if Input.is_joy_button_pressed(device, JOY_BUTTON_A):
+			return true
+	return false
 
 
 func sync_targets() -> void:

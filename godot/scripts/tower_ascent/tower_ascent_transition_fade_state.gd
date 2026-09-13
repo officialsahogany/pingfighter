@@ -19,12 +19,14 @@ var _node_modal_fade_progress := 1.0
 var _map_overlay_fade_progress := 0.0
 var _map_overlay_fade_direction := 0
 var _charge_count := 0
+var _charge_enabled := false
 var _prepare_charge := Callable()
 var _grant_charge := Callable()
 
 
 func reset() -> void:
 	_charge_count = 0
+	_charge_enabled = false
 	_prepare_charge = Callable()
 	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
@@ -36,6 +38,7 @@ func reset() -> void:
 
 func begin_map_transition(charge_count: int = 0) -> void:
 	_charge_count = maxi(0, charge_count)
+	_charge_enabled = charge_count > 0
 	_prepare_charge = Callable()
 	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
@@ -48,8 +51,13 @@ func set_floor_charge_callbacks(prepare: Callable, grant: Callable) -> void:
 	_grant_charge = grant
 
 
-func set_ember_charge_count(count: int) -> void:
+func set_ember_charge_count(count: int, requested: int = -1) -> void:
 	_charge_count = maxi(0, count)
+	_charge_enabled = requested > 0 if requested >= 0 else count > 0
+
+
+func get_ember_charge_duration_sec() -> float:
+	return TowerAscentTuning.floor_ember_charge_duration(_charge_count) if _charge_enabled else 0.0
 
 
 func get_ember_charge_start_sec() -> float:
@@ -66,9 +74,9 @@ func get_ember_charge_elapsed_sec() -> float:
 
 func skip_ember_charge() -> bool:
 	var elapsed := get_ember_charge_elapsed_sec()
-	if _charge_count <= 0 or elapsed < 0.25 or elapsed >= TowerAscentTuning.floor_ember_charge_duration(_charge_count):
+	if not _transition_active or not _charge_enabled or elapsed < TowerAscentTuning.EMBER_CHARGE_SKIP_SEC or elapsed >= get_ember_charge_duration_sec():
 		return false
-	_transition_elapsed_sec = get_ember_charge_start_sec() + TowerAscentTuning.floor_ember_charge_duration(_charge_count)
+	_transition_elapsed_sec = get_ember_charge_start_sec() + get_ember_charge_duration_sec()
 	return true
 
 
@@ -130,7 +138,7 @@ func get_map_transition_duration_sec() -> float:
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
 		+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_OUT_SEC
-		+ TowerAscentTuning.floor_ember_charge_duration(_charge_count)
+		+ get_ember_charge_duration_sec()
 	)
 
 
@@ -147,7 +155,7 @@ func get_map_transition_visual_model() -> Dictionary:
 	)
 	var travel_end := camera_zoom_end + TowerAscentTuning.TEMP_MAP_TRANSITION_TRAVEL_SEC
 	var vanish_end := travel_end + TowerAscentTuning.TEMP_MAP_TRANSITION_ARRIVE_VANISH_SEC
-	var charge_duration := TowerAscentTuning.floor_ember_charge_duration(_charge_count)
+	var charge_duration := get_ember_charge_duration_sec()
 	var segment := SEGMENT_MAP_FADE_OUT
 	var local_progress := _ratio(
 		elapsed - vanish_end - charge_duration,
@@ -219,12 +227,12 @@ func get_map_transition_visual_model() -> Dictionary:
 		travel_progress = 1.0
 		marker_scale = 1.0 - smoothstep(0.0, 1.0, local_progress)
 		marker_alpha = 1.0 - local_progress
-	elif _charge_count > 0 and _is_before_segment_boundary(elapsed, vanish_end + charge_duration):
+	elif _charge_enabled and _is_before_segment_boundary(elapsed, vanish_end + charge_duration):
 		segment = SEGMENT_EMBER_CHARGE
 		local_progress = _ratio(elapsed - vanish_end, charge_duration)
 		blackout_alpha = 0.0
 	return {
-		"charge_progress": _ratio(elapsed - vanish_end, charge_duration) if _charge_count > 0 else 0.0,
+		"charge_progress": _ratio(elapsed - vanish_end, charge_duration) if _charge_enabled else 0.0,
 		"segment": segment,
 		"segment_progress": local_progress,
 		"progress": get_map_transition_progress(),

@@ -15,6 +15,9 @@ try {
     $smokePath = Join-Path $ProjectPath 'tests/fb25_b_floor_ember_charge_smoke.gd'
     $before = @($tuningPath, $projectionPath, $smokePath | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash })
     $tuning = [IO.File]::ReadAllText($tuningPath)
+    $minimumAnchor = 'const EMBER_CHARGE_MIN_SEC := 1.20'
+    if (-not $tuning.Contains($minimumAnchor)) { throw 'Minimum duration counterproof anchor changed' }
+    $minimumTuning = $tuning.Replace($minimumAnchor, 'const EMBER_CHARGE_MIN_SEC := 0.0 # intentional RED')
     $formula = 'return clampi(EMBER_FLOOR_GRANT_BASE + fights, EMBER_FLOOR_GRANT_MIN, EMBER_FLOOR_GRANT_MAX)'
     if (-not $tuning.Contains($formula)) { throw 'Formula counterproof anchor changed' }
     $tuning = $tuning.Replace($formula, 'return 2 # intentional RED: previous fixed amount')
@@ -32,13 +35,26 @@ try {
     $holdSmoke = $smoke.Replace($fixtureAnchor, ($fixtureAnchor + "`n`t" + 'fixture.base.registry.entries["ember_run_hud_projection"] = load("res://' + $relativeRoot + '/projection.gd").new()'))
     [IO.File]::WriteAllText((Join-Path $output 'formula_smoke.gd'), $formulaSmoke, $utf8)
     [IO.File]::WriteAllText((Join-Path $output 'hold_smoke.gd'), $holdSmoke, $utf8)
-    foreach ($leg in @('formula', 'hold')) {
+    [IO.File]::WriteAllText((Join-Path $output 'minimum_tuning.gd'), $minimumTuning, $utf8)
+    $minimumResource = 'res://' + $relativeRoot + '/minimum_tuning.gd'
+    $fade = [IO.File]::ReadAllText((Join-Path $ProjectPath 'scripts/tower_ascent/tower_ascent_transition_fade_state.gd'))
+    $fade = $fade.Replace('res://scripts/tower_ascent/tower_ascent_tuning.gd', $minimumResource)
+    [IO.File]::WriteAllText((Join-Path $output 'minimum_fade.gd'), $fade, $utf8)
+    $minimumSmoke = $smoke.Replace('res://scripts/tower_ascent/tower_ascent_tuning.gd', $minimumResource)
+    $replaceFade = 'fixture.flow.set("_transition_fade_state", load("res://' + $relativeRoot + '/minimum_fade.gd").new())'
+    $minimumSmoke = $minimumSmoke.Replace($fixtureAnchor, ($fixtureAnchor + [Environment]::NewLine + [char]9 + $replaceFade))
+    [IO.File]::WriteAllText((Join-Path $output 'minimum_smoke.gd'), $minimumSmoke, $utf8)
+    foreach ($leg in @('formula', 'hold', 'minimum')) {
         $logPath = Join-Path $output ($leg + '.log')
         $exitCode = 0
         try { & (Join-Path $PSScriptRoot 'run_smoke_tests.ps1') -ProjectPath $ProjectPath -Tests ('res://' + $relativeRoot + '/' + $leg + '_smoke.gd') *> $logPath }
         catch { $exitCode = 1 }
         $content = [IO.File]::ReadAllText($logPath)
-        $expected = if ($leg -eq 'formula') { 'amount 2 -> 3' } else { 'phase exit clears display override without a HUD query' }
+        $expected = switch ($leg) {
+            'formula' { 'amount 2 -> 3' }
+            'hold' { 'phase exit clears display override without a HUD query' }
+            'minimum' { 'full row production segment lasts 1.20' }
+        }
         if ($exitCode -ne 1 -or -not $content.Contains($expected) -or -not $content.Contains('fb25_b_floor_ember_charge_smoke: FAILED')) {
             throw "Counterproof did not reach the expected assertion: $leg ($logPath)"
         }
@@ -46,7 +62,7 @@ try {
     }
     $after = @($tuningPath, $projectionPath, $smokePath | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash })
     if (Compare-Object $before $after) { throw 'Production sources changed during reverse copies' }
-    Write-Host 'FB25 B reverse copies passed: 2 intentional REDs; production hashes unchanged.'
+    Write-Host 'FB25 B reverse copies passed: 3 intentional REDs; production hashes unchanged.'
 } finally {
     Restore-GodotValidationPriority -Context $priorityContext
     [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = $originalPriority

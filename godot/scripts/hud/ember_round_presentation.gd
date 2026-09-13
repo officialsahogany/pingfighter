@@ -101,6 +101,9 @@ static var _pickup_started_msec := -1
 static var _pickup_seen_event: Dictionary = {}
 static var _pickup_from := 0
 static var _pickup_to := 0
+# One retained side envelope; sampling only updates scalar fields.
+static var _floor_glow := {"kind": "floor_glow", "side": SIDE_PLAYER,
+	"active": false, "elapsed_sec": 0.0, "brightness": 1.0, "alpha": 1.0}
 # 정리 시각 유예. 득점 경계에서는 clear() 와 배치 1 의 새 이벤트 게시가 같은 물리
 # 틱 안에서 순서가 갈릴 수 있다(이벤트 msec 이 clear 보다 몇 ms 이를 수 있다).
 # 유예보다 오래된 이벤트만 "이전 전투의 잔재"로 보고 버린다.
@@ -151,6 +154,7 @@ static func reset_banner_chrome_for_test() -> void:
 # 득점·서브 대기·라운드 재시작·리셋·취소·전투 종료에서 연출 상태를 즉시 0 으로
 # 만든다. 남은 포락이 다음 랠리로 새는 것을 막는다(GRT-062).
 static func clear(now_msec: int = -1) -> void:
+	clear_floor_glow()
 	_cleared_at_msec = now_msec if now_msec >= 0 else Time.get_ticks_msec()
 	_intro_started_msec = -1
 	_intro_seen_start_msec = -1
@@ -180,6 +184,27 @@ static func clear_floor_relight() -> void:
 		_pickup_from = 0
 		_pickup_to = 0
 		_pickup_seen_event.clear()
+
+
+static func sample_floor_glow(elapsed: float, lead: float, duration: float) -> void:
+	if elapsed + 0.000001 < lead or elapsed >= duration:
+		clear_floor_glow()
+		return
+	_floor_glow.active = true
+	_floor_glow.elapsed_sec = maxf(0.0, elapsed - lead)
+	_floor_glow.brightness = 1.35
+	_floor_glow.alpha = 0.95 + 0.05 * cos(TAU * (elapsed - lead) / 0.60)
+
+
+static func get_floor_glow() -> Dictionary:
+	return _floor_glow
+
+
+static func clear_floor_glow() -> void:
+	_floor_glow.active = false
+	_floor_glow.elapsed_sec = 0.0
+	_floor_glow.brightness = 1.0
+	_floor_glow.alpha = 1.0
 
 
 # 이 프레임에 확정된 숫자. 서브 입력으로 창이 일찍 닫혀도 논리 값은 이미 `to` 다
@@ -251,7 +276,7 @@ static func update_presentation(deps: Dictionary, now_msec: int = -1) -> void:
 	_last_display_boss = _resolve_display_number(state, SIDE_BOSS, elapsed)
 	_row_envelope = {
 		"strength": strength if animating else 0.0,
-		"elapsed": elapsed, "intro_elapsed": intro_elapsed, "animating": animating or pickup_elapsed >= 0.0,
+		"elapsed": elapsed, "intro_elapsed": intro_elapsed, "animating": animating or pickup_elapsed >= 0.0 or bool(_floor_glow.active),
 		"pickup_elapsed": pickup_elapsed, "pickup_from": _pickup_from, "pickup_to": _pickup_to,
 		"player_display": _last_display_player, "boss_display": _last_display_boss,
 	}
@@ -270,6 +295,7 @@ static func get_row_payload(state: Object) -> Dictionary:
 		"floor_charge_from": _get_int(state, &"floor_charge_from", -1),
 		"floor_charge_to": _get_int(state, &"floor_charge_to", -1),
 		"floor_charge_arrived": _get_int(state, &"floor_charge_arrived", 0),
+		"floor_glow": _floor_glow,
 		"envelope": _row_envelope, "event": _round_event, "final": _final_extinguish,
 	}
 

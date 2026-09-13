@@ -56,8 +56,17 @@ func sync_run(run: Object, phase: String) -> void:
 
 func clear_floor_presentation() -> void:
 	clear_display_hold()
+	clear_floor_glow()
 	Presentation.clear_floor_relight()
 	last_event.clear()
+
+
+func sample_floor_glow(elapsed: float, lead: float, duration: float) -> void:
+	Presentation.sample_floor_glow(elapsed, lead, duration)
+
+
+func clear_floor_glow() -> void:
+	Presentation.clear_floor_glow()
 
 
 static func is_node_modal(registry: Object) -> bool:

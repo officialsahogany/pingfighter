@@ -127,6 +127,8 @@ static func _draw_side(
 		return 0
 	var envelope: Dictionary = payload.get("envelope", {})
 	var event: Dictionary = payload.get("event", {})
+	var floor_glow: Dictionary = payload.get("floor_glow", Presentation.get_floor_glow())
+	var charging: bool = bool(floor_glow.get("active", false)) and str(floor_glow.get("side", "")) == side
 	var elapsed: float = float(envelope.get("elapsed", -1.0))
 	var strength: float = float(envelope.get("strength", 0.0))
 	var intro_elapsed: float = float(envelope.get("intro_elapsed", -1.0))
@@ -191,6 +193,10 @@ static func _draw_side(
 			top = Color.WHITE
 			bottom = Color.WHITE
 		var alpha := 1.0
+		if charging:
+			top *= float(floor_glow.brightness)
+			bottom *= float(floor_glow.brightness)
+			alpha *= float(floor_glow.alpha)
 		var size: Vector2 = _slot_size(quad_size, slot) * (1.0 + slot_pulse * 0.08)
 		var rotation := 0.0
 		# 시간은 포락(차감·인트로·픽업)이 열린 때만 사용. 정지 상태는 슬롯 함수(자세 3종 순환)라 시간 불변.

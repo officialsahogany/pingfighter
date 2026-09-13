@@ -328,6 +328,8 @@ func verify_production_draw_pass() -> void:
 	fixture.advance_until(charge_start + 0.3)
 	await render(canvas)
 	expect(host.playing and host.badge.visible, "second transition restarts the host")
+	# B rev2 admits a fresh confirm only after 0.80s.
+	fixture.advance_until(charge_start + 0.9)
 	var event := InputEventKey.new()
 	event.keycode = KEY_ENTER
 	event.pressed = true
