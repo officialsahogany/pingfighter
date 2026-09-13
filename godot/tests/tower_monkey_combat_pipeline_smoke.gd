@@ -18,6 +18,7 @@ const MotionEvents := preload("res://scripts/ball/ball_motion_event_processor.gd
 const Bounce := preload("res://scripts/ball/paddle_bounce_controller.gd")
 const BounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const Cleanup := preload("res://scripts/ball/ball_round_actor_cleanup.gd")
+const MatchReset := preload("res://scripts/core/match_reset_controller.gd")
 
 class Owner:
 	extends RefCounted
@@ -209,8 +210,9 @@ func _run() -> void:
 	_effects_step(0.0, owner, registry, ordinary)
 	_expect(registry.legacy.updates == 1, "ordinary Stage 2 coordinator resumes on reverse leg")
 	_expect(not ball_builder.build_update_deps(registry, selection).has("tower_monkey_combat_state"), "same-stage ball cache reverses")
+	_verify_shared_match_reset(owner, registry)
 	if failures.is_empty():
-		print("tower_monkey_combat_pipeline_smoke: ok assertions=%d banana_owner=1 roar_owner=1 impact_decay=1 defense_restore=1 blocked=3 cleanup=3 reverse=2 shared_routes=6" % assertions)
+		print("tower_monkey_combat_pipeline_smoke: ok assertions=%d banana_owner=1 roar_owner=1 impact_decay=1 defense_restore=1 blocked=3 cleanup=3 reverse=2 shared_routes=6 match_reset_owners=2" % assertions)
 		quit(0)
 	else:
 		for failure in failures: push_error(failure)
@@ -264,6 +266,46 @@ func _verify_shared_routes() -> void:
 	_expect(EventIdentity.skill_variant(registry, 1, "podo") == "podo" and EventIdentity.skill_variant(registry, 2, "cheongringwi") == "cheongringwi", "absent Tower flow preserves ordinary identities")
 	_expect(registry.requested.is_empty(), "identity lookup never creates Tower flow")
 	print("tower_event_combat_routes: transitions=6 selective_builders=6 legacy_builders=3 ai_reverse=6 cleanup_cached=2 flow_created=0")
+
+
+# 공용 매치 리셋(재시작·층 전환·부활 재시작)이 두 이벤트 전투 상태의 reset() 까지
+# 전달되는지 검사한다. 라운드 정리(reset_round)와는 다른 함수라 별도 계약이다:
+# 쿨다운 3개가 설정 최대치로 재장전되고 임시 상태가 비워져야 한다. 키 목록은
+# match_reset_controller.reset_stage_state 가 덕타입으로 읽으므로 누락은 조용히 지나간다.
+func _verify_shared_match_reset(owner: Owner, registry: Registry) -> void:
+	var monkey := registry.monkey
+	var sanjeok := registry.sanjeok
+	registry.flow.id = "monkey_forest"
+	_arm_roar(owner, registry)
+	_step(0.0, owner, registry)
+	monkey.roar_cooldown_remaining_frames = 12.0
+	monkey.banana_cooldown_remaining_frames = 0.0
+	monkey.banana_preparing = true
+	monkey.banana_windup_remaining_frames = 5.0
+	monkey.banana_field.spawn_enemy_banana(Vector2(380, 45), Vector2(350, 710))
+	_expect(monkey.get_ball_speed_cap() > 0.0 and monkey.roar_vfx_remaining_frames > 0.0, "match reset arm: live roar cap and vfx")
+	_expect(monkey.banana_field.bananas.size() == 1 and monkey.banana_preparing, "match reset arm: banana in flight and windup")
+	_expect(monkey.roar_cooldown_remaining_frames < State.ROAR_COOLDOWN_FRAMES and monkey.banana_cooldown_remaining_frames < State.BANANA_COOLDOWN_FRAMES, "match reset arm: both monkey cooldowns below max")
+	sanjeok.cooldown_remaining_frames = 0.0
+	sanjeok.preparing = true
+	sanjeok.prepare_frame = 3
+	sanjeok.recovery_remaining_frames = 4.0
+	sanjeok.restore_speed = 24.0
+	sanjeok.boosted_speed = 36.0
+	sanjeok.flash_frames = 6.0
+	sanjeok.cooldown_paused = true
+	_expect(sanjeok.preparing and sanjeok.get_ball_speed_cap() > 0.0 and sanjeok.cooldown_remaining_frames < SanjeokState.COOLDOWN_FRAMES, "match reset arm: sanjeok prepare, cap and cooldown below max")
+
+	MatchReset.new().reset_stage_state({"tower_monkey_combat_state": monkey, "tower_sanjeok_combat_state": sanjeok})
+
+	_expect(is_equal_approx(monkey.banana_cooldown_remaining_frames, State.BANANA_COOLDOWN_FRAMES), "shared match reset re-arms monkey banana cooldown to max")
+	_expect(is_equal_approx(monkey.roar_cooldown_remaining_frames, State.ROAR_COOLDOWN_FRAMES), "shared match reset re-arms monkey roar cooldown to max")
+	_expect(monkey.banana_field.bananas.is_empty() and not monkey.banana_preparing and monkey.banana_windup_remaining_frames == 0.0, "shared match reset clears banana flight and windup")
+	_expect(monkey.get_ball_speed_cap() == 0.0 and not monkey.has_visible_effects(), "shared match reset clears roar cap and vfx")
+	_expect(is_equal_approx(sanjeok.cooldown_remaining_frames, SanjeokState.COOLDOWN_FRAMES), "shared match reset re-arms sanjeok cooldown to max")
+	_expect(not sanjeok.preparing and sanjeok.prepare_frame == 0 and sanjeok.recovery_remaining_frames == 0.0, "shared match reset clears sanjeok prepare and recovery")
+	_expect(sanjeok.get_ball_speed_cap() == 0.0 and sanjeok.flash_frames == 0.0 and not sanjeok.cooldown_paused, "shared match reset clears sanjeok cap, flash and pause")
+	print("tower_event_combat_match_reset: owners=2 cooldowns=3 reset_route=reset_stage_state")
 
 
 func _arm_roar(owner: Owner, registry: Registry) -> void:
