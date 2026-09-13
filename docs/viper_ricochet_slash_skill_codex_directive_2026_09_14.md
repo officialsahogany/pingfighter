@@ -334,3 +334,60 @@ rev1 접촉 파일 warning scan, `viper_ricochet_slash_smoke`(레그 16 포함)�
 접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`wall_leap_slash_facing_smoke`·`perk_fusion_character_skill_edge_smoke`·
 `viper_manual_collection_rebrand_smoke`, `./tools/run_headless_load_check.ps1`, `git diff --cached --check`, 캡처 3장,
 반증 RED 로그 3건 인용, 새 SHA 보고. 로케일 6곳 추가는 `git diff --numstat` 로 +6 만 증명.
+
+---
+
+# RS-3 — 실플레이 2차 피드백 4건 (사용자 결정 2026-09-14, 착지 `2ad92e548` 뒤)
+
+기준선: 본 트리 `2ad92e548` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs3-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+게이트 트리 `E:/claude_tmp/bosspong_sound_gate_db055c3e1`(2ad92e548, porcelain 0) 재사용.
+
+## 사용자 결정 (확정값)
+
+| 항목 | 이전 | 확정 |
+| --- | --- | --- |
+| 검기 속도 | 19.5 px/frame | **25.35 px/frame**(+30%). `vel ≈ (±19.42, −16.29)` |
+| 쿨타임 | 10초 | **9초** |
+| 기력 소모 | 120 | **80** |
+| 초식 오브 아이콘 | 강철빛 검기 v1 | **붉은 검기로 다시 그린다**(v2) |
+
+수명 96·반경 14·반사·반동·0.4초 창·임시 검기 표현(RS-2 붉은 틴트) 불변.
+
+## 1. 상수·툴팁
+
+- `PROJECTILE_SPEED := 25.35`. `SKILL_COSTS 80.0`, `COOLDOWN_SECONDS 9.0`, `SKILL_DATA cost 80.0 / cooldown 9.0`.
+- 툴팁 행 `["dim", "기력 120 소모"]` → `"기력 80 소모"`. 이 키도 `language_settings_data.gd` 에 **없다**. RS-2 에서 넣은
+  `"기력 120 소모"` 6곳 옆에 `"기력 80 소모"` 를 추가(EN `Costs 80 Energy`, ZH `消耗80能量`, JA `気力80消費`,
+  ES `Cuesta 80 de energía`, PT `Custa 80 de energia`, RU `Стоимость: 80 энергии`). 120 키는 이제 참조가 없어지므로
+  **6곳 모두 제거**(RS-2 가 반탄 검기 전용으로 만든 키. `rg "기력 120 소모"` 가 0건임을 보고서에 인용).
+- 벽 반사 클램프(margin 8)는 한 프레임 이동 19.42px 로도 터널링 없음(벽 판정은 위치 기준). 변경 없음.
+
+## 2. 오브 아이콘 v2 (imagegen 비트맵 = Codex 레인)
+
+- 생성: `.claude/skills/item-generation/SKILL.md` 오브 규칙. **v1 오브를 참조 이미지로 넣고 구도·테두리·남색 바탕·
+  지그재그 궤적은 유지한 채 검기 색만 붉은 빛으로**(런타임 임시 표현 `BLADE_TINT (1.0, 0.34, 0.26)` 과 같은 계열,
+  주홍~진홍 그라데이션, 바깥으로 붉은 발광). 보라·글자 금지, 바깥 투명. 32px 에서 붉은 지그재그가 읽혀야 한다.
+- 비급 아이콘도 같은 문양을 쓰므로 **표지 문양만 같은 붉은 검기로 v2**(책 구조·금색 장정·빈 표찰 유지). 관제탑 가정:
+  사용자는 "초식 아이콘" 만 말했지만 비급 표지가 강철빛으로 남으면 짝이 안 맞는다. 사용자가 거부하면 비급은 v1 유지.
+- 납품: 새 파일 `viper_ricochet_slash_skill_orb_imagegen_v2.png` / `viper_ricochet_slash_manual_icon_imagegen_v2.png`
+  (256×256, 같은 마스크·규격, `_manifest.json`, 에디터 포커스 재임포트 `.import`, LFS 포인터). **v1 파일·`.import`·manifest 는
+  삭제**하고 등록 경로 5곳(`battle_skill_icon_paths.gd`, `runtime_perk_icon_renderer.gd` 2곳, `prepare_ricochet_slash_icons.ps1`,
+  `ricochet_slash_editor_import/plugin.gd`, `run_ricochet_slash_editor_import.ps1`)을 v2 로. 실행 중 세션은 v1 을 들고 있을 수
+  있으니 버전 파일 교체(제자리 덮어쓰기 금지).
+- 후보 원본(1254px)은 `docs/art_candidates/viper_ricochet_slash/` 에 v2 이름으로 두고 README 갱신. 관제탑이 착지 전 육안
+  승인한다(반송 가능).
+- 씰 레그 16 은 등록 경로를 읽으므로 자동으로 v2 를 검사한다. `rg viper_ricochet_slash_.*_v1` 0건을 보고서에 인용.
+
+## 3. 씰 갱신
+
+레그 1: 기력 500 → **420**. 레그 10: 쿨 **9.0**, 기력 79 거부·80 허용. 레그 6: `vel ≈ (±19.42, −16.29)` (±0.05).
+레그 7: 반사 뒤 `∓19.42`, `vy −16.29`. 레그 8: 기대 벡터 재계산. 레그 12: 79/80.
+반증 3건: 속도 19.5 / 비용 120 / 쿨 10 으로 되돌리면 각각 RED.
+
+## 4. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`wall_leap_slash_facing_smoke`·`perk_fusion_character_skill_edge_smoke`·
+`runtime_perk_debug_picker_tabs_smoke`, `./tools/run_headless_load_check.ps1`(`Missing runtime perk icon` 0건 grep 인용),
+`git diff --cached --check`, `git lfs ls-files` 로 v2 두 경로 포인터 확인, 아이콘 32/96px 비교 캡처 1장(v1 옆 v2), 반증 RED 로그 3건,
+새 SHA 보고.
