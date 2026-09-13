@@ -1953,7 +1953,7 @@ func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) 
 	if not complete:
 		return false
 	_perk_overlay_node_prewarm_step += 1
-	if _perk_overlay_node_prewarm_step < 6:
+	if _perk_overlay_node_prewarm_step < 7:
 		stage_runtime_prewarm_detail_label = "overlay_nodes.%d" % _perk_overlay_node_prewarm_step
 		return false
 	battle_runtime_perk_overlay_prewarmed = true
@@ -1996,6 +1996,11 @@ func _finish_runtime_perk_overlay_node_step(owner: Object, module_getter: Callab
 			if owner is Node and soul != null and soul.has_method("prewarm"):
 				stage_runtime_prewarm_detail_label = "boss_soul_snapshot512_fx"
 				return bool(soul.prewarm(owner as Node))
+		6:
+			var drawer: Object = _get_module(module_getter, "battle_scene_drawer")
+			if owner is Node and drawer != null and drawer.has_method("prewarm_floor_ember_charge_fx"):
+				stage_runtime_prewarm_detail_label = "floor_ember_charge_fx"
+				return bool(drawer.prewarm_floor_ember_charge_fx(owner as Node))
 	return true
 
 

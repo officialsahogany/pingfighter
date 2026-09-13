@@ -1,5 +1,25 @@
 # Godot Module Ownership Ledger
 
+## FB25 E1 floor Ember flight FX (2026-09-13, isolated candidate)
+
+- `scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd`: Tower map-phase
+  screen-space host. Reads only batch B's retained
+  `get_floor_ember_charge_visual_model()` and draws the badge lift, the
+  origin -> `targets[i]` cubic flights (fixed-seed presentation RNG), the
+  additive tail emitter and the 0.25 s arrival halo pop. Timing, amount,
+  economy, display hold, arrival audio and slot re-lighting stay with B.
+- Reviewed non-battle exception in `tests/fixtures/battle_fx_legacy_host_inventory.json`:
+  `BattleFieldFxScope` is suspended from `begin_vertical_slice` / event combat
+  until the next round start, so a scoped child would be hidden during the
+  floor-transition map. The host is a `top_level` child of the battle canvas.
+- `scripts/core/battle_scene_drawer.gd` owns the host: boot step 6 of
+  `battle_boot_resource_prewarm_controller` creates, attaches and warms it;
+  the draw pass syncs it right after the late top-bar pass (above the band);
+  `suspend_runtime_perk_activation_fx` and drawer destruction tear it down.
+- Lifecycle seal: `tests/fb25_e1_floor_ember_charge_fx_smoke.gd` (model
+  fixture, scope-suspension control, boot step, production draw pass);
+  reverse copies in `tools/run_fb25_e1_floor_ember_fx_reverse.ps1`.
+
 ## FB25 E3 boss soul ascension (2026-09-13, isolated candidate)
 
 - `scripts/core/boss_soul_ascension_state.gd`: owns the 2.4-second victory modal,

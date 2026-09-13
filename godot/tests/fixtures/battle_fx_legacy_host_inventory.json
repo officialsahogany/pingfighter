@@ -41,7 +41,11 @@
     "res://scripts/stages/stage5/stage5_hongryun_inferno_burst_fx_host.gd",
     "res://scripts/stages/stage5/stage5_hongryun_inferno_charge_fx_host.gd",
     "res://scripts/stages/stage5/stage5_hongryun_inferno_trail_fx_host.gd",
+    "res://scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd",
     "res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd",
     "res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd"
-  ]
+  ],
+  "lifecycle_reviews": {
+    "res://scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd": "FB25 E1 (2026-09-13) Tower map-phase exception: BattleFieldFxScope is suspended from begin_vertical_slice / event combat until the next round start, so a scoped child would be hidden during the floor-transition map. Battle-scene drawer owns it (boot prewarm attach, PREDELETE free); tear_down on B model boundary (count 0 / inactive tail end), on battle-scene non-draw frames (suspend_runtime_perk_activation_fx) and drawer destruction. Sealed by fb25_e1_floor_ember_charge_fx_smoke.gd."
+  }
 }

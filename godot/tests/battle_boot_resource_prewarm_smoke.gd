@@ -755,8 +755,31 @@ func _verify_boss_soul_boot() -> void:
 	await process_frame
 
 
+func _verify_floor_ember_charge_boot() -> void:
+	# FB25 E1: step 6 warms the drawer-owned Tower flight host (pool + 16-square warm target).
+	preload("res://scripts/hud/ember_presentation_texture_cache.gd").prewarm()
+	var drawer := preload("res://scripts/core/battle_scene_drawer.gd").new()
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var controller := BattleBootResourcePrewarmController.new()
+	controller.set("_perk_overlay_node_prewarm_step", 6)
+	var getter := func(key: String) -> Object: return drawer if key == "battle_scene_drawer" else null
+	while not controller._finish_runtime_perk_overlay_node_step(canvas, getter):
+		await process_frame
+	var host: Object = drawer.get_floor_ember_charge_fx_host()
+	_expect(host != null and host.get_parent() == canvas and host.is_prewarmed(), "E1 boot attaches the drawer-owned flight host")
+	_expect(host.flames.size() == 4 and host.halos.size() == 4 and host.tails.get_parent() == host, "E1 boot pools 4 flights, 4 halos and one tail emitter")
+	_expect(not host.playing and host.active_layer_count() == 0 and not host.visible, "E1 boot leaves no live presentation")
+	print("[E1BootPrewarm] host=1 flights=4 halos=4 tails=1 active=0")
+	getter = Callable()
+	drawer = null
+	canvas.free()
+	await process_frame
+
+
 func _run() -> void:
 	await _verify_boss_soul_boot()
+	await _verify_floor_ember_charge_boot()
 	_seed_lingpet_skillcard_texture_cache()
 	await _verify_common_chrome_step()
 	var controller := BattleBootResourcePrewarmController.new()

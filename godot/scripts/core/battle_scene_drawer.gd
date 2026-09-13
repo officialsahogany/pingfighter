@@ -23,6 +23,9 @@ const RuntimePerkHudActivationFxHost := preload(
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
+const FloorEmberChargeFxHost := preload(
+	"res://scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd"
+)
 
 const BACKGROUND_COLOR := Color(0.02, 0.02, 0.05)
 const TOWER_PLAYFIELD_ONLY_NONCOMBAT_PHASES := [
@@ -41,6 +44,8 @@ var _perk_hud_activation_fx_host: Node2D = RuntimePerkHudActivationFxHost.new()
 var _perk_hud_activation_modal_gate: Object = BattleSceneModalGateController.new()
 var _perk_hud_activation_fx_host_rebuild_pending := false
 var _perk_hud_activation_fx_host_rebuild_seed_snapshot: Dictionary = {}
+# 층 전환 불씨 비행 호스트(피드백25 E1). 부트 프리웜이 만들어 붙이고 드로어가 소유한다.
+var _floor_ember_charge_fx_host: Node2D = null
 
 
 func _init() -> void:
@@ -59,6 +64,12 @@ func _notification(what: int) -> void:
 		# become a canvas child. RefCounted destruction must release it explicitly.
 		_perk_hud_activation_fx_host.free()
 	_perk_hud_activation_fx_host = null
+	if is_instance_valid(_floor_ember_charge_fx_host):
+		_floor_ember_charge_fx_host.tear_down()
+		if _floor_ember_charge_fx_host.get_parent() != null:
+			_floor_ember_charge_fx_host.get_parent().remove_child(_floor_ember_charge_fx_host)
+		_floor_ember_charge_fx_host.free()
+	_floor_ember_charge_fx_host = null
 
 
 func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void:
@@ -125,6 +136,7 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_perf_end(perf_logger, "draw.scene.tower_fullscreen_map", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_top_bar_over_screen_space_surface(canvas, registry, view_size, layout)
+	_sync_floor_ember_charge_fx(registry, view_size)
 	if EmberRunHudProjection.should_defer_top_bar(registry):
 		_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.scene.top_bar_over_surface", sample_start)
@@ -421,6 +433,39 @@ func get_perk_hud_activation_fx_status_for_test() -> Dictionary:
 func suspend_runtime_perk_activation_fx(registry: Object) -> void:
 	var perk_state: Object = _get_cached_instance(registry, "runtime_perk_state")
 	_suspend_perk_hud_activation_fx(perk_state)
+	if is_instance_valid(_floor_ember_charge_fx_host) and _floor_ember_charge_fx_host.playing:
+		_floor_ember_charge_fx_host.tear_down()
+
+
+# 층 전환 불씨 비행(피드백25 E1): 부트 단계가 호스트를 만들고 배틀 캔버스 직속 자식으로 붙인다.
+# 첫 호출은 풀 생성 + 오프스크린 워밍 드로우, 다음 호출이 true 로 닫는다(E3 선례).
+func prewarm_floor_ember_charge_fx(canvas: Node) -> bool:
+	if not is_instance_valid(_floor_ember_charge_fx_host):
+		_floor_ember_charge_fx_host = FloorEmberChargeFxHost.new()
+	if canvas is Node and _floor_ember_charge_fx_host.get_parent() == null:
+		_floor_ember_charge_fx_host.attach(canvas)
+	return bool(_floor_ember_charge_fx_host.prewarm())
+
+
+func get_floor_ember_charge_fx_host() -> Node2D:
+	return _floor_ember_charge_fx_host if is_instance_valid(_floor_ember_charge_fx_host) else null
+
+
+# B 의 시각 모델만 읽어 호스트에 넘긴다(그리기 소유만). 후행 띠 패스 뒤 = 띠 위. 모델이 없거나
+# count 0 이면 호스트가 스스로 닫히므로 매 프레임 비용은 캐시 조회 + 딕셔너리 읽기뿐이다.
+func _sync_floor_ember_charge_fx(registry: Object, view_size: Vector2) -> void:
+	var host := _floor_ember_charge_fx_host
+	if host == null or not is_instance_valid(host):
+		return
+	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	if flow_owner == null or not flow_owner.has_method("get_floor_ember_charge_visual_model"):
+		if host.playing:
+			host.tear_down()
+		return
+	host.sync(
+		flow_owner.get_floor_ember_charge_visual_model(), Rect2(Vector2.ZERO, view_size),
+		BattleRenderQuality.is_fps_cap_lod_active() or BattleRenderQuality.is_high_refresh_lod_active()
+	)
 
 
 func _draw_perk_hud_strip_tooltip(

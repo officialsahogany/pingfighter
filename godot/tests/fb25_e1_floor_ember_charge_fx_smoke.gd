@@ -1,0 +1,295 @@
+extends SceneTree
+
+# 피드백25 E1 층 전환 불씨 비행 씰. B 모델 픽스처(count 3)로 t 별 비행체·헤일로 수, 도착 후 0,
+# 스킵 후 0, 경계 tear_down 뒤 자식 활성 0, 스코프 suspend 예외 근거, 부트 프리웜 6단계,
+# 드로어 프로덕션 패스(B 픽스처 + 실제 드로어)를 단언한다. 역방향은 run_fb25_e1_floor_ember_fx_reverse.ps1.
+const HostScript := preload("res://scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd")
+const Charge := preload("res://scripts/tower_ascent/tower_ascent_floor_ember_charge.gd")
+const Tuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
+const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
+const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const FxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const FxBase := preload("res://scripts/core/battle_field_fx_host.gd")
+const Boot := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+const Drawer := preload("res://scripts/core/battle_scene_drawer.gd")
+const Fixture := preload("res://tests/support/fb25_b_floor_ember_fixture.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const VIEW := Rect2(0, 0, 1520, 1500)
+
+var failures: Array[String] = []
+var checks := 0
+var _boot_drawer: RefCounted = null
+
+
+class ScopedProbe:
+	extends FxBase
+	func tear_down(free_self: bool = false) -> void:
+		super.tear_down(free_self)
+
+
+func _init() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	var saved_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	Pieces.prewarm()
+	await verify_model_fixture()
+	await verify_scope_exception()
+	await verify_boot_step()
+	await verify_production_draw_pass()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", saved_flag)
+	for failure: String in failures:
+		push_error(failure)
+	print("FB25_E1_CHECKS checks=%d failures=%s" % [checks, str(failures)])
+	print("fb25_e1_floor_ember_charge_fx_smoke: %s" % ["ok" if failures.is_empty() else "FAILED"])
+	quit(0 if failures.is_empty() else 1)
+
+
+func make_host(canvas: Node) -> Node2D:
+	var host: Node2D = HostScript.new()
+	host.attach(canvas)
+	var steps := 0
+	while not host.prewarm() and steps < 8:
+		steps += 1
+		await process_frame
+	expect(host.is_prewarmed() and steps >= 1 and steps <= 3, "prewarm needs the warm frame then parks (%d steps)" % steps)
+	expect(host.tails.get_parent() == host and host.halos[0].get_parent() == host and not host.tails.visible, "warm draw returns particles and halo to the host, hidden")
+	expect(host.active_layer_count() == 0 and not host.visible and not host.playing, "boot leaves no live presentation")
+	return host
+
+
+func make_model(count: int, hud: bool) -> Charge:
+	if hud:
+		Row.last_player_layout = {"anchor": Vector2(700.0, 30.0), "direction": -1.0, "pitch": 24.0, "height": 18.0, "socket_center_y": 38.0}
+		Row.last_player_frame = Engine.get_process_frames()
+	else:
+		Row.last_player_layout = {}
+		Row.last_player_frame = -1
+	var charge := Charge.new()
+	charge.prepare(2, count, 1, 7, Vector2(400.0, 500.0))
+	charge.begin(1 + count, null, null, Vector2(760.0, 20.0))
+	return charge
+
+
+func verify_model_fixture() -> void:
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var host: Node2D = await make_host(canvas)
+	var charge := make_model(3, true)
+	var model: Dictionary = charge.get_visual_model()
+	expect(model.active and model.count == 3 and model.hud_available and model.targets.size() == 3, "count 3 model fixture with HUD targets")
+	var times: PackedFloat32Array = model.arrival_times
+	var duration := Tuning.floor_ember_charge_duration(3)
+	# t 별 활성 비행체: 출발 전 배지만 → i 출발 → 도착 후 헤일로.
+	var timeline: Array = [
+		[0.10, 0, 0, true], [Tuning.EMBER_CHARGE_LEAD + 0.05, 1, 0, true], [times[0] - Tuning.EMBER_CHARGE_FLIGHT + Tuning.EMBER_CHARGE_STAGGER + 0.05, 2, 0, true],
+		[times[2] - Tuning.EMBER_CHARGE_FLIGHT + 0.05, 3, 0, false], [times[0] + 0.05, 2, 1, false], [times[1] + 0.05, 1, 2, false],
+		[times[2] + 0.05, 0, 2, false], [times[2] + 0.30, 0, 0, false], [duration - 0.05, 0, 0, false],
+	]
+	for step: Array in timeline:
+		charge.sample(float(step[0]))
+		host.sync(model, VIEW, false)
+		expect(host.playing and host.visible, "host stays live at t=%.2f" % float(step[0]))
+		expect(host.flight_count() == int(step[1]), "flights at t=%.2f expected %d got %d" % [float(step[0]), int(step[1]), host.flight_count()])
+		expect(host.halo_count() == int(step[2]), "halos at t=%.2f expected %d got %d" % [float(step[0]), int(step[2]), host.halo_count()])
+		expect(host.badge.visible == bool(step[3]), "badge at t=%.2f expected %s" % [float(step[0]), str(step[3])])
+	charge.sample(duration + 0.01)
+	host.sync(model, VIEW, false)
+	expect(not model.active and not host.playing and host.active_layer_count() == 0 and not host.visible, "natural completion tears the host down (arrived 0 live)")
+	print("FB25_E1_PHASE natural_completion")
+	# 궤적·도착 헤일로 (B 의 arrived 는 앞으로만 진행하므로 시각 순서대로 샘플한다).
+	charge = make_model(3, true)
+	model = charge.get_visual_model()
+	var first_target: Vector2 = model.targets[0]
+	charge.sample(Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT * 0.5)
+	host.sync(model, VIEW, false)
+	var mid: Vector2 = host.flames[0].position
+	expect(mid.y < lerpf(float(model.origin.y), first_target.y, 0.5) - 20.0 and mid.x > minf(first_target.x, float(model.origin.x)) - 60.0 and mid.x < maxf(first_target.x, float(model.origin.x)) + 60.0, "mid flight arcs above the chord (convex upward bezier)")
+	expect(host.tails.visible and host.tails.get_parent() == host, "tail emitter live during flight")
+	charge.sample(times[0] - 0.02)
+	host.sync(model, VIEW, false)
+	var flight: Vector2 = host.flames[0].position
+	expect(flight.distance_to(first_target) < 40.0 and flight.y >= first_target.y - 40.0, "flight 0 nearly lands on its slot before arrival")
+	charge.sample(times[0] + 0.02)
+	host.sync(model, VIEW, false)
+	expect(host.halos[0].position == first_target and host.halos[0].modulate.a > 0.1 and not host.flames[0].visible, "arrival halo pops on the adjacent HUD slot")
+	# 스킵: 비행 즉시 소거·마지막 헤일로 1회·0.25s 뒤 0.
+	expect(host.flight_count() == 2 and host.halo_count() == 1, "pre-skip state: two flights, one halo")
+	charge.sample(times[0] + 0.05)
+	charge.skip()
+	host.sync(model, VIEW, false)
+	expect(model.skipped and host.flight_count() == 0 and host.halo_count() == 1 and not host.badge.visible, "skip removes every flight and keeps one final halo")
+	expect(host.halos[2].visible and not host.halos[0].visible, "final halo sits on the last slot only")
+	model.elapsed_sec = times[0] + 0.05 + 0.30
+	host.sync(model, VIEW, false)
+	expect(not host.playing and host.active_layer_count() == 0, "skip halo ends and the host closes")
+	print("FB25_E1_PHASE skip")
+	# 경계: clear() 뒤 sync → 자식 활성 0. 도중 clear 도 동일.
+	charge = make_model(3, true)
+	model = charge.get_visual_model()
+	charge.sample(times[1] - 0.05)
+	host.sync(model, VIEW, false)
+	expect(host.playing and host.flight_count() >= 1, "live before boundary")
+	charge.clear()
+	host.sync(model, VIEW, false)
+	var live_children := 0
+	for child: Node in host.get_children():
+		if child is CanvasItem and (child as CanvasItem).visible:
+			live_children += 1
+	expect(not host.playing and live_children == 0 and not host.tails.emitting, "map boundary clear leaves 0 active children")
+	# HUD 없는 프레임: 폴백 targets 로 같은 연출(사라지지 않음).
+	charge = make_model(2, false)
+	model = charge.get_visual_model()
+	expect(not model.hud_available, "fallback model without HUD")
+	charge.sample(times[0] - 0.05)
+	host.sync(model, VIEW, false)
+	expect(host.playing and host.flight_count() == 2 and host.flames[0].position.y < 520.0, "fallback targets still fly")
+	charge.sample(Tuning.floor_ember_charge_duration(2) + 0.01)
+	host.sync(model, VIEW, false)
+	expect(not host.playing, "fallback run closes")
+	# 저성능 LOD 는 타임라인 동일.
+	charge = make_model(3, true)
+	model = charge.get_visual_model()
+	charge.sample(times[1] + 0.05)
+	host.sync(model, VIEW, true)
+	expect(host.reduced_fx and host.flight_count() == 1 and host.halo_count() == 2, "LOD keeps the timeline")
+	charge.clear()
+	host.sync(model, VIEW, true)
+	canvas.free()
+	await process_frame
+	expect(not is_instance_valid(host), "canvas release frees the attached host")
+	print("FB25_E1_PHASE fixture_done")
+
+
+func verify_scope_exception() -> void:
+	# 근거: 탑 진입이 스코프를 suspend 하므로 스코프 자식은 지도 국면에 숨는다. 이 호스트는 캔버스 직속.
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var scoped := ScopedProbe.new()
+	scoped.name = "ScopedControl"
+	scoped.attach_to_canvas(canvas)
+	var host: Node2D = await make_host(canvas)
+	FxRegistry.suspend_from_canvas(canvas)
+	await process_frame
+	scoped.show()
+	expect(not scoped.is_visible_in_tree(), "control: scoped battle host is hidden while the canvas scope is suspended")
+	var charge := make_model(2, true)
+	var model: Dictionary = charge.get_visual_model()
+	charge.sample(Tuning.EMBER_CHARGE_LEAD + 0.1)
+	host.sync(model, VIEW, false)
+	expect(host.is_visible_in_tree() and host.top_level and host.get_parent() == canvas, "E1 host renders under a suspended scope as a top_level canvas child")
+	FxRegistry.resume_from_canvas(canvas)
+	charge.clear()
+	host.sync(model, VIEW, false)
+	FxRegistry.tear_down_from_canvas(canvas, true)
+	canvas.free()
+	await process_frame
+
+
+func _boot_module(key: String) -> Object:
+	return _boot_drawer if key == "battle_scene_drawer" else null
+
+
+func verify_boot_step() -> void:
+	_boot_drawer = Drawer.new()
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var controller := Boot.new()
+	controller.set("_perk_overlay_node_prewarm_step", 6)
+	var calls := 0
+	while not controller._finish_runtime_perk_overlay_node_step(canvas, Callable(self, "_boot_module")) and calls < 8:
+		calls += 1
+		await process_frame
+	var host: Node2D = _boot_drawer.get_floor_ember_charge_fx_host()
+	expect(host != null and host.get_parent() == canvas and host.is_prewarmed(), "boot step 6 attaches and warms the drawer-owned host")
+	expect(calls >= 1 and str(controller.stage_runtime_prewarm_detail_label) == "floor_ember_charge_fx", "boot step yields once with the E1 label")
+	expect(int(controller.get("_perk_overlay_node_prewarm_step")) == 6, "step index is preserved until the caller advances it")
+	expect(host.active_layer_count() == 0 and not host.visible, "boot leaves no live E1 presentation")
+	controller = null
+	_boot_drawer = null
+	await process_frame
+	expect(host == null or not is_instance_valid(host), "drawer destruction frees its attached host")
+	canvas.free()
+	await process_frame
+	print("FB25_E1_PHASE boot_step")
+
+
+func verify_production_draw_pass() -> void:
+	Loader.load_texture(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
+	Fixture.MapHint.prewarm()
+	Fixture.InfoHint.prewarm()
+	var fixture := Fixture.new()
+	var canvas := Fixture.SurfaceCanvas.new()
+	canvas.fixture = fixture
+	canvas.view_size = Vector2(1520, 1500)
+	root.add_child(canvas)
+	var steps := 0
+	while not canvas.battle.prewarm_floor_ember_charge_fx(canvas) and steps < 8:
+		steps += 1
+		await process_frame
+	var host: Node2D = canvas.battle.get_floor_ember_charge_fx_host()
+	expect(host != null and host.get_parent() == canvas and host.is_prewarmed(), "production drawer owns the warmed host")
+	fixture.configure(2)
+	fixture.base.run.reveal_floor(2)
+	fixture.start_transition()
+	var fade: Object = fixture.flow.get("_transition_fade_state")
+	var charge_start: float = fade.get_ember_charge_start_sec()
+	fixture.advance_until(charge_start + Tuning.EMBER_CHARGE_LEAD + 0.10)
+	await render(canvas)
+	var model: Dictionary = fixture.flow.get_floor_ember_charge_visual_model()
+	expect(fixture.surface_receipt().late_calls == 1, "late top-bar pass drew before the E1 sync")
+	expect(model.active and model.count == 3 and model.hud_available, "production charge model with actual HUD targets")
+	expect(host.playing and host.flight_count() == 1 and host.badge.visible, "draw pass syncs the flight from the production model")
+	expect(host.flames[0].position.distance_to(model.origin) > 20.0 and host.flames[0].position.distance_to(model.targets[0]) > 20.0, "flight 0 is between the badge origin and its slot")
+	fixture.advance_until(charge_start + float(model.arrival_times[0]) + 0.05)
+	await render(canvas)
+	expect(model.arrived[0] == 1 and host.halo_count() == 1 and host.halos[0].position == model.targets[0], "arrival halo lands on the production slot centre")
+	fixture.advance_until(charge_start + Tuning.floor_ember_charge_duration(3) + 0.01)
+	await render(canvas)
+	expect(not model.active and not host.playing and host.active_layer_count() == 0, "segment end closes the host through the draw pass")
+	# 스킵 경로도 드로어 패스를 통해 닫힌다.
+	fixture.configure(2)
+	fixture.start_transition()
+	fixture.advance_until(charge_start + 0.3)
+	await render(canvas)
+	expect(host.playing and host.badge.visible, "second transition restarts the host")
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.pressed = true
+	fixture.flow.handle_input(event)
+	await render(canvas)
+	expect(model.skipped and host.flight_count() == 0 and host.halo_count() == 1, "skip through production input leaves one halo")
+	fixture.advance_until(fade.get_map_transition_duration_sec())
+	await render(canvas)
+	fixture.flow.update_selective(0.0)
+	await render(canvas)
+	expect(not host.playing and host.active_layer_count() == 0, "transition completion closes the host")
+	# 배틀 씬 비표시 프레임(suspend) 도 닫는다.
+	fixture.configure(2)
+	fixture.start_transition()
+	fixture.advance_until(charge_start + 0.5)
+	await render(canvas)
+	expect(host.playing, "live before suspend")
+	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
+	expect(not host.playing and host.active_layer_count() == 0, "battle-scene suspend tears the host down")
+	fixture.flow.get("_floor_ember_charge").clear()
+	fixture.close()
+	canvas.free()
+	await process_frame
+	print("FB25_E1_PHASE production_draw_pass")
+
+
+# 한 프레임만 기다린다: B 의 hud_available 창은 "마지막 띠 드로우 프레임 >= 현재-1" 이라 두 프레임을
+# 넘기면 모델이 폴백 targets 로 돌아간다(프로덕션은 같은 드로우 안에서 읽으므로 무관).
+func render(canvas: Node2D) -> void:
+	canvas.queue_redraw()
+	await process_frame
+
+
+func expect(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)

@@ -1,5 +1,23 @@
 # Godot Port Architecture
 
+## FB25 E1 floor Ember flight FX (2026-09-13, isolated candidate)
+
+Batch B owns the `ember_charge` map-transition segment and publishes one retained
+visual model per frame. `tower_floor_ember_charge_fx_host.gd` is the drawing-only
+consumer: during `elapsed < LEAD` the badge flame lifts (1.0 -> 1.3, 8 px), each
+flight departs at `arrival_times[i] - FLIGHT` along a convex-upward cubic whose
+handles are clamped inside the viewport, tails are emitted through the existing
+`ember_victory_light` additive shader (straight RGB, GRT-065), and B's
+`arrived[i]` edge starts a 0.25 s halo pop on the slot; a `skipped` frame hides
+every flight and pops the final slot once. `hud_available=false` reuses B's
+fallback targets. LOD halves the tail rate and keeps the timeline. The host is a
+screen-space `top_level` child of the battle canvas rather than a scoped battle
+FX child, because the battle FX scope is suspended throughout Tower map phases.
+The battle-scene drawer creates it in boot step 6, syncs it from the draw pass
+after the late top-bar pass, and retires it on the B model boundary (count 0 or
+inactive tail end), on non-battle-scene frames and on drawer destruction. See
+`feedback25_e1_floor_ember_fx_implementation_report.md`.
+
 ## FB25 E3 boss soul ascension (2026-09-13, isolated candidate)
 
 `boss_soul_ascension_state.gd` owns the offline victory beat between the Tower
