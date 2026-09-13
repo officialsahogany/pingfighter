@@ -317,3 +317,38 @@ Python 씰은 `LIVE_PLAY_REPORT_TESTS exit=0 tests=30 failures=0 errors=0`.
 run8_current P2의 ALL 기대값 FAIL을 복원했다. CI/pre-push의 동일 씰 진입점
 검사와 `git diff --check`도 통과했다. 본 트리 편집, 에셋/캐시 준비,
 Godot 실행은 없었다.
+
+## 부트 마커 시간 추가 (2026-09-13)
+
+기준 HEAD `6da66f10d3d9ca03b72e08a1324ba2c7fbe19769`, 격리 브랜치
+`codex/d2-boot-20260913`. 기존 `battle_perf_boot_markers.gd`의 출력은
+`[BattlePerf-Boot] wall=<초> phase=<단계> ticks_usec=<정수> owner=<정수>`다.
+`battle_scene_ready_lifecycle`이 begin을, `battle_spawn_overlay_draw_coordinator`가
+first_battle_frame을 기록한다. 이번 변경은 분석기와 씰·문서에만 있다.
+
+보고서 상단(세션 신원 표 앞)에 **부트 시간 (초)** 절을 추가했다.
+JSON `boot`에는 status/marker_count/observed_boots/boots를 넣으며,
+각 boots 행은 session/owner, `boot_seconds`, 계산 시계 `clock`, status/reason,
+원본 begin/first_battle_frame 마커와 `wall_seconds` 차이를 보존한다.
+같은 세션·owner의 begin 이후 first_battle_frame만 한 번 연결한다.
+두 ticks_usec이 있으면 `(끝 ticks - 시작 ticks) / 1,000,000`으로 계산해
+벽시계 보정의 영향을 피하고, ticks가 없는 이전 형식은 wall 차이로 계산한다.
+누락·역순·음수 시간은 UNOBSERVED다. 반복 begin은 이전 begin을 미완료로 남기고,
+완료한 begin을 중복 first_battle_frame에 재사용하지 않는다.
+이 값은 마커 begin부터 첫 전투 프레임까지이며 프로세스 실행 이전 구간을 포함하지 않는다.
+CPU 간섭 입장 조건이나 기존 정책 판정에는 영향을 주지 않는다.
+
+검증: `LIVE_PLAY_REPORT_TESTS exit=0 tests=34 failures=0 errors=0`.
+정확한 초 환산·JSON/상단 표·정책 불변, 세션/owner 경계·누락·중복·역순,
+ticks 우선·wall 폴백·벽시계 역행·0초·잘못된 마커를 검사했다.
+세션/owner 경계를 메모리에서 제거한 역방향은
+`LIVE_PLAY_BOOT_REVERSE exit=1 tests=1 failures=1 errors=0`으로 실패했다.
+CI/pre-push는 기존 Python 씰 진입점에 이 검사를 포함한다.
+
+표준 래퍼 합성 마커 검증 `D:/tmp/live_play_reports/20260913_105240/`는
+1,000,000→4,250,000 ticks_usec 쌍을 **3.250000초**로 표시하고,
+JSON boot_seconds=3.25, 실제 wrapper exit=0이었다.
+실사용 로그는 먼저 `D:/tmp/live_play_reports/d2_boot_validation_20260913_104843/godot.log`로
+복사했다. 이 사본에는 부트 마커가 없어 `20260913_105241` 보고서는
+부트 UNOBSERVED, wrapper exit=0이었다. 합성 시간을 실판 측정으로 취급하지 않는다.
+`git diff --check` 통과. 본 트리 파일 편집·Godot 실행·에셋/캐시 준비는 없었다.

@@ -42,6 +42,11 @@ def receipt(phase, threaded=0):
     return '[ResultTexturePrewarm] ' + json.dumps({"phase": phase, "threaded_requests": threaded})
 
 
+def boot_marker(phase, wall, ticks=None, owner=42):
+    return (f"[BattlePerf-Boot] wall={wall:.6f} phase={phase}" +
+            (f" ticks_usec={ticks}" if ticks is not None else "") + f" owner={owner}")
+
+
 def passing_fixture():
     return [receipt("loading:viper:1:podo", 8), receipt("score"), window(labels={
         live.SCORE: (20, 30, 1), live.PREWARM: (0, 0, 100),
@@ -84,6 +89,66 @@ class ReportTests(unittest.TestCase):
 
     def report(self, lines):
         return live.analyze(self.log(lines), POLICY)
+
+    def test_boot_duration_top_section_json_and_policy_independence(self):
+        pair = [boot_marker("begin", 1000, 1_000_000), boot_marker("first_battle_frame", 1003.25, 4_250_000)]
+        report = self.report(pair + passing_fixture())
+        boot = report["boot"]
+        self.assertEqual((boot["status"], boot["marker_count"], boot["observed_boots"]), ("OBSERVED", 2, 1))
+        row = boot["boots"][0]
+        self.assertEqual((row["boot_seconds"], row["wall_seconds"], row["clock"]), (3.25, 3.25, "ticks_usec"))
+        self.assertEqual((row["begin"]["line"], row["first_battle_frame"]["line"], row["owner"]), (1, 2, 42))
+        self.assertEqual(report["policy"], self.report(passing_fixture())["policy"])
+        text = live.render_text(report)
+        self.assertLess(text.index("부트 시간 (초)"), text.index("Session identity"))
+        self.assertIn("3.250000", text)
+        # A marker-only log is valid input, and the CLI carries the duration in JSON.
+        log = self.log(pair)
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "analyze_live_play.py"), log["path"], "--json"],
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["boot"]["boots"][0]["boot_seconds"], 3.25)
+
+    def test_boot_pairing_owner_session_order_and_no_reuse_reverse(self):
+        report = self.report(["Godot Engine first", boot_marker("begin", 1000, 100, owner=1),
+                              boot_marker("first_battle_frame", 1001, 200, owner=2),
+                              "Godot Engine second", boot_marker("first_battle_frame", 1002, 300, owner=1),
+                              boot_marker("begin", 1003, 1000, owner=1),
+                              boot_marker("begin", 1004, 2000, owner=1),
+                              boot_marker("first_battle_frame", 1005, 1_002_000, owner=1),
+                              boot_marker("first_battle_frame", 1006, 2_002_000, owner=1)])
+        boot = report["boot"]
+        self.assertEqual(boot["observed_boots"], 1)
+        observed = next(row for row in boot["boots"] if row["status"] == "OBSERVED")
+        self.assertEqual((observed["session"], observed["begin"]["line"], observed["boot_seconds"]), (2, 7, 1))
+        self.assertEqual([row["reason"] for row in boot["boots"]],
+                         ["missing_first_battle_frame", "missing_begin", "missing_begin", "superseded_begin", None, "missing_begin"])
+        reverse = self.report([boot_marker("first_battle_frame", 1001), boot_marker("begin", 1000)])["boot"]
+        self.assertEqual(reverse["observed_boots"], 0)
+        self.assertTrue(all(row["boot_seconds"] is None for row in reverse["boots"]))
+
+    def test_boot_clocks_fallback_zero_and_reversal(self):
+        for ticks, walls, expected, clock in (((100, 2_000_100), (1000, 900), 2, "ticks_usec"),
+                                              ((100, 99), (1000, 1001), None, "ticks_usec"),
+                                              ((None, None), (1000, 1002.75), 2.75, "wall"),
+                                              ((None, None), (1001, 1000), None, "wall"),
+                                              ((50, 50), (1000, 1000), 0, "ticks_usec")):
+            with self.subTest(ticks=ticks, walls=walls):
+                row = self.report([boot_marker("begin", walls[0], ticks[0]),
+                                   boot_marker("first_battle_frame", walls[1], ticks[1])])["boot"]["boots"][0]
+                self.assertEqual((row["boot_seconds"], row["clock"]), (expected, clock))
+                self.assertEqual(row["status"], "UNOBSERVED" if expected is None else "OBSERVED")
+                self.assertEqual(row["reason"], "clock_reversed" if expected is None else None)
+
+    def test_boot_absent_future_phase_and_invalid_marker(self):
+        boot = self.report(passing_fixture())["boot"]
+        self.assertEqual(boot, {"status": "UNOBSERVED", "marker_count": 0, "observed_boots": 0, "boots": []})
+        boot = self.report([boot_marker("future_phase", 1000)])["boot"]
+        self.assertEqual((boot["marker_count"], boot["observed_boots"]), (1, 0))
+        for payload in ("wall=nan phase=begin", "wall=1 phase=begin ticks_usec=-1", "wall=1",
+                        "wall=1 phase=begin wall=2", "wall=1 phase=begin owner=oops"):
+            with self.subTest(payload=payload), self.assertRaises(live.ParseError):
+                self.log(["[BattlePerf-Boot] " + payload])
 
     def test_policy_contention_fallback_and_verified_reverse(self):
         bad = [receipt("loading:viper:1:podo"), receipt("score", 1),

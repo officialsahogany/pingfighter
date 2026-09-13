@@ -116,6 +116,7 @@ def maximum(values):
 def read_log(path):
     path = Path(path)
     windows, loadouts, receipts, sessions, unknown_labels = [], [], [], [], []
+    boot_markers = []
     session = 0
     digest = hashlib.sha256()
     size = 0
@@ -131,6 +132,21 @@ def read_log(path):
                 if not sessions:
                     sessions.append({"session": session, "line": number, "godot": None, "renderer_device": None})
                 sessions[-1]["renderer_device"] = line
+            elif line.startswith("[BattlePerf-Boot]"):
+                try:
+                    entries = [token.split("=", 1) for token in line[len("[BattlePerf-Boot]"):].split()]
+                    fields = dict(entries)
+                    if len(fields) != len(entries) or not fields["phase"]:
+                        raise ValueError("duplicate/missing boot field")
+                    wall = float(fields["wall"])
+                    ticks = int(fields["ticks_usec"]) if "ticks_usec" in fields else None
+                    owner = int(fields["owner"]) if "owner" in fields else None
+                    if not math.isfinite(wall) or wall < 0 or (ticks is not None and ticks < 0) or (owner is not None and owner < 0):
+                        raise ValueError("invalid boot clock/owner")
+                except (ValueError, KeyError) as exc:
+                    raise ParseError(f"{path}:{number}: invalid boot marker") from exc
+                boot_markers.append({"line": number, "session": session, "phase": fields["phase"],
+                                     "wall": wall, "ticks_usec": ticks, "owner": owner})
             elif line.startswith("[BattlePerf-Samples]"):
                 match = SAMPLE_RE.fullmatch(line)
                 if not match:
@@ -178,13 +194,50 @@ def read_log(path):
                                 raise ParseError(f"{path}:{number}: invalid prewarm receipt")
                         target.append({"line": number, "session": session, "data": payload})
                         break
-    if not (windows or sessions or loadouts or receipts):
+    if not (windows or sessions or loadouts or receipts or boot_markers):
         raise ParseError(f"{path}: no recognizable Godot / BattlePerf records")
     contention = read_contention(path)
     align_contention(windows, contention["samples"])
     return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size,
             "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts,
-            "unknown_labels": unknown_labels, "contention": contention}
+            "unknown_labels": unknown_labels, "contention": contention, "boot_markers": boot_markers}
+
+
+def boot_summary(markers):
+    pending, boots = {}, []
+
+    def record(begin, end, reason=None):
+        marker = begin or end
+        seconds, wall_seconds, clock = None, None, None
+        if begin and end:
+            wall_seconds = end["wall"] - begin["wall"]
+            if begin["ticks_usec"] is not None and end["ticks_usec"] is not None:
+                clock = "ticks_usec"
+                seconds = (end["ticks_usec"] - begin["ticks_usec"]) / 1_000_000
+            else:
+                clock, seconds = "wall", wall_seconds
+            if seconds < 0:
+                seconds, reason = None, "clock_reversed"
+        boots.append({"session": marker["session"], "owner": marker["owner"],
+                      "status": "OBSERVED" if seconds is not None else "UNOBSERVED", "reason": reason,
+                      "boot_seconds": seconds, "clock": clock, "wall_seconds": wall_seconds,
+                      "begin": begin, "first_battle_frame": end})
+
+    for marker in markers:
+        key = (marker["session"], marker["owner"])
+        if marker["phase"] == "begin":
+            if key in pending:
+                record(pending.pop(key), None, "superseded_begin")
+            pending[key] = marker
+        elif marker["phase"] == "first_battle_frame":
+            begin = pending.pop(key, None)
+            record(begin, marker, None if begin else "missing_begin")
+    for begin in pending.values():
+        record(begin, None, "missing_first_battle_frame")
+    boots.sort(key=lambda row: (row["begin"] or row["first_battle_frame"])["line"])
+    observed = sum(row["status"] == "OBSERVED" for row in boots)
+    return {"status": "OBSERVED" if observed else "UNOBSERVED", "marker_count": len(markers),
+            "observed_boots": observed, "boots": boots}
 
 
 def read_contention(log_path):
@@ -563,6 +616,7 @@ def analyze(log, policy, baseline=None):
         if type(stage) is int:
             stage_ids.add(stage)
     result = {"schema": 1, "source": {k: log[k] for k in ("path", "sha256", "bytes")},
+              "boot": boot_summary(log["boot_markers"]),
               "identity": {"sessions": log["sessions"], "characters": sorted(characters),
                            "stages": sorted(stage_ids), "loadouts": log["loadouts"]},
               "method": {"minimum_playfield_n": MIN_N, "doubling_us": DOUBLING_US, "meta_max_exclusive_us": 1000,
@@ -582,6 +636,11 @@ def analyze(log, policy, baseline=None):
               "warnings": warning_summary(log),
               "score": score_summary(windows), "prewarm": receipt_summary(log), "attribution": attribution(windows),
               "baseline": None, "delta": [], "historical_delta": [], "historical_by_character": historical_summary(windows)}
+    result["method"]["boot"] = (
+        "BattlePerf-Boot begin -> first_battle_frame in log order, paired by session and owner. "
+        "Seconds = ticks_usec difference / 1,000,000 when both ticks exist; otherwise wall difference. "
+        "Wall delta and both original markers are retained. Missing/reversed pairs remain UNOBSERVED. "
+        "Measures scene-ready begin to first battle frame, not process launch. Independent of CPU admission and policy.")
     result["method"]["contention"] = (
         "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals by duration-weighted external CPU; "
         "require full 2-second coverage. >=25% is CONTENDED. Missing wall/sidecar/coverage is UNOBSERVED, never clean. "
@@ -629,6 +688,14 @@ def render_text(report):
     lines = [f"Live play report: {report['source']['path']}", f"SHA256 {report['source']['sha256']}",
              "Costs: us. Averages: unweighted observed windows except retained HUD. Missing: UNOBSERVED.",
              report["method"]["residual"], report["method"]["attribution"]]
+    lines += table("부트 시간 (초): begin → first_battle_frame", [
+        {**row, "boot_seconds": f"{row['boot_seconds']:.6f}" if row["boot_seconds"] is not None else None,
+         "reason": row["reason"] or "",
+         "begin_line": row["begin"]["line"] if row["begin"] else None,
+         "first_frame_line": row["first_battle_frame"]["line"] if row["first_battle_frame"] else None}
+        for row in report["boot"]["boots"]],
+        ("session", "owner", "boot_seconds", "clock", "status", "begin_line", "first_frame_line", "reason"))
+    lines.append(report["method"]["boot"])
     lines += table("Session identity", report["identity"]["sessions"], ("session", "godot", "renderer_device"))
     lines.append(f"Characters={report['identity']['characters']} stages={report['identity']['stages']}")
     lines.append("Loadout entries (all original keys retained):")
