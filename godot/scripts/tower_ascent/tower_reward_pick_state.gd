@@ -1153,7 +1153,9 @@ func _begin_mugong_replacement(
 			cell["locked_reason_text"] = TowerRewardPickLocalization.text(
 				"mugong_swap_locked_%s" % locked_reason
 			)
-			cell["rank_text"] = TowerRewardPickLocalization.text("mugong_swap_locked_tag")
+			# 태그는 이름과 한 문자열로 합치지 않는다. 긴 합일 이름이 말줄임될 때
+			# 태그까지 같이 잘리므로 렌더러가 태그 폭을 따로 확보해 그린다.
+			cell["locked_tag_text"] = TowerRewardPickLocalization.text("mugong_swap_locked_tag")
 			locked_count += 1
 		candidates.append(cell)
 	if candidates.is_empty() or locked_count >= candidates.size():

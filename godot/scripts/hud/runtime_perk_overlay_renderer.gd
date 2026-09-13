@@ -4800,20 +4800,102 @@ func _draw_tower_reward_mugong_swap_option(
 		"rank_text",
 		entry.get("_level_text", "")
 	))
-	if not rank_text.is_empty():
+	if not rank_text.is_empty() and not locked:
 		label = "%s  %s" % [label, rank_text]
-	_draw_text_fitted(
-		canvas,
-		label,
-		_get_vector2(content_layout.get("label_baseline", rect.end - Vector2(rect.size.x - 12.0, 8.0))),
-		int(content_layout.get("label_font_size", 14)),
-		Color(0.66, 0.68, 0.74) if locked else Color(0.94, 0.97, 1.0),
-		rect.size.x - 24.0,
-		10
-	)
+	var label_layout := build_tower_reward_mugong_swap_label_layout(candidate_model, rect)
+	var label_center: Vector2 = _get_vector2(label_layout.get("label_center", rect.get_center()))
+	var label_font_size := int(label_layout.get("label_font_size", 14))
+	var label_font: Font = _get_font()
+	if label_font != null:
+		# 라벨 자리는 가운데 앵커다. 왼쪽 정렬로 그리면 이름이 카드 중앙에서
+		# 시작해 오른쪽 테두리 밖으로 넘친다(형제 unlock_swap_chrome_drawer 와 동일).
+		var fit: Dictionary = _get_fitted_text(
+			label_font,
+			LanguageSettings.translate_text(label),
+			label_font_size,
+			10,
+			float(label_layout.get("name_max_width", rect.size.x - 24.0))
+		)
+		var fitted_text := str(fit.get("text", ""))
+		if not fitted_text.is_empty():
+			var fitted_size := int(fit.get("font_size", label_font_size))
+			var measured: Vector2 = _get_text_size(label_font, fitted_text, fitted_size)
+			canvas.draw_string(
+				label_font,
+				Vector2(label_center.x - measured.x * 0.5, label_center.y),
+				fitted_text,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				fitted_size,
+				Color(0.66, 0.68, 0.74) if locked else Color(0.94, 0.97, 1.0)
+			)
 	if locked:
-		# 잠금 칸: 아이콘·이름은 읽히되 선택 가능한 칸과 구분되도록 어둡게 덮는다.
+		# 잠금 칸: 아이콘·이름은 읽히되 선택 가능한 칸과 구분되도록 어둡게 덮고,
+		# "교체 불가" 배지는 그 위에 통째로 얹는다(말줄임 없음).
 		canvas.draw_rect(rect, Color(6.0 / 255.0, 8.0 / 255.0, 14.0 / 255.0, 0.48))
+		var tag_rect: Rect2 = _get_rect2(label_layout.get("tag_rect", Rect2()))
+		var locked_tag := str(label_layout.get("tag_text", ""))
+		if tag_rect.has_area() and not locked_tag.is_empty():
+			canvas.draw_rect(tag_rect, Color(10.0 / 255.0, 12.0 / 255.0, 20.0 / 255.0, 0.92))
+			canvas.draw_rect(tag_rect, Color(0.86, 0.72, 0.42, 0.55), false, 1.0)
+			_draw_text_right(
+				canvas,
+				locked_tag,
+				_get_vector2(label_layout.get("tag_baseline", tag_rect.end)),
+				int(label_layout.get("tag_font_size", 11)),
+				Color(0.90, 0.76, 0.46, 0.98)
+			)
+
+
+func build_tower_reward_mugong_swap_label_layout(
+	candidate_model: Dictionary,
+	rect: Rect2
+) -> Dictionary:
+	# 이름은 카드 라벨 폭 전체를 가운데 정렬로 쓰고 말줄임한다. 잠금 칸의
+	# "교체 불가" 태그는 이름 줄과 폭을 다투지 않도록 카드 우상단 배지 자리에
+	# 통째로(말줄임 없이) 그린다. 이름과 한 문자열로 합치면 긴 합일 이름이
+	# 말줄임될 때 태그가 먼저 잘려 사라진다.
+	var content_layout := build_unlock_swap_option_content_layout(rect)
+	var label_font_size := int(content_layout.get("label_font_size", 14))
+	var full_width: float = rect.size.x - 24.0
+	var label_center: Vector2 = _get_vector2(
+		content_layout.get("label_baseline", rect.get_center())
+	)
+	var locked := bool(candidate_model.get("locked", false))
+	var tag_text := str(candidate_model.get("locked_tag_text", "")) if locked else ""
+	var tag_font_size: int = maxi(9, label_font_size - 3)
+	var tag_width := 0.0
+	var tag_rect := Rect2()
+	var tag_baseline := Vector2.ZERO
+	var font: Font = _get_font()
+	if not tag_text.is_empty() and font != null:
+		var translated_tag := LanguageSettings.translate_text(tag_text)
+		tag_width = _get_text_size(font, translated_tag, tag_font_size).x
+		var tag_height: float = font.get_height(tag_font_size)
+		var pad_x := 5.0
+		var pad_y := 2.0
+		var tag_size := Vector2(tag_width + pad_x * 2.0, tag_height + pad_y * 2.0)
+		tag_rect = Rect2(
+			Vector2(rect.end.x - 6.0 - tag_size.x, rect.position.y + 6.0),
+			tag_size
+		)
+		tag_baseline = Vector2(
+			tag_rect.end.x - pad_x,
+			tag_rect.position.y + pad_y + font.get_ascent(tag_font_size)
+		)
+	return {
+		"label_baseline": label_center,
+		"label_center": label_center,
+		"label_font_size": label_font_size,
+		"label_top": label_center.y - (font.get_ascent(label_font_size) if font != null else float(label_font_size)),
+		"full_width": full_width,
+		"name_max_width": full_width,
+		"tag_text": tag_text,
+		"tag_font_size": tag_font_size,
+		"tag_width": tag_width,
+		"tag_rect": tag_rect,
+		"tag_baseline": tag_baseline,
+	}
 
 
 func _build_perk_status_tooltip_layout(

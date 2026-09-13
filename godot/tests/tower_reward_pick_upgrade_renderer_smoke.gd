@@ -86,6 +86,7 @@ func _init() -> void:
 	_verify_upgrade_compare_layout_and_hit_rects()
 	_verify_all_level_and_max_rank_layouts()
 	_verify_wrapped_replacement_layout_and_hit_rects()
+	_verify_locked_replacement_tag_reserves_width_beside_long_name()
 	_verify_shared_status_interaction_model()
 	_verify_folded_fusion_and_effective_projection()
 	_verify_delta_rows_and_card_row_budget()
@@ -324,6 +325,84 @@ func _verify_wrapped_replacement_layout_and_hit_rects() -> void:
 		),
 		"replacement cancel top-left corner must be clickable"
 	)
+
+
+func _verify_locked_replacement_tag_reserves_width_beside_long_name() -> void:
+	# 잠금 칸의 "교체 불가" 태그는 긴 합일 이름과 한 문자열로 합치지 않는다.
+	# 합치면 760x750 에서 이름이 말줄임될 때 태그가 먼저 잘려 사라진다
+	# (a0adb9818 리뷰 P2). 태그는 카드 우상단 배지로 통째로 그리고, 이름은
+	# 라벨 폭 전체를 가운데 정렬로 쓴다. 배지는 카드 안에 있고 이름 줄과 겹치지 않는다.
+	var renderer := RuntimePerkOverlayRenderer.new()
+	var long_name := "철산공 + 인보결 · 작은 깨달음 합일 · 기맥 확장"
+	var locked := {
+		"name": long_name,
+		"rank_text": "합일",
+		"locked": true,
+		"locked_tag_text": "교체 불가",
+	}
+	var unlocked := {"name": long_name, "rank_text": "합일", "locked": false}
+	var font: Font = renderer._get_font()
+	for view: Vector2 in [Vector2(760.0, 750.0), Vector2(1920.0, 1080.0), REFERENCE_VIEW]:
+		var modal := {"kind": "mugong_replace", "candidates": [locked, unlocked, locked, locked, locked, locked, locked]}
+		var layout: Dictionary = renderer.build_tower_reward_mugong_swap_layout(view, modal)
+		var rect: Rect2 = (layout.get("option_rects", []) as Array)[0]
+		var label_layout: Dictionary = renderer.build_tower_reward_mugong_swap_label_layout(locked, rect)
+		var full_width := float(label_layout.get("full_width", 0.0))
+		var tag_width := float(label_layout.get("tag_width", 0.0))
+		var tag_rect: Rect2 = label_layout.get("tag_rect", Rect2())
+		var tag_font_size := int(label_layout.get("tag_font_size", 0))
+		_expect(
+			str(label_layout.get("tag_text", "")) == "교체 불가"
+			and tag_width > 0.0
+			and is_equal_approx(tag_width, renderer._get_text_size(font, "교체 불가", tag_font_size).x),
+			"%s: locked cell must expose the whole tag with its unabridged measured width" % view
+		)
+		_expect(
+			tag_rect.has_area()
+			and rect.encloses(tag_rect)
+			and tag_rect.size.x >= tag_width
+			and tag_rect.size.y >= font.get_height(tag_font_size),
+			"%s: the tag badge must fully contain the tag text inside the card" % view
+		)
+		var tag_baseline: Vector2 = label_layout.get("tag_baseline", Vector2.ZERO)
+		_expect(
+			tag_baseline.x - tag_width >= tag_rect.position.x
+			and tag_baseline.x <= tag_rect.end.x
+			and tag_baseline.y <= tag_rect.end.y,
+			"%s: the right-aligned tag baseline must stay inside its badge" % view
+		)
+		_expect(
+			tag_rect.end.y <= float(label_layout.get("label_top", 0.0)),
+			"%s: the tag badge must not overlap the name line" % view
+		)
+		var name_width := float(label_layout.get("name_max_width", 0.0))
+		_expect(
+			is_equal_approx(name_width, full_width),
+			"%s: the name keeps the full label width because the tag lives in the badge" % view
+		)
+		var fit: Dictionary = renderer._get_fitted_text(
+			font,
+			long_name,
+			int(label_layout.get("label_font_size", 14)),
+			10,
+			name_width
+		)
+		var fitted := str(fit.get("text", ""))
+		var fitted_width: float = renderer._get_text_size(font, fitted, int(fit.get("font_size", 14))).x
+		var label_center: Vector2 = label_layout.get("label_center", Vector2.ZERO)
+		_expect(
+			not fitted.is_empty()
+			and fitted_width <= name_width + 0.5
+			and label_center.x - fitted_width * 0.5 >= rect.position.x
+			and label_center.x + fitted_width * 0.5 <= rect.end.x,
+			"%s: the centered ellipsized name must stay inside the card" % view
+		)
+		var unlocked_layout: Dictionary = renderer.build_tower_reward_mugong_swap_label_layout(unlocked, rect)
+		_expect(
+			str(unlocked_layout.get("tag_text", "")).is_empty()
+			and not (unlocked_layout.get("tag_rect", Rect2()) as Rect2).has_area(),
+			"%s: a swappable cell draws no tag badge" % view
+		)
 
 
 func _verify_shared_status_interaction_model() -> void:
