@@ -12,7 +12,7 @@ var _reason := "queued"
 func get_status() -> Dictionary:
 	return {"request_id": request_id, "operation": operation, "state": _state,
 		"durable": _state == "durable", "generation": _generation, "reason": _reason,
-		"terminal": _state in ["durable", "superseded", "cancelled"]}
+		"terminal": _state in ["durable", "superseded", "cancelled", "rejected"]}
 
 
 func is_durable() -> bool:

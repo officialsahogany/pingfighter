@@ -62,6 +62,7 @@ var _graph_capture_count := 0
 var _capture_restart := false
 var _base_capture: Dictionary = {}
 var _debug_combat_override := false
+var _checkpoint_skipped := false
 
 
 func begin_entry(next_encounter: Dictionary) -> void:
@@ -78,6 +79,8 @@ func begin_entry(next_encounter: Dictionary) -> void:
 # 않는다(코디네이터의 cancel_combat_capture 는 승인 전 등록만 취소한다).
 func _retire_boundary() -> void:
 	_cancel_capture()
+	# F5 retires a skipped natural battle too; its own no-save policy takes over.
+	_checkpoint_skipped = false
 	_checkpoint.clear()
 	_envelope.clear()
 	_receipt = null
@@ -111,16 +114,23 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	# Fixture owners cannot accidentally write the player's real slot.
 	if owner == null or not owner.is_inside_tree() or owner.get_tree().current_scene != owner: return false
 	if int(flow.get("_phase")) != 0: return false
+	# F5 owns the no-save decision before S10 capability/skip admission.
 	if _debug_combat_override:
 		failure_reason = "debug_combat_override"
 		# 직전 자연 득점이 내구 해제된 뒤라면 _released 가 남아 filter_result 가 이
 		# 미저장 결과를 0 으로 잡아 서브가 열리지 않는다 — 통과시킨다.
 		_released = false
 		return false
+	_scene = owner
+	_registry = registry
+	_capture_stage = int(owner.get("current_stage"))
+	_released = false
+	_held_result = 0
+	if _checkpoint_skipped: return true
 	# S4 remains the owner of scripted-event COMBAT. Its victory/card completion
 	# protocol is not promoted into S5 by the shared numeric COMBAT phase.
 	if _event_combat_is_excluded(flow):
-		failure_reason = "event_combat_checkpoint_out_of_scope"
+		_skip_checkpoint("event_combat_checkpoint_out_of_scope")
 		return false
 	var run: Object = flow.get_ember_run_state()
 	if run == null or run.get_run_id().is_empty(): return false
@@ -129,6 +139,16 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	if _service == null or selection == null: return false
 	_scene = owner
 	_registry = registry
+	# Inspect the existing manifest without creating missing gameplay owners or
+	# capturing their data on the score edge. Capability is battle-local.
+	var fields := Owners.schema(_capture_stage, CharacterContext.new().get_owner_character_type(owner))
+	if fields.is_empty():
+		_skip_checkpoint("combat_owner_schema_unavailable")
+		return true
+	for path: String in fields:
+		if Owners.resolve(path, owner, registry) == null:
+			_skip_checkpoint("combat_required_owner_missing:" + path)
+			return true
 	# Record identity/scalars only. The scoreboard is armed before returning;
 	# live capture advances only while the scoreboard still holds this boundary.
 	_capture_flow = weakref(flow)
@@ -136,6 +156,9 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	_capture_node_id = str(flow.get("_current_node_id"))
 	_capture_stage = int(owner.get("current_stage"))
 	var score: Object = registry.get_cached_instance("match_score_state")
+	if score == null:
+		_skip_checkpoint("combat_score_owner_missing")
+		return true
 	_capture_player = int(score.player_score)
 	_capture_boss = int(score.boss_score)
 	_capture_graph_revision = flow.get_combat_graph_revision()
@@ -213,6 +236,7 @@ func _advance_deferred_capture(for_shutdown: bool) -> bool:
 				_capture_step = 3
 			3:
 				_capture_score_identity()
+				if _checkpoint_skipped: return true
 				_capture_step = 4
 			4:
 				if _owner_cursor.is_empty():
@@ -232,8 +256,8 @@ func _advance_deferred_capture(for_shutdown: bool) -> bool:
 				if _base_capture.run_id.is_empty() or _base_capture.run_id != _checkpoint.get("run_id"):
 					_base_capture = {}
 					_capture_perf_end("base_copy", sample)
-					failure_reason = "combat_durable_base_missing"
-					return for_shutdown
+					_skip_checkpoint("combat_durable_base_missing")
+					return true
 				var complete: bool = _base_capture.image.advance(deadline)
 				if not complete:
 					_capture_perf_end("base_copy", sample)
@@ -279,6 +303,7 @@ func _advance_deferred_capture(for_shutdown: bool) -> bool:
 					_receipt = admission.completion
 				else:
 					failure_reason = str(admission.get("reason", "admission_failed"))
+					if failure_reason == "invalid_handoff": _skip_checkpoint(failure_reason)
 				return true
 		if not for_shutdown: return false
 	return true
@@ -347,6 +372,14 @@ func _capture_score_identity() -> void:
 	if not resolved.is_empty() and not resolved.has("display_name"):
 		resolved["display_name"] = encounter.get("display_name", "")
 	encounter = resolved
+	if encounter.is_empty():
+		_capture_perf_end("score_identity", sample)
+		_skip_checkpoint("combat_encounter_unresolved")
+		return
+	if int(encounter.get("stage", 0)) != _capture_stage:
+		_capture_perf_end("score_identity", sample)
+		_skip_checkpoint("combat_encounter_stage_mismatch")
+		return
 	_score_image = ScoreCheckpoint.capture(_registry.get_cached_instance("match_score_state"), _registry.get_cached_instance("ember_run_life_state"), _registry.get_cached_instance("round_flow_state"))
 	_capture_perf_end("score_identity", sample)
 
@@ -381,6 +414,9 @@ func _capture_perf_end(step: String, started: int) -> void:
 
 
 func cancel_deferred_capture(reason: String) -> void:
+	if reason in ["combat_required_owner_missing", "combat_graph_invalid", "combat_base_invalid", "combat_fingerprint_invalid", "invalid_handoff"]:
+		_skip_checkpoint(reason)
+		return
 	_capture_flow = null
 	_capture_image = null
 	_graph_image = null
@@ -390,6 +426,23 @@ func cancel_deferred_capture(reason: String) -> void:
 	_base_capture = {}
 	# Keep the local dirty barrier; cancellation is never durability. Reset or
 	# explicit unsaved-continue remains responsible for retiring this gate.
+
+
+func _skip_checkpoint(reason: String) -> void:
+	if _checkpoint_skipped: return
+	_checkpoint_skipped = true
+	_cancel_capture()
+	_checkpoint.clear()
+	_envelope.clear()
+	_receipt = null
+	failure_reason = reason
+	_continue_unsaved = false
+	_set_wait_state("idle")
+	var variant := str(encounter.get("variant", ""))
+	if is_instance_valid(_scene) and _scene.is_inside_tree():
+		var selection := _scene.get_tree().root.get_node_or_null("GameSelectionState")
+		if selection != null: variant = str(selection.get_selection().get("stage_boss_variant", variant))
+	print("TOWER_COMBAT_CHECKPOINT_SKIPPED reason=%s stage=%d variant=%s" % [reason, _capture_stage, variant])
 
 
 func _cancel_capture() -> void:
@@ -405,6 +458,7 @@ func _cancel_capture() -> void:
 
 func filter_result(result: int) -> int:
 	if _released: return 0
+	if _checkpoint_skipped: return _release_skipped_result(result)
 	if not _capture_required and _checkpoint.is_empty(): return result
 	if result != 0: _held_result = result
 	if _continue_unsaved and _held_result != 0 and is_dirty():
@@ -413,6 +467,7 @@ func filter_result(result: int) -> int:
 		print("TOWER_COMBAT_CONTINUE_UNSAVED sequence=%d dirty=%s durable=false" % [sequence, str(is_dirty())])
 		return _held_result # Keep checkpoint, coordinator work and receipt unchanged.
 	poll_wait()
+	if _checkpoint_skipped: return _release_skipped_result(_held_result)
 	if _capture_required: return 0
 	if _receipt == null or not _receipt.is_durable(): return 0
 	if _held_result == 0: return 0
@@ -429,8 +484,16 @@ func filter_result(result: int) -> int:
 	return released
 
 
+func _release_skipped_result(result: int) -> int:
+	if result != 0: _released = true
+	return result
+
+
 func poll_wait() -> void:
 	if (not _capture_required and _checkpoint.is_empty()) or _restoring or _released: return
+	if _receipt != null and str(_receipt.get_status().state) == "rejected":
+		_skip_checkpoint(str(_receipt.get_status().reason))
+		return
 	if not _capture_required and _receipt != null and _receipt.is_durable():
 		_set_wait_state("idle")
 		return
@@ -522,6 +585,7 @@ func _try_submit() -> void:
 
 func prepare_restore(checkpoint: Dictionary) -> void:
 	_cancel_capture()
+	_checkpoint_skipped = false
 	_restoring = true
 	_checkpoint = checkpoint.duplicate(true)
 	encounter = checkpoint.encounter.duplicate(true)

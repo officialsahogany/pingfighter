@@ -6207,3 +6207,48 @@ and external reward modals, terminal/settlement screens, character info, round
 scoreboards and fullscreen Tower phases therefore use the immediate HUD path in
 the same render. Closing the screen restores retention. See
 `docs/d1_pillar_retained_rev4_20260912.md` for first-frame pixel counterproofs.
+
+### Tower combat checkpoint graceful degradation (S10, 2026-09-13)
+
+`tower_combat_checkpoint_gate` owns battle-local checkpoint capability. It uses
+the current owner manifest and cached instances without instantiating missing
+gameplay owners. Missing owners, unresolved/mismatched encounters, invalid
+capture data, missing durable bases and worker validation rejection retire that
+battle's capture, emit one `TOWER_COMBAT_CHECKPOINT_SKIPPED` record, and pass the
+scoreboard result without the save modal. A new `begin_entry` resets capability.
+The prior durable boundary stays on disk; a skipped first checkpoint cannot
+pretend to restore the intervening battle's scores. IO failure retains the
+existing ten-second modal, retry and explicit unsaved-continue contract.
+
+`tower_ascent_run_save_coordinator` maps S1's pre-write `validate_*` failures to
+terminal, non-durable `rejected` receipts. They never become pending retry work.
+Shutdown finalizes an available capture once and cancels an incomplete cursor.
+It retains the one normal request already pending at shutdown entry (untried,
+or previously failed with an IO error). After the active worker completes, that
+request gets one attempt within the same deadline. Terminal/rejected backlog is
+discarded. The allowance is consumed before launch, so a drain-time failure
+cannot rearm it; any retained dirty retry payload is dormant until a later
+explicit scene/session retry. There is still only one simultaneous worker.
+The S1 codec, disk promotion, generation and deletion-barrier format is unchanged.
+
+After the S10 rebase onto the v12 guest-aware save owners, F5 debug combat
+exclusion precedes S10 skip admission. `_retire_boundary` clears a natural
+battle's skip latch as well as its unadmitted capture; it does not cancel an
+already admitted coordinator write. `_skip_checkpoint` keeps its own battle
+latch, so degradation logs once until retirement. A natural `begin_entry`
+resets both policies, while the existing restore guard retains its owner image.
+
+`application_quit_coordinator` reports `APPLICATION_QUIT_TIMING` records with
+monotonic spans and wall-clock timestamps for audio stop, save preparation,
+scene teardown, resource-cache release, audio quiet drain, save drain and
+`tree.quit`. The existing execution order remains intact. The guarded
+`run_tower_checkpoint_shutdown_qa.ps1` records the actual engine process exit
+outside Godot, using a private user directory and a production Vulkan scene.
+The interval after `tree.quit` includes engine/driver/OS shutdown and is not
+attributed to application-stage code without further evidence.
+
+Seals: `tower_combat_checkpoint_degrade_smoke` (real score path, actual half-file
+writer, abrupt writer termination/fresh resume, seven original reverse variants,
+plus normal/rejected shutdown-queue counterproofs) and the
+existing S5/S2 suites. Evidence and production assumptions are recorded in
+`docs/tower_run_autosave_s10_checkpoint_degrade_codex_report.md`.

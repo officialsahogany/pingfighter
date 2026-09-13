@@ -12939,3 +12939,32 @@ D1 rev6 preserves the opt-in gate:
   frame-aligned HUD samples. The guarded wrapper owns isolated saves, priority,
   source hashes and lane admission; the Python analyzer preserves excluded
   windows and joins actual BattlePerf window IDs. See the rev6 candidate report.
+
+### 2026-09-13 — Tower autosave S10 checkpoint degradation and quit timing
+
+- `tower_combat_checkpoint_gate`: battle-scoped capability skip, one diagnostic,
+  immediate scoreboard pass-through for unavailable capture or rejected input;
+  existing IO-failure modal and lifetime/identity barriers remain owned here.
+- `tower_ascent_run_save_receipt` / `tower_ascent_run_save_coordinator`: terminal
+  `rejected` validation outcomes; no deterministic retry; serial shutdown drain
+  preserves the normal pending request for one additional attempt within the
+  original budget, while retiring incomplete capture and terminal backlog.
+  Drain failures do not rearm that allowance. S1 disk/codec ownership is unchanged.
+- `application_quit_coordinator`: phase wall timestamps and monotonic spans;
+  its prior scene/audio/resource teardown order is preserved.
+- `tower_combat_checkpoint_degrade_smoke` / `tower_combat_degrade_fixture`:
+  private-process skip/reject/drain/IO/restart seals and seven deliberate faults.
+  `tower_shutdown_queue_fixture` adds real S1 N+1 disk preservation, rejected
+  backlog disposal, IO final-attempt and expired-budget seals with two reverses.
+  The v12 rebase adds explicit current-schema disk/restart checks. S1 schema
+  admission now tests 8–12 accepted and 7/13 rejected without changing the codec.
+  F5 wait/picker seals prepare current production capability owners and retain
+  natural-write completion, skip retirement and debug-before-skip counterproofs.
+  `tower_combat_wait_fixture` migrates only the S10-superseded missing-owner/base
+  assertions and removes the obsolete assumption that stage 8 lacks an owner.
+- `tower_checkpoint_shutdown_qa` / `run_tower_checkpoint_shutdown_qa.ps1`:
+  production Vulkan scene and external engine-exit timing, unique logs/private
+  saves, explicit during-play guard and verified/restored BelowNormal priority.
+- Out of scope: Stage 2's actual `stage2_pillar_background.boss_rage_state` versus
+  the separately registered `stage2_boss_rage_state` ownership mismatch, Sanjeok
+  combat logic, resume route-ball physics, stable-boundary enumeration and S1.

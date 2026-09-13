@@ -90,6 +90,9 @@ class Registry:
 	var score := Score.new()
 	var scoreboard := Scoreboard.new()
 	var pause_owner := PauseOwner.new()
+	# S10 inspects cached production owners before queuing capture. Keep picker
+	# reset stubs separate; only capability lookup uses the prepared real registry.
+	var capability_registry := preload("res://scripts/resources/gameplay_module_registry.gd").new()
 
 	func get_instance(key: String) -> Object:
 		match key:
@@ -104,10 +107,13 @@ class Registry:
 		return null
 
 	func get_cached_instance(key: String) -> Object:
-		return get_instance(key)
+		if key in ["tower_ascent_flow_owner", "match_score_state", "scoreboard_state"]:
+			return get_instance(key)
+		return capability_registry.get_cached_instance(key)
 
 
 var _failures: Array[String] = []
+var _checks := 0
 
 
 func _initialize() -> void:
@@ -129,6 +135,7 @@ func _run() -> void:
 	current_scene = owner
 	var registry := Registry.new()
 	var gate: RefCounted = registry.flow.combat_checkpoint_gate
+	_expect(gate.prepare_owners(owner, registry.capability_registry), "prepare current production owners before natural capture")
 	gate.begin_entry({"stage": 1, "variant": "dalji"})
 	registry.score.force_score(1, 0)
 	registry.scoreboard.start(1, 0, false, "player")
@@ -160,11 +167,14 @@ func _run() -> void:
 
 	# 자연 전환이 오버라이드를 풀면 다시 체크포인트한다(역방향 대조).
 	gate.begin_entry({"stage": 2, "variant": "molewang"})
+	_expect(gate.prepare_owners(owner, registry.capability_registry), "prepare the next natural battle's production owners")
 	_expect(not gate.is_debug_combat_override() and not gate.is_dirty() and gate.wait_state == "idle", "natural entry clears the override cleanly")
 	_expect(gate.accepted_score(registry.flow, owner, registry) and service.queued == 2 and gate.wait_state == "waiting", "natural score after the override checkpoints again")
 	gate.detach_scene()
+	registry.capability_registry.clear_all()
 	current_scene = null
 	owner.free()
+	print("F5_PENDING_CHECKS assertions=%d failures=%s" % [_checks, JSON.stringify(_failures)])
 	if _failures.is_empty():
 		print("stage_debug_picker_pending_checkpoint_smoke: ok")
 		quit(0)
@@ -175,5 +185,6 @@ func _run() -> void:
 
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition:
 		_failures.append(message)

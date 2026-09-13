@@ -18,11 +18,11 @@ var _generation := 0
 var _next_request_id := 0
 var _last_result := {}
 var _closing := false
+var _shutdown_pending_id := 0
 var _deadline_msec := 0
 var _drain_budget_msec := 0
 var _drain_timed_out := false
 var _timeout_logged := false
-var _retry_after_msec := 0
 var _scene: WeakRef
 var _receipts: Dictionary = {}
 var _deleting_run_id := ""
@@ -276,10 +276,11 @@ func _process(_delta: float) -> void:
 
 func poll() -> void:
 	_reap_completed()
+	if _closing:
+		set_process(not advance_shutdown())
+		return
 	_flush_combat_capture()
 	if not _drain_timed_out:
-		if _closing and not _pending.is_empty() and Time.get_ticks_msec() >= _retry_after_msec:
-			_pending_ready = true
 		_start_pending()
 	set_process(_combat_capture != null or _thread != null or _pending_ready or (_closing and is_dirty() and not _drain_timed_out))
 
@@ -330,16 +331,25 @@ func _accept_completion(result: Dictionary) -> void:
 		_update_receipt(_job.request_id, "durable", str(status.get("reason", "saved")), _generation)
 		if not _job.delete_run_id.is_empty(): _deleting_run_id = ""
 		print("TOWER_SAVE_DURABLE request=%d generation=%d worker_usec=%d" % [_job.request_id, _generation, int(result.get("worker_usec", 0))])
+	elif _is_validation_rejection(status):
+		_update_receipt(_job.request_id, "rejected", str(status.reason))
+		print("TOWER_SAVE_ASYNC_REJECTED request=%d reason=%s generation=%d" % [_job.request_id, status.reason, _generation])
 	else:
 		if _pending.is_empty():
-			_pending = {"snapshot": _job.snapshot, "session": _job.session, "id": _job.request_id, "delete_run_id": _job.delete_run_id}
+			_pending = {"snapshot": _job.snapshot, "session": _job.session, "id": _job.request_id, "delete_run_id": _job.delete_run_id,
+				"write_error": int(status.get("error", FAILED))}
 			_pending_ready = false
 			_update_receipt(_job.request_id, "retrying", str(status.get("reason", "write_failed")))
 		else:
 			_update_receipt(_job.request_id, "superseded", "failed_write_replaced")
-		_retry_after_msec = Time.get_ticks_msec() + 100
 		print("TOWER_SAVE_ASYNC_FAILURE reason=%s error=%d generation=%d dirty=true" % [status.get("reason", "unknown"), int(status.get("error", FAILED)), _generation])
 	_job = null
+
+
+func _is_validation_rejection(status: Dictionary) -> bool:
+	# S1 returns this prefix only before disk admission. Preserve its disk and
+	# codec contract; IO failures and cooperative cancellation remain retryable.
+	return str(status.get("reason", "")).begins_with("validate_")
 
 
 func begin_shutdown(timeout_msec: int = DRAIN_TIMEOUT_MSEC) -> void:
@@ -347,27 +357,64 @@ func begin_shutdown(timeout_msec: int = DRAIN_TIMEOUT_MSEC) -> void:
 	# Graceful quit may arrive before the next frame. Capture while owners are
 	# alive and admission is open, then use the existing bounded worker drain.
 	_flush_combat_capture(true)
+	_cancel_combat_capture("combat_capture_shutdown_incomplete")
 	_closing = true
 	_drain_timed_out = false
 	_timeout_logged = false
 	_drain_budget_msec = maxi(timeout_msec, 0)
 	_deadline_msec = Time.get_ticks_msec() + _drain_budget_msec
-	_pending_ready = not _pending.is_empty()
-	set_process(is_dirty())
+	_reap_completed()
+	# Freeze the one normal pending request at shutdown entry. It may follow
+	# the active worker, but a failure during drain cannot refill this allowance.
+	_shutdown_pending_id = 0
+	if _shutdown_pending_is_normal():
+		_shutdown_pending_id = int(_pending.id)
+	elif not _pending.is_empty():
+		if not bool(get_request_status(int(_pending.id)).terminal):
+			_update_receipt(int(_pending.id), "cancelled", "shutdown_not_writing")
+		_pending = {}
+	_pending_ready = false
+	_start_shutdown_pending()
+	set_process(_thread != null or _shutdown_pending_id != 0)
+
+
+func _shutdown_pending_is_normal() -> bool:
+	if _pending.is_empty(): return false
+	var status := get_request_status(int(_pending.id))
+	if bool(status.terminal): return false
+	if status.state == "queued": return true
+	# Previously failed disk work gets one final attempt. Semantic rejection,
+	# malformed data and cooperative timeout are not IO retry candidates.
+	return status.state == "retrying" and int(_pending.get("write_error", FAILED)) in [
+		ERR_FILE_NOT_FOUND, ERR_FILE_BAD_DRIVE, ERR_FILE_BAD_PATH,
+		ERR_FILE_NO_PERMISSION, ERR_FILE_ALREADY_IN_USE, ERR_FILE_CANT_OPEN, ERR_FILE_CANT_READ,
+		ERR_FILE_CANT_WRITE, ERR_CANT_OPEN, ERR_CANT_CREATE, ERR_UNAUTHORIZED,
+		ERR_ALREADY_IN_USE]
+
+
+func _start_shutdown_pending() -> void:
+	if _thread != null or _shutdown_pending_id == 0: return
+	if _drain_timed_out or Time.get_ticks_msec() >= _deadline_msec: return
+	var request_id := _shutdown_pending_id
+	_shutdown_pending_id = 0 # Consume before launch, including thread-start failure.
+	if _pending.is_empty() or int(_pending.id) != request_id: return
+	_pending_ready = true
+	_start_pending()
 
 
 func advance_shutdown() -> bool:
 	_reap_completed()
-	if not is_dirty(): return true
+	if _thread == null and _shutdown_pending_id == 0: return true
 	if _drain_timed_out: return true
 	if Time.get_ticks_msec() >= _deadline_msec:
 		_drain_timed_out = true
+		_shutdown_pending_id = 0
 		_pending_ready = false
 		if _job != null: _job.cancel()
 		_log_drain_timeout()
 		return true
-	poll()
-	return not is_dirty()
+	_start_shutdown_pending()
+	return _thread == null
 
 
 func _log_drain_timeout() -> void:

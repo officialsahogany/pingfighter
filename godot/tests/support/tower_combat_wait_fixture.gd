@@ -49,6 +49,12 @@ class EventGuardRemoved:
 	extends "res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd"
 	func _event_combat_is_excluded(_flow: Object) -> bool: return false
 
+class SkipBeforeDebug:
+	extends "res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd"
+	func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
+		if _checkpoint_skipped: return true # Deliberately reverse the conflict resolution.
+		return super.accepted_score(flow, owner, registry)
+
 var h: Object
 var ui: Control
 var gate: RefCounted
@@ -94,6 +100,7 @@ func run(harness: Object) -> void:
 	_test_history_paths()
 	await _normal()
 	await _debug_override()
+	_debug_after_skip()
 	await _timeout_retry()
 	await _skip()
 	await _missing_and_stage8()
@@ -103,7 +110,7 @@ func run(harness: Object) -> void:
 	# new physical/input lifecycle proofs and run destructive reset last.
 	gate = h._flow.combat_checkpoint_gate
 	await _input_seal.modal_lifecycle()
-	h._expect(reverse in ["", "timeout", "retry_twice", "skip_success", "missing_owner", "normal_surface", "event", "history", "waiting_input", "failure_lifecycle", "debug_override"], "known wait reverse")
+	h._expect(reverse in ["", "timeout", "retry_twice", "skip_success", "missing_owner", "normal_surface", "event", "history", "waiting_input", "failure_lifecycle", "debug_override", "debug_skip_order"], "known wait reverse")
 	print("S5_WAIT_DONE reverse=%s captures=%s performance_accepted=false" % [reverse, JSON.stringify(captures)])
 	Language.set_test_locale_override("")
 
@@ -191,6 +198,31 @@ func _debug_override() -> void:
 	await _drain()
 	gate.poll_wait()
 	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "post-override durable score opens serve")
+
+
+func _debug_after_skip() -> void:
+	var before_checks: int = h._checks
+	var entry_encounter: Dictionary = gate.encounter.duplicate(true)
+	gate.begin_entry(entry_encounter)
+	var key: String = str(Owners.STAGES[h._owner.current_stage].keys().back()).get_slice(".", 0)
+	h._registry.overrides[key] = null
+	_new_score()
+	h._expect(bool(gate.get("_checkpoint_skipped")) and not gate.is_dirty(), "control: unavailable natural battle enters the S10 skip policy")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "skipped natural score releases before F5")
+	var before: int = h._service.get_status().accepted_requests
+	if reverse != "debug_override": Picker.new()._mark_debug_combat_override(h._registry)
+	h._expect(gate.is_debug_combat_override() and not bool(gate.get("_checkpoint_skipped")), "F5 retires the natural skip latch and owns the next battle")
+	h._registry.overrides.erase(key)
+	h._expect(not gate.accepted_score(h._flow, h._owner, h._registry) and gate.failure_reason == "debug_combat_override", "F5 refuses checkpoint admission even after capability becomes available")
+	h._expect(gate.filter_result(1) == 1 and h._service.get_status().accepted_requests == before and gate.wait_state == "idle", "F5 after skip passes the score without a save or failure surface")
+	# Defensive overlap: debug exclusion must win even if a stale skip flag survives.
+	var overlap_gate: RefCounted = SkipBeforeDebug.new() if reverse == "debug_skip_order" else gate
+	overlap_gate.set("_debug_combat_override", true)
+	overlap_gate.set("_checkpoint_skipped", true)
+	h._expect(not overlap_gate.accepted_score(h._flow, h._owner, h._registry), "F5 exclusion precedes the S10 pass-through admission when flags overlap")
+	gate.begin_entry(entry_encounter)
+	h._expect(not gate.is_debug_combat_override() and not bool(gate.get("_checkpoint_skipped")), "natural entry resets both independent battle policies")
+	print("S10_F5_SKIP_CHECKS assertions=%d failures=%s" % [h._checks - before_checks, JSON.stringify(h._failures)])
 
 
 func hold_new_score() -> RefCounted:
@@ -292,26 +324,20 @@ func _skip() -> void:
 
 
 func _missing_and_stage8() -> void:
-	# The pinned candidate has no stage8 registration. The main working copy's
-	# uncommitted registration is deliberately not imported into this candidate.
-	var slot: Dictionary = Bosses.new().get_slot("floor_08_minotaur")
-	h._expect(slot.get("status") == Bosses.STATUS_PORTED, "production roster advertises ported floor 8")
-	var saved_stage: int = h._owner.current_stage
-	h._owner.current_stage = 8
-	var image := Owners.capture(h._owner, h._registry, 8, "smasher")
-	print("S5_STAGE8 capture_complete=%s registry_present=%s fields=%s" % [str(not image.is_empty()), str(h._registry.get_cached_instance("stage8_minotaur_state") != null), Owners.STAGES[8]])
-	h._expect(image.is_empty() and h._registry.get_cached_instance("stage8_minotaur_state") == null, "pinned candidate stage8 owner missing is measured, not imported from main WIP")
-	gate.begin_entry({"stage": 8})
-	h._expect(gate.accepted_score(h._flow, h._owner, h._registry), "incomplete owner still arms bounded gate")
+	# S10 supersedes the old ten-second missing-owner modal. Remove a current
+	# manifest owner explicitly; no production stage is assumed to lack one.
+	var stage: int = h._owner.current_stage
+	var key: String = str(Owners.STAGES[stage].keys().back()).get_slice(".", 0)
+	h._registry.overrides[key] = null
+	gate.begin_entry({"stage": stage})
+	h._expect(gate.accepted_score(h._flow, h._owner, h._registry), "incomplete owner accepts a pass-through score gate")
 	await _await_capture()
-	h._expect(gate.is_dirty() and gate.get("_receipt") == null, "unadmitted checkpoint remains dirty at its owner")
-	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + (0 if reverse == "missing_owner" else 1))
-	if reverse == "missing_owner": gate.set("_deadline_usec", int(gate.get("_deadline_usec")) + 60000000)
+	if reverse == "missing_owner": gate.set("_checkpoint_skipped", false); gate.set("_capture_required", true)
 	gate.poll_wait()
-	h._expect(gate.wait_state == "failed" and ui.retry_button.visible, "incomplete owner reaches failure surface instead of infinite wait")
-	if gate.wait_state == "failed": gate.continue_without_save()
-	h._owner.current_stage = saved_stage
-	gate.begin_entry({"stage": saved_stage})
+	h._expect(not gate.is_dirty() and gate.get("_receipt") == null, "unavailable checkpoint is retired without a durable receipt")
+	h._expect(gate.filter_result(1) == 1 and gate.wait_state == "idle" and not ui.retry_button.visible, "missing owner immediately opens serve without a failure surface")
+	h._registry.overrides.erase(key)
+	gate.begin_entry({"stage": stage})
 	gate.set_clock_for_tests(-1)
 
 
@@ -322,12 +348,13 @@ func _missing_base() -> void:
 	await _await_capture()
 	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
 	gate.poll_wait()
-	h._expect(gate.wait_state == "failed" and gate.failure_reason == "combat_durable_base_missing", "missing durable base has a finite visible failure")
+	h._expect(gate.wait_state == "idle" and gate.failure_reason == "combat_durable_base_missing" and not gate.is_dirty(), "missing durable base skips the battle without a modal")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "missing base immediately passes the score result")
 	h._service.set("_durable_snapshot", base)
-	gate.retry_wait()
-	gate.poll_wait()
+	gate.begin_entry({"stage": h._owner.current_stage})
+	_new_score()
 	await _drain()
-	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "base recovery retry opens exactly the pending serve")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "a new battle with a durable base can checkpoint again")
 
 
 func _test_event_exclusion() -> void:

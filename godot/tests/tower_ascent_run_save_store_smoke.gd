@@ -250,12 +250,12 @@ func _verify_versions_and_semantics() -> void:
 	_expect(generator_start >= 0, "Flow generator allowlist located")
 	var allowlist := flow_source.substr(generator_start, flow_source.find("]:", generator_start) - generator_start)
 	_expect(allowlist.count('"tower_map_') == 1 and allowlist.contains('"tower_map_v19_question_event_pool"') and allowlist.contains("MAP_GENERATOR_VERSION"), "disk generator admission matches production restore allowlist")
-	for schema in [11, 10, 9, 8, 7, 12]:
+	for schema in [12, 11, 10, 9, 8, 7, 13]:
 		var snapshot := original.duplicate(true)
 		snapshot.schema_version = schema
 		var path := _raw_envelope(snapshot, var_to_bytes(snapshot))
 		var loaded: Dictionary = _fresh(path).load()
-		_expect(loaded.found == (schema in [8, 9, 10, 11]), "schema policy %d" % schema)
+		_expect(loaded.found == (schema in [8, 9, 10, 11, 12]), "schema policy %d" % schema)
 		print("S1_VERSION schema=%d found=%s" % [schema, loaded.found])
 	for field in ["disk_format_version", "codec_version", "engine_version", "snapshot_schema_version"]:
 		var store := _fresh()
@@ -269,12 +269,12 @@ func _verify_versions_and_semantics() -> void:
 			"targets": snapshot.route_target_ids = []
 			"map_version": snapshot.map_generator_version = "unknown_generator"
 			"node": snapshot.current_node_id = "absent"
-			"empty": snapshot = {"schema_version": 11, "run_id": "s1-run", "map_seed": original.map_seed}
+			"empty": snapshot = {"schema_version": 12, "run_id": "s1-run", "map_seed": original.map_seed}
 			"missing_phase": snapshot.erase("phase")
 		var path := _raw_envelope(snapshot, var_to_bytes(snapshot))
 		if defect == "session_mix": _mutate_config(path, "session", "tower_map_seed", 777, true)
 		_expect(not _fresh(path).load().found, "semantic defect rejects " + defect)
-	_seal("versions_semantics", before, "schemas=8,9,10,11 reject=7,12 incompatible=4 semantic_negative=7")
+	_seal("versions_semantics", before, "schemas=8,9,10,11,12 reject=7,13 incompatible=4 semantic_negative=7")
 
 
 func _verify_tombstone() -> void:

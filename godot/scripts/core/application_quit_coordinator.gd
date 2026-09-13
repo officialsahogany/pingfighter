@@ -17,6 +17,10 @@ var _current_scene_released: bool = false
 var _audio_drain_started_msec: int = 0
 var _post_drain_frames_remaining: int = 0
 var _scene_release_signal_emitted: bool = false
+var _quit_started_usec := 0
+var _audio_drain_traced := false
+var _save_drain_started_usec := 0
+var _save_drain_traced := false
 
 
 func _ready() -> void:
@@ -50,12 +54,16 @@ func request_quit(exit_code: int = 0) -> void:
 	if _quit_pending:
 		return
 	_quit_pending = true
+	_quit_started_usec = Time.get_ticks_usec()
+	_trace_quit("request_quit")
 	_quit_exit_code = exit_code
 	set_process(true)
 	var tree := get_tree()
 	if tree == null:
 		return
+	var started := Time.get_ticks_usec()
 	_stop_audio_players(tree.root)
+	_trace_quit("audio_stop_done", started)
 	call_deferred("_begin_shutdown_drain")
 
 
@@ -68,10 +76,13 @@ func _begin_shutdown_drain() -> void:
 	if tree == null:
 		return
 	var save_coordinator := _get_save_coordinator()
+	var started := Time.get_ticks_usec()
+	_trace_quit("save_begin")
 	if save_coordinator != null:
 		save_coordinator.begin_shutdown(SAVE_DRAIN_MSEC)
+	_trace_quit("save_begin_done", started)
 	_release_current_scene_if_present(tree)
-	ProjectResourceLoader.clear_caches()
+	_clear_quit_caches()
 	_restart_drain_window()
 	_emit_scene_released_once()
 
@@ -80,15 +91,35 @@ func _release_current_scene_if_present(tree: SceneTree) -> bool:
 	var outgoing_scene := tree.current_scene
 	if outgoing_scene == null:
 		return false
+	var started := Time.get_ticks_usec()
+	_trace_quit("scene_teardown_begin")
 	tree.current_scene = null
 	if is_instance_valid(outgoing_scene):
 		outgoing_scene.free()
+	_trace_quit("scene_teardown_done", started)
 	return true
+
+
+func _clear_quit_caches() -> void:
+	var started := Time.get_ticks_usec()
+	_trace_quit("clear_caches_begin")
+	ProjectResourceLoader.clear_caches()
+	_trace_quit("clear_caches_done", started)
+
+
+func _trace_quit(stage: String, started_usec: int = 0) -> void:
+	var now := Time.get_ticks_usec()
+	print("APPLICATION_QUIT_TIMING ", JSON.stringify({"stage": stage,
+		"pid": OS.get_process_id(), "wall_unix_usec": int(Time.get_unix_time_from_system() * 1000000.0),
+		"elapsed_usec": now - _quit_started_usec,
+		"span_usec": now - started_usec if started_usec > 0 else 0}))
 
 
 func _restart_drain_window() -> void:
 	_current_scene_released = true
 	_audio_drain_started_msec = Time.get_ticks_msec()
+	_audio_drain_traced = false
+	_trace_quit("audio_drain_begin")
 	_post_drain_frames_remaining = 2
 
 
@@ -110,11 +141,14 @@ func _advance_pending_quit() -> void:
 	# late scene/audio that appears and restart the quiet window before exit.
 	_stop_audio_players(tree.root)
 	if _release_current_scene_if_present(tree):
-		ProjectResourceLoader.clear_caches()
+		_clear_quit_caches()
 		_restart_drain_window()
 		return
 	if Time.get_ticks_msec() - _audio_drain_started_msec < AUDIO_DRAIN_MSEC:
 		return
+	if not _audio_drain_traced:
+		_audio_drain_traced = true
+		_trace_quit("audio_drain_done", _audio_drain_started_msec * 1000)
 	if not _advance_save_drain():
 		return
 	if _post_drain_frames_remaining > 0:
@@ -128,8 +162,15 @@ func _get_save_coordinator() -> Node:
 
 
 func _advance_save_drain() -> bool:
+	if _save_drain_started_usec == 0:
+		_save_drain_started_usec = Time.get_ticks_usec()
+		_trace_quit("save_drain_begin")
 	var save_coordinator := _get_save_coordinator()
-	return save_coordinator == null or save_coordinator.advance_shutdown()
+	var done: bool = save_coordinator == null or save_coordinator.advance_shutdown()
+	if done and not _save_drain_traced:
+		_save_drain_traced = true
+		_trace_quit("save_drain_done", _save_drain_started_usec)
+	return done
 
 
 func _finalize_quit() -> void:
@@ -138,12 +179,13 @@ func _finalize_quit() -> void:
 		return
 	_stop_audio_players(tree.root)
 	if _release_current_scene_if_present(tree):
-		ProjectResourceLoader.clear_caches()
+		_clear_quit_caches()
 		_restart_drain_window()
 		return
 	set_process(false)
 	if _headless_quit_after_frames > 0:
 		print(HEADLESS_LOAD_QUIT_MARKER)
+	_trace_quit("tree_quit")
 	tree.quit(_quit_exit_code)
 
 
