@@ -145,7 +145,10 @@ func capture(label: String) -> void:
 	canvas.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
+	var rs2 := OS.get_cmdline_user_args().has("--rs2")
+	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
+		return
 	var capture_image := root.get_texture().get_image()
-	var path := OUTPUT.path_join(label + ".png")
+	var path := OUTPUT.path_join(("rs2_" if rs2 else "") + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])

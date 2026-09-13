@@ -21,7 +21,7 @@ const SKILL_COSTS := {
 	"dual_glitch": 220.0,
 	"ignition_aura": 230.0,
 	"wall_leap_raid": 180.0,
-	"ricochet_slash": 180.0,
+	"ricochet_slash": 120.0,
 }
 const SKILL_COLORS := {
 	"shadow_step": Color(100.0 / 255.0, 0.0, 180.0 / 255.0),
@@ -51,7 +51,7 @@ const COOLDOWN_SECONDS := {
 	"dual_glitch": 40.0,
 	"ignition_aura": 70.0,
 	"wall_leap_raid": 40.0,
-	"ricochet_slash": 22.0,
+	"ricochet_slash": 10.0,
 }
 const SKILL_DATA := {
 	"shadow_step": {
@@ -176,7 +176,7 @@ const SKILL_DATA := {
 		"effect_type": "ignition_burst",
 	},
 	"ricochet_slash": {
-		"name": "ricochet_slash", "korean": "반탄검기(가칭)", "cost": 180.0, "cooldown": 22.0,
+		"name": "ricochet_slash", "korean": "반탄검기(가칭)", "cost": 120.0, "cooldown": 10.0,
 		"color": Color(0.78, 0.86, 0.96),
 		"description": "칼을 휘둘러 검기를 비스듬히 쏘아 올립니다.\n검기는 벽에 튕기며 날아가 공을 쳐 내고,\n적에게 닿으면 밀쳐 내며 잠시 기절시킵니다.\n발사 반동으로 세린이 뒤로 밀려납니다.",
 		"description_max_lines": 6,

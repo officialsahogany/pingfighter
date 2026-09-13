@@ -1,0 +1,23 @@
+[
+  {
+    "file": "rs2_02_spawn_burst.png",
+    "bytes": 27460,
+    "sha256": "e5aa2141664bb6b31df3afd841c2e8b334e1ccff5870253c7739e5922766d36a",
+    "width": 760,
+    "height": 750
+  },
+  {
+    "file": "rs2_04_first_wall_reflection.png",
+    "bytes": 19330,
+    "sha256": "7fbb8a9ea5102aee89646e1c273370f9c1b79355457f2794a61fa13d0e082f0c",
+    "width": 760,
+    "height": 750
+  },
+  {
+    "file": "rs2_05_ball_hit.png",
+    "bytes": 18387,
+    "sha256": "342afdd48521ce1122dc011b26b6cc5d37c953e49fa283b10358996512c7ed50",
+    "width": 760,
+    "height": 750
+  }
+]

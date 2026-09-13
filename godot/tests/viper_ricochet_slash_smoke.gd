@@ -106,8 +106,8 @@ func _test_double_tap() -> void:
 	expect(f.runtime.ricochet_slash_state.state == "swing", "leg1 D double tap must enter swing")
 	near(f.special_gauge, 500.0, "leg1 cost waits for spawn")
 	tick(f, {}, 1300, 0.096)
-	near(f.special_gauge, 320.0, "leg1 spawn charges 180")
-	near(f.skill_state.get_cooldown_total_seconds("ricochet_slash"), 22.0, "leg10 cooldown")
+	near(f.special_gauge, 380.0, "leg1 spawn charges 120")
+	near(f.skill_state.get_cooldown_total_seconds("ricochet_slash"), 10.0, "leg10 cooldown")
 	var late := fixture()
 	start(late, 1, 300)
 	expect(late.runtime.ricochet_slash_state.state == "idle", "leg1 300ms misses")
@@ -123,10 +123,16 @@ func _test_double_tap() -> void:
 	tick(both, {}, 1050)
 	tick(both, {"left_pressed": true, "right_pressed": true}, 1200)
 	expect(both.runtime.ricochet_slash_state.state == "idle", "leg2 simultaneous keys discarded")
-	var poor := fixture(179.0)
+	var poor := fixture(119.0)
 	start(poor)
-	near(poor.special_gauge, 179.0, "leg10 insufficient gauge preserved")
+	near(poor.special_gauge, 119.0, "leg10 insufficient gauge preserved")
 	expect(poor.runtime.ricochet_slash_state.state == "idle", "leg10 insufficient gauge gate")
+	var exact := fixture(120.0)
+	start(exact)
+	expect(exact.runtime.ricochet_slash_state.is_active(), "leg10 exact 120 gauge allowed")
+	tick(exact, {}, 1296, 0.096)
+	near(exact.special_gauge, 0.0, "leg10 exact gauge charged on spawn")
+	near(exact.runtime.ricochet_slash_state.projectiles.size(), 1.0, "leg10 exact gauge fires")
 	tick(f, {}, 1600, 0.304)
 	tick(f, {"right_pressed": true}, 1700)
 	tick(f, {}, 1750)
@@ -148,6 +154,9 @@ func _test_recoil_and_animation() -> void:
 			tick(f, {"left_pressed": true, "up_pressed": true, "down_pressed": true}, 1260 + index * 10, 0.01)
 			near(f.player_pos.y, 560.0, "leg4 recoil preserves y")
 		near(f.player_pos.x, row[2], "leg4 physical recoil", 1.0)
+		var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+		near(velocity.x, row[1] * 14.94, "leg6 signed vx", 0.05)
+		near(velocity.y, -12.53, "leg6 signed vy", 0.05)
 		expect(f.runtime.ricochet_slash_state.state == "idle", "leg4 control restored at 0.4")
 		expect(not f.runtime.ricochet_slash_state.get_actor_draw_context().has("player_hit_active"), "leg15 animation ended")
 	var f := fixture()
@@ -156,8 +165,8 @@ func _test_recoil_and_animation() -> void:
 	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 	near(p.pos.x, 429.5, "leg6 spawn x")
 	near(p.pos.y, 695.0, "leg6 spawn y")
-	near(p.vel.x, 11.49, "leg6 vx", 0.05)
-	near(p.vel.y, -9.64, "leg6 vy", 0.05)
+	near(p.vel.x, 14.94, "leg6 vx", 0.05)
+	near(p.vel.y, -12.53, "leg6 vy", 0.05)
 	tick(f, {}, 1500, 0.204)
 	expect(f.runtime.ricochet_slash_state.is_active(), "leg15 0.3 swing still locked")
 	expect(not f.runtime.ricochet_slash_state.get_actor_draw_context().has("player_hit_active"), "leg15 0.3 animation over")
@@ -207,21 +216,29 @@ func _test_airborne_controller() -> void:
 
 func _test_projectiles() -> void:
 	var f := fixture()
-	var p := projectile(f, Vector2(750.0, 900.0), Vector2(11.49, -9.64))
+	start(f)
+	tick(f, {}, 1296, 0.096)
+	# Keep the production launch velocity so speed regressions also fail reflections.
+	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+	p.pos = Vector2(750.0, 900.0)
 	fly(f)
 	near(p.pos.x, 752.0, "leg7 first wall x")
-	near(p.vel.x, -11.49, "leg7 first reflection")
-	for index in range(65):
+	near(p.vel.x, -14.94, "leg7 first reflection", 0.05)
+	near(p.vel.y, -12.53, "leg7 first reflection vy unchanged", 0.05)
+	for index in range(50):
 		fly(f)
-	near(p.vel.x, 11.49, "leg7 second unlimited reflection")
-	near(p.vel.y, -9.64, "leg7 vy unchanged")
-	near(p.life_frames, 30.0, "leg7 one ball-pass tick per frame")
+	near(p.pos.x, 8.0, "leg7 second wall x")
+	near(p.vel.x, 14.94, "leg7 second unlimited reflection", 0.05)
+	near(p.vel.y, -12.53, "leg7 vy unchanged", 0.05)
+	near(p.life_frames, 45.0, "leg7 one ball-pass tick per frame")
 	p.pos.y = -41.0
 	fly(f)
 	expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg7 above ceiling removed")
 	projectile(f, Vector2(300, 400), Vector2.ZERO)
-	for index in range(96):
+	for index in range(95):
 		fly(f)
+	expect(f.runtime.ricochet_slash_state.projectiles.size() == 1, "leg7 alive at frame 95")
+	fly(f)
 	expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg7 life expires after 96 frames")
 	var limited := fixture()
 	projectile(limited, Vector2(10, 500), Vector2.ZERO)
@@ -235,7 +252,7 @@ func _test_projectiles() -> void:
 
 func _test_ball_hit() -> void:
 	var f := fixture(320.0)
-	var velocity := Vector2(11.490666, -9.641814)
+	var velocity := Vector2(14.937867, -12.534358)
 	var p := projectile(f, Vector2(300, 400), velocity)
 	var result := fly(f, 1.0, {"ball_pos": p.pos + velocity, "ball_vel": Vector2(3, 4)})
 	var expected := velocity.normalized() * 8.415
@@ -256,6 +273,12 @@ func _test_ball_hit() -> void:
 	projectile(capped, Vector2(300,400), velocity)
 	var capped_result := fly(capped, 1.0, {"ball_pos": Vector2(300,400) + velocity})
 	near(capped_result.special_gauge, 500.0, "leg8 gauge cap")
+	var fast := fixture()
+	projectile(fast, Vector2(300, 400), velocity)
+	var fast_result := fly(fast, 1.0, {"ball_pos": Vector2(300, 400) + velocity, "ball_vel": Vector2(0, 10)})
+	var fast_expected := velocity.normalized() * 10.5
+	near(fast_result.ball_vel.x, fast_expected.x, "leg8 existing speed times 1.05 vx")
+	near(fast_result.ball_vel.y, fast_expected.y, "leg8 existing speed times 1.05 vy")
 
 
 func _test_boss_hit() -> void:
@@ -263,7 +286,7 @@ func _test_boss_hit() -> void:
 		var f := fixture()
 		var status := Status.new()
 		f.deps.status_effect_state = status
-		projectile(f, Vector2(350, 40), Vector2(direction * 11.49, -9.64))
+		projectile(f, Vector2(350, 40), Vector2(direction * 14.94, -12.53))
 		fly(f)
 		expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg9 projectile consumed on boss")
 		var stun: Dictionary = status.get_status("boss", "stun")
@@ -275,6 +298,13 @@ func _test_boss_hit() -> void:
 
 
 func _test_gates_and_reset() -> void:
+	for gauge in [119.0, 120.0]:
+		var boundary := fixture(gauge)
+		start(boundary)
+		expect(boundary.runtime.ricochet_slash_state.is_active() == (gauge == 120.0), "leg12 gauge boundary %.0f" % gauge)
+		tick(boundary, {}, 1296, 0.096)
+		near(boundary.special_gauge, 119.0 if gauge == 119.0 else 0.0, "leg12 boundary charge %.0f" % gauge)
+		near(boundary.runtime.ricochet_slash_state.projectiles.size(), 0.0 if gauge == 119.0 else 1.0, "leg12 boundary spawn %.0f" % gauge)
 	for gate in ["dash", "recover", "lock", "serve", "wall", "blade", "inactive", "vision"]:
 		var f := fixture()
 		match gate:
@@ -312,8 +342,10 @@ func _test_gates_and_reset() -> void:
 
 
 func _test_catalog_and_rng() -> void:
-	near(Config.SKILL_COSTS.ricochet_slash, 180, "catalog cost")
-	near(Config.COOLDOWN_SECONDS.ricochet_slash, 22, "catalog cooldown")
+	near(Config.SKILL_COSTS.ricochet_slash, 120, "catalog cost")
+	near(Config.COOLDOWN_SECONDS.ricochet_slash, 10, "catalog cooldown")
+	near(Config.SKILL_DATA.ricochet_slash.cost, 120, "catalog display cost")
+	near(Config.SKILL_DATA.ricochet_slash.cooldown, 10, "catalog display cooldown")
 	expect(Catalog.VIPER_PERKS.unlock_ricochet_slash.unlocks_skill == "ricochet_slash", "manual unlock target")
 	expect(Preview.new().get_effect_preview_family("ricochet_slash") == "viper", "preview dispatch")
 	var font: Font = load("res://assets/fonts/NanumSquareB.ttf")
@@ -330,16 +362,16 @@ func _test_catalog_and_rng() -> void:
 	var f := fixture()
 	start(f)
 	tick(f, {}, 1296, 0.096)
-	projectile(f, Vector2(750, 900), Vector2(11.49, -9.64))
+	projectile(f, Vector2(750, 900), Vector2(14.94, -12.53))
 	fly(f)
-	projectile(f, Vector2(350, 40), Vector2(11.49, -9.64))
+	projectile(f, Vector2(350, 40), Vector2(14.94, -12.53))
 	fly(f)
 	projectile(f, Vector2(100,307), Vector2(0,-7))
 	fly(f)
 	expect(randi() == expected, "leg14 gameplay RNG unchanged")
 	for boundary in ["ball_active", "waiting_for_serve", "skip_ball_motion_step"]:
 		var cancelled := fixture()
-		projectile(cancelled, Vector2(300,400), Vector2(11.49,-9.64))
+		projectile(cancelled, Vector2(300,400), Vector2(14.94,-12.53))
 		var context: Dictionary = cancelled.context.duplicate()
 		context[boundary] = boundary != "ball_active"
 		cancelled.runtime.observe_wall_leap_ball_availability(context, cancelled.deps)

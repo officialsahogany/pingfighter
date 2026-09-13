@@ -1,0 +1,148 @@
+SOURCE E:/claude_tmp/rs2_smokes_final_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":30144,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893423441
+82000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":58,"pid":30144,"span_usec":23,"stage":"audio_stop_done","wall_unix_usec":178934
+2344182000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":104,"pid":30144,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893423441
+82000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":128,"pid":30144,"span_usec":25,"stage":"save_begin_done","wall_unix_usec":17893
+42344182000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":144,"pid":30144,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9342344182000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":179,"pid":30144,"span_usec":36,"stage":"clear_caches_done","wall_unix_usec":178
+9342344184000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":192,"pid":30144,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+342344184000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312759,"pid":30144,"span_usec":313180,"stage":"audio_drain_done","wall_unix_use
+c":1789342344496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312821,"pid":30144,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89342344496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312902,"pid":30144,"span_usec":81,"stage":"save_drain_done","wall_unix_usec":17
+89342344496000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354457,"pid":30144,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934234
+4538000}
+
+==> res://tests/wall_leap_slash_facing_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_slash_facing_smoke: ok
+
+==> res://tests/perk_fusion_character_skill_edge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete
+perk_fusion_character_skill_edge_smoke: ok
+
+==> res://tests/viper_manual_collection_rebrand_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_manual_collection_rebrand_smoke: ok
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/baekrin_cutin_art.png; keeping it off t
+he main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:827)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:423)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:395)
+       [5] _test_manual_paths_alpha_and_prewarm (res://tests/viper_manual_collection_rebrand_smoke.gd:145)
+       [6] _init (res://tests/viper_manual_collection_rebrand_smoke.gd:94)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/nekuring_cutin_art.png; keeping it off
+the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:827)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:423)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:395)
+       [5] _test_manual_paths_alpha_and_prewarm (res://tests/viper_manual_collection_rebrand_smoke.gd:145)
+       [6] _init (res://tests/viper_manual_collection_rebrand_smoke.gd:94)
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.
+
+
+SOURCE E:/claude_tmp/rs2_warnings_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 6 scripts
+gd_warning_scan: checked 0/6
+gd_warning_scan: checked 6/6
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+
+
+SOURCE E:/claude_tmp/rs2_vulkan_20260914.log
+Observed wrapper exit=0
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs2_02_spawn_burst.png size=(760, 750) x=300.000 gauge=380.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs2_04_first_wall_reflection.png size=(760, 750) x=204.000 gauge=380.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs2_05_ball_hit.png size=(760, 750) x=204.000 gauge=410.0
+RS1 tooltip_lines=4 budget=6
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750
+
+
+SOURCE E:/claude_tmp/rs2_restored_green_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":0,"pid":46824,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893422154
+70000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":57,"pid":46824,"span_usec":21,"stage":"audio_stop_done","wall_unix_usec":178934
+2215470000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":99,"pid":46824,"span_usec":0,"stage":"save_begin","wall_unix_usec":178934221547
+0000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":136,"pid":46824,"span_usec":38,"stage":"save_begin_done","wall_unix_usec":17893
+42215470000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":155,"pid":46824,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9342215470000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":231,"pid":46824,"span_usec":77,"stage":"clear_caches_done","wall_unix_usec":178
+9342215470000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":260,"pid":46824,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+342215470000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312839,"pid":46824,"span_usec":313158,"stage":"audio_drain_done","wall_unix_use
+c":1789342215782000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312906,"pid":46824,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89342215782000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312985,"pid":46824,"span_usec":79,"stage":"save_drain_done","wall_unix_usec":17
+89342215783000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354530,"pid":46824,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934221
+5824000}
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

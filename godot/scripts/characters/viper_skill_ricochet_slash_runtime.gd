@@ -13,12 +13,14 @@ const SLASH_FRAME_COUNT := 8
 const SLASH_IMPACT_FRAME := 3
 const RECOIL_SECONDS := 0.30
 const RECOIL_DISTANCE := 96.0
-const PROJECTILE_SPEED := 15.0
+const PROJECTILE_SPEED := 19.5
 const PROJECTILE_RADIUS := 14.0
 const LIFE_FRAMES := 96.0
 const BALL_HIT_COOLDOWN := 12.0
 const MAX_PROJECTILES := 2
 const STEEL := Color(0.78, 0.86, 0.96)
+const BLADE_TINT := Color(1.0, 0.34, 0.26)
+const TRAIL_TINT := Color(1.0, 0.22, 0.18)
 
 var state := "idle"
 var swing_elapsed := 0.0
@@ -239,25 +241,25 @@ func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, _nod
 	for projectile in projectiles:
 		var trail: Array = projectile["trail"]
 		for index in range(1, trail.size()):
-			canvas.draw_line(trail[index - 1] + shake_offset, trail[index] + shake_offset, Color(STEEL, float(index) / 10.0 * 0.35), 3.0, true)
+			canvas.draw_line(trail[index - 1] + shake_offset, trail[index] + shake_offset, Color(TRAIL_TINT, float(index) / 10.0 * 0.5), 5.0, true)
 		if texture == null:
 			continue
 		var center: Vector2 = projectile["pos"] + shake_offset
 		var along: Vector2 = (projectile["vel"] as Vector2).normalized()
 		var across := along.orthogonal()
-		var points := PackedVector2Array([center - along * 76.0 - across * 20.0, center + along * 16.0 - across * 20.0,
-			center + along * 16.0 + across * 20.0, center - along * 76.0 + across * 20.0])
+		var points := PackedVector2Array([center - along * 122.0 - across * 32.0, center + along * 26.0 - across * 32.0,
+			center + along * 26.0 + across * 32.0, center - along * 122.0 + across * 32.0])
 		var source: Rect2 = WallLeap.BLADE_TRAIL_SOURCE_RECT
 		var uv0 := source.position / texture.get_size()
 		var uv1 := source.end / texture.get_size()
-		canvas.draw_primitive(points, PackedColorArray([STEEL]), PackedVector2Array([uv0, Vector2(uv1.x, uv0.y), uv1, Vector2(uv0.x, uv1.y)]), texture)
+		canvas.draw_primitive(points, PackedColorArray([BLADE_TINT]), PackedVector2Array([uv0, Vector2(uv1.x, uv0.y), uv1, Vector2(uv0.x, uv1.y)]), texture)
 	if _presentation.blade_burst_active and _presentation._blade_burst_texture != null:
 		var ratio := clampf(float(_presentation.blade_burst_elapsed_seconds) / WallLeap.BLADE_BURST_SECONDS, 0.0, 1.0)
-		var size: Vector2 = WallLeap.BLADE_BURST_DRAW_SIZE * lerpf(0.72, 1.12, ratio)
+		var size: Vector2 = WallLeap.BLADE_BURST_DRAW_SIZE * lerpf(0.9, 1.4, ratio)
 		_presentation._draw_directional_texture_region(canvas, _presentation._blade_burst_texture, WallLeap.BLADE_BURST_SOURCE_RECT,
-			Rect2(_presentation.blade_burst_pos + shake_offset - size * 0.5, size), _presentation.blade_burst_direction, Color(STEEL, 1.0 - ratio))
+			Rect2(_presentation.blade_burst_pos + shake_offset - size * 0.5, size), _presentation.blade_burst_direction, Color(BLADE_TINT, 1.0 - ratio))
 	for spark in _sparks:
-		ImpactFlareTextureCache.draw_sparkle(canvas, spark["pos"] + shake_offset, 18.0, STEEL, float(spark["frames"]) / 8.0)
+		ImpactFlareTextureCache.draw_sparkle(canvas, spark["pos"] + shake_offset, 26.0, BLADE_TINT, float(spark["frames"]) / 8.0)
 
 
 func reset() -> void:

@@ -1,0 +1,32 @@
+RS-2 isolated candidate staging evidence
+Baseline HEAD aa6fd69c39eeac42084d67c2eb762d9e493b95da
+Branch codex/viper-ricochet-slash-rs2-20260914
+Pre-stage index empty; exact 15 implementation/evidence paths verified.
+git diff --cached --check: exit 0, no output (before adding this receipt).
+git diff --cached --numstat -- godot/scripts/core/language_settings_data.gd:
+6	0	godot/scripts/core/language_settings_data.gd
+Unstaged diff empty; production asset diff empty after restoring task materializations.
+Three PNG staged blobs verified as LFS pointers; OIDs match rs2_capture_manifest.json.
+This receipt is the 16th path; the final staged check is repeated before commit.
+
+Final exact path allowlist:
+docs/qa_evidence/ricochet_slash_20260914/rs2_02_spawn_burst.png
+docs/qa_evidence/ricochet_slash_20260914/rs2_04_first_wall_reflection.png
+docs/qa_evidence/ricochet_slash_20260914/rs2_05_ball_hit.png
+docs/qa_evidence/ricochet_slash_20260914/rs2_capture_manifest.json
+docs/qa_evidence/ricochet_slash_20260914/rs2_environment.txt
+docs/qa_evidence/ricochet_slash_20260914/rs2_report.md
+docs/qa_evidence/ricochet_slash_20260914/rs2_reverse.txt
+docs/qa_evidence/ricochet_slash_20260914/rs2_staging.txt
+docs/qa_evidence/ricochet_slash_20260914/rs2_validation.txt
+godot/scripts/characters/viper_skill_config.gd
+godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd
+godot/scripts/core/language_settings_data.gd
+godot/scripts/hud/smasher_skill_orb_tooltip_renderer.gd
+godot/tests/viper_ricochet_slash_smoke.gd
+godot/tools/ricochet_slash_windowed_qa.gd
+godot/tools/run_ricochet_slash_windowed_qa.ps1
+
+Read-only main observation during review: HEAD 4dff48f480d6cb99a7ca3b156c887a6a44c1cb32.
+The main branch advanced in another session; candidate stays on captured start HEAD.
+No main-tree editing, integration, push, reset, stash, or history rewrite performed.

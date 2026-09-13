@@ -1,0 +1,145 @@
+Source E:/claude_tmp/rs2_headless_20260914.log
+Observed wrapper exit=1; engine exit=0; environment RED.
+Wrapper: Godot headless load check emitted an error despite exit code 0
+Raw log SHA256=334cee88b5702c2cf771f385e323064b0425ef837ad7689df448720da34c3369
+Diagnostic counts={"ERROR": 22513, "SCRIPT ERROR": 22}
+graceful headless shutdown complete=True
+Missing runtime perk icon count=0
+
+First distinct diagnostic lines:
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/loading/hwangyeok_ink_body_l1_
+ERROR: Failed to load image. Error 16
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.cte
+ERROR: Failed loading resource: res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png.
+ERROR: Error loading resource: 'res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png'.
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_i
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_still_sa
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_stil
+ERROR: Failed loading resource: res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Error loading resource: 'res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page00_s
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page01_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page02_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page03_s
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_f
+ERROR: Unable to open file: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite
+ERROR: Failed loading resource: res://assets/ui/character_live2d/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97
+ERROR: Error loading resource: 'res://assets/ui/character_live2d/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/horan_sangun_
+ERROR: Unable to open file: res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop49_re
+ERROR: Failed loading resource: res://.godot/imported/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_idle_loop4
+ERROR: Failed loading resource: res://assets/ui/character_live2d/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1
+ERROR: Error loading resource: 'res://assets/ui/character_live2d/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/horan_click_m
+ERROR: Unable to open file: res://.godot/imported/horan_click_max97_v5_hq1536_page00.png-8ced0fe2510f4279e0fe3312e803c9
+ERROR: Failed loading resource: res://.godot/imported/horan_click_max97_v5_hq1536_page00.png-8ced0fe2510f4279e0fe3312e8
+
+All SCRIPT ERROR blocks (asset preload/type inference and dependent compile failures):
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/convert_to_gold_perk_icon.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:104)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Parse Error: Cannot infer the type of "SHOP_GOLD_FLOAT_ICON_TEXTURE" constant because the value doesn't h
+ave a set type.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:103)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.
+png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:114)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_FAN_TEXTURE" constant because the value doesn't ha
+ve a set type.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:113)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_arrow_imagegen_v
+1.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:117)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_ARROW_TEXTURE" constant because the value doesn't
+have a set type.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:116)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/item_bag_expansion_perk_icon.png
+".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:134)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_PICKUP_BAG_TEXTURE" constant because the value doesn't have
+a set type.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:133)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.p
+ng".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:178)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.p
+ng".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:179)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.p
+ng".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:180)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_
+autosprite_static_v1.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:181)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/common_training_perk_icon.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:182)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/soul_summon_art_manual_icon.png"
+.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:183)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/lingpet/guardian_spirit_egg_traditiona
+l_item_icon_v1.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:184)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/items/campfire_icon_hq_v1.png".
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:185)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_flow_state.gd:0)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/tower_ascent/tower_ascent_resume_entry.gd:0)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/ui/main_menu_scene.gd:0)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_left.png".
+   at: GDScript::reload (res://scripts/ui/main_menu_ambient.gd:16)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_right.png".
+   at: GDScript::reload (res://scripts/ui/main_menu_ambient.gd:17)
+   GDScript backtrace (most recent call first):
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_lower.png".
+   at: GDScript::reload (res://scripts/ui/main_menu_ambient.gd:18)
+   GDScript backtrace (most recent call first):
+
+godot/assets/ui/loading/hwangyeok_ink_body_l1_v1.png
+Tracked unchanged=True
+Source is LFS pointer=True
+.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.ctex exists=False
+
+godot/assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png
+Tracked unchanged=True
+Source is LFS pointer=True
+.godot/imported/confirm_dialog_panel_imagegen_v1.png-7683d296f30e6f2f52d66bfaf9c33630.ctex exists=False
+
+Focused manual hydration receipt (sources match HEAD LFS OIDs; sidecars and source MD5 match caches):
+[
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+    "source_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+    "source_bytes": 8594,
+    "was_pointer": true,
+    "compatible_cache": "D:\\main\\bosspong\\godot\\.godot\\imported\\triumph_kindle_orb.png-0c48bdc7c92ac53ffc980fe5db4ee6cc.ctex",
+    "cache_sha256": "0c86181273560820aae9a8dd2fb0608e2f63609c70ace1b90bba3a14658c030e"
+  },
+  {
+    "path": "godot/assets/sprites/perks/tower_ember_capacity_perk_icon_traditional_v1.png",
+    "source_sha256": "11844f353fc80cf5245d6aae825e4bd82e6d1a245efea54243633340931f932f",
+    "source_bytes": 2569774,
+    "was_pointer": true,
+    "compatible_cache": "D:\\main\\bosspong\\godot\\.godot\\imported\\tower_ember_capacity_perk_icon_traditional_v1.png-44471b74ddba15d7d10b809ad8cf821a.ctex",
+    "cache_sha256": "a46ce6995ab64ceec3a2917f3794ba27dd07a75e9826c5cfc119ee55ea08cb47"
+  },
+  {
+    "path": "godot/assets/sprites/lingpet/nekuring_cutin_art.png",
+    "source_sha256": "24236c29ba15485bbce8a90acbf77d4b48a7df2f0741525066c838b446188bbf",
+    "source_bytes": 1262729,
+    "was_pointer": false,
+    "compatible_cache": "C:\\codex_gate_trees\\fb24_d_ui_chrome_20260911\\godot\\.godot\\imported\\nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex",
+    "cache_sha256": "e9f56b8051a93fd27a9e48614b408ca649c47767822e865e41059629411f87c3"
+  }
+]
