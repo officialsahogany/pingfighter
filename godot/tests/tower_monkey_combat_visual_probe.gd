@@ -303,8 +303,17 @@ func _finish_first_visible_measure() -> void:
 
 
 func _reference_theme_assets() -> Dictionary:
-	var result := {"tree_source_regions": BASE_TREE_REGIONS, "leaf_source_regions": BASE_LEAF_REGIONS, "game_frame_source_hole": BASE_FRAME_HOLE}
-	for slot: String in BASE_THEME_PATHS: result[slot] = TextureLoader.get_cached_texture(BASE_THEME_PATHS[slot])
+	# The ordinary Stage 2 theme is whatever the catalog declares as default
+	# (ae853ab04 made it the cyber-jungle set, so BASE_THEME_PATHS no longer
+	# describes it). The leg still proves the monkey encounter leaves that
+	# default untouched before and after its own theme.
+	var theme: Dictionary = ThemeAssets.get_theme(ThemeAssets.DEFAULT_THEME)
+	var result := {
+		"tree_source_regions": (theme["tree_source_regions"] as Dictionary).duplicate(),
+		"leaf_source_regions": (theme["leaf_source_regions"] as Array).duplicate(),
+		"game_frame_source_hole": theme["game_frame_source_hole"],
+	}
+	for slot: String in BASE_THEME_PATHS: result[slot] = TextureLoader.get_cached_texture(str(theme[slot + "_path"]))
 	return result
 
 
