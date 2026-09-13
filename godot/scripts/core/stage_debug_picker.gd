@@ -1,7 +1,6 @@
 extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
-const COMBAT_SAVE_OVERLAY_PATH := "res://scripts/tower_ascent/tower_combat_save_overlay.gd"
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const StageBossVariantCatalog := preload(
 	"res://scripts/stages/common/stage_boss_variant_catalog.gd"
@@ -352,7 +351,7 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	_clear_transient_effects(registry)
 	_reset_stage_modules(registry)
 	_prewarm_selected_stage_modules(owner, registry, stage_id)
-	_prepare_combat_checkpoint(owner, registry)
+	_mark_debug_combat_override(registry)
 
 	var commando_weapon_controller: Object = _get_instance(registry, "commando_weapon_controller")
 	if commando_weapon_controller != null and commando_weapon_controller.has_method("prepare_stage_start"):
@@ -380,25 +379,19 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 		update_driver.reset_ball(owner, registry)
 
 
-# 정상 스테이지 전환(match_event_driver 전환 스텝 5)은 체크포인트 스키마 소유자를
-# 인스턴스화하고 저장 오버레이를 부착한다. F5 직접 진입이 이를 건너뛰면 첫 득점
-# 캡처가 stage2_boss_rage_state 같은 미생성 소유자에서 combat_required_owner_missing
-# 으로 실패해 "저장 실패" 모달이 뜬다 — 같은 두 호출을 여기서도 밟는다.
-func _prepare_combat_checkpoint(owner: Object, registry: Object) -> void:
+# F5 직접 진입은 런의 현재 노드와 무관한 전투를 화면에 올린다. 그 전투를 실 슬롯에
+# 체크포인트하면 같은 층은 그래프 보스로 기록되고 다른 층은 combat_encounter 검증
+# 실패로 "저장 실패" 모달이 뜬다(지굴왕 라이브 로그) — 게이트에 디버그 오버라이드를
+# 표시해 자연 전환(begin_entry)까지 저장 대기를 무장하지 않게 한다.
+func _mark_debug_combat_override(registry: Object) -> void:
 	var tower_flow: Object = _get_instance(registry, "tower_ascent_flow_owner")
 	if tower_flow == null:
 		return
 	var checkpoint_gate: Variant = tower_flow.get("combat_checkpoint_gate")
 	if typeof(checkpoint_gate) != TYPE_OBJECT or checkpoint_gate == null:
 		return
-	if checkpoint_gate.has_method("prepare_owners"):
-		checkpoint_gate.prepare_owners(owner, registry)
-	if owner is Node:
-		# 전환 드라이버가 이미 preload 한 스크립트라 캐시 히트; 디버그 경로에서만
-		# 필요하므로 피커 클래스 로드에 오버레이 사슬을 끌어들이지 않는다.
-		var overlay_script: Script = load(COMBAT_SAVE_OVERLAY_PATH)
-		if overlay_script != null:
-			overlay_script.prepare(owner as Node, checkpoint_gate, registry)
+	if checkpoint_gate.has_method("mark_debug_combat_override"):
+		checkpoint_gate.mark_debug_combat_override()
 
 
 func _reset_match_runtime(owner: Object, registry: Object) -> void:

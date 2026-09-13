@@ -168,17 +168,12 @@ class FakeActiveItemHudVisuals:
 
 
 class FakeCheckpointGate:
-	# 강한 참조로 registry 를 잡으면 registry -> tower_flow -> gate -> registry
-	# 순환이 생겨 픽스처가 영영 해제되지 않는다(실물 액터 렌더러 텍스처 누수).
-	var prepare_count := 0
-	var prepared_owner_id := 0
-	var prepared_registry_id := 0
+	# 인자로 받은 owner/registry 를 강한 참조로 보관하지 말 것: registry -> tower_flow
+	# -> gate -> registry 순환이 생겨 픽스처가 영영 해제되지 않는다.
+	var override_count := 0
 
-	func prepare_owners(owner: Object, registry: Object) -> bool:
-		prepare_count += 1
-		prepared_owner_id = owner.get_instance_id()
-		prepared_registry_id = registry.get_instance_id()
-		return true
+	func mark_debug_combat_override() -> void:
+		override_count += 1
 
 
 class FakeTowerFlow:
@@ -302,11 +297,9 @@ func _init() -> void:
 	_expect(registry.ball_physics.configured_weather == "", "ball physics should receive cleared weather")
 	_expect(registry.update_driver.reset_ball_count == 1, "stage debug reset should reset the ball once")
 	_expect(owner.redraw_count == 1, "stage debug reset should queue one redraw")
-	# F5 직접 진입은 전환 스텝 5 를 건너뛴다 — 체크포인트 스키마 소유자를 여기서
-	# 준비하지 않으면 첫 득점 캡처가 combat_required_owner_missing 으로 실패한다.
-	var checkpoint_gate: RefCounted = registry.tower_flow.combat_checkpoint_gate
-	_expect(checkpoint_gate.prepare_count == 1, "stage debug reset should prepare combat checkpoint owners exactly once (F5 skipped transition step 5)")
-	_expect(checkpoint_gate.prepared_owner_id == owner.get_instance_id() and checkpoint_gate.prepared_registry_id == registry.get_instance_id(), "checkpoint owner prepare should receive the live owner and registry")
+	# F5 로 고른 전투는 런의 현재 노드가 아니다 — 실 슬롯 저장에서 분리하도록
+	# 게이트에 디버그 오버라이드를 정확히 한 번 표시해야 한다.
+	_expect(registry.tower_flow.combat_checkpoint_gate.override_count == 1, "stage debug reset should mark the combat checkpoint gate as debug override exactly once")
 
 	var stage1_owner := FakeOwner.new()
 	stage1_owner.selected_character_type = " Commando "

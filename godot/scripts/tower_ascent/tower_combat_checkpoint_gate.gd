@@ -61,6 +61,7 @@ var _owner_cursor: Dictionary = {}
 var _graph_capture_count := 0
 var _capture_restart := false
 var _base_capture: Dictionary = {}
+var _debug_combat_override := false
 
 
 func begin_entry(next_encounter: Dictionary) -> void:
@@ -76,7 +77,20 @@ func begin_entry(next_encounter: Dictionary) -> void:
 	failure_reason = ""
 	_released = false
 	_continue_unsaved = false
+	_debug_combat_override = false
 	_set_wait_state("idle")
+
+
+# F5 디버그 피커가 고른 전투는 런의 현재 노드 encounter 가 아니다. 그대로 캡처하면
+# 같은 층에선 그래프 보스 정체성으로 기록되고 다른 층이면 combat_encounter 검증
+# 실패로 저장 실패 모달이 뜬다 — 자연 전환의 begin_entry 가 해제할 때까지 이 게이트는
+# 대기를 무장하지 않고 실 슬롯에서 분리된다.
+func mark_debug_combat_override() -> void:
+	_debug_combat_override = true
+
+
+func is_debug_combat_override() -> bool:
+	return _debug_combat_override
 
 
 func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
@@ -84,6 +98,12 @@ func accepted_score(flow: Object, owner: Node, registry: Object) -> bool:
 	# Fixture owners cannot accidentally write the player's real slot.
 	if owner == null or not owner.is_inside_tree() or owner.get_tree().current_scene != owner: return false
 	if int(flow.get("_phase")) != 0: return false
+	if _debug_combat_override:
+		failure_reason = "debug_combat_override"
+		# 직전 자연 득점이 내구 해제된 뒤라면 _released 가 남아 filter_result 가 이
+		# 미저장 결과를 0 으로 잡아 서브가 열리지 않는다 — 통과시킨다.
+		_released = false
+		return false
 	# S4 remains the owner of scripted-event COMBAT. Its victory/card completion
 	# protocol is not promoted into S5 by the shared numeric COMBAT phase.
 	if _event_combat_is_excluded(flow):

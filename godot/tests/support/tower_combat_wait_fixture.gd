@@ -11,6 +11,7 @@ const Language := preload("res://scripts/core/language_settings.gd")
 const Events := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
 const AsyncFixture := preload("res://tests/support/tower_ascent_run_save_async_fixture.gd")
 const InputFixture := preload("res://tests/support/tower_combat_save_input_fixture.gd")
+const Picker := preload("res://scripts/core/stage_debug_picker.gd")
 
 class WaitLatch:
 	extends RefCounted
@@ -83,7 +84,7 @@ func run(harness: Object) -> void:
 	h._expect(h._flow.activate_prepared_resume(Callable(h, "_route"), Callable(), Callable()), "wait seal activates production combat resume")
 	gate = h._flow.combat_checkpoint_gate
 	h._expect(gate.finish_restore(h._flow, h._owner, h._registry), "wait seal restores owners and score before new point")
-	ui = Overlay.prepare(h._owner, gate)
+	ui = Overlay.prepare(h._owner, gate, h._registry)
 	_input_seal.prepare(h, self)
 	if capture:
 		h.root.size = Vector2i(760, 750)
@@ -92,6 +93,7 @@ func run(harness: Object) -> void:
 		h._expect(DisplayServer.get_name() != "headless" and RenderingServer.get_rendering_device() != null, "capture is a real Vulkan window")
 	_test_history_paths()
 	await _normal()
+	await _debug_override()
 	await _timeout_retry()
 	await _skip()
 	await _missing_and_stage8()
@@ -101,7 +103,7 @@ func run(harness: Object) -> void:
 	# new physical/input lifecycle proofs and run destructive reset last.
 	gate = h._flow.combat_checkpoint_gate
 	await _input_seal.modal_lifecycle()
-	h._expect(reverse in ["", "timeout", "retry_twice", "skip_success", "missing_owner", "normal_surface", "event", "history", "waiting_input", "failure_lifecycle"], "known wait reverse")
+	h._expect(reverse in ["", "timeout", "retry_twice", "skip_success", "missing_owner", "normal_surface", "event", "history", "waiting_input", "failure_lifecycle", "debug_override"], "known wait reverse")
 	print("S5_WAIT_DONE reverse=%s captures=%s performance_accepted=false" % [reverse, JSON.stringify(captures)])
 	Language.set_test_locale_override("")
 
@@ -124,6 +126,30 @@ func _normal() -> void:
 	if reverse == "normal_surface": gate.call("_set_wait_state", "failed")
 	h._expect(gate.wait_state != "failed" and not ui.title_label.visible, "normal durable path never shows failure surface")
 	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "normal durable score opens serve")
+
+
+func _debug_override() -> void:
+	# F5 디버그 피커가 고른 전투는 런의 현재 노드가 아니다. 피커가 registry 경유로
+	# 실 플로우 게이트에 오버라이드를 표시하면, 직전 자연 득점이 내구 해제된 뒤에도
+	# 새 득점이 대기를 무장하지 않고 코디네이터에 닿지 않으며 서브가 바로 열려야
+	# 한다. 자연 전환의 begin_entry 가 해제하고 그 다음 득점은 다시 체크포인트된다.
+	var entry_encounter: Dictionary = gate.encounter.duplicate(true)
+	if reverse != "debug_override": Picker.new()._mark_debug_combat_override(h._registry)
+	h._expect(gate.is_debug_combat_override(), "picker marks the live flow gate through the registry")
+	var before: int = h._service.get_status().accepted_requests
+	_new_score()
+	h._expect(not gate.is_dirty() and gate.wait_state == "idle" and gate.failure_reason == "debug_combat_override" and not ui.visible, "debug battle score never arms the save wait")
+	h._expect(h._service.get_status().accepted_requests == before, "debug battle sends nothing to the coordinator")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "debug battle score opens serve immediately after a released natural score")
+	gate.begin_entry(entry_encounter)
+	h._expect(not gate.is_debug_combat_override(), "natural transition entry clears the debug override")
+	var latch := hold_new_score()
+	h._expect(gate.is_dirty() and gate.wait_state == "waiting", "natural battle after the debug override checkpoints again")
+	latch.release()
+	h._service.latch = null
+	await _drain()
+	gate.poll_wait()
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "post-override durable score opens serve")
 
 
 func hold_new_score() -> RefCounted:
