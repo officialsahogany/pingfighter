@@ -160,3 +160,53 @@ S2 가 세운 계약이 "정상 종료는 손실 0, 강제 종료만 마지막 �
 ### 9.4 착지 시 주의 (관제탑 메모)
 
 본 트리에서 `.github/workflows/godot-ci.yml`·`docs/godot_module_ownership_ledger.md`·`godot/tools/run_pre_push_checks.ps1` 가 **`MM`(스테이지+미스테이지)** 상태다. 다른 세션이 그 경로들을 스테이징해 두었다. 착지 후 본 인덱스 갱신에서 **그 세 경로는 건드리지 않는다.** 그 세션이 커밋하면 착지분을 되돌릴 수 있으므로 통보 대상이다.
+
+---
+
+## 10. 착지 검증 — `87b58927e` (2026-09-13)
+
+리베이스 tip `338c357a4`(기준 `d6a0edac6` = 착지 시점 본 트리 HEAD, 드리프트 0).
+
+### 10.1 대조
+
+| 축 | 결과 |
+|---|---|
+| 경로 집합 | **17경로.** 후보와 동일 |
+| **blob SHA 대조** | **17/17 동일.** 기준이 HEAD 와 같아 3-way 불필요 |
+| 제외 대상 | `D:/codex_tmp/s10_evidence_*` 유출 0 |
+| 게이트 충돌 해소 | `accepted_score` 에서 **F5 오버라이드가 먼저** `return false`, S10 건너뛰기가 그 뒤에서 `return true`. `debug_skip_order` 역레그가 순서 반전을 RED 로 잡는다 |
+| 형제 씰 접촉 2건 | `stage_debug_picker_pending_checkpoint_smoke`: S10 의 owner 사전 조회에 맞춰 capability 조회만 실 registry 로. `tower_ascent_run_save_store_smoke`: **MF-C 저장 v12** 착지가 갱신하지 않은 전제(8~11 수용·12 거부)를 8~12 수용·7·13 거부로 수정. **MF-C 착지의 축 7 누락을 S10 이 대신 수리했다** |
+
+### 10.2 게이트
+
+| 게이트 | 결과 |
+|---|---|
+| warning scan (`res://` 8경로) | `checked 8/8` · 경고 0 |
+| 헤드리스 로드 | passed · exit 0 |
+| `tower_combat_checkpoint_degrade_smoke` | write 82 / read 11 / supervisor 13 · `failures=[]` |
+| `tower_combat_checkpoint_smoke` (S5) | wait **208** / supervisor 16 · `failures=[]`. 이전에 흔들리던 앵커 단언 포함 통과 |
+| `stage_debug_picker_pending_checkpoint_smoke` (F5) | 15 · `failures=[]` |
+| `tower_ascent_run_save_store_smoke` (S1, v12) | **447** · `failures=0` |
+| `tower_ascent_run_save_async_smoke` (S2)·`resume_entry_smoke` (S4) | ok. **실슬롯 불변 단언 통과 = 이번엔 실플레이가 없었다** |
+| 합계 | `PASS=6 FAIL=0` · `All Godot smoke tests passed.` |
+
+핵심 관측:
+
+```
+S10_QUEUE_NORMAL   expired=false generation=2 launches=2 durable_next=true   ← §3 의 N+1 보존
+S10_QUEUE_REJECTED generation=1 extra_launches=0                             ← 종결은 추가 워커 0
+S10_REJECT         state=rejected launches=1 drain_usec=7                    ← 결정적 거부 재시도 0
+S10_INCOMPLETE_DRAIN elapsed_usec=10                                         ← 불완전 capture 로는 즉시 종료
+```
+
+### 10.3 본 트리 WIP 보존
+
+더티 4파일(CI·pre-push·문서 2) 전부 3-way **CLEAN**. 착지 도중 다른 세션이 21경로를 스테이징했으나 S10 경로와 겹치지 않아 그대로 두었다.
+
+**참고:** CI·pre-push 의 작업본은 다른 세션이 LF 로 바꿔 둔 상태다(`LF will be replaced by CRLF` 경고). 관제탑은 그 내용을 그대로 보존했고 줄끝을 고치지 않았다. `reference_msys_sed_inplace_strips_crlf` 계열이며 그 세션 소유다.
+
+### 10.4 남은 것
+
+- **스테이지 2 체크포인트는 여전히 없다.** 건너뛰기라 막히지 않을 뿐이다. `stage2_boss_rage_state` 의 registry 연결은 스테이지 2 소유자 몫. 통보 대상.
+- **종료 나머지 11초는 미귀속.** 이제 `APPLICATION_QUIT_TIMING` 이 실플레이 로그에 남으므로, 긴 세션 뒤 종료 로그로 잡는다.
+- 실플레이 확인: 스테이지 2 득점이 대기 없이 흐르는지, 종료가 빨라졌는지.
