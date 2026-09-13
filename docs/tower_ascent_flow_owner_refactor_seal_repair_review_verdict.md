@@ -126,3 +126,45 @@ godot/tools/run_pre_push_checks.ps1  +1
 
 - 후보가 보고한 선재 하네스 실패 2건은 S8 범위 밖이다. 착지 시점에 재확인한다.
 - 자동저장 형제 씰 3종(store·async·fanout)은 **실플레이 중이면 여전히 판정 불가**다. 게임이 닫힌 뒤 돌린다.
+
+---
+
+## 9. 리베이스 `081042197` 검수 — 수용 · 착지 `16b4473f7` (2026-09-14)
+
+첫 검수(`d5e2869a3`) 뒤 이틀 동안 본 트리가 211커밋 움직였고, **불씨 배치들이 같은 씰을 같은 모양으로 다시 깼다** — `flow_state.gd` 맨 위에 `FloorCombatLedger`·`FloorEmberCharge` 필드와 함수, 수정된 `_request_run_autosave` 를 더했다. 후보가 그 블록까지 함께 eager 필드 뒤로 옮기고 계수를 **41+2+1 = 44** 로 다시 맞췄다. runtime 은 598→533, map_overlay 는 514→495(상한 500).
+
+### 9.1 관제탑이 합친 것 — 옮긴 함수의 동시 수정 1건
+
+리베이스 뒤에도 6커밋이 더 와서 `map_overlay` 에 충돌 1구역이 났다. S8 은 `_grant_floor_ember_charge` 를 `economy_progress` 로 **옮겼고**, `43c9b5bde`(피드백25 B rev2)는 같은 함수를 제자리에서 **고쳤다**. 차이는 정확히 한 줄이다.
+
+```
+- _transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count))
++ _transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount)
+```
+
+`set_ember_charge_count(count, requested := -1)` 시그니처가 두 번째 인자를 받는다. 옮겨간 사본에 그 인자를 따라 옮기고 `map_overlay` 쪽은 S8 의 삭제를 취했다. 정의 중복 0. **그 함수를 소유한 `fb25_b`(108)·`fb25_e1`(102) 씰이 확인했다.**
+
+### 9.2 커밋 전 검증
+
+손으로 합친 부분이 있어 **커밋 전에** 작업본에 올려 먼저 돌렸다.
+
+| 씰 | 결과 |
+|---|---|
+| `tower_ascent_flow_owner_refactor_smoke` | **194 · `failures=[]`** · runtime 534/550 |
+| 95% 경고 | `S8_RUNTIME_SIZE_WARNING lines=534 usage=97.09%` — **설계대로 즉시 울린다** |
+| `fb25_b_floor_ember_charge_smoke` | 108 · ok |
+| `fb25_e1_floor_ember_charge_fx_smoke` | 102 · ok |
+| S4 재개·S9 경로 공 | ok |
+| 헤드리스 로드 | passed |
+
+### 9.3 착지 대조
+
+11경로, 공유 7건 3-way(문서·CI·pre-push 4건 clean, 생산 `.gd` 3건 중 1건은 §9.1), 나머지 4건 blob 동일. 제외 대상 유출 0. CAS 로 부모 고정.
+
+### 9.4 착지 후 형제 9종
+
+`PASS=8 FAIL=1`. 실패 1건은 **S3 `tower_ascent_run_save_fanout_smoke` 의 rest·campfire 계열 41건**이며 후보가 기준에서 40/41 로 재현한 선재다. 원인은 **`14a8a3542`(피드백25 B)가 `_request_run_autosave` 에 넣은 불씨 게이트**로, S8 은 그 게이트를 그대로 보존했다. **피드백25 B 착지가 S3 씰의 전제를 깨고 지나갔다** — 축 7 누락. 소유자 통보 대상.
+
+### 9.5 본 트리 WIP 보존
+
+CI·pre-push 3-way clean(CI 는 잠겨 있어 `WriteAllText` 로 인플레이스). 문서 2건은 다국어 세션 WIP 와 충돌해 S8 절만 덧붙였다. `godot_port_architecture.md` 는 S8 이 2줄을 바꿨는데 작업본엔 옛 줄이 남는다 — 작업본만의 불일치이며 커밋은 정확하다.
