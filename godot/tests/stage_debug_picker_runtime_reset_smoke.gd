@@ -120,9 +120,25 @@ class FakeClearModule:
 
 class FakeMatchFlowDriver:
 	var reset_game_count := 0
+	var reset_for_continue_count := 0
 
 	func reset_game(_owner: Object, _registry: Object, _reset_drive: Callable, _reset_ball: Callable) -> void:
 		reset_game_count += 1
+
+	func reset_for_continue(_owner: Object, _registry: Object, _reset_drive: Callable, _reset_ball: Callable) -> void:
+		reset_for_continue_count += 1
+
+
+class FakeVariantSkillState:
+	var reset_count := 0
+	var synced_contexts: Array[Dictionary] = []
+
+	func reset() -> void:
+		reset_count += 1
+
+	func sync_variant_for_stage_entry(context: Dictionary) -> bool:
+		synced_contexts.append(context.duplicate(true))
+		return true
 
 
 class FakeBallPhysics:
@@ -193,6 +209,7 @@ class FakeRegistry:
 	var stage1_gaksital_skill_hud := FakeResetModule.new()
 	var stage1_pododaejang_skill_hud := FakeResetModule.new()
 	var stage2_bg := FakeResetModule.new()
+	var stage2_boss_skill := FakeVariantSkillState.new()
 	var stage7_bg := FakeResetModule.new()
 	var stage7_actor := FakeResetModule.new()
 	var stage7_pillar_scene := FakeStage7PillarSceneModule.new()
@@ -232,6 +249,8 @@ class FakeRegistry:
 				return stage1_pododaejang_skill_hud
 			"stage2_pillar_background":
 				return stage2_bg
+			"stage2_boss_skill_state":
+				return stage2_boss_skill
 			"stage7_akamu_pillar_background":
 				return stage7_bg
 			"stage7_akamu_actor_renderer":
@@ -279,7 +298,12 @@ func _init() -> void:
 	_expect(owner.current_stage == 2, "owner current_stage should update")
 	_expect(owner.weather_type == "", "stage debug reset should clear owner weather")
 	_expect(not owner.weather_event_active, "stage debug reset should clear weather event flag")
-	_expect(registry.match_flow.reset_game_count == 1, "stage debug reset should use full match reset")
+	# F5 는 보스만 바꾼다: 무공/퍽·아이템·장비·패들 배율을 지우는 새 매치 리셋
+	# (reset_game) 대신 진행 보존형 match-only 리셋을 써야 한다(사용자 결정 2026-09-14).
+	_expect(registry.match_flow.reset_for_continue_count == 1 and registry.match_flow.reset_game_count == 0, "stage debug reset should use the progression-preserving match-only reset, never the full new-match reset")
+	# 변형 보스 상태는 리셋 뒤 즉시 동기화되어야 인트로 동안 이전 보스가 그려지지 않는다.
+	_expect(registry.stage2_boss_skill.reset_count == 1 and registry.stage2_boss_skill.synced_contexts.size() == 1, "stage debug reset should reset then sync the stage-2 variant skill state exactly once")
+	_expect(registry.stage2_boss_skill.synced_contexts.size() == 1 and int(registry.stage2_boss_skill.synced_contexts[0].get("current_stage", 0)) == 2 and str(registry.stage2_boss_skill.synced_contexts[0].get("stage_boss_variant", "")) == owner.stage_boss_variant, "variant sync should carry the selected stage and boss variant")
 	_expect(registry.audio.stopped.has("dash_delay"), "stage debug reset should stop shared gameplay loops")
 	_expect(registry.audio.stopped.has("commando_radio"), "stage debug reset should stop Commando supply hold radio loop")
 	_expect(registry.audio.stopped.has("stage2_quake"), "stage debug reset should stop stage quake loop")
@@ -358,7 +382,7 @@ func _init() -> void:
 	_expect(picker.handle_input(event, stage7_owner, stage7_registry, Vector2(1280.0, 720.0)), "Enter should apply Stage 7 Akamu")
 	_expect(stage7_owner.current_stage == 7, "Stage 7 Akamu debug route should route to stage 7")
 	_expect(stage7_registry.audio.played_stage == 7, "Stage 7 debug reset should restart Stage 7 BGM (picker route has no prebattle video lifecycle)")
-	_expect(stage7_registry.match_flow.reset_game_count == 1, "Stage 7 debug reset should use full match reset")
+	_expect(stage7_registry.match_flow.reset_for_continue_count == 1 and stage7_registry.match_flow.reset_game_count == 0, "Stage 7 debug reset should use the progression-preserving match-only reset")
 	_expect(stage7_registry.stage7_bg.prewarm_count == 1, "Stage 7 debug reset should prewarm the Akamu pillar background")
 	_expect(stage7_registry.stage7_actor.prewarm_count == 1, "Stage 7 debug reset should prewarm the Akamu actor renderer")
 	_expect(stage7_registry.stage7_pillar_scene.prewarm_count == 1, "Stage 7 debug reset should prewarm the Akamu pillar scene drawer")

@@ -350,6 +350,7 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	_stop_and_restart_stage_audio(registry, stage_id)
 	_clear_transient_effects(registry)
 	_reset_stage_modules(registry)
+	_sync_stage_boss_variant_states(owner, registry)
 	_prewarm_selected_stage_modules(owner, registry, stage_id)
 	_mark_debug_combat_override(registry)
 
@@ -394,8 +395,16 @@ func _mark_debug_combat_override(registry: Object) -> void:
 		checkpoint_gate.mark_debug_combat_override()
 
 
+# F5 는 "보스만 바꾸기" 용도(사용자 결정 2026-09-14): 자연 전환과 같은 매치 전용
+# 리셋(점수·라운드·스테이지 상태·공)만 하고 무공/퍽 레벨·스타포인트·아이템·장비·
+# 신화·패들 배율은 보존한다. reset_game 은 새 매치 시작 리셋이라 전부 지운다.
+# reset_for_continue 는 배터리 영수증·신화 스테이지 진급 알림 같은 "다음 층 진입"
+# 부수효과가 없는 match-only 리셋이라 디버그 전환에 맞는다.
 func _reset_match_runtime(owner: Object, registry: Object) -> void:
 	var match_flow_driver: Object = _get_instance(registry, "battle_scene_match_flow_driver")
+	if match_flow_driver != null and match_flow_driver.has_method("reset_for_continue"):
+		match_flow_driver.reset_for_continue(owner, registry, Callable(), Callable())
+		return
 	if match_flow_driver != null and match_flow_driver.has_method("reset_game"):
 		match_flow_driver.reset_game(owner, registry, Callable(), Callable())
 		return
@@ -421,6 +430,21 @@ func _reset_match_runtime(owner: Object, registry: Object) -> void:
 	# 남은 채 새 스테이지 BGM이 겹칠 수 있다 — fallback 전용으로만 정리
 	# (driver 경로에서는 중복 reset하지 않는다).
 
+
+
+# 스테이지 2/3 변형 보스 스킬 상태는 update() 에서만 owner 의 stage_boss_variant 를
+# 읽어 active_variant 를 고른다. 공 생성 인트로 동안 update 가 돌지 않으므로 리셋
+# 직후 한 번 동기화하지 않으면 이전 변형이 인트로 내내 그려진다(전환 드라이버의
+# _sync_stage_boss_variant_states 와 동일 계약).
+func _sync_stage_boss_variant_states(owner: Object, registry: Object) -> void:
+	var context := {
+		"current_stage": _get_current_stage(owner),
+		"stage_boss_variant": str(_safe_owner_get(owner, "stage_boss_variant", "")),
+	}
+	for key in ["stage2_boss_skill_state", "stage3_boss_skill_state"]:
+		var state: Object = _get_instance(registry, str(key))
+		if state != null and state.has_method("sync_variant_for_stage_entry"):
+			state.sync_variant_for_stage_entry(context)
 
 
 func _stop_and_restart_stage_audio(registry: Object, stage_id: int) -> void:
