@@ -69,6 +69,19 @@
 - `ember_run_hud_projection.gd` / `ember_top_mini_row_renderer.gd`: display-only
   balance and continuous adjacent-to-outward slot mask (player: right-to-left);
   no combat/economy ownership transfer.
+## L1 rev1-d script SceneTree shutdown (2026-09-13, candidate)
+
+- `scripts/core/loading_script_scene_tree.gd` owns the explicit close/finalize
+  boundary for loading-aware `--script` SceneTrees. The monkey smoke adopts it;
+  subclasses overriding `_initialize` or `_finalize` must call `super`.
+- Root Window close and WM_CLOSE_REQUEST retire loading work before quit.
+  `_finalize` repeats the idempotent drain without accessing the deleted root.
+  Pool cancellation and native harvest join remain with their existing owners.
+- `project_resource_loader.gd` uses native Thread started state as join authority
+  even if failure has already cleared request-path metadata.
+- Evidence, fault/reverse controls and remaining incidents:
+  `l1_rev1d_script_shutdown_20260913.md`.
+
 ## L1 rev1-c loading-task retirement (2026-09-13, candidate)
 
 - `loading_prewarm_cursor.gd` owns the task-ID registry, cancellation flag and

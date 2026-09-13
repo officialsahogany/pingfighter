@@ -6371,3 +6371,14 @@ the ApplicationQuitCoordinator autoload exit hook also covers raw SceneTree.quit
 ProjectResourceLoader retains separate ownership of its native harvest Thread
 and explicitly joins it at that boundary. Loading-frame polls remain nonblocking.
 See `l1_rev1c_loading_shutdown_20260913.md` for exit-time and reverse evidence.
+
+L1 rev1-d adds `scripts/core/loading_script_scene_tree.gd` for loading-aware
+`--script` entry points, including the monkey event smoke. It handles the root
+Window close signal, WM_CLOSE_REQUEST and MainLoop `_finalize`; subclasses that
+override initialization/finalization must chain to `super`. Finalization must
+not access the root, which native SceneTree has already deleted. The existing
+cursor/loader owners perform the idempotent pool cancellation and native Thread
+join. Native started state, rather than request-path metadata, determines whether
+the loader must join. The synchronous monkey smoke arms a failure exit before
+facade access so a script error still reaches that finalizer with a nonzero code.
+See `l1_rev1d_script_shutdown_20260913.md` for the process-start-to-exit seal.

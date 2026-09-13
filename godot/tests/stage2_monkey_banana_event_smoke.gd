@@ -1,7 +1,8 @@
-extends SceneTree
+extends "res://scripts/core/loading_script_scene_tree.gd"
 
 const Stage2MonkeyBananaEvent := preload("res://scripts/stages/stage2/stage2_monkey_banana_event.gd")
 const BossAiState := preload("res://scripts/ai/boss_ai_state.gd")
+var _failed := false
 
 
 class FakeAudio:
@@ -18,6 +19,10 @@ class FakeAudio:
 
 
 func _init() -> void:
+	# This smoke is synchronous. Arm failure before any facade access so an
+	# aborted _init cannot leave an empty SceneTree running indefinitely.
+	if OS.get_environment("L1_DISABLE_SCRIPT_INIT_FAIL_CLOSED") != "1":
+		quit(1)
 	var event: Object = Stage2MonkeyBananaEvent.new()
 	event.sync_layout({
 		"view_size": Vector2(1488.0, 918.0),
@@ -25,6 +30,9 @@ func _init() -> void:
 		"game_size": Vector2(760.0, 750.0),
 	})
 	event.prewarm_assets()
+	if OS.get_environment("L1_MONKEY_FACADE_ERROR") == "1":
+		print("L1_EXPECTED_PROPERTY_ERROR")
+		event = RefCounted.new()
 	_expect(event.tree_source_image != null and not event.tree_source_image.is_empty(), "Stage 2 monkey prewarm should load the source tree image during transition loading")
 	_expect(event.tree_source_path_cache.has("left"), "Stage 2 monkey prewarm should cache the left tree path before the first spawn")
 	_expect(event.tree_source_path_cache.has("right"), "Stage 2 monkey prewarm should cache the right tree path before the first spawn")
@@ -111,8 +119,9 @@ func _init() -> void:
 	var boss_result: Dictionary = BossAiState.new().update(1.0 / 60.0, Vector2(300.0, 25.0), 5.0, ai_context)
 	_expect(float(boss_result.get("boss_vel", 0.0)) > 0.0, "boss AI should slide in the monkey-banana slip direction")
 
-	print("stage2_monkey_banana_event_smoke: ok")
-	quit(0)
+	if not _failed:
+		print("stage2_monkey_banana_event_smoke: ok")
+	quit(1 if _failed else 0)
 
 
 func _build_context() -> Dictionary:
@@ -137,6 +146,7 @@ func _build_context() -> Dictionary:
 func _expect(condition: bool, message: String) -> void:
 	if condition:
 		return
+	_failed = true
 	push_error(message)
 	quit(1)
 

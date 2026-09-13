@@ -1569,7 +1569,11 @@ static func _detach_texture_batch_requests() -> void:
 
 
 static func _finish_active_threaded_resource_harvest() -> void:
-	if _threaded_resource_harvest_worker == null or _threaded_resource_harvest_path == "":
+	if _threaded_resource_harvest_worker == null:
+		return
+	# An error may clear path metadata before retiring the native Thread. The
+	# Thread's started state is the join authority, even with an empty path.
+	if not _threaded_resource_harvest_worker.is_started():
 		return
 	var path := _threaded_resource_harvest_path
 	var paths: Array[String] = _threaded_resource_harvest_paths.duplicate()
@@ -1581,7 +1585,7 @@ static func _finish_active_threaded_resource_harvest() -> void:
 	_threaded_resource_harvest_finish_count += 1
 	match kind:
 		HARVEST_KIND_TEXTURE:
-			if harvested is Texture2D:
+			if path != "" and harvested is Texture2D:
 				store_texture(path, harvested)
 			_clear_threaded_texture_prewarm()
 		HARVEST_KIND_TEXTURE_BATCH:
@@ -1591,13 +1595,13 @@ static func _finish_active_threaded_resource_harvest() -> void:
 			for batch_path in paths:
 				_threaded_texture_batch_requests.erase(batch_path)
 		HARVEST_KIND_AUDIO:
-			if harvested is AudioStream:
+			if path != "" and harvested is AudioStream:
 				store_audio_stream(path, harvested)
 			_clear_threaded_audio_prewarm()
 		HARVEST_KIND_AUDIO_BATCH:
 			if boot_audio_jobs.has(path):
 				boot_audio_jobs[path]["terminal_gets"] += 1
-			if harvested is AudioStream:
+			if path != "" and harvested is AudioStream:
 				store_audio_stream(path, harvested)
 			_threaded_audio_batch_requests.erase(path)
 		HARVEST_KIND_BOOT_AUDIO_BATCH:
