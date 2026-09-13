@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _glass_prewarm_rim_index := 0
+
 const PillarShapeHelper := preload("res://scripts/hud/pillar_shape_helper.gd")
 const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_layer_cache.gd")
 
@@ -143,7 +146,17 @@ func prewarm_static_layers_step() -> bool:
 	if _glass_prewarm_index >= GLASS_PREWARM_RADII.size():
 		_glass_prewarm_index = 0
 		return true
-	prewarm_static_layers(float(GLASS_PREWARM_RADII[_glass_prewarm_index]))
+	var radius := float(GLASS_PREWARM_RADII[_glass_prewarm_index])
+	if not LoadingCursor.slicing_enabled():
+		prewarm_static_layers(radius)
+	else:
+		var rim_color: Color = GLASS_PREWARM_RIM_COLORS[_glass_prewarm_rim_index]
+		if not _static_layer_cache.prewarm_build_step(_glass_cache_key(radius, rim_color), _build_glass_ops(radius, rim_color), 3000):
+			return false
+		_glass_prewarm_rim_index += 1
+		if _glass_prewarm_rim_index < GLASS_PREWARM_RIM_COLORS.size():
+			return false
+		_glass_prewarm_rim_index = 0
 	_glass_prewarm_index += 1
 	if _glass_prewarm_index >= GLASS_PREWARM_RADII.size():
 		_glass_prewarm_index = 0

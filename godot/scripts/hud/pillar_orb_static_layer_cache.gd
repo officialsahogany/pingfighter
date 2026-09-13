@@ -25,7 +25,7 @@ extends RefCounted
 
 const MAX_CACHE_ENTRIES := 24
 const BUILD_BUDGET_USEC_PER_FRAME := 700
-const ROWS_PER_BUDGET_CHECK := 8
+const ROWS_PER_BUDGET_CHECK := 1
 const ROW_CURSOR_UNSET := -2147483648
 
 # 프레임당 빌드 예산은 스크립트 단위로 공유한다. 여러 렌더러가 각자 캐시
@@ -67,6 +67,15 @@ func request_build(key: String, ops: Array) -> Texture2D:
 
 
 # 로딩 프리웜 전용 동기 빌드. 큐 앞쪽의 다른 보류 작업도 함께 처리한다.
+func prewarm_build_step(key: String, ops: Array, budget_usec: int = 6000) -> bool:
+	if _texture_cache.get(key, null) is Texture2D:
+		return true
+	if not _pending_jobs.has(key):
+		_enqueue_job(key, ops)
+	_advance_pending_until(Time.get_ticks_usec() + budget_usec)
+	return _texture_cache.get(key, null) is Texture2D
+
+
 func build_now(key: String, ops: Array) -> Texture2D:
 	var cached: Variant = _texture_cache.get(key, null)
 	if cached is Texture2D:
@@ -223,6 +232,8 @@ func _advance_pending_until(deadline_usec: int) -> void:
 			_pending_order.pop_front()
 			continue
 		if not _advance_job(job, deadline_usec):
+			return
+		if Time.get_ticks_usec() >= deadline_usec:
 			return
 		_finalize_job(key, job)
 		_pending_order.pop_front()

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
@@ -26,6 +27,7 @@ var hud_scene_drawer: Object = Stage1PillarHudSceneDrawer.new()
 var _prewarm_step_index := 0
 var _prewarm_character_type := ""
 var _prewarm_finished_for := ""
+var _prewarm_detail := "begin"
 
 
 func prewarm_assets(module_getter: Callable, selected_character_type: String = "smasher") -> void:
@@ -42,16 +44,21 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 		_prewarm_step_index = 0
 	match _prewarm_step_index:
 		0:
+			_prewarm_detail = "shared_hud"
 			if hud_scene_drawer != null and hud_scene_drawer.has_method("prewarm_assets_step"):
-				if not bool(hud_scene_drawer.prewarm_assets_step(module_getter, character_type)):
+				if not bool(hud_scene_drawer.prewarm_assets_step(module_getter, character_type, "dalji", not LoadingCursor.slicing_enabled())):
+					_prewarm_detail += "." + str(hud_scene_drawer.get_prewarm_debug_label())
 					return false
 			elif hud_scene_drawer != null and hud_scene_drawer.has_method("prewarm_assets"):
 				hud_scene_drawer.prewarm_assets(module_getter, character_type)
 		1:
+			_prewarm_detail = "monkey_cards"
 			var renderer: Object = module_getter.call("tower_monkey_skill_hud_renderer")
 			if renderer != null and not renderer.prewarm_assets_step():
+				_prewarm_detail += "." + str(renderer.get_prewarm_debug_label())
 				return false
 		2:
+			_prewarm_detail = "monkey_projectiles"
 			var combat: Object = module_getter.call("tower_monkey_combat_state")
 			if combat != null and not combat.prewarm_assets_step():
 				return false
@@ -61,6 +68,10 @@ func prewarm_assets_step(module_getter: Callable, selected_character_type: Strin
 			return true
 	_prewarm_step_index += 1
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
 
 
 func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary) -> void:

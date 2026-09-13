@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+
 const GLOW_TEXTURE_SIZE := 128
 const BURST_TEXTURE_SIZE := 192
 const SPARKLE_TEXTURE_SIZE := 128
@@ -8,6 +10,11 @@ const BURST_RAY_COUNT := 18
 static var _glow_texture: ImageTexture = null
 static var _burst_texture: ImageTexture = null
 static var _sparkle_texture: ImageTexture = null
+
+
+static var _raster_data := PackedByteArray()
+static var _raster_row := 0
+static var _raster_kind := ""
 
 
 static func prewarm() -> void:
@@ -19,19 +26,52 @@ static func reset_for_test() -> void:
 	_glow_texture = null
 	_burst_texture = null
 	_sparkle_texture = null
+	_raster_kind = ""
+	_raster_row = 0
+	_raster_data = PackedByteArray()
 
 
 static func prewarm_step() -> bool:
 	if _glow_texture == null:
-		get_glow_texture()
-		return false
+		return _prewarm_raster_step("glow", GLOW_TEXTURE_SIZE)
 	if _burst_texture == null:
-		get_burst_texture()
-		return false
+		return _prewarm_raster_step("burst", BURST_TEXTURE_SIZE)
 	if _sparkle_texture == null:
-		get_sparkle_texture()
-		return false
+		return _prewarm_raster_step("sparkle", SPARKLE_TEXTURE_SIZE)
 	return true
+
+
+static func _prewarm_raster_step(kind: String, size: int) -> bool:
+	if _raster_kind != kind:
+		_raster_kind = kind
+		_raster_row = 0
+		_raster_data = PackedByteArray()
+		_raster_data.resize(size * size * 4)
+	var deadline := LoadingCursor.deadline_usec()
+	while _raster_row < size and LoadingCursor.has_time(deadline):
+		match kind:
+			"glow": _fill_glow_rows(_raster_data, _raster_row, _raster_row + 1)
+			"burst": _fill_burst_rows(_raster_data, _raster_row, _raster_row + 1)
+			"sparkle": _fill_sparkle_rows(_raster_data, _raster_row, _raster_row + 1)
+		_raster_row += 1
+	if _raster_row < size:
+		return false
+	# Upload is its own cursor call; it cannot extend the final raster slice.
+	if LoadingCursor.slicing_enabled() and _raster_row == size:
+		_raster_row += 1
+		return false
+	var texture := _create_texture(size, size, _raster_data)
+	match kind:
+		"glow": _glow_texture = texture
+		"burst": _burst_texture = texture
+		"sparkle": _sparkle_texture = texture
+	_raster_data = PackedByteArray()
+	_raster_kind = ""
+	return _glow_texture != null and _burst_texture != null and _sparkle_texture != null
+
+
+static func get_prewarm_debug_label() -> String:
+	return "%s.row_or_upload_%d" % [_raster_kind, _raster_row]
 
 
 static func get_glow_texture() -> ImageTexture:
@@ -89,10 +129,15 @@ static func _draw_centered_texture(
 static func _build_glow_texture() -> ImageTexture:
 	var data := PackedByteArray()
 	data.resize(GLOW_TEXTURE_SIZE * GLOW_TEXTURE_SIZE * 4)
+	_fill_glow_rows(data, 0, GLOW_TEXTURE_SIZE)
+	return _create_texture(GLOW_TEXTURE_SIZE, GLOW_TEXTURE_SIZE, data)
+
+
+static func _fill_glow_rows(data: PackedByteArray, start_row: int, end_row: int) -> void:
 	var center_coord: float = (float(GLOW_TEXTURE_SIZE) - 1.0) * 0.5
 	var max_dist: float = max(1.0, center_coord)
-	var offset := 0
-	for y in range(GLOW_TEXTURE_SIZE):
+	var offset := start_row * GLOW_TEXTURE_SIZE * 4
+	for y in range(start_row, end_row):
 		var dy: float = float(y) - center_coord
 		for x in range(GLOW_TEXTURE_SIZE):
 			var dx: float = float(x) - center_coord
@@ -102,17 +147,21 @@ static func _build_glow_texture() -> ImageTexture:
 			var halo: float = pow(max(0.0, 1.0 - t), 0.95) * 0.14
 			_write_pixel(data, offset, 255, 255, 255, _alpha_to_byte(clamp(core + bloom + halo, 0.0, 1.0)))
 			offset += 4
-	return _create_texture(GLOW_TEXTURE_SIZE, GLOW_TEXTURE_SIZE, data)
 
 
 static func _build_burst_texture() -> ImageTexture:
 	var data := PackedByteArray()
 	data.resize(BURST_TEXTURE_SIZE * BURST_TEXTURE_SIZE * 4)
+	_fill_burst_rows(data, 0, BURST_TEXTURE_SIZE)
+	return _create_texture(BURST_TEXTURE_SIZE, BURST_TEXTURE_SIZE, data)
+
+
+static func _fill_burst_rows(data: PackedByteArray, start_row: int, end_row: int) -> void:
 	var center_coord: float = (float(BURST_TEXTURE_SIZE) - 1.0) * 0.5
 	var max_dist: float = max(1.0, center_coord)
 	var ray_spacing := TAU / float(BURST_RAY_COUNT)
-	var offset := 0
-	for y in range(BURST_TEXTURE_SIZE):
+	var offset := start_row * BURST_TEXTURE_SIZE * 4
+	for y in range(start_row, end_row):
 		var dy: float = float(y) - center_coord
 		for x in range(BURST_TEXTURE_SIZE):
 			var dx: float = float(x) - center_coord
@@ -136,16 +185,20 @@ static func _build_burst_texture() -> ImageTexture:
 			var haze: float = pow(max(0.0, 1.0 - dist_ratio), 2.8) * 0.20
 			_write_pixel(data, offset, 255, 255, 255, _alpha_to_byte(clamp(ray_shape + core + haze, 0.0, 1.0)))
 			offset += 4
-	return _create_texture(BURST_TEXTURE_SIZE, BURST_TEXTURE_SIZE, data)
 
 
 static func _build_sparkle_texture() -> ImageTexture:
 	var data := PackedByteArray()
 	data.resize(SPARKLE_TEXTURE_SIZE * SPARKLE_TEXTURE_SIZE * 4)
+	_fill_sparkle_rows(data, 0, SPARKLE_TEXTURE_SIZE)
+	return _create_texture(SPARKLE_TEXTURE_SIZE, SPARKLE_TEXTURE_SIZE, data)
+
+
+static func _fill_sparkle_rows(data: PackedByteArray, start_row: int, end_row: int) -> void:
 	var center_coord: float = (float(SPARKLE_TEXTURE_SIZE) - 1.0) * 0.5
 	var max_dist: float = max(1.0, center_coord)
-	var offset := 0
-	for y in range(SPARKLE_TEXTURE_SIZE):
+	var offset := start_row * SPARKLE_TEXTURE_SIZE * 4
+	for y in range(start_row, end_row):
 		var dy: float = (float(y) - center_coord) / max_dist
 		for x in range(SPARKLE_TEXTURE_SIZE):
 			var dx: float = (float(x) - center_coord) / max_dist
@@ -162,7 +215,6 @@ static func _build_sparkle_texture() -> ImageTexture:
 			var alpha: float = clamp(max(max(horizontal, vertical), max(diag_a, diag_b)) + center, 0.0, 1.0)
 			_write_pixel(data, offset, 255, 255, 255, _alpha_to_byte(alpha))
 			offset += 4
-	return _create_texture(SPARKLE_TEXTURE_SIZE, SPARKLE_TEXTURE_SIZE, data)
 
 
 static func _line_alpha(distance_to_line: float, distance_along_line: float, width: float, length: float) -> float:

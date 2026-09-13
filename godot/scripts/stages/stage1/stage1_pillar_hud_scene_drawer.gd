@@ -9,6 +9,7 @@ const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catal
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const Fb24Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 const BossCardSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const BossCardTray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
@@ -57,12 +58,15 @@ var _prewarm_step_index := 0
 var _prewarm_character_type := ""
 var _prewarm_stage1_boss_variant := ""
 var _prewarm_finished_for := ""
+var _prewarm_detail := "begin"
 var _missing_boss_skill_hud_warning_keys: Dictionary = {}
 var _plaza_gold_store: Object = PlazaSaveStore.new()
 var _plaza_gold_cache_loaded := false
 var _plaza_gold_cache_stage := -1
 var _plaza_gold_cache_save_path := ""
 var _plaza_gold_cache_value := 0
+var _plaza_prewarm_cursor := LoadingCursor.new()
+var _plaza_prewarm_store: RefCounted
 # _draw_stage1_pillar_ui가 매 프레임 렌더러에 넘기는 ~40키 컨텍스트 재사용 버퍼.
 # 키 집합은 고정이고 매 프레임 전 키를 다시 쓴다. 렌더러 체인
 # (stage1_pillar_ui_renderer / stage1_pillar_ui_layout /
@@ -93,11 +97,12 @@ func prewarm_assets(
 func prewarm_assets_step(
 	module_getter: Callable,
 	selected_character_type: String = "smasher",
-	stage1_boss_variant: String = "dalji"
+	stage1_boss_variant: String = "dalji",
+	include_boss_assets: bool = true
 ) -> bool:
 	var character_type: String = character_runtime.normalize(selected_character_type)
 	var normalized_stage1_boss_variant: String = _normalize_stage1_boss_variant(stage1_boss_variant)
-	var prewarm_key := "%s:%s" % [character_type, normalized_stage1_boss_variant]
+	var prewarm_key := "%s:%s:%s" % [character_type, normalized_stage1_boss_variant, include_boss_assets]
 	if _prewarm_finished_for == prewarm_key:
 		return true
 	if _prewarm_character_type != character_type or _prewarm_stage1_boss_variant != normalized_stage1_boss_variant:
@@ -108,19 +113,27 @@ func prewarm_assets_step(
 	var character_keys: Array = _get_character_prewarm_keys(character_type)
 	var base_count := BASE_PREWARM_MODULE_KEYS.size()
 	if _prewarm_step_index < base_count:
+		_prewarm_detail = "module." + str(BASE_PREWARM_MODULE_KEYS[_prewarm_step_index])
 		_get_module(module_getter, str(BASE_PREWARM_MODULE_KEYS[_prewarm_step_index]))
 		_prewarm_step_index += 1
 		return false
 
 	var character_step := _prewarm_step_index - base_count
 	if character_step < character_keys.size():
+		_prewarm_detail = "module." + str(character_keys[character_step])
 		_get_module(module_getter, str(character_keys[character_step]))
 		_prewarm_step_index += 1
 		return false
 
 	var special_step := character_step - character_keys.size()
+	_prewarm_detail = "special_%d" % special_step
 	match special_step:
 		0:
+			# Later stages borrow common player/orb chrome. Their own stage HUD
+			# owns boss cards; preparing Dalji cards here was an unrelated cold load.
+			if not include_boss_assets:
+				_prewarm_step_index += 1
+				return false
 			if normalized_stage1_boss_variant == "podo":
 				var sanjeok_hud: Object = _get_module(module_getter, "tower_sanjeok_skill_hud_renderer")
 				if sanjeok_hud != null and not sanjeok_hud.prewarm_assets_step():
@@ -164,7 +177,11 @@ func prewarm_assets_step(
 				if not bool(pillar_orb_drawer.prewarm_static_layers_step()):
 					return false
 		6:
-			_refresh_plaza_gold_cache_from_module_getter(module_getter)
+			if not include_boss_assets:
+				if not _prewarm_plaza_gold_read_step():
+					return false
+			else:
+				_refresh_plaza_gold_cache_from_module_getter(module_getter)
 		_:
 			_prewarm_finished_for = prewarm_key
 			_prewarm_step_index = 0
@@ -174,10 +191,16 @@ func prewarm_assets_step(
 
 
 func reset_prewarm_cache() -> void:
+	_plaza_prewarm_cursor = LoadingCursor.new()
+	_plaza_prewarm_store = null
 	_prewarm_step_index = 0
 	_prewarm_character_type = ""
 	_prewarm_stage1_boss_variant = ""
 	_prewarm_finished_for = ""
+
+
+func get_prewarm_debug_label() -> String:
+	return "%s.step_%d" % [_prewarm_detail, _prewarm_step_index]
 
 
 func sync_plaza_gold_cache(context: Dictionary, registry: Object, allow_load: bool = true) -> void:
@@ -900,6 +923,21 @@ func _refresh_plaza_gold_cache_from_module_getter(_module_getter: Callable) -> v
 	if _plaza_gold_store != null:
 		plaza_save_path = str(_plaza_gold_store.save_path)
 	_reload_plaza_gold_cache(plaza_save_path, _plaza_gold_cache_stage)
+
+
+func _prewarm_plaza_gold_read_step() -> bool:
+	# Stage 2 owns a separate common-HUD drawer. Its first disk read must not
+	# block the loading frame, and borrowing the previous stage's gold could be
+	# stale after a reward. Load a detached store, then publish the same summary.
+	if _plaza_prewarm_store == null:
+		_plaza_prewarm_store = PlazaSaveStore.new()
+		_plaza_prewarm_store.set_save_path(str(_plaza_gold_store.save_path))
+	if not _plaza_prewarm_cursor.read_step("plaza_gold", _plaza_prewarm_store, Callable(_plaza_prewarm_store, "load")):
+		return false
+	var summary: Dictionary = _plaza_prewarm_store.get_summary()
+	_plaza_gold_store = _plaza_prewarm_store
+	_apply_plaza_gold_cache_summary(summary, _plaza_gold_cache_stage)
+	return true
 
 
 # 테스트 전용: 프리웜 골드 캐시가 읽는 광장 세이브 경로를 임시 파일로

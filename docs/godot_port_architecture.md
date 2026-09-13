@@ -6284,3 +6284,18 @@ writer, abrupt writer termination/fresh resume, seven original reverse variants,
 plus normal/rejected shutdown-queue counterproofs) and the
 existing S5/S2 suites. Evidence and production assumptions are recorded in
 `docs/tower_run_autosave_s10_checkpoint_degrade_codex_report.md`.
+## L1 rev1-b Stage 2 loading cursor ownership
+
+The four Stage 2 prewarm steps retain their production owners. Texture metadata
+admission is read-only worker work in `loading_prewarm_cursor.gd`; native texture
+requests and terminal collection remain in `project_resource_loader.gd` under
+GRT-005. Null fallback is retained once and never retries synchronously from draw.
+Tree path and shared raster caches advance small units during loading. Parent and
+child labels remain in the boot resource prewarm controller. Stage 2 borrows only
+the common Stage 1 HUD assets; it does not prepare unused Dalji boss cards.
+Cached advances share a 2 ms batch and stop when the leaf position stops changing.
+The common HUD drawer loads Stage 2's fresh gold summary in a retained detached
+PlazaSaveStore worker and publishes it after collection. The scene never reads
+that store while the task is alive. See the ownership ledger,
+`l1_rev1b_stage2_prewarm_20260913.md` for measurements, and
+`l1_shutdown_incidents_20260913.md` for the separate shutdown scope.

@@ -6,6 +6,7 @@ const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics
 
 const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
+const Stage2LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
 const EntryPlan := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 const PillarHudLiveCachePrewarm := preload("res://scripts/hud/pillar_hud_live_cache_prewarm.gd")
@@ -1178,20 +1179,50 @@ func _run_stage1_runtime_prewarm_step(owner: Object, module_getter: Callable, st
 
 
 func _run_stage2_runtime_prewarm_step(owner: Object, module_getter: Callable, stage_step: int) -> bool:
-	match stage_step:
-		0:
-			return prewarm_stage2_pillar_background_step(module_getter)
-		1:
-			var pillar_scene_drawer: Object = _get_module(module_getter, "stage2_pillar_scene_drawer")
-			return _prewarm_pillar_scene_assets_step(pillar_scene_drawer, module_getter, _get_selected_character_type(owner))
-		2:
-			return prewarm_stage2_playfield_resources_step(module_getter)
-		3:
-			var skill_hud: Object = _get_module(module_getter, "stage2_boss_skill_hud_renderer")
-			return _prewarm_module_assets_step(skill_hud)
-		4:
-			var monkey_event: Object = _get_module(module_getter, "stage2_monkey_banana_event")
-			return _prewarm_module_assets_step(monkey_event)
+	if stage_step >= 1 and stage_step <= 4:
+		var batch_deadline := Time.get_ticks_usec() + 2000
+		var keys := ["stage2_pillar_scene_drawer", "stage2_actor_renderer", "stage2_boss_skill_hud_renderer", "stage2_monkey_banana_event"]
+		var logger: Object = _get_module(module_getter, "battle_perf_logger")
+		var prefix := "process.frame.stage_runtime_prewarm.step.%d.%s" % [STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT + stage_step, STAGE2_RUNTIME_PREWARM_LABELS[stage_step]]
+		if Stage2LoadingCursor.slicing_enabled():
+			var script_started := _perf_begin(logger)
+			var script_ready := _require_threaded_module_script_ready(module_getter, keys[stage_step - 1])
+			stage_runtime_prewarm_detail_label = "script.request_poll"
+			_perf_end(logger, prefix + ".script.request_poll", script_started)
+			if not script_ready:
+				return false
+		var resolve_started := _perf_begin(logger)
+		var module: Object = _get_module(module_getter, keys[stage_step - 1])
+		_perf_end(logger, prefix + ".resolve", resolve_started)
+		var previous_detail := ""
+		# Drain cheap cursor advances inside one loading frame. A stable leaf
+		# label means the worker/cursor is waiting; never spin on that request.
+		# A 2 ms batch plus one small raster/upload atom leaves room below 8 ms.
+		for _call_index in range(SUBSTEP_MAX_CALLS_PER_BATCH):
+			var started := _perf_begin(logger)
+			var done := true
+			if stage_step == 1:
+				done = _prewarm_pillar_scene_assets_step(module, module_getter, _get_selected_character_type(owner))
+			elif stage_step == 2:
+				done = prewarm_stage2_playfield_resources_step(module_getter)
+			else:
+				done = _prewarm_module_assets_step(module)
+			stage_runtime_prewarm_detail_label = "assets"
+			if module != null and module.has_method("get_prewarm_debug_label"):
+				stage_runtime_prewarm_detail_label = str(module.get_prewarm_debug_label())
+			_perf_end(logger, prefix + "." + stage_runtime_prewarm_detail_label, started)
+			if done:
+				return true
+			# Unknown owners/fixtures expose no progress token: one call is the
+			# only safe contract. Known Stage 2 cursors expose their leaf position.
+			if module == null or not module.has_method("get_prewarm_debug_label"):
+				return false
+			if not Stage2LoadingCursor.slicing_enabled() or Time.get_ticks_usec() >= batch_deadline or stage_runtime_prewarm_detail_label == previous_detail:
+				return false
+			previous_detail = stage_runtime_prewarm_detail_label
+		return false
+	if stage_step == 0:
+		return prewarm_stage2_pillar_background_step(module_getter)
 	return true
 
 

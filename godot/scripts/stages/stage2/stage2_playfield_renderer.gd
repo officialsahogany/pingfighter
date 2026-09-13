@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
+
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -245,6 +248,30 @@ func _prewarm_assets_step_with_phase_trace() -> bool:
 		prewarm_done = true
 		prewarm_step_index = 0
 		return true
+	if prewarm_step_index < 4:
+		var paths := [CENTER_SOURCE_PATH, CENTER_FALLBACK_PATH, BUSH_ATLAS_PATH, VINE_ATLAS_PATH]
+		var path: String = paths[prewarm_step_index]
+		if not _loading_cursor.texture_step(path):
+			return false
+		var texture := _loading_cursor.texture(path)
+		match prewarm_step_index:
+			0:
+				center_source_texture = texture
+				center_source_load_attempted = true
+			1:
+				center_fallback_texture = texture
+				center_fallback_load_attempted = true
+			2:
+				bush_texture = texture
+				bush_load_attempted = true
+				bush_source_regions = BUSH_SOURCE_REGION_DATA.duplicate() if texture != null else []
+				if texture != null and ENABLE_STATIC_BUSH_CLUSTER_CACHE:
+					bush_source_image = texture.get_image()
+					bush_source_image.convert(Image.FORMAT_RGBA8)
+			3:
+				vine_texture = texture
+				vine_load_attempted = true
+				vine_source_regions = VINE_SOURCE_REGION_DATA.duplicate() if texture != null else []
 	match prewarm_step_index:
 		0:
 			_load_center_source_texture()
@@ -271,6 +298,10 @@ func _prewarm_assets_step_with_phase_trace() -> bool:
 			prewarm_step_index = 0
 			return true
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return "step_%d.%s" % [prewarm_step_index, _loading_cursor.detail]
 
 
 func get_layout_snapshot(_width: float = 760.0, _height: float = 750.0) -> Dictionary:

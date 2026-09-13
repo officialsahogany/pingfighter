@@ -1,5 +1,8 @@
 extends "res://scripts/stages/stage1/stage1_pododaejang_boss_skill_hud_renderer.gd"
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
+
 # Shared tray presentation only; the encounter supplies its own two skills.
 const CARD_PATHS := {
 	"monkey_banana_slice": "res://assets/sprites/lingpet/monkeyring_banana_slice_skillcard_imagegen_v1.png",
@@ -13,10 +16,9 @@ func prewarm_assets_step() -> bool:
 		return false
 	for id: String in CARD_PATHS:
 		if not _monkey_cards.has(id):
-			var result := ProjectResourceLoader.prewarm_texture_threaded_step(CARD_PATHS[id])
-			if not bool(result.get("done", true)):
+			if not _loading_cursor.texture_step(CARD_PATHS[id]):
 				return false
-			_monkey_cards[id] = result.get("texture")
+			_monkey_cards[id] = _loading_cursor.texture(CARD_PATHS[id])
 			return false
 	return true
 
@@ -26,6 +28,10 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	card_context["stage1_pododaejang_boss_skill_hud_active"] = bool(context.get("monkey_boss_skill_hud_active", false))
 	card_context["stage1_pododaejang_boss_skill_hud_skills"] = context.get("monkey_boss_skill_hud_skills", [])
 	return super.build_card_layout(card_context)
+
+
+func get_prewarm_debug_label() -> String:
+	return _loading_cursor.detail
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:

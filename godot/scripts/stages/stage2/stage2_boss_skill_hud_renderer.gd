@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
+
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const CHROME_FIELDS := ["renderer","rect","scale","font","language","marker_texture","marker_visible","marker_intensity","ready","active","locked","skillcard","label"]
 
@@ -44,13 +47,20 @@ func prewarm_assets_step() -> bool:
 		_prewarm_done = true
 		_prewarm_step_index = 0
 		return true
-	_get_skillcard_texture(str(SKILLCARD_PREWARM_IDS[_prewarm_step_index]))
+	var path := _get_skillcard_texture_path(str(SKILLCARD_PREWARM_IDS[_prewarm_step_index]))
+	if not _loading_cursor.texture_step(path):
+		return false
+	_skillcard_textures[path] = _loading_cursor.texture(path)
 	_prewarm_step_index += 1
 	if _prewarm_step_index >= SKILLCARD_PREWARM_IDS.size():
 		_prewarm_done = true
 		_prewarm_step_index = 0
 		return true
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return "card_%d.%s" % [_prewarm_step_index, _loading_cursor.detail]
 
 
 func get_debug_card_metrics(pillar_width: float) -> Dictionary:

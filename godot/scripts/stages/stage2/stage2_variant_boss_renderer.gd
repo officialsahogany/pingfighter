@@ -2,6 +2,8 @@ extends RefCounted
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const Stage2ArachneWebFxHost := preload("res://scripts/stages/stage2/stage2_arachne_web_fx_host.gd")
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
 
 const ARACHNE_LEG_TEMPLATES := [
 	[0.09, -0.035, 0.30, -0.19, 0.35, 0.13],
@@ -42,8 +44,15 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if not _loading_cursor.texture_step(Stage2ArachneWebFxHost.WEB_TEXTURE_PATH):
+		return false
+	Stage2ArachneWebFxHost.prewarm_assets(true, _loading_cursor.texture(Stage2ArachneWebFxHost.WEB_TEXTURE_PATH))
 	prewarm_assets()
 	return true
+
+
+func get_prewarm_debug_label() -> String:
+	return "web." + _loading_cursor.detail
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:

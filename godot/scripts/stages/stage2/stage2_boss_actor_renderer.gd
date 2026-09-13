@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleBossSpritePaths := preload("res://scripts/resources/battle_boss_sprite_paths.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
@@ -83,6 +86,13 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_done:
 		return true
+	if _prewarm_step_index < 8:
+		var paths := [SPEED_DEFENSE_TEXTURE_PATH, WALK_LEFT_TEXTURE_PATH, WALK_RIGHT_TEXTURE_PATH, ATTACK_TEXTURE_PATH, QUAKE_STOMP_TEXTURE_PATH, IDLE_TEXTURE_PATH, VICTORY_TEXTURE_PATH, DEFEAT_TEXTURE_PATH]
+		var properties := ["speed_defense_texture", "walk_left_texture", "walk_right_texture", "attack_texture", "quake_stomp_texture", "idle_texture", "victory_texture", "defeat_texture"]
+		var path: String = paths[_prewarm_step_index]
+		if not _loading_cursor.texture_step(path):
+			return false
+		set(properties[_prewarm_step_index], _loading_cursor.texture(path))
 	match _prewarm_step_index:
 		0:
 			_get_speed_defense_texture()
@@ -110,6 +120,10 @@ func prewarm_assets_step() -> bool:
 		_prewarm_step_index = 0
 		return true
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return "step_%d.%s" % [_prewarm_step_index, _loading_cursor.detail]
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -239,6 +253,8 @@ func _draw_speed_defense_fallback_shield(canvas: CanvasItem, center: Vector2, dr
 
 
 func _get_speed_defense_texture() -> Texture2D:
+	if _loading_cursor.has_result(SPEED_DEFENSE_TEXTURE_PATH):
+		return _loading_cursor.texture(SPEED_DEFENSE_TEXTURE_PATH)
 	if speed_defense_texture != null:
 		return speed_defense_texture
 	speed_defense_texture = ProjectResourceLoader.load_texture(
@@ -280,6 +296,8 @@ func _get_walk_frame_index(facing: float) -> int:
 
 
 func _get_walk_left_texture() -> Texture2D:
+	if _loading_cursor.has_result(WALK_LEFT_TEXTURE_PATH):
+		return _loading_cursor.texture(WALK_LEFT_TEXTURE_PATH)
 	if walk_left_texture != null:
 		return walk_left_texture
 	walk_left_texture = ProjectResourceLoader.load_texture(
@@ -291,6 +309,8 @@ func _get_walk_left_texture() -> Texture2D:
 
 
 func _get_walk_right_texture() -> Texture2D:
+	if _loading_cursor.has_result(WALK_RIGHT_TEXTURE_PATH):
+		return _loading_cursor.texture(WALK_RIGHT_TEXTURE_PATH)
 	if walk_right_texture != null:
 		return walk_right_texture
 	walk_right_texture = ProjectResourceLoader.load_texture(
@@ -324,6 +344,8 @@ func _draw_attack_sheet(canvas: CanvasItem, center: Vector2, context: Dictionary
 
 
 func _get_attack_texture() -> Texture2D:
+	if _loading_cursor.has_result(ATTACK_TEXTURE_PATH):
+		return _loading_cursor.texture(ATTACK_TEXTURE_PATH)
 	if attack_texture != null:
 		return attack_texture
 	attack_texture = ProjectResourceLoader.load_texture(
@@ -364,6 +386,8 @@ func _get_quake_stomp_frame_index(context: Dictionary) -> int:
 
 
 func _get_quake_stomp_texture() -> Texture2D:
+	if _loading_cursor.has_result(QUAKE_STOMP_TEXTURE_PATH):
+		return _loading_cursor.texture(QUAKE_STOMP_TEXTURE_PATH)
 	if quake_stomp_texture != null:
 		return quake_stomp_texture
 	quake_stomp_texture = ProjectResourceLoader.load_texture(
@@ -403,6 +427,8 @@ func _get_idle_frame_index() -> int:
 
 
 func _get_idle_texture() -> Texture2D:
+	if _loading_cursor.has_result(IDLE_TEXTURE_PATH):
+		return _loading_cursor.texture(IDLE_TEXTURE_PATH)
 	if idle_texture != null:
 		return idle_texture
 	idle_texture = ProjectResourceLoader.load_texture(
@@ -443,6 +469,8 @@ func _get_victory_frame_index(context: Dictionary) -> int:
 
 
 func _get_victory_texture() -> Texture2D:
+	if _loading_cursor.has_result(VICTORY_TEXTURE_PATH):
+		return _loading_cursor.texture(VICTORY_TEXTURE_PATH)
 	if victory_texture != null:
 		return victory_texture
 	victory_texture = ProjectResourceLoader.load_texture(
@@ -483,6 +511,8 @@ func _get_defeat_frame_index(context: Dictionary) -> int:
 
 
 func _get_defeat_texture() -> Texture2D:
+	if _loading_cursor.has_result(DEFEAT_TEXTURE_PATH):
+		return _loading_cursor.texture(DEFEAT_TEXTURE_PATH)
 	if defeat_texture != null:
 		return defeat_texture
 	defeat_texture = ProjectResourceLoader.load_texture(

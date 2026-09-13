@@ -74,10 +74,10 @@ var _last_clip_min_px := Vector2.ZERO
 var _last_clip_max_px := Vector2.ZERO
 
 
-static func prewarm_assets() -> void:
+static func prewarm_assets(texture_prepared: bool = false, prepared_texture: Texture2D = null) -> void:
 	if _prewarmed:
 		return
-	_web_texture = ProjectResourceLoader.load_imported_texture(
+	_web_texture = prepared_texture if texture_prepared else ProjectResourceLoader.load_imported_texture(
 		WEB_TEXTURE_PATH,
 		"Arachne web v2 texture missing",
 		"Arachne web v2 texture load failed"

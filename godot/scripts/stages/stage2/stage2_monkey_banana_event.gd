@@ -1,5 +1,12 @@
 extends RefCounted
 
+const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
+var _loading_cursor := LoadingCursor.new()
+var _tree_scan_segment := 0
+var _tree_scan_points: Array = []
+var _tree_scan_previous_x := -1.0
+var _prewarm_detail := "begin"
+
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage2MonkeyBananaPayloadFactory := preload("res://scripts/stages/stage2/stage2_monkey_banana_payload_factory.gd")
@@ -158,6 +165,8 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	if LoadingCursor.slicing_enabled():
+		return _prewarm_sliced_step()
 	if _prewarm_done:
 		return true
 	match _prewarm_step_index:
@@ -190,10 +199,115 @@ func sync_layout(context: Dictionary) -> void:
 	render_scale = max(0.01, game_size.x / WIDTH)
 
 
+func _prewarm_sliced_step() -> bool:
+	if _prewarm_done:
+		return true
+	_prewarm_detail = "phase_%d" % _prewarm_step_index
+	match _prewarm_step_index:
+		0, 1, 2:
+			if not _texture_cursor_step(_prewarm_step_index):
+				return false
+		3:
+			_prewarm_detail = "flare." + ImpactFlareTextureCache.get_prewarm_debug_label()
+			if not ImpactFlareTextureCache.prewarm_step():
+				return false
+		4:
+			if not _loading_cursor.texture_step(TREE_TEXTURE_PATH):
+				_prewarm_detail = _loading_cursor.detail
+				return false
+		5:
+			_prewarm_detail = "tree.image_readback"
+			var texture := _loading_cursor.texture(TREE_TEXTURE_PATH)
+			tree_source_image_load_attempted = true
+			tree_source_image = texture.get_image() if texture != null else null
+		6:
+			_prewarm_detail = "tree.image_decompress"
+			if tree_source_image != null and tree_source_image.is_compressed():
+				tree_source_image.decompress()
+		7, 8:
+			var side := "left" if _prewarm_step_index == 7 else "right"
+			_prewarm_detail = "tree.%s.segment_%d" % [side, _tree_scan_segment]
+			if not _tree_path_cursor_step(side, _get_tree_source_rect(side)):
+				return false
+		_:
+			_prewarm_done = true
+			return true
+	_prewarm_step_index += 1
+	return false
+
+
+func _texture_cursor_step(index: int) -> bool:
+	var paths := [MONKEY_CLIMB_SHEET_PATH, MONKEY_THROW_SHEET_PATH, BANANA_TEXTURE_PATH]
+	var path: String = paths[index]
+	var done := _loading_cursor.texture_step(path)
+	_prewarm_detail = _loading_cursor.detail
+	if not done:
+		return false
+	match index:
+		0: climb_sheet = _loading_cursor.texture(path)
+		1: throw_sheet = _loading_cursor.texture(path)
+		2: banana_texture = _loading_cursor.texture(path)
+	return true
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_detail
+
+
+func _tree_path_cursor_step(side: String, source_rect: Rect2) -> bool:
+	var deadline := LoadingCursor.deadline_usec()
+	while LoadingCursor.has_time(deadline):
+		if _tree_path_segment_step(side, source_rect):
+			return true
+	return false
+
+
+func _tree_path_segment_step(side: String, source_rect: Rect2) -> bool:
+	if tree_source_path_cache.has(side) or tree_source_image == null:
+		return true
+	# One 265/267 x 17 scan strip per call; preserve the original median and
+	# previous-x fallback exactly. No gameplay/presentation RNG is consumed.
+	var source_w := int(round(source_rect.size.x))
+	var source_h := int(round(source_rect.size.y))
+	var t := float(_tree_scan_segment) / float(TREE_TRUNK_SEGMENTS)
+	var factor := TREE_TRUNK_BASE_Y_FACTOR - (TREE_TRUNK_BASE_Y_FACTOR - TREE_TRUNK_TOP_Y_FACTOR) * t
+	var local_y := clampi(int(round(float(source_h) * factor)), 0, source_h - 1)
+	var xs: Array[int] = []
+	for yy in range(maxi(0, local_y - TREE_TRUNK_SCAN_HALF_HEIGHT), mini(source_h, local_y + TREE_TRUNK_SCAN_HALF_HEIGHT + 1)):
+		for xx in range(source_w):
+			var sample := tree_source_image.get_pixel(int(source_rect.position.x) + xx, int(source_rect.position.y) + yy)
+			if sample.a * 255.0 > TREE_TRUNK_ALPHA_THRESHOLD:
+				xs.append(xx)
+	var center_x := _tree_scan_previous_x
+	if not xs.is_empty():
+		xs.sort()
+		center_x = float(xs[int(floor(float(xs.size()) * 0.5))])
+	elif center_x < 0.0:
+		center_x = float(source_w) * (0.42 if side == "left" else 0.58)
+	_tree_scan_previous_x = center_x
+	_tree_scan_points.append(Vector2(center_x, float(local_y)))
+	_tree_scan_segment += 1
+	if _tree_scan_segment <= TREE_TRUNK_SEGMENTS:
+		return false
+	tree_source_path_cache[side] = _tree_scan_points
+	_tree_scan_points = []
+	_tree_scan_segment = 0
+	_tree_scan_previous_x = -1.0
+	return true
+
+
 # Enemy skill owners reuse only projectile assets, without tree image scans.
 func prewarm_projectile_assets_step() -> bool:
 	if _projectile_prewarm_step_index >= 2:
 		return true
+	if LoadingCursor.slicing_enabled():
+		if _projectile_prewarm_step_index == 0:
+			if not _texture_cursor_step(2):
+				return false
+		elif not ImpactFlareTextureCache.prewarm_step():
+			return false
+		_projectile_prewarm_step_index += 1
+		return _projectile_prewarm_step_index >= 2
 	_prewarm_texture_step(2 + _projectile_prewarm_step_index)
 	_projectile_prewarm_step_index += 1
 	return _projectile_prewarm_step_index >= 2
@@ -841,6 +955,10 @@ func _ensure_textures() -> void:
 
 
 func _prewarm_texture_step(step_index: int) -> void:
+	if step_index < 3:
+		var paths := [MONKEY_CLIMB_SHEET_PATH, MONKEY_THROW_SHEET_PATH, BANANA_TEXTURE_PATH]
+		if _loading_cursor.has_result(paths[step_index]):
+			return
 	match step_index:
 		0:
 			if climb_sheet == null:

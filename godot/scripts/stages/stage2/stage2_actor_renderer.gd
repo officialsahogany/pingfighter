@@ -15,6 +15,7 @@ var variant_boss_renderer: Object = Stage2VariantBossRenderer.new()
 var commando_firearm_renderer: Object = Stage1CommandoFirearmRenderer.new()
 var prewarm_done := false
 var prewarm_step_index := 0
+var _last_prewarm_child := 0
 var _method_argument_count_cache: Dictionary = {}
 
 
@@ -24,6 +25,7 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	_last_prewarm_child = prewarm_step_index
 	var trace_start := FBootTrace.begin()
 	var phase := prewarm_step_index
 	var complete := _prewarm_assets_step_with_phase_trace()
@@ -76,6 +78,16 @@ func _prewarm_assets_step_with_phase_trace() -> bool:
 		prewarm_step_index = 0
 		return true
 	return false
+
+
+func get_prewarm_debug_label() -> String:
+	var children := [playfield_renderer, variant_boss_renderer, boss_renderer, commando_firearm_renderer]
+	var index := clampi(_last_prewarm_child, 0, children.size() - 1)
+	var child: Object = children[index]
+	var label := "child_%d" % index
+	if child != null and child.has_method("get_prewarm_debug_label"):
+		label += "." + str(child.get_prewarm_debug_label())
+	return label
 
 
 func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -> void:

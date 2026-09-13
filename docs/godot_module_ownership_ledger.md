@@ -27,6 +27,23 @@
 - `ember_run_hud_projection.gd` / `ember_top_mini_row_renderer.gd`: display-only
   balance and continuous adjacent-to-outward slot mask (player: right-to-left);
   no combat/economy ownership transfer.
+## L1 rev1-b Stage 2 loading cursors (2026-09-13, candidate)
+
+- `scripts/resources/loading_prewarm_cursor.gd`: finite texture metadata admission
+  and retained async collection. Delegates request ownership/terminal harvest to
+  `project_resource_loader.gd`; no scene nodes or presentation behavior.
+- Stage 2 actor/playfield/boss/HUD owners retain their texture fields and draw
+  paths. The variant renderer supplies a prepared texture to the existing
+  Arachne host; pool, shader, geometry and lifecycle remain with that host.
+- `stage2_monkey_banana_event.gd` owns the resumable tree-path median scan and
+  separate readback/decompression steps. It preserves all three RNG streams.
+- Shared flare and orb cache owners retain raster algorithms and texture caches;
+  loading advances rows and performs texture upload after the raster slice.
+- The common Stage 1 HUD drawer owns Stage 2's detached PlazaSaveStore read and
+  publishes its summary only after worker collection. Stage 1's default path
+  remains synchronous; gold values are not borrowed from a previous stage.
+- `battle_boot_resource_prewarm_controller.gd` retains the four parent labels
+  and records resolve/child labels. No BGM or shutdown ownership moves.
 
 ## Perk and Tower renderer decomposition (2026-09-13, working-tree candidate)
 

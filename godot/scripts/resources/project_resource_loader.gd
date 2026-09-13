@@ -591,13 +591,15 @@ static func prewarm_texture_threaded_step(
 	emit_timeout_warning: bool = false,
 	prefer_imported_fallback: bool = false,
 	allow_sync_fallback: bool = true,
-	collect_loaded_texture: bool = true
+	collect_loaded_texture: bool = true,
+	metadata_prevalidated: bool = false
 ) -> Dictionary:
 	_trace_boot_texture_request(path)
 	if path == "":
 		return {"done": true, "texture": null}
 	if _threaded_texture_prewarm_path != path and (
-		is_boot_texture_batch_enabled() or _threaded_texture_batch_requests.has(path)
+		(is_boot_texture_batch_enabled() and not metadata_prevalidated)
+		or _threaded_texture_batch_requests.has(path)
 	):
 		_poll_threaded_texture_batch_results()
 		if _threaded_texture_batch_requests.has(path):
@@ -666,7 +668,7 @@ static func prewarm_texture_threaded_step(
 	# in-flight request is redundant (F3: second S3 sheet poll took 83ms here).
 	# The engine's FAILED/INVALID terminal status below still owns load failures.
 	var is_loadable := true
-	if not owns_threaded_slot or _f_owned_texture_validation_reverse:
+	if (not owns_threaded_slot and not metadata_prevalidated) or _f_owned_texture_validation_reverse:
 		var availability_started := Time.get_ticks_usec() if _f_texture_step_diagnostic else 0
 		is_loadable = _is_thread_loadable_texture_path(path)
 		_diagnose_texture_step_part(path, "availability", availability_started)
@@ -704,7 +706,7 @@ static func prewarm_texture_threaded_step(
 		# slot occupied until the expiry bound even though the worker is done.
 		try_resolve_finished_threaded_prewarm()
 		if _threaded_texture_prewarm_path == "":
-			return prewarm_texture_threaded_step(path, missing_warning, failed_warning, max_msec, max_polls, emit_timeout_warning, prefer_imported_fallback, allow_sync_fallback, collect_loaded_texture)
+			return prewarm_texture_threaded_step(path, missing_warning, failed_warning, max_msec, max_polls, emit_timeout_warning, prefer_imported_fallback, allow_sync_fallback, collect_loaded_texture, metadata_prevalidated)
 		# Still loading: use this caller's own wait clock. The shared slot
 		# owner's start time may be much older than this request, and timing out
 		# here must not drain the owner's in-flight worker into this frame.
