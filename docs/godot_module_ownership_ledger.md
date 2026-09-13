@@ -6566,6 +6566,16 @@ This section is intentionally long; use search to find the nearest owner.
   cast flash/rings/sparkles, immunity-shield projection, and the shared right-
   bottom timer-stack recipe. It receives explicit state/timing/geometry and owns
   no activation, cooldown, effective-level, status, simulation, or RNG behavior.
+- `scripts/characters/smasher_nimbus_ride_state.gd` (NR-1 isolated candidate)
+  Owns S double-tap buffering, physical y returned through the Smasher controller,
+  launch lock, flight drain, landing/cooldown, round force-land and one-hit cloud
+  trail consumption with 1000ms regeneration. External locks descend at 24px/frame
+  through LAND; boundary snaps remain immediate. FLY permits Wheel commands.
+  Its snapshot exposes phase, offset and launch progress;
+  online execution remains a separate unresolved baseline surface.
+- `scripts/characters/smasher_nimbus_cloud_host.gd`
+  Owns three prewarmed instances of the approved cloud texture and explicit hiding.
+  It consumes the flight draw context and owns no gameplay state or RNG.
 - `scripts/characters/smasher_warp_gate_state.gd`
   Owns the Godot Smasher Warp Gate port: S / Down 0.5-second hold
   activation, 100-gauge / 50-second shared cooldown spend, 20-second

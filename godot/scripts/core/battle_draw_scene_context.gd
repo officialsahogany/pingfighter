@@ -90,6 +90,7 @@ func _build_full_scene_deps(registry, feedback, power_state) -> Dictionary:
 		"mythic_item_runtime": _get_instance(registry, "mythic_item_runtime"),
 		"status_effect_state": _get_instance(registry, "status_effect_state"),
 		"smasher_warp_gate_state": _get_instance(registry, "smasher_warp_gate_state"),
+		"smasher_nimbus_ride_state": _get_instance(registry, "smasher_nimbus_ride_state"),
 		"smasher_wheel_state": _get_instance(registry, "smasher_wheel_state"),
 		"smasher_combo_state": _get_instance(registry, "smasher_combo_state"),
 		"commando_firearm_runtime": _get_instance(registry, "commando_firearm_runtime"),
@@ -179,6 +180,7 @@ func _append_character_scene_deps(deps: Dictionary, registry, character_type: St
 		"smasher":
 			deps["drive_input_state"] = _get_instance(registry, "smasher_drive_input_state")
 			deps["smasher_warp_gate_state"] = _get_instance(registry, "smasher_warp_gate_state")
+			deps["smasher_nimbus_ride_state"] = _get_instance(registry, "smasher_nimbus_ride_state")
 			deps["smasher_wheel_state"] = _get_instance(registry, "smasher_wheel_state")
 			deps["smasher_combo_state"] = _get_instance(registry, "smasher_combo_state")
 		"soldier":

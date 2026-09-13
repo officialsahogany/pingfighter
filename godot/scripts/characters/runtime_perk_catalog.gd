@@ -411,6 +411,13 @@ const SMASHER_PERKS := {
 		"character_restriction": "smasher",
 		"unlocks_skill": "smasher_overdrive",
 	},
+	"unlock_nimbus_ride": {
+		"name": "근두운비행 비급", "max_level": 1,
+		"descriptions": {1: "근두운비행 초식 비급"},
+		"detail": "한미량이 자유롭게 구름을 타고 이동합니다. 장착 중에는 한령탄·건곤환문을 쓸 수 없습니다.",
+		"icon_color": Color(0.86, 0.94, 1.0), "tree": "smasher_unlock",
+		"character_restriction": "smasher", "unlocks_skill": "nimbus_ride",
+	},
 	"unlock_void_phantom": {
 		"name": "허공환영 비급",
 		"max_level": 1,

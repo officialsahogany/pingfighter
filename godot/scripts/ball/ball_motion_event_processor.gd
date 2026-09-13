@@ -482,6 +482,7 @@ func _process_paddle(
 	for key in [
 		"warp_gate_afterimage_hit",
 		"warp_gate_afterimage_id",
+		"warp_gate_afterimage_source",
 		"viper_dual_glitch_clone_hit",
 		"viper_dual_glitch_clone_index",
 		"viper_dual_glitch_clone_side",
@@ -581,7 +582,7 @@ func _resolve_highlight_skill_tag(
 	context: Dictionary
 ) -> String:
 	if bool(step_result.get("warp_gate_afterimage_hit", false)):
-		return "warp_gate"
+		return str(step_result.get("warp_gate_afterimage_source", "warp_gate"))
 	var explicit_tag: String = str(result.get("skill_tag", context.get("last_player_skill_tag", "")))
 	if not explicit_tag.is_empty():
 		return explicit_tag
@@ -621,7 +622,8 @@ func _consume_warp_gate_afterimage(
 	context: Dictionary,
 	deps: Dictionary
 ) -> void:
-	var state: Object = deps.get("smasher_warp_gate_state", null)
+	var state_key := "smasher_nimbus_ride_state" if str(step_result.get("warp_gate_afterimage_source", "warp_gate")) == "nimbus_ride" else "smasher_warp_gate_state"
+	var state: Object = deps.get(state_key, null)
 	if state == null or not state.has_method("consume_afterimage_hit"):
 		return
 	var impact_pos: Vector2 = _get_vector2(

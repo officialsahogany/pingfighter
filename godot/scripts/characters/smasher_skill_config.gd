@@ -20,6 +20,7 @@ const SKILL_COSTS := {
 	"smasher_wheel": 240.0,
 	"smasher_overdrive": 220.0,
 	"void_phantom": 280.0,
+	"nimbus_ride": 0.0,
 }
 const SKILL_COLORS := {
 	"drive": Color(0.36, 0.62, 1.0),
@@ -34,6 +35,7 @@ const SKILL_COLORS := {
 	"smasher_wheel": Color(0.64, 0.84, 1.0),
 	"smasher_overdrive": Color(80.0 / 255.0, 225.0 / 255.0, 1.0),
 	"void_phantom": Color(0.35, 0.90, 1.0),
+	"nimbus_ride": Color(0.86, 0.94, 1.0),
 }
 const COOLDOWN_SECONDS := {
 	"drive": 15.0,
@@ -52,8 +54,17 @@ const COOLDOWN_SECONDS := {
 	"smasher_wheel": 28.0,
 	"smasher_overdrive": 28.0,
 	"void_phantom": 70.0,
+	"nimbus_ride": 6.0,
 }
 const SKILL_DATA := {
+	"nimbus_ride": {
+		"name": "nimbus_ride", "korean": "근두운비행", "cost": 0.0, "cooldown": 6.0,
+		"color": Color(0.86, 0.94, 1.0),
+		"description": "한미량이 자유롭게 구름을 타고 이동합니다.\nW/S 로 상승·하강하며 초당 기력 40을 소모합니다.\n이동속도 +10%, 방향전환이 30% 느려집니다.\n비행 궤적에 남는 구름 잔상이 공을 한 번 받아냅니다.\n장착 중에는 한령탄·건곤환문을 쓸 수 없습니다.",
+		"description_max_lines": 7,
+		"how_to_use": "S 또는 ↓ 를 빠르게 두 번 눌러 발동, 비행 중 다시 두 번 누르면 착지",
+		"motion_hint": "구름을 딛고 도약해 자유롭게 비행", "effect_type": "nimbus_cloud",
+	},
 	"plasma": {
 		"name": "plasma",
 		"korean": "한령탄",
@@ -230,6 +241,7 @@ func get_snapshot() -> Dictionary:
 	_snapshot_cache = {
 		"max_slots": get_max_skill_slots(),
 		"equipped_skills": equipped_skills.duplicate(),
+		"nimbus_sealed_skills": {"plasma": is_skill_sealed_by_nimbus("plasma"), "warp_gate": is_skill_sealed_by_nimbus("warp_gate")},
 		"skill_costs": _get_effective_skill_costs_map(),
 		"skill_colors": _get_effective_skill_colors_map(),
 		"runtime_cooldown_multiplier": runtime_cooldown_multiplier,
@@ -294,6 +306,10 @@ func get_skill_cost(skill_name: String) -> float:
 	if CommonSkillCatalog.is_common_skill(skill_name):
 		return float(CommonSkillCatalog.get_skill_costs().get(skill_name, 0.0))
 	return float(SKILL_COSTS.get(skill_name, 0.0))
+
+
+func is_skill_sealed_by_nimbus(skill_name: String) -> bool:
+	return is_skill_equipped("nimbus_ride") and skill_name in ["plasma", "warp_gate"]
 
 
 func is_skill_equipped(skill_name: String) -> bool:
@@ -366,6 +382,11 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 		LanguageSettings.localize_skill_config_data(data, skill_name)
 		return
 	match skill_name:
+		"nimbus_ride":
+			data["korean"] = "Nimbus Ride"
+			data["description"] = "Han Miryang rides a cloud freely.\nW/S raises and lowers it, draining 40 energy per second.\nMovement speed +10%; turning is 30% slower.\nThe cloud trail reflects the ball once.\nCold Spirit Orb and Heaven-Earth Exchange Gate are sealed while equipped."
+			data["how_to_use"] = "Double-tap S/Down to launch; repeat in flight to land"
+			data["motion_hint"] = "Leap onto a cloud and fly freely"
 		"plasma":
 			data["korean"] = "Cold Spirit Orb"
 			data["description"] = "Fire a cold spirit orb forward. Enemies touching it are slowed; longer charge strengthens the slow."

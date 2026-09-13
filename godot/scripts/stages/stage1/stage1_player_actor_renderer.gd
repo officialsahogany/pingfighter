@@ -17,6 +17,8 @@ const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect
 const SoftGlowTexture := preload("res://scripts/effects/soft_glow_texture.gd")
 const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_layer_cache.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const WarpPresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
+var _nimbus_smoke_presentation := WarpPresentation.new()
 
 # The legacy generated attack sheet uses 344x384 cells and fills most of each cell.
 # Python's Smasher renderer uses a 250x120 character surface whose visible body
@@ -601,6 +603,13 @@ func draw(
 	_perf_end(perf_logger, "actors.stage1.player.possession_back", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var drawn_player_visual_rect: Rect2 = player_visual_rect
+	var nimbus_context: Dictionary = context.get("nimbus_ride", {})
+	var nimbus_host: Control = nimbus_context.get("cloud_host", null)
+	if is_instance_valid(nimbus_host):
+		nimbus_host.sync_state(canvas, nimbus_context, context, shake_offset)
+	if nimbus_context.has("smoke_puffs"):
+		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, Time.get_ticks_msec(), nimbus_context["smoke_puffs"], Color(0.86, 0.94, 1.0))
+	_draw_warp_gate_afterimages(canvas, sprite_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset)
 	if odins_eye_body_active:
 		# 변신 몸체는 일반 캐릭터 스프라이트를 대체한다(혼딸기 스와프 형제).
 		# 부활 연출 중에는 draw_player가 plan(draw_player=false)으로 몸을
@@ -1343,6 +1352,96 @@ func _draw_player_with_hologram_passes(
 		paddle_size,
 		shake_offset
 	)
+
+
+func _draw_warp_gate_afterimages(
+	canvas: CanvasItem,
+	sprite_context: Dictionary,
+	player_visual_rect: Rect2,
+	player_move_active: bool,
+	player_pos: Vector2,
+	paddle_size: Vector2,
+	shake_offset: Vector2
+) -> void:
+	var samples: Array = sprite_context.get("warp_gate_afterimage_samples", [])
+	if canvas == null or samples.is_empty():
+		return
+	if sprite_renderer == null or not sprite_renderer.has_method("resolve_current_sprite"):
+		return
+	# 현재 포즈를 한 번만 resolve한 뒤 잔상은 저렴한 region blit으로 반복한다.
+	# 2초 창에서 풀 캐릭터 draw를 샘플마다 다시 돌리면 장비/림/상태 레이어까지
+	# 중복되어 비용과 시각 밀도가 모두 과해진다.
+	var resolved: Dictionary = sprite_renderer.resolve_current_sprite(
+		sprite_context,
+		player_visual_rect,
+		player_move_active,
+		player_pos,
+		paddle_size,
+		shake_offset
+	)
+	var texture_value: Variant = resolved.get("texture", null)
+	var region_value: Variant = resolved.get("region", null)
+	if not (texture_value is Texture2D) or not (region_value is Rect2):
+		return
+	var texture: Texture2D = texture_value
+	var region: Rect2 = region_value
+	var flip_h: bool = bool(resolved.get("flip_h", false))
+	var base_modulate: Color = _as_color(sprite_context.get("player_sprite_modulate", Color.WHITE), Color.WHITE)
+	for sample_value in samples:
+		if not (sample_value is Dictionary):
+			continue
+		var sample: Dictionary = sample_value
+		var alpha: float = clampf(float(sample.get("alpha", 0.0)), 0.0, 1.0)
+		if alpha <= 0.01:
+			continue
+		var sample_pos: Vector2 = _as_vector2(sample.get("player_pos", player_pos), player_pos)
+		var sample_paddle_size: Vector2 = _as_vector2(sample.get("paddle_size", paddle_size), paddle_size)
+		var scale: float = clampf(float(sample.get("scale", 1.0)), 0.80, 1.0)
+		var paddle_scale: float = maxf(0.25, sample_paddle_size.x / maxf(1.0, paddle_size.x))
+		var profile_scale := Vector2(float(sample.get("width_scale", 1.0)), float(sample.get("height_scale", 1.0))) if str(sample.get("source", "warp_gate")) == "nimbus_ride" else Vector2.ONE
+		var sample_size: Vector2 = player_visual_rect.size * scale * paddle_scale * profile_scale
+		var sample_paddle_center := sample_pos + sample_paddle_size * 0.5
+		var current_paddle_center := player_pos + paddle_size * 0.5
+		var translated_center: Vector2 = player_visual_rect.get_center() + (sample_paddle_center - current_paddle_center)
+		var dest_rect := Rect2(translated_center - sample_size * 0.5, sample_size)
+		var ghost_tint := Color(0.86, 0.94, 1.0, alpha * 0.78) if str(sample.get("source", "warp_gate")) == "nimbus_ride" else Color(0.76, 0.43, 1.0, alpha * 0.78)
+		var modulate: Color = _combine_modulate_colors(base_modulate, ghost_tint)
+		_draw_warp_gate_afterimage_region(canvas, texture, dest_rect, region, modulate, flip_h)
+
+
+func _draw_warp_gate_afterimage_region(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	dest_rect: Rect2,
+	region: Rect2,
+	modulate: Color,
+	flip_h: bool
+) -> void:
+	if not flip_h:
+		canvas.draw_texture_rect_region(texture, dest_rect, region, modulate, false, true)
+		return
+	var texture_size: Vector2 = texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return
+	var uv_min := Vector2(region.position.x / texture_size.x, region.position.y / texture_size.y)
+	var uv_max := Vector2(region.end.x / texture_size.x, region.end.y / texture_size.y)
+	canvas.draw_polygon(
+		PackedVector2Array([
+			dest_rect.position,
+			Vector2(dest_rect.end.x, dest_rect.position.y),
+			dest_rect.end,
+			Vector2(dest_rect.position.x, dest_rect.end.y),
+		]),
+		PackedColorArray([modulate, modulate, modulate, modulate]),
+		PackedVector2Array([
+			Vector2(uv_max.x, uv_min.y),
+			Vector2(uv_min.x, uv_min.y),
+			Vector2(uv_min.x, uv_max.y),
+			Vector2(uv_max.x, uv_max.y),
+		]),
+		texture
+	)
+
 
 
 func _as_color(value, fallback: Color) -> Color:

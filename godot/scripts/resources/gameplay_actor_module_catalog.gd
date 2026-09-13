@@ -113,6 +113,10 @@ const MODULES := {
 		"path": "res://scripts/characters/smasher_overdrive_state.gd",
 		"label": "smasher overdrive state",
 	},
+	"smasher_nimbus_ride_state": {
+		"path": "res://scripts/characters/smasher_nimbus_ride_state.gd",
+		"label": "smasher nimbus ride state",
+	},
 	"smasher_void_phantom_state": {
 		"path": "res://scripts/characters/smasher_void_phantom_state.gd",
 		"label": "smasher void phantom state",

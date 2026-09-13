@@ -186,6 +186,7 @@ func _build_legacy_round_deps(registry) -> Dictionary:
 		"smasher_wheel_state": registry.get_instance("smasher_wheel_state"),
 		"smasher_overdrive_state": registry.get_instance("smasher_overdrive_state"),
 		"smasher_void_phantom_state": registry.get_instance("smasher_void_phantom_state"),
+		"smasher_nimbus_ride_state": registry.get_instance("smasher_nimbus_ride_state"),
 		"smasher_dash_spirit_state": registry.get_instance("smasher_dash_spirit_state"),
 		"smasher_shield_kiting_state": registry.get_instance("smasher_shield_kiting_state"),
 		"laurel_leaf_shield_state": registry.get_instance("laurel_leaf_shield_state"),
@@ -305,6 +306,7 @@ func _append_smasher_round_deps(
 	deps["smasher_wheel_state"] = _get_round_instance(registry, "smasher_wheel_state", perf_logger, perf_label_prefix)
 	deps["smasher_overdrive_state"] = _get_round_instance(registry, "smasher_overdrive_state", perf_logger, perf_label_prefix)
 	deps["smasher_void_phantom_state"] = _get_round_instance(registry, "smasher_void_phantom_state", perf_logger, perf_label_prefix)
+	deps["smasher_nimbus_ride_state"] = _get_round_instance(registry, "smasher_nimbus_ride_state", perf_logger, perf_label_prefix)
 	deps["smasher_dash_spirit_state"] = _get_round_instance(registry, "smasher_dash_spirit_state", perf_logger, perf_label_prefix)
 	deps["smasher_shield_kiting_state"] = _get_round_instance(registry, "smasher_shield_kiting_state", perf_logger, perf_label_prefix)
 	deps["combo_state"] = _get_round_instance(registry, "smasher_combo_state", perf_logger, perf_label_prefix)
@@ -392,6 +394,7 @@ func _append_smasher_update_deps(deps: Dictionary, registry, include_generic_key
 	deps["smasher_wheel_state"] = _get_instance(registry, "smasher_wheel_state")
 	deps["smasher_overdrive_state"] = _get_instance(registry, "smasher_overdrive_state")
 	deps["smasher_void_phantom_state"] = _get_instance(registry, "smasher_void_phantom_state")
+	deps["smasher_nimbus_ride_state"] = _get_instance(registry, "smasher_nimbus_ride_state")
 	deps["smasher_dash_spirit_state"] = _get_instance(registry, "smasher_dash_spirit_state")
 	deps["smasher_shield_kiting_state"] = _get_instance(registry, "smasher_shield_kiting_state")
 

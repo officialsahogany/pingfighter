@@ -116,6 +116,9 @@ func reset_power_and_drive(deps: Dictionary, reset_mythic: bool = true) -> void:
 		overdrive_state.reset_round()
 
 	var void_phantom_state = deps.get("smasher_void_phantom_state", null)
+	var nimbus_state = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null:
+		nimbus_state.reset_round()
 	if void_phantom_state != null and void_phantom_state.has_method("reset_round"):
 		void_phantom_state.reset_round()
 

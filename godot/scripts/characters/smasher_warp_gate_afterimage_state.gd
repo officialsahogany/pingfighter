@@ -26,9 +26,38 @@ var _next_sample_id := 1
 var _samples: Array[Dictionary] = []
 var _collision_entries: Array[Dictionary] = []
 var _smoke_puffs: Array[Dictionary] = []
+var _active_duration := ACTIVE_DURATION_MSEC
+var _sample_lifetime := SAMPLE_LIFETIME_MSEC
+var _max_samples := MAX_SAMPLES
+var _sample_interval := SAMPLE_INTERVAL_MSEC
+var _width_scale := COLLISION_WIDTH_SCALE
+var _height_scale := 1.0
+var _source := "warp_gate"
+var _trail_initialized := false
+
+
+func configure(profile: Dictionary) -> void:
+	_active_duration = int(profile.get("active_duration", ACTIVE_DURATION_MSEC))
+	_sample_lifetime = int(profile.get("sample_lifetime", SAMPLE_LIFETIME_MSEC))
+	_max_samples = int(profile.get("max_samples", MAX_SAMPLES))
+	_sample_interval = int(profile.get("sample_interval", SAMPLE_INTERVAL_MSEC))
+	_width_scale = float(profile.get("width_scale", COLLISION_WIDTH_SCALE))
+	_height_scale = float(profile.get("height_scale", 1.0))
+	_source = str(profile.get("source", "warp_gate"))
+
+
+func update_trail(current_msec: int, player_pos: Vector2, paddle_size: Vector2) -> void:
+	if not _trail_initialized:
+		_begin_window(current_msec, player_pos, paddle_size)
+		_trail_initialized = true
+	if player_pos.distance_to(_sample_anchor_pos) >= MIN_SAMPLE_DISTANCE:
+		_active_until_msec = current_msec + _active_duration
+		_hit_available = true
+	update(current_msec, player_pos, paddle_size)
 
 
 func reset() -> void:
+	_trail_initialized = false
 	_active_until_msec = 0
 	_last_update_msec = 0
 	_last_sample_msec = -1
@@ -72,7 +101,7 @@ func start_from_wrap(
 
 func _begin_window(current_msec: int, player_pos: Vector2, paddle_size: Vector2) -> void:
 	_last_update_msec = current_msec
-	_active_until_msec = current_msec + ACTIVE_DURATION_MSEC
+	_active_until_msec = current_msec + _active_duration
 	_last_sample_msec = current_msec
 	_sample_anchor_pos = player_pos
 	_sample_anchor_size = _sanitize_size(paddle_size)
@@ -98,7 +127,7 @@ func update(current_msec: int, player_pos: Vector2, paddle_size: Vector2, dash_s
 			_sample_anchor_size = next_size
 		elif _is_dash_snapshot_active(dash_snapshot):
 			_append_dash_motion_samples(current_msec, player_pos, next_size)
-		elif current_msec - _last_sample_msec >= SAMPLE_INTERVAL_MSEC:
+		elif current_msec - _last_sample_msec >= _sample_interval:
 			if player_pos.distance_to(_sample_anchor_pos) >= MIN_SAMPLE_DISTANCE:
 				_append_sample(current_msec, _sample_anchor_pos, _sample_anchor_size)
 			_sample_anchor_pos = player_pos
@@ -114,7 +143,7 @@ func _append_dash_motion_samples(current_msec: int, player_pos: Vector2, paddle_
 	if distance < DASH_SAMPLE_SPACING:
 		return
 	var direction: Vector2 = displacement / distance
-	var step_count: int = mini(MAX_SAMPLES, int(floor(distance / DASH_SAMPLE_SPACING)))
+	var step_count: int = mini(_max_samples, int(floor(distance / DASH_SAMPLE_SPACING)))
 	var previous_sample_msec: int = _last_sample_msec
 	for step_index in range(step_count):
 		var sample_pos: Vector2 = _sample_anchor_pos + direction * DASH_SAMPLE_SPACING * float(step_index + 1)
@@ -235,9 +264,12 @@ func _append_sample(current_msec: int, player_pos: Vector2, paddle_size: Vector2
 		"spawn_msec": current_msec,
 		"alpha": 0.56,
 		"scale": 1.0,
+		"source": _source,
+		"width_scale": _width_scale,
+		"height_scale": _height_scale,
 	})
 	_next_sample_id += 1
-	while _samples.size() > MAX_SAMPLES:
+	while _samples.size() > _max_samples:
 		_samples.pop_front()
 
 
@@ -254,9 +286,9 @@ func _update_samples(current_msec: int) -> void:
 	for read_index in range(_samples.size()):
 		var sample: Dictionary = _samples[read_index]
 		var age_msec: int = max(0, current_msec - int(sample.get("spawn_msec", current_msec)))
-		if age_msec >= SAMPLE_LIFETIME_MSEC:
+		if age_msec >= _sample_lifetime:
 			continue
-		var life_ratio: float = clamp(float(age_msec) / float(SAMPLE_LIFETIME_MSEC), 0.0, 1.0)
+		var life_ratio: float = clamp(float(age_msec) / float(_sample_lifetime), 0.0, 1.0)
 		# 오래된 꼬리부터 투명해지고 조금씩 수축한다.
 		sample["alpha"] = 0.56 * pow(1.0 - life_ratio, 1.35) * window_fade
 		sample["scale"] = lerp(1.0, 0.88, life_ratio)
@@ -273,11 +305,12 @@ func _rebuild_collision_entries() -> void:
 	for sample in _samples:
 		var pos: Vector2 = _as_vector2(sample.get("player_pos", Vector2.ZERO), Vector2.ZERO)
 		var size: Vector2 = _sanitize_size(_as_vector2(sample.get("paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0)))
-		var collision_width: float = size.x * COLLISION_WIDTH_SCALE
+		var collision_width: float = size.x * _width_scale
 		var collision_pos := Vector2(pos.x + (size.x - collision_width) * 0.5, pos.y)
 		_collision_entries.append({
 			"id": int(sample.get("id", -1)),
-			"rect": Rect2(collision_pos, Vector2(collision_width, size.y)),
+			"rect": Rect2(collision_pos, Vector2(collision_width, size.y * _height_scale)),
+			"source": _source,
 		})
 
 

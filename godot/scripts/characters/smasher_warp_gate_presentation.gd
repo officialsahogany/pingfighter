@@ -360,7 +360,8 @@ func _draw_afterimage_smoke(
 	canvas: CanvasItem,
 	shake_offset: Vector2,
 	visual_msec: int,
-	puffs: Array[Dictionary]
+	puffs: Array[Dictionary],
+	tint: Color = Color.TRANSPARENT
 ) -> void:
 	for puff in puffs:
 		var spawn_msec: int = int(puff.get("spawn_msec", visual_msec))
@@ -377,7 +378,7 @@ func _draw_afterimage_smoke(
 			canvas,
 			center + Vector2(0.0, -progress * 12.0),
 			Vector2(max(18.0, puff_size.x * 0.34), max(12.0, puff_size.y * 0.42)) * (0.82 + progress * 0.35),
-			Color(0.62, 0.30, 0.92),
+			Color(0.62, 0.30, 0.92) if tint == Color.TRANSPARENT else tint,
 			fade * 0.22
 		)
 		for lobe_index in range(5):
@@ -386,6 +387,8 @@ func _draw_afterimage_smoke(
 			var offset := Vector2(cos(angle) * spread, sin(angle) * spread * 0.48 - lobe_progress * 11.0)
 			var radius: float = max(4.0, puff_size.y * (0.11 + float(lobe_index % 3) * 0.035)) * (0.9 + progress * 0.28)
 			var color: Color = Color(0.82, 0.54, 1.0) if lobe_index % 2 == 0 else Color(0.55, 0.92, 1.0)
+			if tint != Color.TRANSPARENT:
+				color = tint
 			canvas.draw_circle(center + offset, radius, Color(color.r, color.g, color.b, fade * (0.22 - float(lobe_index) * 0.018)))
 
 

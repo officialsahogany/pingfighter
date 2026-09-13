@@ -37,6 +37,11 @@ const COMMON_CONTROL_ROWS := {
 	],
 }
 const CONTROL_ROWS := {
+	"nimbus_ride": [
+		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭 발동"]],
+		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "기력 40/초"]],
+		[["key", "S"], ["text", "더블탭 착지"]],
+	],
 	"plasma": [
 		[["key", "W"], ["slash", "/"], ["key", "↑"], ["accent", "홀드 후 손 떼면 발동"]],
 	],
@@ -890,6 +895,10 @@ func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -
 		max_text_width - 16.0 * scale_factor
 	)
 	var control_lines: Array[String] = []
+	var skill_snapshot := _get_dictionary(hover_context.get("skill_config_snapshot", {}))
+	var sealed_skills := _get_dictionary(skill_snapshot.get("nimbus_sealed_skills", {}))
+	if bool(sealed_skills.get(str(skill_data.get("name", "")), false)):
+		control_rows[0] = [["dim", "잠금 · 근두운비행 장착 중 사용 불가"]]
 	if control_rows.is_empty():
 		control_lines = _wrap_text(
 			str(skill_data.get("how_to_use", "")),

@@ -19,6 +19,7 @@ const SMASHER_SKILL_ICON_PATHS := {
 	"smasher_wheel": "res://assets/sprites/skills/smasher_wheel_skill_orb.png",
 	"smasher_overdrive": "res://assets/sprites/skills/smasher_byeokryeok_yuseong_skill_orb.png",
 	"void_phantom": "res://assets/sprites/skills/smasher_void_phantom_skill_orb.png",
+	"nimbus_ride": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 
 const VIPER_SKILL_ICON_PATHS := {

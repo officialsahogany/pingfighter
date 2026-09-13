@@ -135,6 +135,9 @@ func configure_player_character(owner: Object, registry: Object, character_type:
 	owner.set("selected_character_type", normalized)
 	owner.set("selected_runtime_character_id", normalized)
 	owner.set("player_speed", 0.0)
+	var nimbus_state: Object = _get_instance(registry, "smasher_nimbus_ride_state")
+	if nimbus_state != null:
+		nimbus_state.force_land()
 	var viper_jetpack_state: Object = _get_instance(registry, "viper_jetpack_state")
 	if viper_jetpack_state != null:
 		var jetpack_audio: Object = _get_instance(registry, "game_audio")

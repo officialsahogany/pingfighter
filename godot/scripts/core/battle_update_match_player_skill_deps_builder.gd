@@ -72,6 +72,7 @@ func build_deps(registry: Object, character_type: String = "") -> Dictionary:
 		"smasher_wheel_state": _get_instance(registry, "smasher_wheel_state") if include_smasher else null,
 		"smasher_overdrive_state": _get_instance(registry, "smasher_overdrive_state") if include_smasher else null,
 		"smasher_void_phantom_state": _get_instance(registry, "smasher_void_phantom_state") if include_smasher else null,
+		"smasher_nimbus_ride_state": _get_instance(registry, "smasher_nimbus_ride_state") if include_smasher else null,
 		"smasher_magnum_grip_state": _get_instance(registry, "smasher_magnum_grip_state") if include_smasher else null,
 		"smasher_dash_spirit_state": _get_instance(registry, "smasher_dash_spirit_state") if include_smasher else null,
 		"smasher_shield_kiting_state": _get_instance(registry, "smasher_shield_kiting_state") if include_smasher else null,

@@ -50,6 +50,9 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 		if not optimus_snapshot.is_empty():
 			for key in optimus_snapshot.keys():
 				owner.set(str(key), optimus_snapshot[key])
+		var nimbus_state: Object = _get_instance(registry, "smasher_nimbus_ride_state")
+		if nimbus_state != null and nimbus_state.is_airborne():
+			nimbus_state.force_land()
 		_align_optimus_paddle(owner, previous_paddle_size)
 	var paddle_width: float = float(_get_owner_value(owner, "player_paddle_width", config.get("paddle_width", 155.0)))
 	config["paddle_width"] = max(1.0, paddle_width)

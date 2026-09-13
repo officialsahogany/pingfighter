@@ -82,6 +82,7 @@ func check_paddles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, conte
 					if bool(collision_result.get("warp_gate_afterimage_hit", false)):
 						result["warp_gate_afterimage_hit"] = true
 						result["warp_gate_afterimage_id"] = int(collision_result.get("warp_gate_afterimage_id", -1))
+						result["warp_gate_afterimage_source"] = str(collision_result.get("warp_gate_afterimage_source", "warp_gate"))
 					if bool(collision_result.get("blacksmith_thor_shield_hit", false)):
 						result["blacksmith_thor_shield_hit"] = true
 						result["blacksmith_thor_shield_rect"] = collision_result.get("rect", collision_rect)
@@ -156,6 +157,7 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 			"paddle_w": max(1.0, afterimage_rect.size.x - hitbox_padding * 2.0),
 			"warp_gate_afterimage_hit": true,
 			"warp_gate_afterimage_id": int(afterimage_entry.get("id", -1)),
+			"warp_gate_afterimage_source": str(afterimage_entry.get("source", "warp_gate")),
 		}
 	if bool(context.get("blacksmith_thor_shield_active", false)):
 		var shield_rect: Rect2 = _as_rect2(context.get("blacksmith_thor_shield_rect", Rect2()), Rect2())
@@ -327,6 +329,7 @@ func _resolve_warp_gate_afterimage_entry(entry_value: Variant, hitbox_padding: f
 	return {
 		"rect": raw_rect.grow(hitbox_padding),
 		"id": sample_id,
+		"source": str(entry_value.get("source", "warp_gate")) if entry_value is Dictionary else "warp_gate",
 	}
 
 

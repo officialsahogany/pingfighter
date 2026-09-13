@@ -1,5 +1,23 @@
 # Godot Port Architecture
 
+## NR-1 Nimbus Ride (2026-09-14, isolated candidate)
+
+`smasher_nimbus_ride_state.gd` owns physical vertical position, launch/flight/landing,
+drain, input buffering and trail consumption/regeneration after 1000ms. External
+control locks enter fast LAND at 24px/frame and finish through the normal cooldown
+and rearm boundary; round reset, unequip and inactive ball still force-land.
+FLY accepts the existing Wheel command and composes Nimbus then Wheel movement.
+The Smasher controller returns its
+position/gauge and the existing actor-result applier commits them. Render and ball
+collision read the same player position. Round cleanup, match reset and character
+alignment force the state to land. `smasher_nimbus_cloud_host.gd` prewarms three
+existing cloud sprites; the shared Warp Gate afterimage state accepts an optional
+profile while retaining its defaults. Collision entries retain their shared key
+and carry source identity through normal bounce, gauge reward and consumption.
+The skill-config seal predicate supplies runtime guards and the tooltip snapshot.
+Online execution is not wired: the baseline mirrored MVP has no skill input or
+`battle_snapshot`/jetpack serialization surface. See the NR-1 implementation report.
+
 ## FB25 E2 forbidden casket open FX (2026-09-13, isolated candidate)
 
 Batch C owns the casket timeline (`pandora_casket_layout.phase(t)`, lid open at

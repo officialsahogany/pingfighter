@@ -139,6 +139,11 @@ func update_input(
 	}
 
 	var down_pressed: bool = bool(input_snapshot.get("down_pressed", false))
+	var skill_config: Object = deps.get("skill_config", null)
+	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+		hold_start_msec = -1
+		hold_consumed = false
+		return result
 	# 허공환영(↓/S + 좌클릭)이 같은 ↓ 키를 커맨드 토큰으로 쓴다. 좌클릭이 함께
 	# 눌린 홀드는 건곤환문이 아니라 허공환영 입력이므로 홀드 타이머를 리셋한다.
 	# ⚠️단, 소유권은 허공환영이 **실제로 발동 가능할 때만** 성립한다 —
@@ -412,6 +417,9 @@ func _should_resume(context: Dictionary) -> bool:
 
 
 func _can_activate(current_msec: int, special_gauge: float, config: Dictionary, deps: Dictionary) -> bool:
+	var skill_config: Object = deps.get("skill_config", null)
+	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+		return false
 	if active:
 		return false
 	if _is_input_blocked(config, deps):

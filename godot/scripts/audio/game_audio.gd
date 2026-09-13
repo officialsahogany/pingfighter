@@ -3234,6 +3234,11 @@ func play_dash_start(is_half: bool) -> void:
 	_play_with_pitch(player, _core_match_feedback_randf_range(0.98, 1.02))
 
 
+func play_nimbus_launch() -> void:
+	# Reuse the existing one-shot launch swish voice; no extra player or loop.
+	_play_with_pitch(dash_sfx, 1.0)
+
+
 func play_burst_up_dash() -> void:
 	if not _play_with_pitch(bust_up_dash_sfx, randf_range(0.98, 1.03)):
 		play_dash_start(false)

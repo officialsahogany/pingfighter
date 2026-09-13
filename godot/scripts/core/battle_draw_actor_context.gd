@@ -825,6 +825,12 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	actor_context.merge(mythic_item_context, true)
 	actor_context.merge(status_effect_context, true)
 	actor_context.merge(warp_gate_context, true)
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if is_smasher and nimbus_state != null:
+		var nimbus_context: Dictionary = nimbus_state.get_actor_draw_context()
+		actor_context["nimbus_ride"] = nimbus_context
+		if nimbus_state.is_airborne():
+			actor_context["warp_gate_afterimage_samples"] = nimbus_context.get("trail_samples", [])
 	if is_commando:
 		actor_context.merge(commando_firearm_context, true)
 	if is_viper:

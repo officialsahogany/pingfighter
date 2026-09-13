@@ -805,6 +805,9 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 		), true)
 	if m7_context > 0:
 		M7Cost.end(deps, "ball.context.warp_gate_state", m7_context)
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null and nimbus_state.is_airborne():
+		frame_context.merge(nimbus_state.get_ball_collision_context(), true)
 	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var ball_intensity: Object = deps.get("ball_intensity", null)
 	if ball_intensity != null:

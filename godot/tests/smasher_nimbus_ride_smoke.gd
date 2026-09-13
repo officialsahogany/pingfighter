@@ -1,0 +1,431 @@
+extends SceneTree
+
+const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
+const Config := preload("res://scripts/characters/smasher_skill_config.gd")
+const SkillState := preload("res://scripts/characters/smasher_skill_state.gd")
+const Controller := preload("res://scripts/characters/smasher_player_controller.gd")
+const Movement := preload("res://scripts/characters/player_movement_state.gd")
+const Dash := preload("res://scripts/characters/smasher_dash_state.gd")
+const Plasma := preload("res://scripts/characters/smasher_plasma_state.gd")
+const Warp := preload("res://scripts/characters/smasher_warp_gate_state.gd")
+const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
+const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
+const Void := preload("res://scripts/characters/smasher_void_phantom_state.gd")
+const Cleanse := preload("res://scripts/characters/smasher_cleanse_state.gd")
+const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const RoundCleanup := preload("res://scripts/ball/ball_round_cleanup.gd")
+const PaddleBounce := preload("res://scripts/ball/paddle_bounce_controller.gd")
+const BounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
+const StatusState := preload("res://scripts/status/status_effect_state.gd")
+const Wheel := preload("res://scripts/characters/smasher_wheel_state.gd")
+const PowerState := preload("res://scripts/characters/smasher_power_smash_state.gd")
+const Locale := preload("res://scripts/core/language_settings.gd")
+const Catalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const Resources := preload("res://scripts/resources/battle_resources.gd")
+
+class Reader:
+	extends RefCounted
+	var snapshot: Dictionary = {}
+	func get_snapshot() -> Dictionary:
+		return snapshot
+
+var failures := 0
+var state: RefCounted
+var config: RefCounted
+var skills: RefCounted
+var deps: Dictionary
+var pos := Vector2(300.0, 700.0)
+var gauge := 500.0
+var now := 1000
+var controls := {"paddle_width": 155.0, "paddle_height": 50.0, "ball_active": true, "fps_scale": 1.0, "play_left": 0.0, "play_right": 760.0, "paddle_max_speed": 6.0, "paddle_max_speed_multiplier": 1.0, "paddle_accel": 0.5, "paddle_turn_decel": 1.0, "paddle_decel": 0.3}
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _fresh() -> void:
+	state = Nimbus.new()
+	config = Config.new()
+	config.equipped_skills = ["nimbus_ride", "plasma", "warp_gate", "cleanse", "void_phantom"]
+	skills = SkillState.new()
+	deps = {"skill_config": config, "skill_state": skills, "smasher_nimbus_ride_state": state}
+	pos = Vector2(300.0, 700.0)
+	gauge = 500.0
+	now = 1000
+
+
+func _step(input: Dictionary = {}, frames: int = 1) -> void:
+	for frame in range(frames):
+		now += 17
+		var result: Dictionary = state.update_input(input, now, gauge, pos, controls, deps)
+		pos = result["player_pos"]
+		gauge = result["special_gauge"]
+		state.finalize_position(now, pos)
+
+
+func _tap_pair(gap: int = 200, held_mouse: bool = false) -> void:
+	_step({"down_pressed": true, "mouse_left_pressed": held_mouse})
+	_step({"mouse_left_pressed": held_mouse})
+	now += gap - 34
+	_step({"down_pressed": true, "mouse_left_pressed": held_mouse})
+
+
+func _fly() -> void:
+	_tap_pair()
+	_step({}, 47)
+
+
+func _check(ok: bool, leg: int, values: String) -> void:
+	print("NR-%02d %s %s" % [leg, "GREEN" if ok else "RED", values])
+	if not ok:
+		failures += 1
+
+
+func _run() -> void:
+	_fresh()
+	_tap_pair()
+	_check(state.state == Nimbus.Phase.LAUNCH, 1, "phase=%s gauge=%.6f" % [state.state, gauge])
+	_step({}, 47)
+	_check(absf(gauge - 468.0) < 0.5, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
+	_fresh()
+	_tap_pair(300)
+	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "300ms phase=%s gauge=%s" % [state.state, gauge])
+	_fresh()
+	_tap_pair(200, true)
+	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 2, "claimed phase=%s gauge=%s" % [state.state, gauge])
+	var void_state := Void.new()
+	_check(void_state.is_command_armable(now, gauge, controls, deps), 2, "void_armable=%s gauge=%s" % [void_state.is_command_armable(now, gauge, controls, deps), gauge])
+	var void_reader := Reader.new()
+	void_reader.snapshot = {"down_pressed": true, "action_pressed": true, "mouse_left_pressed": true}
+	deps["input_reader"] = void_reader
+	var void_context := controls.duplicate()
+	void_context["special_gauge"] = gauge
+	void_context["current_msec"] = now
+	_check(void_state.is_contact_claimed(void_context, deps), 2, "void_contact_claim=%s down=1 action=1 gauge=%s" % [void_state.is_contact_claimed(void_context, deps), gauge])
+	for initial in [79.0, 80.0]:
+		_fresh()
+		gauge = initial
+		_tap_pair()
+		_check(state.is_airborne() == (initial == 80.0), 3, "initial=%s phase=%s gauge=%s" % [initial, state.state, gauge])
+	_fresh()
+	_tap_pair()
+	var controller := Controller.new()
+	var reader := Reader.new()
+	reader.snapshot = {"right_pressed": true, "direction": 1.0}
+	deps["input_reader"] = reader
+	deps["movement_state"] = Movement.new()
+	var previous_y := pos.y
+	for frame in range(47):
+		var tick_config := controls.duplicate()
+		tick_config["special_gauge"] = gauge
+		var result: Dictionary = controller.update(1.0 / 60.0, frame, pos, 6.0, tick_config, deps)
+		pos = result["player_pos"]
+		gauge = result["special_gauge"]
+		_check(pos.x == 300.0 and pos.y <= previous_y, 4, "frame=%d x=%.3f physical_y=%.3f" % [frame, pos.x, pos.y])
+		previous_y = pos.y
+	_check(is_equal_approx(pos.y, 540.0) and not state.is_player_control_locked(), 4, "final_y=%s phase=%s" % [pos.y, state.state])
+	var physical_context := {"player_pos": pos, "player_paddle_size": Vector2(155.0, 50.0), "player_collision_cooldown": 0.0}
+	var physical_hit: Dictionary = Detector.new().check_paddles(Vector2(pos.x + 77.5, 540.0), Vector2(0.0, 12.0), 28.0, physical_context)
+	_check(physical_hit.get("event", "") == "player_paddle", 4, "collision_y=%s contact=%s" % [physical_context["player_pos"].y, physical_hit.get("event", "none")])
+	_fresh()
+	_fly()
+	_step({"up_pressed": true}, 300)
+	_check(state.offset_y == 350.0 and pos.y == 350.0, 5, "offset=%s y=%s" % [state.offset_y, pos.y])
+	gauge = 500.0
+	_step({"down_pressed": true}, 100)
+	_check(state.offset_y == 0.0 and state.is_flying(), 5, "hold_down offset=%s phase=%s" % [state.offset_y, state.state])
+	var opposite: Dictionary = state.apply_movement_config(controls, 6.0, -1.0)
+	var forward: Dictionary = state.apply_movement_config(controls, 6.0, 1.0)
+	_check(is_equal_approx(opposite["paddle_max_speed_multiplier"], 1.1) and is_equal_approx(opposite["paddle_accel"], 0.5 / 1.3) and is_equal_approx(opposite["paddle_turn_decel"], 1.0 / 1.3) and forward["paddle_accel"] == 0.5 and forward["paddle_decel"] == 0.3, 6, "reverse=%s forward=%s" % [opposite, forward])
+	_fresh()
+	_fly()
+	var before := gauge
+	var idle_state := Nimbus.new()
+	_check(idle_state.apply_movement_config(controls, 6.0, -1.0) == controls, 6, "IDLE movement config unchanged")
+	_step({}, 120)
+	_check(absf(before - gauge - 80.0) < 0.01, 7, "120_frames drain=%.8f" % [before - gauge])
+	gauge = 3.0
+	_step({}, 5)
+	_check(gauge == 0.0 and state.state == Nimbus.Phase.LAND, 7, "depletion gauge=%.8f phase=%s" % [gauge, state.state])
+	_fresh()
+	_fly()
+	state.offset_y = 350.0
+	pos.y = 350.0
+	_tap_pair()
+	_check(state.state == Nimbus.Phase.LAND, 8, "phase=%s" % state.state)
+	deps["input_reader"] = reader
+	deps["movement_state"] = Movement.new()
+	reader.snapshot = {"direction": 1.0, "right_pressed": true}
+	var land_start_x := pos.x
+	var land_speed := 0.0
+	for frame in range(35):
+		var land_config := controls.duplicate()
+		land_config["special_gauge"] = gauge
+		var land_result: Dictionary = controller.update(1.0 / 60.0, frame, pos, land_speed, land_config, deps)
+		pos = land_result["player_pos"]
+		land_speed = land_result["player_speed"]
+	_check(pos.x > land_start_x, 8, "LAND x=%s -> %s speed=%s" % [land_start_x, pos.x, land_speed])
+	now = Time.get_ticks_msec()
+	var remaining: float = skills.get_cooldown_total_seconds("nimbus_ride")
+	_check(state.state == Nimbus.Phase.IDLE and pos.y == 700.0 and is_equal_approx(remaining, 6.0), 8, "y=%s cooldown=%s" % [pos.y, remaining])
+	skills.cooldowns.clear() # Isolate the separate 300ms rearm gate from the six-second cooldown.
+	_tap_pair(100)
+	_check(state.state == Nimbus.Phase.IDLE, 8, "rearm_100ms phase=%s" % state.state)
+	now += 301
+	_step()
+	_tap_pair()
+	_check(state.state == Nimbus.Phase.LAUNCH, 8, "rearm_after300ms phase=%s" % state.state)
+	_fresh()
+	var plasma := Plasma.new()
+	var warp := Warp.new()
+	for frame in range(61):
+		gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
+	for frame in range(37):
+		gauge = warp.update_input({"down_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
+	_check(not plasma.is_charging() and plasma.charge_time_frames == 0.0 and not warp.is_active() and gauge == 500.0, 9, "held1s plasma_frames=%s warp=%s gauge=%s" % [plasma.charge_time_frames, warp.is_active(), gauge])
+	var lock_tooltip := Tooltip.new()
+	for sealed_id in ["plasma", "warp_gate"]:
+		var metrics: Dictionary = lock_tooltip._build_tooltip_metrics({"skill_config_snapshot": config.get_snapshot()}, config.get_skill_data(sealed_id))
+		_check(str(metrics["control_rows"][0]).contains("근두운비행 장착 중 사용 불가"), 9, "%s first_row=%s" % [sealed_id, metrics["control_rows"][0]])
+	_check(not plasma._can_start_charge(500.0, now, deps) and not warp._can_activate(now, 500.0, controls, deps) and config.is_skill_equipped("plasma"), 9, "sealed plasma=%s warp=%s slots=%s" % [plasma._can_start_charge(500.0, now, deps), warp._can_activate(now, 500.0, controls, deps), config.equipped_skills.size()])
+	config.equipped_skills.erase("nimbus_ride")
+	_check(plasma._can_start_charge(500.0, now, deps) and warp._can_activate(now, 500.0, controls, deps), 9, "unequipped plasma=%s warp=%s" % [plasma._can_start_charge(500.0, now, deps), warp._can_activate(now, 500.0, controls, deps)])
+	warp.reset()
+	for frame in range(61):
+		gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
+	_check(plasma.is_charging() and plasma.charge_time_frames >= 60.0 and gauge < 500.0, 9, "reverse held plasma_frames=%s gauge=%s" % [plasma.charge_time_frames, gauge])
+	for frame in range(37):
+		warp.update_input({"down_pressed": true}, now + frame * 17, 500.0, pos, controls, deps)
+	_check(warp.is_active(), 9, "reverse held warp_active=%s" % warp.is_active())
+	if failures > 0:
+		print("smasher_nimbus_ride_smoke: FAIL failures=%d" % failures)
+		quit(1)
+		return
+	_fresh()
+	_fly()
+	_step({}, 5)
+	_check(state.afterimage.get_sample_count() == 0, 10, "stationary fresh FLY samples=%s" % state.afterimage.get_sample_count())
+	for frame in range(40):
+		pos.x += 1.5
+		_step()
+	var entries: Array = state.get_ball_collision_context()["warp_gate_afterimage_rects"]
+	_check(entries.size() >= 2 and entries.size() <= 4 and absf(entries[0]["rect"].size.x - 93.0) < 1.0, 10, "samples=%s width=%s" % [entries.size(), entries[0]["rect"].size.x if not entries.is_empty() else -1])
+	_step({}, 42)
+	_check(state.afterimage.get_sample_count() == 0, 10, "700ms samples=%s" % state.afterimage.get_sample_count())
+	for frame in range(40):
+		pos.x -= 2.0
+		_step()
+	entries = state.get_ball_collision_context()["warp_gate_afterimage_rects"]
+	var ball_center: Vector2 = entries.back()["rect"].get_center()
+	var collision_context: Dictionary = state.get_ball_collision_context().duplicate()
+	collision_context.merge({"player_pos": Vector2(500.0, pos.y), "player_paddle_size": Vector2(155.0, 50.0), "player_collision_cooldown": 0.0, "hitbox_padding": 0.0}, true)
+	var collision: Dictionary = Detector.new().check_paddles(ball_center, Vector2(0.0, 12.0), 28.0, collision_context)
+	_check(collision.get("warp_gate_afterimage_hit", false) and collision.get("warp_gate_afterimage_source", "") == "nimbus_ride", 10, "collision_source=%s sample_id=%s" % [collision.get("warp_gate_afterimage_source"), collision.get("warp_gate_afterimage_id")])
+	var processor := Processor.new()
+	var bounce_scene := {"ball_pos": ball_center, "ball_vel": Vector2(0.0, 12.0), "special_gauge": 100.0, "ball_impact_boost": 1.0}
+	var bounce_context := collision_context.duplicate()
+	bounce_context.merge({"gauge_charge_per_hit": 50.0, "gauge_max": 500.0, "selected_character_type": "smasher", "ball_size": 28.0}, true)
+	deps["paddle_bounce_controller"] = PaddleBounce.new()
+	deps["paddle_bounce_state"] = BounceState.new()
+	collision["is_player"] = true
+	processor._process_paddle(collision, bounce_scene, bounce_context, deps, {})
+	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 150.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
+	_check(state.afterimage.get_sample_count() == 0 and state.afterimage.get_smoke_puffs().size() > 0, 10, "after_hit samples=%s smoke=%s" % [state.afterimage.get_sample_count(), state.afterimage.get_smoke_puffs().size()])
+	# The collision context carries the trail's authoritative sample clock.
+	var reflected_at := now
+	for frame in range(35):
+		pos.x += 60.0 / 35.0
+		_step()
+	now = reflected_at + 600
+	state.finalize_position(now, pos)
+	_check(state.afterimage.get_sample_count() == 0, 10, "regen_wait elapsed=%s moved=60 samples=%s" % [now - reflected_at, state.afterimage.get_sample_count()])
+	now = reflected_at + 1001
+	_step()
+	for frame in range(30):
+		pos.x += 2.0
+		_step()
+	_check(state.is_flying() and state.afterimage.get_sample_count() >= 1, 10, "regen_ready elapsed=%s moved=60 phase=%s samples=%s" % [now - reflected_at, state.state, state.afterimage.get_sample_count()])
+	_check(Nimbus.AfterimageState.ACTIVE_DURATION_MSEC == 2000 and Nimbus.AfterimageState.MAX_SAMPLES == 12 and Nimbus.AfterimageState.COLLISION_WIDTH_SCALE == 0.92, 10, "warp defaults=2000/12/0.92")
+	var phase_probe := Nimbus.new()
+	phase_probe.state = Nimbus.Phase.LAUNCH
+	phase_probe.finalize_position(now, pos)
+	phase_probe.finalize_position(now + 200, pos + Vector2(60.0, 0.0))
+	_check(phase_probe.afterimage.get_sample_count() == 0, 10, "LAUNCH samples=%s" % phase_probe.afterimage.get_sample_count())
+	phase_probe.state = Nimbus.Phase.LAND
+	phase_probe.finalize_position(now + 400, pos + Vector2(120.0, 0.0))
+	_check(phase_probe.afterimage.get_sample_count() == 0, 10, "LAND samples=%s" % phase_probe.afterimage.get_sample_count())
+	RoundCleanup.new().reset_for_ball_reset(deps)
+	_step()
+	_check(state.state == Nimbus.Phase.IDLE and pos.y == 700.0 and state.offset_y == 0.0 and state.afterimage.get_sample_count() == 0 and not skills.cooldowns.has("nimbus_ride"), 11, "reset phase=%s y=%s offset=%s samples=%s" % [state.state, pos.y, state.offset_y, state.afterimage.get_sample_count()])
+	_fresh()
+	_fly()
+	var dash := Dash.new()
+	dash.reset_full(1)
+	deps["dash_state"] = dash
+	deps["input_reader"] = reader
+	deps["movement_state"] = Movement.new()
+	reader.snapshot = {"down_pressed": true, "right_pressed": true, "direction": 1.0}
+	var dash_before: Dictionary = dash.get_snapshot()
+	var dash_config := controls.duplicate()
+	dash_config["special_gauge"] = gauge
+	controller.update(1.0 / 60.0, 1, pos, 0.0, dash_config, deps)
+	_check(not dash.is_active() and dash.get_snapshot()["tokens"] == dash_before["tokens"], 12, "dash=%s tokens=%s" % [dash.is_active(), dash.get_snapshot()["tokens"]])
+	var old_offset: float = state.offset_y
+	var cleanse := Cleanse.new()
+	deps["smasher_cleanse_state"] = cleanse
+	var status := StatusState.new()
+	status.apply_status("player", "slow", 120.0, {"speed_multiplier": 0.5}, "nimbus_probe")
+	deps["status_effect_state"] = status
+	reader.snapshot = {"up_pressed": true}
+	dash_config["player_status_effect_active"] = status.has_status_effect("player")
+	var cleanse_result: Dictionary = controller.update(1.0 / 60.0, 2, pos, 0.0, dash_config, deps)
+	_check(cleanse.active and state.offset_y > old_offset and cleanse_result["special_gauge"] < gauge - 99.0, 13, "cleanse=%s W offset=%s -> %s gauge=%s" % [cleanse.active, old_offset, state.offset_y, cleanse_result["special_gauge"]])
+	_check(not status.has_status("player", "slow"), 13, "slow_sources_after_cleanse=%s" % status.has_status("player", "slow"))
+	var tooltip := Tooltip.new()
+	var data: Dictionary = config.get_skill_data("nimbus_ride")
+	var lines: Array = tooltip._wrap_text(data["description"], ThemeDB.fallback_font, 12, 276.0, 100)
+	_check(lines.size() <= data["description_max_lines"], 14, "300px wrapped=%s budget=%s" % [lines.size(), data["description_max_lines"]])
+	seed(20260914)
+	var expected := randi()
+	seed(20260914)
+	_fresh()
+	_fly()
+	for frame in range(90):
+		pos.x += 1.0
+		_step({"up_pressed": true})
+	_tap_pair()
+	_step({}, 35)
+	var actual := randi()
+	_check(actual == expected, 15, "rng=%s expected=%s" % [actual, expected])
+	_test_localized_names()
+	_test_airborne_wheel()
+	_test_fast_land()
+	_test_approved_orb()
+	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
+	quit(0 if failures == 0 else 1)
+
+
+func _test_localized_names() -> void:
+	for language in Locale.SUPPORTED_LANGUAGES:
+		Locale.set_test_locale_override(language)
+		var localized_config := Config.new()
+		var description := str(localized_config.get_skill_data("nimbus_ride")["description"])
+		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
+		for sealed_id in ["plasma", "warp_gate"]:
+			var name := str(localized_config.get_skill_data(sealed_id)["korean"])
+			_check(description.contains(name) and detail.contains(name), 16,
+				"locale=%s name=%s description_contains=%s detail_contains=%s" % [language, name, description.contains(name), detail.contains(name)])
+	Locale.set_test_locale_override("")
+
+
+func _controller_tick(input: Dictionary = {}) -> Dictionary:
+	var reader := Reader.new()
+	reader.snapshot = input
+	deps["input_reader"] = reader
+	var tick_config := controls.duplicate()
+	tick_config["special_gauge"] = gauge
+	var result: Dictionary = Controller.new().update(1.0 / 60.0, 0, pos, 0.0, tick_config, deps)
+	pos = result["player_pos"]
+	gauge = result["special_gauge"]
+	return result
+
+
+func _test_airborne_wheel() -> void:
+	_fresh()
+	_fly()
+	_step({"up_pressed": true}, 10)
+	var wheel := Wheel.new()
+	var power := PowerState.new()
+	deps["power_state"] = power
+	deps["smasher_wheel_state"] = wheel
+	deps["movement_state"] = Movement.new()
+	config.equipped_skills.append("smasher_wheel")
+	_controller_tick({"left_pressed": true, "direction": -1.0})
+	_controller_tick({"up_pressed": true})
+	_controller_tick({"right_pressed": true, "direction": 1.0})
+	_check(power.is_freeze_active() and not power.is_parabola_active(), 17,
+		"real wheel cutin freeze=%s parabola=%s" % [power.is_freeze_active(), power.is_parabola_active()])
+	_check(wheel.is_active() and state.is_flying() and state.offset_y >= 200.0, 17,
+		"A-W-D wheel_active=%s phase=%s offset=%s paddle_y=%s" % [wheel.is_active(), state.state, state.offset_y, pos.y])
+	var ball_center := pos + Vector2(77.5, 0.0)
+	var context := {"player_pos": pos, "player_y": pos.y, "player_paddle_size": Vector2(155.0, 50.0),
+		"player_collision_cooldown": 0.0, "selected_character_type": "smasher", "ball_size": 28.0}
+	var collision: Dictionary = Detector.new().check_paddles(ball_center, Vector2(0.0, 12.0), 28.0, context)
+	collision["is_player"] = true
+	var scene := {"ball_pos": ball_center, "ball_vel": Vector2(0.0, 12.0), "special_gauge": gauge, "ball_impact_boost": 1.0}
+	deps["paddle_bounce_controller"] = PaddleBounce.new()
+	deps["paddle_bounce_state"] = BounceState.new()
+	Processor.new()._process_paddle(collision, scene, context, deps, {})
+	_check(bool(scene.get("smasher_wheel_hit", false)) and scene["ball_vel"].y < 0.0 and absf(scene["ball_pos"].y - (pos.y - 30.0)) < 0.01 and absf(pos.y - 500.0) <= 4.01, 17,
+		"contact=%s smasher_wheel_hit=%s paddle_y=%s counter_y=%s vy=%s" % [collision.get("event"), scene.get("smasher_wheel_hit", false), pos.y, scene["ball_pos"].y, scene["ball_vel"].y])
+	var launched: bool = power.update_freeze(1.0, 0.3)
+	_check(not launched and not power.is_freeze_active() and not power.is_parabola_active(), 17,
+		"cinematic expiry launch=%s freeze=%s parabola=%s" % [launched, power.is_freeze_active(), power.is_parabola_active()])
+	power.begin_activation(1, 1.0, 0, 30.0)
+	launched = power.update_freeze(1.0, 0.3)
+	_check(launched and power.is_parabola_active(), 17, "normal power smash expiry launch=%s parabola=%s" % [launched, power.is_parabola_active()])
+	state.force_land()
+	skills.cooldowns.clear()
+	gauge = 500.0
+	_tap_pair()
+	_check(state.state == Nimbus.Phase.IDLE, 17, "active wheel blocks takeoff phase=%s" % state.state)
+
+
+func _test_fast_land() -> void:
+	_fresh()
+	_fly()
+	state.offset_y = 350.0
+	pos.y = 350.0
+	var status := StatusState.new()
+	status.apply_status("player", "stun", 120.0, {}, "nimbus_rev1")
+	deps["status_effect_state"] = status
+	deps["movement_state"] = Movement.new()
+	_controller_tick()
+	_check(state.state == Nimbus.Phase.LAND and pos.y == 374.0, 18,
+		"stun next_frame phase=%s y=%s speed=24" % [state.state, pos.y])
+	var last_y := pos.y
+	var land_frames := 1
+	while state.is_airborne() and land_frames < 16:
+		_controller_tick()
+		land_frames += 1
+		_check(pos.y > last_y and pos.y - last_y <= 24.0, 18, "locked frame=%s y=%s -> %s" % [land_frames, last_y, pos.y])
+		last_y = pos.y
+	_check(state.state == Nimbus.Phase.IDLE and pos.y == 700.0 and land_frames <= 16 and skills.get_cooldown_total_seconds("nimbus_ride") == 6.0, 18,
+		"landed frames=%s y=%s phase=%s cooldown=%s" % [land_frames, pos.y, state.state, skills.get_cooldown_total_seconds("nimbus_ride")])
+	deps.erase("status_effect_state")
+	skills.cooldowns.clear()
+	now = Time.get_ticks_msec()
+	_tap_pair(100)
+	_check(state.state == Nimbus.Phase.IDLE, 18, "fast land rearm100 phase=%s" % state.state)
+	now += 301
+	_step()
+	_tap_pair()
+	_check(state.state == Nimbus.Phase.LAUNCH, 18, "fast land rearm301 phase=%s" % state.state)
+	for boundary in ["ball_active", "unequipped"]:
+		_fresh()
+		_fly()
+		if boundary == "ball_active":
+			controls["ball_active"] = false
+		else:
+			config.equipped_skills.erase("nimbus_ride")
+		_step()
+		_check(state.state == Nimbus.Phase.IDLE and pos.y == 700.0 and not skills.cooldowns.has("nimbus_ride"), 11, "%s immediate y=%s cooldown=%s" % [boundary, pos.y, skills.cooldowns])
+		_tap_pair()
+		_check(state.state == Nimbus.Phase.IDLE, 11, "%s takeoff blocked phase=%s" % [boundary, state.state])
+		controls["ball_active"] = true
+
+
+func _test_approved_orb() -> void:
+	var path := "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png"
+	var texture: Texture2D = load(path)
+	var icons: Dictionary = Resources.new()._load_skill_icon_map({"nimbus_ride": path})
+	var renderer := IconRenderer.new()
+	var skill_source: Dictionary = renderer._get_icon_source("nimbus_ride")
+	var unlock_source: Dictionary = renderer._get_icon_source("unlock_nimbus_ride")
+	var pixels := texture.get_image()
+	_check(texture is CompressedTexture2D and texture.get_size() == Vector2(512, 512) and icons["nimbus_ride"] == texture and skill_source.get("texture") == texture and unlock_source.get("texture") == texture, 19,
+		"approved orb size=%s imported=%s battle/mini/unlock_same=%s/%s/%s" % [texture.get_size(), texture is CompressedTexture2D, icons["nimbus_ride"] == texture, skill_source.get("texture") == texture, unlock_source.get("texture") == texture])
+	_check(pixels.get_pixel(0, 0).a == 0.0 and pixels.get_pixel(511, 511).a == 0.0, 19,
+		"orb alpha corners=%s/%s" % [pixels.get_pixel(0, 0).a, pixels.get_pixel(511, 511).a])

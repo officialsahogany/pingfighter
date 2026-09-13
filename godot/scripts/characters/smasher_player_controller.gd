@@ -23,10 +23,13 @@ func update(
 	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
 
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	var nimbus_external_lock: bool = _is_active_item_control_locked(active_item_runtime) or _is_shared_player_stun_active(deps) or _is_void_phantom_charge_control_locked(deps)
 	var player_control_locked: bool = (
 		_is_active_item_control_locked(active_item_runtime)
 		or _is_shared_player_stun_active(deps)
 		or _is_void_phantom_charge_control_locked(deps)
+		or _is_nimbus_launch_control_locked(deps)
 	)
 	if player_control_locked:
 		var drive_lock_state: Object = deps.get("drive_input_state", null)
@@ -49,6 +52,14 @@ func update(
 			if locked_pos is Vector2:
 				next_pos = locked_pos
 		var locked_final: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)
+		if nimbus_state != null:
+			var locked_reader: Object = deps.get("input_reader", null)
+			var locked_config := config.duplicate()
+			locked_config["fps_scale"] = fps_scale
+			locked_config["nimbus_external_control_locked"] = nimbus_external_lock
+			var locked_nimbus: Dictionary = nimbus_state.update_input(locked_reader.get_snapshot() if locked_reader != null else {}, Time.get_ticks_msec(), next_special_gauge, next_pos, locked_config, deps)
+			locked_final.merge(locked_nimbus, true)
+			nimbus_state.finalize_position(Time.get_ticks_msec(), locked_final["player_pos"])
 		return {
 			"frame_counter": next_frame_counter,
 			"player_pos": locked_final.get("player_pos", next_pos),
@@ -69,6 +80,11 @@ func update(
 					next_pos = aipill_pos
 				next_speed = float(aipill_result.get("player_speed", 0.0))
 				var aipill_final: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)
+				if nimbus_state != null:
+					var aipill_nimbus_config := config.duplicate()
+					aipill_nimbus_config["fps_scale"] = fps_scale
+					aipill_nimbus_config["nimbus_external_control_locked"] = true
+					aipill_final.merge(nimbus_state.update_input({}, Time.get_ticks_msec(), next_special_gauge, next_pos, aipill_nimbus_config, deps), true)
 				return {
 					"frame_counter": next_frame_counter,
 					"player_pos": aipill_final.get("player_pos", next_pos),
@@ -193,6 +209,18 @@ func update(
 	var overdrive_live: bool = overdrive_state != null and overdrive_state.has_method("is_active") and bool(overdrive_state.is_active())
 
 	var warp_gate_activated := false
+	var nimbus_activated := false
+	if nimbus_state != null:
+		var nimbus_config := config.duplicate()
+		nimbus_config["fps_scale"] = fps_scale
+		var nimbus_result: Dictionary = nimbus_state.update_input(input_snapshot, current_msec, next_special_gauge, next_pos, nimbus_config, deps)
+		next_pos = nimbus_result.get("player_pos", next_pos)
+		next_special_gauge = float(nimbus_result.get("special_gauge", next_special_gauge))
+		nimbus_activated = bool(nimbus_result.get("activated", false))
+		if nimbus_state.is_player_control_locked():
+			nimbus_state.finalize_position(current_msec, next_pos)
+			return _apply_smasher_skill_result_fields({"frame_counter": next_frame_counter, "player_pos": next_pos, "player_speed": 0.0, "special_gauge": next_special_gauge}, false, "nimbus_ride" if nimbus_activated else "")
+	var nimbus_airborne: bool = nimbus_state != null and nimbus_state.is_airborne()
 	if not recovery_activated and not cleanse_activated and warp_gate_state != null and warp_gate_state.has_method("update_input"):
 		var m7_shared_warp_gate_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var warp_gate_result: Dictionary = warp_gate_state.update_input(
@@ -228,6 +256,8 @@ func update(
 			next_speed = float(wheel_result.get("player_speed", next_speed))
 
 	var motion_config: Dictionary = _build_warp_motion_config(config, warp_gate_state)
+	if nimbus_state != null:
+		motion_config = nimbus_state.apply_movement_config(motion_config, next_speed, direction)
 	motion_config["special_gauge"] = next_special_gauge
 	var wheel_active: bool = smasher_wheel_state != null and smasher_wheel_state.has_method("is_active") and bool(smasher_wheel_state.is_active())
 	if smasher_wheel_state != null and wheel_active:
@@ -332,7 +362,7 @@ func update(
 			}, plasma_charging, fusion_skill_edge)
 
 	var handled_by_dash := false
-	if not wheel_active and not lingpet_mount_active:
+	if not wheel_active and not nimbus_airborne and not lingpet_mount_active:
 		motion_config["special_gauge"] = next_special_gauge
 		var m7_shared_sensor_dash: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var sensor_dash: Dictionary = _try_sensor_auto_dash(next_pos, next_speed, motion_config, deps)
@@ -346,7 +376,7 @@ func update(
 
 	# 벽력유성은 더 이상 S+우클릭 단발 발동이 아니므로 대시와 입력이 겹치지 않는다
 	# (무장은 우클릭 홀드, 대시는 S+방향). 활주 차단 게이트를 유지할 이유가 없다.
-	if not wheel_active and not lingpet_mount_active and not handled_by_dash:
+	if not wheel_active and not nimbus_airborne and not lingpet_mount_active and not handled_by_dash:
 		motion_config["special_gauge"] = next_special_gauge
 		var m7_shared_dash_input: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var dash_input: Dictionary = dash_controller.handle_dash_input(
@@ -384,7 +414,7 @@ func update(
 				next_pos = moved_pos
 			next_speed = float(movement.get("player_speed", next_speed))
 
-	if not wheel_active and not lingpet_mount_active:
+	if not wheel_active and not nimbus_airborne and not lingpet_mount_active:
 		var m7_shared_dash_update: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var dash_update: Dictionary = dash_controller.update_dash_motion(delta, next_pos, next_speed, motion_config, deps)
 		if m7_shared_dash_update > 0:
@@ -402,6 +432,8 @@ func update(
 	if final_pos is Vector2:
 		next_pos = final_pos
 	next_special_gauge = float(final_wrap.get("special_gauge", next_special_gauge))
+	if nimbus_state != null:
+		nimbus_state.finalize_position(current_msec, next_pos)
 
 	return _apply_smasher_skill_result_fields({
 		"frame_counter": next_frame_counter,
@@ -521,6 +553,11 @@ func _is_shared_player_stun_active(deps: Dictionary) -> bool:
 		if context is Dictionary:
 			return bool(context.get("player_stun_active", false)) or float(context.get("player_stun_ratio", 0.0)) > 0.0
 	return false
+
+
+func _is_nimbus_launch_control_locked(deps: Dictionary) -> bool:
+	var state: Object = deps.get("smasher_nimbus_ride_state", null)
+	return state != null and state.is_player_control_locked()
 
 
 func _is_void_phantom_charge_control_locked(deps: Dictionary) -> bool:
