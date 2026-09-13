@@ -1,0 +1,361 @@
+{
+  "reassembly_pixel_identical": true,
+  "reassembled_rgba_sha256": "5bd7155eb31a8c2f638cc964f2475efd318d832f800d0967abd8bfef3a9d811e",
+  "middle_width": 364,
+  "middle_body_fraction": 0.20553359683794467,
+  "middle_top_rail_y": [
+    250,
+    250
+  ],
+  "middle_bottom_rail_y": [
+    576,
+    576
+  ],
+  "middle_interior_rgb_min": [
+    3,
+    6,
+    8
+  ],
+  "middle_interior_rgb_max": [
+    16,
+    18,
+    22
+  ],
+  "enclosed_key_cleanup_pixels": {
+    "panel": 423,
+    "nameplate": 694,
+    "marker": 312
+  },
+  "previews": [
+    {
+      "path": "qa/sanjeok_dialogue_760x750.png",
+      "size": [
+        760,
+        750
+      ],
+      "state": "dialogue",
+      "wide_extension_base_px": 0,
+      "proposed_body_rect": [
+        48.0,
+        520.0,
+        664.0,
+        170.0
+      ],
+      "chrome_bounds": [
+        -6.07124681933842,
+        430.4580152671756,
+        769.9796437659033,
+        274.6819338422392
+      ],
+      "slice_x_boundaries": [
+        -6,
+        345,
+        401,
+        764
+      ],
+      "body_text_rect": [
+        168.0,
+        572.0,
+        221.0,
+        103.0
+      ],
+      "lines": [
+        "어이 형씨 좋게 협조하면 그냥",
+        "보내줄께"
+      ],
+      "nameplate_draw": 1,
+      "marker_draw": 1,
+      "name_font_px": 17,
+      "name_fits": true,
+      "marker_socket": [
+        666.5979643765903,
+        629.0076335877862,
+        41.0941475826972,
+        49.74554707379134
+      ],
+      "sha256": "1aa867baeca0118836e52878f69f386b558680e5a1f5b629ada5eba235f61045",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    },
+    {
+      "path": "qa/sanjeok_monologue_760x750.png",
+      "size": [
+        760,
+        750
+      ],
+      "state": "monologue",
+      "wide_extension_base_px": 0,
+      "proposed_body_rect": [
+        48.0,
+        520.0,
+        664.0,
+        170.0
+      ],
+      "chrome_bounds": [
+        -6.07124681933842,
+        430.4580152671756,
+        769.9796437659033,
+        274.6819338422392
+      ],
+      "slice_x_boundaries": [
+        -6,
+        345,
+        401,
+        764
+      ],
+      "body_text_rect": [
+        168.0,
+        572.0,
+        221.0,
+        103.0
+      ],
+      "lines": [
+        "숲속 멀리서 숲속 멀리서 호랑이",
+        "가죽으로 된 거적대기를 입은 험",
+        "상궂게 생긴 녀석이 다가온다"
+      ],
+      "nameplate_draw": 0,
+      "marker_draw": 1,
+      "name_font_px": null,
+      "name_fits": true,
+      "marker_socket": [
+        666.5979643765903,
+        629.0076335877862,
+        41.0941475826972,
+        49.74554707379134
+      ],
+      "sha256": "ef3dd7705ee1fb65d7b07198c230b03a6c6d96a5e38190897132f0872b076819",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    },
+    {
+      "path": "qa/sanjeok_typing_760x750.png",
+      "size": [
+        760,
+        750
+      ],
+      "state": "typing",
+      "wide_extension_base_px": 0,
+      "proposed_body_rect": [
+        48.0,
+        520.0,
+        664.0,
+        170.0
+      ],
+      "chrome_bounds": [
+        -6.07124681933842,
+        430.4580152671756,
+        769.9796437659033,
+        274.6819338422392
+      ],
+      "slice_x_boundaries": [
+        -6,
+        345,
+        401,
+        764
+      ],
+      "body_text_rect": [
+        168.0,
+        572.0,
+        221.0,
+        103.0
+      ],
+      "lines": [
+        "어이 형씨 좋게 협조"
+      ],
+      "nameplate_draw": 1,
+      "marker_draw": 0,
+      "name_font_px": 17,
+      "name_fits": true,
+      "marker_socket": [
+        666.5979643765903,
+        629.0076335877862,
+        41.0941475826972,
+        49.74554707379134
+      ],
+      "sha256": "b054c955e6bf6c80e5423d0553596e5d076477dd8efcc5988286d8cc635d2d16",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    },
+    {
+      "path": "qa/sanjeok_long_name_760x750.png",
+      "size": [
+        760,
+        750
+      ],
+      "state": "long_name",
+      "wide_extension_base_px": 0,
+      "proposed_body_rect": [
+        48.0,
+        520.0,
+        664.0,
+        170.0
+      ],
+      "chrome_bounds": [
+        -6.07124681933842,
+        430.4580152671756,
+        769.9796437659033,
+        274.6819338422392
+      ],
+      "slice_x_boundaries": [
+        -6,
+        345,
+        401,
+        764
+      ],
+      "body_text_rect": [
+        168.0,
+        572.0,
+        221.0,
+        103.0
+      ],
+      "lines": [
+        "어이 형씨 좋게 협조하면 그냥",
+        "보내줄께"
+      ],
+      "nameplate_draw": 1,
+      "marker_draw": 1,
+      "name_font_px": 10,
+      "name_fits": true,
+      "marker_socket": [
+        666.5979643765903,
+        629.0076335877862,
+        41.0941475826972,
+        49.74554707379134
+      ],
+      "sha256": "e417028ca207c81779b1f2190f1d13229298e0a897e4e438ea60f41e4efb0cc6",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    },
+    {
+      "path": "qa/sanjeok_dialogue_1440x900.png",
+      "size": [
+        1440,
+        900
+      ],
+      "state": "dialogue",
+      "wide_extension_base_px": 200,
+      "proposed_body_rect": [
+        81.6,
+        624.0,
+        1276.8,
+        204.0
+      ],
+      "chrome_bounds": [
+        16.714503816793894,
+        516.5496183206106,
+        1403.975572519084,
+        329.618320610687
+      ],
+      "slice_x_boundaries": [
+        17,
+        438,
+        985,
+        1421
+      ],
+      "body_text_rect": [
+        225.6,
+        686.4,
+        745.0,
+        123.6
+      ],
+      "lines": [
+        "어이 형씨 좋게 협조하면 그냥 보내줄께"
+      ],
+      "nameplate_draw": 1,
+      "marker_draw": 1,
+      "name_font_px": 21,
+      "name_fits": true,
+      "marker_socket": [
+        1303.7175572519084,
+        754.8091603053434,
+        49.31297709923664,
+        59.69465648854962
+      ],
+      "sha256": "a9a0dde4c5f004391780b43db773ab13d2dd8415e749aa246ba0d23e0c558c76",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    },
+    {
+      "path": "qa/sanjeok_dialogue_2020x1246.png",
+      "size": [
+        2020,
+        1246
+      ],
+      "state": "dialogue",
+      "wide_extension_base_px": 200,
+      "proposed_body_rect": [
+        126.1706666666667,
+        863.8933333333333,
+        1767.6586666666667,
+        282.4266666666667
+      ],
+      "chrome_bounds": [
+        36.340301950805795,
+        715.1342493638676,
+        1943.726181509754,
+        456.3382527565734
+      ],
+      "slice_x_boundaries": [
+        36,
+        620,
+        1376,
+        1980
+      ],
+      "body_text_rect": [
+        325.5306666666667,
+        950.2826666666666,
+        1030.5333333333333,
+        171.11733333333333
+      ],
+      "lines": [
+        "어이 형씨 좋게 협조하면 그냥 보내줄께"
+      ],
+      "nameplate_draw": 1,
+      "marker_draw": 1,
+      "name_font_px": 29,
+      "name_fits": true,
+      "marker_socket": [
+        1817.2467514843088,
+        1044.991348600509,
+        68.27107718405429,
+        82.64393553859203
+      ],
+      "sha256": "bd3b611b38ea1583ab6142056d56d05dd2f7b27cc12738aa50598e02e28c68de",
+      "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+    }
+  ],
+  "review_observations": {
+    "medallion_diameter_approx_px": 320,
+    "medallion_body_ratio_approx": 0.8142493638676844,
+    "requested_medallion_body_ratio": 1.3,
+    "left_silk_length_approx_px": 150,
+    "left_silk_body_ratio_approx": 0.3816793893129771,
+    "requested_silk_body_ratio": 0.5,
+    "tassel_below_body": false,
+    "nameplate_alpha_aspect": 7.434343434343434,
+    "requested_nameplate_aspect_approx": 4,
+    "body_rect_method": "Conservative lacquer-body envelope including curled end shoulders, excluding medallion, tassels and isolated cloud protrusions. Annotated review anchor; confirm production hit rect only after approval.",
+    "lattice_roi_xywh": [
+      440,
+      330,
+      240,
+      80
+    ],
+    "lattice_roi_luma_range": [
+      4.931799999999999,
+      19.578799999999998
+    ],
+    "landscape_roi_xywh": [
+      1240,
+      340,
+      460,
+      150
+    ],
+    "landscape_roi_luma_peak": 58.32039999999999,
+    "contrast_note": "8-bit Rec.709 luma in representative non-ornament ROIs; not a whole-image semantic segmentation proof. Gold and crimson ornaments excluded from these ROIs.",
+    "approval_needed": [
+      "Medallion, tassel and ribbon aspect differ from section 1 numeric targets; approval of the visible mockup-based candidate does not automatically waive these targets.",
+      "A tassel projecting a full 0.5*170 below body bottom y690 would reach y775 in 760x750. Final projection/anchor needs approval before wiring.",
+      "The center has faint 8-bit shading variation, no motifs, and exact straight alpha rails; it is not a mathematically constant RGBA column.",
+      "With extra-width/2 extension capped at 200, both requested widescreen examples reach the cap; 1440x900 is not an intermediate-extension case."
+    ]
+  },
+  "art_approval": "REQUIRED; numerical art deviations disclosed",
+  "runtime_gates": "NOT RUN: no runtime changes; section 3 awaits approval"
+}

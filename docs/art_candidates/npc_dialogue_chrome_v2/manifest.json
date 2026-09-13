@@ -1,0 +1,626 @@
+{
+  "status": "APPROVAL REQUIRED",
+  "baseline": "fb049ab2b46fb6c29c9d021d1f89510e139233c0",
+  "generator": "built-in image_gen",
+  "candidate": "C01",
+  "coordinate_convention": "rect = x,y,width,height; alpha_bbox = exclusive x0,y0,x1,y1",
+  "reference": {
+    "path": "references/mockup_2026_09_14.png",
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "1914b613dab41511cb2702a7790abd98ea1b1cb0d60313951e2fb39046140432"
+  },
+  "panel_body_rect": [
+    125,
+    207,
+    1771,
+    393
+  ],
+  "panel_mid_cut_x": [
+    812,
+    1176
+  ],
+  "nameplate_content_window_rect": [
+    162,
+    35,
+    358,
+    57
+  ],
+  "marker_socket_rect_right_cap": [
+    614,
+    459,
+    95,
+    115
+  ],
+  "assets": {
+    "panel": {
+      "path": "candidate/npc_dialogue_scroll_panel_c01.png",
+      "size": [
+        2016,
+        635
+      ],
+      "sha256": "89c4a0c4aec4eae4bbde1680afa84eeb1cb51fa8dcd391572850a9b7fc3961db",
+      "alpha_bbox": [
+        16,
+        16,
+        2000,
+        619
+      ],
+      "alpha_margins": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 0,
+      "magenta_visible_pixels": 0
+    },
+    "nameplate": {
+      "path": "candidate/npc_dialogue_scroll_nameplate_c01.png",
+      "size": [
+        768,
+        131
+      ],
+      "sha256": "78bf83a1548d784d3f70c1bd09fe835e9749910b17dca8ccba35209967400227",
+      "alpha_bbox": [
+        16,
+        16,
+        752,
+        115
+      ],
+      "alpha_margins": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 0,
+      "magenta_visible_pixels": 0
+    },
+    "marker": {
+      "path": "candidate/npc_dialogue_scroll_marker_c01.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "2cfd152e52a8cefdba9bf41bc37747e742525846c10a45ac99ae410ef0dc8a52",
+      "alpha_bbox": [
+        48,
+        16,
+        208,
+        240
+      ],
+      "alpha_margins": [
+        48,
+        16,
+        48,
+        16
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 0,
+      "magenta_visible_pixels": 0
+    },
+    "panel_left": {
+      "path": "candidate/npc_dialogue_scroll_panel_left_c01.png",
+      "size": [
+        812,
+        635
+      ],
+      "sha256": "429c74b3ce867f96939ff1a5c4a9e052e5d448b05a78b0271ab5fc2ef55b1e55",
+      "alpha_bbox": [
+        16,
+        16,
+        812,
+        602
+      ],
+      "alpha_margins": [
+        16,
+        16,
+        0,
+        33
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 327,
+      "magenta_visible_pixels": 0
+    },
+    "panel_mid": {
+      "path": "candidate/npc_dialogue_scroll_panel_mid_c01.png",
+      "size": [
+        364,
+        635
+      ],
+      "sha256": "59ee712da089d146b5127a873a268973c8004d7d1eddd3c83e8b00899444aa44",
+      "alpha_bbox": [
+        0,
+        250,
+        364,
+        577
+      ],
+      "alpha_margins": [
+        0,
+        250,
+        0,
+        58
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 654,
+      "magenta_visible_pixels": 0
+    },
+    "panel_right": {
+      "path": "candidate/npc_dialogue_scroll_panel_right_c01.png",
+      "size": [
+        840,
+        635
+      ],
+      "sha256": "5cdd338b9be1fabc441321e89f7dd1280069587b1cbe5c03f690d46623860e58",
+      "alpha_bbox": [
+        0,
+        206,
+        824,
+        619
+      ],
+      "alpha_margins": [
+        0,
+        206,
+        16,
+        16
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_outer_edge_pixels": 327,
+      "magenta_visible_pixels": 0
+    }
+  },
+  "slice_padding_note": "Internal vertical cut edges intentionally touch opaque rails. Padding and outside-edge tests apply to the assembled panel, nameplate and marker. Adding padding to slices would break exact reassembly.",
+  "font": {
+    "path": "references/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "review_only": true
+  },
+  "baseline_input_provenance": [
+    {
+      "reference": "references/NanumSquareB.ttf",
+      "production_path": "godot/assets/fonts/NanumSquareB.ttf",
+      "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+      "matches_baseline": true
+    },
+    {
+      "reference": "references/sanjeok_background.png",
+      "production_path": "godot/assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",
+      "sha256": "f08dbdf1ad01e28c0e8453fa2052082d6eceac1071b75d0948fd6ebb6e5647f0",
+      "matches_baseline": true
+    },
+    {
+      "reference": "references/sanjeok_portrait.png",
+      "production_path": "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_55head_upperbody_imagegen_v3.png",
+      "sha256": "3e1c4e8ea02a540974996e55ea1a37bfd42e8f60d7ec3997a7505b4fd254b026",
+      "matches_baseline": true
+    },
+    {
+      "reference": "references/sanjeok_shadow.png",
+      "production_path": "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_55head_upperbody_imagegen_v3.png",
+      "sha256": "e1c8329bf4e12b392994424c14b8b3e67940cfd940ca06a8c2620fc64626cfe0",
+      "matches_baseline": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "source/marker_raw_01.png",
+      "sha256": "fd99df9ee659c756b1960188b0277061467a6a7d3bdfb9a56df98221da98d9f0"
+    },
+    {
+      "path": "source/nameplate_raw_01.png",
+      "sha256": "2233fbe8d78d87e34882fd47609027893b8b3b849681f2a65107d2f434a3fd0d"
+    },
+    {
+      "path": "source/panel_raw_01.png",
+      "sha256": "b5f3ecf1d053659bbff61578e7e2022e08d5f21e2a26df5f939f21f6723ca93f"
+    },
+    {
+      "path": "source/panel_raw_02.png",
+      "sha256": "132e27af6d8c36f8072d8195b5d95a78a75c054b07e41c6b9bfd3bbc32040a96"
+    },
+    {
+      "path": "source/panel_raw_03.png",
+      "sha256": "979ed1256f2266eda21fc93d709791fbc6a7e889a879f86fe1394df6a8a92836"
+    },
+    {
+      "path": "source/panel_raw_04.png",
+      "sha256": "2d673ee4fb7fb512830eabf8f26a6ecc4922baeaee55410b64f697d888ceb24d"
+    }
+  ],
+  "qa": {
+    "reassembly_pixel_identical": true,
+    "reassembled_rgba_sha256": "5bd7155eb31a8c2f638cc964f2475efd318d832f800d0967abd8bfef3a9d811e",
+    "middle_width": 364,
+    "middle_body_fraction": 0.20553359683794467,
+    "middle_top_rail_y": [
+      250,
+      250
+    ],
+    "middle_bottom_rail_y": [
+      576,
+      576
+    ],
+    "middle_interior_rgb_min": [
+      3,
+      6,
+      8
+    ],
+    "middle_interior_rgb_max": [
+      16,
+      18,
+      22
+    ],
+    "enclosed_key_cleanup_pixels": {
+      "panel": 423,
+      "nameplate": 694,
+      "marker": 312
+    },
+    "previews": [
+      {
+        "path": "qa/sanjeok_dialogue_760x750.png",
+        "size": [
+          760,
+          750
+        ],
+        "state": "dialogue",
+        "wide_extension_base_px": 0,
+        "proposed_body_rect": [
+          48.0,
+          520.0,
+          664.0,
+          170.0
+        ],
+        "chrome_bounds": [
+          -6.07124681933842,
+          430.4580152671756,
+          769.9796437659033,
+          274.6819338422392
+        ],
+        "slice_x_boundaries": [
+          -6,
+          345,
+          401,
+          764
+        ],
+        "body_text_rect": [
+          168.0,
+          572.0,
+          221.0,
+          103.0
+        ],
+        "lines": [
+          "어이 형씨 좋게 협조하면 그냥",
+          "보내줄께"
+        ],
+        "nameplate_draw": 1,
+        "marker_draw": 1,
+        "name_font_px": 17,
+        "name_fits": true,
+        "marker_socket": [
+          666.5979643765903,
+          629.0076335877862,
+          41.0941475826972,
+          49.74554707379134
+        ],
+        "sha256": "1aa867baeca0118836e52878f69f386b558680e5a1f5b629ada5eba235f61045",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      },
+      {
+        "path": "qa/sanjeok_monologue_760x750.png",
+        "size": [
+          760,
+          750
+        ],
+        "state": "monologue",
+        "wide_extension_base_px": 0,
+        "proposed_body_rect": [
+          48.0,
+          520.0,
+          664.0,
+          170.0
+        ],
+        "chrome_bounds": [
+          -6.07124681933842,
+          430.4580152671756,
+          769.9796437659033,
+          274.6819338422392
+        ],
+        "slice_x_boundaries": [
+          -6,
+          345,
+          401,
+          764
+        ],
+        "body_text_rect": [
+          168.0,
+          572.0,
+          221.0,
+          103.0
+        ],
+        "lines": [
+          "숲속 멀리서 숲속 멀리서 호랑이",
+          "가죽으로 된 거적대기를 입은 험",
+          "상궂게 생긴 녀석이 다가온다"
+        ],
+        "nameplate_draw": 0,
+        "marker_draw": 1,
+        "name_font_px": null,
+        "name_fits": true,
+        "marker_socket": [
+          666.5979643765903,
+          629.0076335877862,
+          41.0941475826972,
+          49.74554707379134
+        ],
+        "sha256": "ef3dd7705ee1fb65d7b07198c230b03a6c6d96a5e38190897132f0872b076819",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      },
+      {
+        "path": "qa/sanjeok_typing_760x750.png",
+        "size": [
+          760,
+          750
+        ],
+        "state": "typing",
+        "wide_extension_base_px": 0,
+        "proposed_body_rect": [
+          48.0,
+          520.0,
+          664.0,
+          170.0
+        ],
+        "chrome_bounds": [
+          -6.07124681933842,
+          430.4580152671756,
+          769.9796437659033,
+          274.6819338422392
+        ],
+        "slice_x_boundaries": [
+          -6,
+          345,
+          401,
+          764
+        ],
+        "body_text_rect": [
+          168.0,
+          572.0,
+          221.0,
+          103.0
+        ],
+        "lines": [
+          "어이 형씨 좋게 협조"
+        ],
+        "nameplate_draw": 1,
+        "marker_draw": 0,
+        "name_font_px": 17,
+        "name_fits": true,
+        "marker_socket": [
+          666.5979643765903,
+          629.0076335877862,
+          41.0941475826972,
+          49.74554707379134
+        ],
+        "sha256": "b054c955e6bf6c80e5423d0553596e5d076477dd8efcc5988286d8cc635d2d16",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      },
+      {
+        "path": "qa/sanjeok_long_name_760x750.png",
+        "size": [
+          760,
+          750
+        ],
+        "state": "long_name",
+        "wide_extension_base_px": 0,
+        "proposed_body_rect": [
+          48.0,
+          520.0,
+          664.0,
+          170.0
+        ],
+        "chrome_bounds": [
+          -6.07124681933842,
+          430.4580152671756,
+          769.9796437659033,
+          274.6819338422392
+        ],
+        "slice_x_boundaries": [
+          -6,
+          345,
+          401,
+          764
+        ],
+        "body_text_rect": [
+          168.0,
+          572.0,
+          221.0,
+          103.0
+        ],
+        "lines": [
+          "어이 형씨 좋게 협조하면 그냥",
+          "보내줄께"
+        ],
+        "nameplate_draw": 1,
+        "marker_draw": 1,
+        "name_font_px": 10,
+        "name_fits": true,
+        "marker_socket": [
+          666.5979643765903,
+          629.0076335877862,
+          41.0941475826972,
+          49.74554707379134
+        ],
+        "sha256": "e417028ca207c81779b1f2190f1d13229298e0a897e4e438ea60f41e4efb0cc6",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      },
+      {
+        "path": "qa/sanjeok_dialogue_1440x900.png",
+        "size": [
+          1440,
+          900
+        ],
+        "state": "dialogue",
+        "wide_extension_base_px": 200,
+        "proposed_body_rect": [
+          81.6,
+          624.0,
+          1276.8,
+          204.0
+        ],
+        "chrome_bounds": [
+          16.714503816793894,
+          516.5496183206106,
+          1403.975572519084,
+          329.618320610687
+        ],
+        "slice_x_boundaries": [
+          17,
+          438,
+          985,
+          1421
+        ],
+        "body_text_rect": [
+          225.6,
+          686.4,
+          745.0,
+          123.6
+        ],
+        "lines": [
+          "어이 형씨 좋게 협조하면 그냥 보내줄께"
+        ],
+        "nameplate_draw": 1,
+        "marker_draw": 1,
+        "name_font_px": 21,
+        "name_fits": true,
+        "marker_socket": [
+          1303.7175572519084,
+          754.8091603053434,
+          49.31297709923664,
+          59.69465648854962
+        ],
+        "sha256": "a9a0dde4c5f004391780b43db773ab13d2dd8415e749aa246ba0d23e0c558c76",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      },
+      {
+        "path": "qa/sanjeok_dialogue_2020x1246.png",
+        "size": [
+          2020,
+          1246
+        ],
+        "state": "dialogue",
+        "wide_extension_base_px": 200,
+        "proposed_body_rect": [
+          126.1706666666667,
+          863.8933333333333,
+          1767.6586666666667,
+          282.4266666666667
+        ],
+        "chrome_bounds": [
+          36.340301950805795,
+          715.1342493638676,
+          1943.726181509754,
+          456.3382527565734
+        ],
+        "slice_x_boundaries": [
+          36,
+          620,
+          1376,
+          1980
+        ],
+        "body_text_rect": [
+          325.5306666666667,
+          950.2826666666666,
+          1030.5333333333333,
+          171.11733333333333
+        ],
+        "lines": [
+          "어이 형씨 좋게 협조하면 그냥 보내줄께"
+        ],
+        "nameplate_draw": 1,
+        "marker_draw": 1,
+        "name_font_px": 29,
+        "name_fits": true,
+        "marker_socket": [
+          1817.2467514843088,
+          1044.991348600509,
+          68.27107718405429,
+          82.64393553859203
+        ],
+        "sha256": "bd3b611b38ea1583ab6142056d56d05dd2f7b27cc12738aa50598e02e28c68de",
+        "evidence_kind": "offline composite using production source art and live catalog text; NOT a Godot/Vulkan capture"
+      }
+    ],
+    "review_observations": {
+      "medallion_diameter_approx_px": 320,
+      "medallion_body_ratio_approx": 0.8142493638676844,
+      "requested_medallion_body_ratio": 1.3,
+      "left_silk_length_approx_px": 150,
+      "left_silk_body_ratio_approx": 0.3816793893129771,
+      "requested_silk_body_ratio": 0.5,
+      "tassel_below_body": false,
+      "nameplate_alpha_aspect": 7.434343434343434,
+      "requested_nameplate_aspect_approx": 4,
+      "body_rect_method": "Conservative lacquer-body envelope including curled end shoulders, excluding medallion, tassels and isolated cloud protrusions. Annotated review anchor; confirm production hit rect only after approval.",
+      "lattice_roi_xywh": [
+        440,
+        330,
+        240,
+        80
+      ],
+      "lattice_roi_luma_range": [
+        4.931799999999999,
+        19.578799999999998
+      ],
+      "landscape_roi_xywh": [
+        1240,
+        340,
+        460,
+        150
+      ],
+      "landscape_roi_luma_peak": 58.32039999999999,
+      "contrast_note": "8-bit Rec.709 luma in representative non-ornament ROIs; not a whole-image semantic segmentation proof. Gold and crimson ornaments excluded from these ROIs.",
+      "approval_needed": [
+        "Medallion, tassel and ribbon aspect differ from section 1 numeric targets; approval of the visible mockup-based candidate does not automatically waive these targets.",
+        "A tassel projecting a full 0.5*170 below body bottom y690 would reach y775 in 760x750. Final projection/anchor needs approval before wiring.",
+        "The center has faint 8-bit shading variation, no motifs, and exact straight alpha rails; it is not a mathematically constant RGBA column.",
+        "With extra-width/2 extension capped at 200, both requested widescreen examples reach the cap; 1440x900 is not an intermediate-extension case."
+      ]
+    },
+    "art_approval": "REQUIRED; numerical art deviations disclosed",
+    "runtime_gates": "NOT RUN: no runtime changes; section 3 awaits approval"
+  }
+}
