@@ -1,0 +1,209 @@
+# RS-1 — 세린 신규 초식 「(이름 미정) 반탄 검기」(`ricochet_slash`): A/D 더블탭 벽 반사 검기 (Codex 지시문, 2026-09-14)
+
+기준선: 본 트리 `a263f22c5` 이후 최신 HEAD(작업 시작 시 재스냅샷하고 보고서에 명시).
+**격리 워크트리·격리 브랜치 `codex/viper-ricochet-slash-20260914` 에서 작업하고 커밋해
+SHA 를 보고하라. 본 트리(`D:/main/bosspong`) 편집·통합·푸시 금지. 착지는 관제탑.**
+★새 완전시딩 워크트리를 만들지 마라(트리당 39GB). 잠기지 않고 `git status --porcelain`
+이 0 인 기존 게이트 트리를 기준 HEAD 로 옮겨 재사용하라. 0 이 아니면 손대지 말고 보고하라.
+
+## 0. 사용자 결정 (2026-09-14, 확정)
+
+| 항목 | 확정값 |
+| --- | --- |
+| 이름 / id | 한국어 이름 **미정(사용자 결정 대기)**. 런타임 id 는 `ricochet_slash` 로 고정(호환 식별자, 이름이 정해져도 id 는 바꾸지 않는다). 임시 표시 문자열은 §1 참조 |
+| 발동 | **A 더블탭 또는 D 더블탭**(두 탭 간격 ≤ 250ms). 탭 방향이 발사 방향. **지상·체공 모두 가능** |
+| 모션 | **월담야습 참격 모션 그대로**: 세린 기본 공격 시트(좌/우) 8프레임 × 32ms = 0.256초, 검기 스폰은 3프레임째(0.096초). 새 시트 없음 |
+| 통제불능 | 발동부터 **0.4초** 좌우·점프·다른 초식 입력 무시. 패들 충돌(가드)은 유지 |
+| 반동 | 검기 스폰 프레임부터 **발사 반대 방향으로 96px** 를 0.3초에 걸쳐 ease-out 으로 밀림. 벽 클램프. 체공 중이면 **고도 유지**(y 불변), 수평만 |
+| 검기 | 원본 강화디바인스톤 토르쉴드 검기 준용: 속도 **15px/frame**, 판정 **반경 14**, 수명 **1.6초**. **수평 기준 40°** 위로 발사(vx=±15cos40°≈±11.49, vy=−15sin40°≈−9.64) |
+| 벽 반사 | 좌우 벽(margin 8) 에서 **횟수 제한 없이** vx 반전. 천장·바닥 반사 없음. y < −40 또는 수명 만료 시 소멸 |
+| 공 타격 | 원본과 같다: 공 속도를 검기 진행 방향으로 `max(|v|×1.05, BALL_BASE_SPEED×1.10)` 로 재설정, 플레이어 타격으로 등록, 검기당 1회 기력 +30. 검기는 소멸하지 않고 계속 난다 |
+| 보스 타격 | **적중 시 검기 소멸**(원본과 다름, 사용자 확정). 넉백 + **0.3초(18프레임) 스턴**. 검기당 최대 1회 |
+| 비용 | 기력 **180**, 쿨타임 **22초** |
+| 발사 시점 | 0.096초(3프레임째)에 발사. 0.256초 모션 종료. 0.4초 조작 복귀 |
+
+### 관제탑 가정 (사용자 미확정, 착지 전 확인 대상)
+
+- 더블탭 첫 탭 시각은 250ms 가 지나면 버린다. 발동 직후 **200ms** 는 같은 키 탭을 무시(연속 오발 방지).
+- 활주(대시) 모션 중·활주 직후 회복 중에는 발동 불가(`is_dash_motion_busy`). 활주 중 A-A 는 흔한 입력이라 오발 방지 목적.
+- 넉백 속도 **12px/frame**, 18프레임, 감쇠 0.92 (각시탈 부채 `stage1_gaksital_fan_projectile_contract.gd:22-25` 와 같은 값). 방향은 검기 진행 vx 부호.
+- 동시 존재 검기 **최대 2발**(쿨 22초라 실질 1발이지만 쿨감 아이템 대비 상한).
+- 이름 다국어: 한국어 이름이 정해지기 전이므로 **한국어 임시 표시 `반탄검기(가칭)`**, 나머지 로케일은 EN `Ricochet Slash` 를 임시로 두고 사용자가 이름을 주면 문자열만 교체. 서사·유래 문구를 지어내지 마라.
+
+## 1. ★현행 구조 (관제탑 실측 — 재조사 금지)
+
+### 발동 순서와 입력 에지
+
+- 진입점 `characters/viper_skill_activation_runtime.gd:14 try_activate_before_movement`. 순서:
+  선풍각 윈드업 → **월담야습 `try_update_or_activate`(입력 독점)** → `command_tracker.update_before_movement`
+  (여기서 `left_edge`/`right_edge`/`up_edge`/`pressed_edge` 가 만들어진다) → 독영절맥 → 쌍영분신 startup →
+  천뢰진각 → 핵플립 → 쌍영분신 커맨드 → 혈영참 후속 → 혼천흑창 → 염화개맥 홀드 → 월영참 이동 →
+  무영발 → 천뢰진각 홀드 → 무영발/화랑 → 혈영참/월영참(W) → 선풍각.
+- **새 초식은 command_tracker 가 돌아간 직후, 독영절맥 분기 앞**에 `ViperSkillRicochetSlashRuntime.try_update_or_activate(runtime, delta, player_pos, special_gauge, config, deps, input_state, now_msec)` 를 넣는다.
+  활성 중(0.4초 창)에는 handled 결과를 돌려주고 뒤 분기를 전부 막는다.
+- 에지는 **`input_state.left_edge` / `right_edge` 를 그대로 쓴다**. `viper_input_reader.gd` 에 새 필드를 추가하지 마라(GRT-019). 더블탭 판정은 새 런타임이 마지막 에지 시각을 들고 만든다.
+- 기존 A/D 커맨드와의 관계(실측): 쌍영분신은 A-D-A-D 교대(같은 키 반복이면 버퍼가 `[a]` 로 리셋, `viper_skill_command_tracker.gd:23`), 핵플립은 A+D 동시(`viper_skill_core_flip_runtime.gd:22`), 혼천흑창은 A-W-D. **같은 키 더블탭은 어느 것과도 겹치지 않는다.** 단 발동 프레임에 A 와 D 가 둘 다 눌려 있으면(핵플립 후보) 탭을 버려라.
+- `vision_input_exclusive`(청린귀 비전) 이면 command_tracker 가 에지를 0 으로 돌려주므로 자동으로 막힌다.
+
+### handled 결과 계약 = 0.4초 창의 몸체
+
+- 컨트롤러 `characters/viper_player_controller.gd:44-60`: skill 결과가 `handled` 면 **제트팩 update 를 건너뛰고** `_build_skill_control_result` 로 간다. 즉 handled 창 동안 `player_pos.y` 는 결과 딕셔너리 값 그대로 = **고도 유지가 공짜**다. `allow_jetpack_overlay` 를 켜지 마라(혼천흑창 전용, 켜면 W/S 로 고도가 움직인다).
+- 결과 형식은 월담야습 `_handled_result`(`viper_skill_wall_leap_runtime.gd:1213`): `{"handled": true, "activated": bool, "skill_name": SKILL_ID, "player_pos": current_pos, "player_speed": 0.0, "special_gauge": float}`. 반동은 **매 프레임 `current_pos.x` 를 직접 갱신해 이 결과로 내보낸다**. `player_hit_lunge_x` 로 그림만 밀지 마라(표시≠물리).
+- 클램프는 월담야습 `_update_lateral_position`(`:594-605`) 과 같은 식: `clampf(x, 0, width - paddle_width)`, `paddle_width = config.paddle_width | player_paddle_width`.
+- 조작 복귀 뒤 제트팩은 `viper_jetpack_state.offset_y` 를 그대로 들고 있으므로 `_last_player_pos` 와 결과 pos 가 어긋나지 않게, 창 종료 프레임의 결과 `player_pos` 가 창 시작 y 와 같아야 한다(레그 5).
+
+### 모션 = `player_hit_*` 컨텍스트 재사용
+
+- 월담야습 `get_actor_draw_context`(`viper_skill_wall_leap_runtime.gd:352-366`) 가 정본이다. 슬래시 가시 구간에
+  `player_hit_active/center=false/side=facing/frame/frame_count=8/timer/anim_duration/effective_anim_duration/lunge_x=0/lunge_y=0/scale_x=0/scale_y=0` 를 merge 한다. 그대로 복제하되 `player_hit_side` 는 탭 방향.
+- 프레임 상수 `SLASH_FRAME_SECONDS 0.032 / SLASH_FRAME_COUNT 8 / SLASH_IMPACT_FRAME 3`(`:24-27`). 새 런타임에 같은 값을 두고 검기 스폰은 `elapsed ≥ 0.032×3` 프레임에서 1회.
+- 스테이지 렌더러는 `player_hit_*` 를 공통으로 소비하므로(스테이지1 `stage1_player_sprite_renderer.gd:449-459` 등) 스테이지별 배선은 없다. 캡처로만 확인.
+- 검기 시작 버스트는 월담야습 `_start_blade_burst`/`BLADE_BURST_TEXTURE_PATH`(`:73, :976`) 를 재사용(텍스처는 이미 프리웜 목록에 있음).
+
+### 검기 본체는 볼 패스에 산다 (월영참 준용, 월담야습 검기 아님)
+
+- 월담야습 검기는 플레이어 패스에서 x 만 움직이고 **공을 통과**한다(`wall_leap_ball_passthrough_smoke`). 공 타격이 있는 검기의 정본은 월영참: `viper_skill_blade_ball_motion_runtime.gd apply_motion` 이 볼 패스 `ball/ball_frame_motion_controller.gd:250-275 apply_viper_chaos_spear` 에서 `needs_ball_motion_update()` 게이트 뒤에 호출된다.
+- 새 런타임은 `apply_ricochet_slash_ball_motion(fps_scale, scene, context, deps) -> Dictionary` 를 `viper_skill_runtime.gd:511` 옆에 추가하고, `ball_frame_motion_controller.gd:266` 월영참 블록 뒤에 같은 `has_method` 패턴으로 호출한다. `viper_skill_visibility_query.gd:133 needs_ball_motion_update` 에 `or not runtime.ricochet_slash_state.projectiles.is_empty()` 를 추가한다.
+- 볼 패스 `motion_context` 에는 `ball_pos/ball_vel/ball_active/width/height/boss_pos/boss_paddle_size`(`:242, :526-529`) 가 있다. **검기 이동·벽 반사·공 판정·보스 판정 전부 이 한 곳에서 한 프레임에 처리**한다(원본 `pingfighter.py:55815-55960` 과 같은 순서: 이동 → 수명 → 벽 → 공 → 보스).
+- 결과 병합은 `_apply_viper_motion_result`(`ball_frame_motion_controller.gd:326`, 키: `ball_vel`, `player_collision_cooldown`, `ball_impact_boost`, `runtime_perk_gold`, `skill_gold_award`). 공 타격 결과는 `{"ball_vel": dir × target_speed, "player_collision_cooldown": max(6.0, scene 값)}`.
+- 플레이어 타격 등록: `deps.ball_intensity.register_hit("player")` (`smasher_wheel_state.gd:988` 선례). 월영참은 이걸 부르지 않으니 그쪽을 흉내내지 마라.
+- 공 속도 기준 `BALL_BASE_SPEED = 7.65`(`ball/ball_speed_policy.gd:3`, px/frame). `target = max(|ball_vel|×1.05, 7.65×1.10)`. 공 속도 상한은 건드리지 않는다(`blade_hit_speed_cap_active` 미사용).
+- 기력 +30 은 결과 `special_gauge` 로 돌려줄 수 없는 패스이므로 `viper_skill_runtime` 의 기존 게이지 보상 경로를 찾아 쓰되, 없으면 `runtime_action_router` 에 `award_special_gauge(deps, amount)` 를 추가하고 owner `special_gauge` 를 **볼 패스 결과 딕셔너리**로 돌려준다(GRT-049: 충돌 중 `owner.set` 금지). `_apply_viper_motion_result` 에 `special_gauge` 키 병합을 추가해야 하면 같은 커밋에서.
+- 검기-공 재충돌: 공이 검기 방향으로 같이 날아가므로 몇 프레임 겹친다. **검기당 `ball_hit_cooldown_frames = 12`** 를 두고 그 안에는 재판정하지 않는다(원본은 매 프레임 재설정했지만 방향이 같아 무해했다. Godot 은 `player_collision_cooldown` 과 얽히므로 명시 쿨).
+
+### 보스 넉백·스턴 = 상태 시스템 (위치 스크립팅 아님)
+
+- `deps.status_effect_state.apply_status("boss", "stun", 18.0, {"knockback_vel": ±12.0, "knockback_frames": 18.0, "knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, "ricochet_slash")` — 월담야습 폭발 `_apply_blast_stun`(`viper_skill_wall_leap_runtime.gd:1128-1141`) 과 같은 호출. 상태 시스템이 `status_effect_state.gd:348-357` 에서 보스 AI 컨텍스트로 넉백을 내보낸다. GRT-025/026 의 위치 스크립팅 패턴을 쓰지 마라.
+- 보스 판정 rect: `Rect2(boss_pos, boss_paddle_size)` 와 검기 원 rect(28×28) 겹침. 적중 프레임에 검기 소멸 + 폭발 피드백(`runtime_action_router.trigger_feedback(deps, 0.20, 6.0)`, 월담야습 값).
+
+### 등록 표면 (`wall_leap_raid` footprint `b5596b24a` 준용)
+
+| 파일 | 할 일 |
+| --- | --- |
+| `characters/viper_skill_config.gd` | `SKILL_COSTS["ricochet_slash"] = 180.0`, `SKILL_COLORS`(강철빛 `Color(0.78, 0.86, 0.96)`), `COOLDOWN_SECONDS = 22.0`, `SKILL_DATA` 엔트리(아래), 다국어 오버라이드 블록(`:401-457` 형태)에 EN 임시 문구 |
+| `characters/viper_skill_ricochet_slash_runtime.gd` (신규) | 더블탭·0.4초 창·반동·검기 배열·볼 패스 적용·draw·reset·snapshot·`get_actor_draw_context` |
+| `characters/viper_skill_runtime.gd` | `ricochet_slash_state` 인스턴스(`:170` 옆), `apply_ricochet_slash_ball_motion`, snapshot/draw context merge(`:426, :435`), `has_visible_effects` 계열 |
+| `characters/viper_skill_activation_runtime.gd:24` 뒤 | 활성/발동 호출(위 순서) |
+| `characters/viper_skill_visibility_query.gd:133` | `needs_ball_motion_update` 확장 |
+| `characters/viper_skill_reset_runtime.gd:6` 옆 | `reset()` |
+| `characters/viper_skill_draw_runtime.gd:26` 옆 | `draw_effects(canvas, shake_offset, node_fx_layout)` + perf 라벨 `viper.skill.ricochet_slash` |
+| `ball/ball_frame_motion_controller.gd:266` 뒤 | 볼 패스 호출 |
+| `characters/runtime_perk_catalog.gd:454` 옆 | `unlock_ricochet_slash` 비급(`tree: "viper_unlock"`, `character_restriction: "viper"`, `unlocks_skill: "ricochet_slash"`, `detail` 은 조작 설명만) |
+| `hud/runtime_perk_icon_renderer.gd:270,302,324` | 오브·비급 아이콘 경로 + `"unlock_ricochet_slash": "ricochet_slash"` 별칭 |
+| `resources/battle_skill_icon_paths.gd:32` | `"ricochet_slash": "res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png"` |
+| `hud/smasher_skill_orb_tooltip_renderer.gd:88 VIPER_CONTROL_ROWS` | `[["key","A"],["slash","/"],["key","D"],["accent","더블탭 발동"],["dim","기력 180 소모"]]`, `[["text","검기 적중"],["dim","보스 기절 0.3초 · 넉백"]]`, `[["text","발사 반동"],["dim","0.4초 경직 · 뒤로 밀림"]]` |
+| `hud/skill_orb_tooltip_effect_preview_renderer.gd:31,64,173` | 미리보기 플래그·`["sequence", "A,A / D,D"]`·`_draw_viper_ricochet_slash_preview`(절차 드로우: 지그재그 궤적 3점 + 검기 호) |
+| `core/language_settings_data.gd` | `wall_leap_raid` 가 등장하는 **18곳 전부**에 대응 항목(로케일별 이름·설명·how_to_use·motion_hint·비급 이름). 이름은 임시(§0 가정) |
+| `hud/skill_cutin_overlay_host.gd` | 컷인 **없음**. 상수 추가하지 마라 |
+| `tests/viper_ricochet_slash_smoke.gd` (신규) | §3 씰 |
+
+`SKILL_DATA["ricochet_slash"]`:
+
+```
+"name": "ricochet_slash", "korean": "반탄검기(가칭)", "cost": 180.0, "cooldown": 22.0,
+"description": "칼을 휘둘러 검기를 비스듬히 쏘아 올립니다.\n검기는 벽에 튕기며 날아가 공을 쳐 내고,\n적에게 닿으면 밀쳐 내며 잠시 기절시킵니다.\n발사 반동으로 세린이 뒤로 밀려납니다.",
+"description_max_lines": 6,
+"how_to_use": "A 또는 D 를 빠르게 두 번 눌러 그 방향으로 발사, 공중에서도 가능",
+"motion_hint": "참격 모션으로 검기를 40도 위로 발사하고 반동으로 뒤로 밀림",
+"effect_type": "ricochet_slash",
+```
+
+한국어 엠대시 금지, 존댓말. `description_max_lines` 는 300px 패널 실측 랩으로 확정.
+
+## 2. 상태 기계 계약 (`viper_skill_ricochet_slash_runtime.gd`)
+
+```
+IDLE → (A 또는 D 상승 에지, 직전 같은 키 에지와 간격 ≤ 250ms, 발동 후 200ms 지남,
+        장착, 기력 ≥ 180, 쿨 아님, ball_active, 컨트롤 락 아님, 서브 대기 아님,
+        활주 busy 아님, _has_viper_attack_motion_active() 아님, chaos_state != "startup",
+        월담야습 비활성, 반대 키 미눌림)
+SWING(0.4s) → handled. facing = 탭 방향. player_hit_* 컨텍스트(0~0.256s).
+      t ≥ 0.096s 첫 프레임: 검기 1발 스폰(플레이어 중심 + facing×52, y 중심−10), 버스트, 참격 사운드,
+        반동 시작(v0 = 2×96/0.30 px/s, 선형 감속, 0.30s 에 0), 기력 −180, 쿨 22s 등록.
+      매 프레임 current_pos.x += 반동, 클램프. current_pos.y 불변.
+      t ≥ 0.4s → IDLE(조작 복귀). 검기는 볼 패스에서 독립적으로 계속 산다.
+```
+
+- 검기 배열 엔트리: `{pos, vel, life_frames(96), ball_hit_cooldown, boss_hit(false), trail[]}`. 최대 2발(초과 시 가장 오래된 것 제거).
+- 볼 패스 `apply_ricochet_slash_ball_motion` 한 프레임 순서: 이동(`vel × fps_scale`) → `life -= fps_scale` → 좌우 벽(x ≤ 8 → x=8, vx=|vx|; x ≥ width−8 → 대칭) → 공 판정(활성이고 쿨 0) → 보스 판정(미적중일 때) → 소멸 정리(life ≤ 0 또는 y < −40 또는 boss_hit).
+- 벽 반사 횟수 제한 없음. **천장 반사 없음**(원본 성격).
+- `reset()`: 상태·검기·반동 전부 제거. 라운드 리셋·서브 대기·모달·F5 직접 진입 경로에서 `viper_skill_reset_runtime` 이 이미 `reset` 을 부른다(월담야습과 같은 자리). 검기가 라운드를 넘어 살아남지 않아야 한다(레그 11).
+- 통제불능 창 중 다른 초식 입력(W 월영참, S 선풍각, 우클릭 월담야습)은 **버린다**(GRT-050: 미루지 않는다). 창이 끝난 프레임에 남은 에지가 터지면 안 된다.
+- 온라인/연습/F5 직접 진입 모드 게이트 없음. 스냅샷(`get_snapshot`) 에 `ricochet_slash_state`, 검기 `pos/vel` 배열, `swing_elapsed` 를 싣는다(월담야습 `get_snapshot :387` 형태).
+- RNG: 각도는 고정 40°라 난수 없음. 그 외 표현 난수는 독립 `RandomNumberGenerator`.
+
+## 3. 씰 (`tests/viper_ricochet_slash_smoke.gd`)
+
+값으로 관측한다. 불리언만으로 때우지 마라. 픽스처는 `wall_leap_test_support.gd` 의 deps 빌더를 재사용한다.
+
+1. **더블탭 발동**: D 에지 → 200ms 뒤 D 에지 → SWING, `special_gauge` 500 → 320(스폰 프레임 이후). 300ms 간격 → 발동 없음, 기력 불변. A-D(교대) → 발동 없음이고 쌍영분신 버퍼 길이는 그대로.
+2. **동시키 거부**: 두 번째 탭 프레임에 A·D 둘 다 눌림 → 발동 없음.
+3. **통제불능**: SWING 0.1~0.39초 사이 좌우 입력·W 에지·S 에지 → `player_pos.x` 는 반동 궤적만 따르고 월영참·선풍각 미발동. 0.4초 직후 프레임에 지연 발동 없음(GRT-050 반증).
+4. **반동 궤적**: 발동 x=300, D 탭 → 0.4초 뒤 `player_pos.x == 204 ± 1`(왼쪽으로 96). A 탭 → 396. x=20 에서 A 탭 → 오른쪽 116. x=600(폭 155)에서 D 탭 → 클램프 `x ≥ 0` 유지·`x == 504`. x=5 에서 D 탭 → 0 에서 멈춤.
+5. **고도 유지**: 제트팩 offset 120 상태에서 발동 → 0.4초 동안 `player_pos.y` 가 매 프레임 동일, 창 종료 다음 프레임에도 제트팩이 그 offset 에서 이어진다(급락·순간이동 없음).
+6. **검기 기하**: 스폰 위치 `(player_center.x + 52·facing, player_center.y − 10)`, `vel ≈ (±11.49, −9.64)` (±0.05), 반경 14 rect 28×28.
+7. **벽 반사 무제한**: x=700 에서 D → 1회 반사 뒤 vx 음수, 이후 왼쪽 벽에서 2회째 반사, 두 번 다 `|vx|` 불변·`vy` 불변. y < −40 에서 제거. 96프레임 뒤 미제거 검기 0.
+8. **공 타격**: 공을 검기 경로에 두면 적중 프레임에 `ball_vel == normalize(vel) × max(|v|×1.05, 8.415)` (±0.01), `ball_intensity.get_last_hit_by() == "player"`, `player_collision_cooldown ≥ 6`, 기력 +30 은 **1회만**(같은 검기가 12프레임 뒤 다시 겹쳐도 기력 불변). 검기는 소멸하지 않는다.
+9. **보스 타격**: 보스 rect 에 검기 → 그 프레임에 검기 제거, `status_effect_state.get_status("boss","stun")` 가 `duration 18`, `knockback_vel` 부호 == vx 부호·크기 12. 같은 검기로 2회 스턴 없음.
+10. **비용·쿨**: 발동 시 쿨 22.0 등록, 쿨 중 더블탭 → 무시(버림), 기력 179 → 무시.
+11. **리셋**: 검기 비행 중 `reset()`/라운드 리셋 → 검기 0, 상태 IDLE, `player_hit_active` 미출력.
+12. **게이트**: 활주 busy·컨트롤 락·서브 대기·월담야습 활성·월영참 모션 중 각각 더블탭 → 미발동(반대 레그: 조건 해제 시 발동).
+13. **툴팁 예산**: 300px 패널 랩 줄 수 ≤ `description_max_lines`.
+14. **RNG 차분 시드**: 발동·비행·반사·타격이 전역 게임플레이 RNG 를 한 번도 전진시키지 않는다.
+15. **모션 컨텍스트**: SWING 0.05초 → `player_hit_frame 1`, `player_hit_side == facing`, `player_hit_lunge_x == 0`; 0.3초 → `player_hit_active` 없음(모션 종료)이지만 SWING 유지.
+
+**반증 (각각 RED 를 실제로 확인하고 로그 인용)**
+
+1. 더블탭 창을 0 → 레그 1 RED
+2. 반동을 `player_hit_lunge_x` 로만 바꾸면 → 레그 4 RED
+3. handled 창에서 `allow_jetpack_overlay` 를 켜면 → 레그 5 RED
+4. 벽 반사에 `bounced` 1회 플래그(원본 방식)를 넣으면 → 레그 7 RED
+5. 보스 적중 시 검기를 남기면 → 레그 9 RED
+6. 창 종료 시 버퍼를 안 비우면 → 레그 3 RED
+7. `needs_ball_motion_update` 확장을 빼면 → 레그 7·8 RED(검기가 움직이지 않음)
+
+## 4. 표현 (런타임 스파인 = Codex, 절차 FX = Claude 후속)
+
+Codex 가 이번 배치에서 하는 표현:
+
+- 베기 모션: `player_hit_*` 컨텍스트(자동). 발사 버스트: 월담야습 `BLADE_BURST_*` 재사용.
+- 검기 본체 **임시 최소 표현**: 월담야습 `BLADE_TRAIL_TEXTURE_PATH` 를 진행 방향으로 회전한 `draw_primitive` 4점 쿼드(GRT-066, `draw_colored_polygon` 금지) + 궤적 최근 10점의 잔광. 새 비트맵 생성 금지. 반사 순간 작은 스파크는 `ImpactFlareTextureCache` 재사용.
+- 보스 적중 폭발: 월담야습 `_draw_blast_vfx_fallback` 경로 재사용(호스트 생성 금지).
+- 오브 아이콘 `viper_ricochet_slash_skill_orb_imagegen_v1.png` + 비급 `viper_ricochet_slash_manual_icon_imagegen_v1.png`: **imagegen 비트맵**(item-generation 스킬 오브 규칙, 기존 세린 오브와 같은 크기·테두리·마스크). 아트 디렉션: **지그재그로 꺾인 은빛 검기 호 하나**, 팔레트는 월영참 보라가 아니라 차가운 강철빛(`Color(0.78, 0.86, 0.96)`), 배경은 세린 오브 공통. 승인 전엔 경로만 등록하고 후보 PNG 는 `docs/art_candidates/viper_ricochet_slash/` 에 올려라.
+- 오디오: 참격 사운드는 월담야습 `_play_slash_sound` 재사용, 벽 반사 큐는 기존 공 벽 반사 큐 재사용(신규 없음). 예산 225 확인.
+
+Claude 후속 레인(착지 뒤 별도 handoff): 검기 본체 셰이더(강철 결·잔광), 반사 스파크 파티클, 반동 먼지. `get_actor_draw_context` 가 `swing_elapsed / facing / recoil_ratio / projectiles[{pos, vel, life_ratio}]` 를 안정적으로 내보내면 된다.
+
+## 5. 함정
+
+- ★**표시≠물리**: 반동은 `player_pos.x` 를 움직인다. 모션 lunge 는 0. 렌더 x 와 충돌 x 가 같은 프레임에 같은 값(레그 4).
+- ★**두 패스 분리(GRT-018/053)**: 검기 이동·판정은 볼 패스 한 곳에서만. 플레이어 패스에서 검기를 움직이면 공 위치가 한 프레임 낡는다.
+- **GRT-019**: 리더에 새 에지를 추가하지 마라. `input_state.left_edge/right_edge` 만 쓴다.
+- **GRT-049**: 볼 패스에서 `owner.set("special_gauge", …)` 금지. 결과 딕셔너리로.
+- **GRT-050**: 통제불능 창 안의 초식 입력은 버린다. 창 종료 프레임 지연 발동 금지.
+- **GRT-037**: 반동 속도 0 근처는 `is_equal_approx` 로 잘라 잔여 없이 멈춘다.
+- **GRT-025/026**: 보스는 상태 시스템 넉백만. 위치 직접 대입 금지.
+- **GRT-062**: 검기·버스트는 score/serve/reset/cancel 에서 명시 정리.
+- **GRT-066**: 검기 쿼드는 `draw_primitive`.
+- **공허 GREEN**: 씰은 x·y·vel·기력·검기 수·상태 duration 같은 **결함이 끄는 축의 값**으로 단언한다.
+- `git add -A` 금지. 경로 인자 커밋 금지. 후보는 반드시 브랜치에 커밋.
+
+## 6. 게이트
+
+`godot/` 에서:
+
+1. 집중 스모크: `viper_ricochet_slash_smoke`(신규), `wall_leap_slash_facing_smoke`, `wall_leap_ball_passthrough_smoke`, `wall_leap_entry_gate_smoke`, `gaksital_vision_input_exclusivity_smoke`, `perk_fusion_character_skill_edge_smoke`, `runtime_perk_debug_picker_tabs_smoke`, `viper_manual_collection_rebrand_smoke`, 세린 월영참·핵플립·쌍영분신 씰 전수, RNG 차분 시드 씰, 프리웜 씰 전수
+2. `./tools/run_headless_load_check.ps1`
+3. `./tools/run_warning_scan.ps1 -Paths <접촉 파일>`
+4. `git diff --cached --check`
+5. **실창 캡처 6장**(760x750, `content_scale_mode` DISABLED): 베기 모션 2프레임째 / 검기 스폰+버스트 순간 / 반동 중(0.25초) / 첫 벽 반사 직후 / 공 타격 순간 / 보스 적중 스턴 별 표시
+6. 씰을 추가했으면 `.github/workflows/godot-ci.yml` 과 `godot/tools/run_pre_push_checks.ps1` 을 같은 커밋에서 갱신하고 `comm` 으로 락스텝 증명
+
+## 7. 보고 요구
+
+- 기준 HEAD, 브랜치, 커밋 SHA, 파일별 변경 요약
+- 각 반증의 RED 로그 인용
+- §0 "관제탑 가정" 5건 중 구현이 다르게 간 것이 있으면 명시
+- 기력 +30 을 볼 패스에서 돌려준 방식(어느 키·어느 병합 지점)
+- 실창 캡처 6장 경로, 오브·비급 후보 PNG 경로
+- 착지 보류/블록 항목은 명시적으로 분리
