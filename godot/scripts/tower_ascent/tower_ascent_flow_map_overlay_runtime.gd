@@ -63,11 +63,16 @@ func open_read_only_map_preview(
 	registry: Object,
 	context: Dictionary = {}
 ) -> bool:
-	if not _is_read_only_preview_modal_active(registry):
+	if (
+		not _is_read_only_preview_modal_active(registry)
+		and not can_open_node_modal_side_overlay()
+	):
 		return false
 	# GRT-058: the underlying choice/reward/result retains its freeze. A preview
 	# borrows it: enter/leave are both skipped, so none of the four runtime-perk
 	# capture/pause/resume/arm hooks can overwrite or release the owning modal.
+	# NODE_MODAL 위 미리보기도 같은 계약: 탑 흐름이 이미 물리를 막고 있으므로
+	# 모달 라이프사이클을 새로 잡지 않고, 닫히면 노드 모달이 그대로 복귀한다.
 	return _open_map_overlay(owner, registry, context, true)
 
 
@@ -86,7 +91,11 @@ func _open_map_overlay(
 		return false
 	if _map_overlay_closing:
 		_finish_map_overlay_close()
-	if _active and _phase not in [PHASE_ROUTE_AIM, PHASE_MAP_TRANSITION]:
+	if (
+		_active
+		and _phase not in [PHASE_ROUTE_AIM, PHASE_MAP_TRANSITION]
+		and not (read_only and _phase == PHASE_NODE_MODAL)
+	):
 		return false
 	if _graph_nodes.is_empty():
 		var prepare_context := context.duplicate(true)

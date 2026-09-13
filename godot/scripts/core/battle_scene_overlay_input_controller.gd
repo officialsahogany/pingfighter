@@ -179,6 +179,24 @@ func handle_input(
 	)
 
 
+# 탑 NODE_MODAL 경로 전용: 정보창 TAB / 상단 띠 힌트 클릭 열기만 노출한다. 같은 라우터
+# 인스턴스를 쓰므로 힌트 press 무장 상태가 전투 경로와 갈라지지 않는다. 닫기·활성 입력은
+# 기존 handle_input 의 handle_active_input 이 그대로 소유한다.
+func handle_character_info_open_shortcut(
+	event: InputEvent,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable
+) -> bool:
+	return bool(_character_info_input_router.handle_open_shortcut(
+		event,
+		owner,
+		registry,
+		module_getter,
+		_get_view_size(owner)
+	))
+
+
 func _get_view_size(owner: Object) -> Vector2:
 	if owner != null and owner.has_method("get_viewport_rect"):
 		return owner.get_viewport_rect().size

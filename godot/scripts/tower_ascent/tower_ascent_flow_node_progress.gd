@@ -263,6 +263,36 @@ func is_node_modal_render_context_ready() -> bool:
 	)
 
 
+# NODE_MODAL 위 보조 오버레이(지도 M 읽기전용 미리보기 · 정보창 TAB) 허용 게이트.
+# 입력을 독점 소유하는 구간(수호의 샘터 의식, 수련 타이밍/타격 진행, 렌더 컨텍스트
+# 프리웜 전, 지도 오버레이 열림/닫힘 중)은 거부한다. 열림·닫힘은 각 오버레이
+# 소유자가 맡고 노드 모달 상태(선택·페이지·포인터 press)는 건드리지 않는다.
+func can_open_node_modal_side_overlay() -> bool:
+	if not _active or _phase != PHASE_NODE_MODAL:
+		return false
+	if _map_overlay_active or _map_overlay_closing:
+		return false
+	if not is_node_modal_render_context_ready():
+		return false
+	if _node_modal_state == null:
+		return true
+	if (
+		_node_modal_kind == "guardian_spring"
+		and _node_modal_state.has_active_guardian_spring_ritual()
+	):
+		return false
+	if (
+		_node_modal_kind == "training"
+		and (
+			_node_modal_state.has_training_timing_interaction()
+			or _node_modal_state.has_active_training_strike()
+			or _node_modal_state.has_running_training_timing()
+		)
+	):
+		return false
+	return true
+
+
 func _uses_production_node_modal_render_cache(registry: Object) -> bool:
 	return (
 		registry != null

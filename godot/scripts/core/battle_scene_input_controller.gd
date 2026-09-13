@@ -300,6 +300,12 @@ func _handle_tower_ascent_flow_input(
 					module_getter
 				))
 			)
+			# NODE_MODAL 위에 연 정보창(TAB): 닫힐 때까지 오버레이 라우터가 입력을
+			# 소유해야 노드 모달의 선택·포인터가 뒤에서 움직이지 않는다.
+			or (
+				modal_gate.has_method("is_character_info_active")
+				and bool(modal_gate.call("is_character_info_active", module_getter))
+			)
 			or companion_click_reaction_active
 		)
 	)
@@ -324,6 +330,14 @@ func _handle_tower_ascent_flow_input(
 		and _tower_map_overlay_input_router.handle_open_shortcut(event, owner, registry):
 		_suppress_tower_route_pointer_if_left_press(event, flow_owner)
 		return true
+	if _handle_tower_node_modal_side_overlay_shortcut(
+		event,
+		owner,
+		registry,
+		module_getter,
+		flow_owner
+	):
+		return true
 	# Never probe the retained battle companion hitbox here: the ordinary
 	# companion-input route below this branch is reached only after Tower flow
 	# becomes inactive for a real battle.
@@ -346,6 +360,43 @@ func _handle_tower_ascent_flow_input(
 	_queue_redraw(owner)
 	_mark_handled(owner)
 	return true
+
+
+# NPC 노드 진행(NODE_MODAL) 중 지도 M 과 정보창 TAB. 지도는 읽기전용 미리보기
+# (경로 선택 불가, 닫히면 노드 모달 복귀), 정보창은 전투와 같은 열기 경로다. 두 힌트의
+# 클릭 사각은 그린 쪽이 발행한 것을 각 라우터가 읽는다. 허용 여부는 흐름 소유자의
+# can_open_node_modal_side_overlay 가 판정한다(의식·수련 타이밍·프리웜 전 거부).
+func _handle_tower_node_modal_side_overlay_shortcut(
+	event: InputEvent,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable,
+	flow_owner: Object
+) -> bool:
+	if (
+		not flow_owner.has_method("get_phase_name")
+		or str(flow_owner.get_phase_name()) != "NODE_MODAL"
+		or not flow_owner.has_method("can_open_node_modal_side_overlay")
+		or not bool(flow_owner.can_open_node_modal_side_overlay())
+	):
+		return false
+	if _tower_map_overlay_input_router.handle_read_only_preview_shortcut(
+		event,
+		owner,
+		registry
+	):
+		return true
+	var overlay_input := _get_overlay_input_controller(module_getter)
+	return (
+		overlay_input != null
+		and overlay_input.has_method("handle_character_info_open_shortcut")
+		and bool(overlay_input.handle_character_info_open_shortcut(
+			event,
+			owner,
+			registry,
+			module_getter
+		))
+	)
 
 
 func _suppress_tower_route_pointer_if_left_press(

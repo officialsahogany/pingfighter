@@ -396,6 +396,11 @@ func handle_input(event: InputEvent) -> bool:
 	if _phase == PHASE_NODE_MODAL:
 		if not is_node_modal_render_context_ready():
 			return true
+		# NPC 노드 진행 중에도 지도 M 은 읽기전용 미리보기로 연다(ROUTE_AIM 의 M 과
+		# 같은 토글 판정). 노드 모달 입력(선택·페이지·포인터)에는 흘리지 않는다.
+		if _is_map_toggle_event(event) and can_open_node_modal_side_overlay():
+			open_read_only_map_preview(_active_owner, _active_registry)
+			return true
 		_handle_node_modal_input(event)
 		return true
 	if _phase != PHASE_ROUTE_AIM:

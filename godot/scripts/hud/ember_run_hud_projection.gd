@@ -94,8 +94,10 @@ static func should_defer_top_bar(registry: Object) -> bool:
 	return is_node_modal(registry) or SurfacePolicy.uses_screen_space_flow_phase(phase, transition) or phase == "ROUTE_AIM"
 
 
-# Active Tower flow consumes TAB. Map/transition hints stay disabled rather
-# than adding a second close route; ROUTE_AIM uses the existing M router.
+# Active Tower flow consumes TAB except inside NODE_MODAL, where both hints share
+# the NPC-node side-overlay gate (read-only map preview / character info).
+# Map/transition hints stay disabled rather than adding a second close route;
+# ROUTE_AIM uses the existing M router.
 static func hint_enabled(registry: Object, map_hint: bool) -> bool:
 	if registry == null or not registry.has_method("get_cached_instance"):
 		return true
@@ -103,7 +105,11 @@ static func hint_enabled(registry: Object, map_hint: bool) -> bool:
 	if flow != null and flow.has_method("is_active") and bool(flow.is_active()):
 		if flow.has_method("is_map_overlay_closing") and bool(flow.is_map_overlay_closing()):
 			return false
-		return map_hint and flow.has_method("get_phase_name") and str(flow.get_phase_name()) == "ROUTE_AIM" \
+		var phase := str(flow.get_phase_name()) if flow.has_method("get_phase_name") else ""
+		if phase == "NODE_MODAL":
+			return flow.has_method("can_open_node_modal_side_overlay") \
+				and bool(flow.can_open_node_modal_side_overlay())
+		return map_hint and phase == "ROUTE_AIM" \
 			and flow.has_method("can_open_map_overlay") and bool(flow.can_open_map_overlay())
 	var loot: Object = registry.get_cached_instance("victory_loot_phase_state")
 	if loot != null and loot.has_method("is_reward_pick_active") and bool(loot.is_reward_pick_active()):
