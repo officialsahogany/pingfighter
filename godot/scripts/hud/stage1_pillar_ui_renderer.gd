@@ -443,11 +443,14 @@ func _build_top_bar_currency_layout(plaque: Rect2, context: Dictionary) -> Dicti
 	var pad: float = maxf(1.0, plaque.size.y * 0.055)
 	var left := Rect2(plaque.position + Vector2(pad, 0), Vector2(divider - plaque.position.x - pad * 2.0, plaque.size.y))
 	var right := Rect2(Vector2(divider + pad, plaque.position.y), Vector2(plaque.end.x - divider - pad * 2.0, plaque.size.y))
-	# Both icon and complete font height fit 55% of the measured well height.
-	var scale: float = plaque.size.y * 0.55 / GOLD_HUD_COIN_SIZE
+	# Icon fits 47% of the measured well height; digits get the remaining width (2026-09-13).
+	var scale: float = plaque.size.y * 0.47 / GOLD_HUD_COIN_SIZE
 	return {"gold_rect": left, "muhon_rect": right if bool(context.get("tower_muhon_hud_visible", false)) else Rect2(),
 		"content_scale": scale, "pair_fits": left.has_area() and right.has_area(),
-		"top_bar_font_cap": maxi(1, int(floorf(plaque.size.y * 0.55 / 1.4))), "top_bar": true}
+		# 숫자는 아이콘보다 크게 읽혀야 한다(사용자 요청 2026-09-13): 글리프 박스(≈1.2×size)가 우물 높이의
+		# 76% 를 차지하도록 캡을 올리고, 좌우 여백은 top_bar 전용으로 줄여 4자리+쉼표도 캡에 가깝게 맞춘다.
+		"top_bar_font_cap": maxi(1, int(floorf(plaque.size.y * 0.76 / 1.2))),
+		"text_gap": 4.0, "text_right_pad": 3.0, "top_bar": true}
 
 
 func build_gold_hud_rect(game_offset: Vector2, game_size: Vector2, context: Dictionary = {}) -> Rect2:
@@ -536,11 +539,11 @@ func _draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
-	var text_left: float = coin_center.x + coin_size * 0.5 + GOLD_HUD_TEXT_GAP * scale_factor
-	var max_text_width: float = max(8.0, rect.end.x - text_left - GOLD_HUD_TEXT_RIGHT_PAD * scale_factor)
+	var text_left: float = coin_center.x + coin_size * 0.5 + float(layout.get("text_gap", GOLD_HUD_TEXT_GAP)) * scale_factor
+	var max_text_width: float = max(8.0, rect.end.x - text_left - float(layout.get("text_right_pad", GOLD_HUD_TEXT_RIGHT_PAD)) * scale_factor)
 	var font_size: int = _fit_gold_font_size(font, text, int(round(float(GOLD_HUD_FONT_SIZE) * scale_factor)), max_text_width)
 	if bool(layout.get("top_bar", false)):
-		font_size = _fit_top_bar_font(font, text, int(layout.top_bar_font_cap), max_text_width)
+		font_size = _top_bar_shared_font_size(font, layout, context, scale_factor)
 	var text_size: Vector2 = _get_gold_text_size(text, font_size)
 	var baseline := Vector2(
 		text_left,
@@ -581,11 +584,11 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
-	var text_left: float = icon_center.x + icon_size * 0.5 + GOLD_HUD_TEXT_GAP * scale_factor
-	var max_text_width: float = max(8.0, rect.end.x - text_left - GOLD_HUD_TEXT_RIGHT_PAD * scale_factor)
+	var text_left: float = icon_center.x + icon_size * 0.5 + float(layout.get("text_gap", GOLD_HUD_TEXT_GAP)) * scale_factor
+	var max_text_width: float = max(8.0, rect.end.x - text_left - float(layout.get("text_right_pad", GOLD_HUD_TEXT_RIGHT_PAD)) * scale_factor)
 	var font_size: int = _fit_gold_font_size(font, text, int(round(float(GOLD_HUD_FONT_SIZE) * scale_factor)), max_text_width)
 	if bool(layout.get("top_bar", false)):
-		font_size = _fit_top_bar_font(font, text, int(layout.top_bar_font_cap), max_text_width)
+		font_size = _top_bar_shared_font_size(font, layout, context, scale_factor)
 	var text_size: Vector2 = _get_gold_text_size(text, font_size)
 	var outline_size: int = max(1, int(round(CURRENCY_HUD_TEXT_OUTLINE_SOURCE_SIZE * scale_factor)))
 	# The arrival pulse scales the glyphs through the font size around the
@@ -613,6 +616,23 @@ func _draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scal
 	canvas.draw_circle(center, max(1.0, radius - 1.8 * scale_factor), Color(1.0, 0.82, 0.26, alpha))
 	canvas.draw_arc(center, max(1.0, radius - 3.0 * scale_factor), 0.0, TAU, 20, Color(0.80, 0.56, 0.16, 0.45 * alpha), max(1.0, 1.0 * scale_factor), true)
 	canvas.draw_circle(center + Vector2(-radius * 0.26, -radius * 0.30), max(1.0, radius * 0.26), Color(1.0, 0.95, 0.66, 0.55 * alpha))
+
+
+# 띠 명판의 금화·무혼 숫자는 한 크기로 읽혀야 한다: 두 칸 각각의 폭 맞춤 결과 중 작은 쪽을 공유한다.
+func _top_bar_shared_font_size(font: Font, layout: Dictionary, context: Dictionary, scale_factor: float) -> int:
+	var cap: int = int(layout.get("top_bar_font_cap", GOLD_HUD_FONT_SIZE))
+	var icon_size: float = GOLD_HUD_COIN_SIZE * scale_factor
+	var text_gap: float = float(layout.get("text_gap", GOLD_HUD_TEXT_GAP)) * scale_factor
+	var right_pad: float = float(layout.get("text_right_pad", GOLD_HUD_TEXT_RIGHT_PAD)) * scale_factor
+	var shared: int = cap
+	for pair in [["gold_rect", "gold_hud_amount"], ["muhon_rect", "tower_muhon_hud_amount"]]:
+		var rect: Rect2 = layout.get(pair[0], Rect2())
+		if not rect.has_area():
+			continue
+		var text_left: float = rect.position.x + GOLD_HUD_SIDE_MARGIN * scale_factor + icon_size + text_gap
+		var max_width: float = maxf(8.0, rect.end.x - text_left - right_pad)
+		shared = mini(shared, _fit_top_bar_font(font, format_gold_amount(int(context.get(pair[1], 0))), cap, max_width))
+	return shared
 
 
 func _fit_top_bar_font(font: Font, text: String, base_size: int, max_width: float) -> int:
