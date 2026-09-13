@@ -199,6 +199,11 @@ func _verify_mirror_contract_and_playfield_transform() -> void:
 	_expect(str(ready_card.get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_INSTANT, "mirror card must advertise automatic activation")
 	var activation_result := state.update(0.0, _context(), {"audio": audio})
 	_expect(bool(activation_result.get("stage3_alice_mirror_active", false)), "live-ball update must auto-activate zero-cooldown mirror")
+	_expect(is_equal_approx(AliceBossState.MIRROR_BALL_SPEED_SCALE, 0.7), "mirror activation ball-speed scale must be pinned to -30%")
+	var activation_vel: Variant = activation_result.get("ball_vel", null)
+	_expect(activation_vel is Vector2 and (activation_vel as Vector2).is_equal_approx(Vector2(5.0, 8.0) * 0.7), "mirror activation frame must publish the ball velocity scaled to 0.7 (%s)" % str(activation_vel))
+	var follow_result := state.update(0.0, _context(), {"audio": audio})
+	_expect(not follow_result.has("ball_vel"), "frames after mirror activation must not keep rescaling the ball velocity")
 	_expect(state.mirror_active, "automatic update must own the real mirror state")
 	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_COOLDOWN_SEC), "automatic activation must reload the 70-second cooldown")
 	_expect(str(state.get_actor_draw_context().get("stage3_alice_mirror_banner_text", "")) == "경화수월!", "automatic activation must arm the Korean mirror banner")
@@ -290,6 +295,8 @@ func _verify_mirror_auto_activation_guards_and_hit_rotation() -> void:
 	var size_result := size_state.register_boss_hit(Vector2.ZERO, _context(), {})
 	_expect(bool(size_result.get("alice_size_shift_triggered", false)), "size shift must remain a boss-hit skill when mirror is auto-ready")
 	_expect(not bool(size_result.get("alice_mirror_triggered", true)), "size-shift contact must not trigger mirror")
+	_expect(is_equal_approx(AliceBossState.SIZE_SHIFT_COOLDOWN_SEC, 28.0), "size shift cooldown must be pinned to 28 seconds")
+	_expect(is_equal_approx(size_state.size_shift_cooldown, 28.0), "size shift cast must reload the 28-second cooldown")
 
 	var rabbit_state := AliceBossState.new()
 	rabbit_state.mirror_cooldown = 0.0
@@ -298,6 +305,8 @@ func _verify_mirror_auto_activation_guards_and_hit_rotation() -> void:
 	var rabbit_result := rabbit_state.register_boss_hit(Vector2.ZERO, _context(), {})
 	_expect(bool(rabbit_result.get("alice_rabbit_triggered", false)), "rabbit projectile must remain a boss-hit skill when mirror is auto-ready")
 	_expect(not bool(rabbit_result.get("alice_mirror_triggered", true)), "rabbit-projectile contact must not trigger mirror")
+	_expect(is_equal_approx(AliceBossState.RABBIT_COOLDOWN_SEC, 18.0), "rabbit projectile cooldown must be pinned to 18 seconds")
+	_expect(is_equal_approx(rabbit_state.rabbit_cooldown, 18.0), "rabbit cast must reload the 18-second cooldown")
 	print("[AliceMirrorAuto70NegativeSeal] blocked_updates=4x10s blocked_audio=0 mirror_hit_triggers=%d contacts=20 size_hit=true rabbit_hit=true" % mirror_hit_triggers)
 
 

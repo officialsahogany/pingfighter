@@ -20,6 +20,8 @@ const MIRROR_DURATION_SEC := 180.0 / LEGACY_FPS
 const MIRROR_COOLDOWN_SEC := 70.0
 const MIRROR_INITIAL_COOLDOWN_SEC := MIRROR_COOLDOWN_SEC
 const MIRROR_FADE_SEC := 30.0 / LEGACY_FPS
+# 발동 시 공 속도 -30% (사용자 결정 2026-09-13). 발동 프레임 한 번만 적용.
+const MIRROR_BALL_SPEED_SCALE := 0.7
 const MIRROR_BANNER_DURATION_SEC := 0.85
 const MIRROR_SPEECH_DURATION_SEC := 120.0 / LEGACY_FPS
 const MIRROR_PRESENTATION_SEED := 0x0A11CE
@@ -36,10 +38,10 @@ const MIRROR_SPEECH_FALLBACKS: Array[String] = [
 ]
 
 const SIZE_SHIFT_DURATION_SEC := 240.0 / LEGACY_FPS
-const SIZE_SHIFT_COOLDOWN_SEC := 6.0
+const SIZE_SHIFT_COOLDOWN_SEC := 28.0  # 6.0 → 28.0 (사용자 결정 2026-09-13)
 const SIZE_SHIFT_INITIAL_COOLDOWN_SEC := SIZE_SHIFT_COOLDOWN_SEC
 
-const RABBIT_COOLDOWN_SEC := 480.0 / LEGACY_FPS
+const RABBIT_COOLDOWN_SEC := 18.0  # 480f(8.0s) → 18.0 (사용자 결정 2026-09-13)
 const RABBIT_INITIAL_COOLDOWN_SEC := RABBIT_COOLDOWN_SEC
 const RABBIT_WINDUP_SEC := 30.0 / LEGACY_FPS
 const RABBIT_COUNT_MIN := 3
@@ -147,18 +149,21 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		mirror_cooldown = maxf(0.0, mirror_cooldown - step)
 		size_shift_cooldown = maxf(0.0, size_shift_cooldown - step)
 		rabbit_cooldown = maxf(0.0, rabbit_cooldown - step)
+	var result := {}
 	if can_trigger_mirror_world() and _can_auto_activate_mirror(context):
 		_activate_mirror(deps)
+		var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
+		if ball_vel != Vector2.ZERO:
+			result["ball_vel"] = ball_vel * MIRROR_BALL_SPEED_SCALE
 	_update_mirror(step)
 	_update_size_shift(step)
 	_update_rabbits(step, context, deps)
 	_update_burst_particles(step)
 	status = _resolve_status()
-	return {
-		"ball_size": _get_effective_ball_size(),
-		"stage3_alice_mirror_active": mirror_active,
-		"stage3_alice_mirror_ratio": _get_mirror_fade_ratio(),
-	}
+	result["ball_size"] = _get_effective_ball_size()
+	result["stage3_alice_mirror_active"] = mirror_active
+	result["stage3_alice_mirror_ratio"] = _get_mirror_fade_ratio()
+	return result
 
 
 func can_trigger_mirror_world() -> bool:
