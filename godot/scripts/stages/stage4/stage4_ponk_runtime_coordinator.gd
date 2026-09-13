@@ -84,6 +84,7 @@ func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> vo
 	frame_clock += clamped_delta
 	_magnetic_field_state.sync_center(_ball_interaction_coordinator.get_boss_center(context))
 	_illusion_state.set_aura_enraged(_is_enraged(context))
+	_illusion_state.sync_score_rules(_resolve_ember_rules(context, deps))
 	var activated_illusion_this_tick := false
 
 	if not _ball_interaction_coordinator.is_timing_frozen(context):
@@ -124,7 +125,9 @@ func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Di
 		_clear_stage_transients(deps)
 		_illusion_state.reset()
 		return
-	_illusion_state.handle_score_event(scoring_side, MatchScoreRules.boss_phase_trigger_score(score_result))
+	# 불씨/7점제 판별은 일루전 소유자가 스냅샷에서 직접 한다. 비율 환산 점수는 층 보스
+	# 불씨 2~6에서 6/7에 닿지 못해 몽환포영이 영구 잠김이었다(2026-09-13 재튜닝).
+	_illusion_state.handle_score_event(scoring_side, score_result)
 
 
 func register_boss_hit(context: Dictionary = {}, deps: Dictionary = {}) -> void:
@@ -248,6 +251,16 @@ func _is_live_stage_context(context: Dictionary) -> bool:
 
 func _is_enraged(context: Dictionary) -> bool:
 	return bool(context.get("enraged_boss_active", context.get("boss_enraged", false)))
+
+
+func _resolve_ember_rules(context: Dictionary, deps: Dictionary) -> bool:
+	# 스테이지 4 update 컨텍스트에는 점수 병합이 없을 수 있어 deps 의 점수 상태로 폴백한다.
+	if context.has("ember_mode"):
+		return bool(context["ember_mode"])
+	var score_state: Object = deps.get("score_state", null)
+	if score_state != null and score_state.has_method("is_ember_mode"):
+		return bool(score_state.is_ember_mode())
+	return bool(_illusion_state.illusion_ember_rules)
 
 
 func _is_serve_waiting(context: Dictionary) -> bool:

@@ -1,9 +1,15 @@
 extends RefCounted
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
-# 2026-07-31 7점제 재보정: 4/5(80%) -> 6/7(86%).
+# 2026-07-31 7점제 재보정: 4/5(80%) -> 6/7(86%). 온라인·연습·직접 진입(7점제)에서 쓴다.
 const ILLUSION_UNLOCK_PLAYER_SCORE := 6
+# 2026-09-13 불씨제 재튜닝: 7점제의 6/7(승리 1점 전)을 "보스 마지막 불씨"로 옮긴다.
+# 비율 환산(boss_phase_score = floor(득점×7/보스 불씨))은 층 보스 불씨 2~7에서
+# 불씨 7 이상일 때만 6에 닿아 탑 런에서는 사실상 영구 잠김이었다. 불씨 모드에서는
+# 남은 보스 불씨(승리 목표 - 득점)가 이 값 이하가 되는 비종료 득점에서 해금한다.
+const ILLUSION_UNLOCK_BOSS_EMBER_REMAINING := 1
 const ILLUSION_DURATION_FRAMES := 360.0
 const ILLUSION_COOLDOWN_SEC := 70.0
 const ILLUSION_FIRST_CAST_DELAY_FRAMES := 180.0
@@ -27,6 +33,9 @@ var illusion_active := false
 var illusion_timer_frames := 0.0
 var illusion_cooldown_seconds := 0.0
 var illusion_aura_enraged := false
+# 표시 전용 투영(체크포인트 비대상): 카드 트리거 문구가 불씨 규칙을 보여줄지.
+# 라이브 update(컨텍스트/score_state)와 득점 스냅샷에서 매번 재동기된다.
+var illusion_ember_rules := false
 
 
 func reset() -> void:
@@ -39,6 +48,7 @@ func reset() -> void:
 	illusion_timer_frames = 0.0
 	illusion_cooldown_seconds = 0.0
 	illusion_aura_enraged = false
+	illusion_ember_rules = false
 
 
 func reset_round() -> void:
@@ -54,14 +64,39 @@ func clear_stage_transients() -> void:
 	illusion_aura_enraged = false
 
 
-func handle_score_event(scoring_side: String, player_score: int) -> void:
+# score: 득점 결과 스냅샷(Dictionary, 제품 경로 — 불씨/7점제를 스스로 판별) 또는
+# 7점제 플레이어 점수(int, 레거시 씰 경로). 종료 득점은 새 페이즈를 열지 않는다.
+func handle_score_event(scoring_side: String, score: Variant) -> void:
+	var score_result: Dictionary = {}
+	if score is Dictionary:
+		score_result = score
+		sync_score_rules(bool(score_result.get("ember_mode", false)))
 	if scoring_side != "player" or illusion_unlocked:
 		return
-	if player_score < ILLUSION_UNLOCK_PLAYER_SCORE:
+	if score is Dictionary:
+		if not is_unlock_reached(score_result):
+			return
+	elif int(score) < ILLUSION_UNLOCK_PLAYER_SCORE:
 		return
 	illusion_unlocked = true
 	illusion_awaken_stage = ILLUSION_AWAKEN_STAGE_WAIT_SERVE
 	illusion_first_cast_delay_frames = 0.0
+
+
+func sync_score_rules(ember_rules: bool) -> void:
+	illusion_ember_rules = ember_rules
+
+
+static func boss_ember_remaining(score_result: Dictionary) -> int:
+	return int(score_result.get("win_goal", MatchScoreRules.WIN_GOAL)) - int(score_result.get("player_score", 0))
+
+
+static func is_unlock_reached(score_result: Dictionary) -> bool:
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		return false
+	if bool(score_result.get("ember_mode", false)):
+		return boss_ember_remaining(score_result) <= ILLUSION_UNLOCK_BOSS_EMBER_REMAINING
+	return int(score_result.get("player_score", 0)) >= ILLUSION_UNLOCK_PLAYER_SCORE
 
 
 func set_aura_enraged(value: bool) -> void:

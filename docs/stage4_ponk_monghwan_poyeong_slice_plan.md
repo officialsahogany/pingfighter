@@ -9,6 +9,13 @@ re-derive rules from memory.
 플레이어의 시야를 방해한다 (금강경 "一切有爲法 如夢幻泡影" — 각성한 수도승이
 세상을 幻으로 되돌린다). 쿨타임 70초. **순수 렌더 왜곡 — 공/패들 물리 불변.**
 
+> **불씨제 재튜닝 정본(2026-09-13):** 탑 런(불씨 모드)에서는 점수 환산 대신
+> **보스 마지막 불씨(남은 불씨 1)** 가 되는 득점에서 각성한다. 비율 환산
+> `boss_phase_score`(floor(득점×7/보스 불씨))는 층 보스 불씨 2~6에서 6에 닿지 못해
+> 사실상 영구 잠김이었다. 런타임 정본 = `stage4_ponk_illusion_state.gd`
+> `ILLUSION_UNLOCK_BOSS_EMBER_REMAINING = 1`; 온라인·연습·직접 진입(7점제)은 계속 6점.
+> 카드 문구는 불씨 모드에서 "보스 마지막 불씨에 각성". 씰 = `ember_run_life_rules_smoke`.
+
 **Golden templates:**
 - 각성(점수 임계) 트리거 → `stage3_boss_skill_state.gd`
   `_maybe_start_kuromi_awakening()` (score-event 경로).

@@ -24,6 +24,8 @@ const InputController := preload("res://scripts/core/battle_scene_input_controll
 const Tips := preload("res://scripts/core/battle_loading_tips.gd")
 const DrawSceneContext := preload("res://scripts/core/battle_draw_scene_context.gd")
 const PrewarmPlan := preload("res://scripts/core/battle_scene_update_prewarm_plan.gd")
+const Ponk := preload("res://scripts/stages/stage4/stage4_ponk_skill_state.gd")
+const Illusion := preload("res://scripts/stages/stage4/stage4_ponk_illusion_state.gd")
 var _failures: Array[String] = []
 
 
@@ -108,6 +110,7 @@ func _run() -> void:
 	_test_cancel_deuce_stakes()
 	_test_production_phase_and_copy()
 	_test_terminal_phase_consumers()
+	_test_ponk_illusion_last_ember_unlock()
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_test_legacy()
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous)
@@ -485,6 +488,60 @@ func _test_terminal_phase_consumers() -> void:
 	ponk.reset_for_result()
 	registry.entries.clear()
 	print("EMBER_PHASE terminal_score_to_result_to_next=10 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_controls=3")
+
+
+func _test_ponk_illusion_last_ember_unlock() -> void:
+	# 2026-09-13 퐁크 몽환포영 불씨 재튜닝: 보스 마지막 불씨(남은 1)가 되는 득점에 각성.
+	# 비율 환산(boss_phase_score)만으로는 층 보스 불씨 2~6 에서 6/7 에 닿지 못해 영구
+	# 잠김이었다 — 같은 스냅샷에서 옛 판정이 잠긴 채임을 함께 봉인한다(비공허 증명).
+	var deps := {"current_stage": 4}
+	var score := Score.new()
+	for boss_ember in range(2, 8):
+		var ponk := Ponk.new()
+		score.configure_ember_goal(7, boss_ember)
+		ponk.handle_score_event("boss", score.boss_scored(), deps)
+		_check(not bool(ponk.get("illusion_unlocked")), "ponk illusion boss point keeps lock boss_ember=%d" % boss_ember)
+		for point in range(1, boss_ember):
+			var result: Dictionary = score.player_scored()
+			ponk.handle_score_event("player", result, deps)
+			var remaining := boss_ember - point
+			if remaining > Illusion.ILLUSION_UNLOCK_BOSS_EMBER_REMAINING:
+				_check(not bool(ponk.get("illusion_unlocked")), "ponk illusion locked at remaining=%d boss_ember=%d" % [remaining, boss_ember])
+				continue
+			_check(bool(ponk.get("illusion_unlocked")) and int(ponk.get("illusion_awaken_stage")) == Illusion.ILLUSION_AWAKEN_STAGE_WAIT_SERVE,
+				"ponk illusion unlocks at last ember boss_ember=%d" % boss_ember)
+			if boss_ember < Score.WIN_GOAL:
+				_check(Score.boss_phase_trigger_score(result) < Illusion.ILLUSION_UNLOCK_PLAYER_SCORE,
+					"ponk illusion ratio mapping alone would stay locked boss_ember=%d" % boss_ember)
+		var fresh := Ponk.new()
+		score.configure_ember_goal(7, boss_ember)
+		score.force_score(boss_ember - 1, 0)
+		var terminal: Dictionary = score.player_scored()
+		_check(Score.is_boss_phase_terminal(terminal) and not Illusion.is_unlock_reached(terminal), "ponk illusion terminal snapshot is not an unlock boss_ember=%d" % boss_ember)
+		fresh.handle_score_event("player", terminal, deps)
+		_check(not bool(fresh.get("illusion_unlocked")), "ponk illusion terminal point does not unlock boss_ember=%d" % boss_ember)
+	var ember_ponk := Ponk.new()
+	score.configure_ember_goal(7, 3)
+	ember_ponk.handle_score_event("player", score.player_scored(), deps)
+	_check(str(_ponk_illusion_card(ember_ponk).get("trigger", "")) == "보스 마지막 불씨에 각성", "ponk illusion card copy follows ember rules")
+	var live_ponk := Ponk.new()
+	live_ponk.update(1.0 / 60.0, {"current_stage": 4, "ball_active": true, "serve_wait_active": false, "scoreboard_active": false, "round_serve_prepare_active": false}, {"score_state": score})
+	_check(str(_ponk_illusion_card(live_ponk).get("trigger", "")) == "보스 마지막 불씨에 각성", "ponk illusion card copy syncs from live score state before any point")
+	var legacy_ponk := Ponk.new()
+	var legacy := Score.new()
+	legacy.force_score(4, 0)
+	legacy_ponk.handle_score_event("player", legacy.player_scored(), deps)
+	_check(not bool(legacy_ponk.get("illusion_unlocked")), "ponk illusion seven-point rules keep five points locked")
+	legacy_ponk.handle_score_event("player", legacy.player_scored(), deps)
+	_check(bool(legacy_ponk.get("illusion_unlocked")), "ponk illusion seven-point rules unlock at six points")
+	_check(str(_ponk_illusion_card(legacy_ponk).get("trigger", "")) == "플레이어 6점에 각성", "ponk illusion card copy keeps seven-point rules")
+
+
+func _ponk_illusion_card(ponk: Object) -> Dictionary:
+	for card in ponk.get_skill_card_hud_context().get("stage4_ponk_boss_skill_hud_skills", []):
+		if str(card.get("id", "")) == "illusion_ripple":
+			return card
+	return {}
 
 
 func _test_score_and_carry() -> void:

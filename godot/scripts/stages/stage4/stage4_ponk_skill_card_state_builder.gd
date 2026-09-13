@@ -162,7 +162,7 @@ func _build_illusion_skill(state: Object) -> Dictionary:
 		"id": ILLUSION_SKILL_ID,
 		"name": "몽환포영",
 		"short_label": "포영",
-		"trigger": "플레이어 %d점에 각성" % Stage4PonkIllusionState.ILLUSION_UNLOCK_PLAYER_SCORE,
+		"trigger": _illusion_trigger_copy(bool(state.get("illusion_ember_rules"))),
 		"trigger_type": BossSkillTriggerClass.TRIGGER_INSTANT,
 		"status": status,
 		"ready": ready,
@@ -184,3 +184,12 @@ func _build_illusion_skill(state: Object) -> Dictionary:
 
 func _cooldown_progress(remaining: float, total: float) -> float:
 	return clampf(1.0 - maxf(0.0, remaining) / maxf(0.001, total), 0.0, 1.0)
+
+
+func _illusion_trigger_copy(ember_rules: bool) -> String:
+	if not ember_rules:
+		return "플레이어 %d점에 각성" % Stage4PonkIllusionState.ILLUSION_UNLOCK_PLAYER_SCORE
+	var remaining: int = Stage4PonkIllusionState.ILLUSION_UNLOCK_BOSS_EMBER_REMAINING
+	if remaining <= 1:
+		return "보스 마지막 불씨에 각성"
+	return "보스 불씨 %d개 남으면 각성" % remaining
