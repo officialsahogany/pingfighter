@@ -1,0 +1,369 @@
+{
+  "status": "C1_REVIEW_PENDING",
+  "base_head": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+  "scope": "Candidate PNGs and offline compositing only. No runtime references/imports or C2 code.",
+  "generated_with": "built-in image_gen",
+  "assets": {
+    "forbidden_casket_body_imagegen_v1.png": {
+      "size": [
+        1024,
+        768
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        26,
+        133,
+        999,
+        632
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alpha_253_254_pixels": 0,
+      "partial_alpha_pixels": 240845,
+      "sha256": "bb254270c7cf01e5317bf8685e6d23c9aded6159472f8b6f56f6e0f1946a13a5"
+    },
+    "forbidden_casket_item_box_glow_imagegen_v1.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        65,
+        107,
+        954,
+        925
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alpha_253_254_pixels": 0,
+      "partial_alpha_pixels": 543414,
+      "sha256": "110f85857db10f620c9342c9229d95e7cbfb686d44a994dd613f779e822f9a4b"
+    },
+    "forbidden_casket_item_box_imagegen_v1.png": {
+      "size": [
+        768,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        24,
+        41,
+        744,
+        982
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alpha_253_254_pixels": 0,
+      "partial_alpha_pixels": 7122,
+      "sha256": "d22475a8a4b783316c5dac39421511b89c8884a5e7a989b9c0ace222273aed71"
+    },
+    "forbidden_casket_lid_imagegen_v1.png": {
+      "size": [
+        1024,
+        384
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        25,
+        43,
+        998,
+        341
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alpha_253_254_pixels": 0,
+      "partial_alpha_pixels": 3359,
+      "sha256": "02deccae91a4a354060243f021fe82dec41596b42c48d174e3ae0cff43a4e904"
+    }
+  },
+  "single_cell_grid": [
+    1,
+    1,
+    1
+  ],
+  "units": "prepared candidate pixels; content windows use x0,y0,x1,y1; preview rectangles and glow destination use x,y,width,height",
+  "body": {
+    "hinge_centers": [
+      [
+        244,
+        144
+      ],
+      [
+        782,
+        144
+      ]
+    ],
+    "hinge_pivot": [
+      513,
+      144
+    ],
+    "front_rim_y": 326
+  },
+  "lid": {
+    "hinge_centers": [
+      [
+        175,
+        320
+      ],
+      [
+        847,
+        320
+      ]
+    ],
+    "hinge_pivot": [
+      511,
+      320
+    ],
+    "closed_pivot_translation_before_projection": [
+      2,
+      -176
+    ],
+    "source_plane_quad": [
+      [
+        25.0,
+        68.0
+      ],
+      [
+        998.0,
+        68.0
+      ],
+      [
+        998.0,
+        320.0
+      ],
+      [
+        25.0,
+        320.0
+      ]
+    ],
+    "closed_quad_in_body_coordinates": [
+      [
+        27.0,
+        326.0
+      ],
+      [
+        998.0,
+        326.0
+      ],
+      [
+        902.889892578125,
+        144.0
+      ],
+      [
+        123.91071319580078,
+        144.0
+      ]
+    ],
+    "closed_source_to_body_homography": [
+      [
+        1.0690545098010686,
+        0.5418138856001529,
+        -34.645782118273914
+      ],
+      [
+        1.3171383378318491e-16,
+        -0.6227891660724421,
+        391.5792744153557
+      ],
+      [
+        4.180167450510986e-19,
+        0.0010478893505246152,
+        1.0
+      ]
+    ],
+    "static_open_homography": [
+      [
+        0.7289277694860146,
+        -0.14011544224871383,
+        139.43225566452244
+      ],
+      [
+        3.849069804812667e-17,
+        0.22831799866073207,
+        58.04768726429551
+      ],
+      [
+        4.1582307921560816e-19,
+        -0.0002797429072107256,
+        1.0
+      ]
+    ],
+    "hinge_mapping_max_error_px": 0.0,
+    "note": "Lower source edge is the rear hinge. Closed projection reverses source Y. Slight rear overhang covers the body rim; a plain top-left offset alone is not sufficient."
+  },
+  "item_box": {
+    "icon_window": [
+      150,
+      145,
+      620,
+      570
+    ],
+    "source_badge_window": [
+      220,
+      146,
+      550,
+      187
+    ],
+    "icon_content_window": [
+      190,
+      197,
+      578,
+      561
+    ],
+    "name_window": [
+      150,
+      620,
+      620,
+      835
+    ],
+    "glow_destination_xywh": [
+      137,
+      126,
+      496,
+      451
+    ],
+    "glow_blend": "straight-alpha generated spread, preview opacity 0.60; inside icon recess only"
+  },
+  "title_plaque": "omitted; use existing NanumBrushScript title rule in C2",
+  "c2_import_contract": {
+    "promoted": false,
+    "max_edge": 1024,
+    "compress/mode": 2,
+    "process/fix_alpha_border": true,
+    "required": "editor-owned sidecar + ctex materialization; never headless --import; confirm target VRAM format"
+  },
+  "references": [
+    {
+      "path": "godot/assets/sprites/stage1/stage1_center_background_python_v1.png",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "6ebd9a74ced8c56632d52264ac40ddfe23f0905416715e99db25322312d96e4c"
+    },
+    {
+      "path": "godot/assets/fonts/NanumBrushScript-Regular.ttf",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31"
+    },
+    {
+      "path": "godot/assets/fonts/NanumSquareB.ttf",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf"
+    },
+    {
+      "path": "godot/assets/sprites/items/wall_icon_hq_v1.png",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "42e9b700ad693c97a1e475a305b45a0cd6bb625a1cc1b65eb9ed5e8faa9db916"
+    },
+    {
+      "path": "godot/assets/sprites/items/pokhwatan_icon_imagegen_v1.png",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "78ed40773e76c9f54a88dd944ea98095e95b81c6cb84afeddf67d0cf890cf309"
+    },
+    {
+      "path": "godot/assets/sprites/items/pandora_box_icon_hq_v1.png",
+      "base": "962f658b7d0b732df5a1c28e884bcec1f499297a",
+      "sha256": "f558f005dfdc6f177becdd222602f437866d7169a77e0a2cdb58e2e5c438dec0"
+    }
+  ],
+  "previews": [
+    {
+      "size": [
+        760,
+        750
+      ],
+      "body_rect": [
+        205.2,
+        303.8999999999999,
+        349.6,
+        262.20000000000005
+      ],
+      "card_rects": [
+        [
+          222.67999999999998,
+          201.90266666666665,
+          90.89600000000002,
+          121.19466666666669
+        ],
+        [
+          334.552,
+          193.16266666666664,
+          90.89600000000002,
+          121.19466666666669
+        ],
+        [
+          446.424,
+          201.90266666666665,
+          90.89600000000002,
+          121.19466666666669
+        ]
+      ],
+      "name_font_display_px": 8.994916666666668
+    },
+    {
+      "size": [
+        2020,
+        1246
+      ],
+      "body_rect": [
+        545.4,
+        374.2299999999999,
+        929.2,
+        696.9000000000001
+      ],
+      "card_rects": [
+        [
+          591.8599999999999,
+          275.0386666666666,
+          241.592,
+          322.1226666666667
+        ],
+        [
+          889.204,
+          251.8086666666666,
+          241.592,
+          322.1226666666667
+        ],
+        [
+          1186.548,
+          275.0386666666666,
+          241.592,
+          322.1226666666667
+        ]
+      ],
+      "name_font_display_px": 23.90754166666667
+    }
+  ],
+  "negative_asset_admission": [
+    {
+      "source": "lid_rejected_checker_v1.png",
+      "rejected": "RGBA required"
+    },
+    {
+      "source": "item_box_rejected_checker.png",
+      "rejected": "RGBA required"
+    }
+  ],
+  "unrun_gates": [
+    "C2 timeline/input/reverse smoke",
+    "Godot headless load and warning scan",
+    "Vulkan production render",
+    "VRAM import/export"
+  ],
+  "note": "Decorative art contains no text. All QA labels/icons are composited separately and are not baked into candidate PNGs."
+}

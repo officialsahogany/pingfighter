@@ -164,7 +164,9 @@ func _init() -> void:
 		{"name": "boomerang", "pandora_source": "active"},
 		{"name": "stopwatch", "pandora_source": "active"},
 	], active_owner, active_registry), "manual active-choice selection should open")
-	_expect(active_runtime_for_selection.confirm_pandora_legacy_selection(0, active_owner, active_registry), "active Pandora choice should grant")
+	active_runtime_for_selection.update_pandora_legacy_selection_overlay(1.6)
+	_expect(active_runtime_for_selection.confirm_pandora_legacy_selection(0, active_owner, active_registry), "active Pandora choice should start confirmation")
+	active_runtime_for_selection.update_pandora_legacy_selection_overlay(0.18)
 	_expect(active_owner.active_item_slots.size() == 4, "active Pandora choice should overflow into the active slot list")
 	_expect(str(active_owner.active_item_slots.back().get("name", "")) == "banana", "active Pandora choice should grant the selected item")
 
@@ -176,9 +178,14 @@ func _init() -> void:
 		{"name": "sensor", "pandora_source": "passive"},
 		{"name": "ragnarok_hammer", "pandora_source": "mythic"},
 	], passive_owner, passive_registry), "manual passive-choice selection should open")
-	_expect(passive_runtime.confirm_pandora_legacy_selection(0, passive_owner, passive_registry), "passive Pandora choice should grant")
+	passive_runtime.update_pandora_legacy_selection_overlay(1.6)
+	_expect(passive_runtime.confirm_pandora_legacy_selection(0, passive_owner, passive_registry), "passive Pandora choice should start confirmation")
+	passive_runtime.update_pandora_legacy_selection_overlay(0.18)
 	_expect(_inventory_has_item(passive_runtime, "speedboots"), "passive Pandora choice should enter passive inventory")
 
+	# The late-equipped C2 entry can have a threaded texture request in flight.
+	# Production shutdown drains this loader; the standalone smoke must too.
+	ProjectResourceLoader.clear_caches()
 	print("pandora_legacy_port_smoke: ok")
 	quit(0)
 

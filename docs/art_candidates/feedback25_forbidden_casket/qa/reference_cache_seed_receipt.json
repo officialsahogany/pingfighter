@@ -1,0 +1,101 @@
+{
+  "mode": "matching existing import copy only; no Godot/editor/headless import process",
+  "sources": [
+    {
+      "resource": "assets/fonts/NanumSquareB.ttf",
+      "source_sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+      "copied": [
+        {
+          "path": ".godot/imported/NanumSquareB.ttf-ac5d5819e21627020288772ed7d99979.fontdata",
+          "donor": "C:\\codex_gate_trees\\fb24_d_ui_chrome_20260911\\godot",
+          "sha256": "4d58daa4fdd4b0af306393151b642254c0e8a9af594c2c7eac2c38f6e5128a9c",
+          "bytes": 377471
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/fonts/NanumBrushScript-Regular.ttf",
+      "source_sha256": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+      "copied": [
+        {
+          "path": ".godot/imported/NanumBrushScript-Regular.ttf-c238a0b95dd90ee4cb352e2f5b6dd0cd.fontdata",
+          "donor": "C:\\codex_gate_trees\\fb24_d_ui_chrome_20260911\\godot",
+          "sha256": "913ef451f50f069fe64c31a5a97d4320130ce9abe4e8c76dcaf512775e110121",
+          "bytes": 2079786
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/sprites/items/pandora_legacy.png",
+      "source_sha256": "19684ac0b5e644c492b63dc25c2209f875d3a210f1e56b47f8af44b9e76f4566",
+      "copied": [
+        {
+          "path": ".godot/imported/pandora_legacy.png-b47dd6c23cbc06414f7ed12f1a5e9131.ctex",
+          "donor": "D:\\main\\bosspong\\godot",
+          "sha256": "35c2a07db7af3bc460b9492c3234e243e467da8d6c3ff65edcd04a63bfb47749",
+          "bytes": 362
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/sprites/items/pandora_box.png",
+      "source_sha256": "ed70984888fab858f2ea2fe7dcbc745839fe87c07ff6411164142e8b95ec8f23",
+      "copied": [
+        {
+          "path": ".godot/imported/pandora_box.png-74c17309b5452a2d90f6eebf1ac6315e.ctex",
+          "donor": "D:\\main\\bosspong\\godot",
+          "sha256": "ff383807bd7c470bcc68b6b1c616f470aabf48387bd04fb2f0334e7da5631853",
+          "bytes": 1918
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/sprites/items/wall_icon_hq_v1.png",
+      "source_sha256": "42e9b700ad693c97a1e475a305b45a0cd6bb625a1cc1b65eb9ed5e8faa9db916",
+      "copied": [
+        {
+          "path": ".godot/imported/wall_icon_hq_v1.png-23896157d84ddff4511a313ee5a02580.ctex",
+          "donor": "D:\\main\\bosspong\\godot",
+          "sha256": "0405f35e6f51647d474caa620288cc36de63f563a132a82e062ec34609f48475",
+          "bytes": 61226
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/sprites/items/pokhwatan_icon_imagegen_v1.png",
+      "source_sha256": "78ed40773e76c9f54a88dd944ea98095e95b81c6cb84afeddf67d0cf890cf309",
+      "copied": [
+        {
+          "path": ".godot/imported/pokhwatan_icon_imagegen_v1.png-4ac74c39579899766b589663a2032756.ctex",
+          "donor": "D:\\main\\bosspong\\godot",
+          "sha256": "aae58a17fe47ca4f20d7defa8f627ef2d0050e420aee034e709fc9f23b587cb3",
+          "bytes": 43658
+        }
+      ],
+      "unavailable": []
+    },
+    {
+      "resource": "assets/sprites/items/pandora_box_icon_hq_v1.png",
+      "source_sha256": "f558f005dfdc6f177becdd222602f437866d7169a77e0a2cdb58e2e5c438dec0",
+      "copied": [
+        {
+          "path": ".godot/imported/pandora_box_icon_hq_v1.png-90a2f3f3bf0232fa9061d1f83361bd86.ctex",
+          "donor": "D:\\main\\bosspong\\godot",
+          "sha256": "31c5530990d9a4f2ae04ed084f0f7a5741856e9957fd7dcc220d34820b9ea607",
+          "bytes": 71956
+        }
+      ],
+      "unavailable": []
+    }
+  ],
+  "copied_files": 7,
+  "copied_bytes": 2636377,
+  "unavailable_files": 0,
+  "free_bytes_after": 107339186176,
+  "note": "C1 reference priming only; C2 needs the full runtime dependency cache after approval."
+}

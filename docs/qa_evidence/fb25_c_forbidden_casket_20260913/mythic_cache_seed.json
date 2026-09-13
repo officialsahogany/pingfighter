@@ -1,0 +1,44 @@
+[
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_arc_ribbon.png",
+    "sha256": "5963107dbcd03fe8ebc2da545851520e499178e774e30e4f630099c2436c8321",
+    "imports": [],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_backplate.png",
+    "sha256": "7f3344bc1719d2f65d6984c671028eae30c508751d778ddb14c3b239c522588d",
+    "imports": [],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_icon_backdrop.png",
+    "sha256": "3266746a1c0a3578871c000049f591cb10462e0cb435540cc1cdbb101b8bb121",
+    "imports": [
+      ".godot/imported/mythic_icon_backdrop.png-5604fa460e05907372fcce6cd6d46222.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_shard.png",
+    "sha256": "92ce6928a9f23965e50d60ecb4e3bf08d1320b1526f5f196bf6133120f729dba",
+    "imports": [],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_soft_vignette.png",
+    "sha256": "35473f7f04ccf837636027d4e22baeae6d26c141bf67e04564a1193a8fe099bb",
+    "imports": [
+      ".godot/imported/mythic_soft_vignette.png-4bdab1afab57e45ac9d29b9889747be2.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sprites/effects/mythic_acquisition/mythic_soft_white_flash.png",
+    "sha256": "3a28b8618222a4c5a7bbb0de1f59d7ced3b8b80bd0cf2b776087f1e7235c7369",
+    "imports": [
+      ".godot/imported/mythic_soft_white_flash.png-78396e99332a747a61db8e87ccc15de0.ctex"
+    ],
+    "status": "prepared"
+  }
+]

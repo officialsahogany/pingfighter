@@ -1,0 +1,58 @@
+[
+  {
+    "path": "assets/ui/hud/fb24_d/confirm_dialog_panel_imagegen_v1.png",
+    "sha256": "02dd133ea4dee1517435e909a1ab844cf24da6686fc3d106c91bad30a26fa48c",
+    "imports": [
+      ".godot/imported/confirm_dialog_panel_imagegen_v1.png-7683d296f30e6f2f52d66bfaf9c33630.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_hover_v1.png",
+    "sha256": "3b8f22e5cc2464555921954bc6cea2d5492f529ac2a2ff8366bc56a578f269f8",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_primary_hover_v1.png-69ba92f7d25ea732f01dd5f8af7b7daa.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png",
+    "sha256": "7effd7cf4a5b2e2a55a60837c34ada451af254350aedb6120e1e1721ecb7a811",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_primary_idle_v1.png-8bbaf11f94a113c914c03045b32d38c1.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_pressed_v1.png",
+    "sha256": "ac3b1fe982400dc5678ce55aa9f84d006a4d92d2de327b87f0438142ace880ad",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_primary_pressed_v1.png-be485fa03a375dcf08fe535cf809e3dc.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_hover_v1.png",
+    "sha256": "2e384eab4bb6ebf93ce0ad0dbbce0bec3647f73728b3914c99eea2bae768bb3e",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_secondary_hover_v1.png-d6c9a30ee3c73e4b1a21a5dad5cd9761.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_idle_v1.png",
+    "sha256": "46c1fc4fdf7461183f41a731377a155ed6b47d0c3fdfee280d5e965489e2a44b",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_secondary_idle_v1.png-1abf2e563ce42610305889e7c56ab0b6.ctex"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_pressed_v1.png",
+    "sha256": "d1df3141cf0daf55c6531c63f77eced6c5f439fc3727dc23551b41447d73abf6",
+    "imports": [
+      ".godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe6305abd456f9352daaa4.ctex"
+    ],
+    "status": "prepared"
+  }
+]

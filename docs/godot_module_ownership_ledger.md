@@ -2381,11 +2381,15 @@ This section is intentionally long; use search to find the nearest owner.
   `scripts/items/mythic_item_pandora_legacy_runtime.gd`; pending choices,
   active selection state, selected card index, fade timer, and last trigger
   diagnostics are delegated to
-  `scripts/items/pandora_legacy_selection_state.gd`; selection overlay
-  backdrop, title / hint text, card layout, badge / icon / title drawing,
-  selected-card marker, raw-first icon loading, and local icon texture cache
-  reads are delegated to
-  `scripts/items/mythic_item_pandora_selection_renderer.gd`; Foul
+  `scripts/items/pandora_legacy_selection_state.gd`, including the 0.18-second
+  confirmation tail and weak grant context. The public selection renderer
+  `scripts/items/mythic_item_pandora_selection_renderer.gd` delegates bitmap
+  chrome and prepared content to `scripts/items/pandora_casket_chrome_drawer.gd`.
+  `scripts/items/pandora_casket_layout.gd` owns phase(seconds), measured C1
+  hinge/window geometry, animated rectangles and the final hit rectangles
+  (110px minimum item-box width). Equipped-only threaded prewarm is entered
+  through the mythic acquisition prewarm step and re-entered at selection
+  entry for late equips; draw only consumes cached textures/content. Foul
   Whistle constants, equipped / active checks, negate chance math, trigger,
   delayed reset consumption, effect-active query, clear, and update flow are
   delegated to `scripts/items/mythic_item_foul_whistle_runtime.gd`, while

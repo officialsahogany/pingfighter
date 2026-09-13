@@ -1,0 +1,705 @@
+[
+	{
+		"actual_size": "(760, 750)",
+		"badge_sizes": [
+			11,
+			11,
+			11
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": false,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "760x750_selectable_hover.png",
+		"glow": 1,
+		"lid": 1,
+		"minimum_box_width": 118.0,
+		"minimum_painted_width": 110.625,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 12,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감지벨트"
+				],
+				"size": 12,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 12,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(760, 750)",
+		"selected": 1,
+		"text_fits": true,
+		"time": 1.8
+	},
+	{
+		"actual_size": "(2020, 1246)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 0,
+		"confirming": false,
+		"content_cards": 0,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "2020x1246_rattle.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.592010498047,
+		"minimum_painted_width": 226.492509841919,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(2020, 1246)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 0.6
+	},
+	{
+		"actual_size": "(2020, 1246)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 1,
+		"confirming": false,
+		"content_cards": 1,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "2020x1246_opening.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.592010498047,
+		"minimum_painted_width": 226.492509841919,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(2020, 1246)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 1.0
+	},
+	{
+		"actual_size": "(2020, 1246)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": false,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "2020x1246_launch.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.592010498047,
+		"minimum_painted_width": 226.492509841919,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(2020, 1246)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 1.3
+	},
+	{
+		"actual_size": "(2020, 1246)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": false,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "2020x1246_selectable_hover.png",
+		"glow": 1,
+		"lid": 1,
+		"minimum_box_width": 241.592010498047,
+		"minimum_painted_width": 226.492509841919,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(2020, 1246)",
+		"selected": 1,
+		"text_fits": true,
+		"time": 1.8
+	},
+	{
+		"actual_size": "(2020, 1246)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": true,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "2020x1246_confirm_tail.png",
+		"glow": 1,
+		"lid": 1,
+		"minimum_box_width": 241.592010498047,
+		"minimum_painted_width": 226.492509841919,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(2020, 1246)",
+		"selected": 1,
+		"text_fits": true,
+		"time": 1.8
+	},
+	{
+		"actual_size": "(3840, 2160)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 0,
+		"confirming": false,
+		"content_cards": 0,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "3840x2160_rattle.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.800003051758,
+		"minimum_painted_width": 226.687502861023,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(3840, 2160)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 0.6
+	},
+	{
+		"actual_size": "(3840, 2160)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 1,
+		"confirming": false,
+		"content_cards": 1,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "3840x2160_opening.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.800003051758,
+		"minimum_painted_width": 226.687502861023,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(3840, 2160)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 1.0
+	},
+	{
+		"actual_size": "(3840, 2160)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": false,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "3840x2160_launch.png",
+		"glow": 0,
+		"lid": 1,
+		"minimum_box_width": 241.800003051758,
+		"minimum_painted_width": 226.687502861023,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(3840, 2160)",
+		"selected": 0,
+		"text_fits": true,
+		"time": 1.3
+	},
+	{
+		"actual_size": "(3840, 2160)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": false,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "3840x2160_selectable_hover.png",
+		"glow": 1,
+		"lid": 1,
+		"minimum_box_width": 241.800003051758,
+		"minimum_painted_width": 226.687502861023,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(3840, 2160)",
+		"selected": 1,
+		"text_fits": true,
+		"time": 1.8
+	},
+	{
+		"actual_size": "(3840, 2160)",
+		"badge_sizes": [
+			17,
+			17,
+			17
+		],
+		"badges": [
+			"액티브",
+			"패시브",
+			"신화"
+		],
+		"body": 1,
+		"boxes": 3,
+		"confirming": true,
+		"content_cards": 3,
+		"draw_loads": 0,
+		"fallback": false,
+		"file": "3840x2160_confirm_tail.png",
+		"glow": 1,
+		"lid": 1,
+		"minimum_box_width": 241.800003051758,
+		"minimum_painted_width": 226.687502861023,
+		"name_layouts": [
+			{
+				"fits": true,
+				"lines": [
+					"토벽패"
+				],
+				"size": 26,
+				"wrapped": false
+			},
+			{
+				"fits": true,
+				"lines": [
+					"위험감",
+					"지벨트"
+				],
+				"size": 26,
+				"wrapped": true
+			},
+			{
+				"fits": true,
+				"lines": [
+					"라그나로크",
+					"해머"
+				],
+				"size": 26,
+				"wrapped": true
+			}
+		],
+		"names": [
+			"토벽패",
+			"위험감지벨트",
+			"라그나로크 해머"
+		],
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome",
+		"rect_outlines": 0,
+		"renderer": "mobile",
+		"requested_size": "(3840, 2160)",
+		"selected": 1,
+		"text_fits": true,
+		"time": 1.8
+	}
+]

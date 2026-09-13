@@ -1,0 +1,51 @@
+{
+  "approved_commit": "f10430e67be64b26211f16cba76342b5ca98a18d",
+  "source_measurement_contract": "docs/art_candidates/feedback25_forbidden_casket/manifest.json",
+  "runtime_geometry_owner": "res://scripts/items/pandora_casket_layout.gd",
+  "assets": [
+    {
+      "file": "forbidden_casket_body_imagegen_v1.png",
+      "sha256": "bb254270c7cf01e5317bf8685e6d23c9aded6159472f8b6f56f6e0f1946a13a5",
+      "grid": {
+        "cols": 1,
+        "rows": 1,
+        "frames": 1
+      },
+      "import": "BPTC, mipmaps, straight alpha"
+    },
+    {
+      "file": "forbidden_casket_item_box_glow_imagegen_v1.png",
+      "sha256": "110f85857db10f620c9342c9229d95e7cbfb686d44a994dd613f779e822f9a4b",
+      "grid": {
+        "cols": 1,
+        "rows": 1,
+        "frames": 1
+      },
+      "import": "BPTC, mipmaps, straight alpha"
+    },
+    {
+      "file": "forbidden_casket_item_box_imagegen_v1.png",
+      "sha256": "d22475a8a4b783316c5dac39421511b89c8884a5e7a989b9c0ace222273aed71",
+      "grid": {
+        "cols": 1,
+        "rows": 1,
+        "frames": 1
+      },
+      "import": "BPTC, mipmaps, straight alpha"
+    },
+    {
+      "file": "forbidden_casket_lid_imagegen_v1.png",
+      "sha256": "02deccae91a4a354060243f021fe82dec41596b42c48d174e3ae0cff43a4e904",
+      "grid": {
+        "cols": 1,
+        "rows": 1,
+        "frames": 1
+      },
+      "import": "BPTC, mipmaps, straight alpha"
+    }
+  ],
+  "minimum_quad_width": 118,
+  "source_box_alpha_width": 720,
+  "source_box_canvas_width": 768,
+  "minimum_painted_width": 110.625
+}

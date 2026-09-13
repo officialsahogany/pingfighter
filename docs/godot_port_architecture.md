@@ -1804,6 +1804,16 @@ contract. The router preserves the acquisition handler's event/registry call
 shape and forwards owner, registry, and live viewport size to Pandora and
 Angel. It receives all references per call and retains none.
 
+FB25 C keeps Pandora's renderer/runtime draw signatures and modal ladder.
+`pandora_casket_layout.gd` owns `phase(timer_frames / 60.0)` and final landed
+hit rectangles. `pandora_casket_chrome_drawer.gd` owns the approved C1 bitmap
+cache and prepared content. Confirmations before 1.55 seconds skip after
+0.35 seconds; selectable confirmations start a 0.18-second active modal tail.
+The Pandora runtime grants/plays pickup audio only at tail completion. Escape
+still chooses index zero; reset/unequip/boundary clearing also cancels the tail.
+Claude E2 consumes the shared phase/opening constants for procedural light FX.
+Focused seal: `fb25_c_forbidden_casket_smoke.gd` and its skip-gate reverse copy.
+
 Mythic inventory/acquisition/Pandora state remains in `mythic_item_runtime.gd`;
 Angel roll and perk state remain in `runtime_perk_state.gd`; presentation,
 reward grants, audio, and modal physics remain with their existing owners. Do

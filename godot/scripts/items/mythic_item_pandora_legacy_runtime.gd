@@ -66,14 +66,24 @@ func is_selection_active(runtime: Object) -> bool:
 
 
 func update_selection_overlay(runtime: Object, delta: float) -> void:
-	if not runtime.pandora_legacy_selection_state.is_active():
-		return
-	runtime.pandora_legacy_selection_state.advance_timer(max(0.0, delta * 60.0))
+	update_selection_frames(runtime, maxf(0.0, delta * 60.0))
 
 
 func update_selection_frames(runtime: Object, fps_scale: float) -> void:
-	if runtime.pandora_legacy_selection_state.is_active():
-		runtime.pandora_legacy_selection_state.advance_timer(fps_scale)
+	var state: Object = runtime.pandora_legacy_selection_state
+	if not state.is_active():
+		return
+	if runtime.pandora_legacy_selection_renderer.chrome._prewarm_pending:
+		prewarm_chrome_step(runtime)
+	state.advance_timer(fps_scale)
+	var owner: Object = state.selection_owner.get_ref() if state.selection_owner != null else null
+	runtime.pandora_legacy_selection_renderer.chrome.prepare_view(_selection_view(owner))
+	if state.confirming and state.confirm_progress() >= 1.0:
+		_finish_confirmation(runtime)
+
+
+func prewarm_chrome_step(runtime: Object) -> bool:
+	return runtime.pandora_legacy_selection_renderer.chrome.prewarm_step(is_equipped(runtime))
 
 
 func has_pending_selection(runtime: Object) -> bool:
@@ -112,6 +122,7 @@ func try_queue_round_win(
 func start_pending_selection(runtime: Object, owner: Object = null, registry: Object = null) -> bool:
 	if not runtime.pandora_legacy_selection_state.start_pending():
 		return false
+	_prepare_selection(runtime, owner)
 	runtime._sync_owner(owner, registry)
 	_queue_owner_redraw(owner)
 	return true
@@ -120,24 +131,59 @@ func start_pending_selection(runtime: Object, owner: Object = null, registry: Ob
 func start_selection(runtime: Object, choices: Array, owner: Object = null, registry: Object = null) -> bool:
 	if not runtime.pandora_legacy_selection_state.start(choices):
 		return false
+	_prepare_selection(runtime, owner)
 	runtime._sync_owner(owner, registry)
 	_queue_owner_redraw(owner)
 	return true
 
 
 func confirm_selection(runtime: Object, index: int, owner: Object, registry: Object = null) -> bool:
-	if not runtime.pandora_legacy_selection_state.is_active():
+	var state: Object = runtime.pandora_legacy_selection_state
+	if not state.is_active() or state.confirming:
 		return false
-	var selected_item: Dictionary = runtime.pandora_legacy_selection_state.get_selected_item(index)
+	# All confirmation routes share this gate. Skipping never grants a reward.
+	if not state.is_selectable():
+		var skipped: bool = state.skip_intro()
+		_queue_owner_redraw(owner)
+		return skipped
+	var started: bool = state.begin_confirmation(index, owner, registry)
+	runtime._sync_owner(owner, registry)
+	_queue_owner_redraw(owner)
+	return started
+
+
+func _finish_confirmation(runtime: Object) -> void:
+	var state: Object = runtime.pandora_legacy_selection_state
+	var owner: Object = state.confirm_owner.get_ref() if state.confirm_owner != null else null
+	var registry: Object = state.confirm_registry.get_ref() if state.confirm_registry != null else null
+	var selected_item: Dictionary = state.get_selected_item(state.selected_index)
 	if selected_item.is_empty():
-		return false
-	var granted: bool = grant_selected_item(runtime, selected_item, owner, registry)
+		clear_selection(runtime, false)
+		return
+	# Clear before grant: acquisition can synchronously re-enter modal routing.
 	clear_selection(runtime, false)
+	var granted: bool = grant_selected_item(runtime, selected_item, owner, registry)
 	if granted:
 		runtime.audio_router.play_pickup_audio(runtime, registry)
 	runtime._sync_owner(owner, registry)
 	_queue_owner_redraw(owner)
-	return granted
+
+
+func _prepare_selection(runtime: Object, owner: Object) -> void:
+	var state: Object = runtime.pandora_legacy_selection_state
+	# Re-enter the same equipped-only threaded prewarm lane for a late acquisition.
+	# Its bounded polling ends when ready; steady draw/update never loads resources.
+	prewarm_chrome_step(runtime)
+	state.selection_owner = weakref(owner) if owner != null else null
+	var renderer: Object = runtime.pandora_legacy_selection_renderer
+	renderer.chrome.prepare_selection(renderer, state.items, runtime.pandora_legacy_icon_texture_cache,
+		ACTIVE_ITEM_KOREAN_NAMES, _selection_view(owner))
+
+
+func _selection_view(owner: Object) -> Vector2:
+	if owner != null and owner.has_method("get_viewport_rect"):
+		return owner.get_viewport_rect().size
+	return Vector2(760, 750)
 
 
 func cancel_selection(runtime: Object, owner: Object, registry: Object = null) -> bool:
@@ -188,6 +234,13 @@ func handle_selection_input(
 ) -> bool:
 	if not runtime.pandora_legacy_selection_state.is_active():
 		return false
+	var state: Object = runtime.pandora_legacy_selection_state
+	if state.confirming:
+		return true
+	if not state.is_selectable():
+		if _is_confirmation_input(event):
+			confirm_selection(runtime, state.selected_index, owner, registry)
+		return true
 	if event is InputEventMouseMotion:
 		var hover_index: int = get_card_index_at(runtime, event.position, view_size)
 		if hover_index >= 0 and hover_index != int(runtime.pandora_legacy_selection_state.selected_index):
@@ -237,6 +290,17 @@ func handle_selection_input(
 	return true
 
 
+func _is_confirmation_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	if GamepadInput.is_gamepad_event(event):
+		return GamepadInput.is_confirm_event(event) or GamepadInput.is_cancel_event(event)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var keycode: int = event.keycode if event.keycode != 0 else event.physical_keycode
+		return keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]
+	return false
+
+
 func grant_selected_item(
 	runtime: Object,
 	selected_item: Dictionary,
@@ -283,7 +347,9 @@ func normalize_selection_for_boundary(runtime: Object) -> bool:
 
 
 func _queue_owner_redraw(owner: Object) -> void:
-	if owner != null and owner.has_method("queue_redraw"):
+	if owner != null and owner.has_method("request_battle_redraw"):
+		owner.request_battle_redraw()
+	elif owner != null and owner.has_method("queue_redraw"):
 		owner.queue_redraw()
 
 

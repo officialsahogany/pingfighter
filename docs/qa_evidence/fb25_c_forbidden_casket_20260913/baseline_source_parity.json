@@ -1,0 +1,47 @@
+{
+  "baseline": "e9c77990234060cb5e5bf63814911261dfba68ce",
+  "files": [
+    {
+      "path": "godot/tests/mythic_item_acquisition_raster_assets_smoke.gd",
+      "baseline_sha256": "b99bd0608456f8f490437d2d455ffc2e44ac0d0880f906d9776b76e8fd7cbc98",
+      "candidate_sha256": "b99bd0608456f8f490437d2d455ffc2e44ac0d0880f906d9776b76e8fd7cbc98",
+      "identical": true
+    },
+    {
+      "path": "godot/scripts/items/mythic_item_acquisition_cinematic_v2.gd",
+      "baseline_sha256": "ab874b67875c96fb4616436dbc6ea1d1759456f336fe5bc92616b58f8b3a34cd",
+      "candidate_sha256": "ab874b67875c96fb4616436dbc6ea1d1759456f336fe5bc92616b58f8b3a34cd",
+      "identical": true
+    },
+    {
+      "path": "godot/scripts/resources/project_resource_loader.gd",
+      "baseline_sha256": "89917d80964ad3cfe00177a814c007eb9d124007a843def6f3775b97149d7f8d",
+      "candidate_sha256": "89917d80964ad3cfe00177a814c007eb9d124007a843def6f3775b97149d7f8d",
+      "identical": true
+    },
+    {
+      "path": "godot/tools/bake_mythic_acquisition_raster_textures.gd",
+      "baseline_sha256": "9d6e6a726c3da28e24c64c2db97c002c0329c2a730269fd2f94ca638c4ea86b5",
+      "candidate_sha256": "9d6e6a726c3da28e24c64c2db97c002c0329c2a730269fd2f94ca638c4ea86b5",
+      "identical": true
+    },
+    {
+      "path": "godot/scripts/items/mythic_item_capacity_gauge_runtime.gd",
+      "baseline_sha256": "460f4f0513312af55b933a4c619f53ae1fcee3ab8cb32bfdbae1819fb4a0fd66",
+      "candidate_sha256": "460f4f0513312af55b933a4c619f53ae1fcee3ab8cb32bfdbae1819fb4a0fd66",
+      "identical": true
+    },
+    {
+      "path": "godot/scripts/items/mythic_item_resource_bonus_runtime.gd",
+      "baseline_sha256": "21330df2317855ffd5358a64670de096b1f7ec3b9c022efe295076bd2ad291b9",
+      "candidate_sha256": "21330df2317855ffd5358a64670de096b1f7ec3b9c022efe295076bd2ad291b9",
+      "identical": true
+    },
+    {
+      "path": "godot/tests/mythic_item_resource_bonus_runtime_smoke.gd",
+      "baseline_sha256": "e60a781b2776a4987a1b8f0a7e8bc577a7fbe41c3ad46009d1e3834870309f99",
+      "candidate_sha256": "e60a781b2776a4987a1b8f0a7e8bc577a7fbe41c3ad46009d1e3834870309f99",
+      "identical": true
+    }
+  ]
+}

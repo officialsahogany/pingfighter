@@ -1,0 +1,4 @@
+{
+  "tool": "built-in image_gen",
+  "prompt": "Use case: precise-object-edit. Keep this image's exact canvas, isolated lid shape, gold perimeter, cranes, black lacquer, mother-of-pearl, top lock tongue, flat pure-green chroma background. Change ONLY the two lower hinge hardware locations to match its chest. Move the LOWER LEFT gold hinge block horizontally LEFT: its center must be at x=320 on this 2041-pixel-wide canvas. Move the LOWER RIGHT gold hinge block horizontally RIGHT: its center must be at x=1715. Both hinges must stay at the same current vertical position y=630, same size/appearance. Their previous positions at x=480 and x=1555 become ordinary continuous black lacquer/gold edge, with no duplicate hinges. Total exactly TWO gold lower hinges, symmetric, roughly 14% and 86% along lid face x55..1985. All other details unchanged. Pure #00FF00 background all outside the object, no checkerboard, no text."
+}

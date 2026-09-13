@@ -282,6 +282,8 @@ func prewarm_acquisition_cinematic(owner: Object = null, registry: Object = null
 
 func prewarm_acquisition_cinematic_step(owner: Object = null, registry: Object = null) -> bool:
 	_ensure_helpers_ready()
+	if not pandora_legacy_runtime.prewarm_chrome_step(self):
+		return false
 	if acquisition_cinematic_runtime != null and acquisition_cinematic_runtime.has_method("prewarm_step"):
 		return bool(acquisition_cinematic_runtime.prewarm_step(self, owner, registry))
 	acquisition_cinematic_runtime.prewarm(self, owner, registry)

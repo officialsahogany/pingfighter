@@ -1,12 +1,18 @@
 extends RefCounted
 
 const CARD_COUNT := 3
+const CasketLayout := preload("res://scripts/items/pandora_casket_layout.gd")
 
 var pending_choices: Array = []
 var active := false
 var items: Array = []
 var selected_index := 0
 var timer_frames := 0.0
+var confirming := false
+var confirm_timer_frames := 0.0
+var confirm_owner: WeakRef
+var confirm_registry: WeakRef
+var selection_owner: WeakRef
 var last_trigger_roll_pct := -1.0
 var last_triggered := false
 
@@ -55,6 +61,7 @@ func start(choices: Array) -> bool:
 	active = true
 	selected_index = 0
 	timer_frames = 0.0
+	_reset_confirmation()
 	return true
 
 
@@ -74,12 +81,49 @@ func clear_selection(clear_pending: bool = true) -> void:
 	items.clear()
 	selected_index = 0
 	timer_frames = 0.0
+	_reset_confirmation()
+	selection_owner = null
 	if clear_pending:
 		pending_choices.clear()
 
 
 func advance_timer(fps_scale: float) -> void:
 	timer_frames += max(0.0, fps_scale)
+	if confirming:
+		confirm_timer_frames += maxf(0.0, fps_scale)
+
+
+func is_selectable() -> bool:
+	return active and not confirming and CasketLayout.phase(timer_frames / 60.0) == CasketLayout.Phase.SELECTABLE
+
+
+func skip_intro() -> bool:
+	if not active or confirming or timer_frames / 60.0 < CasketLayout.SKIP_START:
+		return false
+	timer_frames = CasketLayout.SELECTABLE_START * 60.0
+	return true
+
+
+func begin_confirmation(index: int, owner: Object, registry: Object) -> bool:
+	if not is_selectable():
+		return false
+	set_selected_index(index)
+	confirming = true
+	confirm_timer_frames = 0.0
+	confirm_owner = weakref(owner) if owner != null else null
+	confirm_registry = weakref(registry) if registry != null else null
+	return true
+
+
+func confirm_progress() -> float:
+	return clampf(confirm_timer_frames / (CasketLayout.CONFIRM_DURATION * 60.0), 0.0, 1.0)
+
+
+func _reset_confirmation() -> void:
+	confirming = false
+	confirm_timer_frames = 0.0
+	confirm_owner = null
+	confirm_registry = null
 
 
 func set_selected_index(index: int) -> void:
@@ -101,6 +145,8 @@ func get_snapshot() -> Dictionary:
 		"selection_items": get_items(),
 		"selected_index": selected_index,
 		"selection_timer_frames": timer_frames,
+		"selection_confirming": confirming,
+		"selection_confirm_timer_frames": confirm_timer_frames,
 		"last_trigger_roll_pct": last_trigger_roll_pct,
 		"last_triggered": last_triggered,
 	}

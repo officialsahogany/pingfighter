@@ -1,0 +1,54 @@
+{
+  "editor_import": true,
+  "headless_import": false,
+  "assets": [
+    {
+      "source": "assets\\ui\\feedback25_c\\forbidden_casket_body_imagegen_v1.png",
+      "sha256": "bb254270c7cf01e5317bf8685e6d23c9aded6159472f8b6f56f6e0f1946a13a5",
+      "sidecar_sha256": "ea155a77fc2f9a15325a67fbff3ce0ac00d01d3b22fb67bf14eb8f54047610ab",
+      "artifacts": [
+        {
+          "path": ".godot/imported/forbidden_casket_body_imagegen_v1.png-ebbf49ebcbec6913df7c0860260e53b6.bptc.ctex",
+          "sha256": "f72a53e47d1e9dc3f8b850c370a24e4e67366175bd0e9012028f24220c86f747",
+          "bytes": 1048676
+        }
+      ]
+    },
+    {
+      "source": "assets\\ui\\feedback25_c\\forbidden_casket_item_box_glow_imagegen_v1.png",
+      "sha256": "110f85857db10f620c9342c9229d95e7cbfb686d44a994dd613f779e822f9a4b",
+      "sidecar_sha256": "6804e7fada8bc89f706085136603f5df7482afcd370d411650fa511d65ae6fb8",
+      "artifacts": [
+        {
+          "path": ".godot/imported/forbidden_casket_item_box_glow_imagegen_v1.png-1301605d40826473c01bb32ffff22be8.bptc.ctex",
+          "sha256": "b114dcf722b8c19eff7e6e41f11f32531d0b2abb8acc90044e72c094163447e1",
+          "bytes": 1398180
+        }
+      ]
+    },
+    {
+      "source": "assets\\ui\\feedback25_c\\forbidden_casket_item_box_imagegen_v1.png",
+      "sha256": "d22475a8a4b783316c5dac39421511b89c8884a5e7a989b9c0ace222273aed71",
+      "sidecar_sha256": "d3d649ebc3072ff5a97f23462a9ac96d4091150f476796d128d0e7c5a5d77a35",
+      "artifacts": [
+        {
+          "path": ".godot/imported/forbidden_casket_item_box_imagegen_v1.png-ed44ec9c186d7ec1b515ee7d934bba4b.bptc.ctex",
+          "sha256": "fb5a596667b0b421103606b7f73e5b0f9afdefa580bcab4fbde833e77c86d67a",
+          "bytes": 1048676
+        }
+      ]
+    },
+    {
+      "source": "assets\\ui\\feedback25_c\\forbidden_casket_lid_imagegen_v1.png",
+      "sha256": "02deccae91a4a354060243f021fe82dec41596b42c48d174e3ae0cff43a4e904",
+      "sidecar_sha256": "5802e7dd864ba0b4bf32bba0c73f4d728df03cb4271aecbdc2b2e6699ed651de",
+      "artifacts": [
+        {
+          "path": ".godot/imported/forbidden_casket_lid_imagegen_v1.png-1b4bf6239333f0daecd0b5b6e6f5b19c.bptc.ctex",
+          "sha256": "4003ffec316db4e1328fca6fd043c3c6f9a5581356cfcb4f217218ddffee40f0",
+          "bytes": 524420
+        }
+      ]
+    }
+  ]
+}

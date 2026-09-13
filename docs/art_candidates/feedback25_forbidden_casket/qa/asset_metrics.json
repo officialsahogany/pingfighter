@@ -1,0 +1,90 @@
+{
+  "forbidden_casket_body_imagegen_v1.png": {
+    "size": [
+      1024,
+      768
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      26,
+      133,
+      999,
+      632
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_253_254_pixels": 0,
+    "partial_alpha_pixels": 240845,
+    "sha256": "bb254270c7cf01e5317bf8685e6d23c9aded6159472f8b6f56f6e0f1946a13a5"
+  },
+  "forbidden_casket_item_box_glow_imagegen_v1.png": {
+    "size": [
+      1024,
+      1024
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      65,
+      107,
+      954,
+      925
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_253_254_pixels": 0,
+    "partial_alpha_pixels": 543414,
+    "sha256": "110f85857db10f620c9342c9229d95e7cbfb686d44a994dd613f779e822f9a4b"
+  },
+  "forbidden_casket_item_box_imagegen_v1.png": {
+    "size": [
+      768,
+      1024
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      24,
+      41,
+      744,
+      982
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_253_254_pixels": 0,
+    "partial_alpha_pixels": 7122,
+    "sha256": "d22475a8a4b783316c5dac39421511b89c8884a5e7a989b9c0ace222273aed71"
+  },
+  "forbidden_casket_lid_imagegen_v1.png": {
+    "size": [
+      1024,
+      384
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      25,
+      43,
+      998,
+      341
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_253_254_pixels": 0,
+    "partial_alpha_pixels": 3359,
+    "sha256": "02deccae91a4a354060243f021fe82dec41596b42c48d174e3ae0cff43a4e904"
+  }
+}

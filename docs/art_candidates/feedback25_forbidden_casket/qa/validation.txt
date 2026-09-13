@@ -1,0 +1,26 @@
+Command: py -3.12 docs/art_candidates/feedback25_forbidden_casket/prepare_candidates.py
+Exit: 0
+Terminal: C1_PREPARE_OK assets=4
+
+Command: py -3.12 docs/art_candidates/feedback25_forbidden_casket/build_review.py
+Exit: 0
+C1_ASSET_ADMISSION_OK assets=4 transparent_edges=4 alpha_253_254=0 size_limit=1024
+C1_COUNTERPROOF_OK rejected_checker_sources=2
+C1_ALIGNMENT_OK hinge_error_px=0.000000
+C1_OFFLINE_PREVIEW_OK sizes=760x750,2020x1246 production_render=UNRUN
+
+Visual inspection: preview_760x750.png, preview_2020x1246.png,
+closed_assembly_1024x768.png, alpha_light_dark_contact.png.
+The two-line item name is inside the measured name window. Icons and selection
+spread stay within the dark recess. The closed assembly covers the red cavity.
+No visible checkerboard/green fringe on light or dark compositing backgrounds.
+760 preview labels are intentionally small under the handoff card-width formula:
+name font 8.99 px, source badge 7.81 px; C2 must reassess live readability.
+
+This is offline candidate proof only, not runtime, Vulkan or export acceptance.
+
+Full checkout: git sparse-checkout disable, exit 0.
+Baseline tracked files: 21182; missing tracked paths: 0.
+Checkout warning: 366 pre-existing raw blobs matched an LFS attribute but were
+not LFS pointers. Final baseline tracked status had no modifications; only the
+C1 candidate directory was untracked. Existing raw blobs were not converted.

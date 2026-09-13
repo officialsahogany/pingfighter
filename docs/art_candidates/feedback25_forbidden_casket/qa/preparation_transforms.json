@@ -1,0 +1,45 @@
+{
+  "body": {
+    "source_size": [
+      1448,
+      1086
+    ],
+    "target_size": [
+      1024,
+      768
+    ]
+  },
+  "lid": {
+    "source_alpha_bbox": [
+      10,
+      10,
+      1942,
+      602
+    ],
+    "resized_content_size": [
+      973,
+      298
+    ],
+    "canvas_offset": [
+      25,
+      43
+    ]
+  },
+  "item_box": {
+    "source_alpha_bbox": [
+      10,
+      10,
+      972,
+      1267
+    ],
+    "resized_content_size": [
+      720,
+      941
+    ],
+    "canvas_offset": [
+      24,
+      41
+    ]
+  },
+  "glow": "max(R,G,B) alpha, <=4 to zero, RGB unpremultiply; final alpha>=253 to255"
+}
