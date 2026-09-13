@@ -1,5 +1,9 @@
 extends SceneTree
 
+# Retained-host projection/publication contract only (including heal 4->6).
+# Actual NODE_MODAL visibility under default env, full scene ordering and the
+# immediate route is sealed by ember_top_bar_node_modal_over_surface_smoke.gd
+# and the production battle_scene_drawer Vulkan QA.
 const Fixture := preload("res://tests/support/ember_scoreboard_currency_fixture.gd")
 const RunProjection := preload("res://scripts/hud/ember_run_hud_projection.gd")
 const Board := preload("res://scripts/hud/scoreboard_renderer.gd")
@@ -120,7 +124,7 @@ func run() -> void:
 		var stakes: Dictionary = args[10]
 		var row: Dictionary = stakes.get("ember_row", {})
 		print("NODE_MODAL_PROJECTION size=%s ember_mode=%s player=%d boss=%d row=%s" % [size, stakes.get("ember_mode", false), args[3], args[4], row])
-		check(host.visible and host.is_presentation_visible(), "NODE_MODAL retained host visible")
+		check(host.visible and host.is_presentation_visible(), "retained-only fixture accepts run projection")
 		check(bool(stakes.get("ember_mode", false)), "run projection must choose c07, not legacy 0|0")
 		check(args[3] == fixture.run.get_ember() and int(row.get("player_max", -1)) == fixture.run.get_ember_max(), "live run current/max")
 		check(args[4] == -1, "boss window blank sentinel")

@@ -15,10 +15,11 @@ func draw(
 	states: Dictionary,
 	game_offset: Vector2,
 	game_size: Vector2,
-	time_seconds: float
+	time_seconds: float,
+	immediate: bool = false
 ) -> void:
 	var started := RetainedHud.begin_submit(canvas)
-	_draw_hud(canvas, context, registry, states, game_offset, game_size, time_seconds)
+	_draw_hud(canvas, context, registry, states, game_offset, game_size, time_seconds, immediate)
 	RetainedHud.end_submit(canvas, started)
 
 
@@ -29,7 +30,8 @@ func _draw_hud(
 	states: Dictionary,
 	game_offset: Vector2,
 	game_size: Vector2,
-	time_seconds: float
+	time_seconds: float,
+	immediate: bool = false
 ) -> void:
 	var scoreboard_renderer: Object = registry.get_instance("scoreboard_renderer")
 	if scoreboard_renderer == null:
@@ -59,7 +61,8 @@ func _draw_hud(
 	if context.has("top_bar_currency_context"):
 		stakes["top_bar_currency_context"] = context.get("top_bar_currency_context", {})
 		stakes["top_bar_currency_renderer"] = context.get("top_bar_currency_renderer", null)
-	scoreboard_renderer.draw_top_mini(
+	var draw_mini := Callable(scoreboard_renderer, "draw_top_mini_immediate" if immediate else "draw_top_mini")
+	draw_mini.call(
 		canvas,
 		game_offset,
 		game_size,

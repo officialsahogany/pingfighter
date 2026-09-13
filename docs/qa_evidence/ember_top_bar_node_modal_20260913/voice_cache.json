@@ -1,0 +1,50 @@
+[
+  {
+    "path": "assets/sounds/voice/han_miryang_chest_click_manjijima_v1.mp3",
+    "sha256": "ec58eaca4f5746f065b1a7dc999887e2943a47b13024ea959e5f4993f3286a80",
+    "imports": [
+      ".godot/imported/han_miryang_chest_click_manjijima_v1.mp3-607e5537fea98fce6f1f071a2d2d34fc.mp3str"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sounds/voice/kohaku_select_confirm_naneun_domangchilggeoya_v4.mp3",
+    "sha256": "8a9bfb1b0610e76de48e59f50e8d14b231bd0699d940e60f0de765416f596e09",
+    "imports": [
+      ".godot/imported/kohaku_select_confirm_naneun_domangchilggeoya_v4.mp3-e550b30c29b5008187a1ac496e436db5.mp3str"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "assets/sounds/voice/viper_select_confirm_puppy_clean_v7_ang_wang.mp3",
+    "sha256": "077852cad10da6eb78f49bcc0fdd8873b9d401504bac8d4a337b51a43f131d90",
+    "imports": [
+      ".godot/imported/viper_select_confirm_puppy_clean_v7_ang_wang.mp3-793dbf7c4da5e09d197660a93a43d5a6.mp3str"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "voice/commandoselect.mp3",
+    "sha256": "0c02d985a6589e982dd1b178d5893717d88c472f18d63a1ecd43c98816da1911",
+    "imports": [
+      ".godot/imported/commandoselect.mp3-162f7ab6476804e109d252e76f4dee79.mp3str"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "voice/optimusselect.mp3",
+    "sha256": "92cb0a03882a35b9f49196ef11d6b5e3f46c82c689ee7c129fec5cac3d2cfc53",
+    "imports": [
+      ".godot/imported/optimusselect.mp3-85a607205c6b51cd3aea7003a425e54c.mp3str"
+    ],
+    "status": "prepared"
+  },
+  {
+    "path": "voice/smasherselect.mp3",
+    "sha256": "2f0981be149a1a56021c487049bf9574980630bda95f6b4229e0c8dd23d446ba",
+    "imports": [
+      ".godot/imported/smasherselect.mp3-ed895f6bded23a1293d95e0f84fa4f36.mp3str"
+    ],
+    "status": "prepared"
+  }
+]

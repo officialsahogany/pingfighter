@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'docs/qa_evidence/ember_top_bar_node_modal_20260912'
+OUT = ROOT / 'docs/qa_evidence/ember_top_bar_node_modal_20260913'
 
 
 def bbox(mask):
@@ -40,6 +40,14 @@ for receipt in json.loads((OUT / 'capture_receipts.json').read_text(encoding='ut
                hud_bbox=hbox, band_bbox=band_box, title_bbox=tbox,
                title_covered_pixels=int(covered.sum()), covered_bbox=overlap,
                vertical_gap_px=tbox[1]-band_box[3])
+    tooltip = load(prefix, '_tooltip')
+    tooltip_mask = np.max(np.abs(tooltip - full), axis=2) > 4
+    # Tooltip body extends below the band onto the opaque modal. Ignore the
+    # modal action/result region changed by purification in the rest capture.
+    tooltip_mask[:band_limit] = False
+    tooltip_mask[int(full.shape[0] * .40):] = False
+    row['tooltip_pixels'] = int(tooltip_mask.sum())
+    assert row['tooltip_pixels'] > 1500, (prefix, 'tooltip hidden under modal')
     if receipt['kind'] == 'rest':
         healed = load(prefix, '_healed')
         delta = np.max(np.abs(full[:band_limit] - healed[:band_limit]),axis=2)>4

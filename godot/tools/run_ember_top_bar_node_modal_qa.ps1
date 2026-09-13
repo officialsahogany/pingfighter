@@ -1,7 +1,8 @@
 param(
     [string]$GodotExe = '',
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
-    [switch]$Counterproof
+    [switch]$Counterproof,
+    [ValidateSet('', 'missing_late', 'duplicate_early')][string]$OverSurfaceCounterproof = ''
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
@@ -20,7 +21,10 @@ try {
     $logPath = Join-Path $logRoot ($token + '.log')
     Assert-MeasurementLaneFree -OperationName 'Ember node modal QA launch'
     $arguments = @('--path', $ProjectPath, '--log-file', $logPath)
-    if ($Counterproof) {
+    if ($OverSurfaceCounterproof) {
+        $reverseArg = if ($OverSurfaceCounterproof -eq 'missing_late') { '--disable-late-pass' } else { '--restore-early-pass' }
+        $arguments += @('--headless', '-s', 'res://tests/ember_top_bar_node_modal_over_surface_smoke.gd', '--', $reverseArg)
+    } elseif ($Counterproof) {
         $arguments += @('--headless', '-s', 'res://tests/ember_top_bar_node_modal_smoke.gd', '--', '--disable-run-projection')
     } else {
         $arguments += @('--windowed', '--resolution', '1280x800', '--rendering-method', 'mobile', '--rendering-driver', 'vulkan', '-s', 'res://tools/ember_top_bar_node_modal_visual_qa.gd')
@@ -32,6 +36,19 @@ try {
     } finally { $ErrorActionPreference = 'Stop' }
     $output | ForEach-Object { Write-Host $_ }
     Write-Host "NODE_MODAL_ENGINE_EXIT=$engineExit LOG=$logPath"
+    if ($OverSurfaceCounterproof) {
+        $text = $output | Out-String
+        $proof = if ($OverSurfaceCounterproof -eq 'missing_late') {
+            'NODE_MODAL_COUNTERPROOF_RED missing_late leg=default_unset late_commands=0'
+        } else {
+            'NODE_MODAL_COUNTERPROOF_RED duplicate_early leg=default_unset band_calls=2 samples=2'
+        }
+        if ($engineExit -eq 1 -and $text.Contains($proof) -and $text -match 'ember_top_bar_node_modal_over_surface_smoke: FAILED') {
+            Write-Host "NODE_MODAL_OVER_SURFACE_COUNTERPROOF intentional RED: $OverSurfaceCounterproof"
+            exit 1
+        }
+        throw 'Post-surface counterproof did not detect its targeted failure'
+    }
     if ($Counterproof) {
         if ($engineExit -eq 1 -and ($output | Out-String) -match 'ember_mode=false player=0 boss=0' -and ($output | Out-String) -match 'ember_top_bar_node_modal_smoke: FAILED') {
             Write-Host 'NODE_MODAL_COUNTERPROOF intentional RED: disabled projection exposes legacy 0|0'

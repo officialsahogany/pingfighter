@@ -48,6 +48,25 @@ func draw_top_mini(
 		canvas, game_offset, game_size, gameplay_width, player_score, boss_score,
 		deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes, presentation_visible
 	)
+	_publish_top_bar_tooltip_receipt(game_offset, game_size, gameplay_width, stakes)
+
+
+# Explicit ordered-canvas entry: never creates/submits a retained child, even
+# when retention is enabled without a pillar host. Uses the same body and receipt.
+func draw_top_mini_immediate(
+	canvas: Node2D, game_offset: Vector2, game_size: Vector2, gameplay_width: float,
+	player_score: int, boss_score: int, deuce_mode: bool, sparkle_timer: float,
+	sparkle_duration: float, t: float, quality_scale: float = 1.0,
+	stakes: Dictionary = {}, presentation_visible: bool = true
+) -> void:
+	_draw_top_mini_body(
+		canvas, game_offset, game_size, gameplay_width, player_score, boss_score,
+		deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes, presentation_visible, true
+	)
+	_publish_top_bar_tooltip_receipt(game_offset, game_size, gameplay_width, stakes)
+
+
+func _publish_top_bar_tooltip_receipt(game_offset: Vector2, game_size: Vector2, gameplay_width: float, stakes: Dictionary) -> void:
 	# 툴팁 판은 여기서 그리지 않는다. 필러 단계는 플레이필드보다 먼저 그려져 띠 아래로 내려온 판이
 	# 플레이필드에 덮인다(코덱스 리뷰 9/12). 영수증만 남기고 battle_scene_drawer 가 HUD 오버레이
 	# 단계(플레이필드·일반 HUD 뒤, 퍽 스트립 툴팁과 같은 자리)에서 draw_top_bar_tooltip_overlay 를 부른다.
@@ -69,7 +88,8 @@ func _draw_top_mini_body(
 	t: float,
 	quality_scale: float = 1.0,
 	stakes: Dictionary = {},
-	presentation_visible: bool = true
+	presentation_visible: bool = true,
+	immediate: bool = false
 ) -> void:
 	# 로딩 전환의 외부 수명과 현재 화면의 수명을 합성한다. NPC NODE_MODAL은
 	# 리테인드 호스트의 지난 프레임 커맨드까지 숨겨야 하므로 단순 draw skip으로
@@ -80,7 +100,7 @@ func _draw_top_mini_body(
 	var submit_started := RetainedHud.begin_submit(canvas)
 	var pillar_host := RetainedHud.find_host(canvas)
 	var effective_visible: bool = _top_mini_external_visible and _top_mini_presentation_visible
-	var inline_frame: bool = pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate)
+	var inline_frame: bool = immediate or (pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate))
 	_apply_top_mini_host_visibility(canvas, effective_visible and not inline_frame)
 	if not effective_visible:
 		RetainedHud.end_submit(canvas, submit_started)
@@ -103,8 +123,9 @@ func _draw_top_mini_body(
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
 	# 즉시 경로로 폴백한다 — 폴백 동안에도 시각 동일.
-	if not RetainedHud.is_enabled():
+	if immediate or not RetainedHud.is_enabled():
 		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
+		RetainedHud.end_submit(canvas, submit_started)
 		return
 	var host: Node2D = _get_or_create_top_mini_retained_host(canvas)
 	if host != null and pillar_host != null:
@@ -243,6 +264,10 @@ func _draw_top_bar_tooltip(canvas: Object, game_offset: Vector2, game_size: Vect
 func prepare_retained_hud(canvas: CanvasItem) -> void:
 	if RetainedHud.is_enabled():
 		_get_or_create_top_mini_retained_host(canvas)
+
+
+func is_top_mini_visible() -> bool:
+	return _top_mini_external_visible and _top_mini_presentation_visible
 
 
 func set_top_mini_visible(owner: Object, value: bool) -> void:

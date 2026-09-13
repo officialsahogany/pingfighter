@@ -8325,6 +8325,15 @@ This section is intentionally long; use search to find the nearest owner.
   Owns the scene draw-frame orchestration: viewport background, pillar
   draw pass delegation, transformed playfield draw pass setup, and
   delegation into the focused playfield drawer.
+  Owns the NODE_MODAL post-surface top-bar pass: the routed stage's shared
+  `stage1_pillar_hud_scene_drawer.draw_top_bar` runs once, immediately after
+  the fullscreen modal and before its transition fade. The earlier pillar
+  band/currency and tooltip passes are skipped in NODE_MODAL. The same-frame
+  tooltip receipt is consumed once after the band. Retained children cannot
+  reorder this pass; MAP_OVERLAY/MAP_TRANSITION are excluded. Visibility is
+  sealed by `ember_top_bar_node_modal_over_surface_smoke.gd` (default unset,
+  retained inline, retained without pillar host, and two counterproofs) and
+  `ember_top_bar_node_modal_visual_qa.gd` (full production draw, Vulkan).
 - `scripts/core/battle_scene_pillar_draw_pass.gd`
   Owns the outer pillar scene draw pass bridge: pillar draw-context
   assembly, top mini-score sparkle timing handoff, and delegation into

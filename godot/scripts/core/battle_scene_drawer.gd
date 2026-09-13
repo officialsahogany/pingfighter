@@ -13,6 +13,7 @@ const CharacterInfoOverlayPerkPresenter := preload(
 	"res://scripts/hud/character_info_overlay_perk_presenter.gd"
 )
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const EmberRunHudProjection := preload("res://scripts/hud/ember_run_hud_projection.gd")
 const BattleSceneModalGateController := preload(
 	"res://scripts/core/battle_scene_modal_gate_controller.gd"
 )
@@ -100,7 +101,8 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	if not reward_pick_external_modal_active:
 		_draw_hud_overlays(canvas, registry, view_size, layout)
 		_draw_perk_hud_strip_tooltip(canvas, registry, view_size, perk_hud_hover)
-		_draw_top_bar_currency_tooltip(canvas, registry)
+		if not EmberRunHudProjection.is_node_modal(registry):
+			_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.scene.hud_overlays", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	preload("res://scripts/core/meta_screen_perf.gd").enter(perf_logger, "draw.reward_pick")
@@ -118,6 +120,11 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_draw_tower_ascent_fullscreen_map(canvas, registry, view_size)
 	preload("res://scripts/core/meta_screen_perf.gd").leave()
 	_perf_end(perf_logger, "draw.scene.tower_fullscreen_map", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	_draw_top_bar_over_screen_space_surface(canvas, registry, view_size, layout)
+	if EmberRunHudProjection.is_node_modal(registry):
+		_draw_top_bar_currency_tooltip(canvas, registry)
+	_perf_end(perf_logger, "draw.scene.top_bar_over_surface", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_tower_ascent_fullscreen_fade(canvas, registry, view_size)
 	_perf_end(perf_logger, "draw.scene.tower_fullscreen_fade", sample_start)
@@ -914,6 +921,37 @@ func _draw_tower_reward_pick(
 	):
 		return
 	loot_state.draw_reward_pick(canvas, view_size)
+
+
+# NODE_MODAL's opaque screen surface precedes this immediate pass; the fullscreen
+# transition fade follows it. MAP_OVERLAY/MAP_TRANSITION keep their own policy.
+func _draw_top_bar_over_screen_space_surface(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary) -> void:
+	if not EmberRunHudProjection.is_node_modal(registry):
+		return
+	var draw_context_builder: Object = _get_instance(registry, "battle_draw_context")
+	if draw_context_builder == null:
+		return
+	var context: Dictionary = draw_context_builder.build_pillar_scene_context(
+		canvas, view_size, layout, preload("res://scripts/hud/scoreboard_state.gd").TOP_MINI_SCORE_SPARKLE_DURATION
+	)
+	_append_viper_lod_context(context, registry)
+	context["battle_perf_logger"] = _get_instance(registry, "battle_perf_logger")
+	context["suppress_boss_skill_hud"] = _should_suppress_tower_boss_skill_hud(registry)
+	var current_stage: int = int(context.get("current_stage", 1))
+	var pillar_scene_drawer: Object = _get_stage_instance(registry, current_stage, "pillar_scene_drawer", "stage1_pillar_scene_drawer")
+	if pillar_scene_drawer == null:
+		return
+	# Every stage owns this shared HUD producer; use the routed stage's instance,
+	# currency projection and geometry, without creating another renderer in draw.
+	var hud_scene_drawer: Object = pillar_scene_drawer.get("hud_scene_drawer")
+	if hud_scene_drawer == null:
+		return
+	var states: Dictionary = draw_context_builder.build_pillar_scene_states(registry, current_stage)
+	hud_scene_drawer.draw_top_bar(
+		canvas, context, registry, states,
+		_get_vector2(layout, "game_offset", Vector2.ZERO), _get_vector2(layout, "game_size", view_size),
+		float(Time.get_ticks_msec()) / 1000.0, true
+	)
 
 
 func _draw_post_playfield_pillar_hud(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary, context_owner: Object = null) -> void:
