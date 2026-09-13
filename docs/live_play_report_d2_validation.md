@@ -352,3 +352,141 @@ JSON boot_seconds=3.25, 실제 wrapper exit=0이었다.
 복사했다. 이 사본에는 부트 마커가 없어 `20260913_105241` 보고서는
 부트 UNOBSERVED, wrapper exit=0이었다. 합성 시간을 실판 측정으로 취급하지 않는다.
 `git diff --check` 통과. 본 트리 파일 편집·Godot 실행·에셋/캐시 준비는 없었다.
+
+## D2 rev4 간섭 세 축 (2026-09-13)
+
+기준 HEAD `dd5549bbf9941de38168344e0263a66e26092850`, 격리 브랜치
+`codex/d2-rev4-20260913`. 수집·정렬·판정·교정 기능을 추가했다.
+**지정 두 과거 판으로 실제 임계값을 교정하는 항목은 미완료**다. 두 사이드카에는
+2초 CPU 평균만 있으며 새 세 축은 기록되지 않았다. 아래 `UNOBSERVED` 영수증을
+실제 교정 성공이나 청정 판의 비간섭 인증으로 해석하면 안 된다.
+
+`-Watch`의 schema 2 사이드카는 기존 2초 CPU 평균/상위 5개 프로세스를 유지하고
+다음 관측을 추가한다.
+
+| 필드 | 관측 |
+|---|---|
+| `external_cpu_peak_pct` | 200ms 목표 주기 하위 샘플의 Godot 외 CPU 최댓값 |
+| `cpu_subsamples` | 각 하위 샘플의 실제 start_wall/wall/elapsed_seconds/외부 CPU |
+| `disk_read_bytes_sec`, `disk_write_bytes_sec`, `disk_bytes_sec` | PhysicalDisk(_Total)의 읽기/쓰기 및 합계 B/s; 모든 프로세스와 커널의 실제 디스크 I/O |
+| `gpu_engine_pct` | `\GPU Engine(*)\Utilization Percentage`의 유효 엔진 합; 100% 상한 없음 |
+| `device_samples` | 디스크/GPU 카운터의 실제 구간과 값 |
+
+디스크는 네트워크 등의 비디스크 I/O도 포함하는 Process I/O 카운터로 대체하지 않는다.
+[Get-Counter](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-counter?view=powershell-7.5)는
+별도 PowerShell runspace에서 1초 주기로 읽어 200ms CPU 루프를 막지 않는다.
+CPU는 native GetProcessTimes 차분을 사용한다. 구간이 400ms를 넘긴 하위 샘플이나
+시계 불일치는 미관측이다. GPU/디스크 카운터 부재·오류·초기 관측 부족은 null로
+보존하고 보고서에는 UNOBSERVED로 표시한다. 수집기는 BelowNormal을 유지한다.
+
+디바이스 카운터는 비동기로 도착한다. 사이드카 상위 디스크/GPU 요약 값의 구간은
+`device_summary_start_wall`/`device_summary_wall`이며 CPU 행 구간과 다를 수 있다.
+분석기는 상위 요약 대신 `device_samples`의 시각으로 로그 `[wall-2, wall]`에 정렬한다.
+CPU는 겹치는 하위 샘플의 최댓값, 디스크/GPU는 구간 길이 가중 평균이다.
+각 축에 2초 전체 관측을 요구하고 공백을 0으로 메우지 않는다.
+
+세 축 중 **관측값 ≥ 교정 임계값인 축이 하나라도 있으면 CONTENDED**이며,
+보고서 JSON/텍스트에 세 축과 `triggers`를 함께 기록한다.
+NON_CONTENDED는 세 축 모두 관측되고 교정된 경우만 가능하다. GPU 미관측 중에도
+관측된 다른 축의 임계 초과는 CONTENDED로 판정한다. 분류 가능한 창이 0개면
+rev3.1의 ALL/CONTENTION=UNVERIFIED 정책 폴백을 사용한다. 기존 schema 1의 CPU
+평균을 새 200ms 최댓값으로 바꾸지 않는다. `cpu_unobserved_windows`는 JSON 호환을
+위해 이름을 유지하며 이제 세 축 판정 UNOBSERVED 창 수다.
+
+`calibrate_live_play_contention.py`는 양쪽 판의 모든 BattlePerf 창을 사용한다.
+청정 오검출 0건 조건은 메타·n<100 창까지 포함하며 정본 전투 창만 골라 임계를 낮추지 않는다.
+축별 임계는 `nextafter(청정 창 최댓값, +infinity)`로, `>=` 비교에서 청정 창을
+하나도 제외하지 않는 가장 작은 표현 가능한 실수다. 이상치를 제거하지 않는다.
+청정 창 관측이 빠진 축은 임계를 null로 남긴다. 양쪽 세 축 관측이 완전하고 간섭 판에서
+1창 이상 검출되면 CALIBRATED/exit=0, 구별되지 않으면 INSEPARABLE/exit=2,
+관측이 부족하면 UNOBSERVED/exit=2다. 결과 JSON에는 축별 관측 수·최댓값·임계,
+분류 수와 로그/사이드카 SHA256을 보존한다.
+
+```powershell
+# 새 청정/간섭 판을 Watch로 수집한 뒤, 각 보고서 폴더의 사본으로 교정한다.
+py -3 -B godot/tools/calibrate_live_play_contention.py --clean D:/tmp/clean/godot.log --contended D:/tmp/contended/godot.log --output D:/tmp/contention_policy.json
+./godot/tools/run_live_play_report.ps1 -Watch -ContentionPolicy D:/tmp/contention_policy.json
+```
+
+GPU/디스크 초기 카운터와 마지막 전투 창을 덮을 수 있도록 플레이 전부터 수집하고
+플레이 종료 뒤에도 여유 구간을 기록한다. 교정 JSON은 `-ContentionPolicy`로 지정하거나
+입력 로그 옆 `contention_policy.json`으로 둔다. 래퍼는 분석 전에 이를 새 보고서 폴더에
+복사하며, 기준선의 교정 파일은 `baseline.contention_policy.json`으로 분리한다.
+분석기 직접 실행 옵션은 `--contention-policy`다.
+
+지정 입력을 먼저 `D:/tmp/live_play_reports/d2_rev4_validation_20260913_210249/`로
+복사한 뒤 검증했다. 양쪽 사이드카는 각각 300행이며 세 축 필드가 전혀 없다.
+
+| 원래 보고서 | 전체 교정 창 / 정본 전투 창 | 새 축별 관측 창 | 정본 더블링 |
+|---|---|---|---|
+| `20260912_144237` 간섭 | 255 / 90 | CPU peak / disk / GPU 모두 0 | S1 19/55, S2 11/35 |
+| `20260913_000716` 청정 | 198 / 71 | CPU peak / disk / GPU 모두 0 | S1 0/55, S2 0/16 |
+
+`requested_pair_calibration.json`은 **exit=2 status=UNOBSERVED, 임계 3개 null**이다.
+동일 검증 폴더의 `reports/20260913_212544`, `reports/20260913_212545`에서
+표준 래퍼의 사본 byte 일치와 마지막 줄 **exit=1 CONTENTION=UNVERIFIED**를 확인했다.
+간섭 판은 M7/M5 FAIL, 청정 판은 M7 비용 조건 FAIL이며 더블링은 0건이다.
+이는 파싱 오류가 아니다. 새 축을 기록한 두 판이 있어야 실제 임계 교정을 완료할 수 있다.
+
+검증은 기존 CI/pre-push의 동일 `test_analyze_live_play.py` 진입점에 포함된다.
+Python 씰 40개와 기존 실로그 대조 28개가 통과했다. 세 축 각각의 경계 정/역,
+분리 계수/정책, 하위 샘플 시각 정/역·공백, GPU 합계/부재, 최소 임계의 바로 아래 값,
+교정 불가/미분리, 교정 사본 분리, Windows 실제 수집을 검사한다.
+옛 CPU 평균 전용 판정을 메모리에서 복원한 역방향은 failures=4, 최소 임계를
+최댓값으로 내린 역방향은 failures=1로 의도한 exit=1이었다.
+`native_probe.jsonl`의 실제 8초 수집은 4행/행당 10개 CPU 하위 샘플과 디스크/GPU를
+기록했다. 이는 수집 기능 증거이며 청정/간섭 게임 판의 교정 자료가 아니다.
+본 트리 파일 편집·에셋 준비·Godot 실행은 없었다.
+
+## D2 rev4.1 기본 CPU 판정 복원 (2026-09-13)
+
+반송 후보 `540490d85`에서 `codex/d2-rev4-1-20260913`으로 분기했다.
+rev4가 새 세 축의 교정을 NON_CONTENDED의 필수 조건으로 만들어, 교정 파일이 없는
+schema 1 사이드카까지 정렬 0창/UNVERIFIED로 바꾼 회귀를 고쳤다.
+이 절의 규칙이 위 rev4의 교정 전 판정 설명을 대체한다.
+
+- **레거시 2초 `external_cpu_pct >= 25%` 판정을 항상 기본값으로 사용한다.**
+  평균이 완전히 정렬되면 교정 파일 또는 새 축이 없어도 rev3.1과 같이 판정한다.
+- 교정 JSON에 유효 임계가 있는 새 축만 판정에 추가한다. 그중 하나라도 관측값이
+  임계 이상이면 CONTENDED다. 일부 축이 없거나 임계가 null이면 해당 축을 건너뛰고
+  레거시 CPU 판정을 유지한다. 새 축이 레거시 CPU의 간섭을 취소할 수는 없다.
+- 보고서의 교정되지 않은 축은 JSON null/텍스트 UNOBSERVED다. 원시 새 관측은
+  사이드카와 분석기 Window에 보존되어 교정 전에 수집한 로그로도 교정할 수 있다.
+- 레거시 CPU가 미관측이면 기존 ALL/UNVERIFIED 폴백을 유지한다. 단, 교정된 새 축의
+  초과를 관측하면 CONTENDED이고, 새 세 축 모두 완전히 관측되어 임계 미만이면
+  NON_CONTENDED로 판정할 수 있다. 관측 공백을 0으로 바꾸지 않는다.
+
+보고서 머리의 세 번째 줄에 `Contention calibration file: <사용한 파일 경로>`를
+표시한다. 파일이 없으면 `UNOBSERVED (legacy external_cpu_pct >=25% default)`다.
+JSON 경로는 `contention.calibration.source.path`에 보존되며 래퍼 실행 시 분석에
+실제로 사용한 보고서 폴더의 교정 사본을 가리킨다.
+
+실제 새 축 교정은 **새 세 축이 기록된 청정·간섭 두 판을 확보한 뒤** 실행한다.
+위 `calibrate_live_play_contention.py --clean ... --contended ... --output ...`
+명령으로 파일을 만들고, `-ContentionPolicy` / `--contention-policy`로 적용한다.
+고정 레거시 CPU 기준을 넘는 청정 창이 있으면 교정으로 숨길 수 없으므로 교정기는
+INSEPARABLE을 반환한다. 교정 전후 CLI→JSON→머리 경로→정책 전환은 합성 새 축
+픽스처로 검사했다. 과거 두 판의 새 축을 추정하거나 실제 교정 완료로 주장하지 않는다.
+
+원본을 먼저 `D:/tmp/live_play_reports/d2_rev4_1_validation_20260913_214543/`로
+복사했다. 두 사본의 표준 래퍼 출력은 각각 `reports/20260913_215045`와
+`reports/20260913_215046`이다. 둘 다 실제 **exit=1 CONTENTION=VERIFIED**이며,
+정책 FAIL은 원래 rev3.1 보고서와 같다.
+
+| 판 | aligned_windows | 정본 ALL 더블링 | NON_CONTENDED 더블링 |
+|---|---|---|---|
+| `20260912_144237` | 255 | S1 19/55, S2 11/35 | S1 10/34 (29.4118%), S2 11/34 (32.3529%) |
+| `20260913_000716` | 198 | S1 0/55, S2 0/16 | S1 0/55, S2 0/16 |
+
+실로그 전체의 창별 판정 453개, stage/character 정본 표, 정책 전체가 이전 보고서와
+일치하며 복사 전후 로그·사이드카 바이트도 일치한다.
+`tests/fixtures/legacy_contention_runs.json`은 같은 두 판에서 추출한 시각·n·shell max·
+메타 max와 CPU 구간을 보존한다. 원본 SHA256과 기준 구현 커밋을 포함하고,
+개별 창 판정/모집단/더블링 기대값은 기존 보고서와 교차 확인했다.
+이를 기존 CI/pre-push Python 씰에서 검사하므로 로컬 실로그 경로 없이도 재현한다.
+교정 파일 없음/빈 임계/부분 임계/새 축 없는 로그를 각각 검사한다.
+반송 후보의 판정 메서드를 메모리에서 복원한 역방향은 8분기 모두 실패했다.
+최종 씰은 `LIVE_PLAY_REPORT_TESTS exit=0 tests=43 failures=0 errors=0`,
+기존 실로그 대조는 `LIVE_PLAY_REFERENCE_CHECK exit=0 checks=28`이며
+`git diff --check`도 통과했다. CI/pre-push는 기존 동일 씰 진입점을 유지한다.
+Godot·에셋 준비·본 트리 편집 없이 Python 씰과 실로그/차분 검증만 수행했다.

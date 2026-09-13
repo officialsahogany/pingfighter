@@ -1,6 +1,7 @@
 param(
     [string]$Log = (Join-Path $env:APPDATA 'Godot/app_userdata/pingfighter/logs/godot.log'),
     [string]$Baseline = '',
+    [string]$ContentionPolicy = '',
     [string]$ReportRoot = 'D:/tmp/live_play_reports',
     [switch]$NoBaseline,
     [switch]$Watch,
@@ -41,15 +42,22 @@ try {
     if ($Watch) {
         . (Join-Path $PSScriptRoot 'live_play_contention.ps1')
         if (-not $StopFile) { $StopFile = Join-Path $reportDirectory 'STOP_WATCH' }
-        Write-Output "LIVE_PLAY_WATCH report=$reportDirectory interval=2s stop_file=$StopFile seconds=$WatchSeconds"
+        Write-Output "LIVE_PLAY_WATCH report=$reportDirectory interval=2s cpu_interval=200ms stop_file=$StopFile seconds=$WatchSeconds"
         Watch-LiveContention -Path $contentionSnapshot -StopFile $StopFile -Seconds $WatchSeconds
         # Refresh the log only by copying after collection. Analyze copies only.
         Copy-Item -LiteralPath $Log -Destination $snapshot
     }
     else { Copy-ContentionSidecar $Log $contentionSnapshot }
+    function Copy-ContentionPolicy([string]$SourceLog, [string]$Destination, [string]$Explicit = '') {
+        $sourceName = if ([IO.Path]::GetFileName($SourceLog) -eq 'baseline.log') { 'baseline.contention_policy.json' } else { 'contention_policy.json' }
+        $sourcePolicy = if ($Explicit) { $Explicit } else { Join-Path (Split-Path ([IO.Path]::GetFullPath($SourceLog)) -Parent) $sourceName }
+        if ($Explicit -or (Test-Path -LiteralPath $sourcePolicy)) { Copy-Item -LiteralPath $sourcePolicy -Destination $Destination }
+    }
+    Copy-ContentionPolicy $Log (Join-Path $reportDirectory 'contention_policy.json') $ContentionPolicy
     if ($Baseline) {
         Copy-Item -LiteralPath $Baseline -Destination $baselineSnapshot
         Copy-ContentionSidecar $Baseline $baselineContention
+        Copy-ContentionPolicy $Baseline (Join-Path $reportDirectory 'baseline.contention_policy.json')
     }
     $policySnapshot = Join-Path $reportDirectory 'live_play_policy.json'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'live_play_policy.json') -Destination $policySnapshot
@@ -87,6 +95,7 @@ try {
             }
             $baselineSource = $oldSnapshot
             Copy-ContentionSidecar $oldSnapshot $baselineContention
+            Copy-ContentionPolicy $oldSnapshot (Join-Path $reportDirectory 'baseline.contention_policy.json')
             & py @arguments --baseline $baselineSnapshot | Out-Null
             $reportExit = $LASTEXITCODE
             if ($reportExit -notin @(0, 1)) { throw "Analyzer could not parse baseline snapshot (exit=$reportExit)" }

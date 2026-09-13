@@ -40,7 +40,8 @@ SAMPLE_RE = re.compile(r"^\[BattlePerf-Samples\]\s+stage=(\d+)\s+char=(\S+)[^|]*
 LABEL_RE = re.compile(r"([A-Za-z0-9_.]+)\s+avg=(\d+(?:\.\d+)?)us\s+max=(\d+)us\s+n=(\d+)")
 COUNTER_RE = re.compile(r"([A-Za-z0-9_.]+)\s+sum=(-?\d+)\s+max=(-?\d+)\s+n=(\d+)")
 WALL_RE = re.compile(r"wall=(\d+(?:\.\d+)?)")
-CONTENTION_THRESHOLD = 25.0
+CONTENTION_AXES = ("external_cpu_peak_pct", "disk_bytes_sec", "gpu_engine_pct")
+LEGACY_CONTENTION_THRESHOLD = 25.0
 RETAINED = "draw.pillar.retained."
 
 
@@ -73,11 +74,30 @@ class Window:
     wall: float | None = None
     external_cpu_pct: float | None = None
     cpu_coverage_seconds: float = 0.0
+    contention_axes: dict = field(default_factory=dict)
+    contention_thresholds: dict = field(default_factory=dict)
+
+    def contention_triggers(self):
+        legacy = ["external_cpu_pct"] if self.external_cpu_pct is not None and self.external_cpu_pct >= LEGACY_CONTENTION_THRESHOLD else []
+        return legacy + [axis for axis in CONTENTION_AXES if self.contention_axes.get(axis) is not None
+                and self.contention_thresholds.get(axis) is not None
+                and self.contention_axes[axis] >= self.contention_thresholds[axis]]
+
+    def reported_contention_axes(self):
+        # Keep raw observations on the Window for future calibration. Only
+        # calibrated axes are admitted to the report's contention decision.
+        return {axis: self.contention_axes.get(axis) if self.contention_thresholds.get(axis) is not None else None
+                for axis in CONTENTION_AXES}
 
     def contention(self):
-        if self.external_cpu_pct is None:
-            return "UNOBSERVED"
-        return "CONTENDED" if self.external_cpu_pct >= CONTENTION_THRESHOLD else "NON_CONTENDED"
+        if self.contention_triggers():
+            return "CONTENDED"
+        if self.external_cpu_pct is not None:
+            return "NON_CONTENDED"
+        if all(self.contention_axes.get(axis) is not None and self.contention_thresholds.get(axis) is not None
+               for axis in CONTENTION_AXES):
+            return "NON_CONTENDED"
+        return "UNOBSERVED"
 
     def value(self, label, field="max"):
         sample = self.labels.get(label)
@@ -113,7 +133,7 @@ def maximum(values):
     return max(values) if values else None
 
 
-def read_log(path):
+def read_log(path, contention_policy=None):
     path = Path(path)
     windows, loadouts, receipts, sessions, unknown_labels = [], [], [], [], []
     boot_markers = []
@@ -198,6 +218,10 @@ def read_log(path):
         raise ParseError(f"{path}: no recognizable Godot / BattlePerf records")
     contention = read_contention(path)
     align_contention(windows, contention["samples"])
+    calibration_path = contention_policy or path.with_name(
+        "baseline.contention_policy.json" if path.name == "baseline.log" else "contention_policy.json")
+    contention["calibration"] = read_contention_policy(calibration_path)
+    align_contention_axes(windows, contention["samples"], contention["calibration"]["thresholds"])
     return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size,
             "sessions": sessions, "windows": windows, "loadouts": loadouts, "receipts": receipts,
             "unknown_labels": unknown_labels, "contention": contention, "boot_markers": boot_markers}
@@ -255,6 +279,18 @@ def read_contention(log_path):
                 raise ValueError("invalid interval")
             if cpu is not None and (type(cpu) not in (int, float) or not math.isfinite(cpu) or not 0 <= cpu <= 100):
                 raise ValueError("invalid external CPU percentage")
+            for item in [row, *row.get("cpu_subsamples", []), *row.get("device_samples", [])]:
+                if not isinstance(item, dict):
+                    raise ValueError("invalid sub-sample object")
+                for key in (*CONTENTION_AXES, "disk_read_bytes_sec", "disk_write_bytes_sec", "external_cpu_pct"):
+                    value = item.get(key)
+                    if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or value < 0):
+                        raise ValueError("invalid contention axis")
+                    if key in ("external_cpu_pct", "external_cpu_peak_pct") and value is not None and value > 100:
+                        raise ValueError("invalid external CPU percentage")
+                if item is not row and (not all(type(item.get(k)) in (int, float) and math.isfinite(item[k]) for k in ("start_wall", "wall"))
+                                        or item["wall"] <= item["start_wall"]):
+                    raise ValueError("invalid sub-sample interval")
             samples.append({**row, "line": number})
         except (ValueError, KeyError, TypeError) as exc:
             raise ParseError(f"{path}:{number}: invalid contention sample") from exc
@@ -263,6 +299,65 @@ def read_contention(log_path):
         raise ParseError(f"{path}: overlapping contention intervals")
     return {"source": {"path": str(path.resolve()), "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)},
             "samples": samples}
+
+
+def read_contention_policy(path):
+    if not Path(path).exists():
+        return {"status": "UNOBSERVED", "thresholds": dict.fromkeys(CONTENTION_AXES), "source": None}
+    raw = Path(path).read_bytes()
+    data = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(data, dict) or data.get("schema") != 1 or data.get("comparison") != ">=":
+        raise ParseError("invalid contention calibration schema/comparison")
+    thresholds = data.get("thresholds")
+    if not isinstance(thresholds, dict):
+        raise ParseError("invalid contention thresholds")
+    for axis in CONTENTION_AXES:
+        value = thresholds.get(axis)
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or value < 0):
+            raise ParseError("invalid contention threshold")
+    return {**data, "thresholds": {axis: thresholds.get(axis) for axis in CONTENTION_AXES},
+            "source": {"path": str(Path(path).resolve()), "sha256": hashlib.sha256(raw).hexdigest()}}
+
+
+def align_contention_axes(windows, samples, thresholds):
+    intervals = {axis: [] for axis in CONTENTION_AXES}
+    for row in samples:
+        for sample in row.get("cpu_subsamples", [row]):
+            key = "external_cpu_pct" if "cpu_subsamples" in row else "external_cpu_peak_pct"
+            value = sample.get(key)
+            if "cpu_subsamples" in row and sample["wall"] - sample["start_wall"] > 0.4:
+                value = None
+            intervals["external_cpu_peak_pct"].append((sample["start_wall"], sample["wall"], value))
+        for sample in row.get("device_samples", [row]):
+            disk = sample.get("disk_bytes_sec")
+            if "device_samples" in row:
+                read, write = sample.get("disk_read_bytes_sec"), sample.get("disk_write_bytes_sec")
+                disk = read + write if read is not None and write is not None else None
+            for axis, value in (("disk_bytes_sec", disk), ("gpu_engine_pct", sample.get("gpu_engine_pct"))):
+                intervals[axis].append((sample["start_wall"], sample["wall"], value))
+    for axis, rows in intervals.items():
+        rows.sort(key=lambda row: row[0])
+        if any(a[1] > b[0] + 1e-6 for a, b in zip(rows, rows[1:])):
+            raise ParseError(f"overlapping {axis} sub-samples")
+        starts = [row[0] for row in rows]
+        for w in windows:
+            w.contention_thresholds = thresholds
+            w.contention_axes[axis] = None
+            if w.wall is None:
+                continue
+            start, end = w.wall - 2, w.wall
+            index = max(0, bisect_right(starts, start) - 1)
+            coverage, weighted, peaks = 0.0, 0.0, []
+            while index < len(rows) and rows[index][0] < end:
+                a, b, value = rows[index]
+                overlap = max(0, min(end, b) - max(start, a))
+                if value is not None and overlap > 0:
+                    coverage += overlap
+                    weighted += overlap * value
+                    peaks.append(value)
+                index += 1
+            if coverage >= 2 - 1e-6:
+                w.contention_axes[axis] = max(peaks) if axis == "external_cpu_peak_pct" else weighted / coverage
 
 
 def align_contention(windows, samples):
@@ -351,7 +446,7 @@ def canonical_pair(windows):
 
 
 def policy_admission(log):
-    aligned = sum(w.external_cpu_pct is not None for w in log["windows"])
+    aligned = sum(w.contention() != "UNOBSERVED" for w in log["windows"])
     verified = log["contention"]["source"] is not None and aligned > 0
     return {"contention": "VERIFIED" if verified else "UNVERIFIED",
             "population": "NON_CONTENDED" if verified else "ALL", "aligned_windows": aligned}
@@ -625,10 +720,12 @@ def analyze(log, policy, baseline=None):
                          "attribution": "window association; maximum label, lexical tie break; not causality"},
               "canonical_by_stage": [{"stage": k, **canonical_pair(v)} for k, v in sorted(stages.items())],
               "canonical_by_character": [{"stage": s, "character": c, **canonical_pair(v)} for (s, c), v in sorted(groups.items())],
-              "contention": {"source": log["contention"]["source"], "threshold_pct": CONTENTION_THRESHOLD,
+              "contention": {"source": log["contention"]["source"], "calibration": log["contention"]["calibration"],
+                             "legacy_threshold_pct": LEGACY_CONTENTION_THRESHOLD,
                              "windows": [{"line": w.line, "session": w.session, "stage": w.stage, "character": w.character,
                                           "wall": w.wall, "external_cpu_pct": w.external_cpu_pct,
                                           "coverage_seconds": w.cpu_coverage_seconds, "status": w.contention(),
+                                          **w.reported_contention_axes(), "triggers": w.contention_triggers(),
                                           "canonical": w.exclusion() is None} for w in windows]},
               "policy_admission": admission,
               "policy_prewarm": policy_prewarm_summary(log, admission["population"]),
@@ -642,11 +739,15 @@ def analyze(log, policy, baseline=None):
         "Wall delta and both original markers are retained. Missing/reversed pairs remain UNOBSERVED. "
         "Measures scene-ready begin to first battle frame, not process launch. Independent of CPU admission and policy.")
     result["method"]["contention"] = (
-        "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals by duration-weighted external CPU; "
-        "require full 2-second coverage. >=25% is CONTENDED. Missing wall/sidecar/coverage is UNOBSERVED, never clean. "
+        "wall is UTC Unix window-end seconds. Align [wall-2, wall] to sidecar intervals; CPU takes the maximum "
+        "over overlapping 200ms sub-samples, disk/GPU use duration-weighted averages; require full 2-second coverage per axis. "
+        "Legacy external_cpu_pct >=25% always marks CONTENDED. A calibration file adds any observed CPU 200ms peak/disk Bps/GPU "
+        "engine sum >= its threshold. Missing calibration/axes fall back to legacy CPU; uncalibrated axes display UNOBSERVED. "
+        "Below-threshold legacy CPU admits NON_CONTENDED unless a calibrated axis exceeds its limit; "
+        "without legacy CPU, NON_CONTENDED requires all three calibrated axes observed below their limits. "
         "With at least one aligned window, policy uses NON_CONTENDED only (CONTENTION=VERIFIED); "
         "score receipts use the next same-session sample and first-prewarm never substitutes a later window. "
-        "Missing sidecar or zero aligned windows falls back to ALL policy windows/receipts (CONTENTION=UNVERIFIED), "
+        "No classifiable windows falls back to ALL policy windows/receipts (CONTENTION=UNVERIFIED), "
         "retaining canonical/score scope filters. Historical, attribution and delta remain all-window diagnostics.")
     result["method"]["retained_hud"] = (
         "Canonical combat windows only. Unitless ratios: sum(counter.sum) / sum(counter.n), using observed HUD frames, "
@@ -685,7 +786,10 @@ def table(title, rows, keys):
 
 
 def render_text(report):
+    calibration_source = report["contention"]["calibration"]["source"]
+    calibration_path = calibration_source["path"] if calibration_source else "UNOBSERVED (legacy external_cpu_pct >=25% default)"
     lines = [f"Live play report: {report['source']['path']}", f"SHA256 {report['source']['sha256']}",
+             f"Contention calibration file: {calibration_path}",
              "Costs: us. Averages: unweighted observed windows except retained HUD. Missing: UNOBSERVED.",
              report["method"]["residual"], report["method"]["attribution"]]
     lines += table("부트 시간 (초): begin → first_battle_frame", [
@@ -710,8 +814,9 @@ def render_text(report):
     lines += table("Canonical by stage / character", population_rows(report["canonical_by_character"]), ("population", "character", *keys))
     lines.append(report["method"]["contention"])
     lines.append("Contention source: " + json.dumps(report["contention"]["source"]))
-    lines += table("외부 CPU% (2초 창)", [{**r, "외부 CPU%": r["external_cpu_pct"]} for r in report["contention"]["windows"]],
-                   ("line", "session", "stage", "character", "wall", "외부 CPU%", "coverage_seconds", "status", "canonical"))
+    lines.append("Contention calibration: " + json.dumps(report["contention"]["calibration"], ensure_ascii=False))
+    lines += table("간섭 세 축 / 외부 CPU% (2초 창)", [{**r, "외부 CPU%": r["external_cpu_pct"]} for r in report["contention"]["windows"]],
+                   ("line", "session", "stage", "character", "wall", "외부 CPU%", *CONTENTION_AXES, "triggers", "status", "canonical"))
     lines += table("리테인드 HUD 계수", report["retained_hud_by_stage"],
                    ("stage", "windows", "inline_windows", "inline_n", "inline_sum", "inline_max", "inline_per_frame",
                     "static_windows", "static_n", "static_sum", "static_max", "static_per_frame",
@@ -770,13 +875,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", nargs="?", type=Path, default=default_log())
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--contention-policy", type=Path, help="calibrated multi-axis thresholds; absent means UNOBSERVED")
     parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("live_play_policy.json"))
     parser.add_argument("--json", action="store_true", help="print the complete report as JSON")
     parser.add_argument("--output-json", type=Path, help="also save JSON (must differ from every input)")
     parser.add_argument("--output-text", type=Path, help="also save text (must differ from every input)")
     args = parser.parse_args(argv)
     try:
-        inputs = {p.resolve() for p in (args.log, args.baseline, args.policy) if p}
+        inputs = {p.resolve() for p in (args.log, args.baseline, args.policy, args.contention_policy) if p}
+        inputs.update(p.with_name("baseline.contention_policy.json" if p.name == "baseline.log" else "contention_policy.json").resolve()
+                      for p in (args.log, args.baseline) if p)
         inputs.update(p.with_name("baseline.contention.jsonl" if p.name == "baseline.log" else "contention.jsonl").resolve()
                       for p in (args.log, args.baseline) if p)
         outputs = [p.resolve() for p in (args.output_json, args.output_text) if p]
@@ -784,7 +892,7 @@ def main(argv=None):
         if inputs.intersection(outputs) or aliases_input or len(set(outputs)) != len(outputs):
             raise ParseError("report outputs must be distinct from inputs and each other")
         policy = json.loads(args.policy.read_text(encoding="utf-8-sig"))
-        report = analyze(read_log(args.log), policy, read_log(args.baseline) if args.baseline else None)
+        report = analyze(read_log(args.log, args.contention_policy), policy, read_log(args.baseline) if args.baseline else None)
         encoded = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         rendered = render_text(report)
         if args.output_json:
