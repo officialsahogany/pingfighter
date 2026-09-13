@@ -28,6 +28,10 @@ const WAVE_SHEET_ALPHA_CONTENT_RECT := Rect2(183.0, 129.0, 1996.0, 534.0)
 const WAVE_SHEET_FRONT_ANCHOR_UV := Vector2(2179.0 / 2364.0, 0.5)
 const WAVE_SHEET_REFERENCE_HALF_HEIGHT := 92.0
 const WAVE_SHEET_DRAW_LENGTH_PX := 320.0
+# 발사 원점에서 크롭된 꼬리를 단면으로 두지 않고 이 길이만큼 알파 0→1 로
+# 페더링한다(사용자 지적 2026-09-13 "단면이 잘려 보인다"). 몸통이 원점을 다
+# 빠져나온 뒤(크롭 위치가 투명 여백)에는 적용하지 않는다.
+const TAIL_FEATHER_LENGTH_PX := 72.0
 const FALLBACK_MAX_BACK_LENGTH_PX := 340.0
 
 const ROCK_SHADOW := Color("#5a4326")
@@ -68,6 +72,7 @@ var _last_lod_reason := "normal"
 var _last_draw_routes: Array[String] = []
 var _last_sheet_mirror_by_side := {}
 var _last_origin_guard_by_side := {}
+var _last_tail_feather_by_side := {}
 
 
 func _init() -> void:
@@ -146,6 +151,9 @@ func get_pipeline_status() -> Dictionary:
 		"sheet_mirror_by_side": _last_sheet_mirror_by_side.duplicate(true),
 		"origin_guard_by_side": _last_origin_guard_by_side.duplicate(true),
 		"origin_guard": "crop_back_extent_at_emission_origin",
+		"tail_feather_length": TAIL_FEATHER_LENGTH_PX,
+		"tail_feather_by_side": _last_tail_feather_by_side.duplicate(true),
+		"draw_primitive": "two_textured_quads_feather_plus_solid",
 		"fallback": (
 			"filled_procedural_resource_load_fallback"
 			if not _is_wave_sheet_ready()
@@ -159,6 +167,7 @@ func draw_effect(canvas: CanvasItem, shake_offset: Vector2, context: Dictionary)
 	_last_draw_routes.clear()
 	_last_sheet_mirror_by_side.clear()
 	_last_origin_guard_by_side.clear()
+	_last_tail_feather_by_side.clear()
 	if canvas == null or not bool(context.get("visible", false)):
 		return
 	var wave_contexts: Array = context.get("waves", [])
@@ -337,43 +346,83 @@ func _draw_wave_sheet(
 		0.0,
 		horizontal_anchor - maxf(0.0, max_back_distance) / draw_length
 	)
-	var clipped_source := Rect2(
-		source_rect.position + Vector2(source_rect.size.x * source_start_ratio, 0.0),
-		Vector2(source_rect.size.x * (1.0 - source_start_ratio), source_rect.size.y)
-	)
 	var clipped_draw_length := draw_length * (1.0 - source_start_ratio)
 	var allowed_back_length := draw_length * (horizontal_anchor - source_start_ratio)
-	var destination := Rect2(
-		Vector2(front.x - allowed_back_length, draw_y),
-		Vector2(clipped_draw_length, draw_height)
+	if clipped_draw_length <= 0.001:
+		return
+	# 방향은 부호 하나로 통일한다: right=+1 은 x 증가, left=-1 은 x 감소(미러).
+	# 텍스처 쿼드를 직접 점으로 놓으므로 음수 폭 rect 의 위치 함정이 없다.
+	var direction := float(side)
+	var inner_x := front.x - direction * allowed_back_length
+	var outer_x := inner_x + direction * clipped_draw_length
+	var top_y := draw_y
+	var bottom_y := draw_y + draw_height
+	# UV 는 텍스처 전체 기준 0..1 로 정규화한다 (GRT-033).
+	var u_start := (source_rect.position.x + source_rect.size.x * source_start_ratio) / texture_size.x
+	var u_end := (source_rect.position.x + source_rect.size.x) / texture_size.x
+	var v_top := source_rect.position.y / texture_size.y
+	var v_bottom := (source_rect.position.y + source_rect.size.y) / texture_size.y
+	# 원점 크롭이 실제 알파 몸통 안에 떨어질 때만 꼬리를 페더링한다. 몸통이
+	# 다 빠져나와 크롭 위치가 투명 여백이면 단면이 없으므로 그대로 그린다.
+	var content_start_ratio := (
+		0.0
+		if _wave_sheet_test_override
+		else WAVE_SHEET_ALPHA_CONTENT_RECT.position.x / WAVE_SHEET_SOURCE_RECT.size.x
 	)
-	if side < 0 and WAVE_SHEET_LEFT_SIDE_MIRRORED:
-		# Godot turns a negative-width rect into FLIP_H + abs(width) without
-		# moving its position, so the flipped quad still occupies
-		# [position.x, position.x + width]. Anchor the position at the inner
-		# (origin-side) edge minus the clipped length so the mirrored sheet
-		# spans [origin - clipped_length, origin] and the tip lands on front.x.
-		destination = Rect2(
-			Vector2(front.x + allowed_back_length - clipped_draw_length, draw_y),
-			Vector2(-clipped_draw_length, draw_height)
+	# 페더는 팁 뒤 몸통(allowed_back_length)에만 건다. 팁은 항상 알파 1 로
+	# 또렷하고, 원점 쪽 꼬리만 0 으로 스며든다. 발사 직후처럼 몸통이 72px
+	# 보다 짧으면 보이는 몸통 전체가 램프가 된다.
+	var feather_length := 0.0
+	if source_start_ratio > content_start_ratio + 0.0005:
+		feather_length = minf(TAIL_FEATHER_LENGTH_PX * geometry_scale, maxf(0.0, allowed_back_length))
+	var solid := Color(1.0, 1.0, 1.0, alpha)
+	var clear := Color(1.0, 1.0, 1.0, 0.0)
+	var solid_start_x := inner_x
+	var solid_start_u := u_start
+	if feather_length > 0.0:
+		var feather_t := feather_length / clipped_draw_length
+		solid_start_x = inner_x + direction * feather_length
+		solid_start_u = lerpf(u_start, u_end, feather_t)
+		canvas.draw_primitive(
+			PackedVector2Array([
+				Vector2(inner_x, top_y),
+				Vector2(solid_start_x, top_y),
+				Vector2(solid_start_x, bottom_y),
+				Vector2(inner_x, bottom_y),
+			]),
+			PackedColorArray([clear, solid, solid, clear]),
+			PackedVector2Array([
+				Vector2(u_start, v_top),
+				Vector2(solid_start_u, v_top),
+				Vector2(solid_start_u, v_bottom),
+				Vector2(u_start, v_bottom),
+			]),
+			_wave_sheet_texture
 		)
-	var origin_x := front.x - float(side) * maxf(0.0, max_back_distance)
-	# The occupied span is always [position.x, position.x + |size.x|]; the
-	# inner (origin-side) edge is its right end for the mirrored left side.
-	var inner_x := (
-		destination.position.x + absf(destination.size.x)
-		if side < 0
-		else destination.position.x
-	)
-	_last_origin_guard_by_side["left" if side < 0 else "right"] = {
+	if absf(outer_x - solid_start_x) > 0.001:
+		canvas.draw_primitive(
+			PackedVector2Array([
+				Vector2(solid_start_x, top_y),
+				Vector2(outer_x, top_y),
+				Vector2(outer_x, bottom_y),
+				Vector2(solid_start_x, bottom_y),
+			]),
+			PackedColorArray([solid, solid, solid, solid]),
+			PackedVector2Array([
+				Vector2(solid_start_u, v_top),
+				Vector2(u_end, v_top),
+				Vector2(u_end, v_bottom),
+				Vector2(solid_start_u, v_bottom),
+			]),
+			_wave_sheet_texture
+		)
+	var origin_x := front.x - direction * maxf(0.0, max_back_distance)
+	var side_key := "left" if side < 0 else "right"
+	_last_origin_guard_by_side[side_key] = {
 		"front_x": front.x,
 		"origin_x": origin_x,
 		"inner_x": inner_x,
-		"outer_x": (
-			destination.position.x
-			if side < 0
-			else destination.position.x + absf(destination.size.x)
-		),
+		"outer_x": outer_x,
 		"back_length": allowed_back_length,
 		"preserved": (
 			inner_x <= origin_x + 0.001
@@ -381,12 +430,11 @@ func _draw_wave_sheet(
 			else inner_x >= origin_x - 0.001
 		),
 	}
-	canvas.draw_texture_rect_region(
-		_wave_sheet_texture,
-		destination,
-		clipped_source,
-		Color(1.0, 1.0, 1.0, alpha)
-	)
+	_last_tail_feather_by_side[side_key] = {
+		"cropped_in_body": feather_length > 0.0,
+		"feather_length": feather_length,
+		"inner_edge_alpha": 0.0 if feather_length > 0.0 else alpha,
+	}
 
 
 func _draw_rock_strata(

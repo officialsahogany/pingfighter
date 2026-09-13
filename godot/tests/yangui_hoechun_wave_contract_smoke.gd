@@ -1,6 +1,7 @@
 extends SceneTree
 
 const YanguiHoechunRuntime := preload("res://scripts/items/mythic_item_yangui_hoechun_runtime.gd")
+const YanguiHoechunFieldRenderer := preload("res://scripts/items/mythic_item_yangui_hoechun_field_renderer.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const BallRoundController := preload("res://scripts/ball/ball_round_controller.gd")
 const MatchRoundRestartController := preload("res://scripts/core/match_round_restart_controller.gd")
@@ -97,6 +98,7 @@ func _run() -> void:
 	var reflect_results := _seal_persistent_reflection_and_sweep()
 	var dissipation_results := _seal_monotonic_dissipation()
 	var fade_results := _seal_fading_side_still_reflects()
+	var hitbox_results := _seal_body_hitbox_matches_art()
 	_seal_backstop()
 	var lifecycle_results := _seal_lifecycle_routes()
 	var draw_results := _seal_draw_wiring_and_lists()
@@ -139,6 +141,14 @@ func _run() -> void:
 	print("[YanguiFadeReflectSeal] wall_fading_alpha=%.3f wall_fade_reflected=true cap_fading_alpha=%.3f cap_fade_reflected=true finished_reflected=false" % [
 		float(fade_results["wall_alpha"]),
 		float(fade_results["cap_alpha"]),
+	])
+	print("[YanguiBodyHitboxSeal] body_px=%.1f renderer_body_px=%.1f top=%.1f/%.1f bottom=%.1f/%.1f mid_body=hit tail_behind=pass above_art=pass paddle_center=pass" % [
+		float(hitbox_results["body_px"]),
+		float(hitbox_results["renderer_body_px"]),
+		float(hitbox_results["top"]),
+		float(hitbox_results["art_top"]),
+		float(hitbox_results["bottom"]),
+		float(hitbox_results["art_bottom"]),
 	])
 	print("[YanguiWaveLifecycleSeal] score=%d serve=%d restart=%d reset=%d cancel=%d" % [
 		int(lifecycle_results["score"]),
@@ -378,7 +388,9 @@ func _run_moving_ball_sweep(vertical_speed_px_frame: float) -> Dictionary:
 	_advance(runtime, fake_runtime, owner, registry, 1.0)
 	var context := _single_wave(runtime)
 	owner.ball_active = true
-	owner.ball_pos = Vector2(float(context["right_front_x"]), 560.0)
+	# 판정 상단은 그림 상단(origin.y-58)에 붙어 있다. 30틱 안에 닿도록 600 에서
+	# 떨어뜨린다: 4px/frame(2px/틱)이면 ~22틱, 190px/frame 이면 1틱.
+	owner.ball_pos = Vector2(float(context["right_front_x"]), 600.0)
 	owner.ball_vel = Vector2(2.0, vertical_speed_px_frame)
 	var initial_speed := owner.ball_vel.length()
 	var ticks := 0
@@ -480,6 +492,85 @@ func _seal_fading_side_still_reflects() -> Dictionary:
 	_expect(cap_owner.ball_vel.y < 0.0, "a capacity-fading side must still reflect while visible")
 	_expect(cap_audio.audio_router.reflect_count == 1, "capacity-fade reflection should play the reflect cue once")
 	return {"wall_alpha": wall_alpha, "cap_alpha": cap_alpha}
+
+
+# 판정 상자 = 그림 (사용자 지적 2026-09-13 "타격범위가 그림보다 좁다").
+# 런타임 상수를 렌더러 pipeline status 에서 계산한 알파 몸통 치수와 대조하고,
+# 몸통 중간은 맞고 꼬리 뒤·그림 위·패들 중앙(원점 안쪽)은 통과함을 관측한다.
+func _seal_body_hitbox_matches_art() -> Dictionary:
+	var renderer: Object = YanguiHoechunFieldRenderer.new()
+	var status: Dictionary = renderer.get_pipeline_status()
+	var source_rect: Rect2 = status.get("source_rect", Rect2())
+	var content_rect: Rect2 = status.get("alpha_content_rect", Rect2())
+	var anchor: Vector2 = status.get("front_anchor_uv", Vector2.ZERO)
+	var draw_length := float(status.get("reference_draw_length", 0.0))
+	var half_height := float(status.get("reference_half_height", 0.0))
+	_expect(source_rect.size.x > 0.0 and draw_length > 0.0, "renderer pipeline status must expose the sheet geometry")
+	var renderer_body_px := draw_length * (anchor.x - content_rect.position.x / source_rect.size.x)
+	var draw_height := draw_length * source_rect.size.y / source_rect.size.x
+	var baseline_offset := half_height * 0.20
+	var sheet_top_offset := baseline_offset + draw_height * anchor.y
+	var art_top := sheet_top_offset - draw_height * (content_rect.position.y / source_rect.size.y)
+	var art_bottom := draw_height * (content_rect.end.y / source_rect.size.y) - sheet_top_offset
+	var runtime: Object = YanguiHoechunRuntime.new()
+	var body_px := float(runtime.WAVE_BODY_LENGTH_PX)
+	var top := float(runtime.WAVE_HITBOX_TOP_OFFSET)
+	var bottom := float(runtime.WAVE_HITBOX_BOTTOM_OFFSET)
+	_expect(absf(body_px - renderer_body_px) <= 1.0, "runtime body hitbox length must match the renderer's visible alpha body within 1px")
+	_expect(top >= art_top and top <= art_top + 8.0, "hitbox top must hug the art top (0..8px pad)")
+	_expect(bottom >= art_bottom and bottom <= art_bottom + 8.0, "hitbox bottom must hug the art bottom (0..8px pad)")
+
+	var fake_runtime := FakeRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	runtime.call("_start_wave", Vector2(380.0, PADDLE_CENTER_Y), 77.5)
+	_advance(runtime, fake_runtime, owner, registry, 2.5)
+	var context := _single_wave(runtime)
+	var right_front := float(context["right_front_x"])
+	var right_origin := float(context["right_origin_x"])
+	_expect(right_front - right_origin > body_px + 20.0, "fixture must extend the body fully before probing it")
+	owner.ball_active = true
+	# 몸통 중간: 팁에서 150px 뒤. 옛 ±20 팁 판정으로는 절대 맞지 않던 자리.
+	owner.ball_pos = Vector2(right_front - 150.0, PADDLE_CENTER_Y - 40.0)
+	owner.ball_vel = Vector2(0.0, 12.0)
+	_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+	_expect(owner.ball_vel.y < 0.0, "a ball descending onto the middle of the drawn body must reflect")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "mid-body reflection should play one cue")
+	# 꼬리 뒤: 보이는 몸통 끝보다 30px 더 뒤 (+ 공 반지름).
+	owner.ball_pos = Vector2(right_front - body_px - owner.ball_radius - 30.0, PADDLE_CENTER_Y - 40.0)
+	owner.ball_vel = Vector2(0.0, 12.0)
+	_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+	_expect(owner.ball_vel.y > 0.0, "a ball behind the visible tail must pass")
+	# 그림 위: 판정 상단보다 20px 위, 한 스텝에 상단을 넘지 않는 속도.
+	owner.ball_pos = Vector2(right_front - 150.0, PADDLE_CENTER_Y - top - owner.ball_radius - 20.0)
+	owner.ball_vel = Vector2(0.0, 6.0)
+	_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+	_expect(owner.ball_vel.y > 0.0, "a ball above the drawn body must pass until it reaches the art")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "misses must not play reflect cues")
+	# 패들 중앙(양쪽 원점 안쪽): 어린 기파에서도 통과.
+	var young: Object = YanguiHoechunRuntime.new()
+	var young_audio := FakeRuntime.new()
+	var young_owner := FakeOwner.new()
+	young.call("_start_wave", Vector2(380.0, PADDLE_CENTER_Y), 77.5)
+	_advance(young, young_audio, young_owner, registry, 0.5)
+	young_owner.ball_active = true
+	young_owner.ball_pos = Vector2(380.0, PADDLE_CENTER_Y - 40.0)
+	young_owner.ball_vel = Vector2(0.0, 12.0)
+	_advance(young, young_audio, young_owner, registry, STEP_SEC)
+	_expect(young_owner.ball_vel.y > 0.0, "the paddle center between both origins must never be inside a body hitbox")
+	var young_context := _single_wave(young)
+	young_owner.ball_pos = Vector2(float(young_context["right_origin_x"]) + 30.0, PADDLE_CENTER_Y - 40.0)
+	young_owner.ball_vel = Vector2(0.0, 12.0)
+	_advance(young, young_audio, young_owner, registry, STEP_SEC)
+	_expect(young_owner.ball_vel.y < 0.0, "a young wave's short cropped body must still reflect inside its visible span")
+	return {
+		"body_px": body_px,
+		"renderer_body_px": renderer_body_px,
+		"top": top,
+		"art_top": art_top,
+		"bottom": bottom,
+		"art_bottom": art_bottom,
+	}
 
 
 func _seal_backstop() -> void:

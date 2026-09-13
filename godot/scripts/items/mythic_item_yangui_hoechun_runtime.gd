@@ -23,7 +23,18 @@ const MAX_LIFETIME_SEC := 7.0
 const MAX_ACTIVE_WAVES := 3
 const WAVE_PHASE_SPEED_RAD_SEC := 2.38
 const WAVE_HALF_HEIGHT := 92.0
-const WAVE_COLLISION_HALF_WIDTH := 20.0
+# 판정 상자는 그림과 같다 (사용자 지적 2026-09-13 "타격범위가 그림보다 좁다").
+# 팁 앞 여유 + 팁에서 원점 쪽으로 보이는 몸통 길이. 몸통 길이는 승인 시트의
+# 알파 몸통(x 183..2179 / 2364) × 기준 그리기 길이 320 = 270.2px 이며,
+# 원점에서 크롭되므로 min(전진 거리, 몸통 길이) 만 판정한다. 렌더러와의
+# 동기화는 yangui_hoechun_wave_contract_smoke 가 pipeline status 로 씰한다.
+const WAVE_COLLISION_TIP_REACH := 20.0
+const WAVE_BODY_LENGTH_PX := 270.0
+# 세로도 그림에 맞춘다. 시트는 baseline(origin.y - 92*0.2) 을 중심으로 106.7px
+# 높이로 놓이고 알파 몸통은 y 129..663/788 → 화면 origin.y-54.4 .. origin.y+17.6.
+# 위 4px 여유를 두어 origin.y-58 .. origin.y+20 을 판정한다.
+const WAVE_HITBOX_TOP_OFFSET := 58.0
+const WAVE_HITBOX_BOTTOM_OFFSET := 20.0
 const MIN_REFLECT_VERTICAL_RATIO := 0.55
 const REFLECT_OUTWARD_BIAS_RATIO := 0.16
 const GAUGE_EPSILON := 0.001
@@ -377,13 +388,18 @@ func _wave_sweep_hit_ratio(
 	var current_front_x := _resolve_wave_front_x(side_origin_x, current_distance, side)
 	var relative_start_x := ball_start.x - previous_front_x
 	var relative_end_x := ball_end.x - current_front_x
-	var half_width := WAVE_COLLISION_HALF_WIDTH + ball_radius
-	var min_y := origin.y - WAVE_HALF_HEIGHT - ball_radius
-	var max_y := origin.y + WAVE_HALF_HEIGHT * 0.28 + ball_radius
+	# 몸통은 팁에서 원점 방향으로 놓인다. 부호는 전선 이동 방향의 반대.
+	var toward_origin := -float(side) * _test_wave_direction_multiplier
+	var tip_reach := WAVE_COLLISION_TIP_REACH + ball_radius
+	var body_reach := minf(maxf(0.0, current_distance), WAVE_BODY_LENGTH_PX) + ball_radius
+	var min_x := -tip_reach if toward_origin > 0.0 else -body_reach
+	var max_x := body_reach if toward_origin > 0.0 else tip_reach
+	var min_y := origin.y - WAVE_HITBOX_TOP_OFFSET - ball_radius
+	var max_y := origin.y + WAVE_HITBOX_BOTTOM_OFFSET + ball_radius
 	return _segment_aabb_entry_ratio(
 		Vector2(relative_start_x, ball_start.y),
 		Vector2(relative_end_x, ball_end.y),
-		Rect2(Vector2(-half_width, min_y), Vector2(half_width * 2.0, max_y - min_y))
+		Rect2(Vector2(min_x, min_y), Vector2(max_x - min_x, max_y - min_y))
 	)
 
 

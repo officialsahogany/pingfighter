@@ -121,6 +121,21 @@ func _run() -> void:
 			> float(right_guard.get("origin_x", INF)),
 		"each bitmap body must extend outward from its origin past its own front"
 	)
+	# 발사 단면 (사용자 지적 2026-09-13): 원점 크롭이 알파 몸통 안에 떨어지는
+	# 0.5초 픽스처에서 양쪽 꼬리는 페더링되어 안쪽 모서리 알파가 0 이어야 한다.
+	var feathers: Dictionary = status.get("tail_feather_by_side", {})
+	var left_feather: Dictionary = feathers.get("left", {})
+	var right_feather: Dictionary = feathers.get("right", {})
+	_expect(
+		str(status.get("draw_primitive", "")) == "two_textured_quads_feather_plus_solid"
+		and bool(left_feather.get("cropped_in_body", false))
+		and bool(right_feather.get("cropped_in_body", false))
+		and float(left_feather.get("feather_length", 0.0)) > 20.0
+		and float(right_feather.get("feather_length", 0.0)) > 20.0
+		and float(left_feather.get("inner_edge_alpha", 1.0)) <= 0.001
+		and float(right_feather.get("inner_edge_alpha", 1.0)) <= 0.001,
+		"a body cropped at the emission origin must feather its tail to alpha zero instead of showing a cut face"
+	)
 	_expect(
 		bool(status.get("prewarm_attempted", false))
 		and bool(status.get("approved_sheet_enabled", false))
