@@ -1,0 +1,69 @@
+[
+  {
+    "source": "godot\\.godot\\victory_baseline_smoke.log",
+    "sha256": "c688d6e84ffa515f36d2f2716e36d761fb26272989a80e5e101b1089a0955420",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_baseline_smoke.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_smoke_after_v1.log",
+    "sha256": "ba9348d25a02b7493019a7d6ec7a7340f2936b3a776ab28d7cdcfcf116840e51",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_smoke_after_v1.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_focused_final.log",
+    "sha256": "a94f54bc88cd068a84e48edb13e83fda0318e715bca453226a561d6d1026d578",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_focused_final.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_warning_v2.log",
+    "sha256": "218f2bec7af821a945c2f9d4ed7176254d979431b641f94b044445f335715339",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_warning_v2.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_before_final.log",
+    "sha256": "021308ff4e15f1ac00dc861411ea3df6e43c78f4e48c1348e3501ef46760fa32",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_before_final.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_after_final.log",
+    "sha256": "4311b57bc5e95257ae0dbe8f0382ab8e8e62a4317c98b982ab83f07edf6d3135",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_after_final.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_counterproof_R1.log",
+    "sha256": "448786db8c1919714073cff8cbb5c0710022fc5d3bd73a35538d7d67d7a52e7e",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_counterproof_R1.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_counterproof_R2.log",
+    "sha256": "6e86f50dcd03af15ef09334b276a87b826ed1f544644948c7cf8e8d4739cba46",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_counterproof_R2.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_counterproof_R3.log",
+    "sha256": "0aefebde38798296190be9294ab4ca938fb147b2f7f1c73058137a1dc3b28706",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_counterproof_R3.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_counterproof_R4.log",
+    "sha256": "73b894d1b759059eafe2c5acaa60d6e395101e7018a844eaf4395372d4547da2",
+    "utf8_copy": "docs\\art_candidates\\victory_reward_polish_20260913\\qa\\logs\\victory_counterproof_R4.txt",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  },
+  {
+    "source": "godot\\.godot\\victory_load_initial.log",
+    "bytes": 15756654,
+    "sha256": "366aee147413ae692170d0ddaf449fe3dcb5b57d11ca0965545d344d35aa3a2a",
+    "note": "Original retained in isolated tree; unique diagnostic lines and shutdown tail exported.",
+    "export_normalization": "UTF-8, LF line endings, trailing whitespace trimmed; source bytes preserved at source path."
+  }
+]

@@ -31,7 +31,8 @@ const BattleRenderQuality := preload(
 
 const MAX_CARD_COUNT := TowerRewardPickOfferBuilder.CARD_COUNT + 1
 const VIEW_SIZE := Vector2(760.0, 750.0)
-const CONTINUE_SIZE := Vector2(220.0, 42.0)
+const CONTINUE_SIZE := Vector2(300.0, 58.0)
+const CONTINUE_HINT_TO_BOTTOM := 47.0
 const CONTINUE_BOTTOM_MARGIN := 34.0
 const TEMP_REWARD_PICK_ABSORB_DURATION_SEC := 0.78
 const TEMP_REWARD_PICK_PANEL_GAP_PX := 32.0
@@ -486,7 +487,9 @@ func get_continue_rect(view_size: Vector2 = VIEW_SIZE) -> Rect2:
 		Vector2(view_size.x * 0.5, view_size.y - CONTINUE_BOTTOM_MARGIN)
 	)
 	var bottom_bound := view_size.y - CONTINUE_BOTTOM_MARGIN - CONTINUE_SIZE.y
-	var top := minf(hint_pos.y + 5.0, bottom_bound)
+	# Preserve the footer's bottom anchor as the button grows upward. Growing
+	# downward increases overlap with the production active-item tray at LIVE size.
+	var top := minf(hint_pos.y + CONTINUE_HINT_TO_BOTTOM - CONTINUE_SIZE.y, bottom_bound)
 	return Rect2(
 		Vector2((view_size.x - CONTINUE_SIZE.x) * 0.5, maxf(0.0, top)),
 		CONTINUE_SIZE

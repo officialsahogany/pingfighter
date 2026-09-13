@@ -1,0 +1,761 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\victory_reward_polish_20260913\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/tower_reward_pick_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_reward_pick_smoke: shell_owner_character=viper returned_perk=kick_enhance
+tower_reward_pick_smoke: treasure_map_fusion_cost level=0 cost=3 debit=3 query_calls=3
+tower_reward_pick_smoke: treasure_map_fusion_cost level=1 cost=2 debit=0 query_calls=3
+tower_reward_pick_smoke: treasure_map_fusion_cost level=2 cost=0 debit=0 query_calls=3
+tower_reward_pick_smoke: treasure_map_fusion_cost level=3 cost=0 debit=0 query_calls=3
+tower_reward_pick_distribution: samples=1024 old={ "fusion+mugong+mugong+vision": 596, "bag_expansion+fusion+mugong+vis
+ion": 128, "bag_expansion+mugong+mugong+vision": 37, "fusion+mugong+refresh+vision": 84, "mugong+mugong+refresh+vision"
+: 45, "mugong+mugong+mugong+vision": 66, "mugong+mugong+supreme+vision": 10, "bag_expansion+mugong+supreme+vision": 4,
+"bag_expansion+mugong+refresh+vision": 9, "fusion+mugong+supreme+vision": 36, "mugong+refresh+supreme+vision": 9 } new=
+{ "fusion+mugong+mugong+vision": 97, "chosik+fusion+mugong+mugong": 116, "bag_expansion+fusion+mugong+mugong": 165, "fu
+sion+mugong+mugong+mugong": 315, "bag_expansion+chosik+fusion+mugong": 31, "fusion+mugong+mugong+refresh": 56, "chosik+
+mugong+mugong+refresh": 11, "mugong+mugong+mugong+mugong": 8, "chosik+fusion+mugong+vision": 23, "mugong+mugong+supreme
++vision": 3, "bag_expansion+chosik+mugong+mugong": 6, "chosik+mugong+mugong+mugong": 13, "mugong+mugong+refresh+vision"
+: 3, "bag_expansion+mugong+mugong+refresh": 5, "bag_expansion+chosik+mugong+supreme": 1, "bag_expansion+mugong+mugong+s
+upreme": 2, "bag_expansion+fusion+mugong+refresh": 12, "mugong+mugong+mugong+refresh": 11, "mugong+mugong+mugong+vision
+": 8, "bag_expansion+chosik+mugong+refresh": 1, "bag_expansion+mugong+mugong+vision": 4, "chosik+fusion+mugong+supreme"
+: 10, "mugong+refresh+supreme+vision": 3, "chosik+mugong+mugong+vision": 15, "fusion+mugong+refresh+vision": 15, "fusio
+n+mugong+refresh+supreme": 5, "fusion+mugong+mugong+supreme": 22, "chosik+mugong+refresh+vision": 7, "chosik+fusion+mug
+ong+refresh": 16, "bag_expansion+fusion+mugong+vision": 13, "bag_expansion+mugong+mugong+mugong": 8, "chosik+mugong+mug
+ong+supreme": 1, "bag_expansion+fusion+mugong+supreme": 3, "bag_expansion+chosik+mugong+vision": 5, "fusion+mugong+supr
+eme+vision": 3, "chosik+mugong+supreme+vision": 3, "mugong+mugong+mugong+supreme": 2, "bag_expansion+mugong+refresh+vis
+ion": 1, "chosik+mugong+refresh+supreme": 1 } vision_rate=0.1982 chosik_rate=0.2539
+tower_reward_pick_no_training_seed_sweep: seeds=128 migrated_ids=10 four_card=128 failures=0 training=0 migrated_hits=0
+ average_cost=2.2363
+tower_reward_pick_training_migrated_refresh: generation=1 cards=4 migrated_hits=0
+tower_reward_pick_saturated_fallback: accepted=true cards=2 training=0 policy=available_stock
+tower_reward_hover_lookup_counts: entry=1 repeated_draw=1 post_purchase=2
+tower_reward_hover_chosik_target: target=five_orb_hud mugong_ledger_landing=-1
+tower_reward_hover_stable_slot_order: existing=[0, 0, 0] landing=[1, 1, 1] ids=zeta_new,alpha_new,beta_new
+tower_reward_hover_edge_slots: zero=0 multi=[1, 2, 3] same_skill_existing=1 same_skill_landing=2
+tower_reward_hover_owned_order: baseline=alpha_high,zeta_same_rank,omega_low landing=3 non_hover=unchanged
+tower_reward_hover_effective_level_landing: bonus=2 state_order=["alpha_high", "omega_low", "item_luck"] hover_index=2
+purchased_index=1 post_purchase_reorders=true
+tower_reward_hover_query_surface_landing: pure=2 hover=3 ledger=3
+tower_reward_hover_fusion_landing: original=fusion_1 new=item_luck landing_index=1
+tower_reward_hover_full_slot: landing=-1 owned_positions=0..5
+tower_reward_hover_draw_output: rev1 texture+fill routes, zero-fade sealed
+tower_reward_hover_draw_wiring: landing_calls=1 material_calls=2
+tower_reward_pick_smoke: dowsing_bonus_slot=4 fusion_modal=true debit=3
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcfe5.b
+ptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcf
+e5.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c318941
+ce.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c31
+8941ce.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7c9a5
+98bce8f.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7
+c9a598bce8f.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:2945)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcfe5.b
+ptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcf
+e5.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c318941
+ce.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c31
+8941ce.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7c9a5
+98bce8f.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7
+c9a598bce8f.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_production_flow_transactions_and_burn_snapshot (res://tests/tower_reward_pick_smoke.gd:3004)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:685)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcfe5.b
+ptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcf
+e5.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c318941
+ce.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c31
+8941ce.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Unable to open file: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7c9a5
+98bce8f.bptc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://.godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7
+c9a598bce8f.bptc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Failed loading resource: res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Error loading resource: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png'.
+   at: load (core/core_bind.cpp:78)
+   GDScript backtrace (most recent call first):
+       [0] _load_imported_texture_once (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:196)
+       [1] prewarm_asset (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:113)
+       [2] prewarm_all (res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd:84)
+       [3] prewarm_rpg_dialogue_chrome_assets (res://scripts/tower_ascent/tower_ascent_flow_state.gd:699)
+       [4] prepare_vertical_slice_combat (res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd:182)
+       [5] _verify_dowsing_bonus_slot_fusion_route (res://tests/tower_reward_pick_smoke.gd:3135)
+       [6] _run (res://tests/tower_reward_pick_smoke.gd:686)
+       [7] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Treasure Map Lv.1 reward state must debit exactly 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)
+       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Treasure Map Lv.1 purchase, including free, must open the Fusion modal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)
+       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Treasure Map Lv.2 purchase, including free, must open the Fusion modal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)
+       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: Treasure Map Lv.3 purchase, including free, must open the Fusion modal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)
+       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+ERROR: same-screen refreshed Fusion must debit exactly 2 Muhon
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_reward_pick_smoke.gd:697)
+       [1] _verify_reward_hover_draw_wiring_behavior (res://tests/tower_reward_pick_smoke.gd:2655)
+
+FAILED: res://tests/tower_reward_pick_smoke.gd
+  res://tests/tower_reward_pick_smoke.gd failed with exit code 1
+
+==> res://tests/runtime_perk_traditional_choice_ui_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: single-acquire perks should stay badge-free in the compact status cell
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/runtime_perk_traditional_choice_ui_smoke.gd:28)
+ERROR: owned Mugong cells should use the talisman-slot owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/runtime_perk_traditional_choice_ui_smoke.gd:28)
+
+FAILED: res://tests/runtime_perk_traditional_choice_ui_smoke.gd
+  res://tests/runtime_perk_traditional_choice_ui_smoke.gd failed with exit code 1
+
+==> res://tests/fb24_d_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+FB24_D_REV2_REVERSE_MERGE: RED detected tray intersects orb cluster
+D1_REVERSE_FIXED_HEIGHT: RED detected
+D3_REVERSE_TEXTURE_TYPO: RED detected route=procedural_fallback
+R2_REVERSE_SOCKET_PATH: RED detected both paths
+FB24_D_CHROME PASS=217 FAIL=0
+fb24_d_chrome_smoke: ok
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/baekrin_cutin_art.png; keeping it off t
+he main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _pillars (res://tests/fb24_d_chrome_smoke.gd:160)
+       [6] _capture (res://tests/fb24_d_chrome_smoke.gd:78)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/nekuring_cutin_art.png; keeping it off
+the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _pillars (res://tests/fb24_d_chrome_smoke.gd:160)
+       [6] _capture (res://tests/fb24_d_chrome_smoke.gd:78)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_idle_v1.png-8bbaf11f94a113c914c03045
+b32d38c1.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_idle_v1.png-8bbaf11f94a113c914c0
+3045b32d38c1.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.p
+ng.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_hover_v1.png-69ba92f7d25ea732f01dd5f
+8af7b7daa.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_hover_v1.png-69ba92f7d25ea732f01
+dd5f8af7b7daa.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_hover_v1.
+png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_pressed_v1.png-be485fa03a375dcf08fe5
+35cf809e3dc.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_pressed_v1.png-be485fa03a375dcf0
+8fe535cf809e3dc.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_pressed_v
+1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_idle_v1.png-1abf2e563ce42610305889
+e7c56ab0b6.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_idle_v1.png-1abf2e563ce4261030
+5889e7c56ab0b6.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_idle_v1
+.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_hover_v1.png-d6c9a30ee3c73e4b1a21a
+5dad5cd9761.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_hover_v1.png-d6c9a30ee3c73e4b1
+a21a5dad5cd9761.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_hover_v
+1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe6305abd
+456f9352daaa4.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:42)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe630
+5abd456f9352daaa4.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_pressed
+_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: res://scenes/main_menu.tscn:29 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/u
+i/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:40)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: res://scenes/main_menu.tscn:29 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/u
+i/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:40)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+ERROR: Failed loading resource: res://scenes/main_menu.tscn.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:192)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+   at: _dialogs (res://tests/fb24_d_chrome_smoke.gd:193)
+   GDScript backtrace (most recent call first):
+       [0] _dialogs (res://tests/fb24_d_chrome_smoke.gd:193)
+       [1] _run (res://tests/fb24_d_chrome_smoke.gd:90)
+       [2] _pillars (res://tests/fb24_d_chrome_smoke.gd:182)
+
+FAILED: res://tests/fb24_d_chrome_smoke.gd
+  res://tests/fb24_d_chrome_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/victory_reward_polish_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+VICTORY_POLISH_METRIC {"active_tray":[339.640014648438,706.0,79.0,42.0],"active_tray_overlap_area":0.0,"baseline_active
+_tray_overlap_area":0.0,"board_rect":[321.338043212891,6.5,117.323944091797,35.0],"continue_rect":[230.0,513.0,300.0,58
+.0],"name":"after_760x750_smasher","stats_budget":190.0,"stats_capacity":0,"stats_min":269.0,"stats_rect":[0.0,0.0,0.0,
+0.0],"stats_title":"","status_counter_text_count":0,"title_caption_rect":[337.5,89.4059982299805,85.0,23.0],"title_font
+_size":16}
+VICTORY_POLISH_METRIC {"active_tray":[339.640014648438,706.0,79.0,42.0],"active_tray_overlap_area":0.0,"baseline_active
+_tray_overlap_area":0.0,"board_rect":[321.338043212891,6.5,117.323944091797,35.0],"continue_rect":[230.0,513.0,300.0,58
+.0],"name":"after_760x750_viper","stats_budget":190.0,"stats_capacity":0,"stats_min":269.0,"stats_rect":[0.0,0.0,0.0,0.
+0],"stats_title":"","status_counter_text_count":0,"title_caption_rect":[337.5,89.4059982299805,85.0,23.0],"title_font_s
+ize":16}
+VICTORY_POLISH_METRIC {"active_tray":[943.760009765625,1174.0,132.0,70.0],"active_tray_overlap_area":132.0,"baseline_ac
+tive_tray_overlap_area":264.0,"board_rect":[911.112670898438,10.5,197.774642944336,59.0],"continue_rect":[860.0,1117.0,
+300.0,58.0],"name":"after_2020x1246_smasher","stats_budget":284.0,"stats_capacity":10,"stats_min":269.0,"stats_rect":[5
+53.0,794.0,913.0,284.0],"stats_title":"?쒕????λ젰移?,"status_counter_text_count":0,"title_caption_rect":[957.0,83.83100128
+17383,106.0,28.0],"title_font_size":20}
+VICTORY_POLISH_METRIC {"active_tray":[943.760009765625,1174.0,132.0,70.0],"active_tray_overlap_area":132.0,"baseline_ac
+tive_tray_overlap_area":264.0,"board_rect":[911.112670898438,10.5,197.774642944336,59.0],"continue_rect":[860.0,1117.0,
+300.0,58.0],"name":"after_2020x1246_viper","stats_budget":284.0,"stats_capacity":10,"stats_min":269.0,"stats_rect":[553
+.0,794.0,913.0,284.0],"stats_title":"?몃┛ ?λ젰移?,"status_counter_text_count":0,"title_caption_rect":[957.0,83.83100128173
+83,106.0,28.0],"title_font_size":20}
+VICTORY_POLISH_METRIC {"active_tray":[1273.85327148438,1565.0,179.0,95.0],"active_tray_overlap_area":0.0,"baseline_acti
+ve_tray_overlap_area":0.0,"board_rect":[1231.59155273438,14.5,264.81689453125,79.0],"continue_rect":[1214.0,1318.0,300.
+0,58.0],"name":"after_2728x1663_smasher","stats_budget":701.0,"stats_capacity":10,"stats_min":269.0,"stats_rect":[907.0
+,994.0,913.0,285.0],"stats_title":"?쒕????λ젰移?,"status_counter_text_count":0,"title_caption_rect":[1311.0,195.8309936523
+44,106.0,28.0],"title_font_size":20}
+VICTORY_POLISH_METRIC {"active_tray":[1273.85327148438,1565.0,179.0,95.0],"active_tray_overlap_area":0.0,"baseline_acti
+ve_tray_overlap_area":0.0,"board_rect":[1231.59155273438,14.5,264.81689453125,79.0],"continue_rect":[1214.0,1318.0,300.
+0,58.0],"name":"after_2728x1663_viper","stats_budget":701.0,"stats_capacity":10,"stats_min":269.0,"stats_rect":[907.0,9
+94.0,913.0,285.0],"stats_title":"?몃┛ ?λ젰移?,"status_counter_text_count":0,"title_caption_rect":[1311.0,195.830993652344,
+106.0,28.0],"title_font_size":20}
+victory_reward_polish_smoke: ok
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/baekrin_cutin_art.png; keeping it off t
+he main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:2059)
+       [6] start (res://scripts/tower_ascent/tower_reward_pick_state.gd:172)
+       [7] _run_checks (res://tools/victory_reward_polish_visual_qa.gd:94)
+       [8] _run (res://tests/victory_reward_polish_smoke.gd:5)
+WARNING: Threaded texture prewarm is still loading res://assets/sprites/lingpet/nekuring_cutin_art.png; keeping it off
+the main thread.
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_threaded_texture_prewarm_stale_warning (res://scripts/resources/project_resource_loader.gd:1425)
+       [1] prewarm_texture_threaded_step (res://scripts/resources/project_resource_loader.gd:753)
+       [2] _run_prewarm_asset_job (res://scripts/hud/runtime_perk_icon_renderer.gd:821)
+       [3] prewarm_assets_step (res://scripts/hud/runtime_perk_icon_renderer.gd:417)
+       [4] prewarm_assets (res://scripts/hud/runtime_perk_icon_renderer.gd:389)
+       [5] _prewarm_card_assets (res://scripts/tower_ascent/tower_reward_pick_state.gd:2059)
+       [6] start (res://scripts/tower_ascent/tower_reward_pick_state.gd:172)
+       [7] _run_checks (res://tools/victory_reward_polish_visual_qa.gd:94)
+       [8] _run (res://tests/victory_reward_polish_smoke.gd:5)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+Smoke summary: PASS=1 FAIL=3 TOTAL=4
+Failed smoke tests:
+  - res://tests/tower_reward_pick_smoke.gd: res://tests/tower_reward_pick_smoke.gd failed with exit code 1
+  - res://tests/runtime_perk_traditional_choice_ui_smoke.gd: res://tests/runtime_perk_traditional_choice_ui_smoke.gd fa
+iled with exit code 1
+  - res://tests/fb24_d_chrome_smoke.gd: res://tests/fb24_d_chrome_smoke.gd emitted a Godot error despite exit code 0

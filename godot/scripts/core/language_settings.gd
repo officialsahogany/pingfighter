@@ -493,6 +493,23 @@ static func _translate_korean_martial_terms(text: String) -> String:
 	return visible_text.replace("퍽", "무공")
 
 
+static func format_character_stats_title(personal_name: String) -> String:
+	# Reward-band copy; translations are provisional pending language review.
+	var name_text := translate_text(personal_name)
+	match get_language():
+		LANGUAGE_ENGLISH:
+			return "%s Stats" % name_text
+		LANGUAGE_CHINESE:
+			return "%s 能力值" % name_text
+		LANGUAGE_JAPANESE:
+			return "%s 能力値" % name_text
+		LANGUAGE_SPANISH, LANGUAGE_PORTUGUESE_BRAZIL:
+			return "Atributos de %s" % name_text
+		LANGUAGE_RUSSIAN:
+			return "Характеристики: %s" % name_text
+	return "%s 능력치" % name_text
+
+
 # 성장형 무공의 플레이어 표시 경지. 내부 level/max_level 수치와 비한국어
 # 레벨 관습은 보존하고, 한국어에서만 1성~N성/극성 세계관 표기를 적용한다.
 # 최대 경지를 넘는 유효 레벨은 숨기지 않고 "극성 +N"으로 드러낸다.

@@ -20,6 +20,8 @@ const CharacterInfoOverlayTooltipPresenter := preload("res://scripts/hud/charact
 # 드로어, 색/스케일 상수를 전부 그쪽에서 그대로 끌어 쓴다. 여기서 상수를 다시
 # 타이핑하면 두 화면이 조용히 갈라진다.
 const CharacterInfoOverlayState := preload("res://scripts/hud/character_info_overlay_state.gd")
+const CharacterInfoOverlayOwnerState := preload("res://scripts/hud/character_info_overlay_owner_state.gd")
+const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
 const CharacterInfoOverlayStatsPresenter := preload("res://scripts/hud/character_info_overlay_stats_presenter.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
@@ -322,6 +324,10 @@ var _stats_rows_signature := 0
 var _stats_rows_built_msec := 0
 var _stats_row_cache: Array = []
 var _stats_label_cache: Array[String] = []
+var _reward_stats_title := ""
+var _reward_stats_title_key: Array = []
+var _reward_stats_title_build_count := 0
+var _last_tower_reward_polish_receipt: Dictionary = {}
 var _stats_value_cache: Array[String] = []
 var _stats_color_cache: Array[Color] = []
 var _stats_value_width_cache: Array[float] = []
@@ -2753,28 +2759,14 @@ func draw_tower_reward_pick(
 	var title_pos := _get_vector2(layout.get("title_pos", Vector2(view_size.x * 0.5, 72.0)))
 	var layout_scale := float(layout.get("layout_scale", 1.0))
 	var reward_title_scale := minf(layout_scale, 1.0)
-	title_pos = _fit_tower_reward_title_position(
-		title_pos,
-		str(view_model.get("title", "")),
-		reward_title_scale,
-		rects,
-		selected_index
-	)
 	var top_bar: Dictionary = _get_dict(view_model.get("top_bar_layout", {}))
 	var board_rect: Rect2 = top_bar.get("board_rect", Rect2())
-	if board_rect.has_area():
-		var title_font_size := clampi(int(round(float(TITLE_FONT_SIZE) * reward_title_scale)), 34, 58)
-		var title_size := _get_title_text_size(font, title_font_size, str(view_model.get("title", "")))
-		var half_height := maxf(72.0, title_size.y + 34.0 * reward_title_scale) * 0.5
-		# _draw_title accepts the plaque CENTER; its top edge owns the 12px gap.
-		title_pos.y = maxf(title_pos.y, board_rect.end.y + 12.0 * layout_scale + half_height)
-	_draw_title(
-		canvas,
-		title_pos,
-		animation_time,
-		reward_title_scale,
-		str(view_model.get("title", ""))
-	)
+	var caption := build_tower_reward_caption(view_model, view_size)
+	var caption_rect: Rect2 = caption.title_caption_rect
+	title_pos = caption_rect.get_center()
+	_last_tower_reward_polish_receipt = caption.duplicate()
+	canvas.draw_string(font, caption.baseline, str(view_model.get("title", "")),
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(caption.font_size), Color(0.93, 0.80, 0.50, alpha))
 	var balance_rows := build_tower_reward_balance_rows(
 		view_size,
 		title_pos,
@@ -2791,6 +2783,7 @@ func draw_tower_reward_pick(
 	)
 	for acquisition_row in acquisition_rows:
 		_draw_tower_reward_acquisition_row(canvas, acquisition_row, alpha)
+	_last_tower_reward_polish_receipt["acquisition_rows"] = acquisition_rows
 	MetaPerf.finish("renderer.title_text_particles", reward_part_start)
 	reward_part_start = MetaPerf.begin()
 	_sync_choice_visual_selection(choices, selected_index)
@@ -2943,10 +2936,23 @@ func draw_tower_reward_pick(
 		icon_renderer,
 		board_mouse_pos,
 		choices,
-		rects
+		rects,
+		true
 	)
 	MetaPerf.finish("renderer.absorption_stats", reward_part_start)
 	var continue_rect := _get_rect2(view_model.get("continue_rect", Rect2()))
+	const CONTINUE_FONT_SIZE := 28
+	var continue_baseline := Vector2(continue_rect.position.x,
+		continue_rect.get_center().y + float(CONTINUE_FONT_SIZE) * 0.36)
+	_last_tower_reward_polish_receipt["continue_rect"] = continue_rect
+	_last_tower_reward_polish_receipt["continue_font_size"] = CONTINUE_FONT_SIZE
+	_last_tower_reward_polish_receipt["continue_baseline"] = continue_baseline
+	var status_size := _get_title_text_size(font, 14, str(view_model.get("status_text", "")))
+	_last_tower_reward_polish_receipt["status_text_rect"] = Rect2(
+		Vector2(continue_rect.position.x - 22.0 - status_size.x,
+			continue_rect.get_center().y + 5.0 - font.get_ascent(14)), status_size)
+	_last_tower_reward_polish_receipt["status_counter_text_count"] = int(
+		_last_tower_reward_status_badge_draw_receipt.get("status_counter_text_count", 0))
 	_hwangyeok_unified_button_drawer.draw_chrome(
 		canvas, continue_rect, continue_enabled, true,
 		continue_rect.has_point(board_mouse_pos),
@@ -2955,11 +2961,11 @@ func draw_tower_reward_pick(
 	)
 	canvas.draw_string(
 		font,
-		continue_rect.position + Vector2(0.0, 28.0),
+		continue_baseline,
 		str(view_model.get("continue_text", "")),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		continue_rect.size.x,
-		22,
+		CONTINUE_FONT_SIZE,
 		(
 			Color(0.98, 0.92, 0.76, alpha)
 			if continue_enabled
@@ -5223,6 +5229,38 @@ func _tower_reward_absorption_by_slot(view_model: Dictionary) -> Dictionary:
 	return result
 
 
+func get_tower_reward_polish_receipt() -> Dictionary:
+	return _last_tower_reward_polish_receipt.duplicate(true)
+
+
+func build_tower_reward_caption(view_model: Dictionary, view_size: Vector2) -> Dictionary:
+	var layout := _get_dict(view_model.get("layout", {}))
+	var font := _get_font()
+	var font_size := clampi(int(round(20.0 * minf(float(layout.get("layout_scale", 1.0)), 1.0))), 16, 22)
+	var title := str(view_model.get("title", ""))
+	var text_size := _get_title_text_size(font, font_size, title)
+	var center := _get_vector2(layout.get("title_pos", Vector2(view_size.x * 0.5, 72.0)))
+	var board: Rect2 = _get_dict(view_model.get("top_bar_layout", {})).get("board_rect", Rect2())
+	var first_drawn_y := INF
+	var drawn_rects: Array[Rect2] = []
+	var cards := _get_array(view_model.get("card_rects", []))
+	for index in range(cards.size()):
+		var rect := _get_rect2(cards[index])
+		# Reserve the full selection lift, including the outgoing card during hover transitions.
+		var drawn_size := rect.size * (1.0 + CARD_SELECTION_SCALE)
+		var drawn := Rect2(rect.get_center() - Vector2(0.0, CARD_SELECTION_LIFT) - drawn_size * 0.5, drawn_size)
+		drawn_rects.append(drawn)
+		first_drawn_y = minf(first_drawn_y, drawn.position.y)
+	if board.has_area() and is_finite(first_drawn_y):
+		center.y = (board.end.y + first_drawn_y) * 0.5
+		if first_drawn_y - board.end.y < float(font_size) + 6.0:
+			center.y = board.end.y + 4.0 + text_size.y * 0.5
+	var rect := Rect2(Vector2(view_size.x * 0.5, center.y) - text_size * 0.5, text_size)
+	return {"title_caption_rect": rect, "font_size": font_size,
+		"baseline": rect.position + Vector2(0.0, font.get_ascent(font_size)),
+		"board_rect": board, "drawn_card_rects": drawn_rects}
+
+
 func _fit_tower_reward_title_position(
 	title_pos: Vector2,
 	title_source: String,
@@ -7101,6 +7139,7 @@ func _draw_status_panel(
 	_last_tower_reward_status_badge_draw_receipt = {
 		"used_fallback": used_fallback,
 		"owner_raw_projection": owner_raw_projection,
+		"status_counter_text_count": 0,
 		"badges": [],
 	}
 	var levels: Dictionary = _get_dict(status_model.get("levels", {}))
@@ -7126,22 +7165,27 @@ func _draw_status_panel(
 		counter_rect = _fb24_reward_panel.information_rect(rect)
 	else:
 		RuntimePerkTraditionalChrome.draw_status_counter_board(canvas, counter_rect)
-	var counter_x: float = counter_rect.end.x - 10.0 * status_scale
-	var counter_step: float = counter_rect.size.y / 4.0
-	_draw_text_right(canvas, "선택 대기: %d" % pending, Vector2(counter_x, counter_rect.position.y + counter_step), status_font_size, Color(214.0 / 255.0, 209.0 / 255.0, 185.0 / 255.0))
-	_draw_text_right(canvas, "무공 골드: %d" % gold, Vector2(counter_x, counter_rect.position.y + counter_step * 2.0), status_font_size, Color(229.0 / 255.0, 192.0 / 255.0, 107.0 / 255.0))
-
-	var slot_status: Dictionary = _get_dict(status_model.get("slot_status", {}))
-	if not slot_status.is_empty():
-		var slot_count: int = int(slot_status.get("count", 0))
-		var slot_limit: int = int(slot_status.get("limit", 0))
-		if slot_limit > 0:
-			var slot_color := Color(151.0 / 255.0, 190.0 / 255.0, 170.0 / 255.0, 0.95)
-			if slot_count >= slot_limit:
-				slot_color = Color(205.0 / 255.0, 145.0 / 255.0, 82.0 / 255.0, 0.98)
-			_draw_text_right(canvas, "슬롯 %d/%d" % [slot_count, slot_limit], Vector2(counter_x, counter_rect.position.y + counter_step * 3.0), status_font_size, slot_color)
-			if slot_count >= slot_limit:
-				_draw_text_right(canvas, get_full_slot_hint(), Vector2(counter_x, counter_rect.end.y - 7.0), max(9, status_font_size - 2), Color(218.0 / 255.0, 177.0 / 255.0, 111.0 / 255.0, 0.90))
+	# Keep the bitmap information well empty on rewards. The ordinary choice
+	# overlay retains its counters; full-slot rejection remains on reward cards.
+	if not fb24_panel:
+		var counter_x: float = counter_rect.end.x - 10.0 * status_scale
+		var counter_step: float = counter_rect.size.y / 4.0
+		_draw_text_right(canvas, "선택 대기: %d" % pending, Vector2(counter_x, counter_rect.position.y + counter_step), status_font_size, Color(214.0 / 255.0, 209.0 / 255.0, 185.0 / 255.0))
+		_draw_text_right(canvas, "무공 골드: %d" % gold, Vector2(counter_x, counter_rect.position.y + counter_step * 2.0), status_font_size, Color(229.0 / 255.0, 192.0 / 255.0, 107.0 / 255.0))
+		_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] = 2
+		var slot_status: Dictionary = _get_dict(status_model.get("slot_status", {}))
+		if not slot_status.is_empty():
+			var slot_count: int = int(slot_status.get("count", 0))
+			var slot_limit: int = int(slot_status.get("limit", 0))
+			if slot_limit > 0:
+				var slot_color := Color(151.0 / 255.0, 190.0 / 255.0, 170.0 / 255.0, 0.95)
+				if slot_count >= slot_limit:
+					slot_color = Color(205.0 / 255.0, 145.0 / 255.0, 82.0 / 255.0, 0.98)
+				_draw_text_right(canvas, "슬롯 %d/%d" % [slot_count, slot_limit], Vector2(counter_x, counter_rect.position.y + counter_step * 3.0), status_font_size, slot_color)
+				_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] += 1
+				if slot_count >= slot_limit:
+					_draw_text_right(canvas, get_full_slot_hint(), Vector2(counter_x, counter_rect.end.y - 7.0), max(9, status_font_size - 2), Color(218.0 / 255.0, 177.0 / 255.0, 111.0 / 255.0, 0.90))
+					_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] += 1
 
 	# Owned perks EXCLUDE active-skill unlocks (fold 후처리에서 제외); they
 	# live in the 5-orb skill HUD and do not consume a perk slot. 실경로 fold:
@@ -7854,7 +7898,8 @@ func _draw_stats_band(
 	icon_renderer: Object = null,
 	mouse_pos_override: Variant = null,
 	preview_choices: Array = [],
-	preview_card_rects: Array = []
+	preview_card_rects: Array = [],
+	reward_personal_title: bool = false
 ) -> void:
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
@@ -7877,6 +7922,10 @@ func _draw_stats_band(
 	var hovering: bool = rect.has_point(mouse_pos)
 	var stats_start := MetaPerf.begin()
 	_refresh_stats_rows(owner, registry, snapshot, hovering)
+	if reward_personal_title:
+		_refresh_reward_stats_title(owner, registry)
+		_last_tower_reward_polish_receipt["stats_title"] = _reward_stats_title
+		_last_tower_reward_polish_receipt["stats_title_build_count"] = _reward_stats_title_build_count
 	MetaPerf.finish("stats.rows", stats_start)
 	if _stats_rows.is_empty():
 		return
@@ -7891,7 +7940,7 @@ func _draw_stats_band(
 	CharacterInfoOverlayStatsPresenter.draw_cached_player_stat_rows(
 		canvas,
 		font,
-		"플레이어 능력치",
+		_reward_stats_title if reward_personal_title else "플레이어 능력치",
 		inner,
 		CharacterInfoOverlayState.STAT_ROW_COUNT,
 		_stats_label_cache,
@@ -8046,11 +8095,34 @@ func _draw_stats_row_tooltip(
 
 # 표시 캐시(아이콘/게이지/툴팁 정적 배열)는 캐릭터 정보창과 공유되므로 매 프레임
 # 다시 실어 준다 -- 조립만 시그니처 기반으로 건너뛴다.
+func _refresh_reward_stats_title(owner: Object, registry: Object) -> void:
+	var character_runtime: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "player_character_runtime")
+	if character_runtime == null:
+		character_runtime = _stats_character_runtime
+	var character_type := CharacterInfoOverlayOwnerState.character_type_from_owner(owner, character_runtime)
+	var key: Array = [owner.get_instance_id() if owner != null else 0, character_type, LanguageSettings.get_language()]
+	if key == _reward_stats_title_key:
+		return
+	_reward_stats_title_key = key
+	var personal_name := CharacterInfoOverlayOwnerState.character_display_name_from_owner(owner, character_type)
+	# The baseline owner table still contains old lore names. Its documented
+	# source is the character-select roster; resolve that once without changing TAB.
+	for entry: Dictionary in CharacterSelectData.get_characters():
+		if str(entry.get("runtime_id", entry.get("id", ""))) == character_type:
+			personal_name = str(entry.get("character_name", personal_name))
+			break
+	_reward_stats_title = LanguageSettings.format_character_stats_title(personal_name)
+	_reward_stats_title_build_count += 1
+
+
 func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, include_breakdown: bool = false) -> void:
 	# include_breakdown은 시그니처의 일부다 -- 빼면 hover 진입 프레임이 캐시
 	# 히트로 넘어가 증감 내역이 영원히 비어 있는 채로 굳는다(Lazy Applied-Key
 	# Re-Apply Trap과 같은 형태).
 	var signature: int = hash([
+		owner.get_instance_id() if owner != null else 0,
+		CharacterInfoOverlayOwnerState.owner_value(owner, "selected_character_type", "smasher"),
+		LanguageSettings.get_language(),
 		snapshot.get("runtime_skill_levels", {}),
 		snapshot.get("physique_training", {}),
 		snapshot.get("reward_pick_spent_flags", []),

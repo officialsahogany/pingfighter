@@ -4,8 +4,8 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const TEXT := {
 	"title": {
-		"ko": "승리 보상", "en": "Victory Reward", "zh": "胜利奖励", "ja": "勝利報酬",
-		"es": "Recompensa de victoria", "pt-BR": "Recompensa da vitória", "ru": "Награда за победу",
+		"ko": "전리품 보상", "en": "Spoils", "zh": "战利品奖励", "ja": "戦利品報酬",
+		"es": "Botín de victoria", "pt-BR": "Espólio da vitória", "ru": "Трофеи победы",
 	},
 	"continue": {
 		"ko": "계속하기", "en": "Continue", "zh": "继续", "ja": "続ける",

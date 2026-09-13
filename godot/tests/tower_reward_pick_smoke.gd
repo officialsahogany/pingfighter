@@ -1860,6 +1860,7 @@ func _verify_fullscreen_stats_ledger_hover_and_cache_contract() -> void:
 	var continue_rect := state.get_continue_rect(LIVE_VIEW_SIZE)
 	_expect(
 		continue_rect.position.y >= stats_rect.end.y
+		and continue_rect.size.x >= 300.0 and continue_rect.size.y >= 58.0
 		and Rect2(Vector2.ZERO, LIVE_VIEW_SIZE).encloses(continue_rect),
 		"Continue must derive below the ledger while remaining inside the viewport"
 	)

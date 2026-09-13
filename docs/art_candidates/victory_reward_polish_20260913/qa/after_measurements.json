@@ -1,0 +1,248 @@
+[
+	{
+		"active_tray": [
+			339.640014648438,
+			706.0,
+			79.0,
+			42.0
+		],
+		"active_tray_overlap_area": 0.0,
+		"baseline_active_tray_overlap_area": 0.0,
+		"board_rect": [
+			321.338043212891,
+			6.5,
+			117.323944091797,
+			35.0
+		],
+		"continue_rect": [
+			230.0,
+			513.0,
+			300.0,
+			58.0
+		],
+		"name": "after_760x750_smasher",
+		"stats_budget": 190.0,
+		"stats_capacity": 0,
+		"stats_min": 269.0,
+		"stats_rect": [
+			0.0,
+			0.0,
+			0.0,
+			0.0
+		],
+		"stats_title": "",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			337.5,
+			89.4059982299805,
+			85.0,
+			23.0
+		],
+		"title_font_size": 16
+	},
+	{
+		"active_tray": [
+			339.640014648438,
+			706.0,
+			79.0,
+			42.0
+		],
+		"active_tray_overlap_area": 0.0,
+		"baseline_active_tray_overlap_area": 0.0,
+		"board_rect": [
+			321.338043212891,
+			6.5,
+			117.323944091797,
+			35.0
+		],
+		"continue_rect": [
+			230.0,
+			513.0,
+			300.0,
+			58.0
+		],
+		"name": "after_760x750_viper",
+		"stats_budget": 190.0,
+		"stats_capacity": 0,
+		"stats_min": 269.0,
+		"stats_rect": [
+			0.0,
+			0.0,
+			0.0,
+			0.0
+		],
+		"stats_title": "",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			337.5,
+			89.4059982299805,
+			85.0,
+			23.0
+		],
+		"title_font_size": 16
+	},
+	{
+		"active_tray": [
+			943.760009765625,
+			1174.0,
+			132.0,
+			70.0
+		],
+		"active_tray_overlap_area": 132.0,
+		"baseline_active_tray_overlap_area": 264.0,
+		"board_rect": [
+			911.112670898438,
+			10.5,
+			197.774642944336,
+			59.0
+		],
+		"continue_rect": [
+			860.0,
+			1117.0,
+			300.0,
+			58.0
+		],
+		"name": "after_2020x1246_smasher",
+		"stats_budget": 284.0,
+		"stats_capacity": 10,
+		"stats_min": 269.0,
+		"stats_rect": [
+			553.0,
+			794.0,
+			913.0,
+			284.0
+		],
+		"stats_title": "한미량 능력치",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			957.0,
+			83.8310012817383,
+			106.0,
+			28.0
+		],
+		"title_font_size": 20
+	},
+	{
+		"active_tray": [
+			943.760009765625,
+			1174.0,
+			132.0,
+			70.0
+		],
+		"active_tray_overlap_area": 132.0,
+		"baseline_active_tray_overlap_area": 264.0,
+		"board_rect": [
+			911.112670898438,
+			10.5,
+			197.774642944336,
+			59.0
+		],
+		"continue_rect": [
+			860.0,
+			1117.0,
+			300.0,
+			58.0
+		],
+		"name": "after_2020x1246_viper",
+		"stats_budget": 284.0,
+		"stats_capacity": 10,
+		"stats_min": 269.0,
+		"stats_rect": [
+			553.0,
+			794.0,
+			913.0,
+			284.0
+		],
+		"stats_title": "세린 능력치",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			957.0,
+			83.8310012817383,
+			106.0,
+			28.0
+		],
+		"title_font_size": 20
+	},
+	{
+		"active_tray": [
+			1273.85327148438,
+			1565.0,
+			179.0,
+			95.0
+		],
+		"active_tray_overlap_area": 0.0,
+		"baseline_active_tray_overlap_area": 0.0,
+		"board_rect": [
+			1231.59155273438,
+			14.5,
+			264.81689453125,
+			79.0
+		],
+		"continue_rect": [
+			1214.0,
+			1318.0,
+			300.0,
+			58.0
+		],
+		"name": "after_2728x1663_smasher",
+		"stats_budget": 701.0,
+		"stats_capacity": 10,
+		"stats_min": 269.0,
+		"stats_rect": [
+			907.0,
+			994.0,
+			913.0,
+			285.0
+		],
+		"stats_title": "한미량 능력치",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			1311.0,
+			195.830993652344,
+			106.0,
+			28.0
+		],
+		"title_font_size": 20
+	},
+	{
+		"active_tray": [
+			1273.85327148438,
+			1565.0,
+			179.0,
+			95.0
+		],
+		"active_tray_overlap_area": 0.0,
+		"baseline_active_tray_overlap_area": 0.0,
+		"board_rect": [
+			1231.59155273438,
+			14.5,
+			264.81689453125,
+			79.0
+		],
+		"continue_rect": [
+			1214.0,
+			1318.0,
+			300.0,
+			58.0
+		],
+		"name": "after_2728x1663_viper",
+		"stats_budget": 701.0,
+		"stats_capacity": 10,
+		"stats_min": 269.0,
+		"stats_rect": [
+			907.0,
+			994.0,
+			913.0,
+			285.0
+		],
+		"stats_title": "세린 능력치",
+		"status_counter_text_count": 0,
+		"title_caption_rect": [
+			1311.0,
+			195.830993652344,
+			106.0,
+			28.0
+		],
+		"title_font_size": 20
+	}
+]
