@@ -1,0 +1,3 @@
+# Unified-diff context prefixes a space before the original GDScript tabs.
+# Source whitespace is checked by git apply --check --whitespace=error-all.
+migration.patch whitespace=-space-before-tab

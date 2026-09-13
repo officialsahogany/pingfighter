@@ -1,0 +1,52 @@
+[
+  {
+    "path": "godot/scripts/hud/runtime_perk_overlay_renderer.gd",
+    "before_sha256_lf": "2e3e34fd569a9de1d242a4ea9ee2ee23d971e98b04e120b9df56a87b52022eb7",
+    "after_sha256_lf": "1e73f0710287f2005022a2a4db1128a418d1550ff5ac0f038fc812a05d05e483"
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_reward_screen_renderer.gd",
+    "before_sha256_lf": "fc3ec5549d42c5e4bf9d6f94feee2597ffe138a2323f466161f1a343d2ac8d72",
+    "after_sha256_lf": "21b6762cfe04c70570686a6f132128ccee2f6a7154100fca0b9e75a7febb3922"
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_status_panel_renderer.gd",
+    "before_sha256_lf": "eed16068e911d7699c328545e433db6762ff4ee689e8a52a65f5d948d64655ba",
+    "after_sha256_lf": "ca3386911c2aac1ccb8ea615088af9ccab1d191247d6a2e30523c0e0733df02a"
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_stats_panel_renderer.gd",
+    "before_sha256_lf": "108719d3bb5fa2a75e10386c948bfb00ddfc1b156c5a18191ba00b0676c06b79",
+    "after_sha256_lf": "22189056f8d9bf719c35c8b393b69ebdaf017537d14e2b1c5371946eb9ace1e0"
+  },
+  {
+    "path": "docs/godot_port_architecture.md",
+    "before_sha256_lf": "a8c2aafd90f605e716679430973b7b5f2d7acbc344eb8d6ce0fba0d8d76768d3",
+    "after_sha256_lf": "4056f1678595b4193e90478321c30bdebe7511fd52c6b37190c3deca8e8fc7fe"
+  },
+  {
+    "path": "docs/godot_module_ownership_ledger.md",
+    "before_sha256_lf": "74ef3b5b183fca3508ddaaaf32e8c140454cfd6ce2eddeaa8f85d35464838ec1",
+    "after_sha256_lf": "d55ec42b4b6e22493d26b55c4f91f599760a3baa199f5798f95ea3bc6bf82a4f"
+  },
+  {
+    "path": "godot/tools/victory_reward_polish_visual_qa.gd",
+    "before_sha256_lf": null,
+    "after_sha256_lf": "7a9d3036aecda3fc6bda9d83403defa97e64b36a1609fee73b92e548e55988c0"
+  },
+  {
+    "path": "godot/tools/victory_reward_polish_visual_qa.gd.uid",
+    "before_sha256_lf": null,
+    "after_sha256_lf": "c7fb52892d9b4b7424ad68ffc7a11766c4b78e7e1646613c03ec14314ff09be8"
+  },
+  {
+    "path": "godot/tests/victory_reward_polish_smoke.gd",
+    "before_sha256_lf": null,
+    "after_sha256_lf": "67d000ab99d02e00f4d00c4463c0482fc17a86b354af6fe30b8af053bb7395c0"
+  },
+  {
+    "path": "godot/tests/victory_reward_polish_smoke.gd.uid",
+    "before_sha256_lf": null,
+    "after_sha256_lf": "7299118d29cb706b84e44b2ab73a80d931eec3c5b6eaa4186dcf4b157b55ab12"
+  }
+]

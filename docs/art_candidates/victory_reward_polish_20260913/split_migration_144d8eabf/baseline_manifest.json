@@ -1,0 +1,122 @@
+[
+  {
+    "path": "godot/scripts/hud/runtime_perk_overlay_renderer.gd",
+    "main_sha256": "2e3e34fd569a9de1d242a4ea9ee2ee23d971e98b04e120b9df56a87b52022eb7",
+    "bytes": 113958
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_description_emphasis.gd",
+    "main_sha256": "3934208fc07cdf591254d65954742534cc2d6e0789bf5c6cb72c123a17fb2d73",
+    "bytes": 3405
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_tooltip_copy.gd",
+    "main_sha256": "72537586372723e9aa4457727bc341baa8ced05a44cb9a730c39a91fa06ee5a4",
+    "bytes": 1584
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_stats_panel_renderer.gd",
+    "main_sha256": "108719d3bb5fa2a75e10386c948bfb00ddfc1b156c5a18191ba00b0676c06b79",
+    "bytes": 19077
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_overlay_text_renderer.gd",
+    "main_sha256": "4543d6e37f7c85aed9bd2436dad7e9a5cf96b51c61cad5ae8365e9ebcaffca17",
+    "bytes": 12286
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_choice_labels.gd",
+    "main_sha256": "4112df96b88c1289375f4087dd11523f05d33eee06801090b4f499dc2ad4b0f7",
+    "bytes": 6073
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_card_description_renderer.gd",
+    "main_sha256": "540621352c1d5fa078024e59ff5390819a1ee91a435521722245aa437ae096b0",
+    "bytes": 21555
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_presentation_clock.gd",
+    "main_sha256": "e8a20dc570d472c800afc21017707fe867476bf506aa73c6858c0001666d29ba",
+    "bytes": 620
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_choice_card_renderer.gd",
+    "main_sha256": "4c117011f4620628307857177c08a054707b9718811c975d7f8a27f6794770b8",
+    "bytes": 38346
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_tower_card_icon_renderer.gd",
+    "main_sha256": "8b7f38aafdded25251f82ed209454c4d9fffacc368ce646aa7b976eafcde1aee",
+    "bytes": 6061
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_tower_shop_card_renderer.gd",
+    "main_sha256": "0bfcea04ee8999dee4d08269464033ea18916b6db976968d6e8b966a721c967d",
+    "bytes": 9641
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_tower_node_card_renderer.gd",
+    "main_sha256": "b8477673be072800ef1a8a03696004e0e99a919852fe4c58b844c7d8e6dd2434",
+    "bytes": 44415
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_status_panel_renderer.gd",
+    "main_sha256": "eed16068e911d7699c328545e433db6762ff4ee689e8a52a65f5d948d64655ba",
+    "bytes": 46483
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_button_renderer.gd",
+    "main_sha256": "9df5fe70bd99964495e59db2101586af40e21453227e6bf00314ca53056f1320",
+    "bytes": 10827
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_selection_effect_renderer.gd",
+    "main_sha256": "2b056e23f9922fc4ad770f1c6897426fd0f7ad9ef421a790e7714c97d42ac3f0",
+    "bytes": 19966
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_reward_upgrade_renderer.gd",
+    "main_sha256": "df6d3d2dfa1a51c52d5b7d8f6d21756836f6cd1623a104db77cc76ab1d6ec21d",
+    "bytes": 47807
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_reward_swap_renderer.gd",
+    "main_sha256": "dd0dc0ec5d1a2dab8280cae5d6afc4a2b0ee3c3d2c6094c912ddebba21739fd4",
+    "bytes": 11164
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_unlock_presentation_renderer.gd",
+    "main_sha256": "ca9e98feac845cfb3fb426f31c594ce4d03b355e8f85730c4105a2b74086a3fd",
+    "bytes": 11070
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_title_renderer.gd",
+    "main_sha256": "6b0f5fe0a0536d8ffd9c5ae97da7ca917847c042a2bc582cb45d66508c7a7075",
+    "bytes": 6181
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_card_tooltip_dispatcher.gd",
+    "main_sha256": "7e01d7371e66b2b883dfa59f73b4e0c7d2491976b67849e403b8b06b8bd28289",
+    "bytes": 1748
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_reward_screen_renderer.gd",
+    "main_sha256": "fc3ec5549d42c5e4bf9d6f94feee2597ffe138a2323f466161f1a343d2ac8d72",
+    "bytes": 23351
+  },
+  {
+    "path": "godot/scripts/hud/runtime_perk_start_screen_renderer.gd",
+    "main_sha256": "1285bebf1f461959f38ecca3293179b11a41d9112a456de269842914c6bf6301",
+    "bytes": 6991
+  },
+  {
+    "path": "docs/godot_port_architecture.md",
+    "main_sha256": "a8c2aafd90f605e716679430973b7b5f2d7acbc344eb8d6ce0fba0d8d76768d3",
+    "bytes": 405853
+  },
+  {
+    "path": "docs/godot_module_ownership_ledger.md",
+    "main_sha256": "74ef3b5b183fca3508ddaaaf32e8c140454cfd6ce2eddeaa8f85d35464838ec1",
+    "bytes": 895966
+  }
+]

@@ -1,0 +1,76 @@
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_hover_v1.png-69ba92f7d25ea732f01dd5f8af7b7daa.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_idle_v1.png-8bbaf11f94a113c914c03045b32d38c1.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_primary_pressed_v1.png-be485fa03a375dcf08fe535cf809e3dc.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_hover_v1.png-d6c9a30ee3c73e4b1a21a5dad5cd9761.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_idle_v1.png-1abf2e563ce42610305889e7c56ab0b6.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe6305abd456f9352daaa4.ctex.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_hover_v1.png.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_pressed_v1.png.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_hover_v1.png.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_idle_v1.png.
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_pressed_v1.png.
+ERROR: Failed loading resource: res://scenes/main_menu.tscn.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_hover_v1.png-69ba92f7d25ea732f01dd5f8af7b7daa.ctex.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_idle_v1.png-8bbaf11f94a113c914c03045b32d38c1.ctex.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_primary_pressed_v1.png-be485fa03a375dcf08fe535cf809e3dc.ctex.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_hover_v1.png-d6c9a30ee3c73e4b1a21a5dad5cd9761.ctex.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_idle_v1.png-1abf2e563ce42610305889e7c56ab0b6.ctex.
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe6305abd456f9352daaa4.ctex.
+ERROR: res://scenes/main_menu.tscn:29 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+
+p:42)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_unified_button_secondary_pressed_v1.png-ffdec1cbfbbe6305abd456f9352daaa4.ctex.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: Failed loading resource: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_secondary_pressed_v1.png.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: res://scenes/main_menu.tscn:29 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:40)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: res://scenes/main_menu.tscn:29 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_primary_idle_v1.png.
+   at: _printerr (scene/resources/resource_format_text.cpp:40)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+ERROR: Failed loading resource: res://scenes/main_menu.tscn.
+   at: _load (core/io/resource_loader.cpp:343)
+   GDScript backtrace (most recent call first):
+       [0] _go_to_character_select (res://scripts/core/boot_flow_scene.gd:298)
+       [1] _finish_menu_cover_after_draw (res://scripts/core/boot_flow_scene.gd:332)
+APPLICATION_QUIT_TIMING {"elapsed_usec":666,"pid":49592,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789302691051000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1711,"pid":49592,"span_usec":653,"stage":"audio_stop_done","wall_unix_usec":1789302691052000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":4517,"pid":49592,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789302691056000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":7034,"pid":49592,"span_usec":2519,"stage":"save_begin_done","wall_unix_usec":1789302691057000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":7111,"pid":49592,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1789302691058000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":10243,"pid":49592,"span_usec":3133,"stage":"scene_teardown_done","wall_unix_usec":1789302691061000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":10291,"pid":49592,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789302691061000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":337706,"pid":49592,"span_usec":327416,"stage":"clear_caches_done","wall_unix_usec":1789302691388000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":337782,"pid":49592,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789302691388000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":641213,"pid":49592,"span_usec":304151,"stage":"audio_drain_done","wall_unix_usec":1789302691692000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":641315,"pid":49592,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789302691692000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":641364,"pid":49592,"span_usec":50,"stage":"save_drain_done","wall_unix_usec":1789302691692000}
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+APPLICATION_QUIT_TIMING {"elapsed_usec":674964,"pid":49592,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789302691726000}
+powershell : Godot headless load check emitted an error despite exit code 0
+At line:2 char:1
++ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_headles ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Godot headless ...ite exit code 0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+At C:\codex_gate_trees\victory_reward_polish_20260913\godot\tools\run_headless_load_check.ps1:70 char:5
++     throw "Godot headless load check emitted an error despite exit co ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot headless ...ite exit code 0:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot headless load check emitted an error despite exit code 0

@@ -1,0 +1,44 @@
+[
+  {
+    "source": "godot\\.godot\\victory_split_migration\\smoke_initial.log",
+    "sha256": "7dd53e8cdfb91fb7b3375e5b66460a1fb4e74f9f0626bf8780842771d72d2b1a",
+    "bytes": 11300,
+    "export": "logs/smoke_initial.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  },
+  {
+    "source": "godot\\.godot\\victory_split_migration\\smoke_final.log",
+    "sha256": "efea1ac4944701bfa6c92166f1a1ddf97088a82f1a64690a5bc8443484f0c725",
+    "bytes": 11300,
+    "export": "logs/smoke_final.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  },
+  {
+    "source": "godot\\.godot\\victory_split_migration\\counterproof_status.log",
+    "sha256": "9326897fb4e55812110a29b1a2b142f3cee5e873751d0cb23b7aba64ae947d13",
+    "bytes": 24702,
+    "export": "logs/counterproof_status.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  },
+  {
+    "source": "godot\\.godot\\victory_split_migration\\warnings.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "export": "logs/warnings.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  },
+  {
+    "source": "godot\\.godot\\victory_split_migration\\vulkan.log",
+    "sha256": "72aca6cd88408faa041cf06cbcadfc5881f8755dba4b673f366691a080e1405c",
+    "bytes": 12654,
+    "export": "logs/vulkan.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  },
+  {
+    "source": "godot\\.godot\\victory_split_migration\\headless_load.log",
+    "sha256": "58319746ca03242227d3d5eae5bbfeb131af7c5fc4c8edabf1193c5c5a8a800e",
+    "bytes": 15684820,
+    "export": "logs/headless_load.txt",
+    "export_note": "UTF-8/LF whitespace normalized; headless_load includes unique errors and tail only"
+  }
+]

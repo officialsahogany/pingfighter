@@ -1,0 +1,691 @@
+diff --git a/godot/scripts/hud/runtime_perk_overlay_renderer.gd b/godot/scripts/hud/runtime_perk_overlay_renderer.gd
+--- a/godot/scripts/hud/runtime_perk_overlay_renderer.gd
++++ b/godot/scripts/hud/runtime_perk_overlay_renderer.gd
+@@ -609,6 +609,14 @@
+ 		return _tower_node_cards._tower_node_feedback_dynamic_layer_draw_count
+ 	set(value):
+ 		_tower_node_cards._tower_node_feedback_dynamic_layer_draw_count = value
++var _reward_stats_title: String:
++	get:
++		return _stats_panel_renderer._reward_stats_title
++
++var _reward_stats_title_build_count: int:
++	get:
++		return _stats_panel_renderer._reward_stats_title_build_count
++
+ var _stats_label_cache: Array[String]:
+ 	get:
+ 		return _stats_panel_renderer._stats_label_cache
+@@ -1373,6 +1381,14 @@
+ 	)
+
+
++func get_tower_reward_polish_receipt() -> Dictionary:
++	return _reward_screen.get_tower_reward_polish_receipt()
++
++
++func build_tower_reward_caption(view_model: Dictionary, view_size: Vector2) -> Dictionary:
++	return _reward_screen.build_tower_reward_caption(view_model, view_size)
++
++
+ func draw_tower_reward_top_bar_absorptions(
+ 	canvas: CanvasItem,
+ 	view_model: Dictionary,
+@@ -2573,7 +2589,8 @@
+ 	icon_renderer: Object = null,
+ 	mouse_pos_override: Variant = null,
+ 	preview_choices: Array = [],
+-	preview_card_rects: Array = []
++	preview_card_rects: Array = [],
++	reward_personal_title: bool = false
+ ) -> void:
+ 	_stats_panel_renderer._draw_stats_band(
+ 		canvas,
+@@ -2586,7 +2603,8 @@
+ 		preview_choices,
+ 		preview_card_rects,
+ 		_get_font(),
+-		_get_draw_msec()
++		_get_draw_msec(),
++		reward_personal_title
+ 	)
+
+
+@@ -2656,6 +2674,10 @@
+
+ # 표시 캐시(아이콘/게이지/툴팁 정적 배열)는 캐릭터 정보창과 공유되므로 매 프레임
+ # 다시 실어 준다 -- 조립만 시그니처 기반으로 건너뛴다.
++func _refresh_reward_stats_title(owner: Object, registry: Object) -> void:
++	_stats_panel_renderer._refresh_reward_stats_title(owner, registry)
++
++
+ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, include_breakdown: bool = false) -> void:
+ 	_stats_panel_renderer._refresh_stats_rows(owner, registry, snapshot, include_breakdown, _get_draw_msec())
+
+diff --git a/godot/scripts/hud/runtime_perk_reward_screen_renderer.gd b/godot/scripts/hud/runtime_perk_reward_screen_renderer.gd
+--- a/godot/scripts/hud/runtime_perk_reward_screen_renderer.gd
++++ b/godot/scripts/hud/runtime_perk_reward_screen_renderer.gd
+@@ -86,6 +86,8 @@
+ const TOWER_REWARD_ACQUISITION_ROW_HEIGHT_FONT_RATIO := 1.28
+
+ var _last_tower_reward_absorption_draw_receipt: Dictionary = {}
++
++var _last_tower_reward_polish_receipt: Dictionary = {}
+
+
+ func _init(text: OverlayTextRenderer, clock: PresentationClock, cards: ChoiceCards, descriptions: CardDescriptions, buttons: OverlayButtons, effects: SelectionEffects, titles: TitlePresentation, tooltips: CardTooltipDispatch, upgrades: RewardUpgrades, swap: RewardSwap, status_panel: StatusPanel, stats_panel_renderer: StatsPanelRenderer) -> void:
+@@ -191,28 +193,14 @@
+ 	var title_pos := _get_vector2(layout.get("title_pos", Vector2(view_size.x * 0.5, 72.0)))
+ 	var layout_scale := float(layout.get("layout_scale", 1.0))
+ 	var reward_title_scale := minf(layout_scale, 1.0)
+-	title_pos = _titles._fit_tower_reward_title_position(
+-		title_pos,
+-		str(view_model.get("title", "")),
+-		reward_title_scale,
+-		rects,
+-		selected_index
+-	)
+ 	var top_bar: Dictionary = _get_dict(view_model.get("top_bar_layout", {}))
+ 	var board_rect: Rect2 = top_bar.get("board_rect", Rect2())
+-	if board_rect.has_area():
+-		var title_font_size := clampi(int(round(float(TitlePresentation.TITLE_FONT_SIZE) * reward_title_scale)), 34, 58)
+-		var title_size := _titles._get_title_text_size(font, title_font_size, str(view_model.get("title", "")))
+-		var half_height := maxf(72.0, title_size.y + 34.0 * reward_title_scale) * 0.5
+-		# The title position is the plaque center; its top edge keeps the 12px gap.
+-		title_pos.y = maxf(title_pos.y, board_rect.end.y + 12.0 * layout_scale + half_height)
+-	_titles._draw_title(
+-		canvas,
+-		title_pos,
+-		animation_time,
+-		reward_title_scale,
+-		str(view_model.get("title", ""))
+-	)
++	var caption := build_tower_reward_caption(view_model, view_size)
++	var caption_rect: Rect2 = caption.title_caption_rect
++	title_pos = caption_rect.get_center()
++	_last_tower_reward_polish_receipt = caption.duplicate()
++	canvas.draw_string(font, caption.baseline, str(view_model.get("title", "")),
++		HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(caption.font_size), Color(0.93, 0.80, 0.50, alpha))
+ 	var balance_rows := build_tower_reward_balance_rows(
+ 		view_size,
+ 		title_pos,
+@@ -229,6 +217,7 @@
+ 	)
+ 	for acquisition_row in acquisition_rows:
+ 		_draw_tower_reward_acquisition_row(canvas, acquisition_row, alpha)
++	_last_tower_reward_polish_receipt["acquisition_rows"] = acquisition_rows
+ 	MetaPerf.finish("renderer.title_text_particles", reward_part_start)
+ 	reward_part_start = MetaPerf.begin()
+ 	_cards._sync_choice_visual_selection(choices, selected_index)
+@@ -381,10 +370,24 @@
+ 		icon_renderer,
+ 		board_mouse_pos,
+ 		choices,
+-		rects
+-	)
++		rects,
++		true
++	)
++	_last_tower_reward_polish_receipt.merge(_stats_panel_renderer.get_reward_stats_title_receipt())
+ 	MetaPerf.finish("renderer.absorption_stats", reward_part_start)
+ 	var continue_rect := _get_rect2(view_model.get("continue_rect", Rect2()))
++	const CONTINUE_FONT_SIZE := 28
++	var continue_baseline := Vector2(continue_rect.position.x,
++		continue_rect.get_center().y + float(CONTINUE_FONT_SIZE) * 0.36)
++	_last_tower_reward_polish_receipt["continue_rect"] = continue_rect
++	_last_tower_reward_polish_receipt["continue_font_size"] = CONTINUE_FONT_SIZE
++	_last_tower_reward_polish_receipt["continue_baseline"] = continue_baseline
++	var status_size := _titles._get_title_text_size(font, 14, str(view_model.get("status_text", "")))
++	_last_tower_reward_polish_receipt["status_text_rect"] = Rect2(
++		Vector2(continue_rect.position.x - 22.0 - status_size.x,
++			continue_rect.get_center().y + 5.0 - font.get_ascent(14)), status_size)
++	_last_tower_reward_polish_receipt["status_counter_text_count"] = int(
++		_status_panel._last_tower_reward_status_badge_draw_receipt.get("status_counter_text_count", 0))
+ 	_buttons._hwangyeok_unified_button_drawer.draw_chrome(
+ 		canvas, continue_rect, continue_enabled, true,
+ 		continue_rect.has_point(board_mouse_pos),
+@@ -393,11 +396,11 @@
+ 	)
+ 	canvas.draw_string(
+ 		font,
+-		continue_rect.position + Vector2(0.0, 28.0),
++		continue_baseline,
+ 		str(view_model.get("continue_text", "")),
+ 		HORIZONTAL_ALIGNMENT_CENTER,
+ 		continue_rect.size.x,
+-		22,
++		CONTINUE_FONT_SIZE,
+ 		(
+ 			Color(0.98, 0.92, 0.76, alpha)
+ 			if continue_enabled
+@@ -424,6 +427,38 @@
+ 		)
+ 	else:
+ 		_upgrades.reset_tower_reward_upgrade_success_fx()
++
++
++func get_tower_reward_polish_receipt() -> Dictionary:
++	return _last_tower_reward_polish_receipt.duplicate(true)
++
++
++func build_tower_reward_caption(view_model: Dictionary, view_size: Vector2) -> Dictionary:
++	var layout := _get_dict(view_model.get("layout", {}))
++	var font := _text._get_font()
++	var font_size := clampi(int(round(20.0 * minf(float(layout.get("layout_scale", 1.0)), 1.0))), 16, 22)
++	var title := str(view_model.get("title", ""))
++	var text_size := _titles._get_title_text_size(font, font_size, title)
++	var center := _get_vector2(layout.get("title_pos", Vector2(view_size.x * 0.5, 72.0)))
++	var board: Rect2 = _get_dict(view_model.get("top_bar_layout", {})).get("board_rect", Rect2())
++	var first_drawn_y := INF
++	var drawn_rects: Array[Rect2] = []
++	var cards := _get_array(view_model.get("card_rects", []))
++	for index in range(cards.size()):
++		var rect := _get_rect2(cards[index])
++		# Reserve the full selection lift, including the outgoing card during hover transitions.
++		var drawn_size := rect.size * (1.0 + ChoiceCards.CARD_SELECTION_SCALE)
++		var drawn := Rect2(rect.get_center() - Vector2(0.0, ChoiceCards.CARD_SELECTION_LIFT) - drawn_size * 0.5, drawn_size)
++		drawn_rects.append(drawn)
++		first_drawn_y = minf(first_drawn_y, drawn.position.y)
++	if board.has_area() and is_finite(first_drawn_y):
++		center.y = (board.end.y + first_drawn_y) * 0.5
++		if first_drawn_y - board.end.y < float(font_size) + 6.0:
++			center.y = board.end.y + 4.0 + text_size.y * 0.5
++	var rect := Rect2(Vector2(view_size.x * 0.5, center.y) - text_size * 0.5, text_size)
++	return {"title_caption_rect": rect, "font_size": font_size,
++		"baseline": rect.position + Vector2(0.0, font.get_ascent(font_size)),
++		"board_rect": board, "drawn_card_rects": drawn_rects}
+
+
+ func draw_tower_reward_top_bar_absorptions(
+@@ -759,7 +794,8 @@
+ 	icon_renderer: Object = null,
+ 	mouse_pos_override: Variant = null,
+ 	preview_choices: Array = [],
+-	preview_card_rects: Array = []
++	preview_card_rects: Array = [],
++	reward_personal_title: bool = false
+ ) -> void:
+ 	_stats_panel_renderer._draw_stats_band(
+ 		canvas,
+@@ -772,5 +808,6 @@
+ 		preview_choices,
+ 		preview_card_rects,
+ 		_text._get_font(),
+-		_clock._get_draw_msec()
+-	)
++		_clock._get_draw_msec(),
++		reward_personal_title
++	)
+diff --git a/godot/scripts/hud/runtime_perk_status_panel_renderer.gd b/godot/scripts/hud/runtime_perk_status_panel_renderer.gd
+--- a/godot/scripts/hud/runtime_perk_status_panel_renderer.gd
++++ b/godot/scripts/hud/runtime_perk_status_panel_renderer.gd
+@@ -335,6 +335,7 @@
+ 	_last_tower_reward_status_badge_draw_receipt = {
+ 		"used_fallback": used_fallback,
+ 		"owner_raw_projection": owner_raw_projection,
++		"status_counter_text_count": 0,
+ 		"badges": [],
+ 	}
+ 	var levels: Dictionary = _get_dict(status_model.get("levels", {}))
+@@ -360,22 +361,27 @@
+ 		counter_rect = _fb24_reward_panel.information_rect(rect)
+ 	else:
+ 		RuntimePerkTraditionalChrome.draw_status_counter_board(canvas, counter_rect)
+-	var counter_x: float = counter_rect.end.x - 10.0 * status_scale
+-	var counter_step: float = counter_rect.size.y / 4.0
+-	_text._draw_text_right(canvas, "선택 대기: %d" % pending, Vector2(counter_x, counter_rect.position.y + counter_step), status_font_size, Color(214.0 / 255.0, 209.0 / 255.0, 185.0 / 255.0))
+-	_text._draw_text_right(canvas, "무공 골드: %d" % gold, Vector2(counter_x, counter_rect.position.y + counter_step * 2.0), status_font_size, Color(229.0 / 255.0, 192.0 / 255.0, 107.0 / 255.0))
+-
+-	var slot_status: Dictionary = _get_dict(status_model.get("slot_status", {}))
+-	if not slot_status.is_empty():
+-		var slot_count: int = int(slot_status.get("count", 0))
+-		var slot_limit: int = int(slot_status.get("limit", 0))
+-		if slot_limit > 0:
+-			var slot_color := Color(151.0 / 255.0, 190.0 / 255.0, 170.0 / 255.0, 0.95)
+-			if slot_count >= slot_limit:
+-				slot_color = Color(205.0 / 255.0, 145.0 / 255.0, 82.0 / 255.0, 0.98)
+-			_text._draw_text_right(canvas, "슬롯 %d/%d" % [slot_count, slot_limit], Vector2(counter_x, counter_rect.position.y + counter_step * 3.0), status_font_size, slot_color)
+-			if slot_count >= slot_limit:
+-				_text._draw_text_right(canvas, get_full_slot_hint(), Vector2(counter_x, counter_rect.end.y - 7.0), max(9, status_font_size - 2), Color(218.0 / 255.0, 177.0 / 255.0, 111.0 / 255.0, 0.90))
++	# Keep the bitmap information well empty on rewards. The ordinary choice
++	# overlay retains its counters; full-slot rejection remains on reward cards.
++	if not fb24_panel:
++		var counter_x: float = counter_rect.end.x - 10.0 * status_scale
++		var counter_step: float = counter_rect.size.y / 4.0
++		_text._draw_text_right(canvas, "선택 대기: %d" % pending, Vector2(counter_x, counter_rect.position.y + counter_step), status_font_size, Color(214.0 / 255.0, 209.0 / 255.0, 185.0 / 255.0))
++		_text._draw_text_right(canvas, "무공 골드: %d" % gold, Vector2(counter_x, counter_rect.position.y + counter_step * 2.0), status_font_size, Color(229.0 / 255.0, 192.0 / 255.0, 107.0 / 255.0))
++		_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] = 2
++		var slot_status: Dictionary = _get_dict(status_model.get("slot_status", {}))
++		if not slot_status.is_empty():
++			var slot_count: int = int(slot_status.get("count", 0))
++			var slot_limit: int = int(slot_status.get("limit", 0))
++			if slot_limit > 0:
++				var slot_color := Color(151.0 / 255.0, 190.0 / 255.0, 170.0 / 255.0, 0.95)
++				if slot_count >= slot_limit:
++					slot_color = Color(205.0 / 255.0, 145.0 / 255.0, 82.0 / 255.0, 0.98)
++				_text._draw_text_right(canvas, "슬롯 %d/%d" % [slot_count, slot_limit], Vector2(counter_x, counter_rect.position.y + counter_step * 3.0), status_font_size, slot_color)
++				_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] += 1
++				if slot_count >= slot_limit:
++					_text._draw_text_right(canvas, get_full_slot_hint(), Vector2(counter_x, counter_rect.end.y - 7.0), max(9, status_font_size - 2), Color(218.0 / 255.0, 177.0 / 255.0, 111.0 / 255.0, 0.90))
++					_last_tower_reward_status_badge_draw_receipt["status_counter_text_count"] += 1
+
+ 	# Owned perks EXCLUDE active-skill unlocks (fold 후처리에서 제외); they
+ 	# live in the 5-orb skill HUD and do not consume a perk slot. 실경로 fold:
+diff --git a/godot/scripts/hud/runtime_perk_stats_panel_renderer.gd b/godot/scripts/hud/runtime_perk_stats_panel_renderer.gd
+--- a/godot/scripts/hud/runtime_perk_stats_panel_renderer.gd
++++ b/godot/scripts/hud/runtime_perk_stats_panel_renderer.gd
+@@ -2,6 +2,10 @@
+
+ # Owns the perk-choice and Tower-training stat rows, hover buffers and
+ # preview caches. Callers supply their cached font and sampled frame time.
++
++const CharacterInfoOverlayOwnerState := preload("res://scripts/hud/character_info_overlay_owner_state.gd")
++const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
++const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+
+ const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+
+@@ -57,6 +61,11 @@
+ var _stats_row_cache: Array = []
+
+ var _stats_label_cache: Array[String] = []
++
++var _reward_stats_title := ""
++var _reward_stats_title_key: Array = []
++var _reward_stats_title_build_count := 0
++var _last_reward_stats_title_receipt: Dictionary = {}
+
+ var _stats_value_cache: Array[String] = []
+
+@@ -319,8 +328,10 @@
+ 	preview_choices: Array = [],
+ 	preview_card_rects: Array = [],
+ 	font: Font = null,
+-	draw_msec: int = 0
++	draw_msec: int = 0,
++	reward_personal_title: bool = false
+ ) -> void:
++	_last_reward_stats_title_receipt = {}
+ 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+ 		return
+ 	if runtime_state == null or not runtime_state.has_method("get_stats_context_registry"):
+@@ -341,6 +352,12 @@
+ 	var hovering: bool = rect.has_point(mouse_pos)
+ 	var stats_start := MetaPerf.begin()
+ 	_refresh_stats_rows(owner, registry, snapshot, hovering, draw_msec)
++	if reward_personal_title:
++		_refresh_reward_stats_title(owner, registry)
++		_last_reward_stats_title_receipt = {
++			"stats_title": _reward_stats_title,
++			"stats_title_build_count": _reward_stats_title_build_count,
++		}
+ 	MetaPerf.finish("stats.rows", stats_start)
+ 	if _stats_rows.is_empty():
+ 		return
+@@ -355,7 +372,7 @@
+ 	CharacterInfoOverlayStatsPresenter.draw_cached_player_stat_rows(
+ 		canvas,
+ 		font,
+-		"플레이어 능력치",
++		_reward_stats_title if reward_personal_title else "플레이어 능력치",
+ 		inner,
+ 		CharacterInfoOverlayState.STAT_ROW_COUNT,
+ 		_stats_label_cache,
+@@ -495,11 +512,38 @@
+ 	info_overlay._draw_tooltip(canvas, _stats_hover_data, mouse_pos, view_size, font, icon_renderer)
+
+
++func get_reward_stats_title_receipt() -> Dictionary:
++	return _last_reward_stats_title_receipt.duplicate()
++
++
++func _refresh_reward_stats_title(owner: Object, registry: Object) -> void:
++	var character_runtime: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "player_character_runtime")
++	if character_runtime == null:
++		character_runtime = _stats_character_runtime
++	var character_type := CharacterInfoOverlayOwnerState.character_type_from_owner(owner, character_runtime)
++	var key: Array = [owner.get_instance_id() if owner != null else 0, character_type, LanguageSettings.get_language()]
++	if key == _reward_stats_title_key:
++		return
++	_reward_stats_title_key = key
++	var personal_name := CharacterInfoOverlayOwnerState.character_display_name_from_owner(owner, character_type)
++	# The baseline owner table still contains old lore names. Its documented
++	# source is the character-select roster; resolve that once without changing TAB.
++	for entry: Dictionary in CharacterSelectData.get_characters():
++		if str(entry.get("runtime_id", entry.get("id", ""))) == character_type:
++			personal_name = str(entry.get("character_name", personal_name))
++			break
++	_reward_stats_title = LanguageSettings.format_character_stats_title(personal_name)
++	_reward_stats_title_build_count += 1
++
++
+ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, include_breakdown: bool = false, now_msec: int = 0) -> void:
+ 	# include_breakdown은 시그니처의 일부다 -- 빼면 hover 진입 프레임이 캐시
+ 	# 히트로 넘어가 증감 내역이 영원히 비어 있는 채로 굳는다(Lazy Applied-Key
+ 	# Re-Apply Trap과 같은 형태).
+ 	var signature: int = hash([
++		owner.get_instance_id() if owner != null else 0,
++		CharacterInfoOverlayOwnerState.owner_value(owner, "selected_character_type", "smasher"),
++		LanguageSettings.get_language(),
+ 		snapshot.get("runtime_skill_levels", {}),
+ 		snapshot.get("physique_training", {}),
+ 		snapshot.get("reward_pick_spent_flags", []),
+diff --git a/docs/godot_port_architecture.md b/docs/godot_port_architecture.md
+--- a/docs/godot_port_architecture.md
++++ b/docs/godot_port_architecture.md
+@@ -154,6 +154,12 @@
+ text, labels, card painting and sampled time. The caller passes the absorption
+ draw receipt explicitly so blanked destinations still update the same receipt.
+ The status owner also retains the existing prepared FB24 ledger panel instance.
++Victory reward polish from `144d8eabf` follows these owners: the reward-screen
++module owns the small caption, Continue text and composed polish receipt;
++the status module suppresses only FB24 counter text and counts actual submissions;
++the stats module owns the reward-only personal-title cache keyed by owner,
++character and locale. The facade forwards the existing receipt/title APIs.
++Shared stat font/time forwarding and legacy counter/title behavior are preserved.
+ `runtime_perk_button_renderer.gd` owns button text fitting and the shared chrome
+ drawer. `runtime_perk_selection_effect_renderer.gd` paints existing card-flight,
+ particle and absorption snapshots; runtime state retains their lifecycle.
+diff --git a/docs/godot_module_ownership_ledger.md b/docs/godot_module_ownership_ledger.md
+--- a/docs/godot_module_ownership_ledger.md
++++ b/docs/godot_module_ownership_ledger.md
+@@ -152,11 +152,15 @@
+   caches, measured value/hover buffers, Tower training-stat preparation and
+   hovered training-preview caches. Uses the canonical character-info presenter;
+   receives the overlay's cached font and sampled time. No facade back-reference.
++  Owns the reward personal-title cache and its draw receipt; ordinary choice/TAB
++  titles are unaffected by the reward-only flag.
+ - `scripts/hud/runtime_perk_status_panel_renderer.gd`: owns ledger/slot layout,
+   acquired-perk assembly, hover projection/cache, slot highlight state, badges
+   and owned-perk/fusion tooltips. Shares prepared text, labels, card painting and
+   sampled time. Absorption receipts are supplied per draw; the FB24 ledger panel
+   and status/tooltip draw receipts are owned here, with facade compatibility access.
++  Suppresses the four FB24 reward counter labels and records their submission
++  count; legacy counters still submit through the shared text owner.
+ - `scripts/hud/runtime_perk_button_renderer.gd`: shared button painting, text-pair
+   fitting and the existing prepared chrome drawer, using shared text.
+ - `scripts/hud/runtime_perk_selection_effect_renderer.gd`: existing card-flight,
+@@ -181,6 +185,8 @@
+   balance/acquisition rows and absorption draw receipts. Shares the prepared
+   title/card/description/effect/tooltip/status/stats/modal presenters. Passes the
+   same absorption Dictionary to status and preserves stat font/time forwarding.
++  Owns reward caption bounds and Continue text placement from `144d8eabf`,
++  composing the polish receipt from its own geometry and status/stats receipts.
+ - `scripts/tower_ascent/tower_training_presentation_renderer.gd`: owns prepared
+   training art/textures, dummy and character drawing, timing gauge and judgment
+   presentation, stat-panel dispatch and training draw receipts. The flow facade
+diff --git a/godot/tools/victory_reward_polish_visual_qa.gd b/godot/tools/victory_reward_polish_visual_qa.gd
+new file mode 100644
+--- /dev/null
++++ b/godot/tools/victory_reward_polish_visual_qa.gd
+@@ -0,0 +1,245 @@
++extends "res://tools/tower_reward_pick_visual_qa.gd"
++
++const Scoreboard := preload("res://scripts/hud/scoreboard_renderer.gd")
++const CorePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
++const ResourceLoaderOwner := preload("res://scripts/resources/project_resource_loader.gd")
++const ChoiceLayout := preload("res://scripts/characters/runtime_perk_choice_layout.gd")
++const ActiveLayout := preload("res://scripts/hud/active_item_hud_layout.gd")
++const ActiveRenderer := preload("res://scripts/hud/active_item_hud_renderer.gd")
++const CharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
++const RewardPanel := preload("res://scripts/ui/fb24_reward_panel_drawer.gd")
++const OUTPUT := "res://../docs/art_candidates/victory_reward_polish_20260913/qa"
++var failures: Array[String] = []
++var receipts: Array[Dictionary] = []
++
++class CounterTextSpy:
++	extends "res://scripts/hud/runtime_perk_overlay_text_renderer.gd"
++	var counter_calls: Array[String] = []
++	func _draw_text_right(canvas: CanvasItem, text: String, right_baseline: Vector2, font_size: int, color: Color) -> void:
++		counter_calls.append(text)
++		super._draw_text_right(canvas, text, right_baseline, font_size, color)
++
++class CounterSpy:
++	extends "res://scripts/hud/runtime_perk_overlay_renderer.gd"
++	var counter_text := CounterTextSpy.new()
++	var counter_calls: Array[String]:
++		get:
++			return counter_text.counter_calls
++	func _init() -> void:
++		# Counters now submit through the status module to its text dependency.
++		_status_panel._text = counter_text
++
++
++class PolishCanvas:
++	extends Node2D
++	var reward: Object
++	var scoreboard: Object
++	var renderer: Object
++	var runtime: Object
++	var catalog: Object
++	var view: Vector2
++	var game: Dictionary
++	var stakes: Dictionary
++	var active_layout: Dictionary
++	var active_renderer := ActiveRenderer.new()
++	var legacy := false
++	var panel: Rect2
++	func _draw() -> void:
++		if legacy:
++			renderer._draw_status_panel(self, runtime, runtime.get_snapshot(), catalog, panel, null, view)
++			return
++		scoreboard.prepare_top_bar_layout(game.game_offset, game.game_size, 760.0, stakes, true)
++		reward.draw(self, view)
++		# Same late submission order as BattleSceneDrawer's opaque reward surface.
++		scoreboard.draw_top_mini_immediate(self, game.game_offset, game.game_size, 760.0, 7, 3, false, 0.0, 1.0, 0.0, 1.0, stakes)
++		active_renderer.draw_slots(self, active_layout, [], 0, null, null)
++
++
++func _run() -> void:
++	await _run_checks(true)
++	if failures.is_empty():
++		print("victory_reward_polish_visual_qa: ok")
++	quit(0 if failures.is_empty() else 1)
++
++
++func _run_checks(pixels: bool) -> void:
++	var phase := OS.get_environment("VICTORY_POLISH_PHASE")
++	var before := phase == "before"
++	if not before:
++		phase = "after"
++	if pixels:
++		check(RenderingServer.get_rendering_device() != null, "Vulkan rendering device required")
++	LanguageSettings.set_test_locale_override("ko")
++	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
++	var output_override := OS.get_environment("VICTORY_POLISH_OUTPUT")
++	var output := ProjectSettings.globalize_path(OUTPUT if output_override.is_empty() else output_override)
++	DirAccess.make_dir_recursive_absolute(output)
++	for path: String in [CorePaths.TOP_BAR_CHROME_TEXTURE_PATH,
++		CorePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH,
++		CorePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH,
++		CorePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_DIGITS_TEXTURE_PATH]:
++		ResourceLoaderOwner.load_texture(path)
++	var renderer_script: Script = load("res://.godot/victory_polish_baseline/runtime_perk_overlay_renderer.gd" if before else "res://scripts/hud/runtime_perk_overlay_renderer.gd")
++	var state_script: Script = load("res://.godot/victory_polish_baseline/tower_reward_pick_state.gd" if before else "res://scripts/tower_ascent/tower_reward_pick_state.gd")
++	for dimensions: Vector2i in [Vector2i(760, 750), Vector2i(2020, 1246), Vector2i(2728, 1663)]:
++		for character: String in ["smasher", "viper"]:
++			var view := Vector2(dimensions)
++			root.size = dimensions
++			var viewport := SubViewport.new()
++			viewport.size = dimensions
++			viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
++			root.add_child(viewport)
++			var preview := TextureRect.new()
++			preview.texture = viewport.get_texture()
++			preview.size = view
++			root.add_child(preview)
++			var flow := CaptureFlowOwner.new()
++			var renderer: Object = renderer_script.new() if before else CounterSpy.new()
++			var runtime := CaptureRuntimeState.new()
++			var owner := CaptureOwner.new()
++			owner.selected_character_type = character
++			var catalog := RuntimePerkCatalog.new()
++			var scoreboard := Scoreboard.new()
++			var registry := CaptureRegistry.new()
++			registry.instances = {"tower_ascent_flow_owner": flow, "runtime_perk_state": runtime,
++				"runtime_perk_catalog": catalog, "runtime_perk_overlay_renderer": renderer,
++				"runtime_perk_icon_renderer": RuntimePerkIconRenderer.new(), "scoreboard_renderer": scoreboard,
++				"player_character_runtime": CharacterRuntime.new()}
++			var builder := CaptureOfferBuilder.new()
++			builder.offer = {"accepted": true, "boss_slot_id": "floor_01_dalji", "choices": _build_full_slot_choices()}
++			runtime.runtime_skill_levels = _full_slot_levels()
++			var reward: Object = state_script.new()
++			reward.set("_offer_builder", builder)
++			check(reward.start(owner, registry, Callable()), "production reward start")
++			reward.call("_purchase", 2)
++			reward.selected_index = 0
++			reward.update(1.0)
++			var sheet := PolishCanvas.new()
++			sheet.reward = reward
++			sheet.scoreboard = scoreboard
++			sheet.renderer = renderer
++			sheet.runtime = runtime
++			sheet.catalog = catalog
++			sheet.view = view
++			sheet.game = BattleViewLayout.new().build_game_layout(view, 760.0, 750.0)
++			sheet.stakes = {"ember_mode": true, "ember_row": {"rules_active": true, "player_current": 3, "boss_current": 0, "player_max": 7, "boss_max": 7}}
++			sheet.active_layout = ActiveLayout.new().build_layout(view, sheet.game.game_offset, sheet.game.game_size, 760.0, 0, 2)
++			viewport.add_child(sheet)
++			for frame in range(4):
++				sheet.queue_redraw()
++				await process_frame
++			var model: Dictionary = reward.build_view_model(view)
++			var layout: Dictionary = model.layout
++			var stats: Rect2 = layout.stats_rect
++			var button: Rect2 = model.continue_rect
++			var name := "%s_%dx%d_%s" % [phase, dimensions.x, dimensions.y, character]
++			var row: Dictionary = {"name": name, "stats_budget": layout.stats_budget, "stats_min": ChoiceLayout.STATS_BAND_MIN_HEIGHT,
++				"stats_capacity": RuntimePerkOverlayRenderer.tower_training_stats_visible_capacity(stats) if stats.has_area() else 0,
++				"stats_rect": rect_json(stats), "continue_rect": rect_json(button), "board_rect": rect_json(scoreboard.get_top_bar_layout().get("board_rect", Rect2())),
++				"active_tray": rect_json(sheet.active_layout.get("main_box_rect", Rect2()))}
++			check(model.choices.size() == 4, "four production reward cards")
++			check(str(model.choices[2].reward_pick_disabled_reason) == "perk_slot_limit", "full-slot card rejection retained")
++			check(not bool(model.choices[2].reward_pick_enabled), "full-slot new perk disabled")
++			if not before:
++				var receipt: Dictionary = renderer.get_tower_reward_polish_receipt()
++				var caption: Rect2 = receipt.title_caption_rect
++				row["title_caption_rect"] = rect_json(caption)
++				row["title_font_size"] = receipt.font_size
++				row["stats_title"] = receipt.get("stats_title", "")
++				row["status_counter_text_count"] = receipt.status_counter_text_count
++				check(str(model.title) == "전리품 보상", "R1 reward caption copy")
++				check(int(receipt.font_size) <= 22, "R1 small caption font")
++				check(not caption.intersects(receipt.board_rect), "R1 caption clear of top band")
++				for card: Rect2 in receipt.drawn_card_rects:
++					check(not caption.intersects(card), "R1 caption clear of lifted cards")
++				for acquisition: Dictionary in receipt.acquisition_rows:
++					check(not caption.intersects(acquisition.rect), "R1 acquisition copy clear of caption")
++				check(int(receipt.status_counter_text_count) == 0, "R2 no reward counter text")
++				check(renderer.counter_calls.is_empty(), "R2 actual counter draw calls are absent")
++				if stats.has_area():
++					check(str(receipt.stats_title) == ("한미량 능력치" if character == "smasher" else "세린 능력치"), "R3 personal stats title")
++				check(button.size.x >= 300.0 and button.size.y >= 58.0, "R4 larger continue hit area")
++				check(Rect2(Vector2.ZERO, view).encloses(button), "R4 continue inside viewport")
++				check(not stats.has_area() or button.position.y >= stats.end.y, "R4 continue below stats")
++				check(int(receipt.continue_font_size) == 28, "R4 continue font")
++				check(not button.intersects(receipt.status_text_rect), "R4 footer copy clear of continue")
++				var baseline_layout := ChoiceLayout.new().build_layout(view, 4, true, state_script.TEMP_REWARD_PICK_PANEL_GAP_PX, 76.0)
++				var baseline_top := minf(baseline_layout.hint_pos.y + 5.0, view.y - 34.0 - 42.0)
++				var baseline_button := Rect2(Vector2((view.x - 220.0) * 0.5, baseline_top), Vector2(220.0, 42.0))
++				var tray: Rect2 = sheet.active_layout.get("main_box_rect", Rect2())
++				var overlap := button.intersection(tray).get_area() if button.intersects(tray) else 0.0
++				var baseline_overlap := baseline_button.intersection(tray).get_area() if baseline_button.intersects(tray) else 0.0
++				check(overlap <= baseline_overlap, "R4 active tray overlap does not grow")
++				row["active_tray_overlap_area"] = overlap
++				row["baseline_active_tray_overlap_area"] = baseline_overlap
++				if dimensions.x == 2020:
++					check(float(layout.stats_budget) >= ChoiceLayout.STATS_BAND_MIN_HEIGHT, "R4 LIVE full stats budget")
++			if pixels:
++				await RenderingServer.frame_post_draw
++				var frame_image := viewport.get_texture().get_image()
++				check(frame_image.get_size() == dimensions, "exact capture resolution")
++				check(frame_image.save_png(output.path_join(name + ".png")) == OK, "save production capture")
++				var info_rect := RewardPanel.new().information_rect(layout.panel_rect)
++				check(frame_image.get_region(Rect2i(info_rect)).save_png(output.path_join(name + "_information.png")) == OK, "save information well")
++			print("VICTORY_POLISH_METRIC " + JSON.stringify(row))
++			receipts.append(row)
++			if not before:
++				var no_band_model := model.duplicate(true)
++				no_band_model["top_bar_layout"] = {}
++				var no_band: Dictionary = renderer.build_tower_reward_caption(no_band_model, view)
++				check(is_equal_approx(no_band.title_caption_rect.get_center().y, layout.title_pos.y), "R1 no-band caption keeps layout anchor")
++				var balances: Array = renderer.build_tower_reward_balance_rows(view, no_band.title_caption_rect.get_center(), 1.0, "11")
++				var acquisitions: Array = renderer.build_tower_reward_acquisition_rows(view, balances, "획득 +4")
++				for acquisition: Dictionary in acquisitions:
++					check(not no_band.title_caption_rect.intersects(acquisition.rect), "R1 nonempty acquisition row clear of caption")
++				_verify_title_cache(renderer, owner, registry)
++				sheet.legacy = true
++				sheet.panel = layout.panel_rect
++				sheet.queue_redraw()
++				await process_frame
++				var legacy_receipt: Dictionary = renderer.get("_last_tower_reward_status_badge_draw_receipt")
++				check(int(legacy_receipt.status_counter_text_count) > 0, "R2 reverse: legacy counters remain")
++				check(renderer.counter_calls.size() == int(legacy_receipt.status_counter_text_count), "R2 legacy receipt matches actual text calls")
++			reward.reset()
++			registry.instances.clear()
++			preview.queue_free()
++			viewport.queue_free()
++			await process_frame
++	if pixels:
++		var file := FileAccess.open(output.path_join(phase + "_measurements.json"), FileAccess.WRITE)
++		file.store_string(JSON.stringify(receipts, "\t"))
++		file.close()
++	LanguageSettings.set_test_locale_override("")
++
++
++func _verify_title_cache(renderer: Object, owner: Object, registry: Object) -> void:
++	var original: String = owner.selected_character_type
++	owner.selected_character_type = "smasher"
++	renderer._refresh_reward_stats_title(owner, registry)
++	var built: int = renderer.get("_reward_stats_title_build_count")
++	renderer._refresh_reward_stats_title(owner, registry)
++	check(int(renderer.get("_reward_stats_title_build_count")) == built, "R3 unchanged context does not format again")
++	check(str(renderer.get("_reward_stats_title")) == "한미량 능력치", "R3 canonical smasher personal name")
++	owner.selected_character_type = "viper"
++	renderer._refresh_reward_stats_title(owner, registry)
++	check(str(renderer.get("_reward_stats_title")) == "세린 능력치", "R3 same-owner character switch invalidates title")
++	for locale: String in ["en", "zh", "ja", "es", "pt-BR", "ru"]:
++		LanguageSettings.set_test_locale_override(locale)
++		renderer._refresh_reward_stats_title(owner, registry)
++		var expected: String = {
++			"en": "Serin Stats", "zh": "瑟琳 能力值", "ja": "セリン 能力値",
++			"es": "Atributos de Serin", "pt-BR": "Atributos de Serin", "ru": "Характеристики: Serin",
++		}[locale]
++		check(str(renderer.get("_reward_stats_title")) == expected, "R3 localized personal title " + locale)
++	LanguageSettings.set_test_locale_override("ko")
++	owner.selected_character_type = original
++
++
++func rect_json(rect: Rect2) -> Array:
++	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
++
++
++func check(value: bool, message: String) -> void:
++	if not value:
++		failures.append(message)
++		push_error("VICTORY_POLISH " + message)
+diff --git a/godot/tools/victory_reward_polish_visual_qa.gd.uid b/godot/tools/victory_reward_polish_visual_qa.gd.uid
+new file mode 100644
+--- /dev/null
++++ b/godot/tools/victory_reward_polish_visual_qa.gd.uid
+@@ -0,0 +1 @@
++uid://c7u6pks4q2v8e
+diff --git a/godot/tests/victory_reward_polish_smoke.gd b/godot/tests/victory_reward_polish_smoke.gd
+new file mode 100644
+--- /dev/null
++++ b/godot/tests/victory_reward_polish_smoke.gd
+@@ -0,0 +1,8 @@
++extends "res://tools/victory_reward_polish_visual_qa.gd"
++
++
++func _run() -> void:
++	await _run_checks(false)
++	if failures.is_empty():
++		print("victory_reward_polish_smoke: ok")
++	quit(0 if failures.is_empty() else 1)
+diff --git a/godot/tests/victory_reward_polish_smoke.gd.uid b/godot/tests/victory_reward_polish_smoke.gd.uid
+new file mode 100644
+--- /dev/null
++++ b/godot/tests/victory_reward_polish_smoke.gd.uid
+@@ -0,0 +1 @@
++uid://dwv5p8r34qh6k
