@@ -186,7 +186,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		)
 		BossSkillCardHudSpec.draw_skill_tooltip(
 			canvas, hovered, hovered_rect, view_size, pillar_width,
-			tooltip_info, scale_factor, TOOLTIP_STYLE
+			tooltip_info, scale_factor, TOOLTIP_STYLE, BossSkillCardHudSpec.get_owned_strip_rect(context)
 		)
 
 

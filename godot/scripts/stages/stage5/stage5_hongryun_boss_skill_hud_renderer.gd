@@ -202,7 +202,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			hovered_rect = rect
 	_prune_queue_positions(entries)
 	if not hovered_skill.is_empty():
-		_draw_skill_tooltip(canvas, hovered_skill, hovered_rect, view_size, pillar_w, _get_tooltip_scale(scale_factor))
+		_draw_skill_tooltip(canvas, hovered_skill, hovered_rect, view_size, pillar_w, _get_tooltip_scale(scale_factor), BossSkillCardHudSpec.get_owned_strip_rect(context))
 
 
 func get_asset_status() -> Dictionary:
@@ -462,14 +462,15 @@ func _draw_skill_tooltip(
 	card_rect: Rect2,
 	view_size: Vector2,
 	pillar_width: float,
-	tooltip_scale: float
+	tooltip_scale: float,
+	avoid_rect: Rect2 = Rect2()
 ) -> void:
 	if RetainedHud.is_active(canvas):
-		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_scale, ThemeDB.fallback_font, LanguageSettings.get_language()]
+		var key: Array = [skill, card_rect, view_size, pillar_width, tooltip_scale, avoid_rect, ThemeDB.fallback_font, LanguageSettings.get_language()]
 		if not RetainedHud.reuse(canvas, 255, key):
-			RetainedHud.dispatch(canvas, 255, Callable(self, "_draw_skill_tooltip_inline"), [skill, card_rect, view_size, pillar_width, tooltip_scale], key)
+			RetainedHud.dispatch(canvas, 255, Callable(self, "_draw_skill_tooltip_inline"), [skill, card_rect, view_size, pillar_width, tooltip_scale, avoid_rect], key)
 		return
-	_draw_skill_tooltip_inline(canvas, skill, card_rect, view_size, pillar_width, tooltip_scale)
+	_draw_skill_tooltip_inline(canvas, skill, card_rect, view_size, pillar_width, tooltip_scale, avoid_rect)
 
 
 func _draw_skill_tooltip_inline(
@@ -478,7 +479,8 @@ func _draw_skill_tooltip_inline(
 	card_rect: Rect2,
 	view_size: Vector2,
 	pillar_width: float,
-	tooltip_scale: float
+	tooltip_scale: float,
+	avoid_rect: Rect2 = Rect2()
 ) -> void:
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
@@ -488,32 +490,29 @@ func _draw_skill_tooltip_inline(
 		return
 
 	var gap: float = maxf(4.0, round(TOOLTIP_GAP_BASE * tooltip_scale))
-	var left_available: float = maxf(0.0, card_rect.position.x - gap - 6.0)
-	var width: float = TOOLTIP_WIDTH_BASE * tooltip_scale
-	if left_available >= TOOLTIP_MIN_LEFT_WIDTH:
-		width = minf(width, left_available)
 	var padding: float = TOOLTIP_PADDING_BASE * tooltip_scale
 	var line_gap: float = TOOLTIP_LINE_SPACING_BASE * tooltip_scale
 	var title_size: int = max(13, int(round(15.0 * tooltip_scale)))
 	var normal_size: int = max(10, int(round(11.0 * tooltip_scale)))
 	var small_size: int = max(9, int(round(9.0 * tooltip_scale)))
-	var max_text_width: float = width - padding * 2.0
-	var desc_lines: Array[String] = _wrap_text(str(info.get("description", "")), font, normal_size, max_text_width, TOOLTIP_MAX_DESC_LINES)
+	var description_text: String = str(info.get("description", ""))
 	var status_text: String = _get_tooltip_status_text(skill)
 	var trigger_text: String = str(info.get("trigger", ""))
 	var cooldown_text: String = str(info.get("cooldown", ""))
 	var title_h: float = 20.0 * tooltip_scale
 	var meta_h: float = 17.0 * tooltip_scale
 	var line_h: float = 14.0 * tooltip_scale
-	var height: float = padding * 2.0 + title_h + meta_h + float(desc_lines.size()) * (line_h + line_gap)
-	height = maxf(58.0 * tooltip_scale, height)
-
-	var pos := Vector2(card_rect.position.x - width - gap, card_rect.position.y + card_rect.size.y * 0.5 - height * 0.5)
-	if pos.x < 6.0:
-		pos.x = minf(card_rect.end.x + gap, view_size.x - width - 6.0)
-	if pos.x < pillar_width and pos.x + width > pillar_width and card_rect.position.x - width - gap >= 6.0:
-		pos.x = card_rect.position.x - width - gap
-	pos.y = clampf(pos.y, 6.0, maxf(6.0, view_size.y - height - 6.0))
+	# 폭·높이·자리는 좌측 보유 무공 스트립(avoid_rect) 회피를 포함한 공용 스펙 규칙.
+	var layout: Dictionary = BossSkillCardHudSpec.resolve_tooltip_layout(
+		card_rect, view_size, pillar_width, tooltip_scale, gap, avoid_rect,
+		func(wrap_width: float, max_lines: int) -> Array[String]:
+			return _wrap_text(description_text, font, normal_size, wrap_width - padding * 2.0, max_lines),
+		TOOLTIP_MAX_DESC_LINES, padding * 2.0 + title_h + meta_h, line_h + line_gap, 58.0 * tooltip_scale
+	)
+	var width: float = float(layout.get("width", 0.0))
+	var height: float = float(layout.get("height", 0.0))
+	var desc_lines: Array[String] = layout.get("desc_lines", [] as Array[String])
+	var pos: Vector2 = layout.get("pos", Vector2.ZERO)
 	var rect := Rect2(pos, Vector2(width, height))
 
 	var skill_color: Color = _as_color(skill.get("color", FIREBALL_CARD_COLOR), FIREBALL_CARD_COLOR)

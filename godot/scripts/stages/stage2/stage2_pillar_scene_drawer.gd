@@ -196,6 +196,8 @@ func _draw_stage2_boss_skill_hud(
 	var avoid_rect_value: Variant = context.get("commando_firearm_panel_rect", Rect2())
 	if avoid_rect_value is Rect2:
 		hud_context["commando_firearm_panel_rect"] = avoid_rect_value
+	# 좌측 보유 무공 스트립 사각: 툴팁이 스트립에 가려지지 않게 피하는 근거.
+	hud_context["boss_skill_card_owned_strip_rect"] = context.get("boss_skill_card_owned_strip_rect", Rect2())
 	# Hatched lingpet rides this stage's boss skill rail too (companion persists across stages).
 	LingpetRailCard.append_entry(hud_context, registry, "monkey_boss_skill_hud_skills" if monkey else "stage2_boss_skill_hud_skills", "monkey_boss_skill_hud_active" if monkey else "stage2_boss_skill_hud_active")
 	_perf_end(perf_logger, "stage2.rail.context_build", sample_start)
