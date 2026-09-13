@@ -15,6 +15,11 @@ extends SceneTree
 #      경계 밴드에서 부분 알파 비율. 폴백은 하드 타원 채움이라 낮다.
 #   3) interior_std — 본체 안 구조. 평평한 채움이 아니라 밀도 결·자기 그림자·
 #      산란이 있어야 한다.
+#   4) occlusion — 은신 계약의 **진짜** 축. coverage 는 "연기가 닿았는가"만 세서
+#      반투명 연기도 GREEN 이었다(공허 GREEN — 사용자 실플레이에서 "반투명이라
+#      캐릭터가 그대로 보인다"로 잡혔다). 연막 아래에 밝은 미끼 사각을 깔고
+#      그 미끼가 얼마나 **안 비치는가**를 센다. 고체 위상(alpha=1.0)에서는
+#      미끼가 사실상 전부 가려져야 한다.
 #
 # 헤드리스 스모크는 노드/유니폼/생명주기 계약만 본다. 픽셀 판정은 여기다.
 
@@ -40,6 +45,14 @@ const GROUND_LEAK_MARGIN_PX := 2
 # 서 있으므로 몸이 지면 아래로 내려가지 않는다. 1차 판본은 이 창이 지면선을
 # 걸치고 있어서, 지면 아래를 끊는 정상 동작이 "은신 실패"로 잡혔다.
 const BOSS_RECT := Rect2(280.0, 224.0, 200.0, 96.0)
+# 은신 미끼. 연막이 가려야 할 자리에 까는 밝은 사각(플레이어 캐릭터 대역).
+# 연막 본체 색(luma 0.1~0.3)과 멀리 떨어진 밝기라 비치면 바로 잡힌다.
+const DECOY_COLOR := Color(0.92, 0.94, 0.90)
+# 이 luma 아래면 "가려졌다". 불투명 연막 위 밝은 정기 알갱이·차크라 산란은
+# 국소이고 드물어서 비율 상한으로 흡수한다. 반투명(alpha 0.5) 연막은 미끼 위에서
+# luma 0.55+ 로 올라와 이 문턱을 넘는다.
+const OCCLUDED_LUMA_MAX := 0.45
+const OCCLUSION_MIN := 0.97
 
 var _failures: Array[String] = []
 var _report: Array[String] = []
@@ -76,6 +89,9 @@ func _run() -> void:
 
 	await _capture_phase("before", output_dir)
 	await _capture_phase("after", output_dir)
+	# 은신 축. 미끼는 coverage/interior 지표를 오염시키므로 별도 캡처로 잰다.
+	await _capture_occlusion("decoy_bare", output_dir, false)
+	await _capture_occlusion("decoy_veiled", output_dir, true)
 	_compare_phases()
 	_finish()
 
@@ -123,6 +139,86 @@ func _capture_phase(phase: String, output_dir: String) -> void:
 	probe.queue_free()
 	backdrop.queue_free()
 	await process_frame
+
+
+# 은신 캡처. 밝은 미끼 사각을 연막 아래에 깔고, with_veil 이면 착지 셰이더
+# 연막(alpha=1.0 고체 위상)을 그 위에 그린다. bare 레그는 미끼가 실제로 찍히는지
+# 증명하는 표본 위생(공허 GREEN 차단)이다.
+func _capture_occlusion(phase: String, output_dir: String, with_veil: bool) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = DARK_STAGE
+	backdrop.position = Vector2.ZERO
+	backdrop.size = Vector2(VIEW_SIZE)
+	get_root().add_child(backdrop)
+
+	var decoy := ColorRect.new()
+	decoy.color = DECOY_COLOR
+	decoy.position = BOSS_RECT.position
+	decoy.size = BOSS_RECT.size
+	get_root().add_child(decoy)
+
+	var renderer: Object = null
+	var probe: CloudDrawProbe = null
+	if with_veil:
+		renderer = PlayfieldRenderer.new()
+		renderer.prewarm_assets()
+		probe = CloudDrawProbe.new()
+		probe.renderer = renderer
+		probe.context = _build_context()
+		get_root().add_child(probe)
+		for _index in range(8):
+			probe.queue_redraw()
+			await process_frame
+	else:
+		for _index in range(2):
+			await process_frame
+
+	var image: Image = await _grab()
+	_verify_dark_backdrop(image, phase)
+	_save(image, "%s/cloud_veil_%s.png" % [output_dir, phase])
+	_metrics[phase] = _measure_occlusion(image)
+	_report.append(
+		"%s: occlusion=%.4f (decoy px hidden %d / %d, mean luma %.4f)"
+		% [
+			phase,
+			float(_metrics[phase].get("occlusion", 0.0)),
+			int(_metrics[phase].get("hidden", 0)),
+			int(_metrics[phase].get("total", 0)),
+			float(_metrics[phase].get("mean_luma", 0.0)),
+		]
+	)
+
+	if renderer != null and renderer.has_method("reset"):
+		renderer.reset()
+	if probe != null:
+		probe.queue_free()
+	decoy.queue_free()
+	backdrop.queue_free()
+	await process_frame
+
+
+# 미끼 사각 안에서 luma 가 문턱 아래인 픽셀 비율 = 가려진 비율.
+func _measure_occlusion(image: Image) -> Dictionary:
+	var hidden: int = 0
+	var total: int = 0
+	var luma_sum: float = 0.0
+	var x0: int = int(BOSS_RECT.position.x) + 1
+	var y0: int = int(BOSS_RECT.position.y) + 1
+	var x1: int = int(BOSS_RECT.end.x) - 1
+	var y1: int = int(BOSS_RECT.end.y) - 1
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var luma: float = _luma(image.get_pixel(x, y))
+			total += 1
+			luma_sum += luma
+			if luma < OCCLUDED_LUMA_MAX:
+				hidden += 1
+	return {
+		"occlusion": float(hidden) / maxf(1.0, float(total)),
+		"hidden": hidden,
+		"total": total,
+		"mean_luma": luma_sum / maxf(1.0, float(total)),
+	}
 
 
 func _build_context() -> Dictionary:
@@ -277,6 +373,25 @@ func _compare_phases() -> void:
 	_expect(
 		int(before.get("below_ground_lit", 0)) > 0,
 		"the symmetric fallback should leak below the ground line (sanity: the probe can see it)"
+	)
+
+	# 은신 계약(진짜 축). 고체 위상의 연막 아래 미끼는 비치면 안 된다.
+	var bare: Dictionary = _metrics.get("decoy_bare", {})
+	var veiled: Dictionary = _metrics.get("decoy_veiled", {})
+	if bare.is_empty() or veiled.is_empty():
+		_failures.append("both occlusion legs must produce metrics")
+		return
+	var occ_bare: float = float(bare.get("occlusion", 1.0))
+	var occ_veiled: float = float(veiled.get("occlusion", 0.0))
+	# 표본 위생. 미끼가 실제로 찍히지 않으면 veiled 가 공허하게 GREEN 이 된다.
+	_expect(
+		occ_bare < 0.05,
+		"bare decoy must be visible before the veil is drawn (sanity: occlusion=%.4f)" % occ_bare
+	)
+	_expect(
+		occ_veiled >= OCCLUSION_MIN,
+		"solid-phase veil must actually hide what is under it (occlusion=%.4f < %.2f; a translucent body shows the character through)"
+			% [occ_veiled, OCCLUSION_MIN]
 	)
 
 

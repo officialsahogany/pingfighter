@@ -9,6 +9,13 @@ render_mode blend_mix;
 // 은신 스킬이라 반드시 가려야 한다 -> MIX. ADD 로 만들면 보스가 비쳐서
 // 스킬이 무의미해진다.
 //
+// ⚠ MIX 만으로는 부족하다. 1차 판본은 billow 밀도(평균 0.5 안팎)를 **그대로
+// 알파**로 썼다. 결과는 고체 위상(alpha=1.0)에서도 본체가 절반쯤 비치는
+// 반투명 연기 — 사용자 실플레이에서 "반투명이라 캐릭터가 그대로 보인다"로
+// 잡혔다(미끼 픽셀 QA: 미끼 가림 44%). 이 스킬의 목적은 캐릭터 위치를 가려
+// 혼란을 주는 것이라 본체는 **불투명**해야 한다. 그래서 알파의 주인은
+// 실루엣(core)이고, 밀도 노이즈는 결·자기 그림자·찢어진 자락에만 쓴다.
+//
 // TEXTURE 는 이 셰이더에서 쓰지 않는다. Godot 4.6 은 내장 TEXTURE 를 사용자
 // 함수 인자로 넘기지 못해(shader_compiler custom_samplers) 샘플링을 함수로
 // 분해할 수 없다. 여기서는 전량 절차 계산이라 그 제약을 아예 만나지 않는다.
@@ -98,9 +105,15 @@ void fragment() {
 	// 밀도장을 **지면 위 공간에 맞춘다.** 착지 연막은 지면에서 위로 부푼다.
 	// 쿼드 중심 대칭으로 두면 밀도의 절반이 지면 아래에 배치됐다가 잘려서
 	// 얇은 띠만 남는다(2차 지면 수리 캡처에서 그 상태로 잡혔다).
-	// 쿼드 위끝 -> -1, 지면선 -> +1 로 다시 매핑한다.
+	// 쿼드 위끝 -> -1, 지면선 -> +GROUND_VY 로 다시 매핑한다.
+	//
+	// ⚠ 지면선을 타원의 맨 아래(+1)에 두면 지면 바로 위 20~30px 가 타원 자락이라
+	// 얇아진다 — 플레이어는 지면에 서 있으므로 딱 그 띠가 비친다(미끼 QA 85%).
+	// 타원 바닥을 지면 **아래**에 두고 ground_cut 이 평평하게 잘라내면 바닥에
+	// 눌러앉은 연기가 되고, 지면 접촉 띠까지 본체가 꽉 찬다.
+	const float GROUND_VY = 0.55;
 	float span = max(0.35, ground_v + 1.0);
-	float vy = 2.0 * (p.y + 1.0) / span - 1.0;
+	float vy = (p.y + 1.0) / span * (1.0 + GROUND_VY) - 1.0;
 	// 타원 정규화. 쿼드 경계는 radial = quad_margin 이므로 마스크는 1.0 부근에서
 	// 0 에 닿고 자락이 쿼드 안에서 끝난다.
 	float radial = length(vec2(p.x * quad_margin, vy));
@@ -139,18 +152,29 @@ void fragment() {
 	// 지면 바로 위 눌림. 착지 연기는 바닥을 따라 옆으로 퍼진다.
 	float hug = 1.0 + 0.55 * smoothstep(ground_v - 0.42, ground_v - 0.02, p.y);
 
-	float density = clamp(d * mask * front * ground_cut * hug, 0.0, 1.0);
-	if (density <= 0.002) {
+	float shape = front * ground_cut;
+	// 밀도장. 결·자기 그림자·자락(부분 알파)의 근거다. 알파의 주인이 아니다.
+	float density = clamp(d * mask * shape * hug, 0.0, 1.0);
+	// 불투명 본체. 침식된 타원 안쪽은 밀도와 무관하게 꽉 찬다 — 은신 계약.
+	// 침식 진폭은 mask 보다 작게 두어 자락(mask 0.42~1.06 구간)이 본체 밖에
+	// 한 겹 더 남는다. 지면선까지 내려간다(플레이어는 지면에 서 있다).
+	float core = smoothstep(1.0, 0.74, radial + erode * 0.50) * shape;
+	// 커버리지 = 본체 ∪ 자락. 자락은 밀도가 얕은 곳만 부분 알파로 찢어진다.
+	float cover = max(core, smoothstep(0.03, 0.40, density));
+	if (cover <= 0.002) {
 		discard;
 	}
 
 	// 자기 그림자. 밀도 기울기를 유한차분으로 뽑아 위에서 든 빛을 만든다.
 	vec2 lit_dir = vec2(-0.55, -0.83);
 	float d_off = billow(np + lit_dir * 0.42, t) * billow_gain;
-	float slope = clamp((d - d_off) * 1.9, -1.0, 1.0);
+	// 본체가 불투명해진 만큼 부피감은 전부 자기 그림자가 진다. 기울기 대비를
+	// 올리고 밀도 자체로도 명암을 실어 평평한 채움으로 읽히지 않게 한다.
+	float slope = clamp((d - d_off) * 2.6, -1.0, 1.0);
 	float lit = clamp(0.5 + slope * 0.5, 0.0, 1.0);
 
 	vec3 col = mix(shadow_color, body_color, lit);
+	col *= mix(0.72, 1.16, clamp(d, 0.0, 1.0));
 	// 자락 림. 얇은 곳일수록 빛이 통과한다.
 	float thin = smoothstep(0.55, 0.02, density);
 	col += rim_color * thin * lit * 0.55;
@@ -175,5 +199,13 @@ void fragment() {
 	float mote_blink = 0.5 + 0.5 * sin(t * 3.4 + mote_cell * 40.0);
 	col += mote_color * mote_pick * mote_falloff * mote_blink * density * mote_gain;
 
-	COLOR = vec4(col * v_modulate.rgb, density * v_modulate.a);
+	// 위상 알파(호스트 modulate). 원본은 연막 전체 위에 같은 알파의 "가림
+	// 마스크" 타원(0.7w x 0.6h)을 한 겹 더 얹었다 — 반투명 위상에서도 중심은
+	// 두 겹 합성 1-(1-a)^2 로 더 짙다. 그 안쪽 겹을 여기서 재현한다.
+	float phase_a = v_modulate.a;
+	float inner = smoothstep(0.78, 0.55, radial);
+	float stacked_a = 1.0 - (1.0 - phase_a) * (1.0 - phase_a);
+	float alpha = cover * mix(phase_a, stacked_a, inner * core);
+
+	COLOR = vec4(col * v_modulate.rgb, alpha);
 }
