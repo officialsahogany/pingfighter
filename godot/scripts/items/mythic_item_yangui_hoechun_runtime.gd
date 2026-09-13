@@ -247,9 +247,11 @@ func _advance_wave(wave: Dictionary, runtime: Object, owner: Object, registry: O
 	wave["right_reached_wall_this_step"] = false
 	if _wave_has_traveling_side(wave):
 		wave["motion_elapsed_sec"] = float(wave.get("motion_elapsed_sec", 0.0)) + delta
-		var next_distance := WAVE_START_OFFSET + _motion_distance_at_time(float(wave["motion_elapsed_sec"]))
-		_advance_traveling_side(wave, "left", next_distance)
-		_advance_traveling_side(wave, "right", next_distance)
+	# 소멸 중인 쪽도 판정이 살아 있으므로 매 스텝 previous=current 를 동기화해
+	# 정지한 전선의 스윕 박스가 마지막 이동 스텝 값에 묶이지 않게 한다.
+	var next_distance := WAVE_START_OFFSET + _motion_distance_at_time(float(wave.get("motion_elapsed_sec", 0.0)))
+	_advance_traveling_side(wave, "left", next_distance)
+	_advance_traveling_side(wave, "right", next_distance)
 
 	if _wave_has_live_side(wave) and float(wave["elapsed_sec"]) >= MAX_LIFETIME_SEC:
 		_last_backstop_wave_id = int(wave.get("wave_id", 0))
@@ -261,8 +263,9 @@ func _advance_wave(wave: Dictionary, runtime: Object, owner: Object, registry: O
 		_finish_side(wave, "right", "backstop")
 		return
 
-	if not bool(wave.get("retired_by_cap", false)):
-		_try_reflect_ball_for_wave(wave, runtime, owner, registry, delta)
+	# 보이는 동안은 맞는다 (사용자 결정 2026-09-13): 벽·용량 페이드 중에도
+	# 판정이 살아 있고, 알파 0(finished)이 되어야 사라진다. VISIBLE == LIVE.
+	_try_reflect_ball_for_wave(wave, runtime, owner, registry, delta)
 
 
 func _advance_existing_dissipation(wave: Dictionary, side_name: String, delta: float) -> void:
@@ -353,11 +356,9 @@ func _try_reflect_ball_for_wave(
 
 
 func _wave_side_can_reflect(wave: Dictionary, side: int) -> bool:
+	# traveling 과 dissipating 모두 반사한다. finished(알파 0)만 제외.
 	var side_name := "left" if side < 0 else "right"
-	return (
-		str(wave.get(side_name + "_state", SIDE_FINISHED)) == SIDE_TRAVELING
-		or bool(wave.get(side_name + "_reached_wall_this_step", false))
-	)
+	return str(wave.get(side_name + "_state", SIDE_FINISHED)) != SIDE_FINISHED
 
 
 func _wave_sweep_hit_ratio(

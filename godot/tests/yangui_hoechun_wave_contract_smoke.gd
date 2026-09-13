@@ -96,6 +96,7 @@ func _run() -> void:
 	var array_results := _seal_multi_wave_and_capacity()
 	var reflect_results := _seal_persistent_reflection_and_sweep()
 	var dissipation_results := _seal_monotonic_dissipation()
+	var fade_results := _seal_fading_side_still_reflects()
 	_seal_backstop()
 	var lifecycle_results := _seal_lifecycle_routes()
 	var draw_results := _seal_draw_wiring_and_lists()
@@ -134,6 +135,10 @@ func _run() -> void:
 	print("[YanguiDissipationSeal] before=%.3f after_retrigger=%.3f monotonic=true" % [
 		float(dissipation_results["before"]),
 		float(dissipation_results["after"]),
+	])
+	print("[YanguiFadeReflectSeal] wall_fading_alpha=%.3f wall_fade_reflected=true cap_fading_alpha=%.3f cap_fade_reflected=true finished_reflected=false" % [
+		float(fade_results["wall_alpha"]),
+		float(fade_results["cap_alpha"]),
 	])
 	print("[YanguiWaveLifecycleSeal] score=%d serve=%d restart=%d reset=%d cancel=%d" % [
 		int(lifecycle_results["score"]),
@@ -418,6 +423,63 @@ func _seal_monotonic_dissipation() -> Dictionary:
 	_expect(str(context["right_state"]) == "traveling", "reflecting side must keep traveling toward its wall")
 	_expect(after <= before + 0.002, "a reflection must not reset an already wall-fading side back to alpha one")
 	return {"before": before, "after": after}
+
+
+# 보이는 동안은 맞는다 (사용자 결정 2026-09-13): 벽·용량 페이드 중인 쪽도
+# 하강 공을 반사하고, 알파 0(finished)이 된 뒤에만 공이 통과한다.
+func _seal_fading_side_still_reflects() -> Dictionary:
+	var fake_runtime := FakeRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var runtime: Object = YanguiHoechunRuntime.new()
+	_start_wave(runtime, Vector2(77.5, PADDLE_CENTER_Y))
+	var elapsed := 0.0
+	var context := _single_wave(runtime)
+	while str(context["left_state"]) != "dissipating" and elapsed < 1.0:
+		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+		elapsed += STEP_SEC
+		context = _single_wave(runtime)
+	_advance(runtime, fake_runtime, owner, registry, 0.10)
+	context = _single_wave(runtime)
+	var wall_alpha := float(context["left_alpha"])
+	_expect(str(context["left_state"]) == "dissipating" and wall_alpha > 0.3 and wall_alpha < 0.9, "fixture must sample the wall fade mid-way")
+	owner.ball_active = true
+	owner.ball_pos = Vector2(float(context["left_front_x"]) + 10.0, 680.0)
+	owner.ball_vel = Vector2(-200.0, 900.0)
+	_advance(runtime, fake_runtime, owner, registry, 0.001)
+	_expect(owner.ball_vel.y < 0.0, "a wall-fading side must still reflect a descending ball while visible")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "wall-fade reflection should play the reflect cue once")
+	context = _single_wave(runtime)
+	_expect(str(context["left_state"]) == "dissipating", "reflecting during the fade must not revive or finish the side")
+	_expect(float(context["left_alpha"]) <= wall_alpha + 0.002, "reflecting during the fade must not reset alpha upward")
+	_advance(runtime, fake_runtime, owner, registry, 0.30)
+	context = _single_wave(runtime)
+	_expect(str(context["left_state"]) == "finished", "wall fade should finish within 0.25s after the sample")
+	owner.ball_pos = Vector2(10.0, 680.0)
+	owner.ball_vel = Vector2(-200.0, 900.0)
+	_advance(runtime, fake_runtime, owner, registry, 0.001)
+	_expect(owner.ball_vel.y > 0.0, "a finished (alpha zero) side must let the ball pass")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "finished side must not play a reflect cue")
+
+	# 용량 퇴출 페이드도 같은 규칙: 보이는 동안은 맞는다.
+	var cap_runtime: Object = YanguiHoechunRuntime.new()
+	var cap_audio := FakeRuntime.new()
+	var cap_owner := FakeOwner.new()
+	for origin_x in [180.0, 300.0, 420.0]:
+		_start_wave(cap_runtime, Vector2(origin_x, PADDLE_CENTER_Y))
+		_advance(cap_runtime, cap_audio, cap_owner, registry, 0.30)
+	_start_wave(cap_runtime, Vector2(540.0, PADDLE_CENTER_Y))
+	_advance(cap_runtime, cap_audio, cap_owner, registry, 0.15)
+	var oldest := _context_for_id(cap_runtime, 1)
+	var cap_alpha := float(oldest["left_alpha"])
+	_expect(bool(oldest["retired_by_cap"]) and str(oldest["left_state"]) == "dissipating" and cap_alpha > 0.3, "fixture must sample the capacity fade mid-way")
+	cap_owner.ball_active = true
+	cap_owner.ball_pos = Vector2(float(oldest["left_front_x"]), 680.0)
+	cap_owner.ball_vel = Vector2(0.0, 900.0)
+	_advance(cap_runtime, cap_audio, cap_owner, registry, 0.001)
+	_expect(cap_owner.ball_vel.y < 0.0, "a capacity-fading side must still reflect while visible")
+	_expect(cap_audio.audio_router.reflect_count == 1, "capacity-fade reflection should play the reflect cue once")
+	return {"wall_alpha": wall_alpha, "cap_alpha": cap_alpha}
 
 
 func _seal_backstop() -> void:
