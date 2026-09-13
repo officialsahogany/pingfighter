@@ -85,7 +85,7 @@ func run() -> void:
 				await render(canvas)
 				check(fixture.hud.calls == 1 and fixture.trace.late_commands > 0, leg + " one inside/plaque currency draw")
 			var choices := Fixture.Choices.new()
-			for owner_key: String in ["victory_loot_phase_state", "runtime_perk_state"]:
+			for owner_key: String in ["runtime_perk_state"]:
 				fixture.base.registry.entries[owner_key] = choices
 				choices.active = true
 				await render(canvas)
@@ -99,15 +99,13 @@ func run() -> void:
 			fixture.board.set_top_mini_visible(canvas, true)
 			await render(canvas)
 			check(fixture.mini.calls == 1 and fixture.hud.calls == 1, leg + " presentation restore")
-			# Test the new pass itself in excluded phases; the existing map/route
-			# presentation is outside F1 and is not changed to make this pass run.
-			for phase: String in ["MAP_OVERLAY", "MAP_TRANSITION", "ROUTE_AIM"]:
-				fixture.flow.set("_phase", phase)
-				fixture.trace.reset()
-				canvas.battle._draw_top_bar_over_screen_space_surface(canvas, fixture.base.registry,
-					canvas.view_size, Fixture.Layout.new().build_game_layout(canvas.view_size, 760, 750))
-				check(fixture.mini.calls == 0, leg + " excluded phase " + phase)
-			fixture.flow.set("_phase", "NODE_MODAL")
+			# Combat retains the early producer; F2 owns the map/reward/route legs.
+			fixture.flow.set("_phase", fixture.flow.PHASE_COMBAT)
+			fixture.trace.reset()
+			canvas.battle._draw_top_bar_over_screen_space_surface(canvas, fixture.base.registry,
+				canvas.view_size, Fixture.Layout.new().build_game_layout(canvas.view_size, 760, 750))
+			check(fixture.mini.calls == 0, leg + " excluded phase COMBAT")
+			fixture.flow.set("_phase", fixture.flow.PHASE_NODE_MODAL)
 			fixture.flow.set("_active", false)
 			fixture.trace.reset()
 			canvas.battle._draw_top_bar_over_screen_space_surface(canvas, fixture.base.registry,

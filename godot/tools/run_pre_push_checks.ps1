@@ -378,6 +378,7 @@ $focusedSmoke = @(
     "res://tests/ember_top_bar_currency_tooltip_smoke.gd",
     "res://tests/ember_top_bar_node_modal_smoke.gd",
     "res://tests/ember_top_bar_node_modal_over_surface_smoke.gd",
+    "res://tests/ember_top_bar_noncombat_surfaces_smoke.gd",
     "res://tests/energy_ball_fx_host_lifecycle_smoke.gd",
     "res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd",
     "res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd",

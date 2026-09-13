@@ -158,7 +158,7 @@ func run() -> void:
 		print("NODE_MODAL_RETAINED size=%s heal=4->6 redraw_delta=%d host_currency=1 pillar_currency=0" % [size, host.redraw_request_count - baseline])
 		choice.active = true
 		mini.draw(canvas, context, fixture.registry, {}, layout.game_offset, layout.game_size, 0.0)
-		check(not host.visible, "reward selection still hidden")
+		check(host.visible, "reward selection now retains band")
 		fixture.registry.entries.erase("victory_loot_phase_state")
 		fixture.registry.entries.runtime_perk_state = choice
 		mini.draw(canvas, context, fixture.registry, {}, layout.game_offset, layout.game_size, 0.0)
@@ -167,7 +167,7 @@ func run() -> void:
 		fixture.registry.entries.erase("runtime_perk_state")
 		fixture.registry.entries.victory_loot_phase_state = choice
 		flow.phase = "MAP"
-		check(RunProjection.cached_projection(fixture.registry) == null, "map remains outside this change")
+		check(RunProjection.cached_projection(fixture.registry) != null, "active run survives noncombat phase")
 		flow.phase = "NODE_MODAL"
 		flow.active = false
 		mini.draw(canvas, context, fixture.registry, {}, layout.game_offset, layout.game_size, 0.0)
@@ -181,7 +181,7 @@ func run() -> void:
 	canvas.free()
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", saved_flag)
 	if failures.is_empty():
-		print("NODE_MODAL_SEALS run=PASS blank_glyphs=0 right_row_draw=0 heal_redraw=1 currency_host=1 currency_pillar=0 choices=HIDDEN campaign=UNCHANGED")
+		print("NODE_MODAL_SEALS run=PASS blank_glyphs=0 right_row_draw=0 heal_redraw=1 currency_host=1 currency_pillar=0 perks=HIDDEN rewards=VISIBLE campaign=UNCHANGED")
 		print("ember_top_bar_node_modal_smoke: ok checks=%d" % checks)
 		quit(0)
 	else:

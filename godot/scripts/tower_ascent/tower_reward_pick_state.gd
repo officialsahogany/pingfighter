@@ -61,6 +61,7 @@ var reward_hover_mouse_pos := Vector2(-1.0, -1.0)
 
 var _owner: Object = null
 var _registry: Object = null
+var _top_bar_absorption_model: Dictionary = {}
 var _flow_owner: Object = null
 var _runtime_state: Object = null
 var _catalog: Object = null
@@ -188,6 +189,7 @@ func activate_prepared_resume(finish_callback: Callable) -> bool:
 
 
 func reset() -> void:
+	_top_bar_absorption_model.clear()
 	_resume_prepared = false
 	if _runtime_state != null and _runtime_state.has_method("capture_stats_context"):
 		_runtime_state.call("capture_stats_context", null, null)
@@ -333,12 +335,14 @@ func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
 
 
 func draw(canvas: CanvasItem, view_size: Vector2 = VIEW_SIZE) -> void:
+	_top_bar_absorption_model = {}
 	if not active or _card_renderer == null:
 		return
 	if _card_renderer.has_method("draw_tower_reward_pick"):
 		var model_start := preload("res://scripts/core/meta_screen_perf.gd").begin()
 		var snapshot := _build_reward_runtime_snapshot()
 		var view_model := build_view_model(view_size, snapshot)
+		_top_bar_absorption_model = view_model
 		preload("res://scripts/core/meta_screen_perf.gd").finish("model_snapshot", model_start)
 		_card_renderer.call(
 			"draw_tower_reward_pick",
@@ -351,6 +355,11 @@ func draw(canvas: CanvasItem, view_size: Vector2 = VIEW_SIZE) -> void:
 			snapshot,
 			reward_hover_mouse_pos
 		)
+
+
+func draw_top_bar_absorption(canvas: CanvasItem) -> void:
+	if active and _card_renderer != null and not _top_bar_absorption_model.is_empty():
+		_card_renderer.draw_tower_reward_top_bar_absorptions(canvas, _top_bar_absorption_model, _icon_renderer)
 
 
 func build_view_model(
@@ -398,6 +407,7 @@ func build_view_model(
 		model_choices.append(choice)
 	return {
 		"title": TowerRewardPickLocalization.text("title"),
+		"top_bar_layout": _get_top_bar_layout(),
 		"continue_text": TowerRewardPickLocalization.text("continue"),
 		"balance_text": str(int(balances.get("muhon", 0))),
 		"spent_text": TowerRewardPickLocalization.text("spent"),
@@ -1809,6 +1819,15 @@ func _build_purchase_absorption_view_models(
 		if not (target_value is Dictionary):
 			continue
 		var target := target_value as Dictionary
+		# Generic purchase absorption follows the visible currency plaque. Skill
+		# and mugong acquisitions retain their explicit equipped-slot destination.
+		if str(target.get("destination_kind", "")) == TowerCardAbsorptionTargetResolver.DESTINATION_BOTTOM_CENTER:
+			var muhon_rect: Rect2 = _get_top_bar_layout().get("muhon_rect", Rect2())
+			if muhon_rect.has_area():
+				target = target.duplicate()
+				target["target_pos"] = muhon_rect.get_center()
+				target["target_rect"] = muhon_rect
+				target["destination_kind"] = "top_bar_muhon"
 		if not (target.get("target_pos", null) is Vector2):
 			continue
 		var duration: float = maxf(0.001, float(effect.get("duration", TEMP_REWARD_PICK_ABSORB_DURATION_SEC)))
@@ -1831,6 +1850,13 @@ func _build_purchase_absorption_view_models(
 			"trail_count": trail_count,
 		})
 	return result
+
+
+func _get_top_bar_layout() -> Dictionary:
+	if _registry == null or not _registry.has_method("get_cached_instance"):
+		return {}
+	var board: Object = _registry.get_cached_instance("scoreboard_renderer")
+	return board.get_top_bar_layout() if board != null and board.has_method("get_top_bar_layout") else {}
 
 
 func _select_next_available_slot(purchased_index: int) -> void:

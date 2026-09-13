@@ -2760,6 +2760,14 @@ func draw_tower_reward_pick(
 		rects,
 		selected_index
 	)
+	var top_bar: Dictionary = _get_dict(view_model.get("top_bar_layout", {}))
+	var board_rect: Rect2 = top_bar.get("board_rect", Rect2())
+	if board_rect.has_area():
+		var title_font_size := clampi(int(round(float(TITLE_FONT_SIZE) * reward_title_scale)), 34, 58)
+		var title_size := _get_title_text_size(font, title_font_size, str(view_model.get("title", "")))
+		var half_height := maxf(72.0, title_size.y + 34.0 * reward_title_scale) * 0.5
+		# _draw_title accepts the plaque CENTER; its top edge owns the 12px gap.
+		title_pos.y = maxf(title_pos.y, board_rect.end.y + 12.0 * layout_scale + half_height)
 	_draw_title(
 		canvas,
 		title_pos,
@@ -2774,7 +2782,8 @@ func draw_tower_reward_pick(
 		str(view_model.get("balance_text", ""))
 	)
 	for balance_row in balance_rows:
-		_draw_tower_reward_balance_row(canvas, balance_row, alpha)
+		if not board_rect.has_area():
+			_draw_tower_reward_balance_row(canvas, balance_row, alpha)
 	var acquisition_rows := build_tower_reward_acquisition_rows(
 		view_size,
 		balance_rows,
@@ -2898,6 +2907,8 @@ func draw_tower_reward_pick(
 		var deferred_choice := _get_dict(deferred_value.get("choice", {}))
 		var source_rect := _get_rect2(deferred_value.get("rect", Rect2()))
 		var absorption := _get_dict(deferred_value.get("effect", {}))
+		if str(absorption.get("destination_kind", "")) == "top_bar_muhon":
+			continue # Emitted above the single late band, before the screen fade.
 		var choice_index := int(deferred_value.get("choice_index", -1))
 		var animated_rect := _build_tower_reward_absorbing_rect(
 			source_rect,
@@ -2975,6 +2986,22 @@ func draw_tower_reward_pick(
 		)
 	else:
 		reset_tower_reward_upgrade_success_fx()
+
+
+func draw_tower_reward_top_bar_absorptions(canvas: CanvasItem, view_model: Dictionary, icon_renderer: Object) -> void:
+	var choices: Array = _get_array(view_model.get("choices", []))
+	var rects: Array = _get_array(view_model.get("card_rects", []))
+	for value: Variant in _get_array(view_model.get("purchase_absorption_effects", [])):
+		var effect := _get_dict(value)
+		if str(effect.get("destination_kind", "")) != "top_bar_muhon":
+			continue
+		var index := int(effect.get("slot_index", -1))
+		if index < 0 or index >= choices.size() or index >= rects.size():
+			continue
+		var source: Rect2 = rects[index]
+		_draw_tower_reward_absorption(canvas, source, effect)
+		_draw_card(canvas, choices[index], _build_tower_reward_absorbing_rect(source, effect), false,
+			1.0, icon_renderer, _choice_visual_blend(index), index)
 
 
 func build_tower_reward_upgrade_layout(

@@ -122,13 +122,15 @@ func draw(
 		if part <= 0:
 			last_map_hint_draw_count = EmberTopBarMapHint.draw(
 				canvas, chrome, stakes.get("top_bar_hud_rects", {}),
-				bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false))
+				bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false)),
+				bool(stakes.get("map_hint_route_enabled", true))
 			)
 		# 그 왼쪽의 "정보창 TAB" 힌트(지도 힌트 bounds 를 앵커로 쓰므로 지도 다음에 그린다).
 		if part <= 0:
 			last_info_hint_draw_count = EmberTopBarInfoHint.draw(
 				canvas, chrome, stakes.get("top_bar_hud_rects", {}),
-				bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false))
+				bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false)),
+				bool(stakes.get("info_hint_route_enabled", true))
 			)
 	if (part == -1 or part == 1) and bool(stakes.get("ember_mode", false)):
 		var row: Dictionary = stakes.get("ember_row", {})
@@ -169,5 +171,7 @@ func draw(
 	)
 	if is_deuce:
 		deuce_renderer.draw(canvas, box_rect, scale_factor, t, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
+	elif bool(stakes.get("ember_run_projection", false)):
+		normal_renderer.draw_ember_values(canvas, box_rect, scale_factor, sparkle_progress, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
 	else:
 		normal_renderer.draw(canvas, box_rect, scale_factor, sparkle_progress, sparkle_intensity, player_score, boss_score, quality_scale, stakes)

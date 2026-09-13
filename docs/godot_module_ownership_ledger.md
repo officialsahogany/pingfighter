@@ -8325,12 +8325,21 @@ This section is intentionally long; use search to find the nearest owner.
   Owns the scene draw-frame orchestration: viewport background, pillar
   draw pass delegation, transformed playfield draw pass setup, and
   delegation into the focused playfield drawer.
-  Owns the NODE_MODAL post-surface top-bar pass: the routed stage's shared
+  Owns the post-surface top-bar pass for all noncombat Tower surfaces
+  (NODE_MODAL, MAP_OVERLAY, MAP_TRANSITION, ROUTE_AIM and victory reward pick): the routed stage's shared
   `stage1_pillar_hud_scene_drawer.draw_top_bar` runs once, immediately after
-  the fullscreen modal and before its transition fade. The earlier pillar
-  band/currency and tooltip passes are skipped in NODE_MODAL. The same-frame
+  fullscreen/reward surface and before its transition fade. The earlier pillar
+  band/currency and tooltip passes share `EmberRunHudProjection.should_defer_top_bar`.
+  Geometry is published before reward composition for first-entry/resize anchors.
+  The fullscreen map receives the band's reserved bottom through its existing
+  presentation model; its renderer moves only the two header lines below it.
+  The same-frame
   tooltip receipt is consumed once after the band. Retained children cannot
-  reorder this pass; MAP_OVERLAY/MAP_TRANSITION are excluded. Visibility is
+  reorder this pass. Generic purchase absorption reaches the current Muhon
+  plaque above the band, before the fade; map previews suppress that reward flight.
+  Visibility is additionally sealed by `ember_top_bar_noncombat_surfaces_smoke.gd`
+  and `ember_top_bar_noncombat_visual_qa.gd` (1920x1080 and 2560x1440).
+  Existing NODE_MODAL visibility is
   sealed by `ember_top_bar_node_modal_over_surface_smoke.gd` (default unset,
   retained inline, retained without pillar host, and two counterproofs) and
   `ember_top_bar_node_modal_visual_qa.gd` (full production draw, Vulkan).
@@ -9104,13 +9113,19 @@ This section is intentionally long; use search to find the nearest owner.
   path owned no dedicated bitmap asset, so no bitmap is retired; shared Muhon
   and scoreboard resources remain live.
 - `scripts/hud/ember_run_hud_projection.gd`
-  Owns the display-only live run projection for active Ember `NODE_MODAL` after
-  battle scores/life reset. Registered as `ember_run_hud_projection` and prewarmed
+  Owns the display-only live run projection for an active Tower flow with a
+  started Ember run when `EmberScoreDisplay.cached_projection` is null.
+  Battle projection always wins, including a combat map overlay. The separate
+  `is_run_projection_phase` gate survives battle scores/life reset across route,
+  transition and NPC phases. Registered as `ember_run_hud_projection` and prewarmed
   by the pillar HUD. Reads run current/max; boss current/max remain zero. The
   scene drawer selects this fallback and passes a blank (-1) boss display value.
   Battle life, rewards, economy, map and modal layout keep their existing owners.
-  Inside currency moves to the same retained top-mini host only in NODE_MODAL;
-  the pillar immediate pass then emits no duplicate currency commands.
+  `should_defer_top_bar` owns the shared early/late submission gate; the pillar
+  pass emits no duplicate band/currency commands on these surfaces. `hint_enabled`
+  mirrors existing input ownership: reward M uses read-only preview, route M uses
+  the existing map router before playfield pointer conversion; map/transition
+  hints and active-flow TAB remain disabled with no hit rectangle.
 - `scripts/hud/scoreboard_top_mini_renderer.gd`
   Owns the top mini-scoreboard canvas entry point, geometry, sparkle
   timing normalization, deuce-mode selection, and delegation to normal /
@@ -9119,6 +9134,9 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/hud/scoreboard_top_mini_normal_renderer.gd`
   Owns the top mini-scoreboard normal variant orchestration: chrome
   background, normal mini score text, and post-text sparkle delegation.
+  `draw_ember_values` shares the number body with run projections using c07
+  window geometry and a blank boss; these bypass the legacy `draw` entry and
+  its legacy chrome fallback when the c07 layout is available.
 - `scripts/hud/scoreboard_top_mini_normal_chrome_renderer.gd`
   Owns the top mini-scoreboard normal chrome layer: glow margins,
   gradient panel, border chrome, and delegation to the normal decoration

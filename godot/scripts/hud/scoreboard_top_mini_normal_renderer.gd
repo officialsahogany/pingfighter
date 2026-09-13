@@ -26,6 +26,17 @@ var text_renderer: Object = ScoreboardTopMiniTextRenderer.new()
 
 
 func draw(
+	canvas: Node2D, rect: Rect2, scale_factor: float, sparkle_progress: float,
+	sparkle_intensity: float, player_score: int, boss_score: int, quality_scale: float = 1.0,
+	stakes: Dictionary = {}, textures: Dictionary = {}
+) -> void:
+	draw_ember_values(canvas, rect, scale_factor, sparkle_progress, sparkle_intensity,
+		player_score, boss_score, quality_scale, stakes, textures)
+
+
+# Shared number body. Run projections call this directly with c07 geometry and
+# a blank boss value, so they never enter the legacy normal-score dispatch.
+func draw_ember_values(
 	canvas: Node2D,
 	rect: Rect2,
 	scale_factor: float,

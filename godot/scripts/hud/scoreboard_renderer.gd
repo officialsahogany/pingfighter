@@ -27,6 +27,25 @@ var debug_map_hint_pressed_override := false
 var _top_bar_tooltip_kind := ""
 var _top_bar_tooltip_receipt: Dictionary = {}
 var last_top_bar_tooltip_draw_count := 0
+var _top_bar_layout: Dictionary = {}
+
+
+# Geometry publication is also used before opaque rewards, whose draw precedes
+# the single late band. This prevents stale first-entry and resize anchors.
+func prepare_top_bar_layout(offset: Vector2, size: Vector2, width: float, stakes: Dictionary, presentation_visible: bool) -> void:
+	_top_bar_layout = {}
+	if not _top_mini_external_visible or not presentation_visible or offset.y < 20.0 \
+		or not bool(stakes.get("ember_mode", false)) or TopBarChrome.texture() == null:
+		return
+	_top_bar_layout = TopBarChrome.build_layout(offset, size, width, stakes.get("top_bar_hud_rects", {})).duplicate()
+	var renderer: Object = stakes.get("top_bar_currency_renderer", null)
+	if renderer != null and renderer.has_method("build_currency_hud_layout"):
+		var currency: Dictionary = renderer.build_currency_hud_layout(offset, size, stakes.get("top_bar_currency_context", {}))
+		_top_bar_layout["muhon_rect"] = currency.get("muhon_rect", Rect2())
+
+
+func get_top_bar_layout() -> Dictionary:
+	return _top_bar_layout.duplicate()
 
 
 func draw_top_mini(
@@ -95,6 +114,7 @@ func _draw_top_mini_body(
 	# 리테인드 호스트의 지난 프레임 커맨드까지 숨겨야 하므로 단순 draw skip으로
 	# 끝내지 않고, 이미 부착됐거나 deferred 부착 대기 중인 호스트도 끈다.
 	_top_mini_presentation_visible = presentation_visible
+	prepare_top_bar_layout(game_offset, game_size, gameplay_width, stakes, presentation_visible)
 	_top_bar_tooltip_kind = ""
 	last_top_bar_tooltip_draw_count = 0
 	var submit_started := RetainedHud.begin_submit(canvas)
@@ -333,9 +353,9 @@ func _build_top_mini_state_key(
 		texture_ready,
 		legacy_ready,
 		chrome_ready, bool(chrome.get("left_plaque_visible", false)), bool(chrome.get("right_plaque_visible", false)),
-		EmberTopBarMapHint.is_enabled(),
+		EmberTopBarMapHint.is_enabled() and bool(stakes.get("map_hint_route_enabled", true)),
 		bool(stakes.get("map_hint_hover", false)), bool(stakes.get("map_hint_pressed", false)),
-		EmberTopBarInfoHint.is_enabled(),
+		EmberTopBarInfoHint.is_enabled() and bool(stakes.get("info_hint_route_enabled", true)),
 		bool(stakes.get("info_hint_hover", false)), bool(stakes.get("info_hint_pressed", false)),
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),

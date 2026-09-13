@@ -1972,9 +1972,14 @@ func _draw_fullscreen_map_model(
 	var font := ThemeDB.fallback_font
 	var chrome_ink := PAPER if subcover_active else INK
 	var chrome_ink_soft := PAPER_DEEP if subcover_active else INK_SOFT
+	var header_offset := panel_rect.position
+	var reserved_bottom := float(walker_model.get("top_bar_reserved_bottom", 0.0))
+	if reserved_bottom > 0.0:
+		# Keep the map/camera fixed; only its two header lines clear the live band.
+		header_offset.y = maxf(header_offset.y, reserved_bottom + 12.0 + font.get_ascent(30) - 48.0)
 	canvas.draw_string(
 		font,
-		panel_rect.position + Vector2(34.0, 48.0),
+		header_offset + Vector2(34.0, 48.0),
 		"%s · %s" % [
 			TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_TITLE),
 			TowerAscentMapOverlayLocalization.realm_label(realm_kind),
@@ -1986,7 +1991,7 @@ func _draw_fullscreen_map_model(
 	)
 	canvas.draw_string(
 		font,
-		panel_rect.position + Vector2(34.0, 72.0),
+		header_offset + Vector2(34.0, 72.0),
 		flow.get_header_subtitle(),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		panel_rect.size.x * 0.58,

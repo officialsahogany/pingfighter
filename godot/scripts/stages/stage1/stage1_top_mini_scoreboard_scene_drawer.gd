@@ -53,11 +53,14 @@ func _draw_hud(
 	var stakes: Dictionary = _build_stakes(score_state, ember)
 	if run_projection:
 		stakes["ember_mode"] = true
+		stakes["ember_run_projection"] = true
 		stakes["player_can_win"] = false
 		stakes["boss_can_win"] = false
 	if scoreboard_state != null and scoreboard_state.has_method("sync_ember_victory_fx"):
 		scoreboard_state.sync_ember_victory_fx(canvas, game_offset, game_size)
 	stakes["top_bar_hud_rects"] = context.get("top_bar_hud_rects", {})
+	stakes["map_hint_route_enabled"] = EmberRunHudProjection.hint_enabled(registry, true)
+	stakes["info_hint_route_enabled"] = EmberRunHudProjection.hint_enabled(registry, false)
 	if context.has("top_bar_currency_context"):
 		stakes["top_bar_currency_context"] = context.get("top_bar_currency_context", {})
 		stakes["top_bar_currency_renderer"] = context.get("top_bar_currency_renderer", null)
@@ -80,13 +83,9 @@ func _draw_hud(
 
 
 func _should_show_top_mini_scoreboard(registry: Object) -> bool:
-	# NPC modals retain the run HUD. Reward/perk choices keep their existing
-	# presentation hide, composed by scoreboard_renderer with external loading.
+	# Perk choices keep their existing hide, composed with external loading.
 	if registry == null or not registry.has_method("get_cached_instance"):
 		return true
-	var victory_loot: Object = registry.get_cached_instance("victory_loot_phase_state")
-	if victory_loot != null and victory_loot.has_method("is_reward_pick_active") and bool(victory_loot.is_reward_pick_active()):
-		return false
 	var perk_state: Object = registry.get_cached_instance("runtime_perk_state")
 	if perk_state != null and perk_state.has_method("is_choice_active") and bool(perk_state.is_choice_active()):
 		return false

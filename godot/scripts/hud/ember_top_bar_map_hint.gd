@@ -193,7 +193,8 @@ static func draw(
 	chrome: Dictionary,
 	hud_rects: Dictionary = {},
 	hover: bool = false,
-	pressed: bool = false
+	pressed: bool = false,
+	enabled: bool = true
 ) -> int:
 	_hit_rect = Rect2()
 	if canvas == null or not is_enabled():
@@ -201,7 +202,9 @@ static func draw(
 	var layout: Dictionary = build_layout(chrome, hud_rects)
 	if layout.is_empty():
 		return 0
-	_hit_rect = layout.bounds
+	_hit_rect = layout.bounds if enabled else Rect2()
+	hover = hover and enabled
+	pressed = pressed and enabled
 	var scale: float = float(layout.scale)
 	var icon_rect: Rect2 = layout.icon_rect
 	var draw_count := 0
@@ -214,9 +217,10 @@ static func draw(
 		drawn_icon = Rect2(icon_rect.position + Vector2(0.0, PRESSED_SOURCE_DROP * scale), icon_rect.size)
 	elif hover:
 		modulate = ICON_MODULATE_HOVER
+	modulate.a *= 1.0 if enabled else 0.45
 	canvas.draw_texture_rect(_texture, drawn_icon, false, modulate)
 	draw_count += 1
-	draw_count += draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed, KEY_LABEL)
+	draw_count += draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed, KEY_LABEL, 1.0 if enabled else 0.45)
 	return draw_count
 
 
@@ -255,26 +259,29 @@ static func _glyph_width(font_size: int) -> float:
 
 
 # 키캡 한 개(지도·정보창 힌트 공용): 먹 그림자 판 → 몸체(놋쇠 테) → 글자.
-static func draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int, lit: bool = false, label: String = KEY_LABEL) -> int:
+static func draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: int, lit: bool = false, label: String = KEY_LABEL, alpha: float = 1.0) -> int:
 	var draw_count := 0
 	var shadow_drop: float = maxf(1.0, round(3.0 * scale))
 	var border_color: Color = KEYCAP_BORDER_HOVER if lit else KEYCAP_BORDER
+	border_color.a *= alpha
+	var shadow := Color(KEYCAP_SHADOW, KEYCAP_SHADOW.a * alpha)
+	var fill := Color(KEYCAP_FILL, KEYCAP_FILL.a * alpha)
 	if _keycap_style != null and canvas.has_method("draw_style_box"):
 		var radius: int = maxi(2, int(round(rect.size.y * 0.24)))
 		var border: int = maxi(1, int(round(3.4 * scale)))
 		_keycap_style.set_corner_radius_all(radius)
 		_keycap_style.set_border_width_all(border)
 		# 살짝 떠 보이도록 아래에 먹 그림자 판을 먼저 깐 뒤 몸체를 올린다.
-		_keycap_style.bg_color = KEYCAP_SHADOW
+		_keycap_style.bg_color = shadow
 		_keycap_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
 		canvas.draw_style_box(_keycap_style, Rect2(rect.position + Vector2(0.0, shadow_drop), rect.size))
-		_keycap_style.bg_color = KEYCAP_FILL
+		_keycap_style.bg_color = fill
 		_keycap_style.border_color = border_color
 		canvas.draw_style_box(_keycap_style, rect)
 		draw_count += 2
 	else:
-		canvas.draw_rect(Rect2(rect.position + Vector2(0.0, shadow_drop), rect.size), KEYCAP_SHADOW, true)
-		canvas.draw_rect(rect, KEYCAP_FILL, true)
+		canvas.draw_rect(Rect2(rect.position + Vector2(0.0, shadow_drop), rect.size), shadow, true)
+		canvas.draw_rect(rect, fill, true)
 		canvas.draw_rect(rect, border_color, false, maxf(1.0, 3.4 * scale))
 		draw_count += 3
 	var font: Font = ThemeDB.fallback_font
@@ -287,7 +294,7 @@ static func draw_keycap(canvas: Object, rect: Rect2, scale: float, font_size: in
 	)
 	canvas.draw_string_outline(
 		font, baseline, label,
-		HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, maxi(1, int(round(2.0 * scale))), KEYCAP_TEXT_OUTLINE
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, maxi(1, int(round(2.0 * scale))), Color(KEYCAP_TEXT_OUTLINE, KEYCAP_TEXT_OUTLINE.a * alpha)
 	)
-	canvas.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, KEYCAP_TEXT)
+	canvas.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(KEYCAP_TEXT, KEYCAP_TEXT.a * alpha))
 	return draw_count + 2

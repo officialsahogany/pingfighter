@@ -188,10 +188,18 @@ func draw(
 	time_seconds: float
 ) -> void:
 	var perf_logger: Object = context.get("battle_perf_logger", null)
-	# The opaque NODE_MODAL surface would cover this early band. Its only
+	# Opaque Tower/reward surfaces would cover this early band. Its only
 	# submission belongs to battle_scene_drawer's ordered post-surface pass.
-	if not EmberRunHudProjection.is_node_modal(registry):
+	if not EmberRunHudProjection.should_defer_top_bar(registry):
 		draw_top_bar(canvas, context, registry, states, game_offset, game_size, time_seconds)
+	else:
+		prepare_top_bar_currency(context, registry, game_offset, game_size)
+		var board: Object = _get_cached_module(registry, "scoreboard_renderer")
+		if board != null and board.has_method("prepare_top_bar_layout"):
+			var stakes: Dictionary = context.duplicate()
+			stakes["ember_mode"] = EmberScoreDisplay.cached_projection(registry) != null or EmberRunHudProjection.cached_projection(registry) != null
+			board.prepare_top_bar_layout(game_offset, game_size, float(context.get("width", 760.0)), stakes,
+				top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry))
 	var sample_start: int = _perf_begin(perf_logger)
 	_draw_stage1_pillar_ui(canvas, context, registry, states, game_offset, game_size, time_seconds)
 	_perf_end(perf_logger, "stage1.pillar.ui_total", sample_start)
@@ -205,7 +213,7 @@ func draw_top_bar(
 	var sample_start: int = _perf_begin(perf_logger)
 	prepare_top_bar_currency(context, registry, game_offset, game_size)
 	top_mini_scoreboard_drawer.draw(canvas, context, registry, states, game_offset, game_size, time_seconds, immediate)
-	# Plaque and NODE_MODAL inside currency are emitted by the same mini draw.
+	# Plaque and inside currency are emitted by the same mini draw.
 	# Preserve the existing gold owner/context if that layout has no currency.
 	if immediate and not context.has("top_bar_currency_context"):
 		var scoreboard: Object = _get_cached_module(registry, "scoreboard_renderer")
@@ -227,7 +235,7 @@ func draw_active_item_hud(
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	_sync_commando_firearm_panel_rect_for_boss_hud(context, registry, game_offset, game_size)
 	var sample_start: int = _perf_begin(perf_logger)
-	if not EmberRunHudProjection.is_node_modal(registry):
+	if not EmberRunHudProjection.should_defer_top_bar(registry):
 		_draw_gold_hud(canvas, context, registry, game_offset, game_size)
 	_perf_end(perf_logger, "stage1.pillar.gold_hud", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -622,7 +630,7 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)), hud_rects)
 	context["top_bar_currency_inside"] = bool(chrome.get("left_plaque_blocked", false))
 	if not bool(chrome.get("left_plaque_visible", false)):
-		if EmberRunHudProjection.is_node_modal(registry):
+		if EmberRunHudProjection.should_defer_top_bar(registry):
 			# battle_scene_drawer emits the same inside layout immediately after
 			# the fullscreen modal, before its fade. Child z-order is not involved.
 			hud_context["top_bar_currency_inside"] = true
@@ -634,6 +642,7 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 	context["top_bar_currency_rect"] = chrome.currency_rect
 	context["top_bar_currency_context"] = hud_context
 	context["top_bar_currency_renderer"] = renderer
+	_sync_victory_hud_target(context, registry, game_offset, game_size, renderer, hud_context)
 
 
 func _top_bar_left_skill_rects(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> Array:

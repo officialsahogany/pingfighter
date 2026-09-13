@@ -1,0 +1,98 @@
+{
+  "base_sha": "6319e5893aa064fa09ae70b6eb8eb46113403054",
+  "branch": "codex/f2-noncombat-top-bar-20260913",
+  "audit_root": "E:\\codex_tmp\\f2_noncombat_audit_20260913",
+  "checks": [
+    {
+      "log": "smoke-final.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "Smoke summary: PASS=5 FAIL=0 TOTAL=5",
+      "sha256": "2d2138f16e6ae24a69fcd418bfc32ca5c1eed1081b64b7fe29eef685ca08eed3"
+    },
+    {
+      "log": "smoke-boundary-verified.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "Smoke summary: PASS=1 FAIL=0 TOTAL=1",
+      "sha256": "6c64d3235412cfbeaa4c56f670501360ef3624a04ac621c5ccde3c7ead30e764"
+    },
+    {
+      "log": "warning-verified.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "Godot warning scan passed with no GDScript warnings.",
+      "sha256": "563082eb86049233d0ab8deb69f35e9db21a3a2dfa00cd402a31b0e231efacc7"
+    },
+    {
+      "log": "load-verified.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "Godot headless load check passed.",
+      "sha256": "552be7d28956506d4d699502cf7436b8e86558d609ba9ee5f878c04c0e0195e5"
+    },
+    {
+      "log": "visual-final.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "F2 noncombat Vulkan QA passed.",
+      "sha256": "5262d9af8c6311c12747c87c71cb1015972902d5741ad2eb5ee7a4f4eb085b8d"
+    },
+    {
+      "log": "pixel-final.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "ember_top_bar_noncombat_pixels: ok surfaces=8 purchase_frames=3",
+      "sha256": "28aed40b1339ecff741f529fa371d90730e629850dac50042a42a20efa89dc65"
+    },
+    {
+      "log": "red-run-gate.log",
+      "observed_wrapper_exit": 1,
+      "classification": "INTENTIONAL_RED",
+      "terminal": "Smoke summary: PASS=0 FAIL=1 TOTAL=1",
+      "sha256": "a6132099cdc0a31574507a98e342ea2e4cc02382ab5e54cc1218a1cb757e2b94"
+    },
+    {
+      "log": "red-reward-hide.log",
+      "observed_wrapper_exit": 1,
+      "classification": "INTENTIONAL_RED",
+      "terminal": "Smoke summary: PASS=0 FAIL=1 TOTAL=1",
+      "sha256": "e8327083963b62b5df2ec755948ae14f9b35b5035fb055aaf89f02bad6388644"
+    },
+    {
+      "log": "reward-baseline.log",
+      "observed_wrapper_exit": 1,
+      "classification": "BASELINE_RED",
+      "terminal": "Smoke summary: PASS=0 FAIL=1 TOTAL=1",
+      "sha256": "58900ea2ea6f8d9048ea9f91f3af321eb9a8c974c06308f9285b2d6ca330837c"
+    },
+    {
+      "log": "f2-focus-6.log",
+      "observed_wrapper_exit": 1,
+      "classification": "BASELINE_RED",
+      "terminal": "Smoke summary: PASS=5 FAIL=1 TOTAL=6",
+      "sha256": "ef1d6b7f07d7fb8f4ca40879604f1c85801575ebbea288afd7cbc08eef06e03c"
+    },
+    {
+      "log": "harness.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "agent harness verification: ok",
+      "sha256": "cf491babcce84c111e68c1cda4a8073397aafb4824012402ec32b07982cb9277"
+    },
+    {
+      "log": "inventory.log",
+      "observed_wrapper_exit": 0,
+      "classification": "GREEN",
+      "terminal": "Focused smoke inventory: ok",
+      "sha256": "b0c971a9dc87827d6ddcc46d4cc24df4b335a3d7ce275b7777ad6437ecd0bff6"
+    }
+  ],
+  "nightly": "UNRUN",
+  "controlled_performance": "UNRUN",
+  "evidence_kind": "production draw with deterministic fixtures and windowed Vulkan pixels",
+  "original_materializations": 406,
+  "additional_materializations": 51,
+  "asset_staging": "EXCLUDED",
+  "source_changes_in_main": false
+}

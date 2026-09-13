@@ -101,7 +101,7 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	if not reward_pick_external_modal_active:
 		_draw_hud_overlays(canvas, registry, view_size, layout)
 		_draw_perk_hud_strip_tooltip(canvas, registry, view_size, perk_hud_hover)
-		if not EmberRunHudProjection.is_node_modal(registry):
+		if not EmberRunHudProjection.should_defer_top_bar(registry):
 			_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.scene.hud_overlays", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -122,7 +122,7 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_perf_end(perf_logger, "draw.scene.tower_fullscreen_map", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_top_bar_over_screen_space_surface(canvas, registry, view_size, layout)
-	if EmberRunHudProjection.is_node_modal(registry):
+	if EmberRunHudProjection.should_defer_top_bar(registry):
 		_draw_top_bar_currency_tooltip(canvas, registry)
 	_perf_end(perf_logger, "draw.scene.top_bar_over_surface", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -847,6 +847,11 @@ func _draw_tower_ascent_fullscreen_map(
 	):
 		return
 	var walker_model := _build_tower_map_walker_model(canvas)
+	var scoreboard: Object = _get_cached_instance(registry, "scoreboard_renderer")
+	if scoreboard != null and scoreboard.has_method("get_top_bar_layout"):
+		var board_rect: Rect2 = scoreboard.get_top_bar_layout().get("board_rect", Rect2())
+		if board_rect.has_area():
+			walker_model["top_bar_reserved_bottom"] = board_rect.end.y
 	if _method_accepts_argument_count(flow_owner, "draw_fullscreen_surface", 3):
 		flow_owner.draw_fullscreen_surface(
 			canvas,
@@ -923,10 +928,10 @@ func _draw_tower_reward_pick(
 	loot_state.draw_reward_pick(canvas, view_size)
 
 
-# NODE_MODAL's opaque screen surface precedes this immediate pass; the fullscreen
-# transition fade follows it. MAP_OVERLAY/MAP_TRANSITION keep their own policy.
+# Opaque Tower/reward surfaces precede this immediate pass; the fullscreen
+# transition fade follows it. ROUTE_AIM shares the same single submission owner.
 func _draw_top_bar_over_screen_space_surface(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary) -> void:
-	if not EmberRunHudProjection.is_node_modal(registry):
+	if not EmberRunHudProjection.should_defer_top_bar(registry):
 		return
 	var draw_context_builder: Object = _get_instance(registry, "battle_draw_context")
 	if draw_context_builder == null:
@@ -952,6 +957,10 @@ func _draw_top_bar_over_screen_space_surface(canvas: CanvasItem, registry: Objec
 		_get_vector2(layout, "game_offset", Vector2.ZERO), _get_vector2(layout, "game_size", view_size),
 		float(Time.get_ticks_msec()) / 1000.0, true
 	)
+	var loot: Object = _get_cached_instance(registry, "victory_loot_phase_state")
+	if loot != null and loot.has_method("draw_top_bar_absorption") and not _is_tower_fullscreen_surface_active(registry) \
+		and not (loot.has_method("is_reward_pick_external_modal_active") and bool(loot.is_reward_pick_external_modal_active())):
+		loot.draw_top_bar_absorption(canvas)
 
 
 func _draw_post_playfield_pillar_hud(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary, context_owner: Object = null) -> void:

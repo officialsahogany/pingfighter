@@ -183,7 +183,8 @@ static func draw(
 	chrome: Dictionary,
 	hud_rects: Dictionary = {},
 	hover: bool = false,
-	pressed: bool = false
+	pressed: bool = false,
+	enabled: bool = true
 ) -> int:
 	_hit_rect = Rect2()
 	if canvas == null or not is_enabled():
@@ -191,7 +192,10 @@ static func draw(
 	var layout: Dictionary = build_layout(chrome, hud_rects)
 	if layout.is_empty():
 		return 0
-	_hit_rect = layout.bounds
+	_hit_rect = layout.bounds if enabled else Rect2()
+	hover = hover and enabled
+	pressed = pressed and enabled
+	var alpha := 1.0 if enabled else 0.45
 	var scale: float = float(layout.scale)
 	var icon_rect: Rect2 = layout.icon_rect
 	var draw_count := 0
@@ -205,10 +209,11 @@ static func draw(
 	elif hover:
 		modulate = ICON_MODULATE_HOVER
 	# 먹 그림자 판 → 실루엣. 둘 다 같은 조각이라 윤곽이 정확히 겹친다.
-	canvas.draw_texture_rect(_texture, Rect2(drawn_icon.position + Vector2(0.0, SHADOW_SOURCE_DROP * scale), drawn_icon.size), false, SHADOW_COLOR)
+	modulate.a *= alpha
+	canvas.draw_texture_rect(_texture, Rect2(drawn_icon.position + Vector2(0.0, SHADOW_SOURCE_DROP * scale), drawn_icon.size), false, Color(SHADOW_COLOR, SHADOW_COLOR.a * alpha))
 	canvas.draw_texture_rect(_texture, drawn_icon, false, modulate)
 	draw_count += 2
-	draw_count += EmberTopBarMapHint.draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed, KEY_LABEL)
+	draw_count += EmberTopBarMapHint.draw_keycap(canvas, layout.keycap_rect, scale, int(layout.font_size), hover or pressed, KEY_LABEL, alpha)
 	return draw_count
 
 

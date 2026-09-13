@@ -312,6 +312,12 @@ func _handle_tower_ascent_flow_input(
 					_suppress_tower_route_pointer_if_left_press(event, flow_owner)
 				return true
 	# An active Tower flow is a non-combat surface (map, route, or NODE_MODAL).
+	# The screen-space hint uses the existing M shortcut before route pointer
+	# conversion. Its published hit rect is empty on every other flow surface.
+	if flow_owner.has_method("get_phase_name") and str(flow_owner.get_phase_name()) == "ROUTE_AIM" \
+		and _tower_map_overlay_input_router.handle_open_shortcut(event, owner, registry):
+		_suppress_tower_route_pointer_if_left_press(event, flow_owner)
+		return true
 	# Never probe the retained battle companion hitbox here: the ordinary
 	# companion-input route below this branch is reached only after Tower flow
 	# becomes inactive for a real battle.

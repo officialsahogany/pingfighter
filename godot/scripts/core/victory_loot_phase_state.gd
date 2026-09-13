@@ -383,6 +383,11 @@ func draw_reward_pick(canvas: CanvasItem, view_size: Vector2) -> void:
 	_reward_pick_state.draw(canvas, view_size)
 
 
+func draw_top_bar_absorption(canvas: CanvasItem) -> void:
+	if canvas != null and is_reward_pick_active():
+		_reward_pick_state.draw_top_bar_absorption(canvas)
+
+
 func get_status_for_tests() -> Dictionary:
 	if is_reward_pick_active():
 		var reward_model: Dictionary = _reward_pick_state.build_view_model(
