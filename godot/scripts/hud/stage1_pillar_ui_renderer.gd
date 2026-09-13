@@ -62,10 +62,36 @@ var status_context_builder: Object = Stage1PillarStatusOrbContextBuilder.new()
 var _gold_text_size_cache: Dictionary = {}
 var _currency_layout_key: Array = []
 var _currency_layout: Dictionary = {}
+var _top_bar_hud_key: Array = []
+var _top_bar_hud_rects: Dictionary = {}
+var top_bar_hud_layout_builds := 0
 var _sensor_static_layer_cache: Object = PillarOrbStaticLayerCache.new()
 
 
 func build_top_bar_hud_rects(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
+	# Geometry consumers below read only these inputs. Currency text width also
+	# affects the legacy collision rects; amounts/font must invalidate that epoch.
+	var snapshot: Dictionary = context.get("skill_config_snapshot", {})
+	var key: Array = [game_offset, game_size, context.get("height", 750.0),
+		context.get("view_size", game_offset * 2.0 + game_size), context.get("current_stage", 1),
+		context.get("selected_character_type", "smasher"), context.get("boss_dash_visible", true),
+		context.get("top_left_hud_rects", []), context.get("skill_orb_renderer"),
+		snapshot.get("max_slots", 5), context.get("gold_hud_amount", 0),
+		context.get("tower_muhon_hud_amount", 0), context.get("tower_muhon_hud_visible", false),
+		context.get("top_bar_currency_rect", Rect2()), context.get("top_bar_currency_divider_x"),
+		context.get("top_bar_currency_inside", false), ThemeDB.fallback_font]
+	if key == _top_bar_hud_key:
+		return _top_bar_hud_rects
+	_top_bar_hud_key = key.duplicate(true)
+	top_bar_hud_layout_builds += 1
+	_top_bar_hud_rects = _build_top_bar_hud_rects(game_offset, game_size, context)
+	_top_bar_hud_rects.left.make_read_only()
+	_top_bar_hud_rects.right.make_read_only()
+	_top_bar_hud_rects.make_read_only()
+	return _top_bar_hud_rects
+
+
+func _build_top_bar_hud_rects(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
 	var layout: Dictionary = layout_helper.build_layout(game_offset, game_size, context)
 	var currency: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
 	var left: Array = [currency.gold_rect, currency.muhon_rect]

@@ -3,6 +3,7 @@ extends Node2D
 const Layer := preload("res://scripts/hud/pillar_hud_retained_layer.gd")
 const Policy := preload("res://scripts/hud/pillar_hud_retained_policy.gd")
 const Metrics := preload("res://scripts/hud/pillar_hud_retained_metrics.gd")
+const TopBarCost := preload("res://scripts/hud/top_bar_frame_cost.gd")
 const HOST_NAME := "PillarHudRetainedHost"
 const META_KEY := &"d1_pillar_retained_host"
 const REVERSE_ENV := "PILLAR_HUD_RETAINED_REVERSE"
@@ -184,6 +185,9 @@ static func end_submit(canvas: CanvasItem, started: int) -> void:
 
 static func defer_log(canvas: CanvasItem) -> bool:
 	var host := find_host(canvas)
+	if host == null:
+		var top_bar: Object = TopBarCost.find(canvas)
+		return top_bar != null and top_bar.defer_log()
 	if host == null or not host._shell_pending:
 		return false
 	host._log_pending = true
@@ -202,6 +206,9 @@ static func mark_hud_draw(canvas: CanvasItem, logger: Object = null) -> void:
 
 static func defer_shell_sample(canvas: CanvasItem, logger: Object, started: int) -> bool:
 	var host := find_host(canvas)
+	if host == null:
+		var top_bar: Object = TopBarCost.find(canvas)
+		return top_bar != null and top_bar.defer_shell_sample(logger, started)
 	if host == null or logger == null or started <= 0:
 		return false
 	host._perf_logger_ref = weakref(logger)
@@ -257,6 +264,10 @@ func finish_owner_draw() -> void:
 
 
 func flush_shell_sample() -> void:
+	# Publish the top-mini partition before this frame's maybe_log boundary.
+	var top_bar: Object = TopBarCost.find(get_parent() as CanvasItem)
+	if top_bar != null:
+		top_bar.flush()
 	if not _shell_pending:
 		return
 	_shell_pending = false

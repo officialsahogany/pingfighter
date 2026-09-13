@@ -32,6 +32,8 @@ class Flow:
 		return run.get_run_id()
 	func get_run_state_snapshot() -> Dictionary:
 		return run.export_economy()
+	func peek_hud_currencies() -> Dictionary:
+		return run.peek_hud_currencies() if run.has_started() else {}
 	func get_ember_run_state() -> Object:
 		return run
 

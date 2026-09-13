@@ -426,6 +426,21 @@ Left rejection forces the existing currency renderer inside the playfield.
 Both visibility bits participate independently in retained invalidation.
 
 The persistent Ember rows live inside the top-mini retained scoreboard host.
+The top-mini host is independent of `PILLAR_HUD_RETAINED_ENABLE`: leaving D1
+unset retains the scoreboard while other pillar layers remain opt-in. The
+standalone bar preserves the existing NPC `NODE_MODAL` currency presentation;
+foreground reward, map, information and result screens use its inline route.
+`hud/top_bar_frame_cost.gd` partitions preparation, presentation, pointer hints,
+tooltips and actual redraw callbacks, including detached child dispatch. It
+flushes before the logger's frame boundary and includes standalone child CPU in
+`draw.shell.total`. Each timing has a paired `.sum_usec` counter using the
+existing D2 `sum=... max=... n=...` grammar; zero-redraw frames count as samples.
+The preparation owner caches geometry by layout and actual collision bounds,
+slot count, currency text widths and modal placement. Balance/score readers
+peek the needed fields rather than exporting histories or skill snapshots.
+`top_bar_frame_cost_smoke.gd` seals the default and D1-enabled stationary budgets;
+`run_top_bar_frame_cost_seal.ps1` adds three-resolution Vulkan pixel and reverse
+legs. See `docs/top_bar_frame_cost_seal_report_20260912.md` for measured evidence.
 `ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down
 counts and the playfield banner; `ember_top_mini_row_renderer.gd` only draws the
 board-relative rows from `stakes.ember_row`. The scene drawer refreshes the same

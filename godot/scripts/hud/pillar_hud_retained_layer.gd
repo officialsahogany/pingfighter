@@ -13,6 +13,7 @@ var _callback: Callable
 var _args: Array = []
 var tracking_host: Node
 var accounting_host: Node
+var frame_cost: RefCounted
 var metrics: RefCounted
 var metric_label := ""
 var key_fields: Array = []
@@ -142,6 +143,7 @@ func _draw() -> void:
 	if not visible or not _callback.is_valid():
 		return
 	var started := Time.get_ticks_usec()
+	var redraw_before: int = frame_cost.redraw_sum() if frame_cost != null else 0
 	draw_invocation_count += 1
 	var owner_host: Node = accounting_host if accounting_host != null else get_parent()
 	if not animated:
@@ -151,6 +153,8 @@ func _draw() -> void:
 			metrics.count_event("static_redraws." + metric_label)
 	_callback.callv(_args)
 	owner_host.retained_usec += Time.get_ticks_usec() - started
+	if frame_cost != null:
+		frame_cost.finish_dispatch(started, redraw_before)
 
 
 func invalidate() -> void:

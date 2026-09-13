@@ -56,6 +56,22 @@ func are_legacy_hwangyeok_textures_ready() -> bool:
 
 
 func draw(
+	canvas: Node2D, game_offset: Vector2, game_size: Vector2, gameplay_width: float,
+	player_score: int, boss_score: int, deuce_mode: bool, sparkle_timer: float,
+	sparkle_duration: float, t: float, quality_scale: float = 1.0, stakes: Dictionary = {}
+) -> void:
+	var cost: Object = stakes.get("_top_mini_cost", null)
+	var started: int = cost.clock() if cost != null else 0
+	var parts_before: int = cost.redraw_sum() if started > 0 else 0
+	if started > 0:
+		cost.redrawing = true
+	_draw_body(canvas, game_offset, game_size, gameplay_width, player_score, boss_score,
+		deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
+	if cost != null:
+		cost.finish_redraw(started, parts_before)
+
+
+func _draw_body(
 	canvas: Node2D,
 	game_offset: Vector2,
 	game_size: Vector2,
@@ -72,6 +88,7 @@ func draw(
 	# Preserve the 11-argument entry point; only the retained host supplies this
 	# private presentation selector in its owned stakes snapshot.
 	var part := int(stakes.get("_retained_part", -1))
+	var cost: Object = stakes.get("_top_mini_cost", null)
 	if part == -1 or part == 1:
 		last_ember_row_draw_count = 0
 	if part <= 0:
@@ -112,12 +129,15 @@ func draw(
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
 		var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
 		if part <= 0 and currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):
+			var currency_started: int = cost.clock() if cost != null else 0
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 			# 금화·무혼 호버 툴팁의 히트 사각 = 방금 그린 재화 레이아웃의 두 칸(그린 자리 = 호버 자리).
 			if currency_renderer.has_method("build_currency_hud_layout"):
 				var currency_layout: Dictionary = currency_renderer.build_currency_hud_layout(game_offset, game_size, currency_context)
 				EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_GOLD, currency_layout.get("gold_rect", Rect2()))
 				EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_MUHON, currency_layout.get("muhon_rect", Rect2()))
+			if cost != null:
+				cost.finish_section(5, currency_started)
 		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
 		if part <= 0:
 			last_map_hint_draw_count = EmberTopBarMapHint.draw(
@@ -133,6 +153,7 @@ func draw(
 				bool(stakes.get("info_hint_route_enabled", true))
 			)
 	if (part == -1 or part == 1) and bool(stakes.get("ember_mode", false)):
+		var row_started: int = cost.clock() if cost != null else 0
 		var row: Dictionary = stakes.get("ember_row", {})
 		if not chrome.is_empty():
 			row = row.duplicate()
@@ -149,9 +170,12 @@ func draw(
 					EmberTopBarCurrencyTooltip.KIND_EMBER_PLAYER if side == "player" else EmberTopBarCurrencyTooltip.KIND_EMBER_BOSS,
 					EmberTopMiniRowRenderer.build_side_bounds(side_layout)
 				)
+		if cost != null:
+			cost.finish_section(6, row_started)
 
 	if part == 0 or part == 1:
 		return
+	var digits_started: int = cost.clock() if cost != null else 0
 	var sparkle_progress := 0.0
 	var sparkle_intensity := 0.0
 	if sparkle_timer > 0.0:
@@ -175,3 +199,5 @@ func draw(
 		normal_renderer.draw_ember_values(canvas, box_rect, scale_factor, sparkle_progress, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
 	else:
 		normal_renderer.draw(canvas, box_rect, scale_factor, sparkle_progress, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
+	if cost != null:
+		cost.finish_section(7, digits_started)

@@ -27,16 +27,29 @@ var debug_map_hint_pressed_override := false
 var _top_bar_tooltip_kind := ""
 var _top_bar_tooltip_receipt: Dictionary = {}
 var last_top_bar_tooltip_draw_count := 0
+var _top_mini_reverse := OS.get_environment(RetainedHud.REVERSE_ENV) == "1"
+var _top_bar_frame_cost: RefCounted
 var _top_bar_layout: Dictionary = {}
+var _top_bar_layout_key: Array = []
 
 
 # Geometry publication is also used before opaque rewards, whose draw precedes
 # the single late band. This prevents stale first-entry and resize anchors.
 func prepare_top_bar_layout(offset: Vector2, size: Vector2, width: float, stakes: Dictionary, presentation_visible: bool) -> void:
-	_top_bar_layout = {}
 	if not _top_mini_external_visible or not presentation_visible or offset.y < 20.0 \
 		or not bool(stakes.get("ember_mode", false)) or TopBarChrome.texture() == null:
+		_top_bar_layout = {}
+		_top_bar_layout_key = []
 		return
+	var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
+	var key: Array = [offset, size, width, stakes.get("top_bar_hud_rects", {}),
+		stakes.get("top_bar_currency_renderer"), currency_context.get("top_bar_currency_rect", Rect2()),
+		currency_context.get("top_bar_currency_divider_x"), currency_context.get("height", 750.0),
+		currency_context.get("gold_hud_amount", 0), currency_context.get("tower_muhon_hud_visible", false),
+		currency_context.get("tower_muhon_hud_amount", 0), currency_context.get("top_bar_currency_inside", false), ThemeDB.fallback_font]
+	if key == _top_bar_layout_key:
+		return
+	_top_bar_layout_key = key.duplicate(true)
 	_top_bar_layout = TopBarChrome.build_layout(offset, size, width, stakes.get("top_bar_hud_rects", {})).duplicate()
 	var renderer: Object = stakes.get("top_bar_currency_renderer", null)
 	if renderer != null and renderer.has_method("build_currency_hud_layout"):
@@ -86,12 +99,16 @@ func draw_top_mini_immediate(
 
 
 func _publish_top_bar_tooltip_receipt(game_offset: Vector2, game_size: Vector2, gameplay_width: float, stakes: Dictionary) -> void:
+	_top_bar_frame_cost = stakes.get("_top_mini_cost", null)
+	var started: int = _top_bar_frame_cost.clock() if _top_bar_frame_cost != null else 0
 	# 툴팁 판은 여기서 그리지 않는다. 필러 단계는 플레이필드보다 먼저 그려져 띠 아래로 내려온 판이
 	# 플레이필드에 덮인다(코덱스 리뷰 9/12). 영수증만 남기고 battle_scene_drawer 가 HUD 오버레이
 	# 단계(플레이필드·일반 HUD 뒤, 퍽 스트립 툴팁과 같은 자리)에서 draw_top_bar_tooltip_overlay 를 부른다.
 	_top_bar_tooltip_receipt = {}
 	if _top_bar_tooltip_kind != "":
 		_top_bar_tooltip_receipt = {"game_offset": game_offset, "game_size": game_size, "gameplay_width": gameplay_width, "stakes": stakes}
+	if _top_bar_frame_cost != null:
+		_top_bar_frame_cost.finish_section(3, started)
 
 
 func _draw_top_mini_body(
@@ -120,40 +137,53 @@ func _draw_top_mini_body(
 	var submit_started := RetainedHud.begin_submit(canvas)
 	var pillar_host := RetainedHud.find_host(canvas)
 	var effective_visible: bool = _top_mini_external_visible and _top_mini_presentation_visible
-	var inline_frame: bool = immediate or (pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate))
-	_apply_top_mini_host_visibility(canvas, effective_visible and not inline_frame)
+	var inline_frame: bool = immediate or _top_mini_reverse or bool(stakes.get("_top_mini_inline", false)) or (pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate))
+	var host: Node2D = null if immediate else _get_or_create_top_mini_retained_host(canvas)
+	if immediate:
+		_apply_top_mini_host_visibility(canvas, false)
 	if not effective_visible:
+		_set_top_mini_host_visible(host, false)
 		RetainedHud.end_submit(canvas, submit_started)
 		return
 	# 상단 띠 힌트("지도 M"·"정보창 TAB") 호버/프레스는 지난 draw 가 발행한 히트 사각 × 현재
 	# 포인터로 판정해 stakes 에 싣는다(리테인드 키에도 실려 호버 진입/이탈 프레임에 한 번씩 다시 그린다).
 	if bool(stakes.get("ember_mode", false)):
+		var cost: Object = stakes.get("_top_mini_cost", null)
+		var hint_started: int = cost.clock() if cost != null else 0
 		var map_pointer: Dictionary = _resolve_hint_pointer(canvas, get_map_hint_hit_rect())
 		stakes["map_hint_hover"] = bool(map_pointer.hover)
 		stakes["map_hint_pressed"] = bool(map_pointer.pressed)
 		var info_pointer: Dictionary = _resolve_hint_pointer(canvas, get_info_hint_hit_rect())
 		stakes["info_hint_hover"] = bool(info_pointer.hover)
 		stakes["info_hint_pressed"] = bool(info_pointer.pressed)
+		if cost != null:
+			cost.finish_section(2, hint_started)
+		var tooltip_started: int = cost.clock() if cost != null else 0
 		# 금화·무혼·불씨 툴팁도 지난 draw 의 히트 사각 × 현재 포인터. 키에는 싣지 않는다(리테인드 픽셀 불변).
 		var pointer: Variant = _resolve_pointer_position(canvas)
 		if pointer is Vector2:
 			_top_bar_tooltip_kind = EmberTopBarCurrencyTooltip.resolve_hovered_kind(pointer)
 		stakes["top_bar_tooltip_kind"] = _top_bar_tooltip_kind
+		if cost != null:
+			cost.finish_section(3, tooltip_started)
+		# Hover is resolved now; do not wait for the next policy frame to hide
+		# retained children that would otherwise cover this frame's tooltip.
+		inline_frame = inline_frame or _top_bar_tooltip_kind != ""
 	# 정상 상태의 미니 스코어보드는 픽셀 불변이므로 리테인드 자식 호스트에
 	# 그리고, 상태 키 변화 / 애니메이션 창에만 redraw 한다(호스트 주석 참조).
 	# 트리 밖 캔버스(스모크 픽스처, 헤드리스)나 호스트 부착 전 프레임은 기존
 	# 즉시 경로로 폴백한다 — 폴백 동안에도 시각 동일.
-	if immediate or not RetainedHud.is_enabled():
-		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
-		RetainedHud.end_submit(canvas, submit_started)
-		return
-	var host: Node2D = _get_or_create_top_mini_retained_host(canvas)
+	# This independently retained scoreboard predates experimental D1. Product
+	# default OFF must still retain it (GRT-043 top-bar frame-cost seal).
+	if host != null:
+		host.frame_cost = stakes.get("_top_mini_cost", null)
 	if host != null and pillar_host != null:
 		host.metrics = pillar_host.metrics
 		host.key_fields = TOP_MINI_KEY_FIELDS
 		host.accounting_host = pillar_host
-	if pillar_host != null and (pillar_host.force_immediate or pillar_host.frame_immediate):
+	if inline_frame:
 		_set_top_mini_host_visible(host, false)
+		RetainedHud.end_submit(canvas, submit_started)
 		top_mini_renderer.draw(canvas, game_offset, game_size, gameplay_width, player_score, boss_score, deuce_mode, sparkle_timer, sparkle_duration, t, quality_scale, stakes)
 		return
 	if host != null:
@@ -166,17 +196,19 @@ func _draw_top_mini_body(
 			and boss_score >= MatchScoreState.DEUCE_TRIGGER
 			and player_score == boss_score
 		)
-		var texture_ready: bool = (
+		var legacy_ready: bool = (
 			top_mini_renderer != null
-			and top_mini_renderer.has_method("are_hwangyeok_textures_ready")
-			and bool(top_mini_renderer.are_hwangyeok_textures_ready())
+			and top_mini_renderer.has_method("are_legacy_hwangyeok_textures_ready")
+			and bool(top_mini_renderer.are_legacy_hwangyeok_textures_ready())
 		)
+		var chrome_ready := TopBarChrome.texture() != null
+		var texture_ready := legacy_ready and chrome_ready
 		var ember_row: Dictionary = stakes.get("ember_row", {})
 		var envelope: Dictionary = ember_row.get("envelope", {})
 		var ember_animating: bool = bool(stakes.get("ember_mode", false)) and bool(ember_row.get("rules_active", false)) and bool(envelope.get("animating", false))
 		var state_key := _build_top_mini_state_key(
 			game_offset, game_size, gameplay_width, player_score, boss_score,
-			is_deuce, quality_scale, stakes, sparkle_timer, texture_ready
+			is_deuce, quality_scale, stakes, sparkle_timer, texture_ready, legacy_ready
 		)
 		var animated := sparkle_timer > 0.0 or is_deuce or ember_animating
 		if not animated and host.is_inside_tree() and host.can_reuse(state_key):
@@ -256,6 +288,14 @@ func _resolve_hint_pointer(canvas: Object, rect: Rect2) -> Dictionary:
 # 오버레이 단계 진입점(battle_scene_drawer.draw / draw_pillar_overlay): 같은 프레임의 draw_top_mini 가 남긴
 # 영수증으로 판을 그린다. 영수증이 없으면(호버 없음·띠 숨김·비불씨 모드) 아무것도 안 그린다.
 func draw_top_bar_tooltip_overlay(canvas: Object) -> int:
+	var started: int = _top_bar_frame_cost.clock() if _top_bar_frame_cost != null else 0
+	var result := _draw_top_bar_tooltip_overlay(canvas)
+	if _top_bar_frame_cost != null:
+		_top_bar_frame_cost.finish_section(3, started)
+	return result
+
+
+func _draw_top_bar_tooltip_overlay(canvas: Object) -> int:
 	last_top_bar_tooltip_draw_count = 0
 	if _top_bar_tooltip_kind == "" or canvas == null or _top_bar_tooltip_receipt.is_empty():
 		return 0
@@ -282,8 +322,7 @@ func _draw_top_bar_tooltip(canvas: Object, game_offset: Vector2, game_size: Vect
 
 
 func prepare_retained_hud(canvas: CanvasItem) -> void:
-	if RetainedHud.is_enabled():
-		_get_or_create_top_mini_retained_host(canvas)
+	_get_or_create_top_mini_retained_host(canvas)
 
 
 func is_top_mini_visible() -> bool:
@@ -331,13 +370,14 @@ func _build_top_mini_state_key(
 	quality_scale: float,
 	stakes: Dictionary,
 	sparkle_timer: float,
-	texture_ready: bool = false
+	texture_ready: bool = false,
+	known_legacy_ready: Variant = null
 ) -> Array:
 	var row: Dictionary = stakes.get("ember_row", {})
 	var envelope: Dictionary = row.get("envelope", {})
 	var currency: Dictionary = stakes.get("top_bar_currency_context", {})
 	var chrome_ready: bool = TopBarChrome.texture() != null
-	var legacy_ready: bool = top_mini_renderer != null and top_mini_renderer.has_method("are_legacy_hwangyeok_textures_ready") and bool(top_mini_renderer.are_legacy_hwangyeok_textures_ready())
+	var legacy_ready: bool = bool(known_legacy_ready) if known_legacy_ready != null else (top_mini_renderer != null and top_mini_renderer.has_method("are_legacy_hwangyeok_textures_ready") and bool(top_mini_renderer.are_legacy_hwangyeok_textures_ready()))
 	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, gameplay_width, stakes.get("top_bar_hud_rects", {})) if chrome_ready and bool(stakes.get("ember_mode", false)) else {}
 	return [
 		game_offset,

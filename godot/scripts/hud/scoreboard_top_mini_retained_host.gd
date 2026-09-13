@@ -38,6 +38,7 @@ var metrics: RefCounted
 var key_fields: Array = []
 var part_layers: Array[Node2D] = []
 var accounting_host: Node
+var frame_cost: RefCounted
 var _split_active := false
 # Standalone consumers have no pillar host; keep the same accounting interface.
 var retained_usec := 0
@@ -121,6 +122,7 @@ func _update_parts(renderer: Object, draw_args: Array, state_key: Array) -> void
 		var layer: Node2D = part_layers[part]
 		layer.metrics = metrics
 		layer.accounting_host = accounting_host
+		layer.frame_cost = frame_cost
 		if renderer_changed:
 			layer.invalidate()
 		var key: Array = []
@@ -168,7 +170,10 @@ func _draw() -> void:
 	if _split_active:
 		return
 	var started := Time.get_ticks_usec()
+	var redraw_before: int = frame_cost.redraw_sum() if frame_cost != null else 0
 	render_to(self)
+	if frame_cost != null:
+		frame_cost.finish_dispatch(started, redraw_before)
 	var host := RetainedHud.find_host(get_parent() as CanvasItem)
 	if host != null:
 		host.retained_usec += Time.get_ticks_usec() - started

@@ -23,6 +23,10 @@ func get_run_state_snapshot() -> Dictionary:
 	return _run_state.export_economy()
 
 
+func peek_hud_currencies() -> Dictionary:
+	return _run_state.peek_hud_currencies() if _run_state.has_started() else {}
+
+
 func configure_ember_battle(registry: Object, owner: Object = null) -> bool:
 	bind_run_stats_battle(registry, owner)
 	if registry == null or not TowerAscentFeatureFlags.is_ember_rules_enabled() or not _run_state.has_started():

@@ -105,6 +105,31 @@ func get_ember_victory_display_amount(settled_amount: int) -> int:
 	return settled_amount
 
 
+# One read of the animation boundary supplies both top-bar currency values.
+var _top_bar_muhon_values: Dictionary = {}
+var _top_bar_muhon_amount := -1
+var _top_bar_muhon_pulse := -1.0
+var _top_bar_muhon_target := false
+
+
+func peek_top_bar_muhon(settled_amount: int) -> Dictionary:
+	var amount := settled_amount
+	var pulse := 0.0
+	if _ember_victory_mode and _victory_margin_transform_active:
+		amount = maxi(0, settled_amount - (_victory_margin_reward_amount - EmberVictoryFxHost.arrivals_at(_victory_margin_reward_amount, _victory_margin_elapsed)))
+		if is_instance_valid(_ember_victory_fx) and _ember_victory_fx.hud_available:
+			pulse = EmberVictoryFxHost.pulse_at(_victory_margin_reward_amount, _victory_margin_elapsed)
+	var target_active := _final_victory_handoff_pending or (_ember_victory_mode and _victory_margin_transform_active)
+	if amount != _top_bar_muhon_amount or pulse != _top_bar_muhon_pulse or target_active != _top_bar_muhon_target:
+		_top_bar_muhon_amount = amount
+		_top_bar_muhon_pulse = pulse
+		_top_bar_muhon_target = target_active
+		_top_bar_muhon_values = {"tower_muhon_hud_visible": true, "tower_muhon_hud_amount": amount, "tower_muhon_hud_pulse": pulse,
+			"tower_muhon_hud_target_active": target_active}
+		_top_bar_muhon_values.make_read_only()
+	return _top_bar_muhon_values
+
+
 func get_ember_victory_hud_pulse() -> float:
 	if not is_ember_victory_transform_active() or not is_instance_valid(_ember_victory_fx) or not _ember_victory_fx.hud_available:
 		return 0.0

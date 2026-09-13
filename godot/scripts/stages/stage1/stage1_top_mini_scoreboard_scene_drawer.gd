@@ -1,6 +1,7 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
@@ -38,7 +39,12 @@ func _draw_hud(
 		return
 	var score_state: Object = registry.get_instance("match_score_state")
 	var scoreboard_state: Object = states.get("scoreboard_state", null)
-	var score_snapshot: Dictionary = score_state.get_snapshot() if score_state != null and score_state.has_method("get_snapshot") else {}
+	var score_snapshot: Dictionary = {}
+	if score_state != null:
+		if score_state.has_method("peek_top_mini_state"):
+			score_snapshot = score_state.peek_top_mini_state()
+		elif score_state.has_method("get_snapshot"):
+			score_snapshot = score_state.get_snapshot()
 	var ember: Object = EmberScoreDisplay.cached_projection(registry, score_state)
 	var run_projection := false
 	if ember == null:
@@ -51,6 +57,12 @@ func _draw_hud(
 		"round_state": registry.get_instance("round_flow_state"),
 	})
 	var stakes: Dictionary = _build_stakes(score_state, ember)
+	stakes["_top_mini_cost"] = context.get("_top_mini_cost", null)
+	if not RetainedHud.is_enabled() and registry.has_method("get_cached_instance"):
+		# The standalone top bar belongs above NPC NODE_MODAL currency, but below
+		# foreground reward/map/info/result screens. Physics-only pauses/cutins in
+		# the playfield do not require reconstructing this letterbox scoreboard.
+		stakes["_top_mini_inline"] = ModalGate.has_frontmost_scene_overlay(Callable(registry, "get_cached_instance"), true)
 	if run_projection:
 		stakes["ember_mode"] = true
 		stakes["ember_run_projection"] = true

@@ -535,7 +535,7 @@ func _build_sample_summary() -> String:
 			int(sample.get("max_usec", 0)),
 			count,
 		])
-	var retained_counters: Array = counters.keys().filter(func(label): return str(label).begins_with("draw.pillar.retained."))
+	var retained_counters: Array = counters.keys().filter(func(label): return str(label).begins_with("draw.pillar.retained.") or str(label).begins_with("stage1.pillar.top_mini"))
 	for label in ["draw.pillar.retained.inline_frames", "draw.pillar.retained.static_redraws"]:
 		if not retained_counters.has(label):
 			retained_counters.append(label)

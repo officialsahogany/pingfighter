@@ -393,6 +393,11 @@
 - `stage1_pillar_hud_scene_drawer.gd`: currency snapshots and plaque anchor;
   immediate gold/Muhon remains the missing-texture/space/presentation fallback.
 - `stage1_top_mini_scoreboard_scene_drawer.gd`: passes currency through stakes.
+- `hud/top_bar_frame_cost.gd`: complete top-mini CPU partition and exact sum
+  counters, flushed after detached draws and before the frame's log boundary.
+  Standalone retention stays independent of the experimental D1 enable flag.
+  The pillar preparation owner caches geometry and peeks balances, slots and
+  score state; existing run/scoreboard owners retain all mutation authority.
 - `scoreboard_renderer.gd`: readiness, plaque visibility, currency values and
   visibility invalidate the retained host; eleven-argument delegation unchanged.
 - `scoreboard_top_mini_renderer.gd`: atlas, currency, sockets/flames, digits;

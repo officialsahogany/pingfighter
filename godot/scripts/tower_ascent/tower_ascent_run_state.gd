@@ -260,6 +260,21 @@ func export_economy() -> Dictionary:
 	}
 
 
+# Hot HUD readers need balances, not copied history/shop/phase containers.
+var _hud_currency_values: Dictionary = {}
+var _hud_currency_gold := -1
+var _hud_currency_muhon := -1
+
+
+func peek_hud_currencies() -> Dictionary:
+	if _gold != _hud_currency_gold or _muhon != _hud_currency_muhon:
+		_hud_currency_gold = _gold
+		_hud_currency_muhon = _muhon
+		_hud_currency_values = {"gold": _gold, "muhon": _muhon}
+		_hud_currency_values.make_read_only()
+	return _hud_currency_values
+
+
 func get_prayer_count() -> int:
 	return _prayer_count
 

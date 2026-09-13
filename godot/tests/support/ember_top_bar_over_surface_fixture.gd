@@ -111,6 +111,12 @@ class FrameTrace:
 		return Time.get_ticks_usec()
 	func should_sample_detail() -> bool:
 		return false
+	func record_retained_value(label: String, _usec: int) -> void:
+		# F2 partitions publish at frame_post_draw, including the single parent
+		# sample after early geometry plus the ordered late producer.
+		labels.append(label)
+	func record_counter_sample(_label: String, _value: float) -> void:
+		pass
 	func finish_sample(label: String, _started: int) -> void:
 		labels.append(label)
 		match label:

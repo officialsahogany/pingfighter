@@ -24,7 +24,7 @@ const FRONTMOST_FLOW_PHASES := [
 ]
 
 
-static func has_frontmost_scene_overlay(module_getter: Callable) -> bool:
+static func has_frontmost_scene_overlay(module_getter: Callable, preserve_top_bar_node_modal: bool = false) -> bool:
 	if not module_getter.is_valid():
 		return false
 	for pair in FRONTMOST_SCENE_STATES:
@@ -34,13 +34,16 @@ static func has_frontmost_scene_overlay(module_getter: Callable) -> bool:
 	var flow: Object = module_getter.call("tower_ascent_flow_owner")
 	if flow == null:
 		return false
+	if preserve_top_bar_node_modal and flow.has_method("is_active") and not flow.is_active():
+		return false
 	for method in FRONTMOST_FLOW_METHODS:
 		if flow.has_method(method) and bool(flow.call(method)):
 			return true
 	# Noncombat phases include the fullscreen map, external node modals and the
 	# run-settlement dashboard. Use actual presentation state, not feature flags.
 	if flow.has_method("get_phase_name"):
-		return str(flow.get_phase_name()) in FRONTMOST_FLOW_PHASES
+		var phase := str(flow.get_phase_name())
+		return phase in FRONTMOST_FLOW_PHASES and not (preserve_top_bar_node_modal and phase == "NODE_MODAL")
 	return false
 
 

@@ -53,6 +53,24 @@ const BASE_PREWARM_MODULE_KEYS := [
 
 var active_item_drawer: Object = Stage1ActiveItemHudSceneDrawer.new()
 var top_mini_scoreboard_drawer: Object = Stage1TopMiniScoreboardSceneDrawer.new()
+var top_mini_cost := preload("res://scripts/hud/top_bar_frame_cost.gd").new()
+const TOP_BAR_OUTPUT_FIELDS := ["top_bar_currency_rect", "top_bar_currency_context", "top_bar_currency_renderer", "top_bar_hud_rects", "top_bar_currency_inside"]
+var _top_bar_prepare_key: Array = []
+var _top_bar_prepared_fields: Dictionary = {}
+var _top_bar_draw_canvas_id := 0
+var _top_bar_draw_frame := -1
+var _top_bar_draw_offset := Vector2.ZERO
+var _top_bar_draw_size := Vector2.ZERO
+var _top_bar_draw_fields: Dictionary = {}
+var _top_bar_character_value: Variant = null
+var _top_bar_character_type := "smasher"
+var _top_bar_skill_config_key := "smasher_skill_config"
+var _top_bar_left_plaque_visible := false
+var _top_bar_boss_variant_value: Variant = null
+var _top_bar_boss_renderer_key := ""
+var _top_bar_boss_cooldown_key := ""
+const GAKSI_ALIASES := ["gaksi", "gaksital", "talkwangdae", "talchum"]
+const PODO_ALIASES := ["podo", "pododaejang", "podo_daejang"]
 var character_runtime: Object = PlayerCharacterRuntime.new()
 var _prewarm_step_index := 0
 var _prewarm_character_type := ""
@@ -227,6 +245,7 @@ func draw(
 	if not EmberRunHudProjection.should_defer_top_bar(registry):
 		draw_top_bar(canvas, context, registry, states, game_offset, game_size, time_seconds)
 	else:
+		var prepare_started := top_mini_cost.begin_frame(canvas, perf_logger)
 		prepare_top_bar_currency(context, registry, game_offset, game_size)
 		var board: Object = _get_cached_module(registry, "scoreboard_renderer")
 		if board != null and board.has_method("prepare_top_bar_layout"):
@@ -234,6 +253,7 @@ func draw(
 			stakes["ember_mode"] = EmberScoreDisplay.cached_projection(registry) != null or EmberRunHudProjection.cached_projection(registry) != null
 			board.prepare_top_bar_layout(game_offset, game_size, float(context.get("width", 760.0)), stakes,
 				top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry))
+		top_mini_cost.finish_producer(prepare_started)
 	var sample_start: int = _perf_begin(perf_logger)
 	_draw_stage1_pillar_ui(canvas, context, registry, states, game_offset, game_size, time_seconds)
 	_perf_end(perf_logger, "stage1.pillar.ui_total", sample_start)
@@ -243,8 +263,8 @@ func draw_top_bar(
 	canvas: CanvasItem, context: Dictionary, registry: Object, states: Dictionary,
 	game_offset: Vector2, game_size: Vector2, time_seconds: float, immediate: bool = false
 ) -> void:
-	var perf_logger: Object = context.get("battle_perf_logger", null)
-	var sample_start: int = _perf_begin(perf_logger)
+	var started := top_mini_cost.begin_frame(canvas, context.get("battle_perf_logger", null))
+	context["_top_mini_cost"] = top_mini_cost
 	prepare_top_bar_currency(context, registry, game_offset, game_size)
 	top_mini_scoreboard_drawer.draw(canvas, context, registry, states, game_offset, game_size, time_seconds, immediate)
 	# Plaque and inside currency are emitted by the same mini draw.
@@ -253,7 +273,14 @@ func draw_top_bar(
 		var scoreboard: Object = _get_cached_module(registry, "scoreboard_renderer")
 		if scoreboard != null and scoreboard.is_top_mini_visible():
 			_draw_gold_hud(canvas, context, registry, game_offset, game_size)
-	_perf_end(perf_logger, "stage1.pillar.top_mini_scoreboard", sample_start)
+	# The later gold pass must consume the layout actually submitted above,
+	# including when the shell supplies a separate LOD context dictionary.
+	_top_bar_draw_canvas_id = canvas.get_instance_id()
+	_top_bar_draw_frame = Engine.get_process_frames()
+	_top_bar_draw_offset = game_offset
+	_top_bar_draw_size = game_size
+	_top_bar_draw_fields = _top_bar_prepared_fields if context.has("top_bar_hud_rects") else {}
+	top_mini_cost.finish_producer(started)
 
 
 func draw_active_item_hud(
@@ -607,7 +634,7 @@ func _draw_gold_hud(
 ) -> void:
 	# The top-mini producer owns plaque currency and NODE_MODAL inside currency.
 	# Other fallback layouts retain their existing immediate owner.
-	prepare_top_bar_currency(context, registry, game_offset, game_size)
+	_prepare_top_bar_gold_pass(context, registry, game_offset, game_size, canvas)
 	if context.has("top_bar_currency_context"):
 		_sync_victory_hud_target(context, registry, game_offset, game_size, context.top_bar_currency_renderer, context.top_bar_currency_context)
 		return
@@ -628,73 +655,160 @@ func _draw_gold_hud(
 
 
 func _sync_victory_hud_target(context: Dictionary, registry: Object, offset: Vector2, size: Vector2, renderer: Object, hud_context: Dictionary) -> void:
+	if not bool(hud_context.get("tower_muhon_hud_target_active", true)):
+		return
 	var scoreboard := _get_cached_module(registry, "scoreboard_state")
 	if scoreboard != null and scoreboard.has_method("sync_ember_victory_hud_target"):
 		var lod := bool(context.get("pillar_hud_static_lod", false)) or preload("res://scripts/core/battle_render_quality.gd").is_high_refresh_lod_active()
 		scoreboard.sync_ember_victory_hud_target(renderer, offset, size, hud_context, lod)
 
 
+func _prepare_top_bar_gold_pass(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2, drawn_canvas: CanvasItem) -> void:
+	var started := top_mini_cost.clock()
+	if drawn_canvas != null and drawn_canvas.get_instance_id() == _top_bar_draw_canvas_id and Engine.get_process_frames() == _top_bar_draw_frame and game_offset == _top_bar_draw_offset and game_size == _top_bar_draw_size:
+		_apply_top_bar_preparation(context, _top_bar_draw_fields)
+		top_mini_cost.finish_section(0, started)
+		return
+	prepare_top_bar_currency(context, registry, game_offset, game_size)
+
+
 func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> void:
-	context.erase("top_bar_currency_rect")
-	context.erase("top_bar_currency_context")
-	context.erase("top_bar_currency_renderer")
-	context.erase("top_bar_hud_rects")
-	context.erase("top_bar_currency_inside")
+	var started := top_mini_cost.clock()
+	_prepare_top_bar_currency(context, registry, game_offset, game_size)
+	if context.has("top_bar_currency_context"):
+		_sync_victory_hud_target(context, registry, game_offset, game_size, context.top_bar_currency_renderer, context.top_bar_currency_context)
+	top_mini_cost.finish_section(0, started)
+
+
+func _prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> void:
 	if TopBarChrome.texture() == null or game_offset.y < 20.0:
+		_clear_top_bar_preparation(context)
 		return
-	var score: Object = _get_cached_module(registry, "match_score_state")
-	var run_projection: Object = EmberRunHudProjection.cached_projection(registry)
-	if (not EmberScoreDisplay.is_ember_mode(score) and run_projection == null) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
+	# The registry's cached-instance contract already rejects freed/non-object
+	# entries. Check the interface once instead of rechecking it per binding.
+	var cached_lookup := registry != null and registry.has_method("get_cached_instance")
+	var score: Object = registry.get_cached_instance("match_score_state") if cached_lookup else _get_cached_module(registry, "match_score_state")
+	if (not EmberScoreDisplay.is_ember_mode(score) and EmberRunHudProjection.cached_projection(registry) == null) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
+		_clear_top_bar_preparation(context)
 		return
-	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
+	var renderer: Object = registry.get_cached_instance("stage1_pillar_ui_renderer") if cached_lookup else _get_cached_module(registry, "stage1_pillar_ui_renderer")
 	if renderer == null:
+		_clear_top_bar_preparation(context)
 		return
-	var character_type: String = character_runtime.normalize(context.get("selected_character_type", "smasher"))
-	var skill_config: Object = _get_cached_module(registry, character_runtime.get_skill_config_key(character_type))
+	var character_value: Variant = context.get("selected_character_type", "smasher")
+	if character_value != _top_bar_character_value:
+		_top_bar_character_value = character_value
+		_top_bar_character_type = character_runtime.normalize(character_value)
+		_top_bar_skill_config_key = character_runtime.get_skill_config_key(_top_bar_character_type)
+	var character_type := _top_bar_character_type
+	var skill_config: Object = registry.get_cached_instance(_top_bar_skill_config_key) if cached_lookup else _get_cached_module(registry, _top_bar_skill_config_key)
+	var max_slots: int = skill_config.get_max_skill_slots() if skill_config != null and skill_config.has_method("get_max_skill_slots") else 5
+	var skill_orbs: Object = registry.get_cached_instance("smasher_skill_orb_renderer") if cached_lookup else _get_cached_module(registry, "smasher_skill_orb_renderer")
+	var economy := _get_tower_run_economy(registry)
+	var gold := maxi(0, int(economy.gold)) if not economy.is_empty() else _build_gold_hud_amount(context, registry)
+	var muhon := _build_tower_muhon_hud_context(registry, economy, true)
+	var left_rects := _top_bar_left_skill_rects(context, registry, game_offset, game_size)
+	var node_modal := not _top_bar_left_plaque_visible and EmberRunHudProjection.should_defer_top_bar(registry)
+	# Include actual boss-card/avoidance bounds, not cooldown values. Amounts
+	# remain inputs because legacy currency bounds depend on formatted text width.
+	var prepare_key: Array = [game_offset, game_size, renderer, skill_orbs, character_type, max_slots,
+		context.get("width", 760.0), context.get("height", 750.0), context.get("view_size"),
+		context.get("current_stage", 1), context.get("arena_mode_enabled", false), left_rects,
+		gold, muhon.tower_muhon_hud_amount, muhon.tower_muhon_hud_visible, node_modal, ThemeDB.fallback_font]
+	if prepare_key == _top_bar_prepare_key:
+		_apply_top_bar_preparation(context, _top_bar_prepared_fields)
+		if context.has("top_bar_currency_context"):
+			context.top_bar_currency_context["tower_muhon_hud_pulse"] = muhon.get("tower_muhon_hud_pulse", 0.0)
+			context.top_bar_currency_context["tower_muhon_hud_target_active"] = muhon.get("tower_muhon_hud_target_active", true)
+		return
+	_clear_top_bar_preparation(context)
 	var hud_context: Dictionary = {"height": float(context.get("height", 750.0)),
-		"gold_hud_amount": _build_gold_hud_amount(context, registry),
+		"gold_hud_amount": gold,
 		"boss_dash_visible": not bool(context.get("arena_mode_enabled", false)),
 		"top_left_hud_rects": context.get("top_left_hud_rects", []),
 		"selected_character_type": character_type,
-		"skill_config_snapshot": skill_config.get_snapshot() if skill_config != null and skill_config.has_method("get_snapshot") else {},
-		"skill_orb_renderer": _get_cached_module(registry, "smasher_skill_orb_renderer")}
-	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
-	hud_context["top_left_hud_rects"] = _top_bar_left_skill_rects(context, registry, game_offset, game_size)
+		# Cluster collision geometry only consumes slot count, never skill data,
+		# cooldown maps or localized snapshots.
+		"skill_config_snapshot": {"max_slots": max_slots},
+		"view_size": context.get("view_size", game_offset * 2.0 + game_size),
+		"current_stage": context.get("current_stage", 1),
+		"skill_orb_renderer": skill_orbs}
+	hud_context.merge(muhon, true)
+	hud_context["top_left_hud_rects"] = left_rects
 	var hud_rects: Dictionary = renderer.build_top_bar_hud_rects(game_offset, game_size, hud_context)
 	context["top_bar_hud_rects"] = hud_rects
 	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)), hud_rects)
+	_top_bar_left_plaque_visible = bool(chrome.get("left_plaque_visible", false))
 	context["top_bar_currency_inside"] = bool(chrome.get("left_plaque_blocked", false))
 	if not bool(chrome.get("left_plaque_visible", false)):
-		if EmberRunHudProjection.should_defer_top_bar(registry):
+		# Geometry may newly require the ordered inside currency layout.
+		node_modal = EmberRunHudProjection.should_defer_top_bar(registry)
+		prepare_key[15] = node_modal
+		if node_modal:
 			# battle_scene_drawer emits the same inside layout immediately after
 			# the fullscreen modal, before its fade. Child z-order is not involved.
 			hud_context["top_bar_currency_inside"] = true
 			context["top_bar_currency_context"] = hud_context
 			context["top_bar_currency_renderer"] = renderer
+		_cache_top_bar_preparation(context, prepare_key)
 		return
 	hud_context["top_bar_currency_rect"] = chrome.currency_rect
 	hud_context["top_bar_currency_divider_x"] = chrome.currency_divider_x
 	context["top_bar_currency_rect"] = chrome.currency_rect
 	context["top_bar_currency_context"] = hud_context
 	context["top_bar_currency_renderer"] = renderer
-	_sync_victory_hud_target(context, registry, game_offset, game_size, renderer, hud_context)
+	_cache_top_bar_preparation(context, prepare_key)
+
+
+func _apply_top_bar_preparation(context: Dictionary, fields: Dictionary) -> void:
+	# Erase only obsolete outputs; common plaque frames need one dictionary merge.
+	if not fields.has("top_bar_currency_rect"):
+		context.erase("top_bar_currency_rect")
+	if not fields.has("top_bar_currency_context"):
+		context.erase("top_bar_currency_context")
+		context.erase("top_bar_currency_renderer")
+	if fields.is_empty():
+		context.erase("top_bar_hud_rects")
+		context.erase("top_bar_currency_inside")
+	context.merge(fields, true)
+
+
+func _cache_top_bar_preparation(context: Dictionary, key: Array) -> void:
+	_top_bar_prepare_key = key.duplicate(true)
+	_top_bar_prepared_fields = {}
+	for field: String in TOP_BAR_OUTPUT_FIELDS:
+		if context.has(field):
+			_top_bar_prepared_fields[field] = context[field]
+
+
+func _clear_top_bar_preparation(context: Dictionary) -> void:
+	for field: String in TOP_BAR_OUTPUT_FIELDS:
+		context.erase(field)
 
 
 func _top_bar_left_skill_rects(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> Array:
-	var rects: Array = context.get("top_left_hud_rects", []).duplicate()
+	var rects: Array = context.get("top_left_hud_rects", [])
 	if int(context.get("current_stage", 1)) != 1 or bool(context.get("suppress_boss_skill_hud", false)):
 		return rects
-	var variant: String = _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
-	var renderer: Object = _get_cached_module(registry, _get_stage1_boss_skill_hud_key(variant))
-	var cooldown: Object = _get_cached_module(registry, _get_stage1_boss_skill_cooldown_key(variant))
-	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout") or not cooldown.has_method("get_hud_context"):
+	var variant_value: Variant = context.get("stage1_boss_variant", "dalji")
+	if variant_value != _top_bar_boss_variant_value:
+		_top_bar_boss_variant_value = variant_value
+		var variant := _normalize_stage1_boss_variant(variant_value)
+		_top_bar_boss_renderer_key = _get_stage1_boss_skill_hud_key(variant)
+		_top_bar_boss_cooldown_key = _get_stage1_boss_skill_cooldown_key(variant)
+	var renderer: Object = _get_cached_module(registry, _top_bar_boss_renderer_key)
+	if renderer == null or not renderer.has_method("build_card_layout"):
 		return rects
+	var cooldown: Object = _get_cached_module(registry, _top_bar_boss_cooldown_key)
+	if cooldown == null or not cooldown.has_method("get_hud_context"):
+		return rects
+	rects = rects.duplicate()
 	var card_context: Dictionary = context.duplicate()
 	card_context.merge(cooldown.get_hud_context(), true)
 	card_context["view_size"] = context.get("view_size", game_offset * 2.0 + game_size)
 	card_context["game_offset"] = game_offset
 	card_context["game_size"] = game_size
-	var prefix: String = _get_stage1_boss_skill_hud_key(variant).trim_suffix("_renderer")
+	var prefix: String = _top_bar_boss_renderer_key.trim_suffix("_renderer")
 	LingpetRailCard.append_entry(card_context, registry, prefix + "_skills", prefix + "_active")
 	# Consume the same card-layout owner used by draw; never rederive its stack.
 	rects.append_array(renderer.build_card_layout(card_context).get("rects", []))
@@ -868,8 +982,9 @@ func _build_gold_hud_amount(context: Dictionary, registry: Object) -> int:
 	return maxi(0, _get_cached_plaza_gold(context, registry) + _get_runtime_gold(context, registry))
 
 
-func _build_tower_muhon_hud_context(registry: Object) -> Dictionary:
-	var economy := _get_tower_run_economy(registry)
+func _build_tower_muhon_hud_context(registry: Object, economy: Dictionary = {}, economy_supplied: bool = false) -> Dictionary:
+	if not economy_supplied:
+		economy = _get_tower_run_economy(registry)
 	if economy.is_empty():
 		return {
 			"tower_muhon_hud_visible": false,
@@ -878,6 +993,8 @@ func _build_tower_muhon_hud_context(registry: Object) -> Dictionary:
 	var amount := maxi(0, int(economy.get("muhon", 0)))
 	var pulse := 0.0
 	var scoreboard: Object = _get_cached_module(registry, "scoreboard_state")
+	if scoreboard != null and scoreboard.has_method("peek_top_bar_muhon"):
+		return scoreboard.peek_top_bar_muhon(amount)
 	if scoreboard != null and scoreboard.has_method("get_ember_victory_display_amount"):
 		amount = int(scoreboard.get_ember_victory_display_amount(amount))
 		pulse = float(scoreboard.get_ember_victory_hud_pulse())
@@ -888,8 +1005,14 @@ func _get_tower_run_economy(registry: Object) -> Dictionary:
 	# GRT-042: the draw path may inspect an already-warmed tower owner, but it
 	# must never create the owner just to display a currency counter.
 	var flow_owner: Object = _get_cached_module(registry, "tower_ascent_flow_owner")
+	if flow_owner != null and flow_owner.has_method("peek_hud_currencies"):
+		return flow_owner.peek_hud_currencies()
 	if flow_owner == null or not flow_owner.has_method("get_run_id"):
 		return {}
+	if flow_owner.has_method("get_ember_run_state"):
+		var run: Object = flow_owner.get_ember_run_state()
+		if run != null and run.has_method("peek_hud_currencies") and run.has_method("has_started"):
+			return run.peek_hud_currencies() if run.has_started() else {}
 	if str(flow_owner.get_run_id()).strip_edges().is_empty():
 		return {}
 	if not flow_owner.has_method("get_run_state_snapshot"):
@@ -1075,10 +1198,13 @@ func _prewarm_modules(module_getter: Callable, keys: Array) -> void:
 
 
 func _normalize_stage1_boss_variant(value: Variant) -> String:
-	var variant: String = str(value).strip_edges().to_lower()
-	if variant in ["gaksi", "gaksital", "talkwangdae", "talchum"]:
+	var variant: String = str(value)
+	if variant == "dalji" or variant == "gaksi" or variant == "podo":
+		return variant
+	variant = variant.strip_edges().to_lower()
+	if variant in GAKSI_ALIASES:
 		return "gaksi"
-	if variant in ["podo", "pododaejang", "podo_daejang"]:
+	if variant in PODO_ALIASES:
 		return "podo"
 	return "dalji"
 

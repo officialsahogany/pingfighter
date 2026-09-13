@@ -112,6 +112,12 @@ func get_snapshot() -> Dictionary:
 	return snapshot
 
 
+# Top mini does not consume victory/loss/phase snapshots every draw.
+func peek_top_mini_state() -> Dictionary:
+	return {"player_score": player_score, "boss_score": boss_score,
+		"deuce_mode": is_last_ember_both() if _ember_mode else deuce_mode}
+
+
 func get_win_goal() -> int:
 	return _ember_boss_goal if _ember_mode else WIN_GOAL
 
