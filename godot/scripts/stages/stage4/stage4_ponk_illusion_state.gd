@@ -9,6 +9,8 @@ const ILLUSION_UNLOCK_PLAYER_SCORE := 6
 # 비율 환산(boss_phase_score = floor(득점×7/보스 불씨))은 층 보스 불씨 2~7에서
 # 불씨 7 이상일 때만 6에 닿아 탑 런에서는 사실상 영구 잠김이었다. 불씨 모드에서는
 # 남은 보스 불씨(승리 목표 - 득점)가 이 값 이하가 되는 비종료 득점에서 해금한다.
+# (같은 날 환산기도 "마지막 불씨 = 6"으로 개정돼 투영과 일치한다. 이 소유자 규칙은
+#  카드 문구·7점제 int 경로를 함께 가진 정본으로 유지한다.)
 const ILLUSION_UNLOCK_BOSS_EMBER_REMAINING := 1
 const ILLUSION_DURATION_FRAMES := 360.0
 const ILLUSION_COOLDOWN_SEC := 70.0

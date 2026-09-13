@@ -22,6 +22,8 @@ const WATER_CANNON_UNLOCK_PLAYER_SCORE := 4
 # 고압 티어(격노 다음으로 높은 압박)는 5점제에서 player_score 5 = 듀스에서만
 # 도달 가능한 특수 상태였다. 7점제에서 5를 그대로 두면 5·6점이 평범한 중후반이라
 # 최고 압박이 상시화된다 -> WIN_GOAL과 같은 7로 올려 "듀스 전용"을 유지한다.
+# 불씨 모드: 투영은 종료 득점 전용 7에 닿지 않으므로 양쪽 마지막 불씨(last_ember_both)가
+# 이 티어를 연다(_get_pressure_level, 2026-09-13).
 const HIGH_PRESSURE_PLAYER_SCORE := 7
 const BOSS_GAUGE_MAX := 500.0
 const BOSS_GAUGE_GAIN_ON_HIT := 60.0
@@ -656,6 +658,8 @@ func _get_pressure_level(context: Dictionary) -> int:
 		return 0
 	if bool(context.get("enraged_boss_active", false)):
 		return 3
+	if bool(context.get("ember_mode", false)) and bool(context.get("last_ember_both", false)):
+		return 2
 	var player_score: int = MatchScoreRules.boss_phase_trigger_score(context)
 	var ai_mode: String = str(context.get("ai_mode", "champion"))
 	if player_score >= HIGH_PRESSURE_PLAYER_SCORE:

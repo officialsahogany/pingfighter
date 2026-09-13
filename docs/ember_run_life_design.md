@@ -145,6 +145,7 @@
   stage2 광폭 코디네이터, stage2/stage7 점수 기반 페이즈, 결과 요약 등급, 로딩 팁 "7점" 문구, 온라인 프로토콜(제외). 이관표는 지시문 초안에 있다.
 - 보스 페이즈(점수 기반): **남은 보스 불씨 비율** 로 이관, 보스별 재튜닝은 실플레이 뒤. ✅ (사용자 9/7)
   - 2026-09-13 퐁크 몽환포영 재튜닝(사용자 요청): 7점제 6/7(승리 1점 전)의 불씨 대응은 **보스 마지막 불씨(남은 1)에 각성**. 비율 환산 `boss_phase_score`(floor(득점×7/불씨))는 층 보스 불씨 2~6에서 6에 닿지 못해 탑 런에서 영구 잠김이었다. 정본 `stage4_ponk_illusion_state.gd` `ILLUSION_UNLOCK_BOSS_EMBER_REMAINING = 1`, 카드 문구 "보스 마지막 불씨에 각성"(7점제는 "플레이어 6점에 각성" 유지), 씰 `ember_run_life_rules_smoke` ponk illusion 항목.
+  - 2026-09-13 환산기 개정(사용자 승인): 비종료 득점 반올림·6 캡·보스 마지막 불씨 = 6(`match_score_state.get_boss_phase_score`). 옛 임계 3/4/6이 모든 보스 불씨(2~8)에서 승리 전 최소 한 번 발동하고, 2불씨는 첫 득점에 전부 겹친다. 임계 7(청린귀 고압 티어)은 종료 전용이라 `last_ember_both`가 연다. 최초 발동 표는 `docs/qa_evidence/ember_rules_20260907/README.md` 개정 절.
 - 런 상태 스키마 10 → 11(불씨 현재/최대), 저장 경계는 지도 전환(전투 중 저장 없음). 🔶
 - 코덱스 2차가 찾은 누락 소비자(이관표에 추가): (1) 승리 보상 진입의 "내 점수 > 상대 점수" 비교(`match_flow_driver:494`, `victory_loot_phase_state:161`,
   `stage_clear_result_show_state_data:20`) — 3득점·4실점 승리가 보상 카드 진입 거부됨 → 확정 승리 결과를 소비. (2) 승리 후 FX 정리·공 표시의 점수 대소 비교(`match_flow_driver:226`,

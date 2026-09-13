@@ -15,6 +15,8 @@ const DEUCE_TRIGGER := 6
 const DEUCE_GOAL_STEP := 2
 const DEUCE_GOAL_MAX := 10
 const DEUCE_GOAL_BASE := DEUCE_TRIGGER + DEUCE_GOAL_STEP
+# 불씨 모드 보스 페이즈 투영: 보스 마지막 불씨(득점 = 목표-1)가 항상 닿는 값. 7 은 종료 전용.
+const BOSS_PHASE_LAST_EMBER_SCORE := 6
 const SIDE_PLAYER := "player"
 const SIDE_BOSS := "boss"
 
@@ -146,13 +148,26 @@ func is_last_ember_both() -> bool:
 
 
 # Phase thresholds retain their original fraction of the normal win goal.
-# Floor preserves the exact fractional threshold. Coarse two-ember encounters
-# can cross later phases only on the terminal point. Trigger consumers use
+# 2026-09-13 개정(퐁크 몽환포영 영구 잠김 사고 후속): floor 환산은 층 보스 불씨 2~6에서
+# 임계 6이, 2불씨에서는 임계 4도 승리 전에 닿지 않아 보스 페이즈가 조용히 사라졌다.
+# 비종료 득점은 반올림(roundi)으로 환산해 6으로 캡하고, 보스 마지막 불씨(득점 =
+# 목표-1)는 항상 6이다. 옛 임계 3/4/6은 모든 보스 불씨에서 최소 한 번 발동 기회를
+# 갖고 순서(3 <= 4 <= 6)와 단조성은 유지된다. 7은 종료(승리 확정) 득점 전용이므로
+# 듀스 전용이던 임계 7 소비자는 last_ember_both 로 갈아탄다. Trigger consumers use
 # boss_phase_trigger_score, which gives match completion priority over unlocks.
 func get_boss_phase_score() -> int:
 	if not _ember_mode:
 		return player_score
-	return mini(WIN_GOAL, floori(float(player_score * WIN_GOAL) / float(_ember_boss_goal)))
+	if player_score >= _ember_boss_goal:
+		return WIN_GOAL
+	if player_score <= 0:
+		return 0
+	if player_score == _ember_boss_goal - 1:
+		return BOSS_PHASE_LAST_EMBER_SCORE
+	return mini(
+		BOSS_PHASE_LAST_EMBER_SCORE,
+		roundi(float(player_score * WIN_GOAL) / float(_ember_boss_goal))
+	)
 
 
 static func is_boss_phase_terminal(snapshot: Dictionary) -> bool:

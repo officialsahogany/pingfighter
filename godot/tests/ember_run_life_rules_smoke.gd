@@ -111,6 +111,7 @@ func _run() -> void:
 	_test_production_phase_and_copy()
 	_test_terminal_phase_consumers()
 	_test_ponk_illusion_last_ember_unlock()
+	_test_stage2_pressure_last_ember_both()
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_test_legacy()
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous)
@@ -189,15 +190,30 @@ func _test_offer_exposure() -> void:
 	for locale in Copy.COPY:
 		_check(Tips.tip_text_for_language(13, locale, {}, "", {"ember_mode": true}) == Copy.text(4, locale)
 			and Tips.tip_text_for_language(17, locale, {}, "", {"ember_mode": true}) == Copy.text(4, locale), "ember tips " + locale)
+	# GRT-053 개정(2026-09-13): 비종료 득점 반올림·6 캡·보스 마지막 불씨 = 6. 옛 임계 3/4/6 은
+	# 모든 보스 불씨에서 승리 전 발동 기회가 있고(표 값 그대로), 7 은 종료 득점 전용이다.
 	var phase_score := Score.new()
-	for boss_goal in range(2, 8):
+	var first_hit := {2: [1, 1, 1], 3: [2, 2, 2], 4: [2, 2, 3], 5: [2, 3, 4], 6: [3, 3, 5], 7: [3, 4, 6], 8: [3, 4, 7]}
+	for boss_goal in first_hit.keys():
 		phase_score.configure_ember_goal(7, boss_goal)
-		for old_threshold in [3, 4, 6, 7]:
-			var first_loss := ceili(float(old_threshold * boss_goal) / 7.0)
-			phase_score.force_score(first_loss - 1, 0)
+		var expected: Array = first_hit[boss_goal]
+		for index in range(3):
+			var old_threshold: int = [3, 4, 6][index]
+			var first_point: int = expected[index]
+			phase_score.force_score(first_point - 1, 0)
 			_check(phase_score.get_boss_phase_score() < old_threshold, "n phase below %d/%d" % [boss_goal, old_threshold])
-			phase_score.force_score(first_loss, 0)
-			_check(phase_score.get_boss_phase_score() >= old_threshold, "n phase crosses %d/%d" % [boss_goal, old_threshold])
+			phase_score.force_score(first_point, 0)
+			_check(phase_score.get_boss_phase_score() >= old_threshold and Score.boss_phase_trigger_score(phase_score.get_snapshot()) >= old_threshold,
+				"n phase crosses %d/%d at point %d" % [boss_goal, old_threshold, first_point])
+		phase_score.force_score(boss_goal - 1, 0)
+		_check(phase_score.get_boss_phase_score() == Score.BOSS_PHASE_LAST_EMBER_SCORE
+			and Score.boss_phase_trigger_score(phase_score.get_snapshot()) < 7, "n last ember projects 6 and never 7 for %d" % boss_goal)
+		phase_score.force_score(boss_goal, 0)
+		_check(phase_score.get_boss_phase_score() == 7 and Score.boss_phase_trigger_score(phase_score.get_snapshot()) == -1, "n terminal projects 7 and trigger -1 for %d" % boss_goal)
+	phase_score.configure_ember_goal(7, 7)
+	for point in range(0, 7):
+		phase_score.force_score(point, 0)
+		_check(phase_score.get_boss_phase_score() == point, "n seven-ember projection is identity at %d" % point)
 
 
 func _test_capacity_rollback() -> void:
@@ -492,8 +508,8 @@ func _test_terminal_phase_consumers() -> void:
 
 func _test_ponk_illusion_last_ember_unlock() -> void:
 	# 2026-09-13 퐁크 몽환포영 불씨 재튜닝: 보스 마지막 불씨(남은 1)가 되는 득점에 각성.
-	# 비율 환산(boss_phase_score)만으로는 층 보스 불씨 2~6 에서 6/7 에 닿지 못해 영구
-	# 잠김이었다 — 같은 스냅샷에서 옛 판정이 잠긴 채임을 함께 봉인한다(비공허 증명).
+	# 옛 floor 환산은 층 보스 불씨 2~6 에서 6/7 에 닿지 못해 영구 잠김이었다. 환산기 개정
+	# (마지막 불씨 = 6) 뒤에는 투영도 같은 지점에서 열린다 — 두 규칙이 어긋나지 않음을 봉인.
 	var deps := {"current_stage": 4}
 	var score := Score.new()
 	for boss_ember in range(2, 8):
@@ -510,9 +526,8 @@ func _test_ponk_illusion_last_ember_unlock() -> void:
 				continue
 			_check(bool(ponk.get("illusion_unlocked")) and int(ponk.get("illusion_awaken_stage")) == Illusion.ILLUSION_AWAKEN_STAGE_WAIT_SERVE,
 				"ponk illusion unlocks at last ember boss_ember=%d" % boss_ember)
-			if boss_ember < Score.WIN_GOAL:
-				_check(Score.boss_phase_trigger_score(result) < Illusion.ILLUSION_UNLOCK_PLAYER_SCORE,
-					"ponk illusion ratio mapping alone would stay locked boss_ember=%d" % boss_ember)
+			_check(Score.boss_phase_trigger_score(result) >= Illusion.ILLUSION_UNLOCK_PLAYER_SCORE,
+				"ponk illusion owner rule agrees with the last-ember projection boss_ember=%d" % boss_ember)
 		var fresh := Ponk.new()
 		score.configure_ember_goal(7, boss_ember)
 		score.force_score(boss_ember - 1, 0)
@@ -535,6 +550,25 @@ func _test_ponk_illusion_last_ember_unlock() -> void:
 	legacy_ponk.handle_score_event("player", legacy.player_scored(), deps)
 	_check(bool(legacy_ponk.get("illusion_unlocked")), "ponk illusion seven-point rules unlock at six points")
 	_check(str(_ponk_illusion_card(legacy_ponk).get("trigger", "")) == "플레이어 6점에 각성", "ponk illusion card copy keeps seven-point rules")
+
+
+func _test_stage2_pressure_last_ember_both() -> void:
+	# 임계 7(듀스 전용 고압 티어)은 불씨 투영이 종료 득점 전용이라 닿지 않는다 → 양쪽 마지막 불씨가 연다.
+	var variants := preload("res://scripts/stages/stage2/stage2_boss_skill_state.gd").new()
+	var calm := {"current_stage": 2, "ember_mode": true, "ai_mode": "champion", "boss_phase_score": 6, "player_score": 2, "match_finished": false, "last_ember_both": false}
+	_check(int(variants.call("_get_pressure_level", calm)) == 1, "stage2 last-ember projection alone reaches cannon pressure only")
+	var both := calm.duplicate()
+	both["last_ember_both"] = true
+	_check(int(variants.call("_get_pressure_level", both)) == 2, "stage2 last ember both opens the high-pressure tier under ember rules")
+	var enraged := both.duplicate()
+	enraged["enraged_boss_active"] = true
+	_check(int(variants.call("_get_pressure_level", enraged)) == 3, "stage2 enraged still outranks the last-ember tier")
+	var terminal := both.duplicate()
+	terminal["match_finished"] = true
+	_check(int(variants.call("_get_pressure_level", terminal)) == 0, "stage2 terminal context suppresses the last-ember tier")
+	var legacy := both.duplicate()
+	legacy["ember_mode"] = false
+	_check(int(variants.call("_get_pressure_level", legacy)) == 1, "stage2 seven-point rules ignore last_ember_both")
 
 
 func _ponk_illusion_card(ponk: Object) -> Dictionary:
