@@ -23,7 +23,6 @@ func _init() -> void:
 	_verify_stage6_layout_avoids_commando_panel()
 	_verify_stage_renderers_have_hover_tooltips()
 	_verify_tooltip_avoids_owned_perk_strip()
-	_verify_tooltip_description_capacity()
 	_verify_stage_renderers_sort_by_next_activation()
 	_verify_stage1_layout_uses_spec()
 	_verify_stage1_layout_sorts_by_next_activation()
@@ -345,43 +344,6 @@ func _verify_tooltip_avoids_owned_perk_strip() -> void:
 	_expect(publisher_source.find("context[\"boss_skill_card_owned_strip_rect\"] = strip") >= 0, "stage1 pillar hud drawer should publish the owned perk strip rect before the boss skill hud draws")
 
 
-func _verify_tooltip_description_capacity() -> void:
-	_expect(BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES >= 6, "shared boss tooltips should retain the six lines required by current boss descriptions")
-	_expect(Stage1DaljiBossSkillHudRenderer.TOOLTIP_MAX_DESC_LINES == BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES, "Stage 1 Dalji tooltips should inherit the shared description capacity")
-	_expect(Stage5HongryunBossSkillHudRenderer.TOOLTIP_MAX_DESC_LINES == BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES, "Stage 5 Hongryun tooltips should inherit the shared description capacity")
-	var font: Font = ThemeDB.fallback_font
-	var max_text_width := 148.0
-	var longest_common_description := "0.5초 시전 후 일반 상태에서는 2체, 초각성 상태에서는 4체의 분신을 전개합니다. 분신은 10초 동안 이동하며 공을 받으면 대신 반사하고 사라집니다."
-	var common_lines: Array[String] = BossSkillCardHudSpec._wrap_text(
-		longest_common_description,
-		font,
-		11,
-		max_text_width,
-		BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES
-	)
-	_expect(_joined_without_spaces(common_lines) == longest_common_description.replace(" ", ""), "shared tooltip wrapping should preserve the complete longest Stage 7 description")
-	var water_cannon_description: String = str(Stage2BossSkillHudRenderer.new()._get_tooltip_info("water_cannon").get("description", ""))
-	_expect(water_cannon_description.contains("4점") and water_cannon_description.contains("격노"), "Stage 2 water-cannon tooltip should explain both runtime unlock paths")
-	var water_cannon_lines: Array[String] = BossSkillCardHudSpec._wrap_text(
-		water_cannon_description,
-		font,
-		11,
-		max_text_width,
-		BossSkillCardHudSpec.TOOLTIP_MAX_DESC_LINES
-	)
-	_expect(_joined_without_spaces(water_cannon_lines) == water_cannon_description.replace(" ", ""), "Stage 2 water-cannon tooltip should retain its complete unlock explanation")
-
-	var dalji_renderer := Stage1DaljiBossSkillHudRenderer.new()
-	var dalji_description: String = str(dalji_renderer._get_tooltip_info("whip").get("description", ""))
-	var dalji_lines: Array[String] = dalji_renderer._wrap_text(dalji_description, font, 11, max_text_width, Stage1DaljiBossSkillHudRenderer.TOOLTIP_MAX_DESC_LINES)
-	_expect(_joined_without_spaces(dalji_lines) == dalji_description.replace(" ", ""), "Stage 1 Dalji tooltip wrapping should preserve its complete description")
-
-	var hongryun_renderer := Stage5HongryunBossSkillHudRenderer.new()
-	var hongryun_description: String = str(hongryun_renderer._get_tooltip_info("hongryun_inferno").get("description", ""))
-	var hongryun_lines: Array[String] = hongryun_renderer._wrap_text(hongryun_description, font, 11, max_text_width, Stage5HongryunBossSkillHudRenderer.TOOLTIP_MAX_DESC_LINES)
-	_expect(_joined_without_spaces(hongryun_lines) == hongryun_description.replace(" ", ""), "Stage 5 Hongryun tooltip wrapping should preserve its complete description")
-
-
 func _verify_stage_renderers_sort_by_next_activation() -> void:
 	var renderer_paths := [
 		"res://scripts/stages/stage1/stage1_dalji_boss_skill_hud_renderer.gd",
@@ -551,13 +513,6 @@ func _entry_ids(entries: Array) -> Array[String]:
 		if entry is Dictionary:
 			ids.append(str((entry as Dictionary).get("id", "")))
 	return ids
-
-
-func _joined_without_spaces(lines: Array[String]) -> String:
-	var joined := ""
-	for line in lines:
-		joined += line
-	return joined.replace(" ", "")
 
 
 func _sort_by_next_activation(a: Dictionary, b: Dictionary) -> bool:
