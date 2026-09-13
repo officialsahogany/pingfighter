@@ -1,0 +1,15 @@
+{
+  "source": "Observed process exits from repository wrappers in the isolated TK-1 worktree",
+  "focused": {"wrapper_exit": 0, "tests_passed": 4, "tests_failed": 0, "new_seal_checks": 88, "new_seal_failures": 0, "terminal": "All Godot smoke tests passed.", "log": "focused.log"},
+  "checkpoint": {"wrapper_exit": 0, "tests_passed": 1, "tests_failed": 0, "child_write_checks": 167, "child_read_checks": 170, "child_wait_checks": 208, "terminal": "All Godot smoke tests passed.", "log": "checkpoint.log"},
+  "reverse_0": {"wrapper_exit": 1, "godot_exit": 1, "policy_successes": 0, "checks_failed": 8, "classification": "intentional RED", "log": "reverse_0.log"},
+  "reverse_100": {"wrapper_exit": 1, "godot_exit": 1, "policy_successes": 1000, "checks_failed": 4, "classification": "intentional RED", "log": "reverse_100.log"},
+  "warnings": {"wrapper_exit": 0, "scripts_scanned": 16, "warnings": 0, "terminal": "Godot warning scan passed with no GDScript warnings.", "log": "warnings.log"},
+  "harness": {"wrapper_exit": 0, "terminal": "agent harness verification: ok", "log": "harness.log"},
+  "vulkan": {"wrapper_exit": 1, "godot_exit": 0, "terminal": "perk_fusion_triumph_kindle_visual_qa: ok", "classification": "functional capture confirmed; environment RED from missing common import assets", "canonical_saves_unchanged": true, "log": "vulkan.log"},
+  "headless_load": {"wrapper_exit": 1, "godot_exit": 0, "terminal": "[ApplicationQuitCoordinator] graceful headless shutdown complete", "classification": "environment RED from missing preexisting character-select Live2D import assets", "log": "headless_load.log"},
+  "diff_check": {"exit": 0},
+  "nightly": "not run",
+  "full_warning_scan": "not run",
+  "chance_percent_restored": 50.0
+}

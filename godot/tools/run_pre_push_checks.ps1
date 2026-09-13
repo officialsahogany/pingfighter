@@ -438,6 +438,7 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_dowsing_goggles_bonus_smoke.gd",
     "res://tests/perk_fusion_penalty_lane_builder_smoke.gd",
     "res://tests/perk_fusion_byproduct_catalog_smoke.gd",
+    "res://tests/perk_fusion_triumph_kindle_smoke.gd",
     "res://tests/perk_fusion_dual_catalyst_muhon_cost_smoke.gd",
     "res://tests/perk_fusion_spectral_twin_throw_smoke.gd",
     "res://tests/active_item_throw_molotov_draw_rng_smoke.gd",

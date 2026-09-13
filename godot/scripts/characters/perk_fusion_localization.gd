@@ -165,12 +165,14 @@ const OPTION_LABEL_LOCALIZED := PerkFusionLocalizationData.OPTION_LABELS
 const OPTION_UNITS := PerkFusionLocalizationData.OPTION_UNITS
 
 const BYPRODUCT_KO := {
+	"triumph_kindle": "개선점화",
 	"overload_circuit": "벽력추진", "reverb": "잔향", "golden_trajectory": "황금 궤적", "static_field": "정전기장",
 	"recycle_protocol": "절처봉생", "meridian_expand": "기맥 확장",
 	"gravitybelt": "찰나신법", "smartphone": "응변결",
 	"core_stabilize": "합일 안정화", "limit_break": "한계 돌파", "dual_catalyst": "이중 촉매", "linked_arsenal": "연환병장", "returning_light_step": "회광환보", "spellbreaker_guard": "파법호신결", "spectral_twin_throw": "허실쌍투",
 }
 const BYPRODUCT_EN := {
+	"triumph_kindle": "Triumphant Kindling",
 	"overload_circuit": "Thunderbolt Drive", "reverb": "Reverb", "golden_trajectory": "Golden Trajectory", "static_field": "Static Field",
 	"recycle_protocol": "Rebirth at the Brink", "meridian_expand": "Meridian Expansion",
 	"gravitybelt": "Instant Shadow Art", "smartphone": "Adaptive Art",
@@ -178,6 +180,7 @@ const BYPRODUCT_EN := {
 }
 
 const BYPRODUCT_DETAIL_KO := {
+	"triumph_kindle": "전투 승리 시 50% 확률로 불씨 +1",
 	"overload_circuit": "활주 타격 시 15% 확률로 공 속도 +80%·붉은보라색 변환, 보스 가드 시 속도·색 원복",
 	"reverb": "초식 사용 뒤 3초 동안 이동 속도 +70%",
 	"golden_trajectory": "벽 반사마다 골드 2",
@@ -195,6 +198,7 @@ const BYPRODUCT_DETAIL_KO := {
 	"spectral_twin_throw": "투척 시 30% 확률로 동일 효과 허상 1발 추가, 회수 불가",
 }
 const BYPRODUCT_DETAIL_EN := {
+	"triumph_kindle": "50% chance to restore 1 Ember on a battle win",
 	"overload_circuit": "15% chance for +80% ball speed and a red-purple ball on a dash hit; speed and color reset when the boss guards",
 	"reverb": "+70% move speed for 3 seconds after using a skill",
 	"golden_trajectory": "+2 gold per wall bounce",

@@ -1,0 +1,118 @@
+Godot smoke tests proceeding while this project is running interactively (PID 48436, PID 52512) because this wrapper de
+clares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_tk1_20260914\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/tower_combat_checkpoint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_EXIT mode=write pid=46840 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26040_1558037/project/s5_write_2604
+0.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=write pid=46840 private=C:/Users/woduq/AppData/Roaming/tower_s5_26040_1558037
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=179645
+TOWER_COMBAT_DURABLE sequence=1 generation=2 capture_usec=36445 score_to_release_usec=2729612 gate_added_wait_usec=0 re
+sult=1
+S5_TIMING natural_hold_usec=1750000 wall_usec=2857758 additional_wait_usec=1107758 main_score_poll_coordinator_usec=111
+337 performance_accepted=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=2 dirty=true
+TOWER_SAVE_DURABLE request=2 generation=3 worker_usec=327803
+TOWER_COMBAT_DURABLE sequence=2 generation=3 capture_usec=29235 score_to_release_usec=811933 gate_added_wait_usec=35485
+4 result=1
+TOWER_SAVE_DURABLE request=3 generation=4 worker_usec=528528
+TOWER_COMBAT_DURABLE sequence=3 generation=4 capture_usec=31243 score_to_release_usec=1019431 gate_added_wait_usec=5423
+27 result=1
+S5_DISK_WRITE score=0:3 generation=4 pid=46840 ember=6
+TOWER_SAVE_DURABLE request=4 generation=5 worker_usec=522219
+TOWER_COMBAT_DURABLE sequence=4 generation=5 capture_usec=36600 score_to_release_usec=1000818 gate_added_wait_usec=0 re
+sult=2
+TOWER_SAVE_DURABLE request=5 generation=6 worker_usec=518719
+TOWER_COMBAT_DURABLE sequence=5 generation=6 capture_usec=30468 score_to_release_usec=976716 gate_added_wait_usec=0 res
+ult=2
+TOWER_SAVE_DURABLE request=6 generation=7 worker_usec=457823
+TOWER_COMBAT_DURABLE sequence=1 generation=7 capture_usec=36403 score_to_release_usec=612903 gate_added_wait_usec=0 res
+ult=1
+TOWER_SAVE_DURABLE request=7 generation=8 worker_usec=316318
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_capture_deleted budget_usec=10000000 dirty=true
+S5_DEFER_LIFETIME node+stage+score+reset+graceful_drain+delete_barrier checked
+S5_CHILD_CHECKS mode=write assertions=167 failures=[] ember= reverse=
+S5_CHILD_DONE mode=write failures=0
+
+S5_CHILD_EXIT mode=read pid=41896 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26040_1558037/project/s5_read_26040.
+log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=read pid=41896 private=C:/Users/woduq/AppData/Roaming/tower_s5_26040_1558037
+S5_DISK_READ iteration=0 score=0:3 ember=6 sequence=3
+S5_DISK_READ iteration=1 score=0:3 ember=6 sequence=3
+TOWER_SAVE_DURABLE request=1 generation=7 worker_usec=332453
+TOWER_COMBAT_DURABLE sequence=4 generation=7 capture_usec=38075 score_to_release_usec=814259 gate_added_wait_usec=0 res
+ult=1
+S5_CHILD_CHECKS mode=read assertions=170 failures=[] ember= reverse=
+S5_CHILD_DONE mode=read failures=0
+
+S5_CHILD_EXIT mode=wait pid=42836 exit=0 log=C:/Users/woduq/AppData/Local/tower_s5_26040_1558037/project/s5_wait_26040.
+log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S5_CHILD_BEGIN mode=wait pid=42836 private=C:/Users/woduq/AppData/Roaming/tower_s5_26040_1558037
+S5_WAIT_INPUT stars=1 spawn_starts=1 dispatches=5
+TOWER_SAVE_DURABLE request=1 generation=8 worker_usec=339128
+TOWER_COMBAT_DURABLE sequence=4 generation=8 capture_usec=36946 score_to_release_usec=836289 gate_added_wait_usec=0 res
+ult=1
+TOWER_SAVE_DURABLE request=2 generation=9 worker_usec=326956
+TOWER_SAVE_DURABLE request=3 generation=10 worker_usec=425006
+TOWER_COMBAT_DURABLE sequence=1 generation=10 capture_usec=33672 score_to_release_usec=937353 gate_added_wait_usec=0 re
+sult=1
+TOWER_COMBAT_CHECKPOINT_SKIPPED reason=combat_required_owner_missing:stage1_pododaejang_patrol_guards_skill_state stage
+=1 variant=
+S10_F5_SKIP_CHECKS assertions=7 failures=[]
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=writing budget_usec=10000000 dirty=true
+S5_WAIT_TIMEOUT elapsed_usec=10028605 worker_held=true
+TOWER_SAVE_DURABLE request=4 generation=11 worker_usec=10262205
+TOWER_COMBAT_DURABLE sequence=1 generation=11 capture_usec=33447 score_to_release_usec=10743220 gate_added_wait_usec=37
+6049 result=1
+TOWER_COMBAT_SAVE_FAILED sequence=2 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_COMBAT_CONTINUE_UNSAVED sequence=2 dirty=true durable=false
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=11 dirty=true
+TOWER_SAVE_DURABLE request=5 generation=12 worker_usec=377591
+TOWER_COMBAT_CHECKPOINT_SKIPPED reason=combat_required_owner_missing:stage1_pododaejang_patrol_guards_skill_state stage
+=1 variant=
+TOWER_COMBAT_CHECKPOINT_SKIPPED reason=combat_durable_base_missing stage=1 variant=
+TOWER_SAVE_DURABLE request=6 generation=13 worker_usec=325931
+TOWER_COMBAT_DURABLE sequence=1 generation=13 capture_usec=32237 score_to_release_usec=811118 gate_added_wait_usec=0 re
+sult=1
+TOWER_COMBAT_CHECKPOINT_SKIPPED reason=event_combat_checkpoint_out_of_scope stage=1 variant=
+S5_EVENT_CHECKPOINT accepted=false reason=event_combat_checkpoint_out_of_scope
+TOWER_COMBAT_SAVE_FAILED sequence=2 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=7 generation=14 worker_usec=337424
+S5_FAILURE_LIFECYCLE exit=retry paused_msec=170 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=3 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=8 generation=15 worker_usec=326355
+S5_FAILURE_LIFECYCLE exit=continue paused_msec=207 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=4 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=9 generation=16 worker_usec=328347
+S5_FAILURE_LIFECYCLE exit=durable paused_msec=207 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=5 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=10 generation=17 worker_usec=356619
+S5_FAILURE_LIFECYCLE exit=underlying_first paused_msec=207 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=6 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=11 generation=18 worker_usec=358918
+S5_FAILURE_LIFECYCLE exit=failure_first paused_msec=207 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=7 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+TOWER_SAVE_DURABLE request=12 generation=19 worker_usec=343101
+S5_FAILURE_LIFECYCLE exit=teardown paused_msec=208 audio_stops=1
+TOWER_COMBAT_SAVE_FAILED sequence=1 reason=combat_durable_timeout budget_usec=10000000 dirty=true
+S5_FAILURE_LIFECYCLE exit=reset paused_msec=201 audio_stops=1
+S5_WAIT_DONE reverse= captures=[] performance_accepted=false
+S5_CHILD_CHECKS mode=wait assertions=208 failures=[] ember= reverse=
+S5_CHILD_DONE mode=wait failures=0
+
+S5_COMBAT_SUPERVISOR assertions=16 failures=[] ember= reverse=
+tower_combat_checkpoint_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

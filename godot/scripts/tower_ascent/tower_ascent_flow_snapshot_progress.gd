@@ -201,6 +201,8 @@ func _restore_snapshot_without_save(
 		snapshot.get("victory_margin_reward_history", [])
 	))
 	_add_history_resolution_ids(_victory_margin_reward_history)
+	_triumph_kindle_history.assign(_dictionary_array(snapshot.get("triumph_kindle_history", [])))
+	_add_history_resolution_ids(_triumph_kindle_history)
 	_fallen_monk_node.restore_state(
 		snapshot.get("generated_fallen_monk_offers", []),
 		snapshot.get("fallen_monk_history", []),
@@ -623,6 +625,7 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 		"training_history": _training_history.duplicate(true),
 		"reward_pick_history": _reward_pick_history.duplicate(true),
 		"victory_margin_reward_history": _victory_margin_reward_history.duplicate(true),
+		"triumph_kindle_history": _triumph_kindle_history.duplicate(true),
 		"generated_fallen_monk_offers": _fallen_monk_node.get_generated_offers(),
 		"fallen_monk_history": _fallen_monk_node.get_history(),
 		"fallen_monk_runtime_snapshot": _fallen_monk_node.get_runtime_snapshot(),

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const GENERAL_IDS := [
+	"triumph_kindle",
 	"overload_circuit",
 	"reverb",
 	"golden_trajectory",
@@ -34,6 +35,7 @@ const RETIRED_IDS := [
 ]
 
 const DATA := {
+	"triumph_kindle": {"name": "개선점화", "detail": "전투에서 승리 시 50% 확률로 불씨 1을 회복합니다.", "rarity": "general", "runtime_enabled": true},
 	"overload_circuit": {"name": "벽력추진", "detail": "활주 중 공을 받아치면 15% 확률로 공 속도가 80% 증가하고 공이 붉은보라색으로 변합니다. 보스가 가드하면 원래 속도와 색으로 돌아옵니다.", "rarity": "general", "runtime_enabled": true},
 	"reverb": {"name": "잔향", "detail": "초식 사용 뒤 3초 동안 이동 속도가 70% 증가합니다.", "rarity": "general", "runtime_enabled": true},
 	"golden_trajectory": {"name": "황금 궤적", "detail": "공이 벽에 반사될 때 골드 2를 얻습니다.", "rarity": "general", "runtime_enabled": true},

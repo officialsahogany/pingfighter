@@ -1,0 +1,62 @@
+{
+  "A": {
+    "source": "C:\\Users\\woduq\\.codex\\generated_images\\01a09c2e-7633-7992-9e6b-069484c532e9\\exec-9346f6c2-d67d-48f8-a9f1-041bff616ba2.png",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "trim_bbox": [
+      0,
+      0,
+      1254,
+      1254
+    ],
+    "output": "triumph_kindle_candidate_a_64.png",
+    "size": [
+      64,
+      64
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "alpha_zero_pixels": 1109,
+    "alpha_opaque_pixels": 7,
+    "preparation": "Trim transparent exterior only; nearest-neighbor 64px export; no repaint.",
+    "status": "approved_by_user_2026_09_14",
+    "approval": "TK-1 reply: A (laurel arc) approved; include with code wiring in the same commit",
+    "runtime_path": "res://assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png"
+  },
+  "B": {
+    "source": "C:\\Users\\woduq\\.codex\\generated_images\\01a09c2e-7633-7992-9e6b-069484c532e9\\exec-8b041bd3-4f1a-4bba-bd36-eb94e9fd048c.png",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "trim_bbox": [
+      36,
+      38,
+      1218,
+      1220
+    ],
+    "output": "triumph_kindle_candidate_b_64.png",
+    "size": [
+      64,
+      64
+    ],
+    "mode": "RGBA",
+    "alpha_bbox": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "alpha_zero_pixels": 892,
+    "alpha_opaque_pixels": 2,
+    "preparation": "Trim transparent exterior only; nearest-neighbor 64px export; no repaint.",
+    "status": "not_selected"
+  }
+}

@@ -149,6 +149,7 @@ const PERK_ICON_PATHS := {
 	"reverb": "res://assets/sprites/perks/fusion_byproducts/reverb_orb.png",
 	"golden_trajectory": "res://assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
 	"static_field": "res://assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+	"triumph_kindle": "res://assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
 	"recycle_protocol": "res://assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
 	"meridian_expand": "res://assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
 	"sleeve_cosmos": "res://assets/sprites/perks/fusion_byproducts/sleeve_cosmos_orb.png",

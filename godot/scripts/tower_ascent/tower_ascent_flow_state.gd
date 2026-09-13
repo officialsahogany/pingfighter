@@ -157,6 +157,7 @@ var _active := false
 var _map_seed := 0
 var _map_seed_available := false
 var _prepared := false
+var _prepared_battle_registry: WeakRef = null
 var _last_prepare_status: Dictionary = {}
 var _prepared_resolution_id := ""
 var _phase := PHASE_COMBAT
@@ -173,6 +174,7 @@ var _completed_nodes: Array[Dictionary] = []
 var _resolution_ids: Dictionary = {}
 var _reward_pick_history: Array[Dictionary] = []
 var _victory_margin_reward_history: Array[Dictionary] = []
+var _triumph_kindle_history: Array[Dictionary] = []
 var _pending_rewards: Array[Dictionary] = []
 var _run_state: Object = TowerAscentRunState.new()
 var _run_stats := preload("res://scripts/tower_ascent/tower_ascent_run_stats.gd").new()
@@ -491,6 +493,7 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_map_seed = 0
 	_map_seed_available = false
 	_prepared = false
+	_prepared_battle_registry = null
 	_new_run_map_pending = false
 	_new_run_map_intro_active = false
 	_prepared_resolution_id = ""
@@ -513,6 +516,7 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_resolution_ids.clear()
 	_reward_pick_history.clear()
 	_victory_margin_reward_history.clear()
+	_triumph_kindle_history.clear()
 	_resolution_transaction.reset()
 	_pending_rewards.clear()
 	_generated_shop_inventory.clear()

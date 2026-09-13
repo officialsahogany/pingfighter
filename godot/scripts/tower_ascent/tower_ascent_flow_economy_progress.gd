@@ -2,6 +2,8 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
 
 var _ember_battle_state: Object = null
 
+const TriumphKindlePolicy := preload("res://scripts/characters/perk_fusion_triumph_kindle_policy.gd")
+
 const TowerTrainingTimingJudgmentPolicy := preload(
 	"res://scripts/tower_ascent/tower_training_timing_judgment_policy.gd"
 )
@@ -198,6 +200,10 @@ func get_victory_margin_reward_history() -> Array[Dictionary]:
 	return _victory_margin_reward_history.duplicate(true)
 
 
+func get_triumph_kindle_history() -> Array[Dictionary]:
+	return _triumph_kindle_history.duplicate(true)
+
+
 static func calculate_victory_margin_reward_amount(
 	player_score: int,
 	boss_score: int
@@ -221,6 +227,7 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 			"amount": 0,
 			"balances": _run_state.export_economy(),
 		}
+	var triumph_kindle := _apply_triumph_kindle(ember_active)
 	# GRT-054: consume the two measured final scores. This formula must not be
 	# rebuilt from WIN_GOAL, the deuce ladder, or a copied winning-score literal.
 	var amount := calculate_victory_margin_reward_amount(
@@ -249,14 +256,56 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 			"player_score": player_score,
 			"boss_score": boss_score,
 			"boss_ember_total": int(_ember_battle_state.boss_max) if ember_active else 0,
+			"triumph_kindle": triumph_kindle.duplicate(true),
 			"amount": amount,
 		}
 		_victory_margin_reward_history.append(record)
+	result["triumph_kindle"] = triumph_kindle
 	result["amount"] = int(record.get("amount", amount))
 	result["record"] = record.duplicate(true)
 	if not result.has("balances"):
 		result["balances"] = _run_state.export_economy()
 	return result
+
+
+func _apply_triumph_kindle(ember_active: bool) -> Dictionary:
+	var resolution_id := "%s:triumph_kindle" % _prepared_resolution_id
+	# Both failed and full-Ember rolls consume this independent transaction.
+	if _resolution_ids.has(resolution_id):
+		for previous in _triumph_kindle_history:
+			if str(previous.get("node_resolution_id", "")) == resolution_id:
+				return previous.duplicate(true)
+		return {"rolled": false, "succeeded": false, "resolution_id": resolution_id}
+	var before := int(_run_state.get_ember())
+	var receipt := {
+		"rolled": false, "succeeded": false, "ember_full": false,
+		"from": before, "to": before, "roll_bucket": -1, "resolution_id": resolution_id,
+	}
+	if not ember_active or not TowerAscentFeatureFlags.is_ember_rules_enabled():
+		return receipt
+	var battle_registry: Object = _prepared_battle_registry.get_ref() if _prepared_battle_registry != null else _active_registry
+	var runtime_state := _get_registry_instance(battle_registry, "runtime_perk_state")
+	if runtime_state == null or not runtime_state.has_method("has_perk_fusion_byproduct") \
+		or not bool(runtime_state.has_perk_fusion_byproduct(TriumphKindlePolicy.BYPRODUCT_ID)):
+		return receipt
+	var transaction: Dictionary = _node_action_transaction.apply_once(
+		resolution_id, {}, {}, _run_state, _resolution_ids
+	)
+	if not bool(transaction.get("applied", false)):
+		return receipt
+	receipt.merge(TriumphKindlePolicy.resolve(true, _map_seed, resolution_id), true)
+	receipt["node_resolution_id"] = resolution_id
+	receipt["source_resolution_id"] = _prepared_resolution_id
+	if bool(receipt.succeeded):
+		receipt.ember_full = before >= int(_run_state.get_ember_max())
+		_run_state.apply_ember_delta(1, "triumph_kindle")
+		_ember_battle_state.sync()
+		var projection := _get_registry_instance(battle_registry, "ember_run_life_state")
+		if projection != null and projection != _ember_battle_state:
+			projection.sync()
+		receipt.to = int(_run_state.get_ember())
+	_triumph_kindle_history.append(receipt.duplicate(true))
+	return receipt
 
 
 func _find_victory_margin_reward_record(resolution_id: String) -> Dictionary:

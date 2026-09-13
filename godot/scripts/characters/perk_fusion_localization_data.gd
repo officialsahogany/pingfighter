@@ -405,29 +405,35 @@ const UI_OVERRIDES := {
 
 const BYPRODUCT_NAMES := {
 	"zh": {
+		"triumph_kindle": "凯旋点火",
 		"overload_circuit": "雷霆推进", "reverb": "回响", "golden_trajectory": "黄金轨迹", "static_field": "静电场",
 		"recycle_protocol": "绝处逢生", "meridian_expand": "经脉扩展", "gravitybelt": "刹那身法", "smartphone": "应变诀", "core_stabilize": "融合核稳定化", "limit_break": "极限突破", "dual_catalyst": "双重催化剂", "linked_arsenal": "连环兵藏", "returning_light_step": "回光幻步", "spellbreaker_guard": "破法护身诀", "spectral_twin_throw": "虚实双投",
 	},
 	"ja": {
 		"overload_circuit": "雷迅推進", "reverb": "残響", "golden_trajectory": "黄金軌道", "static_field": "静電場",
+		"triumph_kindle": "凱旋点火",
 		"recycle_protocol": "絶処逢生", "meridian_expand": "経脈拡張", "gravitybelt": "刹那身法", "smartphone": "応変訣", "core_stabilize": "融合核安定化", "limit_break": "リミットブレイク", "dual_catalyst": "二重触媒", "linked_arsenal": "連環兵蔵", "returning_light_step": "回光幻歩", "spellbreaker_guard": "破法護身訣", "spectral_twin_throw": "虚実双投",
 	},
 	"es": {
 		"overload_circuit": "Impulso del rayo", "reverb": "Reverberación", "golden_trajectory": "Trayectoria dorada", "static_field": "Campo estático",
+		"triumph_kindle": "Ignición Triunfal",
 		"recycle_protocol": "Renacer al límite", "meridian_expand": "Expansión de meridianos", "gravitybelt": "Arte Corporal Instantánea", "smartphone": "Arte de Adaptación", "core_stabilize": "Estabilizador del núcleo", "limit_break": "Ruptura de límites", "dual_catalyst": "Catalizador doble", "linked_arsenal": "Arsenal encadenado", "returning_light_step": "Paso Fantasma del Último Destello", "spellbreaker_guard": "Arte de Guardia Rompehechizos", "spectral_twin_throw": "Lanzamiento Gemelo Espectral",
 	},
 	"pt-BR": {
 		"overload_circuit": "Impulso Relâmpago", "reverb": "Reverberação", "golden_trajectory": "Trajetória dourada", "static_field": "Campo estático",
+		"triumph_kindle": "Ignição Triunfal",
 		"recycle_protocol": "Renascimento no limite", "meridian_expand": "Expansão de meridianos", "gravitybelt": "Arte Corporal Instantânea", "smartphone": "Arte da Adaptação", "core_stabilize": "Estabilizador do núcleo", "limit_break": "Ruptura de limite", "dual_catalyst": "Catalisador duplo", "linked_arsenal": "Arsenal encadeado", "returning_light_step": "Passo Fantasma do Último Clarão", "spellbreaker_guard": "Arte da Guarda Quebra-feitiços", "spectral_twin_throw": "Arremesso Gêmeo Espectral",
 	},
 	"ru": {
 		"overload_circuit": "Грозовой разгон", "reverb": "Эхо", "golden_trajectory": "Золотая траектория", "static_field": "Статическое поле",
+		"triumph_kindle": "Триумфальная искра",
 		"recycle_protocol": "Возрождение на грани", "meridian_expand": "Расширение меридианов", "gravitybelt": "Мгновенное Искусство Тела", "smartphone": "Искусство Адаптации", "core_stabilize": "Стабилизатор ядра", "limit_break": "Прорыв предела", "dual_catalyst": "Двойной катализатор", "linked_arsenal": "Цепной арсенал", "returning_light_step": "Призрачный шаг последнего света", "spellbreaker_guard": "Искусство защиты от чар", "spectral_twin_throw": "Призрачный двойной бросок",
 	},
 }
 
 const BYPRODUCT_DETAILS := {
 	"zh": {
+		"triumph_kindle": "战斗胜利时有50%概率恢复1枚余烬",
 		"overload_circuit": "冲刺中击球时有15%概率使球速提高80%并变为红紫色；首领格挡后恢复原速和颜色",
 		"reverb": "使用技能后3秒内移动速度提高70%",
 		"golden_trajectory": "每次撞墙获得2金币",
@@ -446,6 +452,7 @@ const BYPRODUCT_DETAILS := {
 	},
 	"ja": {
 		"overload_circuit": "ダッシュ中の打球時に15%の確率でボール速度+80%、ボールが赤紫色に変化。ボスのガードで速度と色が元に戻る",
+		"triumph_kindle": "戦闘勝利時に50%の確率で燠火を1つ回復",
 		"reverb": "スキル使用後3秒間、移動速度+70%",
 		"golden_trajectory": "壁反射ごとにゴールド2",
 		"static_field": "失点後のサーブ待機中、静電場が最大10秒間持続し、ボスの移動速度-30%",
@@ -463,6 +470,7 @@ const BYPRODUCT_DETAILS := {
 	},
 	"es": {
 		"overload_circuit": "15% de probabilidad de +80% de velocidad y de volver la pelota rojo púrpura al golpear durante un impulso; la velocidad y el color se restablecen cuando el jefe bloquea",
+		"triumph_kindle": "50% de probabilidad de recuperar 1 Brasa al ganar una batalla",
 		"reverb": "+70% de velocidad de movimiento durante 3 s tras usar una habilidad",
 		"golden_trajectory": "+2 de oro por rebote en pared",
 		"static_field": "-30% de velocidad de movimiento del jefe durante un máximo de 10 s mientras espera el saque tras perder un punto",
@@ -480,6 +488,7 @@ const BYPRODUCT_DETAILS := {
 	},
 	"pt-BR": {
 		"overload_circuit": "15% de chance de +80% de velocidade e de deixar a bola vermelho-púrpura ao rebater durante um impulso; velocidade e cor voltam ao normal quando o chefe bloqueia",
+		"triumph_kindle": "50% de chance de recuperar 1 Brasa ao vencer uma batalha",
 		"reverb": "+70% de velocidade de movimento por 3 s após usar uma habilidade",
 		"golden_trajectory": "+2 de ouro por quique na parede",
 		"static_field": "-30% de velocidade de movimento do chefe por até 10 s durante a espera do saque após perder um ponto",
@@ -497,6 +506,7 @@ const BYPRODUCT_DETAILS := {
 	},
 	"ru": {
 		"overload_circuit": "15% шанс увеличить скорость мяча на 80% и окрасить его в красно-фиолетовый цвет при ударе во время рывка; после блока босса скорость и цвет восстанавливаются",
+		"triumph_kindle": "50% шанс восстановить 1 Огонёк при победе в бою",
 		"reverb": "+70% к скорости движения на 3 с после применения навыка",
 		"golden_trajectory": "+2 золота за отскок от стены",
 		"static_field": "-30% к скорости босса максимум на 10 с во время ожидания подачи после пропущенного очка",

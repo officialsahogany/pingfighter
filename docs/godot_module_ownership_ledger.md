@@ -6753,6 +6753,15 @@ This section is intentionally long; use search to find the nearest owner.
   including delegated spring/monk/scripted-event nodes. Treasure-map fusion
   reduction precedes this quote and existing waiver evaluation follows it.
   `perk_fusion_dual_catalyst_muhon_cost_smoke.gd` guards both ownership legs.
+  `perk_fusion_triumph_kindle_policy.gd` owns the versioned, deterministic
+  50% victory roll. `tower_ascent_flow_economy_progress.gd` consumes it only
+  after its existing Ember victory predicate, using an independent resolution
+  ID and journal. The flow reentry/snapshot owners preserve that journal;
+  `tower_combat_owner_checkpoint.gd::FLOW_SNAPSHOT_HISTORY_FIELDS` declares
+  its existing live-snapshot transport. `ember_round_presentation.gd` consumes
+  the resulting `triumph_kindle` relight event without owning gameplay RNG.
+  `perk_fusion_triumph_kindle_smoke.gd` seals both roll outcomes, reverse legs,
+  repeat consumption, and the production disk-save roundtrip.
   `runtime_perk_fusion_runtime_state.gd` retains the cohesive
   behavior of the fusion core state, byproduct transient runtime, and offer
   planner. It owns commit/restore/query delegation, catalog-aware max-level

@@ -1,0 +1,39 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_tk1_20260914\godot
+Smoke count: 4
+Per-test timeout: 110s
+
+==> res://tests/perk_fusion_triumph_kindle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TK1_POLICY successes=510/1000 success_id=tk1:3 failure_id=tk1:0
+perk_fusion_triumph_kindle_smoke: PASS=88 FAIL=0 TOTAL=88
+perk_fusion_triumph_kindle_smoke: ok
+
+==> res://tests/perk_fusion_byproduct_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+perk_fusion_byproduct_catalog_smoke: ok
+
+==> res://tests/tower_victory_margin_muhon_reward_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_victory_margin_muhon_reward_smoke: PASS=9 FAIL=0 TOTAL=9
+tower_victory_margin_muhon_reward_smoke: ok
+
+==> res://tests/ember_round_presentation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ember_round_presentation_smoke: 181 checks
+ember_round_presentation_smoke: battle_overlay_usec_before = 0.1
+ember_round_presentation_smoke: battle_overlay_usec_after = 169.4
+ember_round_presentation_smoke: battle_overlay_usec_delta = 169.3
+ember_round_presentation_smoke: map_layer_usec_before = 0.1
+ember_round_presentation_smoke: map_layer_usec_after = 298.9
+ember_round_presentation_smoke: map_layer_usec_delta = 298.9
+ember_round_presentation_smoke: battle_frames = 123
+ember_round_presentation_smoke: map_frames = 123
+ember_round_presentation_smoke: ok
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.

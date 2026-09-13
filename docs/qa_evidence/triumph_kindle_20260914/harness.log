@@ -1,0 +1,23 @@
+interactive-play guard GREEN fixture proceeding while this project is running interactively (PID 424242) because this w
+rapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drop
+s.
+measurement-lane launch fixture free: ok
+measurement-lane launch fixture foreign: ok
+measurement-lane launch fixture owner: ok
+measurement-lane launch fixture empty: ok
+measurement-lane launch guard verification: ok
+interactive-play validation guard verification: ok
+py.exe : ..........
+At E:\codex_tmp\bosspong_tk1_20260914\tools\verify_agent_skill_mirror.ps1:21 char:5
++     & $python.Source @pythonArgs (Join-Path $RepoRoot 'tools/test_age ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..........:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.248s
+
+OK
+agent skill mirror: ok (64 files)
+agent skill mirror verification: ok
+agent harness verification: ok

@@ -7,6 +7,24 @@ const VERSION := 1
 # retire it without adding it to new checkpoints; event combat restarts on load.
 const RETIRED_SANJEOK_OWNER := "tower_sanjeok_combat_state"
 const GuestCheckpoint := preload("res://scripts/lingpet/lingpet_guest_companion_checkpoint.gd")
+# Flow-owned data travels in combat_checkpoint.live_snapshot, not COMMON.
+# This explicit manifest preserves version-1 owner images from older saves.
+const FLOW_SNAPSHOT_HISTORY_FIELDS := {"_triumph_kindle_history": "triumph_kindle_history"}
+# Borrowed live services are rebound by combat preparation, never serialized.
+const FLOW_RUNTIME_EXCLUSIONS := ["_prepared_battle_registry"]
+
+
+static func validate_flow_snapshot_histories(snapshot: Dictionary) -> bool:
+	for key: String in FLOW_SNAPSHOT_HISTORY_FIELDS.values():
+		var history: Variant = snapshot.get(key, []) # Legacy saves have no TK-1 rolls.
+		if not history is Array:
+			return false
+		for record: Variant in history:
+			if not record is Dictionary or str(record.get("node_resolution_id", "")).is_empty():
+				return false
+	return true
+
+
 const COMMON := {
 	"lingpet_egg_runtime": "_guardian_active_elapsed _duration_warning_stage",
 	"dalji_vision_chosik_state": "cooldown_remaining cooldown_duration",

@@ -48,6 +48,7 @@ static func validate(envelope: Dictionary, generation: int = 0) -> String:
 	if live.has("combat_checkpoint"): return "combat_nested"
 	if live.get("run_id") != checkpoint.run_id or live.get("current_node_id") != checkpoint.node_id: return "combat_live_identity"
 	if live.get("phase") != 0 or not live.get("pending_rewards", []).is_empty(): return "combat_live_phase"
+	if not Owners.validate_flow_snapshot_histories(live): return "combat_flow_history"
 	if live.get("map_seed") != envelope.get("map_seed"): return "combat_map"
 	if not ScoreCheckpoint.validate(checkpoint.score): return "combat_score"
 	if not Owners.validate(checkpoint.owners) or checkpoint.encounter.is_empty(): return "combat_owners"

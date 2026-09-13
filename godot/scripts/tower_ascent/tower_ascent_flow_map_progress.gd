@@ -44,6 +44,7 @@ const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"route_history",
 	"reward_pick_history",
 	"victory_margin_reward_history",
+	"triumph_kindle_history",
 ]
 
 func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> bool:
@@ -223,6 +224,9 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	prewarm_scripted_event_currency_fx(owner)
 	_meta_prepare_end(perf_logger, "currency_fx", prepare_start)
 	_prepared = true
+	# Settlement precedes the reward modal; borrow its battle registry without
+	# creating a flow -> registry -> flow RefCounted cycle.
+	_prepared_battle_registry = weakref(perf_registry) if perf_registry != null else null
 	_last_prepare_status = {
 		"accepted": true,
 		"reason": "prepared",
@@ -274,6 +278,7 @@ func _capture_reentry_progress() -> Dictionary:
 		"route_history": _route_history,
 		"reward_pick_history": _reward_pick_history,
 		"victory_margin_reward_history": _victory_margin_reward_history,
+		"triumph_kindle_history": _triumph_kindle_history,
 	}
 	var result := {
 		"run_progress": {
@@ -370,6 +375,8 @@ func _restore_reentry_progress(progress: Dictionary) -> bool:
 		progress.get("victory_margin_reward_history", [])
 	))
 	_add_history_resolution_ids(_victory_margin_reward_history)
+	_triumph_kindle_history.assign(_dictionary_array(progress.get("triumph_kindle_history", [])))
+	_add_history_resolution_ids(_triumph_kindle_history)
 	_current_node_id = str(progress.get("current_node_id", _route_source_node_id))
 	if _get_node(_current_node_id).is_empty():
 		return false

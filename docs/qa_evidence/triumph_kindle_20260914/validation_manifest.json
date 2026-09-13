@@ -1,0 +1,50 @@
+{
+  "base_sha": "7a67d1f941d0b10e107b48beef120a21dad5ffa6",
+  "branch": "codex/tk1-triumph-kindle-20260914",
+  "asset_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+  "cache_bytes": 4240767901,
+  "cache_limit_bytes": 4294967296,
+  "reserve_bytes": 42949672960,
+  "cache_artifacts": 4460,
+  "cache_manifest_sha256": "5e4bae9cf03dc7148a5ae2c71f1c514320ab05f1c7cfe78473c1e3bec5546e89",
+  "cache_manifest_local_path": "E:\\codex_tmp\\bosspong_tk1_20260914\\godot\\.godot\\tk1_cache_receipt.json",
+  "source_verification": "LFS oid/source SHA256 + import parameters + source MD5; every copied cache file SHA256 verified before and after copy. Resource UID differences excluded from texture import parameter comparison.",
+  "runtime_viewport": [
+    2020,
+    1246
+  ],
+  "driver": "vulkan",
+  "content_scale": "DISABLED",
+  "sixth_flame_roi_xyxy": [
+    694,
+    15,
+    727,
+    59
+  ],
+  "flame_frames": {
+    "02_before_victory": {
+      "blue_pixels": 0,
+      "mean_blue": 19.645
+    },
+    "03_victory_relight_start": {
+      "blue_pixels": 221,
+      "mean_blue": 49.358
+    },
+    "04_victory_relight": {
+      "blue_pixels": 214,
+      "mean_blue": 47.984
+    },
+    "05_map_ember_plus_one": {
+      "blue_pixels": 214,
+      "mean_blue": 47.983
+    }
+  },
+  "start_to_230ms_changed_pixels": 343,
+  "capture_sha256": {
+    "01_fusion_result.png": "039e81995fc9f0187a4cb45312ef96dc8662163c92a1d46850b9d5aa3d149887",
+    "02_before_victory.png": "0ed9a17cc6ffc73910099adcf55ee360c20ddcdc68ee8093f4c0707d0873b309",
+    "03_victory_relight_start.png": "6e7041b8b4187c5111f40a5ca6be8d35f37a9411fd695623e9f922157dae47e3",
+    "04_victory_relight.png": "8d80e7f65c36ce0df72060c0286dc7ce74546fa4bb0997fb777cce00124d8451",
+    "05_map_ember_plus_one.png": "b43b7de9b40ac59edf6f37d082337f6cc41cf4233c751f55f03fd9a61cd0c40b"
+  }
+}

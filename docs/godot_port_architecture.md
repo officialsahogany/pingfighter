@@ -6008,6 +6008,17 @@ only; it must neither roll nor expose the result. Only a committed waiver emits
 its localized modal/ribbon receipt and runtime-perk activation. The retired
 Megingjord extra-choice chain has no fallback route.
 
+Triumphant Kindling (`triumph_kindle`) uses the separate versioned policy
+`perk_fusion_triumph_kindle_policy.gd`. The existing Tower victory settlement
+owner consumes one deterministic 50% roll per `:triumph_kindle` resolution
+after confirming an Ember-mode player victory. It applies the run owner's
+clamped Ember delta, then synchronizes the battle projection. Success, failure,
+and full-capacity success all consume the opportunity. The independent journal
+and resolution IDs travel through the existing flow reentry and live/stable
+snapshot paths; the combat owner manifest declares this transport without
+changing the version-1 owner image. The existing Ember presentation owns
+relight playback at settlement entry. No frame loop or shared RNG owns a roll.
+
 `tower_ascent_map_generator.gd` owns versioned map-seed determinism without
 advancing gameplay RNG; `tower_ascent_boss_registry.gd` owns floor pools and
 direct routing for ported variants while the tuning stand-in table retains only
