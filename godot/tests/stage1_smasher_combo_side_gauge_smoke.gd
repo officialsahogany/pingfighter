@@ -199,19 +199,36 @@ func _verify_anchor_shares_primary_slot_and_pairs_with_dash() -> void:
 	)
 
 
-# 콤보 바는 대시 게이지(패들 중심 세로 정렬)보다 BAR_BODY_LIFT * 패들 배율만큼
-# 위에 앉는다(몸통 높이). 셰이크 y 는 그대로 더해진다.
+# 콤보 바는 패들 중심 세로 정렬보다 BAR_BODY_LIFT * 패들 배율만큼 위에 앉는다(몸통
+# 높이). 한미량의 대시 충전 게이지도 같은 높이(top y 일치); 다른 캐릭터의 대시
+# 게이지는 패들 중심 정렬 그대로. 셰이크 y 는 그대로 더해진다.
 func _verify_bar_lifted_above_dash_gauge() -> void:
 	var lift: float = float(Stage1SmasherComboSideGaugeRenderer.BAR_BODY_LIFT)
 	var bar_h: float = float(Stage1SmasherComboSideGaugeRenderer.BAR_HEIGHT)
+	var dash_renderer: Object = Stage1DashSideGaugeRenderer.new()
 	_expect(lift >= 30.0, "combo bar lift must be a real lift (>= 30px at scale 1), got %.1f" % lift)
+	_expect(
+		is_equal_approx(lift, float(Stage1DashSideGaugeRenderer.SMASHER_SIDE_BAR_LIFT)),
+		"combo bar lift and dash gauge smasher lift must be one constant"
+	)
 	for scale in [0.5, 1.0, 2.0]:
 		var geo: Dictionary = _geo(scale, "smasher", {"smasher_combo_side_gauge_visible": true})
-		var dash_top: float = geo.player_pos.y + geo.paddle_size.y * 0.5 - bar_h * 0.5
+		var centered_top: float = geo.player_pos.y + geo.paddle_size.y * 0.5 - bar_h * 0.5
 		var combo_top: float = Stage1SmasherComboSideGaugeRenderer.get_bar_top_y(geo.context, geo.player_pos, geo.paddle_size, geo.shake)
+		var dash_top: float = dash_renderer.get_bar_top_y(geo.context, geo.player_pos, geo.paddle_size, geo.shake)
 		_expect(
-			is_equal_approx(dash_top - combo_top, lift * scale),
-			"combo bar top must sit lift*scale above the dash gauge top at scale %.2f (dash %.2f combo %.2f)" % [scale, dash_top, combo_top]
+			is_equal_approx(centered_top - combo_top, lift * scale),
+			"combo bar top must sit lift*scale above the paddle-centered slot at scale %.2f (centered %.2f combo %.2f)" % [scale, centered_top, combo_top]
+		)
+		_expect(
+			is_equal_approx(dash_top, combo_top),
+			"smasher dash gauge top must match the combo bar top at scale %.2f (dash %.2f combo %.2f)" % [scale, dash_top, combo_top]
+		)
+		var viper: Dictionary = _geo(scale, "viper")
+		var viper_dash_top: float = dash_renderer.get_bar_top_y(viper.context, viper.player_pos, viper.paddle_size, viper.shake)
+		_expect(
+			is_equal_approx(viper_dash_top, centered_top),
+			"non-smasher dash gauge must keep the paddle-centered slot at scale %.2f (got %.2f expected %.2f)" % [scale, viper_dash_top, centered_top]
 		)
 	var geo1: Dictionary = _geo(1.0, "smasher", {"smasher_combo_side_gauge_visible": true})
 	var no_shake: float = Stage1SmasherComboSideGaugeRenderer.get_bar_top_y(geo1.context, geo1.player_pos, geo1.paddle_size, Vector2.ZERO)

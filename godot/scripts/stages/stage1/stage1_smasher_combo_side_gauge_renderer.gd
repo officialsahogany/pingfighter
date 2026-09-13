@@ -15,10 +15,11 @@ const Stage1DashSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1
 
 const BAR_HEIGHT := 40.0
 const BAR_WIDTH := 5.0
-# 대시 게이지는 패들 중심에 세로 중앙 정렬이라 구름(발판) 높이에 앉는다. 콤보 바는
-# 그보다 위, 캐릭터 몸통 높이로 올린다(사용자 요청 2026-09-13). 스프라이트가
-# player_paddle_scale 로 커지므로 리프트도 같은 배율로 따라간다.
-const BAR_BODY_LIFT := 40.0
+# 패들 중심 정렬(구름 높이)보다 위, 캐릭터 몸통 높이로 올린다(사용자 요청 2026-09-13).
+# 스프라이트가 player_paddle_scale 로 커지므로 리프트도 같은 배율로 따라간다.
+# 정본 상수는 대시 렌더러(SMASHER_SIDE_BAR_LIFT) — 한미량의 대시 충전 게이지도 같은
+# 높이로 맞춘다(2026-09-14).
+const BAR_BODY_LIFT := Stage1DashSideGaugeRenderer.SMASHER_SIDE_BAR_LIFT
 const LABEL_FONT_SIZE := 12
 const LABEL_GAP := 7.0
 const MAX_TEXT_SIZE_CACHE_ENTRIES := 32

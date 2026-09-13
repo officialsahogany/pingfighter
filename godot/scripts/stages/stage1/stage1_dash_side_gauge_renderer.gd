@@ -18,6 +18,12 @@ const VIPER_JETPACK_PAIR_SHIFT := -6.0
 # slot nearest the body whenever it is visible, and the dash gauge (the outer
 # bar) slides its own width + gap further left, exactly like the viper pair.
 const SMASHER_COMBO_PAIR_SHIFT := -6.0
+# Smasher side bars (combo bar AND this dash gauge) sit at body height: lifted
+# this many game px (x player_paddle_scale) above the paddle-center-aligned
+# slot, so the pair reads as one stack beside the torso instead of one bar at
+# the torso and one down at the cloud (user request 2026-09-14). Other
+# characters keep the paddle-center alignment (the viper hold bar pairs there).
+const SMASHER_SIDE_BAR_LIFT := 40.0
 
 
 # Visibility gate for the dash-token side gauge. Pure decision (no drawing) so
@@ -78,6 +84,21 @@ func get_bar_anchor_x(
 	return bar_x
 
 
+# Bar top y: vertically centered on the paddle center for every character,
+# lifted to body height for the smasher so it lines up with the combo bar.
+func get_bar_top_y(
+	context: Dictionary,
+	player_pos: Vector2,
+	paddle_size: Vector2,
+	shake_offset: Vector2
+) -> float:
+	var bar_y: float = player_pos.y + paddle_size.y * 0.5 - BAR_HEIGHT * 0.5 + shake_offset.y
+	if str(context.get("selected_character_type", "")) == "smasher":
+		var paddle_scale: float = max(0.1, float(context.get("player_paddle_scale", 1.0)))
+		bar_y -= SMASHER_SIDE_BAR_LIFT * paddle_scale
+	return bar_y
+
+
 func draw(
 	canvas: CanvasItem,
 	context: Dictionary,
@@ -94,7 +115,7 @@ func draw(
 	var recharge_frames: float = max(1.0, float(context.get("dash_recharge_frames", 300.0)))
 	var fill_ratio: float = clamp(1.0 - charge_timer / recharge_frames, 0.0, 1.0)
 	var bar_x: float = get_bar_anchor_x(context, player_pos, paddle_size, shake_offset)
-	var bar_y: float = player_pos.y + paddle_size.y * 0.5 - BAR_HEIGHT * 0.5 + shake_offset.y
+	var bar_y: float = get_bar_top_y(context, player_pos, paddle_size, shake_offset)
 
 	var bg_rect := Rect2(bar_x - 1.0, bar_y - 1.0, BAR_WIDTH + 2.0, BAR_HEIGHT + 2.0)
 	canvas.draw_rect(bg_rect, Color(0.0, 0.0, 0.0, 80.0 / 255.0), true)
