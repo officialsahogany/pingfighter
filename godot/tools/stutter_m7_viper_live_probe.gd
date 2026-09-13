@@ -218,9 +218,17 @@ func _finish(reason: String) -> void:
 	modal = null
 	scene = null
 	if monitor != null: monitor.queue_free()
+	await _release_probe_scene()
+	_quit_after_probe(0 if reason == "complete" else 1)
+
+
+func _release_probe_scene() -> void:
 	if current_scene != null:
 		current_scene.queue_free()
 		current_scene = null
 	await process_frame
 	await process_frame
-	quit(0 if reason == "complete" else 1)
+
+
+func _quit_after_probe(exit_code: int) -> void:
+	quit(exit_code)

@@ -15,6 +15,12 @@ var probe_tower: Object
 var probe_ember_run: Object
 var rearm_count := 0
 
+func _entry_fixture() -> Dictionary:
+	return {"map_seed": 549586487, "variant": "podo"}
+
+func _start_initial_battle(_entry: Object) -> int:
+	return change_scene_to_file("res://scenes/main.tscn")
+
 func _run() -> void:
 	if not output.contains("d1_rev6_") or not OS.get_user_data_dir().replace("\\", "/").begins_with(OS.get_environment("APPDATA").replace("\\", "/") + "/"):
 		push_error("M7 isolated wrapper required")
@@ -31,20 +37,22 @@ func _run() -> void:
 		hud_count.append(0)
 	Engine.max_fps = 72
 	Engine.physics_ticks_per_second = 72
-	seed(549586487)
+	var entry_fixture := _entry_fixture()
+	result["entry_fixture"] = entry_fixture
+	seed(int(entry_fixture.map_seed))
 	var selection: Node = root.get_node("GameSelectionState")
 	selection.set_character({"id": character, "runtime_id": character, "name": character})
 	selection.set_league_mode("champion")
 	selection.request_tower_start_card_entry()
-	selection.debug_set_tower_map_seed(549586487)
-	selection.set_stage(1, "podo", true, "podo")
+	selection.debug_set_tower_map_seed(int(entry_fixture.map_seed))
+	selection.set_stage(1, str(entry_fixture.variant), true, str(entry_fixture.variant))
 	selection.request_skip_battle_logo_once()
 	var entry_script: Script = load("res://scripts/ui/battle_entry_background_prewarm.gd")
 	var entry: Object = entry_script.new()
 	entry.update(character, 1)
 	entry.update_for_confirmed_loading(character, 1)
 	var boot_started := Time.get_ticks_usec()
-	if change_scene_to_file("res://scenes/main.tscn") != OK:
+	if await _start_initial_battle(entry) != OK:
 		await _finish("scene_load_failed")
 		return
 	while Time.get_ticks_usec() - boot_started < 600000000:
