@@ -555,9 +555,12 @@ func _draw_grid_frame(
 		cell_width,
 		cell_height
 	)
+	# Event skins (Monkey Forest) declare their own body scale against the Stage 2
+	# 512px-cell contract; ordinary Stage 2 never sets the key.
+	var identity_scale: float = clampf(float(context.get("boss_sprite_draw_scale", 1.0)), 0.2, 1.0)
 	var draw_rect := Rect2(
-		center + center_offset - draw_size * 0.5,
-		draw_size
+		center + center_offset * identity_scale - draw_size * identity_scale * 0.5,
+		draw_size * identity_scale
 	)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	canvas.draw_texture_rect_region(texture, draw_rect, source_rect, modulate, false, true)

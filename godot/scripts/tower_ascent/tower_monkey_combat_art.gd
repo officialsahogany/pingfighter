@@ -3,6 +3,10 @@ extends RefCounted
 # MF-ART may land later. This complete-set, cache-only skin keeps the existing
 # Stage 2 sheets until every role is ready. No generated candidate is promoted.
 const ROOT := "res://assets/sprites/tower/combat/monkey/"
+# Body scale against the Stage 2 renderer's draw sizes (150..166px cells).
+# 0.72 puts the monkey's ink height near 100px, between the player sprite and
+# the Sanjeok club-striker (user: the full-size sheet read too large, 2026-09-14).
+const BODY_DRAW_SCALE := 0.72
 const PATHS := {
 	"walk_left": ROOT + "monkey_boss_walk_left_16f_imagegen_v1.png",
 	"walk_right": ROOT + "monkey_boss_walk_right_16f_imagegen_v1.png",
@@ -57,3 +61,6 @@ static func apply(context: Dictionary, textures: Dictionary, id: String) -> void
 		if texture is Texture2D:
 			context[key] = texture
 	context["boss_sprite_identity"] = "monkey"
+	# The Stage 2 renderer sizes every role for the 512px alligator-general
+	# cells; the monkey is a small boss and reads too large at that contract.
+	context["boss_sprite_draw_scale"] = BODY_DRAW_SCALE * clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
