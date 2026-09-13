@@ -681,6 +681,12 @@ func _resolve_banana_collisions(banana: Dictionary, context: Dictionary, deps: D
 	var player_pos: Vector2 = _get_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
 	var player_size: Vector2 = _get_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
 	var player_rect := Rect2(player_pos, player_size)
+	if bool(banana.get("enemy_only_player", false)):
+		# Boss-thrown bananas lie on the floor line; stepping on them is an
+		# x-overlap while the player stands on the floor band, regardless of the
+		# paddle's height or the exact landing y.
+		ground_rect.size.y = maxf(ground_rect.size.y, HEIGHT - ground_rect.position.y)
+		player_rect.size.y = maxf(player_rect.size.y, HEIGHT - player_rect.position.y)
 	if not bool(banana.get("slip_triggered", false)) and player_rect.intersects(ground_rect):
 		banana["slip_triggered"] = true
 		_stomp_banana(banana, context, deps)

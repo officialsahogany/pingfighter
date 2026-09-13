@@ -20,7 +20,10 @@ const BANANA_SLIP_SECONDS := 0.45
 const BANANA_SLIP_SPEED := 15.0
 const ROAR_COOLDOWN_FRAMES := 27.0 * 60.0
 const ROAR_RADIUS := 180.0
-const ROAR_SPEED_MULTIPLIER := 2.6
+# Boss-side roar returns the ball at the Sanjeok club-strike rate. The
+# companion catalog's 2.6 boost is a lingpet-side value and was unplayable
+# against the player (20 px/frame incoming became 52, twice the rally cap).
+const ROAR_SPEED_MULTIPLIER := 1.5
 const ROAR_CAST_FRAMES := 0.60 * 60.0
 const ROAR_VFX_FRAMES := 1.80 * 60.0
 const DEFENSIVE_RETURNS := ["holy_barrier", "horn_strawberry_field", "lingpet_bone_barrier", "adversity_armor", "brick_wall", "trampoline", "campfire"]
@@ -116,9 +119,10 @@ func _update_banana_skill(step: float, context: Dictionary, deps: Dictionary) ->
 		banana_recovery_remaining_frames = BANANA_RECOVERY_FRAMES
 		var player_position: Vector2 = context.get("player_pos", Vector2(280.0, 690.0))
 		var player_size: Vector2 = context.get("player_paddle_size", Vector2(155.0, 50.0))
-		var target := player_position + player_size * 0.5
+		# Land on the floor line under the player (sprite bottom on the field edge),
+		# never mid-body: a banana hovering above the feet reads as unsteppable.
+		var target := Vector2(player_position.x + player_size.x * 0.5, BananaField.HEIGHT - BananaField.BANANA_SIZE * 0.5)
 		target.x = clampf(target.x, 30.0, 730.0)
-		target.y = clampf(target.y, 600.0, 730.0)
 		banana_field.spawn_enemy_banana(_boss_center(context), target, {
 			"land_duration": BANANA_LAND_SECONDS,
 			"player_slip_duration": BANANA_SLIP_SECONDS,

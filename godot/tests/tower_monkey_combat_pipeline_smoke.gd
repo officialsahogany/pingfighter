@@ -147,13 +147,13 @@ func _run() -> void:
 
 	_arm_roar(owner, registry)
 	_step(0.0, owner, registry)
-	_expect(is_equal_approx((owner.get("ball_vel") as Vector2).length(), 62.4), "effects applier commits effective incoming 24 times 2.6")
+	_expect(is_equal_approx((owner.get("ball_vel") as Vector2).length(), 36.0), "effects applier commits effective incoming 24 times 1.5")
 	for key in ["ball_impact_boost", "ball_boost_decay_rate", "ball_min_boost"]:
 		_expect(is_equal_approx(float(owner.get(key)), 1.0), "roar normalizes live owner " + key)
 	var flight := owner.values.duplicate()
 	Motion.new().apply_impact_decay(flight, 60.0, ball_deps)
 	Motion.new().apply_ball_speed_limits(flight, ball_deps)
-	_expect(is_equal_approx((flight["ball_vel"] as Vector2).length() * float(flight["ball_impact_boost"]), 62.4), "production decay and cap retain reflected effective speed")
+	_expect(is_equal_approx((flight["ball_vel"] as Vector2).length() * float(flight["ball_impact_boost"]), 36.0), "production decay and cap retain reflected effective speed")
 	flight["ball_pos"] = Vector2(357.5, 680.0)
 	flight["player_y"] = 690.0
 	var guard := Bounce.new().bounce(280.0, 155.0, true, flight, {"tower_monkey_combat_state": registry.monkey,
@@ -164,7 +164,7 @@ func _run() -> void:
 	_arm_roar(owner, registry)
 	_step(0.0, owner, registry)
 	var barrier := Barrier.new()
-	var scene := {"ball_pos": Vector2(380, 620), "ball_vel": Vector2(0, 62.4), "ball_impact_boost": 1.0}
+	var scene := {"ball_pos": Vector2(380, 620), "ball_vel": Vector2(0, 36.0), "ball_impact_boost": 1.0}
 	var barrier_deps := {"motion_stepper": barrier, "tower_monkey_combat_state": registry.monkey}
 	MotionEvents.new().step_motion(scene, 1.0, selection, barrier_deps, {})
 	_expect(registry.monkey.get_ball_speed_cap() > 0.0, "noncollision flight retains cap")

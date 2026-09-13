@@ -67,7 +67,7 @@ func _run() -> void:
 	Language.set_test_locale_override("")
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_monkey_combat_seal: descriptor_override=0 mf_a_registered=1 ember_seeded=3,4 arrival_once=1 restore_retry=1 themes=4 legacy_skills_removed=8 tree_suppressed=1 banana_count=1 windup=0.45 release_sheet_frame=11 frame_index=zero_based slip=0.45 roar_radius=180 roar_boost=2.6 production_restore=2 victory_once=1 checks=%d" % _checks)
+		print("tower_monkey_combat_seal: descriptor_override=0 mf_a_registered=1 ember_seeded=3,4 arrival_once=1 restore_retry=1 themes=4 legacy_skills_removed=8 tree_suppressed=1 banana_count=1 windup=0.45 release_sheet_frame=11 frame_index=zero_based slip=0.45 roar_radius=180 roar_boost=1.5 production_restore=2 victory_once=1 checks=%d" % _checks)
 		print("tower_monkey_combat_smoke: ok")
 		quit(0)
 	else:
@@ -313,13 +313,13 @@ func _verify_roar() -> void:
 	_expect(not state.update(1.0, context).has("ball_vel"), "receding ball does not roar")
 	context["ball_vel"] = Vector2(0, -20)
 	var shot: Dictionary = state.update(1.0, context)
-	_expect(shot.get("ball_vel") == Vector2(0, 52), "inside radius reflects toward player at x2.6")
+	_expect(shot.get("ball_vel") == Vector2(0, 30), "inside radius reflects toward player at x1.5")
 	_expect(state.roar_cooldown_remaining_frames == 1620.0 and state.roar_vfx_remaining_frames > 0.0, "roar has zero windup and starts 27 second cooldown")
 	var deps := {"tower_monkey_combat_state": state, "paddle_bounce_state": BounceState.new(), "ball_physics": Physics.new()}
 	var frame := context.duplicate(true)
 	frame.merge(shot, true)
 	Motion.new().apply_ball_speed_limits(frame, deps)
-	_expect((frame.get("ball_vel") as Vector2).length() == 52.0, "production flight retains roar above ordinary cap")
+	_expect((frame.get("ball_vel") as Vector2).length() == 30.0, "production flight retains roar above ordinary cap")
 	frame["ball_pos"] = Vector2(400, 650)
 	var guarded: Dictionary = Bounce.new().bounce(330, 100, true, frame, deps)
 	_expect(is_equal_approx((guarded.get("ball_vel", Vector2.ZERO) as Vector2).length(), 20.0) and state.get_ball_speed_cap() == 0.0, "production player bounce restores original speed")
@@ -327,7 +327,7 @@ func _verify_roar() -> void:
 	for defense: String in State.DEFENSIVE_RETURNS:
 		state.roar_cooldown_remaining_frames = 0.0
 		state.update(1.0, context)
-		var defense_scene := {"ball_vel": Vector2(0, -52), "ball_impact_boost": 1.0}
+		var defense_scene := {"ball_vel": Vector2(0, -30), "ball_impact_boost": 1.0}
 		state.restore_defensive_return("wall", defense_scene)
 		_expect(state.get_ball_speed_cap() > 0.0, "ordinary wall preserves roar")
 		state.restore_defensive_return(defense, defense_scene)
@@ -336,7 +336,7 @@ func _verify_roar() -> void:
 	state.update(1.0, context)
 	var stepper := BarrierStepper.new()
 	stepper.event = "holy_barrier"
-	var barrier_scene := {"ball_pos": Vector2(380, 620), "ball_vel": Vector2(0, 52), "ball_impact_boost": 1.0}
+	var barrier_scene := {"ball_pos": Vector2(380, 620), "ball_vel": Vector2(0, 30), "ball_impact_boost": 1.0}
 	MotionEvents.new().step_motion(barrier_scene, 1.0, context, {"motion_stepper": stepper, "tower_monkey_combat_state": state}, {})
 	_expect(barrier_scene.ball_vel == Vector2(0, -20) and state.get_ball_speed_cap() == 0.0, "production defensive-return dispatch restores roar")
 	state.roar_cooldown_remaining_frames = 0.0
