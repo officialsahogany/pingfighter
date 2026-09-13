@@ -99,3 +99,13 @@ S11_CHECKS mode=contracts assertions=30 failures=[]
 supervisor 가 마커를 영영 못 보고 각 kill 자식이 120초 예산을 다 쓴다(→ 300초 초과). 후보 환경에선 supervisor 자체가 사설 프로젝트(`codex_s11_validation_…/project`)에서 돌아 부모 경로가 우연히 일치했다. **검증 환경에서만 GREEN 인 씰**이며 [[reference-retained-hud-optin-top-mini-regression]] 계열이다.
 
 **판정:** 제품 착지 유지. 씰은 소유자가 수리한다 — 마커 경로를 supervisor 의 user dir 이 아니라 **자식의 custom user dir**(`OS.get_data_dir().path_join(token)` 또는 `PrivateProject.create` 가 돌려주는 경로)에서 찾는다. **이 씰이 CI·pre-push 에 등재돼 있어 수리 전까지 CI 가 300초 타임아웃**이므로 우선 처리.
+
+### 6.3 씰 수리 `41bcec7d8` → 착지 `234c75055` (2026-09-14)
+
+한 줄 수정: `OS.get_user_data_dir().get_base_dir().path_join(token)` → **`OS.get_data_dir().path_join(token)`**. 제품 코드 무변경. 옛 경로 반증은 handshake kill 만 정확히 실패한다.
+
+**관제탑 직접 검증(본 트리·표준 래퍼·기본 300초):** `S11_SUPERVISOR assertions=51 failures=[]`, kill 자식 `killed=true`, `All Godot smoke tests passed.`
+
+**★남는 위험 — 예산에 딱 붙어 있다.** 후보 실측 OFF 170s / ON 287s, 관제탑 실측 래퍼 전체 320s(테스트 본체는 300s 미만). 자식 프로세스 11개(5경우 × kill/read + 계약)를 직렬로 띄우는 구조라 부하가 조금만 더 걸리면 CI 에서 흔들린다. 548/550·214/214 와 같은 모양이다. **씰 소유자 후속:** 경우를 나눠 별도 씰로 등재하거나 자식 수를 줄여 상한의 절반 안으로. 반려 사유는 아니다.
+
+**S11 종결.** 자동저장 계열 S0a~S11 열두 배치 전부 착지.
