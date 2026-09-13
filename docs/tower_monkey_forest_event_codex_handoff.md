@@ -75,7 +75,7 @@
 | `title` | 원숭이 | | | |
 | `unknown` | ??? | | | |
 | `player` | 나 | | | |
-| `description` | `[사용자 대사 대기]` | | | |
+| `description` | 숲 어딘가에서 짐승 울음이 들립니다. | | | |
 | `intro_1` | 우끼 우끼끼 | unknown | normal | shadow |
 | `intro_2` | 어디선가 짐승의 울음소리가 들린다 | | monologue | shadow |
 | `intro_3` | 문득 겁이났지만 주저할 수가 없었다 | | monologue | shadow |
@@ -85,8 +85,13 @@
 | `pet_reply_1` | 우끼끼 끼익 !!!! | title | normal | angry |
 | `pet_reply_2` | 괜히 화만 더 돟군거같다.. | | monologue | angry |
 | `pet_reply_3` | 원숭이가 온몸에 털을 곤두세우고 갑자기 달려온다 | | monologue | angry |
-| `victory` | `[사용자 대사 대기]` | title | normal | angry |
-| `defeat` | `[사용자 대사 대기]` | title | normal | angry |
+| `victory_1` | 우끼끽 끽 끼긱 끼기긱 | title | normal | neutral |
+| `victory_2` | 어어 .. 뭐야? 왜 따라와? | player | normal | neutral |
+| `victory_3` | [ 빠나몽이 동행하였습니다. 그다음 전투 1회에 한하여 빠나몽이 함께 싸웁니다 ] | | monologue | neutral |
+| `defeat_1` | 크아아아아아아!!!!!!!!!!!!!!!!! | title | normal | angry |
+| `defeat_2` | 의식이 희미해져간다 | | monologue | angry |
+
+- `victory_reply_key` / `defeat_reply_key` 는 산적처럼 배열(다중 줄)로 등록한다. `victory_3` 은 시스템 안내 문구라 대괄호까지 원문 그대로 둔다.
 | `dance` (선택지) | 춤을 춘다 | | | |
 | `dance_reply_1` | 끼익 끼익히익 | title | normal | laughing |
 | `dance_reply_2` | ... 이런거 좋아하는구나 ?? | player | normal | laughing |
@@ -97,8 +102,11 @@
 
 - `pet_reply_2` 의 "돟군" 은 원문 표기다. 관제탑이 사용자 확인 전까지 그대로 둔다(수정 지시가 오면 문구만 교체).
 - `final_question_key` 는 산적과 같이 `tower_ascent.node_modal.status.ready` 재사용. `phases: []`.
-- 최종 선택지 `pet`: `cost {}`, `conditions {}`, `effect.combat = {encounter_id: "monkey_forest", victory_reply_key, defeat_reply_key}` (MF-B 착지 전에는
-  인카운터 미등록이라 `resolve_encounter` 가 빈 사전을 돌려 선택지가 `status.disabled` 로 막힌다. 이것이 MF-A 단독 상태의 정상 동작이며 씰로 고정한다).
+- 최종 선택지 `pet`: `cost {}`, `conditions {}`, `effect.combat = {encounter_id: "monkey_forest", victory_reply_key, defeat_reply_key}`.
+  **기준선 갱신(2026-09-13)**: MF-B(670d2a64a)·MF-C(57ad36b9f)가 먼저 착지했다. 인카운터 `monkey_forest` 는 실물이 있으므로 `pet` 은 실제 전투로 들어가야 하고,
+  B/C 가 테스트 override 로 꽂아 둔 스텁 서술자(`tower_monkey_combat_smoke`·`tower_monkey_combat_pipeline_smoke`·`tower_monkey_guest_*_smoke`·`lingpet_guest_companion_smoke`)는
+  이 배치에서 **실물 서술자 참조로 교체**한다(스텁 사전 삭제, 씰은 `TowerScriptedEventCatalog.new()` 기본 등록부 사용). 승리 후 `monkeyring/pending` 영수증은 C 의 훅이 이미 처리한다.
+  A-2 초상 일반화는 산적 레인 착지(63845dfd3, 초상 v3·씬 초상 배치·`SANJEOK_SCENE_PORTRAIT_RECT`)를 기준으로 종류별 카탈로그로 확장한다. 산적 씬 초상 픽셀 불변 증빙은 유지.
 - 최종 선택지 `dance`: `effect.items = {"fill_active_slots": "banana"}` **신설**.
   - `tower_scripted_event_catalog.gd` `EFFECT_KEYS` 에 `"items"` 추가, 검증은 `fill_active_slots` 단일 키·문자열·`ActiveItemCatalog` 에 존재하는 이름만 허용.
   - 적용 위치: `tower_ascent_scripted_event_node.gd` 의 커밋 경로에서 경제 트랜잭션 **성공 뒤** `active_item_runtime.fill_empty_slots_with_item(name, owner, registry)` 호출.
@@ -202,7 +210,8 @@
 
 - 일반 스테이지2 배경을 정글로 되돌리는 결정(악어장군 배경 복원과 한 묶음).
 - 게스트 공존 런타임(A2). 게스트 2회 이상 동행. 원숭이 노드 반복 출현.
-- `[사용자 대사 대기]` 3줄(노드 설명·승리·패배)과 "돟군" 표기 확인.
+- "돟군" 표기 확인(사용자 미회신 시 원문 유지). 대사 3줄은 2026-09-13 수령 완료.
+- MF-ART 런타임 승격(후보 c0c801e37 → `godot/assets/sprites/tower/noncombat/monkey_forest_background_imagegen_v1.png`·`monkey_npc/`·스테이지2 보스 시트 경로 + `.import`): MF-A 착지 뒤 관제탑 후속.
 
 ## 보고 형식
 
