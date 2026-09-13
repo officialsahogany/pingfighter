@@ -73,6 +73,7 @@ var _last_draw_routes: Array[String] = []
 var _last_sheet_mirror_by_side := {}
 var _last_origin_guard_by_side := {}
 var _last_tail_feather_by_side := {}
+var _last_wall_wriggle_by_side := {}
 
 
 func _init() -> void:
@@ -153,6 +154,8 @@ func get_pipeline_status() -> Dictionary:
 		"origin_guard": "crop_back_extent_at_emission_origin",
 		"tail_feather_length": TAIL_FEATHER_LENGTH_PX,
 		"tail_feather_by_side": _last_tail_feather_by_side.duplicate(true),
+		"wall_wriggle_by_side": _last_wall_wriggle_by_side.duplicate(true),
+		"wall_wriggle": "squash_tip_toward_fixed_inner_edge_plus_vertical_bulge",
 		"draw_primitive": "two_textured_quads_feather_plus_solid",
 		"fallback": (
 			"filled_procedural_resource_load_fallback"
@@ -168,6 +171,7 @@ func draw_effect(canvas: CanvasItem, shake_offset: Vector2, context: Dictionary)
 	_last_sheet_mirror_by_side.clear()
 	_last_origin_guard_by_side.clear()
 	_last_tail_feather_by_side.clear()
+	_last_wall_wriggle_by_side.clear()
 	if canvas == null or not bool(context.get("visible", false)):
 		return
 	var wave_contexts: Array = context.get("waves", [])
@@ -194,7 +198,8 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			float(wave.get("left_origin_x", origin.x - shake_offset.x)) + shake_offset.x,
 			half_height,
 			phase,
-			left_alpha
+			left_alpha,
+			Vector2(float(wave.get("left_wriggle_recoil", 0.0)), float(wave.get("left_wriggle_bulge", 0.0)))
 		)
 	if right_alpha > 0.001:
 		_draw_wedge(
@@ -204,7 +209,8 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			float(wave.get("right_origin_x", origin.x - shake_offset.x)) + shake_offset.x,
 			half_height,
 			phase,
-			right_alpha
+			right_alpha,
+			Vector2(float(wave.get("right_wriggle_recoil", 0.0)), float(wave.get("right_wriggle_bulge", 0.0)))
 		)
 	_draw_activation_breath(canvas, origin, float(wave.get("age_sec", 1.0)), maxf(left_alpha, right_alpha), phase)
 	var hit_ratio := clampf(float(wave.get("hit_flash_ratio", 0.0)), 0.0, 1.0)
@@ -224,13 +230,14 @@ func _draw_wedge(
 	origin_x: float,
 	half_height: float,
 	phase: float,
-	alpha: float
+	alpha: float,
+	wriggle: Vector2 = Vector2.ZERO
 ) -> void:
 	var baseline_y := front.y - half_height * 0.20
 	var reduced_lod := _last_lod_reason != "normal"
 	var back_distance := maxf(0.0, float(side) * (front.x - origin_x))
 	if _is_wave_sheet_ready():
-		_draw_wave_sheet(canvas, front, side, back_distance, half_height, phase, alpha)
+		_draw_wave_sheet(canvas, front, side, back_distance, half_height, phase, alpha, wriggle)
 		_record_draw_route(
 			"sheet_test_override"
 			if _wave_sheet_test_override
@@ -306,7 +313,8 @@ func _draw_wave_sheet(
 	max_back_distance: float,
 	half_height: float,
 	phase: float,
-	alpha: float
+	alpha: float,
+	wriggle: Vector2 = Vector2.ZERO
 ) -> void:
 	var texture_size := _wave_sheet_texture.get_size()
 	var frame_size := Vector2(
@@ -354,9 +362,18 @@ func _draw_wave_sheet(
 	# 텍스처 쿼드를 직접 점으로 놓으므로 음수 폭 rect 의 위치 함정이 없다.
 	var direction := float(side)
 	var inner_x := front.x - direction * allowed_back_length
-	var outer_x := inner_x + direction * clipped_draw_length
-	var top_y := draw_y
-	var bottom_y := draw_y + draw_height
+	# 벽 꿈틀: 원점 쪽 끝(inner_x)은 고정하고 팁을 recoil 만큼 벽에서 물러나게
+	# 가로로 누르며, 접촉 순간엔 baseline 기준으로 세로로 부푼다. 게임플레이
+	# 전선(front)은 벽에 그대로라 판정은 흔들리지 않는다.
+	var recoil := maxf(0.0, wriggle.x)
+	var squash := 1.0
+	if recoil > 0.0 and clipped_draw_length > 1.0:
+		squash = clampf((clipped_draw_length - recoil) / clipped_draw_length, 0.5, 1.0)
+	var span := clipped_draw_length * squash
+	var outer_x := inner_x + direction * span
+	var bulge := 1.0 + maxf(0.0, wriggle.y)
+	var top_y := baseline_y - (baseline_y - draw_y) * bulge
+	var bottom_y := baseline_y + (draw_y + draw_height - baseline_y) * bulge
 	# UV 는 텍스처 전체 기준 0..1 로 정규화한다 (GRT-033).
 	var u_start := (source_rect.position.x + source_rect.size.x * source_start_ratio) / texture_size.x
 	var u_end := (source_rect.position.x + source_rect.size.x) / texture_size.x
@@ -374,13 +391,13 @@ func _draw_wave_sheet(
 	# 보다 짧으면 보이는 몸통 전체가 램프가 된다.
 	var feather_length := 0.0
 	if source_start_ratio > content_start_ratio + 0.0005:
-		feather_length = minf(TAIL_FEATHER_LENGTH_PX * geometry_scale, maxf(0.0, allowed_back_length))
+		feather_length = minf(TAIL_FEATHER_LENGTH_PX * geometry_scale, maxf(0.0, allowed_back_length * squash))
 	var solid := Color(1.0, 1.0, 1.0, alpha)
 	var clear := Color(1.0, 1.0, 1.0, 0.0)
 	var solid_start_x := inner_x
 	var solid_start_u := u_start
 	if feather_length > 0.0:
-		var feather_t := feather_length / clipped_draw_length
+		var feather_t := feather_length / span
 		solid_start_x = inner_x + direction * feather_length
 		solid_start_u = lerpf(u_start, u_end, feather_t)
 		canvas.draw_primitive(
@@ -434,6 +451,14 @@ func _draw_wave_sheet(
 		"cropped_in_body": feather_length > 0.0,
 		"feather_length": feather_length,
 		"inner_edge_alpha": 0.0 if feather_length > 0.0 else alpha,
+	}
+	_last_wall_wriggle_by_side[side_key] = {
+		"recoil": recoil,
+		"squash": squash,
+		"bulge": bulge - 1.0,
+		"drawn_tip_x": inner_x + direction * allowed_back_length * squash,
+		"top_y": top_y,
+		"bottom_y": bottom_y,
 	}
 
 

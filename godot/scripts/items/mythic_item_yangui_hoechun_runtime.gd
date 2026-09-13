@@ -18,8 +18,20 @@ const EASE_IN_DISTANCE_PX := 40.0
 const EASE_IN_DURATION_SEC := EASE_IN_DISTANCE_PX * 2.0 / LINEAR_SPEED_PX_SEC
 const FADE_IN_DURATION_SEC := 0.12
 const WALL_DISSIPATE_DURATION_SEC := 0.25
+# 벽에 닿으면 바로 사라지지 않고 이 시간 동안 벽에 머물며 꿈틀거린 뒤
+# 0.25초 소멸한다 (사용자 결정 2026-09-13). 머무는 동안 판정은 살아 있다.
+const WALL_HOLD_DURATION_SEC := 2.0
+# 꿈틀 = 벽에 부딪혀 되튀는 감쇠 진동. 2Hz × 2초 = 4번 부딪히고 마지막
+# 접촉 순간(recoil 0)에 소멸로 넘어간다. recoil 은 팁이 벽에서 물러나는 px,
+# bulge 는 접촉 순간 세로로 부푸는 비율. 렌더러가 원점 쪽 끝을 고정하고
+# 팁만 눌러 그린다(게임플레이 전선은 벽에 그대로).
+const WALL_WRIGGLE_HZ := 2.0
+const WALL_WRIGGLE_DECAY := 0.7
+const WALL_WRIGGLE_RECOIL_PX := 26.0
+const WALL_WRIGGLE_BULGE := 0.16
 const CAP_DISSIPATE_DURATION_SEC := 0.40
-const MAX_LIFETIME_SEC := 7.0
+# 구석 발동 반대편 벽 5.19s + 벽 머무름 2.0s + 소멸 0.25s = 7.44s 를 덮는다.
+const MAX_LIFETIME_SEC := 9.5
 const MAX_ACTIVE_WAVES := 3
 const WAVE_PHASE_SPEED_RAD_SEC := 2.38
 const WAVE_HALF_HEIGHT := 92.0
@@ -44,6 +56,7 @@ const GAUGE_EPSILON := 0.001
 const BALL_VELOCITY_FRAME_RATE := 60.0
 
 const SIDE_TRAVELING := "traveling"
+const SIDE_WALL_HOLD := "wall_hold"
 const SIDE_DISSIPATING := "dissipating"
 const SIDE_FINISHED := "finished"
 
@@ -218,6 +231,8 @@ func _start_wave(center: Vector2, half_extent: float = 0.0) -> void:
 		"right_distance": WAVE_START_OFFSET,
 		"left_state": SIDE_TRAVELING,
 		"right_state": SIDE_TRAVELING,
+		"left_wall_hold_elapsed_sec": 0.0,
+		"right_wall_hold_elapsed_sec": 0.0,
 		"left_dissipate_elapsed_sec": 0.0,
 		"right_dissipate_elapsed_sec": 0.0,
 		"left_dissipate_duration_sec": WALL_DISSIPATE_DURATION_SEC,
@@ -253,6 +268,8 @@ func _advance_wave(wave: Dictionary, runtime: Object, owner: Object, registry: O
 	wave["hit_flash_timer_sec"] = maxf(0.0, float(wave.get("hit_flash_timer_sec", 0.0)) - delta)
 	_advance_existing_dissipation(wave, "left", delta)
 	_advance_existing_dissipation(wave, "right", delta)
+	_advance_existing_wall_hold(wave, "left", delta)
+	_advance_existing_wall_hold(wave, "right", delta)
 
 	wave["left_reached_wall_this_step"] = false
 	wave["right_reached_wall_this_step"] = false
@@ -289,6 +306,15 @@ func _advance_existing_dissipation(wave: Dictionary, side_name: String, delta: f
 		_finish_side(wave, side_name, str(wave.get(side_name + "_dissipate_reason", "dissipated")))
 
 
+func _advance_existing_wall_hold(wave: Dictionary, side_name: String, delta: float) -> void:
+	if str(wave.get(side_name + "_state", SIDE_FINISHED)) != SIDE_WALL_HOLD:
+		return
+	var elapsed_key := side_name + "_wall_hold_elapsed_sec"
+	wave[elapsed_key] = float(wave.get(elapsed_key, 0.0)) + delta
+	if float(wave[elapsed_key]) >= WALL_HOLD_DURATION_SEC:
+		_begin_side_dissipate(wave, side_name, WALL_DISSIPATE_DURATION_SEC, "wall")
+
+
 func _advance_traveling_side(wave: Dictionary, side_name: String, next_distance: float) -> void:
 	var distance_key := side_name + "_distance"
 	var previous_key := side_name + "_previous_distance"
@@ -305,7 +331,7 @@ func _advance_traveling_side(wave: Dictionary, side_name: String, next_distance:
 		return
 	wave[side_name + "_reached_wall"] = true
 	wave[side_name + "_reached_wall_this_step"] = true
-	_begin_side_dissipate(wave, side_name, WALL_DISSIPATE_DURATION_SEC, "wall")
+	_begin_side_wall_hold(wave, side_name)
 
 
 func _motion_distance_at_time(elapsed_sec: float) -> float:
@@ -435,8 +461,16 @@ func _begin_pair_dissipate(wave: Dictionary, duration_sec: float, reason: String
 	_begin_side_dissipate(wave, "right", duration_sec, reason)
 
 
-func _begin_side_dissipate(wave: Dictionary, side_name: String, duration_sec: float, reason: String) -> void:
+func _begin_side_wall_hold(wave: Dictionary, side_name: String) -> void:
 	if str(wave.get(side_name + "_state", SIDE_FINISHED)) != SIDE_TRAVELING:
+		return
+	wave[side_name + "_state"] = SIDE_WALL_HOLD
+	wave[side_name + "_wall_hold_elapsed_sec"] = 0.0
+
+
+func _begin_side_dissipate(wave: Dictionary, side_name: String, duration_sec: float, reason: String) -> void:
+	var state := str(wave.get(side_name + "_state", SIDE_FINISHED))
+	if state != SIDE_TRAVELING and state != SIDE_WALL_HOLD:
 		return
 	wave[side_name + "_state"] = SIDE_DISSIPATING
 	wave[side_name + "_dissipate_elapsed_sec"] = 0.0
@@ -520,14 +554,44 @@ func _build_wave_context(wave: Dictionary) -> Dictionary:
 		"right_reached_wall": bool(wave.get("right_reached_wall", false)),
 		"left_dissipate_reason": str(wave.get("left_dissipate_reason", "")),
 		"right_dissipate_reason": str(wave.get("right_dissipate_reason", "")),
+		"left_wall_hold_progress": _resolve_wall_hold_progress(wave, "left"),
+		"right_wall_hold_progress": _resolve_wall_hold_progress(wave, "right"),
+		"left_wriggle_recoil": _resolve_wriggle(wave, "left").x,
+		"left_wriggle_bulge": _resolve_wriggle(wave, "left").y,
+		"right_wriggle_recoil": _resolve_wriggle(wave, "right").x,
+		"right_wriggle_bulge": _resolve_wriggle(wave, "right").y,
 		"last_reflect_side": int(wave.get("last_reflect_side", 0)),
 	}
+
+
+func _resolve_wall_hold_progress(wave: Dictionary, side_name: String) -> float:
+	if str(wave.get(side_name + "_state", SIDE_FINISHED)) != SIDE_WALL_HOLD:
+		return 0.0
+	return clampf(
+		float(wave.get(side_name + "_wall_hold_elapsed_sec", 0.0)) / WALL_HOLD_DURATION_SEC,
+		0.0,
+		1.0
+	)
+
+
+# x = recoil(px, 팁이 벽에서 물러나는 거리), y = bulge(세로 부풂 비율).
+# 접촉(cycle 0)에서 recoil 0 · bulge 최대, 반 주기에서 recoil 최대 · bulge 0.
+func _resolve_wriggle(wave: Dictionary, side_name: String) -> Vector2:
+	if str(wave.get(side_name + "_state", SIDE_FINISHED)) != SIDE_WALL_HOLD:
+		return Vector2.ZERO
+	var elapsed := float(wave.get(side_name + "_wall_hold_elapsed_sec", 0.0))
+	var decay := exp(-WALL_WRIGGLE_DECAY * elapsed)
+	var cycle := 0.5 - 0.5 * cos(TAU * WALL_WRIGGLE_HZ * elapsed)
+	return Vector2(
+		WALL_WRIGGLE_RECOIL_PX * decay * cycle,
+		WALL_WRIGGLE_BULGE * decay * (1.0 - cycle)
+	)
 
 
 func _resolve_side_alpha(wave: Dictionary, side_name: String) -> float:
 	var fade_in := clampf(float(wave.get("elapsed_sec", 0.0)) / FADE_IN_DURATION_SEC, 0.0, 1.0)
 	var state := str(wave.get(side_name + "_state", SIDE_FINISHED))
-	if state == SIDE_TRAVELING:
+	if state == SIDE_TRAVELING or state == SIDE_WALL_HOLD:
 		return fade_in
 	if state != SIDE_DISSIPATING:
 		return 0.0

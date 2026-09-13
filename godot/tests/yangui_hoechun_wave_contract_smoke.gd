@@ -99,6 +99,7 @@ func _run() -> void:
 	var dissipation_results := _seal_monotonic_dissipation()
 	var fade_results := _seal_fading_side_still_reflects()
 	var hitbox_results := _seal_body_hitbox_matches_art()
+	var wriggle_results := _seal_wall_hold_wriggle()
 	_seal_backstop()
 	var lifecycle_results := _seal_lifecycle_routes()
 	var draw_results := _seal_draw_wiring_and_lists()
@@ -141,6 +142,14 @@ func _run() -> void:
 	print("[YanguiFadeReflectSeal] wall_fading_alpha=%.3f wall_fade_reflected=true cap_fading_alpha=%.3f cap_fade_reflected=true finished_reflected=false" % [
 		float(fade_results["wall_alpha"]),
 		float(fade_results["cap_alpha"]),
+	])
+	print("[YanguiWallWriggleSeal] hold_sec=%.2f bumps=%d max_recoil=%.1f max_bulge=%.3f hold_alpha=%.3f hold_reflected=true then=wall_fade finished_at=%.2f" % [
+		float(wriggle_results["hold_sec"]),
+		int(wriggle_results["bumps"]),
+		float(wriggle_results["max_recoil"]),
+		float(wriggle_results["max_bulge"]),
+		float(wriggle_results["hold_alpha"]),
+		float(wriggle_results["finished_at"]),
 	])
 	print("[YanguiBodyHitboxSeal] body_px=%.1f renderer_body_px=%.1f top=%.1f/%.1f bottom=%.1f/%.1f mid_body=hit tail_behind=pass above_art=pass paddle_center=pass" % [
 		float(hitbox_results["body_px"]),
@@ -241,7 +250,7 @@ func _run_until_both_walls(
 	var left_reached := false
 	var right_reached := false
 	var completed_sec := -1.0
-	while runtime.has_visible_effects() and elapsed < 6.5:
+	while runtime.has_visible_effects() and elapsed < 9.0:
 		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
 		elapsed += STEP_SEC
 		var contexts: Array[Dictionary] = runtime.get_debug_wave_contexts()
@@ -258,7 +267,11 @@ func _run_until_both_walls(
 			completed_sec = elapsed
 	_expect(left_reached and right_reached, "both branches must reach their own wall")
 	_expect(completed_sec > 0.0, "wall completion time should be recorded")
-	_expect(not runtime.has_visible_effects(), "wall dissipation should finish instead of leaving a timed ghost")
+	_expect(not runtime.has_visible_effects(), "wall hold + dissipation should finish instead of leaving a timed ghost")
+	_expect(
+		elapsed >= completed_sec + float(runtime.WALL_HOLD_DURATION_SEC) - 0.05,
+		"the far side must stay at its wall for the hold duration before fading"
+	)
 	return {"completed_sec": completed_sec}
 
 
@@ -344,7 +357,7 @@ func _seal_persistent_reflection_and_sweep() -> Dictionary:
 	var reflections := int(first_context["reflect_count"])
 	_expect(reflections == 2, "reflect_count should follow every reflection on the same wave")
 	_expect(str(first_context["left_state"]) == "traveling", "second reflection must still not dissipate the wave")
-	# 종료는 벽이 소유한다: 반사 후에도 벽 도달 사유로만 사라진다.
+	# 종료는 벽이 소유한다: 반사 후에도 벽 도달 → 벽 머무름 → 벽 사유 소멸.
 	var terminated_by := ""
 	var elapsed := 0.0
 	while elapsed < 6.0:
@@ -354,9 +367,17 @@ func _seal_persistent_reflection_and_sweep() -> Dictionary:
 		if first_context.is_empty():
 			break
 		if bool(first_context["left_reached_wall"]) and bool(first_context["right_reached_wall"]):
-			terminated_by = str(first_context["left_dissipate_reason"])
-			_expect(str(first_context["right_dissipate_reason"]) == "wall", "right side must terminate by wall after reflections")
+			_expect(
+				str(first_context["left_state"]) == "wall_hold" and str(first_context["right_state"]) == "wall_hold",
+				"both sides must hold at their walls after reflections instead of fading immediately"
+			)
 			break
+	_expect(not first_context.is_empty(), "wave must still exist when both sides reach their walls")
+	_advance(runtime, fake_runtime, owner, registry, float(runtime.WALL_HOLD_DURATION_SEC) + STEP_SEC)
+	first_context = _context_for_id(runtime, first_id)
+	if not first_context.is_empty():
+		terminated_by = str(first_context.get("left_dissipate_reason", ""))
+		_expect(str(first_context.get("right_dissipate_reason", "")) == "wall", "right side must terminate by wall after reflections")
 	_expect(terminated_by == "wall", "a reflected wave must terminate only by reaching the wall")
 	_advance(runtime, fake_runtime, owner, registry, 0.30)
 	_expect(_context_for_id(runtime, first_id).is_empty(), "wall-terminated wave should finish its 0.25s fade")
@@ -418,10 +439,11 @@ func _seal_monotonic_dissipation() -> Dictionary:
 	_start_wave(runtime, Vector2(77.5, PADDLE_CENTER_Y))
 	var elapsed := 0.0
 	var context := _single_wave(runtime)
-	while str(context["left_state"]) != "dissipating" and elapsed < 1.0:
+	while str(context["left_state"]) != "wall_hold" and elapsed < 1.0:
 		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
 		elapsed += STEP_SEC
 		context = _single_wave(runtime)
+	_advance(runtime, fake_runtime, owner, registry, float(runtime.WALL_HOLD_DURATION_SEC) + 0.001)
 	_advance(runtime, fake_runtime, owner, registry, 0.10)
 	context = _single_wave(runtime)
 	var before := float(context["left_alpha"])
@@ -447,10 +469,11 @@ func _seal_fading_side_still_reflects() -> Dictionary:
 	_start_wave(runtime, Vector2(77.5, PADDLE_CENTER_Y))
 	var elapsed := 0.0
 	var context := _single_wave(runtime)
-	while str(context["left_state"]) != "dissipating" and elapsed < 1.0:
+	while str(context["left_state"]) != "wall_hold" and elapsed < 1.0:
 		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
 		elapsed += STEP_SEC
 		context = _single_wave(runtime)
+	_advance(runtime, fake_runtime, owner, registry, float(runtime.WALL_HOLD_DURATION_SEC) + 0.001)
 	_advance(runtime, fake_runtime, owner, registry, 0.10)
 	context = _single_wave(runtime)
 	var wall_alpha := float(context["left_alpha"])
@@ -573,6 +596,80 @@ func _seal_body_hitbox_matches_art() -> Dictionary:
 	}
 
 
+# 벽에 닿으면 2초 머물며 꿈틀거리고(감쇠 되튐 4번) 그 뒤 벽 사유로 0.25초
+# 소멸한다 (사용자 결정 2026-09-13). 머무는 동안 알파 1, 판정 살아 있음.
+func _seal_wall_hold_wriggle() -> Dictionary:
+	var fake_runtime := FakeRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var runtime: Object = YanguiHoechunRuntime.new()
+	_start_wave(runtime, Vector2(77.5, PADDLE_CENTER_Y))
+	var elapsed := 0.0
+	var context := _single_wave(runtime)
+	while str(context["left_state"]) != "wall_hold" and elapsed < 1.0:
+		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+		elapsed += STEP_SEC
+		context = _single_wave(runtime)
+	_expect(str(context["left_state"]) == "wall_hold", "reaching the wall must enter wall_hold instead of dissipating")
+	_expect(bool(context["left_reached_wall"]) and float(context["left_front_x"]) <= 0.001, "held side keeps its gameplay front on the wall")
+	var hold_started := elapsed
+	var hold_alpha_min := 1.0
+	var max_recoil := 0.0
+	var max_bulge := 0.0
+	var bumps := 0
+	var previous_recoil := 0.0
+	var rising := false
+	var hold_reflected := false
+	var hold_end := -1.0
+	while elapsed < hold_started + 3.0:
+		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+		elapsed += STEP_SEC
+		context = _single_wave(runtime)
+		if str(context["left_state"]) != "wall_hold":
+			hold_end = elapsed
+			break
+		hold_alpha_min = minf(hold_alpha_min, float(context["left_alpha"]))
+		var recoil := float(context["left_wriggle_recoil"])
+		max_recoil = maxf(max_recoil, recoil)
+		max_bulge = maxf(max_bulge, float(context["left_wriggle_bulge"]))
+		if recoil > previous_recoil + 0.0001:
+			rising = true
+		elif rising and recoil < previous_recoil - 0.0001 and previous_recoil > 2.0:
+			bumps += 1
+			rising = false
+		previous_recoil = recoil
+		if not hold_reflected and elapsed > hold_started + 0.9:
+			owner.ball_active = true
+			owner.ball_pos = Vector2(10.0, 680.0)
+			owner.ball_vel = Vector2(-200.0, 900.0)
+			_advance(runtime, fake_runtime, owner, registry, 0.001)
+			elapsed += 0.001
+			hold_reflected = owner.ball_vel.y < 0.0
+			_expect(hold_reflected, "a wall-held side must still reflect a descending ball")
+			owner.ball_active = false
+	var hold_sec := hold_end - hold_started
+	_expect(hold_end > 0.0, "wall hold must end on its own")
+	_expect(absf(hold_sec - float(runtime.WALL_HOLD_DURATION_SEC)) <= 0.03, "wall hold should last the configured duration (2.0s)")
+	_expect(hold_alpha_min >= 0.999, "the wave must stay fully visible while held at the wall")
+	_expect(bumps >= 3, "the held side should visibly bump against the wall at least three times")
+	_expect(max_recoil >= 8.0, "wriggle recoil should be visible (>= 8px)")
+	_expect(max_bulge >= 0.05, "wriggle should bulge vertically on contact")
+	_expect(str(context["left_state"]) == "dissipating" and str(context["left_dissipate_reason"]) == "wall", "hold must hand over to the 0.25s wall fade")
+	_expect(is_zero_approx(float(context["left_wriggle_recoil"])), "wriggle must stop once the fade starts")
+	_advance(runtime, fake_runtime, owner, registry, 0.30)
+	elapsed += 0.30
+	context = _single_wave(runtime)
+	_expect(str(context["left_state"]) == "finished", "wall fade must finish 0.25s after the hold")
+	return {
+		"hold_sec": hold_sec,
+		"bumps": bumps,
+		"max_recoil": max_recoil,
+		"max_bulge": max_bulge,
+		"hold_alpha": hold_alpha_min,
+		"finished_at": elapsed,
+	}
+
+
 func _seal_backstop() -> void:
 	var fake_runtime := FakeRuntime.new()
 	var owner := FakeOwner.new()
@@ -580,8 +677,8 @@ func _seal_backstop() -> void:
 	var runtime: Object = YanguiHoechunRuntime.new()
 	runtime.set_test_wall_termination_enabled(false)
 	_start_wave(runtime, Vector2(380.0, PADDLE_CENTER_Y))
-	_advance(runtime, fake_runtime, owner, registry, 7.01)
-	_expect(runtime.get_last_backstop_wave_id() == 1, "failed wall fixture should trigger the 7s backstop")
+	_advance(runtime, fake_runtime, owner, registry, float(runtime.MAX_LIFETIME_SEC) + 0.01)
+	_expect(runtime.get_last_backstop_wave_id() == 1, "failed wall fixture should trigger the lifetime backstop")
 	_expect(not runtime.has_visible_effects(), "backstop should terminate an otherwise immortal wave")
 
 
