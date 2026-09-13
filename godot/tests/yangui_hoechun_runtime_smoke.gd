@@ -70,9 +70,15 @@ func _init() -> void:
 	_expect(is_equal_approx(owner.ball_vel.length(), speed_before), "reflection should preserve ball speed")
 	context = runtime.yangui_hoechun_runtime.get_draw_context()
 	_expect(int(context.get("last_reflect_side", 0)) == -1, "left energy wave should record the reflection side")
+	_expect(bool(context.get("wave_active", false)), "reflection must not dissipate the wave (persistent, user decision 2026-09-13)")
+	# 상승 중인 공은 재판정되지 않고, 다시 내려오면 같은 기파가 다시 되튕긴다.
+	runtime.yangui_hoechun_runtime.update_runtime(runtime, owner, registry, 0.001)
+	_expect(owner.ball_vel.y < 0.0, "an ascending ball passes the same wave untouched")
 	owner.ball_vel = Vector2(5.0, 12.0)
 	runtime.yangui_hoechun_runtime.update_runtime(runtime, owner, registry, 0.001)
-	_expect(owner.ball_vel.y > 0.0, "one emitted pair should not reflect the same ball repeatedly")
+	_expect(owner.ball_vel.y < 0.0, "a second descent onto the same wave should reflect again")
+	context = runtime.yangui_hoechun_runtime.get_draw_context()
+	_expect(int(context.get("reflect_count", 0)) == 2, "wave should count both reflections")
 
 	# The exact 50% boundary fails and must not spend gauge.
 	runtime.yangui_hoechun_runtime.clear_runtime()

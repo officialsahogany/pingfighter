@@ -94,7 +94,7 @@ func _run() -> void:
 	var direction_results := _seal_outward_direction()
 	var reach_results := _seal_wall_reach_and_speed()
 	var array_results := _seal_multi_wave_and_capacity()
-	var consume_results := _seal_reflection_consumption_and_sweep()
+	var reflect_results := _seal_persistent_reflection_and_sweep()
 	var dissipation_results := _seal_monotonic_dissipation()
 	_seal_backstop()
 	var lifecycle_results := _seal_lifecycle_routes()
@@ -123,11 +123,13 @@ func _run() -> void:
 		int(array_results["retained_fading"]),
 		int(array_results["records_after_fade"]),
 	])
-	print("[YanguiWaveConsumeSeal] reflections_per_wave=1 dissipate_sec=0.400 moving_ticks=%d/%d speed=%.1f/%.1f" % [
-		int(consume_results["base_ticks"]),
-		int(consume_results["fast_ticks"]),
-		float(consume_results["base_speed"]),
-		float(consume_results["fast_speed"]),
+	print("[YanguiWaveReflectSeal] reflections_per_wave=%d persistent=true terminated_by=%s moving_ticks=%d/%d speed=%.1f/%.1f" % [
+		int(reflect_results["reflections"]),
+		str(reflect_results["terminated_by"]),
+		int(reflect_results["base_ticks"]),
+		int(reflect_results["fast_ticks"]),
+		float(reflect_results["base_speed"]),
+		float(reflect_results["fast_speed"]),
 	])
 	print("[YanguiDissipationSeal] before=%.3f after_retrigger=%.3f monotonic=true" % [
 		float(dissipation_results["before"]),
@@ -280,7 +282,9 @@ func _seal_multi_wave_and_capacity() -> Dictionary:
 	return {"retained_fading": 2, "records_after_fade": contexts.size()}
 
 
-func _seal_reflection_consumption_and_sweep() -> Dictionary:
+# 반사는 기파를 소모하지 않는다 (사용자 결정 2026-09-13): 같은 기파가 다시
+# 내려오는 공을 몇 번이든 되튕기고, 종료는 벽 도달·용량·백스톱만이 소유한다.
+func _seal_persistent_reflection_and_sweep() -> Dictionary:
 	var fake_runtime := FakeRuntime.new()
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new()
@@ -300,16 +304,47 @@ func _seal_reflection_consumption_and_sweep() -> Dictionary:
 	_advance(runtime, fake_runtime, owner, registry, 0.001)
 	_expect(owner.ball_vel.y < 0.0, "first wave should reflect a descending ball upward")
 	_expect(is_equal_approx(owner.ball_vel.length(), first_speed), "reflection must preserve ball speed")
-	_expect(fake_runtime.audio_router.reflect_count == 1, "a wave may reflect exactly once")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "one descent should reflect exactly once")
 	var first_context := _context_for_id(runtime, first_id)
 	var second_context := _context_for_id(runtime, second_id)
-	_expect(bool(first_context["gameplay_consumed"]), "reflecting wave should own its consumed flag")
-	_expect(not bool(second_context["gameplay_consumed"]), "one wave consumption must not consume sibling waves")
-	owner.ball_vel = Vector2(500.0, 900.0)
+	_expect(int(first_context["reflect_count"]) == 1, "reflecting wave should count its own reflection")
+	_expect(int(second_context["reflect_count"]) == 0, "one wave reflection must not be credited to sibling waves")
+	_expect(
+		str(first_context["left_state"]) == "traveling" and str(first_context["right_state"]) == "traveling",
+		"reflection must not dissipate either side of the reflecting wave"
+	)
+	_expect(is_equal_approx(float(first_context["alpha"]), 1.0), "reflecting wave must keep full alpha")
+	# 상승 중인 공은 판정에 들지 않는다: 같은 프레임열에서 연속 재반사 없음.
 	_advance(runtime, fake_runtime, owner, registry, 0.01)
-	_expect(fake_runtime.audio_router.reflect_count == 1, "consumed wave must not reflect twice")
-	_advance(runtime, fake_runtime, owner, registry, 0.40)
-	_expect(_context_for_id(runtime, first_id).is_empty(), "consumed wave should reach alpha zero within 0.4s")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "an ascending ball must not be re-reflected by the same wave")
+	# 같은 공이 다시 내려오면 같은 기파가 다시 되튕긴다 (지속 반사).
+	_advance(runtime, fake_runtime, owner, registry, 0.5)
+	first_context = _context_for_id(runtime, first_id)
+	owner.ball_pos = Vector2(float(first_context.get("left_front_x", 0.0)), 680.0)
+	owner.ball_vel = Vector2(-300.0, 900.0)
+	_advance(runtime, fake_runtime, owner, registry, 0.001)
+	_expect(owner.ball_vel.y < 0.0, "a second descent onto the same traveling wave should reflect again")
+	_expect(fake_runtime.audio_router.reflect_count == 2, "persistent wave should reflect a second descent")
+	first_context = _context_for_id(runtime, first_id)
+	var reflections := int(first_context["reflect_count"])
+	_expect(reflections == 2, "reflect_count should follow every reflection on the same wave")
+	_expect(str(first_context["left_state"]) == "traveling", "second reflection must still not dissipate the wave")
+	# 종료는 벽이 소유한다: 반사 후에도 벽 도달 사유로만 사라진다.
+	var terminated_by := ""
+	var elapsed := 0.0
+	while elapsed < 6.0:
+		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
+		elapsed += STEP_SEC
+		first_context = _context_for_id(runtime, first_id)
+		if first_context.is_empty():
+			break
+		if bool(first_context["left_reached_wall"]) and bool(first_context["right_reached_wall"]):
+			terminated_by = str(first_context["left_dissipate_reason"])
+			_expect(str(first_context["right_dissipate_reason"]) == "wall", "right side must terminate by wall after reflections")
+			break
+	_expect(terminated_by == "wall", "a reflected wave must terminate only by reaching the wall")
+	_advance(runtime, fake_runtime, owner, registry, 0.30)
+	_expect(_context_for_id(runtime, first_id).is_empty(), "wall-terminated wave should finish its 0.25s fade")
 
 	var base_sweep := _run_moving_ball_sweep(4.0)
 	var fast_sweep := _run_moving_ball_sweep(190.0)
@@ -318,6 +353,8 @@ func _seal_reflection_consumption_and_sweep() -> Dictionary:
 	_expect(int(base_sweep["ticks"]) >= 2, "normal-speed fixture must advance across multiple production-order ticks")
 	_expect(int(fast_sweep["ticks"]) == 1, "high-speed fixture must reflect on the predictive pre-ball tick")
 	return {
+		"reflections": reflections,
+		"terminated_by": terminated_by,
 		"base_ticks": base_sweep["ticks"],
 		"fast_ticks": fast_sweep["ticks"],
 		"base_speed": base_sweep["speed"],
@@ -348,7 +385,7 @@ func _run_moving_ball_sweep(vertical_speed_px_frame: float) -> Dictionary:
 		if owner.ball_vel.y > 0.0:
 			owner.ball_pos += owner.ball_vel * STEP_SEC * 60.0
 	_expect(is_equal_approx(owner.ball_vel.length(), initial_speed), "moving sweep reflection must preserve velocity magnitude")
-	_expect(fake_runtime.audio_router.reflect_count == 1, "moving sweep should consume one reflection budget")
+	_expect(fake_runtime.audio_router.reflect_count == 1, "moving sweep should reflect exactly once per descent")
 	return {
 		"reflected": owner.ball_vel.y < 0.0,
 		"ticks": ticks,
@@ -377,8 +414,9 @@ func _seal_monotonic_dissipation() -> Dictionary:
 	_advance(runtime, fake_runtime, owner, registry, 0.001)
 	context = _single_wave(runtime)
 	var after := float(context["left_alpha"])
-	_expect(bool(context["gameplay_consumed"]), "opposite traveling side should still consume the wave")
-	_expect(after <= before + 0.002, "pair dissipation must not reset an already-fading side back to alpha one")
+	_expect(int(context["reflect_count"]) == 1, "opposite traveling side should reflect without consuming the wave")
+	_expect(str(context["right_state"]) == "traveling", "reflecting side must keep traveling toward its wall")
+	_expect(after <= before + 0.002, "a reflection must not reset an already wall-fading side back to alpha one")
 	return {"before": before, "after": after}
 
 

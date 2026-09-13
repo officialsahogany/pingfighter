@@ -18,7 +18,6 @@ const EASE_IN_DISTANCE_PX := 40.0
 const EASE_IN_DURATION_SEC := EASE_IN_DISTANCE_PX * 2.0 / LINEAR_SPEED_PX_SEC
 const FADE_IN_DURATION_SEC := 0.12
 const WALL_DISSIPATE_DURATION_SEC := 0.25
-const CONSUMED_DISSIPATE_DURATION_SEC := 0.40
 const CAP_DISSIPATE_DURATION_SEC := 0.40
 const MAX_LIFETIME_SEC := 7.0
 const MAX_ACTIVE_WAVES := 3
@@ -113,11 +112,7 @@ func set_test_ball_segment_prediction_enabled(enabled: bool) -> void:
 func get_active_wave_count() -> int:
 	var count := 0
 	for wave in _waves:
-		if (
-			not bool(wave.get("retired_by_cap", false))
-			and not bool(wave.get("gameplay_consumed", false))
-			and _wave_has_traveling_side(wave)
-		):
+		if not bool(wave.get("retired_by_cap", false)) and _wave_has_traveling_side(wave):
 			count += 1
 	return count
 
@@ -161,7 +156,7 @@ func get_draw_context() -> Dictionary:
 		"half_height",
 		"hit_flash_ratio",
 		"hit_position",
-		"gameplay_consumed",
+		"reflect_count",
 		"wave_id",
 	]:
 		result[key] = primary.get(key)
@@ -222,7 +217,7 @@ func _start_wave(center: Vector2, half_extent: float = 0.0) -> void:
 		"right_reached_wall": false,
 		"left_reached_wall_this_step": false,
 		"right_reached_wall_this_step": false,
-		"gameplay_consumed": false,
+		"reflect_count": 0,
 		"retired_by_cap": false,
 		"hit_flash_timer_sec": 0.0,
 		"hit_position": Vector2.ZERO,
@@ -266,7 +261,7 @@ func _advance_wave(wave: Dictionary, runtime: Object, owner: Object, registry: O
 		_finish_side(wave, "right", "backstop")
 		return
 
-	if not bool(wave.get("gameplay_consumed", false)) and not bool(wave.get("retired_by_cap", false)):
+	if not bool(wave.get("retired_by_cap", false)):
 		_try_reflect_ball_for_wave(wave, runtime, owner, registry, delta)
 
 
@@ -343,12 +338,15 @@ func _try_reflect_ball_for_wave(
 			-maxf(absf(ball_velocity.y), speed * MIN_REFLECT_VERTICAL_RATIO)
 		).normalized() * speed
 		owner.set("ball_vel", reflected)
-		wave["gameplay_consumed"] = true
+		# 반사는 기파를 소모하지 않는다 (사용자 결정 2026-09-13). 양쪽 전선은
+		# 벽에 닿을 때까지 계속 진행하며 내려오는 공을 몇 번이든 되튕긴다.
+		# 같은 공의 연속 프레임 재반사는 위의 ball_velocity.y <= 0 조기 반환이
+		# 막는다: 반사 직후 공은 상승 중이라 다시 하강해야만 판정에 든다.
+		wave["reflect_count"] = int(wave.get("reflect_count", 0)) + 1
 		wave["hit_flash_timer_sec"] = HIT_FLASH_DURATION_SEC
 		wave["hit_position"] = ball_position.lerp(ball_step_end, hit_ratio)
 		wave["last_reflect_side"] = side
 		_last_reflect_side = side
-		_begin_pair_dissipate(wave, CONSUMED_DISSIPATE_DURATION_SEC, "consumed")
 		runtime.audio_router.play_yangui_hoechun_reflect_audio(runtime, registry, speed)
 		return true
 	return false
@@ -437,11 +435,7 @@ func _finish_side(wave: Dictionary, side_name: String, reason: String) -> void:
 func _retire_oldest_active_wave() -> void:
 	for wave_index in range(_waves.size()):
 		var wave: Dictionary = _waves[wave_index]
-		if (
-			bool(wave.get("retired_by_cap", false))
-			or bool(wave.get("gameplay_consumed", false))
-			or not _wave_has_traveling_side(wave)
-		):
+		if bool(wave.get("retired_by_cap", false)) or not _wave_has_traveling_side(wave):
 			continue
 		wave["retired_by_cap"] = true
 		_begin_pair_dissipate(wave, CAP_DISSIPATE_DURATION_SEC, "capacity")
@@ -501,7 +495,7 @@ func _build_wave_context(wave: Dictionary) -> Dictionary:
 		"half_height": WAVE_HALF_HEIGHT,
 		"hit_flash_ratio": hit_flash_ratio,
 		"hit_position": _as_vector2(wave.get("hit_position", Vector2.ZERO)),
-		"gameplay_consumed": bool(wave.get("gameplay_consumed", false)),
+		"reflect_count": int(wave.get("reflect_count", 0)),
 		"retired_by_cap": bool(wave.get("retired_by_cap", false)),
 		"left_state": str(wave.get("left_state", SIDE_FINISHED)),
 		"right_state": str(wave.get("right_state", SIDE_FINISHED)),
