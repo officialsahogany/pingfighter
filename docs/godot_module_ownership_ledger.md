@@ -1,5 +1,27 @@
 # Godot Module Ownership Ledger
 
+## FB25 E2 forbidden casket open FX (2026-09-13, isolated candidate)
+
+- `scripts/effects/pandora_casket_open_fx_host.gd`: screen-space `top_level`
+  host (E1 style) drawn above C's immediate casket. Its only clock is C's
+  `selection_state.timer_frames / 60` read through `pandora_casket_layout`
+  (`phase`, `LID_OPEN_START`, `lid_point`, `animated_body_rect`, `card_rect`).
+  Owns the baked glow/flare pieces, the seam light band + 3 rays, the open
+  flare, the pearl-sweep sprite (`shaders/pandora_pearl_sweep.gdshader`, body
+  texture alpha = clip), gold/dust/spark GPU emitters and the interior afterglow.
+  Passed events (timer jump / late first frame) are marked, never fired.
+- `scripts/items/mythic_item_pandora_selection_renderer.gd` owns the host:
+  `prewarm_open_fx_step` shares C's equipped-only chrome gate (unequipped runs
+  create nothing), `draw_selection_overlay` syncs it after the chrome pass,
+  `retire_open_fx` on selection clear / boundary normalize / runtime clear /
+  selection restart, PREDELETE frees it.
+- `mythic_item_pandora_legacy_runtime.prewarm_chrome_step(runtime, owner)` and
+  `mythic_item_runtime.prewarm_acquisition_cinematic_step` pass the boot owner so
+  the host warms during boot step 17 for equipped runs.
+- `battle_pso_prewarmer` step30 owns the pearl-sweep shader PSO.
+- Seal: `tests/fb25_e2_casket_open_fx_smoke.gd`; reverse copy (own clock) in
+  `tools/run_fb25_e2_casket_fx_reverse.ps1`; Vulkan `tools/run_fb25_e2_casket_fx_qa.ps1`.
+
 ## FB25 E1 floor Ember flight FX (2026-09-13, isolated candidate)
 
 - `scripts/tower_ascent/tower_floor_ember_charge_fx_host.gd`: Tower map-phase

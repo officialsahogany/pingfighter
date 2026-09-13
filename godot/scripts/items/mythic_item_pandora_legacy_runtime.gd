@@ -73,17 +73,24 @@ func update_selection_frames(runtime: Object, fps_scale: float) -> void:
 	var state: Object = runtime.pandora_legacy_selection_state
 	if not state.is_active():
 		return
-	if runtime.pandora_legacy_selection_renderer.chrome._prewarm_pending:
-		prewarm_chrome_step(runtime)
-	state.advance_timer(fps_scale)
 	var owner: Object = state.selection_owner.get_ref() if state.selection_owner != null else null
-	runtime.pandora_legacy_selection_renderer.chrome.prepare_view(_selection_view(owner))
+	var renderer: Object = runtime.pandora_legacy_selection_renderer
+	if renderer.chrome._prewarm_pending or renderer.is_open_fx_prewarm_pending(is_equipped(runtime)):
+		prewarm_chrome_step(runtime, owner)
+	state.advance_timer(fps_scale)
+	renderer.chrome.prepare_view(_selection_view(owner))
 	if state.confirming and state.confirm_progress() >= 1.0:
 		_finish_confirmation(runtime)
 
 
-func prewarm_chrome_step(runtime: Object) -> bool:
-	return runtime.pandora_legacy_selection_renderer.chrome.prewarm_step(is_equipped(runtime))
+# Chrome textures and the E2 open-FX host share one equipped-only lane. Without an owner
+# Node (no canvas yet) only the textures step; the host joins at boot / selection entry.
+func prewarm_chrome_step(runtime: Object, owner: Object = null) -> bool:
+	var equipped: bool = is_equipped(runtime)
+	var renderer: Object = runtime.pandora_legacy_selection_renderer
+	var chrome_ready: bool = renderer.chrome.prewarm_step(equipped)
+	var fx_ready: bool = renderer.prewarm_open_fx_step(equipped, owner)
+	return chrome_ready and fx_ready
 
 
 func has_pending_selection(runtime: Object) -> bool:
@@ -173,7 +180,9 @@ func _prepare_selection(runtime: Object, owner: Object) -> void:
 	var state: Object = runtime.pandora_legacy_selection_state
 	# Re-enter the same equipped-only threaded prewarm lane for a late acquisition.
 	# Its bounded polling ends when ready; steady draw/update never loads resources.
-	prewarm_chrome_step(runtime)
+	prewarm_chrome_step(runtime, owner)
+	# A fresh selection restarts C's clock; the E2 host re-begins on the next draw.
+	runtime.pandora_legacy_selection_renderer.retire_open_fx()
 	state.selection_owner = weakref(owner) if owner != null else null
 	var renderer: Object = runtime.pandora_legacy_selection_renderer
 	renderer.chrome.prepare_selection(renderer, state.items, runtime.pandora_legacy_icon_texture_cache,
@@ -318,11 +327,13 @@ func grant_selected_item(
 
 func clear_selection(runtime: Object, clear_pending: bool = true) -> void:
 	runtime.pandora_legacy_selection_state.clear_selection(clear_pending)
+	runtime.pandora_legacy_selection_renderer.retire_open_fx()
 
 
 func clear_runtime(runtime: Object) -> void:
 	runtime.pandora_legacy_selection_state.clear_runtime()
 	runtime.pandora_legacy_icon_texture_cache.clear()
+	runtime.pandora_legacy_selection_renderer.retire_open_fx()
 
 
 # Match-boundary normalize layer. A queued selection is a NEXT-ROUND reward window
@@ -343,6 +354,7 @@ func normalize_selection_for_boundary(runtime: Object) -> bool:
 		return false
 	selection_state.clear_selection(true)
 	selection_state.reset_trigger_result()
+	runtime.pandora_legacy_selection_renderer.retire_open_fx()
 	return true
 
 

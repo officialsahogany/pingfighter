@@ -1,5 +1,23 @@
 # Godot Port Architecture
 
+## FB25 E2 forbidden casket open FX (2026-09-13, isolated candidate)
+
+Batch C owns the casket timeline (`pandora_casket_layout.phase(t)`, lid open at
+0.75, launches 0.95~1.55, selectable, 0.18 s confirm tail) and draws body, lid and
+item boxes immediately in the pandora overlay branch. `pandora_casket_open_fx_host.gd`
+consumes that clock only: 0.35~0.75 a warm seam band on C's painted lid front edge
+(`lid_point` of the C1 alpha-bbox top row) with three rising rays, pulsing and
+fading out by 0.95; at 0.75 one baked ray-flare (1.0 -> 2.2 x, 0.35 s, ADD), the
+rainbow pearl sweep across the body texture (0.5 s, straight RGB, texture alpha as
+clip), a gold fountain (72 / 36 LOD) and a brown dust puff (MIX); each item-box
+launch pops sparks and each landing puffs dust; the open interior gushes then
+settles into the 0.4~0.6 pulse that fades with the confirmation tail. A timer jump
+(skip) or a late first frame marks passed events instead of firing them and clears
+transient layers. The host is a `top_level` child of the battle canvas above the
+overlay's immediate draws; the selection renderer owns it under C's equipped-only
+prewarm gate and retires it with the selection. See
+`feedback25_e2_casket_open_fx_implementation_report.md`.
+
 ## FB25 E1 floor Ember flight FX (2026-09-13, isolated candidate)
 
 Batch B owns the `ember_charge` map-transition segment and publishes one retained

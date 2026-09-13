@@ -3,9 +3,22 @@ extends RefCounted
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Chrome := preload("res://scripts/items/pandora_casket_chrome_drawer.gd")
 const Layout := preload("res://scripts/items/pandora_casket_layout.gd")
+const OpenFxHost := preload("res://scripts/effects/pandora_casket_open_fx_host.gd")
+const RenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 var chrome := Chrome.new()
+# 개함 연출 호스트(피드백25 E2). 장착 런의 C 크롬 프리웜 게이트에서만 만들어 배틀 캔버스에 붙이고,
+# 이 렌더러가 소유한다(캔버스가 먼저 해제되면 다음 프리웜이 새로 만든다).
+var open_fx: Node2D = null
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(open_fx):
+		open_fx.tear_down()
+		if open_fx.get_parent() != null:
+			open_fx.get_parent().remove_child(open_fx)
+		open_fx.free()
 
 
 func draw_selection_overlay(
@@ -19,6 +32,32 @@ func draw_selection_overlay(
 	if canvas == null or selection_state == null or not selection_state.is_active():
 		return
 	chrome.draw(canvas, selection_state, view_size, card_count)
+	# E2 pass after C's immediate draw: the top_level host renders above the casket.
+	if is_instance_valid(open_fx):
+		if open_fx.get_parent() == null and canvas.is_inside_tree():
+			open_fx.attach(canvas)
+		open_fx.sync(selection_state, chrome.textures[0], view_size,
+			RenderQuality.is_fps_cap_lod_active() or RenderQuality.is_high_refresh_lod_active())
+
+
+# Same equipped-only gate as the chrome textures. Unequipped runs never create the host.
+func prewarm_open_fx_step(equipped: bool, owner: Object) -> bool:
+	if not equipped or not (owner is Node):
+		return true
+	if not is_instance_valid(open_fx):
+		open_fx = OpenFxHost.new()
+	if open_fx.get_parent() == null:
+		open_fx.attach(owner)
+	return bool(open_fx.prewarm())
+
+
+func is_open_fx_prewarm_pending(equipped: bool) -> bool:
+	return equipped and (not is_instance_valid(open_fx) or not bool(open_fx.is_prewarmed()))
+
+
+func retire_open_fx() -> void:
+	if is_instance_valid(open_fx) and open_fx.playing:
+		open_fx.tear_down()
 
 
 func get_choice_source_label(item_data: Dictionary) -> String:

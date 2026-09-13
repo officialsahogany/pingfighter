@@ -1,0 +1,55 @@
+[
+	{
+		"afterglow": false,
+		"body_rect": [
+			545.400024414063,
+			374.22998046875,
+			929.200012207031,
+			696.900024414063
+		],
+		"burst": 0,
+		"capture": "2020x1246_seam_light",
+		"landings": 0,
+		"pops": 0,
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome + E2 host",
+		"seam_lit": 4629,
+		"time": 0.6,
+		"transient_layers": 4
+	},
+	{
+		"afterglow": true,
+		"body_rect": [
+			545.400024414063,
+			374.22998046875,
+			929.200012207031,
+			696.900024414063
+		],
+		"burst": 1,
+		"capture": "2020x1246_open_burst",
+		"flare_strong_lit": 22014,
+		"landings": 0,
+		"pops": 0,
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome + E2 host",
+		"sweep_changed_inside_body": 1073,
+		"sweep_changed_outside_body": 0,
+		"time": 0.8,
+		"transient_layers": 8
+	},
+	{
+		"afterglow": true,
+		"body_rect": [
+			545.400024414063,
+			374.22998046875,
+			929.200012207031,
+			696.900024414063
+		],
+		"burst": 1,
+		"capture": "2020x1246_box_sparks",
+		"landings": 0,
+		"opening_lit": 4873,
+		"pops": 3,
+		"production_route": "BattleSceneOverlayFrameController -> MythicItemRuntime -> Pandora runtime -> renderer -> chrome + E2 host",
+		"time": 1.2,
+		"transient_layers": 4
+	}
+]
