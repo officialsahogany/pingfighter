@@ -606,6 +606,12 @@ This section is intentionally long; use search to find the nearest owner.
   Stage-5 pillar loading calls it after nominal-radius preparation, before the
   first visible overlay. It does not draw, change gameplay RNG, or advance HUD state.
 
+- `scripts/tower_ascent/tower_scripted_portrait_art_catalog.gd` (MF-A)
+  Owns kind-aware cache lookup and the bounded three-Sanjeok/five-monkey boot
+  preparation cursor. Delegates Sanjeok paths and neutral alias to the landed
+  cache owner below; missing monkey assets and absent poses return no texture.
+  The scripted presentation state and flow renderer consume the catalog's
+  scene-kind policy without changing the Sanjeok rectangle or draw ordering.
 - `scripts/tower_ascent/tower_sanjeok_portrait_art.gd` (FB24-C)
   Owns the three approved 440x708 Sanjeok portraits and contain fitting.
   Renderer boot phase 10 prewarms one pose per step; draw only reads the cache

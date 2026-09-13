@@ -218,7 +218,9 @@ func execute_action(
 	run_state: Object,
 	committed_resolution_ids: Dictionary,
 	condition_context: Dictionary = {},
-	economy_owner: Object = null
+	economy_owner: Object = null,
+	owner: Object = null,
+	registry: Object = null
 ) -> Dictionary:
 	var visit: Dictionary = _get_visit(node_id)
 	if visit.is_empty():
@@ -289,6 +291,11 @@ func execute_action(
 	var base_cost := _dictionary(option.get("cost", {}))
 	var cost := _get_effective_cost(base_cost, economy_owner)
 	var effect := _dictionary(option.get("effect", {}))
+	var item_runtime: Object = null
+	if effect.has("items"):
+		item_runtime = _get_registry_instance(registry, "active_item_runtime")
+		if owner == null or item_runtime == null or not item_runtime.has_method("fill_empty_slots_with_item"):
+			return _rejected("active_item_runtime_unavailable")
 	var result: Dictionary = _transaction.apply_once(
 		normalized_resolution_id,
 		cost,
@@ -322,6 +329,12 @@ func execute_action(
 			"presentation": _dictionary(visit.get("presentation", {})),
 		}
 		record.merge(effect_record, true)
+		if effect.has("items"):
+			# The shop and event share the registry's existing inventory runtime.
+			# A full inventory grants zero, but the successful choice still completes.
+			record["items_granted"] = int(item_runtime.fill_empty_slots_with_item(
+				str(_dictionary(effect["items"]).get("fill_active_slots", "")), owner, registry
+			))
 		_history.append(record)
 		existing_record = record
 		visit["choice_committed"] = true

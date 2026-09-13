@@ -109,7 +109,7 @@ func _verify_event_receipt(carried_guest: bool) -> void:
 	var flow := Flow.new()
 	flow.set_record_store_path_for_tests(OS.get_cache_dir().path_join("mf_c_event_%d_%d.cfg" % [OS.get_process_id(), int(carried_guest)]))
 	if not MonkeyFixture.begin(flow, _capture_event):
-		_expect(false, "stub narrator reaches production event flow")
+		_expect(false, "authored narrator reaches production event flow")
 		flow.call("_reset_runtime_state")
 		return
 	var runtime := RuntimeFixture.Runtime.new()
@@ -138,7 +138,7 @@ func _verify_event_receipt(carried_guest: bool) -> void:
 	var snapshot := flow.export_persistable_snapshot()
 	var restored := Flow.new()
 	MonkeyFixture.install(restored)
-	_expect(restored.restore_snapshot(snapshot, _capture_event), "real victory snapshot restores with stub narrator")
+	_expect(restored.restore_snapshot(snapshot, _capture_event), "real victory snapshot restores with authored narrator")
 	_expect(restored.get("_run_state").guest_guardian == state.guest_guardian, "pending guest survives real event flow restore")
 	_expect(restored.get("_scripted_event_node").complete_combat_victory(node_id, restored.get("_run_state"), {}).get("reason") == "already_committed", "restored real victory cannot grant again")
 	_expect(flow.begin_guest_guardian_battle(owner, registry), "new receipt activates on next battle")

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TowerScriptedEventCatalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd")
+
 const TowerRpgDialogueState := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
 )
@@ -233,7 +235,7 @@ func build_visual_model(
 		else {}
 	)
 	var presentation := _dictionary(_snapshot.get("presentation", {}))
-	var scene_portrait := str(presentation.get("portrait_kind", "generic_npc")) == "sanjeok"
+	var scene_portrait := TowerScriptedEventCatalog.is_scene_portrait_kind(str(presentation.get("portrait_kind", "generic_npc")))
 	var current_speaker := str(dialogue_model.get("speaker_name", _speaker))
 	var current_style := str(dialogue_model.get("style", "normal"))
 	var current_portrait_pose := str(

@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "baseline": "82dcba404d636455d9cf5cd7004fd9c23a04c056",
+  "branch": "codex/tower-monkey-forest-a-20260913",
+  "worktree": "D:/codex_worktrees/tower-monkey-forest-b-20260912",
+  "status": "review_pending",
+  "smoke": {
+    "release": {
+      "exit": 0,
+      "pass": 10,
+      "fail": 0
+    },
+    "integration": {
+      "exit": 0,
+      "pass": 7,
+      "fail": 0
+    },
+    "distinct_tests": 14
+  },
+  "warning": {
+    "exit": 0,
+    "scripts": 25,
+    "gd_warnings": 0
+  },
+  "headless_load_exit": 0,
+  "negative_exit": {
+    "guardian": 1,
+    "unknown_item": 1
+  },
+  "logs": [
+    {
+      "path": "godot/.godot/mf_a_release_smoke.txt",
+      "sha256": "7ba2e78ea75c28b19f66204c1c491df14db35ba0538b4b5346f2e49dbb8e09a5"
+    },
+    {
+      "path": "godot/.godot/mf_a3_final_smoke.txt",
+      "sha256": "3b88882625d0efa9f4c7a138d0b3d84fef9c00b065db78be12af56cfa998d0fe"
+    },
+    {
+      "path": "godot/.godot/mf_a_release_warning.txt",
+      "sha256": "db86376495fd54702ca0ba741453488ca4065eece36c898789339e07b0e7addd"
+    },
+    {
+      "path": "godot/.godot/mf_a_release_load.txt",
+      "sha256": "3a5ee6633b7bf1f435d926a35c72e1122726769d85b336dcf7039f7fb17d0c5a"
+    },
+    {
+      "path": "godot/.godot/mf_a1_guardian_red.txt",
+      "sha256": "7af2622990510cce6412c85a3cd280982fb2a950f157ef9f61dc7cc1b9bb01ad"
+    },
+    {
+      "path": "godot/.godot/mf_a3_items_red.txt",
+      "sha256": "2a0f7e931362948f5826563ae44879f9d808cfeec6d06d7c63a1026bec4c9a49"
+    },
+    {
+      "path": "godot/.godot/mf_a_sanjeok_before.txt",
+      "sha256": "fe772bfd131a4b318a805734d394c3a54757cf1a6ac87a51aeeccec0c6b217fa"
+    },
+    {
+      "path": "godot/.godot/mf_a_sanjeok_after.txt",
+      "sha256": "f0fd6187e90c311d69b568b1c7e9000342b1416a2f8c430d2f49d069fcfe29ff"
+    },
+    {
+      "path": "godot/.godot/mf_a_visual_wrapper.txt",
+      "sha256": "e1a2cfcbfe85910597733e8caf4aa7a5d79ceacb1e9fca5fed06cd5e9708faa2"
+    },
+    {
+      "path": "godot/.godot/mf_a_cache_repair.json",
+      "sha256": "037cb86d98fa2ad93517c43ae8ef249d261f6db384774751d8b29cc2cb25b747"
+    }
+  ],
+  "visual": {
+    "size": [
+      2020,
+      1246
+    ],
+    "engine_exit": 0,
+    "api": "Vulkan Mobile",
+    "priority": "BelowNormal",
+    "priority_samples": 310,
+    "portrait_first_frame_probes_delta": 0,
+    "portrait_first_frame_loads_delta": 0,
+    "background_first_frame_probes_delta": 0,
+    "background_first_frame_loads_delta": 0,
+    "absent_texture_requests": 0,
+    "items_granted": 3,
+    "sanjeok": {
+      "before": "godot/.godot/mf_a_sanjeok_before/sanjeok_revealed_2020x1246.png",
+      "after": "godot/.godot/codex_captures/tower_scripted_event/sanjeok_revealed_2020x1246.png",
+      "sha256": "fd28573df51246e6fe62a41d36c46c1e1f64722abb85ac6d7addd6a678ed4d06",
+      "changed_rgba_pixels": 0
+    },
+    "monkey_captures": [
+      {
+        "path": "godot/.godot/mf_a_visual_14264_20260913070822704/monkey_intro_missing_art.png",
+        "sha256": "3c1f7258b91bd8044bb1ecf388dc13ee0ba0db042718fcc84a330a59607ef2a8"
+      },
+      {
+        "path": "godot/.godot/mf_a_visual_14264_20260913070822704/monkey_dance_absent.png",
+        "sha256": "1c915784694864ee839658319a99492bf653a59d447ebbcf087917a9ac5f71a2"
+      },
+      {
+        "path": "godot/.godot/mf_a_visual_14264_20260913070822704/monkey_dance_three_bananas.png",
+        "sha256": "e7e5b32a6f0ad611db1d22f3801141307e28a286eada57b55052c80deb81a846"
+      },
+      {
+        "path": "godot/.godot/mf_a_visual_14264_20260913070822704/monkey_dance_empty_slots_reverse.png",
+        "sha256": "156cf0fa8313fd2189b97379806e7322ea97621071a924d587ad1249625bf2e2"
+      }
+    ],
+    "slot_rects_xyxy": [
+      [
+        914,
+        1176,
+        972,
+        1245
+      ],
+      [
+        978,
+        1176,
+        1035,
+        1245
+      ],
+      [
+        1041,
+        1176,
+        1104,
+        1245
+      ]
+    ],
+    "changed_pixels_per_slot": [
+      3945,
+      3881,
+      4287
+    ],
+    "whole_process_warning_free": false,
+    "whole_process_objectdb_leak_free": false,
+    "performance_acceptance": false
+  },
+  "whole_suite_run": false,
+  "art_promoted": false,
+  "main_tree_edited": false,
+  "landed": false,
+  "pushed": false
+}

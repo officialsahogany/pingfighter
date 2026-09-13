@@ -18,8 +18,8 @@ const INTRO_KEYS := [
 class RoutedQuestionPool:
 	extends "res://scripts/tower_ascent/tower_ascent_question_node_pool.gd"
 
-	func resolve_node(node_id: String) -> Dictionary:
-		return _as_scripted(super.resolve_node(node_id))
+	func resolve_node(node_id: String, owner: Object = null, registry: Object = null) -> Dictionary:
+		return _as_scripted(super.resolve_node(node_id, owner, registry))
 
 	func get_resolved_node(node_id: String) -> Dictionary:
 		return _as_scripted(super.get_resolved_node(node_id))

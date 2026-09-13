@@ -7,7 +7,7 @@ const FIGHT := "scripted_event:sanjeok:fight"
 
 
 static func begin(flow: Object, callback: Callable, gold: int = 1000) -> bool:
-	var seed_value := Arrival.find_initial_question_route_seed("scripted_event")
+	var seed_value := Arrival.find_initial_question_route_seed("scripted_event", "sanjeok")
 	return seed_value > 0 and flow.begin_vertical_slice(null, callback, {
 		"run_id": "sanjeok-production-test", "map_seed": seed_value, "run_state": {"gold": gold},
 	}) and Arrival.advance_to_node_modal(flow, "question", null, "scripted_event")

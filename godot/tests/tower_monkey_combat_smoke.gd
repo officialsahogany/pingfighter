@@ -67,7 +67,7 @@ func _run() -> void:
 	Language.set_test_locale_override("")
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_monkey_combat_seal: descriptor_override=1 mf_a_registered=0 ember_seeded=3,4 arrival_once=1 restore_retry=1 themes=4 legacy_skills_removed=8 tree_suppressed=1 banana_count=1 windup=0.45 release_sheet_frame=11 frame_index=zero_based slip=0.45 roar_radius=180 roar_boost=2.6 production_restore=2 victory_once=1 checks=%d" % _checks)
+		print("tower_monkey_combat_seal: descriptor_override=0 mf_a_registered=1 ember_seeded=3,4 arrival_once=1 restore_retry=1 themes=4 legacy_skills_removed=8 tree_suppressed=1 banana_count=1 windup=0.45 release_sheet_frame=11 frame_index=zero_based slip=0.45 roar_radius=180 roar_boost=2.6 production_restore=2 victory_once=1 checks=%d" % _checks)
 		print("tower_monkey_combat_smoke: ok")
 		quit(0)
 	else:
@@ -86,8 +86,8 @@ func _verify_catalog_and_embers() -> void:
 		bad["boss_ember_max"] = invalid
 		_expect(not Catalog.validate_entry(bad).accepted, "bad maximum rejects: %s" % str(invalid))
 	_expect(Catalog.resolve("sanjeok").get("boss_ember") == 3, "Sanjeok fixed ember unchanged")
-	_expect(not Fixture.Catalog.new().get_descriptor_ids().has("monkey_forest"), "MF-A descriptor remains unlanded")
-	_expect(Fixture.catalog().validate_registry().accepted, "MF-B descriptor override is valid")
+	_expect(Fixture.Catalog.new().get_descriptor_ids().has("monkey_forest"), "MF-A descriptor is in the production registry")
+	_expect(Fixture.catalog().validate_registry().accepted, "authored event registry is valid")
 	var results: Dictionary = {}
 	# Pinned input seeds exercise the public arrival owner. Expected distinct
 	# outcomes are verified below, independently from the catalog RNG helper.
@@ -114,13 +114,13 @@ func _verify_catalog_and_embers() -> void:
 func _verify_node_connection() -> void:
 	var flow := Fixture.Flow.new()
 	if not Fixture.begin(flow, _capture):
-		_expect(false, "stub descriptor arrives through production pool and route owner")
+		_expect(false, "authored descriptor arrives through production pool and route owner")
 		flow.call("_reset_runtime_state")
 		return
 	var origin: String = flow.get_current_node_id()
 	var before: Dictionary = flow.export_snapshot()
 	var result: Dictionary = flow.execute_node_action(Fixture.ACTION, "monkey-choice")
-	_expect(result.get("accepted", false), "stub pet action resolves production monkey encounter")
+	_expect(result.get("accepted", false), "authored pet action resolves production monkey encounter")
 	_expect(flow.get_event_combat_state().get("status") == "entry_pending", "reply precedes combat entry")
 	Fixture.drain(flow)
 	flow.update_selective(0.01)

@@ -304,7 +304,8 @@ var _training_ledger_frame_texture: Texture2D = null
 var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
 var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
 const TowerSanjeokPortraitArt := preload("res://scripts/tower_ascent/tower_sanjeok_portrait_art.gd")
-var _sanjeok_portrait_art: Object = TowerSanjeokPortraitArt.new()
+const TowerScriptedPortraitArtCatalog := preload("res://scripts/tower_ascent/tower_scripted_portrait_art_catalog.gd")
+var _sanjeok_portrait_art: Object = TowerScriptedPortraitArtCatalog.new()
 var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
@@ -5514,7 +5515,7 @@ func _draw_scripted_event_presentation(
 	var font := ThemeDB.fallback_font
 	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
 	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
-	var scene_portrait := str(presentation.get("portrait_kind", "")) == "sanjeok"
+	var scene_portrait := TowerScriptedEventCatalog.is_scene_portrait_kind(str(presentation.get("portrait_kind", "")))
 	var title_baseline := _screen_point(
 		Vector2(170.0, 68.0) if scene_portrait else Vector2(286.0, 78.0),
 		content_scale, content_offset
@@ -5558,9 +5559,9 @@ func _draw_scripted_event_presentation(
 				false,
 				_rpg_dialogue_chrome_bundle(render_context),
 				dialogue_text_color,
-				# Sanjeok already owns its portrait, including the procedural fallback.
+				# Scene portraits (including absent/missing art) own this whole slot.
 				str(presentation.get("portrait_pose", "")) == "shadow"
-				or str(presentation.get("portrait_kind", "")) == "sanjeok"
+				or TowerScriptedEventCatalog.is_scene_portrait_kind(str(presentation.get("portrait_kind", "")))
 			)
 		return
 	if phase != "decision":
@@ -5649,11 +5650,14 @@ func _draw_scripted_event_portrait(
 	presentation: Dictionary,
 	content_scale: float
 ) -> void:
+	if str(presentation.get("portrait_pose", "")) == "absent":
+		return
 	var rect: Rect2 = presentation.get("portrait_rect", Rect2())
 	if not rect.has_area():
 		return
 	var shadow := str(presentation.get("portrait_pose", "")) == "shadow"
-	var scene_portrait := str(presentation.get("portrait_kind", "")) == "sanjeok"
+	var portrait_kind := str(presentation.get("portrait_kind", "generic_npc"))
+	var scene_portrait := TowerScriptedEventCatalog.is_scene_portrait_kind(portrait_kind)
 	if not scene_portrait:
 		canvas.draw_rect(
 			rect,
@@ -5665,6 +5669,8 @@ func _draw_scripted_event_portrait(
 		str(presentation.get("portrait_kind", "generic_npc")),
 		str(presentation.get("portrait_pose", "closed_sleeve"))
 	)
+	if portrait_kind == "monkey" and portrait_texture == null:
+		return
 	if portrait_texture != null:
 		canvas.draw_texture_rect(
 			portrait_texture,
@@ -5695,7 +5701,7 @@ func _draw_scripted_event_portrait(
 			SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("554846")
 		)
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var sleeve_raised := str(presentation.get("portrait_pose", "")) == "sleeve_raised"
+		var sleeve_raised := portrait_kind == "sanjeok" and str(presentation.get("portrait_pose", "")) == "sleeve_raised"
 		var arm_y := rect.position.y + rect.size.y * (0.48 if sleeve_raised else 0.62)
 		var arm_end_y := rect.position.y + rect.size.y * (0.39 if sleeve_raised else 0.70)
 		if not shadow:

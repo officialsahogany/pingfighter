@@ -1188,7 +1188,9 @@ func _execute_scripted_event_action(
 		_run_state,
 		_resolution_ids,
 		{},
-		self
+		self,
+		_active_owner,
+		_active_registry
 	)
 	_node_modal_state.set_actions(_build_node_modal_actions())
 	_node_modal_state.set_balances(_run_state.export_economy())

@@ -367,6 +367,13 @@ becomes visible and masks the confirmation panel in framebuffer coordinates.
 `ember_victory_fx_host` extracts boss sockets into a left-to-right Muhon row, then sends each orb to the pillar renderer's shared icon geometry; its prewarmed screen-space sprites and GPU tails remain under the existing battle FX cleanup scope.
 Economy settlement stays in `tower_ascent_flow_economy_progress`; the FX consumes `record.boss_ember_total`, the pillar draws the arrival pulse, and only the first arrival plays the existing reward cue.
 
+MF-A adds `tower_scripted_portrait_art_catalog.gd` as the kind-aware portrait
+cache. Its boot cursor delegates the three Sanjeok steps to the landed owner,
+then prepares five optional monkey stills one per step. `absent` exits before
+texture lookup; missing monkey art draws no portrait. The shared presentation
+state and renderer use the catalog's scene-kind predicate, retaining the exact
+Sanjeok scene rectangle and existing bitmap paths.
+
 FB24-C keeps Sanjeok portrait stills in `tower_sanjeok_portrait_art.gd`.
 The flow renderer's cooperative boot phase prewarms three 440x708 textures;
 portrait drawing consumes only that cache and contain-fits the existing frame.

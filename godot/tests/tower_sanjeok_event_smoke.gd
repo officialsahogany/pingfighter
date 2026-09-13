@@ -35,7 +35,7 @@ func _initialize() -> void:
 
 func _verify_catalog_copy_and_pool() -> void:
 	var catalog := Catalog.new()
-	_expect(catalog.validate_registry().accepted and catalog.get_descriptor_ids() == ["sanjeok"], "only the authored sanjeok descriptor is registered")
+	_expect(catalog.validate_registry().accepted and catalog.get_descriptor_ids() == ["monkey_forest", "sanjeok"], "only authored event descriptors are registered")
 	var descriptor := catalog.get_descriptor("sanjeok")
 	_expect(descriptor.phases.is_empty() and descriptor.final_question_key == Text.KEY_STATUS_READY, "empty phases reuse existing system question")
 	var empty_question := descriptor.duplicate(true)
@@ -74,7 +74,7 @@ func _verify_catalog_copy_and_pool() -> void:
 	var repeated: Dictionary = {}
 	for index in range(100):
 		var selected: Dictionary = pool.resolve_node("sanjeok-pool-%d" % index)
-		if index >= 3:
+		if index >= Pool.EVENT_REGISTRY.size():
 			_expect(selected.exhausted_fallback and selected.event_id in ["rest", "sanjeok"], "exhausted pool uses declared repeat policy")
 			repeated[selected.event_id] = true
 	_expect(repeated.size() == 2, "both repeatable events actually resolve")

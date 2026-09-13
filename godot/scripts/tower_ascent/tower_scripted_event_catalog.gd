@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
+
 const MODAL_KIND := "scripted_event"
 const FINAL_PHASE_ID := "__final__"
 const COMPLETE_PHASE_ID := "__complete__"
@@ -36,7 +38,7 @@ const CONDITION_TERM_KEYS: Array[String] = [
 	"reason_key",
 ]
 const CONDITION_SOURCES: Array[String] = ["context", "answers", "history"]
-const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation", "combat"]
+const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation", "combat", "items"]
 const DIALOGUE_LINE_KEYS: Array[String] = [
 	"text_key",
 	"speaker_key",
@@ -44,8 +46,13 @@ const DIALOGUE_LINE_KEYS: Array[String] = [
 	"portrait_pose",
 ]
 const DIALOGUE_LINE_STYLES: Array[String] = ["normal", "monologue"]
-const PORTRAIT_POSES: Array[String] = ["neutral", "closed_sleeve", "sleeve_raised", "shadow"]
-const PORTRAIT_KINDS: Array[String] = ["generic_npc", "sanjeok"]
+const PORTRAIT_POSES: Array[String] = ["neutral", "closed_sleeve", "sleeve_raised", "shadow", "angry", "laughing", "absent", "bananas"]
+const PORTRAIT_KINDS: Array[String] = ["generic_npc", "sanjeok", "monkey"]
+const PORTRAIT_POSES_BY_KIND := {
+	"generic_npc": ["neutral", "closed_sleeve", "sleeve_raised", "shadow"],
+	"sanjeok": ["neutral", "closed_sleeve", "sleeve_raised", "shadow"],
+	"monkey": ["shadow", "neutral", "angry", "laughing", "absent", "bananas"],
+}
 const PRESENTATION_KEYS: Array[String] = [
 	"portrait_kind",
 	"portrait_pose",
@@ -63,6 +70,155 @@ const EFFECT_PRESENTATION_KEYS: Array[String] = [
 # Consumers are pure descriptor entries. The runtime owner, modal allowlist,
 # renderer dispatch, and snapshot fields never grow with this dictionary.
 const DESCRIPTORS: Dictionary = {
+	"monkey_forest": {
+		"id": "monkey_forest",
+		"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+		"title_key": "tower_ascent.node_modal.monkey_forest.title",
+		"description_key": "tower_ascent.node_modal.monkey_forest.description",
+		"background_kind": "monkey_forest",
+		"intro_line_keys": [
+			{
+				"text_key": "tower_ascent.node_modal.monkey_forest.intro_1",
+				"speaker_key": "tower_ascent.node_modal.monkey_forest.unknown",
+				"portrait_pose": "shadow"
+			},
+			{
+				"text_key": "tower_ascent.node_modal.monkey_forest.intro_2",
+				"style": "monologue",
+				"portrait_pose": "shadow"
+			},
+			{
+				"text_key": "tower_ascent.node_modal.monkey_forest.intro_3",
+				"style": "monologue",
+				"portrait_pose": "shadow"
+			},
+			{
+				"text_key": "tower_ascent.node_modal.monkey_forest.intro_4",
+				"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+				"portrait_pose": "neutral"
+			},
+			{
+				"text_key": "tower_ascent.node_modal.monkey_forest.intro_5",
+				"style": "monologue",
+				"portrait_pose": "neutral"
+			}
+		],
+		"phases": [],
+		"final_question_key": "tower_ascent.node_modal.status.ready",
+		"final_options": [
+			{
+				"action_suffix": "pet",
+				"label_key": "tower_ascent.node_modal.monkey_forest.pet",
+				"cost": {},
+				"conditions": {},
+				"reply_key": [
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.pet_reply_1",
+						"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+						"portrait_pose": "angry"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.pet_reply_2",
+						"style": "monologue",
+						"portrait_pose": "angry"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.pet_reply_3",
+						"style": "monologue",
+						"portrait_pose": "angry"
+					}
+				],
+				"fail_key": "tower_ascent.node_modal.status.disabled",
+				"next_phase": "__complete__",
+				"effect": {
+					"combat": {
+						"encounter_id": "monkey_forest",
+						"victory_reply_key": [
+							{
+								"text_key": "tower_ascent.node_modal.monkey_forest.victory_1",
+								"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+								"portrait_pose": "neutral"
+							},
+							{
+								"text_key": "tower_ascent.node_modal.monkey_forest.victory_2",
+								"speaker_key": "tower_ascent.node_modal.monkey_forest.player",
+								"portrait_pose": "neutral"
+							},
+							{
+								"text_key": "tower_ascent.node_modal.monkey_forest.victory_3",
+								"style": "monologue",
+								"portrait_pose": "neutral"
+							}
+						],
+						"defeat_reply_key": [
+							{
+								"text_key": "tower_ascent.node_modal.monkey_forest.defeat_1",
+								"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+								"portrait_pose": "angry"
+							},
+							{
+								"text_key": "tower_ascent.node_modal.monkey_forest.defeat_2",
+								"style": "monologue",
+								"portrait_pose": "angry"
+							}
+						]
+					}
+				}
+			},
+			{
+				"action_suffix": "dance",
+				"label_key": "tower_ascent.node_modal.monkey_forest.dance",
+				"cost": {},
+				"conditions": {},
+				"reply_key": [
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_1",
+						"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+						"portrait_pose": "laughing"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_2",
+						"speaker_key": "tower_ascent.node_modal.monkey_forest.player",
+						"portrait_pose": "laughing"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_3",
+						"style": "monologue",
+						"portrait_pose": "absent"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_4",
+						"style": "monologue",
+						"portrait_pose": "absent"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_5",
+						"speaker_key": "tower_ascent.node_modal.monkey_forest.title",
+						"portrait_pose": "bananas"
+					},
+					{
+						"text_key": "tower_ascent.node_modal.monkey_forest.dance_reply_6",
+						"style": "monologue",
+						"portrait_pose": "bananas"
+					}
+				],
+				"fail_key": "tower_ascent.node_modal.status.disabled",
+				"next_phase": "__complete__",
+				"effect": {
+					"items": {
+						"fill_active_slots": "banana"
+					}
+				}
+			}
+		],
+		"presentation": {
+			"portrait_kind": "monkey",
+			"portrait_pose": "neutral",
+			"backdrop_top": "#0b1a14",
+			"backdrop_bottom": "#14251b",
+			"backdrop_accent": "#8fa38a"
+		}
+	},
 	"sanjeok": {
 		"id": "sanjeok",
 		"speaker_key": "tower_ascent.node_modal.sanjeok.title",
@@ -187,6 +343,8 @@ func validate_registry() -> Dictionary:
 
 static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 	var errors: Array[String] = []
+	var descriptor_presentation: Variant = descriptor.get("presentation", {})
+	var portrait_kind := str(descriptor_presentation.get("portrait_kind", "generic_npc")) if descriptor_presentation is Dictionary else "generic_npc"
 	_validate_exact_keys(
 		descriptor,
 		REQUIRED_DESCRIPTOR_KEYS,
@@ -205,7 +363,7 @@ static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 			_validate_dialogue_line(
 				(intro_value as Array)[line_index],
 				"descriptor_intro:%d" % line_index,
-				errors
+				errors, portrait_kind
 			)
 	var phase_ids: Array[String] = []
 	var phases_value: Variant = descriptor.get("phases", null)
@@ -234,10 +392,10 @@ static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 				phase_ids.append(phase_id)
 			if str(phase.get("question_key", "")).strip_edges().is_empty():
 				errors.append("phase_empty_question:%s" % phase_id)
-			_validate_options(phase.get("options", null), "phase:%s" % phase_id, errors)
+			_validate_options(phase.get("options", null), "phase:%s" % phase_id, errors, portrait_kind)
 	if str(descriptor.get("final_question_key", "")).strip_edges().is_empty():
 		errors.append("descriptor_empty_final_question")
-	_validate_options(descriptor.get("final_options", null), "final", errors)
+	_validate_options(descriptor.get("final_options", null), "final", errors, portrait_kind)
 	_validate_next_phase_targets(descriptor, phase_ids, errors)
 	var presentation_value: Variant = descriptor.get("presentation", {})
 	if not (presentation_value is Dictionary):
@@ -270,7 +428,7 @@ static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 	return {"accepted": errors.is_empty(), "errors": errors}
 
 
-static func _validate_options(value: Variant, scope: String, errors: Array[String]) -> void:
+static func _validate_options(value: Variant, scope: String, errors: Array[String], portrait_kind: String = "generic_npc") -> void:
 	if not (value is Array) or (value as Array).is_empty():
 		errors.append("%s_empty_options" % scope)
 		return
@@ -301,18 +459,18 @@ static func _validate_options(value: Variant, scope: String, errors: Array[Strin
 		_validate_response_lines(
 			option.get("reply_key", null),
 			"%s_reply:%s" % [scope, suffix],
-			errors
+			errors, portrait_kind
 		)
 		_validate_response_lines(
 			option.get("fail_key", null),
 			"%s_fail:%s" % [scope, suffix],
-			errors
+			errors, portrait_kind
 		)
 		for dictionary_key in ["cost", "conditions", "effect"]:
 			if not (option.get(dictionary_key, null) is Dictionary):
 				errors.append("%s_%s_not_dictionary:%s" % [scope, dictionary_key, suffix])
 		_validate_conditions(option.get("conditions", {}), scope, suffix, errors)
-		_validate_effect(option.get("effect", {}), scope, suffix, errors)
+		_validate_effect(option.get("effect", {}), scope, suffix, errors, portrait_kind)
 
 
 static func _validate_conditions(
@@ -355,12 +513,18 @@ static func _validate_effect(
 	value: Variant,
 	scope: String,
 	suffix: String,
-	errors: Array[String]
+	errors: Array[String],
+	portrait_kind: String = "generic_npc"
 ) -> void:
 	if not (value is Dictionary):
 		return
 	var effect := value as Dictionary
 	_validate_allowed_keys(effect, EFFECT_KEYS, "%s_effect:%s" % [scope, suffix], errors)
+	if effect.get("items", null) is Dictionary:
+		var items := effect["items"] as Dictionary
+		_validate_exact_keys(items, ["fill_active_slots"], [], "items", errors)
+		if typeof(items.get("fill_active_slots", null)) != TYPE_STRING or str(items.get("fill_active_slots", "")) not in ActiveItemCatalog.CATALOG_ORDER:
+			errors.append("%s_items_unknown_active_item:%s" % [scope, suffix])
 	for key in effect.keys():
 		if not (effect.get(key, null) is Dictionary):
 			errors.append("%s_effect_%s_not_dictionary:%s" % [scope, str(key), suffix])
@@ -370,12 +534,12 @@ static func _validate_effect(
 		if not (combat.get("encounter_id") is String) or str(combat.get("encounter_id", "")).strip_edges().is_empty():
 			errors.append("combat_empty_encounter_id:%s" % suffix)
 		for outcome in ["victory", "defeat"]:
-			_validate_response_lines(combat.get("%s_reply_key" % outcome), "combat_%s:%s" % [outcome, suffix], errors)
+			_validate_response_lines(combat.get("%s_reply_key" % outcome), "combat_%s:%s" % [outcome, suffix], errors, portrait_kind)
 	var presentation_value: Variant = effect.get("presentation", {})
 	if presentation_value is Dictionary:
 		var presentation := presentation_value as Dictionary
 		_validate_allowed_keys(presentation, EFFECT_PRESENTATION_KEYS, "%s_presentation:%s" % [scope, suffix], errors)
-		_validate_portrait_pose(presentation, "%s_presentation:%s" % [scope, suffix], errors)
+		_validate_portrait_pose(presentation, "%s_presentation:%s" % [scope, suffix], errors, portrait_kind)
 		if presentation.has("currency_fx"):
 			var currency_value: Variant = presentation.get("currency_fx")
 			if not (currency_value is Dictionary):
@@ -413,20 +577,21 @@ static func _validate_next_phase_targets(
 				errors.append("final_option_must_complete")
 
 
-static func _validate_response_lines(value: Variant, scope: String, errors: Array[String]) -> void:
+static func _validate_response_lines(value: Variant, scope: String, errors: Array[String], portrait_kind: String = "generic_npc") -> void:
 	if value is Array:
 		if (value as Array).is_empty():
 			errors.append("%s_empty_response" % scope)
 		for index in range((value as Array).size()):
-			_validate_dialogue_line(value[index], "%s:%d" % [scope, index], errors)
+			_validate_dialogue_line(value[index], "%s:%d" % [scope, index], errors, portrait_kind)
 		return
-	_validate_dialogue_line(value, scope, errors)
+	_validate_dialogue_line(value, scope, errors, portrait_kind)
 
 
 static func _validate_dialogue_line(
 	value: Variant,
 	scope: String,
-	errors: Array[String]
+	errors: Array[String],
+	portrait_kind: String = "generic_npc"
 ) -> void:
 	if typeof(value) == TYPE_STRING:
 		if str(value).strip_edges().is_empty():
@@ -447,10 +612,14 @@ static func _validate_dialogue_line(
 		var style_value: Variant = line.get("style", null)
 		if typeof(style_value) != TYPE_STRING or str(style_value) not in DIALOGUE_LINE_STYLES:
 			errors.append("%s_unknown_style" % scope)
-	_validate_portrait_pose(line, scope, errors)
+	_validate_portrait_pose(line, scope, errors, portrait_kind)
 
 
-static func _validate_portrait_pose(value: Dictionary, scope: String, errors: Array[String]) -> void:
+static func is_scene_portrait_kind(kind: String) -> bool:
+	return kind in PORTRAIT_KINDS and kind != "generic_npc"
+
+
+static func _validate_portrait_pose(value: Dictionary, scope: String, errors: Array[String], inherited_kind: String = "generic_npc") -> void:
 	if value.has("portrait_kind") and (
 		typeof(value.get("portrait_kind", null)) != TYPE_STRING
 		or str(value.get("portrait_kind", "")) not in PORTRAIT_KINDS
@@ -458,7 +627,7 @@ static func _validate_portrait_pose(value: Dictionary, scope: String, errors: Ar
 		errors.append("%s_invalid_portrait_kind" % scope)
 	if value.has("portrait_pose") and (
 		typeof(value.get("portrait_pose", null)) != TYPE_STRING
-		or str(value.get("portrait_pose", "")) not in PORTRAIT_POSES
+		or str(value.get("portrait_pose", "")) not in PORTRAIT_POSES_BY_KIND.get(str(value.get("portrait_kind", inherited_kind)), [])
 	):
 		errors.append("%s_invalid_portrait_pose" % scope)
 

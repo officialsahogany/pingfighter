@@ -1,27 +1,12 @@
 extends RefCounted
 
-# MF-B is intentionally independent of MF-A. Reuse approved Sanjeok text only
-# inside this declaration; no authored monkey dialogue or pool entry is added.
+# MF-A/B/C share the authored registry and the real question-pool identity.
 const Flow := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
 const Catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd")
 const EventNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
 const Encounters := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
 const Arrival := preload("res://tests/tower_ascent_node_arrival_test_fixture.gd")
 const ACTION := "scripted_event:monkey_forest:pet"
-
-
-# Keep the real pool's persisted identities and restore validation intact.
-# Only the transient result presented to the flow uses the MF-B stub id.
-class RoutedQuestionPool:
-	extends "res://scripts/tower_ascent/tower_ascent_question_node_pool.gd"
-	func resolve_node(node_id: String) -> Dictionary:
-		return _project(super.resolve_node(node_id))
-	func get_resolved_node(node_id: String) -> Dictionary:
-		return _project(super.get_resolved_node(node_id))
-	func _project(resolution: Dictionary) -> Dictionary:
-		if str(resolution.get("event_id", "")) == "sanjeok":
-			resolution["event_id"] = "monkey_forest"
-		return resolution
 
 
 class Registry:
@@ -46,18 +31,11 @@ class Owner:
 
 
 static func descriptor() -> Dictionary:
-	var entry: Dictionary = Catalog.DESCRIPTORS.sanjeok.duplicate(true)
-	entry["id"] = "monkey_forest"
-	entry["background_kind"] = "monkey_forest_stub"
-	var option: Dictionary = entry["final_options"][1].duplicate(true)
-	option["action_suffix"] = "pet"
-	option["effect"]["combat"]["encounter_id"] = "monkey_forest"
-	entry["final_options"] = [option]
-	return entry
+	return Catalog.new().get_descriptor("monkey_forest")
 
 
 static func catalog() -> Catalog:
-	return Catalog.new({"monkey_forest": descriptor()})
+	return Catalog.new()
 
 
 static func node() -> EventNode:
@@ -67,17 +45,15 @@ static func node() -> EventNode:
 
 
 static func install(flow: Object) -> void:
-	var stub := catalog()
-	flow.set("_question_node_pool", RoutedQuestionPool.new())
-	flow.set("_scripted_event_catalog", stub)
-	flow.get("_scripted_event_node").set("_catalog", stub)
+	var authored := Catalog.new()
+	flow.set("_scripted_event_catalog", authored)
+	flow.get("_scripted_event_node").set("_catalog", authored)
 
 
 static func begin(flow: Object, callback: Callable) -> bool:
-	install(flow)
-	var seed_value := Arrival.find_initial_question_route_seed("scripted_event")
+	var seed_value := Arrival.find_initial_question_route_seed("scripted_event", "monkey_forest")
 	var arrived: bool = seed_value > 0 and flow.begin_vertical_slice(null, callback, {
-		"run_id": "monkey-combat-stub-test", "map_seed": seed_value,
+		"run_id": "monkey-combat-production-test", "map_seed": seed_value,
 		"run_state": {"gold": 30},
 	}) and Arrival.advance_to_node_modal(flow, "question", null, "scripted_event")
 	if arrived: drain(flow)

@@ -978,7 +978,7 @@ func _resolve_modal_kind_for_graph_node(node: Dictionary) -> String:
 	if graph_kind != "question":
 		return _normalize_node_modal_kind(graph_kind)
 	var resolution: Dictionary = _question_node_pool.resolve_node(
-		str(node.get("id", ""))
+		str(node.get("id", "")), _active_owner, _active_registry
 	)
 	return _normalize_node_modal_kind(str(resolution.get("modal_kind", "rest")))
 
@@ -989,7 +989,7 @@ func _resolve_background_kind_for_graph_node(node: Dictionary) -> String:
 		return modal_kind
 	var resolution: Dictionary = _question_node_pool.get_resolved_node(str(node.get("id", "")))
 	if resolution.is_empty():
-		resolution = _question_node_pool.resolve_node(str(node.get("id", "")))
+		resolution = _question_node_pool.resolve_node(str(node.get("id", "")), _active_owner, _active_registry)
 	var descriptor: Dictionary = _scripted_event_catalog.get_descriptor(
 		str(resolution.get("event_id", ""))
 	)

@@ -81,7 +81,7 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print(_second_descriptor_output)
-		print("tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 condition_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixture_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7")
+		print("tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 condition_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixture_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v4=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7")
 		print("tower_ascent_scripted_event_checks: %d" % _checks)
 		print("tower_ascent_scripted_event_smoke: ok")
 		quit(0)
@@ -93,7 +93,7 @@ func _initialize() -> void:
 
 func _verify_schema_and_extension_seal() -> void:
 	var catalog := TowerScriptedEventCatalog.new()
-	_expect(catalog.get_descriptor_ids() == ["sanjeok"], "the production catalog must contain only the approved sanjeok event")
+	_expect(catalog.get_descriptor_ids() == ["monkey_forest", "sanjeok"], "the production catalog contains only approved authored events")
 	var descriptor := EventFixture.descriptor()
 	_expect(
 		bool(TowerScriptedEventCatalog.validate_descriptor(descriptor).get("accepted", false)),
@@ -545,25 +545,26 @@ func _verify_removed_event_save_compatibility() -> void:
 	const RETIRED_ID := "removed_event_fixture"
 	var pool := QuestionPool.new()
 	pool.begin_run(719)
-	_expect(pool.get_registered_event_ids() == ["rest", "sanjeok", "taiji_elder"], "the production pool must contain exactly the three approved events")
-	var first_three: Array[String] = []
+	var registered: Array[String] = ["monkey_forest", "rest", "sanjeok", "taiji_elder"]
+	_expect(pool.get_registered_event_ids() == registered, "the production pool contains all four approved events")
+	var first_unique: Array[String] = []
 	for index in range(6):
 		var resolution := pool.resolve_node("question-%d" % index)
-		if index < 3:
-			first_three.append(str(resolution["event_id"]))
-			_expect(not bool(resolution["exhausted_fallback"]), "the first three nodes must consume distinct entries")
+		if index < registered.size():
+			first_unique.append(str(resolution["event_id"]))
+			_expect(not bool(resolution["exhausted_fallback"]), "the first four nodes consume distinct entries")
 		else:
-			_expect(resolution["event_id"] in ["rest", "sanjeok"] and bool(resolution["exhausted_fallback"]), "fourth and later question nodes use repeatable events")
-	first_three.sort()
-	_expect(first_three == ["rest", "sanjeok", "taiji_elder"], "all approved events must be consumed before fallback")
+			_expect(resolution["event_id"] in ["rest", "sanjeok"] and bool(resolution["exhausted_fallback"]), "exhausted question nodes use repeatable events")
+	first_unique.sort()
+	_expect(first_unique == registered, "all eligible approved events consumed before fallback")
 	var saved := pool.export_state()
-	_expect(saved["version"] == 3 and saved["registry_size"] == 3, "new snapshots must declare pool v3 and size three")
+	_expect(saved["version"] == 4 and saved["registry_size"] == 4, "new snapshots declare pool v4 and size four")
 	var restored := QuestionPool.new()
-	_expect(restored.restore_state(saved, 719) and restored.export_state() == saved, "v3 must roundtrip after repeated exhaustion")
+	_expect(restored.restore_state(saved, 719) and restored.export_state() == saved, "v4 roundtrips after repeated exhaustion")
 
 	var legacy := saved.duplicate(true)
 	legacy["version"] = 2
-	legacy["registry_size"] = 4
+	legacy["registry_size"] = 5
 	legacy["consumed_event_ids"].append(RETIRED_ID)
 	legacy["resolved_nodes"].insert(1, {"node_id": "retired-node", "event_id": RETIRED_ID, "modal_kind": "scripted_event", "generation": 2, "exhausted_fallback": false})
 	for index in range(legacy["resolved_nodes"].size()):
@@ -601,7 +602,7 @@ func _verify_removed_event_save_compatibility() -> void:
 	_expect(production_node.restore_state(obsolete_state, obsolete_history), "removed descriptor visits and record fields must not reject an old run")
 	_expect(production_node.export_state()["visits"].is_empty() and production_node.get_history().is_empty(), "removed descriptor state and history must be purged together")
 	_verify_retired_modal_restore(obsolete_state, obsolete_history)
-	print("tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_duplicate_red=1 retired_history_drop=1")
+	print("tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v4_roundtrip=1 exhausted_nodes=2 known_duplicate_red=1 retired_history_drop=1")
 
 
 func _verify_retired_modal_restore(obsolete_state: Dictionary, obsolete_history: Array) -> void:

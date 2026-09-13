@@ -82,7 +82,7 @@ func _verify_fixed_encounter_compatibility() -> void:
 func _verify_codec_flow_retry() -> void:
 	var flow := Fixture.Flow.new()
 	if not Fixture.begin(flow, _capture):
-		_expect(false, "production flow reaches the stub descriptor")
+		_expect(false, "production flow reaches the authored descriptor")
 		flow.call("_reset_runtime_state")
 		return
 	var node_id: String = flow.get_current_node_id()

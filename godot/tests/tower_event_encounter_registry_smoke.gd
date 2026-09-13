@@ -97,7 +97,7 @@ func _verify_scope() -> void:
 	var map := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
 	_expect(state.count("\t\t\"scripted_event\",") == 1 and render.count("model.get(\n\t\t\"scripted_event_presentation\"") == 1 and map.count("\t\"scripted_event_state\",") == 1, "SE1 extension points unchanged")
 	var catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd").new()
-	_expect(catalog.get_descriptor_ids() == ["sanjeok"], "only the approved sanjeok descriptor may be registered")
+	_expect(catalog.get_descriptor_ids() == ["monkey_forest", "sanjeok"], "only approved authored descriptors may be registered")
 	_expect(not catalog.get_descriptor_ids().has("taiji_elder"), "the injected Taiji fixture remains test-only")
 
 

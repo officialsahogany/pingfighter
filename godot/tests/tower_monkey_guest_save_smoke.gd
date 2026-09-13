@@ -5,7 +5,6 @@ const RunState := preload("res://scripts/tower_ascent/tower_ascent_run_state.gd"
 const EventNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
 const Catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd")
 const Encounters := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
-const Fixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
 const SaveFixture := preload("res://tests/support/tower_ascent_run_save_fixture.gd")
 const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
@@ -22,7 +21,7 @@ class DetachedGuestReceipt:
 
 func _initialize() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
-	_expect(Catalog.new().get_descriptor("monkey_forest").is_empty(), "MF-A narrator remains test-only")
+	_expect(not Catalog.new().get_descriptor("monkey_forest").is_empty(), "MF-A narrator is registered")
 	_expect(Encounters.validate_registry().accepted, "real encounter catalog validates")
 	for encounter_id in ["monkey_forest", "sanjeok"]:
 		_verify_victory(encounter_id, false)
@@ -30,7 +29,7 @@ func _initialize() -> void:
 	_verify_save()
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_monkey_guest_save: checks=%d stub_descriptor=1 real_encounter=1 victory_once=1 retry=1 legacy_empty=1" % _checks)
+		print("tower_monkey_guest_save: checks=%d production_descriptor=1 real_encounter=1 victory_once=1 retry=1 legacy_empty=1" % _checks)
 		print("tower_monkey_guest_save_smoke: ok")
 		quit(0)
 	else:
@@ -39,16 +38,8 @@ func _initialize() -> void:
 
 
 func _verify_victory(encounter_id: String, retry: bool) -> void:
-	var descriptor: Dictionary = Fixture.descriptor()
-	descriptor.phases = []
-	var option: Dictionary = descriptor.final_options[0].duplicate(true)
-	option.cost = {}
-	option.conditions = {}
-	option.effect = {"combat": {"encounter_id": encounter_id,
-		"victory_reply_key": descriptor.intro_line_keys[0], "defeat_reply_key": descriptor.intro_line_keys[1]}}
-	descriptor.final_options = [option]
-	var catalog := Catalog.new({"taiji_elder": descriptor})
-	_expect(catalog.validate_registry().accepted, "stub descriptor validates")
+	var catalog := Catalog.new()
+	_expect(catalog.validate_registry().accepted, "authored descriptors validate")
 	var event := EventNode.new(catalog)
 	event.set_encounter_resolver(Encounters.resolve)
 	var state := RunState.new()
@@ -56,8 +47,9 @@ func _verify_victory(encounter_id: String, retry: bool) -> void:
 		state = DetachedGuestReceipt.new()
 	state.begin("mf-c-victory")
 	var receipts := {}
-	event.begin_visit("taiji_elder", "mf-c-node", 17)
-	_expect(event.execute_action("scripted_event:taiji_elder:accept", "choice", "mf-c-node", state, receipts).accepted, "production combat choice")
+	event.begin_visit(encounter_id, "mf-c-node", 17)
+	var action := "scripted_event:%s:%s" % [encounter_id, "pet" if encounter_id == "monkey_forest" else "fight"]
+	_expect(event.execute_action(action, "choice", "mf-c-node", state, receipts).accepted, "production combat choice")
 	var encounter := event.request_combat("mf-c-node")
 	_expect(encounter.get("encounter_id") == encounter_id, "production combat entry uses real identity")
 	_expect(encounter.get("stage") == (2 if encounter_id == "monkey_forest" else 1), "real encounter stage retained")

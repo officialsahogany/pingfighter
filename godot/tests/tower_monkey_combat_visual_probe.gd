@@ -1,7 +1,7 @@
 extends "res://tools/tower_ascent_boss_entry_visual_qa.gd"
 
 # Reuse the shipped Tower Vulkan entry harness's boot, transition and teardown
-# conventions. MF-A remains absent: only its descriptor is supplied by tests.
+# conventions. MF-A's authored descriptor and pool are used without overrides.
 const MonkeyFixture := preload("res://tests/support/tower_monkey_combat_test_fixture.gd")
 const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
 const ThemeAssets := preload("res://scripts/stages/stage2/stage2_pillar_assets.gd")
@@ -108,7 +108,7 @@ func _run() -> void:
 	var registry: Object = _main.get("gameplay_modules")
 	var flow: Object = _get_module(_main, "tower_ascent_flow_owner")
 	if not MonkeyFixture.begin(flow, _capture_monkey_request):
-		_fail("monkey QA descriptor stub failed production arrival")
+		_fail("monkey QA authored descriptor failed production arrival")
 		return
 	if not bool(flow.execute_node_action(MonkeyFixture.ACTION, "monkey-visual-choice").get("accepted", false)):
 		_fail("monkey QA choice rejected")
@@ -217,7 +217,7 @@ func _run() -> void:
 	if ordinary_after == null or not _compare_theme_pixels(_ordinary_pixels_before, ordinary_after, "before_to_after"): return
 	if not _compare_theme_pixels(_ordinary_reference, ordinary_after, "base_to_after"): return
 	print("tower_monkey_theme_pixel_seal: base=%s unchanged_renderers=2 size=2020x1246 scope=theme_background_and_six_leaf_cells changed_pixels=0 flow_reverse=1 animated_hud_and_actors_excluded=1" % BASE_REVISION)
-	print("tower_monkey_visual_seal: production_boot=1 production_transition=1 descriptor_override=1 size=2020x1246 jungle=1 banana_count=1 roar=1 cards=2 art_fallback=base")
+	print("tower_monkey_visual_seal: production_boot=1 production_transition=1 descriptor_override=0 size=2020x1246 jungle=1 banana_count=1 roar=1 cards=2 art_fallback=base")
 	print("tower_monkey_combat_visual_probe: ok")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	var recorder: Object = _get_module(_main, "victory_highlight_recorder")

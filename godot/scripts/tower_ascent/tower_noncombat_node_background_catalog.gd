@@ -20,6 +20,12 @@ const LEGACY_TRAINING_BACKGROUND_PATH := (
 # sheets must move to the repository's prewarmed VRAM-compressed policy.
 const LOSSLESS_BACKGROUND_PIXEL_LIMIT := 1_600_000
 const NODE_BACKGROUND_SPECS := {
+	"monkey_forest": {
+		"source": SOURCE_BITMAP,
+		"path": "res://assets/sprites/tower/noncombat/monkey_forest_background_imagegen_v1.png",
+		"fallback_source": SOURCE_PROCEDURAL,
+		"fallback_path": "procedural://tower/noncombat/monkey_forest",
+	},
 	"sanjeok": {
 		"source": SOURCE_BITMAP,
 		"path": "res://assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",

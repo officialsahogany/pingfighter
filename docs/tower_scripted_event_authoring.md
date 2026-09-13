@@ -32,6 +32,28 @@
 
 ## 1. descriptor 스키마
 
+### MF-A: 조건부 원숭이 이벤트와 아이템 지급
+
+`monkey_forest`는 기본 서술자이며 `pet`은 MF-B의 실제 원숭이 전투로
+이어진다. 승리 후 다음 전투용 `monkeyring/pending` 영수증은 MF-C가 맡는다.
+`dance`의 `effect.items = {"fill_active_slots": "banana"}`는 경제 트랜잭션이
+성공한 뒤 상점과 같은 `active_item_runtime`으로 빈 슬롯을 채운다.
+`fill_active_slots` 단일 키와 액티브 카탈로그의 정확한 문자열 이름만 허용한다.
+채운 개수는 `record.items_granted`에 저장하며 슬롯이 가득이면 0개로 완료한다.
+실패한 결제·중복 요청·복원 후 재실행은 아이템을 추가하지 않는다.
+
+풀의 `availability: "no_guardian"`는 컬렉션 수호령 0마리이면서 기존 동료
+런타임이 없거나 `STATE_NONE`일 때만 허용한다. 영혼소환술 보유는 무관하다.
+`resolve_node`가 한 번 해석한 노드는 이후 조건 변경과 저장 복원에도 고정된다.
+풀 v4는 조건 때문에 제외된 항목과 당시 등록부 크기를 소진 영수증에 보존한다.
+v1~v3 저장도 복원하며, 새 등록부로 재저장한 뒤 다시 복원할 수 있다.
+
+초상 포즈는 종류별로 검증한다. `sanjeok`는 `neutral`, `closed_sleeve`,
+`sleeve_raised`, `shadow`; `monkey`는 `shadow`, `neutral`, `angry`,
+`laughing`, `absent`, `bananas`를 허용한다. `absent`는 텍스처를 조회하지
+않으며 미착지 원숭이 아트도 초상을 생략한다. 준비는 부트의 유한 커서가 맡고
+그리기에서는 캐시만 읽는다. 산적 v3 자산과 씬 초상 사각형은 유지한다.
+
 ### 최상위 (필수 9 / 선택 2)
 
 | 키 | 내용 |
@@ -331,12 +353,13 @@
 
 ## 5. 참고 구현
 
-생산 대사 이벤트 카탈로그는 비어 있다. 물음표 풀은 휴식과 태극 노인만 유지하며,
+생산 대사 이벤트 카탈로그는 `sanjeok`, `monkey_forest`를 등록한다. 물음표 풀은
+이 두 이벤트와 휴식·태극 노인을 포함하며, 원숭이는 수호령 없음 조건을 따른다.
 태극 노인의 기존 전용 런타임과 대사에는 변경이 없다.
 
 - 테스트 기술자: `tests/support/tower_scripted_event_test_fixture.gd`
 - 공용 계약: 기술자 주입으로 문답 분기·이력·재화 효과·전투 복귀·그림자 초상을 검증한다.
-- 저장 호환: 풀 v3는 v1/v2를 읽으며, 미등록 이벤트의 소비·해결 기록과 이벤트 방문·이력을 폐기한다.
+- 저장 호환: 풀 v4는 v1~v3를 읽으며, 미등록 이벤트의 소비·해결 기록과 이벤트 방문·이력을 폐기한다. 조건부 소진과 구버전 등록부 크기는 해결 영수증에 보존한다.
 - 승리 마진 무혼 보상: `max(0, player_score - boss_score)` 단일식.
 
 ---
@@ -348,8 +371,8 @@
 - `./tools/run_tower_scripted_event_visual_qa.ps1` 로 760x750 실제 렌더 확인
 - `./tools/run_headless_load_check.ps1`
 
-배경 비트맵이 없으면 **절차 폴백만 등록하라.** 경로만 예약하고 파일이 없으면
-매 프레임 파일 조회가 걸린다(GRT-004).
+배경 비트맵이 없으면 절차 폴백을 등록한다. 선택적 비트맵 경로는 배경 카탈로그의
+사전 로딩에서 한 번 확인하고 폴백 결과까지 캐시한다. 매 프레임 파일 조회는 금지한다(GRT-004).
 
 검증 진입점은 `tower_scripted_event_dialogue_line_smoke.gd`,
 `tower_scripted_event_currency_fx_smoke.gd`, 기존 `tower_ascent_scripted_event_smoke.gd`와
