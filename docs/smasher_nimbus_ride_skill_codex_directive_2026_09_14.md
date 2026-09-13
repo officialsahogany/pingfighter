@@ -260,3 +260,66 @@ Claude 후속 레인(이 배치가 착지한 뒤 별도 handoff): 도움닫기 0
 - 온라인 스냅샷에 y 를 실은 방식
 - 실창 캡처 6장 경로, 오브 후보 PNG 경로
 - 착지 보류/블록 항목은 명시적으로 분리
+
+---
+
+# NR-1 rev1 — 후보 `2d6c429f7` 검수 회신 (2026-09-14)
+
+후보 `2d6c429f7`(브랜치 `codex/smasher-nimbus-ride-20260914`) 위에 이어서 작업하고 새 SHA 를
+보고하라. 격리 트리·격리 브랜치·본 트리 편집 금지·착지는 관제탑. 씰 15·반증 7·캡처 6·툴팁 잠금·
+관제탑 가정 4건 유지·환문잔영 기본값 불변은 **통과**. 반송 1건 + 사용자 결정 반영 3건.
+
+## R1. 반송: 봉인 초식 이름을 기존 카탈로그 명칭으로 (6 로케일)
+
+근두운 설명 마지막 줄("장착 중에는 한령탄·건곤환문을 쓸 수 없습니다")의 두 초식 이름이 같은 파일의
+기존 `plasma`/`warp_gate` 항목과 어긋난다. **로케일별로 그 파일의 기존 `korean` 값을 그대로 복사**하라.
+
+| 로케일 | 써야 하는 이름 (기존 항목) | 후보의 오기 |
+| --- | --- | --- |
+| EN (`smasher_skill_config._localize_skill_data`) | Cold Spirit Orb / Heaven-Earth Exchange Gate | Dimension Gate |
+| ZH | 寒灵弹 / 乾坤换门 | 乾坤环门 |
+| JA | 寒霊弾 / 乾坤換門 | 乾坤環門 |
+| ES | Orbe de espíritu gélido / Puerta de Intercambio Cielo-Tierra | Plasma / Puerta Dimensional |
+| PT | Orbe do espírito gélido / Portal de Troca Céu-Terra | Plasma / Portal Dimensional |
+| RU | Сфера холодного духа / Врата обмена Неба и Земли | Плазма / Врата измерений |
+
+`unlock_nimbus_ride` 비급 detail 의 로케일 문구도 같은 이름을 쓴다. 씰: 각 로케일의 nimbus 설명
+문자열이 같은 로케일의 `plasma`·`warp_gate` `korean` 값을 **부분 문자열로 포함**한다(7 로케일 루프,
+한국어 포함). 반증: EN 을 "Dimension Gate" 로 되돌리면 RED.
+
+## R2. 사용자 결정 (2026-09-14 확정)
+
+1. **잔상 재생성**: 반사로 소멸한 뒤 **1초** 지나면 같은 비행에서 다시 생긴다. `_trail_consumed` 를
+   `_trail_regen_at_msec = current_msec + 1000` 로 바꾸고, `finalize_position` 에서 시각이 지나면
+   `afterimage.reset()` 후 `update_trail` 재개. 씰(NR-10 확장): 반사 직후 600ms 동안 60px 이동해도
+   샘플 0 → 1000ms 뒤 60px 이동하면 샘플 ≥ 1. 반증: 재생성 시각을 무한대로 → RED.
+2. **서브 대기 중 이륙 불가**: 현행 유지(변경 없음).
+3. **비행 중 풍운천선무 허용**: 컨트롤러 천선무 `update_input` 게이트에서 `not nimbus_airborne` 를
+   **제거**한다. 이륙 중(LAUNCH)은 컨트롤 락이라 자연히 막히고, 천선무 발동 중 이륙(`_can_launch` 의
+   wheel 거부)은 유지. 이동 config 는 근두운(1.10·0.77) 뒤에 천선무(0.85·0.18)가 곱해지는 현행 순서
+   그대로. 씰: FLY offset 200 에서 A→W→D 입력 → 천선무 `is_active()` true, 공 접촉 시
+   `smasher_wheel_hit` true 이고 반격 공 y 가 패들 y(≈500) 근처에서 출발. 커맨드의 W 탭이 상승
+   4px/frame 을 일으키는 것은 허용(씰에서 offset 이 200 이상임을 함께 단언). 반증: 게이트 복원 → RED.
+4. **공중 외부 락(스턴·아이템 락·허공환영 락) = 빠른 낙하**: 즉시 바닥 스냅 대신 `LAND` 로 진입하되
+   `LAND_FAST_SPEED := 24.0`(px/frame, 350px ≈ 15프레임)으로 떨어진다. 락 중에는 좌우 입력이 원래
+   없으므로 조작 여부는 무관. 바닥 도달 시 기존과 같이 IDLE + 쿨 6초 + 재이륙 0.3초. 라운드 경계·
+   미장착·`ball_active` false 는 **현행 즉시 `force_land` 유지**(스냅). 컨트롤러 락 경로에서
+   `nimbus_external_control_locked` 를 받으면 `force_land` 가 아니라 `_begin_land(true)` 를 부르고
+   LAND 진행은 락 경로에서도 매 프레임 돌아야 한다. 씰: FLY 350 에서 공유 스턴 → 다음 프레임
+   state == LAND, y 가 단조 증가, 16프레임 이내 700, 쿨 등록. 라운드 리셋 레그(NR-11)는 스냅 유지.
+   반증: 락 경로를 `force_land` 로 되돌리면 "다음 프레임 y == 700" 이라 RED.
+
+## R3. 착지 메모 (Codex 작업 아님, 관제탑이 처리)
+
+- 미추적 테스트 3종은 NR-1 착지에서 제외한다. 후보에서 지울 필요는 없다.
+- `loading_i_budget_tripwire` 351/59 는 HEAD 기준선 RED(356/60). 착지 뒤 357/61 로 관제탑이 재정렬.
+- 오브 후보 v1 승인. 512×512 정규화(풍운천선무 오브와 같은 규격·마스크)를 이번 rev1 에 포함해
+  `assets/sprites/skills/smasher_nimbus_ride_skill_orb.png` 로 넣고, 미승인-아트 로드 생략 분기
+  3곳(`battle_resources`·`runtime_perk_icon_renderer`·`smasher_skill_orb_symbol_renderer`)을 걷어내라.
+  `.import` 는 에디터 포커스 재임포트로 물질화하고 헤드리스 `--import` 금지.
+
+## R4. 게이트·보고
+
+rev1 접촉 파일 warning scan, `smasher_nimbus_ride_smoke`(확장 씰 포함)·`smasher_wheel_port_smoke`·
+`smasher_wheel_rebound_smoke`·`warp_gate_afterimage_smoke`, headless load, `git diff --cached --check`,
+실창 캡처 2장 추가(공중 천선무 발동 / 공중 스턴 낙하 중). 반증 RED 로그 4건 인용. 새 SHA 보고.
