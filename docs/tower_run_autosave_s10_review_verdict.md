@@ -1,0 +1,122 @@
+# S10 후보 검수 판정 — 조건부 수용. 종료 시 정상 대기열 1건 보존 뒤 착지 (관제탑)
+
+작성: 관제탑 2026-09-13. 대상 브랜치 `codex/autosave-s10-checkpoint-degrade-20260913`, tip **`c40e5b578`**. 기준 `1311a018e`.
+
+선행: [S10 지시문](tower_run_autosave_s10_checkpoint_graceful_degrade_codex_directive.md), [후보 보고서](tower_run_autosave_s10_checkpoint_degrade_codex_report.md).
+
+## 판정 요약
+
+**세 요구(건너뛰기·종결·계측)를 이행했고 관제탑이 코드로 확인했다.** 후보가 지시문의 가설 하나를 정확히 반증했고, 스테이지 2 의 진짜 원인을 짚었다.
+
+**착지는 한 가지를 고친 뒤다.** 종료 시 **정상 대기 요청까지 버리는** 동작이 들어갔다. 그것은 S2 의 "정상 종료는 손실 0" 계약을 깨며, **관제탑 지시문의 문구가 원인**이다. §3 참조.
+
+---
+
+## 1. 요구 1 — 건너뛰기 (수용)
+
+`tower_combat_checkpoint_gate.gd`:
+
+- `accepted_score` 가 **capture 전에** `Owners.schema` + `Owners.resolve` 로 manifest 만 조회한다. 소유자를 만들지도 데이터를 잡지도 않는다. 하나라도 없으면 `_skip_checkpoint()` → `return true`.
+- `_skip_checkpoint` 는 **한 번만** `TOWER_COMBAT_CHECKPOINT_SKIPPED reason=… stage=… variant=…` 를 찍고 상태를 idle 로 내린다.
+- `filter_result` 가 `_checkpoint_skipped` 면 `_release_skipped_result` 로 **즉시** 통과. 대기 0, 실패창 0.
+- encounter 미해결·**stage 불일치**·base 부재·`invalid_handoff`·receipt `rejected` 전부 스킵 경로로 합류.
+
+**결함 A 가 플레이 가능해진다.** 스테이지 2 에서 체크포인트 없이 득점이 흐른다.
+
+## 2. 요구 2 — 결정적 거부 종결 (수용)
+
+`tower_ascent_run_save_coordinator.gd`:
+
+- `_is_validation_rejection`: 이유가 `validate_` 로 시작하면 receipt `rejected`(terminal). **재큐 없음.** IO 실패·협조 취소는 여전히 retry.
+- `_retry_after_msec` 제거. `poll()` 이 closing 중엔 재큐·2차 작업을 하지 않는다.
+- `advance_shutdown` 은 `_thread == null` 이면 즉시 true.
+
+**결함 B 의 4초 예산 소진이 사라진다.** 계측에서 저장 drain **0.072 / 0.085 ms**.
+
+## 3. ★반려 1건 — 종료 시 정상 대기열을 버린다
+
+```gdscript
+# begin_shutdown
+_start_pending()
+if not _pending.is_empty():
+    _update_receipt(int(_pending.id), "cancelled", "shutdown_not_writing")
+    _pending = {}
+```
+
+워커 슬롯이 **이미 쓰는 중**이면 `_start_pending()` 이 no-op 이고, 그 뒤의 `_pending` 은 **무조건 취소**된다. 보고서 §3 도 그렇게 적었다.
+
+> 이미 실행 중인 worker 뒤의 대기열도 종료 중 두 번째 작업으로 실행하지 않는다.
+
+### 3.1 왜 문제인가
+
+워커가 gen N(전투 체크포인트, 113~755ms)을 쓰는 중에 플레이어가 종료를 누르고, 그 사이 **정상 경계 N+1**(예: 승리 직후 지도 도착)이 대기열에 들어와 있으면 **N+1 이 버려진다.** 다음 재개는 N, 즉 **이미 이긴 전투 안으로** 돌아간다.
+
+S2 가 세운 계약이 "정상 종료는 손실 0, 강제 종료만 마지막 커밋까지"였다. 이 변경은 정상 종료를 강제 종료와 같게 만든다. 창은 좁지만(워커 점유 중 + 대기열 존재 + 그 순간 종료) 계약 위반이다.
+
+### 3.2 ★관제탑 자체 정정 — 내 문구가 만들었다
+
+지시문 §4 에 관제탑이 이렇게 썼다.
+
+> 드레인이 기다리는 것은 **실제로 디스크에 쓰는 중인 워커 하나**뿐이다.
+
+재시도 폭주를 끊으려 한 문장인데, **정상 대기 요청까지 함께 잘랐다.** 후보는 문구를 그대로 이행했다. 반려 사유는 후보의 판단이 아니라 관제탑의 과단순화다.
+
+### 3.3 요구
+
+종료 drain 의 규칙을 이렇게 바꿔라.
+
+1. 진행 중인 워커를 예산 안에서 기다린다(현행).
+2. 워커가 끝나면 **대기열에 정상 요청이 있으면 한 번 더 시작**한다. 예산 안에서.
+3. **정상**의 정의: 아직 시도되지 않았거나 IO 로만 실패한 요청. **`rejected`(검증 거부)·불완전 capture 는 정상이 아니며 버린다.**
+4. 실패한 요청을 재큐하지 않는다(현행).
+
+**씰 한 쌍을 추가하라.**
+
+| 씰 | 양성 | 역레그 |
+|---|---|---|
+| 정상 대기열 보존 | 워커 점유 중 정상 경계 요청이 대기 → 종료 → **디스크에 N+1 이 남는다** | 취소로 되돌리면 N 만 남아 RED |
+| 종결 대기열 폐기 | 워커 점유 중 `rejected` 요청이 대기 → 종료 → 즉시 끝나고 N 만 남는다 | 종결도 쓰려 하면 예산 소모가 검출돼 RED |
+
+## 4. 요구 3 — 종료 계측 (수용, 한계 명시)
+
+`ApplicationQuitCoordinator` 에 단계별 monotonic µs + epoch wall 을 찍는 `APPLICATION_QUIT_TIMING` 을 넣었다. **동작 변경 없음.** `run_tower_checkpoint_shutdown_qa.ps1` 이 엔진 exe 를 직접 띄워 `Process.ExitTime` 을 읽는다.
+
+| 구간 | OFF | ON |
+|---|---:|---:|
+| 씬 teardown | 98 ms | 152 ms |
+| audio quiet | 305 ms | 307 ms |
+| **save drain** | **0.072 ms** | **0.085 ms** |
+| `tree.quit` → 프로세스 종료 | 622 ms | 715 ms |
+| **합계** | **1,059 ms** | **1,207 ms** |
+
+**후보가 정직하게 적었다.** 이 표본은 짧은 재현 세션이며 원본 15초를 소급 측정한 것이 아니다. 나머지 약 11초는 **귀속 미검증**. `CONTENTION=UNVERIFIED`. 관제탑도 그렇게 받는다.
+
+**긴 실플레이 뒤 teardown 은 별개 소유자 후속이다.** 원본 `10.50.46` 로그의 `remove_child` 오류 계열과 `ObjectDB instances leaked` 가 그 단서다.
+
+## 5. ★요구 4 — 후보가 관제탑 가설을 반증했다
+
+지시문은 `loading:smasher:7:dalji` 를 **산적 레인**으로 짚었다. **틀렸다.**
+
+- 현재 catalog 의 `ENCOUNTERS.sanjeok` 는 **stage 1, variant podo, boss_ember 3** 이다. stage 7 이 아니다.
+- 실제 거부 조건은 `Checkpoint.validate` 의 **`encounter.stage != owners.stage`** 다. 후보가 유효 checkpoint 의 encounter stage 만 바꿔 정확히 재현했다.
+- 원본에서 거부된 스냅샷은 디스크에 없어 **당시 어떤 값이 어긋났는지는 복원 불가**다. 후보가 그렇게 적었다.
+
+산적 이벤트 COMBAT 은 S4 소유로 남기고 `event_combat_checkpoint_out_of_scope` 스킵 1회로 통과시킨다. 옳다.
+
+## 6. 스테이지 2 원인 — 정확히 짚었다
+
+`stage2_pillar_background.gd` 가 **내부에서** `boss_rage_state` 를 직접 만들고, catalog 의 `stage2_boss_rage_state` 는 **별도 lazy 등록**이라 일반 스테이지 2 생성으로는 그 cached key 가 생기지 않는다. **manifest 가 존재하지 않는 key 를 요구했던 것**이다.
+
+후보가 더미 인스턴스를 만들지 않은 판단이 옳다. 실제 rage 와 다른 객체를 저장하면 복원이 거짓이 된다. **소유자 통보 대상: Stage 2 background/rage 초기화와 registry 연결.**
+
+## 7. 착지 절차 (§3 해소 후)
+
+접촉 14경로. 기준 `1311a018e` 가 본 트리 브랜치 위에 있다(관제탑 확인).
+
+재제출 tip 을 받으면 blob 대조·3-way 시험·8축으로 검수한다. 공유 경로(CI·pre-push·문서 2)는 S8·S9 와 겹칠 수 있으니 착지 시점에 다시 잰다.
+
+## 8. 재제출 요구 정리
+
+**§3 하나다.** 나머지는 관제탑이 코드로 확인했으니 다시 하지 않아도 된다.
+
+§3 수정 뒤 접촉 씰과 종료 계측만 재실행하고, 무관한 레그의 이전 PASS 는 인용해도 된다.
