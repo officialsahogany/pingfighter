@@ -438,12 +438,13 @@ func suspend_runtime_perk_activation_fx(registry: Object) -> void:
 	var perk_state: Object = _get_cached_instance(registry, "runtime_perk_state")
 	_suspend_perk_hud_activation_fx(perk_state)
 	# 층 전환 불씨 비행(E1)의 무대는 탑 MAP_TRANSITION 자체인데, 그 국면이 프론트모스트 오버레이로 잡혀
-	# 이 suspend 가 매 프레임 온다. B 모델이 살아 있는 동안 닫으면 같은 프레임의 sync 가 시작한 비행이
-	# 그리기 전에 사라진다(실플레이 미표시 사고 2026-09-14). 모델이 꺼진 뒤에만 닫는다.
+	# 이 suspend 가 매 프레임 온다. 무대 안에서 닫으면 같은 프레임의 sync 가 시작한 비행(실플레이 미표시 사고
+	# 2026-09-14)이나 스킵 뒤 모델이 꺼진 채 호스트가 마쳐야 하는 마지막 헤일로(리뷰 P2)가 그리기 전에 사라진다.
+	# 무대 안 수명은 호스트의 sync/자기 종료가 맡고, 무대(충전 또는 그 국면)를 떠난 뒤에만 여기서 닫는다.
 	if (
 		is_instance_valid(_floor_ember_charge_fx_host)
 		and _floor_ember_charge_fx_host.playing
-		and not _is_floor_ember_charge_active(registry)
+		and not _is_floor_ember_charge_stage_active(registry)
 	):
 		_floor_ember_charge_fx_host.tear_down()
 
@@ -462,12 +463,16 @@ func get_floor_ember_charge_fx_host() -> Node2D:
 	return _floor_ember_charge_fx_host if is_instance_valid(_floor_ember_charge_fx_host) else null
 
 
-func _is_floor_ember_charge_active(registry: Object) -> bool:
+# 살아 있는 B 충전 모델, 또는 그 무대인 탑 MAP_TRANSITION 국면(스킵 뒤 모델은 꺼져도 국면은 이어진다).
+func _is_floor_ember_charge_stage_active(registry: Object) -> bool:
 	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	if flow_owner == null or not flow_owner.has_method("get_floor_ember_charge_visual_model"):
+		return false
+	if bool(flow_owner.get_floor_ember_charge_visual_model().get("active", false)):
+		return true
 	return (
-		flow_owner != null
-		and flow_owner.has_method("get_floor_ember_charge_visual_model")
-		and bool(flow_owner.get_floor_ember_charge_visual_model().get("active", false))
+		flow_owner.has_method("is_active") and bool(flow_owner.is_active())
+		and flow_owner.has_method("get_phase_name") and str(flow_owner.get_phase_name()) == "MAP_TRANSITION"
 	)
 
 

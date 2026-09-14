@@ -124,9 +124,17 @@ func verify_model_fixture() -> void:
 	host.sync(model, VIEW, false)
 	expect(model.skipped and host.flight_count() == 0 and host.halo_count() == 1 and not host.badge.visible, "skip removes every flight and keeps one final halo")
 	expect(host.halos[2].visible and not host.halos[0].visible, "final halo sits on the last slot only")
-	model.elapsed_sec = times[0] + 0.05 + 0.30
+	# 제품의 B 시계는 스킵에서 세그먼트 끝으로 점프한다(리뷰 P2). 한 프레임의 점프가 마지막 헤일로를 끝내면 안 된다.
+	model.elapsed_sec = duration + 0.01
 	host.sync(model, VIEW, false)
+	expect(host.playing and host.halo_count() == 1 and host.halos[2].visible, "B clock jump after skip does not expire the final halo in one frame")
+	var skip_syncs := 1
+	while host.playing and skip_syncs < 40:
+		model.elapsed_sec += 1.0 / 72.0
+		host.sync(model, VIEW, false)
+		skip_syncs += 1
 	expect(not host.playing and host.active_layer_count() == 0, "skip halo ends and the host closes")
+	expect(skip_syncs >= int(HostScript.HALO_POP * 60.0) and skip_syncs <= int(HostScript.HALO_POP * 72.0) + 2, "skip halo lifetime is presentation-bounded (%d syncs)" % skip_syncs)
 	print("FB25_E1_PHASE skip")
 	# 경계: clear() 뒤 sync → 자식 활성 0. 도중 clear 도 동일.
 	charge = make_model(3, true)
@@ -336,6 +344,22 @@ func verify_production_draw_pass() -> void:
 	fixture.flow.handle_input(event)
 	await render(canvas)
 	expect(model.skipped and host.flight_count() == 0 and host.halo_count() == 1, "skip through production input leaves one halo")
+	# 제품 프레임 순서(드로어 draw → frame_controller 의 per-frame suspend): 스킵은 모델을 즉시 끄지만 마지막
+	# 헤일로(HALO_POP)는 호스트가 마쳐야 한다. 국면이 아직 MAP_TRANSITION 이면 suspend 가 닫지 않는다(리뷰 P2).
+	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
+	expect(not model.active and host.playing and host.halo_count() == 1, "same-frame suspend after skip keeps the final halo (model inactive, stage still MAP_TRANSITION)")
+	# 스킵 뒤 매 프레임 제품 순서(전환 갱신 → 드로어 sync → suspend): B 시계는 이미 세그먼트 끝이고 지도
+	# 페이드아웃(0.28s)이 흐른다. 호스트는 자기 시계로 HALO_POP 를 채운 뒤 페이드아웃 안에서 스스로 닫힌다.
+	var skip_frames := 0
+	while host.playing and skip_frames < 40:
+		fixture.advance_until(float(fade.get("_transition_elapsed_sec")) + 1.0 / 72.0)
+		await render(canvas)
+		canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
+		skip_frames += 1
+		if skip_frames == 4:
+			expect(host.playing and host.halo_count() == 1 and host.halos[2].visible, "final halo still visible 4 frames after the skip (B clock already past the segment end)")
+	expect(not host.playing and host.active_layer_count() == 0, "skip halo ends and the host closes itself before the map fade-out ends (%d frames)" % skip_frames)
+	expect(skip_frames >= int(HostScript.HALO_POP * 60.0) and str(fixture.flow.get_phase_name()) == "MAP_TRANSITION", "skip halo outlives HALO_POP frames and closes while still in MAP_TRANSITION")
 	fixture.advance_until(fade.get_map_transition_duration_sec())
 	await render(canvas)
 	fixture.flow.update_selective(0.0)
@@ -351,9 +375,12 @@ func verify_production_draw_pass() -> void:
 	expect(host.playing, "live before suspend")
 	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
 	expect(host.playing and host.visible and host.flight_count() >= 1, "per-frame frontmost-overlay suspend keeps the live charge (production MAP_TRANSITION)")
-	fixture.flow.get("_floor_ember_charge").clear()
+	# 무대 이탈: 전환 완료로 국면이 MAP_TRANSITION 을 떠난 뒤의 suspend 는 아직 재생 중인 호스트를 닫는다.
+	fixture.advance_until(fade.get_map_transition_duration_sec())
+	expect(str(fixture.flow.get_phase_name()) != "MAP_TRANSITION", "transition completion leaves MAP_TRANSITION before the stage-exit suspend")
+	expect(host.playing, "host still playing when the stage-exit suspend arrives (no draw pass in between)")
 	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
-	expect(not host.playing and host.active_layer_count() == 0, "suspend with an inactive model tears the host down")
+	expect(not host.playing and host.active_layer_count() == 0, "suspend after the stage exit tears the host down")
 	fixture.close()
 	canvas.free()
 	await process_frame

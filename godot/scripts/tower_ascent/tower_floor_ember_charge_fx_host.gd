@@ -17,6 +17,8 @@ const CAPACITY := Tuning.EMBER_FLOOR_GRANT_MAX
 const LEAD := Tuning.EMBER_CHARGE_LEAD
 const FLIGHT := Tuning.EMBER_CHARGE_FLIGHT
 const HALO_POP := 0.25
+# 스킵 뒤 B 시계는 세그먼트 끝으로 점프한다(전환 페이드아웃 진입). 마지막 헤일로의 자기 시계는 한 표시 프레임 안의 점프를 이 값으로 묶는다.
+const SKIP_FRAME_CAP := 1.0 / 60.0
 const LIFT_SCALE := 1.3
 const LIFT_RISE := 8.0
 const FLAME_FRAME_SEC := 0.09
@@ -49,6 +51,7 @@ var _flame_height := 12.0
 var _last_elapsed := 0.0
 var _tail_accumulator := 0.0
 var _skip_seen := false
+var _skip_age := 0.0
 var _warm_frame := -1
 var _warm_ready := false
 
@@ -203,6 +206,7 @@ func _begin(next_count: int, start_elapsed: float, lod: bool) -> void:
 	_last_elapsed = start_elapsed
 	_tail_accumulator = 0.0
 	_skip_seen = false
+	_skip_age = 0.0
 	swirl_active = false
 	_rng.seed = 250913 + count
 	for index in range(count):
@@ -245,8 +249,14 @@ func _sample(model: Dictionary, active: bool) -> void:
 	if skipped and not _skip_seen:
 		# Skip: every flight vanishes now and only the final slot receives one pop.
 		_skip_seen = true
+		_skip_age = 0.0
 		for index in range(count):
 			_halo_starts[index] = elapsed if index == count - 1 else -2.0
+	elif skipped:
+		# The B clock jumps to the segment end on skip (map fade-out begins). The final
+		# halo keeps its own presentation-bounded age so the jump cannot expire it in
+		# one frame; the model stays read-only.
+		_skip_age += minf(delta, SKIP_FRAME_CAP)
 	var quad := _flame_height / Pieces.FLAME_BODY_HEIGHT_RATIO / float(Pieces.FLAME_CELL)
 	var lift: float = Tween.interpolate_value(0.0, 1.0, clampf(elapsed / LEAD, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_OUT)
 	var lifted := origin + Vector2(0.0, -LIFT_RISE * _scale * lift)
@@ -308,7 +318,7 @@ func _sample(model: Dictionary, active: bool) -> void:
 			for _spark in range(emit):
 				tails.emit_particle(Transform2D(0.0, at + Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-2.0, 4.0)) * _scale),
 					Vector2(_rng.randf_range(-6.0, 6.0), _rng.randf_range(4.0, 14.0)) * _scale, Color(SOUL_BLUE, 0.85), Color(), PARTICLE_FLAGS)
-		var halo_age := elapsed - _halo_starts[index]
+		var halo_age := _skip_age if skipped and index == count - 1 else elapsed - _halo_starts[index]
 		halo.visible = _halo_starts[index] >= 0.0 and halo_age >= 0.0 and halo_age < HALO_POP
 		if halo.visible:
 			var pop := halo_age / HALO_POP
@@ -356,6 +366,7 @@ func tear_down(free_self: bool = false) -> void:
 	count = 0
 	elapsed = 0.0
 	_skip_seen = false
+	_skip_age = 0.0
 	swirl_active = false
 	if is_instance_valid(tails) and _warm_ready:
 		# restart() re-arms emitting; clear it afterwards so idle frames stay quiet.
