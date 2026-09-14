@@ -633,6 +633,20 @@ Current implementation target: Godot **환격전**.
 - `tools/wav_container.py`: GRT-036 RIFF/PCM16 공용 컨테이너 원시 함수.
   `derive_guardian_enhance_audio.py`의 기존 3개 출력 바이트를 보존한다.
 
+### 노드 경로 선택 공 접촉 큐 (2026-09-14)
+
+- `audio/game_ui_feedback_audio.gd`: `tower_route_node_hit`(tower_route_node_hit.wav,
+  gain -1dB)·`tower_route_ember_pickup`(tower_route_ember_pickup.wav, gain -2dB) 큐 사양,
+  step 0 프리웜 경로. 부트 확정 오디오 예산 225 -> 227.
+- `audio/game_audio.gd`: `play_tower_route_node_hit` / `play_tower_route_ember_pickup`
+  파사드(UI 피드백 오너 위임, 유닛 피치).
+- 발화는 `tower_ascent/tower_ascent_flow_map_progress.gd` 두 곳: 물리 STATUS_HIT 이
+  수락된 `_begin_route_target_arrival_flash` 의 시작 프레임(노드 접촉), 그리고
+  `_collect_route_pickup_contacts` 에서 불씨 픽업이 소비된 접촉(재접촉 무음, 금화·무혼은
+  기존 `play_starpoint_collect` 유지). 둘 다 `has_method` 가드로 큐 없는 픽스처를 허용한다.
+- 씰: `tests/tower_route_ball_contact_audio_smoke.gd`(GRT-036 컨테이너, 실 GameAudio,
+  생산 ROUTE_AIM 노드 접촉 1회, 불씨 접촉 1회, 발화 지점 단일).
+
 ### 사운드작업3 수호령 소환·귀환 큐 (2026-09-12)
 
 - `audio/lingpet_combat_audio.gd`: `guardian_summon`(guardian_summon_cast.wav)·

@@ -4003,6 +4003,14 @@ func play_tower_floor_reveal() -> void:
 	game_ui_feedback_audio.play_cue("tower_floor_reveal")
 
 
+func play_tower_route_node_hit() -> void:
+	game_ui_feedback_audio.play_cue("tower_route_node_hit")
+
+
+func play_tower_route_ember_pickup() -> void:
+	game_ui_feedback_audio.play_cue("tower_route_ember_pickup")
+
+
 func play_ui_move() -> void:
 	_play_with_pitch(ui_move_sfx, randf_range(0.96, 1.05))
 

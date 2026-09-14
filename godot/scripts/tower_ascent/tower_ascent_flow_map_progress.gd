@@ -810,6 +810,9 @@ func _begin_route_target_arrival_flash(target_id: String) -> bool:
 	)
 	if not bool(begin_result.get("accepted", false)):
 		return false
+	# The accepted flash begin is the one frame where the selector ball has
+	# physically touched a node; the cue fires here, never on the flash tick.
+	_play_route_node_hit_sound()
 	_map_drag_state.reset_surface()
 	var target_node := _get_node(target_id)
 	if str(target_node.get("kind", "")) in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
@@ -891,6 +894,8 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 					awarded_amount
 				)
 				_play_route_currency_collect_sound()
+			elif pickup_kind == TowerAscentRoutePickupState.KIND_EMBER:
+				_play_route_ember_pickup_sound()
 
 
 func _resolve_route_currency_contact_award(
@@ -946,6 +951,18 @@ func _play_route_currency_collect_sound() -> void:
 	var game_audio := _get_registry_instance(_active_registry, "game_audio")
 	if game_audio != null and game_audio.has_method("play_starpoint_collect"):
 		game_audio.call("play_starpoint_collect")
+
+
+func _play_route_node_hit_sound() -> void:
+	var game_audio := _get_registry_instance(_active_registry, "game_audio")
+	if game_audio != null and game_audio.has_method("play_tower_route_node_hit"):
+		game_audio.call("play_tower_route_node_hit")
+
+
+func _play_route_ember_pickup_sound() -> void:
+	var game_audio := _get_registry_instance(_active_registry, "game_audio")
+	if game_audio != null and game_audio.has_method("play_tower_route_ember_pickup"):
+		game_audio.call("play_tower_route_ember_pickup")
 
 
 func _resolve_route_target(target_id: String) -> void:

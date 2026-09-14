@@ -16,11 +16,17 @@ const UI_PERK_SELECT_GAIN_DB := 0.0
 const CHARACTER_INFO_TOGGLE_GAIN_DB := 0.0
 
 const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out"]
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click", "tower_floor_reveal", "ember_panel_burn_out", "tower_route_node_hit", "tower_route_ember_pickup"]
 const CUE_SPECS := {
 	# 라운드 종료 전광판에서 진 쪽 불씨가 타들어 가는 순간의 단발(사용자 제공 FireballPassByWhoosh_SFXB_2.wav,
 	# 2026-09-12 교체; 44.1k/16bit 로 정리해 편입, 최초 firequit.wav 는 폐기).
 	"ember_panel_burn_out": {"player_name": "EmberPanelBurnOutSfx", "path": "res://assets/sounds/ember_panel_burn_out.wav", "gain_db": -5.0},
+	# 노드 경로 선택(ROUTE_AIM) 공이 노드에 닿아 도착 플래시가 시작되는 프레임의 단발(사용자 제공
+	# ESM MMO Game Magic Designed Holy Cast 04, 2026-09-14; 96k/24bit 원본을 44.1k/16bit fmt+data 로 정리해 편입).
+	"tower_route_node_hit": {"player_name": "TowerRouteNodeHitSfx", "path": "res://assets/sounds/tower_route_node_hit.wav", "gain_db": -1.0},
+	# 같은 장면에서 공이 불씨 픽업에 닿아 불씨 +1 이 확정되는 프레임의 단발(사용자 제공
+	# ESM Victory Achievement FX 16, 2026-09-14; 44.1k/16bit PCM 은 그대로, 메타·트레일링 청크만 제거).
+	"tower_route_ember_pickup": {"player_name": "TowerRouteEmberPickupSfx", "path": "res://assets/sounds/tower_route_ember_pickup.wav", "gain_db": -2.0},
 	"ui_overtime_notice": {"player_name": "UiOvertimeNoticeSfx", "path": "res://assets/sounds/ui_overtime_notice.wav", "gain_db": -2.0},
 	"tower_spring_palm_touch": {"player_name": "TowerSpringPalmTouchSfx", "path": "res://assets/sounds/tower_spring_palm_touch.wav", "gain_db": -6.0},
 	"tower_spring_chosik_learn": {"player_name": "TowerSpringChosikLearnSfx", "path": "res://assets/sounds/tower_spring_chosik_learn.wav", "gain_db": -4.0},

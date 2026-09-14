@@ -41,8 +41,12 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 # (boot plan + catalog consumer lane) and its Node host script are two new
 # confirmed-path scripts, measured 358 / 225 / 61. Loading owners replacing a
 # cold first-launch particle/material build, so the ceiling follows the measure.
+# 2026-09-14 audio 225 -> 227: 노드 경로 선택 공 발사 장면의 노드 접촉 큐
+#   (tower_route_node_hit) + 불씨 픽업 접촉 큐(tower_route_ember_pickup) 2종.
+#   game_ui_feedback_audio step 0 확정 경로에 실리는 게임플레이 콘텐츠 증가분이라
+#   실측 227 로 맞춘다(사용자 제공 WAV, GRT-036 인테이크 정규화).
 const MAX_CONFIRM_SCRIPTS := 358
-const MAX_CONFIRM_AUDIO := 225
+const MAX_CONFIRM_AUDIO := 227
 const MAX_TRANSITION_TEXTURES := 61
 const MAX_SYNTHETIC_FRAMES := 4
 const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"

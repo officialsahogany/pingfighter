@@ -996,8 +996,9 @@ func _test_production_audio_rng() -> void:
 		stream_count += paths.size()
 		for path in paths:
 			unique_streams[path] = true
-	print("RS1 audio setup entries=%d unique_streams=%d budget=225" % [stream_count, unique_streams.size()])
-	expect(unique_streams.size() <= 225, "leg14 existing unique sound budget 225")
+	# 2026-09-14: 225 -> 227, 노드 경로 선택 노드 접촉/불씨 픽업 큐 2종 (loading_i_budget 과 락스텝).
+	print("RS1 audio setup entries=%d unique_streams=%d budget=227" % [stream_count, unique_streams.size()])
+	expect(unique_streams.size() <= 227, "leg14 existing unique sound budget 227")
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://assets/sounds/venomattack.wav")
 	player.volume_db = -80.0
