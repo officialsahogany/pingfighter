@@ -23,6 +23,26 @@ const Locale := preload("res://scripts/core/language_settings.gd")
 const Catalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
+const PillarContext := preload("res://scripts/core/battle_draw_pillar_context.gd")
+const PillarLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const SlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
+const BootPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+const UpdatePlan := preload("res://scripts/core/battle_scene_update_prewarm_plan.gd")
+const UpdateKeys := preload("res://scripts/core/battle_scene_update_prewarm_key_sets.gd")
+const Entry := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+
+class Registry:
+	extends RefCounted
+	var modules: Dictionary = {}
+	func get_instance(key: String) -> Object:
+		return modules.get(key)
+	func get_cached_instance(key: String) -> Object:
+		return modules.get(key)
+
+class Owner:
+	extends RefCounted
+	var gameplay_modules: Object
+	var selected_character_type := "smasher"
 
 class Reader:
 	extends RefCounted
@@ -178,28 +198,10 @@ func _run() -> void:
 	_step()
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.LAUNCH, 8, "rearm_after300ms phase=%s" % state.state)
-	_fresh()
-	var plasma := Plasma.new()
-	var warp := Warp.new()
-	for frame in range(61):
-		gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
-	for frame in range(37):
-		gauge = warp.update_input({"down_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
-	_check(not plasma.is_charging() and plasma.charge_time_frames == 0.0 and not warp.is_active() and gauge == 500.0, 9, "held1s plasma_frames=%s warp=%s gauge=%s" % [plasma.charge_time_frames, warp.is_active(), gauge])
-	var lock_tooltip := Tooltip.new()
-	for sealed_id in ["plasma", "warp_gate"]:
-		var metrics: Dictionary = lock_tooltip._build_tooltip_metrics({"skill_config_snapshot": config.get_snapshot()}, config.get_skill_data(sealed_id))
-		_check(str(metrics["control_rows"][0]).contains("근두운비행 장착 중 사용 불가"), 9, "%s first_row=%s" % [sealed_id, metrics["control_rows"][0]])
-	_check(not plasma._can_start_charge(500.0, now, deps) and not warp._can_activate(now, 500.0, controls, deps) and config.is_skill_equipped("plasma"), 9, "sealed plasma=%s warp=%s slots=%s" % [plasma._can_start_charge(500.0, now, deps), warp._can_activate(now, 500.0, controls, deps), config.equipped_skills.size()])
-	config.equipped_skills.erase("nimbus_ride")
-	_check(plasma._can_start_charge(500.0, now, deps) and warp._can_activate(now, 500.0, controls, deps), 9, "unequipped plasma=%s warp=%s" % [plasma._can_start_charge(500.0, now, deps), warp._can_activate(now, 500.0, controls, deps)])
-	warp.reset()
-	for frame in range(61):
-		gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
-	_check(plasma.is_charging() and plasma.charge_time_frames >= 60.0 and gauge < 500.0, 9, "reverse held plasma_frames=%s gauge=%s" % [plasma.charge_time_frames, gauge])
-	for frame in range(37):
-		warp.update_input({"down_pressed": true}, now + frame * 17, 500.0, pos, controls, deps)
-	_check(warp.is_active(), 9, "reverse held warp_active=%s" % warp.is_active())
+	_test_airborne_seals()
+	await _test_double_tap_hold()
+	_test_live_seal_context()
+	_test_assetless_boot_plan()
 	if failures > 0:
 		print("smasher_nimbus_ride_smoke: FAIL failures=%d" % failures)
 		quit(1)
@@ -372,16 +374,146 @@ func _test_flight_speed_and_walls() -> void:
 
 
 func _test_localized_names() -> void:
+	var wording := {
+		"ko": ["비행 중", "장착"], "en": ["while airborne", "equipp"],
+		"zh": ["飞行时", "装备"], "ja": ["飛行中は", "装備"],
+		"es": ["durante el vuelo", "equiparla"], "pt-BR": ["durante o voo", "equipar"],
+		"ru": ["во время полёта", "при экипировке"],
+	}
 	for language in Locale.SUPPORTED_LANGUAGES:
 		Locale.set_test_locale_override(language)
 		var localized_config := Config.new()
 		var description := str(localized_config.get_skill_data("nimbus_ride")["description"])
 		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
+		var terms: Array = wording[language]
+		var description_ok := description.to_lower().contains(terms[0]) and not description.to_lower().contains(terms[1])
+		var detail_ok := detail.to_lower().contains(terms[0]) and not detail.to_lower().contains(terms[1])
+		_check(description_ok and detail_ok, 16, "locale=%s airborne_description=%s airborne_detail=%s" % [language, description_ok, detail_ok])
 		for sealed_id in ["plasma", "warp_gate"]:
 			var name := str(localized_config.get_skill_data(sealed_id)["korean"])
 			_check(description.contains(name) and detail.contains(name), 16,
 				"locale=%s name=%s description_contains=%s detail_contains=%s" % [language, name, description.contains(name), detail.contains(name)])
 	Locale.set_test_locale_override("")
+
+
+func _test_airborne_seals() -> void:
+	for phase in [Nimbus.Phase.IDLE, Nimbus.Phase.LAUNCH, Nimbus.Phase.FLY, Nimbus.Phase.LAND]:
+		_fresh()
+		if phase != Nimbus.Phase.IDLE:
+			_tap_pair()
+			if phase != Nimbus.Phase.LAUNCH:
+				_step({}, 47)
+				state.offset_y = 350.0
+				pos.y = 350.0
+				if phase == Nimbus.Phase.LAND:
+					state._begin_land()
+		gauge = 500.0
+		var plasma := Plasma.new()
+		var warp := Warp.new()
+		for frame in range(61):
+			gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
+		var warp_gauge := 500.0
+		for frame in range(37):
+			warp_gauge = warp.update_input({"down_pressed": true}, now + frame * 17, warp_gauge, pos, controls, deps)["special_gauge"]
+		var sealed: bool = phase != Nimbus.Phase.IDLE
+		_check(plasma.is_charging() == not sealed and warp.is_active() == not sealed and (gauge == 500.0 if sealed else gauge < 500.0) and (warp_gauge == 500.0 if sealed else warp_gauge == 400.0), 9,
+			"phase=%s equipped=true plasma=%s charge_frames=%s gauge=%s warp=%s warp_gauge=%s" % [state.state, plasma.is_charging(), plasma.charge_time_frames, gauge, warp.is_active(), warp_gauge])
+		_check(state.is_sealing_skill("plasma") == sealed and state.is_sealing_skill("warp_gate") == sealed and not state.is_sealing_skill("cleanse") and not state.is_sealing_skill("smasher_wheel"), 9, "phase=%s seals_only_plasma_warp=%s" % [phase, sealed])
+	_fresh()
+	_fly()
+	state.offset_y = 10.0
+	pos.y = 690.0
+	state._begin_land()
+	_controller_tick()
+	var plasma := Plasma.new()
+	var warp := Warp.new()
+	_check(state.state == Nimbus.Phase.IDLE and pos.y == 700.0 and plasma._can_start_charge(500.0, now, deps) and warp._can_activate(now, 500.0, controls, deps), 9, "landed next_frame phase=%s y=%s plasma_ready=%s warp_ready=%s" % [state.state, pos.y, plasma._can_start_charge(500.0, now, deps), warp._can_activate(now, 500.0, controls, deps)])
+	for frame in range(61):
+		gauge = plasma.update_input({"up_pressed": true}, now + frame * 17, gauge, pos, controls, deps)["special_gauge"]
+	for frame in range(37):
+		warp.update_input({"down_pressed": true}, now + frame * 17, 500.0, pos, controls, deps)
+	_check(plasma.is_charging() and warp.is_active(), 9, "after landing held plasma=%s warp=%s" % [plasma.is_charging(), warp.is_active()])
+	_fresh()
+	deps.erase("smasher_nimbus_ride_state")
+	_check(Plasma.new()._can_start_charge(500.0, now, deps) and Warp.new()._can_activate(now, 500.0, controls, deps), 9, "missing nimbus dependency permits ground skills")
+
+
+func _test_double_tap_hold() -> void:
+	_fresh()
+	var warp := Warp.new()
+	deps["smasher_warp_gate_state"] = warp
+	_controller_tick({"down_pressed": true})
+	_controller_tick()
+	await create_timer(0.12).timeout
+	_controller_tick({"down_pressed": true})
+	var launch_first: bool = state.state == Nimbus.Phase.LAUNCH and not warp.is_active()
+	var simultaneous := 0
+	var held_since := Time.get_ticks_msec()
+	for frame in range(37):
+		await create_timer(1.0 / 60.0).timeout
+		_controller_tick({"down_pressed": true})
+		if warp.is_active() and state.is_airborne():
+			simultaneous += 1
+	_check(launch_first and state.state == Nimbus.Phase.LAUNCH and not warp.is_active() and simultaneous == 0 and Time.get_ticks_msec() - held_since >= 600, 9,
+		"NR-09b launch_first=%s held_ms=%s phase=%s warp=%s simultaneous=%s" % [launch_first, Time.get_ticks_msec() - held_since, state.state, warp.is_active(), simultaneous])
+
+
+func _test_live_seal_context() -> void:
+	_fresh()
+	var registry := Registry.new()
+	registry.modules = {"smasher_nimbus_ride_state": state, "smasher_skill_config": config, "smasher_skill_state": skills}
+	var owner := Owner.new()
+	owner.gameplay_modules = registry
+	var canvas := Node2D.new()
+	get_root().add_child(canvas)
+	var tooltip := Tooltip.new()
+	var slot := SlotRenderer.new()
+	var cached_snapshot: Dictionary = config.get_snapshot()
+	_check(not cached_snapshot.has("nimbus_sealed_skills") and not config.has_method("is_skill_sealed_by_nimbus"), 9, "equipment snapshot has no seal cache or predicate")
+	for phase_name in ["ground", "launch", "fly", "land", "landed"]:
+		match phase_name:
+			"launch": _tap_pair()
+			"fly": _step({}, 47)
+			"land": state._begin_land()
+			"landed": _step({}, 16)
+		var scene_context: Dictionary = PillarContext.new().build_scene_context(owner, Vector2(760, 750), {}, 0.0)
+		var hover: Dictionary = tooltip._build_hover_context(canvas, registry, Vector2(760, 750), {}, scene_context)
+		var actual_context: Dictionary = scene_context["nimbus_ride"]
+		var keys: Array = actual_context.keys()
+		keys.sort()
+		_check(keys == ["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail_samples"], 20, "phase=%s actor_keys=%s" % [phase_name, keys])
+		var sealed: bool = phase_name in ["launch", "fly", "land"]
+		_check(actual_context["airborne"] == sealed and is_same(cached_snapshot, config.get_snapshot()), 9, "phase=%s live_airborne=%s cached_snapshot_same=%s" % [phase_name, actual_context["airborne"], is_same(cached_snapshot, config.get_snapshot())])
+		for skill_name in ["plasma", "warp_gate"]:
+			var metrics: Dictionary = tooltip._build_tooltip_metrics(hover, config.get_skill_data(skill_name))
+			var locked := str(metrics["control_rows"][0]).contains("잠금 · 근두운비행 비행 중 사용 불가")
+			var ready: bool = slot._is_activation_condition_met(skill_name, hover["skill_context"])
+			_check(locked == sealed and ready == not sealed, 9, "tooltip phase=%s skill=%s locked=%s slot_ready=%s" % [phase_name, skill_name, locked, ready])
+			# A stale equipment cache must have no influence on either live consumer.
+			hover["skill_config_snapshot"] = cached_snapshot.duplicate()
+			hover["skill_config_snapshot"]["nimbus_sealed_skills"] = {skill_name: not sealed}
+			metrics = tooltip._build_tooltip_metrics(hover, config.get_skill_data(skill_name))
+			_check(str(metrics["control_rows"][0]).contains("잠금 · 근두운비행 비행 중 사용 불가") == sealed, 9, "tooltip ignores poisoned snapshot phase=%s skill=%s" % [phase_name, skill_name])
+		var ui_source := scene_context.duplicate()
+		ui_source["skill_config_snapshot"] = cached_snapshot
+		var ui: Dictionary = PillarLayout.new().build_skill_orb_context(ui_source, null)
+		_check(slot._is_activation_condition_met("plasma", ui) == not sealed, 9, "pillar slot phase=%s ready=%s" % [phase_name, slot._is_activation_condition_met("plasma", ui)])
+	canvas.free()
+	owner.gameplay_modules = null
+	registry.modules.clear()
+
+
+func _test_assetless_boot_plan() -> void:
+	var key := "smasher_nimbus_ride_state"
+	var groups := [BootPlan.get_selected_character_runtime_module_keys("smasher"), UpdatePlan.new().get_player_control_context_keys("smasher"), UpdateKeys.EFFECTS_SMASHER_PREWARM_KEYS, UpdateKeys.MATCH_SMASHER_SKILL_PREWARM_KEYS]
+	for index in range(groups.size()):
+		_check(not groups[index].has(key), 20, "boot_group=%s nimbus_registered=%s" % [index, groups[index].has(key)])
+	var legacy_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+	_check(not legacy_source.contains('"smasher_nimbus_ride_state"'), 20, "legacy asset prewarm nimbus_registered=%s" % legacy_source.contains('"smasher_nimbus_ride_state"'))
+	var scripts: Dictionary = {}
+	for request in Entry.collect_script_requests("smasher", 1):
+		scripts[request["path"]] = true
+	_check(scripts.size() == 356 and not scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd"), 20, "boot scripts=%s nimbus_requested=%s" % [scripts.size(), scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd")])
 
 
 func _controller_tick(input: Dictionary = {}) -> Dictionary:

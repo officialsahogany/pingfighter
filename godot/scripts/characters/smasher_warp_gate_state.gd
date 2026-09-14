@@ -139,8 +139,8 @@ func update_input(
 	}
 
 	var down_pressed: bool = bool(input_snapshot.get("down_pressed", false))
-	var skill_config: Object = deps.get("skill_config", null)
-	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null and nimbus_state.has_method("is_sealing_skill") and nimbus_state.is_sealing_skill(SKILL_NAME):
 		hold_start_msec = -1
 		hold_consumed = false
 		return result
@@ -417,8 +417,8 @@ func _should_resume(context: Dictionary) -> bool:
 
 
 func _can_activate(current_msec: int, special_gauge: float, config: Dictionary, deps: Dictionary) -> bool:
-	var skill_config: Object = deps.get("skill_config", null)
-	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null and nimbus_state.has_method("is_sealing_skill") and nimbus_state.is_sealing_skill(SKILL_NAME):
 		return false
 	if active:
 		return false

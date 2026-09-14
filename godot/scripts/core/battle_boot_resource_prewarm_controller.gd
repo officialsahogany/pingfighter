@@ -1865,7 +1865,6 @@ func _prewarm_selected_character_runtime_resources_legacy(owner: Object, module_
 				"smasher_wheel_state",
 				"smasher_overdrive_state",
 				"smasher_void_phantom_state",
-				"smasher_nimbus_ride_state",
 				"smasher_shield_kiting_state",
 			]
 		"soldier":

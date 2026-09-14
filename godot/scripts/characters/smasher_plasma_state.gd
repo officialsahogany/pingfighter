@@ -302,8 +302,8 @@ func needs_effect_update() -> bool:
 
 
 func _can_start_charge(special_gauge: float, current_msec: int, deps: Dictionary) -> bool:
-	var skill_config: Object = deps.get("skill_config", null)
-	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null and nimbus_state.has_method("is_sealing_skill") and nimbus_state.is_sealing_skill(SKILL_NAME):
 		return false
 	if wave_active:
 		return false
@@ -319,8 +319,8 @@ func _can_start_charge(special_gauge: float, current_msec: int, deps: Dictionary
 
 
 func _is_input_blocked(config: Dictionary, deps: Dictionary) -> bool:
-	var skill_config: Object = deps.get("skill_config", null)
-	if skill_config != null and skill_config.has_method("is_skill_sealed_by_nimbus") and skill_config.is_skill_sealed_by_nimbus(SKILL_NAME):
+	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus_state != null and nimbus_state.has_method("is_sealing_skill") and nimbus_state.is_sealing_skill(SKILL_NAME):
 		return true
 	var round_state: Object = deps.get("round_state", null)
 	if round_state != null and round_state.has_method("is_waiting_for_serve") and bool(round_state.is_waiting_for_serve()):

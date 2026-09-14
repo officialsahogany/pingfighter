@@ -10,11 +10,15 @@ FLY accepts the existing Wheel command and composes Nimbus then Wheel movement.
 The Smasher controller returns its
 position/gauge and the existing actor-result applier commits them. Render and ball
 collision read the same player position. Round cleanup, match reset and character
-alignment force the state to land. `smasher_nimbus_cloud_host.gd` prewarms three
-existing cloud sprites; the shared Warp Gate afterimage state accepts an optional
+alignment force the state to land. NR-3 removes the temporary underfoot cloud host;
+the pixel sheet supplies the riding cloud. The shared Warp Gate afterimage state accepts an optional
 profile while retaining its defaults. Collision entries retain their shared key
 and carry source identity through normal bounce, gauge reward and consumption.
-The skill-config seal predicate supplies runtime guards and the tooltip snapshot.
+Nimbus owns `is_sealing_skill`: Plasma and Warp Gate are sealed only in LAUNCH/FLY/LAND.
+Actor and pillar/tooltip contexts read the live state's `airborne` flag, independent of
+the equipment snapshot. The seven actor keys are state, offset_y, launch_t,
+trail_samples, smoke_puffs, cloud_anchor and airborne. Nimbus has no asset prewarm
+registration; the cloud trail renderer retains its shared texture prewarm and load counter.
 Online execution is not wired: the baseline mirrored MVP has no skill input or
 `battle_snapshot`/jetpack serialization surface. See the NR-1 implementation report.
 

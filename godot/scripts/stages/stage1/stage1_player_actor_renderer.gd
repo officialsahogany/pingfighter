@@ -637,9 +637,6 @@ func draw(
 	sample_start = _perf_begin(perf_logger)
 	var drawn_player_visual_rect: Rect2 = player_visual_rect
 	var nimbus_context: Dictionary = context.get("nimbus_ride", {})
-	var nimbus_host: Control = nimbus_context.get("cloud_host", null)
-	if is_instance_valid(nimbus_host):
-		nimbus_host.sync_state(canvas, nimbus_context, context, shake_offset)
 	_draw_afterimage_trail_layers(canvas, sprite_context, nimbus_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset, Time.get_ticks_msec())
 	if odins_eye_body_active:
 		# 변신 몸체는 일반 캐릭터 스프라이트를 대체한다(혼딸기 스와프 형제).

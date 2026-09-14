@@ -2,7 +2,6 @@ extends RefCounted
 
 # NR-1: this owner returns physical y through the player controller only.
 const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_afterimage_state.gd")
-const CloudHost := preload("res://scripts/characters/smasher_nimbus_cloud_host.gd")
 const SKILL_NAME := "nimbus_ride"
 const DOUBLE_TAP_MSEC := 250
 const MIN_GAUGE := 80.0
@@ -36,27 +35,14 @@ var _paddle_size := Vector2(155.0, 50.0)
 var _trail_regen_at_msec := 0
 var _fast_landing := false
 var _force_floor_pending := false
-var _cloud_host: Control = null
 
 
 func _init() -> void:
 	afterimage.configure(TRAIL_PROFILE)
 
 
-func prewarm_assets() -> void:
-	if not is_instance_valid(_cloud_host):
-		_cloud_host = CloudHost.new()
-		_cloud_host.prepare()
-
-
 func prewarm_assets_step() -> bool:
-	prewarm_assets()
 	return true
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_cloud_host) and _cloud_host.get_parent() == null:
-		_cloud_host.free()
 
 
 func reset_round() -> void:
@@ -71,8 +57,6 @@ func reset() -> void:
 
 func force_land() -> void:
 	_force_floor_pending = true
-	if is_instance_valid(_cloud_host):
-		_cloud_host.clear()
 	state = Phase.IDLE
 	offset_y = 0.0
 	launch_t = 0.0
@@ -88,6 +72,10 @@ func is_player_control_locked() -> bool:
 
 func is_airborne() -> bool:
 	return state != Phase.IDLE
+
+
+func is_sealing_skill(skill_name: String) -> bool:
+	return is_airborne() and skill_name in ["plasma", "warp_gate"]
 
 
 func is_flying() -> bool:
@@ -226,11 +214,10 @@ func get_ball_collision_context() -> Dictionary:
 
 func get_actor_draw_context() -> Dictionary:
 	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
-		"cloud_host": _cloud_host,
 		"trail_samples": afterimage.get_actor_draw_context().get("warp_gate_afterimage_samples", []),
 		"smoke_puffs": afterimage.get_smoke_puffs(),
 		"cloud_anchor": _last_pos + Vector2(_paddle_size.x * 0.5, _paddle_size.y),
-		"paddle_size": _paddle_size, "airborne": is_airborne()}
+		"airborne": is_airborne()}
 
 
 func get_snapshot() -> Dictionary:

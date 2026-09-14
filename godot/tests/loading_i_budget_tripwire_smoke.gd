@@ -35,7 +35,9 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   격리 게이트 트리 HEAD 재실행). scripts 351 -> 357 = 9/10 이후 상한 동반 조정 없이 착지한
 #   부트 오너 5종(HEAD 288a19ae4 시점 356) + 근두운 상태 프리웜 모듈 1. textures 59 -> 61 =
 #   기준선 60 + 근두운 오브 전환 프리웜 1. 게임플레이 콘텐츠 증가분이라 실측에 맞춘다.
-const MAX_CONFIRM_SCRIPTS := 357
+# NR-3 (fc286c685 baseline): removing the assetless Nimbus module from explicit
+# plans AND the catalog consumer lane measures 356 / 225 / 61. Tighten by one.
+const MAX_CONFIRM_SCRIPTS := 356
 const MAX_CONFIRM_AUDIO := 225
 const MAX_TRANSITION_TEXTURES := 61
 const MAX_SYNTHETIC_FRAMES := 4

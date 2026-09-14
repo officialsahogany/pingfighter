@@ -404,6 +404,7 @@ func _draw_stage1_pillar_ui(
 	ui_context["skill_icons"] = context.get("skill_icons", {})
 	ui_context["skill_state"] = skill_state
 	ui_context["skill_config_snapshot"] = skill_config_snapshot
+	ui_context["nimbus_ride"] = context.get("nimbus_ride", {})
 	var vision_cooldown_ratios: Dictionary = {}
 	var vision_ready_overrides: Dictionary = {}
 	var duration_pool_fill_ratios: Dictionary = {}

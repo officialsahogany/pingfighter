@@ -22,15 +22,18 @@ class Reader:
 class LockOverlay:
 	extends Node2D
 	var config: Object
+	var battle: Object
+	var registry: Object
 	var renderer := Tooltip.new()
 	func _draw() -> void:
+		var view_size := Vector2(760.0, 750.0)
+		var scene_context: Dictionary = registry.get_instance("battle_draw_context").build_pillar_scene_context(battle, view_size, {}, 0.0)
+		var hover: Dictionary = renderer._build_hover_context(self, registry, view_size, {}, scene_context)
 		for index in range(2):
 			var skill_id := "plasma" if index == 0 else "warp_gate"
-			renderer._draw_tooltip(self, {
-				"view_size": Vector2(760.0, 750.0), "game_offset": Vector2(20.0 + index * 370.0, 0.0),
-				"mouse_pos": Vector2(0.0, 380.0), "scale_factor": 1.0,
-				"selected_character_type": "smasher", "skill_config_snapshot": config.get_snapshot(),
-			}, config.get_skill_data(skill_id))
+			hover["game_offset"] = Vector2(20.0 + index * 370.0, 0.0)
+			hover["mouse_pos"] = Vector2(0.0, 380.0)
+			renderer._draw_tooltip(self, hover, config.get_skill_data(skill_id))
 
 class IconOverlay:
 	extends Node2D
@@ -99,7 +102,6 @@ func _run() -> void:
 	config = registry.get_instance("smasher_skill_config")
 	config.equipped_skills = ["nimbus_ride", "plasma", "warp_gate", "cleanse", "void_phantom"]
 	state.reset_round()
-	state.prewarm_assets()
 	deps = DepsBuilder.new().build_deps(registry, "smasher")
 	deps["input_reader"] = reader
 	deps["dash_input_reader"] = reader
@@ -118,6 +120,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-seal" in OS.get_cmdline_user_args():
+		await _run_seal()
+		return
 	if "--nimbus-speed" in OS.get_cmdline_user_args():
 		await _run_speed()
 		return
@@ -162,6 +167,8 @@ func _run() -> void:
 	await _capture("05_landing")
 	var overlay := LockOverlay.new()
 	overlay.config = config
+	overlay.battle = battle
+	overlay.registry = registry
 	get_root().add_child(overlay)
 	overlay.z_index = 100
 	overlay.queue_redraw()
@@ -174,6 +181,45 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_seal() -> void:
+	var plasma: Object = registry.get_instance("smasher_plasma_state")
+	for index in range(61):
+		await _tick({"up_pressed": true})
+	if state.is_airborne() or not plasma.is_charging() or float(battle.get("special_gauge")) >= 500.0:
+		_fail("ground plasma charge must work while Nimbus is equipped")
+		return
+	var overlay := LockOverlay.new()
+	overlay.config = config
+	overlay.battle = battle
+	overlay.registry = registry
+	overlay.z_index = 100
+	get_root().add_child(overlay)
+	print("NR-QA seal ground plasma_charging=%s charge_frames=%s" % [plasma.is_charging(), plasma.charge_time_frames])
+	await _capture("12_ground_plasma_unsealed")
+	plasma.reset()
+	battle.set("special_gauge", 500.0)
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	if not state.is_flying() or plasma.is_charging():
+		_fail("FLY must seal plasma")
+		return
+	overlay.queue_redraw()
+	print("NR-QA seal fly airborne=%s plasma_charging=%s" % [state.is_airborne(), plasma.is_charging()])
+	await _capture("13_fly_skills_sealed")
+	overlay.queue_free()
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=2 seal root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 

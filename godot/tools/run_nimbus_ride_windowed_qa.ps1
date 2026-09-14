@@ -1,6 +1,6 @@
-param([string]$LogPath = "", [string]$GodotExe = "", [switch]$Rev1, [switch]$Speed, [switch]$Fx1)
+param([string]$LogPath = "", [string]$GodotExe = "", [switch]$Rev1, [switch]$Speed, [switch]$Fx1, [switch]$Seal)
 $ErrorActionPreference = 'Stop'
-if (@($Rev1, $Speed, $Fx1 | Where-Object { $_ }).Count -gt 1) { throw 'Choose one QA route: Rev1, Speed or Fx1' }
+if (@($Rev1, $Speed, $Fx1, $Seal | Where-Object { $_ }).Count -gt 1) { throw 'Choose one QA route: Rev1, Speed, Fx1 or Seal' }
 $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
 . (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
@@ -21,6 +21,7 @@ try {
         if ($Rev1) { $qaArgs += @('--', '--nimbus-rev1') }
         if ($Speed) { $qaArgs += @('--', '--nimbus-speed') }
         if ($Fx1) { $qaArgs += @('--', '--nimbus-fx1') }
+        if ($Seal) { $qaArgs += @('--', '--nimbus-seal') }
         & $godotPath @qaArgs
         $qaExit = $LASTEXITCODE
     }
@@ -28,7 +29,7 @@ try {
     if ($qaExit -ne 0) { throw "NR-QA engine exit=$qaExit" }
     $lines = @(Get-Content -LiteralPath $LogPath -Encoding UTF8)
     if (@($lines | Where-Object { Test-GodotSeriousErrorLine -Line $_ }).Count -gt 0) { throw 'NR-QA emitted engine errors' }
-    $marker = if ($Fx1) { 'smasher_nimbus_ride_windowed_qa: ok captures=2 fx1' } elseif ($Speed) { 'smasher_nimbus_ride_windowed_qa: ok captures=1 speed' } elseif ($Rev1) { 'smasher_nimbus_ride_windowed_qa: ok captures=2 rev1' } else { 'smasher_nimbus_ride_windowed_qa: ok captures=6' }
+    $marker = if ($Seal) { 'smasher_nimbus_ride_windowed_qa: ok captures=2 seal' } elseif ($Fx1) { 'smasher_nimbus_ride_windowed_qa: ok captures=2 fx1' } elseif ($Speed) { 'smasher_nimbus_ride_windowed_qa: ok captures=1 speed' } elseif ($Rev1) { 'smasher_nimbus_ride_windowed_qa: ok captures=2 rev1' } else { 'smasher_nimbus_ride_windowed_qa: ok captures=6' }
     if (-not ($lines -match [regex]::Escape($marker))) { throw 'NR-QA terminal marker missing' }
     Write-Host "NR-QA wrapper passed: exit=0 marker='$marker' Vulkan 760x750"
 }

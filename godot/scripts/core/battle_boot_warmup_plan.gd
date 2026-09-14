@@ -222,7 +222,6 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 				"smasher_wheel_state",
 				"smasher_overdrive_state",
 				"smasher_void_phantom_state",
-				"smasher_nimbus_ride_state",
 				"smasher_dash_spirit_state",
 				"smasher_shield_kiting_state",
 				"smasher_dash_state",

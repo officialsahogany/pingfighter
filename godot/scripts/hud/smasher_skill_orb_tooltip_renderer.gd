@@ -411,6 +411,7 @@ func _build_hover_context(
 		"special_gauge": scene_context.get("special_gauge", 0.0),
 		"selected_character_type": character_type,
 		"skill_config_snapshot": snapshot,
+		"nimbus_ride": scene_context.get("nimbus_ride", {}),
 	}, _get_instance(registry, "pillar_orb_drawer"))
 	var orb_renderer: Object = _get_instance(registry, "smasher_skill_orb_renderer")
 	if orb_renderer == null or not orb_renderer.has_method("get_slot_positions"):
@@ -476,6 +477,7 @@ func _build_hover_context(
 		"left_center": _get_vector2(ui_layout, "left_center", Vector2.ZERO),
 		"orb_radius": float(ui_layout.get("orb_radius", 55.0)),
 		"skill_context": skill_orb_context,
+		"nimbus_ride": scene_context.get("nimbus_ride", {}),
 		"skill_config_snapshot": snapshot,
 		"skill_state": _get_instance(registry, character_runtime.get_skill_state_key(character_type)),
 		"runtime_perk_state": _get_instance(registry, "runtime_perk_state"),
@@ -900,10 +902,9 @@ func _build_tooltip_metrics(hover_context: Dictionary, skill_data: Dictionary) -
 		max_text_width - 16.0 * scale_factor
 	)
 	var control_lines: Array[String] = []
-	var skill_snapshot := _get_dictionary(hover_context.get("skill_config_snapshot", {}))
-	var sealed_skills := _get_dictionary(skill_snapshot.get("nimbus_sealed_skills", {}))
-	if bool(sealed_skills.get(str(skill_data.get("name", "")), false)):
-		control_rows[0] = [["dim", "잠금 · 근두운비행 장착 중 사용 불가"]]
+	var nimbus_context := _get_dictionary(hover_context.get("nimbus_ride", {}))
+	if bool(nimbus_context.get("airborne", false)) and str(skill_data.get("name", "")) in ["plasma", "warp_gate"]:
+		control_rows[0] = [["dim", "잠금 · 근두운비행 비행 중 사용 불가"]]
 	if control_rows.is_empty():
 		control_lines = _wrap_text(
 			str(skill_data.get("how_to_use", "")),

@@ -173,6 +173,10 @@ static func collect_registered_consumer_keys(character: String, stage: int) -> A
 		Catalog.StageCatalog.MODULES, Catalog.LingpetCatalog.MODULES, Catalog.CoreCatalog.MODULES]:
 		for key_value in modules:
 			var key := str(key_value)
+			# NR-3: the assetless Nimbus state remains a runtime module, but must
+			# not re-enter asset prewarm through the catalog-wide consumer lane.
+			if key == "smasher_nimbus_ride_state":
+				continue
 			if modules == Catalog.CoreCatalog.MODULES and not key.begins_with("victory_highlight_") and not key.begins_with("tower_"):
 				continue
 			if key.begins_with("stage") and key.length() > 6 and key[5].is_valid_int() and int(key[5]) != stage:

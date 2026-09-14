@@ -102,6 +102,7 @@ func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 		"special_gauge": context.get("special_gauge", 0.0),
 		"max_slots": max_slots,
 		"equipped_skills": skill_config_snapshot.get("equipped_skills", []),
+		"nimbus_ride": context.get("nimbus_ride", {}),
 		"skill_costs": skill_config_snapshot.get("skill_costs", {}),
 		"skill_colors": skill_config_snapshot.get("skill_colors", {}),
 		"cooldown_seconds": skill_config_snapshot.get("cooldown_seconds", {}),

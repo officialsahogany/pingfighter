@@ -283,8 +283,8 @@ func _update_activation_state(skill_state: Object, skill_name: String, is_active
 
 
 func _is_activation_condition_met(skill_name: String, context: Dictionary) -> bool:
-	var equipped: Array = context.get("equipped_skills", [])
-	if equipped.has("nimbus_ride") and skill_name in ["plasma", "warp_gate"]:
+	var nimbus_context := _get_dictionary(context.get("nimbus_ride", {}))
+	if bool(nimbus_context.get("airborne", false)) and skill_name in ["plasma", "warp_gate"]:
 		return false
 	var ready_overrides: Dictionary = _get_dictionary(context.get("skill_ready_overrides", {}))
 	if ready_overrides.has(skill_name):

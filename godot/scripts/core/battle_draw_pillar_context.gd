@@ -18,7 +18,14 @@ func build_scene_context(
 	top_mini_score_sparkle_duration: float
 ) -> Dictionary:
 	var character_type: String = character_runtime.normalize(_get_owner_value(owner, "selected_character_type", "smasher"))
+	# Pillar HUD and tooltip draw independently of actors: read the same live actor
+	# context from the cached state, never the equipment snapshot or a new module.
+	var registry: Object = _get_owner_value(owner, "gameplay_modules", null)
+	var nimbus_state: Object = null
+	if character_type == "smasher" and registry != null and registry.has_method("get_cached_instance"):
+		nimbus_state = registry.get_cached_instance("smasher_nimbus_ride_state")
 	return {
+		"nimbus_ride": nimbus_state.get_actor_draw_context() if nimbus_state != null else {},
 		"current_msec": Time.get_ticks_msec(),
 		"view_size": view_size,
 		"game_offset": _get_vector2(layout, "game_offset", Vector2.ZERO),
