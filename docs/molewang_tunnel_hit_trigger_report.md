@@ -1,5 +1,8 @@
 # 지굴왕 땅굴 파기 타격 발동 완료 보고
 
+> 2026-09-14 번복: 사용자 결정으로 땅굴파기는 다시 자동 발동(`instant`, `update()` 소유)이다.
+> 현행 계약과 증거는 `docs/molewang_tunnel_auto_trigger_report.md` 를 본다. 아래는 2026-09-03 착지 당시의 이력이다.
+
 ## 범위
 
 - 작업 브랜치: `codex/molewang-tunnel-hit-trigger-20260903`

@@ -107,11 +107,20 @@ func _verify_molewang_skill(skill_id: String, parry_active: bool) -> void:
 	var state := MolewangBossState.new()
 	state.tunnel_cooldown = 0.0 if skill_id == "tunnel_raid" else 99.0
 	state.spinning_claw_cooldown = 0.0 if skill_id == "spinning_claw" else 99.0
-	var result: Dictionary = state.register_boss_hit(Vector2(4.0, -8.0), _molewang_context(), {"runtime_perk_state": runtime})
+	var deps := {"runtime_perk_state": runtime}
+	# Tunnel Raid auto-starts from the production update owner; Spinning Claw
+	# still belongs to the boss contact. Each parry seal drives its real owner.
+	var result: Dictionary = (
+		state.update(0.0, _molewang_context(), deps)
+		if skill_id == "tunnel_raid"
+		else state.register_boss_hit(Vector2(4.0, -8.0), _molewang_context(), deps)
+	)
 	_expect(_last_call_label(runtime) == ({"tunnel_raid": "땅굴파기", "spinning_claw": "할퀴기"}.get(skill_id, "")), "Molewang parry label must match the production card for %s" % skill_id)
 	if parry_active:
 		_expect(str(result.get("molewang_parried_skill_id", "")) == skill_id, "Molewang gate ON must suppress %s" % skill_id)
 		_expect(not state.tunnel_active and state.spinning_claw_timer <= 0.0, "parried Molewang attack must leave no skill FX state")
+		if skill_id == "tunnel_raid":
+			_expect(is_equal_approx(state.tunnel_cooldown, MolewangBossState.TUNNEL_COOLDOWN_SEC), "parried auto Tunnel Raid must consume its 25-second reload instead of retrying next frame")
 	else:
 		var trigger_key := "molewang_tunnel_triggered" if skill_id == "tunnel_raid" else "molewang_spinning_claw_triggered"
 		_expect(bool(result.get(trigger_key, false)), "Molewang gate OFF must preserve %s" % skill_id)

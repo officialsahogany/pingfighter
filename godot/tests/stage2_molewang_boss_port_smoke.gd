@@ -452,73 +452,122 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(not blocked_tunnel_result.has("boss_pos") and audio.tunnel_cries == 0, "blocked Tunnel Raid must have no movement or audio side effect")
 
 	state.molewang_state.tunnel_cooldown = 0.0
-	_expect(state.molewang_state.can_activate_tunnel(context), "the hit-trigger predicate must accept the cooldown-ready live context")
+	_expect(state.molewang_state.can_activate_tunnel(context), "the auto-trigger predicate must accept the cooldown-ready live context")
 	var ready_hud: Array = state.get_hud_context(null, context).get("stage2_boss_skill_hud_skills", [])
 	_expect(
 		bool(ready_hud[0].get("ready", false))
 			and str(ready_hud[0].get("status", "")) == "ready"
-			and str(ready_hud[0].get("trigger_type", "")) == "on_boss_hit",
-		"Tunnel Raid card ready must publish the exact hit-wait activation predicate"
+			and str(ready_hud[0].get("trigger_type", "")) == "instant",
+		"Tunnel Raid card ready must publish the exact auto-trigger activation predicate as an instant card"
 	)
-	var no_hit_audio_count := audio.tunnel_cries
-	var no_hit_result: Dictionary = {}
+	# Negative legs: the auto start obeys every readiness gate. Ten seconds of
+	# serve wait, then ten seconds without a live ball, must never start the
+	# dig, publish a scripted transform, or emit the start cue.
+	var gated_audio_count := audio.tunnel_cries
+	var gated_result: Dictionary = {}
+	context["waiting_for_serve"] = true
 	for _step in range(200):
-		no_hit_result = state.update(0.05, context, deps)
+		gated_result = state.update(0.05, context, deps)
 	_expect(
 		not state.molewang_state.tunnel_active
 			and state.get_status() == "charging"
-			and not no_hit_result.has("boss_pos")
-			and audio.tunnel_cries == no_hit_audio_count,
-		"ten seconds of ready production updates must not auto-start Tunnel Raid without a boss hit"
+			and not gated_result.has("boss_pos")
+			and audio.tunnel_cries == gated_audio_count
+			and is_zero_approx(state.molewang_state.tunnel_cooldown),
+		"ten seconds of serve-wait production updates must not auto-start a cooldown-ready Tunnel Raid"
 	)
-	_expect(state.molewang_state.can_activate_tunnel(context), "the ready predicate must remain true while waiting for a hit")
+	context["waiting_for_serve"] = false
+	context["ball_active"] = false
+	for _step in range(200):
+		gated_result = state.update(0.05, context, deps)
+	_expect(
+		not state.molewang_state.tunnel_active
+			and not gated_result.has("boss_pos")
+			and audio.tunnel_cries == gated_audio_count,
+		"ten seconds of dead-ball production updates must not auto-start a cooldown-ready Tunnel Raid"
+	)
+	context["ball_active"] = true
+	# A boss contact never owns the start. Even with every readiness gate open,
+	# one real production hit must leave Tunnel Raid charging: only the next
+	# production update may start it.
+	state.molewang_state.spinning_claw_cooldown = 999.0
+	_expect(state.molewang_state.can_activate_tunnel(context), "the hit-negative leg must contact a fully ready Tunnel Raid")
+	var ready_hit_handler := PaddleBouncePostHitHandler.new()
+	ready_hit_handler.event_router = FakeBounceEventRouter.new()
+	_apply_boss_post_hit(ready_hit_handler, Vector2(5.0, 8.0), 0.15, context, deps)
+	_expect(
+		not state.molewang_state.tunnel_active
+			and state.get_status() == "charging"
+			and is_zero_approx(state.molewang_state.tunnel_cooldown)
+			and audio.tunnel_cries == gated_audio_count,
+		"a production boss hit must never start a ready Tunnel Raid; only the update owner may"
+	)
+	state.molewang_state.hit_emerge_timer = 0.0
 	state.molewang_state.spinning_claw_cooldown = 0.0
-	var claw_audio_before_priority := audio.claw_hits
-	var tunnel_audio_before_priority := audio.tunnel_cries
-	var priority_post_hit_handler := PaddleBouncePostHitHandler.new()
-	priority_post_hit_handler.event_router = FakeBounceEventRouter.new()
-	var priority_hit_result: Dictionary = _apply_boss_post_hit(
-		priority_post_hit_handler,
-		Vector2(5.0, 8.0),
-		0.15,
-		context,
-		deps
+	_expect(
+		state.molewang_state.can_activate_tunnel(context) and state.molewang_state.can_activate_spinning_claw(),
+		"auto-trigger fixture must hold both Molewang skills ready on the same frame"
 	)
+	var claw_audio_before_auto := audio.claw_hits
+	var tunnel_audio_before_auto := audio.tunnel_cries
+	var auto_start_result: Dictionary = state.update(1.0 / 60.0, context, deps)
+	_apply_tunnel_result_to_context(context, auto_start_result)
 	_expect(
 		state.molewang_state.tunnel_active
 			and state.get_status() == "tunnel_dig"
-			and is_equal_approx(state.molewang_state.tunnel_cooldown, 25.0),
-		"one production boss hit must synchronously start the ready Tunnel Raid and reload 25 seconds"
+			and is_equal_approx(state.molewang_state.tunnel_cooldown, 25.0)
+			and bool(auto_start_result.get("molewang_tunnel_triggered", false)),
+		"one ready production update must synchronously auto-start Tunnel Raid and reload 25 seconds without any boss contact"
+	)
+	_expect(
+		bool(auto_start_result.get("stage2_molewang_tunnel_scripted_active", false))
+			and auto_start_result.has("boss_pos")
+			and is_zero_approx(float(auto_start_result.get("boss_vel", 1.0))),
+		"the auto-start frame must already publish the scripted live boss transform and owner flag"
 	)
 	var casting_hud: Array = state.get_hud_context(null, context).get("stage2_boss_skill_hud_skills", [])
 	_expect(
 		str(casting_hud[0].get("status", "")) == "casting"
 			and not bool(casting_hud[0].get("ready", true)),
-		"the hit-started Tunnel Raid card must transition ready -> casting on the same contact"
+		"the auto-started Tunnel Raid card must transition ready -> casting on the same frame"
 	)
 	_expect(
 		state.molewang_state.spinning_claw_timer <= 0.0
 			and is_zero_approx(state.molewang_state.spinning_claw_cooldown)
-			and audio.claw_hits == claw_audio_before_priority,
-		"simultaneous-ready priority must consume only Tunnel Raid and leave Spinning Claw for the next hit"
+			and audio.claw_hits == claw_audio_before_auto,
+		"auto-started Tunnel Raid must leave the ready Spinning Claw untouched for the next boss hit"
 	)
 	_expect(
-		audio.tunnel_cries == tunnel_audio_before_priority + 1
+		audio.tunnel_cries == tunnel_audio_before_auto + 1
 			and state.molewang_state.hit_emerge_timer <= 0.0,
-		"hit-triggered Tunnel Raid must emit exactly one start cue without retaining the competing contact-emerge pose"
+		"auto-started Tunnel Raid must emit exactly one start cue without retaining the competing contact-emerge pose"
+	)
+	# A boss contact while the dig owns the paddle must neither restart the
+	# tunnel nor fire the ready claw; the ball keeps its plain post-hit flight.
+	var dig_hit_handler := PaddleBouncePostHitHandler.new()
+	dig_hit_handler.event_router = FakeBounceEventRouter.new()
+	var dig_hit_result: Dictionary = _apply_boss_post_hit(dig_hit_handler, Vector2(5.0, 8.0), 0.15, context, deps)
+	_expect(
+		state.molewang_state.tunnel_active
+			and state.molewang_state.tunnel_phase == "dig"
+			and is_equal_approx(state.molewang_state.tunnel_cooldown, 25.0)
+			and state.molewang_state.spinning_claw_timer <= 0.0
+			and audio.claw_hits == claw_audio_before_auto
+			and audio.tunnel_cries == tunnel_audio_before_auto + 1,
+		"a boss hit during the owned dig must neither restart Tunnel Raid nor fire Spinning Claw"
 	)
 	_expect(
-		_as_vector2(priority_hit_result.get("ball_vel", Vector2.ZERO), Vector2.ZERO).is_equal_approx(Vector2(5.0, 8.0))
-			and is_equal_approx(float(priority_hit_result.get("ball_spin_strength", 0.0)), 0.15),
-		"Tunnel Raid priority must preserve the downward post-hit ball flight without applying claw modifiers"
+		_as_vector2(dig_hit_result.get("ball_vel", Vector2.ZERO), Vector2.ZERO).is_equal_approx(Vector2(5.0, 8.0))
+			and is_equal_approx(float(dig_hit_result.get("ball_spin_strength", 0.0)), 0.15),
+		"a boss hit during Tunnel Raid must preserve the plain post-hit ball flight without claw modifiers"
 	)
 	var locked_emerge_pos: Vector2 = state.molewang_state.tunnel_emerge_pos
 	context["player_pos"] = Vector2(570.0, 700.0)
 	var travel_entry: Dictionary = _advance_until_tunnel_phase(state, "travel", context, deps, 36)
-	_expect(bool(travel_entry.get("reached", false)), "hit-triggered Tunnel Raid must advance dig -> travel")
+	_expect(bool(travel_entry.get("reached", false)), "auto-started Tunnel Raid must advance dig -> travel")
 	_expect(
 		state.molewang_state.tunnel_emerge_pos.is_equal_approx(locked_emerge_pos),
-		"Tunnel Raid emerge position must stay locked to the player position from the hit moment"
+		"Tunnel Raid emerge position must stay locked to the player position from the auto-start moment"
 	)
 	context["player_pos"] = Vector2(90.0, 700.0)
 	var tunnel_result: Dictionary = travel_entry.get("result", {})
@@ -605,7 +654,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 			and state.molewang_state.spinning_claw_timer > 0.0
 			and is_equal_approx(state.molewang_state.spinning_claw_cooldown, 20.0)
 			and audio.claw_hits == claw_audio_before_next_hit + 1,
-		"the ready Spinning Claw deferred by Tunnel Raid priority must activate on the next boss hit"
+		"the ready Spinning Claw left untouched by the auto-started Tunnel Raid must activate on the next boss hit"
 	)
 
 	# Cleanup has no owner in the round boundary path. Keep the displaced owner
@@ -679,7 +728,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	# Restore the production route expected by the independent friend-mole
 	# contract below; the sibling leg must not contaminate later fixtures.
 	_prepare_tunnel_context(context)
-	print("[MolewangTunnelHitTrigger] no_hit_updates_sec=10 ready_hit_success=true priority=tunnel_over_claw next_hit_claw=true target_lock=hit_moment")
+	print("[MolewangTunnelAutoTrigger] trigger=update_owner card=instant gated_updates_sec=10+10 hit_starts_tunnel=false auto_start_success=true claw_untouched=true next_hit_claw=true target_lock=activation_moment")
 	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=50 travel_frames=40 emerge_frames=30 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=false")
 
 
@@ -757,15 +806,13 @@ func _verify_tunnel_fx_rng_isolation(template_state: Object) -> void:
 	first_state.molewang_state.tunnel_cooldown = 0.0
 	second_state.molewang_state.tunnel_cooldown = 0.0
 	var gameplay_rng_before := int(first_state.molewang_state.rng.state)
-	var first_hit: Dictionary = first_state.register_boss_hit(Vector2(0.0, 8.0), first_context, {})
-	var second_hit: Dictionary = second_state.register_boss_hit(Vector2(0.0, 8.0), second_context, {})
-	_expect(
-		bool(first_hit.get("molewang_tunnel_triggered", false))
-			and bool(second_hit.get("molewang_tunnel_triggered", false)),
-		"FX isolation fixtures must activate Tunnel Raid through boss hits"
-	)
 	var first_result: Dictionary = first_state.update(0.0, first_context, {})
 	var second_result: Dictionary = second_state.update(0.0, second_context, {})
+	_expect(
+		bool(first_result.get("molewang_tunnel_triggered", false))
+			and bool(second_result.get("molewang_tunnel_triggered", false)),
+		"FX isolation fixtures must auto-start Tunnel Raid through the production update owner"
+	)
 	_expect(
 		int(first_state.molewang_state.rng.state) == gameplay_rng_before
 		and int(second_state.molewang_state.rng.state) == gameplay_rng_before,
@@ -906,9 +953,8 @@ func _activate_tunnel_for_test(state: Object, context: Dictionary, deps: Diction
 	_apply_tunnel_result_to_context(context, pending_release_result)
 	state.molewang_state.spinning_claw_timer = 0.0
 	state.molewang_state.tunnel_cooldown = 0.0
-	var hit_result: Dictionary = state.register_boss_hit(Vector2(0.0, 8.0), context, deps)
-	_expect(bool(hit_result.get("molewang_tunnel_triggered", false)), "Tunnel Raid test fixture must traverse the production hit trigger")
 	var result: Dictionary = state.update(0.0, context, deps)
+	_expect(bool(result.get("molewang_tunnel_triggered", false)), "Tunnel Raid test fixture must traverse the production auto-trigger update owner")
 	_apply_tunnel_result_to_context(context, result)
 	return result
 

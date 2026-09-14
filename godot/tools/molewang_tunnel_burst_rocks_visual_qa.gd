@@ -84,15 +84,14 @@ func _run() -> void:
 	if _failed:
 		return
 	_state.molewang_state.tunnel_cooldown = 0.0
-	var hit_result: Dictionary = _state.register_boss_hit(
-		_as_vector2(_runtime_context.get("ball_vel", Vector2.ZERO), Vector2.ZERO),
-		_runtime_context,
-		_deps
-	)
-	if not bool(hit_result.get("molewang_tunnel_triggered", false)):
-		_fail("production boss hit did not activate ready Molewang Tunnel Raid")
+	# Tunnel Raid auto-starts from the production update owner once ready.
+	_step_production(0.0)
+	if _failed:
 		return
-	var burst_count: int = int(hit_result.get("molewang_tunnel_burst_rock_count", 0))
+	if not _state.molewang_state.tunnel_active:
+		_fail("production update did not auto-start ready Molewang Tunnel Raid")
+		return
+	var burst_count: int = int(_state.molewang_state.tunnel_burst_rock_count)
 	if burst_count < 4 or burst_count > 5:
 		_fail("tunnel dig threw %d rocks through the production route (expected 4~5)" % burst_count)
 		return

@@ -35,6 +35,12 @@ concrete owner를 위임하는 router이므로 중복 보스로 세지 않는다
 scripted boss owner가 없어야 한다. HUD만 이 gate 일부를 생략해 ready를 먼저
 표시하거나 production update만 별도 조건을 더하는 이중 predicate는 금지한다.
 
+발동 시점(사용자 결정 2026-09-14, 2026-09-03 타격 발동 계약 번복): `tunnel_raid`는
+`instant` 카드이며 같은 술어가 참이 되는 첫 production `update()` 프레임에
+`_try_activate_tunnel`이 자동으로 시작한다. `register_boss_hit()`은 땅굴을 시작하지
+않고 `spinning_claw`만 소유한다. 결계에 막힌 자동 시작도 25초를 재장전한다. 정본:
+`docs/molewang_tunnel_auto_trigger_report.md`.
+
 ### BG-1~BG-4 cooldown-only 변환
 
 - 지굴왕: `tunnel_raid` 25초, `spinning_claw` 20초.

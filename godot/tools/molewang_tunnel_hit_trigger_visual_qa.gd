@@ -10,9 +10,9 @@ const PLAYFIELD_SIZE := Vector2(760.0, 750.0)
 const PLAYFIELD_SCALE := 1246.0 / 750.0
 const SCALED_GAME_SIZE := PLAYFIELD_SIZE * PLAYFIELD_SCALE
 const GAME_OFFSET := Vector2((2020.0 - SCALED_GAME_SIZE.x) * 0.5, 0.0)
-const OUTPUT_DIR := "res://.godot/codex_captures/molewang_tunnel_hit_trigger_20260903"
-const READY_CAPTURE := "01_hit_frame_card_ready.png"
-const CASTING_CAPTURE := "02_next_frame_tunnel_dig_mound.png"
+const OUTPUT_DIR := "res://.godot/codex_captures/molewang_tunnel_auto_trigger_20260914"
+const READY_CAPTURE := "01_pre_start_frame_card_charging.png"
+const CASTING_CAPTURE := "02_auto_start_frame_tunnel_dig_mound.png"
 
 
 class CaptureCanvas:
@@ -70,39 +70,38 @@ func _run() -> void:
 	if str(_state.active_variant) != "molewang":
 		_fail("production Stage2BossVariantState did not select Molewang")
 		return
-	_state.molewang_state.tunnel_cooldown = 0.0
+	# Auto trigger (user decision 2026-09-14): hold the reload one frame short
+	# of ready so the first capture is the last charging frame, then let a
+	# single production update expire the cooldown and start the dig by itself.
+	# No boss contact is issued anywhere in this route.
+	_state.molewang_state.tunnel_cooldown = 1.0 / 60.0
 	_state.molewang_state.spinning_claw_cooldown = 0.0
 	_step_production(0.0)
-	var ready_card := _find_tunnel_card()
+	var charging_card := _find_tunnel_card()
 	if not (
-		bool(ready_card.get("ready", false))
-		and str(ready_card.get("status", "")) == "ready"
-		and str(ready_card.get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
+		not bool(charging_card.get("ready", true))
+		and str(charging_card.get("status", "")) == "charging"
+		and str(charging_card.get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_INSTANT
 		and not _state.molewang_state.tunnel_active
 	):
-		_fail("ready capture did not preserve the production hit-wait card predicate")
+		_fail("pre-start capture did not preserve the production instant-card charging predicate")
 		return
 	await _capture(READY_CAPTURE)
 	if _failed:
 		return
 
-	var hit_result: Dictionary = _state.register_boss_hit(
-		_as_vector2(_runtime_context.get("ball_vel", Vector2.ZERO), Vector2.ZERO),
-		_runtime_context,
-		{}
-	)
-	if not (
-		bool(hit_result.get("molewang_tunnel_triggered", false))
-		and not bool(hit_result.get("molewang_spinning_claw_triggered", true))
-		and _state.molewang_state.tunnel_active
-	):
-		_fail("production boss hit did not give Tunnel Raid exclusive priority")
-		return
 	_runtime_context["ball_pos"] = _as_vector2(
 		_runtime_context.get("ball_pos", Vector2.ZERO),
 		Vector2.ZERO
 	) + _as_vector2(_runtime_context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
 	_step_production(1.0 / 60.0)
+	if not (
+		_state.molewang_state.tunnel_active
+		and _state.molewang_state.spinning_claw_timer <= 0.0
+		and is_zero_approx(_state.molewang_state.spinning_claw_cooldown)
+	):
+		_fail("production update did not auto-start Tunnel Raid while leaving the ready Spinning Claw untouched")
+		return
 	var casting_card := _find_tunnel_card()
 	var actor_context: Dictionary = _state.get_actor_draw_context()
 	if not (
@@ -112,7 +111,7 @@ func _run() -> void:
 		and str(actor_context.get("molewang_tunnel_phase", "")) == "dig"
 		and not (actor_context.get("molewang_tunnel_mounds", []) as Array).is_empty()
 	):
-		_fail("next-frame capture did not expose casting, dig, and the first mound")
+		_fail("auto-start frame capture did not expose casting, dig, and the first mound")
 		return
 	await _capture(CASTING_CAPTURE)
 	if _failed:
@@ -121,7 +120,7 @@ func _run() -> void:
 		_fail("expected exactly two Molewang hit-trigger captures")
 		return
 	if int(_capture_hashes.get(READY_CAPTURE, 0)) == int(_capture_hashes.get(CASTING_CAPTURE, 0)):
-		_fail("ready-hit and next-frame tunnel captures must have different pixels")
+		_fail("pre-start and auto-start tunnel captures must have different pixels")
 		return
 
 	print(
@@ -133,8 +132,8 @@ func _run() -> void:
 			VIEW_SIZE.y,
 		]
 	)
-	print("[MolewangTunnelHitTriggerVisualQA] hit_frame=card_ready trigger=on_boss_hit evidence=%s" % ProjectSettings.globalize_path(OUTPUT_DIR.path_join(READY_CAPTURE)))
-	print("[MolewangTunnelHitTriggerVisualQA] next_frame=casting phase=dig mound=true evidence=%s" % ProjectSettings.globalize_path(OUTPUT_DIR.path_join(CASTING_CAPTURE)))
+	print("[MolewangTunnelHitTriggerVisualQA] pre_start_frame=card_charging trigger=instant boss_hit=none evidence=%s" % ProjectSettings.globalize_path(OUTPUT_DIR.path_join(READY_CAPTURE)))
+	print("[MolewangTunnelHitTriggerVisualQA] auto_start_frame=casting phase=dig mound=true owner=update evidence=%s" % ProjectSettings.globalize_path(OUTPUT_DIR.path_join(CASTING_CAPTURE)))
 	print("molewang_tunnel_hit_trigger_visual_qa: ok")
 	quit(0)
 

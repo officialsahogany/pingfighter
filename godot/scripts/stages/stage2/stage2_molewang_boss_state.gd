@@ -166,6 +166,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	var result := _update_friend_moles(step, context, deps)
 	if tunnel_active:
 		result.merge(_update_tunnel(step, context, deps), true)
+	elif can_activate_tunnel(context):
+		result.merge(_try_activate_tunnel(context, deps), true)
 	status = _resolve_status()
 	return result
 
@@ -174,20 +176,11 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
 	hit_emerge_timer = 0.65
-	var tunnel_triggered := false
+	# Tunnel Raid is auto-triggered from update() (user decision 2026-09-14).
+	# A boss contact never starts it; the contact only owns Spinning Claw.
 	var claw_triggered := false
 	var parried_skill_id := ""
-	if can_activate_tunnel(context):
-		if BossSkillParryGate.try_parry("tunnel_raid", "땅굴파기", context, deps):
-			tunnel_cooldown = TUNNEL_COOLDOWN_SEC
-			parried_skill_id = "tunnel_raid"
-		else:
-			_activate_tunnel(context, deps)
-			# The normal contact emerge pose and the tunnel dig pose share the same
-			# renderer channel. The tunnel owns this hit from the activation frame.
-			hit_emerge_timer = 0.0
-			tunnel_triggered = true
-	elif can_activate_spinning_claw():
+	if can_activate_spinning_claw():
 		spinning_claw_cooldown = SPINNING_CLAW_COOLDOWN_SEC
 		if BossSkillParryGate.try_parry("spinning_claw", "할퀴기", context, deps):
 			parried_skill_id = "spinning_claw"
@@ -199,8 +192,7 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 			claw_triggered = true
 			_play_audio(deps, "play_stage2_molewang_spinning_claw")
 	var result := {
-		"molewang_tunnel_triggered": tunnel_triggered,
-		"molewang_tunnel_burst_rock_count": tunnel_burst_rock_count if tunnel_triggered else 0,
+		"molewang_tunnel_triggered": false,
 		"molewang_spinning_claw_triggered": claw_triggered,
 		"molewang_parried_skill_id": parried_skill_id,
 	}
@@ -364,6 +356,29 @@ func cancel(owner: Object = null) -> Dictionary:
 	_owns_boss = false
 	_release_pending = false
 	_release_adopts_context_position = false
+	return result
+
+
+func _try_activate_tunnel(context: Dictionary, deps: Dictionary) -> Dictionary:
+	# Auto trigger (user decision 2026-09-14): the first production update on
+	# which the shared readiness predicate holds starts the dig by itself. The
+	# parry gate consumes the same 25-second reload so a guarded boss cannot
+	# retry every frame.
+	if BossSkillParryGate.try_parry("tunnel_raid", "땅굴파기", context, deps):
+		tunnel_cooldown = TUNNEL_COOLDOWN_SEC
+		return {
+			"molewang_tunnel_triggered": false,
+			"molewang_tunnel_burst_rock_count": 0,
+			"molewang_parried_skill_id": "tunnel_raid",
+		}
+	_activate_tunnel(context, deps)
+	# The normal contact emerge pose and the tunnel dig pose share the same
+	# renderer channel. The tunnel owns the pose from the activation frame.
+	hit_emerge_timer = 0.0
+	var result := _build_scripted_boss_result(true)
+	result["molewang_tunnel_triggered"] = true
+	result["molewang_tunnel_burst_rock_count"] = tunnel_burst_rock_count
+	result["molewang_parried_skill_id"] = ""
 	return result
 
 
@@ -989,7 +1004,7 @@ func _build_tunnel_skill(context: Dictionary) -> Dictionary:
 		TUNNEL_COOLDOWN_SEC,
 		Color(0.72, 0.43, 0.20),
 		"time",
-		BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
+		BossSkillTriggerClass.TRIGGER_INSTANT
 	)
 	var ready := can_activate_tunnel(context)
 	skill["ready"] = ready

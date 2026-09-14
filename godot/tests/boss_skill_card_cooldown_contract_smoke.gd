@@ -44,7 +44,6 @@ const ON_BOSS_HIT_SKILL_IDS := [
 	"whip",
 	"fan_wind",
 	"arrest_rope",
-	"tunnel_raid",
 	"spinning_claw",
 	"web_trap",
 	"psycho_ball",
@@ -279,7 +278,7 @@ func _verify_hit_trigger_ready_gates() -> void:
 	mole.tunnel_cooldown = 0.0
 	mole.spinning_claw_timer = 0.0
 	var tunnel_card: Dictionary = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
-	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must be ready when its cooldown and hit-trigger gates are clear")
+	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must be ready when its cooldown and auto-trigger gates are clear")
 	_expect(str(tunnel_card.get("status", "")) == "ready", "Molewang Tunnel Raid must read as ready at zero cooldown")
 	_expect(not tunnel_card.has("activation_gauge"), "Molewang Tunnel Raid must omit the retired activation gauge")
 	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid card must consume the production activation predicate")
@@ -287,27 +286,27 @@ func _verify_hit_trigger_ready_gates() -> void:
 	mole_context["waiting_for_serve"] = true
 	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
 	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready during serve wait")
-	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid hit predicate must reject serve wait")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid auto-trigger predicate must reject serve wait")
 	_hit_trigger_ready_gate_case_count += 1
 	mole_context["waiting_for_serve"] = false
 	mole_context["ball_active"] = false
 	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
 	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready while the ball is inactive")
-	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid hit predicate must reject an inactive ball")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid auto-trigger predicate must reject an inactive ball")
 	_hit_trigger_ready_gate_case_count += 1
 	mole_context["ball_active"] = true
 	mole.spinning_claw_timer = 0.1
 	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
 	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready while Spinning Claw is active")
-	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid hit predicate must reject an active Spinning Claw")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid auto-trigger predicate must reject an active Spinning Claw")
 	_hit_trigger_ready_gate_case_count += 1
 	mole.spinning_claw_timer = 0.0
 	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
-	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must become ready when every hit-trigger gate holds")
-	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid ready publication must equal its live hit predicate")
+	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must become ready when every auto-trigger gate holds")
+	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid ready publication must equal its live auto-trigger predicate")
 	# The pillar HUD context intentionally omits ball/serve fields. The card must
 	# therefore reuse the last production update snapshot instead of falling back
-	# to a permanently-false approximation of the hit predicate.
+	# to a permanently-false approximation of the auto-trigger predicate.
 	mole.tunnel_cooldown = 1.0
 	mole.update(0.0, mole_context, {})
 	mole.tunnel_cooldown = 0.0
@@ -321,18 +320,18 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_expect(not bool(sparse_hud_card.get("ready", true)), "Molewang Tunnel Raid sparse pillar HUD must preserve the last live serve-wait block")
 	mole_context["waiting_for_serve"] = false
 	mole.tunnel_cooldown = 1.0
-	mole.update(0.0, mole_context, {})
+	var blocked_update: Dictionary = mole.update(0.0, mole_context, {})
+	_expect(
+		not mole.tunnel_active and not blocked_update.has("stage2_molewang_tunnel_scripted_active"),
+		"Molewang Tunnel Raid must not auto-start while its cooldown is positive"
+	)
 	mole.tunnel_cooldown = 0.0
 	var tunnel_update: Dictionary = mole.update(0.0, mole_context, {})
 	_expect(
-		not mole.tunnel_active
-			and not tunnel_update.has("stage2_molewang_tunnel_scripted_active"),
-		"Molewang Tunnel Raid ready state must wait for contact instead of auto-starting in update"
-	)
-	var tunnel_hit: Dictionary = mole.register_boss_hit(Vector2(2.0, 8.0), mole_context, {})
-	_expect(
-		mole.tunnel_active and bool(tunnel_hit.get("molewang_tunnel_triggered", false)),
-		"Molewang Tunnel Raid ready state must traverse the production hit trigger"
+		mole.tunnel_active
+			and bool(tunnel_update.get("molewang_tunnel_triggered", false))
+			and bool(tunnel_update.get("stage2_molewang_tunnel_scripted_active", false)),
+		"Molewang Tunnel Raid ready state must auto-start through the production update owner"
 	)
 	_hit_trigger_ready_gate_case_count += 1
 	mole = _new_state(mole_path)
@@ -347,7 +346,7 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	var mole_source := FileAccess.get_file_as_string(mole_path)
 	_expect(_count_occurrences(mole_source, "can_activate_spinning_claw()") == 3, "Molewang Spinning Claw activation and card must share one predicate owner")
-	_expect(_count_occurrences(mole_source, "can_activate_tunnel(") == 3, "Molewang Tunnel Raid hit activation and card must share one predicate owner")
+	_expect(_count_occurrences(mole_source, "can_activate_tunnel(") == 3, "Molewang Tunnel Raid auto activation and card must share one predicate owner")
 
 	var stage3_path := "res://scripts/stages/stage3/stage3_boss_skill_state.gd"
 	var stage3: Object = _new_state(stage3_path)
@@ -1001,7 +1000,8 @@ func _cast_skill(skill_id: String, state: Object, context: Dictionary, backgroun
 			state._activate_speed_defense(380.0, {}, context)
 			return state.speed_defense_active
 		"tunnel_raid":
-			state._activate_tunnel(context, {})
+			state.tunnel_cooldown = 0.0
+			state.update(0.0, context, {})
 			return state.tunnel_active
 		"spinning_claw":
 			state.spinning_claw_cooldown = 0.0

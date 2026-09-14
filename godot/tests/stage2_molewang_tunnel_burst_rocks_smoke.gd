@@ -81,7 +81,8 @@ func _trigger_tunnel(state: Object, background: Object, audio: Object, context: 
 	state.update(0.0, context, deps)
 	state.tunnel_cooldown = 0.0
 	state.spinning_claw_cooldown = 10.0
-	return state.register_boss_hit(Vector2(4.0, 6.0), context, deps)
+	# Tunnel Raid auto-starts from the production update owner once ready.
+	return state.update(0.0, context, deps)
 
 
 func _expected_origin(context: Dictionary) -> Vector2:
@@ -95,7 +96,7 @@ func _verify_activation_spawns_scattered_wall_rocks() -> void:
 	var audio := FakeAudio.new()
 	var context := _build_context()
 	var hit: Dictionary = _trigger_tunnel(state, background, audio, context)
-	_expect(bool(hit.get("molewang_tunnel_triggered", false)), "tunnel dig must trigger through the production boss-hit path")
+	_expect(bool(hit.get("molewang_tunnel_triggered", false)), "tunnel dig must auto-trigger through the production update owner")
 	var count: int = int(hit.get("molewang_tunnel_burst_rock_count", -1))
 	_expect(count >= 4 and count <= 5, "tunnel dig must throw 4~5 rocks, got %d" % count)
 	_expect(background.get_rock_count() == count, "the reported burst count must match live rocks in the stage background")
@@ -261,8 +262,8 @@ func _verify_missing_background_and_full_field_gates() -> void:
 	state.update(0.0, context, deps)
 	state.tunnel_cooldown = 0.0
 	state.spinning_claw_cooldown = 10.0
-	var hit: Dictionary = state.register_boss_hit(Vector2(4.0, 6.0), context, deps)
-	_expect(bool(hit.get("molewang_tunnel_triggered", false)), "tunnel dig must still trigger without a stage background")
+	var hit: Dictionary = state.update(0.0, context, deps)
+	_expect(bool(hit.get("molewang_tunnel_triggered", false)), "tunnel dig must still auto-trigger without a stage background")
 	_expect(int(hit.get("molewang_tunnel_burst_rock_count", -1)) == 0, "without a stage background the burst count must report zero")
 
 	var background := Stage2PillarBackground.new()

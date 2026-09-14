@@ -47,14 +47,14 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
-    $captureDir = Join-Path $ProjectPath ".godot\codex_captures\molewang_tunnel_hit_trigger_20260903"
-    $readyCapture = Join-Path $captureDir "01_hit_frame_card_ready.png"
-    $castingCapture = Join-Path $captureDir "02_next_frame_tunnel_dig_mound.png"
+    $captureDir = Join-Path $ProjectPath ".godot\codex_captures\molewang_tunnel_auto_trigger_20260914"
+    $readyCapture = Join-Path $captureDir "01_pre_start_frame_card_charging.png"
+    $castingCapture = Join-Path $captureDir "02_auto_start_frame_tunnel_dig_mound.png"
     $requiredMarkers = @(
         "[MolewangTunnelHitTriggerVisualQA] renderer=mobile",
         "captures=2",
-        "hit_frame=card_ready trigger=on_boss_hit",
-        "next_frame=casting phase=dig mound=true",
+        "pre_start_frame=card_charging trigger=instant boss_hit=none",
+        "auto_start_frame=casting phase=dig mound=true owner=update",
         "molewang_tunnel_hit_trigger_visual_qa: ok"
     )
     $missingMarker = $requiredMarkers | Where-Object { -not $outputText.Contains($_) } | Select-Object -First 1
