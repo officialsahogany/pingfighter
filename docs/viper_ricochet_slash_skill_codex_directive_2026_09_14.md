@@ -761,6 +761,8 @@ capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --sta
 - 런타임 `viper_skill_ricochet_slash_runtime.gd:176`: `_presentation._play_slash_sound(deps)` →
   `deps.audio.play_viper_ricochet_launch()`(has_method 가드). 월담야습 경로 무변.
 - 예산: RS1 씰 레그 14 상한 226, `loading_i_budget_tripwire_smoke` `MAX_CONFIRM_AUDIO 226`(주석에 "검기파 발사 SFX +1").
+  - ★관제탑 갱신(2026-09-14, 지시문 발행 뒤): 노드 경로 선택 공 접촉 큐 2종이 본 트리에 먼저 착지해 두 상한이
+    이미 **227** 이다(HEAD 재스냅샷 시 확인). RS-9 는 226 이 아니라 **228** 로 재정렬한다.
 - 오디오 설정 `viper_skill_audio` 프리웜/등록 목록에 새 키가 자동 포함되는지(테이블 순회) 확인.
 
 ## 3. 씰
@@ -777,3 +779,8 @@ capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --sta
 `viper_ricochet_slash_smoke`·`loading_i_budget_tripwire_smoke`·월담야습 참격 씰(`wall_leap_slash_facing_smoke`)·오디오 예산/
 프리웜 씰(있으면), 접촉 파일 warning scan, headless load(WAV 로드 WARNING 0 grep 인용), `git diff --cached --check`, 새 SHA.
 청감은 관제탑/사용자 실플레이.
+
+## 철회 (2026-09-14)
+
+**RS-9 는 사용자 결정으로 철회됐다. 발사 사운드는 원래(월담야습 참격 `venomattack.wav` 공유) 그대로 둔다.** 이미 작업을 시작했다면
+커밋하지 말고 브랜치를 버려라. 착지 대상 아님.
