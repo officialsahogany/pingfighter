@@ -474,9 +474,11 @@ func is_wall_leap_input_owned() -> bool: return wall_leap_state.is_input_owned()
 
 func apply_ricochet_slash_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
 	return ricochet_slash_state.apply_ball_motion(self, fps_scale, scene, context, deps)
+func consume_ricochet_slash_ball_release() -> Dictionary:
+	return ricochet_slash_state.consume_ball_release(self)
 func is_player_guard_available() -> bool: return not wall_leap_state.is_active()
 func observe_wall_leap_ball_availability(context: Dictionary, deps: Dictionary) -> bool:
-	if ricochet_slash_state.has_visible_effects() and wall_leap_state.is_ball_unavailable(context, deps):
+	if ricochet_slash_state.has_visible_effects() and ricochet_slash_state.is_ball_unavailable(self, context, deps):
 		ricochet_slash_state.reset()
 	return wall_leap_state.observe_ball_availability(context, deps)
 func observe_wall_leap_ball_availability_from_owner(owner: Object, registry: Object) -> bool:

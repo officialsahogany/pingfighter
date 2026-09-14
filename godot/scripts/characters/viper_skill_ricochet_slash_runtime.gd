@@ -2,7 +2,6 @@ extends RefCounted
 
 # RS-1: player pass owns the swing; only the ball pass advances projectiles.
 const WallLeap := preload("res://scripts/characters/viper_skill_wall_leap_runtime.gd")
-const BallSpeedPolicy := preload("res://scripts/ball/ball_speed_policy.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const SKILL_ID := "ricochet_slash"
 const DOUBLE_TAP_MSEC := 250
@@ -13,10 +12,14 @@ const SLASH_FRAME_COUNT := 8
 const SLASH_IMPACT_FRAME := 3
 const RECOIL_SECONDS := 0.30
 const RECOIL_DISTANCE := 96.0
-const PROJECTILE_SPEED := 25.35
+const PROJECTILE_SPEED := 27.885
 const PROJECTILE_RADIUS := 14.0
 const LIFE_FRAMES := 96.0
 const BALL_HIT_COOLDOWN := 12.0
+const CARRY_FRAMES := 18.0
+const RELEASE_SPEED_CAP := 30.0
+const BOSS_STUN_FRAMES := 27.0
+const BOSS_KNOCKBACK_VEL := 16.8
 const MAX_PROJECTILES := 2
 const STEEL := Color(0.78, 0.86, 0.96)
 const BLADE_TINT := Color(1.0, 0.34, 0.26)
@@ -34,6 +37,8 @@ var _last_tap_direction := 0
 var _last_activation_msec := -100000
 var _presentation: Object = WallLeap.new()
 var _sparks: Array[Dictionary] = []
+var _carry_release_pending := false
+var _carry_release_velocity := Vector2.ZERO
 
 
 func bind_prewarmed_assets(wall_leap: Object) -> void:
@@ -47,7 +52,7 @@ func is_active() -> bool:
 
 
 func try_update_or_activate(runtime: Object, delta: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary, input_state: Dictionary, now_msec: int) -> Dictionary:
-	if runtime.wall_leap_state.is_ball_unavailable(config, deps):
+	if is_ball_unavailable(runtime, config, deps):
 		reset()
 		return {}
 	if is_active():
@@ -114,7 +119,7 @@ func _update_swing(runtime: Object, delta: float, gauge: float, config: Dictiona
 		projectiles.append({"pos": origin, "vel": Vector2(facing * cos(deg_to_rad(40.0)), -sin(deg_to_rad(40.0))) * PROJECTILE_SPEED,
 			"life_frames": LIFE_FRAMES, "ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []})
 		if projectiles.size() > MAX_PROJECTILES:
-			projectiles.pop_front()
+			_queue_carry_release(projectiles.pop_front())
 		_presentation._start_blade_burst(origin, facing)
 		_presentation._play_slash_sound(deps)
 		var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
@@ -138,18 +143,20 @@ func _handled_result(gauge: float, activated: bool) -> Dictionary:
 
 
 func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
-	if runtime.wall_leap_state.is_ball_unavailable(context, deps):
+	if is_ball_unavailable(runtime, context, deps):
 		reset()
-		return {}
+		return consume_ball_release(runtime)
 	var step := maxf(0.0, fps_scale)
 	_presentation._update_presentation_effects(step / 60.0)
 	for spark in _sparks:
 		spark["frames"] = float(spark["frames"]) - step
 	_sparks = _sparks.filter(func(spark: Dictionary) -> bool: return float(spark["frames"]) > 0.0)
-	var result: Dictionary = {}
+	var result := consume_ball_release(runtime)
+	# Reserve the ball for the whole pass, including its release frame. Array
+	# order must not let a second projectile steal it from the existing carrier.
+	var contact_reserved := has_carried_ball() or result.has("skip_ball_motion_step")
 	var width := float(context.get("width", 760.0))
 	var ball_pos: Vector2 = context.get("ball_pos", Vector2.ZERO)
-	var ball_vel: Vector2 = context.get("ball_vel", Vector2.ZERO)
 	var ball_radius := float(context.get("ball_size", 28.6)) * 0.5
 	var boss_rect := Rect2(context.get("boss_pos", Vector2.ZERO), context.get("boss_paddle_size", Vector2(float(context.get("boss_paddle_width", 100.0)), float(context.get("boss_hitbox_height", 40.0)))))
 	for projectile in projectiles:
@@ -179,10 +186,15 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			if audio != null and audio.has_method("play_wall_hit"):
 				audio.play_wall_hit(PROJECTILE_SPEED, pos.x)
 		if float(projectile["life_frames"]) <= 0.0 or pos.y < -40.0:
+			_queue_carry_release(projectile)
+			result.merge(consume_ball_release(runtime), true)
 			continue
-		if bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0 and pos.distance_to(ball_pos) <= PROJECTILE_RADIUS + ball_radius:
-			ball_vel = velocity.normalized() * maxf(ball_vel.length() * 1.05, BallSpeedPolicy.BALL_BASE_SPEED * 1.10)
-			result["ball_vel"] = ball_vel
+		var just_captured := false
+		if not contact_reserved and bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0 and pos.distance_to(ball_pos) <= PROJECTILE_RADIUS + ball_radius:
+			projectile["carrying"] = true
+			projectile["carry_frames_left"] = CARRY_FRAMES
+			just_captured = true
+			contact_reserved = true
 			result["player_collision_cooldown"] = maxf(6.0, float(scene.get("player_collision_cooldown", 0.0)))
 			projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
 			var intensity: Object = deps.get("ball_intensity", null)
@@ -197,13 +209,71 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			projectile["boss_hit"] = true
 			var status: Object = deps.get("status_effect_state", null)
 			if status != null and status.has_method("apply_status"):
-				status.apply_status("boss", "stun", 18.0, {"knockback_vel": signf(velocity.x) * 12.0, "knockback_frames": 18.0,
+				status.apply_status("boss", "stun", BOSS_STUN_FRAMES, {"knockback_vel": signf(velocity.x) * BOSS_KNOCKBACK_VEL, "knockback_frames": 18.0,
 					"knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, SKILL_ID)
 			runtime.runtime_action_router.trigger_feedback(deps, 0.20, 6.0)
 			_presentation._start_blast_vfx(pos, pos, true)
+		if bool(projectile.get("carrying", false)):
+			if not just_captured:
+				projectile["carry_frames_left"] = maxf(0.0, float(projectile["carry_frames_left"]) - step)
+			var carried_pos := pos + velocity.normalized() * (PROJECTILE_RADIUS + ball_radius - 2.0)
+			carried_pos.x = clampf(carried_pos.x, ball_radius, width - ball_radius)
+			var ball_extent := Vector2.ONE * ball_radius
+			var touches_boss := Rect2(ball_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
+			touches_boss = touches_boss or Rect2(carried_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
+			if float(projectile["carry_frames_left"]) <= 0.0 or bool(projectile["boss_hit"]) or touches_boss:
+				_queue_carry_release(projectile)
+				result.merge(consume_ball_release(runtime), true)
+			else:
+				result["ball_pos"] = carried_pos
+				result["ball_vel"] = velocity
+				result["skip_ball_motion_step"] = true
+				result["ball_impact_boost"] = 1.0
 	projectiles = projectiles.filter(func(projectile: Dictionary) -> bool:
 		return float(projectile["life_frames"]) > 0.0 and (projectile["pos"] as Vector2).y >= -40.0 and not bool(projectile["boss_hit"]))
 	return result
+
+
+func has_carried_ball() -> bool:
+	for projectile in projectiles:
+		if bool(projectile.get("carrying", false)):
+			return true
+	return false
+
+
+func is_ball_unavailable(runtime: Object, context: Dictionary, deps: Dictionary) -> bool:
+	if runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending:
+		return true
+	var availability := context
+	if has_carried_ball() or _carry_release_pending:
+		availability = context.duplicate()
+		availability["skip_ball_motion_step"] = false
+	return runtime.wall_leap_state.is_ball_unavailable(availability, deps)
+
+
+func _queue_carry_release(projectile: Dictionary) -> void:
+	if not bool(projectile.get("carrying", false)):
+		return
+	projectile["carrying"] = false
+	projectile["carry_frames_left"] = 0.0
+	projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
+	_carry_release_pending = true
+	_carry_release_velocity = projectile["vel"]
+
+
+func consume_ball_release(runtime: Object) -> Dictionary:
+	if not _carry_release_pending:
+		return {}
+	var velocity := _carry_release_velocity
+	_carry_release_pending = false
+	_carry_release_velocity = Vector2.ZERO
+	# Chaos owns the later motion lane. A transfer must not clear its hold or
+	# arm a delayed release capable of overwriting a later serve/foreign hold.
+	if runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending:
+		return {}
+	runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
+	return {"ball_vel": velocity.normalized() * minf(velocity.length(), RELEASE_SPEED_CAP),
+		"skip_ball_motion_step": false, "ball_impact_boost": 1.0}
 
 
 func has_visible_effects() -> bool:
@@ -211,7 +281,7 @@ func has_visible_effects() -> bool:
 
 
 func needs_ball_motion_update() -> bool:
-	return not projectiles.is_empty() or _presentation.has_visible_effects() or not _sparks.is_empty()
+	return _carry_release_pending or not projectiles.is_empty() or _presentation.has_visible_effects() or not _sparks.is_empty()
 
 
 func get_snapshot() -> Dictionary:
@@ -262,7 +332,15 @@ func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, _nod
 		ImpactFlareTextureCache.draw_sparkle(canvas, spark["pos"] + shake_offset, 26.0, BLADE_TINT, float(spark["frames"]) / 8.0)
 
 
-func reset() -> void:
+func reset(preserve_ball_release: bool = true) -> void:
+	if preserve_ball_release:
+		for projectile in projectiles:
+			_queue_carry_release(projectile)
+	else:
+		# Round/serve snapshots normalize skip themselves; never retain an old
+		# launch velocity that could overwrite the new round's ball.
+		_carry_release_pending = false
+		_carry_release_velocity = Vector2.ZERO
 	state = "idle"
 	swing_elapsed = 0.0
 	recoil_ratio = 0.0

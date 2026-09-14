@@ -12276,6 +12276,13 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   Its player-pass method never advances projectiles. The ball-pass facade
   in `viper_skill_runtime.gd` is called by `ball_frame_motion_controller.gd`
   for movement, wall reflection, ball contact, and boss status commits.
+- RS-4 adds the 18-frame ball carry to that same ball-pass owner. It returns
+  position/velocity/skip through the existing result merger. Availability
+  observation queues cancellation; `ball_update_controller.gd` consumes that
+  release before inactive/freeze early returns. Explicit round reset drops
+  pending releases and `ball_round_state.gd` clears skip in reset/serve snapshots.
+  Chaos retains priority over the shared skip flag. Release uses the existing
+  Viper blade speed-cap lane (30) and paddle/round cleanup.
 - `viper_skill_runtime_action_router.gd` returns gauge rewards through
   `special_gauge`; the ball-frame result merger writes the scene snapshot,
   and the existing final snapshot applier commits it to the owner.

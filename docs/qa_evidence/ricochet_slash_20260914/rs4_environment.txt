@@ -1,0 +1,46 @@
+Observed headless wrapper exit=1, engine exit=0; environment RED.
+{'path': 'E:\\claude_tmp\\rs4_headless_20260914.log', 'sha256': '5c58733ca8ba7b50486f717703b9f3b58430fcda899bff869eee19d2bc893650'}
+Diagnostic counts={"ERROR": 22537, "SCRIPT ERROR": 22}
+graceful shutdown=True
+Missing runtime perk icon count=0
+SCRIPT ERROR signature multiset matches prior RS3=True
+Distinct SCRIPT ERROR lines:
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/convert_to_gold_perk_icon.png".
+SCRIPT ERROR: Parse Error: Cannot infer the type of "SHOP_GOLD_FLOAT_ICON_TEXTURE" constant because the value doesn't h
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_FAN_TEXTURE" constant because the value doesn't ha
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_arrow_imagegen_v
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_ARROW_TEXTURE" constant because the value doesn't
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/item_bag_expansion_perk_icon.png
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_PICKUP_BAG_TEXTURE" constant because the value doesn't have
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.p
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/common_training_perk_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/soul_summon_art_manual_icon.png"
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/lingpet/guardian_spirit_egg_traditiona
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/items/campfire_icon_hq_v1.png".
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_left.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_right.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_lower.png".
+First distinct ERROR lines:
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/loading/hwangyeok_ink_body_l1_
+ERROR: Failed to load image. Error 16
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.cte
+ERROR: Failed loading resource: res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png.
+ERROR: Error loading resource: 'res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png'.
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_i
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_still_sa
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_stil
+ERROR: Failed loading resource: res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Error loading resource: 'res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page00_s
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page01_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page02_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page03_s
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_f
+ERROR: Unable to open file: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite

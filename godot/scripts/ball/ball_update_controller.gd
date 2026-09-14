@@ -34,7 +34,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 		frame_deps["combo_state"] = null
 		frame_deps["power_state"] = null
 	var power_state: Object = frame_deps.get("power_state", null)
-	_observe_viper_wall_leap_ball_availability(frame_context, frame_deps)
+	var ricochet_released := _observe_viper_wall_leap_ball_availability(frame_context, frame_deps, scene)
 
 	if _is_stage3_psychoball_hitstop_active(frame_context, frame_deps):
 		return _snapshot_result(scene)
@@ -51,7 +51,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 		return _snapshot_result(scene)
 
 	if not bool(frame_context.get("ball_active", false)):
-		return {}
+		return _snapshot_result(scene) if ricochet_released else {}
 	_apply_stage5_ball_motion_hijack(scene, frame_context, frame_deps)
 
 	var power_smashing_parabola_active: bool = power_state != null and power_state.is_parabola_active()
@@ -92,7 +92,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	if bool(scene.get("skip_ball_motion_step", false)):
 		var skip_observation_context: Dictionary = frame_context.duplicate()
 		skip_observation_context.merge(scene, true)
-		_observe_viper_wall_leap_ball_availability(skip_observation_context, frame_deps)
+		_observe_viper_wall_leap_ball_availability(skip_observation_context, frame_deps, scene)
 		var stage5_hongryun_guarded: bool = _try_release_stage5_hongryun_player_paddle_hit(scene, frame_context, frame_deps, callbacks)
 		if not stage5_hongryun_guarded:
 			stage5_hongryun_guarded = _try_release_stage5_hongryun_holy_barrier(scene, frame_context, frame_deps)
@@ -110,7 +110,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 		if bool(scene.get("skip_ball_motion_step", false)):
 			var retained_skip_observation_context: Dictionary = frame_context.duplicate()
 			retained_skip_observation_context.merge(scene, true)
-			_observe_viper_wall_leap_ball_availability(retained_skip_observation_context, frame_deps)
+			_observe_viper_wall_leap_ball_availability(retained_skip_observation_context, frame_deps, scene)
 			_tick_shield_kiting_during_motion_skip(scene, fps_scale, frame_context, frame_deps)
 			_update_ball_effects(scene, fps_scale, frame_context, frame_deps)
 			return _snapshot_result(scene)
@@ -126,7 +126,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	if bool(scene.get("skip_ball_motion_step", false)):
 		var applied_skip_observation_context: Dictionary = frame_context.duplicate()
 		applied_skip_observation_context.merge(scene, true)
-		_observe_viper_wall_leap_ball_availability(applied_skip_observation_context, frame_deps)
+		_observe_viper_wall_leap_ball_availability(applied_skip_observation_context, frame_deps, scene)
 		_tick_shield_kiting_during_motion_skip(scene, fps_scale, frame_context, frame_deps)
 		_update_ball_effects(scene, fps_scale, frame_context, frame_deps)
 		return _snapshot_result(scene)
@@ -149,7 +149,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	var score_event: String = motion_event_processor.step_motion(scene, fps_scale, frame_context, frame_deps, callbacks, perf_logger)
 	var post_step_observation_context: Dictionary = frame_context.duplicate()
 	post_step_observation_context.merge(scene, true)
-	_observe_viper_wall_leap_ball_availability(post_step_observation_context, frame_deps)
+	_observe_viper_wall_leap_ball_availability(post_step_observation_context, frame_deps, scene)
 	_perf_end(perf_logger, "ball.update.motion_step", motion_step_start)
 	if score_event == "rematch":
 		return _snapshot_result(scene, {"round_restart_event": "rematch"})
@@ -315,10 +315,11 @@ func _is_stage3_psychoball_hitstop_active(context: Dictionary, deps: Dictionary)
 	)
 
 
-func _observe_viper_wall_leap_ball_availability(context: Dictionary, deps: Dictionary) -> void:
+func _observe_viper_wall_leap_ball_availability(context: Dictionary, deps: Dictionary, scene: Dictionary) -> bool:
 	var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
 	if viper_skill_runtime != null and viper_skill_runtime.has_method("observe_wall_leap_ball_availability"):
 		viper_skill_runtime.observe_wall_leap_ball_availability(context, deps)
+	return frame_motion_controller.release_viper_ricochet_slash_ball(scene, deps)
 
 
 func _apply_stage5_ball_motion_hijack(scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:

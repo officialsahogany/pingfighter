@@ -1,0 +1,31 @@
+smokes_final: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs4_smokes_final_20260914.log', 'sha256': '9cb3b3c5d6076fd9c750db9bfc31ccfce9563fddb7d0586acd12267bac6e4bce'}
+RS1 checks=719 failures=0
+viper_ricochet_slash_smoke: ok
+chaos_spear_port_smoke: ok
+chaos_spear_hover_combo_smoke: ok
+chaos_spear_hit_release_smoke: ok
+chaos_spear_stage2_rock_absorb_smoke: ok
+chaos_spear_draw_transform_smoke: ok
+wall_leap_slash_facing_smoke: ok
+perk_fusion_character_skill_edge_smoke: ok
+Smoke summary: PASS=8 FAIL=0 TOTAL=8
+All Godot smoke tests passed.
+warnings: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs4_warnings_20260914.log', 'sha256': '230ae61061b5222f0eeb820b5af41b34b351714a49f37c2974177422329de75e'}
+gd_warning_scan: scanning 10 scripts
+gd_warning_scan: checked 0/10
+gd_warning_scan: checked 10/10
+gd_warning_scan: done
+Godot warning scan passed with no GDScript warnings.
+vulkan: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs4_vulkan_20260914.log', 'sha256': '3992b8863975ded0dd6b2b19c36c6ae21b5de18724612198b3046ce03bd8eb06'}
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs4_carry_contact_plus_8.png size=(760, 750) x=228.000 gauge=440.0
+RS4 label=carry_contact_plus_8 ball=(712.3973, 471.7775) projectile=(692.2503, 488.6828) velocity=(21.36115, -17.92413) carrying=true remaining=10.0 skip=true
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs4_carry_wall_reflection.png size=(760, 750) x=214.667 gauge=440.0
+RS4 label=carry_wall_reflection ball=(731.853, 418.0051) projectile=(752.0, 434.9104) velocity=(-21.36115, -17.92413) carrying=true remaining=7.0 skip=true
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs4_carry_released.png size=(760, 750) x=204.000 gauge=440.0
+RS4 label=carry_released ball=(582.3251, 292.5362) projectile=(602.472, 309.4415) velocity=(-21.36115, -17.92413) carrying=false remaining=0.0 skip=false
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs4_tooltip_300px.png size=(760, 750) x=204.000 gauge=440.0
+RS4 label=tooltip_300px ball=(582.3251, 292.5362) projectile=(602.472, 309.4415) velocity=(-21.36115, -17.92413) carrying=false remaining=0.0 skip=false
+RS4 release speed=27.885 cap=30.0 skip=false
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750

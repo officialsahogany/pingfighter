@@ -178,7 +178,7 @@ const SKILL_DATA := {
 	"ricochet_slash": {
 		"name": "ricochet_slash", "korean": "검기파", "cost": 90.0, "cooldown": 7.0,
 		"color": Color(0.78, 0.86, 0.96),
-		"description": "칼을 휘둘러 검기를 비스듬히 쏘아 올립니다.\n검기는 벽에 튕기며 날아가 공을 쳐 내고,\n적에게 닿으면 밀쳐 내며 잠시 기절시킵니다.\n발사 반동으로 세린이 뒤로 밀려납니다.",
+		"description": "칼을 휘둘러 검기를 비스듬히 쏘아 올립니다.\n검기는 벽에 튕기며 공을 잠시 끌고 날아간 뒤\n검기 속도로 놓아줍니다. 적에게 닿으면\n밀쳐 내며 잠시 기절시킵니다.\n발사 반동으로 세린이 뒤로 밀려납니다.",
 		"description_max_lines": 6,
 		"how_to_use": "A 또는 D 를 빠르게 두 번 눌러 그 방향으로 발사, 공중에서도 가능",
 		"motion_hint": "참격 모션으로 검기를 40도 위로 발사하고 반동으로 뒤로 밀림",
@@ -473,7 +473,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Vault in a parabolic arc and return to the ball's predicted arrival X"
 		"ricochet_slash":
 			data["korean"] = "Ricochet Slash"
-			data["description"] = "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward."
+			data["description"] = "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward."
 			data["how_to_use"] = "Double-tap A or D to fire in that direction, including in midair"
 			data["motion_hint"] = "Swing and fire at 40 degrees upward, then recoil backward"
 

@@ -243,6 +243,15 @@ func apply_power_motion(scene: Dictionary, fps_scale: float, context: Dictionary
 	scene.merge(result, true)
 
 
+func release_viper_ricochet_slash_ball(scene: Dictionary, deps: Dictionary) -> bool:
+	var runtime: Object = deps.get("viper_skill_runtime", null)
+	if runtime == null or not runtime.has_method("consume_ricochet_slash_ball_release"):
+		return false
+	var result: Dictionary = runtime.consume_ricochet_slash_ball_release()
+	_apply_viper_motion_result(scene, result)
+	return not result.is_empty()
+
+
 func apply_viper_chaos_spear(scene: Dictionary, fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 	if str(context.get("selected_character_type", "smasher")) != "viper":
 		return

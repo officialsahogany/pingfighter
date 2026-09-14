@@ -2710,7 +2710,7 @@ const SKILL_DATA_ZH := {
 	"dual_glitch": {"korean": "双影分身", "description": "以古代秘术分出两道影身。分身会镜像玩家移动，从两侧防守球。", "how_to_use": "输入A, D, A, D或左-右-左-右", "motion_hint": "召唤左右影身"},
 	"ignition_aura": {"korean": "炎火开脉", "description": "开启体内火焰经脉。所有升级等级在一段时间内提高，金币加成也提高。", "how_to_use": "满足条件后发动", "motion_hint": "开启炎脉并释放力量"},
 	"wall_leap_raid": {"korean": "越墙夜袭", "description": "越墙潜入敌阵。左右移动确定朝向，再发射剑气或引爆。剑气消失或爆破完成后返回原位。", "how_to_use": "右键潜入 · 左键剑气 · 右键爆破", "motion_hint": "沿抛物线越墙并返回至球的预测落点X"},
-	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_JA := {
@@ -2748,7 +2748,7 @@ const SKILL_DATA_JA := {
 	"dual_glitch": {"korean": "双影分身", "description": "古代秘術で二つの影身を分けます。分身はプレイヤーの移動を鏡写しにし、左右からボールを守ります。", "how_to_use": "A, D, A, Dまたは左-右-左-右を入力", "motion_hint": "左右の影身を召喚"},
 	"ignition_aura": {"korean": "炎火開脈", "description": "体内の炎の経脈を開きます。すべてのアップグレードレベルが一定時間上がり、ゴールドボーナスも上昇します。", "how_to_use": "条件達成後に発動", "motion_hint": "炎脈を開いて力を解放"},
 	"wall_leap_raid": {"korean": "壁越え夜襲", "description": "壁を越えて敵陣へ潜入します。左右で向きを定め、剣気か爆破を放ちます。剣気の消滅または爆破完了後に元の位置へ戻ります。", "how_to_use": "右クリック潜入・左クリック剣気・右クリック爆破", "motion_hint": "放物線で壁を越え、ボールの予測到達Xへ帰還"},
-	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_ES := {
@@ -2786,7 +2786,7 @@ const SKILL_DATA_ES := {
 	"dual_glitch": {"korean": "Doble de sombras gemelas", "description": "Separa dos sombras con un arte antiguo. Los dobles reflejan tu movimiento y defienden desde ambos lados.", "how_to_use": "Introduce A, D, A, D o Izquierda-Derecha-Izquierda-Derecha", "motion_hint": "Invoca dobles de sombra a izquierda y derecha"},
 	"ignition_aura": {"korean": "Apertura de meridianos de fuego", "description": "Abre los meridianos de fuego internos. Todos los niveles de mejora suben durante un tiempo y también aumenta el bonus de oro.", "how_to_use": "Activa tras cumplir las condiciones", "motion_hint": "Abre los meridianos de fuego y libera poder"},
 	"wall_leap_raid": {"korean": "Incursión nocturna sobre el muro", "description": "Salta el muro e infíltrate en territorio enemigo. Mira a izquierda o derecha y lanza una onda cortante o una explosión. Regresa cuando la onda desaparece o la explosión termina.", "how_to_use": "RMB infiltra · LMB onda cortante · RMB explosión", "motion_hint": "Salta el muro en arco y vuelve a la X prevista del disco"},
-	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_PT_BR := {
@@ -2824,7 +2824,7 @@ const SKILL_DATA_PT_BR := {
 	"dual_glitch": {"korean": "Duplo das sombras gêmeas", "description": "Separa duas sombras com uma arte antiga. Os duplos espelham seu movimento e defendem dos dois lados.", "how_to_use": "Digite A, D, A, D ou Esquerda-Direita-Esquerda-Direita", "motion_hint": "Invoca duplos de sombra à esquerda e à direita"},
 	"ignition_aura": {"korean": "Abertura dos meridianos de fogo", "description": "Abre os meridianos de fogo internos. Todos os níveis de melhoria sobem por um tempo e o bônus de ouro também aumenta.", "how_to_use": "Ative após cumprir as condições", "motion_hint": "Abre os meridianos de fogo e libera poder"},
 	"wall_leap_raid": {"korean": "Incursão noturna sobre o muro", "description": "Salte o muro e infiltre-se no território inimigo. Vire para a esquerda ou direita e lance uma lâmina de ar ou explosão. Retorne quando o golpe sumir ou a explosão terminar.", "how_to_use": "RMB infiltra · LMB lâmina de ar · RMB explode", "motion_hint": "Salta o muro em arco e volta à X prevista do disco"},
-	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const SKILL_DATA_RU := {
@@ -2862,7 +2862,7 @@ const SKILL_DATA_RU := {
 	"dual_glitch": {"korean": "Двойник парных теней", "description": "Отделяет две тени древним искусством. Двойники зеркалят движение игрока и защищают с обеих сторон.", "how_to_use": "Введите A, D, A, D или Влево-Вправо-Влево-Вправо", "motion_hint": "Призывает теневых двойников слева и справа"},
 	"ignition_aura": {"korean": "Открытие огненных меридианов", "description": "Открывает внутренние огненные меридианы. Все уровни улучшений на время повышаются, а бонус золота тоже растет.", "how_to_use": "Активируется после выполнения условий", "motion_hint": "Открывает огненные меридианы и высвобождает силу"},
 	"wall_leap_raid": {"korean": "Ночной рейд через стену", "description": "Перепрыгните стену и проникните на сторону врага. Выберите направление и выпустите волну клинка или взрыв. Вернитесь после исчезновения волны или завершения взрыва.", "how_to_use": "ПКМ проникнуть · ЛКМ волна клинка · ПКМ взрыв", "motion_hint": "Перепрыгните стену по дуге и вернитесь к прогнозируемой X диска"},
-	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls and strikes the ball. It vanishes on an enemy hit, knocking them back and stunning them briefly. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
+	"ricochet_slash": {"korean": "Ricochet Slash", "description": "Launch a rising blade wave that bounces off side walls, carries the ball for up to 0.3 seconds, then releases it at blade speed. It vanishes on an enemy hit, knocking them back and stunning them for 0.45 seconds. Recoil pushes Serin backward.", "how_to_use": "Double-tap A or D to fire in that direction, including in midair", "motion_hint": "Swing and fire at 40 degrees upward, then recoil backward"},
 }
 
 const EXACT_TEXT_EN := {
@@ -2907,6 +2907,7 @@ const EXACT_TEXT_EN := {
 	"폭발": "Blast",
 	"기력 180 소모": "Costs 180 Energy",
 	"기력 90 소모": "Costs 90 Energy",
+	"보스 기절 0.45초 · 넉백": "Boss stun 0.45s · Knockback",
 	"추가 소모 없음 · 둔화 5초": "No additional cost · Slow 5s",
 	"추가 소모 없음 · 기절 3초": "No additional cost · Stun 3s",
 	"보유 퍽 강화만": "Owned upgrades only",
@@ -3600,6 +3601,7 @@ const EXACT_TEXT_ZH := {
 	"폭발": "爆破",
 	"기력 180 소모": "消耗180能量",
 	"기력 90 소모": "消耗90能量",
+	"보스 기절 0.45초 · 넉백": "首领眩晕0.45秒 · 击退",
 	"추가 소모 없음 · 둔화 5초": "无额外消耗 · 减速5秒",
 	"추가 소모 없음 · 기절 3초": "无额外消耗 · 眩晕3秒",
 	"보유 퍽 강화만": "仅可强化已有天赋",
@@ -4293,6 +4295,7 @@ const EXACT_TEXT_JA := {
 	"폭발": "爆破",
 	"기력 180 소모": "気力180消費",
 	"기력 90 소모": "気力90消費",
+	"보스 기절 0.45초 · 넉백": "ボス気絶0.45秒 · ノックバック",
 	"추가 소모 없음 · 둔화 5초": "追加消費なし・鈍化5秒",
 	"추가 소모 없음 · 기절 3초": "追加消費なし・気絶3秒",
 	"보유 퍽 강화만": "所持パークの強化のみ",
@@ -4986,6 +4989,7 @@ const EXACT_TEXT_ES := {
 	"폭발": "Explosión",
 	"기력 180 소모": "Cuesta 180 de energía",
 	"기력 90 소모": "Cuesta 90 de energía",
+	"보스 기절 0.45초 · 넉백": "Aturde al jefe 0,45 s · Empuje",
 	"추가 소모 없음 · 둔화 5초": "Sin coste adicional · Ralentiza 5 s",
 	"추가 소모 없음 · 기절 3초": "Sin coste adicional · Aturde 3 s",
 	"보유 퍽 강화만": "Solo mejoras de pericias",
@@ -5727,6 +5731,7 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 	"환구가 공의 궤도를 뒤틀어 순간이동시킵니다. 짙은 혼무 연막에 닿으면 즉시 무효화됩니다.": "A esfera fantasma distorce a trajetória da bola e a teletransporta. A névoa espiritual densa a anula imediatamente.",
 	"기력 180 소모": "Custa 180 de energia",
 	"기력 90 소모": "Custa 90 de energia",
+	"보스 기절 0.45초 · 넉백": "Atordoa o chefe por 0,45 s · Repulsão",
 	"추가 소모 없음 · 둔화 5초": "Sem custo adicional · Lentidão 5 s",
 	"추가 소모 없음 · 기절 3초": "Sem custo adicional · Atordoamento 3 s",
 	"소환·수납 전환": "Alternar invocar / guardar",
@@ -6052,6 +6057,7 @@ const EXACT_TEXT_RU_OVERRIDES := {
 	"환구가 공의 궤도를 뒤틀어 순간이동시킵니다. 짙은 혼무 연막에 닿으면 즉시 무효화됩니다.": "Призрачная сфера искажает траекторию мяча и телепортирует его. Густой духовный туман мгновенно её нейтрализует.",
 	"기력 180 소모": "Стоимость: 180 энергии",
 	"기력 90 소모": "Стоимость: 90 энергии",
+	"보스 기절 0.45초 · 넉백": "Оглушение босса 0,45 с · Отбрасывание",
 	"추가 소모 없음 · 둔화 5초": "Без доп. затрат · Замедление 5 с",
 	"추가 소모 없음 · 기절 3초": "Без доп. затрат · Оглушение 3 с",
 	"소환·수납 전환": "Призвать / убрать",

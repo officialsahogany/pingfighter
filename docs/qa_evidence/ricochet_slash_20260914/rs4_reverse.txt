@@ -1,0 +1,111 @@
+speed: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs4_reverse_speed_20260914.log', 'sha256': '484a382ae7af88185e0eae205d4c83beb31d6b375a0c550064e46b4082764ea4'}
+RS1 checks=719 failures=18
+ERROR: leg6 signed vx actual=19.4192 expected=21.3600
+ERROR: leg6 signed vy actual=-16.2947 expected=-17.9200
+ERROR: leg6 signed vx actual=-19.4192 expected=-21.3600
+ERROR: leg6 signed vy actual=-16.2947 expected=-17.9200
+ERROR: leg6 signed vx actual=-19.4192 expected=-21.3600
+ERROR: leg6 signed vy actual=-16.2947 expected=-17.9200
+ERROR: leg6 signed vx actual=19.4192 expected=21.3600
+ERROR: leg6 signed vy actual=-16.2947 expected=-17.9200
+ERROR: leg6 signed vx actual=19.4192 expected=21.3600
+ERROR: leg6 signed vy actual=-16.2947 expected=-17.9200
+ERROR: leg6 vx actual=19.4192 expected=21.3600
+ERROR: leg6 vy actual=-16.2947 expected=-17.9200
+ERROR: leg7 first reflection actual=-19.4192 expected=-21.3600
+ERROR: leg7 first reflection vy unchanged actual=-16.2947 expected=-17.9200
+ERROR: leg7 second wall x actual=72.3269 expected=8.0000
+ERROR: leg7 second unlimited reflection actual=-19.4192 expected=21.3600
+ERROR: leg7 vy unchanged actual=-16.2947 expected=-17.9200
+ERROR: leg8 real cap lane preserves speed above26 actual=25.3500 expected=27.8850
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+carry_skip: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs4_reverse_carry_skip_20260914.log', 'sha256': 'b348e06bd2c790d469fd0f3bcfeed7b4442f2d0a7de1d19ce2b0cbe558b3bf97'}
+RS1 checks=719 failures=64
+ERROR: leg8 contact exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 contact matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 contact skip true
+ERROR: leg8 carry frame 1 exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 carry frame 1 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 1 skip true
+ERROR: leg8 carry frame 2 exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 carry frame 2 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 2 skip true
+ERROR: leg8 carry frame 3 exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 carry frame 3 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 3 skip true
+ERROR: leg8 carry frame 4 exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 carry frame 4 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 4 skip true
+ERROR: leg8 carry frame 5 exact offset actual=25.9999 expected=0.0000
+ERROR: leg8 carry frame 5 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 5 skip true
+ERROR: leg8 carry frame 6 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 6 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 6 skip true
+ERROR: leg8 carry frame 7 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 7 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 7 skip true
+ERROR: leg8 carry frame 8 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 8 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 8 skip true
+ERROR: leg8 carry frame 9 exact offset actual=16.3321 expected=0.0000
+ERROR: leg8 carry frame 9 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 9 skip true
+ERROR: leg8 carry frame 10 exact offset actual=5.5708 expected=0.0000
+ERROR: leg8 carry frame 10 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 10 skip true
+ERROR: leg8 carry frame 11 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 11 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 11 skip true
+ERROR: leg8 carry frame 12 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 12 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 12 skip true
+ERROR: leg8 carry frame 13 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 13 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 13 skip true
+ERROR: leg8 carry frame 14 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 14 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 14 skip true
+ERROR: leg8 carry frame 15 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 15 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 15 skip true
+ERROR: leg8 carry frame 16 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 16 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 16 skip true
+ERROR: leg8 carry frame 17 exact offset actual=26.0000 expected=0.0000
+ERROR: leg8 carry frame 17 matches velocity actual=1.8850 expected=0.0000
+ERROR: leg8 carry frame 17 skip true
+ERROR: leg8 carry bypasses actual normal movement actual=18.0000 expected=0.0000
+ERROR: leg8 release resumes real movement same frame actual=19.0000 expected=1.0000
+ERROR: leg8 following frame uses normal movement actual=20.0000 expected=2.0000
+ERROR: leg8 cooldown permits recarry
+ERROR: leg8b initial boss_overlap skip true
+ERROR: leg8b initial boss_hit skip true
+ERROR: leg8b initial life skip true
+ERROR: leg8b initial ceiling skip true
+ERROR: leg8b initial inactive skip true
+ERROR: leg8b initial freeze skip true
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+release_skip: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs4_reverse_release_skip_20260914.log', 'sha256': '93d45f20ce88e5f5e5bc0e66c291dfcf235741f5d5bf24a0766c51b6203f6a3d'}
+RS1 checks=719 failures=13
+ERROR: leg8 frame18 explicitly releases skip
+ERROR: leg8 release resumes real movement same frame actual=0.0000 expected=1.0000
+ERROR: leg8 release moves independently actual=27.8850 expected=0.0000
+ERROR: leg8 release keeps projectile
+ERROR: leg8 following frame uses normal movement actual=0.0000 expected=2.0000
+ERROR: leg8 cooldown permits recarry
+ERROR: leg8 second contact registers once actual=1.0000 expected=2.0000
+ERROR: leg8b same-frame release boss_overlap
+ERROR: leg8b same-frame release boss_hit
+ERROR: leg8b same-frame release life
+ERROR: leg8b same-frame release ceiling
+ERROR: leg8b same-frame release inactive
+ERROR: leg8b same-frame release freeze
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+boss: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs4_reverse_boss_20260914.log', 'sha256': '46f8d97f35385067ca7900b360cfe89d3dc2173cb54b26a77b851b8cfa8404d5'}
+RS1 checks=719 failures=4
+ERROR: leg9 stun duration actual=18.0000 expected=27.0000
+ERROR: leg9 signed status knockback actual=-12.0000 expected=-16.8000
+ERROR: leg9 stun duration actual=18.0000 expected=27.0000
+ERROR: leg9 signed status knockback actual=12.0000 expected=16.8000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1

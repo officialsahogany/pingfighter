@@ -4,7 +4,7 @@ extends RefCounted
 static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary) -> void:
 	_refund_unfinished_kick_cooldowns(runtime, deps)
 	runtime.wall_leap_state.reset()
-	runtime.ricochet_slash_state.reset()
+	runtime.ricochet_slash_state.reset(false)
 	runtime.shadow_lockon_active = false
 	runtime.shadow_lockon_radius = 0.0
 	runtime.shadow_lockon_in_range = false
