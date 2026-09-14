@@ -472,3 +472,73 @@ RS-3 발행 직후 사용자가 두 값을 바꿨다: **쿨타임 9초 → 7초,
 접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`viper_chaos_spear_*` 씰(같은 skip 플래그 공유)·`wall_leap_slash_facing_smoke`·
 `perk_fusion_character_skill_edge_smoke`, `./tools/run_headless_load_check.ps1`, `git diff --cached --check`, 캡처 3장, 반증 RED 4건,
 새 SHA 보고.
+
+---
+
+# RS-5 — 공 딸려가기를 "물리적 밀기" 로 (사용자 결정 2026-09-14, 착지 `4667a1a04` 뒤)
+
+기준선: 본 트리 `4667a1a04` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs5-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+게이트 트리 `E:/claude_tmp/bosspong_sound_gate_db055c3e1`(4667a1a04, porcelain 0) 재사용.
+
+## 사용자 결정
+
+검기파가 공을 **100% 붙잡아 끌고 가지 않는다.** 공은 검기에 **밀려서** 가고, 물리적으로 살짝 어긋나면
+(비스듬히 맞았거나 벽 반사에서 엇갈리면) **중간에 이탈**할 수 있어야 한다. 정면으로 정확히 맞은 공은 지금처럼
+끝까지 밀려가고, 빗맞은 공은 옆으로 미끄러지다 검기 앞면을 벗어나면 그 순간 속도로 튀어 나간다.
+
+## 1. 모델 교체: 고정 부착(RS-4) → 접촉 밀기(push contact)
+
+`viper_skill_ricochet_slash_runtime.gd apply_ball_motion` 의 carry 블록을 다음으로 바꾼다. **`skip_ball_motion_step`
+은 더 이상 쓰지 않는다**(공은 자기 스텝으로 움직이고, 검기는 매 프레임 겹침만 밀어낸다).
+
+- 볼 패스 순서(실측): `apply_viper_chaos_spear`(우리 훅, `ball_update_controller.gd:81`) → `apply_ball_speed_limits`(`:146`)
+  → `step_motion`(`:153`, 공 이동·벽·패들). 즉 훅에서 정한 `ball_pos/ball_vel` 은 상한 적용 뒤 공 스텝으로 움직인다.
+- 접촉(capture) 조건은 RS-4 그대로(원 반경 14 + 공 반경, `ball_hit_cooldown 0`, 다른 검기가 밀고 있지 않음). capture 프레임에
+  `register_hit("player")`·`player_collision_cooldown ≥ 6`·기력 +30(1회)·`runtime.blade_hit_speed_cap_active = 30.0`
+  (**capture 시점에 세팅**. 상한이 훅 뒤·스텝 앞에서 적용되므로 release 때 세팅하면 밀리는 동안 26 으로 깎여 검기가 공을 앞지른다).
+- 밀기 프레임(`carrying` 이고 `carry_frames_left > 0`):
+  ```
+  n = normalize(ball_pos - proj.pos)          # 접촉 법선(검기 중심 → 공 중심)
+  d = normalize(proj.vel)                     # 검기 진행 방향
+  if dot(n, d) < cos(70°) or |ball_pos - proj.pos| > R + r + 6:   # 앞면을 벗어났거나 접촉이 끊김
+      release (공 속도 그대로, 덮어쓰지 않음)                     # = 이탈
+  else:
+      t = n.orthogonal()
+      v_n = max(dot(ball_vel, n), dot(proj.vel, n))               # 법선 방향은 검기가 밀어 준다
+      v_t = dot(ball_vel, t)                                       # 접선 방향은 공이 가진 것을 보존(미끄러짐의 원천)
+      ball_vel = n * v_n + t * v_t
+      ball_pos = proj.pos + n * (R + r)                            # 겹침만 밀어냄(법선 방향으로만 보정)
+      결과: {"ball_pos", "ball_vel"}  (skip 플래그 없음)
+  ```
+  정면(n ≈ d, v_t ≈ 0)이면 공은 검기 앞에 그대로 머문다. 빗맞으면 n 이 d 에서 기울어 v_n 이 검기 속도보다 작아지고
+  접선 성분이 남아 매 프레임 각도가 커지다가 70° 를 넘는 순간 이탈한다. 벽 반사에서 검기(`x` clamp 8)와 공(자기 벽 반사,
+  반경 14)이 한 프레임 엇갈리면 같은 식으로 이탈할 수 있다. **이게 의도된 "가끔 이탈"이다. 보정 계수·자석 효과를 넣지 마라.**
+- `carry_frames_left` 18 상한·보스 rect 접촉 시 해제·검기 소멸 시 해제·라운드 리셋 폐기는 RS-4 그대로. 만료/보스/소멸 해제는
+  RS-4 처럼 `normalize(vel)×min(|vel|, 30)` 을 쓰고, **이탈 해제는 공 속도를 덮어쓰지 않는다**(그 순간 속도로 튀어 나감).
+- RS-4 의 `_carry_release_pending`/`consume_ball_release`/조기 반환 경계 적용은 만료·보스·소멸 해제용으로 유지. 이탈은 훅
+  안에서 즉시 끝나므로 pending 을 만들지 않는다. 혼천흑창 우선권·`is_ball_unavailable` 의 skip 우회는 skip 을 안 쓰게 되면
+  제거하되, 흑점 보유 중 capture 금지는 유지.
+- `ball_impact_boost 1.0` 결과 키 유지.
+
+## 2. 씰 (`viper_ricochet_slash_smoke.gd` 레그 8 재작성)
+
+- 8a **정면 밀기**: 공을 검기 진행선 위(접선 오프셋 0)에 두고 접촉 → 18프레임 동안 매 프레임 `|ball_pos − proj.pos| == 14 + r`(±0.5),
+  `dot(normalize(ball_pos − proj.pos), d) ≥ 0.99`, `|ball_vel| ≤ 30`, `skip_ball_motion_step` 키 **없음**. 18프레임째 만료 해제
+  `ball_vel == normalize(vel)×min(|vel|, 30)`. 스텝 뒤 공이 실제로 검기 앞을 유지(공 스텝이 돌아간 뒤 측정).
+- 8b **빗맞음 이탈**: 공을 접선 방향 18px 오프셋으로 접촉 → 18프레임 이전에 `carrying == false` 가 되고, 그 프레임의 공 속도
+  접선 성분 부호가 오프셋 부호와 같으며 `|ball_vel|` 이 해제 직전 프레임 값과 같다(덮어쓰기 없음). 이탈 프레임 번호를 로그에 인용.
+- 8c **벽 엇갈림**: 검기가 우측 벽까지 4프레임 남은 지점에서 정면 접촉 → 반사 뒤 공 x ≥ r 이고 벽 안쪽에 있으며, 이탈하든 유지하든
+  `carrying` 이 결정적(같은 입력 두 번 실행 시 같은 결과)이다. 어느 쪽인지 로그에 인용.
+- 8d 보스 rect 접촉 해제·8e 라운드 리셋 폐기·8f 한 검기만 밀기·8g 상한 30 이 capture 프레임부터 활성(`get_blade_hit_speed_cap() == 30`
+  이 capture 프레임에 이미 true). 8h 혼천흑창 흑점 보유 중 capture 금지.
+- 반증 3건: 접선 보존을 빼고 `ball_vel = n × v_n` 만 쓰면 → 8b RED(영원히 안 이탈) / 상한 세팅을 release 로 옮기면 → 8a RED
+  (밀리는 동안 26 으로 깎여 거리 조건 깨짐) / 70° 앞면 조건을 빼면 → 8b RED.
+- 캡처 3장: 정면 밀기 +8프레임 / 빗맞음 이탈 직후 / 벽 반사 직후.
+
+## 3. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`chaos_spear_hit_release_smoke`·`chaos_spear_port_smoke`·
+`wall_leap_ball_passthrough_smoke`·`perk_fusion_character_skill_edge_smoke`, `./tools/run_headless_load_check.ps1`,
+`git diff --cached --check`, 캡처 3장, 반증 RED 3건, `rg skip_ball_motion_step scripts/characters/viper_skill_ricochet_slash_runtime.gd`
+0건 인용, 새 SHA 보고. 원장(`docs/godot_module_ownership_ledger.md`) RS-4 문단의 skip 설명을 밀기 모델로 고쳐라.
