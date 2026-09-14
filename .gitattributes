@@ -73,3 +73,4 @@ docs/art_candidates/sanjeok_*/**/*.gif filter=lfs diff=lfs merge=lfs -text
 docs/qa/sanjeok_*/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/sanjeok_*/qa/** -whitespace
 docs/qa_evidence/fb24_d_rev2_20260913/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/fb25_e1_live_repro_20260914/*.png filter=lfs diff=lfs merge=lfs -text

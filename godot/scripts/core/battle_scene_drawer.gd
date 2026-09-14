@@ -437,7 +437,14 @@ func get_perk_hud_activation_fx_status_for_test() -> Dictionary:
 func suspend_runtime_perk_activation_fx(registry: Object) -> void:
 	var perk_state: Object = _get_cached_instance(registry, "runtime_perk_state")
 	_suspend_perk_hud_activation_fx(perk_state)
-	if is_instance_valid(_floor_ember_charge_fx_host) and _floor_ember_charge_fx_host.playing:
+	# 층 전환 불씨 비행(E1)의 무대는 탑 MAP_TRANSITION 자체인데, 그 국면이 프론트모스트 오버레이로 잡혀
+	# 이 suspend 가 매 프레임 온다. B 모델이 살아 있는 동안 닫으면 같은 프레임의 sync 가 시작한 비행이
+	# 그리기 전에 사라진다(실플레이 미표시 사고 2026-09-14). 모델이 꺼진 뒤에만 닫는다.
+	if (
+		is_instance_valid(_floor_ember_charge_fx_host)
+		and _floor_ember_charge_fx_host.playing
+		and not _is_floor_ember_charge_active(registry)
+	):
 		_floor_ember_charge_fx_host.tear_down()
 
 
@@ -453,6 +460,15 @@ func prewarm_floor_ember_charge_fx(canvas: Node) -> bool:
 
 func get_floor_ember_charge_fx_host() -> Node2D:
 	return _floor_ember_charge_fx_host if is_instance_valid(_floor_ember_charge_fx_host) else null
+
+
+func _is_floor_ember_charge_active(registry: Object) -> bool:
+	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	return (
+		flow_owner != null
+		and flow_owner.has_method("get_floor_ember_charge_visual_model")
+		and bool(flow_owner.get_floor_ember_charge_visual_model().get("active", false))
+	)
 
 
 # B 의 시각 모델만 읽어 호스트에 넘긴다(그리기 소유만). 후행 띠 패스 뒤 = 띠 위. 모델이 없거나

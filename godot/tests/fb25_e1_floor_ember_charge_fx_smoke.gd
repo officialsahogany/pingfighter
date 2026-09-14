@@ -341,15 +341,19 @@ func verify_production_draw_pass() -> void:
 	fixture.flow.update_selective(0.0)
 	await render(canvas)
 	expect(not host.playing and host.active_layer_count() == 0, "transition completion closes the host")
-	# 배틀 씬 비표시 프레임(suspend) 도 닫는다.
+	# 프론트모스트 오버레이 suspend(battle_scene_frame_controller → drawer.suspend_runtime_perk_activation_fx)는
+	# 탑 MAP_TRANSITION 자체가 오버레이라 지도 국면 매 프레임 온다. 살아 있는 충전은 지나가야 하고(실플레이
+	# 미표시 사고 2026-09-14), 모델이 꺼진 뒤(스코프 이탈)에만 닫는다.
 	fixture.configure(2)
 	fixture.start_transition()
 	fixture.advance_until(charge_start + 0.5)
 	await render(canvas)
 	expect(host.playing, "live before suspend")
 	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
-	expect(not host.playing and host.active_layer_count() == 0, "battle-scene suspend tears the host down")
+	expect(host.playing and host.visible and host.flight_count() >= 1, "per-frame frontmost-overlay suspend keeps the live charge (production MAP_TRANSITION)")
 	fixture.flow.get("_floor_ember_charge").clear()
+	canvas.battle.suspend_runtime_perk_activation_fx(fixture.base.registry)
+	expect(not host.playing and host.active_layer_count() == 0, "suspend with an inactive model tears the host down")
 	fixture.close()
 	canvas.free()
 	await process_frame
