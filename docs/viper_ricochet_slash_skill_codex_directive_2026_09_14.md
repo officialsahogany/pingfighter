@@ -678,3 +678,46 @@ capture 프레임(`_capsule_ball_contact` 가 0 이 아님)에 `normal = normali
 `chaos_spear_port_smoke`·`chaos_spear_hover_combo_smoke`·월영참 씰(`viper_air_blade_*`, 기준선 RED `venom_edge_fallback` 은 분리)·
 `perk_fusion_character_skill_edge_smoke`, headless load, `git diff --cached --check`, 반증 RED 4, 캡처 2, 새 SHA. 접촉 헝크가 게이트·
 capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --stat` 로 인용.
+
+---
+
+# RS-8 — 공 판정 소폭 확대 + 밀기 유지 확률 상향 (사용자 실플레이 5차, 2026-09-14, 착지 `cb1145fe5` 뒤)
+
+기준선: 본 트리 `cb1145fe5` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs8-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+경량 트리 `E:/codex_tmp/bosspong_ricochet_rs6_20260914`(HEAD cb1145fe5, porcelain 0) 재사용. 접촉 범위는 RS-7 과 같다
+(`apply_ball_motion` 밀기/capture 블록·상수·씰·QA 도구). `draw_effects`/FX 호스트 무변.
+
+## 사용자 결정
+
+| 항목 | 이전 | 확정 |
+| --- | --- | --- |
+| 공 판정(캡슐) | 앞 26·뒤 80·반지름 22 | **앞 32·뒤 88·반지름 26**("조금만" 확대. 보스 판정도 같은 캡슐이라 같이 넓어진다) |
+| 밀기 유지 | 접선 속도 = 공 것 그대로 보존(마찰 0) | **접선 마찰 0.8**: 공이 검기 접선 속도의 80% 를 매 프레임 넘겨받아 옆으로 밀리는 속도가 1/5 로 준다 |
+| 앞면 이탈 각 | 70도 | **75도** |
+
+## 1. 계약 (`viper_skill_ricochet_slash_runtime.gd`)
+
+- 상수: `CAPSULE_FRONT 32.0`, `CAPSULE_BACK 88.0`, `PROJECTILE_RADIUS 26.0`, `PUSH_FRONT_COS = cos(75deg) = 0.2588190451`,
+  `PUSH_TANGENT_FRICTION := 0.8` 신설.
+- 밀기 프레임의 접선 성분(RS-5 `tangent_speed = ball_vel.dot(tangent)`)을
+  `tangent_speed = lerp(ball_vel.dot(tangent), projectile.vel.dot(tangent), PUSH_TANGENT_FRICTION)` 로 바꾼다.
+  법선 성분(`max(ball·n, blade·n)`)·겹침 해소·70→75도 이탈·거리 슬랙 6·18프레임 상한·보스/소멸/리셋 해제·이탈 시 속도
+  비덮어쓰기·옆면 flick(RS-7)은 그대로. 자석·중심 복귀 항은 넣지 마라(마찰만).
+- 해석: 정면 각 θ 로 물린 공의 옆 미끄러짐 속도 ≈ (1−0.8)·|v|·sinθ. 5도 이내는 18프레임 끝까지, 10도 안팎은 13~14프레임쯤
+  이탈, 그 이상은 그보다 빨리. 아직 많이 빠지면 노브 = `PUSH_TANGENT_FRICTION`(0.9 까지) 또는 `CARRY_FRAMES`.
+- 표시 전용 `contact_point = closest + normal * PROJECTILE_RADIUS` 는 상수 변경으로 자동 반영(FX 씰 레그 1 이 22 를 리터럴로
+  박았으면 `Runtime.PROJECTILE_RADIUS` 참조로 바꿔라 — FX 씰 파일 접촉은 그 한 줄만 허용).
+
+## 2. 씰 갱신
+
+- 레그 6c/9b 경계값을 새 캡슐로 재계산(중심선 포함 범위 −(88+26+r) ~ +(32+26+r) 등)하고 이전 경계 예시를 miss/hit 로 뒤집어 인용.
+- 레그 8a 정면: 거리 `26 + r` 로 18프레임 유지. 레그 8b 빗맞음(접선 18px): 이탈 프레임이 RS-6 의 2 → **더 늦어져야 한다**(실측
+  프레임 인용, 6 이상이면 통과 기준으로 박아라). 새 레그 8k: 접선 6px(약 8도) 빗맞음 → **18프레임 끝까지 유지**(만료 해제).
+- 반증 3: 마찰 0 으로 → 8b/8k RED / 반지름 22 로 → 6c RED / 75도를 70도로 → 8b 이탈 프레임 조기(RED).
+- 캡처 2장: 접선 6px 빗맞음 +12프레임(아직 밀림) / 접선 18px 이탈 순간.
+
+## 3. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`viper_ricochet_slash_fx_smoke`·`chaos_spear_hit_release_smoke`·
+`perk_fusion_character_skill_edge_smoke`, headless load, `git diff --cached --check`, 반증 RED 3, 캡처 2, 새 SHA.
