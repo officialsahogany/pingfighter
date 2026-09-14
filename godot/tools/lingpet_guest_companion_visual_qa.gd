@@ -96,8 +96,8 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(2020, 1246))
 	runtime.call("_sync_owner", main, registry)
 	Rail.prewarm()
-	if Rail.build_entries(registry).size() != 4:
-		_fail("guest production rail count must be four")
+	if Rail.build_entries(registry).size() != 2:
+		_fail("guest production rail count must be two active cards")
 		return
 	for frame in range(5):
 		main.queue_redraw()

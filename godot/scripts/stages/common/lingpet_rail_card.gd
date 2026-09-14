@@ -247,8 +247,8 @@ static func build_entries(registry: Object) -> Array[Dictionary]:
 	var second := _build_entry_from_snapshot(snapshot, "_1")
 	if not second.is_empty():
 		entries.append(second)
-	if runtime.has_method("is_guest_companion_active") and runtime.is_guest_companion_active():
-		entries.append_array(runtime.get_guest_passive_rail_entries())
+	# Guest passives (순풍보법·무혼추적) stay effects-only like every guardian's
+	# passives; the rail is an active-skill surface (user feedback 2026-09-14).
 	return entries
 
 

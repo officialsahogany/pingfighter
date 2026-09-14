@@ -60,7 +60,7 @@ func _run() -> void:
 	_expect(is_equal_approx(profile.get_stat("defense_rate", 0.0), 0.24), "guest defense 0.24")
 	_expect(is_equal_approx(profile.get_stat("hit_gauge_gain", 0.0), 40.0), "hit gauge gain 40")
 	_expect(runtime.get_rail_card_surface().get("companion_skill_id_1", "") == "monkeyring_wild_roar", "rail carries second active slot")
-	_expect(Rail.build_entries(registry).size() == 4, "production rail exposes all four cards")
+	_expect(Rail.build_entries(registry).size() == 2, "production rail exposes only the two active cards; guest passives never become cards")
 	for entry: Dictionary in Rail.build_entries(registry):
 		_expect(not Rail.get_level_badge_layout_for_tests(Rect2(0, 0, 200, 60), entry, 2.0).is_empty(), "every guest card draws its star badge")
 	_expect(runtime.get_snapshot().pet_id == "monkeyring", "information panel receives guest identity")
