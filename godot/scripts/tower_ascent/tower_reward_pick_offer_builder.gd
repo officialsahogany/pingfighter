@@ -35,6 +35,10 @@ const BAG_EXPANSION_CHOICE_ID := "tower_bag_expansion"
 const REFRESH_CHOICE_ID := "common_refresh"
 const TEMP_MUGONG_COST := 2
 const TEMP_DASH_AMPLIFICATION_COST := 3
+# 활주구슬은 보유 개수만큼 단가가 오른다: 첫 구슬 3, 둘째 4, 셋째 5
+# (사용자 결정 2026-09-14). 카운트형이라 제자리 강화가 막혀 있으므로(R7)
+# 추가 구슬은 슬롯을 소비하는 이 카드 경로로만 산다.
+const TEMP_DASH_AMPLIFICATION_COST_STEP_PER_OWNED := 1
 const TEMP_FUSION_COST := 3
 const TEMP_VISION_COST := 3
 const TEMP_SUPREME_COST := 5
@@ -320,7 +324,11 @@ static func resolve_basic_reward_pick_cost(choice: Dictionary) -> int:
 	if kind == "chosik":
 		return TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST
 	if str(choice.get("id", choice.get("perk_id", ""))) == "dash_amplification":
-		return TEMP_DASH_AMPLIFICATION_COST
+		return (
+			TEMP_DASH_AMPLIFICATION_COST
+			+ TEMP_DASH_AMPLIFICATION_COST_STEP_PER_OWNED
+			* maxi(0, int(choice.get("current_level", 0)))
+		)
 	return TEMP_MUGONG_COST
 
 
@@ -493,13 +501,17 @@ func _build_mugong_choices(
 	sorted_ids.sort()
 	var result: Array[Dictionary] = []
 	for perk_id: String in sorted_ids:
-		if int(runtime_levels.get(perk_id, 0)) != 0:
-			continue
 		var data_value: Variant = all_data.get(perk_id, {})
 		if not (data_value is Dictionary):
 			continue
 		var choice := (data_value as Dictionary).duplicate(true)
 		choice["id"] = perk_id
+		var current_level := maxi(0, int(runtime_levels.get(perk_id, 0)))
+		# 보유 무공은 제자리 강화 원장(Z16)으로 넘어가므로 카드로 다시 나오지
+		# 않는다. 카운트형(활주구슬)만 예외: 강화가 막혀 있어(R7) 최대 개수
+		# 미만이면 슬롯을 소비하는 카드로 다시 나온다(사용자 결정 2026-09-14).
+		if current_level != 0 and not _is_count_type_mugong(choice):
+			continue
 		if not _is_mugong_choice(choice):
 			continue
 		if not _perk_candidate_policy.is_mugong_candidate(
@@ -510,23 +522,37 @@ func _build_mugong_choices(
 			false
 		):
 			continue
-		choice["current_level"] = 0
-		choice["next_level"] = 1
+		var next_level := current_level + 1
+		choice["current_level"] = current_level
+		choice["next_level"] = next_level
 		choice["max_level"] = maxi(1, int(choice.get("max_level", 1)))
 		var descriptions_value: Variant = choice.get("descriptions", {})
 		if descriptions_value is Dictionary:
 			var descriptions := descriptions_value as Dictionary
 			choice["description"] = str(descriptions.get(
-				1,
-				descriptions.get("1", choice.get("description", ""))
+				next_level,
+				descriptions.get(
+					str(next_level),
+					descriptions.get(1, descriptions.get("1", choice.get("description", "")))
+				)
 			))
 		choice["offer_lane"] = "tower_reward_mugong"
 		choice["offer_protected"] = false
 		choice["reward_pick_kind"] = "mugong"
 		choice["reward_pick_mugong_acquisition"] = true
-		choice["reward_pick_replacement_eligible"] = true
+		# 이미 보유한 카운트형의 추가 구슬은 교체(6/6 스왑) 경로가 없다:
+		# 교체 계획이 보유 무공을 거부하므로(replacement_choice_owned) 빈 슬롯이
+		# 있을 때만 살 수 있다.
+		choice["reward_pick_replacement_eligible"] = current_level == 0
 		result.append(choice)
 	return result
+
+
+static func _is_count_type_mugong(choice: Dictionary) -> bool:
+	return (
+		RuntimePerkCatalog.get_tower_upgrade_read_only_reason(choice)
+		== RuntimePerkCatalog.TOWER_UPGRADE_READ_ONLY_REASON_COUNT_TYPE
+	)
 
 
 func _build_chosik_choices(

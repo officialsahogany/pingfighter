@@ -76,6 +76,9 @@ class FakeCatalog:
 	var get_choices_calls := 0
 	var has_open_calls := 0
 	var training_migrated_raw_only := false
+	# 카운트형 활주구슬은 재등장·단가 상승 레그에서만 켠다. 다른 레그의
+	# 카드 수/종류 계수를 흔들지 않기 위해 opt-in 으로 둔다.
+	var include_dash_orb := false
 
 	func get_all_perk_data() -> Dictionary:
 		get_all_calls += 1
@@ -88,6 +91,17 @@ class FakeCatalog:
 					"max_level": 5,
 				}
 			return migrated_raw
+		var data := _base_perk_data()
+		if include_dash_orb:
+			data["dash_amplification"] = {
+				"name": "Glide Orb",
+				"max_level": 3,
+				"rank_tag": "unique",
+				"descriptions": {1: "orb one", 2: "orb two", 3: "orb three"},
+			}
+		return data
+
+	func _base_perk_data() -> Dictionary:
 		return {
 			"owned_mugong": {
 				"name": "Owned Mugong",
@@ -173,6 +187,7 @@ func _run() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	PerkConversionFlags.debug_set_enabled(true)
 	_verify_v3_constants_and_unowned_full_slot_pool()
+	_verify_count_type_reoffer_and_escalating_cost()
 	_verify_training_migrated_candidate_gate_and_v3_sweep()
 	_verify_refresh_chosik_supreme_and_generation()
 	_verify_builder_owns_every_rng_draw()
@@ -331,6 +346,81 @@ func _verify_v3_constants_and_unowned_full_slot_pool() -> void:
 				int((choice_value as Dictionary).get("reward_pick_offer_generation", -1)) == 0,
 				"every default offer card must carry generation zero"
 			)
+
+
+# 카운트형 활주구슬은 보유 중이어도 최대 개수 미만이면 보상 카드로 다시 나오고,
+# 단가는 보유 개수만큼 오른다: 0개 3 → 1개 4 → 2개 5, 3개(최대)면 미등장
+# (사용자 결정 2026-09-14). 보유 일반 무공은 여전히 재등장하지 않는다(역방향).
+func _verify_count_type_reoffer_and_escalating_cost() -> void:
+	_expect(
+		TowerRewardPickOfferBuilder.TEMP_DASH_AMPLIFICATION_COST_STEP_PER_OWNED == 1,
+		"Glide Orb price must rise by one Muhon per owned orb"
+	)
+	_expect(
+		TowerRewardPickOfferBuilder.resolve_basic_reward_pick_cost({
+			"id": "dash_amplification",
+			"reward_pick_kind": "mugong",
+			"current_level": 2,
+		}) == 5,
+		"third Glide Orb must cost five Muhon"
+	)
+	_expect(
+		TowerRewardPickOfferBuilder.resolve_basic_reward_pick_cost({
+			"id": "owned_mugong",
+			"reward_pick_kind": "mugong",
+			"current_level": 2,
+		}) == 2,
+		"owned level must not escalate the price of other Mugong"
+	)
+	var expected_by_owned := {0: 3, 1: 4, 2: 5}
+	for owned_value: Variant in expected_by_owned.keys():
+		var owned := int(owned_value)
+		var expected_cost := int(expected_by_owned[owned_value])
+		var runtime := FakeRuntimeState.new()
+		runtime.runtime_skill_levels = {"owned_mugong": 2}
+		if owned > 0:
+			runtime.runtime_skill_levels["dash_amplification"] = owned
+		var catalog := FakeCatalog.new()
+		catalog.include_dash_orb = true
+		var offer := TowerRewardPickOfferBuilder.new().build_offer(
+			_build_context("dash-orb-owned-%d" % owned),
+			FakeOwner.new(),
+			_build_registry(runtime, catalog),
+			{"vision": 1.0, "supreme": 1.0, "refresh": 1.0, "chosik": 1.0}
+		)
+		var choices: Array = offer.get("choices", [])
+		_expect(bool(offer.get("accepted", false)), "Glide Orb offer (owned %d) must generate" % owned)
+		var orb := _find_choice(choices, "dash_amplification")
+		_expect(not orb.is_empty(), "Glide Orb must be offered while below its maximum (owned %d)" % owned)
+		if orb.is_empty():
+			continue
+		_expect(int(orb.get("current_level", -1)) == owned, "Glide Orb card must carry the owned count (owned %d)" % owned)
+		_expect(int(orb.get("next_level", -1)) == owned + 1, "Glide Orb card must offer the next orb (owned %d)" % owned)
+		_expect(int(orb.get("reward_pick_cost", -1)) == expected_cost, "Glide Orb must cost %d Muhon when %d are owned" % [expected_cost, owned])
+		_expect(
+			str(orb.get("description", "")) == "orb %s" % ["one", "two", "three"][owned],
+			"Glide Orb card description must follow the offered orb count (owned %d)" % owned
+		)
+		_expect(
+			bool(orb.get("reward_pick_replacement_eligible", true)) == (owned == 0),
+			"only the first Glide Orb may take the full-slot replacement route (owned %d)" % owned
+		)
+		_expect(not _has_choice_id(choices, "owned_mugong"), "owned regular Mugong must still stay out of the card pool (owned %d)" % owned)
+	var maxed_runtime := FakeRuntimeState.new()
+	maxed_runtime.runtime_skill_levels = {"dash_amplification": 3}
+	var maxed_catalog := FakeCatalog.new()
+	maxed_catalog.include_dash_orb = true
+	var maxed_offer := TowerRewardPickOfferBuilder.new().build_offer(
+		_build_context("dash-orb-maxed"),
+		FakeOwner.new(),
+		_build_registry(maxed_runtime, maxed_catalog),
+		{"vision": 1.0, "supreme": 1.0, "refresh": 1.0, "chosik": 1.0}
+	)
+	_expect(bool(maxed_offer.get("accepted", false)), "maxed Glide Orb offer must still generate")
+	_expect(
+		not _has_choice_id(maxed_offer.get("choices", []), "dash_amplification"),
+		"Glide Orb at its maximum count must not be offered again"
+	)
 
 
 func _verify_refresh_chosik_supreme_and_generation() -> void:

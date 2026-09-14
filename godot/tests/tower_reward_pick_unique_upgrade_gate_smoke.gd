@@ -69,6 +69,9 @@ class FakeRegistry:
 class StaticOfferBuilder:
 	extends RefCounted
 
+	# 비어 있으면 종전 가방확장 1장, 아니면 이 카드들을 그대로 낸다.
+	var choices_override: Array = []
+
 	func build_offer(
 		_context: Dictionary,
 		_owner: Object,
@@ -76,17 +79,20 @@ class StaticOfferBuilder:
 		_roll_overrides: Dictionary = {},
 		_reroll_counter: int = 0
 	) -> Dictionary:
-		return {
-			"accepted": true,
-			"boss_slot_id": "floor_01_dalji",
-			"offer_generation": 0,
-			"choices": [{
+		var choices: Array = choices_override.duplicate(true)
+		if choices.is_empty():
+			choices = [{
 				"id": "tower_bag_expansion",
 				"name": "tower_bag_expansion",
 				"reward_pick_kind": "bag_expansion",
 				"reward_pick_cost": 99,
 				"is_instant": true,
-			}],
+			}]
+		return {
+			"accepted": true,
+			"boss_slot_id": "floor_01_dalji",
+			"offer_generation": 0,
+			"choices": choices,
 		}
 
 
@@ -97,6 +103,27 @@ class FakeFlowOwner:
 	var upgrade_call_count := 0
 	var upgrade_costs: Array[int] = []
 	var upgrade_targets: Array[int] = []
+	var purchase_call_count := 0
+	var purchase_costs: Array[int] = []
+
+	func apply_reward_pick_purchase(
+		_slot_index: int,
+		_choice: Dictionary,
+		cost: int,
+		effect_callback: Callable,
+		rollback_callback: Callable = Callable(),
+		_offer_generation: int = 0
+	) -> Dictionary:
+		purchase_call_count += 1
+		purchase_costs.append(cost)
+		if int(balances.get("muhon", 0)) < cost:
+			return {"accepted": false, "applied": false, "reason": "insufficient_muhon"}
+		if not effect_callback.is_valid() or not bool(effect_callback.call()):
+			if rollback_callback.is_valid():
+				rollback_callback.call()
+			return {"accepted": false, "applied": false, "reason": "effect_rejected"}
+		balances["muhon"] = int(balances.get("muhon", 0)) - cost
+		return {"accepted": true, "applied": true, "reason": "applied"}
 
 	func get_reward_pick_context() -> Dictionary:
 		return {
@@ -224,6 +251,7 @@ func _run() -> void:
 	_verify_ordinary_mugong_upgrade_still_commits()
 	_verify_removing_unique_rank_reenables_dash_upgrade()
 	_verify_assigning_unique_rank_blocks_an_ordinary_perk()
+	_verify_owned_dash_card_purchase_and_full_slot_gate()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -404,7 +432,113 @@ func _verify_assigning_unique_rank_blocks_an_ordinary_perk() -> void:
 	_reset_fixture(fixture)
 
 
-func _start_fixture(levels: Dictionary, catalog: Object) -> Dictionary:
+# 보유 중인 활주구슬의 추가 구슬 카드(카운트형 재등장, 사용자 결정 2026-09-14).
+# 빈 슬롯이 있으면 카드에 실린 단가(둘째 구슬 4)로 구매가 Lv+1 로 커밋된다.
+# 슬롯이 가득 차면 교체 모달로 빠지지 않고 슬롯 한도로 잠긴다: 교체 계획은
+# 보유 무공을 거부하므로(replacement_choice_owned) 열어 봐야 후보가 비어 있다.
+# 같은 상황의 미보유 일반 무공은 여전히 교체 경로가 열려야 한다(역방향).
+func _verify_owned_dash_card_purchase_and_full_slot_gate() -> void:
+	var free_fixture := _start_fixture(
+		{DASH_ID: 1},
+		PropertyOverrideCatalog.new(),
+		[_owned_dash_card(1, 4)]
+	)
+	var free_state: Object = free_fixture.get("state")
+	var free_flow: FakeFlowOwner = free_fixture.get("flow")
+	_expect(
+		str(free_state.call("_get_purchase_disabled_reason", 0, free_state.choices[0], free_flow.balances)) == "",
+		"second Glide Orb card must be purchasable while a slot is free"
+	)
+	free_state.call("_purchase", 0)
+	_expect(
+		free_flow.purchase_call_count == 1 and free_flow.purchase_costs == [4],
+		"second Glide Orb must enter the purchase transaction once at four Muhon"
+	)
+	_expect(
+		int((free_fixture.get("runtime") as Object).runtime_skill_levels.get(DASH_ID, 0)) == 2,
+		"second Glide Orb purchase must raise the owned orb count to two"
+	)
+	_expect(int(free_flow.balances.get("muhon", -1)) == 26, "second Glide Orb must debit four Muhon")
+	_reset_fixture(free_fixture)
+
+	var full_levels := {
+		DASH_ID: 1,
+		"dash_acceleration": 1,
+		"item_luck": 1,
+		"item_gauge_mastery": 1,
+		"item_caffeine": 1,
+		"item_polish": 1,
+	}
+	var full_fixture := _start_fixture(
+		full_levels,
+		PropertyOverrideCatalog.new(),
+		[_owned_dash_card(1, 4), _new_mugong_card("item_recycle")]
+	)
+	var full_state: Object = full_fixture.get("state")
+	var full_flow: FakeFlowOwner = full_fixture.get("flow")
+	var slot_status: Dictionary = full_state.call("_get_choice_slot_status", full_state.choices[0])
+	_expect(
+		not bool(slot_status.get("accepted", true))
+		and int(slot_status.get("occupied_slots", -1)) == 6,
+		"full-slot fixture must occupy every perk slot before the extra orb"
+	)
+	_expect(
+		not bool(full_state.call("_is_mugong_replacement_required", full_state.choices[0], slot_status)),
+		"owned Glide Orb must not route through the full-slot replacement modal"
+	)
+	_expect(
+		str(full_state.call("_get_purchase_disabled_reason", 0, full_state.choices[0], full_flow.balances))
+		== TowerRewardPickState.DISABLED_REASON_PERK_SLOT_LIMIT,
+		"owned Glide Orb card must lock with the perk-slot-limit reason when slots are full"
+	)
+	full_state.call("_purchase", 0)
+	_expect(
+		full_flow.purchase_call_count == 0
+		and int(full_flow.balances.get("muhon", -1)) == 30
+		and int((full_fixture.get("runtime") as Object).runtime_skill_levels.get(DASH_ID, 0)) == 1,
+		"full-slot Glide Orb click must neither charge Muhon nor add an orb"
+	)
+	_expect(
+		int(full_state.get("_replacement_slot_index")) == -1,
+		"full-slot Glide Orb click must not open the replacement modal"
+	)
+	var new_slot_status: Dictionary = full_state.call("_get_choice_slot_status", full_state.choices[1])
+	_expect(
+		bool(full_state.call("_is_mugong_replacement_required", full_state.choices[1], new_slot_status)),
+		"an unowned Mugong in the same full-slot state must keep the replacement route"
+	)
+	_reset_fixture(full_fixture)
+
+
+func _owned_dash_card(owned: int, cost: int) -> Dictionary:
+	var card: Dictionary = RuntimePerkCatalog.new().get_perk_data(DASH_ID)
+	card["id"] = DASH_ID
+	card["current_level"] = owned
+	card["next_level"] = owned + 1
+	card["reward_pick_kind"] = "mugong"
+	card["reward_pick_cost"] = cost
+	card["reward_pick_mugong_acquisition"] = true
+	card["reward_pick_replacement_eligible"] = owned == 0
+	return card
+
+
+func _new_mugong_card(perk_id: String) -> Dictionary:
+	var card: Dictionary = RuntimePerkCatalog.new().get_perk_data(perk_id)
+	card["id"] = perk_id
+	card["current_level"] = 0
+	card["next_level"] = 1
+	card["reward_pick_kind"] = "mugong"
+	card["reward_pick_cost"] = 2
+	card["reward_pick_mugong_acquisition"] = true
+	card["reward_pick_replacement_eligible"] = true
+	return card
+
+
+func _start_fixture(
+	levels: Dictionary,
+	catalog: Object,
+	offer_choices: Array = []
+) -> Dictionary:
 	var runtime: Object = RuntimePerkState.new()
 	runtime.runtime_skill_levels = levels.duplicate(true)
 	var renderer: Object = RuntimePerkOverlayRenderer.new()
@@ -417,7 +551,9 @@ func _start_fixture(levels: Dictionary, catalog: Object) -> Dictionary:
 		"tower_ascent_flow_owner": flow,
 	}
 	var state: Object = TowerRewardPickState.new()
-	state.set("_offer_builder", StaticOfferBuilder.new())
+	var offer_builder := StaticOfferBuilder.new()
+	offer_builder.choices_override = offer_choices.duplicate(true)
+	state.set("_offer_builder", offer_builder)
 	_expect(
 		state.start(FakeOwner.new(), registry, Callable()),
 		"unique upgrade fixture must start through TowerRewardPickState"

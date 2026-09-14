@@ -1774,6 +1774,11 @@ func _is_mugong_replacement_required(
 		return false
 	if str(choice.get("reward_pick_kind", "")) not in ["mugong", "supreme"]:
 		return false
+	# 보유 중인 카운트형(활주구슬 추가 구슬)은 교체 계획이 거부하므로
+	# (replacement_choice_owned) 교체 모달을 열지 않고 슬롯 한도로 잠근다.
+	var choice_id := str(choice.get("id", choice.get("perk_id", ""))).strip_edges()
+	if int(_get_runtime_skill_levels().get(choice_id, 0)) > 0:
+		return false
 	return (
 		_runtime_state != null
 		and _runtime_state.has_method("build_tower_reward_mugong_replacement_plan")
