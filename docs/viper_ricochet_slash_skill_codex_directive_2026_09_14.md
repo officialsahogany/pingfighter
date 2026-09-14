@@ -784,3 +784,50 @@ capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --sta
 
 **RS-9 는 사용자 결정으로 철회됐다. 발사 사운드는 원래(월담야습 참격 `venomattack.wav` 공유) 그대로 둔다.** 이미 작업을 시작했다면
 커밋하지 말고 브랜치를 버려라. 착지 대상 아님.
+
+---
+
+# RS-10 — 보스 적중 사운드 편입 (사용자 결정 2026-09-14, 착지 `af0425263` 뒤)
+
+기준선: 본 트리 `cf9c53410` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs10-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+경량 트리 `E:/codex_tmp/bosspong_ricochet_rs6_20260914` 를 기준 HEAD 로 옮겨 재사용. RS-9(발사 SFX)는 철회됐고 그 브랜치는
+착지 대상이 아니다. 이 배치는 RS-9 의 인테이크·등록 절차만 재사용한다.
+
+## 사용자 결정
+
+검기파 검기가 **보스에 맞는 순간** `C:/Users/woduq/Downloads/knifehit.wav` 를 재생하고 에셋으로 편입한다.
+(관제탑 실측: 44.1kHz·16bit·스테레오·0.612초·108KB.)
+
+## 1. 현행 (실측)
+
+- 보스 적중 = `viper_skill_ricochet_slash_runtime.gd:324` `projectile["boss_hit"] = true` → 상태 스턴/넉백 → `:329`
+  `runtime.runtime_action_router.trigger_feedback(deps, 0.20, 6.0)`. **적중 사운드는 없다**(FX 파열만).
+- 오디오 예산 고유 스트림 225(RS1 씰 레그 14, `loading_i_budget_tripwire_smoke` `MAX_CONFIRM_AUDIO 225`) → **226** 으로
+  재정렬(콘텐츠 증가분, 357/61 선례). `godot/assets/**/*.wav` 는 LFS(`.gitattributes:21`).
+- GRT-036: 인테이크에서 RIFF 선언 크기·트레일링 청크·메타를 정규화. 이미 44.1k/16bit 라 리샘플은 불필요하되
+  `ffmpeg -map_metadata -1 -c:a pcm_s16le` 로 컨테이너를 다시 쓰고 앞뒤 무음(−60dBFS) 트림.
+
+## 2. 계약
+
+- 파일: `godot/assets/sounds/viper_ricochet_boss_hit.wav`(정규화본). `.import` 는 에디터 포커스 재임포트(헤드리스 --import 금지).
+  LFS 포인터 커밋(`git lfs ls-files` 인용).
+- `viper_skill_audio.gd` 테이블에 `"ricochet_boss_hit": {"player_name": "ViperRicochetBossHitSfx", "path": "res://assets/sounds/viper_ricochet_boss_hit.wav", "gain_db": <실측>}`.
+  gain 은 월담야습 폭발 적중음(`_play_blast_sound` 가 쓰는 스트림) RMS ±1dB 로 실측해 정한다.
+- `game_audio.gd`: `var viper_ricochet_boss_hit_sfx` 프로퍼티 + `func play_viper_ricochet_boss_hit()` =
+  `_play_with_pitch(viper_ricochet_boss_hit_sfx, _core_match_feedback_randf_range(0.97, 1.03))`(오디오 전용 RNG).
+- 런타임 `:329` 옆(보스 적중 프레임, 검기당 1회 = `boss_hit` 세팅과 같은 프레임): `deps.audio.play_viper_ricochet_boss_hit()`
+  (`has_method` 가드). 발사음·반사음·월담야습 경로 무변.
+- 예산 상한 226 재정렬(RS1 레그 14·트립와이어 주석 "검기파 보스 적중 SFX +1").
+
+## 3. 씰
+
+- RS1 레그 9 확장: 보스 적중 프레임에 기록형 audio 픽스처 `play_viper_ricochet_boss_hit` 1회, 같은 검기 재접촉·다음 프레임 0회,
+  공 타격 프레임 0회. 실제 `GameAudio` 로 스트림 로드·재생·pitch 0.97~1.03·전역 RNG 불변. 고유 스트림 226.
+- 파일 검사: 44100Hz·16bit·2ch·RIFF 선언 크기 == 실제 − 8·길이 ≤ 0.62초.
+- 반증 2: 호출 제거 → 레그 9 RED / 상한 225 → 예산 RED.
+
+## 4. 게이트·보고
+
+`viper_ricochet_slash_smoke`·`loading_i_budget_tripwire_smoke`·`wall_leap_blast_status_smoke`, 접촉 파일 warning scan,
+headless load(WAV WARNING 0 grep 인용), `git diff --cached --check`, 새 SHA. 청감은 사용자 실플레이.
