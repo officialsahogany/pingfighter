@@ -149,3 +149,42 @@
 `vfx_forge_v2_smoke`, 부트/PSO 프리웜 씰 중 호스트·텍스처를 계수하는 것(`battle_boot_resource_prewarm_smoke`·
 `loading_i_budget_tripwire_smoke`, 기준선 RED 면 분리 보고), 접촉 파일 warning scan, headless load, `git diff --cached --check`.
 셰이더 컴파일 경고 0. 보고: 기준 HEAD·브랜치·SHA·파일별 요약·반증 RED 5건·캡처 6장·프레임 비용·착지 보류 항목.
+
+---
+
+# RS-FX-1 rev1 — 후보 `0fd80ff03` 검수 회신 (2026-09-14): RS-6 캡슐 판정 위로 재기준
+
+후보 `0fd80ff03` 은 `73f54a156` 기준이고, 그 뒤 본 트리에 **RS-6 캡슐 판정이 착지했다(`95e5c1c0b`)**. 관제탑이 두
+레인을 3-way 로 합쳐 프로브 커밋 **`e21c12ea6`**(부모 `95e5c1c0b`, 브랜치 미갱신)을 만들었다. 런타임 충돌 1건은
+`EXIT_BALL_HIT_COOLDOWN(4)` 유지 + 표시 전용 `released_frame/release_serial` 블록으로, 표시 접촉점은
+`contact_pos + normal × PROJECTILE_RADIUS` → **`closest + normal × PROJECTILE_RADIUS`**(캡슐 축 최근접점, 반지름 22)로
+옮겼다. QA 도구 8건·ps1 2건은 `--rs6`/`--fx1` 양쪽 레그 합집합. CI/pre-push 락스텝 0 차이, diff --check OK.
+
+프로브 결과: `viper_ricochet_slash_smoke` 938 GREEN(게임플레이 무변 확인), chaos/감사/릴리스 파서 GREEN, **`viper_ricochet_slash_fx_smoke`
+78 checks / 9 failures** — 전부 픽스처가 RS-5 원 판정(반경 14·중심 기준) 기하를 전제한 탓이다.
+
+```
+leg1 contact point on the same-time blade radius actual=48.0000 expected=22.0000   # 접촉점이 캡슐 앞끝(축 +26)+22 위에 있음
+leg1 glancing contact begins / exit frame released_frame true                     # push_scene(…, 18.0) 이 캡슐 옆면에 놓여 capture 규칙이 달라짐
+leg2 glancing … (amount_ratio·release restart·ribbon pulse·no second restart)     # 위 픽스처 종속
+```
+
+## 해야 할 일
+
+1. **기준 이동**: 격리 트리를 프로브 `e21c12ea6` 로 옮겨(`read-tree -m -u` + `symbolic-ref`/`update-ref`, 체크아웃 금지) 거기서
+   이어서 작업하고 `claude/viper-ricochet-slash-fx-20260914` 에 새 SHA 를 커밋하라. 프로브의 런타임 병합은 관제탑 판단이니
+   문제가 보이면 고치고 보고서에 적어라(특히 접촉점 정의).
+2. **씰 재기준(캡슐 기하)** — `tests/viper_ricochet_slash_fx_smoke.gd`:
+   - 레그 1 접촉점: `contact.point` 가 **캡슐 축 최근접점**에서 정확히 22 떨어져 있고(`(point − closest).length() == 22`), 정면 픽스처
+     에서는 최근접점이 앞끝(`pos − vel + dir×26`, 같은 시점)이라 `point == front + dir×22`.
+   - `push_scene` 의 정면/빗맞음 배치를 캡슐 기준으로: 정면 = 앞끝에서 `dir × (22 + r)`; 빗맞음 = 앞끝 중심 기준 접선 오프셋
+     18px(반경 합 36.3 원 위, `along = sqrt(36.3² − 18²)`)로 두면 법선이 앞끝 반구 위에서 기울어 RS-5 와 같은 "빗맞음 → 이탈"
+     경로를 탄다. 옆면(축 옆) 배치는 같은 프레임 이탈(RS-6 착지 보고의 알려진 한계)이라 빗맞음 픽스처로 쓰지 마라.
+   - 나머지 레그(파열·프리웜 고정·회수·은은함·클립·RNG·grep)는 값 그대로 다시 GREEN 이어야 한다. 78 checks 유지.
+3. **불티 위치 노브**: 접촉점이 캡슐 앞끝 기준으로 옮겨져 "칼날 아트 앞 1/3 위에서 튐" 문제는 자연히 완화된다. 캡처로
+   확인하고 여전히 앞으로 치우치면 `+normal 오프셋` 이 아니라 `closest` 기준을 그대로 두고 아트 앞끝 오프셋(26)만 맞춰라.
+4. 게이트: `viper_ricochet_slash_fx_smoke`·`viper_ricochet_slash_smoke`(938)·`chaos_spear_hit_release_smoke`·`perk_fusion_character_skill_edge_smoke`,
+   접촉 파일 warning scan, `git diff --cached --check`, 캡처 6장 재촬영(`--fx1` 레그, 캡슐 기하), 은은함/파열/클립 픽셀 수치 재인용,
+   프레임 비용 재측정. 헤드리스 로드·부트 프리웜 씰은 관제탑이 본 트리에서 착지 뒤 실행(sparse 트리 환경 RED 재보고 불필요).
+
+`vfx_forge_v2_smoke` 부재·파편 크기 해석·이탈 emitter 분리는 통과. 보고: 새 SHA·9건이 GREEN 으로 바뀐 로그·캡처 경로·수치.
