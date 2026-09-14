@@ -1,0 +1,75 @@
+{
+  "baseline": "893b2496d213891b90935e2dbd626df7eb147b04",
+  "minimum_baseline": "cb1145fe55fe9fe499a74bfc46de4e5a510889bb",
+  "branch": "codex/viper-ricochet-slash-rs8-20260914",
+  "sources": {
+    "godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd": "f4506f262daf0ee5875e6957ee8eadc3a9f586173a9f0910cc3918754a1e2f03",
+    "godot/tests/viper_ricochet_slash_smoke.gd": "c8a0377a23ea483edabb92dacbe56b5c155bacf11092ccbd49492ccd516e6e2c",
+    "godot/tools/ricochet_slash_windowed_qa.gd": "fa8c614c3981ecc23d5ce2ae94c68a6cbf00d06f2781288258965ea5bebf2d2a",
+    "godot/tools/run_ricochet_slash_windowed_qa.ps1": "cb06a2d74aec8c65e7a4c5644eb744c5ba4df994c6d578749092c57a06f98b00"
+  },
+  "fx_baseline": {
+    "path": "E:\\codex_tmp\\rs8_fx_baseline_20260914.log",
+    "sha256": "b1b914bef271995d9f872c049c2dd832b427e9cfd2d4c3591602bf126f382fa6"
+  },
+  "final": {
+    "path": "E:\\codex_tmp\\rs8_smokes_final_20260914.log",
+    "sha256": "ca73fa44311bf6b3a048194c35b9358e997a37418377a1a4b39e28d44f8f5153"
+  },
+  "gameplay_final": {
+    "path": "E:\\codex_tmp\\rs8_gameplay_final_20260914.log",
+    "sha256": "a3dc76da259020fee7185a884d3bd2a62795c87edf6b501f6ecb5bb967568f81"
+  },
+  "warnings": {
+    "path": "E:\\codex_tmp\\rs8_warning_final_20260914.log",
+    "sha256": "b56b6677427b0f255449ec946707b128087c9c827c04ffd44b7ad336b7b92450"
+  },
+  "vulkan": {
+    "path": "E:\\codex_tmp\\rs8_vulkan_20260914.log",
+    "sha256": "aa6f4926104e70640e864eeea5af21fa5215773d31569ad81da4dc81a54f6d29"
+  },
+  "headless": {
+    "path": "E:\\codex_tmp\\rs8_headless_final_20260914.log",
+    "sha256": "88e27c26561ccaeb4341893de54b65f9e7d1d796432c0a6e43342c7cf8d9958b"
+  },
+  "probe": {
+    "path": "E:\\codex_tmp\\rs8_motion_probe_20260914.log",
+    "sha256": "5194c51d58dd65a4568eaa81ae38dc2f31e452b603e61566eb61fffc2d83db7b"
+  },
+  "reverse_friction": {
+    "path": "E:\\codex_tmp\\rs8_reverse_friction_20260914.log",
+    "sha256": "a4fd4443dcc9744491d20447a59c6f6b54c582552a6064d774ff00e35dee16e8"
+  },
+  "reverse_radius": {
+    "path": "E:\\codex_tmp\\rs8_reverse_radius_20260914.log",
+    "sha256": "db69aced898060387d748606614e5560690a9e5ac4ce9210a6e222b27ca678e9"
+  },
+  "reverse_angle": {
+    "path": "E:\\codex_tmp\\rs8_reverse_angle_trace_20260914.log",
+    "sha256": "910aed935728657d9b63f32cf268799ec427a1db1cabbe132cb0196ace215f86"
+  },
+  "headless_reference": {
+    "path": "E:\\codex_tmp\\rs7_headless_final_20260914.log",
+    "sha256": "32717e40be074e803d168104f3b5ff9666ff4d4cccdb90a18633434402083ddd",
+    "script_error_multiset_same": true
+  },
+  "wrapper_outcomes": {
+    "fx_baseline": 0,
+    "combined_smokes": 1,
+    "final_gameplay": 0,
+    "warnings": 0,
+    "vulkan": 0,
+    "headless": 1,
+    "headless_engine": 0,
+    "reverse_all": 1
+  },
+  "rs8_offset6_frame12.png": {
+    "sha256": "7eac36eda8d04dba64e4dfe08a6dee316435d1e464ac8c45c9a10405eb2e9cbf",
+    "bytes": 29933
+  },
+  "rs8_offset18_exit.png": {
+    "sha256": "e28856ea57985150808db81d0cdf14ab8426081c9ba57915a39d83972e5d3fa1",
+    "bytes": 29642
+  },
+  "probe_note": "Exploratory motion measurements only; wrapper exit1 because helper has no smoke terminal. Not acceptance evidence."
+}

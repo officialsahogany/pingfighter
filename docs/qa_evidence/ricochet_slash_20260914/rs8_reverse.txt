@@ -1,0 +1,50 @@
+friction wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1976 failures=66
+ERROR: leg8b relative tangent speed reduced to one fifth actual=-30.3954 expected=-6.0791
+ERROR: leg8b approaching offset18 friction delays free exit to frame7 actual=1.0000 expected=7.0000
+ERROR: leg8k offset6 keeps push frame3 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=15.0000
+ERROR: leg8k offset6 keeps push frame4 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=14.0000
+ERROR: leg8k offset6 keeps push frame5 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=13.0000
+ERROR: leg8k offset6 keeps push frame6 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=12.0000
+ERROR: leg8k offset6 keeps push frame7 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=11.0000
+ERROR: leg8k offset6 keeps push frame8 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=10.0000
+restored runtime SHA256=f4506f262daf0ee5875e6957ee8eadc3a9f586173a9f0910cc3918754a1e2f03
+
+radius wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1980 failures=351
+ERROR: leg6c capsule offset(-128.2, 0.0) facing-1
+ERROR: leg6c capsule offset(72.2, 0.0) facing-1
+ERROR: leg6c capsule offset(-40.0, 40.2) facing-1
+ERROR: leg6c capsule offset(-128.2, 0.0) facing1
+ERROR: leg6c capsule offset(72.2, 0.0) facing1
+ERROR: leg6c capsule offset(-40.0, 40.2) facing1
+ERROR: leg8b approaching offset18 friction delays free exit to frame7 actual=3.0000 expected=7.0000
+ERROR: leg8k offset6 keeps push frame17 side-1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=1.0000
+ERROR: leg8k expiry release uses blade velocity actual=0.1220 expected=0.0000
+ERROR: leg8b approaching offset18 friction delays free exit to frame7 actual=3.0000 expected=7.0000
+ERROR: leg8k offset6 keeps push frame17 side1
+ERROR: leg8k unchanged18-frame timer actual=0.0000 expected=1.0000
+ERROR: leg8k expiry release uses blade velocity actual=0.1220 expected=0.0000
+restored runtime SHA256=f4506f262daf0ee5875e6957ee8eadc3a9f586173a9f0910cc3918754a1e2f03
+
+angle wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1998 failures=10
+ERROR: leg8b angle 70.1 capture frame0 push/flick boundary
+ERROR: leg8b angle 70.1 release boundary
+ERROR: leg8b angle 74.9 capture frame0 push/flick boundary
+ERROR: leg8b angle 74.9 release boundary
+ERROR: leg8b existing push survives74.9 at frame1 (70deg reverse exits early)
+ERROR: leg8b angle 70.1 capture frame0 push/flick boundary
+ERROR: leg8b angle 70.1 release boundary
+ERROR: leg8b angle 74.9 capture frame0 push/flick boundary
+ERROR: leg8b angle 74.9 release boundary
+ERROR: leg8b existing push survives74.9 at frame1 (70deg reverse exits early)
+restored runtime SHA256=f4506f262daf0ee5875e6957ee8eadc3a9f586173a9f0910cc3918754a1e2f03
+
+Angle reverse: nominal offset18 exit remains frame7 at both70/75 because distance46.3913 exceeds46.3 while angle37.151 is below70.
+Separate leg8b 70.1/74.9 boundary captures become frame0 flick under70 (8 failures); existing push69.9->74.9 exits early at frame1 under70 (2 failures). Total10.
+Friction/radius reverse preceded two distance/angle observations and eight angle-trace assertions. Final gameplay1998/0 and angle reverse1998/10 use final smoke. Runtime restored to its verified positive SHA256 after each reverse.

@@ -83,13 +83,14 @@ class QaCanvas:
 		if tooltip_visible:
 			tooltip._draw_tooltip(self, {"scale_factor": 1.0, "view_size": Vector2(760,750), "mouse_pos": Vector2(330,260), "selected_character_type": "viper", "special_gauge": fixture.special_gauge}, fixture.skill_config.get_skill_data("ricochet_slash"))
 	func _draw_capsule(center: Vector2, direction: Vector2, color: Color, stroke: float) -> void:
-		var back := center - direction * 80.0
-		var front := center + direction * 26.0
-		var normal := direction.orthogonal() * 22.0
+		var radius: float = fixture.runtime.ricochet_slash_state.PROJECTILE_RADIUS
+		var back: Vector2 = center - direction * fixture.runtime.ricochet_slash_state.CAPSULE_BACK
+		var front: Vector2 = center + direction * fixture.runtime.ricochet_slash_state.CAPSULE_FRONT
+		var normal := direction.orthogonal() * radius
 		draw_line(back + normal, front + normal, color, stroke, true)
 		draw_line(back - normal, front - normal, color, stroke, true)
-		draw_arc(front, 22.0, direction.angle() - PI * 0.5, direction.angle() + PI * 0.5, 24, color, stroke, true)
-		draw_arc(back, 22.0, direction.angle() + PI * 0.5, direction.angle() + PI * 1.5, 24, color, stroke, true)
+		draw_arc(front, radius, direction.angle() - PI * 0.5, direction.angle() + PI * 0.5, 24, color, stroke, true)
+		draw_arc(back, radius, direction.angle() + PI * 0.5, direction.angle() + PI * 1.5, 24, color, stroke, true)
 
 var f: Dictionary
 var scene: Dictionary
@@ -102,6 +103,8 @@ var rs4 := false
 var rs5 := false
 var rs6 := false
 var rs7 := false
+var rs8 := false
+var rs8_case_frame := 0
 var fx1 := false
 var fx2 := false
 
@@ -113,6 +116,7 @@ func _run() -> void:
 	rs5 = OS.get_cmdline_user_args().has("--rs5")
 	rs6 = OS.get_cmdline_user_args().has("--rs6")
 	rs7 = OS.get_cmdline_user_args().has("--rs7")
+	rs8 = OS.get_cmdline_user_args().has("--rs8")
 	fx1 = OS.get_cmdline_user_args().has("--fx1")
 	fx2 = OS.get_cmdline_user_args().has("--fx2")
 	if DisplayServer.get_name() == "headless":
@@ -127,13 +131,13 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4 or rs5 or rs6 or rs7 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
-	if rs5 or rs6 or rs7 or fx1 or fx2:
+	if rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
 		f.deps.wall_bounce_controller = WallBounce.new()
 		f.deps.audio = null
-	if rs6 or rs7:
+	if rs6 or rs7 or rs8:
 		f.deps.ball_intensity = IntensityCounter.new()
 	textures = {
 		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
@@ -162,6 +166,10 @@ func _run() -> void:
 	canvas.actor = textures
 	root.add_child(canvas)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if rs8:
+		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
+		await capture_rs8()
+		return
 	if rs7:
 		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
 		f.runtime.fx_host_controller.prewarm_viper_fx_host_step(f.runtime, canvas, 0)
@@ -227,7 +235,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4 or rs5 or rs6 or rs7 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -237,10 +245,46 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.special_gauge = scene.special_gauge
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
-	if fx1 or fx2 or rs7:
+	if fx1 or fx2 or rs7 or rs8:
 		# 생산 경로는 프레임마다 draw → sync 다. 캡처 사이에도 호스트 시계를 틱과 맞춘다.
 		f.runtime.ricochet_slash_state.sync_fx_host(canvas, Vector2.ZERO, {"game_offset": Vector2.ZERO, "render_scale": 1.0})
 	frame += 1
+
+func capture_rs8() -> void:
+	step(0, {"right_pressed": true})
+	step(0, {})
+	step(0, {"right_pressed": true})
+	step(0.096)
+	var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	var d := velocity.normalized()
+	var p := setup_push_case(Vector2(250, 650), velocity, 6.0)
+	scene.ball_pos = p.pos + d * (32.0 + sqrt(40.3 * 40.3 - 36.0)) + d.orthogonal() * 6.0
+	for index in range(13):
+		rs8_case_frame = index
+		step(1.0 / 60.0)
+	if not bool(p.get("carrying", false)) or int(p.get("carry_frames_left", 0)) != 6:
+		push_error("RS8 offset6 did not retain push through frame12")
+		quit(1)
+		return
+	await capture("offset6_frame12")
+	p = setup_push_case(Vector2(200, 600), velocity, 18.0)
+	scene.ball_pos = p.pos + d * (32.0 + sqrt(40.3 * 40.3 - 324.0)) + d.orthogonal() * 18.0
+	scene.ball_vel = (-d * 26.0 + d.orthogonal() * 8.0).normalized() * 26.0
+	var before := Vector2.ZERO
+	for index in range(19):
+		rs8_case_frame = index
+		before = scene.ball_vel
+		step(1.0 / 60.0)
+		if not bool(p.get("carrying", false)):
+			break
+	if rs8_case_frame != 7 or not bool(p.get("released_frame", false)) or scene.ball_vel.distance_to(before) > 0.01:
+		push_error("RS8 offset18 free exit frame/velocity failed")
+		quit(1)
+		return
+	await capture("offset18_exit")
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
 
 func capture_rs7() -> void:
 	step(0.0, {"right_pressed": true})
@@ -624,6 +668,9 @@ func capture_rs4() -> void:
 
 func capture(label: String) -> void:
 	canvas.label = label
+	if rs8:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		canvas.label = "RS8 %s | frame=%d | pushing=%s | released=%s" % [label, rs8_case_frame, p.get("carrying", false), p.get("released_frame", false)]
 	if rs7:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		canvas.label = "RS7 %s | v=%.3f | pushing=%s | released=%s" % [label, scene.ball_vel.length(), p.get("carrying", false), p.get("released_frame", false)]
@@ -637,10 +684,13 @@ func capture(label: String) -> void:
 	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
 		return
 	var capture_image := root.get_texture().get_image()
-	var prefix := "rs7_" if rs7 else ("fx2_" if fx2 else ("fx1_" if fx1 else ("rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else ""))))))
+	var prefix := "rs8_" if rs8 else ("rs7_" if rs7 else ("fx2_" if fx2 else ("fx1_" if fx1 else ("rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else "")))))))
 	var path := OUTPUT.path_join(prefix + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])
+	if rs8:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		print("RS8 label=%s frame=%d ball=%s vel=%s speed=%.4f projectile=%s carrying=%s remaining=%.1f released=%s skip=%s" % [label, rs8_case_frame, scene.ball_pos, scene.ball_vel, scene.ball_vel.length(), p.pos, p.get("carrying", false), p.get("carry_frames_left", 0.0), p.get("released_frame", false), scene.get("skip_ball_motion_step", false)])
 	if rs7:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		print("RS7 label=%s ball=%s vel=%s carrying=%s released=%s serial=%d chaos=%s owned=%s skip=%s gauge=%.1f" % [label, scene.ball_pos, scene.ball_vel, p.get("carrying", false), p.get("released_frame", false), p.get("release_serial", 0), f.runtime.chaos_state, f.runtime.chaos_ball_motion_owned, scene.get("skip_ball_motion_step", false), scene.special_gauge])

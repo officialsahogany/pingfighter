@@ -235,11 +235,15 @@ func _test_schema() -> void:
 	expect(float(glancing.get("slip", 0.0)) > 0.1, "leg1 glancing slip > 0.1 (%.4f)" % float(glancing.get("slip", 0.0)))
 	var gclosest := capsule_closest(gp, gp.pos - gp.vel, gball_before)
 	near((glancing.get("point", Vector2.ZERO) as Vector2).distance_to(gclosest), Runtime.PROJECTILE_RADIUS, "leg1 glancing contact point 22px from the capsule-axis closest point", 0.05)
-	# RS-6: 앞끝 반구 위 18px 빗맞음은 프레임 2 에서 앞면 70도 밖으로 미끄러진다(viper_ricochet_slash_smoke leg8b).
+	# RS-8: 접선 마찰 0.8 로 빗맞은 공이 더 오래 밀린다. 실제 해제 프레임을 관측한다(viper_ricochet_slash_smoke leg8b).
 	ball_frame(g, gscene)
 	expect(bool(entry(g).get("contact", {}).get("active", false)) and not bool(entry(g).get("released_frame", true)), "leg1 glancing still pushing on frame 1")
 	ball_frame(g, gscene)
-	expect(bool(entry(g).get("released_frame", false)), "leg1 glancing exit frame 2 released_frame true")
+	for _frame in range(16):
+		if bool(entry(g).get("released_frame", false)):
+			break
+		ball_frame(g, gscene)
+	expect(bool(entry(g).get("released_frame", false)), "leg1 actual release frame sets released_frame")
 	expect(not bool(entry(g).get("contact", {}).get("active", true)), "leg1 released contact inactive")
 	ball_frame(g, gscene)
 	expect(not bool(entry(g).get("released_frame", true)), "leg1 released_frame false on the following frame")
@@ -292,7 +296,12 @@ func _test_embers() -> void:
 	sync(g)
 	expect(not bool(entry(g).get("released_frame", true)) and bool(ghost.get_slot_status(0).get("embers_emitting", false)), "leg2 glancing frame 1 still emitting, no release yet")
 	ball_frame(g, gscene)
-	expect(bool(entry(g).get("released_frame", false)), "leg2 fixture reached the release frame (frame 2)")
+	for _frame in range(16):
+		if bool(entry(g).get("released_frame", false)):
+			break
+		sync(g)
+		ball_frame(g, gscene)
+	expect(bool(entry(g).get("released_frame", false)), "leg2 fixture reached the actual release frame")
 	sync(g)
 	sync(g)
 	gslot = ghost.get_slot_status(0)
