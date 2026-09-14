@@ -1852,6 +1852,8 @@ func _build_training_receipt_message(
 		judgment_key = TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_CRITICAL
 	elif judgment_kind == TowerTrainingTimingJudgmentPolicy.JUDGMENT_GREAT:
 		judgment_key = TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_GREAT
+	# 감소형 수련(활주 재충전/후딜, 쿨타임)은 카드 누적 문구와 같은 방향으로
+	# "-" 를 찍어야 한다. 템플릿에 "+" 를 박아 두면 "재충전 시간 +7.8%" 로 읽힌다.
 	var result_text := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_RESULT,
 		{
@@ -1860,6 +1862,7 @@ func _build_training_receipt_message(
 				"training_value_label",
 				choice.get("name", choice.get("id", ""))
 			)),
+			"sign": "-" if bool(choice.get("training_reduction", false)) else "+",
 			"applied": applied_text,
 		}
 	)
