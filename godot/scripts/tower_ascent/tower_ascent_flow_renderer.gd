@@ -726,7 +726,8 @@ func draw_fullscreen_surface(
 	if flow == null or not flow.has_method("get_phase_name"):
 		return
 	if str(flow.get_phase_name()) == "NODE_MODAL":
-		draw_fullscreen_node_modal(canvas, flow, fallback_rect)
+		# 상단 띠가 모달 위에 후행 패스로 얹히므로(F1) 모달 제목이 띠 아래로 내려갈 수 있게 예약 하단을 넘긴다.
+		draw_fullscreen_node_modal(canvas, flow, fallback_rect, float(walker_model.get("top_bar_reserved_bottom", 0.0)))
 		return
 	draw_fullscreen_map(canvas, flow, fallback_rect, walker_model)
 
@@ -734,7 +735,8 @@ func draw_fullscreen_surface(
 func draw_fullscreen_node_modal(
 	canvas: CanvasItem,
 	flow: Object,
-	fallback_rect: Rect2 = Rect2()
+	fallback_rect: Rect2 = Rect2(),
+	top_bar_reserved_bottom: float = 0.0
 ) -> void:
 	_last_rpg_dialogue_draw_receipt = {}
 	_last_node_modal_button_draw_receipts.clear()
@@ -783,6 +785,7 @@ func draw_fullscreen_node_modal(
 		and background_model.get("texture", null) is Texture2D
 	)
 	model["render_context"] = render_context
+	model["top_bar_reserved_bottom"] = top_bar_reserved_bottom
 	_draw_node_modal(canvas, model)
 
 
@@ -4825,9 +4828,14 @@ func _draw_node_modal(
 		canvas.draw_rect(modal_rect.grow(-13.0 * content_scale), GOLD, false, 2.0 * content_scale)
 	var font := ThemeDB.fallback_font
 	if not uses_shop_stacked:
+		# 상단 띠(후행 패스)가 제목을 덮지 않도록 헤더 세 줄(제목·구분선·설명)을 함께 내린다(2026-09-14).
+		var reserved_bottom := float(model.get("top_bar_reserved_bottom", 0.0))
+		var title_glyph_top := _screen_point(Vector2(126.0, 64.0), content_scale, content_offset).y - 30.0 * content_scale * 0.85
+		var header_shift := maxf(0.0, reserved_bottom + 10.0 * content_scale - title_glyph_top) if reserved_bottom > 0.0 else 0.0
+		var header_offset := content_offset + Vector2(0.0, header_shift)
 		canvas.draw_string(
 			font,
-			_screen_point(Vector2(126.0, 64.0), content_scale, content_offset),
+			_screen_point(Vector2(126.0, 64.0), content_scale, header_offset),
 			str(model.get("title", "행로 정비")),
 			HORIZONTAL_ALIGNMENT_CENTER,
 			508.0 * content_scale,
@@ -4835,14 +4843,14 @@ func _draw_node_modal(
 			INK
 		)
 		canvas.draw_line(
-			_screen_point(Vector2(126.0, 78.0), content_scale, content_offset),
-			_screen_point(Vector2(634.0, 78.0), content_scale, content_offset),
+			_screen_point(Vector2(126.0, 78.0), content_scale, header_offset),
+			_screen_point(Vector2(634.0, 78.0), content_scale, header_offset),
 			GOLD,
 			2.0 * content_scale
 		)
 		canvas.draw_string(
 			font,
-			_screen_point(Vector2(126.0, 100.0), content_scale, content_offset),
+			_screen_point(Vector2(126.0, 100.0), content_scale, header_offset),
 			str(model.get("description", "")),
 			HORIZONTAL_ALIGNMENT_CENTER,
 			508.0 * content_scale,
@@ -5131,9 +5139,15 @@ func _draw_shop_stacked_screen(
 	canvas.draw_rect(modal_rect, Color(0.64, 0.43, 0.18, 0.72), false, 2.0 * content_scale)
 	draw_ops += 2
 	var header := build_tower_shop_header_layout(content_scale, content_offset)
+	# 상단 띠(후행 패스)가 제목을 덮지 않도록 제목만 띠 하단 + 10px 아래로 내린다(2026-09-14).
+	var reserved_bottom := float(model.get("top_bar_reserved_bottom", 0.0))
+	var title_baseline: Vector2 = header.get("title_baseline", modal_rect.position)
+	var title_glyph_top := title_baseline.y - 27.0 * content_scale * 0.85
+	if reserved_bottom > 0.0 and title_glyph_top < reserved_bottom + 10.0 * content_scale:
+		title_baseline.y += reserved_bottom + 10.0 * content_scale - title_glyph_top
 	canvas.draw_string(
 		font,
-		header.get("title_baseline", modal_rect.position),
+		title_baseline,
 		"←  %s" % str(model.get("title", "상점")),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		330.0 * content_scale,
@@ -6260,8 +6274,13 @@ func _draw_guardian_spring_title(
 ) -> void:
 	var scale_value := maxf(0.001, float(model.get("content_scale", 1.0)))
 	var offset: Vector2 = model.get("content_offset", Vector2.ZERO)
+	# 상단 띠(후행 패스)가 제목을 덮지 않도록 띠 하단 + 10px 아래로 내린다(사용자 신고 2026-09-14).
+	var reserved_bottom := float(model.get("top_bar_reserved_bottom", 0.0))
+	var title_top := offset.y + 24.0 * scale_value
+	if reserved_bottom > 0.0:
+		title_top = maxf(title_top, reserved_bottom + 10.0 * scale_value)
 	var title_rect := Rect2(
-		offset + Vector2(190.0, 24.0) * scale_value,
+		Vector2(offset.x + 190.0 * scale_value, title_top),
 		Vector2(380.0, 54.0) * scale_value
 	)
 	canvas.draw_rect(title_rect, Color(0.02, 0.09, 0.075, 0.78), true)
