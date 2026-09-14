@@ -567,10 +567,16 @@ func _apply_choice(choice: Dictionary) -> bool:
 	var accepted := false
 	if str(choice.get("start_card_kind", "")) == "mugong":
 		if _runtime_state.has_method("apply_choice_at_target_level"):
+			# 카드 얼굴이 보여준 next_level 그대로 지급한다(일반 2성, 카운트형
+			# 활주구슬 1개). 오퍼 빌더와 같은 resolver 가 폴백이라 표시≠지급이 없다.
+			var target_level: int = maxi(1, int(choice.get(
+				"next_level",
+				TowerStartCardOfferBuilder.resolve_mugong_start_level(choice)
+			)))
 			accepted = bool(_runtime_state.call(
 				"apply_choice_at_target_level",
 				choice,
-				TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL,
+				target_level,
 				_owner,
 				_registry
 			))

@@ -63,6 +63,9 @@ const GameSelectionState := preload(
 const TowerStartCardLocalization := preload(
 	"res://scripts/tower_ascent/tower_start_card_localization.gd"
 )
+const RuntimePerkCatalog := preload(
+	"res://scripts/characters/runtime_perk_catalog.gd"
+)
 
 var _failures: Array[String] = []
 var _leg_count := 0
@@ -416,6 +419,7 @@ func _run() -> void:
 	_verify_target_level_path_is_single_shot()
 	_verify_boot_prepared_offer_is_consumed_without_rebuild()
 	_verify_apply_and_single_pick_contract()
+	_verify_count_type_mugong_starts_at_one_orb()
 	_verify_failsafe_autoselects_random_enabled_card()
 	_verify_failsafe_countdown_uses_physics_ticks()
 	_verify_pending_swap_fails_closed()
@@ -424,7 +428,7 @@ func _run() -> void:
 	_verify_source_contract()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(false)
-	_expect(_leg_count == 13, "all thirteen start-card S1/S1-b/S2/S3 smoke legs must execute")
+	_expect(_leg_count == 14, "all fourteen start-card S1/S1-b/S2/S3 smoke legs must execute")
 	if _failures.is_empty():
 		print("tower_start_card_smoke: ok")
 		quit(0)
@@ -682,6 +686,85 @@ func _verify_apply_and_single_pick_contract() -> void:
 	var chosik_choice := chosik_state.get_card_choices()[chosik_index]
 	_expect(chosik_state.select_slot(chosik_index), "Chosik start card must apply")
 	_expect((chosik_fixture.skill_config as FakeSkillConfig).equipped_skills.has(str(chosik_choice.get("unlocks_skill", ""))), "Chosik choice must equip its unlocked skill")
+
+
+# 카운트형 무공(활주구슬: 레벨=보유 개수)은 시작 카드에서도 보상 카드와 같은
+# 1개(Lv.1)만 받는다(사용자 결정 2026-09-14). 같은 오퍼의 일반 무공은 여전히
+# 2성이어야 하므로 역방향 레그를 겸하고, 실 RuntimePerkState + 실 카탈로그의
+# dash_amplification 으로 target-level 1 지급까지 관통한다.
+func _verify_count_type_mugong_starts_at_one_orb() -> void:
+	_leg_count += 1
+	var catalog := {
+		"mugong_dash_orb": _mugong("mugong_dash_orb", {"rank_tag": "unique", "max_level": 3}),
+		"mugong_regular": _mugong("mugong_regular"),
+		"chosik_alpha": _chosik("chosik_alpha", "skill_alpha"),
+	}
+	_expect(
+		TowerStartCardOfferBuilder.resolve_mugong_start_level(catalog["mugong_dash_orb"]) == 1,
+		"count-type Mugong must resolve to a one-orb start level"
+	)
+	_expect(
+		TowerStartCardOfferBuilder.resolve_mugong_start_level(catalog["mugong_regular"])
+		== TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL,
+		"regular Mugong must keep the two-star start level"
+	)
+	var fixture := _build_fixture(catalog)
+	var state := TowerStartCardState.new()
+	_expect(state.begin(fixture.owner, fixture.registry), "count-type fixture must begin with one Chosik plus two Mugong")
+	var choices := state.get_card_choices()
+	var dash_index := -1
+	var regular_index := -1
+	for index in range(choices.size()):
+		match str(choices[index].get("id", "")):
+			"mugong_dash_orb":
+				dash_index = index
+			"mugong_regular":
+				regular_index = index
+	_expect(dash_index >= 0 and regular_index >= 0, "both Mugong must be offered alongside the single Chosik")
+	if dash_index < 0 or regular_index < 0:
+		return
+	_expect(int(choices[dash_index].get("next_level", 0)) == 1, "count-type start card face must advertise one orb")
+	_expect(
+		int(choices[regular_index].get("next_level", 0)) == TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL,
+		"regular start card face must still advertise two stars"
+	)
+	_expect(state.select_slot(dash_index), "count-type start card must apply")
+	var runtime := fixture.runtime_state as FakeRuntimeState
+	_expect(int(runtime.runtime_skill_levels.get("mugong_dash_orb", 0)) == 1, "count-type start card must grant exactly one orb (Lv.1)")
+	_expect(runtime.target_apply_calls == 1 and runtime.apply_calls == 0, "count-type grant must still go through the target-level entry exactly once")
+
+	var reverse_fixture := _build_fixture(catalog)
+	var reverse_state := TowerStartCardState.new()
+	_expect(reverse_state.begin(reverse_fixture.owner, reverse_fixture.registry), "reverse fixture must begin")
+	var reverse_choices := reverse_state.get_card_choices()
+	var reverse_index := -1
+	for index in range(reverse_choices.size()):
+		if str(reverse_choices[index].get("id", "")) == "mugong_regular":
+			reverse_index = index
+	_expect(reverse_index >= 0, "reverse leg must find the regular Mugong")
+	if reverse_index < 0:
+		return
+	_expect(reverse_state.select_slot(reverse_index), "regular start card must apply")
+	_expect(
+		int((reverse_fixture.runtime_state as FakeRuntimeState).runtime_skill_levels.get("mugong_regular", 0))
+		== TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL,
+		"regular Mugong must still land at two stars in the same offer shape"
+	)
+
+	var dash_data: Dictionary = RuntimePerkCatalog.new().get_perk_data("dash_amplification")
+	_expect(not dash_data.is_empty(), "production catalog must expose dash_amplification")
+	dash_data["id"] = "dash_amplification"
+	var production_level := TowerStartCardOfferBuilder.resolve_mugong_start_level(dash_data)
+	_expect(production_level == 1, "production dash_amplification must resolve to a one-orb start level")
+	var production_runtime := RuntimePerkState.new()
+	_expect(
+		production_runtime.apply_choice_at_target_level(dash_data, production_level, null, null),
+		"production RuntimePerkState must accept a one-orb dash_amplification start grant"
+	)
+	_expect(
+		int(production_runtime.runtime_skill_levels.get("dash_amplification", 0)) == 1,
+		"production dash_amplification start grant must commit exactly one orb"
+	)
 
 
 func _verify_boot_prepared_offer_is_consumed_without_rebuild() -> void:

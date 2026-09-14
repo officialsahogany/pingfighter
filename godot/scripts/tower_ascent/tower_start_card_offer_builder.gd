@@ -9,9 +9,25 @@ const TowerAscentPerkCandidatePolicy := preload(
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
+const RuntimePerkCatalog := preload(
+	"res://scripts/characters/runtime_perk_catalog.gd"
+)
 
 var _character_context: Object = RuntimePerkCharacterContext.new()
 var _candidate_policy: Object = TowerAscentPerkCandidatePolicy.new()
+
+
+# 시작 카드 무공의 지급 레벨. 일반 무공은 TEMP_START_CARD_MUGONG_START_LEVEL(2성)
+# 이지만, 카운트형(활주구슬: 레벨=보유 개수, 구슬마다 슬롯 1칸)은 보상 카드와
+# 같은 1개만 준다(사용자 결정 2026-09-14). 카드 얼굴의 next_level 과 실제
+# 지급 target_level 이 반드시 같은 값을 보도록 이 함수 하나만 참조한다.
+static func resolve_mugong_start_level(data: Dictionary) -> int:
+	if (
+		RuntimePerkCatalog.get_tower_upgrade_read_only_reason(data)
+		== RuntimePerkCatalog.TOWER_UPGRADE_READ_ONLY_REASON_COUNT_TYPE
+	):
+		return 1
+	return TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL
 
 
 func build_offer(run_id: String, owner: Object, registry: Object) -> Dictionary:
@@ -68,7 +84,7 @@ func build_offer(run_id: String, owner: Object, registry: Object) -> Dictionary:
 			chosik_pool.append(data)
 		elif (
 			unlocked_skill.is_empty()
-			and int(data.get("max_level", 0)) >= TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL
+			and int(data.get("max_level", 0)) >= resolve_mugong_start_level(data)
 			and _candidate_policy.is_mugong_candidate(
 			data,
 			runtime_levels,
@@ -147,7 +163,7 @@ func _prepare_choice(
 	var current_level := maxi(0, int(runtime_levels.get(perk_id, 0)))
 	choice["current_level"] = current_level
 	choice["next_level"] = (
-		TowerAscentTuning.TEMP_START_CARD_MUGONG_START_LEVEL
+		resolve_mugong_start_level(choice)
 		if kind == "mugong"
 		else current_level + 1
 	)
