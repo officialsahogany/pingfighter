@@ -33,6 +33,18 @@ func _run() -> void:
 		push_error("RS1 requires a focused non-headless editor")
 		get_tree().quit(1)
 		return
+	if OS.get_cmdline_user_args().has("--rs10-audio"):
+		var audio_path := "res://assets/sounds/viper_ricochet_boss_hit.wav"
+		filesystem.reimport_files(PackedStringArray([audio_path]))
+		var stream := ResourceLoader.load(audio_path, "AudioStreamWAV", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamWAV
+		if stream == null or stream.mix_rate != 44100 or not stream.stereo or stream.loop_mode != AudioStreamWAV.LOOP_DISABLED:
+			push_error("RS10 editor audio import failed")
+			get_tree().quit(1)
+			return
+		print("RS10_EDITOR_AUDIO path=%s rate=%d stereo=%s seconds=%.6f" % [audio_path, stream.mix_rate, stream.stereo, stream.get_length()])
+		print("RS10_EDITOR_IMPORT_OK audio=1 focus_reimport=true")
+		get_tree().quit(0)
+		return
 	filesystem.reimport_files(PackedStringArray(PATHS))
 	for path in PATHS:
 		var texture := ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D

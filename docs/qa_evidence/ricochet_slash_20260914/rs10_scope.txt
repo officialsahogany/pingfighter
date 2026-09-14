@@ -1,0 +1,9 @@
+godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd changed_functions=['apply_ball_motion']
+Runtime equals baseline after removing the sole three-line boss-hit audio addition. All physics/constants/launch/reflection/FX/cleanup unchanged.
+godot/scripts/audio/game_audio.gd changed_functions=['play_viper_ricochet_boss_hit']
+godot/scripts/audio/viper_skill_audio.gd changed_functions=[]
+godot/scripts/characters/viper_skill_wall_leap_runtime.gd unchanged sha256=cbe9f9cbd50f0cf9426c2994d0db43eb812293dcef438bf8d06447a0185a0b9b
+godot/scripts/characters/viper_ricochet_slash_fx_host.gd unchanged sha256=3f437c9e010a362913035f53df39b2b15008f1cfea01cbc7f50f46dddeb8d3a5
+godot/tests/viper_ricochet_slash_fx_smoke.gd unchanged sha256=215139a39ba6d2a9b0dba25c49c12dce0790780331ed924012ae29cabf4d90d1
+godot/scripts/audio/gameplay_loop_audio_cleanup.gd unchanged sha256=1783bf0f28d4fffb614b47756e69647ead7d3353215bdf738893a3f1290496b7
+Existing source LFS hydration verified against HEAD; cache and baseline sound files not staged. RS9 launch candidate excluded.

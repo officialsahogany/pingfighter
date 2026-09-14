@@ -327,6 +327,9 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 				status.apply_status("boss", "stun", BOSS_STUN_FRAMES, {"knockback_vel": signf(velocity.x) * BOSS_KNOCKBACK_VEL, "knockback_frames": 18.0,
 					"knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, SKILL_ID)
 			runtime.runtime_action_router.trigger_feedback(deps, 0.20, 6.0)
+			var audio: Object = deps.get("audio", null)
+			if audio != null and audio.has_method("play_viper_ricochet_boss_hit"):
+				audio.play_viper_ricochet_boss_hit()
 			# 표시 전용: 적중 프레임에 1회 갱신(serial 증가). 호스트가 파열/섬광/슬롯 회수를 맡는다.
 			_boss_hit_fx["active"] = true
 			_boss_hit_fx["pos"] = pos

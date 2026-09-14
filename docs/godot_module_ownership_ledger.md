@@ -8345,10 +8345,12 @@ This section is intentionally long; use search to find the nearest owner.
   linear volume 0.5 and does not own playback timing, pitch policy, stream
   mutation, or round cleanup.
 - `scripts/audio/viper_skill_audio.gd`
-  Owns twenty-two Viper and Chaos Spear cue specs, native gains, stable eager
-  creation and global SFX-bus order, selective twenty-one-path prewarm
+  Owns twenty-three Viper and Chaos Spear cue specs, native gains, stable eager
+  creation and global SFX-bus order, selective twenty-two-path prewarm
   projection, and player cache. Marshal Kick deliberately reuses Shadow Kick's
-  stream without adding a duplicate prewarm entry. It does not own playback,
+  stream without adding a duplicate prewarm entry. RS-10 registers the
+  `ricochet_boss_hit` one-shot; the ricochet runtime owns boss-hit timing and
+  GameAudio owns private audio RNG pitch. It does not own playback,
   pitch/fallback policy, loop mutation, event timing, or round cleanup.
 - `scripts/audio/commando_skill_audio.gd`
   Owns nineteen Commando primary cue specs, stable optional-player creation

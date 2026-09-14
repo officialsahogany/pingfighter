@@ -1,0 +1,27 @@
+reverse_caller wrapper_exit=1 SCRIPT_ERROR=0
+ERROR: leg9 boss contact frame plays once actual=0.0000 expected=1.0000
+ERROR: leg9 next frame adds no sound actual=0.0000 expected=1.0000
+ERROR: leg9 same projectile recontact adds no sound actual=0.0000 expected=1.0000
+ERROR: leg9 another projectile gets its own hit sound actual=0.0000 expected=2.0000
+ERROR: leg9 boss contact frame plays once actual=0.0000 expected=1.0000
+ERROR: leg9 next frame adds no sound actual=0.0000 expected=1.0000
+ERROR: leg9 same projectile recontact adds no sound actual=0.0000 expected=1.0000
+ERROR: leg9 another projectile gets its own hit sound actual=0.0000 expected=2.0000
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+ERROR: leg9 production contact plays real stream
+
+reverse_budget wrapper_exit=1 SCRIPT_ERROR=0
+ERROR: leg14 unique sound budget 225
+ERROR: confirmed audio budget exceeded
+
+Restored exact pre-counterproof SHA256:
+godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd e6082ef579b054b7869c8e078c60601b651733aca2966abd57e02df16816c9cf
+godot/tests/viper_ricochet_slash_smoke.gd 0fc5a73235e74c785d118c8ab260ebb21a0fb5e91915cb14377bc30e8d244034
+godot/tests/loading_i_budget_tripwire_smoke.gd f11674270f6cde8c52036d79f9801450ba75388f68814d4003e9f262670888f8
+Post-restore final3 suite PASS.

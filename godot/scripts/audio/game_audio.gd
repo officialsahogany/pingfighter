@@ -584,6 +584,11 @@ var viper_venom_attack_sfx: AudioStreamPlayer:
 		return viper_skill_audio.get_player("venom_attack") as AudioStreamPlayer
 	set(value):
 		viper_skill_audio.set_player("venom_attack", value)
+var viper_ricochet_boss_hit_sfx: AudioStreamPlayer:
+	get:
+		return viper_skill_audio.get_player("ricochet_boss_hit") as AudioStreamPlayer
+	set(value):
+		viper_skill_audio.set_player("ricochet_boss_hit", value)
 var viper_hwarang_kick_sfx: AudioStreamPlayer:
 	get:
 		return viper_skill_audio.get_player("hwarang_kick") as AudioStreamPlayer
@@ -2150,6 +2155,10 @@ func play_viper_venom_moving() -> void:
 
 func play_viper_venom_attack() -> void:
 	_play_with_pitch(viper_venom_attack_sfx, _core_match_feedback_randf_range(0.98, 1.02))
+
+
+func play_viper_ricochet_boss_hit() -> void:
+	_play_with_pitch(viper_ricochet_boss_hit_sfx, _core_match_feedback_randf_range(0.97, 1.03))
 
 
 func play_viper_hwarang_kick() -> void:

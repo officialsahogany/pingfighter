@@ -56,6 +56,12 @@ class RecoveryAudio:
 	func stop_dash_delay() -> void:
 		stops += 1
 
+class BossHitAudio:
+	extends Support.AudioProbe
+	var boss_hits := 0
+	func play_viper_ricochet_boss_hit() -> void:
+		boss_hits += 1
+
 var support := Support.new()
 var failures: Array[String] = []
 var checks := 0
@@ -79,6 +85,7 @@ func _run() -> void:
 	_test_chaos_owned_projectiles()
 	_test_side_flick()
 	_test_boss_hit()
+	await _test_production_boss_hit_audio()
 	_test_boss_capsule()
 	_test_gates_and_reset()
 	_test_relaxed_gates()
@@ -728,10 +735,15 @@ func _test_side_flick() -> void:
 func _test_boss_hit() -> void:
 	for direction in [-1, 1]:
 		var f := fixture()
+		var audio := BossHitAudio.new()
+		f.deps.audio = audio
 		var status := Status.new()
 		f.deps.status_effect_state = status
-		projectile(f, Vector2(350, 40), Vector2(direction * 21.36, -17.92))
+		var p := projectile(f, Vector2(350, 40), Vector2(direction * 21.36, -17.92))
+		near(audio.boss_hits, 0, "leg9 no hit sound before contact")
 		fly(f)
+		near(audio.boss_hits, 1, "leg9 boss contact frame plays once")
+		expect(bool(p.boss_hit), "leg9 audio frame commits boss latch")
 		expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg9 projectile consumed on boss")
 		var stun: Dictionary = status.get_status("boss", "stun")
 		near(stun.get("remaining_frames", stun.get("duration_frames", -1)), 27.0, "leg9 stun duration")
@@ -742,6 +754,102 @@ func _test_boss_hit() -> void:
 		near(data.get("knockback_stop_threshold", 0), 0.3, "leg9 knockback threshold unchanged")
 		fly(f)
 		near(f.feedback.shakes.size(), 1, "leg9 no duplicate boss feedback")
+		near(audio.boss_hits, 1, "leg9 next frame adds no sound")
+		# Re-enter the same contact with the same projectile's committed latch.
+		p.pos = Vector2(350, 40)
+		p.life_frames = 96.0
+		f.runtime.ricochet_slash_state.projectiles.append(p)
+		fly(f)
+		near(audio.boss_hits, 1, "leg9 same projectile recontact adds no sound")
+		projectile(f, Vector2(350, 40), Vector2(direction * 21.36, -17.92))
+		fly(f)
+		near(audio.boss_hits, 2, "leg9 another projectile gets its own hit sound")
+		near(audio.slash_count + audio.blast_count, 0, "leg9 hit does not replay launch or blast")
+	var ball := fixture()
+	var ball_audio := BossHitAudio.new()
+	ball.deps.audio = ball_audio
+	start(ball)
+	tick(ball, {}, 1296, 0.096)
+	near(ball_audio.slash_count, 1, "leg9 launch retains original slash sound")
+	near(ball_audio.boss_hits, 0, "leg9 launch has no boss sound")
+	var ball_p: Dictionary = ball.runtime.ricochet_slash_state.projectiles[0]
+	ball_p.pos = Vector2(260, 700)
+	var scene := push_scene(ball, ball_p)
+	prepare_push_physics(ball)
+	ball.deps.audio = ball_audio
+	ball_frame(ball, scene)
+	expect(bool(ball_p.gauge_awarded), "leg9 ball-only fixture actually hits ball")
+	near(ball_audio.boss_hits, 0, "leg9 ball hit frame has no boss sound")
+	ball.runtime.ricochet_slash_state.projectiles.clear()
+	projectile(ball, Vector2(733, 450), Vector2(27.885, 0))
+	fly(ball)
+	near(ball_audio.boss_hits, 0, "leg9 reflection has no boss sound")
+	var wall := fixture()
+	var wall_audio := BossHitAudio.new()
+	wall.deps.audio = wall_audio
+	support.enter(wall)
+	support.advance_to_infiltrating(wall)
+	support.advance_frames(wall, 16)
+	support.route_once(wall, {"secondary_action_pressed": true, "secondary_action_just_pressed": true})
+	support.advance_frames(wall, 70)
+	near(wall_audio.blast_count, 1, "leg9 Wall Leap retains original grenade explosion")
+	near(wall_audio.boss_hits, 0, "leg9 Wall Leap does not use ricochet hit sound")
+	print("RS10 leg9 boss=1 next=0 recontact=0 next_projectile=1 launch=0 ball=0 reflection=0 wall_leap=0")
+
+
+func _test_production_boss_hit_audio() -> void:
+	var audio := GameAudio.new()
+	var spec: Dictionary = audio.viper_skill_audio.get_spec("ricochet_boss_hit")
+	var path := str(spec.get("path", ""))
+	expect(path == "res://assets/sounds/viper_ricochet_boss_hit.wav", "leg9 production hit path")
+	expect(audio._get_audio_setup_stream_paths(1).count(path) == 1, "leg9 hit prewarmed once in production step1")
+	var player: AudioStreamPlayer = audio.player_factory.create(root, str(spec.get("player_name", "")), path, float(spec.get("gain_db", 0.0)))
+	audio.viper_ricochet_boss_hit_sfx = player
+	expect(audio._get_sfx_players().has(player), "leg9 hit participates in SFX bus routing")
+	near(player.volume_db, -1.5, "leg9 measured hit gain")
+	var stream := player.stream as AudioStreamWAV
+	expect(stream != null, "leg9 production factory loads real hit stream")
+	if stream != null:
+		expect(stream.mix_rate == 44100 and stream.stereo, "leg9 imported 44100 stereo")
+		expect(stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "leg9 hit stream is one-shot")
+		expect(stream.get_length() > 0.0 and stream.get_length() <= 0.62, "leg9 imported hit length <=0.62s")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	expect(bytes.size() >= 44, "leg9 WAV header exists")
+	if bytes.size() >= 44:
+		expect(bytes.slice(0, 4).get_string_from_ascii() == "RIFF" and bytes.slice(8, 12).get_string_from_ascii() == "WAVE", "leg9 RIFF WAVE container")
+		expect(bytes.decode_u32(4) == bytes.size() - 8, "leg9 RIFF declared size matches")
+		expect(bytes.slice(12, 16).get_string_from_ascii() == "fmt " and bytes.decode_u32(16) == 16, "leg9 canonical PCM format chunk")
+		expect(bytes.decode_u16(20) == 1 and bytes.decode_u16(22) == 2 and bytes.decode_u32(24) == 44100 and bytes.decode_u16(34) == 16, "leg9 PCM16 44100 2ch source")
+		expect(bytes.slice(36, 40).get_string_from_ascii() == "data" and bytes.decode_u32(40) == bytes.size() - 44, "leg9 no metadata or trailing chunks")
+	# Exercise the real frame owner -> hit latch -> facade -> player, muted for QA.
+	player.volume_db = -80.0
+	for index in range(8):
+		var f := fixture()
+		f.deps.audio = audio
+		projectile(f, Vector2(350, 40), Vector2(21.36, -17.92))
+		seed(10310 + index)
+		var expected := randi()
+		seed(10310 + index)
+		fly(f)
+		expect(randi() == expected, "leg9 production hit preserves global RNG")
+		expect(player.playing, "leg9 production contact plays real stream")
+		expect(player.pitch_scale >= 0.97 and player.pitch_scale <= 1.03, "leg9 production hit pitch bounds")
+		player.stop()
+	if DisplayServer.get_name() != "headless" and stream != null:
+		var finished := [false]
+		player.finished.connect(func() -> void: finished[0] = true, CONNECT_ONE_SHOT)
+		audio.play_viper_ricochet_boss_hit()
+		var deadline := Time.get_ticks_msec() + 2000
+		while not bool(finished[0]) and Time.get_ticks_msec() < deadline:
+			await process_frame
+		expect(bool(finished[0]) and not player.playing, "leg9 hit finishes naturally")
+		print("RS10_AUDIO natural_finish=%s" % str(finished[0]))
+	player.stop()
+	audio.viper_ricochet_boss_hit_sfx = null
+	player.stream = null
+	player.free()
+	audio = null
+	await process_frame
 
 
 func _test_boss_capsule() -> void:
@@ -996,9 +1104,10 @@ func _test_production_audio_rng() -> void:
 		stream_count += paths.size()
 		for path in paths:
 			unique_streams[path] = true
-	# 2026-09-14: 225 -> 227, 노드 경로 선택 노드 접촉/불씨 픽업 큐 2종 (loading_i_budget 과 락스텝).
-	print("RS1 audio setup entries=%d unique_streams=%d budget=227" % [stream_count, unique_streams.size()])
-	expect(unique_streams.size() <= 227, "leg14 existing unique sound budget 227")
+	# RS-10: 검기파 보스 적중 SFX +1. cf9c53410의 노드/불씨 2종을 포함한 227 -> 228.
+	print("RS1 audio setup entries=%d unique_streams=%d budget=228" % [stream_count, unique_streams.size()])
+	expect(unique_streams.size() <= 228, "leg14 unique sound budget 228")
+	expect(unique_streams.size() == 228, "leg14 baseline227 plus exactly one boss hit stream")
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://assets/sounds/venomattack.wav")
 	player.volume_db = -80.0

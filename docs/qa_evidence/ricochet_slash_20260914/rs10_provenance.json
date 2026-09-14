@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "path": "E:\\codex_tmp\\rs10_baseline_20260914.log",
+    "sha256": "ae37f599d5890b182c5dc243f721e29f2b12e693a9aa798d64be4603d4d7fba2"
+  },
+  "minimum_baseline": "cf9c53410",
+  "branch": "codex/viper-ricochet-slash-rs10-20260914",
+  "sources": {
+    "godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd": "e6082ef579b054b7869c8e078c60601b651733aca2966abd57e02df16816c9cf",
+    "godot/scripts/audio/game_audio.gd": "2a79c2c94537aa1105354c02cfb8746ab54d909fd16f983a452744ad7fb8b47a",
+    "godot/scripts/audio/viper_skill_audio.gd": "164aea2fa1e93f8fcc3b0481d828b4e81fbf9e70d6bf4fea6866166371c37912",
+    "godot/tests/viper_ricochet_slash_smoke.gd": "0fc5a73235e74c785d118c8ab260ebb21a0fb5e91915cb14377bc30e8d244034",
+    "godot/tests/loading_i_budget_tripwire_smoke.gd": "f11674270f6cde8c52036d79f9801450ba75388f68814d4003e9f262670888f8",
+    "godot/tools/ricochet_slash_editor_import/plugin.gd": "1f19bbfe1a5f858a347332a8753a27aa51b9a0ceb79718f0a55157db2a6b0e22",
+    "godot/tools/run_ricochet_slash_editor_import.ps1": "2d222fa2556819c10599e8c1237b290328c7f5eac203e63fc1a557be3d0a4e1f",
+    "godot/tools/run_ricochet_slash_windowed_qa.ps1": "b75eff4ed9db4be23467f51b55fafad8bde95d9ee259acb0b899e6f8910b1ae0",
+    "docs/godot_port_architecture.md": "32c82f3774f19fef0e4337f0f3db971ad203155bd290afd57975054045f504a9",
+    "docs/godot_module_ownership_ledger.md": "fd601ba794b7532c7dd9fe8d42bb5eff7422b4a5460d83fa5ad4e388603eafb3",
+    "godot/assets/sounds/viper_ricochet_boss_hit.wav": "95fbb58237eb3ed5862308b54b74c565ca30d24ff2c2e1e46591dcc8c4aa58fc",
+    "godot/assets/sounds/viper_ricochet_boss_hit.wav.import": "978431ed7cbf1acd620242b44734a9790924ad3b9013002ccf6e13d1a052b7b6"
+  },
+  "final": {
+    "path": "E:\\codex_tmp\\rs10_smokes_final_20260914.log",
+    "sha256": "e9e9fa0fe15f1932b28b75efeec6bc480b458201f4549a99973b6942c972c58d"
+  },
+  "warnings": {
+    "path": "E:\\codex_tmp\\rs10_warning_20260914.log",
+    "sha256": "03033940dbe54117ccb9376437a7051d17f58505a9597f3aa8031297cbf4ff7b"
+  },
+  "editor": {
+    "path": "E:\\codex_tmp\\rs10_editor_import_20260914.log",
+    "sha256": "c1b09f1c8eb281457c1ba37dcb44e267b9b9e04ce37fe6a3cfd1f4d08d5b12ee"
+  },
+  "windowed": {
+    "path": "E:\\codex_tmp\\rs10_windowed_audio_20260914.log",
+    "sha256": "66fde0da48fee5d67b00f62117be82b182fc6e14f5b082cfbbfb191dee62d7c3"
+  },
+  "headless": {
+    "path": "E:\\codex_tmp\\rs10_headless_20260914.log",
+    "sha256": "b1a303f2453e7ea7beee1a82839814d92f5a74e35e10033a4a74995777ad46c6"
+  },
+  "reverse_caller": {
+    "path": "E:\\codex_tmp\\rs10_reverse_caller_20260914.log",
+    "sha256": "27f2b3dfbac7b58f4f7a0de4a780e672a6a54917c7aedfce9104d366250c222f"
+  },
+  "reverse_budget": {
+    "path": "E:\\codex_tmp\\rs10_reverse_budget_20260914.log",
+    "sha256": "10811fbf8a85667e07b472ef3c644f67df157ee27521a37391274124ed448af2"
+  },
+  "headless_reference": {
+    "path": "E:\\codex_tmp\\rs9_headless_audiohydrated_20260914.log",
+    "sha256": "756fd0e387d1592f2f1ddd7495226f9d161349baa4ae929df7d9a367b1be9db0",
+    "same_script_error_multiset": true
+  },
+  "wrapper_exits": {
+    "baseline": 0,
+    "final": 0,
+    "warnings": 0,
+    "editor": 0,
+    "windowed": 0,
+    "reverse_caller": 1,
+    "reverse_budget": 1,
+    "headless": 1
+  },
+  "budget": {
+    "directive_stale_base": 225,
+    "directive_stale_target": 226,
+    "actual_base": 227,
+    "actual_target": 228,
+    "reason": "cf9c53410 already added two node/ember streams; RS10 adds exactly one boss-hit stream"
+  },
+  "hydration": {
+    "path": "E:\\codex_tmp\\rs10_hydration_receipt_20260914.json",
+    "sha256": "915a2bd829e81e1d5d5a496b93029020e8b0b493bf38c1f24ddb197e4c32eb21"
+  }
+}

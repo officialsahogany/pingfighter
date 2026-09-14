@@ -1,0 +1,140 @@
+Focused GREEN: final3/3 wrapper exit0; ricochet2059/0, windowed2060/0 with natural finish.
+Private pitch RNG0.97..1.03; actual audio playback muted to-80dB for QA. Listening acceptance belongs to user play.
+Baseline budget227 -> candidate228; directive225 ->226 predates cf9c53410 node/ember content.
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_ricochet_rs6_20260914\godot
+Smoke count: 3
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS8 capsule centerline [-128.3,72.3]; old misses(-117,63)=hit; axial outside(-128.4,72.4)=miss; side40.2=hit/40.4=miss
+RS8 sweep capture_frame=4 update=1 fps_scale=4 kind=3 legacy_current_distance=135.540 legacy_previous_distance=80
+RS6 wall sweep mirrored split paths reject false rotation chord
+RS6 frontal push=18 expiry_frame=18 normal_steps=19 speed=27.885
+RS8 glancing offset=-18 exit_frame=7 speed=28.6416 tangent=-0.5694 distance=46.3913 angle=37.1510
+RS6 recapture exit_frame=7 rejected_through=10 recaptured_frame=11
+RS8 offset=-6 held_frames=18 expiry_frame=18 speed=27.8850 normal_steps=19
+RS8 glancing offset=18 exit_frame=7 speed=28.6416 tangent=0.5694 distance=46.3913 angle=37.1507
+RS6 recapture exit_frame=7 rejected_through=10 recaptured_frame=11
+RS8 offset=6 held_frames=18 expiry_frame=18 speed=27.8850 normal_steps=19
+RS8 leg8b angle boundary:70.1/74.9 capture pushes,75.1 flick; existing push trace69.9(frame0)->74.9(frame1 held)->75.1(
+frame2 free exit)
+RS6 wall trace=[[true, 743.302, 1.0, 1.0], [true, 745.7, -1.0, 1.0], [true, 745.7, -1.0, 1.0], [false, 729.902, -1.0, -
+1.0], [false, 714.104, -1.0, -1.0], [false, 698.307, -1.0, -1.0], [false, 682.509, -1.0, -1.0]] deterministic=true
+RS7 leg8i blackhole/owned/pending: no capture or velocity writes; movement/reflection/boss27/kb25.2 retained
+RS7 leg8j mirrored side and c-only tail flick: direction=(0.65d+0.35n).normalized speed=max(1.05v,8.415); direct40->42,
+ production pre-cap30->31.5->cap30; recapture12 reward once
+RS10 leg9 boss=1 next=0 recontact=0 next_projectile=1 launch=0 ball=0 reflection=0 wall_leap=0
+RS8 boss capsule rect6 centerline [-117,61]; old misses(-106,0)/(45,19)=hit; rounded corner (54,22)=miss/(52,20)=hit; s
+wept gap sealed
+RS7 leg12 recovery cleanup=1 blackhole=allowed startup/flying/impact=blocked phase2/projectile=allowed phase0/1=blocked
+; combo windows and altitude handoff preserved
+RS7 leg12 actual Player->BallUpdate passes: blackhole launch survives shared skip; serve/freeze/inactive/foreign skip b
+locked
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=250 unique_streams=228 budget=228
+RS1 checks=2059 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":2920,"span_usec":0,"stage":"request_quit","wall_unix_usec":178938831383
+7000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":64,"pid":2920,"span_usec":25,"stage":"audio_stop_done","wall_unix_usec":1789388
+313837000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":130,"pid":2920,"span_usec":0,"stage":"save_begin","wall_unix_usec":178938831383
+7000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":165,"pid":2920,"span_usec":36,"stage":"save_begin_done","wall_unix_usec":178938
+8313838000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":194,"pid":2920,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789
+388313838000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":603,"pid":2920,"span_usec":409,"stage":"clear_caches_done","wall_unix_usec":178
+9388313838000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":646,"pid":2920,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":17893
+88313838000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312440,"pid":2920,"span_usec":312314,"stage":"audio_drain_done","wall_unix_usec
+":1789388314150000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312521,"pid":2920,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":178
+9388314150000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312571,"pid":2920,"span_usec":51,"stage":"save_drain_done","wall_unix_usec":178
+9388314150000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354147,"pid":2920,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789388314
+191000}
+
+==> res://tests/loading_i_budget_tripwire_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+LOADING_I_BUDGET scripts=358 audio=228 textures=61 synthetic_frames=4
+loading_i_budget_tripwire_smoke: ok failures=0
+
+==> res://tests/wall_leap_blast_status_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_blast_status_smoke: ok
+
+Smoke summary: PASS=3 FAIL=0 TOTAL=3
+All Godot smoke tests passed.
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_ricochet_rs6_20260914\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 6 scripts
+gd_warning_scan: checked 0/6
+gd_warning_scan: checked 6/6
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+
+RS1_EDITOR_PID=18660 PRIORITY=BelowNormal scratch=E:\codex_tmp\bosspong_ricochet_rs6_20260914\godot\.godot\rs1_rev1_editor_54736_20260914121133667
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1_EDITOR_FOCUS focused=true display=Windows
+RS10_EDITOR_AUDIO path=res://assets/sounds/viper_ricochet_boss_hit.wav rate=44100 stereo=true seconds=0.562857
+RS10_EDITOR_IMPORT_OK audio=1 focus_reimport=true
+
+RS1_EDITOR_MATERIALIZED assets/sounds/viper_ricochet_boss_hit.wav.import
+RS1_EDITOR_WRAPPER_PASS exit=0 assets=1
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS8 capsule centerline [-128.3,72.3]; old misses(-117,63)=hit; axial outside(-128.4,72.4)=miss; side40.2=hit/40.4=miss
+RS8 sweep capture_frame=4 update=1 fps_scale=4 kind=3 legacy_current_distance=135.540 legacy_previous_distance=80
+RS6 wall sweep mirrored split paths reject false rotation chord
+RS6 frontal push=18 expiry_frame=18 normal_steps=19 speed=27.885
+RS8 glancing offset=-18 exit_frame=7 speed=28.6416 tangent=-0.5694 distance=46.3913 angle=37.1510
+RS6 recapture exit_frame=7 rejected_through=10 recaptured_frame=11
+RS8 offset=-6 held_frames=18 expiry_frame=18 speed=27.8850 normal_steps=19
+RS8 glancing offset=18 exit_frame=7 speed=28.6416 tangent=0.5694 distance=46.3913 angle=37.1507
+RS6 recapture exit_frame=7 rejected_through=10 recaptured_frame=11
+RS8 offset=6 held_frames=18 expiry_frame=18 speed=27.8850 normal_steps=19
+RS8 leg8b angle boundary:70.1/74.9 capture pushes,75.1 flick; existing push trace69.9(frame0)->74.9(frame1 held)->75.1(frame2 free exit)
+RS6 wall trace=[[true, 743.302, 1.0, 1.0], [true, 745.7, -1.0, 1.0], [true, 745.7, -1.0, 1.0], [false, 729.902, -1.0, -1.0], [false, 714.104, -1.0, -1.0], [false, 698.307, -1.0, -1.0], [false, 682.509, -1.0, -1.0]] deterministic=true
+RS7 leg8i blackhole/owned/pending: no capture or velocity writes; movement/reflection/boss27/kb25.2 retained
+RS7 leg8j mirrored side and c-only tail flick: direction=(0.65d+0.35n).normalized speed=max(1.05v,8.415); direct40->42, production pre-cap30->31.5->cap30; recapture12 reward once
+RS10 leg9 boss=1 next=0 recontact=0 next_projectile=1 launch=0 ball=0 reflection=0 wall_leap=0
+RS10_AUDIO natural_finish=true
+RS8 boss capsule rect6 centerline [-117,61]; old misses(-106,0)/(45,19)=hit; rounded corner (54,22)=miss/(52,20)=hit; swept gap sealed
+RS7 leg12 recovery cleanup=1 blackhole=allowed startup/flying/impact=blocked phase2/projectile=allowed phase0/1=blocked; combo windows and altitude handoff preserved
+RS7 leg12 actual Player->BallUpdate passes: blackhole launch survives shared skip; serve/freeze/inactive/foreign skip blocked
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=250 unique_streams=228 budget=228
+RS1 checks=2060 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":51204,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789388109532000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":57,"pid":51204,"span_usec":22,"stage":"audio_stop_done","wall_unix_usec":1789388109532000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":107,"pid":51204,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789388109532000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":134,"pid":51204,"span_usec":27,"stage":"save_begin_done","wall_unix_usec":1789388109532000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":151,"pid":51204,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789388109532000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":193,"pid":51204,"span_usec":43,"stage":"clear_caches_done","wall_unix_usec":1789388109533000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":208,"pid":51204,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789388109533000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312444,"pid":51204,"span_usec":312291,"stage":"audio_drain_done","wall_unix_usec":1789388109844000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312521,"pid":51204,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789388109844000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312588,"pid":51204,"span_usec":68,"stage":"save_drain_done","wall_unix_usec":1789388109844000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354136,"pid":51204,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789388109886000}
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750

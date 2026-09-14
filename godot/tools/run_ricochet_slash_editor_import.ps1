@@ -1,4 +1,4 @@
-param([string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path)
+param([string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path, [switch]$BossHitAudio)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
 . (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
@@ -8,13 +8,22 @@ $process = $null
 $previousAppData = $env:APPDATA
 try {
     if ([IO.Path]::GetFullPath($ProjectPath).StartsWith('D:\main\bosspong', [StringComparison]::OrdinalIgnoreCase)) { throw 'RS1 isolated tree only' }
-    $priority = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'RS1 approved icon editor reimport' -AllowDuringPlay
+    $priority = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'Ricochet approved asset editor reimport' -AllowDuringPlay
     Assert-MeasurementLaneFree -OperationName 'RS1 focused editor launch'
     $token = '{0}_{1}' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')
     $scratch = Join-Path $ProjectPath ('.godot/rs1_rev1_editor_' + $token)
     $assets = @('assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png', 'assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png')
     $template = [IO.File]::ReadAllText((Join-Path $ProjectPath 'assets/sprites/skills/viper_wall_leap_raid_skill_orb_imagegen_v1.png.import'))
     $params = "[remap]`nimporter=`"texture`"`ntype=`"CompressedTexture2D`"`n`n[params]" + ($template -split '\[params\]', 2)[1]
+    $terminal = 'RS1_EDITOR_IMPORT_OK textures=2 focus_reimport=true'
+    $editorArgs = @()
+    if ($BossHitAudio) {
+        $assets = @('assets/sounds/viper_ricochet_boss_hit.wav')
+        $template = [IO.File]::ReadAllText((Join-Path $ProjectPath 'assets/sounds/venomattack.wav.import'))
+        $params = "[remap]`nimporter=`"wav`"`ntype=`"AudioStreamWAV`"`n`n[params]" + ($template -split '\[params\]', 2)[1]
+        $terminal = 'RS10_EDITOR_IMPORT_OK audio=1 focus_reimport=true'
+        $editorArgs = @('--', '--rs10-audio')
+    }
     foreach ($asset in $assets) {
         $target = Join-Path $scratch $asset
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
@@ -33,7 +42,7 @@ try {
     $log = Join-Path $scratch ('editor_' + $token + '.log')
     $stdout = Join-Path $scratch ('stdout_' + $token + '.log')
     $stderr = Join-Path $scratch ('stderr_' + $token + '.log')
-    $process = Start-Process -FilePath $engine -ArgumentList @('--editor', '--path', $scratch, '--rendering-method', 'mobile', '--log-file', $log, '--quit-after', '900') -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $process = Start-Process -FilePath $engine -ArgumentList (@('--editor', '--path', $scratch, '--rendering-method', 'mobile', '--log-file', $log, '--quit-after', '900') + $editorArgs) -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $null = $process.Handle
     $process.PriorityClass = 'BelowNormal'
     if ($process.PriorityClass -ne 'BelowNormal') { throw 'RS1 editor priority verification failed' }
@@ -51,7 +60,7 @@ try {
     $output = [IO.File]::ReadAllText($stdout) + [IO.File]::ReadAllText($stderr)
     Write-Output $output
     $seriousErrors = @($output -split '\r?\n' | Where-Object { Test-GodotSeriousErrorLine -Line $_ })
-    if ($process.ExitCode -ne 0 -or $seriousErrors.Count -gt 0 -or $output -notmatch 'RS1_EDITOR_IMPORT_OK textures=2 focus_reimport=true') { throw 'RS1 focused editor import failed' }
+    if ($process.ExitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $output.Contains($terminal)) { throw 'Ricochet focused editor import failed' }
     foreach ($asset in $assets) {
         $source = Join-Path $ProjectPath $asset
         if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath (Join-Path $scratch $asset)).Hash) { throw 'RS1 import source changed' }
@@ -67,7 +76,7 @@ try {
         Copy-Item -LiteralPath $sidecarPath -Destination ($source + '.import')
         Write-Output ('RS1_EDITOR_MATERIALIZED ' + $asset + '.import')
     }
-    Write-Output 'RS1_EDITOR_WRAPPER_PASS exit=0 assets=2'
+    Write-Output ('RS1_EDITOR_WRAPPER_PASS exit=0 assets=' + $assets.Count)
 } finally {
     if ($null -ne $process -and -not $process.HasExited) {
         $null = $process.CloseMainWindow()

@@ -2574,13 +2574,15 @@ and shared-stream loop-bleed smoke.
 
 ### Viper / Chaos Spear skill-audio boundary
 
-`viper_skill_audio.gd` owns the twenty-two Viper and Chaos Spear cue specs,
+`viper_skill_audio.gd` owns the twenty-three Viper and Chaos Spear cue specs,
 their stable eager player-creation and global SFX-bus order, player cache, and
-the selective twenty-one-path prewarm projection. Marshal Kick deliberately
+the selective twenty-two-path prewarm projection. Marshal Kick deliberately
 reuses Shadow Kick's stream and stays out of the prewarm projection; all other
 cues retain their previous step-1 position. The owner must not choose playback
 pitch or fallbacks, mutate shared stream loop flags, or own event timing and
-cleanup.
+cleanup. RS-10 adds the prewarmed `ricochet_boss_hit` one-shot; the ricochet
+runtime emits it once with the boss-hit latch, and GameAudio uses its private
+audio RNG for pitch. Launch, reflection, and Wall Leap audio routes are unchanged.
 
 `game_audio.gd` retains the established Viper/Chaos player properties as
 read/write compatibility facades, every public play/stop/sync method, authored

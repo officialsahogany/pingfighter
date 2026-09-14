@@ -1,0 +1,137 @@
+{
+  "source": {
+    "path": "C:\\Users\\woduq\\Downloads\\knifehit.wav",
+    "sha256": "f71e47b4623b15eebda3ab1ea772b0a23b45f9a2f78561746631bd35a99e8bae",
+    "bytes": 108076,
+    "sample_rate": 44100,
+    "channels": 2,
+    "bits": 16,
+    "frames": 26999,
+    "seconds": 0.6122222222222222,
+    "rms_dbfs": -15.204697679049229,
+    "peak_dbfs": -1.2686673799433998,
+    "riff_size": 108068,
+    "chunks": [
+      {
+        "tag": "JUNK",
+        "bytes": 28
+      },
+      {
+        "tag": "fmt ",
+        "bytes": 16
+      },
+      {
+        "tag": "data",
+        "bytes": 107996
+      }
+    ]
+  },
+  "conversion": [
+    [
+      "ffmpeg",
+      "-hide_banner",
+      "-nostdin",
+      "-v",
+      "warning",
+      "-n",
+      "-i",
+      "C:\\Users\\woduq\\Downloads\\knifehit.wav",
+      "-c:a",
+      "pcm_s16le",
+      "-map_metadata",
+      "-1",
+      "-fflags",
+      "+bitexact",
+      "-flags:a",
+      "+bitexact",
+      "E:\\codex_tmp\\rs10_pcm_20260914.wav"
+    ],
+    [
+      "ffmpeg",
+      "-hide_banner",
+      "-nostdin",
+      "-v",
+      "warning",
+      "-n",
+      "-i",
+      "E:\\codex_tmp\\rs10_pcm_20260914.wav",
+      "-af",
+      "atrim=start_sample=52:end_sample=24874",
+      "-c:a",
+      "pcm_s16le",
+      "-map_metadata",
+      "-1",
+      "-fflags",
+      "+bitexact",
+      "-flags:a",
+      "+bitexact",
+      "E:\\codex_tmp\\bosspong_ricochet_rs6_20260914\\godot\\assets\\sounds\\viper_ricochet_boss_hit.wav"
+    ]
+  ],
+  "trim": {
+    "threshold_dbfs": -60,
+    "criterion": "any channel sample peak >= 0.001; outer edges only",
+    "input_frames": 26999,
+    "first_frame": 52,
+    "end_frame_exclusive": 24874,
+    "leading_seconds": 0.001179138321995465,
+    "trailing_seconds": 0.0481859410430839
+  },
+  "reference": {
+    "path": "E:\\codex_tmp\\bosspong_ricochet_rs6_20260914\\godot\\assets\\sounds\\grenade.wav",
+    "sha256": "3c0935911b4afaf55931cb60843d327d477bec7c5efb36f031e9baf807e2e41d",
+    "bytes": 292536,
+    "sample_rate": 44100,
+    "channels": 2,
+    "bits": 16,
+    "frames": 73114,
+    "seconds": 1.6579138321995466,
+    "rms_dbfs": -12.327744598078443,
+    "peak_dbfs": 0.0,
+    "riff_size": 292528,
+    "chunks": [
+      {
+        "tag": "JUNK",
+        "bytes": 28
+      },
+      {
+        "tag": "fmt ",
+        "bytes": 16
+      },
+      {
+        "tag": "data",
+        "bytes": 292456
+      }
+    ]
+  },
+  "reference_gain_db": -4.0,
+  "reference_call_path": "wall_leap._play_blast_sound -> GameAudio.play_grenade_explosion -> projectile_item_audio grenade",
+  "output": {
+    "path": "E:\\codex_tmp\\bosspong_ricochet_rs6_20260914\\godot\\assets\\sounds\\viper_ricochet_boss_hit.wav",
+    "sha256": "95fbb58237eb3ed5862308b54b74c565ca30d24ff2c2e1e46591dcc8c4aa58fc",
+    "bytes": 99332,
+    "sample_rate": 44100,
+    "channels": 2,
+    "bits": 16,
+    "frames": 24822,
+    "seconds": 0.5628571428571428,
+    "rms_dbfs": -14.839588947618477,
+    "peak_dbfs": -1.2686673799433998,
+    "riff_size": 99324,
+    "chunks": [
+      {
+        "tag": "fmt ",
+        "bytes": 16
+      },
+      {
+        "tag": "data",
+        "bytes": 99288
+      }
+    ]
+  },
+  "gain_db": -1.5,
+  "ideal_rms_gain_db": -1.4881556504599658,
+  "rms_after_gain_delta_db": -0.011844349540034216,
+  "post_gain_peak_dbfs": -2.7686673799434,
+  "peak_normalized": false
+}
