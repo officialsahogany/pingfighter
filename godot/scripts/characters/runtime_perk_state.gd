@@ -1663,6 +1663,7 @@ func build_unlock_save_snapshot() -> Dictionary:
 		"physique_training": get_physique_training_snapshot(),
 		"tower_bag_expansion_count": get_tower_bag_expansion_count(),
 		"samjaegaemun_muhon_waiver": _muhon_waiver_policy.build_save_snapshot(),
+		"mugong_item_grants": _stage_start_item_grant_state.build_save_snapshot(),
 	}
 
 
@@ -1692,6 +1693,14 @@ func apply_unlock_save_snapshot(snapshot: Dictionary, owner: Object = null, regi
 		)
 	):
 		_muhon_waiver_policy.reset()
+	# 첫 획득 아이템 원장. 원장이 없는 옛 스냅샷은 빈 원장으로 복원되어
+	# 보유 무공이 다음 조정 시점에 1회 지급된다(재개마다 중복 지급 방지가 목적).
+	var mugong_grant_snapshot_value: Variant = snapshot.get("mugong_item_grants", {})
+	_stage_start_item_grant_state.apply_save_snapshot(
+		mugong_grant_snapshot_value as Dictionary
+		if mugong_grant_snapshot_value is Dictionary
+		else {}
+	)
 	if owner != null:
 		_sync_runtime_perk_owner_effects(owner, registry)
 		_refresh_mythic_runtime_perk_consumers(owner, registry)
@@ -2387,6 +2396,14 @@ func _apply_unlock_swap_state_update(update: Dictionary, owner: Object = null) -
 
 func _apply_level_side_effect(choice: Dictionary, owner: Object, registry: Object, perf_logger: Object = null) -> void:
 	_level_side_effects.apply_from_runtime_state(self, choice, owner, registry, perf_logger)
+	# 축성공/강신결/회선철수 첫 획득 1회 아이템: 레벨이 커밋된 직후 지급한다.
+	# 지급 불가(런타임 부재·만석)면 원장에 오르지 않아 다음 전투 인트로에서 재시도.
+	_stage_start_item_grant_state.on_perk_level_applied(
+		self,
+		owner,
+		registry,
+		str(choice.get("id", choice.get("perk_id", "")))
+	)
 
 
 func _apply_full_gauge(owner: Object, registry: Object) -> void:
@@ -2443,8 +2460,9 @@ func on_ball_spawn_intro_finished(
 	angel_roll_options: Dictionary = {}
 ) -> Dictionary:
 	# Existing deferred dimension/full-gauge actions resolve first by contract.
-	# The stage item opportunity is consumed before Angel opens presentation so
-	# rally restarts cannot retry a skipped inventory grant mid-stage.
+	# The mugong item ledger retries only grants that could not be delivered at
+	# acquisition (runtime unavailable / inventory full); delivered perks are
+	# never re-granted here, so rally restarts and re-entry stay item-free.
 	var result: Dictionary = _instant_choice_flow.on_ball_spawn_intro_finished_from_runtime_state(
 		self,
 		owner,
