@@ -188,3 +188,40 @@ leg2 glancing … (amount_ratio·release restart·ribbon pulse·no second restar
    프레임 비용 재측정. 헤드리스 로드·부트 프리웜 씰은 관제탑이 본 트리에서 착지 뒤 실행(sparse 트리 환경 RED 재보고 불필요).
 
 `vfx_forge_v2_smoke` 부재·파편 크기 해석·이탈 emitter 분리는 통과. 보고: 새 SHA·9건이 GREEN 으로 바뀐 로그·캡처 경로·수치.
+
+---
+
+# RS-FX-2 — 칼날 그림 롤백 (사용자 실플레이 4차, 2026-09-14, 착지 `42897f441` 뒤)
+
+기준선: 본 트리 `6e0e9be34` 이후 최신 HEAD 재스냅샷. 브랜치 `claude/viper-ricochet-slash-fx2-20260914`. 격리 트리
+`E:/claude_tmp/bosspong_sound_gate_db055c3e1`(671b7eee4 → 기준 HEAD 로 이동) 재사용. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.
+RS-7(Codex, 게이트·capture 블록)과 병행 — **`draw_effects`/`sync_fx_host`/호스트/텍스처 캐시/셰이더/FX 씰만 접촉**.
+
+## 사용자 결정
+
+RS-FX-1 의 **칼날 본체 디자인(베이크 초승달 조각 + `viper_ricochet_blade.gdshader` + ADD 헤일로)이 오히려 별로다 → 셰이딩
+이전으로 롤백.** 즉 칼날 그림은 RS-2/RS-3 의 **월담야습 트레일 비트맵 붉은 틴트 쿼드**(along -122/+26, across +-32,
+`BLADE_TINT`, `draw_primitive`)로 되돌린다. **접촉 불티·이탈 one-shot·반사 스파크·보스 적중 파열·글로우 리본 잔광은 유지**
+(사용자가 요청한 것들이고 불만은 칼날 본체뿐).
+
+## 계약
+
+- 호스트 슬롯의 칼날 `Sprite2D`(셰이더) + 글로우 `Sprite2D` 는 **비활성**(`visible=false`, 드로우 비용 0).
+  칼날 본체는 런타임 `draw_effects` 의 즉시 드로우 쿼드로 복원(RS-3 착지 `1101d6764` 의 `draw_effects` 쿼드 블록 그대로:
+  `_presentation._blade_trail_texture`, `WallLeap.BLADE_TRAIL_SOURCE_RECT`, `BLADE_TINT`). 발사 버스트도 RS-3 방식
+  (`_presentation` 버스트 텍스처, `lerpf(0.9, 1.4)`) 유지.
+- 셰이더·베이크 조각(`viper_ricochet_blade.gdshader`, `blade`/`blade_glow` 조각)은 남기면 PSO 커버리지 씰이 "모든 gdshader 는
+  소유자 선언"을 요구하므로 등재도 남겨야 한다. 권장 = 셰이더와 blade/blade_glow 베이크·슬롯 칼날/글로우 스프라이트를
+  **제거**(파일 삭제 + PSO step 25 등재 삭제 + 텍스처 캐시 5조각 → ribbon/ember/shard 3조각), loading budget 재실측.
+  사용자가 다시 원하면 `42897f441` 에서 복구 가능.
+- 트윈: 발사 스케일/보스 적중 스케일-페이드는 칼날 스프라이트가 없어지므로 제거. 이탈 리본 펄스·파열 섬광 Tween 은 유지.
+- 씰 `viper_ricochet_slash_fx_smoke`: 칼날 슬롯 관련 레그(셰이더 존재·은은함 12%·본체 픽셀 >= 레거시)를 롤백에 맞춰 교체 —
+  "칼날 쿼드가 즉시 드로우로 그려진다"(캡처 bbox 안 붉은 픽셀 >= RS-3 캡처 수치)·"슬롯 칼날 스프라이트 없음/비활성"·불티/파열/
+  클립/프리웜 고정/RNG 레그는 그대로. `draw_line` 0 유지(리본은 글로우 스트립).
+- 캡처 3장: 발사 직후(롤백 칼날) / 정면 밀기 불티 / 보스 파열. 프레임 비용 재측정(<= 0.20ms).
+
+## 게이트·보고
+
+`viper_ricochet_slash_fx_smoke`·`viper_ricochet_slash_smoke`(938 무변)·`battle_shader_pso_coverage_seal_smoke`(셰이더를 지우면 기준선
+RED 집합이 `main_menu_title_reveal` 1건으로 돌아가야 함, 그 1건은 분리)·`loading_i_budget_tripwire_smoke`, 접촉 파일 warning scan,
+`git diff --cached --check`, 캡처 3장, 새 SHA.

@@ -610,3 +610,71 @@ RS-FX-1(Claude, `claude/viper-ricochet-slash-fx-20260914`)과 병행. 둘 다 `v
 접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`chaos_spear_hit_release_smoke`·`wall_leap_ball_passthrough_smoke`·
 `perk_fusion_character_skill_edge_smoke`, `./tools/run_headless_load_check.ps1`, `git diff --cached --check`, 캡처 2장, 반증 RED 4건,
 `draw_effects`·`get_actor_draw_context` 무변(`git diff` 헝크가 판정 블록·상수·`_end_push_contact`·QA 도구·씰에만 있음을 인용), 새 SHA 보고.
+
+---
+
+# RS-7 — 발동 게이트 완화 3건 + 옆면 접촉 튕김 (사용자 실플레이 4차, 2026-09-14, 착지 `42897f441` 뒤)
+
+기준선: 본 트리 `6e0e9be34` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs7-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+경량 트리 `E:/codex_tmp/bosspong_ricochet_rs6_20260914`(HEAD 42897f441, porcelain 0) 를 기준 HEAD 로 옮겨 재사용.
+RS-FX-2(Claude, 칼날 그림 롤백)와 병행. **이 배치는 `try_update_or_activate`/`_can_enter`/`is_ball_unavailable`/`apply_ball_motion`
+의 capture 블록만 접촉**하고 `draw_effects`·`sync_fx_host`·`get_actor_draw_context`·FX 호스트는 건드리지 마라(관제탑 3-way).
+
+## 사용자 결정
+
+| # | 항목 | 확정 |
+| --- | --- | --- |
+| 1 | 활주 직후 후딜 중 발동 | **허용**(풍운천선무 준용). 활주 비행 중은 계속 금지 |
+| 2 | 혼천흑창 흑점이 공을 물고 있는 동안 발동 | **허용**. 흑점 소유 중엔 공 capture 만 금지(보스 적중·이동·반사는 정상) |
+| 3 | 월영참·혈영참 검기 발사 뒤 내려오는 동안 발동 | **허용**. 발사 전(회전·감속 phase 0/1)은 계속 금지 |
+| 5 | 옆면·꼬리 접촉이 "닿았는데 안 튕김" | 접촉 법선이 앞면 70도 밖이면 밀기 대신 **즉시 튕김(flick)** |
+
+## 1. 게이트 (현행 실측)
+
+- `_can_enter`: `not query.is_dash_motion_busy(deps)` = `dash.active or dash.recovering`(`viper_skill_visibility_query.gd:404`).
+  → **`recovering` 만이면 통과**, `active` 면 금지. 발동 프레임에 풍운천선무와 같이 후딜을 해제한다
+  (`smasher_wheel_state.gd:869 _release_dash_recovery_for_activation`: `dash_state.clear_recovery()` + `audio.stop_dash_delay()`).
+  같은 헬퍼를 `viper_skill_runtime_action_router` 에 `release_dash_recovery(deps)` 로 두고 호출.
+- `_can_enter`: `not runtime._has_viper_attack_motion_active()`(`viper_skill_runtime.gd:557` = 선풍각 윈드업·핵플립·무영발·
+  `blade_motion_active`·`blade_projectile_active`). → 조건을 풀어 쓴다: 선풍각 윈드업·핵플립·무영발은 그대로 금지,
+  **`blade_motion_active and blade_motion_phase >= 2`**(발사 뒤 하강, `viper_skill_blade_motion_runtime.gd:133`)와
+  `blade_projectile_active`(검기 비행 중)는 **허용**. phase 0/1 은 금지. 발동 프레임에 `_reset_blade_motion_only(deps)`
+  (`viper_skill_runtime.gd:757`)로 월영참/혈영참 **몸 동작만** 끝내고 이미 날아간 검기(`blade_projectile_*`)와 후속 윈도우는
+  그대로 둔다. 검기파 창 0.4초 동안 y 는 handled 결과로 고정되고 창이 끝나면 제트팩 낙하가 이어진다(레그 5 준용).
+- `try_update_or_activate` 첫 줄 `if is_ball_unavailable(runtime, config, deps): reset(); return {}` 에서
+  **혼천흑창 조건을 뺀다**: 활성화 가능 여부는 `wall_leap_state.is_ball_unavailable(config, deps)` 만 본다(서브 대기·정지·
+  프리즈). `chaos_state == "startup"/"flying"/"impact"`(던지는 중·비행·충돌)은 `_can_enter` 에서 계속 금지, **`"blackhole"` 은 허용**.
+  `apply_ball_motion` 의 같은 조기 반환도 wall_leap 조건만 쓰고, **흑점 소유(`chaos_state == "blackhole" or chaos_ball_motion_owned
+  or chaos_release_pending`) 중엔 capture 분기만 건너뛴다**(검기 이동·반사·수명·보스 판정은 계속). 이미 밀고 있던 공이 흑점에
+  잡히는 경우는 흑점이 이기므로 그 프레임 `_end_push_contact`(속도 덮어쓰기 없음).
+
+## 2. 옆면 접촉 튕김 (flick)
+
+capture 프레임(`_capsule_ball_contact` 가 0 이 아님)에 `normal = normalize(ball_pos - closest)`, `d = normalize(vel)`:
+- `dot(normal, d) >= cos(70도)` → 기존 밀기 시작(무변).
+- 그 외(옆면·꼬리) → **밀기 없이 즉시 튕김**: `ball_vel = normalize(d * 0.65 + normal * 0.35) * max(|ball_vel| * 1.05,
+  BALL_BASE_SPEED * 1.10)`(원본 강화디바인스톤 검기의 "진행 방향으로 쏘아 올림"에 접촉 법선을 35% 섞어 옆으로 밀린 느낌),
+  `ball_pos` 는 캡슐 밖으로 `closest + normal * (22 + r)` 보정, `register_hit("player")`·`player_collision_cooldown >= 6`·
+  기력 +30(검기당 1회 규칙 공유)·`ball_hit_cooldown = BALL_HIT_COOLDOWN(12)`·`blade_hit_speed_cap_active = 30`. `carrying` 은
+  세우지 않는다. 표시 전용 `released_frame`/`release_serial` 은 그 프레임 1회 세운다(불티 one-shot 이 튀도록; 컨텍스트 키는 무변).
+- 스윕 (c) 로 잡힌 마주 오는 공도 법선이 앞면이면 밀기, 아니면 flick.
+
+## 3. 씰
+
+- 레그 12 확장: 활주 `recovering` 만 → 발동·`dash_state.clear_recovery` 호출 1회; `active` → 미발동. 흑점 `"blackhole"` → 발동,
+  `"startup"`/`"flying"` → 미발동. 월영참 phase 2(하강)·검기 비행 중 → 발동하고 `blade_motion_active == false`,
+  `blade_projectile_active` 는 유지; phase 0·1 → 미발동.
+- 레그 8i 흑점 소유 중 검기: 검기가 공과 겹쳐도 capture 없음(`carrying false`, 기력 불변), 보스 적중은 정상.
+- 레그 8j flick: 공을 캡슐 옆면(축 옆 `-d*40 + n*(22+r-2)`)에 두면 그 프레임 `ball_vel` 방향이 `normalize(d*0.65+n*0.35)`(+-0.02),
+  크기 `max(1.05v, 8.415)`, `carrying false`, 기력 +30, `released_frame true`. 정면 배치는 여전히 밀기(레그 8a 값 불변).
+- 반증 4: recovering 허용 제거 → 레그 12 RED / 흑점 허용 제거 → 12 RED / phase>=2 허용 제거 → 12 RED / flick 제거(옆면은 기존처럼
+  등록 후 이탈) → 8j RED(속도 불변).
+- 캡처 2장: 옆면 flick 직후 / 흑점 활성 중 발사.
+
+## 4. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`viper_ricochet_slash_fx_smoke`(83 무변)·`chaos_spear_hit_release_smoke`·
+`chaos_spear_port_smoke`·`chaos_spear_hover_combo_smoke`·월영참 씰(`viper_air_blade_*`, 기준선 RED `venom_edge_fallback` 은 분리)·
+`perk_fusion_character_skill_edge_smoke`, headless load, `git diff --cached --check`, 반증 RED 4, 캡처 2, 새 SHA. 접촉 헝크가 게이트·
+capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --stat` 로 인용.
