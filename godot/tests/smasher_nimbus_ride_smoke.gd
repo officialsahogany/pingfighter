@@ -10,6 +10,7 @@ const Plasma := preload("res://scripts/characters/smasher_plasma_state.gd")
 const Warp := preload("res://scripts/characters/smasher_warp_gate_state.gd")
 const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
+const FrameMotion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const Void := preload("res://scripts/characters/smasher_void_phantom_state.gd")
 const Cleanse := preload("res://scripts/characters/smasher_cleanse_state.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
@@ -351,6 +352,7 @@ func _run() -> void:
 	await _test_ground_shadow()
 	await _test_item_hold_lock()
 	_test_airborne_gauge_block()
+	_test_void_hold_lock()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
 
@@ -789,6 +791,48 @@ func _test_item_hold_lock() -> void:
 	_controller_tick()
 	_check(state.state == Nimbus.Phase.LAND and state.offset_y == 155.0, 20, "skill lock overrides item hold phase=%s offset=%s" % [state.state, state.offset_y])
 	controls.erase("player_skill_input_locked")
+
+
+func _test_void_hold_lock() -> void:
+	for altitude in [350.0, 175.0]:
+		_fresh()
+		pos.y = 700.0 - altitude
+		state.apply_snapshot({"state": Nimbus.Phase.FLY, "offset_y": altitude}, pos, Vector2(155, 50))
+		_controller_tick({"down_pressed": true})
+		state.offset_y = altitude
+		pos.y = 700.0 - altitude
+		_check(state._first_tap_msec >= 0, 22, "void_hold seeded tap=%s" % state._first_tap_msec)
+		var void_state := Void.new()
+		deps["smasher_void_phantom_state"] = void_state
+		var reader := Reader.new()
+		reader.snapshot = {"down_pressed": true, "action_pressed": true, "mouse_left_pressed": true}
+		deps["input_reader"] = reader
+		var context := {"current_msec": Time.get_ticks_msec(), "special_gauge": gauge,
+			"ball_active": true, "waiting_for_serve": false, "selected_character_type": "smasher",
+			"player_pos": pos, "player_paddle_size": Vector2(155, 50), "ball_size": 28.0,
+			"ball_pos": pos + Vector2(77.5, -28.0)}
+		_check(void_state.is_contact_claimed(context, deps), 22, "airborne S+mouse contact claimed=%s" % void_state.is_contact_claimed(context, deps))
+		var scene: Dictionary = void_state.try_launch_on_player_hit(Vector2(5, -16), context, deps)
+		gauge = float(scene.get("special_gauge", gauge))
+		_check(bool(scene.get("launched", false)) and void_state.is_charging(), 22,
+			"void_hold real charge launched=%s charging=%s gauge=%s" % [scene.get("launched", false), void_state.is_charging(), gauge])
+		# Start the measured window at the final 20 frames of the real 60-frame charge.
+		var motion := FrameMotion.new()
+		motion.apply_smasher_void_phantom_charge(scene, 40.0, context, deps)
+		var before := gauge
+		for frame in range(20):
+			var charge_locked: bool = void_state.is_player_control_locked()
+			_controller_tick({"up_pressed": frame % 2 == 0, "down_pressed": frame % 2 != 0})
+			_check(charge_locked and state.is_flying() and state.offset_y == altitude and pos.y == 700.0 - altitude and state._first_tap_msec == -1, 22,
+				"void_hold altitude=%s frame=%s locked=%s phase=%s offset=%s y=%s buffer=%s gauge=%s" % [altitude, frame + 1, charge_locked, state.state, state.offset_y, pos.y, state._first_tap_msec, gauge])
+			context["player_pos"] = pos
+			motion.apply_smasher_void_phantom_charge(scene, 1.0, context, deps)
+		_check(is_equal_approx(before - gauge, 10.0) and not void_state.is_player_control_locked() and void_state.is_active() and not bool(scene.get("skip_ball_motion_step", true)), 22,
+			"void_hold 20_frames drain=%s charge_released=%s ball_skip=%s" % [before - gauge, not void_state.is_player_control_locked(), scene.get("skip_ball_motion_step")])
+		_controller_tick({"up_pressed": true})
+		var expected := minf(350.0, altitude + 4.0)
+		_check(state.is_flying() and state.offset_y == expected and pos.y == 700.0 - expected, 22,
+			"void_hold released next W altitude=%s offset=%s expected=%s y=%s phase=%s" % [altitude, state.offset_y, expected, pos.y, state.state])
 
 
 func _test_airborne_gauge_block() -> void:

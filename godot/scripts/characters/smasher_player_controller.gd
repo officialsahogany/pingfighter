@@ -24,8 +24,8 @@ func update(
 
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
-	var nimbus_land_lock: bool = _is_shared_player_stun_active(deps) or _is_void_phantom_charge_control_locked(deps) or bool(config.get("player_skill_input_locked", false))
-	var nimbus_hold_lock: bool = _is_active_item_control_locked(active_item_runtime)
+	var nimbus_land_lock: bool = _is_shared_player_stun_active(deps) or bool(config.get("player_skill_input_locked", false))
+	var nimbus_hold_lock: bool = _is_active_item_control_locked(active_item_runtime) or _is_void_phantom_charge_control_locked(deps)
 	var player_control_locked: bool = (
 		_is_active_item_control_locked(active_item_runtime)
 		or _is_shared_player_stun_active(deps)

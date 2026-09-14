@@ -6,6 +6,7 @@ const ResultApplier := preload("res://scripts/core/battle_scene_actor_update_res
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
+const FrameMotion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const OrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
@@ -130,6 +131,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-void-hold" in OS.get_cmdline_user_args():
+		await _run_void_hold()
+		return
 	if "--nimbus-throw" in OS.get_cmdline_user_args():
 		await _run_throw()
 		return
@@ -202,6 +206,53 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_void_hold() -> void:
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	registry.get_instance("round_flow_state").begin_serve(Time.get_ticks_msec() - 5000)
+	var void_state: Object = deps["smasher_void_phantom_state"]
+	reader.snapshot = {"down_pressed": true, "action_pressed": true, "mouse_left_pressed": true}
+	var context := {"current_msec": Time.get_ticks_msec(), "special_gauge": battle.get("special_gauge"),
+		"ball_active": true, "waiting_for_serve": false, "selected_character_type": "smasher",
+		"player_pos": battle.get("player_pos"), "player_paddle_size": Vector2(155, 50),
+		"ball_size": 28.0, "ball_pos": battle.get("ball_pos")}
+	var scene: Dictionary = void_state.try_launch_on_player_hit(Vector2(5, -16), context, deps)
+	if not bool(scene.get("launched", false)) or not void_state.is_player_control_locked():
+		_fail("production Void Phantom must enter the charge control lock")
+		return
+	battle.set("special_gauge", scene["special_gauge"])
+	var before := float(battle.get("special_gauge"))
+	var motion := FrameMotion.new()
+	for index in range(20):
+		await _tick({"up_pressed": index % 2 == 0, "down_pressed": index % 2 != 0})
+		if not void_state.is_player_control_locked() or not state.is_flying() or state.offset_y != 350.0 or battle.get("player_pos").y != 350.0:
+			_fail("Void Phantom charge must keep FLY350 on every locked frame")
+			return
+		motion.apply_smasher_void_phantom_charge(scene, 1.0, context, deps)
+		battle.set("ball_pos", scene["ball_pos"])
+		battle.set("ball_vel", scene["ball_vel"])
+		await create_timer(0.017).timeout
+	var drain := before - float(battle.get("special_gauge"))
+	if not is_equal_approx(drain, 10.0):
+		_fail("Void Phantom charge must keep the 30/s flight drain")
+		return
+	print("NR-QA void_hold lock=%s phase=%s offset=%s drain20=%s" % [void_state.is_player_control_locked(), state.state, state.offset_y, drain])
+	await _capture("18_fly_void_charge_hold")
+	void_state.apply_charge_ball_motion(40.0, context, deps)
+	void_state.reset()
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 void_hold root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 
