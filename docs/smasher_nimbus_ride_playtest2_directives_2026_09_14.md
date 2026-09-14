@@ -142,3 +142,41 @@
 - 씰 §3 에서 1·3·4 의 "구름 스프라이트 scale/stretch/squash" 레그는 삭제, 대신 흡입 파티클
   emitting 구간(0~0.25 만)·버스트 1회·force_land 정리·7키 불변·RNG 차분·머티리얼 인스턴스 고정 6레그.
   캡처 3장(흡입 0.15초 / 버스트 0.35초 / 잔여 0.7초). 프레임 비용 ≤ 0.10ms/frame(LAUNCH 중).
+
+---
+
+## NR-4 (Codex 레인) — 비행 중 지면 그림자를 바닥에 고정하고 높이에 따라 축소
+
+사용자 확인 질문(2026-09-14): "그림자는 바닥에 붙어 있고 높이에 따라 커지고 작아지나?" → **현재 미구현.**
+근두운 비행 중 그림자가 패들을 따라 떠오른다(캡처 `02_fly_350.png` 에서 구름 바로 밑 타원).
+
+### 현행 (관제탑 실측)
+
+`stage1_player_actor_renderer.gd:502-535` 지면 그림자는 이미 두 컨텍스트 키로 세린 제트팩을 지원한다:
+`viper_jetpack_floor_y`(그림자 y, 없으면 `player_pos.y` = 패들 추종)와 `viper_jetpack_altitude_ratio`
+(0→1 에서 크기 1.0→0.58, 알파 ×1.0→0.62). 생산자는 `viper_jetpack_state.gd:259,271,274` 의 컨텍스트와
+`viper_skill_context_builder.gd:71,77,114`. 근두운은 이 키를 내지 않는다.
+
+### 할 일
+
+- `smasher_nimbus_ride_state.get_actor_draw_context()` 가 아니라 **actor 컨텍스트 빌더**
+  (`battle_draw_actor_context.gd`, 근두운 `nimbus_ride` 딕셔너리를 싣는 자리)에서 스매셔이고 근두운이
+  airborne 이면 `context["viper_jetpack_floor_y"] = player_floor_y`(= 750 − paddle_height, 이미 config 에
+  있음)와 `context["viper_jetpack_altitude_ratio"] = clamp(offset_y / 350, 0, 1)` 을 설정한다. 키 이름은
+  호환 식별자라 그대로 쓴다(개명 금지). 근두운 컨텍스트 7키는 불변(`offset_y` 로 계산 가능).
+- LAND 낙하 중에도 같은 규칙(높이에 따라 자연히 커짐). IDLE 이면 키를 내지 않는다(패들 추종 = 현행).
+- 세린과 충돌 없음(캐릭터 분기). 필러 컨텍스트 경로(`battle_draw_pillar_context`)는 그림자를 안 그리니
+  무변.
+
+### 씰 (`smasher_nimbus_ride_smoke.gd` 레그 추가)
+
+- FLY offset 350 의 actor 컨텍스트: `viper_jetpack_floor_y == 700`, `altitude_ratio == 1.0`; offset 175 →
+  0.5; IDLE → 두 키 부재. LAND 중간 → 0 < ratio < 1.
+- 렌더러 관통: 기록형 canvas 로 `draw_soft_shadow_ellipse` rect 의 y 가 offset 350 에서도 바닥 기준
+  (700 + paddle_h − 6)이고 폭이 IDLE 대비 0.58 배(±1px).
+- 반증: 빌더에서 키 설정을 빼면 렌더러 레그 RED(rect y 가 350 대).
+- 실창 캡처 1장(FLY 350, 그림자가 바닥에 작게).
+
+게이트: 위 씰 + `viper_jetpack_port_smoke`(세린 무변), 접촉 파일 warning scan, headless load,
+`git diff --cached --check`. 브랜치 `codex/smasher-nimbus-ground-shadow-20260914`, 게이트 트리
+`mi_e_bf763d0`(detached `cf6275740`) 재사용, 기준은 본 트리 최신 HEAD 재스냅샷.
