@@ -37,6 +37,8 @@ class QaCanvas:
 	var previous_direction := Vector2.RIGHT
 	var previous_ball := Vector2.ZERO
 	var contact_ball := Vector2.ZERO
+	var measure_fx := false
+	var fx_samples_usec: Array[int] = []
 	var sprite := Sprite.new()
 	var tooltip := Tooltip.new()
 	var status_draw := StatusDraw.new()
@@ -51,7 +53,12 @@ class QaCanvas:
 		var boss_pos: Vector2 = fixture.context.boss_pos
 		draw_rect(Rect2(boss_pos, Vector2(100, 40)), Color(0.5, 0.18, 0.2))
 		draw_circle(scene.ball_pos, 14.3, Color(0.90, 0.96, 1.0))
-		fixture.runtime.ricochet_slash_state.draw_effects(self)
+		if measure_fx:
+			var started := Time.get_ticks_usec()
+			fixture.runtime.ricochet_slash_state.draw_effects(self)
+			fx_samples_usec.append(Time.get_ticks_usec() - started)
+		else:
+			fixture.runtime.ricochet_slash_state.draw_effects(self)
 		if capsule_overlay:
 			var p: Dictionary = fixture.runtime.ricochet_slash_state.projectiles[0]
 			_draw_capsule(previous_pos, previous_direction, Color(0.15, 0.9, 0.95), 3.0)
@@ -85,6 +92,7 @@ var frame := 0
 var rs4 := false
 var rs5 := false
 var rs6 := false
+var fx1 := false
 
 func _init() -> void:
 	call_deferred("_run")
@@ -93,6 +101,7 @@ func _run() -> void:
 	rs4 = OS.get_cmdline_user_args().has("--rs4")
 	rs5 = OS.get_cmdline_user_args().has("--rs5")
 	rs6 = OS.get_cmdline_user_args().has("--rs6")
+	fx1 = OS.get_cmdline_user_args().has("--fx1")
 	if DisplayServer.get_name() == "headless":
 		push_error("RS1 requires windowed Vulkan")
 		quit(1)
@@ -105,10 +114,10 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4 or rs5 or rs6:
+	if rs4 or rs5 or rs6 or fx1:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
-	if rs5 or rs6:
+	if rs5 or rs6 or fx1:
 		f.deps.wall_bounce_controller = WallBounce.new()
 		f.deps.audio = null
 	if rs6:
@@ -142,6 +151,11 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	if rs6:
 		await capture_rs6()
+	if fx1:
+		# RS-FX-1: 호스트·슬롯·Tween 을 부트 경로처럼 미리 만든다(드로우 경로 생성 금지).
+		f.runtime.prewarm_assets()
+		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
+		await capture_fx1()
 		return
 	if rs5:
 		await capture_rs5()
@@ -192,7 +206,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4 or rs5 or rs6:
+	if rs4 or rs5 or rs6 or fx1:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -202,6 +216,9 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.special_gauge = scene.special_gauge
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
+	if fx1:
+		# 생산 경로는 프레임마다 draw → sync 다. 캡처 사이에도 호스트 시계를 틱과 맞춘다.
+		f.runtime.ricochet_slash_state.sync_fx_host(canvas, Vector2.ZERO, {"game_offset": Vector2.ZERO, "render_scale": 1.0})
 	frame += 1
 
 func capture_rs6() -> void:
@@ -291,6 +308,140 @@ func capture_rs5() -> void:
 	quit(0)
 
 
+# RS-FX-1 실창 6장: 발사 직후 칼날 / 정면 밀기 불티 / 빗맞음 이탈 프레임 / 벽 반사 스파크 /
+# 보스 적중 +3프레임 파열 / 적중 +15프레임(잔여 0). 상태(틱)와 파티클(실시간)은 시계가 다르다:
+# 캡처 = 틱 상한 + 실시간 하한(settle).
+# RS-6 캡슐 기하 배치(fx1 전용): 앞끝 = pos + dir×26, 접촉 원 22 + 14.3 = 36.3. rs4/rs5 레그는 원 판정 배치를 유지한다.
+func setup_capsule_push_case(pos: Vector2, velocity: Vector2, offset: float) -> Dictionary:
+	var p := setup_push_case(pos, velocity, offset)
+	var direction := velocity.normalized()
+	scene.ball_pos = pos + direction * (26.0 + sqrt(36.3 * 36.3 - offset * offset)) + direction.orthogonal() * offset
+	canvas.scene = scene
+	return p
+
+
+func capture_fx1() -> void:
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.096)
+	var launch_velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	step(1.0 / 60.0)
+	step(1.0 / 60.0)
+	await settle(2)
+	await capture("01_launch_blade")
+	var p := setup_capsule_push_case(Vector2(300, 650), launch_velocity, 0.0)
+	for index in range(8):
+		step(1.0 / 60.0)
+	if not bool(p.get("carrying", false)):
+		push_error("FX1 frontal push lost contact")
+		quit(1)
+		return
+	await settle(6)
+	await capture("02_frontal_push_embers")
+	# 프레임 비용: 검기 2발 + 접촉 불티 중 host sync + 리본 즉시 드로우(viper.skill.ricochet_slash 라벨 구간).
+	# 콜드 1프레임은 제외한다. 예산 0.20ms/frame.
+	f.runtime.ricochet_slash_state.projectiles.append({"pos": Vector2(120, 600), "vel": Vector2(-launch_velocity.x, launch_velocity.y), "life_frames": 96.0,
+		"ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []})
+	canvas.measure_fx = true
+	canvas.fx_samples_usec.clear()
+	for index in range(61):
+		if not bool(p.get("carrying", false)):
+			# 접촉이 끝나면 같은 자리에서 다시 정면 밀기를 잡는다(불티 방출 유지). 캡슐 앞끝 + 36.3.
+			scene.ball_pos = p.pos + launch_velocity.normalized() * (26.0 + 36.3)
+			scene.ball_vel = launch_velocity.normalized() * 8.0
+		step(1.0 / 60.0)
+		if f.runtime.ricochet_slash_state.projectiles.size() < 2:
+			f.runtime.ricochet_slash_state.projectiles.append({"pos": Vector2(120, 600), "vel": Vector2(-launch_velocity.x, launch_velocity.y), "life_frames": 96.0,
+				"ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []})
+		canvas.queue_redraw()
+		await process_frame
+	canvas.measure_fx = false
+	var samples: Array[int] = canvas.fx_samples_usec.duplicate()
+	if samples.size() > 1:
+		samples.remove_at(0)
+	samples.sort()
+	var total := 0
+	for sample in samples:
+		total += sample
+	var contact_frames := 0
+	print("FX1 frame_cost samples=%d avg_usec=%.1f p50_usec=%d p95_usec=%d max_usec=%d blades=%d budget_usec=200" % [samples.size(), float(total) / maxf(1.0, float(samples.size())), samples[samples.size() / 2] if not samples.is_empty() else -1, samples[int(float(samples.size() - 1) * 0.95)] if not samples.is_empty() else -1, samples.back() if not samples.is_empty() else -1, f.runtime.ricochet_slash_state.projectiles.size()])
+	f.runtime.ricochet_slash_state.reset(false)
+	f.runtime.clear_blade_hit_speed_cap()
+	p = setup_capsule_push_case(Vector2(420, 520), launch_velocity, 18.0)
+	step(0.0)
+	await settle_seconds(0.12)
+	step(1.0 / 60.0)
+	var exit_frame := 0
+	for index in range(1, 18):
+		step(1.0 / 60.0)
+		if not bool(p.get("carrying", false)):
+			exit_frame = index
+			break
+	if exit_frame <= 0:
+		push_error("FX1 glancing exit did not release")
+		quit(1)
+		return
+	await settle(2)
+	await capture("03_glancing_release")
+	p = setup_capsule_push_case(Vector2(752.0 - launch_velocity.x * 3.0, 460), launch_velocity, 0.0)
+	scene.ball_pos = Vector2(100, 300)
+	scene.ball_vel = Vector2(0, 7)
+	step(0.0)
+	await settle_seconds(0.12)
+	for index in range(8):
+		step(1.0 / 60.0)
+		if p.vel.x < 0:
+			break
+	if p.vel.x >= 0:
+		push_error("FX1 wall reflection did not occur")
+		quit(1)
+		return
+	await settle(2)
+	await capture("04_wall_reflection_sparks")
+	f.runtime.ricochet_slash_state.reset(false)
+	f.runtime.clear_blade_hit_speed_cap()
+	scene.ball_pos = Vector2(100, 300)
+	scene.ball_vel = Vector2(0, 7)
+	# 검기 경로 (300,520) + n*(21.36,-17.92) 위에 보스를 둔다: n=8 에서 적중.
+	f.context.boss_pos = Vector2(430.0, 350.0)
+	f.runtime.ricochet_slash_state.projectiles.append({"pos": Vector2(300, 520), "vel": launch_velocity, "life_frames": 96.0,
+		"ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []})
+	var guard := 0
+	while not f.runtime.ricochet_slash_state.projectiles.is_empty() and guard < 40:
+		step(1.0 / 60.0)
+		guard += 1
+	if guard >= 40:
+		push_error("FX1 boss hit did not occur")
+		quit(1)
+		return
+	for index in range(3):
+		step(1.0 / 60.0)
+	await settle(1)
+	await capture("05_boss_hit_plus3")
+	for index in range(12):
+		step(1.0 / 60.0)
+	await settle_seconds(0.26)
+	await capture("06_boss_hit_plus15")
+	var status: Dictionary = f.runtime.ricochet_slash_state.get_fx_host().get_pipeline_status()
+	print("FX1 host visible=%s burst_emitting=%s flash_visible=%s burst_restarts=%d" % [status.get("visible"), status.get("burst_emitting"), status.get("flash_visible"), int(status.get("burst_restart_count", 0))])
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
+
+func settle(frames: int) -> void:
+	for index in range(frames):
+		await process_frame
+
+
+func settle_seconds(seconds: float) -> void:
+	var elapsed := 0.0
+	while elapsed < seconds:
+		await process_frame
+		elapsed += root.get_process_delta_time()
+	await process_frame
+
+
 func setup_push_case(pos: Vector2, velocity: Vector2, offset: float) -> Dictionary:
 	f.runtime.ricochet_slash_state.reset(false)
 	f.runtime.clear_blade_hit_speed_cap()
@@ -345,13 +496,24 @@ func capture(label: String) -> void:
 	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
 		return
 	var capture_image := root.get_texture().get_image()
-	var prefix := "rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else "")))
+	var prefix := "fx1_" if fx1 else ("rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else ""))))
 	var path := OUTPUT.path_join(prefix + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])
 	if rs6:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		print("RS6 label=%s kind=%d hits=%d previous_pos=%s pos=%s previous_ball=%s contact_ball=%s post_step_ball=%s carrying=%s" % [label, p.get("ball_contact_kind", 0), f.deps.ball_intensity.hits, canvas.previous_pos, p.pos, canvas.previous_ball, canvas.contact_ball, scene.ball_pos, p.get("carrying", false)])
+	if fx1:
+		var bright := 0
+		for y in range(capture_image.get_height()):
+			for x in range(capture_image.get_width()):
+				var color := capture_image.get_pixel(x, y)
+				if maxf(color.r, maxf(color.g, color.b)) >= 0.85:
+					bright += 1
+		var projectiles: Array = f.runtime.ricochet_slash_state.projectiles
+		var entry: Dictionary = f.runtime.get_actor_draw_context().get("ricochet_slash_projectiles", [{}])[0] if not projectiles.is_empty() else {}
+		print("FX1 label=%s blades=%d contact=%s released=%s bright_pixels=%d ball=%s" % [label, projectiles.size(), str(entry.get("contact", {}).get("active", false)), str(entry.get("released_frame", false)), bright, scene.ball_pos])
+		return
 	if rs4 or rs5:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		print("%s label=%s ball=%s projectile=%s velocity=%s carrying=%s remaining=%.1f skip=%s" % ["RS5" if rs5 else "RS4", label, scene.ball_pos, p.pos, scene.ball_vel, p.get("carrying", false), p.get("carry_frames_left", 0.0), scene.get("skip_ball_motion_step", false)])

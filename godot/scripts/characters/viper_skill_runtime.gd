@@ -301,6 +301,10 @@ func prewarm_assets_step() -> bool:
 			if not bool(wall_leap_state.prewarm_assets_step()):
 				return false
 			ricochet_slash_state.bind_prewarmed_assets(wall_leap_state)
+		6:
+			# RS-FX-1: 검기파 칼날 조각 베이크 + 파티클 기본 머티리얼(슬라이스).
+			if not bool(ricochet_slash_state.prewarm_assets_step()):
+				return false
 		_:
 			_asset_prewarm_step_index = 0
 			return true
@@ -309,6 +313,7 @@ func prewarm_assets_step() -> bool:
 func prewarm_runtime_nodes(owner: Object = null) -> void:
 	fx_host_controller.prewarm_viper_fx_hosts(self, owner)
 	wall_leap_state.prewarm_runtime_nodes(owner)
+	ricochet_slash_state.prewarm_runtime_nodes(owner)
 func prewarm_runtime_nodes_step(owner: Object = null) -> bool:
 	prewarm_runtime_nodes(owner)
 	return true

@@ -12295,6 +12295,30 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - Art paths are registered pending approval; candidate images remain in
   `docs/art_candidates/viper_ricochet_slash/`. The five provisional control-
   tower assumptions and the placeholder name remain landing decisions.
+- RS-FX-1 (2026-09-14, Claude procedural FX lane): the temporary tinted
+  Wall-Leap trail quad, `draw_line` afterglow, sparkle fallback, and orange
+  blast fallback are retired. `viper_ricochet_blade_texture_cache.gd` owns
+  the sliced boot bake of five procedural pieces (blade, blade_glow, ribbon,
+  ember, shard; no bitmap). `scripts/characters/viper_ricochet_slash_fx_host.gd`
+  (battle FX base, registry scope attach, own 760x750 clip, physics
+  interpolation off) owns two prewarmed blade slots (MIX blade sprite with
+  `shaders/viper_ricochet_blade.gdshader` breath/shimmer/life-feather/slip,
+  ADD glow sprite alpha <= 0.28, continuous contact-ember emitter with
+  slip-proportional `amount_ratio`, one-shot release burst and reflection
+  sparks with serial guards, one reusable stop()/play() Tween per slot for
+  launch scale / release ribbon pulse / boss-hit scale-fade reclaim), plus the
+  shared boss-hit fragment emitters (21 forward + 5 backward, fixed seeds)
+  and the 0.14-second flash Tween. The runtime stays the gameplay owner: it
+  only records display-only `contact` / `released_frame` / `release_serial` /
+  `reflect_serial` fields and the top-level `ricochet_slash_boss_hit` serial
+  from values the push resolver already computes (rev1: the contact point is
+  the RS-6 capsule-axis closest point + normal x 22), drives the host through
+  `sync_fx_host` from `draw_effects`, draws the trail ribbon as immediate
+  `draw_primitive` quads, keeps an 18-frame FX tail on the visibility clock,
+  and hides the host directly from `reset()` and tail expiry. Boot prewarm is
+  `viper_skill_runtime.prewarm_assets_step` step 6 plus
+  `prewarm_runtime_nodes`; PSO step 25 compiles the blade shader. Gameplay
+  values, push math, gauge, and status commits are unchanged (845 checks).
 
 ## 2026-08-01 Viper Wall-Leap Night Raid
 

@@ -5773,6 +5773,32 @@ the state when the effect expires or is reset; draw visibility is not a cleanup
 owner. `battle_playfield_effects_drawer.gd` supplies the live game offset and
 render scale without changing the stable `smasher_wheel` save/runtime routes.
 
+### Viper 검기파 blade FX boundary (RS-FX-1)
+
+`viper_skill_ricochet_slash_runtime.gd` keeps the compatibility id, the
+double-tap/swing/recoil clock, projectile motion, wall reflection, the RS-5
+push contact resolver, gauge, and boss status commits. For presentation it
+only records display-only fields the resolver already computed (`contact`
+point/normal/slip, `released_frame` + `release_serial`, `reflect_serial` +
+`reflect_normal`, a top-level `ricochet_slash_boss_hit` serial) and exposes
+them through `get_actor_draw_context()`; `get_snapshot()` keeps its gameplay
+schema. `viper_ricochet_slash_fx_host.gd` (extends `battle_field_fx_host.gd`,
+attached through the detached FX registry scope, `position = game_offset`,
+`scale = render_scale`, own 760x750 `clip_contents` Control, physics
+interpolation off) owns the modular presentation: two prewarmed blade slots
+(MIX blade sprite + `viper_ricochet_blade.gdshader`, ADD glow alpha <= 0.28,
+contact embers, one-shot release/reflection emitters, one reusable Tween per
+slot) and the shared boss-hit fragments/flash. Pieces are procedurally baked
+once by `viper_ricochet_blade_texture_cache.gd` during boot prewarm (sliced
+rows), never in the draw path; particle seeds are fixed and serial-derived so
+`restart()` never advances the gameplay RNG. The trail afterglow stays an
+immediate-draw `draw_primitive` ribbon on the playfield canvas (render-scale
+independent, no `draw_line`). The runtime is the only visibility owner: it
+syncs the host every drawn frame, keeps an 18-frame FX tail open on
+`has_visible_effects()` / `needs_ball_motion_update()`, and hides the host
+directly from `reset()` and tail expiry (score/serve/round/reset/cancel all
+converge there, GRT-062). Draw visibility is not a cleanup owner.
+
 ### Defeat continue projection and presentation boundary
 
 `defeat_chance_gems_continue_screen.gd` retains chance-gem counts, input,

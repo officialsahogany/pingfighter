@@ -2,7 +2,9 @@ extends RefCounted
 
 # RS-1: player pass owns the swing; only the ball pass advances projectiles.
 const WallLeap := preload("res://scripts/characters/viper_skill_wall_leap_runtime.gd")
-const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const ViperRicochetSlashFxHost := preload("res://scripts/characters/viper_ricochet_slash_fx_host.gd")
+const BladePieces := preload("res://scripts/characters/viper_ricochet_blade_texture_cache.gd")
 const SKILL_ID := "ricochet_slash"
 const DOUBLE_TAP_MSEC := 250
 const RETAP_IGNORE_MSEC := 200
@@ -29,6 +31,17 @@ const MAX_PROJECTILES := 2
 const STEEL := Color(0.78, 0.86, 0.96)
 const BLADE_TINT := Color(1.0, 0.34, 0.26)
 const TRAIL_TINT := Color(1.0, 0.22, 0.18)
+# RS-FX-1 표시 전용. 밀기 수식·판정은 건드리지 않는다.
+const FX_HOST_NAME := "ViperRicochetSlashFxHost"
+# 마지막 검기/접촉/적중 뒤 호스트 잔여(파편 0.24s·섬광 0.14s·회수 트윈 0.16s)가 끝날 때까지
+# 가시성 시계를 여는 꼬리 프레임. 끝나면 상태 소유자가 호스트를 직접 끈다(GRT-062).
+const FX_TAIL_FRAMES := 18.0
+const RIBBON_WIDTH_HEAD := 22.0
+const RIBBON_WIDTH_TAIL := 6.0
+const RIBBON_ALPHA_HEAD := 0.30
+# 칼날 조각이 pos 뒤로 덮는 길이(along -122). 그 뒤부터 리본이 드러난다.
+const RIBBON_BLADE_COVER_PX := 122.0
+const RIBBON_TINT := Color(1.0, 0.40, 0.30)
 
 var state := "idle"
 var swing_elapsed := 0.0
@@ -41,15 +54,47 @@ var _last_tap_msec := -100000
 var _last_tap_direction := 0
 var _last_activation_msec := -100000
 var _presentation: Object = WallLeap.new()
-var _sparks: Array[Dictionary] = []
 var _carry_release_pending := false
 var _carry_release_velocity := Vector2.ZERO
+var _fx_tail_frames := 0.0
+var _fx_elapsed_seconds := 0.0
+var _fx_next_id := 1
+var _fx_host: Node = null
+var _fx_host_add_pending := false
+var _boss_hit_fx: Dictionary = {"active": false, "pos": Vector2.ZERO, "dir": Vector2.RIGHT, "serial": 0, "fx_id": -1}
+# 프레임마다 새 딕셔너리를 만들지 않는다. 배열/딕셔너리는 참조로 내준다.
+var _fx_state: Dictionary = {"active": false, "game_offset": Vector2.ZERO, "render_scale": 1.0, "shake_offset": Vector2.ZERO,
+	"elapsed_sec": 0.0, "life_frames": LIFE_FRAMES, "projectiles": [], "boss_hit": {}}
+var _ribbon_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _ribbon_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _ribbon_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
 func bind_prewarmed_assets(wall_leap: Object) -> void:
 	# Share already prepared textures only. Never load or create hosts in a hot path.
 	_presentation._blade_trail_texture = wall_leap._blade_trail_texture
 	_presentation._blade_burst_texture = wall_leap._blade_burst_texture
+
+
+# 칼날 조각 베이크 + 파티클 기본 머티리얼. viper_skill_runtime.prewarm_assets_step 의
+# 한 단계(슬라이스)로 불린다. 셰이더는 호스트 스크립트가 preload 한다.
+func prewarm_assets_step() -> bool:
+	return ViperRicochetSlashFxHost.prewarm_assets_step()
+
+
+func prewarm_assets() -> void:
+	while not prewarm_assets_step():
+		pass
+
+
+# 부트/스테이지 진입에서 호스트·슬롯·Tween 을 미리 만든다(드로우 경로 생성 금지).
+func prewarm_runtime_nodes(owner: Object = null) -> void:
+	ViperRicochetSlashFxHost.prewarm_assets()
+	if not (owner is Node):
+		return
+	var host := _get_or_create_fx_host_for_prewarm(owner as Node)
+	if host != null and host.has_method("prewarm_runtime_nodes"):
+		host.prewarm_runtime_nodes()
 
 
 func is_active() -> bool:
@@ -121,8 +166,10 @@ func _update_swing(runtime: Object, delta: float, gauge: float, config: Dictiona
 		_spawned = true
 		var size := Vector2(float(config.get("paddle_width", config.get("player_paddle_width", 155.0))), float(config.get("paddle_height", 50.0)))
 		var origin := current_pos + size * 0.5 + Vector2(52.0 * facing, -10.0)
-		projectiles.append({"pos": origin, "vel": Vector2(facing * cos(deg_to_rad(40.0)), -sin(deg_to_rad(40.0))) * PROJECTILE_SPEED,
-			"life_frames": LIFE_FRAMES, "ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []})
+		var projectile := {"pos": origin, "vel": Vector2(facing * cos(deg_to_rad(40.0)), -sin(deg_to_rad(40.0))) * PROJECTILE_SPEED,
+			"life_frames": LIFE_FRAMES, "ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []}
+		_ensure_fx_fields(projectile)
+		projectiles.append(projectile)
 		if projectiles.size() > MAX_PROJECTILES:
 			_queue_carry_release(projectiles.pop_front())
 		_presentation._start_blade_burst(origin, facing)
@@ -153,9 +200,12 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		return consume_ball_release(runtime)
 	var step := maxf(0.0, fps_scale)
 	_presentation._update_presentation_effects(step / 60.0)
-	for spark in _sparks:
-		spark["frames"] = float(spark["frames"]) - step
-	_sparks = _sparks.filter(func(spark: Dictionary) -> bool: return float(spark["frames"]) > 0.0)
+	_fx_elapsed_seconds += step / 60.0
+	_boss_hit_fx["active"] = false
+	if _fx_tail_frames > 0.0:
+		_fx_tail_frames = maxf(0.0, _fx_tail_frames - step)
+		if _fx_tail_frames <= 0.0 and projectiles.is_empty():
+			_hide_fx_host()
 	var result := consume_ball_release(runtime)
 	# Reserve the ball for the whole pass, including its release frame. Array
 	# order must not let a second projectile steal it from the existing carrier.
@@ -167,6 +217,8 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 	var ball_radius := float(context.get("ball_size", 28.6)) * 0.5
 	var boss_rect := Rect2(context.get("boss_pos", Vector2.ZERO), context.get("boss_paddle_size", Vector2(float(context.get("boss_paddle_width", 100.0)), float(context.get("boss_hitbox_height", 40.0)))))
 	for projectile in projectiles:
+		_ensure_fx_fields(projectile)
+		projectile["released_frame"] = false
 		var pos: Vector2 = projectile["pos"]
 		var contact_pos := pos
 		var velocity: Vector2 = projectile["vel"]
@@ -187,6 +239,7 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			pos.x = 8.0
 			velocity.x = absf(velocity.x)
 			bounced = true
+			projectile["reflect_normal"] = Vector2.RIGHT
 		elif pos.x >= width - 8.0:
 			if not is_zero_approx(pos.x - contact_pos.x):
 				bounce_pos = contact_pos.lerp(pos, clampf((width - 8.0 - contact_pos.x) / (pos.x - contact_pos.x), 0.0, 1.0))
@@ -194,18 +247,21 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			pos.x = width - 8.0
 			velocity.x = -absf(velocity.x)
 			bounced = true
+			projectile["reflect_normal"] = Vector2.LEFT
 		projectile["pos"] = pos
 		projectile["vel"] = velocity
 		projectile["prev_pos"] = contact_pos
 		var direction := velocity.normalized()
 		if bounced:
-			_sparks.append({"pos": pos, "frames": 8.0})
+			projectile["reflect_serial"] = int(projectile.get("reflect_serial", 0)) + 1
+			_fx_tail_frames = FX_TAIL_FRAMES
 			var audio: Object = deps.get("audio", null)
 			if audio != null and audio.has_method("play_wall_hit"):
 				audio.play_wall_hit(PROJECTILE_SPEED, pos.x)
 		if float(projectile["life_frames"]) <= 0.0 or pos.y < -40.0:
 			_queue_carry_release(projectile)
 			result.merge(consume_ball_release(runtime), true)
+			_fx_tail_frames = FX_TAIL_FRAMES
 			continue
 		var just_captured := false
 		var contact_kind := 0
@@ -236,7 +292,13 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 				status.apply_status("boss", "stun", BOSS_STUN_FRAMES, {"knockback_vel": signf(velocity.x) * BOSS_KNOCKBACK_VEL, "knockback_frames": 18.0,
 					"knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, SKILL_ID)
 			runtime.runtime_action_router.trigger_feedback(deps, 0.20, 6.0)
-			_presentation._start_blast_vfx(pos, pos, true)
+			# 표시 전용: 적중 프레임에 1회 갱신(serial 증가). 호스트가 파열/섬광/슬롯 회수를 맡는다.
+			_boss_hit_fx["active"] = true
+			_boss_hit_fx["pos"] = pos
+			_boss_hit_fx["dir"] = velocity.normalized() if velocity.length_squared() > 0.0001 else Vector2.RIGHT
+			_boss_hit_fx["serial"] = int(_boss_hit_fx["serial"]) + 1
+			_boss_hit_fx["fx_id"] = int(projectile.get("fx_id", -1))
+			_fx_tail_frames = FX_TAIL_FRAMES
 		if bool(projectile.get("carrying", false)):
 			if not just_captured:
 				projectile["carry_frames_left"] = maxf(0.0, float(projectile["carry_frames_left"]) - step)
@@ -248,6 +310,11 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			var separation := ball_pos - closest
 			var distance := separation.length()
 			var normal := separation / distance if distance > 0.0001 else direction
+			# 표시 전용 접촉 기록: 이미 계산한 normal/contact_pos 를 읽기만 한다. 이탈/해제 프레임도
+			# 같은 시점 접촉점을 갖게 해서 불티가 칼날 현재 위치에서 튄다.
+			projectile["contact_point"] = closest + normal * PROJECTILE_RADIUS
+			projectile["contact_normal"] = normal
+			projectile["contact_slip"] = clampf(1.0 - normal.dot(direction), 0.0, 1.0)
 			var tangent := normal.orthogonal()
 			var normal_speed := maxf(ball_vel.dot(normal), velocity.dot(normal))
 			var tangent_speed := ball_vel.dot(tangent)
@@ -267,6 +334,7 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 				result["ball_pos"] = pushed_pos
 				result["ball_vel"] = pushed_velocity
 				result["ball_impact_boost"] = 1.0
+				projectile["contact_active"] = true
 	projectiles = projectiles.filter(func(projectile: Dictionary) -> bool:
 		return float(projectile["life_frames"]) > 0.0 and (projectile["pos"] as Vector2).y >= -40.0 and not bool(projectile["boss_hit"]))
 	return result
@@ -348,6 +416,12 @@ func _end_push_contact(projectile: Dictionary) -> void:
 	projectile["carrying"] = false
 	projectile["carry_frames_left"] = 0.0
 	projectile["ball_hit_cooldown"] = EXIT_BALL_HIT_COOLDOWN
+	# 표시 전용: 접촉이 끝난 프레임 표시 + 시리얼(같은 프레임 2회 sync 에도 1회만 터진다).
+	if bool(projectile.get("contact_active", false)):
+		projectile["released_frame"] = true
+		projectile["release_serial"] = int(projectile.get("release_serial", 0)) + 1
+		_fx_tail_frames = FX_TAIL_FRAMES
+	projectile["contact_active"] = false
 
 
 func consume_ball_release(runtime: Object) -> Dictionary:
@@ -366,24 +440,37 @@ func consume_ball_release(runtime: Object) -> Dictionary:
 
 
 func has_visible_effects() -> bool:
-	return is_active() or not projectiles.is_empty() or _presentation.has_visible_effects() or not _sparks.is_empty()
+	return is_active() or not projectiles.is_empty() or _presentation.has_visible_effects() or _fx_tail_frames > 0.0
 
 
 func needs_ball_motion_update() -> bool:
-	return _carry_release_pending or not projectiles.is_empty() or _presentation.has_visible_effects() or not _sparks.is_empty()
+	return _carry_release_pending or not projectiles.is_empty() or _presentation.has_visible_effects() or _fx_tail_frames > 0.0
 
 
 func get_snapshot() -> Dictionary:
-	var entries: Array[Dictionary] = []
-	for projectile in projectiles:
-		entries.append({"pos": projectile["pos"], "vel": projectile["vel"], "life_ratio": clampf(float(projectile["life_frames"]) / LIFE_FRAMES, 0.0, 1.0)})
-	return {"ricochet_slash_state": state, "ricochet_slash_projectiles": entries,
+	return {"ricochet_slash_state": state, "ricochet_slash_projectiles": _build_projectile_entries(false),
 		"ricochet_slash_swing_elapsed": swing_elapsed, "ricochet_slash_facing": facing,
 		"ricochet_slash_recoil_ratio": recoil_ratio, "ricochet_slash_current_pos": current_pos}
 
 
+func _build_projectile_entries(with_fx: bool) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for projectile in projectiles:
+		var entry := {"pos": projectile["pos"], "vel": projectile["vel"], "life_ratio": clampf(float(projectile["life_frames"]) / LIFE_FRAMES, 0.0, 1.0)}
+		if with_fx:
+			entry["contact"] = {"active": bool(projectile.get("contact_active", false)), "point": projectile.get("contact_point", Vector2.ZERO),
+				"normal": projectile.get("contact_normal", Vector2.ZERO), "slip": float(projectile.get("contact_slip", 0.0))}
+			entry["released_frame"] = bool(projectile.get("released_frame", false))
+		entries.append(entry)
+	return entries
+
+
 func get_actor_draw_context() -> Dictionary:
 	var context := get_snapshot()
+	# RS-FX-1 표시 전용 키. 게임플레이 스냅샷(get_snapshot) 스키마는 그대로다.
+	context["ricochet_slash_projectiles"] = _build_projectile_entries(true)
+	context["ricochet_slash_boss_hit"] = {"active": bool(_boss_hit_fx["active"]), "pos": _boss_hit_fx["pos"],
+		"dir": _boss_hit_fx["dir"], "serial": int(_boss_hit_fx["serial"])}
 	if is_active() and swing_elapsed < SLASH_FRAME_SECONDS * SLASH_FRAME_COUNT:
 		context.merge({"player_hit_active": true, "player_hit_center": false, "player_hit_side": facing,
 			"player_hit_frame": mini(7, int(swing_elapsed / SLASH_FRAME_SECONDS)), "player_hit_frame_count": SLASH_FRAME_COUNT,
@@ -394,31 +481,172 @@ func get_actor_draw_context() -> Dictionary:
 	return context
 
 
-func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, _node_fx_layout: Dictionary = {}) -> void:
-	_presentation._draw_blast_vfx_fallback(canvas, shake_offset)
-	var texture: Texture2D = _presentation._blade_trail_texture
-	for projectile in projectiles:
-		var trail: Array = projectile["trail"]
-		for index in range(1, trail.size()):
-			canvas.draw_line(trail[index - 1] + shake_offset, trail[index] + shake_offset, Color(TRAIL_TINT, float(index) / 10.0 * 0.5), 5.0, true)
-		if texture == null:
-			continue
-		var center: Vector2 = projectile["pos"] + shake_offset
-		var along: Vector2 = (projectile["vel"] as Vector2).normalized()
-		var across := along.orthogonal()
-		var points := PackedVector2Array([center - along * 122.0 - across * 32.0, center + along * 26.0 - across * 32.0,
-			center + along * 26.0 + across * 32.0, center - along * 122.0 + across * 32.0])
-		var source: Rect2 = WallLeap.BLADE_TRAIL_SOURCE_RECT
-		var uv0 := source.position / texture.get_size()
-		var uv1 := source.end / texture.get_size()
-		canvas.draw_primitive(points, PackedColorArray([BLADE_TINT]), PackedVector2Array([uv0, Vector2(uv1.x, uv0.y), uv1, Vector2(uv0.x, uv1.y)]), texture)
+func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, node_fx_layout: Dictionary = {}) -> void:
+	var host := sync_fx_host(canvas, shake_offset, node_fx_layout)
+	var ribbon: Texture2D = BladePieces.get_texture("ribbon")
+	if ribbon != null:
+		for projectile in projectiles:
+			var pulse := 0.0
+			if host != null:
+				pulse = float(host.get_ribbon_pulse(int(projectile.get("fx_id", -1))))
+			_draw_trail_ribbon(canvas, ribbon, projectile, shake_offset, pulse)
 	if _presentation.blade_burst_active and _presentation._blade_burst_texture != null:
 		var ratio := clampf(float(_presentation.blade_burst_elapsed_seconds) / WallLeap.BLADE_BURST_SECONDS, 0.0, 1.0)
 		var size: Vector2 = WallLeap.BLADE_BURST_DRAW_SIZE * lerpf(0.9, 1.4, ratio)
 		_presentation._draw_directional_texture_region(canvas, _presentation._blade_burst_texture, WallLeap.BLADE_BURST_SOURCE_RECT,
 			Rect2(_presentation.blade_burst_pos + shake_offset - size * 0.5, size), _presentation.blade_burst_direction, Color(BLADE_TINT, 1.0 - ratio))
-	for spark in _sparks:
-		ImpactFlareTextureCache.draw_sparkle(canvas, spark["pos"] + shake_offset, 26.0, BLADE_TINT, float(spark["frames"]) / 8.0)
+
+
+# 잔광 리본: trail[<=10] + 현재 위치를 따라 소프트 글로우 조각을 폭 22→6, 알파 0.30→0 으로
+# 이어 붙인 draw_primitive 스트립(GRT-066). 선이 아니라 빛이다. 반사 지점에서는 점별 접선으로
+# 리본이 꺾인다. 렌더 스케일과 무관한 캔버스 즉시 드로우라 호스트가 아니다. 드로우 경로 무할당:
+# 패킹 배열 4칸을 재사용한다. 칼날 본체(pos 뒤 122px)가 덮는 구간은 폭·알파를 머리값으로 두고,
+# 본체 뒤로 드러나는 구간에서 꼬리까지 잦아든다(덮인 자리에서 이미 사그라지면 잔광이 안 보인다).
+func _draw_trail_ribbon(canvas: CanvasItem, ribbon: Texture2D, projectile: Dictionary, shake_offset: Vector2, pulse: float) -> void:
+	var trail: Array = projectile["trail"]
+	var count := trail.size() + 1
+	if count < 2:
+		return
+	var head: Vector2 = projectile["pos"]
+	var last_index := count - 1
+	var total_arc := 0.0
+	for index in range(1, count):
+		var a: Vector2 = trail[index - 1]
+		var b: Vector2 = trail[index] if index < last_index else head
+		total_arc += a.distance_to(b)
+	var visible_arc := maxf(1.0, total_arc - RIBBON_BLADE_COVER_PX)
+	var arc := 0.0
+	var previous_point := Vector2.ZERO
+	var previous_raw := Vector2.ZERO
+	var previous_normal := Vector2.ZERO
+	var previous_half_width := 0.0
+	var previous_color := Color.WHITE
+	var previous_u := 0.0
+	for index in range(count):
+		var raw: Vector2 = trail[index] if index < last_index else head
+		var point := raw + shake_offset
+		var before: Vector2 = (trail[index - 1] if index > 0 else raw) + shake_offset
+		var after: Vector2 = ((trail[index + 1] if index + 1 < last_index else head) + shake_offset) if index < last_index else point
+		var tangent := after - before
+		if tangent.length_squared() <= 0.0001:
+			tangent = (projectile["vel"] as Vector2)
+		if tangent.length_squared() <= 0.0001:
+			tangent = Vector2.RIGHT
+		var normal := tangent.normalized().orthogonal()
+		if index > 0:
+			arc += previous_raw.distance_to(raw)
+		# t = 0 꼬리 .. 1 칼날 본체가 덮기 시작하는 지점(그 앞은 1 로 고정).
+		var t := clampf(arc / visible_arc, 0.0, 1.0)
+		var u := float(index) / float(last_index)
+		var half_width := lerpf(RIBBON_WIDTH_TAIL, RIBBON_WIDTH_HEAD, t) * 0.5
+		var color := Color(RIBBON_TINT.r, RIBBON_TINT.g, RIBBON_TINT.b, (RIBBON_ALPHA_HEAD + pulse) * t)
+		if index > 0:
+			_ribbon_points[0] = previous_point - previous_normal * previous_half_width
+			_ribbon_points[1] = point - normal * half_width
+			_ribbon_points[2] = point + normal * half_width
+			_ribbon_points[3] = previous_point + previous_normal * previous_half_width
+			_ribbon_colors[0] = previous_color
+			_ribbon_colors[1] = color
+			_ribbon_colors[2] = color
+			_ribbon_colors[3] = previous_color
+			_ribbon_uvs[0] = Vector2(previous_u, 0.0)
+			_ribbon_uvs[1] = Vector2(u, 0.0)
+			_ribbon_uvs[2] = Vector2(u, 1.0)
+			_ribbon_uvs[3] = Vector2(previous_u, 1.0)
+			canvas.draw_primitive(_ribbon_points, _ribbon_colors, _ribbon_uvs, ribbon)
+		previous_point = point
+		previous_raw = raw
+		previous_normal = normal
+		previous_half_width = half_width
+		previous_color = color
+		previous_u = u
+
+
+# 호스트 표시 전환은 이 한 경로(sync_state)로만 한다. 드로어는 상태 시계만 소비한다(GRT-007).
+# 상태 딕셔너리는 재사용하고 검기 배열·적중 기록은 참조로 내준다(프레임당 할당 0).
+func sync_fx_host(canvas: CanvasItem, shake_offset: Vector2, node_fx_layout: Dictionary) -> Node:
+	var host := _get_or_create_fx_host(canvas)
+	if host == null or not host.has_method("sync_state"):
+		return null
+	var active := not projectiles.is_empty() or _fx_tail_frames > 0.0
+	_fx_state["active"] = active
+	_fx_state["game_offset"] = node_fx_layout.get("game_offset", Vector2.ZERO)
+	_fx_state["render_scale"] = maxf(0.01, float(node_fx_layout.get("render_scale", 1.0)))
+	_fx_state["shake_offset"] = shake_offset
+	_fx_state["elapsed_sec"] = _fx_elapsed_seconds
+	_fx_state["life_frames"] = LIFE_FRAMES
+	_fx_state["projectiles"] = projectiles
+	_fx_state["boss_hit"] = _boss_hit_fx
+	for projectile in projectiles:
+		_ensure_fx_fields(projectile)
+	host.sync_state(_fx_state, active)
+	return host
+
+
+func get_fx_host() -> Node:
+	return _fx_host if _is_valid_fx_host() else null
+
+
+func _ensure_fx_fields(projectile: Dictionary) -> void:
+	if projectile.has("fx_id"):
+		return
+	projectile["fx_id"] = _fx_next_id
+	_fx_next_id += 1
+	projectile["contact_active"] = false
+	projectile["contact_point"] = Vector2.ZERO
+	projectile["contact_normal"] = Vector2.ZERO
+	projectile["contact_slip"] = 0.0
+	projectile["released_frame"] = false
+	projectile["release_serial"] = 0
+	projectile["reflect_serial"] = 0
+	projectile["reflect_normal"] = Vector2.ZERO
+
+
+func _get_or_create_fx_host(canvas: CanvasItem) -> Node:
+	if _is_valid_fx_host():
+		return _fx_host
+	_fx_host = null
+	_fx_host_add_pending = false
+	if not (canvas is Node):
+		return null
+	var parent := canvas as Node
+	var existing: Node = BattleFxRegistry.find_host(parent, FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_fx_host = existing
+		return _fx_host
+	_fx_host = ViperRicochetSlashFxHost.new()
+	_fx_host.name = FX_HOST_NAME
+	_fx_host.visible = false
+	if not _fx_host_add_pending:
+		_fx_host_add_pending = true
+		# 공용 배틀 FX 스코프 부착. 레지스트리가 등록과 지연 add_child 를 함께 처리한다.
+		_fx_host.attach_to_canvas(parent, true)
+	return _fx_host
+
+
+func _get_or_create_fx_host_for_prewarm(parent: Node) -> Node:
+	if _is_valid_fx_host():
+		return _fx_host
+	_fx_host = null
+	_fx_host_add_pending = false
+	var existing: Node = BattleFxRegistry.find_host(parent, FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_fx_host = existing
+		return _fx_host
+	_fx_host = ViperRicochetSlashFxHost.new()
+	_fx_host.name = FX_HOST_NAME
+	_fx_host.visible = false
+	_fx_host.attach_to_canvas(parent, false)
+	return _fx_host
+
+
+func _hide_fx_host() -> void:
+	if _is_valid_fx_host() and _fx_host.has_method("set_active"):
+		_fx_host.set_active(false)
+
+
+func _is_valid_fx_host() -> bool:
+	return _fx_host != null and is_instance_valid(_fx_host) and not _fx_host.is_queued_for_deletion()
 
 
 func reset(preserve_ball_release: bool = true) -> void:
@@ -438,5 +666,9 @@ func reset(preserve_ball_release: bool = true) -> void:
 	_last_tap_direction = 0
 	_last_activation_msec = -100000
 	projectiles.clear()
-	_sparks.clear()
+	_fx_tail_frames = 0.0
+	_boss_hit_fx["active"] = false
 	_presentation.reset()
+	# 득점/서브/리셋/취소는 이 reset 으로 수렴한다. 가시성이 닫히면 다음 sync 가 오지 않으니
+	# 상태 소유자가 호스트를 직접 끈다(GRT-062).
+	_hide_fx_host()

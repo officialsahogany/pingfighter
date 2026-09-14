@@ -1,4 +1,4 @@
-param([string]$GodotExe = '', [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path, [switch]$IconsOnly, [switch]$Rs2, [switch]$Rs4, [switch]$Rs5, [switch]$Rs6)
+param([string]$GodotExe = '', [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path, [switch]$IconsOnly, [switch]$Rs2, [switch]$Rs4, [switch]$Rs5, [switch]$Rs6, [switch]$Fx1)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
 . (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
@@ -9,7 +9,7 @@ try {
     $engine = Resolve-GodotConsolePath -GodotExe $GodotExe
     $qaScript = if ($IconsOnly) { 'res://tools/ricochet_slash_icon_qa.gd' } else { 'res://tools/ricochet_slash_windowed_qa.gd' }
     $terminal = if ($IconsOnly) { 'ricochet_slash_icon_qa: ok' } else { 'ricochet_slash_windowed_qa: ok' }
-    $qaArgs = if ($Rs6 -and -not $IconsOnly) { @('--', '--rs6') } elseif ($Rs5 -and -not $IconsOnly) { @('--', '--rs5') } elseif ($Rs4 -and -not $IconsOnly) { @('--', '--rs4') } elseif ($Rs2 -and -not $IconsOnly) { @('--', '--rs2') } else { @() }
+    $qaArgs = if ($Fx1 -and -not $IconsOnly) { @('--', '--fx1') } elseif ($Rs6 -and -not $IconsOnly) { @('--', '--rs6') } elseif ($Rs5 -and -not $IconsOnly) { @('--', '--rs5') } elseif ($Rs4 -and -not $IconsOnly) { @('--', '--rs4') } elseif ($Rs2 -and -not $IconsOnly) { @('--', '--rs2') } else { @() }
     $log = Join-Path $ProjectPath ('.godot/rs1_windowed_{0}_{1}.log' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))
     Assert-MeasurementLaneFree -OperationName 'RS-1 windowed Vulkan launch'
     $previousError = $ErrorActionPreference
