@@ -1,0 +1,114 @@
+{
+  "source": "production fullscreen renderer / Vulkan",
+  "luma_column_step_limit_8bit": 12,
+  "seams": [
+    {
+      "capture": "sanjeok_chrome_blank_760x750.png",
+      "seams": [
+        {
+          "key": "panel_mid_rect",
+          "x": 345,
+          "y_range": [
+            540,
+            679
+          ],
+          "max_column_step": 0.7591208633093526,
+          "pass": true
+        },
+        {
+          "key": "panel_right_rect",
+          "x": 401,
+          "y_range": [
+            540,
+            679
+          ],
+          "max_column_step": 0.7037741007194238,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "capture": "sanjeok_chrome_blank_1440x900.png",
+      "seams": [
+        {
+          "key": "panel_mid_rect",
+          "x": 438,
+          "y_range": [
+            648,
+            815
+          ],
+          "max_column_step": 0.5064287425149696,
+          "pass": true
+        },
+        {
+          "key": "panel_right_rect",
+          "x": 985,
+          "y_range": [
+            648,
+            815
+          ],
+          "max_column_step": 0.5818682634730536,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "capture": "sanjeok_chrome_blank_2020x1246.png",
+      "seams": [
+        {
+          "key": "panel_mid_rect",
+          "x": 620,
+          "y_range": [
+            897,
+            1128
+          ],
+          "max_column_step": 0.42445454545454503,
+          "pass": true
+        },
+        {
+          "key": "panel_right_rect",
+          "x": 1376,
+          "y_range": [
+            897,
+            1128
+          ],
+          "max_column_step": 0.4018857142857142,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "capture": "sanjeok_chrome_blank_2856x2151.png",
+      "seams": [
+        {
+          "key": "panel_mid_rect",
+          "x": 990,
+          "y_range": [
+            1548,
+            1947
+          ],
+          "max_column_step": 0.41320350877193035,
+          "pass": true
+        },
+        {
+          "key": "panel_right_rect",
+          "x": 1825,
+          "y_range": [
+            1548,
+            1947
+          ],
+          "max_column_step": 0.35453283208020003,
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "one_pixel_gap_counterproof_red": true,
+  "marker": {
+    "changed_pixels": 108,
+    "two_pixel_halo_gold_collisions": 0,
+    "one_pixel_halo_plum_red_collisions": 0,
+    "pass": true
+  },
+  "pass": true
+}

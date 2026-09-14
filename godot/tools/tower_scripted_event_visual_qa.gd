@@ -255,6 +255,13 @@ func _capture_sanjeok() -> void:
 	var names := ["sanjeok_shadow.png", "sanjeok_monologue.png", "sanjeok_revealed.png"]
 	var images: Array[Image] = []
 	for index in range(3):
+		if index == 2:
+			# Capture the same production dialogue before typing begins, so glyph
+			# strokes cannot contaminate the seam-column continuity measurement.
+			for size: Vector2i in [VIEW_SIZE, Vector2i(1440, 900), Vector2i(2020, 1246), Vector2i(2856, 2151)]:
+				await _capture("sanjeok_chrome_blank_%dx%d.png" % [size.x, size.y], "", size)
+			_modal_state.advance_scripted_event_typing(0.1)
+			await _capture("sanjeok_typing.png")
 		_modal_state.advance_scripted_event_typing(20.0)
 		var presentation := _presentation(_modal_state.build_view_model(Vector2(VIEW_SIZE)))
 		var expected_speaker := "???" if index == 0 else ("" if index == 1 else "산적")
@@ -277,6 +284,7 @@ func _capture_sanjeok() -> void:
 			var panel: Rect2 = presentation.rpg_dialogue.dialogue_box_rect
 			if not portrait.intersects(panel) or (presentation.nameplate_rect as Rect2).has_area():
 				_fail("Sanjeok must join the shared dialogue with no separate nameplate")
+			await _capture("sanjeok_revealed_1440x900.png", "", Vector2i(1440, 900))
 			await _capture("sanjeok_revealed_2020x1246.png", "", Vector2i(2020, 1246))
 			await _capture("sanjeok_revealed_2856x2151.png", "", Vector2i(2856, 2151))
 		_advance_visual_line("sanjeok_intro_%d" % index)
@@ -332,7 +340,7 @@ func _capture_sanjeok() -> void:
 func _finish_sanjeok() -> void:
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
-		print("tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=8")
+		print("tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=14")
 		print("tower_sanjeok_visual: captures=sanjeok_shadow.png,sanjeok_monologue.png,sanjeok_revealed.png,sanjeok_pay_currency.png,sanjeok_decision.png,sanjeok_threat.png,sanjeok_revealed_2020x1246.png,sanjeok_revealed_2856x2151.png")
 		print("tower_sanjeok_visual: ok")
 		quit(0)
@@ -591,6 +599,15 @@ func _capture(file_name: String, currency_kind: String = "", capture_size: Vecto
 	var output_path := "%s/%s" % [ProjectSettings.globalize_path(OUTPUT_DIR), file_name]
 	if image.save_png(output_path) != OK:
 		_fail("could not save the Vulkan capture: %s" % output_path)
+	var presentation := _presentation(_modal_state.build_view_model(Vector2(capture_size)))
+	var dialogue := _dictionary(presentation.get("rpg_dialogue", {}))
+	if dialogue.has("panel_mid_rect"):
+		var geometry := {"capture": file_name, "view_size": [capture_size.x, capture_size.y], "receipt": _renderer.get_last_rpg_dialogue_draw_receipt()}
+		for key in ["dialogue_box_rect", "dialogue_chrome_rect", "panel_left_rect", "panel_mid_rect", "panel_right_rect", "body_text_rect", "nameplate_content_rect", "marker_socket_rect", "advance_marker_chrome_rect"]:
+			var rect: Rect2 = dialogue.get(key, Rect2())
+			geometry[key] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+		var geometry_file := FileAccess.open(output_path + ".json", FileAccess.WRITE)
+		geometry_file.store_string(JSON.stringify(geometry, "\t"))
 	viewport.queue_free()
 	await process_frame
 	return image

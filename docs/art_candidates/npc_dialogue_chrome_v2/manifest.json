@@ -1,5 +1,8 @@
 {
-  "status": "APPROVAL REQUIRED",
+  "status": "APPROVED_PROMOTED_RUNTIME_WIRED",
+  "approval_record": "docs/npc_dialogue_chrome_v2_scroll_codex_handoff.md section 6",
+  "runtime_baseline": "83f67fd22d8df4aebb3745dd95062fae201f416a",
+  "runtime_promotion": "Five candidate PNGs copied byte-for-byte; see npc_dialogue_chrome_v2_scroll_codex_report.md",
   "baseline": "fb049ab2b46fb6c29c9d021d1f89510e139233c0",
   "generator": "built-in image_gen",
   "candidate": "C01",

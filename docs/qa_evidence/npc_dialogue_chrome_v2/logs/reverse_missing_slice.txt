@@ -1,0 +1,44 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: V2_ASSETS: five imported layers must be ready
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_ASSETS: imported size panel_mid
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_PREWARM: second pass must have zero loads
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_DRAW: typing draws three slices, one nameplate, no marker
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_DRAW: revealed marker must draw once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_DRAW: blank name suppresses nameplate only
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_PREWARM: draw and fallback must not load
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+
+FAILED: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+  res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with
+exit code 1

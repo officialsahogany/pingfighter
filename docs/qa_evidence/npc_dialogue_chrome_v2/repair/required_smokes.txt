@@ -1,0 +1,108 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 8
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+npc_dialogue_v2_capacity: chars=49 width=486.1476 font=21 line_height=30.0000 lines=2 max_lines=3 measured=(471.0, 60.0
+)
+npc_dialogue_v2_capacity: chars=120 width=486.1476 font=21 line_height=30.0000 lines=3 max_lines=3 measured=(456.0, 90.
+0)
+npc_dialogue_scroll_chrome_v2_seal: imported=5 views=5 intermediate_extension=120 cap=200 panels=3 missing_layers=5 nam
+e14=fit typing_marker=0 revealed_marker=1
+npc_dialogue_scroll_chrome_v2_smoke: ok
+
+==> res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback16_u1_npc_dialogue_chrome_seal: assets=5 vram=5 catalog_cold_loads=5 catalog_cache_hits=1 direct_bitmap_branche
+s=4 fallback=all_or_nothing flow_callsites=2
+feedback16_u1_npc_dialogue_chrome_smoke: ok
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_left_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a reso
+urce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_mid_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resou
+rce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_right_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a res
+ource.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_nameplate_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resou
+rce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_marker_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resource
+.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+
+==> res://tests/feedback17_v_npc_dialogue_typing_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback17_v_npc_dialogue_typing_seal: nameplate_measured=2 long_name=1 vertical_center=2 taiji_no_auto=1 campfire_intr
+o_no_auto=1 campfire_result_no_auto=1 typing_click_reveal=3 revealed_click_advance=5 ui006_reused=3
+feedback17_v_npc_dialogue_typing_smoke: ok
+
+==> res://tests/feedback23_a_dialogue_pointer_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback23_a_dialogue_pointer_seal: controller_to_node_progress=8 outside_skip_advance_complete=8 control_footprint=32
+drag=64 unarmed=8 reply_result_phases=4
+feedback23_a_dialogue_pointer_smoke: ok
+
+==> res://tests/tower_taiji_elder_rpg_dialogue_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_rpg_q2_seal: reusable=1 typing=1 first_input_skip=2 second_input_advance=2 nameplate=1 bottom_box=1 npc_lef
+t=1 mid_typing_restore=1 exact_ko=2 asset_promotion=0 negative_legs=2
+tower_taiji_elder_rpg_dialogue_smoke: ok
+
+==> res://tests/feedback24_c_art_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+sanjeok_dialogue_layout: attached=1 single_nameplate=1 resolutions=3 generic_reverse=1
+feedback24_c_art_wiring: bitmap=1 poses=3 boot_prewarm=1 contain=1 icon_draw=1 generic_fallback=1 missing_bitmap_fallba
+ck=1 schema_reverse=1
+feedback24_c_art_wiring_smoke: ok
+
+==> res://tests/tower_sanjeok_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_o
+rder=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchan
+ged=1 fallback=rest,sanjeok reentry_fields=31 checks=286
+tower_sanjeok_event_smoke: ok
+
+==> res://tests/feedback17_w_campfire_rework_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback17_w_campfire_button_seal: rows=3 primary=selected secondary=peer disabled=secondary_idle labels=live nine_patc
+h=32x14 hit_rect=stable hover_lift=-5 press_offset=2
+feedback17_w_campfire_rework_smoke: production_renderer=1 art=bitmap background=760x750 stages=dormant_gather_bloom_loo
+p grid=4x4x16 vram=6 prewarm=atomic lifecycle=clean buttons=idle_hover_pressed removed_route_fixture=armed
+feedback18_ba_campfire_finish_seal: anchor=measured_inner_rim playback=row_major_0_to_15 production_motion=banded appro
+val=promoted stationary_fixture=armed
+feedback17_w_campfire_rework_smoke: ok
+
+Smoke summary: PASS=8 FAIL=0 TOTAL=8
+All Godot smoke tests passed.

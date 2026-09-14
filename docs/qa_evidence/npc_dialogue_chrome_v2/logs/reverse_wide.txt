@@ -1,0 +1,52 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: V2_WIDE: exact extension at (1000.0, 750.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: symmetric body at (1000.0, 750.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: intermediate view must extend exactly 120
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: exact extension at (1440.0, 900.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: symmetric body at (1440.0, 900.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: exact extension at (2020.0, 1246.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: symmetric body at (2020.0, 1246.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: exact extension at (2856.0, 2151.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+ERROR: V2_WIDE: symmetric body at (2856.0, 2151.0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:61)
+
+FAILED: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+  res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with
+exit code 1

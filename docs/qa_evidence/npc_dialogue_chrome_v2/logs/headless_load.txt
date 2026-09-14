@@ -1,0 +1,40 @@
+Godot headless load check proceeding while this project is running interactively (PID 54704, PID 48768, PID 53220, PID
+54336) because this wrapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still
+feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_REJECT path=user://tower_run_save.cfg.last_good reason=combat_node_encounter error=30
+TOWER_SAVE_QUARANTINE path=user://tower_run_save.cfg.last_good.quarantine.45832.-9223371839789594507.29022540.1 reason=
+combat_node_encounter
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":45832,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893277900
+12000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":127,"pid":45832,"span_usec":70,"stage":"audio_stop_done","wall_unix_usec":17893
+27790012000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":208,"pid":45832,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893277900
+12000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":236,"pid":45832,"span_usec":28,"stage":"save_begin_done","wall_unix_usec":17893
+27790012000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":250,"pid":45832,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1
+789327790012000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1148,"pid":45832,"span_usec":898,"stage":"scene_teardown_done","wall_unix_usec"
+:1789327790013000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1179,"pid":45832,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":17
+89327790013000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":267239,"pid":45832,"span_usec":266060,"stage":"clear_caches_done","wall_unix_us
+ec":1789327790279000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":267301,"pid":45832,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1
+789327790279000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":570367,"pid":45832,"span_usec":303370,"stage":"audio_drain_done","wall_unix_use
+c":1789327790582000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":570425,"pid":45832,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89327790582000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":570464,"pid":45832,"span_usec":40,"stage":"save_drain_done","wall_unix_usec":17
+89327790582000}
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+APPLICATION_QUIT_TIMING {"elapsed_usec":603747,"pid":45832,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178932779
+0614000}
+
+Godot headless load check passed.

@@ -1,27 +1,40 @@
 extends RefCounted
 
-const ASSET_PANEL := "panel"
+const ASSET_PANEL_LEFT := "panel_left"
+const ASSET_PANEL_MID := "panel_mid"
+const ASSET_PANEL_RIGHT := "panel_right"
 const ASSET_NAMEPLATE := "nameplate"
 const ASSET_ADVANCE_MARKER := "advance_marker"
 
 const ASSET_SPECS := {
-	ASSET_PANEL: {
-		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png",
-		"expected_size": Vector2i(1796, 548),
+	ASSET_PANEL_LEFT: {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_left_imagegen_v2.png",
+		"expected_size": Vector2i(812, 635),
+	},
+	ASSET_PANEL_MID: {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_mid_imagegen_v2.png",
+		"expected_size": Vector2i(364, 635),
+	},
+	ASSET_PANEL_RIGHT: {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_right_imagegen_v2.png",
+		"expected_size": Vector2i(840, 635),
 	},
 	ASSET_NAMEPLATE: {
-		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png",
-		"expected_size": Vector2i(768, 304),
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_nameplate_imagegen_v2.png",
+		"expected_size": Vector2i(768, 131),
 	},
 	ASSET_ADVANCE_MARKER: {
-		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png",
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_marker_imagegen_v2.png",
 		"expected_size": Vector2i(256, 256),
 	},
 }
-# UI-009 source-space measurement of the dark, unobstructed nameplate window.
-# The outer 768x304 texture includes the painted wood/brass silhouette and is
-# never a valid text-fitting rectangle.
-const NAMEPLATE_CONTENT_WINDOW_SOURCE_RECT := Rect2(129.0, 84.0, 490.0, 106.0)
+# Approved C01 measurements; art candidate manifest is the source authority.
+const PANEL_SOURCE_SIZE := Vector2(2016.0, 635.0)
+const PANEL_BODY_SOURCE_RECT := Rect2(125.0, 207.0, 1771.0, 393.0)
+const PANEL_LEFT_SOURCE_WIDTH := 812.0
+const PANEL_RIGHT_SOURCE_WIDTH := 840.0
+const MARKER_SOCKET_SOURCE_RECT := Rect2(614.0, 459.0, 95.0, 115.0)
+const NAMEPLATE_CONTENT_WINDOW_SOURCE_RECT := Rect2(162.0, 35.0, 358.0, 57.0)
 
 var _resolution_by_key: Dictionary = {}
 var _resource_exists_override: Callable

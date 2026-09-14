@@ -1,0 +1,70 @@
+{
+	"advance_marker_chrome_rect": [
+		674.694641113281,
+		646.880432128906,
+		24.0,
+		24.0
+	],
+	"body_text_rect": [
+		168.0,
+		572.0,
+		220.549621582031,
+		103.0
+	],
+	"capture": "sanjeok_shadow.png",
+	"dialogue_box_rect": [
+		48.0,
+		520.0,
+		664.0,
+		170.0
+	],
+	"dialogue_chrome_rect": [
+		-6.07124710083008,
+		430.4580078125,
+		769.979614257813,
+		274.681945800781
+	],
+	"marker_socket_rect": [
+		666.147583007813,
+		629.007629394531,
+		41.0941467285156,
+		49.745548248291
+	],
+	"nameplate_content_rect": [
+		189.28125,
+		498.671875,
+		139.84375,
+		22.265625
+	],
+	"panel_left_rect": [
+		-6.07124710083008,
+		430.4580078125,
+		351.246826171875,
+		274.681945800781
+	],
+	"panel_mid_rect": [
+		345.175567626953,
+		430.4580078125,
+		55.3740539550781,
+		274.681945800781
+	],
+	"panel_right_rect": [
+		400.549621582031,
+		430.4580078125,
+		363.358764648438,
+		274.681945800781
+	],
+	"receipt": {
+		"advance_marker_bitmap_draw_count": 1,
+		"bundle_ready": true,
+		"nameplate_bitmap_draw_count": 1,
+		"panel_bitmap_draw_count": 3,
+		"procedural_chrome_draw_count": 0,
+		"procedural_prompt_draw_count": 0,
+		"render_mode": "bitmap"
+	},
+	"view_size": [
+		760,
+		750
+	]
+}

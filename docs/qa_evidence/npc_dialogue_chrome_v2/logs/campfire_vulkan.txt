@@ -1,0 +1,39 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/campfire_dormant.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/campfire_ignition_gather.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/campfire_loop.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/monologue_partial.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/monologue_revealed.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/menu_idle.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/menu_hover.png
+[Feedback15LCampfireNpcVisualQA] D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_captures/feedbac
+k15_l_campfire_npc/menu_pressed.png
+[Feedback15LCampfireNpcVisualQA] monologue_roi=[P: (48.0, 520.0), S: (664.0, 170.0)] changed_pixels=998 outside_changed
+_pixels=0
+[Feedback15LCampfireNpcVisualQA] menu_target_roi=[P: (116.0, 506.0), S: (528.0, 84.0)] changed_pixels=15602 outside_cha
+nged_pixels=0 press_changed_pixels=13987
+feedback15_l_campfire_npc_visual_qa: evidence=D:/codex_tmp/bosspong_npc_dialogue_v2_art_20260914/godot/.godot/codex_cap
+tures/feedback15_l_campfire_npc
+feedback15_l_campfire_npc_visual_qa: production_flow=1 production_renderer=1
+feedback15_l_campfire_npc_visual_qa: campfire_buttons=unified_nine_patch states=idle_hover_pressed labels=live
+feedback15_l_campfire_npc_visual_qa: frames=8 size=760x750 min_nonblank_pixels=560090
+feedback15_l_campfire_npc_visual_qa: campfire_art=bitmap background=bitmap stages=dormant_gather_loop dormant_gather_ch
+anged_pixels=3424 gather_loop_changed_pixels=6811 background_anchor_max_delta=4
+feedback15_l_campfire_npc_visual_qa: monologue_roi_changed_pixels=998 monologue_outside_changed_pixels=0
+feedback15_l_campfire_npc_visual_qa: menu_target_changed_pixels=15602 menu_outside_changed_pixels=0 menu_press_changed_
+pixels=13987
+feedback15_l_campfire_npc_visual_qa: chrome_panel_gold=360 nameplate_gold=0 marker_typing_gold=0 marker_revealed_gold=2
+1 marker_changed=128
+feedback15_l_campfire_npc_visual_qa: captures=campfire_dormant.png,campfire_ignition_gather.png,campfire_loop.png,monol
+ogue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png
+feedback15_l_campfire_npc_visual_qa: ok
+Feedback15 L campfire NPC Vulkan visual QA passed.

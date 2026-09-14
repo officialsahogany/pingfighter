@@ -1,0 +1,22 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+[Feedback13QuestionVisualCapture] file=dialogue_typing_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=0
+non_dark=79881 gold=2218 light_text=4065 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_gold=
+2095 chrome_nameplate_gold=1996 chrome_marker_gold=4 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_missing_bitmap_static_hud_lod_2020x1246.png max_fps=60 static=1 high_re
+fresh=0 non_dark=66382 gold=1650 light_text=3064 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_pan
+el_gold=2085 chrome_nameplate_gold=2391 chrome_marker_gold=4 changed_from_positive=22742 target_changed_from_positive=-
+1
+[Feedback13QuestionVisualCapture] file=dialogue_revealed_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=
+0 non_dark=80048 gold=2228 light_text=4187 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_gol
+d=2095 chrome_nameplate_gold=1996 chrome_marker_gold=85 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_typing_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refresh
+=1 non_dark=79881 gold=2218 light_text=4065 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_go
+ld=2095 chrome_nameplate_gold=1996 chrome_marker_gold=4 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_revealed_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refre
+sh=1 non_dark=80048 gold=2228 light_text=4187 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_
+gold=2095 chrome_nameplate_gold=1996 chrome_marker_gold=85 changed_from_positive=-1 target_changed_from_positive=-1
+npc_dialogue_v2_taiji_visual: captures=5 production_drawer=5 typing=2 revealed=2 fallback=1
+tower_feedback13_question_node_visual_qa: ok
+NPC dialogue v2 Taiji Vulkan visual QA passed.

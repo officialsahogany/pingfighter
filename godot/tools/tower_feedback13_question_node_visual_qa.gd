@@ -60,13 +60,15 @@ const BITMAP_REMOVAL_SAMPLE_DELTA_BY_STATE := {
 }
 const QUESTION_TARGET_ROI_SCALE := 0.8
 const QUESTION_TARGET_REMOVAL_STRONG_DELTA_MIN := 1300
-const DIALOGUE_NAMEPLATE_CHROME_ROI := Rect2i(500, 810, 325, 70)
-const DIALOGUE_PANEL_TOP_CHROME_ROI := Rect2i(465, 870, 1090, 30)
-const DIALOGUE_ADVANCE_MARKER_ROI := Rect2i(1425, 1068, 60, 57)
-const DIALOGUE_NAMEPLATE_GOLD_MIN := 1200
-const DIALOGUE_PANEL_TOP_GOLD_MIN := 2800
-const DIALOGUE_TYPING_MARKER_GOLD_MAX := 60
-const DIALOGUE_REVEALED_MARKER_GOLD_MIN := 180
+const DIALOGUE_NAMEPLATE_CHROME_ROI := Rect2i(256, 805, 499, 85)
+const DIALOGUE_PANEL_TOP_CHROME_ROI := Rect2i(620, 890, 756, 20)
+const DIALOGUE_ADVANCE_MARKER_ROI := Rect2i(1839, 1077, 27, 35)
+const DIALOGUE_NAMEPLATE_GOLD_MIN := 800
+# C01 rail ROI is 756px wide (v1: 1090px); Vulkan measures 2095 gold pixels.
+const DIALOGUE_PANEL_TOP_GOLD_MIN := 1800
+const DIALOGUE_TYPING_MARKER_GOLD_MAX := 8
+# The approved 24px inset marker measures 85 gold pixels; typing measures 4.
+const DIALOGUE_REVEALED_MARKER_GOLD_MIN := 60
 
 var _failures: Array[String] = []
 var _capture_hashes_by_lod: Dictionary = {}
@@ -140,6 +142,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	var dialogue_only := "--dialogue-only" in OS.get_cmdline_user_args()
 	var fixture := TowerFeedback13QuestionNodeQaFixture.new()
 	var setup_token: Dictionary = fixture.begin_contract()
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
@@ -147,10 +150,21 @@ func _run() -> void:
 		_fail("could not create visual QA output directory")
 	for spec_value in TowerFeedback13QuestionNodeQaFixture.CAPTURE_SPECS:
 		if spec_value is Dictionary:
+			if dialogue_only and not str(spec_value.get("state", "")).begins_with("dialogue_"):
+				continue
 			await _capture_spec(fixture, spec_value as Dictionary)
 	fixture.end_contract(setup_token)
 	_capture_images_by_lod.clear()
 	if _failures.is_empty():
+		if dialogue_only:
+			if _production_drawer_captures != 5 or _production_controller_calls <= 0:
+				push_error("NPC v2 focused Taiji route did not execute all five captures")
+				quit(1)
+				return
+			print("npc_dialogue_v2_taiji_visual: captures=5 production_drawer=5 typing=2 revealed=2 fallback=1")
+			print("tower_feedback13_question_node_visual_qa: ok")
+			quit(0)
+			return
 		print(
 			"tower_feedback13_question_node_visual_qa: states=6 static_hud_lod=6 high_refresh_lod=4 production_controller_calls=%d production_drawer=%d question_bitmap_captures=2 taiji_bitmap_scene_captures=6 fallback_captures=2"
 			% [_production_controller_calls, _production_drawer_captures]
@@ -460,7 +474,7 @@ func _verify_production_draw_route(state_name: String, bundle: Dictionary) -> vo
 		if (
 			str(receipt.get("render_mode", "")) != "bitmap"
 			or not bool(receipt.get("bundle_ready", false))
-			or int(receipt.get("panel_bitmap_draw_count", 0)) != 1
+			or int(receipt.get("panel_bitmap_draw_count", 0)) != 3
 			or int(receipt.get("nameplate_bitmap_draw_count", 0)) != 1
 			or int(receipt.get("advance_marker_bitmap_draw_count", 0))
 			!= expected_marker_count

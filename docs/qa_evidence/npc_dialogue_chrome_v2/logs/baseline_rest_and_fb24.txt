@@ -1,0 +1,141 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_rest_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:175)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:337)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:166)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_rest_node_smoke.gd:410)
+       [5] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:97)
+ERROR: a click outside the shared RPG dialogue input rect must not reveal or advance the monologue
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: mid-type restore must retain the exact visible prefix and typing phase
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: the first in-box click must reveal the full line without advancing to the menu
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: centered campfire click and two retained lines must unlock the three-choice menu
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: one campfire choice must commit into its result presentation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: rest result must visibly preserve both exact Korean lines
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire result must remain in the modal without a click
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: rest must arm the next-battle full-gauge latch
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: restored campfire latch must remain armed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: restored mid-result campfire presentation must retain its canonical result copy
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: next battle must consume the latch by filling effective gauge max
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+
+FAILED: res://tests/tower_ascent_rest_node_smoke.gd
+  res://tests/tower_ascent_rest_node_smoke.gd failed with exit code 1
+
+==> res://tests/feedback24_c_art_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+sanjeok_dialogue_layout: attached=1 single_nameplate=1 resolutions=3 generic_reverse=1
+ERROR: bounded production prewarm phase
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/feedback24_c_art_wiring_smoke.gd:98)
+
+FAILED: res://tests/feedback24_c_art_wiring_smoke.gd
+  res://tests/feedback24_c_art_wiring_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=2 TOTAL=2
+Failed smoke tests:
+  - res://tests/tower_ascent_rest_node_smoke.gd: res://tests/tower_ascent_rest_node_smoke.gd failed with exit code 1
+  - res://tests/feedback24_c_art_wiring_smoke.gd: res://tests/feedback24_c_art_wiring_smoke.gd failed with exit code 1

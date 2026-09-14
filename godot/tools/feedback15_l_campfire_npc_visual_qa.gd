@@ -36,14 +36,16 @@ const PIXEL_DELTA_THRESHOLD := 8
 const MAX_STABLE_OUTSIDE_CHANGED_PIXELS := 16
 const DIALOGUE_EXCLUSION_MARGIN := 18.0
 const MENU_EXCLUSION_MARGIN := 16.0
-const CHROME_PANEL_TOP_ROI := Rect2(48.0, 520.0, 664.0, 15.0)
-const CHROME_NAMEPLATE_ROI := Rect2(60.0, 492.0, 224.0, 26.0)
-const CHROME_MARKER_ROI := Rect2(635.0, 655.0, 27.0, 18.0)
-const CHROME_PANEL_TOP_GOLD_MIN := 500
+const CHROME_PANEL_TOP_ROI := Rect2(180.0, 533.0, 220.0, 18.0)
+const CHROME_NAMEPLATE_ROI := Rect2(190.0, 499.0, 138.0, 20.0)
+const CHROME_MARKER_ROI := Rect2(679.0, 648.0, 16.0, 21.0)
+# C01's 220px rail ROI measures 360 gold pixels; removed chrome has none.
+const CHROME_PANEL_TOP_GOLD_MIN := 300
 const CHROME_NAMEPLATE_GOLD_MAX := 6
 const CHROME_TYPING_MARKER_GOLD_MAX := 6
-const CHROME_REVEALED_MARKER_GOLD_MIN := 24
-const CHROME_MARKER_CHANGED_MIN := 120
+# 24px canvas: revealed ROI has 21 gold pixels; typing has zero.
+const CHROME_REVEALED_MARKER_GOLD_MIN := 18
+const CHROME_MARKER_CHANGED_MIN := 70
 const CAMPFIRE_ART_ROI := Rect2(180.0, 130.0, 400.0, 310.0)
 const CAMPFIRE_STATE_CHANGED_MIN := 500
 const BACKGROUND_ANCHOR_MAX_DELTA := 32
@@ -522,7 +524,7 @@ func _assert_dialogue_draw_receipt(frame_name: String, revealed: bool) -> bool:
 	if (
 		str(receipt.get("render_mode", "")) != "bitmap"
 		or not bool(receipt.get("bundle_ready", false))
-		or int(receipt.get("panel_bitmap_draw_count", 0)) != 1
+		or int(receipt.get("panel_bitmap_draw_count", 0)) != 3
 		or int(receipt.get("nameplate_bitmap_draw_count", 0)) != 0
 		or int(receipt.get("advance_marker_bitmap_draw_count", 0))
 		!= (1 if revealed else 0)

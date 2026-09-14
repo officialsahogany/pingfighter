@@ -1,0 +1,200 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 6
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+npc_dialogue_scroll_chrome_v2_seal: imported=5 views=5 intermediate_extension=120 cap=200 panels=3 missing_layers=5 nam
+e14=fit typing_marker=0 revealed_marker=1
+npc_dialogue_scroll_chrome_v2_smoke: ok
+
+==> res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback16_u1_npc_dialogue_chrome_seal: assets=5 vram=5 catalog_cold_loads=5 catalog_cache_hits=1 direct_bitmap_branche
+s=4 fallback=all_or_nothing flow_callsites=2
+feedback16_u1_npc_dialogue_chrome_smoke: ok
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_left_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a reso
+urce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_mid_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resou
+rce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_panel_right_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a res
+ource.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_nameplate_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resou
+rce.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/ui/npc_dialogue_chrome/npc_dialogue
+_scroll_marker_imagegen_v2.png'. Instead, import the image file as an Image resource and load it normally as a resource
+.
+   at: load (core/io/image.cpp:2756)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_sources_and_vram_imports (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:408)
+       [1] _run (res://tests/feedback16_u1_npc_dialogue_chrome_smoke.gd:155)
+
+==> res://tests/feedback23_a_dialogue_pointer_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback23_a_dialogue_pointer_seal: controller_to_node_progress=8 outside_skip_advance_complete=8 control_footprint=32
+drag=64 unarmed=8 reply_result_phases=4
+feedback23_a_dialogue_pointer_smoke: ok
+
+==> res://tests/feedback24_c_art_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+sanjeok_dialogue_layout: attached=1 single_nameplate=1 resolutions=3 generic_reverse=1
+feedback24_c_art_wiring: bitmap=1 poses=3 boot_prewarm=1 contain=1 icon_draw=1 generic_fallback=1 missing_bitmap_fallba
+ck=1 schema_reverse=1
+feedback24_c_art_wiring_smoke: ok
+
+==> res://tests/tower_sanjeok_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_o
+rder=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchan
+ged=1 fallback=rest,sanjeok reentry_fields=31 checks=286
+tower_sanjeok_event_smoke: ok
+
+==> res://tests/tower_ascent_rest_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice_scoped (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:175)
+       [1] run (res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd:24)
+       [2] _run_save_action (res://scripts/tower_ascent/tower_ascent_flow_state.gd:337)
+       [3] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:166)
+       [4] _verify_flag_off_is_untouched (res://tests/tower_ascent_rest_node_smoke.gd:410)
+       [5] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:97)
+ERROR: a click outside the shared RPG dialogue input rect must not reveal or advance the monologue
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: mid-type restore must retain the exact visible prefix and typing phase
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: the first in-box click must reveal the full line without advancing to the menu
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: centered campfire click and two retained lines must unlock the three-choice menu
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 0 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 1 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: each campfire choice must retain a concrete production hit rect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 must consume the full UI-001 hover blend in its production row plan
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 must add the UI-001 press inset and downward response
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: press-inside/release-outside must not execute campfire choice 2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire choice 2 hover-out must settle cleanly without changing keyboard selection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: one campfire choice must commit into its result presentation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: rest result must visibly preserve both exact Korean lines
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: campfire result must remain in the modal without a click
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: rest must arm the next-battle full-gauge latch
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: restored campfire latch must remain armed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: restored mid-result campfire presentation must retain its canonical result copy
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+ERROR: next battle must consume the latch by filling effective gauge max
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_ascent_rest_node_smoke.gd:106)
+
+FAILED: res://tests/tower_ascent_rest_node_smoke.gd
+  res://tests/tower_ascent_rest_node_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=5 FAIL=1 TOTAL=6
+Failed smoke tests:
+  - res://tests/tower_ascent_rest_node_smoke.gd: res://tests/tower_ascent_rest_node_smoke.gd failed with exit code 1

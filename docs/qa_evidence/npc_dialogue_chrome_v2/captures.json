@@ -1,0 +1,97 @@
+[
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_shadow.png",
+    "sha256": "56ab2c4d0180e4658453b44ea715b4a6e39bc31ac2bd472ccdc1624d733b1226",
+    "bytes": 627635
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_monologue.png",
+    "sha256": "168ea821c7a3e524fbc5290e98a0da3525d99edc0dcfc92c3168b3e003d08260",
+    "bytes": 624151
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_typing.png",
+    "sha256": "17ce262a18be89b59936c5232e2949548d7fc1594ae674941ef8d4f6d5361e23",
+    "bytes": 927224
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_revealed.png",
+    "sha256": "102f48fa74a72433a7c98850e39ade8298edb67a79547d456940bfefa9b81d4d",
+    "bytes": 930286
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_threat.png",
+    "sha256": "21bb6a74e1cbb77b0503fcc32a0ca57fcf509eea8a610b39d801bd987e1503a9",
+    "bytes": 920792
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_revealed_1440x900.png",
+    "sha256": "8af5664991230a03828a3cfca52136b94daad47bcf95a02d7cfa8489495d9d9f",
+    "bytes": 1679458
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_revealed_2020x1246.png",
+    "sha256": "52fa4be2731bcdc1e9f1fc8866efad72019d4dd7309764bc2caeec4e6313705c",
+    "bytes": 2824616
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_revealed_2856x2151.png",
+    "sha256": "1dd1c83e7c1d45dba7c98b8da4634543ebc3c37e758e09ab2514d45ef7a917ba",
+    "bytes": 5791878
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_chrome_blank_760x750.png",
+    "sha256": "be622103d12028691f470a7e49f390b3d507b3169ef9113672c86971c6208a74",
+    "bytes": 926783
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_chrome_blank_1440x900.png",
+    "sha256": "5a5dd35a533eb308f886587d157f8b58263875269dae4daee5f59dd4aba99688",
+    "bytes": 1673363
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_chrome_blank_2020x1246.png",
+    "sha256": "2a2a5204fe3e57621d87ca61984b451e0d58f16ec494f105ee2deb2d0a50c3ab",
+    "bytes": 2816365
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/sanjeok/sanjeok_chrome_blank_2856x2151.png",
+    "sha256": "ce1ad7b9190fcfa9e5622e4b4cdd40fe8452effe31b6b3a4101b338e8a472d14",
+    "bytes": 5779909
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/taiji/dialogue_typing_static_hud_lod_2020x1246.png",
+    "sha256": "1f1e2f604b983aad15e423b15ce8e78a67ccadba3e6715e0b55b3a5a57578feb",
+    "bytes": 2614340
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/taiji/dialogue_revealed_static_hud_lod_2020x1246.png",
+    "sha256": "acc06880d8ca94a1d40e29f30200bccc6198f4de815d21a138e1f0c63f4e4e65",
+    "bytes": 2617620
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/taiji/dialogue_missing_bitmap_static_hud_lod_2020x1246.png",
+    "sha256": "06d9c148cc0be419d55567990ae1621b5150cd063d76009daccaba87e6425e6b",
+    "bytes": 581383
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/taiji/dialogue_typing_high_refresh_lod_2020x1246.png",
+    "sha256": "1f1e2f604b983aad15e423b15ce8e78a67ccadba3e6715e0b55b3a5a57578feb",
+    "bytes": 2614340
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/taiji/dialogue_revealed_high_refresh_lod_2020x1246.png",
+    "sha256": "acc06880d8ca94a1d40e29f30200bccc6198f4de815d21a138e1f0c63f4e4e65",
+    "bytes": 2617620
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/campfire/monologue_partial.png",
+    "sha256": "33ebf674919acb55af18fcf2cc0118f3c1e24d3fd59d7236a6022765e2aa1d24",
+    "bytes": 791556
+  },
+  {
+    "path": "docs/qa_evidence/npc_dialogue_chrome_v2/captures/campfire/monologue_revealed.png",
+    "sha256": "b1f09aea1773211730651899452fdc581995808b28bbf4513e1ff990f10df4f6",
+    "bytes": 793402
+  }
+]

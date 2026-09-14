@@ -1,0 +1,57 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+[Feedback13QuestionVisualCapture] file=question_map_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=0 non
+_dark=3070 gold=250 light_text=240 target_gold=25 target_light=866 target_ink=665 target_flat=2120 chrome_panel_gold=-1
+ chrome_nameplate_gold=-1 chrome_marker_gold=-1 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=question_map_missing_bitmap_static_hud_lod_2020x1246.png max_fps=60 static=1 hig
+h_refresh=0 non_dark=3352 gold=403 light_text=211 target_gold=0 target_light=0 target_ink=0 target_flat=3793 chrome_pan
+el_gold=-1 chrome_nameplate_gold=-1 chrome_marker_gold=-1 changed_from_positive=349 target_changed_from_positive=1659
+[Feedback13QuestionVisualCapture] file=dialogue_typing_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=0
+non_dark=79031 gold=1641 light_text=3474 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_gold=
+2983 chrome_nameplate_gold=1499 chrome_marker_gold=42 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_missing_bitmap_static_hud_lod_2020x1246.png max_fps=60 static=1 high_re
+fresh=0 non_dark=64953 gold=854 light_text=2472 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_pane
+l_gold=3004 chrome_nameplate_gold=1671 chrome_marker_gold=42 changed_from_positive=23356 target_changed_from_positive=-
+1
+[Feedback13QuestionVisualCapture] file=dialogue_revealed_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=
+0 non_dark=79211 gold=1655 light_text=3592 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_gol
+d=2983 chrome_nameplate_gold=1499 chrome_marker_gold=212 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=exchange_decision_static_hud_lod_2020x1246.png max_fps=60 static=1 high_refresh=
+0 non_dark=90018 gold=1771 light_text=32644 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_go
+ld=-1 chrome_nameplate_gold=-1 chrome_marker_gold=-1 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=question_map_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refresh=1
+non_dark=3070 gold=250 light_text=240 target_gold=25 target_light=866 target_ink=665 target_flat=2120 chrome_panel_gold
+=-1 chrome_nameplate_gold=-1 chrome_marker_gold=-1 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_typing_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refresh
+=1 non_dark=79031 gold=1641 light_text=3474 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_go
+ld=2983 chrome_nameplate_gold=1499 chrome_marker_gold=42 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=dialogue_revealed_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refre
+sh=1 non_dark=79211 gold=1655 light_text=3592 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel_
+gold=2983 chrome_nameplate_gold=1499 chrome_marker_gold=212 changed_from_positive=-1 target_changed_from_positive=-1
+[Feedback13QuestionVisualCapture] file=exchange_decision_high_refresh_lod_2020x1246.png max_fps=144 static=1 high_refre
+sh=1 non_dark=90018 gold=1771 light_text=32644 target_gold=-1 target_light=-1 target_ink=-1 target_flat=-1 chrome_panel
+_gold=-1 chrome_nameplate_gold=-1 chrome_marker_gold=-1 changed_from_positive=-1 target_changed_from_positive=-1
+ERROR: rendered state missed its measured pixel gate for question_map/static_hud_lod: actual={ "sampled_non_dark": 3070
+, "sampled_gold": 250, "sampled_light_text": 240 } thresholds={ "sampled_non_dark": 2200, "sampled_gold": 300, "sampled
+_light_text": 150 }
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/tower_feedback13_question_node_visual_qa.gd:164)
+       [1] _capture_spec (res://tools/tower_feedback13_question_node_visual_qa.gd:409)
+ERROR: rendered state missed its measured pixel gate for question_map_missing_bitmap/static_hud_lod: actual={ "sampled_
+non_dark": 3352, "sampled_gold": 403, "sampled_light_text": 211 } thresholds={ "sampled_non_dark": 2400, "sampled_gold"
+: 430, "sampled_light_text": 150 }
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/tower_feedback13_question_node_visual_qa.gd:164)
+       [1] _capture_spec (res://tools/tower_feedback13_question_node_visual_qa.gd:409)
+ERROR: rendered state missed its measured pixel gate for question_map/high_refresh_lod: actual={ "sampled_non_dark": 30
+70, "sampled_gold": 250, "sampled_light_text": 240 } thresholds={ "sampled_non_dark": 2200, "sampled_gold": 300, "sampl
+ed_light_text": 150 }
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tools/tower_feedback13_question_node_visual_qa.gd:164)
+       [1] _capture_spec (res://tools/tower_feedback13_question_node_visual_qa.gd:409)
+Feedback13 question-node visual QA log preserved for triage: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot\.
+godot\codex_logs\tower_feedback13_question_node_visual_qa_51916_20260913192022456.log

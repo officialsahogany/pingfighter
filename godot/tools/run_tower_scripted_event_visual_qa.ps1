@@ -96,7 +96,7 @@ try {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
     if ($Sanjeok) {
-        $sanjeokMarker = "tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=8"
+        $sanjeokMarker = "tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=14"
         if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($sanjeokMarker) -or -not $outputText.Contains("tower_sanjeok_visual: ok")) {
             Write-Host "Tower sanjeok visual QA log preserved for triage: $logPath"
             throw "Tower sanjeok visual QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"

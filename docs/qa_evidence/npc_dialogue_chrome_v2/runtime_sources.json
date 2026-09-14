@@ -1,0 +1,17 @@
+[
+  {
+    "path": "godot/scripts/tower_ascent/tower_rpg_dialogue_state.gd",
+    "sha256": "196ad570d01f29bb55224d68d8d814d747179b1de80c6d7578f0939a9af38d53",
+    "baseline_sha256": "e0637f1fd22a9710c5d98c4b893c3f2d4b092c3dcb3300c2a0856aefa40727e6"
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_rpg_dialogue_renderer.gd",
+    "sha256": "05171faed454a2a650d6b7e83636d784cdf30b4dcef762beba16dd07a5043b15",
+    "baseline_sha256": "2e8d94c912d16c7ce8ba28fb6e2139a717dc3b6588c9dc7bac29d7974095be59"
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd",
+    "sha256": "cc85e58101d3bb174489e95214082ebf43e8ea25aedda864e96b3318d2389f7b",
+    "baseline_sha256": "4b56673f0fa9e4d1451c7df3a6781c12e4bc857f187b7e59e1d548d9dbecb856"
+  }
+]

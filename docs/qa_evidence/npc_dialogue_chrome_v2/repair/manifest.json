@@ -1,0 +1,138 @@
+{
+  "created_utc": "2026-09-14T00:44:08.900267+00:00",
+  "status": "review_pending",
+  "repair_parent": "d9d951efac2e9629f4f295737926f3214a1929a1",
+  "branch": "codex/npc-dialogue-v2-art-20260914",
+  "start_main_baseline": "fc286c68575217c57c0bab05f51d9e8e50429d40",
+  "latest_main_baseline": "1101d676428670e80525432977cea2ff3f49aab0",
+  "requested_baseline_is_ancestor": true,
+  "shared_runtime_baseline_delta": "",
+  "baseline_strategy": "No rebase or merge; section 7 delegates three-way landing to control tower.",
+  "runtime_changes": [
+    {
+      "path": "godot/scripts/tower_ascent/tower_rpg_dialogue_state.gd",
+      "sha256": "1c3d6048646c8abc7829d0021c595b351e1aceb48b00e690d1272f904d74701b"
+    },
+    {
+      "path": "godot/tests/npc_dialogue_scroll_chrome_v2_smoke.gd",
+      "sha256": "b3bf4942cd054e37beb888684226de542fab6d78df9dc04df636c3b8e302463a"
+    }
+  ],
+  "approved_art_and_import_sidecars_unchanged": true,
+  "renderer_and_catalog_unchanged": true,
+  "captures": [
+    {
+      "path": "sanjeok_monologue.png",
+      "source": "godot/.godot/codex_captures/tower_scripted_event/sanjeok_monologue.png",
+      "size": [
+        760,
+        750
+      ],
+      "sha256": "88919bbe184a114969a3e95ddb4d5dd8471599cb0d3261a33d18aceb49e962f3",
+      "captured_utc": "2026-09-14T00:38:54+00:00"
+    },
+    {
+      "path": "dialogue_revealed_static_hud_lod_2020x1246.png",
+      "source": "godot/.godot/codex_artifacts/feedback13_question_node/dialogue_revealed_static_hud_lod_2020x1246.png",
+      "size": [
+        2020,
+        1246
+      ],
+      "sha256": "acc06880d8ca94a1d40e29f30200bccc6198f4de815d21a138e1f0c63f4e4e65",
+      "captured_utc": "2026-09-14T00:40:24+00:00"
+    }
+  ],
+  "wide_geometry_source": "shared_layout_2020x1246.json is the same shared dialogue model in the new Sanjeok wide capture, not Taiji-specific metadata.",
+  "logs": [
+    {
+      "log": "capacity_green.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "All Godot smoke tests passed.",
+      "sha256": "21b40aaee389deec818301bb4b85f5987ffb4e2f0fe8f7acf44eb69ac25efbfb"
+    },
+    {
+      "log": "reverse_width.txt",
+      "wrapper_exit_observed": 1,
+      "terminal": "Smoke summary: PASS=0 FAIL=1 TOTAL=1",
+      "sha256": "260755bd84c0c23a8688af511f14b3abbf98e4d4c9478c970fdf6285603f686d"
+    },
+    {
+      "log": "required_smokes.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "Smoke summary: PASS=8 FAIL=0 TOTAL=8",
+      "sha256": "747a8842bf695bac28c30ca019ef127fa693e2cc63f132ee8fe35792b48e34ac"
+    },
+    {
+      "log": "warning.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "Godot warning scan passed with no GDScript warnings.",
+      "sha256": "efb28cc88deee058d178af4953c8fd039417faf6d6fe133c266a440e7cc2ddf4"
+    },
+    {
+      "log": "headless_load.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "Godot headless load check passed.",
+      "sha256": "085f50d5ab1f3f81c95b0876ce393c7f3952c78bc5c9ca9470fda6bc8a1ac776"
+    },
+    {
+      "log": "sanjeok_vulkan.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "Tower sanjeok Vulkan visual QA passed.",
+      "sha256": "69f6dcc4553980f3b216dcde3755a7fb6214176f83a824691b8ec433a1f272ff"
+    },
+    {
+      "log": "taiji_vulkan.txt",
+      "wrapper_exit_observed": 0,
+      "terminal": "NPC dialogue v2 Taiji Vulkan visual QA passed.",
+      "sha256": "f63ddefd79bd34488b703569a7596d8785665385ad9f3adc6fb247a821aa9d35"
+    }
+  ],
+  "pixel_input_reuse": [
+    {
+      "capture": "sanjeok_chrome_blank_760x750.png",
+      "fresh_sha256": "be622103d12028691f470a7e49f390b3d507b3169ef9113672c86971c6208a74",
+      "preserved_sha256": "be622103d12028691f470a7e49f390b3d507b3169ef9113672c86971c6208a74",
+      "identical_measured_region": "whole_image"
+    },
+    {
+      "capture": "sanjeok_chrome_blank_1440x900.png",
+      "fresh_sha256": "5a5dd35a533eb308f886587d157f8b58263875269dae4daee5f59dd4aba99688",
+      "preserved_sha256": "5a5dd35a533eb308f886587d157f8b58263875269dae4daee5f59dd4aba99688",
+      "identical_measured_region": "whole_image"
+    },
+    {
+      "capture": "sanjeok_chrome_blank_2020x1246.png",
+      "fresh_sha256": "2a2a5204fe3e57621d87ca61984b451e0d58f16ec494f105ee2deb2d0a50c3ab",
+      "preserved_sha256": "2a2a5204fe3e57621d87ca61984b451e0d58f16ec494f105ee2deb2d0a50c3ab",
+      "identical_measured_region": "whole_image"
+    },
+    {
+      "capture": "sanjeok_chrome_blank_2856x2151.png",
+      "fresh_sha256": "ce1ad7b9190fcfa9e5622e4b4cdd40fe8452effe31b6b3a4101b338e8a472d14",
+      "preserved_sha256": "ce1ad7b9190fcfa9e5622e4b4cdd40fe8452effe31b6b3a4101b338e8a472d14",
+      "identical_measured_region": "whole_image"
+    },
+    {
+      "capture": "sanjeok_revealed.png",
+      "fresh_sha256": "a843a86a5910eabf31d344f311d43215d381a4fa82cd5304b82abf99192fdf70",
+      "preserved_sha256": "102f48fa74a72433a7c98850e39ade8298edb67a79547d456940bfefa9b81d4d",
+      "identical_measured_region": [
+        666,
+        629,
+        708,
+        679
+      ]
+    },
+    {
+      "capture": "sanjeok_typing.png",
+      "fresh_sha256": "66270e8b2043e1d7ccf93278f1adede9531f3cce15ebfc1cc95ddbd46c52106a",
+      "preserved_sha256": "17ce262a18be89b59936c5232e2949548d7fc1594ae674941ef8d4f6d5361e23",
+      "identical_measured_region": [
+        666,
+        629,
+        708,
+        679
+      ]
+    }
+  ]
+}

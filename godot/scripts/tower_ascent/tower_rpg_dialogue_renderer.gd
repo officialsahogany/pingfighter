@@ -8,13 +8,13 @@ const HANJI_DEEP := Color("c7b98e")
 const AGED_GOLD := Color("b99348")
 const CINNABAR := Color("8e2f2a")
 
-const CHROME_ASSET_PANEL := "panel"
+const CHROME_PANEL_KEYS := ["panel_left", "panel_mid", "panel_right"]
+const CHROME_PANEL_RECT_KEYS := ["panel_left_rect", "panel_mid_rect", "panel_right_rect"]
 const CHROME_ASSET_NAMEPLATE := "nameplate"
 const CHROME_ASSET_ADVANCE_MARKER := "advance_marker"
 
-# The measured base-resolution inner window is about 20px high after the
-# 768x304 bitmap is mapped into its 224x58 chrome destination.
-const NAMEPLATE_REFERENCE_HEIGHT := 20.223684
+# C01 measured inner window after uniform 300/768 nameplate scaling.
+const NAMEPLATE_REFERENCE_HEIGHT := 22.265625
 const NAMEPLATE_HORIZONTAL_PADDING := 2.0
 const NAMEPLATE_VERTICAL_PADDING := 1.0
 const NAMEPLATE_BASE_FONT_SIZE := 22
@@ -150,15 +150,11 @@ static func draw(
 	receipt["bundle_ready"] = bitmap_bundle_ready
 	if bitmap_bundle_ready:
 		receipt["render_mode"] = "bitmap"
-		var dialogue_rect: Rect2 = model.get("dialogue_box_rect", Rect2())
-		if dialogue_rect.has_area():
-			canvas.draw_texture_rect(
-				bitmap_textures.get(CHROME_ASSET_PANEL, null) as Texture2D,
-				dialogue_rect,
-				false,
-				Color.WHITE
-			)
-			receipt["panel_bitmap_draw_count"] = 1
+		for index in range(3):
+			var panel_rect: Rect2 = model.get(CHROME_PANEL_RECT_KEYS[index], Rect2())
+			if panel_rect.has_area():
+				canvas.draw_texture_rect(bitmap_textures.get(CHROME_PANEL_KEYS[index], null) as Texture2D, panel_rect, false, Color.WHITE)
+				receipt["panel_bitmap_draw_count"] += 1
 		var live_nameplate_rect: Rect2 = model.get("nameplate_rect", Rect2())
 		var nameplate_chrome_rect: Rect2 = model.get(
 			"nameplate_chrome_rect",
@@ -210,7 +206,9 @@ static func is_chrome_bundle_ready(chrome_asset_bundle: Dictionary) -> bool:
 		return false
 	var textures := textures_value as Dictionary
 	return (
-		textures.get(CHROME_ASSET_PANEL, null) is Texture2D
+		textures.get("panel_left", null) is Texture2D
+		and textures.get("panel_mid", null) is Texture2D
+		and textures.get("panel_right", null) is Texture2D
 		and textures.get(CHROME_ASSET_NAMEPLATE, null) is Texture2D
 		and textures.get(CHROME_ASSET_ADVANCE_MARKER, null) is Texture2D
 	)
@@ -334,8 +332,7 @@ static func _draw_copy(
 		str(model.get("visible_text", "")),
 		body_rect,
 		maxi(14, int(round(21.0 * scale_value))),
-		body_text_color,
-		3
+		body_text_color
 	)
 	if draw_procedural_prompt and not bool(model.get("typing", false)):
 		canvas.draw_string(
@@ -354,45 +351,21 @@ static func _draw_wrapped_text(
 	text_value: String,
 	rect: Rect2,
 	font_size: int,
-	color: Color,
-	max_lines: int
+	color: Color
 ) -> void:
 	if text_value.is_empty() or not rect.has_area():
 		return
 	var font := ThemeDB.fallback_font
-	var lines: Array[String] = []
-	var current := ""
-	for word_value in text_value.split(" ", false):
-		var word := str(word_value)
-		var candidate := word if current.is_empty() else "%s %s" % [current, word]
-		if (
-			not current.is_empty()
-			and font.get_string_size(
-				candidate,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1.0,
-				font_size
-			).x > rect.size.x
-		):
-			lines.append(current)
-			current = word
-		else:
-			current = candidate
-	if not current.is_empty():
-		lines.append(current)
-	if lines.size() > max_lines:
-		lines.resize(max_lines)
-	var line_height := float(font_size) * 1.35
-	for line_index in range(lines.size()):
-		canvas.draw_string(
-			font,
-			Vector2(
-				rect.position.x,
-				rect.position.y + float(font_size) + float(line_index) * line_height
-			),
-			lines[line_index],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			rect.size.x,
-			font_size,
-			color
-		)
+	# Use the measured height, not v1's fixed three-line truncation. Engine
+	# wrapping also handles Korean boundaries without per-draw word/line arrays.
+	var max_lines := maxi(1, int(floor(rect.size.y / font.get_height(font_size))))
+	canvas.draw_multiline_string(
+		font,
+		rect.position + Vector2(0.0, font.get_ascent(font_size)),
+		text_value,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		rect.size.x,
+		font_size,
+		max_lines,
+		color
+	)

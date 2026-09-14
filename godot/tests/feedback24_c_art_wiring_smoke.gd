@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Art := preload("res://scripts/tower_ascent/tower_sanjeok_portrait_art.gd")
+const ScriptedArt := preload("res://scripts/tower_ascent/tower_scripted_portrait_art_catalog.gd")
 const Catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd")
 const Background := preload("res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd")
 const Icons := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
@@ -57,11 +58,16 @@ func _run() -> void:
 	var renderer := Renderer.new(false)
 	renderer.set("_boot_asset_step", 10)
 	var calls := 0
-	while not renderer.prewarm_boot_assets_step():
+	# Current baseline adds five monkey poses and a later settlement phase.
+	# This seal owns the portrait boot phase only; do not drain unrelated jobs.
+	var portrait_budget := Art.POSE_PATHS.size() + ScriptedArt.MONKEY_POSE_PATHS.size()
+	while int(renderer.get("_boot_asset_step")) == 10:
+		renderer.prewarm_boot_assets_step()
 		calls += 1
-		_expect(calls < 4, "bounded production prewarm phase")
-		if calls >= 4:
+		_expect(calls <= portrait_budget, "bounded production portrait prewarm phase")
+		if calls > portrait_budget:
 			break
+	_expect(int(renderer.get("_boot_asset_step")) == 11, "portrait phase must advance to settlement")
 	var warmed: Object = renderer.get("_sanjeok_portrait_art")
 	_expect(warmed.get_cached_texture("sanjeok", "sleeve_raised") != null, "production boot owns all portraits")
 	var background := Background.new()

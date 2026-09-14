@@ -19,29 +19,30 @@ const TowerRpgDialogueState := preload(
 const VIEW_SIZE := Vector2i(760, 750)
 const REMOVED_BUNDLE_ENV := "FEEDBACK16_U1_REMOVED_BUNDLE"
 const ASSET_CONTRACTS := {
-	"panel": {
-		"path": (
-			"res://assets/ui/npc_dialogue_chrome/"
-			+ "npc_dialogue_panel_imagegen_v1.png"
-		),
-		"size": Vector2i(1796, 548),
-		"sha256": "7ECC5ACAD7234BB3823E1432285C2C2C7AD8254FFBA3579B67713D1794EE53FE",
+	"panel_left": {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_left_imagegen_v2.png",
+		"size": Vector2i(812, 635),
+		"sha256": "429C74B3CE867F96939FF1A5C4A9E052E5D448B05A78B0271AB5FC2EF55B1E55",
+	},
+	"panel_mid": {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_mid_imagegen_v2.png",
+		"size": Vector2i(364, 635),
+		"sha256": "59EE712DA089D146B5127A873A268973C8004D7D1EDDD3C83E8B00899444AA44",
+	},
+	"panel_right": {
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_right_imagegen_v2.png",
+		"size": Vector2i(840, 635),
+		"sha256": "5CDD338B9BE1FABC441321E89F7DD1280069587B1CBE5C03F690D46623860E58",
 	},
 	"nameplate": {
-		"path": (
-			"res://assets/ui/npc_dialogue_chrome/"
-			+ "npc_dialogue_nameplate_imagegen_v1.png"
-		),
-		"size": Vector2i(768, 304),
-		"sha256": "006465CB2643D3B57ED1C650829B6E566BE796BB792EAA2FF715BBC66337962D",
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_nameplate_imagegen_v2.png",
+		"size": Vector2i(768, 131),
+		"sha256": "78BF83A1548D784D3F70C1BD09FE835E9749910B17DCA8CCBA35209967400227",
 	},
 	"advance_marker": {
-		"path": (
-			"res://assets/ui/npc_dialogue_chrome/"
-			+ "npc_dialogue_advance_marker_imagegen_v1.png"
-		),
+		"path": "res://assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_marker_imagegen_v2.png",
 		"size": Vector2i(256, 256),
-		"sha256": "B6FF0A23F7059E1E61791558271CF33E5D0E1B169F15500CF5660C5D0E64D7CE",
+		"sha256": "2CFD152E52A8CEFDBA9BF41BC37747E742525846C10A45AC99AE410EF0DC8A52",
 	},
 }
 
@@ -73,12 +74,9 @@ class SyntheticAssetBackend:
 		return texture
 
 	func _size_for_path(path: String) -> Vector2i:
-		if path.contains("panel"):
-			return Vector2i(1796, 548)
-		if path.contains("nameplate"):
-			return Vector2i(768, 304)
-		if path.contains("advance_marker"):
-			return Vector2i(256, 256)
+		for contract: Dictionary in ASSET_CONTRACTS.values():
+			if path == str(contract.path):
+				return contract.size
 		return Vector2i.ZERO
 
 
@@ -342,7 +340,7 @@ func _run() -> void:
 	if _failures.is_empty():
 		print(
 			"feedback16_u1_npc_dialogue_chrome_seal: "
-			+ "assets=3 vram=3 catalog_cold_loads=3 catalog_cache_hits=1 "
+			+ "assets=5 vram=5 catalog_cold_loads=5 catalog_cache_hits=1 "
 			+ "direct_bitmap_branches=4 fallback=all_or_nothing flow_callsites=2"
 		)
 		print("feedback16_u1_npc_dialogue_chrome_smoke: ok")
@@ -476,10 +474,12 @@ func _verify_catalog_cache(catalog: Object) -> Dictionary:
 	var keys: PackedStringArray = catalog.get_asset_keys()
 	_expect(
 		keys.size() == ASSET_CONTRACTS.size()
-		and keys.has("panel")
+		and keys.has("panel_left")
+		and keys.has("panel_mid")
+		and keys.has("panel_right")
 		and keys.has("nameplate")
 		and keys.has("advance_marker"),
-		"dialogue chrome catalog must declare exactly the three approved asset keys"
+		"dialogue chrome catalog must declare exactly the five approved asset keys"
 	)
 	for asset_key_value in ASSET_CONTRACTS.keys():
 		var asset_key := str(asset_key_value)
@@ -498,11 +498,11 @@ func _verify_catalog_cache(catalog: Object) -> Dictionary:
 		bool(cold.get("ready", false))
 		and not bool(cold.get("fallback_to_procedural", true))
 		and not bool(cold.get("cache_hit", true))
-		and int(cold.get("entry_count", 0)) == 3
-		and int(cold.get("expected_count", 0)) == 3
-		and int(cold_debug.get("resource_probe_count", 0)) == 3
-		and int(cold_debug.get("resource_load_count", 0)) == 3,
-		"catalog cold prewarm must resolve all three production imports exactly once"
+		and int(cold.get("entry_count", 0)) == 5
+		and int(cold.get("expected_count", 0)) == 5
+		and int(cold_debug.get("resource_probe_count", 0)) == 5
+		and int(cold_debug.get("resource_load_count", 0)) == 5,
+		"catalog cold prewarm must resolve all five production imports exactly once"
 	)
 	var resolutions_value: Variant = cold.get("resolutions", {})
 	var resolutions: Dictionary = (
@@ -536,8 +536,8 @@ func _verify_catalog_cache(catalog: Object) -> Dictionary:
 		and bool(cached.get("cache_hit", false))
 		and int(cached.get("cold_prewarm_usec", -1)) == 0
 		and int(cached_debug.get("cache_hit_count", 0)) == 1
-		and int(cached_debug.get("resource_probe_count", 0)) == 3
-		and int(cached_debug.get("resource_load_count", 0)) == 3,
+		and int(cached_debug.get("resource_probe_count", 0)) == 5
+		and int(cached_debug.get("resource_load_count", 0)) == 5,
 		"catalog second prewarm must be a zero-load bundle cache hit"
 	)
 	return cold
@@ -574,7 +574,7 @@ func _expect_bitmap_receipt(
 	_expect(
 		str(receipt.get("render_mode", "")) == "bitmap"
 		and bool(receipt.get("bundle_ready", false))
-		and int(receipt.get("panel_bitmap_draw_count", 0)) == 1
+		and int(receipt.get("panel_bitmap_draw_count", 0)) == 3
 		and int(receipt.get("nameplate_bitmap_draw_count", 0)) == expected_nameplate_count
 		and int(receipt.get("advance_marker_bitmap_draw_count", 0)) == expected_marker_count
 		and int(receipt.get("procedural_chrome_draw_count", 0)) == 0
@@ -610,12 +610,12 @@ func _verify_missing_nameplate_all_or_nothing(
 	_expect(
 		not bool(incomplete_bundle.get("ready", true))
 		and bool(incomplete_bundle.get("fallback_to_procedural", false))
-		and int(incomplete_bundle.get("entry_count", 0)) == 3
-		and int(debug.get("resource_probe_count", 0)) == 3
-		and int(debug.get("resource_load_count", 0)) == 2
+		and int(incomplete_bundle.get("entry_count", 0)) == 5
+		and int(debug.get("resource_probe_count", 0)) == 5
+		and int(debug.get("resource_load_count", 0)) == 4
 		and not bool(nameplate_resolution.get("ready", true))
 		and str(nameplate_resolution.get("reason", "")) == "missing_imported_asset",
-		"one missing nameplate must invalidate the complete three-texture bundle"
+		"one missing nameplate must invalidate the complete five-texture bundle"
 	)
 	var fallback_receipt: Dictionary = await _draw_direct(
 		viewport,
@@ -635,8 +635,8 @@ func _verify_missing_nameplate_all_or_nothing(
 	)
 	var debug_after_draw: Dictionary = catalog.get_debug_state()
 	_expect(
-		int(debug_after_draw.get("resource_probe_count", 0)) == 3
-		and int(debug_after_draw.get("resource_load_count", 0)) == 2,
+		int(debug_after_draw.get("resource_probe_count", 0)) == 5
+		and int(debug_after_draw.get("resource_load_count", 0)) == 4,
 		"renderer fallback must never perform a late resource probe or load"
 	)
 

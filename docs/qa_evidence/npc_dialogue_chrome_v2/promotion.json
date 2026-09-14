@@ -1,0 +1,32 @@
+[
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_left_imagegen_v2.png",
+    "sha256": "429c74b3ce867f96939ff1a5c4a9e052e5d448b05a78b0271ab5fc2ef55b1e55",
+    "approved_sha256": "429c74b3ce867f96939ff1a5c4a9e052e5d448b05a78b0271ab5fc2ef55b1e55",
+    "byte_identical": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_mid_imagegen_v2.png",
+    "sha256": "59ee712da089d146b5127a873a268973c8004d7d1eddd3c83e8b00899444aa44",
+    "approved_sha256": "59ee712da089d146b5127a873a268973c8004d7d1eddd3c83e8b00899444aa44",
+    "byte_identical": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_right_imagegen_v2.png",
+    "sha256": "5cdd338b9be1fabc441321e89f7dd1280069587b1cbe5c03f690d46623860e58",
+    "approved_sha256": "5cdd338b9be1fabc441321e89f7dd1280069587b1cbe5c03f690d46623860e58",
+    "byte_identical": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_nameplate_imagegen_v2.png",
+    "sha256": "78bf83a1548d784d3f70c1bd09fe835e9749910b17dca8ccba35209967400227",
+    "approved_sha256": "78bf83a1548d784d3f70c1bd09fe835e9749910b17dca8ccba35209967400227",
+    "byte_identical": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_marker_imagegen_v2.png",
+    "sha256": "2cfd152e52a8cefdba9bf41bc37747e742525846c10a45ac99ae410ef0dc8a52",
+    "approved_sha256": "2cfd152e52a8cefdba9bf41bc37747e742525846c10a45ac99ae410ef0dc8a52",
+    "byte_identical": true
+  }
+]

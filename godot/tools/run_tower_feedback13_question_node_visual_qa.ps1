@@ -1,5 +1,6 @@
 param(
     [string]$GodotExe = "",
+    [switch]$DialogueOnly,
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
@@ -24,13 +25,15 @@ try {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
+        $focusedArguments = @()
+        if ($DialogueOnly) { $focusedArguments = @('--', '--dialogue-only') }
         $output = & $godot `
             --path $ProjectPath `
             --windowed `
             --rendering-method mobile `
             --rendering-driver vulkan `
             --log-file $logPath `
-            -s $qaPath 2>&1
+            -s $qaPath @focusedArguments 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -48,6 +51,10 @@ try {
         $outputText,
         "(?m)^tower_feedback13_question_node_visual_qa: states=6 static_hud_lod=6 high_refresh_lod=4 production_controller_calls=([1-9][0-9]*) production_drawer=10 question_bitmap_captures=2 taiji_bitmap_scene_captures=6 fallback_captures=2\r?$"
     )
+    if ($DialogueOnly) {
+        $captureMarker = 'npc_dialogue_v2_taiji_visual: captures=5 production_drawer=5 typing=2 revealed=2 fallback=1'
+        $routeMarker = [regex]::Match($outputText, [regex]::Escape($captureMarker))
+    }
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
@@ -68,7 +75,8 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Feedback13 question-node Vulkan visual QA passed."
+    if ($DialogueOnly) { Write-Host 'NPC dialogue v2 Taiji Vulkan visual QA passed.' }
+    else { Write-Host "Feedback13 question-node Vulkan visual QA passed." }
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

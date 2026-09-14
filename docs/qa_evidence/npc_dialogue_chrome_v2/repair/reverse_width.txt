@@ -1,0 +1,32 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+npc_dialogue_v2_capacity: chars=49 width=220.5496 font=21 line_height=30.0000 lines=5 max_lines=3 measured=(220.0, 149.
+0)
+npc_dialogue_v2_capacity: chars=120 width=220.5496 font=21 line_height=30.0000 lines=7 max_lines=3 measured=(218.0, 210
+.0)
+ERROR: V2_COPY_WIDTH: base body must retain at least 480 pixels after socket cap
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:65)
+ERROR: V2_CAPACITY: all 49 characters must fit at 21px without max_lines truncation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:65)
+ERROR: V2_CAPACITY: all 120 characters must fit at 21px without max_lines truncation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd:65)
+
+FAILED: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+  res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd: res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd failed with
+exit code 1

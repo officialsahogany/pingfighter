@@ -1,0 +1,18 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_npc_dialogue_v2_art_20260914\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/npc_dialogue_scroll_chrome_v2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+npc_dialogue_v2_capacity: chars=49 width=486.1476 font=21 line_height=30.0000 lines=2 max_lines=3 measured=(471.0, 60.0
+)
+npc_dialogue_v2_capacity: chars=120 width=486.1476 font=21 line_height=30.0000 lines=3 max_lines=3 measured=(456.0, 90.
+0)
+npc_dialogue_scroll_chrome_v2_seal: imported=5 views=5 intermediate_extension=120 cap=200 panels=3 missing_layers=5 nam
+e14=fit typing_marker=0 revealed_marker=1
+npc_dialogue_scroll_chrome_v2_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.
