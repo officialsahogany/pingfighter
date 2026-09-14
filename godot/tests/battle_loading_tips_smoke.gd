@@ -13,6 +13,7 @@ extends SceneTree
 #   - slot_for_elapsed rotates and wraps correctly (incl. negative-safe)
 
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const BattleLoadingRuleModeResolver := preload("res://scripts/core/battle_loading_rule_mode_resolver.gd")
 const EmberLocalization := preload("res://scripts/tower_ascent/ember_localization.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
@@ -32,6 +33,7 @@ func _init() -> void:
 	_verify_tier_league_mapping()
 	_verify_guardian_tip_semantics()
 	_verify_current_rule_copy()
+	_verify_rule_mode_resolver()
 	_verify_grip_specific_controls()
 	_verify_character_tips()
 	_verify_character_rotation()
@@ -219,12 +221,19 @@ func _verify_current_rule_copy() -> void:
 		var locale := str(language)
 		var ember_word: String = EmberLocalization.text(0, locale).to_lower()
 		_expect(ember_word != "", "language '%s' should have an ember term" % locale)
-		for index_value in [13, 17]:
+		var chance_gem_marker := str((legacy_score_markers.get(language, ["", ""]) as Array)[1])
+		for index_value in BattleLoadingTips.CLASSIC_RULE_TIP_INDICES:
 			var index := int(index_value)
 			var plain := BattleLoadingTips.tip_text_for_language(index, locale)
-			var flagged := BattleLoadingTips.tip_text_for_language(index, locale, {}, "", {"ember_mode": true})
-			_expect(plain.to_lower().contains(ember_word), "language '%s' tip #%d should describe the ember rule" % [locale, index])
-			_expect(plain == flagged, "language '%s' tip #%d must not depend on the ember_mode flag" % [locale, index])
+			var ember := BattleLoadingTips.tip_text_for_language(index, locale, {}, "", {"ember_mode": true})
+			var classic := BattleLoadingTips.tip_text_for_language(index, locale, {}, "", {"ember_mode": false})
+			_expect(plain.to_lower().contains(ember_word), "language '%s' tip #%d should describe the ember rule by default (tower route)" % [locale, index])
+			_expect(plain == ember, "language '%s' tip #%d with ember_mode=true should be the default tower copy" % [locale, index])
+			_expect(classic != "" and classic != plain, "language '%s' tip #%d with ember_mode=false should swap to the classic copy (online route)" % [locale, index])
+			_expect(not classic.to_lower().contains(ember_word), "language '%s' classic tip #%d must not mention embers" % [locale, index])
+			_expect(not classic.contains(chance_gem_marker), "language '%s' classic tip #%d must not revive the chance-gem continue" % [locale, index])
+		_expect(BattleLoadingTips.tip_text_for_language(13, locale, {}, "", {"ember_mode": false}).contains("7"), "language '%s' classic win tip should name the 7-point goal" % locale)
+		_expect(BattleLoadingTips.tip_text_for_language(17, locale, {}, "", {"ember_mode": false}).contains("9"), "language '%s' classic deuce tip should name the 9:9 sudden-death tie" % locale)
 		var hatch := BattleLoadingTips.tip_text_for_language(11, locale)
 		_expect(hatch.contains("2") and hatch.contains("4"), "language '%s' egg tip should name the 2-4 hatch-hit range" % locale)
 		_expect(
@@ -249,6 +258,68 @@ func _verify_current_rule_copy() -> void:
 	_expect(str(ko[17]).contains("실점") and str(ko[17]).contains("등정"), "Korean tip #17 should explain conceding and the run-ending ember rule")
 	_expect(str(ko[20]).contains("3칸") and str(ko[20]).contains("가방확장") and not str(ko[20]).contains("장착 아이템"), "Korean tip #20 should name the current slot growth sources")
 	_expect(str(ko[21]).contains("보상판") and str(ko[21]).contains("무혼") and not str(ko[21]).contains("다시 고르면"), "Korean tip #21 should describe reward-board upgrades, not re-picking")
+	_expect(BattleLoadingTips.tip_text_for_language(8, "en").contains("Peerless Martial Art"), "English tip #8 should use the canonical Peerless Martial Art name from the reward UI")
+	_expect(BattleLoadingTips.tip_text_for_language(8, "ru").contains("Непревзойдённые"), "Russian tip #8 should use the canonical Непревзойдённое name from the reward UI")
+	# The rotation surface must carry the classic swap too: the online loading
+	# renders through format_rotation_tip with the resolved options.
+	var classic_slot := BattleLoadingTips.get_tier_slot_for_tip_index(BattleLoadingTips.TIER_ADVANCED, 13)
+	var current_language: String = LanguageSettings.get_language()
+	var classic_rotation := BattleLoadingTips.format_rotation_tip(BattleLoadingTips.TIER_ADVANCED, "smasher", classic_slot, "", {"ember_mode": false})
+	_expect(classic_rotation.ends_with(BattleLoadingTips.tip_text_for_language(13, current_language, {}, "", {"ember_mode": false})), "rotation slot for tip #13 should render the classic copy when ember_mode is false")
+	_expect(
+		BattleLoadingTips.format_rotation_tip(BattleLoadingTips.TIER_ADVANCED, "smasher", classic_slot, "", {"ember_mode": true})
+			== BattleLoadingTips.format_tier_tip(BattleLoadingTips.TIER_ADVANCED, classic_slot),
+		"rotation slot for tip #13 should keep the tower copy when ember_mode is true"
+	)
+
+
+# Loading-owner rule-mode resolution (battle_loading_rule_mode_resolver.gd):
+# online routes are classic 7-point play even though the tower flags are on;
+# a tower battle is ember from the first loading frame, before the score
+# state has been configured (no score flag yet) — that early window used to
+# leak the classic copy.
+func _verify_rule_mode_resolver() -> void:
+	_expect(not BattleLoadingRuleModeResolver.resolve_ember_mode(false, true, true), "online route must resolve to classic copy even when tower rules are expected")
+	_expect(not BattleLoadingRuleModeResolver.resolve_ember_mode(true, true, true), "online route must resolve to classic copy even if a score flag were set")
+	_expect(BattleLoadingRuleModeResolver.resolve_ember_mode(false, false, true), "tower route must resolve to ember before the score state is configured")
+	_expect(BattleLoadingRuleModeResolver.resolve_ember_mode(true, false, false), "a configured ember score must resolve to ember")
+	_expect(not BattleLoadingRuleModeResolver.resolve_ember_mode(false, false, false), "legacy offline battle without tower rules resolves to classic copy")
+	_expect(BattleLoadingRuleModeResolver.is_tower_rules_expected(), "production default (vertical slice + ember rules) expects ember battles")
+	var online_owner := FakeRuleModeOwner.new()
+	online_owner.gameplay_modules = FakeRuleModeRegistry.new()
+	online_owner.gameplay_modules.online_runtime = FakeOnlineRuntime.new()
+	_expect(not BattleLoadingRuleModeResolver.resolve_from_owner(online_owner, null), "an active online runtime (cached peek) must resolve to classic copy")
+	online_owner.gameplay_modules.online_runtime.active = false
+	_expect(BattleLoadingRuleModeResolver.resolve_from_owner(online_owner, null), "an inactive online runtime falls through to the tower default")
+	var offline_owner := FakeRuleModeOwner.new()
+	offline_owner.gameplay_modules = FakeRuleModeRegistry.new()
+	_expect(BattleLoadingRuleModeResolver.resolve_from_owner(offline_owner, null), "no online module cached -> tower default (ember) without instantiating anything")
+	_expect(offline_owner.gameplay_modules.peek_count == 1 and offline_owner.gameplay_modules.instantiate_count == 0, "the resolver must only peek the cached registry, never instantiate the online runtime")
+
+
+class FakeOnlineRuntime extends RefCounted:
+	var active := true
+
+	func is_active() -> bool:
+		return active
+
+
+class FakeRuleModeRegistry extends RefCounted:
+	var online_runtime: Object = null
+	var peek_count := 0
+	var instantiate_count := 0
+
+	func get_cached_instance(key: String) -> Object:
+		peek_count += 1
+		return online_runtime if key == "online_match_runtime" else null
+
+	func get_instance(_key: String) -> Object:
+		instantiate_count += 1
+		return null
+
+
+class FakeRuleModeOwner extends RefCounted:
+	var gameplay_modules: Object = null
 
 
 func _verify_grip_specific_controls() -> void:

@@ -15,20 +15,24 @@ extends RefCounted
 #   - rally acceleration + rally gold: rally speed-cap progression,
 #     runtime_perk_gold_awards.gd (rally speed bonus, ENRAGED_BOSS_MULTIPLIER);
 #     the tower spends gold ("금화") at the shop and the Guardian Spring
-#   - win / loss: every production battle is a Tower Ascent ember battle
+#   - win / loss: every Tower Ascent battle is an ember battle
 #     (match_score_state.gd configure_ember_goal via
 #     tower_ascent_flow_economy_progress.gd). Scoring puts out one boss ember,
 #     conceding puts out one run ember (tower_ascent_tuning.gd
-#     ember_range_for_node / floor_ember_amount). The classic WIN_GOAL 7 /
-#     deuce / chance-gem continue rules are legacy and never reached, so no
-#     tip describes them.
+#     ember_range_for_node / floor_ember_amount). Tips 13 / 17 carry that
+#     copy by default. The online route (main menu → online lobby) still plays
+#     classic WIN_GOAL 7 / deuce (online_match_simulation.gd syncs
+#     deuce_goal / win_goal), so CLASSIC_RULE_TIPS swaps those two slots when
+#     the loading owner resolves `ember_mode` false
+#     (battle_loading_rule_mode_resolver.gd). The chance-gem continue is
+#     legacy-only (no ember, no online) and is not described anywhere.
 #   - starpoint -> tower Muhon currency (runtime_perk_starpoint_collection_flow.gd
 #     _collect_tower_muhon), spent on the post-battle reward board
 #     (pick / upgrade Mugong) and at the Training Hall (physique_training_catalog.gd)
 #   - weather (advanced tier only — junior league gets no weather):
 #     stages/common/weather_event_state.gd
 #   - items: passive / mythic item drops are off under PerkConversionFlags
-#     (enabled at boot); mythic rewards are Supreme Mugong ("절세무공",
+#     (enabled at boot); mythic rewards are Peerless Martial Arts ("절세무공",
 #     stage_clear_reward_resolver.gd + tower_ascent_chest_contract.gd). Active
 #     slots grow through bag expansion / storage training / fusion byproduct
 #     (runtime_perk_effective_stat_query_surface.gd get_active_item_slot_capacity)
@@ -145,7 +149,7 @@ const TIPS_EN: Array[String] = [
 	"Skills go on cooldown after use. When the orb's gauge fills up, it's ready again.",
 	"Use active items you've picked up by pressing the number keys.",
 	"At the Training Hall, spend Martial Souls to train your body. It raises stats such as glide, vigor, and skill cooldowns without using a Mugong slot.",
-	"Supreme Mugong are the top-tier martial arts. Higher floors and riskier foes, such as gatekeepers, raise the odds of one appearing as a victory reward.",
+	"Peerless Martial Arts are the top-tier Mugong. Higher floors and riskier foes, such as gatekeepers, raise the odds of one appearing as a victory reward.",
 	"Press TAB to view your character's skills, perks, and equipped items in detail.",
 	"The longer a rally lasts, the faster the ball gets. Position yourself early in long exchanges.",
 	"Hit a guardian spirit egg with the ball to hatch it. Each egg needs a different number of hits (2-4).",
@@ -290,7 +294,7 @@ const TIPS_RU: Array[String] = [
 	"После использования навык уходит на перезарядку. Когда шкала сферы заполнится, он снова готов.",
 	"Активные предметы, которые вы подобрали, используются цифровыми клавишами.",
 	"В тренировочном зале боевые души тратятся на закалку тела. Рывок, энергия или перезарядка навыков растут, не занимая ячейку боевого искусства.",
-	"Высшие боевые искусства — самые сильные. Чем выше этаж и опаснее противник, например страж этажа, тем выше шанс получить одно из них в награду за победу.",
+	"Непревзойдённые боевые искусства — самые сильные. Чем выше этаж и опаснее противник, например страж этажа, тем выше шанс получить одно из них в награду за победу.",
 	"Нажмите TAB, чтобы подробно просмотреть навыки, перки и экипировку вашего персонажа.",
 	"Чем дольше длится розыгрыш, тем быстрее мяч. В долгих обменах занимайте позицию заранее.",
 	"Попадите мячом по яйцу духа-хранителя, чтобы оно вылупилось. Каждому яйцу нужно своё число попаданий (2–4).",
@@ -364,6 +368,44 @@ const CHARACTER_TIPS_RU := {
 	"commando": "Хоран стреляет из короткой пищали командой атаки и меняет оружие командой смены огнестрела.",
 	"optimus": "Энергия Ио постоянно тает, и тело уменьшается. Удерживайте направление вниз для подзарядки.",
 	"blacksmith": "Бёри раскрывает Thor Shield направлением вверх и, держа щит, машет им направлением плюс атакой для контратаки.",
+}
+
+# Classic 7-point / deuce rule copy for the two score-rule slots. The arrays
+# above carry the Tower Ascent ember copy (production default); this table is
+# swapped in when the loading owner resolves `ember_mode` false (online route,
+# or a legacy non-tower battle). 13 = win rule, 17 = deuce ladder / sudden
+# death (match_score_state.gd resolve_deuce_goal: 6:6 -> 8, 7:7 -> 9,
+# 8:8 -> 10, 9:9 -> next point wins).
+const CLASSIC_RULE_TIP_INDICES: Array[int] = [13, 17]
+const CLASSIC_RULE_TIPS := {
+	"ko": {
+		13: "경기는 7점을 먼저 내면 승리합니다. 6:6이 되면 듀스가 발동해 동점마다 목표 점수가 올라가고, 최대 10점에서 멈춥니다.",
+		17: "듀스에서는 동점이 될 때마다 목표 점수가 2점 앞으로 밀립니다. 9:9가 되면 다음 한 점을 따는 쪽이 이깁니다.",
+	},
+	"en": {
+		13: "First to 7 points wins the match. At 6:6 it's deuce: every tie raises the goal score, up to a cap of 10.",
+		17: "In deuce, every tie pushes the goal two points ahead. At 9:9 the next point wins the match.",
+	},
+	"zh": {
+		13: "先得 7 分者获胜。打成 6:6 时进入平分，每次战平目标分数都会提高，最高到 10 分。",
+		17: "平分时，每次战平都会把目标分数推高 2 分。打成 9:9 后，下一分决定胜负。",
+	},
+	"ja": {
+		13: "先に7点取った方が勝ち。6対6になるとデュースが発動し、同点になるたび目標点が上がって最大10点で止まる。",
+		17: "デュース中は同点になるたびに目標点が2点先へ動く。9対9になれば次の1点で決着する。",
+	},
+	"es": {
+		13: "Gana quien llegue primero a 7 puntos. Con 6:6 se activa el deuce: cada empate sube la puntuación objetivo hasta un máximo de 10.",
+		17: "En el deuce, cada empate adelanta la puntuación objetivo dos puntos. Con 9:9, el siguiente punto decide el partido.",
+	},
+	"pt-BR": {
+		13: "Vence quem fizer 7 pontos primeiro. Em 6:6 rola o deuce: cada empate sobe a pontuação-alvo, até o limite de 10.",
+		17: "No deuce, cada empate empurra a pontuação-alvo dois pontos à frente. Em 9:9, o próximo ponto decide a partida.",
+	},
+	"ru": {
+		13: "Побеждает тот, кто первым наберёт 7 очков. При счёте 6:6 наступает деюс: каждая ничья поднимает целевой счёт, максимум до 10.",
+		17: "В деюсе каждая ничья сдвигает целевой счёт на два очка вперёд. При 9:9 следующее очко решает матч.",
+	},
 }
 
 # Localized "TIP" tag prefixed to the tip text on screen.
@@ -481,16 +523,20 @@ static func tip_text_for_language(
 	language: String,
 	catalog_data_override: Dictionary = {},
 	grip_style: String = "",
-	_tip_options: Dictionary = {}
+	tip_options: Dictionary = {}
 ) -> String:
-	# tip_options is kept for caller compatibility only. Tips 13 / 17 now carry
-	# the ember rule copy themselves, so no runtime flag rewrites them; the
-	# loading owner (loading_cameo_catalog.gd) still uses the ember_intro
-	# option for the static first-battle line.
+	# Slots 13 / 17 default to the ember rule copy in the arrays; an explicit
+	# `ember_mode: false` (online route / legacy battle) swaps in the classic
+	# 7-point copy. The loading owner resolves that flag up front
+	# (battle_loading_rule_mode_resolver.gd); `ember_intro` is consumed by
+	# loading_cameo_catalog.gd for the static first-battle line.
 	var count := TIPS_KO.size()
 	if count <= 0:
 		return ""
 	var wrapped := ((index % count) + count) % count
+	var classic_override := classic_rule_tip_text_for_language(wrapped, language, tip_options)
+	if classic_override != "":
+		return classic_override
 	var control_override := _control_tip_text_for_language(wrapped, language, grip_style)
 	if control_override != "":
 		return control_override
@@ -501,6 +547,22 @@ static func tip_text_for_language(
 			return _format_catalog_mugong_max_level(str(localized[wrapped]), catalog_data_override)
 	# Fall back to Korean if a language entry is missing / blank.
 	return _format_catalog_mugong_max_level(str(TIPS_KO[wrapped]), catalog_data_override)
+
+
+static func uses_classic_rule_copy(tip_options: Dictionary) -> bool:
+	return tip_options.has("ember_mode") and not bool(tip_options.get("ember_mode", true))
+
+
+static func classic_rule_tip_text_for_language(index: int, language: String, tip_options: Dictionary) -> String:
+	if not uses_classic_rule_copy(tip_options) or not CLASSIC_RULE_TIP_INDICES.has(index):
+		return ""
+	var localized_value: Variant = CLASSIC_RULE_TIPS.get(language, {})
+	if localized_value is Dictionary:
+		var candidate := str((localized_value as Dictionary).get(index, "")).strip_edges()
+		if candidate != "":
+			return candidate
+	# Fall back to Korean if a language entry is missing / blank.
+	return str((CLASSIC_RULE_TIPS["ko"] as Dictionary).get(index, ""))
 
 
 static func get_catalog_mugong_max_level(catalog_data_override: Dictionary = {}) -> int:
@@ -596,15 +658,19 @@ static func get_rotation_tip_count(tier: String, character_type: String = "") ->
 	return get_tier_tip_count(tier) + (1 if has_character_tip(character_type) else 0)
 
 
-static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "", _tip_options: Dictionary = {}) -> String:
+static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "", tip_options: Dictionary = {}) -> String:
 	var tier_count := get_tier_tip_count(tier)
 	var total := get_rotation_tip_count(tier, character_type)
 	if total <= 0:
 		return ""
 	var wrapped := ((slot % total) + total) % total
+	var language := LanguageSettings.get_language()
 	if wrapped >= tier_count:
-		var language := LanguageSettings.get_language()
 		return "%s: %s" % [label_for_language(language), character_tip_text_for_language(character_type, language)]
+	if uses_classic_rule_copy(tip_options):
+		return "%s: %s" % [label_for_language(language), tip_text_for_language(
+			int(indices_for_tier(tier)[wrapped]), language, {}, grip_style, tip_options
+		)]
 	return format_tier_tip(tier, wrapped, grip_style)
 
 

@@ -307,6 +307,10 @@ static func _get_tip_body_texts(language: String) -> Array[String]:
 			unique[BattleLoadingTips.tip_text_for_language(index, language, {}, grip)] = true
 	for character in BattleLoadingTips.CHARACTER_TIPS_KO:
 		unique[BattleLoadingTips.character_tip_text_for_language(str(character), language)] = true
+	# The classic 7-point copy (online route) shares the uniform size, so it
+	# must take part in the shrink-to-fit pass as well.
+	for classic_index in BattleLoadingTips.CLASSIC_RULE_TIP_INDICES:
+		unique[BattleLoadingTips.tip_text_for_language(int(classic_index), language, {}, "", {"ember_mode": false})] = true
 	unique[preload("res://scripts/tower_ascent/ember_localization.gd").text(4, language)] = true
 	_tip_body_texts.assign(unique.keys())
 	_tip_copy_language = language

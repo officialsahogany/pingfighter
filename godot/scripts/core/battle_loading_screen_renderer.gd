@@ -9,6 +9,7 @@ const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd
 const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const BattleLoadingRuleModeResolver := preload("res://scripts/core/battle_loading_rule_mode_resolver.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 
 const LEGACY_STAINED_GLASS_HOST_NODE_NAME := "BattleLoadingStainedGlassHost"
@@ -47,7 +48,9 @@ func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary 
 	if context.has("loading_progress"):
 		progress = clampf(float(context.get("loading_progress", progress)), 0.0, 1.0)
 	var score: Object = _get_module(module_getter, "match_score_state")
-	var ember_mode := score != null and score.has_method("is_ember_mode") and bool(score.is_ember_mode())
+	# Resolve the rule copy up front: the score state only learns its ember goal
+	# at transition step 2, and the online route never configures one.
+	var ember_mode := BattleLoadingRuleModeResolver.resolve_from_owner(owner, score)
 	var ember: Object = _get_module(module_getter, "ember_run_life_state") if ember_mode else null
 	return {
 		"title": LanguageSettings.translate_text(str(context.get("loading_title", "스테이지 진입 준비 중"))),
