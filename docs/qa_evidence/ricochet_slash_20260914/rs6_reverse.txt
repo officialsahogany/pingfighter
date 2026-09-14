@@ -1,0 +1,205 @@
+circle: observed wrapper exit=1; mutation restored; source={'path': 'E:\\codex_tmp\\rs6_reverse_circle_20260914.log', 'sha256': '5c1c5be342e0db82af0e587aaab529e061488b0b254a526b265e051d67c7e509'}
+RS1 checks=902 failures=155
+ERROR: leg6c capsule offset(-70.0, 20.0) facing-1
+ERROR: leg6c tail contact uses current capsule actual=0.0000 expected=1.0000
+ERROR: leg6c capsule offset(-100.0, 0.0) facing-1
+ERROR: leg6c capsule offset(30.0, 0.0) facing-1
+ERROR: leg6c capsule offset(-70.0, 20.0) facing1
+ERROR: leg6c tail contact uses current capsule actual=0.0000 expected=1.0000
+ERROR: leg6c capsule offset(-100.0, 0.0) facing1
+ERROR: leg6c capsule offset(30.0, 0.0) facing1
+ERROR: leg8a post-step frame0 capsule front contact distance actual=18.0916 expected=36.3000
+ERROR: leg8a post-step frame0 capsule center distance actual=44.0916 expected=62.3000
+ERROR: leg8a post-step frame0 contact retained
+ERROR: leg8a capture starts18 frames actual=0.0000 expected=18.0000
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame1 capsule front contact distance actual=0.1168 expected=36.3000
+ERROR: leg8a post-step frame1 capsule center distance actual=25.8831 expected=62.3000
+ERROR: leg8a post-step frame1 front aligned
+ERROR: leg8a post-step frame1 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame2 capsule front contact distance actual=18.3253 expected=36.3000
+ERROR: leg8a post-step frame2 capsule center distance actual=7.6747 expected=62.3000
+ERROR: leg8a post-step frame2 front aligned
+ERROR: leg8a post-step frame2 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame3 capsule center distance actual=10.5337 expected=62.3000
+ERROR: leg8a post-step frame3 front aligned
+ERROR: leg8a post-step frame3 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame4 capsule front contact distance actual=54.7421 expected=36.3000
+ERROR: leg8a post-step frame4 capsule center distance actual=28.7421 expected=62.3000
+ERROR: leg8a post-step frame4 front aligned
+ERROR: leg8a post-step frame4 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame5 capsule front contact distance actual=72.9505 expected=36.3000
+ERROR: leg8a post-step frame5 capsule center distance actual=46.9506 expected=62.3000
+ERROR: leg8a post-step frame5 front aligned
+ERROR: leg8a post-step frame5 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame6 capsule front contact distance actual=91.1590 expected=36.3000
+ERROR: leg8a post-step frame6 capsule center distance actual=65.1590 expected=62.3000
+ERROR: leg8a post-step frame6 front aligned
+ERROR: leg8a post-step frame6 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame7 capsule front contact distance actual=109.3674 expected=36.3000
+ERROR: leg8a post-step frame7 capsule center distance actual=83.3674 expected=62.3000
+ERROR: leg8a post-step frame7 front aligned
+ERROR: leg8a post-step frame7 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame8 capsule front contact distance actual=127.5758 expected=36.3000
+ERROR: leg8a post-step frame8 capsule center distance actual=101.5759 expected=62.3000
+ERROR: leg8a post-step frame8 front aligned
+ERROR: leg8a post-step frame8 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame9 capsule front contact distance actual=145.7843 expected=36.3000
+ERROR: leg8a post-step frame9 capsule center distance actual=119.7843 expected=62.3000
+ERROR: leg8a post-step frame9 front aligned
+ERROR: leg8a post-step frame9 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame10 capsule front contact distance actual=163.9927 expected=36.3000
+ERROR: leg8a post-step frame10 capsule center distance actual=137.9927 expected=62.3000
+ERROR: leg8a post-step frame10 front aligned
+ERROR: leg8a post-step frame10 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame11 capsule front contact distance actual=182.2011 expected=36.3000
+ERROR: leg8a post-step frame11 capsule center distance actual=156.2011 expected=62.3000
+ERROR: leg8a post-step frame11 front aligned
+ERROR: leg8a post-step frame11 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame12 capsule front contact distance actual=200.4096 expected=36.3000
+ERROR: leg8a post-step frame12 capsule center distance actual=174.4096 expected=62.3000
+ERROR: leg8a post-step frame12 front aligned
+ERROR: leg8a post-step frame12 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame13 capsule front contact distance actual=218.6180 expected=36.3000
+ERROR: leg8a post-step frame13 capsule center distance actual=192.6180 expected=62.3000
+ERROR: leg8a post-step frame13 front aligned
+ERROR: leg8a post-step frame13 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame14 capsule front contact distance actual=236.8264 expected=36.3000
+ERROR: leg8a post-step frame14 capsule center distance actual=210.8264 expected=62.3000
+ERROR: leg8a post-step frame14 front aligned
+ERROR: leg8a post-step frame14 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame15 capsule front contact distance actual=255.0349 expected=36.3000
+ERROR: leg8a post-step frame15 capsule center distance actual=229.0349 expected=62.3000
+ERROR: leg8a post-step frame15 front aligned
+ERROR: leg8a post-step frame15 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame16 capsule front contact distance actual=273.2433 expected=36.3000
+ERROR: leg8a post-step frame16 capsule center distance actual=247.2433 expected=62.3000
+ERROR: leg8a post-step frame16 front aligned
+ERROR: leg8a post-step frame16 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a post-step frame17 capsule front contact distance actual=291.4517 expected=36.3000
+ERROR: leg8a post-step frame17 capsule center distance actual=265.4517 expected=62.3000
+ERROR: leg8a post-step frame17 front aligned
+ERROR: leg8a post-step frame17 contact retained
+ERROR: leg8a not clipped to normal26 actual=9.6766 expected=27.8850
+ERROR: leg8a intensity once during push actual=2.0000 expected=1.0000
+ERROR: leg8a expiry launches at blade velocity actual=18.2084 expected=0.0000
+ERROR: leg8b glancing contact begins
+ERROR: leg8b contact produces pushed velocity
+ERROR: leg8b preserves tangential velocity actual=-0.0000 expected=-2.9802
+ERROR: leg8b larger capsule radius reaches exit at frame2 actual=1.0000 expected=2.0000
+ERROR: leg6e exit starts4 cooldown actual=3.0000 expected=4.0000
+ERROR: leg6e recapture only at f+4, attempt4 actual=1.0000 expected=2.0000
+ERROR: leg6e f+4 captures again
+ERROR: leg6e capture still starts12 cooldown actual=0.0000 expected=12.0000
+ERROR: leg8b registers second contact once actual=1.0000 expected=2.0000
+ERROR: leg8b glancing contact begins
+ERROR: leg8b contact produces pushed velocity
+ERROR: leg8b preserves tangential velocity actual=-0.0000 expected=2.9802
+ERROR: leg8b larger capsule radius reaches exit at frame2 actual=1.0000 expected=2.0000
+ERROR: leg6e exit starts4 cooldown actual=3.0000 expected=4.0000
+ERROR: leg6e recapture only at f+4, attempt4 actual=1.0000 expected=2.0000
+ERROR: leg6e f+4 captures again
+ERROR: leg6e capture still starts12 cooldown actual=0.0000 expected=12.0000
+ERROR: leg8b registers second contact once actual=1.0000 expected=2.0000
+ERROR: leg8c larger capsule front makes ball reflect earlier
+ERROR: leg8c mismatch releases and both travel inward
+ERROR: leg8c larger capsule front makes ball reflect earlier
+ERROR: leg8c mismatch releases and both travel inward
+ERROR: leg8d push begins boss_overlap
+ERROR: leg8d forced release result consumed boss_overlap
+ERROR: leg8d push begins boss_hit
+ERROR: leg8d forced release result consumed boss_hit
+ERROR: leg8d push begins life
+ERROR: leg8d forced release result consumed life
+ERROR: leg8d push begins ceiling
+ERROR: leg8d forced release result consumed ceiling
+ERROR: leg8d push begins inactive
+ERROR: leg8 production update returns snapshot
+ERROR: leg8d forced release result consumed inactive
+ERROR: leg8d push begins freeze
+ERROR: leg8d forced release result consumed freeze
+ERROR: leg8f existing pusher wins at later array index
+ERROR: leg8f second blade cannot hit actual=2.0000 expected=1.0000
+ERROR: leg8f only one simultaneous pusher
+ERROR: leg9b capsule rect offset(-60.0, 0.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(-100.0, 0.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(41.0, 15.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(-60.0, 0.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+ERROR: leg9b capsule rect offset(-100.0, 0.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+ERROR: leg9b capsule rect offset(41.0, 15.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+sweep: observed wrapper exit=1; mutation restored; source={'path': 'E:\\codex_tmp\\rs6_reverse_sweep_20260914.log', 'sha256': '0f90020e9a147b59f971c68de1d03e71322212731dea6180b71abe2d3e325668'}
+RS1 checks=938 failures=3
+ERROR: leg6d tunneling captured by production ball pass actual=0.0000 expected=1.0000
+ERROR: leg6d only front sweep(c) captures actual=0.0000 expected=3.0000
+ERROR: leg6d sweep commits one reward actual=320.0000 expected=350.0000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+cooldown: observed wrapper exit=1; mutation restored; source={'path': 'E:\\codex_tmp\\rs6_reverse_cooldown_20260914.log', 'sha256': '0f0457491ad7da5f5f59fa7709af0628832d4df4a0788bd2eb5b0b05301f1b3d'}
+RS1 checks=938 failures=10
+ERROR: leg6e exit starts4 cooldown actual=12.0000 expected=4.0000
+ERROR: leg6e recapture only at f+4, attempt4 actual=1.0000 expected=2.0000
+ERROR: leg6e f+4 captures again
+ERROR: leg6e capture still starts12 cooldown actual=8.0000 expected=12.0000
+ERROR: leg8b registers second contact once actual=1.0000 expected=2.0000
+ERROR: leg6e exit starts4 cooldown actual=12.0000 expected=4.0000
+ERROR: leg6e recapture only at f+4, attempt4 actual=1.0000 expected=2.0000
+ERROR: leg6e f+4 captures again
+ERROR: leg6e capture still starts12 cooldown actual=8.0000 expected=12.0000
+ERROR: leg8b registers second contact once actual=1.0000 expected=2.0000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+boss_rect: observed wrapper exit=1; mutation restored; source={'path': 'E:\\codex_tmp\\rs6_reverse_boss_rect_20260914.log', 'sha256': '2bec865f96a53968f259a3382f947c9c1e217b8f82507cd763060fe61080a521'}
+RS1 checks=938 failures=19
+ERROR: leg9b capsule rect offset(-60.0, 0.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(-100.0, 0.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(41.0, 15.0) facing-1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=-25.2000
+ERROR: leg9b capsule rect offset(-60.0, 0.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+ERROR: leg9b capsule rect offset(-100.0, 0.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+ERROR: leg9b capsule rect offset(41.0, 15.0) facing1
+ERROR: leg9b tail stun27 actual=-1.0000 expected=27.0000
+ERROR: leg9b tail signed knockback25.2 actual=0.0000 expected=25.2000
+ERROR: leg9b boss between disjoint endpoint capsules hit by sweep
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Additional exact-baseline RS5 production-owner probe: observed wrapper exit=1, intentional missed capture.
+{'path': 'E:\\codex_tmp\\rs6_legacy_tunneling_20260914.log', 'sha256': 'ce0b2c3fb1c238835610f279dfe757c667d33552d669334e34c9c7274ad7d73d'}
+RS6 legacy baseline=379720be89a66c917470be6ed37071d699e27d61 radius=14.0 capture_frame=4 hits=0 result={  } previous_distance=70 current_distance=145.540
+rs6_legacy_tunneling_probe: intentional RED
+ERROR: leg6d RS5 circle misses the crossing; RS6 requires capture
+Smoke summary: PASS=0 FAIL=1 TOTAL=1

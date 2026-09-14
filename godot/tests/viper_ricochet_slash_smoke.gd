@@ -58,9 +58,13 @@ func _run() -> void:
 	_test_input_discard()
 	_test_airborne_controller()
 	_test_projectiles()
+	_test_capsule_contacts()
+	_test_swept_capture()
+	_test_wall_sweep_segments()
 	_test_ball_hit()
 	_test_carry_release_boundaries()
 	_test_boss_hit()
+	_test_boss_capsule()
 	_test_gates_and_reset()
 	_test_catalog_and_rng()
 	_test_promoted_icons()
@@ -270,12 +274,72 @@ func _test_projectiles() -> void:
 	expect(limited.runtime.is_player_guard_available(), "leg5 paddle guard remains active during swing")
 
 
+func _test_capsule_contacts() -> void:
+	# Capsule end caps include the radius, so -100/+30 are hits, not misses.
+	for facing in [-1.0, 1.0]:
+		for entry in [[Vector2(-70, 20), true], [Vector2(-117, 0), false], [Vector2(63, 0), false], [Vector2(20, 0), true], [Vector2(-100, 0), true], [Vector2(30, 0), true]]:
+			var f := fixture(320.0)
+			var direction := Vector2(facing, 0)
+			var p := projectile(f, Vector2(380, 450), direction * 27.885)
+			var offset: Vector2 = entry[0]
+			var point: Vector2 = p.pos + direction * offset.x + direction.orthogonal() * offset.y
+			fly(f, 0.0, {"ball_pos": point, "previous_ball_pos": point, "ball_vel": Vector2.ZERO})
+			var captured: bool = f.deps.ball_intensity.hits.size() == 1
+			expect(captured == bool(entry[1]), "leg6c capsule offset%s facing%.0f" % [offset, facing])
+			if offset == Vector2(-70, 20):
+				near(p.get("ball_contact_kind", 0), 1, "leg6c tail contact uses current capsule")
+				expect(not bool(p.get("carrying", false)), "leg6c side normal exits70-degree front immediately")
+	print("RS6 capsule tail(-70,20)=hit front20=hit rounded_ends(-100,30)=hit outside(-117,63)=miss")
+
+
+func _test_swept_capture() -> void:
+	var f := fixture(320.0)
+	var velocity := Vector2(21.36115, -17.92413)
+	var direction := velocity.normalized()
+	var p := projectile(f, Vector2(300, 600), velocity)
+	var previous_ball: Vector2 = p.pos + direction * 70.0
+	var current_ball := previous_ball - direction * 26.0 * 4.0
+	var scene := {"ball_active": true, "ball_pos": current_ball, "previous_ball_pos": previous_ball,
+		"ball_vel": -direction * 26.0, "special_gauge": 320.0, "max_ball_speed": 26.0}
+	# At one frame, 53.885 relative travel is smaller than the old 56.6 diameter.
+	# Four-frame delta misses both endpoint tests; only sweep(c) hits.
+	expect(current_ball.distance_to(p.pos + velocity * 4.0) > 28.3, "leg6d legacy current circle misses")
+	expect(previous_ball.distance_to(p.pos) > 28.3, "leg6d legacy previous circle misses")
+	ball_frame(f, scene, 4.0 / 60.0)
+	near(f.deps.ball_intensity.hits.size(), 1, "leg6d tunneling captured by production ball pass")
+	near(p.get("ball_contact_kind", 0), 3, "leg6d only front sweep(c) captures")
+	near(scene.special_gauge, 350.0, "leg6d sweep commits one reward")
+	print("RS6 sweep capture_frame=4 update=1 fps_scale=4 kind=%d legacy_current_distance=%.3f legacy_previous_distance=70" % [p.get("ball_contact_kind", 0), current_ball.distance_to(p.pos)])
+	for explicit_previous in [false, true]:
+		var old := fixture()
+		var old_p := projectile(old, Vector2(300, 400), Vector2(27.885, 0))
+		var context := {"ball_pos": Vector2(500, 400), "ball_vel": Vector2(200, 0)}
+		if explicit_previous:
+			context["previous_ball_pos"] = Vector2(100, 700)
+		fly(old, 1.0, context)
+		near(old_p.get("ball_contact_kind", 0), 0 if explicit_previous else 2, "leg6d previous snapshot overrides velocity fallback")
+
+
+func _test_wall_sweep_segments() -> void:
+	for facing in [-1.0, 1.0]:
+		var f := fixture()
+		var p := projectile(f, Vector2(700 if facing > 0 else 60, 650), Vector2(21.36115 * facing, -17.92413))
+		var previous_front: Vector2 = p.pos + p.vel.normalized() * 26.0
+		var ball := Vector2(690 if facing > 0 else 70, 580)
+		fly(f, 12.0, {"ball_pos": ball, "previous_ball_pos": ball, "ball_vel": Vector2.ZERO})
+		near(p.pos.x, 752.0 if facing > 0 else 8.0, "leg6d wall sweep clamps before endpoint")
+		near(f.deps.ball_intensity.hits.size(), 0, "leg6d split wall sweep rejects rotation chord")
+		var current_front: Vector2 = p.pos + p.vel.normalized() * 26.0
+		expect(f.runtime.ricochet_slash_state._segment_distance_squared(previous_front, current_front, ball, ball) < 36.3 * 36.3, "leg6d unsplit rotation chord would falsely capture")
+	print("RS6 wall sweep mirrored split paths reject false rotation chord")
+
+
 func _test_ball_hit() -> void:
 	var f := fixture(320.0)
 	start(f)
 	tick(f, {}, 1296, 0.096)
 	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
-	p.pos = Vector2(300, 700)
+	p.pos = Vector2(260, 700)
 	var scene := push_scene(f, p)
 	prepare_push_physics(f)
 	for frame in range(18):
@@ -305,13 +369,13 @@ func _test_ball_hit() -> void:
 	near(f.owner.values.special_gauge, 320.0, "leg8a no owner.set mid-collision")
 	SnapshotApplier.new().apply_snapshot(f.owner, scene)
 	near(f.owner.values.special_gauge, 260.0, "leg8a final snapshot commits gauge")
-	print("RS5 frontal push=18 expiry_frame=18 normal_steps=%d speed=%.3f" % [f.deps.motion_stepper.calls, scene.ball_vel.length()])
+	print("RS6 frontal push=18 expiry_frame=18 normal_steps=%d speed=%.3f" % [f.deps.motion_stepper.calls, scene.ball_vel.length()])
 	for side in [-1.0, 1.0]:
 		_test_glancing_exit(side)
 	var wall_a := _wall_push_trace()
 	var wall_b := _wall_push_trace()
 	expect(wall_a == wall_b, "leg8c repeated wall input is deterministic")
-	print("RS5 wall trace=%s deterministic=true" % str(wall_a))
+	print("RS6 wall trace=%s deterministic=true" % str(wall_a))
 	var capped := fixture(495.0)
 	var capped_p := projectile(capped, Vector2(300, 500), Vector2(21.36115, -17.92413))
 	var capped_scene := push_scene(capped, capped_p)
@@ -331,27 +395,28 @@ func prepare_push_physics(f: Dictionary) -> void:
 
 func push_scene(f: Dictionary, p: Dictionary, tangent_offset: float = 0.0) -> Dictionary:
 	var direction: Vector2 = p.vel.normalized()
-	var along := sqrt(28.3 * 28.3 - tangent_offset * tangent_offset)
+	var along := 26.0 + sqrt(36.3 * 36.3 - tangent_offset * tangent_offset)
 	return {"ball_active": true, "ball_pos": p.pos + direction * along + direction.orthogonal() * tangent_offset,
 		"ball_vel": direction * 8.0 + direction.orthogonal() * signf(tangent_offset) * 8.0,
 		"special_gauge": f.special_gauge, "max_ball_speed": 26.0}
 
 
-func ball_frame(f: Dictionary, scene: Dictionary) -> void:
+func ball_frame(f: Dictionary, scene: Dictionary, delta: float = 1.0 / 60.0) -> void:
 	if not f.has("ball_update"):
 		prepare_push_physics(f)
 	f.motion_probe.results.clear()
 	var context: Dictionary = f.context.duplicate()
 	context.merge(scene, true)
-	var update: Dictionary = f.ball_update.update(1.0 / 60.0, context, f.deps)
+	var update: Dictionary = f.ball_update.update(delta, context, f.deps)
 	expect(update.has("snapshot"), "leg8 production update returns snapshot")
 	scene.merge(update.get("snapshot", {}), true)
 	f.special_gauge = scene.special_gauge
 
 
 func check_front_push(scene: Dictionary, p: Dictionary, label: String) -> void:
-	var separation: Vector2 = scene.ball_pos - p.pos
-	near(separation.length(), 28.3, label + " contact distance", 0.5)
+	var separation: Vector2 = scene.ball_pos - (p.pos + p.vel.normalized() * 26.0)
+	near(separation.length(), 36.3, label + " capsule front contact distance", 0.5)
+	near(scene.ball_pos.distance_to(p.pos), 62.3, label + " capsule center distance", 0.5)
 	expect(separation.normalized().dot(p.vel.normalized()) >= 0.99, label + " front aligned")
 	expect(scene.ball_vel.length() <= 30.001, label + " speed cap")
 	expect(not bool(scene.get("skip_ball_motion_step", false)), label + " normal step allowed")
@@ -362,13 +427,15 @@ func _test_glancing_exit(side: float) -> void:
 	var f := fixture(320.0)
 	var p := projectile(f, Vector2(300, 600), Vector2(21.36115, -17.92413))
 	var scene := push_scene(f, p, side * 18.0)
-	var normal: Vector2 = (scene.ball_pos - p.pos).normalized()
+	var normal: Vector2 = (scene.ball_pos - (p.pos + p.vel.normalized() * 26.0)).normalized()
 	var tangent := normal.orthogonal()
 	var initial_tangent_speed: float = scene.ball_vel.dot(tangent)
 	ball_frame(f, scene)
 	expect(bool(p.get("carrying", false)), "leg8b glancing contact begins")
-	var pushed: Dictionary = f.motion_probe.results.back()
-	near(pushed.ball_vel.dot(tangent), initial_tangent_speed, "leg8b preserves tangential velocity", 0.01)
+	var pushed: Dictionary = f.motion_probe.results.back() if not f.motion_probe.results.is_empty() else {}
+	expect(pushed.has("ball_vel"), "leg8b contact produces pushed velocity")
+	var pushed_velocity: Vector2 = pushed.get("ball_vel", Vector2.ZERO)
+	near(pushed_velocity.dot(tangent), initial_tangent_speed, "leg8b preserves tangential velocity", 0.01)
 	var exit_frame := -1
 	for frame in range(1, 18):
 		var before: Vector2 = scene.ball_vel
@@ -379,21 +446,21 @@ func _test_glancing_exit(side: float) -> void:
 			expect(scene.ball_vel.dot(p.vel.normalized().orthogonal()) * side > 0.0, "leg8b slides toward offset sign")
 			expect(f.motion_probe.results.is_empty(), "leg8b free exit writes no forced release")
 			break
-	# The offset fixture reaches >70 degrees inside the R+r+6 contact shell.
-	# Removing the front gate therefore delays this specific release.
-	near(exit_frame, 1, "leg8b front-cone exit frame")
+	near(exit_frame, 2, "leg8b larger capsule radius reaches exit at frame2")
 	near(scene.special_gauge, 350.0, "leg8b one gauge award")
 	expect(f.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8b no pending free-exit velocity")
-	print("RS5 glancing offset=%.0f exit_frame=%d speed=%.4f tangent=%.4f" % [side * 18.0, exit_frame, scene.ball_vel.length(), scene.ball_vel.dot(p.vel.normalized().orthogonal())])
-	# Cooldown still permits a later contact, without another gauge award.
-	for frame in range(12):
-		fly(f, 1.0, {"ball_pos": Vector2(100, 650)})
-	p.pos = Vector2(300, 500)
-	scene = push_scene(f, p)
-	ball_frame(f, scene)
-	expect(bool(p.get("carrying", false)), "leg8b contact allowed again after12 cooldown")
+	print("RS6 glancing offset=%.0f exit_frame=%d speed=%.4f tangent=%.4f" % [side * 18.0, exit_frame, scene.ball_vel.length(), scene.ball_vel.dot(p.vel.normalized().orthogonal())])
+	near(p.get("ball_hit_cooldown", -1), 4.0, "leg6e exit starts4 cooldown")
+	for since_exit in range(1, 5):
+		scene = push_scene(f, p)
+		scene["previous_ball_pos"] = scene.ball_pos
+		ball_frame(f, scene)
+		near(f.deps.ball_intensity.hits.size(), 2 if since_exit == 4 else 1, "leg6e recapture only at f+4, attempt%d" % since_exit)
+	expect(bool(p.get("carrying", false)), "leg6e f+4 captures again")
+	near(p.get("ball_hit_cooldown", -1), 12.0, "leg6e capture still starts12 cooldown")
 	near(scene.special_gauge, 350.0, "leg8b no repeated projectile gauge")
 	near(f.deps.ball_intensity.hits.size(), 2, "leg8b registers second contact once")
+	print("RS6 recapture exit_frame=%d rejected_through=%d recaptured_frame=%d" % [exit_frame, exit_frame + 3, exit_frame + 4])
 
 
 func _wall_push_trace() -> Array:
@@ -406,7 +473,7 @@ func _wall_push_trace() -> Array:
 		ball_frame(f, scene)
 		expect(scene.ball_pos.x >= 14.299 and scene.ball_pos.x <= 745.701, "leg8c ball stays inside walls")
 		trace.append([bool(p.get("carrying", false)), snappedf(scene.ball_pos.x, 0.001), signf(scene.ball_vel.x), signf(p.vel.x)])
-	expect(trace[2][2] == -1.0 and trace[2][3] == 1.0, "leg8c ball reflects before blade")
+	expect(trace[1][2] == -1.0 and trace[1][3] == 1.0, "leg8c larger capsule front makes ball reflect earlier")
 	expect(trace[3][0] == false and trace[3][2] == -1.0 and trace[3][3] == -1.0, "leg8c mismatch releases and both travel inward")
 	return trace
 
@@ -497,6 +564,33 @@ func _test_boss_hit() -> void:
 		near(data.get("knockback_stop_threshold", 0), 0.3, "leg9 knockback threshold unchanged")
 		fly(f)
 		near(f.feedback.shakes.size(), 1, "leg9 no duplicate boss feedback")
+
+
+func _test_boss_capsule() -> void:
+	for facing in [-1.0, 1.0]:
+		for entry in [[Vector2(-60, 0), true], [Vector2(-100, 0), true], [Vector2(-106, 0), false], [Vector2(45, 19), false], [Vector2(41, 15), true]]:
+			var f := fixture()
+			f.deps.status_effect_state = Status.new()
+			var direction := Vector2(facing, 0)
+			var p := projectile(f, Vector2(380, 450), direction * 27.885)
+			var offset: Vector2 = entry[0]
+			var center: Vector2 = p.pos + direction * offset.x + direction.orthogonal() * offset.y
+			f.context.boss_pos = center - Vector2(3, 3)
+			f.context.boss_paddle_size = Vector2(6, 6)
+			fly(f, 0.0)
+			expect(bool(p.boss_hit) == bool(entry[1]), "leg9b capsule rect offset%s facing%.0f" % [offset, facing])
+			if bool(entry[1]):
+				var status: Dictionary = f.deps.status_effect_state.get_status("boss", "stun")
+				near(status.get("remaining_frames", -1), 27.0, "leg9b tail stun27")
+				near(status.get("knockback_vel", 0), facing * 25.2, "leg9b tail signed knockback25.2")
+	var swept := fixture()
+	swept.deps.status_effect_state = Status.new()
+	var swept_p := projectile(swept, Vector2(300, 450), Vector2(27.885, 0))
+	swept.context.boss_pos = Vector2(423, 447)
+	swept.context.boss_paddle_size = Vector2(6, 6)
+	fly(swept, 10.0)
+	expect(bool(swept_p.boss_hit), "leg9b boss between disjoint endpoint capsules hit by sweep")
+	print("RS6 boss capsule tail hit, rounded -100 hit, -106 miss, corner distance and swept gap sealed")
 
 
 func _test_gates_and_reset() -> void:

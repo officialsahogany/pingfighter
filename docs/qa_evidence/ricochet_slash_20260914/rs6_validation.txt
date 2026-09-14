@@ -1,0 +1,32 @@
+smokes_final: observed wrapper exit=0; source={'path': 'E:\\codex_tmp\\rs6_smokes_final_20260914.log', 'sha256': 'a1ff69c90bd7d9eba9a58bb100f37a8c9b3795a161205bebf2c8a209c3fe6ba7'}
+RS6 capsule tail(-70,20)=hit front20=hit rounded_ends(-100,30)=hit outside(-117,63)=miss
+RS6 sweep capture_frame=4 update=1 fps_scale=4 kind=3 legacy_current_distance=145.540 legacy_previous_distance=70
+RS6 wall sweep mirrored split paths reject false rotation chord
+RS6 frontal push=18 expiry_frame=18 normal_steps=19 speed=27.885
+RS6 glancing offset=-18 exit_frame=2 speed=24.3980 tangent=-14.5956
+RS6 recapture exit_frame=2 rejected_through=5 recaptured_frame=6
+RS6 glancing offset=18 exit_frame=2 speed=24.3980 tangent=14.5956
+RS6 recapture exit_frame=2 rejected_through=5 recaptured_frame=6
+RS6 boss capsule tail hit, rounded -100 hit, -106 miss, corner distance and swept gap sealed
+RS1 checks=938 failures=0
+viper_ricochet_slash_smoke: ok
+chaos_spear_hit_release_smoke: ok
+wall_leap_ball_passthrough_smoke: ok
+perk_fusion_character_skill_edge_smoke: ok
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.
+RS6 wall trace=[[true, 735.641, 1.0, 1.0], [true, 745.7, -1.0, 1.0], [true, 745.7, -1.0, 1.0], [false, 745.65, -1.0, -1.0], [false, 745.599, -1.0, -1.0], [false, 745.549, -1.0, -1.0], [false, 745.499, -1.0, -1.0]] deterministic=true
+warnings: observed wrapper exit=0; source={'path': 'E:\\codex_tmp\\rs6_warnings_20260914.log', 'sha256': 'b56b6677427b0f255449ec946707b128087c9c827c04ffd44b7ad336b7b92450'}
+gd_warning_scan: scanning 3 scripts
+gd_warning_scan: checked 0/3
+gd_warning_scan: checked 3/3
+gd_warning_scan: done
+Godot warning scan passed with no GDScript warnings.
+vulkan: observed wrapper exit=0; source={'path': 'E:\\codex_tmp\\rs6_vulkan_20260914.log', 'sha256': '7a4a15f8bbc241d0d016cee91173897ac433610fac6768f562c91dfd107b006a'}
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs6_tail_contact.png size=(760, 750) x=300.000 gauge=440.0
+RS6 label=tail_contact kind=1 hits=1 previous_pos=(460.0, 420.0) pos=(460.0, 420.0) previous_ball=(393.5211, 449.6743) contact_ball=(393.5211, 449.6743) post_step_ball=(393.5211, 449.6743) carrying=false
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs6_front_sweep.png size=(760, 750) x=300.000 gauge=440.0
+RS6 label=front_sweep kind=3 hits=2 previous_pos=(320.0, 560.0) pos=(405.4446, 488.3035) previous_ball=(373.6231, 515.0049) contact_ball=(293.9545, 581.8548) post_step_ball=(407.2065, 486.825) carrying=true
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750

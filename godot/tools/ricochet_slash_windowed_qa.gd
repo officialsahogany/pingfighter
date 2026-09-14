@@ -17,6 +17,14 @@ const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Language := preload("res://scripts/core/language_settings.gd")
 const OUTPUT := "res://../docs/qa_evidence/ricochet_slash_20260914"
 
+class IntensityCounter:
+	extends RefCounted
+	var hits := 0
+	func register_hit(_who: String) -> void:
+		hits += 1
+	func get_last_hit_by() -> String:
+		return "player" if hits > 0 else ""
+
 class QaCanvas:
 	extends Node2D
 	var fixture: Dictionary
@@ -24,6 +32,11 @@ class QaCanvas:
 	var actor: Dictionary
 	var label := ""
 	var tooltip_visible := false
+	var capsule_overlay := false
+	var previous_pos := Vector2.ZERO
+	var previous_direction := Vector2.RIGHT
+	var previous_ball := Vector2.ZERO
+	var contact_ball := Vector2.ZERO
 	var sprite := Sprite.new()
 	var tooltip := Tooltip.new()
 	var status_draw := StatusDraw.new()
@@ -39,10 +52,28 @@ class QaCanvas:
 		draw_rect(Rect2(boss_pos, Vector2(100, 40)), Color(0.5, 0.18, 0.2))
 		draw_circle(scene.ball_pos, 14.3, Color(0.90, 0.96, 1.0))
 		fixture.runtime.ricochet_slash_state.draw_effects(self)
+		if capsule_overlay:
+			var p: Dictionary = fixture.runtime.ricochet_slash_state.projectiles[0]
+			_draw_capsule(previous_pos, previous_direction, Color(0.15, 0.9, 0.95), 3.0)
+			_draw_capsule(p.pos, p.vel.normalized(), Color(1.0, 0.65, 0.15), 1.5)
+			draw_line(previous_pos + previous_direction * 26.0, p.pos + p.vel.normalized() * 26.0, Color(0.35, 1.0, 0.5), 1.5, true)
+			draw_line(previous_ball, contact_ball, Color(0.95, 0.45, 0.8), 1.5, true)
+			draw_arc(previous_ball, 14.3, 0, TAU, 32, Color(0.95, 0.45, 0.8), 1.5, true)
+			draw_arc(contact_ball, 14.3, 0, TAU, 32, Color(1.0, 0.8, 0.95), 1.5, true)
+			draw_string(ThemeDB.fallback_font, Vector2(24, 52), "청록: 이전 캡슐 / 주황: 현재 캡슐 / 초록: 앞끝 스윕", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, Color.WHITE)
+			draw_string(ThemeDB.fallback_font, Vector2(24, 74), "분홍 선: 이전 공 → 접촉 입력 위치 / 흰 공: 정상 스텝 후", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, Color.WHITE)
 		status_draw.draw_boss_status_overlays(self, fixture.deps.status_effect_state.get_actor_draw_context(), boss_pos, Vector2(100, 40), 40.0, Vector2.ZERO)
 		draw_string(ThemeDB.fallback_font, Vector2(24, 28), label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color.WHITE)
 		if tooltip_visible:
 			tooltip._draw_tooltip(self, {"scale_factor": 1.0, "view_size": Vector2(760,750), "mouse_pos": Vector2(330,260), "selected_character_type": "viper", "special_gauge": fixture.special_gauge}, fixture.skill_config.get_skill_data("ricochet_slash"))
+	func _draw_capsule(center: Vector2, direction: Vector2, color: Color, stroke: float) -> void:
+		var back := center - direction * 80.0
+		var front := center + direction * 26.0
+		var normal := direction.orthogonal() * 22.0
+		draw_line(back + normal, front + normal, color, stroke, true)
+		draw_line(back - normal, front - normal, color, stroke, true)
+		draw_arc(front, 22.0, direction.angle() - PI * 0.5, direction.angle() + PI * 0.5, 24, color, stroke, true)
+		draw_arc(back, 22.0, direction.angle() + PI * 0.5, direction.angle() + PI * 1.5, 24, color, stroke, true)
 
 var f: Dictionary
 var scene: Dictionary
@@ -53,6 +84,7 @@ var textures: Dictionary
 var frame := 0
 var rs4 := false
 var rs5 := false
+var rs6 := false
 
 func _init() -> void:
 	call_deferred("_run")
@@ -60,6 +92,7 @@ func _init() -> void:
 func _run() -> void:
 	rs4 = OS.get_cmdline_user_args().has("--rs4")
 	rs5 = OS.get_cmdline_user_args().has("--rs5")
+	rs6 = OS.get_cmdline_user_args().has("--rs6")
 	if DisplayServer.get_name() == "headless":
 		push_error("RS1 requires windowed Vulkan")
 		quit(1)
@@ -72,12 +105,14 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4 or rs5:
+	if rs4 or rs5 or rs6:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
-	if rs5:
+	if rs5 or rs6:
 		f.deps.wall_bounce_controller = WallBounce.new()
 		f.deps.audio = null
+	if rs6:
+		f.deps.ball_intensity = IntensityCounter.new()
 	textures = {
 		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
 		"player_attack_right_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png"),
@@ -105,6 +140,9 @@ func _run() -> void:
 	canvas.actor = textures
 	root.add_child(canvas)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if rs6:
+		await capture_rs6()
+		return
 	if rs5:
 		await capture_rs5()
 		return
@@ -154,7 +192,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4 or rs5:
+	if rs4 or rs5 or rs6:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -165,6 +203,47 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
 	frame += 1
+
+func capture_rs6() -> void:
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.096)
+	var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	var direction := velocity.normalized()
+	var p := setup_push_case(Vector2(460, 420), velocity, 0.0)
+	scene.ball_pos = p.pos - direction * 70.0 + direction.orthogonal() * 20.0
+	scene.ball_vel = Vector2.ZERO
+	scene["previous_ball_pos"] = scene.ball_pos
+	setup_capsule_overlay(p)
+	step(0.0)
+	if int(p.get("ball_contact_kind", 0)) != 1 or int(f.deps.ball_intensity.hits) != 1:
+		push_error("RS6 tail capsule did not register contact")
+		quit(1)
+		return
+	await capture("tail_contact")
+	p = setup_push_case(Vector2(320, 560), velocity, 0.0)
+	scene["previous_ball_pos"] = p.pos + direction * 70.0
+	scene.ball_pos = scene.previous_ball_pos - direction * 26.0 * 4.0
+	scene.ball_vel = -direction * 26.0
+	setup_capsule_overlay(p)
+	step(4.0 / 60.0)
+	if int(p.get("ball_contact_kind", 0)) != 3 or int(f.deps.ball_intensity.hits) != 2:
+		push_error("RS6 front sweep did not register contact")
+		quit(1)
+		return
+	await capture("front_sweep")
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
+
+func setup_capsule_overlay(p: Dictionary) -> void:
+	canvas.capsule_overlay = true
+	canvas.previous_pos = p.pos
+	canvas.previous_direction = p.vel.normalized()
+	canvas.previous_ball = scene.previous_ball_pos
+	canvas.contact_ball = scene.ball_pos
+
 
 func capture_rs5() -> void:
 	step(0.0, {"right_pressed": true})
@@ -256,6 +335,9 @@ func capture_rs4() -> void:
 
 func capture(label: String) -> void:
 	canvas.label = label
+	if rs6:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		canvas.label = "RS6 %s | hit=%d | contact kind=%d | pushing=%s" % [label, f.deps.ball_intensity.hits, p.get("ball_contact_kind", 0), p.get("carrying", false)]
 	canvas.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -263,10 +345,13 @@ func capture(label: String) -> void:
 	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
 		return
 	var capture_image := root.get_texture().get_image()
-	var prefix := "rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else ""))
+	var prefix := "rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else "")))
 	var path := OUTPUT.path_join(prefix + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])
+	if rs6:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		print("RS6 label=%s kind=%d hits=%d previous_pos=%s pos=%s previous_ball=%s contact_ball=%s post_step_ball=%s carrying=%s" % [label, p.get("ball_contact_kind", 0), f.deps.ball_intensity.hits, canvas.previous_pos, p.pos, canvas.previous_ball, canvas.contact_ball, scene.ball_pos, p.get("carrying", false)])
 	if rs4 or rs5:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		print("%s label=%s ball=%s projectile=%s velocity=%s carrying=%s remaining=%.1f skip=%s" % ["RS5" if rs5 else "RS4", label, scene.ball_pos, p.pos, scene.ball_vel, p.get("carrying", false), p.get("carry_frames_left", 0.0), scene.get("skip_ball_motion_step", false)])

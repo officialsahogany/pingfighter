@@ -13,9 +13,12 @@ const SLASH_IMPACT_FRAME := 3
 const RECOIL_SECONDS := 0.30
 const RECOIL_DISTANCE := 96.0
 const PROJECTILE_SPEED := 27.885
-const PROJECTILE_RADIUS := 14.0
+const PROJECTILE_RADIUS := 22.0
+const CAPSULE_FRONT := 26.0
+const CAPSULE_BACK := 80.0
 const LIFE_FRAMES := 96.0
 const BALL_HIT_COOLDOWN := 12.0
+const EXIT_BALL_HIT_COOLDOWN := 4.0
 const CARRY_FRAMES := 18.0
 const PUSH_CONTACT_SLOP := 6.0
 const PUSH_FRONT_COS := 0.3420201433 # cos(70 degrees)
@@ -160,12 +163,14 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 	var width := float(context.get("width", 760.0))
 	var ball_pos: Vector2 = context.get("ball_pos", Vector2.ZERO)
 	var ball_vel: Vector2 = context.get("ball_vel", Vector2.ZERO)
+	var previous_ball_pos: Vector2 = context.get("previous_ball_pos", ball_pos - ball_vel * step)
 	var ball_radius := float(context.get("ball_size", 28.6)) * 0.5
 	var boss_rect := Rect2(context.get("boss_pos", Vector2.ZERO), context.get("boss_paddle_size", Vector2(float(context.get("boss_paddle_width", 100.0)), float(context.get("boss_hitbox_height", 40.0)))))
 	for projectile in projectiles:
 		var pos: Vector2 = projectile["pos"]
 		var contact_pos := pos
 		var velocity: Vector2 = projectile["vel"]
+		var previous_direction := velocity.normalized()
 		var trail: Array = projectile["trail"]
 		trail.append(pos)
 		if trail.size() > 10:
@@ -174,16 +179,25 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		projectile["life_frames"] = float(projectile["life_frames"]) - step
 		projectile["ball_hit_cooldown"] = maxf(0.0, float(projectile["ball_hit_cooldown"]) - step)
 		var bounced := false
+		var bounce_pos := pos
 		if pos.x <= 8.0:
+			if not is_zero_approx(pos.x - contact_pos.x):
+				bounce_pos = contact_pos.lerp(pos, clampf((8.0 - contact_pos.x) / (pos.x - contact_pos.x), 0.0, 1.0))
+			bounce_pos.x = 8.0
 			pos.x = 8.0
 			velocity.x = absf(velocity.x)
 			bounced = true
 		elif pos.x >= width - 8.0:
+			if not is_zero_approx(pos.x - contact_pos.x):
+				bounce_pos = contact_pos.lerp(pos, clampf((width - 8.0 - contact_pos.x) / (pos.x - contact_pos.x), 0.0, 1.0))
+			bounce_pos.x = width - 8.0
 			pos.x = width - 8.0
 			velocity.x = -absf(velocity.x)
 			bounced = true
 		projectile["pos"] = pos
 		projectile["vel"] = velocity
+		projectile["prev_pos"] = contact_pos
+		var direction := velocity.normalized()
 		if bounced:
 			_sparks.append({"pos": pos, "frames": 8.0})
 			var audio: Object = deps.get("audio", null)
@@ -194,8 +208,12 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			result.merge(consume_ball_release(runtime), true)
 			continue
 		var just_captured := false
-		if not contact_reserved and bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0 and pos.distance_to(ball_pos) <= PROJECTILE_RADIUS + ball_radius:
+		var contact_kind := 0
+		if not contact_reserved and bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0:
+			contact_kind = _capsule_ball_contact(contact_pos, pos, previous_direction, direction, bounce_pos, bounced, previous_ball_pos, ball_pos, PROJECTILE_RADIUS + ball_radius)
+		if contact_kind > 0:
 			projectile["carrying"] = true
+			projectile["ball_contact_kind"] = contact_kind
 			projectile["carry_frames_left"] = CARRY_FRAMES
 			just_captured = true
 			contact_reserved = true
@@ -211,7 +229,7 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 				var gauge_context := context.duplicate()
 				gauge_context.merge(result, true)
 				result.merge(runtime.runtime_action_router.award_special_gauge(deps, 30.0, gauge_context), true)
-		if not bool(projectile["boss_hit"]) and Rect2(pos - Vector2.ONE * PROJECTILE_RADIUS, Vector2.ONE * PROJECTILE_RADIUS * 2.0).intersects(boss_rect):
+		if not bool(projectile["boss_hit"]) and _capsule_boss_contact(contact_pos, pos, previous_direction, direction, bounce_pos, bounced, boss_rect):
 			projectile["boss_hit"] = true
 			var status: Object = deps.get("status_effect_state", null)
 			if status != null and status.has_method("apply_status"):
@@ -226,9 +244,9 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			# the projectile's same-time position, then let both advance once.
 			# Resolving against its advanced position adds a second full step of
 			# separation (R+r+speed) and cannot sustain a frontal push.
-			var separation := ball_pos - contact_pos
+			var closest := _segment_closest_point(contact_pos - direction * CAPSULE_BACK, contact_pos + direction * CAPSULE_FRONT, ball_pos)
+			var separation := ball_pos - closest
 			var distance := separation.length()
-			var direction := velocity.normalized()
 			var normal := separation / distance if distance > 0.0001 else direction
 			var tangent := normal.orthogonal()
 			var normal_speed := maxf(ball_vel.dot(normal), velocity.dot(normal))
@@ -252,6 +270,57 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 	projectiles = projectiles.filter(func(projectile: Dictionary) -> bool:
 		return float(projectile["life_frames"]) > 0.0 and (projectile["pos"] as Vector2).y >= -40.0 and not bool(projectile["boss_hit"]))
 	return result
+
+
+func _capsule_ball_contact(previous_pos: Vector2, pos: Vector2, previous_direction: Vector2, direction: Vector2, bounce_pos: Vector2, bounced: bool, previous_ball: Vector2, ball: Vector2, radius: float) -> int:
+	var front := pos + direction * CAPSULE_FRONT
+	var previous_front := previous_pos + previous_direction * CAPSULE_FRONT
+	var radius_squared := radius * radius
+	if ball.distance_squared_to(_segment_closest_point(pos - direction * CAPSULE_BACK, front, ball)) <= radius_squared:
+		return 1 # Current capsule.
+	if previous_ball.distance_squared_to(_segment_closest_point(previous_pos - previous_direction * CAPSULE_BACK, previous_front, previous_ball)) <= radius_squared:
+		return 2 # Previous capsule and previous ball, on the same clock.
+	if bounced:
+		# Do not bridge the rotating front tips or use the overshot wall position.
+		if _segment_distance_squared(previous_front, bounce_pos + previous_direction * CAPSULE_FRONT, previous_ball, ball) <= radius_squared:
+			return 3
+		return 3 if _segment_distance_squared(bounce_pos + direction * CAPSULE_FRONT, front, previous_ball, ball) <= radius_squared else 0
+	return 3 if _segment_distance_squared(previous_front, front, previous_ball, ball) <= radius_squared else 0
+
+
+func _capsule_boss_contact(previous_pos: Vector2, pos: Vector2, previous_direction: Vector2, direction: Vector2, bounce_pos: Vector2, bounced: bool, rect: Rect2) -> bool:
+	var front := pos + direction * CAPSULE_FRONT
+	var previous_front := previous_pos + previous_direction * CAPSULE_FRONT
+	if _segment_near_rect(pos - direction * CAPSULE_BACK, front, rect, PROJECTILE_RADIUS) or _segment_near_rect(previous_pos - previous_direction * CAPSULE_BACK, previous_front, rect, PROJECTILE_RADIUS):
+		return true
+	if bounced:
+		return _segment_near_rect(previous_front, bounce_pos + previous_direction * CAPSULE_FRONT, rect, PROJECTILE_RADIUS) or _segment_near_rect(bounce_pos + direction * CAPSULE_FRONT, front, rect, PROJECTILE_RADIUS)
+	return _segment_near_rect(previous_front, front, rect, PROJECTILE_RADIUS)
+
+
+func _segment_closest_point(from: Vector2, to: Vector2, point: Vector2) -> Vector2:
+	var axis := to - from
+	var length_squared := axis.length_squared()
+	if length_squared <= 0.000001:
+		return from
+	return from + axis * clampf((point - from).dot(axis) / length_squared, 0.0, 1.0)
+
+
+func _segment_distance_squared(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+		return 0.0
+	return minf(minf(a.distance_squared_to(_segment_closest_point(c, d, a)), b.distance_squared_to(_segment_closest_point(c, d, b))), minf(c.distance_squared_to(_segment_closest_point(a, b, c)), d.distance_squared_to(_segment_closest_point(a, b, d))))
+
+
+func _segment_near_rect(from: Vector2, to: Vector2, rect: Rect2, radius: float) -> bool:
+	if rect.has_point(from) or rect.has_point(to):
+		return true
+	var top_left := rect.position
+	var top_right := Vector2(rect.end.x, rect.position.y)
+	var bottom_right := rect.end
+	var bottom_left := Vector2(rect.position.x, rect.end.y)
+	var nearest := minf(minf(_segment_distance_squared(from, to, top_left, top_right), _segment_distance_squared(from, to, top_right, bottom_right)), minf(_segment_distance_squared(from, to, bottom_right, bottom_left), _segment_distance_squared(from, to, bottom_left, top_left)))
+	return nearest <= radius * radius
 
 
 func has_carried_ball() -> bool:
@@ -278,7 +347,7 @@ func _queue_carry_release(projectile: Dictionary) -> void:
 func _end_push_contact(projectile: Dictionary) -> void:
 	projectile["carrying"] = false
 	projectile["carry_frames_left"] = 0.0
-	projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
+	projectile["ball_hit_cooldown"] = EXIT_BALL_HIT_COOLDOWN
 
 
 func consume_ball_release(runtime: Object) -> Dictionary:
