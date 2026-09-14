@@ -203,3 +203,57 @@
   ±12px 안, `MANUAL_ICON_PATHS` 의 스매셔 `unlock_*` 13종 전부 표지 보유(폴백 0) 레그. 실창 캡처 1장
   (카드 선택 화면에서 근두운비행 비급이 책으로).
 - 승인: 후보 PNG 를 `docs/art_candidates/smasher_nimbus_ride/manual/` 에 올리고 관제탑 검토 뒤 승격.
+
+---
+
+## NR-5 (Codex 레인) — 실플레이 3차: 투척 중 강제 착지 결함 + 비행 중 기력 획득 차단 + 드레인 30/초
+
+사용자 결정 (2026-09-14):
+1. **결함**: 비행 중 투척류 아이템을 쓰면 즉시 바닥으로 내려간다.
+2. 비행 중(LAUNCH/FLY/LAND)에는 패들이 공에 닿아도 **기력 획득 없음**(잔상 반사 포함).
+3. 드레인 **40 → 30/초**.
+
+### 현행 (관제탑 실측)
+
+- 결함 경로: `smasher_player_controller.gd:535 _is_active_item_control_locked` = 아이템 런타임
+  `is_player_control_locked()` = `active_item_runtime_context_facade.gd:10` **투척 포즈 락
+  (`throw_controller.is_player_control_locked`) or 벽 설치 중**. 컨트롤러가 이를
+  `nimbus_external_control_locked` 로 넘기고, 상태 `:95-103` 은 `blocked` 이면 `_begin_land(true)`
+  (NR-3 rev 빠른 낙하). 즉 투척 포즈 0.3초 락이 스턴과 같은 취급을 받는다.
+- 기력 획득: `ball/paddle_bounce_event_router.gd:57` `not _is_dash_gauge_gain_blocked(deps)` 게이트 —
+  `:145` 가 `deps.dash_state` 의 active/recovering 을 본다. 잔상 반사도 같은 `register_player_hit`
+  경로이며 `_build_afterimage_bounce_deps` 는 `smasher_nimbus_ride_state` 를 지우지 않는다.
+- 드레인: `smasher_nimbus_ride_state.gd:8 DRAIN_PER_SECOND := 40.0`. 문구 "초당 기력 40"
+  `smasher_skill_config.gd:63`, EN `:382`, `language_settings_data.gd:2691,2729,2767,2805,2843`,
+  툴팁 dim "기력 40/초" `smasher_skill_orb_tooltip_renderer.gd:42`.
+
+### 할 일
+
+1. 외부 락을 두 등급으로 나눈다. **착지 락** = 공유 스턴(`_is_shared_player_stun_active`) +
+   `player_skill_input_locked` + 허공환영 충전 락(현행 유지). **유지 락** = 아이템 런타임 락(투척
+   포즈·벽 설치): 비행을 유지한 채 그 프레임의 W/S 상승·하강 입력만 무시하고(고도 유지), 드레인·
+   잔상 갱신은 계속, 더블탭 버퍼는 버린다. 컨트롤러는 `nimbus_external_control_locked` 대신
+   `nimbus_land_lock`/`nimbus_hold_lock` 두 키를 config 에 넣고 상태는 그걸로 분기.
+2. `paddle_bounce_event_router.gd` 에 `_is_nimbus_gauge_gain_blocked(deps)` (=
+   `deps.smasher_nimbus_ride_state.is_airborne()`, has_method 가드)를 `:57` 게이트에 AND 로 추가.
+   콤보 `register_hit`·타격 연출·아이템 게이지 드레인 경로는 무변. 캐릭터 정보창의 획득 산식 표시
+   (`character_info_overlay_stats_presenter.gd:1675 compute_gauge_gain_per_hit`)는 산식 자체가 아니라
+   게이트라 무변이지만, 비행 중 값이 0 으로 보이길 원하면 별도 결정(이번엔 무변).
+3. `DRAIN_PER_SECOND := 30.0`. 문구 7 로케일 "초당 기력 40" → 30, 툴팁 dim "기력 30/초". 설명에 한 줄
+   추가(7 로케일): "비행 중에는 공을 받아쳐도 기력을 얻지 못합니다." (`description_max_lines` 7 안에서
+   300px 랩 실측, 넘치면 기존 줄과 합쳐라). NR-1 지시문 §0 표 동기.
+
+### 씰 (`smasher_nimbus_ride_smoke.gd`)
+
+- NR-20 투척: FLY 350 에서 `active_item_runtime.is_player_control_locked()` 가 12프레임 true 인
+  픽스처 → 12프레임 뒤에도 `state == FLY`, `offset_y == 350`, 그 동안 W 홀드해도 offset 불변, 기력은
+  12프레임분 드레인(=6.0). 공유 스턴은 여전히 LAND(NR-18 유지). 반증: 유지 락을 착지 락으로 되돌리면 RED.
+- NR-21 기력: FLY 에서 패들 접촉 → `special_gauge` 불변(지상 접촉은 +50), 잔상 반사도 불변, 콤보
+  카운트는 +1. 반증: 게이트 제거 → RED.
+- NR-07 개정: 120프레임 = 60 소모, 기력 3 → 6프레임 뒤 0. NR-01 개정: 0.8초 뒤 476(±0.5).
+- NR-16 개정: 7 로케일 "30" 포함·"40" 미포함, 기력 획득 불가 문구 포함.
+
+게이트: 위 씰 + `active_item_throw_*_smoke` 중 투척 락 관련 1종 + `smasher_plasma_parity_smoke` +
+접촉 파일 warning scan + headless load + `git diff --cached --check`, 실창 캡처 1장(비행 중 투척 직후
+고도 유지). 브랜치 `codex/smasher-nimbus-playtest3-20260914`, 게이트 트리 `mi_e_bf763d0`(detached
+`f21614b93`) 재사용, 기준은 본 트리 최신 HEAD 재스냅샷.
