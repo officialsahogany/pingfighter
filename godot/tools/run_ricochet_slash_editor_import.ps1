@@ -12,7 +12,7 @@ try {
     Assert-MeasurementLaneFree -OperationName 'RS1 focused editor launch'
     $token = '{0}_{1}' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')
     $scratch = Join-Path $ProjectPath ('.godot/rs1_rev1_editor_' + $token)
-    $assets = @('assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png', 'assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png')
+    $assets = @('assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png', 'assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png')
     $template = [IO.File]::ReadAllText((Join-Path $ProjectPath 'assets/sprites/skills/viper_wall_leap_raid_skill_orb_imagegen_v1.png.import'))
     $params = "[remap]`nimporter=`"texture`"`ntype=`"CompressedTexture2D`"`n`n[params]" + ($template -split '\[params\]', 2)[1]
     foreach ($asset in $assets) {

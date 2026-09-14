@@ -1,20 +1,20 @@
 {
-    "asset_id":  "viper_ricochet_slash_manual_icon_imagegen_v1",
+    "asset_id":  "viper_ricochet_slash_manual_icon_imagegen_v2",
     "skill_id":  "ricochet_slash",
-    "display_name_ko":  "반탄검기(가칭) 비급",
-    "runtime_path":  "res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+    "display_name_ko":  "검기파 비급",
+    "runtime_path":  "res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png",
     "dimensions":  [
                        256,
                        256
                    ],
     "source_generation":  {
                               "tool":  "built-in image_gen",
-                              "mode":  "approved reference-guided static raster; no regeneration in rev1",
-                              "generated_output":  "docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v1.png",
-                              "source_sha256":  "7125c63ab7a3c12fd38c597c06d25c533ec343bddff345da9b5d7d12da89a676",
-                              "approval":  "docs/viper_ricochet_slash_skill_codex_directive_2026_09_14.md RS-1 rev1 R1",
+                              "mode":  "RS3 reference-guided red blade edit; original accepted alpha mask retained",
+                              "generated_output":  "docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v2.png",
+                              "source_sha256":  "801982828aae063536cecacac6ff39d96d7fcaf650752053cd8a7289c0d840d1",
+                              "approval":  "RS3 candidate; control tower visual review pending before landing",
                               "style_references":  [
-                                                       "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1.png"
+                                                       "git-lfs-sha256:7125c63ab7a3c12fd38c597c06d25c533ec343bddff345da9b5d7d12da89a676"
                                                    ],
                               "prompt_record":  "docs/art_candidates/viper_ricochet_slash/README.md"
                           },
@@ -23,7 +23,7 @@
                         "tool":  "ffmpeg Lanczos",
                         "filter":  "format=rgba,scale=248:248:flags=lanczos,pad=256:256:4:4:color=0x00000000",
                         "resize":  "1254x1254 RGBA to 248x248 with ffmpeg Lanczos, centered on transparent 256x256",
-                        "alpha":  "Preserve approved source alpha; no repaint, chroma key, or new edge mask",
+                        "alpha":  "RS3 uses the same accepted source alpha mask; RGB artwork edited by image_gen",
                         "reference_manifest":  "res://assets/sprites/perks/viper_wall_leap_raid_manual_icon_imagegen_v1_manifest.json"
                     },
     "qa":  {
@@ -40,8 +40,8 @@
                                   248,
                                   249
                               ],
-               "sha256":  "49c805baf898ceb4c14cd0f17b07b84008a621a2210cc0beb48ba6c92b5f6a0f",
-               "file_size_bytes":  86066,
+               "sha256":  "53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042",
+               "file_size_bytes":  155164,
                "rendered_sizes":  [
                                       96,
                                       32

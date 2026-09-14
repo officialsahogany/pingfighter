@@ -91,7 +91,7 @@ const CONTROL_ROWS := {
 
 const VIPER_CONTROL_ROWS := {
 	"ricochet_slash": [
-		[["key", "A"], ["slash", "/"], ["key", "D"], ["accent", "더블탭 발동"], ["dim", "기력 120 소모"]],
+		[["key", "A"], ["slash", "/"], ["key", "D"], ["accent", "더블탭 발동"], ["dim", "기력 90 소모"]],
 		[["text", "검기 적중"], ["dim", "보스 기절 0.3초 · 넉백"]],
 		[["text", "발사 반동"], ["dim", "0.4초 경직 · 뒤로 밀림"]],
 	],

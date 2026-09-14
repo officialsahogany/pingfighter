@@ -1,0 +1,145 @@
+SOURCE E:/claude_tmp/rs3_smokes_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":25516,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893443216
+75000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":58,"pid":25516,"span_usec":30,"stage":"audio_stop_done","wall_unix_usec":178934
+4321675000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":111,"pid":25516,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893443216
+75000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":137,"pid":25516,"span_usec":27,"stage":"save_begin_done","wall_unix_usec":17893
+44321675000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":157,"pid":25516,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9344321675000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":195,"pid":25516,"span_usec":39,"stage":"clear_caches_done","wall_unix_usec":178
+9344321675000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":209,"pid":25516,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+344321675000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":313652,"pid":25516,"span_usec":314063,"stage":"audio_drain_done","wall_unix_use
+c":1789344321988000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":313758,"pid":25516,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89344321988000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":313852,"pid":25516,"span_usec":95,"stage":"save_drain_done","wall_unix_usec":17
+89344321988000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":360341,"pid":25516,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934432
+2035000}
+
+==> res://tests/wall_leap_slash_facing_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wall_leap_slash_facing_smoke: ok
+
+==> res://tests/perk_fusion_character_skill_edge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete
+perk_fusion_character_skill_edge_smoke: ok
+
+==> res://tests/runtime_perk_debug_picker_tabs_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_debug_picker_tabs_smoke: ok
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.
+
+
+SOURCE E:/claude_tmp/rs3_warnings_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 9 scripts
+gd_warning_scan: checked 0/9
+gd_warning_scan: checked 9/9
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+
+
+SOURCE E:/claude_tmp/rs3_editor_import_20260914.log
+Observed wrapper exit=0
+RS1_EDITOR_PID=46688 PRIORITY=BelowNormal scratch=E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot\.godot\rs1_rev1_editor_28364_20260914000228245
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1_EDITOR_FOCUS focused=true display=Windows
+RS1_EDITOR_TEXTURE path=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1_EDITOR_TEXTURE path=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1_EDITOR_IMPORT_OK textures=2 focus_reimport=true
+
+RS1_EDITOR_MATERIALIZED assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png.import
+RS1_EDITOR_MATERIALIZED assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png.import
+RS1_EDITOR_WRAPPER_PASS exit=0 assets=2
+
+
+SOURCE E:/claude_tmp/rs3_icons_vulkan_20260914.log
+Observed wrapper exit=0
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1_ICON_QA draws=8 sizes=32,96 view=760x750 output=res://../docs/qa_evidence/ricochet_slash_20260914/rs3_icons_32_96px.png
+ricochet_slash_icon_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750
+
+
+SOURCE E:/claude_tmp/rs3_restored_green_20260914.log
+Observed wrapper exit=0
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":44240,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893445208
+52000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":53,"pid":44240,"span_usec":24,"stage":"audio_stop_done","wall_unix_usec":178934
+4520852000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":91,"pid":44240,"span_usec":0,"stage":"save_begin","wall_unix_usec":178934452085
+2000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":112,"pid":44240,"span_usec":21,"stage":"save_begin_done","wall_unix_usec":17893
+44520852000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":125,"pid":44240,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9344520852000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":157,"pid":44240,"span_usec":32,"stage":"clear_caches_done","wall_unix_usec":178
+9344520852000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":168,"pid":44240,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+344520852000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312780,"pid":44240,"span_usec":313004,"stage":"audio_drain_done","wall_unix_use
+c":1789344521165000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312849,"pid":44240,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89344521165000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312927,"pid":44240,"span_usec":78,"stage":"save_drain_done","wall_unix_usec":17
+89344521165000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354469,"pid":44240,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934452
+1206000}
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.
+
+
+SOURCE E:/claude_tmp/rs3_exports_final_20260914.log
+Observed wrapper exit=0
+RS1_ICON_EXPORTED path=godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=256x256 sha256=1e9d70ca4a1b253fe3bd201fe553d809db9086362029c924dfb13dcea2596bd6
+RS1_ICON_EXPORTED path=godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=256x256 sha256=53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042

@@ -106,8 +106,8 @@ func _test_double_tap() -> void:
 	expect(f.runtime.ricochet_slash_state.state == "swing", "leg1 D double tap must enter swing")
 	near(f.special_gauge, 500.0, "leg1 cost waits for spawn")
 	tick(f, {}, 1300, 0.096)
-	near(f.special_gauge, 380.0, "leg1 spawn charges 120")
-	near(f.skill_state.get_cooldown_total_seconds("ricochet_slash"), 10.0, "leg10 cooldown")
+	near(f.special_gauge, 410.0, "leg1 spawn charges 90")
+	near(f.skill_state.get_cooldown_total_seconds("ricochet_slash"), 7.0, "leg10 cooldown")
 	var late := fixture()
 	start(late, 1, 300)
 	expect(late.runtime.ricochet_slash_state.state == "idle", "leg1 300ms misses")
@@ -123,13 +123,13 @@ func _test_double_tap() -> void:
 	tick(both, {}, 1050)
 	tick(both, {"left_pressed": true, "right_pressed": true}, 1200)
 	expect(both.runtime.ricochet_slash_state.state == "idle", "leg2 simultaneous keys discarded")
-	var poor := fixture(119.0)
+	var poor := fixture(89.0)
 	start(poor)
-	near(poor.special_gauge, 119.0, "leg10 insufficient gauge preserved")
+	near(poor.special_gauge, 89.0, "leg10 insufficient gauge preserved")
 	expect(poor.runtime.ricochet_slash_state.state == "idle", "leg10 insufficient gauge gate")
-	var exact := fixture(120.0)
+	var exact := fixture(90.0)
 	start(exact)
-	expect(exact.runtime.ricochet_slash_state.is_active(), "leg10 exact 120 gauge allowed")
+	expect(exact.runtime.ricochet_slash_state.is_active(), "leg10 exact 90 gauge allowed")
 	tick(exact, {}, 1296, 0.096)
 	near(exact.special_gauge, 0.0, "leg10 exact gauge charged on spawn")
 	near(exact.runtime.ricochet_slash_state.projectiles.size(), 1.0, "leg10 exact gauge fires")
@@ -155,8 +155,8 @@ func _test_recoil_and_animation() -> void:
 			near(f.player_pos.y, 560.0, "leg4 recoil preserves y")
 		near(f.player_pos.x, row[2], "leg4 physical recoil", 1.0)
 		var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
-		near(velocity.x, row[1] * 14.94, "leg6 signed vx", 0.05)
-		near(velocity.y, -12.53, "leg6 signed vy", 0.05)
+		near(velocity.x, row[1] * 19.42, "leg6 signed vx", 0.05)
+		near(velocity.y, -16.29, "leg6 signed vy", 0.05)
 		expect(f.runtime.ricochet_slash_state.state == "idle", "leg4 control restored at 0.4")
 		expect(not f.runtime.ricochet_slash_state.get_actor_draw_context().has("player_hit_active"), "leg15 animation ended")
 	var f := fixture()
@@ -165,8 +165,8 @@ func _test_recoil_and_animation() -> void:
 	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 	near(p.pos.x, 429.5, "leg6 spawn x")
 	near(p.pos.y, 695.0, "leg6 spawn y")
-	near(p.vel.x, 14.94, "leg6 vx", 0.05)
-	near(p.vel.y, -12.53, "leg6 vy", 0.05)
+	near(p.vel.x, 19.42, "leg6 vx", 0.05)
+	near(p.vel.y, -16.29, "leg6 vy", 0.05)
 	tick(f, {}, 1500, 0.204)
 	expect(f.runtime.ricochet_slash_state.is_active(), "leg15 0.3 swing still locked")
 	expect(not f.runtime.ricochet_slash_state.get_actor_draw_context().has("player_hit_active"), "leg15 0.3 animation over")
@@ -223,14 +223,14 @@ func _test_projectiles() -> void:
 	p.pos = Vector2(750.0, 900.0)
 	fly(f)
 	near(p.pos.x, 752.0, "leg7 first wall x")
-	near(p.vel.x, -14.94, "leg7 first reflection", 0.05)
-	near(p.vel.y, -12.53, "leg7 first reflection vy unchanged", 0.05)
-	for index in range(50):
+	near(p.vel.x, -19.42, "leg7 first reflection", 0.05)
+	near(p.vel.y, -16.29, "leg7 first reflection vy unchanged", 0.05)
+	for index in range(39):
 		fly(f)
 	near(p.pos.x, 8.0, "leg7 second wall x")
-	near(p.vel.x, 14.94, "leg7 second unlimited reflection", 0.05)
-	near(p.vel.y, -12.53, "leg7 vy unchanged", 0.05)
-	near(p.life_frames, 45.0, "leg7 one ball-pass tick per frame")
+	near(p.vel.x, 19.42, "leg7 second unlimited reflection", 0.05)
+	near(p.vel.y, -16.29, "leg7 vy unchanged", 0.05)
+	near(p.life_frames, 56.0, "leg7 one ball-pass tick per frame")
 	p.pos.y = -41.0
 	fly(f)
 	expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg7 above ceiling removed")
@@ -252,7 +252,7 @@ func _test_projectiles() -> void:
 
 func _test_ball_hit() -> void:
 	var f := fixture(320.0)
-	var velocity := Vector2(14.937867, -12.534358)
+	var velocity := Vector2(19.419227, -16.294666)
 	var p := projectile(f, Vector2(300, 400), velocity)
 	var result := fly(f, 1.0, {"ball_pos": p.pos + velocity, "ball_vel": Vector2(3, 4)})
 	var expected := velocity.normalized() * 8.415
@@ -286,7 +286,7 @@ func _test_boss_hit() -> void:
 		var f := fixture()
 		var status := Status.new()
 		f.deps.status_effect_state = status
-		projectile(f, Vector2(350, 40), Vector2(direction * 14.94, -12.53))
+		projectile(f, Vector2(350, 40), Vector2(direction * 19.42, -16.29))
 		fly(f)
 		expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg9 projectile consumed on boss")
 		var stun: Dictionary = status.get_status("boss", "stun")
@@ -298,13 +298,13 @@ func _test_boss_hit() -> void:
 
 
 func _test_gates_and_reset() -> void:
-	for gauge in [119.0, 120.0]:
+	for gauge in [89.0, 90.0]:
 		var boundary := fixture(gauge)
 		start(boundary)
-		expect(boundary.runtime.ricochet_slash_state.is_active() == (gauge == 120.0), "leg12 gauge boundary %.0f" % gauge)
+		expect(boundary.runtime.ricochet_slash_state.is_active() == (gauge == 90.0), "leg12 gauge boundary %.0f" % gauge)
 		tick(boundary, {}, 1296, 0.096)
-		near(boundary.special_gauge, 119.0 if gauge == 119.0 else 0.0, "leg12 boundary charge %.0f" % gauge)
-		near(boundary.runtime.ricochet_slash_state.projectiles.size(), 0.0 if gauge == 119.0 else 1.0, "leg12 boundary spawn %.0f" % gauge)
+		near(boundary.special_gauge, 89.0 if gauge == 89.0 else 0.0, "leg12 boundary charge %.0f" % gauge)
+		near(boundary.runtime.ricochet_slash_state.projectiles.size(), 0.0 if gauge == 89.0 else 1.0, "leg12 boundary spawn %.0f" % gauge)
 	for gate in ["dash", "recover", "lock", "serve", "wall", "blade", "inactive", "vision"]:
 		var f := fixture()
 		match gate:
@@ -342,10 +342,10 @@ func _test_gates_and_reset() -> void:
 
 
 func _test_catalog_and_rng() -> void:
-	near(Config.SKILL_COSTS.ricochet_slash, 120, "catalog cost")
-	near(Config.COOLDOWN_SECONDS.ricochet_slash, 10, "catalog cooldown")
-	near(Config.SKILL_DATA.ricochet_slash.cost, 120, "catalog display cost")
-	near(Config.SKILL_DATA.ricochet_slash.cooldown, 10, "catalog display cooldown")
+	near(Config.SKILL_COSTS.ricochet_slash, 90, "catalog cost")
+	near(Config.COOLDOWN_SECONDS.ricochet_slash, 7, "catalog cooldown")
+	near(Config.SKILL_DATA.ricochet_slash.cost, 90, "catalog display cost")
+	near(Config.SKILL_DATA.ricochet_slash.cooldown, 7, "catalog display cooldown")
 	expect(Catalog.VIPER_PERKS.unlock_ricochet_slash.unlocks_skill == "ricochet_slash", "manual unlock target")
 	expect(Preview.new().get_effect_preview_family("ricochet_slash") == "viper", "preview dispatch")
 	var font: Font = load("res://assets/fonts/NanumSquareB.ttf")
@@ -362,16 +362,16 @@ func _test_catalog_and_rng() -> void:
 	var f := fixture()
 	start(f)
 	tick(f, {}, 1296, 0.096)
-	projectile(f, Vector2(750, 900), Vector2(14.94, -12.53))
+	projectile(f, Vector2(750, 900), Vector2(19.42, -16.29))
 	fly(f)
-	projectile(f, Vector2(350, 40), Vector2(14.94, -12.53))
+	projectile(f, Vector2(350, 40), Vector2(19.42, -16.29))
 	fly(f)
 	projectile(f, Vector2(100,307), Vector2(0,-7))
 	fly(f)
 	expect(randi() == expected, "leg14 gameplay RNG unchanged")
 	for boundary in ["ball_active", "waiting_for_serve", "skip_ball_motion_step"]:
 		var cancelled := fixture()
-		projectile(cancelled, Vector2(300,400), Vector2(14.94,-12.53))
+		projectile(cancelled, Vector2(300,400), Vector2(19.42,-16.29))
 		var context: Dictionary = cancelled.context.duplicate()
 		context[boundary] = boundary != "ball_active"
 		cancelled.runtime.observe_wall_leap_ball_availability(context, cancelled.deps)

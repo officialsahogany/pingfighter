@@ -31,7 +31,7 @@ const VIPER_SKILL_ICON_PATHS := {
 	"yeonmyo_vision_bonghongwe": "res://assets/sprites/skills/yeonmyo_vision_bonghongwe_skill_orb_imagegen_v1.png",
 	"shadow_step": "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
 	"wall_leap_raid": "res://assets/sprites/skills/viper_wall_leap_raid_skill_orb_imagegen_v1.png",
-	"ricochet_slash": "res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png",
+	"ricochet_slash": "res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png",
 	"blade_rush": "res://assets/sprites/skills/viper_blade_rush_skill_orb.png",
 	"nerve_strike": "res://assets/sprites/skills/viper_nerve_strike_skill_orb.png",
 	"dive_strike": "res://assets/sprites/skills/viper_emp_strike_skill_orb.png",

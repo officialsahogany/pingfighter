@@ -1,0 +1,54 @@
+[
+  {
+    "path": "godot\\assets\\sprites\\skills\\viper_ricochet_slash_skill_orb_imagegen_v2.png",
+    "source_alpha_identical_to_accepted_v1": true,
+    "source_alpha_sha256": "d6f7d5d3e69852e6a1a1d4e217710a8fbafeb9e35326e1a81fc02042d562740a",
+    "runtime_rgba": true,
+    "size": [
+      256,
+      256
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_bbox": [
+      5,
+      2,
+      254,
+      254
+    ],
+    "opaque_a_gt200": 46864,
+    "semi_a_9_to200": 637,
+    "transparent_a_le8": 18035,
+    "sha256": "1e9d70ca4a1b253fe3bd201fe553d809db9086362029c924dfb13dcea2596bd6"
+  },
+  {
+    "path": "godot\\assets\\sprites\\perks\\viper_ricochet_slash_manual_icon_imagegen_v2.png",
+    "source_alpha_identical_to_accepted_v1": true,
+    "source_alpha_sha256": "8976602d7035d8fa530b28eed5109ba98fa9ddee44daac1c5455630a060a1c68",
+    "runtime_rgba": true,
+    "size": [
+      256,
+      256
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_bbox": [
+      9,
+      10,
+      248,
+      249
+    ],
+    "opaque_a_gt200": 29749,
+    "semi_a_9_to200": 695,
+    "transparent_a_le8": 35092,
+    "sha256": "53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042"
+  }
+]

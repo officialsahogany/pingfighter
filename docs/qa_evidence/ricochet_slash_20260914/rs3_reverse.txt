@@ -1,0 +1,268 @@
+MUTATION speed
+Observed wrapper exit=1; restored in finally.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=17
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":35664,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893444730
+28000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":62,"pid":35664,"span_usec":35,"stage":"audio_stop_done","wall_unix_usec":178934
+4473028000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":113,"pid":35664,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893444730
+28000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":140,"pid":35664,"span_usec":27,"stage":"save_begin_done","wall_unix_usec":17893
+44473028000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":160,"pid":35664,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9344473028000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":201,"pid":35664,"span_usec":42,"stage":"clear_caches_done","wall_unix_usec":178
+9344473028000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":219,"pid":35664,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+344473028000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":300129,"pid":35664,"span_usec":300887,"stage":"audio_drain_done","wall_unix_use
+c":1789344473328000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":300246,"pid":35664,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89344473328000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":300346,"pid":35664,"span_usec":101,"stage":"save_drain_done","wall_unix_usec":1
+789344473328000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":347953,"pid":35664,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934447
+3376000}
+ERROR: leg6 signed vx actual=14.9379 expected=19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vx actual=-14.9379 expected=-19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vx actual=-14.9379 expected=-19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vx actual=14.9379 expected=19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vx actual=14.9379 expected=19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 signed vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 vx actual=14.9379 expected=19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg6 vy actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg7 first reflection actual=-14.9379 expected=-19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg7 first reflection vy unchanged actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg7 second wall x actual=169.4232 expected=8.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg7 second unlimited reflection actual=-14.9379 expected=19.4200
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg7 vy unchanged actual=-12.5344 expected=-16.2900
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+
+MUTATION cost
+Observed wrapper exit=1; restored in finally.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=8
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":48472,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893444861
+21000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":48,"pid":48472,"span_usec":25,"stage":"audio_stop_done","wall_unix_usec":178934
+4486121000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":104,"pid":48472,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893444861
+21000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":131,"pid":48472,"span_usec":28,"stage":"save_begin_done","wall_unix_usec":17893
+44486121000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":145,"pid":48472,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9344486121000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":186,"pid":48472,"span_usec":41,"stage":"clear_caches_done","wall_unix_usec":178
+9344486121000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":197,"pid":48472,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+344486121000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312852,"pid":48472,"span_usec":312799,"stage":"audio_drain_done","wall_unix_use
+c":1789344486435000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312927,"pid":48472,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89344486435000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":313015,"pid":48472,"span_usec":89,"stage":"save_drain_done","wall_unix_usec":17
+89344486435000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354568,"pid":48472,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934448
+6476000}
+ERROR: leg1 spawn charges 90 actual=380.0000 expected=410.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg10 exact 90 gauge allowed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg10 exact gauge charged on spawn actual=90.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg10 exact gauge fires actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg12 gauge boundary 90
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg12 boundary charge 90 actual=90.0000 expected=0.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: leg12 boundary spawn 90 actual=0.0000 expected=1.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: catalog cost actual=120.0000 expected=90.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+
+MUTATION cooldown
+Observed wrapper exit=1; restored in finally.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\claude_tmp\bosspong_sound_gate_db055c3e1\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=500 failures=2
+APPLICATION_QUIT_TIMING {"elapsed_usec":1,"pid":45784,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893445015
+52000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":56,"pid":45784,"span_usec":27,"stage":"audio_stop_done","wall_unix_usec":178934
+4501552000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":121,"pid":45784,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893445015
+52000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":155,"pid":45784,"span_usec":35,"stage":"save_begin_done","wall_unix_usec":17893
+44501552000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":178,"pid":45784,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9344501552000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":224,"pid":45784,"span_usec":47,"stage":"clear_caches_done","wall_unix_usec":178
+9344501552000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":241,"pid":45784,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+344501552000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":304137,"pid":45784,"span_usec":304370,"stage":"audio_drain_done","wall_unix_use
+c":1789344501856000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":304220,"pid":45784,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89344501856000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":304327,"pid":45784,"span_usec":108,"stage":"save_drain_done","wall_unix_usec":1
+789344501856000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":334901,"pid":45784,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178934450
+1887000}
+ERROR: leg10 cooldown actual=10.0000 expected=7.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+ERROR: catalog cooldown actual=10.0000 expected=7.0000
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/viper_ricochet_slash_smoke.gd:49)
+       [1] _test_production_audio_rng (res://tests/viper_ricochet_slash_smoke.gd:427)
+
+FAILED: res://tests/viper_ricochet_slash_smoke.gd
+  res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_ricochet_slash_smoke.gd: res://tests/viper_ricochet_slash_smoke.gd failed with exit code 1

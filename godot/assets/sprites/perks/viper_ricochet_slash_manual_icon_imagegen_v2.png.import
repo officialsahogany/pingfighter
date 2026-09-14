@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da1vexcqsb3us"
-path="res://.godot/imported/viper_ricochet_slash_manual_icon_imagegen_v1.png-037d8e0f0d39fea8c705963174522701.ctex"
+uid="uid://cpf3kxltkuu2g"
+path="res://.godot/imported/viper_ricochet_slash_manual_icon_imagegen_v2.png-2828778079779a3552b5fd352e8df942.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png"
-dest_files=["res://.godot/imported/viper_ricochet_slash_manual_icon_imagegen_v1.png-037d8e0f0d39fea8c705963174522701.ctex"]
+source_file="res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png"
+dest_files=["res://.godot/imported/viper_ricochet_slash_manual_icon_imagegen_v2.png-2828778079779a3552b5fd352e8df942.ctex"]
 
 [params]
 

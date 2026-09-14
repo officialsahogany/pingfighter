@@ -1,0 +1,8 @@
+rg -n viper_ricochet_slash_.*_v1 godot --glob *.gd --glob *.ps1 --glob *.json
+exit=1 matches=0 (no old runtime references; archived source provenance stays under docs)
+rg -n "기력 (80|120) 소모" godot --glob "*.gd"
+exit=1 matches=0
+Locale diff numstat: 6	6	godot/scripts/core/language_settings_data.gd
+rs3_icons_32_96px.png sha256=6d886abba171722b2601d6c8ac53becc2c8e4d883ab74688b9299f47b0746218
+rs3_reference_orb.png sha256=d3d26aa364904a85fb7ff898e9782fb003ecf911749869bfd72280dc2934bac8
+rs3_reference_manual.png sha256=49c805baf898ceb4c14cd0f17b07b84008a621a2210cc0beb48ba6c92b5f6a0f

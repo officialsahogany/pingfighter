@@ -459,8 +459,8 @@ const SMASHER_PERKS := {
 
 const VIPER_PERKS := {
 	"unlock_ricochet_slash": {
-		"name": "반탄검기(가칭) 비급", "max_level": 1,
-		"descriptions": {1: "반탄검기(가칭) 초식 비급"},
+		"name": "검기파 비급", "max_level": 1,
+		"descriptions": {1: "검기파 초식 비급"},
 		"detail": "A 또는 D를 빠르게 두 번 눌러 그 방향으로 검기를 발사합니다. 공중에서도 쓸 수 있습니다.",
 		"icon_color": Color(0.78, 0.86, 0.96), "tree": "viper_unlock",
 		"character_restriction": "viper", "unlocks_skill": "ricochet_slash",

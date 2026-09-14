@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2ir7rfdeig7o"
-path="res://.godot/imported/viper_ricochet_slash_skill_orb_imagegen_v1.png-6414c24252d533e55bd43f9731680f55.ctex"
+uid="uid://joawwbg17gv3"
+path="res://.godot/imported/viper_ricochet_slash_skill_orb_imagegen_v2.png-8f5fd5ae7e2d06617963a8517cdceeba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png"
-dest_files=["res://.godot/imported/viper_ricochet_slash_skill_orb_imagegen_v1.png-6414c24252d533e55bd43f9731680f55.ctex"]
+source_file="res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png"
+dest_files=["res://.godot/imported/viper_ricochet_slash_skill_orb_imagegen_v2.png-8f5fd5ae7e2d06617963a8517cdceeba.ctex"]
 
 [params]
 

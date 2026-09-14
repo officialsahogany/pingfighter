@@ -1,0 +1,60 @@
+RS3 final candidate staging evidence
+HEAD 249122f56c58ff49d950dfd4d044790d41768bb7
+Branch codex/viper-ricochet-slash-rs3-20260914
+Pre-stage index empty; exact 35 paths verified with --no-renames.
+git diff --cached --check exit=0; no unstaged diff.
+Locale staged numstat: 6 additions / 6 deletions.
+git lfs ls-files --include=godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png,godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png
+53e198867a * godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png
+1e9d70ca4a * godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png
+All new/changed PNG staged blobs additionally checked against materialized source SHA256:
+LFS_POINTER_OK docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v2.png 801982828aae063536cecacac6ff39d96d7fcaf650752053cd8a7289c0d840d1
+LFS_POINTER_OK docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_skill_orb_imagegen_v2.png c05c40926e6ae091cf33b7cde6b3a9d3b02bf263aaa209f34b1754eb4521a6d0
+LFS_POINTER_OK docs/qa_evidence/ricochet_slash_20260914/rs3_icons_32_96px.png 6d886abba171722b2601d6c8ac53becc2c8e4d883ab74688b9299f47b0746218
+LFS_POINTER_OK docs/qa_evidence/ricochet_slash_20260914/rs3_reference_manual.png 49c805baf898ceb4c14cd0f17b07b84008a621a2210cc0beb48ba6c92b5f6a0f
+LFS_POINTER_OK docs/qa_evidence/ricochet_slash_20260914/rs3_reference_orb.png d3d26aa364904a85fb7ff898e9782fb003ecf911749869bfd72280dc2934bac8
+LFS_POINTER_OK godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png 53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042
+LFS_POINTER_OK godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png 1e9d70ca4a1b253fe3bd201fe553d809db9086362029c924dfb13dcea2596bd6
+LFS_POINTER_COUNT=7
+
+This receipt is the 36th path; final staged check repeated before commit.
+Exact allowlist (before rename detection):
+docs/art_candidates/viper_ricochet_slash/README.md
+docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_manual_icon_imagegen_v2.png
+docs/art_candidates/viper_ricochet_slash/viper_ricochet_slash_skill_orb_imagegen_v2.png
+docs/qa_evidence/ricochet_slash_20260914/rs3_alpha.json
+docs/qa_evidence/ricochet_slash_20260914/rs3_environment.txt
+docs/qa_evidence/ricochet_slash_20260914/rs3_icons_32_96px.png
+docs/qa_evidence/ricochet_slash_20260914/rs3_reference_manual.png
+docs/qa_evidence/ricochet_slash_20260914/rs3_reference_orb.png
+docs/qa_evidence/ricochet_slash_20260914/rs3_report.md
+docs/qa_evidence/ricochet_slash_20260914/rs3_reverse.txt
+docs/qa_evidence/ricochet_slash_20260914/rs3_scope.txt
+docs/qa_evidence/ricochet_slash_20260914/rs3_staging.txt
+docs/qa_evidence/ricochet_slash_20260914/rs3_validation.txt
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png.import
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1_manifest.json
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png.import
+godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2_manifest.json
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1_manifest.json
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png.import
+godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2_manifest.json
+godot/scripts/characters/viper_skill_config.gd
+godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd
+godot/scripts/core/language_settings_data.gd
+godot/scripts/hud/runtime_perk_icon_renderer.gd
+godot/scripts/hud/smasher_skill_orb_tooltip_renderer.gd
+godot/scripts/resources/battle_skill_icon_paths.gd
+godot/tests/viper_ricochet_slash_smoke.gd
+godot/tools/prepare_ricochet_slash_icons.ps1
+godot/tools/ricochet_slash_editor_import/plugin.gd
+godot/tools/ricochet_slash_icon_qa.gd
+godot/tools/run_ricochet_slash_editor_import.ps1
+
+No caches or unrelated source assets staged. No main editing, integration or push.
+Lifecycle is review_pending after commit; control tower owns landing and final art review.

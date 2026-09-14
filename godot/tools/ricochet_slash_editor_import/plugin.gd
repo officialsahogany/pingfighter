@@ -2,8 +2,8 @@
 extends EditorPlugin
 
 const PATHS := [
-	"res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v1.png",
-	"res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v1.png",
+	"res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png",
+	"res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png",
 ]
 
 
