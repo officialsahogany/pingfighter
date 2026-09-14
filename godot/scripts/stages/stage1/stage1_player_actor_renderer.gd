@@ -26,6 +26,7 @@ const WarpPresentation := preload("res://scripts/characters/smasher_warp_gate_pr
 const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
 const NimbusLaunchFxPresentation := preload("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd")
 var _nimbus_smoke_presentation := WarpPresentation.new()
+var _nimbus_regular_puffs: Array[Dictionary] = []
 # NR-FX-2 rev1: 도약 연출 host 는 부트(presentation 모듈)가 만들고 캔버스에 붙인다.
 # 렌더러는 레지스트리 이름 조회로 빌려 쓰기만 한다(드로우 경로 new/load 0).
 # 조회 결과를 캔버스 id 와 함께 캐시해 프레임당 레지스트리 순회를 피한다.
@@ -1542,7 +1543,13 @@ func _draw_afterimage_trail_layers(
 	visual_msec: int
 ) -> void:
 	if nimbus_context.has("smoke_puffs"):
-		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, visual_msec, nimbus_context["smoke_puffs"], Color(0.86, 0.94, 1.0))
+		_nimbus_regular_puffs.clear()
+		for puff: Dictionary in nimbus_context["smoke_puffs"]:
+			if str(puff.get("source", "")) == "nimbus_wave":
+				_draw_nimbus_wave(canvas, puff, shake_offset)
+			else:
+				_nimbus_regular_puffs.append(puff)
+		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, visual_msec, _nimbus_regular_puffs, Color(0.86, 0.94, 1.0))
 	_draw_nimbus_cloud_trail(canvas, sprite_context.get("warp_gate_afterimage_samples", []), paddle_size, shake_offset)
 	_draw_warp_gate_afterimages(canvas, sprite_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset)
 
@@ -1562,6 +1569,9 @@ func _sync_nimbus_launch_fx(
 	var airborne: bool = bool(nimbus_context.get("airborne", false))
 	var host: Node = _resolve_nimbus_launch_fx_host(canvas, airborne)
 	if host == null:
+		return
+	if not airborne:
+		host.tear_down(false)
 		return
 	var launching: bool = int(nimbus_context.get("state", 0)) == 1
 	if not launching and not host.visible:
@@ -1651,6 +1661,18 @@ func _draw_nimbus_cloud_trail(
 			var rise: float = lerpf(NIMBUS_TRAIL_RISE_MIN_PX, NIMBUS_TRAIL_RISE_MAX_PX, jitter.w) * fade
 			var puff_center := center + Vector2(lane * side_offset + jitter.x, jitter.y - rise)
 			_draw_nimbus_cloud_puff(canvas, texture, puff_center, Vector2(width, width * aspect), deg_to_rad(jitter.z), color)
+
+
+func _draw_nimbus_wave(canvas: CanvasItem, wave: Dictionary, shake_offset: Vector2) -> void:
+	if _nimbus_cloud_texture == null:
+		return
+	var rect: Rect2 = wave.get("rect", Rect2())
+	var color := Color(0.86, 0.94, 1.0, float(wave.get("alpha", 0.0)))
+	var count := maxi(3, int(ceilf(rect.size.x / 55.0)))
+	var width := rect.size.x / (1.0 + float(count - 1) * 0.65)
+	for index in range(count):
+		var center := rect.position + Vector2(width * 0.5 + float(index) * width * 0.65, rect.size.y * 0.5) + shake_offset
+		_draw_nimbus_cloud_puff(canvas, _nimbus_cloud_texture, center, Vector2(width, rect.size.y), 0.0, color)
 
 
 func _draw_nimbus_cloud_puff(

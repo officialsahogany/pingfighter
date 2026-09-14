@@ -223,7 +223,7 @@ func update(
 		next_pos = nimbus_result.get("player_pos", next_pos)
 		next_special_gauge = float(nimbus_result.get("special_gauge", next_special_gauge))
 		nimbus_activated = bool(nimbus_result.get("activated", false))
-		if nimbus_state.is_player_control_locked():
+		if nimbus_state.is_player_control_locked() or bool(nimbus_result.get("mystic_landed", false)):
 			nimbus_state.finalize_position(current_msec, next_pos)
 			return _apply_smasher_skill_result_fields({"frame_counter": next_frame_counter, "player_pos": next_pos, "player_speed": 0.0, "special_gauge": next_special_gauge}, false, "nimbus_ride" if nimbus_activated else "")
 	var nimbus_airborne: bool = nimbus_state != null and nimbus_state.is_airborne()

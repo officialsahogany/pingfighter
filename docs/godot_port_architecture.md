@@ -19,6 +19,20 @@ Actor and pillar/tooltip contexts read the live state's `airborne` flag, indepen
 the equipment snapshot. The seven actor keys are state, offset_y, launch_t,
 trail_samples, smoke_puffs, cloud_anchor and airborne. Nimbus has no asset prewarm
 registration; the cloud trail renderer retains its shared texture prewarm and load counter.
+NR-7 rev1 replaces the FLY S-double-tap landing with an immediate physical return
+to floor center and a state-owned, one-hit cloud wave. Every ordinary/stun/mystic
+landing starts the same 30-second skill cooldown; the separate rearm stays 300ms.
+The wave uses the existing afterimage collision envelope with source `nimbus_wave`;
+it owns overlapping paddle contact, returns a normal bounce, and awards no gauge
+or gold. The actor's seven keys are unchanged: wave drawing data lives in
+`smoke_puffs`. The renderer draws the already-prewarmed NR-FX-1 puff texture and
+tears down launch FX at IDLE. FLY A/A or D/D consumes one full dash token and lets
+Nimbus own horizontal glide at 25px/frame with the weather owner's 0.96 decay
+constant, while W/S and trail sampling continue. Locks/mouse ownership discard
+input buffers; S-double-tap landing cancels glide. No DIVE, prediction helper, or
+counter speed multiplier is added. The boss prediction and weather behavior stay
+unchanged. The existing online snapshot limitation below remains unresolved.
+
 NR-FX-2 rev1 adds `smasher_nimbus_launch_fx_presentation.gd` (boot owner, Smasher plan
 module) and `smasher_nimbus_launch_fx_host.gd` (battle field FX host): a LAUNCH-only
 three-act particle presentation on `launch_t` (floor intake 0~0.25, one burst on the

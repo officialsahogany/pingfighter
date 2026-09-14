@@ -807,8 +807,18 @@ func _build_frame_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 	if m7_context > 0:
 		M7Cost.end(deps, "ball.context.warp_gate_state", m7_context)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
-	if nimbus_state != null and nimbus_state.is_airborne():
-		frame_context.merge(nimbus_state.get_ball_collision_context(), true)
+	if nimbus_state != null:
+		var nimbus_context: Dictionary = nimbus_state.get_ball_collision_context()
+		if nimbus_state.is_airborne():
+			frame_context.merge(nimbus_context, true)
+		else:
+			# Mystic landing is already IDLE. Append its wave without replacing
+			# the now-unsealed Warp Gate's independently owned afterimages.
+			var wave_rects: Array = nimbus_context.get("warp_gate_afterimage_rects", [])
+			if not wave_rects.is_empty():
+				var rects: Array = frame_context.get("warp_gate_afterimage_rects", []).duplicate()
+				rects.append_array(wave_rects)
+				frame_context["warp_gate_afterimage_rects"] = rects
 	m7_context = M7Cost.begin(deps) if M7Cost.profile else 0
 	var ball_intensity: Object = deps.get("ball_intensity", null)
 	if ball_intensity != null:

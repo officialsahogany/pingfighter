@@ -481,6 +481,9 @@ func _award_rally_gold(
 	deps: Dictionary,
 	pre_player_hit_combo_count: int
 ) -> int:
+	if bool(deps.get("nimbus_wave_hit", false)):
+		# This result is the total balance, not the gain. Omit it to preserve gold.
+		return -1
 	if bool(context.get("arena_mode_enabled", false)):
 		return -1
 	var runtime_perk_state: Object = deps.get("runtime_perk_state", null)

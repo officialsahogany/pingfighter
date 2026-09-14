@@ -1654,7 +1654,7 @@ const PERK_SUMMARY_EN := {
 	"smasher_unlock_smasher_wheel": "A manual that teaches Stormcloud Celestial Spin Dance.",
 	"smasher_unlock_smasher_overdrive": "A manual that teaches Thunderbolt Meteor.",
 	"smasher_unlock_void_phantom": "A manual that teaches Void Phantom.",
-	"smasher_unlock_nimbus_ride": "A manual that teaches Nimbus Ride. While airborne, it seals Cold Spirit Orb and Heaven-Earth Exchange Gate.",
+	"smasher_unlock_nimbus_ride": "A manual for Nimbus Ride. While airborne, Cold Spirit Orb and Heaven-Earth Exchange Gate are sealed. Double-tap S to land at ground center with a cloud wave that returns one ball; A/D to glide (1 dash token). Cooldown: 30s.",
 	"smasher_extension_gear": "Smasher utility skill durations increased.",
 	"smasher_combo_amplifier_chip": "Further amplifies the combo scaling of Smasher's Thunderclap Strike and Heavenly Thunder Strike.",
 	"viper_unlock_venom_edge": "A manual that teaches Poison-Shadow Meridian Sever.",
@@ -1770,7 +1770,7 @@ const PERK_SUMMARY_ZH := {
 	"smasher_unlock_smasher_wheel": "记载风云天旋舞的秘笈。",
 	"smasher_unlock_smasher_overdrive": "记载霹雳流星的秘笈。",
 	"smasher_unlock_void_phantom": "记载虚空幻影的秘笈。",
-	"smasher_unlock_nimbus_ride": "记载筋斗云飞行的秘笈。飞行时封印寒灵弹和乾坤换门。",
+	"smasher_unlock_nimbus_ride": "筋斗云飞行秘笈。飞行时封印寒灵弹和乾坤换门。双击S瞬移到地面中央，云浪向两侧展开接球1次；双击A/D滑行，消耗1次冲刺。冷却30秒。",
 	"smasher_extension_gear": "延长粉碎者辅助技能持续时间。",
 	"smasher_combo_amplifier_chip": "进一步增幅粉碎者连击消耗型霹雳击与天雷击的连击加成。",
 	"viper_unlock_venom_edge": "记载毒影截脉的秘笈。",
@@ -1886,7 +1886,7 @@ const PERK_SUMMARY_JA := {
 	"smasher_unlock_smasher_wheel": "風雲天旋舞を伝授する秘伝書です。",
 	"smasher_unlock_smasher_overdrive": "霹靂流星を伝授する秘伝書です。",
 	"smasher_unlock_void_phantom": "虚空幻影を伝授する秘伝書です。",
-	"smasher_unlock_nimbus_ride": "筋斗雲飛行を伝授する秘伝書です。飛行中は寒霊弾と乾坤換門を使用できません。",
+	"smasher_unlock_nimbus_ride": "筋斗雲飛行の秘伝書。飛行中は寒霊弾と乾坤換門禁止。Sを2回で地上中央に着地し、左右の雲波が球を1回反射。A/Dを2回で滑空、ダッシュ1回消費。クールタイム30秒。",
 	"smasher_extension_gear": "スマッシャー補助スキルの持続時間が伸びます。",
 	"smasher_combo_amplifier_chip": "スマッシャーの霹靂打／天雷撃のコンボ比例増加をさらに増幅します。",
 	"viper_unlock_venom_edge": "毒影截脈を伝授する秘伝書です。",
@@ -2002,7 +2002,7 @@ const PERK_SUMMARY_ES := {
 	"smasher_unlock_smasher_wheel": "Manual que enseña Danza Celestial del Torbellino.",
 	"smasher_unlock_smasher_overdrive": "Manual que enseña el Meteoro Fulminante.",
 	"smasher_unlock_void_phantom": "Manual que enseña el Fantasma del Vacío.",
-	"smasher_unlock_nimbus_ride": "Manual que enseña el Vuelo en Nimbo. Durante el vuelo se sellan Orbe de espíritu gélido y Puerta de Intercambio Cielo-Tierra.",
+	"smasher_unlock_nimbus_ride": "Manual del Vuelo en Nimbo. Durante el vuelo se sellan Orbe de espíritu gélido y Puerta de Intercambio Cielo-Tierra. S doble: aterriza al centro, nube a ambos lados con 1 rebote; A/D doble: desliza, 1 impulso. Recarga: 30 s.",
 	"smasher_extension_gear": "Aumenta la duración de habilidades utilitarias de Smasher.",
 	"smasher_combo_amplifier_chip": "Amplifica aún más el escalado por combo del Golpe Relámpago y Golpe del Trueno Celestial de Smasher.",
 	"viper_unlock_venom_edge": "Manual que enseña Corte del meridiano de sombra venenosa.",
@@ -2118,7 +2118,7 @@ const PERK_SUMMARY_PT_BR := {
 	"smasher_unlock_smasher_wheel": "Manual que ensina Dança Celestial do Redemoinho.",
 	"smasher_unlock_smasher_overdrive": "Manual que ensina o Meteoro Trovejante.",
 	"smasher_unlock_void_phantom": "Manual que ensina o Fantasma do Vazio.",
-	"smasher_unlock_nimbus_ride": "Manual que ensina o Voo na Nuvem. Durante o voo, Orbe do espírito gélido e Portal de Troca Céu-Terra ficam selados.",
+	"smasher_unlock_nimbus_ride": "Manual do Voo na Nuvem. Durante o voo, Orbe do espírito gélido e Portal de Troca Céu-Terra ficam selados. S duplo: pousa no centro, nuvem aos lados com 1 rebatida; A/D duplo: desliza, 1 avanço. Recarga: 30 s.",
 	"smasher_extension_gear": "Durações das habilidades utilitárias do Smasher aumentam.",
 	"smasher_combo_amplifier_chip": "Amplifica ainda mais o escalonamento por combo do Golpe Relâmpago e Golpe do Trovão Celestial do Smasher.",
 	"viper_unlock_venom_edge": "Manual que ensina Corte do meridiano da sombra venenosa.",
@@ -2234,7 +2234,7 @@ const PERK_SUMMARY_RU := {
 	"smasher_unlock_smasher_wheel": "Тайный свиток, обучающий Небесному танцу вихря.",
 	"smasher_unlock_smasher_overdrive": "Тайный свиток, обучающий Громовому метеору.",
 	"smasher_unlock_void_phantom": "Тайный свиток, обучающий Призраку пустоты.",
-	"smasher_unlock_nimbus_ride": "Свиток, обучающий Полёту на облаке. Во время полёта Сфера холодного духа и Врата обмена Неба и Земли заблокированы.",
+	"smasher_unlock_nimbus_ride": "Свиток Полёта на облаке. Во время полёта Сфера холодного духа и Врата обмена Неба и Земли недоступны. S×2: посадка в центре, облачная волна в обе стороны, 1 отскок; A/D×2: скольжение, 1 рывок. Перезарядка: 30 с.",
 	"smasher_extension_gear": "Длительность утилитарных навыков Smasher увеличивается.",
 	"smasher_combo_amplifier_chip": "Дополнительно усиливает комбо-масштабирование Громового удара и Удара небесного грома у Smasher.",
 	"viper_unlock_venom_edge": "Тайный свиток, обучающий Рассечению ядовитой тени.",
@@ -2688,7 +2688,7 @@ const SKILL_DATA_ZH := {
 	"smasher_wheel": {"korean": "风云天旋舞", "description": "美良缠绕风云旋转1.2秒。触球时云气向四方迸散，并以高速强曲线反击首领。首领挡下时，球会盘旋而下再度冲天（每次发动限一回）。", "how_to_use": "0.6秒内输入A-W-D或D-W-A", "motion_hint": "卷起风云反击，被挡下则盘旋再冲"},
 	"smasher_overdrive": {"korean": "霹雳流星", "description": "按住鼠标右键回击的球会先滑向反方向，逼近boss时骤然折转。用←/→指定最终落点，不按方向键则朝击球角度的反方向折转。boss挡下球时立即结束。", "how_to_use": "按住鼠标右键 + ←/→后回击", "motion_hint": "先诱向反侧，再在boss面前逆向骤折"},
 	"void_phantom": {"korean": "虚空幻影", "description": "撕裂虚空，让回击的球带着幻影一同飞出。2个略微半透明的幻影会向左右大幅分裂，首领极有可能把其中一个误认成真球。", "how_to_use": "按住↓/S + 鼠标左键并回击球", "motion_hint": "两个幻影向回击球的左右大幅分裂"},
-	"nimbus_ride": {"korean": "筋斗云飞行", "description": "韩美良乘云自由移动。W/S升降，每秒消耗30气力。移速+80%，转向慢30%。云残影可反弹一次球。飞行时封印寒灵弹和乾坤换门，接球反击也无法获得气力。", "how_to_use": "快速按两次S/↓起飞，飞行时再按两次着陆", "motion_hint": "筋斗云飞行"},
+	"nimbus_ride": {"korean": "筋斗云飞行", "description": "W/S升降，30气力/秒；移速+80%，转向慢30%，残影反弹1次。飞行时封印寒灵弹和乾坤换门，接球反击也无法获得气力。双击S瞬移到地面中央，向两侧展开云浪接球1次。双击A/D滑行，消耗1次冲刺。", "how_to_use": "快速按两次S/↓起飞，飞行时再按两次着陆", "motion_hint": "筋斗云飞行"},
 	"supply_drop": {"korean": "海东青", "description": "呼唤山寨的信鹰，投下随机道具或借来的火器。", "how_to_use": "按住S/下或鼠标右键1秒", "motion_hint": "吹号角唤来信鹰"},
 	"emergency_supply": {"korean": "再装药", "description": "呼唤山寨的火药挑夫。稍后挑夫跑来，把当前选中火器的弹药补满。", "how_to_use": "原地连续按两次下", "motion_hint": "发出信号后挑夫跑来补火药"},
 	"commando_pistol": {"korean": "三眼速铳", "description": "使用无需预备动作即可击发、射速为短铳筒2倍、弹速提高20%、精度提高30%的三眼速铳。12发弹药只能通过再装药补充。", "how_to_use": "选择武器后鼠标左键或SPACE", "motion_hint": "击发三眼速铳"},
@@ -2726,7 +2726,7 @@ const SKILL_DATA_JA := {
 	"smasher_wheel": {"korean": "風雲天旋舞", "description": "ミリャンが風雲をまとい1.2秒間回転します。ボールに触れると雲を四方へ散らし、強いカーブをかけて高速でボスへ打ち返します。ボスに防がれると、ボールは渦を巻いて降下し再び舞い上がります（発動ごとに1回）。", "how_to_use": "0.6秒以内にA-W-DまたはD-W-A", "motion_hint": "風雲を巻き上げて打ち返し、防がれれば渦を巻いて再突撃"},
 	"smasher_overdrive": {"korean": "霹靂流星", "description": "右クリックを押したまま打ち返した球は反対側へ滑空し、ボスの直前で急転します。←/→で最終落下地点を指定し、方向キーなしなら当たった角度の反対側へ折れます。ボスにガードされると即座に終了します。", "how_to_use": "右クリック長押し + ←/→で打ち返す", "motion_hint": "反対側へ誘い、ボスの前で逆方向に急転"},
 	"void_phantom": {"korean": "虚空幻影", "description": "虚空を裂き、打ち返した球の幻影を共に飛ばします。わずかに半透明な幻影2個が左右へ大きく分かれ、ボスは高い確率でその一つを本物だと誤認します。", "how_to_use": "↓/Sと左クリックを保持したまま球を打ち返す", "motion_hint": "2つの幻影が打ち返した球の左右へ大きく分かれる"},
-	"nimbus_ride": {"korean": "筋斗雲飛行", "description": "ハン・ミリャンが雲で自由に飛行。W/Sで昇降、毎秒気力30消費。移動速度+80%、方向転換30%低下。雲の残像が球を1回反射。飛行中は寒霊弾と乾坤換門を使用できず、球を打ち返しても気力を獲得できません。", "how_to_use": "S/↓を素早く2回押して発動し、飛行中にもう一度2回押すと着地します", "motion_hint": "筋斗雲飛行"},
+	"nimbus_ride": {"korean": "筋斗雲飛行", "description": "W/Sで昇降、気力30/秒。速度+80%、旋回30%低下、残像反射1回。飛行中は寒霊弾と乾坤換門禁止、球を打ち返しても気力を獲得できません。Sを2回で地上中央に着地、左右の雲波が球を1回反射。A/Dを2回で滑空、ダッシュ1回消費。", "how_to_use": "S/↓を素早く2回押して発動し、飛行中にもう一度2回押すと着地します", "motion_hint": "筋斗雲飛行"},
 	"supply_drop": {"korean": "海東靑", "description": "山寨の伝令鷹を呼び、ランダムなアイテムまたは借りた火器を落とします。", "how_to_use": "S/下または右クリックを1秒長押し", "motion_hint": "角笛で伝令鷹を呼ぶ"},
 	"emergency_supply": {"korean": "再装薬", "description": "山寨の火薬担ぎを呼びます。しばらくして担ぎ手が駆けつけ、現在選択中の火器の弾薬を最大まで補充します。", "how_to_use": "その場で下を2回入力", "motion_hint": "合図の後、担ぎ手が火薬を補充"},
 	"commando_pistol": {"korean": "三眼速銃", "description": "予備動作なしで即座に撃発し、短銃筒の2倍の発射速度、弾速20%増加、精度30%増加の三眼速銃を使用します。12発の弾薬は再装薬でのみ補充されます。", "how_to_use": "武器選択後に左クリックまたはSPACE", "motion_hint": "三眼速銃を撃発"},
@@ -2764,7 +2764,7 @@ const SKILL_DATA_ES := {
 	"smasher_wheel": {"korean": "Danza Celestial del Torbellino", "description": "Miryang gira envuelta en nubes de tormenta durante 1.2 s. Al tocar la pelota, dispersa las nubes y contraataca al jefe con una curva veloz. Si el jefe la bloquea, la pelota desciende en espiral y vuelve a elevarse (una vez por activación).", "how_to_use": "Introduce A-W-D o D-W-A en 0.6 s", "motion_hint": "Gira entre nubes y contraataca; si la bloquean, sube de nuevo en espiral"},
 	"smasher_overdrive": {"korean": "Meteoro Fulminante", "description": "La pelota devuelta con el clic derecho mantenido planea hacia el lado contrario y quiebra de golpe justo antes del jefe. Con ←/→ eliges el lado de caída final; sin dirección quiebra contra el ángulo del golpe. Termina en cuanto el jefe la bloquea.", "how_to_use": "Mantén clic derecho + ←/→ y devuelve la pelota", "motion_hint": "Cebo hacia un lado y quiebre inverso ante el jefe"},
 	"void_phantom": {"korean": "Fantasma del Vacío", "description": "Rasga el vacío para que fantasmas de la pelota devuelta suban junto a ella. Dos fantasmas ligeramente translúcidos se separan ampliamente hacia ambos lados, y es muy probable que el jefe persiga uno de ellos.", "how_to_use": "Mantén ↓/S + clic izquierdo y devuelve la pelota", "motion_hint": "Dos fantasmas se abren a ambos lados de la pelota devuelta"},
-	"nimbus_ride": {"korean": "Vuelo en Nimbo", "description": "Vuelo libre en nube: W/S sube/baja; 30 energía/s. Velocidad +80%, giro 30% más lento. La estela refleja una vez. Durante el vuelo: Orbe de espíritu gélido y Puerta de Intercambio Cielo-Tierra sellados; devolver la pelota no da energía.", "how_to_use": "Pulsa S/↓ dos veces para volar; repite para aterrizar", "motion_hint": "Vuelo en Nimbo"},
+	"nimbus_ride": {"korean": "Vuelo en Nimbo", "description": "W/S: vuelo, 30 energía/s; velocidad +80%, giro -30%; estela: 1 rebote. Durante el vuelo: Orbe de espíritu gélido y Puerta de Intercambio Cielo-Tierra sellados; devolver la pelota no da energía. S doble: aterriza al centro, ola de nube a ambos lados, 1 rebote. A/D doble: desliza, 1 impulso.", "how_to_use": "Pulsa S/↓ dos veces para volar; repite para aterrizar", "motion_hint": "Vuelo en Nimbo"},
 	"supply_drop": {"korean": "Halcón mensajero", "description": "Llama al halcón mensajero del refugio para soltar un objeto aleatorio o un arma prestada.", "how_to_use": "Mantén S/Abajo o clic derecho 1 s", "motion_hint": "El cuerno llama al halcón mensajero"},
 	"emergency_supply": {"korean": "Recarga de pólvora", "description": "Llama al portador de pólvora del refugio. Tras una breve demora, llega corriendo y rellena la munición del arma seleccionada.", "how_to_use": "Pulsa Abajo dos veces en el sitio", "motion_hint": "Tras la señal, el portador repone pólvora"},
 	"commando_pistol": {"korean": "Fusil de triple ojo", "description": "Usa un Fusil de triple ojo que dispara al instante sin preparación, con el doble de cadencia del cañón corto, +20% velocidad de disparo y +30% precisión. Sus 12 cargas solo se recuperan con Recarga de pólvora.", "how_to_use": "Tras seleccionar arma, clic izquierdo o SPACE", "motion_hint": "Dispara el Fusil de triple ojo"},
@@ -2802,7 +2802,7 @@ const SKILL_DATA_PT_BR := {
 	"smasher_wheel": {"korean": "Dança Celestial do Redemoinho", "description": "Miryang gira envolta em nuvens de tempestade por 1.2 s. Ao tocar a bola, dispersa as nuvens e contra-ataca o chefe com uma curva veloz. Se o chefe defender, a bola desce em espiral e sobe de novo (uma vez por ativação).", "how_to_use": "Digite A-W-D ou D-W-A em 0.6 s", "motion_hint": "Gira entre nuvens e rebate; se defendida, sobe de novo em espiral"},
 	"smasher_overdrive": {"korean": "Meteoro Trovejante", "description": "A bola devolvida com o clique direito segurado plana para o lado oposto e quebra de repente bem antes do chefe. Com ←/→ você escolhe o lado de queda final; sem direção ela quebra contra o ângulo da batida. Termina assim que o chefe a defende.", "how_to_use": "Segure o clique direito + ←/→ e devolva a bola", "motion_hint": "Isca para um lado e quebra inversa diante do chefe"},
 	"void_phantom": {"korean": "Fantasma do Vazio", "description": "Rasga o vazio para que fantasmas da bola devolvida subam junto com ela. Dois fantasmas levemente translúcidos se separam amplamente para os dois lados, e é muito provável que o chefe persiga um deles.", "how_to_use": "Segure ↓/S + clique esquerdo e devolva a bola", "motion_hint": "Dois fantasmas se abrem para os dois lados da bola devolvida"},
-	"nimbus_ride": {"korean": "Voo na Nuvem", "description": "Voo livre na nuvem: W/S sobe/desce; 30 energia/s. Velocidade +80%, giro 30% mais lento. O rastro reflete uma vez. Durante o voo: Orbe do espírito gélido e Portal de Troca Céu-Terra selados; rebater a bola não gera energia.", "how_to_use": "Toque S/↓ duas vezes para voar; repita para pousar", "motion_hint": "Voo na Nuvem"},
+	"nimbus_ride": {"korean": "Voo na Nuvem", "description": "W/S: voo, 30 energia/s; velocidade +80%, giro -30%; rastro: 1 rebatida. Durante o voo: Orbe do espírito gélido e Portal de Troca Céu-Terra selados; rebater a bola não gera energia. S duplo: pousa no centro, onda de nuvem aos lados, 1 rebatida. A/D duplo: desliza, 1 avanço.", "how_to_use": "Toque S/↓ duas vezes para voar; repita para pousar", "motion_hint": "Voo na Nuvem"},
 	"supply_drop": {"korean": "Falcão Mensageiro", "description": "Chama o falcão mensageiro do refúgio para soltar um item aleatório ou arma emprestada.", "how_to_use": "Segure S/Baixo ou clique direito por 1 s", "motion_hint": "A trompa chama o falcão mensageiro"},
 	"emergency_supply": {"korean": "Recarga de Pólvora", "description": "Chama o carregador de pólvora do refúgio. Após breve demora, ele chega correndo e recarrega a munição da arma selecionada.", "how_to_use": "Pressione Baixo duas vezes parado", "motion_hint": "Após o sinal, o carregador repõe pólvora"},
 	"commando_pistol": {"korean": "Fuzil de Três Olhos", "description": "Usa um Fuzil de Três Olhos que dispara na hora sem preparação, com o dobro da cadência do canhão curto, +20% velocidade do tiro e +30% precisão. Suas 12 cargas só voltam com Recarga de Pólvora.", "how_to_use": "Após selecionar arma, clique esquerdo ou SPACE", "motion_hint": "Dispara o Fuzil de Três Olhos"},
@@ -2840,7 +2840,7 @@ const SKILL_DATA_RU := {
 	"smasher_wheel": {"korean": "Небесный танец вихря", "description": "Мирян 1.2 с вращается в клубящихся грозовых облаках. Коснувшись мяча, она разбрасывает облака и отвечает боссу скоростным крученым ударом. Если босс отобьёт его, мяч по спирали уходит вниз и снова взмывает вверх (один раз за применение).", "how_to_use": "Введите A-W-D или D-W-A за 0.6 с", "motion_hint": "Вращается в облаках и отвечает ударом; при блоке снова взмывает по спирали"},
 	"smasher_overdrive": {"korean": "Громовой метеор", "description": "Отбитый с зажатой правой кнопкой мяч уходит в сторону, а у самого босса резко ломает траекторию. ←/→ задают сторону финального падения; без направления мяч ломается против угла удара. Завершается, как только босс отражает мяч.", "how_to_use": "Зажмите правую кнопку + ←/→ и отбейте мяч", "motion_hint": "Приманка в сторону и обратный излом перед боссом"},
 	"void_phantom": {"korean": "Призрак пустоты", "description": "Разрывает пустоту, и вместе с отбитым мячом взлетают его призраки. Два слегка полупрозрачных призрака широко расходятся влево и вправо, и босс с высокой вероятностью погонится за одним из них.", "how_to_use": "Удерживая ↓/S + левый клик, отбейте мяч", "motion_hint": "Два призрака широко расходятся по сторонам отбитого мяча"},
-	"nimbus_ride": {"korean": "Полёт на облаке", "description": "Полёт на облаке: W/S вверх/вниз; 30 энергии/с. Скорость +80%, поворот на 30% медленнее. След отражает мяч 1 раз. Во время полёта Сфера холодного духа и Врата обмена Неба и Земли заблокированы; отбитый мяч не даёт энергии.", "how_to_use": "Дважды нажмите S/↓ для взлёта, повторите для посадки", "motion_hint": "Полёт на облаке"},
+	"nimbus_ride": {"korean": "Полёт на облаке", "description": "W/S: полёт, 30 энергии/с; скорость +80%, поворот -30%; след: 1 отскок. Во время полёта Сфера холодного духа и Врата обмена Неба и Земли недоступны; отбитый мяч не даёт энергии. S×2: посадка в центре, облачная волна в обе стороны, 1 отскок. A/D×2: скольжение, 1 рывок.", "how_to_use": "Дважды нажмите S/↓ для взлёта, повторите для посадки", "motion_hint": "Полёт на облаке"},
 	"supply_drop": {"korean": "Ловчий сокол", "description": "Зовёт ловчего сокола заставы, и тот сбрасывает случайный предмет или одолженное огневое оружие.", "how_to_use": "Зажмите S/Вниз или правый клик на 1 с", "motion_hint": "Рог зовёт ловчего сокола"},
 	"emergency_supply": {"korean": "Подсыпка пороха", "description": "Зовёт порохоношу заставы. Вскоре он прибегает и пополняет боеприпасы выбранного оружия до предела.", "how_to_use": "Нажмите Вниз дважды на месте", "motion_hint": "После сигнала порохоноша подсыпает порох"},
 	"commando_pistol": {"korean": "Трёхствольная пищаль", "description": "Использует трёхствольную пищаль: бьёт мгновенно без изготовки, вдвое быстрее короткой пищали, +20% скорости выстрела и +30% точности. Её 12 зарядов возвращаются только Подсыпкой пороха.", "how_to_use": "После выбора оружия: левый клик или SPACE", "motion_hint": "Бьёт из трёхствольной пищали"},
@@ -2866,6 +2866,10 @@ const SKILL_DATA_RU := {
 }
 
 const EXACT_TEXT_EN := {
+	"더블탭 도술 착지": "Double-tap: mystic landing",
+	"더블탭 활공": "Double-tap: glide",
+	"활주 1회": "1 dash token",
+	"구름 파동 · 1회 반사": "Cloud wave: 1 return",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "Last Ember!",
 	"한 번만 더 놓치면 꺼집니다": "One more miss and it goes out",
@@ -3560,6 +3564,10 @@ const EXACT_TEXT_EN := {
 }
 
 const EXACT_TEXT_ZH := {
+	"더블탭 도술 착지": "双击：道术着陆",
+	"더블탭 활공": "双击：滑行",
+	"활주 1회": "消耗1次冲刺",
+	"구름 파동 · 1회 반사": "云浪：接球1次",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "最后的火种！",
 	"한 번만 더 놓치면 꺼집니다": "再失一分火种就熄灭",
@@ -4254,6 +4262,10 @@ const EXACT_TEXT_ZH := {
 }
 
 const EXACT_TEXT_JA := {
+	"더블탭 도술 착지": "2回：道術着地",
+	"더블탭 활공": "2回：滑空",
+	"활주 1회": "ダッシュ1回消費",
+	"구름 파동 · 1회 반사": "雲波：反射1回",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "最後の火種！",
 	"한 번만 더 놓치면 꺼집니다": "あと一度失えば消えます",
@@ -4948,6 +4960,10 @@ const EXACT_TEXT_JA := {
 }
 
 const EXACT_TEXT_ES := {
+	"더블탭 도술 착지": "Doble: aterrizaje místico",
+	"더블탭 활공": "Doble: deslizamiento",
+	"활주 1회": "1 impulso",
+	"구름 파동 · 1회 반사": "Ola de nube: 1 rebote",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "¡Última brasa!",
 	"한 번만 더 놓치면 꺼집니다": "Un fallo más y se apaga",
@@ -5644,6 +5660,10 @@ const EXACT_TEXT_ES := {
 const EXACT_TEXT_PT_BR := EXACT_TEXT_EN
 
 const EXACT_TEXT_PT_BR_OVERRIDES := {
+	"더블탭 도술 착지": "Duplo: pouso místico",
+	"더블탭 활공": "Duplo: deslizar",
+	"활주 1회": "1 avanço",
+	"구름 파동 · 1회 반사": "Onda de nuvem: 1 rebatida",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "Última brasa!",
 	"한 번만 더 놓치면 꺼집니다": "Mais um erro e ela se apaga",
@@ -5970,6 +5990,10 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 const EXACT_TEXT_RU := EXACT_TEXT_EN
 
 const EXACT_TEXT_RU_OVERRIDES := {
+	"더블탭 도술 착지": "Дважды: посадка в центре",
+	"더블탭 활공": "Дважды: скольжение",
+	"활주 1회": "1 рывок",
+	"구름 파동 · 1회 반사": "Облачная волна: 1 отскок",
 	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
 	"마지막 불씨!": "Последний уголёк!",
 	"한 번만 더 놓치면 꺼집니다": "Ещё одна потеря — и он погаснет",

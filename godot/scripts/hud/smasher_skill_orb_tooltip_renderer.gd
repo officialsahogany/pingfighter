@@ -40,7 +40,9 @@ const CONTROL_ROWS := {
 	"nimbus_ride": [
 		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭 발동"]],
 		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "기력 30/초"]],
-		[["key", "S"], ["text", "더블탭 착지"]],
+		[["key", "S"], ["text", "더블탭 도술 착지"]],
+		[["key", "A"], ["slash", "/"], ["key", "D"], ["text", "더블탭 활공"], ["dim", "활주 1회"]],
+		[["dim", "구름 파동 · 1회 반사"]],
 	],
 	"plasma": [
 		[["key", "W"], ["slash", "/"], ["key", "↑"], ["accent", "홀드 후 손 떼면 발동"]],

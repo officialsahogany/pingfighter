@@ -495,7 +495,7 @@ func _process_paddle(
 		if step_result.has(key):
 			paddle_context[key] = step_result[key]
 	var is_afterimage_hit := bool(step_result.get("warp_gate_afterimage_hit", false))
-	var bounce_deps: Dictionary = _build_afterimage_bounce_deps(deps) if is_afterimage_hit else deps
+	var bounce_deps: Dictionary = _build_afterimage_bounce_deps(deps, str(step_result.get("warp_gate_afterimage_source", "warp_gate"))) if is_afterimage_hit else deps
 	var result: Dictionary = controller.bounce(
 		float(step_result.get("paddle_x", 0.0)),
 		float(step_result.get("paddle_w", context.get("paddle_width", 155.0))),
@@ -599,8 +599,10 @@ func _resolve_highlight_skill_tag(
 	return ""
 
 
-func _build_afterimage_bounce_deps(deps: Dictionary) -> Dictionary:
+func _build_afterimage_bounce_deps(deps: Dictionary, source: String = "warp_gate") -> Dictionary:
 	var bounce_deps: Dictionary = deps.duplicate()
+	if source == "nimbus_wave":
+		bounce_deps["nimbus_wave_hit"] = true
 	bounce_deps["player_skill_input_locked"] = true
 	# 잔영은 일반 반사 물리만 빌린다. 이미 대기 중인 한미량 초식도 이 가상
 	# 패들 접촉을 실제 플레이어 접촉으로 소비하면 안 된다.
@@ -622,8 +624,13 @@ func _consume_warp_gate_afterimage(
 	context: Dictionary,
 	deps: Dictionary
 ) -> void:
-	var state_key := "smasher_nimbus_ride_state" if str(step_result.get("warp_gate_afterimage_source", "warp_gate")) == "nimbus_ride" else "smasher_warp_gate_state"
+	var source := str(step_result.get("warp_gate_afterimage_source", "warp_gate"))
+	var state_key := "smasher_nimbus_ride_state" if source in ["nimbus_ride", "nimbus_wave"] else "smasher_warp_gate_state"
 	var state: Object = deps.get(state_key, null)
+	if source == "nimbus_wave":
+		if state != null and state.has_method("consume_wave_hit"):
+			state.consume_wave_hit()
+		return
 	if state == null or not state.has_method("consume_afterimage_hit"):
 		return
 	var impact_pos: Vector2 = _get_vector2(

@@ -2,6 +2,7 @@ extends RefCounted
 
 # NR-1: this owner returns physical y through the player controller only.
 const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_afterimage_state.gd")
+const Weather := preload("res://scripts/stages/common/weather_event_state.gd")
 const SKILL_NAME := "nimbus_ride"
 const DOUBLE_TAP_MSEC := 250
 const MIN_GAUGE := 80.0
@@ -15,6 +16,10 @@ const LAND_SPEED := 10.0
 const LAND_FAST_SPEED := 24.0
 const REARM_MSEC := 300
 const TRAIL_REGEN_MSEC := 1000
+const WAVE_SPREAD_MSEC := 250
+const WAVE_HOLD_MSEC := 1500
+const WAVE_FADE_MSEC := 400
+const WAVE_REACH := 200.0
 const TRAIL_PROFILE := {
 	"active_duration": 600, "sample_lifetime": 600, "max_samples": 4,
 	"sample_interval": 120, "width_scale": 0.6, "height_scale": 0.5,
@@ -28,6 +33,19 @@ var launch_t := 0.0
 var afterimage: RefCounted = AfterimageState.new()
 var _down_pressed := false
 var _first_tap_msec := -1
+var _left_pressed := false
+var _right_pressed := false
+var _first_tap_msec_left := -1
+var _first_tap_msec_right := -1
+var _glide_speed := 0.0
+var _glide_dir := 0.0
+var _wave_spawn_msec := -1
+var _wave_active_until_msec := -1
+var _wave_center_x := 380.0
+var _wave_floor_y := 700.0
+var _wave_hit_available := false
+var _wave_clock_msec := 0
+var _owns_horizontal_motion := false
 var _rearm_until_msec := 0
 var _launch_x := 0.0
 var _last_pos := Vector2.ZERO
@@ -49,6 +67,8 @@ func reset_round() -> void:
 	force_land()
 	_rearm_until_msec = 0
 	_down_pressed = false
+	_left_pressed = false
+	_right_pressed = false
 
 
 func reset() -> void:
@@ -60,7 +80,13 @@ func force_land() -> void:
 	state = Phase.IDLE
 	offset_y = 0.0
 	launch_t = 0.0
-	_first_tap_msec = -1
+	_clear_taps()
+	_glide_speed = 0.0
+	_glide_dir = 0.0
+	_wave_spawn_msec = -1
+	_wave_active_until_msec = -1
+	_wave_hit_available = false
+	_owns_horizontal_motion = false
 	_trail_regen_at_msec = 0
 	_fast_landing = false
 	afterimage.reset()
@@ -87,6 +113,14 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	var down := bool(snapshot.get("down_pressed", false))
 	var down_edge := down and not _down_pressed
 	_down_pressed = down
+	var left := bool(snapshot.get("left_pressed", false))
+	var right := bool(snapshot.get("right_pressed", false))
+	var left_edge := left and not _left_pressed
+	var right_edge := right and not _right_pressed
+	_left_pressed = left
+	_right_pressed = right
+	_owns_horizontal_motion = false
+	_wave_clock_msec = current_msec
 	_paddle_size = Vector2(float(config.get("paddle_width", 155.0)), float(config.get("paddle_height", 50.0)))
 	var floor_y := float(config.get("player_floor_y", 750.0 - _paddle_size.y))
 	var fps_scale := maxf(0.0, float(config.get("fps_scale", 1.0)))
@@ -95,28 +129,41 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	var land_lock := bool(config.get("nimbus_land_lock", false))
 	var hold_lock := bool(config.get("nimbus_hold_lock", false))
 	var activated := false
+	var mystic_landed := false
 	var was_airborne := is_airborne()
 	if not equipped or not bool(config.get("ball_active", true)):
 		force_land()
 	elif land_lock:
-		_first_tap_msec = -1
+		_clear_taps()
 		if is_airborne():
 			_begin_land(true)
 	elif hold_lock:
 		# Item poses keep flight ticking but must not retain a deferred S command.
-		_first_tap_msec = -1
+		_clear_taps()
 	elif bool(snapshot.get("mouse_left_pressed", false)):
 		# GRT-019/050: synchronize levels, discard claimed taps, never defer them.
-		_first_tap_msec = -1
+		_clear_taps()
 	elif state == Phase.LAUNCH or state == Phase.LAND:
-		_first_tap_msec = -1
+		_clear_taps()
 	elif state == Phase.IDLE and not _can_launch(current_msec, special_gauge, deps):
-		_first_tap_msec = -1
+		_clear_taps()
 	elif down_edge:
+		_first_tap_msec_left = -1
+		_first_tap_msec_right = -1
 		var double_tap := _first_tap_msec >= 0 and current_msec - _first_tap_msec <= DOUBLE_TAP_MSEC
 		_first_tap_msec = -1 if double_tap else current_msec
 		if double_tap and state == Phase.FLY:
-			_begin_land()
+			_finish_land(current_msec, skill_config, deps)
+			_wave_spawn_msec = current_msec
+			_wave_active_until_msec = current_msec + WAVE_HOLD_MSEC + WAVE_FADE_MSEC
+			_wave_floor_y = floor_y
+			_wave_center_x = 380.0
+			_wave_hit_available = true
+			mystic_landed = true
+			_owns_horizontal_motion = true
+			var audio: Object = deps.get("audio", null)
+			if audio != null and audio.has_method("play_nimbus_launch"):
+				audio.play_nimbus_launch()
 		elif double_tap and _can_launch(current_msec, special_gauge, deps):
 			state = Phase.LAUNCH
 			launch_t = 0.0
@@ -128,7 +175,23 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 			var audio: Object = deps.get("audio", null)
 			if audio != null and audio.has_method("play_nimbus_launch"):
 				audio.play_nimbus_launch()
+	elif left_edge or right_edge:
+		_first_tap_msec = -1
+		if state != Phase.FLY or (left_edge and right_edge):
+			_clear_taps()
+		else:
+			var first := _first_tap_msec_left if left_edge else _first_tap_msec_right
+			var double_tap := first >= 0 and current_msec - first <= DOUBLE_TAP_MSEC
+			_clear_taps()
+			if double_tap:
+				_begin_glide(-1.0 if left_edge else 1.0, deps)
+			elif left_edge:
+				_first_tap_msec_left = current_msec
+			else:
+				_first_tap_msec_right = current_msec
 	var next_pos := player_pos
+	if mystic_landed:
+		next_pos = Vector2(_wave_center_x - _paddle_size.x * 0.5, floor_y)
 	var gauge := special_gauge
 	if state == Phase.LAUNCH or state == Phase.FLY:
 		gauge = maxf(0.0, gauge - DRAIN_PER_SECOND / 60.0 * fps_scale)
@@ -151,16 +214,45 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	elif state == Phase.LAND:
 		offset_y = maxf(0.0, offset_y - (LAND_FAST_SPEED if _fast_landing else LAND_SPEED) * fps_scale)
 		if is_zero_approx(offset_y):
-			force_land()
-			_rearm_until_msec = current_msec + REARM_MSEC
-			var skill_state: Object = deps.get("skill_state", null)
-			if skill_state != null:
-				skill_state.trigger_configured_cooldown(SKILL_NAME, current_msec, skill_config)
+			_finish_land(current_msec, skill_config, deps)
+	if state == Phase.FLY and _glide_speed > 0.0:
+		_owns_horizontal_motion = true
+		var target_x := next_pos.x + _glide_speed * _glide_dir * fps_scale
+		var left_wall := float(config.get("play_left", 0.0))
+		var right_wall := float(config.get("play_right", 760.0)) - _paddle_size.x
+		next_pos.x = clampf(target_x, left_wall, right_wall)
+		_glide_speed *= pow(Weather.ICE_DASH_SLIDE_DECAY, fps_scale)
+		if _glide_speed < 1.0 or target_x <= left_wall or target_x >= right_wall:
+			_glide_speed = 0.0
 	if was_airborne or is_airborne() or land_lock or _force_floor_pending:
 		next_pos.y = floor_y - offset_y
 		_force_floor_pending = false
 	_last_pos = next_pos
-	return {"player_pos": next_pos, "special_gauge": gauge, "activated": activated}
+	return {"player_pos": next_pos, "special_gauge": gauge, "activated": activated, "mystic_landed": mystic_landed}
+
+
+func _clear_taps() -> void:
+	_first_tap_msec = -1
+	_first_tap_msec_left = -1
+	_first_tap_msec_right = -1
+
+
+func _begin_glide(direction: float, deps: Dictionary) -> void:
+	var dash: Object = deps.get("dash_state", null)
+	if dash == null or not dash.has_full_dash_token():
+		return
+	if not dash.token_state.consume_full_dash_token(dash._get_dash_recharge_frames(deps.get("runtime_perk_state"), deps.get("registry"))):
+		return
+	_glide_speed = Weather.ICE_DASH_SLIDE_INITIAL_SPEED
+	_glide_dir = direction
+
+
+func _finish_land(current_msec: int, skill_config: Object, deps: Dictionary) -> void:
+	force_land()
+	_rearm_until_msec = current_msec + REARM_MSEC
+	var skill_state: Object = deps.get("skill_state", null)
+	if skill_state != null:
+		skill_state.trigger_configured_cooldown(SKILL_NAME, current_msec, skill_config)
 
 
 func _can_launch(current_msec: int, gauge: float, deps: Dictionary) -> bool:
@@ -177,14 +269,20 @@ func _can_launch(current_msec: int, gauge: float, deps: Dictionary) -> bool:
 
 
 func _begin_land(fast: bool = false) -> void:
+	_glide_speed = 0.0
 	state = Phase.LAND
 	_fast_landing = _fast_landing or fast
-	_first_tap_msec = -1
+	_clear_taps()
 	_trail_regen_at_msec = 0
 	afterimage.reset()
 
 
 func apply_movement_config(config: Dictionary, player_speed: float, direction: float) -> Dictionary:
+	if _owns_horizontal_motion:
+		var owned := config.duplicate()
+		owned["paddle_max_speed_multiplier"] = 0.0
+		owned["gravitybelt_instant_movement"] = true
+		return owned
 	if state != Phase.FLY and state != Phase.LAND:
 		return config
 	var result := config.duplicate()
@@ -196,6 +294,7 @@ func apply_movement_config(config: Dictionary, player_speed: float, direction: f
 
 
 func finalize_position(current_msec: int, player_pos: Vector2) -> void:
+	_wave_clock_msec = current_msec
 	# Sample after horizontal movement, so actor, collision and trail share one position.
 	if is_flying() and _trail_regen_at_msec > 0 and current_msec >= _trail_regen_at_msec:
 		afterimage.reset()
@@ -215,13 +314,37 @@ func consume_afterimage_hit(sample_id: int, impact_pos: Vector2, current_msec: i
 
 
 func get_ball_collision_context() -> Dictionary:
-	return afterimage.get_ball_collision_context()
+	var result: Dictionary = afterimage.get_ball_collision_context()
+	if _wave_hit_available and _wave_clock_msec < _wave_active_until_msec:
+		result["warp_gate_afterimage_rects"] = [{"id": 0, "source": "nimbus_wave", "rect": _wave_rect()}]
+	return result
+
+
+func _wave_half_width(current_msec: int) -> float:
+	var progress := clampf(float(current_msec - _wave_spawn_msec) / WAVE_SPREAD_MSEC, 0.0, 1.0)
+	return _paddle_size.x * 0.5 + WAVE_REACH * progress
+
+
+func _wave_rect() -> Rect2:
+	var half_width := _wave_half_width(_wave_clock_msec)
+	return Rect2(_wave_center_x - half_width, _wave_floor_y, half_width * 2.0, _paddle_size.y)
+
+
+func consume_wave_hit() -> bool:
+	if not _wave_hit_available or _wave_clock_msec >= _wave_active_until_msec:
+		return false
+	_wave_hit_available = false
+	return true
 
 
 func get_actor_draw_context() -> Dictionary:
+	var puffs: Array[Dictionary] = afterimage.get_smoke_puffs().duplicate()
+	if _wave_clock_msec < _wave_active_until_msec:
+		var alpha := clampf(float(_wave_active_until_msec - _wave_clock_msec) / WAVE_FADE_MSEC, 0.0, 1.0)
+		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha})
 	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
 		"trail_samples": afterimage.get_actor_draw_context().get("warp_gate_afterimage_samples", []),
-		"smoke_puffs": afterimage.get_smoke_puffs(),
+		"smoke_puffs": puffs,
 		"cloud_anchor": _last_pos + Vector2(_paddle_size.x * 0.5, _paddle_size.y),
 		"airborne": is_airborne()}
 

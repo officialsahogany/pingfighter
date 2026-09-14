@@ -6577,6 +6577,14 @@ This section is intentionally long; use search to find the nearest owner.
   cloud_anchor, airborne. No asset prewarm registration remains for this state.
   Its snapshot exposes phase, offset and launch progress;
   online execution remains a separate unresolved baseline surface.
+  NR-7 rev1: owns physical center-floor mystic landing, wave clock/geometry and
+  one-hit consumption, 30-second landing cooldown, and A/D token glide (weather
+  speed/decay constants only). The wave uses `source=nimbus_wave` in afterimage
+  collision entries and a tagged `smoke_puffs` entry in the unchanged seven-key
+  actor context. The collision detector prioritizes this wave over an overlapping
+  body; the event processor tags its bounce deps and consumes the wave. Gauge and
+  gold routers suppress its rewards. The actor renderer owns cached-texture puff
+  drawing and launch-host teardown at IDLE. No DIVE/prediction/counter owner remains.
 - NR-3 removes `scripts/characters/smasher_nimbus_cloud_host.gd` and its UID.
   The accepted pixel sheet owns the underfoot cloud; the separate cloud trail
   renderer and shared Wheel texture load counter remain in place.

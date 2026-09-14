@@ -134,6 +134,11 @@ func check_paddles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, conte
 
 func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, context: Dictionary) -> Dictionary:
 	var hitbox_padding: float = float(context.get("hitbox_padding", 5.0))
+	# The landing wave covers the paddle too; its first contact must consume the
+	# wave and suppress rewards even when the player and wave overlap.
+	var wave_hit := _resolve_afterimage_collision(ball_rect, context, hitbox_padding, true)
+	if not wave_hit.is_empty():
+		return wave_hit
 	var base_hit_rect: Rect2 = _resolve_player_collision_rect(base_rect, ball_rect, context)
 	if bool(context.get("player_guard_available", true)) and base_hit_rect.intersects(ball_rect):
 		return {
@@ -143,22 +148,9 @@ func _resolve_player_collision_result(base_rect: Rect2, ball_rect: Rect2, contex
 		}
 	# 건곤환문 잔상은 실제 패들보다 뒤에서 검사한다. 둘이 겹치면 본체가 항상
 	# 접촉을 소유하며, 잔상은 별도 초식을 발동하지 않는 1회용 일반 반사다.
-	var afterimage_rects: Array = context.get("warp_gate_afterimage_rects", [])
-	for entry_value in afterimage_rects:
-		var afterimage_entry: Dictionary = _resolve_warp_gate_afterimage_entry(entry_value, hitbox_padding)
-		var afterimage_rect: Rect2 = _as_rect2(afterimage_entry.get("rect", Rect2()), Rect2())
-		if afterimage_rect.size.x <= 0.0 or afterimage_rect.size.y <= 0.0:
-			continue
-		if not afterimage_rect.intersects(ball_rect):
-			continue
-		return {
-			"hit": true,
-			"rect": afterimage_rect,
-			"paddle_w": max(1.0, afterimage_rect.size.x - hitbox_padding * 2.0),
-			"warp_gate_afterimage_hit": true,
-			"warp_gate_afterimage_id": int(afterimage_entry.get("id", -1)),
-			"warp_gate_afterimage_source": str(afterimage_entry.get("source", "warp_gate")),
-		}
+	var afterimage_hit := _resolve_afterimage_collision(ball_rect, context, hitbox_padding)
+	if not afterimage_hit.is_empty():
+		return afterimage_hit
 	if bool(context.get("blacksmith_thor_shield_active", false)):
 		var shield_rect: Rect2 = _as_rect2(context.get("blacksmith_thor_shield_rect", Rect2()), Rect2())
 		if shield_rect.size.x > 0.0 and shield_rect.size.y > 0.0 and shield_rect.intersects(ball_rect):
@@ -313,6 +305,20 @@ func _resolve_dual_glitch_clone_entry(entry_value: Variant, hitbox_padding: floa
 		"index": clone_index,
 		"side": clone_side,
 	}
+
+
+func _resolve_afterimage_collision(ball_rect: Rect2, context: Dictionary, hitbox_padding: float, wave_only: bool = false) -> Dictionary:
+	for entry_value in context.get("warp_gate_afterimage_rects", []):
+		if wave_only and (not entry_value is Dictionary or str(entry_value.get("source", "")) != "nimbus_wave"):
+			continue
+		var entry := _resolve_warp_gate_afterimage_entry(entry_value, hitbox_padding)
+		var rect: Rect2 = _as_rect2(entry.get("rect", Rect2()), Rect2())
+		if rect.size.x <= 0.0 or rect.size.y <= 0.0 or not rect.intersects(ball_rect):
+			continue
+		return {"hit": true, "rect": rect, "paddle_w": maxf(1.0, rect.size.x - hitbox_padding * 2.0),
+			"warp_gate_afterimage_hit": true, "warp_gate_afterimage_id": int(entry.get("id", -1)),
+			"warp_gate_afterimage_source": str(entry.get("source", "warp_gate"))}
+	return {}
 
 
 func _resolve_warp_gate_afterimage_entry(entry_value: Variant, hitbox_padding: float) -> Dictionary:

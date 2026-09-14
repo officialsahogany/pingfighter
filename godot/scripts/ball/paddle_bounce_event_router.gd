@@ -54,7 +54,7 @@ func register_player_hit(
 		_trigger_player_hit_anim(hit_pos, context, deps, _resolve_hit_intensity(drive_activated, false))
 		return updated_gauge
 
-	if not drive_activated and not power_activated and not _is_dash_gauge_gain_blocked(deps) and not _is_nimbus_gauge_gain_blocked(deps):
+	if not drive_activated and not power_activated and not _is_dash_gauge_gain_blocked(deps) and not _is_nimbus_gauge_gain_blocked(deps) and not bool(deps.get("nimbus_wave_hit", false)):
 		var gauge_gain: float = compute_gauge_gain_per_hit(
 			float(context.get("gauge_charge_per_hit", 0.0)),
 			combo_state,

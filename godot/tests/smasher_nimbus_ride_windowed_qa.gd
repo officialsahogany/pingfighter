@@ -7,6 +7,7 @@ const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.g
 const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const FrameMotion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
+const BallUpdate := preload("res://scripts/ball/ball_update_controller.gd")
 const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const OrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
@@ -32,6 +33,7 @@ class ShadowProbe:
 
 class LockOverlay:
 	extends Node2D
+	var skill_ids: Array[String] = ["plasma", "warp_gate"]
 	var config: Object
 	var battle: Object
 	var registry: Object
@@ -40,8 +42,8 @@ class LockOverlay:
 		var view_size := Vector2(760.0, 750.0)
 		var scene_context: Dictionary = registry.get_instance("battle_draw_context").build_pillar_scene_context(battle, view_size, {}, 0.0)
 		var hover: Dictionary = renderer._build_hover_context(self, registry, view_size, {}, scene_context)
-		for index in range(2):
-			var skill_id := "plasma" if index == 0 else "warp_gate"
+		for index in range(skill_ids.size()):
+			var skill_id := skill_ids[index]
 			hover["game_offset"] = Vector2(20.0 + index * 370.0, 0.0)
 			hover["mouse_pos"] = Vector2(0.0, 380.0)
 			renderer._draw_tooltip(self, hover, config.get_skill_data(skill_id))
@@ -131,6 +133,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-mystic-glide" in OS.get_cmdline_user_args():
+		await _run_mystic_glide()
+		return
 	if "--nimbus-void-hold" in OS.get_cmdline_user_args():
 		await _run_void_hold()
 		return
@@ -206,6 +211,87 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_mystic_glide() -> void:
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	await _double_tap()
+	if state.state != 0 or battle.get("player_pos") != Vector2(302.5, 700.0):
+		_fail("mystic landing must immediately place the physical paddle at floor center")
+		return
+	var host: Node = LaunchPresentation.find_host(battle)
+	if host != null and host.visible:
+		_fail("mystic landing must tear down the launch FX host")
+		return
+	var landed: int = state._wave_spawn_msec
+	# Stage the owner's clock at named frames; rendering stays on the production scene.
+	state.finalize_position(landed + 117, battle.get("player_pos"))
+	await _capture("19_mystic_wave_expand")
+	state.finalize_position(landed + 250, battle.get("player_pos"))
+	var context := {"selected_character_type": "smasher", "player_pos": battle.get("player_pos"),
+		"player_paddle_size": Vector2(155, 50), "player_collision_cooldown": 0.0,
+		"gauge_charge_per_hit": 50.0, "gauge_max": 500.0, "ball_size": 28.0, "hitbox_padding": 0.0}
+	context = BallUpdate.new()._build_frame_context(context, deps)
+	var ball := Vector2(580, 710)
+	var collision: Dictionary = Detector.new().check_paddles(ball, Vector2(0, 12), 28.0, context)
+	collision["is_player"] = true
+	var before := float(battle.get("special_gauge"))
+	var gold_before := int(battle.get("runtime_perk_gold"))
+	var scene := {"ball_pos": ball, "ball_vel": Vector2(0, 12), "special_gauge": before, "ball_impact_boost": 1.0, "runtime_perk_gold": gold_before}
+	Processor.new()._process_paddle(collision, scene, context, deps, {})
+	if collision.get("warp_gate_afterimage_source") != "nimbus_wave" or scene["ball_vel"].y >= 0.0 or scene["special_gauge"] != before or scene["runtime_perk_gold"] != gold_before or state._wave_hit_available:
+		_fail("wave must reflect once with no energy reward")
+		return
+	battle.set("ball_pos", scene["ball_pos"])
+	battle.set("ball_vel", scene["ball_vel"])
+	battle.set("special_gauge", scene["special_gauge"])
+	print("NR-QA wave source=%s velocity=%s gauge=%s -> %s gold=%s available=%s" % [collision.get("warp_gate_afterimage_source"), scene["ball_vel"], before, scene["special_gauge"], scene.get("runtime_perk_gold"), state._wave_hit_available])
+	await _capture("20_mystic_wave_reflect")
+	state.finalize_position(landed + 1700, battle.get("player_pos"))
+	var overlay := LockOverlay.new()
+	overlay.skill_ids = ["nimbus_ride"]
+	overlay.config = config
+	overlay.battle = battle
+	overlay.registry = registry
+	get_root().add_child(overlay)
+	await _capture("21_mystic_wave_fade_cooldown30")
+	overlay.queue_free()
+	state.reset_round()
+	registry.get_instance("smasher_skill_state").cooldowns.clear()
+	deps["dash_state"].refill_tokens()
+	battle.set("player_pos", Vector2(100, 700))
+	battle.set("player_speed", 0.0)
+	battle.set("special_gauge", 500.0)
+	await _tick()
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	var glide_tokens_before: int = deps["dash_state"].token_state.dash_tokens
+	await _tick({"right_pressed": true})
+	await _tick()
+	await create_timer(0.12).timeout
+	print("NR-QA glide input phase=%s gap=%s tokens=%s" % [state.state, Time.get_ticks_msec() - state._first_tap_msec_right, deps["dash_state"].token_state.get_snapshot()])
+	await _tick({"right_pressed": true})
+	for index in range(8):
+		await _tick({"left_pressed": true, "direction": -1.0, "up_pressed": true})
+		await create_timer(0.017).timeout
+	if state._glide_speed <= 0.0 or deps["dash_state"].token_state.dash_tokens != glide_tokens_before - 1:
+		_fail("glide must keep sliding against opposite input after consuming one token: phase=%s pos=%s speed=%s token=%s" % [state.state, battle.get("player_pos"), state._glide_speed, deps["dash_state"].token_state.get_snapshot()])
+		return
+	print("NR-QA glide pos=%s speed=%s token=%s samples=%s" % [battle.get("player_pos"), state._glide_speed, deps["dash_state"].token_state.dash_tokens, state.afterimage.get_sample_count()])
+	await _capture("22_glide_slide")
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=4 mystic_glide root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 
