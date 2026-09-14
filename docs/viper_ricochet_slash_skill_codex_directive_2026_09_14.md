@@ -542,3 +542,10 @@ RS-3 발행 직후 사용자가 두 값을 바꿨다: **쿨타임 9초 → 7초,
 `wall_leap_ball_passthrough_smoke`·`perk_fusion_character_skill_edge_smoke`, `./tools/run_headless_load_check.ps1`,
 `git diff --cached --check`, 캡처 3장, 반증 RED 3건, `rg skip_ball_motion_step scripts/characters/viper_skill_ricochet_slash_runtime.gd`
 0건 인용, 새 SHA 보고. 원장(`docs/godot_module_ownership_ledger.md`) RS-4 문단의 skip 설명을 밀기 모델로 고쳐라.
+
+## 4. 추가 (2026-09-14, 사용자 결정 2차): 보스 넉백 거리 +50%
+
+`BOSS_KNOCKBACK_VEL 16.8 → 25.2`(+50%). 18프레임·감쇠 0.92·threshold 0.3 은 그대로라 거리도 +50%
+(감쇠 합 ≈ 9.7 → 약 163px → 244px, 벽 클램프는 상태 시스템이 처리). 스턴 27프레임 불변.
+씰 레그 9: `knockback_vel == ±25.2`. 반증 +1: 16.8 로 되돌리면 레그 9 RED. 같은 커밋에 포함하라.
+
