@@ -194,6 +194,8 @@ func prewarm_assets_step() -> bool:
 func prewarm_runtime_nodes(owner: Object) -> void:
 	# The first loading draw must only reveal and update a retained host. Node
 	# materialization belongs to startup while the scene transition owns time.
+	if owner is CanvasItem and (owner as CanvasItem).is_inside_tree():
+		LoadingCameoCatalog.get_uniform_tip_font_size(_get_loading_font(), (owner as CanvasItem).get_viewport_rect().size)
 	_sweep_legacy_loading_hosts_once(owner)
 	var host := _ensure_loading_cameo_host(owner)
 	if host != null:

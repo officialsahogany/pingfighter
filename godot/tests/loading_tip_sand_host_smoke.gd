@@ -21,6 +21,7 @@ const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd")
 const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const VIEW_SIZE := Vector2(1280.0, 720.0)
 
@@ -87,6 +88,7 @@ func _run() -> void:
 	_verify_phase_opening_formation()
 	_verify_phase_no_transition_negatives()
 	_verify_grid_multimesh_contract()
+	_verify_uniform_font_sizes()
 	await _verify_draw_minimal_chrome_layout_and_alpha()
 	await _verify_renderer_session_lifecycle()
 	await _verify_renderer_static_tip_has_no_transition()
@@ -98,6 +100,38 @@ func _run() -> void:
 	for failure in _failures:
 		push_error("loading_tip_sand_host_smoke: %s" % failure)
 	quit(1)
+
+
+func _verify_uniform_font_sizes() -> void:
+	var font: Font = ThemeDB.fallback_font
+	var saved_override: String = LanguageSettings._test_locale_override
+	for language in ["ko", "en", "ja", "zh", "es", "pt-BR", "ru", "ko"]:
+		LanguageSettings.set_test_locale_override(language)
+		for view in [Vector2(2020, 1246), Vector2(1920, 1080), Vector2(1280, 720), Vector2(760, 750)]:
+			var reference: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, view, BattleLoadingTips.format_tip(0))
+			var mismatch := false
+			var overflow := false
+			for index in range(BattleLoadingTips.get_tip_count()):
+				for grip in ["", "space_arrows", "wasd_mouse", "gamepad"]:
+					var layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, view, BattleLoadingTips.format_tip(index, grip))
+					mismatch = mismatch or layout.body_font_size != reference.body_font_size or layout.label_font_size != reference.label_font_size or layout.label_pos != reference.label_pos
+					# The minimum-size overflow at tiny legacy fixture canvases is
+					# pre-existing; the production canvas must fit every sentence.
+					if view.x >= 2020.0:
+						overflow = overflow or float(layout.text_end_x) > float(layout.band_left) + float(layout.band_width) + 0.01
+			_expect(not mismatch, "all localized/control tips keep body size, label size and baseline at %s/%s" % [language, view])
+			_expect(not overflow, "uniform font keeps complete tip copy within the production band at %s/%s" % [language, view])
+			for character in BattleLoadingTips.CHARACTER_TIPS_KO:
+				var copy: String = BattleLoadingTips.format_rotation_tip(BattleLoadingTips.TIER_ADVANCED, str(character), BattleLoadingTips.get_tier_tip_count(BattleLoadingTips.TIER_ADVANCED))
+				var layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, view, copy)
+				_expect(layout.body_font_size == reference.body_font_size and layout.label_font_size == reference.label_font_size, "character tip shares the catalog font at %s/%s/%s" % [language, view, character])
+	LanguageSettings.set_test_locale_override(saved_override)
+	# A resize can change the common font, and restoring the size must restore
+	# the original result instead of retaining the smaller cached value.
+	var large: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(2020, 1246), BattleLoadingTips.format_tip(0))
+	var small: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(1280, 720), BattleLoadingTips.format_tip(0))
+	var restored: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(2020, 1246), BattleLoadingTips.format_tip(0))
+	_expect(large.body_font_size > small.body_font_size and large.body_font_size == restored.body_font_size, "common font refreshes on resize in both directions")
 
 
 func _verify_timing_constants() -> void:

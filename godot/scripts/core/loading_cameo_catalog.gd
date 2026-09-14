@@ -2,6 +2,7 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const LOADING_CAMEO_SILHOUETTE := true
 const REFERENCE_VIEW_SIZE := Vector2(1280.0, 720.0)
@@ -56,6 +57,10 @@ static var _silhouette_shader: Shader = null
 static var _silhouette_material: ShaderMaterial = null
 static var _tip_font: Font = null
 static var _loading_copy_font: Font = null
+static var _tip_copy_language := ""
+static var _tip_body_texts: Array[String] = []
+static var _tip_size_key: Array = []
+static var _tip_body_font_size := 0
 
 
 static func prewarm_assets() -> void:
@@ -217,14 +222,14 @@ static func resolve_tip_layout(font: Font, view_size: Vector2, tip_text: String)
 	var tip_font := _get_tip_font(font)
 	var label_size_delta := int(round((TIP_LABEL_FONT_SIZE - TIP_FONT_SIZE) * view_scale))
 	var label_gap := TIP_LABEL_GAP * view_scale
-	var tip_font_size := maxi(TIP_MIN_FONT_SIZE, int(round(TIP_FONT_SIZE * view_scale)))
+	var tip_font_size := get_uniform_tip_font_size(font, view_size)
 	var tip_left := COPY_SIDE_MARGIN * view_scale
 	var tip_right := get_cameo_center(view_size).x - 92.0 * view_scale
 	var tip_width := maxf(80.0, tip_right - tip_left)
-	while tip_font_size > TIP_MIN_FONT_SIZE and _measure_tip_line_width(tip_font, label_text, body_text, tip_font_size, label_size_delta, label_gap) > tip_width:
-		tip_font_size -= 1
 	var body_size := tip_font.get_string_size(body_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tip_font_size)
-	var baseline_y := copy_y + body_size.y * 0.34
+	# Fallback glyphs can change a particular string's measured height (e.g.
+	# Japanese copy). Anchor the line to the font metrics, not its contents.
+	var baseline_y := copy_y + tip_font.get_height(tip_font_size) * 0.34
 	var draw_x := tip_left
 	var label_font_size := tip_font_size + label_size_delta
 	var label_pos := Vector2(draw_x, baseline_y)
@@ -265,6 +270,47 @@ static func draw_tip_layout(canvas: CanvasItem, layout: Dictionary, alpha: float
 		canvas.draw_string(tip_font, Vector2(layout.get("label_pos", Vector2.ZERO)) - origin, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(layout.get("label_font_size", TIP_MIN_FONT_SIZE)), label_color)
 	canvas.draw_string(tip_font, Vector2(layout.get("body_pos", Vector2.ZERO)) - origin, str(layout.get("body_text", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(layout.get("body_font_size", TIP_MIN_FONT_SIZE)), body_color)
 	return true
+
+
+# Fit the complete localized catalog once, then reuse ONE size for every tip.
+# Fitting only the current sentence made both body and label jump in size as
+# randomly selected tips rotated. Include control variants, character tips and
+# the fixed ember intro so changing league/input does not change typography.
+# The renderer primes this during node prewarm; the bounded single-view cache
+# is refreshed only after a viewport, font or language change.
+static func get_uniform_tip_font_size(fallback_font: Font, view_size: Vector2) -> int:
+	var tip_font := _get_tip_font(fallback_font)
+	var language := LanguageSettings.get_language()
+	var key := [tip_font.get_instance_id(), language, view_size]
+	if _tip_size_key == key:
+		return _tip_body_font_size
+	var view_scale := get_view_scale(view_size)
+	var font_size := maxi(TIP_MIN_FONT_SIZE, int(round(TIP_FONT_SIZE * view_scale)))
+	var label_delta := int(round((TIP_LABEL_FONT_SIZE - TIP_FONT_SIZE) * view_scale))
+	var label_gap := TIP_LABEL_GAP * view_scale
+	var tip_width := maxf(80.0, get_cameo_center(view_size).x - (92.0 + COPY_SIDE_MARGIN) * view_scale)
+	var label := BattleLoadingTips.label_for_language(language) + ":"
+	for body in _get_tip_body_texts(language):
+		while font_size > TIP_MIN_FONT_SIZE and _measure_tip_line_width(tip_font, label, body, font_size, label_delta, label_gap) > tip_width:
+			font_size -= 1
+	_tip_size_key = key
+	_tip_body_font_size = font_size
+	return font_size
+
+
+static func _get_tip_body_texts(language: String) -> Array[String]:
+	if _tip_copy_language == language and not _tip_body_texts.is_empty():
+		return _tip_body_texts
+	var unique: Dictionary = {}
+	for index in range(BattleLoadingTips.get_tip_count()):
+		for grip in ["", "space_arrows", "wasd_mouse", "gamepad"]:
+			unique[BattleLoadingTips.tip_text_for_language(index, language, {}, grip)] = true
+	for character in BattleLoadingTips.CHARACTER_TIPS_KO:
+		unique[BattleLoadingTips.character_tip_text_for_language(str(character), language)] = true
+	unique[preload("res://scripts/tower_ascent/ember_localization.gd").text(4, language)] = true
+	_tip_body_texts.assign(unique.keys())
+	_tip_copy_language = language
+	return _tip_body_texts
 
 
 static func _measure_tip_line_width(

@@ -30,6 +30,7 @@ const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const OUTPUT_DIR := "res://.godot/codex_captures/loading_tip_sand"
 const VIEW_SIZE := Vector2i(2020, 1246)
@@ -215,6 +216,7 @@ func _run() -> void:
 	_expect(float(settled_state.get("text_alpha", 1.0)) <= 0.001, "the shell never draws its own crisp tip while the host is live")
 	_expect(Array(settled_state.get("visible_text_layers", [])) == [1] and Array(settled_state.get("visible_sets", [0])).is_empty(), "resettled frame is the host's baked glyph layer alone")
 	await _verify_scaled_canvas_bake(period)
+	await _verify_rotation_font_sizes(period)
 
 	_save_strip(images, phases, band_union.grow(80))
 	get_root().remove_child(viewport)
@@ -268,6 +270,81 @@ func _verify_scaled_canvas_bake(period: float) -> void:
 	renderer.hide_loading()
 	get_root().remove_child(viewport)
 	viewport.free()
+
+
+func _verify_rotation_font_sizes(period: float) -> void:
+	# Compare the SAME label glyphs across every production rotation slot,
+	# including reuse of both bake sets. Layout numbers alone miss bake faults.
+	var saved_override: String = LanguageSettings._test_locale_override
+	for config in [
+		{"size": Vector2i(2020, 1246), "language": "ko"},
+		{"size": Vector2i(1920, 1080), "language": "ko"},
+		{"size": Vector2i(2020, 1246), "language": "en"},
+		{"size": Vector2i(2020, 1246), "language": "ja"},
+		{"size": Vector2i(2020, 1246), "language": "ko", "window": true},
+	]:
+		LanguageSettings.set_test_locale_override(str(config.language))
+		var is_window := bool(config.get("window", false))
+		var view_size := Vector2i(config.size)
+		var viewport: Viewport = get_root() if is_window else SubViewport.new()
+		if is_window:
+			view_size = Vector2i(viewport.get_visible_rect().size)
+		else:
+			(viewport as SubViewport).size = view_size
+			(viewport as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			get_root().add_child(viewport)
+		var renderer := BattleLoadingScreenRenderer.new()
+		renderer.prewarm_assets()
+		var surface := CaptureSurface.new()
+		surface.renderer = renderer
+		surface.view_size = Vector2(view_size)
+		viewport.add_child(surface)
+		renderer.prewarm_runtime_nodes(surface)
+		renderer._tip_start_slot = 0
+		var reference: Image = null
+		var reference_rect := Rect2i()
+		var sizes := {}
+		var different_labels := []
+		var slug := "%s_%dx%d%s" % [str(config.language), view_size.x, view_size.y, "_window" if is_window else ""]
+		var count: int = BattleLoadingTips.get_rotation_tip_count(BattleLoadingTips.TIER_ADVANCED, "viper")
+		var sheet := Image.create(420, count * 64, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color.BLACK)
+		for slot in range(count):
+			renderer.debug_visible_elapsed_override = period * (slot + 0.5)
+			for _frame in range(2):
+				surface.queue_redraw()
+				await process_frame
+				await RenderingServer.frame_post_draw
+			var host: Node2D = renderer.loading_tip_sand_host
+			var layout: Dictionary = host._surfaces[slot % 2].layout
+			var size := int(layout.body_font_size)
+			sizes[size] = int(sizes.get(size, 0)) + 1
+			var image: Image = viewport.get_texture().get_image()
+			image.convert(Image.FORMAT_RGBA8)
+			if reference == null:
+				reference = image
+				var band := _text_band(layout)
+				reference_rect = Rect2i(band.position, Vector2i(int(Vector2(layout.body_pos).x) - band.position.x - 2, band.size.y))
+				var xform: Transform2D = viewport.get_final_transform() * surface.get_canvas_transform()
+				reference_rect = Rect2i(xform * Rect2(reference_rect))
+			elif _count_diff(image, reference, reference_rect) > 0:
+				different_labels.append(slot)
+			var crop := Rect2i(reference_rect.position, Vector2i(420, mini(64, image.get_height() - reference_rect.position.y)))
+			sheet.blit_rect(image, crop, Vector2i(0, slot * 64))
+			if is_window and slot in [0, 9]:
+				image.save_png(_output_dir.path_join("rotation_%s_slot_%02d.png" % [slug, slot]))
+		print("loading_tip_sand_visual_qa: rotation %s sizes=%s different_label_slots=%s" % [slug, sizes, different_labels])
+		sheet.save_png(_output_dir.path_join("rotation_fonts_%s.png" % slug))
+		_expect(sizes.size() == 1, "one body font size across every rotation slot at %s (got %s)" % [view_size, sizes])
+		_expect(different_labels.is_empty(), "identical label glyph pixels across every rotation slot at %s (changed slots %s)" % [view_size, different_labels])
+		renderer.hide_loading()
+		if is_window:
+			viewport.remove_child(surface)
+			surface.free()
+		else:
+			get_root().remove_child(viewport)
+			viewport.free()
+	LanguageSettings.set_test_locale_override(saved_override)
 
 
 func _text_band(layout: Dictionary) -> Rect2i:
