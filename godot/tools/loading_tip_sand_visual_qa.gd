@@ -15,6 +15,11 @@ extends SceneTree
 #               lands (the host owns the text; no crisp/baked crossfade)
 #   scaled    : a 0.85x canvas->framebuffer scale bakes at framebuffer
 #               resolution and still reads
+#   swelling  : grains never sit on top of settled glyphs — the lit share of
+#               the 1px ring around the settled glyph mask stays low at the
+#               scatter/gather fronts (the old lp-keyed grain/mask overlap
+#               made letters look bold, i.e. "the font grows and shrinks")
+# The start slot is pinned so the measured tips are deterministic.
 # Every phase also saves a PNG strip for human review.
 #
 # Run through tools/run_loading_tip_sand_visual_qa.ps1 (windowed Vulkan). The
@@ -29,6 +34,13 @@ const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd
 const OUTPUT_DIR := "res://.godot/codex_captures/loading_tip_sand"
 const VIEW_SIZE := Vector2i(2020, 1246)
 const LIT_LUMINANCE := 0.22
+# Ring-swell ceilings, calibrated with a RED counterproof (the old lp-keyed
+# grain/mask overlap re-applied on the pinned tips): scatter front 0.0178 vs
+# 0.0098 with the distance-keyed handoff; mid-gather 0.0118 vs 0.0089 (the
+# flying cloud ahead of the landing front dilutes that leg, so it is only a
+# gross guard). The scatter leg is the discriminating seal.
+const SWELL_LIMIT_SCATTER := 0.012
+const SWELL_LIMIT_GATHER := 0.020
 
 var _failures: Array[String] = []
 var _output_dir := ""
@@ -85,8 +97,9 @@ func _run() -> void:
 	surface.view_size = Vector2(VIEW_SIZE)
 	viewport.add_child(surface)
 	renderer.prewarm_runtime_nodes(surface)
-	# Layout of the first tip decides the measurement rects; the renderer picks
-	# its start slot on the first draw, so draw once before reading it.
+	# Pin the rotation start so the measured tips (and thresholds) are stable.
+	renderer._tip_start_slot = 0
+	# Layout of the first tip decides the measurement rects.
 	renderer.debug_visible_elapsed_override = period * 0.5
 	surface.queue_redraw()
 	await process_frame
@@ -185,6 +198,15 @@ func _run() -> void:
 	var band_union := band.merge(band_next)
 	var diff := _count_diff(settled, resettled, band_union)
 	_expect(diff > 200, "resettled band differs from the first tip's band (changed=%d)" % diff)
+	# Stroke swelling: grains must not overlap settled glyph pixels. Measured
+	# as the lit share of the 1px ring around the reference glyph mask.
+	var swell_scatter := _ring_swell(scatter_early, settled, band)
+	var swell_gather := _ring_swell(gather_mid, resettled, band_next)
+	var swell_late := _ring_swell(gather_late, resettled, band_next)
+	print("loading_tip_sand_visual_qa: ring swell scatter_early=%.4f gather_mid=%.4f gather_late=%.4f" % [swell_scatter, swell_gather, swell_late])
+	_expect(swell_scatter < SWELL_LIMIT_SCATTER, "departing grains do not thicken the still-settled glyphs (ring lit share %.4f)" % swell_scatter)
+	_expect(swell_gather < SWELL_LIMIT_GATHER, "arriving grains do not grossly thicken the already-settled glyphs (ring lit share %.4f)" % swell_gather)
+	_expect(swell_late < SWELL_LIMIT_GATHER, "late gather keeps settled glyph weight (ring lit share %.4f)" % swell_late)
 	# The moment the last grain lands must already be the final image: no
 	# renderer swap, no shift, no second reveal afterwards.
 	var settle_diff := _count_diff(gather_end, resettled, band_union.grow(40))
@@ -274,6 +296,48 @@ func _count_lit(image: Image, rect: Rect2i) -> int:
 			if image.get_pixel(x, y).get_luminance() > LIT_LUMINANCE:
 				count += 1
 	return count
+
+
+# Lit share of the 1px ring around the reference frame's glyph mask inside
+# rect: 0 when nothing but the settled glyphs is drawn, rising when grains or
+# halos sit on the strokes.
+func _ring_swell(frame: Image, reference: Image, rect: Rect2i) -> float:
+	var clipped := rect.intersection(Rect2i(Vector2i.ZERO, reference.get_size()))
+	if not clipped.has_area():
+		return 0.0
+	var width := clipped.size.x
+	var height := clipped.size.y
+	var ref_mask := PackedByteArray()
+	ref_mask.resize(width * height)
+	for y in range(height):
+		for x in range(width):
+			ref_mask[y * width + x] = 1 if reference.get_pixel(clipped.position.x + x, clipped.position.y + y).get_luminance() > LIT_LUMINANCE else 0
+	var ring_total := 0
+	var ring_lit := 0
+	for y in range(height):
+		for x in range(width):
+			if ref_mask[y * width + x] == 1:
+				continue
+			var near_glyph := false
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var nx := x + dx
+					var ny := y + dy
+					if nx < 0 or ny < 0 or nx >= width or ny >= height:
+						continue
+					if ref_mask[ny * width + nx] == 1:
+						near_glyph = true
+						break
+				if near_glyph:
+					break
+			if not near_glyph:
+				continue
+			ring_total += 1
+			if frame.get_pixel(clipped.position.x + x, clipped.position.y + y).get_luminance() > LIT_LUMINANCE:
+				ring_lit += 1
+	if ring_total <= 0:
+		return 0.0
+	return float(ring_lit) / float(ring_total)
 
 
 func _count_diff(a: Image, b: Image, rect: Rect2i) -> int:

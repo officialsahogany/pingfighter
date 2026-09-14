@@ -142,15 +142,17 @@ void vertex() {
 		) * (10.0 + 8.0 * r0) * wob;
 		float lift = -14.0 * sin(k * 3.14159) * (0.5 + r1);
 		vec2 offset = flow + swirl + vec2(0.0, lift);
+		// 홈에서 실제로 떨어진 뒤에만 알갱이가 보인다 (k = 홈 거리 인자). 글자 셀
+		// 마스크는 같은 문턱의 보수(1 - away)라, 알갱이가 글자 위에 겹쳐 획이 굵어
+		// 보이는 순간이 없다. 홈 근처에선 코어를 획 굵기까지 줄인다.
+		float away = smoothstep(0.035, 0.10, k);
 		float base = cell_size * grain_scale * (0.8 + 0.4 * r2);
-		float size = base * mix(1.0, 0.72, ke);
+		float size = base * mix(1.0, 0.72, ke) * mix(0.6, 1.0, smoothstep(0.03, 0.2, k));
 		float quad = size * halo_scale;
 		VERTEX = home + offset + VERTEX * quad;
-		// 알갱이는 떠나는 순간 나타나고(그 전엔 구운 글자가 그 자리를 채운다),
-		// 내려앉는 순간 사라진다(그 뒤엔 구운 글자 셀이 드러난다).
-		float a_out = smoothstep(0.0, 0.05, lp) * (1.0 - smoothstep(0.55, 1.0, lp));
-		float a_in = smoothstep(0.0, 0.30, lp) * (1.0 - smoothstep(0.88, 1.0, lp));
-		float alpha = coverage * mix(a_in, a_out, outgoing) * layer_alpha;
+		float a_out = 1.0 - smoothstep(0.55, 1.0, lp);
+		float a_in = smoothstep(0.0, 0.30, lp);
+		float alpha = coverage * mix(a_in, a_out, outgoing) * away * layer_alpha;
 		vec3 rgb = base_rgb * (0.86 + 0.28 * r3) * (1.0 + 0.25 * wob);
 		rgb = mix(rgb, sand_tint * (0.9 + 0.4 * r1), 0.35 * wob);
 		v_color = vec4(rgb, alpha);
@@ -206,9 +208,10 @@ void fragment() {
 	float flight = 0.16 + r1 * 0.09;
 	float lp = clamp((progress - delay) / flight, 0.0, 1.0);
 	float outgoing = 1.0 - step(0.5, mode);
-	float mask_out = 1.0 - smoothstep(0.0, 0.08, lp);
-	float mask_in = smoothstep(0.86, 1.0, lp);
-	float mask = mix(mask_in, mask_out, outgoing) * layer_alpha;
+	// k = 그 셀 알갱이의 홈 거리 인자 (알갱이 셰이더와 동일). 셀은 알갱이가 떠난
+	// 거리에서 사라지고, 같은 거리로 돌아왔을 때 나타난다.
+	float k = mix(1.0 - lp, lp, outgoing);
+	float mask = (1.0 - smoothstep(0.035, 0.10, k)) * layer_alpha;
 	vec4 tex = texture(TEXTURE, UV);
 	COLOR = vec4(tex.rgb * mask, tex.a * mask);
 }
