@@ -430,25 +430,35 @@ func _test_flight_speed_and_walls() -> void:
 func _test_localized_names() -> void:
 	var no_gain := {"ko": "공을 받아쳐도 기력을 얻지 못합니다", "en": "returning the ball grants no energy",
 		"zh": "接球反击也无法获得气力", "ja": "球を打ち返しても気力を獲得できません",
-		"es": "devolver la pelota no da energía", "pt-BR": "rebater a bola não gera energia", "ru": "отбитый мяч не даёт энергии"}
+		"es": "ni gana energía al rebotar", "pt-BR": "rebater a bola não gera energia", "ru": "отбивание не даёт энергии"}
 	var wording := {
 		"ko": ["비행 중", "장착"], "en": ["while airborne", "equipp"],
 		"zh": ["飞行时", "装备"], "ja": ["飛行中は", "装備"],
-		"es": ["durante el vuelo", "equiparla"], "pt-BR": ["durante o voo", "equipar"],
-		"ru": ["во время полёта", "при экипировке"],
+		"es": ["vuelo", "equiparla"], "pt-BR": ["durante o voo", "equipar"],
+		"ru": ["полёте", "при экипировке"],
 	}
 	for language in Locale.SUPPORTED_LANGUAGES:
 		Locale.set_test_locale_override(language)
 		var localized_config := Config.new()
-		var description := str(localized_config.get_skill_data("nimbus_ride")["description"])
+		var data: Dictionary = localized_config.get_skill_data("nimbus_ride")
+		var description := str(data["description"])
 		var tooltip := Tooltip.new()
 		var lines: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 100)
-		var visible: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 7)
+		var metrics: Dictionary = tooltip._build_tooltip_metrics({"selected_character_type": "smasher", "scale_factor": 1.0}, data)
+		var visible: Array = metrics["desc_lines"]
 		_check(description.contains("30") and not description.contains("40") and description.contains(no_gain[language])
-			and lines.size() <= 7 and "".join(visible) == description, 16,
-			"locale=%s drain30=%s old40=%s no_gain=%s wrap300_padding24_lines=%s untruncated=%s" %
-			[language, description.contains("30"), description.contains("40"), description.contains(no_gain[language]), lines.size(), "".join(visible) == description])
+			and data["description_max_lines"] == 8 and lines.size() <= 8 and "".join(visible) == description, 16,
+			"locale=%s drain30=%s old40=%s no_gain=%s wrap300_padding24_lines=%s budget=%s untruncated=%s" %
+			[language, description.contains("30"), description.contains("40"), description.contains(no_gain[language]), lines.size(), data["description_max_lines"], "".join(visible) == description])
 		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
+		_check(not description.contains("—") and not detail.contains("—") and not description.contains(";")
+			and (description.ends_with(".") or description.ends_with("。")) and (detail.ends_with(".") or detail.ends_with("。")), 16,
+			"locale=%s sentence copy and no em dash" % language)
+		if language == "ko":
+			for sentence in (description + " " + detail).split(".", false):
+				_check(sentence.strip_edges().ends_with("니다"), 16, "Korean polite sentence=%s" % sentence.strip_edges())
+			_check(not description.contains("금지") and not description.contains("전환 30% 지연") and description.contains("도술 착지"), 16,
+				"Korean full sentences replace telegraphic copy")
 		var terms: Array = wording[language]
 		var description_ok := description.to_lower().contains(terms[0]) and not description.to_lower().contains(terms[1])
 		var detail_ok := detail.to_lower().contains(terms[0]) and not detail.to_lower().contains(terms[1])

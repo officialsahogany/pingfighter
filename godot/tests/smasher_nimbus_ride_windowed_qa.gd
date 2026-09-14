@@ -133,6 +133,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-copy-rev2" in OS.get_cmdline_user_args():
+		await _run_copy_rev2()
+		return
 	if "--nimbus-mystic-glide" in OS.get_cmdline_user_args():
 		await _run_mystic_glide()
 		return
@@ -211,6 +214,33 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_copy_rev2() -> void:
+	var overlay := LockOverlay.new()
+	overlay.skill_ids = ["nimbus_ride"]
+	overlay.config = config
+	overlay.battle = battle
+	overlay.registry = registry
+	get_root().add_child(overlay)
+	var data: Dictionary = config.get_skill_data("nimbus_ride")
+	var metrics: Dictionary = overlay.renderer._build_tooltip_metrics({"selected_character_type": "smasher", "scale_factor": 1.0}, data)
+	var description := str(data["description"])
+	var lines: Array[String] = overlay.renderer._wrap_text(description, metrics["font"], metrics["normal_size"], metrics["tooltip_width"] - metrics["padding"] * 2.0, 100)
+	if data["description_max_lines"] != 8 or lines.size() > 8 or "".join(metrics["desc_lines"]) != description:
+		_fail("copy rev2 tooltip must show the complete description within eight lines")
+		return
+	print("NR-COPY-REV2 tooltip_width=%s padding=%s font_size=%s lines=%s budget=8 untruncated=true" % [metrics["tooltip_width"], metrics["padding"], metrics["normal_size"], lines.size()])
+	await _capture("23_copy_rev2_tooltip")
+	overlay.queue_free()
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 copy_rev2 root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 

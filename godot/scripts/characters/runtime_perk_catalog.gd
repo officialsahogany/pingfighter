@@ -414,7 +414,7 @@ const SMASHER_PERKS := {
 	"unlock_nimbus_ride": {
 		"name": "근두운비행 비급", "max_level": 1,
 		"descriptions": {1: "근두운비행 초식 비급"},
-		"detail": "근두운비행 비급. 비행 중 한령탄·건곤환문 금지. S 더블탭으로 지상 가운데에 도술 착지하며 좌우 구름 파동이 공을 1회 반사합니다. A/D 더블탭 활공은 활주 1회 소모. 쿨타임 30초.",
+		"detail": "근두운비행을 익히는 비급입니다. 비행 중에는 한령탄·건곤환문을 쓸 수 없습니다. S 더블탭으로 지상 가운데에 도술 착지하면 좌우로 구름 파동이 펼쳐져 공을 한 번 받아냅니다. A/D 더블탭으로 활공하며 활주 1회를 씁니다. 쿨타임은 30초입니다.",
 		"icon_color": Color(0.86, 0.94, 1.0), "tree": "smasher_unlock",
 		"character_restriction": "smasher", "unlocks_skill": "nimbus_ride",
 	},
