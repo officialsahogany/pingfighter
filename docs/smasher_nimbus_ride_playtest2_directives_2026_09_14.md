@@ -180,3 +180,26 @@
 게이트: 위 씰 + `viper_jetpack_port_smoke`(세린 무변), 접촉 파일 warning scan, headless load,
 `git diff --cached --check`. 브랜치 `codex/smasher-nimbus-ground-shadow-20260914`, 게이트 트리
 `mi_e_bf763d0`(detached `cf6275740`) 재사용, 기준은 본 트리 최신 HEAD 재스냅샷.
+
+---
+
+## NR-ART-2 (Codex 이미지 레인) — 근두운비행 비급 표지 아이콘
+
+실플레이 3차(2026-09-14): 카드 선택에서 근두운비행 비급만 책 그림이 아니라 초식 오브가 나온다.
+원인: `hud/runtime_perk_icon_renderer.gd:297 MANUAL_ICON_PATHS` 에 `unlock_nimbus_ride` 항목이 없어
+`UNLOCK_ALIASES` 오브로 폴백(주석 그대로의 설계). 표지 아트가 없었기 때문.
+
+- 산출: `assets/sprites/perks/smasher_nimbus_ride_manual_icon.png` 256×256 RGBA + 같은 이름
+  `_manifest.json`(한령탄 `smasher_hanryeongtan_manual_icon_manifest.json` 스키마 그대로).
+- 생성 레시피(한령탄 manifest 준용): 조선 선장본 무공 비급 — 낡은 남색·먹빛 한지 표지, 왼쪽 오침
+  제본 노출, 오른쪽 세로 제목띠(글자 없음), 표지 중앙에 근두운비행 오브 인장(승인 오브
+  `skills/smasher_nimbus_ride_skill_orb.png` 의 소용돌이 구름 + 바람 두 줄기 문양을 인장으로 단순화).
+  가죽·금속 모서리·서양식 코덱스·읽히는 글자·UI 프레임·그림자 금지, 평면 마젠타 크로마 배경.
+  `remove_chroma_key.py --auto-key border --soft-matte --transparent-threshold 12 --opaque-threshold 220
+  --despill` → 256 Lanczos → 254 인셋 1px 패딩. 다른 스매셔 비급 12종과 같은 책 크기·기울기·명도.
+- 등록: `MANUAL_ICON_PATHS["unlock_nimbus_ride"]` 추가. 프리웜 목록에 비급 표지가 열거돼 있으면 등재,
+  `.import` 는 에디터 포커스 재임포트.
+- 씰: `file_exists` + 256×256 RGBA + alpha bbox 가 다른 스매셔 비급 표지 범위(예: 한령탄 [29,13,234,240])
+  ±12px 안, `MANUAL_ICON_PATHS` 의 스매셔 `unlock_*` 13종 전부 표지 보유(폴백 0) 레그. 실창 캡처 1장
+  (카드 선택 화면에서 근두운비행 비급이 책으로).
+- 승인: 후보 PNG 를 `docs/art_candidates/smasher_nimbus_ride/manual/` 에 올리고 관제탑 검토 뒤 승격.
