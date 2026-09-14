@@ -201,7 +201,7 @@ static var PROGRESSIONS: Dictionary = {
 	# PerkConversionValues clamp-to-Lv.1 behavior for direct raw queries.
 	"star_detector": _converted({
 		"star_bonus_pct": _converted_lane([6.0, 15.0, 25.0], 5.0),
-		"route_contact_muhon_bonus_pct": _converted_lane([15.0, 30.0, 45.0], 15.0),
+		"route_contact_muhon_bonus_pct": _converted_lane([30.0, 70.0, 120.0], 50.0),
 	}),
 	"adversity_armor": _converted({
 		"trigger_chance_pct": _converted_lane([10.0, 23.0, 40.0], 5.0, 100.0),

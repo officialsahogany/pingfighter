@@ -680,22 +680,26 @@ func _verify_mugong_route_currency_contact_bonus_scope() -> void:
 			int(pickup.get("amount", 0)),
 			pickup_id
 		)
-		_expect(
-			is_equal_approx(float(award.get("bonus_pct", 0.0)), 45.0),
-			"3-star route contact must resolve the 45-percent Mugong lane"
-		)
 		currency_ids.append(pickup_id)
 		if pickup_kind == TowerAscentRoutePickupState.KIND_GOLD:
 			gold_contacts += 1
 			expected_gold += int(award.get("amount", 0))
-			_expect(int(award.get("amount", 0)) == 145, "3-star gold contact must turn 100 into 145")
+			_expect(
+				is_equal_approx(float(award.get("bonus_pct", 0.0)), 150.0),
+				"3-star gold route contact must resolve the 150-percent 취금결 lane"
+			)
+			_expect(int(award.get("amount", 0)) == 250, "3-star gold contact must turn 100 into 250")
 		else:
 			muhon_contacts += 1
 			expected_muhon += int(award.get("amount", 0))
 			_expect(
-				int(award.get("amount", 0)) in [1, 2]
-				and is_equal_approx(float(award.get("fractional_part", 0.0)), 0.45),
-				"3-star indivisible Muhon must preserve a deterministic 45-percent fractional award"
+				is_equal_approx(float(award.get("bonus_pct", 0.0)), 120.0),
+				"3-star Muhon route contact must resolve the 120-percent 낙성결 lane"
+			)
+			_expect(
+				int(award.get("amount", 0)) in [2, 3]
+				and is_equal_approx(float(award.get("fractional_part", 0.0)), 0.2),
+				"3-star indivisible Muhon must preserve a deterministic 120-percent fractional award (1 -> 2.2)"
 			)
 	_expect(gold_contacts > 0 and muhon_contacts > 0, "Mugong fixture must exercise both route currencies")
 	flow.call("_collect_route_pickup_contacts", currency_ids)
@@ -703,7 +707,7 @@ func _verify_mugong_route_currency_contact_bonus_scope() -> void:
 	_expect(
 		int(contact_balances.get("gold", 0)) == expected_gold
 		and int(contact_balances.get("muhon", 0)) == expected_muhon,
-		"production contact traversal must credit the resolved 45-percent awards exactly once"
+		"production contact traversal must credit the resolved Mugong-lane awards exactly once"
 	)
 	_expect(
 		flow.get("_gameplay_rng_state") == gameplay_rng_before,

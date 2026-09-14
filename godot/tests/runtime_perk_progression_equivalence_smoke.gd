@@ -376,7 +376,7 @@ func _test_post_migration_additive_lanes() -> void:
 	]:
 		var route_perk_id := str(route_spec.get("perk_id", ""))
 		var route_lane_id := str(route_spec.get("lane_id", ""))
-		var route_expected: Array = [40.0, 80.0, 150.0, 220.0] if route_perk_id == "gold_digger" else [15.0, 30.0, 45.0, 60.0]
+		var route_expected: Array = [40.0, 80.0, 150.0, 220.0] if route_perk_id == "gold_digger" else [30.0, 70.0, 120.0, 170.0]
 		_expect(RuntimePerkProgression.get_authored_level_count(route_perk_id, route_lane_id) == 3, "%s must keep three authored stars" % route_lane_id)
 		for rank in range(1, 5):
 			_expect_close(RuntimePerkProgression.get_value(route_perk_id, route_lane_id, rank), float(route_expected[rank - 1]), "%s Lv.%d" % [route_lane_id, rank])
