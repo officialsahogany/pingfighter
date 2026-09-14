@@ -9,6 +9,8 @@ const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const OrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
+const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
+const CloudSource := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
 const OUTPUT := "res://../docs/qa/smasher_nimbus_ride_20260914/"
 
 class Reader:
@@ -121,6 +123,9 @@ func _run() -> void:
 		return
 	if "--nimbus-rev1" in OS.get_cmdline_user_args():
 		await _run_rev1()
+		return
+	if "--nimbus-fx1" in OS.get_cmdline_user_args():
+		await _run_fx1()
 		return
 	await _double_tap()
 	for index in range(23):
@@ -259,6 +264,56 @@ func _run_rev1() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=2 rev1 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+# NR-FX-1 (2026-09-14): 잔상이 캐릭터 분신이 아니라 구름 퍼프 궤적으로 남는지 실창
+# 2장 — FLY 횡이동 중 궤적 / 반사 직후 소비 연기. 프리웜 캐시 여부도 값으로 남긴다.
+func _run_fx1() -> void:
+	var cloud_cached: bool = ActorRenderer._nimbus_cloud_texture != null
+	var load_count_before: int = CloudSource.get_cloud_texture_load_count_for_tests()
+	print("NR-FX1 boot cloud_texture_cached=%s load_count=%d" % [cloud_cached, load_count_before])
+	if not cloud_cached:
+		_fail("boot prewarm did not cache the nimbus cloud trail texture")
+		return
+	await _double_tap()
+	for index in range(23):
+		await _tick({"direction": 1.0, "right_pressed": true})
+	for index in range(24):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	for index in range(40):
+		await _tick({"direction": -1.0, "left_pressed": true})
+	await _capture("10_fx1_cloud_trail_moving")
+	var collision_context: Dictionary = state.get_ball_collision_context().duplicate()
+	var entries: Array = collision_context["warp_gate_afterimage_rects"]
+	if entries.is_empty():
+		_fail("fx1 flight did not leave trail entries")
+		return
+	var ball_center: Vector2 = entries[0]["rect"].get_center()
+	collision_context.merge({"player_pos": battle.get("player_pos"), "player_paddle_size": Vector2(155.0, 50.0),
+		"player_collision_cooldown": 0.0, "gauge_charge_per_hit": 50.0, "gauge_max": 500.0,
+		"selected_character_type": "smasher", "ball_size": 28.0}, true)
+	var hit: Dictionary = Detector.new().check_paddles(ball_center, Vector2(0.0, 12.0), 28.0, collision_context)
+	hit["is_player"] = true
+	var ball_scene := {"ball_pos": ball_center, "ball_vel": Vector2(0.0, 12.0), "special_gauge": 100.0, "ball_impact_boost": 1.0}
+	Processor.new()._process_paddle(hit, ball_scene, collision_context, deps, {})
+	battle.set("ball_pos", ball_scene["ball_pos"])
+	battle.set("ball_vel", ball_scene["ball_vel"])
+	print("NR-FX1 reflection source=%s vy=%s samples=%s smoke=%s" % [hit.get("warp_gate_afterimage_source"), ball_scene["ball_vel"].y, state.afterimage.get_sample_count(), state.afterimage.get_smoke_puffs().size()])
+	await _capture("11_fx1_reflection_smoke")
+	var load_count_after: int = CloudSource.get_cloud_texture_load_count_for_tests()
+	print("NR-FX1 flight load_count_before=%d after=%d" % [load_count_before, load_count_after])
+	if load_count_after != load_count_before:
+		_fail("cloud trail texture was loaded during flight frames")
+		return
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=2 fx1 root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 func _tick(input: Dictionary = {}) -> void:

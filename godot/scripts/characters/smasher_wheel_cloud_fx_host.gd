@@ -22,6 +22,8 @@ var _last_burst_serial := 0
 
 static var _cloud_texture: Texture2D = null
 static var _prewarmed := false
+# 테스트 관측용: 실제 load 분기 진입 횟수(NR-FX-1 "프레임당 load 0" 씰).
+static var _cloud_texture_load_count := 0
 
 
 static func prewarm_assets() -> void:
@@ -291,6 +293,7 @@ static func _build_burst_particle_material() -> ParticleProcessMaterial:
 
 static func _get_cloud_texture() -> Texture2D:
 	if _cloud_texture == null:
+		_cloud_texture_load_count += 1
 		_cloud_texture = ProjectResourceLoader.load_texture(
 			CLOUD_TEXTURE_PATH,
 			"Pungun Cheonseonmu cloud texture missing",
@@ -302,6 +305,10 @@ static func _get_cloud_texture() -> Texture2D:
 static func reset_textures_for_test() -> void:
 	_cloud_texture = null
 	_prewarmed = false
+
+
+static func get_cloud_texture_load_count_for_tests() -> int:
+	return _cloud_texture_load_count
 
 
 func _as_vector2(value: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2:

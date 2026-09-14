@@ -18,7 +18,36 @@ const SoftGlowTexture := preload("res://scripts/effects/soft_glow_texture.gd")
 const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_layer_cache.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const WarpPresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
+const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
 var _nimbus_smoke_presentation := WarpPresentation.new()
+
+# NR-FX-1 (2026-09-14): 근두운비행 잔상은 캐릭터 분신 blit 이 아니라 승인 구름
+# 텍스처(pungun_cloud_puff) 퍼프 궤적으로 그린다. 판정·샘플링·소비·기력은
+# afterimage state 소유(무변) — 여기서는 보이는 것만 바꾼다. 건곤환문 환문잔영
+# (source == "warp_gate")은 현행 캐릭터 region blit 그대로다.
+const NIMBUS_TRAIL_PUFFS_PER_SAMPLE := 3
+const NIMBUS_TRAIL_CENTER_WIDTH_RATIO := 0.75
+const NIMBUS_TRAIL_SIDE_OFFSET_RATIO := 0.18
+const NIMBUS_TRAIL_SIDE_WIDTH_RATIO := 0.58
+const NIMBUS_TRAIL_ALPHA_GAIN := 1.3
+const NIMBUS_TRAIL_ALPHA_MAX := 0.75
+# afterimage state 가 샘플에 주는 초기 alpha(0.56 → 0, pow 1.35 감쇠). 페이드·수축·
+# 상승은 이 값 하나로 구동해 상태 소유자와 시계가 어긋나지 않게 한다.
+const NIMBUS_TRAIL_SPAWN_ALPHA := 0.56
+const NIMBUS_TRAIL_END_SIZE_RATIO := 0.86
+const NIMBUS_TRAIL_TINT := Color(0.90, 0.96, 1.0)
+const NIMBUS_TRAIL_JITTER_PX := 3.0
+const NIMBUS_TRAIL_JITTER_DEG := 8.0
+const NIMBUS_TRAIL_RISE_MIN_PX := 4.0
+const NIMBUS_TRAIL_RISE_MAX_PX := 8.0
+# 부트 프리웜(prewarm_runtime_assets_step 11)이 채운다. 드로우 경로에서는 읽기만
+# 한다 — 비어 있으면 그 프레임은 건너뛴다(GRT-003/004: 핫패스 load 금지).
+static var _nimbus_cloud_texture: Texture2D = null
+# 퍼프 쿼드 버퍼. draw_primitive 가 커맨드로 복사하므로 프레임마다 재사용한다
+# (드로우 경로 무할당).
+var _nimbus_trail_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _nimbus_trail_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _nimbus_trail_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
 
 # The legacy generated attack sheet uses 344x384 cells and fills most of each cell.
 # Python's Smasher renderer uses a 250x120 character surface whose visible body
@@ -156,6 +185,10 @@ func prewarm_runtime_assets_step() -> bool:
 				_possession_layer_cache.build_now(
 					POSSESSION_SEAL_CACHE_KEY, _build_possession_seal_ops()
 				)
+		11:
+			# NR-FX-1: 근두운 구름 궤적 텍스처. 비행 첫 프레임에 콜드 로드가 얹히지
+			# 않게 부트에서 한 번 캐시한다(GRT-003/004).
+			prewarm_nimbus_cloud_texture()
 		_:
 			_prewarm_step_index = 0
 			return true
@@ -607,9 +640,7 @@ func draw(
 	var nimbus_host: Control = nimbus_context.get("cloud_host", null)
 	if is_instance_valid(nimbus_host):
 		nimbus_host.sync_state(canvas, nimbus_context, context, shake_offset)
-	if nimbus_context.has("smoke_puffs"):
-		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, Time.get_ticks_msec(), nimbus_context["smoke_puffs"], Color(0.86, 0.94, 1.0))
-	_draw_warp_gate_afterimages(canvas, sprite_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset)
+	_draw_afterimage_trail_layers(canvas, sprite_context, nimbus_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset, Time.get_ticks_msec())
 	if odins_eye_body_active:
 		# 변신 몸체는 일반 캐릭터 스프라이트를 대체한다(혼딸기 스와프 형제).
 		# 부활 연출 중에는 draw_player가 plan(draw_player=false)으로 몸을
@@ -1354,8 +1385,10 @@ func _draw_player_with_hologram_passes(
 	)
 
 
+# canvas 는 Object 로 받는다: 값-관측 씰의 기록형 fake 가 동적 디스패치로 draw 호출을
+# 받아야 한다(tower_ascent_map_overlay_renderer 와 같은 계약). 실 CanvasItem 은 그대로 그린다.
 func _draw_warp_gate_afterimages(
-	canvas: CanvasItem,
+	canvas: Object,
 	sprite_context: Dictionary,
 	player_visual_rect: Rect2,
 	player_move_active: bool,
@@ -1365,6 +1398,10 @@ func _draw_warp_gate_afterimages(
 ) -> void:
 	var samples: Array = sprite_context.get("warp_gate_afterimage_samples", [])
 	if canvas == null or samples.is_empty():
+		return
+	# NR-FX-1: 근두운 샘플은 _draw_nimbus_cloud_trail 이 구름으로 그린다 — 캐릭터
+	# 분신은 건곤환문 샘플만. 전부 근두운이면 현재 포즈 resolve 도 건너뛴다.
+	if not _has_character_afterimage_sample(samples):
 		return
 	if sprite_renderer == null or not sprite_renderer.has_method("resolve_current_sprite"):
 		return
@@ -1391,6 +1428,8 @@ func _draw_warp_gate_afterimages(
 		if not (sample_value is Dictionary):
 			continue
 		var sample: Dictionary = sample_value
+		if str(sample.get("source", "warp_gate")) == "nimbus_ride":
+			continue
 		var alpha: float = clampf(float(sample.get("alpha", 0.0)), 0.0, 1.0)
 		if alpha <= 0.01:
 			continue
@@ -1398,19 +1437,18 @@ func _draw_warp_gate_afterimages(
 		var sample_paddle_size: Vector2 = _as_vector2(sample.get("paddle_size", paddle_size), paddle_size)
 		var scale: float = clampf(float(sample.get("scale", 1.0)), 0.80, 1.0)
 		var paddle_scale: float = maxf(0.25, sample_paddle_size.x / maxf(1.0, paddle_size.x))
-		var profile_scale := Vector2(float(sample.get("width_scale", 1.0)), float(sample.get("height_scale", 1.0))) if str(sample.get("source", "warp_gate")) == "nimbus_ride" else Vector2.ONE
-		var sample_size: Vector2 = player_visual_rect.size * scale * paddle_scale * profile_scale
+		var sample_size: Vector2 = player_visual_rect.size * scale * paddle_scale
 		var sample_paddle_center := sample_pos + sample_paddle_size * 0.5
 		var current_paddle_center := player_pos + paddle_size * 0.5
 		var translated_center: Vector2 = player_visual_rect.get_center() + (sample_paddle_center - current_paddle_center)
 		var dest_rect := Rect2(translated_center - sample_size * 0.5, sample_size)
-		var ghost_tint := Color(0.86, 0.94, 1.0, alpha * 0.78) if str(sample.get("source", "warp_gate")) == "nimbus_ride" else Color(0.76, 0.43, 1.0, alpha * 0.78)
+		var ghost_tint := Color(0.76, 0.43, 1.0, alpha * 0.78)
 		var modulate: Color = _combine_modulate_colors(base_modulate, ghost_tint)
 		_draw_warp_gate_afterimage_region(canvas, texture, dest_rect, region, modulate, flip_h)
 
 
 func _draw_warp_gate_afterimage_region(
-	canvas: CanvasItem,
+	canvas: Object,
 	texture: Texture2D,
 	dest_rect: Rect2,
 	region: Rect2,
@@ -1441,6 +1479,138 @@ func _draw_warp_gate_afterimage_region(
 		]),
 		texture
 	)
+
+
+static func _has_character_afterimage_sample(samples: Array) -> bool:
+	for sample_value in samples:
+		if sample_value is Dictionary and str((sample_value as Dictionary).get("source", "warp_gate")) != "nimbus_ride":
+			return true
+	return false
+
+
+# NR-FX-1: 잔상 레이어 순서 = 소비 연기 → 근두운 구름 궤적 → 캐릭터 잔상(건곤환문).
+# 씰이 관통하는 단일 진입점이다(drawn 순서·필터가 한 곳에 있어야 반증이 선다).
+func _draw_afterimage_trail_layers(
+	canvas: CanvasItem,
+	sprite_context: Dictionary,
+	nimbus_context: Dictionary,
+	player_visual_rect: Rect2,
+	player_move_active: bool,
+	player_pos: Vector2,
+	paddle_size: Vector2,
+	shake_offset: Vector2,
+	visual_msec: int
+) -> void:
+	if nimbus_context.has("smoke_puffs"):
+		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, visual_msec, nimbus_context["smoke_puffs"], Color(0.86, 0.94, 1.0))
+	_draw_nimbus_cloud_trail(canvas, sprite_context.get("warp_gate_afterimage_samples", []), paddle_size, shake_offset)
+	_draw_warp_gate_afterimages(canvas, sprite_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset)
+
+
+static func prewarm_nimbus_cloud_texture() -> Texture2D:
+	if _nimbus_cloud_texture == null:
+		SmasherWheelCloudFxHost.prewarm_assets()
+		_nimbus_cloud_texture = SmasherWheelCloudFxHost._get_cloud_texture()
+	return _nimbus_cloud_texture
+
+
+# NR-FX-1: 근두운 비행 궤적. 샘플마다 승인 구름 퍼프 3장(중앙 1장 = 샘플 rect 폭 ×
+# 0.75, 좌우 ±paddle_w×0.18 에 작게)을 MIX 로 겹친다(ADD 금지 — GRT-047/065, 밝은
+# 텍스처는 ADD 면 하얗게 날아간다). 샘플 alpha 를 구동값으로 옅어지며 살짝 작아지고
+# 4~8px 떠오른다. 지터는 샘플 id 정수 믹싱(RNG 미사용 → 게임플레이 RNG 무전진).
+# 회전 쿼드는 draw_set_transform 대신 미리 회전한 4점 draw_primitive(GRT-061/066).
+# 선 그리기 없음. player_sprite_modulate(피격 플래시 등)는 구름에 적용하지 않는다.
+func _draw_nimbus_cloud_trail(
+	canvas: Object,
+	samples: Array,
+	paddle_size: Vector2,
+	shake_offset: Vector2
+) -> void:
+	if canvas == null or samples.is_empty():
+		return
+	var texture: Texture2D = _nimbus_cloud_texture
+	if texture == null:
+		return
+	var texture_size: Vector2 = texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return
+	var aspect: float = texture_size.y / texture_size.x
+	for sample_value in samples:
+		if not (sample_value is Dictionary):
+			continue
+		var sample: Dictionary = sample_value
+		if str(sample.get("source", "warp_gate")) != "nimbus_ride":
+			continue
+		var alpha: float = clampf(float(sample.get("alpha", 0.0)), 0.0, 1.0)
+		if alpha <= 0.01:
+			continue
+		var sample_pos: Vector2 = _as_vector2(sample.get("player_pos", Vector2.ZERO), Vector2.ZERO)
+		var sample_paddle_size: Vector2 = _as_vector2(sample.get("paddle_size", paddle_size), paddle_size)
+		var rect_width: float = maxf(1.0, sample_paddle_size.x * float(sample.get("width_scale", 1.0)))
+		var center: Vector2 = sample_pos + sample_paddle_size * 0.5 + shake_offset
+		var fade: float = compute_nimbus_trail_fade(alpha)
+		var center_width: float = rect_width * NIMBUS_TRAIL_CENTER_WIDTH_RATIO * lerpf(1.0, NIMBUS_TRAIL_END_SIZE_RATIO, fade)
+		var side_offset: float = sample_paddle_size.x * NIMBUS_TRAIL_SIDE_OFFSET_RATIO
+		var sample_id: int = int(sample.get("id", 0))
+		var color := Color(NIMBUS_TRAIL_TINT.r, NIMBUS_TRAIL_TINT.g, NIMBUS_TRAIL_TINT.b, compute_nimbus_trail_puff_alpha(alpha))
+		for puff_index in range(NIMBUS_TRAIL_PUFFS_PER_SAMPLE):
+			var lane: float = float(puff_index - 1)
+			var width: float = center_width if puff_index == 1 else center_width * NIMBUS_TRAIL_SIDE_WIDTH_RATIO
+			var jitter: Vector4 = compute_nimbus_trail_jitter(sample_id, puff_index)
+			var rise: float = lerpf(NIMBUS_TRAIL_RISE_MIN_PX, NIMBUS_TRAIL_RISE_MAX_PX, jitter.w) * fade
+			var puff_center := center + Vector2(lane * side_offset + jitter.x, jitter.y - rise)
+			_draw_nimbus_cloud_puff(canvas, texture, puff_center, Vector2(width, width * aspect), deg_to_rad(jitter.z), color)
+
+
+func _draw_nimbus_cloud_puff(
+	canvas: Object,
+	texture: Texture2D,
+	center: Vector2,
+	size: Vector2,
+	rotation: float,
+	color: Color
+) -> void:
+	var half: Vector2 = size * 0.5
+	var cos_r: float = cos(rotation)
+	var sin_r: float = sin(rotation)
+	var right := Vector2(cos_r, sin_r) * half.x
+	var down := Vector2(-sin_r, cos_r) * half.y
+	_nimbus_trail_points[0] = center - right - down
+	_nimbus_trail_points[1] = center + right - down
+	_nimbus_trail_points[2] = center + right + down
+	_nimbus_trail_points[3] = center - right + down
+	for index in range(4):
+		_nimbus_trail_colors[index] = color
+	canvas.draw_primitive(_nimbus_trail_points, _nimbus_trail_colors, _nimbus_trail_uvs, texture)
+
+
+# 0 = 방금 생긴 샘플(alpha 0.56), 1 = 사라지기 직전. 샘플 alpha 에 단조.
+static func compute_nimbus_trail_fade(sample_alpha: float) -> float:
+	return 1.0 - clampf(sample_alpha / NIMBUS_TRAIL_SPAWN_ALPHA, 0.0, 1.0)
+
+
+static func compute_nimbus_trail_puff_alpha(sample_alpha: float) -> float:
+	return minf(clampf(sample_alpha, 0.0, 1.0) * NIMBUS_TRAIL_ALPHA_GAIN, NIMBUS_TRAIL_ALPHA_MAX)
+
+
+# (dx px, dy px, 회전 deg, 상승 비율 0..1). 같은 (id, puff) 는 항상 같은 값이고
+# 전역/게임플레이 RNG 를 건드리지 않는다.
+static func compute_nimbus_trail_jitter(sample_id: int, puff_index: int) -> Vector4:
+	return Vector4(
+		(_nimbus_trail_unit(sample_id, puff_index, 1) * 2.0 - 1.0) * NIMBUS_TRAIL_JITTER_PX,
+		(_nimbus_trail_unit(sample_id, puff_index, 2) * 2.0 - 1.0) * NIMBUS_TRAIL_JITTER_PX,
+		(_nimbus_trail_unit(sample_id, puff_index, 3) * 2.0 - 1.0) * NIMBUS_TRAIL_JITTER_DEG,
+		_nimbus_trail_unit(sample_id, puff_index, 4)
+	)
+
+
+static func _nimbus_trail_unit(sample_id: int, puff_index: int, salt: int) -> float:
+	var mixed: int = ((sample_id & 0xFFFFF) * 73856093) ^ ((puff_index & 0xFF) * 19349663) ^ (salt * 83492791)
+	mixed = mixed & 0x7FFFFFFF
+	mixed ^= mixed >> 13
+	mixed = (mixed * 0x5BD1E995) & 0x7FFFFFFF
+	mixed ^= mixed >> 15
+	return float(mixed & 0xFFFF) / 65535.0
 
 
 
