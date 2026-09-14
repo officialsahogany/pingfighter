@@ -397,3 +397,78 @@ rev1 접촉 파일 warning scan, `viper_ricochet_slash_smoke`(레그 16 포함)�
 RS-3 발행 직후 사용자가 두 값을 바꿨다: **쿨타임 9초 → 7초, 기력 80 → 90**. 위 표·§1·§3 은 정정값으로 이미
 고쳐 두었다. 이미 80/9 로 작업을 시작했다면 90/7 로 바꾸고 씰(레그 1 410·레그 10/12 89/90·쿨 7.0)과 툴팁 키
 (`"기력 90 소모"` 6 로케일, 80 키를 만들었다면 제거)를 맞춘 뒤 커밋하라. 속도 25.35·아이콘 v2 는 그대로.
+
+---
+
+# RS-4 — 실플레이 3차 피드백 4건 (사용자 결정 2026-09-14, 착지 `1101d6764` 뒤)
+
+기준선: 본 트리 `1101d6764` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs4-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+게이트 트리 `E:/claude_tmp/bosspong_sound_gate_db055c3e1`(1101d6764, porcelain 0) 재사용.
+
+## 사용자 결정 (확정값)
+
+| 항목 | 이전 | 확정 |
+| --- | --- | --- |
+| 검기 속도 | 25.35 px/frame | **27.885 px/frame**(+10%). `vel ≈ (±21.36, −17.92)` |
+| 공 타격 | 검기 진행 방향으로 속도 재설정(공이 검기보다 느려 검기가 앞서 나감) | **공이 검기에 딸려간다**: 접촉 뒤 일정 시간 검기 앞에 붙어 같이 밀려가다가 검기 속도로 풀려남 |
+| 보스 넉백 | `knockback_vel 12` | **16.8**(+40%, 18프레임·감쇠 0.92·threshold 0.3 그대로 → 거리 +40%) |
+| 보스 스턴 | 18프레임(0.3초) | **27프레임**(0.45초, +50%) |
+
+## 1. 공 딸려가기(carry) 계약 (`viper_skill_ricochet_slash_runtime.gd apply_ball_motion`)
+
+- 접촉 프레임(기존 판정: 원 반경 14 + 공 반경, `ball_hit_cooldown 0`)에 **carry 시작**: 검기 엔트리에
+  `carry_frames_left := CARRY_FRAMES (18.0)`, `carrying := true` 를 캡처한다(GRT-018: 볼 패스에서만 캡처·감소).
+- carry 중 매 볼 패스 프레임: 검기 이동·벽 반사를 먼저 처리한 뒤 **공 위치를 검기에 붙인다**:
+  `ball_pos = projectile.pos + normalize(vel) × (PROJECTILE_RADIUS + ball_radius − 2)`,
+  `ball_vel = projectile.vel`(px/frame, 검기와 동일). 결과에 `"ball_pos"`, `"ball_vel"`, `"skip_ball_motion_step": true`
+  를 넣어 공의 자체 이동 스텝을 건너뛴다(혼천흑창 흑점이 쓰는 같은 플래그. `_apply_viper_motion_result` 가 `ball_pos`·
+  `skip_ball_motion_step` 을 이미 병합한다). 검기가 벽에서 반사되면 공도 같이 방향을 바꾼다(공 자체 벽 판정은 skip 으로
+  꺼지므로 검기 clamp 만이 위치를 정한다. 공 반경만큼 안쪽으로 clamp 해 공이 벽 밖으로 나가지 않게 한다).
+- **해제 조건**(먼저 오는 것): `carry_frames_left ≤ 0` / 검기 소멸(수명·y<−40·보스 적중) / 보스 패들 rect 와 공 rect 가
+  겹침(그 프레임엔 붙이지 않고 즉시 풀어 일반 보스 충돌이 처리하게 둔다) / `ball_active` false·라운드 리셋.
+  해제 프레임: `ball_vel = normalize(vel) × min(|vel|, RELEASE_SPEED_CAP 30.0)`, `skip_ball_motion_step` 을 **같은 프레임에
+  false 로 명시**해 다음 프레임부터 공이 스스로 간다(플래그를 남겨두면 공이 멈춘다. GRT-018/050 류).
+- 해제 뒤 공 속도 상한: 기존 `runtime.blade_hit_speed_cap_active = 30.0` 을 세팅해 `_get_viper_blade_speed_cap` 레인을 탄다
+  (월영참 40·혈영참 50 과 같은 경로, 패들 접촉 시 `clear_blade_hit_speed_cap` 으로 자연 해제). 일반 상한 26 보다 큰 값이라
+  이 세팅이 없으면 첫 프레임에 26 으로 깎인다.
+- carry 중 **한 번만** `ball_intensity.register_hit("player")`·`player_collision_cooldown ≥ 6`·기력 +30(기존 1회 규칙). carry 종료 뒤
+  같은 검기가 다시 공과 겹치면 `ball_hit_cooldown 12` 규칙 그대로 재carry 가능(벽 반사 뒤 되돌아오는 공).
+- 검기 하나가 공을 물고 있을 때 두 번째 검기는 그 공을 잡지 못한다(`carrying` 검기가 있으면 다른 검기의 공 판정 skip).
+- 보스 적중은 carry 중에도 기존대로(검기 소멸 → 그 프레임 해제). 스턴·넉백 값은 §2.
+- 표현: carry 중 공 뒤에 붉은 잔광이 이미 검기 트레일로 그려지므로 추가 표현 없음(Claude VFX 후속 범위).
+
+## 2. 보스 상태 값
+
+`apply_status("boss", "stun", 27.0, {"knockback_vel": ±16.8, "knockback_frames": 18.0, "knockback_decay_per_frame": 0.92,
+"knockback_stop_threshold": 0.3, ...})`. 상수화: `BOSS_STUN_FRAMES := 27.0`, `BOSS_KNOCKBACK_VEL := 16.8`.
+
+## 3. 씰 갱신·추가
+
+- 레그 6/7: `vel ≈ (±21.36, −17.92)`(±0.05), 반사 뒤 `∓21.36`.
+- 레그 8 재작성(carry): 접촉 프레임 → `ball_pos == proj.pos + dir×(14 + r − 2)`(±0.5), `ball_vel == proj.vel`, 결과
+  `skip_ball_motion_step == true`, `last_hit_by == "player"`, 기력 +30 1회. 이후 17프레임 동안 매 프레임 공이 검기와 같은
+  오프셋을 유지(벽 반사 1회 포함: 반사 프레임에 공 vx 부호도 바뀜, 공 x ∈ [r, width−r]). 18프레임째 해제:
+  `ball_vel == normalize(vel)×min(|vel|, 30)`, `skip_ball_motion_step == false`, `runtime.get_blade_hit_speed_cap() == 30.0`,
+  이후 프레임에 공이 스스로 이동(`ball_pos` 가 검기 오프셋에서 벗어남). 검기는 소멸하지 않음.
+- 레그 8b: carry 중 보스 rect 겹침 → 그 프레임 해제(skip false)·공 위치 미보정. 레그 8c: carry 중 라운드 리셋 → 검기 0·
+  skip 플래그 남지 않음(`scene`/스냅샷에 true 잔존 없음). 레그 8d: 두 검기 동시 존재 시 한 검기만 공을 문다.
+- 레그 9: `duration 27`, `knockback_vel == ±16.8`.
+- 반증 4건: 속도 25.35 로 → 6·7 RED / `skip_ball_motion_step` 을 안 넣으면 → 8 RED(공이 이중 이동) / 해제 프레임에 skip false 를
+  안 쓰면 → 8 RED(공 정지) / 스턴 18·넉백 12 로 → 9 RED.
+- 캡처 3장: carry 중(접촉 +8프레임) / carry 중 벽 반사 직후 / 해제 직후.
+
+## 4. 함정
+
+- **GRT-018**: carry 카운터는 볼 패스에서만 감소. 플레이어 패스(`try_update_or_activate`)에서 건드리지 마라.
+- **GRT-049**: 공 위치·속도는 결과 딕셔너리로만. `owner.set` 금지.
+- **GRT-050 류 플래그 잔존**: `skip_ball_motion_step` 은 해제 프레임에 false 를 **명시**한다. 혼천흑창 `chaos_ball_motion_owned`
+  주석(`viper_skill_runtime.gd:253`)이 같은 함정을 기록하고 있다.
+- 검기가 공을 물고 보스 라인까지 올라가면 사실상 확정 슈팅이다. 18프레임(≈0.3초, 상승 약 320px) 상한과 보스 rect 즉시 해제가
+  그 균형 장치이니 상수만 바꾸고 조건은 빼지 마라.
+
+## 5. 게이트·보고
+
+접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`viper_chaos_spear_*` 씰(같은 skip 플래그 공유)·`wall_leap_slash_facing_smoke`·
+`perk_fusion_character_skill_edge_smoke`, `./tools/run_headless_load_check.ps1`, `git diff --cached --check`, 캡처 3장, 반증 RED 4건,
+새 SHA 보고.
