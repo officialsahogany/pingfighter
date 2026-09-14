@@ -32,6 +32,26 @@ const UpdateKeys := preload("res://scripts/core/battle_scene_update_prewarm_key_
 const Entry := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 const ActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
+const ItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
+const ThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
+const Combo := preload("res://scripts/characters/smasher_combo_state.gd")
+const BounceRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
+
+class WallLock:
+	extends RefCounted
+	func is_wall_installing() -> bool:
+		return true
+
+class AipillControl:
+	extends RefCounted
+	func is_player_control_locked() -> bool:
+		return false
+	func is_aipill_active() -> bool:
+		return true
+	func apply_aipill_player_control(player_pos: Vector2, _speed: float, _config: Dictionary, _delta: float) -> Dictionary:
+		return {"handled": true, "player_pos": player_pos, "player_speed": 0.0}
+	func apply_aipill_guard_drain(gauge_before: float, _context: Dictionary, _deps: Dictionary) -> float:
+		return gauge_before - 3.0
 
 class RecordingCanvas:
 	extends Node2D
@@ -124,7 +144,7 @@ func _run() -> void:
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.LAUNCH, 1, "phase=%s gauge=%.6f" % [state.state, gauge])
 	_step({}, 47)
-	_check(absf(gauge - 468.0) < 0.5, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
+	_check(absf(gauge - 476.0) < 0.5, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
 	_fresh()
 	_tap_pair(300)
 	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "300ms phase=%s gauge=%s" % [state.state, gauge])
@@ -182,10 +202,12 @@ func _run() -> void:
 	var idle_state := Nimbus.new()
 	_check(idle_state.apply_movement_config(controls, 6.0, -1.0) == controls, 6, "IDLE movement config unchanged")
 	_step({}, 120)
-	_check(absf(before - gauge - 80.0) < 0.01, 7, "120_frames drain=%.8f" % [before - gauge])
+	_check(absf(before - gauge - 60.0) < 0.01, 7, "120_frames drain=%.8f" % [before - gauge])
 	gauge = 3.0
 	_step({}, 5)
-	_check(gauge == 0.0 and state.state == Nimbus.Phase.LAND, 7, "depletion gauge=%.8f phase=%s" % [gauge, state.state])
+	_check(gauge == 0.5 and state.state == Nimbus.Phase.FLY, 7, "depletion frame5 gauge=%.8f phase=%s" % [gauge, state.state])
+	_step()
+	_check(gauge == 0.0 and state.state == Nimbus.Phase.LAND, 7, "depletion frame6 gauge=%.8f phase=%s" % [gauge, state.state])
 	_fresh()
 	_fly()
 	state.offset_y = 350.0
@@ -248,9 +270,12 @@ func _run() -> void:
 	bounce_context.merge({"gauge_charge_per_hit": 50.0, "gauge_max": 500.0, "selected_character_type": "smasher", "ball_size": 28.0}, true)
 	deps["paddle_bounce_controller"] = PaddleBounce.new()
 	deps["paddle_bounce_state"] = BounceState.new()
+	deps["combo_state"] = Combo.new()
 	collision["is_player"] = true
 	processor._process_paddle(collision, bounce_scene, bounce_context, deps, {})
-	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 150.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
+	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 100.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
+	_check(bounce_scene["special_gauge"] == 100.0 and deps["combo_state"].get_combo_count() == 1, 21,
+		"gauge afterimage before=100 after=%s combo=%s" % [bounce_scene["special_gauge"], deps["combo_state"].get_combo_count()])
 	_check(state.afterimage.get_sample_count() == 0 and state.afterimage.get_smoke_puffs().size() > 0, 10, "after_hit samples=%s smoke=%s" % [state.afterimage.get_sample_count(), state.afterimage.get_smoke_puffs().size()])
 	# The collision context carries the trail's authoritative sample clock.
 	var reflected_at := now
@@ -324,6 +349,8 @@ func _run() -> void:
 	_test_fast_land()
 	_test_approved_orb()
 	await _test_ground_shadow()
+	await _test_item_hold_lock()
+	_test_airborne_gauge_block()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
 
@@ -391,6 +418,9 @@ func _test_flight_speed_and_walls() -> void:
 
 
 func _test_localized_names() -> void:
+	var no_gain := {"ko": "공을 받아쳐도 기력을 얻지 못합니다", "en": "returning the ball grants no energy",
+		"zh": "接球反击也无法获得气力", "ja": "球を打ち返しても気力を獲得できません",
+		"es": "devolver la pelota no da energía", "pt-BR": "rebater a bola não gera energia", "ru": "отбитый мяч не даёт энергии"}
 	var wording := {
 		"ko": ["비행 중", "장착"], "en": ["while airborne", "equipp"],
 		"zh": ["飞行时", "装备"], "ja": ["飛行中は", "装備"],
@@ -401,6 +431,13 @@ func _test_localized_names() -> void:
 		Locale.set_test_locale_override(language)
 		var localized_config := Config.new()
 		var description := str(localized_config.get_skill_data("nimbus_ride")["description"])
+		var tooltip := Tooltip.new()
+		var lines: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 100)
+		var visible: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 7)
+		_check(description.contains("30") and not description.contains("40") and description.contains(no_gain[language])
+			and lines.size() <= 7 and "".join(visible) == description, 16,
+			"locale=%s drain30=%s old40=%s no_gain=%s wrap300_padding24_lines=%s untruncated=%s" %
+			[language, description.contains("30"), description.contains("40"), description.contains(no_gain[language]), lines.size(), "".join(visible) == description])
 		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
 		var terms: Array = wording[language]
 		var description_ok := description.to_lower().contains(terms[0]) and not description.to_lower().contains(terms[1])
@@ -411,6 +448,7 @@ func _test_localized_names() -> void:
 			_check(description.contains(name) and detail.contains(name), 16,
 				"locale=%s name=%s description_contains=%s detail_contains=%s" % [language, name, description.contains(name), detail.contains(name)])
 	Locale.set_test_locale_override("")
+	_check(str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("기력 30/초") and not str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("40"), 16, "tooltip drain=기력 30/초")
 
 
 func _test_airborne_seals() -> void:
@@ -703,3 +741,77 @@ func _test_ground_shadow() -> void:
 	var expected_keys := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne"]
 	_check(fly["nimbus_ride"].size() == 7 and fly["nimbus_ride"].has_all(expected_keys), 21,
 		"nested keys=%s" % [fly["nimbus_ride"].keys()])
+
+
+func _test_item_hold_lock() -> void:
+	_fresh()
+	state.apply_snapshot({"state": Nimbus.Phase.FLY, "offset_y": 350.0}, Vector2(300, 350), Vector2(155, 50))
+	pos.y = 350.0
+	_controller_tick({"down_pressed": true})
+	state.offset_y = 350.0
+	pos.y = 350.0
+	var runtime := ItemRuntime.new()
+	runtime._ensure_helpers_ready()
+	runtime.throw_controller = ThrowController.new()
+	runtime.throw_controller.pending_throws.append({"item_name": "grenade", "start_msec": Time.get_ticks_msec(), "release_msec": Time.get_ticks_msec() + 10000})
+	deps["active_item_runtime"] = runtime
+	var sample_clock := Time.get_ticks_msec()
+	state.afterimage.reset()
+	state.afterimage.update_trail(sample_clock - 700, Vector2(240, 350), Vector2(155, 50))
+	state.afterimage.update_trail(sample_clock - 500, Vector2(270, 350), Vector2(155, 50))
+	state.afterimage.update_trail(sample_clock - 200, pos, Vector2(155, 50))
+	var initial_samples: int = state.afterimage.get_sample_count()
+	var before := gauge
+	for frame in range(12):
+		_controller_tick({"up_pressed": true})
+		_check(runtime.is_player_control_locked() and state.state == Nimbus.Phase.FLY and state.offset_y == 350.0 and pos.y == 350.0 and state._first_tap_msec == -1
+			and (frame > 0 or state.afterimage.get_sample_count() == initial_samples), 20,
+			"item_hold frame=%s phase=%s offset=%s y=%s buffer=%s gauge=%s samples=%s" % [frame + 1, state.state, state.offset_y, pos.y, state._first_tap_msec, gauge, state.afterimage.get_sample_count()])
+		await create_timer(0.017).timeout
+	# Samples may all expire on a slow host; the lock must preserve them initially and keep aging them.
+	_check(is_equal_approx(before - gauge, 6.0) and initial_samples > state.afterimage.get_sample_count(), 20,
+		"item_hold 12_frames drain=%s trail_samples=%s -> %s" % [before - gauge, initial_samples, state.afterimage.get_sample_count()])
+	for input in [{"down_pressed": true}, {"up_pressed": true}]:
+		state.offset_y = 175.0
+		pos.y = 525.0
+		_controller_tick(input)
+		_check(state.offset_y == 175.0 and state.state == Nimbus.Phase.FLY, 20, "item_hold midair W/S ignored input=%s offset=%s" % [input, state.offset_y])
+	runtime.throw_controller.pending_throws.clear()
+	_controller_tick({"up_pressed": true})
+	_check(state.offset_y == 179.0 and state.state == Nimbus.Phase.FLY, 20, "item_hold released W offset=%s" % state.offset_y)
+	runtime.effect_controller = WallLock.new()
+	_controller_tick({"down_pressed": true})
+	_check(state.offset_y == 179.0 and state.state == Nimbus.Phase.FLY and state._first_tap_msec == -1, 20, "wall_install hold offset=%s" % state.offset_y)
+	deps["active_item_runtime"] = AipillControl.new()
+	_controller_tick({"up_pressed": true})
+	_check(state.offset_y == 179.0 and state.state == Nimbus.Phase.FLY, 20, "aipill item control hold offset=%s" % state.offset_y)
+	controls["player_skill_input_locked"] = true
+	_controller_tick()
+	_check(state.state == Nimbus.Phase.LAND and state.offset_y == 155.0, 20, "skill lock overrides item hold phase=%s offset=%s" % [state.state, state.offset_y])
+	controls.erase("player_skill_input_locked")
+
+
+func _test_airborne_gauge_block() -> void:
+	for phase in [Nimbus.Phase.IDLE, Nimbus.Phase.LAUNCH, Nimbus.Phase.FLY, Nimbus.Phase.LAND]:
+		_fresh()
+		var altitude := 0.0 if phase == Nimbus.Phase.IDLE else 350.0
+		pos.y = 700.0 - altitude
+		state.apply_snapshot({"state": phase, "offset_y": altitude}, pos, Vector2(155, 50))
+		var context := {"selected_character_type": "smasher", "player_pos": pos, "player_paddle_size": Vector2(155, 50),
+			"player_collision_cooldown": 0.0, "gauge_charge_per_hit": 50.0, "gauge_max": 500.0, "ball_size": 28.0}
+		var ball_center := pos + Vector2(77.5, 0.0)
+		var collision: Dictionary = Detector.new().check_paddles(ball_center, Vector2(0, 12), 28.0, context)
+		var scene := {"ball_pos": ball_center, "ball_vel": Vector2(0, 12), "special_gauge": 100.0, "ball_impact_boost": 1.0}
+		deps["paddle_bounce_controller"] = PaddleBounce.new()
+		deps["paddle_bounce_state"] = BounceState.new()
+		deps["combo_state"] = Combo.new()
+		collision["is_player"] = true
+		Processor.new()._process_paddle(collision, scene, context, deps, {})
+		var expected := 150.0 if phase == Nimbus.Phase.IDLE else 100.0
+		_check(collision.get("event") == "player_paddle" and scene["special_gauge"] == expected and deps["combo_state"].get_combo_count() == 1 and scene["ball_vel"].y < 0.0, 21,
+			"gauge contact phase=%s event=%s before=100 after=%s combo=%s vy=%s" % [phase, collision.get("event"), scene["special_gauge"], deps["combo_state"].get_combo_count(), scene["ball_vel"].y])
+	var router := BounceRouter.new()
+	_check(not router._is_nimbus_gauge_gain_blocked({}) and not router._is_nimbus_gauge_gain_blocked({"smasher_nimbus_ride_state": RefCounted.new()}), 21, "gauge missing owner/method permits normal gain")
+	deps["active_item_runtime"] = AipillControl.new()
+	var drained: float = router.register_player_hit(pos, 0.0, false, false, 100.0, {}, deps)
+	_check(drained == 97.0 and deps["combo_state"].get_combo_count() == 2, 21, "aipill guard drain=%s combo=%s" % [drained, deps["combo_state"].get_combo_count()])

@@ -24,7 +24,8 @@ func update(
 
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
-	var nimbus_external_lock: bool = _is_active_item_control_locked(active_item_runtime) or _is_shared_player_stun_active(deps) or _is_void_phantom_charge_control_locked(deps)
+	var nimbus_land_lock: bool = _is_shared_player_stun_active(deps) or _is_void_phantom_charge_control_locked(deps) or bool(config.get("player_skill_input_locked", false))
+	var nimbus_hold_lock: bool = _is_active_item_control_locked(active_item_runtime)
 	var player_control_locked: bool = (
 		_is_active_item_control_locked(active_item_runtime)
 		or _is_shared_player_stun_active(deps)
@@ -56,7 +57,8 @@ func update(
 			var locked_reader: Object = deps.get("input_reader", null)
 			var locked_config := config.duplicate()
 			locked_config["fps_scale"] = fps_scale
-			locked_config["nimbus_external_control_locked"] = nimbus_external_lock
+			locked_config["nimbus_land_lock"] = nimbus_land_lock
+			locked_config["nimbus_hold_lock"] = nimbus_hold_lock
 			var locked_nimbus: Dictionary = nimbus_state.update_input(locked_reader.get_snapshot() if locked_reader != null else {}, Time.get_ticks_msec(), next_special_gauge, next_pos, locked_config, deps)
 			locked_final.merge(locked_nimbus, true)
 			nimbus_state.finalize_position(Time.get_ticks_msec(), locked_final["player_pos"])
@@ -83,8 +85,10 @@ func update(
 				if nimbus_state != null:
 					var aipill_nimbus_config := config.duplicate()
 					aipill_nimbus_config["fps_scale"] = fps_scale
-					aipill_nimbus_config["nimbus_external_control_locked"] = true
+					aipill_nimbus_config["nimbus_land_lock"] = nimbus_land_lock
+					aipill_nimbus_config["nimbus_hold_lock"] = true
 					aipill_final.merge(nimbus_state.update_input({}, Time.get_ticks_msec(), next_special_gauge, next_pos, aipill_nimbus_config, deps), true)
+					nimbus_state.finalize_position(Time.get_ticks_msec(), aipill_final["player_pos"])
 				return {
 					"frame_counter": next_frame_counter,
 					"player_pos": aipill_final.get("player_pos", next_pos),
@@ -213,6 +217,8 @@ func update(
 	if nimbus_state != null:
 		var nimbus_config := config.duplicate()
 		nimbus_config["fps_scale"] = fps_scale
+		nimbus_config["nimbus_land_lock"] = nimbus_land_lock
+		nimbus_config["nimbus_hold_lock"] = nimbus_hold_lock
 		var nimbus_result: Dictionary = nimbus_state.update_input(input_snapshot, current_msec, next_special_gauge, next_pos, nimbus_config, deps)
 		next_pos = nimbus_result.get("player_pos", next_pos)
 		next_special_gauge = float(nimbus_result.get("special_gauge", next_special_gauge))

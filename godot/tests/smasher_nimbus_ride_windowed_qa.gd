@@ -130,6 +130,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-throw" in OS.get_cmdline_user_args():
+		await _run_throw()
+		return
 	if "--cloud-rev4" in OS.get_cmdline_user_args():
 		await call("_run_cloud_rev4")
 	if "--nimbus-shadow" in OS.get_cmdline_user_args():
@@ -199,6 +202,44 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_throw() -> void:
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	var runtime: Object = registry.get_instance("active_item_runtime")
+	registry.get_instance("round_flow_state").begin_serve(Time.get_ticks_msec() - 5000)
+	battle.set("active_item_slots", [runtime.item_catalog.build_item_by_name("grenade")])
+	if not runtime.use_slot(0, battle, registry) or not runtime.is_player_control_locked():
+		_fail("production grenade slot must enter the throw control lock")
+		return
+	var before := float(battle.get("special_gauge"))
+	for index in range(12):
+		await _tick({"up_pressed": true})
+		if not runtime.is_player_control_locked() or not state.is_flying() or state.offset_y != 350.0 or battle.get("player_pos").y != 350.0:
+			_fail("throw pose must keep FLY350 on every locked frame")
+			return
+		await create_timer(0.017).timeout
+	var drain := before - float(battle.get("special_gauge"))
+	if not is_equal_approx(drain, 6.0):
+		_fail("throw pose must keep the 30/s flight drain")
+		return
+	var pose: Dictionary = runtime.throw_controller.get_actor_draw_context()
+	print("NR-QA throw slot_used=true lock=%s phase=%s offset=%s drain12=%s pose_active=%s progress=%s" %
+		[runtime.is_player_control_locked(), state.state, state.offset_y, drain, pose.get("active_item_throw_windup_active"), pose.get("active_item_throw_windup_progress")])
+	await _capture("17_fly_throw_hold")
+	runtime.throw_controller.pending_throws.clear()
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 throw root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 

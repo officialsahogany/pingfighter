@@ -5,7 +5,7 @@ const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_aft
 const SKILL_NAME := "nimbus_ride"
 const DOUBLE_TAP_MSEC := 250
 const MIN_GAUGE := 80.0
-const DRAIN_PER_SECOND := 40.0
+const DRAIN_PER_SECOND := 30.0
 const LAUNCH_SECONDS := 0.8
 const LAUNCH_HEIGHT := 160.0
 const MAX_HEIGHT := 350.0
@@ -92,15 +92,19 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	var fps_scale := maxf(0.0, float(config.get("fps_scale", 1.0)))
 	var skill_config: Object = deps.get("skill_config", null)
 	var equipped: bool = skill_config != null and skill_config.is_skill_equipped(SKILL_NAME)
-	var blocked := bool(config.get("nimbus_external_control_locked", false)) or bool(config.get("player_skill_input_locked", false))
+	var land_lock := bool(config.get("nimbus_land_lock", false))
+	var hold_lock := bool(config.get("nimbus_hold_lock", false))
 	var activated := false
 	var was_airborne := is_airborne()
 	if not equipped or not bool(config.get("ball_active", true)):
 		force_land()
-	elif blocked:
+	elif land_lock:
 		_first_tap_msec = -1
 		if is_airborne():
 			_begin_land(true)
+	elif hold_lock:
+		# Item poses keep flight ticking but must not retain a deferred S command.
+		_first_tap_msec = -1
 	elif bool(snapshot.get("mouse_left_pressed", false)):
 		# GRT-019/050: synchronize levels, discard claimed taps, never defer them.
 		_first_tap_msec = -1
@@ -139,6 +143,8 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 				state = Phase.FLY
 		else:
 			var vertical := float(bool(snapshot.get("up_pressed", false))) - float(down)
+			if hold_lock:
+				vertical = 0.0
 			offset_y = clampf(offset_y + vertical * VERTICAL_SPEED * fps_scale, 0.0, MAX_HEIGHT)
 		if gauge == 0.0:
 			_begin_land()
@@ -150,7 +156,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 			var skill_state: Object = deps.get("skill_state", null)
 			if skill_state != null:
 				skill_state.trigger_configured_cooldown(SKILL_NAME, current_msec, skill_config)
-	if was_airborne or is_airborne() or blocked or _force_floor_pending:
+	if was_airborne or is_airborne() or land_lock or _force_floor_pending:
 		next_pos.y = floor_y - offset_y
 		_force_floor_pending = false
 	_last_pos = next_pos

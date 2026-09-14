@@ -24,6 +24,7 @@ func _verify_controller_delegates_visible_effect_queries() -> void:
 	var controller: Object = ActiveItemThrowController.new()
 	_expect(not controller.has_visible_effects(), "fresh throw controller should report no visible effects")
 	_expect(not controller.is_throw_windup_active(), "fresh throw controller should report no windup")
+	_expect(not controller.is_player_control_locked(), "fresh throw controller must not lock player control")
 	_expect(not controller.has_actor_draw_context(), "fresh throw controller should report no actor draw context")
 	_expect(controller.get_actor_draw_context().is_empty(), "fresh throw controller should skip empty actor draw context")
 
@@ -42,6 +43,9 @@ func _verify_controller_delegates_visible_effect_queries() -> void:
 	controller.pending_throws = pending_throws
 	_expect(controller.has_visible_effects(), "pending throw windup should report visible effects")
 	_expect(controller.is_throw_windup_active(), "pending throw should report active windup")
+	_expect(controller.is_player_control_locked(), "pending throw pose must lock player control")
+	controller.pending_throws.clear()
+	_expect(not controller.is_player_control_locked(), "cleared throw pose must release player control")
 
 
 func _verify_controller_delegates_actor_and_boss_contexts() -> void:

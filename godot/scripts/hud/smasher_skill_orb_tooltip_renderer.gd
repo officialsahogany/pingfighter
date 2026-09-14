@@ -39,7 +39,7 @@ const COMMON_CONTROL_ROWS := {
 const CONTROL_ROWS := {
 	"nimbus_ride": [
 		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭 발동"]],
-		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "기력 40/초"]],
+		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "기력 30/초"]],
 		[["key", "S"], ["text", "더블탭 착지"]],
 	],
 	"plasma": [

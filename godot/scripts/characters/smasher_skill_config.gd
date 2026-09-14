@@ -60,7 +60,7 @@ const SKILL_DATA := {
 	"nimbus_ride": {
 		"name": "nimbus_ride", "korean": "근두운비행", "cost": 0.0, "cooldown": 6.0,
 		"color": Color(0.86, 0.94, 1.0),
-		"description": "한미량이 자유롭게 구름을 타고 이동합니다.\nW/S 로 상승·하강하며 초당 기력 40을 소모합니다.\n이동속도 +80%, 방향전환이 30% 느려집니다.\n비행 궤적에 남는 구름 잔상이 공을 한 번 받아냅니다.\n비행 중에는 한령탄·건곤환문을 쓸 수 없습니다.",
+		"description": "한미량이 자유롭게 구름을 타고 이동합니다. W/S 상승·하강, 초당 기력 30 소모. 이동속도 +80%, 방향전환 30% 지연. 구름 잔상이 공을 1회 반사합니다. 비행 중 한령탄·건곤환문 사용 불가. 비행 중에는 공을 받아쳐도 기력을 얻지 못합니다.",
 		"description_max_lines": 7,
 		"how_to_use": "S 또는 ↓ 를 빠르게 두 번 눌러 발동, 비행 중 다시 두 번 누르면 착지",
 		"motion_hint": "구름을 딛고 도약해 자유롭게 비행", "effect_type": "nimbus_cloud",
@@ -379,7 +379,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 	match skill_name:
 		"nimbus_ride":
 			data["korean"] = "Nimbus Ride"
-			data["description"] = "Han Miryang rides a cloud freely.\nW/S raises and lowers it, draining 40 energy per second.\nMovement speed +80%; turning is 30% slower.\nThe cloud trail reflects the ball once.\nCold Spirit Orb and Heaven-Earth Exchange Gate are sealed while airborne."
+			data["description"] = "Han Miryang rides a cloud: W/S up/down, 30 energy/s. Speed +80%, turning 30% slower. The cloud trail reflects once. While airborne, Cold Spirit Orb and Heaven-Earth Exchange Gate are sealed; returning the ball grants no energy."
 			data["how_to_use"] = "Double-tap S/Down to launch; repeat in flight to land"
 			data["motion_hint"] = "Leap onto a cloud and fly freely"
 		"plasma":
