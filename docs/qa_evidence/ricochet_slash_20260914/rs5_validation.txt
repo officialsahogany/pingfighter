@@ -1,0 +1,33 @@
+smokes_final: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs5_smokes_final_20260914.log', 'sha256': 'e245dd6ace8a0fdc21c6be54c9cd72fc91ee5c20b439d32e5edfc0b2c6257085'}
+RS5 frontal push=18 expiry_frame=18 normal_steps=19 speed=27.885
+RS5 glancing offset=-18 exit_frame=1 speed=21.5449 tangent=-14.5232
+RS5 glancing offset=18 exit_frame=1 speed=21.5449 tangent=14.5233
+RS1 checks=845 failures=0
+viper_ricochet_slash_smoke: ok
+chaos_spear_hit_release_smoke: ok
+chaos_spear_port_smoke: ok
+wall_leap_ball_passthrough_smoke: ok
+perk_fusion_character_skill_edge_smoke: ok
+Smoke summary: PASS=5 FAIL=0 TOTAL=5
+All Godot smoke tests passed.
+warnings_final: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs5_warnings_final_20260914.log', 'sha256': '081a5dedce3962e5dfaa669b63d6e8137ed6b5a99f2c3a0b5df666152a44aaaa'}
+gd_warning_scan: scanning 5 scripts
+gd_warning_scan: checked 0/5
+gd_warning_scan: checked 5/5
+gd_warning_scan: done
+Godot warning scan passed with no GDScript warnings.
+vulkan: observed wrapper exit=0; source={'path': 'E:\\claude_tmp\\rs5_vulkan_20260914.log', 'sha256': '942739ab773ffaba7beb3cbf1377162b431a6ed6b7bec4a6b9a897c01694cae3'}
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs5_frontal_push_plus_8.png size=(760, 750) x=300.000 gauge=440.0
+RS5 label=frontal_push_plus_8 ball=(513.9296, 470.4913) projectile=(492.2503, 488.6828) velocity=(21.36114, -17.92415) carrying=true remaining=10.0 skip=false
+RS5 glancing exit_frame=1 speed=21.5449
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs5_glancing_exit.png size=(760, 750) x=300.000 gauge=440.0
+RS5 label=glancing_exit ball=(430.8696, 449.4645) projectile=(462.7223, 484.1517) velocity=(2.855523, -21.35482) carrying=false remaining=0.0 skip=false
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs5_wall_reflection.png size=(760, 750) x=300.000 gauge=440.0
+RS5 label=wall_reflection ball=(725.407, 411.0089) projectile=(752.0, 428.3035) velocity=(-20.29309, -17.02792) carrying=false remaining=0.0 skip=false
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs5_tooltip_300px.png size=(760, 750) x=300.000 gauge=440.0
+RS5 label=tooltip_300px ball=(725.407, 411.0089) projectile=(752.0, 428.3035) velocity=(-20.29309, -17.02792) carrying=false remaining=0.0 skip=false
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750
+RS5 wall trace=[[true, 709.596, 1.0, 1.0], [true, 730.957, 1.0, 1.0], [true, 745.7, -1.0, 1.0], [false, 725.407, -1.0, -1.0], [false, 705.114, -1.0, -1.0], [false, 684.821, -1.0, -1.0], [false, 664.528, -1.0, -1.0]] deterministic=true
+rg skip_ball_motion_step godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd: 0 occurrences (rg exit=1 means no matches).

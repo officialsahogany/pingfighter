@@ -5,6 +5,15 @@ const Motion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const BallUpdate := preload("res://scripts/ball/ball_update_controller.gd")
 const BallRound := preload("res://scripts/ball/ball_round_state.gd")
 const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
+const WallBounce := preload("res://scripts/ball/wall_bounce_controller.gd")
+
+class RecordingMotion:
+	extends "res://scripts/ball/ball_frame_motion_controller.gd"
+	var results: Array[Dictionary] = []
+	func _apply_viper_motion_result(scene: Dictionary, result: Dictionary) -> void:
+		if not result.is_empty():
+			results.append(result.duplicate())
+		super._apply_viper_motion_result(scene, result)
 
 class CountingStepper:
 	extends "res://scripts/ball/ball_motion_stepper.gd"
@@ -266,93 +275,140 @@ func _test_ball_hit() -> void:
 	start(f)
 	tick(f, {}, 1296, 0.096)
 	var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
-	p.pos = Vector2(500, 650)
-	var velocity: Vector2 = p.vel
-	var scene := carry_scene(f, p)
-	var stepper := CountingStepper.new()
-	f.deps.motion_stepper = stepper
-	f.deps.ball_physics = BallPhysics.new()
-	ball_frame(f, scene)
-	var awarded := float(scene.special_gauge)
-	near(awarded, 260.0, "leg8 one gauge award after 90 cost")
-	near(scene.player_collision_cooldown, 6.0, "leg8 player collision cooldown")
-	expect(f.deps.ball_intensity.get_last_hit_by() == "player", "leg8 player registered")
-	near(p.get("carry_frames_left", -1), 18.0, "leg8 capture stores 18 frames")
-	check_carried(scene, p, "leg8 contact")
-	var reflections := 0
-	for index in range(17):
-		# Player/effects observation receives the previous snapshot's true skip.
-		# It must neither cancel its own carry nor tick the ball-pass timer.
-		f.context.merge(scene, true)
-		var remaining := float(p.get("carry_frames_left", -1))
-		tick(f, {}, 1400 + index * 16, 1.0 / 60.0)
-		near(p.get("carry_frames_left", -1), remaining, "leg8 no player-pass carry tick")
-		var previous_vx: float = p.vel.x
+	p.pos = Vector2(300, 700)
+	var scene := push_scene(f, p)
+	prepare_push_physics(f)
+	for frame in range(18):
+		var remaining: float = p.get("carry_frames_left", 18.0)
+		tick(f, {}, 1400 + frame * 16, 1.0 / 60.0)
+		near(p.get("carry_frames_left", 18.0), remaining, "leg8a no player-pass timer tick")
 		ball_frame(f, scene)
-		check_carried(scene, p, "leg8 carry frame %d" % (index + 1))
-		if signf(previous_vx) != signf(p.vel.x):
-			reflections += 1
-			expect(signf(scene.ball_vel.x) == signf(p.vel.x), "leg8 reflection turns ball same frame")
-		near(scene.special_gauge, awarded, "leg8 gauge not repeated during carry")
-	near(reflections, 1, "leg8 one wall reflection during carry")
-	near(stepper.calls, 0, "leg8 carry bypasses actual normal movement")
-	near(f.deps.ball_intensity.hits.size(), 1, "leg8 intensity once during carry")
-	var before_release: Vector2 = scene.ball_pos
+		check_front_push(scene, p, "leg8a post-step frame%d" % frame)
+		if frame == 0:
+			near(scene.player_collision_cooldown, 6.0, "leg8a capture collision cooldown")
+			near(p.get("carry_frames_left", -1), 18.0, "leg8a capture starts18 frames")
+			near(scene.ball_impact_boost, 1.0, "leg8a capture normalizes impact boost")
+		near(f.runtime.get_blade_hit_speed_cap(), 30.0, "leg8g capture already opens cap")
+		near(scene.ball_vel.length(), 27.885, "leg8a not clipped to normal26", 0.01)
+		near(scene.special_gauge, 260.0, "leg8a exactly one +30 reward after90 cost")
+		for result: Dictionary in f.motion_probe.results:
+			expect(not result.has("skip_ball_motion_step"), "leg8a hook never writes skip")
+	near(f.deps.motion_stepper.calls, 18, "leg8a normal ball step runs every push frame")
+	near(f.deps.ball_intensity.hits.size(), 1, "leg8a intensity once during push")
+	expect(f.deps.ball_intensity.get_last_hit_by() == "player", "leg8a last hit player")
 	ball_frame(f, scene)
-	expect(not bool(scene.get("skip_ball_motion_step", true)), "leg8 frame18 explicitly releases skip")
-	expect(not bool(p.get("carrying", true)), "leg8 frame18 carry finished")
-	near(p.get("carry_frames_left", -1), 0.0, "leg8 frame18 countdown exhausted")
-	near(scene.ball_vel.distance_to((p.vel as Vector2).normalized() * minf((p.vel as Vector2).length(), 30.0)), 0.0, "leg8 release velocity")
-	near(f.runtime.get_blade_hit_speed_cap(), 30.0, "leg8 release opens blade cap")
-	near(scene.ball_vel.length(), 27.885, "leg8 real cap lane preserves speed above26")
-	near(stepper.calls, 1, "leg8 release resumes real movement same frame")
-	near(scene.ball_pos.distance_to(before_release + scene.ball_vel), 0.0, "leg8 release moves independently", 0.05)
-	expect(f.runtime.ricochet_slash_state.projectiles.size() == 1, "leg8 release keeps projectile")
-	# Redirect the freed ball as a later collision would; the projectile must
-	# neither rewrite its position/velocity nor recapture during the cooldown.
-	scene.ball_vel = Vector2(0, 12)
-	ball_frame(f, scene)
-	near(stepper.calls, 2, "leg8 following frame uses normal movement")
-	expect(scene.ball_pos.distance_to(p.pos + p.vel.normalized() * 26.3) > 10.0, "leg8 freed ball leaves carry offset")
-	for index in range(11):
-		fly(f, 1.0, {"ball_pos": Vector2(100, 600), "skip_ball_motion_step": false})
-	p.pos.y = 500.0
-	var recaptured := fly(f, 1.0, {"ball_pos": p.pos + p.vel, "skip_ball_motion_step": false})
-	expect(bool(recaptured.get("skip_ball_motion_step", false)), "leg8 cooldown permits recarry")
-	near(f.deps.ball_intensity.hits.size(), 2, "leg8 second contact registers once")
-	near(recaptured.special_gauge, awarded, "leg8 no repeated projectile gauge")
-	near(f.owner.values.special_gauge, 320.0, "leg8 collision does not owner.set gauge")
-	SnapshotApplier.new().apply_snapshot(f.owner, recaptured)
-	near(f.owner.values.special_gauge, awarded, "leg8 final snapshot commits gauge to owner")
+	expect(not bool(p.get("carrying", true)), "leg8a frame18 expires")
+	near(p.get("carry_frames_left", -1), 0.0, "leg8a expiry exhausts timer")
+	near(scene.ball_vel.distance_to(p.vel), 0.0, "leg8a expiry launches at blade velocity")
+	near(f.deps.motion_stepper.calls, 19, "leg8a expiry also runs normal step")
+	expect(f.runtime.ricochet_slash_state.projectiles.size() == 1, "leg8a expiry preserves blade")
+	near(f.owner.values.special_gauge, 320.0, "leg8a no owner.set mid-collision")
+	SnapshotApplier.new().apply_snapshot(f.owner, scene)
+	near(f.owner.values.special_gauge, 260.0, "leg8a final snapshot commits gauge")
+	print("RS5 frontal push=18 expiry_frame=18 normal_steps=%d speed=%.3f" % [f.deps.motion_stepper.calls, scene.ball_vel.length()])
+	for side in [-1.0, 1.0]:
+		_test_glancing_exit(side)
+	var wall_a := _wall_push_trace()
+	var wall_b := _wall_push_trace()
+	expect(wall_a == wall_b, "leg8c repeated wall input is deterministic")
+	print("RS5 wall trace=%s deterministic=true" % str(wall_a))
 	var capped := fixture(495.0)
-	projectile(capped, Vector2(300,400), velocity)
-	var capped_result := fly(capped, 1.0, {"ball_pos": Vector2(300,400) + velocity})
-	near(capped_result.special_gauge, 500.0, "leg8 gauge cap")
-	f.runtime.clear_blade_hit_speed_cap()
-	near(f.runtime.get_blade_hit_speed_cap(), 0.0, "leg8 paddle cap cleanup")
+	var capped_p := projectile(capped, Vector2(300, 500), Vector2(21.36115, -17.92413))
+	var capped_scene := push_scene(capped, capped_p)
+	ball_frame(capped, capped_scene)
+	near(capped_scene.special_gauge, 500.0, "leg8g reward respects gauge maximum")
 
 
-func carry_scene(f: Dictionary, p: Dictionary) -> Dictionary:
-	return {"ball_active": true, "ball_pos": p.pos + p.vel, "ball_vel": Vector2(3, 4),
-		"special_gauge": f.special_gauge, "skip_ball_motion_step": false, "max_ball_speed": 26.0}
+func prepare_push_physics(f: Dictionary) -> void:
+	f.deps.motion_stepper = CountingStepper.new()
+	f.deps.ball_physics = BallPhysics.new()
+	f.deps.wall_bounce_controller = WallBounce.new()
+	f.deps.audio = null
+	f["motion_probe"] = RecordingMotion.new()
+	f["ball_update"] = BallUpdate.new()
+	f.ball_update.frame_motion_controller = f.motion_probe
+
+
+func push_scene(f: Dictionary, p: Dictionary, tangent_offset: float = 0.0) -> Dictionary:
+	var direction: Vector2 = p.vel.normalized()
+	var along := sqrt(28.3 * 28.3 - tangent_offset * tangent_offset)
+	return {"ball_active": true, "ball_pos": p.pos + direction * along + direction.orthogonal() * tangent_offset,
+		"ball_vel": direction * 8.0 + direction.orthogonal() * signf(tangent_offset) * 8.0,
+		"special_gauge": f.special_gauge, "max_ball_speed": 26.0}
 
 
 func ball_frame(f: Dictionary, scene: Dictionary) -> void:
+	if not f.has("ball_update"):
+		prepare_push_physics(f)
+	f.motion_probe.results.clear()
 	var context: Dictionary = f.context.duplicate()
 	context.merge(scene, true)
-	var update: Dictionary = BallUpdate.new().update(1.0 / 60.0, context, f.deps)
+	var update: Dictionary = f.ball_update.update(1.0 / 60.0, context, f.deps)
 	expect(update.has("snapshot"), "leg8 production update returns snapshot")
 	scene.merge(update.get("snapshot", {}), true)
 	f.special_gauge = scene.special_gauge
 
 
-func check_carried(scene: Dictionary, p: Dictionary, label: String) -> void:
-	var expected: Vector2 = p.pos + p.vel.normalized() * (14.0 + 14.3 - 2.0)
-	expected.x = clampf(expected.x, 14.3, 745.7)
-	near(scene.ball_pos.distance_to(expected), 0.0, label + " exact offset", 0.5)
-	near(scene.ball_vel.distance_to(p.vel), 0.0, label + " matches velocity")
-	expect(bool(scene.get("skip_ball_motion_step", false)), label + " skip true")
-	expect(scene.ball_pos.x >= 14.299 and scene.ball_pos.x <= 745.701, label + " inside side walls")
+func check_front_push(scene: Dictionary, p: Dictionary, label: String) -> void:
+	var separation: Vector2 = scene.ball_pos - p.pos
+	near(separation.length(), 28.3, label + " contact distance", 0.5)
+	expect(separation.normalized().dot(p.vel.normalized()) >= 0.99, label + " front aligned")
+	expect(scene.ball_vel.length() <= 30.001, label + " speed cap")
+	expect(not bool(scene.get("skip_ball_motion_step", false)), label + " normal step allowed")
+	expect(bool(p.get("carrying", false)), label + " contact retained")
+
+
+func _test_glancing_exit(side: float) -> void:
+	var f := fixture(320.0)
+	var p := projectile(f, Vector2(300, 600), Vector2(21.36115, -17.92413))
+	var scene := push_scene(f, p, side * 18.0)
+	var normal: Vector2 = (scene.ball_pos - p.pos).normalized()
+	var tangent := normal.orthogonal()
+	var initial_tangent_speed: float = scene.ball_vel.dot(tangent)
+	ball_frame(f, scene)
+	expect(bool(p.get("carrying", false)), "leg8b glancing contact begins")
+	var pushed: Dictionary = f.motion_probe.results.back()
+	near(pushed.ball_vel.dot(tangent), initial_tangent_speed, "leg8b preserves tangential velocity", 0.01)
+	var exit_frame := -1
+	for frame in range(1, 18):
+		var before: Vector2 = scene.ball_vel
+		ball_frame(f, scene)
+		if not bool(p.get("carrying", false)):
+			exit_frame = frame
+			near(scene.ball_vel.distance_to(before), 0.0, "leg8b free exit preserves entire velocity")
+			expect(scene.ball_vel.dot(p.vel.normalized().orthogonal()) * side > 0.0, "leg8b slides toward offset sign")
+			expect(f.motion_probe.results.is_empty(), "leg8b free exit writes no forced release")
+			break
+	# The offset fixture reaches >70 degrees inside the R+r+6 contact shell.
+	# Removing the front gate therefore delays this specific release.
+	near(exit_frame, 1, "leg8b front-cone exit frame")
+	near(scene.special_gauge, 350.0, "leg8b one gauge award")
+	expect(f.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8b no pending free-exit velocity")
+	print("RS5 glancing offset=%.0f exit_frame=%d speed=%.4f tangent=%.4f" % [side * 18.0, exit_frame, scene.ball_vel.length(), scene.ball_vel.dot(p.vel.normalized().orthogonal())])
+	# Cooldown still permits a later contact, without another gauge award.
+	for frame in range(12):
+		fly(f, 1.0, {"ball_pos": Vector2(100, 650)})
+	p.pos = Vector2(300, 500)
+	scene = push_scene(f, p)
+	ball_frame(f, scene)
+	expect(bool(p.get("carrying", false)), "leg8b contact allowed again after12 cooldown")
+	near(scene.special_gauge, 350.0, "leg8b no repeated projectile gauge")
+	near(f.deps.ball_intensity.hits.size(), 2, "leg8b registers second contact once")
+
+
+func _wall_push_trace() -> Array:
+	var f := fixture()
+	var velocity := Vector2(21.36115, -17.92413)
+	var p := projectile(f, Vector2(752.0 - velocity.x * 4.0, 600), velocity)
+	var scene := push_scene(f, p)
+	var trace: Array = []
+	for frame in range(7):
+		ball_frame(f, scene)
+		expect(scene.ball_pos.x >= 14.299 and scene.ball_pos.x <= 745.701, "leg8c ball stays inside walls")
+		trace.append([bool(p.get("carrying", false)), snappedf(scene.ball_pos.x, 0.001), signf(scene.ball_vel.x), signf(p.vel.x)])
+	expect(trace[2][2] == -1.0 and trace[2][3] == 1.0, "leg8c ball reflects before blade")
+	expect(trace[3][0] == false and trace[3][2] == -1.0 and trace[3][3] == -1.0, "leg8c mismatch releases and both travel inward")
+	return trace
 
 
 func _test_carry_release_boundaries() -> void:
@@ -360,9 +416,9 @@ func _test_carry_release_boundaries() -> void:
 	for reason in ["boss_overlap", "boss_hit", "life", "ceiling", "inactive", "freeze"]:
 		var f := fixture()
 		var p := projectile(f, Vector2(300, 450), velocity)
-		var scene := carry_scene(f, p)
+		var scene := push_scene(f, p)
 		ball_frame(f, scene)
-		check_carried(scene, p, "leg8b initial " + reason)
+		expect(bool(p.get("carrying", false)), "leg8d push begins " + reason)
 		var original_pos: Vector2 = scene.ball_pos
 		match reason:
 			"boss_overlap": f.context.boss_pos = original_pos - Vector2(50, 20)
@@ -371,45 +427,57 @@ func _test_carry_release_boundaries() -> void:
 			"ceiling": p.pos.y = -41.0
 			"inactive": scene.ball_active = false
 			"freeze": f.context.stopwatch_freeze_active = true
+		# Inspect the actual motion result; the regular step may now move/hit.
 		ball_frame(f, scene)
-		expect(not bool(scene.get("skip_ball_motion_step", true)), "leg8b same-frame release " + reason)
-		near(scene.ball_pos.distance_to(original_pos), 0.0, "leg8b no carry correction on release " + reason)
-		expect(not f.runtime.ricochet_slash_state.has_carried_ball(), "leg8b ownership cleared " + reason)
+		expect(not f.runtime.ricochet_slash_state.has_carried_ball(), "leg8d forced release " + reason)
+		expect(not f.motion_probe.results.is_empty(), "leg8d forced release result consumed " + reason)
+		for result: Dictionary in f.motion_probe.results:
+			expect(not result.has("ball_pos"), "leg8d forced release does not reposition " + reason)
+			expect(not result.has("skip_ball_motion_step"), "leg8d release never owns skip " + reason)
+			near(result.get("ball_vel", Vector2.ZERO).distance_to(velocity), 0.0, "leg8d forced launch velocity " + reason)
+		expect(f.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8d no delayed launch " + reason)
 		if reason in ["boss_hit", "life", "ceiling", "inactive", "freeze"]:
-			expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg8b projectile removed " + reason)
+			expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg8d removes projectile " + reason)
 	var reset_fixture := fixture()
 	var reset_p := projectile(reset_fixture, Vector2(300, 450), velocity)
-	var reset_scene := carry_scene(reset_fixture, reset_p)
+	var reset_scene := push_scene(reset_fixture, reset_p)
 	ball_frame(reset_fixture, reset_scene)
 	reset_fixture.runtime.reset_round(reset_fixture.deps)
 	reset_scene.merge(BallRound.new().build_reset_snapshot(760, 750), true)
 	SnapshotApplier.new().apply_snapshot(reset_fixture.owner, reset_scene)
-	expect(reset_fixture.runtime.ricochet_slash_state.projectiles.is_empty(), "leg8c round removes all projectiles")
-	expect(not reset_scene.skip_ball_motion_step and not reset_fixture.owner.values.skip_ball_motion_step, "leg8c scene and final owner snapshot clear skip")
-	near(reset_fixture.runtime.get_blade_hit_speed_cap(), 0.0, "leg8c round clears cap")
-	expect(reset_fixture.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8c no stale release after round")
+	expect(reset_fixture.runtime.ricochet_slash_state.projectiles.is_empty(), "leg8e round removes projectiles")
+	expect(not reset_scene.skip_ball_motion_step and not reset_fixture.owner.values.skip_ball_motion_step, "leg8e round snapshot does not retain skip")
+	near(reset_fixture.runtime.get_blade_hit_speed_cap(), 0.0, "leg8e round clears cap")
+	expect(reset_fixture.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8e no stale launch")
 	var multiple := fixture()
 	var first := projectile(multiple, Vector2(300, 450), velocity)
-	var multiple_scene := carry_scene(multiple, first)
+	var multiple_scene := push_scene(multiple, first)
 	ball_frame(multiple, multiple_scene)
-	var second := projectile(multiple, multiple_scene.ball_pos - velocity, velocity)
+	var second := projectile(multiple, first.pos, velocity)
 	multiple.runtime.ricochet_slash_state.projectiles.reverse()
 	ball_frame(multiple, multiple_scene)
-	expect(bool(first.get("carrying", false)) and not bool(second.get("carrying", false)), "leg8d existing carrier wins even at later array index")
-	near(multiple.deps.ball_intensity.hits.size(), 1, "leg8d second projectile cannot register hit")
+	expect(bool(first.get("carrying", false)) and not bool(second.get("carrying", false)), "leg8f existing pusher wins at later array index")
+	near(multiple.deps.ball_intensity.hits.size(), 1, "leg8f second blade cannot hit")
 	var simultaneous := fixture()
 	var a := projectile(simultaneous, Vector2(300, 450), velocity)
 	var b := projectile(simultaneous, Vector2(300, 450), velocity)
-	var simultaneous_scene := carry_scene(simultaneous, a)
+	var simultaneous_scene := push_scene(simultaneous, a)
 	ball_frame(simultaneous, simultaneous_scene)
-	expect(bool(a.get("carrying", false)) != bool(b.get("carrying", false)), "leg8d only one simultaneous capture")
-	# Same shared skip lane: chaos takeover must outlive ricochet cancellation.
+	expect(bool(a.get("carrying", false)) != bool(b.get("carrying", false)), "leg8f only one simultaneous pusher")
+	var foreign := fixture()
+	var foreign_p := projectile(foreign, Vector2(300, 450), velocity)
+	var foreign_scene := push_scene(foreign, foreign_p)
+	foreign.runtime.chaos_state = "blackhole"
+	foreign.runtime.chaos_target = Vector2(380, 300)
+	ball_frame(foreign, foreign_scene)
+	near(foreign.deps.ball_intensity.hits.size(), 0, "leg8h blackhole prevents capture")
+	expect(not foreign.runtime.ricochet_slash_state.has_carried_ball(), "leg8h no competing pusher")
+	expect(foreign.runtime.chaos_ball_motion_owned and foreign_scene.skip_ball_motion_step, "leg8h chaos keeps its hold")
 	multiple.runtime.chaos_state = "blackhole"
 	multiple.runtime.chaos_target = Vector2(380, 300)
 	ball_frame(multiple, multiple_scene)
-	expect(not multiple.runtime.ricochet_slash_state.has_carried_ball(), "leg8d chaos takeover cancels carrier")
-	expect(multiple.runtime.chaos_ball_motion_owned and multiple_scene.skip_ball_motion_step, "leg8d chaos retains its skip")
-	expect(multiple.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8d no delayed foreign-hold release")
+	expect(not multiple.runtime.ricochet_slash_state.has_carried_ball(), "leg8h chaos takeover cancels push")
+	expect(multiple.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8h no delayed foreign velocity")
 
 
 func _test_boss_hit() -> void:
@@ -423,7 +491,7 @@ func _test_boss_hit() -> void:
 		var stun: Dictionary = status.get_status("boss", "stun")
 		near(stun.get("remaining_frames", stun.get("duration_frames", -1)), 27.0, "leg9 stun duration")
 		var data: Dictionary = stun
-		near(data.get("knockback_vel", 0), direction * 16.8, "leg9 signed status knockback")
+		near(data.get("knockback_vel", 0), direction * 25.2, "leg9 signed status knockback")
 		near(data.get("knockback_frames", 0), 18.0, "leg9 knockback duration unchanged")
 		near(data.get("knockback_decay_per_frame", 0), 0.92, "leg9 knockback decay unchanged")
 		near(data.get("knockback_stop_threshold", 0), 0.3, "leg9 knockback threshold unchanged")

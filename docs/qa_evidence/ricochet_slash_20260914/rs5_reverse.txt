@@ -1,0 +1,86 @@
+tangent_final: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs5_reverse_tangent_final_20260914.log', 'sha256': '7f510cc0884e38deabeebf8549b536c1478063c8a0f202e3e64cd5574033789d'}
+RS5 glancing offset=-18 exit_frame=1 speed=21.5175 tangent=-13.6861
+RS5 glancing offset=18 exit_frame=1 speed=21.5176 tangent=13.6861
+RS1 checks=845 failures=6
+ERROR: leg8a not clipped to normal26 actual=27.8622 expected=27.8850
+ERROR: leg8a post-step frame17 contact distance actual=28.8952 expected=28.3000
+ERROR: leg8a post-step frame17 front aligned
+ERROR: leg8a not clipped to normal26 actual=27.7960 expected=27.8850
+ERROR: leg8b preserves tangential velocity actual=-0.0000 expected=-1.0849
+ERROR: leg8b preserves tangential velocity actual=0.0000 expected=1.0849
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+capture_cap_final: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs5_reverse_capture_cap_final_20260914.log', 'sha256': '3aaefa6244e69cc9c63964109edbcdf46cab4245bd6f75c0c0d9d50a030b2691'}
+RS5 glancing offset=-18 exit_frame=1 speed=21.5449 tangent=-14.5232
+RS5 glancing offset=18 exit_frame=1 speed=21.5449 tangent=14.5233
+RS1 checks=845 failures=54
+ERROR: leg8a post-step frame0 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame1 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame2 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame3 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame4 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame5 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame6 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame7 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame8 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame9 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame10 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame11 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame12 contact distance actual=26.4151 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame13 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame14 contact distance actual=26.4149 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame15 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame16 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+ERROR: leg8a post-step frame17 contact distance actual=26.4150 expected=28.3000
+ERROR: leg8g capture already opens cap actual=0.0000 expected=30.0000
+ERROR: leg8a not clipped to normal26 actual=26.0000 expected=27.8850
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+front_final: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs5_reverse_front_final_20260914.log', 'sha256': 'e388f338ac9cbc0869cfc9a368338373d184ef0b76ae4b41f2bdad8843cd56cf'}
+RS5 glancing offset=-18 exit_frame=2 speed=21.5449 tangent=-14.5232
+RS5 glancing offset=18 exit_frame=2 speed=21.5449 tangent=14.5233
+RS1 checks=847 failures=4
+ERROR: leg8b front-cone exit frame actual=2.0000 expected=1.0000
+ERROR: leg8b front-cone exit frame actual=2.0000 expected=1.0000
+ERROR: leg8c mismatch releases and both travel inward
+ERROR: leg8c mismatch releases and both travel inward
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+boss_final: observed wrapper exit=1, mutation restored; source={'path': 'E:\\claude_tmp\\rs5_reverse_boss_final_20260914.log', 'sha256': '2ee55621420e8b6ef0b350ef77f0f4b45eaca0d4c05e66f4ff934a89c38ea7e8'}
+RS5 glancing offset=-18 exit_frame=1 speed=21.5449 tangent=-14.5232
+RS5 glancing offset=18 exit_frame=1 speed=21.5449 tangent=14.5233
+RS1 checks=845 failures=2
+ERROR: leg9 signed status knockback actual=-16.8000 expected=-25.2000
+ERROR: leg9 signed status knockback actual=16.8000 expected=25.2000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1

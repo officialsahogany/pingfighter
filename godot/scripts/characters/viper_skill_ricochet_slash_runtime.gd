@@ -17,9 +17,11 @@ const PROJECTILE_RADIUS := 14.0
 const LIFE_FRAMES := 96.0
 const BALL_HIT_COOLDOWN := 12.0
 const CARRY_FRAMES := 18.0
+const PUSH_CONTACT_SLOP := 6.0
+const PUSH_FRONT_COS := 0.3420201433 # cos(70 degrees)
 const RELEASE_SPEED_CAP := 30.0
 const BOSS_STUN_FRAMES := 27.0
-const BOSS_KNOCKBACK_VEL := 16.8
+const BOSS_KNOCKBACK_VEL := 25.2
 const MAX_PROJECTILES := 2
 const STEEL := Color(0.78, 0.86, 0.96)
 const BLADE_TINT := Color(1.0, 0.34, 0.26)
@@ -154,13 +156,15 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 	var result := consume_ball_release(runtime)
 	# Reserve the ball for the whole pass, including its release frame. Array
 	# order must not let a second projectile steal it from the existing carrier.
-	var contact_reserved := has_carried_ball() or result.has("skip_ball_motion_step")
+	var contact_reserved := has_carried_ball() or not result.is_empty()
 	var width := float(context.get("width", 760.0))
 	var ball_pos: Vector2 = context.get("ball_pos", Vector2.ZERO)
+	var ball_vel: Vector2 = context.get("ball_vel", Vector2.ZERO)
 	var ball_radius := float(context.get("ball_size", 28.6)) * 0.5
 	var boss_rect := Rect2(context.get("boss_pos", Vector2.ZERO), context.get("boss_paddle_size", Vector2(float(context.get("boss_paddle_width", 100.0)), float(context.get("boss_hitbox_height", 40.0)))))
 	for projectile in projectiles:
 		var pos: Vector2 = projectile["pos"]
+		var contact_pos := pos
 		var velocity: Vector2 = projectile["vel"]
 		var trail: Array = projectile["trail"]
 		trail.append(pos)
@@ -195,6 +199,8 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			projectile["carry_frames_left"] = CARRY_FRAMES
 			just_captured = true
 			contact_reserved = true
+			runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
+			result["ball_impact_boost"] = 1.0
 			result["player_collision_cooldown"] = maxf(6.0, float(scene.get("player_collision_cooldown", 0.0)))
 			projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
 			var intensity: Object = deps.get("ball_intensity", null)
@@ -216,18 +222,32 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		if bool(projectile.get("carrying", false)):
 			if not just_captured:
 				projectile["carry_frames_left"] = maxf(0.0, float(projectile["carry_frames_left"]) - step)
-			var carried_pos := pos + velocity.normalized() * (PROJECTILE_RADIUS + ball_radius - 2.0)
-			carried_pos.x = clampf(carried_pos.x, ball_radius, width - ball_radius)
+			# The ball has not taken its normal step yet. Resolve contact against
+			# the projectile's same-time position, then let both advance once.
+			# Resolving against its advanced position adds a second full step of
+			# separation (R+r+speed) and cannot sustain a frontal push.
+			var separation := ball_pos - contact_pos
+			var distance := separation.length()
+			var direction := velocity.normalized()
+			var normal := separation / distance if distance > 0.0001 else direction
+			var tangent := normal.orthogonal()
+			var normal_speed := maxf(ball_vel.dot(normal), velocity.dot(normal))
+			var tangent_speed := ball_vel.dot(tangent)
+			var pushed_velocity := normal * normal_speed + tangent * tangent_speed
+			var contact_radius := PROJECTILE_RADIUS + ball_radius
+			var pushed_pos := ball_pos + normal * maxf(0.0, contact_radius - distance)
 			var ball_extent := Vector2.ONE * ball_radius
 			var touches_boss := Rect2(ball_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
-			touches_boss = touches_boss or Rect2(carried_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
+			touches_boss = touches_boss or Rect2(pushed_pos + pushed_velocity * step - ball_extent, ball_extent * 2.0).intersects(boss_rect)
 			if float(projectile["carry_frames_left"]) <= 0.0 or bool(projectile["boss_hit"]) or touches_boss:
 				_queue_carry_release(projectile)
 				result.merge(consume_ball_release(runtime), true)
+			elif normal.dot(direction) < PUSH_FRONT_COS or distance > contact_radius + PUSH_CONTACT_SLOP:
+				# Sliding off the front is a free exit: keep the ball's own velocity.
+				_end_push_contact(projectile)
 			else:
-				result["ball_pos"] = carried_pos
-				result["ball_vel"] = velocity
-				result["skip_ball_motion_step"] = true
+				result["ball_pos"] = pushed_pos
+				result["ball_vel"] = pushed_velocity
 				result["ball_impact_boost"] = 1.0
 	projectiles = projectiles.filter(func(projectile: Dictionary) -> bool:
 		return float(projectile["life_frames"]) > 0.0 and (projectile["pos"] as Vector2).y >= -40.0 and not bool(projectile["boss_hit"]))
@@ -244,21 +264,21 @@ func has_carried_ball() -> bool:
 func is_ball_unavailable(runtime: Object, context: Dictionary, deps: Dictionary) -> bool:
 	if runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending:
 		return true
-	var availability := context
-	if has_carried_ball() or _carry_release_pending:
-		availability = context.duplicate()
-		availability["skip_ball_motion_step"] = false
-	return runtime.wall_leap_state.is_ball_unavailable(availability, deps)
+	return runtime.wall_leap_state.is_ball_unavailable(context, deps)
 
 
 func _queue_carry_release(projectile: Dictionary) -> void:
 	if not bool(projectile.get("carrying", false)):
 		return
+	_end_push_contact(projectile)
+	_carry_release_pending = true
+	_carry_release_velocity = projectile["vel"]
+
+
+func _end_push_contact(projectile: Dictionary) -> void:
 	projectile["carrying"] = false
 	projectile["carry_frames_left"] = 0.0
 	projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
-	_carry_release_pending = true
-	_carry_release_velocity = projectile["vel"]
 
 
 func consume_ball_release(runtime: Object) -> Dictionary:
@@ -267,13 +287,13 @@ func consume_ball_release(runtime: Object) -> Dictionary:
 	var velocity := _carry_release_velocity
 	_carry_release_pending = false
 	_carry_release_velocity = Vector2.ZERO
-	# Chaos owns the later motion lane. A transfer must not clear its hold or
-	# arm a delayed release capable of overwriting a later serve/foreign hold.
+	# Chaos owns the later motion lane. Discard any old push release that could
+	# overwrite its orbit or a later serve.
 	if runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending:
 		return {}
 	runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
 	return {"ball_vel": velocity.normalized() * minf(velocity.length(), RELEASE_SPEED_CAP),
-		"skip_ball_motion_step": false, "ball_impact_boost": 1.0}
+		"ball_impact_boost": 1.0}
 
 
 func has_visible_effects() -> bool:
@@ -337,8 +357,7 @@ func reset(preserve_ball_release: bool = true) -> void:
 		for projectile in projectiles:
 			_queue_carry_release(projectile)
 	else:
-		# Round/serve snapshots normalize skip themselves; never retain an old
-		# launch velocity that could overwrite the new round's ball.
+		# Never retain an old launch velocity that could overwrite a new round.
 		_carry_release_pending = false
 		_carry_release_velocity = Vector2.ZERO
 	state = "idle"

@@ -1,0 +1,95 @@
+{
+  "baseline": "f4ec0892ffff935754fb25018f666d7563b369ec",
+  "branch": "codex/viper-ricochet-slash-rs5-20260914",
+  "smokes_final": {
+    "path": "E:\\claude_tmp\\rs5_smokes_final_20260914.log",
+    "sha256": "e245dd6ace8a0fdc21c6be54c9cd72fc91ee5c20b439d32e5edfc0b2c6257085"
+  },
+  "warnings_final": {
+    "path": "E:\\claude_tmp\\rs5_warnings_final_20260914.log",
+    "sha256": "081a5dedce3962e5dfaa669b63d6e8137ed6b5a99f2c3a0b5df666152a44aaaa"
+  },
+  "vulkan": {
+    "path": "E:\\claude_tmp\\rs5_vulkan_20260914.log",
+    "sha256": "942739ab773ffaba7beb3cbf1377162b431a6ed6b7bec4a6b9a897c01694cae3"
+  },
+  "reverse_tangent_final": {
+    "path": "E:\\claude_tmp\\rs5_reverse_tangent_final_20260914.log",
+    "sha256": "7f510cc0884e38deabeebf8549b536c1478063c8a0f202e3e64cd5574033789d"
+  },
+  "reverse_capture_cap_final": {
+    "path": "E:\\claude_tmp\\rs5_reverse_capture_cap_final_20260914.log",
+    "sha256": "3aaefa6244e69cc9c63964109edbcdf46cab4245bd6f75c0c0d9d50a030b2691"
+  },
+  "reverse_front_final": {
+    "path": "E:\\claude_tmp\\rs5_reverse_front_final_20260914.log",
+    "sha256": "e388f338ac9cbc0869cfc9a368338373d184ef0b76ae4b41f2bdad8843cd56cf"
+  },
+  "reverse_boss_final": {
+    "path": "E:\\claude_tmp\\rs5_reverse_boss_final_20260914.log",
+    "sha256": "2ee55621420e8b6ef0b350ef77f0f4b45eaca0d4c05e66f4ff934a89c38ea7e8"
+  },
+  "reverse_advanced_phase": {
+    "path": "E:\\claude_tmp\\rs5_reverse_advanced_phase_20260914.log",
+    "sha256": "a331d3983253b69e17705700be9f49c077462fc4cb4d5c137edee3bbe1120633"
+  },
+  "headless": {
+    "path": "E:\\claude_tmp\\rs5_headless_20260914.log",
+    "sha256": "e546c46d102b309276f392b7b0ae86ce27287ef7b5a076c0b5edaef55c3f1805"
+  },
+  "prior_rs4_headless": {
+    "path": "E:\\claude_tmp\\rs4_headless_20260914.log",
+    "sha256": "5c58733ca8ba7b50486f717703b9f3b58430fcda899bff869eee19d2bc893650"
+  },
+  "wrapper_outcomes": {
+    "smokes_final": 0,
+    "warnings_final": 0,
+    "vulkan": 0,
+    "headless": 1,
+    "headless_engine_exit": 0,
+    "headless_exception": "Godot headless load check emitted an error despite exit code 0"
+  },
+  "environment_probe/assets/sprites/perks/convert_to_gold_perk_icon.png": {
+    "source_lfs_pointer": false,
+    "imports": {
+      "res://.godot/imported/convert_to_gold_perk_icon.png-b3d0e90722ad77e5f51762c5a2073c3a.ctex": false
+    }
+  },
+  "environment_probe/assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png": {
+    "source_lfs_pointer": false,
+    "imports": {
+      "res://.godot/imported/route_aim_gauge_fan_imagegen_v1.png-50fe6af58fb621beaf833c1170613555.ctex": false
+    }
+  },
+  "environment_probe/assets/ui/main_menu/main_menu_fog_left.png": {
+    "source_lfs_pointer": true,
+    "imports": {
+      "res://.godot/imported/main_menu_fog_left.png-8fd1cec144302dd5295b6c88e920569c.ctex": false
+    }
+  },
+  "rs5_frontal_push_plus_8.png": {
+    "sha256": "e267b02ea8359798b04b2822ff1c29b185f94e13cb9b0f9471b21a790c0dcc66",
+    "bytes": 23941
+  },
+  "rs5_glancing_exit.png": {
+    "sha256": "47fbfdae5db86086567f98e6b94057b8582e172f16a8ba9a7044b2142dd47d95",
+    "bytes": 21264
+  },
+  "rs5_tooltip_300px.png": {
+    "sha256": "3747aa52eb4ac4e6e01cdb0495e4ac5530fff32c67106f4be6059d2b518f584b",
+    "bytes": 58642
+  },
+  "rs5_wall_reflection.png": {
+    "sha256": "b0b07f8b7d9a6654220c1669c7efe7c53d96d5d00d50d6b77fb74a1971608b18",
+    "bytes": 17012
+  },
+  "godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd": {
+    "sha256": "314ede226232d7bcfd2a68a0cce266680866d511eb35f8ae75aeae2dd58799ac"
+  },
+  "godot/tests/viper_ricochet_slash_smoke.gd": {
+    "sha256": "a538dd5a9041e243f67b80baecf16faaaddbdd64f51465955cebe0d20e3ad066"
+  },
+  "godot/tools/ricochet_slash_windowed_qa.gd": {
+    "sha256": "5d64d637ce98ce80fdbfeeba8c8548137af87f07c4a80913fc146db810ddf2c9"
+  }
+}

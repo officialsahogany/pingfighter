@@ -1,0 +1,11 @@
+Additional ordering experiment; separate from the four required counterproofs.
+Moved the contact normal and normal placement to the already advanced projectile position.
+Observed wrapper exit=1; restored runtime SHA256=314ede226232d7bcfd2a68a0cce266680866d511eb35f8ae75aeae2dd58799ac.
+The first frontal post-step distance is 56.185 rather than 28.3.
+This full-formula mutation also invalidates the glancing capture fixture, causing two downstream missing ball_vel errors; these are not counted as the required four reverse proofs.
+{'path': 'E:\\claude_tmp\\rs5_reverse_advanced_phase_20260914.log', 'sha256': 'a331d3983253b69e17705700be9f49c077462fc4cb4d5c137edee3bbe1120633'}
+RS1 checks=821 failures=23
+SCRIPT ERROR: Invalid access to property or key 'ball_vel' on a base object of type 'Dictionary'.
+SCRIPT ERROR: Invalid access to property or key 'ball_vel' on a base object of type 'Dictionary'.
+ERROR: leg8a post-step frame0 contact distance actual=56.1850 expected=28.3000
+Smoke summary: PASS=0 FAIL=1 TOTAL=1

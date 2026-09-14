@@ -7,6 +7,7 @@ const Motion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const BallUpdate := preload("res://scripts/ball/ball_update_controller.gd")
 const BallStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
+const WallBounce := preload("res://scripts/ball/wall_bounce_controller.gd")
 const Sprite := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const Status := preload("res://scripts/status/status_effect_state.gd")
@@ -51,12 +52,14 @@ var motion := Motion.new()
 var textures: Dictionary
 var frame := 0
 var rs4 := false
+var rs5 := false
 
 func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
 	rs4 = OS.get_cmdline_user_args().has("--rs4")
+	rs5 = OS.get_cmdline_user_args().has("--rs5")
 	if DisplayServer.get_name() == "headless":
 		push_error("RS1 requires windowed Vulkan")
 		quit(1)
@@ -69,9 +72,12 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4:
+	if rs4 or rs5:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
+	if rs5:
+		f.deps.wall_bounce_controller = WallBounce.new()
+		f.deps.audio = null
 	textures = {
 		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
 		"player_attack_right_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png"),
@@ -99,6 +105,9 @@ func _run() -> void:
 	canvas.actor = textures
 	root.add_child(canvas)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if rs5:
+		await capture_rs5()
+		return
 	if rs4:
 		await capture_rs4()
 		return
@@ -145,7 +154,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4:
+	if rs4 or rs5:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -156,6 +165,65 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
 	frame += 1
+
+func capture_rs5() -> void:
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.096)
+	var launch_velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	var p := setup_push_case(Vector2(300, 650), launch_velocity, 0.0)
+	for index in range(9):
+		step(1.0 / 60.0)
+	if not bool(p.get("carrying", false)) or absf(scene.ball_pos.distance_to(p.pos) - 28.3) > 0.5:
+		push_error("RS5 frontal push lost contact")
+		quit(1)
+		return
+	await capture("frontal_push_plus_8")
+	p = setup_push_case(Vector2(420, 520), launch_velocity, 18.0)
+	step(1.0 / 60.0)
+	var exit_frame := 0
+	var previous_velocity: Vector2 = scene.ball_vel
+	for index in range(1, 18):
+		previous_velocity = scene.ball_vel
+		step(1.0 / 60.0)
+		if not bool(p.get("carrying", false)):
+			exit_frame = index
+			break
+	if exit_frame <= 0 or scene.ball_vel.distance_to(previous_velocity) > 0.01:
+		push_error("RS5 glancing exit changed velocity or did not release")
+		quit(1)
+		return
+	print("RS5 glancing exit_frame=%d speed=%.4f" % [exit_frame, scene.ball_vel.length()])
+	await capture("glancing_exit")
+	p = setup_push_case(Vector2(752.0 - launch_velocity.x * 4.0, 500), launch_velocity, 0.0)
+	for index in range(6):
+		step(1.0 / 60.0)
+		if p.vel.x < 0:
+			break
+	if bool(p.get("carrying", false)) or scene.ball_vel.x >= 0 or scene.ball_pos.x > 745.701:
+		push_error("RS5 wall mismatch did not release inward")
+		quit(1)
+		return
+	await capture("wall_reflection")
+	canvas.tooltip_visible = true
+	await capture("tooltip_300px")
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
+
+func setup_push_case(pos: Vector2, velocity: Vector2, offset: float) -> Dictionary:
+	f.runtime.ricochet_slash_state.reset(false)
+	f.runtime.clear_blade_hit_speed_cap()
+	var p := {"pos": pos, "vel": velocity, "life_frames": 96.0, "ball_hit_cooldown": 0.0, "gauge_awarded": false, "boss_hit": false, "trail": []}
+	f.runtime.ricochet_slash_state.projectiles.append(p)
+	var direction := velocity.normalized()
+	f.special_gauge = 410.0
+	scene = {"ball_active": true, "ball_pos": pos + direction * sqrt(28.3 * 28.3 - offset * offset) + direction.orthogonal() * offset,
+		"ball_vel": direction * 8.0 + direction.orthogonal() * signf(offset) * 8.0, "special_gauge": 410.0, "max_ball_speed": 26.0}
+	canvas.scene = scene
+	return p
+
 
 func capture_rs4() -> void:
 	step(0.0, {"right_pressed": true})
@@ -195,9 +263,10 @@ func capture(label: String) -> void:
 	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
 		return
 	var capture_image := root.get_texture().get_image()
-	var path := OUTPUT.path_join(("rs4_" if rs4 else ("rs2_" if rs2 else "")) + label + ".png")
+	var prefix := "rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else ""))
+	var path := OUTPUT.path_join(prefix + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])
-	if rs4:
+	if rs4 or rs5:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
-		print("RS4 label=%s ball=%s projectile=%s velocity=%s carrying=%s remaining=%.1f skip=%s" % [label, scene.ball_pos, p.pos, scene.ball_vel, p.get("carrying", false), p.get("carry_frames_left", 0.0), scene.get("skip_ball_motion_step", false)])
+		print("%s label=%s ball=%s projectile=%s velocity=%s carrying=%s remaining=%.1f skip=%s" % ["RS5" if rs5 else "RS4", label, scene.ball_pos, p.pos, scene.ball_vel, p.get("carrying", false), p.get("carry_frames_left", 0.0), scene.get("skip_ball_motion_step", false)])

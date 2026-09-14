@@ -1,0 +1,54 @@
+Observed headless wrapper exit=1, engine exit=0.
+Wrapper terminal (captured by the command tool): Godot headless load check emitted an error despite exit code 0
+{'path': 'E:\\claude_tmp\\rs5_headless_20260914.log', 'sha256': 'e546c46d102b309276f392b7b0ae86ce27287ef7b5a076c0b5edaef55c3f1805'}
+Diagnostic counts={"ERROR": 22513, "SCRIPT ERROR": 22}
+graceful shutdown=True
+Missing runtime perk icon count=0
+SCRIPT ERROR signature multiset matches prior RS4=True
+Full unwrapped SCRIPT ERROR messages and counts match prior RS4=True
+Distinct full SCRIPT ERROR messages:
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/convert_to_gold_perk_icon.png".
+SCRIPT ERROR: Parse Error: Cannot infer the type of "SHOP_GOLD_FLOAT_ICON_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png".
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_FAN_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_arrow_imagegen_v1.png".
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_ARROW_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/item_bag_expansion_perk_icon.png".
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_PICKUP_BAG_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_autosprite_static_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/common_training_perk_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/soul_summon_art_manual_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/items/campfire_icon_hq_v1.png".
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_left.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_right.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_lower.png".
+First distinct ERROR lines:
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/loading/hwangyeok_ink_body_l1_
+ERROR: Failed to load image. Error 16
+ERROR: Unable to open file: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.ctex.
+ERROR: Failed loading resource: res://.godot/imported/hwangyeok_ink_body_l1_v1.png-4566cf515a7d45afc3dae3bb6ef55f97.cte
+ERROR: Failed loading resource: res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png.
+ERROR: Error loading resource: 'res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png'.
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_i
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_still_sa
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_stil
+ERROR: Failed loading resource: res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Error loading resource: 'res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page00_s
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page01_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page02_s
+ERROR: Unable to open file: res://.godot/imported/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page03_s
+ERROR: Error loading image: 'E:/claude_tmp/bosspong_sound_gate_db055c3e1/godot/assets/ui/character_live2d/han_miryang_f
+ERROR: Unable to open file: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite_v10
+ERROR: Failed loading resource: res://.godot/imported/han_miryang_fullbody_cloud_c02_tucked_anchor_swaytap97_autosprite
+Terminal markers:
+[ApplicationQuitCoordinator] graceful headless shutdown complete
+Current isolated-cache probes:
+assets/sprites/perks/convert_to_gold_perk_icon.png: {"source_lfs_pointer": false, "imports": {"res://.godot/imported/convert_to_gold_perk_icon.png-b3d0e90722ad77e5f51762c5a2073c3a.ctex": false}}
+assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png: {"source_lfs_pointer": false, "imports": {"res://.godot/imported/route_aim_gauge_fan_imagegen_v1.png-50fe6af58fb621beaf833c1170613555.ctex": false}}
+assets/ui/main_menu/main_menu_fog_left.png: {"source_lfs_pointer": true, "imports": {"res://.godot/imported/main_menu_fog_left.png-8fd1cec144302dd5295b6c88e920569c.ctex": false}}
