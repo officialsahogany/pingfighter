@@ -721,3 +721,59 @@ capture 블록·액션 라우터·씰·QA 도구에만 있음을 `git diff --sta
 
 접촉 파일 warning scan, `viper_ricochet_slash_smoke`·`viper_ricochet_slash_fx_smoke`·`chaos_spear_hit_release_smoke`·
 `perk_fusion_character_skill_edge_smoke`, headless load, `git diff --cached --check`, 반증 RED 3, 캡처 2, 새 SHA.
+
+---
+
+# RS-9 — 검기 발사 사운드 교체 (사용자 결정 2026-09-14, 착지 `af0425263` 뒤)
+
+기준선: 본 트리 `af0425263` 이후 최신 HEAD(작업 시작 시 재스냅샷). **격리 트리·격리 브랜치
+`codex/viper-ricochet-slash-rs9-20260914` 에 커밋해 SHA 보고. 본 트리 편집·통합·푸시 금지. 착지는 관제탑.**
+경량 트리 `E:/codex_tmp/bosspong_ricochet_rs6_20260914` 를 기준 HEAD 로 옮겨 재사용.
+
+## 사용자 결정
+
+검기파 **검기 발사 순간** 사운드를 사용자 제공 파일로 바꿔 본다:
+`C:/Users/woduq/Downloads/ESM_Puzzle_Game_Item_Use_02_Cartoon_App_Mobile_FX_Collect_Buff_Touch.wav`
+(관제탑 실측: 96kHz·24bit·스테레오·1.315초·771KB, 상용 라이브러리 원본).
+
+## 1. 현행 (실측)
+
+- 발사 사운드는 `viper_skill_ricochet_slash_runtime.gd:176` 이 월담야습 `_presentation._play_slash_sound(deps)` 를 빌려
+  `game_audio.play_viper_venom_attack()`(`game_audio.gd:2151`, 스트림 `viper_skill_audio.gd:68 "venom_attack"` →
+  `res://assets/sounds/venomattack.wav`, 44.1k·16bit·스테레오·0.572초, gain −4.4dB)을 울린다. **월담야습 참격도 같은
+  소리를 쓰므로 그쪽은 건드리지 말고 검기파만 새 스트림으로 분기**한다.
+- 오디오 예산: 고유 스트림 225(RS1 씰 레그 14 `unique_streams.size() <= 225`, `loading_i_budget_tripwire_smoke`
+  `MAX_CONFIRM_AUDIO 225`). 새 스트림 1개 = **226**. 게임플레이 콘텐츠 증가분이므로 두 상한을 226 으로 재정렬하고
+  커밋 메시지·씰 주석에 사유를 적는다(357/61 재정렬 선례).
+- GRT-036: 상용 WAV 는 RIFF 크기 과대 선언·트레일링 청크로 매 로드 WARNING → 러너 RED. **인테이크에서 정규화**한다.
+
+## 2. 계약
+
+- 인테이크: ffmpeg 로 `-ar 44100 -ac 2 -sample_fmt s16 -map_metadata -1`(메타·트레일링 청크 제거) 변환 →
+  `godot/assets/sounds/viper_ricochet_launch.wav`. 앞뒤 무음은 −60dBFS 기준으로 트림(발사 타이밍이 0.096초 스폰 프레임과
+  붙어야 한다). 피크 정규화는 하지 말고 `gain_db` 로 맞춘다: `venomattack.wav`(−4.4dB 적용 후) 와 RMS 가 ±1dB 안이 되도록
+  실측해 `gain_db` 결정. 길이 1.3초는 그대로 두되, 실플레이 뒤 꼬리가 길면 트림하는 노브임을 보고서에 적어라.
+  `.import` 는 에디터 포커스 재임포트(헤드리스 --import 금지). LFS 여부는 `.gitattributes` 의 `godot/assets/**/*.wav` 규칙을
+  따른다(`git check-attr`).
+- `viper_skill_audio.gd`: `"ricochet_launch": {"player_name": "ViperRicochetLaunchSfx", "path": ".../viper_ricochet_launch.wav", "gain_db": <실측>}`.
+- `game_audio.gd`: `var viper_ricochet_launch_sfx` 프로퍼티(venom_attack 과 같은 형태) + `func play_viper_ricochet_launch()`
+  = `_play_with_pitch(viper_ricochet_launch_sfx, _core_match_feedback_randf_range(0.98, 1.02))`(오디오 전용 RNG).
+- 런타임 `viper_skill_ricochet_slash_runtime.gd:176`: `_presentation._play_slash_sound(deps)` →
+  `deps.audio.play_viper_ricochet_launch()`(has_method 가드). 월담야습 경로 무변.
+- 예산: RS1 씰 레그 14 상한 226, `loading_i_budget_tripwire_smoke` `MAX_CONFIRM_AUDIO 226`(주석에 "검기파 발사 SFX +1").
+- 오디오 설정 `viper_skill_audio` 프리웜/등록 목록에 새 키가 자동 포함되는지(테이블 순회) 확인.
+
+## 3. 씰
+
+- RS1 레그 14 확장: 발사 스폰 프레임에 `play_viper_ricochet_launch` 가 1회 호출되고 `play_viper_venom_attack` 은 0회
+  (기록형 audio 픽스처), 실제 `GameAudio` 로 스트림 로드·재생·pitch 0.98~1.02·전역 RNG 불변. 월담야습 참격은 여전히 venom.
+  고유 스트림 = 226.
+- 파일 검사: `viper_ricochet_launch.wav` 가 44100Hz·16bit·2ch, RIFF 선언 크기 == 실제 크기 − 8(GRT-036 반증: 원본 파일을 그대로
+  넣으면 로드 WARNING 이 나는 것을 로그로 인용).
+- 반증 2: 런타임 호출을 venom 으로 되돌리면 레그 14 RED / 상한 225 로 두면 예산 RED.
+
+## 4. 게이트·보고
+
+`viper_ricochet_slash_smoke`·`loading_i_budget_tripwire_smoke`·월담야습 참격 씰(`wall_leap_slash_facing_smoke`)·오디오 예산/
+프리웜 씰(있으면), 접촉 파일 warning scan, headless load(WAV 로드 WARNING 0 grep 인용), `git diff --cached --check`, 새 SHA.
+청감은 관제탑/사용자 실플레이.
