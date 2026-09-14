@@ -42,7 +42,10 @@ static var _catalog_mugong_max_level_cache := 0
 const MUGONG_MAX_LEVEL_TOKEN := "{mugong_max_level}"
 
 # Seconds each tip stays on screen before rotating to the next one.
-const TIP_ROTATE_SECONDS := 3.6
+# 3.6s was too short to read the longer Korean tips (~70 chars, two
+# sentences); 8.0s gives the median tip a comfortable read (user feedback
+# 2026-09-14). Short loads simply show fewer tips.
+const TIP_ROTATE_SECONDS := 8.0
 
 # Difficulty tiers. The junior league ("테스트" difficulty — exhibition /
 # first-time players) shows only the must-know basics; every other league

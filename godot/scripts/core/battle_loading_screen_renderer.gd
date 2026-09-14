@@ -6,6 +6,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
 const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
+const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
@@ -25,6 +26,8 @@ var loading_cameo_host: Node2D = null
 var _loading_cameo_owner: Node = null
 var loading_ink_haze_host: Node2D = null
 var _loading_ink_haze_owner: Node = null
+var loading_tip_sand_host: Node2D = null
+var _loading_tip_sand_owner: Node = null
 var _visible_started_msec: int = -1
 var _completion_fade_started_msec: int = -1
 var _legacy_host_sweep_done := false
@@ -100,22 +103,43 @@ func draw(
 	# rolled once per loading session so variety comes from the session pick,
 	# not from the random phase.
 	sample_start = _perf_begin(perf_logger)
-	LoadingCameoCatalog.draw_minimal_chrome(
+	var tip_options := {
+		"ember_mode": bool(snapshot.get("ember_mode", false)),
+		"ember_intro": bool(snapshot.get("ember_intro", false)),
+	}
+	var visible_elapsed := _elapsed_visible_seconds()
+	var tip_text := LoadingCameoCatalog.resolve_tip_text(tip_tier, tip_character, visible_elapsed, tip_start_slot, tip_grip_style, tip_options)
+	# The sand host needs the tip that follows this one so it can bake those
+	# glyphs before the rotation flips. A static line (ember intro) has no
+	# successor and therefore no transition.
+	var next_tip_text := ""
+	if not LoadingCameoCatalog.is_tip_text_static(tip_options):
+		next_tip_text = LoadingCameoCatalog.resolve_tip_text(
+			tip_tier, tip_character, visible_elapsed + BattleLoadingTips.TIP_ROTATE_SECONDS, tip_start_slot, tip_grip_style, tip_options
+		)
+	var sand_host := _ensure_loading_tip_sand_host(owner)
+	var tip_alpha := 1.0
+	if sand_host != null:
+		tip_alpha = float(sand_host.prepare_frame(visible_elapsed, BattleLoadingTips.TIP_ROTATE_SECONDS, tip_text, next_tip_text))
+	var tip_layout: Dictionary = LoadingCameoCatalog.draw_minimal_chrome(
 		canvas,
 		font,
 		view_size,
 		tip_tier,
 		tip_character,
-		_elapsed_visible_seconds(),
+		visible_elapsed,
 		true,
 		tip_start_slot,
 		tip_grip_style,
-		{
-			"ember_mode": bool(snapshot.get("ember_mode", false)),
-			"ember_intro": bool(snapshot.get("ember_intro", false)),
-		}
+		tip_options,
+		tip_alpha,
+		tip_text
 	)
 	_perf_end(perf_logger, "draw.loading.minimal_chrome", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	if sand_host != null:
+		sand_host.show_loading(view_size, font, tip_layout, _resolve_completion_fade_alpha())
+	_perf_end(perf_logger, "draw.loading.tip_sand", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var ink_haze_host := _ensure_loading_ink_haze_host(owner)
 	if ink_haze_host != null:
@@ -145,6 +169,7 @@ func prewarm_assets() -> void:
 	_get_loading_font()
 	LoadingInkHazeHost.prewarm_assets()
 	LoadingCameoHost.prewarm_assets()
+	LoadingTipSandHost.prewarm_assets()
 	_ink_haze_prewarm_cursor = LoadingInkHazeHost.PREWARM_ASSET_PATHS.size()
 	_ink_haze_prewarm_finished = true
 	_cameo_prewarm_finished = true
@@ -162,6 +187,7 @@ func prewarm_assets_step() -> bool:
 		_cameo_prewarm_finished = LoadingCameoHost.prewarm_assets_threaded_step()
 		if not _cameo_prewarm_finished:
 			return false
+	LoadingTipSandHost.prewarm_assets()
 	return true
 
 
@@ -172,6 +198,10 @@ func prewarm_runtime_nodes(owner: Object) -> void:
 	var host := _ensure_loading_cameo_host(owner)
 	if host != null:
 		host.visible = false
+	var sand_host := _ensure_loading_tip_sand_host(owner)
+	if sand_host != null:
+		sand_host.prewarm_nodes()
+		sand_host.visible = false
 
 
 func prewarm_stage_assets(_stage: int) -> void:
@@ -207,6 +237,7 @@ func get_completion_timing_snapshot() -> Dictionary:
 func hide_loading() -> void:
 	_release_loading_ink_haze_host()
 	_release_loading_cameo_host()
+	_release_loading_tip_sand_host()
 	_visible_started_msec = -1
 	_completion_fade_started_msec = -1
 	_legacy_host_sweep_done = false
@@ -236,6 +267,12 @@ func get_loading_ink_haze_debug_state() -> Dictionary:
 	if loading_ink_haze_host == null or not is_instance_valid(loading_ink_haze_host):
 		return {"visible": false, "sprite_count": 0}
 	return loading_ink_haze_host.get_debug_state()
+
+
+func get_loading_tip_sand_debug_state() -> Dictionary:
+	if loading_tip_sand_host == null or not is_instance_valid(loading_tip_sand_host):
+		return {"visible": false, "grain_node_count": 0, "text_alpha": 1.0}
+	return loading_tip_sand_host.get_debug_state()
 
 
 func _resolve_progress(
@@ -336,6 +373,30 @@ func _release_loading_ink_haze_host() -> void:
 	_loading_ink_haze_owner = null
 
 
+func _ensure_loading_tip_sand_host(owner: Object) -> Node2D:
+	if loading_tip_sand_host != null and is_instance_valid(loading_tip_sand_host):
+		if _loading_tip_sand_owner == owner:
+			return loading_tip_sand_host
+		_release_loading_tip_sand_host()
+	if not (owner is Node):
+		return null
+	loading_tip_sand_host = LoadingTipSandHost.new()
+	_loading_tip_sand_owner = owner as Node
+	_loading_tip_sand_owner.add_child(loading_tip_sand_host)
+	return loading_tip_sand_host
+
+
+func _release_loading_tip_sand_host() -> void:
+	if loading_tip_sand_host != null and is_instance_valid(loading_tip_sand_host):
+		loading_tip_sand_host.tear_down()
+		var parent := loading_tip_sand_host.get_parent()
+		if parent != null:
+			parent.remove_child(loading_tip_sand_host)
+		loading_tip_sand_host.free()
+	loading_tip_sand_host = null
+	_loading_tip_sand_owner = null
+
+
 func _sweep_legacy_loading_hosts_once(owner: Object) -> void:
 	if _legacy_host_sweep_done:
 		return
@@ -376,7 +437,15 @@ func _mark_completion_fade_started() -> void:
 		_completion_fade_started_msec = Time.get_ticks_msec()
 
 
+# Test seam: pins the loading-visible clock (seconds) so seals can place the
+# tip rotation and the sand transition at exact phases beyond process uptime.
+# Negative (default) keeps the real anchor clock.
+var debug_visible_elapsed_override := -1.0
+
+
 func _elapsed_visible_seconds() -> float:
+	if debug_visible_elapsed_override >= 0.0:
+		return debug_visible_elapsed_override
 	if _visible_started_msec < 0:
 		return 0.0
 	return maxf(0.0, float(Time.get_ticks_msec() - _visible_started_msec) / 1000.0)

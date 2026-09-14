@@ -138,6 +138,12 @@ static func get_copy_band_y(view_size: Vector2) -> float:
 	return get_cameo_center(view_size).y + LOADING_COPY_OFFSET_Y * get_view_scale(view_size)
 
 
+# Draws the black loading ground plus (optionally) the rotating gameplay tip.
+# Returns the tip layout that was drawn (see resolve_tip_layout) with a
+# "drawn" flag, so the loading renderer can hand the exact glyph placement to
+# the sand-transition host without re-measuring the text. `tip_alpha` scales
+# the crisp text; the host owns the moments where the glyphs are sand instead.
+# `resolved_tip_text` skips the rotation lookup when the caller already did it.
 static func draw_minimal_chrome(
 	canvas: CanvasItem,
 	font: Font,
@@ -148,17 +154,37 @@ static func draw_minimal_chrome(
 	show_tip: bool = true,
 	tip_start_slot: int = 0,
 	tip_grip_style: String = "",
-	tip_options: Dictionary = {}
-) -> void:
+	tip_options: Dictionary = {},
+	tip_alpha: float = 1.0,
+	resolved_tip_text: String = ""
+) -> Dictionary:
 	if canvas == null or font == null:
-		return
+		return {}
 	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color.BLACK)
 	if not show_tip:
-		return
-	var view_scale := get_view_scale(view_size)
-	var copy_y := get_copy_band_y(view_size)
-	var ember_mode := bool(tip_options.get("ember_mode", false))
-	var tip_text := BattleLoadingTips.rotation_tip_for_elapsed(
+		return {}
+	var tip_text := resolved_tip_text
+	if tip_text == "":
+		tip_text = resolve_tip_text(tip_tier, tip_character, tick_seconds, tip_start_slot, tip_grip_style, tip_options)
+	var layout := resolve_tip_layout(font, view_size, tip_text)
+	layout["drawn"] = draw_tip_layout(canvas, layout, tip_alpha)
+	return layout
+
+
+# Tip copy for a moment of the loading clock: the rotation pick, or the fixed
+# ember first-battle intro line when that mode is active.
+static func resolve_tip_text(
+	tip_tier: String,
+	tip_character: String,
+	tick_seconds: float,
+	tip_start_slot: int = 0,
+	tip_grip_style: String = "",
+	tip_options: Dictionary = {}
+) -> String:
+	if is_tip_text_static(tip_options):
+		return "%s: %s" % [BattleLoadingTips.get_tip_label(),
+			preload("res://scripts/tower_ascent/ember_localization.gd").text(4)]
+	return BattleLoadingTips.rotation_tip_for_elapsed(
 		tip_tier,
 		tip_character,
 		tip_start_slot,
@@ -166,9 +192,20 @@ static func draw_minimal_chrome(
 		tip_grip_style,
 		tip_options
 	)
-	if ember_mode and bool(tip_options.get("ember_intro", false)):
-		tip_text = "%s: %s" % [BattleLoadingTips.get_tip_label(),
-			preload("res://scripts/tower_ascent/ember_localization.gd").text(4)]
+
+
+# True when the tip line never rotates (ember first-battle intro), so the sand
+# transition has nothing to hand over to.
+static func is_tip_text_static(tip_options: Dictionary) -> bool:
+	return bool(tip_options.get("ember_mode", false)) and bool(tip_options.get("ember_intro", false))
+
+
+# Pure glyph placement for one tip line at a view size. Both the crisp shell
+# draw and the sand host's off-screen glyph bake consume this, which is what
+# keeps the settled grains and the crisp text on the same pixels.
+static func resolve_tip_layout(font: Font, view_size: Vector2, tip_text: String) -> Dictionary:
+	var view_scale := get_view_scale(view_size)
+	var copy_y := get_copy_band_y(view_size)
 	# Every language formats tips as "label: body"; split so the label renders
 	# in the gold accent at a slightly larger size than the body copy.
 	var label_text := ""
@@ -189,11 +226,45 @@ static func draw_minimal_chrome(
 	var body_size := tip_font.get_string_size(body_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tip_font_size)
 	var baseline_y := copy_y + body_size.y * 0.34
 	var draw_x := tip_left
+	var label_font_size := tip_font_size + label_size_delta
+	var label_pos := Vector2(draw_x, baseline_y)
 	if label_text != "":
-		var label_font_size := tip_font_size + label_size_delta
-		canvas.draw_string(tip_font, Vector2(draw_x, baseline_y), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, label_font_size, TIP_LABEL_COLOR)
 		draw_x += tip_font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, label_font_size).x + label_gap
-	canvas.draw_string(tip_font, Vector2(draw_x, baseline_y), body_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tip_font_size, TIP_COLOR)
+	return {
+		"text": tip_text,
+		"font": tip_font,
+		"label_text": label_text,
+		"body_text": body_text,
+		"label_font_size": label_font_size,
+		"body_font_size": tip_font_size,
+		"label_pos": label_pos,
+		"body_pos": Vector2(draw_x, baseline_y),
+		"baseline_y": baseline_y,
+		"band_left": tip_left,
+		"band_width": tip_width,
+		"text_end_x": draw_x + body_size.x,
+		"view_scale": view_scale,
+	}
+
+
+# Draws a resolved tip layout at `alpha` onto `canvas` with `origin` subtracted
+# (the sand host bakes the same layout into a local-space viewport). Returns
+# false when nothing was drawn because the alpha was fully transparent.
+static func draw_tip_layout(canvas: CanvasItem, layout: Dictionary, alpha: float = 1.0, origin: Vector2 = Vector2.ZERO) -> bool:
+	if canvas == null or layout.is_empty() or alpha <= 0.001:
+		return false
+	var tip_font: Font = layout.get("font", null)
+	if tip_font == null:
+		return false
+	var label_text := str(layout.get("label_text", ""))
+	var label_color := TIP_LABEL_COLOR
+	var body_color := TIP_COLOR
+	label_color.a *= clampf(alpha, 0.0, 1.0)
+	body_color.a *= clampf(alpha, 0.0, 1.0)
+	if label_text != "":
+		canvas.draw_string(tip_font, Vector2(layout.get("label_pos", Vector2.ZERO)) - origin, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(layout.get("label_font_size", TIP_MIN_FONT_SIZE)), label_color)
+	canvas.draw_string(tip_font, Vector2(layout.get("body_pos", Vector2.ZERO)) - origin, str(layout.get("body_text", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(layout.get("body_font_size", TIP_MIN_FONT_SIZE)), body_color)
+	return true
 
 
 static func _measure_tip_line_width(

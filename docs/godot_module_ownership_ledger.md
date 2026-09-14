@@ -13190,3 +13190,28 @@ D1 rev6 preserves the opt-in gate:
 - Out of scope: Stage 2's actual `stage2_pillar_background.boss_rage_state` versus
   the separately registered `stage2_boss_rage_state` ownership mismatch, Sanjeok
   combat logic, resume route-ball physics, stable-boundary enumeration and S1.
+
+## 2026-09-14 loading tip sand transition
+
+- `scripts/core/loading_tip_sand_host.gd` owns the loading-screen tip handover
+  presentation: two off-screen glyph viewports (current / upcoming tip baked
+  with the shared `resolve_tip_layout` placement), a prewarmed identity-grid
+  `MultiMesh` whose vertex shader derives every grain's home cell and seeds
+  from `INSTANCE_ID`, a per-cell erode/reveal mask layer over the baked glyphs,
+  the pure `resolve_phase()` clock (scatter `OUT_LEAD`/`OUT_DURATION` before a
+  rotation boundary, gather `IN_LEAD`/`IN_TAIL` across it, opening formation),
+  and the crisp-text alpha it hands back to the shell. Per-frame work is
+  uniform/visibility updates only; nodes materialize in
+  `prewarm_runtime_nodes`, glyphs bake once per tip change.
+- `scripts/core/loading_cameo_catalog.gd` gains `resolve_tip_text`,
+  `is_tip_text_static`, `resolve_tip_layout`, and `draw_tip_layout`;
+  `draw_minimal_chrome` returns the drawn layout and takes `tip_alpha` plus a
+  pre-resolved tip text. `scripts/core/battle_loading_screen_renderer.gd`
+  owns the host lifecycle (ensure / prewarm / hide / release / debug state),
+  resolves the upcoming tip one period ahead, and exposes the
+  `debug_visible_elapsed_override` test seam. `TIP_ROTATE_SECONDS` 3.6 -> 8.0
+  (user feedback: tips rotated too fast to read).
+- Seals: `tests/loading_tip_sand_host_smoke.gd` (phase contract, no-successor
+  and short-period negatives, renderer session lifecycle, bake counts, grid
+  identity buffer) and `tools/run_loading_tip_sand_visual_qa.ps1` (windowed
+  Vulkan capture of seven pinned phases with lit-pixel zone assertions).

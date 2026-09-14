@@ -1,0 +1,247 @@
+extends SceneTree
+
+# Vulkan pixel QA for the loading-tip sand transition. Renders the PRODUCTION
+# loading renderer (black ground + tip + sand host + ink haze + cameo) into an
+# off-screen viewport at the shipped 2020x1246 canvas, pins the loading clock
+# to phases around the first rotation boundary, and measures where lit pixels
+# land:
+#   settled   : crisp text inside the tip band, nothing flying beside it
+#   scatter   : grains displaced right/above the text end (wind), text band
+#               partly emptied
+#   gather    : grains arriving from left/below the band, crisp text absent
+#   resettled : the NEXT tip crisp again (band pixels differ from the first)
+# Every phase also saves a PNG strip for human review.
+#
+# Run through tools/run_loading_tip_sand_visual_qa.ps1 (windowed Vulkan). The
+# wrapper promotes shader compile errors to failure, so a broken grain shader
+# cannot pass silently.
+
+const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
+const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
+const LoadingTipSandHost := preload("res://scripts/core/loading_tip_sand_host.gd")
+
+const OUTPUT_DIR := "res://.godot/codex_captures/loading_tip_sand"
+const VIEW_SIZE := Vector2i(2020, 1246)
+const LIT_LUMINANCE := 0.22
+
+var _failures: Array[String] = []
+var _output_dir := ""
+
+
+class CaptureSurface:
+	extends Node2D
+
+	var current_stage := 3
+	var selected_character_name := "세린"
+	var selected_character_type := "viper"
+	var ai_mode := "champion"
+	var renderer: Object = null
+	var view_size := Vector2(2020.0, 1246.0)
+
+	func _draw() -> void:
+		if renderer != null:
+			renderer.draw(self, self, Callable(self, "_get_module"), view_size, {"loading_progress": 0.46})
+
+	func _get_module(_key: String) -> Object:
+		return null
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_output_dir = OS.get_environment("LOADING_TIP_SAND_QA_DIR").strip_edges()
+	if _output_dir == "":
+		_output_dir = ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(_output_dir)
+	var period: float = BattleLoadingTips.TIP_ROTATE_SECONDS
+	var out_start := period - LoadingTipSandHost.OUT_LEAD
+	var phases := [
+		{"key": "settled", "elapsed": period * 0.5},
+		{"key": "scatter_early", "elapsed": out_start + LoadingTipSandHost.OUT_DURATION * 0.35},
+		{"key": "scatter_late", "elapsed": out_start + LoadingTipSandHost.OUT_DURATION * 0.72},
+		{"key": "handover", "elapsed": period - 0.05},
+		{"key": "gather_mid", "elapsed": period + 0.30},
+		{"key": "gather_late", "elapsed": period + LoadingTipSandHost.IN_TAIL - 0.22},
+		{"key": "resettled", "elapsed": period + LoadingTipSandHost.IN_TAIL + 0.4},
+	]
+	var viewport := SubViewport.new()
+	viewport.size = VIEW_SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.transparent_bg = false
+	get_root().add_child(viewport)
+	var renderer := BattleLoadingScreenRenderer.new()
+	renderer.prewarm_assets()
+	var surface := CaptureSurface.new()
+	surface.renderer = renderer
+	surface.view_size = Vector2(VIEW_SIZE)
+	viewport.add_child(surface)
+	renderer.prewarm_runtime_nodes(surface)
+	# Layout of the first tip decides the measurement rects; the renderer picks
+	# its start slot on the first draw, so draw once before reading it.
+	renderer.debug_visible_elapsed_override = period * 0.5
+	surface.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var start_slot: int = renderer._tip_start_slot
+	var grip: String = renderer._resolve_tip_grip_style(surface)
+	var first_text: String = LoadingCameoCatalog.resolve_tip_text(BattleLoadingTips.TIER_ADVANCED, "viper", period * 0.5, start_slot, grip, {})
+	var second_text: String = LoadingCameoCatalog.resolve_tip_text(BattleLoadingTips.TIER_ADVANCED, "viper", period * 1.5, start_slot, grip, {})
+	var font: Font = renderer.loading_font if renderer.loading_font != null else ThemeDB.fallback_font
+	var first_layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(VIEW_SIZE), first_text)
+	var second_layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(VIEW_SIZE), second_text)
+	var band: Rect2i = _text_band(first_layout)
+	var band_next: Rect2i = _text_band(second_layout)
+	var right_zone: Rect2i = _right_flight_zone(first_layout)
+	# The second tip can be longer than the first: judge its resettled frame
+	# with a wind zone measured from ITS text end, not the first tip's.
+	var right_zone_next: Rect2i = _right_flight_zone(second_layout)
+	var above_zone := Rect2i(band.position.x, band.position.y - 70, band.size.x, 60)
+	var below_zone := Rect2i(band.position.x, band.end.y + 6, band.size.x, mini(60, VIEW_SIZE.y - band.end.y - 8))
+	var left_zone := Rect2i(0, band.position.y - 20, maxi(1, band.position.x - 6), band.size.y + 60)
+	print("loading_tip_sand_visual_qa: first tip = %s" % first_text)
+	print("loading_tip_sand_visual_qa: second tip = %s" % second_text)
+	print("loading_tip_sand_visual_qa: band=%s right_zone=%s" % [band, right_zone])
+
+	var images: Dictionary = {}
+	for phase_value in phases:
+		var phase: Dictionary = phase_value
+		renderer.debug_visible_elapsed_override = float(phase.get("elapsed", 0.0))
+		# Two frames: the first bakes glyph viewports (UPDATE_ONCE) if needed,
+		# the second is the measured production frame.
+		for _index in range(2):
+			surface.queue_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+		var image: Image = viewport.get_texture().get_image()
+		images[str(phase.get("key", ""))] = image
+		var state: Dictionary = renderer.get_loading_tip_sand_debug_state()
+		print("loading_tip_sand_visual_qa: %s elapsed=%.2f text_alpha=%.3f visible_sets=%s modes=%s progresses=%s band_lit=%d right=%d above=%d below=%d left=%d" % [
+			str(phase.get("key", "")), float(phase.get("elapsed", 0.0)), float(state.get("text_alpha", -1.0)),
+			str(state.get("visible_sets", [])), str(state.get("modes", [])), str(state.get("progresses", [])),
+			_count_lit(image, band), _count_lit(image, right_zone), _count_lit(image, above_zone), _count_lit(image, below_zone), _count_lit(image, left_zone),
+		])
+	renderer.hide_loading()
+
+	var settled: Image = images["settled"]
+	var scatter_early: Image = images["scatter_early"]
+	var scatter_late: Image = images["scatter_late"]
+	var handover: Image = images["handover"]
+	var gather_mid: Image = images["gather_mid"]
+	var gather_late: Image = images["gather_late"]
+	var resettled: Image = images["resettled"]
+
+	var settled_band := _count_lit(settled, band)
+	_expect(settled_band > 400, "settled frame draws the crisp first tip inside its band (lit=%d)" % settled_band)
+	_expect(_count_lit(settled, right_zone) < 8, "settled frame has nothing flying right of the text")
+	_expect(_count_lit(settled, above_zone) < 8, "settled frame has nothing flying above the band")
+	_expect(_count_lit(settled, below_zone) < 8, "settled frame has nothing flying below the band")
+
+	var early_band := _count_lit(scatter_early, band)
+	var early_right := _count_lit(scatter_early, right_zone)
+	var late_band := _count_lit(scatter_late, band)
+	var late_right := _count_lit(scatter_late, right_zone)
+	var late_above := _count_lit(scatter_late, above_zone)
+	_expect(early_band > 60, "early scatter still shows grains/glyphs in the band (lit=%d)" % early_band)
+	_expect(late_right > 40, "late scatter blows grains past the text end into the wind zone (lit=%d)" % late_right)
+	_expect(late_right > early_right, "wind-zone grains grow as the scatter sweeps left to right (%d -> %d)" % [early_right, late_right])
+	_expect(late_band < settled_band * 0.7, "late scatter has emptied most of the band (%d vs settled %d)" % [late_band, settled_band])
+	_expect(late_above + late_right > 60, "scattered grains leave the text line (above=%d right=%d)" % [late_above, late_right])
+
+	var handover_band := _count_lit(handover, band)
+	_expect(handover_band < settled_band * 0.6, "handover frame is not the crisp first tip (lit=%d vs %d)" % [handover_band, settled_band])
+
+	var mid_band := _count_lit(gather_mid, band_next)
+	var mid_below := _count_lit(gather_mid, below_zone)
+	var mid_left := _count_lit(gather_mid, left_zone)
+	var mid_above := _count_lit(gather_mid, above_zone)
+	_expect(mid_band > 60, "mid gather already seats the earliest grains in the band (lit=%d)" % mid_band)
+	_expect(mid_below + mid_left + mid_above > 40, "mid gather shows grains still arriving around the band (below=%d left=%d above=%d)" % [mid_below, mid_left, mid_above])
+	var resettled_band := _count_lit(resettled, band_next)
+	_expect(mid_band < resettled_band, "mid gather has fewer band pixels than the resettled text (%d vs %d)" % [mid_band, resettled_band])
+	var late_gather_band := _count_lit(gather_late, band_next)
+	_expect(late_gather_band > mid_band, "late gather fills the band further (%d -> %d)" % [mid_band, late_gather_band])
+
+	_expect(resettled_band > 400, "resettled frame draws the crisp second tip (lit=%d)" % resettled_band)
+	_expect(_count_lit(resettled, right_zone_next) < 8 and _count_lit(resettled, below_zone) < 8, "resettled frame has no stray grains (right=%d below=%d)" % [_count_lit(resettled, right_zone_next), _count_lit(resettled, below_zone)])
+	_expect(first_text != second_text, "fixture rotation changes the tip across the boundary")
+	var band_union := band.merge(band_next)
+	var diff := _count_diff(settled, resettled, band_union)
+	_expect(diff > 200, "resettled band differs from the first tip's band (changed=%d)" % diff)
+
+	_save_strip(images, phases, band_union.grow(80))
+	get_root().remove_child(viewport)
+	viewport.free()
+	if _failures.is_empty():
+		print("loading_tip_sand_visual_qa: ok")
+		quit(0)
+		return
+	for failure in _failures:
+		push_error("loading_tip_sand_visual_qa: %s" % failure)
+	quit(1)
+
+
+func _text_band(layout: Dictionary) -> Rect2i:
+	var rect: Rect2 = LoadingTipSandHost.resolve_grid_rect(layout)
+	var end_x := float(layout.get("text_end_x", rect.end.x))
+	return Rect2i(Vector2i(rect.position), Vector2i(int(ceil(end_x - rect.position.x)) + 4, int(ceil(rect.size.y))))
+
+
+func _right_flight_zone(layout: Dictionary) -> Rect2i:
+	var band := _text_band(layout)
+	var cameo_left := int(LoadingCameoCatalog.get_cameo_center(Vector2(VIEW_SIZE)).x) - 260
+	var start_x := band.end.x + 10
+	var width := clampi(cameo_left - start_x, 40, 320)
+	return Rect2i(start_x, band.position.y - 60, width, band.size.y + 90)
+
+
+func _count_lit(image: Image, rect: Rect2i) -> int:
+	if image == null:
+		return 0
+	var clipped := rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var count := 0
+	for y in range(clipped.position.y, clipped.end.y):
+		for x in range(clipped.position.x, clipped.end.x):
+			if image.get_pixel(x, y).get_luminance() > LIT_LUMINANCE:
+				count += 1
+	return count
+
+
+func _count_diff(a: Image, b: Image, rect: Rect2i) -> int:
+	var clipped := rect.intersection(Rect2i(Vector2i.ZERO, a.get_size()))
+	var count := 0
+	for y in range(clipped.position.y, clipped.end.y):
+		for x in range(clipped.position.x, clipped.end.x):
+			var la := a.get_pixel(x, y).get_luminance()
+			var lb := b.get_pixel(x, y).get_luminance()
+			if absf(la - lb) > 0.2:
+				count += 1
+	return count
+
+
+func _save_strip(images: Dictionary, phases: Array, crop: Rect2i) -> void:
+	var first: Image = images.get(str((phases[0] as Dictionary).get("key", "")), null)
+	if first == null:
+		return
+	var clipped := crop.intersection(Rect2i(Vector2i.ZERO, first.get_size()))
+	var strip := Image.create(clipped.size.x, clipped.size.y * phases.size() + 4 * (phases.size() - 1), false, Image.FORMAT_RGBA8)
+	strip.fill(Color(0.12, 0.08, 0.04, 1.0))
+	var y := 0
+	for phase_value in phases:
+		var image: Image = images.get(str((phase_value as Dictionary).get("key", "")), null)
+		if image == null:
+			continue
+		var row := image.get_region(clipped)
+		row.convert(Image.FORMAT_RGBA8)
+		strip.blit_rect(row, Rect2i(Vector2i.ZERO, row.get_size()), Vector2i(0, y))
+		image.save_png(_output_dir.path_join("loading_tip_sand_%s.png" % str((phase_value as Dictionary).get("key", ""))))
+		y += clipped.size.y + 4
+	strip.save_png(_output_dir.path_join("loading_tip_sand_phase_strip.png"))
+	print("loading_tip_sand_visual_qa: captures in %s" % _output_dir)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)
