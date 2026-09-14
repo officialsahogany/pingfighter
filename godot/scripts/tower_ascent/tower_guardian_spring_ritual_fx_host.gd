@@ -26,6 +26,8 @@ const HOST_NAME := "TowerGuardianSpringRitualFxHost"
 const JADE_VEIL_SHADER_PATH := "res://shaders/tower_spring_jade_veil.gdshader"
 const SOUL_CURRENT_SHADER_PATH := "res://shaders/tower_spring_soul_current.gdshader"
 const PARTICLE_CLIP_SHADER_PATH := "res://shaders/tower_spring_particle_clip.gdshader"
+const PRAYER_BLESSING_SHADER_PATH := "res://shaders/tower_spring_prayer_blessing.gdshader"
+const SOUL_GOLD := Color(1.0, 0.86, 0.55)
 
 const PHASE_ASCEND := "ascend"
 const PHASE_REVEAL := "reveal"
@@ -33,6 +35,7 @@ const PHASE_CONFIRM := "confirm"
 const PHASE_ABSORB := "absorb"
 const PHASE_IMPACT := "impact"
 const PHASE_PRAYER := "prayer"
+const PHASE_PRAYER_RESULT := "prayer_result"
 const RITUAL_PHASES: Array[String] = [
 	PHASE_ASCEND,
 	PHASE_REVEAL,
@@ -40,6 +43,7 @@ const RITUAL_PHASES: Array[String] = [
 	PHASE_ABSORB,
 	PHASE_IMPACT,
 	PHASE_PRAYER,
+	PHASE_PRAYER_RESULT,
 ]
 
 # 프리웜 사다리 상한. 셰이더 1 + 조각 7 + 노드 구성 1 이 정상 경로이고,
@@ -71,6 +75,7 @@ const RIPPLE_BASE_EXTENT := 232.0
 static var _jade_veil_shader: Shader = null
 static var _soul_current_shader: Shader = null
 static var _particle_clip_shader: Shader = null
+static var _prayer_blessing_shader: Shader = null
 static var _shader_load_route := "not_started"
 static var _shaders_prewarmed := false
 
@@ -136,6 +141,12 @@ var _pending_context: Dictionary = {}
 var _binding_scheduled := false
 var _particle_materials: Array[ShaderMaterial] = []
 var _disable_confirmation_clip_for_tests := false
+var _prayer_portrait: Sprite2D = null
+var _prayer_material: ShaderMaterial = null
+var _prayer_veil: ColorRect = null
+var _prayer_veil_material: ShaderMaterial = null
+var _prayer_halo_material: ShaderMaterial = null
+var _prayer_burst_fired := false
 
 
 func _init() -> void:
@@ -157,9 +168,10 @@ static func prewarm_shaders() -> void:
 	_jade_veil_shader = _load_shader(JADE_VEIL_SHADER_PATH)
 	_soul_current_shader = _load_shader(SOUL_CURRENT_SHADER_PATH)
 	_particle_clip_shader = _load_shader(PARTICLE_CLIP_SHADER_PATH)
+	_prayer_blessing_shader = _load_shader(PRAYER_BLESSING_SHADER_PATH)
 	_shader_load_route = (
 		"dynamic_resource"
-		if _jade_veil_shader != null and _soul_current_shader != null and _particle_clip_shader != null
+		if _jade_veil_shader != null and _soul_current_shader != null and _particle_clip_shader != null and _prayer_blessing_shader != null
 		else "missing_or_invalid"
 	)
 	_shaders_prewarmed = true
@@ -176,6 +188,7 @@ static func reset_shader_cache_for_test() -> void:
 	_jade_veil_shader = null
 	_soul_current_shader = null
 	_particle_clip_shader = null
+	_prayer_blessing_shader = null
 	_shader_load_route = "not_started"
 	_shaders_prewarmed = false
 
@@ -222,6 +235,7 @@ func is_route_ready() -> bool:
 		and _jade_veil_shader != null
 		and _soul_current_shader != null
 		and _particle_clip_shader != null
+		and _prayer_blessing_shader != null
 		and _veil_material != null
 		and _veil_material.shader == _jade_veil_shader
 		and _seal_material != null
@@ -295,6 +309,16 @@ func sync_ritual(context: Dictionary) -> bool:
 	_layout(elapsed)
 	_push_confirmation_clip(context, phase)
 	_push_elapsed(elapsed)
+	if phase == PHASE_PRAYER_RESULT:
+		if not _active or _last_phase != PHASE_PRAYER_RESULT:
+			_kill_tweens()
+			_prayer_burst_fired = false
+		_active = true
+		visible = true
+		_last_phase = phase
+		_last_operation = operation
+		_apply_prayer_result(context.get("prayer_result", {}))
+		return true
 
 	var phase_changed := phase != _last_phase or operation != _last_operation
 	if not _active:
@@ -319,6 +343,24 @@ func reset_host() -> void:
 	visible = false
 	_last_phase = ""
 	_last_operation = ""
+	_prayer_burst_fired = false
+	if _prayer_portrait != null:
+		_prayer_portrait.texture = null
+		_prayer_portrait.visible = false
+	if _prayer_veil != null:
+		_prayer_veil.visible = false
+	if _built:
+		_seal_sprite.material = _seal_material
+		_ripple_sprites[0].material = _ripple_materials[0]
+		_seal_material.set_shader_parameter("jade_color", Color(0.34, 0.86, 0.70))
+		_seal_sprite.modulate = Color.WHITE
+		_seal_sprite.visible = true
+		_veil_sprite.visible = true
+		_rise_particles.visible = true
+		_burst_particles.visible = true
+		_rise_particles.z_index = 4
+		for sprite in _current_sprites:
+			sprite.visible = true
 	_kill_tweens()
 	envelope = 0.0
 	surge = 0.0
@@ -403,6 +445,10 @@ func get_pipeline_status() -> Dictionary:
 		"surge": surge,
 		"flash": flash,
 		"burst_fire_count": _burst_fire_count,
+		"burst_emitting": _burst_particles != null and _burst_particles.emitting,
+		"prayer_portrait_present": _prayer_portrait != null and _prayer_portrait.texture != null,
+		"prayer_portrait_visible": _prayer_portrait != null and _prayer_portrait.visible,
+		"prayer_blessing_shader_ready": _prayer_blessing_shader != null,
 		"reset_count": _reset_count,
 		"tween_active": _any_tween_running(),
 		"ambient_emitting": _ambient_particles != null and _ambient_particles.emitting,
@@ -414,7 +460,7 @@ func get_pipeline_status() -> Dictionary:
 
 
 func _shader_material_count() -> int:
-	var count := 0
+	var count := 3 if _prayer_material != null and _prayer_veil_material != null and _prayer_halo_material != null else 0
 	if _veil_material != null:
 		count += 1
 	if _seal_material != null:
@@ -445,7 +491,7 @@ func _build_children() -> void:
 	if _built:
 		return
 	prewarm_shaders()
-	if _jade_veil_shader == null or _soul_current_shader == null or _particle_clip_shader == null:
+	if _jade_veil_shader == null or _soul_current_shader == null or _particle_clip_shader == null or _prayer_blessing_shader == null:
 		return
 	var veil_texture := FxTextureCache.get_texture("jade_veil")
 	var seal_texture := FxTextureCache.get_texture("lotus_seal")
@@ -510,6 +556,22 @@ func _build_children() -> void:
 	add_child(_converge_particles)
 	_burst_particles = _build_burst_particles(shard_texture)
 	add_child(_burst_particles)
+	_prayer_material = ShaderMaterial.new()
+	_prayer_material.shader = _prayer_blessing_shader
+	_prayer_halo_material = ShaderMaterial.new()
+	_prayer_halo_material.shader = _particle_clip_shader
+	_prayer_portrait = _build_shader_sprite("SpringPrayerPortrait", null, _prayer_material, 2)
+	_prayer_portrait.visible = false
+	add_child(_prayer_portrait)
+	_prayer_veil_material = ShaderMaterial.new()
+	_prayer_veil_material.shader = _prayer_blessing_shader
+	_prayer_veil = ColorRect.new()
+	_prayer_veil.name = "SpringPrayerDarkVeil"
+	_prayer_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prayer_veil.material = _prayer_veil_material
+	_prayer_veil.z_index = -1
+	_prayer_veil.visible = false
+	add_child(_prayer_veil)
 
 	visible = false
 	_built = true
@@ -807,7 +869,9 @@ func set_confirmation_clip_disabled_for_tests(disabled: bool) -> void:
 
 func _push_confirmation_clip(context: Dictionary, phase: String) -> void:
 	var panel: Rect2 = context.get("confirmation_panel_rect", Rect2())
-	var enabled := phase == PHASE_CONFIRM and panel.has_area() and not _disable_confirmation_clip_for_tests
+	if phase == PHASE_PRAYER_RESULT:
+		panel = context.get("dialogue_chrome_rect", Rect2())
+	var enabled := phase in [PHASE_CONFIRM, PHASE_PRAYER_RESULT] and panel.has_area() and not _disable_confirmation_clip_for_tests
 	var clip := panel
 	if enabled and is_inside_tree():
 		var to_pixels := get_viewport().get_final_transform() * get_global_transform_with_canvas()
@@ -815,6 +879,13 @@ func _push_confirmation_clip(context: Dictionary, phase: String) -> void:
 	var bounds := Vector4(clip.position.x, clip.position.y, clip.end.x, clip.end.y)
 	_set_exclusion(_veil_material, enabled, bounds)
 	_set_exclusion(_seal_material, enabled, bounds)
+	_set_exclusion(_prayer_material, enabled, bounds)
+	_set_exclusion(_prayer_veil_material, enabled, bounds)
+	_set_exclusion(_prayer_halo_material, enabled, bounds)
+	if _prayer_material != null:
+		var pixel_scale := clip.size.y / maxf(1.0, panel.size.y)
+		_prayer_material.set_shader_parameter("exclusion_feather_px", 48.0 * _content_scale * pixel_scale)
+		_prayer_halo_material.set_shader_parameter("exclusion_feather_px", 48.0 * _content_scale * pixel_scale)
 	for shader_material in _current_materials:
 		_set_exclusion(shader_material, enabled, bounds)
 	for shader_material in _ripple_materials:
@@ -1009,6 +1080,61 @@ func _apply_phase_state(
 		_rise_particles.emitting = rise_on
 	if _converge_particles != null:
 		_converge_particles.emitting = converge_on
+
+
+func _apply_prayer_result(result: Dictionary) -> void:
+	var t := float(result.get("t", 0.0))
+	var rise := float(result.get("rise", 0.0))
+	var charge := float(result.get("charge", 0.0))
+	var flash_value := float(result.get("flash", 0.0))
+	var rect: Rect2 = result.get("portrait_rect", Rect2())
+	var texture: Texture2D = result.get("portrait_texture", null)
+	if _prayer_portrait.texture != texture:
+		_prayer_portrait.texture = texture
+	_prayer_portrait.visible = texture != null
+	_prayer_portrait.position = rect.get_center() + Vector2(sin(t * 4.1) * charge, 18.0 * (1.0 - rise)) * _content_scale
+	if texture != null:
+		_prayer_portrait.scale = rect.size / texture.get_size() * lerpf(0.94, 1.0, rise)
+	_prayer_portrait.modulate = Color(1.0, 1.0, 1.0, rise)
+	_prayer_material.set_shader_parameter("charge", charge)
+	_prayer_material.set_shader_parameter("flash", flash_value)
+	_prayer_material.set_shader_parameter("breath", 1.0 + 0.12 * sin(t * 2.7))
+	var view_rect: Rect2 = result.get("view_rect", Rect2())
+	_prayer_veil.position = view_rect.position
+	_prayer_veil.size = view_rect.size
+	_prayer_veil.color = Color(0.01, 0.04, 0.035, float(result.get("veil_alpha", 0.0)))
+	_prayer_veil.visible = true
+	for sprite in _current_sprites:
+		sprite.visible = false
+	_veil_sprite.visible = flash_value > 0.0
+	_ambient_particles.emitting = false
+	_converge_particles.emitting = false
+	_rise_particles.z_index = 1
+	_rise_particles.emitting = t >= 0.45 and t < 1.40
+	_rise_particles.visible = t < 1.40
+	_seal_material.set_shader_parameter("jade_color", SOUL_GOLD)
+	_seal_sprite.material = _prayer_halo_material
+	_ripple_sprites[0].material = _prayer_halo_material
+	_seal_sprite.rotation = t * 0.08
+	_seal_sprite.scale = _texture_scale(_seal_sprite, 540.0 * _content_scale * (1.0 + 0.22 * charge))
+	_seal_sprite.modulate = Color(2.5, 2.1, 1.3, 0.6 * rise * (1.0 + 0.12 * sin(t * 2.7)))
+	envelope = rise
+	if not _has_active_tween(_surge_tween):
+		surge = lerpf(0.22, 0.6, charge)
+	if t >= 1.40 and not _prayer_burst_fired:
+		_prayer_burst_fired = true
+		# A delayed first draw must not replay a burst whose visible window passed.
+		if t < 1.75:
+			_fire_burst(rect.get_center())
+			_fire_ripple_lead(0.5)
+			_fire_surge_spike(1.0, 0.4)
+			_fire_flash(0.42)
+	_burst_particles.visible = t >= 1.40 and t < 2.22
+	# Timeline-owned ring allows deterministic pause/capture and one shock only.
+	var shock := clampf((t - 1.40) / 0.5, 0.0, 1.0)
+	_ripple_sprites[0].scale = _texture_scale(_ripple_sprites[0], 300.0 * _content_scale * lerpf(1.0, 2.6, shock))
+	_ripple_sprites[0].modulate = Color(1.0, 0.94, 0.72, (1.0 - shock) if t >= 1.40 else 0.0)
+	_ripple_sprites[1].modulate.a = 0.0
 
 
 func _fire_burst(at_position: Vector2) -> void:

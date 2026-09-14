@@ -1,5 +1,11 @@
 # Godot Port Architecture
 
+SP-1 (2026-09-14): Guardian Spring prayer results use a transient presentation
+phase and shared RPG dialogue. `tower_guardian_spring_prayer_result_renderer.gd`
+owns the new draw delegation; the existing ritual FX host owns prebuilt light
+layers. The transaction, autosave and direct-action owners are unchanged. See
+the SP-1 entry in `godot_module_ownership_ledger.md` for lifecycle and prewarm routing.
+
 ## NR-1 Nimbus Ride (2026-09-14, isolated candidate)
 
 `smasher_nimbus_ride_state.gd` owns physical vertical position, launch/flight/landing,

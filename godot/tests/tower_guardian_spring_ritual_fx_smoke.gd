@@ -250,8 +250,8 @@ func _verify_state_owns_host_before_any_draw() -> void:
 		"both spring shaders load through the real resource route"
 	)
 	_expect(
-		int(status.get("shader_material_count", 0)) == 8,
-		"eight shader materials cover veil, seal, four currents and two ripples"
+		int(status.get("shader_material_count", 0)) == 11,
+		"eleven shader materials cover ritual pieces and the prebuilt prayer portrait/veil/halo"
 	)
 	_expect(
 		int(status.get("particle_layer_count", 0)) == 4,

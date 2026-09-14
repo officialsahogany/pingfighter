@@ -73,6 +73,7 @@ const TowerMapScrollAssetCatalog := preload(
 const ProjectResourceLoader := preload(
 	"res://scripts/resources/project_resource_loader.gd"
 )
+const SpringPrayerResultRenderer := preload("res://scripts/tower_ascent/tower_guardian_spring_prayer_result_renderer.gd")
 const TowerTrainingUiArtCatalog := preload(
 	"res://scripts/tower_ascent/tower_training_ui_art_catalog.gd"
 )
@@ -6228,7 +6229,7 @@ func _draw_guardian_spring_presentation(
 	# 샘터의 금화·무혼 잔액 행은 상단 띠가 같은 값을 상시 표시하므로 그리지 않는다
 	# (사용자 결정 2026-09-13). _draw_guardian_spring_balances/레이아웃 빌더는 씰 계약용으로 유지.
 	var phase := str(presentation.get("phase", "statue"))
-	if phase in ["ascend", "reveal", "confirm", "absorb", "impact", "prayer"]:
+	if phase in ["ascend", "reveal", "confirm", "absorb", "impact", "prayer", "prayer_result"]:
 		if phase == "impact":
 			var impact_progress := float(presentation.get("phase_progress", 0.0))
 			var impact_elapsed := float(presentation.get("phase_elapsed_sec", 0.0))
@@ -6496,6 +6497,9 @@ func _draw_guardian_spring_ritual(
 	presentation: Dictionary,
 	render_context: Dictionary
 ) -> void:
+	if str(presentation.get("phase", "")) == "prayer_result":
+		SpringPrayerResultRenderer.draw(canvas, presentation, render_context)
+		return
 	var statue_rect: Rect2 = presentation.get("statue_rect", Rect2())
 	var center := statue_rect.position + Vector2(
 		statue_rect.size.x * 0.50,

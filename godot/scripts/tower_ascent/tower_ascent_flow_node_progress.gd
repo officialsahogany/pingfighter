@@ -465,6 +465,8 @@ func _prewarm_shop_trade_cells() -> void:
 
 func _handle_node_modal_input(event: InputEvent) -> void:
 	var view_size := _get_node_modal_view_size()
+	if _handle_guardian_spring_prayer_result_owned_input(event, view_size):
+		return
 	if (
 		_node_modal_kind == "scripted_event"
 		and _handle_scripted_event_owned_input(event, view_size)
@@ -598,6 +600,10 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 				return
 			if not released_action.is_empty():
 				_confirm_node_modal_action(released_action)
+
+
+func _handle_guardian_spring_prayer_result_owned_input(event: InputEvent, view_size: Vector2) -> bool:
+	return _node_modal_kind == "guardian_spring" and _node_modal_state.handle_guardian_spring_prayer_result_input(event, view_size)
 
 
 func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool:
@@ -1392,6 +1398,12 @@ func _complete_guardian_spring_ritual_action(action: Dictionary) -> bool:
 	)
 	var action_result := execute_node_action(str(action.get("id", "")))
 	_node_modal_state.record_action_feedback(action, action_result)
+	var payload: Dictionary = action.get("payload", {})
+	if bool(action_result.get("accepted", false)) and bool(action_result.get("applied", false)) and str(payload.get("operation", "")) == "prayer":
+		var line := TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_SPRING_PRAYER_RESULT_LINE, {
+			"bonus": TowerAscentNodeModalLocalization.format_bonus_pct(TowerAscentTuning.TEMP_SPRING_PRAYER_STAT_BONUS_PCT),
+		})
+		_node_modal_state.begin_guardian_spring_prayer_result(line, _node_modal_state.get_guardian_spring_prayer_portrait(), "")
 	return true
 
 
@@ -1525,6 +1537,11 @@ func _rearm_guardian_spring_auto_route_after_restore() -> void:
 	if _guardian_spring_node.has_pending_browse_compare() or _guardian_spring_node.is_first_pick_pending():
 		return
 	for record in _guardian_spring_node.get_history():
+		if str(record.get("node_id", "")) == _current_node_id and str(record.get("operation", "")) == "prayer":
+			# Prayer results are transient. A committed prayer restores the menu,
+			# never its animation, typewriter, audio or transaction dispatch.
+			_node_modal_state.reveal_guardian_spring_menu()
+			return
 		if (
 			str(record.get("node_id", "")) == _current_node_id
 			and str(record.get("operation", "")) == "browse_candidate"

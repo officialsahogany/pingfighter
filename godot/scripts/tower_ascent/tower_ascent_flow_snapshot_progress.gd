@@ -35,6 +35,7 @@ func prewarm_resume_render_step(owner: Object, registry: Object) -> bool:
 			_resume_prepare_failure = "resume_bgm_unavailable"
 			return true
 	prewarm_rpg_dialogue_chrome_assets()
+	prewarm_guardian_spring_presentation_assets(owner)
 	prewarm_scripted_event_currency_fx(owner)
 	if str(get_event_combat_state().get("status", "")) == "victory_pending":
 		var loot: Object = registry.get_instance("victory_loot_phase_state") if registry != null else null
@@ -423,6 +424,7 @@ func _activate_restored_snapshot(
 	# restore_snapshot bypasses the normal stage-entry prepare path. Rewarm the
 	# shared imported bundle before a restored or later NPC modal can draw.
 	prewarm_rpg_dialogue_chrome_assets()
+	prewarm_guardian_spring_presentation_assets(owner)
 	prewarm_scripted_event_currency_fx(owner)
 	_active = true
 	_prepared = false

@@ -361,6 +361,7 @@ $focusedSmoke = @(
     "res://tests/tower_guardian_spring_runtime_path_smoke.gd",
     "res://tests/tower_guardian_spring_presentation_smoke.gd",
     "res://tests/tower_guardian_spring_ritual_fx_smoke.gd",
+    "res://tests/tower_guardian_spring_prayer_result_smoke.gd",
     "res://tests/feedback24_e_spring_origin_smoke.gd",
     "res://tests/feedback24_e_ember_victory_smoke.gd",
     "res://tests/fb25_e3_boss_soul_ascension_smoke.gd",

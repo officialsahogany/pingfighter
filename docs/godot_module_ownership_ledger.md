@@ -1,5 +1,28 @@
 # Godot Module Ownership Ledger
 
+## SP-1 Guardian Spring prayer result (2026-09-14, isolated candidate)
+
+- `tower_guardian_spring_presentation_state.gd` owns the transient `prayer_result`
+  clock, shared RPG typewriter, discarded pre-burst input, one burst audio cue,
+  and result dismissal. The portrait is cached at Tower prepare with its actual
+  owner; prepare runs before `_active_owner` binds. The selected Yeonhwa portrait
+  is resolved locally because the existing perk context aliases her to Smasher.
+- `tower_ascent_flow_node_progress.gd` begins the result only after an accepted,
+  applied prayer ritual completes. Direct `execute_node_action` and persistence
+  remain unchanged. The existing ritual predicate holds automatic route entry
+  and blocks side overlays until dismissal, then preserves the 0.45 s receipt hold.
+- `tower_guardian_spring_prayer_result_renderer.gd` owns result draw delegation,
+  shared dialogue chrome and host context. The flow renderer delegates in one
+  early result branch; no other Spring drawing ownership moves.
+- `tower_guardian_spring_ritual_fx_host.gd` prebuilds the portrait/veil, reuses
+  lotus, ripple and GPU particles, excludes every host layer from dialogue chrome
+  in framebuffer pixels, and releases the visible portrait at every cleanup.
+  `tower_spring_prayer_blessing.gdshader` fills source alpha with charge/flash;
+  `battle_pso_prewarmer.gd` step30 owns its PSO draw.
+- Gates: `tower_guardian_spring_prayer_result_smoke.gd`, its three mutation legs,
+  and `run_tower_guardian_spring_prayer_result_visual_qa.ps1` (2020x1246 Vulkan,
+  real ritual/renderer, six canonical portraits, paired host exclusion captures).
+
 ## FB25 E2 forbidden casket open FX (2026-09-13, isolated candidate)
 
 - `scripts/effects/pandora_casket_open_fx_host.gd`: screen-space `top_level`

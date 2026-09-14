@@ -3,6 +3,7 @@ extends RefCounted
 const RunSaveTrigger := preload("res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd")
 const TowerAscentRunIdentity := preload("res://scripts/tower_ascent/tower_ascent_run_identity.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
+const SpringCharacterContext := preload("res://scripts/characters/runtime_perk_character_context.gd")
 
 const TowerScriptedEventCurrencyFxHost := preload(
 	"res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd"
@@ -614,7 +615,7 @@ func _prewarm_map_scroll_assets() -> Dictionary:
 	return _map_scroll_asset_catalog.prewarm_all()
 
 
-func prewarm_guardian_spring_presentation_assets() -> Dictionary:
+func prewarm_guardian_spring_presentation_assets(owner: Object = null) -> Dictionary:
 	# CF: 승인된 imagegen 번들과 함께 의식 절차 FX(조각 베이크 · 셰이더 ·
 	# 파티클 노드)도 타워 진입에서 굽는다. 첫 의식 프레임은 굽기가 없어야 한다
 	# (GRT-003/GRT-042).
@@ -622,6 +623,13 @@ func prewarm_guardian_spring_presentation_assets() -> Dictionary:
 		"prewarm_guardian_spring_ritual_fx"
 	):
 		_node_modal_state.prewarm_guardian_spring_ritual_fx()
+		# prepare() precedes modal entry, so its owner is authoritative before _active_owner binds.
+		var portrait_owner: Object = owner if owner != null else _active_owner
+		var character_type: String = SpringCharacterContext.new().get_owner_character_type(portrait_owner)
+		# Yeonhwa has canonical art while the perk context still aliases her to Smasher.
+		if portrait_owner != null and str(portrait_owner.get("selected_character_type")) == "yeonhwa":
+			character_type = "yeonhwa"
+		_node_modal_state.prewarm_guardian_spring_prayer_portrait(character_type)
 	return _guardian_spring_presentation_asset_catalog.prewarm_all()
 
 

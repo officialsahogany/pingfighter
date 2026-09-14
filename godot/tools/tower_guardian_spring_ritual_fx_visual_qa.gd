@@ -92,9 +92,9 @@ func _run() -> void:
 	var status: Dictionary = state.get_ritual_fx_status()
 	_expect(bool(status.get("route_ready", false)), "the procedural FX route prewarms before capture")
 	_expect(
-		int(status.get("shader_material_count", 0)) == 8
+		int(status.get("shader_material_count", 0)) == 11
 		and int(status.get("particle_layer_count", 0)) == 4,
-		"the capture runs against the full eight-material four-particle recipe"
+		"the capture runs against the full eleven-material four-particle recipe"
 	)
 	var host: Node2D = state.get_ritual_fx_host()
 

@@ -345,6 +345,22 @@ func begin_guardian_spring_ritual(action: Dictionary) -> bool:
 	return bool(_guardian_spring_presentation.begin_ritual(action))
 
 
+func prewarm_guardian_spring_prayer_portrait(character_type: String) -> void:
+	_guardian_spring_presentation.prewarm_prayer_portrait(character_type)
+
+
+func get_guardian_spring_prayer_portrait() -> Texture2D:
+	return _guardian_spring_presentation.get_prewarmed_prayer_portrait()
+
+
+func begin_guardian_spring_prayer_result(line: String, portrait: Texture2D, speaker: String = "") -> bool:
+	return bool(_guardian_spring_presentation.begin_prayer_result(line, portrait, speaker))
+
+
+func handle_guardian_spring_prayer_result_input(event: InputEvent, view_size: Vector2) -> bool:
+	return bool(_guardian_spring_presentation.handle_prayer_result_input(event, view_size))
+
+
 func advance_guardian_spring_presentation(delta: float) -> bool:
 	if not has_guardian_spring_presentation():
 		return false

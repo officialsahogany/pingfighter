@@ -79,6 +79,7 @@ const KEY_SPRING_PRAYER_OPTION := "tower_ascent.node_modal.guardian_spring.praye
 const KEY_SPRING_BROWSE_OPTION := "tower_ascent.node_modal.guardian_spring.browse_option"
 const KEY_SPRING_PALM_COMPLETED := "tower_ascent.node_modal.guardian_spring.palm_completed"
 const KEY_SPRING_PRAYER_COMPLETED := "tower_ascent.node_modal.guardian_spring.prayer_completed"
+const KEY_SPRING_PRAYER_RESULT_LINE := "tower_ascent.node_modal.guardian_spring.prayer_result_line"
 const KEY_SPRING_PRAYER_RESULT := "tower_ascent.node_modal.guardian_spring.prayer_result"
 const KEY_SPRING_PRAYER_COUNT := "tower_ascent.node_modal.guardian_spring.prayer_count"
 const KEY_SPRING_CARD_BADGE_PRAYER := "tower_ascent.node_modal.guardian_spring.card_badge.prayer"
@@ -354,6 +355,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "수호령들을 살핀다",
 		KEY_SPRING_PALM_COMPLETED: "이미 샘터의 기운을 받아들였습니다.",
 		KEY_SPRING_PRAYER_COMPLETED: "모든 능력치가 {bonus}%p 상승했다!",
+		KEY_SPRING_PRAYER_RESULT_LINE: "모든 능력치가 {bonus}% 증가하였습니다.",
 		KEY_SPRING_PRAYER_RESULT: "전능력치 상승",
 		KEY_SPRING_PRAYER_COUNT: "기도 {count}회",
 		KEY_SPRING_CARD_BADGE_PRAYER: "샘터 기도",
@@ -548,6 +550,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "View the guardians",
 		KEY_SPRING_PALM_COMPLETED: "You have already received the spring's energy.",
 		KEY_SPRING_PRAYER_COMPLETED: "All stats increased by {bonus} percentage points!",
+		KEY_SPRING_PRAYER_RESULT_LINE: "All stats increased by {bonus}%.",
 		KEY_SPRING_PRAYER_RESULT: "All stats increased",
 		KEY_SPRING_PRAYER_COUNT: "Prayers {count}",
 		KEY_SPRING_CARD_BADGE_PRAYER: "Spring Prayer",
@@ -750,6 +753,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "查看守护灵",
 		KEY_SPRING_PALM_COMPLETED: "你已经接受了泉水的力量。",
 		KEY_SPRING_PRAYER_COMPLETED: "所有属性提升了{bonus}个百分点！",
+		KEY_SPRING_PRAYER_RESULT_LINE: "所有属性提升了{bonus}%。",
 		KEY_SPRING_PRAYER_RESULT: "全属性提升",
 		KEY_SPRING_PRAYER_COUNT: "祈祷 {count} 次",
 		KEY_SPRING_CARD_BADGE_PRAYER: "泉边祈祷",
@@ -952,6 +956,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "守護霊たちを見る",
 		KEY_SPRING_PALM_COMPLETED: "すでに泉の力を受け入れました。",
 		KEY_SPRING_PRAYER_COMPLETED: "すべての能力値が{bonus}ポイント上昇した！",
+		KEY_SPRING_PRAYER_RESULT_LINE: "すべての能力値が{bonus}%上昇しました。",
 		KEY_SPRING_PRAYER_RESULT: "全能力値上昇",
 		KEY_SPRING_PRAYER_COUNT: "祈り {count}回",
 		KEY_SPRING_CARD_BADGE_PRAYER: "泉の祈り",
@@ -1109,6 +1114,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "Observar a los guardianes",
 		KEY_SPRING_PALM_COMPLETED: "Ya recibiste la energía del manantial.",
 		KEY_SPRING_PRAYER_COMPLETED: "¡Todas las estadísticas: +{bonus} p. p.!",
+		KEY_SPRING_PRAYER_RESULT_LINE: "Todas las estadísticas aumentaron un {bonus} %.",
 		KEY_SPRING_PRAYER_RESULT: "Aumento de todas las estadísticas",
 		KEY_SPRING_PRAYER_COUNT: "Oraciones: {count}",
 		KEY_SPRING_CARD_BADGE_PRAYER: "Oración del manantial",
@@ -1311,6 +1317,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "Observar os guardiões",
 		KEY_SPRING_PALM_COMPLETED: "Você já recebeu a energia da fonte.",
 		KEY_SPRING_PRAYER_COMPLETED: "Todos os atributos: +{bonus} p. p.!",
+		KEY_SPRING_PRAYER_RESULT_LINE: "Todos os atributos aumentaram {bonus}%.",
 		KEY_SPRING_PRAYER_RESULT: "Aumento de todos os atributos",
 		KEY_SPRING_PRAYER_COUNT: "Preces: {count}",
 		KEY_SPRING_CARD_BADGE_PRAYER: "Prece da fonte",
@@ -1513,6 +1520,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SPRING_BROWSE_OPTION: "Осмотреть духов-хранителей",
 		KEY_SPRING_PALM_COMPLETED: "Вы уже приняли энергию источника.",
 		KEY_SPRING_PRAYER_COMPLETED: "Все характеристики: +{bonus} п. п.!",
+		KEY_SPRING_PRAYER_RESULT_LINE: "Все характеристики повышены на {bonus}%.",
 		KEY_SPRING_PRAYER_RESULT: "Повышение всех характеристик",
 		KEY_SPRING_PRAYER_COUNT: "Молитв: {count}",
 		KEY_SPRING_CARD_BADGE_PRAYER: "Молитва у источника",
@@ -1635,6 +1643,10 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "Похоже, это не обычный костёр",
 	},
 }
+
+
+static func format_bonus_pct(value: float) -> String:
+	return str(int(value)) if is_equal_approx(value, roundf(value)) else str(value)
 
 
 static func text(key: String, values: Dictionary = {}) -> String:

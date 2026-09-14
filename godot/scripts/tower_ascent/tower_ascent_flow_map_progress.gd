@@ -167,7 +167,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	# S5: the rich Spring scene is warmed at Tower stage entry, not on the first
 	# guardian-spring node frame. Its catalog is all-or-nothing and the modal keeps
 	# the existing card v1 path when any member is unavailable (GRT-004/GRT-042).
-	prewarm_guardian_spring_presentation_assets()
+	prewarm_guardian_spring_presentation_assets(owner)
 	_meta_prepare_end(perf_logger, "spring_assets", prepare_start)
 	prepare_start = _meta_prepare_begin(perf_logger)
 	# W1/W3: the approved campfire background, dormant hearth, three wisps, and

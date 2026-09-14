@@ -67,6 +67,7 @@ const TowerSpringSoulCurrentShader := preload(
 	"res://shaders/tower_spring_soul_current.gdshader"
 )
 const TowerSpringParticleClipShader := preload("res://shaders/tower_spring_particle_clip.gdshader")
+const TowerSpringPrayerBlessingShader := preload("res://shaders/tower_spring_prayer_blessing.gdshader")
 const EmberVictoryLightShader := preload("res://shaders/ember_victory_light.gdshader")
 const BossSoulDissolveShader := preload("res://shaders/boss_soul_dissolve.gdshader")
 const BossSoulLightShader := preload("res://shaders/boss_soul_light.gdshader")
@@ -164,6 +165,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/tower_spring_jade_veil.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_soul_current.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_particle_clip.gdshader": "battle_pso.step30",
+	"res://shaders/tower_spring_prayer_blessing.gdshader": "battle_pso.step30",
 	"res://shaders/ember_victory_light.gdshader": "battle_pso.step30",
 	"res://shaders/boss_soul_dissolve.gdshader": "battle_pso.step30",
 	"res://shaders/boss_soul_light.gdshader": "battle_pso.step30",
@@ -825,7 +827,7 @@ func _prewarm_tower_guardian_spring_ritual_shader_states() -> void:
 		false,
 		true
 	)
-	for light_shader: Shader in [TowerSpringParticleClipShader, EmberVictoryLightShader, BossSoulDissolveShader, BossSoulLightShader, PandoraPearlSweepShader]:
+	for light_shader: Shader in [TowerSpringParticleClipShader, TowerSpringPrayerBlessingShader, EmberVictoryLightShader, BossSoulDissolveShader, BossSoulLightShader, PandoraPearlSweepShader]:
 		var light_material := ShaderMaterial.new()
 		light_material.shader = light_shader
 		material = light_material

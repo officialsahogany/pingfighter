@@ -3,6 +3,9 @@ extends RefCounted
 const RitualFxHost := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd"
 )
+const RpgDialogue := preload("res://scripts/tower_ascent/tower_rpg_dialogue_state.gd")
+const PortraitCatalog := preload("res://scripts/characters/player_character_portrait_catalog.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
 const PHASE_CLOSED := "closed"
@@ -14,6 +17,10 @@ const PHASE_CONFIRM := "confirm"
 const PHASE_ABSORB := "absorb"
 const PHASE_IMPACT := "impact"
 const PHASE_PRAYER := "prayer"
+const PHASE_PRAYER_RESULT := "prayer_result"
+const PRAYER_RESULT_RISE_SEC := 0.45
+const PRAYER_RESULT_BURST_AT_SEC := 1.40
+const PRAYER_RESULT_FLASH_SEC := 0.35
 
 const PALM_ASCEND_DURATION_SEC := 3.4
 const PALM_REVEAL_DURATION_SEC := 0.4
@@ -27,6 +34,7 @@ const RITUAL_PHASES := [
 	PHASE_ABSORB,
 	PHASE_IMPACT,
 	PHASE_PRAYER,
+	PHASE_PRAYER_RESULT,
 ]
 const RITUAL_OPERATIONS := ["palm", "prayer"]
 
@@ -78,6 +86,132 @@ var _acquisition_target_pos := Vector2(380.0, 690.0)
 # 생성 시점에 미리 만들지는 않는다. RefCounted 가 소유한 Node 는 엔진 종료까지
 # 살아남으면 ObjectDB 누수로 보고되므로, 실제로 의식을 쓰는 경로에서만 만든다.
 var _ritual_fx_host: Node2D = null
+var _rpg_dialogue := RpgDialogue.new()
+var _prewarmed_prayer_portrait: Texture2D = null
+var _prayer_portrait: Texture2D = null
+var _prayer_portrait_prewarm_usec := 0
+var _prayer_result_burst_played := false
+var _prayer_pointer_region := -1
+var _prayer_pointer_id := -2
+
+
+func prewarm_prayer_portrait(character_type: String) -> void:
+	var started := Time.get_ticks_usec()
+	_prewarmed_prayer_portrait = ProjectResourceLoader.load_texture(PortraitCatalog.get_portrait_path(character_type))
+	_prayer_portrait_prewarm_usec = Time.get_ticks_usec() - started
+
+
+func get_prewarmed_prayer_portrait() -> Texture2D:
+	return _prewarmed_prayer_portrait
+
+
+func begin_prayer_result(result_line: String, portrait: Texture2D, speaker_name: String = "") -> bool:
+	if not _enabled or _phase != PHASE_MENU:
+		return false
+	_phase = PHASE_PRAYER_RESULT
+	_phase_elapsed_sec = 0.0
+	_ritual_elapsed_sec = 0.0
+	_ritual_operation = "prayer"
+	_prayer_portrait = portrait
+	_prayer_result_burst_played = false
+	_prayer_pointer_region = -1
+	_prayer_pointer_id = -2
+	_rpg_dialogue.configure(speaker_name, [result_line])
+	return true
+
+
+func is_prayer_result_active() -> bool:
+	return _enabled and _phase == PHASE_PRAYER_RESULT
+
+
+func is_prayer_result_dialogue_ready() -> bool:
+	return is_prayer_result_active() and _phase_elapsed_sec >= PRAYER_RESULT_BURST_AT_SEC
+
+
+func activate_prayer_result() -> String:
+	if not is_prayer_result_dialogue_ready():
+		return RpgDialogue.ACTIVATION_NONE
+	var activation := _rpg_dialogue.activate()
+	if activation == RpgDialogue.ACTIVATION_COMPLETED:
+		dismiss_prayer_result()
+	return activation
+
+
+func dismiss_prayer_result() -> void:
+	if not is_prayer_result_active():
+		return
+	_return_to_menu_without_dispatch()
+	_reset_prayer_result()
+
+
+func _reset_prayer_result() -> void:
+	_rpg_dialogue.reset()
+	_prayer_portrait = null
+	_prayer_result_burst_played = false
+	_prayer_pointer_region = -1
+	_prayer_pointer_id = -2
+
+
+func handle_prayer_result_input(event: InputEvent, view_size: Vector2) -> bool:
+	if not is_prayer_result_active():
+		return false
+	# GRT-050: pre-burst events cannot arm a later release or typing skip.
+	if not is_prayer_result_dialogue_ready():
+		_prayer_pointer_region = -1
+		_prayer_pointer_id = -2
+		return true
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			_prayer_pointer_region = -1
+			_prayer_pointer_id = -2
+			if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				activate_prayer_result()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_prayer_result_pointer(event.position, view_size, event.pressed, -1)
+	elif event is InputEventScreenTouch:
+		_prayer_result_pointer(event.position, view_size, event.pressed, event.index)
+	return true
+
+
+func _prayer_result_pointer(position: Vector2, view_size: Vector2, pressed: bool, pointer_id: int) -> void:
+	var region := _rpg_dialogue.get_pointer_region(position, view_size, [])
+	if pressed:
+		_prayer_pointer_region = region
+		_prayer_pointer_id = pointer_id
+	elif pointer_id == _prayer_pointer_id:
+		var activate := region >= 0 and region == _prayer_pointer_region
+		_prayer_pointer_region = -1
+		_prayer_pointer_id = -2
+		if activate:
+			activate_prayer_result()
+
+
+func _build_prayer_result_model(view_size: Vector2) -> Dictionary:
+	if not is_prayer_result_active():
+		return {"active": false}
+	var t := _phase_elapsed_sec
+	var rise := 1.0 - pow(1.0 - clampf(t / PRAYER_RESULT_RISE_SEC, 0.0, 1.0), 3.0)
+	var charge := clampf((t - PRAYER_RESULT_RISE_SEC) / (PRAYER_RESULT_BURST_AT_SEC - PRAYER_RESULT_RISE_SEC), 0.0, 1.0)
+	var flash_value := 1.0 - clampf((t - PRAYER_RESULT_BURST_AT_SEC) / PRAYER_RESULT_FLASH_SEC, 0.0, 1.0)
+	var dialogue := _rpg_dialogue.build_visual_model(view_size)
+	dialogue["enabled"] = is_prayer_result_dialogue_ready()
+	dialogue["npc_portrait_rect"] = Rect2()
+	dialogue["nameplate_rect"] = Rect2()
+	dialogue["nameplate_chrome_rect"] = Rect2()
+	var size := Vector2(440.0, 440.0)
+	if _prayer_portrait != null:
+		size.x *= _prayer_portrait.get_width() / float(maxi(1, _prayer_portrait.get_height()))
+	return {
+		"active": true, "t": t,
+		"stage": "rise" if t < PRAYER_RESULT_RISE_SEC else ("charge" if t < PRAYER_RESULT_BURST_AT_SEC else ("burst" if t < PRAYER_RESULT_BURST_AT_SEC + PRAYER_RESULT_FLASH_SEC else "dialogue")),
+		"portrait_texture": _prayer_portrait,
+		"portrait_rect": _scale_rect(Rect2(Vector2(380.0 - size.x * 0.5, 512.0 - size.y), size), view_size),
+		"view_rect": Rect2(Vector2.ZERO, view_size),
+		"rise": rise, "veil_alpha": 0.55 * rise,
+		"charge": charge if t < PRAYER_RESULT_BURST_AT_SEC else 0.55,
+		"flash": flash_value if is_prayer_result_dialogue_ready() else 0.0,
+		"rpg_dialogue": dialogue, "input_policy": "prayer_result_owned",
+	}
 
 
 func _notification(what: int) -> void:
@@ -162,6 +296,7 @@ func close_scene(count_forced_cleanup: bool = true) -> void:
 	# 분리형 FX 호스트는 논리 가시성이 false 가 돼도 살아남는다. 모달 열기 ·
 	# 모달 닫기 · 스테이지 전환 · 강제 정리가 전부 이 경로를 지난다.
 	_reset_ritual_fx()
+	_reset_prayer_result()
 
 
 func is_enabled() -> bool:
@@ -253,6 +388,12 @@ func advance(delta: float) -> bool:
 		return step > 0.0
 	_ritual_elapsed_sec += step
 	_phase_elapsed_sec += step
+	if is_prayer_result_active():
+		if is_prayer_result_dialogue_ready():
+			if not _prayer_result_burst_played:
+				_prayer_result_burst_played = true
+				_play_audio("play_tower_spring_chosik_learn")
+			_rpg_dialogue.advance_typing(minf(step, _phase_elapsed_sec - PRAYER_RESULT_BURST_AT_SEC))
 	_advance_timed_phase()
 	return step > 0.0
 
@@ -394,6 +535,7 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"confirmation_selection": _confirmation_selection,
 		"content_scale": float(_content_transform(view_size).scale),
 		"ritual_fx_host": get_ritual_fx_host(),
+		"prayer_result": _build_prayer_result_model(view_size),
 		"input_policy": "confirmation_owned" if is_confirmation_active() else "discard_all_no_skip",
 	}
 
@@ -416,6 +558,10 @@ func get_debug_state() -> Dictionary:
 		"confirmation_selection": _confirmation_selection,
 		"forced_cleanup_count": _forced_cleanup_count,
 		"ritual_fx_host_present": get_ritual_fx_host() != null,
+		"prayer_portrait_cached": _prewarmed_prayer_portrait != null,
+		"prayer_portrait_prewarm_usec": _prayer_portrait_prewarm_usec,
+		"prayer_result_portrait_present": _prayer_portrait != null,
+		"prayer_result_visible_character_count": _rpg_dialogue.visible_character_count(),
 		"input_policy": "confirmation_owned" if is_confirmation_active() else "discard_all_no_skip",
 	}
 
