@@ -38,6 +38,8 @@ class QaCanvas:
 	var previous_ball := Vector2.ZERO
 	var contact_ball := Vector2.ZERO
 	var measure_fx := false
+	var show_chaos := false
+	var flick_arrow := Vector2.ZERO
 	var fx_samples_usec: Array[int] = []
 	var sprite := Sprite.new()
 	var tooltip := Tooltip.new()
@@ -53,6 +55,13 @@ class QaCanvas:
 		var boss_pos: Vector2 = fixture.context.boss_pos
 		draw_rect(Rect2(boss_pos, Vector2(100, 40)), Color(0.5, 0.18, 0.2))
 		draw_circle(scene.ball_pos, 14.3, Color(0.90, 0.96, 1.0))
+		if show_chaos:
+			fixture.runtime.fx_host_controller.sync_chaos_spear_fx(fixture.runtime, self, Vector2.ZERO,
+				{"game_offset": Vector2.ZERO, "render_scale": 1.0}, fixture.runtime.chaos_spear_effect_renderer,
+				45.0, 16.8, 21.6, 180.0, 25.2, 220.0)
+		if flick_arrow != Vector2.ZERO:
+			draw_line(scene.ball_pos, scene.ball_pos + flick_arrow * 65.0, Color(1.0, 0.85, 0.3), 3.0, true)
+			draw_circle(scene.ball_pos + flick_arrow * 65.0, 4, Color(1.0, 0.85, 0.3))
 		if measure_fx:
 			var started := Time.get_ticks_usec()
 			fixture.runtime.ricochet_slash_state.draw_effects(self)
@@ -92,6 +101,7 @@ var frame := 0
 var rs4 := false
 var rs5 := false
 var rs6 := false
+var rs7 := false
 var fx1 := false
 var fx2 := false
 
@@ -102,6 +112,7 @@ func _run() -> void:
 	rs4 = OS.get_cmdline_user_args().has("--rs4")
 	rs5 = OS.get_cmdline_user_args().has("--rs5")
 	rs6 = OS.get_cmdline_user_args().has("--rs6")
+	rs7 = OS.get_cmdline_user_args().has("--rs7")
 	fx1 = OS.get_cmdline_user_args().has("--fx1")
 	fx2 = OS.get_cmdline_user_args().has("--fx2")
 	if DisplayServer.get_name() == "headless":
@@ -116,13 +127,13 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4 or rs5 or rs6 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or fx1 or fx2:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
-	if rs5 or rs6 or fx1 or fx2:
+	if rs5 or rs6 or rs7 or fx1 or fx2:
 		f.deps.wall_bounce_controller = WallBounce.new()
 		f.deps.audio = null
-	if rs6:
+	if rs6 or rs7:
 		f.deps.ball_intensity = IntensityCounter.new()
 	textures = {
 		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
@@ -151,6 +162,11 @@ func _run() -> void:
 	canvas.actor = textures
 	root.add_child(canvas)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if rs7:
+		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
+		f.runtime.fx_host_controller.prewarm_viper_fx_host_step(f.runtime, canvas, 0)
+		await capture_rs7()
+		return
 	if rs6:
 		await capture_rs6()
 	if fx1 or fx2:
@@ -211,7 +227,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4 or rs5 or rs6 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or fx1 or fx2:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -221,10 +237,59 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.special_gauge = scene.special_gauge
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
-	if fx1 or fx2:
+	if fx1 or fx2 or rs7:
 		# 생산 경로는 프레임마다 draw → sync 다. 캡처 사이에도 호스트 시계를 틱과 맞춘다.
 		f.runtime.ricochet_slash_state.sync_fx_host(canvas, Vector2.ZERO, {"game_offset": Vector2.ZERO, "render_scale": 1.0})
 	frame += 1
+
+func capture_rs7() -> void:
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.096)
+	var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	var d := velocity.normalized()
+	var n := d.orthogonal()
+	var p := setup_push_case(Vector2(425, 425), velocity, 0.0)
+	scene.ball_pos = p.pos - d * 40.0 + n * 34.3
+	scene.ball_vel = -d * 16.0
+	scene["previous_ball_pos"] = scene.ball_pos
+	setup_capsule_overlay(p)
+	step(1.0 / 60.0)
+	if bool(p.get("carrying", true)) or not bool(p.get("released_frame", false)) or absf(scene.ball_vel.length() - 16.8) > 0.01:
+		push_error("RS7 side flick state/velocity failed")
+		quit(1)
+		return
+	canvas.flick_arrow = scene.ball_vel.normalized()
+	await capture("side_flick")
+	f.runtime.reset_round(f.deps)
+	f.skill_state.refund_skill_cooldown("ricochet_slash")
+	f.special_gauge = 500.0
+	f.runtime.chaos_state = "blackhole"
+	f.runtime.chaos_phase_frames = 20.0
+	f.runtime.chaos_target = Vector2(380, 330)
+	f.runtime.chaos_current = f.runtime.chaos_target
+	scene = {"ball_active": true, "ball_pos": Vector2(380, 330), "ball_vel": Vector2(0, 7), "special_gauge": 500.0}
+	canvas.scene = scene
+	canvas.capsule_overlay = false
+	canvas.flick_arrow = Vector2.ZERO
+	canvas.show_chaos = true
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.0, {})
+	step(0.0, {"right_pressed": true})
+	step(0.096)
+	if f.runtime.ricochet_slash_state.projectiles.size() != 1 or not f.runtime.chaos_ball_motion_owned or not bool(scene.get("skip_ball_motion_step", false)):
+		push_error("RS7 blackhole activation/ownership failed blades=%d state=%s chaos=%s owned=%s skip=%s" % [f.runtime.ricochet_slash_state.projectiles.size(), f.runtime.ricochet_slash_state.state, f.runtime.chaos_state, f.runtime.chaos_ball_motion_owned, scene.get("skip_ball_motion_step", false)])
+		quit(1)
+		return
+	# Let the prewarmed production host present the blackhole without another game tick.
+	canvas.queue_redraw()
+	await create_timer(0.12).timeout
+	await capture("blackhole_launch")
+	print("ricochet_slash_windowed_qa: ok")
+	quit(0)
+
 
 func capture_rs6() -> void:
 	step(0.0, {"right_pressed": true})
@@ -559,6 +624,9 @@ func capture_rs4() -> void:
 
 func capture(label: String) -> void:
 	canvas.label = label
+	if rs7:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		canvas.label = "RS7 %s | v=%.3f | pushing=%s | released=%s" % [label, scene.ball_vel.length(), p.get("carrying", false), p.get("released_frame", false)]
 	if rs6:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		canvas.label = "RS6 %s | hit=%d | contact kind=%d | pushing=%s" % [label, f.deps.ball_intensity.hits, p.get("ball_contact_kind", 0), p.get("carrying", false)]
@@ -569,10 +637,13 @@ func capture(label: String) -> void:
 	if rs2 and label not in ["02_spawn_burst", "04_first_wall_reflection", "05_ball_hit"]:
 		return
 	var capture_image := root.get_texture().get_image()
-	var prefix := "fx2_" if fx2 else ("fx1_" if fx1 else ("rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else "")))))
+	var prefix := "rs7_" if rs7 else ("fx2_" if fx2 else ("fx1_" if fx1 else ("rs6_" if rs6 else ("rs5_" if rs5 else ("rs4_" if rs4 else ("rs2_" if rs2 else ""))))))
 	var path := OUTPUT.path_join(prefix + label + ".png")
 	capture_image.save_png(path)
 	print("RS1 capture=%s size=%s x=%.3f gauge=%.1f" % [path, capture_image.get_size(), f.player_pos.x, f.special_gauge])
+	if rs7:
+		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
+		print("RS7 label=%s ball=%s vel=%s carrying=%s released=%s serial=%d chaos=%s owned=%s skip=%s gauge=%.1f" % [label, scene.ball_pos, scene.ball_vel, p.get("carrying", false), p.get("released_frame", false), p.get("release_serial", 0), f.runtime.chaos_state, f.runtime.chaos_ball_motion_owned, scene.get("skip_ball_motion_step", false), scene.special_gauge])
 	if rs6:
 		var p: Dictionary = f.runtime.ricochet_slash_state.projectiles[0]
 		print("RS6 label=%s kind=%d hits=%d previous_pos=%s pos=%s previous_ball=%s contact_ball=%s post_step_ball=%s carrying=%s" % [label, p.get("ball_contact_kind", 0), f.deps.ball_intensity.hits, canvas.previous_pos, p.pos, canvas.previous_ball, canvas.contact_ball, scene.ball_pos, p.get("carrying", false)])

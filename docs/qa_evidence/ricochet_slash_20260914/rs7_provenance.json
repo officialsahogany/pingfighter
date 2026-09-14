@@ -1,0 +1,67 @@
+{
+  "baseline": {
+    "path": "E:\\codex_tmp\\rs7_baseline_20260914.log",
+    "sha256": "f8d14661b73d5e3390a45ce317a5370233baa62e38ce4d2f3bb434641e94c5b3"
+  },
+  "branch": "codex/viper-ricochet-slash-rs7-20260914",
+  "sources": {
+    "godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd": "bc5dc30ac18f14c266b3774d80dbc779b0eccbb49396d918f67e26b49f7afae1",
+    "godot/scripts/characters/viper_skill_runtime_action_router.gd": "3b72c75888bc2680ccde51834c6cd7c6450ddb2598d672b89d6bb8b6fcee8f22",
+    "godot/tests/viper_ricochet_slash_smoke.gd": "ba0f43c8a16951803d9575cf927bf7f5a40026b803159d8861a1a31746010586",
+    "godot/tools/ricochet_slash_windowed_qa.gd": "dbb336d676e5ecf678fdd8c5cbb325ce7a55ff81a76b0092d819881610d9bf4b",
+    "godot/tools/run_ricochet_slash_windowed_qa.ps1": "aa792cfed9f4bbee75f56de32904da690e94ebcd99b934f25b3f76d3474732cd"
+  },
+  "final": {
+    "path": "E:\\codex_tmp\\rs7_smokes_final_20260914.log",
+    "sha256": "af4e3110c7371f822a41603203cae0bfd2f5ea62699f3677757d702a2fbe8895"
+  },
+  "warnings": {
+    "path": "E:\\codex_tmp\\rs7_warning_final_20260914.log",
+    "sha256": "1f89db4602d2e4bb9760739d1da5ae1f405f8d7e0686ba753e5ff863b3477001"
+  },
+  "vulkan": {
+    "path": "E:\\codex_tmp\\rs7_vulkan_accept_20260914.log",
+    "sha256": "6bd9c72c221dd0c889a70927f1293cec95e5d14e507194be4f5baa4b6e15dc3b"
+  },
+  "headless": {
+    "path": "E:\\codex_tmp\\rs7_headless_final_20260914.log",
+    "sha256": "32717e40be074e803d168104f3b5ff9666ff4d4cccdb90a18633434402083ddd"
+  },
+  "reverse_recovery": {
+    "path": "E:\\codex_tmp\\rs7_reverse_recovery_20260914.log",
+    "sha256": "c5036afbd2ebd3858a1ea67d377211392c8a98eb9daa5931750b4f66a817cd34"
+  },
+  "reverse_blackhole": {
+    "path": "E:\\codex_tmp\\rs7_reverse_blackhole_20260914.log",
+    "sha256": "f16cc4af5f9bf98bd74dc562fa713dc4eb7241c3a572ac57026608374195b408"
+  },
+  "reverse_phase2": {
+    "path": "E:\\codex_tmp\\rs7_reverse_phase2_20260914.log",
+    "sha256": "3fec21145c7799674eed6e2bf0f9e0c0f43bfc7dfc0e8526c9e55acee483a854"
+  },
+  "reverse_flick": {
+    "path": "E:\\codex_tmp\\rs7_reverse_flick_20260914.log",
+    "sha256": "47f1098ad1af802244f76e615cffb97bc79c63e3392b90971bb99211fb71020e"
+  },
+  "headless_script_errors_same_as_rs6": true,
+  "wrapper_outcomes": {
+    "final_smokes": 1,
+    "warnings": 0,
+    "vulkan": 0,
+    "headless": 1,
+    "headless_engine": 0,
+    "reverse_all": 1
+  },
+  "rs7_side_flick.png": {
+    "sha256": "797b1142c7f57265ef54505a84bc65009f4be2e78e53dccc19a722a6b9283a43",
+    "bytes": 50543
+  },
+  "rs7_blackhole_launch.png": {
+    "sha256": "b535a39941b2166a39993316264f5920e4a7e6522826953c778cd11e78faf289",
+    "bytes": 112012
+  },
+  "hydration": {
+    "path": "E:\\codex_tmp\\rs7_hydration_receipt.json",
+    "sha256": "ce6c82f0f5d0fab7669ef48668317460c85e49b5f8c8cdfe8b5dfea57c820eaa"
+  }
+}

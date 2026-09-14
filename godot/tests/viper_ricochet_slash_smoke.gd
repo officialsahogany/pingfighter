@@ -43,6 +43,19 @@ class IntensityProbe:
 	func get_last_hit_by() -> String:
 		return hits.back() if not hits.is_empty() else ""
 
+class RecoveryDash:
+	extends Dash
+	var clears := 0
+	func clear_recovery() -> void:
+		clears += 1
+		super.clear_recovery()
+
+class RecoveryAudio:
+	extends Support.AudioProbe
+	var stops := 0
+	func stop_dash_delay() -> void:
+		stops += 1
+
 var support := Support.new()
 var failures: Array[String] = []
 var checks := 0
@@ -63,9 +76,13 @@ func _run() -> void:
 	_test_wall_sweep_segments()
 	_test_ball_hit()
 	_test_carry_release_boundaries()
+	_test_chaos_owned_projectiles()
+	_test_side_flick()
 	_test_boss_hit()
 	_test_boss_capsule()
 	_test_gates_and_reset()
+	_test_relaxed_gates()
+	_test_blackhole_player_ball_passes()
 	_test_catalog_and_rng()
 	_test_promoted_icons()
 	await _test_production_audio_rng()
@@ -288,7 +305,7 @@ func _test_capsule_contacts() -> void:
 			expect(captured == bool(entry[1]), "leg6c capsule offset%s facing%.0f" % [offset, facing])
 			if offset == Vector2(-70, 20):
 				near(p.get("ball_contact_kind", 0), 1, "leg6c tail contact uses current capsule")
-				expect(not bool(p.get("carrying", false)), "leg6c side normal exits70-degree front immediately")
+				expect(not bool(p.get("carrying", false)), "leg6c side contact flicks without carrying")
 	print("RS6 capsule tail(-70,20)=hit front20=hit rounded_ends(-100,30)=hit outside(-117,63)=miss")
 
 
@@ -547,6 +564,104 @@ func _test_carry_release_boundaries() -> void:
 	expect(multiple.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8h no delayed foreign velocity")
 
 
+func _test_chaos_owned_projectiles() -> void:
+	for ownership in ["blackhole", "owned", "pending"]:
+		var f := fixture(320.0)
+		var p := projectile(f, Vector2(744, 440), Vector2(27.885, 0))
+		f.runtime.chaos_state = "blackhole" if ownership == "blackhole" else "idle"
+		f.runtime.chaos_ball_motion_owned = ownership == "owned"
+		f.runtime.chaos_release_pending = ownership == "pending"
+		var context: Dictionary = f.context.duplicate()
+		context.merge({"ball_pos": p.pos, "previous_ball_pos": p.pos, "ball_vel": Vector2(5, 7), "special_gauge": 320.0,
+			"skip_ball_motion_step": true, "boss_pos": Vector2(805, 437), "boss_paddle_size": Vector2(6, 6)}, true)
+		var result: Dictionary = f.runtime.apply_ricochet_slash_ball_motion(1.0, {}, context, f.deps)
+		expect(not bool(p.get("carrying", false)), "leg8i no competing capture " + ownership)
+		expect(not result.has("ball_vel") and not result.has("ball_pos"), "leg8i no ball overwrite " + ownership)
+		near(result.get("special_gauge", 320.0), 320.0, "leg8i no reward " + ownership)
+		near(f.deps.ball_intensity.hits.size(), 0, "leg8i no hit registration " + ownership)
+		near(p.pos.x, 752.0, "leg8i moves to wall " + ownership)
+		near(p.vel.x, -27.885, "leg8i wall reflection " + ownership)
+		near(p.life_frames, 95.0, "leg8i lifetime ticks " + ownership)
+		expect(bool(p.boss_hit) and f.status.calls.size() == 1, "leg8i boss capsule remains active " + ownership)
+		if not f.status.calls.is_empty():
+			near(f.status.calls[0].duration_frames, 27, "leg8i boss stun " + ownership)
+			near(f.status.calls[0].data.knockback_vel, -25.2, "leg8i reflected boss knockback " + ownership)
+		# A takeover ends a live push without queuing a competing release.
+		p = projectile(f, Vector2(380, 440), Vector2(27.885, 0))
+		p.merge({"carrying": true, "carry_frames_left": 10.0, "contact_active": true, "gauge_awarded": true}, true)
+		context.boss_pos = Vector2(330, 25)
+		result = f.runtime.apply_ricochet_slash_ball_motion(1.0, {}, context, f.deps)
+		expect(not bool(p.carrying), "leg8i takeover ends existing push " + ownership)
+		expect(not result.has("ball_vel") and not result.has("ball_pos"), "leg8i takeover preserves foreign velocity " + ownership)
+		near(p.ball_hit_cooldown, 4, "leg8i takeover exit cooldown " + ownership)
+		expect(f.runtime.consume_ricochet_slash_ball_release().is_empty(), "leg8i no deferred takeover launch " + ownership)
+	print("RS7 leg8i blackhole/owned/pending: no capture or velocity writes; movement/reflection/boss27/kb25.2 retained")
+
+
+func _test_side_flick() -> void:
+	var uncapped := fixture(320.0)
+	var raw_blade := projectile(uncapped, Vector2(380, 440), Vector2(27.885, 0))
+	var raw_scene := fly(uncapped, 0, {"ball_pos": raw_blade.pos + Vector2(-40, 34.3), "ball_vel": Vector2(-40, 0)})
+	near(raw_scene.ball_vel.length(), 42.0, "leg8j owner uses full incoming speed before normal cap")
+	for facing in [-1.0, 1.0]:
+		for side in [-1.0, 1.0]:
+			for speed in [0.0, 16.0, 40.0]:
+				var f := fixture(320.0)
+				# BallUpdate applies the currently active cap before the contact hook.
+				if speed > 30.0:
+					f.runtime.blade_hit_speed_cap_active = 30.0
+				var d := Vector2(facing, 0)
+				var n: Vector2 = d.orthogonal() * side
+				var p := projectile(f, Vector2(380, 440), d * 27.885)
+				var contact: Vector2 = p.pos - d * 40.0 + n * 34.3
+				var scene := {"ball_active": true, "ball_pos": contact, "previous_ball_pos": contact,
+					"ball_vel": -d * speed, "special_gauge": 320.0, "max_ball_speed": 26.0}
+				ball_frame(f, scene)
+				var raw: Dictionary = f.motion_probe.results[0] if not f.motion_probe.results.is_empty() else {}
+				var expected_direction: Vector2 = (d * 0.65 + n * 0.35).normalized()
+				var raw_velocity: Vector2 = raw.get("ball_vel", Vector2.ZERO)
+				near(raw_velocity.normalized().distance_to(expected_direction), 0.0, "leg8j flick direction", 0.02)
+				near(raw_velocity.length(), maxf(minf(speed, 30.0) * 1.05, 8.415), "leg8j flick speed")
+				near((raw.get("ball_pos", Vector2.ZERO) as Vector2).distance_to(contact + n * 2.0), 0, "leg8j capsule depenetration")
+				expect(not bool(p.get("carrying", true)), "leg8j flick never carries")
+				near(p.get("carry_frames_left", -1), 0, "leg8j no push timer")
+				near(scene.special_gauge, 350, "leg8j one gauge reward")
+				near(f.deps.ball_intensity.hits.size(), 1, "leg8j one player hit")
+				near(raw.get("player_collision_cooldown", 0), 6, "leg8j collision cooldown")
+				near(p.ball_hit_cooldown, 12, "leg8j capture cooldown retained")
+				near(f.runtime.get_blade_hit_speed_cap(), 30, "leg8j cap activated")
+				expect(scene.ball_vel.length() <= 30.001, "leg8j final normal speed cap")
+				expect(bool(p.get("released_frame", false)) and int(p.get("release_serial", 0)) == 1, "leg8j release one-shot")
+				expect(not bool(scene.get("skip_ball_motion_step", true)), "leg8j normal physics step")
+				near(f.deps.motion_stepper.calls, 1, "leg8j normal step once")
+				near(f.owner.values.special_gauge, 320, "leg8j gauge uses result merger")
+				# Re-overlap on every cooldown frame; exactly frame12 can flick again.
+				for index in range(1, 13):
+					var point: Vector2 = p.pos - d * 40 + n * 34.3
+					scene.merge({"ball_pos": point, "previous_ball_pos": point, "ball_vel": -d * speed}, true)
+					ball_frame(f, scene)
+					near(f.deps.ball_intensity.hits.size(), 2 if index == 12 else 1, "leg8j recapture frame%d" % index)
+					expect(bool(p.get("released_frame", false)) == (index == 12), "leg8j release frame reset")
+				near(p.get("release_serial", 0), 2, "leg8j second flick serial")
+				near(scene.special_gauge, 350, "leg8j same blade never awards twice")
+	# (c)-only capture can land behind the same-time capsule and must flick too.
+	for facing in [-1.0, 1.0]:
+		var f := fixture(320.0)
+		var d := Vector2(facing, 0)
+		var n := d.orthogonal()
+		var p := projectile(f, Vector2(380, 440), d * 27.885)
+		var previous: Vector2 = p.pos + d * 70.0 + n * 20.0
+		var scene := {"ball_active": true, "previous_ball_pos": previous, "ball_pos": previous - d * 26.0 * 8.0,
+			"ball_vel": -d * 26.0, "special_gauge": 320.0, "max_ball_speed": 26.0}
+		ball_frame(f, scene, 8.0 / 60.0)
+		near(p.get("ball_contact_kind", 0), 3, "leg8j sweep-only tail contact")
+		var expected: Vector2 = (d * 0.65 + (-d * 58.0 + n * 20.0).normalized() * 0.35).normalized()
+		var raw: Dictionary = f.motion_probe.results[0] if not f.motion_probe.results.is_empty() else {}
+		near((raw.get("ball_vel", Vector2.ZERO) as Vector2).normalized().distance_to(expected), 0, "leg8j swept flick uses current normal", 0.02)
+		expect(not bool(p.get("carrying", true)) and bool(p.get("released_frame", false)), "leg8j swept tail flicks immediately")
+	print("RS7 leg8j mirrored side and c-only tail flick: direction=(0.65d+0.35n).normalized speed=max(1.05v,8.415); direct40->42, production pre-cap30->31.5->cap30; recapture12 reward once")
+
+
 func _test_boss_hit() -> void:
 	for direction in [-1, 1]:
 		var f := fixture()
@@ -601,11 +716,10 @@ func _test_gates_and_reset() -> void:
 		tick(boundary, {}, 1296, 0.096)
 		near(boundary.special_gauge, 89.0 if gauge == 89.0 else 0.0, "leg12 boundary charge %.0f" % gauge)
 		near(boundary.runtime.ricochet_slash_state.projectiles.size(), 0.0 if gauge == 89.0 else 1.0, "leg12 boundary spawn %.0f" % gauge)
-	for gate in ["dash", "recover", "lock", "serve", "wall", "blade", "inactive", "vision"]:
+	for gate in ["dash", "lock", "serve", "wall", "blade", "inactive", "vision"]:
 		var f := fixture()
 		match gate:
 			"dash": f.dash.active = true
-			"recover": f.dash.recovering = true
 			"lock": f.power.active = true
 			"serve": f.round.waiting = true
 			"wall": f.runtime.wall_leap_state.state = "infiltrating"
@@ -635,6 +749,126 @@ func _test_gates_and_reset() -> void:
 		expect(f.runtime.ricochet_slash_state.projectiles.is_empty(), "leg11 round clears projectiles")
 		expect(f.runtime.ricochet_slash_state.state == "idle", "leg11 round clears swing")
 		expect(not f.runtime.ricochet_slash_state.get_actor_draw_context().has("player_hit_active"), "leg11 round clears actor")
+
+
+func _test_relaxed_gates() -> void:
+	var recovering := fixture()
+	var dash := RecoveryDash.new()
+	dash.motion_state.dash_stun_timer = 30.0
+	dash.motion_state.dash_recovery_total_frames = 42.0
+	var audio := RecoveryAudio.new()
+	recovering.deps.dash_state = dash
+	recovering.deps.audio = audio
+	tick(recovering, {"right_pressed": true}, 1000)
+	near(dash.clears, 0, "leg12 single tap keeps recovery")
+	tick(recovering, {}, 1050)
+	tick(recovering, {"right_pressed": true}, 1200)
+	expect(recovering.runtime.ricochet_slash_state.is_active(), "leg12 recovery allows activation")
+	near(dash.clears, 1, "leg12 recovery cleared once")
+	near(audio.stops, 1, "leg12 recovery audio stopped once")
+	expect(not dash.is_recovering(), "leg12 real dash recovery ended")
+	tick(recovering, {}, 1296, 0.096)
+	near(dash.clears, 1, "leg12 swing does not repeat recovery cleanup")
+	for chaos in ["blackhole", "startup", "flying", "impact"]:
+		var f := fixture()
+		f.runtime.chaos_state = chaos
+		start(f)
+		expect(f.runtime.ricochet_slash_state.is_active() == (chaos == "blackhole"), "leg12 chaos gate " + chaos)
+		near(f.special_gauge, 500, "leg12 chaos gate no premature charge " + chaos)
+		if chaos == "blackhole":
+			tick(f, {}, 1296, 0.096)
+			near(f.runtime.ricochet_slash_state.projectiles.size(), 1, "leg12 blackhole still spawns blade")
+			near(f.special_gauge, 410, "leg12 blackhole charges normal cost")
+	for gate in ["windup", "core", "marshal", "phase0", "phase1"]:
+		var f := fixture()
+		match gate:
+			"windup": f.runtime.shadow_windup_frames = 5.0
+			"core": f.runtime.core_flip_attack_active = true
+			"marshal": f.runtime.marshal_active = true
+			_:
+				f.runtime.blade_motion_active = true
+				f.runtime.blade_motion_phase = 0 if gate == "phase0" else 1
+		start(f)
+		expect(not f.runtime.ricochet_slash_state.is_active(), "leg12 prefire/other attack stays blocked " + gate)
+	for dark in [false, true]:
+		var f := fixture()
+		f.runtime.blade_motion_active = true
+		f.runtime.blade_motion_phase = 2
+		f.runtime.blade_dark_mode = dark
+		f.runtime.blade_motion_pos = Vector2(300, 580)
+		f.runtime.blade_phase2_base_y = 580.0
+		f.runtime.blade_projectile_active = true
+		f.runtime.blade_projectile_pos = Vector2(430, 250)
+		f.runtime.blade_air_combo_window = true
+		f.runtime.blade_air_fire_frames = 14.0
+		f.runtime.blade_dark_combo_window = true
+		f.runtime.blade_dark_fire_frames = 19.0
+		var jet := Jetpack.new()
+		jet.set_offset_y(-120)
+		f.deps.viper_jetpack_state = jet
+		f.deps.dash_state = Dash.new()
+		f.player_pos = Vector2(300, 580)
+		start(f)
+		expect(f.runtime.ricochet_slash_state.is_active(), "leg12 phase2 allows activation dark=%s" % dark)
+		expect(not f.runtime.blade_motion_active, "leg12 ends descending body only")
+		expect(f.runtime.blade_projectile_active and f.runtime.blade_projectile_pos == Vector2(430, 250), "leg12 flying blade preserved")
+		expect(f.runtime.blade_air_combo_window and f.runtime.blade_dark_combo_window, "leg12 both followup windows preserved")
+		near(f.runtime.blade_air_fire_frames, 14, "leg12 air followup timer preserved")
+		near(f.runtime.blade_dark_fire_frames, 19, "leg12 dark followup timer preserved")
+		var player := Player.new()
+		for frame in range(25):
+			f.context.special_gauge = f.special_gauge
+			var result: Dictionary = player.update(0.016, frame, f.player_pos, 0, f.context, f.deps)
+			f.player_pos = result.player_pos
+			f.special_gauge = result.get("special_gauge", f.special_gauge)
+			near(f.player_pos.y, 580, "leg12 handoff holds altitude for full swing")
+		var resumed: Dictionary = player.update(1.0 / 60.0, 26, f.player_pos, 0, f.context, f.deps)
+		near(resumed.player_pos.y, 583, "leg12 handoff resumes jetpack fall")
+	var flying := fixture()
+	flying.runtime.blade_projectile_active = true
+	start(flying)
+	expect(flying.runtime.ricochet_slash_state.is_active() and flying.runtime.blade_projectile_active, "leg12 projectile-only gate allowed")
+	print("RS7 leg12 recovery cleanup=1 blackhole=allowed startup/flying/impact=blocked phase2/projectile=allowed phase0/1=blocked; combo windows and altitude handoff preserved")
+
+
+func _test_blackhole_player_ball_passes() -> void:
+	var f := fixture()
+	f.deps.dash_state = Dash.new()
+	f.deps.viper_jetpack_state = Jetpack.new()
+	f.runtime.chaos_state = "blackhole"
+	f.runtime.chaos_phase_frames = 20.0
+	f.runtime.chaos_target = Vector2(380, 330)
+	var scene := {"ball_active": true, "ball_pos": Vector2(380, 330), "ball_vel": Vector2(0, 7), "special_gauge": 500.0}
+	var player := Player.new()
+	for keys in [{}, {"right_pressed": true}, {}, {"right_pressed": true}]:
+		f.input.snapshot = keys
+		f.context.special_gauge = f.special_gauge
+		var result: Dictionary = player.update(0, 0, f.player_pos, 0, f.context, f.deps)
+		f.player_pos = result.get("player_pos", f.player_pos)
+		ball_frame(f, scene, 0)
+	expect(f.runtime.ricochet_slash_state.is_active(), "leg12 blackhole player-ball passes retain double tap")
+	for frame in range(10):
+		f.input.snapshot = {}
+		f.context.special_gauge = f.special_gauge
+		var result: Dictionary = player.update(1.0 / 60.0, frame, f.player_pos, 0, f.context, f.deps)
+		f.player_pos = result.get("player_pos", f.player_pos)
+		scene.special_gauge = result.get("special_gauge", f.special_gauge)
+		ball_frame(f, scene)
+		expect(f.runtime.ricochet_slash_state.is_active(), "leg12 Chaos skip observation preserves swing")
+		expect(f.runtime.chaos_ball_motion_owned and scene.skip_ball_motion_step, "leg8i actual Chaos lane still owns skip")
+	near(f.runtime.ricochet_slash_state.projectiles.size(), 1, "leg12 actual blackhole launch")
+	near(scene.special_gauge, 410, "leg12 actual blackhole normal cost and no capture reward")
+	near(f.deps.ball_intensity.hits.size(), 0, "leg8i actual blackhole no ricochet hit")
+	for boundary in ["waiting_for_serve", "stopwatch_freeze_active", "perk_resume_freeze_active"]:
+		var blocked := {"ball_active": true, "skip_ball_motion_step": true}
+		blocked[boundary] = true
+		expect(f.runtime.ricochet_slash_state.is_ball_unavailable(f.runtime, blocked, f.deps), "leg12 Chaos exception preserves boundary " + boundary)
+	expect(f.runtime.ricochet_slash_state.is_ball_unavailable(f.runtime, {"ball_active": false, "skip_ball_motion_step": true}, f.deps), "leg12 Chaos exception preserves inactive ball")
+	f.runtime.chaos_state = "idle"
+	f.runtime.chaos_ball_motion_owned = false
+	f.runtime.chaos_release_pending = false
+	expect(f.runtime.ricochet_slash_state.is_ball_unavailable(f.runtime, {"skip_ball_motion_step": true}, f.deps), "leg12 non-Chaos skip remains unavailable")
+	print("RS7 leg12 actual Player->BallUpdate passes: blackhole launch survives shared skip; serve/freeze/inactive/foreign skip blocked")
 
 
 func _test_catalog_and_rng() -> void:

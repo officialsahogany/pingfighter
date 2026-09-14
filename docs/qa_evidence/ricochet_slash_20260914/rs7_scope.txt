@@ -1,0 +1,18 @@
+godot/scripts/characters/viper_skill_ricochet_slash_runtime.gd changed_functions=_can_enter,apply_ball_motion,is_ball_unavailable,try_update_or_activate
+draw_effects unchanged sha256=47b6957b0b3aaf9d093ccaee7a17f90cd0de5026782312b72d0cc6cdcbc768d4
+sync_fx_host unchanged sha256=15898bc0d0cc0b5e8bfe8d227edf54a921f36f917ea349ab60fdc5994208cc39
+get_actor_draw_context unchanged sha256=6a37ee8b376dbe2ab9b30b8f54ecbe8518c03bcb8d68c0e358119deb110862b0
+get_snapshot unchanged sha256=7e46f3daca44ac8027a410f552bef84f6e4761b6200511133bb3136a4cada0eb
+_build_projectile_entries unchanged sha256=3a8269cac8721ec7c97bbf33f8440f864edbbd272d208c9aec969fb3b8b04d28
+_end_push_contact unchanged sha256=4134c6405447f726dc27a2c077fa5dc3d792b16e86a7b81a23b6f4f00d37bd9a
+consume_ball_release unchanged sha256=f77379fcf53b5d15748bf5872908ae572aaf45e762eddcfeef9c3863b3eed1d6
+_capsule_ball_contact unchanged sha256=056c411605396898184ec6aa35aac5df868c03660161ef1bb2c421de0a4bb500
+_capsule_boss_contact unchanged sha256=952ca2d87ba9f08d1e73e33b545362739ce0282e4f6debdea81a73cae07922dc
+reset unchanged sha256=0783a588cbe1b03f837078b4bcbe6102a412c10c2a3b87dc9ade708ae0e4d953
+godot/scripts/characters/viper_skill_runtime_action_router.gd changed_functions=release_dash_recovery
+.../viper_skill_ricochet_slash_runtime.gd          |  56 ++++-
+ .../viper_skill_runtime_action_router.gd           |   9 +
+ godot/tests/viper_ricochet_slash_smoke.gd          | 240 ++++++++++++++++++++-
+ godot/tools/ricochet_slash_windowed_qa.gd          |  83 ++++++-
+ godot/tools/run_ricochet_slash_windowed_qa.ps1     |   4 +-
+ 5 files changed, 372 insertions(+), 20 deletions(-)

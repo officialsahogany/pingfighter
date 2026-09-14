@@ -1,0 +1,52 @@
+recovery wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1752 failures=5
+ERROR: leg12 recovery allows activation
+ERROR: leg12 recovery cleared once actual=0.0000 expected=1.0000
+ERROR: leg12 recovery audio stopped once actual=0.0000 expected=1.0000
+ERROR: leg12 real dash recovery ended
+ERROR: leg12 swing does not repeat recovery cleanup actual=0.0000 expected=1.0000
+restored runtime SHA256=bc5dc30ac18f14c266b3774d80dbc779b0eccbb49396d918f67e26b49f7afae1
+
+blackhole wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1746 failures=28
+ERROR: leg8i moves to wall blackhole actual=744.0000 expected=752.0000
+ERROR: leg8i wall reflection blackhole actual=27.8850 expected=-27.8850
+ERROR: leg8i lifetime ticks blackhole actual=96.0000 expected=95.0000
+ERROR: leg8i boss capsule remains active blackhole
+ERROR: leg8i moves to wall owned actual=744.0000 expected=752.0000
+ERROR: leg8i wall reflection owned actual=27.8850 expected=-27.8850
+ERROR: leg8i lifetime ticks owned actual=96.0000 expected=95.0000
+ERROR: leg8i boss capsule remains active owned
+ERROR: leg8i moves to wall pending actual=744.0000 expected=752.0000
+ERROR: leg8i wall reflection pending actual=27.8850 expected=-27.8850
+ERROR: leg8i lifetime ticks pending actual=96.0000 expected=95.0000
+ERROR: leg8i boss capsule remains active pending
+restored runtime SHA256=bc5dc30ac18f14c266b3774d80dbc779b0eccbb49396d918f67e26b49f7afae1
+
+phase2 wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1752 failures=56
+ERROR: leg12 phase2 allows activation dark=false
+ERROR: leg12 ends descending body only
+ERROR: leg12 handoff holds altitude for full swing actual=573.3058 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=566.6585 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=560.1048 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=553.6907 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=547.4611 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=541.4597 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=535.7287 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=530.3082 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=525.2362 expected=580.0000
+ERROR: leg12 handoff holds altitude for full swing actual=520.5484 expected=580.0000
+restored runtime SHA256=bc5dc30ac18f14c266b3774d80dbc779b0eccbb49396d918f67e26b49f7afae1
+
+flick wrapper_exit=1 SCRIPT_ERROR=0 RS1 checks=1752 failures=193
+ERROR: leg8j owner uses full incoming speed before normal cap actual=40.0000 expected=42.0000
+ERROR: leg8j flick direction actual=1.0000 expected=0.0000
+ERROR: leg8j flick speed actual=0.0000 expected=8.4150
+ERROR: leg8j capsule depenetration actual=582.5579 expected=0.0000
+ERROR: leg8j capture cooldown retained actual=4.0000 expected=12.0000
+ERROR: leg8j release one-shot
+ERROR: leg8j recapture frame4 actual=2.0000 expected=1.0000
+ERROR: leg8j recapture frame5 actual=2.0000 expected=1.0000
+ERROR: leg8j recapture frame6 actual=2.0000 expected=1.0000
+ERROR: leg8j recapture frame7 actual=2.0000 expected=1.0000
+ERROR: leg8j recapture frame8 actual=3.0000 expected=1.0000
+ERROR: leg8j recapture frame9 actual=3.0000 expected=1.0000
+restored runtime SHA256=bc5dc30ac18f14c266b3774d80dbc779b0eccbb49396d918f67e26b49f7afae1

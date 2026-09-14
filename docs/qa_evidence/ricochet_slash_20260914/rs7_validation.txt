@@ -1,0 +1,173 @@
+Focused functional GREEN: 6 named smokes passed; combined wrapper exit 1 solely from the baseline air-blade fallback RED.
+Baseline/current fallback errors identical:
+ERROR: Moon Shadow Slash follow-up should activate Venom Edge when Dark Blade is on cooldown
+ERROR: cooldown fallback should fire nerve_strike (Venom Edge), got 'blade_rush'
+ERROR: Venom Edge fallback should enter the nerve strike runtime
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_ricochet_rs6_20260914\godot
+Smoke count: 7
+Per-test timeout: 300s
+
+==> res://tests/viper_ricochet_slash_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RS6 capsule tail(-70,20)=hit front20=hit rounded_ends(-100,30)=hit outside(-117,63)=miss
+RS6 sweep capture_frame=4 update=1 fps_scale=4 kind=3 legacy_current_distance=145.540 legacy_previous_distance=70
+RS6 wall sweep mirrored split paths reject false rotation chord
+RS6 frontal push=18 expiry_frame=18 normal_steps=19 speed=27.885
+RS6 glancing offset=-18 exit_frame=2 speed=24.3980 tangent=-14.5956
+RS6 recapture exit_frame=2 rejected_through=5 recaptured_frame=6
+RS6 glancing offset=18 exit_frame=2 speed=24.3980 tangent=14.5956
+RS6 recapture exit_frame=2 rejected_through=5 recaptured_frame=6
+RS6 wall trace=[[true, 735.641, 1.0, 1.0], [true, 745.7, -1.0, 1.0], [true, 745.7, -1.0, 1.0], [false, 745.65, -1.0, -1
+.0], [false, 745.599, -1.0, -1.0], [false, 745.549, -1.0, -1.0], [false, 745.499, -1.0, -1.0]] deterministic=true
+RS7 leg8i blackhole/owned/pending: no capture or velocity writes; movement/reflection/boss27/kb25.2 retained
+RS7 leg8j mirrored side and c-only tail flick: direction=(0.65d+0.35n).normalized speed=max(1.05v,8.415); direct40->42,
+ production pre-cap30->31.5->cap30; recapture12 reward once
+RS6 boss capsule tail hit, rounded -100 hit, -106 miss, corner distance and swept gap sealed
+RS7 leg12 recovery cleanup=1 blackhole=allowed startup/flying/impact=blocked phase2/projectile=allowed phase0/1=blocked
+; combo windows and altitude handoff preserved
+RS7 leg12 actual Player->BallUpdate passes: blackhole launch survives shared skip; serve/freeze/inactive/foreign skip b
+locked
+RS1 leg16 loaded=res://assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png size=(256.0, 256.0)
+RS1 leg16 loaded=res://assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png size=(256.0, 256.0)
+RS1 audio setup entries=247 unique_streams=225 budget=225
+RS1 checks=1760 failures=0
+viper_ricochet_slash_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":31044,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893724095
+55000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":58,"pid":31044,"span_usec":24,"stage":"audio_stop_done","wall_unix_usec":178937
+2409555000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":118,"pid":31044,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893724095
+55000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":152,"pid":31044,"span_usec":35,"stage":"save_begin_done","wall_unix_usec":17893
+72409555000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":174,"pid":31044,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372409555000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":217,"pid":31044,"span_usec":43,"stage":"clear_caches_done","wall_unix_usec":178
+9372409555000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":236,"pid":31044,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372409555000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312903,"pid":31044,"span_usec":313070,"stage":"audio_drain_done","wall_unix_use
+c":1789372409867000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":312970,"pid":31044,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372409868000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":313073,"pid":31044,"span_usec":104,"stage":"save_drain_done","wall_unix_usec":1
+789372409868000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":354602,"pid":31044,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937240
+9909000}
+
+==> res://tests/viper_ricochet_slash_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+RSFX leg1 frontal_slip=0.00000 glancing_slip=0.1316 boss_serial=1
+RSFX leg2 frontal_ratio=0.350 glancing_ratio=1.000 release_restarts=1
+RSFX leg3 burst_restarts=1 flash_starts=1
+RSFX leg4 ids=20 texture_creates=5 tween_creates=3
+RSFX leg5 reclaim ok tail=18
+RSFX leg8 rng ok leg9 sources ok
+RSFX pixel legs skipped (headless); run tools/run_ricochet_slash_fx_vulkan_qa.ps1
+RSFX checks=83 failures=0
+viper_ricochet_slash_fx_smoke: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":34860,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893724184
+36000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":79,"pid":34860,"span_usec":46,"stage":"audio_stop_done","wall_unix_usec":178937
+2418436000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":280,"pid":34860,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893724184
+36000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":320,"pid":34860,"span_usec":41,"stage":"save_begin_done","wall_unix_usec":17893
+72418436000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":343,"pid":34860,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372418436000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":381,"pid":34860,"span_usec":38,"stage":"clear_caches_done","wall_unix_usec":178
+9372418436000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":417,"pid":34860,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372418436000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":319804,"pid":34860,"span_usec":319454,"stage":"audio_drain_done","wall_unix_use
+c":1789372418756000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":319855,"pid":34860,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372418756000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":319939,"pid":34860,"span_usec":85,"stage":"save_drain_done","wall_unix_usec":17
+89372418756000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":361571,"pid":34860,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937241
+8798000}
+
+==> res://tests/chaos_spear_hit_release_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+chaos_spear_hit_release_smoke: ok
+
+==> res://tests/chaos_spear_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+chaos_spear_port_smoke: ok
+
+==> res://tests/chaos_spear_hover_combo_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+chaos_spear_hover_combo_smoke: ok
+
+==> res://tests/perk_fusion_character_skill_edge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete
+perk_fusion_character_skill_edge_smoke: ok
+
+==> res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_air_blade_venom_edge_fallback_smoke: ok
+ERROR: Moon Shadow Slash follow-up should activate Venom Edge when Dark Blade is on cooldown
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:102)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+ERROR: cooldown fallback should fire nerve_strike (Venom Edge), got 'blade_rush'
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:103)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+ERROR: Venom Edge fallback should enter the nerve strike runtime
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:105)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+
+FAILED: res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+  res://tests/viper_air_blade_venom_edge_fallback_smoke.gd emitted a Godot error despite exit code 0
+
+Smoke summary: PASS=6 FAIL=1 TOTAL=7
+Failed smoke tests:
+  - res://tests/viper_air_blade_venom_edge_fallback_smoke.gd: res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+emitted a Godot error despite exit code 0
+
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_ricochet_rs6_20260914\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 4 scripts
+gd_warning_scan: checked 0/4
+gd_warning_scan: checked 4/4
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs7_side_flick.png size=(760, 750) x=300.000 gauge=440.0
+RS7 label=side_flick ball=(377.2366, 407.2946) vel=(6.21154, -15.60951) carrying=false released=true serial=1 chaos=idle owned=false skip=false gauge=440.0
+RS1 capture=res://../docs/qa_evidence/ricochet_slash_20260914/rs7_blackhole_launch.png size=(760, 750) x=300.000 gauge=410.0
+RS7 label=blackhole_launch ball=(350.2792, 304.967) vel=(0.0, 0.0) carrying=false released=false serial=0 chaos=blackhole owned=true skip=true gauge=410.0
+ricochet_slash_windowed_qa: ok
+RS1_WINDOWED_QA_PASS exit=0 Vulkan 760x750
+
+git diff --check: PASS; cached check required immediately before commit.

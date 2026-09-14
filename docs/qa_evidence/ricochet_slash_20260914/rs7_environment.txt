@@ -1,0 +1,25 @@
+Headless ENVIRONMENT RED: wrapper exit 1 / engine exit 0; graceful shutdown complete.
+The overall project/nightly is not GREEN.
+ERROR lines=22816
+SCRIPT ERROR lines=22
+SCRIPT ERROR multiset same as prior RS6=True
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_ARROW_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_AIM_GAUGE_FAN_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Cannot infer the type of "ROUTE_PICKUP_BAG_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Cannot infer the type of "SHOP_GOLD_FLOAT_ICON_TEXTURE" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/items/campfire_icon_hq_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/common_training_perk_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/convert_to_gold_perk_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/item_bag_expansion_perk_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/perks/soul_summon_art_manual_icon.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_arrow_imagegen_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_left.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_lower.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/main_menu/main_menu_fog_right.png".
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_autosprite_static_v1.png".
+
+Hydration: 5 Chaos assets / 10 files / 11039801 additional bytes; exact source and .import hashes matched a registered worktree donor. Main and donors read-only. Source HEAD/index/clean-filter OIDs verified; only exact asset index stat metadata refreshed. Cache not staged.

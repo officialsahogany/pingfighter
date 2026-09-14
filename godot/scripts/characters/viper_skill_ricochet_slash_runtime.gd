@@ -124,6 +124,19 @@ func try_update_or_activate(runtime: Object, delta: float, player_pos: Vector2, 
 	_last_tap_direction = direction
 	if not double_tap:
 		return {}
+	if bool(runtime.visibility_query.get_dash_snapshot(deps.get("dash_state", null)).get("recovering", false)):
+		runtime.runtime_action_router.release_dash_recovery(deps)
+	if runtime.blade_motion_active:
+		# The shared body reset also clears combo windows; this handoff retains them.
+		var air_frames: float = runtime.blade_air_fire_frames
+		var air_window: bool = runtime.blade_air_combo_window
+		var dark_frames: float = runtime.blade_dark_fire_frames
+		var dark_window: bool = runtime.blade_dark_combo_window
+		runtime._reset_blade_motion_only(deps)
+		runtime.blade_air_fire_frames = air_frames
+		runtime.blade_air_combo_window = air_window
+		runtime.blade_dark_fire_frames = dark_frames
+		runtime.blade_dark_combo_window = dark_window
 	state = "swing"
 	swing_elapsed = 0.0
 	current_pos = player_pos
@@ -145,9 +158,12 @@ func _can_enter(runtime: Object, gauge: float, config: Dictionary, deps: Diction
 		and not query.is_control_locked(deps)
 		and not query.is_round_waiting_for_serve(deps)
 		and not bool(config.get("waiting_for_serve", false))
-		and not query.is_dash_motion_busy(deps)
-		and not runtime._has_viper_attack_motion_active()
-		and runtime.chaos_state != "startup"
+		and not bool(query.get_dash_snapshot(deps.get("dash_state", null)).get("active", false))
+		and runtime.shadow_windup_frames <= 0.0
+		and not runtime.core_flip_attack_active
+		and not runtime.marshal_active
+		and not (runtime.blade_motion_active and runtime.blade_motion_phase < 2)
+		and runtime.chaos_state not in ["startup", "flying", "impact"]
 		and not runtime.wall_leap_state.is_active())
 
 
@@ -207,9 +223,10 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		if _fx_tail_frames <= 0.0 and projectiles.is_empty():
 			_hide_fx_host()
 	var result := consume_ball_release(runtime)
+	var chaos_owns_ball: bool = runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending
 	# Reserve the ball for the whole pass, including its release frame. Array
 	# order must not let a second projectile steal it from the existing carrier.
-	var contact_reserved := has_carried_ball() or not result.is_empty()
+	var contact_reserved := chaos_owns_ball or has_carried_ball() or not result.is_empty()
 	var width := float(context.get("width", 760.0))
 	var ball_pos: Vector2 = context.get("ball_pos", Vector2.ZERO)
 	var ball_vel: Vector2 = context.get("ball_vel", Vector2.ZERO)
@@ -230,6 +247,9 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		pos += velocity * step
 		projectile["life_frames"] = float(projectile["life_frames"]) - step
 		projectile["ball_hit_cooldown"] = maxf(0.0, float(projectile["ball_hit_cooldown"]) - step)
+		if chaos_owns_ball and bool(projectile.get("carrying", false)):
+			# The later Chaos lane owns velocity, including this takeover frame.
+			_end_push_contact(projectile)
 		var bounced := false
 		var bounce_pos := pos
 		if pos.x <= 8.0:
@@ -268,11 +288,25 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		if not contact_reserved and bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0:
 			contact_kind = _capsule_ball_contact(contact_pos, pos, previous_direction, direction, bounce_pos, bounced, previous_ball_pos, ball_pos, PROJECTILE_RADIUS + ball_radius)
 		if contact_kind > 0:
-			projectile["carrying"] = true
+			var closest := _segment_closest_point(contact_pos - direction * CAPSULE_BACK, contact_pos + direction * CAPSULE_FRONT, ball_pos)
+			var separation := ball_pos - closest
+			var normal := separation.normalized() if separation.length_squared() > 0.00000001 else direction
+			var frontal := normal.dot(direction) >= PUSH_FRONT_COS
+			projectile["carrying"] = frontal
 			projectile["ball_contact_kind"] = contact_kind
-			projectile["carry_frames_left"] = CARRY_FRAMES
-			just_captured = true
+			projectile["carry_frames_left"] = CARRY_FRAMES if frontal else 0.0
+			just_captured = frontal
 			contact_reserved = true
+			if not frontal:
+				result["ball_vel"] = (direction * 0.65 + normal * 0.35).normalized() * maxf(ball_vel.length() * 1.05, preload("res://scripts/ball/ball_physics.gd").BALL_BASE_SPEED * 1.10)
+				result["ball_pos"] = closest + normal * (PROJECTILE_RADIUS + ball_radius)
+				projectile["contact_point"] = closest + normal * PROJECTILE_RADIUS
+				projectile["contact_normal"] = normal
+				projectile["contact_slip"] = clampf(1.0 - normal.dot(direction), 0.0, 1.0)
+				projectile["contact_active"] = false
+				projectile["released_frame"] = true
+				projectile["release_serial"] = int(projectile.get("release_serial", 0)) + 1
+				_fx_tail_frames = FX_TAIL_FRAMES
 			runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
 			result["ball_impact_boost"] = 1.0
 			result["player_collision_cooldown"] = maxf(6.0, float(scene.get("player_collision_cooldown", 0.0)))
@@ -399,8 +433,12 @@ func has_carried_ball() -> bool:
 
 
 func is_ball_unavailable(runtime: Object, context: Dictionary, deps: Dictionary) -> bool:
-	if runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending:
-		return true
+	# Chaos's shared skip flag means owned motion, not a serve/freeze boundary.
+	# BallUpdate observes it again after the Chaos pass; do not reset this skill.
+	if bool(context.get("skip_ball_motion_step", false)) and (runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending):
+		var availability := context.duplicate()
+		availability["skip_ball_motion_step"] = false
+		return runtime.wall_leap_state.is_ball_unavailable(availability, deps)
 	return runtime.wall_leap_state.is_ball_unavailable(context, deps)
 
 

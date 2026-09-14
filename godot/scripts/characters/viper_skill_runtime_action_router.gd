@@ -47,6 +47,15 @@ func interrupt_viper_jetpack_thrust(deps: Dictionary) -> void:
 		jetpack_state.interrupt_thrust(deps)
 
 
+func release_dash_recovery(deps: Dictionary) -> void:
+	var dash_state: Object = deps.get("dash_state", null)
+	if dash_state != null and dash_state.has_method("clear_recovery"):
+		dash_state.clear_recovery()
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method("stop_dash_delay"):
+		audio.stop_dash_delay()
+
+
 func award_skill_gold(deps: Dictionary, gold_award: int, context: Dictionary = {}) -> Dictionary:
 	var runtime_perk_state: Object = deps.get("runtime_perk_state", null)
 	if runtime_perk_state != null and runtime_perk_state.has_method("award_gold"):
