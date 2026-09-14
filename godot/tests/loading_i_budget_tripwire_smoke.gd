@@ -37,7 +37,11 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 #   기준선 60 + 근두운 오브 전환 프리웜 1. 게임플레이 콘텐츠 증가분이라 실측에 맞춘다.
 # NR-3 (fc286c685 baseline): removing the assetless Nimbus module from explicit
 # plans AND the catalog consumer lane measures 356 / 225 / 61. Tighten by one.
-const MAX_CONFIRM_SCRIPTS := 356
+# NR-FX-2 rev1 (cf6275740 baseline): the Nimbus launch FX presentation module
+# (boot plan + catalog consumer lane) and its Node host script are two new
+# confirmed-path scripts, measured 358 / 225 / 61. Loading owners replacing a
+# cold first-launch particle/material build, so the ceiling follows the measure.
+const MAX_CONFIRM_SCRIPTS := 358
 const MAX_CONFIRM_AUDIO := 225
 const MAX_TRANSITION_TEXTURES := 61
 const MAX_SYNTHETIC_FRAMES := 4

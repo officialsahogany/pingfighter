@@ -10,6 +10,7 @@ const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const OrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
 const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
+const LaunchPresentation := preload("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd")
 const CloudSource := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
 const OUTPUT := "res://../docs/qa/smasher_nimbus_ride_20260914/"
 
@@ -145,6 +146,9 @@ func _run() -> void:
 		return
 	if "--nimbus-fx1" in OS.get_cmdline_user_args():
 		await _run_fx1()
+		return
+	if "--nimbus-fx2" in OS.get_cmdline_user_args():
+		await _run_fx2()
 		return
 	await _double_tap()
 	for index in range(23):
@@ -424,6 +428,143 @@ func _run_fx1() -> void:
 	print("smasher_nimbus_ride_windowed_qa: ok captures=2 fx1 root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
+# NR-FX-2 rev1 (2026-09-14): 도약 3막 실창 3장 — 흡입 0.15초 / 버스트 0.35초 / 잔여
+# 0.7초. 부트가 붙인 host 를 값으로 확인하고, 각 캡처는 host modulate 알파 0 으로
+# 같은 프레임의 OFF 판을 찍어 강한 임계(휘도 ≥ 0.62) 픽셀 델타를 단언한다(GRT-047).
+# LAUNCH 틱마다 host.sync 비용(usec)을 모아 콜드 1프레임 제외 최대/평균을 보고한다.
+const FX2_STRONG_LUMA := 0.62
+# 실측(2026-09-14, 격리 게이트 트리 Vulkan, 3회): 235 / 1620~1657 / 1116~1129. 하한은 실측의 약 절반.
+const FX2_MIN_DELTA := {"14_fx2_intake_0150ms": 120, "15_fx2_burst_0350ms": 700, "16_fx2_residue_0700ms": 500}
+const FX2_MAX_SYNC_USEC := 100
+
+func _run_fx2() -> void:
+	var host: Node = LaunchPresentation.find_host(battle)
+	if host == null or not host.has_method("get_debug_status") or not bool(host.get_debug_status().get("children_built", false)):
+		_fail("boot prewarm did not attach a built nimbus launch fx host")
+		return
+	var boot_status: Dictionary = host.get_debug_status()
+	print("NR-FX2 boot host=%s built=%s clip_ok=%s interp_off=%s intake=%d burst=%d material_build_count=%d visible=%s" % [host.name, boot_status["children_built"], boot_status["playfield_clip_ok"], boot_status["interpolation_off"], boot_status["intake_amount"], boot_status["burst_amount"], host.get_script().get_material_build_count_for_tests(), host.visible])
+	if not bool(boot_status["playfield_clip_ok"]) or not bool(boot_status["interpolation_off"]) or host.visible:
+		_fail("launch fx host boot contract (clip / interpolation / hidden) failed")
+		return
+	var sync_usecs: Array[int] = []
+	var build_count_before: int = host.get_script().get_material_build_count_for_tests()
+	# 서브 표시 글로우(중앙 하단, 맥동)가 ROI 에 들어오지 않게 왼쪽에서 도약한다.
+	battle.set("player_pos", Vector2(100.0, 700.0))
+	battle.set("player_speed", 0.0)
+	await _double_tap()
+	if int(state.state) != 1:
+		_fail("double tap did not enter LAUNCH")
+		return
+	var launch_ticks := 0
+	# 상태(launch_t)는 틱 단위, GPU 파티클은 실시간이다. QA 틱은 프레임당 1회라 프레임
+	# 페이싱이 흔들리면 두 시계가 벌어진다(GRT-002). 캡처 시점은 틱 상한 + 실시간
+	# 하한으로 잡는다: 흡입 = 도약 뒤 ≥0.12초(단 launch_t < 0.25 안), 버스트 = 발화 뒤
+	# ≥0.13초, 잔여 = 발화 뒤 ≥0.44초(단 LAUNCH 안).
+	var launch_started_msec: int = Time.get_ticks_msec()
+	var burst_fired_msec: int = -1
+	var plan: Array = [
+		{"label": "14_fx2_intake_0150ms", "min_real_msec": 120, "max_ticks": 11, "since": "launch"},
+		{"label": "15_fx2_burst_0350ms", "min_real_msec": 130, "max_ticks": 46, "since": "burst"},
+		{"label": "16_fx2_residue_0700ms", "min_real_msec": 440, "max_ticks": 46, "since": "burst"},
+	]
+	for step in plan:
+		while true:
+			var since_msec: int = launch_started_msec
+			if str(step["since"]) == "burst":
+				if burst_fired_msec < 0:
+					await _tick()
+					launch_ticks += 1
+					sync_usecs.append(int(host.get_debug_status()["last_sync_usec"]))
+					if int(host.get_debug_status()["burst_restart_count"]) >= 1:
+						burst_fired_msec = Time.get_ticks_msec()
+					continue
+				since_msec = burst_fired_msec
+			if launch_ticks >= int(step["max_ticks"]) or Time.get_ticks_msec() - since_msec >= int(step["min_real_msec"]):
+				break
+			await _tick()
+			launch_ticks += 1
+			sync_usecs.append(int(host.get_debug_status()["last_sync_usec"]))
+		var status: Dictionary = host.get_debug_status()
+		var real_since_launch: int = Time.get_ticks_msec() - launch_started_msec
+		var real_since_burst: int = (Time.get_ticks_msec() - burst_fired_msec) if burst_fired_msec >= 0 else -1
+		print("NR-FX2 %s ticks=%d real_since_launch=%dms real_since_burst=%dms launch_t=%.3f offset=%.1f host_visible=%s intake_emitting=%s burst_emitting=%s burst_restarts=%d anchor_y=%.1f intake_anchor=%s burst_anchor=%s" % [step["label"], launch_ticks, real_since_launch, real_since_burst, state.launch_t, state.offset_y, host.visible, status["intake_emitting"], status["burst_emitting"], status["burst_restart_count"], status["anchor_y"], status["intake_anchor"], status["burst_anchor"]])
+		if not host.visible:
+			_fail("launch fx host must be visible during LAUNCH at %s" % step["label"])
+			return
+		if not await _capture_fx2_delta(str(step["label"]), host):
+			return
+	var status_after: Dictionary = host.get_debug_status()
+	if int(status_after["burst_restart_count"]) != 1 or bool(status_after["intake_emitting"]):
+		_fail("burst must fire exactly once and intake must be off at 0.7s (restarts=%d intake=%s)" % [status_after["burst_restart_count"], status_after["intake_emitting"]])
+		return
+	while int(state.state) == 1:
+		await _tick()
+		launch_ticks += 1
+		sync_usecs.append(int(host.get_debug_status()["last_sync_usec"]))
+	if host.visible or int(host.get_debug_status()["burst_restart_count"]) != 1:
+		_fail("host must hide after LAUNCH with a single burst (visible=%s)" % host.visible)
+		return
+	var max_usec := 0
+	var sum_usec := 0
+	for index in range(1, sync_usecs.size()):
+		max_usec = maxi(max_usec, sync_usecs[index])
+		sum_usec += sync_usecs[index]
+	var avg_usec: float = float(sum_usec) / maxf(1.0, float(sync_usecs.size() - 1))
+	print("NR-FX2 sync_cost launch_ticks=%d cold_first=%dus max=%dus avg=%.1fus material_build_delta=%d" % [launch_ticks, sync_usecs[0] if not sync_usecs.is_empty() else -1, max_usec, avg_usec, host.get_script().get_material_build_count_for_tests() - build_count_before])
+	if max_usec > FX2_MAX_SYNC_USEC or host.get_script().get_material_build_count_for_tests() != build_count_before:
+		_fail("launch fx sync cost / material build contract failed (max=%dus)" % max_usec)
+		return
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=3 fx2 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+func _capture_fx2_delta(label: String, host: Node) -> bool:
+	var on_image: Image = await _capture(label)
+	if on_image == null:
+		return false
+	host.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	battle.request_battle_redraw()
+	battle._flush_battle_redraw_request()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var off_image: Image = get_root().get_texture().get_image()
+	host.modulate = Color.WHITE
+	if off_image == null or off_image.save_png(OUTPUT + label + "_off.png") != OK:
+		_fail("off capture failed: " + label)
+		return false
+	var anchor: Vector2 = state.get_actor_draw_context()["cloud_anchor"]
+	var floor_y: float = anchor.y + state.offset_y
+	var roi_game := Rect2(anchor.x - 120.0, floor_y - 130.0, 240.0, 132.0)
+	var render_scale: float = host.scale.x
+	var roi := Rect2(host.position + roi_game.position * render_scale, roi_game.size * render_scale)
+	var on_count: int = _count_strong_pixels(on_image, roi)
+	var off_count: int = _count_strong_pixels(off_image, roi)
+	var delta: int = on_count - off_count
+	print("NR-FX2 delta %s roi=%s strong_on=%d strong_off=%d delta=%d min=%d" % [label, roi, on_count, off_count, delta, FX2_MIN_DELTA[label]])
+	if delta < int(FX2_MIN_DELTA[label]):
+		_fail("strong pixel delta below threshold at %s (delta=%d)" % [label, delta])
+		return false
+	return true
+
+func _count_strong_pixels(image: Image, roi: Rect2) -> int:
+	var count := 0
+	var x0: int = maxi(0, int(floor(roi.position.x)))
+	var y0: int = maxi(0, int(floor(roi.position.y)))
+	var x1: int = mini(image.get_width(), int(ceil(roi.end.x)))
+	var y1: int = mini(image.get_height(), int(ceil(roi.end.y)))
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var c: Color = image.get_pixel(x, y)
+			if c.get_luminance() >= FX2_STRONG_LUMA:
+				count += 1
+	return count
+
 func _tick(input: Dictionary = {}) -> void:
 	reader.snapshot = input
 	controls["special_gauge"] = battle.get("special_gauge")
@@ -440,7 +581,7 @@ func _double_tap() -> void:
 	await create_timer(0.12).timeout
 	await _tick({"down_pressed": true})
 
-func _capture(label: String) -> void:
+func _capture(label: String) -> Image:
 	battle.request_battle_redraw()
 	battle._flush_battle_redraw_request()
 	await process_frame
@@ -448,8 +589,9 @@ func _capture(label: String) -> void:
 	var capture := get_root().get_texture().get_image()
 	if capture.get_size() != Vector2i(760, 750) or capture.save_png(OUTPUT + label + ".png") != OK:
 		_fail("capture size/save failed: " + label)
-		return
+		return null
 	print("NR-QA %s physical_pos=%s offset=%s state=%s gauge=%s samples=%s" % [label, battle.get("player_pos"), state.offset_y, state.state, battle.get("special_gauge"), state.afterimage.get_sample_count()])
+	return capture
 
 func _fail(message: String) -> void:
 	push_error("NR-QA " + message)

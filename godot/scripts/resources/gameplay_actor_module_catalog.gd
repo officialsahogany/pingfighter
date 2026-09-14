@@ -117,6 +117,14 @@ const MODULES := {
 		"path": "res://scripts/characters/smasher_nimbus_ride_state.gd",
 		"label": "smasher nimbus ride state",
 	},
+	"smasher_nimbus_launch_fx_presentation": {
+		"path": "res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd",
+		"label": "smasher nimbus launch fx presentation",
+	},
+	"smasher_nimbus_launch_fx_host": {
+		"path": "res://scripts/characters/smasher_nimbus_launch_fx_host.gd",
+		"label": "smasher nimbus launch fx host",
+	},
 	"smasher_void_phantom_state": {
 		"path": "res://scripts/characters/smasher_void_phantom_state.gd",
 		"label": "smasher void phantom state",

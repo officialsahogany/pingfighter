@@ -19,6 +19,11 @@ Actor and pillar/tooltip contexts read the live state's `airborne` flag, indepen
 the equipment snapshot. The seven actor keys are state, offset_y, launch_t,
 trail_samples, smoke_puffs, cloud_anchor and airborne. Nimbus has no asset prewarm
 registration; the cloud trail renderer retains its shared texture prewarm and load counter.
+NR-FX-2 rev1 adds `smasher_nimbus_launch_fx_presentation.gd` (boot owner, Smasher plan
+module) and `smasher_nimbus_launch_fx_host.gd` (battle field FX host): a LAUNCH-only
+three-act particle presentation on `launch_t` (floor intake 0~0.25, one burst on the
+first frame past 0.25, anchor joining the paddle by 0.5). The state keeps its seven keys;
+the renderer looks the host up through the FX registry and never creates it in the draw path.
 Online execution is not wired: the baseline mirrored MVP has no skill input or
 `battle_snapshot`/jetpack serialization surface. See the NR-1 implementation report.
 

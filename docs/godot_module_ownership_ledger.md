@@ -6580,6 +6580,19 @@ This section is intentionally long; use search to find the nearest owner.
 - NR-3 removes `scripts/characters/smasher_nimbus_cloud_host.gd` and its UID.
   The accepted pixel sheet owns the underfoot cloud; the separate cloud trail
   renderer and shared Wheel texture load counter remain in place.
+- `scripts/characters/smasher_nimbus_launch_fx_host.gd` (NR-FX-2 rev1 isolated candidate)
+  Owns the LAUNCH-only three-act launch presentation on the state's `launch_t`
+  clock: floor-based intake particles (16, 0~0.25), one burst per launch on the
+  first frame past 0.25 (28, duplicated Wheel burst material, upward fountain
+  with positive gravity because the floor anchor sits on the clip bottom), anchor
+  lerp to the paddle bottom by 0.5. Battle field FX host with a full playfield
+  clip, interpolation OFF, fixed particle seeds (global RNG untouched), draw-path
+  new/load 0. It owns no gameplay state, judgement, gauge, audio or camera.
+- `scripts/characters/smasher_nimbus_launch_fx_presentation.gd` (NR-FX-2 rev1)
+  Boot owner of the launch FX host: catalog module in the Smasher selected-
+  character plan; prewarms the cloud texture and both particle materials and
+  attaches one host per battle canvas through the shared FX registry. The player
+  actor renderer only looks the host up by name and pushes launch values.
 - `scripts/characters/smasher_warp_gate_state.gd`
   Owns the Godot Smasher Warp Gate port: S / Down 0.5-second hold
   activation, 100-gauge / 50-second shared cooldown spend, 20-second

@@ -1662,7 +1662,11 @@ func _verify_full_boot_warmup_finishes_without_stalling() -> void:
 	var last_step := int(warmup.get("boot_warmup_step"))
 	var previous_progress := -0.001
 	const MAX_BOOT_WARMUP_FRAMES := 220
-	const MAX_SAME_BOOT_STEP_FRAMES := 80
+	# Step 17 (stage runtime prewarm) spends one fake-registry frame per selected-
+	# character plan module. NR-3 left the Smasher plan measuring exactly 80 here;
+	# NR-FX-2 rev1 adds the Nimbus launch FX presentation module (81). Keep ~8%
+	# headroom instead of an exact-fit ceiling (measured 81 on cf6275740 + rev1).
+	const MAX_SAME_BOOT_STEP_FRAMES := 88
 
 	while not bool(warmup.is_finished()) and frame_count < MAX_BOOT_WARMUP_FRAMES:
 		warmup.run_boot_warmup_step(

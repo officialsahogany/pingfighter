@@ -24,7 +24,13 @@ const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const WarpPresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
 const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
+const NimbusLaunchFxPresentation := preload("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd")
 var _nimbus_smoke_presentation := WarpPresentation.new()
+# NR-FX-2 rev1: 도약 연출 host 는 부트(presentation 모듈)가 만들고 캔버스에 붙인다.
+# 렌더러는 레지스트리 이름 조회로 빌려 쓰기만 한다(드로우 경로 new/load 0).
+# 조회 결과를 캔버스 id 와 함께 캐시해 프레임당 레지스트리 순회를 피한다.
+var _nimbus_launch_fx_host: Node = null
+var _nimbus_launch_fx_canvas_id := 0
 
 # NR-FX-1 (2026-09-14): 근두운비행 잔상은 캐릭터 분신 blit 이 아니라 승인 구름
 # 텍스처(pungun_cloud_puff) 퍼프 궤적으로 그린다. 판정·샘플링·소비·기력은
@@ -204,6 +210,10 @@ func prewarm_runtime_assets_step() -> bool:
 func clear_transient_canvas_items() -> void:
 	if sprite_renderer != null and sprite_renderer.has_method("clear_transient_canvas_items"):
 		sprite_renderer.clear_transient_canvas_items()
+	# NR-FX-2: 빈 컨텍스트/스테이지 전환 프레임은 draw() 를 돌지 않는다 — 도약
+	# 파티클이 마지막 프레임에 남지 않게 여기서도 내린다(GRT-062).
+	if _nimbus_launch_fx_host != null and is_instance_valid(_nimbus_launch_fx_host) and _nimbus_launch_fx_host.has_method("tear_down"):
+		_nimbus_launch_fx_host.tear_down(false)
 
 
 # 오딘의 눈 변신/부활/사망/잔상 시각은 detached FX 호스트(z=620, 플레이필드
@@ -663,9 +673,13 @@ func draw(
 	sample_start = _perf_begin(perf_logger)
 	_draw_possession_backplate(canvas, _possession_plan)
 	_perf_end(perf_logger, "actors.stage1.player.possession_back", sample_start)
+	var nimbus_context: Dictionary = context.get("nimbus_ride", {})
+	# NR-FX-2 rev1: 도약 연출 host 동기화(부트가 만든 host 조회·값 밀어넣기만).
+	sample_start = _perf_begin(perf_logger)
+	_sync_nimbus_launch_fx(canvas, context, nimbus_context, paddle_size, shake_offset)
+	_perf_end(perf_logger, "actors.stage1.player.nimbus_launch_fx", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var drawn_player_visual_rect: Rect2 = player_visual_rect
-	var nimbus_context: Dictionary = context.get("nimbus_ride", {})
 	_draw_afterimage_trail_layers(canvas, sprite_context, nimbus_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset, Time.get_ticks_msec())
 	if odins_eye_body_active:
 		# 변신 몸체는 일반 캐릭터 스프라이트를 대체한다(혼딸기 스와프 형제).
@@ -1531,6 +1545,57 @@ func _draw_afterimage_trail_layers(
 		_nimbus_smoke_presentation._draw_afterimage_smoke(canvas, shake_offset, visual_msec, nimbus_context["smoke_puffs"], Color(0.86, 0.94, 1.0))
 	_draw_nimbus_cloud_trail(canvas, sprite_context.get("warp_gate_afterimage_samples", []), paddle_size, shake_offset)
 	_draw_warp_gate_afterimages(canvas, sprite_context, player_visual_rect, player_move_active, player_pos, paddle_size, shake_offset)
+
+
+# NR-FX-2 rev1: 도약 연출 host 동기화. host 는 부트가 만들어 둔 것만 쓴다 —
+# 없으면 그 프레임은 건너뛴다(fail-closed, 씰이 부트 경로를 봉인). 공중이 아닌
+# 프레임은 캐시가 비어 있으면 조회조차 하지 않는다.
+func _sync_nimbus_launch_fx(
+	canvas: CanvasItem,
+	context: Dictionary,
+	nimbus_context: Dictionary,
+	paddle_size: Vector2,
+	shake_offset: Vector2
+) -> void:
+	if canvas == null or nimbus_context.is_empty():
+		return
+	var airborne: bool = bool(nimbus_context.get("airborne", false))
+	var host: Node = _resolve_nimbus_launch_fx_host(canvas, airborne)
+	if host == null:
+		return
+	var launching: bool = int(nimbus_context.get("state", 0)) == 1
+	if not launching and not host.visible:
+		return
+	host.sync_state({
+		"state": nimbus_context.get("state", 0),
+		"launch_t": nimbus_context.get("launch_t", 0.0),
+		"offset_y": nimbus_context.get("offset_y", 0.0),
+		"cloud_anchor": nimbus_context.get("cloud_anchor", Vector2.ZERO),
+		"paddle_width": paddle_size.x,
+		"game_offset": context.get("game_offset", Vector2.ZERO),
+		"render_scale": context.get("render_scale", 1.0),
+		"shake_offset": shake_offset,
+	}, launching)
+
+
+func _resolve_nimbus_launch_fx_host(canvas: CanvasItem, allow_lookup: bool) -> Node:
+	var canvas_id: int = canvas.get_instance_id()
+	if (
+		_nimbus_launch_fx_host != null
+		and is_instance_valid(_nimbus_launch_fx_host)
+		and not _nimbus_launch_fx_host.is_queued_for_deletion()
+		and _nimbus_launch_fx_canvas_id == canvas_id
+	):
+		return _nimbus_launch_fx_host
+	_nimbus_launch_fx_host = null
+	if not allow_lookup:
+		return null
+	var host: Node = NimbusLaunchFxPresentation.find_host(canvas)
+	if host == null:
+		return null
+	_nimbus_launch_fx_host = host
+	_nimbus_launch_fx_canvas_id = canvas_id
+	return host
 
 
 static func prewarm_nimbus_cloud_texture() -> Texture2D:

@@ -530,7 +530,10 @@ func _test_assetless_boot_plan() -> void:
 	var scripts: Dictionary = {}
 	for request in Entry.collect_script_requests("smasher", 1):
 		scripts[request["path"]] = true
-	_check(scripts.size() == 356 and not scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd"), 20, "boot scripts=%s nimbus_requested=%s" % [scripts.size(), scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd")])
+	# NR-FX-2 rev1: the launch FX presentation module and its host script are the
+	# only additions (356 -> 358); the assetless ride state itself stays out.
+	_check(scripts.size() == 358 and not scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd"), 20, "boot scripts=%s nimbus_requested=%s" % [scripts.size(), scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd")])
+	_check(scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd") and scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_host.gd"), 20, "launch fx boot scripts requested=%s/%s" % [scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd"), scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_host.gd")])
 
 
 func _controller_tick(input: Dictionary = {}) -> Dictionary:
