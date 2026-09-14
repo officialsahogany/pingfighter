@@ -831,6 +831,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		actor_context["nimbus_ride"] = nimbus_context
 		if nimbus_state.is_airborne():
 			actor_context["warp_gate_afterimage_samples"] = nimbus_context.get("trail_samples", [])
+			actor_context["viper_jetpack_floor_y"] = float(context.get("player_floor_y", 750.0 - player_draw_size.y))
+			actor_context["viper_jetpack_altitude_ratio"] = clampf(float(nimbus_context.get("offset_y", 0.0)) / 350.0, 0.0, 1.0)
 	if is_commando:
 		actor_context.merge(commando_firearm_context, true)
 	if is_viper:

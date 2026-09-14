@@ -30,6 +30,22 @@ const BootPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const UpdatePlan := preload("res://scripts/core/battle_scene_update_prewarm_plan.gd")
 const UpdateKeys := preload("res://scripts/core/battle_scene_update_prewarm_key_sets.gd")
 const Entry := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+const ActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
+const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
+
+class RecordingCanvas:
+	extends Node2D
+	var shadows: Array[Dictionary] = []
+	var actor_context: Dictionary
+	var renderer := ActorRenderer.new()
+	func _draw() -> void:
+		shadows.clear()
+		renderer.draw(self, actor_context, Vector2.ZERO)
+
+class ShadowDrawer:
+	extends RefCounted
+	func draw_soft_shadow_ellipse(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
+		canvas.shadows.append({"rect": rect, "color": color})
 
 class Registry:
 	extends RefCounted
@@ -307,6 +323,7 @@ func _run() -> void:
 	_test_airborne_wheel()
 	_test_fast_land()
 	_test_approved_orb()
+	await _test_ground_shadow()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
 
@@ -625,3 +642,61 @@ func _test_approved_orb() -> void:
 		"approved orb size=%s imported=%s battle/mini/unlock_same=%s/%s/%s" % [texture.get_size(), texture is CompressedTexture2D, icons["nimbus_ride"] == texture, skill_source.get("texture") == texture, unlock_source.get("texture") == texture])
 	_check(pixels.get_pixel(0, 0).a == 0.0 and pixels.get_pixel(511, 511).a == 0.0, 19,
 		"orb alpha corners=%s/%s" % [pixels.get_pixel(0, 0).a, pixels.get_pixel(511, 511).a])
+
+
+func _shadow_context(phase: int, altitude: float) -> Dictionary:
+	state.apply_snapshot({"state": phase, "offset_y": altitude}, Vector2(300.0, 700.0 - altitude), Vector2(155.0, 50.0))
+	return ActorContext.new().build({"selected_character_type": "smasher",
+		"player_pos": Vector2(300.0, 700.0 - altitude), "player_paddle_size": Vector2(155.0, 50.0)},
+		{"smasher_nimbus_ride_state": state})
+
+
+func _record_ground_shadow(context: Dictionary) -> Dictionary:
+	var canvas := RecordingCanvas.new()
+	context["pillar_drawer"] = ShadowDrawer.new()
+	# Hold the idle hover clock equal across both full production renderer calls.
+	context["player_anim_clock"] = 0.0
+	canvas.actor_context = context
+	get_root().add_child(canvas)
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	_check(canvas.shadows.size() == 1, 21, "renderer shadow calls=%s" % canvas.shadows.size())
+	var recorded: Dictionary = canvas.shadows[0] if canvas.shadows.size() == 1 else {"rect": Rect2(), "color": Color.TRANSPARENT}
+	canvas.free()
+	return recorded
+
+
+func _test_ground_shadow() -> void:
+	_fresh()
+	var idle := _shadow_context(Nimbus.Phase.IDLE, 0.0)
+	_check(not idle.has("viper_jetpack_floor_y") and not idle.has("viper_jetpack_altitude_ratio"), 21,
+		"IDLE floor_key=%s ratio_key=%s" % [idle.has("viper_jetpack_floor_y"), idle.has("viper_jetpack_altitude_ratio")])
+	var idle_shadow := await _record_ground_shadow(idle)
+	var fly := _shadow_context(Nimbus.Phase.FLY, 350.0)
+	_check(fly.get("viper_jetpack_floor_y") == 700.0 and fly.get("viper_jetpack_altitude_ratio") == 1.0, 21,
+		"FLY350 floor=%s ratio=%s" % [fly.get("viper_jetpack_floor_y"), fly.get("viper_jetpack_altitude_ratio")])
+	var fly_shadow := await _record_ground_shadow(fly)
+	var idle_rect: Rect2 = idle_shadow["rect"]
+	var fly_rect: Rect2 = fly_shadow["rect"]
+	_check(is_equal_approx(fly_rect.position.y, 744.0) and is_equal_approx(idle_rect.position.y, 744.0)
+		and absf(fly_rect.size.x - idle_rect.size.x * 0.58) <= 1.0, 21,
+		"renderer IDLE y=%.3f width=%.3f FLY350 y=%.3f width=%.3f width_ratio=%.6f alpha=%.6f" %
+		[idle_rect.position.y, idle_rect.size.x, fly_rect.position.y, fly_rect.size.x,
+		fly_rect.size.x / maxf(idle_rect.size.x, 0.001), fly_shadow["color"].a])
+	var half := _shadow_context(Nimbus.Phase.FLY, 175.0)
+	_check(half.get("viper_jetpack_altitude_ratio") == 0.5, 21, "FLY175 ratio=%s" % half.get("viper_jetpack_altitude_ratio"))
+	state._begin_land()
+	pos = Vector2(300.0, 525.0)
+	_step()
+	var land := ActorContext.new().build({"selected_character_type": "smasher", "player_pos": pos,
+		"player_paddle_size": Vector2(155.0, 50.0)}, {"smasher_nimbus_ride_state": state})
+	var land_ratio := float(land.get("viper_jetpack_altitude_ratio", -1.0))
+	_check(state.state == Nimbus.Phase.LAND and land.get("viper_jetpack_floor_y") == 700.0 and land_ratio > 0.0 and land_ratio < 1.0, 21,
+		"LAND offset=%s floor=%s ratio=%.6f" % [state.offset_y, land.get("viper_jetpack_floor_y"), land_ratio])
+	var launch := _shadow_context(Nimbus.Phase.LAUNCH, 40.0)
+	_check(launch.get("viper_jetpack_floor_y") == 700.0 and is_equal_approx(float(launch.get("viper_jetpack_altitude_ratio", -1.0)), 40.0 / 350.0), 21,
+		"LAUNCH40 floor=%s ratio=%s" % [launch.get("viper_jetpack_floor_y"), launch.get("viper_jetpack_altitude_ratio")])
+	var expected_keys := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne"]
+	_check(fly["nimbus_ride"].size() == 7 and fly["nimbus_ride"].has_all(expected_keys), 21,
+		"nested keys=%s" % [fly["nimbus_ride"].keys()])

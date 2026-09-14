@@ -19,6 +19,15 @@ class Reader:
 	func get_snapshot() -> Dictionary:
 		return snapshot
 
+class ShadowProbe:
+	extends "res://scripts/hud/pillar_shape_helper.gd"
+	var enabled := false
+	var last_rect := Rect2()
+	func draw_soft_shadow_ellipse(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
+		last_rect = rect
+		if enabled:
+			super.draw_soft_shadow_ellipse(canvas, rect, color)
+
 class LockOverlay:
 	extends Node2D
 	var config: Object
@@ -122,6 +131,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	if "--cloud-rev4" in OS.get_cmdline_user_args():
 		await call("_run_cloud_rev4")
+	if "--nimbus-shadow" in OS.get_cmdline_user_args():
+		await _run_shadow()
 		return
 	if "--nimbus-seal" in OS.get_cmdline_user_args():
 		await _run_seal()
@@ -184,6 +195,54 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_shadow() -> void:
+	# Keep the floor shadow away from the centered bottom item slots.
+	battle.set("player_pos", Vector2(500.0, 700.0))
+	await _double_tap()
+	for index in range(47):
+		await _tick()
+	for index in range(48):
+		await _tick({"up_pressed": true})
+	if not state.is_flying() or state.offset_y != 350.0 or battle.get("player_pos").y != 350.0:
+		_fail("ground shadow capture requires physical FLY350")
+		return
+	var drawer: Object = registry.get_instance("pillar_orb_drawer")
+	var original_helper: Object = drawer.shape_helper
+	var probe := ShadowProbe.new()
+	drawer.shape_helper = probe
+	battle.request_battle_redraw()
+	battle._flush_battle_redraw_request()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var shadow_off := get_root().get_texture().get_image()
+	probe.enabled = true
+	await _capture("14_fly_ground_shadow")
+	var shadow_on := get_root().get_texture().get_image()
+	var darker_pixels := 0
+	var pixel_bounds := Rect2i()
+	for pixel_y in range(665, 706):
+		for pixel_x in range(465, 640):
+			var before := shadow_off.get_pixel(pixel_x, pixel_y)
+			var after := shadow_on.get_pixel(pixel_x, pixel_y)
+			if before.r - after.r > 0.002 and before.g - after.g > 0.002 and before.b - after.b > 0.002:
+				var pixel := Rect2i(pixel_x, pixel_y, 1, 1)
+				pixel_bounds = pixel if darker_pixels == 0 else pixel_bounds.merge(pixel)
+				darker_pixels += 1
+	print("NR-QA shadow rect=%s darker_pixels=%s screen_bounds=%s" % [probe.last_rect, darker_pixels, pixel_bounds])
+	drawer.shape_helper = original_helper
+	if darker_pixels == 0 or not is_equal_approx(probe.last_rect.position.y, 744.0):
+		_fail("floor shadow must reach the real framebuffer at floor y=744")
+		return
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 shadow root=760x750 content_scale=DISABLED")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 
