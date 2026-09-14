@@ -13199,10 +13199,14 @@ D1 rev6 preserves the opt-in gate:
   `MultiMesh` whose vertex shader derives every grain's home cell and seeds
   from `INSTANCE_ID`, a per-cell erode/reveal mask layer over the baked glyphs,
   the pure `resolve_phase()` clock (scatter `OUT_LEAD`/`OUT_DURATION` before a
-  rotation boundary, gather `IN_LEAD`/`IN_TAIL` across it, opening formation),
-  and the crisp-text alpha it hands back to the shell. Per-frame work is
-  uniform/visibility updates only; nodes materialize in
-  `prewarm_runtime_nodes`, glyphs bake once per tip change.
+  rotation boundary, gather `IN_LEAD`/`IN_TAIL` across it, opening formation).
+  The host owns the tip glyphs for the whole loading (shell alpha 0 while it
+  is in the tree; the shell's `draw_string` is only the detached fallback):
+  a crisp/baked crossfade re-rendered and shifted the settled text under
+  window scaling (user real-play 2026-09-14). The bake follows the
+  canvas->framebuffer scale and snaps its origin to framebuffer pixels.
+  Per-frame work is uniform/visibility updates only; nodes materialize in
+  `prewarm_runtime_nodes`, glyphs bake once per tip / view size / scale.
 - `scripts/core/loading_cameo_catalog.gd` gains `resolve_tip_text`,
   `is_tip_text_static`, `resolve_tip_layout`, and `draw_tip_layout`;
   `draw_minimal_chrome` returns the drawn layout and takes `tip_alpha` plus a

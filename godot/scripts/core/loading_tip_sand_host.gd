@@ -17,8 +17,11 @@ extends Node2D
 # 시계: 렌더러의 로딩-가시 경과시간과 회전 주기 P 만 받는다. 경계 B = kP 마다
 #   [B-OUT_LEAD, B-OUT_LEAD+OUT_DURATION)  옛 도움말이 왼→오 순으로 날려간다
 #   [B-IN_LEAD,  B+IN_TAIL)                새 도움말이 왼쪽 아래에서 흘러와 맺힌다
-# 선명 글자 알파는 get_text_alpha() 로 셸에 돌려주어, 알갱이가 자리를 잡는
-# 마지막 구간에서 크로스페이드한다.
+# 로딩 중 도움말 글자는 이 호스트의 구운 텍스처 한 장으로만 그린다. 셸의
+# draw_string 선명 글자와 교체(크로스페이드)하면 창 배율·서브픽셀 차이로 정착
+# 직후 글자가 살짝 밀리며 한 번 더 그려지는 듯 깜빡인다(사용자 실플레이 2026-09-14).
+# 그래서 prepare_frame() 은 셸에 알파 0 을 돌려주고(호스트 부재 시에만 셸이 그림),
+# 굽기는 프레임버퍼 해상도로 하고 물리 픽셀에 스냅해 선명도를 맞춘다.
 
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 
@@ -33,10 +36,10 @@ const OUT_DURATION := 0.9
 const IN_LEAD := 0.25
 const IN_TAIL := 0.95
 const IN_TOTAL := IN_LEAD + IN_TAIL
-# 셸 선명 글자 <-> 호스트 구운 글자 크로스페이드 구간 (진행도 기준). 두 층은
-# 같은 레이아웃을 같은 폰트로 그려 픽셀이 같으므로 짧아도 튀지 않는다.
-const OUT_TEXT_FADE_END := 0.02
-const IN_TEXT_FADE_START := 0.96
+# 굽기 배율(프레임버퍼 px / 캔버스 단위) 허용 범위. 창이 극단적으로 작거나 커도
+# 뷰포트 크기가 폭주하지 않게 한다.
+const BAKE_SCALE_MIN := 0.25
+const BAKE_SCALE_MAX := 4.0
 # 로딩이 열릴 때 첫 도움말도 모래에서 맺힌다.
 const FORM_ON_OPEN := true
 
@@ -233,9 +236,12 @@ var _grain_nodes: Array[MultiMeshInstance2D] = []
 var _materials: Array[ShaderMaterial] = []
 var _text_layers: Array[Sprite2D] = []
 var _text_materials: Array[ShaderMaterial] = []
+# 세트별 굽기 키 "문구|뷰크기|굽기배율": 하나라도 바뀌면 다시 굽는다.
+var _rendered_key: Array[String] = ["", ""]
 var _rendered_text: Array[String] = ["", ""]
-var _rendered_view_size: Vector2 = Vector2.ZERO
+var _rendered_origin: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _text_render_count := 0
+var _bake_scale := 1.0
 var _phase: Dictionary = {}
 var _text_alpha := 1.0
 var _current_text := ""
@@ -265,13 +271,14 @@ func _init() -> void:
 
 
 # 프레임 시작: 시계로 위상을 정하고 셸이 그릴 선명 글자 알파를 돌려준다.
+# 트리 안이면 글자는 이 호스트가 그리므로 0, 트리 밖(뷰포트 텍스처 불가)이면 1.
 # next_text 가 비었거나 current_text 와 같으면 전환할 상대가 없다 (고정 문구,
-# 도움말이 하나뿐인 회전) → 알파 1, 알갱이 없음.
+# 도움말이 하나뿐인 회전) → 알갱이 없이 구운 글자만 그대로.
 func prepare_frame(elapsed_seconds: float, period_seconds: float, current_text: String, next_text: String) -> float:
 	_current_text = current_text
 	_next_text = next_text
 	_phase = resolve_phase(elapsed_seconds, period_seconds, next_text != "" and next_text != current_text)
-	_text_alpha = float(_phase.get("text_alpha", 1.0))
+	_text_alpha = 0.0 if is_inside_tree() else 1.0
 	return _text_alpha
 
 
@@ -290,14 +297,13 @@ func prewarm_nodes() -> void:
 #   out_progress    옛 글자 흩날림 0..1 (-1 = 비활성)
 #   in_progress     새 글자 맺힘 0..1 (-1 = 비활성)
 #   in_is_current   맺히는 쪽이 현재 슬롯 글자인가 (false 면 다음 슬롯 글자)
-#   text_alpha      셸 선명 글자 알파
+# 두 진행도가 모두 -1 이면 정착 상태: 현재 글자를 마스크 없이 그대로 보인다.
 static func resolve_phase(elapsed_seconds: float, period_seconds: float, has_transition: bool) -> Dictionary:
 	var result := {
 		"slot_index": 0,
 		"out_progress": -1.0,
 		"in_progress": -1.0,
 		"in_is_current": true,
-		"text_alpha": 1.0,
 	}
 	if period_seconds <= OUT_LEAD + IN_TAIL:
 		return result
@@ -305,41 +311,31 @@ static func resolve_phase(elapsed_seconds: float, period_seconds: float, has_tra
 	var slot_index := int(floor(elapsed / period_seconds))
 	var phase_time := elapsed - float(slot_index) * period_seconds
 	result["slot_index"] = slot_index
-	var text_alpha := 1.0
 	if has_transition and phase_time >= period_seconds - OUT_LEAD:
-		var out_progress := clampf((phase_time - (period_seconds - OUT_LEAD)) / OUT_DURATION, 0.0, 1.0)
-		result["out_progress"] = out_progress
-		text_alpha = minf(text_alpha, 1.0 - smoothstep(0.0, OUT_TEXT_FADE_END, out_progress))
+		result["out_progress"] = clampf((phase_time - (period_seconds - OUT_LEAD)) / OUT_DURATION, 0.0, 1.0)
 	if has_transition and phase_time >= period_seconds - IN_LEAD:
 		result["in_progress"] = clampf((phase_time - (period_seconds - IN_LEAD)) / IN_TOTAL, 0.0, 1.0)
 		result["in_is_current"] = false
 	elif slot_index == 0 and phase_time < IN_TOTAL:
 		if FORM_ON_OPEN:
-			var in_progress := clampf(phase_time / IN_TOTAL, 0.0, 1.0)
-			result["in_progress"] = in_progress
+			result["in_progress"] = clampf(phase_time / IN_TOTAL, 0.0, 1.0)
 			result["in_is_current"] = true
-			text_alpha = minf(text_alpha, smoothstep(IN_TEXT_FADE_START, 1.0, in_progress))
 	elif has_transition and phase_time < IN_TAIL:
-		var in_progress := clampf((phase_time + IN_LEAD) / IN_TOTAL, 0.0, 1.0)
-		result["in_progress"] = in_progress
+		result["in_progress"] = clampf((phase_time + IN_LEAD) / IN_TOTAL, 0.0, 1.0)
 		result["in_is_current"] = true
-		text_alpha = minf(text_alpha, smoothstep(IN_TEXT_FADE_START, 1.0, in_progress))
-	result["text_alpha"] = text_alpha
 	return result
 
 
-# 프레임 본체: 필요한 글자 텍스처를 굽고 (텍스트/뷰 크기가 바뀐 세트만),
-# 두 알갱이 층의 유니폼·가시성을 갱신한다. current_layout 은 셸이 방금 그린
-# 레이아웃 (draw_minimal_chrome 반환값).
+# 프레임 본체: 필요한 글자 텍스처를 굽고 (문구/뷰 크기/굽기 배율이 바뀐 세트만),
+# 글자 층과 알갱이 층의 유니폼·가시성을 갱신한다. current_layout 은 셸이 방금
+# 계산한 레이아웃 (draw_minimal_chrome 반환값; 셸은 알파 0 이라 그리지 않았다).
 func show_loading(view_size: Vector2, font: Font, current_layout: Dictionary, fade_alpha: float = 1.0) -> void:
 	_font = font
 	if _phase.is_empty() or current_layout.is_empty():
 		visible = false
 		return
 	_ensure_nodes()
-	if _rendered_view_size != view_size:
-		_rendered_view_size = view_size
-		_rendered_text = ["", ""]
+	_bake_scale = _resolve_bake_scale()
 	var slot_index := int(_phase.get("slot_index", 0))
 	var current_set := slot_index % SET_COUNT
 	var next_set := (slot_index + 1) % SET_COUNT
@@ -353,19 +349,24 @@ func show_loading(view_size: Vector2, font: Font, current_layout: Dictionary, fa
 		_text_layers[set_index].visible = false
 	if out_progress >= 0.0:
 		_ensure_text_rendered(current_set, current_layout, view_size)
-		# 옛 글자: 셸 선명 글자가 꺼지는 만큼 구운 글자가 이어받고, 셀 단위로 침식된다.
-		_apply_set(current_set, current_layout, MODE_OUT, out_progress, layer_alpha, layer_alpha * (1.0 - _text_alpha))
+		# 옛 글자: 셀 단위로 침식되며 알갱이가 그 자리를 떠난다.
+		_apply_set(current_set, current_layout, MODE_OUT, out_progress, layer_alpha, layer_alpha)
 		any_visible = true
 	if in_progress >= 0.0:
 		if in_is_current:
 			_ensure_text_rendered(current_set, current_layout, view_size)
-			# 새 글자: 내려앉은 셀부터 구운 글자가 드러나고, 끝에서 셸 선명 글자로 넘긴다.
-			_apply_set(current_set, current_layout, MODE_IN, in_progress, layer_alpha, layer_alpha * (1.0 - _text_alpha))
+			# 새 글자: 내려앉은 셀부터 구운 글자가 드러난다.
+			_apply_set(current_set, current_layout, MODE_IN, in_progress, layer_alpha, layer_alpha)
 		else:
 			var next_layout := _resolve_next_layout(view_size)
 			if not next_layout.is_empty():
 				_ensure_text_rendered(next_set, next_layout, view_size)
 				_apply_set(next_set, next_layout, MODE_IN, in_progress, layer_alpha, layer_alpha)
+		any_visible = true
+	elif out_progress < 0.0:
+		# 정착: 현재 글자를 마스크 없이(모든 셀 도착) 그대로 보이고 알갱이는 끈다.
+		_ensure_text_rendered(current_set, current_layout, view_size)
+		_apply_set(current_set, current_layout, MODE_IN, 1.0, 0.0, layer_alpha)
 		any_visible = true
 	visible = any_visible
 
@@ -376,8 +377,9 @@ func hide_loading() -> void:
 	_text_alpha = 1.0
 	_current_text = ""
 	_next_text = ""
+	_rendered_key = ["", ""]
 	_rendered_text = ["", ""]
-	_rendered_view_size = Vector2.ZERO
+	_rendered_origin = [Vector2.ZERO, Vector2.ZERO]
 	for node in _grain_nodes:
 		if node != null and is_instance_valid(node):
 			node.visible = false
@@ -427,6 +429,9 @@ func get_debug_state() -> Dictionary:
 		"modes": modes,
 		"progresses": progresses,
 		"rendered_text": _rendered_text.duplicate(),
+		"rendered_origin": _rendered_origin.duplicate(),
+		"bake_scale": _bake_scale,
+		"viewport_sizes": [_viewports[0].size if _viewports.size() > 0 else Vector2i.ZERO, _viewports[1].size if _viewports.size() > 1 else Vector2i.ZERO],
 		"text_render_count": _text_render_count,
 		"viewport_count": _viewports.size(),
 		"grain_node_count": _grain_nodes.size(),
@@ -521,26 +526,66 @@ static func resolve_grid_rect(layout: Dictionary) -> Rect2:
 	return Rect2(origin, Vector2(GRID_REF_WIDTH, GRID_REF_HEIGHT) * view_scale)
 
 
+# 캔버스 단위 → 프레임버퍼 픽셀 배율. 창이 2020x1246 이 아니면 stretch 가 캔버스를
+# 키우거나 줄이므로, 그 배율로 구워야 메인 뷰포트의 오버샘플 글자와 같은 선명도다.
+func _resolve_bake_scale() -> float:
+	if not is_inside_tree():
+		return 1.0
+	var viewport := get_viewport()
+	if viewport == null:
+		return 1.0
+	var xform: Transform2D = viewport.get_final_transform() * get_canvas_transform()
+	var xform_scale := xform.get_scale()
+	if xform_scale.x <= 0.0001 or xform_scale.y <= 0.0001:
+		return 1.0
+	return clampf(xform_scale.x, BAKE_SCALE_MIN, BAKE_SCALE_MAX)
+
+
+# 격자 원점을 프레임버퍼 픽셀 격자에 스냅한 캔버스 좌표. 구운 텍셀이 물리 픽셀에
+# 1:1 로 놓여 리샘플 번짐이 없다.
+func _snap_origin_to_framebuffer(origin: Vector2) -> Vector2:
+	if not is_inside_tree():
+		return origin
+	var viewport := get_viewport()
+	if viewport == null:
+		return origin
+	var xform: Transform2D = viewport.get_final_transform() * get_canvas_transform()
+	if xform.get_scale().x <= 0.0001 or xform.get_scale().y <= 0.0001:
+		return origin
+	var framebuffer_pos: Vector2 = xform * origin
+	return xform.affine_inverse() * framebuffer_pos.round()
+
+
 func _ensure_text_rendered(set_index: int, layout: Dictionary, view_size: Vector2) -> void:
 	var text := str(layout.get("text", ""))
-	if _rendered_text[set_index] == text and _rendered_view_size == view_size:
+	var key := "%s|%s|%.4f" % [text, view_size, _bake_scale]
+	if _rendered_key[set_index] == key:
 		return
+	_rendered_key[set_index] = key
 	_rendered_text[set_index] = text
 	_text_render_count += 1
 	var rect := resolve_grid_rect(layout)
+	var origin := _snap_origin_to_framebuffer(rect.position)
+	_rendered_origin[set_index] = origin
 	var viewport := _viewports[set_index]
-	viewport.size = Vector2i(maxi(4, int(ceil(rect.size.x))), maxi(4, int(ceil(rect.size.y))))
+	viewport.size = Vector2i(
+		maxi(4, int(ceil(rect.size.x * _bake_scale))),
+		maxi(4, int(ceil(rect.size.y * _bake_scale)))
+	)
 	var surface := _surfaces[set_index]
 	surface.layout = layout
-	surface.origin = rect.position
+	surface.origin = origin
+	surface.scale = Vector2(_bake_scale, _bake_scale)
 	surface.queue_redraw()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# 텍스처가 실제로 덮는 캔버스 폭 (ceil 때문에 rect 보다 1px 미만 넓을 수 있다).
+	var covered := Vector2(viewport.size) / _bake_scale
 	var grains := _grain_nodes[set_index]
-	grains.position = rect.position
-	grains.scale = Vector2(viewport.size) / Vector2(GRID_REF_WIDTH, GRID_REF_HEIGHT)
+	grains.position = origin
+	grains.scale = covered / Vector2(GRID_REF_WIDTH, GRID_REF_HEIGHT)
 	var text_layer := _text_layers[set_index]
-	text_layer.position = rect.position
-	text_layer.scale = Vector2.ONE
+	text_layer.position = origin
+	text_layer.scale = Vector2(1.0 / _bake_scale, 1.0 / _bake_scale)
 
 
 # 한 세트의 알갱이 층 + 구운 글자 층 유니폼·가시성. grain_alpha 는 알갱이 층,

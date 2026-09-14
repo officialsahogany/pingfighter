@@ -1,13 +1,18 @@
 extends SceneTree
 
 # Seals for the loading-tip sand transition (LoadingTipSandHost):
-#   - resolve_phase: out/in windows around each rotation boundary, crisp-text
-#     alpha crossfade, opening formation, and the no-transition negatives
-#     (single-tip rotation, static ember line, period too short)
+#   - resolve_phase: out/in windows around each rotation boundary, opening
+#     formation, and the no-transition negatives (single-tip rotation, static
+#     ember line, period too short)
+#   - the host owns the tip glyphs for the whole loading (shell alpha 0 while
+#     hosted, 1 when the host is outside the tree): no crisp/baked crossfade,
+#     so the settled text never re-renders or shifts (user real-play 2026-09-14)
 #   - renderer integration: the host is created once per loading session,
-#     bakes exactly the tips it needs (current + upcoming), animates the right
-#     grain set/mode per window, hands the shell a matching crisp alpha, and is
-#     released by hide_loading
+#     bakes exactly the tips it needs (current + upcoming, re-baked on view
+#     size / framebuffer scale change), animates the right grain set/mode per
+#     window, and is released by hide_loading
+#   - framebuffer-resolution bake: viewport size follows the canvas->framebuffer
+#     scale, the glyph surface bakes at that scale, the text layer draws 1:1
 #   - draw_minimal_chrome returns the drawn layout and honours tip_alpha
 #   - grid multimesh: identity transforms, instance count = cols * rows, built
 #     once and shared by both grain sets; host never registers _process
@@ -85,6 +90,7 @@ func _run() -> void:
 	await _verify_draw_minimal_chrome_layout_and_alpha()
 	await _verify_renderer_session_lifecycle()
 	await _verify_renderer_static_tip_has_no_transition()
+	_verify_framebuffer_scale_bake()
 	if _failures.is_empty():
 		print("loading_tip_sand_host_smoke: ok")
 		quit(0)
@@ -110,9 +116,8 @@ func _verify_phase_mid_slot_is_idle() -> void:
 	_expect(int(phase.get("slot_index", -1)) == 0, "elapsed 4s of an 8s period is slot 0")
 	_expect(float(phase.get("out_progress", 0.0)) < 0.0, "mid-slot has no scatter")
 	_expect(float(phase.get("in_progress", 0.0)) < 0.0, "mid-slot has no gather")
-	_expect(is_equal_approx(float(phase.get("text_alpha", 0.0)), 1.0), "mid-slot crisp text is fully opaque")
 	var late: Dictionary = LoadingTipSandHost.resolve_phase(12.0, 8.0, true)
-	_expect(int(late.get("slot_index", -1)) == 1 and is_equal_approx(float(late.get("text_alpha", 0.0)), 1.0), "second slot mid-way is idle and opaque")
+	_expect(int(late.get("slot_index", -1)) == 1 and float(late.get("out_progress", 0.0)) < 0.0 and float(late.get("in_progress", 0.0)) < 0.0, "second slot mid-way is idle")
 
 
 func _verify_phase_out_window() -> void:
@@ -122,9 +127,10 @@ func _verify_phase_out_window() -> void:
 	_expect(float(just_started.get("in_progress", 0.0)) < 0.0, "gather has not begun at scatter start")
 	var quarter: Dictionary = LoadingTipSandHost.resolve_phase(start + LoadingTipSandHost.OUT_DURATION * 0.25, 8.0, true)
 	_expect(absf(float(quarter.get("out_progress", -1.0)) - 0.25) < 0.01, "scatter progress is linear across OUT_DURATION")
-	_expect(float(quarter.get("text_alpha", 1.0)) <= 0.001, "crisp text is gone once the grains carry the glyphs")
 	var before: Dictionary = LoadingTipSandHost.resolve_phase(start - 0.05, 8.0, true)
-	_expect(is_equal_approx(float(before.get("text_alpha", 0.0)), 1.0), "text stays opaque right before the scatter window")
+	_expect(float(before.get("out_progress", 0.0)) < 0.0, "no scatter right before the scatter window")
+	var finished: Dictionary = LoadingTipSandHost.resolve_phase(start + LoadingTipSandHost.OUT_DURATION + 0.01, 8.0, true)
+	_expect(is_equal_approx(float(finished.get("out_progress", -1.0)), 1.0), "scatter clamps at 1 between OUT_DURATION and the boundary")
 
 
 func _verify_phase_in_lead_targets_next_slot() -> void:
@@ -134,7 +140,6 @@ func _verify_phase_in_lead_targets_next_slot() -> void:
 	_expect(float(phase.get("in_progress", -1.0)) >= 0.0, "gather starts IN_LEAD before the boundary")
 	_expect(not bool(phase.get("in_is_current", true)), "the gathering glyphs belong to the upcoming slot")
 	_expect(float(phase.get("out_progress", -1.0)) >= 0.0, "scatter and gather overlap during the lead")
-	_expect(float(phase.get("text_alpha", 1.0)) <= 0.001, "crisp old text stays hidden through the lead")
 
 
 func _verify_phase_in_tail_forms_current_slot() -> void:
@@ -143,13 +148,11 @@ func _verify_phase_in_tail_forms_current_slot() -> void:
 	_expect(bool(early.get("in_is_current", false)), "after the boundary the gathering glyphs are the current slot")
 	var expected := (0.05 + LoadingTipSandHost.IN_LEAD) / LoadingTipSandHost.IN_TOTAL
 	_expect(absf(float(early.get("in_progress", -1.0)) - expected) < 0.01, "gather progress continues seamlessly across the boundary")
-	_expect(float(early.get("text_alpha", 1.0)) <= 0.001, "crisp new text is still hidden while the grains fly")
 	_expect(float(early.get("out_progress", 0.0)) < 0.0, "old scatter is finished once the slot flips")
-	var crossfade: Dictionary = LoadingTipSandHost.resolve_phase(8.0 + LoadingTipSandHost.IN_TAIL - 0.02, 8.0, true)
-	var alpha := float(crossfade.get("text_alpha", -1.0))
-	_expect(alpha > 0.2 and alpha < 1.0, "crisp text fades in during the last part of the gather (got %.3f)" % alpha)
+	var last: Dictionary = LoadingTipSandHost.resolve_phase(8.0 + LoadingTipSandHost.IN_TAIL - 0.001, 8.0, true)
+	_expect(float(last.get("in_progress", -1.0)) > 0.99, "the gather reaches ~1 exactly at IN_TAIL so every cell has landed before the window closes")
 	var done: Dictionary = LoadingTipSandHost.resolve_phase(8.0 + LoadingTipSandHost.IN_TAIL + 0.01, 8.0, true)
-	_expect(float(done.get("in_progress", 0.0)) < 0.0 and is_equal_approx(float(done.get("text_alpha", 0.0)), 1.0), "gather ends IN_TAIL after the boundary with opaque text")
+	_expect(float(done.get("in_progress", 0.0)) < 0.0, "gather ends IN_TAIL after the boundary")
 
 
 func _verify_phase_opening_formation() -> void:
@@ -157,14 +160,13 @@ func _verify_phase_opening_formation() -> void:
 	if LoadingTipSandHost.FORM_ON_OPEN:
 		_expect(is_equal_approx(float(open.get("in_progress", -1.0)), 0.0), "loading open starts the first tip's gather at 0")
 		_expect(bool(open.get("in_is_current", false)), "the opening gather forms the first slot's tip")
-		_expect(float(open.get("text_alpha", 1.0)) <= 0.001, "first tip is sand, not crisp text, at open")
 		var settled: Dictionary = LoadingTipSandHost.resolve_phase(LoadingTipSandHost.IN_TOTAL + 0.01, 8.0, true)
-		_expect(is_equal_approx(float(settled.get("text_alpha", 0.0)), 1.0), "first tip is crisp once its gather ends")
+		_expect(float(settled.get("in_progress", 0.0)) < 0.0, "first tip is settled once its gather ends")
 		# Opening formation does not depend on a successor: single-tip rotations open the same way.
 		var single: Dictionary = LoadingTipSandHost.resolve_phase(0.2, 8.0, false)
 		_expect(float(single.get("in_progress", -1.0)) >= 0.0, "opening gather runs even without a next tip")
 	else:
-		_expect(is_equal_approx(float(open.get("text_alpha", 0.0)), 1.0), "without FORM_ON_OPEN the first tip is crisp immediately")
+		_expect(float(open.get("in_progress", 0.0)) < 0.0, "without FORM_ON_OPEN the first tip is settled immediately")
 
 
 func _verify_phase_no_transition_negatives() -> void:
@@ -173,10 +175,9 @@ func _verify_phase_no_transition_negatives() -> void:
 		var phase: Dictionary = LoadingTipSandHost.resolve_phase(float(elapsed), 8.0, false)
 		_expect(float(phase.get("out_progress", 0.0)) < 0.0, "no successor: no scatter at %.2f" % float(elapsed))
 		_expect(float(phase.get("in_progress", 0.0)) < 0.0, "no successor: no gather at %.2f" % float(elapsed))
-		_expect(is_equal_approx(float(phase.get("text_alpha", 0.0)), 1.0), "no successor: text opaque at %.2f" % float(elapsed))
-	# Period too short to host a transition: idle and opaque.
+	# Period too short to host a transition: idle.
 	var short: Dictionary = LoadingTipSandHost.resolve_phase(1.4, 1.5, true)
-	_expect(is_equal_approx(float(short.get("text_alpha", 0.0)), 1.0) and float(short.get("out_progress", 0.0)) < 0.0, "a period shorter than the transition never scatters")
+	_expect(float(short.get("out_progress", 0.0)) < 0.0 and float(short.get("in_progress", 0.0)) < 0.0, "a period shorter than the transition never scatters")
 	# Negative elapsed clamps to the opening state instead of wrapping.
 	var negative: Dictionary = LoadingTipSandHost.resolve_phase(-3.0, 8.0, true)
 	_expect(int(negative.get("slot_index", -1)) == 0, "negative elapsed clamps to slot 0")
@@ -249,6 +250,9 @@ func _verify_renderer_session_lifecycle() -> void:
 	harness.renderer = renderer
 	harness.loading_owner = owner
 	get_root().add_child(harness)
+	# The production owner (battle scene) is in the tree; the host only owns
+	# the glyphs when its viewports can render, i.e. inside the tree.
+	get_root().add_child(owner)
 	renderer.prewarm_assets()
 	renderer.prewarm_runtime_nodes(owner)
 	_expect(owner.find_children(LoadingTipSandHost.HOST_NAME, "Node2D", true, false).size() == 1, "prewarm_runtime_nodes retains one sand host before the first loading draw")
@@ -262,9 +266,17 @@ func _verify_renderer_session_lifecycle() -> void:
 	await process_frame
 	var idle: Dictionary = renderer.get_loading_tip_sand_debug_state()
 	_expect(owner.find_children(LoadingTipSandHost.HOST_NAME, "Node2D", true, false).size() == 1, "loading draw reuses the retained sand host")
-	_expect(not bool(idle.get("visible", true)), "mid-slot leaves the sand host hidden")
-	_expect(is_equal_approx(float(idle.get("text_alpha", 0.0)), 1.0), "mid-slot hands the shell alpha 1")
-	_expect(int(idle.get("text_render_count", -1)) == 0, "mid-slot bakes no glyphs")
+	_expect(bool(idle.get("visible", false)), "mid-slot keeps the sand host visible: it owns the settled glyphs")
+	_expect(float(idle.get("text_alpha", 1.0)) <= 0.001, "mid-slot hands the shell alpha 0 so the crisp draw_string never competes with the baked glyphs")
+	_expect(Array(idle.get("visible_sets", [0])).is_empty(), "mid-slot shows no grains")
+	_expect(Array(idle.get("visible_text_layers", [])) == [0], "mid-slot shows the current set's baked glyph layer only")
+	_expect(is_equal_approx(float(Array(idle.get("modes", [-1.0, -1.0]))[0]), LoadingTipSandHost.MODE_IN) and is_equal_approx(float(Array(idle.get("progresses", [-1.0, -1.0]))[0]), 1.0), "settled glyph layer runs the gather mask at progress 1 (every cell revealed)")
+	_expect(int(idle.get("text_render_count", -1)) == 1, "mid-slot bakes the current tip once")
+	# The headless root window carries the project's stretch transform, so the
+	# expected bake scale is whatever canvas->framebuffer scale the host sees.
+	var host_node: Node2D = renderer.loading_tip_sand_host
+	var expected_scale: float = (host_node.get_viewport().get_final_transform() * host_node.get_canvas_transform()).get_scale().x
+	_expect(absf(float(idle.get("bake_scale", 0.0)) - clampf(expected_scale, LoadingTipSandHost.BAKE_SCALE_MIN, LoadingTipSandHost.BAKE_SCALE_MAX)) < 0.001, "the bake follows the live canvas->framebuffer scale (expected %.3f, got %.3f)" % [expected_scale, float(idle.get("bake_scale", 0.0))])
 	_expect(bool(idle.get("physics_interpolation_off", false)), "sand host disables physics interpolation")
 	_expect(not bool(idle.get("processing", true)), "sand host never registers _process / _physics_process")
 	# Scatter window: current set visible in OUT mode, current text baked once.
@@ -276,10 +288,10 @@ func _verify_renderer_session_lifecycle() -> void:
 	_expect(Array(out_state.get("visible_sets", [])) == [0], "scatter animates only the current set (slot 0 -> set 0)")
 	_expect(is_equal_approx(float(Array(out_state.get("modes", [-1.0, -1.0]))[0]), LoadingTipSandHost.MODE_OUT), "current set runs the scatter mode")
 	_expect(float(Array(out_state.get("progresses", [-1.0, -1.0]))[0]) > 0.0, "scatter progress advanced with the clock")
-	_expect(int(out_state.get("text_render_count", -1)) == 1, "scatter bakes the current tip exactly once")
-	_expect(float(out_state.get("text_alpha", 1.0)) <= 0.001, "scatter hides the crisp text")
-	_expect(Array(out_state.get("visible_text_layers", [])) == [0], "scatter shows the baked glyph layer of the current set in place of the crisp text")
-	_expect(is_equal_approx(float(Array(out_state.get("text_layer_alphas", [0.0, 0.0]))[0]), 1.0), "baked glyph layer takes over at full alpha once the crisp text is hidden")
+	_expect(int(out_state.get("text_render_count", -1)) == 1, "scatter re-uses the glyphs baked at idle (still one bake)")
+	_expect(float(out_state.get("text_alpha", 1.0)) <= 0.001, "scatter keeps the shell text hidden")
+	_expect(Array(out_state.get("visible_text_layers", [])) == [0], "scatter erodes the current set's baked glyph layer")
+	_expect(is_equal_approx(float(Array(out_state.get("text_layer_alphas", [0.0, 0.0]))[0]), 1.0), "baked glyph layer stays at full alpha; erosion is per cell, not a fade")
 	var out_texts: Array = Array(out_state.get("rendered_text", []))
 	var current_text: String = LoadingCameoCatalog.resolve_tip_text(BattleLoadingTips.TIER_ADVANCED, "viper", period - LoadingTipSandHost.OUT_LEAD + 0.3, int(renderer._tip_start_slot), renderer._resolve_tip_grip_style(owner), {})
 	_expect(out_texts.size() == 2 and str(out_texts[0]) == current_text, "set 0 holds the current tip's glyphs")
@@ -307,16 +319,18 @@ func _verify_renderer_session_lifecycle() -> void:
 	var tail_state: Dictionary = renderer.get_loading_tip_sand_debug_state()
 	_expect(Array(tail_state.get("visible_sets", [])) == [1], "after the flip only the gathering set is visible")
 	_expect(int(tail_state.get("text_render_count", -1)) == 2, "the flip does not re-bake the tip that was already baked in the lead")
-	_expect(float(tail_state.get("text_alpha", 1.0)) <= 0.001, "crisp text stays hidden until the grains settle")
+	_expect(float(tail_state.get("text_alpha", 1.0)) <= 0.001, "shell text stays hidden after the flip")
 	# Settled: hidden host, opaque text.
 	_set_elapsed(renderer, period + LoadingTipSandHost.IN_TAIL + 0.2)
 	harness.queue_redraw()
 	await process_frame
 	var settled: Dictionary = renderer.get_loading_tip_sand_debug_state()
-	_expect(not bool(settled.get("visible", true)), "settled slot hides the sand host again")
-	_expect(Array(settled.get("visible_text_layers", [0])).is_empty(), "settled slot hides both baked glyph layers")
+	_expect(bool(settled.get("visible", false)), "settled slot keeps the host visible with the new tip's glyph layer")
+	_expect(Array(settled.get("visible_sets", [0])).is_empty(), "settled slot shows no grains")
+	_expect(Array(settled.get("visible_text_layers", [])) == [1], "settled slot shows only the new set's baked glyph layer (no crossfade partner)")
 	_expect(int(settled.get("text_layer_count", 0)) == 2, "host keeps one baked glyph layer per set")
-	_expect(is_equal_approx(float(settled.get("text_alpha", 0.0)), 1.0), "settled slot hands the shell alpha 1")
+	_expect(float(settled.get("text_alpha", 1.0)) <= 0.001, "settled slot keeps the shell alpha 0: the glyphs never swap renderers")
+	_expect(int(settled.get("text_render_count", -1)) == 2, "settling does not re-bake")
 	_expect(int(settled.get("viewport_count", 0)) == 2 and int(settled.get("grain_node_count", 0)) == 2, "host keeps two glyph viewports and two grain sets")
 	_expect(int(settled.get("instance_count", 0)) == LoadingTipSandHost.GRID_INSTANCE_COUNT, "grain sets share the prewarmed grid")
 	var released_host: Node = renderer.loading_tip_sand_host
@@ -343,21 +357,28 @@ func _verify_renderer_static_tip_has_no_transition() -> void:
 	owner.add_child(host)
 	get_root().add_child(owner)
 	var alpha: float = host.prepare_frame(period - 0.5, period, "도움말: 고정 문구", "")
-	_expect(is_equal_approx(alpha, 1.0), "a tip without a successor keeps the crisp text opaque inside the scatter window")
-	var same_alpha: float = host.prepare_frame(period - 0.5, period, "도움말: 유일한 문구", "도움말: 유일한 문구")
-	_expect(is_equal_approx(same_alpha, 1.0), "a single-tip rotation (next == current) never scatters")
+	_expect(alpha <= 0.001, "a hosted tip hands the shell alpha 0 even without a successor")
 	var layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(ThemeDB.fallback_font, VIEW_SIZE, "도움말: 유일한 문구")
+	host.prepare_frame(period - 0.5, period, "도움말: 유일한 문구", "도움말: 유일한 문구")
 	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 1.0)
 	var state: Dictionary = host.get_debug_state()
-	_expect(not bool(state.get("visible", true)), "no successor leaves the host hidden")
-	_expect(int(state.get("text_render_count", -1)) == 0, "no successor bakes nothing")
+	_expect(bool(state.get("visible", false)), "a single-tip rotation still shows its baked glyphs")
+	_expect(Array(state.get("visible_sets", [0])).is_empty(), "a single-tip rotation (next == current) never scatters")
+	_expect(Array(state.get("visible_text_layers", [])) == [0], "a single-tip rotation shows the settled glyph layer")
+	_expect(int(state.get("text_render_count", -1)) == 1, "the settled glyphs are baked once")
+	_expect(str(Array(state.get("rendered_text", [""]))[0]) == "도움말: 유일한 문구", "the baked text is the current tip")
 	# Reverse leg: the same clock with a real successor scatters.
-	var scatter_alpha: float = host.prepare_frame(period - 0.5, period, "도움말: 유일한 문구", "도움말: 다음 문구")
+	host.prepare_frame(period - 0.5, period, "도움말: 유일한 문구", "도움말: 다음 문구")
 	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 1.0)
-	_expect(scatter_alpha <= 0.001 and bool(host.get_debug_state().get("visible", false)), "with a successor the same clock scatters")
-	# Completion fade drives the grain layer alpha and can hide it entirely.
+	_expect(Array(host.get_debug_state().get("visible_sets", [])) == [0], "with a successor the same clock scatters")
+	_expect(int(host.get_debug_state().get("text_render_count", -1)) == 1, "scattering the same text does not re-bake it")
+	# Completion fade drives both layers and can hide them entirely.
 	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 0.0)
-	_expect(Array(host.get_debug_state().get("visible_sets", [0])).is_empty(), "a fully faded loading screen hides every grain set")
+	_expect(Array(host.get_debug_state().get("visible_sets", [0])).is_empty() and Array(host.get_debug_state().get("visible_text_layers", [0])).is_empty(), "a fully faded loading screen hides every grain set and glyph layer")
+	# A host outside the tree cannot bake: the shell keeps drawing the text.
+	var detached := LoadingTipSandHost.new()
+	_expect(is_equal_approx(float(detached.prepare_frame(4.0, period, "도움말: 문구", "")), 1.0), "a detached host hands the shell alpha 1 (fallback to draw_string)")
+	detached.free()
 	host.tear_down()
 	_expect(int(host.get_debug_state().get("grain_node_count", -1)) == 0, "tear_down drops the grain sets")
 	owner.remove_child(host)
@@ -365,6 +386,49 @@ func _verify_renderer_static_tip_has_no_transition() -> void:
 	renderer.hide_loading()
 	owner.queue_free()
 	harness.queue_free()
+
+
+# The bake follows the canvas->framebuffer scale so the glyphs match the main
+# viewport's oversampled text, and the layer origin snaps to framebuffer pixels.
+func _verify_framebuffer_scale_bake() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1010, 623)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	get_root().add_child(viewport)
+	var owner := FakeStageNode.new()
+	viewport.add_child(owner)
+	var host := LoadingTipSandHost.new()
+	owner.add_child(host)
+	# canvas_transform needs an attached canvas; set it after the first child.
+	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(0.5, 0.5))
+	var layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(ThemeDB.fallback_font, VIEW_SIZE, "도움말: 배율 굽기")
+	host.prepare_frame(4.0, 8.0, "도움말: 배율 굽기", "")
+	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 1.0)
+	var state: Dictionary = host.get_debug_state()
+	var rect: Rect2 = LoadingTipSandHost.resolve_grid_rect(layout)
+	_expect(is_equal_approx(float(state.get("bake_scale", 0.0)), 0.5), "a half-scale canvas bakes at 0.5 framebuffer px per canvas unit")
+	var sizes: Array = Array(state.get("viewport_sizes", []))
+	_expect(sizes.size() == 2 and Vector2i(sizes[0]) == Vector2i(int(ceil(rect.size.x * 0.5)), int(ceil(rect.size.y * 0.5))), "glyph viewport is sized in framebuffer pixels (got %s)" % str(sizes))
+	var origins: Array = Array(state.get("rendered_origin", []))
+	var origin: Vector2 = Vector2(origins[0]) if origins.size() > 0 else Vector2.ZERO
+	var framebuffer_origin: Vector2 = viewport.canvas_transform * origin
+	_expect(framebuffer_origin.is_equal_approx(framebuffer_origin.round()), "layer origin snaps to whole framebuffer pixels (got %s)" % str(framebuffer_origin))
+	_expect(origin.distance_to(rect.position) < 2.0, "snapping moves the origin by less than one framebuffer pixel in canvas units")
+	var text_layer: Sprite2D = host.get_node_or_null(NodePath("TipSandText0")) as Sprite2D
+	_expect(text_layer != null and text_layer.scale.is_equal_approx(Vector2(2.0, 2.0)), "text layer draws framebuffer texels 1:1 (scale = 1 / bake_scale)")
+	var surface: Node2D = host.get_node_or_null(NodePath("TipGlyphViewport0/TipGlyphSurface")) as Node2D
+	_expect(surface != null and surface.scale.is_equal_approx(Vector2(0.5, 0.5)), "glyph surface bakes at the framebuffer scale")
+	# Changing the scale re-bakes with a new key; the same scale does not.
+	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 1.0)
+	_expect(int(host.get_debug_state().get("text_render_count", -1)) == 1, "same text/scale does not re-bake")
+	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(0.75, 0.75))
+	host.show_loading(VIEW_SIZE, ThemeDB.fallback_font, layout, 1.0)
+	_expect(int(host.get_debug_state().get("text_render_count", -1)) == 2 and is_equal_approx(float(host.get_debug_state().get("bake_scale", 0.0)), 0.75), "a framebuffer scale change re-bakes at the new scale")
+	host.tear_down()
+	owner.remove_child(host)
+	host.free()
+	get_root().remove_child(viewport)
+	viewport.free()
 
 
 func _set_elapsed(renderer: Object, elapsed_seconds: float) -> void:

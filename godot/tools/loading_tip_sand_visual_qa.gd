@@ -10,6 +10,11 @@ extends SceneTree
 #               partly emptied
 #   gather    : grains arriving from left/below the band, crisp text absent
 #   resettled : the NEXT tip crisp again (band pixels differ from the first)
+#   gather_end vs resettled : pixel-identical inside the band, i.e. the settled
+#               glyphs are never re-rendered or shifted after the last grain
+#               lands (the host owns the text; no crisp/baked crossfade)
+#   scaled    : a 0.85x canvas->framebuffer scale bakes at framebuffer
+#               resolution and still reads
 # Every phase also saves a PNG strip for human review.
 #
 # Run through tools/run_loading_tip_sand_visual_qa.ps1 (windowed Vulkan). The
@@ -65,6 +70,7 @@ func _run() -> void:
 		{"key": "handover", "elapsed": period - 0.05},
 		{"key": "gather_mid", "elapsed": period + 0.30},
 		{"key": "gather_late", "elapsed": period + LoadingTipSandHost.IN_TAIL - 0.22},
+		{"key": "gather_end", "elapsed": period + LoadingTipSandHost.IN_TAIL - 0.001},
 		{"key": "resettled", "elapsed": period + LoadingTipSandHost.IN_TAIL + 0.4},
 	]
 	var viewport := SubViewport.new()
@@ -106,6 +112,7 @@ func _run() -> void:
 	print("loading_tip_sand_visual_qa: band=%s right_zone=%s" % [band, right_zone])
 
 	var images: Dictionary = {}
+	var states: Dictionary = {}
 	for phase_value in phases:
 		var phase: Dictionary = phase_value
 		renderer.debug_visible_elapsed_override = float(phase.get("elapsed", 0.0))
@@ -118,6 +125,7 @@ func _run() -> void:
 		var image: Image = viewport.get_texture().get_image()
 		images[str(phase.get("key", ""))] = image
 		var state: Dictionary = renderer.get_loading_tip_sand_debug_state()
+		states[str(phase.get("key", ""))] = state
 		print("loading_tip_sand_visual_qa: %s elapsed=%.2f text_alpha=%.3f visible_sets=%s modes=%s progresses=%s band_lit=%d right=%d above=%d below=%d left=%d" % [
 			str(phase.get("key", "")), float(phase.get("elapsed", 0.0)), float(state.get("text_alpha", -1.0)),
 			str(state.get("visible_sets", [])), str(state.get("modes", [])), str(state.get("progresses", [])),
@@ -131,11 +139,12 @@ func _run() -> void:
 	var handover: Image = images["handover"]
 	var gather_mid: Image = images["gather_mid"]
 	var gather_late: Image = images["gather_late"]
+	var gather_end: Image = images["gather_end"]
 	var resettled: Image = images["resettled"]
 
 	var settled_band := _count_lit(settled, band)
 	_expect(settled_band > 400, "settled frame draws the crisp first tip inside its band (lit=%d)" % settled_band)
-	_expect(_count_lit(settled, right_zone) < 8, "settled frame has nothing flying right of the text")
+	_expect(not right_zone.has_area() or _count_lit(settled, right_zone) < 8, "settled frame has nothing flying right of the text")
 	_expect(_count_lit(settled, above_zone) < 8, "settled frame has nothing flying above the band")
 	_expect(_count_lit(settled, below_zone) < 8, "settled frame has nothing flying below the band")
 
@@ -145,8 +154,11 @@ func _run() -> void:
 	var late_right := _count_lit(scatter_late, right_zone)
 	var late_above := _count_lit(scatter_late, above_zone)
 	_expect(early_band > 60, "early scatter still shows grains/glyphs in the band (lit=%d)" % early_band)
-	_expect(late_right > 40, "late scatter blows grains past the text end into the wind zone (lit=%d)" % late_right)
-	_expect(late_right > early_right, "wind-zone grains grow as the scatter sweeps left to right (%d -> %d)" % [early_right, late_right])
+	if right_zone.has_area():
+		_expect(late_right > 40, "late scatter blows grains past the text end into the wind zone (lit=%d)" % late_right)
+		_expect(late_right > early_right, "wind-zone grains grow as the scatter sweeps left to right (%d -> %d)" % [early_right, late_right])
+	else:
+		print("loading_tip_sand_visual_qa: first tip reaches the cameo margin; wind-zone legs skipped, above-zone legs still apply")
 	_expect(late_band < settled_band * 0.7, "late scatter has emptied most of the band (%d vs settled %d)" % [late_band, settled_band])
 	_expect(late_above + late_right > 60, "scattered grains leave the text line (above=%d right=%d)" % [late_above, late_right])
 
@@ -165,11 +177,22 @@ func _run() -> void:
 	_expect(late_gather_band > mid_band, "late gather fills the band further (%d -> %d)" % [mid_band, late_gather_band])
 
 	_expect(resettled_band > 400, "resettled frame draws the crisp second tip (lit=%d)" % resettled_band)
-	_expect(_count_lit(resettled, right_zone_next) < 8 and _count_lit(resettled, below_zone) < 8, "resettled frame has no stray grains (right=%d below=%d)" % [_count_lit(resettled, right_zone_next), _count_lit(resettled, below_zone)])
+	# A very long second tip can leave no wind zone before the cameo; the
+	# zone helper returns an empty rect then and the right-side check is moot.
+	var resettled_right := _count_lit(resettled, right_zone_next) if right_zone_next.has_area() else 0
+	_expect(resettled_right < 8 and _count_lit(resettled, below_zone) < 8, "resettled frame has no stray grains (right=%d below=%d)" % [resettled_right, _count_lit(resettled, below_zone)])
 	_expect(first_text != second_text, "fixture rotation changes the tip across the boundary")
 	var band_union := band.merge(band_next)
 	var diff := _count_diff(settled, resettled, band_union)
 	_expect(diff > 200, "resettled band differs from the first tip's band (changed=%d)" % diff)
+	# The moment the last grain lands must already be the final image: no
+	# renderer swap, no shift, no second reveal afterwards.
+	var settle_diff := _count_diff(gather_end, resettled, band_union.grow(40))
+	_expect(settle_diff == 0, "gather end and resettled frames are pixel-identical around the band (changed=%d)" % settle_diff)
+	var settled_state: Dictionary = states.get("resettled", {})
+	_expect(float(settled_state.get("text_alpha", 1.0)) <= 0.001, "the shell never draws its own crisp tip while the host is live")
+	_expect(Array(settled_state.get("visible_text_layers", [])) == [1] and Array(settled_state.get("visible_sets", [0])).is_empty(), "resettled frame is the host's baked glyph layer alone")
+	await _verify_scaled_canvas_bake(period)
 
 	_save_strip(images, phases, band_union.grow(80))
 	get_root().remove_child(viewport)
@@ -183,6 +206,48 @@ func _run() -> void:
 	quit(1)
 
 
+# A window that is not exactly 2020x1246 stretches the canvas; the bake must
+# follow that scale (sharp glyphs at framebuffer resolution) and still read.
+func _verify_scaled_canvas_bake(period: float) -> void:
+	var scale := 0.85
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(int(round(VIEW_SIZE.x * scale)), int(round(VIEW_SIZE.y * scale)))
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.transparent_bg = false
+	get_root().add_child(viewport)
+	var renderer := BattleLoadingScreenRenderer.new()
+	renderer.prewarm_assets()
+	var surface := CaptureSurface.new()
+	surface.renderer = renderer
+	surface.view_size = Vector2(VIEW_SIZE)
+	viewport.add_child(surface)
+	# canvas_transform needs an attached canvas; set it after the first child.
+	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	renderer.prewarm_runtime_nodes(surface)
+	renderer.debug_visible_elapsed_override = period * 0.5
+	for _index in range(2):
+		surface.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var image: Image = viewport.get_texture().get_image()
+	var state: Dictionary = renderer.get_loading_tip_sand_debug_state()
+	var start_slot: int = renderer._tip_start_slot
+	var grip: String = renderer._resolve_tip_grip_style(surface)
+	var text: String = LoadingCameoCatalog.resolve_tip_text(BattleLoadingTips.TIER_ADVANCED, "viper", period * 0.5, start_slot, grip, {})
+	var font: Font = renderer.loading_font if renderer.loading_font != null else ThemeDB.fallback_font
+	var layout: Dictionary = LoadingCameoCatalog.resolve_tip_layout(font, Vector2(VIEW_SIZE), text)
+	var band: Rect2i = _text_band(layout)
+	var scaled_band := Rect2i(Vector2i((Vector2(band.position) * scale).floor()), Vector2i((Vector2(band.size) * scale).ceil()))
+	var lit := _count_lit(image, scaled_band)
+	print("loading_tip_sand_visual_qa: scaled bake_scale=%.3f viewport_sizes=%s band_lit=%d" % [float(state.get("bake_scale", 0.0)), str(state.get("viewport_sizes", [])), lit])
+	_expect(absf(float(state.get("bake_scale", 0.0)) - scale) < 0.001, "the host bakes at the canvas->framebuffer scale (%.3f)" % float(state.get("bake_scale", 0.0)))
+	_expect(lit > 300, "scaled settled frame still reads the tip glyphs (lit=%d)" % lit)
+	image.save_png(_output_dir.path_join("loading_tip_sand_settled_scaled_085.png"))
+	renderer.hide_loading()
+	get_root().remove_child(viewport)
+	viewport.free()
+
+
 func _text_band(layout: Dictionary) -> Rect2i:
 	var rect: Rect2 = LoadingTipSandHost.resolve_grid_rect(layout)
 	var end_x := float(layout.get("text_end_x", rect.end.x))
@@ -193,7 +258,9 @@ func _right_flight_zone(layout: Dictionary) -> Rect2i:
 	var band := _text_band(layout)
 	var cameo_left := int(LoadingCameoCatalog.get_cameo_center(Vector2(VIEW_SIZE)).x) - 260
 	var start_x := band.end.x + 10
-	var width := clampi(cameo_left - start_x, 40, 320)
+	if cameo_left - start_x < 40:
+		return Rect2i(start_x, band.position.y - 60, 0, 0)
+	var width := mini(cameo_left - start_x, 320)
 	return Rect2i(start_x, band.position.y - 60, width, band.size.y + 90)
 
 

@@ -61,7 +61,7 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Loading tip sand Vulkan visual QA passed: 7 pinned phases (settled, scatter x2, handover, gather x2, resettled) measured and captured."
+    Write-Host "Loading tip sand Vulkan visual QA passed: 8 pinned phases (settled, scatter x2, handover, gather x3, resettled) measured, settle-identity diff 0, 0.85x canvas bake leg, captures saved."
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext
