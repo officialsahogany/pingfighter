@@ -12332,6 +12332,15 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `viper_skill_runtime.prewarm_assets_step` step 6 plus
   `prewarm_runtime_nodes`; PSO step 25 compiles the blade shader. Gameplay
   values, push math, gauge, and status commits are unchanged (845 checks).
+- RS-FX-2 (2026-09-14, user decision after playtest 4): the blade body is
+  rolled back to the RS-3 tinted Wall-Leap trail quad (`draw_effects`
+  immediate `draw_primitive`, along -122/+26, across +-32, `BLADE_TINT`).
+  `viper_ricochet_blade.gdshader`, the blade/blade_glow bake pieces, the slot
+  blade/glow sprites, and the launch / boss-hit scale tweens are removed
+  (recoverable from `42897f441`); the PSO step-25 registration is dropped.
+  The host keeps only contact embers, release / reflection one-shots, the
+  release ribbon-pulse tween, and the shared boss-hit fragments + flash. The
+  texture cache bakes three pieces (ribbon, ember, shard).
 
 ## 2026-08-01 Viper Wall-Leap Night Raid
 

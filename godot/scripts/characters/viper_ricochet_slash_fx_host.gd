@@ -2,19 +2,17 @@ extends "res://scripts/core/battle_field_fx_host.gd"
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
-# 세린 검기파(ricochet_slash) 분리형 FX 호스트 (RS-FX-1).
+# 세린 검기파(ricochet_slash) 분리형 FX 호스트 (RS-FX-1 → RS-FX-2 롤백 후).
 #
-# 검기는 "날 선 붉은 강철이 미세하게 숨 쉬는" 은은한 본체다. 이 호스트가 검기의 모든
-# 노드 겹을 그린다(게임플레이·판정·밀기·기력·입력은 런타임 소유, 여기는 보이는 것만):
+# 칼날 본체는 RS-FX-2(사용자 결정 2026-09-14)에서 셰이더 스프라이트를 버리고 런타임 즉시 드로우
+# 쿼드(월담야습 트레일 비트맵 붉은 틴트)로 되돌아갔다. 이 호스트는 파티클 겹만 그린다
+# (게임플레이·판정·밀기·기력·입력은 런타임 소유, 여기는 보이는 것만):
 #   슬롯(검기 최대 2발, 프리웜 시 미리 만든다)
-#     - 칼날   : 베이크 조각(blade) + viper_ricochet_blade.gdshader(MIX) — 숨쉬기·날끝 결·
-#                수명 끝 페더·빗맞음 흔들림.
-#     - 글로우 : 같은 실루엣의 소프트 글로우 조각(ADD, 알파 <= 0.28, 알파 채널만 GRT-065).
 #     - 불티   : 밀기 접촉 중 접촉점에서 공 반대편(칼날 쪽)으로 튀는 미세 불티(연속, slip 비례).
 #     - 이탈   : 이탈/해제 프레임 one-shot 20 (시리얼 가드).
 #     - 스파크 : 벽 반사 프레임 one-shot 10 (시리얼 가드).
 #     - Tween  : 슬롯당 1개, 프리웜 시 만들어 stop()/play() 로 재사용(kill 후 재생성 금지).
-#                발사 스케일 0.6→1.0(0.10s) / 이탈 리본 펄스(0.12s) / 보스 적중 1.0→1.35·알파→0(0.16s).
+#                이탈 리본 펄스(0.12s)만 남았다(발사/적중 스케일 트윈은 칼날 스프라이트와 함께 제거).
 #   공용
 #     - 파열 파편 : 보스 적중 프레임 one-shot 26 = 진행 방향 반구 21 + 반대쪽 산개 5 (시리얼 가드).
 #     - 파열 섬광 : 소프트 글로우 조각 ADD, 스케일 0.5→1.6·알파 0.85→0 (0.14s Tween).
@@ -33,7 +31,6 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 
 const Pieces := preload("res://scripts/characters/viper_ricochet_blade_texture_cache.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
-const BladeShader := preload("res://shaders/viper_ricochet_blade.gdshader")
 
 const HOST_NAME := "ViperRicochetSlashFxHost"
 # 플레이필드는 760x750 풀 캔버스다. 레거시 80px 인셋을 적용하지 않는다.
@@ -41,16 +38,8 @@ const GAME_SIZE := Vector2(760.0, 750.0)
 const Z_INDEX := 18
 const SLOT_COUNT := 2
 
-# 조각 중심은 pos 에서 48px 뒤(임시 표현 along -122/+26 계약과 같은 자리).
-const BLADE_BACK_OFFSET_PX := 48.0
-const GLOW_ALPHA_MAX := 0.28
-const BREATH_PERIOD_SEC := 0.45
-const BREATH_AMPLITUDE := 0.08
-const EDGE_SHIMMER := 0.045
-const LAUNCH_SEC := 0.10
 const RELEASE_PULSE_SEC := 0.12
 const RELEASE_PULSE_ALPHA := 0.15
-const BOSS_HIT_SEC := 0.16
 const FLASH_SEC := 0.14
 # 섬광 가시 반경(px). 프리베이크 글로우의 가시 반경은 베이크 반경의 약 0.55배.
 const FLASH_RADIUS_PX := 56.0
@@ -64,9 +53,7 @@ const BURST_BACK_AMOUNT := 5
 const PARTICLE_SEED_BASE := 250914
 
 const KIND_NONE := 0
-const KIND_LAUNCH := 1
 const KIND_RELEASE_PULSE := 2
-const KIND_BOSS_HIT := 3
 
 static var _ember_base_material: ParticleProcessMaterial = null
 static var _release_base_material: ParticleProcessMaterial = null
@@ -79,11 +66,7 @@ class Slot:
 	extends RefCounted
 	var index := 0
 	var fx_id := -1
-	var retiring := false
 	var seen := false
-	var blade: Sprite2D = null
-	var glow: Sprite2D = null
-	var blade_material: ShaderMaterial = null
 	var embers: GPUParticles2D = null
 	var ember_material: ParticleProcessMaterial = null
 	var release_burst: GPUParticles2D = null
@@ -94,8 +77,6 @@ class Slot:
 	var tween_kind := 0
 	var tween_progress := 1.0
 	var ribbon_pulse := 0.0
-	var base_scale := 1.0
-	var base_alpha := 1.0
 	var last_release_serial := 0
 	var last_reflect_serial := 0
 	var release_restart_count := 0
@@ -162,7 +143,7 @@ static func prewarm_assets_step() -> bool:
 
 
 static func is_pipeline_ready() -> bool:
-	return _assets_prewarmed and Pieces.has_all_pieces() and BladeShader != null
+	return _assets_prewarmed and Pieces.has_all_pieces()
 
 
 static func reset_prewarm_for_test() -> void:
@@ -200,8 +181,6 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	scale = Vector2(render_scale, render_scale)
 	_shake = _as_vector2(state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
 	_elapsed = float(state.get("elapsed_sec", _elapsed))
-	var breath := 1.0 + BREATH_AMPLITUDE * sin(TAU * _elapsed / BREATH_PERIOD_SEC)
-	var life_frames := maxf(1.0, float(state.get("life_frames", 96.0)))
 	for slot: Slot in _slots:
 		slot.seen = false
 	var projectiles: Variant = state.get("projectiles", null)
@@ -219,12 +198,12 @@ func sync_state(state: Dictionary, active: bool) -> void:
 			if slot == null:
 				continue
 			slot.seen = true
-			_sync_slot(slot, entry, breath, life_frames)
+			_sync_slot(slot, entry)
 	var boss_hit: Variant = state.get("boss_hit", null)
 	if boss_hit is Dictionary:
 		_sync_boss_hit(boss_hit as Dictionary)
 	for slot: Slot in _slots:
-		if slot.fx_id >= 0 and not slot.seen and not slot.retiring:
+		if slot.fx_id >= 0 and not slot.seen:
 			_release_slot(slot)
 
 
@@ -286,7 +265,7 @@ func get_pipeline_status() -> Dictionary:
 		"assets_prewarmed": _assets_prewarmed,
 		"piece_count": Pieces.get_piece_count(),
 		"piece_total": Pieces.PIECE_ROLES.size(),
-		"shader_ready": BladeShader != null,
+		"blade_sprites_absent": _blade_sprites_absent(),
 		"children_built": _built,
 		"tweens_built": _tweens_built,
 		"tween_create_count": _tween_create_count,
@@ -320,16 +299,6 @@ func get_slot_status(index: int) -> Dictionary:
 	var slot: Slot = _slots[index]
 	return {
 		"fx_id": slot.fx_id,
-		"retiring": slot.retiring,
-		"blade_visible": slot.blade != null and slot.blade.visible,
-		"glow_visible": slot.glow != null and slot.glow.visible,
-		"blade_position": slot.blade.position if slot.blade != null else Vector2.ZERO,
-		"blade_rotation": slot.blade.rotation if slot.blade != null else 0.0,
-		"blade_scale": slot.blade.scale.x if slot.blade != null else 0.0,
-		"blade_alpha": slot.blade.modulate.a if slot.blade != null else 0.0,
-		"glow_alpha": slot.glow.modulate.a if slot.glow != null else 0.0,
-		"blade_material_id": slot.blade_material.get_instance_id() if slot.blade_material != null else 0,
-		"blade_shader_ok": slot.blade_material != null and slot.blade_material.shader == BladeShader,
 		"embers_emitting": slot.embers != null and slot.embers.emitting,
 		"embers_amount": slot.embers.amount if slot.embers != null else 0,
 		"embers_amount_ratio": slot.embers.amount_ratio if slot.embers != null else 0.0,
@@ -372,7 +341,7 @@ func _find_slot(fx_id: int) -> Slot:
 	return null
 
 
-# 빈 슬롯 우선, 없으면 회수 중(보스 적중 트윈) 슬롯을 끊어 쓴다. 검기 상한 2 라 그 이상은 없다.
+# 빈 슬롯을 쓴다. 검기 상한 2 라 그 이상은 없다.
 func _acquire_slot(fx_id: int, projectile: Dictionary) -> Slot:
 	var chosen: Slot = null
 	for slot: Slot in _slots:
@@ -380,41 +349,22 @@ func _acquire_slot(fx_id: int, projectile: Dictionary) -> Slot:
 			chosen = slot
 			break
 	if chosen == null:
-		for slot: Slot in _slots:
-			if slot.retiring:
-				chosen = slot
-				break
-	if chosen == null:
 		return null
 	_release_slot(chosen)
 	chosen.fx_id = fx_id
-	chosen.retiring = false
 	chosen.last_release_serial = int(projectile.get("release_serial", 0))
 	chosen.last_reflect_serial = int(projectile.get("reflect_serial", 0))
 	chosen.ribbon_pulse = 0.0
-	chosen.base_alpha = 1.0
-	chosen.base_scale = 0.6
-	chosen.blade.visible = true
-	chosen.glow.visible = true
-	_apply_slot_envelope(chosen)
-	_play_slot_tween(chosen, KIND_LAUNCH, LAUNCH_SEC)
 	return chosen
 
 
 func _release_slot(slot: Slot) -> void:
 	slot.fx_id = -1
-	slot.retiring = false
 	slot.seen = false
 	slot.ribbon_pulse = 0.0
-	slot.base_scale = 1.0
-	slot.base_alpha = 1.0
 	slot.tween_kind = KIND_NONE
 	if slot.tween != null and slot.tween.is_valid():
 		slot.tween.stop()
-	if slot.blade != null:
-		slot.blade.visible = false
-	if slot.glow != null:
-		slot.glow.visible = false
 	if slot.embers != null:
 		_clear_particles(slot.embers)
 	if slot.release_burst != null:
@@ -423,33 +373,15 @@ func _release_slot(slot: Slot) -> void:
 		_clear_particles(slot.sparks)
 
 
-func _sync_slot(slot: Slot, projectile: Dictionary, breath: float, life_frames: float) -> void:
+func _sync_slot(slot: Slot, projectile: Dictionary) -> void:
 	var pos: Vector2 = _as_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO) + _shake
 	var velocity: Vector2 = _as_vector2(projectile.get("vel", Vector2.RIGHT), Vector2.RIGHT)
-	var angle := velocity.angle() if velocity.length_squared() > 0.0001 else 0.0
-	var life_ratio := clampf(float(projectile.get("life_frames", life_frames)) / life_frames, 0.0, 1.0)
 	var contact_active := bool(projectile.get("contact_active", false))
 	var slip := clampf(float(projectile.get("contact_slip", 0.0)), 0.0, 1.0) if contact_active else 0.0
 	var contact_point: Vector2 = _as_vector2(projectile.get("contact_point", pos), pos) + _shake
 	var contact_normal: Vector2 = _as_vector2(projectile.get("contact_normal", Vector2.ZERO), Vector2.ZERO)
 	if contact_normal.length_squared() <= 0.0001:
 		contact_normal = velocity.normalized() if velocity.length_squared() > 0.0001 else Vector2.RIGHT
-
-	slot.blade.position = pos
-	slot.blade.rotation = angle
-	slot.glow.position = pos
-	slot.glow.rotation = angle
-	slot.blade.visible = true
-	slot.glow.visible = true
-	slot.blade_material.set_shader_parameter("flow_time", _elapsed)
-	slot.blade_material.set_shader_parameter("breath", breath)
-	slot.blade_material.set_shader_parameter("life_ratio", life_ratio)
-	slot.blade_material.set_shader_parameter("slip", slip)
-	var ending := 1.0 - smoothstep(0.0, 0.20, life_ratio)
-	# 발광은 알파 채널만(GRT-065). 숨쉬기 폭의 절반만 따라가며 상한 0.28 을 넘지 않는다.
-	var glow_alpha := GLOW_ALPHA_MAX * clampf(breath - BREATH_AMPLITUDE, 0.0, 1.0) * (1.0 - ending)
-	slot.glow.modulate = Color(1.0, 1.0, 1.0, glow_alpha * slot.base_alpha)
-	_apply_slot_envelope(slot)
 
 	# 접촉 불티: 접촉 중 매 프레임 방출, 공 반대편(-normal) 반구, slip 비례 밀도.
 	if contact_active:
@@ -487,16 +419,13 @@ func _sync_slot(slot: Slot, projectile: Dictionary, breath: float, life_frames: 
 		slot.spark_restart_count += 1
 
 
-func _apply_slot_envelope(slot: Slot) -> void:
-	if slot.blade == null or slot.glow == null:
-		return
-	slot.blade.scale = Vector2.ONE * slot.base_scale
-	slot.blade.modulate = Color(1.0, 1.0, 1.0, slot.base_alpha)
-	slot.glow.scale = Vector2.ONE * slot.base_scale
-	var glow := slot.glow.modulate
-	if slot.tween_kind == KIND_BOSS_HIT:
-		glow.a = minf(glow.a, GLOW_ALPHA_MAX * slot.base_alpha)
-		slot.glow.modulate = glow
+func _blade_sprites_absent() -> bool:
+	if _clip == null:
+		return true
+	for child in _clip.get_children():
+		if child is Sprite2D and child != _flash:
+			return false
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -539,14 +468,10 @@ func _sync_boss_hit(boss_hit: Dictionary) -> void:
 		# 트리 밖(트윈 없음): 섬광은 다음 sync 에서 즉시 정리된다.
 		_apply_flash(1.0)
 		_flash.visible = false
-	# 적중한 검기 슬롯은 스케일 1.0→1.35·알파→0 트윈 뒤 회수된다.
+	# 적중한 검기의 슬롯은 같은 프레임에 회수된다(칼날 스프라이트가 없으니 페이드 트윈도 없다).
 	var hit_slot := _find_slot(int(boss_hit.get("fx_id", -1)))
 	if hit_slot != null and not hit_slot.seen:
-		hit_slot.retiring = true
-		hit_slot.seen = true
-		if hit_slot.embers.emitting:
-			hit_slot.embers.emitting = false
-		_play_slot_tween(hit_slot, KIND_BOSS_HIT, BOSS_HIT_SEC)
+		_release_slot(hit_slot)
 
 
 func _apply_flash(progress: float) -> void:
@@ -600,15 +525,8 @@ func _on_slot_tween_value(value: float, index: int) -> void:
 		return
 	var slot: Slot = _slots[index]
 	slot.tween_progress = value
-	match slot.tween_kind:
-		KIND_LAUNCH:
-			slot.base_scale = lerpf(0.6, 1.0, 1.0 - pow(1.0 - value, 3.0))
-		KIND_RELEASE_PULSE:
-			slot.ribbon_pulse = RELEASE_PULSE_ALPHA * (1.0 - value)
-		KIND_BOSS_HIT:
-			slot.base_scale = lerpf(1.0, 1.35, 1.0 - pow(1.0 - value, 2.0))
-			slot.base_alpha = 1.0 - value
-	_apply_slot_envelope(slot)
+	if slot.tween_kind == KIND_RELEASE_PULSE:
+		slot.ribbon_pulse = RELEASE_PULSE_ALPHA * (1.0 - value)
 
 
 func _on_slot_tween_finished(index: int) -> void:
@@ -622,15 +540,8 @@ func _on_slot_tween_finished(index: int) -> void:
 
 
 func _finish_slot_tween(slot: Slot) -> void:
-	match slot.tween_kind:
-		KIND_LAUNCH:
-			slot.base_scale = 1.0
-			_apply_slot_envelope(slot)
-		KIND_RELEASE_PULSE:
-			slot.ribbon_pulse = 0.0
-		KIND_BOSS_HIT:
-			_release_slot(slot)
-			return
+	if slot.tween_kind == KIND_RELEASE_PULSE:
+		slot.ribbon_pulse = 0.0
 	slot.tween_kind = KIND_NONE
 	slot.tween_progress = 1.0
 
@@ -657,12 +568,10 @@ func _build_children() -> void:
 	if _built:
 		return
 	prewarm_assets()
-	var blade_piece: Texture2D = Pieces.get_texture("blade")
-	var glow_piece: Texture2D = Pieces.get_texture("blade_glow")
 	var ember_piece: Texture2D = Pieces.get_texture("ember")
 	var shard_piece: Texture2D = Pieces.get_texture("shard")
 	var flash_piece: Texture2D = ImpactFlareTextureCache.get_glow_texture()
-	if blade_piece == null or glow_piece == null or ember_piece == null or shard_piece == null or flash_piece == null:
+	if ember_piece == null or shard_piece == null or flash_piece == null:
 		return
 	_clip = Control.new()
 	_clip.name = "RicochetSlashPlayfieldClip"
@@ -679,17 +588,6 @@ func _build_children() -> void:
 	for index in range(SLOT_COUNT):
 		var slot := Slot.new()
 		slot.index = index
-		slot.glow = _new_sprite("RicochetBladeGlow%d" % index, glow_piece, _make_additive_material(), 0)
-		slot.glow.offset = Vector2(-BLADE_BACK_OFFSET_PX, 0.0)
-		slot.blade_material = ShaderMaterial.new()
-		slot.blade_material.shader = BladeShader
-		slot.blade_material.set_shader_parameter("flow_time", 0.0)
-		slot.blade_material.set_shader_parameter("edge_shimmer", EDGE_SHIMMER)
-		slot.blade_material.set_shader_parameter("breath", 1.0)
-		slot.blade_material.set_shader_parameter("life_ratio", 1.0)
-		slot.blade_material.set_shader_parameter("slip", 0.0)
-		slot.blade = _new_sprite("RicochetBlade%d" % index, blade_piece, slot.blade_material, 1)
-		slot.blade.offset = Vector2(-BLADE_BACK_OFFSET_PX, 0.0)
 		slot.ember_material = _ember_base_material.duplicate() as ParticleProcessMaterial
 		slot.embers = _new_particles("RicochetContactEmbers%d" % index, ember_piece, slot.ember_material, EMBER_AMOUNT, 0.20, false, 2)
 		slot.release_material = _release_base_material.duplicate() as ParticleProcessMaterial

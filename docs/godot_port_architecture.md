@@ -5787,15 +5787,18 @@ only records display-only fields the resolver already computed (`contact`
 point/normal/slip, `released_frame` + `release_serial`, `reflect_serial` +
 `reflect_normal`, a top-level `ricochet_slash_boss_hit` serial) and exposes
 them through `get_actor_draw_context()`; `get_snapshot()` keeps its gameplay
-schema. `viper_ricochet_slash_fx_host.gd` (extends `battle_field_fx_host.gd`,
+schema. The blade body itself is the RS-3 tinted Wall-Leap trail quad drawn
+immediately in `draw_effects` (RS-FX-2 rollback, user decision 2026-09-14;
+the RS-FX-1 shader blade is recoverable from `42897f441`).
+`viper_ricochet_slash_fx_host.gd` (extends `battle_field_fx_host.gd`,
 attached through the detached FX registry scope, `position = game_offset`,
 `scale = render_scale`, own 760x750 `clip_contents` Control, physics
-interpolation off) owns the modular presentation: two prewarmed blade slots
-(MIX blade sprite + `viper_ricochet_blade.gdshader`, ADD glow alpha <= 0.28,
-contact embers, one-shot release/reflection emitters, one reusable Tween per
-slot) and the shared boss-hit fragments/flash. Pieces are procedurally baked
-once by `viper_ricochet_blade_texture_cache.gd` during boot prewarm (sliced
-rows), never in the draw path; particle seeds are fixed and serial-derived so
+interpolation off) owns the particle presentation only: two prewarmed slots
+(contact embers, one-shot release/reflection emitters, one reusable Tween per
+slot for the release ribbon pulse) and the shared boss-hit fragments/flash.
+Pieces (ribbon, ember, shard) are procedurally baked once by
+`viper_ricochet_blade_texture_cache.gd` during boot prewarm (sliced rows),
+never in the draw path; particle seeds are fixed and serial-derived so
 `restart()` never advances the gameplay RNG. The trail afterglow stays an
 immediate-draw `draw_primitive` ribbon on the playfield canvas (render-scale
 independent, no `draw_line`). The runtime is the only visibility owner: it

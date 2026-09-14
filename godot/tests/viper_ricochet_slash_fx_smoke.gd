@@ -1,7 +1,8 @@
 extends SceneTree
 
-# RS-FX-1 검기파 FX 씰: 표시 전용 컨텍스트 키, 접촉 불티, 보스 파열, 프리웜 고정, 슬롯 회수,
-# 은은함/클립 픽셀(실창 레그), RNG 차분, 잔광 draw_line 0.
+# RS-FX-1/RS-FX-2 검기파 FX 씰: 표시 전용 컨텍스트 키, 접촉 불티, 보스 파열, 프리웜 고정, 슬롯 회수,
+# 롤백 칼날 쿼드(즉시 드로우)/파열 밝기/클립 픽셀(실창 레그), RNG 차분, 잔광 draw_line 0.
+# RS-FX-2(사용자 결정 2026-09-14): 칼날 본체는 RS-3 의 월담야습 트레일 비트맵 틴트 쿼드로 되돌아갔다.
 # 헤드리스 러너는 픽셀 레그(6·7)를 건너뛴다. run_ricochet_slash_fx_vulkan_qa.ps1 이 그 정본이다.
 
 const Support := preload("res://tests/wall_leap_test_support.gd")
@@ -83,7 +84,7 @@ func _run() -> void:
 	await _test_slot_reclaim()
 	_test_rng_and_sources()
 	if DisplayServer.get_name().to_lower().find("headless") < 0:
-		await _test_subtlety_pixels()
+		await _test_rollback_quad_pixels()
 		await _test_burst_pixels()
 		await _test_playfield_clip()
 	else:
@@ -347,14 +348,17 @@ func _test_prewarm_fixed() -> void:
 	var f := fixture()
 	var host := host_of(f)
 	var status: Dictionary = host.get_pipeline_status()
-	expect(bool(status.get("assets_prewarmed", false)) and int(status.get("piece_count", 0)) == Pieces.PIECE_ROLES.size(), "leg4 pieces baked")
-	expect(bool(status.get("shader_ready", false)) and bool(status.get("children_built", false)) and bool(status.get("tweens_built", false)), "leg4 shader/children/tweens exist after prewarm")
-	expect(int(Pieces.expected_prewarm_steps()) >= 6, "leg4 bake ladder is sliced (%d steps)" % Pieces.expected_prewarm_steps())
+	expect(bool(status.get("assets_prewarmed", false)) and int(status.get("piece_count", 0)) == Pieces.PIECE_ROLES.size() and Pieces.PIECE_ROLES.size() == 3, "leg4 three pieces baked (ribbon/ember/shard)")
+	expect(bool(status.get("children_built", false)) and bool(status.get("tweens_built", false)), "leg4 children/tweens exist after prewarm")
+	expect(bool(status.get("blade_sprites_absent", false)), "leg4 rollback: host owns no blade/glow sprite (only the flash sprite)")
+	expect(Pieces.get_texture("blade") == null and Pieces.get_texture("blade_glow") == null, "leg4 rollback: blade/glow pieces are not baked")
+	expect(not ResourceLoader.exists("res://shaders/viper_ricochet_blade.gdshader"), "leg4 rollback: blade shader removed")
+	expect(int(Pieces.expected_prewarm_steps()) >= 3, "leg4 bake ladder is sliced (%d steps)" % Pieces.expected_prewarm_steps())
 	expect(bool(status.get("physics_interpolation_off", false)), "leg4 host physics interpolation off (GRT-039)")
 	expect(bool(status.get("clip_enabled", false)) and status.get("clip_size", Vector2.ZERO) == Vector2(760.0, 750.0), "leg4 playfield clip 760x750 (GRT-045)")
 	var slot0: Dictionary = host.get_slot_status(0)
 	var slot1: Dictionary = host.get_slot_status(1)
-	expect(bool(slot0.get("blade_shader_ok", false)) and bool(slot1.get("blade_shader_ok", false)), "leg4 both slots bind the blade shader")
+	expect(not slot0.has("blade_material_id") and not slot1.has("blade_material_id") and bool(slot0.get("ember_material_is_copy", false)) and bool(slot1.get("ember_material_is_copy", false)), "leg4 slots own particle materials only")
 	var ids := _instance_ids(host)
 	var texture_creates := Pieces.get_texture_create_count()
 	var tween_creates := int(status.get("tween_create_count", -1))
@@ -396,7 +400,7 @@ func _instance_ids(host: Node) -> Array:
 		ids.append(texture.get_instance_id() if texture != null else 0)
 	for index in range(Host.SLOT_COUNT):
 		var slot: Dictionary = host.get_slot_status(index)
-		for key in ["blade_material_id", "ember_material_id", "release_material_id", "spark_material_id", "tween_id"]:
+		for key in ["ember_material_id", "release_material_id", "spark_material_id", "tween_id"]:
 			ids.append(int(slot.get(key, 0)))
 		ids.append(bool(slot.get("tween_valid", false)))
 	var status: Dictionary = host.get_pipeline_status()
@@ -415,16 +419,14 @@ func _test_slot_reclaim() -> void:
 	var host := host_of(f)
 	projectile(f, Vector2(350, 40), LAUNCH_VELOCITY)
 	sync(f)
-	expect(bool(host.get_slot_status(0).get("blade_visible", false)), "leg5 live blade visible")
+	expect(int(host.get_slot_status(0).get("fx_id", -1)) >= 0, "leg5 live blade bound to slot 0")
 	fly(f)
 	sync(f)
 	var slot: Dictionary = host.get_slot_status(0)
-	expect(bool(slot.get("retiring", false)) and bool(slot.get("blade_visible", false)), "leg5 boss hit keeps the slot visible while the 0.16s tween runs")
-	expect(int(slot.get("tween_kind", 0)) == Host.KIND_BOSS_HIT and bool(slot.get("tween_running", false)), "leg5 boss hit tween running")
+	expect(int(slot.get("fx_id", 0)) < 0 and not bool(slot.get("tween_running", true)), "leg5 boss hit reclaims the slot on the same frame (no blade fade tween after the rollback)")
+	expect(bool(host.get_pipeline_status().get("burst_emitting", false)) and bool(host.get_pipeline_status().get("flash_visible", false)), "leg5 burst and flash run without a slot")
 	await wait_seconds(0.20)
 	sync(f)
-	slot = host.get_slot_status(0)
-	expect(not bool(slot.get("blade_visible", true)) and int(slot.get("fx_id", 0)) < 0, "leg5 slot reclaimed after the boss hit tween")
 	expect(bool(host.get_pipeline_status().get("visible", false)), "leg5 host still visible while the tail runs")
 	for index in range(int(Runtime.FX_TAIL_FRAMES)):
 		fly(f)
@@ -444,7 +446,7 @@ func _test_slot_reclaim() -> void:
 	expect(not bool(gstatus.get("visible", true)), "leg5 reset() hides the host immediately")
 	for index in range(Host.SLOT_COUNT):
 		var s: Dictionary = ghost.get_slot_status(index)
-		expect(not bool(s.get("embers_emitting", true)) and not bool(s.get("release_emitting", true)) and not bool(s.get("sparks_emitting", true)) and not bool(s.get("blade_visible", true)), "leg5 reset() stops slot %d emitters" % index)
+		expect(not bool(s.get("embers_emitting", true)) and not bool(s.get("release_emitting", true)) and not bool(s.get("sparks_emitting", true)) and int(s.get("fx_id", 0)) < 0, "leg5 reset() stops slot %d emitters" % index)
 	expect(not bool(gstatus.get("burst_emitting", true)) and not bool(gstatus.get("flash_visible", true)), "leg5 reset() stops burst and flash")
 	print("RSFX leg5 reclaim ok tail=%d" % int(Runtime.FX_TAIL_FRAMES))
 
@@ -482,6 +484,11 @@ func _test_rng_and_sources() -> void:
 	expect(not runtime_source.contains("_draw_blast_vfx_fallback"), "leg9 runtime no longer calls the Wall-Leap blast fallback")
 	expect(not runtime_source.contains("draw_sparkle("), "leg9 runtime no longer draws the sparkle fallback")
 	expect(runtime_source.contains("draw_primitive(_ribbon_points"), "leg9 ribbon uses draw_primitive quads (GRT-066)")
+	var draw_body := runtime_source.substr(runtime_source.find("func draw_effects("))
+	draw_body = draw_body.substr(0, draw_body.find("\nfunc _draw_trail_ribbon"))
+	expect(draw_body.contains("WallLeap.BLADE_TRAIL_SOURCE_RECT") and draw_body.contains("BLADE_TINT") and draw_body.contains("along * 122.0") and draw_body.contains("along * 26.0"), "leg9 rollback: draw_effects draws the RS-3 tinted trail quad (along -122/+26)")
+	expect(not host_source.contains("Sprite2D.new") or host_source.count("Sprite2D.new") == 1, "leg9 rollback: host builds only the flash sprite")
+	expect(not host_source.contains("viper_ricochet_blade.gdshader"), "leg9 rollback: host has no blade shader reference")
 	expect(host_source.begins_with('extends "res://scripts/core/battle_field_fx_host.gd"'), "leg9 host extends the battle FX base")
 	expect(not host_source.contains("RandomNumberGenerator") and not host_source.contains("randf") and not host_source.contains("randi"), "leg9 host owns no RNG (particle randomness is engine-internal, fixed seeds)")
 	expect(not host_source.contains(".kill()"), "leg9 host never kills its reusable tweens")
@@ -490,12 +497,13 @@ func _test_rng_and_sources() -> void:
 
 
 # ---------------------------------------------------------------------------
-# 6. 은은함 (실창)
+# 6. 롤백 칼날 쿼드 (실창): 즉시 드로우 쿼드가 RS-3 캡처 수치 이상으로 그려지고 호스트에는 칼날이 없다.
 # ---------------------------------------------------------------------------
 
-func _test_subtlety_pixels() -> void:
+func _test_rollback_quad_pixels() -> void:
 	var f := fixture(320.0)
 	f.runtime.wall_leap_state.prewarm_assets()
+	f.runtime.prewarm_assets()
 	var viewport := _make_viewport()
 	var fx_canvas := FxCanvas.new()
 	fx_canvas.runtime = f.runtime.ricochet_slash_state
@@ -503,47 +511,41 @@ func _test_subtlety_pixels() -> void:
 	viewport.add_child(fx_canvas)
 	f.runtime.ricochet_slash_state.prewarm_runtime_nodes(fx_canvas)
 	var host: Node = f.runtime.ricochet_slash_state.get_fx_host()
+	expect(f.runtime.ricochet_slash_state._presentation._blade_trail_texture != null, "leg6 rollback quad texture bound through the production prewarm")
 	var p := projectile(f, Vector2(300, 520), LAUNCH_VELOCITY)
 	for index in range(6):
 		tick(f, fx_canvas)
-	await wait_seconds(0.12)
-	var on_image := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("blade_body.png"))
+	var on_image := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("blade_rollback_quad.png"))
 	fx_canvas.runtime = null
 	host.set_active(false)
 	var off_image := await _capture(viewport, fx_canvas, "")
-	var stats := _blade_stats(on_image, p)
-	var off_stats := _blade_stats(off_image, p)
-	var body: int = stats["body"]
-	var bright: int = stats["bright"]
-	var ratio := float(bright) / maxf(1.0, float(body))
-	expect(body > 0 and ratio <= 0.12, "leg6 bright (>=0.85) ratio inside the blade rect <= 12%% (bright=%d body=%d ratio=%.3f)" % [bright, body, ratio])
-	expect(int(stats["body"]) - int(off_stats["body"]) > 400, "leg6 blade adds a readable body footprint over OFF (delta=%d)" % (int(stats["body"]) - int(off_stats["body"])))
-	# 발광 겹은 알파 채널만 ADD 한다(GRT-065). rgb 를 프리멀티하면 실루엣 밖 옅은 헤일로가 alpha^2 로
-	# 죽는다 → OFF 대비 헤일로 델타가 이 임계 밑으로 떨어진다(GRT-047 강한 임계).
-	var halo_delta: int = int(stats["halo"]) - int(off_stats["halo"])
-	expect(halo_delta >= 2000, "leg6 ADD glow halo outside the silhouette must stay readable (delta=%d)" % halo_delta)
+	var stats := _quad_stats(on_image, p)
+	var off_stats := _quad_stats(off_image, p)
 	fx_canvas.runtime = f.runtime.ricochet_slash_state
 	fx_canvas.draw_legacy = true
 	fx_canvas.legacy_texture = f.runtime.wall_leap_state._blade_trail_texture
-	expect(fx_canvas.legacy_texture != null, "leg6 legacy trail texture available for the footprint baseline")
-	var legacy_image := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("blade_legacy.png"))
+	expect(fx_canvas.legacy_texture != null, "leg6 legacy trail texture available for the RS-3 baseline")
+	var legacy_image := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("blade_rs3_reference.png"))
 	fx_canvas.draw_legacy = false
-	var legacy_stats := _blade_stats(legacy_image, p)
-	expect(int(stats["body"]) - int(off_stats["body"]) >= int(legacy_stats["body"]) - int(off_stats["body"]), "leg6 new body footprint >= legacy quad (new=%d legacy=%d)" % [int(stats["body"]) - int(off_stats["body"]), int(legacy_stats["body"]) - int(off_stats["body"])])
-	print("RSFX leg6 body=%d bright=%d ratio=%.3f halo_delta=%d off_body=%d off_halo=%d legacy_body=%d legacy_bright=%d" % [body, bright, ratio, halo_delta, int(off_stats["body"]), int(off_stats["halo"]), int(legacy_stats["body"]), int(legacy_stats["bright"])])
+	var legacy_stats := _quad_stats(legacy_image, p)
+	var red_delta: int = int(stats["red"]) - int(off_stats["red"])
+	var legacy_red: int = int(legacy_stats["red"]) - int(off_stats["red"])
+	expect(legacy_red > 0 and red_delta >= legacy_red, "leg6 rollback quad red pixels in the quad rect >= RS-3 capture (new=%d rs3=%d)" % [red_delta, legacy_red])
+	expect(bool(host.get_pipeline_status().get("blade_sprites_absent", false)), "leg6 host draws no blade sprite behind the quad")
+	print("RSFX leg6 rollback quad red=%d rs3_red=%d off_red=%d body=%d rs3_body=%d" % [red_delta, legacy_red, int(off_stats["red"]), int(stats["body"]), int(legacy_stats["body"])])
 	viewport.queue_free()
 	await process_frame
 
 
-func _blade_stats(image: Image, p: Dictionary) -> Dictionary:
+# RS-3 쿼드 rect(along -122/+26 → 중심은 pos 뒤 48px, 반길이 74, 반폭 32) 안의 붉은 픽셀/본체 픽셀.
+func _quad_stats(image: Image, p: Dictionary) -> Dictionary:
 	var along: Vector2 = (p["vel"] as Vector2).normalized()
 	var across := along.orthogonal()
-	var center: Vector2 = (p["pos"] as Vector2) - along * Host.BLADE_BACK_OFFSET_PX
-	var half_len := float(Pieces.BLADE_WIDTH) * 0.5 + 4.0
-	var half_wid := float(Pieces.BLADE_HEIGHT) * 0.5 + 4.0
+	var center: Vector2 = (p["pos"] as Vector2) - along * 48.0
+	var half_len := 74.0 + 4.0
+	var half_wid := 32.0 + 4.0
 	var body := 0
-	var bright := 0
-	var halo := 0
+	var red := 0
 	var x0 := maxi(0, int(center.x - 120.0))
 	var x1 := mini(image.get_width() - 1, int(center.x + 120.0))
 	var y0 := maxi(0, int(center.y - 120.0))
@@ -551,21 +553,15 @@ func _blade_stats(image: Image, p: Dictionary) -> Dictionary:
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			var local := Vector2(float(x) + 0.5, float(y) + 0.5) - center
-			var along_px := absf(local.dot(along))
-			var across_px := absf(local.dot(across))
+			if absf(local.dot(along)) > half_len or absf(local.dot(across)) > half_wid:
+				continue
 			var color := image.get_pixel(x, y)
 			var delta := absf(color.r - BACKGROUND.r) + absf(color.g - BACKGROUND.g) + absf(color.b - BACKGROUND.b)
-			if along_px <= half_len + 22.0 and across_px <= half_wid + 22.0 and (along_px > half_len or across_px > half_wid):
-				# 실루엣 사각 밖 22px 띠: 소프트 글로우 헤일로만 닿는 자리.
-				if delta > 0.03:
-					halo += 1
-			if along_px > half_len or across_px > half_wid:
-				continue
 			if delta > 0.18:
 				body += 1
-				if maxf(color.r, maxf(color.g, color.b)) >= 0.85:
-					bright += 1
-	return {"body": body, "bright": bright, "halo": halo}
+			if color.r > 0.35 and color.r > color.b * 1.5:
+				red += 1
+	return {"body": body, "red": red}
 
 
 func _test_burst_pixels() -> void:
@@ -598,7 +594,7 @@ func _test_burst_pixels() -> void:
 		tick(f, fx_canvas)
 	var hit_image := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("boss_hit_plus3.png"))
 	var hit_bright := _count_bright(hit_image, Rect2(hit_pos - Vector2(200, 200), Vector2(400, 400)))
-	expect(hit_bright >= blade_bright * 4, "leg6 burst +3 frames bright pixels >= 4x blade capture (hit=%d blade=%d)" % [hit_bright, blade_bright])
+	expect(hit_bright >= blade_bright * 4 and hit_bright >= 400, "leg6 burst +3 frames bright pixels >= 4x blade capture and >= 400 (hit=%d blade=%d)" % [hit_bright, blade_bright])
 	for index in range(12):
 		tick(f, fx_canvas)
 	await wait_seconds(0.24)
@@ -629,31 +625,42 @@ func _count_bright(image: Image, region: Rect2) -> int:
 # ---------------------------------------------------------------------------
 
 func _test_playfield_clip() -> void:
-	var f := fixture()
 	var viewport := _make_viewport()
 	var fx_canvas := FxCanvas.new()
-	fx_canvas.runtime = f.runtime.ricochet_slash_state
 	# 플레이필드 우측 가장자리가 스크린 x=700 에 오도록 배치. 그 오른쪽은 플레이필드 밖이다.
 	fx_canvas.layout = {"game_offset": Vector2(700.0 - 760.0 * 1.25, 0.0), "render_scale": 1.25}
 	viewport.add_child(fx_canvas)
+	var f := fixture()
+	fx_canvas.runtime = f.runtime.ricochet_slash_state
 	f.runtime.ricochet_slash_state.prewarm_runtime_nodes(fx_canvas)
-	var host: Node = f.runtime.ricochet_slash_state.get_fx_host()
-	projectile(f, Vector2(752.0, 400.0), Vector2(-LAUNCH_VELOCITY.x, LAUNCH_VELOCITY.y))
-	f.runtime.ricochet_slash_state.sync_fx_host(fx_canvas, Vector2.ZERO, fx_canvas.layout)
-	await wait_seconds(0.12)
-	var clipped := await _capture(viewport, fx_canvas, CAPTURE_DIR.path_join("clip_scale_1_25.png"))
+	f.context.boss_pos = Vector2(690.0, 380.0)
+	var clipped := await _capture_edge_burst(f, viewport, fx_canvas, true, CAPTURE_DIR.path_join("clip_scale_1_25.png"))
 	var outside := _count_changed(clipped, Rect2(701.0, 0.0, 59.0, 750.0))
-	var inside := _count_changed(clipped, Rect2(600.0, 250.0, 100.0, 300.0))
-	expect(outside == 0, "leg7 no blade pixels outside the playfield at render scale 1.25 (%d)" % outside)
-	expect(inside > 200, "leg7 blade still renders inside the playfield edge (%d)" % inside)
-	host.set_clip_enabled_for_tests(false)
-	var leaked := await _capture(viewport, fx_canvas, "")
+	var inside := _count_changed(clipped, Rect2(560.0, 300.0, 140.0, 300.0))
+	expect(outside == 0, "leg7 no burst/flash pixels outside the playfield at render scale 1.25 (%d)" % outside)
+	expect(inside > 200, "leg7 burst/flash still render inside the playfield edge (%d)" % inside)
+	var leaked := await _capture_edge_burst(f, viewport, fx_canvas, false, "")
 	var leaked_outside := _count_changed(leaked, Rect2(701.0, 0.0, 59.0, 750.0))
-	host.set_clip_enabled_for_tests(true)
-	expect(leaked_outside > 0, "leg7 clip is load-bearing: disabling it leaks blade pixels outside (%d)" % leaked_outside)
+	expect(leaked_outside > 0, "leg7 clip is load-bearing: disabling it leaks burst/flash pixels outside (%d)" % leaked_outside)
 	print("RSFX leg7 outside=%d inside=%d leaked_without_clip=%d" % [outside, inside, leaked_outside])
 	viewport.queue_free()
 	await process_frame
+
+
+# 보스 rect 를 우측 가장자리(x 690~790)에 두고 검기가 그 프레임에 적중하도록 배치한다. 적중 pos(~701,382)의
+# 섬광(가시 반경 56×1.6 → 1.25 배율에서 ~112px)과 파편이 플레이필드 밖(스크린 x>700)까지 뻗는다.
+# 칼날 쿼드는 적중 프레임에 검기가 사라지므로 캡처에 없다(즉시 드로우 쿼드는 호스트 클립 대상이 아니다).
+func _capture_edge_burst(f: Dictionary, viewport: SubViewport, fx_canvas: FxCanvas, clip_enabled: bool, path: String) -> Image:
+	var host: Node = f.runtime.ricochet_slash_state.get_fx_host()
+	host.set_clip_enabled_for_tests(clip_enabled)
+	var restarts_before := int(host.get_pipeline_status().get("burst_restart_count", 0))
+	projectile(f, Vector2(680.0, 400.0), LAUNCH_VELOCITY)
+	tick(f, fx_canvas)
+	expect(f.runtime.ricochet_slash_state.projectiles.is_empty() and int(host.get_pipeline_status().get("burst_restart_count", 0)) == restarts_before + 1, "leg7 edge fixture hits the boss on the first tick (clip=%s)" % str(clip_enabled))
+	var image := await _capture(viewport, fx_canvas, path)
+	host.set_clip_enabled_for_tests(true)
+	host.set_active(false)
+	return image
 
 
 func _count_changed(image: Image, region: Rect2) -> int:

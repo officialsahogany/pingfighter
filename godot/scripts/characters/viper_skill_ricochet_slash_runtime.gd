@@ -76,8 +76,8 @@ func bind_prewarmed_assets(wall_leap: Object) -> void:
 	_presentation._blade_burst_texture = wall_leap._blade_burst_texture
 
 
-# 칼날 조각 베이크 + 파티클 기본 머티리얼. viper_skill_runtime.prewarm_assets_step 의
-# 한 단계(슬라이스)로 불린다. 셰이더는 호스트 스크립트가 preload 한다.
+# 리본/불티/파편 조각 베이크 + 파티클 기본 머티리얼. viper_skill_runtime.prewarm_assets_step 의
+# 한 단계(슬라이스)로 불린다.
 func prewarm_assets_step() -> bool:
 	return ViperRicochetSlashFxHost.prewarm_assets_step()
 
@@ -484,12 +484,26 @@ func get_actor_draw_context() -> Dictionary:
 func draw_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, node_fx_layout: Dictionary = {}) -> void:
 	var host := sync_fx_host(canvas, shake_offset, node_fx_layout)
 	var ribbon: Texture2D = BladePieces.get_texture("ribbon")
-	if ribbon != null:
-		for projectile in projectiles:
+	# RS-FX-2 롤백: 칼날 본체는 RS-3 의 월담야습 트레일 비트맵 붉은 틴트 쿼드(along -122/+26, across +-32)로
+	# 즉시 드로우한다(사용자 결정 2026-09-14). 불티·이탈/반사 one-shot·보스 파열은 호스트, 잔광은 글로우 리본.
+	var texture: Texture2D = _presentation._blade_trail_texture
+	for projectile in projectiles:
+		if ribbon != null:
 			var pulse := 0.0
 			if host != null:
 				pulse = float(host.get_ribbon_pulse(int(projectile.get("fx_id", -1))))
 			_draw_trail_ribbon(canvas, ribbon, projectile, shake_offset, pulse)
+		if texture == null:
+			continue
+		var center: Vector2 = projectile["pos"] + shake_offset
+		var along: Vector2 = (projectile["vel"] as Vector2).normalized()
+		var across := along.orthogonal()
+		var points := PackedVector2Array([center - along * 122.0 - across * 32.0, center + along * 26.0 - across * 32.0,
+			center + along * 26.0 + across * 32.0, center - along * 122.0 + across * 32.0])
+		var source: Rect2 = WallLeap.BLADE_TRAIL_SOURCE_RECT
+		var uv0 := source.position / texture.get_size()
+		var uv1 := source.end / texture.get_size()
+		canvas.draw_primitive(points, PackedColorArray([BLADE_TINT]), PackedVector2Array([uv0, Vector2(uv1.x, uv0.y), uv1, Vector2(uv0.x, uv1.y)]), texture)
 	if _presentation.blade_burst_active and _presentation._blade_burst_texture != null:
 		var ratio := clampf(float(_presentation.blade_burst_elapsed_seconds) / WallLeap.BLADE_BURST_SECONDS, 0.0, 1.0)
 		var size: Vector2 = WallLeap.BLADE_BURST_DRAW_SIZE * lerpf(0.9, 1.4, ratio)

@@ -52,8 +52,6 @@ const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_ho
 const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.gdshader")
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
-const ViperRicochetBladeShader := preload("res://shaders/viper_ricochet_blade.gdshader")
-const ViperRicochetBladePieces := preload("res://scripts/characters/viper_ricochet_blade_texture_cache.gd")
 const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
 const Stage3AliceMirrorGlassShader := preload("res://shaders/stage3_alice_mirror_glass.gdshader")
 const Stage5HongryunFlameShader := preload(
@@ -171,7 +169,6 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/boss_soul_light.gdshader": "battle_pso.step30",
 	"res://shaders/pandora_pearl_sweep.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
-	"res://shaders/viper_ricochet_blade.gdshader": "battle_pso.step25",
 }
 const PROCEDURAL_PSO_COVERAGE := {
 	"stage2_arachne_web_primitives": "battle_pso.step27_stage2",
@@ -573,10 +570,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_perk_fusion_spellbreaker_ward_shader_state()
 			_prewarm_perk_fusion_reverb_shader_state()
 		25:
-			# 세린 셰이더 묶음. 검기파 칼날(RS-FX-1)은 같은 슬롯에 둔다 — 새 스텝 인덱스를
-			# 만들면 WARMUP_DRAW_STEPS 리터럴을 핀한 형제 씰이 깨진다(GRT-035).
 			_prewarm_viper_wall_leap_body_heat_shader()
-			_prewarm_viper_ricochet_blade_shader()
 		26:
 			_prewarm_stage3_teddy_shader_states()
 			# 스테이지 전용 보스 스킬 셰이더 스텝. 두 함수 모두 자기
@@ -702,28 +696,6 @@ func _prewarm_viper_wall_leap_body_heat_shader() -> void:
 		false,
 		true
 	)
-	material = previous_material
-
-
-# 검기파 칼날 본체(MIX 셰이더). 조각이 아직 안 구워졌으면(캐릭터 프리웜 순서 뒤) 프리베이크
-# 글로우 조각으로 같은 셰이더 상태를 컴파일한다 — PSO 는 셰이더+블렌드 상태에 묶이고
-# 텍스처 내용에는 묶이지 않는다. 드로우 경로 베이크 금지(GRT-003)라 여기서 굽지 않는다.
-func _prewarm_viper_ricochet_blade_shader() -> void:
-	var piece: Texture2D = ViperRicochetBladePieces.get_texture("blade")
-	if piece == null:
-		piece = ImpactFlareTextureCache.get_glow_texture()
-	if piece == null:
-		return
-	var previous_material: Material = material
-	var blade_material := ShaderMaterial.new()
-	blade_material.shader = ViperRicochetBladeShader
-	blade_material.set_shader_parameter("flow_time", 0.3)
-	blade_material.set_shader_parameter("edge_shimmer", 0.045)
-	blade_material.set_shader_parameter("breath", 1.04)
-	blade_material.set_shader_parameter("life_ratio", 0.12)
-	blade_material.set_shader_parameter("slip", 0.4)
-	material = blade_material
-	draw_texture_rect(piece, Rect2(Vector2.ZERO, Vector2(148.0, 64.0)), false, Color(1.0, 1.0, 1.0, 0.9))
 	material = previous_material
 
 
