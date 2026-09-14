@@ -3,6 +3,7 @@ extends RefCounted
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 
 const DEFAULT_VALUES: Dictionary = {
+	"playfield_width": 760.0,
 	"ball_pos": Vector2.ZERO,
 	"ball_pos_prev": Vector2.ZERO,
 	"ball_interp_reset_requested": false,

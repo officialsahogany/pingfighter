@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleDriveCutinPresenter := preload("res://scripts/core/battle_drive_cutin_presenter.gd")
 const BattleGripSelectionFrameCoordinator := preload("res://scripts/core/battle_grip_selection_frame_coordinator.gd")
 const BattleLingpetOverlayPresenter := preload("res://scripts/core/battle_lingpet_overlay_presenter.gd")
@@ -182,6 +184,7 @@ func process_physics(
 	callbacks: Dictionary
 ) -> void:
 	var total_start: int = Time.get_ticks_usec()
+	PlayfieldWidthPolicy.sync_frame(owner, registry)
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
 	_perf_end(perf_logger, "physics.frame.perf_logger_lookup", total_start)
 	var online_runtime := _get_online_match_runtime(module_getter)
@@ -219,6 +222,7 @@ func draw(
 	callbacks: Dictionary
 ) -> void:
 	var perf_logger: Object = _get_cached_module(registry, "battle_perf_logger")
+	PlayfieldWidthPolicy.sync_frame(owner, registry)
 	var total_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
 	var view_size: Vector2 = _get_view_size(owner)

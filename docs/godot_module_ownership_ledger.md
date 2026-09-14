@@ -1,5 +1,15 @@
 # Godot Module Ownership Ledger
 
+## PW-1 Stage 1 combat width (2026-09-15)
+
+- `core/battle_playfield_width_policy.gd`: sole stage-width constant, entry
+  promotion and idempotent Tower phase synchronization; reads cached flow only.
+- `core/battle_scene_state.gd`: stores `playfield_width` with a 760 fallback.
+- `core/battle_scene_frame_controller.gd`: synchronizes before physics gates
+  and draw. Entry lifecycles write the width before startup context assembly.
+- `battle_playfield_width_policy_smoke.gd`: promotion, noncombat demotion,
+  missing/inactive flow, overlay retention and repeated-call proof.
+
 ## SP-1 Guardian Spring prayer result (2026-09-14, isolated candidate)
 
 - `tower_guardian_spring_presentation_state.gd` owns the transient `prayer_result`

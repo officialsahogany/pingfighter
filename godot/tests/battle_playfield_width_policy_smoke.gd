@@ -1,0 +1,69 @@
+extends SceneTree
+
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
+class Owner extends RefCounted:
+	var current_stage := 1
+	var playfield_width := 760.0
+
+class Flow extends RefCounted:
+	var active := true
+	var phase := "COMBAT"
+	func is_active() -> bool:
+		return active
+	func get_phase_name() -> String:
+		return phase
+
+class Registry extends RefCounted:
+	var flow_id := 0
+	func get_cached_instance(key: String) -> Object:
+		return instance_from_id(flow_id) if key == "tower_ascent_flow_owner" and flow_id != 0 else null
+
+var _failures: Array[String] = []
+
+
+func _init() -> void:
+	var owner := Owner.new()
+	var registry := Registry.new()
+	var flow := Flow.new()
+	_expect(Policy.get_width(null) == 760.0, "null fallback")
+	_expect(Policy.width_for_stage(1) == 1000.0, "stage 1 width")
+	for stage in range(2, 9):
+		_expect(Policy.width_for_stage(stage) == 760.0, "other stage width")
+	_expect(Policy.apply_stage_entry(owner) == 1000.0 and owner.playfield_width == 1000.0, "entry writes width")
+	_expect(Policy.sync_frame(owner, null) == 1000.0, "no registry preserves entry")
+	_expect(Policy.sync_frame(owner, registry) == 1000.0, "no flow preserves entry")
+	registry.flow_id = flow.get_instance_id()
+	flow.active = false
+	_expect(Policy.sync_frame(owner, registry) == 1000.0, "inactive flow preserves entry")
+	flow.active = true
+	for phase in ["ROUTE_AIM", "NODE_MODAL", "RUN_SETTLEMENT", "ENDING_CHOICE", "GAUNTLET_TRANSITION", "FAKE_ENDING_TEASER"]:
+		owner.playfield_width = 1000.0
+		flow.phase = phase
+		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " demotes")
+		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " idempotent")
+	for phase in ["COMBAT", "MAP_TRANSITION"]:
+		owner.playfield_width = 760.0
+		flow.phase = phase
+		_expect(Policy.sync_frame(owner, registry) == 1000.0, phase + " promotes")
+		_expect(Policy.sync_frame(owner, registry) == 1000.0, phase + " idempotent")
+	flow.phase = "MAP_OVERLAY"
+	for width in [760.0, 1000.0]:
+		owner.playfield_width = width
+		_expect(Policy.sync_frame(owner, registry) == width, "overlay retains underlying width")
+	owner.current_stage = 2
+	flow.phase = "COMBAT"
+	_expect(Policy.sync_frame(owner, registry) == 760.0, "stage 2 combat")
+	_expect(Policy.apply_stage_entry(owner) == 760.0, "stage 2 entry")
+	if _failures.is_empty():
+		print("battle_playfield_width_policy_smoke: ok")
+		quit(0)
+	else:
+		for failure in _failures:
+			push_error(failure)
+		quit(1)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)

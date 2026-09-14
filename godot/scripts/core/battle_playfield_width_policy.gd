@@ -1,0 +1,41 @@
+extends RefCounted
+
+const OwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const DEFAULT_PLAYFIELD_WIDTH := 760.0
+const STAGE1_PLAYFIELD_WIDTH := 1000.0
+const PLAYFIELD_HEIGHT := 750.0
+
+
+static func width_for_stage(stage_id: int) -> float:
+	return STAGE1_PLAYFIELD_WIDTH if stage_id == 1 else DEFAULT_PLAYFIELD_WIDTH
+
+
+static func get_width(owner: Object) -> float:
+	return float(OwnerReader.get_value(owner, "playfield_width", DEFAULT_PLAYFIELD_WIDTH))
+
+
+static func apply_stage_entry(owner: Object) -> float:
+	if owner == null:
+		return DEFAULT_PLAYFIELD_WIDTH
+	var width := width_for_stage(int(OwnerReader.get_value(owner, "current_stage", 1)))
+	owner.set("playfield_width", width)
+	return width
+
+
+static func sync_frame(owner: Object, registry: Object) -> float:
+	var width := get_width(owner)
+	if owner == null or registry == null or not registry.has_method("get_cached_instance"):
+		return width
+	# A lookup only: never instantiate the Tower flow in a draw/physics frame.
+	var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner")
+	if flow == null or not flow.has_method("is_active") or not flow.is_active():
+		return width
+	var phase: String = str(flow.get_phase_name())
+	if phase == "MAP_OVERLAY":
+		return width
+	var next_width := DEFAULT_PLAYFIELD_WIDTH
+	if phase == "COMBAT" or phase == "MAP_TRANSITION":
+		next_width = width_for_stage(int(OwnerReader.get_value(owner, "current_stage", 1)))
+	if width != next_width:
+		owner.set("playfield_width", next_width)
+	return next_width

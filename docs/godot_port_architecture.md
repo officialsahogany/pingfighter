@@ -1,5 +1,13 @@
 # Godot Port Architecture
 
+## PW-1 Stage 1 combat width
+
+`battle_playfield_width_policy.gd` owns the stage-entry width and Tower phase
+synchronization of `battle_scene_state.playfield_width`. Frame synchronization
+runs before physics gates and drawing; inactive flow and map overlays preserve
+the entry/underlying width. Context builders consume that state. Online, other
+stages and Tower noncombat presentation retain their existing 760x750 contract.
+
 SP-1 (2026-09-14): Guardian Spring prayer results use a transient presentation
 phase and shared RPG dialogue. `tower_guardian_spring_prayer_result_renderer.gd`
 owns the new draw delegation; the existing ritual FX host owns prebuilt light
