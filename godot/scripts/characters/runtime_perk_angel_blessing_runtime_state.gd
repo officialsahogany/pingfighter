@@ -463,6 +463,16 @@ func is_open_blocked(registry: Object, blockers: Dictionary) -> bool:
 	var result_screen: Object = _get_cached_blocker_module(registry, "stage_clear_result_screen")
 	if result_screen != null and result_screen.has_method("is_active") and bool(result_screen.is_active()):
 		return true
+	# 탑 전리품 보드는 물리 게이트 목록에 없고 입력 라우터가 이벤트를 독점한다.
+	# 그 위에 연 Angel 모달은 확인 입력을 받을 길이 없으므로 보드가 닫힐 때까지
+	# 예약을 보류한다(경로 무관 방어; 전리품 보드 획득 자체는 next_valid_intro).
+	var loot_state: Object = _get_cached_blocker_module(registry, "victory_loot_phase_state")
+	if (
+		loot_state != null
+		and loot_state.has_method("is_reward_pick_active")
+		and bool(loot_state.is_reward_pick_active())
+	):
+		return true
 	var scoreboard_state: Object = _get_cached_blocker_module(registry, "scoreboard_state")
 	if scoreboard_state != null and scoreboard_state.has_method("is_active") and bool(scoreboard_state.is_active()):
 		return true

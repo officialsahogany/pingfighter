@@ -31,6 +31,8 @@ func _run() -> void:
 
 	_verify_battle_grant_waits_for_cinematic_and_only_rolls_angel()
 	_verify_result_direct_and_choice_sources_wait_for_future_intro()
+	_verify_tower_reward_pick_sources_wait_for_next_node_intro()
+	_verify_open_reward_board_blocks_modal_open_for_any_route()
 	_verify_duplicate_failed_and_full_slot_do_not_reserve()
 	_verify_cinematic_choice_angel_modal_order()
 	_verify_queue_dedupe_and_boundary_resets()
@@ -135,6 +137,83 @@ func _verify_result_direct_and_choice_sources_wait_for_future_intro() -> void:
 	var choice_pending: Dictionary = _first_pending_roll(choice_runtime)
 	_expect(str(choice_pending.get("policy", "")) == "next_valid_intro", "result mythic choice source should share direct-grant deferral semantics")
 	_expect(int(choice_runtime.get_angel_blessing_snapshot().get("active_stage", 0)) == 0, "result mythic choice must leave the completed stage untouched")
+
+
+func _verify_tower_reward_pick_sources_wait_for_next_node_intro() -> void:
+	# 전투 노드 클리어 → 전리품 보드(승리 보상 화면)에서 천운삼괘를 첫 획득하면
+	# 완료한 스테이지에서 굴리지 않는다. 보드 위에 열린 Angel 모달은 보드가
+	# 입력을 전부 삼키므로 확인이 닿지 않는 교착이었다(실플레이 2026-09-14).
+	# 결과 화면 획득과 같은 의미: 다음 유효한 인트로에서 굴리고 연출한다.
+	for source: String in ["tower_reward_pick", "tower_reward_pick_replacement"]:
+		var fixture: Dictionary = _build_fixture(3)
+		var runtime: Object = fixture["runtime"]
+		var owner: Object = fixture["owner"]
+		var registry: Object = fixture["registry"]
+		var cinematic: Object = fixture["cinematic"]
+		var loot_state := FakeVictoryLootPhaseState.new()
+		loot_state.reward_pick_active = true
+		registry.instances["victory_loot_phase_state"] = loot_state
+		cinematic.set("active", true)
+		runtime.set("current_choice_context", {"source": source, "grant_scope": "tower_run"})
+		_expect(bool(runtime.apply_choice(_angel_choice(), owner, registry)), "%s should accept Angel" % source)
+		_expect(runtime.get_runtime_skill_level(ANGEL_PERK_ID) == 1, "%s should commit Angel ownership" % source)
+		_expect(_pending_roll_count(runtime) == 1, "%s should reserve exactly one roll" % source)
+		var pending: Dictionary = _first_pending_roll(runtime)
+		_expect(str(pending.get("policy", "")) == "next_valid_intro", "%s must reserve the next valid intro, not the completed stage" % source)
+		_expect(int(pending.get("stage", -1)) == 0, "%s reservation must not bind the completed stage" % source)
+
+		# 절세무공 획득 시네마틱이 보드 위에서 끝난다. 그 완료 에지가 보드 위에서
+		# 모달을 열면 안 된다.
+		cinematic.set("active", false)
+		runtime.on_angel_blessing_acquisition_cinematic_finished(ANGEL_PERK_ID, owner, registry)
+		_call_angel_update(runtime, 0.25, owner, registry, {}, _forced_roll_options())
+		_expect(not bool(runtime.call("is_angel_blessing_modal_active")), "%s must not open the Angel modal over the reward board" % source)
+		_expect(int(runtime.get_angel_blessing_snapshot().get("active_stage", 0)) == 0, "%s must not roll the completed stage" % source)
+		_expect(not bool(runtime.call("has_angel_blessing_modal_work")), "%s reservation must not report per-frame modal work while waiting" % source)
+
+		# 보드 종료 후 다음 노드 진입은 reset_for_continue → 스테이지 전환 경로다.
+		loot_state.reward_pick_active = false
+		_call_angel_update(runtime, 0.25, owner, registry, {}, _forced_roll_options())
+		_expect(not bool(runtime.call("is_angel_blessing_modal_active")), "%s must stay closed after the board until the next intro" % source)
+		runtime.call("on_angel_blessing_stage_transition", 4)
+		_expect(_pending_roll_count(runtime) == 1, "%s stage transition should preserve the next-intro reservation" % source)
+		owner.set("current_stage", 4)
+		runtime.on_ball_spawn_intro_finished(owner, registry, _forced_roll_options())
+		var next_snapshot: Dictionary = runtime.get_angel_blessing_snapshot()
+		_expect(int(next_snapshot.get("active_stage", 0)) == 4, "%s next node intro should roll the actual next stage" % source)
+		_expect(bool(runtime.call("is_angel_blessing_modal_active")), "%s next node intro should open the Angel modal" % source)
+		_expect(_pending_roll_count(runtime) == 0, "%s next intro should consume the reservation exactly once" % source)
+
+
+func _verify_open_reward_board_blocks_modal_open_for_any_route() -> void:
+	# 경로와 무관한 방어: 전리품 보드가 열려 있는 동안엔 준비된 현재-스테이지
+	# 예약도 모달을 열지 않는다. 보드 입력 라우터가 이벤트를 독점하므로 그 위에
+	# 열린 모달은 확인 입력을 받을 길이 없다.
+	var fixture: Dictionary = _build_fixture(3)
+	var runtime: Object = fixture["runtime"]
+	var owner: Object = fixture["owner"]
+	var registry: Object = fixture["registry"]
+	var cinematic: Object = fixture["cinematic"]
+	var loot_state := FakeVictoryLootPhaseState.new()
+	registry.instances["victory_loot_phase_state"] = loot_state
+	cinematic.set("active", true)
+	runtime.set("current_choice_context", {"source": "battle_mythic_jackpot", "grant_scope": "battle"})
+	_expect(bool(runtime.apply_choice(_angel_choice(), owner, registry)), "board-block fixture should accept Angel")
+	_expect(str(_first_pending_roll(runtime).get("policy", "")) == "current_stage", "board-block fixture should hold a current-stage reservation")
+
+	loot_state.reward_pick_active = true
+	cinematic.set("active", false)
+	runtime.on_angel_blessing_acquisition_cinematic_finished(ANGEL_PERK_ID, owner, registry)
+	_call_angel_update(runtime, 0.25, owner, registry, {}, _forced_roll_options())
+	_expect(not bool(runtime.call("is_angel_blessing_modal_active")), "open reward board must block the Angel modal even for a ready current-stage roll")
+	_expect(int(runtime.get_angel_blessing_snapshot().get("active_stage", 0)) == 0, "open reward board must defer the current-stage roll")
+	_expect(_pending_roll_count(runtime) == 1, "board-blocked reservation must stay queued")
+
+	loot_state.reward_pick_active = false
+	_call_angel_update(runtime, 0.0, owner, registry, {}, _forced_roll_options())
+	_expect(int(runtime.get_angel_blessing_snapshot().get("active_stage", 0)) == 3, "closing the reward board should release the deferred current-stage roll")
+	_expect(bool(runtime.call("is_angel_blessing_modal_active")), "closing the reward board should open the deferred Angel modal")
+	_expect(_pending_roll_count(runtime) == 0, "released reservation should drain once")
 
 
 func _verify_duplicate_failed_and_full_slot_do_not_reserve() -> void:
@@ -410,6 +489,15 @@ class FakeMythicRuntime:
 
 	func refresh_runtime_perk_scaling(_owner: Object = null, _registry: Object = null) -> void:
 		pass
+
+
+class FakeVictoryLootPhaseState:
+	extends RefCounted
+
+	var reward_pick_active := false
+
+	func is_reward_pick_active() -> bool:
+		return reward_pick_active
 
 
 class FakeCatalog:

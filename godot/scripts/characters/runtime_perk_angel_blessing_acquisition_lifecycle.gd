@@ -10,6 +10,12 @@ const RESULT_CHOICE_SOURCES := {
 	"result_box_mythic_choice": true,
 	"result_box_starpoint_choice": true,
 	"result_box_mythic_direct": true,
+	# 탑 전투 노드 클리어 전리품 보드(승리 보상 화면)는 결과 화면과 같은 의미의
+	# 획득 지점이다: 완료한 스테이지에서 굴리지 않고 다음 유효한 인트로에서
+	# 연출한다. 보드는 입력을 독점하므로 그 위에 열린 모달은 확인이 닿지 않는다.
+	"tower_reward_pick": true,
+	"tower_reward_pick_replacement": true,
+	"tower_reward_pick_upgrade": true,
 }
 
 
