@@ -13,15 +13,26 @@ extends RefCounted
 #   - paddle-position bounce angle + edge speed boost: paddle_bounce_controller.gd
 #     (hit_pos * MAX_BOUNCE_ANGLE 60), paddle_bounce_speed_multiplier_resolver.gd
 #   - rally acceleration + rally gold: rally speed-cap progression,
-#     runtime_perk_state.gd RALLY_GOLD_*
-#   - score / deuce: match_score_state.gd (WIN_GOAL 7, deuce at 6:6, goal caps at 10)
-#   - starpoint -> perk choice: runtime_perk_state.gd collect_star_points()
+#     runtime_perk_gold_awards.gd (rally speed bonus, ENRAGED_BOSS_MULTIPLIER);
+#     the tower spends gold ("금화") at the shop and the Guardian Spring
+#   - win / loss: every production battle is a Tower Ascent ember battle
+#     (match_score_state.gd configure_ember_goal via
+#     tower_ascent_flow_economy_progress.gd). Scoring puts out one boss ember,
+#     conceding puts out one run ember (tower_ascent_tuning.gd
+#     ember_range_for_node / floor_ember_amount). The classic WIN_GOAL 7 /
+#     deuce / chance-gem continue rules are legacy and never reached, so no
+#     tip describes them.
+#   - starpoint -> tower Muhon currency (runtime_perk_starpoint_collection_flow.gd
+#     _collect_tower_muhon), spent on the post-battle reward board
+#     (pick / upgrade Mugong) and at the Training Hall (physique_training_catalog.gd)
 #   - weather (advanced tier only — junior league gets no weather):
 #     stages/common/weather_event_state.gd
-#   - chance-gem continue: defeat_chance_gems_continue_screen.gd
-#   - item rules: docs/item_runtime_checklist.md (passive equip-gate; the
-#     player-facing tier name for legendary/mythic is "신화")
-#   - lingpet egg (1-3 random hatch hits: lingpet_egg_field_state.gd
+#   - items: passive / mythic item drops are off under PerkConversionFlags
+#     (enabled at boot); mythic rewards are Supreme Mugong ("절세무공",
+#     stage_clear_reward_resolver.gd + tower_ascent_chest_contract.gd). Active
+#     slots grow through bag expansion / storage training / fusion byproduct
+#     (runtime_perk_effective_stat_query_surface.gd get_active_item_slot_capacity)
+#   - lingpet egg (2-4 random hatch hits: lingpet_egg_field_state.gd
 #     HATCH_REQUIRED_HITS_POOL) / duration / guardian toggle / body-guard:
 #     the lingpet module cluster
 #
@@ -47,9 +58,9 @@ const MUGONG_MAX_LEVEL_TOKEN := "{mugong_max_level}"
 # 2026-09-14). Short loads simply show fewer tips.
 const TIP_ROTATE_SECONDS := 8.0
 
-# Difficulty tiers. The junior league ("테스트" difficulty — exhibition /
-# first-time players) shows only the must-know basics; every other league
-# (champion "실전", mythic "오버클럭") rotates the deeper-system tips.
+# Difficulty tiers. The junior league ("수련" — first-time players) shows only
+# the must-know basics; every other league (champion "격전", limit "극한",
+# mythic "초월") rotates the deeper-system tips.
 const TIER_BASIC := "basic"
 const TIER_ADVANCED := "advanced"
 
@@ -104,22 +115,22 @@ const TIPS_KO: Array[String] = [
 	"화면 왼쪽 초식 구슬은 초식마다 발동법이 다릅니다. 툴팁에서 사용법을 확인하세요.",
 	"초식을 펼치면 쿨타임이 돌아갑니다. 기력 구슬이 다 차면 다시 사용할 수 있어요.",
 	"획득한 액티브 아이템은 숫자 키를 눌러 사용합니다.",
-	"패시브 아이템은 해당 부위에 장착해야 효과가 발동합니다.",
-	"신화 아이템은 최상급 아이템으로, 대부분 강력한 고정·랜덤 옵션을 지닙니다.",
+	"수련장에서는 무혼으로 몸을 단련합니다. 무공 슬롯을 쓰지 않고 활주, 기력, 초식 쿨타임 같은 능력을 올릴 수 있어요.",
+	"절세무공은 최상급 무공입니다. 층이 높을수록, 수문장처럼 위험한 상대일수록 승리 보상으로 나올 확률이 오릅니다.",
 	"TAB 키를 누르면 내 캐릭터의 초식·무공·장착 아이템을 자세히 볼 수 있습니다.",
 	"랠리가 오래 이어질수록 공은 점점 빨라집니다. 긴 접전에서는 미리 자리를 잡으세요.",
-	"공명 알은 공을 맞혀 부화시킵니다. 알마다 필요한 타격 횟수(1~3회)가 다릅니다.",
+	"수호령 알은 공을 맞혀 부화시킵니다. 알마다 필요한 타격 횟수(2~4회)가 다릅니다.",
 	"수호령은 부화하면 자동으로 합류합니다. 소환 6초 뒤부터 Ctrl 키(패드 R3)로 수납·재소환하고, 클릭하면 반응합니다.",
-	"경기는 7점을 먼저 내면 승리합니다. 6:6이 되면 듀스가 발동해 동점마다 목표 점수가 올라가고, 최대 10점에서 멈춥니다.",
-	"스테이지의 특별한 오브젝트를 공으로 맞히면 무혼이 나타납니다. 거두면 곧바로 새 무공을 고를 수 있어요.",
+	"득점하면 보스의 불씨가 하나 꺼집니다. 보스 불씨를 모두 꺼뜨리면 승리하고, 그 수만큼 무혼을 얻습니다.",
+	"스테이지의 특별한 오브젝트를 공으로 맞히면 무혼이 나타납니다. 무혼은 보상판에서 무공을 고르거나 강화할 때 씁니다.",
 	"가끔 라운드 시작과 함께 날씨가 변합니다. 빙판에선 몸이 미끄러지고, 화염에선 공이 점점 더 빨라집니다.",
-	"랠리가 길고 공이 빠를수록 골드를 더 많이 법니다. 모은 골드는 아이템 구매와 강화에 쓰입니다.",
-	"패배해도 기회의 보석이 남아 있다면 이어서 도전할 수 있습니다. 보석은 패배할 때마다 1개씩 소모됩니다.",
+	"랠리가 길고 공이 빠를수록 금화를 더 많이 법니다. 모은 금화는 상점 구매와 수호의 샘터에 씁니다.",
+	"실점하면 내 불씨가 하나 꺼집니다. 불씨는 등반 내내 이어지고 층을 오를 때 일부 충전되지만, 모두 꺼지면 등정이 끝납니다.",
 	"손이 닿지 않는 공은 수호령이 몸으로 대신 받아 주기도 합니다. 수호령 스킬은 준비되면 자동으로 발동돼요.",
 	"액티브 아이템은 전투 중 필드에 주기적으로 떨어집니다. 여유가 될 때 주워 두세요.",
-	"액티브 아이템 슬롯은 기본 3칸입니다. 일부 장착 아이템은 슬롯을 늘려 줍니다.",
-	"같은 무공을 다시 고르면 기본 경지가 오릅니다. 직접 수련은 보통 {mugong_max_level}성까지이며, 장비와 버프로 유효 경지가 더 오를 수 있습니다.",
-	"격노 상태의 보스와 랠리하면 골드가 1.5배로 들어옵니다.",
+	"액티브 아이템 슬롯은 기본 3칸입니다. 보상판의 가방확장이나 수련장의 수납술 수련으로 칸을 늘릴 수 있어요.",
+	"보유 무공은 보상판에서 무혼으로 강화합니다. 직접 강화는 {mugong_max_level}성까지, 현문차력 같은 무공과 버프로 유효 경지가 더 오릅니다.",
+	"격노 상태의 보스와 랠리하면 금화가 1.5배로 들어옵니다.",
 	"공이 빠를수록 보스가 받아칠 때 옆으로 크게 밀려납니다. 빠른 랠리로 보스 자리를 흔들 수 있어요.",
 	"수호령 생명력은 소환 중 줄고 수납 중 천천히 회복하며, 남은 생명력은 스테이지가 바뀌어도 그대로 이월됩니다.",
 	"생명력이 0이면 수호령이 자동 수납됩니다. 생명력 게이지가 30% 이상 회복되면 Ctrl 키(패드 R3)로 다시 소환할 수 있습니다.",
@@ -133,21 +144,21 @@ const TIPS_EN: Array[String] = [
 	"Each skill orb on the left activates differently. Open its tooltip to see how it works.",
 	"Skills go on cooldown after use. When the orb's gauge fills up, it's ready again.",
 	"Use active items you've picked up by pressing the number keys.",
-	"Passive items only take effect once equipped in their body slot.",
-	"Mythic items are top-tier, and most carry powerful fixed and random options.",
+	"At the Training Hall, spend Martial Souls to train your body. It raises stats such as glide, vigor, and skill cooldowns without using a Mugong slot.",
+	"Supreme Mugong are the top-tier martial arts. Higher floors and riskier foes, such as gatekeepers, raise the odds of one appearing as a victory reward.",
 	"Press TAB to view your character's skills, perks, and equipped items in detail.",
 	"The longer a rally lasts, the faster the ball gets. Position yourself early in long exchanges.",
-	"Hit a resonance egg with the ball to hatch it. Each egg needs a different number of hits (1-3).",
+	"Hit a guardian spirit egg with the ball to hatch it. Each egg needs a different number of hits (2-4).",
 	"Guardian spirits join automatically when hatched. After 6 seconds, use Ctrl (R3 on gamepad) to stow or resummon one; click it for a reaction.",
-	"First to 7 points wins the match. At 6:6 it's deuce: every tie raises the goal score, up to a cap of 10.",
-	"Hitting special stage objects with the ball reveals Martial Souls. Gather one to instantly choose a new martial art.",
+	"Each point you score puts out one of the boss's embers. Extinguish them all to win, and you earn that many Martial Souls.",
+	"Hitting special stage objects with the ball reveals Martial Souls. Spend them on the reward board after battle to pick or upgrade Mugong.",
 	"Weather sometimes changes as a round starts. Ice makes your body slide; fire makes the ball keep accelerating.",
-	"Longer, faster rallies earn more gold. Spend it on buying and enhancing items.",
-	"If you still have Chance Gems, you can continue after a defeat. One gem is spent per loss.",
+	"Longer, faster rallies earn more gold. Spend it at the shop and the Guardian Spring.",
+	"Each point you concede puts out one of your embers. They carry through the ascent and partly recharge per floor, but the ascent ends once all go out.",
 	"Your guardian spirit may body-block balls you can't reach. Guardian spirit skills fire automatically when ready.",
 	"Active items drop onto the field regularly during battle. Grab them when it's safe.",
-	"You have 3 active item slots by default. Some equippable items add more.",
-	"Picking a Mugong you already own raises its base level. Direct investment usually stops at Lv.{mugong_max_level}, but equipment and buffs can raise its effective level further.",
+	"You have 3 active item slots by default. Bag Expansion on the reward board or storage training at the Training Hall adds more.",
+	"Upgrade owned Mugong with Martial Souls on the reward board. Direct upgrades stop at Lv.{mugong_max_level}; Borrowed Sage Power and other buffs raise the effective level.",
 	"Rallying against an enraged boss earns 1.5x gold.",
 	"The faster the ball, the further the boss recoils when returning it. Keep rallies fast to shake the boss out of position.",
 	"Guardian spirit vitality drains while summoned, recovers while stowed, and its remaining vitality carries over between stages.",
@@ -162,21 +173,21 @@ const TIPS_ZH: Array[String] = [
 	"左侧的技能珠各有不同的发动方式，打开提示框即可查看用法。",
 	"使用技能后会进入冷却，技能珠的能量条充满后即可再次使用。",
 	"按数字键即可使用已获得的主动道具。",
-	"被动道具需要装备到对应部位才会生效。",
-	"神话道具是最高级道具，大多带有强力的固定与随机属性。",
+	"在修炼场可以用武魂锤炼体魄。不占用武功栏位，就能提升冲刺、能量、技能冷却等能力。",
+	"绝世武功是最高级的武功。楼层越高、对手越危险（例如守门人），作为胜利奖励出现的概率就越高。",
 	"按 TAB 键可详细查看角色的技能、天赋与已装备道具。",
 	"对拉越久，球速越快。长时间的对攻中要提前占好位置。",
-	"用球击打共鸣蛋即可孵化。每颗蛋所需的击打次数不同（1~3次）。",
+	"用球击打守护灵蛋即可孵化。每颗蛋所需的击打次数不同（2~4次）。",
 	"守护灵孵化后会自动加入。召唤满 6 秒后，按 Ctrl（手柄 R3）可收纳或重新召唤，点击它还能触发反应。",
-	"先得 7 分者获胜。打成 6:6 时进入平分，每次战平目标分数都会提高，最高到 10 分。",
-	"用球击中关卡中的特殊物件会出现武魂。收取后可立即挑选新武功。",
+	"每得一分，首领的余烬就熄灭一枚。全部熄灭即获胜，并按余烬数量获得武魂。",
+	"用球击中关卡中的特殊物件会出现武魂。武魂用于战斗后在奖励板上挑选或强化武功。",
 	"回合开始时天气偶尔会变化。冰面会让身体打滑，火焰会让球不断加速。",
-	"对拉越久、球速越快，赚的金币越多。金币可用于购买和强化道具。",
-	"只要还有机会宝石，落败后就能继续挑战。每次失败消耗 1 颗宝石。",
+	"对拉越久、球速越快，赚的金币越多。金币可用于商店购买和守护之泉。",
+	"每失一分，你的余烬就熄灭一枚。余烬在整个攀登中保留，登上新楼层时会部分充能，但全部熄灭后攀登就会结束。",
 	"你接不到的球，守护灵有时会用身体替你挡下。守护灵技能就绪后会自动施放。",
 	"战斗中主动道具会定期掉落在场上。有空时记得捡起来。",
-	"主动道具栏默认有 3 格。部分装备道具可以增加格数。",
-	"再次选择已拥有的武功会提升基础等级。直接投入通常到 Lv.{mugong_max_level}，但装备和增益可继续提高有效等级。",
+	"主动道具栏默认有 3 格。可通过奖励板的背包扩展或修炼场的收纳术修炼增加格数。",
+	"已拥有的武功可在奖励板上消耗武魂强化。直接强化通常到 Lv.{mugong_max_level}，但玄门借力等武功和增益可继续提高有效等级。",
 	"与狂暴状态的首领对拉，金币收益为 1.5 倍。",
 	"球越快，首领接球时被推得越远。保持高速对拉可以扰乱首领站位。",
 	"守护灵的生命力在召唤时减少、收纳时缓慢恢复，切换关卡时会保留剩余生命力。",
@@ -191,22 +202,22 @@ const TIPS_JA: Array[String] = [
 	"画面左のスキル珠は発動方法がそれぞれ違う。ツールチップで使い方を確認しよう。",
 	"スキルは使うとクールタイムに入る。珠のゲージが満タンになれば再び使える。",
 	"手に入れたアクティブアイテムは数字キーで使用する。",
-	"パッシブアイテムは対応する部位に装備して初めて効果が発動する。",
-	"神話アイテムは最上級のアイテムで、多くは強力な固定・ランダムオプションを持つ。",
+	"修練場では武魂で体を鍛えられる。武功スロットを使わずに、ダッシュ、気力、スキルのクールタイムなどの能力を上げられる。",
+	"絶世武功は最上級の武功。階層が高いほど、門番のような危険な相手ほど、勝利報酬として出る確率が上がる。",
 	"TAB キーで自キャラのスキル・パーク・装備アイテムを詳しく確認できる。",
 	"ラリーが長引くほどボールは速くなる。長い攻防では早めに位置取りしよう。",
-	"共鳴の卵はボールを当てて孵化させる。卵ごとに必要なヒット数（1～3回）が違う。",
+	"守護霊の卵はボールを当てて孵化させる。卵ごとに必要なヒット数（2～4回）が違う。",
 	"守護霊は孵化すると自動で合流する。召喚から 6 秒後、Ctrl（パッドは R3）で収納・再召喚でき、クリックすると反応する。",
-	"先に7点取った方が勝ち。6対6になるとデュースが発動し、同点になるたび目標点が上がって最大10点で止まる。",
-	"ステージの特別なオブジェクトにボールを当てると武魂が現れる。集めるとすぐ新しい武功を選べる。",
+	"得点するとボスの燠火が1つ消える。すべて消せば勝利し、その数だけ武魂を得られる。",
+	"ステージの特別なオブジェクトにボールを当てると武魂が現れる。武魂は報酬盤で武功の選択や強化に使う。",
 	"ラウンド開始時にたまに天候が変わる。氷では体が滑り、炎ではボールが加速し続ける。",
-	"ラリーが長く速いほどゴールドを多く稼げる。集めたゴールドはアイテム購入と強化に使える。",
-	"チャンスの宝石が残っていれば敗北しても再挑戦できる。宝石は敗北ごとに1個消費される。",
+	"ラリーが長く速いほど金貨を多く稼げる。集めた金貨は店での購入と守護の泉に使う。",
+	"失点すると自分の燠火が1つ消える。燠火は登頂中引き継がれ、階を上がると一部回復するが、すべて消えると登頂は終わる。",
 	"届かないボールは守護霊が体で受け止めてくれることも。守護霊のスキルは準備が整うと自動で発動する。",
 	"アクティブアイテムは戦闘中、定期的にフィールドへ落ちてくる。余裕のあるときに拾っておこう。",
-	"アクティブアイテムのスロットは基本3枠。一部の装備アイテムで枠を増やせる。",
-	"すでに持つ武功をもう一度選ぶと基本レベルが上がる。直接投資は通常 Lv.{mugong_max_level} までだが、装備やバフで有効レベルはさらに上がる。",
-	"激怒状態のボスとのラリーはゴールドが1.5倍になる。",
+	"アクティブアイテムのスロットは基本3枠。報酬盤のバッグ拡張や修練場の収納術修練で枠を増やせる。",
+	"所持武功は報酬盤で武魂で強化する。直接強化は通常 Lv.{mugong_max_level} までだが、玄門借力などの武功やバフで有効レベルは上がる。",
+	"激怒状態のボスとのラリーは金貨が1.5倍になる。",
 	"ボールが速いほど、ボスは打ち返す際に大きくのけぞる。速いラリーでボスの位置を揺さぶろう。",
 	"守護霊の生命力は召喚中に減り、収納中に徐々に回復し、ステージが変わっても残りの生命力を引き継ぐ。",
 	"生命力が 0 になると守護霊は自動収納される。生命力ゲージが 30% 以上まで回復したら Ctrl（パッドは R3）で再召喚できる。",
@@ -220,21 +231,21 @@ const TIPS_ES: Array[String] = [
 	"Cada orbe de habilidad de la izquierda se activa de forma distinta. Abre su descripción para ver cómo funciona.",
 	"Las habilidades entran en enfriamiento tras usarse. Cuando el medidor del orbe se llena, vuelve a estar lista.",
 	"Usa los objetos activos que recojas pulsando las teclas numéricas.",
-	"Los objetos pasivos solo surten efecto al equiparlos en su ranura.",
-	"Los objetos míticos son del máximo nivel y la mayoría trae potentes opciones fijas y aleatorias.",
+	"En la sala de entrenamiento gastas Almas Marciales para entrenar el cuerpo. Sube el dash, el vigor o el enfriamiento de habilidades sin ocupar una ranura de arte marcial.",
+	"Las artes marciales supremas son las de máximo nivel. Plantas más altas y rivales más peligrosos, como los guardianes, elevan la probabilidad de recibir una.",
 	"Pulsa TAB para ver en detalle las habilidades, mejoras y objetos equipados de tu personaje.",
 	"Cuanto más dura un peloteo, más rápida se vuelve la pelota. Colócate con antelación en los intercambios largos.",
-	"Golpea el huevo de resonancia con la pelota para incubarlo. Cada huevo necesita un número distinto de golpes (1-3).",
+	"Golpea el huevo de espíritu guardián con la pelota para incubarlo. Cada huevo necesita un número distinto de golpes (2-4).",
 	"Los espíritus guardianes se unen automáticamente al incubarse. Tras 6 segundos, usa Ctrl (R3 en mando) para guardarlos o volver a invocarlos; haz clic para ver su reacción.",
-	"Gana quien llegue primero a 7 puntos. Con 6:6 se activa el deuce: cada empate sube la puntuación objetivo hasta un máximo de 10.",
-	"Golpear objetos especiales del escenario con la pelota revela Almas Marciales. Recoge una para elegir al instante un nuevo arte marcial.",
+	"Cada punto que anotas apaga una brasa del jefe. Apágalas todas para ganar y recibirás tantas Almas Marciales como brasas tenía.",
+	"Golpear objetos especiales del escenario con la pelota revela Almas Marciales. Gástalas en el tablero de recompensas para elegir o mejorar artes marciales.",
 	"A veces el clima cambia al empezar la ronda. El hielo hace resbalar tu cuerpo; el fuego acelera la pelota sin parar.",
-	"Los peloteos largos y rápidos dan más oro. Gástalo en comprar y mejorar objetos.",
-	"Si aún te quedan Gemas de Oportunidad, puedes continuar tras una derrota. Se gasta una gema por derrota.",
+	"Los peloteos largos y rápidos dan más oro. Gástalo en la tienda y en el Manantial guardián.",
+	"Cada punto que pierdes apaga una de tus brasas. Se conservan durante el ascenso y se recargan en parte al subir de planta, pero si se apagan todas, el ascenso termina.",
 	"Tu espíritu guardián puede bloquear con su cuerpo las pelotas que no alcanzas. Sus habilidades se activan solas al estar listas.",
 	"Los objetos activos caen al campo con regularidad durante la batalla. Recógelos cuando sea seguro.",
-	"Tienes 3 ranuras de objetos activos por defecto. Algunos objetos equipables añaden más.",
-	"Elegir de nuevo un arte marcial que ya tienes sube su nivel base. La inversión directa suele llegar a Lv.{mugong_max_level}, pero el equipo y los efectos pueden elevar más el nivel efectivo.",
+	"Tienes 3 ranuras de objetos activos por defecto. La Expansión de bolsa del tablero de recompensas o el entrenamiento de almacenaje añaden más.",
+	"Mejora tus artes con Almas Marciales en el tablero de recompensas. La mejora directa llega a Lv.{mugong_max_level}; Poder Prestado del Sabio y otros efectos suben el nivel efectivo.",
 	"Pelotear contra un jefe enfurecido otorga 1,5 veces más oro.",
 	"Cuanto más rápida la pelota, más retrocede el jefe al devolverla. Mantén el peloteo veloz para descolocarlo.",
 	"La vitalidad del espíritu guardián baja mientras está invocado, se recupera guardado y la vitalidad restante se conserva al cambiar de fase.",
@@ -249,21 +260,21 @@ const TIPS_PT_BR: Array[String] = [
 	"Cada orbe de habilidade à esquerda ativa de um jeito. Abra a dica para ver como funciona.",
 	"As habilidades entram em recarga após o uso. Quando o medidor do orbe enche, ela fica pronta de novo.",
 	"Use os itens ativos que você pegou pressionando as teclas numéricas.",
-	"Itens passivos só fazem efeito quando equipados no espaço correspondente.",
-	"Itens míticos são do nível mais alto e a maioria traz opções fixas e aleatórias poderosas.",
+	"Na sala de treinamento, gaste Almas Marciais para treinar o corpo. Aumenta dash, vigor ou recarga de habilidades sem ocupar um espaço de arte marcial.",
+	"As artes marciais supremas são as de nível mais alto. Andares mais altos e rivais mais perigosos, como os guardiões, aumentam a chance de uma aparecer como recompensa.",
 	"Pressione TAB para ver em detalhes as habilidades, perks e itens equipados do seu personagem.",
 	"Quanto mais longo o rali, mais rápida a bola fica. Posicione-se cedo nas trocas longas.",
-	"Acerte o ovo de ressonância com a bola para chocá-lo. Cada ovo precisa de um número diferente de acertos (1-3).",
+	"Acerte o ovo de espírito guardião com a bola para chocá-lo. Cada ovo precisa de um número diferente de acertos (2-4).",
 	"Espíritos guardiões entram automaticamente ao chocar. Após 6 segundos, use Ctrl (R3 no controle) para guardar ou invocar de novo; clique para ver a reação.",
-	"Vence quem fizer 7 pontos primeiro. Em 6:6 rola o deuce: cada empate sobe a pontuação-alvo, até o limite de 10.",
-	"Acertar objetos especiais da fase com a bola revela Almas Marciais. Recolha uma para escolher na hora uma nova arte marcial.",
+	"Cada ponto que você marca apaga uma brasa do chefe. Apague todas para vencer e receba tantas Almas Marciais quanto eram as brasas.",
+	"Acertar objetos especiais da fase com a bola revela Almas Marciais. Gaste-as no painel de recompensas após a batalha para escolher ou aprimorar artes marciais.",
 	"Às vezes o clima muda no início da rodada. No gelo o corpo desliza; no fogo a bola acelera sem parar.",
-	"Ralis longos e rápidos rendem mais ouro. Gaste-o comprando e aprimorando itens.",
-	"Se ainda tiver Gemas da Chance, dá para continuar após a derrota. Uma gema é gasta por derrota.",
+	"Ralis longos e rápidos rendem mais ouro. Gaste-o na loja e na Fonte guardiã.",
+	"Cada ponto que você perde apaga uma de suas brasas. As brasas continuam durante a subida e recarregam em parte ao subir de andar, mas se todas se apagarem, a subida termina.",
 	"Seu espírito guardião pode bloquear com o corpo bolas que você não alcança. As habilidades dele disparam sozinhas quando prontas.",
 	"Itens ativos caem no campo regularmente durante a batalha. Pegue-os quando der.",
-	"Você tem 3 espaços de itens ativos por padrão. Alguns itens equipáveis adicionam mais.",
-	"Escolher de novo uma arte marcial que você já tem aumenta o nível base. O investimento direto costuma ir até o Lv.{mugong_max_level}, mas equipamentos e efeitos podem elevar mais o nível efetivo.",
+	"Você tem 3 espaços de itens ativos por padrão. A Expansão da bolsa no painel de recompensas ou o treino de armazenamento na sala de treinamento adicionam mais.",
+	"Aprimore suas artes marciais com Almas Marciais no painel de recompensas. A melhoria direta vai até o Lv.{mugong_max_level}; Poder Emprestado do Sábio e outros efeitos elevam o nível efetivo.",
 	"Trocar bolas com um chefe enfurecido rende 1,5x de ouro.",
 	"Quanto mais rápida a bola, mais o chefe recua ao devolvê-la. Mantenha o rali veloz para tirá-lo da posição.",
 	"A vitalidade do espírito guardião cai quando invocado, recupera enquanto guardado e a vitalidade restante é mantida ao mudar de fase.",
@@ -278,21 +289,21 @@ const TIPS_RU: Array[String] = [
 	"Каждая сфера навыка слева активируется по-своему. Откройте подсказку, чтобы узнать как.",
 	"После использования навык уходит на перезарядку. Когда шкала сферы заполнится, он снова готов.",
 	"Активные предметы, которые вы подобрали, используются цифровыми клавишами.",
-	"Пассивные предметы действуют только после экипировки в свой слот.",
-	"Мифические предметы — высший уровень; большинство несёт мощные фиксированные и случайные свойства.",
+	"В тренировочном зале боевые души тратятся на закалку тела. Рывок, энергия или перезарядка навыков растут, не занимая ячейку боевого искусства.",
+	"Высшие боевые искусства — самые сильные. Чем выше этаж и опаснее противник, например страж этажа, тем выше шанс получить одно из них в награду за победу.",
 	"Нажмите TAB, чтобы подробно просмотреть навыки, перки и экипировку вашего персонажа.",
 	"Чем дольше длится розыгрыш, тем быстрее мяч. В долгих обменах занимайте позицию заранее.",
-	"Попадите мячом по резонансному яйцу, чтобы оно вылупилось. Каждому яйцу нужно своё число попаданий (1–3).",
+	"Попадите мячом по яйцу духа-хранителя, чтобы оно вылупилось. Каждому яйцу нужно своё число попаданий (2–4).",
 	"Дух-хранитель автоматически присоединяется после вылупления. Через 6 секунд Ctrl (R3 на геймпаде) убирает или повторно призывает его, а щелчок вызывает реакцию.",
-	"Побеждает тот, кто первым наберёт 7 очков. При счёте 6:6 наступает деюс: каждая ничья поднимает целевой счёт, максимум до 10.",
-	"Попадая мячом по особым объектам сцены, вы пробуждаете боевые души. Соберите одну — и сразу выберете новое боевое искусство.",
+	"Каждое ваше очко гасит один огонёк босса. Погасите все — и победа ваша, а боевых душ вы получите столько же, сколько было огоньков.",
+	"Попадая мячом по особым объектам сцены, вы пробуждаете боевые души. Тратьте их на доске наград после боя, чтобы выбрать или усилить боевое искусство.",
 	"Иногда с началом раунда меняется погода. На льду тело скользит, а в огне мяч всё ускоряется.",
-	"Чем длиннее и быстрее розыгрыш, тем больше золота. Тратьте его на покупку и усиление предметов.",
-	"Если остались камни шанса, после поражения можно продолжить. За каждое поражение тратится один камень.",
+	"Чем длиннее и быстрее розыгрыш, тем больше золота. Тратьте его в лавке и у Источника хранителей.",
+	"Каждое потерянное очко гасит один ваш огонёк. Огоньки сохраняются на всём подъёме и частично восстанавливаются на новом этаже, но если погаснут все, подъём окончен.",
 	"Дух-хранитель может телом отбить мяч, до которого вы не дотянулись. Его навыки срабатывают автоматически, когда готовы.",
 	"Активные предметы регулярно падают на поле во время боя. Подбирайте их, когда безопасно.",
-	"По умолчанию у вас 3 ячейки активных предметов. Некоторые надеваемые предметы добавляют ещё.",
-	"Повторный выбор уже изученного боевого искусства повышает базовый уровень. Обычные вложения ограничены Lv.{mugong_max_level}, но снаряжение и эффекты могут поднять эффективный уровень выше.",
+	"По умолчанию у вас 3 ячейки активных предметов. Расширение сумки на доске наград или тренировка хранения в тренировочном зале добавляют ещё.",
+	"Изученные искусства усиливаются боевыми душами на доске наград. Прямое усиление ограничено Lv.{mugong_max_level}; Заимствованная Сила Мудреца и эффекты поднимают уровень выше.",
 	"Розыгрыши против разъярённого босса приносят в 1,5 раза больше золота.",
 	"Чем быстрее мяч, тем сильнее босса отбрасывает при отбивании. Держите высокий темп, чтобы сбивать его позицию.",
 	"Живучесть духа-хранителя убывает при призыве, восстанавливается в запасе, а оставшийся запас переносится между этапами.",
@@ -470,14 +481,16 @@ static func tip_text_for_language(
 	language: String,
 	catalog_data_override: Dictionary = {},
 	grip_style: String = "",
-	tip_options: Dictionary = {}
+	_tip_options: Dictionary = {}
 ) -> String:
+	# tip_options is kept for caller compatibility only. Tips 13 / 17 now carry
+	# the ember rule copy themselves, so no runtime flag rewrites them; the
+	# loading owner (loading_cameo_catalog.gd) still uses the ember_intro
+	# option for the static first-battle line.
 	var count := TIPS_KO.size()
 	if count <= 0:
 		return ""
 	var wrapped := ((index % count) + count) % count
-	if bool(tip_options.get("ember_mode", false)) and wrapped in [13, 17]:
-		return preload("res://scripts/tower_ascent/ember_localization.gd").text(4, language)
 	var control_override := _control_tip_text_for_language(wrapped, language, grip_style)
 	if control_override != "":
 		return control_override
@@ -583,7 +596,7 @@ static func get_rotation_tip_count(tier: String, character_type: String = "") ->
 	return get_tier_tip_count(tier) + (1 if has_character_tip(character_type) else 0)
 
 
-static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "", tip_options: Dictionary = {}) -> String:
+static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "", _tip_options: Dictionary = {}) -> String:
 	var tier_count := get_tier_tip_count(tier)
 	var total := get_rotation_tip_count(tier, character_type)
 	if total <= 0:
@@ -592,11 +605,6 @@ static func format_rotation_tip(tier: String, character_type: String, slot: int,
 	if wrapped >= tier_count:
 		var language := LanguageSettings.get_language()
 		return "%s: %s" % [label_for_language(language), character_tip_text_for_language(character_type, language)]
-	if bool(tip_options.get("ember_mode", false)):
-		var language := LanguageSettings.get_language()
-		return "%s: %s" % [label_for_language(language), tip_text_for_language(
-			int(indices_for_tier(tier)[wrapped]), language, {}, grip_style, tip_options
-		)]
 	return format_tier_tip(tier, wrapped, grip_style)
 
 

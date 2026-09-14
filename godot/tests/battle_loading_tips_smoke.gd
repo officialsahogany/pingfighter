@@ -13,6 +13,7 @@ extends SceneTree
 #   - slot_for_elapsed rotates and wraps correctly (incl. negative-safe)
 
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const EmberLocalization := preload("res://scripts/tower_ascent/ember_localization.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
@@ -30,6 +31,7 @@ func _init() -> void:
 	_verify_tier_partition()
 	_verify_tier_league_mapping()
 	_verify_guardian_tip_semantics()
+	_verify_current_rule_copy()
 	_verify_grip_specific_controls()
 	_verify_character_tips()
 	_verify_character_rotation()
@@ -129,15 +131,19 @@ func _verify_tier_partition() -> void:
 func _verify_tier_league_mapping() -> void:
 	_expect(
 		BattleLoadingTips.tier_for_league("junior") == BattleLoadingTips.TIER_BASIC,
-		"테스트(junior) league should show the basic tip tier"
+		"수련(junior) league should show the basic tip tier"
 	)
 	_expect(
 		BattleLoadingTips.tier_for_league("champion") == BattleLoadingTips.TIER_ADVANCED,
-		"실전(champion) league should show the advanced tip tier"
+		"격전(champion) league should show the advanced tip tier"
+	)
+	_expect(
+		BattleLoadingTips.tier_for_league("limit") == BattleLoadingTips.TIER_ADVANCED,
+		"극한(limit) league should show the advanced tip tier"
 	)
 	_expect(
 		BattleLoadingTips.tier_for_league("mythic") == BattleLoadingTips.TIER_ADVANCED,
-		"오버클럭(mythic) league should show the advanced tip tier"
+		"초월(mythic) league should show the advanced tip tier"
 	)
 	# Tier tips must resolve to actual formatted text for both tiers.
 	_expect(
@@ -192,6 +198,57 @@ func _verify_guardian_tip_semantics() -> void:
 	_expect(ko_duration.contains("소환 중") and ko_duration.contains("수납 중"), "Korean guardian duration tip should explain drain and recovery states")
 	_expect(ko_duration.contains("스테이지") and ko_duration.contains("이월"), "Korean guardian duration tip should explain stage carryover")
 	_expect(BattleLoadingTips.tip_text_for_language(21, "ko").contains("유효 경지"), "Korean Mugong tip should explain effective levels above the direct catalog cap")
+
+
+# 2026-09-14 copy audit: every production battle is a Tower Ascent ember
+# battle and passive/mythic items are converted to Mugong, so the tips must
+# describe the ember win/loss rule, tower Muhon / 금화 sinks, Supreme Mugong,
+# the 2-4 hatch-hit egg, and the current active-slot growth sources. The
+# ember rule copy lives in the tips themselves; no runtime flag rewrites it.
+func _verify_current_rule_copy() -> void:
+	var legacy_score_markers := {
+		LanguageSettings.LANGUAGE_KOREAN: ["7점", "기회의 보석"],
+		LanguageSettings.LANGUAGE_ENGLISH: ["7 points", "Chance Gems"],
+		LanguageSettings.LANGUAGE_CHINESE: ["7 分", "机会宝石"],
+		LanguageSettings.LANGUAGE_JAPANESE: ["7点", "チャンスの宝石"],
+		LanguageSettings.LANGUAGE_SPANISH: ["7 puntos", "Gemas de Oportunidad"],
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: ["7 pontos", "Gemas da Chance"],
+		LanguageSettings.LANGUAGE_RUSSIAN: ["7 очков", "камни шанса"],
+	}
+	for language in LanguageSettings.SUPPORTED_LANGUAGES:
+		var locale := str(language)
+		var ember_word: String = EmberLocalization.text(0, locale).to_lower()
+		_expect(ember_word != "", "language '%s' should have an ember term" % locale)
+		for index_value in [13, 17]:
+			var index := int(index_value)
+			var plain := BattleLoadingTips.tip_text_for_language(index, locale)
+			var flagged := BattleLoadingTips.tip_text_for_language(index, locale, {}, "", {"ember_mode": true})
+			_expect(plain.to_lower().contains(ember_word), "language '%s' tip #%d should describe the ember rule" % [locale, index])
+			_expect(plain == flagged, "language '%s' tip #%d must not depend on the ember_mode flag" % [locale, index])
+		var hatch := BattleLoadingTips.tip_text_for_language(11, locale)
+		_expect(hatch.contains("2") and hatch.contains("4"), "language '%s' egg tip should name the 2-4 hatch-hit range" % locale)
+		_expect(
+			not hatch.contains("1~3") and not hatch.contains("1-3") and not hatch.contains("1–3") and not hatch.contains("1～3"),
+			"language '%s' egg tip must not keep the old 1-3 hatch-hit range" % locale
+		)
+		var markers: Array = legacy_score_markers.get(language, []) as Array
+		for index in range(BattleLoadingTips.get_tip_count()):
+			var text := BattleLoadingTips.tip_text_for_language(index, locale)
+			for marker in markers:
+				_expect(not text.contains(str(marker)), "language '%s' tip #%d must not describe the legacy '%s' rule" % [locale, index, marker])
+	var ko := {}
+	for index_value in [7, 8, 11, 13, 14, 16, 17, 20, 21]:
+		var index := int(index_value)
+		ko[index] = BattleLoadingTips.tip_text_for_language(index, "ko")
+	_expect(str(ko[7]).contains("수련장") and str(ko[7]).contains("무혼") and not str(ko[7]).contains("패시브 아이템"), "Korean tip #7 should describe Training Hall Muhon training, not passive items")
+	_expect(str(ko[8]).contains("절세무공") and not str(ko[8]).contains("신화 아이템"), "Korean tip #8 should describe Supreme Mugong, not mythic items")
+	_expect(str(ko[11]).contains("수호령 알") and str(ko[11]).contains("2~4회"), "Korean egg tip should use the HUD egg name and the 2~4 hit range")
+	_expect(str(ko[13]).contains("득점") and str(ko[13]).contains("승리") and str(ko[13]).contains("무혼"), "Korean tip #13 should explain scoring, the ember win condition, and the Muhon payout")
+	_expect(str(ko[14]).contains("보상판") and not str(ko[14]).contains("곧바로"), "Korean tip #14 should route Muhon to the reward board, not an instant pick")
+	_expect(str(ko[16]).contains("금화") and str(ko[16]).contains("상점") and str(ko[16]).contains("샘터") and not str(ko[16]).contains("골드"), "Korean tip #16 should use 금화 and the tower gold sinks")
+	_expect(str(ko[17]).contains("실점") and str(ko[17]).contains("등정"), "Korean tip #17 should explain conceding and the run-ending ember rule")
+	_expect(str(ko[20]).contains("3칸") and str(ko[20]).contains("가방확장") and not str(ko[20]).contains("장착 아이템"), "Korean tip #20 should name the current slot growth sources")
+	_expect(str(ko[21]).contains("보상판") and str(ko[21]).contains("무혼") and not str(ko[21]).contains("다시 고르면"), "Korean tip #21 should describe reward-board upgrades, not re-picking")
 
 
 func _verify_grip_specific_controls() -> void:

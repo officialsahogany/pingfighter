@@ -197,9 +197,17 @@ func _test_offer_exposure() -> void:
 			_failures.append("ember offer duplicate")
 		exposed += count
 	_check(exposed >= 210 and exposed <= 290, "j final card exposure=%d/1000" % exposed)
+	# 2026-09-14: the loading tips 13 / 17 carry the ember win/loss copy
+	# themselves (battle_loading_tips.gd); the ember_mode flag no longer swaps
+	# in the generic Copy.text(4) line, so the same text must come back with or
+	# without the flag and must name the ember term of that locale.
 	for locale in Copy.COPY:
-		_check(Tips.tip_text_for_language(13, locale, {}, "", {"ember_mode": true}) == Copy.text(4, locale)
-			and Tips.tip_text_for_language(17, locale, {}, "", {"ember_mode": true}) == Copy.text(4, locale), "ember tips " + locale)
+		var ember_word: String = Copy.text(0, locale).to_lower()
+		var win_tip: String = Tips.tip_text_for_language(13, locale)
+		var loss_tip: String = Tips.tip_text_for_language(17, locale)
+		_check(win_tip == Tips.tip_text_for_language(13, locale, {}, "", {"ember_mode": true})
+			and loss_tip == Tips.tip_text_for_language(17, locale, {}, "", {"ember_mode": true})
+			and win_tip.to_lower().contains(ember_word) and loss_tip.to_lower().contains(ember_word), "ember tips " + locale)
 	# GRT-053 개정(2026-09-13): 비종료 득점 반올림·6 캡·보스 마지막 불씨 = 6. 옛 임계 3/4/6 은
 	# 모든 보스 불씨에서 승리 전 발동 기회가 있고(표 값 그대로), 7 은 종료 득점 전용이다.
 	var phase_score := Score.new()
