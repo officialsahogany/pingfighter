@@ -120,6 +120,9 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--cloud-rev4" in OS.get_cmdline_user_args():
+		await call("_run_cloud_rev4")
+		return
 	if "--nimbus-seal" in OS.get_cmdline_user_args():
 		await _run_seal()
 		return

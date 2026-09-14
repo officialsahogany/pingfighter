@@ -1,0 +1,44 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\mt_d_8b29f013_20260910\godot
+Smoke count: 1
+Per-test timeout: 90s
+
+==> res://tests/smasher_cloud_promotion_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_id
+le_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_le
+ft_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_ri
+ght_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_at
+tack_left_v3_4x4_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_at
+tack_right_v4_4x4_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+ERROR: measured horizontal inset: res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:46)
+
+FAILED: res://tests/smasher_cloud_promotion_smoke.gd
+  res://tests/smasher_cloud_promotion_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/smasher_cloud_promotion_smoke.gd: res://tests/smasher_cloud_promotion_smoke.gd failed with exit code 1

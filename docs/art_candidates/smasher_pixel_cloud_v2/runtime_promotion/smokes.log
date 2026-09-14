@@ -1,0 +1,271 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\mt_d_8b29f013_20260910\godot
+Smoke count: 6
+Per-test timeout: 90s
+
+==> res://tests/smasher_cloud_promotion_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+smasher_cloud_promotion_smoke: ok sheets=5 frames=56 alpha_insets=measured prewarm=file_exists nearest=true
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_id
+le_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_le
+ft_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_ri
+ght_v2_4x2_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_at
+tack_left_v3_4x4_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/smasher/hanmiryang_pixel_at
+tack_right_v4_4x4_160.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+   at: load_from_file (core/io/image.cpp:2766)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/smasher_cloud_promotion_smoke.gd:23)
+
+==> res://tests/smasher_pixel_motion_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+smasher_pixel_motion_smoke: ok
+
+==> res://tests/smasher_pixel_attack_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+smasher_pixel_attack_smoke: ok
+
+==> res://tests/smasher_nimbus_ride_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+NR-01 GREEN phase=1 gauge=499.333333
+NR-01 GREEN launch_48_frames gauge=468.000000 y=540.000000
+NR-01 GREEN 300ms phase=0 gauge=500.0
+NR-02 GREEN claimed phase=0 gauge=500.0
+NR-02 GREEN void_armable=true gauge=500.0
+NR-02 GREEN void_contact_claim=true down=1 action=1 gauge=500.0
+NR-03 GREEN initial=79.0 phase=0 gauge=79.0
+NR-03 GREEN initial=80.0 phase=1 gauge=79.3333333333333
+NR-04 GREEN frame=0 x=300.000 physical_y=680.822
+NR-04 GREEN frame=1 x=300.000 physical_y=671.836
+NR-04 GREEN frame=2 x=300.000 physical_y=663.241
+NR-04 GREEN frame=3 x=300.000 physical_y=655.027
+NR-04 GREEN frame=4 x=300.000 physical_y=647.188
+NR-04 GREEN frame=5 x=300.000 physical_y=639.712
+NR-04 GREEN frame=6 x=300.000 physical_y=632.593
+NR-04 GREEN frame=7 x=300.000 physical_y=625.820
+NR-04 GREEN frame=8 x=300.000 physical_y=619.387
+NR-04 GREEN frame=9 x=300.000 physical_y=613.283
+NR-04 GREEN frame=10 x=300.000 physical_y=607.500
+NR-04 GREEN frame=11 x=300.000 physical_y=602.030
+NR-04 GREEN frame=12 x=300.000 physical_y=596.863
+NR-04 GREEN frame=13 x=300.000 physical_y=591.992
+NR-04 GREEN frame=14 x=300.000 physical_y=587.407
+NR-04 GREEN frame=15 x=300.000 physical_y=583.100
+NR-04 GREEN frame=16 x=300.000 physical_y=579.063
+NR-04 GREEN frame=17 x=300.000 physical_y=575.285
+NR-04 GREEN frame=18 x=300.000 physical_y=571.759
+NR-04 GREEN frame=19 x=300.000 physical_y=568.477
+NR-04 GREEN frame=20 x=300.000 physical_y=565.428
+NR-04 GREEN frame=21 x=300.000 physical_y=562.606
+NR-04 GREEN frame=22 x=300.000 physical_y=560.000
+NR-04 GREEN frame=23 x=300.000 physical_y=557.603
+NR-04 GREEN frame=24 x=300.000 physical_y=555.405
+NR-04 GREEN frame=25 x=300.000 physical_y=553.398
+NR-04 GREEN frame=26 x=300.000 physical_y=551.574
+NR-04 GREEN frame=27 x=300.000 physical_y=549.923
+NR-04 GREEN frame=28 x=300.000 physical_y=548.438
+NR-04 GREEN frame=29 x=300.000 physical_y=547.108
+NR-04 GREEN frame=30 x=300.000 physical_y=545.926
+NR-04 GREEN frame=31 x=300.000 physical_y=544.883
+NR-04 GREEN frame=32 x=300.000 physical_y=543.970
+NR-04 GREEN frame=33 x=300.000 physical_y=543.179
+NR-04 GREEN frame=34 x=300.000 physical_y=542.500
+NR-04 GREEN frame=35 x=300.000 physical_y=541.926
+NR-04 GREEN frame=36 x=300.000 physical_y=541.447
+NR-04 GREEN frame=37 x=300.000 physical_y=541.055
+NR-04 GREEN frame=38 x=300.000 physical_y=540.741
+NR-04 GREEN frame=39 x=300.000 physical_y=540.496
+NR-04 GREEN frame=40 x=300.000 physical_y=540.313
+NR-04 GREEN frame=41 x=300.000 physical_y=540.181
+NR-04 GREEN frame=42 x=300.000 physical_y=540.093
+NR-04 GREEN frame=43 x=300.000 physical_y=540.039
+NR-04 GREEN frame=44 x=300.000 physical_y=540.012
+NR-04 GREEN frame=45 x=300.000 physical_y=540.001
+NR-04 GREEN frame=46 x=300.000 physical_y=540.000
+NR-04 GREEN final_y=540.0 phase=2
+NR-04 GREEN collision_y=540.0 contact=player_paddle
+NR-05 GREEN offset=350.0 y=350.0
+NR-05 GREEN hold_down offset=0.0 phase=2
+NR-06 GREEN reverse={ "paddle_width": 155.0, "paddle_height": 50.0, "ball_active": true, "fps_scale": 1.0, "play_left":
+ 0.0, "play_right": 760.0, "paddle_max_speed": 6.0, "paddle_max_speed_multiplier": 1.8, "paddle_accel": 0.3846153846153
+8, "paddle_turn_decel": 0.76923076923077, "paddle_decel": 0.3 } forward={ "paddle_width": 155.0, "paddle_height": 50.0,
+ "ball_active": true, "fps_scale": 1.0, "play_left": 0.0, "play_right": 760.0, "paddle_max_speed": 6.0, "paddle_max_spe
+ed_multiplier": 1.8, "paddle_accel": 0.5, "paddle_turn_decel": 1.0, "paddle_decel": 0.3 }
+NR-06 GREEN locale=ko speed80=true stale10=false
+NR-06 GREEN locale=en speed80=true stale10=false
+NR-06 GREEN locale=zh speed80=true stale10=false
+NR-06 GREEN locale=ja speed80=true stale10=false
+NR-06 GREEN locale=es speed80=true stale10=false
+NR-06 GREEN locale=pt-BR speed80=true stale10=false
+NR-06 GREEN locale=ru speed80=true stale10=false
+NR-06 GREEN IDLE movement config unchanged
+NR-07 GREEN 120_frames drain=80.00000000
+NR-07 GREEN depletion gauge=0.00000000 phase=3
+NR-08 GREEN phase=3
+NR-08 GREEN LAND x=300.0 -> 557.099853515625 speed=6.0
+NR-08 GREEN y=700.0 cooldown=6.0
+NR-08 GREEN rearm_100ms phase=0
+NR-08 GREEN rearm_after300ms phase=1
+NR-09 GREEN phase=0 equipped=true plasma=true charge_frames=60.0 gauge=440.0 warp=true warp_gauge=400.0
+NR-09 GREEN phase=0 seals_only_plasma_warp=false
+NR-09 GREEN phase=1 equipped=true plasma=false charge_frames=0.0 gauge=500.0 warp=false warp_gauge=500.0
+NR-09 GREEN phase=1 seals_only_plasma_warp=true
+NR-09 GREEN phase=2 equipped=true plasma=false charge_frames=0.0 gauge=500.0 warp=false warp_gauge=500.0
+NR-09 GREEN phase=2 seals_only_plasma_warp=true
+NR-09 GREEN phase=3 equipped=true plasma=false charge_frames=0.0 gauge=500.0 warp=false warp_gauge=500.0
+NR-09 GREEN phase=3 seals_only_plasma_warp=true
+NR-09 GREEN landed next_frame phase=0 y=700.0 plasma_ready=true warp_ready=true
+NR-09 GREEN after landing held plasma=true warp=true
+NR-09 GREEN missing nimbus dependency permits ground skills
+NR-09 GREEN NR-09b launch_first=true held_ms=927 phase=1 warp=false simultaneous=0
+NR-09 GREEN equipment snapshot has no seal cache or predicate
+NR-20 GREEN phase=ground actor_keys=["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail
+_samples"]
+NR-09 GREEN phase=ground live_airborne=false cached_snapshot_same=true
+NR-09 GREEN tooltip phase=ground skill=plasma locked=false slot_ready=true
+NR-09 GREEN tooltip ignores poisoned snapshot phase=ground skill=plasma
+NR-09 GREEN tooltip phase=ground skill=warp_gate locked=false slot_ready=true
+NR-09 GREEN tooltip ignores poisoned snapshot phase=ground skill=warp_gate
+NR-09 GREEN pillar slot phase=ground ready=true
+NR-20 GREEN phase=launch actor_keys=["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail
+_samples"]
+NR-09 GREEN phase=launch live_airborne=true cached_snapshot_same=true
+NR-09 GREEN tooltip phase=launch skill=plasma locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=launch skill=plasma
+NR-09 GREEN tooltip phase=launch skill=warp_gate locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=launch skill=warp_gate
+NR-09 GREEN pillar slot phase=launch ready=false
+NR-20 GREEN phase=fly actor_keys=["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail_sa
+mples"]
+NR-09 GREEN phase=fly live_airborne=true cached_snapshot_same=true
+NR-09 GREEN tooltip phase=fly skill=plasma locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=fly skill=plasma
+NR-09 GREEN tooltip phase=fly skill=warp_gate locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=fly skill=warp_gate
+NR-09 GREEN pillar slot phase=fly ready=false
+NR-20 GREEN phase=land actor_keys=["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail_s
+amples"]
+NR-09 GREEN phase=land live_airborne=true cached_snapshot_same=true
+NR-09 GREEN tooltip phase=land skill=plasma locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=land skill=plasma
+NR-09 GREEN tooltip phase=land skill=warp_gate locked=true slot_ready=false
+NR-09 GREEN tooltip ignores poisoned snapshot phase=land skill=warp_gate
+NR-09 GREEN pillar slot phase=land ready=false
+NR-20 GREEN phase=landed actor_keys=["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail
+_samples"]
+NR-09 GREEN phase=landed live_airborne=false cached_snapshot_same=true
+NR-09 GREEN tooltip phase=landed skill=plasma locked=false slot_ready=true
+NR-09 GREEN tooltip ignores poisoned snapshot phase=landed skill=plasma
+NR-09 GREEN tooltip phase=landed skill=warp_gate locked=false slot_ready=true
+NR-09 GREEN tooltip ignores poisoned snapshot phase=landed skill=warp_gate
+NR-09 GREEN pillar slot phase=landed ready=true
+NR-20 GREEN boot_group=0 nimbus_registered=false
+NR-20 GREEN boot_group=1 nimbus_registered=false
+NR-20 GREEN boot_group=2 nimbus_registered=false
+NR-20 GREEN boot_group=3 nimbus_registered=false
+NR-20 GREEN legacy asset prewarm nimbus_registered=false
+NR-20 GREEN boot scripts=356 nimbus_requested=false
+NR-10 GREEN stationary fresh FLY samples=0
+NR-10 GREEN samples=4 width=93.0
+NR-10 GREEN 700ms samples=0
+NR-10 GREEN collision_source=nimbus_ride sample_id=7
+NR-10 GREEN actual bounce vy=-5.99846410751343 gauge=150.0
+NR-10 GREEN after_hit samples=0 smoke=5
+NR-10 GREEN regen_wait elapsed=600 moved=60 samples=0
+NR-10 GREEN regen_ready elapsed=1528 moved=60 phase=2 samples=3
+NR-10 GREEN warp defaults=2000/12/0.92
+NR-10 GREEN LAUNCH samples=0
+NR-10 GREEN LAND samples=0
+NR-11 GREEN reset phase=0 y=700.0 offset=0.0 samples=0
+NR-12 GREEN dash=false tokens=1
+NR-13 GREEN cleanse=true W offset=156.0 -> 160.0 gauge=367.333333333332
+NR-13 GREEN slow_sources_after_cleanse=false
+NR-14 GREEN 300px wrapped=6 budget=7
+NR-15 GREEN rng=3983134854 expected=3983134854
+NR-10 GREEN controller max_step=10.800018 right_wall=605.0 left_wall=0.0 bounded=true phase=2
+NR-10 GREEN 10.8px/frame frames=48 x=518.399780 samples=4 width=93.0 sample_intervals_ms=[136, 136, 136] (17ms ticks; p
+rofile120ms/min5px)
+NR-16 GREEN locale=ko airborne_description=true airborne_detail=true
+NR-16 GREEN locale=ko name=?쒕졊??description_contains=true detail_contains=true
+NR-16 GREEN locale=ko name=嫄닿낀?섎Ц description_contains=true detail_contains=true
+NR-16 GREEN locale=en airborne_description=true airborne_detail=true
+NR-16 GREEN locale=en name=Cold Spirit Orb description_contains=true detail_contains=true
+NR-16 GREEN locale=en name=Heaven-Earth Exchange Gate description_contains=true detail_contains=true
+NR-16 GREEN locale=zh airborne_description=true airborne_detail=true
+NR-16 GREEN locale=zh name=野믥겣凉?description_contains=true detail_contains=true
+NR-16 GREEN locale=zh name=阿얍씍??뿨 description_contains=true detail_contains=true
+NR-16 GREEN locale=ja airborne_description=true airborne_detail=true
+NR-16 GREEN locale=ja name=野믧쐥凉?description_contains=true detail_contains=true
+NR-16 GREEN locale=ja name=阿얍씍?쏃? description_contains=true detail_contains=true
+NR-16 GREEN locale=es airborne_description=true airborne_detail=true
+NR-16 GREEN locale=es name=Orbe de esp챠ritu g챕lido description_contains=true detail_contains=true
+NR-16 GREEN locale=es name=Puerta de Intercambio Cielo-Tierra description_contains=true detail_contains=true
+NR-16 GREEN locale=pt-BR airborne_description=true airborne_detail=true
+NR-16 GREEN locale=pt-BR name=Orbe do esp챠rito g챕lido description_contains=true detail_contains=true
+NR-16 GREEN locale=pt-BR name=Portal de Troca C챕u-Terra description_contains=true detail_contains=true
+NR-16 GREEN locale=ru airborne_description=true airborne_detail=true
+NR-16 GREEN locale=ru name=鬼?筠?逵 ?棘剋棘畇戟棘均棘 畇??逵 description_contains=true detail_contains=true
+NR-16 GREEN locale=ru name=??逵?逵 棘閨劇筠戟逵 ?筠閨逵 龜 ?筠劇剋龜 description_contains=true detail_contains=true
+NR-17 GREEN real wheel cutin freeze=true parabola=false
+NR-17 GREEN A-W-D wheel_active=true phase=2 offset=204.0 paddle_y=496.0
+NR-17 GREEN contact=player_paddle smasher_wheel_hit=true paddle_y=496.0 counter_y=466.0 vy=-35.8157691955566
+NR-17 GREEN cinematic expiry launch=false freeze=false parabola=false
+NR-17 GREEN normal power smash expiry launch=true parabola=true
+NR-17 GREEN active wheel blocks takeoff phase=0
+NR-18 GREEN stun next_frame phase=3 y=374.0 speed=24
+NR-18 GREEN locked frame=2 y=374.0 -> 398.0
+NR-18 GREEN locked frame=3 y=398.0 -> 422.0
+NR-18 GREEN locked frame=4 y=422.0 -> 446.0
+NR-18 GREEN locked frame=5 y=446.0 -> 470.0
+NR-18 GREEN locked frame=6 y=470.0 -> 494.0
+NR-18 GREEN locked frame=7 y=494.0 -> 518.0
+NR-18 GREEN locked frame=8 y=518.0 -> 542.0
+NR-18 GREEN locked frame=9 y=542.0 -> 566.0
+NR-18 GREEN locked frame=10 y=566.0 -> 590.0
+NR-18 GREEN locked frame=11 y=590.0 -> 614.0
+NR-18 GREEN locked frame=12 y=614.0 -> 638.0
+NR-18 GREEN locked frame=13 y=638.0 -> 662.0
+NR-18 GREEN locked frame=14 y=662.0 -> 686.0
+NR-18 GREEN locked frame=15 y=686.0 -> 700.0
+NR-18 GREEN landed frames=15 y=700.0 phase=0 cooldown=6.0
+NR-18 GREEN fast land rearm100 phase=0
+NR-18 GREEN fast land rearm301 phase=1
+NR-11 GREEN ball_active immediate y=700.0 cooldown={  }
+NR-11 GREEN ball_active takeoff blocked phase=0
+NR-11 GREEN unequipped immediate y=700.0 cooldown={  }
+NR-11 GREEN unequipped takeoff blocked phase=0
+NR-19 GREEN approved orb size=(512.0, 512.0) imported=true battle/mini/unlock_same=true/true/true
+NR-19 GREEN orb alpha corners=0.0/0.0
+smasher_nimbus_ride_smoke: ok failures=0
+
+==> res://tests/smasher_25d_sheet_override_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+smasher_25d_sheet_override_smoke: ok
+
+==> res://tests/player_sprite_wall_slide_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+player_sprite_wall_slide_smoke: ok
+
+Smoke summary: PASS=6 FAIL=0 TOTAL=6
+All Godot smoke tests passed.

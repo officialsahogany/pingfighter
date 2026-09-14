@@ -1,0 +1,128 @@
+[
+  {
+    "mutation": "grid",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=48 failures=1",
+    "expected_leg": ":grid",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "character",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=2",
+    "expected_leg": ":character",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "foot",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+    "expected_leg": ":foot",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "center",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=7",
+    "expected_leg": ":center",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "height",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=8",
+    "expected_leg": ":height",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "width",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=6",
+    "expected_leg": ":width",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "upper_peaks",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=11",
+    "expected_leg": ":upper_peaks",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "bottom",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=6",
+    "expected_leg": ":bottom",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "margin",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=7",
+    "expected_leg": ":margin",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "palette",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+    "expected_leg": ":palette",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "temporal",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=2",
+    "expected_leg": ":temporal",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_outline",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+    "expected_leg": ":final_outline_8_connected_components",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_thickness",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+    "expected_leg": ":final_rim_pixels_beyond_one_pixel_boundary",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_shadow",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+    "expected_leg": ":final_isolated_shadow_pixels",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "outline_color",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+    "expected_leg": ":outline_color_mismatch_pixels",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "old_navy",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=33",
+    "expected_leg": ":outline_color_mismatch_pixels",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "layer_color",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+    "expected_leg": ":layer_outline_color_mismatch_pixels",
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "non_outline",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+    "expected_leg": ":rev3_non_outline_diff",
+    "expected_failure_detected": true
+  }
+]

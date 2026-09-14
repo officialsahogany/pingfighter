@@ -1,0 +1,204 @@
+[
+  {
+    "attempt": "a",
+    "raw_file": "source/autosprite_cloud_rev3_raw.png",
+    "raw_sha256": "26e3c7cabce95d6cafdcdd17c1f56530e09e703bb62a63a3dfb2a57b7269a5b8",
+    "native_raw_size": [
+      1024,
+      1024
+    ],
+    "raw_alpha_was_opaque": true,
+    "matte": "magenta",
+    "crop_xyxy": [
+      33,
+      309,
+      991,
+      715
+    ],
+    "output_file": "source/cloud_rev3_snap_preview.png",
+    "operations": [
+      "matte removal",
+      "NEAREST 88x34",
+      "four-color palette snap"
+    ],
+    "assessment": {
+      "status": "RED",
+      "failures": [
+        "outline_8_connected_components",
+        "unoutlined_boundary_pixels",
+        "rim_pixels_beyond_one_pixel_boundary",
+        "isolated_shadow_pixels"
+      ],
+      "metrics": {
+        "outline_8_connected_components": 2,
+        "unoutlined_boundary_pixels": 3,
+        "rim_pixels_beyond_one_pixel_boundary": 106,
+        "isolated_shadow_pixels": 5,
+        "isolated_shadow_yx": [
+          [
+            8,
+            11
+          ],
+          [
+            3,
+            69
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            26,
+            12
+          ]
+        ],
+        "shadow_component_sizes": [
+          277,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "alpha_component_count": 1
+      }
+    }
+  },
+  {
+    "attempt": "b",
+    "raw_file": "source/autosprite_cloud_rev3b_raw.png",
+    "raw_sha256": "6b53c1ef890833193a70ef6c951a91c46a48b7272a029cbccade291635b4df3a",
+    "native_raw_size": [
+      1024,
+      1024
+    ],
+    "raw_alpha_was_opaque": true,
+    "matte": "magenta",
+    "crop_xyxy": [
+      73,
+      355,
+      951,
+      688
+    ],
+    "output_file": "source/cloud_rev3b_snap_preview.png",
+    "operations": [
+      "matte removal",
+      "NEAREST 88x34",
+      "four-color palette snap"
+    ],
+    "assessment": {
+      "status": "RED",
+      "failures": [
+        "rim_pixels_beyond_one_pixel_boundary"
+      ],
+      "metrics": {
+        "outline_8_connected_components": 1,
+        "unoutlined_boundary_pixels": 0,
+        "rim_pixels_beyond_one_pixel_boundary": 97,
+        "isolated_shadow_pixels": 0,
+        "isolated_shadow_yx": [],
+        "shadow_component_sizes": [
+          210,
+          4
+        ],
+        "alpha_component_count": 1
+      }
+    }
+  },
+  {
+    "attempt": "c",
+    "raw_file": "source/imagegen_cloud_rev3_raw.png",
+    "raw_sha256": "7baf5e22ca52451bbcf31f74d025ee5232f1bf5b4d8ba8907f8c7f7fa7c5d73b",
+    "native_raw_size": [
+      2017,
+      780
+    ],
+    "raw_alpha_was_opaque": true,
+    "matte": "neutral",
+    "crop_xyxy": [
+      149,
+      113,
+      1867,
+      698
+    ],
+    "output_file": "source/cloud_rev3c_snap_preview.png",
+    "operations": [
+      "matte removal",
+      "NEAREST 88x34",
+      "four-color palette snap"
+    ],
+    "assessment": {
+      "status": "RED",
+      "failures": [
+        "outline_8_connected_components",
+        "unoutlined_boundary_pixels",
+        "rim_pixels_beyond_one_pixel_boundary"
+      ],
+      "metrics": {
+        "outline_8_connected_components": 5,
+        "unoutlined_boundary_pixels": 35,
+        "rim_pixels_beyond_one_pixel_boundary": 26,
+        "isolated_shadow_pixels": 0,
+        "isolated_shadow_yx": [],
+        "shadow_component_sizes": [
+          283
+        ],
+        "alpha_component_count": 1
+      }
+    }
+  },
+  {
+    "attempt": "d",
+    "raw_file": "source/imagegen_cloud_rev3b_raw.png",
+    "raw_sha256": "7f4e9b172dd2dad3372e35d45111e8013a3d160690e81a9962a1f1abba1bfd8e",
+    "native_raw_size": [
+      2017,
+      780
+    ],
+    "raw_alpha_was_opaque": true,
+    "matte": "neutral",
+    "crop_xyxy": [
+      289,
+      131,
+      1724,
+      617
+    ],
+    "output_file": "source/cloud_rev3d_snap_preview.png",
+    "operations": [
+      "matte removal",
+      "NEAREST 88x34",
+      "four-color palette snap"
+    ],
+    "assessment": {
+      "status": "RED",
+      "failures": [
+        "outline_8_connected_components",
+        "unoutlined_boundary_pixels",
+        "rim_pixels_beyond_one_pixel_boundary"
+      ],
+      "metrics": {
+        "outline_8_connected_components": 3,
+        "unoutlined_boundary_pixels": 46,
+        "rim_pixels_beyond_one_pixel_boundary": 69,
+        "isolated_shadow_pixels": 0,
+        "isolated_shadow_yx": [],
+        "shadow_component_sizes": [
+          250,
+          5,
+          5,
+          4,
+          2
+        ],
+        "alpha_component_count": 1
+      }
+    }
+  }
+]

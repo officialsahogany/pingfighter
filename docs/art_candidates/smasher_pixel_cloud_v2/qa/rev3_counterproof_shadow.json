@@ -1,0 +1,26 @@
+{
+  "status": "RED",
+  "failures": [
+    "rim_pixels_beyond_one_pixel_boundary",
+    "isolated_shadow_pixels"
+  ],
+  "metrics": {
+    "outline_8_connected_components": 1,
+    "unoutlined_boundary_pixels": 0,
+    "rim_pixels_beyond_one_pixel_boundary": 97,
+    "isolated_shadow_pixels": 1,
+    "isolated_shadow_yx": [
+      [
+        5,
+        21
+      ]
+    ],
+    "shadow_component_sizes": [
+      274,
+      4,
+      1
+    ],
+    "alpha_component_count": 1
+  },
+  "counterproof": "shadow"
+}

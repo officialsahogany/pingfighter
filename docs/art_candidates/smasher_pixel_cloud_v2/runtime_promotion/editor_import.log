@@ -1,0 +1,10 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+NR_ART1_EDITOR_FOCUS focused=true display=Windows
+NR_ART1_EDITOR_TEXTURE path=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png size=(640.0, 320.0)
+NR_ART1_EDITOR_TEXTURE path=res://assets/sprites/smasher/hanmiryang_pixel_left_v2_4x2_160.png size=(640.0, 320.0)
+NR_ART1_EDITOR_TEXTURE path=res://assets/sprites/smasher/hanmiryang_pixel_right_v2_4x2_160.png size=(640.0, 320.0)
+NR_ART1_EDITOR_TEXTURE path=res://assets/sprites/smasher/hanmiryang_pixel_attack_left_v3_4x4_160.png size=(640.0, 640.0)
+NR_ART1_EDITOR_TEXTURE path=res://assets/sprites/smasher/hanmiryang_pixel_attack_right_v4_4x4_160.png size=(640.0, 640.0)
+NR_ART1_EDITOR_IMPORT_OK textures=5 focus_reimport=true

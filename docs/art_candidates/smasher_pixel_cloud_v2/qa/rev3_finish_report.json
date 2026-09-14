@@ -1,0 +1,35 @@
+{
+  "status": "GREEN",
+  "failures": [],
+  "metrics": {
+    "outline_8_connected_components": 1,
+    "unoutlined_boundary_pixels": 0,
+    "rim_pixels_beyond_one_pixel_boundary": 0,
+    "solid_2x2_outline_blocks": 0,
+    "isolated_shadow_pixels": 0,
+    "isolated_shadow_yx": [],
+    "shadow_component_sizes": [
+      318,
+      4
+    ],
+    "alpha_component_count": 1
+  },
+  "input": "source/cloud_rev3b_snap_preview.png",
+  "output": "source/cloud_master_rev3_88x34.png",
+  "surplus_rim_pixels_recolored": 109,
+  "saddle_alpha_pixels_added": 10,
+  "spiral_source_xyxy": [
+    74,
+    112,
+    88,
+    122
+  ],
+  "spiral_destination_xyxy": [
+    38,
+    16,
+    52,
+    26
+  ],
+  "spiral_pixel_count": 92,
+  "spiral_diff": 0
+}

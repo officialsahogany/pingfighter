@@ -1,5 +1,10 @@
 extends RefCounted
 
+const PlayerSpriteWallSlide := preload("res://scripts/characters/player_sprite_wall_slide.gd")
+var last_player_wall_slide_x := 0.0
+var last_player_visual_rect := Rect2()
+var _last_wall_vertical_inset_ratios := Vector2(-1.0, -1.0)
+
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 const Stage1DashSideGaugeRenderer := preload("res://scripts/stages/stage1/stage1_dash_side_gauge_renderer.gd")
@@ -306,6 +311,8 @@ func draw(
 	shake_offset: Vector2,
 	perf_logger: Object = null
 ) -> void:
+	if not context.has("player_sprite_sample_msec"):
+		context["player_sprite_sample_msec"] = Time.get_ticks_msec()
 	# Draw the lingpet BODY (egg / companion) behind the player. The battle scene drawer
 	# injects this hook into the actor context; running it here (after the opaque stage
 	# background, before the player sprite) makes an overlapping lingpet render behind the
@@ -492,6 +499,22 @@ func draw(
 		player_draw_size.x *= 1.0 + float(context.get("player_hit_scale_x", 0.055)) * hit_snap - float(context.get("player_hit_scale_x", 0.055)) * 0.35 * hit_rebound
 		player_draw_size.y *= 1.0 - float(context.get("player_hit_scale_y", 0.045)) * hit_snap + float(context.get("player_hit_scale_y", 0.045)) * 0.4 * hit_rebound
 
+	var wall_inset_ratios: Vector2 = _resolve_player_wall_inset_ratios(
+		context, player_pos, paddle_size, player_draw_size, player_move_active, shake_offset
+	)
+	var wall_vertical_inset_ratios: Vector2 = _last_wall_vertical_inset_ratios
+	var wall_play_left: float = float(context.get("play_left", 0.0))
+	var wall_play_right: float = float(context.get("play_right", 760.0))
+	var player_wall_slide_x: float = PlayerSpriteWallSlide.resolve_offset_x(
+		player_pos.x,
+		paddle_size.x,
+		player_draw_size.x,
+		wall_play_left,
+		wall_play_right,
+		wall_inset_ratios
+	)
+	last_player_wall_slide_x = player_wall_slide_x
+
 	if dash_recovering:
 		player_visual_x_offset += float(randi_range(-2, 2))
 		player_visual_y_offset += float(randi_range(-1, 1))
@@ -516,7 +539,7 @@ func draw(
 	var shadow_height: float = PLAYER_GROUND_SHADOW_BASE_HEIGHT * shadow_scale * possession_shadow_scale * (0.82 + 0.18 * max(1.0, player_paddle_scale))
 	var shadow_floor_y: float = float(context.get("viper_jetpack_floor_y", player_pos.y))
 	var player_shadow_rect := Rect2(
-		player_pos.x + paddle_size.x * 0.5 - shadow_width * 0.5 + shake_offset.x,
+		player_pos.x + paddle_size.x * 0.5 - shadow_width * 0.5 + shake_offset.x + player_wall_slide_x,
 		shadow_floor_y + paddle_size.y - 6.0 + shake_offset.y,
 		shadow_width,
 		shadow_height
@@ -535,7 +558,7 @@ func draw(
 	_perf_end(perf_logger, "actors.stage1.player.shadow", sample_start)
 
 	var player_visual_rect := Rect2(
-		player_pos.x + paddle_size.x * 0.5 - player_draw_size.x * 0.5 + shake_offset.x + player_visual_x_offset,
+		player_pos.x + paddle_size.x * 0.5 - player_draw_size.x * 0.5 + shake_offset.x + player_visual_x_offset + player_wall_slide_x,
 		player_pos.y + paddle_size.y - player_draw_size.y + 12.0 + shake_offset.y + player_visual_y_offset,
 		player_draw_size.x,
 		player_draw_size.y
@@ -543,6 +566,12 @@ func draw(
 	# 원본 _get_viper_dual_glitch_startup_offset_px(): startup 동안 실제 위치는 고정하고
 	# 본체 렌더 rect만 ±3px / 12Hz 좌우로 흔든다. (clones / 물리 위치에는 미적용)
 	player_visual_rect = apply_dual_glitch_startup_body_wiggle(player_visual_rect, context)
+	# Existing GRT-059 presentation clamp, after all visual offsets.
+	player_visual_rect = PlayerSpriteWallSlide.clamp_body_inside_walls(
+		player_visual_rect, wall_inset_ratios, wall_play_left, wall_play_right,
+		shake_offset.x, _resolve_player_sprite_rotation_degrees(context), wall_vertical_inset_ratios
+	)
+	last_player_visual_rect = player_visual_rect
 	var player_slow_ratio: float = clamp(float(context.get("status_player_slow_ratio", 0.0)), 0.0, 1.0)
 	var player_slow_active: bool = bool(context.get("status_player_slow_active", false)) or player_slow_ratio > 0.001
 	if player_slow_active and player_slow_ratio <= 0.001:
@@ -1702,6 +1731,54 @@ func _get_player_hit_draw_size(context: Dictionary, fallback_draw_size: Vector2)
 		)
 
 	return fallback_draw_size
+
+
+func _resolve_player_wall_inset_ratios(
+	context: Dictionary,
+	player_pos: Vector2,
+	paddle_size: Vector2,
+	player_draw_size: Vector2,
+	player_move_active: bool,
+	shake_offset: Vector2
+) -> Vector2:
+	_last_wall_vertical_inset_ratios = PlayerSpriteWallSlide.UNKNOWN_INSET
+	if not bool(context.get("player_wall_slide_enabled", true)):
+		return PlayerSpriteWallSlide.UNKNOWN_INSET
+	if sprite_renderer == null or not sprite_renderer.has_method("resolve_current_sprite"):
+		return PlayerSpriteWallSlide.UNKNOWN_INSET
+	# 베놈 엣지(도착 / 참격)는 스프라이트를 플레이어가 아니라 보스 위치에 그린다.
+	# 그 프레임에 플레이어 벽 보정을 걸면 장식 레이어만 엉뚱하게 밀린다.
+	if bool(context.get("viper_venom_edge_strike_active", false)) or bool(context.get("viper_venom_edge_stationary_active", false)):
+		return PlayerSpriteWallSlide.UNKNOWN_INSET
+	# resolve_current_sprite 는 draw() 분기를 그대로 타므로 dest rect 는 텍스처 선택에
+	# 영향을 주지 않는다. 보정 전 rect 를 그대로 프로브로 넘긴다.
+	var probe_rect := Rect2(
+		player_pos.x + paddle_size.x * 0.5 - player_draw_size.x * 0.5,
+		player_pos.y + paddle_size.y - player_draw_size.y,
+		player_draw_size.x,
+		player_draw_size.y
+	)
+	var resolved: Dictionary = sprite_renderer.resolve_current_sprite(
+		context, probe_rect, player_move_active, player_pos, paddle_size, shake_offset
+	)
+	# region 을 같이 넘겨 프레임별 앵커를 쓴다 — 그래야 그 시트의 **모든** 프레임이
+	# 벽에 닿는다(등재된 시트 한정, 나머지는 시트 앵커로 폴백).
+	_last_wall_vertical_inset_ratios = PlayerSpriteWallSlide.get_sheet_vertical_inset_ratios(
+		resolved.get("texture", null)
+	)
+	return PlayerSpriteWallSlide.get_sheet_inset_ratios(
+		resolved.get("texture", null),
+		bool(resolved.get("flip_h", false)),
+		resolved.get("region", null)
+	)
+
+
+# 이 프레임에 실제로 적용될 스프라이트 회전 각도. 투척 포즈는 sprite_context 에
+# 나중에 얹히므로(위 draw 본문) 여기서 같은 조건으로 재구성한다.
+func _resolve_player_sprite_rotation_degrees(context: Dictionary) -> float:
+	if bool(context.get("active_item_throw_windup_active", false)):
+		return float(context.get("active_item_throw_windup_angle_degrees", 0.0))
+	return float(context.get("player_sprite_rotation_degrees", 0.0))
 
 
 func _ease_out_cubic(pillar_drawer, t: float) -> float:

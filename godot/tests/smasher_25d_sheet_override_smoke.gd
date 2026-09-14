@@ -4,6 +4,7 @@ const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_co
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Smasher25DSheetOverride := preload("res://scripts/core/smasher_25d_sheet_override.gd")
+const SmasherPixelTextures := preload("res://scripts/resources/smasher_pixel_textures.gd")
 
 const PARTIAL_TEST_SHEET_PATHS := {
 	"idle": "res://tests/__smasher_25d_partial_idle_4x2_160.png",
@@ -158,7 +159,7 @@ func _store_placeholder(path: String, size: Vector2) -> void:
 func _texture_path(textures: Dictionary, key: String) -> String:
 	var texture: Variant = textures.get(key, null)
 	if texture is Texture2D:
-		return (texture as Texture2D).resource_path
+		return SmasherPixelTextures.source_path(texture)
 	return ""
 
 

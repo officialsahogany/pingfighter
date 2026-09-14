@@ -1,0 +1,68 @@
+[
+	{
+		"airborne": false,
+		"body_left": 303.547952843752,
+		"body_right": 391.452047156248,
+		"dest": "[P: (267.5872, 601.0905), S: (159.8256, 160.2906)]",
+		"leg": "ground_idle",
+		"nimbus_offset_y": 0.0,
+		"physical_paddle": "[P: (270.0, 700.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	},
+	{
+		"airborne": true,
+		"body_left": 303.547952843752,
+		"body_right": 391.452047156248,
+		"dest": "[P: (267.5872, 251.0905), S: (159.8256, 160.2906)]",
+		"leg": "nimbus_flight",
+		"nimbus_offset_y": 350.0,
+		"physical_paddle": "[P: (270.0, 350.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	},
+	{
+		"airborne": true,
+		"body_left": -0.00000171557439898606,
+		"body_right": 87.9040887822248,
+		"dest": "[P: (-35.96077, 251.0905), S: (159.8256, 160.2906)]",
+		"leg": "flight_left_wall",
+		"nimbus_offset_y": 350.0,
+		"physical_paddle": "[P: (0.0, 350.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	},
+	{
+		"airborne": true,
+		"body_left": 672.095895958986,
+		"body_right": 759.999990271483,
+		"dest": "[P: (636.1351, 251.0905), S: (159.8256, 160.2906)]",
+		"leg": "flight_right_wall",
+		"nimbus_offset_y": 350.0,
+		"physical_paddle": "[P: (605.0, 350.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	},
+	{
+		"airborne": false,
+		"body_left": -0.00000171557439898606,
+		"body_right": 87.9040887822248,
+		"dest": "[P: (-35.96077, 601.0905), S: (159.8256, 160.2906)]",
+		"leg": "ground_left_wall",
+		"nimbus_offset_y": 0.0,
+		"physical_paddle": "[P: (0.0, 700.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	},
+	{
+		"airborne": false,
+		"body_left": 672.095895958986,
+		"body_right": 759.999990271483,
+		"dest": "[P: (636.1351, 601.0905), S: (159.8256, 160.2906)]",
+		"leg": "ground_right_wall",
+		"nimbus_offset_y": 0.0,
+		"physical_paddle": "[P: (605.0, 700.0), S: (155.0, 50.0)]",
+		"region": "[P: (0.0, 0.0), S: (160.0, 160.0)]",
+		"source": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png"
+	}
+]

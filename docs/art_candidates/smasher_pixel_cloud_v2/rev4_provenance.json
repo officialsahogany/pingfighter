@@ -1,0 +1,170 @@
+{
+  "revision": "rev4",
+  "parent": "cfc3fa7d4d07f88e9c8003184978a8e94cc9d19f",
+  "generation_calls": 0,
+  "selected_v1_outline": {
+    "reference": "source/v1_idle_first_frame_reference.png",
+    "cloud_sample_xy": [
+      54,
+      100
+    ],
+    "character_sample_xy": [
+      70,
+      28
+    ],
+    "rgba": [
+      17,
+      10,
+      18,
+      255
+    ],
+    "hex": "#110A12"
+  },
+  "source_has_multiple_outline_colors": true,
+  "selection_reason": "Use the darker v1 upper-cloud contour ink also present on the rider contour; no new RGB color is invented.",
+  "rev3_palette_snap_allowed": [
+    [
+      253,
+      246,
+      218,
+      255
+    ],
+    [
+      247,
+      228,
+      193,
+      255
+    ],
+    [
+      206,
+      167,
+      101,
+      255
+    ],
+    [
+      27,
+      30,
+      62,
+      255
+    ]
+  ],
+  "v1_selected_outline_was_in_rev3_snap_allowlist": false,
+  "rev4_palette_snap_allowed": [
+    [
+      253,
+      246,
+      218,
+      255
+    ],
+    [
+      247,
+      228,
+      193,
+      255
+    ],
+    [
+      206,
+      167,
+      101,
+      255
+    ],
+    [
+      17,
+      10,
+      18,
+      255
+    ]
+  ],
+  "v1_selected_outline_is_in_rev4_snap_allowlist": true,
+  "diagnosis": {
+    "outline_deletion_or_yellow_substitution_reproduced": false,
+    "observed_preflight_boundary_rgba": [
+      [
+        27,
+        30,
+        62,
+        255
+      ]
+    ],
+    "observed_rev3_master_boundary_rgba": [
+      [
+        27,
+        30,
+        62,
+        255
+      ]
+    ],
+    "observed_rev3_final_pngs": [
+      {
+        "motion": "idle",
+        "rev3_visible_outline_pixels": 1586,
+        "rev3_visible_outline_rgba": [
+          27,
+          30,
+          62,
+          255
+        ],
+        "rev3_visible_yellow_outline_pixels": 0,
+        "changed_pixels": 1586
+      },
+      {
+        "motion": "left",
+        "rev3_visible_outline_pixels": 1669,
+        "rev3_visible_outline_rgba": [
+          27,
+          30,
+          62,
+          255
+        ],
+        "rev3_visible_yellow_outline_pixels": 0,
+        "changed_pixels": 1669
+      },
+      {
+        "motion": "right",
+        "rev3_visible_outline_pixels": 1619,
+        "rev3_visible_outline_rgba": [
+          27,
+          30,
+          62,
+          255
+        ],
+        "rev3_visible_yellow_outline_pixels": 0,
+        "changed_pixels": 1619
+      },
+      {
+        "motion": "attack_left",
+        "rev3_visible_outline_pixels": 3178,
+        "rev3_visible_outline_rgba": [
+          27,
+          30,
+          62,
+          255
+        ],
+        "rev3_visible_yellow_outline_pixels": 0,
+        "changed_pixels": 3178
+      },
+      {
+        "motion": "attack_right",
+        "rev3_visible_outline_pixels": 3167,
+        "rev3_visible_outline_rgba": [
+          27,
+          30,
+          62,
+          255
+        ],
+        "rev3_visible_yellow_outline_pixels": 0,
+        "changed_pixels": 3167
+      }
+    ],
+    "cause": "The rev3 outline role was pinned to #1B1E3E while the darker original upper-outline #110A12 was omitted from its four-color allowlist. Pixel audits show the navy line survived final composition; the claim that it was removed or painted tan is not reproduced.",
+    "review_visibility_factor": "The #1B1E3E rim is close to the dark QA matte #232733. This can reduce perceived line weight, but is a visual explanation rather than evidence of deleted pixels.",
+    "fix": "Snap ONLY existing one-pixel rim pixels to the sampled v1 #110A12 role. Preserve rev3 alpha, shape, fill, spiral, character, masks and translations byte-for-byte."
+  },
+  "operations": [
+    "read pinned rev3 commit",
+    "recolor existing outline only",
+    "export 5 same-grid candidates",
+    "NEAREST comparison exports"
+  ],
+  "runtime_changes": 0
+}

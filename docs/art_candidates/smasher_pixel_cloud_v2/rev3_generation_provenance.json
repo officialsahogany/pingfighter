@@ -1,0 +1,41 @@
+{
+  "status": "rev3_generated_sources_archived_final_candidate_uses_autosprite_second_pose",
+  "final_source": "source/autosprite_cloud_rev3b_raw.png",
+  "final_finishing": "finish_rev3_master.py; authorized 1px rim cleanup and central anchor correction, exact original spiral copy",
+  "current_contract": "candidate_contract.json",
+  "rejected_parent": "920a704da58846a39fb5e923ae97fc94d38d7506",
+  "user_requested_reference": "v1 first idle frame",
+  "autosprite": {
+    "character_id": "cmu0lm7p0000m5j8n1gec1r42",
+    "tool": "generate_pose",
+    "credits_used": 6,
+    "poses": [
+      {
+        "id": "cmu0ln5tf00145j8nbzndopy6",
+        "raw": "source/autosprite_cloud_rev3_raw.png",
+        "prompt": "Draw ONLY a cream nimbus cloud, removing the rider and all props from the reference. Match this reference's 16-bit retro pixel art, chibi proportions, thick black pixel outlines, flat limited-saturation palette, clean hard-edged pixels, NO painterly rendering, NO soft shading, NO photorealism. This is a redraw, not a stretched or warped copy. Use a perfectly flat solid #ff00ff background. Design on an EXACT 88 by 34 logical pixel grid shown nearest-neighbor enlarged. Four ROUND upper domes: large 16px diameter domes centered around x=20 and x=68, two 12px small outer domes at x=7 and x=81. Low central saddle y=10 across x=35..53; large domes crest y=0. Three rounded bottom roots, bottom at y=33. A SINGLE unbroken 1 logical pixel dark navy #1b1e3e outline around the entire cloud. Three FLAT cream colors only: #fdf6da top highlight band 1-2 pixels; #f7e4c1 broad smooth body; #cea765 1-2 pixel shadow band below each lobe and in valleys. NO stippling, isolated dots, torn tufts, texture, jagged zig-zags, scattered shading, floating fragments or extra contour strokes. Small clean stepped circular arcs, not saw teeth. NO spiral yet: leave a quiet solid middle body for pasting ONE exact v1 spiral later. Cloud only, generously padded canvas, no grid lines, no text."
+      },
+      {
+        "id": "cmu0lq3a2000quqy2s8fi352y",
+        "raw": "source/autosprite_cloud_rev3b_raw.png",
+        "prompt": "Replace the reference with ONLY its CREAM CLOUD, no rider, no props, no spiral (one original spiral will be pasted later). Match the v1 reference's crisp flat 16-bit pixel art. Solid #ff00ff background. Design a clean 88x34 logical-pixel sprite displayed enlarged using NEAREST. The contour must be one closed unbroken exactly 1-pixel navy #1b1e3e loop. FOUR upper lobes: left outer small semicircle 12px wide x=1..13; left inner large semicircle 18px wide x=11..29; a wide LOW center saddle spanning x=29..59 at y=10; right inner large semicircle 18px wide x=59..77; right outer small semicircle 12px wide x=75..87. Two large crowns y=0, small crowns y=7. Do NOT make wide 25px domes! Smooth round stepped arcs, no teeth. Three small ROUND base lobes; baseline y=33. EXACTLY THREE FLAT interior colors: #fdf6da thin 1-2 logical pixel highlight strip along upper arcs; #f7e4c1 broad uninterrupted body; #cea765 thin 1-2 pixel shadow strip along lower arcs and valleys. NO gradients, extra shades, spots, dither, texture, flecks or disconnected dots. Narrow highlight and shadow BANDS, never 4-pixel patches. No interior dark lines. Balanced, compact, plump nimbus. No labels or grids."
+      }
+    ]
+  },
+  "imagegen_fallback": {
+    "reason": "AutoSprite candidates did not meet strict native one-pixel rim thickness after the allowed NEAREST/palette steps. User explicitly requested imagegen fallback; these sources are not described as AutoSprite-derived.",
+    "tool": "image_gen.imagegen",
+    "attempts": [
+      {
+        "raw": "source/imagegen_cloud_rev3_raw.png",
+        "prompt": "Create a production pixel-art replacement cloud, using the attached v1 sprite ONLY as STYLE REFERENCE. Output cloud ONLY on a transparent background, no rider, no props, no text. Match its clean tiny 16-bit sprite drawing, simple flat cream bands and strong continuous outline. NOT a painterly render, NOT a large cloud illustration. This sprite will occupy exactly 88 pixels wide by 34 pixels high on a 160x160 game cell. Draw on a uniform 88x34 logical grid, enlarging each logical pixel to a uniform square for viewing. ONE native pixel continuous #1b1e3e exterior outline, one single closed 8-connected contour without breaks, single-pixel thickness everywhere, no disconnected internal black marks. Four clear round hills: two big 18px diameter hills centered x=22 and x=66, crest y=0; two outer smaller 12px hills x=6 and x=82 crest y=7. A wide low center saddle y=10. Three round little base lobes, lowest y=33. Only three flat fill colors: #fdf6da highlight 1-2px band along upper curved arcs; #f7e4c1 broad solid body; #cea765 1-2px lower shadow bands and concentrated valleys. Absolutely ZERO stippling, gradients, noise, isolated shadow dots, jagged saw teeth, loose cotton fragments, extra colors or antialiasing. NO spiral yet; leave the middle body clean because one exact v1 spiral will be copied later. Deliberately control the pixel clusters. Simple carefully placed stepped circular arcs and tidy continuous bands. Large empty transparent padding outside the cloud. The entire sprite must read like the reference's hand-drawn game sprite rather than processed/generated illustration."
+      },
+      {
+        "raw": "source/imagegen_cloud_rev3b_raw.png",
+        "prompt": "Edit the cloud design into a FINAL NATIVE-RESOLUTION 88x34 PIXEL PNG. Do not upscale it for display. Not a large illustration or mockup: deliver 88 pixels by 34 pixels. The first reference is the drawing style; the second is shape guidance only. Remove the rider entirely. Cloud only on genuinely transparent alpha, no checkerboard drawn into RGB. Exactly four rounded upper lobes (two large 18px wide, two outer small 12px wide), center saddle 10 pixels below crowns, three rounded bottom lobes. Pure flat colors only: dark navy #1b1e3e one-pixel uninterrupted outside contour, pale cream #fdf6da one-pixel top highlight strip, cream #f7e4c1 body, ochre #cea765 one-pixel lower shade band and valleys. All strokes and color clusters aligned to the native one-pixel grid. Outline thickness exactly one pixel: no doubled outline pixels, every boundary pixel dark navy, outline one 8-connected component. ZERO isolated shadow pixels. NO gradients, stippling, dither, texture or scattered marks. ZERO spiral for now. Prioritize tiny native 1px pixel-art craftsmanship over illustration detail. Draw precisely at 88x34, without any scaling transformation of the reference."
+      }
+    ]
+  },
+  "candidate_sheet_replacements": 5,
+  "runtime_changes": 0
+}

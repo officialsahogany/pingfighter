@@ -1,0 +1,217 @@
+{
+  "status": "GREEN",
+  "timestamp_utc": "2026-09-14T03:11:35.476176+00:00",
+  "runs": [
+    {
+      "argv": [
+        "build_candidates.py"
+      ],
+      "exit": 0,
+      "terminal_line": "NR_ART_1_BUILD: 5 candidates, 56 frames, 5 full-sheet 4x comparisons, 5 first-frame diff masks; runtime edits=0"
+    },
+    {
+      "argv": [
+        "seal_candidates.py",
+        "--preflight"
+      ],
+      "exit": 0,
+      "terminal_line": "NR_ART_1_SEAL: GREEN frames=56 failures=0 counterproof=none"
+    },
+    {
+      "argv": [
+        "seal_candidates.py"
+      ],
+      "exit": 0,
+      "terminal_line": "NR_ART_1_SEAL: GREEN frames=56 failures=0 counterproof=none"
+    },
+    {
+      "argv": [
+        "style_seals.py",
+        "source/cloud_master_rev3_88x34.png",
+        "--report",
+        "qa/rev3_final_master_style.json"
+      ],
+      "exit": 0,
+      "terminal_line": "NR_ART_1_REV3_STYLE: GREEN"
+    }
+  ],
+  "sheet_negative_controls": [
+    {
+      "mutation": "grid",
+      "expected_leg": ":grid",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=48 failures=1 counterproof=grid"
+    },
+    {
+      "mutation": "character",
+      "expected_leg": ":character",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=1 counterproof=character"
+    },
+    {
+      "mutation": "foot",
+      "expected_leg": ":foot",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=3 counterproof=foot"
+    },
+    {
+      "mutation": "center",
+      "expected_leg": ":center",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=3 counterproof=center"
+    },
+    {
+      "mutation": "height",
+      "expected_leg": ":height",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=4 counterproof=height"
+    },
+    {
+      "mutation": "width",
+      "expected_leg": ":width",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=3 counterproof=width"
+    },
+    {
+      "mutation": "upper_peaks",
+      "expected_leg": ":upper_peaks",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=7 counterproof=upper_peaks"
+    },
+    {
+      "mutation": "bottom",
+      "expected_leg": ":bottom",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=3 counterproof=bottom"
+    },
+    {
+      "mutation": "margin",
+      "expected_leg": ":margin",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=4 counterproof=margin"
+    },
+    {
+      "mutation": "palette",
+      "expected_leg": ":palette",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=2 counterproof=palette"
+    },
+    {
+      "mutation": "temporal",
+      "expected_leg": ":temporal",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=1 counterproof=temporal"
+    },
+    {
+      "mutation": "final_outline",
+      "expected_leg": ":final_outline_8_connected_components",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=3 counterproof=final_outline"
+    },
+    {
+      "mutation": "final_thickness",
+      "expected_leg": ":final_rim_pixels_beyond_one_pixel_boundary",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=2 counterproof=final_thickness"
+    },
+    {
+      "mutation": "final_shadow",
+      "expected_leg": ":final_isolated_shadow_pixels",
+      "exit": 2,
+      "expected_failure_detected": true,
+      "terminal_line": "NR_ART_1_SEAL: RED frames=56 failures=2 counterproof=final_shadow"
+    }
+  ],
+  "style_negative_controls": [
+    {
+      "mutation": "outline",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+      "failures": [
+        "outline_8_connected_components",
+        "unoutlined_boundary_pixels"
+      ]
+    },
+    {
+      "mutation": "shadow",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+      "failures": [
+        "isolated_shadow_pixels"
+      ]
+    },
+    {
+      "mutation": "thickness",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+      "failures": [
+        "rim_pixels_beyond_one_pixel_boundary",
+        "solid_2x2_outline_blocks"
+      ]
+    }
+  ],
+  "scope": {
+    "revision_parent": "401a091041452ba39bc5eaf6d579a923be5db722",
+    "branch": "codex/smasher-pixel-cloud-fuller-20260914",
+    "reference_matches_main_approved_sources": true,
+    "protection_masks_reclassified_per_latest_user_authorization": true,
+    "main_readonly_paths_sha256": {
+      "godot/scripts/resources/smasher_pixel_textures.gd": "b249da250371c516f1c164878acf3588ac9b3afdac57b8b214ddb43b49cf2797",
+      "godot/scripts/resources/player_sprite_body_insets.gd": "88e67b4456d278279645cc41ee63a75be4003a2b2bf11137d873d6c2e081bc3b"
+    },
+    "references": [
+      {
+        "file": "hanmiryang_pixel_idle_v1_4x2_160.png",
+        "sha256": "bce484d87b15c3c88e35f097e99921e86936deb369d96f3390b32432ba11c9fd",
+        "main_source_matches": true
+      },
+      {
+        "file": "hanmiryang_pixel_left_v1_4x2_160.png",
+        "sha256": "2048dbc76425b366f0ab7f256c06d18b84a7963081a7a609e55ad25ca07f9749",
+        "main_source_matches": true
+      },
+      {
+        "file": "hanmiryang_pixel_right_v1_4x2_160.png",
+        "sha256": "bdbf684b293f212a575826ae17a9128ad9e668003256aa97818a138c45ffded8",
+        "main_source_matches": true
+      },
+      {
+        "file": "hanmiryang_pixel_attack_left_v2_4x4_160.png",
+        "sha256": "59b777d86c48c862582930060c9f411aba729efe15d10ef881dfe196bfe5b2b7",
+        "main_source_matches": true
+      },
+      {
+        "file": "hanmiryang_pixel_attack_right_v3_4x4_160.png",
+        "sha256": "b3d85918a2eddf8d006e4e724e1fe812334100552aa83f02428f418a7ec78883",
+        "main_source_matches": true
+      }
+    ],
+    "all_candidate_paths_prefix": "docs/art_candidates/smasher_pixel_cloud_v2/",
+    "runtime_files_written": 0,
+    "approved_source_pngs_written": 0,
+    "main_index_written": false,
+    "main_is_concurrently_active": true
+  },
+  "frame_count": 56,
+  "final_upper_peak_counts": [
+    3,
+    4,
+    5
+  ],
+  "visual_inspection": "Offline native pixels, 4x comparisons, 56 source/foot crops and all 5 candidate cell sheets inspected; control-tower art approval pending",
+  "runtime_promotion": false,
+  "godot_runtime_gates_run": false
+}

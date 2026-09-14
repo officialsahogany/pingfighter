@@ -1,0 +1,88 @@
+{
+  "status": "PREFLIGHT_ONLY_NOT_A_FINAL_CANDIDATE",
+  "source_master_style": {
+    "outline_8_connected_components": 1,
+    "unoutlined_boundary_pixels": 0,
+    "rim_pixels_beyond_one_pixel_boundary": 97,
+    "isolated_shadow_pixels": 0,
+    "isolated_shadow_yx": [],
+    "shadow_component_sizes": [
+      274,
+      4
+    ],
+    "alpha_component_count": 1
+  },
+  "literal_final_crop_style": {
+    "outline_8_connected_components": 18,
+    "unoutlined_boundary_pixels": 119,
+    "rim_pixels_beyond_one_pixel_boundary": 231,
+    "isolated_shadow_pixels": 1,
+    "isolated_shadow_yx": [
+      [
+        28,
+        72
+      ]
+    ],
+    "shadow_component_sizes": [
+      75,
+      19,
+      19,
+      17,
+      11,
+      10,
+      8,
+      7,
+      4,
+      1
+    ],
+    "alpha_component_count": 1
+  },
+  "literal_crop_note": "Includes original rider pixels; NOT used as a cloud-only connectedness seal.",
+  "new_cloud_outline_after_unchanged_protection": {
+    "8_connected_components": 13,
+    "pixel_count": 176,
+    "definition": "planned navy cloud rim, still navy in output, excluding original opaque rider/legacy-outline pixels",
+    "planned_rim_overwritten_by_protection": 109,
+    "overwritten_in_foot_band": 36,
+    "overwritten_in_required_character_mask": 86
+  },
+  "source_swirl_xyxy": [
+    74,
+    112,
+    88,
+    122
+  ],
+  "swirl_destination_in_master_xy": [
+    38,
+    16
+  ],
+  "swirl_exact_copied_pixels": 92,
+  "swirl_pixel_diff": 0,
+  "character_diff": 0,
+  "foot_band_diff": 0,
+  "protection_conflict": {
+    "source_pixel_80_105": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "source_pixel_80_106": [
+      253,
+      246,
+      218,
+      255
+    ],
+    "both_pixels_in_immutable_foot_band": true,
+    "explanation": "The visible center cloud surface is protected cream at y106 with protected transparency above it. A navy exterior pixel here conflicts with all-RGBA foot-band diff=0.",
+    "legacy_cloud_outline_54_100": [
+      17,
+      10,
+      18,
+      255
+    ],
+    "legacy_outline_also_in_required_character_mask": true
+  },
+  "candidate_sheet_replacements": 0,
+  "runtime_file_changes": 0
+}

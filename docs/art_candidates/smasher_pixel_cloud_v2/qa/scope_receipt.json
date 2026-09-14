@@ -1,0 +1,42 @@
+{
+  "revision_parent": "401a091041452ba39bc5eaf6d579a923be5db722",
+  "branch": "codex/smasher-pixel-cloud-fuller-20260914",
+  "reference_matches_main_approved_sources": true,
+  "protection_masks_reclassified_per_latest_user_authorization": true,
+  "main_readonly_paths_sha256": {
+    "godot/scripts/resources/smasher_pixel_textures.gd": "b249da250371c516f1c164878acf3588ac9b3afdac57b8b214ddb43b49cf2797",
+    "godot/scripts/resources/player_sprite_body_insets.gd": "88e67b4456d278279645cc41ee63a75be4003a2b2bf11137d873d6c2e081bc3b"
+  },
+  "references": [
+    {
+      "file": "hanmiryang_pixel_idle_v1_4x2_160.png",
+      "sha256": "bce484d87b15c3c88e35f097e99921e86936deb369d96f3390b32432ba11c9fd",
+      "main_source_matches": true
+    },
+    {
+      "file": "hanmiryang_pixel_left_v1_4x2_160.png",
+      "sha256": "2048dbc76425b366f0ab7f256c06d18b84a7963081a7a609e55ad25ca07f9749",
+      "main_source_matches": true
+    },
+    {
+      "file": "hanmiryang_pixel_right_v1_4x2_160.png",
+      "sha256": "bdbf684b293f212a575826ae17a9128ad9e668003256aa97818a138c45ffded8",
+      "main_source_matches": true
+    },
+    {
+      "file": "hanmiryang_pixel_attack_left_v2_4x4_160.png",
+      "sha256": "59b777d86c48c862582930060c9f411aba729efe15d10ef881dfe196bfe5b2b7",
+      "main_source_matches": true
+    },
+    {
+      "file": "hanmiryang_pixel_attack_right_v3_4x4_160.png",
+      "sha256": "b3d85918a2eddf8d006e4e724e1fe812334100552aa83f02428f418a7ec78883",
+      "main_source_matches": true
+    }
+  ],
+  "all_candidate_paths_prefix": "docs/art_candidates/smasher_pixel_cloud_v2/",
+  "runtime_files_written": 0,
+  "approved_source_pngs_written": 0,
+  "main_index_written": false,
+  "main_is_concurrently_active": true
+}

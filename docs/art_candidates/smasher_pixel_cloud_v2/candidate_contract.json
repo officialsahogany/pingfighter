@@ -1,0 +1,784 @@
+{
+  "status": "art_candidate_rev4_review_pending",
+  "base_commit": "1101d676428670e80525432977cea2ff3f49aab0",
+  "rejected_previous_candidate": "cfc3fa7d4d07f88e9c8003184978a8e94cc9d19f",
+  "directive_commit": "fc286c68575217c57c0bab05f51d9e8e50429d40",
+  "source": {
+    "provider": "AutoSprite MCP",
+    "tool": "generate_pose",
+    "pose_id": "cmu0lq3a2000quqy2s8fi352y",
+    "style_reference_character_id": "cmu0lm7p0000m5j8n1gec1r42",
+    "generation_provenance": "rev3_generation_provenance.json",
+    "new_generation_calls_this_finishing_pass": 0,
+    "raw_file": "source/autosprite_cloud_rev3b_raw.png",
+    "raw_sha256": "6b53c1ef890833193a70ef6c951a91c46a48b7272a029cbccade291635b4df3a",
+    "master_file": "source/cloud_master_rev4_88x34.png",
+    "master_size": [
+      88,
+      34
+    ],
+    "crop_xyxy": [
+      73,
+      355,
+      951,
+      688
+    ],
+    "export": "Pinned rev3 pixels; ONLY 1px outline role snapped to sampled v1 #110A12; no resampling or fill edits",
+    "finishing_receipt": "rev4_provenance.json",
+    "master_sha256": "1bcae4af39f6573e115603897853899f172dfc5714b9405cc3f11ce73581edbe"
+  },
+  "cloud_palette_rgba": [
+    [
+      253,
+      246,
+      218,
+      255
+    ],
+    [
+      247,
+      228,
+      193,
+      255
+    ],
+    [
+      206,
+      167,
+      101,
+      255
+    ],
+    [
+      17,
+      10,
+      18,
+      255
+    ]
+  ],
+  "protection": {
+    "required": "actual rider and foot pixels only; cloud-owned old cream and multicolor outline are replaceable even inside the former foot band",
+    "segmentation": "source cream component plus anatomical cloud/rider separation; see protection() and qa/source_feet_all56_4x.png; skin/props above cloud and disconnected cream boot pixels preserved",
+    "foot": "actual rider pixels in last 6 rows above contact; no rectangular transparent-pixel guard",
+    "occlusion": "paint cloud first, restore source rider pixels last; hidden donor rim bridges final outline only under exact preserved rider mask"
+  },
+  "seals": {
+    "height": [
+      34,
+      40
+    ],
+    "width": [
+      84,
+      88
+    ],
+    "upper_peak_count_min": 3,
+    "upper_peak_rule": "native alpha y-profile extrema, one per >=3px plateau; >=1px drop on both sides; central saddle excluded",
+    "master_upper_peaks": [
+      3,
+      4
+    ],
+    "master_lower_lobes": [
+      2,
+      3
+    ],
+    "side_peak_rise": [
+      6,
+      10
+    ],
+    "bottom_y": "same as each original frame",
+    "center_top_y": "same visible cloud top at source x=80",
+    "sole_contact_y": "same original foot/ankle alpha pixels and contact row",
+    "character_pixel_diff": 0,
+    "foot_pixel_diff": 0,
+    "outline_8_components_before_composition": 1,
+    "outline_8_components_final_with_character_occlusion": 1,
+    "rim_pixels_beyond_one_pixel_boundary": 0,
+    "isolated_shadow_pixels": 0,
+    "solid_2x2_outline_blocks": 0,
+    "palette": "subset of each approved source sheet",
+    "minimum_cell_margin": 4,
+    "alpha": "binary 0/255",
+    "temporal": "one identical cloud donor; only original idle y offsets and attack dx in {-1,0,1}; actual character occludes donor",
+    "outline_color_equals_v1": {
+      "reference": "source/v1_idle_first_frame_reference.png",
+      "cloud_sample_xy": [
+        54,
+        100
+      ],
+      "character_sample_xy": [
+        70,
+        28
+      ],
+      "rgba": [
+        17,
+        10,
+        18,
+        255
+      ],
+      "hex": "#110A12"
+    },
+    "non_outline_diff_vs_rev3": 0,
+    "alpha_diff_vs_rev3": 0,
+    "current_runner": "seal_rev4.py"
+  },
+  "runtime_promotion": "forbidden before control-tower approval; no runtime path/inset/manifest edits",
+  "sheets": [
+    {
+      "motion": "idle",
+      "reference": "reference/hanmiryang_pixel_idle_v1_4x2_160.png",
+      "reference_sha256": "bce484d87b15c3c88e35f097e99921e86936deb369d96f3390b32432ba11c9fd",
+      "candidate": "hanmiryang_pixel_idle_v2_4x2_160.png",
+      "candidate_sha256": "d5bf5e97e2d29136559ad7378012650e94abe7f33481e49b0f2870d343e44650",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 1,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 2,
+          "cloud_position": [
+            36,
+            94
+          ],
+          "center_y": 104,
+          "contact_y": 108,
+          "bottom_y": 127
+        },
+        {
+          "frame": 3,
+          "cloud_position": [
+            36,
+            94
+          ],
+          "center_y": 104,
+          "contact_y": 108,
+          "bottom_y": 127
+        },
+        {
+          "frame": 4,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 5,
+          "cloud_position": [
+            36,
+            98
+          ],
+          "center_y": 108,
+          "contact_y": 112,
+          "bottom_y": 131
+        },
+        {
+          "frame": 6,
+          "cloud_position": [
+            36,
+            98
+          ],
+          "center_y": 108,
+          "contact_y": 112,
+          "bottom_y": 131
+        },
+        {
+          "frame": 7,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        }
+      ],
+      "cloud_layer": "qa/idle_rev4_cloud_layer.png",
+      "cloud_layer_sha256": "301ef4afa32cb72c051fbcdb5057e60ae1f64e471561de6803ba7d12598c3fdc"
+    },
+    {
+      "motion": "left",
+      "reference": "reference/hanmiryang_pixel_left_v1_4x2_160.png",
+      "reference_sha256": "2048dbc76425b366f0ab7f256c06d18b84a7963081a7a609e55ad25ca07f9749",
+      "candidate": "hanmiryang_pixel_left_v2_4x2_160.png",
+      "candidate_sha256": "a5e8a9be91089d13fc26ba2535eaae4b7f5ff8dbca91653de4caa6c5de877c66",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 1,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 2,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 3,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 4,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 5,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 6,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 7,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        }
+      ],
+      "cloud_layer": "qa/left_rev4_cloud_layer.png",
+      "cloud_layer_sha256": "a39ca0ea057715027196c7a8d67d9b2cd6915a258e2da22a4437cb7e4cdf19d1"
+    },
+    {
+      "motion": "right",
+      "reference": "reference/hanmiryang_pixel_right_v1_4x2_160.png",
+      "reference_sha256": "bdbf684b293f212a575826ae17a9128ad9e668003256aa97818a138c45ffded8",
+      "candidate": "hanmiryang_pixel_right_v2_4x2_160.png",
+      "candidate_sha256": "7cb2768581cbe480ef4045798b4eb2a150d1f7c340ceb5dfbc6be9cbf30cfac8",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 1,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 2,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 3,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 4,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 5,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 6,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 7,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        }
+      ],
+      "cloud_layer": "qa/right_rev4_cloud_layer.png",
+      "cloud_layer_sha256": "a39ca0ea057715027196c7a8d67d9b2cd6915a258e2da22a4437cb7e4cdf19d1"
+    },
+    {
+      "motion": "attack_left",
+      "reference": "reference/hanmiryang_pixel_attack_left_v2_4x4_160.png",
+      "reference_sha256": "59b777d86c48c862582930060c9f411aba729efe15d10ef881dfe196bfe5b2b7",
+      "candidate": "hanmiryang_pixel_attack_left_cloud_v2_4x4_160.png",
+      "candidate_sha256": "08517afd1b67d36c1eb73b7a6ac1d3634a32a0ee056550cfb453a27b83c18fe9",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 1,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 2,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 3,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 4,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 5,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 6,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 7,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 8,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 9,
+          "cloud_position": [
+            37,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 10,
+          "cloud_position": [
+            37,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 11,
+          "cloud_position": [
+            37,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 12,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 13,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 14,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 15,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        }
+      ],
+      "cloud_layer": "qa/attack_left_rev4_cloud_layer.png",
+      "cloud_layer_sha256": "fc80ef647fc72c021fd90ac2a6166452f6c39563e2862d88bb48e39898bc6e3e"
+    },
+    {
+      "motion": "attack_right",
+      "reference": "reference/hanmiryang_pixel_attack_right_v3_4x4_160.png",
+      "reference_sha256": "b3d85918a2eddf8d006e4e724e1fe812334100552aa83f02428f418a7ec78883",
+      "candidate": "hanmiryang_pixel_attack_right_cloud_v2_4x4_160.png",
+      "candidate_sha256": "188c450cdff255e89979dbcec0ee0a6a6a087c3fa02f13bd155aa55021d7a0eb",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 1,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 2,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 3,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 4,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 5,
+          "cloud_position": [
+            37,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 6,
+          "cloud_position": [
+            37,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 7,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 8,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 9,
+          "cloud_position": [
+            35,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 10,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 11,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 12,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 13,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 14,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        },
+        {
+          "frame": 15,
+          "cloud_position": [
+            36,
+            96
+          ],
+          "center_y": 106,
+          "contact_y": 110,
+          "bottom_y": 129
+        }
+      ],
+      "cloud_layer": "qa/attack_right_rev4_cloud_layer.png",
+      "cloud_layer_sha256": "50a25214ee76bb64d67b75c9c008f20c02dca7caaaf36a46e61c358348773c8c"
+    }
+  ]
+}

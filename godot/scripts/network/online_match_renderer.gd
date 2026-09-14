@@ -1,12 +1,16 @@
 extends RefCounted
 
 const OnlinePaddleState := preload("res://scripts/network/online_paddle_state.gd")
+const SmasherSpritePaths := preload("res://scripts/resources/battle_smasher_sprite_paths.gd")
+const SmasherPixelTextures := preload("res://scripts/resources/smasher_pixel_textures.gd")
 
 const FIELD_SIZE := Vector2(760.0, 750.0)
 const BALL_RADIUS := 14.3
-const HAN_IDLE_SHEET := preload("res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png")
+const HAN_IDLE_SHEET := preload(SmasherSpritePaths.SMASHER_IDLE_SHEET_PATH)
 const HAN_CELL_SIZE := Vector2(160.0, 160.0)
 const HAN_FRAME_COUNT := 8
+
+var _han_idle_texture: Texture2D = SmasherPixelTextures.prepare(SmasherSpritePaths.SMASHER_IDLE_SHEET_PATH, HAN_IDLE_SHEET)
 
 
 func draw(canvas: CanvasItem, session: Object, view_layout: Object, view_size: Vector2) -> void:
@@ -69,16 +73,16 @@ func _draw_han_paddle(canvas: CanvasItem, paddle_pos: Vector2, is_local: bool, t
 	canvas.draw_rect(paddle_rect.grow(7.0).intersection(field_rect), glow, true)
 	canvas.draw_rect(paddle_rect, core, true)
 	canvas.draw_rect(paddle_rect, Color.WHITE, false, 2.0)
-	if HAN_IDLE_SHEET == null:
+	if _han_idle_texture == null:
 		return
-	var frame := (tick / 7) % HAN_FRAME_COUNT
+	var frame := (tick / 12) % HAN_FRAME_COUNT
 	var source := Rect2(
 		Vector2(float(frame % 4), float(frame / 4)) * HAN_CELL_SIZE,
 		HAN_CELL_SIZE
 	)
 	var sprite_y := paddle_pos.y - 112.0 if paddle_pos.y > FIELD_SIZE.y * 0.5 else paddle_pos.y + 4.0
 	var destination := Rect2(Vector2(paddle_pos.x - 2.5, sprite_y), HAN_CELL_SIZE)
-	canvas.draw_texture_rect_region(HAN_IDLE_SHEET, destination, source)
+	canvas.draw_texture_rect_region(_han_idle_texture, destination, source)
 
 
 func _draw_hud(canvas: CanvasItem, session: Object, state: Dictionary) -> void:

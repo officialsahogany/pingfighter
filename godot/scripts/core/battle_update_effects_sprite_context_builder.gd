@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const SmasherPixelTextures := preload("res://scripts/resources/smasher_pixel_textures.gd")
 
 const PLAYER_DIRECTIONAL_ATTACK_ANIM_DURATION: float = 0.72
 const PLAYER_LEGACY_ATTACK_ANIM_DURATION: float = 0.40
@@ -30,6 +31,12 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 	var is_viper: bool = _character_runtime.is_viper(normalized_character)
 	var is_commando: bool = _character_runtime.is_commando(normalized_character)
 	var is_blacksmith: bool = _character_runtime.is_blacksmith(normalized_character)
+	var has_pixel_idle: bool = normalized_character == "smasher" and SmasherPixelTextures.source_path(
+		textures.get("player_idle_back_sheet", null)
+	) == SmasherPixelTextures.IDLE_PATH
+	var has_pixel_walk: bool = normalized_character == "smasher" and SmasherPixelTextures.source_path(
+		textures.get("player_walk_right_texture", null)
+	) == SmasherPixelTextures.RIGHT_PATH
 	var has_directional_attack_sheet: bool = not is_commando and (
 		(is_viper and (_has_texture(textures, "viper_player_attack_left_sheet") or _has_texture(textures, "viper_player_attack_right_sheet")))
 		or (is_blacksmith and (_has_texture(textures, "blacksmith_player_attack_left_sheet") or _has_texture(textures, "blacksmith_player_attack_right_sheet")))
@@ -95,19 +102,20 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 		sprite_frame_speed = 0.10
 	elif has_directional_walk_sheet:
 		sprite_frame_count = SMASHER_DIRECTIONAL_WALK_FRAME_COUNT
-		sprite_frame_speed = SMASHER_DIRECTIONAL_WALK_FRAME_SPEED
+		sprite_frame_speed = SmasherPixelTextures.WALK_FRAME_SECONDS if has_pixel_walk else SMASHER_DIRECTIONAL_WALK_FRAME_SPEED
 
 	return {
 		"selected_character_type": normalized_character,
 		"player_has_sprite": has_player_sprite,
 		"player_has_idle_sprite": has_idle_sprite,
+		"player_pixel_idle": has_pixel_idle,
 		"player_sprite_frame_count": sprite_frame_count,
 		"player_sprite_animation_speed": sprite_frame_speed,
 		"player_walk_distance_per_frame": _walk_distance_per_frame(normalized_character, sprite_frame_speed),
 		"player_has_dash_sheet": has_directional_dash_sheet,
 		"player_dash_frame_count": SMASHER_DIRECTIONAL_DASH_FRAME_COUNT if has_directional_dash_sheet else 0,
 		"player_idle_frame_count": COMMANDO_IDLE_FRAME_COUNT if has_commando_idle_sheet else (SMASHER_IDLE_FRAME_COUNT if has_smasher_idle_sheet or has_blacksmith_idle_sheet else 8),
-		"player_idle_animation_speed": 0.13 if is_viper else 0.15,
+		"player_idle_animation_speed": SmasherPixelTextures.IDLE_FRAME_SECONDS if has_pixel_idle else (0.13 if is_viper else 0.15),
 		"player_has_attack_sheet": has_attack_sheet,
 		"player_hit_frame_count": (16 if is_blacksmith else (8 if is_viper else 16)) if has_directional_attack_sheet else (8 if has_legacy_attack_sheet else (8 if has_commando_attack_sheet else 4)),
 		"player_hit_linear_frames": has_directional_attack_sheet,

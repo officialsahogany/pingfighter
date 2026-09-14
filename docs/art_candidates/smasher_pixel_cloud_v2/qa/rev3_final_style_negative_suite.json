@@ -1,0 +1,28 @@
+[
+  {
+    "mutation": "outline",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+    "failures": [
+      "outline_8_connected_components",
+      "unoutlined_boundary_pixels"
+    ]
+  },
+  {
+    "mutation": "shadow",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+    "failures": [
+      "isolated_shadow_pixels"
+    ]
+  },
+  {
+    "mutation": "thickness",
+    "exit": 2,
+    "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+    "failures": [
+      "rim_pixels_beyond_one_pixel_boundary",
+      "solid_2x2_outline_blocks"
+    ]
+  }
+]

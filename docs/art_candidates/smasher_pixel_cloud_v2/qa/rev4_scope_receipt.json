@@ -1,0 +1,183 @@
+{
+  "status": "GREEN",
+  "revision": "rev4",
+  "parent": "cfc3fa7d4d07f88e9c8003184978a8e94cc9d19f",
+  "timestamp_utc": "2026-09-14T03:33:39.398595+00:00",
+  "branch": "codex/smasher-pixel-cloud-fuller-20260914",
+  "main_readonly_paths_sha256": {
+    "godot/scripts/resources/smasher_pixel_textures.gd": "b249da250371c516f1c164878acf3588ac9b3afdac57b8b214ddb43b49cf2797",
+    "godot/scripts/resources/player_sprite_body_insets.gd": "88e67b4456d278279645cc41ee63a75be4003a2b2bf11137d873d6c2e081bc3b"
+  },
+  "approved_sources": [
+    {
+      "path": "reference/hanmiryang_pixel_idle_v1_4x2_160.png",
+      "main_sha256": "bce484d87b15c3c88e35f097e99921e86936deb369d96f3390b32432ba11c9fd",
+      "main_and_rev3_reference_match": true,
+      "rev3_mask_unchanged": true
+    },
+    {
+      "path": "reference/hanmiryang_pixel_left_v1_4x2_160.png",
+      "main_sha256": "2048dbc76425b366f0ab7f256c06d18b84a7963081a7a609e55ad25ca07f9749",
+      "main_and_rev3_reference_match": true,
+      "rev3_mask_unchanged": true
+    },
+    {
+      "path": "reference/hanmiryang_pixel_right_v1_4x2_160.png",
+      "main_sha256": "bdbf684b293f212a575826ae17a9128ad9e668003256aa97818a138c45ffded8",
+      "main_and_rev3_reference_match": true,
+      "rev3_mask_unchanged": true
+    },
+    {
+      "path": "reference/hanmiryang_pixel_attack_left_v2_4x4_160.png",
+      "main_sha256": "59b777d86c48c862582930060c9f411aba729efe15d10ef881dfe196bfe5b2b7",
+      "main_and_rev3_reference_match": true,
+      "rev3_mask_unchanged": true
+    },
+    {
+      "path": "reference/hanmiryang_pixel_attack_right_v3_4x4_160.png",
+      "main_sha256": "b3d85918a2eddf8d006e4e724e1fe812334100552aa83f02428f418a7ec78883",
+      "main_and_rev3_reference_match": true,
+      "rev3_mask_unchanged": true
+    }
+  ],
+  "candidate_and_layer_hashes_match_contract": true,
+  "rev3_master_and_autosprite_raw_preserved": true,
+  "main_tree_writes": 0,
+  "main_index_writes": 0,
+  "runtime_path_inset_manifest_writes": 0,
+  "current_seal": "qa/rev4_seal_report.json",
+  "current_seal_sha256": "e0be7f6c6855db7dece9a5ed821e5527bda213f707beb7aae71bae4a3310a039",
+  "preflight_status": "GREEN",
+  "negative_controls": [
+    {
+      "mutation": "grid",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=48 failures=1",
+      "expected_leg": ":grid",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "character",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=2",
+      "expected_leg": ":character",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "foot",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+      "expected_leg": ":foot",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "center",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=7",
+      "expected_leg": ":center",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "height",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=8",
+      "expected_leg": ":height",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "width",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=6",
+      "expected_leg": ":width",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "upper_peaks",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=11",
+      "expected_leg": ":upper_peaks",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "bottom",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=6",
+      "expected_leg": ":bottom",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "margin",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=7",
+      "expected_leg": ":margin",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "palette",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+      "expected_leg": ":palette",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "temporal",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=2",
+      "expected_leg": ":temporal",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "final_outline",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+      "expected_leg": ":final_outline_8_connected_components",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "final_thickness",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+      "expected_leg": ":final_rim_pixels_beyond_one_pixel_boundary",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "final_shadow",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+      "expected_leg": ":final_isolated_shadow_pixels",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "outline_color",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+      "expected_leg": ":outline_color_mismatch_pixels",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "old_navy",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=33",
+      "expected_leg": ":outline_color_mismatch_pixels",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "layer_color",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=5",
+      "expected_leg": ":layer_outline_color_mismatch_pixels",
+      "expected_failure_detected": true
+    },
+    {
+      "mutation": "non_outline",
+      "exit": 2,
+      "terminal_line": "NR_ART_1_REV4_SEAL: RED frames=56 failures=3",
+      "expected_leg": ":rev3_non_outline_diff",
+      "expected_failure_detected": true
+    }
+  ],
+  "visual_qa": "All 56 candidate cells viewed at 2x; first-frame three-way comparison at 4x; cloud outlines compared on light matte at 8x. Native outline-only diff seals cover all pixels.",
+  "godot_runtime_gates_run": false,
+  "runtime_promotion": false,
+  "art_approval_and_landing": "control tower; review_pending"
+}

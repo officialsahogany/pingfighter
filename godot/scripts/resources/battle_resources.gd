@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SmasherPixelTextures := preload("res://scripts/resources/smasher_pixel_textures.gd")
+
 const MonkeyCombatArt := preload("res://scripts/tower_ascent/tower_monkey_combat_art.gd")
 
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
@@ -592,15 +594,15 @@ func prewarm_result_textures_before_first_score_step(
 
 
 func _load_texture_resource(path: String) -> Texture2D:
-	return ProjectResourceLoader.load_texture(
+	return SmasherPixelTextures.prepare(path, ProjectResourceLoader.load_texture(
 		path,
 		"Missing sprite at %s",
 		"Failed to load texture at %s"
-	)
+	))
 
 
 func _load_optional_texture_resource(path: String) -> Texture2D:
-	return ProjectResourceLoader.load_texture(path, "", "")
+	return SmasherPixelTextures.prepare(path, ProjectResourceLoader.load_texture(path, "", ""))
 
 
 func _load_imported_texture_resource(path: String, optional: bool = false) -> Texture2D:
@@ -704,7 +706,7 @@ func _is_texture_spec_loaded(spec: Dictionary) -> bool:
 		var texture: Variant = _resource_cache.get(str(key_value), null)
 		if not (texture is Texture2D):
 			return false
-		if expected_path != "" and str((texture as Texture2D).resource_path) != expected_path:
+		if expected_path != "" and SmasherPixelTextures.source_path(texture) != expected_path:
 			return false
 	return true
 
@@ -851,6 +853,7 @@ func _store_texture_spec(spec: Dictionary, texture: Texture2D) -> void:
 	var keys_value: Variant = spec.get("keys", [])
 	if not (keys_value is Array):
 		return
+	texture = SmasherPixelTextures.prepare(str(spec.get("path", "")), texture)
 	for key_value in keys_value:
 		_resource_cache[str(key_value)] = texture
 

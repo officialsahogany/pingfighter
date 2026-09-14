@@ -1,0 +1,17 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+NR_ART1_CAPTURE ground_idle source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=303.5480..
+391.4520 paddle=[P: (270.0, 700.0), S: (155.0, 50.0)]
+NR_ART1_CAPTURE nimbus_flight source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=303.5480
+..391.4520 paddle=[P: (270.0, 350.0), S: (155.0, 50.0)]
+NR_ART1_CAPTURE flight_left_wall source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=-0.00
+00..87.9041 paddle=[P: (0.0, 350.0), S: (155.0, 50.0)]
+NR_ART1_CAPTURE flight_right_wall source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=672.
+0959..760.0000 paddle=[P: (605.0, 350.0), S: (155.0, 50.0)]
+NR_ART1_CAPTURE ground_left_wall source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=-0.00
+00..87.9041 paddle=[P: (0.0, 700.0), S: (155.0, 50.0)]
+NR_ART1_CAPTURE ground_right_wall source=res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png alpha_x=672.
+0959..760.0000 paddle=[P: (605.0, 700.0), S: (155.0, 50.0)]
+smasher_cloud_rev4_windowed_qa: ok captures=6 root=760x750
+Han pixel motion Vulkan QA passed: C:\codex_gate_trees\mt_d_8b29f013_20260910\godot\.tmp\smasher_cloud_rev4_49888_20260
+914042122405

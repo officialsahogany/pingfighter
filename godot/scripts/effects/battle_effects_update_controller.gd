@@ -406,6 +406,9 @@ func _update_actor_animation(
 		"dash_active": dash_snapshot.get("active", false),
 		"player_has_sprite": bool(context.get("player_has_sprite", false)),
 		"player_has_idle_sprite": bool(context.get("player_has_idle_sprite", false)),
+		# Preserve the historic 0.15s fallback for other sheets. The new pixel
+		# idle's authored cadence must survive this animation-context boundary.
+		"player_idle_animation_speed": float(context.get("player_idle_animation_speed", 0.15)) if bool(context.get("player_pixel_idle", false)) else 0.15,
 		"player_sprite_frame_count": int(context.get("player_sprite_frame_count", 6)),
 		"player_sprite_animation_speed": float(context.get("player_sprite_animation_speed", 0.10)),
 		"player_walk_distance_per_frame": float(context.get("player_walk_distance_per_frame", 0.0)),

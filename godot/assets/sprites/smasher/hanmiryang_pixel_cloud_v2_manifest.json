@@ -1,0 +1,414 @@
+{
+  "status": "approved_art_promoted_in_isolated_branch_control_tower_landing_pending",
+  "approved_art_commit": "8a41acf5e58421d07133410d2d1e339e89bfab00",
+  "measurement_generator_sha256": "04210fc3747d6000ebdf0851dd91f1db2bdac0142bdb9428a1895e1eb9ceb91e",
+  "alpha_floor": 0,
+  "source_transform": "none; byte-identical copy of approved rev4",
+  "prewarm_owner": "battle_resources -> BattleSmasherSpritePaths -> battle_texture_spec_store",
+  "sheets": [
+    {
+      "motion": "idle",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png",
+      "approved_candidate": "hanmiryang_pixel_idle_v2_4x2_160.png",
+      "sha256": "d5bf5e97e2d29136559ad7378012650e94abe7f33481e49b0f2870d343e44650",
+      "md5": "89144a6a88d55fbc4cfef6a11d40fd30",
+      "previous_path": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "measurement": {
+        "anchor": [
+          0.225,
+          0.225
+        ],
+        "residual_px": 0,
+        "vertical": [
+          0.15,
+          0.175
+        ],
+        "motion_px": 0,
+        "cols": 4,
+        "cell": [
+          160,
+          160
+        ],
+        "cells": [
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ]
+        ]
+      }
+    },
+    {
+      "motion": "left",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_left_v2_4x2_160.png",
+      "approved_candidate": "hanmiryang_pixel_left_v2_4x2_160.png",
+      "sha256": "a5e8a9be91089d13fc26ba2535eaae4b7f5ff8dbca91653de4caa6c5de877c66",
+      "md5": "460c53cbc5198bf1624eece4e2aee1ed",
+      "previous_path": "res://assets/sprites/smasher/hanmiryang_pixel_left_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "measurement": {
+        "anchor": [
+          0.225,
+          0.225
+        ],
+        "residual_px": 0,
+        "vertical": [
+          0.175,
+          0.1875
+        ],
+        "motion_px": 0,
+        "cols": 4,
+        "cell": [
+          160,
+          160
+        ],
+        "cells": [
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ]
+        ]
+      }
+    },
+    {
+      "motion": "right",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_right_v2_4x2_160.png",
+      "approved_candidate": "hanmiryang_pixel_right_v2_4x2_160.png",
+      "sha256": "7cb2768581cbe480ef4045798b4eb2a150d1f7c340ceb5dfbc6be9cbf30cfac8",
+      "md5": "b4a9597194f79ef3620c195b63140797",
+      "previous_path": "res://assets/sprites/smasher/hanmiryang_pixel_right_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "measurement": {
+        "anchor": [
+          0.225,
+          0.225
+        ],
+        "residual_px": 0,
+        "vertical": [
+          0.1625,
+          0.1875
+        ],
+        "motion_px": 0,
+        "cols": 4,
+        "cell": [
+          160,
+          160
+        ],
+        "cells": [
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ]
+        ]
+      }
+    },
+    {
+      "motion": "attack_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_left_v3_4x4_160.png",
+      "approved_candidate": "hanmiryang_pixel_attack_left_cloud_v2_4x4_160.png",
+      "sha256": "08517afd1b67d36c1eb73b7a6ac1d3634a32a0ee056550cfb453a27b83c18fe9",
+      "md5": "3b3a497f3dcda628af9261d9ebecd59b",
+      "previous_path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_left_v2_4x4_160.png",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "measurement": {
+        "anchor": [
+          0.15,
+          0.21875
+        ],
+        "residual_px": 13,
+        "vertical": [
+          0.1625,
+          0.1875
+        ],
+        "motion_px": 10,
+        "cols": 4,
+        "cell": [
+          160,
+          160
+        ],
+        "cells": [
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.21875,
+            0.23125
+          ],
+          [
+            0.21875,
+            0.23125
+          ],
+          [
+            0.21875,
+            0.23125
+          ],
+          [
+            0.1875,
+            0.23125
+          ],
+          [
+            0.1875,
+            0.23125
+          ],
+          [
+            0.15,
+            0.225
+          ],
+          [
+            0.2125,
+            0.21875
+          ],
+          [
+            0.23125,
+            0.21875
+          ],
+          [
+            0.23125,
+            0.21875
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ]
+        ]
+      }
+    },
+    {
+      "motion": "attack_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_right_v4_4x4_160.png",
+      "approved_candidate": "hanmiryang_pixel_attack_right_cloud_v2_4x4_160.png",
+      "sha256": "188c450cdff255e89979dbcec0ee0a6a6a087c3fa02f13bd155aa55021d7a0eb",
+      "md5": "3eb3dd689ddcb37802e1a13f3622f91d",
+      "previous_path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_right_v3_4x4_160.png",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": [
+        160,
+        160
+      ],
+      "measurement": {
+        "anchor": [
+          0.2125,
+          0.15
+        ],
+        "residual_px": 13,
+        "vertical": [
+          0.1125,
+          0.1875
+        ],
+        "motion_px": 12,
+        "cols": 4,
+        "cell": [
+          160,
+          160
+        ],
+        "cells": [
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.2125,
+            0.15
+          ],
+          [
+            0.225,
+            0.15
+          ],
+          [
+            0.225,
+            0.15
+          ],
+          [
+            0.23125,
+            0.1875
+          ],
+          [
+            0.2125,
+            0.21875
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.21875,
+            0.23125
+          ],
+          [
+            0.21875,
+            0.23125
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ],
+          [
+            0.225,
+            0.225
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "mutation": "grid",
+    "expected_leg": ":grid",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "character",
+    "expected_leg": ":character",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "foot",
+    "expected_leg": ":foot",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "center",
+    "expected_leg": ":center",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "height",
+    "expected_leg": ":height",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "width",
+    "expected_leg": ":width",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "upper_peaks",
+    "expected_leg": ":upper_peaks",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "bottom",
+    "expected_leg": ":bottom",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "margin",
+    "expected_leg": ":margin",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "palette",
+    "expected_leg": ":palette",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "temporal",
+    "expected_leg": ":temporal",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_outline",
+    "expected_leg": ":final_outline_8_connected_components",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_thickness",
+    "expected_leg": ":final_rim_pixels_beyond_one_pixel_boundary",
+    "exit": 2,
+    "expected_failure_detected": true
+  },
+  {
+    "mutation": "final_shadow",
+    "expected_leg": ":final_isolated_shadow_pixels",
+    "exit": 2,
+    "expected_failure_detected": true
+  }
+]

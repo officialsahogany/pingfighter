@@ -1,0 +1,216 @@
+{
+  "approved_art_commit": "8a41acf5e58421d07133410d2d1e339e89bfab00",
+  "runtime_base_commit": "73f54a1565900dcbe9aed51a7e80a28573c2ed20",
+  "isolated_baseline_merge": "0df65cd0ee125ca9ded2ae1cf7ad4353dbc1ef2c",
+  "baseline_note": "Committed main lacked the existing pixel/wall-inset WIP. Required pixel routing, cadence, sockets, nearest wrapping and wall-slide portions were pinned in this isolated branch; unrelated rain, stun and mount WIP was excluded. Main files were read only.",
+  "main_wip_inputs": [
+    {
+      "path": "godot/scripts/characters/player_sprite_socket_catalog.gd",
+      "main_wip_sha256": "58509fb3b87feb352782458a6e7d63dd91db19980e5fc5ba4ba77b4d2fd17635",
+      "isolated_final_sha256": "58509fb3b87feb352782458a6e7d63dd91db19980e5fc5ba4ba77b4d2fd17635"
+    },
+    {
+      "path": "godot/scripts/characters/player_sprite_wall_slide.gd",
+      "main_wip_sha256": "1a7515c42be6d226455e6755793b14cf6f0b68d43a4bb591b3e0c571912c919e",
+      "isolated_final_sha256": "1a7515c42be6d226455e6755793b14cf6f0b68d43a4bb591b3e0c571912c919e"
+    },
+    {
+      "path": "godot/scripts/resources/smasher_pixel_textures.gd",
+      "main_wip_sha256": "b249da250371c516f1c164878acf3588ac9b3afdac57b8b214ddb43b49cf2797",
+      "isolated_final_sha256": "086886c1c5b72e510002bbf57303e10404c4b0cfb53a0013d0b5965410e4db64"
+    },
+    {
+      "path": "godot/scripts/resources/player_sprite_body_insets.gd",
+      "main_wip_sha256": "88e67b4456d278279645cc41ee63a75be4003a2b2bf11137d873d6c2e081bc3b",
+      "isolated_final_sha256": "d04e775825e93dc7aabfe5922e2d68c7e023d50cbedd0ad0baa036eefc8f6833"
+    },
+    {
+      "path": "godot/scripts/resources/battle_smasher_sprite_paths.gd",
+      "main_wip_sha256": "be758949ed3103ec5dfe8b65e380dae53c06b9b31eb2b6d8e5f5e18b78d2146b",
+      "isolated_final_sha256": "395f0785c874f2542c0b910ee2e77e4c647843cce0bac86c40eef1a7e3f638dd"
+    },
+    {
+      "path": "godot/scripts/resources/battle_resources.gd",
+      "main_wip_sha256": "bd419e6200995d1809d46cb2162f038766889047ff17c3934310f554662bd1d2",
+      "isolated_final_sha256": "174f8399530088e90cb99a6716ea6d388db45449df5abb7913065ec106f397d9"
+    },
+    {
+      "path": "godot/scripts/resources/battle_texture_spec_store.gd",
+      "main_wip_sha256": "da3c457959619ce3e80e8095f71e3990a501f3e943ce81a0319b2ef423dfa7fc",
+      "isolated_final_sha256": "da3c457959619ce3e80e8095f71e3990a501f3e943ce81a0319b2ef423dfa7fc"
+    },
+    {
+      "path": "godot/scripts/core/battle_update_effects_sprite_context_builder.gd",
+      "main_wip_sha256": "813803e74fb60db6b5b7aecb473fd7c2e5df77d6b7fe718385d0ff2d22483c99",
+      "isolated_final_sha256": "813803e74fb60db6b5b7aecb473fd7c2e5df77d6b7fe718385d0ff2d22483c99"
+    },
+    {
+      "path": "godot/scripts/effects/battle_effects_update_controller.gd",
+      "main_wip_sha256": "c02044e1e5d8dc55b5bce543cc81d3e118f8dc2b077d96470388e0502d8fa597",
+      "isolated_final_sha256": "c02044e1e5d8dc55b5bce543cc81d3e118f8dc2b077d96470388e0502d8fa597"
+    },
+    {
+      "path": "godot/scripts/network/online_match_renderer.gd",
+      "main_wip_sha256": "816b2e198aa2c44e04996d8a5d794b7cd07a0f9c847f6e4553a5459acfef718b",
+      "isolated_final_sha256": "816b2e198aa2c44e04996d8a5d794b7cd07a0f9c847f6e4553a5459acfef718b"
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_player_actor_renderer.gd",
+      "main_wip_sha256": "e4ca5659c95ee0197010a4e9d7c1000cdd7d3681f59969b864c975c01d8e8f1e",
+      "isolated_final_sha256": "f9e2503502aef52b9d0e950f0248bf5173edef04e2dabf776e446cd77d7a8d44"
+    },
+    {
+      "path": "godot/scripts/stages/stage1/stage1_player_sprite_renderer.gd",
+      "main_wip_sha256": "f77ced07c84b94fc89c4b03d92c6952f6e02dbf08a48b29a0f937cedc58c9483",
+      "isolated_final_sha256": "f569bab8c39998517451925e124c58427c573c4927e364e52af9ba3bc65c544f"
+    }
+  ],
+  "sheets": [
+    {
+      "motion": "idle",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png",
+      "sha256": "d5bf5e97e2d29136559ad7378012650e94abe7f33481e49b0f2870d343e44650",
+      "lfs_object_verified": true,
+      "source_bytes": 15912,
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "import_sha256": "fe798a89819efa069651adfec61e23ae2f64d7bb1eb8a4be0452c010ea5e1808",
+      "imports": [
+        {
+          "path": "res://.godot/imported/hanmiryang_pixel_idle_v2_4x2_160.png-45bef916c0905903fb18ca80fa8823e9.ctex",
+          "sha256": "c312cbb359a5980fa47e41efb3e757ff1fcc826c568a116cc2d88ffc87474108",
+          "bytes": 9292
+        }
+      ],
+      "main_original_sha256": "bce484d87b15c3c88e35f097e99921e86936deb369d96f3390b32432ba11c9fd"
+    },
+    {
+      "motion": "left",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_left_v2_4x2_160.png",
+      "sha256": "a5e8a9be91089d13fc26ba2535eaae4b7f5ff8dbca91653de4caa6c5de877c66",
+      "lfs_object_verified": true,
+      "source_bytes": 14956,
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "import_sha256": "bdbf9883aa21acb7fb22d735c2c52ea383ebd3b710716ce7916b72b8fed03630",
+      "imports": [
+        {
+          "path": "res://.godot/imported/hanmiryang_pixel_left_v2_4x2_160.png-84b32e7aeafe9cfed57cefd762d9466c.ctex",
+          "sha256": "2d2fafd80bf4b7b861492cf83f417696d3cbd2a1714f6f9a605da04618c60a8b",
+          "bytes": 8612
+        }
+      ],
+      "main_original_sha256": "2048dbc76425b366f0ab7f256c06d18b84a7963081a7a609e55ad25ca07f9749"
+    },
+    {
+      "motion": "right",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_right_v2_4x2_160.png",
+      "sha256": "7cb2768581cbe480ef4045798b4eb2a150d1f7c340ceb5dfbc6be9cbf30cfac8",
+      "lfs_object_verified": true,
+      "source_bytes": 15615,
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "import_sha256": "31d3efbfcf00f2f9ccb60c3f607564b33053f77db84978f5437bb5dd934048cc",
+      "imports": [
+        {
+          "path": "res://.godot/imported/hanmiryang_pixel_right_v2_4x2_160.png-d9008736d2332f2592071328825962d5.ctex",
+          "sha256": "3859f0c4997e9a74c919ab6a6f87b9bd1083e990daf629dbca8952a22f6bf16e",
+          "bytes": 9310
+        }
+      ],
+      "main_original_sha256": "bdbf684b293f212a575826ae17a9128ad9e668003256aa97818a138c45ffded8"
+    },
+    {
+      "motion": "attack_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_left_v3_4x4_160.png",
+      "sha256": "08517afd1b67d36c1eb73b7a6ac1d3634a32a0ee056550cfb453a27b83c18fe9",
+      "lfs_object_verified": true,
+      "source_bytes": 29513,
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "import_sha256": "fc0f3e52e0bc59a03fe712bf05f1752bdf91d4d0cd62658b85427e4883b57960",
+      "imports": [
+        {
+          "path": "res://.godot/imported/hanmiryang_pixel_attack_left_v3_4x4_160.png-5782afa920e052ba7518cb1a8496a2eb.ctex",
+          "sha256": "8dba32da2d403f9e64072ac0c869f7b8a7156efa9bceddbd826a7c6f43a6e6f1",
+          "bytes": 17174
+        }
+      ],
+      "main_original_sha256": "59b777d86c48c862582930060c9f411aba729efe15d10ef881dfe196bfe5b2b7"
+    },
+    {
+      "motion": "attack_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_pixel_attack_right_v4_4x4_160.png",
+      "sha256": "188c450cdff255e89979dbcec0ee0a6a6a087c3fa02f13bd155aa55021d7a0eb",
+      "lfs_object_verified": true,
+      "source_bytes": 30071,
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "import_sha256": "0f639f1b84ba5312f950ac752a845db53651448ed9f8aa138c6b16c2a65482f8",
+      "imports": [
+        {
+          "path": "res://.godot/imported/hanmiryang_pixel_attack_right_v4_4x4_160.png-bf61149263650fd9b4e3d222762c4e3c.ctex",
+          "sha256": "eaa79a0f925fc9b40bb2ebd5e3196665c433bf4194478639b0ae5ea63388b0f0",
+          "bytes": 16880
+        }
+      ],
+      "main_original_sha256": "b3d85918a2eddf8d006e4e724e1fe812334100552aa83f02428f418a7ec78883"
+    }
+  ],
+  "planned_cache_gib": 6,
+  "imported_cache_bytes": 5675509176,
+  "editor_focus_reimport": {
+    "wrapper_exit": 0,
+    "terminal": "NR_ART1_EDITOR_WRAPPER_PASS exit=0 assets=5",
+    "headless_import_used": false,
+    "log": "editor_import.log"
+  },
+  "validation": {
+    "smokes": {
+      "exit": 0,
+      "terminal": "Smoke summary: PASS=6 FAIL=0 TOTAL=6"
+    },
+    "warning_scan": {
+      "exit": 0,
+      "scripts": 20,
+      "diagnostics": 0
+    },
+    "headless_load": {
+      "exit": 0,
+      "terminal": "Godot headless load check passed."
+    },
+    "vulkan": {
+      "exit": 0,
+      "captures": 6,
+      "resolution": [
+        760,
+        750
+      ]
+    },
+    "inset_negative": {
+      "exit": 1,
+      "mutation": "idle left inset 0.225 -> 0.250",
+      "detected": "measured horizontal inset"
+    },
+    "restored": {
+      "exit": 0
+    },
+    "physics_diff_vs_runtime_base": 0
+  },
+  "scope": "isolated runtime promotion; control tower landing pending; no push"
+}

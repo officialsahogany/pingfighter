@@ -1,0 +1,16 @@
+[
+  {
+    "counterproof": "outline",
+    "expected_leg": "outline_8_connected_components",
+    "child_exit": 2,
+    "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+    "detected": true
+  },
+  {
+    "counterproof": "shadow",
+    "expected_leg": "isolated_shadow_pixels",
+    "child_exit": 2,
+    "terminal_line": "NR_ART_1_REV3_STYLE: RED",
+    "detected": true
+  }
+]

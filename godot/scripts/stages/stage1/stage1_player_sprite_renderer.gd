@@ -36,6 +36,7 @@ var _viper_wall_leap_body_heat_material: ShaderMaterial
 # 그리지 않고 회수한다(듀얼 글리치 분신 글리치 슬라이스 디졸브용).
 var _resolve_only := false
 var _resolved_sprite: Dictionary = {}
+var _last_drawn_sprite: Dictionary = {}
 
 
 static func prewarm_assets() -> void:
@@ -52,7 +53,16 @@ static func _prewarm_shared_assets() -> void:
 
 
 func clear_transient_canvas_items() -> void:
-	pass
+	_last_drawn_sprite.clear()
+
+
+func get_last_drawn_sprite() -> Dictionary:
+	return _last_drawn_sprite
+
+
+static func _sample_msec(context: Dictionary) -> int:
+	var sampled: Variant = context.get("player_sprite_sample_msec", null)
+	return int(sampled) if sampled != null else Time.get_ticks_msec()
 
 
 func resolve_current_sprite(
@@ -778,7 +788,7 @@ func _get_viper_hover_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_hover_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_hover_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_hover_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 100) % frame_count
 	var col: int = frame % grid_cols
@@ -794,7 +804,7 @@ func _get_viper_stun_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_stun_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_stun_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_stun_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 80) % frame_count
 	var col: int = frame % grid_cols
@@ -810,7 +820,7 @@ func _get_viper_confusion_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_confusion_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_confusion_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_confusion_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 150) % frame_count
 	var col: int = frame % grid_cols
@@ -851,7 +861,7 @@ func _get_viper_throw_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_throw_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_throw_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_throw_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 60) % frame_count
 	var col: int = frame % grid_cols
@@ -865,7 +875,7 @@ func _get_viper_blade_fire_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_blade_fire_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_blade_fire_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_blade_fire_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 60) % frame_count
 	var col: int = frame % grid_cols
@@ -879,7 +889,7 @@ func _get_viper_tumble_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_tumble_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_tumble_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_tumble_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 80) % frame_count
 	var col: int = frame % grid_cols
@@ -903,7 +913,7 @@ func _get_viper_flying_kick_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_flying_kick_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_flying_kick_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_flying_kick_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 70) % frame_count
 	var col: int = frame % grid_cols
@@ -927,7 +937,7 @@ func _get_viper_wall_flight_sprite_region(context: Dictionary) -> Rect2:
 	var cell_h: float = float(context.get("viper_wall_flight_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_wall_flight_grid_cols", 4)))
 	var frame_count: int = max(1, int(context.get("viper_wall_flight_frame_count", 8)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = (time_ms / 80) % frame_count
 	var col: int = frame % grid_cols
@@ -950,7 +960,7 @@ func _get_viper_wall_cling_sprite_region(context: Dictionary) -> Rect2:
 	var cell_w: float = float(context.get("viper_wall_cling_cell_width", 160.0))
 	var cell_h: float = float(context.get("viper_wall_cling_cell_height", 160.0))
 	var grid_cols: int = max(1, int(context.get("viper_wall_cling_grid_cols", 4)))
-	var time_ms: int = Time.get_ticks_msec()
+	var time_ms: int = _sample_msec(context)
 	@warning_ignore("integer_division")
 	var frame: int = 3 + ((time_ms / 250) % 2)
 	var col: int = frame % grid_cols
@@ -1201,6 +1211,11 @@ func _draw_texture_region(
 		return
 	var sprite_modulate: Color = _get_player_sprite_modulate(context)
 	var angle_degrees: float = float(context.get("player_sprite_rotation_degrees", 0.0))
+	_last_drawn_sprite = {
+		"texture": texture, "region": source_rect, "dest_rect": dest_rect,
+		"flip_h": flip_h, "angle_degrees": angle_degrees,
+		"modulate_alpha": sprite_modulate.a,
+	}
 	if abs(angle_degrees) <= 0.01:
 		if not flip_h and _viper_wall_leap_body_heat_should_apply(context):
 			_draw_with_viper_wall_leap_body_heat(canvas, texture, dest_rect, source_rect, context, sprite_modulate)
