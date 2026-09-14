@@ -21,6 +21,7 @@ const Bounce := preload("res://scripts/ball/paddle_bounce_controller.gd")
 const BounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const Physics := preload("res://scripts/ball/ball_physics.gd")
 const RoundCleanup := preload("res://scripts/ball/ball_round_actor_cleanup.gd")
+const SceneContext := preload("res://scripts/core/battle_draw_playfield_scene_context.gd")
 
 var _failures: Array[String] = []
 var _requests: Array[Dictionary] = []
@@ -143,15 +144,37 @@ func _verify_node_connection() -> void:
 	var retry: Dictionary = node.request_combat(origin)
 	_expect(retry.get("boss_ember") == encounter.get("boss_ember"), "retry retains original ember")
 	_expect(retry.get("encounter_id") == "monkey_forest" and node.get_combat_state(origin).attempt == 2, "retry reenters same encounter")
-	_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}) and flow.begin_vertical_slice(null, _capture), "production victory return reaches complete_combat_victory")
+	_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}), "production victory prepare accepted")
+	_verify_pending_presentation_identity(flow, registry, restored)
+	_expect(flow.begin_vertical_slice(null, _capture), "production victory return reaches complete_combat_victory")
 	var winner: Object = flow.get("_scripted_event_node")
 	_expect(winner.get_combat_state(origin).status == "resolved" and int(flow.get_run_state_snapshot().gold) == 35, "victory completes and grants reward once")
+	_expect(flow.get_event_combat_presentation_encounter().is_empty() and Identity.encounter_id(registry) == "", "presentation read releases the monkey once the result resolves")
 	_expect(winner.complete_combat_victory(origin, flow.get("_run_state"), {}).reason == "already_committed", "victory replay cannot grant again")
 	for key: String in ["current_node_id", "active_phase_index", "route_history"]:
 		_expect(flow.export_snapshot().get(key) == before.get(key), "event result preserves route: " + key)
 	registry.entries.clear()
 	restored.call("_reset_runtime_state")
 	flow.call("_reset_runtime_state")
+
+
+# Victory prepare moves the combat status off in_combat before the victory
+# presentation (margin transform, soul ascension snapshot, loot) draws. The
+# production scene context and the pillar/skill identity must still read the
+# monkey there; the lifecycle read stays narrow for routing/resume (user
+# report 2026-09-14: the soul ascension evaporated the alligator general).
+func _verify_pending_presentation_identity(flow: Object, registry: Object, defeated: Object) -> void:
+	_expect(flow.get_event_combat_state().get("status") == "victory_pending" and flow.get_event_combat_encounter().is_empty(), "lifecycle encounter read narrows at victory_pending")
+	_expect(flow.get_event_combat_presentation_encounter().get("encounter_id") == "monkey_forest", "presentation encounter read keeps the monkey through victory_pending")
+	_expect(Identity.encounter_id(registry) == "monkey_forest" and Identity.skill_variant(registry, 2, "cheongringwi") == "monkey", "pillar/skill identity keeps the monkey through victory_pending")
+	var scene: Dictionary = SceneContext.new().build(Fixture.Owner.new(), Vector2.ZERO, registry)
+	_expect(scene.get("event_encounter_id") == "monkey_forest" and scene.get("boss_display_name") == "원숭이", "production scene context (soul snapshot source) keeps the monkey skin identity through victory_pending")
+	# The retry flow is back in_combat (attempt 2): its defeat pose keeps the monkey too.
+	var defeated_node: Object = defeated.get("_scripted_event_node")
+	var node_id: String = defeated.get_current_node_id()
+	_expect(defeated.get_event_combat_encounter().get("encounter_id") == "monkey_forest" and defeated_node.record_combat_defeat(node_id).accepted, "defeat leg reaches defeat_pending from in_combat")
+	_expect(defeated.get_event_combat_encounter().is_empty() and defeated.get_event_combat_presentation_encounter().get("encounter_id") == "monkey_forest", "presentation read keeps the monkey through defeat_pending")
+	_expect(defeated_node.rearm_combat(node_id, true) and defeated.get_event_combat_presentation_encounter().is_empty(), "retry_ready releases the presentation identity")
 
 
 func _verify_themes_and_art() -> void:

@@ -4,6 +4,7 @@ extends RefCounted
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const RuntimePerkVisualPartCatalog := preload("res://scripts/characters/runtime_perk_visual_part_catalog.gd")
+const EventCombatPresentationLookup := preload("res://scripts/tower_ascent/tower_event_combat_presentation_lookup.gd")
 
 const WIDTH := 760.0
 const HEIGHT := 750.0
@@ -174,14 +175,10 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 
 func _event_combat_encounter(registry: Object) -> Dictionary:
 	# Draw must not create a flow owner. Its active encounter is the only
-	# identity authority, including saved combat restored through batch A.
-	if registry == null or not registry.has_method("get_cached_instance"):
-		return {}
-	var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner")
-	if flow == null or not flow.has_method("get_event_combat_encounter"):
-		return {}
-	var encounter: Dictionary = flow.get_event_combat_encounter()
-	return encounter
+	# identity authority, including saved combat restored through batch A, and
+	# it stays the event boss through the pending victory/defeat presentation
+	# (soul ascension snapshots this same context).
+	return EventCombatPresentationLookup.encounter_from_registry(registry)
 
 
 func _build_game_layout(owner: Object, registry, width: float, height: float) -> Dictionary:

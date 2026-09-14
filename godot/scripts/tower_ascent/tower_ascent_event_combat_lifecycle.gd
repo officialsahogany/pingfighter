@@ -10,8 +10,21 @@ func get_event_combat_state() -> Dictionary:
 
 
 func get_event_combat_encounter() -> Dictionary:
+	return _resolve_event_combat_encounter(["in_combat"])
+
+
+# Battle-scene draw/skin/skill-owner identity. The event boss on screen stays
+# itself while its outcome is still pending (victory margin, soul ascension,
+# loot, defeat pose); prepare_combat_victory/record_combat_defeat move the
+# status off in_combat before that presentation starts. The lifecycle getter
+# above keeps the narrow in_combat read for routing, resume and ember setup.
+func get_event_combat_presentation_encounter() -> Dictionary:
+	return _resolve_event_combat_encounter(["in_combat", "victory_pending", "defeat_pending"])
+
+
+func _resolve_event_combat_encounter(statuses: Array) -> Dictionary:
 	var combat := get_event_combat_state()
-	if str(combat.get("status", "")) != "in_combat":
+	if str(combat.get("status", "")) not in statuses:
 		return {}
 	var encounter: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")), _current_node_id)
 	if not encounter.is_empty():

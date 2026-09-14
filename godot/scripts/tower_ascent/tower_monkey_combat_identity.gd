@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PresentationLookup := preload("res://scripts/tower_ascent/tower_event_combat_presentation_lookup.gd")
 # Encounter identity is independent of the saved stage 2 / cheongringwi IDs.
 const ENCOUNTER_ID := "monkey_forest"
 const LEGACY_SKILL_KEYS := [
@@ -11,11 +12,7 @@ const LEGACY_SKILL_KEYS := [
 
 
 static func encounter_id(registry: Object) -> String:
-	if registry != null and registry.has_method("get_cached_instance"):
-		var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner")
-		if flow != null and flow.has_method("get_event_combat_encounter"):
-			return str(flow.get_event_combat_encounter().get("encounter_id", ""))
-	return ""
+	return str(PresentationLookup.encounter_from_registry(registry).get("encounter_id", ""))
 
 
 static func skill_variant(registry: Object, stage: int, variant: String) -> String:

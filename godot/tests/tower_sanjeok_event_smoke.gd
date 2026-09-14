@@ -10,6 +10,8 @@ const Language := preload("res://scripts/core/language_settings.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const Driver := preload("res://scripts/core/battle_scene_match_flow_driver.gd")
 const EncounterFixture := preload("res://tests/tower_event_encounter_registry_smoke.gd")
+const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
+const SceneContext := preload("res://scripts/core/battle_draw_playfield_scene_context.gd")
 var _failures: Array[String] = []
 var _requests: Array[Dictionary] = []
 var _checks := 0
@@ -25,7 +27,7 @@ func _initialize() -> void:
 	Language.set_test_locale_override("")
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_order=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchanged=1 fallback=rest,sanjeok reentry_fields=31 checks=%d" % _checks)
+		print("tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_order=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchanged=1 fallback=rest,sanjeok reentry_fields=32 checks=%d" % _checks)
 		print("tower_sanjeok_event_smoke: ok")
 		quit(0)
 	else:
@@ -120,7 +122,7 @@ func _verify_pay(gold: int) -> void:
 		_expect(restored.get("_scripted_event_node").get_modal_snapshot(origin).completed, "paid node stays exhausted after restored reply")
 		_expect(flow.get("_scripted_event_node").execute_action(Fixture.PAY, "sanjeok-pay", origin, flow.get("_run_state"), flow.get("_resolution_ids")).reason == "already_committed", "pay replay debits zero")
 		restored.call("_reset_runtime_state")
-	_expect(Fixture.Flow.REENTRY_PROGRESS_FIELDS.size() == 31, "reentry key count unchanged")
+	_expect(Fixture.Flow.REENTRY_PROGRESS_FIELDS.size() == 32, "reentry key count unchanged")
 	flow.call("_reset_runtime_state")
 
 
@@ -152,7 +154,18 @@ func _verify_combat() -> void:
 	var defeat: Array = loser_node.get_combat_result_lines(loser.get_current_node_id())
 	_expect(defeat.size() == 1 and defeat[0].text == Text.text(Text.KEY_SANJEOK_DEFEAT), "authored defeat reply exact")
 	_expect(defeat[0].portrait_pose == "closed_sleeve", "defeat clears the threat pose")
-	_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}) and flow.begin_vertical_slice(null, _capture), "production victory returns to source event")
+	# Pending outcomes keep the Sanjeok skin/skill identity for the battle scene
+	# (soul ascension snapshot, pillar HUD) while the lifecycle read narrows.
+	registry.entries["tower_ascent_flow_owner"] = loser
+	_expect(loser.get_event_combat_encounter().is_empty() and loser.get_event_combat_presentation_encounter().get("encounter_id") == "sanjeok", "presentation read keeps sanjeok through defeat_pending")
+	_expect(SanjeokIdentity.skill_variant(registry, 1, "podo") == "sanjeok", "skill identity keeps sanjeok through defeat_pending")
+	registry.entries["tower_ascent_flow_owner"] = flow
+	_expect(flow.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}), "production victory prepare accepted")
+	_expect(flow.get_event_combat_encounter().is_empty() and flow.get_event_combat_presentation_encounter().get("encounter_id") == "sanjeok", "presentation read keeps sanjeok through victory_pending")
+	_expect(SanjeokIdentity.skill_variant(registry, 1, "podo") == "sanjeok", "skill identity keeps sanjeok through victory_pending")
+	_expect(SceneContext.new().build(EncounterFixture.Owner.new(), Vector2.ZERO, registry).get("event_encounter_id") == "sanjeok", "production scene context (soul snapshot source) keeps sanjeok through victory_pending")
+	_expect(flow.begin_vertical_slice(null, _capture), "production victory returns to source event")
+	_expect(flow.get_event_combat_presentation_encounter().is_empty() and SanjeokIdentity.skill_variant(registry, 1, "podo") == "podo", "resolved result releases the sanjeok identity")
 	_expect(Fixture.progress(flow) == before, "victory preserves floor row and route")
 	var node: Object = flow.get("_scripted_event_node")
 	var victory: Array = node.get_combat_result_lines(flow.get_current_node_id())
