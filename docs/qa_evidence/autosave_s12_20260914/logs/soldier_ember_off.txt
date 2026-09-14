@@ -1,0 +1,135 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=138.34ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=72.82ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=96.88ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=127.80ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=99.17ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=127.75ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=143.00ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=135.42ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=266.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=60.06ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=63.73ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=62.04ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=55.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=63.98ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=51.46ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=52.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=52.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=52.97ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=51.68ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=64.37ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=51.42ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=61.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=64.53ms
+WARNING: [PrewarmColdInstantiate] stage1_pillar_hud module 'smasher_combo_renderer' first-fetch 99.6ms
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:1247)
+       [1] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:135)
+       [2] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:36)
+       [3] _run_stage1_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1145)
+       [4] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1115)
+       [5] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:687)
+       [6] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:559)
+       [7] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:1104)
+       [8] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:383)
+       [9] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [10] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [11] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [12] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [13] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [14] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [15] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=100.79ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=52.23ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=53.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=57.14ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=78.31ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=63.02ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=213.24ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=207.57ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=219.78ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=194.28ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=61.15ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=79.01ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=57.52ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=187.33ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapsed=111.23ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapsed=115.18ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapsed=58.38ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+S12_VULKAN character=soldier scene=res://scenes/main.tscn phase=NODE_MODAL equipped=["supply_drop","emergency_supply","dalji_vision_chain_top"] capture=D:\codex_tmp\s12_evidence_20260914\vulkan_soldier_0_final\tower_s12_visual_54140_20260914080337737.png
+S12_VULKAN_CHECKS assertions=10 failures=[] ember=0
+APPLICATION_QUIT_TIMING {"elapsed_usec":3,"pid":48260,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789373066811000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1656,"pid":48260,"span_usec":1553,"stage":"audio_stop_done","wall_unix_usec":1789373066812000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":3777,"pid":48260,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789373066815000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":4119,"pid":48260,"span_usec":344,"stage":"save_begin_done","wall_unix_usec":1789373066815000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":4222,"pid":48260,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1789373066815000}
+ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.
+   at: remove_child (scene/main/node.cpp:1738)
+   GDScript backtrace (most recent call first):
+       [0] detach_from_parent (res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd:363)
+       [1] _notification (res://scripts/tower_ascent/tower_guardian_spring_presentation_state.gd:90)
+       [2] clear_all (res://scripts/resources/script_instance_cache.gd:262)
+       [3] clear_all (res://scripts/resources/gameplay_module_registry.gd:86)
+       [4] exit_tree (res://scripts/core/battle_scene_teardown_lifecycle.gd:76)
+       [5] exit_tree (res://scripts/core/battle_scene_startup_controller.gd:19)
+       [6] _exit_tree (res://scripts/core/battle_scene_shell.gd:36)
+       [7] _release_current_scene_if_present (res://scripts/core/application_quit_coordinator.gd:108)
+       [8] _begin_shutdown_drain (res://scripts/core/application_quit_coordinator.gd:94)
+ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.
+   at: remove_child (scene/main/node.cpp:1738)
+   GDScript backtrace (most recent call first):
+       [0] _notification (res://scripts/tower_ascent/tower_guardian_spring_presentation_state.gd:91)
+       [1] clear_all (res://scripts/resources/script_instance_cache.gd:262)
+       [2] clear_all (res://scripts/resources/gameplay_module_registry.gd:86)
+       [3] exit_tree (res://scripts/core/battle_scene_teardown_lifecycle.gd:76)
+       [4] exit_tree (res://scripts/core/battle_scene_startup_controller.gd:19)
+       [5] _exit_tree (res://scripts/core/battle_scene_shell.gd:36)
+       [6] _release_current_scene_if_present (res://scripts/core/application_quit_coordinator.gd:108)
+       [7] _begin_shutdown_drain (res://scripts/core/application_quit_coordinator.gd:94)
+ERROR: Condition "data.parent" is true.
+   at: ~Node (scene/main/node.cpp:4150)
+   GDScript backtrace (most recent call first):
+       [0] _notification (res://scripts/tower_ascent/tower_guardian_spring_presentation_state.gd:91)
+       [1] clear_all (res://scripts/resources/script_instance_cache.gd:262)
+       [2] clear_all (res://scripts/resources/gameplay_module_registry.gd:86)
+       [3] exit_tree (res://scripts/core/battle_scene_teardown_lifecycle.gd:76)
+       [4] exit_tree (res://scripts/core/battle_scene_startup_controller.gd:19)
+       [5] _exit_tree (res://scripts/core/battle_scene_shell.gd:36)
+       [6] _release_current_scene_if_present (res://scripts/core/application_quit_coordinator.gd:108)
+       [7] _begin_shutdown_drain (res://scripts/core/application_quit_coordinator.gd:94)
+APPLICATION_QUIT_TIMING {"elapsed_usec":451126,"pid":48260,"span_usec":446904,"stage":"scene_teardown_done","wall_unix_usec":1789373067262000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":451245,"pid":48260,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789373067262000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":452856,"pid":48260,"span_usec":1612,"stage":"clear_caches_done","wall_unix_usec":1789373067264000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":452939,"pid":48260,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789373067264000}
+ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent).
+   at: update_draw_order (scene/main/canvas_item.cpp:463)
+APPLICATION_QUIT_TIMING {"elapsed_usec":762449,"pid":48260,"span_usec":310239,"stage":"audio_drain_done","wall_unix_usec":1789373067573000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":762607,"pid":48260,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789373067573000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":762710,"pid":48260,"span_usec":105,"stage":"save_drain_done","wall_unix_usec":1789373067573000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":790235,"pid":48260,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789373067601000}

@@ -1,0 +1,23 @@
+WARNING: interactive-play guard GREEN fixture proceeding while this project is running interactively (PID 424242)
+because this wrapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel
+brief frame drops.
+measurement-lane launch fixture free: ok
+measurement-lane launch fixture foreign: ok
+measurement-lane launch fixture owner: ok
+measurement-lane launch fixture empty: ok
+measurement-lane launch guard verification: ok
+interactive-play validation guard verification: ok
+powershell : ..........
+At line:2 char:124
++ ... py --write; powershell -NoProfile -ExecutionPolicy Bypass -File tools ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..........:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+----------------------------------------------------------------------
+Ran 10 tests in 3.373s
+
+OK
+agent skill mirror: ok (64 files)
+agent skill mirror verification: ok
+agent harness verification: ok

@@ -6483,3 +6483,20 @@ join. Native started state, rather than request-path metadata, determines whethe
 the loader must join. The synchronous monkey smoke arms a failure exit before
 facade access so a script error still reaches that finalizer with a nonzero code.
 See `l1_rev1d_script_shutdown_20260913.md` for the process-start-to-exit seal.
+
+### Tower map-boundary equipped Chosik resume (S12, 2026-09-14)
+
+`tower_ascent_equipped_skill_snapshot.gd` projects the character skill-config
+and commando weapon-controller rows from the existing S5 `Owners.schema` into
+`build_state.equipped_skill_snapshot`. It copies data without replaying unlocks.
+Snapshot progress refreshes the perk and equipment images at export, applies
+perk/item synchronization before installing equipment, and bypasses the monk's
+older committed runtime/equipment image when the general image is present.
+Monk offer/history state remains node-owned; in-session pending swaps remain
+outside stable saves. Legacy saves without the additive key retain the existing
+restore path. Snapshot schema v12 and S1 disk/codec contracts stay unchanged.
+Snapshot rollback captures the same full slice and reinstalls it after all
+compensation synchronization, including cancellation of a prepared resume.
+Seal: `tower_ascent_equipped_chosik_resume_smoke.gd`; full menu-to-main visual
+entry: `run_tower_equipped_chosik_resume_vulkan_qa.ps1`. See
+`tower_run_autosave_s12_implementation_report.md` for assumptions and gate exits.

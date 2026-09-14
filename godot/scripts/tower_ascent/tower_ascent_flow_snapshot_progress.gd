@@ -3,6 +3,7 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_ending_progress.gd"
 const TowerAscentSnapshotRestoreRollback := preload("res://scripts/tower_ascent/tower_ascent_snapshot_restore_rollback.gd")
 const CombatCheckpoint := preload("res://scripts/tower_ascent/tower_combat_checkpoint.gd")
 const CombatGate := preload("res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd")
+const EquippedSkillSnapshot := preload("res://scripts/tower_ascent/tower_ascent_equipped_skill_snapshot.gd")
 
 var _resume_activation: Dictionary = {}
 var _resume_prepare_failure := ""
@@ -217,10 +218,17 @@ func _restore_snapshot_without_save(
 	if not rollback.capture(owner, registry, snapshot):
 		_reset_runtime_state()
 		return false
-	if not _fallen_monk_node.restore_runtime(owner, registry):
+	_build_state = _dictionary_copy(snapshot.get("build_state", {}))
+	# The general run image supersedes the monk's older committed build. Keep
+	# its offer/history data for the node, but never install both skill images.
+	if _build_state.has(EquippedSkillSnapshot.KEY):
+		if not EquippedSkillSnapshot.validate(_build_state[EquippedSkillSnapshot.KEY], owner, registry):
+			return _reject_snapshot_restore(rollback, owner, registry)
+		if not _fallen_monk_node.get_history().is_empty() and _dictionary_copy(_build_state.get("runtime_perk_snapshot", {})).is_empty():
+			return _reject_snapshot_restore(rollback, owner, registry)
+	elif not _fallen_monk_node.restore_runtime(owner, registry):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	_claimed_decoration_ids.assign(_string_array(snapshot.get("claimed_decoration_ids", [])))
-	_build_state = _dictionary_copy(snapshot.get("build_state", {}))
 	if not _run_stats.restore_state(snapshot.get("run_stats", {})):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	_add_history_resolution_ids(_dictionary_array(_build_state.get("shop_sale_history", [])))
@@ -350,6 +358,10 @@ func _restore_snapshot_without_save(
 	if not _restore_runtime_perk_build_state(owner, registry):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	if not _restore_active_item_build_state(owner, registry):
+		return _reject_snapshot_restore(rollback, owner, registry)
+	# Perk/item synchronization may change slot budgets and weapon projection.
+	# Install the already-consumed choices last, without replaying unlocks.
+	if _build_state.has(EquippedSkillSnapshot.KEY) and not EquippedSkillSnapshot.restore(_build_state[EquippedSkillSnapshot.KEY], owner, registry):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	if defer_activation:
 		_prepared = _phase == PHASE_COMBAT and str(get_event_combat_state().get("status", "")) == "victory_pending"
@@ -608,6 +620,9 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 	# Tower projection on every export so a later stable save cannot replay the
 	# older campfire transaction image over unrelated inventory changes.
 	_capture_active_item_build_state()
+	_capture_runtime_perk_build_state()
+	var equipped := EquippedSkillSnapshot.capture(_active_owner, _active_registry)
+	if not equipped.is_empty(): _build_state[EquippedSkillSnapshot.KEY] = equipped
 	if sync_phases: _sync_run_state_phases()
 	_guardian_state = _guardian_spring_node.export_state()
 	var snapshot: Dictionary = _run_state.export_snapshot_fields(combat_graph)

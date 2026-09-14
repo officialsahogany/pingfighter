@@ -1,0 +1,152 @@
+[
+  {
+    "path": "blacksmith_ember_off.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "blacksmith_ember_on.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "optimus_ember_off.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "optimus_ember_on.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "smasher_ember_off.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "smasher_ember_on.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "soldier_ember_off.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      769,
+      136,
+      880,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "soldier_ember_on.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      769,
+      136,
+      880,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "viper_ember_off.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  },
+  {
+    "path": "viper_ember_on.png",
+    "resolution": [
+      2020,
+      1246
+    ],
+    "learned_card_roi": [
+      473,
+      136,
+      584,
+      290
+    ],
+    "dark_ratio": 0.8323388323388323,
+    "populated_card": true
+  }
+]

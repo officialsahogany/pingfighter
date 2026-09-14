@@ -1,0 +1,1583 @@
+{
+  "base": "6e0e9be34e4b9603e9375a9942d46811041fe67e",
+  "branch": "codex/autosave-s12-equipped-chosik-20260914",
+  "disposition": "review_pending",
+  "gates": [
+    {
+      "label": "s12_selected_final_0",
+      "kind": "smoke",
+      "exit": 0,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 55.296944599999996,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": []
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "failed_tests": [],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": []
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 13484,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 42728,
+          "exit": 0
+        }
+      ],
+      "terminal_lines": [
+        "tower_ascent_equipped_chosik_resume_smoke: ok",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "evidence_log": "logs/s12_selected_final_0.txt"
+    },
+    {
+      "label": "s12_selected_final_1",
+      "kind": "smoke",
+      "exit": 0,
+      "ember": 1,
+      "reverse": "",
+      "elapsed_sec": 40.3202396,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": []
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "failed_tests": [],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": []
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 45488,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 46344,
+          "exit": 0
+        }
+      ],
+      "terminal_lines": [
+        "tower_ascent_equipped_chosik_resume_smoke: ok",
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "evidence_log": "logs/s12_selected_final_1.txt"
+    },
+    {
+      "label": "reverse_final_0_missing",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "missing",
+      "elapsed_sec": 35.9157724,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: map data exactly equals writer",
+            "smasher: learned Chosik remains equipped",
+            "smasher: real command activates learned Chosik",
+            "viper: map data exactly equals writer",
+            "viper: learned Chosik remains equipped",
+            "viper: real command activates learned Chosik",
+            "soldier: map data exactly equals writer",
+            "soldier: learned Chosik remains equipped",
+            "soldier: real command activates learned Chosik",
+            "blacksmith: map data exactly equals writer",
+            "blacksmith: learned Chosik remains equipped",
+            "blacksmith: real command activates learned Chosik",
+            "optimus: map data exactly equals writer",
+            "optimus: learned Chosik remains equipped",
+            "optimus: real command activates learned Chosik"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 50924,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 50488,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_missing.txt"
+    },
+    {
+      "label": "reverse_final_0_order",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "order",
+      "elapsed_sec": 42.741135,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: perk apply precedes equipped install",
+            "viper: perk apply precedes equipped install",
+            "soldier: perk apply precedes equipped install",
+            "blacksmith: perk apply precedes equipped install",
+            "optimus: perk apply precedes equipped install"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 50308,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 33664,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_order.txt"
+    },
+    {
+      "label": "reverse_final_0_replay",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "replay",
+      "elapsed_sec": 35.989519699999995,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: restore unlock call count is zero",
+            "smasher: cancel does not replay unlock",
+            "smasher: monk coexist never replays unlock",
+            "viper: restore unlock call count is zero",
+            "viper: cancel does not replay unlock",
+            "viper: monk coexist never replays unlock",
+            "viper: real monk resume no acquisition replay",
+            "soldier: restore unlock call count is zero",
+            "soldier: cancel does not replay unlock",
+            "soldier: monk coexist never replays unlock",
+            "blacksmith: restore unlock call count is zero",
+            "blacksmith: cancel does not replay unlock",
+            "blacksmith: monk coexist never replays unlock",
+            "optimus: restore unlock call count is zero",
+            "optimus: cancel does not replay unlock",
+            "optimus: monk coexist never replays unlock"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 39760,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 35496,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_replay.txt"
+    },
+    {
+      "label": "reverse_final_0_double",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "double",
+      "elapsed_sec": 42.8776058,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: general image overrides stale monk without duplicate slots",
+            "viper: general image overrides stale monk without duplicate slots",
+            "blacksmith: general image overrides stale monk without duplicate slots",
+            "optimus: general image overrides stale monk without duplicate slots"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 34936,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 48660,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_double.txt"
+    },
+    {
+      "label": "reverse_final_0_legacy",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "legacy",
+      "elapsed_sec": 42.7674977,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: legacy v11 keeps current equipment",
+            "smasher: legacy v12 keeps current equipment",
+            "smasher: legacy v11 keeps selected equipment",
+            "smasher: legacy v12 keeps selected equipment",
+            "viper: legacy v11 keeps current equipment",
+            "viper: legacy v12 keeps current equipment",
+            "viper: legacy v11 keeps selected equipment",
+            "viper: legacy v12 keeps selected equipment",
+            "soldier: legacy v11 keeps selected equipment",
+            "soldier: legacy v12 keeps selected equipment",
+            "blacksmith: legacy v11 keeps current equipment",
+            "blacksmith: legacy v12 keeps current equipment",
+            "blacksmith: legacy v11 keeps selected equipment",
+            "blacksmith: legacy v12 keeps selected equipment",
+            "optimus: legacy v11 keeps current equipment",
+            "optimus: legacy v12 keeps current equipment",
+            "optimus: legacy v11 keeps selected equipment",
+            "optimus: legacy v12 keeps selected equipment"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 44468,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 32028,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_legacy.txt"
+    },
+    {
+      "label": "reverse_final_0_weapon",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "weapon",
+      "elapsed_sec": 35.6348589,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "soldier: map data exactly equals writer"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 52468,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 49852,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_0_weapon.txt"
+    },
+    {
+      "label": "reverse_final_1_missing_retry",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "missing",
+      "elapsed_sec": 33.6323615,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: map data exactly equals writer",
+            "smasher: learned Chosik remains equipped",
+            "smasher: real command activates learned Chosik",
+            "viper: map data exactly equals writer",
+            "viper: learned Chosik remains equipped",
+            "viper: real command activates learned Chosik",
+            "soldier: map data exactly equals writer",
+            "soldier: learned Chosik remains equipped",
+            "soldier: real command activates learned Chosik",
+            "blacksmith: map data exactly equals writer",
+            "blacksmith: learned Chosik remains equipped",
+            "blacksmith: real command activates learned Chosik",
+            "optimus: map data exactly equals writer",
+            "optimus: learned Chosik remains equipped",
+            "optimus: real command activates learned Chosik"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 41328,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 39288,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_missing_retry.txt"
+    },
+    {
+      "label": "reverse_final_1_order",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "order",
+      "elapsed_sec": 42.758497999999996,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: perk apply precedes equipped install",
+            "viper: perk apply precedes equipped install",
+            "soldier: perk apply precedes equipped install",
+            "blacksmith: perk apply precedes equipped install",
+            "optimus: perk apply precedes equipped install"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 38300,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 53000,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_order.txt"
+    },
+    {
+      "label": "reverse_final_1_replay_retry",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "replay",
+      "elapsed_sec": 32.2304544,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: restore unlock call count is zero",
+            "smasher: cancel does not replay unlock",
+            "smasher: monk coexist never replays unlock",
+            "viper: restore unlock call count is zero",
+            "viper: cancel does not replay unlock",
+            "viper: monk coexist never replays unlock",
+            "viper: real monk resume no acquisition replay",
+            "soldier: restore unlock call count is zero",
+            "soldier: cancel does not replay unlock",
+            "soldier: monk coexist never replays unlock",
+            "blacksmith: restore unlock call count is zero",
+            "blacksmith: cancel does not replay unlock",
+            "blacksmith: monk coexist never replays unlock",
+            "optimus: restore unlock call count is zero",
+            "optimus: cancel does not replay unlock",
+            "optimus: monk coexist never replays unlock"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 18376,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 16484,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_replay_retry.txt"
+    },
+    {
+      "label": "reverse_final_1_double",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "double",
+      "elapsed_sec": 43.1206433,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: general image overrides stale monk without duplicate slots",
+            "viper: general image overrides stale monk without duplicate slots",
+            "blacksmith: general image overrides stale monk without duplicate slots",
+            "optimus: general image overrides stale monk without duplicate slots"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 44396,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 46788,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_double.txt"
+    },
+    {
+      "label": "reverse_final_1_legacy",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "legacy",
+      "elapsed_sec": 42.600164899999996,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "smasher: legacy v11 keeps current equipment",
+            "smasher: legacy v12 keeps current equipment",
+            "smasher: legacy v11 keeps selected equipment",
+            "smasher: legacy v12 keeps selected equipment",
+            "viper: legacy v11 keeps current equipment",
+            "viper: legacy v12 keeps current equipment",
+            "viper: legacy v11 keeps selected equipment",
+            "viper: legacy v12 keeps selected equipment",
+            "soldier: legacy v11 keeps selected equipment",
+            "soldier: legacy v12 keeps selected equipment",
+            "blacksmith: legacy v11 keeps current equipment",
+            "blacksmith: legacy v12 keeps current equipment",
+            "blacksmith: legacy v11 keeps selected equipment",
+            "blacksmith: legacy v12 keeps selected equipment",
+            "optimus: legacy v11 keeps current equipment",
+            "optimus: legacy v12 keeps current equipment",
+            "optimus: legacy v11 keeps selected equipment",
+            "optimus: legacy v12 keeps selected equipment"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 26144,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 37236,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_legacy.txt"
+    },
+    {
+      "label": "reverse_final_1_weapon",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "weapon",
+      "elapsed_sec": 35.626815,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [
+        {
+          "mode": "write",
+          "assertions": 77,
+          "failures": []
+        },
+        {
+          "mode": "read",
+          "assertions": 339,
+          "failures": [
+            "soldier: map data exactly equals writer"
+          ]
+        }
+      ],
+      "summary": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_equipped_chosik_resume_smoke.gd"
+      ],
+      "s3": [],
+      "supervisor": [
+        {
+          "assertions": 11,
+          "failures": [
+            "actual child exit read",
+            "child terminal read"
+          ]
+        }
+      ],
+      "child_exits": [
+        {
+          "mode": "write",
+          "pid": 33652,
+          "exit": 0
+        },
+        {
+          "mode": "read",
+          "pid": 53524,
+          "exit": 1
+        }
+      ],
+      "terminal_lines": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "evidence_log": "logs/reverse_final_1_weapon.txt"
+    },
+    {
+      "label": "siblings_off",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 687.0868535999999,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [
+        "Smoke summary: PASS=8 FAIL=4 TOTAL=12"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_run_save_store_smoke.gd",
+        "res://tests/tower_ascent_run_save_fanout_smoke.gd",
+        "res://tests/tower_route_resume_serve_smoke.gd",
+        "res://tests/tower_route_resume_checkpoint_smoke.gd"
+      ],
+      "s3": [
+        {
+          "assertions": 1628,
+          "failure_count": 41,
+          "failures": [
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:rest snapshot exports expected=1 actual=0",
+            "rest:rest requests expected=1 actual=0",
+            "rest:rest complete post-action payload on disk",
+            "rest:rest one durable generation",
+            "rest effect arms next-battle gauge",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:cook_banana snapshot exports expected=1 actual=0",
+            "rest:cook_banana requests expected=1 actual=0",
+            "rest:cook_banana complete post-action payload on disk",
+            "rest:cook_banana one durable generation",
+            "banana effect consumes the owned banana",
+            "banana effect grants exactly Lv1 Banana Master",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:take_campfire snapshot exports expected=1 actual=0",
+            "rest:take_campfire requests expected=1 actual=0",
+            "rest:take_campfire complete post-action payload on disk",
+            "rest:take_campfire one durable generation",
+            "campfire effect grants the real item",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "real user primary backup and tombstone unchanged"
+          ]
+        }
+      ],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "tower_ascent_restore_validator_smoke: ok",
+        "tower_ascent_resume_entry_smoke: ok",
+        "tower_combat_checkpoint_smoke: ok",
+        "tower_ascent_run_end_discard_smoke: ok",
+        "tower_ascent_resume_entry_polish_smoke: ok",
+        "tower_route_resume_geometry_smoke: ok",
+        "tower_combat_checkpoint_degrade_smoke: ok",
+        "tower_ascent_settlement_no_resume_smoke: ok",
+        "Smoke summary: PASS=8 FAIL=4 TOTAL=12"
+      ],
+      "evidence_log": "logs/siblings_off.txt"
+    },
+    {
+      "label": "siblings_off_hydrated",
+      "kind": "smoke",
+      "exit": 0,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 241.66479089999999,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [
+        "Smoke summary: PASS=3 FAIL=0 TOTAL=3"
+      ],
+      "failed_tests": [],
+      "s3": [],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "tower_ascent_run_save_store_smoke: ok",
+        "tower_route_resume_serve_smoke: ok",
+        "tower_route_resume_checkpoint_smoke: ok",
+        "Smoke summary: PASS=3 FAIL=0 TOTAL=3"
+      ],
+      "evidence_log": "logs/siblings_off_hydrated.txt"
+    },
+    {
+      "label": "siblings_on",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 1,
+      "reverse": "",
+      "elapsed_sec": 719.2149039,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [
+        "Smoke summary: PASS=11 FAIL=1 TOTAL=12"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_run_save_fanout_smoke.gd"
+      ],
+      "s3": [
+        {
+          "assertions": 1640,
+          "failure_count": 41,
+          "failures": [
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:rest snapshot exports expected=1 actual=0",
+            "rest:rest requests expected=1 actual=0",
+            "rest:rest complete post-action payload on disk",
+            "rest:rest one durable generation",
+            "rest effect arms next-battle gauge",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "rest economy occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:cook_banana snapshot exports expected=1 actual=0",
+            "rest:cook_banana requests expected=1 actual=0",
+            "rest:cook_banana complete post-action payload on disk",
+            "rest:cook_banana one durable generation",
+            "banana effect consumes the owned banana",
+            "banana effect grants exactly Lv1 Banana Master",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:take_campfire snapshot exports expected=1 actual=0",
+            "rest:take_campfire requests expected=1 actual=0",
+            "rest:take_campfire complete post-action payload on disk",
+            "rest:take_campfire one durable generation",
+            "campfire effect grants the real item",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once"
+          ]
+        }
+      ],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "tower_ascent_restore_validator_smoke: ok",
+        "tower_ascent_run_save_store_smoke: ok",
+        "tower_ascent_resume_entry_smoke: ok",
+        "tower_combat_checkpoint_smoke: ok",
+        "tower_ascent_run_end_discard_smoke: ok",
+        "tower_ascent_resume_entry_polish_smoke: ok",
+        "tower_route_resume_geometry_smoke: ok",
+        "tower_route_resume_serve_smoke: ok",
+        "tower_route_resume_checkpoint_smoke: ok",
+        "tower_combat_checkpoint_degrade_smoke: ok",
+        "tower_ascent_settlement_no_resume_smoke: ok",
+        "Smoke summary: PASS=11 FAIL=1 TOTAL=12"
+      ],
+      "evidence_log": "logs/siblings_on.txt"
+    },
+    {
+      "label": "main_baseline_off",
+      "kind": "smoke",
+      "exit": 1,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 108.62083229999999,
+      "project": "D:/main/bosspong/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [
+        "Smoke summary: PASS=1 FAIL=1 TOTAL=2"
+      ],
+      "failed_tests": [
+        "res://tests/tower_ascent_run_save_fanout_smoke.gd"
+      ],
+      "s3": [
+        {
+          "assertions": 1628,
+          "failure_count": 40,
+          "failures": [
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:rest snapshot exports expected=1 actual=0",
+            "rest:rest requests expected=1 actual=0",
+            "rest:rest complete post-action payload on disk",
+            "rest:rest one durable generation",
+            "rest effect arms next-battle gauge",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:cook_banana snapshot exports expected=1 actual=0",
+            "rest:cook_banana requests expected=1 actual=0",
+            "rest:cook_banana complete post-action payload on disk",
+            "rest:cook_banana one durable generation",
+            "banana effect consumes the owned banana",
+            "banana effect grants exactly Lv1 Banana Master",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once",
+            "production arrival rest",
+            "campfire_ignite snapshot exports expected=1 actual=0",
+            "campfire_ignite requests expected=1 actual=0",
+            "campfire_ignite one durable generation",
+            "rest:take_campfire snapshot exports expected=1 actual=0",
+            "rest:take_campfire requests expected=1 actual=0",
+            "rest:take_campfire complete post-action payload on disk",
+            "rest:take_campfire one durable generation",
+            "campfire effect grants the real item",
+            "rest_resolution_duplicate snapshot exports expected=0 actual=1",
+            "rest_resolution_duplicate requests expected=0 actual=1",
+            "rest_resolution_duplicate bytes generation mtime unchanged",
+            "rest receipt occurs once"
+          ]
+        }
+      ],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "tower_ascent_run_save_store_smoke: ok",
+        "Smoke summary: PASS=1 FAIL=1 TOTAL=2"
+      ],
+      "evidence_log": "logs/main_baseline_off.txt"
+    },
+    {
+      "label": "warnings_selected",
+      "kind": "warning",
+      "exit": 0,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 7.5367961999999995,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [],
+      "failed_tests": [],
+      "s3": [],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "Godot warning scan passed with no GDScript warnings."
+      ],
+      "evidence_log": "logs/warnings_selected.txt"
+    },
+    {
+      "label": "headless_sealed",
+      "kind": "load",
+      "exit": 0,
+      "ember": 0,
+      "reverse": "",
+      "elapsed_sec": 57.820711599999996,
+      "project": "D:/codex_tmp/bosspong_autosave_s10_20260913/godot",
+      "wrapper_root": "D:/main/bosspong/godot",
+      "timeout": "default",
+      "priority_restored": true,
+      "s12": [],
+      "summary": [],
+      "failed_tests": [],
+      "s3": [],
+      "supervisor": [],
+      "child_exits": [],
+      "terminal_lines": [
+        "Godot headless load check passed."
+      ],
+      "evidence_log": "logs/headless_sealed.txt"
+    }
+  ],
+  "visuals": [
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 54496,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\smasher_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_smasher_0\\tower_s12_visual_54232_20260914074712517.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_smasher_0\\tower_s12_visual_54232_20260914074712517.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_smasher_0",
+      "character": "smasher",
+      "wrapper_exit": 1,
+      "evidence_capture": "smasher_ember_off.png",
+      "evidence_log": "logs/smasher_ember_off.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 1,
+      "pid": 48600,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\smasher_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_smasher_1\\tower_s12_visual_48348_20260914075129284.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_smasher_1\\tower_s12_visual_48348_20260914075129284.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_smasher_1",
+      "character": "smasher",
+      "wrapper_exit": 1,
+      "evidence_capture": "smasher_ember_on.png",
+      "evidence_log": "logs/smasher_ember_on.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 44888,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\viper_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_off3\\tower_s12_visual_44968_20260914074503123.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_off3\\tower_s12_visual_44968_20260914074503123.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_viper_off3",
+      "character": "viper",
+      "wrapper_exit": 1,
+      "evidence_capture": "viper_ember_off.png",
+      "evidence_log": "logs/viper_ember_off.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 1,
+      "pid": 23624,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\viper_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_1\\tower_s12_visual_37644_20260914075239016.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_1\\tower_s12_visual_37644_20260914075239016.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_viper_1",
+      "character": "viper",
+      "wrapper_exit": 1,
+      "evidence_capture": "viper_ember_on.png",
+      "evidence_log": "logs/viper_ember_on.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 48260,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\soldier_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_soldier_0_final\\tower_s12_visual_54140_20260914080337737.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_soldier_0_final\\tower_s12_visual_54140_20260914080337737.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_soldier_0_final",
+      "character": "soldier",
+      "wrapper_exit": 1,
+      "evidence_capture": "soldier_ember_off.png",
+      "evidence_log": "logs/soldier_ember_off.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 1,
+      "pid": 48548,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\soldier_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_soldier_1\\tower_s12_visual_43620_20260914075353743.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_soldier_1\\tower_s12_visual_43620_20260914075353743.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_soldier_1",
+      "character": "soldier",
+      "wrapper_exit": 1,
+      "evidence_capture": "soldier_ember_on.png",
+      "evidence_log": "logs/soldier_ember_on.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 51700,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\blacksmith_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_blacksmith_0_final\\tower_s12_visual_50568_20260914080518663.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_blacksmith_0_final\\tower_s12_visual_50568_20260914080518663.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_blacksmith_0_final",
+      "character": "blacksmith",
+      "wrapper_exit": 1,
+      "evidence_capture": "blacksmith_ember_off.png",
+      "evidence_log": "logs/blacksmith_ember_off.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 1,
+      "pid": 27192,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\blacksmith_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_blacksmith_1\\tower_s12_visual_16704_20260914075504715.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_blacksmith_1\\tower_s12_visual_16704_20260914075504715.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_blacksmith_1",
+      "character": "blacksmith",
+      "wrapper_exit": 1,
+      "evidence_capture": "blacksmith_ember_on.png",
+      "evidence_log": "logs/blacksmith_ember_on.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 53656,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\optimus_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_0_final\\tower_s12_visual_50568_20260914080615458.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_0_final\\tower_s12_visual_50568_20260914080615458.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_optimus_0_final",
+      "character": "optimus",
+      "wrapper_exit": 1,
+      "evidence_capture": "optimus_ember_off.png",
+      "evidence_log": "logs/optimus_ember_off.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 1,
+      "pid": 54112,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\optimus_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_1\\tower_s12_visual_45576_20260914075554576.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_1\\tower_s12_visual_45576_20260914075554576.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": []
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_optimus_1",
+      "character": "optimus",
+      "wrapper_exit": 1,
+      "evidence_capture": "optimus_ember_on.png",
+      "evidence_log": "logs/optimus_ember_on.txt"
+    },
+    {
+      "exit": -1073740940,
+      "ember": 0,
+      "pid": 13776,
+      "input_slot": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\viper_map.cfg",
+      "log": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_legacy_reverse\\tower_s12_visual_48244_20260914075300081.log",
+      "capture": "D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_legacy_reverse\\tower_s12_visual_48244_20260914075300081.png",
+      "serious_errors": 4,
+      "checks": [
+        {
+          "assertions": 10,
+          "failures": [
+            "learned Chosik survives full bootstrap"
+          ]
+        }
+      ],
+      "errors": [
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.",
+        "ERROR: Condition \"data.parent\" is true.",
+        "ERROR: Moved child is in incorrect state (no canvas group, no canvas item parent)."
+      ],
+      "capture_exists": true,
+      "label": "vulkan_viper_legacy_reverse",
+      "character": "viper",
+      "wrapper_exit": 1,
+      "evidence_capture": "viper_legacy_missing_equipped.png",
+      "evidence_log": "logs/viper_legacy_missing_equipped.txt"
+    }
+  ],
+  "s3_baseline_comparison": {
+    "candidate_failure_count": 41,
+    "main_failure_count": 40,
+    "common": [
+      "banana effect consumes the owned banana",
+      "banana effect grants exactly Lv1 Banana Master",
+      "campfire effect grants the real item",
+      "campfire_ignite one durable generation",
+      "campfire_ignite requests expected=1 actual=0",
+      "campfire_ignite snapshot exports expected=1 actual=0",
+      "production arrival rest",
+      "rest effect arms next-battle gauge",
+      "rest receipt occurs once",
+      "rest:cook_banana complete post-action payload on disk",
+      "rest:cook_banana one durable generation",
+      "rest:cook_banana requests expected=1 actual=0",
+      "rest:cook_banana snapshot exports expected=1 actual=0",
+      "rest:rest complete post-action payload on disk",
+      "rest:rest one durable generation",
+      "rest:rest requests expected=1 actual=0",
+      "rest:rest snapshot exports expected=1 actual=0",
+      "rest:take_campfire complete post-action payload on disk",
+      "rest:take_campfire one durable generation",
+      "rest:take_campfire requests expected=1 actual=0",
+      "rest:take_campfire snapshot exports expected=1 actual=0",
+      "rest_resolution_duplicate bytes generation mtime unchanged",
+      "rest_resolution_duplicate requests expected=0 actual=1",
+      "rest_resolution_duplicate snapshot exports expected=0 actual=1"
+    ],
+    "only_candidate": [
+      "real user primary backup and tombstone unchanged"
+    ],
+    "only_main": []
+  },
+  "limitations": [
+    "Vulkan functional assertions pass before common NODE_MODAL teardown crash; wrapper RED.",
+    "Real full-slot monk transaction covered on viper; stale monk coexistence covered on all five characters.",
+    "Full nightly and full warning baseline not run."
+  ],
+  "source_sha256": {
+    ".gitattributes": "80dede8969ec8410beba85f5b4ef3e3ef03d67d09e387ab572b1ff2f69a8b494",
+    ".github/workflows/godot-ci.yml": "53aaf4997c5bc16f315d3e7759aa660e679cfedbeda97ef949d9db4643d9e705",
+    "docs/godot_port_architecture.md": "eccb031760f65978988fdc5af7a41c03d68604f993205986418cfdfb2c680568",
+    "docs/godot_module_ownership_ledger.md": "7741f411337731755acc2515e0ea4f92d400b597c9a9bd30361c03cd1b27d072",
+    "docs/tower_run_autosave_s12_implementation_report.md": "9a0c950a5bf594132b87c7818fa16b19204b50c9ae70a5637e0830bd62d598c0",
+    "godot/scripts/tower_ascent/tower_ascent_equipped_skill_snapshot.gd": "19ea4df8295fe70cf2375156c7f725c92b8619530ff1a0e97685dc0dee802631",
+    "godot/scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd": "b602f06bc55f1a73cf2022a48a335de0b9e034652ecee467ff822b1747044b3e",
+    "godot/scripts/tower_ascent/tower_ascent_snapshot_restore_rollback.gd": "85a96e46b17ad6e831311ec305839a2c2e1c0d293665596a00c314dc4660ccd2",
+    "godot/tests/tower_ascent_equipped_chosik_resume_smoke.gd": "6a0d72c93e18088bb20d429fb5284ffb17f2496854735298dd5cf10931578726",
+    "godot/tests/support/tower_ascent_equipped_chosik_fixture.gd": "9083f32bb09e166a3d5885dbcff01ba834090b09888c7c60af369408e74b3266",
+    "godot/tools/run_tower_equipped_chosik_resume_vulkan_qa.ps1": "5be897fdbd86e56ff4007555ade1fbd639dcbe7e9bdeccdd657d089a79933913",
+    "godot/tools/tower_equipped_chosik_resume_vulkan_qa.gd": "fe6480cb20992307b20928290d23d46cbf564686912d8c8c91510404ab01d5b8",
+    "godot/tools/run_pre_push_checks.ps1": "e75679b37bceaa719c3c1425a13acb36d70360a32a304734d989ed7ab05b523c"
+  }
+}

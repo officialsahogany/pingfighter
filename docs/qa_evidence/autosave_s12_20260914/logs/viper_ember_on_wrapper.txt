@@ -1,0 +1,14 @@
+S12_VULKAN_CHILD pid=23624 priority=BelowNormal log=D:\codex_tmp\s12_evidence_20260914\vulkan_viper_1\tower_s12_visual_37644_20260914075239016.log
+{"exit":-1073740940,"ember":1,"pid":23624,"input_slot":"C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_53980_1581875\\viper_map.cfg","log":"D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_1\\tower_s12_visual_37644_20260914075239016.log","capture":"D:\\codex_tmp\\s12_evidence_20260914\\vulkan_viper_1\\tower_s12_visual_37644_20260914075239016.png","serious_errors":4}
+powershell : S12 Vulkan resume failed; inspect private log
+At line:2 char:314
++ ... '_'+$ember; powershell -NoProfile -ExecutionPolicy Bypass -File D:/co ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (S12 Vulkan resu...ect private log:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+At D:\codex_tmp\bosspong_autosave_s10_20260913\godot\tools\run_tower_equipped_chosik_resume_vulkan_qa.ps1:65 char:117
++ ... ures=\[\]') { throw 'S12 Vulkan resume failed; inspect private log' }
++                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (S12 Vulkan resu...ect private log:String) [], RuntimeException
+    + FullyQualifiedErrorId : S12 Vulkan resume failed; inspect private log

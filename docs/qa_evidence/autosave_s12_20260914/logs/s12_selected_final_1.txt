@@ -1,0 +1,112 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/codex_tmp/bosspong_autosave_s10_20260913/godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_equipped_chosik_resume_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S12_DEFAULT character=smasher equipped=["drive","power_smashing"]
+S12_DISK character=smasher slot=map generation=1
+S12_DISK character=smasher slot=legacy11 generation=1
+S12_DISK character=smasher slot=legacy12 generation=1
+S12_DISK character=smasher slot=monk generation=1
+S12_DISK character=smasher slot=combat generation=1
+S12_DISK character=smasher slot=combat generation=2
+S12_DEFAULT character=viper equipped=["shadow_step","marshal_kick","blade_rush"]
+S12_DISK character=viper slot=map generation=1
+S12_DISK character=viper slot=legacy11 generation=1
+S12_DISK character=viper slot=legacy12 generation=1
+S12_DISK character=viper slot=monk generation=1
+S12_DISK character=viper slot=combat generation=1
+S12_DISK character=viper slot=combat generation=2
+S12_DISK character=viper slot=monk_real generation=1
+S12_MONK_WRITE character=viper history=1 equipped=["dalji_vision_chain_top","marshal_kick","shadow_step","gaksital_visi
+on_fan_throw","ignition_aura"]
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=59410
+S12_DEFAULT character=soldier equipped=["supply_drop","emergency_supply"]
+S12_DISK character=soldier slot=map generation=1
+S12_DISK character=soldier slot=legacy11 generation=1
+S12_DISK character=soldier slot=legacy12 generation=1
+S12_DISK character=soldier slot=monk generation=1
+S12_DISK character=soldier slot=combat generation=1
+S12_DISK character=soldier slot=combat generation=2
+S12_DEFAULT character=blacksmith equipped=[]
+S12_DISK character=blacksmith slot=map generation=1
+S12_DISK character=blacksmith slot=legacy11 generation=1
+S12_DISK character=blacksmith slot=legacy12 generation=1
+S12_DISK character=blacksmith slot=monk generation=1
+S12_DISK character=blacksmith slot=combat generation=1
+S12_DISK character=blacksmith slot=combat generation=2
+S12_DEFAULT character=optimus equipped=[]
+S12_DISK character=optimus slot=map generation=1
+S12_DISK character=optimus slot=legacy11 generation=1
+S12_DISK character=optimus slot=legacy12 generation=1
+S12_DISK character=optimus slot=monk generation=1
+S12_DISK character=optimus slot=combat generation=1
+S12_DISK character=optimus slot=combat generation=2
+S12_CHECKS mode=write assertions=77 failures=[] ember=1 reverse=
+S12_CHILD_DONE mode=write failures=0
+
+S12_CHILD_EXIT mode=write pid=45488 exit=0 log=C:/Users/woduq/AppData/Local/tower_s12_18840_1307453/project/s12_write_1
+8840.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S12_DEFAULT character=smasher equipped=["drive","power_smashing"]
+S12_MAP character=smasher equal=true slot=true activated=true unlock_calls=0
+S12_LEGACY character=smasher version=11 retained=true
+S12_LEGACY character=smasher version=12 retained=true
+S12_LEGACY_SELECTED character=smasher version=11 retained=true
+S12_LEGACY_SELECTED character=smasher version=12 retained=true
+S12_ORDER character=smasher installed_after_sync=true
+S12_CONTRACTS character=smasher assertions=62 failures=[]
+S12_PATH_PARITY character=smasher equal=true
+S12_DEFAULT character=viper equipped=["shadow_step","marshal_kick","blade_rush"]
+S12_MAP character=viper equal=true slot=true activated=true unlock_calls=0
+S12_LEGACY character=viper version=11 retained=true
+S12_LEGACY character=viper version=12 retained=true
+S12_LEGACY_SELECTED character=viper version=11 retained=true
+S12_LEGACY_SELECTED character=viper version=12 retained=true
+S12_ORDER character=viper installed_after_sync=true
+S12_CONTRACTS character=viper assertions=127 failures=[]
+S12_PATH_PARITY character=viper equal=true
+S12_MONK_READ character=viper equal=true unlock_calls=0
+S12_DEFAULT character=soldier equipped=["supply_drop","emergency_supply"]
+S12_MAP character=soldier equal=true slot=true activated=true unlock_calls=0
+S12_LEGACY character=soldier version=11 retained=true
+S12_LEGACY character=soldier version=12 retained=true
+S12_LEGACY_SELECTED character=soldier version=11 retained=true
+S12_LEGACY_SELECTED character=soldier version=12 retained=true
+S12_ORDER character=soldier installed_after_sync=true
+S12_CONTRACTS character=soldier assertions=204 failures=[]
+S12_PATH_PARITY character=soldier equal=true
+S12_DEFAULT character=blacksmith equipped=[]
+S12_MAP character=blacksmith equal=true slot=true activated=true unlock_calls=0
+S12_LEGACY character=blacksmith version=11 retained=true
+S12_LEGACY character=blacksmith version=12 retained=true
+S12_LEGACY_SELECTED character=blacksmith version=11 retained=true
+S12_LEGACY_SELECTED character=blacksmith version=12 retained=true
+S12_ORDER character=blacksmith installed_after_sync=true
+S12_CONTRACTS character=blacksmith assertions=269 failures=[]
+S12_PATH_PARITY character=blacksmith equal=true
+S12_DEFAULT character=optimus equipped=[]
+S12_MAP character=optimus equal=true slot=true activated=true unlock_calls=0
+S12_LEGACY character=optimus version=11 retained=true
+S12_LEGACY character=optimus version=12 retained=true
+S12_LEGACY_SELECTED character=optimus version=11 retained=true
+S12_LEGACY_SELECTED character=optimus version=12 retained=true
+S12_ORDER character=optimus installed_after_sync=true
+S12_CONTRACTS character=optimus assertions=334 failures=[]
+S12_PATH_PARITY character=optimus equal=true
+S12_CHECKS mode=read assertions=339 failures=[] ember=1 reverse=
+S12_CHILD_DONE mode=read failures=0
+
+S12_CHILD_EXIT mode=read pid=46344 exit=0 log=C:/Users/woduq/AppData/Local/tower_s12_18840_1307453/project/s12_read_188
+40.log
+S12_SUPERVISOR assertions=11 failures=[] ember=1 reverse=
+tower_ascent_equipped_chosik_resume_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

@@ -1,0 +1,500 @@
+[
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_attack_left_shield_bash_autosprite_v2_16f_4x4_160_clean.png",
+    "head_sha256": "77758af31c62593ce0e8987a5297cffe57218a201aa9d0c8eede1a9e0e829e5b",
+    "worktree_sha256": "77758af31c62593ce0e8987a5297cffe57218a201aa9d0c8eede1a9e0e829e5b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_attack_right_hammer_smash_autosprite_v4_16f_4x4_160_clean.png",
+    "head_sha256": "cfc3e43b09fa7dbbd4cc9fb495c8b0c96417ac54e3a8aaa9e707ce993ce4ac45",
+    "worktree_sha256": "cfc3e43b09fa7dbbd4cc9fb495c8b0c96417ac54e3a8aaa9e707ce993ce4ac45",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_dash_slide_tackle_rear_left_hold_v4_mirror_from_right_4x2_160_clean.png",
+    "head_sha256": "ed1069c5112a43ccf5266d6c2893211f6975f7a62d2fb684b2302f70627264b6",
+    "worktree_sha256": "ed1069c5112a43ccf5266d6c2893211f6975f7a62d2fb684b2302f70627264b6",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_dash_slide_tackle_rear_right_hold_v4_4x2_160_clean.png",
+    "head_sha256": "2e6477dfdee34a32ac5c8491c4269f822d93a81fa8a3200ce0ed4d886f991fd3",
+    "worktree_sha256": "2e6477dfdee34a32ac5c8491c4269f822d93a81fa8a3200ce0ed4d886f991fd3",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_defeat_rear_autosprite_v1_49f_7x7_160_clean.png",
+    "head_sha256": "ac76d98a8b0878e5a7a9eda8bc9f02c890f5e7fa37b9b0ff76cbb113f7dacdc8",
+    "worktree_sha256": "ac76d98a8b0878e5a7a9eda8bc9f02c890f5e7fa37b9b0ff76cbb113f7dacdc8",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_idle_back_autosprite_v3_custom_4x2_160_clean.png",
+    "head_sha256": "c8740f894fabafcc43556f5d2b3cc13f96052c3c43ac1d3223031c683a9a58b9",
+    "worktree_sha256": "c8740f894fabafcc43556f5d2b3cc13f96052c3c43ac1d3223031c683a9a58b9",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_sprint_dash_left_25deg_custom_v3_selected_mirror_from_right_4x2_160_clean.png",
+    "head_sha256": "d29baa4ace36d517547d8da1a88fdca78fd03d28c0783a82166d70abba1395b1",
+    "worktree_sha256": "d29baa4ace36d517547d8da1a88fdca78fd03d28c0783a82166d70abba1395b1",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_sprint_dash_right_25deg_custom_v3_selected_4x2_160_clean.png",
+    "head_sha256": "65489b97383f1970a4f236a1f3147275243d91baefc0f86a54ebce68a0ef4db4",
+    "worktree_sha256": "65489b97383f1970a4f236a1f3147275243d91baefc0f86a54ebce68a0ef4db4",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_thor_shield_overhead_autosprite_v3_hybrid_4x4_160_clean.png",
+    "head_sha256": "d21d3b96216c864004a3ccf5c1afd82123949ff51d8d07d5d746f3cf9a598a68",
+    "worktree_sha256": "d21d3b96216c864004a3ccf5c1afd82123949ff51d8d07d5d746f3cf9a598a68",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_thor_shield_stretch_imagegen_v1.png",
+    "head_sha256": "c5bad18930d2ebd74a03f6ecc57d999ae7dc5da78ef2ace95ec37cdb436136fd",
+    "worktree_sha256": "c5bad18930d2ebd74a03f6ecc57d999ae7dc5da78ef2ace95ec37cdb436136fd",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/blacksmith/blacksmith_victory_rear_autosprite_v1_49f_7x7_160_clean.png",
+    "head_sha256": "1d1ebd538db65f9142facad866b7ad4bfbd70f89817d5dc4d7ddbcdb37c73c51",
+    "worktree_sha256": "1d1ebd538db65f9142facad866b7ad4bfbd70f89817d5dc4d7ddbcdb37c73c51",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png",
+    "head_sha256": "d636d4518a876635592282ba4fa5e3cd2a3af660a64124685f93771e8c70b296",
+    "worktree_sha256": "d636d4518a876635592282ba4fa5e3cd2a3af660a64124685f93771e8c70b296",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/base_grip/commando_base_grip_walk_left_gemini_v1.png",
+    "head_sha256": "e78b39139cc93efab93a4bbf4bda0c216647a15cec92272850cd49931ef332a1",
+    "worktree_sha256": "e78b39139cc93efab93a4bbf4bda0c216647a15cec92272850cd49931ef332a1",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/base_grip/commando_base_grip_walk_right_gemini_v1.png",
+    "head_sha256": "1c11ae5d06bed988c3d1a1ff4d5c17e21e7b2d2c1e6fa272563efb8711054296",
+    "worktree_sha256": "1c11ae5d06bed988c3d1a1ff4d5c17e21e7b2d2c1e6fa272563efb8711054296",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_result_victory_base_loop_98f_autosprite_v1_realesrgan_animev3_hq1408.png",
+    "head_sha256": "dcbdad255aee19bfd4c90f711a51feebdc2b8c83599c1572fa530e75d53e5e6a",
+    "worktree_sha256": "dcbdad255aee19bfd4c90f711a51feebdc2b8c83599c1572fa530e75d53e5e6a",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_round_defeat_back_autosprite_v1_8f_4x2_160_clean.png",
+    "head_sha256": "3a4abde7e76d67853aa72da5a0fc22b49e3042a7020f75b96e23f7f64332063b",
+    "worktree_sha256": "3a4abde7e76d67853aa72da5a0fc22b49e3042a7020f75b96e23f7f64332063b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_round_victory_autosprite_v1_8f_4x2_160_clean.png",
+    "head_sha256": "7d31158568f44a29df4aa63d55e5252234a0b59972a2184d881b9eb8bfcd0068",
+    "worktree_sha256": "7d31158568f44a29df4aa63d55e5252234a0b59972a2184d881b9eb8bfcd0068",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_ak47_fire_sheet.png",
+    "head_sha256": "4632d0d3ef93eaad6929642707f77e40b595386bf91aea49df8bcb2eb422bd74",
+    "worktree_sha256": "4632d0d3ef93eaad6929642707f77e40b595386bf91aea49df8bcb2eb422bd74",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_attack_sheet.png",
+    "head_sha256": "d7edc0a0d12f287fcb7c2d3a4bf154625ba159303732bb401b105254be2984f8",
+    "worktree_sha256": "d7edc0a0d12f287fcb7c2d3a4bf154625ba159303732bb401b105254be2984f8",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_back_walk_sheet.png",
+    "head_sha256": "d9afed3d799675e9ba3ce8c86ae76db785e1298cd04e51f40078dd0df9f228e3",
+    "worktree_sha256": "d9afed3d799675e9ba3ce8c86ae76db785e1298cd04e51f40078dd0df9f228e3",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_bazooka_fire_sheet.png",
+    "head_sha256": "c64d7a332e0495ab74593d514cac09566694665a3864fd4b536f45f513c39a41",
+    "worktree_sha256": "c64d7a332e0495ab74593d514cac09566694665a3864fd4b536f45f513c39a41",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_bowling_trap_place_sheet.png",
+    "head_sha256": "1aff68c061f05a99d62c3aa5618b2c5f432de41b5accff85a3f59017abcc271b",
+    "worktree_sha256": "1aff68c061f05a99d62c3aa5618b2c5f432de41b5accff85a3f59017abcc271b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_idle_sheet.png",
+    "head_sha256": "351f2081d5449aa9227454163314bd9ffefd69e5b7214292e495d8a894676ced",
+    "worktree_sha256": "351f2081d5449aa9227454163314bd9ffefd69e5b7214292e495d8a894676ced",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_left_walk_sheet.png",
+    "head_sha256": "b19d0222faf82207eb2fd481ad82b1a3f327207304d87918c8020143fe53197f",
+    "worktree_sha256": "b19d0222faf82207eb2fd481ad82b1a3f327207304d87918c8020143fe53197f",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_net_gun_fire_sheet.png",
+    "head_sha256": "a03a178890044d572769107f60387f6a24e4b6c78c4f87d7625ad446961573be",
+    "worktree_sha256": "a03a178890044d572769107f60387f6a24e4b6c78c4f87d7625ad446961573be",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_pistol_fire_sheet.png",
+    "head_sha256": "2e85173390075c3e1fa30881cde8cb8c1d91d79c699f584bcd85684bb589b882",
+    "worktree_sha256": "2e85173390075c3e1fa30881cde8cb8c1d91d79c699f584bcd85684bb589b882",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_radio_call_sheet.png",
+    "head_sha256": "214401ac49cb8359274392c69611498726da2353856406ba6f69d9ce518c7671",
+    "worktree_sha256": "214401ac49cb8359274392c69611498726da2353856406ba6f69d9ce518c7671",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_right_walk_sheet.png",
+    "head_sha256": "30150ec9ef72823e54f9d886ccf314fb6c5739ae708ecb10cf5244b8f7995799",
+    "worktree_sha256": "30150ec9ef72823e54f9d886ccf314fb6c5739ae708ecb10cf5244b8f7995799",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/commando_subculture_suicide_drone_control_sheet.png",
+    "head_sha256": "251947c232090ad652a4ded7cfff83fc3b055c108ea6d241793aaa3ef3e4aec4",
+    "worktree_sha256": "251947c232090ad652a4ded7cfff83fc3b055c108ea6d241793aaa3ef3e4aec4",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons/commando_weapon_overlay_ak47.png",
+    "head_sha256": "68c63848dbc11c2402d1c34e3ce8a5deaf19965a6aa58cf5febfac78518338eb",
+    "worktree_sha256": "68c63848dbc11c2402d1c34e3ce8a5deaf19965a6aa58cf5febfac78518338eb",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons/commando_weapon_overlay_bazooka.png",
+    "head_sha256": "d4c7164307726e34e18a5c96f70e8975dc365e5b3e087d433761bb7cbcf18c62",
+    "worktree_sha256": "d4c7164307726e34e18a5c96f70e8975dc365e5b3e087d433761bb7cbcf18c62",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons/commando_weapon_overlay_bowling_trap.png",
+    "head_sha256": "8eeda7b2d7a22281b43e25571a948f5fc77302a62836ecbe0d494bd92a9a7e31",
+    "worktree_sha256": "8eeda7b2d7a22281b43e25571a948f5fc77302a62836ecbe0d494bd92a9a7e31",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons/commando_weapon_overlay_net_gun.png",
+    "head_sha256": "f250e95c21abb8b8c01eac410f1f05a9827c3d148902500e06b3425d127122bb",
+    "worktree_sha256": "f250e95c21abb8b8c01eac410f1f05a9827c3d148902500e06b3425d127122bb",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons/commando_weapon_overlay_suicide_drone.png",
+    "head_sha256": "9e643175d83656b195e4f79b4c7263c687f69b10cd03f648bafc7154bfd4c4e5",
+    "worktree_sha256": "9e643175d83656b195e4f79b4c7263c687f69b10cd03f648bafc7154bfd4c4e5",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_ak47.png",
+    "head_sha256": "63901ae1361e47db7a9eaa7eb86e7132b2f320285eea17de518dc55f6dbd48a9",
+    "worktree_sha256": "63901ae1361e47db7a9eaa7eb86e7132b2f320285eea17de518dc55f6dbd48a9",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_bazooka.png",
+    "head_sha256": "3662dfe116a1d81702ca5856bf124a86f40655f5fb08fe64bc069ec80f077943",
+    "worktree_sha256": "3662dfe116a1d81702ca5856bf124a86f40655f5fb08fe64bc069ec80f077943",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_bowling_trap.png",
+    "head_sha256": "065fe4385b2487cb58b00161935eedae4073d97fab980813b0ce42ab21c04aee",
+    "worktree_sha256": "065fe4385b2487cb58b00161935eedae4073d97fab980813b0ce42ab21c04aee",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_net_gun.png",
+    "head_sha256": "f40ba96bccae8d775412e89b12ee498017f31db0ff64dbce2c6c8bd053eabd8b",
+    "worktree_sha256": "f40ba96bccae8d775412e89b12ee498017f31db0ff64dbce2c6c8bd053eabd8b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_pistol.png",
+    "head_sha256": "7d5cacd9481a1ba06432aa5585051db1ed61685c236f9b06b345e386a511028d",
+    "worktree_sha256": "7d5cacd9481a1ba06432aa5585051db1ed61685c236f9b06b345e386a511028d",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2/commando_weapon_b2_suicide_drone.png",
+    "head_sha256": "0839aecad7a08607083e01229f39b7fd31e1301414de8f53ea009ddda65b92af",
+    "worktree_sha256": "0839aecad7a08607083e01229f39b7fd31e1301414de8f53ea009ddda65b92af",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_ak47.png",
+    "head_sha256": "b9177f22bcb2edea209a6c30fe4566961b2b87773b85fcb01f5c61e0adaa70d5",
+    "worktree_sha256": "b9177f22bcb2edea209a6c30fe4566961b2b87773b85fcb01f5c61e0adaa70d5",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_bazooka.png",
+    "head_sha256": "b1f41b48dfe91e03885b037dae7b7ef1b509d12047b95d780050b37d88c2b2b0",
+    "worktree_sha256": "b1f41b48dfe91e03885b037dae7b7ef1b509d12047b95d780050b37d88c2b2b0",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_bowling_trap.png",
+    "head_sha256": "89c08221664f5d4b924784118713cfae9ed159dc349141b4f3ca8b936d536bb0",
+    "worktree_sha256": "89c08221664f5d4b924784118713cfae9ed159dc349141b4f3ca8b936d536bb0",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_net_gun.png",
+    "head_sha256": "c94e50f31e5e6b3248e592c77db762e90f036b68c554686418eb30c4dfc00a4b",
+    "worktree_sha256": "c94e50f31e5e6b3248e592c77db762e90f036b68c554686418eb30c4dfc00a4b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_pistol.png",
+    "head_sha256": "8865907d7acd67e8b8556561bbe99cc51668bd484c963d372d91953a0949c6f9",
+    "worktree_sha256": "8865907d7acd67e8b8556561bbe99cc51668bd484c963d372d91953a0949c6f9",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_suicide_drone.png",
+    "head_sha256": "719411c29415171d5a88e99f50af1c3551db5d9b2e5f3603e1cb952a3cd25995",
+    "worktree_sha256": "719411c29415171d5a88e99f50af1c3551db5d9b2e5f3603e1cb952a3cd25995",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/characters/optimus/optimus_idle_sheet.png",
+    "head_sha256": "1cea6749deea4b64d92735cb9db9abe7eab48d1259a8a1e1c933520abb8f25f0",
+    "worktree_sha256": "1cea6749deea4b64d92735cb9db9abe7eab48d1259a8a1e1c933520abb8f25f0",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+    "head_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+    "worktree_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png",
+    "head_sha256": "53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042",
+    "worktree_sha256": "53e198867a652a14233c4caa7566164ffa0b3be74a8de040c5b4fa348c814042",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_ak47_skill_orb.png",
+    "head_sha256": "b072961b9810426bc1b03b22ee5306e833adcb12ddc154826d028dee30092a8b",
+    "worktree_sha256": "b072961b9810426bc1b03b22ee5306e833adcb12ddc154826d028dee30092a8b",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_bazooka_skill_orb.png",
+    "head_sha256": "4afca1938416ddb02cfacf3a8874db5c31780b6b5ffdcd0c6c52b5476e4f2596",
+    "worktree_sha256": "4afca1938416ddb02cfacf3a8874db5c31780b6b5ffdcd0c6c52b5476e4f2596",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_bowling_trap_skill_orb.png",
+    "head_sha256": "dae782cd83fadefa856137d639b7d3f6bb52f4c4f62dac237f88aed453aea22d",
+    "worktree_sha256": "dae782cd83fadefa856137d639b7d3f6bb52f4c4f62dac237f88aed453aea22d",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_emergency_supply_skill_orb.png",
+    "head_sha256": "b792c713a768090d034773fcc38bdef68bb30e5ab38348aa978953393d0706f9",
+    "worktree_sha256": "b792c713a768090d034773fcc38bdef68bb30e5ab38348aa978953393d0706f9",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_fire_support_skill_orb.png",
+    "head_sha256": "2af16f1ed6d1ba2a224c9d33fc059af17de53d3af4b5e447842938a9150870ba",
+    "worktree_sha256": "2af16f1ed6d1ba2a224c9d33fc059af17de53d3af4b5e447842938a9150870ba",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_net_gun_skill_orb.png",
+    "head_sha256": "abe91d21faf4d76c940f5574735aa7425e03e1c8bc85d6b782c28bd5fcfeef01",
+    "worktree_sha256": "abe91d21faf4d76c940f5574735aa7425e03e1c8bc85d6b782c28bd5fcfeef01",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_pistol_skill_orb.png",
+    "head_sha256": "833e1863e452892cd4908290324c27823b918b0e9943dfc208734ad8b6edc575",
+    "worktree_sha256": "833e1863e452892cd4908290324c27823b918b0e9943dfc208734ad8b6edc575",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_suicide_drone_skill_orb.png",
+    "head_sha256": "029998cff49c43e3e2f4f0b4857c888ed41b952f091107a7c86d578954c303d3",
+    "worktree_sha256": "029998cff49c43e3e2f4f0b4857c888ed41b952f091107a7c86d578954c303d3",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/commando_supply_drop_skill_orb.png",
+    "head_sha256": "b71644b97e7373af4494764ea1332d021299f8d29403f0df450f6bc17511d944",
+    "worktree_sha256": "b71644b97e7373af4494764ea1332d021299f8d29403f0df450f6bc17511d944",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
+    "head_sha256": "342a03e6ca13f648e03dd8238f67b50548b8a7e1feb7447bd84445c633565cfa",
+    "worktree_sha256": "342a03e6ca13f648e03dd8238f67b50548b8a7e1feb7447bd84445c633565cfa",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/skills/viper_ricochet_slash_skill_orb_imagegen_v2.png",
+    "head_sha256": "1e9d70ca4a1b253fe3bd201fe553d809db9086362029c924dfb13dcea2596bd6",
+    "worktree_sha256": "1e9d70ca4a1b253fe3bd201fe553d809db9086362029c924dfb13dcea2596bd6",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_pixel_attack_left_v3_4x4_160.png",
+    "head_sha256": "08517afd1b67d36c1eb73b7a6ac1d3634a32a0ee056550cfb453a27b83c18fe9",
+    "worktree_sha256": "08517afd1b67d36c1eb73b7a6ac1d3634a32a0ee056550cfb453a27b83c18fe9",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_pixel_attack_right_v4_4x4_160.png",
+    "head_sha256": "188c450cdff255e89979dbcec0ee0a6a6a087c3fa02f13bd155aa55021d7a0eb",
+    "worktree_sha256": "188c450cdff255e89979dbcec0ee0a6a6a087c3fa02f13bd155aa55021d7a0eb",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_pixel_idle_v2_4x2_160.png",
+    "head_sha256": "d5bf5e97e2d29136559ad7378012650e94abe7f33481e49b0f2870d343e44650",
+    "worktree_sha256": "d5bf5e97e2d29136559ad7378012650e94abe7f33481e49b0f2870d343e44650",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_pixel_left_v2_4x2_160.png",
+    "head_sha256": "a5e8a9be91089d13fc26ba2535eaae4b7f5ff8dbca91653de4caa6c5de877c66",
+    "worktree_sha256": "a5e8a9be91089d13fc26ba2535eaae4b7f5ff8dbca91653de4caa6c5de877c66",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/smasher/hanmiryang_pixel_right_v2_4x2_160.png",
+    "head_sha256": "7cb2768581cbe480ef4045798b4eb2a150d1f7c340ceb5dfbc6be9cbf30cfac8",
+    "worktree_sha256": "7cb2768581cbe480ef4045798b4eb2a150d1f7c340ceb5dfbc6be9cbf30cfac8",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_attack_16f_imagegen_v1.png",
+    "head_sha256": "0b8501dd1f011666c89bd1f42c108a82ada36669c2f1c9fa78dd2f8e01c1b604",
+    "worktree_sha256": "0b8501dd1f011666c89bd1f42c108a82ada36669c2f1c9fa78dd2f8e01c1b604",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_cast_16f_imagegen_v1.png",
+    "head_sha256": "2b4b482e58cff47799ca05be8209b7deb264f84b535649680d6accbcad97238a",
+    "worktree_sha256": "2b4b482e58cff47799ca05be8209b7deb264f84b535649680d6accbcad97238a",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_defeat_64f_imagegen_v1.png",
+    "head_sha256": "d42ac69f5f1bb76991b85651cb466df5fb1ad21ce98ab0afd17f736643232571",
+    "worktree_sha256": "d42ac69f5f1bb76991b85651cb466df5fb1ad21ce98ab0afd17f736643232571",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_idle_8f_imagegen_v1.png",
+    "head_sha256": "8533d243c06817e61afd41be8c000f4b7e704aea42ec271af15720f75ddba548",
+    "worktree_sha256": "8533d243c06817e61afd41be8c000f4b7e704aea42ec271af15720f75ddba548",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_victory_64f_imagegen_v1.png",
+    "head_sha256": "e91ae96add0394f483f86698b1a705255ef25fa78fcb2e9efbafb5da135c1a8c",
+    "worktree_sha256": "e91ae96add0394f483f86698b1a705255ef25fa78fcb2e9efbafb5da135c1a8c",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_walk_left_16f_imagegen_v1.png",
+    "head_sha256": "e8da263498035e00b1a03575d674fe5ff44b0ab161723a2de29b8cff8f005e61",
+    "worktree_sha256": "e8da263498035e00b1a03575d674fe5ff44b0ab161723a2de29b8cff8f005e61",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/combat/monkey/monkey_boss_walk_right_16f_imagegen_v1.png",
+    "head_sha256": "316fcf3dcd08c0e425b900f5453d97fa422fe4e3424d64011157d02e722eb564",
+    "worktree_sha256": "316fcf3dcd08c0e425b900f5453d97fa422fe4e3424d64011157d02e722eb564",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_forest_background_imagegen_v1.png",
+    "head_sha256": "b64a61e8a62d047424e744dd0502eec28384db927d9a845e37f9a3ecd61f893a",
+    "worktree_sha256": "b64a61e8a62d047424e744dd0502eec28384db927d9a845e37f9a3ecd61f893a",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_npc/monkey_portrait_angry_55head_upperbody_imagegen_v1.png",
+    "head_sha256": "550cac21497c7577e3ac7f38305aa2c52886e54090e249a490d66f98a789d65a",
+    "worktree_sha256": "550cac21497c7577e3ac7f38305aa2c52886e54090e249a490d66f98a789d65a",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_npc/monkey_portrait_bananas_55head_upperbody_imagegen_v1.png",
+    "head_sha256": "7f18f1ea74fbb8a94bb67b8274f240362766812e9b15f39458fb3573082fcc1d",
+    "worktree_sha256": "7f18f1ea74fbb8a94bb67b8274f240362766812e9b15f39458fb3573082fcc1d",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_npc/monkey_portrait_laughing_55head_upperbody_imagegen_v1.png",
+    "head_sha256": "481b60fbf9239806c54286dd2c6f61cf6ab7e8f1e366b3a151f52caa0eb40157",
+    "worktree_sha256": "481b60fbf9239806c54286dd2c6f61cf6ab7e8f1e366b3a151f52caa0eb40157",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_npc/monkey_portrait_neutral_55head_upperbody_imagegen_v1.png",
+    "head_sha256": "fef1aca44b49be15311df14d4684420ef011013565d8f932d9b2da5c5e9ab35f",
+    "worktree_sha256": "fef1aca44b49be15311df14d4684420ef011013565d8f932d9b2da5c5e9ab35f",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/sprites/tower/noncombat/monkey_npc/monkey_portrait_shadow_55head_upperbody_imagegen_v1.png",
+    "head_sha256": "5901934605446e35c6818f28b7541dfc20384ec086f5121c9df31ba496d27d10",
+    "worktree_sha256": "5901934605446e35c6818f28b7541dfc20384ec086f5121c9df31ba496d27d10",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_marker_imagegen_v2.png",
+    "head_sha256": "2cfd152e52a8cefdba9bf41bc37747e742525846c10a45ac99ae410ef0dc8a52",
+    "worktree_sha256": "2cfd152e52a8cefdba9bf41bc37747e742525846c10a45ac99ae410ef0dc8a52",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_nameplate_imagegen_v2.png",
+    "head_sha256": "78bf83a1548d784d3f70c1bd09fe835e9749910b17dca8ccba35209967400227",
+    "worktree_sha256": "78bf83a1548d784d3f70c1bd09fe835e9749910b17dca8ccba35209967400227",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_left_imagegen_v2.png",
+    "head_sha256": "429c74b3ce867f96939ff1a5c4a9e052e5d448b05a78b0271ab5fc2ef55b1e55",
+    "worktree_sha256": "429c74b3ce867f96939ff1a5c4a9e052e5d448b05a78b0271ab5fc2ef55b1e55",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_mid_imagegen_v2.png",
+    "head_sha256": "59ee712da089d146b5127a873a268973c8004d7d1eddd3c83e8b00899444aa44",
+    "worktree_sha256": "59ee712da089d146b5127a873a268973c8004d7d1eddd3c83e8b00899444aa44",
+    "matches": true
+  },
+  {
+    "path": "godot/assets/ui/npc_dialogue_chrome/npc_dialogue_scroll_panel_right_imagegen_v2.png",
+    "head_sha256": "5cdd338b9be1fabc441321e89f7dd1280069587b1cbe5c03f690d46623860e58",
+    "worktree_sha256": "5cdd338b9be1fabc441321e89f7dd1280069587b1cbe5c03f690d46623860e58",
+    "matches": true
+  }
+]

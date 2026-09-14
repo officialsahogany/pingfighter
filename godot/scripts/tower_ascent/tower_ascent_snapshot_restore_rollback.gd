@@ -4,6 +4,7 @@ extends RefCounted
 # Flow owns modal/audio/FX teardown; these snapshots own the external run build.
 const CharacterContext := preload("res://scripts/characters/runtime_perk_character_context.gd")
 const UnlockSwapFlow := preload("res://scripts/characters/runtime_perk_unlock_swap_flow.gd")
+const EquippedSkillSnapshot := preload("res://scripts/tower_ascent/tower_ascent_equipped_skill_snapshot.gd")
 
 var _perk: Dictionary = {}
 var _pet: Dictionary = {}
@@ -14,6 +15,7 @@ var _owner_values: Dictionary = {}
 var _character_type := ""
 var _skill_config: Object
 var _prayer_count := -1
+var _equipped: Dictionary = {}
 
 func capture(owner: Object, registry: Object, incoming: Dictionary) -> bool:
 	var context := CharacterContext.new()
@@ -52,6 +54,13 @@ func capture(owner: Object, registry: Object, incoming: Dictionary) -> bool:
 			if value != null: _owner_values[key] = value
 	# Do not install a runtime payload when its port cannot preserve the old build.
 	var build := _dictionary(incoming.get("build_state", {}))
+	if build.has(EquippedSkillSnapshot.KEY):
+		# Include the controller and multipliers in compensation, too. This also
+		# avoids the legacy commando unlock replay on a rejected/cancelled resume.
+		for path: String in EquippedSkillSnapshot.schema(_character_type):
+			_instance(registry, path)
+		_equipped = EquippedSkillSnapshot.capture(owner, registry)
+		if _equipped.is_empty(): return false
 	var guardian := _dictionary(incoming.get("guardian_state", {}))
 	var needs_perk := not _dictionary(incoming.get("fallen_monk_runtime_snapshot", {})).is_empty() or not _dictionary(build.get("runtime_perk_snapshot", {})).is_empty() or bool(guardian.get("soul_summoning_owned", false))
 	var needs_pet := not _dictionary(guardian.get("runtime_snapshot", {})).is_empty()
@@ -63,13 +72,13 @@ func restore(owner: Object, registry: Object) -> bool:
 	var perks := _instance(registry, "runtime_perk_state")
 	if not _perk.is_empty() and perks != null and perks.has_method("cancel_pending_unlock_swap"):
 		perks.call("cancel_pending_unlock_swap", owner)
-	if not _skills.is_empty():
+	if _equipped.is_empty() and not _skills.is_empty():
 		ok = _restore_skills() and ok
 	if not _perk.is_empty():
 		ok = _apply(perks, "apply_unlock_save_snapshot", _perk, owner, registry, "restored") and ok
 		if perks != null and perks.has_method("_sync_owner") and owner != null:
 			perks.call("_sync_owner", owner)
-	if _skill_config != null:
+	if _equipped.is_empty() and _skill_config != null:
 		UnlockSwapFlow.new().sync_commando_weapon_controller("", _skill_config, registry, _character_type, Callable(self, "_instance"))
 	if not _pet.is_empty():
 		var pet := _instance(registry, "lingpet_egg_runtime")
@@ -89,6 +98,8 @@ func restore(owner: Object, registry: Object) -> bool:
 		owner.call("set_tower_ascent_prayer_projection", _projection.prayer, _projection.locked)
 	for key in _owner_values:
 		owner.set(key, _owner_values[key])
+	if not _equipped.is_empty():
+		ok = EquippedSkillSnapshot.restore(_equipped, owner, registry) and ok
 	return ok
 
 func _restore_skills() -> bool:

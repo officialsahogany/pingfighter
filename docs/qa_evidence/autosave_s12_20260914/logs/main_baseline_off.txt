@@ -1,0 +1,759 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/main/bosspong/godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_run_save_fanout_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=100562
+S3_POINT route_target snapshots=1 requests=1 action_usec=61141 sites=["_resolve_route_target"]
+S3_POINT route_target_duplicate snapshots=0 requests=0 action_usec=5 sites=[]
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=132650
+S3_POINT node_arrival_floor snapshots=1 requests=1 action_usec=383491 sites=["_complete_map_transition_scoped"]
+S3_POINT node_arrival_duplicate snapshots=0 requests=0 action_usec=5 sites=[]
+S3_POINT start_card_unstable snapshots=1 requests=0 action_usec=1259 sites=["record_start_card_result"]
+TOWER_SAVE_DURABLE request=3 generation=1 worker_usec=73060
+S3_POINT new_run_map snapshots=1 requests=1 action_usec=4180 sites=["begin_new_run_map"]
+S3_POINT new_run_map_duplicate snapshots=0 requests=0 action_usec=6 sites=[]
+S3_POINT start_card_duplicate snapshots=0 requests=0 action_usec=63 sites=[]
+TOWER_SAVE_DURABLE request=4 generation=1 worker_usec=78193
+TOWER_SAVE_DURABLE request=5 generation=2 worker_usec=134024
+S3_POINT shop_purchase snapshots=1 requests=1 action_usec=3205084 sites=["_execute_shop_purchase"]
+S3_POINT shop_sold_out snapshots=0 requests=0 action_usec=143 sites=[]
+TOWER_SAVE_DURABLE request=6 generation=3 worker_usec=149984
+S3_POINT shop_sale snapshots=1 requests=1 action_usec=6463 sites=["_execute_shop_sale"]
+S3_POINT shop_sale_restored_duplicate snapshots=0 requests=0 action_usec=1193 sites=[]
+S3_POINT shop_insufficient snapshots=0 requests=0 action_usec=964 sites=[]
+TOWER_SAVE_DURABLE request=7 generation=1 worker_usec=77548
+TOWER_SAVE_DURABLE request=8 generation=2 worker_usec=129847
+S3_POINT training_timing_start snapshots=1 requests=1 action_usec=5542 sites=["_begin_training_timing_action"]
+TOWER_SAVE_DURABLE request=9 generation=3 worker_usec=151504
+S3_POINT training_timing_cancel snapshots=1 requests=1 action_usec=5982 sites=["_cancel_training_timing"]
+S3_POINT training_cancel_duplicate snapshots=0 requests=0 action_usec=40 sites=[]
+TOWER_SAVE_DURABLE request=10 generation=4 worker_usec=158071
+S3_POINT training_purchase snapshots=1 requests=1 action_usec=7744 sites=["_execute_training_action"]
+S3_POINT training_resolution_duplicate snapshots=0 requests=0 action_usec=47 sites=[]
+TOWER_SAVE_DURABLE request=11 generation=5 worker_usec=153664
+S3_POINT training_timing_restart snapshots=1 requests=1 action_usec=6137 sites=["_begin_training_timing_action"]
+TOWER_SAVE_DURABLE request=12 generation=6 worker_usec=171948
+S3_POINT training_timing_result snapshots=1 requests=1 action_usec=7638 sites=["_execute_training_action"]
+S3_POINT training_result_duplicate snapshots=0 requests=0 action_usec=19 sites=[]
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=72202
+S3_POINT campfire_ignite snapshots=0 requests=0 action_usec=30 sites=[]
+S3_POINT rest:rest snapshots=0 requests=0 action_usec=20 sites=[]
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=131012
+S3_POINT rest_resolution_duplicate snapshots=1 requests=1 action_usec=5339 sites=["_execute_rest_action"]
+TOWER_SAVE_DURABLE request=15 generation=1 worker_usec=73039
+S3_POINT campfire_ignite snapshots=0 requests=0 action_usec=24 sites=[]
+S3_POINT rest:cook_banana snapshots=0 requests=0 action_usec=16 sites=[]
+TOWER_SAVE_DURABLE request=16 generation=2 worker_usec=130950
+S3_POINT rest_resolution_duplicate snapshots=1 requests=1 action_usec=6066 sites=["_execute_rest_action"]
+TOWER_SAVE_DURABLE request=17 generation=1 worker_usec=73034
+S3_POINT campfire_ignite snapshots=0 requests=0 action_usec=29 sites=[]
+S3_POINT rest:take_campfire snapshots=0 requests=0 action_usec=18 sites=[]
+TOWER_SAVE_DURABLE request=18 generation=2 worker_usec=130557
+S3_POINT rest_resolution_duplicate snapshots=1 requests=1 action_usec=7329 sites=["_execute_rest_action"]
+TOWER_SAVE_DURABLE request=19 generation=1 worker_usec=79168
+TOWER_SAVE_DURABLE request=20 generation=2 worker_usec=138216
+S3_POINT spring_palm snapshots=1 requests=1 action_usec=8443 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=21 generation=3 worker_usec=158919
+S3_POINT spring_first_pick_outer snapshots=1 requests=1 action_usec=7174 sites=["_execute_guardian_spring_action_scoped
+"]
+TOWER_SAVE_DURABLE request=22 generation=4 worker_usec=157207
+S3_POINT guardian_identity snapshots=1 requests=1 action_usec=8334 sites=["record_guardian_identity_reveal"]
+S3_POINT guardian_identity_duplicate snapshots=0 requests=0 action_usec=514 sites=[]
+TOWER_SAVE_DURABLE request=23 generation=1 worker_usec=77302
+TOWER_SAVE_DURABLE request=24 generation=2 worker_usec=133613
+S3_POINT spring_enhance snapshots=1 requests=1 action_usec=4728 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=25 generation=3 worker_usec=163016
+S3_POINT spring_browse snapshots=1 requests=1 action_usec=9242 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=26 generation=4 worker_usec=223017
+S3_POINT spring_compare snapshots=1 requests=1 action_usec=8127 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=27 generation=5 worker_usec=255521
+S3_POINT spring_compare_cancel snapshots=1 requests=1 action_usec=8061 sites=["cancel_guardian_spring_browse_compare"]
+S3_POINT spring_compare_cancel_duplicate snapshots=0 requests=0 action_usec=170 sites=[]
+TOWER_SAVE_DURABLE request=28 generation=6 worker_usec=235943
+S3_POINT spring_compare_reopen snapshots=1 requests=1 action_usec=6911 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=29 generation=7 worker_usec=161747
+S3_POINT spring_browse_purchase snapshots=1 requests=1 action_usec=9064 sites=["record_guardian_identity_reveal", "comm
+it_guardian_spring_browse_purchase_scoped"]
+S3_POINT spring_purchase_duplicate snapshots=0 requests=0 action_usec=238 sites=[]
+TOWER_SAVE_DURABLE request=30 generation=8 worker_usec=171172
+S3_POINT spring_browse_return snapshots=1 requests=1 action_usec=6333 sites=["return_guardian_spring_browse"]
+TOWER_SAVE_DURABLE request=31 generation=1 worker_usec=74798
+TOWER_SAVE_DURABLE request=32 generation=2 worker_usec=130404
+S3_POINT spring_enhance snapshots=1 requests=1 action_usec=6194 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=33 generation=3 worker_usec=155022
+S3_POINT spring_browse snapshots=1 requests=1 action_usec=7275 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=34 generation=4 worker_usec=153121
+S3_POINT spring_compare snapshots=1 requests=1 action_usec=6378 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=35 generation=5 worker_usec=157777
+S3_POINT spring_compare_cancel snapshots=1 requests=1 action_usec=6356 sites=["cancel_guardian_spring_browse_compare"]
+S3_POINT spring_compare_cancel_duplicate snapshots=0 requests=0 action_usec=250 sites=[]
+TOWER_SAVE_DURABLE request=36 generation=6 worker_usec=166846
+S3_POINT spring_compare_reopen snapshots=1 requests=1 action_usec=6909 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=37 generation=7 worker_usec=168942
+TOWER_SAVE_DURABLE request=38 generation=8 worker_usec=163727
+S3_POINT spring_browse_purchase_known snapshots=1 requests=1 action_usec=8477 sites=["commit_guardian_spring_browse_pur
+chase_scoped"]
+S3_POINT spring_purchase_duplicate snapshots=0 requests=0 action_usec=210 sites=[]
+TOWER_SAVE_DURABLE request=39 generation=9 worker_usec=162527
+S3_POINT spring_browse_return snapshots=1 requests=1 action_usec=6611 sites=["return_guardian_spring_browse"]
+TOWER_SAVE_DURABLE request=40 generation=1 worker_usec=71370
+TOWER_SAVE_DURABLE request=41 generation=2 worker_usec=127569
+S3_POINT spring_ritual_complete snapshots=1 requests=1 action_usec=8406 sites=["_execute_guardian_spring_action_scoped"
+]
+S3_POINT spring_ritual_duplicate snapshots=0 requests=0 action_usec=12 sites=[]
+TOWER_SAVE_DURABLE request=42 generation=1 worker_usec=78609
+S3_POINT guardian_spring_swap_open snapshots=0 requests=0 action_usec=1216 sites=[]
+TOWER_SAVE_DURABLE request=43 generation=2 worker_usec=139016
+S3_POINT guardian_spring_swap_cancel snapshots=1 requests=1 action_usec=7273 sites=["cancel_guardian_spring_chosik_swap
+"]
+S3_POINT guardian_spring_swap_cancel_duplicate snapshots=0 requests=0 action_usec=35 sites=[]
+S3_POINT guardian_spring_swap_reopen snapshots=0 requests=0 action_usec=2053 sites=[]
+TOWER_SAVE_DURABLE request=44 generation=3 worker_usec=167735
+S3_POINT guardian_spring_swap_commit snapshots=1 requests=1 action_usec=5611 sites=["commit_guardian_spring_chosik_swap
+_scoped"]
+S3_POINT guardian_spring_swap_commit_duplicate snapshots=0 requests=0 action_usec=52 sites=[]
+TOWER_SAVE_DURABLE request=45 generation=1 worker_usec=73271
+S3_POINT fallen_monk_swap_open snapshots=0 requests=0 action_usec=1364 sites=[]
+TOWER_SAVE_DURABLE request=46 generation=2 worker_usec=130011
+S3_POINT fallen_monk_swap_cancel snapshots=1 requests=1 action_usec=6240 sites=["cancel_guardian_spring_chosik_swap"]
+S3_POINT fallen_monk_swap_cancel_duplicate snapshots=0 requests=0 action_usec=35 sites=[]
+S3_POINT fallen_monk_swap_reopen snapshots=0 requests=0 action_usec=844 sites=[]
+TOWER_SAVE_DURABLE request=47 generation=3 worker_usec=153379
+S3_POINT fallen_monk_swap_commit snapshots=1 requests=1 action_usec=5712 sites=["commit_guardian_spring_chosik_swap_sco
+ped"]
+S3_POINT fallen_monk_swap_commit_duplicate snapshots=0 requests=0 action_usec=36 sites=[]
+TOWER_SAVE_DURABLE request=48 generation=1 worker_usec=78763
+TOWER_SAVE_DURABLE request=49 generation=2 worker_usec=132825
+TOWER_SAVE_DURABLE request=50 generation=3 worker_usec=163182
+TOWER_SAVE_DURABLE request=51 generation=4 worker_usec=161426
+TOWER_SAVE_DURABLE request=52 generation=5 worker_usec=166324
+TOWER_SAVE_DURABLE request=53 generation=6 worker_usec=206134
+TOWER_SAVE_DURABLE request=54 generation=7 worker_usec=167035
+TOWER_SAVE_DURABLE request=55 generation=8 worker_usec=204731
+S3_POINT taiji_choice snapshots=1 requests=1 action_usec=11103 sites=["_execute_taiji_elder_action"]
+S3_POINT taiji_duplicate snapshots=0 requests=0 action_usec=161 sites=[]
+TOWER_SAVE_DURABLE request=56 generation=9 worker_usec=196787
+TOWER_SAVE_DURABLE request=57 generation=1 worker_usec=95620
+TOWER_SAVE_DURABLE request=58 generation=2 worker_usec=167561
+S3_POINT fallen_monk_choice snapshots=1 requests=1 action_usec=6828 sites=["_execute_fallen_monk_action_scoped"]
+S3_POINT fallen_monk_duplicate snapshots=0 requests=0 action_usec=125 sites=[]
+TOWER_SAVE_DURABLE request=59 generation=1 worker_usec=87964
+TOWER_SAVE_DURABLE request=60 generation=2 worker_usec=249601
+S3_POINT event_node_arrival snapshots=1 requests=1 action_usec=11414 sites=["_complete_map_transition_scoped"]
+TOWER_SAVE_DURABLE request=61 generation=3 worker_usec=335805
+TOWER_SAVE_DURABLE request=62 generation=4 worker_usec=200619
+TOWER_SAVE_DURABLE request=63 generation=5 worker_usec=153924
+TOWER_SAVE_DURABLE request=64 generation=6 worker_usec=213310
+TOWER_SAVE_DURABLE request=65 generation=7 worker_usec=174144
+TOWER_SAVE_DURABLE request=66 generation=8 worker_usec=148166
+TOWER_SAVE_DURABLE request=67 generation=9 worker_usec=161433
+S3_POINT event_remain snapshots=1 requests=1 action_usec=4605 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=68 generation=10 worker_usec=159112
+TOWER_SAVE_DURABLE request=69 generation=11 worker_usec=181774
+S3_POINT event_afraid snapshots=1 requests=1 action_usec=5115 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=70 generation=12 worker_usec=162579
+TOWER_SAVE_DURABLE request=71 generation=13 worker_usec=182909
+S3_POINT event_deep snapshots=1 requests=1 action_usec=5104 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=72 generation=14 worker_usec=152645
+TOWER_SAVE_DURABLE request=73 generation=15 worker_usec=146490
+S3_POINT event_accept snapshots=1 requests=1 action_usec=7007 sites=["_request_scripted_event_autosave"]
+S3_POINT event_duplicate snapshots=0 requests=0 action_usec=361 sites=[]
+S3_POINT event_node_exit snapshots=0 requests=0 action_usec=813 sites=[]
+S3_NODE_COST kind=scripted_event late=false action_count=25 snapshot_count=14 cumulative_main_usec=84057 payload_bytes=
+80936 performance_accepted=false
+TOWER_SAVE_DURABLE request=74 generation=1 worker_usec=127954
+TOWER_SAVE_DURABLE request=75 generation=2 worker_usec=221315
+S3_POINT event_node_arrival snapshots=1 requests=1 action_usec=9823 sites=["_complete_map_transition_scoped"]
+TOWER_SAVE_DURABLE request=76 generation=3 worker_usec=283587
+TOWER_SAVE_DURABLE request=77 generation=4 worker_usec=323179
+TOWER_SAVE_DURABLE request=78 generation=5 worker_usec=288044
+TOWER_SAVE_DURABLE request=79 generation=6 worker_usec=267222
+TOWER_SAVE_DURABLE request=80 generation=7 worker_usec=285083
+TOWER_SAVE_DURABLE request=81 generation=8 worker_usec=291668
+TOWER_SAVE_DURABLE request=82 generation=9 worker_usec=287924
+S3_POINT event_remain snapshots=1 requests=1 action_usec=9483 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=83 generation=10 worker_usec=284914
+TOWER_SAVE_DURABLE request=84 generation=11 worker_usec=282766
+S3_POINT event_afraid snapshots=1 requests=1 action_usec=10602 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=85 generation=12 worker_usec=319430
+TOWER_SAVE_DURABLE request=86 generation=13 worker_usec=322698
+S3_POINT event_deep snapshots=1 requests=1 action_usec=8528 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=87 generation=14 worker_usec=284546
+TOWER_SAVE_DURABLE request=88 generation=15 worker_usec=271501
+S3_POINT event_accept snapshots=1 requests=1 action_usec=10252 sites=["_request_scripted_event_autosave"]
+S3_POINT event_duplicate snapshots=0 requests=0 action_usec=936 sites=[]
+S3_POINT event_node_exit snapshots=0 requests=0 action_usec=1048 sites=[]
+S3_NODE_COST kind=scripted_event late=true action_count=25 snapshot_count=14 cumulative_main_usec=121574 payload_bytes=
+143472 performance_accepted=false
+TOWER_SAVE_DURABLE request=89 generation=1 worker_usec=136451
+TOWER_SAVE_DURABLE request=90 generation=2 worker_usec=185122
+TOWER_SAVE_DURABLE request=91 generation=3 worker_usec=150324
+TOWER_SAVE_DURABLE request=92 generation=4 worker_usec=235689
+TOWER_SAVE_DURABLE request=93 generation=5 worker_usec=158492
+TOWER_SAVE_DURABLE request=94 generation=6 worker_usec=148105
+TOWER_SAVE_DURABLE request=95 generation=7 worker_usec=221494
+TOWER_SAVE_DURABLE request=96 generation=8 worker_usec=183869
+S3_POINT event_combat_entry_pending snapshots=1 requests=1 action_usec=5308 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=97 generation=9 worker_usec=181565
+S3_POINT event_combat_in_combat snapshots=1 requests=1 action_usec=4705 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=98 generation=10 worker_usec=156868
+S3_POINT event_combat_victory_pending snapshots=1 requests=1 action_usec=5407 sites=["prepare_vertical_slice_combat"]
+S3_POINT event_victory_prepare_duplicate snapshots=0 requests=0 action_usec=382 sites=[]
+TOWER_SAVE_DURABLE request=99 generation=11 worker_usec=183904
+S3_POINT event_combat_victory_complete snapshots=1 requests=1 action_usec=14130 sites=["_begin_event_combat_victory_sco
+ped"]
+S3_POINT event_combat_victory_duplicate snapshots=0 requests=0 action_usec=602 sites=[]
+TOWER_SAVE_DURABLE request=100 generation=1 worker_usec=82859
+TOWER_SAVE_DURABLE request=101 generation=2 worker_usec=150165
+TOWER_SAVE_DURABLE request=102 generation=3 worker_usec=152374
+TOWER_SAVE_DURABLE request=103 generation=4 worker_usec=116546
+TOWER_SAVE_DURABLE request=104 generation=5 worker_usec=161051
+TOWER_SAVE_DURABLE request=105 generation=6 worker_usec=144372
+TOWER_SAVE_DURABLE request=106 generation=7 worker_usec=150100
+TOWER_SAVE_DURABLE request=107 generation=8 worker_usec=172666
+S3_POINT event_retry_entry snapshots=1 requests=1 action_usec=7231 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=108 generation=9 worker_usec=152977
+S3_POINT event_retry_start snapshots=1 requests=1 action_usec=6313 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=109 generation=10 worker_usec=218540
+S3_POINT event_arrival_recovery snapshots=1 requests=1 action_usec=7916 sites=["_recover_event_combat_arrival_scoped"]
+TOWER_SAVE_DURABLE request=110 generation=11 worker_usec=241192
+S3_POINT event_recovered_start snapshots=1 requests=1 action_usec=5788 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=111 generation=12 worker_usec=156974
+S3_POINT event_defeat_retry snapshots=1 requests=1 action_usec=11472 sites=["_resume_event_combat_after_defeat_scoped"]
+TOWER_SAVE_DURABLE request=112 generation=13 worker_usec=146540
+S3_POINT event_defeat_restart snapshots=1 requests=1 action_usec=4448 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=113 generation=14 worker_usec=275258
+S3_POINT event_resolve_defeat snapshots=1 requests=1 action_usec=5687 sites=["resolve_defeat_scoped"]
+S3_POINT event_resolve_defeat_duplicate snapshots=0 requests=0 action_usec=103 sites=[]
+TOWER_SAVE_DURABLE request=114 generation=15 worker_usec=249044
+S3_POINT event_defeat_continue snapshots=1 requests=1 action_usec=8424 sites=["_resume_event_combat_after_defeat_scoped
+"]
+TOWER_SAVE_DURABLE request=115 generation=1 worker_usec=183492
+TOWER_SAVE_DURABLE request=116 generation=2 worker_usec=133058
+S3_POINT ending_teaser_open snapshots=1 requests=1 action_usec=7655 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=117 generation=3 worker_usec=125165
+S3_POINT ending_teaser_confirm_settlement snapshots=0 delete_requests=1 ended_run=true
+S3_POINT settlement_reopen snapshots=0 requests=0 action_usec=7 sites=[]
+TOWER_SAVE_DURABLE request=118 generation=1 worker_usec=78551
+S3_POINT gauntlet_start_combat_boundary snapshots=1 requests=0 action_usec=2239 sites=["begin_floor_eleven_gauntlet"]
+TOWER_SAVE_DURABLE request=119 generation=2 worker_usec=154705
+S3_POINT gauntlet_victory snapshots=1 requests=1 action_usec=4872 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_victory_duplicate snapshots=0 requests=0 action_usec=41 sites=[]
+S3_POINT gauntlet_confirm_combat snapshots=0 requests=0 action_usec=112 sites=[]
+TOWER_SAVE_DURABLE request=120 generation=3 worker_usec=160494
+S3_POINT gauntlet_followup_victory snapshots=1 requests=1 action_usec=3859 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_followup_confirm snapshots=0 requests=0 action_usec=170 sites=[]
+TOWER_SAVE_DURABLE request=121 generation=4 worker_usec=161915
+S3_POINT gauntlet_followup_victory snapshots=1 requests=1 action_usec=5407 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_followup_confirm snapshots=0 requests=0 action_usec=190 sites=[]
+S3_POINT gauntlet_terminal_reward_boundary snapshots=0 requests=0 action_usec=46 sites=[]
+TOWER_SAVE_DURABLE request=122 generation=5 worker_usec=69465
+S3_POINT true_ending_settlement snapshots=0 delete_requests=1 ended_run=true
+S3_POINT true_ending_duplicate snapshots=0 requests=0 action_usec=105 sites=[]
+TOWER_SAVE_DURABLE request=123 generation=1 worker_usec=146835
+S3_POINT ending_choice_open snapshots=1 requests=1 action_usec=6009 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=124 generation=2 worker_usec=34683
+S3_POINT ending_choose_descend snapshots=0 delete_requests=1 ended_run=true
+S3_POINT ending_choice_duplicate snapshots=0 requests=0 action_usec=29 sites=[]
+TOWER_SAVE_DURABLE request=125 generation=1 worker_usec=84823
+S3_POINT ending_choice_open snapshots=1 requests=1 action_usec=6813 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=126 generation=2 worker_usec=125734
+S3_POINT ending_choose_continue snapshots=1 requests=1 action_usec=6974 sites=["choose_ending_route_scoped"]
+S3_POINT ending_choice_duplicate snapshots=0 requests=0 action_usec=28 sites=[]
+TOWER_SAVE_DURABLE request=127 generation=1 worker_usec=77535
+S3_POINT rejected_action snapshots=0 requests=0 action_usec=24 sites=[]
+S3_POINT not_current_scene snapshots=0 requests=0 action_usec=520 sites=["_request_scripted_event_autosave"]
+S3_POINT empty_boundary_0 snapshots=1 requests=0 action_usec=2319 sites=["_perform"]
+S3_POINT empty_boundary_2 snapshots=1 requests=0 action_usec=1936 sites=["_perform"]
+TOWER_RUN_END_DISCARD durable=false reason=source_scene_left retry_on_confirm=true
+TOWER_RUN_END_DISCARD durable=false reason=source_scene_left retry_on_confirm=true
+TOWER_RUN_END_DISCARD durable=false reason=source_scene_left retry_on_confirm=true
+S3_CHECKS assertions=1628 failures=["production arrival rest", "campfire_ignite snapshot exports expected=1 actual=0",
+"campfire_ignite requests expected=1 actual=0", "campfire_ignite one durable generation", "rest:rest snapshot exports e
+xpected=1 actual=0", "rest:rest requests expected=1 actual=0", "rest:rest complete post-action payload on disk", "rest:
+rest one durable generation", "rest effect arms next-battle gauge", "rest_resolution_duplicate snapshot exports expecte
+d=0 actual=1", "rest_resolution_duplicate requests expected=0 actual=1", "rest_resolution_duplicate bytes generation mt
+ime unchanged", "rest receipt occurs once", "production arrival rest", "campfire_ignite snapshot exports expected=1 act
+ual=0", "campfire_ignite requests expected=1 actual=0", "campfire_ignite one durable generation", "rest:cook_banana sna
+pshot exports expected=1 actual=0", "rest:cook_banana requests expected=1 actual=0", "rest:cook_banana complete post-ac
+tion payload on disk", "rest:cook_banana one durable generation", "banana effect consumes the owned banana", "banana ef
+fect grants exactly Lv1 Banana Master", "rest_resolution_duplicate snapshot exports expected=0 actual=1", "rest_resolut
+ion_duplicate requests expected=0 actual=1", "rest_resolution_duplicate bytes generation mtime unchanged", "rest receip
+t occurs once", "production arrival rest", "campfire_ignite snapshot exports expected=1 actual=0", "campfire_ignite req
+uests expected=1 actual=0", "campfire_ignite one durable generation", "rest:take_campfire snapshot exports expected=1 a
+ctual=0", "rest:take_campfire requests expected=1 actual=0", "rest:take_campfire complete post-action payload on disk",
+ "rest:take_campfire one durable generation", "campfire effect grants the real item", "rest_resolution_duplicate snapsh
+ot exports expected=0 actual=1", "rest_resolution_duplicate requests expected=0 actual=1", "rest_resolution_duplicate b
+ytes generation mtime unchanged", "rest receipt occurs once"] points=["route_target", "route_target_duplicate", "node_a
+rrival_floor", "node_arrival_duplicate", "start_card_unstable", "new_run_map", "new_run_map_duplicate", "start_card_dup
+licate", "shop_purchase", "shop_sold_out", "shop_sale", "shop_sale_restored_duplicate", "shop_insufficient", "training_
+timing_start", "training_timing_cancel", "training_cancel_duplicate", "training_purchase", "training_resolution_duplica
+te", "training_timing_restart", "training_timing_result", "training_result_duplicate", "campfire_ignite", "rest:rest",
+"rest_resolution_duplicate", "campfire_ignite", "rest:cook_banana", "rest_resolution_duplicate", "campfire_ignite", "re
+st:take_campfire", "rest_resolution_duplicate", "spring_palm", "spring_first_pick_outer", "guardian_identity", "guardia
+n_identity_duplicate", "spring_enhance", "spring_browse", "spring_compare", "spring_compare_cancel", "spring_compare_ca
+ncel_duplicate", "spring_compare_reopen", "spring_browse_purchase", "spring_purchase_duplicate", "spring_browse_return"
+, "spring_enhance", "spring_browse", "spring_compare", "spring_compare_cancel", "spring_compare_cancel_duplicate", "spr
+ing_compare_reopen", "spring_browse_purchase_known", "spring_purchase_duplicate", "spring_browse_return", "spring_ritua
+l_complete", "spring_ritual_duplicate", "guardian_spring_swap_open", "guardian_spring_swap_cancel", "guardian_spring_sw
+ap_cancel_duplicate", "guardian_spring_swap_reopen", "guardian_spring_swap_commit", "guardian_spring_swap_commit_duplic
+ate", "fallen_monk_swap_open", "fallen_monk_swap_cancel", "fallen_monk_swap_cancel_duplicate", "fallen_monk_swap_reopen
+", "fallen_monk_swap_commit", "fallen_monk_swap_commit_duplicate", "dialogue_taiji_elder", "dialogue_taiji_elder", "dia
+logue_taiji_elder", "dialogue_taiji_elder", "dialogue_taiji_elder", "dialogue_taiji_elder", "taiji_choice", "taiji_dupl
+icate", "dialogue_taiji_elder", "fallen_monk_choice", "fallen_monk_duplicate", "event_node_arrival", "dialogue_scripted
+_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "d
+ialogue_scripted_event", "event_remain", "dialogue_scripted_event", "event_afraid", "dialogue_scripted_event", "event_d
+eep", "dialogue_scripted_event", "event_accept", "event_duplicate", "event_node_exit", "event_node_arrival", "dialogue_
+scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_ev
+ent", "dialogue_scripted_event", "event_remain", "dialogue_scripted_event", "event_afraid", "dialogue_scripted_event",
+"event_deep", "dialogue_scripted_event", "event_accept", "event_duplicate", "event_node_exit", "dialogue_scripted_event
+", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogu
+e_scripted_event", "event_combat_entry_pending", "event_combat_in_combat", "event_combat_victory_pending", "event_victo
+ry_prepare_duplicate", "event_combat_victory_complete", "event_combat_victory_duplicate", "dialogue_scripted_event", "d
+ialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scr
+ipted_event", "event_retry_entry", "event_retry_start", "event_arrival_recovery", "event_recovered_start", "event_defea
+t_retry", "event_defeat_restart", "event_resolve_defeat", "event_resolve_defeat_duplicate", "event_defeat_continue", "e
+nding_teaser_open", "ending_teaser_confirm_settlement", "settlement_reopen", "gauntlet_start_combat_boundary", "gauntle
+t_victory", "gauntlet_victory_duplicate", "gauntlet_confirm_combat", "gauntlet_followup_victory", "gauntlet_followup_co
+nfirm", "gauntlet_followup_victory", "gauntlet_followup_confirm", "gauntlet_terminal_reward_boundary", "true_ending_set
+tlement", "true_ending_duplicate", "ending_choice_open", "ending_choose_descend", "ending_choice_duplicate", "ending_ch
+oice_open", "ending_choose_continue", "ending_choice_duplicate", "rejected_action", "not_current_scene", "empty_boundar
+y_0", "empty_boundary_2"] reverse= drop_site= private_root=C:/Users/woduq/AppData/Local/tower_s3_53844_18474202 perform
+ance_accepted=false
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/tower_ascent_run_save_fanout_smoke.gd:108)
+       [9] _verify_routes (res://tests/tower_ascent_run_save_fanout_smoke.gd:272)
+       [10] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:54)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/tower_ascent_run_save_fanout_smoke.gd:108)
+       [9] _verify_routes (res://tests/tower_ascent_run_save_fanout_smoke.gd:272)
+       [10] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:54)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/tower_ascent_run_save_fanout_smoke.gd:108)
+       [9] _verify_routes (res://tests/tower_ascent_run_save_fanout_smoke.gd:272)
+       [10] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:54)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/tower_ascent_run_save_fanout_smoke.gd:108)
+       [9] _verify_routes (res://tests/tower_ascent_run_save_fanout_smoke.gd:272)
+       [10] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:54)
+ERROR: production arrival rest
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:rest snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:rest requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:rest complete post-action payload on disk
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:rest one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest effect arms next-battle gauge
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate snapshot exports expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate requests expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate bytes generation mtime unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest receipt occurs once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: production arrival rest
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:cook_banana snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:cook_banana requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:cook_banana complete post-action payload on disk
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:cook_banana one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: banana effect consumes the owned banana
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: banana effect grants exactly Lv1 Banana Master
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate snapshot exports expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate requests expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate bytes generation mtime unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest receipt occurs once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: production arrival rest
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire_ignite one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:take_campfire snapshot exports expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:take_campfire requests expected=1 actual=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:take_campfire complete post-action payload on disk
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest:take_campfire one durable generation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: campfire effect grants the real item
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate snapshot exports expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate requests expected=0 actual=1
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest_resolution_duplicate bytes generation mtime unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+ERROR: rest receipt occurs once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/tower_ascent_run_save_fanout_smoke.gd:67)
+
+FAILED: res://tests/tower_ascent_run_save_fanout_smoke.gd
+  res://tests/tower_ascent_run_save_fanout_smoke.gd failed with exit code 1
+
+==> res://tests/tower_ascent_run_save_store_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S1_SEAL name=three_boundaries_and_legacy added_failures=0 disk_reopen=4 legacy_is_not_resume_authority=true memory_alia
+s_rejected=true
+S1_FLOAT_NEGATIVE changed=22 first=snapshot.map_graph.phases[0].nodes[0].enraged_roll
+S1_SEAL name=type_fidelity added_failures=0 text_equal=false json_equal=false binary_equal=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_15.cfg reason=binary_forbidden_type_24 e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_15.cfg.quarantine.49780.-92233717382
+20327507.14364658.1 reason=binary_forbidden_type_24
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/object_config.cfg reason=config_syntax error
+=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/object_config.cfg.quarantine.49780.-9223
+371737498907336.14393823.1 reason=config_syntax
+S1_SEAL name=object_refusal added_failures=0 safe_disk_rejected=true unsafe_local_materialized=true
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=2 dirty=true
+S1_ATOMIC point=during_write failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_verify error=13 generation=2 dirty=true
+S1_ATOMIC point=before_verify failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_rotate error=13 generation=2 dirty=true
+S1_ATOMIC point=before_rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=2 dirty=true
+S1_ATOMIC point=before_promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_verification error=30 generation=2 dirty=true
+S1_ATOMIC point=corrupt_tmp failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=rotate_rename error=10 generation=2 dirty=true
+S1_ATOMIC point=rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=promote_rename error=11 generation=2 dirty=true
+S1_ATOMIC point=promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=0 dirty=true
+S1_SEAL name=atomic_generation added_failures=0 fault_points=7 latest_survives=true retry_plus_one=true
+S1_CORRUPTION kind=bom found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_37.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_37.cfg.quarantine.49780.-9223371677
+117706835.19695211.1 reason=config_syntax
+S1_CORRUPTION kind=truncated found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_39.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_39.cfg.quarantine.49780.-9223371673
+242170056.19935047.1 reason=config_syntax
+S1_CORRUPTION kind=syntax found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_41.cfg reason=envelope_checksum error=3
+0
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_41.cfg.quarantine.49780.-9223371669
+735731795.20389071.1 reason=envelope_checksum
+S1_CORRUPTION kind=checksum found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_43.cfg reason=meta_fields error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_43.cfg.quarantine.49780.-9223371665
+843417800.20646106.1 reason=meta_fields
+S1_CORRUPTION kind=missing_field found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_45.cfg.last_good reason=config_syntax e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_45.cfg.last_good.quarantine.49780.-
+9223371662303425107.21048676.1 reason=config_syntax
+S1_CORRUPTION kind=backup_only found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_47.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_47.cfg.quarantine.49780.-9223371658
+780209864.21316407.1 reason=config_syntax
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_47.cfg.last_good reason=config_syntax e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_47.cfg.last_good.quarantine.49780.-
+9223371658780209864.21317463.2 reason=config_syntax
+S1_CORRUPTION kind=both found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_49.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_49.cfg.quarantine.49780.-9223371655
+626093139.21537079.1 reason=config_syntax
+S1_CORRUPTION kind=primary_only found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_51.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_51.cfg.quarantine.49780.-9223371655
+424766664.22137935.4 reason=config_syntax
+S1_SEAL name=corruption_fallback added_failures=0 cases=8 corrupt_backup_promotion=false
+S1_VERSION schema=12 found=true
+S1_VERSION schema=11 found=true
+S1_VERSION schema=10 found=true
+S1_VERSION schema=9 found=true
+S1_VERSION schema=8 found=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_64.cfg reason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_64.cfg.quarantine.49780.-92233716463
+81847240.22593836.1 reason=snapshot_version
+S1_VERSION schema=7 found=false
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_66.cfg reason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_66.cfg.quarantine.49780.-92233716456
+43649736.22631352.1 reason=snapshot_version
+S1_VERSION schema=13 found=false
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_68.cfg reason=disk_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_68.cfg.quarantine.49780.-9223371644
+100145747.22727391.1 reason=disk_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_70.cfg reason=codec_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_70.cfg.quarantine.49780.-9223371642
+556641992.22826277.1 reason=codec_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_72.cfg reason=engine_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_72.cfg.quarantine.49780.-9223371641
+013138003.23172657.1 reason=engine_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_74.cfg reason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_74.cfg.quarantine.49780.-9223371639
+469634248.23267190.1 reason=snapshot_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_76.cfg reason=phase error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_76.cfg.quarantine.49780.-92233716387
+31436627.23326983.1 reason=phase
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_78.cfg reason=route_targets error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_78.cfg.quarantine.49780.-92233716379
+42907475.23392071.1 reason=route_targets
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_80.cfg reason=map_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_80.cfg.quarantine.49780.-92233716371
+54378323.23456986.1 reason=map_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_82.cfg reason=session_seed_mismatch erro
+r=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_82.cfg.quarantine.49780.-92233716362
+98740307.23524762.1 reason=session_seed_mismatch
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_84.cfg reason=graph_cursor error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_84.cfg.quarantine.49780.-92233716355
+10211155.23586070.1 reason=graph_cursor
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_86.cfg reason=snapshot_required_fields e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_86.cfg.quarantine.49780.-92233716347
+21682003.23618191.1 reason=snapshot_required_fields
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_88.cfg reason=snapshot_required_fields e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_88.cfg.quarantine.49780.-92233716339
+33152851.23676915.1 reason=snapshot_required_fields
+S1_SEAL name=versions_semantics added_failures=0 schemas=8,9,10,11,12 reject=7,13 incompatible=4 semantic_negative=7
+TOWER_SAVE_FAILURE reason=delete_run_id_mismatch error=31 generation=2 dirty=true
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_90.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/save_90.cfg.quarantine.49780.-9223371619
+370529594.24613422.1 reason=config_syntax
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=1 dirty=true
+S1_SEAL name=tombstone added_failures=0 primary_backup_memory_revoked=true failed_delete_retry=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_98.cfg reason=payload_depth_or_values er
+ror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349/raw_98.cfg.quarantine.49780.-92233716138
+00493882.24987006.1 reason=payload_depth_or_values
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+S1_SEAL name=limits added_failures=0 bytes=1048576 depth=32 values=100000 before_decode=true
+S1_SEAL name=session added_failures=0 whitelist=10 consumed_excluded=true owner_unchanged=true
+S1_MEASURE sample=early payload_bytes=82012 base64_bytes=109352 file_bytes=109993 depth=9 values=4823 completed=2 route
+s=1 ember_history=0 n=7 min_ms=84.350 median_ms=160.405 max_ms=336.399 performance_accepted=false
+S1_MEASURE sample=late_route payload_bytes=150720 base64_bytes=200960 file_bytes=201605 depth=9 values=9593 completed=6
+1 routes=30 ember_history=240 n=7 min_ms=285.792 median_ms=360.362 max_ms=497.844 performance_accepted=false
+S1_MEASURE sample=late_history_stress payload_bytes=463200 base64_bytes=617600 file_bytes=618245 depth=9 values=34793 c
+ompleted=61 routes=30 ember_history=1920 n=7 min_ms=527.819 median_ms=1144.939 max_ms=1536.517 performance_accepted=fal
+se
+S1_SEAL name=measurement added_failures=0 real_disk_commits=21 performance_accepted=false
+S1_SAVE_STORE checks=447 failures=0 failure_array=[] reverse= root=C:/Users/woduq/AppData/Local/tower_s1_49780_8806349
+tower_ascent_run_save_store_smoke: ok
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/support/tower_ascent_run_save_fixture.gd:94)
+       [9] build (res://tests/support/tower_ascent_run_save_fixture.gd:19)
+       [10] _initialize (res://tests/tower_ascent_run_save_store_smoke.gd:56)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/support/tower_ascent_run_save_fixture.gd:94)
+       [9] build (res://tests/support/tower_ascent_run_save_fixture.gd:19)
+       [10] _initialize (res://tests/tower_ascent_run_save_store_smoke.gd:56)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/support/tower_ascent_run_save_fixture.gd:94)
+       [9] build (res://tests/support/tower_ascent_run_save_fixture.gd:19)
+       [10] _initialize (res://tests/tower_ascent_run_save_store_smoke.gd:56)
+WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:123)
+       [4] prewarm_step (res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd:99)
+       [5] prewarm_boot_assets_step (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:535)
+       [6] _init (res://scripts/tower_ascent/tower_ascent_flow_renderer.gd:496)
+       [7] @implicit_new (res://scripts/tower_ascent/tower_ascent_flow_state.gd:231)
+       [8] _fresh (res://tests/support/tower_ascent_run_save_fixture.gd:94)
+       [9] build (res://tests/support/tower_ascent_run_save_fixture.gd:19)
+       [10] _initialize (res://tests/tower_ascent_run_save_store_smoke.gd:56)
+
+Smoke summary: PASS=1 FAIL=1 TOTAL=2
+Failed smoke tests:
+  - res://tests/tower_ascent_run_save_fanout_smoke.gd: res://tests/tower_ascent_run_save_fanout_smoke.gd failed with ex
+it code 1
+Godot smoke suite failed: 1 of 2 tests failed
+At D:\main\bosspong\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 2 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 2 tests failed

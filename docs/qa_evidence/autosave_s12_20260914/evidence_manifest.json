@@ -1,0 +1,392 @@
+[
+  {
+    "path": "blacksmith_ember_off.png",
+    "bytes": 1727859,
+    "sha256": "b6f66e71167897686c744b67d05a227938d82d283c2fe03a2414de05ee4a8f86"
+  },
+  {
+    "path": "blacksmith_ember_on.png",
+    "bytes": 1741647,
+    "sha256": "3df0c4d0ac23a965b464d79ac9d7d3e1a63e99a0feb7a434323019bc43bc2961"
+  },
+  {
+    "path": "logs/blacksmith_ember_off.txt",
+    "bytes": 8223,
+    "sha256": "4decc7e2f20df3cc37b9a7d5cedd237584b846b47ba739911cdb6c6ad921cc91"
+  },
+  {
+    "path": "logs/blacksmith_ember_off_wrapper.txt",
+    "bytes": 555,
+    "sha256": "c685b7b8a79203ce64f96e02da26dac5b5dcdc72fe755099f878290522c82c3d"
+  },
+  {
+    "path": "logs/blacksmith_ember_on.txt",
+    "bytes": 8013,
+    "sha256": "4dfe7904e563186952699284573257f99542eb7504fd4580e89e1157f38e1f5d"
+  },
+  {
+    "path": "logs/blacksmith_ember_on_wrapper.txt",
+    "bytes": 1384,
+    "sha256": "ac09f5a6c82a855f03f14754b0eeaee1b61b05dbf97692da5f9ef97b2e4a72db"
+  },
+  {
+    "path": "logs/cache_other_characters_prepare.txt",
+    "bytes": 7547,
+    "sha256": "43164bd4ec26bdb71d35d420d949974ce62ab8a905e4c08ba15ade2bb0f7abe0"
+  },
+  {
+    "path": "logs/cache_prepare.txt",
+    "bytes": 4111,
+    "sha256": "073ea9b38367609aa9372f5d6138f88258d97f15086f72c02e8104a00907ae14"
+  },
+  {
+    "path": "logs/cache_siblings_prepare.txt",
+    "bytes": 3551,
+    "sha256": "ade09959162a6d5d43d2e9f1a7c6474ee87c0a7900b30600fe5a9b3d2559cc4b"
+  },
+  {
+    "path": "logs/cache_visual_prepare.txt",
+    "bytes": 559,
+    "sha256": "791e38e3cad238e7ee6e5ef585b54c4aed6b994174cca48def6a242d1c4a4c45"
+  },
+  {
+    "path": "logs/harness.txt",
+    "bytes": 1049,
+    "sha256": "4b953bb1d47906b17bfa5bdebc0c840e1bbf1218b84e1543492a74caba998484"
+  },
+  {
+    "path": "logs/headless_sealed.txt",
+    "bytes": 2105,
+    "sha256": "47204bc6261359f5bcec3aebb9c2d02bfa04f4e062f98f28dd2debbf4542d01b"
+  },
+  {
+    "path": "logs/inventory.txt",
+    "bytes": 2085,
+    "sha256": "d81352c11dc747288d85aed28738d88b325523202f93361e9e43ebfad4b8a322"
+  },
+  {
+    "path": "logs/main_baseline_off.txt",
+    "bytes": 57893,
+    "sha256": "5a820b5e7f6b462368cafb429d6c930ec62fe63b40b5fd413721d827239ef3db"
+  },
+  {
+    "path": "logs/optimus_ember_off.txt",
+    "bytes": 8015,
+    "sha256": "c56bce7727d60ac344cf70ca73f17862b15dcea128d26c59dc2d66411d253e42"
+  },
+  {
+    "path": "logs/optimus_ember_off_wrapper.txt",
+    "bytes": 543,
+    "sha256": "c5de2ae8dc17a1a21732a0f13a7c832455178332e8b9226ac1a424d641779b81"
+  },
+  {
+    "path": "logs/optimus_ember_on.txt",
+    "bytes": 8135,
+    "sha256": "ab4b820fbdb7403a3e9cda53b2c5defa8db24d446562f42fdc6b60569b5bb2af"
+  },
+  {
+    "path": "logs/optimus_ember_on_wrapper.txt",
+    "bytes": 1372,
+    "sha256": "9d036de3c2c6e9ac66902732d305049f80d6a080beba0232df295b6a698311d7"
+  },
+  {
+    "path": "logs/reverse_final_0_double.txt",
+    "bytes": 7817,
+    "sha256": "2c3a81fa8ba2b72dffff3e93e2965d358c25636c392df30cf4b3c843e74b50c0"
+  },
+  {
+    "path": "logs/reverse_final_0_legacy.txt",
+    "bytes": 10085,
+    "sha256": "2efc2584be53b9b202a2d5616b509e2709de0427722f5817af1200e39f835d35"
+  },
+  {
+    "path": "logs/reverse_final_0_missing.txt",
+    "bytes": 9408,
+    "sha256": "5deab3fadf243807be6dd1cd70535c3e83b543e36350550f4eaf5c288e31314a"
+  },
+  {
+    "path": "logs/reverse_final_0_order.txt",
+    "bytes": 7660,
+    "sha256": "24eb142fb36a07dc34c5aa9fae424d23e4f1e08013466276118194015d7ed717"
+  },
+  {
+    "path": "logs/reverse_final_0_replay.txt",
+    "bytes": 9521,
+    "sha256": "a5b06d12adbcddecf27e3f2f22518d418986730b6540d78b971612e449417936"
+  },
+  {
+    "path": "logs/reverse_final_0_weapon.txt",
+    "bytes": 6862,
+    "sha256": "75c98e960f3170d17ab84487e9a4523afafce3610b45a771ba3ec850026ff8d7"
+  },
+  {
+    "path": "logs/reverse_final_1_double.txt",
+    "bytes": 7817,
+    "sha256": "56eda323f05f104ea4b9c0fcec2cb9157d4c351d4f3cedb31675ec3a48253c71"
+  },
+  {
+    "path": "logs/reverse_final_1_legacy.txt",
+    "bytes": 10081,
+    "sha256": "652e5b723a497dcbd81d64ed20b9c6b89eaca9502f24e4cb7c6f54d40b217e49"
+  },
+  {
+    "path": "logs/reverse_final_1_missing.txt",
+    "bytes": 1113,
+    "sha256": "ae1b24cee01b2f7f3906ffdefe72ede8ba3cb48543b924cf896f85c0d3bb4d82"
+  },
+  {
+    "path": "logs/reverse_final_1_missing_launch_environment_red.txt",
+    "bytes": 1113,
+    "sha256": "ae1b24cee01b2f7f3906ffdefe72ede8ba3cb48543b924cf896f85c0d3bb4d82"
+  },
+  {
+    "path": "logs/reverse_final_1_missing_retry.txt",
+    "bytes": 9408,
+    "sha256": "e48734e2a1a8d5cae8334b6aed7786170ed94d8fbcfddc5b919c2fdfbaa8076e"
+  },
+  {
+    "path": "logs/reverse_final_1_order.txt",
+    "bytes": 7660,
+    "sha256": "7d9e554b69bbcf23614a9081e93907e19ed72e59efd0de30659c14355304c01e"
+  },
+  {
+    "path": "logs/reverse_final_1_replay.txt",
+    "bytes": 968,
+    "sha256": "5ca5777f81efd344166f32e2f20425ab80f21fbd845bfc4272587e194f3e65e0"
+  },
+  {
+    "path": "logs/reverse_final_1_replay_launch_environment_red.txt",
+    "bytes": 968,
+    "sha256": "5ca5777f81efd344166f32e2f20425ab80f21fbd845bfc4272587e194f3e65e0"
+  },
+  {
+    "path": "logs/reverse_final_1_replay_retry.txt",
+    "bytes": 9521,
+    "sha256": "cfe9eed650c92ae3d80e06970c5acf07cb9e2a5f09e8c8bf11c921277062f180"
+  },
+  {
+    "path": "logs/reverse_final_1_weapon.txt",
+    "bytes": 6862,
+    "sha256": "63faf29439c2c7d07af2965679db13bdfa57edfcb20912438e36486540e05c78"
+  },
+  {
+    "path": "logs/reverse_off_double.txt",
+    "bytes": 7184,
+    "sha256": "37df2d00d8ab354d351e43bbdf50057ad05ed6d359a9d6f449dd171a3d2bfb2a"
+  },
+  {
+    "path": "logs/reverse_off_missing.txt",
+    "bytes": 8774,
+    "sha256": "b99f344833e580dc8af4238207b029b0ca55ac49eeb0a3b6726770c1a468898c"
+  },
+  {
+    "path": "logs/reverse_off_order.txt",
+    "bytes": 7027,
+    "sha256": "3605562e59a5d43b5e33e0fd069571816c5a913f3d347aba45fe7eb11571b276"
+  },
+  {
+    "path": "logs/reverse_off_replay.txt",
+    "bytes": 8888,
+    "sha256": "de6224c295bda5280c65e0c0ea37eebe9f08e8667a17b4ce0a71b4850fa61e60"
+  },
+  {
+    "path": "logs/reverse_off_weapon.txt",
+    "bytes": 6229,
+    "sha256": "1916f6a9ce90d8ebb113b1e91cf834dc3cb2d27d66dc8f7b991bef8ce6159795"
+  },
+  {
+    "path": "logs/reverse_on_double.txt",
+    "bytes": 7183,
+    "sha256": "7e8f8c33109fd8dd02ccbb73e8b303a84af3b1983a0172d5c11310645a5a1736"
+  },
+  {
+    "path": "logs/reverse_on_missing.txt",
+    "bytes": 8774,
+    "sha256": "0f080f5aa310ea885b0f5df3c6ba63d249106a560808ebf5d709d67e2f9743bc"
+  },
+  {
+    "path": "logs/reverse_on_order.txt",
+    "bytes": 7027,
+    "sha256": "9b75653c87fcfd1cd035df6debc2fe8507ef7ba295039419bb5680df9a035da4"
+  },
+  {
+    "path": "logs/reverse_on_replay.txt",
+    "bytes": 8888,
+    "sha256": "ddbf6285e744781a7f9e999d5b8dd8655f2587fa5aead7715371df47837e2111"
+  },
+  {
+    "path": "logs/reverse_on_weapon.txt",
+    "bytes": 6229,
+    "sha256": "505099b55b6dc8e72e76154df187e95caf6526a9f475edad282f8c0303e5cdc5"
+  },
+  {
+    "path": "logs/reverse_selected_legacy_0.txt",
+    "bytes": 10084,
+    "sha256": "3c40a886f0e33dc2c262c630b215a07ab3a742c381438dc15a9e720f21be405a"
+  },
+  {
+    "path": "logs/reverse_selected_legacy_1.txt",
+    "bytes": 10085,
+    "sha256": "958a4433b0d67a42146d06b4f8cc788867e0d117a61dadf2461f0f8d43b1021b"
+  },
+  {
+    "path": "logs/s12_selected_final_0.txt",
+    "bytes": 5960,
+    "sha256": "91dd8c89ed38c708223546700b29d37a1cd499f4dac984893d4f4bc4c2ec77ed"
+  },
+  {
+    "path": "logs/s12_selected_final_1.txt",
+    "bytes": 5960,
+    "sha256": "439eae3a6700a6348eebb6dad508d880e5e7f4f1a96493b3bc9eb4693f007574"
+  },
+  {
+    "path": "logs/siblings_off.txt",
+    "bytes": 407720,
+    "sha256": "ed2e2f53c31ce7389b3062e5785d9ff64a794b805beb344347d5803979441d40"
+  },
+  {
+    "path": "logs/siblings_off_hydrated.txt",
+    "bytes": 52708,
+    "sha256": "6978fa8769c56286303ac469a8d73e7e832cf748d0d0e76f873d659f3781aa23"
+  },
+  {
+    "path": "logs/siblings_on.txt",
+    "bytes": 112346,
+    "sha256": "f34fe9d41fc5e182275ba67d32a36cdae28e8f7d92ee81bb519ccebfac7030c4"
+  },
+  {
+    "path": "logs/smasher_ember_off.txt",
+    "bytes": 8377,
+    "sha256": "a502f86ee59fbe872bb4cede786471c106ee4207c282d0a8ff3a7f22213e0fa7"
+  },
+  {
+    "path": "logs/smasher_ember_off_wrapper.txt",
+    "bytes": 1372,
+    "sha256": "cce5b2660a7893128ad6edc98ad86d8cd8decce9c1ff51fae558bb20a094cc63"
+  },
+  {
+    "path": "logs/smasher_ember_on.txt",
+    "bytes": 8489,
+    "sha256": "3b4fa14d4c8cb5dea29a6eca78f129ff655edc029c1ee52b12bf29848a30b30e"
+  },
+  {
+    "path": "logs/smasher_ember_on_wrapper.txt",
+    "bytes": 1372,
+    "sha256": "15bc8d7627f2058602b737ef022ac714ad1d1693ae23c72214d1e22bddfb9ccd"
+  },
+  {
+    "path": "logs/soldier_ember_off.txt",
+    "bytes": 13756,
+    "sha256": "63d6320ba6d8b9fbff6b9aa98ae63ab9a7dc67a84a6d7a05fe3d34b310a2baa6"
+  },
+  {
+    "path": "logs/soldier_ember_off_wrapper.txt",
+    "bytes": 543,
+    "sha256": "2998830ccff82336f5870a82ed7e26c19b7591b115f82f2bec57157cce05da28"
+  },
+  {
+    "path": "logs/soldier_ember_on.txt",
+    "bytes": 10821,
+    "sha256": "9857fe68f0e31799507e8761b25c31cb3757e27f815bd454841abda1c5997c77"
+  },
+  {
+    "path": "logs/soldier_ember_on_wrapper.txt",
+    "bytes": 1372,
+    "sha256": "25ea6641b519d13c2ce8bf0bed49169b122df12055edc8ccf0c5a424fa08ff94"
+  },
+  {
+    "path": "logs/viper_ember_off.txt",
+    "bytes": 8626,
+    "sha256": "d16bc49bab3fcb1be51ef3e7b389b1221cec281874c4e65530b32bb17af770be"
+  },
+  {
+    "path": "logs/viper_ember_off_wrapper.txt",
+    "bytes": 1363,
+    "sha256": "3888a3f4fca5f5f89ee1439c78f4141ad18e29a30c1cd4128cbeb04bb42d6694"
+  },
+  {
+    "path": "logs/viper_ember_on.txt",
+    "bytes": 10155,
+    "sha256": "0b97c31645612730b7c71e3e0abda6c43e9e965a628b4d288dad60ed9dec2be2"
+  },
+  {
+    "path": "logs/viper_ember_on_wrapper.txt",
+    "bytes": 1364,
+    "sha256": "07a27b36056d0a4a2f4232e3bd6b14a5494fbcb1e9d64ac55dc407f266ffa1e1"
+  },
+  {
+    "path": "logs/viper_legacy_missing_equipped.txt",
+    "bytes": 11861,
+    "sha256": "dfd2ac178a63481d437aea9346e745b9c047f253ce71d42bf05b80a04912abb2"
+  },
+  {
+    "path": "logs/viper_legacy_missing_equipped_wrapper.txt",
+    "bytes": 1393,
+    "sha256": "ba15a88462072b1931c96d92aaedc339b1c9d2a7972b28b5af2e941bff811284"
+  },
+  {
+    "path": "logs/warnings_selected.txt",
+    "bytes": 447,
+    "sha256": "4e7d3d772ac6f4f77893a112c7991be66b3061706abc17943765dfaac60870c5"
+  },
+  {
+    "path": "materialized_source_audit.json",
+    "bytes": 25603,
+    "sha256": "515ebc6420dfe415cc47926569d3fbc6c9992b46e6bd7377912b8a4945ef8a6f"
+  },
+  {
+    "path": "optimus_ember_off.png",
+    "bytes": 1727364,
+    "sha256": "af645dd1b10262533472e7b2638d5778375416faeb7fdbd47503612ae651c2df"
+  },
+  {
+    "path": "optimus_ember_on.png",
+    "bytes": 1742056,
+    "sha256": "09bd6b72c872124f4aa2a7a24ecc30fce438f5bf6342edb8f2093cf3b9300e50"
+  },
+  {
+    "path": "pixel_audit.json",
+    "bytes": 2370,
+    "sha256": "cd244f0f0aa26a02011ada4b0440268ae87322410471405aa76be00634211c8d"
+  },
+  {
+    "path": "smasher_ember_off.png",
+    "bytes": 1776949,
+    "sha256": "b8fe6eb277740ad7c1161c765d4e111db81c9fa556dad5c7b39b30eb2cc5f47b"
+  },
+  {
+    "path": "smasher_ember_on.png",
+    "bytes": 1782296,
+    "sha256": "f304a29d889af9359b2eeece1cf558a06bc96bc04799a34cced36e0b7016f7e5"
+  },
+  {
+    "path": "soldier_ember_off.png",
+    "bytes": 1780150,
+    "sha256": "41e20e944487b3381614a28545a5e081aa242733185c26258dc85954b8b8ad87"
+  },
+  {
+    "path": "soldier_ember_on.png",
+    "bytes": 1792748,
+    "sha256": "17d0e0c82f89a9407d9faea2b94f163b168a97d57513dc2219a58a2afa5e02c0"
+  },
+  {
+    "path": "verification.json",
+    "bytes": 56322,
+    "sha256": "154fe4c689952ed01c69c7347a23c55baf81e7297ba1ea36484ce1425a51f7c5"
+  },
+  {
+    "path": "viper_ember_off.png",
+    "bytes": 1796911,
+    "sha256": "bbb97c8fb21e0dd3c1e8d665f9b8c399a770b8ab26b67362b6a74e36419d8acb"
+  },
+  {
+    "path": "viper_ember_on.png",
+    "bytes": 1809465,
+    "sha256": "7491ad67454e3b4b21f14b0dbb8012d1b96cb29750ce240b98fa84bc11c4bb06"
+  },
+  {
+    "path": "viper_legacy_missing_equipped.png",
+    "bytes": 1792014,
+    "sha256": "7e5767a454a6214138f77d01ca7cc5b865aa75a9ce5e3e6bc92b2b29211d7f06"
+  }
+]

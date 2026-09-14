@@ -13274,3 +13274,19 @@ D1 rev6 preserves the opt-in gate:
   and short-period negatives, renderer session lifecycle, bake counts, grid
   identity buffer) and `tools/run_loading_tip_sand_visual_qa.ps1` (windowed
   Vulkan capture of seven pinned phases with lit-pixel zone assertions).
+
+### 2026-09-14 — Tower autosave S12 equipped Chosik map resume
+
+- `tower_ascent_equipped_skill_snapshot`: data-only projection/installation of
+  S5's existing character skill-config and commando weapon-controller rows.
+  No new field manifest, unlock replay, catalog, or slot-selection policy.
+- `tower_ascent_flow_snapshot_progress`: refreshes the additive build image at
+  export and installs it after perk/item synchronization. General build data
+  takes precedence over the monk's historical committed image; node history
+  and offers still restore. Missing-key legacy saves keep the existing path.
+- `tower_ascent_snapshot_restore_rollback`: compensates the same equipment and
+  controller slice after other owner synchronization on failure/cancellation.
+- `tower_ascent_equipped_chosik_resume_smoke` / support fixture: five production
+  configs, fresh writer/reader, S4/S5 parity, activation, compatibility, ordering,
+  replay, rollback, and real Viper monk-swap resume. The Vulkan wrapper exercises
+  actual menu Continue, main bootstrap, and character-info rendering.

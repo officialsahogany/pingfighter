@@ -1,0 +1,2 @@
+S12_VULKAN_CHILD pid=53656 priority=BelowNormal log=D:\codex_tmp\s12_evidence_20260914\vulkan_optimus_0_final\tower_s12_visual_50568_20260914080615458.log
+{"exit":-1073740940,"ember":0,"pid":53656,"input_slot":"C:\\Users\\woduq\\AppData\\Roaming\\tower_s12_34668_1338201\\optimus_map.cfg","log":"D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_0_final\\tower_s12_visual_50568_20260914080615458.log","capture":"D:\\codex_tmp\\s12_evidence_20260914\\vulkan_optimus_0_final\\tower_s12_visual_50568_20260914080615458.png","serious_errors":4}

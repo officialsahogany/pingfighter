@@ -1,0 +1,695 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/codex_tmp/bosspong_autosave_s10_20260913/godot
+Smoke count: 3
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_run_save_store_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S1_SEAL name=three_boundaries_and_legacy added_failures=0 disk_reopen=4 legacy_is_not_resume_authority=true memory_alia
+s_rejected=true
+S1_FLOAT_NEGATIVE changed=18 first=snapshot.map_graph.phases[0].nodes[0].enraged_roll
+S1_SEAL name=type_fidelity added_failures=0 text_equal=false json_equal=false binary_equal=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_15.cfg reason=binary_forbidden_type_24
+error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_15.cfg.quarantine.33544.-9223371766
+456382126.15385914.1 reason=binary_forbidden_type_24
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/object_config.cfg reason=config_syntax erro
+r=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/object_config.cfg.quarantine.33544.-922
+3371765734961955.15414210.1 reason=config_syntax
+S1_SEAL name=object_refusal added_failures=0 safe_disk_rejected=true unsafe_local_materialized=true
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=2 dirty=true
+S1_ATOMIC point=during_write failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_verify error=13 generation=2 dirty=true
+S1_ATOMIC point=before_verify failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_rotate error=13 generation=2 dirty=true
+S1_ATOMIC point=before_rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=2 dirty=true
+S1_ATOMIC point=before_promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_verification error=30 generation=2 dirty=true
+S1_ATOMIC point=corrupt_tmp failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=rotate_rename error=10 generation=2 dirty=true
+S1_ATOMIC point=rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=promote_rename error=11 generation=2 dirty=true
+S1_ATOMIC point=promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=0 dirty=true
+S1_SEAL name=atomic_generation added_failures=0 fault_points=7 latest_survives=true retry_plus_one=true
+S1_CORRUPTION kind=bom found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_37.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_37.cfg.quarantine.33544.-922337170
+5353761454.20366025.1 reason=config_syntax
+S1_CORRUPTION kind=truncated found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_39.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_39.cfg.quarantine.33544.-922337170
+1478224675.20612914.1 reason=config_syntax
+S1_CORRUPTION kind=syntax found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_41.cfg reason=envelope_checksum error=
+30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_41.cfg.quarantine.33544.-922337169
+7971786414.20936912.1 reason=envelope_checksum
+S1_CORRUPTION kind=checksum found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_43.cfg reason=meta_fields error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_43.cfg.quarantine.33544.-922337169
+4079472419.21277389.1 reason=meta_fields
+S1_CORRUPTION kind=missing_field found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_45.cfg.last_good reason=config_syntax
+error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_45.cfg.last_good.quarantine.33544.
+-9223371690539479726.21527118.1 reason=config_syntax
+S1_CORRUPTION kind=backup_only found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_47.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_47.cfg.quarantine.33544.-922337168
+7016264483.21731526.1 reason=config_syntax
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_47.cfg.last_good reason=config_syntax
+error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_47.cfg.last_good.quarantine.33544.
+-9223371687016264483.21732330.2 reason=config_syntax
+S1_CORRUPTION kind=both found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_49.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_49.cfg.quarantine.33544.-922337168
+3862147758.22124325.1 reason=config_syntax
+S1_CORRUPTION kind=primary_only found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_51.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_51.cfg.quarantine.33544.-922337168
+3660821283.22541573.4 reason=config_syntax
+S1_SEAL name=corruption_fallback added_failures=0 cases=8 corrupt_backup_promotion=false
+S1_VERSION schema=12 found=true
+S1_VERSION schema=11 found=true
+S1_VERSION schema=10 found=true
+S1_VERSION schema=9 found=true
+S1_VERSION schema=8 found=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_64.cfg reason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_64.cfg.quarantine.33544.-9223371674
+617901859.22957441.1 reason=snapshot_version
+S1_VERSION schema=7 found=false
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_66.cfg reason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_66.cfg.quarantine.33544.-9223371673
+879704355.22991753.1 reason=snapshot_version
+S1_VERSION schema=13 found=false
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_68.cfg reason=disk_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_68.cfg.quarantine.33544.-922337167
+2336200366.23084268.1 reason=disk_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_70.cfg reason=codec_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_70.cfg.quarantine.33544.-922337167
+0792696611.23173112.1 reason=codec_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_72.cfg reason=engine_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_72.cfg.quarantine.33544.-922337166
+9249192622.23272829.1 reason=engine_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_74.cfg reason=snapshot_version error=3
+0
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_74.cfg.quarantine.33544.-922337166
+7705688867.23363161.1 reason=snapshot_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_76.cfg reason=phase error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_76.cfg.quarantine.33544.-9223371666
+967491246.23422747.1 reason=phase
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_78.cfg reason=route_targets error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_78.cfg.quarantine.33544.-9223371666
+178962094.23477558.1 reason=route_targets
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_80.cfg reason=map_version error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_80.cfg.quarantine.33544.-9223371665
+390432942.23563639.1 reason=map_version
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_82.cfg reason=session_seed_mismatch err
+or=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_82.cfg.quarantine.33544.-9223371664
+534794926.23630508.1 reason=session_seed_mismatch
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_84.cfg reason=graph_cursor error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_84.cfg.quarantine.33544.-9223371663
+746265774.23682466.1 reason=graph_cursor
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_86.cfg reason=snapshot_required_fields
+error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_86.cfg.quarantine.33544.-9223371662
+957736622.23713673.1 reason=snapshot_required_fields
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_88.cfg reason=snapshot_required_fields
+error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_88.cfg.quarantine.33544.-9223371662
+169207470.23773806.1 reason=snapshot_required_fields
+S1_SEAL name=versions_semantics added_failures=0 schemas=8,9,10,11,12 reject=7,13 incompatible=4 semantic_negative=7
+TOWER_SAVE_FAILURE reason=delete_run_id_mismatch error=31 generation=2 dirty=true
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_90.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/save_90.cfg.quarantine.33544.-922337164
+7606584198.24706536.1 reason=config_syntax
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=1 dirty=true
+S1_SEAL name=tombstone added_failures=0 primary_backup_memory_revoked=true failed_delete_retry=true
+TOWER_SAVE_REJECT path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_98.cfg reason=payload_depth_or_values e
+rror=30
+TOWER_SAVE_QUARANTINE path=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308/raw_98.cfg.quarantine.33544.-9223371642
+036548486.25035433.1 reason=payload_depth_or_values
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+S1_SEAL name=limits added_failures=0 bytes=1048576 depth=32 values=100000 before_decode=true
+S1_SEAL name=session added_failures=0 whitelist=10 consumed_excluded=true owner_unchanged=true
+S1_MEASURE sample=early payload_bytes=79076 base64_bytes=105436 file_bytes=106077 depth=9 values=4679 completed=2 route
+s=1 ember_history=0 n=7 min_ms=119.999 median_ms=176.013 max_ms=215.279 performance_accepted=false
+S1_MEASURE sample=late_route payload_bytes=147340 base64_bytes=196456 file_bytes=197101 depth=9 values=9421 completed=6
+1 routes=30 ember_history=240 n=7 min_ms=206.642 median_ms=528.350 max_ms=664.800 performance_accepted=false
+S1_MEASURE sample=late_history_stress payload_bytes=459820 base64_bytes=613096 file_bytes=613741 depth=9 values=34621 c
+ompleted=61 routes=30 ember_history=1920 n=7 min_ms=567.607 median_ms=1118.510 max_ms=1534.124 performance_accepted=fal
+se
+S1_SEAL name=measurement added_failures=0 real_disk_commits=21 performance_accepted=false
+S1_SAVE_STORE checks=447 failures=0 failure_array=[] reverse= root=C:/Users/woduq/AppData/Local/tower_s1_33544_10396308
+tower_ascent_run_save_store_smoke: ok
+
+==> res://tests/tower_route_resume_serve_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_PRIORITY {
+    "priority":  "BelowNormal",
+    "pid":  50592,
+    "samples":  303,
+    "corrected_drifts":  0
+}
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_CHILD_BEGIN mode=normal pid=50592 userdir=C:/Users/woduq/AppData/Roaming/tower_s9_31044_2997721
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=78.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=58.
+60ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=66.69ms
+[BootWarmup-Slice] module=tower_ascent_flow_owner phase=instance elapsed=401.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=413.24ms
+victory_highlight_frame_capture_fallback: phase=startup action=fallback reason=rendering_device_unavailable detail=Rend
+eringServer returned no device consecutive=1 threshold=3 total=1 ring_count=0 frame_clip_count=0
+WARNING: [PrewarmColdInstantiate] stage1_pillar_hud module 'stage1_dalji_boss_skill_hud_renderer' first-fetch 67.7ms
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:1247)
+       [1] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:135)
+       [2] prewarm_assets_step (res://scripts/stages/stage2/stage2_pillar_scene_drawer.gd:49)
+       [3] _prewarm_pillar_scene_assets_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1549)
+       [4] _run_stage2_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1214)
+       [5] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1117
+)
+       [6] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:687)
+       [7] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:559)
+       [8] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:1104)
+       [9] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:383)
+       [10] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [11] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [12] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [13] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [14] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [15] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [16] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=69.21ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=53.69ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=80.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=71.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=90.98ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=55.45ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=136.64ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=86.44ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=87.28ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=165.73ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+S9_POST_BOOT {"ball_impact_boost":1.05709609666607,"ball_size":28.6,"ball_vel":"(-3.1518, -9.4554)","effects.brick_wall
+_install_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effec
+ts.brick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.0,"effects.pending_brick_wall":{},"effe
+cts.stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.sto
+pwatch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_gr
+ace_frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_via
+l_scale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[],"player_paddle_height":50.0,"player_paddl
+e_width":155.0,"player_pos":"(302.5, 700.0)"}
+S9_SCORE_RULES mode=normal ember=false goal=7 restored_boss_score=0
+S9_NORMAL_TARGETS seed=16 targets=[{ "id": "floor_01_expansion_route_01_lane_01", "label": "?섑샇???섑꽣", "kind": "guardia
+n_spring", "enraged": false, "icon_presentation": { "kind": "guardian_spring", "boss_id": "", "icon_path": "res://asset
+s/sprites/tower/map_icons/node_guardian_spring_imagegen_v1.png", "icon_texture": (res://assets/sprites/tower/map_icons/
+node_guardian_spring_imagegen_v1.png):<CompressedTexture2D#-9223370448203408445>, "fallback_label": "" }, "position": (
+220.0, 165.0), "draw_radius": 30.0, "hit_radius": 49.0, "map_position": (220.0, 604.0) }, { "id": "floor_01_expansion_r
+oute_01_lane_02", "label": "?섎Ц???μ냼", "kind": "question", "enraged": false, "icon_presentation": { "kind": "question",
+ "boss_id": "", "icon_path": "res://assets/sprites/tower/map_icons/node_question_imagegen_v1.png", "icon_texture": (res
+://assets/sprites/tower/map_icons/node_question_imagegen_v1.png):<CompressedTexture2D#-9223370447934972903>, "fallback_
+label": "" }, "position": (540.0, 165.0), "draw_radius": 30.0, "hit_radius": 49.0, "map_position": (540.0, 604.0) }]
+S9_FIRST_SERVE mode=normal fields={"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.brick_wall
+_install_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effec
+ts.brick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.0,"effects.pending_brick_wall":{},"effe
+cts.stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.sto
+pwatch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_gr
+ace_frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_via
+l_scale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[],"player_paddle_height":50.0,"player_paddl
+e_width":155.0,"player_pos":"(302.5, 700.0)"}
+S9_INTERPOLATION_BEFORE mode=normal previous=(380.0, 375.0) last_physics_usec=60777471 reset=true
+S9_PICKUP mode=normal radius=14.3 contacts=["inside"]
+S9_COLLISION mode=normal installation=none paddle=player_paddle size=28.6
+S9_LAUNCH mode=normal size=28.6 velocity=(-2.056416, -6.534038) nominal_speed=410.999994277954 boost=2.05 effective_spe
+ed=842.549988269806
+S9_RENDER mode=normal frame=0 physics=(375.7844, 659.9877) render=(375.7844, 659.9877) gap=0.0 previous=(375.7844, 659.
+9877) last_physics_usec=60777471 fraction=0.29367333333344 reset=true
+S9_RENDER mode=normal frame=12 physics=(325.1967, 499.2504) render=(325.1967, 499.2504) gap=0.0 previous=(325.1967, 499
+.2504) last_physics_usec=60777471 fraction=0.29367333333344 reset=true
+S9_RENDER mode=normal frame=24 physics=(274.6091, 338.5131) render=(274.6091, 338.5131) gap=0.0 previous=(274.6091, 338
+.5131) last_physics_usec=60777471 fraction=0.29367333333344 reset=true
+S9_HIT mode=normal frame=33 position=(236.6682, 217.9601) target=floor_01_expansion_route_02_lane_01 distance=55.521214
+ radius=63.300000
+S9_MAX_RENDER_GAP mode=normal gap=0.0
+S9_CHILD_CHECKS mode=normal assertions=21 failures=[]
+S9_CHILD_DONE mode=normal failures=0
+TOWER_SAVE_DURABLE request=2 generation=1 worker_usec=81299
+APPLICATION_QUIT_TIMING {"elapsed_usec":2,"pid":50592,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893725154
+03000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":168,"pid":50592,"span_usec":25,"stage":"audio_stop_done","wall_unix_usec":17893
+72515403000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":250,"pid":50592,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893725154
+03000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":332,"pid":50592,"span_usec":83,"stage":"save_begin_done","wall_unix_usec":17893
+72515403000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":396,"pid":50592,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372515403000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":513,"pid":50592,"span_usec":117,"stage":"clear_caches_done","wall_unix_usec":17
+89372515404000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":569,"pid":50592,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372515404000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316647,"pid":50592,"span_usec":316205,"stage":"audio_drain_done","wall_unix_use
+c":1789372515719000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316808,"pid":50592,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372515719000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316910,"pid":50592,"span_usec":103,"stage":"save_drain_done","wall_unix_usec":1
+789372515719000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":350013,"pid":50592,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937251
+5753000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+S9_CHILD_EXIT mode=normal pid=50592 exit=0 log=C:/Users/woduq/AppData/Local/tower_s9_31044_2997721/project/s9_normal.lo
+g
+S9_PRIORITY {
+    "priority":  "BelowNormal",
+    "pid":  14592,
+    "samples":  189,
+    "corrected_drifts":  0
+}
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_CHILD_BEGIN mode=resume pid=14592 userdir=C:/Users/woduq/AppData/Roaming/tower_s9_31044_2997721
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+victory_highlight_frame_capture_fallback: phase=startup action=fallback reason=rendering_device_unavailable detail=Rend
+eringServer returned no device consecutive=1 threshold=3 total=1 ring_count=0 frame_clip_count=0
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=70.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=58.60ms
+WARNING: [PrewarmColdInstantiate] stage1_pillar_hud module 'stage1_dalji_boss_skill_hud_renderer' first-fetch 69.4ms
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:1247)
+       [1] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:135)
+       [2] prewarm_assets_step (res://scripts/stages/stage2/stage2_pillar_scene_drawer.gd:49)
+       [3] _prewarm_pillar_scene_assets_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1549)
+       [4] _run_stage2_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1214)
+       [5] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1117
+)
+       [6] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:687)
+       [7] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:559)
+       [8] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:1104)
+       [9] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:383)
+       [10] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [11] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [12] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [13] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [14] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [15] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [16] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=70.92ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=59.67ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=64.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=78.47ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=92.15ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=100.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=52.73ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=50.65ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=150.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapse
+d=132.77ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapse
+d=105.25ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapse
+d=52.58ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+S9_POST_BOOT {"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.brick_wall_install_initial_fram
+es":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effects.brick_walls":[],"e
+ffects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.0,"effects.pending_brick_wall":{},"effects.stopwatch_active"
+:false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.stopwatch_initial_timer_
+frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_grace_frames":0.0,"effe
+cts.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_vial_scale":1.0,"effects
+.strange_vial_target_scale":1.0,"effects.trampolines":[],"player_paddle_height":50.0,"player_paddle_width":155.0,"playe
+r_pos":"(302.5, 700.0)"}
+S9_FIRST_SERVE mode=resume fields={"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.brick_wall
+_install_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effec
+ts.brick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.0,"effects.pending_brick_wall":{},"effe
+cts.stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.sto
+pwatch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_gr
+ace_frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_via
+l_scale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[],"player_paddle_height":50.0,"player_paddl
+e_width":155.0,"player_pos":"(302.5, 700.0)"}
+S9_INTERPOLATION_BEFORE mode=resume previous=(380.0, 375.0) last_physics_usec=0 reset=true
+S9_OWNER_DIFF {}
+S9_PICKUP mode=resume radius=14.3 contacts=["inside"]
+S9_COLLISION mode=resume installation=none paddle=player_paddle size=28.6
+S9_LAUNCH mode=resume size=28.6 velocity=(-2.056416, -6.534038) nominal_speed=410.999994277954 boost=2.05 effective_spe
+ed=842.549988269806
+S9_RENDER mode=resume frame=0 physics=(375.7844, 659.9877) render=(375.7844, 659.9877) gap=0.0 previous=(375.7844, 659.
+9877) last_physics_usec=0 fraction=0.38806666666678 reset=true
+S9_RENDER mode=resume frame=12 physics=(325.1967, 499.2504) render=(325.1967, 499.2504) gap=0.0 previous=(325.1967, 499
+.2504) last_physics_usec=0 fraction=0.38806666666678 reset=true
+S9_RENDER mode=resume frame=24 physics=(274.6091, 338.5131) render=(274.6091, 338.5131) gap=0.0 previous=(274.6091, 338
+.5131) last_physics_usec=0 fraction=0.38806666666678 reset=true
+S9_HIT mode=resume frame=33 position=(236.6682, 217.9601) target=floor_01_expansion_route_02_lane_01 distance=55.521214
+ radius=63.300000
+S9_MAX_RENDER_GAP mode=resume gap=0.0
+S9_CHILD_CHECKS mode=resume assertions=18 failures=[]
+S9_CHILD_DONE mode=resume failures=0
+APPLICATION_QUIT_TIMING {"elapsed_usec":5,"pid":14592,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893725548
+49000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":257,"pid":14592,"span_usec":41,"stage":"audio_stop_done","wall_unix_usec":17893
+72554849000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":365,"pid":14592,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893725548
+49000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":476,"pid":14592,"span_usec":112,"stage":"save_begin_done","wall_unix_usec":1789
+372554849000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":534,"pid":14592,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372554849000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":657,"pid":14592,"span_usec":124,"stage":"clear_caches_done","wall_unix_usec":17
+89372554849000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":710,"pid":14592,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372554849000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316571,"pid":14592,"span_usec":316187,"stage":"audio_drain_done","wall_unix_use
+c":1789372555164000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316764,"pid":14592,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372555164000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316850,"pid":14592,"span_usec":88,"stage":"save_drain_done","wall_unix_usec":17
+89372555166000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":349945,"pid":14592,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937255
+5199000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+S9_CHILD_EXIT mode=resume pid=14592 exit=0 log=C:/Users/woduq/AppData/Local/tower_s9_31044_2997721/project/s9_resume.lo
+g
+S9_SUPERVISOR assertions=18 failures=[] ember=0 reverse=
+tower_route_resume_serve_smoke: ok
+
+==> res://tests/tower_route_resume_checkpoint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_PRIORITY {
+    "priority":  "BelowNormal",
+    "pid":  40300,
+    "samples":  228,
+    "corrected_drifts":  0
+}
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_CHILD_BEGIN mode=checkpoint_write pid=40300 userdir=C:/Users/woduq/AppData/Roaming/tower_s9_8360_1322890
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=66.55ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=50.99ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=52.55ms
+[BootWarmup-Slice] module=tower_ascent_flow_owner phase=instance elapsed=331.15ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=342.26ms
+victory_highlight_frame_capture_fallback: phase=startup action=fallback reason=rendering_device_unavailable detail=Rend
+eringServer returned no device consecutive=1 threshold=3 total=1 ring_count=0 frame_clip_count=0
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=60.20ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=67.07ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=86.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=81.78ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=112.59ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=62.71ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=153.12ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+S9_POST_BOOT {"ball_impact_boost":1.05709609666607,"ball_size":28.6,"ball_vel":"(-3.06, -9.18)","effects.brick_wall_ins
+tall_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effects.b
+rick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.0,"effects.pending_brick_wall":{},"effects.
+stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.stopwat
+ch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_grace_
+frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_vial_sc
+ale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[],"player_paddle_height":50.0,"player_paddle_wi
+dth":155.0,"player_pos":"(302.5, 700.0)"}
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=170124
+S9_CHECKPOINT_WRITTEN generation=2 reason=
+S9_SCORE_RULES mode=checkpoint_write ember=false goal=7 restored_boss_score=1
+S9_FIRST_SERVE mode=checkpoint_write fields={"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.
+brick_wall_install_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":fa
+lse,"effects.brick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.2,"effects.pending_brick_wall
+":{},"effects.stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"e
+ffects.stopwatch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_r
+ecovery_grace_frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.s
+trange_vial_scale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[{"bounce_count":0,"bounce_timer_f
+rames":0.0,"rect":"[P: (311.25, 686.0), S: (137.5, 18.0)]","spawn_timer_frames":14.0}],"player_paddle_height":60.0,"pla
+yer_paddle_width":186.0,"player_pos":"(287.0, 690.0)"}
+S9_INTERPOLATION_BEFORE mode=checkpoint_write previous=(380.0, 375.0) last_physics_usec=44115868 reset=true
+S9_PICKUP mode=checkpoint_write radius=14.3 contacts=["inside"]
+S9_COLLISION mode=checkpoint_write installation=none paddle=player_paddle size=28.6
+S9_LAUNCH mode=checkpoint_write size=28.6 velocity=(-2.056416, -6.534038) nominal_speed=410.999994277954 boost=2.05 eff
+ective_speed=842.549988269806
+S9_RENDER mode=checkpoint_write frame=0 physics=(375.7844, 659.9877) render=(375.7844, 659.9877) gap=0.0 previous=(375.
+7844, 659.9877) last_physics_usec=44115868 fraction=0.24392000000016 reset=true
+S9_RENDER mode=checkpoint_write frame=12 physics=(325.1967, 499.2504) render=(325.1967, 499.2504) gap=0.0 previous=(325
+.1967, 499.2504) last_physics_usec=44115868 fraction=0.24392000000016 reset=true
+S9_RENDER mode=checkpoint_write frame=24 physics=(274.6091, 338.5131) render=(274.6091, 338.5131) gap=0.0 previous=(274
+.6091, 338.5131) last_physics_usec=44115868 fraction=0.24392000000016 reset=true
+S9_HIT mode=checkpoint_write frame=33 position=(236.6682, 217.9601) target=floor_01_expansion_route_01_lane_01 distance
+=55.521214 radius=63.300000
+S9_MAX_RENDER_GAP mode=checkpoint_write gap=0.0
+S9_CHILD_CHECKS mode=checkpoint_write assertions=23 failures=[]
+S9_CHILD_DONE mode=checkpoint_write failures=0
+APPLICATION_QUIT_TIMING {"elapsed_usec":3,"pid":40300,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893726054
+30000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":169,"pid":40300,"span_usec":26,"stage":"audio_stop_done","wall_unix_usec":17893
+72605430000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":276,"pid":40300,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893726054
+30000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":350,"pid":40300,"span_usec":75,"stage":"save_begin_done","wall_unix_usec":17893
+72605430000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":407,"pid":40300,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372605430000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":481,"pid":40300,"span_usec":74,"stage":"clear_caches_done","wall_unix_usec":178
+9372605430000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":535,"pid":40300,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372605430000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316626,"pid":40300,"span_usec":316106,"stage":"audio_drain_done","wall_unix_use
+c":1789372605747000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316767,"pid":40300,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372605747000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316877,"pid":40300,"span_usec":111,"stage":"save_drain_done","wall_unix_usec":1
+789372605747000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":349979,"pid":40300,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937260
+5780000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+S9_CHILD_EXIT mode=checkpoint_write pid=40300 exit=0 log=C:/Users/woduq/AppData/Local/tower_s9_8360_1322890/project/s9_
+checkpoint_write.log
+S9_PRIORITY {
+    "priority":  "BelowNormal",
+    "pid":  52652,
+    "samples":  202,
+    "corrected_drifts":  0
+}
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S9_CHILD_BEGIN mode=checkpoint_read pid=52652 userdir=C:/Users/woduq/AppData/Roaming/tower_s9_8360_1322890
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=91.91ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=55.66ms
+victory_highlight_frame_capture_fallback: phase=startup action=fallback reason=rendering_device_unavailable detail=Rend
+eringServer returned no device consecutive=1 threshold=3 total=1 ring_count=0 frame_clip_count=0
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=60.94ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=82.32ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=112.11ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapse
+d=109.79ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_tower_resume_after_bootstrap elapse
+d=81.25ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+S9_HEADLESS_LOADING_DRAW_ACK
+victory_highlight_frame_capture_fallback: phase=startup action=fallback reason=rendering_device_unavailable detail=Rend
+eringServer returned no device consecutive=1 threshold=3 total=1 ring_count=0 frame_clip_count=0
+S9_POST_BOOT {"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.brick_wall_install_initial_fram
+es":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":false,"effects.brick_walls":[],"e
+ffects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.2,"effects.pending_brick_wall":{},"effects.stopwatch_active"
+:false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"effects.stopwatch_initial_timer_
+frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_recovery_grace_frames":0.0,"effe
+cts.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.strange_vial_scale":1.0,"effects
+.strange_vial_target_scale":1.0,"effects.trampolines":[{"bounce_count":0,"bounce_timer_frames":0.0,"rect":"[P: (311.25,
+ 686.0), S: (137.5, 18.0)]","spawn_timer_frames":14.0}],"player_paddle_height":60.0,"player_paddle_width":186.0,"player
+_pos":"(287.0, 690.0)"}
+S9_SCORE_RULES mode=checkpoint_read ember=false goal=7 restored_boss_score=1
+S9_FIRST_SERVE mode=checkpoint_read fields={"ball_impact_boost":1.0,"ball_size":28.6,"ball_vel":"(0.0, 0.0)","effects.b
+rick_wall_install_initial_frames":0.0,"effects.brick_wall_install_timer_frames":0.0,"effects.brick_wall_installing":fal
+se,"effects.brick_walls":[],"effects.long_boost_scale":1.0,"effects.milk_bottle_scale":1.2,"effects.pending_brick_wall"
+:{},"effects.stopwatch_active":false,"effects.stopwatch_clock_angle":0.0,"effects.stopwatch_flash_timer_frames":0.0,"ef
+fects.stopwatch_initial_timer_frames":0.0,"effects.stopwatch_original_ball_vel":"(0.0, 0.0)","effects.stopwatch_post_re
+covery_grace_frames":0.0,"effects.stopwatch_recovery_timer_frames":0.0,"effects.stopwatch_timer_frames":0.0,"effects.st
+range_vial_scale":1.0,"effects.strange_vial_target_scale":1.0,"effects.trampolines":[{"bounce_count":0,"bounce_timer_fr
+ames":0.0,"rect":"[P: (311.25, 686.0), S: (137.5, 18.0)]","spawn_timer_frames":14.0}],"player_paddle_height":60.0,"play
+er_paddle_width":186.0,"player_pos":"(287.0, 690.0)"}
+S9_INTERPOLATION_BEFORE mode=checkpoint_read previous=(380.0, 375.0) last_physics_usec=0 reset=true
+S9_OWNER_DIFF {}
+S9_PICKUP mode=checkpoint_read radius=14.3 contacts=["inside"]
+S9_COLLISION mode=checkpoint_read installation=none paddle=player_paddle size=28.6
+S9_LAUNCH mode=checkpoint_read size=28.6 velocity=(-2.056416, -6.534038) nominal_speed=410.999994277954 boost=2.05 effe
+ctive_speed=842.549988269806
+S9_RENDER mode=checkpoint_read frame=0 physics=(375.7844, 659.9877) render=(375.7844, 659.9877) gap=0.0 previous=(375.7
+844, 659.9877) last_physics_usec=0 fraction=0.8861466666667 reset=true
+S9_RENDER mode=checkpoint_read frame=12 physics=(325.1967, 499.2504) render=(325.1967, 499.2504) gap=0.0 previous=(325.
+1967, 499.2504) last_physics_usec=0 fraction=0.8861466666667 reset=true
+S9_RENDER mode=checkpoint_read frame=24 physics=(274.6091, 338.5131) render=(274.6091, 338.5131) gap=0.0 previous=(274.
+6091, 338.5131) last_physics_usec=0 fraction=0.8861466666667 reset=true
+S9_HIT mode=checkpoint_read frame=33 position=(236.6682, 217.9601) target=floor_01_expansion_route_01_lane_01 distance=
+55.521214 radius=63.300000
+S9_MAX_RENDER_GAP mode=checkpoint_read gap=0.0
+S9_CHILD_CHECKS mode=checkpoint_read assertions=22 failures=[]
+S9_CHILD_DONE mode=checkpoint_read failures=0
+APPLICATION_QUIT_TIMING {"elapsed_usec":5,"pid":52652,"span_usec":0,"stage":"request_quit","wall_unix_usec":17893726476
+43000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":289,"pid":52652,"span_usec":65,"stage":"audio_stop_done","wall_unix_usec":17893
+72647644000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":430,"pid":52652,"span_usec":0,"stage":"save_begin","wall_unix_usec":17893726476
+44000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":524,"pid":52652,"span_usec":95,"stage":"save_begin_done","wall_unix_usec":17893
+72647644000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":599,"pid":52652,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":178
+9372647644000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":720,"pid":52652,"span_usec":122,"stage":"clear_caches_done","wall_unix_usec":17
+89372647644000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":783,"pid":52652,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789
+372647644000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316577,"pid":52652,"span_usec":316008,"stage":"audio_drain_done","wall_unix_use
+c":1789372647959000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316686,"pid":52652,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":17
+89372647959000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":316763,"pid":52652,"span_usec":78,"stage":"save_drain_done","wall_unix_usec":17
+89372647959000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":349934,"pid":52652,"span_usec":0,"stage":"tree_quit","wall_unix_usec":178937264
+7993000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+S9_CHILD_EXIT mode=checkpoint_read pid=52652 exit=0 log=C:/Users/woduq/AppData/Local/tower_s9_8360_1322890/project/s9_c
+heckpoint_read.log
+S9_SUPERVISOR assertions=18 failures=[] ember=0 reverse=
+tower_route_resume_checkpoint_smoke: ok
+
+Smoke summary: PASS=3 FAIL=0 TOTAL=3
+All Godot smoke tests passed.

@@ -1,0 +1,23 @@
+{
+  "paths": 3,
+  "copy_bytes_upper_bound": 4232141,
+  "copies": [
+    [
+      ".godot/imported/logo.wav-571533f855aaeab2dd58196a578dd4f6.sample",
+      104755
+    ],
+    [
+      "assets/sprites/perks/viper_ricochet_slash_manual_icon_imagegen_v2.png",
+      155164
+    ],
+    [
+      ".godot/imported/viper_ricochet_slash_manual_icon_imagegen_v2.png-2828778079779a3552b5fd352e8df942.ctex",
+      107096
+    ],
+    [
+      ".godot/imported/penguin_logo_wave.png-3fbe2952b2e4f3c48cb6fdfce3e59f1c.ctex",
+      3865126
+    ]
+  ]
+}
+S12_CACHE 3 assets 3 imports []
