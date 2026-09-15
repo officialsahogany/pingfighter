@@ -1,0 +1,1028 @@
+Godot smoke tests proceeding while this project is running interactively (PID 27524, PID 10208) because this wrapper de
+clares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\m6_highlight_20260911\godot
+Smoke count: 39
+Per-test timeout: 90s
+
+==> res://tests/stage7_akamu_afterimage_hologram_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_afterimage_hologram_fx_smoke: ok
+
+==> res://tests/stage7_akamu_audio_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_audio_smoke: ok
+
+==> res://tests/stage7_akamu_awakening_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_awakening_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_clone_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_clone_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_cloud_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_cloud_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_cloud_veil_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_cloud_veil_fx_smoke: ok
+
+==> res://tests/stage7_akamu_context_builder_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_context_builder_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_control_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_control_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_escape_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_escape_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_gauge_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_gauge_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_geometry_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_geometry_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: round cleanup should clear a drop-only runtime owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd:109)
+
+FAILED: res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd
+  res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_hud_state_builder_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_hud_state_builder_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_motion_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_motion_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_pillar_field_art_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage7_akamu_pillar_bas
+e_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage7_akamu_center_fie
+ld_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage7_akamu_pillar_mot
+ion_sprites_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage7_akamu_pillar_rea
+ctive_sprites_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] _verify_asset_files_and_dimensions (res://tests/stage7_akamu_pillar_field_art_smoke.gd:97)
+       [1] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:59)
+ERROR: res://assets/sprites/hud/stage7_akamu_pillar_base_imagegen_v1.png should decode for offline asset QA
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:70)
+       [1] _verify_prewarm_and_real_draw (res://tests/stage7_akamu_pillar_field_art_smoke.gd:254)
+ERROR: res://assets/sprites/hud/stage7_akamu_center_field_imagegen_v1.png should decode for offline asset QA
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:70)
+       [1] _verify_prewarm_and_real_draw (res://tests/stage7_akamu_pillar_field_art_smoke.gd:254)
+ERROR: res://assets/sprites/hud/stage7_akamu_pillar_motion_sprites_imagegen_v1.png should decode for offline asset QA
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:70)
+       [1] _verify_prewarm_and_real_draw (res://tests/stage7_akamu_pillar_field_art_smoke.gd:254)
+ERROR: res://assets/sprites/hud/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png should decode for offline asset QA
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_pillar_field_art_smoke.gd:70)
+       [1] _verify_prewarm_and_real_draw (res://tests/stage7_akamu_pillar_field_art_smoke.gd:254)
+
+FAILED: res://tests/stage7_akamu_pillar_field_art_smoke.gd
+  res://tests/stage7_akamu_pillar_field_art_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_prebattle_live_frame_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] begin (res://scripts/core/battle_boot_frame_preparation.gd:19)
+       [2] _ready (res://scripts/core/battle_scene_shell.gd:27)
+       [3] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:145)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+SCRIPT ERROR: Invalid call. Nonexistent function 'request_threaded_script' in base 'RefCounted (RegistryProbe)'.
+   at: step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+   GDScript backtrace (most recent call first):
+       [0] step (res://scripts/core/battle_boot_frame_preparation.gd:33)
+       [1] _process (res://scripts/core/battle_scene_shell.gd:276)
+       [2] _process (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:109)
+ERROR: live shell should reach an in-progress Stage 7 video frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should arm the video once, then re-enter landing after completion
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell process_idle should advance Stage 7 video without direct test injection
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should let the Stage 7 presentation complete
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should initialize battle state before the Stage 7 video
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should leave the video and start landing without a loading-hold softlock
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should keep pumping after the post-video landing handoff
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+ERROR: live shell should start Stage 7 BGM exactly once after video completion
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_prebattle_live_frame_smoke.gd:245)
+
+FAILED: res://tests/stage7_akamu_prebattle_live_frame_smoke.gd
+  res://tests/stage7_akamu_prebattle_live_frame_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_prebattle_video_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_prebattle_video_smoke: ok
+
+==> res://tests/stage7_akamu_presentation_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_presentation_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_result_scene_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_result_scene_smoke: ok
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/stage1/result/stage1_result
+_background_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage_clear_result_hwan
+gyeokjeon_scroll_imagegen_v2.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] load_texture_fields (res://scripts/ui/stage_clear_result_asset_apply_handler.gd:33)
+       [4] load_textures (res://scripts/ui/stage_clear_result_config_scene_handler.gd:225)
+       [5] ready_scene (res://scripts/ui/stage_clear_result_config_scene_handler.gd:86)
+       [6] _ready (res://scripts/ui/stage_clear_result_scene.gd:107)
+       [7] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:38)
+       [8] _run (res://tests/stage7_akamu_result_scene_smoke.gd:24)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_backplate_common_texture (res://scripts/effects/result_box_open_fx_host.gd:600)
+       [2] _get_backplate_texture (res://scripts/effects/result_box_open_fx_host.gd:594)
+       [3] _build_children (res://scripts/effects/result_box_open_fx_host.gd:506)
+       [4] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [5] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [6] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [7] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [8] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [9] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_backplate_common_texture (res://scripts/effects/result_box_open_fx_host.gd:600)
+       [2] _get_backplate_texture (res://scripts/effects/result_box_open_fx_host.gd:594)
+       [3] _build_children (res://scripts/effects/result_box_open_fx_host.gd:506)
+       [4] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [5] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [6] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [7] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [8] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [9] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/result_boxes/result_box_ope
+n_backplate_common_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_backplate_common_texture (res://scripts/effects/result_box_open_fx_host.gd:600)
+       [2] _get_backplate_texture (res://scripts/effects/result_box_open_fx_host.gd:594)
+       [3] _build_children (res://scripts/effects/result_box_open_fx_host.gd:506)
+       [4] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [5] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [6] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [7] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [8] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [9] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_backplate_common_texture (res://scripts/effects/result_box_open_fx_host.gd:600)
+       [2] _get_backplate_texture (res://scripts/effects/result_box_open_fx_host.gd:594)
+       [3] _build_children (res://scripts/effects/result_box_open_fx_host.gd:506)
+       [4] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [5] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [6] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [7] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [8] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [9] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_ribbon_trail_texture (res://scripts/effects/result_box_open_fx_host.gd:614)
+       [2] _build_children (res://scripts/effects/result_box_open_fx_host.gd:516)
+       [3] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [4] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [5] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [6] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [7] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [8] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_ribbon_trail_texture (res://scripts/effects/result_box_open_fx_host.gd:614)
+       [2] _build_children (res://scripts/effects/result_box_open_fx_host.gd:516)
+       [3] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [4] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [5] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [6] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [7] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [8] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/result_boxes/result_box_ope
+n_ribbon_trail_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_ribbon_trail_texture (res://scripts/effects/result_box_open_fx_host.gd:614)
+       [2] _build_children (res://scripts/effects/result_box_open_fx_host.gd:516)
+       [3] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [4] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [5] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [6] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [7] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [8] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _get_ribbon_trail_texture (res://scripts/effects/result_box_open_fx_host.gd:614)
+       [2] _build_children (res://scripts/effects/result_box_open_fx_host.gd:516)
+       [3] _ready (res://scripts/effects/result_box_open_fx_host.gd:181)
+       [4] ensure_host (res://scripts/ui/stage_clear_result_fx_host_pool.gd:66)
+       [5] prewarm_step (res://scripts/ui/stage_clear_result_fx_host_pool.gd:19)
+       [6] update_fx_hosts (res://scripts/ui/stage_clear_result_fx_host_update_handler.gd:16)
+       [7] update_result_scene (res://scripts/ui/stage_clear_result_update_scene_handler.gd:26)
+       [8] _verify_real_scene_full_route (res://tests/stage7_akamu_result_scene_smoke.gd:69)
+
+FAILED: res://tests/stage7_akamu_result_scene_smoke.gd
+  res://tests/stage7_akamu_result_scene_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/stage7_akamu_shuriken_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_shuriken_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_skillcard_art_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_skillcard_art_smoke: ok
+
+==> res://tests/stage7_akamu_skillcard_art_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_skillcard_art_visual_smoke: ok (pixel capture skipped under headless display server)
+
+==> res://tests/stage7_akamu_slice1_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice1_smoke: ok
+
+==> res://tests/stage7_akamu_slice2_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: effects result applier should write Stage 7 immediate slow speed to the owner (expected 1.00000, got 5.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+ERROR: later gauge-only results should preserve the already-applied slow speed (expected 1.00000, got 5.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+ERROR: Venom Mist should resolve the Stage 7 gauge owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+ERROR: Venom Mist should drain the Stage 7 boss gauge (expected 90.00000, got 100.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+ERROR: Plasma should resolve the Stage 7 gauge owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+ERROR: Plasma should drain the Stage 7 boss gauge instead of a stale earlier stage (expected 70.00000, got 100.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice2_smoke.gd:84)
+
+FAILED: res://tests/stage7_akamu_slice2_smoke.gd
+  res://tests/stage7_akamu_slice2_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_slice3_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice3_smoke: ok
+SCRIPT ERROR: Invalid call. Nonexistent function 'bounce_auxiliary_boss_paddle' in base 'RefCounted (paddle_bounce_cont
+roller.gd)'.
+   at: _verify_shared_auxiliary_bounce_skips_real_boss_post_hit (res://tests/stage7_akamu_slice3_smoke.gd:487)
+   GDScript backtrace (most recent call first):
+       [0] _verify_shared_auxiliary_bounce_skips_real_boss_post_hit (res://tests/stage7_akamu_slice3_smoke.gd:487)
+       [1] _init (res://tests/stage7_akamu_slice3_smoke.gd:125)
+SCRIPT ERROR: Invalid call. Nonexistent function 'bounce_auxiliary_boss_paddle' in base 'RefCounted (paddle_bounce_cont
+roller.gd)'.
+   at: _verify_auxiliary_bounce_consumes_boosts_and_progresses_rally (res://tests/stage7_akamu_slice3_smoke.gd:517)
+   GDScript backtrace (most recent call first):
+       [0] _verify_auxiliary_bounce_consumes_boosts_and_progresses_rally (res://tests/stage7_akamu_slice3_smoke.gd:517)
+       [1] _init (res://tests/stage7_akamu_slice3_smoke.gd:126)
+
+FAILED: res://tests/stage7_akamu_slice3_smoke.gd
+  res://tests/stage7_akamu_slice3_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/stage7_akamu_slice3_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice3_visual_smoke: ok
+
+==> res://tests/stage7_akamu_slice4_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice4_smoke: ok
+
+==> res://tests/stage7_akamu_slice4_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice4_visual_smoke: ok
+
+==> res://tests/stage7_akamu_slice5_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: the first live frame after scoreboard should start Awakening
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: the frame-flow freeze should identify the Awakening owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: the live frame should promote the armed edge to a pending intro
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: the live frame should begin from a fresh three-second freeze (expected 2.98333, got 0.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: the Awakening frame should block player, boss, and ball updates
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: three completed seconds should commit Awakening
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: Awakening completion should activate the persistent wind aura
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: Awakening should initialize exactly 24 aura particles
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: Awakening should emit exactly 48 burst particles
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: Superspeed AI should immediately start a predictive dash
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: predicted target should clamp to the right boss-center bound (expected 710.00000, got 0.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: right-clamped prediction should dash right
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: Superspeed dash should expose its 40px/frame peak speed (expected 40.00000, got 0.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: predictive dash start should notify the VFX owner once
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: reaching the target must HOLD the dash (tempo parity), not early-finish
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: superspeed dash holds at the target until its duration timer elapses
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: held boss should stay put at the target with zero velocity
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: superspeed dash holds at the target until its duration timer elapses
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: held boss should stay put at the target with zero velocity
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: superspeed dash holds at the target until its duration timer elapses
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: held boss should stay put at the target with zero velocity
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: ordinary Stage 7 dash should fail closed when its gauge owner is missing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: ordinary Stage 7 dash should reject 49 gauge after geometry acceptance
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+ERROR: ordinary Stage 7 dash should deduct its 50 gauge only after acceptance (expected 0.00000, got 50.00000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_slice5_smoke.gd:154)
+
+FAILED: res://tests/stage7_akamu_slice5_smoke.gd
+  res://tests/stage7_akamu_slice5_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_slice5_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: superspeed timer bar should sit at the legacy top-right anchor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_slice5_visual_smoke.gd:81)
+
+FAILED: res://tests/stage7_akamu_slice5_visual_smoke.gd
+  res://tests/stage7_akamu_slice5_visual_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_slice6_result_loading_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice6_result_loading_smoke: ok
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage7_akamu_pillar_bas
+e_imagegen_v1.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+WARNING: Not a PNG file
+   at: check_error (drivers/png/png_driver_common.cpp:55)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:68)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Error loading image: 'C:/codex_gate_trees/m6_highlight_20260911/godot/assets/sprites/hud/stage_clear_result_hwan
+gyeokjeon_scroll_imagegen_v2.png'.
+   at: load_image (core/io/image_loader.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2773)
+   GDScript backtrace (most recent call first):
+       [0] load_texture (res://scripts/resources/project_resource_loader.gd:264)
+       [1] _load_texture_for_key (res://scripts/ui/stage_clear_result_asset_loader.gd:381)
+       [2] load_textures (res://scripts/ui/stage_clear_result_asset_loader.gd:243)
+       [3] _verify_result_asset_contract (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:83)
+       [4] _run (res://tests/stage7_akamu_slice6_result_loading_smoke.gd:40)
+
+FAILED: res://tests/stage7_akamu_slice6_result_loading_smoke.gd
+  res://tests/stage7_akamu_slice6_result_loading_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/stage7_akamu_sprite_runtime_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: actor prewarm should finish only after boss sheets plus playfield VFX bake steps
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_akamu_sprite_runtime_smoke.gd:38)
+
+FAILED: res://tests/stage7_akamu_sprite_runtime_smoke.gd
+  res://tests/stage7_akamu_sprite_runtime_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: superspeed dash should arm on the first superspeed frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: short superspeed dash should reach the predicted target in one frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash must HOLD at target, not early-finish (tempo parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: boss must stay stationary at the target during the hold window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: held boss reports zero velocity at the target (got 1.197000, expected 0.000000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash must HOLD at target, not early-finish (tempo parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: boss must stay stationary at the target during the hold window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: held boss reports zero velocity at the target (got 1.197000, expected 0.000000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash must HOLD at target, not early-finish (tempo parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: boss must stay stationary at the target during the hold window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: held boss reports zero velocity at the target (got 1.197000, expected 0.000000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash must HOLD at target, not early-finish (tempo parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: boss must stay stationary at the target during the hold window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: held boss reports zero velocity at the target (got 1.197000, expected 0.000000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash must HOLD at target, not early-finish (tempo parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: boss must stay stationary at the target during the hold window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: held boss reports zero velocity at the target (got 1.197000, expected 0.000000)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed dash finish should play the dash-delay recovery loop (sound parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+ERROR: superspeed recovery expiry should stop the dash-delay loop (sound parity)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd:36)
+
+FAILED: res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd
+  res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd failed with exit code 1
+
+==> res://tests/stage7_akamu_superspeed_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_superspeed_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_superspeed_unlock_cooldown_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_superspeed_unlock_cooldown_smoke: ok
+
+==> res://tests/stage7_akamu_timing_policy_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_timing_policy_refactor_smoke: ok
+
+==> res://tests/stage7_wide_boss_guard_rate_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE7_GUARD {"dash_rallies":57,"guarded":176,"rallies":200,"rate":0.88,"reversals":1.325,"spread_positions":true,"
+stage":7,"timeouts":0,"unscaled":false,"variant":"","width":760.0}
+PW9_STAGE7_GUARD {"dash_rallies":57,"guarded":176,"rallies":200,"rate":0.88,"reversals":1.325,"spread_positions":true,"
+stage":7,"timeouts":0,"unscaled":true,"variant":"","width":760.0}
+PW9_STAGE7_GUARD {"dash_rallies":27,"guarded":173,"rallies":200,"rate":0.865,"reversals":1.825,"spread_positions":true,
+"stage":7,"timeouts":0,"unscaled":false,"variant":"","width":1334.0}
+PW9_STAGE7_GUARD {"dash_rallies":85,"guarded":136,"rallies":200,"rate":0.68,"reversals":1.16,"spread_positions":true,"s
+tage":7,"timeouts":0,"unscaled":true,"variant":"","width":1334.0}
+PW9_STAGE7_GUARD {"dash_rallies":25,"guarded":164,"rallies":200,"rate":0.82,"reversals":1.74,"ropes":true,"spread_posit
+ions":true,"stage":7,"timeouts":0,"unscaled":false,"variant":"","width":1334.0}
+stage7_wide_boss_guard_rate_smoke: ok
+
+==> res://tests/stage7_wide_geometry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_wide_geometry_smoke: ok
+
+==> res://tests/stage7_wide_mobile_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE7_MOBILE {"rng":-1387193619824545880,"sha256":"36230c983a4bd9aba7b234a1899ac19ffe6d89c2815c7e089cc8e3df8cfc295
+4"}
+stage7_wide_mobile_parity_smoke: ok baseline=false
+
+Smoke summary: PASS=28 FAIL=11 TOTAL=39
+Failed smoke tests:
+  - res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd: res://tests/stage7_akamu_golden_clone_starpoint_smoke.gd
+failed with exit code 1
+  - res://tests/stage7_akamu_pillar_field_art_smoke.gd: res://tests/stage7_akamu_pillar_field_art_smoke.gd failed with
+exit code 1
+  - res://tests/stage7_akamu_prebattle_live_frame_smoke.gd: res://tests/stage7_akamu_prebattle_live_frame_smoke.gd fail
+ed with exit code 1
+  - res://tests/stage7_akamu_result_scene_smoke.gd: res://tests/stage7_akamu_result_scene_smoke.gd emitted a Godot erro
+r despite exit code 0
+  - res://tests/stage7_akamu_slice2_smoke.gd: res://tests/stage7_akamu_slice2_smoke.gd failed with exit code 1
+  - res://tests/stage7_akamu_slice3_smoke.gd: res://tests/stage7_akamu_slice3_smoke.gd emitted a Godot error despite ex
+it code 0
+  - res://tests/stage7_akamu_slice5_smoke.gd: res://tests/stage7_akamu_slice5_smoke.gd failed with exit code 1
+  - res://tests/stage7_akamu_slice5_visual_smoke.gd: res://tests/stage7_akamu_slice5_visual_smoke.gd failed with exit c
+ode 1
+  - res://tests/stage7_akamu_slice6_result_loading_smoke.gd: res://tests/stage7_akamu_slice6_result_loading_smoke.gd em
+itted a Godot error despite exit code 0
+  - res://tests/stage7_akamu_sprite_runtime_smoke.gd: res://tests/stage7_akamu_sprite_runtime_smoke.gd failed with exit
+ code 1
+  - res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd: res://tests/stage7_akamu_superspeed_dash_parity_smoke.gd
+failed with exit code 1

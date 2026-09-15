@@ -5,8 +5,9 @@ const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 const Stage7AkamuPrebattleOverlayHost := preload("res://scripts/stages/stage7/stage7_akamu_prebattle_overlay_host.gd")
 
 const STAGE_ID := 7
-const GAME_WIDTH := 760.0
-const GAME_HEIGHT := 750.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const GAME_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const GAME_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 const VIDEO_PATH := "res://assets/video/stage7_akamu_intro_v1.ogv"
 const VIDEO_DURATION_FALLBACK_SECONDS := 11.50
 const VIDEO_FADE_SECONDS := 0.50
@@ -317,11 +318,12 @@ func _sync_host_layout(owner: Object, registry: Object) -> void:
 	if _host == null or not is_instance_valid(_host):
 		return
 	var view_size := _get_view_size(owner)
-	var game_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+	var width := WidthPolicy.get_width(owner)
+	var game_size := Vector2(width, GAME_HEIGHT)
 	var game_offset := (view_size - game_size) * 0.5
 	var view_layout: Object = _get_instance(registry, "battle_view_layout")
 	if view_layout != null and view_layout.has_method("build_game_layout"):
-		var layout: Dictionary = view_layout.build_game_layout(view_size, GAME_WIDTH, GAME_HEIGHT)
+		var layout: Dictionary = view_layout.build_game_layout(view_size, width, GAME_HEIGHT)
 		game_size = _get_vector2(layout.get("game_size", game_size), game_size)
 		game_offset = _get_vector2(layout.get("game_offset", game_offset), game_offset)
 	_host.sync_layout(view_size, game_offset, game_size)

@@ -12,8 +12,9 @@ const StarpointPayloadFactory := preload("res://scripts/stages/common/starpoint_
 const StagePlayerInteractionRects := preload("res://scripts/stages/common/stage_player_interaction_rects.gd")
 const StagePlayfieldBounds := preload("res://scripts/stages/common/stage_playfield_bounds.gd")
 
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 const DROP_SIZE := 12.0
 const DROP_LIFETIME := 600.0
 const DROP_ACCELERATION := 0.25

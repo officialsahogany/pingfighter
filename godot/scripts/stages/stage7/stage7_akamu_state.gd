@@ -36,8 +36,9 @@ const LEGACY_FPS := 60.0
 const MAX_DELTA_SEC := 0.1
 const GAUGE_MAX := Stage7AkamuGaugeState.MAX_VALUE
 const ROUND_GAUGE_CARRY_RATIO := Stage7AkamuGaugeState.ROUND_CARRY_RATIO
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 
 const BOSS_HIT_GAUGE_GAIN := Stage7AkamuGaugeState.BOSS_HIT_GAIN
 const BOSS_HIT_AWAKENED_GAUGE_GAIN := Stage7AkamuGaugeState.AWAKENED_BOSS_HIT_GAIN
@@ -645,6 +646,7 @@ func _complete_awakening(context: Dictionary = {}, _deps: Dictionary = {}) -> vo
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	_motion_state.set_external_scripted_motion_active(bool(context.get("lingpet_puppet_grab_active", false)))
 	_geometry_state.sync(context)
+	_clone_state.field_width = float(context.get("width", _clone_state.field_width))
 	_odin_cc_state.sync_from_deps(deps)
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID:
 		if _has_runtime_state():
@@ -1044,7 +1046,7 @@ func debug_set_superspeed_active(value: bool) -> void:
 
 
 func debug_force_complete_awakening(
-	boss_pos: Vector2 = Vector2(330.0, 25.0),
+	boss_pos: Vector2 = Stage7AkamuGeometryState.DEFAULT_BOSS_POS,
 	boss_size: Vector2 = Vector2(100.0, 40.0)
 ) -> void:
 	_geometry_state.set_snapshot(boss_pos, boss_size)

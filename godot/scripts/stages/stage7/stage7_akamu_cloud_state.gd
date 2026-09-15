@@ -1,9 +1,12 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 const GAUGE_COST := 120.0
 const TRIGGER_CHANCE := 0.35
 const PRECAST_SEC := 0.40
@@ -180,8 +183,8 @@ func try_start(
 			return {}
 
 	var boss_pos: Vector2 = _as_vector2(
-		context.get("boss_pos", Vector2(330.0, 25.0)),
-		Vector2(330.0, 25.0)
+		context.get("boss_pos", Geometry.default_position(context)),
+		Geometry.default_position(context)
 	)
 	var context_boss_size: Vector2 = _as_vector2(
 		context.get("boss_paddle_size", Vector2(

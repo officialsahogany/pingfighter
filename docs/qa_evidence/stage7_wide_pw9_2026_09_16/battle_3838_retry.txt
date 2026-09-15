@@ -1,0 +1,100 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+PW9_STAGE7_PREWARM frame=0
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elapsed=58.72ms
+Godot_v4.6.2-stable_win64_console.exe : WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+At C:\codex_gate_trees\m6_highlight_20260911\godot\tools\run_stage7_wide_vulkan_qa.ps1:46 char:13
++             & $godot --path $ProjectPath --windowed --resolution $res ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Writhe...phantom_writhe':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:110)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=53.56ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=57.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=51.35ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=74.24ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=75.00ms
+WARNING: [PrewarmColdInstantiate] stage1_pillar_hud module 'stage1_dalji_boss_skill_hud_renderer' first-fetch 61.3ms
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:1281)
+       [1] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:135)
+       [2] prewarm_assets_step (res://scripts/stages/stage7/stage7_akamu_pillar_scene_drawer.gd:44)
+       [3] _prewarm_pillar_scene_assets_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1549)
+       [4] _run_stage7_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1327)
+       [5] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1127
+)
+       [6] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:687)
+       [7] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:559)
+       [8] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:1104)
+       [9] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:383)
+       [10] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [11] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [12] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [13] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [14] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [15] process_idle (res://scripts/core/battle_scene_frame_controller.gd:110)
+       [16] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=61.90ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=56.83ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=69.56ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=74.33ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=110.28ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_serve.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1734.93591308594,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"serve","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_rally.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[2885.91088867188,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"rally","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_clones_shuriken.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[2885.91088867188,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"clones_shuriken","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cloud.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1734.93591308594,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0],"_cloud_veil_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"cloud","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_escape.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"escape","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_awakened.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"awakened","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed_freeze.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"superspeed_freeze","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"superspeed","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cleanup.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"cleanup","view":[3838,2157],"width":1334.0}
+stage7_wide_vulkan_qa: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":4,"pid":28216,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789513365081000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":8373,"pid":28216,"span_usec":8333,"stage":"audio_stop_done","wall_unix_usec":1789513365090000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":9326,"pid":28216,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789513365091000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":9806,"pid":28216,"span_usec":482,"stage":"save_begin_done","wall_unix_usec":1789513365091000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":9837,"pid":28216,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1789513365091000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":190172,"pid":28216,"span_usec":180336,"stage":"scene_teardown_done","wall_unix_usec":1789513365271000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":190234,"pid":28216,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789513365271000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":190272,"pid":28216,"span_usec":38,"stage":"clear_caches_done","wall_unix_usec":1789513365271000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":190291,"pid":28216,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789513365271000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":496356,"pid":28216,"span_usec":306983,"stage":"audio_drain_done","wall_unix_usec":1789513365577000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":496460,"pid":28216,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789513365577000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":496507,"pid":28216,"span_usec":47,"stage":"save_drain_done","wall_unix_usec":1789513365577000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":524178,"pid":28216,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789513365605000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+PW9 Stage 7 Vulkan PASS mode=battle resolution=3838x2157 exit=0 log=C:\codex_gate_trees\m6_highlight_20260911\godot\.go
+dot\pw9_stage7\run_24144_20260915230135961\stage7_wide_vulkan_qa_3838x2157.log

@@ -1,0 +1,42 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\m6_highlight_20260911\godot
+Smoke count: 5
+Per-test timeout: 300s
+
+==> res://tests/all_stages_width_policy_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+all_stages_width_policy_smoke: ok desktop=7 mobile=7 HUD=7 special=5
+
+==> res://tests/wide_context_width_audit_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wide_context_width_audit_smoke: ok stages=7 widths=2 roots=8 motion=3 input=5 wrappers=2 viper_input=1 weather=1 predic
+tion=1
+
+==> res://tests/wide_floor_extension_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wide_floor_extension_smoke: ok stages=6 resolutions=2 legacy=760
+
+==> res://tests/boss_rope_bounce_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW4_GUARD off={"dash_rallies":43,"guarded":167,"rallies":200,"rate":0.835,"reversals":1.555,"spread_positions":true,"st
+age":1,"timeouts":0,"unscaled":false,"variant":"","width":1334.0} on={"dash_rallies":40,"guarded":160,"rallies":200,"ra
+te":0.8,"reversals":1.415,"spread_positions":true,"stage":1,"timeouts":0,"unscaled":false,"variant":"","width":1334.0}
+unclamped={"dash_rallies":41,"guarded":157,"rallies":200,"rate":0.785,"reversals":1.565,"spread_positions":true,"stage"
+:1,"timeouts":0,"unscaled":false,"variant":"","width":1334.0}
+PW4_CORNER clamped=true reversals=0 contacts=0
+PW4_CORNER clamped=false reversals=47 contacts=24
+boss_rope_bounce_smoke: ok failures=0
+
+==> res://tests/hud_obstacle_ball_bounce_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW2_B_760_SHA256 3afce33d2fc2fd9b31527065c6e9b14a088c212f52fb6fb68a0fd86731980677
+PW2_B_ESCAPE contacts=6 exit_frame=26 velocity=(18.12616, -8.452366)
+hud_obstacle_ball_bounce_smoke: ok
+
+Smoke summary: PASS=5 FAIL=0 TOTAL=5
+All Godot smoke tests passed.

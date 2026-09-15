@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
 # Stage 7 Akamu Rigo boss actor renderer.
@@ -124,17 +126,14 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		return
 	var dt: float = _consume_dt()
 	_time += dt
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.default_position(context)), Geometry.default_position(context))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var hitbox_h: float = float(context.get("boss_hitbox_height", boss_size.y))
-	var center := Vector2(
-		boss_pos.x + boss_size.x * 0.5,
-		boss_pos.y + hitbox_h * 0.5 + VISUAL_CENTER_Y_OFFSET
-	) + shake_offset
+	var visual_rect := get_visual_rect(context, shake_offset)
+	var center := visual_rect.get_center()
 	_update_motion_state(dt, center.x, context)
 
-	var dwarf_shrink: float = clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
-	var draw_size := DRAW_SIZE * dwarf_shrink
+	var draw_size := visual_rect.size
 	var wind_aura := _as_dictionary(context.get("stage7_akamu_wind_aura", {}))
 	var wind_aura_active: bool = not wind_aura.is_empty() and bool(wind_aura.get("active", false))
 	var wind_aura_depleted: bool = bool(wind_aura.get("depleted", false))
@@ -158,6 +157,19 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	# 스케일)이다. 점 5개 + 재충전 바 오버레이는 원본에 없어 제거했고,
 	# 소진 중 재충전 진행은 playfield 오라의 회색 링 + 진행 아크가 담당한다.
 	_draw_status_overlays(canvas, context, boss_pos, boss_size, hitbox_h, shake_offset)
+
+
+func get_visual_rect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> Rect2:
+	var boss_pos := Geometry.default_position(context)
+	boss_pos = _as_vector2(context.get("boss_pos", boss_pos), boss_pos)
+	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100, 40)), Vector2(100, 40))
+	var hitbox_h := float(context.get("boss_hitbox_height", boss_size.y))
+	var draw_size := DRAW_SIZE * clampf(float(context.get("boss_paddle_shrink_scale", 1.0)), 0.2, 1.0)
+	var center := boss_pos + Vector2(boss_size.x * 0.5, hitbox_h * 0.5 + VISUAL_CENTER_Y_OFFSET) + shake_offset
+	var width := float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
+	if Geometry.WidthPolicy.is_full_bleed(width):
+		center.y = maxf(center.y, Geometry.WidthPolicy.get_boss_lane_y(width) + draw_size.y * 0.5)
+	return Rect2(center - draw_size * 0.5, draw_size)
 
 
 func get_asset_status() -> Dictionary:
@@ -528,7 +540,9 @@ func _draw_status_overlays(
 	shake_offset: Vector2
 ) -> void:
 	if status_overlay_renderer != null and status_overlay_renderer.has_method("draw_boss_status_overlays"):
-		status_overlay_renderer.draw_boss_status_overlays(canvas, context, boss_pos, boss_size, boss_hitbox_height, shake_offset)
+		var legacy_center_y := boss_pos.y + boss_hitbox_height * 0.5 + VISUAL_CENTER_Y_OFFSET + shake_offset.y
+		var body_shift := get_visual_rect(context, shake_offset).get_center().y - legacy_center_y
+		status_overlay_renderer.draw_boss_status_overlays(canvas, context, boss_pos, boss_size, boss_hitbox_height, shake_offset, {"extra_y_offset": body_shift})
 	elif status_overlay_renderer != null and status_overlay_renderer.has_method("draw_boss_cooldown_pause_marker"):
 		status_overlay_renderer.draw_boss_cooldown_pause_marker(canvas, context, boss_pos, boss_size, boss_hitbox_height, shake_offset)
 

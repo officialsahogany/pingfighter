@@ -6642,6 +6642,16 @@ This section is intentionally long; use search to find the nearest owner.
   Cloud Veil, Stun/Net Escape, Superspeed, Awakening/Wind Aura, and shared
   boss-gauge/motion/freeze/Odin/presentation/HUD/context-state/timing-policy/
   geometry owners are present in the current worktree. Owners (26 current modules):
+  - PW-9 Stage 7 width contract (2026-09-16): the state passes live width to
+    clone motion; clone spawn offsets scale by width/default-width and shuriken
+    retirement reads the live context. Geometry defaults use the common width
+    and lane policy. The boss renderer owns a full-body top-strip-safe visual
+    rect without changing the collision lane or sprite size. Pillar/card/video
+    owners share the wide layout; cloud/afterimage hosts receive logical field
+    dimensions and apply the screen transform once. Cloud inactivity explicitly
+    retires its detached host. Guards: `stage7_wide_geometry_smoke`,
+    `stage7_wide_mobile_parity_smoke`, `stage7_wide_boss_guard_rate_smoke`, and
+    `run_stage7_wide_vulkan_qa.ps1` (battle/mobile/clip).
   - `stage7_akamu_state.gd` — owner of Awakening/Superspeed freeze-completion
     and audio / cross-skill orchestration, shared clone-bounce application,
     public boss-AI / actor-draw / HUD context facades, and compatibility

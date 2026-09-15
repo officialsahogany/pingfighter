@@ -1,0 +1,547 @@
+{
+  "rows": [
+    {
+      "source": "assets\\sounds\\stage7_akamu_aura_block.wav",
+      "source_sha256": "99fdcc01d22b28a454dd5183ddae28995a0f5cd1671ecb4cd3c1fcaab825f766",
+      "import_sha256_lf": "bd2cbc0dcd5656d14e875d92da60a5de4e86d32bbcae24a48f43f27ef12e3d12",
+      "import_sha256_raw": "bd2cbc0dcd5656d14e875d92da60a5de4e86d32bbcae24a48f43f27ef12e3d12",
+      "donor_import_sha256_raw": "bd2cbc0dcd5656d14e875d92da60a5de4e86d32bbcae24a48f43f27ef12e3d12",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_aura_block.wav-5a4e97d470ad8208602cdcd95cada315.md5",
+          "sha256": "5ccac769eaa7d0feccc1fe1a0ef7a6c7491f0327cc4a7ebc8f28bcb1a515077b"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_aura_block.wav-5a4e97d470ad8208602cdcd95cada315.sample",
+          "sha256": "a6c0ed771e73510b1958cb46ef56f667465997b39d1591e1812bb9bb3835521e"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sounds\\stage7_akamu_clone_out.wav",
+      "source_sha256": "42d2a6784b4660d7f9b1b255d7c8926b3e1a73a56df6157a370eaeed04f60873",
+      "import_sha256_lf": "e7609a35826afd6e10411565ecc7869bdef07cb89d86379146b3129af768506f",
+      "import_sha256_raw": "e7609a35826afd6e10411565ecc7869bdef07cb89d86379146b3129af768506f",
+      "donor_import_sha256_raw": "e7609a35826afd6e10411565ecc7869bdef07cb89d86379146b3129af768506f",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_clone_out.wav-d52b60df1283618b3468347bb9054639.md5",
+          "sha256": "00aba045b5fdd601e5f85873d34068eb5da0aab4089bc1c54b70305381260380"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_clone_out.wav-d52b60df1283618b3468347bb9054639.sample",
+          "sha256": "32445c94704b6781108610c3c4bda6e8dff335506522480abcc90f04153f0254"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sounds\\stage7_akamu_clone_spawn.wav",
+      "source_sha256": "d19fd20474f760550a06142cf8d271b163df432a2323c52c220ecca0312a500e",
+      "import_sha256_lf": "8dedff077816dd4f51bfa52f80a384e316106dbb9c08923d52b50fe5b874f635",
+      "import_sha256_raw": "8dedff077816dd4f51bfa52f80a384e316106dbb9c08923d52b50fe5b874f635",
+      "donor_import_sha256_raw": "8dedff077816dd4f51bfa52f80a384e316106dbb9c08923d52b50fe5b874f635",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_clone_spawn.wav-e2d685a0a4c04c6a9ab6c1c9137db10f.md5",
+          "sha256": "5ca1e26e15f3773f870aca2cb5d8ac1b91d994c878b065578abf7c0bb5b41d64"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_clone_spawn.wav-e2d685a0a4c04c6a9ab6c1c9137db10f.sample",
+          "sha256": "a239d9ce4cc6b0bc96cf19b023278218495681fffc240e47d5f68440e7f343c0"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sounds\\stage7_akamu_cloud.wav",
+      "source_sha256": "e0c9a5128a8ed43ae53a1b54008fb8a358c524f91c3c4a21ccae59baf72fe1e5",
+      "import_sha256_lf": "3a3e6b092c56a019802d56b72be9cc3eb020973861920f7cab60c7121c4d20e8",
+      "import_sha256_raw": "3a3e6b092c56a019802d56b72be9cc3eb020973861920f7cab60c7121c4d20e8",
+      "donor_import_sha256_raw": "3a3e6b092c56a019802d56b72be9cc3eb020973861920f7cab60c7121c4d20e8",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_cloud.wav-6bf1f94c6f612070c376bdbb1d23310c.md5",
+          "sha256": "37c4ddbe0f277090d51faee7cf3f28927f3cef41818b42c1b13a26b14a941f3f"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_cloud.wav-6bf1f94c6f612070c376bdbb1d23310c.sample",
+          "sha256": "67b35990a61b7c86d454e65d136283b0ae31a44615c2aecbef9dad0e72ca293e"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sounds\\stage7_akamu_shuriken_hit.wav",
+      "source_sha256": "ca56a98b08e7493d3e3f0240240d01299286b375bf0cb30d8186e22eacb6ecb5",
+      "import_sha256_lf": "93b18217a0900890ece3848ac84f878492cf8b03e93fae375afa6744ddf73e88",
+      "import_sha256_raw": "93b18217a0900890ece3848ac84f878492cf8b03e93fae375afa6744ddf73e88",
+      "donor_import_sha256_raw": "93b18217a0900890ece3848ac84f878492cf8b03e93fae375afa6744ddf73e88",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_hit.wav-32a73193c062e9626bfa0d49936be006.md5",
+          "sha256": "ca11422087dcc0ebb40c3a76898d0b25fe4256ffe0614fb5cf5c05f5f49e6fc0"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_hit.wav-32a73193c062e9626bfa0d49936be006.sample",
+          "sha256": "3b25a2ece564192062475bb1211f6898dabf52412b254cec29910c0826761c90"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sounds\\stage7_akamu_shuriken_shoot.wav",
+      "source_sha256": "5b2783f0afb6749526b834bc3fa572ab4a3270a0750616c212bcd0890fc4e225",
+      "import_sha256_lf": "8d01b6082c22d73ab25434ba74364153cdc4c11415e597110adb4ee3cab1b57e",
+      "import_sha256_raw": "8d01b6082c22d73ab25434ba74364153cdc4c11415e597110adb4ee3cab1b57e",
+      "donor_import_sha256_raw": "8d01b6082c22d73ab25434ba74364153cdc4c11415e597110adb4ee3cab1b57e",
+      "copied": [],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_shoot.wav-5cdb54c46a97082915273f73ad98a1cc.md5",
+          "sha256": "35f1facab7cd218a530fa5d42570ef309313a069b74c4ab1322ee73a52307641"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_shoot.wav-5cdb54c46a97082915273f73ad98a1cc.sample",
+          "sha256": "661b8286fa52af6d2010f7f481720f983b25d1699a3669f103eb7a7fa7f6f698"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_attack.png",
+      "source_sha256": "29c4f3d1238cf1a195687913647b6e37868c46d4c59386d069df866dd7d76a89",
+      "import_sha256_lf": "f5e1c90ad4d89e24e6b68238647d377bc788ac078759b1d7db693b4ea4fb8c48",
+      "import_sha256_raw": "f5e1c90ad4d89e24e6b68238647d377bc788ac078759b1d7db693b4ea4fb8c48",
+      "donor_import_sha256_raw": "f5e1c90ad4d89e24e6b68238647d377bc788ac078759b1d7db693b4ea4fb8c48",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_attack.png-cb99b8cf497a9859bb4b76b7439492dd.md5",
+          "sha256": "6b2c201d0ff60587196d5c74422c6188e42fdff58002ed78f32f98267beef7d0",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_attack.png-cb99b8cf497a9859bb4b76b7439492dd.ctex",
+          "sha256": "3f192e50680e55dad942bfbfe972bbd116eab6fd1a754e8e5ac9bf36301d9e26"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_attack.png-cb99b8cf497a9859bb4b76b7439492dd.md5",
+          "sha256": "6b2c201d0ff60587196d5c74422c6188e42fdff58002ed78f32f98267beef7d0"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_dash_left.png",
+      "source_sha256": "bd7bbd4eb331eead7dcf16874a57c77e7c83acd1871b871b5e0a0fd7c07141ad",
+      "import_sha256_lf": "d27a0a6164a71478f7acb89eb2cf147f6d66659fd5e80cf9ce0382acb5ea8787",
+      "import_sha256_raw": "d27a0a6164a71478f7acb89eb2cf147f6d66659fd5e80cf9ce0382acb5ea8787",
+      "donor_import_sha256_raw": "d27a0a6164a71478f7acb89eb2cf147f6d66659fd5e80cf9ce0382acb5ea8787",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_left.png-781ee8f425b967b65744df16272018d9.md5",
+          "sha256": "445c9b7483479884bb08f23d9d0ce9f8fd42b7b37917f92c8949996176b496a8",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_left.png-781ee8f425b967b65744df16272018d9.ctex",
+          "sha256": "dfc0eb8a75e822e7e1b57c5e78d3004aeee30078aeb60ecb4b6b4d113e8bfbce"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_left.png-781ee8f425b967b65744df16272018d9.md5",
+          "sha256": "445c9b7483479884bb08f23d9d0ce9f8fd42b7b37917f92c8949996176b496a8"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_dash_right.png",
+      "source_sha256": "cb142c7adb0538f65f2d78187901031de8cda90bfd64b1773cea43e6c63dc574",
+      "import_sha256_lf": "d0fdca7223737778a17841f970b8ad78db5ac38b4c36d3c020fb02bd2fdfe694",
+      "import_sha256_raw": "d0fdca7223737778a17841f970b8ad78db5ac38b4c36d3c020fb02bd2fdfe694",
+      "donor_import_sha256_raw": "d0fdca7223737778a17841f970b8ad78db5ac38b4c36d3c020fb02bd2fdfe694",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_right.png-0a5b08de7c48f5e5923412df9c0e7d33.md5",
+          "sha256": "2b6dc309a30ac445f5cf75b716105df7c596524bd103bf6df12f04f8f6fc11be",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_right.png-0a5b08de7c48f5e5923412df9c0e7d33.ctex",
+          "sha256": "f690740927b145cd806ae32a549d7523a10e8a9f6e090e7308ef3abc229ab7e9"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_dash_right.png-0a5b08de7c48f5e5923412df9c0e7d33.md5",
+          "sha256": "2b6dc309a30ac445f5cf75b716105df7c596524bd103bf6df12f04f8f6fc11be"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_defeat.png",
+      "source_sha256": "989c8c9a37aafa2c16a98b1ddeebb63c87488b8aac5bda0695b10b0f8a628703",
+      "import_sha256_lf": "080113d6e3e0b7e5b0e1396dfdd22ad1abdeccdd5e2224b2bd7dfd6d01c5cb22",
+      "import_sha256_raw": "080113d6e3e0b7e5b0e1396dfdd22ad1abdeccdd5e2224b2bd7dfd6d01c5cb22",
+      "donor_import_sha256_raw": "080113d6e3e0b7e5b0e1396dfdd22ad1abdeccdd5e2224b2bd7dfd6d01c5cb22",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_defeat.png-a7b0e1daab57c37bf927f9d7b5d37652.md5",
+          "sha256": "19919aab1cc5333de2d6520975a03963fad0f0ac38bf39c3a3c53e18077b5c42",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_defeat.png-a7b0e1daab57c37bf927f9d7b5d37652.ctex",
+          "sha256": "703ac24c0a9bd30802765114c75072f0f256bc8262fca6eae7d2c08680b5fcf1"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_defeat.png-a7b0e1daab57c37bf927f9d7b5d37652.md5",
+          "sha256": "19919aab1cc5333de2d6520975a03963fad0f0ac38bf39c3a3c53e18077b5c42"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_idle.png",
+      "source_sha256": "4c4c1b748b79765c701a110f726535f28c4bfe1c812ffd6602d4d5287a04f7f5",
+      "import_sha256_lf": "9db98173d585cf8d8ab69e17671d790ec9f664555584432a9963b7d8b7694412",
+      "import_sha256_raw": "9db98173d585cf8d8ab69e17671d790ec9f664555584432a9963b7d8b7694412",
+      "donor_import_sha256_raw": "9db98173d585cf8d8ab69e17671d790ec9f664555584432a9963b7d8b7694412",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_idle.png-34f876f7d79924fcac445deb2563fa50.md5",
+          "sha256": "5cc0578dd057145482b2636c0185f5e4bd3a730437f6e9810dec572781574fc3",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_idle.png-34f876f7d79924fcac445deb2563fa50.ctex",
+          "sha256": "145a58c769112b49fa357308463cf00c217ab2ff0cd33fc0ac27b4fa18c4dc31"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_idle.png-34f876f7d79924fcac445deb2563fa50.md5",
+          "sha256": "5cc0578dd057145482b2636c0185f5e4bd3a730437f6e9810dec572781574fc3"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_stun.png",
+      "source_sha256": "bf1060d2c1756e5b9de59df174c035f5686687bbf46bfe8d0d9786b47e48d09a",
+      "import_sha256_lf": "3c883e2cc01a2a1bb8f04156ccbdd097848012fe4d027a8855ca7ad386f7e8f9",
+      "import_sha256_raw": "3c883e2cc01a2a1bb8f04156ccbdd097848012fe4d027a8855ca7ad386f7e8f9",
+      "donor_import_sha256_raw": "3c883e2cc01a2a1bb8f04156ccbdd097848012fe4d027a8855ca7ad386f7e8f9",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_stun.png-ee59533a832d19b23c8e7c9206f5f181.md5",
+          "sha256": "29f91b3395374942193084f57d35e853940b7a0b47b57b467358fd37622349dd",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_stun.png-ee59533a832d19b23c8e7c9206f5f181.ctex",
+          "sha256": "07fc0151b9a079ecc24e0ead847346cd0b138f3d1ab3459755a15c174f722caa"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_stun.png-ee59533a832d19b23c8e7c9206f5f181.md5",
+          "sha256": "29f91b3395374942193084f57d35e853940b7a0b47b57b467358fd37622349dd"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_victory.png",
+      "source_sha256": "d827bb20094f223ce4409961b982155ba9f9f0e6ea43cb20218ab17f6ee5ef67",
+      "import_sha256_lf": "639f01af3a5dfa46885db4594feaca4aeb42247495166768636f0fc51b6e163b",
+      "import_sha256_raw": "639f01af3a5dfa46885db4594feaca4aeb42247495166768636f0fc51b6e163b",
+      "donor_import_sha256_raw": "639f01af3a5dfa46885db4594feaca4aeb42247495166768636f0fc51b6e163b",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_victory.png-ba77070c213eb8a96d463224ebddc06b.md5",
+          "sha256": "681165ee0c7ad2a385438266e4fe467532d7ca63ee8a2a6e4e629c6c7d5b5a15",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_victory.png-ba77070c213eb8a96d463224ebddc06b.ctex",
+          "sha256": "7ac537102a48d8fb0f85b91776710490c2eda0bf66259d41a00799589ad38650"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_victory.png-ba77070c213eb8a96d463224ebddc06b.md5",
+          "sha256": "681165ee0c7ad2a385438266e4fe467532d7ca63ee8a2a6e4e629c6c7d5b5a15"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_walk_left.png",
+      "source_sha256": "dc09f5d398d0132f0cc74aa7613ee37cfe559e2cf29d90ebccc2ab4a7d7c361c",
+      "import_sha256_lf": "02101222f4fb2addf17d354c698072d1fdd104c8e8c975d90640c34e81e30d45",
+      "import_sha256_raw": "02101222f4fb2addf17d354c698072d1fdd104c8e8c975d90640c34e81e30d45",
+      "donor_import_sha256_raw": "02101222f4fb2addf17d354c698072d1fdd104c8e8c975d90640c34e81e30d45",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_left.png-cc360b1632375279ee535f52a7546065.md5",
+          "sha256": "f7fbcdd437493ef079f33b008406041da0ebf14a5ca2e57373a7323b39ddebca",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_left.png-cc360b1632375279ee535f52a7546065.ctex",
+          "sha256": "efb94aaff4e16dcb9193991438cc93e29155225241c5b2a682fd68c104d18b61"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_left.png-cc360b1632375279ee535f52a7546065.md5",
+          "sha256": "f7fbcdd437493ef079f33b008406041da0ebf14a5ca2e57373a7323b39ddebca"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\bosses\\stage7_akamu\\stage7_akamu_boss_walk_right.png",
+      "source_sha256": "8a6979302533ef9c9ff012919712db1549b1e782d606f9443984321a366261aa",
+      "import_sha256_lf": "1fb5e2db2acdb2c9248ac5ca3df161cd8f77dd2196f582cf84b54e22d0a7e0ad",
+      "import_sha256_raw": "1fb5e2db2acdb2c9248ac5ca3df161cd8f77dd2196f582cf84b54e22d0a7e0ad",
+      "donor_import_sha256_raw": "1fb5e2db2acdb2c9248ac5ca3df161cd8f77dd2196f582cf84b54e22d0a7e0ad",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_right.png-7bf05118dd9de6b80e709bca694c048b.md5",
+          "sha256": "36f706754b033c4bad244c9610f98347350975829a885bd46c8b622b756b759b",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_right.png-7bf05118dd9de6b80e709bca694c048b.ctex",
+          "sha256": "489c998e4c91312cdacf3b29e71da8993be6064bcedeb26ec6dc53b5e87bd1f6"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_boss_walk_right.png-7bf05118dd9de6b80e709bca694c048b.md5",
+          "sha256": "36f706754b033c4bad244c9610f98347350975829a885bd46c8b622b756b759b"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_center_field_imagegen_v1.png",
+      "source_sha256": "62f3b72627a1a2b86e3980dcb29bb37da5e9b76c117acc784b91661d0e82f3ac",
+      "import_sha256_lf": "f9462843bd56f38bda26c6292892e2ca1d633aead3cd11f1f6551d94a3cb6a92",
+      "import_sha256_raw": "f9462843bd56f38bda26c6292892e2ca1d633aead3cd11f1f6551d94a3cb6a92",
+      "donor_import_sha256_raw": "f9462843bd56f38bda26c6292892e2ca1d633aead3cd11f1f6551d94a3cb6a92",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_center_field_imagegen_v1.png-2084c2c7c00bd4448eb3cce127077e9c.md5",
+          "sha256": "988f57e97d2d3742ec92d16cc2f24c7cd06cdbe84d8137275d80b562e1f9b196",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_center_field_imagegen_v1.png-2084c2c7c00bd4448eb3cce127077e9c.ctex",
+          "sha256": "dd353be3c5ce8e5c69f5288ce926fe6a3b0133ebd679fa28f06dd92f66b09247"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_center_field_imagegen_v1.png-2084c2c7c00bd4448eb3cce127077e9c.md5",
+          "sha256": "988f57e97d2d3742ec92d16cc2f24c7cd06cdbe84d8137275d80b562e1f9b196"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_cloud_screen_skillcard_imagegen_v1.png",
+      "source_sha256": "bbcc6cae24870588feef29d3a5e3a527b283767b1863cf78ef9a454a8e1bfaf4",
+      "import_sha256_lf": "296c872f2ca02f4867ecd934116354a899443ff55a4925dd92ea556f01c4966f",
+      "import_sha256_raw": "296c872f2ca02f4867ecd934116354a899443ff55a4925dd92ea556f01c4966f",
+      "donor_import_sha256_raw": "296c872f2ca02f4867ecd934116354a899443ff55a4925dd92ea556f01c4966f",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_cloud_screen_skillcard_imagegen_v1.png-60cfd693576d8c6aedbcce48149a1a6e.md5",
+          "sha256": "8d71d49156df9cdf5a8976c5479704691c5cd2ed98f1cd3bf6aafa3e30e07044",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_cloud_screen_skillcard_imagegen_v1.png-60cfd693576d8c6aedbcce48149a1a6e.ctex",
+          "sha256": "f68d829ff539c9517550e9a89e8fb09eb6e7cef53c09c2b3e45245da83829bbc"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_cloud_screen_skillcard_imagegen_v1.png-60cfd693576d8c6aedbcce48149a1a6e.md5",
+          "sha256": "8d71d49156df9cdf5a8976c5479704691c5cd2ed98f1cd3bf6aafa3e30e07044"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_pillar_base_imagegen_v1.png",
+      "source_sha256": "c9ce62a766c3b71676b8ed5c8ca218fdf2ed95600ffe0aef1c66f07d48b1fc70",
+      "import_sha256_lf": "b139fdfe2675e8593403931672d0210e221e9f38cea8c252993c465bf3736d07",
+      "import_sha256_raw": "b139fdfe2675e8593403931672d0210e221e9f38cea8c252993c465bf3736d07",
+      "donor_import_sha256_raw": "b139fdfe2675e8593403931672d0210e221e9f38cea8c252993c465bf3736d07",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_base_imagegen_v1.png-d87cb82cba5ab4a7f64a3c4d72d2b291.md5",
+          "sha256": "648b7de18b161e6b0c0fe0c25ea42f9c18778576f168d78f92ce8df9b315aca5",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_base_imagegen_v1.png-d87cb82cba5ab4a7f64a3c4d72d2b291.ctex",
+          "sha256": "74c72d6c044e5a615190d1b5f3e5318d197676b3d0f726e8bf4db58cf392fbfe"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_base_imagegen_v1.png-d87cb82cba5ab4a7f64a3c4d72d2b291.md5",
+          "sha256": "648b7de18b161e6b0c0fe0c25ea42f9c18778576f168d78f92ce8df9b315aca5"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_pillar_motion_sprites_imagegen_v1.png",
+      "source_sha256": "2d1b43861c4ca486ff8ae6457e9919d12056dc6230ee133a00e82c131a99df51",
+      "import_sha256_lf": "4cbea489183091d324247cebc4cda57781da65104ebcb0d853338695b712ec97",
+      "import_sha256_raw": "4cbea489183091d324247cebc4cda57781da65104ebcb0d853338695b712ec97",
+      "donor_import_sha256_raw": "4cbea489183091d324247cebc4cda57781da65104ebcb0d853338695b712ec97",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_motion_sprites_imagegen_v1.png-3a89ef27f569045f4f0d9a702c5c3087.md5",
+          "sha256": "f11d1354f98baecd0237c201f869a714414ffe5f950a0b77117b6fb8477ec1bd",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_motion_sprites_imagegen_v1.png-3a89ef27f569045f4f0d9a702c5c3087.ctex",
+          "sha256": "81a68ac1b22fe93fe7fc237d5375e525d20cf712af1a22dc6945130d2f2112ac"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_motion_sprites_imagegen_v1.png-3a89ef27f569045f4f0d9a702c5c3087.md5",
+          "sha256": "f11d1354f98baecd0237c201f869a714414ffe5f950a0b77117b6fb8477ec1bd"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_pillar_reactive_sprites_imagegen_v1.png",
+      "source_sha256": "7c6180ff1fa42625a507f4c6cbb7143bea37f88c8fcdaa6dbc0b13187f9d50bf",
+      "import_sha256_lf": "1f6010df04953905b524a01b81624563b556dafe584efdb0b0bc4d64d1f6851f",
+      "import_sha256_raw": "1f6010df04953905b524a01b81624563b556dafe584efdb0b0bc4d64d1f6851f",
+      "donor_import_sha256_raw": "1f6010df04953905b524a01b81624563b556dafe584efdb0b0bc4d64d1f6851f",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png-0756353ac5cda0566d667e1399ff2b76.md5",
+          "sha256": "9f06f7a6ff0fa8b905d43b7731daeed831554c2f22ce753850c36d3d01b38460",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png-0756353ac5cda0566d667e1399ff2b76.ctex",
+          "sha256": "e375d8655641edaba0a18394da5f5f6c8f4b85b91c1d51e78abc29dca33454ba"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_pillar_reactive_sprites_imagegen_v1.png-0756353ac5cda0566d667e1399ff2b76.md5",
+          "sha256": "9f06f7a6ff0fa8b905d43b7731daeed831554c2f22ce753850c36d3d01b38460"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_shadow_clone_skillcard_imagegen_v1.png",
+      "source_sha256": "2960b576727120954f46499b45ca9628f5c0a78fb7f7a7bd169e5b0ea0c020e8",
+      "import_sha256_lf": "df36f38eed957cb8f05750bb68404f2345a19e90201ecd713901edfaa68e1e35",
+      "import_sha256_raw": "df36f38eed957cb8f05750bb68404f2345a19e90201ecd713901edfaa68e1e35",
+      "donor_import_sha256_raw": "df36f38eed957cb8f05750bb68404f2345a19e90201ecd713901edfaa68e1e35",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_shadow_clone_skillcard_imagegen_v1.png-d76644852fd73354084057895f22540e.md5",
+          "sha256": "c499dd785e02f456c911a16463e824e94edd6141ec8bda2381c584d883252906",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_shadow_clone_skillcard_imagegen_v1.png-d76644852fd73354084057895f22540e.ctex",
+          "sha256": "959b6fb0e446d776c00bb73579e54d51a91e3daaa482634207a66634a9d2d8d6"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_shadow_clone_skillcard_imagegen_v1.png-d76644852fd73354084057895f22540e.md5",
+          "sha256": "c499dd785e02f456c911a16463e824e94edd6141ec8bda2381c584d883252906"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_shuriken_skillcard_imagegen_v1.png",
+      "source_sha256": "a178f09249e7473c0021ae4bb3ad8f12ca59a4387403ce57a8f61b5b9d4d10d1",
+      "import_sha256_lf": "73d77f7cff8e7d7bd9c7a4cf1397f9df2ab5977bcee3d5d1ba078e519dea5c7c",
+      "import_sha256_raw": "73d77f7cff8e7d7bd9c7a4cf1397f9df2ab5977bcee3d5d1ba078e519dea5c7c",
+      "donor_import_sha256_raw": "73d77f7cff8e7d7bd9c7a4cf1397f9df2ab5977bcee3d5d1ba078e519dea5c7c",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_skillcard_imagegen_v1.png-fd6bd930cf7271cb7ce094a0a634f974.md5",
+          "sha256": "f14f115377e4187d72e77c8181bb1b15545ac57a7ea41f0ca1b864ecd633eccc",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_skillcard_imagegen_v1.png-fd6bd930cf7271cb7ce094a0a634f974.ctex",
+          "sha256": "fb3905e2b73af01d5e1e37781a77e91475a5a75c93c1877bc8fe5f13f0d191ba"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_shuriken_skillcard_imagegen_v1.png-fd6bd930cf7271cb7ce094a0a634f974.md5",
+          "sha256": "f14f115377e4187d72e77c8181bb1b15545ac57a7ea41f0ca1b864ecd633eccc"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\hud\\stage7_akamu_superspeed_skillcard_imagegen_v1.png",
+      "source_sha256": "ebffd860b9440730bde5cce901d93ce0cf512b67754d0365b96be92383427c46",
+      "import_sha256_lf": "2d13088f226aae3c9fff5b571e2c98637b44b60410ea7fa81350ef8f935247a7",
+      "import_sha256_raw": "2d13088f226aae3c9fff5b571e2c98637b44b60410ea7fa81350ef8f935247a7",
+      "donor_import_sha256_raw": "2d13088f226aae3c9fff5b571e2c98637b44b60410ea7fa81350ef8f935247a7",
+      "copied": [
+        {
+          "path": ".godot/imported/stage7_akamu_superspeed_skillcard_imagegen_v1.png-73b97eae24ffac56d5686ef93b8b7744.md5",
+          "sha256": "e2a85872a1b744ed7a4e081493f297695187c3b3577d221dbe6f0cc65293859e",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/stage7_akamu_superspeed_skillcard_imagegen_v1.png-73b97eae24ffac56d5686ef93b8b7744.ctex",
+          "sha256": "5fc949ca1949881609ab62e25b032ae6a9868744b02d98e591adcfb78c7d08f2"
+        },
+        {
+          "path": ".godot/imported/stage7_akamu_superspeed_skillcard_imagegen_v1.png-73b97eae24ffac56d5686ef93b8b7744.md5",
+          "sha256": "e2a85872a1b744ed7a4e081493f297695187c3b3577d221dbe6f0cc65293859e"
+        }
+      ]
+    },
+    {
+      "source": "assets\\sprites\\tower\\map_icons\\boss_akamu_rigo_imagegen_v1.png",
+      "source_sha256": "f0eb67b92664b5b061a48b61d31a89b7b4656b7a8aa57ff9cb3a198637528174",
+      "import_sha256_lf": "f1cd231f48fb6ba4c2427e98852b0efee464cf6ba94c53f90878b32059b25734",
+      "import_sha256_raw": "f1cd231f48fb6ba4c2427e98852b0efee464cf6ba94c53f90878b32059b25734",
+      "donor_import_sha256_raw": "f1cd231f48fb6ba4c2427e98852b0efee464cf6ba94c53f90878b32059b25734",
+      "copied": [
+        {
+          "path": ".godot/imported/boss_akamu_rigo_imagegen_v1.png-b10599a569a024783fc564c6f6939dd9.md5",
+          "sha256": "cbf58ddb26a9d251799d63df792fbeb71bfd28b572532f1e80b5cc2288bd6a54",
+          "bytes": 91
+        }
+      ],
+      "verified_artifacts": [
+        {
+          "path": ".godot/imported/boss_akamu_rigo_imagegen_v1.png-b10599a569a024783fc564c6f6939dd9.ctex",
+          "sha256": "8c22d2bdba1d29c99ad411fb267894d46b4e9e8402ae1ba67d5520d7ba040e46"
+        },
+        {
+          "path": ".godot/imported/boss_akamu_rigo_imagegen_v1.png-b10599a569a024783fc564c6f6939dd9.md5",
+          "sha256": "cbf58ddb26a9d251799d63df792fbeb71bfd28b572532f1e80b5cc2288bd6a54"
+        }
+      ]
+    }
+  ],
+  "verified_sources": 24,
+  "verified_artifacts": 48,
+  "note": "23 current Stage 7 sources / 46 artifacts; plus Akamu map icon. Donor-only obsolete bgm and undirected dash caches excluded."
+}

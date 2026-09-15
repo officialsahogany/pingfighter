@@ -6,7 +6,8 @@ extends RefCounted
 # share this snapshot so missing or transitional contexts keep one fallback
 # contract. The snapshot is data-only and performs no scene mutation.
 
-const DEFAULT_BOSS_POS := Vector2(330.0, 25.0)
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const DEFAULT_BOSS_POS := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5 - 50.0, WidthPolicy.DEFAULT_BOSS_LANE_Y)
 const DEFAULT_BOSS_SIZE := Vector2(100.0, 40.0)
 const MIN_VISUAL_SCALE := 0.2
 const MAX_VISUAL_SCALE := 1.0
@@ -14,6 +15,12 @@ const MAX_VISUAL_SCALE := 1.0
 var boss_pos := DEFAULT_BOSS_POS
 var boss_size := DEFAULT_BOSS_SIZE
 var visual_scale := MAX_VISUAL_SCALE
+
+
+static func default_position(context: Dictionary) -> Vector2:
+	var width := float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
+	var size: Vector2 = context.get("boss_paddle_size", Vector2(float(context.get("boss_paddle_width", 100.0)), 40.0))
+	return Vector2((width - size.x) * 0.5, WidthPolicy.get_boss_lane_y(width))
 
 
 func reset() -> void:

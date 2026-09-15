@@ -1,6 +1,7 @@
 extends Control
 
-const GAME_SIZE := Vector2(760.0, 750.0)
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const GAME_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 

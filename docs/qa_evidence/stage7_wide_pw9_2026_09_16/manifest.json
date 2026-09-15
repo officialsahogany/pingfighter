@@ -1,0 +1,251 @@
+{
+  "evidence": [
+    {
+      "path": "1920x1080_clip.json",
+      "sha256": "0b8d542c5b26e4e1d456fb1550a63a3b7801e86659b3dc1a48b62873e4170770",
+      "bytes": 567
+    },
+    {
+      "path": "1920x1080_clones_shuriken.png",
+      "sha256": "52c52594518ff6d98e32ac8e96dd2078ef94bfedb628d3df39064f25c0ca9d88",
+      "bytes": 2336456
+    },
+    {
+      "path": "1920x1080_cloud.png",
+      "sha256": "0aafb64632109c273c3c5e1ba6d63c98819a28bd046b6d57777280123a91026e",
+      "bytes": 2270677
+    },
+    {
+      "path": "1920x1080_geometry.json",
+      "sha256": "94df8e33ee3e4c6fb9dc7c41700e16c2c6074a439a7f3ffa6de648357711bbf3",
+      "bytes": 5580
+    },
+    {
+      "path": "1920x1080_rally.png",
+      "sha256": "b84ed14b5588326c5fc3b9c97c2fb039bdaeec38a13c95efdfd8874bba292712",
+      "bytes": 2316462
+    },
+    {
+      "path": "1920x1080_serve.png",
+      "sha256": "6ccc3c7bee82f19410fc6f7138155af23faf16c3c85df00e586a7080db486dcf",
+      "bytes": 2314303
+    },
+    {
+      "path": "3838x2157_clip.json",
+      "sha256": "0001eeb5c53f8c7471c0447caa1625ef496726e7244715b43cf45ddcc1c71031",
+      "bytes": 575
+    },
+    {
+      "path": "3838x2157_clones_shuriken.png",
+      "sha256": "4e744836703e9fabe404223123551499e4c9f91edfbcd90685e620f5e73901e0",
+      "bytes": 5469944
+    },
+    {
+      "path": "3838x2157_cloud.png",
+      "sha256": "f05fc7390827a29a808bfb49720ebfb9b20b45ef5cbecdd001d0be46b61b103f",
+      "bytes": 5436243
+    },
+    {
+      "path": "3838x2157_geometry.json",
+      "sha256": "b271ac47ade36dae77443b880d58250c90da550d939806f4013d086b06280126",
+      "bytes": 5447
+    },
+    {
+      "path": "3838x2157_rally.png",
+      "sha256": "865415712a10c77d9ff3516c503ff80039125d95ab9bba4313c262d42dcac242",
+      "bytes": 5357395
+    },
+    {
+      "path": "3838x2157_serve.png",
+      "sha256": "7094cd1198801de1eec7ebaac392ec7f67fa6ff9c42618e85140d4b3b97e03ed",
+      "bytes": 5336853
+    },
+    {
+      "path": "all_smokes.txt",
+      "sha256": "dd254ed855a4127eb74ee0ed2a2cf291285d8ebd1f963a550e93ed231806a401",
+      "bytes": 66323
+    },
+    {
+      "path": "baseline_failures.txt",
+      "sha256": "7ccb4b27a05d1eec09aa7194b0a863d1369c810cfc303fe1f7eb64b76e13a409",
+      "bytes": 65727
+    },
+    {
+      "path": "battle_3838_retry.txt",
+      "sha256": "86f2d012f200eccbb3f0f20087597f2cc4d1cacff9111417b59959aa2f22f18d",
+      "bytes": 12652
+    },
+    {
+      "path": "battle_final.txt",
+      "sha256": "34d6d674e99235acf66ae5a38182164240adc281fa44b315e2d5d1ac02172c18",
+      "bytes": 22372
+    },
+    {
+      "path": "cache_hashes.json",
+      "sha256": "ff94fbd4e4490b6cbda64e8db9cd09c71489f6dd42ddb5cb71f3443d431c1cc0",
+      "bytes": 28543
+    },
+    {
+      "path": "clip.txt",
+      "sha256": "ee0fe4f0620b84d279bd1ac491425833fbbcdf3bf2458be681dbed3807ab1d74",
+      "bytes": 1501
+    },
+    {
+      "path": "common_regressions.txt",
+      "sha256": "823562d583fcd23e3e4445aedc842a6ae98377adaa2f9a63154b1021a9b4a2b2",
+      "bytes": 2035
+    },
+    {
+      "path": "final_green.txt",
+      "sha256": "7c1e089f6297999e0cfa03779d0177a4ba384eff9064061b4539f65468bd82a4",
+      "bytes": 2018
+    },
+    {
+      "path": "guard.json",
+      "sha256": "35222d6240c7a8c618e1531e27f12d486b2992788e25a0475fc98a6d13a7ef8f",
+      "bytes": 1230
+    },
+    {
+      "path": "harness.txt",
+      "sha256": "e2c6d7702447e6f933258f1b8d625851da57ed6262c501af8fd8b21a96977281",
+      "bytes": 1125
+    },
+    {
+      "path": "headless_final.txt",
+      "sha256": "2be284721230a5b6f88bd234f8abb8c41c67eef87ea0998eeaabc5fa80c55828",
+      "bytes": 2139
+    },
+    {
+      "path": "inventory.txt",
+      "sha256": "19ac5319f44800ad17e022222e7a3fedfe3f962b067aac71bcd73df3eb28e2a5",
+      "bytes": 2105
+    },
+    {
+      "path": "mobile_760.json",
+      "sha256": "fa921c50ac2c38231e987e08f37670c8565386370b557736a7a849d3c7d6b1d2",
+      "bytes": 117
+    },
+    {
+      "path": "mobile_760.png",
+      "sha256": "23d0ae2882d1c534e7f3d1eefba4cef460e7bf1b54a1e1d8dbf369bbc9a1e839",
+      "bytes": 526245
+    },
+    {
+      "path": "mobile_baseline_final.txt",
+      "sha256": "1f85d09eeee3a4b5724fb03ea251a8f0ee9178de296c532101bb61b7537ba064",
+      "bytes": 500
+    },
+    {
+      "path": "mobile_candidate_final.txt",
+      "sha256": "942a778fdab6027a4a9d0ac2868fe6785de0daa5ad0847d488a729a4360f8c85",
+      "bytes": 501
+    },
+    {
+      "path": "reverse_clone.txt",
+      "sha256": "5890e8842c756941f6bbdffb99ae3d03a7ae78b88400e68fa9aee5c39f534237",
+      "bytes": 1290
+    },
+    {
+      "path": "reverse_shuriken.txt",
+      "sha256": "33b38a2a001ee4f009ef11522529763a38aabc605206ab302d8e438825178d7f",
+      "bytes": 1042
+    },
+    {
+      "path": "warnings_final.txt",
+      "sha256": "c526531f5ef80d796e8e8a371d589bc32a6b5bb83ece759f3bd4ace5c0c2e59a",
+      "bytes": 460
+    }
+  ],
+  "all_battle_captures": [
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_awakened.png",
+      "sha256": "56ad2360f631dbb387795b18b5ef14753dfa6cb9c735e4593d47839008816408",
+      "bytes": 2359187
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_cleanup.png",
+      "sha256": "8a99855ace04268a5cbf41409503f4d292f4b89fdd998fe96ddf27c56da7c6b4",
+      "bytes": 2317961
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_clones_shuriken.png",
+      "sha256": "52c52594518ff6d98e32ac8e96dd2078ef94bfedb628d3df39064f25c0ca9d88",
+      "bytes": 2336456
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_cloud.png",
+      "sha256": "0aafb64632109c273c3c5e1ba6d63c98819a28bd046b6d57777280123a91026e",
+      "bytes": 2270677
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_escape.png",
+      "sha256": "bed0b2cfccc100ef0e7b782d8b4f15f53c9d0cff822846f9ba425f4e1bc34ddc",
+      "bytes": 2339162
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_rally.png",
+      "sha256": "b84ed14b5588326c5fc3b9c97c2fb039bdaeec38a13c95efdfd8874bba292712",
+      "bytes": 2316462
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_serve.png",
+      "sha256": "6ccc3c7bee82f19410fc6f7138155af23faf16c3c85df00e586a7080db486dcf",
+      "bytes": 2314303
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_superspeed.png",
+      "sha256": "1db06186da95aecc414d1f42a69d0633cd0b71202ccec9a6e18e4b8b6dd44d6c",
+      "bytes": 2254036
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_superspeed_freeze.png",
+      "sha256": "37bc23c9cc0a9af05e332119e9880c9aae6fbb5cf9d73b55373898f52c1c00d0",
+      "bytes": 1680156
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_awakened.png",
+      "sha256": "7cee9107c5a384b31f35b5f79d1fb8f791871e1e56387c0c48c98106f09ebc3e",
+      "bytes": 5525588
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cleanup.png",
+      "sha256": "811b0b485a8218066d48708484bda8036cc47bf07d5932898a7c004e51434c89",
+      "bytes": 5392965
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_clones_shuriken.png",
+      "sha256": "4e744836703e9fabe404223123551499e4c9f91edfbcd90685e620f5e73901e0",
+      "bytes": 5469944
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cloud.png",
+      "sha256": "f05fc7390827a29a808bfb49720ebfb9b20b45ef5cbecdd001d0be46b61b103f",
+      "bytes": 5436243
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_escape.png",
+      "sha256": "1f9524e7acc5e4994d677f3d95fc84cab2d4f3440b0a69ba3f9dfc899eda6892",
+      "bytes": 5476011
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_rally.png",
+      "sha256": "865415712a10c77d9ff3516c503ff80039125d95ab9bba4313c262d42dcac242",
+      "bytes": 5357395
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_serve.png",
+      "sha256": "7094cd1198801de1eec7ebaac392ec7f67fa6ff9c42618e85140d4b3b97e03ed",
+      "bytes": 5336853
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed.png",
+      "sha256": "33d3694063d8f853add6fcbaa0364ca34b5a9829205847d271596dbc9c21faae",
+      "bytes": 5290751
+    },
+    {
+      "path": "godot/.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed_freeze.png",
+      "sha256": "c398ec0811179e1dcde8803737fa685eef8b0748c677f22ce06431aa11fc2a37",
+      "bytes": 3921787
+    }
+  ]
+}

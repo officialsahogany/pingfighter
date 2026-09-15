@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const LEGACY_FPS := 60.0
-const FIELD_WIDTH := 760.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const GAUGE_COST := 100.0
 const TRIGGER_CHANCE := 0.25
 const CAST_SEC := 0.50
@@ -26,6 +29,8 @@ const MAX_ENTITIES := 8
 const TEMP_GOLDEN_CHANCE := 0.50
 const TEMP_GOLDEN_MUHON_DROPS := 1
 
+var field_width := FIELD_WIDTH
+
 var casting := false
 var cast_elapsed_sec := 0.0
 var cooldown_remaining_sec := INITIAL_COOLDOWN_SEC
@@ -41,6 +46,7 @@ var entities: Array = []
 
 func reset_full() -> void:
 	clear_round_transients()
+	field_width = FIELD_WIDTH
 	cooldown_remaining_sec = INITIAL_COOLDOWN_SEC
 	pity_failures = 0
 
@@ -184,8 +190,8 @@ func try_start_cast(
 			pity_failures += 1
 			return false
 	var boss_pos: Vector2 = _as_vector2(
-		context.get("boss_pos", Vector2(330.0, 25.0)),
-		Vector2(330.0, 25.0)
+		context.get("boss_pos", Geometry.default_position(context)),
+		Geometry.default_position(context)
 	)
 	var boss_size: Vector2 = _as_vector2(
 		context.get("boss_paddle_size", Vector2(
@@ -194,6 +200,7 @@ func try_start_cast(
 		)),
 		Vector2(100.0, 40.0)
 	)
+	field_width = float(context.get("width", field_width))
 	casting = true
 	pity_failures = 0
 	cast_elapsed_sec = 0.0
@@ -271,7 +278,7 @@ func spawn_entities(center: Vector2, spawn_awakened: bool, rng: RandomNumberGene
 			"center": center,
 			"spawn_center": center,
 			"size": SIZE,
-			"offset_x": offset,
+			"offset_x": float(offset) * (field_width / FIELD_WIDTH),
 			"direction": direction,
 			"velocity_x": velocity_x,
 			"motion_noise_state": motion_noise_state,
@@ -441,7 +448,7 @@ func _advance_motion_tick(clone: Dictionary) -> void:
 	var velocity_x: float = float(clone.get("velocity_x", 0.0))
 	center.x += velocity_x
 	var min_center_x: float = WALL_MARGIN + size.x * 0.5
-	var max_center_x: float = FIELD_WIDTH - WALL_MARGIN - size.x * 0.5
+	var max_center_x: float = field_width - WALL_MARGIN - size.x * 0.5
 	if center.x < min_center_x:
 		center.x = min_center_x
 		velocity_x = absf(velocity_x)

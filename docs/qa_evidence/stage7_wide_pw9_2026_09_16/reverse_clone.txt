@@ -1,0 +1,25 @@
+Godot smoke tests proceeding while this project is running interactively (PID 38728, PID 17148) because this wrapper de
+clares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\m6_highlight_20260911\godot
+Smoke count: 1
+Per-test timeout: 60s
+
+==> res://tests/stage7_wide_geometry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: clone travels in right extension
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_wide_geometry_smoke.gd:108)
+ERROR: clone right wall keeps radius and margin
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_wide_geometry_smoke.gd:108)
+
+FAILED: res://tests/stage7_wide_geometry_smoke.gd
+  res://tests/stage7_wide_geometry_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/stage7_wide_geometry_smoke.gd: res://tests/stage7_wide_geometry_smoke.gd failed with exit code 1

@@ -1,0 +1,20 @@
+ALLOWED godot/tests/battle_fx_scope_contract_smoke.gd [missing_smoke] owner_batch=FX scope and host lifecycle batch (K1
+-2 follow-up) reentry=Land battle_field_fx_scope.gd, battle_field_fx_host.gd and battle_fx_legacy_host_inventory.json w
+ith every production consumer and preserve the reviewed type fix; pass the scope lifecycle smoke and reverse leg, then
+land the smoke and remove this entry together.
+ALLOWED godot/tests/mika_hanmiryang_fullmotion_runtime_smoke.gd [missing_smoke] owner_batch=Han Miryang Live2D edge-sta
+bilization batch reentry=Land character_live2d_outer_haze_draw.gd, matching preview/screen consumers, v47 idle and acce
+pted click/chest assets with 97-frame motion configuration; pass the fullmotion smoke and visual gates, then land the s
+moke and remove this entry together.
+ALLOWED godot/tests/mika_hanmiryang_max_idle_runtime_smoke.gd [missing_smoke] owner_batch=Han Miryang Live2D edge-stabi
+lization batch reentry=Land character_live2d_outer_haze_draw.gd, v47 idle assets, preview consumers and 97-frame idle c
+onfiguration; pass the max-idle smoke and visual gates, then land the smoke and remove this entry together.
+ALLOWED godot/tests/serin_chest_click_runtime_smoke.gd [missing_smoke] owner_batch=Serin Live2D motion promotion batch
+reentry=Land v12 chest assets, v11 comparison fixtures and matching chest-click/click/idle configuration with preview c
+onsumers; pass the chest-click smoke and visual gates, then land the smoke and remove this entry together.
+ALLOWED godot/tests/serin_max_idle_runtime_smoke.gd [missing_smoke] owner_batch=Serin Live2D motion promotion batch ree
+ntry=Land the v5 idle 97-frame/four-page configuration and preview/prewarm consumers matching the tracked PNG/import se
+t; pass the max-idle smoke and visual gates, then land the smoke and remove this entry together.
+Focused smoke inventory summary: tree=7c70e152c04c2f23cfe8e357b91cd6d5a72f0dfd tests=595 missing=5 allowed=5 new=0 stal
+e=0 errors=0
+Focused smoke inventory: ok tree=7c70e152c04c2f23cfe8e357b91cd6d5a72f0dfd tests=595 missing=5 allowed=5 new=0 stale=0

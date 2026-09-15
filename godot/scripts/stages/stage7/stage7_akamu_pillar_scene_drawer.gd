@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # Stage 7 Akamu Rigo pillar-scene orchestrator.
 # Reuses the common pillar HUD and appends the Stage 7 boss-skill rail after
 # the playfield, matching the Stage 6 module boundary.
@@ -68,8 +70,8 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	var view_size := _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset := _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size := _get_vector2(context, "game_size", Vector2.ZERO)
-	var width := float(context.get("width", 760.0))
-	var height := float(context.get("height", 750.0))
+	var width := float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
+	var height := float(context.get("height", WidthPolicy.PLAYFIELD_HEIGHT))
 	var time_seconds := float(Time.get_ticks_msec()) / 1000.0
 	var quality_scale := _get_pillar_quality_scale(context)
 
@@ -131,7 +133,7 @@ func draw_pillar_background_overlay(canvas: CanvasItem, context: Dictionary, _re
 	var view_size := _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset := _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size := _get_vector2(context, "game_size", Vector2.ZERO)
-	var width := float(context.get("width", 760.0))
+	var width := float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var quality_scale := _get_pillar_quality_scale(context)
 	var stage_background: Object = states.get("stage_background", null)
 	if stage_background != null and stage_background.has_method("draw_pillar_background_overlay"):
@@ -181,6 +183,8 @@ func _draw_stage7_akamu_boss_skill_hud(
 	if state == null or not state.has_method("get_hud_context"):
 		return
 	var hud_context := context.duplicate(true)
+	hud_scene_drawer.prepare_top_bar_currency(hud_context, registry, game_offset, game_size)
+	hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(hud_context, registry, game_offset, game_size)
 	hud_context.merge(state.get_hud_context(null, context), true)
 	hud_context["current_stage"] = 7
 	hud_context["view_size"] = view_size
