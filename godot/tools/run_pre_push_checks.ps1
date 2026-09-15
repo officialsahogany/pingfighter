@@ -49,6 +49,15 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 # .github/workflows/godot-ci.yml. The two are separate literal copies; if you
 # add/remove a focused smoke, edit BOTH.
 $focusedSmoke = @(
+    "res://tests/battle_playfield_width_policy_smoke.gd",
+    "res://tests/stage1_playfield_width_context_parity_smoke.gd",
+    "res://tests/stage1_playfield_width_ball_wall_smoke.gd",
+    "res://tests/stage1_playfield_width_stage_entry_smoke.gd",
+    "res://tests/stage1_playfield_width_layout_smoke.gd",
+    "res://tests/stage1_floor_art_extension_smoke.gd",
+    "res://tests/stage1_playfield_width_fx_clip_smoke.gd",
+    "res://tests/stage1_playfield_width_highlight_smoke.gd",
+    "res://tests/stage1_playfield_width_shared_bounds_smoke.gd",
     "res://tests/stutter_m5_mythic_sync_smoke.gd",
     "res://tests/stutter_m5_arity_cache_smoke.gd",
     "res://tests/stutter_m7_viper_revision_smoke.gd",

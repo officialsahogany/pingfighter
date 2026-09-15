@@ -25,10 +25,10 @@ func _init() -> void:
 			owner.set("playfield_width", -1.0)
 			driver.apply_tower_encounter_identity(owner, {"stage": stage, "variant": variant})
 			_expect(owner.get("playfield_width") == expected, "encounter " + variant)
-	var sanjeok := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
+	var encounter: Dictionary = preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve("sanjeok")
 	var driver := preload("res://scripts/core/battle_scene_match_event_driver.gd").new()
-	driver.apply_tower_encounter_identity(owner, {"stage": 1, "variant": "podo", "event_combat_id": "sanjeok"})
-	_expect(owner.get("playfield_width") == 1000.0 and sanjeok != null, "sanjeok encounter")
+	driver.apply_tower_encounter_identity(owner, encounter)
+	_expect(owner.get("playfield_width") == 1000.0 and owner.get("stage1_boss_variant") == "podo" and encounter.encounter_id == "sanjeok", "sanjeok encounter")
 	owner.selection_state = null
 	selection.free()
 	if _failures.is_empty():

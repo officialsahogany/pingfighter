@@ -235,7 +235,10 @@ func _contact_probes(owner: Object, registry: Object, flow: Object) -> void:
 	var motion: Object = registry.get_instance("ball_motion_stepper")
 	var result: Dictionary = motion.step(Vector2(380, 330), Vector2(0, 60), Vector2.DOWN * 6.85, context)
 	_expect(result.event == "none", "route has zero invisible installation collisions")
-	var paddle: Dictionary = motion.step(Vector2(380, 660), Vector2(0, 50), Vector2.DOWN * 6.85, context)
+	# Probe the real paddle preserved by the combat checkpoint, including a
+	# Stage 1 paddle centered at x=500 before the route returns to width 760.
+	var paddle_center_x := Vector2(context.player_pos).x + Vector2(context.player_paddle_size).x * 0.5
+	var paddle: Dictionary = motion.step(Vector2(paddle_center_x, 660), Vector2(0, 50), Vector2.DOWN * 6.85, context)
 	_expect(paddle.event == "player_paddle", "only real bottom player paddle collides")
 	print("S9_COLLISION mode=%s installation=%s paddle=%s size=%s" % [_mode, result.event, paddle.event, owner.get("ball_size")])
 

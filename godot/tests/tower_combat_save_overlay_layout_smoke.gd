@@ -8,6 +8,11 @@ const Overlay := preload("res://scripts/tower_ascent/tower_combat_save_overlay.g
 const ViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 
 
+class WidthOwner:
+	extends Node2D
+	var playfield_width := 760.0
+
+
 class FakeGate:
 	extends RefCounted
 	signal wait_state_changed
@@ -40,7 +45,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var owner := Node2D.new()
+	var owner := WidthOwner.new()
 	owner.name = "main"
 	root.add_child(owner)
 	var registry := FakeRegistry.new()
@@ -67,6 +72,16 @@ func _run() -> void:
 	overlay._process(0.016)
 	_expect(gate.polls == 1, "process tick should still poll the gate once")
 	_expect(overlay.position.is_equal_approx(layout.game_offset) and overlay.scale.is_equal_approx(Vector2.ONE * float(layout.render_scale)), "per-frame sync should re-apply the playfield transform")
+
+	# PW-1: width changes move the clip and child anchors together, then restore.
+	var retry_x: float = overlay.retry_button.position.x
+	for width in [1000.0, 760.0]:
+		owner.playfield_width = width
+		overlay._sync_layout()
+		var sized_layout: Dictionary = registry.layout.build_game_layout(view_size, width, 750.0)
+		_expect(overlay.size == Vector2(width, 750.0), "save modal clip follows current field width")
+		_expect(overlay.get_global_rect().is_equal_approx(Rect2(sized_layout.game_offset, sized_layout.game_size)), "save modal covers full current playfield")
+		_expect(is_equal_approx(overlay.retry_button.position.x, retry_x + (width - 760.0) * 0.5), "save modal buttons remain centered after width change")
 
 	# 역방향: registry 없는 픽스처 경로는 항등 변환을 유지한다(기존 wait 픽스처 계약).
 	var bare_owner := Node2D.new()
