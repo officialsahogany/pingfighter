@@ -60,8 +60,9 @@
 ## PW-3 HUD bumper payload (2026-09-15)
 
 - `ball/hud_obstacle_payload_resolver` owns opponent eligibility, populated /
-  sealed slots, per-obstacle debounce and calls to the existing use/reset APIs.
-  Gauge and synchronous active-item changes return through the ball snapshot.
+  sealed skill slots, per-obstacle debounce and calls to the existing reset APIs.
+  Gauge changes return through the ball snapshot. PW-7 removes item use from
+  this owner; all item faces retain physical reflection and normal pulse/audio.
   The scene driver passes temporary owner/registry references without retaining
   them in the cached dependency bundle.
 - `ball_motion_event_processor` keeps reflection ownership, caps the three big
@@ -82,8 +83,11 @@
 
 - `characters/hud_rope_bounce_resolver`: pure shared chord/rect contact, swept
   horizontal dash separation, inward-motion and airborne/cooldown gates.
-- `characters/hud_rope_motion_state`: self-induced 4/0.80 or 5f + 14/0.86
-  motion, 10f cooldown, shared pulse/cue dispatch; no hostile CC resistance.
+- `characters/hud_rope_motion_state`: PW-7 player profile owns unlocked 19.8 px
+  walking displacement over 4f and 5f + 28/0.86 dash motion. Default boss profile
+  retains 4/0.80 or 5f + 14/0.86. Both keep 10f cooldown and pulse/cue dispatch;
+  no hostile CC resistance. Player movement opts in and applies the walk offset;
+  reset, missing ropes and a new dash retire pending walk displacement.
 - `hud/hud_rope_context`: cached PW-2 paddle-band filtering and AI center bounds.
 - Player movement and the shared Smasher controller own walking/post-dash
   contact and control locking. All five character routes use the shared dash.

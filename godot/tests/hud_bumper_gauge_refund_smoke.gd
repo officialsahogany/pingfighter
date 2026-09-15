@@ -15,7 +15,7 @@ func _init() -> void:
 	expect(float(f.owner.get("special_gauge")) == maximum, "next frame no gauge refund")
 	print("PW3_GAUGE frame_end/next=", f.owner.get("special_gauge"), "/", maximum)
 
-	# Instant item must read the current frame's gauge and survive snapshot too.
+	# PW-7: item faces reflect without consuming an item or mutating the gauge.
 	var item := Fixture.new()
 	item.intensity.register_hit("boss")
 	item.owner.set("active_item_slots", [item.item("gauge_charge")])
@@ -29,6 +29,7 @@ func _init() -> void:
 	item.owner.set("ball_vel", Vector2(20, 0))
 	item.driver.update_ball(item.owner, item.registry, 1.0 / 60)
 	expect(item.stepper.last_result.get("obstacle_id") == "item_slot_0", "actual frame hits item face")
-	expect(item.owner.get("active_item_slots").is_empty(), "frame item consumed")
-	expect(float(item.owner.get("special_gauge")) > 10.0, "item gauge survives snapshot")
+	expect(item.owner.get("active_item_slots") == [item.item("gauge_charge")], "frame item retained")
+	expect(float(item.owner.get("special_gauge")) == 10.0, "item contact leaves frame gauge unchanged")
+	expect(float(item.owner.get("ball_vel").x) < 0.0, "item face still reflects")
 	finish("hud_bumper_gauge_refund_smoke")

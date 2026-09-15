@@ -49,7 +49,7 @@ func _capture(label: String) -> Image:
 		_main.queue_redraw()
 		await create_timer(1.0 / 60.0).timeout
 	_main.set("player_pos", result.player_pos)
-	_expect(absf(float(result.player_pos.x) - start_x - 100.0) < 3.0, "rendered rebound ends 100 px from rope")
+	_expect(absf(float(result.player_pos.x) - start_x - 199.35) <= 1.0, "PW7 rendered rebound ends 200 px from rope")
 	await super._capture("rope_rebound_end")
 	print("PW4_VULKAN bright_pixels=%d rebound_px=%.4f resolution=%s" % [bright, float(result.player_pos.x) - start_x, _view])
 	deps.clear()

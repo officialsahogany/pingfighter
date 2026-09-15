@@ -124,7 +124,7 @@ func _verify_rope_independence() -> void:
 				break
 			rope.tick()
 		distances.append(rope.pos.x - origin)
-		_expect(absf(distances.back() - 99.6758) < 0.01 and rope.audio.bounces == 1, "PW4 rebound remains 99.6758px with one cue")
+		_expect(absf(distances.back() - 199.35) <= 1.0 and rope.audio.bounces == 1, "PW7 rebound remains about 200px with one cue")
 	_expect(is_equal_approx(distances[0], distances[1]), "dash distance perk cannot scale rope rebound")
 	print("PW6_B_ROPE rebound_px=", distances)
 

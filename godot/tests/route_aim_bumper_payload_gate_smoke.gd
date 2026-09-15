@@ -44,6 +44,9 @@ func _run() -> void:
 	f.refresh()
 	_expect(not f.resolve("player_gauge", "boss").applied.is_empty(), "positive combat gauge payload")
 	f.hits.reset()
+	for hitter in ["player", "boss", ""]:
+		_expect(f.resolve("item_slot_0", hitter).applied.is_empty(), "combat item face also has no payload")
+	_expect(f.owner.get("active_item_slots") == [f.item("gauge_charge")] and f.hits.last_payload_msec.is_empty(), "combat slot retains inventory and no debounce")
 	var spy := PayloadSpy.new()
 	f.controller.motion_event_processor._hud_payload = spy
 	phase.phase = "ROUTE_AIM"

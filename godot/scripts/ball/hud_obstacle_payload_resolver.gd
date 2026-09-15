@@ -6,8 +6,6 @@ const FORM_SKILLS := {
 	"baekrin_mount": [], # Both displayed mount sockets are sealed.
 }
 
-const Reader := preload("res://scripts/core/battle_scene_owner_reader.gd")
-
 # Called only by the wide Stage 1 HUD collision event, after reflection.
 func resolve(obstacle_id: String, last_hit_by: String, context: Dictionary, deps: Dictionary) -> Dictionary:
 	var result := {"applied": [], "snapshot": {}}
@@ -58,14 +56,6 @@ func resolve(obstacle_id: String, last_hit_by: String, context: Dictionary, deps
 				if not name.is_empty() and index not in locked and not sealed and skill_state != null:
 					skill_state.reset_slot_cooldown(name)
 					result.applied.append("skill:" + name)
-			elif obstacle_id.begins_with("item_slot_"):
-				var index := _slot_index(obstacle_id, "item_slot_")
-				var runtime: Object = deps.get("active_item_runtime")
-				var owner: Object = deps.get("owner")
-				var slots: Array = Reader.get_array(owner, "active_item_slots")
-				if index >= 0 and index < slots.size() and slots[index] is Dictionary and not slots[index].is_empty() and runtime != null:
-					if _use_item(runtime, index, owner, deps.get("registry"), context.get("ball_snapshot", {}), result.snapshot):
-						result.applied.append("item_slot_%d" % index)
 			elif obstacle_id.begins_with("boss_card_"):
 				if last_hit_by == "player":
 					for obstacle in context.get("hud_obstacles", []):
@@ -95,24 +85,3 @@ func _reset_form_skill(name: String, deps: Dictionary) -> bool:
 func _slot_index(id: String, prefix: String) -> int:
 	var suffix := id.trim_prefix(prefix)
 	return int(suffix) if suffix.is_valid_int() else -1
-
-
-# Input-use effects read/write the real scene owner. Expose this frame's current
-# snapshot for that synchronous call, then carry its writes back through the
-# ordinary frame result. This preserves gauge/velocity effects (GRT-049) while
-# inventory consumption and throw-controller state retain their original owners.
-func _use_item(runtime: Object, index: int, owner: Object, registry: Object, snapshot: Dictionary, changed: Dictionary) -> bool:
-	var previous: Dictionary = {}
-	for key in snapshot:
-		var current: Variant = owner.get(key)
-		if current == null:
-			continue # Frame-local interpolation/limit keys have no scene property.
-		previous[key] = current
-		owner.set(key, snapshot[key])
-	var used: bool = runtime.use_slot(index, owner, registry)
-	for key in previous:
-		var value: Variant = owner.get(key)
-		if used and value != snapshot[key]:
-			changed[key] = value
-		owner.set(key, previous[key])
-	return used

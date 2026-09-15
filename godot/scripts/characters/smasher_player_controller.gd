@@ -446,6 +446,9 @@ func update(
 		if dash_pos is Vector2:
 			next_pos = dash_pos
 		next_speed = float(dash_update.get("player_speed", next_speed))
+		if rope_was_dashing and rope_movement != null:
+			# A new dash takes over immediately; do not resume an old walk push later.
+			rope_movement.rope_motion.cancel_walk_push()
 		if rope_was_dashing and rope_movement != null and motion_config.has("hud_ropes"):
 			rope_movement.rope_motion.tick_cooldown(fps_scale)
 			var rope_hit: Dictionary = rope_movement.resolve_rope_contact(next_pos, rope_dash_start_x, true, float(motion_config.get("paddle_width", 155.0)), motion_config)

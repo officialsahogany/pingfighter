@@ -14,8 +14,9 @@ class InputReader extends RefCounted:
 
 class AudioSpy extends RefCounted:
 	var bounces := 0
+	var expected_speed := 14.0
 	func play_trampoline_bounce(speed: float) -> void:
-		assert(speed == 14.0)
+		assert(speed == expected_speed)
 		bounces += 1
 
 var movement := Movement.new()
@@ -32,6 +33,7 @@ var config := {"play_left": 0.0, "play_right": 1334.0, "width": 1334.0, "paddle_
 var deps: Dictionary
 
 func _init() -> void:
+	audio.expected_speed = 28.0
 	config["hud_ropes"] = Layout.new().build_obstacles(1334, 750, {})
 	config["hud_obstacle_hit_state"] = hits
 	config["rope_audio"] = audio
