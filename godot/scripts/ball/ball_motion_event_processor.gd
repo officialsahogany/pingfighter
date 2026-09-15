@@ -365,10 +365,12 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	if big_orb:
 		reflected = reflected.normalized() * minf(reflected.length() * 1.3, float(context.get("max_ball_speed", 36.0)))
 	scene["ball_vel"] = reflected
-	var payload_context := context.duplicate()
-	payload_context["ball_snapshot"] = scene
-	var payload := _hud_payload.resolve(obstacle_id, str(context.get("last_hit_by", "")), payload_context, deps)
-	scene.merge(payload.snapshot, true)
+	var payload := {"applied": [], "snapshot": {}}
+	if bool(context.get("combat_phase_active", false)):
+		var payload_context := context.duplicate()
+		payload_context["ball_snapshot"] = scene
+		payload = _hud_payload.resolve(obstacle_id, str(context.get("last_hit_by", "")), payload_context, deps)
+		scene.merge(payload.snapshot, true)
 	# 큰 구슬 3종은 즉시 반사 대신 8프레임 눌림(sink→hold→spring)을 탄다. 확정된 반사
 	# 속도는 dwell 이 보관했다가 방출 프레임에 싣고, 그동안 공은 skip 소유 채널에 있다.
 	# (이전의 2프레임 전역 히트스톱은 공만 머무는 dwell 로 대체됐다.)

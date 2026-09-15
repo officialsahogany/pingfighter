@@ -1,5 +1,28 @@
 # Godot Port Architecture
 
+## PW-5: route aim full bleed
+
+The stage-width policy now includes ROUTE_AIM. Route entry promotes the owner
+before target caching, pickup placement and serve reset, including re-entry
+from a 760 node modal. NODE_MODAL and settlement/ending still demote to 760.
+The tuning owner derives legacy target/placement aliases from exact fractions;
+the flow passes the policy width to targets, pickups and acquisition targets.
+
+At baseline 02d987a83, route painting still lives in
+`tower_ascent_flow_renderer.gd` (the separate route renderer is not in this
+commit). Drawer -> flow -> renderer forwards width/height for hints and wind;
+only 760/modal painting retains fixed dimensions. Wide hints clear the top bar.
+The route composition suppresses its frame border on full-bleed desktops and
+the Tower input controller uses the same policy layout as drawing.
+
+`tower_ascent_route_serve_runtime` caches the visible HUD bumper context at
+entry and consumes the existing collision processor and eight-frame physical
+dwell. Hidden boss rails are omitted; the visible shared boss orb remains a
+bumper. Selection, reset and cancel clear dwell, hit pulses, dent hosts and
+detached ball/trail hosts so NODE_MODAL cannot retain a bank-shot ghost.
+Only COMBAT calls the payload resolver; the resolver also rejects noncombat
+contexts. Ordinary non-Tower battles retain COMBAT behavior.
+
 ## PW-3 bumper payload boundary
 
 Wide Stage 1 HUD collisions delegate rewards to

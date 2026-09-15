@@ -1,5 +1,29 @@
 # Godot Module Ownership Ledger
 
+## PW-5 (2026-09-15)
+
+- `battle_playfield_width_policy`: ROUTE_AIM follows current-stage width;
+  modal/ending demotion and overlay retention remain unchanged.
+- `tower_ascent_tuning`: exact width fractions and derived 760 compatibility
+  aliases; route pickup rectangle and acquisition target helpers.
+- `tower_ascent_flow_map_progress`: promote width before route target cache,
+  placement and serve initialization; pass owner width to placement consumers.
+- `tower_ascent_flow_renderer`: baseline 02d987a83 route painter, with explicit
+  width/height for wind, hints and right-edge placement. Wide hint baselines
+  are 64/86 so both lines clear the top HUD; 760 keeps 42/64.
+- `battle_scene_drawer` / flow runtime: dimension forwarding and wide route
+  border suppression. `battle_scene_input_controller`: matching input layout.
+- `tower_ascent_route_serve_runtime`: selective route bumper context and dwell
+  ticking, reusing `ball_motion_event_processor` reflection/dent behavior.
+  Visible boss orb stays physical; suppressed boss rails do not collide.
+  Route exit clears detached ball/trail hosts along with dwell and dent state.
+- `ball_update_context`: COMBAT phase identity. The event processor gates only
+  payload dispatch; `hud_obstacle_payload_resolver` rejects noncombat callers.
+- `route_aim_full_bleed_smoke` and `route_aim_bumper_payload_gate_smoke`: live
+  owner geometry/input, real route collision/dwell, resolver-call exclusion,
+  cleanup, and COMBAT positive controls. Vulkan QA covers victory -> route ->
+  modal and simultaneous baseline/candidate 760 route-layer pixel parity.
+
 ## PW-3 HUD bumper payload (2026-09-15)
 
 - `ball/hud_obstacle_payload_resolver` owns opponent eligibility, populated /

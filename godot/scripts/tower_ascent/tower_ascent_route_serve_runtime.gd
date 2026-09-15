@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const BattleSceneOwnerReader := preload(
 	"res://scripts/core/battle_scene_owner_reader.gd"
@@ -42,6 +44,9 @@ var _input_reader: Object = null
 var _movement_state: Object = null
 var _player_control_context: Object = null
 var _player_control_config_builder: Object = null
+var _hud_context: Dictionary = {}
+var _hud_deps: Dictionary = {}
+var _hud_processor: Object = null
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 var _character_type := PlayerCharacterRuntime.SMASHER
 var _fixture_ball_position := Vector2.ZERO
@@ -93,11 +98,13 @@ func begin(owner: Object, registry: Object, wind_model: Variant = {}) -> Diction
 		cancel()
 		return {"accepted": false, "reason": "missing_route_serve_contract"}
 	_prepare_next_serve()
+	_configure_hud_bumpers()
 	_active = true
 	return {"accepted": true, "reason": "ready"}
 
 
 func cancel() -> void:
+	_clear_hud_bumpers()
 	if _active:
 		_hide_owned_ball()
 	_active = false
@@ -114,6 +121,9 @@ func cancel() -> void:
 	_movement_state = null
 	_player_control_context = null
 	_player_control_config_builder = null
+	_hud_context.clear()
+	_hud_deps.clear()
+	_hud_processor = null
 	_character_type = PlayerCharacterRuntime.SMASHER
 	_fixture_ball_position = Vector2.ZERO
 	_fixture_ball_velocity = Vector2.ZERO
@@ -183,7 +193,7 @@ func update(
 func debug_serve_toward(target_position: Vector2) -> void:
 	if not _active:
 		return
-	var origin := Vector2(BattleSceneConfig.WIDTH * 0.5, BattleSceneConfig.HEIGHT - 85.0)
+	var origin := Vector2(PlayfieldWidthPolicy.get_width(_owner) * 0.5, BattleSceneConfig.HEIGHT - 85.0)
 	var direction := (target_position - origin).normalized()
 	_fixture_ball_position = origin
 	_fixture_ball_velocity = direction * DEBUG_SERVE_SPEED_PER_FRAME
@@ -193,7 +203,7 @@ func debug_serve_toward(target_position: Vector2) -> void:
 
 
 func debug_serve_miss() -> void:
-	debug_serve_toward(Vector2(BattleSceneConfig.WIDTH * 0.5, -60.0))
+	debug_serve_toward(Vector2(PlayfieldWidthPolicy.get_width(_owner) * 0.5, -60.0))
 
 
 func is_ball_in_flight() -> bool:
@@ -250,7 +260,7 @@ func get_aim_gauge_model() -> Dictionary:
 	var player_pos := _owner_vector2(
 		"player_pos",
 		Vector2(
-			BattleSceneConfig.WIDTH * 0.5 - 77.5,
+			PlayfieldWidthPolicy.get_width(_owner) * 0.5 - 77.5,
 			BattleSceneConfig.HEIGHT - 50.0
 		)
 	)
@@ -376,6 +386,13 @@ func _advance_live_ball(
 	targets: Array[Dictionary],
 	pickups: Array[Dictionary]
 ) -> Dictionary:
+	var dwell: Object = _hud_deps.get("hud_bumper_dwell_state")
+	if dwell != null and dwell.is_active():
+		var held: Dictionary = dwell.apply_dwell_ball_motion(maxf(0.0, delta) * 60.0)
+		_set_owner_value("ball_pos", held.ball_pos)
+		_set_owner_value("ball_vel", held.ball_vel)
+		if bool(held.get("skip_ball_motion_step", false)):
+			return {"status": STATUS_FLIGHT, "pickup_ids": []}
 	var previous := _owner_vector2("ball_pos", Vector2.ZERO)
 	var velocity := _owner_vector2("ball_vel", Vector2.ZERO)
 	# 피드백2 6항: wind exerts a real lateral force on the flying route ball
@@ -395,13 +412,23 @@ func _advance_live_ball(
 		_build_route_motion_context()
 	)
 	var current := _vector2(step_result.get("ball_pos", previous), previous)
+	var event := str(step_result.get("event", "none"))
+	var hits: Object = _hud_deps.get("hud_obstacle_hit_state")
+	if hits != null:
+		hits.observe_event(event)
 	var pickup_ids := _find_hit_pickup_ids(previous, current, _ball_radius(), pickups)
 	var target_id := _find_hit_target(previous, current, _ball_radius(), targets)
 	if not target_id.is_empty():
 		_set_owner_value("ball_pos", current)
 		_hide_owned_ball()
 		return {"status": STATUS_HIT, "target_id": target_id, "pickup_ids": pickup_ids}
-	match str(step_result.get("event", "none")):
+	match event:
+		"hud_obstacle":
+			var scene := {"ball_pos": current, "ball_vel": velocity}
+			_hud_processor._process_hud_obstacle(step_result, scene, _hud_context, _hud_deps)
+			_set_owner_value("ball_pos", scene.ball_pos)
+			_set_owner_value("ball_vel", scene.ball_vel)
+			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"wall":
 			var side := str(step_result.get("side", ""))
 			var impact_speed := velocity.length()
@@ -502,12 +529,14 @@ func _update_fixture_flight(
 
 
 func _prepare_next_serve() -> void:
+	_clear_hud_bumpers()
 	_round_state.set_player_serves(true)
 	_round_state.reset_round_wait()
 	_ball_driver.reset_ball(_owner, _registry)
 
 
 func _hide_owned_ball() -> void:
+	_clear_hud_bumpers()
 	if _fixture_mode:
 		_fixture_ball_active = false
 		_fixture_ball_velocity = Vector2.ZERO
@@ -568,9 +597,9 @@ func _distance_to_segment(point: Vector2, segment_start: Vector2, segment_end: V
 
 
 func _build_route_motion_context() -> Dictionary:
-	return {
+	var context := {
 		"ball_size": maxf(4.0, float(_owner_value("ball_size", 28.6))),
-		"width": BattleSceneConfig.WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(_owner),
 		"height": BattleSceneConfig.HEIGHT,
 		"max_step_distance": 12.0,
 		"player_pos": _owner_vector2("player_pos", Vector2.ZERO),
@@ -582,6 +611,58 @@ func _build_route_motion_context() -> Dictionary:
 		"boss_pos": Vector2(-1000.0, -1000.0),
 		"boss_paddle_size": Vector2.ZERO,
 	}
+	context.merge(_hud_context, true)
+	return context
+
+
+func _configure_hud_bumpers() -> void:
+	var width := PlayfieldWidthPolicy.get_width(_owner)
+	if not PlayfieldWidthPolicy.is_full_bleed(width) or int(_owner_value("current_stage", 1)) != 1:
+		return
+	var builder := _get_instance(_registry, "ball_update_context")
+	var controller := _get_instance(_registry, "ball_update_controller")
+	if builder == null or controller == null:
+		return
+	_hud_context = {"width": width, "height": BattleSceneConfig.HEIGHT, "current_stage": 1, "ball_active": false}
+	builder._apply_hud_obstacle_owner_state(_hud_context, _owner)
+	_hud_context["combat_phase_active"] = false
+	_hud_context["max_ball_speed"] = float(_owner_value("max_ball_speed", 36.0))
+	# Route selection hides boss skill rails, while the shared boss orb remains
+	# visible. Cache visible bumpers once at entry, never in each motion step.
+	var obstacles: Array[Dictionary] = []
+	for obstacle: Dictionary in _hud_context.get("hud_obstacles", []):
+		var id := str(obstacle.get("id", ""))
+		if not id.begins_with("boss_card_") and not id.begins_with("boss_tray_cap"):
+			obstacles.append(obstacle)
+	_hud_context["hud_obstacles"] = obstacles
+	_hud_processor = controller.motion_event_processor
+	_hud_deps = {
+		"hud_obstacle_hit_state": _get_instance(_registry, "hud_obstacle_hit_state"),
+		"hud_bumper_dwell_state": _get_instance(_registry, "hud_bumper_dwell_state"),
+		"audio": _game_audio,
+		"ball_effects": _get_instance(_registry, "ball_effects"),
+		"hud_orb_dent_presentation": _get_instance(_registry, "hud_orb_dent_presentation"),
+		"ball_renderer": _get_instance(_registry, "ball_renderer"),
+	}
+
+
+func _clear_hud_bumpers() -> void:
+	var hits: Object = _hud_deps.get("hud_obstacle_hit_state")
+	if hits != null:
+		hits.reset()
+	var dwell: Object = _hud_deps.get("hud_bumper_dwell_state")
+	if dwell != null:
+		dwell.reset()
+		dwell.clear_release_history()
+	var dent: Object = _hud_deps.get("hud_orb_dent_presentation")
+	if dent != null:
+		dent.reset()
+	# NODE_MODAL no longer draws the selector, so it cannot perform the normal
+	# ball drawer's hidden-body cleanup. Retire its detached energy/trail hosts
+	# at the ownership boundary instead of leaving a frozen bank-shot ghost.
+	var renderer: Object = _hud_deps.get("ball_renderer")
+	if renderer != null:
+		renderer.clear()
 
 
 func _resolve_player_paddle_bounce(

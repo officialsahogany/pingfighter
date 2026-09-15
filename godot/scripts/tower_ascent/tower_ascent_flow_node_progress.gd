@@ -1055,7 +1055,7 @@ func _configure_guardian_spring_presentation() -> void:
 	if _node_modal_kind != "guardian_spring" or _node_modal_state == null:
 		return
 	var bundle := get_guardian_spring_presentation_asset_bundle()
-	var acquisition_target_pos := Vector2(380.0, 690.0)
+	var acquisition_target_pos := TowerAscentTuning.route_acquisition_target(PlayfieldWidthPolicy.get_width(_active_owner))
 	var view_size := _get_node_modal_view_size()
 	if (
 		bool(bundle.get("ready", false))

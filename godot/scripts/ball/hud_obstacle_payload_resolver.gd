@@ -11,6 +11,8 @@ const Reader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 # Called only by the wide Stage 1 HUD collision event, after reflection.
 func resolve(obstacle_id: String, last_hit_by: String, context: Dictionary, deps: Dictionary) -> Dictionary:
 	var result := {"applied": [], "snapshot": {}}
+	if not bool(context.get("combat_phase_active", false)):
+		return result
 	var hits: Object = deps.get("hud_obstacle_hit_state")
 	var now := int(context.get("current_msec", Time.get_ticks_msec()))
 	if last_hit_by not in ["player", "boss"] or (hits != null and not hits.can_apply_payload(obstacle_id, now)):

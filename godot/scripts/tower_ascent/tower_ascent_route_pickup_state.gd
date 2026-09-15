@@ -41,7 +41,8 @@ func begin(
 	gameplay_rng_state: Dictionary,
 	targets: Array[Dictionary],
 	active_candidates: Array[Dictionary],
-	run_state: Object = null
+	run_state: Object = null,
+	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> Dictionary:
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
@@ -78,17 +79,18 @@ func begin(
 		}
 
 	for index in range(gold_count):
-		if not _append_pickup(KIND_GOLD, index, targets, rng):
+		if not _append_pickup(KIND_GOLD, index, targets, rng, "", width):
 			return _placement_failure(gameplay_rng_state)
 	for index in range(muhon_count):
-		if not _append_pickup(KIND_MUHON, index, targets, rng):
+		if not _append_pickup(KIND_MUHON, index, targets, rng, "", width):
 			return _placement_failure(gameplay_rng_state)
 	if not _append_pickup(
 		KIND_ACTIVE_ITEM,
 		0,
 		targets,
 		rng,
-		str(active_item.get("name", ""))
+		str(active_item.get("name", "")),
+		width
 	):
 		return _placement_failure(gameplay_rng_state)
 
@@ -97,7 +99,7 @@ func begin(
 		var ember_rng := RandomNumberGenerator.new()
 		ember_rng.seed = absi(hash("%d:%d:ember_pickup" % [seed_value, state_value]))
 		if ember_rng.randf() < 0.30:
-			_append_pickup(KIND_EMBER, 0, targets, ember_rng)
+			_append_pickup(KIND_EMBER, 0, targets, ember_rng, "", width)
 	_roll_count += 1
 	return {
 		"accepted": true,
@@ -154,9 +156,10 @@ func _append_pickup(
 	index: int,
 	targets: Array[Dictionary],
 	rng: RandomNumberGenerator,
-	item_name: String = ""
+	item_name: String = "",
+	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> bool:
-	var position := _find_position(targets, rng)
+	var position := _find_position(targets, rng, width)
 	if position == Vector2.INF:
 		return false
 	var amount := (
@@ -181,9 +184,10 @@ func _append_pickup(
 
 func _find_position(
 	targets: Array[Dictionary],
-	rng: RandomNumberGenerator
+	rng: RandomNumberGenerator,
+	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> Vector2:
-	var placement_rect := TowerAscentTuning.TEMP_ROUTE_PICKUP_PLACEMENT_RECT
+	var placement_rect := TowerAscentTuning.route_pickup_placement_rect(width)
 	for _attempt in range(TowerAscentTuning.TEMP_ROUTE_PICKUP_PLACEMENT_ATTEMPTS):
 		var candidate := Vector2(
 			rng.randf_range(placement_rect.position.x, placement_rect.end.x),

@@ -51,10 +51,17 @@ func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void
 			dwell.reset()
 	if not enabled:
 		return
+	context["combat_phase_active"] = is_combat_phase_active(registry)
 	var hud_context := hud_obstacle_context.build(owner, width, 750.0)
 	context["hud_skill_form"] = str(hud_context.get("skill_form", ""))
 	context["special_gauge_max"] = float(owner_snapshot.get_owner_value(owner, "special_gauge_max", 500.0))
 	context["hud_obstacles"] = hud_obstacle_layout.build_obstacles(width, 750.0, hud_context)
+
+
+static func is_combat_phase_active(registry: Object) -> bool:
+	var flow: Object = registry.get_cached_instance("tower_ascent_flow_owner") if registry != null and registry.has_method("get_cached_instance") else null
+	# Ordinary non-Tower battles are COMBAT too.
+	return flow == null or not flow.is_active() or str(flow.get_phase_name()) == "COMBAT"
 
 
 func build_update_deps(registry, runtime_context: Dictionary = {}) -> Dictionary:

@@ -1,5 +1,7 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_state.gd"
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ROUTE_CURRENCY_CONTACT_BONUS_VERSION := "feedback20_db_route_currency_v1"
 const ROUTE_CURRENCY_CONTACT_BONUS_LANES := {
 	"gold": {
@@ -670,6 +672,10 @@ func _build_generated_graph(_current_stage: int) -> bool:
 	return valid
 
 func _enter_route_aim(finish_on_empty: bool = false) -> bool:
+	# Node re-entry may still carry the modal's 760 width. Promote before caching
+	# targets, rolling pickups or resetting the selector's serve position.
+	if _active_owner != null:
+		PlayfieldWidthPolicy.apply_stage_entry(_active_owner)
 	_refresh_route_target_cache()
 	if _available_route_target_ids.is_empty() or _route_aim_targets_cache.is_empty():
 		push_warning("[TowerAscent] route aim rejected: no_available_targets")
@@ -690,7 +696,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		_gameplay_rng_state,
 		_route_aim_targets_cache,
 		_route_pickup_state.build_active_candidates(_active_registry, _active_owner),
-		_run_state
+		_run_state,
+		PlayfieldWidthPolicy.get_width(_active_owner)
 	)
 	if not bool(pickup_roll.get("accepted", false)):
 		push_warning(
@@ -1130,16 +1137,16 @@ func _get_node_in_all_phases(node_id: String) -> Dictionary:
 	var node_variant: Variant = _graph_all_phase_node_by_id.get(node_id, {})
 	return (node_variant as Dictionary).duplicate(true) if node_variant is Dictionary else {}
 
-func _route_target_aim_position(target_index: int, target_count: int = 2) -> Vector2:
+func _route_target_aim_position(target_index: int, target_count: int = 2, width: float = PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH) -> Vector2:
 	if target_count <= 1:
 		return Vector2(
-			TowerAscentTuning.TEMP_ROUTE_TARGET_CENTER_X,
+			width * TowerAscentTuning.ROUTE_TARGET_CENTER_FRACTION,
 			TowerAscentTuning.TEMP_ROUTE_TARGET_Y
 		)
 	return Vector2(
-			TowerAscentTuning.TEMP_ROUTE_TARGET_LEFT_X
+			width * TowerAscentTuning.ROUTE_TARGET_LEFT_FRACTION
 			if target_index <= 0
-			else TowerAscentTuning.TEMP_ROUTE_TARGET_RIGHT_X,
+			else width * TowerAscentTuning.ROUTE_TARGET_RIGHT_FRACTION,
 		TowerAscentTuning.TEMP_ROUTE_TARGET_Y
 	)
 
@@ -1183,7 +1190,7 @@ func _refresh_route_target_cache() -> void:
 			"kind": str(node.get("kind", "")),
 			"enraged": bool(node.get("enraged", false)),
 			"icon_presentation": icon_presentation,
-			"position": _route_target_aim_position(display_index, available_target_count),
+			"position": _route_target_aim_position(display_index, available_target_count, PlayfieldWidthPolicy.get_width(_active_owner)),
 			"draw_radius": TowerAscentTuning.TEMP_ROUTE_TARGET_DRAW_RADIUS,
 			"hit_radius": TowerAscentTuning.TEMP_ROUTE_TARGET_HIT_RADIUS,
 			"map_position": _node_position(target_id),

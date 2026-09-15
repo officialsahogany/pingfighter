@@ -55,7 +55,7 @@ static func sync_frame(owner: Object, registry: Object) -> float:
 	if phase == "MAP_OVERLAY":
 		return width
 	var next_width := DEFAULT_PLAYFIELD_WIDTH
-	if phase == "COMBAT" or phase == "MAP_TRANSITION":
+	if phase in ["COMBAT", "MAP_TRANSITION", "ROUTE_AIM"]:
 		next_width = width_for_stage(int(OwnerReader.get_value(owner, "current_stage", 1)))
 	if width != next_width:
 		owner.set("playfield_width", next_width)

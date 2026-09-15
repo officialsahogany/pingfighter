@@ -1,5 +1,12 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const ROUTE_TARGET_LEFT_FRACTION := 220.0 / PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const ROUTE_TARGET_RIGHT_FRACTION := 1.0 - ROUTE_TARGET_LEFT_FRACTION
+const ROUTE_TARGET_CENTER_FRACTION := 0.5
+const ROUTE_PICKUP_LEFT_FRACTION := 70.0 / PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const ROUTE_PICKUP_WIDTH_FRACTION := 620.0 / PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+
 const EMBER_ENRAGED_BONUS_RESERVED := 1 # Combat enraged mode is not implemented.
 const EMBER_FLOOR_GRANT_BASE := 1
 const EMBER_FLOOR_GRANT_MIN := 2
@@ -105,9 +112,9 @@ const TEMP_NODE_TYPE_WEIGHTS := {
 
 # TEMP: v1.6 fixes the two-target/one-target layout contract but leaves final
 # battle-scene target sizing and placement to product tuning.
-const TEMP_ROUTE_TARGET_LEFT_X := 220.0
-const TEMP_ROUTE_TARGET_RIGHT_X := 540.0
-const TEMP_ROUTE_TARGET_CENTER_X := 380.0
+const TEMP_ROUTE_TARGET_LEFT_X := PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH * ROUTE_TARGET_LEFT_FRACTION
+const TEMP_ROUTE_TARGET_RIGHT_X := PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH * ROUTE_TARGET_RIGHT_FRACTION
+const TEMP_ROUTE_TARGET_CENTER_X := PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH * ROUTE_TARGET_CENTER_FRACTION
 const TEMP_ROUTE_TARGET_Y := 165.0
 const TEMP_ROUTE_TARGET_DRAW_RADIUS := 30.0
 const TEMP_ROUTE_TARGET_HIT_RADIUS := 49.0
@@ -147,7 +154,18 @@ const TEMP_ROUTE_WIND_STRENGTH_CELL_GAP := 3.0
 const TEMP_ROUTE_PICKUP_CURRENCY_COUNT_MIN := 2
 const TEMP_ROUTE_PICKUP_CURRENCY_COUNT_MAX := 5
 const ROUTE_PICKUP_GOLD_AMOUNT := 100
-const TEMP_ROUTE_PICKUP_PLACEMENT_RECT := Rect2(70.0, 235.0, 620.0, 310.0)
+const TEMP_ROUTE_PICKUP_PLACEMENT_RECT := Rect2(
+	PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH * ROUTE_PICKUP_LEFT_FRACTION, 235.0,
+	PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH * ROUTE_PICKUP_WIDTH_FRACTION, 310.0
+)
+
+
+static func route_pickup_placement_rect(width: float) -> Rect2:
+	return Rect2(width * ROUTE_PICKUP_LEFT_FRACTION, 235.0, width * ROUTE_PICKUP_WIDTH_FRACTION, 310.0)
+
+
+static func route_acquisition_target(width: float) -> Vector2:
+	return Vector2(width * ROUTE_TARGET_CENTER_FRACTION, 690.0)
 const TEMP_ROUTE_PICKUP_DRAW_RADIUS := 18.0
 const TEMP_ROUTE_PICKUP_HIT_RADIUS := 20.0
 const TEMP_ROUTE_PICKUP_MIN_CENTER_GAP := 58.0

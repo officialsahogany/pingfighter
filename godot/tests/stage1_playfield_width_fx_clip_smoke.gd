@@ -171,7 +171,7 @@ func _run() -> void:
 	tower.set("_phase", 2)
 	tower.set("_active", true)
 	await _capture("route_after")
-	_expect(Policy.get_width(_main) == 760.0, "draw entry demotes ROUTE_AIM")
+	_expect(Policy.get_width(_main) == Policy.STAGE1_PLAYFIELD_WIDTH, "draw entry retains ROUTE_AIM width")
 	await _finish()
 
 func _log_full_bleed_geometry(layout: Dictionary, ui: Dictionary) -> void:

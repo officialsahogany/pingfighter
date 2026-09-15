@@ -41,12 +41,12 @@ func _init() -> void:
 	flow.active = false
 	_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, "inactive flow preserves entry")
 	flow.active = true
-	for phase in ["ROUTE_AIM", "NODE_MODAL", "RUN_SETTLEMENT", "ENDING_CHOICE", "GAUNTLET_TRANSITION", "FAKE_ENDING_TEASER"]:
+	for phase in ["NODE_MODAL", "RUN_SETTLEMENT", "ENDING_CHOICE", "GAUNTLET_TRANSITION", "FAKE_ENDING_TEASER"]:
 		owner.playfield_width = Policy.STAGE1_PLAYFIELD_WIDTH
 		flow.phase = phase
 		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " demotes")
 		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " idempotent")
-	for phase in ["COMBAT", "MAP_TRANSITION"]:
+	for phase in ["COMBAT", "MAP_TRANSITION", "ROUTE_AIM"]:
 		owner.playfield_width = 760.0
 		flow.phase = phase
 		_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, phase + " promotes")

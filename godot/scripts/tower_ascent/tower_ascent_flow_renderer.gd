@@ -667,7 +667,7 @@ func debug_set_route_wind_vane_atlas_texture(texture: Variant) -> void:
 	_route_wind_vane_atlas_texture = texture as Texture2D if texture is Texture2D else null
 
 
-func draw(canvas: CanvasItem, flow: Object) -> void:
+func draw(canvas: CanvasItem, flow: Object, width: float = 760.0, height: float = 750.0) -> void:
 	if canvas == null or flow == null or not flow.has_method("is_active") or not bool(flow.is_active()):
 		return
 	var phase_name := str(flow.get_phase_name())
@@ -675,7 +675,7 @@ func draw(canvas: CanvasItem, flow: Object) -> void:
 		_draw_node_modal(canvas, flow)
 		return
 	if phase_name == "ROUTE_AIM":
-		_draw_route_aim(canvas, flow)
+		_draw_route_aim(canvas, flow, width, height)
 		return
 	if phase_name == "MAP_OVERLAY":
 		_draw_map_surface(canvas, flow, true)
@@ -8445,9 +8445,9 @@ func get_node_button_text_cache_status() -> Dictionary:
 	return _node_button_text_cache.get_status()
 
 
-func _draw_route_aim(canvas: Object, flow: Object) -> void:
+func _draw_route_aim(canvas: Object, flow: Object, width: float = 760.0, height: float = 750.0) -> void:
 	var font := ThemeDB.fallback_font
-	_draw_route_wind_effect(canvas, flow)
+	_draw_route_wind_effect(canvas, flow, width, height)
 	for target_variant in flow.get_route_aim_targets():
 		var target: Dictionary = target_variant
 		var target_position := _vector2(target.get("position", Vector2.ZERO))
@@ -8482,12 +8482,16 @@ func _draw_route_aim(canvas: Object, flow: Object) -> void:
 	_draw_route_pickup_feedback(canvas, flow)
 	_draw_route_arrival_flash(canvas, flow)
 	_draw_route_aim_gauge(canvas, flow)
-	_draw_route_wind_indicator(canvas, flow)
-	canvas.draw_string(font, Vector2(80.0, 42.0), "서브로 다음 행로의 표적을 맞히세요", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, PAPER)
-	canvas.draw_string(font, Vector2(80.0, 64.0), "명중할 때까지 다시 서브할 수 있습니다", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 15, Color(PAPER, 0.82))
+	_draw_route_wind_indicator(canvas, flow, width)
+	var hint_x := width * 0.5 - 300.0
+	# Zero-margin full bleed puts the persistent top bar over the legacy first
+	# baseline. Keep both hints below it; narrow route pixels stay unchanged.
+	var hint_y := 64.0 if TowerAscentTuning.PlayfieldWidthPolicy.is_full_bleed(width) else 42.0
+	canvas.draw_string(font, Vector2(hint_x, hint_y), "서브로 다음 행로의 표적을 맞히세요", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, PAPER)
+	canvas.draw_string(font, Vector2(hint_x, hint_y + 22.0), "명중할 때까지 다시 서브할 수 있습니다", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 15, Color(PAPER, 0.82))
 
 
-func _draw_route_wind_effect(canvas: Object, flow: Object) -> int:
+func _draw_route_wind_effect(canvas: Object, flow: Object, width: float = 760.0, height: float = 750.0) -> int:
 	if (
 		canvas == null
 		or not (canvas is CanvasItem)
@@ -8508,7 +8512,7 @@ func _draw_route_wind_effect(canvas: Object, flow: Object) -> int:
 		canvas as CanvasItem,
 		Vector2.ZERO,
 		1.0,
-		Rect2(Vector2.ZERO, PLAYFIELD_SIZE)
+		Rect2(0.0, 0.0, width, height)
 	)
 
 
@@ -8516,8 +8520,8 @@ func debug_draw_route_wind_effect(canvas: Object, flow: Object) -> int:
 	return _draw_route_wind_effect(canvas, flow)
 
 
-func debug_draw_route_aim(canvas: Object, flow: Object) -> void:
-	_draw_route_aim(canvas, flow)
+func debug_draw_route_aim(canvas: Object, flow: Object, width: float = 760.0, height: float = 750.0) -> void:
+	_draw_route_aim(canvas, flow, width, height)
 
 
 func _draw_route_pickups(canvas: Object, flow: Object) -> void:
@@ -8647,7 +8651,7 @@ func get_route_collision_fx_prewarm_debug_snapshot() -> Dictionary:
 	return TowerAscentRouteCollisionFxRenderer.get_prewarm_debug_snapshot()
 
 
-func _draw_route_wind_indicator(canvas: Object, flow: Object) -> void:
+func _draw_route_wind_indicator(canvas: Object, flow: Object, width: float = 760.0) -> void:
 	if (
 		not flow.has_method("get_route_aim_gauge_model")
 		or not flow.has_method("get_route_wind_model")
@@ -8668,7 +8672,8 @@ func _draw_route_wind_indicator(canvas: Object, flow: Object) -> void:
 	_draw_route_wind_indicator_model(
 		canvas,
 		_vector2(gauge_model.get("origin", Vector2.ZERO)),
-		flow.get_route_wind_model()
+		flow.get_route_wind_model(),
+		width
 	)
 
 
@@ -8687,11 +8692,12 @@ func debug_draw_route_wind_from_flow(canvas: Object, flow: Object) -> void:
 func _draw_route_wind_indicator_model(
 	canvas: Object,
 	origin: Vector2,
-	wind_model: Dictionary
+	wind_model: Dictionary,
+	width: float = 760.0
 ) -> void:
 	if not TowerAscentRouteWindPolicy.is_indicator_visible(wind_model):
 		return
-	var panel := _route_wind_panel_rect(origin)
+	var panel := _route_wind_panel_rect(origin, width)
 	var frame_index := resolve_route_wind_vane_frame_index(wind_model)
 	if _draw_route_wind_vane_atlas_frame(canvas, panel, frame_index):
 		return
@@ -8720,14 +8726,14 @@ func resolve_route_wind_vane_frame_index(wind_model: Dictionary) -> int:
 	return ROUTE_WIND_VANE_FRAME_CALM
 
 
-func _route_wind_panel_rect(origin: Vector2) -> Rect2:
+func _route_wind_panel_rect(origin: Vector2, width: float = 760.0) -> Rect2:
 	var panel_size := TowerAscentTuning.TEMP_ROUTE_WIND_PANEL_SIZE
 	var panel_x := (
 		origin.x
 		+ TowerAscentTuning.TEMP_ROUTE_AIM_GAUGE_RADIUS
 		+ TowerAscentTuning.TEMP_ROUTE_WIND_PANEL_GAP
 	)
-	if panel_x + panel_size.x > PLAYFIELD_SIZE.x - 12.0:
+	if panel_x + panel_size.x > width - 12.0:
 		panel_x = (
 			origin.x
 			- TowerAscentTuning.TEMP_ROUTE_AIM_GAUGE_RADIUS

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSystemShortcutInputRouter := preload(
 	"res://scripts/core/battle_system_shortcut_input_router.gd"
 )
@@ -481,13 +483,14 @@ func _tower_event_in_playfield_coordinates(
 
 
 func _build_tower_input_layout(owner: Object, module_getter: Callable) -> Dictionary:
-	var view_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+	var width := PlayfieldWidthPolicy.get_width(owner)
+	var view_size := Vector2(width, GAME_HEIGHT)
 	if owner != null and owner.has_method("get_viewport_rect"):
 		view_size = owner.get_viewport_rect().size
 	var view_layout: Object = _get_module(module_getter, "battle_view_layout")
 	if view_layout != null and view_layout.has_method("build_game_layout"):
-		return view_layout.build_game_layout(view_size, GAME_WIDTH, GAME_HEIGHT)
-	var game_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+		return view_layout.build_game_layout(view_size, width, GAME_HEIGHT)
+	var game_size := Vector2(width, GAME_HEIGHT)
 	return {
 		"view_size": view_size,
 		"game_offset": (view_size - game_size) * 0.5,

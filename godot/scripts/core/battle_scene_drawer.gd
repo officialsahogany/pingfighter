@@ -705,7 +705,7 @@ func _draw_tower_ascent_playfield_flow_only(
 				"battle_playfield_scene_drawer"
 			)
 			if playfield_drawer != null:
-				if playfield_drawer.has_method("draw_tower_route_playfield_border"):
+				if not PlayfieldWidthPolicy.is_full_bleed(width) and playfield_drawer.has_method("draw_tower_route_playfield_border"):
 					playfield_drawer.draw_tower_route_playfield_border(
 						canvas,
 						width,
@@ -728,7 +728,10 @@ func _draw_tower_ascent_playfield_flow_only(
 					width,
 					height
 				)
-		flow_owner.draw(canvas)
+		if _method_accepts_argument_count(flow_owner, "draw", 3):
+			flow_owner.draw(canvas, width, height)
+		else:
+			flow_owner.draw(canvas)
 
 
 func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:

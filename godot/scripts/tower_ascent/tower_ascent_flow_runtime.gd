@@ -487,10 +487,10 @@ func get_run_intro_title_visual_model() -> Dictionary:
 	return {}
 
 
-func draw(canvas: CanvasItem) -> void:
+func draw(canvas: CanvasItem, width: float = 760.0, height: float = 750.0) -> void:
 	if _settlement_entry_pending: return
 	if _renderer != null and _renderer.has_method("draw"):
-		_renderer.draw(canvas, self)
+		_renderer.draw(canvas, self, width, height)
 
 
 func draw_fullscreen_map(
