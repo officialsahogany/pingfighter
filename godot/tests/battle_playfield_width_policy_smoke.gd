@@ -23,6 +23,10 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	_expect(Policy.get_boss_movement_scale(760.0) == 1.0, "760 boss movement unchanged")
+	_expect(is_equal_approx(Policy.get_boss_movement_scale(1334.0), 1334.0 / 760.0), "wide boss crossing-time ratio")
+	_expect(Policy.get_player_movement_scale(760.0) == 1.0, "760 player movement unchanged")
+	_expect(Policy.get_player_movement_scale(1334.0) == 1.0, "wide player scale disabled by default")
 	var owner := Owner.new()
 	var registry := Registry.new()
 	var flow := Flow.new()

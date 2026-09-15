@@ -1,5 +1,15 @@
 # Godot Port Architecture
 
+## PW-2 rev1: boss movement across a wide field
+
+`battle_playfield_width_policy` owns the width/default-width boss movement
+ratio and the separate player knob (default 1.0). The boss context builder
+applies the ratio to ordinary speed, acceleration and deceleration; live
+movement, dash urgency/coverage and reachability simulation consume this
+context. Dash travel constants and ball motion remain separate owners.
+The player control config builder composes the optional factor with the
+existing speed multiplier; Nimbus and Commando firearm factors multiply it.
+
 ## PW-2 Batch A: full bleed presentation
 
 `battle_playfield_width_policy.gd` owns the 1334-wide Stage 1 policy and the

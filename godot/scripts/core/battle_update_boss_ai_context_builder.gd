@@ -120,6 +120,7 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"boss_vel_x": float(_get_owner_value(owner, "boss_vel", 0.0)),
 		"boss_stage_speed_multiplier": boss_movement_profile["boss_stage_speed_multiplier"],
 		"boss_league_movement_multiplier": boss_movement_profile["boss_league_movement_multiplier"],
+		"boss_wide_movement_scale": boss_movement_profile["boss_wide_movement_scale"],
 		"boss_max_speed": boss_movement_profile["boss_max_speed"],
 		"boss_movement_accel": boss_movement_profile["boss_movement_accel"],
 		"boss_movement_decel": boss_movement_profile["boss_movement_decel"],
@@ -365,13 +366,15 @@ func _build_boss_movement_profile(owner: Object, current_stage: int, ai_mode: St
 	var stage_multiplier: float = _get_boss_stage_speed_multiplier(current_stage)
 	var league_multiplier: float = _get_boss_league_movement_multiplier(ai_mode)
 	var variant_multiplier: float = _get_boss_variant_movement_multiplier(owner, current_stage)
+	var wide_scale := PlayfieldWidthPolicy.get_boss_movement_scale(PlayfieldWidthPolicy.get_width(owner))
 	return {
 		"boss_stage_speed_multiplier": stage_multiplier,
 		"boss_league_movement_multiplier": league_multiplier,
-		"boss_max_speed": BASE_BOSS_MAX_SPEED * stage_multiplier * league_multiplier * variant_multiplier,
-		"boss_movement_accel": BASE_BOSS_ACCEL * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier,
-		"boss_movement_decel": BASE_BOSS_DECEL * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier,
-		"boss_movement_max_speed": BASE_BOSS_MAX_SPEED * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier,
+		"boss_wide_movement_scale": wide_scale,
+		"boss_max_speed": BASE_BOSS_MAX_SPEED * stage_multiplier * league_multiplier * variant_multiplier * wide_scale,
+		"boss_movement_accel": BASE_BOSS_ACCEL * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier * wide_scale,
+		"boss_movement_decel": BASE_BOSS_DECEL * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier * wide_scale,
+		"boss_movement_max_speed": BASE_BOSS_MAX_SPEED * CHAMPION_BOSS_SPEED_MULTIPLIER * stage_multiplier * league_multiplier * variant_multiplier * wide_scale,
 	}
 
 

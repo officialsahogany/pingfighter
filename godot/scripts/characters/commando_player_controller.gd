@@ -93,7 +93,7 @@ func update(
 		# suicide drone still owns a hard movement freeze through multiplier 0.
 		if bool(movement_config.get("horn_strawberry_transformed", false)) and firearm_speed_multiplier > 0.0:
 			firearm_speed_multiplier = 1.0
-		movement_config["paddle_max_speed_multiplier"] = firearm_speed_multiplier
+		movement_config["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * firearm_speed_multiplier
 	var result: Dictionary = shared_controller.update(delta, frame_counter, player_pos, player_speed, movement_config, deps)
 	# The shared controller already receives the Commando gauge changes through
 	# movement_config.special_gauge AND applies any Soul Burst dash spend during

@@ -4,6 +4,16 @@ const OwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const DEFAULT_PLAYFIELD_WIDTH := 760.0
 const STAGE1_PLAYFIELD_WIDTH := 1334.0
 const PLAYFIELD_HEIGHT := 750.0
+const BOSS_WIDE_MOVEMENT_SCALE_MODE := "width_ratio"
+const PLAYER_WIDE_MOVEMENT_SCALE := 1.0
+
+
+static func get_boss_movement_scale(width: float) -> float:
+	return width / DEFAULT_PLAYFIELD_WIDTH if BOSS_WIDE_MOVEMENT_SCALE_MODE == "width_ratio" else 1.0
+
+
+static func get_player_movement_scale(width: float) -> float:
+	return PLAYER_WIDE_MOVEMENT_SCALE if is_full_bleed(width) else 1.0
 
 
 # Desktop presentation only; mobile retains its existing layout path.

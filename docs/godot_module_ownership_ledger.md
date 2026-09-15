@@ -1,5 +1,18 @@
 # Godot Module Ownership Ledger
 
+## PW-2 rev1 (2026-09-15)
+
+- `battle_playfield_width_policy`: boss crossing-time ratio, separate disabled
+  player scale. `battle_update_boss_ai_context_builder` publishes the scaled
+  four movement values and `boss_wide_movement_scale` in the production context.
+- `battle_scene_player_control_config_builder`: optional max-speed multiplier,
+  acceleration and turn deceleration factor; scale 1.0 preserves the old config.
+  `commando_player_controller` composes its firearm multiplier with that factor.
+- Existing AI state and prediction consumers retain movement ownership. No
+  dash-distance, ball-speed, paddle-size or boss-y policy moves in this revision.
+- Three focused rev1 smokes and a production-driver Vulkan pursuit capture
+  validate profiles, player composition and matched 200-rally coverage samples.
+
 ## PW-2 Batch A (2026-09-15)
 
 - `battle_playfield_width_policy`: Stage 1 width 1334 and desktop full bleed

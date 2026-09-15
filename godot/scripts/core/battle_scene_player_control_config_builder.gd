@@ -138,7 +138,18 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 	# 동시에 기존 캐릭터 스킬 입력을 잠그고 전용 슬롯으로 HUD를 교체한다.
 	if lingpet_runtime != null and lingpet_runtime.has_method("apply_player_movement_config"):
 		lingpet_runtime.apply_player_movement_config(config)
+	_apply_wide_movement_scale(config)
 	return config
+
+
+func _apply_wide_movement_scale(config: Dictionary) -> void:
+	var scale := PlayfieldWidthPolicy.get_player_movement_scale(float(config.get("width", 760.0)))
+	# Disabled by default: preserve even the legacy key set and serialized values.
+	if scale == 1.0:
+		return
+	config["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * scale
+	config["paddle_accel"] = float(config.get("paddle_accel", 0.5)) * scale
+	config["paddle_turn_decel"] = float(config.get("paddle_turn_decel", 1.0)) * scale
 
 
 func _apply_speed_multiplier(config: Dictionary, source: Object) -> void:
