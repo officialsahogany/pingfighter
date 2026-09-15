@@ -1,11 +1,13 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 
 var bushes: Array = []
 var vines: Array = []
 var layout_size := Vector2.ZERO
-var prev_boss_center_x := 380.0
-var prev_player_center_x := 380.0
+var prev_boss_center_x := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5
+var prev_player_center_x := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5
 var boss_center_valid := false
 var player_center_valid := false
 
@@ -14,8 +16,8 @@ func reset() -> void:
 	bushes.clear()
 	vines.clear()
 	layout_size = Vector2.ZERO
-	prev_boss_center_x = 380.0
-	prev_player_center_x = 380.0
+	prev_boss_center_x = WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5
+	prev_player_center_x = WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5
 	boss_center_valid = false
 	player_center_valid = false
 

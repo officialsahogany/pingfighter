@@ -591,7 +591,12 @@ func reset_round(deps: Dictionary = {}) -> void:
 	fragment_hit_flash_state.reset(Stage2WaterCannonCoordinator.FRAGMENT_HIT_FLASH_SEC)
 
 
+func sync_playfield_context(context: Dictionary) -> void:
+	rock_lifecycle_coordinator.sync_playfield_context(context)
+
+
 func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> void:
+	sync_playfield_context(context)
 	var perf_start := _perf_begin()
 	var clamped_delta: float = max(0.0, delta)
 	_update_ambient_visuals(clamped_delta)
@@ -708,7 +713,7 @@ func draw_playfield_overlay(
 		_perf_end("stage2_overlay_draw", perf_start)
 		return
 	_record_playfield_overlay_counters(battle_perf_logger)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	var quality_scale: float = Stage2RenderBudgetHelper.get_playfield_quality_scale(context)
 	var battle_sample_start: int
@@ -789,7 +794,7 @@ func draw_playfield_obstacles(
 		_perf_end("stage2_obstacle_draw", perf_start)
 		return
 	_record_playfield_obstacle_counters(battle_perf_logger)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var quality_scale: float = Stage2RenderBudgetHelper.get_playfield_quality_scale(context)
 	var battle_sample_start: int
 	if quake_timer > 0.0:
@@ -1101,7 +1106,7 @@ func select_theme(theme_id: String) -> bool:
 func prewarm_assets(
 	view_size: Vector2 = Vector2(1280.0, 800.0),
 	game_offset: Vector2 = Vector2(260.0, 0.0),
-	game_size: Vector2 = Vector2(760.0, 750.0)
+	game_size: Vector2 = Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 ) -> void:
 	while not prewarm_assets_step(view_size, game_offset, game_size):
 		pass
@@ -1110,7 +1115,7 @@ func prewarm_assets(
 func prewarm_assets_step(
 	view_size: Vector2 = Vector2(1280.0, 800.0),
 	game_offset: Vector2 = Vector2(260.0, 0.0),
-	game_size: Vector2 = Vector2(760.0, 750.0)
+	game_size: Vector2 = Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 ) -> bool:
 	if not asset_state.prewarm_assets_step():
 		return false
@@ -1121,7 +1126,7 @@ func prewarm_assets_step(
 func get_ambient_visual_snapshot(
 	view_size: Vector2 = Vector2(1280.0, 800.0),
 	game_offset: Vector2 = Vector2(260.0, 0.0),
-	game_size: Vector2 = Vector2(760.0, 750.0)
+	game_size: Vector2 = Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 ) -> Dictionary:
 	asset_state.ensure_textures()
 	_ensure_ambient_layout(view_size, game_offset, game_size)

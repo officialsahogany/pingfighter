@@ -1,4 +1,10 @@
 extends RefCounted
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
+var field_width := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+
+func set_playfield_width(width: float) -> void:
+	field_width = width
 
 const WALL_X_MIN := 70.0
 const WALL_X_MAX := 690.0
@@ -58,8 +64,8 @@ func build_crisis_rock(
 
 
 func _pick_target(target_y: float, radius: float, reserved_rocks: Array, rng: RandomNumberGenerator) -> Vector2:
-	var min_x: float = WALL_X_MIN + radius
-	var max_x: float = WALL_X_MAX - radius
+	var min_x: float = WALL_X_MIN * (field_width / WidthPolicy.DEFAULT_PLAYFIELD_WIDTH) + radius
+	var max_x: float = WALL_X_MAX * (field_width / WidthPolicy.DEFAULT_PLAYFIELD_WIDTH) - radius
 	var best_target := Vector2(rng.randf_range(min_x, max_x), target_y)
 	var best_clearance: float = _get_clearance(best_target, radius, reserved_rocks)
 	for _attempt in range(TARGET_PICK_ATTEMPTS):

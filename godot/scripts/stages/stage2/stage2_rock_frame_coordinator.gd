@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 
 const Stage2AudioRouter := preload("res://scripts/stages/stage2/stage2_audio_router.gd")
 const Stage2QuakeRockOffsetState := preload("res://scripts/stages/stage2/stage2_quake_rock_offset_state.gd")
@@ -56,7 +57,7 @@ func advance(
 		"runtime_updated": 0,
 	}
 	if rock_state == null:
-		advance_fragments(delta)
+		advance_fragments(delta, context)
 		return result
 	var clamped_delta: float = max(0.0, delta)
 	var rocks: Array = rock_state.rocks as Array
@@ -88,7 +89,7 @@ func advance(
 		Stage2QuakeRockOffsetState.update_offset(rock, clamped_delta, quake_timer, quake_duration)
 		rock_state.replace_at(index, rock)
 		result["runtime_updated"] = int(result["runtime_updated"]) + 1
-	advance_fragments(clamped_delta)
+	advance_fragments(clamped_delta, context)
 	return result
 
 
@@ -178,9 +179,9 @@ func emit_expired_rock_destruction(rock: Dictionary, deps: Dictionary, debris_re
 	Stage2AudioRouter.play_rock_break(rock, deps)
 
 
-func advance_fragments(delta: float) -> void:
+func advance_fragments(delta: float, context: Dictionary = {}) -> void:
 	if rock_fragment_state != null and rock_fragment_state.has_method("advance"):
-		rock_fragment_state.advance(max(0.0, delta))
+		rock_fragment_state.advance(max(0.0, delta), Field.Policy.get_player_lane_y(Field.width(context)))
 
 
 func update_quake_rock_drop(rock: Dictionary, delta: float) -> bool:

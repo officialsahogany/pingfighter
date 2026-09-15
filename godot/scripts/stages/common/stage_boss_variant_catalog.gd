@@ -43,6 +43,7 @@ const VARIANTS := {
 		"codex_key": "boss.arachne",
 		"boss_paddle_scale": 1.30,
 		"boss_movement_scale": 0.70,
+		"boss_wide_movement_scale": 0.80,
 		"ported": true,
 	},
 	"yeonmyo": {

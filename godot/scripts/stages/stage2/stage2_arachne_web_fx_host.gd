@@ -1,4 +1,5 @@
 extends Node2D
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
@@ -7,7 +8,7 @@ const WEB_TEXTURE_SHA256 := "2cd646f10e622eede3388534095b4bf25137cfccd492e95cb8f
 const WEB_TEXTURE_SIZE := Vector2i(1254, 1254)
 const WEB_ALPHA_BBOX_SIZE := Vector2i(1028, 1053)
 const WEB_ALPHA_LONG_DIAMETER_RATIO := 1053.0 / 1254.0
-const PLAYFIELD_SIZE := Vector2(760.0, 750.0)
+const PLAYFIELD_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const WEB_EXPAND_SEC := 0.2
 const POOL_SIZE := 12
 const WARP_REMOVAL_FIXTURE_ENV := "FEEDBACK20_DD1_ARACHNE_WEB_WARP_REMOVAL_FIXTURE"
@@ -158,7 +159,7 @@ func sync_state(context: Dictionary, traps: Array, shake_offset: Vector2 = Vecto
 		return
 	var render_scale := maxf(0.001, float(context.get("render_scale", 1.0)))
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	var scaled_game_size := PLAYFIELD_SIZE * render_scale
+	var scaled_game_size := Vector2(float(context.get("width", PLAYFIELD_SIZE.x)), float(context.get("height", PLAYFIELD_SIZE.y))) * render_scale
 	_clip.configure(game_offset, scaled_game_size)
 	_apply_framebuffer_clip(Rect2(game_offset, scaled_game_size))
 	var player_pos := _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)

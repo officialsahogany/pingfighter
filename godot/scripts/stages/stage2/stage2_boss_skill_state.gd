@@ -88,6 +88,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	if stage_background == null:
 		status = "missing_background"
 		return {}
+	# Skills run before the background update, including the first wide tick.
+	if stage_background.has_method("sync_playfield_context"):
+		stage_background.sync_playfield_context(context)
 
 	var clamped_delta: float = max(0.0, delta)
 	_update_speed_defense_timers(clamped_delta, context)

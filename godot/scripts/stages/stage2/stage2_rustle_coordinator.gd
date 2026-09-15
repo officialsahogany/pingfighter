@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BUSH_RANGE := 150.0
 const VINE_RANGE := 120.0
 const BUSH_NORMAL_AMOUNT := 8.0
@@ -9,7 +11,7 @@ const VINE_DASH_AMOUNT := 12.0
 const MOVEMENT_THRESHOLD := 2.0
 const DASH_DELTA_THRESHOLD := 15.0
 const BOSS_VELOCITY_DASH_THRESHOLD := 10.0
-const DEFAULT_VIEW_SIZE := Vector2(760.0, 750.0)
+const DEFAULT_VIEW_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const DEFAULT_BOSS_PADDLE_WIDTH := 100.0
 const DEFAULT_PLAYER_PADDLE_SIZE := Vector2(155.0, 50.0)
 

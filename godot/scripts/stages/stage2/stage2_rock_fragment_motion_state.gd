@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 
 var fragments: Array = []
 
@@ -8,7 +10,7 @@ func reset() -> void:
 	fragments.clear()
 
 
-func advance(delta: float, floor_y: float = 700.0) -> void:
+func advance(delta: float, floor_y: float = WidthPolicy.DEFAULT_PLAYER_LANE_Y) -> void:
 	update_fragments(fragments, max(0.0, delta), floor_y)
 
 
@@ -31,7 +33,7 @@ func _trim_front(max_count: int) -> void:
 	fragments.resize(write_index)
 
 
-static func update_fragments(rock_fragments: Array, delta: float, floor_y: float = 700.0) -> void:
+static func update_fragments(rock_fragments: Array, delta: float, floor_y: float = WidthPolicy.DEFAULT_PLAYER_LANE_Y) -> void:
 	var write_index := 0
 	var fragment_count := rock_fragments.size()
 	for index in range(fragment_count):
@@ -44,7 +46,7 @@ static func update_fragments(rock_fragments: Array, delta: float, floor_y: float
 		rock_fragments.resize(write_index)
 
 
-static func update_fragment(fragment: Dictionary, delta: float, floor_y: float = 700.0) -> bool:
+static func update_fragment(fragment: Dictionary, delta: float, floor_y: float = WidthPolicy.DEFAULT_PLAYER_LANE_Y) -> bool:
 	var life: float = float(fragment.get("life", 0.0)) - delta
 	if life <= 0.0:
 		return false

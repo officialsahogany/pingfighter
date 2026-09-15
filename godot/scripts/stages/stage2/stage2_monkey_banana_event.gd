@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 var _loading_cursor := LoadingCursor.new()
@@ -11,7 +12,7 @@ const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_tex
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage2MonkeyBananaPayloadFactory := preload("res://scripts/stages/stage2/stage2_monkey_banana_payload_factory.gd")
 
-const WIDTH := 760.0
+const WIDTH := Field.Policy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const FIRST_EVENT_MIN_SEC := 5.0
 const FIRST_EVENT_MAX_SEC := 10.0
@@ -199,13 +200,21 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
+var field_width := WIDTH
+var player_lane_y := Field.Policy.DEFAULT_PLAYER_LANE_Y
+var boss_lane_y := Field.Policy.DEFAULT_BOSS_LANE_Y
+
+
 func sync_layout(context: Dictionary) -> void:
+	field_width = Field.width(context)
+	player_lane_y = Field.Policy.get_player_lane_y(field_width)
+	boss_lane_y = Field.Policy.get_boss_lane_y(field_width)
 	view_size = _get_vector2(context.get("view_size", view_size), view_size)
 	game_offset = _get_vector2(context.get("game_offset", game_offset), game_offset)
 	game_size = _get_vector2(context.get("game_size", game_size), game_size)
 	if game_size.x <= 0.0 or game_size.y <= 0.0:
 		game_size = DEFAULT_GAME_SIZE
-	render_scale = max(0.01, game_size.x / WIDTH)
+	render_scale = max(0.01, game_size.x / field_width)
 
 
 func _prewarm_sliced_step() -> bool:
@@ -581,8 +590,9 @@ func _throw_banana(monkey: Dictionary, deps: Dictionary) -> void:
 	)
 	var start_game: Vector2 = _viewport_to_game(start_viewport + hand_offset)
 	var target_player: bool = rng.randf() < PLAYER_TARGET_PROBABILITY
-	var target_y: float = 700.0 if target_player else 50.0
-	var target_x: float = rng.randf_range(30.0, WIDTH - 30.0)
+	var target_y: float = player_lane_y if target_player else boss_lane_y + 25.0
+	var width_ratio := field_width / WIDTH
+	var target_x: float = rng.randf_range(30.0 * width_ratio, (WIDTH - 30.0) * width_ratio)
 	var golden: bool = _roll_golden_banana()
 	bananas.append(Stage2MonkeyBananaPayloadFactory.build_flying_banana(
 		start_game,
@@ -753,7 +763,7 @@ func _trigger_player_slip(player_rect: Rect2, dash_dir: int = 0, options: Dictio
 	else:
 		player_wall_slip = false
 		player_slip_duration = PLAYER_SLIP_DURATION_SEC
-		var center_x: float = WIDTH * 0.5
+		var center_x: float = field_width * 0.5
 		player_slip_direction = -1 if player_rect.get_center().x < center_x else 1
 	player_slip_speed = PLAYER_WALL_SLIP_SPEED if player_wall_slip else PLAYER_SLIP_SPEED
 	# Skill-specific Lv.1 values also apply when the player is dashing. Ambient
@@ -768,7 +778,7 @@ func _trigger_boss_slip(boss_rect: Rect2, boss_move_dir: int = 0) -> void:
 	if boss_move_dir != 0:
 		boss_slip_direction = boss_move_dir
 	else:
-		boss_slip_direction = -1 if boss_rect.get_center().x < WIDTH * 0.5 else 1
+		boss_slip_direction = -1 if boss_rect.get_center().x < field_width * 0.5 else 1
 
 
 func _update_slip_timers(delta: float) -> void:
@@ -799,7 +809,7 @@ func _build_player_slip_result(delta: float, context: Dictionary, deps: Dictiona
 		result["player_pos"] = _get_vector2(wrapped.get("player_pos", player_pos), player_pos)
 		result["special_gauge"] = float(wrapped.get("special_gauge", special_gauge))
 	else:
-		player_pos.x = clamp(player_pos.x, 0.0, WIDTH - max(1.0, player_size.x))
+		player_pos.x = clamp(player_pos.x, Field.Bounds.get_left(context), Field.Bounds.get_right(context) - max(1.0, player_size.x))
 		result["player_pos"] = player_pos
 	return result
 
@@ -1225,7 +1235,7 @@ func _is_banana_in_draw_area(pos: Vector2) -> bool:
 	var letterbox_right: float = max(0.0, view_size.x - game_offset.x - game_size.x) / render_scale
 	return (
 		pos.x >= -letterbox_left - 120.0
-		and pos.x <= WIDTH + letterbox_right + 120.0
+		and pos.x <= field_width + letterbox_right + 120.0
 		and pos.y >= -120.0
 		and pos.y <= HEIGHT + 120.0
 	)

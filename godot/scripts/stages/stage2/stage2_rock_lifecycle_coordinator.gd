@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 
 const Stage2AudioRouter := preload("res://scripts/stages/stage2/stage2_audio_router.gd")
 const Stage2CrisisRockWallPayloadFactory := preload("res://scripts/stages/stage2/stage2_crisis_rock_wall_payload_factory.gd")
@@ -17,7 +18,7 @@ const QUAKE_ROCK_SIZE_SCALE := 0.50
 const CRISIS_ROCK_WALL_Y_MIN := 12.0
 const CRISIS_ROCK_WALL_Y_MID := 29.0
 const CRISIS_ROCK_WALL_Y_MAX := 46.0
-const CRISIS_WALL_CENTER_X := 380.0
+const CRISIS_WALL_CENTER_X := Field.Policy.DEFAULT_PLAYFIELD_WIDTH * 0.5
 const QUAKE_SPAWN_LEAF_STRENGTH := 0.28
 const CRISIS_SPAWN_LEAF_STRENGTH := 0.90
 const EXPIRE_LEAF_STRENGTH := 0.70
@@ -42,6 +43,16 @@ var quake_rock_payload_factory: Object = Stage2QuakeRockPayloadFactory.new()
 var quake_rock_spawn_factory: Object = Stage2QuakeRockSpawnFactory.new()
 var crisis_rock_wall_payload_factory: Object = Stage2CrisisRockWallPayloadFactory.new()
 var tunnel_burst_rock_payload_factory: Object = Stage2TunnelBurstRockPayloadFactory.new()
+var field_width := Field.Policy.DEFAULT_PLAYFIELD_WIDTH
+var boss_row_offset := 0.0
+
+
+func sync_playfield_context(context: Dictionary) -> void:
+	field_width = Field.width(context)
+	boss_row_offset = Field.boss_y(context) - Field.Policy.DEFAULT_BOSS_LANE_Y
+	for factory: Object in [quake_rock_spawn_factory, crisis_rock_wall_payload_factory, tunnel_burst_rock_payload_factory]:
+		if factory.has_method("set_playfield_width"):
+			factory.set_playfield_width(field_width)
 
 
 func configure(
@@ -110,9 +121,9 @@ func spawn_crisis_rock_wall(crisis_rock_count: int, deps: Dictionary = {}) -> in
 			spawn_count,
 			random_source,
 			rock_visual_factory,
-			CRISIS_ROCK_WALL_Y_MIN,
-			CRISIS_ROCK_WALL_Y_MID,
-			CRISIS_ROCK_WALL_Y_MAX,
+			CRISIS_ROCK_WALL_Y_MIN + boss_row_offset,
+			CRISIS_ROCK_WALL_Y_MID + boss_row_offset,
+			CRISIS_ROCK_WALL_Y_MAX + boss_row_offset,
 			QUAKE_ROCK_DROP_HEIGHT,
 			QUAKE_ROCK_SIZE_SCALE,
 			QUAKE_ROCK_DROP_STAGGER_SEC,
@@ -122,7 +133,7 @@ func spawn_crisis_rock_wall(crisis_rock_count: int, deps: Dictionary = {}) -> in
 		)
 		rock_state.append_rock(rock)
 	_emit_leaves(
-		Vector2(CRISIS_WALL_CENTER_X, (CRISIS_ROCK_WALL_Y_MIN + CRISIS_ROCK_WALL_Y_MAX) * 0.5),
+		Vector2(field_width * 0.5, (CRISIS_ROCK_WALL_Y_MIN + CRISIS_ROCK_WALL_Y_MAX) * 0.5 + boss_row_offset),
 		CRISIS_SPAWN_LEAF_STRENGTH
 	)
 	var skill_state: Object = deps.get("stage2_boss_skill_state", null)
@@ -164,8 +175,8 @@ func spawn_tunnel_burst_rocks(origin: Vector2, deps: Dictionary = {}) -> int:
 			origin,
 			random_source,
 			rock_visual_factory,
-			CRISIS_ROCK_WALL_Y_MIN,
-			CRISIS_ROCK_WALL_Y_MAX,
+			CRISIS_ROCK_WALL_Y_MIN + boss_row_offset,
+			CRISIS_ROCK_WALL_Y_MAX + boss_row_offset,
 			QUAKE_ROCK_SIZE_SCALE,
 			TUNNEL_BURST_LAUNCH_STAGGER_SEC,
 			lifetimes[index],

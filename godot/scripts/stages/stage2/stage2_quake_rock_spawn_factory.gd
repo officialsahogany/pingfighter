@@ -1,4 +1,10 @@
 extends RefCounted
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
+var field_width := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+
+func set_playfield_width(width: float) -> void:
+	field_width = width
 
 
 func build_spawn_batch(
@@ -48,10 +54,11 @@ func build_spawn_batch(
 
 
 func _pick_target(existing_rocks: Array, spawned_rocks: Array, rng: RandomNumberGenerator) -> Vector2:
-	var map_x_min := 50
-	var map_x_max := 550
+	var width_ratio := field_width / WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+	var map_x_min := int(50.0 * width_ratio)
+	var map_x_max := int(550.0 * width_ratio)
 	var map_y_min := 50
-	var map_y_max := 700
+	var map_y_max := int(WidthPolicy.get_player_lane_y(field_width))
 	var target := Vector2(
 		float(rng.randi_range(map_x_min, map_x_max)),
 		float(rng.randi_range(map_y_min, map_y_max))
