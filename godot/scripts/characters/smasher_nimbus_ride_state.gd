@@ -5,8 +5,8 @@ const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_aft
 const Weather := preload("res://scripts/stages/common/weather_event_state.gd")
 const SKILL_NAME := "nimbus_ride"
 const DOUBLE_TAP_MSEC := 250
-const MIN_GAUGE := 80.0
-const DRAIN_PER_SECOND := 30.0
+const MIN_GAUGE := 200.0
+const FLIGHT_SECONDS := 12.0
 const LAUNCH_SECONDS := 0.8
 const LAUNCH_HEIGHT := 160.0
 const MAX_HEIGHT := 350.0
@@ -30,6 +30,7 @@ enum Phase { IDLE, LAUNCH, FLY, LAND }
 var state: Phase = Phase.IDLE
 var offset_y := 0.0
 var launch_t := 0.0
+var flight_remaining_seconds := 0.0
 var afterimage: RefCounted = AfterimageState.new()
 var _down_pressed := false
 var _first_tap_msec := -1
@@ -80,6 +81,7 @@ func force_land() -> void:
 	state = Phase.IDLE
 	offset_y = 0.0
 	launch_t = 0.0
+	flight_remaining_seconds = 0.0
 	_clear_taps()
 	_glide_speed = 0.0
 	_glide_dir = 0.0
@@ -167,6 +169,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 		elif double_tap and _can_launch(current_msec, special_gauge, deps):
 			state = Phase.LAUNCH
 			launch_t = 0.0
+			flight_remaining_seconds = FLIGHT_SECONDS
 			_launch_x = player_pos.x
 			_trail_regen_at_msec = 0
 			_fast_landing = false
@@ -192,11 +195,12 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	var next_pos := player_pos
 	if mystic_landed:
 		next_pos = Vector2(_wave_center_x - _paddle_size.x * 0.5, floor_y)
-	var gauge := special_gauge
+	var gauge := maxf(0.0, special_gauge - _get_skill_cost(skill_config)) if activated else special_gauge
 	if state == Phase.LAUNCH or state == Phase.FLY:
-		gauge = maxf(0.0, gauge - DRAIN_PER_SECOND / 60.0 * fps_scale)
-		if is_equal_approx(gauge, 0.0):
-			gauge = 0.0
+		# Start at 12 on the activation frame. Tick simulation time, including
+		# launch and item holds; paused gameplay must not spend this duration.
+		if not activated:
+			flight_remaining_seconds = maxf(0.0, flight_remaining_seconds - fps_scale / 60.0)
 		if state == Phase.LAUNCH:
 			launch_t = minf(1.0, launch_t + fps_scale / (60.0 * LAUNCH_SECONDS))
 			offset_y = LAUNCH_HEIGHT * (1.0 - pow(1.0 - launch_t, 3.0))
@@ -209,7 +213,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 			if hold_lock:
 				vertical = 0.0
 			offset_y = clampf(offset_y + vertical * VERTICAL_SPEED * fps_scale, 0.0, MAX_HEIGHT)
-		if gauge == 0.0:
+		if is_zero_approx(flight_remaining_seconds):
 			_begin_land()
 	elif state == Phase.LAND:
 		offset_y = maxf(0.0, offset_y - (LAND_FAST_SPEED if _fast_landing else LAND_SPEED) * fps_scale)
@@ -255,8 +259,16 @@ func _finish_land(current_msec: int, skill_config: Object, deps: Dictionary) -> 
 		skill_state.trigger_configured_cooldown(SKILL_NAME, current_msec, skill_config)
 
 
+func _get_skill_cost(skill_config: Object) -> float:
+	return float(skill_config.get_skill_cost(SKILL_NAME)) if skill_config != null and skill_config.has_method("get_skill_cost") else MIN_GAUGE
+
+
+func get_flight_remaining_seconds() -> float:
+	return flight_remaining_seconds if state == Phase.LAUNCH or state == Phase.FLY else 0.0
+
+
 func _can_launch(current_msec: int, gauge: float, deps: Dictionary) -> bool:
-	if state != Phase.IDLE or gauge < MIN_GAUGE or current_msec < _rearm_until_msec:
+	if state != Phase.IDLE or gauge < _get_skill_cost(deps.get("skill_config")) or current_msec < _rearm_until_msec:
 		return false
 	var dash: Object = deps.get("dash_state", null)
 	if dash != null and (dash.is_active() or dash.is_recovering()):
@@ -270,6 +282,7 @@ func _can_launch(current_msec: int, gauge: float, deps: Dictionary) -> bool:
 
 func _begin_land(fast: bool = false) -> void:
 	_glide_speed = 0.0
+	flight_remaining_seconds = 0.0
 	state = Phase.LAND
 	_fast_landing = _fast_landing or fast
 	_clear_taps()
@@ -288,8 +301,8 @@ func apply_movement_config(config: Dictionary, player_speed: float, direction: f
 	var result := config.duplicate()
 	result["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * FLY_SPEED_MULT
 	if player_speed * direction < 0.0:
-		result["paddle_turn_decel"] = float(config.get("paddle_turn_decel", 1.0)) / 1.3
-		result["paddle_accel"] = float(config.get("paddle_accel", 0.5)) / 1.3
+		result["paddle_turn_decel"] = float(config.get("paddle_turn_decel", 1.0)) / 1.15
+		result["paddle_accel"] = float(config.get("paddle_accel", 0.5)) / 1.15
 	return result
 
 
@@ -350,12 +363,14 @@ func get_actor_draw_context() -> Dictionary:
 
 
 func get_snapshot() -> Dictionary:
-	return {"state": state, "offset_y": offset_y, "launch_t": launch_t}
+	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
+		"flight_remaining_seconds": get_flight_remaining_seconds()}
 
 
 func apply_snapshot(snapshot: Dictionary, player_pos: Vector2, paddle_size: Vector2) -> void:
 	state = clampi(int(snapshot.get("state", Phase.IDLE)), Phase.IDLE, Phase.LAND) as Phase
 	offset_y = clampf(float(snapshot.get("offset_y", 0.0)), 0.0, MAX_HEIGHT)
 	launch_t = clampf(float(snapshot.get("launch_t", 0.0)), 0.0, 1.0)
+	flight_remaining_seconds = clampf(float(snapshot.get("flight_remaining_seconds", FLIGHT_SECONDS)), 0.0, FLIGHT_SECONDS) if state == Phase.LAUNCH or state == Phase.FLY else 0.0
 	_last_pos = player_pos
 	_paddle_size = paddle_size

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SmasherPlasmaFxHost := preload("res://scripts/characters/smasher_plasma_fx_host.gd")
@@ -666,6 +667,18 @@ func draw_warp_gate_effects(
 			_build_node_fx_layout(canvas, registry, draw_context),
 			_get_instance(registry, "horizontal_timer_gauge_stack")
 		)
+
+
+func draw_nimbus_timer(canvas: CanvasItem, registry: Object, draw_context: Dictionary) -> void:
+	if not _is_smasher_context(draw_context):
+		return
+	var nimbus: Object = _get_cached_instance(registry, "smasher_nimbus_ride_state")
+	if nimbus == null or nimbus.get_flight_remaining_seconds() <= 0.0:
+		return
+	var icons: Dictionary = draw_context.get("skill_icons", {})
+	var row := SustainedGauge.claim_stack_index(_get_instance(registry, "horizontal_timer_gauge_stack"), "nimbus_ride")
+	SustainedGauge.draw(canvas, row, nimbus.get_flight_remaining_seconds() / nimbus.FLIGHT_SECONDS,
+		icons.get("nimbus_ride"), "", &"cyan", SustainedGauge.is_reduced_lod(), &"nimbus_ride")
 
 
 func draw_smasher_wheel_effects(

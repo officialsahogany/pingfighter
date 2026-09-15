@@ -13,10 +13,21 @@ const Hyeonmun := preload("res://scripts/characters/runtime_perk_hyeonmun_charye
 const Viper := preload("res://scripts/characters/viper_skill_timer_gauge_renderer.gd")
 const Horn := preload("res://scripts/items/horn_strawberry_timer_gauge_renderer.gd")
 const Armor := preload("res://scripts/items/mythic_item_armor_field_renderer.gd")
+const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
+const Effects := preload("res://scripts/core/battle_playfield_effects_drawer.gd")
+const Resources := preload("res://scripts/resources/battle_resources.gd")
 const ROUTES := ["magnet_field", "doping_potion", "holy_barrier", "dash_boost", "vitamin_pill",
 	"strange_vial", "long_boost", "recovery_boost", "cleanse_immunity", "warp_gate",
 	"smasher_wheel", "dalji_vision_chain_top", "hyeonmun_charyeok", "ignition_aura",
-	"dual_glitch", "horn_strawberry_mask", "adversity_armor"]
+	"dual_glitch", "horn_strawberry_mask", "adversity_armor", "nimbus_ride"]
+
+class Registry:
+	extends RefCounted
+	var modules: Dictionary = {}
+	func get_instance(key: String) -> Object:
+		return modules.get(key)
+	func get_cached_instance(key: String) -> Object:
+		return modules.get(key)
 
 class Surface:
 	extends Node2D
@@ -31,6 +42,10 @@ class Surface:
 	var horn: Object = Horn.new()
 	var armor: Object = Armor.new()
 	var stack: Object = Stack.new()
+	var nimbus := Nimbus.new()
+	var effects := Effects.new()
+	var registry := Registry.new()
+	var icons: Dictionary = {}
 	var route := "magnet_field"
 	var field_offset := Vector2.ZERO
 	var draw_count := 0
@@ -81,6 +96,9 @@ class Surface:
 			"dual_glitch": viper.draw_dual_glitch_timer_gauge(self, stack, 0.5, 5.0, false, Stack.TIMER_BAR_SIZE, Stack.TIMER_BAR_MARGIN, Stack.TIMER_STACK_SPACING, key)
 			"horn_strawberry_mask": horn.draw_transform_timer_gauge(self, stack, {"transformed": true, "transform_duration_sec": 60.0, "transform_timer_sec": 30.0}, Stack.TIMER_BAR_SIZE, Stack.TIMER_BAR_MARGIN, Stack.TIMER_STACK_SPACING, key)
 			"adversity_armor": armor._draw_adversity_armor_timer_gauge(self, 0.5, stack, Stack.TIMER_BAR_SIZE, Stack.TIMER_BAR_MARGIN, Stack.TIMER_STACK_SPACING, key)
+			"nimbus_ride":
+				nimbus.apply_snapshot({"state": Nimbus.Phase.FLY, "flight_remaining_seconds": 6.0}, Vector2(300, 540), Vector2(155, 50))
+				effects.draw_nimbus_timer(self, registry, {"selected_character_type": "smasher", "skill_icons": icons})
 
 var failures: Array[String] = []
 var evidence: Array[Dictionary] = []
@@ -98,6 +116,8 @@ func _run() -> void:
 	var old_override := Language._test_locale_override
 	var old_fps := Engine.max_fps
 	var surface := Surface.new()
+	surface.registry.modules = {"smasher_nimbus_ride_state": surface.nimbus, "horizontal_timer_gauge_stack": surface.stack}
+	surface.icons = Resources.new()._load_skill_icon_map({"nimbus_ride": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png"})
 	var cold_start := Time.get_ticks_usec()
 	surface.active.prewarm_assets()
 	Gauge.prewarm()
@@ -126,6 +146,8 @@ func _run() -> void:
 				_expect(lod or receipt.icon_draws == 0 or receipt.glow_draws == 1, "normal LOD must retain the warmed glow")
 				_expect(receipt.label_width <= receipt.label_available_width, "label overflow: %s/%s" % [route, language])
 				_expect(receipt.row == 0 and is_equal_approx(receipt.ratio, 0.5), "route changed timer ratio or row")
+				if route == "nimbus_ride":
+					_expect(receipt.icon_draws == 1 and surface.stack.get_index("nimbus_ride") == 0 and surface.nimbus.get_flight_remaining_seconds() == 6.0, "Nimbus must use its warmed icon and shared stack with 6/12 remaining")
 				receipt["route"] = route
 				receipt["language"] = language
 				evidence.append(receipt)
@@ -168,7 +190,7 @@ func _run() -> void:
 	if not output_dir.is_empty():
 		var file := FileAccess.open(output_dir.path_join("receipts.json"), FileAccess.WRITE)
 		file.store_string(JSON.stringify({"cases": evidence, "captures": capture_names, "failures": failures, "prewarm_usec": prewarm_usec, "mixed_draw_ops": full_ops, "mixed_lod_draw_ops": lod_ops, "baseline_draw_ops": 53}, "\t"))
-	print("SUSTAINED_GAUGE_RESULT routes=17 cases=", evidence.size(), " failures=", failures.size(), " mixed_draw_ops=", full_ops, " prewarm_usec=", prewarm_usec)
+	print("SUSTAINED_GAUGE_RESULT routes=", ROUTES.size(), " cases=", evidence.size(), " failures=", failures.size(), " mixed_draw_ops=", full_ops, " prewarm_usec=", prewarm_usec)
 	print("sustained_timer_gauge_unified_smoke: ok" if failures.is_empty() else "sustained_timer_gauge_unified_smoke: FAILED")
 	quit(0 if failures.is_empty() else 1)
 

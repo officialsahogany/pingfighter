@@ -6800,14 +6800,15 @@ This section is intentionally long; use search to find the nearest owner.
   no activation, cooldown, effective-level, status, simulation, or RNG behavior.
 - `scripts/characters/smasher_nimbus_ride_state.gd` (NR-1 isolated candidate)
   Owns S double-tap buffering, physical y returned through the Smasher controller,
-  launch lock, flight drain, landing/cooldown, round force-land and one-hit cloud
+  launch lock, one-time 200 energy cost, 12-second simulation duration,
+  landing/cooldown, round force-land and one-hit cloud
   trail consumption with 1000ms regeneration. External locks descend at 24px/frame
   through LAND; boundary snaps remain immediate. FLY permits Wheel commands.
   NR-3: owns the airborne-only Plasma/Warp Gate seal; actor and pillar/tooltip
   consumers read live `airborne`, never a skill-config snapshot seal cache.
   Seven actor keys: state, offset_y, launch_t, trail_samples, smoke_puffs,
   cloud_anchor, airborne. No asset prewarm registration remains for this state.
-  Its snapshot exposes phase, offset and launch progress;
+  Its snapshot exposes phase, offset, launch progress and remaining duration;
   online execution remains a separate unresolved baseline surface.
   NR-7 rev1: owns physical center-floor mystic landing, wave clock/geometry and
   one-hit consumption, 30-second landing cooldown, and A/D token glide (weather
@@ -6817,6 +6818,13 @@ This section is intentionally long; use search to find the nearest owner.
   body; the event processor tags its bounce deps and consumes the wave. Gauge and
   gold routers suppress its rewards. The actor renderer owns cached-texture puff
   drawing and launch-host teardown at IDLE. No DIVE/prediction/counter owner remains.
+  NR-8: no flight drain or gauge-zero landing. Normal airborne paddle contacts
+  regain energy; `ball_motion_event_processor` tags Nimbus trail contacts so
+  `paddle_bounce_event_router` excludes trail/wave rewards independently of flight.
+  Dash/recovery reward gates remain. Reverse movement uses accel/decel /1.15.
+  `battle_draw_playfield_scene_context` passes the warmed skill-icon map;
+  `battle_playfield_effects_drawer.draw_nimbus_timer` owns the shared duration
+  bar dispatch, using stack key `nimbus_ride`, cyan palette, and Nimbus icon.
 - NR-3 removes `scripts/characters/smasher_nimbus_cloud_host.gd` and its UID.
   The accepted pixel sheet owns the underfoot cloud; the separate cloud trail
   renderer and shared Wheel texture load counter remain in place.
