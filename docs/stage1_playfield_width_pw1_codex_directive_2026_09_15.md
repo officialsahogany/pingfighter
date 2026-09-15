@@ -157,3 +157,13 @@ A 부류에서 빠지면 안 되는 묶음: §1.5 상위 목록 전부, `charact
 - 실창 캡처(Vulkan, `content_scale` 축소 공허 GREEN 주의 — 창 `--resolution` 을 실제로 바꿔 3종): 스테이지1 dalji **서브 대기·랠리 중·승리 전리품·ROUTE_AIM 진입 직후(스냅 전/후)** 각 1장, 스테이지2 1장(회귀 0 증거). 전장 rect·좌 군집 왼끝·우 오브 오른끝 픽셀 좌표를 표로.
 - 보고서 항목: 기준 HEAD·브랜치 tip SHA·접촉 파일·§2.5 감사 표·§1.6 실측 표·씰/반증 결과·게이트 터미널 줄·기존 씰 개정 표·미해결(예: 4:3 HUD 넘침, ROUTE_AIM 스냅)·관제탑 가정 A1~A8 중 구현이 갈린 것.
 - 커밋은 논리 단위로 나눠라: (1) 정책 모듈+state 키+씰 1, (2) 컨텍스트 치환+씰 2·3·4, (3) 아트 확장+틀 스킵+씰 6, (4) HUD 클램프+씰 5, (5) 감사 치환+씰 7·8, (6) 기존 씰 개정+CI 목록. 각 커밋 메시지에 반증 레그 결과 한 줄.
+
+## 5. 정정 (2026-09-15, Codex 질의 회신) — 아트 기준선은 커밋된 HEAD
+
+Codex 실측대로 아라울 아트는 기준 HEAD 에 없다: `stage1_center_background_araul_flat_v2.png`·`stage1_inner_border_araul_v2.png`·`stage1_outer_pillar_araul_v2.png` 은 본 트리 **미추적**, 배선(`battle_core_texture_paths.gd:23`, `stage1_pillar_background_assets.gd`, `stage1_pillar_background.gd` 의 `_draw_inner_map_frame`)은 본 트리 **미커밋 WIP**(별도 레인 소유). 결정: **커밋된 HEAD 의 아트를 기준으로 구현하고, 아라울 의존 항목은 보고서에 별도 절로 남긴다.** 미추적 PNG·아라울 배선 헝크를 브랜치에 가져오지 마라.
+
+- HEAD 스테이지1 바닥 = `stage1_center_background_python_v1.png`(760x750, RGBA). §2.3 의 `stage1_floor_art_extension.gd` 는 텍스처 무관(원본 폭 `tw` 를 `texture.get_width()` 로 읽는다)이므로 그대로 구현·검증한다. 단청 오버레이(`stage1_center_danjeong_border_overlay_v1.png`)는 HEAD 에 있다(9분할 타일 유지).
+- **A2(나무 틀 스킵)는 이 브랜치에서 구현하지 않는다.** 대신 보고서 "아라울 의존 항목" 절에 적용용 헝크를 그대로 적어라: `_draw_inner_map_frame` 첫 줄에 `if absf(game_size.x / game_size.y - CENTER_FRAME_WINDOW_RECT.size.x / CENTER_FRAME_WINDOW_RECT.size.y) > 0.01: return`(폭 760 일 때 비율 1.0133 vs 1.0721 — 실측해 문턱을 맞춰라; 760 에서 그려지고 1000 에서 안 그려져야 한다). 착지 때 관제탑이 아라울 레인 위에 얹는다. PW-1 API 에 의존하지 않는 자기완결 헝크여야 한다.
+- §1.2 의 `stage1_pillar_background.gd` 줄 번호(137-185·193-240·237·240·401-418·648-653)는 워킹 트리 기준이다. HEAD 에서는 함수 이름으로 다시 찾아라(`draw`, `draw_pillar_background_overlay`, `draw_game_border_shine`, `_get_side_rects`). 측면 rect 가 `game_offset/game_size` 에서 파생되는 구조는 HEAD 도 같다 — PW-1 이 이 파일을 건드릴 이유는 없어야 한다(있다면 사유 보고).
+- `stage1_playfield_renderer.gd`·`stage_landing_intro.gd` 의 워킹 트리 차이는 아라울과 무관(산적 맵 순서·잔상 벽 슬라이드·스테이지 제목)이고 `draw()` 의 배경 스트레치 줄은 HEAD 도 동일하다.
+- 씰 6 은 합성 760x750 `ImageTexture` 로 돌려 배선된 비트맵과 독립시킨다. Vulkan 캡처는 HEAD 아트(python_v1 바닥·한지 필러·틀 없음)로 찍히며, 사용자 실플레이는 착지 후 본 트리(아라울)에서 한다 — 캡처 표에 "HEAD 아트" 라고 명기.
