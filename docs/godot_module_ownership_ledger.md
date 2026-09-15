@@ -88,6 +88,15 @@
 
 ## PW-2 rev1 (2026-09-15)
 
+PW-6 Batch B (2026-09-15): `battle_playfield_width_policy` now owns player
+movement 1.5 and dash distance 1.3 for desktop full bleed only. The config
+builder composes movement before its final mount hook; `smasher_dash_state`
+composes the distance supplied by the two shared dash-controller launch
+sites. Existing snapshot consumers retain ownership. The stat presenter
+reads the same width policy. `wide_player_movement_scale_smoke` seals five
+character controllers, actual distance, special modes, 760 and rope recoil;
+`wide_player_movement_vulkan_qa` captures actual production displacement.
+
 - `battle_playfield_width_policy`: boss crossing-time ratio, separate disabled
   player scale. `battle_update_boss_ai_context_builder` publishes the scaled
   four movement values and `boss_wide_movement_scale` in the production context.

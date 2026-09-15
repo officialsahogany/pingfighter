@@ -594,7 +594,8 @@ class FakeDashState:
 		_consume_token: bool = true,
 		_sensor: bool = false,
 		_base_paddle_height: float = 50.0,
-		_base_paddle_width: float = 155.0
+		_base_paddle_width: float = 155.0,
+		_playfield_width: float = 760.0
 	) -> bool:
 		return allow_start
 

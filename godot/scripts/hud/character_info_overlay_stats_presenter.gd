@@ -9,6 +9,7 @@ const CharacterInfoOverlayTextureDrawer := preload("res://scripts/hud/character_
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 const RuntimePerkAngelBlessingProjection := preload("res://scripts/characters/runtime_perk_angel_blessing_projection.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
@@ -119,7 +120,8 @@ static func build_player_stat_rows(
 		mythic_item_runtime,
 		lingpet_runtime,
 		Callable(CharacterInfoOverlayOwnerState, "call_numeric_multiplier"),
-		[weather_event_state, status_effect_state]
+		[weather_event_state, status_effect_state],
+		PlayfieldWidthPolicy.get_width(owner)
 	)
 	var owner_width: float = float(CharacterInfoOverlayValueUtils.safe_owner_get(owner, "player_paddle_width", 0.0))
 	var runtime_scale_fallback: float = float(CharacterInfoOverlayValueUtils.safe_owner_get(owner, "runtime_paddle_scale", 1.0))
@@ -142,7 +144,8 @@ static func build_player_stat_rows(
 		dash_duration_steps if include_breakdown else null,
 		mythic_item_runtime
 	)
-	var dash_distance_multiplier: float = SmasherDashState.compute_dash_distance_multiplier(runtime_state)
+	var field_width := PlayfieldWidthPolicy.get_width(owner)
+	var dash_distance_multiplier: float = SmasherDashState.compute_dash_distance_multiplier(runtime_state, field_width)
 	var dash_distance_dice_multiplier: float = _mystic_dice_ratio(runtime_state, "dash_distance")
 	var dash_distance: float = max(1.0, SmasherDashActiveMotionResolver.compute_total_dash_distance(dash_duration_frames, dash_distance_multiplier))
 	var dash_recovery_steps: Array = []
@@ -170,7 +173,7 @@ static func build_player_stat_rows(
 	return [
 		with_breakdown(
 			delta_stat_row("이동 속도", "%.2f" % move_speed, base_move_speed_value, move_speed, true, stat_buff_color, stat_debuff_color).merged({"icon": "speed", "tooltip_body": "몸집이 좌우로 움직이는 속도입니다. 무공·아이템·수호령 버프가 모두 반영된 최종 값이며, 높을수록 공을 따라잡기 쉽습니다."}),
-			move_speed_breakdown(character_type, character_runtime, runtime_state, smasher_recovery_state, active_item_runtime, mythic_item_runtime, lingpet_runtime, weather_event_state, status_effect_state, numeric_multiplier_callable) if include_breakdown else [],
+			_with_playfield_scale(move_speed_breakdown(character_type, character_runtime, runtime_state, smasher_recovery_state, active_item_runtime, mythic_item_runtime, lingpet_runtime, weather_event_state, status_effect_state, numeric_multiplier_callable), PlayfieldWidthPolicy.get_player_movement_scale(field_width)) if include_breakdown else [],
 			include_breakdown
 		),
 		with_breakdown(
@@ -190,7 +193,7 @@ static func build_player_stat_rows(
 		),
 		with_breakdown(
 			delta_stat_row("활주 거리", format_dash_distance_value(dash_distance), base_dash_distance_value, dash_distance, true, stat_buff_color, stat_debuff_color).merged({"icon": "dash_range", "tooltip_body": "활주 한 번으로 이동하는 거리입니다. 길수록 먼 공도 한 번에 따라갈 수 있습니다."}),
-			dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_dice_multiplier) if include_breakdown else [],
+			_with_playfield_scale(dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_dice_multiplier), PlayfieldWidthPolicy.get_player_dash_distance_scale(field_width)) if include_breakdown else [],
 			include_breakdown
 		),
 		with_breakdown(
@@ -1552,6 +1555,15 @@ static func effective_max_gauge(owner_gauge_max: float, _stat_sources: Array, _a
 	return maxf(1.0, owner_gauge_max)
 
 
+static func _with_playfield_scale(entries: Array, scale: float) -> Array:
+	var label := "전장 배율"
+	match LanguageSettings.get_language():
+		"en": label = "Arena multiplier"
+		"ru": label = "Множитель арены"
+	_append_ratio_entry(entries, label, scale)
+	return entries
+
+
 static func effective_move_speed(
 	character_type: String,
 	character_runtime: Object,
@@ -1561,14 +1573,15 @@ static func effective_move_speed(
 	mythic_item_runtime: Object,
 	lingpet_runtime: Object,
 	call_numeric_multiplier: Callable,
-	additional_speed_sources: Array = []
+	additional_speed_sources: Array = [],
+	playfield_width: float = PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> float:
 	var movement_base: float = base_move_speed(character_type, character_runtime)
 	if _is_horn_strawberry_transformed(mythic_item_runtime):
 		var horn_move_speed: Variant = mythic_item_runtime.get_horn_strawberry_move_speed()
 		if horn_move_speed != null:
 			movement_base = maxf(0.0, float(horn_move_speed))
-	return movement_base * effective_move_speed_multiplier(
+	return movement_base * PlayfieldWidthPolicy.get_player_movement_scale(playfield_width) * effective_move_speed_multiplier(
 		character_type,
 		runtime_state,
 		smasher_recovery_state,
@@ -1669,7 +1682,8 @@ static func effective_gauge_gain_per_hit(
 static func effective_dash_distance(
 	runtime_perk_state: Object,
 	registry: Object,
-	mythic_item_runtime_override: Object = null
+	mythic_item_runtime_override: Object = null,
+	playfield_width: float = PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> float:
 	var duration_frames: float = SmasherDashState.compute_dash_duration_frames(
 		runtime_perk_state,
@@ -1679,7 +1693,7 @@ static func effective_dash_distance(
 	)
 	return max(1.0, SmasherDashActiveMotionResolver.compute_total_dash_distance(
 		duration_frames,
-		SmasherDashState.compute_dash_distance_multiplier(runtime_perk_state)
+		SmasherDashState.compute_dash_distance_multiplier(runtime_perk_state, playfield_width)
 	))
 
 

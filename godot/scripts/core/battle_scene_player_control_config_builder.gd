@@ -137,18 +137,18 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 			and bool(mythic_item_runtime.is_odins_eye_control_locked())
 		):
 			config["horizontal_input_locked"] = true
+	_apply_wide_movement_scale(config)
 	# 백린 탑승은 모든 일반 배율을 계산한 뒤 이동 속도를 최종 8로 고정한다.
 	# 동시에 기존 캐릭터 스킬 입력을 잠그고 전용 슬롯으로 HUD를 교체한다.
 	if lingpet_runtime != null and lingpet_runtime.has_method("apply_player_movement_config"):
 		lingpet_runtime.apply_player_movement_config(config)
-	_apply_wide_movement_scale(config)
 	rope_context.apply(config, owner, registry, false)
 	return config
 
 
 func _apply_wide_movement_scale(config: Dictionary) -> void:
 	var scale := PlayfieldWidthPolicy.get_player_movement_scale(float(config.get("width", 760.0)))
-	# Disabled by default: preserve even the legacy key set and serialized values.
+	# Legacy courts preserve even the key set and serialized values.
 	if scale == 1.0:
 		return
 	config["paddle_max_speed_multiplier"] = float(config.get("paddle_max_speed_multiplier", 1.0)) * scale
