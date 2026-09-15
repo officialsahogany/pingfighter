@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -104,12 +106,14 @@ func _draw_body(
 	if part == -1 or part == 1:
 		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_EMBER_PLAYER, Rect2())
 		EmberTopBarCurrencyTooltip.publish_hit_rect(EmberTopBarCurrencyTooltip.KIND_EMBER_BOSS, Rect2())
-	if canvas == null or game_offset.y < 20.0:
+	var wide := PlayfieldWidthPolicy.is_full_bleed(gameplay_width)
+	if canvas == null or (game_offset.y < 20.0 and not wide):
 		return
 
 	var scale_factor: float = game_size.x / gameplay_width
 	var box_height: float = max(30.0, floor(41.0 * scale_factor))
-	box_height = min(box_height, game_offset.y * 0.86)
+	if not wide:
+		box_height = min(box_height, game_offset.y * 0.86)
 	var box_width: float = box_height * BOARD_ASPECT
 	var box_rect := Rect2(
 		game_offset.x + (game_size.x - box_width) * 0.5,
@@ -118,6 +122,8 @@ func _draw_body(
 		box_height
 	)
 
+	if wide:
+		box_rect.position.y = game_offset.y
 	var chrome: Dictionary = {}
 	if bool(stakes.get("ember_mode", false)) and TopBar.texture() != null:
 		chrome = TopBar.build_layout(game_offset, game_size, gameplay_width, stakes.get("top_bar_hud_rects", {}))

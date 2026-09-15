@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const DisplaySettingsConfigCodec := preload("res://scripts/core/display_settings_config_codec.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
@@ -837,13 +839,14 @@ func build_game_layout(view_size: Vector2, game_width: float, game_height: float
 		}
 
 	var render_margin_y: float = _get_render_margin_y(layout_rect)
-	var available_height: float = max(1.0, layout_rect.size.y - render_margin_y * 2.0)
+	var margins := PlayfieldWidthPolicy.get_layout_margins_y(game_width, render_margin_y)
+	var available_height: float = max(1.0, layout_rect.size.y - margins.x - margins.y)
 	var available_width: float = max(1.0, layout_rect.size.x)
 	var render_scale: float = min(available_width / game_width, available_height / game_height)
 	var game_size := Vector2(game_width * render_scale, game_height * render_scale)
 	var game_offset := layout_rect.position + Vector2(
 		(layout_rect.size.x - game_size.x) * 0.5,
-		(layout_rect.size.y - game_size.y) * 0.5
+		(layout_rect.size.y - game_size.y) * 0.5 + (margins.x - margins.y) * 0.5
 	)
 	return {
 		"view_size": view_size,

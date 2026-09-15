@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Fixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 const Capture := preload("res://scripts/core/victory_highlight_frame_capture_state.gd")
 const FrameRenderer := preload("res://scripts/core/victory_highlight_frame_renderer.gd")
@@ -16,7 +18,7 @@ func _run() -> void:
 	var capture := Capture.new()
 	var renderer := FrameRenderer.new()
 	registry.modules["victory_highlight_frame_renderer"] = renderer
-	for width in [1000, 760]:
+	for width in [int(Policy.STAGE1_PLAYFIELD_WIDTH), 760]:
 		owner.set("playfield_width", float(width))
 		capture.set("_forced_startup_failure", true)
 		capture.prewarm_step(owner)

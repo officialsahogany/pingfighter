@@ -109,6 +109,10 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_draw_transformed_playfield_scene(canvas, registry, surface)
 	_perf_end(perf_logger, "draw.scene.playfield", sample_start)
 	if float(surface.get("width", 760.0)) > PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH:
+		if PlayfieldWidthPolicy.is_full_bleed(float(surface.get("width", 760.0))):
+			var edge_decor := _get_cached_instance(registry, "stage1_pillar_background")
+			if edge_decor != null:
+				edge_decor.draw_edge_decor_overlay(canvas, view_size, layout.game_offset, layout.game_size)
 		_draw_pillar_hud_scene(canvas, registry, view_size, layout, _get_context_owner(canvas, surface))
 	sample_start = _perf_begin(perf_logger)
 	# 보스 스킬카드 호버 툴팁은 자리를 유지한 채 퍽 스트립 다음에 그린다(스트립이 덮지 않게).

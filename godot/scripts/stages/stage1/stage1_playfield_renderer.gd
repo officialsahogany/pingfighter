@@ -152,8 +152,9 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 	_draw_stage1_cyberpunk_atmosphere(canvas, width, height, quality_scale)
 	_draw_stadium_electric_flow(canvas, width, height, quality_scale)
 	_draw_grid_particles(canvas, width, height, quality_scale)
-	_draw_stage1_border(canvas, context, width, height, quality_scale)
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_POST_BORDER_SHADOW)
+	if not PlayfieldWidthPolicy.is_full_bleed(width):
+		_draw_stage1_border(canvas, context, width, height, quality_scale)
+		canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_POST_BORDER_SHADOW)
 	_draw_stage1_wall_contact_flash(canvas, context, width, height, _shake_offset, quality_scale)
 
 
@@ -292,12 +293,13 @@ func _draw_stage1_floor_vignette(
 		var inner_inset: float = min(ring_thickness, min(outer_rect.size.x, outer_rect.size.y) * 0.5)
 		var t: float = float(idx) / float(max(1, steps - 1))
 		var alpha: float = lerp(STAGE1_FLOOR_VIGNETTE_OUTER_ALPHA, STAGE1_FLOOR_VIGNETTE_INNER_ALPHA, t)
-		_draw_stage1_vignette_frame(
-			canvas,
-			outer_rect,
-			inner_inset,
-			Color(0.0, 0.02, 0.06, alpha)
-		)
+		if not PlayfieldWidthPolicy.is_full_bleed(width):
+			_draw_stage1_vignette_frame(
+				canvas,
+				outer_rect,
+				inner_inset,
+				Color(0.0, 0.02, 0.06, alpha)
+			)
 	canvas.draw_rect(
 		Rect2(width * 0.14, height * 0.16, width * 0.72, height * 0.68),
 		Color(0.95, 0.92, 0.84, STAGE1_FLOOR_VIGNETTE_CENTER_ALPHA)
@@ -418,6 +420,8 @@ func _draw_stadium_guide_marks(canvas: CanvasItem, width: float, height: float, 
 
 
 func _draw_floor_edge_vignette(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		return
 	var edge_steps: int = _get_lod_count(
 		STAGE1_FLOOR_EDGE_VIGNETTE_STEPS,
 		STAGE1_FLOOR_EDGE_VIGNETTE_STEPS_LOD,
@@ -437,6 +441,8 @@ func _draw_floor_edge_vignette(canvas: CanvasItem, width: float, height: float, 
 func _draw_stage1_mood_grade(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
 	canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_MOOD_GRADE_COLOR)
 	canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_MOOD_INK_COLOR)
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		return
 	var edge_steps: int = _get_lod_count(STAGE1_MOOD_EDGE_STEPS, STAGE1_MOOD_EDGE_STEPS_LOD, STAGE1_MOOD_EDGE_STEPS_SEVERE_LOD, quality_scale)
 	for idx in range(edge_steps):
 		var t := 1.0 - float(idx) / float(edge_steps)
@@ -454,8 +460,9 @@ func _draw_stage1_cyberpunk_atmosphere(canvas: CanvasItem, width: float, height:
 	_draw_stage1_ominous_shadow(canvas, width, height, pulse, quality_scale)
 	var cyan_alpha: float = 0.030 + pulse * 0.016
 	var magenta_alpha: float = 0.020 + (1.0 - pulse) * 0.014
-	canvas.draw_line(Vector2(14.0, 0.0), Vector2(14.0, height), _with_alpha(STAGE1_CYBER_CYAN, cyan_alpha), 1.0, true)
-	canvas.draw_line(Vector2(width - 15.0, 0.0), Vector2(width - 15.0, height), _with_alpha(STAGE1_CYBER_MAGENTA, magenta_alpha), 1.0, true)
+	if not PlayfieldWidthPolicy.is_full_bleed(width):
+		canvas.draw_line(Vector2(14.0, 0.0), Vector2(14.0, height), _with_alpha(STAGE1_CYBER_CYAN, cyan_alpha), 1.0, true)
+		canvas.draw_line(Vector2(width - 15.0, 0.0), Vector2(width - 15.0, height), _with_alpha(STAGE1_CYBER_MAGENTA, magenta_alpha), 1.0, true)
 	canvas.draw_line(Vector2(0.0, height * 0.5), Vector2(width, height * 0.5), _with_alpha(STAGE1_CYBER_CYAN, 0.024 + pulse * 0.014), 1.0, true)
 	canvas.draw_line(Vector2(0.0, height * 0.5 + 5.0), Vector2(width, height * 0.5 + 5.0), _with_alpha(STAGE1_CYBER_MAGENTA, 0.014 + (1.0 - pulse) * 0.010), 1.0, true)
 	var scanline_count: int = _get_lod_count(
@@ -552,6 +559,8 @@ func _draw_stage1_circuit_ticks(canvas: CanvasItem, width: float, height: float,
 
 
 func _draw_stage1_danjeong_border(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		return
 	var lod_active: bool = _is_lod_active(quality_scale)
 	var bt := STAGE1_BORDER_THICKNESS
 	var wood_deep := _rgb(35.0, 18.0, 8.0)

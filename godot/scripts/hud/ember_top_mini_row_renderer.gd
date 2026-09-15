@@ -2,6 +2,7 @@ extends RefCounted
 
 # 상단 미니판 양옆의 상시 불씨 줄. 상태 수집/시간 전이는 Presentation 단일 소유.
 # 기존 베이크 조각만 조회하고 box_rect에서 모든 치수를 파생한다.
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const TextureCache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const EmberPresentationTextureCache := TextureCache
 const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
@@ -39,7 +40,8 @@ static func draw(
 	game_offset: Vector2, game_size: Vector2, payload: Dictionary,
 	quality_scale: float = 1.0
 ) -> int:
-	if canvas == null or game_offset.y < 20.0 or not bool(payload.get("rules_active", false)):
+	var wide := PlayfieldWidthPolicy.is_full_bleed(game_size.x * 750.0 / maxf(0.001, game_size.y))
+	if canvas == null or (game_offset.y < 20.0 and not wide) or not bool(payload.get("rules_active", false)):
 		return 0
 	var flame: Texture2D = TextureCache.get_texture(TextureCache.PIECE_FLAME)
 	if flame == null:

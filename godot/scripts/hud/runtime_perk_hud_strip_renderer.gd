@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 const Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
 
@@ -206,6 +207,9 @@ func get_strip_layout(entry_count: int, game_offset: Vector2, game_size: Vector2
 	# one cell; in both cases drawing would cover the live 760x750 playfield.
 	var strip_left: float = margin
 	var strip_right: float = maxf(0.0, game_offset.x) - margin
+	if PlayfieldWidthPolicy.is_full_bleed(game_size.x * 750.0 / maxf(0.001, game_size.y)):
+		strip_left = game_offset.x + margin
+		strip_right = strip_left + icon_size
 	var available_width: float = strip_right - strip_left
 	if available_width + 0.001 < icon_size:
 		return {

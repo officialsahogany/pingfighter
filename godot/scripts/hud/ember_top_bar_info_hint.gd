@@ -156,6 +156,8 @@ static func build_layout(chrome: Dictionary, hud_rects: Dictionary = {}) -> Dict
 	var gap: float = ICON_KEYCAP_SOURCE_GAP * scale
 	var total_width: float = icon_size + gap + keycap_width
 	var left_edge: float = right_edge - total_width
+	if bool(chrome.get("full_bleed", false)):
+		left_edge = (map_layout.bounds as Rect2).end.x + RAIL_SOURCE_GAP * scale if not map_layout.is_empty() else plaque.end.x + EmberTopBarMapHint.PLAQUE_SOURCE_GAP * scale
 	if left_edge < EmberTopBarMapHint.SCREEN_EDGE_SOURCE_MARGIN * scale:
 		return {}
 	var icon_rect := Rect2(Vector2(left_edge, center_y - icon_size * 0.5), Vector2(icon_size, icon_size))

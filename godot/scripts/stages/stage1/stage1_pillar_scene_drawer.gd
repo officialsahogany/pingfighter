@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const SanjeokMapArt := preload("res://scripts/tower_ascent/tower_sanjeok_map_art.gd")
@@ -75,7 +77,8 @@ func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary)
 	if drew_layered_background:
 		# The retained background path skips the later background overlay. This
 		# measured frame stays outside the gameplay rectangle, below the HUD.
-		SanjeokMapArt.draw_border(canvas, context, registry)
+		if not PlayfieldWidthPolicy.is_full_bleed(float(context.get("width", 760.0))):
+			SanjeokMapArt.draw_border(canvas, context, registry)
 	if not drew_layered_background and stage_background != null:
 		drew_layered_background = stage_background.draw(canvas, view_size, game_offset, game_size, width, perf_logger, quality_scale, director_snapshot)
 	if not drew_layered_background:
@@ -129,7 +132,8 @@ func draw_pillar_background_overlay(canvas: CanvasItem, context: Dictionary, reg
 	if canvas == null or registry == null:
 		return
 	if SanjeokMapArt.draw_outer(canvas, context, registry):
-		SanjeokMapArt.draw_border(canvas, context, registry)
+		if not PlayfieldWidthPolicy.is_full_bleed(float(context.get("width", 760.0))):
+			SanjeokMapArt.draw_border(canvas, context, registry)
 		return
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)

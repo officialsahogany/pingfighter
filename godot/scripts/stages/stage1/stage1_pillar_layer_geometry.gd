@@ -1,5 +1,8 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const WIDE_EDGE_INSET_BASE := 90.0
+
 var _unit_ellipse_points_cache: Dictionary = {}
 
 
@@ -17,9 +20,12 @@ func get_tree_rect(side: String, view_size: Vector2, game_offset: Vector2, game_
 
 
 func get_side_rect(side: String, view_size: Vector2, game_offset: Vector2, game_size: Vector2) -> Rect2:
+	var scale := game_size.y / PlayfieldWidthPolicy.PLAYFIELD_HEIGHT
+	var wide := PlayfieldWidthPolicy.is_full_bleed(game_size.x / maxf(0.001, scale))
+	var inset := WIDE_EDGE_INSET_BASE * scale if wide else 0.0
 	if side == "left":
-		return Rect2(Vector2.ZERO, Vector2(max(0.0, game_offset.x), view_size.y))
-	var right_x: float = game_offset.x + game_size.x
+		return Rect2(Vector2.ZERO, Vector2(max(0.0, game_offset.x + inset), view_size.y))
+	var right_x: float = game_offset.x + game_size.x - inset
 	return Rect2(Vector2(right_x, 0.0), Vector2(max(0.0, view_size.x - right_x), view_size.y))
 
 

@@ -65,7 +65,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	if entries.is_empty():
 		return {}
 	entries.sort_custom(Callable(self, "_sort_entries"))
-	var pillar_width: float = maxf(0.0, game_offset.x)
+	var pillar_width: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var pillar_height: float = maxf(0.0, game_size.y)
 	if pillar_width < BossSkillCardHudSpec.CARD_MIN_SIZE.x + 4.0 or pillar_height < BossSkillCardHudSpec.CARD_MIN_SIZE.y:
 		return {}
@@ -93,9 +93,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		card_x,
 		card_size.x,
 		scale_factor,
-		avoid_rect, float(metrics.tray_cap_width)
+		avoid_rect, float(metrics.tray_cap_width), BossSkillCardHudSpec.is_wide(context)
 	)
 	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
+	if BossSkillCardHudSpec.is_wide(context):
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_size.x)
 	var rects: Array = []
 	for index in range(entries.size()):
 		rects.append(Rect2(

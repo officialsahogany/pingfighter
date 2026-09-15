@@ -23,9 +23,11 @@ func draw(
 	if cloud_sprite_texture == null:
 		return
 	var h: float = view_size.y
-	var left_w: float = max(0.0, game_offset.x)
-	var right_x: float = game_offset.x + game_size.x
-	var right_w: float = max(0.0, view_size.x - right_x)
+	var left_rect: Rect2 = geometry.get_side_rect("left", view_size, game_offset, game_size)
+	var right_rect: Rect2 = geometry.get_side_rect("right", view_size, game_offset, game_size)
+	var left_w: float = left_rect.size.x
+	var right_x: float = right_rect.position.x
+	var right_w: float = right_rect.size.x
 	var lod_active: bool = quality_scale < CLOUD_LOD_THRESHOLD
 	var motion_scale: float = max(0.0, motion_multiplier)
 	_draw_cloud_spec(canvas, cloud_sprite_texture, view_size, scale_factor, time, Rect2(0.0, h * 0.08, max(1.0, left_w), h * 0.22), 0, 0.24, 32.0 * motion_scale, 6.0 * motion_scale, 0.0, false, Vector2(0.50, 0.46), 212.0 / 255.0)

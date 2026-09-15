@@ -64,7 +64,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		return {}
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
-	var pillar_w: float = max(0.0, game_offset.x)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var pillar_h: float = max(0.0, game_size.y)
 	if pillar_w < BossSkillCardHudSpec.CARD_MIN_SIZE.x + 4.0 or pillar_h < BossSkillCardHudSpec.CARD_MIN_SIZE.y:
 		return {}
@@ -86,9 +86,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		card_x,
 		card_size.x,
 		scale_factor,
-		avoid_rect, float(metrics.tray_cap_width)
+		avoid_rect, float(metrics.tray_cap_width), BossSkillCardHudSpec.is_wide(context)
 	)
 	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
+	if BossSkillCardHudSpec.is_wide(context):
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_size.x)
 	var rects := []
 	for i in range(entries.size()):
 		rects.append(Rect2(
@@ -124,7 +126,8 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	var scale_factor: float = float(layout.get("scale_factor", 1.0))
 	var view_size: Vector2 = Stage1DaljiBossSkillHudUtils.as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
 	var game_offset: Vector2 = Stage1DaljiBossSkillHudUtils.as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	var pillar_w: float = max(0.0, game_offset.x)
+	var game_size: Vector2 = context.get("game_size", Vector2.ZERO)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var time_seconds: float = float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 	var mouse_pos: Vector2 = BossSkillCardHudSpec.get_mouse_position(canvas)
 	var hovered_skill: Dictionary = {}

@@ -45,7 +45,7 @@ static func get_highlight_rect(
 		"selected_character_type": "smasher",
 		"skill_config_snapshot": snapshot,
 		"special_gauge": BattleSceneOwnerReader.get_value(owner, "special_gauge", 0.0),
-	}, _get_instance(registry, "pillar_orb_drawer"))
+	}, _get_instance(registry, "pillar_orb_drawer"), game_size)
 	var orb_renderer: Object = _get_instance(registry, "smasher_skill_orb_renderer")
 	if orb_renderer == null or not orb_renderer.has_method("get_slot_positions"):
 		orb_renderer = fallback_orb_renderer

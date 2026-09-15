@@ -135,7 +135,7 @@ func _find_hovered_skill_fast(
 		"skill_state": _get_instance(registry, character_runtime.get_skill_state_key(character_type)),
 		"selected_character_type": character_type,
 		"skill_config_snapshot": snapshot,
-	}, _get_instance(registry, "pillar_orb_drawer"))
+	}, _get_instance(registry, "pillar_orb_drawer"), game_size)
 	var orb_renderer: Object = _get_instance(registry, "smasher_skill_orb_renderer")
 	if orb_renderer == null or not orb_renderer.has_method("get_slot_positions"):
 		orb_renderer = fallback_orb_renderer
@@ -282,7 +282,7 @@ func _find_hovered_horn_strawberry_skill_fast(
 			"max_slots": 4,
 			"equipped_skills": [],
 		},
-	}, _get_cached_instance(registry, "pillar_orb_drawer"))
+	}, _get_cached_instance(registry, "pillar_orb_drawer"), game_size)
 	var skill_context: Dictionary = horn_renderer.build_skill_orb_context(
 		horn_context,
 		float(_get_owner_value(owner, "special_gauge", 0.0)),
@@ -337,7 +337,7 @@ func _find_hovered_odins_eye_skill_fast(
 			"max_slots": 4,
 			"equipped_skills": [],
 		},
-	}, _get_cached_instance(registry, "pillar_orb_drawer"))
+	}, _get_cached_instance(registry, "pillar_orb_drawer"), game_size)
 	var skill_context: Dictionary = odins_renderer.build_skill_orb_context(
 		odins_context,
 		float(_get_owner_value(owner, "special_gauge", 0.0)),
@@ -392,7 +392,7 @@ func _find_hovered_commando_firearm_fast(
 		"skill_state": _get_cached_instance(registry, character_runtime.get_skill_state_key("soldier")),
 		"selected_character_type": "soldier",
 		"skill_config_snapshot": snapshot,
-	}, _get_cached_instance(registry, "pillar_orb_drawer"))
+	}, _get_cached_instance(registry, "pillar_orb_drawer"), game_size)
 	var orb_renderer: Object = _get_cached_instance(registry, "smasher_skill_orb_renderer")
 	if orb_renderer == null or not orb_renderer.has_method("get_cluster_bounds"):
 		orb_renderer = fallback_orb_renderer

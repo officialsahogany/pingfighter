@@ -1,5 +1,20 @@
 # Godot Port Architecture
 
+## PW-2 Batch A: full bleed presentation
+
+`battle_playfield_width_policy.gd` owns the 1334-wide Stage 1 policy and the
+desktop vertical-margin hook. `stage1_pillar_ui_layout.get_field_anchors` owns
+field-unit HUD coordinates, including character orbit sockets, item capacity
+and the dynamic boss-card top boundary. Screen layouts convert these anchors
+once; later bumper physics must consume the same field geometry.
+
+`stage1_pillar_background.draw_edge_decor_overlay` moves decorative layers to
+the screen pass after the playfield and before the deferred HUD. Its geometry
+owner supplies the 90-unit edge inset. Wide floor/pillar border paths are
+suppressed; 760 and mobile presentation keep their existing branches. Slot and
+card renderers, hit tests and tooltips consume the resulting rectangles.
+
+
 ## PW-1 Stage 1 combat width
 
 `battle_playfield_width_policy.gd` owns the stage-entry width and Tower phase

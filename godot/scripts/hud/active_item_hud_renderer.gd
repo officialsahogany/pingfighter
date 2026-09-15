@@ -1,7 +1,7 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-const PANEL_FIELDS := ["rect", "overflow_visible", "overflow_rect"]
+const PANEL_FIELDS := ["rect", "overflow_visible", "overflow_rect", "orientation"]
 
 const ActiveItemHudPanelRenderer := preload("res://scripts/hud/active_item_hud_panel_renderer.gd")
 const ActiveItemHudSlotContextBuilder := preload("res://scripts/hud/active_item_hud_slot_context_builder.gd")
@@ -68,7 +68,7 @@ func draw_slots(
 	var cooldown_frame_rect: Rect2 = _get_cooldown_frame_rect(layout)
 	if has_ready_slot:
 		RetainedHud.dispatch(canvas, 96, Callable(self, "_draw_ready_group_glow"), [cooldown_frame_rect, scale_factor], [], true)
-	var panel_key: Array = [main_box_rect, layout.get("overflow_visible", false), layout.get("overflow_box_rect", Rect2())]
+	var panel_key: Array = [main_box_rect, layout.get("overflow_visible", false), layout.get("overflow_box_rect", Rect2()), layout.get("orientation", "horizontal")]
 	if not RetainedHud.reuse(canvas, 97, panel_key, PANEL_FIELDS):
 		RetainedHud.dispatch(canvas, 97, Callable(self, "_draw_panels"), [layout], panel_key)
 	var cooldown_group_remaining_ratio := 0.0
@@ -118,7 +118,8 @@ func _draw_panels(canvas: Node2D, layout: Dictionary) -> void:
 		canvas,
 		main_box_rect,
 		Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 200.0 / 255.0),
-		Color(120.0 / 255.0, 150.0 / 255.0, 190.0 / 255.0)
+		Color(120.0 / 255.0, 150.0 / 255.0, 190.0 / 255.0),
+		layout.get("orientation", "horizontal") == "vertical"
 	)
 	if bool(layout.get("overflow_visible", false)):
 		var overflow_box_rect: Rect2 = layout["overflow_box_rect"]
@@ -126,7 +127,8 @@ func _draw_panels(canvas: Node2D, layout: Dictionary) -> void:
 			canvas,
 			overflow_box_rect,
 			Color(18.0 / 255.0, 20.0 / 255.0, 32.0 / 255.0, 120.0 / 255.0),
-			Color(100.0 / 255.0, 125.0 / 255.0, 160.0 / 255.0, 130.0 / 255.0)
+			Color(100.0 / 255.0, 125.0 / 255.0, 160.0 / 255.0, 130.0 / 255.0),
+			layout.get("orientation", "horizontal") == "vertical"
 		)
 
 

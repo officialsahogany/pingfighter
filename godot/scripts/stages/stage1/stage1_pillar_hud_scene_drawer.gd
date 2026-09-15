@@ -682,7 +682,7 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 
 
 func _prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset: Vector2, game_size: Vector2) -> void:
-	if TopBarChrome.texture() == null or game_offset.y < 20.0:
+	if TopBarChrome.texture() == null or (game_offset.y < 20.0 and not BossCardSpec.is_wide(context)):
 		_clear_top_bar_preparation(context)
 		return
 	# The registry's cached-instance contract already rejects freed/non-object
@@ -838,7 +838,7 @@ func _sync_boss_card_avoid_rect_for_boss_hud(
 		_boss_card_geometry_context["selected_character_type"] = character_type
 		_boss_card_geometry_context["skill_config_snapshot"] = snapshot
 		var layout: Dictionary = _boss_card_ui_layout.build_layout(game_offset, game_size, _boss_card_geometry_context)
-		var orbs: Dictionary = _boss_card_ui_layout.build_skill_orb_context(_boss_card_geometry_context, null)
+		var orbs: Dictionary = _boss_card_ui_layout.build_skill_orb_context(_boss_card_geometry_context, null, game_size)
 		_boss_card_cluster_rect = _boss_card_orb_layout.get_cluster_bounds(layout.left_center, layout.orb_radius, layout.scale_factor, orbs)
 	var panel := _get_rect(context.get("commando_firearm_panel_rect", Rect2()))
 	context["boss_skill_orb_cluster_rect"] = _boss_card_cluster_rect
@@ -857,15 +857,17 @@ func _sync_boss_card_avoid_rect_for_boss_hud(
 	if bool(strip_layout.get("visible", false)):
 		strip = _boss_card_perk_strip.get_strip_entry_rect(strip_layout, 0).merge(
 			_boss_card_perk_strip.get_strip_entry_rect(strip_layout, entries.size() - 1))
-		var metrics := BossCardSpec.get_card_metrics(game_offset.x)
+		var metrics := BossCardSpec.get_card_metrics(BossCardSpec.get_card_pillar_width(game_offset, game_size))
 		var card_width: float = metrics.card_size.x
 		var lane := Rect2(game_offset.x - card_width * (1.0 + BossCardSpec.TRAY_CARD_SHIFT + BossCardSpec.TRAY_SIDE_INSET) - float(metrics.margin_x),
 			game_offset.y, card_width * (1.0 + BossCardSpec.TRAY_SIDE_INSET * 2.0), game_size.y)
+		if BossCardSpec.is_wide(context):
+			lane.position.x = BossCardSpec.get_wide_card_x(context, card_width) - card_width * BossCardSpec.TRAY_SIDE_INSET
 		# A separate left column does not consume the right-hand card lane.
 		if BossCardSpec.rects_overlap_x(lane, strip):
 			top_limit = maxf(top_limit, strip.end.y)
 	context["boss_skill_card_owned_strip_rect"] = strip
-	context["boss_skill_card_top_limit"] = top_limit + maxf(8.0, BossCardPerkStrip.GAP_BASE * hud_scale)
+	context["boss_skill_card_top_limit"] = top_limit if BossCardSpec.is_wide(context) else top_limit + maxf(8.0, BossCardPerkStrip.GAP_BASE * hud_scale)
 
 
 func _sync_commando_firearm_panel_rect_for_boss_hud(
