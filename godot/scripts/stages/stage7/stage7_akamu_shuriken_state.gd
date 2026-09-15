@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const LEGACY_FPS := 60.0
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 const GAUGE_COST := 30.0
 const CAST_SEC := 0.30
 const COOLDOWN_MIN_MSEC := 8000
@@ -160,8 +163,8 @@ func start_cast(context: Dictionary, boss_gauge: float) -> float:
 	casting = true
 	cast_elapsed_sec = 0.0
 	cast_boss_pos = _as_vector2(
-		context.get("boss_pos", Vector2(330.0, 25.0)),
-		Vector2(330.0, 25.0)
+		context.get("boss_pos", Geometry.default_position(context)),
+		Geometry.default_position(context)
 	)
 	return maxf(0.0, boss_gauge - GAUGE_COST)
 
@@ -198,7 +201,7 @@ func advance_pending(delta: float) -> int:
 
 
 func spawn_from_context(context: Dictionary, from_pending: bool, deps: Dictionary) -> Vector2:
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.default_position(context)), Geometry.default_position(context))
 	var boss_size := Vector2(
 		maxf(1.0, float(context.get("boss_paddle_width", 100.0))),
 		maxf(1.0, float(context.get("boss_hitbox_height", 40.0)))
@@ -266,7 +269,7 @@ func update_projectiles(
 				continue
 			_register_hit(player_hit_point as Vector2, velocity, context, deps, result, rng)
 			continue
-		if _is_out_of_bounds(center):
+		if _is_out_of_bounds(center, context):
 			continue
 		projectiles[write_index] = shuriken
 		write_index += 1
@@ -418,13 +421,13 @@ func _get_player_hit_point(from_pos: Vector2, to_pos: Vector2, player_rect: Rect
 	return closest_hit if found_hit else null
 
 
-func _is_out_of_bounds(center: Vector2) -> bool:
+func _is_out_of_bounds(center: Vector2, context: Dictionary = {}) -> bool:
 	var half_size: Vector2 = SIZE * 0.5
 	return (
 		center.x + half_size.x < -OFFSCREEN_MARGIN
-		or center.x - half_size.x > FIELD_WIDTH + OFFSCREEN_MARGIN
+		or center.x - half_size.x > float(context.get("width", FIELD_WIDTH)) + OFFSCREEN_MARGIN
 		or center.y + half_size.y < -OFFSCREEN_MARGIN
-		or center.y - half_size.y > FIELD_HEIGHT + OFFSCREEN_MARGIN
+		or center.y - half_size.y > float(context.get("height", FIELD_HEIGHT)) + OFFSCREEN_MARGIN
 	)
 
 

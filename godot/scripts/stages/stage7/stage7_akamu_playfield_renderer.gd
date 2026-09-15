@@ -15,7 +15,9 @@ const AFTERIMAGE_FX_HOST_NAME := "Stage7AkamuAfterimageFxHost"
 const CloudVeilFxHost := preload("res://scripts/stages/stage7/stage7_akamu_cloud_veil_fx_host.gd")
 const CLOUD_VEIL_FX_HOST_NAME := "Stage7AkamuCloudVeilFxHost"
 
-const FIELD_SIZE := Vector2(760.0, 750.0)
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+const FIELD_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const CLONE_VISUAL_CENTER_Y_OFFSET := 12.0
 const ESCAPE_VISUAL_CENTER_Y_OFFSET := 12.0
 const CLONE_COLOR := Color(0.38, 0.28, 0.62, 0.42)
@@ -102,6 +104,7 @@ var _vfx_baked := false
 # Tween 이 세 채널을 가져간다. 호스트가 살아 있고 파이프라인이 준비된 프레임에만
 # 소유권을 넘기고, 프리웜 전 로딩 프레임에는 기존 벡터 프리미티브가 그대로
 # 그려진다(correctness-identical fallback).
+var _field_size := FIELD_SIZE
 var _afterimage_fx_host: Node = null
 var _afterimage_fx_host_add_pending := false
 var _cloud_veil_fx_host: Node = null
@@ -195,6 +198,7 @@ func draw_underlay(
 ) -> void:
 	if canvas == null:
 		return
+	_field_size = Vector2(float(context.get("width", FIELD_SIZE.x)), float(context.get("height", FIELD_SIZE.y)))
 	_vfx_baked = VfxTextureCache.is_ready()
 	# 보스 프레임 고스트(환영/trail/탈출 잔상/홀로그램)용 스펙을 프레임당 1회
 	# 해석한다. 원본은 이들 전부 보스 이미지 블릿이다.
@@ -257,7 +261,7 @@ func draw_underlay(
 		if value is Dictionary:
 			_draw_particle(canvas, value, shake_offset)
 	if bool(context.get("stage7_akamu_gameplay_freeze_active", false)):
-		canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.05, 0.08, 0.16, 0.16))
+		canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.05, 0.08, 0.16, 0.16))
 
 
 func draw_overlay(
@@ -268,6 +272,7 @@ func draw_overlay(
 ) -> void:
 	if canvas == null:
 		return
+	_field_size = Vector2(float(context.get("width", FIELD_SIZE.x)), float(context.get("height", FIELD_SIZE.y)))
 	_vfx_baked = VfxTextureCache.is_ready()
 	var overlay_aura: Variant = context.get("stage7_akamu_aura", {})
 	if overlay_aura is Dictionary and str((overlay_aura as Dictionary).get("kind", "")) == "cloud_precast":
@@ -318,13 +323,15 @@ func _sync_afterimage_fx_host(
 		return false
 
 	var fallback_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)))
-	var dash_center: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0))) \
+	var dash_center: Vector2 = _as_vector2(context.get("boss_pos", Geometry.default_position(context))) \
 		+ fallback_size * 0.5
 	var aura := _as_dictionary(context.get("stage7_akamu_wind_aura", {}))
 	dash_center = _as_vector2(aura.get("center", dash_center))
 
 	# 상태 딕셔너리는 재사용한다. 배열 값은 상태 소유자의 빌린 참조이므로
 	# 절대 딥카피하지 않는다(context_builder 계약).
+	_afterimage_fx_state["width"] = float(context.get("width", FIELD_SIZE.x))
+	_afterimage_fx_state["height"] = float(context.get("height", FIELD_SIZE.y))
 	_afterimage_fx_state["game_offset"] = _as_vector2(context.get("game_offset", Vector2.ZERO))
 	_afterimage_fx_state["render_scale"] = maxf(0.01, float(context.get("render_scale", 1.0)))
 	_afterimage_fx_state["shake_offset"] = shake_offset
@@ -400,6 +407,8 @@ func _sync_cloud_veil_fx_host(
 		host.sync_state(_cloud_veil_fx_state, false)
 		return false
 
+	_cloud_veil_fx_state["width"] = float(context.get("width", FIELD_SIZE.x))
+	_cloud_veil_fx_state["height"] = float(context.get("height", FIELD_SIZE.y))
 	_cloud_veil_fx_state["game_offset"] = _as_vector2(context.get("game_offset", Vector2.ZERO))
 	_cloud_veil_fx_state["render_scale"] = maxf(0.01, float(context.get("render_scale", 1.0)))
 	_cloud_veil_fx_state["shake_offset"] = shake_offset
@@ -810,9 +819,11 @@ func _draw_cloud(
 	context: Dictionary
 ) -> void:
 	if cloud.is_empty() or not bool(cloud.get("active", true)):
+		_tear_down_cloud_veil_fx_host()
 		return
 	var alpha: float = clampf(float(cloud.get("alpha", 0.0)), 0.0, 1.0)
 	if alpha <= 0.001:
+		_tear_down_cloud_veil_fx_host()
 		return
 	var profile: Dictionary = _resolve_cloud_draw_profile(cloud)
 	var center: Vector2 = (profile.get("ellipse_center") as Vector2) + shake_offset
@@ -945,7 +956,7 @@ func _resolve_cloud_draw_profile(cloud: Dictionary) -> Dictionary:
 		"mode": "sustained" if expand_progress >= 1.0 else "expanding",
 		# 원본: 타원 중심 = logical rect 중심(착지 중심). 풋프린트만 위로
 		# CLOUD_EXPAND_TOP(138px)만큼 더 넓다 — 파티클 헤드룸.
-		"ellipse_center": _as_vector2(cloud.get("center", Vector2(380.0, 120.0))),
+		"ellipse_center": _as_vector2(cloud.get("center", Vector2(_field_size.x * 0.5, 120.0))),
 		"ellipse_size": Vector2(full_size.x * 0.85, full_size.y * 0.65) * scale,
 		"expand_progress": expand_progress,
 		"eased_expand": eased_expand,
@@ -1031,7 +1042,7 @@ func _particle_rim(canvas: CanvasItem, pos: Vector2, radius: float, color: Color
 func _draw_aura(canvas: CanvasItem, aura: Dictionary, shake_offset: Vector2) -> void:
 	if aura.is_empty() or not bool(aura.get("active", true)):
 		return
-	var center: Vector2 = _as_vector2(aura.get("center", Vector2(380.0, 70.0))) + shake_offset
+	var center: Vector2 = _as_vector2(aura.get("center", Vector2(_field_size.x * 0.5, WidthPolicy.get_boss_lane_y(_field_size.x) + 45.0))) + shake_offset
 	if str(aura.get("kind", "")) == "cloud_precast":
 		# 원본 차크라 집중 오라(draw_stage8_cloud pre/down/up): 펄스하는 보라
 		# 3중 원 + 궤도 화이트 스파크 3개.
@@ -1060,7 +1071,7 @@ func _draw_aura(canvas: CanvasItem, aura: Dictionary, shake_offset: Vector2) -> 
 func _draw_wind_aura(canvas: CanvasItem, aura: Dictionary, shake_offset: Vector2) -> void:
 	if aura.is_empty() or not bool(aura.get("active", true)):
 		return
-	var center: Vector2 = _as_vector2(aura.get("center", Vector2(380.0, 70.0))) + shake_offset
+	var center: Vector2 = _as_vector2(aura.get("center", Vector2(_field_size.x * 0.5, WidthPolicy.get_boss_lane_y(_field_size.x) + 45.0))) + shake_offset
 	var radius: float = maxf(16.0, float(aura.get("radius", 90.0)))
 	var strength: float = clampf(float(aura.get("strength", 0.0)), 0.0, 1.0)
 	var ripple: float = clampf(float(aura.get("ripple_intensity", 0.0)), 0.0, 1.0)
@@ -1267,7 +1278,7 @@ func _draw_slice5_cinematic_overlay(canvas: CanvasItem, context: Dictionary) -> 
 	var freeze_reason: String = str(context.get("stage7_akamu_gameplay_freeze_reason", ""))
 	var awakening_pending: bool = bool(context.get("stage7_akamu_awakening_intro_pending", false))
 	if awakening_pending or freeze_reason == "awakening":
-		canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), AWAKENING_OVERLAY_COLOR)
+		canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), AWAKENING_OVERLAY_COLOR)
 		_draw_centered_text(canvas, "초각성 준비...", 356.0, 32, Color(0.72, 0.94, 1.0, 1.0))
 		var freeze_remaining: float = maxf(
 			0.0,
@@ -1280,11 +1291,11 @@ func _draw_slice5_cinematic_overlay(canvas: CanvasItem, context: Dictionary) -> 
 	if not superspeed_active and text_remaining <= 0.0:
 		return
 	# 원본 파리티: 극정호신 지속 내내 화면 무드 틴트 + 중앙 타이틀(노랑+그림자).
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(10.0 / 255.0, 10.0 / 255.0, 20.0 / 255.0, 0.16))
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(10.0 / 255.0, 10.0 / 255.0, 20.0 / 255.0, 0.16))
 	if freeze_reason == "superspeed":
 		# 발동 350ms 정지 연출 동안 추가 암전 (원본 black alpha 120).
-		canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.0, 0.0, 0.0, 120.0 / 255.0))
-	var title_center_y: float = FIELD_SIZE.y * 0.5 - 40.0
+		canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.0, 0.0, 0.0, 120.0 / 255.0))
+	var title_center_y: float = _field_size.y * 0.5 - 40.0
 	_draw_centered_text(canvas, "극정호신!", title_center_y + 4.0, 40, SUPERSPEED_TITLE_SHADOW_COLOR, Vector2(4.0, 0.0))
 	_draw_centered_text(canvas, "극정호신!", title_center_y, 40, SUPERSPEED_TITLE_COLOR)
 	if not superspeed_active:
@@ -1293,7 +1304,7 @@ func _draw_slice5_cinematic_overlay(canvas: CanvasItem, context: Dictionary) -> 
 	var remaining: float = maxf(0.0, float(context.get("stage7_akamu_superspeed_remaining", 0.0)))
 	var duration: float = maxf(0.001, float(context.get("stage7_akamu_superspeed_duration", 10.0)))
 	var bar_size := Vector2(220.0, 14.0)
-	var bar_pos := Vector2(FIELD_SIZE.x - bar_size.x - 16.0, 16.0)
+	var bar_pos := Vector2(_field_size.x - bar_size.x - 16.0, 52.0 if WidthPolicy.is_full_bleed(_field_size.x) else 16.0)
 	canvas.draw_rect(Rect2(bar_pos - Vector2(4.0, 4.0), bar_size + Vector2(8.0, 8.0)), Color(15.0 / 255.0, 15.0 / 255.0, 25.0 / 255.0, 1.0))
 	canvas.draw_rect(Rect2(bar_pos - Vector2(4.0, 4.0), bar_size + Vector2(8.0, 8.0)), Color(70.0 / 255.0, 70.0 / 255.0, 90.0 / 255.0, 1.0), false, 2.0)
 	var fill_ratio: float = clampf(remaining / duration, 0.0, 1.0)
@@ -1331,7 +1342,7 @@ func _draw_centered_text(
 		Vector2(0.0, baseline_y) + offset + Vector2(2.0, 2.0),
 		label,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		FIELD_SIZE.x,
+		_field_size.x,
 		font_size,
 		Color(0.0, 0.0, 0.0, color.a * 0.78)
 	)
@@ -1340,7 +1351,7 @@ func _draw_centered_text(
 		Vector2(0.0, baseline_y) + offset,
 		label,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		FIELD_SIZE.x,
+		_field_size.x,
 		font_size,
 		color
 	)
@@ -1431,7 +1442,7 @@ func _draw_superspeed_dash_wake(
 		return
 	var aura := _as_dictionary(context.get("stage7_akamu_wind_aura", {}))
 	var fallback_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)))
-	var fallback_center: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0))) \
+	var fallback_center: Vector2 = _as_vector2(context.get("boss_pos", Geometry.default_position(context))) \
 		+ fallback_size * 0.5
 	var center: Vector2 = _as_vector2(aura.get("center", fallback_center)) + shake_offset
 	var backward := Vector2(float(-dash_direction), 0.0)

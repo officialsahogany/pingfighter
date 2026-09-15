@@ -25,7 +25,7 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 #
 # 좌표 계약 (smasher_plasma_fx_host / stage_ball_spawn_intro_fx_host 선례)
 #   호스트: position = game_offset(스크린), scale = render_scale
-#   클립  : Control.clip_contents=true, size = GAME_SIZE(760x750 게임 단위 상수)
+#   클립  : Control.clip_contents=true, size = 현재 정책 폭 x 높이(게임 단위)
 #           ⚠ `clip_children` 마스크 방식은 ADD 스프라이트를 못 자른다. 금지.
 #   자식  : 플레이필드 px 좌표 + shake_offset
 #
@@ -46,8 +46,9 @@ const HOST_NAME := "Stage7AkamuAfterimageFxHost"
 const GLITCH_SHADER_PATH := "res://shaders/stage7_akamu_hologram_glitch.gdshader"
 const LIGHT_SHADER_PATH := "res://shaders/stage7_akamu_afterimage.gdshader"
 
-# 플레이필드는 760x750 풀 캔버스다. 레거시 80px 인셋을 적용하지 않는다.
-const GAME_SIZE := Vector2(760.0, 750.0)
+# 기본 캔버스 크기. 활성 sync_state에서 정책 폭을 받으며 80px 인셋은 없다.
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const GAME_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const Z_INDEX := 10
 
 # 상태 소유자 상한과 락스텝. 초과분은 그리지 않는다(풀 고정).
@@ -175,6 +176,7 @@ static var _light_shader: Shader = null
 
 var elapsed_sec := 0.0
 
+var _field_size := GAME_SIZE
 var _playfield_clip: Control = null
 var _wake_streak: Sprite2D = null
 var _wake_sparks: GPUParticles2D = null
@@ -263,6 +265,8 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	var render_scale: float = maxf(0.01, float(state.get("render_scale", 1.0)))
 	position = _as_vector2(state.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
+	_field_size = Vector2(float(state.get("width", GAME_SIZE.x)), float(state.get("height", GAME_SIZE.y)))
+	_playfield_clip.size = _field_size
 	# 활성 경로는 set_active 하나로 모은다. 공용 베이스의 tear_down 이 끈
 	# process_mode 복원이 여기서만 일어난다.
 	set_active(true)
@@ -338,12 +342,13 @@ func get_debug_status() -> Dictionary:
 		"z_index": z_index,
 		"z_as_relative": z_as_relative,
 		"children_built": _children_built,
+		"playfield_size": _field_size,
 		"pipeline_ready": is_pipeline_ready(),
 		"playfield_clip_active": (
 			_playfield_clip != null
 			and is_instance_valid(_playfield_clip)
 			and _playfield_clip.clip_contents
-			and _playfield_clip.size.is_equal_approx(GAME_SIZE)
+			and _playfield_clip.size.is_equal_approx(_field_size)
 		),
 		"layers_clipped_to_playfield": _all_layers_parented_to_clip(),
 		"wake_streak_visible": wake_visible,
@@ -402,7 +407,7 @@ func _sync_dash_wake(state: Dictionary, shake: Vector2) -> void:
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		_hide_sprite(_wake_streak)
 		return
-	var center: Vector2 = _as_vector2(state.get("dash_center", GAME_SIZE * 0.5), GAME_SIZE * 0.5) + shake
+	var center: Vector2 = _as_vector2(state.get("dash_center", _field_size * 0.5), _field_size * 0.5) + shake
 	# 머리(u=1)가 보스 쪽, 꼬리가 진행 반대쪽. 진행이 -x 면 x 배율을 뒤집는다.
 	_wake_streak.texture = streak_texture
 	_wake_streak.position = center + Vector2(float(-dash_direction) * WAKE_LENGTH_PX * 0.5, 0.0)

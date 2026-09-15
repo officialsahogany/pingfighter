@@ -1,7 +1,10 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
+
 const LEGACY_FPS := 60.0
-const FIELD_WIDTH := 760.0
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const TRIGGER_CHANCE := 0.40
 const NET_DELAY_SEC := 0.30
 const DURATION_SEC := 0.50
@@ -151,8 +154,8 @@ func try_start(
 	):
 		return {}
 	var context_boss_pos: Vector2 = _as_vector2(
-		context.get("boss_pos", Vector2(330.0, 25.0)),
-		Vector2(330.0, 25.0)
+		context.get("boss_pos", Geometry.default_position(context)),
+		Geometry.default_position(context)
 	)
 	context_boss_pos.x -= odin_knockback_rewind_x
 	var context_boss_size: Vector2 = _as_vector2(

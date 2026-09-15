@@ -1,0 +1,23 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\m6_highlight_20260911\godot
+Smoke count: 1
+Per-test timeout: 60s
+
+==> res://tests/stage7_wide_geometry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: right extension shuriken survives
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_wide_geometry_smoke.gd:108)
+ERROR: offscreen shuriken retires
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage7_wide_geometry_smoke.gd:108)
+
+FAILED: res://tests/stage7_wide_geometry_smoke.gd
+  res://tests/stage7_wide_geometry_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/stage7_wide_geometry_smoke.gd: res://tests/stage7_wide_geometry_smoke.gd failed with exit code 1

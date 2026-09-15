@@ -1,0 +1,54 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\m6_highlight_20260911\godot
+Smoke count: 9
+Per-test timeout: 60s
+
+==> res://tests/stage7_wide_geometry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_wide_geometry_smoke: ok
+
+==> res://tests/stage7_wide_mobile_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE7_MOBILE {"rng":-1387193619824545880,"sha256":"36230c983a4bd9aba7b234a1899ac19ffe6d89c2815c7e089cc8e3df8cfc295
+4"}
+stage7_wide_mobile_parity_smoke: ok baseline=false
+
+==> res://tests/stage7_akamu_slice5_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_slice5_visual_smoke: ok
+
+==> res://tests/stage7_akamu_geometry_state_refactor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_geometry_state_refactor_smoke: ok
+
+==> res://tests/stage7_akamu_afterimage_hologram_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_afterimage_hologram_fx_smoke: ok
+
+==> res://tests/stage7_akamu_cloud_veil_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_cloud_veil_fx_smoke: ok
+
+==> res://tests/stage7_akamu_prebattle_video_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_prebattle_video_smoke: ok
+
+==> res://tests/stage7_akamu_skillcard_art_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_skillcard_art_smoke: ok
+
+==> res://tests/stage7_akamu_skillcard_art_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage7_akamu_skillcard_art_visual_smoke: ok (pixel capture skipped under headless display server)
+
+Smoke summary: PASS=9 FAIL=0 TOTAL=9
+All Godot smoke tests passed.

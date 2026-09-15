@@ -1,0 +1,39 @@
+{
+	"cases": [
+		{
+			"channel": "cloud_veil",
+			"clipped": {
+				"extension": 117918,
+				"outside": 0
+			},
+			"restored": {
+				"extension": 117918,
+				"outside": 0
+			},
+			"unclipped": {
+				"extension": 118637,
+				"outside": 38025
+			}
+		},
+		{
+			"channel": "afterimage",
+			"clipped": {
+				"extension": 6205,
+				"outside": 0
+			},
+			"restored": {
+				"extension": 6805,
+				"outside": 0
+			},
+			"unclipped": {
+				"extension": 6539,
+				"outside": 1972
+			}
+		}
+	],
+	"field": "[P: (113.3547, 64.0), S: (1693.291, 952.0)]",
+	"view": [
+		1920,
+		1080
+	]
+}

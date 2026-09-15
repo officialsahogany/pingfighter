@@ -1,0 +1,179 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+PW9_STAGE7_PREWARM frame=0
+Godot_v4.6.2-stable_win64_console.exe : WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+At C:\codex_gate_trees\m6_highlight_20260911\godot\tools\run_stage7_wide_vulkan_qa.ps1:46 char:13
++             & $godot --path $ProjectPath --windowed --resolution $res ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Writhe...phantom_writhe':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:110)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=72.53ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=58.04ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=66.56ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=56.07ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=58.44ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=68.35ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=92.14ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_serve.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[867.886047363281,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"serve","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_rally.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1443.88598632813,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"rally","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_clones_shuriken.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1443.88598632813,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"clones_shuriken","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_cloud.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[867.886047363281,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844],"_cloud_veil_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"cloud","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_escape.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1545.85620117188,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"escape","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_awakened.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1545.85620117188,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,297.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"awakened","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_superspeed_freeze.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1545.85620117188,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,297.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"superspeed_freeze","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_superspeed.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1545.85620117188,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,297.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"superspeed","view":[1920,1080],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_1920x1080_cleanup.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1545.85620117188,70.7945785522461,184.227890014648,184.227890014648],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[34.5427284240723,75.112419128418,198.360000610352,234.720001220703],"field":[0.0,0.26983642578125,1920.0,1079.46032714844],"fx_clips":{"_afterimage_fx_host":[0.0,0.26983642578125,1920.0,1079.46032714844]},"phase":"cleanup","view":[1920,1080],"width":1334.0}
+stage7_wide_vulkan_qa: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":3,"pid":11700,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789513153463000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":930,"pid":11700,"span_usec":906,"stage":"audio_stop_done","wall_unix_usec":1789513153464000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1476,"pid":11700,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789513153465000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1527,"pid":11700,"span_usec":51,"stage":"save_begin_done","wall_unix_usec":1789513153465000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1543,"pid":11700,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1789513153465000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":550847,"pid":11700,"span_usec":549304,"stage":"scene_teardown_done","wall_unix_usec":1789513154014000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":550895,"pid":11700,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789513154014000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":550946,"pid":11700,"span_usec":51,"stage":"clear_caches_done","wall_unix_usec":1789513154014000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":550962,"pid":11700,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789513154014000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":856899,"pid":11700,"span_usec":306816,"stage":"audio_drain_done","wall_unix_usec":1789513154320000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":856963,"pid":11700,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789513154320000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":856990,"pid":11700,"span_usec":27,"stage":"save_drain_done","wall_unix_usec":1789513154320000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":884699,"pid":11700,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789513154347000}
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+PW9 Stage 7 Vulkan PASS mode=battle resolution=1920x1080 exit=0 log=C:\codex_gate_trees\m6_highlight_20260911\godot\.go
+dot\pw9_stage7\run_20044_20260915225831380\stage7_wide_vulkan_qa_1920x1080.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+PW9_STAGE7_PREWARM frame=0
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elapsed=56.82ms
+Godot_v4.6.2-stable_win64_console.exe : WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+At C:\codex_gate_trees\m6_highlight_20260911\godot\tools\run_stage7_wide_vulkan_qa.ps1:46 char:13
++             & $godot --path $ProjectPath --windowed --resolution $res ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Writhe...phantom_writhe':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:660)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:645)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:36)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:128)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1369)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:998)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:459)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:74)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:110)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:295)
+[BootWarmup-Slice] owner=scoreboard_renderer phase=instance elapsed=53.27ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=60.93ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=56.38ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=60.28ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=65.52ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=141.11ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_serve.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1734.93591308594,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"serve","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_rally.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[2885.91088867188,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"rally","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_clones_shuriken.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[2885.91088867188,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"clones_shuriken","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cloud.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[1734.93591308594,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0],"_cloud_veil_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"cloud","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_escape.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"escape","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_awakened.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"awakened","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed_freeze.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"superspeed_freeze","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_superspeed.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,595.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"superspeed","view":[3838,2157],"width":1334.0}
+PW1_CAPTURE res://.godot/pw9_stage7/captures/candidate_akamu_rigo_stage7_3838x2157_cleanup.png
+PW9_STAGE7_GEOMETRY {"boss_sprite":[3089.669921875,140.92399597168,368.127990722656,368.127990722656],"boss_top_strip_overlap_px2":0.0,"card_top_strip_overlap_px2":0.0,"card_tray":[69.7320098876953,149.552001953125,396.720031738281,469.43994140625],"field":[0.7080078125,0.0,3836.583984375,2157.0],"fx_clips":{"_afterimage_fx_host":[0.7080078125,0.0,3836.583984375,2157.0]},"phase":"cleanup","view":[3838,2157],"width":1334.0}
+stage7_wide_vulkan_qa: ok
+APPLICATION_QUIT_TIMING {"elapsed_usec":3,"pid":35768,"span_usec":0,"stage":"request_quit","wall_unix_usec":1789513209196000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":898,"pid":35768,"span_usec":874,"stage":"audio_stop_done","wall_unix_usec":1789513209197000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1816,"pid":35768,"span_usec":0,"stage":"save_begin","wall_unix_usec":1789513209197000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1909,"pid":35768,"span_usec":94,"stage":"save_begin_done","wall_unix_usec":1789513209198000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":1939,"pid":35768,"span_usec":0,"stage":"scene_teardown_begin","wall_unix_usec":1789513209198000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":89138,"pid":35768,"span_usec":87199,"stage":"scene_teardown_done","wall_unix_usec":1789513209285000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":89185,"pid":35768,"span_usec":0,"stage":"clear_caches_begin","wall_unix_usec":1789513209285000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":89238,"pid":35768,"span_usec":53,"stage":"clear_caches_done","wall_unix_usec":1789513209285000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":89254,"pid":35768,"span_usec":0,"stage":"audio_drain_begin","wall_unix_usec":1789513209285000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":395243,"pid":35768,"span_usec":306392,"stage":"audio_drain_done","wall_unix_usec":1789513209591000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":395321,"pid":35768,"span_usec":0,"stage":"save_drain_begin","wall_unix_usec":1789513209591000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":395349,"pid":35768,"span_usec":29,"stage":"save_drain_done","wall_unix_usec":1789513209591000}
+APPLICATION_QUIT_TIMING {"elapsed_usec":423042,"pid":35768,"span_usec":0,"stage":"tree_quit","wall_unix_usec":1789513209619000}
+ERROR: 14 shaders of type CanvasShaderRD were never freed
+   at: ~ShaderRD (servers/rendering/renderer_rd/shader_rd.cpp:1056)
+ERROR: 1 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N10RendererRD15MaterialStorage8MaterialE' were leaked at exit.
+ERROR: 14 RID allocations of type 'N10RendererRD15MaterialStorage6ShaderE' were leaked at exit.
+ERROR: 141 RID allocations of type 'N10RendererRD14TextureStorage7TextureE' were leaked at exit.
+ERROR: 8 RID allocations of type 'N10RendererRD14TextureStorage13CanvasTextureE' were leaked at exit.
+
+================================================================
+CrashHandlerException: Program crashed with signal 11
+Engine version: Godot Engine v4.6.2.stable.official (71f334935c000924d403448e698df4441130df18)
+Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
+[1] error(-1): no debug info in PE/COFF executable
+[2] error(-1): no debug info in PE/COFF executable
+[3] error(-1): no debug info in PE/COFF executable
+[4] error(-1): no debug info in PE/COFF executable
+[5] error(-1): no debug info in PE/COFF executable
+[6] error(-1): no debug info in PE/COFF executable
+[7] error(-1): no debug info in PE/COFF executable
+[8] error(-1): no debug info in PE/COFF executable
+[9] error(-1): no debug info in PE/COFF executable
+[10] error(-1): no debug info in PE/COFF executable
+[11] error(-1): no debug info in PE/COFF executable
+[12] error(-1): no debug info in PE/COFF executable
+[13] error(-1): no debug info in PE/COFF executable
+[14] error(-1): no debug info in PE/COFF executable
+[15] error(-1): no debug info in PE/COFF executable
+[16] error(-1): no debug info in PE/COFF executable
+[17] error(-1): no debug info in PE/COFF executable
+[18] error(-1): no debug info in PE/COFF executable
+-- END OF C++ BACKTRACE --
+================================================================

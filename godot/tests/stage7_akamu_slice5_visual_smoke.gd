@@ -270,7 +270,7 @@ func _verify_legacy_parity_visual_contract(playfield_source: String, underlay_so
 		"superspeed activation freeze should keep the legacy black-120 blackout"
 	)
 	_expect(
-		overlay_cinematic_source.find("FIELD_SIZE.x - bar_size.x") >= 0,
+		overlay_cinematic_source.find("_field_size.x - bar_size.x") >= 0,
 		"superspeed timer bar should sit at the legacy top-right anchor"
 	)
 	_expect(

@@ -1,0 +1,72 @@
+{
+	"cases": [
+		{
+			"dash_rallies": 57,
+			"guarded": 176,
+			"rallies": 200,
+			"rate": 0.88,
+			"reversals": 1.325,
+			"spread_positions": true,
+			"stage": 7,
+			"timeouts": 0,
+			"unscaled": false,
+			"variant": "",
+			"width": 760.0
+		},
+		{
+			"dash_rallies": 57,
+			"guarded": 176,
+			"rallies": 200,
+			"rate": 0.88,
+			"reversals": 1.325,
+			"spread_positions": true,
+			"stage": 7,
+			"timeouts": 0,
+			"unscaled": true,
+			"variant": "",
+			"width": 760.0
+		},
+		{
+			"dash_rallies": 27,
+			"guarded": 173,
+			"rallies": 200,
+			"rate": 0.865,
+			"reversals": 1.825,
+			"spread_positions": true,
+			"stage": 7,
+			"timeouts": 0,
+			"unscaled": false,
+			"variant": "",
+			"width": 1334.0
+		},
+		{
+			"dash_rallies": 85,
+			"guarded": 136,
+			"rallies": 200,
+			"rate": 0.68,
+			"reversals": 1.16,
+			"spread_positions": true,
+			"stage": 7,
+			"timeouts": 0,
+			"unscaled": true,
+			"variant": "",
+			"width": 1334.0
+		},
+		{
+			"dash_rallies": 25,
+			"guarded": 164,
+			"rallies": 200,
+			"rate": 0.82,
+			"reversals": 1.74,
+			"ropes": true,
+			"spread_positions": true,
+			"stage": 7,
+			"timeouts": 0,
+			"unscaled": false,
+			"variant": "",
+			"width": 1334.0
+		}
+	],
+	"seed": 20260915,
+	"variant": "akamu_rigo"
+}

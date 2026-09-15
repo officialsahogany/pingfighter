@@ -113,11 +113,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var view_size := _as_vector2(context.get("view_size", Vector2.ZERO))
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO))
 	var game_size := _as_vector2(context.get("game_size", Vector2.ZERO))
-	if view_size.x <= 0.0 or game_offset.x <= 0.0 or game_size.y <= 0.0:
+	if view_size.x <= 0.0 or game_size.y <= 0.0 or (game_offset.x <= 0.0 and not BossSkillCardHudSpec.is_wide(context)):
 		return {}
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
-	var pillar_width := maxf(0.0, game_offset.x)
+	var pillar_width := BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var avoid_rect := _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())))
 	var metrics := BossSkillCardHudSpec.get_card_metrics(pillar_width)
 	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
@@ -130,13 +130,15 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var card_x := maxf(1.0, pillar_width - card_size.x - margin_x)
 	var start_y := BossSkillCardHudSpec.resolve_tray_stack_start_y(
 		game_offset, game_size.y, total_height, margin_y,
-		card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width)
+		card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width), BossSkillCardHudSpec.is_wide(context)
 	)
 	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
+	if BossSkillCardHudSpec.is_wide(context):
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_size.x)
 	var rects: Array = []
 	for index in range(entries.size()):
 		rects.append(Rect2(Vector2(card_x, start_y + float(index) * (card_size.y + card_gap)), card_size))
-	return {"entries": entries, "rects": rects, "scale_factor": scale_factor}
+	return {"entries": entries, "rects": rects, "stack_rect": BossSkillCardHudSpec.get_stack_rect(rects), "scale_factor": scale_factor}
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
@@ -159,7 +161,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		return
 	var scale_factor := float(layout.get("scale_factor", 1.0))
 	var view_size := _as_vector2(context.get("view_size", Vector2.ZERO))
-	var pillar_width := maxf(0.0, _as_vector2(context.get("game_offset", Vector2.ZERO)).x)
+	var pillar_width := BossSkillCardHudSpec.get_card_pillar_width(_as_vector2(context.get("game_offset", Vector2.ZERO)), _as_vector2(context.get("game_size", Vector2.ZERO)))
 	var time_seconds := float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 	var mouse_pos := BossSkillCardHudSpec.get_mouse_position(canvas)
 	var hovered: Dictionary = {}
@@ -382,7 +384,7 @@ func _get_skill_texture(skill_id: String) -> Texture2D:
 	if path.is_empty():
 		return null
 	if not _textures.has(path):
-		_textures[path] = ProjectResourceLoader.load_texture(path)
+		_textures[path] = ProjectResourceLoader.load_imported_texture(path)
 	if _textures[path] is Texture2D:
 		return _textures[path]
 	return null

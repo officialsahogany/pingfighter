@@ -37,7 +37,8 @@ extends "res://scripts/core/battle_field_fx_host.gd"
 const VEIL_SHADER_PATH := "res://shaders/stage7_akamu_cloud_veil.gdshader"
 const VfxTextureCache := preload("res://scripts/stages/stage7/stage7_akamu_vfx_texture_cache.gd")
 
-const GAME_SIZE := Vector2(760.0, 750.0)
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const GAME_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 # 잔상 호스트(10)보다 아래. 연막은 배경 쪽에 깔리고 잔상/홀로그램이 그 위다.
 const Z_INDEX := 8
 # 셰이더가 자기 타원 마스크를 만든다. 쿼드는 넉넉히 잡아 자락이 잘리지 않게 한다.
@@ -48,6 +49,7 @@ static var _assets_ready: bool = false
 
 var elapsed_sec := 0.0
 
+var _field_size := GAME_SIZE
 var _playfield_clip: Control = null
 var _veil_sprite: Sprite2D = null
 var _veil_material: ShaderMaterial = null
@@ -111,6 +113,8 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	var render_scale: float = maxf(0.01, float(state.get("render_scale", 1.0)))
 	position = _as_vector2(state.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
+	_field_size = Vector2(float(state.get("width", GAME_SIZE.x)), float(state.get("height", GAME_SIZE.y)))
+	_playfield_clip.size = _field_size
 	# 활성 경로는 set_active 하나로 모은다. 공용 베이스의 tear_down 이 끈
 	# process_mode 복원이 여기서만 일어난다.
 	set_active(true)
@@ -118,7 +122,7 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	elapsed_sec = float(state.get("elapsed_sec", elapsed_sec))
 
 	var shake: Vector2 = _as_vector2(state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
-	var center: Vector2 = _as_vector2(state.get("ellipse_center", GAME_SIZE * 0.5), GAME_SIZE * 0.5)
+	var center: Vector2 = _as_vector2(state.get("ellipse_center", _field_size * 0.5), _field_size * 0.5)
 	var radius_px: Vector2 = size_px * 0.5
 	var quad_px: Vector2 = radius_px * 2.0 * QUAD_MARGIN
 	var expanding: bool = bool(state.get("expanding", false))
@@ -175,13 +179,14 @@ func get_debug_status() -> Dictionary:
 		_playfield_clip != null
 		and is_instance_valid(_playfield_clip)
 		and _playfield_clip.clip_contents
-		and _playfield_clip.size.is_equal_approx(GAME_SIZE)
+		and _playfield_clip.size.is_equal_approx(_field_size)
 	)
 	var veil_visible: bool = (
 		_veil_sprite != null and is_instance_valid(_veil_sprite) and _veil_sprite.visible
 	)
 	return {
 		"children_built": _children_built,
+		"playfield_size": _field_size,
 		"host_visible": visible,
 		"playfield_clip_ok": clip_ok,
 		"veil_visible": veil_visible,
