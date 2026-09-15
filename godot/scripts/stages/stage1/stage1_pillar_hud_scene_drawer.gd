@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HudObstacleFeedback := preload("res://scripts/hud/hud_obstacle_feedback.gd")
+
 const Stage1ActiveItemHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_active_item_hud_scene_drawer.gd")
 const Stage1TopMiniScoreboardSceneDrawer := preload("res://scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd")
 const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
@@ -307,6 +309,12 @@ func draw_active_item_hud(
 		sample_start = _perf_begin(perf_logger)
 		_draw_stage1_boss_skill_hud(canvas, context, registry, view_size, game_offset, game_size, time_seconds)
 		_perf_end(perf_logger, "stage1.pillar.boss_skill_hud", sample_start)
+	if BossCardSpec.is_wide(context) and int(context.get("current_stage", 1)) == 1:
+		var ball_context := _get_cached_module(registry, "ball_update_context")
+		var hits := _get_cached_module(registry, "hud_obstacle_hit_state")
+		if ball_context != null and hits != null:
+			HudObstacleFeedback.draw(canvas, game_offset, game_size.y / 750.0,
+				ball_context.hud_obstacle_layout.get_cached_obstacles(), hits, int(time_seconds * 1000.0))
 
 
 func _draw_stage1_pillar_ui(
