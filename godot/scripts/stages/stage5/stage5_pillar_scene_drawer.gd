@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -25,7 +27,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	var quality_scale: float = _get_pillar_quality_scale(context)
@@ -68,7 +70,7 @@ func draw_pillar_background_overlay(canvas: CanvasItem, context: Dictionary, reg
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var quality_scale: float = _get_pillar_quality_scale(context)
 	var stage_background: Object = states.get("stage_background", null)
 	if stage_background != null and stage_background.has_method("draw_pillar_background_overlay"):

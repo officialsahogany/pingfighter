@@ -1,5 +1,6 @@
 extends RefCounted
 
+const InfernoClip := preload("res://scripts/stages/stage5/stage5_inferno_playfield_clip.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -125,7 +126,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_l
 	_ensure_textures()
 	time_sec += _consume_draw_delta()
 	var sample_start: int = _perf_begin(perf_logger)
-	var width := maxf(1.0, float(context.get("width", 760.0)))
+	var width := maxf(1.0, float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 	var height := maxf(1.0, float(context.get("height", 750.0)))
 	var quality_scale := _get_playfield_quality_scale(context)
 	_draw_playfield_heat(canvas, width, height, context, quality_scale)
@@ -264,7 +265,7 @@ func _draw_fire_machine_zones(canvas: CanvasItem, zones: Array, shake_offset: Ve
 
 
 func _draw_fire_machine_portal_and_core(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, quality_scale: float) -> void:
-	var center := _as_vector2(context.get("stage5_hongryun_fire_machine_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0)) + shake_offset
+	var center := _as_vector2(context.get("stage5_hongryun_fire_machine_pos", InfernoClip.field_center(context)), InfernoClip.field_center(context)) + shake_offset
 	var door_open := clampf(float(context.get("stage5_hongryun_fire_machine_door_open_percent", 0.0)), 0.0, 1.0)
 	var machine_scale := clampf(float(context.get("stage5_hongryun_fire_machine_scale", 0.0)), 0.0, 1.2)
 	if door_open > 0.001:
@@ -300,7 +301,7 @@ func _draw_fire_machine_dragons(canvas: CanvasItem, context: Dictionary, shake_o
 	if dragons.is_empty():
 		return
 	var machine_scale := clampf(float(context.get("stage5_hongryun_fire_machine_scale", 0.0)), 0.0, 1.2)
-	var center := _as_vector2(context.get("stage5_hongryun_fire_machine_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0)) + shake_offset
+	var center := _as_vector2(context.get("stage5_hongryun_fire_machine_pos", InfernoClip.field_center(context)), InfernoClip.field_center(context)) + shake_offset
 	for value in dragons:
 		if not (value is Dictionary):
 			continue
@@ -540,7 +541,7 @@ func _draw_inferno_charge_aura(canvas: CanvasItem, context: Dictionary, shake_of
 		return
 	if int(context.get("stage5_hongryun_inferno_phase", 0)) != 1:
 		return
-	var ball_pos := _as_vector2(context.get("ball_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0)) + shake_offset
+	var ball_pos := _as_vector2(context.get("ball_pos", InfernoClip.field_center(context)), InfernoClip.field_center(context)) + shake_offset
 	var pulse := 0.5 + 0.5 * sin(time_sec * 21.0)
 	for layer in range(4):
 		var radius := 42.0 + float(layer) * 18.0 + pulse * 9.0
@@ -800,8 +801,10 @@ func _sync_inferno_charge_fx_host(canvas: CanvasItem, context: Dictionary, shake
 	# split when the window is resized away from native 760x750.
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale: float = max(0.01, float(context.get("render_scale", 1.0)))
-	var game_size := _as_vector2(context.get("game_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
-	var raw_ball_pos := _as_vector2(context.get("ball_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0))
+	var game_size := InfernoClip.field_size(context)
+	if not WidthPolicy.is_full_bleed(game_size.x):
+		game_size = _as_vector2(context.get("game_size", game_size), game_size)
+	var raw_ball_pos := _as_vector2(context.get("ball_pos", InfernoClip.field_center(context)), InfernoClip.field_center(context))
 	var safe_margin: float = InfernoChargeFxHost.DRAGON_RING_BASE_SIZE * 0.5
 	var min_x: float = safe_margin
 	var max_x: float = maxf(safe_margin, game_size.x - safe_margin)
@@ -811,6 +814,7 @@ func _sync_inferno_charge_fx_host(canvas: CanvasItem, context: Dictionary, shake
 	var enraged := bool(context.get("stage5_hongryun_inferno_enraged", false))
 	var state := {
 		"phase_active": true,
+		"playfield_clip_rect": InfernoClip.clip_rect(context),
 		"ball_pos": ball_pos,
 		"render_scale": render_scale,
 		"charge_ratio": charge_ratio,
@@ -881,7 +885,7 @@ func _sync_inferno_trail_fx_host(canvas: CanvasItem, context: Dictionary, shake_
 		return
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale: float = max(0.01, float(context.get("render_scale", 1.0)))
-	var raw_head := _as_vector2(trail[trail.size() - 1], Vector2(380.0, 375.0))
+	var raw_head := _as_vector2(trail[trail.size() - 1], InfernoClip.field_center(context))
 	# 2026-05-18 사용자 손맛 요청: trail VFX는 ball을 letterbox로 자유롭게
 	# 따라간다. Charge phase의 letterbox bleed clamp는 charge_fx_host에만
 	# 적용되고 trail은 ball 좌표 그대로 사용 — 사용자 보고 "이펙트와 공
@@ -894,6 +898,7 @@ func _sync_inferno_trail_fx_host(canvas: CanvasItem, context: Dictionary, shake_
 	var enraged := bool(context.get("stage5_hongryun_inferno_enraged", false))
 	var state := {
 		"phase_active": true,
+		"playfield_clip_rect": InfernoClip.clip_rect(context),
 		"head_pos": head_pos,
 		"render_scale": render_scale,
 		"trail_elapsed_sec": trail_elapsed,
@@ -939,10 +944,10 @@ func _sync_inferno_burst_fx_host(canvas: CanvasItem, context: Dictionary, shake_
 		return
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale: float = max(0.01, float(context.get("render_scale", 1.0)))
-	var raw_burst_pos := _as_vector2(context.get("stage5_hongryun_inferno_burst_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0))
+	var raw_burst_pos := _as_vector2(context.get("stage5_hongryun_inferno_burst_pos", InfernoClip.field_center(context)), InfernoClip.field_center(context))
 	var burst_pos := game_offset + (raw_burst_pos + shake_offset) * render_scale
 	var enraged := bool(context.get("stage5_hongryun_inferno_enraged", false))
-	host.trigger_burst(burst_pos, enraged, quality_scale, render_scale)
+	host.trigger_burst(burst_pos, enraged, quality_scale, render_scale, InfernoClip.clip_rect(context))
 
 
 func _get_or_create_inferno_burst_fx_host(canvas: CanvasItem) -> Node:

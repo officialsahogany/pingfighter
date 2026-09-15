@@ -149,10 +149,10 @@ func _verify_charge_phase() -> void:
 	host.sync_state(_charge_state(0.10), true)
 	await process_frame
 	_expect(host.visible, "charge host must be visible on phase entry")
-	_expect(_layer_count(host) == 3, "charge host must keep its 3-layer stack")
-	var heat: Sprite2D = host.get_node_or_null("InfernoChargeHeatCore") as Sprite2D
-	var ring: Sprite2D = host.get_node_or_null("InfernoChargeDragonRing") as Sprite2D
-	var embers: GPUParticles2D = host.get_node_or_null("InfernoChargeEmberParticles") as GPUParticles2D
+	_expect(_layer_count(host.get_node("PlayfieldClip/Layers")) == 3, "charge host must keep its 3-layer stack")
+	var heat: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoChargeHeatCore") as Sprite2D
+	var ring: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoChargeDragonRing") as Sprite2D
+	var embers: GPUParticles2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoChargeEmberParticles") as GPUParticles2D
 	_expect(heat != null, "charge host must own the heat core sprite")
 	_expect(ring != null, "charge host must own the dragon ring sprite")
 	_expect(embers != null, "charge host must own the ember particles")
@@ -230,10 +230,10 @@ func _verify_trail_phase() -> void:
 	host.sync_state(_trail_state(Vector2(220.0, 300.0), 0.2), true)
 	await process_frame
 	_expect(host.visible, "trail host must be visible while the trail runs")
-	_expect(_layer_count(host) == 3, "trail host must keep its 3-layer stack")
-	var head: Sprite2D = host.get_node_or_null("InfernoTrailHeadCore") as Sprite2D
-	var ring: Sprite2D = host.get_node_or_null("InfernoTrailDragonRing") as Sprite2D
-	var embers: GPUParticles2D = host.get_node_or_null("InfernoTrailEmberParticles") as GPUParticles2D
+	_expect(_layer_count(host.get_node("PlayfieldClip/Layers")) == 3, "trail host must keep its 3-layer stack")
+	var head: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoTrailHeadCore") as Sprite2D
+	var ring: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoTrailDragonRing") as Sprite2D
+	var embers: GPUParticles2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoTrailEmberParticles") as GPUParticles2D
 	_expect(head != null and ring != null and embers != null, "trail host must own all three layers")
 	if head == null or ring == null or embers == null:
 		canvas.queue_free()
@@ -289,10 +289,10 @@ func _verify_burst_phase() -> void:
 	host.trigger_burst(Vector2(300.0, 400.0), false, 1.0, 1.0)
 	await process_frame
 	_expect(host.visible, "burst host must be visible right after trigger")
-	_expect(_layer_count(host) == 3, "burst host must keep its 3-layer stack")
-	var core: Sprite2D = host.get_node_or_null("InfernoBurstCore") as Sprite2D
-	var ring: Sprite2D = host.get_node_or_null("InfernoBurstRing") as Sprite2D
-	var embers: GPUParticles2D = host.get_node_or_null("InfernoBurstEmberParticles") as GPUParticles2D
+	_expect(_layer_count(host.get_node("PlayfieldClip/Layers")) == 3, "burst host must keep its 3-layer stack")
+	var core: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoBurstCore") as Sprite2D
+	var ring: Sprite2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoBurstRing") as Sprite2D
+	var embers: GPUParticles2D = host.get_node_or_null("PlayfieldClip/Layers/InfernoBurstEmberParticles") as GPUParticles2D
 	_expect(core != null and ring != null and embers != null, "burst host must own all three layers")
 	if core == null or ring == null or embers == null:
 		canvas.queue_free()

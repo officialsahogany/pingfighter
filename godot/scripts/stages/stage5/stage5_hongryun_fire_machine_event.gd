@@ -1,12 +1,14 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const Stage5HongryunFireMachinePayloadFactory := preload("res://scripts/stages/stage5/stage5_hongryun_fire_machine_payload_factory.gd")
 
 const STAGE_ID := 5
-const WIDTH := 760.0
-const HEIGHT := 750.0
+const WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 
 const MIN_COOLDOWN_FRAMES := 600.0
 const MAX_COOLDOWN_FRAMES := 1200.0
@@ -285,18 +287,24 @@ func _set_phase(next_phase: String) -> void:
 
 
 func _lock_dragon_targets(context: Dictionary) -> void:
-	var floor_y: float = maxf(80.0, play_height - 50.0)
+	var span := play_right - play_left
+	var position_scale := span / WIDTH
+	var edge := 50.0 * position_scale
+	var center_gap := 30.0 * position_scale
+	var floor_y := maxf(80.0, play_height - 50.0)
+	if WidthPolicy.is_full_bleed(span):
+		floor_y = _get_player_rect(context).position.y
 	for index in range(dragon_count):
 		var dragon: Dictionary = dragons[index]
 		var target_x: float
 		if dragon_count >= 2:
 			var mid: float = (play_left + play_right) * 0.5
-			target_x = rng.randf_range(play_left + 50.0, mid - 30.0) if index == 0 else rng.randf_range(mid + 30.0, play_right - 50.0)
+			target_x = rng.randf_range(play_left + edge, mid - center_gap) if index == 0 else rng.randf_range(mid + center_gap, play_right - edge)
 		else:
-			target_x = rng.randf_range(play_left + 50.0, play_right - 50.0)
+			target_x = rng.randf_range(play_left + edge, play_right - edge)
 		if bool(context.get("stage5_hongryun_inferno_active", false)):
 			var player_rect := _get_player_rect(context)
-			target_x = clampf(player_rect.get_center().x + rng.randf_range(-90.0, 90.0), play_left + 50.0, play_right - 50.0)
+			target_x = clampf(player_rect.get_center().x + rng.randf_range(-90.0, 90.0) * position_scale, play_left + edge, play_right - edge)
 		var target := Vector2(target_x, floor_y)
 		var base_angle := (target - machine_pos).angle()
 		dragon["aim_target"] = target
@@ -666,7 +674,8 @@ func _trigger_boss_skill_parry(pos: Vector2, deps: Dictionary) -> void:
 
 
 func _get_player_rect(context: Dictionary) -> Rect2:
-	var player_pos: Vector2 = _get_vector2(context, "player_pos", Vector2(302.5, 690.0))
+	var width := float(context.get("width", WIDTH))
+	var player_pos: Vector2 = _get_vector2(context, "player_pos", Vector2(width * 0.5 - 77.5, WidthPolicy.get_player_lane_y(width)))
 	var player_size: Vector2 = _get_vector2(
 		context,
 		"player_paddle_size",

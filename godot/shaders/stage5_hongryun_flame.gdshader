@@ -16,6 +16,11 @@
 shader_type canvas_item;
 render_mode blend_add, unshaded;
 
+uniform bool screen_clip_enabled = false;
+uniform vec2 screen_clip_min_px = vec2(-100000.0);
+uniform vec2 screen_clip_max_px = vec2(100000.0);
+uniform float screen_clip_feather_px = 0.0;
+
 uniform float elapsed = 0.0;
 uniform float intensity : hint_range(0.0, 4.0) = 1.0;
 
@@ -102,6 +107,11 @@ float fbm(vec2 p) {
 }
 
 void fragment() {
+	vec2 screen_px = SCREEN_UV / SCREEN_PIXEL_SIZE;
+	if (screen_clip_enabled && (any(lessThan(screen_px, screen_clip_min_px))
+			|| any(greaterThanEqual(screen_px, screen_clip_max_px)))) {
+		discard;
+	}
 	vec2 uv = UV;
 	vec2 center = uv - vec2(0.5);
 	float dist = length(center);

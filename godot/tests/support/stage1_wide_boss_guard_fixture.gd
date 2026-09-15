@@ -19,7 +19,7 @@ class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 		last_event = str(result.get("event", "none"))
 		return result
 
-func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0) -> Dictionary:
+func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0, stage: int = 1) -> Dictionary:
 	var samples := RandomNumberGenerator.new()
 	samples.seed = SAMPLE_SEED
 	var hits := 0
@@ -35,14 +35,15 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var serve_fraction := samples.randf_range(0.1, 0.9) if spread_positions else 0.5
 		seed(SAMPLE_SEED + rally)
 		var owner := Fixture.SelectionOwner.new()
-		owner.set("current_stage", 1)
+		owner.set("current_stage", stage)
 		owner.set("ai_mode", "champion")
 		owner.set("playfield_width", width)
 		owner.set("ball_active", true)
 		owner.set("boss_pos", Vector2(width * boss_fraction - 50.0, Policy.get_boss_lane_y(width)))
 		owner.set("boss_vel", 0.0)
-		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), 700.0))
-		owner.set("ball_pos", Vector2(width * serve_fraction, 680.0))
+		var player_y := Policy.get_player_lane_y(width) if stage == 5 else 700.0
+		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), player_y))
+		owner.set("ball_pos", Vector2(width * serve_fraction, player_y - 20.0))
 		owner.set("ball_vel", Vector2(sin(angle), -cos(angle)) * LAUNCH_SPEED)
 		owner.set("ball_impact_boost", 1.0)
 		var ai := Ai.new()
@@ -68,7 +69,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var ball := Ball.new()
 		var stepper := ObservedStepper.new()
 		var physics := preload("res://scripts/ball/ball_physics.gd").new()
-		physics.configure_context(1, "champion")
+		physics.configure_context(stage, "champion")
 		var deps := {
 			"motion_stepper": stepper, "ball_physics": physics,
 			"wall_bounce_controller": preload("res://scripts/ball/wall_bounce_controller.gd").new(),

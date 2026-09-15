@@ -9,6 +9,11 @@ const Stage5HongryunPillarBackgroundPayloadFactory := preload("res://scripts/sta
 const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_layered_cyber_base_imagegen_v3.png"
 const INFERNO_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_center_background_imagegen_v1.png"
 
+# Skip the baked roof, pillars and bottom frame before mirroring the open floor.
+# The 760/mobile branch retains the complete source art.
+const WIDE_BASE_SAMPLE := Rect2(0.22, 0.19, 0.56, 0.57)
+const WIDE_INFERNO_SAMPLE := Rect2(0.20, 0.14, 0.60, 0.70)
+
 const INFERNO_FADE_IN_SEC := 0.40
 const INFERNO_FADE_OUT_SEC := 0.70
 const SPIRAL_BURST_LIFETIME_SEC := 0.72
@@ -141,7 +146,7 @@ func draw(
 	if target_size.x <= 0.0 or target_size.y <= 0.0:
 		target_size = game_offset * 2.0 + game_size
 	if target_size.x <= 0.0 or target_size.y <= 0.0:
-		target_size = Vector2(760.0, 750.0)
+		target_size = Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 	var full_rect := Rect2(Vector2.ZERO, target_size)
 	_draw_base(canvas, full_rect, _field_width)
 	_draw_inferno_overlay(canvas, full_rect, _field_width)
@@ -206,9 +211,9 @@ func _tick_transient_list(values: Array, delta: float) -> void:
 	values.assign(next_values)
 
 
-func _draw_base(canvas: CanvasItem, rect: Rect2, field_width: float = 760.0) -> void:
+func _draw_base(canvas: CanvasItem, rect: Rect2, field_width: float = WidthPolicy.DEFAULT_PLAYFIELD_WIDTH) -> void:
 	if base_texture != null and WidthPolicy.is_full_bleed(field_width):
-		WideFloor.draw_in_rect(canvas, base_texture, rect, field_width, Color(0.76, 0.54, 0.50, 1.0))
+		WideFloor.draw_in_rect(canvas, base_texture, rect, field_width, Color(0.76, 0.54, 0.50, 1.0), _source_sample(base_texture, WIDE_BASE_SAMPLE))
 		return
 	if base_texture != null:
 		canvas.draw_texture_rect(base_texture, rect, false, Color(0.76, 0.54, 0.50, 1.0))
@@ -220,14 +225,18 @@ func _draw_base(canvas: CanvasItem, rect: Rect2, field_width: float = 760.0) -> 
 		canvas.draw_rect(Rect2(rect.position.x, y, rect.size.x, rect.size.y / 16.0 + 1.0), Color(0.10 + tone, 0.025, 0.020, 1.0))
 
 
-func _draw_inferno_overlay(canvas: CanvasItem, rect: Rect2, field_width: float = 760.0) -> void:
+func _draw_inferno_overlay(canvas: CanvasItem, rect: Rect2, field_width: float = WidthPolicy.DEFAULT_PLAYFIELD_WIDTH) -> void:
 	if inferno_blend <= 0.001:
 		return
 	if inferno_texture != null and WidthPolicy.is_full_bleed(field_width):
-		WideFloor.draw_in_rect(canvas, inferno_texture, rect, field_width, Color(1.0, 0.55, 0.55, 0.85 * inferno_blend))
+		WideFloor.draw_in_rect(canvas, inferno_texture, rect, field_width, Color(1.0, 0.55, 0.55, 0.85 * inferno_blend), _source_sample(inferno_texture, WIDE_INFERNO_SAMPLE))
 	elif inferno_texture != null:
 		canvas.draw_texture_rect(inferno_texture, rect, false, Color(1.0, 0.55, 0.55, 0.85 * inferno_blend))
 	canvas.draw_rect(rect, Color(0.72, 0.04, 0.015, 0.16 * inferno_blend))
+
+
+static func _source_sample(texture: Texture2D, fraction: Rect2) -> Rect2:
+	return Rect2(fraction.position * texture.get_size(), fraction.size * texture.get_size())
 
 
 func _draw_pillar_heat_tint(canvas: CanvasItem, rect: Rect2, game_offset: Vector2, game_size: Vector2, quality_scale: float) -> void:
