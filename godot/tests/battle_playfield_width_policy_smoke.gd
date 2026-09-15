@@ -27,28 +27,28 @@ func _init() -> void:
 	var registry := Registry.new()
 	var flow := Flow.new()
 	_expect(Policy.get_width(null) == 760.0, "null fallback")
-	_expect(Policy.width_for_stage(1) == 1000.0, "stage 1 width")
+	_expect(Policy.width_for_stage(1) == Policy.STAGE1_PLAYFIELD_WIDTH, "stage 1 width")
 	for stage in range(2, 9):
 		_expect(Policy.width_for_stage(stage) == 760.0, "other stage width")
-	_expect(Policy.apply_stage_entry(owner) == 1000.0 and owner.playfield_width == 1000.0, "entry writes width")
-	_expect(Policy.sync_frame(owner, null) == 1000.0, "no registry preserves entry")
-	_expect(Policy.sync_frame(owner, registry) == 1000.0, "no flow preserves entry")
+	_expect(Policy.apply_stage_entry(owner) == Policy.STAGE1_PLAYFIELD_WIDTH and owner.playfield_width == Policy.STAGE1_PLAYFIELD_WIDTH, "entry writes width")
+	_expect(Policy.sync_frame(owner, null) == Policy.STAGE1_PLAYFIELD_WIDTH, "no registry preserves entry")
+	_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, "no flow preserves entry")
 	registry.flow_id = flow.get_instance_id()
 	flow.active = false
-	_expect(Policy.sync_frame(owner, registry) == 1000.0, "inactive flow preserves entry")
+	_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, "inactive flow preserves entry")
 	flow.active = true
 	for phase in ["ROUTE_AIM", "NODE_MODAL", "RUN_SETTLEMENT", "ENDING_CHOICE", "GAUNTLET_TRANSITION", "FAKE_ENDING_TEASER"]:
-		owner.playfield_width = 1000.0
+		owner.playfield_width = Policy.STAGE1_PLAYFIELD_WIDTH
 		flow.phase = phase
 		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " demotes")
 		_expect(Policy.sync_frame(owner, registry) == 760.0, phase + " idempotent")
 	for phase in ["COMBAT", "MAP_TRANSITION"]:
 		owner.playfield_width = 760.0
 		flow.phase = phase
-		_expect(Policy.sync_frame(owner, registry) == 1000.0, phase + " promotes")
-		_expect(Policy.sync_frame(owner, registry) == 1000.0, phase + " idempotent")
+		_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, phase + " promotes")
+		_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, phase + " idempotent")
 	flow.phase = "MAP_OVERLAY"
-	for width in [760.0, 1000.0]:
+	for width in [760.0, Policy.STAGE1_PLAYFIELD_WIDTH]:
 		owner.playfield_width = width
 		_expect(Policy.sync_frame(owner, registry) == width, "overlay retains underlying width")
 	owner.current_stage = 2

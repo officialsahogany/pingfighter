@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Fixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 var _failures: Array[String] = []
 
@@ -14,7 +16,7 @@ func _run() -> void:
 	var owner := Fixture.BattleOwner.new()
 	owner.gameplay_modules = registry
 	viewport.add_child(owner)
-	for width in [1000.0, 760.0]:
+	for width in [Policy.STAGE1_PLAYFIELD_WIDTH, 760.0]:
 		owner.set("playfield_width", width)
 		var config: Object = registry.get_instance("battle_scene_config")
 		var view: Object = registry.get_instance("battle_view_layout")

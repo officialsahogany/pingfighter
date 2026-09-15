@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Fixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 var _failures: Array[String] = []
 
@@ -10,7 +12,7 @@ func _init() -> void:
 	owner.selection_state = selection
 	var lifecycle := preload("res://scripts/core/battle_scene_selection_startup_lifecycle.gd").new()
 	for stage in [1, 2]:
-		var expected := 1000.0 if stage == 1 else 760.0
+		var expected := Policy.STAGE1_PLAYFIELD_WIDTH if stage == 1 else 760.0
 		selection.selection = {"stage_id": stage, "runtime_character_id": "smasher", "tower_map_seed": 1234}
 		lifecycle.apply_selection_state(owner)
 		_expect(owner.get("playfield_width") == expected, "selection entry %d" % stage)
@@ -28,7 +30,7 @@ func _init() -> void:
 	var encounter: Dictionary = preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve("sanjeok")
 	var driver := preload("res://scripts/core/battle_scene_match_event_driver.gd").new()
 	driver.apply_tower_encounter_identity(owner, encounter)
-	_expect(owner.get("playfield_width") == 1000.0 and owner.get("stage1_boss_variant") == "podo" and encounter.encounter_id == "sanjeok", "sanjeok encounter")
+	_expect(owner.get("playfield_width") == Policy.STAGE1_PLAYFIELD_WIDTH and owner.get("stage1_boss_variant") == "podo" and encounter.encounter_id == "sanjeok", "sanjeok encounter")
 	owner.selection_state = null
 	selection.free()
 	if _failures.is_empty():

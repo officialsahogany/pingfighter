@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Fixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 var _failures: Array[String] = []
 
@@ -17,7 +19,7 @@ func _init() -> void:
 	var angel := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd").new()
 	var timer_layout := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 	var holy := preload("res://scripts/items/active_item_holy_barrier_particles.gd").new()
-	for width in [1000.0, 760.0]:
+	for width in [Policy.STAGE1_PLAYFIELD_WIDTH, 760.0]:
 		owner.set("playfield_width", width)
 		owner.set("player_pos", Vector2(width - 100.0, 700.0))
 		owner.set("player_paddle_width", 100.0)
@@ -28,7 +30,7 @@ func _init() -> void:
 		_expect(is_equal_approx(pos.x, width - 100.0 - egg.EGG_RADIUS - 18.0), "egg spawn follows right-side player")
 		warp.active = false
 		warp.get_movement_bounds(0.0, width, 100.0)
-		var wrapped: Dictionary = warp.wrap_player_position(Vector2(1100, 700), Vector2(100, 50), 100.0)
+		var wrapped: Dictionary = warp.wrap_player_position(Vector2(width + 100.0, 700), Vector2(100, 50), 100.0)
 		_expect(is_equal_approx(wrapped.player_pos.x, width - 100.0), "inactive warp clamps to current wall")
 		warp.active = true
 		var bounds: Dictionary = warp.get_movement_bounds(0.0, width, 100.0)

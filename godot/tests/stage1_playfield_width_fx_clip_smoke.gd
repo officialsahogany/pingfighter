@@ -5,7 +5,8 @@ const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
 const Pillar := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const Flags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
-const OUTPUT := "res://.godot/pw1/captures"
+var _output := "res://.godot/pw1/captures"
+var _full_bleed := false
 
 var _main: Node
 var _view := Vector2i(2020, 1246)
@@ -32,11 +33,14 @@ func _run() -> void:
 			_stage = int(arg.trim_prefix("--stage="))
 		elif arg.begins_with("--variant="):
 			_variant = arg.trim_prefix("--variant=")
+		elif arg == "--full-bleed":
+			_full_bleed = true
+			_output = "res://.godot/pw2/captures"
 		elif arg.begins_with("--tag="):
 			_tag = arg.trim_prefix("--tag=")
 	AudioServer.set_bus_mute(0, true)
 	Flags.debug_set_vertical_slice_enabled(true)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_output))
 	var selection: Node = root.get_node("GameSelectionState")
 	selection.set_character({"id": "smasher", "runtime_id": "smasher", "name": "한미량"})
 	selection.set_stage(_stage)
@@ -85,6 +89,9 @@ func _run() -> void:
 	tower.set("_map_overlay_closing", false)
 	tower.set("_active", false)
 	tower.set("_phase", 0)
+	if _full_bleed and _stage == 1:
+		_expect(tower.prepare_vertical_slice_combat(_main, {"registry": _main.get("gameplay_modules"), "map_seed": _map_seed}), "prepare production Tower HUD")
+		_expect(tower.configure_ember_battle(_main.get("gameplay_modules"), _main), "configure production ember HUD")
 	if _variant == "sanjeok" and _stage == 1:
 		var catalog := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
 		tower.set_event_combat_encounter_resolver(Callable(catalog, "resolve"))
@@ -98,7 +105,7 @@ func _run() -> void:
 	var capture: Object = _module("victory_highlight_frame_capture_state")
 	var capture_size: Vector2i = capture.get_capture_size() if capture.has_method("get_capture_size") else capture.CAPTURE_SIZE
 	_expect(capture_size == Vector2i(int(width), 750), "Vulkan capture target follows width")
-	_expect(width == (1000.0 if _stage == 1 else 760.0), "entry policy width")
+	_expect(width == (Policy.STAGE1_PLAYFIELD_WIDTH if _stage == 1 else 760.0), "entry policy width")
 	var round_state: Object = _module("round_flow_state")
 	round_state.prepare_serve_after_intro()
 	_main.set("player_pos", Vector2(width * 0.5 - float(_main.get("player_paddle_width")) * 0.5, 700.0))
@@ -109,7 +116,7 @@ func _run() -> void:
 	await _capture("serve")
 	if _stage == 1:
 		var blit: SubViewport = capture.get("_blit_viewport") as SubViewport
-		_expect(blit != null and blit.size == Vector2i(1000, 750), "actual GPU capture viewport is 1000x750")
+		_expect(blit != null and blit.size == Vector2i(int(Policy.STAGE1_PLAYFIELD_WIDTH), 750), "actual GPU capture viewport is policy-width x 750")
 		var produced_before: int = int(capture.get_debug_snapshot().capture_produced_count)
 		_expect(capture.capture_visual(10000.0), "production asynchronous readback armed")
 		for frame in range(120):
@@ -118,7 +125,7 @@ func _run() -> void:
 			if int(capture.get_debug_snapshot().capture_produced_count) > produced_before:
 				break
 		var bytes: PackedByteArray = capture.get_latest_frame_for_tests()
-		_expect(int(capture.get_debug_snapshot().capture_produced_count) > produced_before and bytes.size() == 1000 * 750 * 4, "real GPU readback contains the complete 1000x750 frame")
+		_expect(int(capture.get_debug_snapshot().capture_produced_count) > produced_before and bytes.size() == int(Policy.STAGE1_PLAYFIELD_WIDTH) * 750 * 4, "real GPU readback contains the complete policy-width x 750 frame")
 		print("PW1_GPU_CAPTURE size=", capture_size, " bytes=", bytes.size(), " produced=", capture.get_debug_snapshot().capture_produced_count)
 	var layout: Dictionary = Layout.new().build_game_layout(Vector2(_view), width, 750.0)
 	var ui: Dictionary = Pillar.new().build_layout(layout.game_offset, layout.game_size, {"height": 750.0})
@@ -126,13 +133,15 @@ func _run() -> void:
 	print("PW1_VULKAN HEAD_art stage=%d view=%s field=%s left=%f right=%f" % [
 		_stage, _view, Rect2(layout.game_offset, layout.game_size),
 		ui.left_center.x - 141.0 * scale, ui.right_center.x + ui.orb_radius])
+	if _full_bleed and _stage == 1:
+		_log_full_bleed_geometry(layout, ui)
 	if _stage == 2 or _variant == "sanjeok":
 		await _finish()
 		return
 	round_state.begin_serve(0)
 	_main.set("ball_active", true)
-	_main.set("ball_pos", Vector2(950, 375))
-	_main.set("ball_prev", Vector2(950, 375))
+	_main.set("ball_pos", Vector2(width - 50.0, 375))
+	_main.set("ball_prev", Vector2(width - 50.0, 375))
 	var idle := await _capture("rally")
 	var impact: Object = _module("impact_effects")
 	impact.spawn_wall_impact(Vector2(width, 375), "right", 35.0)
@@ -140,7 +149,7 @@ func _run() -> void:
 	var bright := 0
 	if idle != null and lit != null:
 		for y in range(int(layout.game_offset.y + 345.0 * scale), int(layout.game_offset.y + 405.0 * scale)):
-			for x in range(int(layout.game_offset.x + 965.0 * scale), int(layout.game_offset.x + 999.0 * scale)):
+			for x in range(int(layout.game_offset.x + (width - 35.0) * scale), int(layout.game_offset.x + (width - 1.0) * scale)):
 				var a := idle.get_pixel(x, y)
 				var b := lit.get_pixel(x, y)
 				if b.get_luminance() - a.get_luminance() > 0.025:
@@ -148,13 +157,14 @@ func _run() -> void:
 	_expect(bright > 25, "right extension wall FX lights actual framebuffer")
 	print("PW1_FX new_right_region bright_pixels=", bright)
 	impact.clear_all()
-	_expect(tower.prepare_vertical_slice_combat(_main, {"registry": _main.get("gameplay_modules"), "map_seed": _map_seed}), "prepare Tower victory")
+	if not _full_bleed:
+		_expect(tower.prepare_vertical_slice_combat(_main, {"registry": _main.get("gameplay_modules"), "map_seed": _map_seed}), "prepare Tower victory")
 	_module("match_score_state").force_score(7, 0)
 	var loot: Object = _module("victory_loot_phase_state")
 	var started := bool(loot.start(_main, _main.get("gameplay_modules"), 7, 0, Callable()))
 	_expect(started, "production victory loot starts")
 	_expect(str(tower.get_phase_name()) == "COMBAT", "loot remains COMBAT")
-	_expect(Policy.get_width(_main) == 1000.0, "loot retains width")
+	_expect(Policy.get_width(_main) == Policy.STAGE1_PLAYFIELD_WIDTH, "loot retains width")
 	await _capture("victory_loot")
 	loot.reset()
 	await _capture("route_before")
@@ -163,6 +173,50 @@ func _run() -> void:
 	await _capture("route_after")
 	_expect(Policy.get_width(_main) == 760.0, "draw entry demotes ROUTE_AIM")
 	await _finish()
+
+func _log_full_bleed_geometry(layout: Dictionary, ui: Dictionary) -> void:
+	var registry: Object = _main.get("gameplay_modules")
+	var context: Dictionary = _module("battle_draw_context").build_pillar_scene_context(_main, Vector2(_view), layout, 0.35)
+	var drawer: Object = _module("stage1_pillar_scene_drawer").hud_scene_drawer
+	drawer.prepare_top_bar_currency(context, registry, layout.game_offset, layout.game_size)
+	_expect(context.has("top_bar_currency_rect"), "production wide currency uses inside plaque")
+	drawer._sync_boss_card_avoid_rect_for_boss_hud(context, registry, layout.game_offset, layout.game_size)
+	var prefix := "stage1_pododaejang" if _variant == "sanjeok" else "stage1_dalji"
+	var cooldown: Object = _module(prefix + "_boss_skill_cooldown_state")
+	context.merge(cooldown.get_hud_context(), true)
+	var cards: Dictionary = _module(prefix + "_boss_skill_hud_renderer").build_card_layout(context)
+	var tray := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd").get_tray_rect(cards.get("stack_rect", Rect2()), context)
+	var items: Dictionary = _module("active_item_hud_layout").build_layout(Vector2(_view), layout.game_offset, layout.game_size, Policy.get_width(_main), 3, 3)
+	var anchors := Pillar.get_field_anchors(Policy.get_width(_main), 750.0, "smasher")
+	var skills: Array = []
+	for center: Vector2 in anchors.skill_orb_centers:
+		var screen: Vector2 = layout.game_offset + center * float(layout.render_scale)
+		skills.append(_rect_data(Rect2(screen - Vector2.ONE * 24.0 * float(layout.render_scale), Vector2.ONE * 48.0 * float(layout.render_scale))))
+	var gauge := Rect2(ui.left_center - Vector2.ONE * float(ui.orb_radius), Vector2.ONE * float(ui.orb_radius) * 2.0)
+	var dash := Rect2(ui.right_center - Vector2.ONE * float(ui.orb_radius), gauge.size)
+	var boss := Rect2(ui.boss_right_top_center - Vector2.ONE * float(ui.orb_radius), gauge.size)
+	var report := {
+		"view": [_view.x, _view.y], "field": _rect_data(Rect2(layout.game_offset, layout.game_size)),
+		"gauge": _rect_data(gauge), "player_dash": _rect_data(dash), "boss_orb": _rect_data(boss),
+		"skill_orbs": skills, "item_tray": _rect_data(items.main_box_rect), "boss_card_tray": _rect_data(tray),
+		"currency_rect": _rect_data(context.get("top_bar_currency_rect", Rect2())), "boss_card_top_limit": context.get("boss_skill_card_top_limit"), "top_bar": str(_module("scoreboard_renderer").get_top_bar_layout()),
+	}
+	var chrome: Dictionary = _module("scoreboard_renderer").get_top_bar_layout()
+	_expect(not chrome.is_empty(), "production top bar visible in full bleed")
+	var row_draws: int = int(_module("scoreboard_renderer").top_mini_renderer.last_ember_row_draw_count)
+	_expect(row_draws > 0, "production ember row visible at zero margin")
+	report["ember_row_draws"] = row_draws
+	if not chrome.is_empty():
+		var boss_hitbox := Rect2(layout.game_offset + Vector2(Policy.get_width(_main) * 0.5 - 50.0, 25.0) * float(layout.render_scale), Vector2(100.0, 40.0) * float(layout.render_scale))
+		report["top_bar_board"] = _rect_data(chrome.board_rect)
+		report["boss_occluded_height_px"] = boss_hitbox.intersection(chrome.board_rect).size.y
+	var path := _output.path_join("%s_%s_%dx%d_geometry.json" % [_tag, _variant, _view.x, _view.y])
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(report, "  "))
+	print("PW2_GEOMETRY ", JSON.stringify(report))
+
+func _rect_data(rect: Rect2) -> Array:
+	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
 
 func _module(key: String) -> Object:
 	return _main.call("_get_module", key)
@@ -184,7 +238,7 @@ func _capture(label: String) -> Image:
 	var image: Image = root.get_texture().get_image()
 	_expect(image != null and image.get_size() == _view, "framebuffer resolution")
 	if image != null:
-		var path := OUTPUT.path_join("%s_stage%d_%dx%d_%s.png" % [_tag + "_" + _variant, _stage, _view.x, _view.y, label])
+		var path := _output.path_join("%s_stage%d_%dx%d_%s.png" % [_tag + "_" + _variant, _stage, _view.x, _view.y, label])
 		_expect(image.save_png(ProjectSettings.globalize_path(path)) == OK, "save capture")
 		print("PW1_CAPTURE ", path)
 	return image
@@ -203,8 +257,14 @@ func _finish() -> void:
 		await process_frame
 	if _failures.is_empty():
 		print("stage1_playfield_width_fx_clip_smoke: ok Vulkan HEAD_art")
-		quit(0)
+		if _full_bleed:
+			root.get_node("ApplicationQuitCoordinator").request_quit(0)
+		else:
+			quit(0)
 	else:
 		for failure in _failures:
 			push_error(failure)
-		quit(1)
+		if _full_bleed:
+			root.get_node("ApplicationQuitCoordinator").request_quit(1)
+		else:
+			quit(1)
