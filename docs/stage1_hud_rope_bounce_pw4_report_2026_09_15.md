@@ -27,7 +27,7 @@
 | Vulkan GREEN | 1920×1080, Forward Mobile / Vulkan / RTX 5070, engine 및 wrapper exit 0, `PW-4 Vulkan QA passed`, `tree_quit` |
 | 목록 GREEN | 커밋된 CI/pre-push inventory: **559 tests, missing=5, allowed=5, new=0, stale=0, errors=0**. 기존 허용 항목 유지 |
 | diff GREEN | `git diff --check`, staged diff check exit 0 |
-| 기준선 RED | 기존 `player_knockback_immunity_smoke.gd`: 우박·Volty 관련 기존 assertion 실패. 엔진 exit 0이어도 오류 분류기가 wrapper를 exit 1로 판정. 테스트의 literal preload/load GDScript 의존 75개 중 이번 변경과 교집합 **0개** |
+| 기준선 RED | 기존 `player_knockback_immunity_smoke.gd`: 우박·Volty 관련 기존 assertion 실패. 엔진 exit 0이어도 오류 분류기가 wrapper를 exit 1로 판정. 테스트의 실제 literal preload/load GDScript 의존 **73개**를 기준 HEAD와 직접 대조해 동일함을 확인; 이번 변경과 교집합 **0개** |
 | 미실행 | 전체 nightly 및 전 프로젝트 warning scan. 전 캐릭터의 모든 독립 스킬/변신 조합을 플레이한 결과로 확대 해석하지 않음 |
 
 최종 10개는 신규 resolver/player/boss 씰 3개와 기존 player width, boss profile,
@@ -128,3 +128,9 @@ filter 때문에 status에 M으로 보입니다. `materialized_source_audit.json
 전체 status가 깨끗하다고 주장하지 않으며, 구현·보고서 외 dirty 자산 표시는
 이 준비 과정의 HEAD 동일 실물화입니다. 캐시와 캡처는 검토를 위해 잠긴 게이트
 트리에 유지합니다. 이번 변경의 착지·통합·푸시는 수행하지 않았습니다.
+
+별도 작업의 기존 lifecycle owner 기록은 덮어쓰지 않고
+`D:/codex_tmp/agent_storage_registry/pw4_handoff_20260915/` 아래 인계 기록을
+추가했습니다. 인계 조회 시 메인 HEAD는 다른 세션 작업으로
+`5acfc5d1eed6fd6d1421d76383d5c7b6b4fcad04`로 전진했습니다. 후보 기준선은
+작업 시작 시 확인한 `59f74585639a943c3bd98c90bdb30864d543ed78`을 유지합니다.
