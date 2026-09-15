@@ -59,6 +59,7 @@ $focusedSmoke = @(
     "res://tests/stage1_playfield_width_highlight_smoke.gd",
     "res://tests/stage1_playfield_width_shared_bounds_smoke.gd",
     "res://tests/stage1_playfield_full_bleed_layout_smoke.gd",
+    "res://tests/ball_spawn_pillar_overlay_width_smoke.gd",
     "res://tests/stage1_wide_boss_movement_profile_smoke.gd",
     "res://tests/stage1_wide_player_movement_scale_smoke.gd",
     "res://tests/stage1_wide_boss_guard_rate_smoke.gd",

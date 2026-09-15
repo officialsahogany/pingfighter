@@ -756,9 +756,13 @@ func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:
 func _build_draw_surface(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> Dictionary:
 	if canvas == null or registry == null:
 		return {}
-	var scene_config: Dictionary = config
-	if scene_config.is_empty():
-		scene_config = _build_scene_config(registry, _get_context_owner(canvas, config))
+	# 폭·높이는 항상 owner 폭 정책에서 시작하고, 호출자 config 는 그 위에 덮는다.
+	# 공 생성 인트로의 필러 오버레이 호스트처럼 width 없는 config({"skip_background": true})
+	# 를 넘기면 예전엔 760 으로 떨어져 와이드 전장 위에 760 배치 HUD 가 한 벌 더 그려졌다
+	# (실플레이 2026-09-15, HUD 이중 표시).
+	var scene_config: Dictionary = _build_scene_config(registry, _get_context_owner(canvas, config))
+	for key in config:
+		scene_config[key] = config[key]
 	var width: float = float(scene_config.get("width", 760.0))
 	var height: float = float(scene_config.get("height", 750.0))
 	var pillar_width: float = float(scene_config.get("pillar_width", 80.0))
