@@ -55,6 +55,10 @@ env:
     res://tests/stage1_playfield_width_fx_clip_smoke.gd
     res://tests/stage1_playfield_width_highlight_smoke.gd
     res://tests/stage1_playfield_width_shared_bounds_smoke.gd
+    res://tests/stage1_playfield_full_bleed_layout_smoke.gd
+    res://tests/stage1_playfield_full_bleed_border_smoke.gd
+    res://tests/active_item_hud_vertical_layout_smoke.gd
+    res://tests/boss_skill_card_wide_anchor_smoke.gd
     res://tests/stutter_m5_mythic_sync_smoke.gd
     res://tests/stutter_m5_arity_cache_smoke.gd
     res://tests/stutter_m7_viper_revision_smoke.gd

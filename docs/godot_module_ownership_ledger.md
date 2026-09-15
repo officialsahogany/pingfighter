@@ -1,5 +1,29 @@
 # Godot Module Ownership Ledger
 
+## PW-2 Batch A (2026-09-15)
+
+- `battle_playfield_width_policy`: Stage 1 width 1334 and desktop full bleed
+  detection/margins; no balance or collision ownership change.
+- `stage1_pillar_ui_layout.get_field_anchors`: cached field-unit gauge/dash/boss
+  centers, orbit sockets, item tray and boss-card origin. Optional socket count,
+  item capacity and top boundary extend the three-argument baseline API.
+- `smasher_skill_orb_layout` converts those field sockets relative to the gauge
+  for screen and retained canvases; the renderer, hover and tooltip producers
+  pass the same cached anchors instead of repeating the screen orbit formula.
+- `active_item_hud_layout`: vertical desktop wide slot rectangles and overflow
+  below; renderer/interaction/tutorial/tooltip share those rectangles.
+- `boss_skill_card_hud_spec`: wide metric column, shared left anchor, top fit,
+  playfield intersection. Dalji/Gaksital/Pododaejang and the attached Lingpet
+  rail consume it; Sanjeok uses the Pododaejang presentation route.
+- `stage1_pillar_background` / `stage1_pillar_layer_geometry`: a single edge
+  decor overlay and 90-unit inset. `battle_scene_drawer` invokes it before HUD.
+- `ember_top_bar_chrome` / scoreboard renderer and M/TAB hint layout owners:
+  remove the low-margin hide only for desktop wide mode; publish the same
+  chrome geometry for drawing, hover and currency placement.
+- Four PW-2 Batch A smokes plus the nine updated PW-1 seals guard these paths.
+  Batch B obstacle collision and hit-feedback owners are not part of this batch.
+
+
 ## PW-1 Stage 1 combat width (2026-09-15)
 
 - `core/battle_playfield_width_policy.gd`: sole stage-width constant, entry
