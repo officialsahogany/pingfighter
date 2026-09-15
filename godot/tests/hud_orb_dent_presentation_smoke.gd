@@ -92,6 +92,20 @@ func _init() -> void:
 	presentation.reset()
 	_expect(not presentation.is_wobbling(now + 400) and not bool(host.get_debug_status().get("active", true)), "reset cancels the wobble and hides the host")
 	_expect(liquid.requests == ["ki_gauge", "boss_dash"], "boss orb release sloshes the boss dash slot")
+	# 초식구슬: 스냅샷의 구슬 기하(중심·반경 24)와 얕은 프로필을 그대로 싣고, 스플래시는 축소,
+	# 액체 출렁임은 없다(초식구슬엔 액체 슬롯이 없다).
+	dwell.begin("skill_orb_4", Vector2(249.0, 580.0), Vector2.UP, Vector2(10.0, -10.0), Vector2(249.0, 604.0), 24.0)
+	dwell.apply_dwell_ball_motion(1.0)
+	var spring_state: Dictionary = presentation.sync(canvas, dwell, layout, ball_context, renderer, Vector2.ZERO, centers, now + 600)
+	_expect(spring_state.get("orb_center_field") == Vector2(249.0, 604.0) and is_equal_approx(float(spring_state.get("orb_radius_field", 0.0)), 24.0), "skill orb dent uses the collision geometry, not the big-orb anchors")
+	_expect(is_equal_approx(float(spring_state.get("max_depth_field", 0.0)), 6.0) and float(spring_state.get("depth_field", 0.0)) > 0.0, "skill orb dent depth follows the 6px profile")
+	_expect(float(spring_state.get("splash_scale", 1.0)) < 0.5, "small orb scales the splash down")
+	for _i in range(5):
+		dwell.apply_dwell_ball_motion(1.0)
+	var spring_release: Dictionary = presentation.sync(canvas, dwell, layout, ball_context, renderer, Vector2.ZERO, centers, now + 620)
+	_expect(not dwell.is_active() and float(spring_release.get("depth_field", 0.0)) < 0.0 and absf(float(spring_release.get("depth_field", 0.0))) < 6.0 * 0.32 + 0.01, "skill orb wobble amplitude scales with the 6px profile")
+	_expect(liquid.requests.size() == 2, "no liquid slosh for skill orbs")
+	presentation.reset()
 	canvas.free()
 
 	if _failures.is_empty():

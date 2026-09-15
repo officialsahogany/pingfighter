@@ -39,6 +39,7 @@ const ORB_SPLASH_COLORS := {
 	"player_gauge": Color(0.62, 0.86, 1.0, 1.0),
 	"player_dash": Color(1.0, 0.62, 0.40, 1.0),
 	"boss_orb": Color(0.86, 0.62, 1.0, 1.0),
+	"skill_orb": Color(1.0, 0.92, 0.66, 1.0),
 }
 
 static var _material_template: ShaderMaterial = null
@@ -179,7 +180,7 @@ func sync_state(state: Dictionary, enabled: bool) -> void:
 	var splash_serial := int(state.get("splash_serial", 0))
 	if splash_serial > 0 and splash_serial != _last_splash_serial:
 		_last_splash_serial = splash_serial
-		_emit_splash(center_px + normal * radius_px, normal, str(state.get("obstacle_id", "")), splash_serial, render_scale)
+		_emit_splash(center_px + normal * radius_px, normal, str(state.get("obstacle_id", "")), splash_serial, render_scale * clampf(float(state.get("splash_scale", 1.0)), 0.3, 1.0))
 
 
 func set_active(enabled: bool) -> void:
@@ -254,7 +255,8 @@ func _emit_splash(origin_px: Vector2, normal: Vector2, obstacle_id: String, seri
 	material.gravity = Vector3(0.0, 640.0 * render_scale, 0.0)
 	material.scale_min = 0.55 * render_scale
 	material.scale_max = 1.15 * render_scale
-	material.color = ORB_SPLASH_COLORS.get(obstacle_id, Color(0.9, 0.9, 1.0, 1.0))
+	var color_key := "skill_orb" if obstacle_id.begins_with("skill_orb_") else obstacle_id
+	material.color = ORB_SPLASH_COLORS.get(color_key, Color(0.9, 0.9, 1.0, 1.0))
 	_splash.position = origin_px
 	_splash.seed = PARTICLE_SEED_BASE + serial
 	_splash.emitting = false

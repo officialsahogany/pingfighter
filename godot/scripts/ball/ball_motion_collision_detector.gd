@@ -88,8 +88,11 @@ func check_hud_obstacles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float,
 				continue
 			separated += normal * depth
 			impact = separated - normal * half
+		var shape_center: Vector2 = obstacle.center if obstacle.get("shape", "circle") == "circle" else Rect2(obstacle.get("rect", Rect2())).get_center()
+		var shape_radius: float = float(obstacle.radius) if obstacle.get("shape", "circle") == "circle" else 0.0
 		return {"event": EVENT_HUD_OBSTACLE, "obstacle_id": str(obstacle.id),
-			"normal": normal, "ball_pos": separated, "impact_pos": impact}
+			"normal": normal, "ball_pos": separated, "impact_pos": impact,
+			"obstacle_center": shape_center, "obstacle_radius": shape_radius}
 	return {}
 
 

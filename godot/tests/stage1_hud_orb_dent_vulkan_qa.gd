@@ -15,6 +15,7 @@ extends "res://tests/stage1_playfield_width_fx_clip_smoke.gd"
 # HB_FX_NO_STRETCH=1 이면 부모와 같은 무스트레치 조건으로 돈다.
 
 const PRODUCT_CONTENT_SCALE := Vector2i(2020, 1246)
+const HudLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
 
 func _capture(label: String) -> Image:
@@ -170,7 +171,63 @@ func _capture(label: String) -> Image:
 		" ball_copy=", ball_brighter, "/", ball_samples, " splash=", splash_bright, "/", splash_samples,
 		" spread_frames=", spread_frames, " exit=", exit_speed,
 		" host=", status, " mid=", mid_path, " release=", release_path)
-	# 정리 후 부모 rally 캡처로 복귀(부모 _geometry 가 스트레치를 다시 끈다).
+	# 초식구슬 스프링(2026-09-16): 맨 오른쪽 초식구슬에 오른쪽 위에서 내려오는 공 → 6px 눌림,
+	# 덴트 호스트가 작은 구슬 기하(r 24)를 쓰고, 방출은 오른쪽 위(실점 방향 아님).
+	for _i in range(24):
+		await process_frame
+	dwell.reset()
+	dent.reset()
+	var skill_centers: Array = HudLayout.get_field_anchors(Policy.get_width(_main), 750.0, str(_main.get("selected_character_type") if _main.get("selected_character_type") != null else "smasher")).skill_orb_centers
+	var skill_orb: Vector2 = skill_centers[skill_centers.size() - 1] if not skill_centers.is_empty() else Vector2(249, 604)
+	var skill_radius: float = HudLayout.PLAYER_SKILL_ORB_RADIUS
+	var skill_start: Vector2 = skill_orb + Vector2(skill_radius + 30.0, -(skill_radius + 30.0)) * 0.7071 * 1.6
+	_main.set("ball_pos", skill_start)
+	_main.set("ball_prev", skill_start)
+	_main.set("ball_vel", Vector2.ZERO)
+	_main.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var skill_before: Image = root.get_texture().get_image()
+	_main.set("ball_vel", Vector2(-12.0, 12.0))
+	var skill_hit := false
+	for _i in range(8):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+		if dwell.is_active():
+			skill_hit = true
+			break
+	_expect(skill_hit and str(dwell.get_visual_snapshot().get("obstacle_id", "")).begins_with("skill_orb_"), "production driver parks the ball in the skill orb spring dwell")
+	var skill_exit: Vector2 = dwell.get_exit_velocity()
+	_expect(skill_exit.y < 0.0 and skill_exit.x > 0.0 and is_equal_approx(skill_exit.length(), Vector2(-12.0, 12.0).length()), "skill orb exit velocity goes up-right at the incoming speed (%s)" % str(skill_exit))
+	for _i in range(2):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+	_main.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var skill_mid: Image = root.get_texture().get_image()
+	var skill_mid_path := _output.path_join("%s_%s_stage1_%dx%d_dent_skill_mid.png" % [_tag, _variant, _view.x, _view.y])
+	_expect(skill_mid.save_png(ProjectSettings.globalize_path(skill_mid_path)) == OK, "save skill orb mid-dwell framebuffer")
+	var skill_status: Dictionary = host.get_debug_status() if host != null else {}
+	_expect(bool(skill_status.get("active", false)) and bool(skill_status.get("ball_copy_active", false)), "dent host active with ball copy on the skill orb")
+	_expect(absf(float(skill_status.get("orb_radius_px", 0.0)) - skill_radius * scale) < 0.5, "dent host uses the skill orb radius (%.2f vs %.2f)" % [float(skill_status.get("orb_radius_px", 0.0)), skill_radius * scale])
+	_expect(absf(float(skill_status.get("depth_px", 0.0)) - 6.0 * scale) < 0.5, "skill orb dent depth 6px x render scale (%.2f)" % float(skill_status.get("depth_px", 0.0)))
+	var skill_center_px: Vector2 = to_fb * (layout.game_offset + skill_orb * scale)
+	var skill_radius_px := skill_radius * scale * fb_scale
+	var skill_changed := 0
+	var skill_samples := 0
+	for y in range(int(skill_center_px.y - skill_radius_px), int(skill_center_px.y + skill_radius_px) + 1):
+		for x in range(int(skill_center_px.x - skill_radius_px), int(skill_center_px.x + skill_radius_px) + 1):
+			if Vector2(x, y).distance_to(skill_center_px) > skill_radius_px:
+				continue
+			skill_samples += 1
+			var a := skill_before.get_pixel(x, y)
+			var b := skill_mid.get_pixel(x, y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.10:
+				skill_changed += 1
+	_expect(skill_changed > skill_samples / 12 and skill_changed < skill_samples * 0.7, "skill orb pixels dented but not blanked (%d/%d)" % [skill_changed, skill_samples])
+	for _i in range(6):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+	_expect(not dwell.is_active() and _main.get("ball_vel").y < 0.0, "skill orb releases the ball upward")
+	print("HB_FX_SKILL orb=", skill_orb, " exit=", skill_exit, " changed=", skill_changed, "/", skill_samples, " host=", skill_status, " mid=", skill_mid_path)
 	for _i in range(24):
 		await process_frame
 	dwell.reset()

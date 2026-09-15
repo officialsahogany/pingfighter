@@ -40,6 +40,8 @@ var _wobble_started_msec := -1
 var _wobble_obstacle_id := ""
 var _wobble_normal := Vector2.UP
 var _wobble_center_field := Vector2.ZERO
+var _wobble_radius_field := float(ORB_RADIUS_FIELD)
+var _wobble_max_depth := Dwell.MAX_DEPTH_PX
 var _splash_serial := 0
 
 
@@ -106,7 +108,9 @@ func sync(
 		_seen_serial = _wobble_serial
 		_wobble_obstacle_id = str(release.get("obstacle_id", _wobble_obstacle_id))
 		_wobble_normal = _as_vector2(release.get("normal", _wobble_normal), _wobble_normal)
-		_wobble_center_field = _as_vector2(obstacle_centers.get(_wobble_obstacle_id, _wobble_center_field), _wobble_center_field)
+		_wobble_center_field = _resolve_center(release, obstacle_centers, _wobble_obstacle_id, _wobble_center_field)
+		_wobble_radius_field = _resolve_radius(release)
+		_wobble_max_depth = maxf(1.0, float(release.get("max_depth_px", Dwell.MAX_DEPTH_PX)))
 		_wobble_started_msec = now_msec
 		_splash_serial = _wobble_serial
 		_request_liquid_slosh(canvas)
@@ -122,8 +126,12 @@ func sync(
 	if active:
 		_wobble_obstacle_id = obstacle_id
 		_wobble_normal = normal
-		_wobble_center_field = _as_vector2(obstacle_centers.get(obstacle_id, _wobble_center_field), _wobble_center_field)
-	var center_field: Vector2 = _as_vector2(obstacle_centers.get(obstacle_id, _wobble_center_field), _wobble_center_field)
+		_wobble_center_field = _resolve_center(snapshot, obstacle_centers, obstacle_id, _wobble_center_field)
+		_wobble_radius_field = _resolve_radius(snapshot)
+		_wobble_max_depth = maxf(1.0, float(snapshot.get("max_depth_px", Dwell.MAX_DEPTH_PX)))
+	var center_field: Vector2 = _wobble_center_field
+	var radius_field: float = _wobble_radius_field
+	var max_depth: float = _wobble_max_depth
 	var depth_field := 0.0
 	var ripple_amp := 0.0
 	var ripple_phase := 0.0
@@ -134,8 +142,8 @@ func sync(
 		var age_sec := float(now_msec - _wobble_started_msec) / 1000.0
 		var decay := exp(-age_sec * WOBBLE_DECAY)
 		# 방출 직후 바깥으로 부풀었다(음수 깊이) 잦아드는 감쇠 진동.
-		depth_field = -Dwell.MAX_DEPTH_PX * WOBBLE_AMPLITUDE_RATIO * decay * cos(age_sec * WOBBLE_FREQ_HZ * TAU * 0.5)
-		ripple_amp = RIPPLE_AMP_FIELD * decay
+		depth_field = -max_depth * WOBBLE_AMPLITUDE_RATIO * decay * cos(age_sec * WOBBLE_FREQ_HZ * TAU * 0.5)
+		ripple_amp = RIPPLE_AMP_FIELD * decay * (max_depth / Dwell.MAX_DEPTH_PX)
 		ripple_phase = age_sec * RIPPLE_SPEED
 		strength = clampf(1.0 - age_sec / WOBBLE_DURATION_SEC, 0.0, 1.0)
 	var ball_copy := {}
@@ -161,11 +169,12 @@ func sync(
 		"game_offset": _as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO),
 		"render_scale": maxf(0.01, float(layout.get("render_scale", 1.0))),
 		"orb_center_field": center_field,
-		"orb_radius_field": ORB_RADIUS_FIELD,
+		"orb_radius_field": radius_field,
 		"obstacle_id": obstacle_id,
 		"normal": normal,
 		"depth_field": depth_field,
-		"max_depth_field": Dwell.MAX_DEPTH_PX,
+		"max_depth_field": max_depth,
+		"splash_scale": clampf(radius_field / float(ORB_RADIUS_FIELD), 0.45, 1.0),
 		"ripple_amp_field": ripple_amp,
 		"ripple_phase": ripple_phase,
 		"strength": strength,
@@ -206,6 +215,19 @@ static func build_obstacle_centers(width: float, height: float, character_type: 
 
 func get_fx_host() -> Node:
 	return _fx_host if _is_valid_fx_host() else null
+
+
+# 구슬 중심/반경: dwell 스냅샷(충돌기가 넘긴 장애물 기하)이 우선, 없으면 공용 앵커 표.
+static func _resolve_center(record: Dictionary, obstacle_centers: Dictionary, obstacle_id: String, fallback: Vector2) -> Vector2:
+	var recorded: Vector2 = _as_vector2(record.get("obstacle_center", Vector2.INF), Vector2.INF)
+	if recorded != Vector2.INF:
+		return recorded
+	return _as_vector2(obstacle_centers.get(obstacle_id, fallback), fallback)
+
+
+static func _resolve_radius(record: Dictionary) -> float:
+	var recorded := float(record.get("obstacle_radius", 0.0))
+	return recorded if recorded > 0.5 else float(ORB_RADIUS_FIELD)
 
 
 func _request_liquid_slosh(canvas: CanvasItem) -> void:

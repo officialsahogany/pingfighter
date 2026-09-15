@@ -362,8 +362,14 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 		reflected = hits.apply_escape(reflected, float(scene.ball_pos.y), float(context.get("height", 750.0)))
 	var obstacle_id := str(step_result.get("obstacle_id", ""))
 	var big_orb := HudBumperDwell.is_big_orb(obstacle_id)
+	var obstacle_center := _get_vector2(step_result, "obstacle_center", Vector2.INF)
+	var obstacle_radius := float(step_result.get("obstacle_radius", 0.0))
 	if big_orb:
 		reflected = reflected.normalized() * minf(reflected.length() * 1.3, float(context.get("max_ball_speed", 36.0)))
+	elif HudBumperDwell.is_skill_orb(obstacle_id) and obstacle_center != Vector2.INF:
+		# 초식구슬 = 스프링: 전장 중앙 쪽 대각선 위로 발사(속력 보존). 군집 하단에 맞은
+		# 공이 아래로 떨어져 실점하던 경우를 막는다(사용자 결정 2026-09-16).
+		reflected = HudBumperDwell.compute_skill_orb_launch(reflected, normal, obstacle_center, float(context.get("width", 760.0)))
 	scene["ball_vel"] = reflected
 	var payload := {"applied": [], "snapshot": {}}
 	if bool(context.get("combat_phase_active", false)):
@@ -374,9 +380,10 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	# 큰 구슬 3종은 즉시 반사 대신 8프레임 눌림(sink→hold→spring)을 탄다. 확정된 반사
 	# 속도는 dwell 이 보관했다가 방출 프레임에 싣고, 그동안 공은 skip 소유 채널에 있다.
 	# (이전의 2프레임 전역 히트스톱은 공만 머무는 dwell 로 대체됐다.)
+	# 초식구슬도 같은 소유 채널로 짧은 스프링 눌림(6px·6f)을 탄다.
 	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
-	if big_orb and dwell != null and dwell.has_method("begin"):
-		dwell.begin(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, _get_vector2(scene, "ball_vel", reflected))
+	if HudBumperDwell.is_dwell_target(obstacle_id) and dwell != null and dwell.has_method("begin"):
+		dwell.begin(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, _get_vector2(scene, "ball_vel", reflected), obstacle_center, obstacle_radius)
 		scene["ball_vel"] = Vector2.ZERO
 		scene["skip_ball_motion_step"] = true
 	var applied: bool = not payload.applied.is_empty()

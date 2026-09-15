@@ -54,6 +54,24 @@ func _init() -> void:
 	_expect(not dwell.consume_release(serial_before - 1), "reset never marks a release")
 	_expect(dwell.get_visual_snapshot().is_empty(), "no snapshot after reset")
 
+	# 초식구슬 프로필: 6px·6f(sink 2·hold 1·spring 3), 스냅샷/방출 기록에 구슬 기하 동반.
+	var spring := Dwell.new()
+	spring.begin("skill_orb_4", Vector2(249.0, 580.0), Vector2.UP, Vector2(10.0, -10.0), Vector2(249.0, 604.0), 24.0)
+	_expect(is_equal_approx(spring.get_max_depth_px(), 6.0) and is_equal_approx(spring.get_total_frames(), 6.0), "skill orb profile 6px / 6f")
+	var spring_snapshot: Dictionary = spring.get_visual_snapshot()
+	_expect(spring_snapshot.get("obstacle_center") == Vector2(249.0, 604.0) and is_equal_approx(float(spring_snapshot.get("obstacle_radius", 0.0)), 24.0) and is_equal_approx(float(spring_snapshot.get("max_depth_px", 0.0)), 6.0), "snapshot carries orb centre, radius and profile depth")
+	var spring_deepest := 0.0
+	var spring_released := -1
+	for frame in range(1, 8):
+		var step: Dictionary = spring.apply_dwell_ball_motion(1.0)
+		# 법선 UP 의 반대 = 아래(+y)로 가라앉는다.
+		spring_deepest = maxf(spring_deepest, float(step.get("ball_pos", Vector2(0, 580)).y) - 580.0)
+		if not bool(step.get("skip_ball_motion_step", true)) and spring_released < 0:
+			spring_released = frame
+	_expect(spring_released == 6 and is_equal_approx(spring_deepest, 6.0), "skill orb releases on frame 6 after sinking 6px (frame %d, %.2f)" % [spring_released, spring_deepest])
+	_expect(is_equal_approx(float(spring.get_last_release().get("max_depth_px", 0.0)), 6.0) and spring.get_last_release().get("obstacle_center") == Vector2(249.0, 604.0), "release record keeps the profile depth and orb centre")
+	_expect(is_equal_approx(Dwell.get_depth_px_for_profile(2.0, 6.0, 6.0, 2.0, 3.0), 6.0) and is_zero_approx(Dwell.get_depth_px_for_profile(6.0, 6.0, 6.0, 2.0, 3.0)), "profile curve: max at sink end, zero at release")
+
 	if _failures.is_empty():
 		print("hud_bumper_dwell_state_smoke: ok")
 		quit(0)
