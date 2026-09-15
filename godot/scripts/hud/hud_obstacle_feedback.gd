@@ -11,6 +11,8 @@ static func draw(canvas: CanvasItem, offset: Vector2, scale: float, obstacles: A
 		return
 	for obstacle: Dictionary in obstacles:
 		var pulse := float(hits.brightness(str(obstacle.id), now_msec))
+		if hits.has_method("get_paddle_hit") and not hits.get_paddle_hit(str(obstacle.id)).is_empty():
+			pulse = float(hits.paddle_brightness(str(obstacle.id), now_msec))
 		if pulse <= 0.0:
 			continue
 		var color := Color(1.0, 0.96, 0.80, pulse)

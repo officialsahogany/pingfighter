@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RopeResolver := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
+const RopeMotion := preload("res://scripts/characters/hud_rope_motion_state.gd")
+var rope_motion := RopeMotion.new()
+
 const BossAiPredictionState := preload("res://scripts/ai/boss_ai_prediction_state.gd")
 const BossAiTurnInertiaResolver := preload("res://scripts/ai/boss_ai_turn_inertia_resolver.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
@@ -93,6 +97,7 @@ var _dash_token_snapshot: Dictionary = {}
 
 
 func reset() -> void:
+	rope_motion.reset()
 	prediction_state.reset()
 	confusion_target_x = -1.0
 	confusion_direction_timer = 0.0
@@ -223,9 +228,35 @@ func update(delta: float, boss_pos: Vector2, boss_vel: float, context: Dictionar
 			return _apply_lingpet_sand_prison_clamp(frozen_kb_result, context)
 		return {"boss_pos": frozen_pos, "boss_vel": 0.0}
 	var entry_boss_pos: Vector2 = boss_pos
+	var rope_owned := rope_motion.is_active()
+	var rope_was_dashing := boss_dash_active
+	rope_motion.tick_cooldown(delta * 60.0)
+	if (context.get("hud_ropes", []) as Array).is_empty():
+		rope_motion.reset()
 	var result: Dictionary = _update_motion(delta, boss_pos, boss_vel, context)
+	if not rope_owned and context.has("hud_ropes"):
+		result = _resolve_rope_motion(result, entry_boss_pos, rope_was_dashing or boss_dash_active, context)
 	result = _apply_molotov_fire_barrier(result, entry_boss_pos, context)
 	return _apply_lingpet_sand_prison_clamp(result, context)
+
+
+func _resolve_rope_motion(result: Dictionary, previous_pos: Vector2, dashing: bool, context: Dictionary) -> Dictionary:
+	var pos: Vector2 = result.get("boss_pos", previous_pos)
+	var hit := RopeResolver.resolve(Rect2(pos, Vector2(float(context.get("boss_paddle_width", 100.0)), float(context.get("boss_hitbox_height", 40.0)))),
+		int(signf(pos.x - previous_pos.x)), dashing, context.get("hud_ropes", []),
+		{"previous_x": previous_pos.x, "cooldown_frames": rope_motion.cooldown_frames, "airborne": bool(context.get("boss_airborne", false))})
+	if bool(hit.contact):
+		pos.x += float(hit.push_x)
+		rope_motion.accept(hit, context.get("hud_obstacle_hit_state", null), context.get("rope_audio", context.get("audio", null)), Time.get_ticks_msec())
+		if dashing:
+			boss_dash_active = false
+			boss_dash_timer_frames = 0.0
+			boss_dash_direction = 0
+			boss_dash_stun_timer_frames = 0.0
+			boss_dash_stun_total_frames = 0.0
+		result["boss_pos"] = pos
+		result["boss_vel"] = rope_motion.velocity
+	return result
 
 
 func _apply_lingpet_sand_prison_clamp(result: Dictionary, context: Dictionary) -> Dictionary:
@@ -432,6 +463,14 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 			"boss_vel": odin_knockback_vel,
 		}
 
+	if rope_motion.is_active():
+		# Prediction keeps observing the ball; it cannot replace rope velocity.
+		prediction_state.predict_future_x(_as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO),
+			motion_ball_vel, fps_scale, play_left, play_right, boss_paddle_width, context)
+		var rope_travel := rope_motion.advance(fps_scale)
+		boss_pos.x = clampf(boss_pos.x + rope_travel, play_left, play_right - boss_paddle_width)
+		return {"boss_pos": boss_pos, "boss_vel": rope_travel / maxf(fps_scale, 0.001)}
+
 	if boss_dash_active:
 		if (
 			_stage7_superspeed_was_active
@@ -569,7 +608,7 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 		}
 
 	if not stage2_status_immune and bool(context.get("active_item_flare_confusion_active", false)):
-		future_x = _update_confusion_target(width, boss_paddle_width, fps_scale)
+		future_x = _update_confusion_target(width, boss_paddle_width, fps_scale, context)
 		boss_vel = turn_inertia_resolver.update_velocity(
 			future_x,
 			boss_center,
@@ -677,6 +716,7 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 		context
 	)
 	boss_vel = BossAiTurnInertiaResolver.apply_movement_post_processing(boss_vel, context)
+	boss_vel = _limit_rope_approach_velocity(boss_pos.x, boss_vel, future_x, fps_scale, context)
 	boss_pos.x += boss_vel * fps_scale
 	boss_pos.x = clamp(boss_pos.x, play_left, play_right - boss_paddle_width)
 
@@ -687,6 +727,22 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 	if bool(context.get("active_item_soap_slip_active", false)):
 		return _apply_soap_slip_blend(original_boss_pos, original_boss_vel, result, context, fps_scale)
 	return result
+
+
+func _limit_rope_approach_velocity(pos_x: float, velocity: float, target_center: float, frames: float, context: Dictionary) -> float:
+	if not context.has("boss_rope_left") or frames <= 0.0:
+		return velocity
+	var half := float(context.get("boss_paddle_width", 100.0)) * 0.5
+	var left := float(context.boss_rope_left)
+	var right := float(context.boss_rope_right)
+	# The target remains the exact chord/rect bound. Settle half a field pixel
+	# inside it so turn inertia cannot repeatedly ram a rope at the clipped
+	# target. Other targets, hostile displacement and dashes retain contact.
+	if velocity < 0.0 and is_equal_approx(target_center, left) and pos_x >= left - half:
+		return maxf(velocity, minf(0.0, (left - half + 0.5 - pos_x) / frames))
+	if velocity > 0.0 and is_equal_approx(target_center, right) and pos_x <= right - half:
+		return minf(velocity, maxf(0.0, (right - half - 0.5 - pos_x) / frames))
+	return velocity
 
 
 func _apply_stage2_speed_defense_initial_velocity(
@@ -794,7 +850,7 @@ func _try_start_boss_dash(
 	var play_right: float = float(context.get("play_right", width))
 	var boss_center: float = boss_pos.x + boss_paddle_width * 0.5
 	var predicted_x: float = predicted_target_x
-	predicted_x = clamp(predicted_x, play_left + boss_paddle_width * 0.5, play_right - boss_paddle_width * 0.5)
+	predicted_x = clamp(predicted_x, float(context.get("boss_rope_left", play_left + boss_paddle_width * 0.5)), float(context.get("boss_rope_right", play_right - boss_paddle_width * 0.5)))
 	var required_distance: float = abs(predicted_x - boss_center)
 	var effective_speed: float = float(context.get("boss_max_speed", BOSS_DASH_DEFAULT_MAX_SPEED)) * BOSS_DASH_AI_COVER_MULTIPLIER
 	if required_distance <= effective_speed * frames_to_contact:
@@ -806,8 +862,8 @@ func _try_start_boss_dash(
 	var max_dash_distance: float = float(context.get("boss_dash_max_distance", BOSS_DASH_STAGE1_MAX_DISTANCE))
 	var target_center_x: float = clamp(
 		boss_center + float(direction) * max_dash_distance,
-		play_left + boss_paddle_width * 0.5,
-		play_right - boss_paddle_width * 0.5
+		float(context.get("boss_rope_left", play_left + boss_paddle_width * 0.5)),
+		float(context.get("boss_rope_right", play_right - boss_paddle_width * 0.5))
 	)
 	var dash_distance: float = abs(target_center_x - boss_center)
 	if dash_distance < BOSS_DASH_MIN_DISTANCE:
@@ -1073,8 +1129,8 @@ func _update_serve_feint_target(boss_pos: Vector2, context: Dictionary) -> float
 	var play_right: float = float(context.get("play_right", width))
 	var boss_paddle_width: float = float(context.get("boss_paddle_width", 100.0))
 	var boss_center: float = boss_pos.x + boss_paddle_width * 0.5
-	var min_center: float = play_left + boss_paddle_width * 0.5
-	var max_center: float = play_right - boss_paddle_width * 0.5
+	var min_center: float = float(context.get("boss_rope_left", play_left + boss_paddle_width * 0.5))
+	var max_center: float = float(context.get("boss_rope_right", play_right - boss_paddle_width * 0.5))
 	var now_msec: int = Time.get_ticks_msec()
 
 	if not serve_feint_active:
@@ -1321,9 +1377,9 @@ func _apply_soap_slip_blend(
 	}
 
 
-func _update_confusion_target(width: float, boss_paddle_width: float, fps_scale: float) -> float:
-	var min_center: float = boss_paddle_width * 0.5
-	var max_center: float = width - boss_paddle_width * 0.5
+func _update_confusion_target(width: float, boss_paddle_width: float, fps_scale: float, context: Dictionary = {}) -> float:
+	var min_center: float = float(context.get("boss_rope_left", boss_paddle_width * 0.5))
+	var max_center: float = float(context.get("boss_rope_right", width - boss_paddle_width * 0.5))
 	if confusion_target_x < 0.0:
 		confusion_target_x = randf_range(min_center, max_center)
 		confusion_direction_timer = 0.0

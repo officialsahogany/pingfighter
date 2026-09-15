@@ -25,11 +25,17 @@ func _init() -> void:
 	var legacy := builder.build_config(owner, registry, "smasher", Update.new())
 	owner.set("playfield_width", 1334.0)
 	var wide := builder.build_config(owner, registry, "smasher", Update.new())
+	_expect(not legacy.has("hud_ropes"), "760 keeps the original movement context key set")
+	_expect(wide.has("hud_ropes") and not wide.hud_ropes.is_empty(), "PW-4 wide context adds cached ropes")
 	var scale := Policy.get_player_movement_scale(1334.0)
 	if scale == 1.0:
 		var normalized := wide.duplicate()
 		normalized.width = legacy.width
 		normalized.play_right = legacy.play_right
+		# PW-4 adds contact dependencies, not speed scaling. Compare the same
+		# legacy movement payload, with the new owner metadata sealed above.
+		for key in ["hud_ropes", "hud_obstacle_hit_state", "rope_audio"]:
+			normalized.erase(key)
 		_expect(var_to_bytes(normalized) == var_to_bytes(legacy), "default wide movement config byte identity")
 	else:
 		_expect(wide.paddle_accel == legacy.paddle_accel * scale, "optional acceleration scales")

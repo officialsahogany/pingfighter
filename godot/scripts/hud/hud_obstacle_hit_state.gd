@@ -7,6 +7,24 @@ const ESCAPE_Y := 1.5
 var last_hit_msec: Dictionary = {}
 var consecutive_hits := 0
 var escape_count := 0
+var paddle_hits: Dictionary = {}
+
+func register_paddle_hit(obstacle_id: String, kind: String, from_side: int, now_msec: int) -> void:
+	last_hit_msec[obstacle_id] = now_msec
+	paddle_hits[obstacle_id] = {"kind": kind, "from_side": from_side, "now": now_msec, "strength": 1.0 if kind == "dash" else 0.4}
+
+func get_paddle_hit(obstacle_id: String) -> Dictionary:
+	var hit: Dictionary = paddle_hits.get(obstacle_id, {})
+	if hit.is_empty() or int(last_hit_msec.get(obstacle_id, -1)) != int(hit.now):
+		return {}
+	return hit
+
+func paddle_brightness(obstacle_id: String, now_msec: int) -> float:
+	var hit := get_paddle_hit(obstacle_id)
+	if hit.is_empty():
+		return 0.0
+	var elapsed := now_msec - int(hit.now)
+	return float(hit.strength) * (1.0 - float(elapsed) / PULSE_MSEC) if elapsed >= 0 and elapsed < PULSE_MSEC else 0.0
 
 func register_hit(obstacle_id: String, now_msec: int) -> void:
 	last_hit_msec[obstacle_id] = now_msec

@@ -19,7 +19,7 @@ class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 		last_event = str(result.get("event", "none"))
 		return result
 
-func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true) -> Dictionary:
+func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0) -> Dictionary:
 	var samples := RandomNumberGenerator.new()
 	samples.seed = SAMPLE_SEED
 	var hits := 0
@@ -47,6 +47,12 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		owner.set("ball_impact_boost", 1.0)
 		var ai := Ai.new()
 		var ai_context := AiBuilder.new().build_context(owner, null)
+		# Preserve the rev1 wall-only control; PW-4 opts in to the live ropes.
+		if rope_mode == 0:
+			ai_context.erase("hud_ropes")
+		if rope_mode != 1:
+			ai_context.erase("boss_rope_left")
+			ai_context.erase("boss_rope_right")
 		ai_context["waiting_for_serve"] = false
 		if unscaled:
 			var scale := float(ai_context.boss_wide_movement_scale)

@@ -1,5 +1,8 @@
 extends RefCounted
 
+const HudRopeContext := preload("res://scripts/hud/hud_rope_context.gd")
+var rope_context := HudRopeContext.new()
+
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -139,6 +142,7 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 	if lingpet_runtime != null and lingpet_runtime.has_method("apply_player_movement_config"):
 		lingpet_runtime.apply_player_movement_config(config)
 	_apply_wide_movement_scale(config)
+	rope_context.apply(config, owner, registry, false)
 	return config
 
 

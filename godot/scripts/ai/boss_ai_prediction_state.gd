@@ -109,8 +109,8 @@ func predict_future_x(
 	# 좁아진다. 일반 경로는 둘이 같아 동작 불변.
 	var clamp_play_left: float = float(context.get("play_left", play_left))
 	var clamp_play_right: float = float(context.get("play_right", play_right))
-	var min_center: float = clamp_play_left + boss_paddle_width * 0.5
-	var max_center: float = clamp_play_right - boss_paddle_width * 0.5
+	var min_center: float = float(context.get("boss_rope_left", clamp_play_left + boss_paddle_width * 0.5))
+	var max_center: float = float(context.get("boss_rope_right", clamp_play_right - boss_paddle_width * 0.5))
 	var future_x: float = _predict_arrival_x(ball_pos, ball_vel, predict_frame, play_left, play_right, context, fps_scale)
 	if ball_vel.y >= -0.001:
 		_reset_approach_decision()
@@ -149,8 +149,8 @@ func predict_exact_arrival_x(
 	# 동일한 계약.
 	var clamp_play_left: float = float(context.get("play_left", play_left))
 	var clamp_play_right: float = float(context.get("play_right", play_right))
-	var min_center: float = clamp_play_left + boss_paddle_width * 0.5
-	var max_center: float = clamp_play_right - boss_paddle_width * 0.5
+	var min_center: float = float(context.get("boss_rope_left", clamp_play_left + boss_paddle_width * 0.5))
+	var max_center: float = float(context.get("boss_rope_right", clamp_play_right - boss_paddle_width * 0.5))
 	var future_x: float = _predict_arrival_x(ball_pos, ball_vel, predict_frame, play_left, play_right, context, fps_scale)
 	return clamp(future_x, min_center, max_center)
 

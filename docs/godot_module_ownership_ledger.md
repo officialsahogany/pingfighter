@@ -1,5 +1,22 @@
 # Godot Module Ownership Ledger
 
+## PW-4 (2026-09-15)
+
+- `characters/hud_rope_bounce_resolver`: pure shared chord/rect contact, swept
+  horizontal dash separation, inward-motion and airborne/cooldown gates.
+- `characters/hud_rope_motion_state`: self-induced 4/0.80 or 5f + 14/0.86
+  motion, 10f cooldown, shared pulse/cue dispatch; no hostile CC resistance.
+- `hud/hud_rope_context`: cached PW-2 paddle-band filtering and AI center bounds.
+- Player movement and the shared Smasher controller own walking/post-dash
+  contact and control locking. All five character routes use the shared dash.
+- Boss AI owns post-movement contact, dash cancellation and rebound velocity;
+  its prediction and target branches consume `boss_rope_left/right`.
+  Only a normal approach to a clipped rope target limits its final step to
+  half a field pixel inside the tangent; dash and rebound speeds stay absolute.
+- Actor update driver keeps weather clocks running and retains rope-owned
+  positions; ball reflection remains in the existing ball owner.
+- HUD hit state gains paddle records only; existing ball methods stay intact.
+
 ## PW-2 Batch B (2026-09-15)
 
 - `hud/battle_hud_obstacle_layout`: cached, immutable circle/rectangle array
