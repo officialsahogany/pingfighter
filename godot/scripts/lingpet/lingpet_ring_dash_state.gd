@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const SmasherDashActiveMotionResolver := preload("res://scripts/characters/smasher_dash_active_motion_resolver.gd")
 
@@ -28,6 +30,9 @@ var _trigger_count := 0
 var _rolled_this_descent := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func advance(
 	delta: float,
 	owner: Object,
@@ -40,6 +45,7 @@ func advance(
 	player_dash: Dictionary = {},
 	player_guard_available: bool = true
 ) -> Dictionary:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta := maxf(0.0, delta)
 	_cooldown = maxf(0.0, _cooldown - safe_delta)
 	_visual_hidden_timer = maxf(0.0, _visual_hidden_timer - safe_delta)
@@ -197,7 +203,7 @@ func _build_target_data(
 	var frames_to_contact := maxf(0.0, vertical_gap) / maxf(0.01, ball_vel.y * impact_boost)
 	var future_ball_x := ball_pos.x + ball_vel.x * impact_boost * frames_to_contact
 	var half_width := maxf(1.0, catch_width * 0.5)
-	var target_x := clampf(future_ball_x, half_width + ball_radius, FIELD_WIDTH - half_width - ball_radius)
+	var target_x := clampf(future_ball_x, half_width + ball_radius, _field_width - half_width - ball_radius)
 	if require_emergency:
 		if player_guard_available:
 			if _player_can_block(owner, target_x, ball_radius):
@@ -273,7 +279,7 @@ func _player_dash_projects_block(
 	var projected_x := clampf(
 		player_pos.x + direction * travel,
 		0.0,
-		maxf(0.0, FIELD_WIDTH - player_size.x)
+		maxf(0.0, _field_width - player_size.x)
 	)
 	return future_ball_x >= projected_x - ball_radius and future_ball_x <= projected_x + player_size.x + ball_radius
 
@@ -298,7 +304,7 @@ func _resolve_player_paddle_size(owner: Object) -> Vector2:
 
 
 func _resolve_player_paddle_pos(owner: Object, player_size: Vector2) -> Vector2:
-	return BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - player_size.x * 0.5, 0.0))
+	return BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - player_size.x * 0.5, 0.0))
 
 
 func _resolve_player_guard_center_y(owner: Object, catch_height: float, ball_radius: float) -> float:
@@ -306,7 +312,7 @@ func _resolve_player_guard_center_y(owner: Object, catch_height: float, ball_rad
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"player_pos",
-		Vector2(FIELD_WIDTH * 0.5 - 77.5, FIELD_HEIGHT - player_height)
+		Vector2(_field_width * 0.5 - 77.5, FIELD_HEIGHT - player_height)
 	)
 	var half_height := maxf(1.0, catch_height * 0.5)
 	var guard_y := player_pos.y + half_height

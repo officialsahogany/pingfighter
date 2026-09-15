@@ -96,7 +96,7 @@ func update_grenades(
 			continue
 
 		var wall_margin := 10.0
-		var field_width: float = _get_float(controller, "FIELD_WIDTH")
+		var field_width: float = _get_float(controller, "field_width")
 		if pos.x <= wall_margin:
 			pos.x = wall_margin
 			vel.x = abs(vel.x) * 0.7
@@ -160,7 +160,7 @@ func update_flares(
 				continue
 
 			var wall_margin := 10.0
-			var field_width: float = _get_float(controller, "FIELD_WIDTH")
+			var field_width: float = _get_float(controller, "field_width")
 			if pos.x <= wall_margin:
 				pos.x = wall_margin
 				vel.x = abs(vel.x) * 0.7
@@ -230,7 +230,7 @@ func trigger_grenade_explosion(controller: Object, owner: Object, registry: Obje
 func apply_grenade_boss_effect(controller: Object, owner: Object, center: Vector2, radius: float) -> void:
 	if owner == null:
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0))
 	var boss_center := Vector2(boss_pos.x + 50.0, boss_pos.y + 20.0)
 	if boss_center.distance_to(center) > radius:
@@ -316,7 +316,7 @@ func trigger_flare_flash(controller: Object, owner: Object, registry: Object, ce
 func apply_flare_boss_confusion(controller: Object, owner: Object, center: Vector2, radius: float) -> void:
 	if owner == null:
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0))
 	var boss_center := Vector2(boss_pos.x + 50.0, boss_pos.y + 20.0)
 	if boss_center.distance_to(center) > radius:
@@ -468,7 +468,7 @@ func _trigger_flare_impact(
 
 
 func _resolve_radial_effect_center(controller: Object, center: Vector2, radius: float) -> Vector2:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var margin_x: float = min(field_width * 0.5, max(10.0, radius))
 	return Vector2(
 		clamp(center.x, margin_x, max(margin_x, field_width - margin_x)),

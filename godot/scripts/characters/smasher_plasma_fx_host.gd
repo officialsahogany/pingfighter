@@ -56,6 +56,8 @@ const PARTICLE_PATH := "res://assets/sprites/skills/plasma_vfx/plasma_particle.p
 # (mystic_dice_paddle_fx_host 선례).
 const GAME_SIZE := Vector2(760.0, 750.0)
 
+var _game_size := GAME_SIZE
+
 # 오브 반경(playfield px) 대비 각 레이어의 지름 배수.
 const BACKPLATE_DIAM_MULT := 2.8   # 방전 볼트 필드: 오브 밖으로 뻗음
 const ARC_DIAM_MULT := 1.9         # 회전 자기장 필드 링: 오브에 가깝게
@@ -214,7 +216,7 @@ func get_debug_status() -> Dictionary:
 		"playfield_clip_active": (
 			_playfield_clip != null
 			and _playfield_clip.clip_contents
-			and _playfield_clip.clip_size == GAME_SIZE
+			and _playfield_clip.clip_size == _game_size
 		),
 		"layers_clipped_to_playfield": (
 			_playfield_clip != null
@@ -224,7 +226,7 @@ func get_debug_status() -> Dictionary:
 			and _particles != null and _particles.get_parent() == _playfield_clip
 		),
 		"clip_world_origin": position + scale * (_playfield_clip.position if _playfield_clip != null else Vector2.ZERO),
-		"clip_world_extent": position + scale * ((_playfield_clip.position + GAME_SIZE) if _playfield_clip != null else Vector2.ZERO),
+		"clip_world_extent": position + scale * ((_playfield_clip.position + _game_size) if _playfield_clip != null else Vector2.ZERO),
 	}
 
 
@@ -254,7 +256,8 @@ func _apply_state() -> void:
 		if clip_pos_screen is Vector2:
 			clip_local_origin = ((clip_pos_screen as Vector2) - position) / render_scale
 			_playfield_clip.position = clip_local_origin
-			_playfield_clip.set_clip(true, GAME_SIZE)
+			_game_size = Vector2(_state.get("clip_size", GAME_SIZE * render_scale)) / render_scale
+			_playfield_clip.set_clip(true, _game_size)
 		else:
 			_playfield_clip.position = Vector2.ZERO
 			_playfield_clip.set_clip(false, GAME_SIZE)

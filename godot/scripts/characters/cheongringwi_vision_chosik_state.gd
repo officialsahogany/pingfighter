@@ -91,6 +91,9 @@ var quake_timer: float:
 			_quake_runtime_state.timer = maxf(0.0, value)
 
 
+var _field_width := 760.0
+
+
 func _init() -> void:
 	_rng.seed = 2207
 	_quake_runtime_state.reset(QUAKE_DURATION_SEC, 0.0)
@@ -113,6 +116,7 @@ func update(
 	config: Dictionary,
 	deps: Dictionary
 ) -> Dictionary:
+	_field_width = float(config.get("width", 760.0))
 	var safe_delta := maxf(0.0, delta)
 	cooldown_remaining = maxf(0.0, cooldown_remaining - safe_delta)
 	_update_effects(safe_delta, config, deps)
@@ -279,7 +283,7 @@ func get_snapshot() -> Dictionary:
 		"rock_debris_texture": _rock_debris_texture,
 		"rock_debris_source_regions": Stage2PillarAssets.ROCK_DEBRIS_SOURCE_REGION_DATA,
 		"rock_fragment_life_sec": Stage2RockFeedbackCoordinator.DEFAULT_ROCK_FRAGMENT_LIFE_SEC,
-		"width": 760.0,
+		"width": _field_width,
 		"height": 750.0,
 	}
 

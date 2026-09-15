@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
@@ -78,7 +80,7 @@ func update_selection_frames(runtime: Object, fps_scale: float) -> void:
 	if renderer.chrome._prewarm_pending or renderer.is_open_fx_prewarm_pending(is_active(runtime)):
 		prewarm_chrome_step(runtime, owner)
 	state.advance_timer(fps_scale)
-	renderer.chrome.prepare_view(_selection_view(owner))
+	renderer.chrome.prepare_view(_selection_view(owner), PlayfieldWidthPolicy.get_width(owner))
 	if state.confirming and state.confirm_progress() >= 1.0:
 		_finish_confirmation(runtime)
 
@@ -190,7 +192,7 @@ func _prepare_selection(runtime: Object, owner: Object) -> void:
 	state.selection_owner = weakref(owner) if owner != null else null
 	var renderer: Object = runtime.pandora_legacy_selection_renderer
 	renderer.chrome.prepare_selection(renderer, state.items, runtime.pandora_legacy_icon_texture_cache,
-		ACTIVE_ITEM_KOREAN_NAMES, _selection_view(owner))
+		ACTIVE_ITEM_KOREAN_NAMES, _selection_view(owner), PlayfieldWidthPolicy.get_width(owner))
 
 
 func _selection_view(owner: Object) -> Vector2:

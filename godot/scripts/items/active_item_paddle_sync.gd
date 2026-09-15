@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const FIELD_WIDTH := 760.0
@@ -32,7 +34,7 @@ func sync_owner_state(
 	)
 	if not is_equal_approx(current_width, next_width) or not is_equal_approx(current_height, next_height):
 		var center_x: float = player_pos.x + current_width * 0.5
-		player_pos.x = clamp_synced_player_x(center_x - next_width * 0.5, next_width, warp_gate_state)
+		player_pos.x = clamp_synced_player_x(center_x - next_width * 0.5, next_width, warp_gate_state, PlayfieldWidthPolicy.get_width(owner))
 		var current_bottom: float = player_pos.y + current_height
 		if abs(current_bottom - FIELD_HEIGHT) <= max(2.0, current_height * 0.05) or current_bottom > FIELD_HEIGHT:
 			player_pos.y = FIELD_HEIGHT - next_height
@@ -60,10 +62,10 @@ func get_mythic_item_paddle_scale(mythic_item_runtime: Object) -> float:
 	return 1.0
 
 
-func clamp_synced_player_x(x: float, paddle_width: float, warp_gate_state: Object) -> float:
+func clamp_synced_player_x(x: float, paddle_width: float, warp_gate_state: Object, field_width: float = FIELD_WIDTH) -> float:
 	if warp_gate_state != null and warp_gate_state.has_method("is_active") and bool(warp_gate_state.is_active()):
-		return clamp(x, -max(1.0, paddle_width), FIELD_WIDTH)
-	return clamp(x, 0.0, max(0.0, FIELD_WIDTH - max(1.0, paddle_width)))
+		return clamp(x, -max(1.0, paddle_width), field_width)
+	return clamp(x, 0.0, max(0.0, field_width - max(1.0, paddle_width)))
 
 
 func _get_runtime_paddle_base_width(owner: Object) -> float:

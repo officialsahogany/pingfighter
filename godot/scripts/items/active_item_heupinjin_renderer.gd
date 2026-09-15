@@ -27,6 +27,9 @@ const JADE_COLOR := Color(55.0 / 255.0, 190.0 / 255.0, 143.0 / 255.0, 1.0)
 var _icon_texture: Texture2D
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm_assets() -> void:
 	_touch_texture(get_icon_texture())
 
@@ -37,13 +40,14 @@ func draw(
 	particles: Array,
 	shake_offset: Vector2
 ) -> void:
+	_field_width = float(magnet_context.get("width", FIELD_WIDTH))
 	if canvas == null or not bool(magnet_context.get("active", false)):
 		return
 
 	var player_center: Vector2 = _get_vector2(
 		magnet_context,
 		"player_center",
-		Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 25.0)
+		Vector2(_field_width * 0.5, FIELD_HEIGHT - 25.0)
 	) + shake_offset
 	var formation_center: Vector2 = player_center + FORMATION_OFFSET
 	var timer_frames: float = float(magnet_context.get("timer_frames", 0.0))
@@ -226,7 +230,7 @@ func _ellipse_point(center: Vector2, radius: Vector2, angle: float) -> Vector2:
 
 func _clamp_to_field(point: Vector2) -> Vector2:
 	return Vector2(
-		clamp(point.x, EDGE_MARGIN, FIELD_WIDTH - EDGE_MARGIN),
+		clamp(point.x, EDGE_MARGIN, _field_width - EDGE_MARGIN),
 		clamp(point.y, EDGE_MARGIN, FIELD_HEIGHT - EDGE_MARGIN)
 	)
 

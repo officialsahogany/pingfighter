@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleTowerMapOverlayInputRouter := preload(
 	"res://scripts/core/battle_tower_map_overlay_input_router.gd"
 )
@@ -98,7 +100,7 @@ func _get_view_size(owner: Object) -> Vector2:
 		var viewport: Viewport = owner.get_viewport()
 		if viewport != null:
 			return viewport.get_visible_rect().size
-	return Vector2(760.0, 750.0)
+	return Vector2(PlayfieldWidthPolicy.get_width(owner), 750.0)
 
 
 func _get_module(module_getter: Callable, key: String) -> Object:

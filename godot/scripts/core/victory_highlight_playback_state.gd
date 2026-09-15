@@ -2,7 +2,10 @@ extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const GAME_SIZE := Vector2(760.0, 750.0)
+
+var _game_size := GAME_SIZE
 const CONTENT_TOP := 118.0
 const CONTENT_BOTTOM := 678.0
 const SKIP_GUARD_SEC := 0.15
@@ -144,6 +147,10 @@ func start(
 	_perf_end(perf_logger, "physics.victory_highlight.start.payload_log", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_clips = clips.duplicate()
+	_game_size = Vector2(clips[0].get("frame_size", Vector2(PlayfieldWidthPolicy.get_width(owner), _game_size.y)))
+	var base_renderer := _get_instance(registry, "victory_highlight_renderer")
+	if base_renderer != null and base_renderer.has_method("configure_game_size"):
+		base_renderer.configure_game_size(_game_size)
 	_clip_index = 0
 	_clip_elapsed_sec = 0.0
 	_clip_transition_elapsed_sec = 0.0
@@ -374,7 +381,7 @@ func _build_host(owner_node: Node) -> void:
 	_playfield_clip = Control.new()
 	_playfield_clip.name = "VictoryHighlightPlayfieldClip"
 	_playfield_clip.position = Vector2.ZERO
-	_playfield_clip.size = GAME_SIZE
+	_playfield_clip.size = _game_size
 	_playfield_clip.clip_contents = true
 	_playfield_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_playfield_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -386,14 +393,14 @@ func _build_host(owner_node: Node) -> void:
 	_background_bridge.playback = self
 	_background_bridge.draw_layer = "background"
 	_background_bridge.position = Vector2.ZERO
-	_background_bridge.size = GAME_SIZE
+	_background_bridge.size = _game_size
 	_background_bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_playfield_clip.add_child(_background_bridge)
 
 	_content_clip = Control.new()
 	_content_clip.name = "VictoryHighlightContentClip"
 	_content_clip.position = Vector2(0.0, CONTENT_TOP)
-	_content_clip.size = Vector2(GAME_SIZE.x, CONTENT_BOTTOM - CONTENT_TOP)
+	_content_clip.size = Vector2(_game_size.x, CONTENT_BOTTOM - CONTENT_TOP)
 	_content_clip.clip_contents = true
 	_content_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_content_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -405,7 +412,7 @@ func _build_host(owner_node: Node) -> void:
 	_content_draw_bridge.playback = self
 	_content_draw_bridge.draw_layer = "state_content"
 	_content_draw_bridge.position = Vector2(0.0, -CONTENT_TOP)
-	_content_draw_bridge.size = GAME_SIZE
+	_content_draw_bridge.size = _game_size
 	_content_draw_bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content_clip.add_child(_content_draw_bridge)
 
@@ -415,7 +422,7 @@ func _build_host(owner_node: Node) -> void:
 	_frame_content_draw_bridge.playback = self
 	_frame_content_draw_bridge.draw_layer = "frame_content"
 	_frame_content_draw_bridge.position = Vector2.ZERO
-	_frame_content_draw_bridge.size = GAME_SIZE
+	_frame_content_draw_bridge.size = _game_size
 	_frame_content_draw_bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _renderer.has_method("get_content_material"):
 		_frame_content_draw_bridge.material = _renderer.get_content_material()
@@ -427,7 +434,7 @@ func _build_host(owner_node: Node) -> void:
 	_draw_bridge.playback = self
 	_draw_bridge.draw_layer = "overlay"
 	_draw_bridge.position = Vector2.ZERO
-	_draw_bridge.size = GAME_SIZE
+	_draw_bridge.size = _game_size
 	_draw_bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_playfield_clip.add_child(_draw_bridge)
 

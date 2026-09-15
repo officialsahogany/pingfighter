@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetDragonWingRenderer := preload("res://scripts/lingpet/lingpet_dragon_wing_renderer.gd")
 const LingpetDragonWingPayloadFactory := preload("res://scripts/lingpet/lingpet_dragon_wing_payload_factory.gd")
 
@@ -85,6 +87,9 @@ var _dragon_trail_accum := 0.0
 var _renderer: Object = LingpetDragonWingRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_active = false
 	_elapsed = 0.0
@@ -108,19 +113,21 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	reset()
 	_renderer.prepare_launch()
 	_active = true
 	_elapsed = 0.0
 	_wind_direction = 1.0 if randf() < 0.5 else -1.0
 	_swirl_spin_sign = -_wind_direction
-	_swirl_center = Vector2(clampf(origin.x, 40.0, FIELD_WIDTH - 40.0), clampf(origin.y - SWIRL_CENTER_UP_OFFSET, 70.0, FIELD_HEIGHT - 40.0))
+	_swirl_center = Vector2(clampf(origin.x, 40.0, _field_width - 40.0), clampf(origin.y - SWIRL_CENTER_UP_OFFSET, 70.0, FIELD_HEIGHT - 40.0))
 	_spawn_flying_dragon(origin)
 	for _i in range(18):
 		_add_wind_particle(true)
 
 
 func update(delta: float, owner: Object, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	_registry = registry
 	var safe_delta := maxf(0.0, delta)
 	if safe_delta <= 0.0:
@@ -202,7 +209,7 @@ func _spawn_flying_dragon(origin: Vector2) -> void:
 	_flying_dragon = LingpetDragonWingPayloadFactory.build_flying_dragon(
 		origin,
 		_wind_direction,
-		FIELD_WIDTH,
+		_field_width,
 		DRAGON_OFFSCREEN_MARGIN
 	)
 
@@ -221,7 +228,7 @@ func _apply_wind_to_ball(owner: Object, delta: float) -> void:
 	# below keeps them from ever building into an unguardable ball.
 	var base_wind := _wind_direction * WIND_FORCE
 	var wind_variation := base_wind * randf_range(WIND_VARIATION_MIN, WIND_VARIATION_MAX)
-	if (ball_pos.x < WALL_DAMP_MARGIN and base_wind < 0.0) or (ball_pos.x > FIELD_WIDTH - WALL_DAMP_MARGIN and base_wind > 0.0):
+	if (ball_pos.x < WALL_DAMP_MARGIN and base_wind < 0.0) or (ball_pos.x > _field_width - WALL_DAMP_MARGIN and base_wind > 0.0):
 		wind_variation *= WALL_DAMP_MULTIPLIER
 	if randf() < WIND_REVERSE_CHANCE:
 		wind_variation *= WIND_REVERSE_MULTIPLIER
@@ -244,7 +251,7 @@ func _apply_swirl_to_ball(ball_pos: Vector2, ball_vel: Vector2, delta: float) ->
 		_swirl_center = target_center
 	var follow := clampf(delta * SWIRL_CENTER_FOLLOW_SPEED, 0.0, 1.0)
 	_swirl_center = _swirl_center.lerp(target_center, follow)
-	_swirl_center.x = clampf(_swirl_center.x, 40.0, FIELD_WIDTH - 40.0)
+	_swirl_center.x = clampf(_swirl_center.x, 40.0, _field_width - 40.0)
 	_swirl_center.y = clampf(_swirl_center.y, 70.0, FIELD_HEIGHT - 40.0)
 
 	var rel := ball_pos - _swirl_center
@@ -319,7 +326,7 @@ func _add_wind_particle(initial: bool) -> void:
 	_wind_particles.append(LingpetDragonWingPayloadFactory.build_wind_particle(
 		initial,
 		_wind_direction,
-		FIELD_WIDTH,
+		_field_width,
 		OPPONENT_Y_WIND_DIRECTION,
 		OPPONENT_Y_PARTICLE_SPEED_MIN,
 		OPPONENT_Y_PARTICLE_SPEED_MAX
@@ -349,7 +356,7 @@ func _update_wind_particles(delta: float) -> void:
 		particle["vel"] = vel
 		particle["phase"] = phase
 		particle["life"] = life
-		if life > 0.0 and pos.x > -90.0 and pos.x < FIELD_WIDTH + 90.0:
+		if life > 0.0 and pos.x > -90.0 and pos.x < _field_width + 90.0:
 			_wind_particles[write_index] = particle
 			write_index += 1
 	if write_index < _wind_particles.size():
@@ -402,7 +409,7 @@ func _update_flying_dragon(delta: float, owner: Object) -> void:
 		while _dragon_trail.size() > DRAGON_TRAIL_MAX:
 			_dragon_trail.remove_at(0)
 	_try_hit_ball_with_flying_dragon(owner, dragon)
-	if (dir > 0.0 and pos.x > FIELD_WIDTH + DRAGON_OFFSCREEN_MARGIN) or (dir < 0.0 and pos.x < -DRAGON_OFFSCREEN_MARGIN):
+	if (dir > 0.0 and pos.x > _field_width + DRAGON_OFFSCREEN_MARGIN) or (dir < 0.0 and pos.x < -DRAGON_OFFSCREEN_MARGIN):
 		dragon["active"] = false
 	_flying_dragon = dragon
 

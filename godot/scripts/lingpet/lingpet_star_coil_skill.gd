@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetStarCoilRenderer := preload("res://scripts/lingpet/lingpet_star_coil_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -91,6 +93,9 @@ var _move_audio_active := false
 var _renderer: Object = LingpetStarCoilRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm() -> void:
 	_renderer.prewarm()
 
@@ -103,7 +108,7 @@ func reset() -> void:
 	_origin = Vector2.ZERO
 	_ground_y = FIELD_HEIGHT - BODY_SIZE
 	_wall_x = BODY_SIZE * 0.5 + WALL_OFFSET
-	_opposite_wall_x = FIELD_WIDTH - (BODY_SIZE * 0.5 + WALL_OFFSET)
+	_opposite_wall_x = _field_width - (BODY_SIZE * 0.5 + WALL_OFFSET)
 	_corner_y = 54.0
 	_bind_anchor = Vector2.ZERO
 	_bind_timer = 0.0
@@ -146,6 +151,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	reset()
 	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_bind_duration = _get_context_positive_float(
@@ -172,6 +178,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta := maxf(0.0, delta)
 	_elapsed += safe_delta
 	_update_sparks(safe_delta)
@@ -286,6 +293,7 @@ func force_phase_for_tests(phase: String, pos: Vector2 = Vector2.ZERO) -> void:
 
 
 func force_bind_for_tests(owner: Object = null, bind_seconds: float = -1.0) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	_phase = PHASE_BIND
 	_bind_duration = bind_seconds if bind_seconds > 0.0 else _get_slow_duration_for_level(_active_skill_level)
 	_bind_timer = _bind_duration
@@ -317,7 +325,7 @@ func _update_lunge(fps_scale: float, owner: Object, launch_context: Dictionary, 
 	if _body_overlaps_boss(boss_rect):
 		_begin_bind(owner, boss_rect, registry)
 		return
-	var target := Vector2(clampf(_last_boss_center.x, BODY_SIZE, FIELD_WIDTH - BODY_SIZE), _corner_y)
+	var target := Vector2(clampf(_last_boss_center.x, BODY_SIZE, _field_width - BODY_SIZE), _corner_y)
 	_move_body_towards(target, LUNGE_SPEED_PER_FRAME * fps_scale)
 	_lunge_frames += fps_scale
 	if _body_overlaps_boss(boss_rect) or _lunge_frames >= LUNGE_TIMEOUT_FRAMES:
@@ -383,7 +391,7 @@ func _record_trail(pos: Vector2) -> void:
 func _select_launch_walls(boss_center_x: float) -> void:
 	var inset := BODY_SIZE * 0.5 + WALL_OFFSET
 	var left_x := inset
-	var right_x := FIELD_WIDTH - inset
+	var right_x := _field_width - inset
 	if absf(boss_center_x - left_x) <= absf(right_x - boss_center_x):
 		_wall_x = left_x
 		_opposite_wall_x = right_x
@@ -402,7 +410,7 @@ func _get_corner_y(boss_rect: Rect2) -> float:
 
 
 func _get_boss_rect(owner: Object, context: Dictionary) -> Rect2:
-	var boss_pos := _get_context_or_owner_vector2(context, owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 25.0))
+	var boss_pos := _get_context_or_owner_vector2(context, owner, "boss_pos", Vector2(_field_width * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 25.0))
 	var boss_w := maxf(1.0, float(_get_context_or_owner_value(context, owner, "boss_paddle_width", DEFAULT_BOSS_PADDLE_WIDTH)))
 	var boss_h := maxf(1.0, float(_get_context_or_owner_value(context, owner, "boss_hitbox_height", DEFAULT_BOSS_HITBOX_HEIGHT)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))
@@ -524,7 +532,7 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 
 
 func _clamp_to_field(pos: Vector2) -> Vector2:
-	return Vector2(clampf(pos.x, BODY_SIZE, FIELD_WIDTH - BODY_SIZE), clampf(pos.y, BODY_SIZE, FIELD_HEIGHT - BODY_SIZE))
+	return Vector2(clampf(pos.x, BODY_SIZE, _field_width - BODY_SIZE), clampf(pos.y, BODY_SIZE, FIELD_HEIGHT - BODY_SIZE))
 
 
 func _is_rolling_phase(phase: String) -> bool:

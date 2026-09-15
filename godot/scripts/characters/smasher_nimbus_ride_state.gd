@@ -157,7 +157,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 			_wave_spawn_msec = current_msec
 			_wave_active_until_msec = current_msec + WAVE_HOLD_MSEC + WAVE_FADE_MSEC
 			_wave_floor_y = floor_y
-			_wave_center_x = 380.0
+			_wave_center_x = float(config.get("width", 760.0)) * 0.5
 			_wave_hit_available = true
 			mystic_landed = true
 			_owns_horizontal_motion = true

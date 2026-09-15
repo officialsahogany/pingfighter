@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const FIELD_WIDTH := 760.0
@@ -17,7 +19,7 @@ func build_wall_rect(owner: Object, mythic_item_runtime: Object = null) -> Rect2
 	var paddle_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", PLAYER_BASE_PADDLE_WIDTH)))
 	var player_center_x: float = player_pos.x + paddle_width * 0.5
 	var wall_width: float = get_wall_width(mythic_item_runtime)
-	var x: float = clamp(player_center_x - wall_width * 0.5, 0.0, max(0.0, FIELD_WIDTH - wall_width))
+	var x: float = clamp(player_center_x - wall_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - wall_width))
 	var y: float = clamp(BRICK_WALL_BOTTOM_Y - BRICK_WALL_HEIGHT, 0.0, max(0.0, FIELD_HEIGHT - BRICK_WALL_HEIGHT))
 	return Rect2(Vector2(x, y), Vector2(wall_width, BRICK_WALL_HEIGHT))
 

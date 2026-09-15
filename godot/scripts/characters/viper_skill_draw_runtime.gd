@@ -6,6 +6,7 @@ static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, nod
 		runtime.fx_host_controller.hide_fx_host(runtime.chaos_fx_host)
 		runtime.fx_host_controller.hide_fx_host(runtime.emp_fx_host)
 		return
+	runtime.field_width = Vector2(node_fx_layout.get("game_size", Vector2(760.0, 750.0) * float(node_fx_layout.get("render_scale", 1.0)))).x / maxf(0.001, float(node_fx_layout.get("render_scale", 1.0)))
 	var clamped_lod_scale: float = max(0.1, effect_lod_scale); var sample_start: int = _perf_begin(perf_logger); var emp_fx_synced: bool = runtime.fx_host_controller.sync_emp_strike_fx(runtime, canvas, shake_offset, node_fx_layout, runtime.visibility_query, runtime.particle_drawer, float(constants.get("dive_shockwave_frames", 60.0)), float(constants.get("dive_jetpack_max_height", 200.0)), float(constants.get("dive_hit_text_frames", 50.0)))
 	if not emp_fx_synced:
 		runtime.particle_drawer.draw_dive_effects(canvas, shake_offset, runtime, runtime.floating_text_renderer, float(constants.get("dive_shockwave_frames", 60.0)), float(constants.get("dual_glitch_dive_telegraph_frames", 6.0)), float(constants.get("dive_hit_text_frames", 50.0)), float(constants.get("dive_hit_text_float_y", 36.0)), clamped_lod_scale)
@@ -54,7 +55,7 @@ static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, nod
 	runtime.chaos_spear_effect_renderer.draw_chaos_fallback_effects(canvas, shake_offset, runtime, chaos_fx_synced, float(constants.get("chaos_startup_frames", 45.0)), float(constants.get("chaos_impact_frames", 21.6)), float(constants.get("chaos_fade_frames", 25.2)), float(constants.get("chaos_visual_length", 78.0)))
 	if not chaos_fx_synced:
 		runtime.fx_host_controller.hide_fx_host(runtime.chaos_fx_host)
-	runtime.chaos_spear_effect_renderer.draw_chaos_cancel_flash(canvas, runtime.chaos_cancel_flash_frames)
+	runtime.chaos_spear_effect_renderer.draw_chaos_cancel_flash(canvas, runtime.chaos_cancel_flash_frames, runtime.field_width)
 	_perf_end(perf_logger, "viper.skill.chaos_spear", sample_start)
 
 

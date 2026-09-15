@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MonkeyBlessingDeliveryRenderer := preload("res://scripts/characters/monkey_blessing_delivery_renderer.gd")
 
 const PHASE_NONE := "none"
@@ -35,6 +37,9 @@ var owner_ref: Object
 var registry_ref: Object
 
 
+var _field_width := WIDTH
+
+
 func prewarm_assets() -> void:
 	if renderer != null and renderer.has_method("prewarm_assets"):
 		renderer.prewarm_assets()
@@ -62,6 +67,7 @@ func reset() -> void:
 
 
 func start(owner: Object, registry: Object) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return false
 	owner_ref = owner
@@ -72,7 +78,7 @@ func start(owner: Object, registry: Object) -> bool:
 	handover_done = false
 	delivered_count = 0
 
-	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(WIDTH * 0.5, HEIGHT - 80.0))
+	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(_field_width * 0.5, HEIGHT - 80.0))
 	var paddle_size := Vector2(
 		max(1.0, float(_get_owner_value(owner, "player_paddle_width", 155.0))),
 		max(1.0, float(_get_owner_value(owner, "player_paddle_height", 50.0)))
@@ -81,13 +87,14 @@ func start(owner: Object, registry: Object) -> bool:
 	spawn_side = -1.0 if from_left else 1.0
 	facing = 1.0 if from_left else -1.0
 	pos = Vector2(
-		-DRAW_SIZE.x * 0.6 if from_left else WIDTH + DRAW_SIZE.x * 0.6,
+		-DRAW_SIZE.x * 0.6 if from_left else _field_width + DRAW_SIZE.x * 0.6,
 		_get_ground_y(player_pos, paddle_size)
 	)
 	return true
 
 
 func update_effects(delta: float, context: Dictionary, deps: Dictionary) -> void:
+	_field_width = float(context.get("width", WIDTH))
 	if not active:
 		return
 	phase_time += max(0.0, delta)
@@ -143,14 +150,14 @@ func _update_delay(deps: Dictionary) -> void:
 
 func _update_run(delta: float, context: Dictionary) -> void:
 	var owner: Object = _get_owner(context)
-	var player_pos: Vector2 = _get_context_vector2(context, "player_pos", _get_owner_vector2(owner, "player_pos", Vector2(WIDTH * 0.5, HEIGHT - 80.0)))
+	var player_pos: Vector2 = _get_context_vector2(context, "player_pos", _get_owner_vector2(owner, "player_pos", Vector2(_field_width * 0.5, HEIGHT - 80.0)))
 	var paddle_size: Vector2 = _get_context_vector2(context, "player_paddle_size", Vector2(155.0, 50.0))
 	pos.y = lerp(pos.y, _get_ground_y(player_pos, paddle_size), clamp(delta * 7.0, 0.0, 1.0))
 
 	var target_x: float = clamp(
 		player_pos.x + paddle_size.x * 0.5 - facing * PLAYER_SIDE_GAP,
 		DRAW_SIZE.x * 0.35,
-		WIDTH - DRAW_SIZE.x * 0.35
+		_field_width - DRAW_SIZE.x * 0.35
 	)
 	var distance: float = target_x - pos.x
 	var step: float = RUN_SPEED * delta
@@ -180,7 +187,7 @@ func _update_handover(context: Dictionary, deps: Dictionary) -> void:
 
 func _update_exit(delta: float) -> void:
 	pos.x += spawn_side * EXIT_SPEED * delta
-	if pos.x < -EXIT_MARGIN or pos.x > WIDTH + EXIT_MARGIN:
+	if pos.x < -EXIT_MARGIN or pos.x > _field_width + EXIT_MARGIN:
 		reset()
 
 
@@ -213,7 +220,7 @@ func _get_alpha() -> float:
 	if phase == PHASE_RUN:
 		return clamp(phase_time / 0.16, 0.0, 1.0)
 	if phase == PHASE_EXIT:
-		var remaining: float = min(abs(pos.x + EXIT_MARGIN), abs((WIDTH + EXIT_MARGIN) - pos.x))
+		var remaining: float = min(abs(pos.x + EXIT_MARGIN), abs((_field_width + EXIT_MARGIN) - pos.x))
 		return clamp(remaining / 70.0, 0.0, 1.0)
 	return 1.0
 

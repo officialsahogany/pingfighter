@@ -50,6 +50,9 @@ var _boosted_ball_speed_cap_frames := 0.0
 var _boss_guard_restore_effective_speed := 0.0
 
 
+var _field_width := FIELD_WIDTH
+
+
 func update(
 	delta: float,
 	input_snapshot: Dictionary,
@@ -58,6 +61,7 @@ func update(
 	config: Dictionary,
 	deps: Dictionary
 ) -> Dictionary:
+	_field_width = float(config.get("width", FIELD_WIDTH))
 	var safe_delta := maxf(0.0, delta)
 	visual_time += safe_delta
 	cooldown_remaining = maxf(0.0, cooldown_remaining - safe_delta)
@@ -131,7 +135,7 @@ func apply_ball_motion(
 		)
 		_wall_curve_vertical_sign = 1.0 if top_pos.y < 375.0 else -1.0
 		_wall_curve_elapsed_frames = 0.0
-		var target_wall_x := 0.0 if target_side == "left" else FIELD_WIDTH
+		var target_wall_x := 0.0 if target_side == "left" else _field_width
 		var distance_to_wall := absf(target_wall_x - top_pos.x)
 		_wall_curve_duration_frames = clampf(
 			distance_to_wall / maxf(0.001, speed * WALLWARD_CURVE_ESTIMATED_X_RATIO),

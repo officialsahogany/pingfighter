@@ -16,6 +16,7 @@ const CommandoSkillAudio := preload("res://scripts/audio/commando_skill_audio.gd
 const CoreBallDashAudio := preload("res://scripts/audio/core_ball_dash_audio.gd")
 const PaddleHitAudioLayers := preload("res://scripts/audio/paddle_hit_audio_layers.gd")
 const ElementalCombatAudio := preload("res://scripts/audio/elemental_combat_audio.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const GameAudioBusController := preload("res://scripts/audio/game_audio_bus_controller.gd")
 const GameAudioSetupController := preload(
 	"res://scripts/audio/game_audio_setup_controller.gd"
@@ -4078,7 +4079,7 @@ func _play_with_pitch_at(player: AudioStreamPlayer, pitch: float, source_x: floa
 
 
 func _get_hit_pan_from_source_x(source_x: float) -> float:
-	return game_audio_bus_controller.get_hit_pan_from_source_x(source_x)
+	return game_audio_bus_controller.get_hit_pan_from_source_x(source_x, PlayfieldWidthPolicy.get_width(owner_node))
 
 
 func _play_random_stream_with_pitch(player: AudioStreamPlayer, streams: Array[AudioStream], pitch: float) -> bool:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const GAUGE_COST := 400.0
 const COOLDOWN_SEC := 30.0
 const HOLD_SEC := 0.5
@@ -227,7 +229,7 @@ func _spawn_bomb(owner: Object) -> void:
 	# Python parity: spawn_offset_x = sweep * 25 (+/-5 jitter), sweep_vx = sweep * 4.0
 	# (+/-0.8 jitter) — the wider 58/3.9 spread was a port drift.
 	var spawn_pos := Vector2(
-		clamp(anchor_center_x + sweep * 25.0 + wobble * 5.0, BOMB_SIZE, 760.0 - BOMB_SIZE),
+		clamp(anchor_center_x + sweep * 25.0 + wobble * 5.0, BOMB_SIZE, PlayfieldWidthPolicy.get_width(owner) - BOMB_SIZE),
 		player_center.y - 32.0
 	)
 	var velocity := Vector2(
@@ -276,9 +278,9 @@ func _update_bombs(delta: float, owner: Object, registry: Object, runtime: Objec
 			velocity.y = -(BASE_SPEED + _pseudo_unit(bomb_id, age_sec * 5.0 + 3.3) * 2.0)
 			hop_phase_sec = 0.0
 		base_position += velocity * step
-		if base_position.x <= BOMB_SIZE or base_position.x >= 760.0 - BOMB_SIZE:
+		if base_position.x <= BOMB_SIZE or base_position.x >= PlayfieldWidthPolicy.get_width(owner) - BOMB_SIZE:
 			velocity.x *= -0.90
-			base_position.x = clamp(base_position.x, BOMB_SIZE, 760.0 - BOMB_SIZE)
+			base_position.x = clamp(base_position.x, BOMB_SIZE, PlayfieldWidthPolicy.get_width(owner) - BOMB_SIZE)
 		var hop_t: float = clamp(hop_phase_sec / HOP_INTERVAL_SEC, 0.0, 1.0)
 		var visual_position: Vector2 = base_position + Vector2(0.0, -HOP_HEIGHT * sin(hop_t * PI))
 		next_bomb["position"] = visual_position

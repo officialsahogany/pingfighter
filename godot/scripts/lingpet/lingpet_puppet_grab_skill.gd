@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 # Koyora 꼭두각시 조종 (Puppet Control) — ported from the original PingFighter
@@ -129,6 +131,9 @@ var _owns_boss := false
 var _pending_owner_grab := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_active = false
 	_owns_boss = false
@@ -177,6 +182,7 @@ func cancel(owner: Object = null, _registry: Object = null) -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null or _is_external_boss_script_active(owner, launch_context):
 		return false
 	_active_skill_level = _get_active_skill_level(launch_context)
@@ -192,7 +198,7 @@ func _begin_shot(origin: Vector2, owner: Object = null) -> bool:
 		maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0))),
 		maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	)
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	# Snapshot lock-on: the strings target the boss center AT LAUNCH. The boss is
 	# free to keep tracking the ball during EXTENDING; if it has moved out of
 	# range by the time the strings arrive, the grab MISSes.
@@ -200,7 +206,7 @@ func _begin_shot(origin: Vector2, owner: Object = null) -> bool:
 	_boss_original_center = _predicted_target_center
 	_cast_pos = origin
 	_kiss_center = Vector2(
-		clampf(origin.x, _boss_size.x * 0.5, FIELD_WIDTH - _boss_size.x * 0.5),
+		clampf(origin.x, _boss_size.x * 0.5, _field_width - _boss_size.x * 0.5),
 		clampf(origin.y - KISS_FRONT_OFFSET, KISS_CENTER_Y_MIN, KISS_CENTER_Y_MAX)
 	)
 	_return_start_center = _kiss_center
@@ -231,6 +237,7 @@ func _begin_shot(origin: Vector2, owner: Object = null) -> bool:
 
 
 func update(delta: float, owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _active:
 		# Deferred release: a round-end cancel() without the owner left the grab
 		# flag + dragged boss_pos on the owner. Now that we have the owner, restore

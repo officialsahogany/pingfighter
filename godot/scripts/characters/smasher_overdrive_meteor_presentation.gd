@@ -126,7 +126,7 @@ func build_screen_state_for_tests(
 	var screen_state: Dictionary = meteor_state.duplicate(true)
 	screen_state["impact_screen_pos"] = game_offset + (impact_pos + shake_offset) * render_scale
 	screen_state["clip_position"] = game_offset
-	screen_state["clip_size"] = FIELD_SIZE * render_scale
+	screen_state["clip_size"] = node_fx_layout.get("game_size", FIELD_SIZE * render_scale)
 	screen_state["render_scale"] = render_scale
 	return screen_state
 

@@ -72,6 +72,9 @@ var _absorb_particles: GPUParticles2D = null
 var _draw_bridge: Control = null
 var _halo_material: ShaderMaterial = null
 var _snapshot: Dictionary = {}
+var _game_size := GAME_SIZE
+var _omen_center := OMEN_CENTER
+var _modal_panel := MODAL_PANEL
 var _player_pos := Vector2(380.0, 690.0)
 var _active := false
 var _was_modal_active := false
@@ -185,14 +188,18 @@ func sync_state(
 	next_player_pos: Vector2,
 	layout: Dictionary
 ) -> void:
+	var render_scale := maxf(0.001, float(layout.get("render_scale", 1.0)))
+	_game_size = _as_vector2(layout.get("game_size", GAME_SIZE * render_scale)) / render_scale
+	_omen_center = Vector2(_game_size.x * 0.5, OMEN_CENTER.y)
+	_modal_panel = Rect2(MODAL_PANEL.position + Vector2((_game_size.x - GAME_SIZE.x) * 0.5, 0.0), MODAL_PANEL.size)
 	prepare()
+	_sync_geometry()
 	_snapshot = next_snapshot.duplicate(true)
 	_player_pos = Vector2(
-		clampf(next_player_pos.x, 24.0, GAME_SIZE.x - 24.0),
-		clampf(next_player_pos.y, 24.0, GAME_SIZE.y - 24.0)
+		clampf(next_player_pos.x, 24.0, _game_size.x - 24.0),
+		clampf(next_player_pos.y, 24.0, _game_size.y - 24.0)
 	)
 	position = _as_vector2(layout.get("game_offset", Vector2.ZERO))
-	var render_scale := maxf(0.001, float(layout.get("render_scale", 1.0)))
 	scale = Vector2(render_scale, render_scale)
 	var modal_active := bool(_snapshot.get("modal_active", false))
 	var absorption: Dictionary = _as_dictionary(_snapshot.get("absorption", {}))
@@ -207,6 +214,18 @@ func sync_state(
 	_was_absorbing = absorbing
 	if _draw_bridge != null:
 		_draw_bridge.queue_redraw()
+
+
+func _sync_geometry() -> void:
+	_playfield_clip.size = _game_size
+	_halo_layer.size = _game_size
+	_draw_bridge.size = _game_size
+	_ambient_particles.position.x = _game_size.x * 0.5
+	_omen_aura_layer.position = _omen_center
+	_omen_burst_particles.position = _omen_center
+	var center_shift := (_game_size.x - GAME_SIZE.x) * 0.5
+	_lightburst_layer.position.x = 120.0 + center_shift
+	_smoke_layer.position.x = 70.0 + center_shift
 
 
 func set_active(next_active: bool) -> void:
@@ -253,13 +272,13 @@ func get_debug_status() -> Dictionary:
 			and _playfield_clip.clip_contents
 			and _playfield_clip.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
 			and _playfield_clip.position == Vector2.ZERO
-			and _playfield_clip.size == GAME_SIZE
+			and _playfield_clip.size == _game_size
 		),
 		"draw_bridge_inside_clip": (
 			_draw_bridge != null
 			and _playfield_clip != null
 			and _draw_bridge.get_parent() == _playfield_clip
-			and _draw_bridge.size == GAME_SIZE
+			and _draw_bridge.size == _game_size
 		),
 		"particle_layers_inside_clip": (
 			_ambient_particles != null
@@ -312,7 +331,7 @@ func _sync_layers(modal_active: bool, absorbing: bool, absorption: Dictionary) -
 		_halo_material.set_shader_parameter("intensity", intensity)
 		_halo_material.set_shader_parameter(
 			"center_uv",
-			Vector2(0.5, 0.43) if modal_active else _player_pos / GAME_SIZE
+			Vector2(0.5, 0.43) if modal_active else _player_pos / _game_size
 		)
 	_halo_layer.visible = true
 	_lightburst_layer.visible = modal_active
@@ -400,7 +419,7 @@ func _build_children() -> void:
 	_playfield_clip = Control.new()
 	_playfield_clip.name = "AngelBlessingPlayfieldClip"
 	_playfield_clip.position = Vector2.ZERO
-	_playfield_clip.size = GAME_SIZE
+	_playfield_clip.size = _game_size
 	_playfield_clip.clip_contents = true
 	_playfield_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_playfield_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -409,7 +428,7 @@ func _build_children() -> void:
 	_halo_layer = ColorRect.new()
 	_halo_layer.name = "AngelBlessingHaloShaderLayer"
 	_halo_layer.position = Vector2.ZERO
-	_halo_layer.size = GAME_SIZE
+	_halo_layer.size = _game_size
 	_halo_layer.color = Color.WHITE
 	_halo_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_halo_material = ShaderMaterial.new()
@@ -423,7 +442,7 @@ func _build_children() -> void:
 	_playfield_clip.add_child(_smoke_layer)
 
 	_ambient_particles = _build_particles("AngelBlessingAmbientParticles", AMBIENT_PARTICLE_AMOUNT, false)
-	_ambient_particles.position = Vector2(380.0, 330.0)
+	_ambient_particles.position = Vector2(_game_size.x * 0.5, 330.0)
 	_playfield_clip.add_child(_ambient_particles)
 	_absorb_particles = _build_particles("AngelBlessingAbsorbParticles", ABSORB_PARTICLE_AMOUNT, true)
 	_playfield_clip.add_child(_absorb_particles)
@@ -432,7 +451,7 @@ func _build_children() -> void:
 	bridge.name = "AngelBlessingOverlayDrawBridge"
 	bridge.host = self
 	bridge.position = Vector2.ZERO
-	bridge.size = GAME_SIZE
+	bridge.size = _game_size
 	bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_playfield_clip.add_child(bridge)
 	_draw_bridge = bridge
@@ -445,7 +464,7 @@ func _build_children() -> void:
 	_omen_aura_layer.material = aura_additive
 	_playfield_clip.add_child(_omen_aura_layer)
 	_omen_burst_particles = _build_particles("AngelBlessingOmenBurstParticles", OMEN_BURST_PARTICLE_AMOUNT, true)
-	_omen_burst_particles.position = OMEN_CENTER
+	_omen_burst_particles.position = _omen_center
 	_playfield_clip.add_child(_omen_burst_particles)
 	set_active(false)
 
@@ -466,7 +485,7 @@ func _build_centered_sprite(name_value: String, texture: Texture2D, size_value: 
 	var sprite := Sprite2D.new()
 	sprite.name = name_value
 	sprite.texture = texture
-	sprite.position = OMEN_CENTER
+	sprite.position = _omen_center
 	sprite.centered = true
 	var tex_span := maxf(1.0, float(maxi(texture.get_width(), texture.get_height())))
 	_omen_aura_base_scale = size_value / tex_span
@@ -534,40 +553,40 @@ func _draw_modal(canvas: CanvasItem) -> void:
 	var roll_result: Dictionary = _as_dictionary(active_modal.get("roll_result", {}))
 	var buff_ids: Array[String] = _string_array(roll_result.get("active_buff_ids", []))
 	var face := maxi(1, int(roll_result.get("roll_face", buff_ids.size())))
-	canvas.draw_rect(Rect2(Vector2.ZERO, GAME_SIZE), Color(0.012, 0.022, 0.030, 0.80))
+	canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), Color(0.012, 0.022, 0.030, 0.80))
 	_draw_modal_panel(canvas)
-	_draw_text_centered(canvas, AngelLocalization.text("title"), Vector2(380.0, 145.0), 30, Color(0.96, 0.82, 0.48))
+	_draw_text_centered(canvas, AngelLocalization.text("title"), Vector2(_game_size.x * 0.5, 145.0), 30, Color(0.96, 0.82, 0.48))
 
 	# 환격전식 점괘: 한지 천문 위에 세 괘패가 공전하고, 중앙 괘문 인장이 8프레임
 	# 호흡으로 점괘를 읽는다. 천사 날개·서양 마법진·주사위 토스는 사용하지 않는다.
-	_draw_ritual_backplate(canvas, OMEN_CENTER, elapsed)
-	_draw_ink_rays(canvas, OMEN_CENTER, elapsed)
-	_draw_omen_seal(canvas, OMEN_CENTER, elapsed)
+	_draw_ritual_backplate(canvas, _omen_center, elapsed)
+	_draw_ink_rays(canvas, _omen_center, elapsed)
+	_draw_omen_seal(canvas, _omen_center, elapsed)
 	_draw_omen_tokens(canvas, elapsed, face)
 	_draw_ritual_accents(canvas, elapsed)
 
 	if elapsed < 2.25:
-		_draw_text_centered(canvas, AngelLocalization.text("rolling"), Vector2(380.0, 452.0), 17, Color(0.83, 0.81, 0.68))
+		_draw_text_centered(canvas, AngelLocalization.text("rolling"), Vector2(_game_size.x * 0.5, 452.0), 17, Color(0.83, 0.81, 0.68))
 		return
-	_draw_text_centered(canvas, "%s  ·  %d" % [AngelLocalization.text("result"), face], Vector2(380.0, 436.0), 20, Color(0.96, 0.78, 0.34))
+	_draw_text_centered(canvas, "%s  ·  %d" % [AngelLocalization.text("result"), face], Vector2(_game_size.x * 0.5, 436.0), 20, Color(0.96, 0.78, 0.34))
 	_draw_result_cards(canvas, buff_ids, elapsed)
 	if elapsed >= 3.0:
 		var prompt_alpha := 0.62 + 0.38 * (0.5 + 0.5 * sin(elapsed * 4.8))
-		_draw_text_centered(canvas, AngelLocalization.text("continue"), Vector2(380.0, 601.0), 16, Color(0.94, 0.87, 0.69, prompt_alpha))
+		_draw_text_centered(canvas, AngelLocalization.text("continue"), Vector2(_game_size.x * 0.5, 601.0), 16, Color(0.94, 0.87, 0.69, prompt_alpha))
 
 
 func _draw_modal_panel(canvas: CanvasItem) -> void:
-	canvas.draw_rect(MODAL_PANEL.grow(8.0), Color(0.0, 0.0, 0.0, 0.42))
-	canvas.draw_rect(MODAL_PANEL, Color(0.045, 0.060, 0.065, 0.965))
-	canvas.draw_rect(MODAL_PANEL, Color(0.72, 0.55, 0.25, 0.95), false, 3.0)
-	canvas.draw_rect(MODAL_PANEL.grow(-8.0), Color(0.35, 0.43, 0.39, 0.78), false, 1.0)
-	var band_x := MODAL_PANEL.position.x + 18.0
-	var band_width := (MODAL_PANEL.size.x - 36.0) / float(OBANG_COLORS.size())
+	canvas.draw_rect(_modal_panel.grow(8.0), Color(0.0, 0.0, 0.0, 0.42))
+	canvas.draw_rect(_modal_panel, Color(0.045, 0.060, 0.065, 0.965))
+	canvas.draw_rect(_modal_panel, Color(0.72, 0.55, 0.25, 0.95), false, 3.0)
+	canvas.draw_rect(_modal_panel.grow(-8.0), Color(0.35, 0.43, 0.39, 0.78), false, 1.0)
+	var band_x := _modal_panel.position.x + 18.0
+	var band_width := (_modal_panel.size.x - 36.0) / float(OBANG_COLORS.size())
 	for index: int in range(OBANG_COLORS.size()):
 		var band_color: Color = OBANG_COLORS[index]
 		band_color.a = 0.82
-		canvas.draw_rect(Rect2(band_x + band_width * index, MODAL_PANEL.position.y + 8.0, band_width - 2.0, 3.0), band_color)
-	_draw_corner_brackets(canvas, MODAL_PANEL.grow(-14.0))
+		canvas.draw_rect(Rect2(band_x + band_width * index, _modal_panel.position.y + 8.0, band_width - 2.0, 3.0), band_color)
+	_draw_corner_brackets(canvas, _modal_panel.grow(-14.0))
 
 
 func _draw_corner_brackets(canvas: CanvasItem, rect: Rect2) -> void:
@@ -646,7 +665,7 @@ func _omen_token_position(elapsed: float, index: int) -> Vector2:
 		angle_base = 2.25 * 1.15 + TAU * float(index) / 3.0 - PI * 0.5
 		angle_base += (1.0 - (1.0 - settle) * (1.0 - settle)) * 0.35
 		radius = lerpf(114.0, 74.0, settle)
-	return OMEN_CENTER + Vector2.from_angle(angle_base) * radius
+	return _omen_center + Vector2.from_angle(angle_base) * radius
 
 
 func _draw_omen_tokens(canvas: CanvasItem, elapsed: float, face: int) -> void:
@@ -656,7 +675,7 @@ func _draw_omen_tokens(canvas: CanvasItem, elapsed: float, face: int) -> void:
 		var active := index < face
 		var color: Color = OBANG_COLORS[index]
 		var alpha := (0.92 if active else 0.42) * intro
-		canvas.draw_line(OMEN_CENTER, pos, Color(color.r, color.g, color.b, 0.16 * intro), 1.4)
+		canvas.draw_line(_omen_center, pos, Color(color.r, color.g, color.b, 0.16 * intro), 1.4)
 		canvas.draw_circle(pos + Vector2(2.0, 3.0), 23.0, Color(0.0, 0.0, 0.0, 0.30 * intro))
 		canvas.draw_circle(pos, 21.0, Color(0.86, 0.80, 0.65, 0.92 * intro))
 		canvas.draw_arc(pos, 21.0, 0.0, TAU, 28, Color(color.r, color.g, color.b, alpha), 3.0)
@@ -692,7 +711,7 @@ func _draw_ink_rays(canvas: CanvasItem, center: Vector2, elapsed: float) -> void
 func _draw_ritual_accents(canvas: CanvasItem, elapsed: float) -> void:
 	var intro := clampf(elapsed / 0.60, 0.0, 1.0)
 	for side: int in [-1, 1]:
-		var x := OMEN_CENTER.x + 166.0 * float(side)
+		var x := _omen_center.x + 166.0 * float(side)
 		var knot_y := 242.0 + 4.0 * sin(elapsed * 1.8 + float(side))
 		var cord_color := Color(0.67, 0.16, 0.12, 0.62 * intro) if side < 0 else Color(0.22, 0.52, 0.53, 0.62 * intro)
 		canvas.draw_line(Vector2(x, 197.0), Vector2(x, knot_y), cord_color, 3.0)
@@ -707,7 +726,7 @@ func _draw_result_cards(canvas: CanvasItem, buff_ids: Array[String], elapsed: fl
 	var card_width := 132.0
 	var gap := 10.0
 	var total_width := card_width * buff_ids.size() + gap * maxi(0, buff_ids.size() - 1)
-	var start_x := 380.0 - total_width * 0.5
+	var start_x := _game_size.x * 0.5 - total_width * 0.5
 	var reveal := clampf((elapsed - 2.25) / 0.45, 0.0, 1.0)
 	for index: int in range(buff_ids.size()):
 		var rect := Rect2(start_x + float(index) * (card_width + gap), 472.0 + (1.0 - reveal) * 20.0, card_width, 82.0)
@@ -727,7 +746,7 @@ func _draw_absorption(canvas: CanvasItem, absorption: Dictionary) -> void:
 	var elapsed := float(absorption.get("elapsed", 0.0))
 	var trajectories_value: Variant = absorption.get("trajectories", [])
 	var trajectories: Array = trajectories_value if trajectories_value is Array else []
-	var spread_start := Vector2(380.0 - 30.0 * float(maxi(0, trajectories.size() - 1)), 335.0)
+	var spread_start := Vector2(_game_size.x * 0.5 - 30.0 * float(maxi(0, trajectories.size() - 1)), 335.0)
 	for trajectory_value: Variant in trajectories:
 		if not (trajectory_value is Dictionary):
 			continue

@@ -22,9 +22,9 @@ const LOD_ATTENUATION_REVERSE_FIXTURE_ENV := (
 class VenomPlayfieldClip:
 	extends Control
 
-	func configure(origin: Vector2) -> void:
+	func configure(origin: Vector2, game_size: Vector2 = GAME_SIZE) -> void:
 		position = origin
-		size = GAME_SIZE
+		size = game_size
 		clip_contents = true
 
 
@@ -175,7 +175,7 @@ func _apply_state() -> void:
 	position = screen_center
 	scale = Vector2.ONE * render_scale
 	var clip_origin: Vector2 = (game_offset - screen_center) / render_scale
-	_clip.configure(clip_origin)
+	_clip.configure(clip_origin, _as_vector2(_state.get("field_size"), GAME_SIZE))
 	var local_center := -clip_origin
 	var fragment_texture := _get_smoke_texture()
 	var texture_size: Vector2 = fragment_texture.get_size() if fragment_texture != null else Vector2.ONE

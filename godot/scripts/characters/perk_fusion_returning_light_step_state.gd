@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetRingDashVfx := preload("res://scripts/lingpet/lingpet_ring_dash_vfx.gd")
 const SmasherDashActiveMotionResolver := preload("res://scripts/characters/smasher_dash_active_motion_resolver.gd")
@@ -19,6 +21,9 @@ var _last_roll_unit := -1.0
 var _last_trigger_pos := Vector2.ZERO
 var _trigger_count := 0
 var _vfx: Object = LingpetRingDashVfx.new()
+
+
+var _field_width := FIELD_WIDTH
 
 
 func advance(
@@ -104,6 +109,7 @@ func get_snapshot() -> Dictionary:
 
 
 func _build_emergency_target(owner: Object, dash_state: Object) -> Dictionary:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not bool(BattleSceneOwnerReader.get_value(owner, "ball_active", false)):
 		return {}
 	var ball_vel: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO)
@@ -121,7 +127,7 @@ func _build_emergency_target(owner: Object, dash_state: Object) -> Dictionary:
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"player_pos",
-		Vector2(FIELD_WIDTH * 0.5 - player_size.x * 0.5, FIELD_HEIGHT - player_size.y)
+		Vector2(_field_width * 0.5 - player_size.x * 0.5, FIELD_HEIGHT - player_size.y)
 	)
 	var vertical_gap := player_pos.y - (ball_pos.y + ball_radius)
 	# Permit a last-frame overlap inside the paddle height, but never rescue a
@@ -150,7 +156,7 @@ func _build_emergency_target(owner: Object, dash_state: Object) -> Dictionary:
 	var projected_player_x := clampf(
 		player_pos.x + player_speed * frames_to_contact,
 		0.0,
-		maxf(0.0, FIELD_WIDTH - player_size.x)
+		maxf(0.0, _field_width - player_size.x)
 	)
 	if _span_covers_ball(projected_player_x, player_size.x, future_ball_x, ball_radius):
 		return {}
@@ -167,7 +173,7 @@ func _build_emergency_target(owner: Object, dash_state: Object) -> Dictionary:
 	var target_x := clampf(
 		future_ball_x - player_size.x * 0.5,
 		0.0,
-		maxf(0.0, FIELD_WIDTH - player_size.x)
+		maxf(0.0, _field_width - player_size.x)
 	)
 	var target_player_pos := Vector2(target_x, player_pos.y)
 	return {
@@ -207,7 +213,7 @@ func _active_dash_projects_block(
 	var projected_x := clampf(
 		player_pos.x + direction * travel,
 		0.0,
-		maxf(0.0, FIELD_WIDTH - player_size.x)
+		maxf(0.0, _field_width - player_size.x)
 	)
 	return _span_covers_ball(projected_x, player_size.x, future_ball_x, ball_radius)
 
@@ -231,7 +237,7 @@ func _predict_reflected_ball_x(
 	ball_radius: float
 ) -> float:
 	var min_x := ball_radius
-	var max_x := FIELD_WIDTH - ball_radius
+	var max_x := _field_width - ball_radius
 	var span := maxf(1.0, max_x - min_x)
 	var unfolded := ball_x - min_x + horizontal_velocity * frames_to_contact
 	var folded := fposmod(unfolded, span * 2.0)

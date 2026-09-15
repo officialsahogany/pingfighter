@@ -73,6 +73,7 @@ func update_input(
 ) -> Dictionary:
 	_last_player_pos = player_pos
 	_last_player_size = _get_player_size(config)
+	_renderer.field_width = float(config.get("width", 760.0))
 	var result := {
 		"special_gauge": special_gauge,
 		"activated": false,
@@ -105,6 +106,7 @@ func update_input(
 
 
 func update_effects(fps_scale: float, context: Dictionary, _deps: Dictionary) -> void:
+	_renderer.field_width = float(context.get("width", 760.0))
 	_last_player_pos = _get_vector2(context, "player_pos", _last_player_pos)
 	_last_player_size = _get_vector2(context, "player_paddle_size", _last_player_size)
 	if immunity_timer_frames > 0.0:
@@ -283,6 +285,7 @@ func _clear_status_effects(deps: Dictionary) -> void:
 func _trigger_cleanse(player_pos: Vector2, config: Dictionary, deps: Dictionary) -> void:
 	_last_player_pos = player_pos
 	_last_player_size = _get_player_size(config)
+	_renderer.field_width = float(config.get("width", 760.0))
 	center = player_pos + _last_player_size * 0.5
 	active = true
 	cast_timer_frames = CAST_DURATION_FRAMES

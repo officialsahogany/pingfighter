@@ -61,7 +61,7 @@ func update_projectiles(controller: Object, owner: Object, registry: Object, del
 			projectile["trail"] = trail
 
 			var wall_margin := 10.0
-			var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+			var field_width: float = _get_float(controller, "field_width", 760.0)
 			if pos.x <= wall_margin:
 				pos.x = wall_margin
 				vel.x = abs(vel.x) * 0.7
@@ -112,7 +112,7 @@ func update_zones(controller: Object, owner: Object, registry: Object, delta: fl
 	if zones.is_empty():
 		return
 	var fps_scale: float = delta * 60.0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"boss_pos",
@@ -296,7 +296,7 @@ func _notify_stage4_smoke_zone_expired(owner: Object, registry: Object, zone: Di
 
 
 func _resolve_gas_zone_center(controller: Object, center: Vector2) -> Vector2:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var radius_x: float = _get_float(controller, "TEAR_GAS_MAX_RADIUS_X", 240.0)
 	var margin_x: float = min(field_width * 0.5, max(10.0, radius_x))
 	return Vector2(
@@ -524,7 +524,7 @@ func _append_particle(
 func _update_zone_particles(controller: Object, zone: Dictionary, fps_scale: float) -> void:
 	var particles: Array = zone.get("particles", [])
 	var write_index := 0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var center: Vector2 = _get_vector2(zone, "position", Vector2(field_width * 0.5, 120.0))
 	var zone_bottom: float = center.y + float(zone.get("radius", _get_float(controller, "TEAR_GAS_MAX_RADIUS"))) * 0.8
 	for read_index in range(particles.size()):

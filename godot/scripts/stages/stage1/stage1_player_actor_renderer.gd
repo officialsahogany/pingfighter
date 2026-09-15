@@ -252,6 +252,7 @@ func _sync_odins_eye_overlay_host(
 		effective_shake,
 		{
 			"game_offset": _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO),
+			"game_size": context.get("game_size", Vector2(760.0, 750.0) * float(context.get("render_scale", 1.0))),
 			"render_scale": float(context.get("render_scale", 1.0)),
 		}
 	)
@@ -1579,6 +1580,7 @@ func _sync_nimbus_launch_fx(
 	host.sync_state({
 		"state": nimbus_context.get("state", 0),
 		"launch_t": nimbus_context.get("launch_t", 0.0),
+		"game_size": context.get("game_size", Vector2(760.0, 750.0) * float(context.get("render_scale", 1.0))),
 		"offset_y": nimbus_context.get("offset_y", 0.0),
 		"cloud_anchor": nimbus_context.get("cloud_anchor", Vector2.ZERO),
 		"paddle_width": paddle_size.x,

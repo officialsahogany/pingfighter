@@ -170,14 +170,14 @@ func _get_molotov_fire_min_center_y(controller: Object) -> float:
 
 
 func _clamp_molotov_target_x(controller: Object, target_x: float) -> float:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", FIELD_WIDTH)
+	var field_width: float = _get_float(controller, "field_width", FIELD_WIDTH)
 	var fire_width: float = _get_float(controller, "MOLOTOV_FIRE_WIDTH", 150.0)
 	var margin: float = max(10.0, fire_width * 0.5)
 	return clamp(target_x, margin, max(margin, field_width - margin))
 
 
 func _clamp_radial_target_x(controller: Object, target_x: float, radius_key: String, fallback_radius: float) -> float:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", FIELD_WIDTH)
+	var field_width: float = _get_float(controller, "field_width", FIELD_WIDTH)
 	var margin: float = min(field_width * 0.5, max(10.0, _get_float(controller, radius_key, fallback_radius)))
 	return clamp(target_x, margin, max(margin, field_width - margin))
 

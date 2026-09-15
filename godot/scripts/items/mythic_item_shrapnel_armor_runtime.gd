@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const RuntimePerkActivationNotifier := preload(
@@ -303,7 +305,7 @@ func update_runtime(runtime: Object, owner: Object, registry: Object, fps_scale:
 		var expired: bool = (
 			life <= 0.0
 			or position.x <= 0.0
-			or position.x >= FIELD_WIDTH
+			or position.x >= PlayfieldWidthPolicy.get_width(owner)
 			or position.y <= 0.0
 			or position.y >= FIELD_HEIGHT
 		)

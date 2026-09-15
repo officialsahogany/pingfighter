@@ -44,6 +44,9 @@ var scatter_timer_frames := 0.0
 var last_visible_ball_pos := Vector2.ZERO
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset(clear_visuals: bool = true) -> void:
 	active = false
 	start_msec = 0
@@ -111,6 +114,7 @@ func finish_motion(clear_visuals: bool = true) -> void:
 
 
 func apply_motion(scene: Dictionary, fps_scale: float, elapsed: float, arc_strength: float, context: Dictionary, deps: Dictionary) -> Dictionary:
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var current_msec: int = int(context.get("current_msec", Time.get_ticks_msec()))
 	var ball_pos: Vector2 = _get_vector2(scene.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_vel: Vector2 = _get_vector2(scene.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
@@ -224,7 +228,7 @@ func _apply_rise_phase(ball_pos: Vector2, ball_vel: Vector2, fps_scale: float, a
 	ball_vel.x = arc_strength * 8.0
 	ball_vel.y = -14.0
 	var next_x: float = ball_pos.x + ball_vel.x * fps_scale
-	if next_x <= BALL_RADIUS or next_x >= FIELD_WIDTH - BALL_RADIUS:
+	if next_x <= BALL_RADIUS or next_x >= _field_width - BALL_RADIUS:
 		ball_vel.x = abs(ball_vel.x) + 2.0 if next_x <= BALL_RADIUS else -(abs(ball_vel.x) + 2.0)
 	return {
 		"ball_vel": ball_vel,
@@ -263,12 +267,12 @@ func _apply_chaos_phase(ball_pos: Vector2, ball_vel: Vector2, fps_scale: float, 
 	var interval_progress: float = clamp(fmod(phase2_time, PHASE2_INTERVAL) / PHASE2_INTERVAL, 0.0, 1.0)
 	var phase_rng: RandomNumberGenerator = _seeded_rng(start_msec + interval_index * 7919)
 	var current_target: Vector2 = Vector2(
-		phase_rng.randf_range(BALL_RADIUS, FIELD_WIDTH - BALL_RADIUS),
+		phase_rng.randf_range(BALL_RADIUS, _field_width - BALL_RADIUS),
 		phase_rng.randf_range(180.0, FIELD_HEIGHT * 0.5 + 100.0)
 	)
 	var next_rng: RandomNumberGenerator = _seeded_rng(start_msec + (interval_index + 1) * 7919)
 	var next_target: Vector2 = Vector2(
-		next_rng.randf_range(BALL_RADIUS, FIELD_WIDTH - BALL_RADIUS),
+		next_rng.randf_range(BALL_RADIUS, _field_width - BALL_RADIUS),
 		next_rng.randf_range(180.0, FIELD_HEIGHT * 0.5 + 100.0)
 	)
 	var interpolated_target: Vector2 = current_target.lerp(next_target, interval_progress)
@@ -280,7 +284,7 @@ func _apply_chaos_phase(ball_pos: Vector2, ball_vel: Vector2, fps_scale: float, 
 			ball_vel = ball_vel.rotated(motion_rng.randf_range(-1.2, 1.2))
 
 	var next_pos: Vector2 = ball_pos + ball_vel * fps_scale
-	if next_pos.x <= BALL_RADIUS or next_pos.x >= FIELD_WIDTH - BALL_RADIUS:
+	if next_pos.x <= BALL_RADIUS or next_pos.x >= _field_width - BALL_RADIUS:
 		ball_vel.x = abs(ball_vel.x) if next_pos.x <= BALL_RADIUS else -abs(ball_vel.x)
 	if next_pos.y <= 5.0 or next_pos.y >= FIELD_HEIGHT - 100.0:
 		ball_vel.y = abs(ball_vel.y) if next_pos.y <= 5.0 else -abs(ball_vel.y)
@@ -296,7 +300,7 @@ func _schedule_final_teleport(ball_pos: Vector2, arc_strength: float, current_ms
 	# paddle's top-left corner, so recover the live center before applying the
 	# same signed distance. The fallback also keeps one meaning: a centered
 	# 100px paddle whose top-left is x=330.
-	var fallback_boss_pos := Vector2(FIELD_WIDTH * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 60.0)
+	var fallback_boss_pos := Vector2(_field_width * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 60.0)
 	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", fallback_boss_pos), fallback_boss_pos)
 	var boss_paddle_width: float = max(1.0, float(context.get("boss_paddle_width", DEFAULT_BOSS_PADDLE_WIDTH)))
 	var boss_center_x: float = boss_pos.x + boss_paddle_width * 0.5
@@ -307,7 +311,7 @@ func _schedule_final_teleport(ball_pos: Vector2, arc_strength: float, current_ms
 	var target_x: float = clamp(
 		boss_center_x + side * final_rng.randf_range(250.0, 400.0),
 		BALL_RADIUS,
-		FIELD_WIDTH - BALL_RADIUS
+		_field_width - BALL_RADIUS
 	)
 	var target_y: float = final_rng.randf_range(200.0, 260.0)
 	var target := Vector2(target_x, target_y)
@@ -352,7 +356,7 @@ func _initialize_performance_teleports() -> void:
 func _get_performance_teleport_target(index: int) -> Vector2:
 	var rng: RandomNumberGenerator = _seeded_rng(start_msec + 24680 + index * 313)
 	return Vector2(
-		rng.randf_range(30.0, FIELD_WIDTH - 30.0),
+		rng.randf_range(30.0, _field_width - 30.0),
 		rng.randf_range(180.0, FIELD_HEIGHT * 0.5 + 80.0)
 	)
 

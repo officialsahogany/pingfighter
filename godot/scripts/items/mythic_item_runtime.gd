@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const HELPER_SCRIPT_REQUEST_AHEAD := 12
 
 const HelperRegistry := preload("res://scripts/items/mythic_item_helper_registry.gd")
@@ -222,6 +224,16 @@ var _helpers_initialized := false
 var _helper_script_cache: Object = ScriptInstanceCache.new()
 
 
+var _baal_boots_constants: Dictionary = BAAL_BOOTS_CONSTANTS.duplicate()
+var _context_constants: Dictionary = CONTEXT_CONSTANTS.duplicate()
+
+
+func _sync_playfield_width(width: float) -> void:
+	_baal_boots_constants["field_width"] = width
+	_context_constants["field_width"] = width
+	_context_constants["field_size"] = Vector2(width, FIELD_HEIGHT)
+
+
 func prewarm_initialization_step(
 	perform_reset: bool = true,
 	use_threaded_script_loads: bool = false
@@ -263,7 +275,7 @@ func get_initialization_prewarm_debug_label() -> String:
 
 func reset() -> void:
 	_ensure_helpers_ready(false)
-	lifecycle_runtime.reset(self, BASE_SPECIAL_GAUGE_MAX, BAAL_BOOTS_CONSTANTS)
+	lifecycle_runtime.reset(self, BASE_SPECIAL_GAUGE_MAX, _baal_boots_constants)
 	if owner_syncer != null and owner_syncer.has_method("invalidate_transient_sync_cache"):
 		owner_syncer.invalidate_transient_sync_cache()
 
@@ -343,7 +355,7 @@ func should_skip_one_time_passive_spawn(item_name: String) -> bool:
 
 func reset_round(registry: Object = null) -> void:
 	_ensure_helpers_ready()
-	lifecycle_runtime.reset_round(self, registry, BAAL_BOOTS_CONSTANTS)
+	lifecycle_runtime.reset_round(self, registry, _baal_boots_constants)
 
 
 func refresh_runtime_perk_scaling(owner: Object = null, registry: Object = null) -> void:
@@ -370,6 +382,7 @@ func acquire_item(
 	play_pickup_sound: bool = false,
 	acquired_item_data: Dictionary = {}
 ) -> int:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
 	return equipment_facade.acquire_item(
 		self,
@@ -380,8 +393,8 @@ func acquire_item(
 		auto_equip,
 		play_pickup_sound,
 		acquired_item_data,
-		CONTEXT_CONSTANTS,
-		BAAL_BOOTS_CONSTANTS
+		_context_constants,
+		_baal_boots_constants
 	)
 
 
@@ -392,60 +405,71 @@ func equip_item(
 	roll_overrides: Dictionary = {},
 	play_pickup_sound: bool = false
 ) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.equip_item(self, item_name, owner, registry, roll_overrides, play_pickup_sound, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.equip_item(self, item_name, owner, registry, roll_overrides, play_pickup_sound, _context_constants, _baal_boots_constants)
 
 
 func unequip_item(item_name: String, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.unequip_item(self, item_name, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.unequip_item(self, item_name, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func equip_inventory_item(index: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.equip_inventory_item(self, index, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.equip_inventory_item(self, index, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func unequip_inventory_item(index: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.unequip_inventory_item(self, index, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.unequip_inventory_item(self, index, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func toggle_inventory_item(index: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.toggle_inventory_item(self, index, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.toggle_inventory_item(self, index, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func unequip_slot(slot_key: String, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.unequip_slot(self, slot_key, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.unequip_slot(self, slot_key, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func discard_inventory_item(index: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.discard_inventory_item(self, index, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.discard_inventory_item(self, index, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func equip_inventory_item_to_slot(index: int, slot_key: String, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.equip_inventory_item_to_slot(self, index, slot_key, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.equip_inventory_item_to_slot(self, index, slot_key, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func auto_equip_inventory_item(index: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.auto_equip_inventory_item(self, index, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.auto_equip_inventory_item(self, index, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func swap_equipment_slots(slot_a: String, slot_b: String, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return equipment_facade.swap_equipment_slots(self, slot_a, slot_b, owner, registry, CONTEXT_CONSTANTS, BAAL_BOOTS_CONSTANTS)
+	return equipment_facade.swap_equipment_slots(self, slot_a, slot_b, owner, registry, _context_constants, _baal_boots_constants)
 
 
 func debug_toggle_megingjord(owner: Object, registry: Object) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
 	return ownership_runtime.toggle_inventory_item_by_name(
 		self,
-		str(CONTEXT_CONSTANTS.get("item_megingjord", "megingjord")),
+		str(_context_constants.get("item_megingjord", "megingjord")),
 		owner,
 		registry
 	)
@@ -493,6 +517,7 @@ func get_inventory_item(index: int) -> Dictionary:
 
 
 func debug_adjust_inventory_roll(index: int, option_key: String, delta_steps: int, owner: Object, registry: Object = null) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
 	return roll_editor_runtime.adjust_inventory_roll(
 		self,
@@ -501,8 +526,8 @@ func debug_adjust_inventory_roll(index: int, option_key: String, delta_steps: in
 		delta_steps,
 		owner,
 		registry,
-		CONTEXT_CONSTANTS,
-		BAAL_BOOTS_CONSTANTS
+		_context_constants,
+		_baal_boots_constants
 	)
 
 
@@ -553,7 +578,7 @@ func get_dowsing_pendulum_range() -> float:
 
 func get_dowsing_pendulum_context() -> Dictionary:
 	_ensure_helpers_ready()
-	return dowsing_runtime.get_pendulum_context(self, CONTEXT_CONSTANTS)
+	return dowsing_runtime.get_pendulum_context(self, _context_constants)
 
 
 func is_dowsing_goggles_equipped() -> bool:
@@ -742,7 +767,7 @@ func get_hermes_shoes_context() -> Dictionary:
 
 func get_player_speed_multiplier() -> float:
 	_ensure_helpers_ready()
-	return stat_bonus_runtime.get_player_speed_multiplier(self, BAAL_BOOTS_CONSTANTS)
+	return stat_bonus_runtime.get_player_speed_multiplier(self, _baal_boots_constants)
 
 
 func is_bulkup_equipped() -> bool:
@@ -783,7 +808,7 @@ func get_player_stat_breakdown(stat_key: String, base_value: float = 0.0) -> Arr
 			_append_stat_ratio(entries, "hermes_shoes", "헤르메스의 신발", get_hermes_shoes_speed_multiplier())
 			_append_stat_ratio(entries, "gold_bar", "금괴", get_gold_bar_speed_multiplier())
 			_append_stat_ratio(entries, "sage_ring", "현자의 반지", get_sage_ring_speed_multiplier())
-			_append_stat_ratio(entries, "baal_boots", "바알의 부츠", baal_boots_runtime.get_player_speed_multiplier(self, BAAL_BOOTS_CONSTANTS))
+			_append_stat_ratio(entries, "baal_boots", "바알의 부츠", baal_boots_runtime.get_player_speed_multiplier(self, _baal_boots_constants))
 			_append_stat_ratio(entries, "odins_eye", "오딘의 눈", get_odins_eye_move_speed_multiplier())
 		"paddle_size":
 			var paddle_ratio := 1.0
@@ -979,6 +1004,7 @@ func start_acquisition_cinematic(
 	registry: Object = null,
 	target_player_center_override: Vector2 = Vector2.INF
 ) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
 	return acquisition_cinematic_runtime.start(
 		self,
@@ -987,7 +1013,7 @@ func start_acquisition_cinematic(
 		owner,
 		registry,
 		target_player_center_override,
-		CONTEXT_CONSTANTS,
+		_context_constants,
 		Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT * 0.5)
 	)
 
@@ -1093,9 +1119,10 @@ func draw_pandora_legacy_selection(
 
 
 func on_weather_round_start(owner: Object, registry: Object, weather_type: String = "") -> void:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	baal_boots_runtime.clear_round_state(self, registry, BAAL_BOOTS_CONSTANTS)
-	baal_boots_runtime.try_arm_from_weather(self, owner, registry, weather_type, BAAL_BOOTS_CONSTANTS)
+	baal_boots_runtime.clear_round_state(self, registry, _baal_boots_constants)
+	baal_boots_runtime.try_arm_from_weather(self, owner, registry, weather_type, _baal_boots_constants)
 
 
 func try_consume_celestial_armor_immunity(
@@ -1430,7 +1457,7 @@ func is_boss_in_venom_mist() -> bool:
 
 func get_venom_mist_context() -> Dictionary:
 	_ensure_helpers_ready()
-	return context_builder.get_venom_mist_context(self, CONTEXT_CONSTANTS)
+	return context_builder.get_venom_mist_context(self, _context_constants)
 
 
 func try_venom_mist_poison_ball(deps: Dictionary = {}) -> bool:
@@ -1854,7 +1881,7 @@ func is_revival_effect_active() -> bool:
 
 func try_trigger_revival(loss_type: String = "round", context: Dictionary = {}) -> bool:
 	_ensure_helpers_ready()
-	return revival_runtime.try_trigger(self, loss_type, context, CONTEXT_CONSTANTS)
+	return revival_runtime.try_trigger(self, loss_type, context, _context_constants)
 
 
 func is_odins_eye_equipped() -> bool:
@@ -2375,8 +2402,9 @@ func feed_horn_strawberry_command_input(
 
 
 func add_horn_strawberry_eat_paddle_growth(owner: Object, registry: Object = null, amount_pct: float = 0.20) -> bool:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
-	return horn_strawberry_mask_runtime.add_eat_paddle_growth(self, owner, registry, amount_pct, CONTEXT_CONSTANTS)
+	return horn_strawberry_mask_runtime.add_eat_paddle_growth(self, owner, registry, amount_pct, _context_constants)
 
 
 func get_horn_strawberry_eat_context() -> Dictionary:
@@ -2516,6 +2544,7 @@ func get_dash_token_capacity(base_tokens: int = 2, runtime_perk_state: Object = 
 
 
 func update(owner: Object, registry: Object, delta: float, perf_logger: Object = null) -> void:
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
 	_ensure_helpers_ready()
 	update_runtime.update(
 		self,
@@ -2524,8 +2553,8 @@ func update(owner: Object, registry: Object, delta: float, perf_logger: Object =
 		delta,
 		RAGNAROK_CONSTANTS,
 		POSEIDON_CONSTANTS,
-		BAAL_BOOTS_CONSTANTS,
-		CONTEXT_CONSTANTS,
+		_baal_boots_constants,
+		_context_constants,
 		perf_logger
 	)
 
@@ -2562,13 +2591,15 @@ func apply_poseidon_boss_hit(ball_vel: Vector2) -> Dictionary:
 
 
 func apply_baal_boots_player_hit(ball_pos: Vector2, ball_vel: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
+	_sync_playfield_width(float(context.get("width", 760.0)))
 	_ensure_helpers_ready()
-	return baal_boots_runtime.apply_player_hit(self, ball_pos, ball_vel, context, deps, BAAL_BOOTS_CONSTANTS)
+	return baal_boots_runtime.apply_player_hit(self, ball_pos, ball_vel, context, deps, _baal_boots_constants)
 
 
 func apply_baal_boots_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
+	_sync_playfield_width(float(context.get("width", 760.0)))
 	_ensure_helpers_ready()
-	return baal_boots_runtime.apply_boss_hit(self, ball_vel, context, deps, BAAL_BOOTS_CONSTANTS)
+	return baal_boots_runtime.apply_boss_hit(self, ball_vel, context, deps, _baal_boots_constants)
 
 
 func get_ragnarok_trigger_chance() -> float:
@@ -2623,12 +2654,12 @@ func is_poseidon_ball_motion_active() -> bool:
 
 func get_poseidon_context() -> Dictionary:
 	_ensure_helpers_ready()
-	return context_builder.get_poseidon_context(self, CONTEXT_CONSTANTS)
+	return context_builder.get_poseidon_context(self, _context_constants)
 
 
 func get_boss_ai_context() -> Dictionary:
 	_ensure_helpers_ready()
-	return context_builder.get_boss_ai_context(self, CONTEXT_CONSTANTS)
+	return context_builder.get_boss_ai_context(self, _context_constants)
 
 
 func has_actor_draw_context() -> bool:
@@ -2638,7 +2669,7 @@ func has_actor_draw_context() -> bool:
 
 func get_actor_draw_context() -> Dictionary:
 	_ensure_helpers_ready()
-	return context_builder.get_actor_draw_context(self, CONTEXT_CONSTANTS)
+	return context_builder.get_actor_draw_context(self, _context_constants)
 
 
 func has_ball_draw_context() -> bool:
@@ -2704,7 +2735,8 @@ func get_item_roll_value(
 
 
 func _sync_owner(owner: Object, registry: Object = null) -> void:
-	owner_syncer.sync_owner(self, owner, registry, CONTEXT_CONSTANTS)
+	_sync_playfield_width(PlayfieldWidthPolicy.get_width(owner))
+	owner_syncer.sync_owner(self, owner, registry, _context_constants)
 
 
 func _get_instance(registry: Object, key: String) -> Object:

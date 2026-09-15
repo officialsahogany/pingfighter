@@ -48,6 +48,9 @@ var _afterimage_state: Object = SmasherWarpGateAfterimageState.new()
 var _runtime_perk_modal_pause_started_msec := -1
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm_assets() -> void:
 	while not prewarm_assets_step():
 		pass
@@ -130,6 +133,7 @@ func update_input(
 	config: Dictionary,
 	deps: Dictionary
 ) -> Dictionary:
+	_field_width = float(config.get("width", FIELD_WIDTH))
 	_last_player_pos = player_pos
 	_last_player_size = _get_player_size(config)
 	activated_this_frame = false
@@ -202,6 +206,7 @@ func _is_void_phantom_command_claimed(
 
 
 func update_effects(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var current_msec: int = int(context.get("current_msec", Time.get_ticks_msec()))
 	phase += PORTAL_PHASE_SPEED * max(0.0, fps_scale)
 	var next_player_pos: Vector2 = _get_vector2(context, "player_pos", _last_player_pos)
@@ -270,6 +275,7 @@ func get_remaining_ratio(current_msec: int = -1) -> float:
 
 
 func get_movement_bounds(play_left: float, play_right: float, paddle_width: float) -> Dictionary:
+	_field_width = play_right
 	if not active:
 		return {
 			"play_left": play_left,
@@ -277,7 +283,7 @@ func get_movement_bounds(play_left: float, play_right: float, paddle_width: floa
 		}
 	return {
 		"play_left": -max(1.0, paddle_width),
-		"play_right": FIELD_WIDTH + max(1.0, paddle_width),
+		"play_right": _field_width + max(1.0, paddle_width),
 	}
 
 
@@ -288,7 +294,7 @@ func wrap_player_position(
 	deps: Dictionary = {}
 ) -> Dictionary:
 	if not active:
-		player_pos.x = clamp(player_pos.x, 0.0, FIELD_WIDTH - max(1.0, paddle_size.x))
+		player_pos.x = clamp(player_pos.x, 0.0, _field_width - max(1.0, paddle_size.x))
 		return {
 			"player_pos": player_pos,
 			"special_gauge": special_gauge,
@@ -301,18 +307,18 @@ func wrap_player_position(
 	# 번쩍도 여기에 건다 — 새 판정을 만들지 않는다.
 	if player_pos.x < 0.0:
 		_spawn_entry_flash_portal(-1)
-		player_pos.x += max(1.0, FIELD_WIDTH - paddle_width)
+		player_pos.x += max(1.0, _field_width - paddle_width)
 		next_gauge = max(0.0, next_gauge - WRAP_GAUGE_COST)
 		wrapped = true
-	elif player_pos.x + paddle_width > FIELD_WIDTH:
+	elif player_pos.x + paddle_width > _field_width:
 		_spawn_entry_flash_portal(1)
-		player_pos.x -= max(1.0, FIELD_WIDTH - paddle_width)
+		player_pos.x -= max(1.0, _field_width - paddle_width)
 		next_gauge = max(0.0, next_gauge - WRAP_GAUGE_COST)
 		wrapped = true
 
 	if wrapped:
 		var afterimage_msec: int = int(deps.get("current_msec", Time.get_ticks_msec()))
-		_afterimage_state.start_from_wrap(afterimage_msec, player_pos, paddle_size, _last_player_pos, FIELD_WIDTH, deps)
+		_afterimage_state.start_from_wrap(afterimage_msec, player_pos, paddle_size, _last_player_pos, _field_width, deps)
 		_trigger_wrap_feedback(deps)
 	return {
 		"player_pos": player_pos,
@@ -326,9 +332,9 @@ func get_mirror_offset_x(player_pos: Vector2, paddle_width: float) -> float:
 		return 0.0
 	var center_x: float = player_pos.x + paddle_width * 0.5
 	if center_x < 0.0:
-		return FIELD_WIDTH
-	if center_x > FIELD_WIDTH:
-		return -FIELD_WIDTH
+		return _field_width
+	if center_x > _field_width:
+		return -_field_width
 	return 0.0
 
 
@@ -379,7 +385,7 @@ func _activate(current_msec: int, player_pos: Vector2, config: Dictionary, deps:
 	paused_remaining_msec = 0
 	active = true
 	portals.clear()
-	_spawn_wall_portal_pair("open_left", 0.0, "open_right", FIELD_WIDTH)
+	_spawn_wall_portal_pair("open_left", 0.0, "open_right", _field_width)
 	_play_audio(deps)
 	_trigger_activation_feedback(deps)
 
@@ -391,13 +397,13 @@ func _resume(current_msec: int, deps: Dictionary) -> void:
 	end_msec = current_msec + paused_remaining_msec
 	paused_remaining_msec = 0
 	active = true
-	_spawn_wall_portal_pair("resume_left", 0.0, "resume_right", FIELD_WIDTH)
+	_spawn_wall_portal_pair("resume_left", 0.0, "resume_right", _field_width)
 	_play_audio(deps)
 
 
 func _deactivate(spawn_fade: bool, _current_msec: int, deps: Dictionary) -> void:
 	if spawn_fade:
-		_spawn_wall_portal_pair("fade_left", 0.0, "fade_right", FIELD_WIDTH)
+		_spawn_wall_portal_pair("fade_left", 0.0, "fade_right", _field_width)
 	active = false
 	start_msec = 0
 	end_msec = 0
@@ -510,7 +516,7 @@ func _spawn_wall_portal_pair(left_kind: String, left_x: float, right_kind: Strin
 # 양쪽 짝으로 띄우면 두 문이 같이 번쩍여 오답이 된다.
 func _spawn_entry_flash_portal(side: int) -> void:
 	var y: float = _get_wall_portal_center_y()
-	var wall_x: float = 0.0 if side < 0 else FIELD_WIDTH
+	var wall_x: float = 0.0 if side < 0 else _field_width
 	var kind: String = ENTRY_FLASH_KIND_LEFT if side < 0 else ENTRY_FLASH_KIND_RIGHT
 	last_entry_flash_side = -1 if side < 0 else 1
 	_spawn_portal(kind, Vector2(wall_x, y), last_entry_flash_side, true, ENTRY_FLASH_LIFE_MSEC)

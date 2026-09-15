@@ -124,6 +124,9 @@ var attention_glance_enabled := true
 # 전부 여기로 모은다. 좌클릭 접촉(파워스매싱/벽력타)과 ↓ 홀드(건곤환문)가
 # 서로 다른 경로에서 물어보므로, 술어가 갈라지면 한쪽만 계약을 어긴다.
 # ⚠️상태를 바꾸지 않는다(peek 전용). 핫패스에서 접촉/프레임당 한 번 불린다.
+var _field_width := FIELD_WIDTH
+
+
 func is_command_armable(
 	current_msec: int,
 	special_gauge: float,
@@ -160,6 +163,7 @@ func is_contact_claimed(context: Dictionary, deps: Dictionary) -> bool:
 # 타구의 최종 나가는 속도(파워스매싱/드라이브/스핀이 모두 말을 끝낸 뒤)라서,
 # 환영이 실제 공과 같은 속력·비슷한 각으로 갈라져 나갈 수 있다.
 func try_launch_on_player_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var result := {"launched": false}
 	if active or charging:
 		return result
@@ -215,6 +219,7 @@ func try_launch_on_player_hit(ball_vel: Vector2, context: Dictionary, deps: Dict
 # 패들을 따라가고, 해제 프레임에는 stale skip을 직접 내려 정상 swept step으로
 # 진입한다. 따라서 차지 중에는 다른 공 조작이 끼어들 수 없다.
 func apply_charge_ball_motion(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	if not charging:
 		return {}
 	if bool(context.get("waiting_for_serve", false)) or not bool(context.get("ball_active", true)):
@@ -273,6 +278,7 @@ func apply_charge_ball_motion(fps_scale: float, context: Dictionary, deps: Dicti
 # 발사된 그 프레임의 환영이 다음 물리 프레임의 보스 AI(공 업데이트보다 먼저
 # 돈다)에 바로 보인다.
 func apply_ball_path_tick(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> void:
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	if not active:
 		return
 	if bool(context.get("waiting_for_serve", false)):
@@ -532,7 +538,7 @@ func _resolve_charge_ball_pos(context: Dictionary, fallback: Vector2) -> Vector2
 		clampf(
 			player_pos.x + player_size.x * 0.5,
 			DECOY_WALL_MARGIN,
-			FIELD_WIDTH - DECOY_WALL_MARGIN
+			_field_width - DECOY_WALL_MARGIN
 		),
 		player_pos.y - ball_size * CHARGE_BALL_FORWARD_GAP_MULT
 	)
@@ -548,7 +554,7 @@ func _spawn_decoys(real_ball_pos: Vector2, real_ball_vel: Vector2) -> void:
 	# 벽 근처 패들 히트의 최초 스폰 프레임도 시각 여백을 지켜야 한다 —
 	# 클램프를 다음 advance 틱에만 맡기면 첫 렌더 프레임이 경계를 벗어난다.
 	var spawn_pos := Vector2(
-		clampf(real_ball_pos.x, DECOY_WALL_MARGIN, FIELD_WIDTH - DECOY_WALL_MARGIN),
+		clampf(real_ball_pos.x, DECOY_WALL_MARGIN, _field_width - DECOY_WALL_MARGIN),
 		real_ball_pos.y
 	)
 	_launch_origin = spawn_pos
@@ -611,10 +617,10 @@ func _advance_decoys(fps_scale: float, deps: Dictionary) -> void:
 		# '미러' — 보스 AI 예측(_advance_x_with_walls)과 같은 반사 기하를
 		# 써야 벽 반사 후 예측 도착 x 가 환영 실궤적과 일치한다.
 		if pos.x < DECOY_WALL_MARGIN:
-			pos.x = clampf(DECOY_WALL_MARGIN * 2.0 - pos.x, DECOY_WALL_MARGIN, FIELD_WIDTH - DECOY_WALL_MARGIN)
+			pos.x = clampf(DECOY_WALL_MARGIN * 2.0 - pos.x, DECOY_WALL_MARGIN, _field_width - DECOY_WALL_MARGIN)
 			vel.x = abs(vel.x)
-		elif pos.x > FIELD_WIDTH - DECOY_WALL_MARGIN:
-			pos.x = clampf((FIELD_WIDTH - DECOY_WALL_MARGIN) * 2.0 - pos.x, DECOY_WALL_MARGIN, FIELD_WIDTH - DECOY_WALL_MARGIN)
+		elif pos.x > _field_width - DECOY_WALL_MARGIN:
+			pos.x = clampf((_field_width - DECOY_WALL_MARGIN) * 2.0 - pos.x, DECOY_WALL_MARGIN, _field_width - DECOY_WALL_MARGIN)
 			vel.x = -abs(vel.x)
 		decoy["pos"] = pos
 		decoy["vel"] = vel

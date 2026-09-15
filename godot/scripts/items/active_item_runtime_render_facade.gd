@@ -73,6 +73,8 @@ func draw_field_items(
 		return
 
 	if _has_visible_field_items(field_spawn_controller):
+		if field_renderer.has_method("configure_playfield_width") and field_spawn_controller.has_method("get_playfield_width"):
+			field_renderer.configure_playfield_width(field_spawn_controller.get_playfield_width())
 		var sample_start: int = _perf_begin(perf_logger)
 		_call_field_renderer_draw(
 			canvas,
@@ -197,6 +199,9 @@ func _call_throw_renderer_draw(
 	perf_logger: Object
 ) -> void:
 	_refresh_throw_renderer_cache()
+	if throw_renderer.has_method("configure_playfield_width"):
+		var width_value: Variant = throw_controller.get("field_width")
+		throw_renderer.configure_playfield_width(float(width_value) if width_value != null else 760.0)
 	var argument_count: int = _cached_throw_draw_argument_count
 	if argument_count <= 9:
 		throw_renderer.draw(

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const FIELD_WIDTH := 760.0
+
+var field_width := FIELD_WIDTH
 const FIELD_HEIGHT := 750.0
 const VITAMIN_PILL_SPEED_MULTIPLIER := 1.5
 const VITAMIN_PILL_FLASH_FRAMES := 10.0
@@ -86,6 +88,7 @@ func build_strange_vial_timer_context(
 		"timer_frames": timer_frames,
 		"initial_timer_frames": initial_timer_frames,
 		"effect_type": effect_type,
+		"width": field_width,
 		"phase": phase,
 		"flash_timer_frames": flash_timer_frames,
 		"flash_initial_frames": STRANGE_VIAL_FLASH_FRAMES,
@@ -146,6 +149,7 @@ func build_stopwatch_context(
 ) -> Dictionary:
 	return {
 		"active": active,
+		"width": field_width,
 		"freeze_active": timer_frames > 0.0,
 		"recovery_active": recovery_timer_frames > 0.0,
 		"timer_frames": timer_frames,
@@ -175,7 +179,7 @@ func build_magnet_field_context(
 		"remaining_ratio": remaining_ratio,
 		"field_phase": field_phase,
 		"player_center": player_center,
-		"width": FIELD_WIDTH,
+		"width": field_width,
 		"height": FIELD_HEIGHT,
 	}
 
@@ -188,7 +192,7 @@ func build_holy_barrier_context(active: bool, timer_frames: float, initial_timer
 		"glow_phase": glow_phase,
 		"barrier_y": _holy_barrier_y(),
 		"barrier_height": HOLY_BARRIER_HEIGHT,
-		"width": FIELD_WIDTH,
+		"width": field_width,
 	}
 
 
@@ -209,7 +213,7 @@ func build_dash_boost_context(
 		"remaining_ratio": remaining_ratio,
 		"glow_phase": glow_phase,
 		"player_center": player_center,
-		"width": FIELD_WIDTH,
+		"width": field_width,
 		"height": FIELD_HEIGHT,
 	}
 

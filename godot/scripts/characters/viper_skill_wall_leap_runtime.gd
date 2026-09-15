@@ -819,7 +819,7 @@ func _sync_blast_fx_host(canvas: CanvasItem, shake_offset: Vector2, node_fx_layo
 		"origin_screen": origin_screen,
 		"hit_screen": hit_screen,
 		"playfield_origin_screen": game_offset,
-		"playfield_size_screen": Vector2(760.0, 750.0) * render_scale,
+		"playfield_size_screen": node_fx_layout.get("game_size", Vector2(760.0, 750.0) * render_scale),
 		"hit": blast_vfx_hit,
 		"render_scale": render_scale,
 	}, true)

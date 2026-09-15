@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
 const PerkFusionSpectralTwinThrowState := preload("res://scripts/characters/perk_fusion_spectral_twin_throw_state.gd")
@@ -289,6 +291,9 @@ var throw_tear_gas: Object = ActiveItemThrowTearGas.new()
 var throw_windup: Object = ActiveItemThrowWindup.new()
 
 
+var field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	throw_reset.reset(self, Callable(self, "_stop_all_dynamite_fuses"))
 
@@ -323,6 +328,7 @@ func update(
 	collect_items_callback: Callable = Callable(),
 	boomerang_return_callback: Callable = Callable()
 ) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _has_runtime_update_work():
 		return
 	var perf_logger: Object = registry.get_cached_instance("battle_perf_logger") if registry != null and registry.has_method("get_cached_instance") else null
@@ -364,26 +370,32 @@ func update(
 
 
 func activate_grenade(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_grenade(self, owner, registry)
 
 
 func activate_flare(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_flare(self, owner, registry)
 
 
 func activate_tear_gas(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_tear_gas(self, owner, registry)
 
 
 func activate_dynamite(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_dynamite(self, owner, registry)
 
 
 func activate_molotov(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_molotov(self, owner, registry)
 
 
 func activate_boomerang(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_boomerang(
 		self,
 		owner,
@@ -393,14 +405,17 @@ func activate_boomerang(owner: Object, registry: Object) -> bool:
 
 
 func activate_banana(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_banana(self, owner, registry)
 
 
 func activate_soap(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_soap(self, owner, registry)
 
 
 func activate_spider_mine(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return throw_activation.activate_spider_mine(
 		self,
 		owner,
@@ -483,6 +498,7 @@ func trigger_molotov_fire_zone(
 	center: Vector2,
 	play_feedback_audio: bool = true
 ) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	throw_molotov.trigger_fire_zone(self, owner, registry, center, play_feedback_audio)
 
 
@@ -684,7 +700,7 @@ func _build_spectral_twin_throw_clone(pending_throw: Dictionary, registry: Objec
 	return PerkFusionSpectralTwinThrowState.build_clone_pending_throw(
 		pending_throw,
 		roll_unit,
-		FIELD_WIDTH
+		field_width
 	)
 
 

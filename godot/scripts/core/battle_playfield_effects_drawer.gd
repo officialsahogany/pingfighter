@@ -569,6 +569,7 @@ func draw_plasma_effects(
 		# 플레이필드 클립 원점(스크린) — 호스트가 오브 레이어를 760x750 게임
 		# 영역으로 클립해 좌/우 레터박스 침범을 막는다.
 		fx_state["clip_position"] = game_offset
+		fx_state["clip_size"] = draw_context.get("game_size", Vector2(760.0, 750.0) * render_scale)
 		host.sync_state(fx_state, phase_active)
 	if _has_visible_effects(plasma_state) and plasma_state.has_method("draw_contact_overlay"):
 		plasma_state.draw_contact_overlay(canvas, shake)

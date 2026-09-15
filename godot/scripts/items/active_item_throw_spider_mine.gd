@@ -12,7 +12,7 @@ func throw_spider_mine(controller: Object, owner: Object, pending_throw: Diction
 
 
 func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2 = Vector2.ZERO) -> void:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var mine_size: float = _get_float(controller, "SPIDER_MINE_SIZE", 26.0)
 	var player_pos_fallback: Vector2 = fallback_player_pos
@@ -64,7 +64,7 @@ func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2
 
 func update_mines(controller: Object, owner: Object, registry: Object, delta: float) -> void:
 	var fps_scale: float = delta * 60.0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0))
 	var boss_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_paddle_width", 100.0)))
 	var boss_height: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_hitbox_height", 40.0)))
@@ -186,7 +186,7 @@ func trigger_explosion(controller: Object, owner: Object, registry: Object, mine
 func apply_boss_effect(controller: Object, owner: Object, impact_pos: Vector2) -> void:
 	if owner == null:
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(field_width * 0.5 - 50.0, 25.0))
 	var boss_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_paddle_width", 100.0)))
 	var boss_center_x: float = boss_pos.x + boss_width * 0.5

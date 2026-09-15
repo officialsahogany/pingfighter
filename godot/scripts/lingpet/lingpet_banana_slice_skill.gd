@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetBananaSlicePayloadFactory := preload("res://scripts/lingpet/lingpet_banana_slice_payload_factory.gd")
@@ -62,6 +64,9 @@ var _slip_sound_count := 0
 var _renderer: Object = LingpetBananaSliceRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_phase = PHASE_IDLE
 	_phase_timer = 0.0
@@ -90,6 +95,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	reset()
 	_renderer.prewarm()
 	var ctx_registry: Variant = launch_context.get("registry", null)
@@ -99,13 +105,14 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 	_banana_count = _get_banana_count_for_context(launch_context, _active_skill_level)
 	_slip_seconds = _get_slip_seconds_for_context(launch_context, _active_skill_level)
 	_slip_speed_per_frame = _get_slip_speed_for_context(launch_context, _active_skill_level)
-	_origin = Vector2(clampf(origin.x, 32.0, FIELD_WIDTH - 32.0), clampf(origin.y, 80.0, FIELD_HEIGHT - 32.0))
+	_origin = Vector2(clampf(origin.x, 32.0, _field_width - 32.0), clampf(origin.y, 80.0, FIELD_HEIGHT - 32.0))
 	_phase = PHASE_PREPARE
 	_phase_timer = 0.0
 	return true
 
 
 func update(delta: float, owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -343,7 +350,7 @@ func _update_landed(delta: float, owner: Object) -> void:
 		if timer <= 0.0:
 			continue
 		landed["timer"] = timer
-		var pos := _get_vector2(landed, "position", Vector2(FIELD_WIDTH * 0.5, LAND_Y))
+		var pos := _get_vector2(landed, "position", Vector2(_field_width * 0.5, LAND_Y))
 		var banana_rect := Rect2(pos - COLLISION_SIZE * 0.5, COLLISION_SIZE)
 		if not bool(landed.get("slip_triggered", false)) and boss_rect.intersects(banana_rect):
 			landed["slip_triggered"] = true
@@ -475,7 +482,7 @@ func _get_prepare_banana_pos(progress: float) -> Vector2:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos := BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - BOSS_PADDLE_WIDTH * 0.5, 25.0))
+	var boss_pos := BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - BOSS_PADDLE_WIDTH * 0.5, 25.0))
 	var boss_width := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_paddle_width", BOSS_PADDLE_WIDTH)))
 	var boss_height := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT)))
 	return Rect2(boss_pos, Vector2(boss_width, boss_height))

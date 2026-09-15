@@ -1,4 +1,6 @@
 extends RefCounted
+
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 # 바이퍼(테스트/주니어리그) 연습모드 튜토리얼 — 상태머신 코어 (Slice 1).
 # 진입 시 정지된 공을 선풍각으로 맞추고 무영발까지 연계 성공해야 본게임에
 # 진입한다(무한 재시도, 스킵 없음 — D1). 이 모듈은 순수 로직만 소유한다:
@@ -64,7 +66,11 @@ var _hold_owned := false
 var _phase_fade_elapsed := 0.0
 
 
+var _hold_ball_pos := HOLD_BALL_POS
+
+
 func update(delta: float, owner: Object, registry: Object = null, module_getter: Callable = Callable()) -> bool:
+	_hold_ball_pos.x = PlayfieldWidthPolicy.get_width(owner) * 0.5
 	var changed: bool = _refresh_language_state()
 	if is_active():
 		# 연습 중에는 서브 플로우를 계속 잠근다. 득점/리셋 경로(reset_round_wait)가
@@ -261,7 +267,7 @@ func apply_ball_hold_motion(_scene: Dictionary, viper_skill_runtime: Object) -> 
 	if wants_ball_hold():
 		_hold_owned = true
 		return {
-			"ball_pos": HOLD_BALL_POS,
+			"ball_pos": _hold_ball_pos,
 			"ball_vel": Vector2.ZERO,
 			"skip_ball_motion_step": true,
 			"player_collision_cooldown": HOLD_COLLISION_COOLDOWN_FRAMES,
@@ -280,11 +286,12 @@ func apply_ball_hold_motion(_scene: Dictionary, viper_skill_runtime: Object) -> 
 # 게이트) 홀드 훅이 돌 수 없다 — HUD 경로에서 1회 staging 해 물리 경로를 연다.
 # ball_active 가 true 인 동안은 물리 경로(홀드 훅)가 단독 소유자라 겹쳐 쓰지 않는다.
 func _stage_held_ball(owner: Object) -> void:
+	_hold_ball_pos.x = PlayfieldWidthPolicy.get_width(owner) * 0.5
 	if owner == null:
 		return
 	if bool(BattleSceneOwnerReader.get_value(owner, "ball_active", false)):
 		return
-	owner.set("ball_pos", HOLD_BALL_POS)
+	owner.set("ball_pos", _hold_ball_pos)
 	owner.set("ball_vel", Vector2.ZERO)
 	owner.set("ball_active", true)
 

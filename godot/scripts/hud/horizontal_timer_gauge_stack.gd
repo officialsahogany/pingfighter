@@ -6,8 +6,8 @@ const TIMER_STACK_SPACING := 18.0
 const SUSTAINED_ROW_SPAN := 2
 
 
-static func get_timer_bar_position(row: int) -> Vector2:
-	return Vector2(760.0 - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
+static func get_timer_bar_position(row: int, field_width: float = 760.0) -> Vector2:
+	return Vector2(field_width - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
 		750.0 - TIMER_BAR_MARGIN.y - float(maxi(0, row)) * TIMER_STACK_SPACING)
 
 var active_order: Array[String] = []

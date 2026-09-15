@@ -1,5 +1,6 @@
 extends Control
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const Language := preload("res://scripts/core/language_settings.gd")
 const Buttons := preload("res://scripts/ui/hwangyeok_unified_button_drawer.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -144,6 +145,13 @@ func _sync_layout() -> void:
 	if registry == null or not registry.has_method("get_instance"): return
 	var layout_module: Object = registry.get_instance("battle_view_layout")
 	if layout_module == null or not layout_module.has_method("build_game_layout"): return
+	var next_width := PlayfieldWidthPolicy.get_width(get_parent())
+	if not is_equal_approx(size.x, next_width):
+		var center_shift := (next_width - size.x) * 0.5
+		for child in get_children():
+			if child is Control:
+				child.position.x += center_shift
+		size.x = next_width
 	var layout: Dictionary = layout_module.build_game_layout(get_viewport_rect().size, size.x, size.y)
 	position = layout.get("game_offset", Vector2.ZERO)
 	scale = Vector2.ONE * maxf(0.001, float(layout.get("render_scale", 1.0)))
@@ -152,7 +160,7 @@ func _sync_layout() -> void:
 func _draw() -> void:
 	if gate == null or gate.wait_state != "failed": return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.04, 0.80))
-	if _panel != null: draw_texture_rect(_panel, PANEL_RECT, false)
+	if _panel != null: draw_texture_rect(_panel, Rect2(PANEL_RECT.position + Vector2((size.x - 760.0) * 0.5, 0.0), PANEL_RECT.size), false)
 
 
 func _gui_input(_event: InputEvent) -> void:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
@@ -72,7 +74,11 @@ var _test_wave_direction_multiplier := 1.0
 var _test_ball_segment_prediction_enabled := true
 
 
+var _field_size := FIELD_SIZE
+
+
 func update_runtime(runtime: Object, owner: Object, registry: Object, delta: float) -> void:
+	_field_size = Vector2(PlayfieldWidthPolicy.get_width(owner), FIELD_SIZE.y)
 	var pending_activations := _consume_pending_chosik_activations(runtime)
 	if not is_active(runtime):
 		if has_visible_effects():
@@ -325,7 +331,7 @@ func _advance_traveling_side(wave: Dictionary, side_name: String, next_distance:
 		wave[distance_key] = next_distance
 		return
 	var side_origin_x := _side_origin_x(wave, side_name)
-	var wall_distance := side_origin_x if side_name == "left" else FIELD_SIZE.x - side_origin_x
+	var wall_distance := side_origin_x if side_name == "left" else _field_size.x - side_origin_x
 	wave[distance_key] = minf(next_distance, maxf(0.0, wall_distance))
 	if next_distance + 0.0001 < wall_distance:
 		return
@@ -616,7 +622,7 @@ func _resolve_player_center(runtime: Object, owner: Object) -> Vector2:
 		maxf(1.0, float(runtime._safe_owner_get(owner, "player_paddle_height", PLAYER_BASE_PADDLE_SIZE.y)))
 	)
 	if position == Vector2.ZERO:
-		return Vector2(FIELD_SIZE.x * 0.5, FIELD_SIZE.y - size.y * 0.5)
+		return Vector2(_field_size.x * 0.5, _field_size.y - size.y * 0.5)
 	return position + size * 0.5
 
 

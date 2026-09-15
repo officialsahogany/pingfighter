@@ -737,7 +737,7 @@ func _sync_cloud_fx(canvas: CanvasItem, shake_offset: Vector2, node_fx_layout: D
 	var game_offset: Vector2 = _get_vector2(node_fx_layout, "game_offset", Vector2.ZERO)
 	if cloud_fx_clip_host != null and is_instance_valid(cloud_fx_clip_host):
 		cloud_fx_clip_host.position = game_offset
-		cloud_fx_clip_host.size = Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale
+		cloud_fx_clip_host.size = node_fx_layout.get("game_size", Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale)
 		cloud_fx_clip_host.visible = true
 	var player_center: Vector2 = _last_player_pos + _last_player_size * 0.5 + shake_offset
 	var burst_pos: Vector2 = _cloud_burst_pos + shake_offset

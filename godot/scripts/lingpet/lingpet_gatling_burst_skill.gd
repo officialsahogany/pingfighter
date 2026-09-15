@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const CommandoFirearmHitGeometry := preload("res://scripts/characters/commando_firearm_hit_geometry.gd")
 const CommandoFirearmRuntime := preload("res://scripts/characters/commando_firearm_runtime.gd")
 const LingpetGatlingBurstPayloadFactory := preload("res://scripts/lingpet/lingpet_gatling_burst_payload_factory.gd")
@@ -58,6 +60,9 @@ var _registry: Object = null
 var _renderer: Object = LingpetGatlingBurstRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	if _loop_playing:
 		_sync_gatling_loop(_registry, false)
@@ -84,6 +89,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var launch_registry: Object = launch_context.get("registry", null) as Object
 	reset()
 	prewarm()
@@ -102,6 +108,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, registry: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -274,7 +281,7 @@ func _update_bullets(delta: float, owner: Object, registry: Object) -> void:
 		pos += vel * delta
 		if age > BULLET_MAX_AGE_SECONDS:
 			continue
-		if pos.x < -20.0 or pos.x > FIELD_WIDTH + 20.0 or pos.y < -20.0 or pos.y > FIELD_HEIGHT + 20.0:
+		if pos.x < -20.0 or pos.x > _field_width + 20.0 or pos.y < -20.0 or pos.y > FIELD_HEIGHT + 20.0:
 			continue
 		if _bullet_hits_boss(pos, boss_rect):
 			_apply_boss_ak47_hit_status(owner, registry, pos, vel, boss_rect)
@@ -439,11 +446,11 @@ func _get_muzzle_pos() -> Vector2:
 
 func _get_launch_home_pos(origin: Vector2, launch_context: Dictionary) -> Vector2:
 	var companion_pos := _get_vector2(launch_context, "companion_pos", origin)
-	return Vector2(clampf(companion_pos.x, 28.0, FIELD_WIDTH - 28.0), clampf(companion_pos.y, 32.0, FIELD_HEIGHT - 32.0))
+	return Vector2(clampf(companion_pos.x, 28.0, _field_width - 28.0), clampf(companion_pos.y, 32.0, FIELD_HEIGHT - 32.0))
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos := _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos := _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w := maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h := maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

@@ -15,6 +15,11 @@ const TITLE_FADE_SEC := 0.25
 const SUBTITLE_HOLD_SEC := 0.60
 const SUBTITLE_FADE_SEC := 0.20
 
+var _capture_size := CAPTURE_SIZE
+var _capture_byte_count := CAPTURE_BYTE_COUNT
+var _game_rect := GAME_RECT
+var _top_scrim_rect := TOP_COPY_SCRIM_RECT
+var _bottom_scrim_rect := BOTTOM_COPY_SCRIM_RECT
 var _base_renderer: Object = null
 var _image: Image = null
 var _texture: ImageTexture = null
@@ -43,11 +48,11 @@ func prewarm_assets() -> void:
 	if _texture != null:
 		return
 	var blank := PackedByteArray()
-	blank.resize(CAPTURE_BYTE_COUNT)
+	blank.resize(_capture_byte_count)
 	blank.fill(0)
 	_image = Image.create_from_data(
-		CAPTURE_SIZE.x,
-		CAPTURE_SIZE.y,
+		_capture_size.x,
+		_capture_size.y,
 		false,
 		Image.FORMAT_RGBA8,
 		blank
@@ -60,7 +65,6 @@ func prewarm_assets() -> void:
 
 
 func configure_for_clips(clips: Array[Dictionary]) -> bool:
-	prewarm_assets()
 	if clips.is_empty():
 		return false
 	var frame_clip: Dictionary = {}
@@ -70,6 +74,22 @@ func configure_for_clips(clips: Array[Dictionary]) -> bool:
 			break
 	if frame_clip.is_empty():
 		return false
+	var frame_size := Vector2i(frame_clip.get("frame_size", CAPTURE_SIZE))
+	if frame_size.x <= 0 or frame_size.y <= 0:
+		return false
+	for clip in clips:
+		if _clip_has_frames(clip) and Vector2i(clip.get("frame_size", CAPTURE_SIZE)) != frame_size:
+			return false
+	if frame_size != _capture_size:
+		_texture = null
+		_capture_size = frame_size
+		_capture_byte_count = frame_size.x * frame_size.y * 4
+	_game_rect = Rect2(Vector2.ZERO, Vector2(frame_size))
+	_top_scrim_rect = Rect2(22.0, 22.0, float(frame_size.x) - 44.0, 88.0)
+	_bottom_scrim_rect = Rect2(float(frame_size.x) * 0.5 - 248.0, 628.0, 496.0, 102.0)
+	prewarm_assets()
+	if _base_renderer != null and _base_renderer.has_method("configure_game_size"):
+		_base_renderer.configure_game_size(Vector2(frame_size))
 	var format := int(frame_clip.get("frame_data_format", RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM))
 	_content_material = _swap_material if format in [
 		RenderingDevice.DATA_FORMAT_B8G8R8A8_UNORM,
@@ -144,10 +164,10 @@ func prepare_playback_frame(playback: Object) -> bool:
 	if not (bytes_value is PackedByteArray):
 		return false
 	var bytes: PackedByteArray = bytes_value
-	if bytes.size() != CAPTURE_BYTE_COUNT:
+	if bytes.size() != _capture_byte_count:
 		return false
 	var upload_start_usec := Time.get_ticks_usec()
-	_image.set_data(CAPTURE_SIZE.x, CAPTURE_SIZE.y, false, Image.FORMAT_RGBA8, bytes)
+	_image.set_data(_capture_size.x, _capture_size.y, false, Image.FORMAT_RGBA8, bytes)
 	_texture.update(_image)
 	var upload_usec := int(Time.get_ticks_usec() - upload_start_usec)
 	_upload_count += 1
@@ -202,11 +222,11 @@ func draw_frame_content(canvas: CanvasItem, playback: Object) -> void:
 	var clip: Dictionary = playback.get_current_clip()
 	var alpha := clampf(float(playback.get_content_alpha()), 0.0, 1.0)
 	if _clip_has_frames(clip):
-		canvas.draw_texture_rect(_texture, GAME_RECT, false, Color(1.0, 1.0, 1.0, alpha))
+		canvas.draw_texture_rect(_texture, _game_rect, false, Color(1.0, 1.0, 1.0, alpha))
 		return
 	var previous_clip: Dictionary = playback.get_previous_clip()
 	if _clip_has_frames(previous_clip):
-		canvas.draw_texture_rect(_texture, GAME_RECT, false, Color(1.0, 1.0, 1.0, 1.0 - alpha))
+		canvas.draw_texture_rect(_texture, _game_rect, false, Color(1.0, 1.0, 1.0, 1.0 - alpha))
 
 
 func draw_state_content(canvas: CanvasItem, playback: Object) -> void:
@@ -270,11 +290,11 @@ func draw_overlay(canvas: CanvasItem, playback: Object) -> void:
 	if top_scrim_alpha > 0.001:
 		var top_scrim_color := COPY_SCRIM_COLOR
 		top_scrim_color.a *= clampf(top_scrim_alpha, 0.0, 1.0)
-		canvas.draw_rect(TOP_COPY_SCRIM_RECT, top_scrim_color, true)
+		canvas.draw_rect(_top_scrim_rect, top_scrim_color, true)
 	if bottom_scrim_alpha > 0.001:
 		var bottom_scrim_color := COPY_SCRIM_COLOR
 		bottom_scrim_color.a *= clampf(bottom_scrim_alpha, 0.0, 1.0)
-		canvas.draw_rect(BOTTOM_COPY_SCRIM_RECT, bottom_scrim_color, true)
+		canvas.draw_rect(_bottom_scrim_rect, bottom_scrim_color, true)
 	_draw_clip_overlay(
 		canvas,
 		playback,
@@ -306,11 +326,11 @@ func get_subtitle_alpha_for_tests(elapsed_sec: float) -> float:
 
 
 func get_frame_content_rect_for_tests() -> Rect2:
-	return GAME_RECT
+	return _game_rect
 
 
 func get_overlay_scrim_rects_for_tests() -> Array[Rect2]:
-	return [TOP_COPY_SCRIM_RECT, BOTTOM_COPY_SCRIM_RECT]
+	return [_top_scrim_rect, _bottom_scrim_rect]
 
 
 func _draw_clip_overlay(

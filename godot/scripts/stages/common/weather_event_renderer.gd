@@ -70,6 +70,9 @@ var _texture_cache: Dictionary = {}
 var _prewarm_texture_index := 0
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm_assets() -> void:
 	while not prewarm_assets_step():
 		pass
@@ -95,6 +98,7 @@ func draw(weather: Object, canvas: CanvasItem, shake_offset: Vector2 = Vector2.Z
 	if weather == null or canvas == null:
 		return
 	var context: Dictionary = _get_weather_context(weather)
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	_draw_field_overlay(canvas, context, shake_offset, effect_lod_scale)
 	_draw_sand_segments(weather, canvas, shake_offset, effect_lod_scale)
 	_draw_particles(weather, canvas, shake_offset, effect_lod_scale)
@@ -111,6 +115,7 @@ func draw_wind_particles(
 	if weather == null or canvas == null:
 		return 0
 	var context: Dictionary = _get_weather_context(weather)
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var weather_type: String = str(context.get("type", ""))
 	if weather_type != "breeze" and weather_type != "gust":
 		return 0
@@ -125,6 +130,7 @@ func draw_wind_particles(
 
 func build_visual_snapshot(weather: Object) -> Dictionary:
 	var context: Dictionary = _get_weather_context(weather)
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var particles: Array = _get_particles(weather)
 	var render_limit: int = _get_render_particle_limit(context)
 	var sand_segments: Array = _get_sand_segments(weather)
@@ -149,7 +155,7 @@ func _draw_field_overlay(canvas: CanvasItem, context: Dictionary, shake_offset: 
 	var weather_type: String = str(context.get("type", ""))
 	if weather_type == "":
 		return
-	var rect: Rect2 = Rect2(shake_offset, Vector2(FIELD_WIDTH, FIELD_HEIGHT))
+	var rect: Rect2 = Rect2(shake_offset, Vector2(_field_width, FIELD_HEIGHT))
 	match weather_type:
 		"fire":
 			canvas.draw_rect(rect, Color(1.0, 0.19, 0.04, 0.055))
@@ -163,13 +169,13 @@ func _draw_field_overlay(canvas: CanvasItem, context: Dictionary, shake_offset: 
 				var y: float = FIELD_HEIGHT - 108.0 + float(idx) * 24.0
 				canvas.draw_line(
 					Vector2(0.0, y) + shake_offset,
-					Vector2(FIELD_WIDTH, y + sin(float(idx) * 0.9) * 6.0) + shake_offset,
+					Vector2(_field_width, y + sin(float(idx) * 0.9) * 6.0) + shake_offset,
 					Color(1.0, 0.38, 0.04, 0.10),
 					2.0
 				)
 		"ice":
-			canvas.draw_rect(Rect2(Vector2(0.0, 0.0) + shake_offset, Vector2(FIELD_WIDTH, 54.0)), Color(0.45, 0.85, 1.0, 0.10))
-			canvas.draw_rect(Rect2(Vector2(0.0, FIELD_HEIGHT - 54.0) + shake_offset, Vector2(FIELD_WIDTH, 54.0)), Color(0.45, 0.85, 1.0, 0.12))
+			canvas.draw_rect(Rect2(Vector2(0.0, 0.0) + shake_offset, Vector2(_field_width, 54.0)), Color(0.45, 0.85, 1.0, 0.10))
+			canvas.draw_rect(Rect2(Vector2(0.0, FIELD_HEIGHT - 54.0) + shake_offset, Vector2(_field_width, 54.0)), Color(0.45, 0.85, 1.0, 0.12))
 			var ice_line_count: int = _get_lod_count(
 				ICE_OVERLAY_LINE_COUNT,
 				ICE_OVERLAY_LINE_COUNT_LOD,
@@ -274,8 +280,8 @@ func _draw_sand_wall_polygon(
 				crest = Vector2(d, along)
 				base = Vector2(-SAND_WALL_BASE_OUTSET, along)
 			"right":
-				crest = Vector2(FIELD_WIDTH - d, along)
-				base = Vector2(FIELD_WIDTH + SAND_WALL_BASE_OUTSET, along)
+				crest = Vector2(_field_width - d, along)
+				base = Vector2(_field_width + SAND_WALL_BASE_OUTSET, along)
 			"top":
 				crest = Vector2(along, d)
 				base = Vector2(along, -SAND_WALL_BASE_OUTSET)
@@ -292,8 +298,8 @@ func _draw_sand_wall_polygon(
 			points[0] = Vector2(0.0, axis_start) + shake_offset
 			points[sample_count + 1] = Vector2(0.0, span_end) + shake_offset
 		"right":
-			points[0] = Vector2(FIELD_WIDTH, axis_start) + shake_offset
-			points[sample_count + 1] = Vector2(FIELD_WIDTH, span_end) + shake_offset
+			points[0] = Vector2(_field_width, axis_start) + shake_offset
+			points[sample_count + 1] = Vector2(_field_width, span_end) + shake_offset
 		"top":
 			points[0] = Vector2(axis_start, 0.0) + shake_offset
 			points[sample_count + 1] = Vector2(span_end, 0.0) + shake_offset
@@ -400,7 +406,7 @@ func _append_sand_shadow_band(bands: Array[PackedVector2Array], run_points: Pack
 			"left":
 				p.x = max(0.0, p.x - inset)
 			"right":
-				p.x = min(FIELD_WIDTH, p.x + inset)
+				p.x = min(_field_width, p.x + inset)
 			"top":
 				p.y = max(0.0, p.y - inset)
 			_:
@@ -417,7 +423,7 @@ func _get_sand_point_depth(side: String, point: Vector2, shake_offset: Vector2) 
 		"left":
 			return point.x - shake_offset.x
 		"right":
-			return FIELD_WIDTH - (point.x - shake_offset.x)
+			return _field_width - (point.x - shake_offset.x)
 		"top":
 			return point.y - shake_offset.y
 	return FIELD_HEIGHT - (point.y - shake_offset.y)
@@ -442,7 +448,7 @@ func _build_sand_highlight_polyline(side: String, depths: Array, shake_offset: V
 			"left":
 				pos = Vector2(max(0.0, d - inset), axis_along)
 			"right":
-				pos = Vector2(min(FIELD_WIDTH, FIELD_WIDTH - d + inset), axis_along)
+				pos = Vector2(min(_field_width, _field_width - d + inset), axis_along)
 			"top":
 				pos = Vector2(axis_along, max(0.0, d - inset))
 			_:
@@ -462,6 +468,7 @@ func _draw_particles(
 ) -> void:
 	var particles: Array = _get_particles(weather)
 	var context: Dictionary = _get_weather_context(weather)
+	_field_width = float(context.get("width", FIELD_WIDTH))
 	var weather_type: String = str(context.get("type", ""))
 	var particle_start: int = max(0, particles.size() - _get_render_particle_limit(context, effect_lod_scale))
 	var particle_stride: int = _get_particle_render_stride_for_context(context, effect_lod_scale)
@@ -794,7 +801,7 @@ func _draw_weather_message(canvas: CanvasItem, context: Dictionary) -> void:
 	var font: Font = ThemeDB.fallback_font
 	var font_size: int = 22
 	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	var baseline: Vector2 = Vector2(FIELD_WIDTH * 0.5 - text_size.x * 0.5, FIELD_HEIGHT * 0.33)
+	var baseline: Vector2 = Vector2(_field_width * 0.5 - text_size.x * 0.5, FIELD_HEIGHT * 0.33)
 	var panel: Rect2 = Rect2(baseline - Vector2(24.0, 28.0), Vector2(text_size.x + 48.0, text_size.y + 26.0))
 	canvas.draw_rect(panel, Color(0.0, 0.0, 0.03, 0.58 * alpha))
 	canvas.draw_texture_rect(_get_texture("message_scanline"), panel, true, Color(color.r, color.g, color.b, 0.14 * alpha))

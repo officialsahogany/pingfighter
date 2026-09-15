@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetCompanionBodyHitState := preload("res://scripts/lingpet/lingpet_companion_body_hit_state.gd")
 const LingpetCompanionSpriteAnimator := preload("res://scripts/lingpet/lingpet_companion_sprite_animator.gd")
@@ -41,6 +43,9 @@ var _particles: Array[Dictionary] = []
 var _renderer: Object = LingpetSoulCloneRenderer.new()
 
 
+var _target_max_x := TARGET_MAX_X
+
+
 func reset() -> void:
 	_active = false
 	_elapsed = 0.0
@@ -63,6 +68,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_target_max_x = PlayfieldWidthPolicy.get_width(owner) - 58.0
 	reset()
 	_renderer.prewarm()
 	_active = true
@@ -80,6 +86,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_target_max_x = PlayfieldWidthPolicy.get_width(owner) - 58.0
 	var safe_delta := maxf(0.0, delta)
 	_update_particles(safe_delta)
 	if not _active:
@@ -167,7 +174,7 @@ func _make_clone(index: int, clone_pos: Vector2, owner: Object) -> Dictionary:
 func _resolve_launch_pos(origin: Vector2) -> Vector2:
 	var fallback := Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 110.0)
 	var pos := origin if origin != Vector2.ZERO else fallback
-	return Vector2(clampf(pos.x, TARGET_MIN_X, TARGET_MAX_X), clampf(pos.y, TARGET_MIN_Y, TARGET_MAX_Y))
+	return Vector2(clampf(pos.x, TARGET_MIN_X, _target_max_x), clampf(pos.y, TARGET_MIN_Y, TARGET_MAX_Y))
 
 
 func _advance_clone_runtime(clone: Dictionary, delta: float) -> void:
@@ -202,7 +209,7 @@ func _update_motion(delta: float, owner: Object, clone: Dictionary) -> void:
 	var step := minf(distance, speed * delta)
 	var previous_pos := clone_pos
 	clone_pos += direction * step
-	clone_pos.x = clampf(clone_pos.x, TARGET_MIN_X, TARGET_MAX_X)
+	clone_pos.x = clampf(clone_pos.x, TARGET_MIN_X, _target_max_x)
 	clone_pos.y = clampf(clone_pos.y, TARGET_MIN_Y, TARGET_MAX_Y)
 	var velocity := (clone_pos - previous_pos) / maxf(0.001, delta)
 	clone["pos"] = clone_pos
@@ -217,10 +224,10 @@ func _pick_target(owner: Object) -> Vector2:
 		var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - 77.5, FIELD_HEIGHT - 50.0))
 		var player_width: float = float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", 155.0))
 		player_center_x = player_pos.x + player_width * 0.5
-	var anchor_x := clampf(player_center_x + _next_range(-170.0, 170.0), TARGET_MIN_X, TARGET_MAX_X)
+	var anchor_x := clampf(player_center_x + _next_range(-170.0, 170.0), TARGET_MIN_X, _target_max_x)
 	var roam_roll := _next_unit()
 	if roam_roll < 0.34:
-		anchor_x = _next_range(TARGET_MIN_X, TARGET_MAX_X)
+		anchor_x = _next_range(TARGET_MIN_X, _target_max_x)
 	return Vector2(anchor_x, _next_range(TARGET_MIN_Y, TARGET_MAX_Y))
 
 

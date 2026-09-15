@@ -7,7 +7,7 @@ const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_po
 func throw_soap(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
 	var start_pos: Vector2 = _get_player_throw_start(owner, pending_throw, 15.0)
 	var land_y: float = _get_float(controller, "SOAP_LAND_Y")
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var raw_target_pos: Vector2 = _get_vector2(
 		pending_throw,
 		"target_position",
@@ -47,7 +47,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 	var projectiles: Array = _get_array(controller, "soap_projectiles")
 	if projectiles.is_empty():
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var land_y: float = _get_float(controller, "SOAP_LAND_Y")
 	var write_index := 0
@@ -93,7 +93,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 
 
 func land_soap(controller: Object, pos: Vector2, registry: Object, source: Dictionary = {}) -> void:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var land_y: float = _get_float(controller, "SOAP_LAND_Y")
 	var duration_frames: float = _get_float(controller, "SOAP_LAND_DURATION_FRAMES")
 	var landed_x: float = clamp(pos.x, 30.0, field_width - 30.0)
@@ -115,7 +115,7 @@ func update_landed(controller: Object, owner: Object, registry: Object, fps_scal
 	var landed_soaps: Array = _get_array(controller, "landed_soaps")
 	if landed_soaps.is_empty():
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var land_y: float = _get_float(controller, "SOAP_LAND_Y")
 	var duration_frames: float = _get_float(controller, "SOAP_LAND_DURATION_FRAMES")
 	var collision_size: Vector2 = _get_vector2_property(controller, "SOAP_COLLISION_RECT", Vector2(70.0, 50.0))
@@ -255,7 +255,7 @@ func update_boss_slip(controller: Object, owner: Object, delta: float) -> void:
 	var trails: Array = _get_array(controller, "soap_foam_trails")
 	if trails.size() >= int(_get_float(controller, "SOAP_FOAM_TRAIL_CAP")):
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"boss_pos",

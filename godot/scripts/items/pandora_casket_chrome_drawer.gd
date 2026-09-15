@@ -67,7 +67,7 @@ func is_prewarmed() -> bool:
 	return textures[0] != null and textures[1] != null and textures[2] != null and textures[3] != null
 
 
-func prepare_selection(renderer: Object, items: Array, cache: Dictionary, names: Dictionary, view: Vector2) -> void:
+func prepare_selection(renderer: Object, items: Array, cache: Dictionary, names: Dictionary, view: Vector2, field_width: float = 760.0) -> void:
 	# Entry preparation also covers an item equipped after the boot prewarm lane.
 	if _brush == null:
 		var source := load("res://assets/fonts/NanumBrushScript-Regular.ttf") as FontFile
@@ -91,15 +91,18 @@ func prepare_selection(renderer: Object, items: Array, cache: Dictionary, names:
 	_hint = Language.translate_text("←/→ / 클릭 / Enter")
 	_font = ThemeDB.fallback_font
 	_view = Vector2.ZERO
-	prepare_view(view)
+	prepare_view(view, field_width)
 
 
-func prepare_view(view: Vector2) -> void:
-	if _view == view or view.x <= 0.0 or view.y <= 0.0 or _font == null:
+var _field_width := 760.0
+
+func prepare_view(view: Vector2, field_width: float = 760.0) -> void:
+	if (_view == view and _field_width == field_width) or view.x <= 0.0 or view.y <= 0.0 or _font == null:
 		return
 	_view = view
-	var game := _view_layout.build_game_layout(view, 760.0, 750.0)
-	var bar := TopBar.build_layout(game.game_offset, game.game_size)
+	_field_width = field_width
+	var game := _view_layout.build_game_layout(view, field_width, 750.0)
+	var bar := TopBar.build_layout(game.game_offset, game.game_size, field_width)
 	var board: Rect2 = bar.get("board_rect", Rect2())
 	_title_y = Layout.title_y(view, board.end.y)
 	_title_size = int(clampf(view.y * 0.041, 30.0, 64.0))

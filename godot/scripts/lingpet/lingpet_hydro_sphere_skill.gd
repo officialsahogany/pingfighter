@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetHydroSphereRenderer := preload("res://scripts/lingpet/lingpet_hydro_sphere_renderer.gd")
 const LingpetHydroSpherePayloadFactory := preload("res://scripts/lingpet/lingpet_hydro_sphere_payload_factory.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -43,6 +45,9 @@ var _ambient_timer := 0.0
 var _renderer: Object = LingpetHydroSphereRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_projectile_active = false
 	_projectile_pos = Vector2.ZERO
@@ -64,6 +69,7 @@ func prewarm() -> void:
 
 
 func update(delta: float, owner: Object, registry: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta: float = maxf(0.0, delta)
 	_splash_timer = maxf(0.0, _splash_timer - safe_delta)
 	var puddle_delta: float = safe_delta
@@ -163,7 +169,7 @@ func get_snapshot() -> Dictionary:
 func _spawn_puddle(owner: Object) -> void:
 	var wall_y: float = _get_wall_y(owner)
 	var impact_pos := Vector2(
-		clampf(_projectile_pos.x, PROJECTILE_RADIUS, FIELD_WIDTH - PROJECTILE_RADIUS),
+		clampf(_projectile_pos.x, PROJECTILE_RADIUS, _field_width - PROJECTILE_RADIUS),
 		wall_y
 	)
 	_projectile_active = false
@@ -256,7 +262,7 @@ func _is_boss_touching_puddle(owner: Object) -> bool:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w: float = maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h: float = maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

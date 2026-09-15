@@ -198,7 +198,8 @@ func build_layout_state_from_runtime_state(
 ) -> Dictionary:
 	if runtime_state == null:
 		return {}
-	return build_layout_state(registry, view_size, runtime_state.get_stats_context_owner())
+	var owner: Object = runtime_state.get_stats_context_owner() if runtime_state.has_method("get_stats_context_owner") else null
+	return build_layout_state(registry, view_size, owner)
 
 
 func build_particles(color: Color) -> Array:

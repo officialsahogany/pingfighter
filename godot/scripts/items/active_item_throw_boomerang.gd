@@ -113,7 +113,7 @@ func update_boomerangs(
 		return
 
 	var fps_scale: float = delta * 60.0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(field_width * 0.5 - 77.5, field_height - 50.0))
 	var player_center := Vector2(player_pos.x + 155.0 * 0.5, player_pos.y + 25.0)
@@ -177,7 +177,7 @@ func update_boomerangs(
 
 
 func update_outgoing(controller: Object, boomerang: Dictionary, boss_rect: Rect2, fps_scale: float) -> Vector2:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var max_travel_y: float = _get_float(controller, "BOOMERANG_MAX_TRAVEL_Y", 25.0)
 	var curve_amplitude: float = _get_float(controller, "BOOMERANG_CURVE_AMPLITUDE", 60.0)

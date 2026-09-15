@@ -29,6 +29,9 @@ func prewarm_step() -> bool:
 	return true
 
 
+var field_width := 760.0
+
+
 func draw(
 	canvas: CanvasItem,
 	shake_offset: Vector2,
@@ -117,7 +120,7 @@ func _draw_cast_effect(
 		return
 	if flash_alpha > 0.01:
 		canvas.draw_rect(
-			Rect2(Vector2.ZERO, Vector2(760.0, 750.0)),
+			Rect2(Vector2.ZERO, Vector2(field_width, 750.0)),
 			Color(200.0 / 255.0, 220.0 / 255.0, 1.0, min(0.40, flash_alpha * 0.18))
 		)
 	for ring in wave_rings:

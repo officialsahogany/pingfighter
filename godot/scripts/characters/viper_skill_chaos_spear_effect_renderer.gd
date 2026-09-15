@@ -260,11 +260,11 @@ func draw_chaos_fallback_effects(
 			)
 
 
-func draw_chaos_cancel_flash(canvas: CanvasItem, cancel_flash_frames: float) -> void:
+func draw_chaos_cancel_flash(canvas: CanvasItem, cancel_flash_frames: float, field_width: float = 760.0) -> void:
 	if cancel_flash_frames <= 0.0:
 		return
 	var flash_alpha: float = clamp(cancel_flash_frames / 16.0, 0.0, 1.0) * 0.22
-	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(760.0, 750.0)), Color(0.64, 0.16, 1.0, flash_alpha))
+	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(field_width, 750.0)), Color(0.64, 0.16, 1.0, flash_alpha))
 
 
 func update_chaos_absorb_pulses(pulses: Array, center: Vector2, fps_scale: float) -> void:

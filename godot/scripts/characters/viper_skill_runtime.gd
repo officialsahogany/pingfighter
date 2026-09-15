@@ -500,6 +500,9 @@ func get_cutin_progress() -> float: return cutin_state.get_progress()
 func get_cutin_phase() -> String: return cutin_state.get_phase()
 func has_visible_effects() -> bool: return visibility_query.has_visible_effects(self)
 func needs_ball_motion_update() -> bool: return visibility_query.needs_ball_motion_update(self)
+var field_width := 760.0
+
+
 func needs_effect_update() -> bool: return visibility_query.needs_effect_update(self)
 func is_chaos_blackhole_audio_active() -> bool: return visibility_query.is_chaos_blackhole_audio_active(self)
 func update_hitstop_particles(fps_scale: float) -> void:

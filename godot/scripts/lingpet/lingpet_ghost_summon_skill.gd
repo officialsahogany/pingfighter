@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const LingpetGhostSummonRenderer := preload("res://scripts/lingpet/lingpet_ghost_summon_renderer.gd")
 const LingpetGhostSummonPayloadFactory := preload("res://scripts/lingpet/lingpet_ghost_summon_payload_factory.gd")
@@ -61,6 +63,9 @@ var _active_skill_level := 1
 var _renderer: Object = LingpetGhostSummonRenderer.new()
 
 
+var _game_right := GAME_RIGHT
+
+
 func reset() -> void:
 	_active = false
 	_elapsed = 0.0
@@ -96,11 +101,12 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_game_right = PlayfieldWidthPolicy.get_width(_owner)
 	reset()
 	_active = true
 	_elapsed = 0.0
 	_active_skill_level = _get_active_skill_level(launch_context)
-	_launch_origin = Vector2(clampf(origin.x, GAME_LEFT + 20.0, GAME_RIGHT - 20.0), clampf(origin.y, 0.0, FIELD_HEIGHT))
+	_launch_origin = Vector2(clampf(origin.x, GAME_LEFT + 20.0, _game_right - 20.0), clampf(origin.y, 0.0, FIELD_HEIGHT))
 	_release_dir = 1.0 if bool(launch_context.get("caster_is_top", false)) else -1.0
 	for idx in range(GHOST_Y_POSITIONS.size()):
 		_ghosts.append(_make_ghost(idx, _launch_origin, float(GHOST_Y_POSITIONS[idx])))
@@ -110,6 +116,7 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 
 
 func update(delta: float, owner: Object, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_game_right = PlayfieldWidthPolicy.get_width(owner)
 	_last_audio_registry = registry
 	var safe_delta: float = maxf(0.0, delta)
 	_time_since_release += safe_delta
@@ -186,7 +193,7 @@ func get_snapshot() -> Dictionary:
 
 
 func _make_ghost(index: int, origin: Vector2, target_y: float) -> Dictionary:
-	return LingpetGhostSummonPayloadFactory.build_ghost(index, origin, target_y, GAME_LEFT, GAME_RIGHT)
+	return LingpetGhostSummonPayloadFactory.build_ghost(index, origin, target_y, GAME_LEFT, _game_right)
 
 
 func _update_ghosts(delta: float, owner: Object, registry: Object) -> void:
@@ -232,8 +239,8 @@ func _update_roaming_ghost(ghost: Dictionary, delta: float, owner: Object, regis
 	if pos.x - GHOST_WIDTH * 0.5 < GAME_LEFT:
 		pos.x = GAME_LEFT + GHOST_WIDTH * 0.5
 		vx = absf(vx) * 0.5
-	elif pos.x + GHOST_WIDTH * 0.5 > GAME_RIGHT:
-		pos.x = GAME_RIGHT - GHOST_WIDTH * 0.5
+	elif pos.x + GHOST_WIDTH * 0.5 > _game_right:
+		pos.x = _game_right - GHOST_WIDTH * 0.5
 		vx = -absf(vx) * 0.5
 	if absf(vx) > 10.0:
 		vx = signf(vx) * 10.0
@@ -363,7 +370,7 @@ func _get_saved_release_velocity() -> Vector2:
 
 func _pick_teleport_target_x(current_x: float, owner: Object) -> float:
 	var min_x := GAME_LEFT + TELEPORT_EDGE_MARGIN
-	var max_x := GAME_RIGHT - TELEPORT_EDGE_MARGIN
+	var max_x := _game_right - TELEPORT_EDGE_MARGIN
 	var use_far_from_boss := randf() < _get_far_teleport_chance()
 	var ranges: Array[Vector2] = []
 	if use_far_from_boss:
@@ -392,14 +399,14 @@ func _get_far_teleport_ranges(owner: Object, min_x: float, max_x: float) -> Arra
 
 func _sample_x_from_ranges(ranges: Array[Vector2]) -> float:
 	if ranges.is_empty():
-		return randf_range(GAME_LEFT + TELEPORT_EDGE_MARGIN, GAME_RIGHT - TELEPORT_EDGE_MARGIN)
+		return randf_range(GAME_LEFT + TELEPORT_EDGE_MARGIN, _game_right - TELEPORT_EDGE_MARGIN)
 	var range_value: Vector2 = ranges[randi() % ranges.size()]
 	return randf_range(range_value.x, range_value.y)
 
 
 func _pick_farthest_range_edge(ranges: Array[Vector2], current_x: float) -> float:
 	if ranges.is_empty():
-		return clampf(current_x, GAME_LEFT + TELEPORT_EDGE_MARGIN, GAME_RIGHT - TELEPORT_EDGE_MARGIN)
+		return clampf(current_x, GAME_LEFT + TELEPORT_EDGE_MARGIN, _game_right - TELEPORT_EDGE_MARGIN)
 	var best_x := ranges[0].x
 	var best_distance := -1.0
 	for range_value in ranges:

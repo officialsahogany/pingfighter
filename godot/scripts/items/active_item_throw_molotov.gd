@@ -42,7 +42,7 @@ func update_molotovs(controller: Object, owner: Object, registry: Object, delta:
 	if molotovs.is_empty():
 		return
 	var fps_scale: float = delta * 60.0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var write_index := 0
 	for read_index in range(molotovs.size()):
@@ -151,7 +151,7 @@ func update_fire_zones(controller: Object, owner: Object, registry: Object, delt
 		if residual > 0.0 and controller != null:
 			controller.set("molotov_fire_slow_timer_frames", max(0.0, residual - fps_scale))
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"boss_pos",
@@ -272,7 +272,7 @@ func seed_flames(_controller: Object, zone: Dictionary, center: Vector2, count: 
 
 
 func _resolve_fire_zone_center(controller: Object, center: Vector2, fire_width: float, _fire_height: float) -> Vector2:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var margin_x: float = max(10.0, fire_width * 0.5)
 	return Vector2(
 		clamp(center.x, margin_x, max(margin_x, field_width - margin_x)),
@@ -322,7 +322,7 @@ func update_flames(zone: Dictionary, fps_scale: float) -> void:
 func _apply_fire_knockback_step(controller: Object, owner: Object, delta_x: float) -> void:
 	if owner == null:
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_width := 100.0
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,

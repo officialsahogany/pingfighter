@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # 승리 전리품 페이즈: 매치 승리 스코어보드가 끝난 뒤 결과화면으로 바로 넘어가지
 # 않고, 패배한 보스 몸에서 보상 상자를 떨어뜨려 플레이어가 패들로 주워 열게 하는
 # 인게임 페이즈. 모든 상자를 열면 finish_callback(결과화면 진입)을 1회 호출한다.
@@ -149,6 +151,9 @@ var _reward_pick_state: Object = TowerRewardPickState.new()
 var _reward_pick_roll_overrides_for_tests: Dictionary = {}
 
 
+var _field_width := FIELD_WIDTH
+
+
 func start(
 	owner: Object,
 	registry: Object,
@@ -156,6 +161,7 @@ func start(
 	boss_score: int,
 	new_finish_callback: Callable
 ) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if active:
 		return false
 	var score_rules: Object = registry.get_instance("match_score_state") if registry != null else null
@@ -227,6 +233,7 @@ func prepare_restored_event_victory(owner: Object, registry: Object) -> bool:
 
 
 func start_restored_event_victory(owner: Object, registry: Object, new_finish_callback: Callable) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if active or registry == null: return false
 	var tower: Object = registry.get_instance("tower_ascent_flow_owner")
 	if tower == null or str(tower.get_event_combat_state().get("status", "")) != "victory_pending":
@@ -363,7 +370,7 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	if canvas == null or not active:
 		return
 	if is_reward_pick_active():
-		_reward_pick_state.draw(canvas, Vector2(FIELD_WIDTH, FIELD_HEIGHT))
+		_reward_pick_state.draw(canvas, Vector2(_field_width, FIELD_HEIGHT))
 		return
 	_draw_intro_impact(canvas, shake_offset)
 	_draw_boss_drop_flash(canvas, shake_offset)
@@ -391,7 +398,7 @@ func draw_top_bar_absorption(canvas: CanvasItem) -> void:
 func get_status_for_tests() -> Dictionary:
 	if is_reward_pick_active():
 		var reward_model: Dictionary = _reward_pick_state.build_view_model(
-			Vector2(FIELD_WIDTH, FIELD_HEIGHT)
+			Vector2(_field_width, FIELD_HEIGHT)
 		)
 		return {
 			"active": active,
@@ -502,7 +509,7 @@ func _build_boxes(plan_boxes: Array, owner: Object) -> Array:
 		var rest_x: float = clampf(
 			origin.x + spread_step,
 			DROP_X_MARGIN_PX,
-			FIELD_WIDTH - DROP_X_MARGIN_PX
+			_field_width - DROP_X_MARGIN_PX
 		)
 		built.append({
 			"kind": kind,
@@ -957,7 +964,7 @@ func _draw_intro_impact(canvas: CanvasItem, shake_offset: Vector2) -> void:
 	# 화이트 플래시(플레이필드 전면, 급감쇠) — 무너지는 순간의 원-펀치.
 	if elapsed_sec < INTRO_IMPACT_FLASH_SEC:
 		var flash_alpha: float = INTRO_IMPACT_FLASH_ALPHA * (1.0 - elapsed_sec / INTRO_IMPACT_FLASH_SEC)
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(FIELD_WIDTH, FIELD_HEIGHT)), Color(1.0, 0.98, 0.92, flash_alpha))
+		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(_field_width, FIELD_HEIGHT)), Color(1.0, 0.98, 0.92, flash_alpha))
 	# 더스트 퍼프: 보스 발치에서 옆으로 퍼지며 살짝 떠오르는 흙빛 모트(결정적).
 	var dust_ratio: float = clampf(1.0 - elapsed_sec / INTRO_IMPACT_DUST_SEC, 0.0, 1.0)
 	var spread: float = 1.0 - dust_ratio

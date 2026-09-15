@@ -14,6 +14,9 @@ const SPARK_COUNT := 22
 var _strawberry_renderer: Object = HornStrawberryPaddleRenderer.new()
 
 
+var _field_size := FIELD_SIZE
+
+
 func is_visible(context: Dictionary) -> bool:
 	var state_name: String = str(context.get("state", ""))
 	return state_name == STATE_TRANSFORM_EVENT or state_name == STATE_DETRANSFORM_EVENT
@@ -29,6 +32,7 @@ func build_phase_context(context: Dictionary) -> Dictionary:
 
 
 func draw(canvas: CanvasItem, shake_offset: Vector2, context: Dictionary, draw_context: Dictionary = {}) -> void:
+	_field_size = Vector2(float(draw_context.get("width", FIELD_SIZE.x)), FIELD_SIZE.y)
 	if canvas == null:
 		return
 	var phase: Dictionary = build_phase_context(context)
@@ -67,7 +71,7 @@ func _draw_transform(
 	draw_context: Dictionary
 ) -> void:
 	var pulse: float = sin(progress * PI)
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.10, 0.0, 0.05, 0.08 + 0.18 * pulse), true)
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.10, 0.0, 0.05, 0.08 + 0.18 * pulse), true)
 	if progress < 0.35:
 		_draw_phase_rise_spin(canvas, player_center, paddle_size, progress / 0.35, draw_context)
 	elif progress < 0.60:
@@ -100,7 +104,7 @@ func _draw_phase_rise_spin(canvas: CanvasItem, player_center: Vector2, paddle_si
 func _draw_phase_swirl(canvas: CanvasItem, player_center: Vector2, phase_progress: float) -> void:
 	var p: float = clamp(phase_progress, 0.0, 1.0)
 	var center := player_center + Vector2(0.0, -80.0)
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.20, 0.0, 0.08, 0.16 + p * 0.16), true)
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.20, 0.0, 0.08, 0.16 + p * 0.16), true)
 	for i in range(34):
 		var lane: float = float(i) / 34.0
 		var angle: float = lane * TAU * 3.0 + p * TAU * 2.4
@@ -120,7 +124,7 @@ func _draw_phase_burst(canvas: CanvasItem, player_center: Vector2, phase_progres
 	var p: float = clamp(phase_progress, 0.0, 1.0)
 	var center := player_center + Vector2(0.0, -80.0)
 	var flash: float = pow(1.0 - p, 0.65)
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(1.0, 0.88, 0.88, 0.34 * flash), true)
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(1.0, 0.88, 0.88, 0.34 * flash), true)
 	for i in range(3):
 		var local_p: float = clamp((p - float(i) * 0.14) / max(0.001, 1.0 - float(i) * 0.14), 0.0, 1.0)
 		if local_p <= 0.0:
@@ -179,7 +183,7 @@ func _draw_phase_landing(
 func _draw_detransform(canvas: CanvasItem, player_center: Vector2, progress: float) -> void:
 	var p: float = clamp(progress, 0.0, 1.0)
 	var center := player_center + Vector2(0.0, -18.0)
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.26, 0.22, 0.42, 0.12 * sin(p * PI)), true)
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.26, 0.22, 0.42, 0.12 * sin(p * PI)), true)
 	for i in range(3):
 		var radius: float = 42.0 + (1.0 - p) * 130.0 + float(i) * 26.0
 		canvas.draw_arc(center, radius, 0.0, TAU, RING_SEGMENTS, Color(0.72, 0.70, 1.0, (1.0 - p) * 0.40), 3.0, true)

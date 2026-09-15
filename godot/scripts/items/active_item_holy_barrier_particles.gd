@@ -9,6 +9,9 @@ const HOLY_BARRIER_Y_OFFSET := 5.0
 const HOLY_BARRIER_PARTICLE_INTERVAL_FRAMES := 5.0
 
 
+var field_width := FIELD_WIDTH
+
+
 func advance_idle_particles(
 	particles: Array[Dictionary],
 	accumulator_frames: float,
@@ -31,7 +34,7 @@ func spawn_hit_particles(particles: Array[Dictionary], impact_pos: Vector2) -> v
 func spawn_idle_particles(particles: Array[Dictionary]) -> void:
 	var barrier_center_y: float = FIELD_HEIGHT - HOLY_BARRIER_Y_OFFSET - HOLY_BARRIER_HEIGHT * 0.5
 	for _i in range(2):
-		particles.append(ActiveItemHolyBarrierParticlePayloadFactory.build_idle_particle(FIELD_WIDTH, barrier_center_y))
+		particles.append(ActiveItemHolyBarrierParticlePayloadFactory.build_idle_particle(field_width, barrier_center_y))
 
 
 func update_particles(particles: Array[Dictionary], fps_scale: float, delta: float) -> void:

@@ -340,6 +340,10 @@ func _deactivate_all_molotov_hosts() -> void:
 		_molotov_fx_hosts_burst_triggered[slot_idx] = false
 
 
+var field_width := MOLOTOV_PLAYFIELD_GAME_WIDTH
+var _cached_field_width := -1.0
+
+
 func _get_molotov_playfield_layout(canvas: CanvasItem) -> Dictionary:
 	# FX hosts are child nodes, so they need the same screen-space projection
 	# that the playfield draw transform applies to direct canvas draws.
@@ -352,15 +356,17 @@ func _get_molotov_playfield_layout(canvas: CanvasItem) -> Dictionary:
 	if (
 		not viewport_size.is_equal_approx(_molotov_view_cached_viewport_size)
 		or _molotov_view_layout == null
+		or not is_equal_approx(_cached_field_width, field_width)
 	):
 		if _molotov_view_layout == null:
 			_molotov_view_layout = BattleViewLayout.new()
 		var layout: Dictionary = _molotov_view_layout.build_game_layout(
 			viewport_size,
-			MOLOTOV_PLAYFIELD_GAME_WIDTH,
+			field_width,
 			MOLOTOV_PLAYFIELD_GAME_HEIGHT
 		)
 		_molotov_view_cached_viewport_size = viewport_size
+		_cached_field_width = field_width
 		var layout_offset_value: Variant = layout.get("game_offset", Vector2.ZERO)
 		_molotov_view_cached_game_offset = (
 			layout_offset_value if layout_offset_value is Vector2 else Vector2.ZERO

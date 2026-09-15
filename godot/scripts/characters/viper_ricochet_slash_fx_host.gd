@@ -177,6 +177,7 @@ func sync_state(state: Dictionary, active: bool) -> void:
 		return
 	set_active(true)
 	var render_scale: float = maxf(0.01, float(state.get("render_scale", 1.0)))
+	_clip.size = Vector2(state.get("game_size", GAME_SIZE * render_scale)) / render_scale
 	position = _as_vector2(state.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
 	_shake = _as_vector2(state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)

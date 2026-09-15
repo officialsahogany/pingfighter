@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MIN_CREATION_SECONDS := 0.05
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -85,6 +87,9 @@ var _body_particles: Array[Dictionary] = []
 var _renderer: Object = LingpetSandPrisonRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm() -> void:
 	_renderer.prewarm()
 
@@ -97,10 +102,10 @@ func reset() -> void:
 	_cast_pos = Vector2.ZERO
 	_boss_size = Vector2(DEFAULT_BOSS_PADDLE_WIDTH, DEFAULT_BOSS_HITBOX_HEIGHT)
 	_boss_y = 25.0
-	_cage_center = FIELD_WIDTH * 0.5
+	_cage_center = _field_width * 0.5
 	_cage_half = 125.0
-	_cage_left = FIELD_WIDTH * 0.5 - 125.0
-	_cage_right = FIELD_WIDTH * 0.5 + 125.0
+	_cage_left = _field_width * 0.5 - 125.0
+	_cage_right = _field_width * 0.5 + 125.0
 	_active_skill_level = 1
 	_wash_dir = 1.0
 	_retries_remaining = 0
@@ -138,6 +143,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return false
 	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
@@ -150,6 +156,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _active:
 		if _owns_clamp and owner != null:
 			_release(owner)
@@ -313,11 +320,11 @@ func _begin_summon(origin: Vector2, owner: Object = null) -> bool:
 		maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", DEFAULT_BOSS_PADDLE_WIDTH))),
 		maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", DEFAULT_BOSS_HITBOX_HEIGHT)))
 	)
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 25.0))
 	var boss_center_x := boss_pos.x + _boss_size.x * 0.5
 	_boss_y = boss_pos.y
 	_cage_half = randf_range(CAGE_HALF_MIN, CAGE_HALF_MAX)
-	_cage_center = clampf(boss_center_x, _cage_half, FIELD_WIDTH - _cage_half)
+	_cage_center = clampf(boss_center_x, _cage_half, _field_width - _cage_half)
 	_cage_left = _cage_center - _cage_half
 	_cage_right = _cage_center + _cage_half
 	_cast_pos = origin if origin != Vector2.ZERO else Vector2(_cage_center, FIELD_HEIGHT - 120.0)
@@ -432,7 +439,7 @@ func _clear_owner_clamp(owner: Object) -> bool:
 		return false
 	owner.set(CLAMP_ACTIVE_KEY, false)
 	owner.set(CAGE_LEFT_KEY, 0.0)
-	owner.set(CAGE_RIGHT_KEY, FIELD_WIDTH)
+	owner.set(CAGE_RIGHT_KEY, PlayfieldWidthPolicy.get_width(owner))
 	return true
 
 
@@ -632,4 +639,4 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 
 
 func _is_companion_onscreen(companion_pos: Vector2) -> bool:
-	return companion_pos.x >= 0.0 and companion_pos.x <= FIELD_WIDTH and companion_pos.y >= 0.0 and companion_pos.y <= FIELD_HEIGHT
+	return companion_pos.x >= 0.0 and companion_pos.x <= _field_width and companion_pos.y >= 0.0 and companion_pos.y <= FIELD_HEIGHT

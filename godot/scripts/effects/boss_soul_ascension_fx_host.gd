@@ -149,7 +149,15 @@ func _particles(node_name: String, texture: Texture2D, shader_material: Material
 
 func sync_layout(offset: Vector2, size: Vector2) -> void:
 	position = offset
-	scale = size / Vector2(760, 750)
+	var render_scale := maxf(0.001, size.y / 750.0)
+	scale = Vector2.ONE * render_scale
+	var field_size := size / render_scale
+	if _clip != null:
+		_clip.size = field_size
+	if dust != null:
+		dust.visibility_rect = Rect2(Vector2.ZERO, field_size)
+	if wisps != null:
+		wisps.visibility_rect = Rect2(Vector2.ZERO, field_size)
 
 
 func begin(source: Dictionary) -> bool:

@@ -7,7 +7,7 @@ const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_po
 func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
 	var start_pos: Vector2 = _get_player_throw_start(owner, pending_throw, 15.0)
 	var land_y: float = _get_float(controller, "DYNAMITE_LAND_Y")
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var raw_target_pos: Vector2 = _get_vector2(
 		pending_throw,
 		"target_position",
@@ -53,7 +53,7 @@ func update_placed(controller: Object, owner: Object, registry: Object, fps_scal
 
 
 func place_dynamite(controller: Object, pos: Vector2, registry: Object, source: Dictionary = {}) -> void:
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var placed_x: float = clamp(pos.x, 20.0, field_width - 20.0)
 	_get_array(controller, "placed_dynamites").append({
 		"position": Vector2(
@@ -110,7 +110,7 @@ func detonate_placed_on_round_end(controller: Object, owner: Object, registry: O
 	var placed_dynamites: Array = _get_array(controller, "placed_dynamites")
 	if placed_dynamites.is_empty():
 		return 0
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var fallback_pos := Vector2(field_width * 0.5, _get_float(controller, "DYNAMITE_PLACED_MAX_Y"))
 	var detonation_queue: Array[Dictionary] = []
 	for placed_value in placed_dynamites:
@@ -223,7 +223,7 @@ func _update_projectiles(controller: Object, registry: Object, fps_scale: float)
 	var dynamites: Array = _get_array(controller, "dynamites")
 	if dynamites.is_empty():
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var write_index := 0
 	for read_index in range(dynamites.size()):
@@ -273,7 +273,7 @@ func _update_placed(controller: Object, owner: Object, registry: Object, fps_sca
 	var placed_dynamites: Array = _get_array(controller, "placed_dynamites")
 	if placed_dynamites.is_empty():
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"boss_pos",
@@ -384,7 +384,7 @@ func _seed_explosion_particles(controller: Object, explosion: Dictionary, center
 func _apply_boss_effect(controller: Object, owner: Object, center: Vector2) -> void:
 	if owner == null:
 		return
-	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
+	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(
 		owner,
 		"boss_pos",

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 # Serabi (세라비 / orbi) active skill 중력가속 / Gravity Accel.
@@ -60,6 +62,9 @@ var _particles: Array[Dictionary] = []
 var _last_applied_upward := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_active_seconds = 0.0
 	_duration = 0.0
@@ -88,6 +93,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	reset()
 	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_duration = _resolve_level_float(launch_context, "duration_seconds", DEFAULT_DURATION_BY_LEVEL)
@@ -103,6 +109,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, _registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta := maxf(0.0, delta)
 	_update_particles(safe_delta)
 	if _active_seconds <= 0.0:
@@ -198,7 +205,7 @@ func _spawn_ambient_particles(delta: float) -> void:
 	for _i in range(AMBIENT_BURST):
 		if _particles.size() >= PARTICLE_MAX:
 			return
-		var x := randf_range(20.0, FIELD_WIDTH - 20.0)
+		var x := randf_range(20.0, _field_width - 20.0)
 		var y := randf_range(FIELD_HEIGHT * 0.35, FIELD_HEIGHT - 20.0)
 		# Particles stream UP toward the boss, visualizing the gravity direction.
 		_particles.append({
@@ -241,7 +248,7 @@ func _draw_field(canvas: CanvasItem, shake_offset: Vector2) -> void:
 	var time_seconds := float(Time.get_ticks_msec()) / 1000.0
 	# Soft full-field purple overlay (gravity-warp mood).
 	canvas.draw_rect(
-		Rect2(shake_offset, Vector2(FIELD_WIDTH, FIELD_HEIGHT)),
+		Rect2(shake_offset, Vector2(_field_width, FIELD_HEIGHT)),
 		Color(FIELD_COLOR.r, FIELD_COLOR.g, FIELD_COLOR.b, 0.12 * alpha),
 		true
 	)
@@ -254,7 +261,7 @@ func _draw_field(canvas: CanvasItem, shake_offset: Vector2) -> void:
 		var line_phase := time_seconds * 2.2 + float(i)
 		var points := PackedVector2Array()
 		var x := 20.0
-		while x <= FIELD_WIDTH - 20.0:
+		while x <= _field_width - 20.0:
 			var wy := base_y + sin(x * freq + line_phase) * amp
 			points.append(Vector2(x, wy) + shake_offset)
 			x += 24.0

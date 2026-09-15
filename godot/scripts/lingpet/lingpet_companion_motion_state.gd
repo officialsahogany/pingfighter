@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetCompanionDefenseState := preload(
 	"res://scripts/lingpet/lingpet_companion_defense_state.gd"
 )
@@ -195,6 +197,9 @@ var defense_guard_aura_ratio: float:
 		_defense_state.defense_guard_aura_ratio = value
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	pos = Vector2.ZERO
 	motion_style = MOTION_STYLE_PATROL
@@ -249,6 +254,10 @@ func _get_vector2_from_variant(value: Variant, fallback: Vector2) -> Vector2:
 	return fallback
 
 
+func get_playfield_width() -> float:
+	return _field_width
+
+
 func update(
 	delta: float,
 	owner: Object,
@@ -263,6 +272,7 @@ func update(
 	duration_speed_scale: float = 1.0,
 	companion_exhausted: bool = false
 ) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	motion_style = _normalize_motion_style(motion_style_value)
 	appearance_rate = clampf(appearance_rate_value, 0.0, 1.0)
 	var speed_scale := clampf(duration_speed_scale, 0.0, 1.0)
@@ -358,6 +368,7 @@ func initialize(
 	speed_max: float,
 	motion_style_value: String = MOTION_STYLE_PATROL
 ) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	motion_style = _normalize_motion_style(motion_style_value)
 	if motion_style == MOTION_STYLE_SORTIE_FLIGHT:
 		_initialize_sortie_flight(owner, randomize_x, trigger_count, speed_min, speed_max)
@@ -393,10 +404,11 @@ func initialize(
 
 
 func sync_lane(owner: Object) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var lane: Dictionary = _resolve_lane(owner)
 	patrol_lane_y = float(lane.get("y", FIELD_HEIGHT - 50.0))
 	patrol_min_x = float(lane.get("min_x", COMPANION_PATROL_EDGE_MARGIN))
-	patrol_max_x = float(lane.get("max_x", FIELD_WIDTH - COMPANION_PATROL_EDGE_MARGIN))
+	patrol_max_x = float(lane.get("max_x", _field_width - COMPANION_PATROL_EDGE_MARGIN))
 	if pos != Vector2.ZERO:
 		pos.x = clampf(pos.x, patrol_min_x, patrol_max_x)
 		pos.y = patrol_lane_y
@@ -530,6 +542,7 @@ func resume_sortie_loiter_from_current(
 	speed_max: float,
 	motion_style_value: String = MOTION_STYLE_PATROL
 ) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	motion_style = _normalize_motion_style(motion_style_value)
 	if motion_style != MOTION_STYLE_SORTIE_FLIGHT:
 		return false
@@ -537,7 +550,7 @@ func resume_sortie_loiter_from_current(
 		patrol_seed = _build_seed(owner, trigger_count)
 	if pos == Vector2.ZERO:
 		pos = _get_sortie_center_target()
-	pos.x = clampf(pos.x, COMPANION_RADIUS + 20.0, FIELD_WIDTH - COMPANION_RADIUS - 20.0)
+	pos.x = clampf(pos.x, COMPANION_RADIUS + 20.0, _field_width - COMPANION_RADIUS - 20.0)
 	pos.y = clampf(pos.y, COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0)
 	motion_visible = true
 	sortie_phase = SORTIE_PHASE_LOITER
@@ -656,7 +669,7 @@ func _begin_free_ghost_hidden() -> void:
 func _begin_free_ghost_visible() -> void:
 	# Reappear at a NEW random inside spot (teleport blink), then fade in.
 	pos = Vector2(
-		_next_range(FREE_FLIGHT_INSIDE_MARGIN_X, FIELD_WIDTH - FREE_FLIGHT_INSIDE_MARGIN_X),
+		_next_range(FREE_FLIGHT_INSIDE_MARGIN_X, _field_width - FREE_FLIGHT_INSIDE_MARGIN_X),
 		_next_range(FREE_FLIGHT_INSIDE_MARGIN_Y, FIELD_HEIGHT - FREE_FLIGHT_INSIDE_MARGIN_Y)
 	)
 	free_flight_target = pos
@@ -672,7 +685,7 @@ func _begin_free_ghost_visible() -> void:
 func _pick_ghost_wander_target() -> void:
 	# A nearby point within the field so the visible ghost drifts locally (not a
 	# cross-field roam). Re-picked when reached; cleared/replaced on each reappear.
-	var tx: float = clampf(pos.x + _next_range(-FREE_GHOST_WANDER_RADIUS, FREE_GHOST_WANDER_RADIUS), FREE_FLIGHT_INSIDE_MARGIN_X, FIELD_WIDTH - FREE_FLIGHT_INSIDE_MARGIN_X)
+	var tx: float = clampf(pos.x + _next_range(-FREE_GHOST_WANDER_RADIUS, FREE_GHOST_WANDER_RADIUS), FREE_FLIGHT_INSIDE_MARGIN_X, _field_width - FREE_FLIGHT_INSIDE_MARGIN_X)
 	var ty: float = clampf(pos.y + _next_range(-FREE_GHOST_WANDER_RADIUS, FREE_GHOST_WANDER_RADIUS), FREE_FLIGHT_INSIDE_MARGIN_Y, FIELD_HEIGHT - FREE_FLIGHT_INSIDE_MARGIN_Y)
 	free_flight_target = Vector2(tx, ty)
 
@@ -691,7 +704,7 @@ func _initialize_free_flight(
 		patrol_seed = _build_seed(owner, trigger_count)
 	if randomize_pos or pos == Vector2.ZERO:
 		pos = Vector2(
-			_next_range(FREE_FLIGHT_INSIDE_MARGIN_X, FIELD_WIDTH - FREE_FLIGHT_INSIDE_MARGIN_X),
+			_next_range(FREE_FLIGHT_INSIDE_MARGIN_X, _field_width - FREE_FLIGHT_INSIDE_MARGIN_X),
 			_next_range(FREE_FLIGHT_INSIDE_MARGIN_Y, FIELD_HEIGHT - FREE_FLIGHT_INSIDE_MARGIN_Y)
 		)
 	else:
@@ -779,7 +792,7 @@ func _update_exhausted_flight_park(delta: float, owner: Object, _speed_min: floa
 	var step := minf(distance, FLIGHT_EXHAUSTED_PARK_SPEED * safe_delta)
 	motion_velocity = direction * (step / safe_delta)
 	pos += direction * step
-	pos.x = clampf(pos.x, COMPANION_RADIUS + 20.0, FIELD_WIDTH - COMPANION_RADIUS - 20.0)
+	pos.x = clampf(pos.x, COMPANION_RADIUS + 20.0, _field_width - COMPANION_RADIUS - 20.0)
 	pos.y = clampf(pos.y, COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0)
 	if absf(motion_velocity.x) > 1.0:
 		patrol_dir = 1.0 if motion_velocity.x > 0.0 else -1.0
@@ -793,14 +806,14 @@ func _get_exhausted_flight_park_target(owner: Object) -> Vector2:
 	# position each tick (offset.x stays ~0 → pure vertical descent).
 	var lane: Dictionary = _resolve_lane(owner)
 	return Vector2(
-		clampf(pos.x, COMPANION_RADIUS + 20.0, FIELD_WIDTH - COMPANION_RADIUS - 20.0),
+		clampf(pos.x, COMPANION_RADIUS + 20.0, _field_width - COMPANION_RADIUS - 20.0),
 		clampf(float(lane.get("y", FIELD_HEIGHT - 50.0)), COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0)
 	)
 
 
 func _get_exhausted_flight_entry_pos(target: Vector2) -> Vector2:
 	return Vector2(
-		clampf(target.x, COMPANION_RADIUS + 20.0, FIELD_WIDTH - COMPANION_RADIUS - 20.0),
+		clampf(target.x, COMPANION_RADIUS + 20.0, _field_width - COMPANION_RADIUS - 20.0),
 		clampf(target.y - FLIGHT_EXHAUSTED_PARK_ENTRY_OFFSET_Y, COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0)
 	)
 
@@ -885,7 +898,7 @@ func _start_sortie_entry(owner: Object, trigger_count: int, speed_min: float, sp
 	var speed_scale := clampf(duration_speed_scale, 0.0, 1.0)
 	var from_left := _next_unit() < 0.5
 	pos = Vector2(
-		-SORTIE_OFFSCREEN_MARGIN_X if from_left else FIELD_WIDTH + SORTIE_OFFSCREEN_MARGIN_X,
+		-SORTIE_OFFSCREEN_MARGIN_X if from_left else _field_width + SORTIE_OFFSCREEN_MARGIN_X,
 		_next_range(SORTIE_EDGE_Y_MIN, SORTIE_EDGE_Y_MAX)
 	)
 	free_flight_target = _get_sortie_center_target()
@@ -956,7 +969,7 @@ func _choose_sortie_loiter_target(speed_min: float, speed_max: float) -> void:
 
 func _get_sortie_center_target() -> Vector2:
 	return Vector2(
-		_next_range(SORTIE_CENTER_MIN_X, SORTIE_CENTER_MAX_X),
+		_next_range(SORTIE_CENTER_MIN_X, _field_width - 150.0),
 		_next_range(SORTIE_CENTER_MIN_Y, SORTIE_CENTER_MAX_Y)
 	)
 
@@ -967,10 +980,10 @@ func _get_sortie_exit_target() -> Vector2:
 		exit_left = motion_velocity.x < 0.0
 	else:
 		exit_left = _next_unit() < 0.5
-	if absf(pos.x - FIELD_WIDTH * 0.5) > FIELD_WIDTH * 0.25 and _next_unit() < 0.55:
-		exit_left = pos.x < FIELD_WIDTH * 0.5
+	if absf(pos.x - _field_width * 0.5) > _field_width * 0.25 and _next_unit() < 0.55:
+		exit_left = pos.x < _field_width * 0.5
 	return Vector2(
-		-SORTIE_OFFSCREEN_MARGIN_X if exit_left else FIELD_WIDTH + SORTIE_OFFSCREEN_MARGIN_X,
+		-SORTIE_OFFSCREEN_MARGIN_X if exit_left else _field_width + SORTIE_OFFSCREEN_MARGIN_X,
 		_next_range(SORTIE_EDGE_Y_MIN, SORTIE_EDGE_Y_MAX)
 	)
 
@@ -1009,7 +1022,7 @@ func _advance_sortie_steered(
 func _is_sortie_far_offscreen(value: Vector2) -> bool:
 	return (
 		value.x <= -SORTIE_OFFSCREEN_MARGIN_X
-		or value.x >= FIELD_WIDTH + SORTIE_OFFSCREEN_MARGIN_X
+		or value.x >= _field_width + SORTIE_OFFSCREEN_MARGIN_X
 		or value.y <= -SORTIE_OFFSCREEN_MARGIN_Y
 		or value.y >= FIELD_HEIGHT + SORTIE_OFFSCREEN_MARGIN_Y
 	)
@@ -1018,7 +1031,7 @@ func _is_sortie_far_offscreen(value: Vector2) -> bool:
 func _is_flight_park_offscreen(value: Vector2) -> bool:
 	return (
 		value.x < COMPANION_RADIUS
-		or value.x > FIELD_WIDTH - COMPANION_RADIUS
+		or value.x > _field_width - COMPANION_RADIUS
 		or value.y < COMPANION_RADIUS
 		or value.y > FIELD_HEIGHT - COMPANION_RADIUS
 	)
@@ -1027,7 +1040,7 @@ func _is_flight_park_offscreen(value: Vector2) -> bool:
 func _sync_free_flight_bounds() -> void:
 	patrol_lane_y = FIELD_HEIGHT * 0.5
 	patrol_min_x = -FREE_FLIGHT_MARGIN_X
-	patrol_max_x = FIELD_WIDTH + FREE_FLIGHT_MARGIN_X
+	patrol_max_x = _field_width + FREE_FLIGHT_MARGIN_X
 
 
 func _resolve_lane(owner: Object) -> Dictionary:
@@ -1038,7 +1051,7 @@ func _resolve_lane(owner: Object) -> Dictionary:
 	var floor_y: float = _resolve_player_floor_y(owner, player_size)
 	var lane_y: float = floor_y + player_size.y * COMPANION_PATROL_LANE_Y_OFFSET
 	var min_x: float = maxf(COMPANION_PATROL_EDGE_MARGIN, COMPANION_RADIUS + 10.0)
-	var max_x: float = minf(FIELD_WIDTH - COMPANION_PATROL_EDGE_MARGIN, FIELD_WIDTH - COMPANION_RADIUS - 10.0)
+	var max_x: float = minf(_field_width - COMPANION_PATROL_EDGE_MARGIN, _field_width - COMPANION_RADIUS - 10.0)
 	return {
 		"y": clampf(lane_y, COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0),
 		"min_x": min_x,
@@ -1092,7 +1105,7 @@ func _next_unit() -> float:
 
 
 func _build_seed(owner: Object, trigger_count: int) -> int:
-	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - 77.5, FIELD_HEIGHT - 50.0))
+	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - 77.5, FIELD_HEIGHT - 50.0))
 	var player_size := Vector2(
 		maxf(1.0, float(_get_owner_value(owner, "player_paddle_width", 155.0))),
 		maxf(1.0, float(_get_owner_value(owner, "player_paddle_height", 50.0)))

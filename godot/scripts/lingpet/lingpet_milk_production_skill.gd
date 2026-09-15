@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -40,6 +42,9 @@ var _spawn_count := 0
 var _textures_prewarmed := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_production_active = false
 	_production_pos = Vector2.ZERO
@@ -63,6 +68,7 @@ func prewarm() -> void:
 
 
 func update(delta: float, _owner: Object, _registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	_spawn_flash_timer = maxf(0.0, _spawn_flash_timer - maxf(0.0, delta))
 	var skill_state: Object = launch_context.get("skill_state", null) as Object
 	if skill_state == null or not bool(skill_state.get("windup_active")):
@@ -76,6 +82,7 @@ func update(delta: float, _owner: Object, _registry: Object = null, launch_conte
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	prewarm()
 	var registry: Object = launch_context.get("registry", null) as Object
 	var active_item_runtime: Object = _get_registry_instance(registry, "active_item_runtime")
@@ -156,8 +163,8 @@ func _build_spawn_position(origin: Vector2, owner: Object, launch_context: Dicti
 		var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2.ZERO)
 		var player_width: float = maxf(1.0, float(_get_owner_value(owner, "player_paddle_width", PLAYER_BASE_PADDLE_WIDTH)))
 		if player_pos != Vector2.ZERO and absf(companion_pos.x - (player_pos.x + player_width * 0.5)) < 18.0:
-			x = clampf(companion_pos.x + 96.0, 30.0, FIELD_WIDTH - 30.0)
-	return Vector2(clampf(x, 30.0, FIELD_WIDTH - 30.0), BOTTLE_FLOOR_Y)
+			x = clampf(companion_pos.x + 96.0, 30.0, _field_width - 30.0)
+	return Vector2(clampf(x, 30.0, _field_width - 30.0), BOTTLE_FLOOR_Y)
 
 
 func _spawn_item(active_item_runtime: Object, item_name: String, spawn_pos: Vector2, active_skill_level: int, launch_context: Dictionary) -> bool:

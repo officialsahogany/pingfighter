@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetWildRoarRenderer := preload("res://scripts/lingpet/lingpet_wild_roar_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -57,6 +59,9 @@ var _particles: Array[Dictionary] = []
 var _trigger_distances_for_tests: Array[float] = []
 var _jitter_degrees_for_tests: Array[float] = []
 var _renderer: Object = LingpetWildRoarRenderer.new()
+
+
+var _field_width := FIELD_WIDTH
 
 
 func reset() -> void:
@@ -132,6 +137,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var cycle_trigger_distance := _trigger_distance
 	reset()
 	var ctx_registry: Variant = launch_context.get("registry", null)
@@ -140,7 +146,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_active_skill_level = _get_active_skill_level(launch_context)
 	_roar_radius = _get_roar_radius_for_context(launch_context, _active_skill_level)
 	_ball_boost = _get_ball_boost_for_context(launch_context, _active_skill_level)
-	_origin = Vector2(clampf(origin.x, 0.0, FIELD_WIDTH), clampf(origin.y, 0.0, FIELD_HEIGHT))
+	_origin = Vector2(clampf(origin.x, 0.0, _field_width), clampf(origin.y, 0.0, FIELD_HEIGHT))
 	_trigger_distance = cycle_trigger_distance if cycle_trigger_distance > 0.0 else _consume_trigger_distance_roll(_roar_radius)
 	_last_trigger_distance = _trigger_distance
 	_begin_roar_vfx(false)
@@ -157,6 +163,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, _owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	if registry != null:
 		_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -177,7 +184,7 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	_renderer.draw_wild_roar(
 		canvas,
 		shake_offset,
-		Vector2(FIELD_WIDTH, FIELD_HEIGHT),
+		Vector2(_field_width, FIELD_HEIGHT),
 		_vfx_timer,
 		VFX_SECONDS,
 		_origin,

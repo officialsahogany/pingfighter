@@ -107,7 +107,7 @@ func draw_phantom_kick_show_overlay(
 	freeze_frames: float,
 	text_frames: float
 ) -> void:
-	var field_size := Vector2(760.0, 750.0)
+	var field_size := Vector2(float(runtime.get("field_width")) if runtime.get("field_width") != null else 760.0, 750.0)
 	var now_msec: int = Time.get_ticks_msec()
 	var freeze_elapsed: float = freeze_frames - runtime.dmk_freeze_frames
 	if runtime.dmk_freeze_active:

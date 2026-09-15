@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const FIELD_WIDTH := 760.0
@@ -87,6 +89,9 @@ var _last_player_pos := Vector2.ZERO
 var _last_player_pos_valid := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func advance(delta: float) -> void:
 	var safe_delta: float = maxf(0.0, delta)
 	hit_cooldown = maxf(0.0, hit_cooldown - safe_delta)
@@ -120,6 +125,7 @@ func reset_contact_motion() -> void:
 
 
 func spawn(owner: Object) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	hatch_hits = 0
 	pos = resolve_spawn_pos(owner)
 	roll_color_index()
@@ -250,6 +256,7 @@ func get_required_hits(fallback: int = 0) -> int:
 
 
 func update_player_contact(delta: float, owner: Object, registry: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if pos == Vector2.ZERO:
 		return
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2.ZERO)
@@ -301,6 +308,7 @@ func update_player_contact(delta: float, owner: Object, registry: Object = null)
 
 
 func resolve_ball_hit(owner: Object, required_hits: int) -> Dictionary:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not bool(BattleSceneOwnerReader.get_value(owner, "ball_active", false)):
 		ball_was_inside = false
 		return {"changed": false, "hit": false, "hatched": false}
@@ -353,7 +361,7 @@ func _apply_ball_hit_knockback(ball_pos: Vector2, entry_ball_vel_x: float) -> vo
 	if direction == 0.0:
 		direction = signf(entry_ball_vel_x)
 	if direction == 0.0:
-		direction = 1.0 if pos.x < 380.0 else -1.0
+		direction = 1.0 if pos.x < _field_width * 0.5 else -1.0
 	var boosted: float = dash_vx + direction * EGG_BALL_HIT_KNOCKBACK_VX
 	if signf(boosted) != direction or absf(boosted) < EGG_BALL_HIT_KNOCKBACK_VX:
 		boosted = direction * EGG_BALL_HIT_KNOCKBACK_VX
@@ -378,17 +386,18 @@ func get_snapshot() -> Dictionary:
 
 
 func resolve_spawn_pos(owner: Object) -> Vector2:
-	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - 77.5, FIELD_HEIGHT - 50.0))
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
+	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - 77.5, FIELD_HEIGHT - 50.0))
 	var player_size := Vector2(
 		maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", 155.0))),
 		maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_height", 50.0)))
 	)
 	var center_x: float = player_pos.x + player_size.x * 0.5
-	var side_sign: float = -1.0 if center_x >= FIELD_WIDTH * 0.5 else 1.0
+	var side_sign: float = -1.0 if center_x >= _field_width * 0.5 else 1.0
 	var x: float = center_x + side_sign * (player_size.x * 0.5 + EGG_RADIUS + 18.0)
 	var y: float = FIELD_HEIGHT - EGG_RADIUS - EGG_FLOOR_MARGIN
 	return Vector2(
-		clampf(x, EGG_RADIUS + 14.0, FIELD_WIDTH - EGG_RADIUS - 14.0),
+		clampf(x, EGG_RADIUS + 14.0, _field_width - EGG_RADIUS - 14.0),
 		clampf(y, EGG_RADIUS + 28.0, FIELD_HEIGHT - EGG_RADIUS - EGG_FLOOR_MARGIN)
 	)
 
@@ -560,4 +569,4 @@ func _get_egg_min_x() -> float:
 
 
 func _get_egg_max_x() -> float:
-	return FIELD_WIDTH - EGG_TEXTURE_DRAW_SIZE.x * 0.5
+	return _field_width - EGG_TEXTURE_DRAW_SIZE.x * 0.5

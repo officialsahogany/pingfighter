@@ -974,7 +974,7 @@ func draw_nerve_strike_effects(canvas: CanvasItem, shake_offset: Vector2, runtim
 				canvas.draw_line(trail_pos + Vector2(-42.0, 10.0), trail_pos + Vector2(42.0, -12.0), Color(0.58, 0.10, 0.92, alpha), 3.0, true)
 			ImpactFlareTextureCache.draw_glow(canvas, center, 54.0, Color(0.18, 0.95, 0.56), 0.22)
 		elif runtime.nerve_strike_phase == 1 and runtime.nerve_strike_hit_confirmed:
-			canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(760.0, 750.0)), Color(0.06, 0.0, 0.10, 0.22))
+			canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(float(runtime.get("field_width")) if runtime.get("field_width") != null else 760.0, 750.0)), Color(0.06, 0.0, 0.10, 0.22))
 			var pulse: float = 0.5 + 0.5 * sin(tick * 0.024)
 			ImpactShockwaveTextureCache.draw_full_ring(canvas, center, 44.0 + pulse * 18.0, Color(0.58, 0.10, 0.92), 0.28)
 			ImpactFlareTextureCache.draw_glow(canvas, center, 78.0 + pulse * 12.0, Color(0.18, 1.0, 0.58), 0.24)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetBubbleTrapRenderer := preload("res://scripts/lingpet/lingpet_bubble_trap_renderer.gd")
 const LingpetBubbleTrapPayloadFactory := preload("res://scripts/lingpet/lingpet_bubble_trap_payload_factory.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -76,6 +78,9 @@ var _visual_elapsed := 0.0
 var _renderer: Object = LingpetBubbleTrapRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_clear_projectiles()
 	_reset_shot_sequence()
@@ -100,6 +105,7 @@ func prewarm() -> void:
 
 
 func update(delta: float, owner: Object, registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta: float = maxf(0.0, delta)
 	_visual_elapsed += safe_delta
 	_burst_timer = maxf(0.0, _burst_timer - safe_delta)
@@ -113,6 +119,7 @@ func update(delta: float, owner: Object, registry: Object = null, launch_context
 
 
 func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	_active_skill_level = _read_level(launch_context)
 	_projectile_speed = _get_level_float(PROJECTILE_SPEED_BY_LEVEL, _active_skill_level, PROJECTILE_SPEED)
 	_rainbow_pending = _roll_rainbow(origin)
@@ -238,7 +245,7 @@ func _update_projectile(projectile: Dictionary, delta: float, owner: Object, reg
 		+ sin(age * PROJECTILE_WOBBLE_FREQ * 1.73 + phase * 0.61) * PROJECTILE_WOBBLE_SECONDARY_AMPLITUDE
 	)
 	var next_pos := Vector2(
-		clampf(origin_x + wobble_x, radius, FIELD_WIDTH - radius),
+		clampf(origin_x + wobble_x, radius, _field_width - radius),
 		pos.y - _projectile_speed * maxf(0.20, speed_scale) * delta
 	)
 	if not bool(projectile.get("is_rainbow", false)) and _ball_hits_circle(owner, next_pos, radius):
@@ -309,8 +316,8 @@ func _step_bubble_float(delta: float, owner: Object) -> void:
 	if _bubble_center.x <= half_width:
 		_bubble_center.x = half_width
 		_capture_float_dir = 1.0
-	elif _bubble_center.x >= FIELD_WIDTH - half_width:
-		_bubble_center.x = FIELD_WIDTH - half_width
+	elif _bubble_center.x >= _field_width - half_width:
+		_bubble_center.x = _field_width - half_width
 		_capture_float_dir = -1.0
 
 
@@ -320,7 +327,7 @@ func _apply_capture_to_owner(owner: Object) -> void:
 	var boss_rect: Rect2 = _get_boss_rect(owner)
 	var visual_offset := _get_boss_visual_center_y_offset(owner)
 	var next_pos := Vector2(
-		clampf(_bubble_center.x - boss_rect.size.x * 0.5, 0.0, maxf(0.0, FIELD_WIDTH - boss_rect.size.x)),
+		clampf(_bubble_center.x - boss_rect.size.x * 0.5, 0.0, maxf(0.0, _field_width - boss_rect.size.x)),
 		_bubble_center.y - boss_rect.size.y * 0.5 - visual_offset
 	)
 	owner.set("boss_pos", next_pos)
@@ -330,7 +337,7 @@ func _apply_capture_to_owner(owner: Object) -> void:
 
 func _record_burst(pos: Vector2, registry: Object, reason: String) -> void:
 	_burst_pos = Vector2(
-		clampf(pos.x, -BUBBLE_RADIUS, FIELD_WIDTH + BUBBLE_RADIUS),
+		clampf(pos.x, -BUBBLE_RADIUS, _field_width + BUBBLE_RADIUS),
 		clampf(pos.y, -BUBBLE_RADIUS, FIELD_HEIGHT + BUBBLE_RADIUS)
 	)
 	_burst_timer = BURST_FLASH_SECONDS
@@ -359,7 +366,7 @@ func _launch_next_projectile(origin: Vector2) -> void:
 	if _shots_launched >= _shot_count_target:
 		return
 	var offset_x: float = float(SHOT_X_OFFSETS[_shots_launched % SHOT_X_OFFSETS.size()])
-	var shot_origin := Vector2(clampf(origin.x + offset_x, PROJECTILE_RADIUS, FIELD_WIDTH - PROJECTILE_RADIUS), origin.y)
+	var shot_origin := Vector2(clampf(origin.x + offset_x, PROJECTILE_RADIUS, _field_width - PROJECTILE_RADIUS), origin.y)
 	var visual_seed := _seeded_unit(shot_origin.x + shot_origin.y, float(_shots_launched) + float(_capture_count + _pop_count) * 3.17)
 	var radius_scale := lerpf(0.92, 1.08, _seeded_unit(visual_seed, 5.0))
 	var is_rainbow := _rainbow_pending and _shots_launched == 0
@@ -416,7 +423,7 @@ func _get_follow_launch_origin(owner: Object, launch_context: Dictionary) -> Vec
 		return companion_pos + Vector2(0.0, -radius - 8.0)
 	if _last_launch_origin != Vector2.ZERO:
 		return _last_launch_origin + Vector2(0.0, FOLLOW_LAUNCH_OFFSET_Y)
-	return Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 80.0)
+	return Vector2(_field_width * 0.5, FIELD_HEIGHT - 80.0)
 
 
 func _sync_primary_projectile() -> void:
@@ -535,7 +542,7 @@ func _circle_hits_rect(center: Vector2, radius: float, rect: Rect2) -> bool:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w: float = maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h: float = maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))
@@ -548,7 +555,7 @@ func _get_boss_visual_center(owner: Object, boss_rect: Rect2, bubble_radius: flo
 		boss_rect.position.y + boss_rect.size.y * 0.5 + visual_offset
 	)
 	return Vector2(
-		clampf(visual_center.x, bubble_radius, FIELD_WIDTH - bubble_radius),
+		clampf(visual_center.x, bubble_radius, _field_width - bubble_radius),
 		clampf(visual_center.y, bubble_radius, FIELD_HEIGHT - bubble_radius)
 	)
 

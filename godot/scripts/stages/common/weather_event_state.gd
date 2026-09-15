@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const WeatherEventPayloadFactory := preload("res://scripts/stages/common/weather_event_payload_factory.gd")
 const WeatherEventRenderBudget := preload("res://scripts/stages/common/weather_event_render_budget.gd")
@@ -165,6 +167,9 @@ var _presentation_wind_particle_target := -1
 var _presentation_wind_rng := RandomNumberGenerator.new()
 
 
+var field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	weather_event_active = false
 	weather_event_type = ""
@@ -259,6 +264,7 @@ static func get_presentation_wind_particle_target(strength_level: int) -> int:
 
 
 func advance_round_start(owner: Object = null, registry: Object = null) -> Dictionary:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	var context := _build_owner_context(owner)
 	var result := {
 		"started": false,
@@ -307,6 +313,7 @@ func force_start_weather_event(
 	owner: Object = null,
 	registry: Object = null
 ) -> Dictionary:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not WEATHER_TYPES.has(next_type):
 		return {
 			"started": false,
@@ -439,6 +446,7 @@ func debug_force_weather_event(next_type: String, owner: Object = null, registry
 
 
 func update(owner: Object, registry: Object, delta: float) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	var fps_scale: float = max(0.0, delta * 60.0)
 	_phase += fps_scale
 	warning_timer_frames = max(0.0, warning_timer_frames - fps_scale)
@@ -455,6 +463,7 @@ func update(owner: Object, registry: Object, delta: float) -> void:
 
 
 func _debug_force_weather_type(next_type: String, owner: Object, registry: Object) -> Dictionary:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	var result: Dictionary = force_start_weather_event(next_type, 3, 1, owner, registry)
 	result["handled"] = true
 	result["next_type"] = next_type
@@ -534,6 +543,7 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, effect_lod_s
 
 
 func apply_player_wind_to_result(result: Dictionary, owner: Object, fps_scale: float, registry: Object = null) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _has_wind_motion():
 		return
 	var pos: Vector2 = _get_result_or_owner_vec(result, owner, "player_pos", Vector2.ZERO)
@@ -543,11 +553,12 @@ func apply_player_wind_to_result(result: Dictionary, owner: Object, fps_scale: f
 		return
 	pos.x += push
 	if not _is_player_warp_gate_active(registry):
-		pos.x = clamp(pos.x, 0.0, FIELD_WIDTH - width)
+		pos.x = clamp(pos.x, 0.0, field_width - width)
 	result["player_pos"] = pos
 
 
 func apply_player_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not is_weather_active():
 		_clear_player_ice_slide_state()
 		_wrap_player_position_for_warp_gate_if_needed(result, owner, registry)
@@ -564,6 +575,7 @@ func apply_player_motion_effects_to_result(result: Dictionary, owner: Object, re
 
 
 func apply_boss_wind_to_result(result: Dictionary, owner: Object, fps_scale: float) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _has_wind_motion():
 		return
 	var pos: Vector2 = _get_result_or_owner_vec(result, owner, "boss_pos", Vector2.ZERO)
@@ -571,11 +583,12 @@ func apply_boss_wind_to_result(result: Dictionary, owner: Object, fps_scale: flo
 	var push: float = _get_wind_push(width, pos.x, false) * max(0.0, fps_scale)
 	if abs(push) <= 0.001:
 		return
-	pos.x = clamp(pos.x + push, 0.0, FIELD_WIDTH - width)
+	pos.x = clamp(pos.x + push, 0.0, field_width - width)
 	result["boss_pos"] = pos
 
 
 func apply_boss_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not is_weather_active():
 		_clear_boss_ice_slide_state()
 		return
@@ -739,6 +752,7 @@ func get_fire_hit_speed_multiplier() -> float:
 
 func get_weather_context() -> Dictionary:
 	return {
+		"width": field_width,
 		"active": is_weather_active(),
 		"type": weather_event_type,
 		"direction": weather_event_direction,
@@ -975,8 +989,8 @@ func _get_wind_push(width: float, x: float, player: bool) -> float:
 	var half_width := width * 0.5
 	if next_center - half_width < 0.0:
 		push = -(center - half_width)
-	elif next_center + half_width > FIELD_WIDTH:
-		push = FIELD_WIDTH - half_width - center
+	elif next_center + half_width > field_width:
+		push = field_width - half_width - center
 	return push
 
 
@@ -1011,7 +1025,7 @@ func _make_particle(next_type: String) -> Dictionary:
 	match next_type:
 		"rain":
 			return {
-				"x": randf_range(10.0, FIELD_WIDTH - 10.0),
+				"x": randf_range(10.0, field_width - 10.0),
 				"y": randf_range(-80.0, FIELD_HEIGHT * 0.45),
 				"vx": weather_event_direction * randf_range(0.8, 2.4),
 				"vy": randf_range(12.0, 18.0),
@@ -1026,7 +1040,7 @@ func _make_particle(next_type: String) -> Dictionary:
 			}
 		"hail":
 			return {
-				"x": randf_range(20.0, FIELD_WIDTH - 20.0),
+				"x": randf_range(20.0, field_width - 20.0),
 				"y": randf_range(-80.0, 50.0),
 				"vx": randf_range(-0.9, 0.9),
 				"vy": randf_range(6.0, 10.0),
@@ -1039,7 +1053,7 @@ func _make_particle(next_type: String) -> Dictionary:
 			}
 		"fire":
 			return {
-				"x": randf_range(24.0, FIELD_WIDTH - 24.0),
+				"x": randf_range(24.0, field_width - 24.0),
 				"y": randf_range(FIELD_HEIGHT - 95.0, FIELD_HEIGHT - 20.0) if randf() < 0.55 else randf_range(50.0, 135.0),
 				"vx": randf_range(-0.7, 0.7),
 				"vy": randf_range(-2.6, -0.4),
@@ -1052,7 +1066,7 @@ func _make_particle(next_type: String) -> Dictionary:
 			}
 		"ice":
 			return {
-				"x": randf_range(25.0, FIELD_WIDTH - 25.0),
+				"x": randf_range(25.0, field_width - 25.0),
 				"y": randf_range(75.0, FIELD_HEIGHT - 70.0),
 				"vx": randf_range(-0.4, 0.4),
 				"vy": randf_range(-0.35, 0.35),
@@ -1067,7 +1081,7 @@ func _make_particle(next_type: String) -> Dictionary:
 			var wind_direction: float = float(weather_event_direction)
 			if is_zero_approx(wind_direction):
 				wind_direction = 1.0
-			var source_x: float = -30.0 if wind_direction > 0.0 else FIELD_WIDTH + 30.0
+			var source_x: float = -30.0 if wind_direction > 0.0 else field_width + 30.0
 			var speed: float = _wind_visual_randf_range(3.8, 7.0)
 			return {
 				"x": source_x,
@@ -1119,7 +1133,7 @@ func _update_weather_particles(fps_scale: float) -> void:
 		if (
 			float(particle.get("life", 0.0)) <= 0.0
 			or float(particle.get("x", 0.0)) < -90.0
-			or float(particle.get("x", 0.0)) > FIELD_WIDTH + 90.0
+			or float(particle.get("x", 0.0)) > field_width + 90.0
 			or float(particle.get("y", 0.0)) > FIELD_HEIGHT + 90.0
 		):
 			continue
@@ -1238,7 +1252,7 @@ func _apply_hail_player_hit(owner: Object, registry: Object) -> void:
 	else:
 		var pos: Vector2 = _get_vector2(_safe_owner_get(owner, "player_pos", Vector2.ZERO), Vector2.ZERO)
 		var width: float = max(1.0, float(_safe_owner_get(owner, "player_paddle_width", 155.0)))
-		pos.x = clamp(pos.x + direction * HAIL_PLAYER_KNOCKBACK_SPEED, 0.0, FIELD_WIDTH - width)
+		pos.x = clamp(pos.x + direction * HAIL_PLAYER_KNOCKBACK_SPEED, 0.0, field_width - width)
 		owner.set("player_pos", pos)
 	var status_state: Object = _get_instance(registry, "status_effect_state")
 	if status_state != null and status_state.has_method("apply_status"):
@@ -1317,7 +1331,7 @@ func _apply_player_ice_dash_slide(result: Dictionary, owner: Object, registry: O
 					ice_player_slide_speed = 0.0
 			else:
 				var min_x := 0.0
-				var max_x := FIELD_WIDTH - width
+				var max_x := field_width - width
 				if pos.x <= min_x:
 					pos.x = min_x
 					ice_player_slide_active = false
@@ -1431,7 +1445,7 @@ func _apply_boss_ice_motion(result: Dictionary, owner: Object, registry: Object,
 			var slide_pos: Vector2 = _get_result_or_owner_vec(result, owner, "boss_pos", Vector2.ZERO)
 			slide_pos.x += ice_boss_slide_speed * float(ice_boss_slide_direction) * max(0.0, fps_scale)
 			var min_x := 0.0
-			var max_x := FIELD_WIDTH - boss_width
+			var max_x := field_width - boss_width
 			if slide_pos.x <= min_x:
 				slide_pos.x = min_x
 				ice_boss_slide_active = false
@@ -1459,8 +1473,8 @@ func _apply_boss_ice_motion(result: Dictionary, owner: Object, registry: Object,
 			if next_pos.x < 0.0:
 				next_pos.x = 0.0
 				next_speed = abs(next_speed) * 0.3
-			elif next_pos.x > FIELD_WIDTH - boss_width:
-				next_pos.x = FIELD_WIDTH - boss_width
+			elif next_pos.x > field_width - boss_width:
+				next_pos.x = field_width - boss_width
 				next_speed = -abs(next_speed) * 0.3
 			result["boss_pos"] = next_pos
 			result["boss_vel"] = next_speed
@@ -1611,7 +1625,7 @@ func _sand_side_can_intersect_ball_rect(side: String, ball_rect: Rect2) -> bool:
 		"left":
 			return ball_rect.position.x <= max_depth
 		"right":
-			return ball_rect.end.x >= FIELD_WIDTH - max_depth
+			return ball_rect.end.x >= field_width - max_depth
 		"top":
 			return ball_rect.position.y <= max_depth
 		_:
@@ -1654,7 +1668,7 @@ func _get_sand_segment_rect(side: String, index: int, depth: float) -> Rect2:
 		"left":
 			return Rect2(0.0, segment_start, depth, length)
 		"right":
-			return Rect2(FIELD_WIDTH - depth, segment_start, depth, length)
+			return Rect2(field_width - depth, segment_start, depth, length)
 		"top":
 			return Rect2(segment_start, 0.0, length, depth)
 		_:
@@ -1714,7 +1728,7 @@ func _push_ball_out_of_sand(side: String, depth: float, ball_pos: Vector2, ball_
 		"left":
 			ball_pos.x = max(ball_pos.x, depth + half + 1.0)
 		"right":
-			ball_pos.x = min(ball_pos.x, FIELD_WIDTH - depth - half - 1.0)
+			ball_pos.x = min(ball_pos.x, field_width - depth - half - 1.0)
 		"top":
 			ball_pos.y = max(ball_pos.y, depth + half + 1.0)
 		"bottom":
@@ -2051,7 +2065,7 @@ func _spawn_sand_dissolve_particles(progress: float) -> void:
 					vx = randf_range(0.3, 1.5)
 					vy = randf_range(0.5, 2.0)
 				"right":
-					px = FIELD_WIDTH - depth * 0.5
+					px = field_width - depth * 0.5
 					py = seg_center
 					vx = randf_range(-1.5, -0.3)
 					vy = randf_range(0.5, 2.0)
@@ -2146,7 +2160,7 @@ func _draw_weather_message(canvas: CanvasItem) -> void:
 	var font: Font = ThemeDB.fallback_font
 	var font_size := 22
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	var baseline := Vector2(FIELD_WIDTH * 0.5 - text_size.x * 0.5, FIELD_HEIGHT * 0.33)
+	var baseline := Vector2(field_width * 0.5 - text_size.x * 0.5, FIELD_HEIGHT * 0.33)
 	var panel := Rect2(baseline - Vector2(24.0, 28.0), Vector2(text_size.x + 48.0, text_size.y + 26.0))
 	canvas.draw_rect(panel, Color(0.0, 0.0, 0.03, 0.58 * alpha))
 	canvas.draw_rect(panel, Color(color.r, color.g, color.b, 0.72 * alpha), false, 2.0)

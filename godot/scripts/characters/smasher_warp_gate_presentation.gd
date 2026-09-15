@@ -36,6 +36,9 @@ var _prewarm_step_index := 0
 var _prewarm_complete := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func prewarm_step() -> bool:
 	if _prewarm_complete:
 		return true
@@ -74,6 +77,7 @@ func draw(
 	portals: Array[Dictionary],
 	afterimage_smoke_puffs: Array[Dictionary]
 ) -> void:
+	_field_width = Vector2(node_fx_layout.get("game_size", Vector2(FIELD_WIDTH, FIELD_HEIGHT) * float(node_fx_layout.get("render_scale", 1.0)))).x / maxf(0.001, float(node_fx_layout.get("render_scale", 1.0)))
 	if canvas == null:
 		return
 	var node_fx_synced: bool = _sync_node_fx(
@@ -174,7 +178,7 @@ func _sync_node_fx(
 		)
 		host.sync_playfield_clip(
 			game_offset,
-			game_offset + Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale
+			game_offset + Vector2(_field_width, FIELD_HEIGHT) * render_scale
 		)
 	host.sync_state(states, true)
 	return true
@@ -296,7 +300,7 @@ func _sync_fx_clip_layout(node_fx_layout: Dictionary) -> void:
 		Vector2.ZERO
 	)
 	_fx_clip_host.position = game_offset
-	_fx_clip_host.size = Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale
+	_fx_clip_host.size = Vector2(_field_width, FIELD_HEIGHT) * render_scale
 	# Portal states stay in screen coordinates. Counter the clip host's screen
 	# offset so every existing child/global position remains byte-for-byte the
 	# same while the ancestor supplies the exact playfield scissor.
@@ -397,7 +401,7 @@ func _get_wall_portal_center_x(side: int, size: float) -> float:
 	var center_offset: float = radius_x * WALL_PORTAL_THROAT_ANCHOR_RATIO
 	if side < 0:
 		return center_offset
-	return FIELD_WIDTH - center_offset
+	return _field_width - center_offset
 
 
 func _draw_portal_frame(

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const RuntimePerkActivationNotifier := preload(
@@ -17,6 +19,9 @@ const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_BASE_PADDLE_HEIGHT := 50.0
+
+
+var _field_width := FIELD_WIDTH
 
 
 func is_equipped(runtime: Object) -> bool:
@@ -95,6 +100,7 @@ func try_queue_after_loss(runtime: Object, deps: Dictionary) -> bool:
 
 
 func on_round_start(runtime: Object, owner: Object, registry: Object) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not is_adversity_armor_effect_active(runtime):
 		# This runs on every round restart. The full owner sync costs ~1.5ms,
 		# so only push the cleared state when something owner-visible was
@@ -116,7 +122,7 @@ func on_round_start(runtime: Object, owner: Object, registry: Object) -> void:
 	runtime.adversity_armor_invincible_total_frames = runtime.adversity_armor_invincible_timer_frames
 	runtime.adversity_armor_flash_timer_frames = FLASH_FRAMES
 	runtime.adversity_armor_last_reflect_center = Vector2(
-		FIELD_WIDTH * 0.5,
+		_field_width * 0.5,
 		get_barrier_y()
 	)
 	spawn_barrier_particles(runtime, runtime.adversity_armor_last_reflect_center, 22, false)
@@ -226,6 +232,7 @@ func update_runtime(runtime: Object, owner: Object, fps_scale: float) -> void:
 
 
 func spawn_idle_particles(runtime: Object, owner: Object) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var player_center: Vector2 = resolve_player_center(runtime, owner)
 	while runtime.adversity_armor_aura_particles.size() < min(12, AURA_PARTICLE_MAX):
 		runtime.adversity_armor_aura_particles.append({
@@ -238,7 +245,7 @@ func spawn_idle_particles(runtime: Object, owner: Object) -> void:
 	while runtime.adversity_armor_barrier_particles.size() < min(18, BARRIER_PARTICLE_MAX):
 		runtime.adversity_armor_barrier_particles.append({
 			"position": Vector2(
-				randf_range(26.0, FIELD_WIDTH - 26.0),
+				randf_range(26.0, _field_width - 26.0),
 				get_barrier_y() + randf_range(-4.0, 4.0)
 			),
 			"velocity": Vector2(randf_range(-0.65, 0.65), randf_range(-0.26, 0.26)),
@@ -309,9 +316,9 @@ func update_particles(runtime: Object, step: float) -> void:
 
 func resolve_player_center(runtime: Object, owner: Object) -> Vector2:
 	if owner == null:
-		return Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT * 0.5)
+		return Vector2(_field_width * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT * 0.5)
 	var player_pos: Vector2 = runtime._get_vector2(
-		runtime._safe_owner_get(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT))
+		runtime._safe_owner_get(owner, "player_pos", Vector2(_field_width * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT))
 	)
 	var player_width: float = max(1.0, float(runtime._safe_owner_get(owner, "player_paddle_width", PLAYER_BASE_PADDLE_WIDTH)))
 	var player_height: float = max(1.0, float(runtime._safe_owner_get(owner, "player_paddle_height", PLAYER_BASE_PADDLE_HEIGHT)))

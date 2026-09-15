@@ -18,6 +18,17 @@ const SILHOUETTE_COLOR := Color(0.34, 0.28, 0.24, 1.0)
 const SKIP_HOLD_GAUGE_RECT := Rect2(270.0, GAME_SIZE.y - 27.0, 220.0, 7.0)
 
 
+var _game_size := GAME_SIZE
+var _content_offset := CONTENT_OFFSET
+var _skip_hold_gauge_rect := SKIP_HOLD_GAUGE_RECT
+
+
+func configure_game_size(game_size: Vector2) -> void:
+	_game_size = game_size
+	_content_offset = Vector2(game_size.x * (1.0 - CONTENT_SCALE) * 0.5, CONTENT_TOP)
+	_skip_hold_gauge_rect = Rect2(game_size.x * 0.5 - 110.0, game_size.y - 27.0, 220.0, 7.0)
+
+
 func draw(canvas: CanvasItem, playback: Object) -> void:
 	if canvas == null or playback == null:
 		return
@@ -29,7 +40,7 @@ func draw(canvas: CanvasItem, playback: Object) -> void:
 func draw_background(canvas: CanvasItem, _playback: Object) -> void:
 	if canvas == null:
 		return
-	canvas.draw_rect(Rect2(Vector2.ZERO, GAME_SIZE), TraditionalChrome.LACQUER_BLACK, true)
+	canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), TraditionalChrome.LACQUER_BLACK, true)
 
 
 func draw_content(canvas: CanvasItem, playback: Object) -> void:
@@ -138,7 +149,7 @@ func _draw_clip_content(
 ) -> void:
 	if alpha <= 0.001:
 		return
-	# The entire recorded 760x750 coordinate space shares one draw transform.
+	# The entire recorded coordinate space shares one draw transform.
 	# Do not clamp actors or remap primitives independently: that would change
 	# the rally's relative geometry and turn the replay into a different shot.
 	# The production host clips this whole layer to CONTENT_TOP..CONTENT_BOTTOM,
@@ -168,11 +179,11 @@ func _draw_clip_overlay(
 
 
 func _draw_frame(canvas: CanvasItem, alpha: float) -> void:
-	var frame := Rect2(18.0, 18.0, GAME_SIZE.x - 36.0, GAME_SIZE.y - 36.0)
+	var frame := Rect2(18.0, 18.0, _game_size.x - 36.0, _game_size.y - 36.0)
 	canvas.draw_rect(frame, _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.58 * alpha), false, 2.0)
 	canvas.draw_rect(frame.grow(-7.0), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.18 * alpha), false, 1.0)
-	canvas.draw_line(Vector2(34.0, CONTENT_TOP), Vector2(GAME_SIZE.x - 34.0, CONTENT_TOP), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.26 * alpha), 1.0)
-	canvas.draw_line(Vector2(34.0, CONTENT_BOTTOM), Vector2(GAME_SIZE.x - 34.0, CONTENT_BOTTOM), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.22 * alpha), 1.0)
+	canvas.draw_line(Vector2(34.0, CONTENT_TOP), Vector2(_game_size.x - 34.0, CONTENT_TOP), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.26 * alpha), 1.0)
+	canvas.draw_line(Vector2(34.0, CONTENT_BOTTOM), Vector2(_game_size.x - 34.0, CONTENT_BOTTOM), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.22 * alpha), 1.0)
 
 
 func _draw_trail(canvas: CanvasItem, clip: Dictionary, local_time: float, alpha: float) -> void:
@@ -219,7 +230,7 @@ func _draw_actor(canvas: CanvasItem, sample: Dictionary, prefix: String, alpha: 
 		if bool(sample.get("%s_flip" % prefix, false)):
 			var center_x: float = dest.get_center().x
 			canvas.draw_set_transform(
-				CONTENT_OFFSET + Vector2(center_x * 2.0 * CONTENT_SCALE, 0.0),
+				_content_offset + Vector2(center_x * 2.0 * CONTENT_SCALE, 0.0),
 				0.0,
 				Vector2(-CONTENT_SCALE, CONTENT_SCALE)
 			)
@@ -303,14 +314,14 @@ func _draw_persistent_copy(
 		return
 	var font: Font = ThemeDB.fallback_font
 	clip_count = maxi(1, clip_count)
-	var dot_y := GAME_SIZE.y - 94.0
-	var dot_start := GAME_SIZE.x * 0.5 - float(clip_count - 1) * 10.0
+	var dot_y := _game_size.y - 94.0
+	var dot_start := _game_size.x * 0.5 - float(clip_count - 1) * 10.0
 	for index in range(clip_count):
 		var dot_color := TraditionalChrome.SEAL_RED if index == clip_index else TraditionalChrome.BRASS_LIGHT
 		var dot_alpha := 0.95 if index == clip_index else 0.34
 		canvas.draw_circle(Vector2(dot_start + float(index) * 20.0, dot_y), 4.0, _with_alpha(dot_color, dot_alpha * alpha))
 	var hint := LanguageSettings.translate(SKIP_HINT_KEY, "길게 눌러 건너뛰기")
-	_draw_centered_text(canvas, font, hint, GAME_SIZE.y - 42.0, 14, _with_alpha(Color.WHITE, 0.64 * alpha))
+	_draw_centered_text(canvas, font, hint, _game_size.y - 42.0, 14, _with_alpha(Color.WHITE, 0.64 * alpha))
 
 
 func _draw_skip_hold_progress(canvas: CanvasItem, playback: Object) -> void:
@@ -320,32 +331,32 @@ func _draw_skip_hold_progress(canvas: CanvasItem, playback: Object) -> void:
 	if progress <= 0.001:
 		return
 	var fill_rect := get_skip_hold_fill_rect_for_tests(progress)
-	canvas.draw_rect(SKIP_HOLD_GAUGE_RECT.grow(3.0), _with_alpha(TraditionalChrome.LACQUER_BLACK, 0.72), true)
+	canvas.draw_rect(_skip_hold_gauge_rect.grow(3.0), _with_alpha(TraditionalChrome.LACQUER_BLACK, 0.72), true)
 	canvas.draw_rect(fill_rect.grow(2.0), _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.22), true)
 	canvas.draw_rect(fill_rect, _with_alpha(TraditionalChrome.BRASS_LIGHT, 0.92), true)
 
 
 func _draw_centered_text(canvas: CanvasItem, font: Font, text: String, baseline_y: float, size: int, color: Color) -> void:
-	canvas.draw_string(font, Vector2(34.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, GAME_SIZE.x - 68.0, size, color)
+	canvas.draw_string(font, Vector2(34.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, _game_size.x - 68.0, size, color)
 
 
 func get_content_transform_for_tests() -> Dictionary:
 	return {
 		"scale": CONTENT_SCALE,
-		"offset": CONTENT_OFFSET,
-		"source_rect": Rect2(Vector2.ZERO, GAME_SIZE),
-		"content_rect": Rect2(CONTENT_OFFSET, GAME_SIZE * CONTENT_SCALE),
+		"offset": _content_offset,
+		"source_rect": Rect2(Vector2.ZERO, _game_size),
+		"content_rect": Rect2(_content_offset, _game_size * CONTENT_SCALE),
 	}
 
 
 func get_skip_hold_gauge_rect_for_tests() -> Rect2:
-	return SKIP_HOLD_GAUGE_RECT
+	return _skip_hold_gauge_rect
 
 
 func get_skip_hold_fill_rect_for_tests(progress: float) -> Rect2:
 	return Rect2(
-		SKIP_HOLD_GAUGE_RECT.position,
-		Vector2(SKIP_HOLD_GAUGE_RECT.size.x * clampf(progress, 0.0, 1.0), SKIP_HOLD_GAUGE_RECT.size.y)
+		_skip_hold_gauge_rect.position,
+		Vector2(_skip_hold_gauge_rect.size.x * clampf(progress, 0.0, 1.0), _skip_hold_gauge_rect.size.y)
 	)
 
 
@@ -358,7 +369,7 @@ func transform_content_rect_for_tests(rect: Rect2) -> Rect2:
 
 
 func _apply_content_transform(canvas: CanvasItem) -> void:
-	canvas.draw_set_transform(CONTENT_OFFSET, 0.0, Vector2(CONTENT_SCALE, CONTENT_SCALE))
+	canvas.draw_set_transform(_content_offset, 0.0, Vector2(CONTENT_SCALE, CONTENT_SCALE))
 
 
 func _clear_content_transform(canvas: CanvasItem) -> void:
@@ -366,7 +377,7 @@ func _clear_content_transform(canvas: CanvasItem) -> void:
 
 
 func _transform_content_point(point: Vector2) -> Vector2:
-	return CONTENT_OFFSET + point * CONTENT_SCALE
+	return _content_offset + point * CONTENT_SCALE
 
 
 func _sample_at_time(clip: Dictionary, local_time: float) -> Dictionary:

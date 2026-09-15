@@ -286,6 +286,7 @@ func _sync_modular_fx_host(
 		"phase": "charge" if charging else "release",
 		"screen_pos": screen_pos,
 		"game_offset": game_offset,
+		"game_size": layout.get("game_size", Vector2(760.0, 750.0) * render_scale),
 		"render_scale": render_scale,
 		"charge_ratio": clampf(float(draw_context.get("charge_ratio", 0.0)), 0.0, 1.0),
 		"release_life": release_life,

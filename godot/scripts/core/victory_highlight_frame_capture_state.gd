@@ -1,5 +1,11 @@
 extends RefCounted
 
+const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
+
+var _view_layout := BattleViewLayout.new()
+
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # Product frame lane for victory highlights. The authoritative/state recorder
 # remains active in parallel; every failure here therefore fails closed to the
 # existing state replay instead of blocking the victory flow.
@@ -112,6 +118,15 @@ var _debug_png_dumped := false
 var _prewarm_capture_armed := false
 
 
+var _capture_size := CAPTURE_SIZE
+var _game_size := GAME_SIZE
+var _capture_byte_count := CAPTURE_BYTE_COUNT
+
+
+func get_capture_size() -> Vector2i:
+	return _capture_size
+
+
 func _init() -> void:
 	_debug_capture_enabled = OS.get_cmdline_user_args().has(DEBUG_CAPTURE_ARG)
 	_ring_frames.resize(RING_SLOT_COUNT)
@@ -135,6 +150,12 @@ func _perf_end(prefix: String, suffix: String, started: int) -> void:
 
 
 func prewarm_step(owner: Object) -> bool:
+	var requested_size := Vector2i(int(PlayfieldWidthPolicy.get_width(owner)), 750)
+	if _capture_size != requested_size:
+		release_all()
+		_capture_size = requested_size
+		_game_size = Vector2(requested_size)
+		_capture_byte_count = requested_size.x * requested_size.y * 4
 	if _ready or _failed:
 		return true
 	if _forced_startup_failure:
@@ -177,14 +198,14 @@ func prewarm_step(owner: Object) -> bool:
 		_fail_startup("source_texture_unavailable", "blit texture has no RenderingDevice RID")
 		return true
 	var source_format: RDTextureFormat = _rd.texture_get_format(_source_rd_texture)
-	if source_format.width != CAPTURE_SIZE.x or source_format.height != CAPTURE_SIZE.y:
+	if source_format.width != _capture_size.x or source_format.height != _capture_size.y:
 		_fail_startup(
 			"capture_size_mismatch",
 			"actual=%dx%d expected=%dx%d" % [
 				source_format.width,
 				source_format.height,
-				CAPTURE_SIZE.x,
-				CAPTURE_SIZE.y,
+				_capture_size.x,
+				_capture_size.y,
 			]
 		)
 		return true
@@ -283,7 +304,7 @@ func attach_frame_payloads(selected_clips: Array[Dictionary]) -> bool:
 			continue
 		var payload: Dictionary = _frame_clips_by_id[clip_id]
 		clip["frame_frames"] = payload.get("frames", [])
-		clip["frame_size"] = CAPTURE_SIZE
+		clip["frame_size"] = _capture_size
 		clip["frame_fps"] = CAPTURE_FPS
 		clip["frame_data_format"] = _capture_data_format
 		attached_any = true
@@ -433,7 +454,7 @@ func install_frame_clip_for_tests(clip_id: int, frames: Array[PackedByteArray]) 
 
 func install_owned_viewport_for_tests(parent: Node) -> void:
 	_blit_viewport = SubViewport.new()
-	_blit_viewport.size = CAPTURE_SIZE
+	_blit_viewport.size = _capture_size
 	parent.add_child(_blit_viewport)
 	_ready = true
 
@@ -514,7 +535,7 @@ func is_available() -> bool:
 func _build_blit_viewport() -> void:
 	_blit_viewport = SubViewport.new()
 	_blit_viewport.name = "VictoryHighlightProductBlitViewport"
-	_blit_viewport.size = CAPTURE_SIZE
+	_blit_viewport.size = _capture_size
 	_blit_viewport.disable_3d = true
 	_blit_viewport.transparent_bg = false
 	_blit_viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
@@ -523,7 +544,7 @@ func _build_blit_viewport() -> void:
 	_blit_rect = TextureRect.new()
 	_blit_rect.name = "VictoryHighlightRootGameRectBlit"
 	_blit_rect.position = Vector2.ZERO
-	_blit_rect.size = Vector2(CAPTURE_SIZE)
+	_blit_rect.size = Vector2(_capture_size)
 	_blit_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_blit_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_blit_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -678,11 +699,11 @@ func _accept_async_result(bytes: PackedByteArray, request: Dictionary) -> void:
 	if int(request.get("epoch", -1)) != _capture_epoch:
 		_accept_capture_work_metric(int(Time.get_ticks_usec() - work_start_usec))
 		return
-	if bytes.size() != CAPTURE_BYTE_COUNT:
+	if bytes.size() != _capture_byte_count:
 		_accept_capture_work_metric(int(Time.get_ticks_usec() - work_start_usec))
 		_register_capture_failure(
 			FAILURE_REASON_BYTE_SIZE_MISMATCH,
-			"actual=%d expected=%d" % [bytes.size(), CAPTURE_BYTE_COUNT],
+			"actual=%d expected=%d" % [bytes.size(), _capture_byte_count],
 			request.get("goal_descriptor", {})
 		)
 		return
@@ -728,7 +749,7 @@ func _promote_frame_clip(descriptor: Dictionary) -> void:
 	var ordered_times := PackedFloat64Array()
 	for offset in range(_ring_count):
 		var slot := (_ring_write_index - _ring_count + offset + RING_SLOT_COUNT) % RING_SLOT_COUNT
-		if _ring_frames[slot].size() != CAPTURE_BYTE_COUNT:
+		if _ring_frames[slot].size() != _capture_byte_count:
 			continue
 		ordered_frames.append(_ring_frames[slot])
 		ordered_times.append(_ring_times[slot])
@@ -949,8 +970,8 @@ func _maybe_dump_debug_frame(bytes: PackedByteArray) -> void:
 		return
 	_debug_png_dumped = true
 	var image := Image.create_from_data(
-		CAPTURE_SIZE.x,
-		CAPTURE_SIZE.y,
+		_capture_size.x,
+		_capture_size.y,
 		false,
 		Image.FORMAT_RGBA8,
 		bytes
@@ -965,8 +986,11 @@ func _maybe_dump_debug_frame(bytes: PackedByteArray) -> void:
 
 
 func _build_game_rect(view_size: Vector2) -> Rect2:
-	var scale := minf(view_size.x / GAME_SIZE.x, view_size.y / GAME_SIZE.y)
-	var size := GAME_SIZE * scale
+	if _game_size.x > PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH:
+		var layout := _view_layout.build_game_layout(view_size, _game_size.x, _game_size.y)
+		return Rect2(layout.game_offset, layout.game_size)
+	var scale := minf(view_size.x / _game_size.x, view_size.y / _game_size.y)
+	var size := _game_size * scale
 	return Rect2((view_size - size) * 0.5, size)
 
 

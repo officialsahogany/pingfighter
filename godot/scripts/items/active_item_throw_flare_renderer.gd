@@ -11,6 +11,7 @@ const FLARE_RADIUS := 180.0
 const FLARE_FLASH_LAYERS := 1
 const FLARE_GLOW_LAYERS := 1
 
+var field_width := FIELD_WIDTH
 var flare_icon_texture: Texture2D
 
 
@@ -64,7 +65,7 @@ func draw_flare_zones(canvas: CanvasItem, flare_zones: Array, shake_offset: Vect
 			continue
 
 		if bool(zone.get("flash", false)):
-			canvas.draw_rect(Rect2(shake_offset, Vector2(FIELD_WIDTH, FIELD_HEIGHT)), Color(1.0, 1.0, 230.0 / 255.0, (180.0 / 255.0) * intensity))
+			canvas.draw_rect(Rect2(shake_offset, Vector2(field_width, FIELD_HEIGHT)), Color(1.0, 1.0, 230.0 / 255.0, (180.0 / 255.0) * intensity))
 			for i in range(FLARE_FLASH_LAYERS):
 				var layer_radius: float = radius * (1.0 - float(i) * 0.18)
 				var alpha: float = intensity * (1.0 - float(i) * 0.28)

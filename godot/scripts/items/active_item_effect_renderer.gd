@@ -434,7 +434,7 @@ func _draw_strange_vial_effect(canvas: CanvasItem, timer_context: Dictionary, sh
 
 	if flash_timer > 0.0:
 		var flash_alpha: float = clamp((flash_timer / flash_initial) * 0.14, 0.0, 0.14)
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(FIELD_WIDTH, FIELD_HEIGHT)), Color(primary.r, primary.g, primary.b, flash_alpha))
+		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(float(timer_context.get("width", FIELD_WIDTH)), FIELD_HEIGHT)), Color(primary.r, primary.g, primary.b, flash_alpha))
 
 	var base_radius: float = 34.0 + 15.0 * clamp(scale_value, 0.5, 2.2)
 	for i in range(3):

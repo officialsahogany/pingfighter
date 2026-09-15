@@ -317,7 +317,7 @@ func _view_to_game_pos(view_pos: Vector2) -> Vector2:
 
 
 func _get_scale_factor() -> float:
-	return last_game_size.x / FIELD_WIDTH if last_game_size.x > 0.0 else 1.0
+	return last_game_size.y / 750.0 if last_game_size.y > 0.0 else 1.0
 
 
 func _as_vector2(value: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2:

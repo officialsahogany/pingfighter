@@ -3512,6 +3512,7 @@ func draw_topdown_mount_base(canvas: CanvasItem, final_rider_rect: Rect2) -> voi
 		dest_rect.get_center(),
 		{
 			"duration_gauge_enabled": body_alpha > 0.0 and _is_guardian_summoned(),
+			"width": _companion_motion_state.get_playfield_width(),
 			"duration_pool_current": _guardian_run_state.get_duration_pool_current(),
 			"duration_pool_max": _guardian_run_state.get_duration_pool_max(),
 			"duration_drain_exempt": _guardian_run_state.is_duration_drain_exempt_latched(),
@@ -3716,7 +3717,7 @@ func _resolve_companion_ball_hit(owner: Object, registry: Object = null, capture
 	# strike entering at the thrust apex so the spear still snaps on contact.
 	if bool(hit_result.get("should_begin_strike", false)):
 		_companion_sprite_animator.begin_strike(LingpetCompanionSpriteAnimator.STRIKE_IMPACT_FRAME)
-	_afterglow_leak_state.spawn_from_hit(_companion_body_hit_state.last_contact_pos, _profile_runtime_surface.get_passive_skill_by_id(_current_profile, LingpetAfterglowLeakState.PASSIVE_ID), _is_guardian_summoned())
+	_afterglow_leak_state.spawn_from_hit(_companion_body_hit_state.last_contact_pos, _profile_runtime_surface.get_passive_skill_by_id(_current_profile, LingpetAfterglowLeakState.PASSIVE_ID), _is_guardian_summoned(), owner)
 	# Guard against a boss skill that owns the ball each frame (e.g. Dalji's
 	# 상모돌리기 whip forces the ball downward via update_ball_motion). Notify it
 	# like a player-paddle guard so it stops controlling the ball; otherwise the
@@ -3978,6 +3979,7 @@ func _draw_companion_duration_gauge(
 			"duration_gauge_enabled": alpha > 0.0 and (
 				_is_guardian_summoned() or _guardian_transition_state.is_active()
 			),
+			"width": _companion_motion_state.get_playfield_width(),
 			"duration_pool_current": _guardian_run_state.get_duration_pool_current(),
 			"duration_pool_max": _guardian_run_state.get_duration_pool_max(),
 			"duration_drain_exempt": _guardian_run_state.is_duration_drain_exempt_latched(),

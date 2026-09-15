@@ -644,7 +644,22 @@ func _build_firearm_spawn_options(deps: Dictionary) -> Dictionary:
 	return CommandoFirearmPistolEnhanceState.build_spawn_options(deps, PISTOL_ENHANCE_TUNING)
 
 
+var _runtime_configs: Dictionary = RUNTIME_CONFIGS.duplicate(true)
+var _field_width := FIELD_WIDTH
+
+
+func _sync_playfield_width(context: Dictionary) -> void:
+	var next_width := float(context.get("width", FIELD_WIDTH))
+	if is_equal_approx(_field_width, next_width):
+		return
+	_field_width = next_width
+	for route in _runtime_configs:
+		if _runtime_configs[route].has("field_width"):
+			_runtime_configs[route]["field_width"] = next_width
+
+
 func update_input(input_snapshot: Dictionary, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary:
+	_sync_playfield_width(config)
 	var weapon_controller: Object = deps.get("commando_weapon_controller", null)
 	if weapon_controller == null or not weapon_controller.has_method("get_snapshot"):
 		return {}
@@ -739,7 +754,7 @@ func update_input(input_snapshot: Dictionary, special_gauge: float, config: Dict
 		now_msec,
 		SWITCH_FIRE_SUPPRESS_MSEC,
 		FIRE_DEBOUNCE_MSEC,
-		RUNTIME_CONFIGS["fire_spawn"]
+		_runtime_configs["fire_spawn"]
 	)
 
 
@@ -821,7 +836,7 @@ func consume_bowling_trap_boss_guard(ball_vel: Vector2, context: Dictionary, dep
 		ball_vel,
 		context,
 		deps,
-		FIELD_WIDTH,
+		float(context.get("width", FIELD_WIDTH)),
 		BASE_WEAPON_ID,
 		WEAPON_PROFILES,
 		WEAPON_PROFILE_OVERRIDES,
@@ -858,12 +873,13 @@ func resolve_ball_collision(scene: Dictionary, context: Dictionary, _deps: Dicti
 
 
 func update_effects(fps_scale: float, _current_msec: int, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
+	_sync_playfield_width(context)
 	return CommandoFirearmEffectUpdateState.advance_runtime_effects(
 		self,
 		fps_scale,
 		context,
 		deps,
-		RUNTIME_CONFIGS["effect_update"]
+		_runtime_configs["effect_update"]
 	)
 
 
@@ -895,7 +911,7 @@ func _update_pistol_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["pistol_input"]
+		_runtime_configs["pistol_input"]
 	)
 
 
@@ -915,7 +931,7 @@ func _update_ak47_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["ak47_input"]
+		_runtime_configs["ak47_input"]
 	)
 
 
@@ -935,7 +951,7 @@ func _update_bazooka_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["bazooka_input"]
+		_runtime_configs["bazooka_input"]
 	)
 
 
@@ -955,7 +971,7 @@ func _update_net_gun_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["net_gun_input"]
+		_runtime_configs["net_gun_input"]
 	)
 
 
@@ -975,7 +991,7 @@ func _update_bowling_trap_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["bowling_trap_input"]
+		_runtime_configs["bowling_trap_input"]
 	)
 
 
@@ -995,7 +1011,7 @@ func _update_suicide_drone_input(
 		deps,
 		current_weapon,
 		now_msec,
-		RUNTIME_CONFIGS["suicide_drone_input"]
+		_runtime_configs["suicide_drone_input"]
 	)
 
 
@@ -1011,7 +1027,7 @@ func _update_active_suicide_drone_input(
 		special_gauge,
 		config,
 		deps,
-		RUNTIME_CONFIGS["active_suicide_drone_input"]
+		_runtime_configs["active_suicide_drone_input"]
 	)
 
 
@@ -1028,7 +1044,7 @@ func _spawn_firearm_effect(weapon_id: String, config: Dictionary, deps: Dictiona
 
 
 func _build_runtime_fire_spawn_config(spawn_options: Dictionary) -> Dictionary:
-	var runtime_config: Dictionary = RUNTIME_CONFIGS["fire_spawn"].duplicate()
+	var runtime_config: Dictionary = _runtime_configs["fire_spawn"].duplicate()
 	runtime_config.merge(spawn_options, true)
 	return runtime_config
 
@@ -1041,7 +1057,7 @@ func _update_projectiles(fps_scale: float, context: Dictionary, deps: Dictionary
 		fps_scale,
 		context,
 		deps,
-		RUNTIME_CONFIGS["projectile_update"]
+		_runtime_configs["projectile_update"]
 	)
 
 
@@ -1051,7 +1067,7 @@ func _register_projectile_hit(projectile: Dictionary, context: Dictionary, deps:
 		projectile,
 		context,
 		deps,
-		RUNTIME_CONFIGS["projectile_hit"]
+		_runtime_configs["projectile_hit"]
 	)
 
 
@@ -1061,5 +1077,5 @@ func _spawn_lingering_effect(weapon_id: String, projectile: Dictionary, context:
 		weapon_id,
 		projectile,
 		context,
-		RUNTIME_CONFIGS["lingering_spawn"]
+		_runtime_configs["lingering_spawn"]
 	)

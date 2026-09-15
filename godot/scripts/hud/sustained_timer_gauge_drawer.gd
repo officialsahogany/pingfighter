@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # FB23-D1: one cached v1 chrome and one geometry owner for all sustained timers.
 const Stack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -55,12 +57,12 @@ static func claim_stack_index(timer_stack: Object, key: String, fallback_index: 
 	return fallback_index
 
 
-static func get_timer_bar_position(row: int) -> Vector2:
-	return Stack.get_timer_bar_position(row)
+static func get_timer_bar_position(row: int, field_width: float = 760.0) -> Vector2:
+	return Stack.get_timer_bar_position(row, field_width)
 
 
-static func get_fill_rect(row: int, ratio: float) -> Rect2:
-	var channel := Rect2(get_timer_bar_position(row), Stack.TIMER_BAR_SIZE)
+static func get_fill_rect(row: int, ratio: float, field_width: float = 760.0) -> Rect2:
+	var channel := Rect2(get_timer_bar_position(row, field_width), Stack.TIMER_BAR_SIZE)
 	return Rect2(channel.position + Vector2(2.0, 2.0),
 		Vector2((channel.size.x - 4.0) * clampf(ratio, 0.0, 1.0), channel.size.y - 4.0))
 
@@ -71,8 +73,9 @@ static func draw(canvas: CanvasItem, row: int, ratio: float, icon: Variant,
 	label: String, palette_key: StringName, reduced_lod: bool, route: StringName) -> void:
 	if canvas == null:
 		return
-	var channel := Rect2(get_timer_bar_position(row), Stack.TIMER_BAR_SIZE)
-	var fill := get_fill_rect(row, ratio)
+	var field_width := PlayfieldWidthPolicy.get_width(canvas)
+	var channel := Rect2(get_timer_bar_position(row, field_width), Stack.TIMER_BAR_SIZE)
+	var fill := get_fill_rect(row, ratio, field_width)
 	var color: Color = PALETTES.get(palette_key, PALETTES[&"gold"])
 	var draw_ops := 1
 	canvas.draw_rect(channel, DURATION_GAUGE_CHANNEL_BACKGROUND)

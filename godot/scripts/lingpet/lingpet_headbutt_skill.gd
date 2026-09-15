@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetHeadbuttRenderer := preload("res://scripts/lingpet/lingpet_headbutt_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
@@ -131,6 +133,9 @@ var _return_from_pos := Vector2.ZERO
 var _ground_slam_sound_played := false
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_active = false
 	_planned_miss = false
@@ -197,6 +202,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return false
 	_active_skill_level = _get_active_skill_level(launch_context)
@@ -268,7 +274,7 @@ func _begin_dash(origin: Vector2, owner: Object) -> bool:
 				miss_dir = float(sign(boss_center.x - origin.x))
 			if absf(miss_dir) <= 0.01:
 				miss_dir = 1.0
-			_target.x = clampf(boss_center.x + miss_dir * (boss_rect.size.x * 0.55 + MISS_OFFSET_X), -80.0, FIELD_WIDTH + 80.0)
+			_target.x = clampf(boss_center.x + miss_dir * (boss_rect.size.x * 0.55 + MISS_OFFSET_X), -80.0, _field_width + 80.0)
 			_target.y = boss_center.y + 18.0
 			_last_miss_reason = "moving_target"
 		else:
@@ -286,6 +292,7 @@ func _begin_dash(origin: Vector2, owner: Object) -> bool:
 
 
 func update(delta: float, owner: Object, registry: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta: float = maxf(0.0, delta)
 	_impact_timer = maxf(0.0, _impact_timer - safe_delta)
 	_miss_timer = maxf(0.0, _miss_timer - safe_delta)
@@ -357,7 +364,8 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 		_renderer.draw_miss_text(
 			canvas,
 			_miss_text_pos + shake_offset,
-			1.0 - clampf(_miss_text_timer / MISS_TEXT_SECONDS, 0.0, 1.0)
+			1.0 - clampf(_miss_text_timer / MISS_TEXT_SECONDS, 0.0, 1.0),
+			_field_width
 		)
 	if _self_stun_timer > 0.0:
 		_renderer.draw_self_stun(canvas, _self_stun_pos + shake_offset, _self_stun_seconds - _self_stun_timer)
@@ -565,7 +573,7 @@ func _resolve_hit(owner: Object, registry: Object, boss_rect: Rect2) -> void:
 	var boss_w: float = boss_rect.size.x
 	var direction: float = float(sign(_dash_dir.x))
 	if absf(direction) <= 0.01:
-		direction = 1.0 if boss_rect.get_center().x <= FIELD_WIDTH * 0.5 else -1.0
+		direction = 1.0 if boss_rect.get_center().x <= _field_width * 0.5 else -1.0
 	var next_pos := boss_pos
 	var effective_scale := _knockback_scale * (1.0 + maxf(0.0, _mega_knockback_bonus))
 	_last_knockback_velocity = direction * KNOCKBACK_VELOCITY * effective_scale
@@ -582,7 +590,7 @@ func _resolve_hit(owner: Object, registry: Object, boss_rect: Rect2) -> void:
 	else:
 		var ai_knockback_applied := _apply_ai_knockback(registry, _last_knockback_velocity)
 		impact_nudge = direction * (IMPACT_NUDGE_DISTANCE if ai_knockback_applied else KNOCKBACK_DISTANCE * effective_scale)
-	next_pos.x = clampf(boss_pos.x + impact_nudge, 0.0, maxf(0.0, FIELD_WIDTH - boss_w))
+	next_pos.x = clampf(boss_pos.x + impact_nudge, 0.0, maxf(0.0, _field_width - boss_w))
 	if owner != null:
 		owner.set("boss_pos", next_pos)
 		if owner.get("boss_vel") != null:
@@ -684,7 +692,7 @@ func _get_repeat_loiter_position(loiter_elapsed: float) -> Vector2:
 	var x_offset := sin(phase) * REPEAT_LOITER_RADIUS_X
 	var y_offset := sin(phase * 1.65 + 0.55) * REPEAT_LOITER_RADIUS_Y
 	return Vector2(
-		clampf(_repeat_anchor_pos.x + x_offset, 20.0, FIELD_WIDTH - 20.0),
+		clampf(_repeat_anchor_pos.x + x_offset, 20.0, _field_width - 20.0),
 		clampf(_repeat_anchor_pos.y + y_offset, 40.0, FIELD_HEIGHT - 48.0)
 	)
 
@@ -698,7 +706,7 @@ func _is_repeat_loiter_active() -> bool:
 
 func _get_repeat_recoil_anchor_pos(from_pos: Vector2) -> Vector2:
 	return Vector2(
-		clampf(from_pos.x, 20.0, FIELD_WIDTH - 20.0),
+		clampf(from_pos.x, 20.0, _field_width - 20.0),
 		clampf(from_pos.y + REPEAT_RECOIL_DISTANCE_Y, 40.0, FIELD_HEIGHT - 48.0)
 	)
 
@@ -719,7 +727,7 @@ func _get_homing_target(owner: Object, boss_rect: Rect2) -> Vector2:
 	if not _disable_moving_miss:
 		var boss_vel := float(_get_owner_value(owner, "boss_vel", 0.0))
 		target.x += boss_vel * 60.0 * HOMING_LEAD_SECONDS
-	target.x = clampf(target.x, boss_rect.size.x * 0.5, FIELD_WIDTH - boss_rect.size.x * 0.5)
+	target.x = clampf(target.x, boss_rect.size.x * 0.5, _field_width - boss_rect.size.x * 0.5)
 	return target
 
 
@@ -858,7 +866,7 @@ func _circle_hits_rect(center: Vector2, radius: float, rect: Rect2) -> bool:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w: float = maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h: float = maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))
@@ -872,7 +880,7 @@ func _remember_boss_pos(boss_pos: Vector2) -> void:
 func _is_companion_onscreen(companion_pos: Vector2) -> bool:
 	return (
 		companion_pos.x >= 0.0
-		and companion_pos.x <= FIELD_WIDTH
+		and companion_pos.x <= _field_width
 		and companion_pos.y >= 0.0
 		and companion_pos.y <= FIELD_HEIGHT
 	)

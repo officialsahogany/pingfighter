@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetThunderOrbPayloadFactory := preload("res://scripts/lingpet/lingpet_thunder_orb_payload_factory.gd")
 const LingpetThunderOrbRenderer := preload("res://scripts/lingpet/lingpet_thunder_orb_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -112,6 +114,9 @@ var _mini_spark_flashes: Array = []
 var _renderer: Object = LingpetThunderOrbRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	# If a round / pet transition resets us mid-stun, actively stop the electric
 	# shock loop and clear our status source (the host reset path passes no
@@ -155,6 +160,7 @@ func prewarm() -> void:
 
 
 func update(delta: float, owner: Object, registry: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	_registry = registry
 	var safe_delta: float = maxf(0.0, delta)
 	if safe_delta <= 0.0:
@@ -190,6 +196,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	reset()
 	var ctx_stun := float(launch_context.get("stun_duration_seconds", 0.0))
 	_stun_duration_seconds = ctx_stun if ctx_stun > 0.0 else STUN_DURATION_SECONDS
@@ -198,7 +205,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	var level := LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", 1)))
 	_mini_spark_total = int(LingpetCatalog.resolve_level_array_value(MINI_SPARK_TOTAL_BY_LEVEL, level, 0))
 	_phase = PHASE_TRAVELING
-	_orb_pos = Vector2(clampf(origin.x, ORB_RADIUS, FIELD_WIDTH - ORB_RADIUS), origin.y)
+	_orb_pos = Vector2(clampf(origin.x, ORB_RADIUS, _field_width - ORB_RADIUS), origin.y)
 	_launch_x = _orb_pos.x
 	_target_y = _get_target_y(owner)
 	_base_orb_vel = Vector2(0.0, -ORB_SPEED)
@@ -377,7 +384,7 @@ func _start_explosion(_owner: Object, registry: Object) -> void:
 	if _phase == PHASE_EXPLODING or _phase == PHASE_STUN:
 		return
 	_phase = PHASE_EXPLODING
-	_explosion_pos = Vector2(clampf(_orb_pos.x, ORB_RADIUS, FIELD_WIDTH - ORB_RADIUS), clampf(_orb_pos.y, 0.0, FIELD_HEIGHT))
+	_explosion_pos = Vector2(clampf(_orb_pos.x, ORB_RADIUS, _field_width - ORB_RADIUS), clampf(_orb_pos.y, 0.0, FIELD_HEIGHT))
 	_explosion_timer = EXPLOSION_DURATION_SECONDS
 	_explosion_count += 1
 	_shock_applied_this_explosion = false
@@ -475,7 +482,7 @@ func _fire_mini_spark(owner: Object, registry: Object) -> void:
 	var dx := side * lerpf(20.0, MINI_SPARK_SPAWN_DX, _seeded_unit(_visual_seed + float(_mini_spark_index) * 3.3, 11.0)) * _mini_spark_offset_scale
 	var dy := (_seeded_unit(_visual_seed + float(_mini_spark_index) * 5.7, 23.0) - 0.5) * 2.0 * MINI_SPARK_SPAWN_DY * _mini_spark_offset_scale
 	var spark_pos := Vector2(
-		clampf(_explosion_pos.x + dx, ORB_RADIUS, FIELD_WIDTH - ORB_RADIUS),
+		clampf(_explosion_pos.x + dx, ORB_RADIUS, _field_width - ORB_RADIUS),
 		clampf(_explosion_pos.y + dy, 0.0, FIELD_HEIGHT)
 	)
 	# Crackle visual: scattered RANDOM electric sparks (drawn in
@@ -566,7 +573,7 @@ func _update_particles(delta: float) -> void:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w: float = maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h: float = maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

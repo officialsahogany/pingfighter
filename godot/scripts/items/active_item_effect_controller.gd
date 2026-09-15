@@ -1,5 +1,9 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
+var field_width := 760.0
+
 const ActiveItemEffectStateApplier := preload("res://scripts/items/active_item_effect_state_applier.gd")
 const ActiveItemPaddleSync := preload("res://scripts/items/active_item_paddle_sync.gd")
 const ActiveItemHolyBarrierParticles := preload("res://scripts/items/active_item_holy_barrier_particles.gd")
@@ -201,6 +205,8 @@ func update(
 	mythic_item_runtime: Object = null,
 	perf_logger: Object = null
 ) -> void:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
+	_holy_barrier_particles.field_width = field_width
 	_effect_update_driver.apply_update(self, owner, delta, warp_gate_state, mythic_item_runtime, perf_logger)
 
 
@@ -226,6 +232,7 @@ func apply_lingpet_spirit_water(item_data: Dictionary, owner: Object, registry: 
 
 
 func activate_lingpet_egg(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_lingpet_egg(
 		self,
 		owner,
@@ -235,6 +242,7 @@ func activate_lingpet_egg(owner: Object, registry: Object) -> bool:
 
 
 func activate_mystic_dice(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_mystic_dice(
 		self,
 		owner,
@@ -255,6 +263,7 @@ func apply_ammo_box(item_data: Dictionary, owner: Object, registry: Object) -> b
 
 
 func activate_doping_potion(item_data: Dictionary, owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_doping_potion(
 		self,
 		item_data,
@@ -268,6 +277,7 @@ func activate_doping_potion(item_data: Dictionary, owner: Object, registry: Obje
 
 
 func activate_vitamin_pill(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	var activated: bool = _effect_action_facade.activate_vitamin_pill(
 		self,
 		owner,
@@ -283,6 +293,7 @@ func activate_vitamin_pill(owner: Object, registry: Object) -> bool:
 
 
 func activate_strange_vial(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_strange_vial(
 		self,
 		owner,
@@ -296,6 +307,7 @@ func activate_strange_vial(owner: Object, registry: Object) -> bool:
 
 
 func activate_long_boost(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_long_boost(
 		self,
 		owner,
@@ -307,6 +319,7 @@ func activate_long_boost(owner: Object, registry: Object) -> bool:
 
 
 func activate_milk_bottle(item_data: Dictionary, owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_milk_bottle(
 		self,
 		item_data,
@@ -318,10 +331,12 @@ func activate_milk_bottle(item_data: Dictionary, owner: Object, registry: Object
 
 
 func activate_cheese(item_data: Dictionary, owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_cheese(self, item_data, owner, registry, _gauge_runtime, _paddle_sync, _effect_feedback)
 
 
 func activate_aipill(_owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(_owner)
 	var activated: bool = bool(_effect_action_facade.activate_aipill(self, registry, _state_applier, _effect_feedback))
 	if activated:
 		_aipill_runtime.reset_gangsin_cancel_down_hold()
@@ -344,6 +359,7 @@ func apply_regeneration_potion(owner: Object, registry: Object) -> bool:
 
 
 func activate_stopwatch(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_stopwatch(
 		self,
 		owner,
@@ -356,6 +372,7 @@ func activate_stopwatch(owner: Object, registry: Object) -> bool:
 
 
 func activate_magnet_field(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_magnet_field(
 		self,
 		owner,
@@ -368,6 +385,7 @@ func activate_magnet_field(owner: Object, registry: Object) -> bool:
 
 
 func activate_holy_barrier(_owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(_owner)
 	return _effect_action_facade.activate_holy_barrier(
 		self,
 		registry,
@@ -378,6 +396,7 @@ func activate_holy_barrier(_owner: Object, registry: Object) -> bool:
 
 
 func activate_dash_boost(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_dash_boost(
 		self,
 		owner,
@@ -390,6 +409,7 @@ func activate_dash_boost(owner: Object, registry: Object) -> bool:
 
 
 func activate_wall(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	return _effect_action_facade.activate_wall(
 		self,
 		owner,
@@ -403,6 +423,7 @@ func activate_wall(owner: Object, registry: Object) -> bool:
 
 
 func activate_trampoline(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return false
 	var mythic_item_runtime: Object = null
@@ -417,6 +438,7 @@ func activate_trampoline(owner: Object, registry: Object) -> bool:
 
 
 func activate_campfire(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return false
 	var campfire: Dictionary = _campfire_runtime.build_spawn_campfire(owner, registry)
@@ -782,6 +804,7 @@ func _get_stopwatch_recovery_speed_ratio() -> float:
 
 @warning_ignore("unused_parameter")
 func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
+	field_width = PlayfieldWidthPolicy.get_width(owner)
 	if _elixir_of_mastery_runtime.cinematic_active:
 		return false
 	if registry == null or not registry.has_method("get_instance"):

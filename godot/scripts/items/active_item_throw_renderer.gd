@@ -112,6 +112,11 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
+func configure_playfield_width(width: float) -> void:
+	_flare_renderer.field_width = width
+	_molotov_renderer.field_width = width
+
+
 func get_spider_mine_asset_status() -> Dictionary:
 	_sync_spider_mine_texture_aliases()
 	return _spider_mine_renderer.get_asset_status()

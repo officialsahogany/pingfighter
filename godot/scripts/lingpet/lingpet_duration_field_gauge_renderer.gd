@@ -87,7 +87,7 @@ static func resolve_layout(center: Vector2, config: Dictionary) -> Dictionary:
 		# 1~2px 침범을 통과시킨다.
 		if left_x + GAUGE_WIDTH + DECOR_PADDING > body_left_x:
 			return _hidden_layout()
-	if left_x + GAUGE_WIDTH + DECOR_PADDING > FIELD_MAX_X:
+	if left_x + GAUGE_WIDTH + DECOR_PADDING > float(config.get("width", FIELD_MAX_X)):
 		# 우측 화면 밖 진입/퇴장. 이쪽은 밀어 넣어 봐야 본체 방향이라 무의미하다.
 		return _hidden_layout()
 	var gauge_y_offset: float = 0.0 if topdown_mount else GAUGE_Y_OFFSET

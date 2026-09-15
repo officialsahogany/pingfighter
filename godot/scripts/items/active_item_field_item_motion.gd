@@ -19,9 +19,12 @@ const ADVANCE_ALIVE := 1
 const ADVANCE_DEAD := 2
 
 
+var field_width := FIELD_WIDTH
+
+
 func roll_field_item_position() -> Vector2:
 	return Vector2(
-		randf_range(FIELD_ITEM_RADIUS, FIELD_WIDTH - FIELD_ITEM_RADIUS),
+		randf_range(FIELD_ITEM_RADIUS, field_width - FIELD_ITEM_RADIUS),
 		randf_range(FIELD_ITEM_RADIUS, FIELD_HEIGHT - FIELD_ITEM_RADIUS)
 	)
 
@@ -33,7 +36,7 @@ func roll_lucky_coin_bonus_position(anchor_position: Vector2 = Vector2.ZERO, use
 		clamp(
 			anchor_position.x + float(LUCKY_COIN_BONUS_OFFSET_CHOICES[randi() % LUCKY_COIN_BONUS_OFFSET_CHOICES.size()]),
 			FIELD_ITEM_RADIUS,
-			FIELD_WIDTH - FIELD_ITEM_RADIUS
+			field_width - FIELD_ITEM_RADIUS
 		),
 		clamp(
 			anchor_position.y + float(LUCKY_COIN_BONUS_OFFSET_CHOICES[randi() % LUCKY_COIN_BONUS_OFFSET_CHOICES.size()]),
@@ -149,8 +152,8 @@ func advance_field_item_in_place(field_item: Dictionary, player_rect: Rect2, dow
 	item_pos += item_vel * fps_scale
 	var bounce_count: int = int(field_item.get("bounce_count", 0))
 
-	if item_pos.x <= FIELD_ITEM_RADIUS or item_pos.x >= FIELD_WIDTH - FIELD_ITEM_RADIUS:
-		item_pos.x = clamp(item_pos.x, FIELD_ITEM_RADIUS, FIELD_WIDTH - FIELD_ITEM_RADIUS)
+	if item_pos.x <= FIELD_ITEM_RADIUS or item_pos.x >= field_width - FIELD_ITEM_RADIUS:
+		item_pos.x = clamp(item_pos.x, FIELD_ITEM_RADIUS, field_width - FIELD_ITEM_RADIUS)
 		item_vel.x *= -1.0
 		bounce_count += 1
 	if item_pos.y <= FIELD_ITEM_RADIUS or item_pos.y >= FIELD_HEIGHT - FIELD_ITEM_RADIUS:

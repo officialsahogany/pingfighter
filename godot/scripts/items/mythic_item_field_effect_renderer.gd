@@ -208,7 +208,7 @@ func draw_field_effects(
 		"acquisition_cinematic": acquisition_visible,
 	})
 	var detail_perf_logger: Object = perf_logger if _should_record_field_detail(perf_logger) else null
-	var field_size: Vector2 = _as_vector2(constants.get("field_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
+	var field_size: Vector2 = Vector2(float(draw_context.get("width", _as_vector2(constants.get("field_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0)).x)), 750.0)
 	if yangui_hoechun_visible:
 		var yangui_sample_start: int = _perf_begin(detail_perf_logger)
 		_yangui_hoechun_field_renderer.draw_effect(
@@ -253,6 +253,7 @@ func draw_field_effects(
 		_perf_end(detail_perf_logger, "mythic.baal_boots", baal_sample_start)
 	if hermes_visible:
 		var hermes_sample_start: int = _perf_begin(detail_perf_logger)
+		_hermes_field_renderer.field_width = field_size.x
 		_hermes_field_renderer.draw_hermes_shoes_effect(
 			canvas,
 			shake_offset,
@@ -487,6 +488,7 @@ func _draw_venom_mist_effect(
 	var playfield_center: Vector2 = runtime.venom_mist_center + shake_offset
 	var state := {
 		"screen_center": game_offset + playfield_center * render_scale,
+		"field_size": Vector2(float(draw_context.get("width", 760.0)), 750.0),
 		"game_offset": game_offset,
 		"render_scale": render_scale,
 		"radius": radius,

@@ -31,11 +31,15 @@ const MAGIC_CYAN := Color(0.12, 0.9, 1.0, 1.0)
 var _icon_texture: Texture2D
 
 
+var _field_size := FIELD_SIZE
+
+
 func prewarm_assets() -> void:
 	_touch_texture(get_icon_texture())
 
 
 func draw(canvas: CanvasItem, stopwatch_context: Dictionary) -> void:
+	_field_size = Vector2(float(stopwatch_context.get("width", FIELD_SIZE.x)), FIELD_SIZE.y)
 	if canvas == null or not bool(stopwatch_context.get("active", false)):
 		return
 
@@ -53,9 +57,9 @@ func draw(canvas: CanvasItem, stopwatch_context: Dictionary) -> void:
 
 	_draw_activation_flash(canvas, stopwatch_context)
 	_draw_time_veil(canvas, phase, effect_alpha, freeze_active, unwind)
-	_draw_time_binding_ring(canvas, WATCH_CENTER, phase, effect_alpha, unwind, recovery_active)
-	_draw_binding_diamond(canvas, WATCH_CENTER, phase, effect_alpha, unwind)
-	_draw_watch(canvas, WATCH_CENTER, phase, effect_alpha, freeze_ratio, recovery_active, freeze_active, recovery_ratio)
+	_draw_time_binding_ring(canvas, Vector2(_field_size.x * 0.5, WATCH_CENTER.y), phase, effect_alpha, unwind, recovery_active)
+	_draw_binding_diamond(canvas, Vector2(_field_size.x * 0.5, WATCH_CENTER.y), phase, effect_alpha, unwind)
+	_draw_watch(canvas, Vector2(_field_size.x * 0.5, WATCH_CENTER.y), phase, effect_alpha, freeze_ratio, recovery_active, freeze_active, recovery_ratio)
 
 
 func get_icon_texture() -> Texture2D:
@@ -82,7 +86,7 @@ func _draw_activation_flash(canvas: CanvasItem, context: Dictionary) -> void:
 		return
 	var flash_ratio: float = clampf(flash_timer / flash_initial, 0.0, 1.0)
 	var burst: float = 1.0 - flash_ratio
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(0.54, 0.96, 1.0, 0.2 * flash_ratio))
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(0.54, 0.96, 1.0, 0.2 * flash_ratio))
 	canvas.draw_circle(WATCH_CENTER, 70.0 + burst * 150.0, Color(MAGIC_CYAN.r, MAGIC_CYAN.g, MAGIC_CYAN.b, 0.07 * flash_ratio))
 	canvas.draw_circle(WATCH_CENTER, 96.0 + burst * 60.0, Color(BRASS_LIGHT.r, BRASS_LIGHT.g, BRASS_LIGHT.b, 0.1 * flash_ratio))
 	canvas.draw_circle(WATCH_CENTER, 52.0 + burst * 30.0, Color(1.0, 1.0, 1.0, 0.16 * flash_ratio))
@@ -90,15 +94,15 @@ func _draw_activation_flash(canvas: CanvasItem, context: Dictionary) -> void:
 
 func _draw_time_veil(canvas: CanvasItem, phase: float, alpha: float, freeze_active: bool, unwind: float) -> void:
 	var veil_alpha: float = (0.105 if freeze_active else 0.055) * alpha
-	canvas.draw_rect(Rect2(Vector2.ZERO, FIELD_SIZE), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, veil_alpha))
+	canvas.draw_rect(Rect2(Vector2.ZERO, _field_size), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, veil_alpha))
 	var band_alpha: float = 0.1 * alpha
-	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(FIELD_SIZE.x, VEIL_EDGE_BAND)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
-	canvas.draw_rect(Rect2(Vector2(0.0, FIELD_SIZE.y - VEIL_EDGE_BAND), Vector2(FIELD_SIZE.x, VEIL_EDGE_BAND)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
-	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(VEIL_EDGE_BAND, FIELD_SIZE.y)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
-	canvas.draw_rect(Rect2(Vector2(FIELD_SIZE.x - VEIL_EDGE_BAND, 0.0), Vector2(VEIL_EDGE_BAND, FIELD_SIZE.y)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
+	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(_field_size.x, VEIL_EDGE_BAND)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
+	canvas.draw_rect(Rect2(Vector2(0.0, _field_size.y - VEIL_EDGE_BAND), Vector2(_field_size.x, VEIL_EDGE_BAND)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
+	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(VEIL_EDGE_BAND, _field_size.y)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
+	canvas.draw_rect(Rect2(Vector2(_field_size.x - VEIL_EDGE_BAND, 0.0), Vector2(VEIL_EDGE_BAND, _field_size.y)), Color(INK_BLUE.r, INK_BLUE.g, INK_BLUE.b, band_alpha))
 
 	for index in range(FROZEN_MOTE_ANCHORS.size()):
-		var anchor: Vector2 = FROZEN_MOTE_ANCHORS[index] * FIELD_SIZE
+		var anchor: Vector2 = FROZEN_MOTE_ANCHORS[index] * _field_size
 		var mote: Vector2 = anchor.lerp(WATCH_CENTER, unwind * 0.22)
 		var twinkle: float = 0.5 + 0.5 * sin(phase * 2.0 + float(index) * 2.4)
 		var mote_alpha: float = (0.18 + 0.28 * twinkle) * alpha

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LingpetBoneBarrierPayloadFactory := preload("res://scripts/lingpet/lingpet_bone_barrier_payload_factory.gd")
 const LingpetBoneBarrierRenderer := preload("res://scripts/lingpet/lingpet_bone_barrier_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -45,6 +47,9 @@ var _bonus_barrier_rolls_for_tests: Array[float] = []
 var _renderer: Object = LingpetBoneBarrierRenderer.new()
 
 
+var _game_right := GAME_RIGHT
+
+
 func reset() -> void:
 	_barriers.clear()
 	_dying_barriers.clear()
@@ -85,6 +90,7 @@ func prewarm() -> void:
 
 
 func launch(_origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_game_right = PlayfieldWidthPolicy.get_width(_owner)
 	var ctx_registry: Variant = launch_context.get("registry", null)
 	if typeof(ctx_registry) == TYPE_OBJECT and is_instance_valid(ctx_registry):
 		_last_registry = ctx_registry as Object
@@ -100,7 +106,7 @@ func launch(_origin: Vector2, _owner: Object = null, launch_context: Dictionary 
 			x = _get_context_float(launch_context, "barrier_x", NO_FORCED_X)
 		if x <= NO_FORCED_X * 0.5:
 			x = _choose_barrier_x(_barrier_width)
-		x = clampf(x, GAME_LEFT + 10.0, GAME_RIGHT - _barrier_width - 10.0)
+		x = clampf(x, GAME_LEFT + 10.0, _game_right - _barrier_width - 10.0)
 		var barrier := LingpetBoneBarrierPayloadFactory.build_barrier(
 			_next_barrier_id,
 			Vector2(x, y),
@@ -119,6 +125,7 @@ func launch(_origin: Vector2, _owner: Object = null, launch_context: Dictionary 
 
 
 func update(delta: float, _owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_game_right = PlayfieldWidthPolicy.get_width(_owner)
 	if registry != null:
 		_last_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -345,10 +352,10 @@ func _limit_barriers() -> void:
 
 func _choose_barrier_x(width: float) -> float:
 	for _attempt in range(20):
-		var x := randf_range(GAME_LEFT + 10.0, GAME_RIGHT - width - 10.0)
+		var x := randf_range(GAME_LEFT + 10.0, _game_right - width - 10.0)
 		if _has_enough_spacing(x, width):
 			return x
-	return randf_range(GAME_LEFT + 10.0, GAME_RIGHT - width - 10.0)
+	return randf_range(GAME_LEFT + 10.0, _game_right - width - 10.0)
 
 
 func _has_enough_spacing(x: float, width: float) -> bool:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ActiveItemFieldPickupFlow := preload("res://scripts/items/active_item_field_pickup_flow.gd")
 const ActiveItemFieldItemMotion := preload("res://scripts/items/active_item_field_item_motion.gd")
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
@@ -63,6 +65,8 @@ func update(
 	pickup_callback: Callable,
 	perf_logger: Object = null
 ) -> void:
+	field_item_motion.field_width = PlayfieldWidthPolicy.get_width(owner)
+	spawn_portals.field_width = field_item_motion.field_width
 	_record_counter(perf_logger, "active_item.field_items.before", float(spawned_items.size()))
 	_record_counter(perf_logger, "active_item.spawn_portals", float(spawn_portals.get_item_spawn_portals().size()))
 	_record_counter(perf_logger, "active_item.spawn_pending", float(spawn_portals.get_pending_spawn_items().size()))
@@ -132,6 +136,10 @@ func is_dimension_gate_active() -> bool:
 
 func get_spawned_items() -> Array[Dictionary]:
 	return spawned_items
+
+
+func get_playfield_width() -> float:
+	return field_item_motion.field_width
 
 
 func get_item_spawn_portals() -> Array[Dictionary]:
@@ -307,7 +315,7 @@ func _roll_field_item_position() -> Vector2:
 
 func _clamp_field_item_position(position: Vector2) -> Vector2:
 	return Vector2(
-		clamp(position.x, ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS, ActiveItemFieldItemMotion.FIELD_WIDTH - ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS),
+		clamp(position.x, ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS, field_item_motion.field_width - ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS),
 		clamp(position.y, ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS, ActiveItemFieldItemMotion.FIELD_HEIGHT - ActiveItemFieldItemMotion.FIELD_ITEM_RADIUS)
 	)
 
@@ -426,7 +434,7 @@ func _hash_unit(effect_seed: int, salt: int) -> float:
 func _clamp_break_effect_center(center: Vector2) -> Vector2:
 	const VISUAL_MARGIN := 34.0
 	return Vector2(
-		clamp(center.x, VISUAL_MARGIN, ActiveItemFieldItemMotion.FIELD_WIDTH - VISUAL_MARGIN),
+		clamp(center.x, VISUAL_MARGIN, field_item_motion.field_width - VISUAL_MARGIN),
 		clamp(center.y, VISUAL_MARGIN, ActiveItemFieldItemMotion.FIELD_HEIGHT - VISUAL_MARGIN)
 	)
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetAfterglowLeakRenderer := preload("res://scripts/lingpet/lingpet_afterglow_leak_renderer.gd")
 const LingpetAfterglowLeakPayloadFactory := preload("res://scripts/lingpet/lingpet_afterglow_leak_payload_factory.gd")
@@ -51,7 +53,11 @@ var _last_absorb_pos := Vector2.ZERO
 var _renderer: Object = LingpetAfterglowLeakRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func advance(delta: float, owner: Object, registry: Object, passive_skill: Dictionary, companion_active: bool) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var safe_delta: float = maxf(0.0, delta)
 	_absorb_flash_timer = maxf(0.0, _absorb_flash_timer - safe_delta)
 	if not _is_enabled(passive_skill, companion_active):
@@ -74,7 +80,8 @@ func advance(delta: float, owner: Object, registry: Object, passive_skill: Dicti
 	_emit_ambient(safe_delta)
 
 
-func spawn_from_hit(contact_pos: Vector2, passive_skill: Dictionary, companion_active: bool) -> bool:
+func spawn_from_hit(contact_pos: Vector2, passive_skill: Dictionary, companion_active: bool, owner: Object = null) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if not _is_enabled(passive_skill, companion_active):
 		return false
 	var total_gauge: float = maxf(0.0, float(passive_skill.get("afterglow_total_gauge", DEFAULT_TOTAL_GAUGE)))
@@ -87,7 +94,7 @@ func spawn_from_hit(contact_pos: Vector2, passive_skill: Dictionary, companion_a
 	# The hit point is where the liquid is flung from; the pool collects on the
 	# floor below. The spray arcs UP from here then rains back down to floor_pos.
 	var origin: Vector2 = Vector2(
-		clampf(contact_pos.x, 18.0, FIELD_WIDTH - 18.0),
+		clampf(contact_pos.x, 18.0, _field_width - 18.0),
 		clampf(contact_pos.y, 32.0, floor_pos.y)
 	)
 	var residue := LingpetAfterglowLeakPayloadFactory.build_residue(
@@ -242,7 +249,7 @@ func _get_player_rect(owner: Object) -> Rect2:
 		maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", 155.0))),
 		maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_height", 50.0)))
 	)
-	var fallback_pos := Vector2(FIELD_WIDTH * 0.5 - player_size.x * 0.5, FIELD_HEIGHT - player_size.y)
+	var fallback_pos := Vector2(_field_width * 0.5 - player_size.x * 0.5, FIELD_HEIGHT - player_size.y)
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", fallback_pos)
 	return Rect2(player_pos, player_size)
 
@@ -419,7 +426,7 @@ func _get_floor_pos(contact_pos: Vector2) -> Vector2:
 	# The pool collects on the floor band near the player/companion lane, not at
 	# the mid-air hit point, so the sprayed liquid always falls down to the ground.
 	var ground_y: float = FIELD_HEIGHT - 38.0
-	var x: float = clampf(contact_pos.x, 22.0, FIELD_WIDTH - 22.0)
+	var x: float = clampf(contact_pos.x, 22.0, _field_width - 22.0)
 	var y: float = clampf(maxf(contact_pos.y + 16.0, ground_y), 80.0, FIELD_HEIGHT - 26.0)
 	return Vector2(x, y)
 
@@ -428,7 +435,8 @@ func _stable_seed(pos: Vector2) -> float:
 	return fmod(absf(pos.x * 0.071 + pos.y * 0.037), TAU)
 
 
-func _is_enabled(passive_skill: Dictionary, companion_active: bool) -> bool:
+func _is_enabled(passive_skill: Dictionary, companion_active: bool, owner: Object = null) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	return companion_active and str(passive_skill.get("id", "")) == PASSIVE_ID
 
 

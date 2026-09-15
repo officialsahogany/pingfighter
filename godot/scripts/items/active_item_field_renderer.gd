@@ -68,6 +68,13 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
+var field_width := ActiveItemFieldItemMotion.FIELD_WIDTH
+
+
+func configure_playfield_width(width: float) -> void:
+	field_width = width
+
+
 func draw(
 	canvas: CanvasItem,
 	portals: Array,
@@ -590,14 +597,14 @@ func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2
 func _clamp_break_effect_center(center: Vector2) -> Vector2:
 	const VISUAL_MARGIN := 34.0
 	return Vector2(
-		clamp(center.x, VISUAL_MARGIN, ActiveItemFieldItemMotion.FIELD_WIDTH - VISUAL_MARGIN),
+		clamp(center.x, VISUAL_MARGIN, field_width - VISUAL_MARGIN),
 		clamp(center.y, VISUAL_MARGIN, ActiveItemFieldItemMotion.FIELD_HEIGHT - VISUAL_MARGIN)
 	)
 
 
 func _clamp_break_effect_point(point: Vector2, margin: float) -> Vector2:
 	return Vector2(
-		clamp(point.x, margin, ActiveItemFieldItemMotion.FIELD_WIDTH - margin),
+		clamp(point.x, margin, field_width - margin),
 		clamp(point.y, margin, ActiveItemFieldItemMotion.FIELD_HEIGHT - margin)
 	)
 

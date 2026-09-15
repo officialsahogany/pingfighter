@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const FIELD_WIDTH := 760.0
@@ -35,7 +37,7 @@ func build_spawn_campfire(owner: Object, registry: Object = null) -> Dictionary:
 	var x: float = clampf(
 		player_center.x - CAMPFIRE_SIZE.x * 0.5,
 		0.0,
-		FIELD_WIDTH - CAMPFIRE_SIZE.x
+		PlayfieldWidthPolicy.get_width(owner) - CAMPFIRE_SIZE.x
 	)
 	var y: float = CAMPFIRE_BOTTOM_Y - CAMPFIRE_SIZE.y
 	return {

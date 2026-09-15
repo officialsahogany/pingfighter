@@ -627,6 +627,7 @@ func sync_fx_host(canvas: CanvasItem, shake_offset: Vector2, node_fx_layout: Dic
 	var active := not projectiles.is_empty() or _fx_tail_frames > 0.0
 	_fx_state["active"] = active
 	_fx_state["game_offset"] = node_fx_layout.get("game_offset", Vector2.ZERO)
+	_fx_state["game_size"] = node_fx_layout.get("game_size", Vector2(760.0, 750.0) * float(node_fx_layout.get("render_scale", 1.0)))
 	_fx_state["render_scale"] = maxf(0.01, float(node_fx_layout.get("render_scale", 1.0)))
 	_fx_state["shake_offset"] = shake_offset
 	_fx_state["elapsed_sec"] = _fx_elapsed_seconds

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
@@ -558,7 +560,7 @@ func _update_dark_swamp_runtime(runtime: Object, fps_scale: float, owner: Object
 		var boss_x: float = _as_vector2(owner.get("boss_pos")).x
 		var wall_boss_width: float = float(owner.get("boss_paddle_width") if owner.get("boss_paddle_width") != null else 100.0)
 		var residual: float = float(swamp.boss_knockback_vel)
-		if (boss_x <= 0.0 and residual < 0.0) or (boss_x >= 760.0 - wall_boss_width and residual > 0.0):
+		if (boss_x <= 0.0 and residual < 0.0) or (boss_x >= PlayfieldWidthPolicy.get_width(owner) - wall_boss_width and residual > 0.0):
 			swamp.boss_knockback_vel = 0.0
 
 	# 웨이브/스파이크/CC 틱: 대쉬·극정호신 게이트와 영체탈주 전량 동결을

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const GAUGE_COST := 100.0
 const COOLDOWN_SEC := 10.0
 const HOLD_MIN_SEC := 1.0
@@ -182,7 +184,7 @@ func _spawn_barrier(owner: Object) -> void:
 	var player_pos: Vector2 = _get_player_pos(owner)
 	var paddle_width: float = max(1.0, _get_owner_float(owner, "player_paddle_width", 155.0))
 	var paddle_height: float = max(1.0, _get_owner_float(owner, "player_paddle_height", 50.0))
-	var x: float = clamp(player_pos.x + paddle_width * 0.5 - FIELD_WIDTH * 0.5, 0.0, 760.0 - FIELD_WIDTH)
+	var x: float = clamp(player_pos.x + paddle_width * 0.5 - FIELD_WIDTH * 0.5, 0.0, PlayfieldWidthPolicy.get_width(owner) - FIELD_WIDTH)
 	var y: float = clamp(player_pos.y + paddle_height, 0.0, 750.0 - FIELD_HEIGHT)
 	barriers.append({
 		"id": _next_barrier_id,

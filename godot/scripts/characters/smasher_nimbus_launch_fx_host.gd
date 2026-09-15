@@ -30,6 +30,8 @@ const CloudSource := preload("res://scripts/characters/smasher_wheel_cloud_fx_ho
 
 const HOST_NAME := "SmasherNimbusLaunchFxHost"
 const GAME_SIZE := Vector2(760.0, 750.0)
+
+var _game_size := GAME_SIZE
 # 플레이필드 즉시 드로우(z 0) 위, 풍운천선무 구름 클립(11)·비 젖음(14) 아래.
 const Z_INDEX := 10
 const PHASE_LAUNCH := 1
@@ -157,6 +159,8 @@ func sync_state(context: Dictionary, active: bool) -> void:
 		return
 	set_active(true)
 	var render_scale: float = maxf(0.01, float(context.get("render_scale", 1.0)))
+	_game_size = Vector2(context.get("game_size", GAME_SIZE * render_scale)) / render_scale
+	_playfield_clip.size = _game_size
 	position = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
 	_playfield_clip.visible = true
@@ -220,7 +224,7 @@ func get_debug_status() -> Dictionary:
 		_playfield_clip != null
 		and is_instance_valid(_playfield_clip)
 		and _playfield_clip.clip_contents
-		and _playfield_clip.size.is_equal_approx(GAME_SIZE)
+		and _playfield_clip.size.is_equal_approx(_game_size)
 	)
 	return {
 		"children_built": _children_built,

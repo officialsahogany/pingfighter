@@ -74,8 +74,11 @@ func is_dimension_gate_active() -> bool:
 	return dimension_gate_active
 
 
+var field_width := FIELD_WIDTH
+
+
 func get_dimension_gate_center() -> Vector2:
-	return Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5)
+	return Vector2(field_width * 0.5, FIELD_HEIGHT * 0.5)
 
 
 func get_item_spawn_portals() -> Array[Dictionary]:

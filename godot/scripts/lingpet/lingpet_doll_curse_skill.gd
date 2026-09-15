@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MIN_BEAM_HOMING_FOCUS_HALF_ANGLE_DEG := 0.0
 
 const LingpetDollCursePayloadFactory := preload("res://scripts/lingpet/lingpet_doll_curse_payload_factory.gd")
@@ -83,6 +85,9 @@ var _beam_homing_rolls_for_tests: Array = []
 var _renderer: Object = LingpetDollCurseRenderer.new()
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_clear_boss_confusion(_registry)
 	_phase = PHASE_IDLE
@@ -113,6 +118,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	reset()
 	_ensure_doll_sheet()
 	var ctx_registry: Variant = launch_context.get("registry", null)
@@ -127,7 +133,7 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 	)
 	_beam_homing_focus_half_angle = _get_beam_homing_focus_half_angle_for_level(_active_skill_level)
 	_origin = Vector2(
-		clampf(origin.x, DOLL_OFFSET_X + DOLL_HALF.x, FIELD_WIDTH - DOLL_OFFSET_X - DOLL_HALF.x),
+		clampf(origin.x, DOLL_OFFSET_X + DOLL_HALF.x, _field_width - DOLL_OFFSET_X - DOLL_HALF.x),
 		clampf(origin.y, 450.0, FIELD_HEIGHT - 40.0)
 	)
 	_spawn_dolls()
@@ -137,6 +143,7 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 
 
 func update(delta: float, owner: Object = null, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -319,7 +326,7 @@ func _spawn_dolls() -> void:
 	var target_y := clampf(_origin.y + DOLL_Y_OFFSET, DOLL_TARGET_Y_MIN, DOLL_TARGET_Y_MAX)
 	for side in [-1, 1]:
 		var target := Vector2(
-			clampf(_origin.x + float(side) * DOLL_OFFSET_X, DOLL_HALF.x, FIELD_WIDTH - DOLL_HALF.x),
+			clampf(_origin.x + float(side) * DOLL_OFFSET_X, DOLL_HALF.x, _field_width - DOLL_HALF.x),
 			target_y
 		)
 		var spawn_pos := _get_doll_sky_spawn_pos(target)
@@ -684,7 +691,7 @@ func _get_beam_homing_focus_half_angle_for_level(level: int) -> float:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w := maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h := maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

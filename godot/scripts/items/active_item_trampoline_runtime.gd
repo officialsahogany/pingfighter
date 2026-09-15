@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BallUpdateStaticConfig := preload("res://scripts/ball/ball_update_static_config.gd")
 
@@ -68,7 +70,7 @@ func build_spawn_trampoline(owner: Object, mythic_item_runtime: Object = null) -
 	var paddle_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", PLAYER_BASE_PADDLE_WIDTH)))
 	var center_x: float = player_pos.x + paddle_width * 0.5
 	var trampoline_width: float = get_trampoline_width(mythic_item_runtime)
-	var x: float = clamp(center_x - trampoline_width * 0.5, 0.0, max(0.0, FIELD_WIDTH - trampoline_width))
+	var x: float = clamp(center_x - trampoline_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - trampoline_width))
 	var y: float = clamp(TRAMPOLINE_MAT_TOP_Y, 0.0, max(0.0, FIELD_HEIGHT - TRAMPOLINE_HEIGHT))
 	return {
 		"rect": Rect2(Vector2(x, y), Vector2(trampoline_width, TRAMPOLINE_HEIGHT)),

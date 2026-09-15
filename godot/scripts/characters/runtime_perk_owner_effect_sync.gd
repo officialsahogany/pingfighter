@@ -1,11 +1,16 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const RuntimePerkPayloadAccess := preload("res://scripts/characters/runtime_perk_payload_access.gd")
 
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_BASE_PADDLE_HEIGHT := 50.0
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
+
+
+var _field_width := FIELD_WIDTH
 
 
 func build_sync_context(
@@ -31,6 +36,7 @@ func sync_owner_effects(
 	get_instance: Callable,
 	perf_logger: Object = null
 ) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if owner == null:
 		return
 	var sample_start: int = _perf_begin(perf_logger)
@@ -109,8 +115,8 @@ func _get_mythic_item_paddle_scale(registry: Object, get_instance: Callable) -> 
 
 func _clamp_synced_player_x(x: float, paddle_width: float, warp_gate_state: Object) -> float:
 	if warp_gate_state != null and warp_gate_state.has_method("is_active") and bool(warp_gate_state.is_active()):
-		return clamp(x, -max(1.0, paddle_width), FIELD_WIDTH)
-	return clamp(x, 0.0, max(0.0, FIELD_WIDTH - max(1.0, paddle_width)))
+		return clamp(x, -max(1.0, paddle_width), _field_width)
+	return clamp(x, 0.0, max(0.0, _field_width - max(1.0, paddle_width)))
 
 
 func _perf_begin(perf_logger: Object) -> int:

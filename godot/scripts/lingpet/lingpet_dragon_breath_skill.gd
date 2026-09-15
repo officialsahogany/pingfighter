@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # 3-piece modular VFX (texture pieces + WritheEmber shader + textured particles +
 # elapsed-driven tween envelopes). The simulation/gameplay below is unchanged;
 # only the draw path composites the layered fire look.
@@ -102,6 +104,9 @@ var _zone_fx_dirty := false
 var _zone_id_counter := 0
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	if not _fire_zones.is_empty() or _breath_active:
 		_clear_boss_slow(_registry)
@@ -155,13 +160,14 @@ func _ensure_zone_fx_renderer() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	reset()
 	_breath_active = true
 	_elapsed = 0.0
 	_spawn_timer = 0.0
 	_hit_cooldown = 0.0
 	_fire_zone_timer = 0.0
-	_origin = Vector2(clampf(origin.x, 24.0, FIELD_WIDTH - 24.0), clampf(origin.y, 0.0, FIELD_HEIGHT))
+	_origin = Vector2(clampf(origin.x, 24.0, _field_width - 24.0), clampf(origin.y, 0.0, FIELD_HEIGHT))
 	# Red Dragon is a player-side companion and always breathes toward the boss
 	# at the top of the field, so the stream always points up regardless of where
 	# the (moving) companion currently sits. The old y-based sign flipped to a
@@ -171,6 +177,7 @@ func launch(origin: Vector2, _owner: Object = null) -> void:
 
 
 func update(delta: float, owner: Object, registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	_registry = registry
 	var safe_delta := maxf(0.0, delta)
 	if safe_delta <= 0.0:
@@ -205,7 +212,7 @@ func _follow_companion_origin(launch_context: Dictionary) -> void:
 		return
 	var radius := maxf(0.0, float(launch_context.get("companion_radius", 0.0)))
 	var mouth: Vector2 = (companion_pos as Vector2) + Vector2(0.0, _direction * (radius + 10.0))
-	_origin = Vector2(clampf(mouth.x, 24.0, FIELD_WIDTH - 24.0), clampf(mouth.y, 0.0, FIELD_HEIGHT))
+	_origin = Vector2(clampf(mouth.x, 24.0, _field_width - 24.0), clampf(mouth.y, 0.0, FIELD_HEIGHT))
 
 
 func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
@@ -257,7 +264,7 @@ func can_arm(params: Dictionary) -> bool:
 	var pos: Vector2 = companion_pos as Vector2
 	if pos == Vector2.ZERO:
 		return false
-	if pos.x < ARM_CENTER_MIN_X or pos.x > ARM_CENTER_MAX_X:
+	if pos.x < ARM_CENTER_MIN_X or pos.x > _field_width - 150.0:
 		return false
 	if pos.y < ARM_CENTER_MIN_Y or pos.y > ARM_CENTER_MAX_Y:
 		return false
@@ -442,7 +449,7 @@ func _maybe_spawn_fire_zone_from_dying(delta: float, dying_positions: Array[Vect
 	for pos in dying_positions:
 		avg += pos
 	avg /= float(dying_positions.size())
-	avg.x = clampf(avg.x, FIRE_ZONE_WIDTH * 0.5, FIELD_WIDTH - FIRE_ZONE_WIDTH * 0.5)
+	avg.x = clampf(avg.x, FIRE_ZONE_WIDTH * 0.5, _field_width - FIRE_ZONE_WIDTH * 0.5)
 	avg.y = clampf(avg.y, FIRE_ZONE_HEIGHT * 0.5, FIELD_HEIGHT - FIRE_ZONE_HEIGHT * 0.5)
 	for existing in _fire_zone_positions:
 		if absf(existing.x - avg.x) < FIRE_ZONE_DUPLICATE_X and absf(existing.y - avg.y) < FIRE_ZONE_DUPLICATE_Y:
@@ -629,7 +636,7 @@ func _apply_fire_knockback_step(owner: Object, delta_x: float) -> void:
 	var boss_rect := _get_boss_rect(owner)
 	var boss_pos := boss_rect.position
 	var boss_w := boss_rect.size.x
-	boss_pos.x = clampf(boss_pos.x + delta_x, 0.0, maxf(0.0, FIELD_WIDTH - boss_w))
+	boss_pos.x = clampf(boss_pos.x + delta_x, 0.0, maxf(0.0, _field_width - boss_w))
 	owner.set("boss_pos", boss_pos)
 
 
@@ -659,7 +666,7 @@ func _apply_fire_crossing_barrier(owner: Object, registry: Object, zone: Diction
 	if is_equal_approx(clamped_center, boss_center_x):
 		return
 	var boss_pos := boss_rect.position
-	boss_pos.x = clampf(clamped_center - half, 0.0, maxf(0.0, FIELD_WIDTH - boss_w))
+	boss_pos.x = clampf(clamped_center - half, 0.0, maxf(0.0, _field_width - boss_w))
 	owner.set("boss_pos", boss_pos)
 	owner.set("boss_vel", 0.0)
 	# A dash that rammed the patch must actually stop, or it re-rams every frame.
@@ -740,7 +747,7 @@ func _convert_zone_flames(flames: Array) -> Array:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w: float = maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h: float = maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

@@ -281,8 +281,8 @@ func volume_to_db(volume: float) -> float:
 	return linear_to_db(clamped)
 
 
-func get_hit_pan_from_source_x(source_x: float) -> float:
-	var clamped_x := clampf(source_x, PLAYFIELD_LEFT_X, PLAYFIELD_RIGHT_X)
-	var half_width := maxf((PLAYFIELD_RIGHT_X - PLAYFIELD_LEFT_X) * 0.5, 1.0)
-	var normalized_x := (clamped_x - PLAYFIELD_CENTER_X) / half_width
+func get_hit_pan_from_source_x(source_x: float, field_width: float = PLAYFIELD_RIGHT_X) -> float:
+	var clamped_x := clampf(source_x, PLAYFIELD_LEFT_X, field_width)
+	var half_width := maxf((field_width - PLAYFIELD_LEFT_X) * 0.5, 1.0)
+	var normalized_x := (clamped_x - field_width * 0.5) / half_width
 	return clampf(normalized_x * HIT_PAN_STRENGTH, -1.0, 1.0)

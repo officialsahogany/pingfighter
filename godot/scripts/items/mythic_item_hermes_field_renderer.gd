@@ -14,6 +14,8 @@ var _view_layout: Object = null
 var _cached_viewport_size := Vector2.ZERO
 var _cached_game_offset := Vector2.ZERO
 var _cached_render_scale := 1.0
+var field_width := PLAYFIELD_GAME_WIDTH
+var _cached_field_width := -1.0
 
 
 func draw_hermes_shoes_effect(
@@ -101,15 +103,16 @@ func _get_playfield_layout(canvas: CanvasItem) -> Dictionary:
 	var viewport_size: Vector2 = canvas.get_viewport_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return {"game_offset": Vector2.ZERO, "render_scale": 1.0}
-	if not viewport_size.is_equal_approx(_cached_viewport_size) or _view_layout == null:
+	if not viewport_size.is_equal_approx(_cached_viewport_size) or _view_layout == null or not is_equal_approx(field_width, _cached_field_width):
 		if _view_layout == null:
 			_view_layout = BattleViewLayout.new()
 		var layout: Dictionary = _view_layout.build_game_layout(
 			viewport_size,
-			PLAYFIELD_GAME_WIDTH,
+			field_width,
 			PLAYFIELD_GAME_HEIGHT
 		)
 		_cached_viewport_size = viewport_size
+		_cached_field_width = field_width
 		_cached_game_offset = _as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 		_cached_render_scale = max(0.001, float(layout.get("render_scale", 1.0)))
 	return {

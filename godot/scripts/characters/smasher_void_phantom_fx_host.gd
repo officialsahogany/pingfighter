@@ -146,7 +146,7 @@ func _apply_state() -> void:
 
 	var clip_local_origin: Vector2 = (game_offset - screen_pos) / render_scale
 	_playfield_clip.position = clip_local_origin
-	_playfield_clip.configure(true, GAME_SIZE)
+	_playfield_clip.configure(true, Vector2(_state.get("game_size", GAME_SIZE * render_scale)) / render_scale)
 	_particles.position = -clip_local_origin
 
 	var phase: String = str(_state.get("phase", "charge"))

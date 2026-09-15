@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 
 func use_slot(runtime: Object, slot_index: int, owner: Object, registry: Object) -> bool:
 	if owner == null:
@@ -86,6 +88,7 @@ func apply_item_effect(runtime: Object, item_data: Dictionary, owner: Object, re
 	var effect_name: String = str(item_data.get("effect", item_name))
 	var applied := false
 	if item_name == "pandora_box" or effect_name == "pandora_box":
+		runtime.field_spawn_controller.spawn_portals.field_width = PlayfieldWidthPolicy.get_width(owner)
 		applied = activate_dimension_gate(runtime, registry)
 	else:
 		applied = bool(runtime.effect_router.apply_item_effect(

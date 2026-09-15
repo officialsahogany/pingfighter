@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const BattleDrawActorResultContext := preload("res://scripts/core/battle_draw_actor_result_context.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
@@ -485,7 +487,7 @@ func _draw_sacred_motes(canvas: CanvasItem, center: Vector2, color: Color, alpha
 
 
 func _get_player_center_screen(owner: Object, view_size: Vector2) -> Vector2:
-	var layout: Dictionary = _layout.build_game_layout(view_size, FIELD_SIZE.x, FIELD_SIZE.y)
+	var layout: Dictionary = _layout.build_game_layout(view_size, PlayfieldWidthPolicy.get_width(owner), FIELD_SIZE.y)
 	var game_offset := _as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale := maxf(0.001, float(layout.get("render_scale", 1.0)))
 	var player_pos := _get_owner_vector2(owner, "player_pos", Vector2(FIELD_SIZE.x * 0.5 - 77.5, FIELD_SIZE.y - 50.0))

@@ -147,6 +147,8 @@ func get_vitamin_pill_timer_context(target: Object) -> Dictionary:
 
 
 func get_strange_vial_timer_context(target: Object) -> Dictionary:
+	var width_value: Variant = target.get("field_width")
+	_context_builder.field_width = float(width_value) if width_value != null else 760.0
 	return _context_builder.build_strange_vial_timer_context(
 		bool(target.get("strange_vial_active")),
 		float(target.get("strange_vial_timer_frames")),
@@ -238,6 +240,8 @@ func get_player_stat_breakdown(target: Object, stat_key: String) -> Array:
 
 
 func get_stopwatch_context(target: Object) -> Dictionary:
+	var width_value: Variant = target.get("field_width")
+	_context_builder.field_width = float(width_value) if width_value != null else 760.0
 	return _context_builder.build_stopwatch_context(
 		bool(target.get("stopwatch_active")),
 		float(target.get("stopwatch_timer_frames")),
@@ -249,6 +253,8 @@ func get_stopwatch_context(target: Object) -> Dictionary:
 
 
 func get_magnet_field_context(target: Object) -> Dictionary:
+	var width_value: Variant = target.get("field_width")
+	_context_builder.field_width = float(width_value) if width_value != null else 760.0
 	return _context_builder.build_magnet_field_context(
 		bool(target.get("magnet_field_active")),
 		float(target.get("magnet_field_timer_frames")),
@@ -259,6 +265,8 @@ func get_magnet_field_context(target: Object) -> Dictionary:
 
 
 func get_holy_barrier_context(target: Object) -> Dictionary:
+	var width_value: Variant = target.get("field_width")
+	_context_builder.field_width = float(width_value) if width_value != null else 760.0
 	return _context_builder.build_holy_barrier_context(
 		bool(target.get("holy_barrier_active")),
 		float(target.get("holy_barrier_timer_frames")),
@@ -272,6 +280,8 @@ func get_holy_barrier_collision_context(target: Object) -> Dictionary:
 
 
 func get_dash_boost_context(target: Object) -> Dictionary:
+	var width_value: Variant = target.get("field_width")
+	_context_builder.field_width = float(width_value) if width_value != null else 760.0
 	return _context_builder.build_dash_boost_context(
 		bool(target.get("dash_boost_active")),
 		float(target.get("dash_boost_timer_frames")),

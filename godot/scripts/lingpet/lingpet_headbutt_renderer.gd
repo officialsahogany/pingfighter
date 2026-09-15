@@ -110,14 +110,14 @@ func draw_miss_impact(canvas: CanvasItem, pos: Vector2, ratio: float) -> void:
 	_draw_impact(canvas, pos, ratio, false)
 
 
-func draw_miss_text(canvas: CanvasItem, draw_origin: Vector2, progress: float) -> void:
+func draw_miss_text(canvas: CanvasItem, draw_origin: Vector2, progress: float, field_width: float = FIELD_WIDTH) -> void:
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
 	var clamped_progress := clampf(progress, 0.0, 1.0)
 	var alpha := maxf(0.0, 1.0 - clamped_progress)
 	var draw_pos := draw_origin + Vector2(0.0, -clamped_progress * MISS_TEXT_FLOAT_Y)
-	draw_pos.x = clampf(draw_pos.x, 60.0, FIELD_WIDTH - 60.0)
+	draw_pos.x = clampf(draw_pos.x, 60.0, field_width - 60.0)
 	draw_pos.y = clampf(draw_pos.y, 60.0, FIELD_HEIGHT - 48.0)
 	var font_size := int(round(24.0 + sin(clamped_progress * PI) * 3.0))
 	canvas.draw_string(font, draw_pos + Vector2(-44.0, 2.0), MISS_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 88.0, font_size, Color(0.04, 0.02, 0.08, 0.78 * alpha))

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetSolarBoltRenderer := preload("res://scripts/lingpet/lingpet_solar_bolt_renderer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -58,6 +60,9 @@ var _force_rolls: Array[float] = []
 var _jitter_radians_for_tests: Array[float] = []
 var _force_refire_delays: Array[float] = []
 var _renderer: Object = LingpetSolarBoltRenderer.new()
+
+
+var _field_width := FIELD_WIDTH
 
 
 func reset() -> void:
@@ -126,6 +131,7 @@ func can_arm(params: Dictionary) -> bool:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	var preserved_force_roll := _force_roll
 	var preserved_force_rolls := _force_rolls.duplicate()
 	var preserved_jitter := _jitter_radians_for_tests.duplicate()
@@ -150,6 +156,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_registry = registry
 	_stored_origin = _get_origin_from_context(launch_context, _stored_origin)
@@ -169,7 +176,7 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 		_elapsed,
 		_effects,
 		_particles,
-		Vector2(FIELD_WIDTH, FIELD_HEIGHT),
+		Vector2(_field_width, FIELD_HEIGHT),
 		LIGHTNING_SECONDS,
 		EXPLOSION_SECONDS,
 		SPARK_SECONDS,
@@ -499,13 +506,13 @@ func _apply_feedback_shake(registry: Object) -> void:
 
 func _ball_is_above_player(owner: Object, ball_center: Vector2, ball_radius: float) -> bool:
 	var player_height := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_height", DEFAULT_PLAYER_PADDLE_HEIGHT)))
-	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - DEFAULT_PLAYER_PADDLE_WIDTH * 0.5, FIELD_HEIGHT - player_height))
+	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - DEFAULT_PLAYER_PADDLE_WIDTH * 0.5, FIELD_HEIGHT - player_height))
 	return ball_center.y < player_pos.y - ball_radius
 
 
 func _predict_player_lane_x(owner: Object, ball_center: Vector2, ball_vel: Vector2, ball_radius: float) -> float:
 	var player_height := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_height", DEFAULT_PLAYER_PADDLE_HEIGHT)))
-	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - DEFAULT_PLAYER_PADDLE_WIDTH * 0.5, FIELD_HEIGHT - player_height))
+	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - DEFAULT_PLAYER_PADDLE_WIDTH * 0.5, FIELD_HEIGHT - player_height))
 	var target_y := player_pos.y - ball_radius
 	var vertical_gap := maxf(0.0, target_y - ball_center.y)
 	var impact_boost := maxf(0.01, float(BattleSceneOwnerReader.get_value(owner, "ball_impact_boost", 1.0)))
@@ -516,12 +523,12 @@ func _predict_player_lane_x(owner: Object, ball_center: Vector2, ball_vel: Vecto
 func _player_can_block(owner: Object, future_ball_x: float, ball_radius: float) -> bool:
 	var player_width := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", DEFAULT_PLAYER_PADDLE_WIDTH)))
 	var player_height := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_height", DEFAULT_PLAYER_PADDLE_HEIGHT)))
-	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(FIELD_WIDTH * 0.5 - player_width * 0.5, FIELD_HEIGHT - player_height))
+	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", Vector2(_field_width * 0.5 - player_width * 0.5, FIELD_HEIGHT - player_height))
 	return future_ball_x >= player_pos.x - ball_radius and future_ball_x <= player_pos.x + player_width + ball_radius
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))

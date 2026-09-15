@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const CommandoFirearmHitGeometry := preload("res://scripts/characters/commando_firearm_hit_geometry.gd")
 const LingpetMilkShotPayloadFactory := preload("res://scripts/lingpet/lingpet_milk_shot_payload_factory.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -58,6 +60,9 @@ var _muzzle_splashes: Array[Dictionary] = []
 var _registry: Object = null
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_active = false
 	_mode = MODE_NORMAL
@@ -85,6 +90,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	reset()
 	_registry = launch_context.get("registry", null) as Object
 	_origin = _get_launch_origin(origin, launch_context)
@@ -98,6 +104,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 
 
 func update(delta: float, owner: Object, registry: Object = null, _launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_registry = registry
 	var safe_delta := maxf(0.0, delta)
@@ -466,7 +473,7 @@ func _get_launch_origin(origin: Vector2, launch_context: Dictionary) -> Vector2:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos := _get_owner_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos := _get_owner_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - 50.0, 25.0))
 	var boss_w := maxf(1.0, float(_get_owner_value(owner, "boss_paddle_width", 100.0)))
 	var boss_h := maxf(1.0, float(_get_owner_value(owner, "boss_hitbox_height", 40.0)))
 	return Rect2(boss_pos, Vector2(boss_w, boss_h))
@@ -500,11 +507,11 @@ func _get_level_float(values: Array, level: int, fallback: float) -> float:
 
 
 func _clamp_to_field(pos: Vector2) -> Vector2:
-	return Vector2(clampf(pos.x, 8.0, FIELD_WIDTH - 8.0), clampf(pos.y, 8.0, FIELD_HEIGHT - 8.0))
+	return Vector2(clampf(pos.x, 8.0, _field_width - 8.0), clampf(pos.y, 8.0, FIELD_HEIGHT - 8.0))
 
 
 func _is_out_of_bounds(pos: Vector2) -> bool:
-	return pos.x < -40.0 or pos.x > FIELD_WIDTH + 40.0 or pos.y < -40.0 or pos.y > FIELD_HEIGHT + 40.0
+	return pos.x < -40.0 or pos.x > _field_width + 40.0 or pos.y < -40.0 or pos.y > FIELD_HEIGHT + 40.0
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:

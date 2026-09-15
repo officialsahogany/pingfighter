@@ -32,6 +32,7 @@ var _player_pos := Vector2.ZERO
 var _paddle_size := Vector2(155.0, 50.0)
 var _shake_offset := Vector2.ZERO
 var _active := false
+var _game_size := GAME_SIZE
 
 
 func _init() -> void:
@@ -74,6 +75,9 @@ func sync_state(
 	position = _as_vector2(layout.get("game_offset", Vector2.ZERO))
 	var render_scale: float = maxf(0.001, float(layout.get("render_scale", 1.0)))
 	scale = Vector2(render_scale, render_scale)
+	_game_size = Vector2(layout.get("game_size", GAME_SIZE * render_scale)) / render_scale
+	_playfield_clip.size = _game_size
+	_draw_bridge.size = _game_size
 	_active = true
 	visible = true
 	if _draw_bridge != null:
@@ -98,13 +102,13 @@ func get_debug_status() -> Dictionary:
 			and _playfield_clip.clip_contents
 			and _playfield_clip.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
 			and _playfield_clip.position == Vector2.ZERO
-			and _playfield_clip.size == GAME_SIZE
+			and _playfield_clip.size == _game_size
 		),
 		"draw_bridge_inside_clip": (
 			_draw_bridge != null
 			and _playfield_clip != null
 			and _draw_bridge.get_parent() == _playfield_clip
-			and _draw_bridge.size == GAME_SIZE
+			and _draw_bridge.size == _game_size
 		),
 		"game_offset": position,
 		"render_scale": scale.x,

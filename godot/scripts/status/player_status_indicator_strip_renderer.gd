@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const STATUS_SPECS := [
@@ -73,14 +74,14 @@ func draw(canvas: CanvasItem, context: Dictionary, options: Dictionary = {}) -> 
 	var entries: Array = build_entries(context)
 	if entries.is_empty():
 		return
-	var strip_rect := get_strip_rect(entries.size(), options)
+	var strip_rect := get_strip_rect(entries.size(), options, float(context.get("width", PlayfieldWidthPolicy.get_width(canvas))))
 	var gap := float(options.get("status_strip_gap", 6.0))
 	var card_width := (strip_rect.size.x - gap * float(entries.size() - 1)) / float(entries.size())
 	for index in range(entries.size()):
 		_draw_entry(canvas, Rect2(strip_rect.position + Vector2(float(index) * (card_width + gap), 0.0), Vector2(card_width, strip_rect.size.y)), entries[index])
 
 
-func get_strip_rect(entry_count: int, options: Dictionary = {}) -> Rect2:
+func get_strip_rect(entry_count: int, options: Dictionary = {}, field_width: float = 760.0) -> Rect2:
 	if entry_count <= 0:
 		return Rect2()
 	var gap := float(options.get("status_strip_gap", 6.0))
@@ -88,7 +89,7 @@ func get_strip_rect(entry_count: int, options: Dictionary = {}) -> Rect2:
 	var card_width := minf(132.0, maxf(1.0, (max_width - gap * float(entry_count - 1)) / float(entry_count)))
 	var card_height := float(options.get("status_strip_card_height", 38.0))
 	var total_width := card_width * float(entry_count) + gap * float(entry_count - 1)
-	var center_x := float(options.get("status_strip_center_x", 380.0))
+	var center_x := float(options.get("status_strip_center_x", field_width * 0.5))
 	# The boss hitbox occupies y=25..73 at home, while authored procedural boss
 	# silhouettes extend below it. Keep the default strip clear of both.
 	var top_y := float(options.get("status_strip_top_y", 128.0))

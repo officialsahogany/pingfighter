@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MIN_ARROW_DRAW_SECONDS := 0.05
 const MIN_ARROW_COOLDOWN_SECONDS := 0.05
 
@@ -86,6 +88,9 @@ var _bonus_summon_rolls_for_tests: Array[float] = []
 var _normal_spread_degrees_for_tests: Array[float] = []
 
 
+var _field_width := FIELD_WIDTH
+
+
 func reset() -> void:
 	_archers.clear()
 	_dying_archers.clear()
@@ -126,6 +131,7 @@ func prewarm() -> void:
 
 
 func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary = {}) -> bool:
+	_field_width = PlayfieldWidthPolicy.get_width(_owner)
 	var ctx_registry: Variant = launch_context.get("registry", null)
 	if typeof(ctx_registry) == TYPE_OBJECT and is_instance_valid(ctx_registry):
 		_last_registry = ctx_registry as Object
@@ -134,13 +140,13 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 	var caster_is_top := bool(launch_context.get("caster_is_top", false))
 	var patrol_min := TOP_PATROL_Y_MIN if caster_is_top else PLAYER_PATROL_Y_MIN
 	var patrol_max := TOP_PATROL_Y_MAX if caster_is_top else PLAYER_PATROL_Y_MAX
-	var spawn_x := _get_context_float(launch_context, "spawn_x", randf_range(GAME_LEFT + 40.0, GAME_RIGHT - 40.0))
+	var spawn_x := _get_context_float(launch_context, "spawn_x", randf_range(GAME_LEFT + 40.0, _field_width - 40.0))
 	var spawn_y_fallback := origin.y + 70.0 if caster_is_top else origin.y - 30.0
 	var spawn_y := _get_context_float(launch_context, "spawn_y", spawn_y_fallback)
 	var summon_count := _get_summon_count_for_launch(launch_context)
 	for index in range(summon_count):
 		var center_offset := (float(index) - (float(summon_count) - 1.0) * 0.5) * 52.0
-		var spawn_pos := Vector2(clampf(spawn_x + center_offset, GAME_LEFT + 20.0, GAME_RIGHT - 20.0), clampf(spawn_y, patrol_min, patrol_max))
+		var spawn_pos := Vector2(clampf(spawn_x + center_offset, GAME_LEFT + 20.0, _field_width - 20.0), clampf(spawn_y, patrol_min, patrol_max))
 		var direction_x := -1.0 if randf() < 0.5 else 1.0
 		var cooldown := _get_context_float(launch_context, "arrow_cooldown", _get_random_arrow_cooldown())
 		var archer := LingpetSkeletonArcherPayloadFactory.build_archer(
@@ -185,6 +191,7 @@ func _retire_archer_to_dust(archer: Dictionary) -> void:
 
 
 func update(delta: float, owner: Object = null, registry: Object = null, launch_context: Dictionary = {}) -> void:
+	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	if registry != null:
 		_last_registry = registry
 	if not launch_context.is_empty():
@@ -334,8 +341,8 @@ func _patrol_archer(archer: Dictionary, delta: float) -> void:
 	if pos.x <= GAME_LEFT + 20.0:
 		pos.x = GAME_LEFT + 20.0
 		velocity_x = absf(velocity_x)
-	elif pos.x >= GAME_RIGHT - 20.0:
-		pos.x = GAME_RIGHT - 20.0
+	elif pos.x >= _field_width - 20.0:
+		pos.x = _field_width - 20.0
 		velocity_x = -absf(velocity_x)
 	if randf() < 0.005 * delta * 60.0:
 		velocity_x *= -1.0
@@ -364,7 +371,7 @@ func _update_arrows(delta: float, owner: Object, registry: Object) -> void:
 		if _arrow_hits_boss(pos, boss_rect):
 			_apply_arrow_hit(arrow, owner, registry, boss_rect)
 			continue
-		if age > ARROW_MAX_AGE or pos.x < -32.0 or pos.x > FIELD_WIDTH + 32.0 or pos.y < -32.0 or pos.y > FIELD_HEIGHT + 32.0:
+		if age > ARROW_MAX_AGE or pos.x < -32.0 or pos.x > _field_width + 32.0 or pos.y < -32.0 or pos.y > FIELD_HEIGHT + 32.0:
 			continue
 		kept.append(arrow)
 	_arrows = kept
@@ -528,7 +535,7 @@ func _arrow_hits_boss(pos: Vector2, boss_rect: Rect2) -> bool:
 
 
 func _get_boss_rect(owner: Object) -> Rect2:
-	var boss_pos := BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - BOSS_PADDLE_WIDTH * 0.5, 25.0))
+	var boss_pos := BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2(_field_width * 0.5 - BOSS_PADDLE_WIDTH * 0.5, 25.0))
 	var boss_width := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_paddle_width", BOSS_PADDLE_WIDTH)))
 	var boss_height := maxf(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT)))
 	return Rect2(boss_pos, Vector2(boss_width, boss_height))
