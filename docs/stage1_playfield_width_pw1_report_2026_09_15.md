@@ -29,7 +29,7 @@ A2는 이 후보에서 구현하지 않았다. 기준 HEAD에는 `_draw_inner_ma
 ```diff
 --- a/godot/scripts/stages/stage1/stage1_pillar_background.gd
 +++ b/godot/scripts/stages/stage1/stage1_pillar_background.gd
-@@ -401,2 +401,8 @@
+@@ -401 +401,7 @@
  func _draw_inner_map_frame(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2) -> void:
 +	if game_size.y <= 0.0 or CENTER_FRAME_WINDOW_RECT.size.y <= 0.0:
 +		return
@@ -37,7 +37,6 @@ A2는 이 후보에서 구현하지 않았다. 기준 HEAD에는 `_draw_inner_ma
 +	var frame_aspect := CENTER_FRAME_WINDOW_RECT.size.x / CENTER_FRAME_WINDOW_RECT.size.y
 +	if absf(field_aspect - frame_aspect) > 0.10:
 +		return
- 	if center_frame_texture == null or game_size.x <= 0.0 or game_size.y <= 0.0:
 ```
 
 측정값: 760/750=1.013333, 982/916=1.072052, 차이 0.058719. 1000/750=1.333333과는 0.261281 차이. 따라서 제안된 0.01은 760에서도 숨기므로 미래 적용 헝크에 **0.10**을 사용한다. PW-1 API를 참조하지 않는다. 반증 (d)와 씰 6의 나무 틀 미호출 단언은 §5에 의해 해당 없음이며, 아라울 착지 레인에서 검증해야 한다.
