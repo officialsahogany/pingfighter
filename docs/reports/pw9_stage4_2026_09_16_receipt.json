@@ -1,0 +1,797 @@
+{
+  "baseline": "440806ef86383e228ae97cec2c35246f8a7684ef",
+  "branch": "codex/stage4-wide-20260916",
+  "status": "review_pending",
+  "implemented_variants": [
+    "ponk"
+  ],
+  "unavailable_variants": [
+    "우레",
+    "비연"
+  ],
+  "geometry": [
+    {
+      "boss": [
+        1319.55822753906,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "boss_visual_alpha": [
+        1350.04504394531,
+        92.3837814331055,
+        87.7961044311523,
+        119.460273742676
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.269836)",
+        "rect_size": "(1920.0, 1079.46)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "cleanup",
+      "pixel_delta": 0,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "top_band": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        1319.55822753906,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "boss_visual_alpha": [
+        1345.72717285156,
+        88.0659408569336,
+        90.6746673583984,
+        119.460273742676
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.269836)",
+        "rect_size": "(1920.0, 1079.46)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "collapse",
+      "pixel_delta": 0,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "top_band": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        1319.55822753906,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "boss_visual_alpha": [
+        1354.36279296875,
+        93.8230590820313,
+        73.4032974243164,
+        119.460273742676
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "fx": {
+        "active": true,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.269836)",
+        "rect_size": "(1920.0, 1079.46)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": true,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "gimmick",
+      "pixel_delta": 0.0807524425608639,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "top_band": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        1319.55822753906,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "boss_visual_alpha": [
+        1350.04504394531,
+        90.9445037841797,
+        87.7961044311523,
+        118.020988464355
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": false,
+        "clip_rect_px": "[P: (0.0, 0.0), S: (0.0, 0.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 12,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.0)",
+        "rect_size": "(0.0, 0.0)",
+        "saturation_boost": 0.25,
+        "strength": 0,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "rally",
+      "pixel_delta": 0,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "top_band": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        888.036010742188,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "boss_visual_alpha": [
+        924.018005371094,
+        88.0659408569336,
+        73.4032974243164,
+        120.899551391602
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": false,
+        "clip_rect_px": "[P: (0.0, 0.0), S: (0.0, 0.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 12,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.0)",
+        "rect_size": "(0.0, 0.0)",
+        "saturation_boost": 0.25,
+        "strength": 0,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "serve",
+      "pixel_delta": 0,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "top_band": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        2637.4765625,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "boss_visual_alpha": [
+        2707.02392578125,
+        175.435989379883,
+        146.675994873047,
+        241.583999633789
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.708008, 0.0), S: (3836.584, 2157.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.708008, 0.0)",
+        "rect_size": "(3836.584, 2157.0)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "cleanup",
+      "pixel_delta": 0,
+      "resolution": [
+        3838,
+        2157
+      ],
+      "top_band": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        2637.4765625,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "boss_visual_alpha": [
+        2698.39599609375,
+        184.063995361328,
+        175.435989379883,
+        241.583999633789
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.708008, 0.0), S: (3836.584, 2157.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.708008, 0.0)",
+        "rect_size": "(3836.584, 2157.0)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "collapse",
+      "pixel_delta": 0,
+      "resolution": [
+        3838,
+        2157
+      ],
+      "top_band": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        2637.4765625,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "boss_visual_alpha": [
+        2689.76782226563,
+        175.435989379883,
+        181.18798828125,
+        238.707992553711
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "fx": {
+        "active": true,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": true,
+        "clip_rect_px": "[P: (0.708008, 0.0), S: (3836.584, 2157.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 27,
+        "material_ready": true,
+        "rect_position": "(0.708008, 0.0)",
+        "rect_size": "(3836.584, 2157.0)",
+        "saturation_boost": 0.25,
+        "strength": 1,
+        "visible": true,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "gimmick",
+      "pixel_delta": 0.0735780395066005,
+      "resolution": [
+        3838,
+        2157
+      ],
+      "top_band": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        2637.4765625,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "boss_visual_alpha": [
+        2709.89990234375,
+        175.435989379883,
+        146.675994873047,
+        238.707992553711
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": false,
+        "clip_rect_px": "[P: (0.0, 0.0), S: (0.0, 0.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 12,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.0)",
+        "rect_size": "(0.0, 0.0)",
+        "saturation_boost": 0.25,
+        "strength": 0,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "rally",
+      "pixel_delta": 0,
+      "resolution": [
+        3838,
+        2157
+      ],
+      "top_band": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "variant": "ponk",
+      "width": 1334
+    },
+    {
+      "boss": [
+        1775.19995117188,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "boss_visual_alpha": [
+        1826.96801757813,
+        186.940002441406,
+        166.807998657227,
+        238.707992553711
+      ],
+      "card_count": 3,
+      "failures": [],
+      "field": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "fx": {
+        "active": false,
+        "chroma_offset_px": 3.5,
+        "clip_enabled": false,
+        "clip_rect_px": "[P: (0.0, 0.0), S: (0.0, 0.0)]",
+        "copy_mode": 2,
+        "has_back_buffer_copy": true,
+        "has_color_rect": true,
+        "hue_time_speed": 0.9,
+        "hue_wave_amp": 0.9,
+        "hue_wave_freq": 5,
+        "intensity_px": 12,
+        "material_ready": true,
+        "rect_position": "(0.0, 0.0)",
+        "rect_size": "(0.0, 0.0)",
+        "saturation_boost": 0.25,
+        "strength": 0,
+        "visible": false,
+        "wave_freq_a": 9,
+        "wave_freq_b": 17,
+        "wave_speed": 2.2,
+        "z_as_relative": false,
+        "z_index": 1272
+      },
+      "phase": "serve",
+      "pixel_delta": 0,
+      "resolution": [
+        3838,
+        2157
+      ],
+      "top_band": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ],
+      "top_band_boss_overlap_px2": 0,
+      "tray": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "variant": "ponk",
+      "width": 1334
+    }
+  ],
+  "captures": [
+    {
+      "file": "final_ponk_stage4_1920x1080_cleanup.png",
+      "sha256": "5e135b4d01f92585d6c5f7e9928f7b68ba09ae0e3ad7b6ba7dca25ef2d5a51a5"
+    },
+    {
+      "file": "final_ponk_stage4_1920x1080_collapse.png",
+      "sha256": "ed743e254e5958c9bb9a0eed08519f80cb02f48f6423cfdba29a9c0d46da4407"
+    },
+    {
+      "file": "final_ponk_stage4_1920x1080_gimmick.png",
+      "sha256": "5e763a75df0959778604782b56f1012db3cdf2f4a6ab9e7ba859197a0be1237e"
+    },
+    {
+      "file": "final_ponk_stage4_1920x1080_rally.png",
+      "sha256": "f25a946eacbda4898b4d49b41d1060749ca00a1f13c3899090d4e0f2a8e8be25"
+    },
+    {
+      "file": "final_ponk_stage4_1920x1080_serve.png",
+      "sha256": "dfb8ed9d591903de94bd8187d4a48b2a796d251044b1e3d2d1d1a282a3efa4b3"
+    },
+    {
+      "file": "final_ponk_stage4_3838x2157_cleanup.png",
+      "sha256": "5c993b1cd9bd23c9ee05838515faf194db3651b54f5341231af181cb314fc62a"
+    },
+    {
+      "file": "final_ponk_stage4_3838x2157_collapse.png",
+      "sha256": "6331fbe2d8ddcf7eda478c403ccf41795e4e39bbf0b6fd39bc2efbc898116560"
+    },
+    {
+      "file": "final_ponk_stage4_3838x2157_gimmick.png",
+      "sha256": "7246445f488937439fefea7513d1124a64e954fc25a48bc2a4868e72b72398b6"
+    },
+    {
+      "file": "final_ponk_stage4_3838x2157_rally.png",
+      "sha256": "c76e391ef1810f7dfc4a3535a9d4909ec647eaa8a9a565f10e60be2dfdcdd3bc"
+    },
+    {
+      "file": "final_ponk_stage4_3838x2157_serve.png",
+      "sha256": "3beed420e69a1594365fa777f07525621c1fe6d6c1d6130c2ef179cf8606ba8e"
+    }
+  ],
+  "mobile": {
+    "baseline": "440806ef8",
+    "pixels": [
+      {
+        "exact_pixels": true,
+        "layer": "floor",
+        "rgba_sha256": "a66488c21525305ba36ac4ce03cdd1c34d308f72104e52410698772cc0209801"
+      },
+      {
+        "exact_pixels": true,
+        "layer": "collapse",
+        "rgba_sha256": "f0a07d7f1ae806d29648990e891369fe8628f2e142dfc91d2633396657762e27"
+      },
+      {
+        "exact_pixels": true,
+        "layer": "body",
+        "rgba_sha256": "62ca9ebf8580c3043d2d98a74ba063c9218bd4bb7cbae92672ddef84b73f268b"
+      },
+      {
+        "exact_pixels": true,
+        "layer": "ripple",
+        "rgba_sha256": "5dafba019bf28e51fcfccd88a7f96c78f18ce4fb964d4568c5d49f9ee48b5e67"
+      },
+      {
+        "exact_pixels": true,
+        "layer": "hud",
+        "rgba_sha256": "1064fb1f276c4f6c4ee1169dee4c9fe7ce211a24e686bfecf41c5fae4944d83d"
+      }
+    ],
+    "replay": {
+      "owners": [
+        {
+          "exact_rng_and_payloads": true,
+          "first_difference": -1,
+          "owner": "stage4_bird_event",
+          "rng_advancing_frames": 740,
+          "ticks": 900
+        },
+        {
+          "exact_rng_and_payloads": true,
+          "first_difference": -1,
+          "owner": "stage4_brazier_monk_event",
+          "rng_advancing_frames": 900,
+          "ticks": 900
+        },
+        {
+          "exact_rng_and_payloads": true,
+          "first_difference": -1,
+          "owner": "stage4_moon_event",
+          "rng_advancing_frames": 0,
+          "ticks": 900
+        },
+        {
+          "exact_rng_and_payloads": true,
+          "first_difference": -1,
+          "owner": "stage4_temple_destruction_event",
+          "rng_advancing_frames": 43,
+          "ticks": 900
+        },
+        {
+          "exact_rng_and_payloads": true,
+          "first_difference": -1,
+          "owner": "stage4_ponk_skill_state",
+          "rng_advancing_frames": 216,
+          "ticks": 900
+        }
+      ],
+      "passed": true
+    },
+    "width": 760
+  }
+}

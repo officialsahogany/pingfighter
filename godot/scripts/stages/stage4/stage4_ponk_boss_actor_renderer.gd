@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
@@ -43,7 +45,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		return
 	if _sheet == null:
 		prewarm_assets()
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 18.0)), Vector2(100.0, 18.0))
 	var boss_hitbox_height: float = float(context.get("boss_hitbox_height", 40.0))
 	var center := Vector2(

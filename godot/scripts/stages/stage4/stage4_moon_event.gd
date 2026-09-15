@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage4MoonPayloadFactory := preload("res://scripts/stages/stage4/stage4_moon_payload_factory.gd")
@@ -12,7 +14,7 @@ const MOON_FRAME_COUNT := 6
 const MOON_FRAME_INTERVAL_MS := 105.0
 const PILLAR_SOURCE_SIZE := Vector2(1659.0, 948.0)
 const RED_MOON_SOURCE_ANCHOR := Vector2(1490.0, 76.0)
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
 const FRAGMENT_ATLAS_COLUMNS := 4
 const FRAGMENT_ATLAS_ROWS := 4
@@ -29,6 +31,8 @@ const PLAYER_FRAGMENT_KNOCKBACK := 20.0
 const BOSS_FRAGMENT_STUN_FRAMES := 30.0
 const BOSS_FRAGMENT_KNOCKBACK := 8.0
 const BOSS_GAUGE_DAMAGE := 50.0
+
+var playfield_width := Geometry.DEFAULT_WIDTH
 
 var white_sheet: Texture2D = null
 var red_transform_sheet: Texture2D = null
@@ -86,6 +90,7 @@ func prewarm_assets_step() -> bool:
 
 
 func reset() -> void:
+	playfield_width = Geometry.DEFAULT_WIDTH
 	moon_red_intensity = 0.0
 	moon_pulse_scale = 1.0
 	phase_seed = 0.0
@@ -101,6 +106,7 @@ func reset() -> void:
 
 
 func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> void:
+	playfield_width = maxf(1.0, float(context.get("width", playfield_width)))
 	var clamped_delta: float = clampf(delta, 0.0, 0.1)
 	var fps_scale: float = clamped_delta * 60.0
 	phase_seed += maxf(0.0, clamped_delta)
@@ -317,7 +323,7 @@ func _spawn_moon_fragments(count: int, target: Variant, deps: Dictionary) -> int
 		if moon_fragments.size() >= MAX_FRAGMENTS:
 			break
 		var target_pos := Vector2(
-			rng.randf_range(50.0, FIELD_WIDTH - 50.0),
+			Geometry.x(rng.randf_range(50.0, FIELD_WIDTH - 50.0), playfield_width),
 			rng.randf_range(500.0, FIELD_HEIGHT - 40.0)
 		)
 		if target is Vector2:
@@ -331,7 +337,7 @@ func _spawn_moon_fragments(count: int, target: Variant, deps: Dictionary) -> int
 			FRAGMENT_ROTATION_SPEED_MAX,
 			FRAGMENT_IMAGE_SCALE_MIN,
 			FRAGMENT_IMAGE_SCALE_MAX,
-			FIELD_WIDTH + 30.0,
+			playfield_width + 30.0,
 			FRAGMENT_ATLAS_COLUMNS * FRAGMENT_ATLAS_ROWS
 		))
 		spawned += 1
@@ -342,7 +348,7 @@ func _spawn_moon_fragments(count: int, target: Variant, deps: Dictionary) -> int
 
 
 func _get_fragment_origin() -> Vector2:
-	return Vector2(FIELD_WIDTH + 24.0, clampf(moon_center.y if moon_center != Vector2.ZERO else 96.0, -20.0, FIELD_HEIGHT * 0.28))
+	return Vector2(playfield_width + 24.0, clampf(moon_center.y if moon_center != Vector2.ZERO else 96.0, -20.0, FIELD_HEIGHT * 0.28))
 
 
 func _update_fragment_trail(fragment: Dictionary) -> void:
@@ -356,9 +362,9 @@ func _update_fragment_trail(fragment: Dictionary) -> void:
 func _update_fragment_field_lifecycle(fragment: Dictionary, fps_scale: float) -> void:
 	if not bool(fragment.get("entered_field", true)):
 		var entry_margin: float = maxf(12.0, float(fragment.get("size", 12.0)))
-		if float(fragment.get("x", 0.0)) <= FIELD_WIDTH + entry_margin:
+		if float(fragment.get("x", 0.0)) <= playfield_width + entry_margin:
 			fragment["entered_field"] = true
-	var right_off_screen: bool = bool(fragment.get("entered_field", true)) and float(fragment.get("x", 0.0)) > FIELD_WIDTH + 30.0
+	var right_off_screen: bool = bool(fragment.get("entered_field", true)) and float(fragment.get("x", 0.0)) > playfield_width + 30.0
 	var off_screen: bool = (
 		float(fragment.get("y", 0.0)) >= FIELD_HEIGHT + 10.0
 		or float(fragment.get("x", 0.0)) < -30.0
@@ -511,7 +517,7 @@ func _get_fragment_rect(fragment: Dictionary) -> Rect2:
 
 
 func _get_temple_hitbox() -> Rect2:
-	return Rect2(250.0, 120.0, 260.0, 330.0)
+	return Geometry.temple_hitbox(playfield_width)
 
 
 func _is_dash_active(context: Dictionary, deps: Dictionary) -> bool:

@@ -1,11 +1,15 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const STAGE_ID := 4
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
-const BRAZIER_POSITION := Vector2(380.0, 570.0)
+const BRAZIER_POSITION := Vector2(FIELD_WIDTH * 0.5, 570.0)
 const BRAZIER_HITBOX := Rect2(340.0, 550.0, 80.0, 40.0)
 const PLAYER_SCORE_DESTRUCTION_TRIGGER := 3
+
+var playfield_width := Geometry.DEFAULT_WIDTH
 
 var brazier_lit := false
 var destruction_pending_next_round := false
@@ -15,6 +19,7 @@ var current_stage := STAGE_ID
 
 
 func reset() -> void:
+	playfield_width = Geometry.DEFAULT_WIDTH
 	brazier_lit = false
 	destruction_pending_next_round = false
 	phase2_bgm_started = false
@@ -26,6 +31,7 @@ func reset_round() -> void:
 
 
 func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> void:
+	playfield_width = maxf(1.0, float(context.get("width", playfield_width)))
 	current_stage = int(context.get("current_stage", STAGE_ID))
 	var destruction: Object = _get_destruction_event(deps)
 	if destruction != null and destruction.has_method("update"):
@@ -113,7 +119,7 @@ func check_smoke_touches_brazier(smoke_x: float, smoke_y: float, smoke_radius: f
 		float(smoke_radius) * 2.0,
 		float(smoke_radius) * 2.0
 	)
-	if smoke_rect.intersects(BRAZIER_HITBOX):
+	if smoke_rect.intersects(Geometry.brazier_hitbox(playfield_width)):
 		brazier_lit = true
 		_spawn_smoke_grenade_monks_from_brazier(deps)
 		return true
@@ -125,7 +131,7 @@ func is_brazier_lit() -> bool:
 
 
 func get_brazier_position() -> Vector2:
-	return BRAZIER_POSITION
+	return Geometry.brazier(playfield_width)
 
 
 func trigger_smoke_grenade_monk_return(deps: Dictionary = {}) -> int:

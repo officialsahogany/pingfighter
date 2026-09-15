@@ -1,5 +1,7 @@
 extends Node2D
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
@@ -767,11 +769,11 @@ func _get_alpha() -> float:
 
 
 func _get_boss_center() -> Vector2:
-	return _as_vector2(_state.get("boss_center", Vector2(380.0, 78.0)), Vector2(380.0, 78.0)) + _get_shake_offset()
+	return _as_vector2(_state.get("boss_center", Vector2(Geometry.width(_state) * 0.5, 78.0)), Vector2(Geometry.width(_state) * 0.5, 78.0)) + _get_shake_offset()
 
 
 func _get_ball_pos() -> Vector2:
-	return _as_vector2(_state.get("ball_pos", Vector2(380.0, 150.0)), Vector2(380.0, 150.0)) + _get_shake_offset()
+	return _as_vector2(_state.get("ball_pos", Vector2(Geometry.width(_state) * 0.5, 150.0)), Vector2(Geometry.width(_state) * 0.5, 150.0)) + _get_shake_offset()
 
 
 func _get_shake_offset() -> Vector2:

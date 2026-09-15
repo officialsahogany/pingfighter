@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const COOLDOWN_SEC := 25.0
@@ -11,7 +13,7 @@ const CURVE_ANGLE_PER_FRAME := 4.1
 const CURVE_ACCEL_PER_FRAME := 1.8
 const SPEED_GROWTH_PER_FRAME := 1.04
 const SPEED_CAP_MULTIPLIER := 2.2
-const DEFAULT_CENTER := Vector2(380.0, 78.0)
+const DEFAULT_CENTER := Vector2(Geometry.DEFAULT_WIDTH * 0.5, 78.0)
 const DEFAULT_RELEASE_MIN_SPEED := 7.65
 
 # Mutable owner for Ponk's refraction magnetic field, ball-curvature math,

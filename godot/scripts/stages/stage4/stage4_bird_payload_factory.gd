@@ -1,6 +1,8 @@
 extends RefCounted
 
-const DEFAULT_WIDTH := 760.0
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
+const DEFAULT_WIDTH := Geometry.DEFAULT_WIDTH
 const DEFAULT_HEIGHT := 750.0
 
 

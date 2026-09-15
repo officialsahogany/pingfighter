@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const Stage4DestructionWavePayloadFactory := preload("res://scripts/stages/stage4/stage4_destruction_wave_payload_factory.gd")
 const Stage4TempleCollapsePayloadFactory := preload("res://scripts/stages/stage4/stage4_temple_collapse_payload_factory.gd")
 
@@ -15,7 +17,7 @@ const RED_LIGHT_SEC := 1.5
 const WAVE_SEC := 2.0
 const COLLAPSE_SEC := 5.0
 const WAVE_FIRE_TIME_SEC := 1.0
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
 const WAVE_SPEED_PX_PER_SEC := 720.0
 const WAVE_MAX_LIFETIME_SEC := 1.5
@@ -60,6 +62,8 @@ const DEBRIS_TYPE_SPRITE_VARIANTS := {
 	"dust": [13],
 }
 
+var playfield_width := Geometry.DEFAULT_WIDTH
+
 var temple_destroyed := false
 var destruction_animation_active := false
 var destruction_phase := PHASE_IDLE
@@ -86,11 +90,20 @@ var decorations_destroyed := false
 var next_additional_debris_time := 0.0
 
 
+func _wave_start() -> Vector2:
+	return Vector2(playfield_width + 24.0, WAVE_START.y)
+
+
+func _wave_target() -> Vector2:
+	return Vector2(playfield_width * 0.5, WAVE_TARGET.y)
+
+
 func _init() -> void:
 	rng.randomize()
 
 
 func reset() -> void:
+	playfield_width = Geometry.DEFAULT_WIDTH
 	temple_destroyed = false
 	destruction_animation_active = false
 	destruction_phase = PHASE_IDLE
@@ -131,6 +144,7 @@ func start_destruction_animation(reason: String = "") -> bool:
 
 
 func update(delta: float, _context: Dictionary = {}, deps: Dictionary = {}) -> void:
+	playfield_width = maxf(1.0, float(_context.get("width", playfield_width)))
 	if not destruction_animation_active:
 		_update_idle_moon(delta)
 		return
@@ -290,8 +304,8 @@ func _play_temple_hit_sound(deps: Dictionary) -> void:
 
 func _fire_destruction_wave() -> void:
 	destruction_wave = Stage4DestructionWavePayloadFactory.build_wave(
-		WAVE_START,
-		WAVE_TARGET,
+		_wave_start(),
+		_wave_target(),
 		WAVE_SPEED_PX_PER_SEC,
 		WAVE_MAX_LIFETIME_SEC
 	)
@@ -302,15 +316,15 @@ func _update_destruction_wave_payload(delta: float, deps: Dictionary) -> void:
 	var fps_scale: float = clampf(delta, 0.0, 0.1) * 60.0
 	destruction_wave["lifetime"] = float(destruction_wave.get("lifetime", 0.0)) + delta
 	destruction_wave["core_rotation"] = float(destruction_wave.get("core_rotation", 0.0)) + 15.0 * fps_scale
-	destruction_wave["current_x"] = float(destruction_wave.get("current_x", WAVE_START.x)) + float(destruction_wave.get("vx", 0.0)) * delta
-	destruction_wave["current_y"] = float(destruction_wave.get("current_y", WAVE_START.y)) + float(destruction_wave.get("vy", 0.0)) * delta
+	destruction_wave["current_x"] = float(destruction_wave.get("current_x", _wave_start().x)) + float(destruction_wave.get("vx", 0.0)) * delta
+	destruction_wave["current_y"] = float(destruction_wave.get("current_y", _wave_start().y)) + float(destruction_wave.get("vy", 0.0)) * delta
 	var lifetime: float = float(destruction_wave.get("lifetime", 0.0))
 	var wave_progress: float = lifetime / WAVE_MAX_LIFETIME_SEC
 	destruction_wave["radius"] = 120.0 * minf(1.0, wave_progress * 1.5)
 	_spawn_destruction_wave_particles()
 	_update_destruction_wave_particles(fps_scale)
-	var current := Vector2(float(destruction_wave.get("current_x", WAVE_START.x)), float(destruction_wave.get("current_y", WAVE_START.y)))
-	if current.distance_to(WAVE_TARGET) < WAVE_HIT_RADIUS:
+	var current := Vector2(float(destruction_wave.get("current_x", _wave_start().x)), float(destruction_wave.get("current_y", _wave_start().y)))
+	if current.distance_to(_wave_target()) < WAVE_HIT_RADIUS:
 		_play_temple_hit_sound(deps)
 		destruction_wave.clear()
 		destruction_wave_active = false
@@ -323,8 +337,8 @@ func _spawn_destruction_wave_particles() -> void:
 	var lifetime_frames: int = int(round(float(destruction_wave.get("lifetime", 0.0)) * 60.0))
 	if lifetime_frames % 2 == 0:
 		var center := Vector2(
-			float(destruction_wave.get("current_x", WAVE_START.x)),
-			float(destruction_wave.get("current_y", WAVE_START.y))
+			float(destruction_wave.get("current_x", _wave_start().x)),
+			float(destruction_wave.get("current_y", _wave_start().y))
 		)
 		var trail: Array = _as_array(destruction_wave.get("trail", []))
 		trail.append_array(Stage4DestructionWavePayloadFactory.build_trail_particles(center, 5, rng))
@@ -337,8 +351,8 @@ func _spawn_destruction_wave_particles() -> void:
 		var rings: Array = _as_array(destruction_wave.get("energy_rings", []))
 		rings.append(Stage4DestructionWavePayloadFactory.build_energy_ring(
 			Vector2(
-				float(destruction_wave.get("current_x", WAVE_START.x)),
-				float(destruction_wave.get("current_y", WAVE_START.y))
+				float(destruction_wave.get("current_x", _wave_start().x)),
+				float(destruction_wave.get("current_y", _wave_start().y))
 			),
 			float(destruction_wave.get("radius", 25.0))
 		))
@@ -450,7 +464,7 @@ func _create_collapse_debris() -> void:
 	var spire_y: float = TEMPLE_BASE_Y - PAGODA_LEVELS * 60.0 - 80.0
 	for _idx in range(8):
 		collapse_debris.append(_make_debris({
-			"x": TEMPLE_X + float(rng.randi_range(-20, 20)),
+			"x": (playfield_width * 0.5) + float(rng.randi_range(-20, 20)),
 			"y": spire_y + float(rng.randi_range(-40, 20)),
 			"vx": rng.randf_range(-4.0, 4.0),
 			"vy": rng.randf_range(-8.0, -2.0),
@@ -465,7 +479,7 @@ func _create_collapse_debris() -> void:
 		var level_width: float = 200.0 - float(level) * 25.0
 		for _tile_idx in range(12 - level * 2):
 			roof_fragments.append(_make_debris({
-				"x": TEMPLE_X + rng.randf_range(-level_width * 0.5, level_width * 0.5),
+				"x": (playfield_width * 0.5) + rng.randf_range(-level_width * 0.5, level_width * 0.5),
 				"y": level_y - 50.0 + rng.randf_range(-10.0, 10.0),
 				"vx": rng.randf_range(-6.0, 6.0),
 				"vy": rng.randf_range(-5.0, 0.0),
@@ -483,7 +497,7 @@ func _create_collapse_debris() -> void:
 		for _brick_idx in range(8 - level):
 			var side: float = -1.0 if rng.randi_range(0, 1) == 0 else 1.0
 			collapse_debris.append(_make_debris({
-				"x": TEMPLE_X + side * rng.randf_range(level_width * 0.25, level_width * 0.5),
+				"x": (playfield_width * 0.5) + side * rng.randf_range(level_width * 0.25, level_width * 0.5),
 				"y": level_y - rng.randf_range(10.0, 40.0),
 				"vx": side * rng.randf_range(2.0, 5.0),
 				"vy": rng.randf_range(-3.0, 1.0),
@@ -498,7 +512,7 @@ func _create_collapse_debris() -> void:
 		var level_width: float = 200.0 - float(level) * 25.0
 		for side_value in [-1.0, 1.0]:
 			collapse_debris.append(_make_debris({
-				"x": TEMPLE_X + float(side_value) * (level_width * 0.5 - 15.0),
+				"x": (playfield_width * 0.5) + float(side_value) * (level_width * 0.5 - 15.0),
 				"y": level_y - 25.0,
 				"vx": float(side_value) * rng.randf_range(1.0, 3.0),
 				"vy": rng.randf_range(-2.0, 0.0),
@@ -512,7 +526,7 @@ func _create_collapse_debris() -> void:
 		var level_y: float = TEMPLE_BASE_Y - float(level) * 60.0
 		for side_value in [-1.0, 1.0]:
 			collapse_debris.append(_make_debris({
-				"x": TEMPLE_X + float(side_value) * 50.0,
+				"x": (playfield_width * 0.5) + float(side_value) * 50.0,
 				"y": level_y - 25.0,
 				"vx": float(side_value) * rng.randf_range(2.0, 4.0),
 				"vy": rng.randf_range(-4.0, -1.0),
@@ -524,7 +538,7 @@ func _create_collapse_debris() -> void:
 			}))
 	for idx in range(4):
 		collapse_debris.append(_make_debris({
-			"x": TEMPLE_X + float(rng.randi_range(-25, 25)),
+			"x": (playfield_width * 0.5) + float(rng.randi_range(-25, 25)),
 			"y": TEMPLE_BASE_Y - 30.0,
 			"vx": rng.randf_range(-3.0, 3.0),
 			"vy": rng.randf_range(-2.0, 1.0),
@@ -537,7 +551,7 @@ func _create_collapse_debris() -> void:
 	for step in range(5):
 		for _stone_idx in range(3):
 			collapse_debris.append(_make_debris({
-				"x": TEMPLE_X + float(rng.randi_range(-80, 80)),
+				"x": (playfield_width * 0.5) + float(rng.randi_range(-80, 80)),
 				"y": TEMPLE_BASE_Y + float(step) * 12.0 + 5.0,
 				"vx": rng.randf_range(-2.0, 2.0),
 				"vy": rng.randf_range(-1.0, 0.0),
@@ -549,7 +563,7 @@ func _create_collapse_debris() -> void:
 			}))
 	for _dust_idx in range(15):
 		dust_clouds.append(_make_dust_cloud(
-			TEMPLE_X + float(rng.randi_range(-100, 100)),
+			(playfield_width * 0.5) + float(rng.randi_range(-100, 100)),
 			TEMPLE_BASE_Y + float(rng.randi_range(-50, 50)),
 			float(rng.randi_range(30, 60)),
 			float(rng.randi_range(80, 150)) / 255.0,
@@ -560,7 +574,7 @@ func _create_collapse_debris() -> void:
 
 
 func _create_mapwide_burst_debris() -> void:
-	var origin := Vector2(TEMPLE_X, TEMPLE_BASE_Y - 120.0)
+	var origin := Vector2((playfield_width * 0.5), TEMPLE_BASE_Y - 120.0)
 	var types := ["roof_tile", "brick", "wood_beam", "pillar_chunk", "spire_ornament", "window_lattice", "door_fragment", "stone"]
 	for idx in range(MAPWIDE_BURST_DEBRIS_COUNT):
 		var base_angle: float = TAU * float(idx) / float(MAPWIDE_BURST_DEBRIS_COUNT)
@@ -593,7 +607,7 @@ func _create_additional_crush_debris() -> void:
 		var debris_type: String = _weighted_crush_debris_type()
 		if debris_type == "dust":
 			dust_clouds.append(_make_dust_cloud(
-				TEMPLE_X + float(rng.randi_range(-80, 80)),
+				(playfield_width * 0.5) + float(rng.randi_range(-80, 80)),
 				TEMPLE_BASE_Y + sink_offset + float(rng.randi_range(-30, 30)),
 				float(rng.randi_range(20, 40)),
 				float(rng.randi_range(60, 100)) / 255.0,
@@ -605,7 +619,7 @@ func _create_additional_crush_debris() -> void:
 		var level: int = rng.randi_range(0, 4)
 		var level_y: float = TEMPLE_BASE_Y - float(level) * 60.0 * crush_factor + sink_offset
 		collapse_debris.append(_make_debris({
-			"x": TEMPLE_X + float(rng.randi_range(-100, 100)),
+			"x": (playfield_width * 0.5) + float(rng.randi_range(-100, 100)),
 			"y": level_y + float(rng.randi_range(-20, 20)),
 			"vx": rng.randf_range(-3.0, 3.0),
 			"vy": rng.randf_range(-2.0, 2.0),
@@ -618,7 +632,7 @@ func _create_additional_crush_debris() -> void:
 	if rng.randf() < 0.3 and crush_factor < 0.8:
 		for _tile_idx in range(2):
 			roof_fragments.append(_make_debris({
-				"x": TEMPLE_X + float(rng.randi_range(-60, 60)),
+				"x": (playfield_width * 0.5) + float(rng.randi_range(-60, 60)),
 				"y": TEMPLE_BASE_Y - 200.0 * crush_factor + sink_offset,
 				"vx": rng.randf_range(-4.0, 4.0),
 				"vy": rng.randf_range(-3.0, 0.0),
@@ -648,7 +662,9 @@ func _weighted_crush_debris_type() -> String:
 func _start_lanterns_falling() -> void:
 	falling_lanterns.clear()
 	for lantern in LANTERN_ANCHORS:
-		falling_lanterns.append(Stage4TempleCollapsePayloadFactory.make_falling_lantern(lantern, rng))
+		var placed: Dictionary = lantern.duplicate()
+		placed["x"] = Geometry.x(float(lantern["x"]), playfield_width)
+		falling_lanterns.append(Stage4TempleCollapsePayloadFactory.make_falling_lantern(placed, rng))
 
 
 func _update_falling_lanterns(fps_scale: float) -> void:
@@ -762,7 +778,7 @@ func _explode_training_dummies() -> void:
 			var angle: float = rng.randf_range(0.0, TAU)
 			var speed: float = rng.randf_range(3.0, 8.0)
 			collapse_debris.append(_make_debris({
-				"x": pos.x,
+				"x": Geometry.x(pos.x, playfield_width),
 				"y": pos.y,
 				"vx": cos(angle) * speed,
 				"vy": sin(angle) * speed - 3.0,

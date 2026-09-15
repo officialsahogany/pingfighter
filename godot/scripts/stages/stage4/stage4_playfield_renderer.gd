@@ -15,7 +15,7 @@ const EXPLOSION_SHEET_PATH := "res://assets/sprites/hud/stage4_temple_explosion_
 const DEBRIS_ATLAS_PATH := "res://assets/sprites/hud/stage4_temple_debris_sprites_imagegen_v1.png"
 const RED_MOON_FRAGMENT_ATLAS_PATH := "res://assets/sprites/hud/stage4_red_moon_fragment_atlas_imagegen_v1.png"
 
-const LOGICAL_SIZE := Vector2(760.0, 750.0)
+const LOGICAL_SIZE := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const AMBIENT_COLUMNS := 4
 const AMBIENT_ROWS := 2
 const AURA_COLUMNS := 4
@@ -38,7 +38,7 @@ const EXPLOSION_FRAME_INTERVAL_SEC := 0.032
 const EXPLOSION_FINAL_HOLD_SEC := 0.10
 const EXPLOSION_FADE_SEC := 0.14
 const TEMPLE_DRAW_SIZE := Vector2(380.0, 380.0)
-const TEMPLE_CENTER := Vector2(380.0, 282.0)
+const TEMPLE_CENTER := Vector2(LOGICAL_SIZE.x * 0.5, 282.0)
 const TEMPLE_FLOAT_AMPLITUDE := 7.0
 const TEMPLE_FLOAT_SPEED := 2.10
 const STAGE4_CENTER_BORDER_DRAW_ENABLED := true
@@ -183,6 +183,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var width: float = maxf(1.0, float(context.get("width", LOGICAL_SIZE.x)))
 	var height: float = maxf(1.0, float(context.get("height", LOGICAL_SIZE.y)))
 	var scale := Vector2(width / LOGICAL_SIZE.x, height / LOGICAL_SIZE.y)
+	var object_scale := _object_scale(scale)
+	var center_offset := shake_offset + Vector2((width - LOGICAL_SIZE.x * object_scale.x) * 0.5, 0.0)
 	var quality_scale: float = _get_playfield_quality_scale(context)
 	if center_background != null and WidthPolicy.is_full_bleed(width):
 		WideFloor.draw_in_rect(canvas, center_background, Rect2(0.0, 0.0, width, height), width)
@@ -193,14 +195,14 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_draw_back_atmosphere(canvas, scale, shake_offset, quality_scale)
 	var temple_float_offset: float = _get_temple_float_offset()
 	if _should_draw_temple_support_aura(context):
-		_draw_floating_aura(canvas, scale, shake_offset, temple_float_offset)
-	_draw_temple(canvas, context, scale, shake_offset)
+		_draw_floating_aura(canvas, object_scale, center_offset, temple_float_offset)
+	_draw_temple(canvas, context, object_scale, center_offset)
 	_draw_ambient_props(canvas, context, scale, shake_offset, quality_scale)
-	_draw_destruction_particles(canvas, context, scale, shake_offset, quality_scale)
+	_draw_destruction_particles(canvas, context, object_scale, shake_offset, quality_scale)
 	if not WidthPolicy.is_full_bleed(width):
 		_draw_stage4_border(canvas, width, height, context, shake_offset)
 	_draw_stage4_wall_contact_flash(canvas, context, width, height, shake_offset, quality_scale)
-	_draw_destruction_overlays(canvas, context, width, height, scale, shake_offset, quality_scale)
+	_draw_destruction_overlays(canvas, context, width, height, object_scale, shake_offset, quality_scale)
 
 
 func draw_moon_fragments(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -212,7 +214,7 @@ func draw_moon_fragments(canvas: CanvasItem, context: Dictionary, shake_offset: 
 		return
 	var width: float = maxf(1.0, float(context.get("width", LOGICAL_SIZE.x)))
 	var height: float = maxf(1.0, float(context.get("height", LOGICAL_SIZE.y)))
-	var scale := Vector2(width / LOGICAL_SIZE.x, height / LOGICAL_SIZE.y)
+	var scale := _object_scale(Vector2(width / LOGICAL_SIZE.x, height / LOGICAL_SIZE.y))
 	var quality_scale: float = _get_playfield_quality_scale(context)
 	var fragment_render_limit: int = _get_lod_count(MAX_RENDERED_MOON_FRAGMENTS, MAX_RENDERED_MOON_FRAGMENTS_LOD, quality_scale)
 	var trail_point_limit: int = _get_lod_count(MOON_FRAGMENT_TRAIL_POINT_LIMIT, MOON_FRAGMENT_TRAIL_POINT_LIMIT_LOD, quality_scale)
@@ -415,7 +417,7 @@ func _draw_explosion_sheet(canvas: CanvasItem, context: Dictionary, progress: fl
 	var source := Rect2(float(frame % EXPLOSION_COLUMNS) * cell.x, float(int(frame / EXPLOSION_COLUMNS)) * cell.y, cell.x, cell.y)
 	var animation_ratio: float = clampf(explosion_elapsed / maxf(0.001, _get_explosion_animation_duration_sec()), 0.0, 1.0)
 	var draw_size := Vector2(420.0, 420.0) * scale * (1.0 + animation_ratio * 0.08)
-	var center := Vector2(380.0, 332.0) * scale + shake_offset
+	var center := Vector2(LOGICAL_SIZE.x * 0.5, 332.0) * scale + shake_offset
 	canvas.draw_texture_rect_region(explosion_sheet, Rect2(center - draw_size * 0.5, draw_size), source, Color(1.0, 1.0, 1.0, alpha), false, true)
 	return true
 
@@ -471,12 +473,12 @@ func _draw_ambient_props(canvas: CanvasItem, context: Dictionary, scale: Vector2
 	var visibility: Dictionary = _get_static_decoration_visibility(context)
 	if ambient_atlas == null:
 		if bool(visibility.get("brazier", false)):
-			_draw_fallback_brazier(canvas, context, scale, shake_offset)
+			_draw_fallback_brazier(canvas, context, _object_scale(scale), shake_offset + Vector2(LOGICAL_SIZE.x * (scale.x - _object_scale(scale).x) * 0.5, 0.0))
 		return
 	for spec in AMBIENT_SPECS:
 		var center: Vector2 = spec["center"] * scale + shake_offset
 		var bob := Vector2(0.0, sin(time_sec * 2.0 + float(spec["index"])) * 2.0) * scale
-		_draw_atlas_sprite(canvas, int(spec["index"]), center + bob, spec["size"] * scale, float(spec["alpha"]))
+		_draw_atlas_sprite(canvas, int(spec["index"]), center + bob, spec["size"] * _object_scale(scale), float(spec["alpha"]))
 	if bool(visibility.get("lanterns", false)):
 		_draw_lanterns(canvas, scale, shake_offset)
 	if bool(visibility.get("training_dummies", false)):
@@ -486,7 +488,7 @@ func _draw_ambient_props(canvas: CanvasItem, context: Dictionary, scale: Vector2
 	if bool(visibility.get("brazier", false)):
 		var brazier_index: int = 4 if bool(context.get("stage4_brazier_lit", false)) else 3
 		var brazier_bob: float = sin(time_sec * 1.44 + 1.8) * 4.0
-		_draw_atlas_sprite_midbottom(canvas, brazier_index, (Vector2(380.0, 608.0 + brazier_bob) * scale) + shake_offset, Vector2(98.0, 96.0) * scale, 0.96)
+		_draw_atlas_sprite_midbottom(canvas, brazier_index, (Vector2(LOGICAL_SIZE.x * 0.5, 608.0 + brazier_bob) * scale) + shake_offset, Vector2(98.0, 96.0) * _object_scale(scale), 0.96)
 	_draw_floating_leaves(canvas, scale, shake_offset, quality_scale)
 
 
@@ -527,14 +529,14 @@ func _draw_lanterns(canvas: CanvasItem, scale: Vector2, shake_offset: Vector2) -
 		var bob: float = sin(frame_phase * 0.032 + phase * 0.73) * 5.0
 		var pulse: float = 0.92 + 0.08 * sin(time_sec * 1.8 + phase)
 		var center: Vector2 = _as_vector2(lantern.get("center", Vector2.ZERO), Vector2.ZERO) + Vector2(swing, bob)
-		_draw_atlas_sprite(canvas, sprite_index, center * scale + shake_offset, sprite_size * scale, clampf(0.91 * pulse, 0.74, 1.0))
+		_draw_atlas_sprite(canvas, sprite_index, center * scale + shake_offset, sprite_size * _object_scale(scale), clampf(0.91 * pulse, 0.74, 1.0))
 
 
 func _draw_training_dummies(canvas: CanvasItem, scale: Vector2, shake_offset: Vector2) -> void:
 	for pos_value in TRAINING_DUMMY_SPECS:
 		var pos: Vector2 = _as_vector2(pos_value, Vector2.ZERO)
 		var bob: float = sin(time_sec * 60.0 * 0.026 + pos.x * 0.017) * 5.0
-		_draw_atlas_sprite_midbottom(canvas, 2, (pos + Vector2(0.0, 24.0 + bob)) * scale + shake_offset, Vector2(86.0, 108.0) * scale, 0.82)
+		_draw_atlas_sprite_midbottom(canvas, 2, (pos + Vector2(0.0, 24.0 + bob)) * scale + shake_offset, Vector2(86.0, 108.0) * _object_scale(scale), 0.82)
 
 
 func _draw_incense(canvas: CanvasItem, scale: Vector2, shake_offset: Vector2) -> void:
@@ -542,7 +544,7 @@ func _draw_incense(canvas: CanvasItem, scale: Vector2, shake_offset: Vector2) ->
 	for idx in range(INCENSE_SPECS.size()):
 		var pos: Vector2 = _as_vector2(INCENSE_SPECS[idx], Vector2.ZERO)
 		var bob: float = sin(time_sec * 60.0 * 0.028 + float(idx) * 1.47) * 4.0
-		_draw_atlas_sprite_midbottom(canvas, 5, (pos + Vector2(0.0, 4.0 + bob)) * scale + shake_offset, Vector2(66.0, 84.0) * scale, alpha)
+		_draw_atlas_sprite_midbottom(canvas, 5, (pos + Vector2(0.0, 4.0 + bob)) * scale + shake_offset, Vector2(66.0, 84.0) * _object_scale(scale), alpha)
 
 
 func _draw_floating_leaves(canvas: CanvasItem, scale: Vector2, shake_offset: Vector2, quality_scale: float) -> void:
@@ -563,7 +565,7 @@ func _draw_floating_leaves(canvas: CanvasItem, scale: Vector2, shake_offset: Vec
 		)
 		var leaf_size: float = float(leaf.get("size", 10.0))
 		var rotation: float = phase + time_sec * float(leaf.get("spin", 1.0))
-		_draw_atlas_sprite_rotated(canvas, 6, pos * scale + shake_offset, Vector2(maxf(18.0, leaf_size * 3.0), maxf(14.0, leaf_size * 2.0)) * scale, rotation, 0.82)
+		_draw_atlas_sprite_rotated(canvas, 6, pos * scale + shake_offset, Vector2(maxf(18.0, leaf_size * 3.0), maxf(14.0, leaf_size * 2.0)) * _object_scale(scale), rotation, 0.82)
 
 
 func _draw_destruction_particles(canvas: CanvasItem, context: Dictionary, scale: Vector2, shake_offset: Vector2, quality_scale: float) -> void:
@@ -790,7 +792,7 @@ func _draw_atlas_sprite_rotated(canvas: CanvasItem, index: int, center: Vector2,
 
 
 func _draw_fallback_brazier(canvas: CanvasItem, context: Dictionary, scale: Vector2, shake_offset: Vector2) -> void:
-	var center := Vector2(380.0, 582.0) * scale + shake_offset
+	var center := Vector2(LOGICAL_SIZE.x * 0.5, 582.0) * scale + shake_offset
 	canvas.draw_rect(Rect2(center + Vector2(-34.0, -8.0) * scale, Vector2(68.0, 20.0) * scale), Color(0.28, 0.21, 0.18, 1.0))
 	if bool(context.get("stage4_brazier_lit", false)):
 		canvas.draw_circle(center + Vector2(0.0, -18.0) * scale, 18.0 * scale.x, Color(1.0, 0.28, 0.08, 0.65))
@@ -1185,3 +1187,7 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	if value is Vector2i:
 		return Vector2(value)
 	return fallback
+
+
+func _object_scale(layout_scale: Vector2) -> Vector2:
+	return Vector2(layout_scale.y, layout_scale.y) if WidthPolicy.is_full_bleed(layout_scale.x * LOGICAL_SIZE.x) else layout_scale

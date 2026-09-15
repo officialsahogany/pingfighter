@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const Stage4PonkIllusionState := preload("res://scripts/stages/stage4/stage4_ponk_illusion_state.gd")
 const Stage4PonkMagneticFieldState := preload("res://scripts/stages/stage4/stage4_ponk_magnetic_field_state.gd")
 const Stage4PonkMagneticProjectileState := preload("res://scripts/stages/stage4/stage4_ponk_magnetic_projectile_state.gd")
@@ -13,7 +15,7 @@ const Stage4PonkRuntimeCoordinator := preload("res://scripts/stages/stage4/stage
 const Stage4PonkPresentationCoordinator := preload("res://scripts/stages/stage4/stage4_ponk_presentation_coordinator.gd")
 
 const STAGE_ID := 4
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
 const GAUGE_MAX := Stage4PonkRuntimeCoordinator.GAUGE_MAX
 const MAGNETIC_COOLDOWN_SEC := Stage4PonkMagneticFieldState.COOLDOWN_SEC
@@ -632,3 +634,20 @@ func _get_current_frame_index() -> int:
 
 func _get_meditation_chance() -> float:
 	return _runtime_coordinator.get_meditation_chance()
+
+
+# A player-return HUD bumper readies only the selected skill. Its existing
+# timer/hit trigger still owns casting, and a locked illusion stays locked.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"magnetic_field":
+			_magnetic_field_state.magnetic_cooldown_seconds = 0.0
+		"meditation":
+			_meditation_state.meditation_cooldown_seconds = 0.0
+		"illusion_ripple":
+			if not _illusion_state.illusion_unlocked:
+				return false
+			_illusion_state.illusion_cooldown_seconds = 0.0
+		_:
+			return false
+	return true

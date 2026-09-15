@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
@@ -17,7 +19,7 @@ const StagePlayerInteractionRects := preload("res://scripts/stages/common/stage_
 const StagePlayfieldBounds := preload("res://scripts/stages/common/stage_playfield_bounds.gd")
 const Stage4BirdPayloadFactory := preload("res://scripts/stages/stage4/stage4_bird_payload_factory.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.DEFAULT_WIDTH
 const HEIGHT := 750.0
 const STAR_BIRD_SHEET_PATH := "res://assets/sprites/hud/stage4_star_bird_flight_sheet_imagegen_v1.png"
 const STAR_BIRD_FRAME_COUNT := 4
@@ -44,6 +46,8 @@ const CROW_PARTICLE_RENDER_LIMIT_LOD := 16
 const STARPOINT_PARTICLE_RENDER_LIMIT := 48
 const STARPOINT_PARTICLE_RENDER_LIMIT_LOD := 24
 
+var playfield_width := Geometry.DEFAULT_WIDTH
+
 var rng := RandomNumberGenerator.new()
 var star_bird_sheet: Texture2D = null
 var textures_loaded := false
@@ -67,6 +71,7 @@ func prewarm_assets() -> void:
 
 
 func reset() -> void:
+	playfield_width = Geometry.DEFAULT_WIDTH
 	crows.clear()
 	crow_fragments.clear()
 	crow_particles.clear()
@@ -81,6 +86,7 @@ func reset() -> void:
 
 
 func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:
+	playfield_width = maxf(1.0, float(context.get("width", playfield_width)))
 	if int(context.get("current_stage", 4)) != 4:
 		# Drop mid-flight starpoints when the player leaves Stage 4 so they
 		# don't reappear frozen at their last position when the player returns.
@@ -264,7 +270,7 @@ func _ensure_textures() -> void:
 func _spawn_crow(side_override: String = "") -> bool:
 	if crows.size() >= MAX_ACTIVE_BIRDS:
 		return false
-	crows.append(Stage4BirdPayloadFactory.build_crow(side_override, rng, WIDTH))
+	crows.append(Stage4BirdPayloadFactory.build_crow(side_override, rng, playfield_width))
 	return true
 
 
@@ -284,7 +290,7 @@ func _update_crows(fps_scale: float) -> void:
 			_update_gold_dust(crow, prev_x, prev_y, fps_scale)
 			crow["last_x"] = float(crow.get("x", 0.0))
 			crow["last_y"] = float(crow.get("y", 0.0))
-			if float(crow.get("x", 0.0)) < -100.0 or float(crow.get("x", 0.0)) > WIDTH + 100.0:
+			if float(crow.get("x", 0.0)) < -100.0 or float(crow.get("x", 0.0)) > playfield_width + 100.0:
 				continue
 		alive.append(crow)
 	crows = alive
@@ -296,7 +302,7 @@ func _update_gold_dust(crow: Dictionary, prev_x: float, prev_y: float, fps_scale
 	var size: float = maxf(18.0, float(crow.get("size", 24.0)))
 	var x: float = float(crow.get("x", prev_x))
 	var y: float = float(crow.get("y", prev_y))
-	if -80.0 <= x and x <= WIDTH + 80.0 and -80.0 <= y and y <= HEIGHT + 40.0:
+	if -80.0 <= x and x <= playfield_width + 80.0 and -80.0 <= y and y <= HEIGHT + 40.0:
 		var travel: float = Vector2(x - prev_x, y - prev_y).length()
 		var spawn_accum: float = float(crow.get("dust_spawn_accum", 0.0)) + maxf(0.75, travel * 0.58)
 		var spawn_count: int = mini(4, int(spawn_accum))
@@ -325,7 +331,7 @@ func _update_gold_dust(crow: Dictionary, prev_x: float, prev_y: float, fps_scale
 		particle["life"] = float(particle.get("life", 0.0)) - fps_scale
 		var px: float = float(particle.get("x", 0.0))
 		var py: float = float(particle.get("y", 0.0))
-		if float(particle.get("life", 0.0)) > 0.0 and -60.0 <= px and px <= WIDTH + 60.0 and -70.0 <= py and py <= HEIGHT + 60.0:
+		if float(particle.get("life", 0.0)) > 0.0 and -60.0 <= px and px <= playfield_width + 60.0 and -70.0 <= py and py <= HEIGHT + 60.0:
 			dust[write_index] = particle
 			write_index += 1
 	if write_index < dust_count:

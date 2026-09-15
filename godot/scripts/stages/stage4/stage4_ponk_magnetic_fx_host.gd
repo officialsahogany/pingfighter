@@ -1,5 +1,7 @@
 extends Node2D
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -649,11 +651,11 @@ func _stop_open_tween() -> void:
 
 
 func _get_boss_center() -> Vector2:
-	return _as_vector2(_state.get("boss_center", Vector2(380.0, 78.0)), Vector2(380.0, 78.0)) + _as_vector2(_state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
+	return _as_vector2(_state.get("boss_center", Vector2(Geometry.width(_state) * 0.5, 78.0)), Vector2(Geometry.width(_state) * 0.5, 78.0)) + _as_vector2(_state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
 
 
 func _get_projectile_pos() -> Vector2:
-	var fallback: Vector2 = _as_vector2(_state.get("projectile_pos", Vector2(380.0, 78.0)), Vector2(380.0, 78.0))
+	var fallback: Vector2 = _as_vector2(_state.get("projectile_pos", Vector2(Geometry.width(_state) * 0.5, 78.0)), Vector2(Geometry.width(_state) * 0.5, 78.0))
 	if bool(_state.get("projectile_fade_active", false)) and not bool(_state.get("projectile_active", false)):
 		fallback = _as_vector2(_state.get("projectile_fade_pos", fallback), fallback)
 	return fallback + _as_vector2(_state.get("shake_offset", Vector2.ZERO), Vector2.ZERO)

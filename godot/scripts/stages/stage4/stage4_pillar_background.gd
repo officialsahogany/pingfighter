@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage4MoonEvent := preload("res://scripts/stages/stage4/stage4_moon_event.gd")
 const Stage4PillarBackgroundPayloadFactory := preload("res://scripts/stages/stage4/stage4_pillar_background_payload_factory.gd")
@@ -162,7 +164,7 @@ func get_brazier_position() -> Vector2:
 		var pos: Variant = map_state.get_brazier_position()
 		if pos is Vector2:
 			return pos
-	return Vector2(380.0, 570.0)
+	return Geometry.brazier(Geometry.width(last_stage4_context))
 
 
 func is_brazier_lit() -> bool:

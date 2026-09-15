@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 var display_gauge := 0.0
 
 
@@ -15,7 +17,7 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or not bool(context.get("stage4_ponk_gauge_visible", true)):
 		return
 	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
+	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2(Geometry.width(context), Geometry.HEIGHT)), Vector2(Geometry.width(context), Geometry.HEIGHT))
 	var gauge_max: float = maxf(1.0, float(context.get("stage4_ponk_gauge_max", 500.0)))
 	var gauge_value: float = clampf(float(context.get("stage4_ponk_gauge_value", 0.0)), 0.0, gauge_max)
 	display_gauge = lerpf(display_gauge, gauge_value, 0.18)
