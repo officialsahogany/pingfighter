@@ -1,5 +1,10 @@
 extends RefCounted
 
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const Pillar := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const DashBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
+const Geometry := preload("res://scripts/hud/sustained_timer_gauge_geometry.gd")
+const WIDE_FRAME_GAP := 12.0
 const TIMER_BAR_SIZE := Vector2(150.0, 12.0)
 const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
 const TIMER_STACK_SPACING := 18.0
@@ -7,7 +12,13 @@ const SUSTAINED_ROW_SPAN := 2
 
 
 static func get_timer_bar_position(row: int, field_width: float = 760.0) -> Vector2:
-	return Vector2(field_width - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
+	var right := field_width - TIMER_BAR_MARGIN.x
+	if Policy.is_full_bleed(field_width):
+		var center: Vector2 = Pillar.get_field_anchors(field_width, 750.0, "smasher").player_dash_center
+		# Reserve the complete atlas quad, including all decoration and filtering.
+		var frame_radius := Pillar.PILLAR_ORB_RADIUS_BASE * DashBody.STATE_ATLAS_DRAW_DIAMETER_RATIO
+		right = center.x - frame_radius - WIDE_FRAME_GAP - Geometry.get_right_overhang(TIMER_BAR_SIZE.x)
+	return Vector2(right - TIMER_BAR_SIZE.x,
 		750.0 - TIMER_BAR_MARGIN.y - float(maxi(0, row)) * TIMER_STACK_SPACING)
 
 var active_order: Array[String] = []

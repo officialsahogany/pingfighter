@@ -27,7 +27,7 @@ const GAME_HEIGHT := 750.0
 const TUTORIAL_STAGE := 50
 const PREWARM_TIME_BUDGET_USEC := 8000
 
-const PLAYER_Y := 700.0
+const PLAYER_Y := PlayfieldWidthPolicy.DEFAULT_PLAYER_LANE_Y
 const DEFAULT_PLAYER_PADDLE_WIDTH := 155.0
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_HITBOX_HEIGHT := 40.0
@@ -864,7 +864,7 @@ func _get_serve_target(owner: Object) -> Vector2:
 	var boss_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "boss_pos", Vector2.ZERO)
 	var player_paddle_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", DEFAULT_PLAYER_PADDLE_WIDTH)))
 	if player_serves:
-		return Vector2(player_pos.x + player_paddle_width * 0.5, PLAYER_Y - BALL_RENDER_RADIUS)
+		return Vector2(player_pos.x + player_paddle_width * 0.5, PlayfieldWidthPolicy.get_player_y(owner) - BALL_RENDER_RADIUS)
 	return Vector2(boss_pos.x + BOSS_PADDLE_WIDTH * 0.5, boss_pos.y + BOSS_HITBOX_HEIGHT + BALL_RENDER_RADIUS)
 
 

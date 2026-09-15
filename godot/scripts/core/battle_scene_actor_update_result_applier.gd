@@ -173,9 +173,10 @@ func _apply_player_paddle_size_result(owner: Object, result: Dictionary) -> void
 	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2.ZERO)
 	var is_optimus: bool = _character_runtime.is_optimus(_get_owner_value(owner, "selected_character_type", ""))
 	var center_x: float = player_pos.x + current_width * 0.5
-	var bottom_y: float = FIELD_HEIGHT if is_optimus else player_pos.y + current_height
+	var floor_bottom := PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), 0.0)
+	var bottom_y: float = floor_bottom if is_optimus else player_pos.y + current_height
 	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - next_width))
-	player_pos.y = clamp(bottom_y - next_height, 0.0, max(0.0, FIELD_HEIGHT - next_height))
+	player_pos.y = clamp(bottom_y - next_height, 0.0, max(0.0, floor_bottom - next_height))
 	owner.set("player_pos", player_pos)
 	owner.set("player_paddle_width", next_width)
 	owner.set("player_paddle_height", next_height)

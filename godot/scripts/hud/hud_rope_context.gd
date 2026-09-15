@@ -19,7 +19,7 @@ func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> 
 		return
 	var paddle_width := float(context.get("boss_paddle_width" if boss else "paddle_width", 100.0 if boss else 155.0))
 	var paddle_height := float(context.get("boss_hitbox_height" if boss else "paddle_height", 40.0 if boss else 50.0))
-	var band := Rect2(0.0, Policy.get_boss_y(owner) if boss else 750.0 - paddle_height, width, paddle_height)
+	var band := Rect2(0.0, Policy.get_boss_y(owner) if boss else Reader.get_vector2(owner, "player_pos", Vector2(0.0, Policy.get_player_lane_y(width, paddle_height))).y, width, paddle_height)
 	var obstacles := layout.build_obstacles(width, 750.0, hud_context.build(owner, width, 750.0))
 	var key := "%d|%s|%s" % [layout.build_count, band, paddle_width]
 	if key != _key:

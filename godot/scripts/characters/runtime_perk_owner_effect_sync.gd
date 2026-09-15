@@ -66,8 +66,9 @@ func sync_owner_effects(
 			get_instance.call(registry, "smasher_warp_gate_state")
 		)
 		var current_bottom: float = player_pos.y + current_height
-		if abs(current_bottom - FIELD_HEIGHT) <= max(2.0, current_height * 0.05) or current_bottom > FIELD_HEIGHT:
-			player_pos.y = FIELD_HEIGHT - next_height
+		var floor_bottom := PlayfieldWidthPolicy.get_player_lane_y(_field_width, 0.0)
+		if abs(current_bottom - floor_bottom) <= max(2.0, current_height * 0.05) or current_bottom > floor_bottom:
+			player_pos.y = floor_bottom - next_height
 		owner.set("player_pos", player_pos)
 	owner.set("player_paddle_width", next_width)
 	owner.set("player_paddle_height", next_height)

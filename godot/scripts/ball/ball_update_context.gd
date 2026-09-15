@@ -92,7 +92,7 @@ func build_reset_config(owner: Object) -> Dictionary:
 		"player_paddle_height",
 		config.get("player_paddle_height", 50.0)
 	)))
-	config["player_y"] = float(config.get("height", 750.0)) - float(config["player_paddle_height"])
+	config["player_y"] = PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), float(config["player_paddle_height"]))
 	config["boss_paddle_width"] = _get_boss_paddle_width(owner, float(config.get("boss_paddle_width", 100.0)))
 	_apply_playfield_width_owner_state(config, owner)
 	# Round reset follows the new stage width even if boss_pos still belongs to the previous stage.

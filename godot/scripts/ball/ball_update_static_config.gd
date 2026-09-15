@@ -36,7 +36,7 @@ const POWER_SMASH_BOOST_DURATION := 0.50
 const SMASHER_COMBO_MIN_SKILL_COUNT := 2
 const PADDLE_WIDTH := 155.0
 const PADDLE_HEIGHT := 50.0
-const PLAYER_Y := 700.0
+const PLAYER_Y := PlayfieldWidthPolicy.DEFAULT_PLAYER_LANE_Y
 const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_PADDLE_HEIGHT := 40.0
@@ -56,7 +56,7 @@ func build_update_config(width: float = WIDTH) -> Dictionary:
 		"player_paddle_size": Vector2(PADDLE_WIDTH, PADDLE_HEIGHT),
 		"boss_paddle_size": Vector2(BOSS_PADDLE_WIDTH, BOSS_HITBOX_HEIGHT),
 		"hitbox_padding": HITBOX_PADDING,
-		"player_y": PLAYER_Y,
+		"player_y": PlayfieldWidthPolicy.get_player_lane_y(width),
 		"boss_y": PlayfieldWidthPolicy.get_boss_lane_y(width),
 		"boss_hitbox_height": BOSS_HITBOX_HEIGHT,
 		"paddle_width": PADDLE_WIDTH,
@@ -93,7 +93,7 @@ func build_reset_config(player_pos: Vector2, boss_pos: Vector2) -> Dictionary:
 		"height": HEIGHT,
 		"player_pos": player_pos,
 		"boss_pos": boss_pos,
-		"player_y": PLAYER_Y,
+		"player_y": player_pos.y,
 		"boss_y": boss_pos.y,
 		"player_paddle_width": PADDLE_WIDTH,
 		"boss_paddle_width": BOSS_PADDLE_WIDTH,
@@ -105,7 +105,7 @@ func build_serve_config(player_pos: Vector2, boss_pos: Vector2) -> Dictionary:
 		"current_msec": Time.get_ticks_msec(),
 		"player_pos": player_pos,
 		"boss_pos": boss_pos,
-		"player_y": PLAYER_Y,
+		"player_y": player_pos.y,
 		"boss_y": boss_pos.y,
 		"player_paddle_width": PADDLE_WIDTH,
 		"boss_paddle_width": BOSS_PADDLE_WIDTH,
