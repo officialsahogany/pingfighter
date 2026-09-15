@@ -61,6 +61,11 @@ func _reset_hud_obstacles(deps: Dictionary) -> void:
 		dwell = registry.get_cached_instance("hud_bumper_dwell_state")
 	if dwell != null:
 		dwell.reset()
+		if dwell.has_method("clear_release_history"):
+			dwell.clear_release_history()
+	var dent: Object = registry.get_cached_instance("hud_orb_dent_presentation") if registry != null and registry.has_method("get_cached_instance") else null
+	if dent != null and dent.has_method("reset"):
+		dent.reset()
 
 
 func _clear_yangui_hoechun_for_serve(deps: Dictionary) -> void:

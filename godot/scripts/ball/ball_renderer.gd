@@ -293,6 +293,11 @@ func _resolve_contact_deformation(
 	hit_pulse_event: Dictionary,
 	now_msec: float
 ) -> Dictionary:
+	# HUD 범퍼 눌림 사본(hud_orb_dent_fx_host)은 접촉 이벤트가 아니라 눌림 깊이에서
+	# 납작함을 계산해 넘긴다. 같은 스냅샷 키 집합이라 렌더러는 구분하지 않는다.
+	var override_value: Variant = context.get("ball_contact_deformation_override", null)
+	if override_value is Dictionary and bool((override_value as Dictionary).get("active", false)):
+		return override_value as Dictionary
 	contact_deformation_state.sync_event(hit_pulse_event, now_msec)
 	if (
 		not bool(context.get("ball_contact_deformation_enabled", true))

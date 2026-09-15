@@ -5,6 +5,10 @@ const MODULES := {
 		"path": "res://scripts/audio/game_audio.gd",
 		"label": "game audio",
 	},
+	"hud_orb_dent_presentation": {
+		"path": "res://scripts/effects/hud_orb_dent_presentation.gd",
+		"label": "HUD bumper orb dent presentation",
+	},
 	"battle_feedback_state": {
 		"path": "res://scripts/effects/battle_feedback_state.gd",
 		"label": "battle feedback state",

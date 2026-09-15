@@ -54,6 +54,13 @@ var _slot_index_by_key: Dictionary = {}
 var _frame_keys: Dictionary = {}
 var _slot_state: Dictionary = {}
 var _slot_regions: Dictionary = {}
+# 외부 요청 출렁임(HUD 범퍼 눌림 방출 등): 다음 sync_slot 의 표시 시계에서 시작한다.
+var _pending_slosh: Dictionary = {}
+
+
+# 채움 변화와 무관하게 슬롯 액체를 한 번 출렁이게 한다. 표시 전용.
+func request_slosh(slot_key: String) -> void:
+	_pending_slosh[slot_key] = true
 
 
 # 부트 / 로딩 프리웜에서 호출한다. 셰이더 리소스와 흰 텍스처를 미리 확보해
@@ -282,8 +289,9 @@ func _advance_slosh(slot_key: String, fill_ratio: float, elapsed: float) -> floa
 		entry = stored
 	var last_fill: float = float(entry.get("fill", fill_ratio))
 	var slosh_start: float = float(entry.get("slosh_start", -1000.0))
-	if last_fill - fill_ratio > SLOSH_TRIGGER_DROP:
+	if last_fill - fill_ratio > SLOSH_TRIGGER_DROP or _pending_slosh.has(slot_key):
 		slosh_start = elapsed
+		_pending_slosh.erase(slot_key)
 	entry["fill"] = fill_ratio
 	entry["slosh_start"] = slosh_start
 	_slot_state[slot_key] = entry

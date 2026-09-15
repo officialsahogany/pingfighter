@@ -85,7 +85,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 35
+const WARMUP_DRAW_STEPS := 36
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -105,6 +105,7 @@ const Stage7AkamuAfterimageFxHost := preload(
 	"res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd"
 )
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
+const HudOrbDentFxHost := preload("res://scripts/effects/hud_orb_dent_fx_host.gd")
 const RuntimePerkHudActivationFxHost := preload(
 	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
 )
@@ -142,6 +143,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
 	"res://shaders/hud/commando_firearm_hud_rainbow_border.gdshader": "battle_pso.step32",
 	"res://shaders/hud/dash_token_boost_ring.gdshader": "battle_pso.step3",
+	"res://shaders/hud/hud_orb_dent.gdshader": "battle_pso.step35",
 	"res://shaders/hud/pillar_orb_liquid.gdshader": "battle_pso.step31",
 	"res://shaders/mythic_arc_flow.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
@@ -193,6 +195,7 @@ var _defeat_color_restore_fx_host: Node = null
 var _stage4_illusion_ripple_fx_host: Node = null
 var _stage4_awaken_aura_fx_host: Node = null
 var _stage7_akamu_afterimage_fx_host: Node = null
+var _hud_orb_dent_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
 var _runtime_perk_activation_fx_host: Node = null
 var _perk_fusion_ward_fx_host: Control = null
@@ -433,6 +436,13 @@ func _ready() -> void:
 	_stage7_akamu_afterimage_fx_host.name = "Stage7AkamuAfterimageFxHost_pso"
 	_stage7_akamu_afterimage_fx_host.attach_to_canvas(self)
 	_stage7_akamu_afterimage_fx_host.prewarm_runtime_nodes()
+	# HUD 큰 구슬 범퍼 눌림: 스크린 리드 젤리 셰이더 + 스플래시 파티클 PSO 를 첫 범퍼
+	# 접촉 프레임 전에 컴파일해 둔다(Claude FX 레인, 2026-09-15).
+	HudOrbDentFxHost.prewarm_assets()
+	_hud_orb_dent_fx_host = HudOrbDentFxHost.new()
+	_hud_orb_dent_fx_host.name = "HudOrbDentFxHost_pso"
+	_hud_orb_dent_fx_host.attach_to_canvas(self)
+	_hud_orb_dent_fx_host.prewarm_runtime_nodes()
 	_angel_blessing_fx_host = AngelBlessingRollOverlayHost.new()
 	_angel_blessing_fx_host.name = "AngelBlessingRollOverlayHost_pso"
 	add_child(_angel_blessing_fx_host)
@@ -601,6 +611,34 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_tower_route_collision_fx_shader()
 		34:
 			_prewarm_boss_hit_flash_shader()
+		35:
+			_prewarm_hud_orb_dent_shader_state()
+
+
+func _prewarm_hud_orb_dent_shader_state() -> void:
+	if _hud_orb_dent_fx_host == null or not is_instance_valid(_hud_orb_dent_fx_host):
+		return
+	if not _hud_orb_dent_fx_host.has_method("sync_state"):
+		return
+	# 눌림 + 링 파동 + 스플래시 분기를 한 번에 발행한다(오프스크린 부모 modulate 상속).
+	_hud_orb_dent_fx_host.sync_state({
+		"active": true,
+		"view_size": Vector2(256.0, 160.0),
+		"game_offset": Vector2.ZERO,
+		"render_scale": 0.25,
+		"orb_center_field": Vector2(147.0, 650.0),
+		"orb_radius_field": 55.0,
+		"obstacle_id": "player_gauge",
+		"normal": Vector2(0.8, -0.6),
+		"depth_field": 9.0,
+		"max_depth_field": 12.0,
+		"ripple_amp_field": 2.0,
+		"ripple_phase": 1.0,
+		"strength": 1.0,
+		"ball_copy": {},
+		"splash_serial": 1,
+		"elapsed_sec": 0.5,
+	}, true)
 
 
 func _prewarm_runtime_perk_hud_activation_shader_state() -> void:

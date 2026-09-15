@@ -79,6 +79,16 @@ func draw_ball(
 	# 피하고, 렌더러는 비활성/부재를 소멸 페이드로 처리한다.
 	ball_renderer_context["smasher_overdrive_fx"] = _build_overdrive_fx(registry)
 	ball_renderer_context["smasher_wheel_rebound_fx"] = _build_wheel_rebound_fx(registry)
+	# HUD 큰 구슬 범퍼 눌림(Claude FX 레인): dwell 중 실제 공은 와이드 HUD 뒤에 그려져
+	# 구슬에 가려지므로 alpha 0 으로 숨기고, 완성 컨텍스트 사본을 눌림 호스트에 넘겨
+	# 눌린 구슬 위에 납작한 사본을 그린다. 뒤울림 동안은 호스트만 동기화한다.
+	var dwell: Object = _get_cached_instance(registry, "hud_bumper_dwell_state")
+	var dent: Object = _get_cached_instance(registry, "hud_orb_dent_presentation")
+	var dent_visible: bool = dent != null and dent.has_method("has_visible_work") and bool(dent.has_visible_work(dwell))
+	var dent_copy_context: Dictionary = {}
+	if dent_visible and dwell != null and dwell.has_method("is_active") and bool(dwell.is_active()):
+		dent_copy_context = ball_renderer_context.duplicate()
+		ball_renderer_context["ball_render_alpha"] = 0.0
 	sample_start = _perf_begin(perf_logger)
 	if is_live_ball_body_visible(registry):
 		ball_renderer.draw_current(
@@ -93,6 +103,20 @@ func draw_ball(
 		# 비워 숨기고, 완성 컨텍스트는 아래의 허공환영 렌더러에 그대로 반환한다.
 		ball_renderer.clear()
 	_perf_end(perf_logger, "ball.renderer_draw", sample_start)
+	if dent_visible:
+		sample_start = _perf_begin(perf_logger)
+		var dent_layout: Dictionary = _get_dict(ball_renderer_context.get("node_fx_layout", {})).duplicate()
+		dent_layout["view_size"] = canvas.get_viewport_rect().size
+		dent.sync(
+			canvas,
+			dwell,
+			dent_layout,
+			dent_copy_context,
+			ball_renderer,
+			draw_pos,
+			dent.build_obstacle_centers(width, height, str(draw_context.get("selected_character_type", "smasher")))
+		)
+		_perf_end(perf_logger, "ball.hud_orb_dent", sample_start)
 	BallRenderInterpolation.consume_reset_on_owner(canvas)
 	# Return the exact context consumed by BallRenderer so deception copies cannot
 	# drift from skill colors, ground shadows, status overlays, or ball-owned trails.

@@ -33,6 +33,8 @@ var _exit_velocity := Vector2.ZERO
 var _elapsed_frames := 0.0
 var _serial := 0
 var _released_serial := 0
+# 마지막 방출의 정체(연출 소유자가 방출 프레임 뒤에도 읽는다). reset() 이 지운다.
+var _last_release: Dictionary = {}
 
 
 static func is_big_orb(obstacle_id: String) -> bool:
@@ -68,6 +70,15 @@ func reset() -> void:
 	_exit_velocity = Vector2.ZERO
 
 
+# 라운드/서브/취소 정리: 방출 정보까지 지워 다음 라운드에 뒤울림이 새지 않게 한다.
+func clear_release_history() -> void:
+	_last_release = {}
+
+
+func get_last_release() -> Dictionary:
+	return _last_release
+
+
 # 프레임마다 skip 조기 반환 앞에서 호출된다. 소유 중이면 위치·정지·skip 을 돌려주고,
 # 방출 프레임에는 접촉점·반사 속도·skip 해제를 돌려준 뒤 비활성이 된다.
 func apply_dwell_ball_motion(fps_scale: float) -> Dictionary:
@@ -78,6 +89,12 @@ func apply_dwell_ball_motion(fps_scale: float) -> Dictionary:
 		var exit_velocity := _exit_velocity
 		var contact := _contact_pos
 		_released_serial = _serial
+		_last_release = {
+			"obstacle_id": _obstacle_id,
+			"normal": _normal,
+			"contact_pos": _contact_pos,
+			"serial": _serial,
+		}
 		reset()
 		return {
 			"ball_pos": contact,
