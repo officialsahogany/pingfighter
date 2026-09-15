@@ -33,6 +33,10 @@ const MODULES := {
 		"path": "res://scripts/ball/ball_effect_payload_factory.gd",
 		"label": "ball effect payload factory",
 	},
+	"hud_bumper_dwell_state": {
+		"path": "res://scripts/ball/hud_bumper_dwell_state.gd",
+		"label": "HUD bumper dwell state",
+	},
 	"ball_round_state": {
 		"path": "res://scripts/ball/ball_round_state.gd",
 		"label": "ball round state",

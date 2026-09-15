@@ -114,6 +114,7 @@ const MODULE_GROUPS := {
 		"smasher_dash_state",
 		"orb_hud_state",
 		"hud_obstacle_hit_state",
+		"hud_bumper_dwell_state",
 		"impact_effects",
 		"weather_event_state",
 		"runtime_perk_state",

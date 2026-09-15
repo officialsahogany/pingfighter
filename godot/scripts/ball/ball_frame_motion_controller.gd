@@ -307,6 +307,18 @@ func apply_viper_practice_hold(scene: Dictionary, context: Dictionary, deps: Dic
 	)
 
 
+# HUD 큰 구슬 범퍼 눌림(hud_bumper_dwell_state)도 같은 owned-ball skip 계약을 쓴다.
+# 소유 중엔 접촉점에서 법선 반대로 가라앉은 위치·정지·skip 을 싣고, 방출 프레임엔
+# 접촉점·확정 반사 속도·skip 해제를 실어 그 프레임부터 일반 step_motion 이 돈다.
+func apply_hud_bumper_dwell(scene: Dictionary, fps_scale: float, deps: Dictionary) -> void:
+	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	if dwell == null or not dwell.has_method("apply_dwell_ball_motion"):
+		return
+	if dwell.has_method("is_active") and not bool(dwell.is_active()):
+		return
+	_apply_viper_motion_result(scene, dwell.apply_dwell_ball_motion(fps_scale))
+
+
 # 허공환영 발동 직후 1초 차지는 같은 owned-ball skip 계약을 쓴다. 위치·속도·
 # skip을 scene snapshot에 함께 써야 원래 속도나 과거 skip 값이 되살아나지 않는다.
 func apply_smasher_void_phantom_charge(

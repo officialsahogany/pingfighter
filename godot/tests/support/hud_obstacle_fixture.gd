@@ -4,6 +4,7 @@ const WidthFixture := preload("res://tests/support/stage1_playfield_width_fixtur
 const Context := preload("res://scripts/ball/ball_update_context.gd")
 const Ball := preload("res://scripts/ball/ball_update_controller.gd")
 const Hits := preload("res://scripts/hud/hud_obstacle_hit_state.gd")
+const Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 
 class Stepper extends "res://scripts/ball/ball_motion_stepper.gd":
 	var last_result: Dictionary = {}
@@ -20,6 +21,7 @@ var builder := Context.new()
 var controller := Ball.new()
 var stepper := Stepper.new()
 var hits := Hits.new()
+var dwell := Dwell.new()
 var context: Dictionary = {}
 var deps: Dictionary = {}
 
@@ -31,6 +33,7 @@ func _init(width: float = 1334.0) -> void:
 	owner.set("boss_pos", Vector2(width * 0.5 - 50, 25))
 	owner.set("ball_impact_boost", 1.0)
 	registry.modules["hud_obstacle_hit_state"] = hits
+	registry.modules["hud_bumper_dwell_state"] = dwell
 	var physics := preload("res://scripts/ball/ball_physics.gd").new()
 	physics.configure_context(1, "champion")
 	registry.modules["ball_physics"] = physics

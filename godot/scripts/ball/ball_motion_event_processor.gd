@@ -1,7 +1,7 @@
 extends RefCounted
 
 const HudPayload := preload("res://scripts/ball/hud_obstacle_payload_resolver.gd")
-const ShortHitstop := preload("res://scripts/core/short_hitstop_state.gd")
+const HudBumperDwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 var _hud_payload := HudPayload.new()
 
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
@@ -361,16 +361,22 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 		hits.register_hit(str(step_result.get("obstacle_id", "")), int(context.get("current_msec", Time.get_ticks_msec())))
 		reflected = hits.apply_escape(reflected, float(scene.ball_pos.y), float(context.get("height", 750.0)))
 	var obstacle_id := str(step_result.get("obstacle_id", ""))
-	if obstacle_id in ["player_gauge", "player_dash", "boss_orb"]:
+	var big_orb := HudBumperDwell.is_big_orb(obstacle_id)
+	if big_orb:
 		reflected = reflected.normalized() * minf(reflected.length() * 1.3, float(context.get("max_ball_speed", 36.0)))
-		var hitstop: Object = ShortHitstop.from_round(deps.get("round_state"))
-		if hitstop != null:
-			hitstop.request_frames(2)
 	scene["ball_vel"] = reflected
 	var payload_context := context.duplicate()
 	payload_context["ball_snapshot"] = scene
 	var payload := _hud_payload.resolve(obstacle_id, str(context.get("last_hit_by", "")), payload_context, deps)
 	scene.merge(payload.snapshot, true)
+	# 큰 구슬 3종은 즉시 반사 대신 8프레임 눌림(sink→hold→spring)을 탄다. 확정된 반사
+	# 속도는 dwell 이 보관했다가 방출 프레임에 싣고, 그동안 공은 skip 소유 채널에 있다.
+	# (이전의 2프레임 전역 히트스톱은 공만 머무는 dwell 로 대체됐다.)
+	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	if big_orb and dwell != null and dwell.has_method("begin"):
+		dwell.begin(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, _get_vector2(scene, "ball_vel", reflected))
+		scene["ball_vel"] = Vector2.ZERO
+		scene["skip_ball_motion_step"] = true
 	var applied: bool = not payload.applied.is_empty()
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_wall_hit"):

@@ -46,6 +46,9 @@ func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void
 		var hits: Object = registry.get_cached_instance("hud_obstacle_hit_state")
 		if hits != null:
 			hits.reset()
+		var dwell: Object = registry.get_cached_instance("hud_bumper_dwell_state")
+		if dwell != null:
+			dwell.reset()
 	if not enabled:
 		return
 	var hud_context := hud_obstacle_context.build(owner, width, 750.0)
@@ -58,6 +61,7 @@ func build_update_deps(registry, runtime_context: Dictionary = {}) -> Dictionary
 	var deps: Dictionary = dependency_context.build_update_deps(registry, runtime_context)
 	if runtime_context.has("hud_obstacles") and registry != null and registry.has_method("get_cached_instance"):
 		deps["hud_obstacle_hit_state"] = registry.get_cached_instance("hud_obstacle_hit_state")
+		deps["hud_bumper_dwell_state"] = registry.get_cached_instance("hud_bumper_dwell_state")
 	return deps
 
 

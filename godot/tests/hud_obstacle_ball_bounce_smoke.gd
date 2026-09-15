@@ -8,10 +8,21 @@ func _init() -> void:
 	var fixture := Fixture.new()
 	var hit := fixture.launch(Vector2(227, 650), Vector2(-20, 0))
 	_expect(hit.get("event") == "hud_obstacle" and hit.get("obstacle_id") == "player_gauge", "7a owner->update->stepper reaches gauge")
-	_expect(is_equal_approx(fixture.context.ball_vel.length(), 26.0), "PW3 big-orb +30 percent speed")
+	# 큰 구슬은 접촉 프레임에 즉시 반사되지 않는다: 눌림(dwell)이 공을 소유하고 확정
+	# 반사 속도(+30%)는 방출 프레임(접촉 후 8프레임)에 실린다.
+	_expect(fixture.dwell.is_active() and fixture.context.ball_vel == Vector2.ZERO, "PW3 big-orb dwell begins at contact")
+	_expect(is_equal_approx(fixture.dwell.get_exit_velocity().length(), 26.0), "PW3 big-orb +30 percent exit speed")
+	var deepest := 0.0
+	for _frame in range(int(preload("res://scripts/ball/hud_bumper_dwell_state.gd").DWELL_TOTAL_FRAMES)):
+		fixture.tick()
+		deepest = maxf(deepest, 69.29 - fixture.context.ball_pos.distance_to(Vector2(147, 650)))
+	_expect(not fixture.dwell.is_active(), "dwell released after 8 frames")
+	_expect(deepest >= 11.0, "ball physically sank into the orb during the dwell (%.2f)" % deepest)
+	_expect(is_equal_approx(fixture.context.ball_vel.length(), 26.0), "PW3 big-orb +30 percent speed after release")
 	_expect(fixture.context.ball_vel.dot(hit.get("normal", Vector2.ZERO)) > 0.0, "7a outgoing velocity")
 	_expect(fixture.context.ball_pos.distance_to(Vector2(147, 650)) >= 69.29, "7a outside expanded circle")
-	var outgoing := fixture.launch(Vector2(207, 650), Vector2(1, 0))
+	var separating := Fixture.new()
+	var outgoing := separating.launch(Vector2(207, 650), Vector2(1, 0))
 	_expect(outgoing.get("event", "none") != "hud_obstacle", "7b separating ball ignored")
 	var tray := fixture.launch(Vector2(1225, 390), Vector2(20, 0))
 	_expect(tray.get("obstacle_id") == "item_slot_1" and fixture.context.ball_vel.x < 0.0, "7c rectangular side reflects x")

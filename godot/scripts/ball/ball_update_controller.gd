@@ -85,6 +85,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	frame_motion_controller.apply_smasher_void_phantom_charge(
 		scene, fps_scale, frame_context, frame_deps
 	)
+	# HUD 범퍼 눌림 소유는 skip 조기 반환보다 먼저 틱해야 방출 프레임에 skip 을 내리고
+	# 같은 프레임에 반사 속도로 즉시 출발한다(허공환영 차지와 같은 이유).
+	frame_motion_controller.apply_hud_bumper_dwell(scene, fps_scale, frame_deps)
 	var boss_vision_reflected: bool = _apply_dalji_vision_chosik(scene, frame_context, frame_deps)
 	if not boss_vision_reflected:
 		_apply_cheongringwi_vision_chosik(scene, frame_context, frame_deps, fps_scale)
