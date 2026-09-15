@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const Stage2ArachneWebFxHost := preload("res://scripts/stages/stage2/stage2_arachne_web_fx_host.gd")
@@ -89,7 +90,7 @@ func draw_status_overlays(
 	if status_overlay_renderer == null or not status_overlay_renderer.has_method("draw_boss_status_overlays"):
 		return
 	var variant := str(context.get("stage_boss_variant", ""))
-	var default_pos := Vector2(315.0, 25.0) if variant == "arachne" else Vector2(330.0, 25.0)
+	var default_pos := Field.boss_pos(context, 130.0) if variant == "arachne" else Field.boss_pos(context)
 	var default_size := Vector2(130.0, 52.0) if variant == "arachne" else Vector2(100.0, 40.0)
 	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", default_pos)), default_pos)
 	if variant == "molewang" and bool(context.get("molewang_tunnel_active", false)):
@@ -108,7 +109,7 @@ func draw_status_overlays(
 
 
 func _draw_molewang(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
+	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Field.boss_pos(context))), Field.boss_pos(context))
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var tunnel_active := bool(context.get("molewang_tunnel_active", false))
 	if tunnel_active:
@@ -206,8 +207,8 @@ func _draw_tunnel_mounds(canvas: CanvasItem, context: Dictionary, shake_offset: 
 			_draw_travel_mound(canvas, pos, intensity, life_ratio, mound_count)
 			mound_count += 1
 	var boss_pos := _as_vector2(
-		context.get("molewang_tunnel_scripted_boss_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
-		Vector2(330.0, 25.0)
+		context.get("molewang_tunnel_scripted_boss_pos", context.get("boss_pos", Field.boss_pos(context))),
+		Field.boss_pos(context)
 	)
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var ground_center := boss_pos + Vector2(boss_size.x * 0.5, boss_size.y + 18.0) + shake_offset
@@ -347,10 +348,10 @@ func _draw_claw(canvas: CanvasItem, center: Vector2, direction: int, progress: f
 func build_tunnel_warning_geometry(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> Dictionary:
 	if str(context.get("stage_boss_variant", "")) != "molewang" or not bool(context.get("molewang_tunnel_warning_active", false)):
 		return {}
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
+	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Field.boss_pos(context))), Field.boss_pos(context))
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var boss_center := boss_pos + boss_size * 0.5 + shake_offset
-	var player_pos := _as_vector2(context.get("player_pos", Vector2(302.5, 700.0)), Vector2(302.5, 700.0))
+	var player_pos := _as_vector2(context.get("player_pos", Field.player_pos(context)), Field.player_pos(context))
 	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
 	var player_center := player_pos + player_size * 0.5 + shake_offset
 	var pulse := sin(clampf(float(context.get("molewang_tunnel_progress", 0.0)), 0.0, 1.0) * 15.0) * 0.5 + 0.5
@@ -458,7 +459,7 @@ func _draw_friend_mole_particles(canvas: CanvasItem, context: Dictionary, shake_
 
 
 func _draw_arachne(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(315.0, 25.0))), Vector2(315.0, 25.0)) + shake_offset
+	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Field.boss_pos(context, 130.0))), Field.boss_pos(context, 130.0)) + shake_offset
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(130.0, 52.0)), Vector2(130.0, 52.0))
 	var hit_progress := clampf(float(context.get("arachne_hit_progress", 0.0)), 0.0, 1.0)
 	var hit_direction := signf(float(context.get("arachne_hit_direction", 1)))
@@ -620,7 +621,7 @@ func _draw_arachne_web_rescue(canvas: CanvasItem, context: Dictionary, shake_off
 	var draw_method := resolve_arachne_rescue_draw_method(context)
 	if draw_method.is_empty():
 		return
-	var boss_anchor := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(315.0, 25.0))), Vector2(315.0, 25.0)) + Vector2(65.0, 57.0) + shake_offset
+	var boss_anchor := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Field.boss_pos(context, 130.0))), Field.boss_pos(context, 130.0)) + Vector2(65.0, 57.0) + shake_offset
 	var ball_anchor := _as_vector2(context.get("arachne_web_rescue_ball_pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
 	var progress := clampf(float(context.get("arachne_web_rescue_progress", 0.0)), 0.0, 1.0)
 	call(draw_method, canvas, boss_anchor, ball_anchor, progress)

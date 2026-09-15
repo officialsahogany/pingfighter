@@ -1,5 +1,28 @@
 # Godot Port Architecture
 
+## PW-9 batch 2: Stage 2 wide mechanics and floating cards
+
+`stages/stage2/stage2_playfield_geometry` adapts legacy horizontal coordinates
+to the shared width policy and resolves actor positions/rows from context.
+Cheongringwi and Molewang publish geometry to the existing background before
+their skill tick can spawn rocks; the background also synchronizes its own
+quake/crisis path. `stage2_rock_lifecycle_coordinator` retains spawn ownership
+and configures all three existing rock factories. Collision radii, clearances,
+counts and random call order on 760 remain unchanged.
+
+Arachne's rage zones and web targets span the wide field. Ground targets follow
+the policy player lane; rescue follows the live boss row. Its existing web host
+retains the framebuffer transform and takes clip dimensions from draw context.
+The variant catalog supplies Arachne's desktop-only movement factor 0.80 (760
+keeps 0.70); the common width-ratio multiplier remains authoritative.
+
+Stage 2 card geometry reuses `boss_skill_card_hud_spec` and the prewarmed shared
+tray on wide courts. The scene drawer passes top-bar avoidance only on that
+route. Legacy pillar/card geometry and renderer pixels remain unchanged on 760.
+The common mirrored floor stays in place; wide courts skip old perimeter vines
+and bushes along with the already-suppressed pillar frames. See
+`docs/reports/pw9_stage2_2026_09_16.md` for literal classification and evidence.
+
 ## PW-9 batch 0: shared wide stage foundation
 
 `battle_playfield_width_policy` selects 1334 for released desktop stages 1–7,

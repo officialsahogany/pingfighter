@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 var _loading_cursor := LoadingCursor.new()
 
@@ -43,6 +45,8 @@ func reset() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_done:
 		return true
+	if _prewarm_step_index == 0:
+		Tray.prewarm()
 	if _prewarm_step_index >= SKILLCARD_PREWARM_IDS.size():
 		_prewarm_done = true
 		_prewarm_step_index = 0
@@ -74,6 +78,56 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	RetainedHud.end_submit(canvas, started)
 
 
+func build_card_layout(context: Dictionary) -> Dictionary:
+	if not bool(context.get("stage2_boss_skill_hud_active", false)):
+		return {}
+	var skills: Array = _get_array(context.get("stage2_boss_skill_hud_skills", []))
+	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2.ZERO), Vector2.ZERO)
+	if (game_offset.x <= 0.0 and not BossSkillCardHudSpec.is_wide(context)) or game_size.y <= 0.0:
+		return {}
+
+	var entries := skills
+	if entries.is_empty():
+		return {}
+	entries.sort_custom(Callable(self, "_sort_entries"))
+
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
+	var wide := BossSkillCardHudSpec.is_wide(context)
+	var avoid_rect: Rect2 = _as_rect2(context.get("commando_firearm_panel_rect", Rect2()), Rect2())
+	if wide:
+		avoid_rect = _as_rect2(context.get("boss_skill_card_avoid_rect", avoid_rect), avoid_rect)
+	var metrics: Dictionary = _get_card_metrics(pillar_w)
+	if wide:
+		metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
+	var scale_factor: float = float(metrics.get("scale_factor", 1.0))
+	var card_size: Vector2 = _as_vector2(metrics.get("card_size", Vector2(34.0, 10.0)), Vector2(34.0, 10.0))
+	var card_w: float = card_size.x
+	var card_h: float = card_size.y
+	var card_gap: float = float(metrics.get("card_gap", 2.0))
+	var margin_x: float = float(metrics.get("margin_x", 3.0))
+	var margin_y: float = float(metrics.get("margin_y", 5.0))
+	var total_h: float = float(entries.size()) * (card_h + card_gap) - card_gap
+	var card_x: float = max(1.0, pillar_w - card_w - margin_x)
+	var start_y: float = BossSkillCardHudSpec.resolve_stack_start_y(
+		game_offset,
+		game_size.y,
+		total_h,
+		margin_y,
+		card_x,
+		card_w,
+		scale_factor,
+		avoid_rect
+	)
+	if wide:
+		start_y = BossSkillCardHudSpec.resolve_tray_stack_start_y(game_offset, game_size.y, total_h, margin_y, card_x, card_w, scale_factor, avoid_rect, float(metrics.tray_cap_width), true)
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_w)
+	var rects: Array = []
+	for index in range(entries.size()):
+		rects.append(Rect2(Vector2(card_x, start_y + float(index) * (card_h + card_gap)), card_size))
+	return {"entries": entries, "rects": rects, "stack_rect": BossSkillCardHudSpec.get_stack_rect(rects), "scale_factor": scale_factor, "pillar_width": pillar_w}
+
+
 func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	if canvas == null or int(context.get("current_stage", 1)) != 2:
 		return
@@ -85,47 +139,23 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		BossSkillCardHudSpec.prune_card_fill_store(_card_fills, skills)
 		return
 
+	var layout := build_card_layout(context)
+	if layout.is_empty():
+		return
+	var entries: Array = layout.entries
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
-	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2.ZERO), Vector2.ZERO)
-	if game_offset.x <= 0.0 or game_size.y <= 0.0:
-		return
-
+	var pillar_w: float = layout.pillar_width
+	var scale_factor: float = layout.scale_factor
 	var perf_logger: Object = context.get("battle_perf_logger", null)
-	var entries := skills
-	if entries.is_empty():
-		return
-	entries.sort_custom(Callable(self, "_sort_entries"))
-
-	var pillar_w: float = max(0.0, game_offset.x)
-	var metrics: Dictionary = _get_card_metrics(pillar_w)
-	var scale_factor: float = float(metrics.get("scale_factor", 1.0))
-	var card_size: Vector2 = _as_vector2(metrics.get("card_size", Vector2(34.0, 10.0)), Vector2(34.0, 10.0))
-	var card_w: float = card_size.x
-	var card_h: float = card_size.y
-	var card_gap: float = float(metrics.get("card_gap", 2.0))
-	var margin_x: float = float(metrics.get("margin_x", 3.0))
-	var margin_y: float = float(metrics.get("margin_y", 5.0))
-	var total_h: float = float(entries.size()) * (card_h + card_gap) - card_gap
-	var card_x: float = max(1.0, pillar_w - card_w - margin_x)
-	var avoid_rect: Rect2 = _as_rect2(context.get("commando_firearm_panel_rect", Rect2()), Rect2())
-	var start_y: float = BossSkillCardHudSpec.resolve_stack_start_y(
-		game_offset,
-		game_size.y,
-		total_h,
-		margin_y,
-		card_x,
-		card_w,
-		scale_factor,
-		avoid_rect
-	)
+	if BossSkillCardHudSpec.is_wide(context):
+		Tray.draw_stack(canvas, context, layout.stack_rect)
 	var font: Font = ThemeDB.fallback_font
 	var card_rects: Array = []
 	var time_seconds: float = float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 
 	for i in range(entries.size()):
 		var skill: Dictionary = entries[i]
-		var rect := Rect2(Vector2(card_x, start_y + float(i) * (card_h + card_gap)), Vector2(card_w, card_h))
+		var rect: Rect2 = layout.rects[i]
 		card_rects.append(rect)
 		var card_sample_start: int = _perf_begin(perf_logger)
 		if LingpetRailCard.is_lingpet_skill(skill):

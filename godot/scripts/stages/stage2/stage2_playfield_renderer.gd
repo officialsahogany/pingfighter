@@ -146,7 +146,7 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	_perf_end("stage2_playfield_prepare", prepare_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.prepare", battle_prepare_start)
 
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	if width <= 0.0 or height <= 0.0:
 		_perf_end("stage2_playfield_draw", draw_start)
@@ -187,12 +187,16 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 
 	var vines_start := _perf_begin()
 	var battle_vines_start := _battle_perf_begin(perf_logger)
-	_draw_vines(canvas, scale_x, scale_y, quality_scale)
+	# The old top vines and perimeter bushes occupy the floating HUD/boss band.
+	# Keep their authored mobile layout; the wide floor is an open court.
+	if not WidthPolicy.is_full_bleed(width):
+		_draw_vines(canvas, scale_x, scale_y, quality_scale)
 	_perf_end("stage2_playfield_vines", vines_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.vines", battle_vines_start)
 	var bushes_start := _perf_begin()
 	var battle_bushes_start := _battle_perf_begin(perf_logger)
-	_draw_bushes(canvas, scale_x, scale_y, quality_scale)
+	if not WidthPolicy.is_full_bleed(width):
+		_draw_bushes(canvas, scale_x, scale_y, quality_scale)
 	_perf_end("stage2_playfield_bushes", bushes_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.bushes", battle_bushes_start)
 
@@ -311,7 +315,7 @@ func get_prewarm_debug_label() -> String:
 	return "step_%d.%s" % [prewarm_step_index, _loading_cursor.detail]
 
 
-func get_layout_snapshot(_width: float = 760.0, _height: float = 750.0) -> Dictionary:
+func get_layout_snapshot(_width: float = WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, _height: float = 750.0) -> Dictionary:
 	_ensure_textures()
 	_ensure_layout()
 	return {

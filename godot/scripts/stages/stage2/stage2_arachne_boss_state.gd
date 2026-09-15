@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
@@ -17,7 +18,7 @@ const WEB_TRAP_EXPAND_SEC := 12.0 / 60.0
 const GOLDEN_WEB_STAR_DELAY_SEC := 48.0 / 60.0
 const WEB_RESCUE_COOLDOWN_SEC := 25.0
 const WEB_RESCUE_INITIAL_COOLDOWN_SEC := WEB_RESCUE_COOLDOWN_SEC
-const WEB_RESCUE_TRIGGER_Y := 25.0
+const WEB_RESCUE_TRIGGER_Y := Field.Policy.DEFAULT_BOSS_LANE_Y
 const WEB_RESCUE_SHOOT_SEC := 15.0 / 60.0
 const WEB_RESCUE_HOLD_WAIT_SEC := 60.0 / 60.0
 const WEB_RESCUE_PULL_SEC := 50.0 / 60.0
@@ -33,7 +34,7 @@ const RAGE_INITIAL_COOLDOWN_SEC := RAGE_COOLDOWN_SEC
 const RAGE_ROUND_REPEAT_FIXTURE_ENV := "FEEDBACK20_DD2_SPIDER_RAGE_ROUND_REPEAT_FIXTURE"
 const RAGE_STOMP_FRAMES := 70
 const RAGE_FINISH_FRAMES := 120
-const RAGE_TARGET_PLAYFIELD_WIDTH := 760
+const RAGE_TARGET_PLAYFIELD_WIDTH := int(Field.Policy.DEFAULT_PLAYFIELD_WIDTH)
 const RAGE_TARGET_EDGE_MARGIN := 30
 const RAGE_TARGET_ZONE_COUNT := 3
 const RAGE_TARGET_CANDIDATE_COUNT := 20
@@ -59,7 +60,7 @@ var web_rescue_active := false
 var web_rescue_phase := "idle"
 var web_rescue_timer := 0.0
 var web_rescue_ball_pos := Vector2.ZERO
-var web_rescue_boss_start_x := 380.0
+var web_rescue_boss_start_x := Field.Policy.DEFAULT_PLAYFIELD_WIDTH * 0.5
 var web_rescue_opportunity_consumed := false
 var rage_pending := false
 var rage_triggered := false
@@ -394,10 +395,10 @@ func defer_water_cannon_after_rock_spawn(_delay_sec: float = 7.0) -> void:
 
 
 func _activate_web_trap(context: Dictionary, deps: Dictionary) -> void:
-	var boss_pos := _as_vector2(context.get("boss_pos", Vector2(315.0, 25.0)), Vector2(315.0, 25.0))
+	var boss_pos := Field.boss_pos(context, BOSS_PADDLE_WIDTH)
 	web_trap_projectile = {
 		"start": boss_pos + Vector2(BOSS_PADDLE_WIDTH * 0.5, BOSS_HITBOX_HEIGHT + 5.0),
-		"target": Vector2(rng.randf_range(20.0, 740.0), rng.randf_range(695.0, 720.0)),
+		"target": Vector2(rng.randf_range(Field.x(20.0, context), Field.x(740.0, context)), rng.randf_range(695.0, 720.0) + (Field.Policy.get_player_lane_y(Field.width(context)) - Field.Policy.DEFAULT_PLAYER_LANE_Y)),
 		"age": 0.0,
 		"duration": WEB_TRAP_TRAVEL_SEC,
 		"golden": rng.randf() < 0.30,
@@ -481,7 +482,7 @@ func _can_activate_web_rescue(context: Dictionary) -> bool:
 		return false
 	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
-	if ball_pos.y >= WEB_RESCUE_TRIGGER_Y or ball_vel.y >= 0.0:
+	if ball_pos.y >= Field.boss_y(context) or ball_vel.y >= 0.0:
 		return false
 	return not (
 		ball_vel.length() >= WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME
@@ -494,7 +495,7 @@ func _update_web_rescue_opportunity_lock(context: Dictionary) -> void:
 	var waiting_for_serve := bool(context.get("waiting_for_serve", false))
 	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
-	if not ball_active or waiting_for_serve or ball_pos.y >= WEB_RESCUE_TRIGGER_Y or ball_vel.y >= 0.0:
+	if not ball_active or waiting_for_serve or ball_pos.y >= Field.boss_y(context) or ball_vel.y >= 0.0:
 		web_rescue_opportunity_consumed = false
 
 
@@ -634,7 +635,7 @@ func _update_rage_frame(context: Dictionary, deps: Dictionary) -> void:
 		else:
 			rage_stomp_offset_y *= 0.7
 	if rage_frame == RAGE_STOMP_FRAMES:
-		_build_rage_targets()
+		_build_rage_targets(context)
 	if rage_frame in [80, 90, 100]:
 		var shot_index := (rage_frame - 80) / 10
 		_spawn_rage_projectile(context, int(shot_index), deps)
@@ -643,7 +644,7 @@ func _update_rage_frame(context: Dictionary, deps: Dictionary) -> void:
 		rage_stomp_offset_y *= 0.8
 
 
-func _build_rage_targets() -> void:
+func _build_rage_targets(context: Dictionary = {}) -> void:
 	var zones := [0, 1, 2]
 	for idx in range(zones.size() - 1, 0, -1):
 		var swap_index := rng.randi_range(0, idx)
@@ -656,8 +657,8 @@ func _build_rage_targets() -> void:
 			continue
 		var trap: Dictionary = trap_value
 		existing_x.append(_as_vector2(trap.get("pos", Vector2.ZERO), Vector2.ZERO).x)
-	var zone_width := int(float(RAGE_TARGET_PLAYFIELD_WIDTH - RAGE_TARGET_EDGE_MARGIN * 2) / float(RAGE_TARGET_ZONE_COUNT))
-	var zone_start := RAGE_TARGET_EDGE_MARGIN
+	var zone_start := int(Field.x(float(RAGE_TARGET_EDGE_MARGIN), context))
+	var zone_width := int((Field.width(context) - float(zone_start * 2)) / float(RAGE_TARGET_ZONE_COUNT))
 	rage_targets.clear()
 	for zone: int in zones:
 		var zone_low := zone_start + zone * zone_width + int(WEB_TRAP_RADIUS)
@@ -680,11 +681,11 @@ func _build_rage_targets() -> void:
 
 
 func _spawn_rage_projectile(context: Dictionary, index: int, deps: Dictionary) -> void:
-	var boss_pos := _as_vector2(context.get("boss_pos", Vector2(315.0, 25.0)), Vector2(315.0, 25.0))
-	var target_x := rage_targets[index] if index >= 0 and index < rage_targets.size() else rng.randf_range(30.0, 730.0)
+	var boss_pos := Field.boss_pos(context, BOSS_PADDLE_WIDTH)
+	var target_x := rage_targets[index] if index >= 0 and index < rage_targets.size() else rng.randf_range(Field.x(30.0, context), Field.x(730.0, context))
 	rage_projectiles.append({
 		"start": boss_pos + Vector2(BOSS_PADDLE_WIDTH * 0.5, BOSS_HITBOX_HEIGHT + 5.0),
-		"target": Vector2(target_x, rng.randf_range(695.0, 720.0)),
+		"target": Vector2(target_x, rng.randf_range(695.0, 720.0) + (Field.Policy.get_player_lane_y(Field.width(context)) - Field.Policy.DEFAULT_PLAYER_LANE_Y)),
 		"age": 0.0,
 		"duration": WEB_TRAP_TRAVEL_SEC,
 		"golden": rng.randf() < 0.30,

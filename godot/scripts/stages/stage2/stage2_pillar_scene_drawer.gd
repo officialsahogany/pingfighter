@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 
@@ -81,7 +83,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary)
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var _height: float = float(context.get("height", 750.0))
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	var quality_scale: float = BattleRenderQuality.effect_scale(context)
@@ -142,7 +144,7 @@ func draw_pillar_background_overlay(canvas: CanvasItem, context: Dictionary, reg
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var quality_scale: float = BattleRenderQuality.effect_scale(context)
 	var stage_background = states.get("stage_background", null)
 	if stage_background == null:
@@ -193,6 +195,12 @@ func _draw_stage2_boss_skill_hud(
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
 	hud_context["battle_perf_logger"] = perf_logger
+	if not monkey and WidthPolicy.is_full_bleed(float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))):
+		hud_scene_drawer.prepare_top_bar_currency(context, registry, game_offset, game_size)
+		hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(context, registry, game_offset, game_size)
+		for key: String in ["boss_skill_card_avoid_rect", "boss_skill_card_top_limit", "top_bar_currency_rect"]:
+			if context.has(key):
+				hud_context[key] = context[key]
 	var avoid_rect_value: Variant = context.get("commando_firearm_panel_rect", Rect2())
 	if avoid_rect_value is Rect2:
 		hud_context["commando_firearm_panel_rect"] = avoid_rect_value

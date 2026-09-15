@@ -1,4 +1,5 @@
 extends RefCounted
+const Field := preload("res://scripts/stages/stage2/stage2_playfield_geometry.gd")
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
@@ -20,7 +21,7 @@ const TUNNEL_MOUND_INTERVAL_SEC := TUNNEL_TRAVEL_SEC / float(TUNNEL_MAX_MOUNDS)
 const TUNNEL_PLAYER_HIT_IFRAMES := 36.0
 const TUNNEL_PLAYER_STUN_FRAMES := 60.0
 const TUNNEL_PLAYER_KNOCKBACK_SPEED := 14.0
-const BOSS_HOME_Y := 25.0
+const BOSS_HOME_Y := Field.Policy.DEFAULT_BOSS_LANE_Y
 const SPINNING_CLAW_COOLDOWN_SEC := 20.0
 const SPINNING_CLAW_INITIAL_COOLDOWN_SEC := SPINNING_CLAW_COOLDOWN_SEC
 const SPINNING_CLAW_DURATION_SEC := 30.0 / 60.0
@@ -43,7 +44,7 @@ var tunnel_cooldown := TUNNEL_INITIAL_COOLDOWN_SEC
 var tunnel_active := false
 var tunnel_phase := "idle"
 var tunnel_timer := 0.0
-var tunnel_target_x := 380.0
+var tunnel_target_x := Field.Policy.DEFAULT_PLAYFIELD_WIDTH * 0.5
 var tunnel_mound_accumulator := 0.0
 var tunnel_mounds: Array = []
 var tunnel_particles: Array = []
@@ -393,8 +394,8 @@ func _activate_tunnel(context: Dictionary, deps: Dictionary) -> void:
 	tunnel_strike_applied = false
 	tunnel_player_hit_consumed = false
 	tunnel_player_hit_iframes_remaining = 0.0
-	var live_boss_pos := _as_vector2(context.get("boss_pos", tunnel_home_pos), tunnel_home_pos)
-	var home_y := float(context.get("boss_y", BOSS_HOME_Y))
+	var live_boss_pos := Field.boss_pos(context)
+	var home_y := Field.boss_y(context)
 	tunnel_home_pos = Vector2(live_boss_pos.x, home_y)
 	tunnel_scripted_pos = tunnel_home_pos
 	tunnel_travel_start_pos = tunnel_home_pos
@@ -419,6 +420,8 @@ func _spawn_tunnel_burst_rocks(context: Dictionary, deps: Dictionary) -> int:
 	var stage_background: Object = deps.get("stage_background", null)
 	if stage_background == null or not stage_background.has_method("spawn_tunnel_burst_rocks"):
 		return 0
+	if stage_background.has_method("sync_playfield_context"):
+		stage_background.sync_playfield_context(context)
 	return int(stage_background.spawn_tunnel_burst_rocks(_boss_ground_point(context), deps))
 
 
@@ -568,12 +571,12 @@ func _apply_tunnel_emergence_hit(context: Dictionary, deps: Dictionary) -> Dicti
 
 
 func _resolve_tunnel_emerge_pos(context: Dictionary) -> Vector2:
-	var player_pos := _as_vector2(context.get("player_pos", Vector2(302.5, 700.0)), Vector2(302.5, 700.0))
+	var player_pos := Field.player_pos(context)
 	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
 	var boss_width := maxf(1.0, float(context.get("boss_paddle_width", 100.0)))
 	var boss_height := maxf(1.0, float(context.get("boss_hitbox_height", 40.0)))
-	var play_left := float(context.get("play_left", 0.0))
-	var play_right := float(context.get("play_right", 760.0))
+	var play_left := Field.Bounds.get_left(context)
+	var play_right := Field.Bounds.get_right(context)
 	var field_height := float(context.get("height", 750.0))
 	var target_x := player_pos.x + player_size.x * 0.5 - boss_width * 0.5
 	# Surface close enough to the player paddle for the attack to read as a
@@ -581,7 +584,7 @@ func _resolve_tunnel_emerge_pos(context: Dictionary) -> Vector2:
 	var target_y := player_pos.y - boss_height * 0.25
 	return Vector2(
 		clampf(target_x, play_left, play_right - boss_width),
-		clampf(target_y, BOSS_HOME_Y, field_height - boss_height)
+		clampf(target_y, Field.boss_y(context), field_height - boss_height)
 	)
 
 
@@ -758,7 +761,7 @@ func _update_friend_moles(step: float, context: Dictionary, deps: Dictionary) ->
 		while friend_moles_spawn_timer >= FRIEND_MOLE_SPAWN_SEC:
 			friend_moles_spawn_timer -= FRIEND_MOLE_SPAWN_SEC
 			friend_moles.append({
-				"pos": Vector2(rng.randf_range(30.0, 730.0), rng.randf_range(150.0, 600.0)),
+				"pos": Vector2(rng.randf_range(Field.x(30.0, context), Field.x(730.0, context)), rng.randf_range(150.0, 600.0)),
 				"age": 0.0,
 				"phase": "rising",
 				"phase_age": 0.0,

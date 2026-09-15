@@ -387,6 +387,8 @@ func _get_boss_variant_movement_multiplier(owner: Object, current_stage: int) ->
 	var owner_key := "stage1_boss_variant" if current_stage == 1 else "stage_boss_variant"
 	var active_variant: Variant = _get_owner_value(owner, owner_key, fallback_variant)
 	var entry: Dictionary = StageBossVariantCatalog.get_entry(current_stage, active_variant)
+	if PlayfieldWidthPolicy.is_full_bleed(PlayfieldWidthPolicy.get_width(owner)):
+		return maxf(0.0, float(entry.get("boss_wide_movement_scale", entry.get("boss_movement_scale", 1.0))))
 	return maxf(0.0, float(entry.get("boss_movement_scale", 1.0)))
 
 

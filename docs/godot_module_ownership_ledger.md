@@ -1,5 +1,20 @@
 # Godot Module Ownership Ledger
 
+## PW-9 Stage 2 (2026-09-16)
+
+- `stage2_playfield_geometry`: Stage 2 fractional x and context-backed actor
+  defaults; delegates width and lane authority to `battle_playfield_width_policy`.
+- Existing skill/background/lifecycle owners publish geometry before quake,
+  crisis-wall and tunnel-burst construction; existing factories own RNG and size.
+- `stage2_boss_skill_hud_renderer.build_card_layout`: shared wide card/tray
+  geometry, retained legacy card geometry; scene drawer forwards wide avoidance.
+- `stage2_arachne_web_fx_host`: context-sized existing shader clip; framebuffer
+  conversion, pool and teardown remain here.
+- `stage_boss_variant_catalog`: optional wide movement factor; AI context builder
+  consumes it with the existing common width multiplier.
+- Seals: `stage2_wide_geometry_smoke`, `stage2_wide_boss_guard_rate_smoke`, existing
+  Stage 2/rope/orb regressions, and `run_stage2_wide_vulkan_qa.ps1`.
+
 ## PW-9 batch 0 (2026-09-16)
 
 - `battle_playfield_width_policy`: desktop stages 1–7 use 1334; mobile and

@@ -11,6 +11,8 @@ const RALLIES := 200
 const LAUNCH_SPEED := 18.0
 const ANGLE_LIMIT := 60.0
 const PROFILE_KEYS := ["boss_max_speed", "boss_movement_max_speed", "boss_movement_accel", "boss_movement_decel"]
+var stage_id := 1
+var variant := "dalji"
 
 class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 	var last_event := ""
@@ -35,11 +37,15 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var serve_fraction := samples.randf_range(0.1, 0.9) if spread_positions else 0.5
 		seed(SAMPLE_SEED + rally)
 		var owner := Fixture.SelectionOwner.new()
-		owner.set("current_stage", 1)
+		owner.set("current_stage", stage_id)
+		owner.set("stage_boss_variant", variant)
+		var boss_width := 130.0 if variant == "arachne" else 100.0
+		owner.set("boss_paddle_width", boss_width)
+		owner.set("boss_hitbox_height", 52.0 if variant == "arachne" else 40.0)
 		owner.set("ai_mode", "champion")
 		owner.set("playfield_width", width)
 		owner.set("ball_active", true)
-		owner.set("boss_pos", Vector2(width * boss_fraction - 50.0, Policy.get_boss_lane_y(width)))
+		owner.set("boss_pos", Vector2(width * boss_fraction - boss_width * 0.5, Policy.get_boss_lane_y(width)))
 		owner.set("boss_vel", 0.0)
 		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), 700.0))
 		owner.set("ball_pos", Vector2(width * serve_fraction, 680.0))
@@ -68,7 +74,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var ball := Ball.new()
 		var stepper := ObservedStepper.new()
 		var physics := preload("res://scripts/ball/ball_physics.gd").new()
-		physics.configure_context(1, "champion")
+		physics.configure_context(stage_id, "champion")
 		var deps := {
 			"motion_stepper": stepper, "ball_physics": physics,
 			"wall_bounce_controller": preload("res://scripts/ball/wall_bounce_controller.gd").new(),
@@ -85,7 +91,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 			ai_context.ball_pos = context.ball_pos
 			ai_context.ball_vel = context.ball_vel
 			ai_context.ball_impact_boost = context.ball_impact_boost
-			ai_context.boss_center_x = boss_pos.x + 50.0
+			ai_context.boss_center_x = boss_pos.x + boss_width * 0.5
 			ai_context.boss_vel_x = boss_vel
 			var moved := ai.update(1.0 / 60.0, boss_pos, boss_vel, ai_context)
 			boss_pos = moved.boss_pos
@@ -117,6 +123,9 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		if keep_trace and trace.is_empty() and absf(angle) > deg_to_rad(40.0) and finished:
 			trace = frames
 	var report := {"width": width, "unscaled": unscaled, "spread_positions": spread_positions, "rallies": RALLIES, "guarded": hits, "rate": float(hits) / RALLIES, "reversals": float(flips) / RALLIES, "timeouts": timeouts, "dash_rallies": dashes}
+	if stage_id != 1:
+		report["stage"] = stage_id
+		report["variant"] = variant
 	if keep_trace:
 		report["trace"] = trace
 	return report
