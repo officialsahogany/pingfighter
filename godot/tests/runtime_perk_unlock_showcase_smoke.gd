@@ -8,6 +8,8 @@ const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_over
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const RuntimePerkUnlockShowcase := preload("res://scripts/characters/runtime_perk_unlock_showcase.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
+const Language := preload("res://scripts/core/language_settings.gd")
+const PerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 
 var _failures: Array[String] = []
 
@@ -116,6 +118,7 @@ class FakeShowcaseState:
 func _init() -> void:
 	TowerSliceFixture.begin_legacy_campaign()
 	_verify_showcase_state_application_helper()
+	_verify_nimbus_nr8_showcase()
 	_verify_junior_unlock_showcase_delays_finish_and_blocks_physics()
 	_verify_unlock_flight_opens_showcase_after_arrival()
 	_verify_non_junior_and_passive_choices_finish_immediately()
@@ -131,6 +134,22 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_nimbus_nr8_showcase() -> void:
+	var owner := FakeOwner.new()
+	var config := SmasherSkillConfig.new()
+	var registry := FakeRegistry.new({"smasher_skill_config": config})
+	var helper := RuntimePerkUnlockShowcase.new()
+	for language in Language.SUPPORTED_LANGUAGES:
+		Language.set_test_locale_override(language)
+		var choice: Dictionary = PerkCatalog.new().get_perk_data("unlock_nimbus_ride")
+		var showcase: Dictionary = helper.build("unlock_nimbus_ride", owner, registry, choice)
+		var data: Dictionary = showcase["skill_data"]
+		var hint := str(data["motion_hint"])
+		_expect(helper.should_open(choice, owner) and data == config.get_skill_data("nimbus_ride"), "Nimbus cut-in must consume current localized config: %s" % language)
+		_expect(hint.contains("200") and hint.contains("12") and data["cost"] == 200.0, "Nimbus rendered cut-in hint must show 200/12: %s" % language)
+	Language.set_test_locale_override("")
 
 
 func _verify_showcase_state_application_helper() -> void:

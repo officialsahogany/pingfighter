@@ -14,6 +14,8 @@ const Resources := preload("res://scripts/resources/battle_resources.gd")
 const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const LaunchPresentation := preload("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd")
 const CloudSource := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
+const Gauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+const NR8_OUTPUT := "res://../docs/qa/smasher_nimbus_ride_nr8_20260916/"
 const OUTPUT := "res://../docs/qa/smasher_nimbus_ride_20260914/"
 
 class Reader:
@@ -133,6 +135,10 @@ func _run() -> void:
 	get_root().content_scale_size = Vector2i.ZERO
 	get_root().size = Vector2i(760, 750)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if "--nimbus-nr8" in OS.get_cmdline_user_args():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(NR8_OUTPUT))
+		await _run_nr8()
+		return
 	if "--nimbus-copy-rev2" in OS.get_cmdline_user_args():
 		await _run_copy_rev2()
 		return
@@ -214,6 +220,57 @@ func _run() -> void:
 	config = null
 	battle = null
 	print("smasher_nimbus_ride_windowed_qa: ok captures=6 root=760x750 content_scale=DISABLED")
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _run_nr8() -> void:
+	Gauge.receipts_enabled = true
+	Gauge.receipts.clear()
+	await _double_tap()
+	if state.get_flight_remaining_seconds() != 12.0 or battle.get("special_gauge") != 300.0:
+		_fail("NR8 launch must start at12 and spend200 through controller/result applier")
+		return
+	for index in range(360):
+		await _tick({"up_pressed": true})
+	var capture := await _capture("01_flight_remaining_6s")
+	var receipt: Dictionary = Gauge.receipts.get(&"nimbus_ride", {})
+	var stack: Object = registry.get_instance("horizontal_timer_gauge_stack")
+	if capture == null or receipt.is_empty() or not is_equal_approx(receipt.get("ratio", -1.0), 0.5) or receipt.get("icon_draws") != 1 or receipt.get("chrome_draws") != 2 or stack.get_index("nimbus_ride") != 0:
+		_fail("NR8 production renderer must show half bar, shared anchor/chrome and Nimbus icon")
+		return
+	# PW-8 uses a 1334-unit Stage 1 field even in a 760px window.
+	# Convert the production canvas receipt to framebuffer pixels for sampling.
+	var draw_context: Dictionary = registry.get_instance("battle_draw_context").build_scene_context(battle, Vector2.ZERO, registry)
+	var scale: float = draw_context["render_scale"]
+	var field_fill: Rect2 = receipt["fill_rect"]
+	var fill := Rect2(draw_context["game_offset"] + field_fill.position * scale, field_fill.size * scale)
+	fill = fill.intersection(Rect2(Vector2.ZERO, Vector2(capture.get_size())))
+	var cyan_pixels := 0
+	for y in range(int(ceilf(fill.position.y + 1)), int(floorf(fill.end.y))):
+		for x in range(int(ceilf(fill.position.x + 1)), int(floorf(fill.end.x - 1))):
+			var pixel := capture.get_pixel(x, y)
+			if pixel.b > 0.7 and pixel.g > 0.5 and pixel.r < 0.6:
+				cyan_pixels += 1
+	if cyan_pixels < 20:
+		_fail("NR8 timer fill must exist in captured framebuffer pixels")
+		return
+	print("NR8 Vulkan receipt=%s remaining=%s gauge=%s cyan_pixels=%s pixel_fill=%s scale=%s" % [receipt, state.get_flight_remaining_seconds(), battle.get("special_gauge"), cyan_pixels, fill, scale])
+	for index in range(360):
+		await _tick()
+	Gauge.receipts.clear()
+	await _tick()
+	if state.get_flight_remaining_seconds() != 0.0 or stack.get_index("nimbus_ride") != -1 or Gauge.receipts.has(&"nimbus_ride"):
+		_fail("NR8 expiry must remove timer from production stack")
+		return
+	Gauge.receipts_enabled = false
+	Gauge.receipts.clear()
+	state.reset_round()
+	deps.clear()
+	registry = null
+	state = null
+	config = null
+	battle = null
+	print("smasher_nimbus_ride_windowed_qa: ok captures=1 nr8")
 	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
 
 
@@ -355,8 +412,8 @@ func _run_void_hold() -> void:
 		battle.set("ball_vel", scene["ball_vel"])
 		await create_timer(0.017).timeout
 	var drain := before - float(battle.get("special_gauge"))
-	if not is_equal_approx(drain, 10.0):
-		_fail("Void Phantom charge must keep the 30/s flight drain")
+	if not is_zero_approx(drain):
+		_fail("Void Phantom charge must preserve flight gauge")
 		return
 	print("NR-QA void_hold lock=%s phase=%s offset=%s drain20=%s" % [void_state.is_player_control_locked(), state.state, state.offset_y, drain])
 	await _capture("18_fly_void_charge_hold")
@@ -392,8 +449,8 @@ func _run_throw() -> void:
 			return
 		await create_timer(0.017).timeout
 	var drain := before - float(battle.get("special_gauge"))
-	if not is_equal_approx(drain, 6.0):
-		_fail("throw pose must keep the 30/s flight drain")
+	if not is_zero_approx(drain):
+		_fail("throw pose must preserve flight gauge")
 		return
 	var pose: Dictionary = runtime.throw_controller.get_actor_draw_context()
 	print("NR-QA throw slot_used=true lock=%s phase=%s offset=%s drain12=%s pose_active=%s progress=%s" %
@@ -795,7 +852,8 @@ func _capture(label: String) -> Image:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var capture := get_root().get_texture().get_image()
-	if capture.get_size() != Vector2i(760, 750) or capture.save_png(OUTPUT + label + ".png") != OK:
+	var output := NR8_OUTPUT if "--nimbus-nr8" in OS.get_cmdline_user_args() else OUTPUT
+	if capture.get_size() != Vector2i(760, 750) or capture.save_png(output + label + ".png") != OK:
 		_fail("capture size/save failed: " + label)
 		return null
 	print("NR-QA %s physical_pos=%s offset=%s state=%s gauge=%s samples=%s" % [label, battle.get("player_pos"), state.offset_y, state.state, battle.get("special_gauge"), state.afterimage.get_sample_count()])

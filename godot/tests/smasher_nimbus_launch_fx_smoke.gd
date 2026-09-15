@@ -180,7 +180,7 @@ func _run() -> void:
 	_sync(_state.get_actor_draw_context())
 	_msec += 400
 	_expect(_launch(), "NR-FX2-03 third LAUNCH for force_land during intake")
-	while float(_state.launch_t) < 0.12:
+	while int(_state.state) == NimbusState.Phase.LAUNCH and float(_state.launch_t) < 0.12:
 		_tick_and_sync()
 	_expect(bool(_host.get_debug_status()["intake_emitting"]) and _host.visible, "NR-FX2-03 intake is emitting before force_land")
 	_state.force_land()
@@ -192,7 +192,7 @@ func _run() -> void:
 	_expect(not bool(after_land["burst_fired"]), "NR-FX2-03 force_land resets the burst guard")
 	_msec += 400
 	_expect(_launch(), "NR-FX2-03 fourth LAUNCH for force_land during the burst")
-	while float(_state.launch_t) < 0.32:
+	while int(_state.state) == NimbusState.Phase.LAUNCH and float(_state.launch_t) < 0.32:
 		_tick_and_sync()
 	_expect(bool(_host.get_debug_status()["burst_emitting"]), "NR-FX2-03 burst is emitting before force_land")
 	var count_before_land: int = int(_host.get_debug_status()["burst_restart_count"])
@@ -259,6 +259,8 @@ func _run() -> void:
 
 
 func _launch() -> bool:
+	# Each FX lifecycle case funds a fresh cast; NR8 charges 200 at takeoff.
+	_gauge = 500.0
 	_step({"down_pressed": true})
 	_step({})
 	_msec += 100

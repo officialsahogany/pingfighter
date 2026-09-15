@@ -13,8 +13,20 @@ var _language_settings_snapshot: Dictionary = {}
 var _failures: Array[String] = []
 
 
+func _verify_nimbus_nr8() -> void:
+	for language in LanguageSettings.SUPPORTED_LANGUAGES:
+		LanguageSettings.set_test_locale_override(language)
+		var data: Dictionary = SmasherSkillConfig.new().get_skill_data("nimbus_ride")
+		var description := str(data["description"])
+		var row := LanguageSettings.translate_text("12초 · 기력 200")
+		_expect(description.contains("12") and description.contains("200") and description.contains("15%") and not description.contains("30%"), "NR8 duration/cost/turn locale=%s" % language)
+		_expect(row.contains("12") and row.contains("200") and (language == "ko" or row != "12초 · 기력 200"), "NR8 translated control row locale=%s" % language)
+	LanguageSettings.set_test_locale_override("")
+
+
 func _init() -> void:
 	_language_settings_snapshot = _snapshot_settings_file(LanguageSettings.SETTINGS_PATH)
+	_verify_nimbus_nr8()
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_ENGLISH)
 
 	_expect(LanguageSettings.translate_text("홍련 화염구") == "Hongryun Fireball", "stage boss skill names should localize")

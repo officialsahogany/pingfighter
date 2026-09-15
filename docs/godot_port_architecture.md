@@ -177,15 +177,25 @@ the SP-1 entry in `godot_module_ownership_ledger.md` for lifecycle and prewarm r
 ## NR-1 Nimbus Ride (2026-09-14, isolated candidate)
 
 `smasher_nimbus_ride_state.gd` owns physical vertical position, launch/flight/landing,
-drain, input buffering and trail consumption/regeneration after 1000ms. External
+the NR-8 one-time 200 energy cost and 12-second simulation timer, input buffering
+and trail consumption/regeneration after 1000ms. External
 control locks enter fast LAND at 24px/frame and finish through the normal cooldown
 and rearm boundary; round reset, unequip and inactive ball still force-land.
 FLY accepts the existing Wheel command and composes Nimbus then Wheel movement.
 The Smasher controller returns its
 position/gauge and the existing actor-result applier commits them. Render and ball
 collision read the same player position. Round cleanup, match reset and character
-alignment force the state to land. NR-3 removes the temporary underfoot cloud host;
-the pixel sheet supplies the riding cloud. The shared Warp Gate afterimage state accepts an optional
+alignment force the state to land.
+
+NR-8 removes flight drain and the airborne gauge-gain block. Paddle hits gain
+energy normally; tagged Nimbus trail/wave reflections still gain none.
+The playfield effects drawer projects the remaining duration through the shared
+sustained-timer drawer/stack with key `nimbus_ride` and the prewarmed skill icon.
+The duration includes LAUNCH, expires into LAND at 12 seconds, and is reset by
+early landing; its snapshot preserves remaining simulation time.
+
+NR-3 removes the temporary underfoot cloud host; the pixel sheet supplies the
+riding cloud. The shared Warp Gate afterimage state accepts an optional
 profile while retaining its defaults. Collision entries retain their shared key
 and carry source identity through normal bounce, gauge reward and consumption.
 Nimbus owns `is_sealing_skill`: Plasma and Warp Gate are sealed only in LAUNCH/FLY/LAND.

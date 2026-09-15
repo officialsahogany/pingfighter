@@ -575,6 +575,9 @@ env:
     res://tests/smasher_ghost_shot_wide_roam_smoke.gd
     res://tests/smasher_void_phantom_smoke.gd
     res://tests/smasher_nimbus_ride_smoke.gd
+    res://tests/language_settings_smoke.gd
+    res://tests/language_settings_locale_policy_smoke.gd
+    res://tests/runtime_perk_unlock_showcase_smoke.gd
     res://tests/smasher_nimbus_cloud_trail_render_smoke.gd
     res://tests/smasher_nimbus_launch_fx_smoke.gd
     res://tests/smasher_ghost_shot_read_failure_smoke.gd

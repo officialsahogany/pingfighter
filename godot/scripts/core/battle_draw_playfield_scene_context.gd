@@ -84,6 +84,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"play_right": PlayfieldWidthPolicy.get_width(owner),
 		"dash_snapshot": dash_snapshot,
 		"textures": _get_owner_dict(owner, "battle_textures"),
+		"skill_icons": _get_owner_dict(owner, character_runtime.get_skill_icon_texture_key(selected_character_type)),
 		"player_customization_overlays_enabled": bool(_get_owner_value(owner, "player_customization_overlays_enabled", true)),
 		"player_customization_debug_overlay_enabled": bool(_get_owner_value(owner, "player_customization_debug_overlay_enabled", false)),
 		"player_customization_overlay_slots": _get_owner_dict(owner, "player_customization_overlay_slots"),

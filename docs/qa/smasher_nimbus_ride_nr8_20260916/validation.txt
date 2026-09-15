@@ -1,0 +1,63 @@
+NR8 candidate base=73defdafd474cbdb41a0d03546726f5f07e5a74e
+branch=codex/nimbus-ride-nr8-20260916
+worktree=C:/codex_gate_trees/frame_cost_p1_20260911
+status=review_pending
+
+Final focused wrapper: exit=0
+log=godot/.godot/nr8_logs/focused_restored_22280.log
+smasher_nimbus_ride_smoke: ok failures=0
+language_settings_smoke: ok
+language_settings_locale_policy_smoke: ok
+runtime_perk_unlock_showcase_smoke: ok
+SUSTAINED_GAUGE_RESULT routes=18 cases=252 failures=0 mixed_draw_ops=22
+sustained_timer_gauge_unified_smoke: ok
+smasher_nimbus_launch_fx_smoke: ok
+smasher_nimbus_cloud_trail_render_smoke: ok
+Smoke summary: PASS=7 FAIL=0 TOTAL=7
+
+Reverse drain: wrapper exit=1 (intentional)
+log=godot/.godot/nr8_logs/reverse_drain_25088.log
+NR-07 RED 120_frames drain=60.00000000
+smasher_nimbus_ride_smoke: FAIL failures=9
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+
+Reverse airborne gain gate: wrapper exit=1 (intentional)
+log=godot/.godot/nr8_logs/reverse_gain_15260.log
+NR-21 RED gauge contact phase=1 before=100 after=100
+NR-21 RED gauge contact phase=2 before=100 after=100
+NR-21 RED gauge contact phase=3 before=100 after=100
+smasher_nimbus_ride_smoke: FAIL failures=3
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+
+Reverse expiry: wrapper exit=1 (intentional)
+log=godot/.godot/nr8_logs/reverse_expiry_13660.log
+NR-30 RED at12 autoLAND scale=0.5 phase=2
+NR-30 RED at12 autoLAND scale=1.0 phase=2
+NR-30 RED at12 autoLAND scale=2.0 phase=2
+smasher_nimbus_ride_smoke: FAIL failures=5
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+
+Warning scan: exit=0, 16 touched GDScript files, no warnings
+log=godot/.godot/nr8_logs/warning_final_4320.log
+Headless load: exit=0, graceful headless shutdown complete
+log=godot/.godot/nr8_logs/load_21320_20260915183612701.log
+Harness: exit=0, agent harness verification: ok
+log=godot/.godot/nr8_logs/harness_20252.log
+CI/pre-push: 580/580, differences=0
+Immutable staged inventory: exit=0, tests=580 missing=5 allowed=5 new=0 stale=0 errors=0
+inventory_tree=bb36e892ac99bed0d0e715ceb1b5b6a7f7e8b83d
+The five allowed missing tests belong to pre-existing unrelated owner batches.
+
+Windowed QA: exit=0, Vulkan 1.4.325, Forward Mobile, NVIDIA GeForce RTX 5070
+log=godot/.godot/nr8_logs/vulkan_18660_20260915183721689.log
+framebuffer=760x750, field_width=1334, render_scale=0.56971514242879
+state=FLY, remaining=6, gauge=300, row=0, ratio=0.5, icon_draws=1, chrome_draws=2
+cyan_pixels=117, pixel_fill=Rect2(559.9575,573.8306,41.58923,4.557739)
+after_expiry: nimbus stack index=-1, no draw receipt
+smasher_nimbus_ride_windowed_qa: ok captures=1 nr8
+serious_error_lines=0, leaked_instance_lines=65 (attribution unverified)
+capture=01_flight_remaining_6s.png
+capture_sha256=370045f87fa8b368cbbb5906bfe859589101921ce819f4606bbe2548fe174371
+
+All three temporary reverse patches removed before final focused GREEN.
+Full nightly, full CI/pre-push, online play and uncontended performance gates not run.

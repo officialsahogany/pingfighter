@@ -20,7 +20,7 @@ const SKILL_COSTS := {
 	"smasher_wheel": 240.0,
 	"smasher_overdrive": 220.0,
 	"void_phantom": 280.0,
-	"nimbus_ride": 0.0,
+	"nimbus_ride": 200.0,
 }
 const SKILL_COLORS := {
 	"drive": Color(0.36, 0.62, 1.0),
@@ -58,12 +58,12 @@ const COOLDOWN_SECONDS := {
 }
 const SKILL_DATA := {
 	"nimbus_ride": {
-		"name": "nimbus_ride", "korean": "근두운비행", "cost": 0.0, "cooldown": 30.0,
+		"name": "nimbus_ride", "korean": "근두운비행", "cost": 200.0, "cooldown": 30.0,
 		"color": Color(0.86, 0.94, 1.0),
-		"description": "한미량이 구름을 타고 자유롭게 이동합니다. W/S로 오르내리며 초당 기력 30을 씁니다. 이동속도는 80% 오르고 방향전환은 30% 느려집니다. 비행 중에는 한령탄·건곤환문을 쓸 수 없고 공을 받아쳐도 기력을 얻지 못합니다. 구름 잔상이 공을 한 번 받아냅니다. S 더블탭으로 지상 중앙에 도술 착지하며 좌우 구름 파동이 공을 한 번 받아냅니다. A/D 더블탭으로 활공하며 활주 1회를 씁니다.",
+		"description": "기력 200으로 구름을 타고 12초 동안 비행합니다. W/S로 오르내리며 이동속도는 80% 오르고 방향전환은 15% 느려집니다. 비행 중 한령탄·건곤환문은 봉인되며 공을 받아치면 기력을 얻습니다. 구름 잔상이 공을 한 번 받아냅니다. S 더블탭으로 지상 중앙에 도술 착지하며 좌우 구름 파동이 공을 한 번 받아냅니다. A/D 더블탭으로 활공하며 활주 1회를 씁니다.",
 		"description_max_lines": 8,
 		"how_to_use": "S 더블탭 이륙/도술 착지, A/D 더블탭 활공",
-		"motion_hint": "구름을 딛고 도약해 자유롭게 비행", "effect_type": "nimbus_cloud",
+		"motion_hint": "기력 200을 써서 12초 동안 비행합니다.", "effect_type": "nimbus_cloud",
 	},
 	"plasma": {
 		"name": "plasma",
@@ -379,9 +379,9 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 	match skill_name:
 		"nimbus_ride":
 			data["korean"] = "Nimbus Ride"
-			data["description"] = "With W/S, Miryang flies up or down for 30 energy/s. She moves 80% faster and turns 30% slower. While airborne, Cold Spirit Orb and Heaven-Earth Exchange Gate are sealed, and returning the ball grants no energy. Her cloud trail returns one ball. Tap S twice to land at center with a cloud wave on both sides that returns one ball. Tap A/D twice to glide for one dash token."
+			data["description"] = "Spend 200 energy to fly for 12s. W/S changes height. Move 80% faster and turn 15% slower. While airborne, Cold Spirit Orb and Heaven-Earth Exchange Gate are sealed. Returns grant energy. The cloud trail returns one ball. Tap S twice to land at center with a cloud wave on both sides that returns one ball. Tap A/D twice to glide for one dash token."
 			data["how_to_use"] = "Double-tap S to launch/land at center; A/D to glide"
-			data["motion_hint"] = "Leap onto a cloud and fly freely"
+			data["motion_hint"] = "Spend 200 energy to fly for 12s."
 		"plasma":
 			data["korean"] = "Cold Spirit Orb"
 			data["description"] = "Fire a cold spirit orb forward. Enemies touching it are slowed; longer charge strengthens the slow."

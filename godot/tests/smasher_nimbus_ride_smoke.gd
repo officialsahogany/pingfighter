@@ -39,6 +39,14 @@ const ThrowController := preload("res://scripts/items/active_item_throw_controll
 const Combo := preload("res://scripts/characters/smasher_combo_state.gd")
 const BounceRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
 
+class DashBlock:
+	extends RefCounted
+	var recovering := false
+	func is_active() -> bool:
+		return not recovering
+	func is_recovering() -> bool:
+		return recovering
+
 class WallLock:
 	extends RefCounted
 	func is_wall_installing() -> bool:
@@ -153,7 +161,7 @@ func _run() -> void:
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.LAUNCH, 1, "phase=%s gauge=%.6f" % [state.state, gauge])
 	_step({}, 47)
-	_check(absf(gauge - 476.0) < 0.5, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
+	_check(gauge == 300.0, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
 	_fresh()
 	_tap_pair(300)
 	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "300ms phase=%s gauge=%s" % [state.state, gauge])
@@ -169,11 +177,11 @@ func _run() -> void:
 	void_context["special_gauge"] = gauge
 	void_context["current_msec"] = now
 	_check(void_state.is_contact_claimed(void_context, deps), 2, "void_contact_claim=%s down=1 action=1 gauge=%s" % [void_state.is_contact_claimed(void_context, deps), gauge])
-	for initial in [79.0, 80.0]:
+	for initial in [0.0, 199.0, 200.0]:
 		_fresh()
 		gauge = initial
 		_tap_pair()
-		_check(state.is_airborne() == (initial == 80.0), 3, "initial=%s phase=%s gauge=%s" % [initial, state.state, gauge])
+		_check(state.is_airborne() == (initial == 200.0), 3, "initial=%s phase=%s gauge=%s" % [initial, state.state, gauge])
 	_fresh()
 	_tap_pair()
 	var controller := Controller.new()
@@ -203,7 +211,7 @@ func _run() -> void:
 	_check(state.offset_y == 0.0 and state.is_flying(), 5, "hold_down offset=%s phase=%s" % [state.offset_y, state.state])
 	var opposite: Dictionary = state.apply_movement_config(controls, 6.0, -1.0)
 	var forward: Dictionary = state.apply_movement_config(controls, 6.0, 1.0)
-	_check(is_equal_approx(opposite["paddle_max_speed_multiplier"], 1.8) and is_equal_approx(opposite["paddle_accel"], 0.5 / 1.3) and is_equal_approx(opposite["paddle_turn_decel"], 1.0 / 1.3) and forward["paddle_accel"] == 0.5 and forward["paddle_decel"] == 0.3, 6, "reverse=%s forward=%s" % [opposite, forward])
+	_check(is_equal_approx(opposite["paddle_max_speed_multiplier"], 1.8) and is_equal_approx(opposite["paddle_accel"], 0.5 / 1.15) and is_equal_approx(opposite["paddle_turn_decel"], 1.0 / 1.15) and forward["paddle_accel"] == 0.5 and forward["paddle_decel"] == 0.3, 6, "reverse=%s forward=%s" % [opposite, forward])
 	_test_localized_speed()
 	_fresh()
 	_fly()
@@ -211,12 +219,12 @@ func _run() -> void:
 	var idle_state := Nimbus.new()
 	_check(idle_state.apply_movement_config(controls, 6.0, -1.0) == controls, 6, "IDLE movement config unchanged")
 	_step({}, 120)
-	_check(absf(before - gauge - 60.0) < 0.01, 7, "120_frames drain=%.8f" % [before - gauge])
+	_check(before == gauge, 7, "120_frames drain=%.8f" % [before - gauge])
 	gauge = 3.0
 	_step({}, 5)
-	_check(gauge == 0.5 and state.state == Nimbus.Phase.FLY, 7, "depletion frame5 gauge=%.8f phase=%s" % [gauge, state.state])
+	_check(gauge == 3.0 and state.state == Nimbus.Phase.FLY, 7, "depletion frame5 gauge=%.8f phase=%s" % [gauge, state.state])
 	_step()
-	_check(gauge == 0.0 and state.state == Nimbus.Phase.LAND, 7, "depletion frame6 gauge=%.8f phase=%s" % [gauge, state.state])
+	_check(gauge == 3.0 and state.state == Nimbus.Phase.FLY, 7, "depletion frame6 gauge=%.8f phase=%s" % [gauge, state.state])
 	_fresh()
 	_fly()
 	state.offset_y = 350.0
@@ -355,12 +363,13 @@ func _run() -> void:
 	_test_approved_orb()
 	await _test_ground_shadow()
 	await _test_item_hold_lock()
-	_test_airborne_gauge_block()
+	_test_airborne_gauge_gain()
 	_test_void_hold_lock()
 	_test_mystic_landing()
 	_test_wave_lifetime_and_hit()
 	_test_glide_dash()
 	_test_landing_cooldown_and_locale()
+	_test_nr8_duration_and_cost()
 	print("smasher_nimbus_ride_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAIL", failures])
 	quit(0 if failures == 0 else 1)
 
@@ -428,9 +437,9 @@ func _test_flight_speed_and_walls() -> void:
 
 
 func _test_localized_names() -> void:
-	var no_gain := {"ko": "공을 받아쳐도 기력을 얻지 못합니다", "en": "returning the ball grants no energy",
-		"zh": "接球反击也无法获得气力", "ja": "球を打ち返しても気力を獲得できません",
-		"es": "ni gana energía al rebotar", "pt-BR": "rebater a bola não gera energia", "ru": "отбивание не даёт энергии"}
+	var gain := {"ko": "공을 받아치면 기력을 얻습니다", "en": "Returns grant energy",
+		"zh": "击球可获得气力", "ja": "球を打ち返すと気力を得ます",
+		"es": "Rebotar da energía", "pt-BR": "Rebater gera energia", "ru": "Отбивание даёт энергию"}
 	var wording := {
 		"ko": ["비행 중", "장착"], "en": ["while airborne", "equipp"],
 		"zh": ["飞行时", "装备"], "ja": ["飛行中は", "装備"],
@@ -446,10 +455,10 @@ func _test_localized_names() -> void:
 		var lines: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 100)
 		var metrics: Dictionary = tooltip._build_tooltip_metrics({"selected_character_type": "smasher", "scale_factor": 1.0}, data)
 		var visible: Array = metrics["desc_lines"]
-		_check(description.contains("30") and not description.contains("40") and description.contains(no_gain[language])
+		_check(description.contains("200") and description.contains("12") and description.contains("15%") and not description.contains("30%") and description.contains(gain[language])
 			and data["description_max_lines"] == 8 and lines.size() <= 8 and "".join(visible) == description, 16,
-			"locale=%s drain30=%s old40=%s no_gain=%s wrap300_padding24_lines=%s budget=%s untruncated=%s" %
-			[language, description.contains("30"), description.contains("40"), description.contains(no_gain[language]), lines.size(), data["description_max_lines"], "".join(visible) == description])
+			"locale=%s cost200=%s duration12=%s gain=%s wrap300_padding24_lines=%s budget=%s untruncated=%s" %
+			[language, description.contains("200"), description.contains("12"), description.contains(gain[language]), lines.size(), data["description_max_lines"], "".join(visible) == description])
 		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
 		_check(not description.contains("—") and not detail.contains("—") and not description.contains(";")
 			and (description.ends_with(".") or description.ends_with("。")) and (detail.ends_with(".") or detail.ends_with("。")), 16,
@@ -468,7 +477,7 @@ func _test_localized_names() -> void:
 			_check(description.contains(name) and detail.contains(name), 16,
 				"locale=%s name=%s description_contains=%s detail_contains=%s" % [language, name, description.contains(name), detail.contains(name)])
 	Locale.set_test_locale_override("")
-	_check(str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("기력 30/초") and not str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("40"), 16, "tooltip drain=기력 30/초")
+	_check(str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("12초 · 기력 200") and not str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("40"), 16, "tooltip duration/cost=12초 · 기력 200")
 
 
 func _test_airborne_seals() -> void:
@@ -588,9 +597,9 @@ func _test_assetless_boot_plan() -> void:
 	var scripts: Dictionary = {}
 	for request in Entry.collect_script_requests("smasher", 1):
 		scripts[request["path"]] = true
-	# NR-FX-2 rev1: the launch FX presentation module and its host script are the
-	# only additions (356 -> 358); the assetless ride state itself stays out.
-	_check(scripts.size() == 358 and not scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd"), 20, "boot scripts=%s nimbus_requested=%s" % [scripts.size(), scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd")])
+	# NR8 baseline 73defdafd has 361 requests; test the Nimbus-owned exclusion
+	# independently of unrelated catalog additions.
+	_check(not scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd"), 20, "boot scripts=%s nimbus_requested=%s" % [scripts.size(), scripts.has("res://scripts/characters/smasher_nimbus_ride_state.gd")])
 	_check(scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd") and scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_host.gd"), 20, "launch fx boot scripts requested=%s/%s" % [scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd"), scripts.has("res://scripts/characters/smasher_nimbus_launch_fx_host.gd")])
 
 
@@ -789,7 +798,7 @@ func _test_item_hold_lock() -> void:
 			"item_hold frame=%s phase=%s offset=%s y=%s buffer=%s gauge=%s samples=%s" % [frame + 1, state.state, state.offset_y, pos.y, state._first_tap_msec, gauge, state.afterimage.get_sample_count()])
 		await create_timer(0.017).timeout
 	# Samples may all expire on a slow host; the lock must preserve them initially and keep aging them.
-	_check(is_equal_approx(before - gauge, 6.0) and initial_samples > state.afterimage.get_sample_count(), 20,
+	_check(before == gauge and initial_samples > state.afterimage.get_sample_count(), 20,
 		"item_hold 12_frames drain=%s trail_samples=%s -> %s" % [before - gauge, initial_samples, state.afterimage.get_sample_count()])
 	for input in [{"down_pressed": true}, {"up_pressed": true}]:
 		state.offset_y = 175.0
@@ -992,8 +1001,9 @@ func _test_glide_dash() -> void:
 func _test_landing_cooldown_and_locale() -> void:
 	_nr7_fly(350.0)
 	gauge = 0.0
+	state.flight_remaining_seconds = 1.0 / 60.0
 	_step({}, 36)
-	_check(state.state == Nimbus.Phase.IDLE and skills.get_cooldown_total_seconds("nimbus_ride") == 30.0, 28, "depletion land cooldown=%s phase=%s" % [skills.get_cooldown_total_seconds("nimbus_ride"), state.state])
+	_check(state.state == Nimbus.Phase.IDLE and skills.get_cooldown_total_seconds("nimbus_ride") == 30.0, 28, "duration expiry land cooldown=%s phase=%s" % [skills.get_cooldown_total_seconds("nimbus_ride"), state.state])
 	for language in Locale.SUPPORTED_LANGUAGES:
 		Locale.set_test_locale_override(language)
 		var data: Dictionary = Config.new().get_skill_data("nimbus_ride")
@@ -1002,7 +1012,7 @@ func _test_landing_cooldown_and_locale() -> void:
 		var cooldown_text := "%s: %s%s" % [Locale.translate_text("쿨타임"), Tooltip.new()._format_number(data["cooldown"]), Locale.translate_text("초")]
 		_check(description.contains("S") and description.contains("A/D") and detail.contains("30") and data["cooldown"] == 30.0 and cooldown_text.contains("30"), 28,
 			"locale=%s landing/glide copy=%s/%s tooltip=%s" % [language, description.contains("A/D"), detail.contains("30"), cooldown_text])
-		for label in ["더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 1회 반사"]:
+		for label in ["12초 · 기력 200", "더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 1회 반사"]:
 			_check(language == "ko" or Locale.translate_text(label) != label, 28, "locale=%s control_row=%s" % [language, Locale.translate_text(label)])
 	Locale.set_test_locale_override("")
 
@@ -1041,7 +1051,7 @@ func _test_void_hold_lock() -> void:
 				"void_hold altitude=%s frame=%s locked=%s phase=%s offset=%s y=%s buffer=%s gauge=%s" % [altitude, frame + 1, charge_locked, state.state, state.offset_y, pos.y, state._first_tap_msec, gauge])
 			context["player_pos"] = pos
 			motion.apply_smasher_void_phantom_charge(scene, 1.0, context, deps)
-		_check(is_equal_approx(before - gauge, 10.0) and not void_state.is_player_control_locked() and void_state.is_active() and not bool(scene.get("skip_ball_motion_step", true)), 22,
+		_check(before == gauge and not void_state.is_player_control_locked() and void_state.is_active() and not bool(scene.get("skip_ball_motion_step", true)), 22,
 			"void_hold 20_frames drain=%s charge_released=%s ball_skip=%s" % [before - gauge, not void_state.is_player_control_locked(), scene.get("skip_ball_motion_step")])
 		_controller_tick({"up_pressed": true})
 		var expected := minf(350.0, altitude + 4.0)
@@ -1049,7 +1059,7 @@ func _test_void_hold_lock() -> void:
 			"void_hold released next W altitude=%s offset=%s expected=%s y=%s phase=%s" % [altitude, state.offset_y, expected, pos.y, state.state])
 
 
-func _test_airborne_gauge_block() -> void:
+func _test_airborne_gauge_gain() -> void:
 	for phase in [Nimbus.Phase.IDLE, Nimbus.Phase.LAUNCH, Nimbus.Phase.FLY, Nimbus.Phase.LAND]:
 		_fresh()
 		var altitude := 0.0 if phase == Nimbus.Phase.IDLE else 350.0
@@ -1065,11 +1075,72 @@ func _test_airborne_gauge_block() -> void:
 		deps["combo_state"] = Combo.new()
 		collision["is_player"] = true
 		Processor.new()._process_paddle(collision, scene, context, deps, {})
-		var expected := 150.0 if phase == Nimbus.Phase.IDLE else 100.0
+		var expected := 150.0
 		_check(collision.get("event") == "player_paddle" and scene["special_gauge"] == expected and deps["combo_state"].get_combo_count() == 1 and scene["ball_vel"].y < 0.0, 21,
 			"gauge contact phase=%s event=%s before=100 after=%s combo=%s vy=%s" % [phase, collision.get("event"), scene["special_gauge"], deps["combo_state"].get_combo_count(), scene["ball_vel"].y])
 	var router := BounceRouter.new()
-	_check(not router._is_nimbus_gauge_gain_blocked({}) and not router._is_nimbus_gauge_gain_blocked({"smasher_nimbus_ride_state": RefCounted.new()}), 21, "gauge missing owner/method permits normal gain")
+	var dash_block := DashBlock.new()
+	for recovering in [false, true]:
+		dash_block.recovering = recovering
+		var blocked := router.register_player_hit(pos, 0.0, false, false, 100.0,
+			{"gauge_charge_per_hit": 50.0, "gauge_max": 500.0},
+			{"smasher_nimbus_ride_state": state, "dash_state": dash_block})
+		_check(blocked == 100.0, 29, "dash/recovery gate retained recovering=%s gauge=%s" % [recovering, blocked])
+	_check(router.register_player_hit(pos, 0.0, false, false, 100.0, {"gauge_charge_per_hit": 50.0, "gauge_max": 500.0}, {}) == 150.0, 21, "missing Nimbus owner permits normal gain")
 	deps["active_item_runtime"] = AipillControl.new()
 	var drained: float = router.register_player_hit(pos, 0.0, false, false, 100.0, {}, deps)
 	_check(drained == 97.0 and deps["combo_state"].get_combo_count() == 2, 21, "aipill guard drain=%s combo=%s" % [drained, deps["combo_state"].get_combo_count()])
+
+
+func _test_nr8_duration_and_cost() -> void:
+	# Actual controller input and shared result channel must charge exactly once.
+	for initial in [199.0, 200.0, 500.0]:
+		_fresh()
+		gauge = initial
+		_controller_tick({"down_pressed": true})
+		_controller_tick()
+		var result := _controller_tick({"down_pressed": true})
+		var accepted: bool = initial >= 200.0
+		_check(state.is_airborne() == accepted and gauge == (initial - 200.0 if accepted else initial)
+			and bool(result.get("activated", false)) == accepted, 29,
+			"controller initial=%s gauge=%s accepted=%s result=%s" % [initial, gauge, accepted, result])
+		_controller_tick({"down_pressed": true})
+		_check(gauge == (initial - 200.0 if accepted else initial), 29, "held input never double-charges gauge=%s" % gauge)
+	_check(Config.new().get_skill_cost("nimbus_ride") == 200.0 and Nimbus.MIN_GAUGE == 200.0, 29, "catalog and minimum cost=200")
+	for scale in [0.5, 1.0, 2.0]:
+		_fresh()
+		gauge = 200.0
+		_tap_pair()
+		_check(gauge == 0.0 and state.get_flight_remaining_seconds() == 12.0, 30, "launch starts at12 gauge=0")
+		var tick_config := controls.duplicate()
+		tick_config["fps_scale"] = scale
+		var ticks := int(720.0 / scale)
+		for frame in range(ticks - 1):
+			var result: Dictionary = state.update_input({}, now + frame, gauge, pos, tick_config, deps)
+			pos = result["player_pos"]
+			gauge = result["special_gauge"]
+		_check(state.is_flying() and gauge == 0.0 and is_equal_approx(state.get_flight_remaining_seconds(), scale / 60.0), 30,
+			"before12 scale=%s phase=%s remaining=%s gauge=%s" % [scale, state.state, state.get_flight_remaining_seconds(), gauge])
+		var saved: Dictionary = state.get_snapshot()
+		var restored := Nimbus.new()
+		restored.apply_snapshot(saved, pos, Vector2(155, 50))
+		_check(restored.get_snapshot() == saved, 30, "snapshot retains remaining duration")
+		state.update_input({}, now + ticks, gauge, pos, tick_config, deps)
+		_check(state.state == Nimbus.Phase.LAND and state.get_flight_remaining_seconds() == 0.0, 30,
+			"at12 autoLAND scale=%s phase=%s remaining=%s" % [scale, state.state, state.get_flight_remaining_seconds()])
+	_fresh()
+	_fly()
+	var remaining: float = state.get_flight_remaining_seconds()
+	var paused := controls.duplicate()
+	paused["fps_scale"] = 0.0
+	state.update_input({}, now + 60000, gauge, pos, paused, deps)
+	_check(state.get_flight_remaining_seconds() == remaining, 30, "paused simulation retains timer despite wall clock")
+	for lock in ["nimbus_hold_lock", "nimbus_land_lock"]:
+		_nr7_fly()
+		state.flight_remaining_seconds = 1.0 / 60.0
+		var held := controls.duplicate()
+		held[lock] = true
+		state.update_input({}, now, gauge, pos, held, deps)
+		_check(state.state == Nimbus.Phase.LAND and state.get_flight_remaining_seconds() == 0.0, 30, "lock expiry=%s" % lock)
+	state.reset_round()
+	_check(state.get_snapshot()["flight_remaining_seconds"] == 0.0, 30, "reset clears timer")

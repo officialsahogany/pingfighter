@@ -679,6 +679,8 @@ func _build_afterimage_bounce_deps(deps: Dictionary, source: String = "warp_gate
 	var bounce_deps: Dictionary = deps.duplicate()
 	if source == "nimbus_wave":
 		bounce_deps["nimbus_wave_hit"] = true
+	if source == "nimbus_ride":
+		bounce_deps["nimbus_trail_hit"] = true
 	bounce_deps["player_skill_input_locked"] = true
 	# 잔영은 일반 반사 물리만 빌린다. 이미 대기 중인 한미량 초식도 이 가상
 	# 패들 접촉을 실제 플레이어 접촉으로 소비하면 안 된다.
