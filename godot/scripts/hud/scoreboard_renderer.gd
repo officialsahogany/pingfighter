@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
@@ -36,7 +38,7 @@ var _top_bar_layout_key: Array = []
 # Geometry publication is also used before opaque rewards, whose draw precedes
 # the single late band. This prevents stale first-entry and resize anchors.
 func prepare_top_bar_layout(offset: Vector2, size: Vector2, width: float, stakes: Dictionary, presentation_visible: bool) -> void:
-	if not _top_mini_external_visible or not presentation_visible or offset.y < 20.0 \
+	if not _top_mini_external_visible or not presentation_visible or (offset.y < 20.0 and not PlayfieldWidthPolicy.is_full_bleed(width)) \
 		or not bool(stakes.get("ember_mode", false)) or TopBarChrome.texture() == null:
 		_top_bar_layout = {}
 		_top_bar_layout_key = []

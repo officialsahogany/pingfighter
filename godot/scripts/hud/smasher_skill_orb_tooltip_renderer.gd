@@ -414,7 +414,7 @@ func _build_hover_context(
 		"selected_character_type": character_type,
 		"skill_config_snapshot": snapshot,
 		"nimbus_ride": scene_context.get("nimbus_ride", {}),
-	}, _get_instance(registry, "pillar_orb_drawer"))
+	}, _get_instance(registry, "pillar_orb_drawer"), game_size)
 	var orb_renderer: Object = _get_instance(registry, "smasher_skill_orb_renderer")
 	if orb_renderer == null or not orb_renderer.has_method("get_slot_positions"):
 		orb_renderer = fallback_orb_renderer

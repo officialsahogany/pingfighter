@@ -7,9 +7,22 @@ const HEAVENLY_CAPE_SLOT_START_ANGLE := 132.0
 var _slot_positions_cache_key: String = ""
 var _slot_positions_cache: Array[Vector2] = []
 var _slot_angles_cache: Dictionary = {}
+var _field_positions_key: Array = []
+var _field_positions: Array[Vector2] = []
 
 
 func get_slot_positions(center: Vector2, orb_radius: float, scale_factor: float, context: Dictionary) -> Array[Vector2]:
+	var anchors: Dictionary = context.get("field_anchors", {})
+	if not anchors.is_empty():
+		var field_centers: Array = anchors.skill_orb_centers
+		var key: Array = [center, scale_factor, anchors]
+		if key != _field_positions_key:
+			_field_positions_key = key
+			_field_positions = []
+			for field_center in field_centers:
+				# Relative conversion also works inside a retained/local canvas.
+				_field_positions.append(center + (field_center - anchors.gauge_center) * scale_factor)
+		return _field_positions
 	var icon_radius: float = float(context.get("skill_orb_radius", 24.0)) * scale_factor
 	return _get_slot_positions(
 		center,

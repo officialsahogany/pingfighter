@@ -1,5 +1,10 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const SkillOrbLayout := preload("res://scripts/hud/smasher_skill_orb_layout.gd")
+static var _field_anchor_cache: Dictionary = {}
+static var _field_orbit := SkillOrbLayout.new()
+
 const DashBody := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
 var _dash_body := DashBody.new()
 var _layout_key: Array = []
@@ -53,6 +58,9 @@ func build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary)
 func _build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
 	var height: float = float(context.get("height", 750.0))
 	var scale_factor: float = game_size.y / height
+	var width := game_size.x / maxf(0.001, scale_factor)
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		return _build_layout_wide(game_offset, game_size, width, height)
 	var left_hud_lift: float = MOBILE_LEFT_HUD_LIFT_BASE * scale_factor if _is_mobile_runtime() else 0.0
 	var right_hud_lift: float = MOBILE_RIGHT_HUD_LIFT_BASE * scale_factor if _is_mobile_runtime() else 0.0
 	var left_center := Vector2(
@@ -81,18 +89,70 @@ func _build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary
 	}
 
 
+# Field units are the shared source for presentation and the later bumper batch.
+# Optional dimensions preserve the three-argument API while describing every
+# visible socket, inventory capacity and dynamic card top boundary.
+static func get_field_anchors(
+	width: float, height: float, character_type: String,
+	skill_slots: int = 5, item_capacity: int = 3, boss_card_top_limit: float = 48.0
+) -> Dictionary:
+	if not PlayfieldWidthPolicy.is_full_bleed(width):
+		return {}
+	var key := "%s|%s|%s|%d|%d|%s" % [width, height, character_type, skill_slots, item_capacity, boss_card_top_limit]
+	if _field_anchor_cache.has(key):
+		return _field_anchor_cache[key]
+	var gauge := Vector2(127.0, height - 100.0)
+	var serin := character_type.strip_edges().to_lower() in ["viper", "serin"]
+	var centers: Array[Vector2] = _field_orbit.get_slot_positions(gauge, PILLAR_ORB_RADIUS_BASE, 1.0, {
+		"max_slots": skill_slots, "skill_orb_radius": PLAYER_SKILL_ORB_RADIUS,
+		"gauge_gap": PLAYER_SKILL_ORB_GAUGE_GAP, "orb_radius_base": PILLAR_ORB_RADIUS_BASE,
+		"slot_base_angle": 155.0 if serin else 165.0, "slot_angle_step": 32.0 if serin else 33.0,
+	})
+	var tray_height := float(maxi(1, item_capacity)) * 42.0 + float(maxi(0, item_capacity - 1)) * 2.0 + 8.0
+	var anchors := {
+		"gauge_center": gauge,
+		"player_dash_center": Vector2(width - 91.0, height - 97.0),
+		"boss_orb_center": Vector2(width - 91.0, 112.0),
+		"item_tray_rect": Rect2(width - 84.0, 390.0 - tray_height * 0.5, 50.0, tray_height),
+		"boss_card_origin": Vector2(24.0, boss_card_top_limit + 8.0),
+		"skill_orb_centers": centers,
+	}
+	centers.make_read_only()
+	anchors.make_read_only()
+	_field_anchor_cache[key] = anchors
+	return anchors
+
+
+func _build_layout_wide(game_offset: Vector2, game_size: Vector2, width: float, height: float) -> Dictionary:
+	var scale_factor := game_size.y / height
+	var anchors := get_field_anchors(width, height, "smasher")
+	var boss_center: Vector2 = game_offset + anchors.boss_orb_center * scale_factor
+	return {
+		"scale_factor": scale_factor,
+		"left_center": game_offset + anchors.gauge_center * scale_factor,
+		"right_center": game_offset + anchors.player_dash_center * scale_factor,
+		"boss_right_top_center": boss_center,
+		"boss_dash_rect": _dash_body.get_state_atlas_draw_rect(boss_center, PILLAR_ORB_RADIUS_BASE * scale_factor),
+		"orb_radius": PILLAR_ORB_RADIUS_BASE * scale_factor,
+		"mobile_hud_lifted": false,
+	}
+
+
 static func get_right_orb_center_x(game_offset: Vector2, game_size: Vector2, scale_factor: float) -> float:
+	var width := game_size.x / maxf(0.001, scale_factor)
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		return game_offset.x + float(get_field_anchors(width, 750.0, "smasher").player_dash_center.x) * scale_factor
 	# The centered playfield has equally wide left and right pillars.
 	# Touch-control avoidance shares this clamped column with the renderer.
 	var right_margin := minf(PILLAR_UI_SIDE_MARGIN * scale_factor, maxf(0.0, game_offset.x - PILLAR_ORB_RADIUS_BASE * 2.0 * scale_factor))
 	return game_offset.x + game_size.x + right_margin + PILLAR_ORB_RADIUS_BASE * scale_factor
 
 
-func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Dictionary:
+func build_skill_orb_context(context: Dictionary, orb_drawer: Object, game_size: Vector2 = Vector2.ZERO) -> Dictionary:
 	var skill_config_snapshot: Dictionary = _get_dict(context.get("skill_config_snapshot", {}))
 	var max_slots: int = int(skill_config_snapshot.get("max_slots", 5))
 	var slot_layout: Dictionary = get_skill_orb_slot_layout(context.get("selected_character_type", "smasher"))
-	return {
+	var skill_context := {
 		"cluster_frame_texture": context.get("cluster_frame_texture", null),
 		"cluster_frame_slots": int(context.get("cluster_frame_slots", max_slots)),
 		"skill_orb_frame_texture": context.get("skill_orb_frame_texture", null),
@@ -128,6 +188,12 @@ func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 		"cluster_gauge_center": PLAYER_SKILL_CLUSTER_GAUGE_CENTER,
 		"orb_radius_base": PILLAR_ORB_RADIUS_BASE,
 	}
+	var field_size: Vector2 = context.get("game_size", game_size)
+	var height := float(context.get("height", 750.0))
+	var width := field_size.x * height / maxf(0.001, field_size.y)
+	if PlayfieldWidthPolicy.is_full_bleed(width):
+		skill_context["field_anchors"] = get_field_anchors(width, height, str(context.get("selected_character_type", "smasher")), max_slots)
+	return skill_context
 
 
 func build_combo_rect(left_center: Vector2, scale_factor: float, skill_cluster_bounds: Rect2 = Rect2()) -> Rect2:

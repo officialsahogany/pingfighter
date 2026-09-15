@@ -1,5 +1,8 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+
 const DEFAULT_ACTIVE_ITEM_MAX_SLOTS := 3
 const ACTIVE_ITEM_SLOT_BASE_SIZE := 42.0
 const ACTIVE_ITEM_SLOT_BASE_MARGIN := 2.0
@@ -39,6 +42,8 @@ func build_layout(
 	]
 	if layout_key == _cached_layout_key:
 		return _cached_layout
+	if PlayfieldWidthPolicy.is_full_bleed(gameplay_width):
+		return _cache_layout(layout_key, _build_vertical_layout(game_offset, game_size, gameplay_width, item_count, resolved_capacity))
 	var scale_factor: float = game_size.x / gameplay_width
 	var mobile_runtime: bool = _is_mobile_runtime()
 	var slot_w: float = max(16.0, floor(ACTIVE_ITEM_SLOT_BASE_SIZE * scale_factor))
@@ -154,6 +159,7 @@ func build_layout(
 
 	return _cache_layout(layout_key, {
 		"visible": true,
+		"orientation": "horizontal",
 		"scale_factor": scale_factor,
 		"max_slots": max_slots,
 		"actual_item_count": actual_item_count,
@@ -166,6 +172,32 @@ func build_layout(
 		"mobile_overlay": mobile_overlay,
 		"mobile_side_layout": mobile_side_layout,
 	})
+
+
+func _build_vertical_layout(offset: Vector2, size: Vector2, width: float, item_count: int, capacity: int) -> Dictionary:
+	var scale := size.x / width
+	var anchors := PillarUiLayout.get_field_anchors(width, 750.0, "smasher", 5, capacity)
+	var field_rect: Rect2 = anchors.item_tray_rect
+	var main := Rect2(offset + field_rect.position * scale, field_rect.size * scale)
+	var count := maxi(0, item_count)
+	var overflow_count := maxi(0, count - capacity)
+	var overflow := Rect2()
+	if overflow_count > 0:
+		overflow = Rect2(Vector2(main.position.x, main.end.y), Vector2(50.0, float(overflow_count) * 44.0 + 6.0) * scale)
+	var slots: Array[Rect2] = []
+	var flags: Array[bool] = []
+	for index in range(maxi(capacity, count)):
+		var origin := main.position if index < capacity else overflow.position
+		var local_index := index if index < capacity else index - capacity
+		slots.append(Rect2(origin + Vector2(4.0, 4.0 + float(local_index) * 44.0) * scale, Vector2(42.0, 42.0) * scale))
+		flags.append(index >= capacity)
+	return {
+		"visible": true, "orientation": "vertical", "scale_factor": scale,
+		"max_slots": capacity, "actual_item_count": count, "overflow_count": overflow_count,
+		"main_box_rect": main, "overflow_box_rect": overflow, "overflow_visible": overflow_count > 0,
+		"slot_rects": slots, "slot_overflow_flags": flags,
+		"mobile_overlay": false, "mobile_side_layout": false,
+	}
 
 
 func _get_mobile_side_slot_rect(

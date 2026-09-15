@@ -95,10 +95,14 @@ func _build_top_bar_hud_rects(game_offset: Vector2, game_size: Vector2, context:
 	var layout: Dictionary = layout_helper.build_layout(game_offset, game_size, context)
 	var currency: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
 	var left: Array = [currency.gold_rect, currency.muhon_rect]
+	# In full bleed the plaque owns currency placement; its own future contents
+	# must not veto the plaque as an external HUD obstacle.
+	if not layout_helper.get_field_anchors(game_size.x * 750.0 / maxf(0.001, game_size.y), 750.0, "smasher").is_empty():
+		left = []
 	var skill_renderer: Object = context.get("skill_orb_renderer", null)
 	if skill_renderer != null and skill_renderer.has_method("get_cluster_bounds"):
 		left.append(skill_renderer.get_cluster_bounds(layout.left_center, layout.orb_radius, layout.scale_factor,
-			layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null))))
+			layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null), game_size)))
 	left.append_array(context.get("top_left_hud_rects", []))
 	return {"left": left, "right": [layout.boss_dash_rect] if bool(context.get("boss_dash_visible", true)) else []}
 
@@ -112,7 +116,7 @@ func build_commando_firearm_panel_state(game_offset: Vector2, game_size: Vector2
 	var left_center: Vector2 = layout["left_center"]
 	var orb_radius: float = float(layout["orb_radius"])
 	var skill_orb_renderer: Object = context.get("skill_orb_renderer", null)
-	var skill_orb_context: Dictionary = layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null))
+	var skill_orb_context: Dictionary = layout_helper.build_skill_orb_context(context, context.get("pillar_drawer", null), game_size)
 	var horn_renderer: Object = context.get("horn_strawberry_skill_pillar_renderer", null)
 	var horn_context: Dictionary = _get_dict(context.get("horn_strawberry_context", {}))
 	if _is_horn_strawberry_skill_hud_active(horn_renderer, horn_context):
@@ -156,7 +160,7 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	_perf_end(perf_logger, "stage1.pillar_ui.layout", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	var skill_orb_context: Dictionary = layout_helper.build_skill_orb_context(context, orb_drawer)
+	var skill_orb_context: Dictionary = layout_helper.build_skill_orb_context(context, orb_drawer, game_size)
 	var horn_strawberry_context: Dictionary = _get_dict(context.get("horn_strawberry_context", {}))
 	var horn_strawberry_hud_active: bool = _is_horn_strawberry_skill_hud_active(
 		horn_strawberry_skill_renderer,

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # c07 alpha coordinates; docs/ember_top_bar_chrome_stage_a3_measurements.json.
 # Only the flat rail columns stretch. Board, rings, plaques and knot keep scale.
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
@@ -38,14 +40,22 @@ static func build_layout(offset: Vector2, size: Vector2, gameplay_width: float =
 
 
 static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float, hud_rects: Dictionary) -> Dictionary:
-	if offset.y < 20.0:
+	var wide := PlayfieldWidthPolicy.is_full_bleed(gameplay_width)
+	if offset.y < 20.0 and not wide:
 		return {}
 	var height: float = minf(maxf(30.0, floorf(41.0 * size.x / gameplay_width)), offset.y * 0.92 * 142.0 / 174.0)
+	if wide:
+		height = maxf(30.0, floorf(41.0 * size.x / gameplay_width))
 	var scale: float = height / BOARD_SOURCE.size.y
 	var board := Rect2(Vector2(offset.x + size.x * 0.5 - 238.0 * scale, (offset.y - height) * 0.5), BOARD_SOURCE.size * scale)
-	var plaques: bool = offset.x >= 516.0 * scale + 16.0
+	if wide:
+		board.position.y = offset.y
+	var plaques: bool = wide or offset.x >= 516.0 * scale + 16.0
 	var left_origin := Vector2(offset.x - 515.0 * scale, board.position.y)
 	var right_origin := Vector2(offset.x + size.x, board.position.y)
+	if wide:
+		left_origin.x = offset.x
+		right_origin.x -= 516.0 * scale
 	var left_rect := Rect2(left_origin + Vector2(0, -16) * scale, Vector2(565, 158) * scale)
 	var right_rect := Rect2(right_origin + Vector2(-50, -16) * scale, Vector2(566, 158) * scale)
 	var left_visible: bool = plaques and not _intersects_hud(left_rect, hud_rects.get("left", []))
@@ -84,7 +94,7 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	if right_cap:
 		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
 		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
-	return {"board_rect": board, "windows": windows, "regions": regions,
+	return {"board_rect": board, "windows": windows, "regions": regions, "full_bleed": wide,
 		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
 		"left_cap_visible": left_cap, "right_cap_visible": right_cap,
 		"left_cap_rect": left_cap_rect, "right_cap_rect": right_cap_rect,

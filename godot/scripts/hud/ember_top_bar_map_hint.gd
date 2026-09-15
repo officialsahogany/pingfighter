@@ -166,6 +166,8 @@ static func build_layout(chrome: Dictionary, hud_rects: Dictionary = {}) -> Dict
 	var total_width: float = icon_size + gap + keycap_width
 	var right_edge: float = plaque.position.x - PLAQUE_SOURCE_GAP * scale
 	var left_edge: float = right_edge - total_width
+	if bool(chrome.get("full_bleed", false)):
+		left_edge = plaque.end.x + PLAQUE_SOURCE_GAP * scale
 	if left_edge < SCREEN_EDGE_SOURCE_MARGIN * scale:
 		return {}
 	var icon_rect := Rect2(Vector2(left_edge, center_y - icon_size * 0.5), Vector2(icon_size, icon_size))

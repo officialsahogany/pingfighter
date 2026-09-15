@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FieldLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -117,6 +119,25 @@ static func get_left_pillar_y_margin(scale_factor: float) -> float:
 	return maxf(2.0, round(LEFT_PILLAR_Y_MARGIN_BASE * scale_factor))
 
 
+static func is_wide(context: Dictionary) -> bool:
+	var size: Vector2 = context.get("game_size", Vector2.ZERO)
+	return PlayfieldWidthPolicy.is_full_bleed(size.x * 750.0 / maxf(0.001, size.y))
+
+
+static func get_card_pillar_width(offset: Vector2, size: Vector2) -> float:
+	if PlayfieldWidthPolicy.is_full_bleed(size.x * 750.0 / maxf(0.001, size.y)):
+		return FieldLayout.PILLAR_UI_SURFACE_LEFT_SIZE.x * size.y / 750.0
+	return maxf(0.0, offset.x)
+
+
+static func get_wide_card_x(context: Dictionary, card_width: float) -> float:
+	var offset: Vector2 = context.get("game_offset", Vector2.ZERO)
+	var size: Vector2 = context.get("game_size", Vector2.ZERO)
+	var scale := size.y / 750.0
+	var anchors := FieldLayout.get_field_anchors(size.x / maxf(0.001, scale), 750.0, "smasher")
+	return offset.x + float(anchors.boss_card_origin.x) * scale + card_width * TRAY_SIDE_INSET
+
+
 static func get_card_metrics(pillar_width: float) -> Dictionary:
 	var scale_factor: float = get_scale_factor(pillar_width)
 	return {
@@ -139,12 +160,14 @@ static func get_stack_rect(rects: Array) -> Rect2:
 static func resolve_tray_stack_start_y(
 	game_offset: Vector2, pillar_height: float, cards_height: float,
 	margin_y: float, card_x: float, card_width: float,
-	scale_factor: float, avoid_rect: Rect2, cap_width: float = -1.0
+	scale_factor: float, avoid_rect: Rect2, cap_width: float = -1.0, wide: bool = false
 ) -> float:
 	# margin_y is the reserved top boundary, including currency/owned perks.
 	# Centre in the free interval; move up before asking the metrics owner to fit.
 	var cap := (card_width if cap_width < 0.0 else cap_width) * TRAY_CAP_INSET
 	var top_limit := game_offset.y + margin_y
+	if wide:
+		return top_limit + cap
 	var safe_bottom := game_offset.y + pillar_height - get_left_pillar_y_margin(scale_factor)
 	var lane := Rect2(card_x - card_width * (TRAY_CARD_SHIFT + TRAY_SIDE_INSET), game_offset.y,
 		card_width * (1.0 + 2.0 * TRAY_SIDE_INSET), pillar_height)
@@ -168,6 +191,11 @@ static func fit_tray_card_metrics(metrics: Dictionary, context: Dictionary, coun
 		float(context.get("boss_skill_card_top_limit", offset.y + PerkStrip.CURRENCY_BAND_BOTTOM_BASE * game_size.y / 750.0)))
 	var lane := Rect2(offset.x - base_size.x * (1.0 + TRAY_CARD_SHIFT + TRAY_SIDE_INSET) - float(metrics.margin_x),
 		offset.y, base_size.x * (1.0 + TRAY_SIDE_INSET * 2.0), game_size.y)
+	if is_wide(context):
+		var hud_scale := game_size.y / 750.0
+		var anchors := FieldLayout.get_field_anchors(game_size.x / hud_scale, 750.0, "smasher", 5, 3, (top_limit - offset.y) / hud_scale)
+		top_limit = offset.y + float(anchors.boss_card_origin.y) * hud_scale
+		lane.position.x = get_wide_card_x(context, base_size.x) - base_size.x * TRAY_SIDE_INSET
 	var bottom := offset.y + game_size.y - float(metrics.margin_y)
 	if avoid_rect.has_area() and rects_overlap_x(lane, avoid_rect):
 		bottom = minf(bottom, avoid_rect.position.y - get_commando_firearm_panel_gap(scale))
@@ -195,8 +223,10 @@ static func get_tray_rect(stack: Rect2, context: Dictionary) -> Rect2:
 	var card_width := stack.size.x
 	var offset: Vector2 = context.get("game_offset", Vector2.ZERO)
 	var game_size: Vector2 = context.get("game_size", Vector2.ZERO)
-	var cap := get_card_size(get_scale_factor(offset.x)).x * TRAY_CAP_INSET
+	var cap := get_card_size(get_scale_factor(get_card_pillar_width(offset, game_size))).x * TRAY_CAP_INSET
 	var frame := stack.grow_individual(card_width * TRAY_SIDE_INSET, cap, card_width * TRAY_SIDE_INSET, cap)
+	if is_wide(context):
+		return frame.intersection(Rect2(offset, game_size))
 	return frame.intersection(Rect2(Vector2(0, offset.y), Vector2(offset.x, game_size.y)))
 
 
