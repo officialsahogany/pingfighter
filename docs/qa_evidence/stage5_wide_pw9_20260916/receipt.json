@@ -1,0 +1,439 @@
+{
+  "base": "03d3ff86069aed7ea6f3a85ed6c412b57f3e985d",
+  "branch": "codex/stage5-wide-20260916",
+  "status": "review_pending_partial_hongryun",
+  "sparse_S": 7504,
+  "assets_committed": false,
+  "guard": {
+    "cases": [
+      {
+        "dash_rallies": 62,
+        "guarded": 177,
+        "rallies": 200,
+        "rate": 0.885,
+        "reversals": 1.3,
+        "spread_positions": true,
+        "timeouts": 0,
+        "unscaled": false,
+        "width": 760.0
+      },
+      {
+        "dash_rallies": 62,
+        "guarded": 177,
+        "rallies": 200,
+        "rate": 0.885,
+        "reversals": 1.3,
+        "spread_positions": true,
+        "timeouts": 0,
+        "unscaled": true,
+        "width": 760.0
+      },
+      {
+        "dash_rallies": 33,
+        "guarded": 163,
+        "rallies": 200,
+        "rate": 0.815,
+        "reversals": 1.52,
+        "spread_positions": true,
+        "timeouts": 0,
+        "unscaled": false,
+        "width": 1334.0
+      },
+      {
+        "dash_rallies": 85,
+        "guarded": 125,
+        "rallies": 200,
+        "rate": 0.625,
+        "reversals": 0.915,
+        "spread_positions": true,
+        "timeouts": 0,
+        "unscaled": true,
+        "width": 1334.0
+      }
+    ],
+    "rallies_per_case": 200,
+    "ropes": true,
+    "seed": 20260915,
+    "stage": 5,
+    "variant": "hongryun"
+  },
+  "geometry": [
+    {
+      "acceptance": {
+        "boss_occluded_area_px2": 0.0,
+        "trail_clip_max_px": "(1920.0, 1079.73)"
+      },
+      "boss_y": 49.0,
+      "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+      "floor_source_size": "(1672.0, 941.0)",
+      "floor_texture_resident": true,
+      "hud_obstacles": 13,
+      "player_y": 688.0,
+      "renderer": "mobile",
+      "reserved_y": "(0.0, 0.0)",
+      "stage": 5,
+      "view": "(1920, 1080)",
+      "width": 1334.0
+    },
+    {
+      "acceptance": {
+        "boss_occluded_area_px2": 0.0,
+        "trail_clip_max_px": "(3837.292, 2157.0)"
+      },
+      "boss_y": 49.0,
+      "field": "[P: (0.708008, 0.0), S: (3836.584, 2157.0)]",
+      "floor_source_size": "(1672.0, 941.0)",
+      "floor_texture_resident": true,
+      "hud_obstacles": 13,
+      "player_y": 688.0,
+      "renderer": "mobile",
+      "reserved_y": "(0.0, 0.0)",
+      "stage": 5,
+      "view": "(3838, 2157)",
+      "width": 1334.0
+    }
+  ],
+  "clip": [
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 5995,
+        "outside": 6081
+      },
+      "on": {
+        "inside": 5989,
+        "outside": 0
+      },
+      "phase": "charge",
+      "side": "left",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 7146,
+        "outside": 6992
+      },
+      "on": {
+        "inside": 7163,
+        "outside": 0
+      },
+      "phase": "charge",
+      "side": "right",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 13954,
+        "outside": 13968
+      },
+      "on": {
+        "inside": 13951,
+        "outside": 0
+      },
+      "phase": "trail",
+      "side": "left",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 13589,
+        "outside": 13718
+      },
+      "on": {
+        "inside": 13589,
+        "outside": 0
+      },
+      "phase": "trail",
+      "side": "right",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 54995,
+        "outside": 54900
+      },
+      "on": {
+        "inside": 54995,
+        "outside": 0
+      },
+      "phase": "burst",
+      "side": "left",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.0)",
+      "clip_pixels": "[P: (212.96, 120.0), S: (1494.08, 840.0)]",
+      "off": {
+        "inside": 56510,
+        "outside": 53821
+      },
+      "on": {
+        "inside": 56510,
+        "outside": 0
+      },
+      "phase": "burst",
+      "side": "right",
+      "view": "(1920, 1080)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 30169,
+        "outside": 29011
+      },
+      "on": {
+        "inside": 30121,
+        "outside": 0
+      },
+      "phase": "charge",
+      "side": "left",
+      "view": "(3838, 2157)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 35984,
+        "outside": 36547
+      },
+      "on": {
+        "inside": 36128,
+        "outside": 0
+      },
+      "phase": "charge",
+      "side": "right",
+      "view": "(3838, 2157)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 67487,
+        "outside": 65098
+      },
+      "on": {
+        "inside": 67474,
+        "outside": 0
+      },
+      "phase": "trail",
+      "side": "left",
+      "view": "(3838, 2157)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 72350,
+        "outside": 70144
+      },
+      "on": {
+        "inside": 72350,
+        "outside": 0
+      },
+      "phase": "trail",
+      "side": "right",
+      "view": "(3838, 2157)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 286266,
+        "outside": 177924
+      },
+      "on": {
+        "inside": 286266,
+        "outside": 0
+      },
+      "phase": "burst",
+      "side": "left",
+      "view": "(3838, 2157)"
+    },
+    {
+      "canvas_to_pixel_scale": "(2.0, 2.000928)",
+      "clip_pixels": "[P: (215.0372, 120.0556), S: (3407.926, 1916.889)]",
+      "off": {
+        "inside": 294288,
+        "outside": 182785
+      },
+      "on": {
+        "inside": 294288,
+        "outside": 0
+      },
+      "phase": "burst",
+      "side": "right",
+      "view": "(3838, 2157)"
+    }
+  ],
+  "captures": [
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_fire_machine.png",
+      "sha256": "cb38bc95916cbfcd3c5c2daa7c56765bd90db156700df1d8d597c5e9a0ed77d1"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_inferno_burst_peak.png",
+      "sha256": "ba12e4a0fd52344ad68542cdece8e8f819c5cfd61a1a6c57f3cf4bf15d8a0bbb"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_inferno_burst_right_edge.png",
+      "sha256": "8724bc9b0d5febc6ce2f982a60f7ce9cd6a5305a5a174b47bc3b448521021b7c"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_inferno_charge.png",
+      "sha256": "86b386aeeb23fa0355856873b1b7da5b7d6d278c9a26b7638a9d1aa6e2bc45f9"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_inferno_trail_right_edge.png",
+      "sha256": "5d229c5b82457a9e1d58cd2c6a79599b16dd8817d3f3347cb02a481ad0d57132"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_rally.png",
+      "sha256": "081261d5689467d9085c80ee82ac36c6e5018662338d99e17d66a521646e08e8"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_reset.png",
+      "sha256": "b2b6ef0795a4b1c78f2e7cccd8d42e57e6e22944dc3cc13a905c1ad60132a11a"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_1920x1080_serve.png",
+      "sha256": "a70c0760bb1095b256d2b3375007a5a7c663b0d90e8e18d9f0d09f72aa0e5a15"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_fire_machine.png",
+      "sha256": "a21a38853576251a3380648f25e8203ed3a36c4fdd0563a87f764ca791c8439e"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_inferno_burst_peak.png",
+      "sha256": "1ec4a8b580b50249a1b9a7bc2afb7c6d7f37a7f124e24d3d5ae91e06e076dd5c"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_inferno_burst_right_edge.png",
+      "sha256": "b86d37bf8b3d76e4bd6dbcca58eaaf33c700e3bff735411c9cc6cf42c11f1fbf"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_inferno_charge.png",
+      "sha256": "98974affd11c9e7e2b81fbf9e2e3031406f5d7ca6e62d1509ea84ac51e0f3344"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_inferno_trail_right_edge.png",
+      "sha256": "66ec0e8ce151dbf6a721dbcb2ef9be40ee704757501b5d4c0bb233cc21c06fbf"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_rally.png",
+      "sha256": "f35148c6c96e4739a6b2a04bada3dc3293a80ee1f9e260dce9ce90c1e13bf42d"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_reset.png",
+      "sha256": "9ddf6472c74a35ef3a7faedddc97944fa9da045f536a9a6cbbc4a857a4fde2df"
+    },
+    {
+      "path": "godot/.godot/pw9_stage5/captures/candidate_hongryun_stage5_3838x2157_serve.png",
+      "sha256": "5b5e3153cbe598a043206451d364c9415ee4c3b750f8eb512608b4c4381d0fb8"
+    }
+  ],
+  "functional_smokes_passed": [
+    "stage5_center_border_background_lod_smoke",
+    "stage5_fire_machine_skillcard_boundary_smoke",
+    "stage5_hongryun_boss_hit_starpoint_drop_smoke",
+    "stage5_hongryun_fire_machine_payload_factory_smoke",
+    "stage5_hongryun_holy_barrier_motion_skip_smoke",
+    "stage5_hongryun_inferno_flame_shader_smoke",
+    "stage5_hongryun_payload_factory_smoke",
+    "stage5_hongryun_round_boundary_lifecycle_smoke",
+    "stage5_hud_lod_smoke",
+    "stage5_wide_guard_rate_smoke",
+    "stage5_wide_runtime_smoke",
+    "stage1_wide_boss_guard_rate_smoke",
+    "all_stages_width_policy_smoke",
+    "wide_context_width_audit_smoke",
+    "wide_floor_extension_smoke",
+    "boss_rope_bounce_smoke"
+  ],
+  "baseline_missing_variants": [
+    "danhong",
+    "mukhyeon"
+  ],
+  "mobile": {
+    "width": 760,
+    "ticks": 600,
+    "trace_sha256": "af54c47c158f2d130576c38ccdd60450909bc422dfaf04e8342ac445b0752e3e",
+    "changed_pixels": {
+      "charge": 0,
+      "trail": 0,
+      "burst": 0,
+      "floor": 0
+    },
+    "pixel_particles_enabled": false,
+    "physical_mobile_device": false
+  },
+  "gates": {
+    "focused_inventory": {"exit": 0, "tests": 587, "missing": 5, "allowed": 5, "new": 0, "stale": 0, "errors": 0},
+    "headless_load": 0,
+    "warning_scan": {
+      "exit": 0,
+      "scripts": 19
+    },
+    "vulkan_capture_resolutions": [
+      "1920x1080",
+      "3838x2157"
+    ],
+    "reverse_keepalive": 1,
+    "reverse_targets": 1,
+    "visual_shell_hydrated": -1073741819,
+    "baseline_mvp_runtime": 1,
+    "harness": "RED sparse .claude/skills missing",
+    "nightly": "NOT_RUN"
+  },
+  "verified_asset_inputs": [
+    {
+      "path": "res://assets/sprites/stage5/stage5_hongryun_boss_sheet.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_boss_sheet.png",
+      "sha256": "e27afba4edc74ffefe45221a98f70ac3746274c22a792bc0d8bbb8e06b1d0202"
+    },
+    {
+      "path": "res://assets/sprites/stage5/stage5_hongryun_boss_attack.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_boss_attack.png",
+      "sha256": "e20e5e07b12c15425371a5fd41475e38bccd86731741a9c7f42a423668cb191f"
+    },
+    {
+      "path": "res://assets/sprites/stage5/stage5_hongryun_boss_dash.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_boss_dash.png",
+      "sha256": "2e8a4aac32815f795c93e26493de481d6ec1970963de100717fb35edba17e71f"
+    },
+    {
+      "path": "res://assets/sprites/stage5/stage5_hongryun_boss_turn.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_boss_turn.png",
+      "sha256": "ddd1528da5a76e3b77712d477c83c00219be625e1bed6a47d537f85dc225d225"
+    },
+    {
+      "path": "res://assets/sprites/hud/stage5_hongryun_fireball_sheet_autosprite_v1.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_fireball_sheet_autosprite_v1.png",
+      "sha256": "92b311339aa102a354619d461a18e6eb1543a8717f755af3c075c3105232de94"
+    },
+    {
+      "path": "res://assets/sprites/hud/stage5_hongryun_vase_lantern_sprites_imagegen_v2.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_vase_lantern_sprites_imagegen_v2.png",
+      "sha256": "6da97bbf512bc1072523a8e5b82594dba22b295c74320505a03c656d2b473082"
+    },
+    {
+      "path": "res://assets/sprites/hud/stage5_hongryun_snake_pot_imagegen_v1.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_snake_pot_imagegen_v1.png",
+      "sha256": "0526b072018fdba9f63fd7d9fce022ea54524ed4adf3c2d11f66f3096b1152cc"
+    },
+    {
+      "path": "res://assets/sprites/hud/stage5_hongryun_cyber_snake_sheet_imagegen_v2.png",
+      "copy": "res://.godot/pw9_stage5/verified_sources/stage5_hongryun_cyber_snake_sheet_imagegen_v2.png",
+      "sha256": "b5d2ba9627cfcff23e0f6780514d7d6fe85a3ffcefc7217ab1b8240f60185976"
+    }
+  ]
+}

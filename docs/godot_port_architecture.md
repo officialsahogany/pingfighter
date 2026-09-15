@@ -6786,3 +6786,15 @@ compensation synchronization, including cancellation of a prepared resume.
 Seal: `tower_ascent_equipped_chosik_resume_smoke.gd`; full menu-to-main visual
 entry: `run_tower_equipped_chosik_resume_vulkan_qa.ps1`. See
 `tower_run_autosave_s12_implementation_report.md` for assumptions and gate exits.
+
+### PW9 Stage 5 wide playfield (2026-09-16)
+
+`stage5_inferno_playfield_clip.gd` owns the shared charge/trail/burst layer host,
+wide field-size fallback, structural clip and canvas-to-framebuffer material clip.
+The playfield renderer supplies the policy width and screen rect; the three FX
+hosts retain their phase/lifecycle ownership and the dedicated flame shader.
+`stage5_hongryun_state` owns width-aware projectile lifetime. The fire-machine
+owner expands target positions by width fractions and uses the live player row;
+hazard sizes and RNG draws remain unchanged. The background owner selects the
+unframed floor region before invoking `wide_floor_extension`; 760 retains full art.
+Seals and limitations: `stage5_wide_pw9_report_2026_09_16.md`.

@@ -54,8 +54,10 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		owner.set("ball_active", true)
 		owner.set("boss_pos", Vector2(width * boss_fraction - boss_width * 0.5, Policy.get_boss_lane_y(width)))
 		owner.set("boss_vel", 0.0)
-		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), 700.0))
-		owner.set("ball_pos", Vector2(width * serve_fraction, 680.0))
+		# 서브 원점은 정책 플레이어 열(풀블리드 688, 760 은 700)에서 20px 위.
+		var player_y := Policy.get_player_lane_y(width)
+		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), player_y))
+		owner.set("ball_pos", Vector2(width * serve_fraction, player_y - 20.0))
 		owner.set("ball_vel", Vector2(sin(angle), -cos(angle)) * LAUNCH_SPEED)
 		owner.set("ball_impact_boost", 1.0)
 		var ai := Ai.new()

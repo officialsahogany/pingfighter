@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
@@ -104,7 +106,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 		return
 	_ensure_textures()
 	_active_quality_scale = BattleRenderQuality.effect_scale(context)
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var width := float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
+	var fallback := Vector2(width * 0.5 - 50.0, WidthPolicy.get_boss_lane_y(width))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", fallback), fallback)
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var boss_hitbox_height: float = float(context.get("boss_hitbox_height", boss_size.y))
 	var center := Vector2(

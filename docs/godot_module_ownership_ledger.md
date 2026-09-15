@@ -13600,3 +13600,18 @@ D1 rev6 preserves the opt-in gate:
   configs, fresh writer/reader, S4/S5 parity, activation, compatibility, ordering,
   replay, rollback, and real Viper monk-swap resume. The Vulkan wrapper exercises
   actual menu Continue, main bootstrap, and character-info rendering.
+
+## PW9 Stage 5 wide geometry (2026-09-16)
+
+- `scripts/stages/stage5/stage5_inferno_playfield_clip.gd`: common parent for the
+  three existing inferno hosts; layer container, policy-sized clip and GRT-046
+  framebuffer conversion. It owns no gameplay, particles, phase timing or RNG.
+- `stage5_hongryun_playfield_renderer`: passes the current width/scale/offset
+  to that parent; charge clamps in game units before applying render scale.
+- `stage5_hongryun_state` / `stage5_hongryun_fire_machine_event`: projectile
+  lifetime / width-fraction target lanes and live player row, respectively.
+- `stage5_hongryun_pillar_background`: skips baked frame art in the wide branch
+  using source regions before the shared mirror extension; mobile path retained.
+- `stage5_wide_runtime_smoke`, `stage5_wide_guard_rate_smoke`,
+  `stage5_wide_clip_pixel_smoke`, and the Stage 5 Vulkan/mobile parity QA tools
+  seal those owners. Danhong/Mukhyeon are absent from the specified Git baseline.

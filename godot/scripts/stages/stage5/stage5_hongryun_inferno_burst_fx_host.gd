@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/stages/stage5/stage5_inferno_playfield_clip.gd"
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
@@ -33,7 +33,7 @@ var _core_material: ShaderMaterial = null
 var _ring_sprite: Sprite2D = null
 var _ring_material: ShaderMaterial = null
 var _ember_particles: GPUParticles2D = null
-var _additive_material: CanvasItemMaterial = null
+var _additive_material: ShaderMaterial = null
 var _active_tween: Tween = null
 var _intensity := 0.0
 var _ring_rotation := 0.0
@@ -44,6 +44,7 @@ static var _prewarmed := false
 static func prewarm_assets() -> void:
 	if _prewarmed:
 		return
+	ClipMaterial.prewarm()
 	ImpactFlareTextureCache.prewarm()
 	InfernoChargeFxHost.prewarm_assets()
 	_prewarmed = true
@@ -63,7 +64,6 @@ static func build_pipeline_status() -> Dictionary:
 func _ready() -> void:
 	z_as_relative = false
 	z_index = 14
-	_additive_material = _make_additive_material()
 	_build_children()
 	set_active(visible and not _state.is_empty())
 
@@ -72,12 +72,13 @@ func _ready() -> void:
 # game_offset + (playfield_pos + shake) * render_scale로 계산해 넘긴
 # screen-space 좌표. render_scale은 host node에 적용해 자식 sprite/
 # particle 크기까지 한 번에 맞춘다 (stage1_commando_firearm_fx_host 패턴).
-func trigger_burst(burst_pos: Vector2, enraged: bool = false, quality_scale: float = 1.0, render_scale: float = 1.0) -> void:
+func trigger_burst(burst_pos: Vector2, enraged: bool = false, quality_scale: float = 1.0, render_scale: float = 1.0, playfield_clip_rect: Rect2 = Rect2()) -> void:
 	PerfEventTrace.emit(15, 5501)
 	if _core_sprite == null:
 		_build_children()
 	_state = {
 		"burst_pos": burst_pos,
+		"playfield_clip_rect": playfield_clip_rect,
 		"enraged": enraged,
 		"quality_scale": clamp(quality_scale, 0.0, 1.0),
 		"render_scale": max(0.01, render_scale),
@@ -86,6 +87,7 @@ func trigger_burst(burst_pos: Vector2, enraged: bool = false, quality_scale: flo
 	position = burst_pos
 	scale = Vector2(max(0.01, render_scale), max(0.01, render_scale))
 	_position_children(Vector2.ZERO)
+	_apply_playfield_clip(_state, [_core_material, _ring_material, _additive_material])
 	_kill_active_tween()
 	_intensity = 0.0
 	_ring_rotation = 0.0
@@ -209,7 +211,7 @@ func _build_children() -> void:
 		_core_sprite.material = InfernoChargeFxHost.build_flame_material("hongryun_flame_burst")
 		_core_sprite.visible = false
 		_core_sprite.z_index = 1
-		add_child(_core_sprite)
+		_get_fx_layer_root().add_child(_core_sprite)
 		_core_material = _core_sprite.material as ShaderMaterial
 
 	if _ring_sprite == null:
@@ -222,7 +224,7 @@ func _build_children() -> void:
 		)
 		_ring_sprite.visible = false
 		_ring_sprite.z_index = 0
-		add_child(_ring_sprite)
+		_get_fx_layer_root().add_child(_ring_sprite)
 		_ring_material = _ring_sprite.material as ShaderMaterial
 
 	if _ember_particles == null:
@@ -241,13 +243,11 @@ func _build_children() -> void:
 		_ember_particles.process_material = _build_outward_ember_material()
 		_ember_particles.emitting = false
 		_ember_particles.z_index = 2
-		add_child(_ember_particles)
+		_get_fx_layer_root().add_child(_ember_particles)
 
 
-func _make_additive_material() -> CanvasItemMaterial:
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return mat
+func _make_additive_material() -> ShaderMaterial:
+	return ClipMaterial.build_material(true)
 
 
 static func _build_outward_ember_material() -> ParticleProcessMaterial:

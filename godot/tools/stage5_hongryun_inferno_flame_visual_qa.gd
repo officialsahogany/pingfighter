@@ -112,7 +112,7 @@ func _capture_phase(phase: String, output_dir: String) -> void:
 	await process_frame
 
 	var sprites: Array[Sprite2D] = []
-	for child in host.get_children():
+	for child in host.get_node("PlayfieldClip/Layers").get_children():
 		if child is Sprite2D:
 			sprites.append(child as Sprite2D)
 	if sprites.is_empty():

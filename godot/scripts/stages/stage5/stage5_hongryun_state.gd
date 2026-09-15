@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const Stage5HongryunPayloadFactory := preload("res://scripts/stages/stage5/stage5_hongryun_payload_factory.gd")
@@ -47,8 +49,8 @@ const FIREBALL_SPEED := 15.0
 const FIREBALL_RADIUS := 12.8
 const FIREBALL_OFFSCREEN_MARGIN := 100.0
 const BOSS_THROW_WINDUP_FRAMES := 25.0
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const FIELD_WIDTH := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := WidthPolicy.PLAYFIELD_HEIGHT
 
 # === 용 구슬 게이지 (홍련폭염 충전 카운터) ===
 # 원본 game_state.HONGRYUN_MAX_HITS == 5.
@@ -490,7 +492,7 @@ func _start_inferno(ball_vel: Vector2, deps: Dictionary, context: Dictionary = {
 
 
 func _get_inferno_base_velocity(context: Dictionary, fallback_vel: Vector2) -> Vector2:
-	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5))
+	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(_get_field_width(context) * 0.5, _get_field_height(context) * 0.5))
 	var direction: Vector2 = _get_locked_inferno_guard_target(context) - ball_pos
 	if direction.length() <= 0.001:
 		direction = fallback_vel if fallback_vel.length() > 0.001 else Vector2.DOWN
@@ -583,7 +585,7 @@ func _update_fireball_projectiles(fps_scale: float, context: Dictionary, deps: D
 		if pos.y + radius >= FIELD_HEIGHT:
 			_register_fireball_impact(pos, "floor", deps)
 			continue
-		if _is_fireball_inside_keepalive_bounds(pos):
+		if _is_fireball_inside_keepalive_bounds(pos, context):
 			next_projectiles.append(projectile)
 	fireball_projectiles = next_projectiles
 
@@ -621,7 +623,7 @@ func _resolve_fireball_player_hit(pos: Vector2, context: Dictionary, deps: Dicti
 func _update_inferno(delta: float, fps_scale: float, context: Dictionary, deps: Dictionary, result: Dictionary) -> void:
 	var perf_logger: Object = deps.get("perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
-	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5))
+	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(_get_field_width(context) * 0.5, _get_field_height(context) * 0.5))
 	var ball_vel: Vector2 = _get_vector2(context, "ball_vel", Vector2.ZERO)
 	if inferno_base_vel.length() <= 0.001:
 		inferno_base_vel = _get_locked_inferno_guard_target(context) - ball_pos
@@ -897,10 +899,10 @@ func _set_stage5_inferno_mode(active: bool, deps: Dictionary) -> void:
 	_perf_end(perf_logger, "physics.stage5.hongryun.inferno_mode", sample_start)
 
 
-func _is_fireball_inside_keepalive_bounds(pos: Vector2) -> bool:
+func _is_fireball_inside_keepalive_bounds(pos: Vector2, context: Dictionary = {}) -> bool:
 	return (
 		pos.x >= -FIREBALL_OFFSCREEN_MARGIN
-		and pos.x <= FIELD_WIDTH + FIREBALL_OFFSCREEN_MARGIN
+		and pos.x <= _get_field_width(context) + FIREBALL_OFFSCREEN_MARGIN
 		and pos.y >= -FIREBALL_OFFSCREEN_MARGIN
 		and pos.y <= FIELD_HEIGHT + FIREBALL_OFFSCREEN_MARGIN
 	)
@@ -968,7 +970,7 @@ func _roll_boss_hit_starpoint_drops(deps: Dictionary, context: Dictionary) -> vo
 	var drop_count: int = resolve_boss_hit_starpoint_drop_count(rng.randf())
 	if drop_count <= 0:
 		return
-	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(FIELD_WIDTH * 0.5, 120.0))
+	var ball_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2(_get_field_width(context) * 0.5, 120.0))
 	for _idx in range(drop_count):
 		var drop_pos := Vector2(
 			clamp(
@@ -1152,7 +1154,7 @@ func _get_boss_throw_progress() -> float:
 
 
 func _get_boss_fireball_origin(context: Dictionary) -> Vector2:
-	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2(FIELD_WIDTH * 0.5 - 50.0, 55.0))
+	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2(_get_field_width(context) * 0.5 - 50.0, WidthPolicy.get_boss_lane_y(_get_field_width(context))))
 	var boss_size: Vector2 = _get_vector2(
 		context,
 		"boss_paddle_size",
@@ -1162,7 +1164,7 @@ func _get_boss_fireball_origin(context: Dictionary) -> Vector2:
 
 
 func _get_player_rect(context: Dictionary) -> Rect2:
-	var player_pos: Vector2 = _get_vector2(context, "player_pos", Vector2(FIELD_WIDTH * 0.5 - 77.5, 690.0))
+	var player_pos: Vector2 = _get_vector2(context, "player_pos", Vector2(_get_field_width(context) * 0.5 - 77.5, WidthPolicy.get_player_lane_y(_get_field_width(context))))
 	var player_size: Vector2 = _get_vector2(
 		context,
 		"player_paddle_size",

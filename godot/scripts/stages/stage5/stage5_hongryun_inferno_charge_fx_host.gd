@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/stages/stage5/stage5_inferno_playfield_clip.gd"
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
@@ -235,7 +235,7 @@ var _state: Dictionary = {}
 var _heat_sprite: Sprite2D = null
 var _heat_material: ShaderMaterial = null
 var _ember_particles: GPUParticles2D = null
-var _additive_material: CanvasItemMaterial = null
+var _additive_material: ShaderMaterial = null
 var _current_preset := ""
 var _dragon_ring_sprite: Sprite2D = null
 var _dragon_ring_material: ShaderMaterial = null
@@ -249,6 +249,7 @@ static var _prewarmed := false
 static func prewarm_assets() -> void:
 	if _prewarmed:
 		return
+	ClipMaterial.prewarm()
 	ImpactFlareTextureCache.prewarm()
 	# 전용 화염 셰이더는 preload 상수라 참조만으로 리소스가 산다. PSO 컴파일은
 	# battle_pso_prewarmer가 stage5 스텝에서 따로 굽는다(GRT-042: 여기서
@@ -286,7 +287,6 @@ static func build_pipeline_status() -> Dictionary:
 func _ready() -> void:
 	z_as_relative = false
 	z_index = 12
-	_additive_material = _make_additive_material()
 	_build_children()
 	set_active(visible and not _state.is_empty())
 
@@ -300,6 +300,7 @@ func sync_state(next_state: Dictionary, active: bool) -> void:
 		return
 	elapsed_sec = float(Time.get_ticks_msec()) / 1000.0
 	_apply_state()
+	_apply_playfield_clip(_state, [_heat_material, _dragon_ring_material, _additive_material])
 	queue_redraw()
 
 
@@ -346,7 +347,7 @@ func _apply_state() -> void:
 	# 계산해 넘긴 screen-space 좌표. 호스트는 그 위치에 자기 자신을 두고,
 	# 자식 sprite/particle은 Vector2.ZERO에 두어 host.scale = render_scale가
 	# 크기까지 일치시키게 한다 (stage1_commando_firearm_fx_host 패턴).
-	var ball_pos: Vector2 = _as_vector2(_state.get("ball_pos", Vector2(380.0, 375.0)), Vector2(380.0, 375.0))
+	var ball_pos: Vector2 = _as_vector2(_state.get("ball_pos", field_center(_state)), field_center(_state))
 	var render_scale: float = max(0.01, float(_state.get("render_scale", 1.0)))
 	position = ball_pos
 	scale = Vector2(render_scale, render_scale)
@@ -450,7 +451,7 @@ func _build_children() -> void:
 		_heat_sprite.material = build_flame_material("hongryun_flame_charge")
 		_heat_sprite.visible = false
 		_heat_sprite.z_index = 0
-		add_child(_heat_sprite)
+		_get_fx_layer_root().add_child(_heat_sprite)
 		_heat_material = _heat_sprite.material as ShaderMaterial
 		_current_preset = "hongryun_flame_charge"
 
@@ -462,7 +463,7 @@ func _build_children() -> void:
 		_dragon_ring_sprite.material = build_flame_material("hongryun_flame_dragon_ring")
 		_dragon_ring_sprite.visible = false
 		_dragon_ring_sprite.z_index = 1
-		add_child(_dragon_ring_sprite)
+		_get_fx_layer_root().add_child(_dragon_ring_sprite)
 		_dragon_ring_material = _dragon_ring_sprite.material as ShaderMaterial
 
 	if _ember_particles == null:
@@ -481,13 +482,11 @@ func _build_children() -> void:
 		_ember_particles.process_material = _build_inward_ember_material()
 		_ember_particles.emitting = false
 		_ember_particles.z_index = 2
-		add_child(_ember_particles)
+		_get_fx_layer_root().add_child(_ember_particles)
 
 
-func _make_additive_material() -> CanvasItemMaterial:
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return mat
+func _make_additive_material() -> ShaderMaterial:
+	return ClipMaterial.build_material(true)
 
 
 static func _build_inward_ember_material() -> ParticleProcessMaterial:
