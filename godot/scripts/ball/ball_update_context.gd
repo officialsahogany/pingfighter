@@ -40,7 +40,7 @@ func build_update_context(owner: Object) -> Dictionary:
 
 func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void:
 	var width := float(context.get("width", 760.0))
-	var enabled := PlayfieldWidthPolicy.is_full_bleed(width) and int(context.get("current_stage", 1)) == 1
+	var enabled := PlayfieldWidthPolicy.is_full_bleed(width)
 	var registry: Object = owner_snapshot.get_owner_value(owner, "gameplay_modules", null)
 	if (not enabled or not bool(context.get("ball_active", false))) and registry != null and registry.has_method("get_cached_instance"):
 		var hits: Object = registry.get_cached_instance("hud_obstacle_hit_state")

@@ -12,7 +12,7 @@ func _init() -> void:
 	owner.selection_state = selection
 	var lifecycle := preload("res://scripts/core/battle_scene_selection_startup_lifecycle.gd").new()
 	for stage in [1, 2]:
-		var expected := Policy.STAGE1_PLAYFIELD_WIDTH if stage == 1 else 760.0
+		var expected := 1334.0
 		selection.selection = {"stage_id": stage, "runtime_character_id": "smasher", "tower_map_seed": 1234}
 		lifecycle.apply_selection_state(owner)
 		_expect(owner.get("playfield_width") == expected, "selection entry %d" % stage)

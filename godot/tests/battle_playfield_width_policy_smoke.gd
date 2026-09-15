@@ -33,8 +33,9 @@ func _init() -> void:
 	var flow := Flow.new()
 	_expect(Policy.get_width(null) == 760.0, "null fallback")
 	_expect(Policy.width_for_stage(1) == Policy.STAGE1_PLAYFIELD_WIDTH, "stage 1 width")
-	for stage in range(2, 9):
-		_expect(Policy.width_for_stage(stage) == 760.0, "other stage width")
+	for stage in range(2, 8):
+		_expect(Policy.width_for_stage(stage) == 1334.0, "PW-9 released stage width")
+	_expect(Policy.width_for_stage(8) == 760.0, "unreleased stage width")
 	_expect(Policy.apply_stage_entry(owner) == Policy.STAGE1_PLAYFIELD_WIDTH and owner.playfield_width == Policy.STAGE1_PLAYFIELD_WIDTH, "entry writes width")
 	_expect(Policy.sync_frame(owner, null) == Policy.STAGE1_PLAYFIELD_WIDTH, "no registry preserves entry")
 	_expect(Policy.sync_frame(owner, registry) == Policy.STAGE1_PLAYFIELD_WIDTH, "no flow preserves entry")
@@ -58,8 +59,8 @@ func _init() -> void:
 		_expect(Policy.sync_frame(owner, registry) == width, "overlay retains underlying width")
 	owner.current_stage = 2
 	flow.phase = "COMBAT"
-	_expect(Policy.sync_frame(owner, registry) == 760.0, "stage 2 combat")
-	_expect(Policy.apply_stage_entry(owner) == 760.0, "stage 2 entry")
+	_expect(Policy.sync_frame(owner, registry) == 1334.0, "stage 2 combat")
+	_expect(Policy.apply_stage_entry(owner) == 1334.0, "stage 2 entry")
 	if _failures.is_empty():
 		print("battle_playfield_width_policy_smoke: ok")
 		quit(0)

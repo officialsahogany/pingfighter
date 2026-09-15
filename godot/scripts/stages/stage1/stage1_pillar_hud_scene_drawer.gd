@@ -307,7 +307,7 @@ func draw_active_item_hud(
 		sample_start = _perf_begin(perf_logger)
 		_draw_stage1_boss_skill_hud(canvas, context, registry, view_size, game_offset, game_size, time_seconds)
 		_perf_end(perf_logger, "stage1.pillar.boss_skill_hud", sample_start)
-	if BossCardSpec.is_wide(context) and int(context.get("current_stage", 1)) == 1:
+	if BossCardSpec.is_wide(context):
 		var ball_context := _get_cached_module(registry, "ball_update_context")
 		var hits := _get_cached_module(registry, "hud_obstacle_hit_state")
 		if ball_context != null and hits != null:
@@ -489,6 +489,10 @@ func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect
 
 
 func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
+	# This facade owns Stage 1 card identities. Other stage rails must publish
+	# their own visible rectangles before they can become physical bumpers.
+	if int(context.get("current_stage", 1)) != 1:
+		return {}
 	var offset: Vector2 = context.game_offset
 	var size: Vector2 = context.game_size
 	_prepare_top_bar_currency(context, registry, offset, size)

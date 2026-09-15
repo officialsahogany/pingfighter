@@ -1,5 +1,25 @@
 # Godot Port Architecture
 
+## PW-9 batch 0: shared wide stage foundation
+
+`battle_playfield_width_policy` selects 1334 for released desktop stages 1–7,
+760 for mobile and special IDs. Width, rather than stage identity, enables shared
+HUD bumpers, ropes, collision feedback and route aiming. Stage-specific content
+still uses stage identity. HUD collision geometry is invalidated on stage changes.
+
+`stages/common/wide_floor_extension` owns the unchanged logical 760-wide center
+and mirrored 287-wide strips. Existing floor owners retain texture loading,
+prewarm, tint and decoration ownership; the helper only submits draw commands.
+The Stage 1 extension script remains a compatibility facade. Stage 3 prewarms
+its 760 checker texture and both stadium geometries, avoiding a new wide image
+bake during drawing. Wide paths skip procedural inner frames and reserve no
+vertical layout margins. Decorations embedded in source art remain source art.
+
+Root battle contexts carry owner width to ball, skills, AI and weather. Internal
+AI evasion prediction resolves width-only right bounds through the shared bounds
+owner. The audit and pending per-stage mechanics/HUD work are recorded in
+`docs/reports/pw9_batch0_2026_09_16.md`.
+
 ## PW-8: wide player lane and sustained timer anchor
 
 `battle_playfield_width_policy` owns the wide player floor: the paddle bottom is

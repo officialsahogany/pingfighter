@@ -1,0 +1,116 @@
+{
+  "base": "8075ccc48c513335a3bd977eefaa1d82d5515407",
+  "tree": "C:/codex_gate_trees/d0_render_timing_20260912",
+  "wrapper_exit": 0,
+  "log": ".tmp/pw9_batch0/vulkan_verified.log",
+  "captures": [
+    {
+      "stage": 2,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage2_1920x1080_serve.png",
+      "sha256": "a92d7a0609997994fb80e12fc57e8568923425619aa6dd0a6aafdd2b62d311f5",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(1003.0, 1568.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 2,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    },
+    {
+      "stage": 3,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage3_1920x1080_serve.png",
+      "sha256": "153377a570060602b44a5c8fb7900a86318424aac3642caeaa00d4ddb53a293c",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(760.0, 750.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 3,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    },
+    {
+      "stage": 4,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage4_1920x1080_serve.png",
+      "sha256": "6a4893ea519857b626116577f5781348b92980bc01936aa487880e914873aae6",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(760.0, 750.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 4,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    },
+    {
+      "stage": 5,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage5_1920x1080_serve.png",
+      "sha256": "eb5127c268ed538ed532bcdc27c6a34412a3e7360ad5d07cddc64ba7f4b53752",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(1672.0, 941.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 5,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    },
+    {
+      "stage": 6,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage6_1920x1080_serve.png",
+      "sha256": "c287b8492bd1461e9397854fe5cd65c305a3f053e81e639f41bc7ddc0c13a35f",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(1254.0, 1254.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 6,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    },
+    {
+      "stage": 7,
+      "path": "godot/.godot/pw9/captures/pw9_final_dalji_stage7_1920x1080_serve.png",
+      "sha256": "24288b27ece59c20455a2bb1d4d09aaa62abd99078fb3a592403d84736bef4a5",
+      "geometry": {
+        "boss_y": 49,
+        "field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+        "floor_source_size": "(1520.0, 1500.0)",
+        "floor_texture_resident": true,
+        "hud_obstacles": 13,
+        "player_y": 688,
+        "renderer": "mobile",
+        "reserved_y": "(0.0, 0.0)",
+        "stage": 7,
+        "view": "(1920, 1080)",
+        "width": 1334
+      }
+    }
+  ]
+}

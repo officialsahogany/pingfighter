@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
@@ -191,7 +193,8 @@ func _draw_playfield_heat(canvas: CanvasItem, width: float, height: float, conte
 		var y := fposmod(phase * 38.0 + float(idx) * height / float(line_count), height)
 		var alpha := 0.035 + 0.025 * sin(phase + float(idx))
 		canvas.draw_line(Vector2(14.0, y), Vector2(width - 14.0, y + sin(phase + float(idx)) * 8.0), Color(1.0, 0.26, 0.08, alpha), 1.2, true)
-	_draw_stage5_border(canvas, width, height, context, quality_scale)
+	if not WidthPolicy.is_full_bleed(width):
+		_draw_stage5_border(canvas, width, height, context, quality_scale)
 
 
 func _draw_stage5_border(canvas: CanvasItem, width: float, height: float, context: Dictionary, quality_scale: float) -> void:

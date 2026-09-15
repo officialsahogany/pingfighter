@@ -2,7 +2,9 @@ extends RefCounted
 
 const OwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const DEFAULT_PLAYFIELD_WIDTH := 760.0
-const STAGE1_PLAYFIELD_WIDTH := 1334.0
+const WIDE_PLAYFIELD_WIDTH := 1334.0
+# Compatibility alias for the existing Stage 1 seals and callers.
+const STAGE1_PLAYFIELD_WIDTH := WIDE_PLAYFIELD_WIDTH
 const PLAYFIELD_HEIGHT := 750.0
 const BOSS_WIDE_MOVEMENT_SCALE_MODE := "width_ratio"
 const PLAYER_WIDE_MOVEMENT_SCALE := 1.5
@@ -57,8 +59,11 @@ static func get_layout_margins_y(width: float, legacy_margin: float = 30.0) -> V
 	return Vector2.ZERO if is_full_bleed(width) else Vector2(legacy_margin, legacy_margin)
 
 
-static func width_for_stage(stage_id: int) -> float:
-	return STAGE1_PLAYFIELD_WIDTH if stage_id == 1 else DEFAULT_PLAYFIELD_WIDTH
+static func width_for_stage(stage_id: int, mobile: bool = false) -> float:
+	if mobile or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
+		return DEFAULT_PLAYFIELD_WIDTH
+	# Tutorial/practice and unreleased stage IDs keep their existing 760 layout.
+	return WIDE_PLAYFIELD_WIDTH if stage_id >= 1 and stage_id <= 7 else DEFAULT_PLAYFIELD_WIDTH
 
 
 static func get_width(owner: Object) -> float:
