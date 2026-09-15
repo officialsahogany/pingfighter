@@ -4,6 +4,7 @@ const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const SmasherDashMotionState := preload("res://scripts/characters/smasher_dash_motion_state.gd")
 const SmasherDashTokenState := preload("res://scripts/characters/smasher_dash_token_state.gd")
@@ -112,7 +113,8 @@ func start(
 	consume_token: bool = true,
 	skip_recovery: bool = false,
 	base_paddle_height: float = PLAYER_BASE_PADDLE_HEIGHT,
-	base_paddle_width: float = PLAYER_BASE_PADDLE_WIDTH
+	base_paddle_width: float = PLAYER_BASE_PADDLE_WIDTH,
+	playfield_width: float = PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 ) -> bool:
 	var duration_frames: float = _get_dash_duration_frames(runtime_perk_state, registry)
 	if not motion_state.start(
@@ -123,7 +125,7 @@ func start(
 		_get_dash_acceleration_level(runtime_perk_state),
 		base_paddle_height,
 		skip_recovery,
-		compute_dash_distance_multiplier(runtime_perk_state),
+		compute_dash_distance_multiplier(runtime_perk_state, playfield_width),
 		base_paddle_width
 	):
 		return false
@@ -214,14 +216,15 @@ func _get_dash_recharge_frames(runtime_perk_state: Object, registry: Object = nu
 
 # 5캐릭 공용 대쉬가 시작할 때 전투 스탯 소유자가 조립한 거리 배율을 한 번
 # 스냅샷한다. 구형/집중 테스트 프로브는 기존 신비의 주사위 API로 폴백한다.
-static func compute_dash_distance_multiplier(runtime_perk_state: Object) -> float:
+static func compute_dash_distance_multiplier(runtime_perk_state: Object, playfield_width: float = PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH) -> float:
+	var field_scale := PlayfieldWidthPolicy.get_player_dash_distance_scale(playfield_width)
 	if runtime_perk_state == null:
-		return 1.0
+		return field_scale
 	if runtime_perk_state.has_method("get_dash_distance_multiplier"):
-		return maxf(0.0, float(runtime_perk_state.get_dash_distance_multiplier()))
+		return maxf(0.0, float(runtime_perk_state.get_dash_distance_multiplier())) * field_scale
 	if runtime_perk_state.has_method("get_mystic_dice_multiplier"):
-		return maxf(0.0, float(runtime_perk_state.get_mystic_dice_multiplier("dash_distance")))
-	return 1.0
+		return maxf(0.0, float(runtime_perk_state.get_mystic_dice_multiplier("dash_distance"))) * field_scale
+	return field_scale
 
 
 # --- 실전 대시 스탯 산식의 단일 소유자 -------------------------------------

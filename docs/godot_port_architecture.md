@@ -83,6 +83,16 @@ four samples; Batch B smokes exercise the unmodified live bumper context.
 
 ## PW-2 rev1: boss movement across a wide field
 
+PW-6 Batch B enables the desktop full-bleed player factor at 1.5 and adds
+a separate 1.3 dash-distance factor in `battle_playfield_width_policy`.
+The player config builder applies movement before the final optional mount
+override. Both ordinary/chain/half/Soul Burst and sensor dash launch paths
+pass the court width to `smasher_dash_state`, which snapshots the composed
+distance once. Serin shadow reach, dash spirit, returning light, Ring Dash
+and online snapshots consume that same distance field. TAB stat projection
+uses the same policy and explains the field contribution. Rope recoil keeps
+its independent PW-4 constants; 760-wide courts keep factor 1.0.
+
 `battle_playfield_width_policy` owns the width/default-width boss movement
 ratio and the separate player knob (default 1.0). The boss context builder
 applies the ratio to ordinary speed, acceleration and deceleration; live

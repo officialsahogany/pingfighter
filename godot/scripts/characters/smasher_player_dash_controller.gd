@@ -95,7 +95,8 @@ func try_start_sensor_dash(
 		false,
 		true,
 		_get_paddle_height(config),
-		_get_paddle_width(config)
+		_get_paddle_width(config),
+		float(config.get("width", 760.0))
 	):
 		return {"started": false}
 
@@ -186,7 +187,8 @@ func _start_dash(
 			not use_soul_burst,
 			false,
 			_get_paddle_height(config),
-			_get_paddle_width(config)
+			_get_paddle_width(config),
+			float(config.get("width", 760.0))
 		)
 	):
 		return {"started": false, "special_gauge": next_special_gauge}
