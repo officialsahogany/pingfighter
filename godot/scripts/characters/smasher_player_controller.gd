@@ -21,6 +21,8 @@ func update(
 	var next_speed: float = player_speed
 	var next_special_gauge: float = float(config.get("special_gauge", 0.0))
 	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
+	if warp_gate_state != null and warp_gate_state.has_method("sync_movement_config"):
+		warp_gate_state.sync_movement_config(config)
 	var rope_movement: Object = deps.get("movement_state", null)
 	var rope_locked: bool = rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()
 	if config.has("hud_ropes"):
@@ -506,6 +508,10 @@ func _build_warp_motion_config(config: Dictionary, warp_gate_state: Object) -> D
 	var motion_config := config.duplicate()
 	motion_config["play_left"] = float(motion_bounds.get("play_left", config.get("play_left", 0.0)))
 	motion_config["play_right"] = float(motion_bounds.get("play_right", config.get("play_right", 0.0)))
+	# Both walking and post-dash contact consume this config before final wrap.
+	# The live HUD context stays intact for the next inactive frame.
+	if warp_gate_state.is_active():
+		motion_config.erase("hud_ropes")
 	return motion_config
 
 

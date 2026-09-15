@@ -35,6 +35,19 @@ drawn card rectangles and IDs; physics never advances the card shuffle.
 Legacy 760 and non-battle paths do not acquire the new collision context.
 ## PW-4: HUD paddle ropes
 
+PW-6 C: `hud_rope_context` also publishes `player_rope_left/right` as paddle
+edge limits from its cached chord geometry. `smasher_warp_gate_state` reads
+these before activation/movement and owns the common lines for wrapping,
+open bounds, entry/fade/resume bursts, mirror offsets and dash afterimages.
+The shared player controller removes rope contact from the active warp motion
+config before walking or dash resolution; the caller's HUD context remains
+available on expiry. Presentation receives the same lines for both node FX
+and immediate fallback throats, while clipping still uses the full field.
+760 and contexts without HUD ropes retain 0/field-width wall behavior.
+`warp_gate_hud_anchor_smoke` covers both directions, walk/dash, widths and
+paddle heights, round resume/expiry, and inactive rope restoration. The Vulkan
+wrapper checks both rendered throat positions and framebuffer illumination.
+
 `hud_rope_context` uses the PW-2 obstacle layout and live HUD context. It caches
 paddle-band candidates and center bounds together with the geometry key.
 `hud_rope_bounce_resolver` is the shared pure circle-chord/rect contact function;

@@ -44,3 +44,7 @@ func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> 
 	if boss:
 		context["boss_rope_left"] = _left
 		context["boss_rope_right"] = _right
+	else:
+		# Edge coordinates, from the same paddle-band chords used by contact.
+		context["player_rope_left"] = _left - paddle_width * 0.5
+		context["player_rope_right"] = _right + paddle_width * 0.5

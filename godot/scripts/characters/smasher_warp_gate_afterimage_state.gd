@@ -82,16 +82,17 @@ func start_from_wrap(
 	paddle_size: Vector2,
 	motion_start_pos: Vector2,
 	field_width: float,
-	deps: Dictionary
+	deps: Dictionary,
+	gate_left: float = 0.0
 ) -> void:
 	if not _is_dash_motion_active(deps):
 		start(current_msec, player_pos, paddle_size)
 		return
 
 	_begin_window(current_msec, player_pos, paddle_size)
-	var max_player_x: float = maxf(0.0, field_width - _sample_anchor_size.x)
-	var dash_start := Vector2(clampf(motion_start_pos.x, 0.0, max_player_x), player_pos.y)
-	var entry_x: float = max_player_x if player_pos.x < field_width * 0.5 else 0.0
+	var max_player_x: float = maxf(gate_left, field_width - _sample_anchor_size.x)
+	var dash_start := Vector2(clampf(motion_start_pos.x, gate_left, max_player_x), player_pos.y)
+	var entry_x: float = max_player_x if player_pos.x < (gate_left + field_width) * 0.5 else gate_left
 	var entry_pos := Vector2(entry_x, player_pos.y)
 	_append_sample(current_msec - DASH_PORTAL_SAMPLE_AGE_MSEC * 2, dash_start, _sample_anchor_size)
 	_append_sample(current_msec - DASH_PORTAL_SAMPLE_AGE_MSEC, entry_pos, _sample_anchor_size)

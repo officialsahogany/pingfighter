@@ -37,6 +37,7 @@ var _prewarm_complete := false
 
 
 var _field_width := FIELD_WIDTH
+var _gate_lines := Vector2(0.0, FIELD_WIDTH)
 
 
 func prewarm_step() -> bool:
@@ -75,9 +76,11 @@ func draw(
 	last_player_pos: Vector2,
 	last_player_size: Vector2,
 	portals: Array[Dictionary],
-	afterimage_smoke_puffs: Array[Dictionary]
+	afterimage_smoke_puffs: Array[Dictionary],
+	gate_lines: Vector2 = Vector2.INF
 ) -> void:
 	_field_width = Vector2(node_fx_layout.get("game_size", Vector2(FIELD_WIDTH, FIELD_HEIGHT) * float(node_fx_layout.get("render_scale", 1.0)))).x / maxf(0.001, float(node_fx_layout.get("render_scale", 1.0)))
+	_gate_lines = Vector2(0.0, _field_width) if gate_lines == Vector2.INF else gate_lines
 	if canvas == null:
 		return
 	var node_fx_synced: bool = _sync_node_fx(
@@ -400,8 +403,8 @@ func _get_wall_portal_center_x(side: int, size: float) -> float:
 	var radius_x: float = max(1.0, size * 0.24)
 	var center_offset: float = radius_x * WALL_PORTAL_THROAT_ANCHOR_RATIO
 	if side < 0:
-		return center_offset
-	return _field_width - center_offset
+		return _gate_lines.x + center_offset
+	return _gate_lines.y - center_offset
 
 
 func _draw_portal_frame(

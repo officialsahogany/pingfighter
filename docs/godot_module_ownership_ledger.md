@@ -1,5 +1,20 @@
 # Godot Module Ownership Ledger
 
+## PW-6 batch C (2026-09-15)
+
+- `hud/hud_rope_context`: publishes player edge limits from the existing
+  paddle-band chord calculation; no duplicate orb radius/position constants.
+- `characters/smasher_warp_gate_state`: shared warp lines, activation/motion
+  sync, wrap, mirror collision/draw context and portal lifecycle coordinates.
+- `characters/smasher_player_controller`: active warp takes precedence over
+  both walk and post-dash HUD rope contact through the local motion config.
+- `characters/smasher_warp_gate_afterimage_state`: optional left endpoint
+  preserves legacy callers and bounds dash entry samples to the gate interval.
+- `characters/smasher_warp_gate_presentation`: positions existing portal FX
+  throats at supplied lines; full-field clipping and FX artwork are unchanged.
+- Seals: `warp_gate_hud_anchor_smoke`, existing warp/rope suites, and
+  `run_warp_gate_hud_anchor_vulkan_qa.ps1` for real node FX/pixel proof.
+
 ## PW-5 (2026-09-15)
 
 - `battle_playfield_width_policy`: ROUTE_AIM follows current-stage width;
