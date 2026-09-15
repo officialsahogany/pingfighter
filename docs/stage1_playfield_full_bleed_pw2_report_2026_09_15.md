@@ -1,4 +1,205 @@
-# PW-2 배치 A 구현 보고서 — 2026-09-15
+# PW-2 배치 B 구현 보고서 — 2026-09-15
+
+이 문서의 **배치 B 절이 현재 판정**이다. 뒤쪽 배치 A 보고서는 당시 증거를 보존한 이력이며, 그 안의 x=127 및 B 미실행 표기는 현재 상태를 뜻하지 않는다.
+
+## B1. 판정과 격리 상태
+
+**배치 B 구현 완료, review_pending. 착지는 관제탑.**
+
+- **기능 GREEN:** 최종 회귀 **24/24**, wrapper exit 0. PW-1 9 + PW-2 A 4 + rev1 3 + B 3 + 인접 공 owner 3 + 변신 HUD 2.
+- **정적/로드 GREEN:** 접촉 GDScript **22/22** warning scan, headless load, scoped diff check 모두 exit 0.
+- **CI 목록 GREEN:** immutable tree `03de0114fa2ab61f842048696347bbcf89653a9c`, CI/pre-push **556종 일치**, 기존 허용 누락 5, 새 누락 0, stale 0.
+- **Vulkan GREEN:** 최종 소스의 달지 Stage 1 **세 해상도 3/3**, 실제 공 드라이버 반사·범퍼 링 밝기·서브·랠리·전리품·ROUTE_AIM 전후·표준 tree_quit 및 wrapper exit 0.
+- **의도된 RED:** 지정 반증 4개 모두 wrapper exit 1. 복구 후 네 파일 SHA-256 일치, 최종 씰 재통과.
+- **수정한 하네스 RED:** 기존 rev1 첫 접근 실험은 범퍼로 공이 아래로 되돌아오는 경로를 금지해 assert 후 timeout. 이동 비교 표본을 네 경우 모두 기존 벽 전용 코트로 명시했다. B 공 모델은 새 씰에서 직접 검증한다. 또 초기 Vulkan QA가 보유한 리소스 참조를 종료 전에 해제해 최종 세 실행의 native exit 0을 확인했다.
+- **남은 종료 경고:** Vulkan의 `ObjectDB instances leaked at exit` 경고는 남는다. 기존 A 보고서에도 남아 있던 경고이며 전체 엔진 종료 누수 수리를 주장하지 않는다.
+- **미실행:** CI 556종 전체·nightly, 모바일 실기, 모든 보스/아이템 조합의 장시간 자유 랠리, 독점 프로세스 성능 측정. 아래 결과는 명시된 범위의 증거다.
+
+| 항목 | 값 |
+| --- | --- |
+| 시작 기준 HEAD | `f4862d8cb54f1c5cbfd28983e59be92fb5bed299` — 사용자 지정 하한 `154a60e6a` 이후 최신 HEAD |
+| 브랜치 | `codex/stage1-playfield-full-bleed-20260915` |
+| 격리 트리 | `C:/codex_gate_trees/frame_cost_p1_20260911` |
+| 검증 코드 tip | `7548b31b055ccf105b607fa6a065371f2383bd16` |
+| 보고서 포함 tip | 위 코드 tip의 보고서 전용 후속 커밋. 최종 응답 SHA 또는 해당 브랜치의 `git rev-parse`로 확인 |
+| 본 트리 마지막 읽기 HEAD | `f4862d8cb54f1c5cbfd28983e59be92fb5bed299` |
+| 처분 | review_pending, 기존 PW-1 worktree lock과 ignored 증거 보존 |
+
+깨끗한 기존 격리 트리를 확인하고 재사용했다. 이전 A tip `3ceec827931eed5f64edd0cb5bc30d97de82adec`가 새 기준의 조상임을 확인한 뒤, 사용자 지시에 따라 브랜치를 새 기준 위로 옮겼다. 이전 rev1 tip/브랜치는 유지했다. 본 트리 소스·인덱스 편집, 통합, 푸시, 아라울 PNG/배선 WIP 반입, 새 전체 시딩 및 캐시 복제를 하지 않았다. 실행 중인 본 트리 에디터를 유지했다.
+
+| 분리 | SHA |
+| --- | --- |
+| B 물리·상태·geometry owner | `245eab425c612e4c0adb63c15a21904851c83278` |
+| B 피드백 | `e40e05958695d140cdc74e0093dc64cecf88fa7a` |
+| B 씰·Vulkan wrapper | `bd887cb51f219ccab88d3ba53c33eeea97828e09` |
+| CI 등록 | `7548b31b055ccf105b607fa6a065371f2383bd16` |
+
+## B2. 구현과 소비자
+
+### 공용 geometry와 캐시
+
+`battle_hud_obstacle_context`는 현재 캐릭터 설정의 슬롯 수, 아이템 용량, 뷰포트, 퍽/펫 구성, 보스 변형 및 실제 카드 owner 준비 상태로 geometry 키를 만든다. 카드 상단과 크기는 기존 HUD 준비 및 카드 renderer의 `build_card_layout` / `BossCardSpec.get_tray_rect`에서 얻는다. 카드가 아직 없으면 유령 사각형을 만들지 않는다.
+
+`battle_hud_obstacle_layout.build_obstacles`는 `stage1_pillar_ui_layout.get_field_anchors`만 소비한다. 원 3개 + 스킬 오브 N개 + 트레이 2개, 즉 **6종 / 총 N+5개**다. 달지 기본 N=5에서는 10개다. 760 배열은 비어 있으며 owner context에 새 키도 넣지 않는다. 배열과 각 Dictionary는 read-only, 같은 키는 같은 배열 참조다. 키가 변하면 새 배열로 교체한다.
+
+기존 ball prewarm 경로에서 geometry를 준비한다. 최종 Vulkan 세 실행 모두 장애물 build_count=1, 이후 실제 owner context 10회 조회에도 재생성 0이었다. 새 텍스처·첫 draw 리소스 로딩·AI 컨텍스트 주입은 없다.
+
+일반 폼은 설정 max_slots의 빈 소켓도 포함한다. **혼딸기 4칸 / 오딘 1칸 / 백린 탑승 2칸**으로 HUD가 대체되면 기존 폼 renderer의 궤도 매개변수를 공용 앵커에 전달하고, 숨겨진 일반 소켓 판정을 제거한다. 복귀 시 설정 슬롯 수를 복원한다. 세 폼의 기존 렌더 위치와 새 와이드 위치를 바이트 비교하고, 실제 owner가 생성한 범퍼 중심과도 대조했다. 760 변신 context의 키는 추가하지 않는다.
+
+### 실제 공 경로와 상태
+
+`ball_update_context` owner-state → 프레임 컨텍스트 → `ball_motion_event_processor._build_step_context`의 명시적 전달 → `ball_motion_stepper` → detector 순서다. 중간 whitelist에서도 **같은 배열 참조**를 전달한다. 충돌 순서는 기존 sand → wall 다음 **HUD → brick**이며, substep에서 첫 범퍼 하나만 반환한다.
+
+원은 안쪽으로 접근할 때만 확장 반지름 밖으로 분리하고 법선 반사한다. 사각은 최소 침투 축으로 분리하며 해당 법선으로 들어오는 경우에만 반사한다. 반사 속력 보존, `play_wall_hit(abs(v dot n))`, `hud_obstacle / 0.58` hit pulse, 오버드라이브 반사 통지를 검증했다. 황금 궤적 벽 보너스와 충전가방은 지급하지 않는다. 보상 spy의 일반 벽 양성 대조도 통과했다.
+
+`hud_obstacle_hit_state`는 id별 마지막 접촉 시각과 연속 접촉 수를 소유한다. 벽·빈 이동은 연속 수를 유지하며, 패들/다른 장애물은 끊는다. 서브·리셋·점수·공 비활성·760 강등은 펄스와 연속 수를 지운다. 진단용 누적 escape_count만 유지한다.
+
+A9는 **20번째 연속 실제 범퍼 접촉**에서 y에 ±1.5를 더하고 연속 수를 다시 센다. 기존 y의 부호를 따르고 y=0이면 전장 중앙 방향을 택한다. 난수는 쓰지 않는다. 인공 수평 통로(실제 아이템 트레이 맞은편에 테스트 사각 하나 추가)에서 20접촉 / 보정 1회 / 속도 (20,-1.5)를 확인했다. Vulkan QA 각 시퀀스에서는 escape_count=0이었다. 장시간 자연 랠리에서 발생률을 측정한 결과는 아니다.
+
+### 피드백
+
+`hud_obstacle_feedback`가 실제 HUD가 끝난 뒤 공용 배열의 원 링/사각 외곽선을 그린다. 250ms 동안 최대 0.60의 밝은 오버레이가 선형으로 사라진다. 기존 retained host 풀을 사용해 모든 대상에 같은 경로를 적용했다. 새 비트맵·텍스처 prewarm 변경은 없다. 생명주기 경계에서는 상태를 비워 잔상을 제거한다.
+
+### A6와 이전 rev1 비교 씰
+
+보스 AI 및 예측 소스는 바꾸지 않았고 `hud_obstacles`도 전달하지 않았다. 초기 기존 guard fixture는 상향 첫 접근이 범퍼에서 하향으로 돌아오자 `first approach must terminate at the boss` assert 뒤 빈 결과를 읽으며 멈췄다(`regression_first.log`, wrapper 18 PASS / 1 timeout RED).
+
+rev1 fixture의 네 표본에 동일하게 `context.erase("hud_obstacles")`를 적용해 **이동 폭 스케일만 비교하는 기존 벽 전용 실험**임을 명시했다. 임계값·seed·200회 표본·분포·AI는 그대로다. 이는 범퍼를 포함한 전체 모델의 가드율이 GREEN이라는 증거가 아니다.
+
+| 통제 표본 | 방어율 | 방향 반전 평균 | timeout |
+| --- | --- | --- | --- |
+| 760 / 스케일 기본 | 85.5% | 1.375 | 0 |
+| 1334 / 스케일 기본 | 84.0% | 1.655 | 0 |
+| 760 / 스케일 OFF | 85.5% | 1.375 | 0 |
+| 1334 / 스케일 OFF | 64.5% | 1.010 | 0 |
+
+## B3. 씰·반증·바이트 동일성
+
+로그 루트는 격리 트리의 `godot/.godot/pw2_b/`다. 아래 최종 GREEN은 반증 복구 이후 소스다.
+
+| 게이트 | 증거 | 결과 |
+| --- | --- | --- |
+| PW-1 9 + A 4 + rev1 3 + B 3 + 공 owner 3 + 변신 HUD 2 | `final_smokes.log` | `PASS=24 FAIL=0 TOTAL=24`, exit 0 |
+| 접촉 GDScript 22개 | `final_warnings.log` | checked 22/22, no warnings, exit 0 |
+| headless load | `final_load.log` | passed / tree_quit, exit 0 |
+| CI/pre-push immutable inventory | `final_inventory.log` | 556 / allowed 5 / new 0, exit 0 |
+| 세 해상도 Vulkan | `final_vulkan.log` | 3 PASS, native 및 wrapper exit 0 |
+| 기준선..코드 tip 및 stage된 파일 diff check | Git | exit 0 |
+
+| 지정 반증 | 로그 | 실제 RED |
+| --- | --- | --- |
+| a. stepper의 HUD detector 호출 제거 | `reverse_a_no_detector_call.log` | 씰 7, 0 PASS / 1 FAIL, exit 1 |
+| b. owner-state 주입 제거 | `reverse_b_no_context_injection.log` | 씰 7 접근/사각/20접촉 실패, 760·분리 방향 음성 레그 유지, exit 1 |
+| c. 공용 gauge x를 147→157 | `reverse_c_shift_gauge.log` | A 씰 1 + B 씰 6 함께 0 PASS / 2 FAIL, exit 1 |
+| d. 여백 훅을 기존 대칭 여백으로 복원 | `reverse_d_remove_margin_hook.log` | A 씰 1, 0 PASS / 1 FAIL, exit 1 |
+
+임시 hunk를 원위치로 되돌린 뒤 detector 호출 파일·context·anchor·margin owner의 SHA-256이 반증 전 값과 모두 같았다. reset/checkout/stash/clean을 사용하지 않았다.
+
+760 바이트 비교는 **실제 시작 기준 f4862d8cb**의 네 공 owner(context/stepper/detector/event processor)를 임시 적용해 같은 fixture를 실행했다. 760 컨텍스트 키 + 세 발사 × 12스텝의 위치·속도·전체 step 결과를 직렬화한 SHA-256은 후보와 기준선 모두 다음 값이다. 이 값을 씰 7(d)에 고정했다.
+
+`3afce33d2fc2fd9b31527065c6e9b14a088c212f52fb6fb68a0fd86731980677`
+
+기준선 로그 `baseline_760_trace.log`는 B 기능이 없으므로 전체 씰 7은 예상대로 exit 1이며, 760 레그는 같았다. 760의 모든 게임 상황을 전수 비교했다는 뜻은 아니다. 기존 레이아웃 바이트 씰도 최종 24종 안에서 통과했다.
+
+## B4. A4 미러 표와 실제 화면 수치
+
+B는 착지된 A 및 x=147 정정을 이어받았다. `offset`은 전장 원점, `s=game_size.y/750`, W=1334다.
+
+| 요소 | 기존 760 경로 | 현재 와이드 전장 좌표/정책 |
+| --- | --- | --- |
+| 기력구슬 | 왼쪽 외부 열, PW-1 화면 클램프 | **(147,650), r55** |
+| 일반 초식구슬 | 게이지 주변 기존 궤도 | 같은 궤도, r24, 설정 max_slots; 활성 폼은 실제 대체 궤도 |
+| 플레이어 활주구슬 | 오른쪽 외부 열 / 하단 | **(W-91,653), r55** |
+| 보스 활주구슬 | 오른쪽 외부 열 / 상단 | **(W-91,112), r55** |
+| 액티브 트레이 | 아래 가로 | 우측 세로, 오른쪽 끝 W-34, 중심 y390 |
+| 보스 카드·망펫 레일 | 왼쪽 필러 중앙 스택 | 왼쪽 x24, 실제 top_limit+8, 현재 카드 크기 |
+| 퍽 스트립 | 왼쪽 외부 열 | offset.x+6s, 기존 y52s/폭52s |
+| 상태 오브 | 기력/활주구슬 추종 | 공용 새 중심 추종 |
+| 통화·M/TAB | 바깥 plaque/fallback | 전장 안 왼쪽 plaque, 기존 hit rect 게시 |
+| 점수·불씨 | 상단 여백 | 전장 위 overlay, 범퍼 대상 아님 |
+| 툴팁·튜토리얼 | 기존 anchor 및 화면 clamp | 공용 오브/슬롯 rect를 추종, clamp 유지 |
+
+Rect 표기는 (x,y,width,height), framebuffer px다. 캡처는 달지 기본 오브 5칸/아이템 용량 3칸이다.
+
+| 뷰 | 전장 rect (px) | 상단 board / 보스 hitbox 교차 높이 |
+| --- | --- | --- |
+| 1920x1080 | (0.00, 0.27, 1920.00, 1079.46) | 23.02px |
+| 2020x1246 | (0.00, 55.16, 2020.00, 1135.68) | 24.14px |
+| 2560x1600 | (0.00, 80.36, 2560.00, 1439.28) | 30.02px |
+
+16:9 상단 board와 보스 hitbox의 실제 교차 높이는 **23.02px(약 15.99 전장 단위)**다. 지시문 A2의 초기 추정 11단위보다 크다. 이는 rect 교차 측정이며 스프라이트 알파 픽셀 전수 가림 면적은 아니다. 실제 캡처로 함께 확인했고 보스 y는 이동하지 않았다.
+
+| 요소 | 1920x1080 | 2020x1246 | 2560x1600 |
+| --- | --- | --- | --- |
+| 기력구슬 | (132.41, 856.64, 158.32, 158.32) | (139.31, 956.13, 166.57, 166.57) | (176.55, 1222.19, 211.09, 211.09) |
+| 플레이어 활주구슬 | (1709.86, 860.96, 158.32, 158.32) | (1798.92, 960.68, 166.57, 166.57) | (2279.82, 1227.95, 211.09, 211.09) |
+| 보스 활주구슬 | (1709.86, 82.31, 158.32, 158.32) | (1798.92, 141.47, 166.57, 166.57) | (2279.82, 189.75, 211.09, 211.09) |
+| 아이템 트레이 | (1799.10, 462.28, 71.96, 198.62) | (1892.80, 541.23, 75.71, 208.97) | (2398.80, 696.37, 95.95, 264.83) |
+| 보스 카드 | (34.54, 80.87, 198.36, 171.72) | (36.34, 139.96, 208.80, 180.60) | (46.06, 187.83, 264.48, 228.96) |
+| 초식구슬 0 | (14.37, 944.84, 69.09, 69.09) | (15.12, 1048.93, 72.68, 72.68) | (19.16, 1339.79, 92.11, 92.11) |
+| 초식구슬 1 | (16.88, 849.22, 69.09, 69.09) | (17.76, 948.33, 72.68, 72.68) | (22.50, 1212.30, 92.11, 92.11) |
+| 초식구슬 2 | (71.06, 770.39, 69.09, 69.09) | (74.76, 865.39, 72.68, 72.68) | (94.74, 1107.19, 92.11, 92.11) |
+| 초식구슬 3 | (159.43, 733.79, 69.09, 69.09) | (167.73, 826.88, 72.68, 72.68) | (212.57, 1058.38, 92.11, 92.11) |
+| 초식구슬 4 | (266.27, 758.45, 69.09, 69.09) | (280.14, 852.83, 72.68, 72.68) | (355.02, 1091.27, 92.11, 92.11) |
+
+## B5. 최종 Vulkan 증거
+
+Godot 4.6.2, Forward Mobile / Vulkan 1.4.325, NVIDIA GeForce RTX 5070. 요청한 실제 framebuffer 크기와 1334×750 GPU readback을 확인했다. wrapper는 `-AllowDuringPlay`, 고유 로그 및 APPDATA 격리, finally 복구를 유지한다. 콘솔 shim의 자식 엔진이 Normal로 생성될 수 있어 최종 wrapper는 **실제 엔진 PID에 BelowNormal을 설정·검증**한다(21240 / 32864 / 18740).
+
+최종 native 로그: `godot/.godot/pw2/run_33536_20260915092953255/stage1_<해상도>.log`.
+PNG/geometry: `godot/.godot/pw2/captures/pw2_b_sealed_dalji_*`.
+
+서브·랠리·비접촉 범퍼·실제 범퍼 접촉·벽 FX·전리품·ROUTE 전후 프레임을 각 해상도에서 저장했다. 범퍼 접촉은 실제 `battle_scene_ball_update_driver.update_ball`에 기력구슬 방향의 공을 보내고, 반사/상태 등록 뒤 framebuffer를 읽었다. 고정된 동일 공 위치의 비접촉 프레임과 링 띠를 비교했다. RGB 합 증가 >0.12인 픽셀 수는 다음과 같다.
+
+| 해상도 | 밝아진 링 픽셀 / 측정 픽셀 | 캡처 시 남은 pulse | 장애물 수 / build 수 | native exit |
+| --- | --- | --- | --- | --- |
+| 1920x1080 | **2918 / 2939** | 0.3312 | 10 / 1 | 0 |
+| 2020x1246 | **3215 / 3263** | 0.2352 | 10 / 1 | 0 |
+| 2560x1600 | **5114 / 5219** | 0.1056 | 10 / 1 | 0 |
+
+세 최종 범퍼 이미지를 직접 확인했다. 실제 카드 rect와 범퍼 rect의 스크린 변환도 모두 일치했다. pulse의 초기값 0.60, 125ms의 0.30, 250ms의 0은 씰 8에서 별도로 잠갔다.
+
+- [1920x1080 범퍼 히트](../godot/.godot/pw2/captures/pw2_b_sealed_dalji_stage1_1920x1080_bumper_hit.png)
+- [2020x1246 범퍼 히트](../godot/.godot/pw2/captures/pw2_b_sealed_dalji_stage1_2020x1246_bumper_hit.png)
+- [2560x1600 범퍼 히트](../godot/.godot/pw2/captures/pw2_b_sealed_dalji_stage1_2560x1600_bumper_hit.png)
+
+| PNG | SHA-256 |
+| --- | --- |
+| 1920x1080 | `537dcc3216bfa2c924491cd6875b1a30d164a28a5e061f355f5fe7536ca2a8b4` |
+| 2020x1246 | `9e831cc20700e9949128238c8c012c88deb74a18db68effe4c31fdc9fe30bde8` |
+| 2560x1600 | `1dfbf9ab4d2c1e845d59a6c20249a7e30ff620e3f8552f70c1c2e9cbd98bded4` |
+
+초기 `vulkan_second.log`는 기능/픽셀 확인 후 native -1073741819, GPU RID 정리 오류로 RED였다. QA coroutine의 resource-bearing context/module 참조를 부모 종료 전에 비운 뒤 `vulkan_third.log`, 최종 `final_vulkan.log`가 exit 0이다. 최종에도 ObjectDB 경고는 남지만 signal 11/GPU RID 오류는 없었다. 변신 세 폼은 실제 renderer geometry와 owner 주입을 씰로 검증했으며 변신별 전체 Vulkan 전투 캡처는 별도로 실행하지 않았다.
+
+## B6. 가정과 남은 범위
+
+| 가정 | 현재 결과 |
+| --- | --- |
+| A1 | 폭1334 유지. 착지된 보스 폭 스케일 유지, 플레이어 속도 스케일 OFF 유지 |
+| A2 | 정책 여백0, 종횡비 letterbox 유지. 상단 가림 실측은 B4 참고 |
+| A3 | 착지된 장식 overlay 유지 |
+| A4 | 착지 정정 x147 및 공용 앵커 사용. 대체 HUD 폼도 같은 geometry 경로 |
+| A5 | 법선 탄성 반사·벽 소리·250ms 최소 펄스 적용. A9 때만 의도된 y 에너지 추가 |
+| A6 | 보스 예측은 범퍼를 모름. 전체 범퍼 포함 가드율은 이 보고서의 GREEN 범위 밖 |
+| A7 | 우상 보라 활주구슬이 보스 범퍼 |
+| A8 | 760/ROUTE/tower 비전투 정책 유지, 온라인·모바일 확장 없음 |
+| A9 | 통로 fixture 20회째 y=-1.5, 최종 Vulkan 시퀀스 0회. 자연 장기 발생률 미측정 |
+
+전장 경계 밖 UI 잉크/장식의 모든 알파 외곽이 물리 경계는 아니다. 지정된 r55/r24 및 트레이 rect가 판정이다. 고급 범퍼 FX, AI 원 반사 예측, PW-3/PW-4는 후속 범위다. 일반 데스크톱 달지의 요청된 B 게이트에 미해결 기능 실패는 없다.
+
+## B7. 접촉 파일
+
+구현 접촉 27개 + 이 보고서 1개다. 캐시/PNG/로그는 ignored 증거이며 커밋하지 않았다.
+
+- 공: `ball_motion_collision_detector.gd`, `ball_motion_stepper.gd`, `ball_motion_event_processor.gd`, `ball_update_context.gd`, `ball_round_cleanup.gd`.
+- HUD: 새 `battle_hud_obstacle_layout.gd`, `battle_hud_obstacle_context.gd`, `hud_obstacle_hit_state.gd`, `hud_obstacle_feedback.gd`; 기존 `stage1_pillar_ui_layout.gd`, `horn_strawberry_skill_pillar_renderer.gd`, `odins_eye_skill_pillar_renderer.gd`, `baekrin_mount_skill_pillar_renderer.gd`, `stage1_pillar_hud_scene_drawer.gd`.
+- 등록/프리웜: `gameplay_hud_module_catalog.gd`, `battle_boot_warmup_plan.gd`.
+- 씰: 새 `battle_hud_obstacle_layout_smoke.gd`, `hud_obstacle_ball_bounce_smoke.gd`, `hud_obstacle_event_processor_smoke.gd`, `stage1_hud_obstacle_vulkan_qa.gd`, `tests/support/hud_obstacle_fixture.gd`; 기존 `tests/support/stage1_wide_boss_guard_fixture.gd`, `tools/stage1_full_bleed_vulkan_qa.ps1`.
+- CI/문서: `.github/workflows/godot-ci.yml`, `godot/tools/run_pre_push_checks.ps1`, `docs/godot_port_architecture.md`, `docs/godot_module_ownership_ledger.md`, 이 보고서.
+
+---
+
+# 배치 A 보고서 이력 — 당시 기준/좌표/미실행 표기 보존
 
 ## 1. 판정과 착지 상태
 
