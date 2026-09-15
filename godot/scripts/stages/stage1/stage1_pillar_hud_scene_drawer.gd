@@ -17,7 +17,6 @@ const BossCardSpec := preload("res://scripts/stages/common/boss_skill_card_hud_s
 const BossCardTray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
 const BossCardUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const BossCardOrbLayout := preload("res://scripts/hud/smasher_skill_orb_layout.gd")
-const BossCardPerkStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 const SanjeokIdentity := preload("res://scripts/tower_ascent/tower_sanjeok_combat_identity.gd")
 const VISION_STATE_KEYS := {
 	CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID: "dalji_vision_chosik_state",
@@ -97,7 +96,6 @@ var _pillar_ui_render_context: Dictionary = {}
 var _default_boss_dash_snapshot: Dictionary = {}
 var _boss_card_ui_layout := BossCardUiLayout.new()
 var _boss_card_orb_layout := BossCardOrbLayout.new()
-var _boss_card_perk_strip := BossCardPerkStrip.new()
 var _boss_card_bounds_key: Array = []
 var _boss_card_cluster_rect := Rect2()
 var _boss_card_geometry_context: Dictionary = {}
@@ -887,30 +885,12 @@ func _sync_boss_card_avoid_rect_for_boss_hud(
 	context["boss_skill_orb_cluster_rect"] = _boss_card_cluster_rect
 	context["boss_skill_card_avoid_rect"] = _boss_card_cluster_rect.merge(panel) if panel.has_area() else _boss_card_cluster_rect
 	var hud_scale := game_size.y / 750.0
-	var top_limit := game_offset.y + BossCardPerkStrip.CURRENCY_BAND_BOTTOM_BASE * hud_scale
+	var top_limit := game_offset.y + BossCardUiLayout.CURRENCY_BAND_BOTTOM_BASE * hud_scale
 	var currency := _get_rect(context.get("top_bar_currency_rect", Rect2()))
 	top_limit = maxf(top_limit, currency.end.y)
-	var perk_state := _get_cached_module(registry, "runtime_perk_state")
-	var levels := _get_dict(perk_state.get("runtime_skill_levels")) if perk_state != null else _get_dict(context.get("runtime_skill_levels", {}))
-	var projection: Dictionary = perk_state.get_perk_fusion_display_projection() if perk_state != null and perk_state.has_method("get_perk_fusion_display_projection") else {}
-	var catalog := _get_cached_module(registry, "runtime_perk_catalog")
-	var entries: Array = _boss_card_perk_strip.get_strip_entries_cached(levels, catalog, projection)
-	var strip_layout: Dictionary = _boss_card_perk_strip.get_strip_layout(entries.size(), game_offset, game_size)
-	var strip := Rect2()
-	if bool(strip_layout.get("visible", false)):
-		strip = _boss_card_perk_strip.get_strip_entry_rect(strip_layout, 0).merge(
-			_boss_card_perk_strip.get_strip_entry_rect(strip_layout, entries.size() - 1))
-		var metrics := BossCardSpec.get_card_metrics(BossCardSpec.get_card_pillar_width(game_offset, game_size))
-		var card_width: float = metrics.card_size.x
-		var lane := Rect2(game_offset.x - card_width * (1.0 + BossCardSpec.TRAY_CARD_SHIFT + BossCardSpec.TRAY_SIDE_INSET) - float(metrics.margin_x),
-			game_offset.y, card_width * (1.0 + BossCardSpec.TRAY_SIDE_INSET * 2.0), game_size.y)
-		if BossCardSpec.is_wide(context):
-			lane.position.x = BossCardSpec.get_wide_card_x(context, card_width) - card_width * BossCardSpec.TRAY_SIDE_INSET
-		# A separate left column does not consume the right-hand card lane.
-		if BossCardSpec.rects_overlap_x(lane, strip):
-			top_limit = maxf(top_limit, strip.end.y)
-	context["boss_skill_card_owned_strip_rect"] = strip
-	context["boss_skill_card_top_limit"] = top_limit if BossCardSpec.is_wide(context) else top_limit + maxf(8.0, BossCardPerkStrip.GAP_BASE * hud_scale)
+	# PW-6: owned perks remain in TAB; the combat card lane only clears the top bar.
+	context["boss_skill_card_owned_strip_rect"] = Rect2()
+	context["boss_skill_card_top_limit"] = top_limit if BossCardSpec.is_wide(context) else top_limit + maxf(8.0, 4.0 * hud_scale)
 
 
 func _sync_commando_firearm_panel_rect_for_boss_hud(

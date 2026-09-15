@@ -447,10 +447,7 @@ func _ready() -> void:
 	_angel_blessing_fx_host.name = "AngelBlessingRollOverlayHost_pso"
 	add_child(_angel_blessing_fx_host)
 	_angel_blessing_fx_host.prepare()
-	_runtime_perk_activation_fx_host = RuntimePerkHudActivationFxHost.new()
-	_runtime_perk_activation_fx_host.name = "RuntimePerkActivationFxHost_pso"
-	add_child(_runtime_perk_activation_fx_host)
-	_runtime_perk_activation_fx_host.prepare()
+	_prepare_runtime_perk_hud_activation_host()
 	# 파법호신결 결계: ADD 셰이더 + 부적/파편 파티클 두 겹의 PSO 가 첫 방어
 	# 프레임에서 컴파일되지 않도록 오프스크린 호스트로 미리 발행한다. 조각
 	# 베이크는 부트 로딩 사다리가 이미 끝냈으면 no-op 이다.
@@ -650,6 +647,15 @@ func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
 	_runtime_perk_activation_fx_host.prewarm_pipeline_for_boot(
 		Rect2(Vector2(24.0, 24.0), Vector2(52.0, 52.0))
 	)
+
+
+func _prepare_runtime_perk_hud_activation_host() -> void:
+	if not preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd").PERK_HUD_STRIP_ENABLED:
+		return
+	_runtime_perk_activation_fx_host = RuntimePerkHudActivationFxHost.new()
+	_runtime_perk_activation_fx_host.name = "RuntimePerkActivationFxHost_pso"
+	add_child(_runtime_perk_activation_fx_host)
+	_runtime_perk_activation_fx_host.prepare()
 
 
 func _prewarm_perk_fusion_spellbreaker_ward_shader_state() -> void:

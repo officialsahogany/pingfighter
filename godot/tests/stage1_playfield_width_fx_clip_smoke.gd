@@ -109,7 +109,9 @@ func _run() -> void:
 	var round_state: Object = _module("round_flow_state")
 	round_state.prepare_serve_after_intro()
 	_main.set("player_pos", Vector2(width * 0.5 - float(_main.get("player_paddle_width")) * 0.5, 700.0))
-	_main.set("boss_pos", Vector2(width * 0.5 - float(_main.get("boss_paddle_width")) * 0.5, 25.0))
+	# Use the production round reset, including stage-width row changes.
+	_module("battle_scene_ball_update_driver").reset_ball(_main, _main.get("gameplay_modules"))
+	_expect(_main.get("boss_pos").y == Policy.get_boss_lane_y(width), "production boss row follows width")
 	_main.set("ball_pos", Vector2(width * 0.5, 650.0))
 	_main.set("ball_prev", Vector2(width * 0.5, 650.0))
 	_main.set("ball_active", false)
@@ -195,11 +197,14 @@ func _log_full_bleed_geometry(layout: Dictionary, ui: Dictionary) -> void:
 	var gauge := Rect2(ui.left_center - Vector2.ONE * float(ui.orb_radius), Vector2.ONE * float(ui.orb_radius) * 2.0)
 	var dash := Rect2(ui.right_center - Vector2.ONE * float(ui.orb_radius), gauge.size)
 	var boss := Rect2(ui.boss_right_top_center - Vector2.ONE * float(ui.orb_radius), gauge.size)
+	var boss_frame := _boss_orb_visible_frame(ui.boss_dash_rect)
 	var report := {
 		"view": [_view.x, _view.y], "field": _rect_data(Rect2(layout.game_offset, layout.game_size)),
 		"gauge": _rect_data(gauge), "player_dash": _rect_data(dash), "boss_orb": _rect_data(boss),
 		"skill_orbs": skills, "item_tray": _rect_data(items.main_box_rect), "boss_card_tray": _rect_data(tray),
-		"currency_rect": _rect_data(context.get("top_bar_currency_rect", Rect2())), "boss_card_top_limit": context.get("boss_skill_card_top_limit"), "top_bar": str(_module("scoreboard_renderer").get_top_bar_layout()),
+		"currency_rect": _rect_data(context.get("top_bar_currency_rect", Rect2())), "boss_card_top_limit": context.get("boss_skill_card_top_limit"),
+		"boss_orb_frame": _rect_data(boss_frame), "boss_orb_texture_quad": _rect_data(ui.boss_dash_rect),
+		"boss_pos": [_main.get("boss_pos").x, _main.get("boss_pos").y],
 	}
 	var chrome: Dictionary = _module("scoreboard_renderer").get_top_bar_layout()
 	_expect(not chrome.is_empty(), "production top bar visible in full bleed")
@@ -207,13 +212,48 @@ func _log_full_bleed_geometry(layout: Dictionary, ui: Dictionary) -> void:
 	_expect(row_draws > 0, "production ember row visible at zero margin")
 	report["ember_row_draws"] = row_draws
 	if not chrome.is_empty():
-		var boss_hitbox := Rect2(layout.game_offset + Vector2(Policy.get_width(_main) * 0.5 - 50.0, 25.0) * float(layout.render_scale), Vector2(100.0, 40.0) * float(layout.render_scale))
+		var boss_hitbox := Rect2(layout.game_offset + (_main.get("boss_pos") as Vector2) * float(layout.render_scale), Vector2(float(_main.get("boss_paddle_width")), float(_main.get("boss_hitbox_height"))) * float(layout.render_scale))
 		report["top_bar_board"] = _rect_data(chrome.board_rect)
 		report["boss_occluded_height_px"] = boss_hitbox.intersection(chrome.board_rect).size.y
+		var currency: Rect2 = context.get("top_bar_currency_rect", Rect2())
+		report["top_bar"] = {"board_rect": _rect_data(chrome.board_rect), "currency_rect": _rect_data(currency)}
+		report["boss_card_top_bar_overlap_px2"] = _overlap_area(tray, chrome.board_rect) + _overlap_area(tray, currency)
+		report["boss_orb_top_bar_overlap_px2"] = _overlap_area(boss_frame, chrome.board_rect) + _overlap_area(boss_frame, currency)
+		var regions: Array = []
+		for region: Dictionary in chrome.get("regions", []):
+			var rect: Rect2 = region.rect
+			regions.append(_rect_data(rect))
+			report.boss_card_top_bar_overlap_px2 += _overlap_area(tray, rect)
+			report.boss_orb_top_bar_overlap_px2 += _overlap_area(boss_frame, rect)
+			report.boss_occluded_height_px = maxf(report.boss_occluded_height_px, boss_hitbox.intersection(rect).size.y if boss_hitbox.intersects(rect) else 0.0)
+		report.top_bar["regions"] = regions
+		_expect(report.boss_occluded_height_px == 0.0, "boss hitbox is not occluded by top bar")
+		_expect(report.boss_card_top_bar_overlap_px2 == 0.0, "boss tray clears board and currency")
+		_expect(report.boss_orb_top_bar_overlap_px2 == 0.0, "boss orb full frame clears board and currency")
 	var path := _output.path_join("%s_%s_%dx%d_geometry.json" % [_tag, _variant, _view.x, _view.y])
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "  "))
 	print("PW2_GEOMETRY ", JSON.stringify(report))
+
+func _overlap_area(a: Rect2, b: Rect2) -> float:
+	return a.intersection(b).get_area() if a.intersects(b) else 0.0
+
+func _boss_orb_visible_frame(quad: Rect2) -> Rect2:
+	# QA-only image scan, outside every production frame path. Include every nonzero
+	# alpha pixel in all three boss atlas cells, including the upper ornament.
+	var texture: Texture2D = load(preload("res://scripts/resources/battle_core_texture_paths.gd").DASH_ORB_STATE_ATLAS_TEXTURE_PATH)
+	_expect(texture != null, "production boss orb atlas exists")
+	if texture == null:
+		return quad
+	var atlas := texture.get_image()
+	if atlas.is_compressed():
+		_expect(atlas.decompress() == OK, "decode boss atlas for alpha-bound proof")
+	var used := Rect2i()
+	for column in range(3):
+		var bounds := atlas.get_region(Rect2i(column * 240, 240, 240, 240)).get_used_rect()
+		used = used.merge(bounds) if used.has_area() else bounds
+	_expect(used.has_area(), "boss frame alpha proof is nonempty")
+	return Rect2(quad.position + Vector2(used.position) / 240.0 * quad.size, Vector2(used.size) / 240.0 * quad.size)
 
 func _rect_data(rect: Rect2) -> Array:
 	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]

@@ -1,5 +1,24 @@
 # Godot Module Ownership Ledger
 
+## PW-6 A (2026-09-15)
+
+- `runtime_perk_hud_strip_renderer`: single default-off product gate; reusable
+  renderer fixtures remain enabled explicitly. TAB perk presenter is unchanged.
+- `battle_scene_drawer` / `battle_pso_prewarmer`: retired strip draw/input/FX and
+  boot allocations are disabled. Shared perk icon/overlay prewarm stays active;
+  PSO step 24 still warms ward/reverb and retains the scheduler count.
+- `battle_playfield_width_policy`: boss lane y49 and orb y128 on full bleed;
+  y25/orb y70 on 760. Startup/reset use policy, active consumers use boss_pos.
+- `ball_update_context`, AI/effects/draw builders, `stage_ball_spawn_intro`, and
+  `smasher_void_phantom_state`: one live row for serve/collision/prediction/visuals.
+- `hud_rope_context`: boss collision band follows owner boss_pos; per-card left
+  symmetry and right orb chord stay covered after the row moves.
+- `stage1_pillar_ui_layout` / pillar drawer / `boss_skill_card_hud_spec`: shared
+  currency clearance and tray y52 with no owned-strip height reservation.
+- `perk_hud_strip_disabled_smoke`, `stage1_wide_boss_row_smoke`, guard harness and
+  Vulkan row fixture: product-off proof, enabled counter-leg, both stage-width
+  transitions, four resolutions and frame-inclusive top-bar overlap metrics.
+
 ## PW-5 (2026-09-15)
 
 - `battle_playfield_width_policy`: ROUTE_AIM follows current-stage width;

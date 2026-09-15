@@ -584,7 +584,7 @@ func _verify_pso_step24_live_pipeline() -> void:
 func _verify_drawer_modal_idle_and_frame_lifecycle() -> void:
 	var canvas := Node2D.new()
 	get_root().add_child(canvas)
-	var drawer := BattleSceneDrawer.new()
+	var drawer := BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	var counting_renderer := CountingStripRenderer.new()
 	drawer.hud_strip_renderer = counting_renderer
 	canvas.add_child(drawer._perk_hud_activation_fx_host)
@@ -842,7 +842,7 @@ func _verify_drawer_modal_idle_and_frame_lifecycle() -> void:
 func _verify_freed_host_rebuild_boundary() -> void:
 	var canvas := Node2D.new()
 	get_root().add_child(canvas)
-	var drawer := BattleSceneDrawer.new()
+	var drawer := BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	canvas.add_child(drawer._perk_hud_activation_fx_host)
 	var perk_state := RuntimePerkState.new()
 	perk_state.runtime_skill_levels = {"sensor": 1}
@@ -885,7 +885,7 @@ func _verify_freed_host_rebuild_boundary() -> void:
 
 
 func _verify_drawer_owned_host_cleanup() -> void:
-	var unattached_drawer: Object = BattleSceneDrawer.new()
+	var unattached_drawer: Object = BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	var unattached_host: Object = unattached_drawer._perk_hud_activation_fx_host
 	unattached_drawer = null
 	_expect(
@@ -895,7 +895,7 @@ func _verify_drawer_owned_host_cleanup() -> void:
 
 	var canvas := Node2D.new()
 	get_root().add_child(canvas)
-	var attached_drawer: Object = BattleSceneDrawer.new()
+	var attached_drawer: Object = BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	var attached_host: Object = attached_drawer._perk_hud_activation_fx_host
 	canvas.add_child(attached_host)
 	attached_drawer = null

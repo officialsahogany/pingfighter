@@ -6,6 +6,20 @@ const STAGE1_PLAYFIELD_WIDTH := 1334.0
 const PLAYFIELD_HEIGHT := 750.0
 const BOSS_WIDE_MOVEMENT_SCALE_MODE := "width_ratio"
 const PLAYER_WIDE_MOVEMENT_SCALE := 1.0
+const DEFAULT_BOSS_LANE_Y := 25.0
+const FULL_BLEED_BOSS_LANE_OFFSET := 24.0
+
+
+static func get_boss_lane_y(width: float) -> float:
+	return DEFAULT_BOSS_LANE_Y + (FULL_BLEED_BOSS_LANE_OFFSET if is_full_bleed(width) else 0.0)
+
+
+static func get_boss_orb_y(width: float) -> float:
+	return 128.0 if is_full_bleed(width) else 70.0
+
+
+static func get_boss_y(owner: Object) -> float:
+	return OwnerReader.get_vector2(owner, "boss_pos", Vector2(0.0, get_boss_lane_y(get_width(owner)))).y
 
 
 static func get_boss_movement_scale(width: float) -> float:
@@ -18,7 +32,8 @@ static func get_player_movement_scale(width: float) -> float:
 
 # Desktop presentation only; mobile retains its existing layout path.
 static func is_full_bleed(width: float) -> bool:
-	return width > DEFAULT_PLAYFIELD_WIDTH and not (
+	# Screen-to-field division can return 760.000061 for a legacy 760 layout.
+	return width > DEFAULT_PLAYFIELD_WIDTH + 0.001 and not (
 		OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	)
 

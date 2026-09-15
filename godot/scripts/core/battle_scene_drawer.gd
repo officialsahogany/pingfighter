@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const PerkHudStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const VictoryHighlightPillarTrace := preload("res://scripts/core/victory_highlight_pillar_trace.gd")
@@ -42,8 +43,9 @@ const TOWER_PLAYFIELD_ONLY_NONCOMBAT_PHASES := [
 var _arity_cache: Dictionary = {}
 # 좌측 레터박스 퍽 스트립 렌더러(드로어 소유 — 엔트리 캐시는 렌더러 내부
 # 소유, 투영 cache_signature/리비전 키로 무효화).
-var hud_strip_renderer: Object = preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd").new()
-var _perk_hud_activation_fx_host: Node2D = RuntimePerkHudActivationFxHost.new()
+var hud_strip_renderer: Object = null
+var _perk_hud_strip_enabled := false
+var _perk_hud_activation_fx_host: Node2D = null
 var _perk_hud_activation_modal_gate: Object = BattleSceneModalGateController.new()
 var _perk_hud_activation_fx_host_rebuild_pending := false
 var _perk_hud_activation_fx_host_rebuild_seed_snapshot: Dictionary = {}
@@ -51,9 +53,14 @@ var _perk_hud_activation_fx_host_rebuild_seed_snapshot: Dictionary = {}
 var _floor_ember_charge_fx_host: Node2D = null
 
 
-func _init() -> void:
+func _init(perk_hud_strip_enabled: bool = PerkHudStrip.PERK_HUD_STRIP_ENABLED) -> void:
 	# The service catalog constructs the drawer during boot. Build the fixed six-
-	# slot pool here, never from the first activation or immediate-mode draw.
+	# slot pool only for the explicit enabled renderer fixture (PW-6 product is off).
+	_perk_hud_strip_enabled = perk_hud_strip_enabled
+	if not _perk_hud_strip_enabled:
+		return
+	hud_strip_renderer = PerkHudStrip.new()
+	_perk_hud_activation_fx_host = RuntimePerkHudActivationFxHost.new()
 	_perk_hud_activation_fx_host.prepare()
 
 
@@ -162,6 +169,8 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 # 레벨이 비어도 신비의 주사위 전용 투영이 스트립을 열 수 있어야 하므로
 # 레벨-공백 조기 반환을 두지 않는다.
 func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary) -> Variant:
+	if not _perk_hud_strip_enabled:
+		return null
 	if hud_strip_renderer == null or not hud_strip_renderer.has_method("draw"):
 		return null
 	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
@@ -251,6 +260,8 @@ func _update_perk_hud_activation_fx(
 	game_size: Vector2
 ) -> void:
 	var activation_snapshot := _get_perk_hud_activation_snapshot(perk_state)
+	if not _perk_hud_strip_enabled:
+		return
 	if (
 		_perk_hud_activation_fx_host == null
 		or not is_instance_valid(_perk_hud_activation_fx_host)
@@ -326,6 +337,8 @@ func _suspend_perk_hud_activation_fx(perk_state: Object) -> void:
 
 
 func _request_perk_hud_activation_fx_host_rebuild(seed_snapshot: Dictionary = {}) -> void:
+	if not _perk_hud_strip_enabled:
+		return
 	if _perk_hud_activation_fx_host_rebuild_seed_snapshot.is_empty():
 		_perk_hud_activation_fx_host_rebuild_seed_snapshot = seed_snapshot
 	if _perk_hud_activation_fx_host_rebuild_pending:
@@ -336,6 +349,8 @@ func _request_perk_hud_activation_fx_host_rebuild(seed_snapshot: Dictionary = {}
 
 func _rebuild_perk_hud_activation_fx_host() -> void:
 	_perk_hud_activation_fx_host_rebuild_pending = false
+	if not _perk_hud_strip_enabled:
+		return
 	if (
 		_perk_hud_activation_fx_host != null
 		and is_instance_valid(_perk_hud_activation_fx_host)
@@ -507,6 +522,8 @@ func _draw_perk_hud_strip_tooltip(
 	view_size: Vector2,
 	hover_receipt: Variant
 ) -> void:
+	if not _perk_hud_strip_enabled:
+		return
 	if not (hover_receipt is Dictionary):
 		return
 	var receipt: Dictionary = hover_receipt

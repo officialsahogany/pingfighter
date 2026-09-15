@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 
 func initialize(owner: CanvasItem, registry: Object, context: Dictionary = {}) -> void:
 	if owner == null or registry == null:
@@ -97,11 +99,11 @@ func _build_startup_context(owner: Object, registry: Object) -> Dictionary:
 	if config != null and config.has_method("build_startup_context"):
 		return config.build_startup_context(owner)
 	return {
-		"width": 760.0,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": 750.0,
 		"pillar_width": 80.0,
 		"player_y": 700.0,
-		"boss_y": 25.0,
+		"boss_y": PlayfieldWidthPolicy.get_boss_lane_y(PlayfieldWidthPolicy.get_width(owner)),
 		"player_paddle_width": 155.0,
 		"boss_paddle_width": 100.0,
 		"current_stage": int(owner.get("current_stage")),

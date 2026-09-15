@@ -309,7 +309,7 @@ func _build_fixture(state: FakePerkState) -> Dictionary:
 	get_root().add_child(viewport)
 	_push_pointer(viewport, Vector2.ZERO)
 	var canvas := ProductionDrawHarness.new()
-	canvas.drawer = BattleSceneDrawer.new()
+	canvas.drawer = BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	canvas.registry = registry
 	viewport.add_child(canvas)
 	await process_frame

@@ -22,7 +22,7 @@ var static_config: Object = BallUpdateStaticConfig.new()
 
 func build_update_context(owner: Object) -> Dictionary:
 	var update_context: Dictionary = owner_snapshot.build(owner)
-	var static_update_context: Dictionary = static_config.build_update_config()
+	var static_update_context: Dictionary = static_config.build_update_config(PlayfieldWidthPolicy.get_width(owner))
 	_apply_player_paddle_owner_state(static_update_context, owner)
 	_apply_boss_paddle_owner_state(static_update_context, owner)
 	_apply_ball_owner_state(static_update_context, owner)
@@ -95,6 +95,8 @@ func build_reset_config(owner: Object) -> Dictionary:
 	config["player_y"] = float(config.get("height", 750.0)) - float(config["player_paddle_height"])
 	config["boss_paddle_width"] = _get_boss_paddle_width(owner, float(config.get("boss_paddle_width", 100.0)))
 	_apply_playfield_width_owner_state(config, owner)
+	# Round reset follows the new stage width even if boss_pos still belongs to the previous stage.
+	config["boss_y"] = PlayfieldWidthPolicy.get_boss_lane_y(PlayfieldWidthPolicy.get_width(owner))
 	return config
 
 
@@ -149,6 +151,7 @@ func _apply_player_paddle_owner_state(context: Dictionary, owner: Object) -> voi
 
 
 func _apply_boss_paddle_owner_state(context: Dictionary, owner: Object) -> void:
+	context["boss_y"] = PlayfieldWidthPolicy.get_boss_y(owner)
 	var default_size: Vector2 = context.get("boss_paddle_size", Vector2(100.0, 40.0))
 	var boss_width: float = _get_boss_paddle_width(owner, default_size.x)
 	var boss_height: float = max(1.0, float(owner_snapshot.get_owner_value(owner, "boss_hitbox_height", default_size.y)))

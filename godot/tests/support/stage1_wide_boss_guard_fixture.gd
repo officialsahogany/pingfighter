@@ -39,7 +39,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		owner.set("ai_mode", "champion")
 		owner.set("playfield_width", width)
 		owner.set("ball_active", true)
-		owner.set("boss_pos", Vector2(width * boss_fraction - 50.0, 25.0))
+		owner.set("boss_pos", Vector2(width * boss_fraction - 50.0, Policy.get_boss_lane_y(width)))
 		owner.set("boss_vel", 0.0)
 		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), 700.0))
 		owner.set("ball_pos", Vector2(width * serve_fraction, 680.0))

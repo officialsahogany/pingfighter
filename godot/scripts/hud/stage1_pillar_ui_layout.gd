@@ -24,6 +24,7 @@ const PILLAR_UI_SIDE_MARGIN := 50.0
 const PILLAR_UI_LEFT_SIDE_MARGIN := 25.0
 const PILLAR_UI_BOTTOM_MARGIN := 10.0
 const PILLAR_ORB_RADIUS_BASE := 55.0
+const CURRENCY_BAND_BOTTOM_BASE := 48.0
 const MOBILE_LEFT_HUD_LIFT_BASE := 155.0
 const MOBILE_RIGHT_HUD_LIFT_BASE := 210.0
 const SMASHER_COMBO_ANCHOR_SIZE := Vector2(116.0, 42.0)
@@ -118,10 +119,10 @@ static func get_field_anchors(
 		"field_width": width, "field_height": height,
 		"gauge_center": gauge,
 		"player_dash_center": Vector2(width - 91.0, height - 97.0),
-		"boss_orb_center": Vector2(width - 91.0, 112.0),
+		"boss_orb_center": Vector2(width - 91.0, PlayfieldWidthPolicy.get_boss_orb_y(width)),
 		"item_tray_rect": Rect2(width - 84.0, 390.0 - tray_height * 0.5, 50.0, tray_height),
-		"boss_card_origin": Vector2(24.0, boss_card_top_limit + 8.0),
-		"boss_card_rect": Rect2(Vector2(24.0, boss_card_top_limit + 8.0), boss_card_size),
+		"boss_card_origin": Vector2(24.0, boss_card_top_limit + 4.0),
+		"boss_card_rect": Rect2(Vector2(24.0, boss_card_top_limit + 4.0), boss_card_size),
 		"skill_orb_centers": centers,
 	}
 	centers.make_read_only()

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # 허공환영(虛空幻影) — 한미량 초식.
 #
 # 접촉 발동(contact-launch) 계열: ↓/S + 좌클릭을 유지한 채 공을 받아친 그
@@ -16,7 +18,7 @@ const DEFAULT_COST := 280.0
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
-const BOSS_Y := 25.0
+const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const DECEPTION_CHANCE := 0.65
 # 환영이 갈라지는 각도(라디안). 24° ~ 35°.
 # 실제 공이 보스 라인에 닿는 시점의 좌우 분리폭 ≈ 비행거리 × sin(θ) 이므로,
@@ -125,6 +127,7 @@ var attention_glance_enabled := true
 # 서로 다른 경로에서 물어보므로, 술어가 갈라지면 한쪽만 계약을 어긴다.
 # ⚠️상태를 바꾸지 않는다(peek 전용). 핫패스에서 접촉/프레임당 한 번 불린다.
 var _field_width := FIELD_WIDTH
+var _boss_lane_y := BOSS_Y
 
 
 func is_command_armable(
@@ -164,6 +167,7 @@ func is_contact_claimed(context: Dictionary, deps: Dictionary) -> bool:
 # 환영이 실제 공과 같은 속력·비슷한 각으로 갈라져 나갈 수 있다.
 func try_launch_on_player_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
 	_field_width = float(context.get("width", FIELD_WIDTH))
+	_boss_lane_y = float(context.get("boss_y", PlayfieldWidthPolicy.get_boss_lane_y(_field_width)))
 	var result := {"launched": false}
 	if active or charging:
 		return result
@@ -220,6 +224,7 @@ func try_launch_on_player_hit(ball_vel: Vector2, context: Dictionary, deps: Dict
 # 진입한다. 따라서 차지 중에는 다른 공 조작이 끼어들 수 없다.
 func apply_charge_ball_motion(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	_field_width = float(context.get("width", FIELD_WIDTH))
+	_boss_lane_y = float(context.get("boss_y", PlayfieldWidthPolicy.get_boss_lane_y(_field_width)))
 	if not charging:
 		return {}
 	if bool(context.get("waiting_for_serve", false)) or not bool(context.get("ball_active", true)):
@@ -279,6 +284,7 @@ func apply_charge_ball_motion(fps_scale: float, context: Dictionary, deps: Dicti
 # 돈다)에 바로 보인다.
 func apply_ball_path_tick(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> void:
 	_field_width = float(context.get("width", FIELD_WIDTH))
+	_boss_lane_y = float(context.get("boss_y", PlayfieldWidthPolicy.get_boss_lane_y(_field_width)))
 	if not active:
 		return
 	if bool(context.get("waiting_for_serve", false)):
@@ -625,7 +631,7 @@ func _advance_decoys(fps_scale: float, deps: Dictionary) -> void:
 		decoy["pos"] = pos
 		decoy["vel"] = vel
 		decoy["age_frames"] = float(decoy.get("age_frames", 0.0)) + fps_scale
-		if pos.y <= DECOY_KILL_Y:
+		if pos.y <= _boss_lane_y + (DECOY_KILL_Y - BOSS_Y):
 			decoy["alive"] = false
 			_spawn_pop_particle(pos, float(decoy.get("flicker_seed", 0.0)))
 			_play_pop_audio(deps)
@@ -661,7 +667,8 @@ func _get_real_ball_frames_to_intercept(context: Dictionary) -> float:
 		return INF
 	if not context.has("ball_pos"):
 		return INF
-	var remaining_y: float = _get_vector2(context, "ball_pos", Vector2.ZERO).y - REAL_BALL_INTERCEPT_Y
+	var boss_y := float(context.get("boss_y", PlayfieldWidthPolicy.get_boss_lane_y(float(context.get("width", _field_width)))))
+	var remaining_y: float = _get_vector2(context, "ball_pos", Vector2.ZERO).y - (boss_y + REAL_BALL_INTERCEPT_Y - BOSS_Y)
 	if remaining_y <= 0.0:
 		return 0.0
 	return remaining_y / abs(ball_vel.y)

@@ -13,7 +13,7 @@ const PILLAR_WIDTH := 80.0
 const PADDLE_WIDTH := 155.0
 const PADDLE_HEIGHT := 50.0
 const PLAYER_Y := 700.0
-const BOSS_Y := 25.0
+const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_HITBOX_HEIGHT := 40.0
 const JUNIOR_PLAYER_PADDLE_SCALE := 1.5
@@ -31,7 +31,7 @@ func build_startup_context(owner: Object) -> Dictionary:
 		"height": HEIGHT,
 		"pillar_width": PILLAR_WIDTH,
 		"player_y": PLAYER_Y,
-		"boss_y": BOSS_Y,
+		"boss_y": PlayfieldWidthPolicy.get_boss_lane_y(PlayfieldWidthPolicy.get_width(owner)),
 		"player_paddle_width": PADDLE_WIDTH,
 		"player_paddle_height": PADDLE_HEIGHT,
 		"league_player_paddle_scale": get_league_player_paddle_scale_for_mode(ai_mode),

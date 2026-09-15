@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
 const BallSpeedPolicy := preload("res://scripts/ball/ball_speed_policy.gd")
 
@@ -35,7 +37,7 @@ const SMASHER_COMBO_MIN_SKILL_COUNT := 2
 const PADDLE_WIDTH := 155.0
 const PADDLE_HEIGHT := 50.0
 const PLAYER_Y := 700.0
-const BOSS_Y := 25.0
+const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_PADDLE_HEIGHT := 40.0
 const BOSS_HITBOX_HEIGHT := BOSS_PADDLE_HEIGHT
@@ -44,18 +46,18 @@ const GAUGE_MAX := 500.0
 const GAUGE_CHARGE_PER_HIT := 50.0
 
 
-func build_update_config() -> Dictionary:
+func build_update_config(width: float = WIDTH) -> Dictionary:
 	return {
 		"ball_size": BALL_SIZE,
 		"ball_render_radius": BALL_RENDER_RADIUS,
-		"width": WIDTH,
+		"width": width,
 		"height": HEIGHT,
 		"max_step_distance": BALL_MAX_STEP_DISTANCE,
 		"player_paddle_size": Vector2(PADDLE_WIDTH, PADDLE_HEIGHT),
 		"boss_paddle_size": Vector2(BOSS_PADDLE_WIDTH, BOSS_HITBOX_HEIGHT),
 		"hitbox_padding": HITBOX_PADDING,
 		"player_y": PLAYER_Y,
-		"boss_y": BOSS_Y,
+		"boss_y": PlayfieldWidthPolicy.get_boss_lane_y(width),
 		"boss_hitbox_height": BOSS_HITBOX_HEIGHT,
 		"paddle_width": PADDLE_WIDTH,
 		"drive_gauge_cost": DRIVE_GAUGE_COST,
@@ -92,7 +94,7 @@ func build_reset_config(player_pos: Vector2, boss_pos: Vector2) -> Dictionary:
 		"player_pos": player_pos,
 		"boss_pos": boss_pos,
 		"player_y": PLAYER_Y,
-		"boss_y": BOSS_Y,
+		"boss_y": boss_pos.y,
 		"player_paddle_width": PADDLE_WIDTH,
 		"boss_paddle_width": BOSS_PADDLE_WIDTH,
 	}
@@ -104,7 +106,7 @@ func build_serve_config(player_pos: Vector2, boss_pos: Vector2) -> Dictionary:
 		"player_pos": player_pos,
 		"boss_pos": boss_pos,
 		"player_y": PLAYER_Y,
-		"boss_y": BOSS_Y,
+		"boss_y": boss_pos.y,
 		"player_paddle_width": PADDLE_WIDTH,
 		"boss_paddle_width": BOSS_PADDLE_WIDTH,
 		"boss_hitbox_height": BOSS_HITBOX_HEIGHT,
