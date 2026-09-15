@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art_extension.gd")
+
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -218,13 +220,13 @@ func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object) -> void:
 	var textures: Dictionary = BattleSceneOwnerReader.get_dictionary(owner, "battle_textures")
 	var background = textures.get("stage1_center_background_texture", null)
 	if background is Texture2D:
-		canvas.draw_texture_rect(background, Rect2(0.0, 0.0, game_width, GAME_HEIGHT), false)
+		FloorArtExtension.draw_floor(canvas, background, game_width, GAME_HEIGHT)
 	else:
 		_draw_fallback_playfield(canvas)
 
 	var border = textures.get("stage1_center_border_texture", null)
 	if border is Texture2D:
-		canvas.draw_texture_rect(border, Rect2(0.0, 0.0, game_width, GAME_HEIGHT), false)
+		FloorArtExtension.draw_border(canvas, border, game_width, GAME_HEIGHT)
 	else:
 		canvas.draw_rect(Rect2(4.0, 4.0, game_width - 8.0, GAME_HEIGHT - 8.0), Color(0.74, 0.58, 0.24, 0.9), false, 4.0)
 

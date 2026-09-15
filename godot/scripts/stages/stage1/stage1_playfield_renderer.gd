@@ -1,5 +1,8 @@
 extends RefCounted
 
+const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art_extension.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
@@ -119,9 +122,9 @@ func prewarm_runtime_assets() -> void:
 func prewarm_runtime_assets_step() -> bool:
 	match _prewarm_step_index:
 		0:
-			_ensure_floor_layout(760.0, 750.0)
+			_ensure_floor_layout(PlayfieldWidthPolicy.width_for_stage(1), 750.0)
 		1:
-			_ensure_grid_particles(760.0, 750.0)
+			_ensure_grid_particles(PlayfieldWidthPolicy.width_for_stage(1), 750.0)
 		_:
 			_prewarm_step_index = 0
 			return true
@@ -135,7 +138,7 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 	var quality_scale: float = _get_playfield_quality_scale(context)
 	var background_texture = context.get("stage1_center_background_texture", null)
 	if background_texture is Texture2D:
-		canvas.draw_texture_rect(background_texture, Rect2(0.0, 0.0, width, height), false)
+		FloorArtExtension.draw_floor(canvas, background_texture, width, height)
 	else:
 		_draw_actual_stage1_center_background(canvas, width, height, quality_scale)
 	if bool(context.get("sanjeok_map_active", false)):
@@ -157,7 +160,7 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 func _draw_stage1_border(canvas: CanvasItem, context: Dictionary, width: float, height: float, quality_scale: float) -> void:
 	var border_texture = context.get("stage1_center_border_texture", null)
 	if border_texture is Texture2D:
-		canvas.draw_texture_rect(border_texture, Rect2(0.0, 0.0, width, height), false)
+		FloorArtExtension.draw_border(canvas, border_texture, width, height)
 		return
 	_draw_stage1_danjeong_border(canvas, width, height, quality_scale)
 
