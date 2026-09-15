@@ -1,5 +1,8 @@
 extends RefCounted
 
+const HudRopeContext := preload("res://scripts/hud/hud_rope_context.gd")
+var rope_context := HudRopeContext.new()
+
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
@@ -94,6 +97,7 @@ func build_context(owner: Object, registry: Object) -> Dictionary:
 		var prediction_velocity: Variant = context.get("ball_vel", Vector2.ZERO)
 		context["ball_vel"] = (prediction_velocity as Vector2) * prediction_motion_multiplier if prediction_velocity is Vector2 else Vector2.ZERO
 		context["wall_leap_prediction_motion_multiplier"] = prediction_motion_multiplier
+	rope_context.apply(context, owner, registry, true)
 	return context
 
 

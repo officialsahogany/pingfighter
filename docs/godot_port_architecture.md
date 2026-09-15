@@ -10,6 +10,21 @@ changes to the frame applier (GRT-049). Big-orb speed boosts and round-owned
 2-frame hitstop stay in the collision event processor. Presentation publishes
 drawn card rectangles and IDs; physics never advances the card shuffle.
 Legacy 760 and non-battle paths do not acquire the new collision context.
+## PW-4: HUD paddle ropes
+
+`hud_rope_context` uses the PW-2 obstacle layout and live HUD context. It caches
+paddle-band candidates and center bounds together with the geometry key.
+`hud_rope_bounce_resolver` is the shared pure circle-chord/rect contact function;
+`hud_rope_motion_state` owns cooldown, five-frame stagger and absolute rebound
+travel. Player movement and post-dash movement share that resolver. Boss motion
+retains prediction/recharge updates while the rope owns velocity; prediction,
+dash targeting, serve feints and confusion consume the same center bounds.
+Normal AI approach stops half a field pixel inside a clipped rope target;
+the target clamp alone otherwise allows turn inertia to repeatedly ram it.
+`battle_scene_actor_update_driver` preserves rope displacement across weather
+updates. Hostile knockback resistance and immunity never enter this channel.
+The existing HUD pulse pass consumes additive `register_paddle_hit` records;
+deformation artwork remains in the Claude lane. Narrow 760 contexts omit ropes.
 
 ## PW-2 Batch B: HUD bumpers
 

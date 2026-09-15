@@ -21,16 +21,24 @@ func update(
 	var next_speed: float = player_speed
 	var next_special_gauge: float = float(config.get("special_gauge", 0.0))
 	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
+	var rope_movement: Object = deps.get("movement_state", null)
+	var rope_locked: bool = rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()
+	if config.has("hud_ropes"):
+		config = config.duplicate()
+		var rope_nimbus: Object = deps.get("smasher_nimbus_ride_state", null)
+		var rope_jetpack: Object = deps.get("viper_jetpack_state", null)
+		config["rope_airborne"] = (rope_nimbus != null and rope_nimbus.is_airborne()) or (rope_jetpack != null and rope_jetpack.is_airborne())
 
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
 	var nimbus_state: Object = deps.get("smasher_nimbus_ride_state", null)
 	var nimbus_land_lock: bool = _is_shared_player_stun_active(deps) or bool(config.get("player_skill_input_locked", false))
-	var nimbus_hold_lock: bool = _is_active_item_control_locked(active_item_runtime) or _is_void_phantom_charge_control_locked(deps)
+	var nimbus_hold_lock: bool = rope_locked or _is_active_item_control_locked(active_item_runtime) or _is_void_phantom_charge_control_locked(deps)
 	var player_control_locked: bool = (
 		_is_active_item_control_locked(active_item_runtime)
 		or _is_shared_player_stun_active(deps)
 		or _is_void_phantom_charge_control_locked(deps)
 		or _is_nimbus_launch_control_locked(deps)
+		or rope_locked
 	)
 	if player_control_locked:
 		var drive_lock_state: Object = deps.get("drive_input_state", null)
@@ -52,6 +60,10 @@ func update(
 			var locked_pos: Variant = lock_movement.get("player_pos", next_pos)
 			if locked_pos is Vector2:
 				next_pos = locked_pos
+		if rope_locked:
+			# Recharge still ticks during rope input lock; the contact already
+			# cancelled active dash motion without starting recovery.
+			dash_controller.update_dash_motion(delta, next_pos, 0.0, lock_motion_config, deps)
 		var locked_final: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)
 		if nimbus_state != null:
 			var locked_reader: Object = deps.get("input_reader", null)
@@ -422,6 +434,9 @@ func update(
 
 	if not wheel_active and not nimbus_airborne and not lingpet_mount_active:
 		var m7_shared_dash_update: int = M7Cost.begin(deps) if M7Cost.profile else 0
+		var rope_dash: Object = deps.get("dash_state", null)
+		var rope_was_dashing: bool = rope_dash != null and rope_dash.is_active()
+		var rope_dash_start_x := next_pos.x
 		var dash_update: Dictionary = dash_controller.update_dash_motion(delta, next_pos, next_speed, motion_config, deps)
 		if m7_shared_dash_update > 0:
 			M7Cost.end(deps, "shared.dash_update", m7_shared_dash_update)
@@ -429,6 +444,14 @@ func update(
 		if dash_pos is Vector2:
 			next_pos = dash_pos
 		next_speed = float(dash_update.get("player_speed", next_speed))
+		if rope_was_dashing and rope_movement != null and motion_config.has("hud_ropes"):
+			rope_movement.rope_motion.tick_cooldown(fps_scale)
+			var rope_hit: Dictionary = rope_movement.resolve_rope_contact(next_pos, rope_dash_start_x, true, float(motion_config.get("paddle_width", 155.0)), motion_config)
+			if bool(rope_hit.get("contact", false)):
+				next_pos.x += float(rope_hit.push_x)
+				next_speed = 0.0
+				rope_dash.cancel_active_without_recovery()
+				rope_dash.clear_recovery()
 
 	var m7_shared_final_wrap: int = M7Cost.begin(deps) if M7Cost.profile else 0
 	var final_wrap: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)

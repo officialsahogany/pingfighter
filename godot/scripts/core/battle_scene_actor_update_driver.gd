@@ -105,6 +105,8 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	if vision_input_exclusive:
 		player_control_deps["vision_exclusive_raw_snapshot"] = input_snapshot
 	config["vision_input_exclusive"] = vision_input_exclusive
+	var rope_movement: Object = player_control_deps.get("movement_state", null)
+	var rope_owned: bool = rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()
 	if bool(vision_input_frame.get("horizontal_input_blocked", false)):
 		config["horizontal_input_locked"] = true
 	sample_start = _perf_begin(perf_logger)
@@ -118,7 +120,12 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	)
 	_perf_end(perf_logger, "physics.player_control.controller", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	var rope_pos: Vector2 = result.get("player_pos", locked_player_pos)
 	_apply_player_weather_motion(result, owner, registry, fps_scale, character_type)
+	if rope_owned or (rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()):
+		# Weather clocks/ice cleanup still advance, but rope owns displacement.
+		result["player_pos"] = rope_pos
+		result["player_speed"] = 0.0
 	if vision_activated:
 		result["activated"] = true
 	if vision_special_gauge_override >= 0.0:
@@ -319,6 +326,7 @@ func update_boss_ai(owner: Object, registry: Object, delta: float) -> void:
 	var fps_scale: float = max(0.0, delta * 60.0)
 	owner.set("boss_pos_prev", _get_owner_vector2(owner, "boss_pos", Vector2.ZERO))
 	owner.set("boss_interp_last_physics_usec", Time.get_ticks_usec())
+	var rope_owned: bool = ai_state.get("rope_motion") != null and ai_state.rope_motion.is_active()
 	sample_start = _perf_begin(perf_logger)
 	var result: Dictionary = ai_state.update(
 		delta,
@@ -328,7 +336,12 @@ func update_boss_ai(owner: Object, registry: Object, delta: float) -> void:
 	)
 	_perf_end(perf_logger, "physics.boss_ai.controller", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	var rope_pos: Vector2 = result.get("boss_pos", Vector2.ZERO)
+	var rope_velocity := float(result.get("boss_vel", 0.0))
 	_apply_boss_weather_motion(result, owner, registry, fps_scale)
+	if rope_owned or (ai_state.get("rope_motion") != null and ai_state.rope_motion.is_active()):
+		result["boss_pos"] = rope_pos
+		result["boss_vel"] = rope_velocity
 	_get_result_applier(registry).apply_boss_result(owner, result)
 	_perf_end(perf_logger, "physics.boss_ai.apply", sample_start)
 	_perf_end(perf_logger, "physics.boss_ai.total", total_start)

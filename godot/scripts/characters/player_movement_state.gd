@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RopeResolver := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
+const RopeMotion := preload("res://scripts/characters/hud_rope_motion_state.gd")
+var rope_motion := RopeMotion.new()
+
 const PADDLE_SPEED := 6.0
 const PADDLE_MAX_SPEED := 6.0
 const PADDLE_ACCEL := 0.5
@@ -17,6 +21,7 @@ var knockback_resist_pct: float = 0.0
 
 
 func reset() -> void:
+	rope_motion.reset()
 	knockback_vel = 0.0
 	knockback_timer = 0.0
 	knockback_decay_per_frame = KNOCKBACK_DECAY_PER_FRAME
@@ -108,6 +113,11 @@ func update_horizontal(
 	config: Dictionary = {}
 ) -> Dictionary:
 	var fps_scale: float = delta * 60.0
+	var previous_x := player_pos.x
+	rope_motion.tick_cooldown(fps_scale)
+	if is_rope_motion_active():
+		player_pos.x = clampf(player_pos.x + rope_motion.advance(fps_scale), play_left, play_right - paddle_width)
+		return {"player_pos": player_pos, "player_speed": 0.0}
 	var input_direction: float = _normalize_direction(direction)
 	var paddle_max_speed: float = max(0.0, float(config.get("paddle_max_speed", PADDLE_MAX_SPEED)))
 	paddle_max_speed *= max(0.0, float(config.get("paddle_max_speed_multiplier", 1.0)))
@@ -130,11 +140,33 @@ func update_horizontal(
 	player_pos.x += player_speed * fps_scale
 	player_pos = _apply_knockback(player_pos, play_left, play_right, paddle_width, fps_scale)
 	player_pos.x = clamp(player_pos.x, play_left, play_right - paddle_width)
+	if config.has("hud_ropes"):
+		var rope_result := resolve_rope_contact(player_pos, previous_x, false, paddle_width, config)
+		if bool(rope_result.get("contact", false)):
+			player_pos.x += float(rope_result.push_x)
+			player_speed = 0.0
 
 	return {
 		"player_pos": player_pos,
 		"player_speed": player_speed,
 	}
+
+
+func start_rope_bounce(velocity: float, decay: float) -> void:
+	rope_motion.start(velocity, decay)
+
+
+func is_rope_motion_active() -> bool:
+	return rope_motion.is_active()
+
+
+func resolve_rope_contact(player_pos: Vector2, previous_x: float, dashing: bool, paddle_width: float, config: Dictionary) -> Dictionary:
+	var hit := RopeResolver.resolve(Rect2(player_pos, Vector2(paddle_width, float(config.get("paddle_height", 50.0)))),
+		int(signf(player_pos.x - previous_x)), dashing, config.get("hud_ropes", []),
+		{"previous_x": previous_x, "cooldown_frames": rope_motion.cooldown_frames, "airborne": bool(config.get("rope_airborne", false))})
+	if bool(hit.contact):
+		rope_motion.accept(hit, config.get("hud_obstacle_hit_state", null), config.get("rope_audio", null), Time.get_ticks_msec())
+	return hit
 
 
 func _normalize_direction(direction: float) -> float:
