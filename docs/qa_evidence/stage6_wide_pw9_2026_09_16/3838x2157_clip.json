@@ -1,0 +1,39 @@
+{
+	"cases": [
+		{
+			"channel": "beam",
+			"clipped": {
+				"extension": 43642,
+				"outside": 0
+			},
+			"restored": {
+				"extension": 41487,
+				"outside": 0
+			},
+			"unclipped": {
+				"extension": 46929,
+				"outside": 37748
+			}
+		},
+		{
+			"channel": "crystal",
+			"clipped": {
+				"extension": 108122,
+				"outside": 0
+			},
+			"restored": {
+				"extension": 108101,
+				"outside": 0
+			},
+			"unclipped": {
+				"extension": 108135,
+				"outside": 16687
+			}
+		}
+	],
+	"field": "[P: (114.5427, 64.00006), S: (3608.915, 2029.0)]",
+	"view": [
+		3838,
+		2157
+	]
+}

@@ -11,7 +11,7 @@ const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.g
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const LOGICAL := Vector2(760.0, 750.0)
+const LOGICAL := Vector2(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
 const BASE_TEXTURE_PATH := "res://assets/sprites/hud/stage6_tetriser_pillar_bg_imagegen_v1.png"
 const PREWARM_STEP_COUNT := 1
 

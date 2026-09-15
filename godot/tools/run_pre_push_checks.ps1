@@ -51,6 +51,9 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 $focusedSmoke = @(
     "res://tests/battle_playfield_width_policy_smoke.gd",
     "res://tests/all_stages_width_policy_smoke.gd",
+    "res://tests/stage6_wide_grid_smoke.gd",
+    "res://tests/stage6_wide_mobile_parity_smoke.gd",
+    "res://tests/stage6_wide_boss_guard_rate_smoke.gd",
     "res://tests/wide_context_width_audit_smoke.gd",
     "res://tests/wide_floor_extension_smoke.gd",
     "res://tests/stage1_playfield_width_context_parity_smoke.gd",

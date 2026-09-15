@@ -4952,6 +4952,23 @@ the collision facade; it must not restore per-event side-effect helpers.
 
 ### Stage 6 Tetriser central-cube boundary
 
+PW-9: `stage6_tetriser_geometry.gd` projects policy defaults and boss lanes.
+The stage facade propagates the current field width to its focused owners
+before a paused/serve update returns. `ball_round_actor_cleanup.gd` also
+configures that width from the production owner before the round reset, so
+boot, direct stage entry and transition intros never display the legacy cube
+center before the first effects tick. This is scalar configuration, not an RNG
+reset or a geometry allocation in draw. The cube's `get_center()` supplies its
+collision, laser target, EMP, debris and reward consumers; `CENTER` remains a
+compatibility default only. Cells, wall thickness and orbit radii keep their
+existing sizes. The four boss cards use the shared inside-field wide anchors
+when letterbox width is zero. The boss renderer also places the complete
+normal/super sprite below the wide top strip (sprite top >= boss lane 49),
+including shake, and carries that visual offset into status overlays. This
+leaves the collision row and the 760 sprite center unchanged. Seals: `stage6_wide_grid_smoke.gd`,
+`stage6_wide_mobile_parity_smoke.gd`, `stage6_wide_boss_guard_rate_smoke.gd` and
+`run_stage6_wide_vulkan_qa.ps1` (battle/mobile/clip modes).
+
 `stage6_tetriser_cube_state.gd` owns the complete logical central-cube
 lifecycle: the shared-RNG 3×3 grid and 10-14 pass target, ball entry-edge
 counting, one-second solve delay, one-shot explosion event, player/dash-only

@@ -26,6 +26,7 @@ const FALLBACK_POSITION := Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5)
 
 var _rng: RandomNumberGenerator
 var _drops: Array[Dictionary] = []
+var field_width: float = FIELD_WIDTH
 
 
 func _init(random_source: RandomNumberGenerator) -> void:
@@ -62,13 +63,14 @@ func maybe_spawn_for_block(block: Dictionary) -> bool:
 	var cells: Array = block.get("cells", [])
 	var cell_size: float = float(block.get("cell_size", DEFAULT_CELL_SIZE))
 	if cells.is_empty():
-		spawn(block.get("origin", FALLBACK_POSITION))
+		spawn(block.get("origin", Vector2(field_width * 0.5, FIELD_HEIGHT * 0.5)))
 		return true
 	spawn(_block_cells_center(block.get("origin", Vector2.ZERO), cells, cell_size))
 	return true
 
 
 func update(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
+	field_width = TetriserTetrominoState.Geometry.width(context)
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID:
 		clear()
 		return
@@ -87,7 +89,7 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 			drop,
 			fps_scale,
 			0.0,
-			FIELD_WIDTH,
+			field_width,
 			FIELD_HEIGHT,
 			DROP_SIZE,
 			DROP_MAX_FALL_SPEED,

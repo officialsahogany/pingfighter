@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # Stage 6 Tetriser pillar scene drawer.
 #
 # Owns the Stage 6 atmospheric background fanout and reuses the common Stage 1
@@ -71,7 +73,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	var quality_scale: float = _get_pillar_quality_scale(context)
@@ -132,7 +134,7 @@ func draw_pillar_background_overlay(canvas: CanvasItem, context: Dictionary, _re
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var quality_scale: float = _get_pillar_quality_scale(context)
 	var stage_background: Object = states.get("stage_background", null)
 	if stage_background != null and stage_background.has_method("draw_pillar_background_overlay"):
@@ -187,6 +189,9 @@ func _draw_stage6_tetriser_boss_skill_hud(
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
 	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
+	if WidthPolicy.is_full_bleed(float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))):
+		hud_scene_drawer.prepare_top_bar_currency(hud_context, registry, game_offset, game_size)
+		hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(hud_context, registry, game_offset, game_size)
 	# Hatched lingpet rides this stage's boss skill rail too (companion persists
 	# across stages). Stages 1-5 all append it here; Stage 6 was the only stage
 	# missing the call, so the lingpet skill card never showed and its left-to-right

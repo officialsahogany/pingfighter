@@ -1,5 +1,7 @@
 extends Control
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
 # Stage 6 테트리서 초인 광선 FX 호스트 (stage6 최초의 fx_host 중 하나).
@@ -67,8 +69,8 @@ var _built := false
 var _active := false
 var _phase := "idle"
 var _afterglow_remaining := 0.0
-var _last_origin := Vector2(380.0, 60.0)
-var _last_target := Vector2(380.0, 690.0)
+var _last_origin := Vector2(Geometry.DEFAULT_SIZE.x * 0.5, 60.0)
+var _last_target := Vector2(Geometry.DEFAULT_SIZE.x * 0.5, 690.0)
 var _last_sync_msec := 0
 var _muzzle_burst_fired := false
 var _impact_scatter_fired := false
@@ -198,10 +200,10 @@ func prewarm_pipeline_for_boot() -> void:
 	_state = {
 		"laser_state": "firing",
 		"progress": 0.5,
-		"origin": Vector2(380.0, 60.0),
-		"target": Vector2(380.0, 690.0),
+		"origin": Vector2(Geometry.DEFAULT_SIZE.x * 0.5, 60.0),
+		"target": Vector2(Geometry.DEFAULT_SIZE.x * 0.5, 690.0),
 		"clip_position": Vector2.ZERO,
-		"clip_size": Vector2(760.0, 750.0),
+		"clip_size": Geometry.DEFAULT_SIZE,
 		"render_scale": 1.0,
 		"quality_scale": 1.0,
 	}
@@ -277,7 +279,7 @@ func _advance_phase(requested: String, delta: float) -> void:
 
 func _apply_layout() -> void:
 	position = _as_vector2(_state.get("clip_position", Vector2.ZERO), Vector2.ZERO)
-	size = _as_vector2(_state.get("clip_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
+	size = _as_vector2(_state.get("clip_size", Geometry.DEFAULT_SIZE), Geometry.DEFAULT_SIZE)
 	scale = Vector2.ONE
 	if _bridge == null:
 		return

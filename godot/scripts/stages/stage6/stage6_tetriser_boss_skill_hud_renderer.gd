@@ -99,12 +99,12 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO))
 	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO))
 	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2.ZERO))
-	if view_size.x <= 0.0 or game_offset.x <= 0.0 or game_size.y <= 0.0:
+	if view_size.x <= 0.0 or game_size.y <= 0.0 or (game_offset.x <= 0.0 and not BossSkillCardHudSpec.is_wide(context)):
 		return {}
 
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
-	var pillar_w: float = maxf(0.0, game_offset.x)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var avoid_rect: Rect2 = _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())))
 	var metrics: Dictionary = BossSkillCardHudSpec.get_card_metrics(pillar_w)
 	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
@@ -120,13 +120,15 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	# firearm panel exactly like Stages 1-5 (this renderer was the only stage rail
 	# that never read the panel rect / passed avoid_rect to the shared layout).
 	var start_y: float = BossSkillCardHudSpec.resolve_tray_stack_start_y(
-		game_offset, game_size.y, total_h, margin_y, card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width)
+		game_offset, game_size.y, total_h, margin_y, card_x, card_size.x, scale_factor, avoid_rect, float(metrics.tray_cap_width), BossSkillCardHudSpec.is_wide(context)
 	)
 	card_x -= card_size.x * BossSkillCardHudSpec.TRAY_CARD_SHIFT
+	if BossSkillCardHudSpec.is_wide(context):
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_size.x)
 	var rects: Array = []
 	for idx in range(entries.size()):
 		rects.append(Rect2(Vector2(card_x, start_y + float(idx) * (card_size.y + card_gap)), card_size))
-	return {"entries": entries, "rects": rects, "scale_factor": scale_factor}
+	return {"entries": entries, "rects": rects, "stack_rect": BossSkillCardHudSpec.get_stack_rect(rects), "scale_factor": scale_factor}
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
@@ -149,7 +151,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		return
 	var scale_factor: float = float(layout.get("scale_factor", 1.0))
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO))
-	var pillar_w: float = maxf(0.0, _as_vector2(context.get("game_offset", Vector2.ZERO)).x)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(_as_vector2(context.get("game_offset", Vector2.ZERO)), _as_vector2(context.get("game_size", Vector2.ZERO)))
 	var time_seconds: float = float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 	var mouse_pos: Vector2 = BossSkillCardHudSpec.get_mouse_position(canvas)
 	var hovered: Dictionary = {}

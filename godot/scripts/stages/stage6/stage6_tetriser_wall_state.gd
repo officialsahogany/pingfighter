@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 # Stage 6 Tetriser edge-wall lifecycle.
@@ -12,8 +14,8 @@ const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 const INTERVAL_SEC := 30.0
 const COST := 50.0
 const CELL_SIZE := 20.0
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const FIELD_WIDTH := Geometry.Policy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := Geometry.Policy.PLAYFIELD_HEIGHT
 const COLS := 4
 const PIECES_PER_SIDE := 10
 const ASSEMBLY_TOTAL_SEC := 1.0
@@ -25,6 +27,7 @@ const GOLDEN_STARPOINT_CHANCE := 0.03
 const FALLBACK_COLOR := Color(0.6, 0.7, 1.0)
 
 var _blocks: Array[Dictionary] = []
+var field_width: float = FIELD_WIDTH
 var _timer_sec: float = INTERVAL_SEC
 var _timer_total_sec: float = INTERVAL_SEC
 var _rng: RandomNumberGenerator
@@ -92,7 +95,7 @@ func spawn_wall() -> void:
 	_blocks.clear()
 	var grid_width: float = float(COLS) * CELL_SIZE
 	_spawn_side(0.0)
-	_spawn_side(FIELD_WIDTH - grid_width)
+	_spawn_side(field_width - grid_width)
 
 
 func begin_evaporation(block: Dictionary, fast: bool) -> bool:

@@ -1,0 +1,157 @@
+{
+    "branch":  "codex/stage6-wide-20260916",
+    "files":  [
+                  {
+                      "path":  "1920x1080_beam_firing.png",
+                      "sha256":  "04cfcf4817d7ccaba808c060950b9af300235fe346e37d158a9e40aa0318d0c4",
+                      "canonical_bytes":  1846934
+                  },
+                  {
+                      "path":  "1920x1080_clip.json",
+                      "sha256":  "a636f4351a144cd054baff9be84b159c3ba2b6cad9699dfaabf6cf99351c0fec",
+                      "canonical_bytes":  557
+                  },
+                  {
+                      "path":  "1920x1080_geometry.json",
+                      "sha256":  "7ae2a49726e364c2026c60dcfe5314af0628d6cc86d4a049b40665528e1d5d56",
+                      "canonical_bytes":  7333
+                  },
+                  {
+                      "path":  "1920x1080_grid_installed.png",
+                      "sha256":  "bdf91841ac7c98db7125e887fde1e184985b14bad6dc0fcb69aa7b4aef124f27",
+                      "canonical_bytes":  1724234
+                  },
+                  {
+                      "path":  "1920x1080_rally.png",
+                      "sha256":  "88523cfa1b38d94518947df88882e36fc3873b2e88d5e390967188c89999fa0a",
+                      "canonical_bytes":  1709789
+                  },
+                  {
+                      "path":  "1920x1080_serve.png",
+                      "sha256":  "e17069d4c99eb63649972a1502b407078d1aab2d0d1f2030526db81bd9a25ded",
+                      "canonical_bytes":  1712559
+                  },
+                  {
+                      "path":  "3838x2157_beam_firing.png",
+                      "sha256":  "0bf6ae3d8e0e4a36d95a412c2253e6f2761e4eb2aa6387ba05ff3df7bf9b0007",
+                      "canonical_bytes":  3711015
+                  },
+                  {
+                      "path":  "3838x2157_clip.json",
+                      "sha256":  "5892e35245022a8b7bf5ca8b9a98d620b4796d86f8135704df9cf205069c27a8",
+                      "canonical_bytes":  567
+                  },
+                  {
+                      "path":  "3838x2157_geometry.json",
+                      "sha256":  "4888a8539e3f4d628fcf5ac7a189fc85fbe6133e497873f1707e935a5d2850a3",
+                      "canonical_bytes":  7235
+                  },
+                  {
+                      "path":  "3838x2157_grid_installed.png",
+                      "sha256":  "ecf0db190f3714c206665a9321cee3e4a40a058121f15977c606d5cc7afff380",
+                      "canonical_bytes":  3239599
+                  },
+                  {
+                      "path":  "3838x2157_rally.png",
+                      "sha256":  "6d32004861d34cf73568d5a7e4b63dad4dd1c72c65b5237cc374bbcbeb9fc416",
+                      "canonical_bytes":  3194887
+                  },
+                  {
+                      "path":  "3838x2157_serve.png",
+                      "sha256":  "663bdf26f714495e459ed26de3ab4b8f3c809a511e6a56fc8229a8d6f113a44e",
+                      "canonical_bytes":  3190570
+                  },
+                  {
+                      "path":  "final_smokes.txt",
+                      "sha256":  "52142b0f808ae0402bfe9793c7a8086b46ec51cc3f58ad692a238683a211ba05",
+                      "canonical_bytes":  1210
+                  },
+                  {
+                      "path":  "final_warning.txt",
+                      "sha256":  "9744f2e3eb7d0812bc53635e7cf1ac1c58a478af7a29069fbd4a2b9e5629c08f",
+                      "canonical_bytes":  680
+                  },
+                  {
+                      "path":  "fx_clip.txt",
+                      "sha256":  "5da67cdff03520145043c2e323919d601585bc0708093964c61022a374619f92",
+                      "canonical_bytes":  1467
+                  },
+                  {
+                      "path":  "grid_guard.txt",
+                      "sha256":  "d685236a961e1a2104398522f90b174812a6ea5c11d82f1a49d7e35319e6a9f0",
+                      "canonical_bytes":  1546
+                  },
+                  {
+                      "path":  "guard.json",
+                      "sha256":  "dd879bcefe9865a61bd580f27a87b3e37695e4582cdcee448397f1597b7f620b",
+                      "canonical_bytes":  1061
+                  },
+                  {
+                      "path":  "harness.txt",
+                      "sha256":  "1537f0ae678a14d5071138ea8a83bd0d56e353d9b8392af54d0ee9203e71d101",
+                      "canonical_bytes":  1103
+                  },
+                  {
+                      "path":  "headless_load.txt",
+                      "sha256":  "98af04a1f1b50c6d44d98e785ceb9bca062a738b66d3318affaba8334d393e47",
+                      "canonical_bytes":  2106
+                  },
+                  {
+                      "path":  "inventory.txt",
+                      "sha256":  "1a3495298c9baac566d626e47152b3d5ad63de1b94891b3aa9c032811ca5281a",
+                      "canonical_bytes":  2085
+                  },
+                  {
+                      "path":  "mobile_760.png",
+                      "sha256":  "8f7b4324aae5baa987c042209d749ad2431f0fca8229b8fb5a22e9f5e2e1bcda",
+                      "canonical_bytes":  50933
+                  },
+                  {
+                      "path":  "mobile_baseline.json",
+                      "sha256":  "2b05f8d7d17cc4940b66e51af8689afdba8d6ade01f7d5a5ac961d5b1f40cb92",
+                      "canonical_bytes":  117
+                  },
+                  {
+                      "path":  "mobile_baseline.txt",
+                      "sha256":  "8a78424ac07944fbfd40aa2bf090be37b01890a86217e915fd05b52a04ac0412",
+                      "canonical_bytes":  495
+                  },
+                  {
+                      "path":  "mobile_candidate.json",
+                      "sha256":  "2b05f8d7d17cc4940b66e51af8689afdba8d6ade01f7d5a5ac961d5b1f40cb92",
+                      "canonical_bytes":  117
+                  },
+                  {
+                      "path":  "mobile_candidate.txt",
+                      "sha256":  "294ff7116fab0596d16a765b6552a48d2718157e417e257402f7bf54e790079d",
+                      "canonical_bytes":  496
+                  },
+                  {
+                      "path":  "regression.txt",
+                      "sha256":  "4d74d8d4ade7b10215ff0f76778a5a9ef96d77629b1e61f56b29e39fc3a558fd",
+                      "canonical_bytes":  4673
+                  },
+                  {
+                      "path":  "reverse_cube.txt",
+                      "sha256":  "5f8bd7a27389479d3166a38e541ce8af06cb9da7a985a537e19196eaa4479cfc",
+                      "canonical_bytes":  2210
+                  },
+                  {
+                      "path":  "reverse_edge.txt",
+                      "sha256":  "98c93cf6ed45a7196fd1a3734aedb2b78098701680d1e2edb061d07495e4b64f",
+                      "canonical_bytes":  1191
+                  },
+                  {
+                      "path":  "vulkan.txt",
+                      "sha256":  "953bd20de58b4c6bd6a16a4d57721cc52be40466e733287c708ae3821b1fbc07",
+                      "canonical_bytes":  22677
+                  },
+                  {
+                      "path":  "warning_all.txt",
+                      "sha256":  "8595f65a458c793a25ad022cf35b94b2ef895424127b2af3f8c9ed52e336aa73",
+                      "canonical_bytes":  450
+                  }
+              ],
+    "hash_format":  "Raw PNG bytes; UTF-8 with LF-normalized line endings for text",
+    "base":  "03d3ff86069aed7ea6f3a85ed6c412b57f3e985d"
+}

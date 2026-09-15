@@ -1,0 +1,29 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\frame_cost_p1_20260911\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/stage6_wide_grid_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_GRID width=760.0 right_wall=760.0 shield_source=726.0
+PW9_STAGE6_GRID width=1334.0 right_wall=1334.0 shield_source=1274.32104492188
+stage6_wide_grid_smoke: ok
+
+==> res://tests/stage6_wide_boss_guard_rate_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_GUARD {"dash_rallies":61,"guarded":176,"rallies":200,"rate":0.88,"reversals":1.325,"spread_positions":true,"
+timeouts":0,"unscaled":false,"width":760.0}
+PW9_STAGE6_GUARD {"dash_rallies":61,"guarded":176,"rallies":200,"rate":0.88,"reversals":1.325,"spread_positions":true,"
+timeouts":0,"unscaled":true,"width":760.0}
+PW9_STAGE6_GUARD {"dash_rallies":31,"guarded":172,"rallies":200,"rate":0.86,"reversals":1.74,"spread_positions":true,"t
+imeouts":0,"unscaled":false,"width":1334.0}
+PW9_STAGE6_GUARD {"dash_rallies":87,"guarded":136,"rallies":200,"rate":0.68,"reversals":1.12,"spread_positions":true,"t
+imeouts":0,"unscaled":true,"width":1334.0}
+PW9_STAGE6_GUARD {"dash_rallies":27,"guarded":164,"rallies":200,"rate":0.82,"reversals":1.62,"ropes":true,"spread_posit
+ions":true,"timeouts":0,"unscaled":false,"width":1334.0}
+stage6_wide_boss_guard_rate_smoke: ok
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
 
 
@@ -138,6 +140,11 @@ func reset_actor_round_state(deps: Dictionary) -> void:
 
 	var stage6_tetriser_state = deps.get("stage6_tetriser_state", null)
 	if stage6_tetriser_state != null and stage6_tetriser_state.has_method("reset_round"):
+		# Boot, F5, stage transitions and round restarts all reset the ball before
+		# their first visible frame. The effects tick is paused during intros.
+		var owner: Object = deps.get("owner", null)
+		if owner != null and stage6_tetriser_state.has_method("configure_playfield"):
+			stage6_tetriser_state.configure_playfield(PlayfieldWidthPolicy.get_width(owner))
 		stage6_tetriser_state.reset_round()
 
 	var stage7_akamu_state = deps.get("stage7_akamu_state", null)

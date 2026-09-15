@@ -6538,6 +6538,14 @@ This section is intentionally long; use search to find the nearest owner.
     renderer snapshot. The Stage 6 host retains public boss gauge/status and
     activation sound; the event coordinator owns laser sound, cube melt,
     obstacle clear, EMP, and debris order without super or laser state mirrors.
+  - `stage6_tetriser_geometry.gd` — policy-default field and boss-lane projection.
+    The Stage 6 facade distributes width before paused updates; round actor
+    cleanup supplies owner width before intro/serve rendering. Cube collision,
+    laser, EMP and rewards read `stage6_tetriser_cube_state.get_center()`;
+    legacy constants are compatibility defaults. The boss renderer owns the
+    wide-only sprite top clamp and matching status-overlay offset; collision
+    geometry stays with its existing owners. PW-9 grid/mobile/guard-rate
+    smokes plus Vulkan battle and positive/negative clip captures seal this.
   - `stage6_tetriser_cube_state.gd` — single owner of the 2D logical central
     cube: shared-RNG 3×3 grid/pass target, outside-to-inside ball pass edges,
     one-second solve delay and one-shot explosion event, player/dash-only

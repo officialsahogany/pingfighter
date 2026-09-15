@@ -1,0 +1,104 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\frame_cost_p1_20260911\godot
+Smoke count: 15
+Per-test timeout: 300s
+
+==> res://tests/stage6_wide_grid_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_GRID width=760.0 right_wall=760.0 shield_source=726.0
+PW9_STAGE6_GRID width=1334.0 right_wall=1334.0 shield_source=1274.32104492188
+stage6_wide_grid_smoke: ok
+
+==> res://tests/stage6_wide_mobile_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_MOBILE sha256=8657ad31c2eaee36a5abc7e9f1bf16ae51ca23dda68f373e4bc6ce72a7b4ae74 rng=5278416697942177237
+stage6_wide_mobile_parity_smoke: ok
+
+==> res://tests/stage6_tetriser_state_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_state_smoke: ok
+
+==> res://tests/stage6_tetriser_wiring_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_wiring_smoke: ok
+
+==> res://tests/stage6_tetriser_starpoint_state_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_starpoint_state_smoke: ok
+
+==> res://tests/stage6_tetriser_beam_crystal_fx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_beam_crystal_fx_smoke: reverse leg RED output = {"core_visible":false,"ground_visible":false,"halo_visi
+ble":false,"impact_scatter_emitting":false,"muzzle_burst_emitting":false,"visible":false}
+stage6_tetriser_beam_crystal_fx_smoke: ok
+
+==> res://tests/stage6_tetriser_pillar_tetris_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_pillar_tetris_smoke: ok
+
+==> res://tests/stage6_visual_shell_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_visual_shell_prewarm_smoke: ok
+
+==> res://tests/stage6_boss_skill_hud_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_boss_skill_hud_prewarm_smoke: ok
+
+==> res://tests/all_stages_width_policy_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+all_stages_width_policy_smoke: ok desktop=7 mobile=7 HUD=7 special=5
+
+==> res://tests/wide_floor_extension_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wide_floor_extension_smoke: ok stages=6 resolutions=2 legacy=760
+
+==> res://tests/wide_context_width_audit_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+wide_context_width_audit_smoke: ok stages=7 widths=2 roots=8 motion=3 input=5 wrappers=2 viper_input=1 weather=1 predic
+tion=1
+
+==> res://tests/boss_rope_bounce_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW4_GUARD off={"dash_rallies":43,"guarded":167,"rallies":200,"rate":0.835,"reversals":1.555,"spread_positions":true,"ti
+meouts":0,"unscaled":false,"width":1334.0} on={"dash_rallies":40,"guarded":160,"rallies":200,"rate":0.8,"reversals":1.4
+15,"spread_positions":true,"timeouts":0,"unscaled":false,"width":1334.0} unclamped={"dash_rallies":41,"guarded":157,"ra
+llies":200,"rate":0.785,"reversals":1.565,"spread_positions":true,"timeouts":0,"unscaled":false,"width":1334.0}
+PW4_CORNER clamped=true reversals=0 contacts=0
+PW4_CORNER clamped=false reversals=47 contacts=24
+boss_rope_bounce_smoke: ok failures=0
+
+==> res://tests/hud_obstacle_ball_bounce_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW2_B_760_SHA256 3afce33d2fc2fd9b31527065c6e9b14a088c212f52fb6fb68a0fd86731980677
+PW2_B_ESCAPE contacts=6 exit_frame=26 velocity=(18.12616, -8.452366)
+hud_obstacle_ball_bounce_smoke: ok
+
+==> res://tests/stage1_wide_boss_guard_rate_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW2_REV1_GUARD {"dash_rallies":67,"guarded":171,"rallies":200,"rate":0.855,"reversals":1.375,"spread_positions":true,"t
+imeouts":0,"unscaled":false,"width":760.0}
+PW2_REV1_GUARD {"dash_rallies":43,"guarded":167,"rallies":200,"rate":0.835,"reversals":1.555,"spread_positions":true,"t
+imeouts":0,"unscaled":false,"width":1334.0}
+PW2_REV1_GUARD {"dash_rallies":67,"guarded":171,"rallies":200,"rate":0.855,"reversals":1.375,"spread_positions":true,"t
+imeouts":0,"unscaled":true,"width":760.0}
+PW2_REV1_GUARD {"dash_rallies":97,"guarded":129,"rallies":200,"rate":0.645,"reversals":0.885,"spread_positions":true,"t
+imeouts":0,"unscaled":true,"width":1334.0}
+stage1_wide_boss_guard_rate_smoke: ok
+
+Smoke summary: PASS=15 FAIL=0 TOTAL=15
+All Godot smoke tests passed.

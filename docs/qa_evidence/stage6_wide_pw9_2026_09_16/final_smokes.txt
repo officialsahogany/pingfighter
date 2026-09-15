@@ -1,0 +1,27 @@
+Godot smoke tests proceeding while this project is running interactively (PID 36432, PID 8168) because this wrapper dec
+lares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\frame_cost_p1_20260911\godot
+Smoke count: 3
+Per-test timeout: 300s
+
+==> res://tests/stage6_wide_grid_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_GRID width=760.0 right_wall=760.0 shield_source=726.0
+PW9_STAGE6_GRID width=1334.0 right_wall=1334.0 shield_source=1274.32104492188
+stage6_wide_grid_smoke: ok
+
+==> res://tests/stage6_wide_mobile_parity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_MOBILE sha256=8657ad31c2eaee36a5abc7e9f1bf16ae51ca23dda68f373e4bc6ce72a7b4ae74 rng=5278416697942177237
+stage6_wide_mobile_parity_smoke: ok
+
+==> res://tests/stage6_tetriser_state_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage6_tetriser_state_smoke: ok
+
+Smoke summary: PASS=3 FAIL=0 TOTAL=3
+All Godot smoke tests passed.

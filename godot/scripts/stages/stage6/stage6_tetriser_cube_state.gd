@@ -1,9 +1,12 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const EVENT_NONE := 0
 const EVENT_EXPLODED := 1
 
-const CENTER := Vector2(380.0, 375.0)
+# Compatibility default for legacy callers; runtime consumers use get_center().
+const CENTER := Geometry.DEFAULT_SIZE * 0.5
 const RADIUS := 90.0
 const GRID_SIZE := 3
 const SOLVE_DELAY_SEC := 1.0
@@ -22,6 +25,7 @@ const PALETTE := [
 ]
 
 var _cube: Dictionary = {}
+var field_width: float = Geometry.Policy.DEFAULT_PLAYFIELD_WIDTH
 var _visual_spin := 0.0
 var _melt_visual_timer := 0.0
 var _rng: RandomNumberGenerator
@@ -52,6 +56,10 @@ func reset() -> void:
 	_melt_visual_timer = 0.0
 
 
+func get_center() -> Vector2:
+	return Vector2(field_width * 0.5, Geometry.Policy.PLAYFIELD_HEIGHT * 0.5)
+
+
 func update(delta: float, ball_pos: Vector2) -> int:
 	if _cube.is_empty():
 		reset()
@@ -67,7 +75,7 @@ func update(delta: float, ball_pos: Vector2) -> int:
 		return EVENT_NONE
 	if not bool(_cube.get("active", false)):
 		return EVENT_NONE
-	var inside := ball_pos.distance_to(CENTER) <= RADIUS
+	var inside := ball_pos.distance_to(get_center()) <= RADIUS
 	if inside and not bool(_cube.get("ball_inside", false)):
 		_on_ball_enter()
 	_cube["ball_inside"] = inside
@@ -119,7 +127,7 @@ func get_draw_data() -> Dictionary:
 	if _melt_visual_timer > 0.0:
 		melt_progress = clampf(1.0 - _melt_visual_timer / MELT_VISUAL_SEC, 0.0, 1.0)
 	return {
-		"center": CENTER,
+		"center": get_center(),
 		"radius": RADIUS,
 		"spin": _visual_spin,
 		"hit_progress": hit_progress,

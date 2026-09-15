@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const FxTextureCache := preload("res://scripts/stages/stage6/stage6_tetriser_fx_texture_cache.gd")
@@ -49,7 +51,7 @@ const BEAM_FX_HOST_NAME := "Stage6TetriserBeamFxHost"
 const CRYSTAL_FX_HOST_NAME := "Stage6TetriserCrystalFxHost"
 # 노드 FX 게이트. 이 아래에서는 호스트를 띄우지 않고 빛 폴백만 그린다.
 const NODE_FX_QUALITY_GATE := 0.28
-const DEFAULT_GAME_SIZE := Vector2(760.0, 750.0)
+const DEFAULT_GAME_SIZE := Geometry.DEFAULT_SIZE
 
 var _prewarm_step_index: int = 0
 var _prewarmed: bool = false
@@ -139,7 +141,7 @@ func _draw_laser(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2)
 
 
 func _laser_geometry(laser: Dictionary, context: Dictionary, shake_offset: Vector2) -> Dictionary:
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)))
+	var boss_pos: Vector2 = Geometry.boss_position(context)
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)))
 	return {
 		"state": String(laser.get("state", "")),
@@ -644,10 +646,12 @@ func _get_quality_scale(context: Dictionary) -> float:
 
 
 func _clip_state(context: Dictionary) -> Dictionary:
+	var render_scale := maxf(0.001, float(context.get("render_scale", 1.0)))
+	var field_size := Vector2(Geometry.width(context), float(context.get("height", Geometry.Policy.PLAYFIELD_HEIGHT)))
 	return {
 		"clip_position": _as_vector2(context.get("game_offset", Vector2.ZERO)),
-		"clip_size": _as_vector2_or(context.get("game_size", DEFAULT_GAME_SIZE), DEFAULT_GAME_SIZE),
-		"render_scale": maxf(0.001, float(context.get("render_scale", 1.0))),
+		"clip_size": _as_vector2_or(context.get("game_size", field_size * render_scale), field_size * render_scale),
+		"render_scale": render_scale,
 	}
 
 

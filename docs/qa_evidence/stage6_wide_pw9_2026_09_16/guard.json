@@ -1,0 +1,62 @@
+{
+	"cases": [
+		{
+			"dash_rallies": 61,
+			"guarded": 176,
+			"rallies": 200,
+			"rate": 0.88,
+			"reversals": 1.325,
+			"spread_positions": true,
+			"timeouts": 0,
+			"unscaled": false,
+			"width": 760.0
+		},
+		{
+			"dash_rallies": 61,
+			"guarded": 176,
+			"rallies": 200,
+			"rate": 0.88,
+			"reversals": 1.325,
+			"spread_positions": true,
+			"timeouts": 0,
+			"unscaled": true,
+			"width": 760.0
+		},
+		{
+			"dash_rallies": 31,
+			"guarded": 172,
+			"rallies": 200,
+			"rate": 0.86,
+			"reversals": 1.74,
+			"spread_positions": true,
+			"timeouts": 0,
+			"unscaled": false,
+			"width": 1334.0
+		},
+		{
+			"dash_rallies": 87,
+			"guarded": 136,
+			"rallies": 200,
+			"rate": 0.68,
+			"reversals": 1.12,
+			"spread_positions": true,
+			"timeouts": 0,
+			"unscaled": true,
+			"width": 1334.0
+		},
+		{
+			"dash_rallies": 27,
+			"guarded": 164,
+			"rallies": 200,
+			"rate": 0.82,
+			"reversals": 1.62,
+			"ropes": true,
+			"spread_positions": true,
+			"timeouts": 0,
+			"unscaled": false,
+			"width": 1334.0
+		}
+	],
+	"seed": 20260915,
+	"variant": "tetriser"
+}

@@ -1,0 +1,23 @@
+Godot smoke tests proceeding while this project is running interactively (PID 27920, PID 34156) because this wrapper de
+clares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: C:\codex_gate_trees\frame_cost_p1_20260911\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/stage6_wide_grid_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+PW9_STAGE6_GRID width=760.0 right_wall=760.0 shield_source=726.0
+PW9_STAGE6_GRID width=1334.0 right_wall=760.0 shield_source=1274.32104492188
+ERROR: right wall reaches policy edge with unchanged 20px cells
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/stage6_wide_grid_smoke.gd:20)
+
+FAILED: res://tests/stage6_wide_grid_smoke.gd
+  res://tests/stage6_wide_grid_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/stage6_wide_grid_smoke.gd: res://tests/stage6_wide_grid_smoke.gd failed with exit code 1

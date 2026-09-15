@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
 # Stage 6 테트리서 boss actor renderer.
@@ -86,25 +88,34 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var dt: float = _consume_dt()
 	_time += dt
 
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
-	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
-	var hitbox_h: float = float(context.get("boss_hitbox_height", boss_size.y))
-	var center: Vector2 = Vector2(
-		boss_pos.x + boss_size.x * 0.5,
-		boss_pos.y + hitbox_h * 0.5 + VISUAL_CENTER_Y_OFFSET
-	) + shake_offset
+	var visual_rect := get_visual_rect(context, shake_offset)
+	var center := visual_rect.get_center()
 
 	_update_motion(dt, center.x)
 	_update_attack(dt, context)
 
 	var super_scale: float = maxf(1.0, float(context.get("stage6_tetriser_super_scale", 1.0)))
-	var draw_size: Vector2 = DRAW_SIZE * super_scale
+	var draw_size := visual_rect.size
 
 	var state: String = _select_state(context)
 	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	_draw_frame(canvas, state, _frame_for_state(state, context), center, draw_size)
 	HitFlashVisual.end_body_flash(canvas, flash_token)
 	draw_status_overlays(canvas, context, shake_offset, super_scale)
+
+
+func get_visual_rect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> Rect2:
+	var boss_pos := Geometry.boss_position(context)
+	var boss_size := _as_vector2(context.get("boss_paddle_size", Geometry.DEFAULT_BOSS_SIZE), Geometry.DEFAULT_BOSS_SIZE)
+	var hitbox_h := float(context.get("boss_hitbox_height", boss_size.y))
+	var draw_size := DRAW_SIZE * maxf(1.0, float(context.get("stage6_tetriser_super_scale", 1.0)))
+	var center := Vector2(boss_pos.x + boss_size.x * 0.5, boss_pos.y + hitbox_h * 0.5 + VISUAL_CENTER_Y_OFFSET) + shake_offset
+	# The 49px collision row alone does not clear the 128/256px sprite.
+	# Keep the complete body below the floating top strip, including shake.
+	var field_width := Geometry.width(context)
+	if Geometry.Policy.is_full_bleed(field_width):
+		center.y = maxf(center.y, Geometry.Policy.get_boss_lane_y(field_width) + draw_size.y * 0.5)
+	return Rect2(center - draw_size * 0.5, draw_size)
 
 
 func draw_status_overlays(
@@ -115,10 +126,12 @@ func draw_status_overlays(
 ) -> void:
 	if status_overlay_renderer == null or not status_overlay_renderer.has_method("draw_boss_status_overlays"):
 		return
-	var boss_pos := _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos := Geometry.boss_position(context)
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
 	var clamped_visual_scale := maxf(1.0, visual_scale)
+	var legacy_center_y := boss_pos.y + hitbox_height * 0.5 + VISUAL_CENTER_Y_OFFSET + shake_offset.y
+	var body_shift_y := get_visual_rect(context, shake_offset).get_center().y - legacy_center_y
 	status_overlay_renderer.draw_boss_status_overlays(
 		canvas,
 		context,
@@ -128,7 +141,7 @@ func draw_status_overlays(
 		shake_offset,
 		{
 			"marker_scale": clamped_visual_scale,
-			"extra_y_offset": -(DRAW_SIZE.y * (clamped_visual_scale - 1.0)) * 0.5,
+			"extra_y_offset": body_shift_y - (DRAW_SIZE.y * (clamped_visual_scale - 1.0)) * 0.5,
 		}
 	)
 

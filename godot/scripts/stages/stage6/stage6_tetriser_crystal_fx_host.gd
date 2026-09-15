@@ -1,5 +1,7 @@
 extends Control
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
 # Stage 6 테트리서 크리스탈 실드 FX 호스트.
@@ -162,7 +164,7 @@ func prewarm_pipeline_for_boot() -> void:
 	for i in range(4):
 		var angle: float = TAU * float(i) / 4.0
 		blocks.append({
-			"position": Vector2(380.0, 375.0) + Vector2(cos(angle), sin(angle)) * 165.0,
+			"position": Geometry.DEFAULT_SIZE * 0.5 + Vector2(cos(angle), sin(angle)) * 165.0,
 			"size": 16.0,
 			"color": Color.from_hsv(float(i) / 4.0, 0.62, 1.0, 1.0),
 			"alpha": 1.0 if i > 0 else 0.45,
@@ -171,12 +173,12 @@ func prewarm_pipeline_for_boot() -> void:
 		})
 	_state = {
 		"blocks": blocks,
-		"center": Vector2(380.0, 375.0),
+		"center": Geometry.DEFAULT_SIZE * 0.5,
 		"radius": 165.0,
 		"formation_progress": 0.6,
 		"freeze_active": true,
 		"clip_position": Vector2.ZERO,
-		"clip_size": Vector2(760.0, 750.0),
+		"clip_size": Geometry.DEFAULT_SIZE,
 		"render_scale": 1.0,
 		"quality_scale": 1.0,
 	}
@@ -216,7 +218,7 @@ func _any_shard_emitting() -> bool:
 
 func _apply_layout() -> void:
 	position = _as_vector2(_state.get("clip_position", Vector2.ZERO), Vector2.ZERO)
-	size = _as_vector2(_state.get("clip_size", Vector2(760.0, 750.0)), Vector2(760.0, 750.0))
+	size = _as_vector2(_state.get("clip_size", Geometry.DEFAULT_SIZE), Geometry.DEFAULT_SIZE)
 	scale = Vector2.ONE
 	if _bridge == null:
 		return
@@ -289,7 +291,7 @@ func _apply_formation() -> void:
 		_formation_band.visible = false
 		_formation_sweep.visible = false
 		return
-	var center: Vector2 = _as_vector2(_state.get("center", Vector2(380.0, 375.0)), Vector2(380.0, 375.0))
+	var center: Vector2 = _as_vector2(_state.get("center", Geometry.DEFAULT_SIZE * 0.5), Geometry.DEFAULT_SIZE * 0.5)
 	var radius: float = maxf(8.0, float(_state.get("radius", 165.0)))
 	var progress: float = clampf(float(_state.get("formation_progress", 0.0)), 0.0, 1.0)
 	var ring_texture: Texture2D = _formation_band.texture

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 # Stage 6 Tetriser guard-bar lifecycle.
@@ -20,7 +22,7 @@ const ASSEMBLY_STEP_SEC := 0.25
 const ASSEMBLY_MOVE_SEC := 0.20
 const GAP_Y := 40.0
 const SPAWN_OFFSET_Y := 8.0
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.Policy.DEFAULT_PLAYFIELD_WIDTH
 const CELLS := [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(3, 0)]
 const COLOR := Color(0.58, 0.66, 0.78)
 
@@ -195,12 +197,15 @@ func _count_side(side: String) -> int:
 
 func _spawn_block(side: String, context: Dictionary) -> void:
 	PerfEventTrace.emit(11, 602)
-	var boss_pos: Vector2 = context.get("boss_pos", Vector2(330.0, 25.0))
+	var field_width := Geometry.width(context)
+	var boss_pos: Vector2 = Geometry.boss_position(context)
 	var boss_size: Vector2 = context.get("boss_paddle_size", Vector2(100.0, 40.0))
 	var center_x: float = boss_pos.x + boss_size.x * 0.5
 	var level: int = _count_side(side)
-	var base_top: float = maxf(12.0, boss_pos.y - CELL_SIZE - SPAWN_OFFSET_Y)
-	var top: float = maxf(12.0, base_top - float(level) * GAP_Y)
+	# The full-bleed top strip occupies the old above-boss guard lane.
+	var min_top := Geometry.Policy.get_boss_lane_y(field_width) if Geometry.Policy.is_full_bleed(field_width) else 12.0
+	var base_top: float = maxf(min_top, boss_pos.y - CELL_SIZE - SPAWN_OFFSET_Y)
+	var top: float = maxf(min_top, base_top - float(level) * GAP_Y)
 	var start_origin: Vector2
 	var final_origin: Vector2
 	if side == "left":
@@ -208,7 +213,7 @@ func _spawn_block(side: String, context: Dictionary) -> void:
 		final_origin = Vector2(maxf(12.0, boss_pos.x - CELL_SIZE * 4.0 - 6.0), top)
 	else:
 		start_origin = Vector2(center_x, top)
-		final_origin = Vector2(minf(FIELD_WIDTH - CELL_SIZE * 4.0 - 12.0, boss_pos.x + boss_size.x + 6.0), top)
+		final_origin = Vector2(minf(field_width - CELL_SIZE * 4.0 - 12.0, boss_pos.x + boss_size.x + 6.0), top)
 	var assembly_cells: Array = []
 	for guard_cell in CELLS:
 		var cell_pos: Vector2 = guard_cell

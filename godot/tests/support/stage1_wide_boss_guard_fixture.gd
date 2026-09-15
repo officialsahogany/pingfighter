@@ -19,7 +19,7 @@ class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 		last_event = str(result.get("event", "none"))
 		return result
 
-func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0) -> Dictionary:
+func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0, stage_id: int = 1) -> Dictionary:
 	var samples := RandomNumberGenerator.new()
 	samples.seed = SAMPLE_SEED
 	var hits := 0
@@ -35,7 +35,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var serve_fraction := samples.randf_range(0.1, 0.9) if spread_positions else 0.5
 		seed(SAMPLE_SEED + rally)
 		var owner := Fixture.SelectionOwner.new()
-		owner.set("current_stage", 1)
+		owner.set("current_stage", stage_id)
 		owner.set("ai_mode", "champion")
 		owner.set("playfield_width", width)
 		owner.set("ball_active", true)
@@ -68,7 +68,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		var ball := Ball.new()
 		var stepper := ObservedStepper.new()
 		var physics := preload("res://scripts/ball/ball_physics.gd").new()
-		physics.configure_context(1, "champion")
+		physics.configure_context(stage_id, "champion")
 		var deps := {
 			"motion_stepper": stepper, "ball_physics": physics,
 			"wall_bounce_controller": preload("res://scripts/ball/wall_bounce_controller.gd").new(),

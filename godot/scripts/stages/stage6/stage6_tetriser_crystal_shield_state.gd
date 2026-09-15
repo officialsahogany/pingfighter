@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
@@ -16,12 +17,13 @@ const ORBIT_SPEED := 0.4
 const FORMATION_FREEZE_SEC := 1.8
 const HIT_FADE_SEC := 0.28
 const HIT_COOLDOWN_SEC := 0.13
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
-const DEFAULT_BOSS_POS := Vector2(330.0, 25.0)
+const FIELD_WIDTH := Geometry.Policy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := Geometry.Policy.PLAYFIELD_HEIGHT
+const DEFAULT_BOSS_POS := Geometry.DEFAULT_BOSS_POS
 const DEFAULT_BOSS_SIZE := Vector2(100.0, 40.0)
 
 var pending_activation: bool = false
+var field_width: float = FIELD_WIDTH
 var score_trigger_consumed: bool = false
 var phase: String = "idle"
 var animation_timer: float = 0.0
@@ -43,6 +45,7 @@ func reset(clear_match_state: bool = false) -> void:
 
 
 func update(delta: float, context: Dictionary) -> Dictionary:
+	field_width = Geometry.width(context)
 	if MatchScoreRules.is_boss_phase_terminal(context):
 		reset(true)
 		return get_update_result()
@@ -214,7 +217,8 @@ func _source_position_for_index(index: int) -> Vector2:
 	var side_index: int = floori(float(index) * 0.5)
 	var y_span: float = FIELD_HEIGHT - 220.0
 	var y: float = 110.0 + y_span * (float(side_index % 12) / 11.0)
-	var x: float = 34.0 if index % 2 == 0 else FIELD_WIDTH - 34.0
+	var margin: float = field_width * (34.0 / FIELD_WIDTH)
+	var x: float = margin if index % 2 == 0 else field_width - margin
 	return Vector2(x, y)
 
 
@@ -343,7 +347,7 @@ func _formation_progress() -> float:
 
 
 func _get_boss_center(context: Dictionary) -> Vector2:
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", DEFAULT_BOSS_POS))
+	var boss_pos: Vector2 = Geometry.boss_position(context)
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", DEFAULT_BOSS_SIZE))
 	return boss_pos + boss_size * 0.5
 

@@ -114,14 +114,14 @@ func update_cube(delta: float, ball_pos: Vector2) -> void:
 		return
 	_clear_tetrominoes_with_debris()
 	_clear_wall_blocks_with_debris()
-	_starpoint_state.spawn(TetriserCubeState.CENTER)
+	_starpoint_state.spawn(_cube_state.get_center())
 	_combat_feedback.emit_debris(
-		TetriserCubeState.CENTER - Vector2(TetriserCubeState.RADIUS, TetriserCubeState.RADIUS),
+		_cube_state.get_center() - Vector2(TetriserCubeState.RADIUS, TetriserCubeState.RADIUS),
 		[Vector2.ZERO],
 		Color(1.0, 0.85, 0.4),
 		TetriserCubeState.RADIUS * 2.0
 	)
-	_combat_feedback.emit_emp(TetriserCubeState.CENTER)
+	_combat_feedback.emit_emp(_cube_state.get_center())
 
 
 func update_laser(delta: float) -> void:
@@ -170,5 +170,5 @@ func _melt_cube_by_laser() -> void:
 		return
 	_clear_tetrominoes_with_debris(false)
 	_clear_wall_blocks_with_debris(false)
-	_combat_feedback.emit_emp(TetriserCubeState.CENTER)
+	_combat_feedback.emit_emp(_cube_state.get_center())
 	_cube_state.melt_by_laser()

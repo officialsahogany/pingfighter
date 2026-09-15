@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
@@ -33,8 +35,8 @@ const ROTATE_INTERVAL_MAX_SEC := 0.340
 const SETTLED_LIFETIME_SEC := 1.5
 const EVAPORATE_CELL_INTERVAL_SEC := 0.16
 const SUPER_CELL_SCALE := 1.7
-const FIELD_WIDTH := 760.0
-const FIELD_HEIGHT := 750.0
+const FIELD_WIDTH := Geometry.Policy.DEFAULT_PLAYFIELD_WIDTH
+const FIELD_HEIGHT := Geometry.Policy.PLAYFIELD_HEIGHT
 const SPAWN_TOP_Y := 92.0
 const SPAWN_MARGIN_X := 40.0
 const MAX_ACTIVE := 14
@@ -63,6 +65,7 @@ const SOLID_STATES := ["falling", "settled"]
 const FALLBACK_COLOR := Color(0.6, 0.7, 1.0)
 
 var _blocks: Array[Dictionary] = []
+var field_width: float = FIELD_WIDTH
 var _timer_sec: float = 0.0
 var _timer_total_sec: float = MAX_INTERVAL_SEC
 var _rng: RandomNumberGenerator
@@ -110,20 +113,21 @@ func update_scheduler(
 
 
 func spawn(context: Dictionary = {}, super_active: bool = false) -> void:
+	field_width = Geometry.width(context)
 	PerfEventTrace.emit(11, 601)
 	var shape_name: String = String(_shape_keys[_rng.randi_range(0, _shape_keys.size() - 1)])
 	var cells: Array = _rotate_cells(SHAPES[shape_name], _rng.randi_range(0, 3))
 	var cell_size: float = CELL_SIZE * (SUPER_CELL_SCALE if super_active else 1.0)
 	var width_px: float = _cells_dims(cells).x * cell_size
-	var min_x: float = SPAWN_MARGIN_X
-	var max_x: float = maxf(min_x, FIELD_WIDTH - width_px - SPAWN_MARGIN_X)
+	var min_x: float = SPAWN_MARGIN_X * field_width / FIELD_WIDTH
+	var max_x: float = maxf(min_x, field_width - width_px - min_x)
 	var boss_center_x: float = _boss_center_x_from_context(context)
 	var origin_x: float = clampf(boss_center_x - width_px * 0.5, min_x, max_x)
 	_blocks.append({
 		"shape": shape_name,
 		"state": "assembling",
 		"cells": cells,
-		"origin": Vector2(origin_x, SPAWN_TOP_Y),
+		"origin": Vector2(origin_x, SPAWN_TOP_Y + Geometry.boss_row_offset(field_width)),
 		"assembly_elapsed": 0.0,
 		"visible_cells": 1,
 		"step_accum": 0.0,
@@ -507,7 +511,7 @@ func _rotate_cells_around_center(origin: Vector2, cells: Array, cell_size: float
 func _is_cell_layout_valid(origin: Vector2, cells: Array, cell_size: float, settled_rects: Array) -> bool:
 	for cell in cells:
 		var rect := Rect2(origin + cell * cell_size, Vector2(cell_size, cell_size))
-		if rect.position.x < 0.0 or rect.position.x + rect.size.x > FIELD_WIDTH:
+		if rect.position.x < 0.0 or rect.position.x + rect.size.x > field_width:
 			return false
 		if rect.position.y < 0.0 or rect.position.y + rect.size.y > FIELD_HEIGHT:
 			return false
@@ -551,7 +555,7 @@ func _random_rotate_dir() -> int:
 
 
 func _boss_center_x_from_context(context: Dictionary) -> float:
-	var boss_pos: Vector2 = context.get("boss_pos", Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = Geometry.boss_position(context)
 	var boss_size: Vector2 = context.get("boss_paddle_size", Vector2(100.0, 40.0))
 	return boss_pos.x + boss_size.x * 0.5
 

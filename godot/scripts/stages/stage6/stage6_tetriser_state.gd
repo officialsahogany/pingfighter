@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage6/stage6_tetriser_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const CrystalShieldState := preload("res://scripts/stages/stage6/stage6_tetriser_crystal_shield_state.gd")
@@ -150,12 +152,22 @@ func _clear_combat_state(clear_match_state: bool = false) -> void:
 # Per-frame tick
 # ============================================================================
 
+func configure_playfield(width: float) -> void:
+	# Scalar layout propagation only: no RNG, rebuilding, resizing cells or FX.
+	_tetromino_state.field_width = width
+	_wall_state.field_width = width
+	_cube_state.field_width = width
+	_starpoint_state.field_width = width
+	_crystal_shield.field_width = width
+
+
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID:
 		if _tetromino_state.has_blocks() or _starpoint_state.has_drops() or _combat_feedback.has_runtime_state() or boss_gauge > 0.0 or _crystal_shield.has_runtime_state():
 			reset()
 		return _build_result()
 
+	configure_playfield(Geometry.width(context))
 	var clamped_delta: float = clampf(delta, 0.0, 0.1)
 	var fps_scale: float = clamped_delta * 60.0
 	_crystal_shield.update(clamped_delta, context)
@@ -263,7 +275,7 @@ func get_actor_draw_context() -> Dictionary:
 		_starpoint_state,
 		_super_state,
 		_crystal_shield,
-		TetriserCubeState.CENTER
+		_cube_state.get_center()
 	)
 
 
@@ -445,7 +457,7 @@ func debug_force_crystal_shield_pending() -> void:
 	_crystal_shield.debug_force_pending()
 
 
-func debug_start_crystal_shield(boss_center: Vector2 = Vector2(380.0, 45.0), active_immediately: bool = false) -> void:
+func debug_start_crystal_shield(boss_center: Vector2 = Geometry.DEFAULT_BOSS_POS + Geometry.DEFAULT_BOSS_SIZE * 0.5, active_immediately: bool = false) -> void:
 	_crystal_shield.debug_start(boss_center, active_immediately)
 
 
