@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const Pillar := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
 const Fixture := preload("res://tests/support/stage1_playfield_width_fixture.gd")
 var _failures: Array[String] = []
@@ -49,7 +50,13 @@ func _init() -> void:
 		_expect(Vector2(angel.get("_game_size")) == Vector2(width, 750.0), "omen clip converts screen size to game units")
 		_expect(angel.get_debug_status().playfield_clip_active and angel.get_debug_status().draw_bridge_inside_clip, "omen host and bridge resize together")
 		_expect(is_equal_approx(Vector2(angel.get("_player_pos")).x, width - 30.0), "omen absorption reaches right-side player")
-		_expect(is_equal_approx(timer_layout.get_timer_bar_position(0, width).x, width - 166.0), "duration bar follows current right edge")
+		var bar_x: float = timer_layout.get_timer_bar_position(0, width).x
+		if Policy.is_full_bleed(width):
+			# PW-8: 풀블리드에서는 지속 게이지 바가 활주구슬 프레임 왼쪽(≥ 12px 간격)에 앵커된다.
+			var dash_x: float = Pillar.get_field_anchors(width, 750.0, "smasher").player_dash_center.x
+			_expect(bar_x + timer_layout.TIMER_BAR_SIZE.x <= dash_x - Pillar.PILLAR_ORB_RADIUS_BASE - timer_layout.WIDE_FRAME_GAP and bar_x < width - 166.0, "duration bar sits left of the dash orb frame in full bleed")
+		else:
+			_expect(is_equal_approx(bar_x, width - 166.0), "duration bar follows current right edge")
 		portals.field_width = width
 		_expect(is_equal_approx(portals.get_dimension_gate_center().x, width * 0.5), "dimension gate center")
 		holy.field_width = width
