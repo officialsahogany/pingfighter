@@ -1,5 +1,21 @@
 # Godot Module Ownership Ledger
 
+## PW-8 (2026-09-16)
+
+- `core/battle_playfield_width_policy`: player floor y688 at default height50
+  on full bleed, legacy y700; height changes keep the corresponding bottom.
+- Startup/lifecycle, ball reset, control builder, scene API, actor result applier
+  and perk owner sync consume that floor. Active collision/serve/draw/intro and
+  `hud_rope_context` consume owner `player_pos.y`; route fixture serve follows it.
+- `hud/horizontal_timer_gauge_stack`: one wide x anchor for every timer route,
+  leaving 12 field units between timer chrome and the complete player dash atlas.
+- `hud/sustained_timer_gauge_geometry`: canonical accepted source anchors;
+  `sustained_timer_gauge_drawer` preserves facade aliases and draw ownership.
+- `characters/dalji_vision_chosik_renderer`: calls the existing top-set production
+  `draw` method before its shared timer; no new top/VFX rendering implementation.
+- Seals: wide-player-row, timer-stack, FB16 T5 mixed item/Chosik, rope/warp,
+  guard-rate, and `stage1_wide_bottom_hud_vulkan_qa` alpha/pixel receipts.
+
 ## PW-6 batch C (2026-09-15)
 
 - `hud/hud_rope_context`: publishes player edge limits from the existing

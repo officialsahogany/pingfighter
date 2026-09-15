@@ -19,7 +19,7 @@ const DRIVE_TEXT_DURATION_FRAMES := 30.0
 const POWER_SMASH_TEXT_DURATION_FRAMES := 48.0
 const PADDLE_WIDTH := 155.0
 const PADDLE_HEIGHT := 50.0
-const PLAYER_Y := 700.0
+const PLAYER_Y := PlayfieldWidthPolicy.DEFAULT_PLAYER_LANE_Y
 const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_PADDLE_HEIGHT := 40.0
@@ -158,7 +158,8 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"viper_air_strike_flash_timer": viper_air_strike_flash_timer,
 		"boost_charging_active": bool(dash_snapshot.get("boost_charging_active", _get_owner_value(owner, "boost_charging_active", false))),
 		"drive_ball_active": bool(_get_owner_value(owner, "drive_ball_active", false)),
-		"player_y": PLAYER_Y,
+		"player_y": PlayfieldWidthPolicy.get_player_y(owner),
+		"player_floor_y": PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), player_paddle_height),
 		"boss_y": PlayfieldWidthPolicy.get_boss_y(owner),
 		"player_paddle_width": player_paddle_width,
 		"boss_paddle_width": boss_paddle_width,

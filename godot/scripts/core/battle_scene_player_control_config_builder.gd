@@ -89,7 +89,7 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 	config["current_stage"] = max(1, int(_get_owner_value(owner, "current_stage", 1)))
 	config["boss_visual_center_y_offset"] = _get_boss_visual_center_y_offset(int(config["current_stage"]))
 	config["gauge_max"] = float(_get_owner_value(owner, "special_gauge_max", 500.0))
-	config["player_floor_y"] = 750.0 - paddle_height
+	config["player_floor_y"] = PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), paddle_height)
 	if normalized_character_type == PlayerCharacterRuntime.VIPER:
 		var textures: Dictionary = BattleSceneOwnerReader.get_dictionary(owner, "battle_textures")
 		var hover_sheet_loaded: bool = (
@@ -258,10 +258,10 @@ func _align_optimus_paddle(owner: Object, previous_paddle_size: Vector2) -> void
 	var next_height: float = max(1.0, float(_get_owner_value(owner, "player_paddle_height", previous_paddle_size.y)))
 	if is_equal_approx(previous_paddle_size.x, next_width) and is_equal_approx(previous_paddle_size.y, next_height):
 		return
-	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(PlayfieldWidthPolicy.get_width(owner) * 0.5 - previous_paddle_size.x * 0.5, 750.0 - previous_paddle_size.y))
+	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(PlayfieldWidthPolicy.get_width(owner) * 0.5 - previous_paddle_size.x * 0.5, PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), previous_paddle_size.y)))
 	var center_x: float = player_pos.x + previous_paddle_size.x * 0.5
 	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - next_width))
-	player_pos.y = 750.0 - next_height
+	player_pos.y = PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner), next_height)
 	owner.set("player_pos", player_pos)
 
 

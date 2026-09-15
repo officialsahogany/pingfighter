@@ -35,7 +35,7 @@ func draw(
 			cast_remaining,
 			shake_offset
 		)
-	_top_renderer.draw_top_set(canvas, tops, shake_offset)
+	_top_renderer.draw(canvas, {"stage1_spinning_top_active": true, "stage1_spinning_top_tops": tops}, shake_offset)
 	_draw_timer_bar(
 		canvas,
 		float(snapshot.get("active_duration_ratio", 0.0)),

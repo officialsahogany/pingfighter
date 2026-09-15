@@ -63,6 +63,7 @@ env:
     res://tests/stage1_wide_boss_guard_rate_smoke.gd
     res://tests/perk_hud_strip_disabled_smoke.gd
     res://tests/stage1_wide_boss_row_smoke.gd
+    res://tests/stage1_wide_player_row_smoke.gd
     res://tests/battle_hud_obstacle_layout_smoke.gd
     res://tests/hud_obstacle_ball_bounce_smoke.gd
     res://tests/hud_obstacle_event_processor_smoke.gd

@@ -9,6 +9,16 @@ const PLAYER_WIDE_MOVEMENT_SCALE := 1.5
 const PLAYER_WIDE_DASH_DISTANCE_SCALE := 1.3
 const DEFAULT_BOSS_LANE_Y := 25.0
 const FULL_BLEED_BOSS_LANE_OFFSET := 24.0
+const DEFAULT_PLAYER_LANE_Y := 700.0
+const FULL_BLEED_PLAYER_LANE_OFFSET := 12.0
+
+
+static func get_player_lane_y(width: float, paddle_height: float = 50.0) -> float:
+	return PLAYFIELD_HEIGHT - paddle_height - (FULL_BLEED_PLAYER_LANE_OFFSET if is_full_bleed(width) else 0.0)
+
+
+static func get_player_y(owner: Object) -> float:
+	return OwnerReader.get_vector2(owner, "player_pos", Vector2(0.0, get_player_lane_y(get_width(owner)))).y
 
 
 static func get_boss_lane_y(width: float) -> float:

@@ -4,17 +4,18 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 
 # FB23-D1: one cached v1 chrome and one geometry owner for all sustained timers.
 const Stack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
+const Geometry := preload("res://scripts/hud/sustained_timer_gauge_geometry.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const DURATION_GAUGE_FRAME_PATH := "res://assets/ui/hud/active_item_duration_gauge_frame_imagegen_v1.png"
 const DURATION_GAUGE_STACK_ROW_SPAN := Stack.SUSTAINED_ROW_SPAN
-const DURATION_GAUGE_FRAME_SOURCE_SIZE := Vector2(2103.0, 748.0)
-const DURATION_GAUGE_FRAME_ALPHA_BOUNDS := Rect2(61.0, 23.0, 1978.0, 634.0)
-const DURATION_GAUGE_FRAME_CHANNEL_RECT := Rect2(497.0, 275.0, 1449.0, 124.0)
-const DURATION_GAUGE_FRAME_ICON_APERTURE_RECT := Rect2(141.0, 209.0, 254.0, 248.0)
-const DURATION_GAUGE_FRAME_BAR_SOURCE_RECT := Rect2(459.0, 190.0, 1580.0, 290.0)
-const DURATION_GAUGE_FRAME_COLLAR_SOURCE_RECT := Rect2(61.0, 130.0, 430.0, 400.0)
+const DURATION_GAUGE_FRAME_SOURCE_SIZE := Geometry.DURATION_GAUGE_FRAME_SOURCE_SIZE
+const DURATION_GAUGE_FRAME_ALPHA_BOUNDS := Geometry.DURATION_GAUGE_FRAME_ALPHA_BOUNDS
+const DURATION_GAUGE_FRAME_CHANNEL_RECT := Geometry.DURATION_GAUGE_FRAME_CHANNEL_RECT
+const DURATION_GAUGE_FRAME_ICON_APERTURE_RECT := Geometry.DURATION_GAUGE_FRAME_ICON_APERTURE_RECT
+const DURATION_GAUGE_FRAME_BAR_SOURCE_RECT := Geometry.DURATION_GAUGE_FRAME_BAR_SOURCE_RECT
+const DURATION_GAUGE_FRAME_COLLAR_SOURCE_RECT := Geometry.DURATION_GAUGE_FRAME_COLLAR_SOURCE_RECT
 const DURATION_GAUGE_ICON_APERTURE_HEIGHT := 22.0
 const DURATION_GAUGE_ICON_DRAW_SIZE := 18.0
 const DURATION_GAUGE_CHANNEL_BACKGROUND := Color(0.025, 0.018, 0.012, 0.90)

@@ -102,7 +102,7 @@ func _build_startup_context(owner: Object, registry: Object) -> Dictionary:
 		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": 750.0,
 		"pillar_width": 80.0,
-		"player_y": 700.0,
+		"player_y": PlayfieldWidthPolicy.get_player_lane_y(PlayfieldWidthPolicy.get_width(owner)),
 		"boss_y": PlayfieldWidthPolicy.get_boss_lane_y(PlayfieldWidthPolicy.get_width(owner)),
 		"player_paddle_width": 155.0,
 		"boss_paddle_width": 100.0,

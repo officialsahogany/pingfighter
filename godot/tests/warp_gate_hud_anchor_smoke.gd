@@ -4,6 +4,7 @@ const Warp := preload("res://scripts/characters/smasher_warp_gate_state.gd")
 const RopeContext := preload("res://scripts/hud/hud_rope_context.gd")
 const Fixture := preload("res://tests/support/hud_rope_player_fixture.gd")
 const Resolver := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 class Owner extends RefCounted:
 	var playfield_width := 1334.0
@@ -33,6 +34,7 @@ func run_motion(width: float, height: float, direction: int, dashing: bool) -> v
 	var owner := Owner.new()
 	owner.playfield_width = width
 	var fixture := Fixture.new()
+	var lane_y := Policy.get_player_lane_y(width, height)
 	fixture.config.erase("hud_ropes")
 	fixture.config.merge({"width": width, "play_right": width, "paddle_height": height}, true)
 	var context := RopeContext.new()
@@ -43,7 +45,7 @@ func run_motion(width: float, height: float, direction: int, dashing: bool) -> v
 		check(left > 0.0 and right < width, "wide lines must leave outer walls")
 		# Independent contact probe proves the published limits are rope tangents.
 		var probe_x := left - 1.0 if direction < 0 else right - 154.0
-		var probe := Resolver.resolve(Rect2(probe_x, 750.0 - height, 155, height), direction, dashing,
+		var probe := Resolver.resolve(Rect2(probe_x, lane_y, 155, height), direction, dashing,
 			fixture.config.hud_ropes, {"previous_x": probe_x - direction * 2.0})
 		check(probe.contact and is_equal_approx(absf(float(probe.push_x)), 1.0), "shared rope tangent")
 	else:
@@ -53,7 +55,7 @@ func run_motion(width: float, height: float, direction: int, dashing: bool) -> v
 	fixture.deps["skill_config"] = SkillConfig.new()
 	fixture.input.direction = direction
 	var inset := 10.0 if dashing else 1.0
-	fixture.pos = Vector2(left + inset if direction < 0 else right - 155.0 - inset, 750.0 - height)
+	fixture.pos = Vector2(left + inset if direction < 0 else right - 155.0 - inset, lane_y)
 	fixture.speed = direction * 6.0
 	var now := Time.get_ticks_msec()
 	warp.update_input({"down_pressed": true}, now, 200.0, fixture.pos, fixture.config, fixture.deps)
@@ -96,7 +98,7 @@ func run_motion(width: float, height: float, direction: int, dashing: bool) -> v
 	check(not warp.active and not warp.portals.is_empty() and is_equal_approx(warp.portals.back().center.x, right), "expiry fade uses same line")
 	fixture.movement.reset()
 	fixture.dash.reset_full()
-	fixture.pos = Vector2(left + 1.0 if direction < 0 else right - 156.0, 750.0 - height)
+	fixture.pos = Vector2(left + 1.0 if direction < 0 else right - 156.0, lane_y)
 	fixture.speed = direction * 6.0
 	if dashing:
 		fixture.dash.start(direction, false)

@@ -193,7 +193,7 @@ func update(
 func debug_serve_toward(target_position: Vector2) -> void:
 	if not _active:
 		return
-	var origin := Vector2(PlayfieldWidthPolicy.get_width(_owner) * 0.5, BattleSceneConfig.HEIGHT - 85.0)
+	var origin := Vector2(PlayfieldWidthPolicy.get_width(_owner) * 0.5, PlayfieldWidthPolicy.get_player_y(_owner) - 35.0)
 	var direction := (target_position - origin).normalized()
 	_fixture_ball_position = origin
 	_fixture_ball_velocity = direction * DEBUG_SERVE_SPEED_PER_FRAME

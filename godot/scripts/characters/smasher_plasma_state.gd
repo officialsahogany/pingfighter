@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const SmasherPlasmaFxHost := preload("res://scripts/characters/smasher_plasma_fx_host.gd")
@@ -7,7 +8,7 @@ const SmasherPlasmaFxHost := preload("res://scripts/characters/smasher_plasma_fx
 const SKILL_NAME := "plasma"
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
-const PLAYER_Y := 700.0
+const PLAYER_Y := PlayfieldWidthPolicy.DEFAULT_PLAYER_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_HITBOX_HEIGHT := 40.0
 const CHARGE_DRAIN_INTERVAL_FRAMES := 30.0

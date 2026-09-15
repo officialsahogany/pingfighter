@@ -4,6 +4,7 @@ extends SceneTree
 
 const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
 const Stack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
+const ChosikRenderer := preload("res://scripts/characters/dalji_vision_chosik_renderer.gd")
 const ActiveItemEffectRenderer := preload(
 	"res://scripts/items/active_item_effect_renderer.gd"
 )
@@ -130,6 +131,15 @@ class EffectDrawHarness:
 		)
 
 
+class WideDrawHarness extends EffectDrawHarness:
+	var playfield_width := 1334.0
+	var chosik := ChosikRenderer.new()
+	func _draw() -> void:
+		timer_stack.begin_frame()
+		super._draw()
+		chosik.draw(self, {"tops": [{"x": 850.0, "y": 500.0}], "active_duration_ratio": 0.7, "active_duration_remaining_sec": 5.0}, Vector2.ZERO, timer_stack)
+		timer_stack.end_frame()
+
 var _failures: Array[String] = []
 
 
@@ -138,12 +148,19 @@ func _init() -> void:
 
 
 func _run() -> void:
+	_expect(SustainedGauge.get_timer_bar_position(0, 760) == Vector2(594, 722), "legacy timer stays fixed")
+	for row in [0, 2, 4, 6]:
+		var channel := Rect2(SustainedGauge.get_timer_bar_position(row, 1334), Stack.TIMER_BAR_SIZE)
+		var bounds := SustainedGauge.get_duration_gauge_chrome_bounds(channel)
+		_expect(is_equal_approx(channel.position.x, 980.8726806640625), "all item and Chosik rows share wide anchor")
+		_expect(bounds.end.x <= 1243.0 - 90.5 - 12.0 + 0.001, "entire timer chrome clears entire dash atlas by 12")
 	_verify_png_and_import_contract()
 	_verify_prewarm_cache()
 	_verify_measured_slice_layout_and_two_row_nonoverlap()
 	_verify_draw_hot_path_and_pso_source_seals()
 	await _verify_effect_renderer_claim_rows_production_path()
 	await _verify_claim_only_and_local_fallback_spacing()
+	await _verify_wide_item_and_chosik()
 	ProjectResourceLoader.clear_caches()
 	if _failures.is_empty():
 		print(
@@ -460,6 +477,26 @@ func _verify_claim_only_and_local_fallback_spacing() -> void:
 		local_rows == [0, 2],
 		"null-stack fallback must advance duration gauges by two rows"
 	)
+
+
+func _verify_wide_item_and_chosik() -> void:
+	var harness := WideDrawHarness.new()
+	harness.effect_renderer = ActiveItemEffectRenderer.new()
+	harness.timer_stack = Stack.new()
+	SustainedGauge.receipts_enabled = true
+	SustainedGauge.receipts.clear()
+	root.add_child(harness)
+	await process_frame
+	await process_frame
+	for route in [&"magnet_field", &"holy_barrier", &"dalji_vision_chain_top"]:
+		_expect(SustainedGauge.receipts.has(route), "production item / Chosik route reaches shared draw: " + str(route))
+		if SustainedGauge.receipts.has(route):
+			var receipt: Dictionary = SustainedGauge.receipts[route]
+			_expect(is_equal_approx(receipt.channel.position.x, 980.8726806640625), "production route uses wide anchor " + str(route))
+	_expect(harness.timer_stack.get_index("dalji_vision_chain_top") == 4, "Chosik clears two item rows")
+	harness.free()
+	SustainedGauge.receipts.clear()
+	SustainedGauge.receipts_enabled = false
 
 
 func _capture_effect_timer_rows(timer_stack: Object) -> Array[int]:

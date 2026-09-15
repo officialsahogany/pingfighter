@@ -1,5 +1,26 @@
 # Godot Port Architecture
 
+## PW-8: wide player lane and sustained timer anchor
+
+`battle_playfield_width_policy` owns the wide player floor: the paddle bottom is
+738 (default y688), versus legacy bottom750/y700. Startup, round reset, player
+control, API/Optimus/perk size changes use that floor. Collision, serve, spawn
+intro, draw/highlight and player rope bands read the live owner position; Nimbus
+and Viper receive the same floor through their existing context contracts.
+
+`horizontal_timer_gauge_stack` owns the full-bleed stack anchor, derived from
+`stage1_pillar_ui_layout`'s player dash center and radius, the production dash
+atlas diameter, and the timer frame's measured right overhang. The whole atlas
+quad clears all timer chrome by 12 field units; rows retain their y coordinates.
+`sustained_timer_gauge_geometry` owns source anchors without a stack/drawer preload
+cycle; the drawer retains its public constant aliases. Legacy x594 is unchanged.
+The Dalji Chosik renderer delegates to the top renderer's existing `draw` entry
+point, so its duration bar is reached after drawing active tops.
+
+Seals: `stage1_wide_player_row_smoke`, `horizontal_timer_gauge_stack_smoke`,
+`feedback16_t5_active_item_duration_gauge_smoke`, rope/warp and guard-rate suites,
+plus `stage1_wide_bottom_hud_vulkan_qa` at four acceptance resolutions.
+
 ## PW-6 A: combat perk strip retirement and wide boss row
 
 `runtime_perk_hud_strip_renderer.PERK_HUD_STRIP_ENABLED` defaults to false.
