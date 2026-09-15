@@ -1,11 +1,12 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
 const Stage3TailWhipGeometry := preload("res://scripts/stages/stage3/stage3_tail_whip_geometry.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const INITIAL_COOLDOWN_SEC := 5.0
 const COOLDOWN_MIN_SEC := 5.0
@@ -21,6 +22,8 @@ const HIT_PROGRESS_MAX := Stage3TailWhipGeometry.TAIL_HIT_PROGRESS_MAX
 const HIT_RADIUS := Stage3TailWhipGeometry.TAIL_HIT_RADIUS
 const POINT_COUNT := Stage3TailWhipGeometry.TAIL_POINT_COUNT
 const COLLISION_MID_INDEX_RANGE := Stage3TailWhipGeometry.TAIL_COLLISION_MID_INDEX_RANGE
+
+var _field_width := WIDTH
 
 var tail_whip_active := false
 var tail_whip_timer := 0.0
@@ -72,7 +75,8 @@ func is_ready() -> bool:
 	return tail_whip_cooldown <= 0.0 and not tail_whip_active
 
 
-func activate(target: Vector2, elapsed_msec: int) -> void:
+func activate(target: Vector2, elapsed_msec: int, context: Dictionary = {}) -> void:
+	_field_width = Geometry.width(context)
 	tail_whip_active = true
 	PerfEventTrace.emit(11, 111)
 	tail_whip_timer = DURATION_SEC
@@ -82,7 +86,7 @@ func activate(target: Vector2, elapsed_msec: int) -> void:
 	tail_points = Stage3TailWhipGeometry.build_points(
 		0.0,
 		tail_whip_target,
-		Vector2(WIDTH * 0.5, HEIGHT * 0.5),
+		Vector2(_field_width * 0.5, HEIGHT * 0.5),
 		elapsed_msec
 	)
 
@@ -93,6 +97,7 @@ func consume_parried() -> void:
 
 
 func update(delta: float, context: Dictionary, result: Dictionary, elapsed_msec: int) -> Dictionary:
+	_field_width = Geometry.width(context)
 	if tail_curve_active:
 		tail_curve_timer = max(0.0, tail_curve_timer - delta)
 		var ball_vel: Vector2 = _as_vector2(result.get("ball_vel", context.get("ball_vel", Vector2.ZERO)), Vector2.ZERO)
@@ -114,7 +119,7 @@ func update(delta: float, context: Dictionary, result: Dictionary, elapsed_msec:
 	tail_points = Stage3TailWhipGeometry.build_points(
 		progress,
 		tail_whip_target,
-		Vector2(WIDTH * 0.5, HEIGHT * 0.5),
+		Vector2(_field_width * 0.5, HEIGHT * 0.5),
 		elapsed_msec
 	)
 	var hit_event: Dictionary = {}
@@ -158,7 +163,7 @@ func _apply_hit(ball_pos: Vector2, context: Dictionary, result: Dictionary) -> D
 	tail_curve_active = true
 	tail_curve_timer = CURVE_DURATION_SEC
 	var ball_vel: Vector2 = _as_vector2(result.get("ball_vel", context.get("ball_vel", Vector2.ZERO)), Vector2.ZERO)
-	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5)
+	var center := Vector2(_field_width * 0.5, HEIGHT * 0.5)
 	var direction: Vector2 = center - ball_pos
 	if direction.length() > 0.0:
 		direction = direction.normalized()

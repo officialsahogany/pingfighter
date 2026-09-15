@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
@@ -21,6 +22,7 @@ const SKILLCARD_ATLAS_SIZE := Stage3BossSkillHudAssets.SKILLCARD_ATLAS_SIZE
 
 var _skillcard_atlas: Texture2D = null
 var _card_fills := {}
+var hud_obstacle_rects: Dictionary = {}
 var _metrics_cache_pillar_width := -1.0
 var _metrics_cache: Dictionary = {}
 
@@ -63,27 +65,21 @@ func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	RetainedHud.end_submit(canvas, started)
 
 
-func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
-	if canvas == null or int(context.get("current_stage", 1)) != 3:
-		return
+func build_card_layout(context: Dictionary) -> Dictionary:
 	if not bool(context.get("stage3_boss_skill_hud_active", false)):
-		BossSkillCardHudSpec.prune_card_fill_store(_card_fills, [])
-		return
+		return {}
 	var skills: Array = _get_array(context.get("stage3_boss_skill_hud_skills", []))
 	if skills.is_empty():
-		BossSkillCardHudSpec.prune_card_fill_store(_card_fills, skills)
-		return
-	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
+		return {}
 	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2.ZERO), Vector2.ZERO)
-	if game_offset.x <= 0.0 or game_size.y <= 0.0:
-		return
-	var perf_logger: Object = context.get("battle_perf_logger", null)
+	if game_size.y <= 0.0 or (game_offset.x <= 0.0 and not BossSkillCardHudSpec.is_wide(context)):
+		return {}
 	var entries := skills
 	if entries.is_empty():
-		return
+		return {}
 	entries.sort_custom(Callable(self, "_sort_entries"))
-	var pillar_w: float = max(0.0, game_offset.x)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var avoid_rect: Rect2 = _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())), Rect2())
 	var metrics: Dictionary = _get_card_metrics(pillar_w)
 	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
@@ -104,16 +100,39 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		card_x,
 		card_w,
 		scale_factor,
-		avoid_rect, float(metrics.tray_cap_width)
+		avoid_rect, float(metrics.tray_cap_width), BossSkillCardHudSpec.is_wide(context)
 	)
 	card_x -= card_w * BossSkillCardHudSpec.TRAY_CARD_SHIFT
-	var card_rects: Array = []
-	Tray.draw_stack(canvas, context, Rect2(card_x, start_y, card_w, total_h))
+	if BossSkillCardHudSpec.is_wide(context):
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_w)
+	var rects: Array = []
+	for i in range(entries.size()):
+		rects.append(Rect2(card_x, start_y + float(i) * (card_h + card_gap), card_w, card_h))
+	return {"entries": entries, "rects": rects, "stack_rect": Rect2(card_x, start_y, card_w, total_h), "scale_factor": scale_factor, "pillar_width": pillar_w}
+
+
+func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
+	if canvas == null or int(context.get("current_stage", 1)) != 3:
+		return
+	var layout := build_card_layout(context)
+	if layout.is_empty():
+		BossSkillCardHudSpec.prune_card_fill_store(_card_fills, [])
+		hud_obstacle_rects.clear()
+		return
+	var entries: Array = layout.entries
+	var card_rects: Array = layout.rects
+	var scale_factor: float = layout.scale_factor
+	var pillar_w: float = layout.pillar_width
+	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
+	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var perf_logger: Object = context.get("battle_perf_logger", null)
+	hud_obstacle_rects.clear()
+	Tray.draw_stack(canvas, context, layout.stack_rect)
 	var time_seconds: float = float(context.get("time_seconds", Time.get_ticks_msec() / 1000.0))
 	for i in range(entries.size()):
 		var skill: Dictionary = entries[i]
-		var rect := Rect2(Vector2(card_x, start_y + float(i) * (card_h + card_gap)), Vector2(card_w, card_h))
-		card_rects.append(rect)
+		var rect: Rect2 = card_rects[i]
+		hud_obstacle_rects[str(skill.get("id", ""))] = rect
 		var card_sample_start: int = _perf_begin(perf_logger)
 		if LingpetRailCard.is_lingpet_skill(skill):
 			LingpetRailCard.draw_card(canvas, rect, skill, scale_factor, time_seconds)
@@ -245,7 +264,7 @@ func _draw_wand_gauge(canvas: CanvasItem, context: Dictionary, game_offset: Vect
 	var gauge: float = clamp(float(context.get("stage3_boss_skill_hud_boss_gauge", 0.0)), 0.0, float(context.get("stage3_boss_skill_hud_boss_gauge_max", 500.0)))
 	var gauge_max: float = max(1.0, float(context.get("stage3_boss_skill_hud_boss_gauge_max", 500.0)))
 	var fill_ratio: float = clamp(gauge / gauge_max, 0.0, 1.0)
-	var wand_x: float = game_offset.x + 760.0 * scale_factor - 48.0 * scale_factor
+	var wand_x: float = game_offset.x + Geometry.width(context) * scale_factor - 48.0 * scale_factor
 	var wand_y: float = game_offset.y + 30.0 * scale_factor
 	var moon_r: float = 12.0 * scale_factor
 	canvas.draw_circle(Vector2(wand_x, wand_y), moon_r + 2.0 * scale_factor, Color(1.0, 0.82, 0.12, 0.90))

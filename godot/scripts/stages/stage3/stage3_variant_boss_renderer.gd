@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
@@ -7,7 +8,7 @@ const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const HUG_ZONE_WIDTH := 350.0
 const HUG_ZONE_TOP := 600.0
@@ -111,8 +112,8 @@ func draw_status_overlays(
 	if variant not in ["teddy_bear", "alice"]:
 		return
 	var boss_pos := _as_vector2(
-		context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
-		Vector2(330.0, 25.0)
+		context.get("boss_draw_pos", context.get("boss_pos", Geometry.boss_origin(context))),
+		Geometry.boss_origin(context)
 	)
 	var boss_size := _as_vector2(
 		context.get("boss_paddle_size", Vector2(100.0, 40.0)),
@@ -270,11 +271,9 @@ func _draw_legacy_heart_beam_fallback(
 
 
 func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
-	var paddle_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	# Alice's authored full-body silhouette is taller than the 40px collision
 	# paddle, so anchor her below it instead of clipping the head at playfield Y0.
-	var center := boss_pos + Vector2(paddle_size.x * 0.5, paddle_size.y * 0.55 + 40.0) + shake_offset
+	var center := Geometry.variant_body_center(context, "alice") + shake_offset
 	var hit_ratio := clampf(float(context.get("stage3_alice_hit_ratio", 0.0)), 0.0, 1.0)
 	center += Vector2(sin(hit_ratio * 29.0) * hit_ratio * 2.0, -sin(hit_ratio * PI) * 3.0)
 	var blue := Color("6298e8")
@@ -458,9 +457,7 @@ func _draw_alice_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, co
 
 
 func _draw_teddy(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
-	var paddle_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
-	var center := boss_pos + Vector2(paddle_size.x * 0.5, paddle_size.y * 0.55) + shake_offset
+	var center := Geometry.variant_body_center(context, "teddy_bear") + shake_offset
 	var hit_ratio := clampf(float(context.get("stage3_teddy_hit_ratio", 0.0)), 0.0, 1.0)
 	var jitter := Vector2(sin(hit_ratio * 31.0) * hit_ratio * 2.0, cos(hit_ratio * 23.0) * hit_ratio)
 	center += jitter
@@ -597,12 +594,12 @@ func _draw_ghost_curve(canvas: CanvasItem, context: Dictionary, shake_offset: Ve
 
 func _draw_deadly_hug(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 	if bool(context.get("stage3_teddy_hug_rush_active", false)):
-		_draw_hug_silhouette(canvas, Vector2(WIDTH * 0.5, float(context.get("stage3_teddy_hug_rush_y", 0.0))) + shake_offset, 1.55, Color(0.60, 0.34, 0.25, 0.72))
+		_draw_hug_silhouette(canvas, Vector2(Geometry.width(context) * 0.5, float(context.get("stage3_teddy_hug_rush_y", 0.0))) + shake_offset, 1.55, Color(0.60, 0.34, 0.25, 0.72))
 	var ratio := clampf(float(context.get("stage3_teddy_hug_ratio", 0.0)), 0.0, 1.0)
 	if ratio <= 0.0:
 		return
 	var fade := minf(1.0, (1.0 - ratio) * 10.0) * minf(1.0, ratio * 5.0)
-	var zone := Rect2(Vector2((WIDTH - HUG_ZONE_WIDTH) * 0.5, HUG_ZONE_TOP) + shake_offset, Vector2(HUG_ZONE_WIDTH, HEIGHT - HUG_ZONE_TOP))
+	var zone := Rect2(Geometry.hug_zone(Geometry.width(context)).position + shake_offset, Geometry.hug_zone(Geometry.width(context)).size)
 	canvas.draw_rect(zone, Color(0.21, 0.09, 0.05, 0.36 * fade), true)
 	canvas.draw_rect(zone, Color(0.72, 0.34, 0.20, 0.75 * fade), false, 3.0, true)
 	for x in range(int(zone.position.x), int(zone.end.x) + 1, 30):
@@ -654,7 +651,7 @@ func _draw_player_slow(canvas: CanvasItem, context: Dictionary, shake_offset: Ve
 func _draw_whiteout(canvas: CanvasItem, context: Dictionary) -> void:
 	var ratio := clampf(float(context.get("stage3_teddy_blackout_ratio", 0.0)), 0.0, 1.0)
 	if ratio > 0.0:
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(WIDTH, HEIGHT)), Color(1.0, 1.0, 1.0, ratio), true)
+		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(Geometry.width(context), HEIGHT)), Color(1.0, 1.0, 1.0, ratio), true)
 
 
 func _draw_heart(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
@@ -713,7 +710,7 @@ func build_ellipse_points_for_tests(
 
 
 func _boss_bottom_center(context: Dictionary) -> Vector2:
-	var pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
+	var pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Geometry.boss_origin(context))), Geometry.boss_origin(context))
 	var size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	return pos + Vector2(size.x * 0.5, size.y)
 

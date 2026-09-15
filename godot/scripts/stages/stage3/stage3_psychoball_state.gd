@@ -1,10 +1,11 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
 
 const STAGE_ID := 3
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const COOLDOWN_SEC := 70.0
 const DURATION_SEC := 5.0
@@ -116,10 +117,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary, result: Diction
 	var curve: float = sin(float(Time.get_ticks_msec()) / 80.0) * 3.0
 	ball_vel.x += curve * _rng.randf_range(0.5, 1.2) * delta * 60.0
 	if _rng.randf() < 0.01 * delta * 60.0:
-		ball_pos = Vector2(_rng.randf_range(50.0, WIDTH - 50.0), _rng.randf_range(150.0, HEIGHT - 150.0))
+		ball_pos = Vector2(Geometry.authored_x(_rng.randf_range(50.0, WIDTH - 50.0), Geometry.width(context)), _rng.randf_range(150.0, HEIGHT - 150.0))
 	result["ball_vel"] = ball_vel
 	result["ball_pos"] = ball_pos
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	overdrive_trails.push_front({
 		"center": boss_pos + Vector2(boss_size.x * 0.5, boss_size.y * 0.5 + 31.0),
@@ -185,7 +186,7 @@ func _neutralize_with_smoke(ball_pos: Vector2, context: Dictionary, deps: Dictio
 	_play_audio(deps, "stop_stage3_psychoball_loop")
 	_play_neutralize_audio(deps)
 
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(WIDTH * 0.5 - 50.0, 25.0)), Vector2(WIDTH * 0.5 - 50.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 	var boss_height: float = max(1.0, float(context.get("boss_hitbox_height", boss_size.y)))
 	var boss_center := boss_pos + Vector2(boss_size.x * 0.5, boss_height * 0.5)

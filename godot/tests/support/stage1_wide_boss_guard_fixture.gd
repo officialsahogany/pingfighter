@@ -11,6 +11,10 @@ const RALLIES := 200
 const LAUNCH_SPEED := 18.0
 const ANGLE_LIMIT := 60.0
 const PROFILE_KEYS := ["boss_max_speed", "boss_movement_max_speed", "boss_movement_accel", "boss_movement_decel"]
+# 층/변형 주입: 인스턴스 값(2층 씰 방식) 또는 run() 의 꼬리 인자(3·6층 씰 방식). 변형이 비면
+# owner 의 기본 변형(스테이지 1 달지 등)을 그대로 쓴다.
+var stage_id := 1
+var variant := ""
 
 class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 	var last_event := ""
@@ -19,7 +23,11 @@ class ObservedStepper extends "res://scripts/ball/ball_motion_stepper.gd":
 		last_event = str(result.get("event", "none"))
 		return result
 
-func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0, stage_id: int = 1) -> Dictionary:
+func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_positions: bool = true, rope_mode: int = 0, stage_override: int = 0, variant_override: String = "") -> Dictionary:
+	if stage_override > 0:
+		stage_id = stage_override
+	if not variant_override.is_empty():
+		variant = variant_override
 	var samples := RandomNumberGenerator.new()
 	samples.seed = SAMPLE_SEED
 	var hits := 0
@@ -36,10 +44,15 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 		seed(SAMPLE_SEED + rally)
 		var owner := Fixture.SelectionOwner.new()
 		owner.set("current_stage", stage_id)
+		if not variant.is_empty():
+			owner.set("stage_boss_variant", variant)
+		var boss_width := 130.0 if variant == "arachne" else 100.0
+		owner.set("boss_paddle_width", boss_width)
+		owner.set("boss_hitbox_height", 52.0 if variant == "arachne" else 40.0)
 		owner.set("ai_mode", "champion")
 		owner.set("playfield_width", width)
 		owner.set("ball_active", true)
-		owner.set("boss_pos", Vector2(width * boss_fraction - 50.0, Policy.get_boss_lane_y(width)))
+		owner.set("boss_pos", Vector2(width * boss_fraction - boss_width * 0.5, Policy.get_boss_lane_y(width)))
 		owner.set("boss_vel", 0.0)
 		owner.set("player_pos", Vector2(clampf(width * serve_fraction - 77.5, 0.0, width - 155.0), 700.0))
 		owner.set("ball_pos", Vector2(width * serve_fraction, 680.0))
@@ -85,7 +98,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 			ai_context.ball_pos = context.ball_pos
 			ai_context.ball_vel = context.ball_vel
 			ai_context.ball_impact_boost = context.ball_impact_boost
-			ai_context.boss_center_x = boss_pos.x + 50.0
+			ai_context.boss_center_x = boss_pos.x + boss_width * 0.5
 			ai_context.boss_vel_x = boss_vel
 			var moved := ai.update(1.0 / 60.0, boss_pos, boss_vel, ai_context)
 			boss_pos = moved.boss_pos
@@ -116,7 +129,7 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 			timeouts += 1
 		if keep_trace and trace.is_empty() and absf(angle) > deg_to_rad(40.0) and finished:
 			trace = frames
-	var report := {"width": width, "unscaled": unscaled, "spread_positions": spread_positions, "rallies": RALLIES, "guarded": hits, "rate": float(hits) / RALLIES, "reversals": float(flips) / RALLIES, "timeouts": timeouts, "dash_rallies": dashes}
+	var report := {"stage": stage_id, "variant": variant, "width": width, "unscaled": unscaled, "spread_positions": spread_positions, "rallies": RALLIES, "guarded": hits, "rate": float(hits) / RALLIES, "reversals": float(flips) / RALLIES, "timeouts": timeouts, "dash_rallies": dashes}
 	if keep_trace:
 		report["trace"] = trace
 	return report

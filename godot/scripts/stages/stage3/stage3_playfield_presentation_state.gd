@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const HEART_PARTICLE_LIMIT := 34
 const HEART_SPAWN_CHANCE_PER_60FPS := 0.010
@@ -21,7 +22,7 @@ func _init() -> void:
 	rng.seed = 3303
 
 
-func reset(width: float = 760.0, height: float = 750.0) -> void:
+func reset(width: float = Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, height: float = 750.0) -> void:
 	last_update_msec = 0
 	time_sec = 0.0
 	emotional_phase = 0

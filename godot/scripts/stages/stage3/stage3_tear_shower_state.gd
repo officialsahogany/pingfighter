@@ -1,10 +1,11 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const COOLDOWN_SEC := 25.0
 const DURATION_SEC := 400.0 / 60.0
@@ -58,7 +59,9 @@ func activate(context: Dictionary, deps: Dictionary) -> void:
 	var count_min := ENRAGED_MIN_COUNT if bool(context.get("enraged_boss_active", false)) else MIN_COUNT
 	var count_max := ENRAGED_MAX_COUNT if bool(context.get("enraged_boss_active", false)) else MAX_COUNT
 	for _index in range(_rng.randi_range(count_min, count_max)):
-		falling_tears.append(Stage3BossSkillPayloadFactory.build_falling_tear(WIDTH, _rng))
+		var tear := Stage3BossSkillPayloadFactory.build_falling_tear(WIDTH, _rng)
+		tear["x"] = Geometry.authored_x(float(tear["x"]), Geometry.width(context))
+		falling_tears.append(tear)
 	_play_audio(deps)
 
 
@@ -83,7 +86,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> void:
 		tear["prev_y"] = float(tear.get("y", 0.0))
 		tear["y"] = float(tear.get("y", 0.0)) + float(tear.get("speed", 3.0)) * delta * 60.0
 		if float(tear.get("y", 0.0)) > HEIGHT + 50.0:
-			tear["x"] = _rng.randf_range(0.0, WIDTH - 20.0)
+			tear["x"] = Geometry.authored_x(_rng.randf_range(0.0, WIDTH - 20.0), Geometry.width(context))
 			tear["y"] = _rng.randf_range(-100.0, -20.0)
 			tear["prev_y"] = tear["y"]
 			tear["speed"] = _rng.randf_range(2.0, 5.0)

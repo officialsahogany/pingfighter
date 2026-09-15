@@ -342,7 +342,7 @@ func _init() -> void:
 		boss_prewarm_steps += 1
 		if bool(staged_boss_renderer.prewarm_assets_step()):
 			break
-	_expect(boss_prewarm_steps == MENHERA_BOSS_SHEET_PATHS.size(), "Stage 3 Menhera boss prewarm should advance one sheet per staged step")
+	_expect(boss_prewarm_steps == Stage3MenheraBossActorRenderer.PREWARM_TEXTURE_KEYS.size(), "Stage 3 Menhera boss prewarm should advance one current motion sheet per staged step")
 	var direct_boss_renderer: Object = Stage3MenheraBossActorRenderer.new()
 	direct_boss_renderer.prewarm_assets()
 	var boss_asset_status: Dictionary = direct_boss_renderer.get_asset_status()

@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
@@ -19,7 +20,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 	var perf_logger: Object = context.get("battle_perf_logger", null)
@@ -110,6 +111,7 @@ func _draw_stage3_boss_skill_hud(
 	var sample_start: int = _perf_begin(perf_logger)
 	var hud_context: Dictionary = skill_state.get_hud_context(null, context)
 	hud_context["current_stage"] = 3
+	hud_context["width"] = Geometry.width(context)
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size

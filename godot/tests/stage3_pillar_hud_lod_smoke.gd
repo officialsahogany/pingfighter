@@ -91,7 +91,9 @@ func _verify_stage3_pillar_hud_lod_context() -> void:
 	_expect(
 		boss_hud_source.find("_metrics_cache_pillar_width") >= 0
 			and _function_body(boss_hud_source, "func draw(").find("_draw_hud(canvas, context)") >= 0
-			and _function_body(boss_hud_source, "func _draw_hud(").find("var entries := skills") >= 0
+			and _function_body(boss_hud_source, "func _draw_hud(").find("build_card_layout(context)") >= 0
+			and _function_body(boss_hud_source, "func build_card_layout(").find("var entries := skills") >= 0
+			and _function_body(boss_hud_source, "func build_card_layout(").find("skills.duplicate") < 0
 			and boss_hud_source.find("func _skill_entries") < 0,
 		"Stage 3 boss skill HUD should reuse metrics and avoid copying the skill array every draw"
 	)
