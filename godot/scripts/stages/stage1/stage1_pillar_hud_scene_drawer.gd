@@ -340,7 +340,7 @@ func _draw_stage1_pillar_ui(
 	var skill_config: Object = _get_cached_module(registry, skill_config_key) if skill_config_key != "" else null
 	var skill_config_snapshot: Dictionary = skill_config.get_snapshot() if skill_config != null else {}
 	var max_skill_slots: int = int(skill_config_snapshot.get("max_slots", 5))
-	var skill_cluster_frame_key: String = character_runtime.get_skill_cluster_frame_texture_key(character_type, max_skill_slots)
+	var skill_cluster_frame_key: String = character_runtime.get_skill_cluster_frame_texture_key(character_type, max_skill_slots, game_size.x / maxf(0.001, game_size.y / 750.0) > 760.0)
 	var feedback: Object = _get_cached_module(registry, "battle_feedback_state")
 	var orb_state: Object = states.get("orb_hud_state", null)
 	var dash_state: Object = _get_cached_module(registry, dash_state_key)
@@ -487,6 +487,10 @@ func _draw_stage1_pillar_ui(
 # Geometry-only counterpart of the Stage 1 HUD draw composition. Called on a
 # layout key change during ball prewarm/update; it never draws or loads assets.
 func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect2:
+	return build_hud_obstacle_cards(context, registry).get("tray", Rect2())
+
+
+func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
 	var offset: Vector2 = context.game_offset
 	var size: Vector2 = context.game_size
 	_prepare_top_bar_currency(context, registry, offset, size)
@@ -499,13 +503,20 @@ func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect
 	var renderer := _get_cached_module(registry, renderer_key)
 	var cooldown := _get_cached_module(registry, state_key)
 	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout"):
-		return Rect2()
+		return {}
 	var prefix := "sanjeok_boss_skill_hud" if sanjeok else renderer_key.trim_suffix("_renderer")
 	var card_context := context.duplicate()
 	card_context.merge(cooldown.get_hud_context(), true)
 	LingpetRailCard.append_entry(card_context, registry, prefix + "_skills", prefix + "_active")
 	var layout: Dictionary = renderer.build_card_layout(card_context)
-	return BossCardSpec.get_tray_rect(layout.get("stack_rect", Rect2()), card_context)
+	var cards: Array[Dictionary] = []
+	var entries: Array = layout.get("entries", [])
+	var rects: Array = layout.get("rects", [])
+	var displayed: Dictionary = renderer.get("hud_obstacle_rects")
+	for index in range(mini(entries.size(), rects.size())):
+		var id := str(entries[index].get("id", ""))
+		cards.append({"skill_id": id, "cooldown_key": state_key, "rect": displayed.get(id, rects[index])})
+	return {"tray": BossCardSpec.get_tray_rect(layout.get("stack_rect", Rect2()), card_context), "cards": cards}
 
 
 func _draw_stage1_boss_skill_hud(

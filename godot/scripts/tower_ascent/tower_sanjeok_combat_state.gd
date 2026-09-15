@@ -20,6 +20,14 @@ var flash_frames := 0.0
 var cooldown_paused := false
 
 
+func reset_slot_cooldown(skill_id: String) -> bool:
+	if skill_id != SKILL_ID:
+		return false
+	cooldown_remaining_frames = 0.0
+	flash_frames = 30.0
+	return true
+
+
 func reset() -> void:
 	cooldown_remaining_frames = COOLDOWN_FRAMES
 	reset_round()

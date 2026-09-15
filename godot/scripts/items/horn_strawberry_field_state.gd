@@ -25,6 +25,10 @@ var last_reflect_count := 0
 var _next_barrier_id := 1
 
 
+func reset_cooldown() -> void:
+	cooldown_sec = 0.0
+
+
 func reset() -> void:
 	holding = false
 	hold_timer_sec = 0.0

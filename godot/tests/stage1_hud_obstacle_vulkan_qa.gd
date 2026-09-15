@@ -12,12 +12,14 @@ func _capture(label: String) -> Image:
 	var obstacles: Array = context.hud_obstacles
 	var draw_context: Dictionary = _module("battle_draw_context").build_pillar_scene_context(_main, Vector2(_view), layout, 0.35)
 	var drawer: Object = _module("stage1_pillar_scene_drawer").hud_scene_drawer
-	var card: Rect2 = drawer.build_hud_obstacle_card_rect(draw_context, registry)
+	var card_surface: Dictionary = drawer.build_hud_obstacle_cards(draw_context, registry)
+	var card: Rect2 = card_surface.get("tray", Rect2())
 	var card_found := false
 	for obstacle in obstacles:
-		if obstacle.id == "boss_card_tray":
+		if str(obstacle.id).begins_with("boss_card_"):
 			var screen_rect := Rect2(layout.game_offset + obstacle.rect.position * float(layout.render_scale), obstacle.rect.size * float(layout.render_scale))
-			_expect(screen_rect.is_equal_approx(card), "actual card render rect equals bumper")
+			var index := int(str(obstacle.id).trim_prefix("boss_card_"))
+			_expect(screen_rect.is_equal_approx(card_surface.cards[index].rect), "actual per-card render rect equals bumper")
 			card_found = true
 	_expect(card_found, "production card bumper exists")
 	var rebuilds: int = builder.hud_obstacle_layout.build_count

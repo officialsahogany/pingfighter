@@ -34,6 +34,8 @@ const DASH_TOKEN_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.DASH_TOKEN_FRAME_T
 const DASH_ORB_STATE_ATLAS_TEXTURE_PATH := BattleCoreTexturePaths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH
 const DASH_TOKEN_BELL_CELL_TEXTURE_PATH := BattleCoreTexturePaths.DASH_TOKEN_BELL_CELL_TEXTURE_PATH
 const SKILL_ORB_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
+const SMASHER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.SMASHER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH
+const VIPER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.VIPER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH
 const SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
 const VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
 const CHANCE_GEM_FULL_TEXTURE_PATH := BattleCoreTexturePaths.CHANCE_GEM_FULL_TEXTURE_PATH
@@ -869,6 +871,8 @@ func _get_core_texture_specs() -> Array:
 		_imported_texture_spec(["dash_orb_state_atlas_texture"], DASH_ORB_STATE_ATLAS_TEXTURE_PATH),
 		_texture_spec(["dash_token_bell_cell_texture"], DASH_TOKEN_BELL_CELL_TEXTURE_PATH),
 		_texture_spec(["skill_orb_frame_texture"], SKILL_ORB_FRAME_TEXTURE_PATH),
+		_texture_spec(["smasher_wide_skill_cluster_frame_texture"], SMASHER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH, true),
+		_texture_spec(["viper_wide_skill_cluster_frame_texture"], VIPER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH, true),
 		_texture_spec(["smasher_skill_cluster_frame_texture"], SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH),
 		_texture_spec(["viper_skill_cluster_frame_texture"], VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH),
 		_texture_spec(["stage1_center_background_texture"], STAGE1_CENTER_BACKGROUND_PATH),

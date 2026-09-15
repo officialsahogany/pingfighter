@@ -60,6 +60,19 @@ func consume_on_hit(skill_id: String, context: Dictionary = {}, deps: Dictionary
 	return true
 
 
+func reset_slot_cooldown(skill_id: String) -> bool:
+	if not skill_runtime.has(skill_id):
+		return false
+	var runtime: Dictionary = skill_runtime[skill_id]
+	runtime["timer"] = runtime["duration"]
+	runtime["ready"] = true
+	runtime["used"] = false
+	if str(runtime.get("status", "")) != "casting":
+		runtime["status"] = "ready"
+	runtime["flash_timer"] = READY_FLASH_FRAMES
+	return true
+
+
 func get_hud_context() -> Dictionary:
 	return {
 		"stage1_dalji_boss_skill_hud_active": true,

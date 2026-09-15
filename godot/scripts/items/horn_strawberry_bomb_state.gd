@@ -52,6 +52,10 @@ var _next_bomb_id := 1
 var _vision_exclusive_guard_enabled := true
 
 
+func reset_cooldown() -> void:
+	cooldown_sec = 0.0
+
+
 func reset() -> void:
 	holding = false
 	hold_timer_sec = 0.0

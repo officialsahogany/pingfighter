@@ -1,5 +1,9 @@
 extends RefCounted
 
+const HudPayload := preload("res://scripts/ball/hud_obstacle_payload_resolver.gd")
+const ShortHitstop := preload("res://scripts/core/short_hitstop_state.gd")
+var _hud_payload := HudPayload.new()
+
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
@@ -356,11 +360,24 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	if hits != null:
 		hits.register_hit(str(step_result.get("obstacle_id", "")), int(context.get("current_msec", Time.get_ticks_msec())))
 		reflected = hits.apply_escape(reflected, float(scene.ball_pos.y), float(context.get("height", 750.0)))
+	var obstacle_id := str(step_result.get("obstacle_id", ""))
+	if obstacle_id in ["player_gauge", "player_dash", "boss_orb"]:
+		reflected = reflected.normalized() * minf(reflected.length() * 1.3, float(context.get("max_ball_speed", 36.0)))
+		var hitstop: Object = ShortHitstop.from_round(deps.get("round_state"))
+		if hitstop != null:
+			hitstop.request_frames(2)
 	scene["ball_vel"] = reflected
+	var payload_context := context.duplicate()
+	payload_context["ball_snapshot"] = scene
+	var payload := _hud_payload.resolve(obstacle_id, str(context.get("last_hit_by", "")), payload_context, deps)
+	scene.merge(payload.snapshot, true)
+	var applied: bool = not payload.applied.is_empty()
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_wall_hit"):
 		audio.play_wall_hit(impact_speed)
-	_register_ball_hit_pulse(step_result, scene, deps, "hud_obstacle", 0.58)
+	if applied and not obstacle_id.begins_with("item_slot_") and audio != null and audio.has_method("play_gauge_full"):
+		audio.play_gauge_full()
+	_register_ball_hit_pulse(step_result, scene, deps, "hud_obstacle", 1.0 if applied else 0.58)
 
 
 func _process_brick_wall(step_result: Dictionary, scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:

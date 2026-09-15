@@ -23,6 +23,10 @@ func reset() -> void:
 	cooldown_pause_started_msec = -1
 
 
+func reset_slot_cooldown(skill_name: String) -> void:
+	cooldowns.erase(skill_name)
+
+
 func reset_cooldowns() -> void:
 	cooldowns.clear()
 	cooldown_pause_started_msec = -1

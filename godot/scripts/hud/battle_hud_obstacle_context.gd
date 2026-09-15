@@ -42,12 +42,16 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	sources += str(_cached(registry, "stage1_gaksital_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_gaksital_boss_skill_hud_renderer"))
 	sources += str(_cached(registry, "stage1_pododaejang_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_pododaejang_boss_skill_hud_renderer"))
 	sources += str(_cached(registry, "tower_sanjeok_combat_state")) + str(_cached(registry, "tower_sanjeok_skill_hud_renderer"))
+	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer"]:
+		var renderer := _cached(registry, renderer_key)
+		if renderer != null:
+			sources += str(hash(renderer.get("hud_obstacle_rects")))
 	var key := "%s|%s|%s|%s|%s|%d|%d|%s|%s|%d|%s" % [
 		owner, width, height, view, character, slots, capacity,
 		Reader.get_value(owner, "stage1_boss_variant", "dalji"), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
 	if key == _key:
 		return _context
-	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity}
+	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity, "skill_form": form}
 	if form_renderer != null:
 		var skill_context: Dictionary = form_renderer.build_skill_orb_context({"transformed": true, "mounted": true}, 0.0, null,
 			{"gauge_gap": Field.PLAYER_SKILL_ORB_GAUGE_GAP})
@@ -55,11 +59,19 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	if hud != null:
 		var layout: Dictionary = _view.build_game_layout(view, width, height)
 		var draw_context := _pillar.build_scene_context(owner, view, layout, 0.0)
-		var card: Rect2 = hud.build_hud_obstacle_card_rect(draw_context, registry)
+		var surface: Dictionary = hud.build_hud_obstacle_cards(draw_context, registry)
+		var card: Rect2 = surface.get("tray", Rect2())
 		if card.has_area():
 			var scale := float(layout.game_size.y) / height
 			result["boss_card_top_limit"] = (card.position.y - float(layout.game_offset.y)) / scale - 8.0
 			result["boss_card_size"] = card.size / scale
+			var cards: Array[Dictionary] = []
+			for entry in surface.get("cards", []):
+				var item: Dictionary = entry.duplicate()
+				var rect: Rect2 = item.rect
+				item.rect = Rect2((rect.position - layout.game_offset) / scale, rect.size / scale)
+				cards.append(item)
+			result["boss_cards"] = cards
 	_context = result
 	_key = key
 	build_count += 1

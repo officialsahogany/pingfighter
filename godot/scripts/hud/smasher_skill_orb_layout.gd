@@ -66,13 +66,13 @@ func _get_slot_angles(max_slots: int, base_angle: float, angle_step: float) -> A
 	var angles: Array[float] = []
 	if slot_count == 6:
 		for i in range(slot_count):
-			angles.append(HEAVENLY_CAPE_SLOT_START_ANGLE + float(i) * angle_step)
+			angles.append(HEAVENLY_CAPE_SLOT_START_ANGLE + (40.0 if base_angle in [195.0, 205.0] else 0.0) + float(i) * angle_step)
 		_slot_angles_cache[angle_key] = angles
 		return angles
 
 	for i in range(slot_count):
 		var angle: float = base_angle + float(i) * angle_step
-		if slot_count >= 5 and i >= 4:
+		if slot_count >= 5 and i >= 4 and base_angle not in [195.0, 205.0]:
 			angle += 5.0
 		angles.append(angle)
 	_slot_angles_cache[angle_key] = angles

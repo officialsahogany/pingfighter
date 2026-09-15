@@ -18,6 +18,7 @@ const SIDE_STRIP_BASE := 2.0
 
 var _skillcard_texture: Texture2D = null
 var _fan_wind_skillcard_texture: Texture2D = null
+var hud_obstacle_rects: Dictionary = {}
 var _queue_positions := {}
 var _card_fills := {}
 var _prewarm_skillcard_done := false
@@ -31,6 +32,7 @@ func prewarm_assets() -> void:
 
 func reset() -> void:
 	_queue_positions.clear()
+	hud_obstacle_rects.clear()
 	_card_fills.clear()
 
 
@@ -143,6 +145,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			_queue_positions, key, target_rect.position.x, target_y, scale_factor, time_seconds
 		)
 		var card_rect := Rect2(Vector2(float(motion.get("x", target_rect.position.x)), round(float(motion.get("y", target_y)))), target_rect.size)
+		hud_obstacle_rects[key] = card_rect
 		_draw_card(canvas, card_rect, entry, scale_factor, time_seconds)
 		if card_rect.has_point(mouse_pos):
 			hovered_skill = entry
@@ -294,6 +297,9 @@ func _sort_entries(a: Dictionary, b: Dictionary) -> bool:
 
 
 func _prune_queue_positions(entries: Array) -> void:
+	for id in hud_obstacle_rects.keys():
+		if not entries.any(func(entry: Dictionary) -> bool: return str(entry.get("id", "")) == id):
+			hud_obstacle_rects.erase(id)
 	BossSkillCardHudSpec.prune_card_stores(_queue_positions, _card_fills, entries)
 
 

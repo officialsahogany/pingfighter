@@ -101,6 +101,11 @@ func update_ball(
 	sample_start = _perf_begin(perf_logger)
 	var update_deps: Dictionary = context_builder.build_update_deps(registry, update_context)
 	_perf_end(perf_logger, "physics.ball.build_deps", sample_start)
+	if update_context.has("hud_obstacles"):
+		# Do not retain the scene/registry inside the cached dependency bundle.
+		update_deps = update_deps.duplicate()
+		update_deps["owner"] = owner
+		update_deps["registry"] = registry
 	_apply_vision_input_reader(update_deps, owner, registry)
 	# Inject perf_logger into deps so the ball update controller can subdivide
 	# its hot physics step (motion / collision / stage collision / effects) for

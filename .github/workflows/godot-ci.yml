@@ -62,6 +62,11 @@ env:
     res://tests/battle_hud_obstacle_layout_smoke.gd
     res://tests/hud_obstacle_ball_bounce_smoke.gd
     res://tests/hud_obstacle_event_processor_smoke.gd
+    res://tests/hud_bumper_payload_resolver_smoke.gd
+    res://tests/hud_bumper_speed_cap_smoke.gd
+    res://tests/hud_bumper_gauge_refund_smoke.gd
+    res://tests/skill_orb_orbit_rotation_smoke.gd
+    res://tests/boss_card_per_slot_bumper_smoke.gd
     res://tests/stage1_playfield_full_bleed_border_smoke.gd
     res://tests/active_item_hud_vertical_layout_smoke.gd
     res://tests/boss_skill_card_wide_anchor_smoke.gd

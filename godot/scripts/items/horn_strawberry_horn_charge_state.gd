@@ -45,6 +45,10 @@ var suppress_boss_vel := 0.0
 var _input_prev_down := false
 
 
+func reset_cooldown() -> void:
+	cooldown_sec = 0.0
+
+
 func reset() -> void:
 	active = false
 	phase = PHASE_NONE

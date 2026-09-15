@@ -116,10 +116,14 @@ func get_skill_icon_texture_key(character_type: Variant) -> String:
 	return "smasher_skill_icon_textures"
 
 
-func get_skill_cluster_frame_texture_key(character_type: Variant, max_slots: int = 5) -> String:
+func get_skill_cluster_frame_texture_key(character_type: Variant, max_slots: int = 5, wide: bool = false) -> String:
 	var slot_count: int = int(max_slots)
 	if slot_count != 5:
 		return ""
+	if wide:
+		if is_blacksmith(character_type) or is_optimus(character_type):
+			return ""
+		return "viper_wide_skill_cluster_frame_texture" if is_viper(character_type) else "smasher_wide_skill_cluster_frame_texture"
 	if is_blacksmith(character_type):
 		return ""
 	if is_commando(character_type):

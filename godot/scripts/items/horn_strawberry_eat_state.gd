@@ -33,6 +33,10 @@ var _input_prev_down := false
 var _next_projectile_id := 1
 
 
+func reset_cooldown() -> void:
+	cooldown_sec = 0.0
+
+
 func reset() -> void:
 	eating = false
 	eat_timer_sec = 0.0

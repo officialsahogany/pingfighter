@@ -950,6 +950,11 @@ func _update_boss_dash_stun(boss_pos: Vector2, context: Dictionary, fps_scale: f
 	}
 
 
+func refill_dash_tokens() -> void:
+	boss_dash_tokens = boss_dash_max_tokens
+	boss_dash_charge_timer_frames = 0.0
+
+
 func _update_boss_dash_recharge(fps_scale: float, context: Dictionary) -> void:
 	boss_dash_max_tokens = max(1, int(context.get("boss_dash_max_tokens", BOSS_DASH_STAGE1_MAX_TOKENS)))
 	boss_dash_tokens = clamp(boss_dash_tokens, 0, boss_dash_max_tokens)

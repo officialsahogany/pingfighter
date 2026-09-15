@@ -1,5 +1,27 @@
 # Godot Module Ownership Ledger
 
+## PW-3 HUD bumper payload (2026-09-15)
+
+- `ball/hud_obstacle_payload_resolver` owns opponent eligibility, populated /
+  sealed slots, per-obstacle debounce and calls to the existing use/reset APIs.
+  Gauge and synchronous active-item changes return through the ball snapshot.
+  The scene driver passes temporary owner/registry references without retaining
+  them in the cached dependency bundle.
+- `ball_motion_event_processor` keeps reflection ownership, caps the three big
+  orb boosts at the current frame's maximum, requests the existing round-owned
+  `short_hitstop_state` for 2 reference frames, and strengthens successful pulses.
+- `battle_hud_obstacle_layout/context` split item/card faces and exposed caps.
+  Card renderers publish their actual drawn rectangles; sorted entry IDs route
+  the hit to the correct cooldown owner, including shuffle animation.
+- `stage1_pillar_ui_layout` owns the wide 205/195 degree orbit table.
+  `smasher_skill_orb_layout` retains legacy angles and uses uniform wide steps.
+  Resource specs expose optional wide frames alongside the existing 760 keys.
+- Character cooldown states share the Smasher per-skill erase API; all player
+  characters retain the common dash token owner. Horn/Odin cooldown owners expose
+  a cooldown-only reset without cancelling active effects; sealed Baekrin sockets
+  never route to hidden normal skills. Boss cooldown owners translate reset to
+  their own elapsed-time or remaining-time representation.
+
 ## PW-2 Batch B (2026-09-15)
 
 - `hud/battle_hud_obstacle_layout`: cached, immutable circle/rectangle array

@@ -28,7 +28,7 @@ func _init() -> void:
 			var same := layout.build_obstacles(1334, 750, ctx)
 			_expect(is_same(obstacles, same), "same cached array instance")
 			_expect(obstacles.is_read_only(), "published array is immutable")
-			_expect(obstacles.size() == slots + 5, "six categories = five fixed objects plus N sockets")
+			_expect(obstacles.size() == slots + 10, "PW3 per-slot faces plus exposed caps and N sockets")
 			var anchors := Field.get_field_anchors(1334, 750, character, slots, 4, 73, Vector2(138, 120))
 			_expect(anchors.gauge_center == Vector2(147, 650), "accepted gauge anchor x=147")
 			for obstacle in obstacles:
@@ -39,7 +39,7 @@ func _init() -> void:
 					var key: String = {"player_gauge": "gauge_center", "player_dash": "player_dash_center", "boss_orb": "boss_orb_center"}[id]
 					_expect(obstacle.center == anchors[key] and obstacle.radius == 55.0, "main circle matches anchor")
 				else:
-					_expect(obstacle.rect == anchors["item_tray_rect" if id == "item_tray" else "boss_card_rect"], "tray matches anchor")
+					_expect((anchors.item_tray_rect if id.begins_with("item_") else anchors.boss_card_rect).encloses(obstacle.rect), "slot/cap enclosed by shared tray")
 				for spawn in [Vector2(667, 650), Vector2(667, 100), Vector2(667, 375)]:
 					if obstacle.shape == "circle":
 						_expect(spawn.distance_to(obstacle.center) > float(obstacle.radius) + 14.3, "central spawn clear of circle")
@@ -53,7 +53,7 @@ func _init() -> void:
 	_expect(fixture.builder.hud_obstacle_layout.build_count == 1, "steady context does not rebuild obstacles")
 	fixture.registry.modules["smasher_skill_config"] = SixSlots.new()
 	var expanded: Dictionary = fixture.builder.build_update_context(fixture.owner)
-	_expect(expanded.hud_obstacles.size() == 10, "live character max_slots=6 includes all empty sockets, no absent card tray")
+	_expect(expanded.hud_obstacles.size() == 14, "live character max_slots=6 includes all empty sockets, no absent card tray")
 	_expect(not is_same(first, expanded.hud_obstacles), "layout change replaces array")
 	var ai := preload("res://scripts/core/battle_update_boss_ai_context_builder.gd").new().build_context(fixture.owner, fixture.registry)
 	_expect(not ai.has("hud_obstacles"), "A6 prediction context excludes bumpers")
@@ -82,12 +82,12 @@ func _test_active_forms(fixture: Object) -> void:
 		var actual: Array = renderer.get_slot_positions(Vector2(147, 650), 55.0, 1.0, drawn)
 		_expect(var_to_bytes(expected) == var_to_bytes(actual), form + " wide orbit preserves rendered positions")
 		var context: Dictionary = fixture.builder.build_update_context(fixture.owner)
-		_expect(context.hud_obstacles.size() == actual.size() + 4, form + " replaces hidden ordinary sockets")
+		_expect(context.hud_obstacles.size() == actual.size() + 8, form + " replaces hidden ordinary sockets")
 		for index in range(actual.size()):
 			_expect(context.hud_obstacles[index + 1].center == actual[index], form + " rendered socket equals bumper")
 		_expect(not legacy.has("field_anchors"), form + " legacy context key set unchanged")
 	forms.form = ""
-	_expect(fixture.builder.build_update_context(fixture.owner).hud_obstacles.size() == 10, "leaving form restores six configured sockets")
+	_expect(fixture.builder.build_update_context(fixture.owner).hud_obstacles.size() == 14, "leaving form restores six configured sockets")
 
 func _expect(value: bool, label: String) -> void:
 	if not value:

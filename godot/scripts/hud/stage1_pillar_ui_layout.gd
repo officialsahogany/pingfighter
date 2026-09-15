@@ -32,15 +32,15 @@ const SMASHER_COMBO_CLUSTER_GAP := 12.0
 const SMASHER_COMBO_BELOW_LABEL_CLEARANCE := 24.0
 
 
-func get_skill_orb_slot_layout(character_type: Variant) -> Dictionary:
+static func get_skill_orb_slot_layout(character_type: Variant, wide: bool = false) -> Dictionary:
 	var normalized: String = str(character_type).strip_edges().to_lower()
-	if normalized == "viper":
+	if normalized in ["viper", "serin"]:
 		return {
-			"base_angle": 155.0,
+			"base_angle": 195.0 if wide else 155.0,
 			"angle_step": 32.0,
 		}
 	return {
-		"base_angle": 165.0,
+		"base_angle": 205.0 if wide else 165.0,
 		"angle_step": 33.0,
 	}
 
@@ -105,11 +105,11 @@ static func get_field_anchors(
 	# 2026-09-15 실플레이: 목업 좌표 127 은 현행 궤도(165°)의 좌하 초식구슬 2개를 화면 밖(16:9 -20px,
 	# 16:10 -27px)으로 내보낸다. +20 단위로 군집 전체를 안으로. PW-3 궤도 회전 뒤 재조정 대상.
 	var gauge := Vector2(147.0, height - 100.0)
-	var serin := character_type.strip_edges().to_lower() in ["viper", "serin"]
+	var slot_layout := get_skill_orb_slot_layout(character_type, true)
 	var orbit := {
 		"max_slots": skill_slots, "skill_orb_radius": PLAYER_SKILL_ORB_RADIUS,
 		"gauge_gap": PLAYER_SKILL_ORB_GAUGE_GAP, "orb_radius_base": PILLAR_ORB_RADIUS_BASE,
-		"slot_base_angle": 155.0 if serin else 165.0, "slot_angle_step": 32.0 if serin else 33.0,
+		"slot_base_angle": slot_layout.base_angle, "slot_angle_step": slot_layout.angle_step,
 	}
 	orbit.merge(skill_geometry, true)
 	var centers: Array[Vector2] = _field_orbit.get_slot_positions(gauge, PILLAR_ORB_RADIUS_BASE, 1.0, orbit)
@@ -176,7 +176,7 @@ static func get_right_orb_center_x(game_offset: Vector2, game_size: Vector2, sca
 func build_skill_orb_context(context: Dictionary, orb_drawer: Object, game_size: Vector2 = Vector2.ZERO) -> Dictionary:
 	var skill_config_snapshot: Dictionary = _get_dict(context.get("skill_config_snapshot", {}))
 	var max_slots: int = int(skill_config_snapshot.get("max_slots", 5))
-	var slot_layout: Dictionary = get_skill_orb_slot_layout(context.get("selected_character_type", "smasher"))
+	var slot_layout: Dictionary = get_skill_orb_slot_layout(context.get("selected_character_type", "smasher"), PlayfieldWidthPolicy.is_full_bleed(game_size.x / maxf(0.001, game_size.y / float(context.get("height", 750.0)))))
 	var skill_context := {
 		"cluster_frame_texture": context.get("cluster_frame_texture", null),
 		"cluster_frame_slots": int(context.get("cluster_frame_slots", max_slots)),

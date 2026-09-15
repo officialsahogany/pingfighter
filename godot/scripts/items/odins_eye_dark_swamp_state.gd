@@ -108,6 +108,10 @@ func disable() -> void:
 	_clear_transient(true)
 
 
+func reset_cooldown() -> void:
+	cooldown_remaining_frames = 0.0
+
+
 func reset() -> void:
 	reset_round()
 

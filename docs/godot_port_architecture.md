@@ -1,5 +1,16 @@
 # Godot Port Architecture
 
+## PW-3 bumper payload boundary
+
+Wide Stage 1 HUD collisions delegate rewards to
+`ball/hud_obstacle_payload_resolver.gd`. It reads the authoritative
+`ball_intensity.last_hit_by` passed by the frame controller, calls the existing
+item-use and cooldown owners, and returns gauge / synchronous item snapshot
+changes to the frame applier (GRT-049). Big-orb speed boosts and round-owned
+2-frame hitstop stay in the collision event processor. Presentation publishes
+drawn card rectangles and IDs; physics never advances the card shuffle.
+Legacy 760 and non-battle paths do not acquire the new collision context.
+
 ## PW-2 Batch B: HUD bumpers
 
 `battle_hud_obstacle_context` resolves the live character slot count, item

@@ -49,6 +49,8 @@ func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void
 	if not enabled:
 		return
 	var hud_context := hud_obstacle_context.build(owner, width, 750.0)
+	context["hud_skill_form"] = str(hud_context.get("skill_form", ""))
+	context["special_gauge_max"] = float(owner_snapshot.get_owner_value(owner, "special_gauge_max", 500.0))
 	context["hud_obstacles"] = hud_obstacle_layout.build_obstacles(width, 750.0, hud_context)
 
 

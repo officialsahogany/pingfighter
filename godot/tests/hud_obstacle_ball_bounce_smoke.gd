@@ -8,13 +8,13 @@ func _init() -> void:
 	var fixture := Fixture.new()
 	var hit := fixture.launch(Vector2(227, 650), Vector2(-20, 0))
 	_expect(hit.get("event") == "hud_obstacle" and hit.get("obstacle_id") == "player_gauge", "7a owner->update->stepper reaches gauge")
-	_expect(is_equal_approx(fixture.context.ball_vel.length(), 20.0), "7a elastic speed")
+	_expect(is_equal_approx(fixture.context.ball_vel.length(), 26.0), "PW3 big-orb +30 percent speed")
 	_expect(fixture.context.ball_vel.dot(hit.get("normal", Vector2.ZERO)) > 0.0, "7a outgoing velocity")
 	_expect(fixture.context.ball_pos.distance_to(Vector2(147, 650)) >= 69.29, "7a outside expanded circle")
 	var outgoing := fixture.launch(Vector2(207, 650), Vector2(1, 0))
 	_expect(outgoing.get("event", "none") != "hud_obstacle", "7b separating ball ignored")
 	var tray := fixture.launch(Vector2(1225, 390), Vector2(20, 0))
-	_expect(tray.get("obstacle_id") == "item_tray" and fixture.context.ball_vel.x < 0.0, "7c rectangular side reflects x")
+	_expect(tray.get("obstacle_id") == "item_slot_1" and fixture.context.ball_vel.x < 0.0, "7c rectangular side reflects x")
 	var legacy := Fixture.new(760)
 	_expect(not legacy.context.has("hud_obstacles"), "7d legacy key set unchanged")
 	var old := legacy.launch(Vector2(227, 650), Vector2(-20, 0))
@@ -24,7 +24,7 @@ func _init() -> void:
 	var trap := Fixture.new()
 	var trap_obstacles: Array = [{"id": "left_test_tray", "shape": "rect", "rect": Rect2(1100, 340, 50, 100)}]
 	for obstacle in trap.context.get("hud_obstacles", []):
-		if obstacle.id == "item_tray":
+		if obstacle.id == "item_slot_1":
 			trap_obstacles.append(obstacle)
 	trap.context.hud_obstacles = trap_obstacles
 	trap.context.ball_pos = Vector2(1200, 390)

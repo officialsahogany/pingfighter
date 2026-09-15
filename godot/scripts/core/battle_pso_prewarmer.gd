@@ -1064,6 +1064,10 @@ func _prewarm_pillar_overlay_primitives() -> void:
 	var dash_frame := _get_texture(BattleResources.DASH_TOKEN_FRAME_TEXTURE_PATH)
 	var dash_bell_cell := _get_texture(BattleResources.DASH_TOKEN_BELL_CELL_TEXTURE_PATH)
 	var skill_frame := _get_texture(BattleResources.SKILL_ORB_FRAME_TEXTURE_PATH)
+	for optional_path in [BattleResources.SMASHER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH, BattleResources.VIPER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH]:
+		var optional_frame := _get_texture(optional_path)
+		if optional_frame != null:
+			draw_texture_rect(optional_frame, Rect2(70, 150, 170, 40), false)
 	var skill_cluster_frame := _get_texture(BattleResources.VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH)
 	if skill_frame != null:
 		draw_texture_rect(skill_frame, Rect2(0.0, 150.0, 60.0, 60.0), false, Color(1.0, 1.0, 1.0, 0.90))

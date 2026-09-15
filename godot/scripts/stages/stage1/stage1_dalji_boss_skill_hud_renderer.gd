@@ -25,6 +25,7 @@ const TOOLTIP_SCALE_MAX := 1.15
 const TOOLTIP_MIN_LEFT_WIDTH := 120.0
 
 var _skillcard_textures := {}
+var hud_obstacle_rects: Dictionary = {}
 var _queue_positions := {}
 var _card_fills := {}
 var _prewarm_skillcard_step_index := 0
@@ -38,6 +39,7 @@ func prewarm_assets() -> void:
 
 func reset() -> void:
 	_queue_positions.clear()
+	hud_obstacle_rects.clear()
 	_card_fills.clear()
 
 
@@ -157,6 +159,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			_queue_positions, key, target_rect.position.x, target_y, scale_factor, time_seconds
 		)
 		var card_rect := Rect2(Vector2(float(motion.get("x", target_rect.position.x)), round(float(motion.get("y", target_y)))), target_rect.size)
+		hud_obstacle_rects[key] = card_rect
 		_draw_card(
 			canvas,
 			card_rect,
@@ -416,6 +419,9 @@ func _sort_entries(a: Dictionary, b: Dictionary) -> bool:
 
 
 func _prune_queue_positions(entries: Array) -> void:
+	for id in hud_obstacle_rects.keys():
+		if not entries.any(func(entry: Dictionary) -> bool: return str(entry.get("id", "")) == id):
+			hud_obstacle_rects.erase(id)
 	BossSkillCardHudSpec.prune_card_stores(_queue_positions, _card_fills, entries)
 
 
