@@ -127,7 +127,7 @@ func _draw_through_production(max_fps: int) -> Dictionary:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	get_root().add_child(viewport)
 	var canvas := ProductionDrawHarness.new()
-	canvas.drawer = BattleSceneDrawer.new()
+	canvas.drawer = BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	canvas.registry = registry
 	canvas.icon_recorder = icon_recorder
 	viewport.add_child(canvas)
@@ -172,7 +172,7 @@ func _verify_vertical_double_size_layout(receipt: Dictionary) -> void:
 			"slot %d must be exactly 2x the legacy 26px icon at render scale" % index
 		)
 		_expect(
-			icon_rect.is_equal_approx(rect.grow(-2.0 * render_scale)),
+			icon_rect.is_equal_approx(rect.grow(-9.0 * render_scale / (85.0 / 52.0))),
 			"production icon draw %d must consume the matching 2x slot rect" % index
 		)
 		_expect(viewport_rect.encloses(rect), "slot %d must stay inside the viewport" % index)

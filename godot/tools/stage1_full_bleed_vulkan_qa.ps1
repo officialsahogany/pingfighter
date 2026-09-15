@@ -3,7 +3,8 @@ param(
     [string[]]$Resolutions = @("2020x1246", "1920x1080", "2560x1600"),
     [int[]]$Stages = @(1, 2),
     [string]$Tag = "candidate",
-    [string]$Variant = "dalji"
+    [string]$Variant = "dalji",
+    [string]$QaScript = "res://tests/stage1_hud_obstacle_vulkan_qa.gd"
 )
 $ErrorActionPreference = "Stop"
 $ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -34,7 +35,7 @@ try {
                 $start.FileName = $engine
                 $start.UseShellExecute = $false
                 $start.CreateNoWindow = $true
-                $start.Arguments = "--path `"$ProjectPath`" --windowed --resolution $resolution --rendering-method mobile --rendering-driver vulkan --log-file `"$log`" --script res://tests/stage1_hud_obstacle_vulkan_qa.gd -- --view=$resolution --stage=$stage `"--tag=$Tag`" `"--variant=$Variant`" --full-bleed"
+                $start.Arguments = "--path `"$ProjectPath`" --windowed --resolution $resolution --rendering-method mobile --rendering-driver vulkan --log-file `"$log`" --script `"$QaScript`" -- --view=$resolution --stage=$stage `"--tag=$Tag`" `"--variant=$Variant`" --full-bleed"
                 $process = [Diagnostics.Process]::Start($start)
                 try {
                     $process.PriorityClass = "BelowNormal"
@@ -55,7 +56,10 @@ try {
             if (@($lines | Where-Object { Test-GodotSeriousErrorLine -Line $_ }).Count -gt 0) { throw "PW-2 Batch B Vulkan engine errors log=$log" }
             if (-not ($lines -match "stage1_playfield_width_fx_clip_smoke: ok Vulkan HEAD_art")) { throw "PW-2 Batch B terminal marker missing log=$log" }
             if (-not ($lines -match '"stage":"tree_quit"')) { throw "PW-2 graceful shutdown marker missing log=$log" }
-            if ($stage -eq 1 -and $Variant -eq "dalji" -and -not ($lines -match "PW2_B_PIXEL")) { throw "PW-2 bumper pixel evidence missing log=$log" }
+            if ($stage -eq 1 -and $Variant -eq "dalji") {
+                $pixelMarker = if ($QaScript -eq "res://tests/stage1_wide_boss_row_vulkan_qa.gd") { "PW6_A_VULKAN" } else { "PW2_B_PIXEL" }
+                if (-not ($lines -match $pixelMarker)) { throw "Vulkan evidence marker missing: $pixelMarker log=$log" }
+            }
             Write-Host "PW-2 Batch B Vulkan PASS stage=$stage resolution=$resolution exit=0 log=$log"
         }
     }

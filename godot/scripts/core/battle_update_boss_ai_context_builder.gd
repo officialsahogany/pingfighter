@@ -19,7 +19,7 @@ const PADDLE_WIDTH: float = 155.0
 const BOSS_PADDLE_WIDTH: float = 100.0
 const MYTHIC_BOSS_PADDLE_SCALE: float = 1.15
 const BALL_SIZE: float = 28.6
-const BOSS_Y: float = 25.0
+const BOSS_Y: float = PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_HITBOX_HEIGHT: float = 40.0
 const LIMIT_BOSS_PADDLE_SCALE: float = 1.07
 const HITBOX_PADDING: float = 5.0
@@ -169,7 +169,7 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"ball_boost_decay_rate": float(_get_owner_value(owner, "ball_boost_decay_rate", 0.975)),
 		"ball_min_boost": float(_get_owner_value(owner, "ball_min_boost", 0.70)),
 		"ball_size": BALL_SIZE,
-		"boss_y": BOSS_Y,
+		"boss_y": PlayfieldWidthPolicy.get_boss_y(owner),
 		"boss_hitbox_height": max(1.0, float(_get_owner_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT))),
 		"lingpet_star_coil_boss_slow_active": bool(_get_owner_value(owner, "lingpet_star_coil_boss_slow_active", false)),
 		"lingpet_star_coil_boss_slow_multiplier": float(_get_owner_value(owner, "lingpet_star_coil_boss_slow_multiplier", 1.0)),

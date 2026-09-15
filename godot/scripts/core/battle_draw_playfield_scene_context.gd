@@ -20,7 +20,7 @@ const POWER_SMASH_TEXT_DURATION_FRAMES := 48.0
 const PADDLE_WIDTH := 155.0
 const PADDLE_HEIGHT := 50.0
 const PLAYER_Y := 700.0
-const BOSS_Y := 25.0
+const BOSS_Y := PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_PADDLE_HEIGHT := 40.0
 const BOSS_HITBOX_HEIGHT := BOSS_PADDLE_HEIGHT
@@ -159,7 +159,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"boost_charging_active": bool(dash_snapshot.get("boost_charging_active", _get_owner_value(owner, "boost_charging_active", false))),
 		"drive_ball_active": bool(_get_owner_value(owner, "drive_ball_active", false)),
 		"player_y": PLAYER_Y,
-		"boss_y": BOSS_Y,
+		"boss_y": PlayfieldWidthPolicy.get_boss_y(owner),
 		"player_paddle_width": player_paddle_width,
 		"boss_paddle_width": boss_paddle_width,
 		"ball_render_radius": BALL_RENDER_RADIUS * ball_size / BALL_SIZE,

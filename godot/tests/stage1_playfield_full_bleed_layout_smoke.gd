@@ -35,9 +35,9 @@ func _init() -> void:
 			var anchors := Hud.get_field_anchors(1334.0, 750.0, character)
 			_expect(anchors.gauge_center == Vector2(147, 650), "gauge shared field anchor")
 			_expect(anchors.player_dash_center == Vector2(1243, 653), "player dash anchor")
-			_expect(anchors.boss_orb_center == Vector2(1243, 112), "boss orb anchor")
+			_expect(anchors.boss_orb_center == Vector2(1243, 128), "boss orb anchor")
 			_expect(anchors.item_tray_rect == Rect2(1250, 321, 50, 138), "three slot anchor")
-			_expect(anchors.boss_card_origin == Vector2(24, 56), "card origin below top boundary")
+			_expect(anchors.boss_card_origin == Vector2(24, 52), "card origin below top boundary")
 			var context := {"height": 750.0, "selected_character_type": character}
 			var screen := hud.build_layout(layout.game_offset, layout.game_size, context)
 			_expect(screen.left_center.is_equal_approx(layout.game_offset + anchors.gauge_center * expected_scale), "gauge screen from field")

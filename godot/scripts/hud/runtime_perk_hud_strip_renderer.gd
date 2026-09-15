@@ -3,6 +3,7 @@ extends RefCounted
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 const Sockets := preload("res://scripts/ui/fb24_socket_drawer.gd")
+const PERK_HUD_STRIP_ENABLED := false
 
 # Vampire-Survivors-style acquired-perk strip (2026-07-09 request): a vertical stack
 # of large perk icons in the top-left letterbox margin, showing the player's current
@@ -18,7 +19,7 @@ const MARGIN_BASE := 6.0
 # Stage1PillarUiRenderer's currency band begins at +8 and is 40 source pixels
 # tall. Start the vertical stack after that shared top band so the second cell
 # cannot clip the gold/Muhon HUD while keeping the strip in the upper-left.
-const CURRENCY_BAND_BOTTOM_BASE := 48.0
+const CURRENCY_BAND_BOTTOM_BASE := preload("res://scripts/hud/stage1_pillar_ui_layout.gd").CURRENCY_BAND_BOTTOM_BASE
 const TOP_MARGIN_BASE := CURRENCY_BAND_BOTTOM_BASE + GAP_BASE
 const POINTER_OUTSIDE_VIEW := Vector2(-1.0e20, -1.0e20)
 

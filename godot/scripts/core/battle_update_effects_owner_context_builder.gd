@@ -11,7 +11,7 @@ const PLAY_LEFT: float = 0.0
 const PLAY_RIGHT: float = WIDTH
 const BOSS_PADDLE_WIDTH: float = 100.0
 const BOSS_HITBOX_HEIGHT: float = 40.0
-const BOSS_Y: float = 25.0
+const BOSS_Y: float = PlayfieldWidthPolicy.DEFAULT_BOSS_LANE_Y
 const GAUGE_MAX: float = 500.0
 
 
@@ -51,7 +51,7 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		),
 		"boss_pos": _get_owner_vector2(owner, "boss_pos", Vector2.ZERO),
 		"boss_vel": float(_get_owner_value(owner, "boss_vel", 0.0)),
-		"boss_y": BOSS_Y,
+		"boss_y": PlayfieldWidthPolicy.get_boss_y(owner),
 		"boss_collision_cooldown": float(_get_owner_value(owner, "boss_collision_cooldown", 0.0)),
 		"boss_paddle_width": max(1.0, float(_get_owner_value(owner, "boss_paddle_width", BOSS_PADDLE_WIDTH))),
 		"boss_hitbox_height": max(1.0, float(_get_owner_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT))),

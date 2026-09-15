@@ -889,7 +889,7 @@ func _verify_battery_deferred_stage_entry_path() -> void:
 	)
 	_expect(_get_events(perk_state).is_empty(), "stage entry should defer the burst until the slot HUD is drawn")
 
-	var drawer := BattleSceneDrawer.new()
+	var drawer := BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	var strip_renderer := FakeHudStripRenderer.new()
 	drawer.hud_strip_renderer = strip_renderer
 	var canvas := Node2D.new()

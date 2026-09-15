@@ -14,6 +14,9 @@ func _init() -> void:
 	var output := FileAccess.open("res://.godot/pw2_rev1/guard_metrics.json", FileAccess.WRITE)
 	output.store_string(JSON.stringify({"seed": Harness.SAMPLE_SEED, "launch_speed": Harness.LAUNCH_SPEED, "angle_limit_degrees": Harness.ANGLE_LIMIT, "position_fraction_range": [0.1, 0.9], "cases": [normal, wide, normal_off, wide_off]}, "  "))
 	var passed := true
+	if absf(wide.rate - 0.84) > 0.030001:
+		push_error("PW-6 wide guard rate must remain 84 percent +/- 3 percentage points")
+		passed = false
 	if wide.rate < normal.rate - 0.05:
 		push_error("wide guard rate must stay within 5 percentage points")
 		passed = false

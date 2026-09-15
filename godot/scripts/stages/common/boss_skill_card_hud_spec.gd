@@ -23,7 +23,6 @@ const TRAY_SIDE_INSET := 0.08
 const TRAY_CAP_INSET := 0.16
 const TRAY_MAX_PILLAR_WIDTH_RATIO := 0.62
 const TRAY_CARD_SHIFT := 0.20
-const PerkStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 static var _tray_fit_key: Array = []
 static var _tray_fit_metrics: Dictionary = {}
 const TOOLTIP_WIDTH_BASE := 168.0
@@ -188,7 +187,7 @@ static func fit_tray_card_metrics(metrics: Dictionary, context: Dictionary, coun
 	var base_size: Vector2 = metrics.card_size
 	var scale: float = metrics.scale_factor
 	var top_limit := maxf(offset.y + float(metrics.margin_y),
-		float(context.get("boss_skill_card_top_limit", offset.y + PerkStrip.CURRENCY_BAND_BOTTOM_BASE * game_size.y / 750.0)))
+		float(context.get("boss_skill_card_top_limit", offset.y + FieldLayout.CURRENCY_BAND_BOTTOM_BASE * game_size.y / 750.0)))
 	var lane := Rect2(offset.x - base_size.x * (1.0 + TRAY_CARD_SHIFT + TRAY_SIDE_INSET) - float(metrics.margin_x),
 		offset.y, base_size.x * (1.0 + TRAY_SIDE_INSET * 2.0), game_size.y)
 	if is_wide(context):

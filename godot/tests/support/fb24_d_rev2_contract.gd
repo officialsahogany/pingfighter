@@ -56,7 +56,7 @@ static func run(check: Callable) -> Array:
 				var label := "R1/R5 %s %s cards=%d" % [view, character, count]
 				check.call(not tray.intersects(orbs) and orbs.position.y - tray.end.y >= 8.0 - 0.01, label + " orb gap >= 8px")
 				check.call(not tray.intersects(currency), label + " currency clear")
-				check.call(not strip.has_area() or not tray.intersects(strip), label + " owned strip clear")
+				check.call(not strip.has_area(), label + " retired owned strip has no reserved rectangle")
 				check.call(tray.position.y >= float(metrics.top_limit) - 0.01, label + " top limit")
 				check.call(stack.size.x >= Spec.CARD_MIN_SIZE.x and metrics.card_size.y >= Spec.CARD_MIN_SIZE.y, label + " minimum card size")
 				check.call(tray.size.x <= context.game_offset.x * Spec.TRAY_MAX_PILLAR_WIDTH_RATIO + 0.01, label + " narrow chrome")

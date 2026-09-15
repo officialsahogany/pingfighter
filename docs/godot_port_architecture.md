@@ -1,5 +1,23 @@
 # Godot Port Architecture
 
+## PW-6 A: combat perk strip retirement and wide boss row
+
+`runtime_perk_hud_strip_renderer.PERK_HUD_STRIP_ENABLED` defaults to false.
+`battle_scene_drawer` gates strip draw, hover, tooltip, activation and detached-host
+rebuild before work; its boot constructor allocates neither strip renderer nor FX
+pool. Enabled renderer fixtures explicitly pass `true`. PSO boot skips the strip
+host; draw step 24 stays because it also warms ward/reverb effects. Common perk
+icon prewarm remains owned by the overlay boot step for TAB and choice screens.
+
+`battle_playfield_width_policy` owns boss lane y49 and orb y128 on full-bleed
+desktops, and legacy y25/orb y70. Startup and round reset select the destination
+lane; collision, AI, effects, drawing, serve and intro read the actual boss row.
+Phantom expiry/reveal and `hud_rope_context`'s collision band use that row.
+The width comparison tolerates 0.001 field px so screen-rounding of 760 does
+not select full bleed. Shared field anchors own card tray y52;
+the pillar drawer clears the currency band without reserving an owned-perk strip.
+Render-published card rectangles continue to serve hover and HUD collision.
+
 ## PW-5: route aim full bleed
 
 The stage-width policy now includes ROUTE_AIM. Route entry promotes the owner

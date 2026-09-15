@@ -86,7 +86,7 @@ class FakeRegistry:
 class ProductionDrawHarness:
 	extends Node2D
 
-	var drawer: Object = BattleSceneDrawer.new()
+	var drawer: Object = BattleSceneDrawer.new(true) # Enabled renderer fixture; product gate is off.
 	var registry: Object = null
 
 	func _draw() -> void:
