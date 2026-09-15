@@ -2,8 +2,19 @@ extends RefCounted
 
 const OwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const DEFAULT_PLAYFIELD_WIDTH := 760.0
-const STAGE1_PLAYFIELD_WIDTH := 1000.0
+const STAGE1_PLAYFIELD_WIDTH := 1334.0
 const PLAYFIELD_HEIGHT := 750.0
+
+
+# Desktop presentation only; mobile retains its existing layout path.
+static func is_full_bleed(width: float) -> bool:
+	return width > DEFAULT_PLAYFIELD_WIDTH and not (
+		OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	)
+
+
+static func get_layout_margins_y(width: float, legacy_margin: float = 30.0) -> Vector2:
+	return Vector2.ZERO if is_full_bleed(width) else Vector2(legacy_margin, legacy_margin)
 
 
 static func width_for_stage(stage_id: int) -> float:

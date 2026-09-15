@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -173,7 +175,8 @@ func draw(
 	var crescendo_tree_offset: Vector2 = _get_crescendo_tree_motion_offset(director_snapshot, quality_scale, scale_factor, ambient_state.get_time())
 	var crescendo_shine_alpha: float = _get_crescendo_shine_alpha_multiplier(director_snapshot, quality_scale)
 	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_hanji_subtle_borders(canvas, view_size, game_rect, scale_factor)
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		layer_renderer.draw_hanji_subtle_borders(canvas, view_size, game_rect, scale_factor)
 	_perf_end(perf_logger, "stage1.pillar.bg_borders", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	layer_renderer.draw_cloud_motion_layers(canvas, cloud_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality_scale, crescendo_cloud_motion)
@@ -192,7 +195,8 @@ func draw(
 	_draw_mood_grade(canvas, [Rect2(Vector2.ZERO, view_size)], true, quality_scale, director_snapshot)
 	_perf_end(perf_logger, "stage1.pillar.bg_mood_grade", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_game_border_shine(canvas, game_rect, scale_factor, ambient_state.get_time(), quality_scale, crescendo_shine_alpha)
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		layer_renderer.draw_game_border_shine(canvas, game_rect, scale_factor, ambient_state.get_time(), quality_scale, crescendo_shine_alpha)
 	_perf_end(perf_logger, "stage1.pillar.bg_shine", sample_start)
 	return true
 
@@ -241,7 +245,8 @@ func draw_pillar_background_overlay(
 	_draw_mood_grade(canvas, _get_side_rects(view_size, game_offset, game_size), false, quality_scale, director_snapshot)
 	_perf_end(perf_logger, "stage1.pillar.overlay_mood_grade", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_game_border_shine(canvas, Rect2(game_offset, game_size), scale_factor, ambient_state.get_time(), quality_scale, crescendo_shine_alpha)
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		layer_renderer.draw_game_border_shine(canvas, Rect2(game_offset, game_size), scale_factor, ambient_state.get_time(), quality_scale, crescendo_shine_alpha)
 	_perf_end(perf_logger, "stage1.pillar.overlay_shine", sample_start)
 	return true
 
