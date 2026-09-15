@@ -40,11 +40,31 @@ const PLAYER_BIG_ORB_IDS: Array[String] = ["player_gauge", "player_dash"]
 const SKILL_ORB_LAUNCH_ELEVATION_DEG := 45.0
 const SKILL_ORB_LAUNCH_ELEVATION_SWING_DEG := 10.0
 const SKILL_ORB_LAUNCH_MIN_OUTWARD_DOT := 0.15
+# 군집 갇힘 탈출(사용자 결정 2026-09-16 "5번 정도 튕기다가 빠져나가게"): 패들을 거치지 않은
+# HUD 장애물 연속 접촉이 5회에 이르면 그 접촉의 방출을 바꾼다. 기력구슬(허브) 둘레의 초식구슬
+# 고리 안쪽 환대(annulus)에 갇힌 공은 고리 사이 틈(≈18px < 공 28.6px)으로는 못 나가므로
+# "중앙 쪽 발사"로는 못 빠져나온다 → 눌림 뒤 허브 테두리를 따라(4px 눌린 채) 고리의 열린
+# 끝(전장 쪽, +x)까지 굴러간 뒤 마지막 고리 구슬을 비껴 대각선 위(25°)로 튀어나온다(주머니
+# 굴림). 굴림 동안 공은 dwell 의 skip 소유 채널에 있어 충돌·스트릭이 없다. 환대 밖(복도 등)은
+# 전장 중앙 쪽 1회 발사(복도 축에서 최소 25° 비껴서).
+# 가정: 허브는 전장 왼쪽, 고리는 허브 위쪽 반평면에 시계 방향(각도 증가)으로 놓이고 열린
+# 쪽이 +x 다(현행 5캐릭터 레이아웃 모두). 고리가 0° 를 가로지르면 굴림하지 않는다.
+const CLUSTER_ESCAPE_HITS := 5
+const CLUSTER_ESCAPE_MIN_DEVIATION_DEG := 25.0
+const POCKET_ROLL_DEPTH_PX := 4.0
+const POCKET_ROLL_SPEED_PX := 10.0
+const POCKET_ROLL_BLEND_FRAMES := 4.0
+const POCKET_ENTRY_MARGIN_DEG := 10.0
+const POCKET_EXIT_OVERSHOOT_DEG := 25.0
+const POCKET_EXIT_ELEVATION_DEG := 25.0
+const POCKET_SCALLOP_SLACK_PX := 16.0
+const POCKET_HUB_ID := "player_gauge"
 
 const PHASE_NONE := "none"
 const PHASE_SINK := "sink"
 const PHASE_HOLD := "hold"
 const PHASE_SPRING := "spring"
+const PHASE_ROLL := "roll"
 
 var _active := false
 var _obstacle_id := ""
@@ -62,6 +82,8 @@ var _hold_end_frame := HOLD_END_FRAME
 var _max_depth_px := MAX_DEPTH_PX
 # 마지막 방출의 정체(연출 소유자가 방출 프레임 뒤에도 읽는다). reset() 이 지운다.
 var _last_release: Dictionary = {}
+# 주머니 굴림(비어 있으면 일반 눌림). build_pocket_roll 결과 + 시작 극좌표·스윕·프레임 수.
+var _roll: Dictionary = {}
 
 
 static func is_big_orb(obstacle_id: String) -> bool:
@@ -87,6 +109,100 @@ static func compute_player_orb_updraft(reflected: Vector2, normal: Vector2, obst
 	if reflected.y <= 0.0:
 		return reflected
 	return compute_skill_orb_launch(reflected, normal, obstacle_center, field_width)
+
+
+# 군집 탈출 방향(환대 밖): 접촉점에서 전장 중앙을 향한 단위 벡터(속력 보존). 그 방향이 방금
+# 맞은 장애물 안쪽을 향하면 접선 반사로 바깥쪽으로 돌리고, 들어온 속도 축(복도 축)과 거의
+# 나란하면 축에서 최소 25° 비껴 내보낸다(마주 보는 두 면 사이 왕복 유지 차단).
+static func compute_cluster_escape(reflected: Vector2, normal: Vector2, incoming: Vector2, contact_pos: Vector2, field_width: float, field_height: float = 750.0) -> Vector2:
+	var speed := reflected.length()
+	if speed <= 0.0001:
+		return reflected
+	var unit_normal := normal.normalized() if normal.length_squared() > 0.0001 else Vector2.UP
+	var to_center := Vector2(field_width * 0.5, field_height * 0.5) - contact_pos
+	var direction := to_center.normalized() if to_center.length_squared() > 0.0001 else unit_normal
+	if direction.dot(unit_normal) < SKILL_ORB_LAUNCH_MIN_OUTWARD_DOT:
+		# 중앙이 방금 맞은 면 뒤에 있으면 면을 따라 중앙 쪽으로 흐르는 접선 성분에 바깥 법선을
+		# 섞어 내보낸다.
+		var tangential := direction - direction.dot(unit_normal) * unit_normal
+		if tangential.length() < 0.5:
+			var perpendicular := Vector2(-unit_normal.y, unit_normal.x)
+			tangential = perpendicular if perpendicular.dot(to_center) >= 0.0 else -perpendicular
+		direction = (tangential.normalized() * 0.8 + unit_normal * 0.6).normalized()
+	var min_deviation := deg_to_rad(CLUSTER_ESCAPE_MIN_DEVIATION_DEG)
+	if incoming.length_squared() > 0.0001:
+		var axis := incoming.normalized()
+		if absf(direction.dot(axis)) > cos(min_deviation):
+			var along := axis * signf(direction.dot(axis))
+			var perpendicular := Vector2(-along.y, along.x)
+			if perpendicular.dot(to_center) < 0.0:
+				perpendicular = -perpendicular
+			var deviated := along * cos(min_deviation) + perpendicular * sin(min_deviation)
+			if deviated.dot(unit_normal) < SKILL_ORB_LAUNCH_MIN_OUTWARD_DOT:
+				deviated = along * cos(min_deviation) - perpendicular * sin(min_deviation)
+			if deviated.dot(unit_normal) >= SKILL_ORB_LAUNCH_MIN_OUTWARD_DOT:
+				direction = deviated.normalized()
+	return direction * speed
+
+
+# 주머니 굴림 계획. 접촉점이 허브(기력구슬)+초식구슬 고리의 환대 안(허브 표면 ~ 고리 안쪽면,
+# 고리 사이 스캘럽 여유 포함)이고 고리의 각도 범위(입구 여유 10° ~ 출구 오버슛 25°) 안일 때만
+# 계획을 돌려주고, 아니면 빈 dict(환대 밖 → 중앙 발사). 출구각 = 마지막 고리 구슬 각 + 그
+# 구슬의 각 반폭 + 25°. 방출은 +x 쪽 대각선 위 25°(속력 보존): 두 캐릭터 고리 모두에서 마지막
+# 고리 구슬을 ≥ 4px 비껴간다(hud_cluster_escape_smoke 가 기하로 판정).
+static func build_pocket_roll(contact_pos: Vector2, speed: float, ball_radius: float, hud_obstacles: Array) -> Dictionary:
+	if speed <= 0.0001 or ball_radius <= 0.0:
+		return {}
+	var hub := Vector2.INF
+	var hub_radius := 0.0
+	var ring: Array[Vector2] = []
+	var ring_radius := 0.0
+	for obstacle in hud_obstacles:
+		if not (obstacle is Dictionary) or str(obstacle.get("shape", "")) != "circle":
+			continue
+		var center: Variant = obstacle.get("center", null)
+		if not (center is Vector2):
+			continue
+		var id := str(obstacle.get("id", ""))
+		if id == POCKET_HUB_ID:
+			hub = center
+			hub_radius = float(obstacle.get("radius", 0.0))
+		elif is_skill_orb(id):
+			ring.append(center)
+			ring_radius = float(obstacle.get("radius", 0.0))
+	if hub == Vector2.INF or hub_radius <= 0.0 or ring.is_empty() or ring_radius <= 0.0:
+		return {}
+	var ring_distance := 0.0
+	var first_angle := INF
+	var last_angle := -INF
+	for center in ring:
+		ring_distance += hub.distance_to(center)
+		var angle := fposmod((center - hub).angle(), TAU)
+		first_angle = minf(first_angle, angle)
+		last_angle = maxf(last_angle, angle)
+	ring_distance /= float(ring.size())
+	if last_angle - first_angle > PI:
+		return {}
+	var half_extent := asin(clampf((ring_radius + ball_radius) / maxf(0.0001, ring_distance), 0.0, 1.0))
+	var entry_angle := first_angle - half_extent - deg_to_rad(POCKET_ENTRY_MARGIN_DEG)
+	var exit_angle := last_angle + half_extent + deg_to_rad(POCKET_EXIT_OVERSHOOT_DEG)
+	var offset := contact_pos - hub
+	var inner := hub_radius + ball_radius
+	var outer := ring_distance - ring_radius - ball_radius + POCKET_SCALLOP_SLACK_PX
+	if offset.length() < inner - 2.0 or offset.length() > outer:
+		return {}
+	if fposmod(offset.angle() - entry_angle, TAU) > fposmod(exit_angle - entry_angle, TAU):
+		return {}
+	var elevation := deg_to_rad(POCKET_EXIT_ELEVATION_DEG)
+	return {
+		"hub_center": hub,
+		"hub_radius": hub_radius,
+		"inner_radius": inner,
+		"roll_radius": inner - POCKET_ROLL_DEPTH_PX,
+		"exit_angle": exit_angle,
+		"release_pos": hub + Vector2(cos(exit_angle), sin(exit_angle)) * (inner + 0.5),
+		"exit_velocity": Vector2(cos(elevation), -sin(elevation)) * speed,
+	}
 
 
 # 초식구슬 스프링 발사 속도. reflected 는 A9 탈출 보정까지 끝난 물리 반사 속도(속력 보존).
@@ -125,6 +241,14 @@ func get_total_frames() -> float:
 	return _total_frames
 
 
+func is_pocket_roll() -> bool:
+	return _active and not _roll.is_empty()
+
+
+func get_pocket_roll() -> Dictionary:
+	return _roll
+
+
 func begin(obstacle_id: String, contact_pos: Vector2, normal: Vector2, exit_velocity: Vector2, obstacle_center: Vector2 = Vector2.INF, obstacle_radius: float = 0.0) -> void:
 	_active = true
 	_obstacle_id = obstacle_id
@@ -145,6 +269,25 @@ func begin(obstacle_id: String, contact_pos: Vector2, normal: Vector2, exit_velo
 		_sink_end_frame = SINK_END_FRAME
 		_hold_end_frame = HOLD_END_FRAME
 		_max_depth_px = MAX_DEPTH_PX
+	_roll = {}
+
+
+# 주머니 굴림 눌림: 맞은 구슬의 sink→hold 프로필 뒤 방출 대신 허브 테두리를 따라 출구각까지
+# 굴러(반경은 눌린 자리에서 굴림 반경으로 4프레임 블렌드) 계획된 방출 속도로 튀어나온다.
+func begin_pocket_roll(obstacle_id: String, contact_pos: Vector2, normal: Vector2, roll: Dictionary, obstacle_center: Vector2 = Vector2.INF, obstacle_radius: float = 0.0) -> void:
+	begin(obstacle_id, contact_pos, normal, roll.get("exit_velocity", Vector2.ZERO), obstacle_center, obstacle_radius)
+	var hub: Vector2 = roll.get("hub_center", Vector2.ZERO)
+	var sunk := _contact_pos - _normal * _max_depth_px
+	var start := sunk - hub
+	var roll_radius := float(roll.get("roll_radius", 0.0))
+	var sweep := fposmod(float(roll.get("exit_angle", 0.0)) - start.angle(), TAU)
+	var frames := maxf(2.0, ceilf(sweep * roll_radius / POCKET_ROLL_SPEED_PX))
+	_roll = roll.duplicate()
+	_roll["start_radius"] = start.length()
+	_roll["start_angle"] = start.angle()
+	_roll["sweep"] = sweep
+	_roll["frames"] = frames
+	_total_frames = _hold_end_frame + frames
 
 
 func reset() -> void:
@@ -152,6 +295,7 @@ func reset() -> void:
 	_obstacle_id = ""
 	_elapsed_frames = 0.0
 	_exit_velocity = Vector2.ZERO
+	_roll = {}
 
 
 # 라운드/서브/취소 정리: 방출 정보까지 지워 다음 라운드에 뒤울림이 새지 않게 한다.
@@ -172,15 +316,18 @@ func apply_dwell_ball_motion(fps_scale: float) -> Dictionary:
 	if _elapsed_frames >= _total_frames:
 		var exit_velocity := _exit_velocity
 		var contact := _contact_pos
+		var rolling := not _roll.is_empty()
+		if rolling:
+			contact = _roll.get("release_pos", _contact_pos)
 		_released_serial = _serial
 		_last_release = {
-			"obstacle_id": _obstacle_id,
-			"normal": _normal,
-			"contact_pos": _contact_pos,
+			"obstacle_id": POCKET_HUB_ID if rolling else _obstacle_id,
+			"normal": _roll_normal(_elapsed_frames) if rolling else _normal,
+			"contact_pos": _roll_contact_pos(_elapsed_frames) if rolling else _contact_pos,
 			"serial": _serial,
-			"obstacle_center": _obstacle_center,
-			"obstacle_radius": _obstacle_radius,
-			"max_depth_px": _max_depth_px,
+			"obstacle_center": _roll.get("hub_center", _obstacle_center) if rolling else _obstacle_center,
+			"obstacle_radius": float(_roll.get("hub_radius", _obstacle_radius)) if rolling else _obstacle_radius,
+			"max_depth_px": MAX_DEPTH_PX if rolling else _max_depth_px,
 		}
 		reset()
 		return {
@@ -189,10 +336,52 @@ func apply_dwell_ball_motion(fps_scale: float) -> Dictionary:
 			"skip_ball_motion_step": false,
 		}
 	return {
-		"ball_pos": _contact_pos - _normal * get_current_depth_px(),
+		"ball_pos": get_current_ball_pos(),
 		"ball_vel": Vector2.ZERO,
 		"skip_ball_motion_step": true,
 	}
+
+
+# 현재 프레임의 실제 ball_pos: 눌림(sink→hold) 동안은 접촉점에서 법선 반대로 가라앉은 자리,
+# 굴림 구간은 허브 극좌표(반경 블렌드·각도 선형 스윕).
+func get_current_ball_pos() -> Vector2:
+	if not _roll.is_empty() and _elapsed_frames > _hold_end_frame:
+		return _roll_ball_pos(_elapsed_frames)
+	return _contact_pos - _normal * get_current_depth_px()
+
+
+func _roll_progress(elapsed_frames: float) -> float:
+	return clampf((elapsed_frames - _hold_end_frame) / maxf(0.0001, float(_roll.get("frames", 1.0))), 0.0, 1.0)
+
+
+func _roll_radius_at(elapsed_frames: float) -> float:
+	var blend := clampf((elapsed_frames - _hold_end_frame) / POCKET_ROLL_BLEND_FRAMES, 0.0, 1.0)
+	blend = blend * blend * (3.0 - 2.0 * blend)
+	return lerpf(float(_roll.get("start_radius", 0.0)), float(_roll.get("roll_radius", 0.0)), blend)
+
+
+func _roll_angle_at(elapsed_frames: float) -> float:
+	return float(_roll.get("start_angle", 0.0)) + float(_roll.get("sweep", 0.0)) * _roll_progress(elapsed_frames)
+
+
+func _roll_normal(elapsed_frames: float) -> Vector2:
+	var angle := _roll_angle_at(elapsed_frames)
+	return Vector2(cos(angle), sin(angle))
+
+
+func _roll_ball_pos(elapsed_frames: float) -> Vector2:
+	var hub: Vector2 = _roll.get("hub_center", Vector2.ZERO)
+	return hub + _roll_normal(elapsed_frames) * _roll_radius_at(elapsed_frames)
+
+
+# 굴림 중 허브 눌림 깊이: 허브 접촉 반경(허브 r + 공 r)보다 안쪽으로 들어온 만큼(≥ 0).
+func _roll_depth_px(elapsed_frames: float) -> float:
+	return maxf(0.0, float(_roll.get("inner_radius", 0.0)) - _roll_radius_at(elapsed_frames))
+
+
+func _roll_contact_pos(elapsed_frames: float) -> Vector2:
+	var hub: Vector2 = _roll.get("hub_center", Vector2.ZERO)
+	return hub + _roll_normal(elapsed_frames) * float(_roll.get("inner_radius", 0.0))
 
 
 func get_current_depth_px() -> float:
@@ -229,6 +418,25 @@ static func get_phase_for(elapsed_frames: float, sink_end: float = SINK_END_FRAM
 func get_visual_snapshot() -> Dictionary:
 	if not _active:
 		return {}
+	if not _roll.is_empty() and _elapsed_frames > _hold_end_frame:
+		# 굴림 구간: 맞은 구슬이 무엇이었든 허브(기력구슬) 테두리를 따라 움직이는 눌림으로 보인다.
+		var roll_depth := _roll_depth_px(_elapsed_frames)
+		return {
+			"active": true,
+			"obstacle_id": POCKET_HUB_ID,
+			"contact_pos": _roll_contact_pos(_elapsed_frames),
+			"normal": _roll_normal(_elapsed_frames),
+			"depth_px": roll_depth,
+			"depth_ratio": roll_depth / MAX_DEPTH_PX,
+			"max_depth_px": MAX_DEPTH_PX,
+			"elapsed_frames": _elapsed_frames,
+			"progress": clampf(_elapsed_frames / _total_frames, 0.0, 1.0),
+			"phase": PHASE_ROLL,
+			"serial": _serial,
+			"ball_pos": _roll_ball_pos(_elapsed_frames),
+			"obstacle_center": _roll.get("hub_center", _obstacle_center),
+			"obstacle_radius": float(_roll.get("hub_radius", _obstacle_radius)),
+		}
 	var depth := get_current_depth_px()
 	return {
 		"active": true,

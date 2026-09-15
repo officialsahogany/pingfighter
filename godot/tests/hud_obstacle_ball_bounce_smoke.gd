@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Fixture := preload("res://tests/support/hud_obstacle_fixture.gd")
+const Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 var _failures: Array[String] = []
 
 func _init() -> void:
@@ -32,25 +33,38 @@ func _init() -> void:
 	_expect(old.get("event", "none") != "hud_obstacle" and legacy.context.ball_vel.x < 0.0, "7d no old-field bumper")
 	# Explicit hostile corridor, resolved by the real ball/controller path.
 	# The left test tray makes a horizontal trap opposite the real item-tray side.
+	# 군집 탈출(사용자 결정 2026-09-16): 5회째 연속 범퍼 접촉에서 전장 중앙 쪽으로(복도 축에서
+	# ≥ 25° 비껴) 발사돼 복도를 벗어난다. 그 전 4회는 순수 수평 왕복(y 보정 없음). 옛 A9
+	# "20회째 y +1.5" 보정(hud_obstacle_hit_state.apply_escape)은 5회 탈출이 스트릭을 먼저
+	# 되돌려 도달 불가라 처리기가 더는 부르지 않는다.
 	var trap := Fixture.new()
-	var trap_obstacles: Array = [{"id": "left_test_tray", "shape": "rect", "rect": Rect2(1100, 340, 50, 100)}]
+	var trap_rect := Rect2(1100, 340, 50, 100)
+	var trap_obstacles: Array = [{"id": "left_test_tray", "shape": "rect", "rect": trap_rect}]
 	for obstacle in trap.context.get("hud_obstacles", []):
 		if obstacle.id == "item_slot_1":
 			trap_obstacles.append(obstacle)
 	trap.context.hud_obstacles = trap_obstacles
 	trap.context.ball_pos = Vector2(1200, 390)
 	trap.context.ball_vel = Vector2(20, 0)
+	var half_ball := float(trap.context.ball_size) * 0.5
 	var contacts := 0
+	var max_streak := 0
+	var exit_frame := -1
 	for frame in range(500):
 		var result := trap.tick()
 		if result.get("event") == "hud_obstacle":
 			contacts += 1
-		if trap.hits.escape_count > 0:
+		max_streak = maxi(max_streak, int(trap.hits.consecutive_hits))
+		if contacts < Dwell.CLUSTER_ESCAPE_HITS:
+			_expect(is_zero_approx(trap.context.ball_vel.y), "7e no vertical correction before the fifth contact")
+		var y: float = trap.context.ball_pos.y
+		if y + half_ball < trap_rect.position.y or y - half_ball > trap_rect.end.y:
+			exit_frame = frame
 			break
-		_expect(is_zero_approx(trap.context.ball_vel.y), "7e no early vertical correction")
-	_expect(contacts == 20 and trap.hits.escape_count == 1, "7e escape after twenty actual bumper contacts")
-	_expect(is_equal_approx(absf(trap.context.ball_vel.y), 1.5), "7e y correction magnitude")
-	print("PW2_B_ESCAPE contacts=", contacts, " corrections=", trap.hits.escape_count, " velocity=", trap.context.ball_vel)
+	_expect(contacts >= Dwell.CLUSTER_ESCAPE_HITS and contacts <= Dwell.CLUSTER_ESCAPE_HITS + 2 and exit_frame >= 0, "7e fifth consecutive bumper contact steers the ball out of the corridor (contacts=%d exit=%d)" % [contacts, exit_frame])
+	_expect(max_streak <= Dwell.CLUSTER_ESCAPE_HITS, "7e streak restarts at the escape (max %d)" % max_streak)
+	_expect(trap.context.ball_vel.y < -0.4 * trap.context.ball_vel.length(), "7e escape carries a vertical component toward the field centre")
+	print("PW2_B_ESCAPE contacts=", contacts, " exit_frame=", exit_frame, " velocity=", trap.context.ball_vel)
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():

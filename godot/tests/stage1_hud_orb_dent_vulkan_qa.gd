@@ -231,6 +231,82 @@ func _capture(label: String) -> Image:
 	print("HB_FX_SKILL orb=", skill_orb, " exit=", skill_exit, " changed=", skill_changed, "/", skill_samples, " host=", skill_status, " mid=", skill_mid_path)
 	for _i in range(24):
 		await process_frame
+	# 주머니 굴림(군집 탈출, 2026-09-16): 기력구슬 꼭대기와 바로 위 초식구슬 사이에서 위로 쏘아
+	# 덫 핑퐁을 만들고, 5회째 접촉의 눌림이 허브 테두리 굴림으로 이어져 오른쪽 위로 빠져나가는
+	# 것을 제품 드라이버로 돌린다. 굴림 중간 프레임을 캡처해 덴트 호스트가 허브(r 55) 위에서
+	# 굴림 깊이(4px)로 살아 있고 공 사본이 그려지는지 본다.
+	dwell.reset()
+	dent.reset()
+	var hits: Object = _module("hud_obstacle_hit_state")
+	if hits != null and hits.has_method("reset"):
+		hits.reset()
+	var top_orb: Vector2 = skill_centers[0] if not skill_centers.is_empty() else Vector2(149, 533)
+	for c: Vector2 in skill_centers:
+		if c.y < top_orb.y:
+			top_orb = c
+	var trap_start := Vector2(top_orb.x, (top_orb.y + skill_radius + gauge.y - 55.0) * 0.5)
+	_main.set("ball_pos", trap_start)
+	_main.set("ball_prev", trap_start)
+	_main.set("ball_vel", Vector2(0.0, -10.0))
+	_main.set("ball_impact_boost", 1.0)
+	var roll_started_frame := -1
+	for frame in range(120):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+		if dwell.is_pocket_roll():
+			roll_started_frame = frame
+			break
+	_expect(roll_started_frame >= 0, "production driver reaches the pocket roll from the gauge/skill-orb trap (frame %d)" % roll_started_frame)
+	var roll_frames_total := float(dwell.get_total_frames())
+	# hold 끝 + 굴림 절반: 허브 오른쪽 위 테두리를 굴러가는 중.
+	var roll_mid_steps := int(Dwell.HOLD_END_FRAME + (roll_frames_total - Dwell.HOLD_END_FRAME) * 0.5)
+	for _i in range(roll_mid_steps):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+	var roll_snapshot: Dictionary = dwell.get_visual_snapshot()
+	_expect(str(roll_snapshot.get("phase", "")) == Dwell.PHASE_ROLL and str(roll_snapshot.get("obstacle_id", "")) == "player_gauge", "mid-roll snapshot rides the hub (%s)" % str(roll_snapshot.get("phase", "")))
+	var roll_ball: Vector2 = _main.get("ball_pos")
+	_expect(absf(roll_ball.distance_to(gauge) - (55.0 + float(context.ball_size) * 0.5 - Dwell.POCKET_ROLL_DEPTH_PX)) < 0.5 and roll_ball.x > gauge.x, "mid-roll ball sits on the hub rim at roll depth, right of centre (%s)" % str(roll_ball))
+	_main.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var roll_mid: Image = root.get_texture().get_image()
+	var roll_mid_path := _output.path_join("%s_%s_stage1_%dx%d_dent_pocket_roll_mid.png" % [_tag, _variant, _view.x, _view.y])
+	_expect(roll_mid.save_png(ProjectSettings.globalize_path(roll_mid_path)) == OK, "save pocket roll mid framebuffer")
+	var roll_status: Dictionary = host.get_debug_status() if host != null else {}
+	_expect(bool(roll_status.get("active", false)) and bool(roll_status.get("ball_copy_active", false)), "dent host active with ball copy during the roll")
+	_expect(absf(float(roll_status.get("orb_radius_px", 0.0)) - 55.0 * scale) < 0.5, "roll dent host uses the hub radius (%.2f)" % float(roll_status.get("orb_radius_px", 0.0)))
+	_expect(absf(float(roll_status.get("depth_px", 0.0)) - Dwell.POCKET_ROLL_DEPTH_PX * scale) < 0.5, "roll dent depth is the roll depth x render scale (%.2f)" % float(roll_status.get("depth_px", 0.0)))
+	# 공 사본 자리(굴림 중 공 위치)가 before(공이 오른쪽에 쉬던 화면) 보다 달라졌다.
+	var roll_ball_px: Vector2 = to_fb * (layout.game_offset + roll_ball * scale)
+	var roll_ball_radius_px := float(context.ball_size) * 0.5 * scale * fb_scale
+	var roll_changed := 0
+	var roll_samples := 0
+	for y in range(int(roll_ball_px.y - roll_ball_radius_px), int(roll_ball_px.y + roll_ball_radius_px) + 1):
+		for x in range(int(roll_ball_px.x - roll_ball_radius_px), int(roll_ball_px.x + roll_ball_radius_px) + 1):
+			if Vector2(x, y).distance_to(roll_ball_px) > roll_ball_radius_px:
+				continue
+			roll_samples += 1
+			var a := before.get_pixel(x, y)
+			var b := roll_mid.get_pixel(x, y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.10:
+				roll_changed += 1
+	_expect(roll_changed > roll_samples / 4, "rolling ball copy visible on the hub rim (%d/%d)" % [roll_changed, roll_samples])
+	var released := false
+	for _i in range(int(roll_frames_total) + 2):
+		driver.update_ball(_main, registry, 1.0 / 60.0)
+		if not dwell.is_active():
+			released = true
+			break
+	var roll_exit: Vector2 = _main.get("ball_vel")
+	_expect(released and roll_exit.x > 0.0 and roll_exit.y < 0.0, "pocket roll releases the ball up-right into the field (%s)" % str(roll_exit))
+	_main.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var roll_release: Image = root.get_texture().get_image()
+	var roll_release_path := _output.path_join("%s_%s_stage1_%dx%d_dent_pocket_roll_release.png" % [_tag, _variant, _view.x, _view.y])
+	_expect(roll_release.save_png(ProjectSettings.globalize_path(roll_release_path)) == OK, "save pocket roll release framebuffer")
+	print("HB_FX_POCKET_ROLL start_frame=", roll_started_frame, " total=", roll_frames_total, " mid_ball=", roll_ball, " changed=", roll_changed, "/", roll_samples, " host=", roll_status, " exit=", roll_exit, " mid=", roll_mid_path)
+	for _i in range(24):
+		await process_frame
 	dwell.reset()
 	dent.reset()
 	_main.set("ball_pos", Vector2(Policy.get_width(_main) * 0.5, 375))

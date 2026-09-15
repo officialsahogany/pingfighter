@@ -359,7 +359,6 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	var hits: Object = deps.get("hud_obstacle_hit_state", null)
 	if hits != null:
 		hits.register_hit(str(step_result.get("obstacle_id", "")), int(context.get("current_msec", Time.get_ticks_msec())))
-		reflected = hits.apply_escape(reflected, float(scene.ball_pos.y), float(context.get("height", 750.0)))
 	var obstacle_id := str(step_result.get("obstacle_id", ""))
 	var big_orb := HudBumperDwell.is_big_orb(obstacle_id)
 	var obstacle_center := _get_vector2(step_result, "obstacle_center", Vector2.INF)
@@ -374,6 +373,19 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 		# 초식구슬 = 스프링: 전장 중앙 쪽 대각선 위로 발사(속력 보존). 군집 하단에 맞은
 		# 공이 아래로 떨어져 실점하던 경우를 막는다(사용자 결정 2026-09-16).
 		reflected = HudBumperDwell.compute_skill_orb_launch(reflected, normal, obstacle_center, float(context.get("width", 760.0)))
+	# 군집 갇힘 탈출(사용자 결정 2026-09-16): 패들 없이 HUD 장애물만 5회 연속이면 이번 접촉의
+	# 방출을 바꾼다. 기력구슬 주머니(허브+초식구슬 고리 환대) 안이면 눌림 뒤 허브 테두리 굴림으로
+	# 열린 끝까지 나가고(dwell 소유), 그 밖(복도 등)은 전장 중앙 쪽으로 1회 발사한다. 스트릭은
+	# 여기서 다시 세므로 옛 A9 20회 보정(hits.apply_escape)은 도달 불가 → 더는 부르지 않는다.
+	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	var pocket_roll: Dictionary = {}
+	if hits != null and int(hits.get("consecutive_hits")) >= HudBumperDwell.CLUSTER_ESCAPE_HITS:
+		hits.set("consecutive_hits", 0)
+		var contact := _get_vector2(scene, "ball_pos", Vector2.ZERO)
+		if HudBumperDwell.is_dwell_target(obstacle_id) and dwell != null and dwell.has_method("begin_pocket_roll"):
+			pocket_roll = HudBumperDwell.build_pocket_roll(contact, reflected.length(), float(context.get("ball_size", 28.6)) * 0.5, context.get("hud_obstacles", []))
+		if pocket_roll.is_empty():
+			reflected = HudBumperDwell.compute_cluster_escape(reflected, normal, velocity, contact, float(context.get("width", 760.0)), float(context.get("height", 750.0)))
 	scene["ball_vel"] = reflected
 	var payload := {"applied": [], "snapshot": {}}
 	if bool(context.get("combat_phase_active", false)):
@@ -384,10 +396,13 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	# 큰 구슬 3종은 즉시 반사 대신 8프레임 눌림(sink→hold→spring)을 탄다. 확정된 반사
 	# 속도는 dwell 이 보관했다가 방출 프레임에 싣고, 그동안 공은 skip 소유 채널에 있다.
 	# (이전의 2프레임 전역 히트스톱은 공만 머무는 dwell 로 대체됐다.)
-	# 초식구슬도 같은 소유 채널로 짧은 스프링 눌림(6px·6f)을 탄다.
-	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	# 초식구슬도 같은 소유 채널로 짧은 스프링 눌림(6px·6f)을 탄다. 주머니 굴림이면 눌림 뒤 방출
+	# 대신 허브 테두리 굴림(계획된 방출 속도는 dwell 이 보관).
 	if HudBumperDwell.is_dwell_target(obstacle_id) and dwell != null and dwell.has_method("begin"):
-		dwell.begin(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, _get_vector2(scene, "ball_vel", reflected), obstacle_center, obstacle_radius)
+		if pocket_roll.is_empty():
+			dwell.begin(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, _get_vector2(scene, "ball_vel", reflected), obstacle_center, obstacle_radius)
+		else:
+			dwell.begin_pocket_roll(obstacle_id, _get_vector2(scene, "ball_pos", Vector2.ZERO), normal, pocket_roll, obstacle_center, obstacle_radius)
 		scene["ball_vel"] = Vector2.ZERO
 		scene["skip_ball_motion_step"] = true
 	var applied: bool = not payload.applied.is_empty()

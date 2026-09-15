@@ -60,7 +60,7 @@ func _capture(label: String) -> Image:
 				brighter += 1
 	_expect(brighter > 80, "real bumper pulse pixels brighter than unhit background")
 	print("PW2_B_PIXEL view=", _view, " brighter=", brighter, " samples=", samples,
-		" pulse=", state.brightness("player_gauge", Time.get_ticks_msec()), " escape_count=", state.escape_count,
+		" pulse=", state.brightness("player_gauge", Time.get_ticks_msec()), " streak=", state.consecutive_hits,
 		" obstacles=", obstacles.size(), " builds=", rebuilds, " card=", card, " path=", path)
 	state.reset()
 	_main.set("ball_pos", Vector2(Policy.get_width(_main) - 50, 375))
