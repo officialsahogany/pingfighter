@@ -54,6 +54,11 @@ func run(width: float, unscaled: bool = false, keep_trace: bool = false, spread_
 				ai_context[key] = float(ai_context[key]) / scale
 			ai_context.boss_wide_movement_scale = 1.0
 		var context := BallContext.new().build_update_context(owner)
+		# Controlled PW-2 rev1 movement experiment: keep the original wall-only
+		# court in all four samples. Batch B intentionally adds unpredicted HUD
+		# rebounds (A6), including downward first approaches; its live path is
+		# sealed separately by hud_obstacle_ball_bounce_smoke.
+		context.erase("hud_obstacles")
 		var ball := Ball.new()
 		var stepper := ObservedStepper.new()
 		var physics := preload("res://scripts/ball/ball_physics.gd").new()
