@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage3EllipseGeometryCache := preload("res://scripts/stages/stage3/stage3_ellipse_geometry_cache.gd")
 const Stage3PlayfieldPresentationState := preload("res://scripts/stages/stage3/stage3_playfield_presentation_state.gd")
@@ -152,6 +155,7 @@ func prewarm_assets_step() -> bool:
 			_get_border_texture(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT, phase)
 	else:
 		_prewarm_stadium_geometry(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT)
+		_prewarm_stadium_geometry(WidthPolicy.WIDE_PLAYFIELD_WIDTH, DEFAULT_CACHE_HEIGHT)
 	_prewarm_step_index += 1
 	if _prewarm_step_index >= DEFAULT_PREWARM_STEP_COUNT:
 		_prewarm_assets_done = true
@@ -191,7 +195,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_l
 	_draw_kuromi_crack_particles(canvas, context, shake_offset, quality_scale)
 	_perf_end(perf_logger, "stage3.playfield.crack_particles", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_border(canvas, width, height, shake_offset)
+	if not WidthPolicy.is_full_bleed(width):
+		_draw_border(canvas, width, height, shake_offset)
 	_perf_end(perf_logger, "stage3.playfield.border", sample_start)
 
 
@@ -212,11 +217,14 @@ func _make_heart_particle(width: float, height: float, initial: bool) -> Diction
 
 
 func _draw_background_pattern(canvas: CanvasItem, width: float, height: float) -> void:
-	var cache_width: int = maxi(1, int(ceil(width)))
+	var cache_width: int = DEFAULT_CACHE_WIDTH if WidthPolicy.is_full_bleed(width) else maxi(1, int(ceil(width)))
 	var cache_height: int = maxi(1, int(ceil(height)))
 	var texture: Texture2D = _get_checker_texture(cache_width, cache_height, emotional_phase)
 	if texture != null:
-		canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
+		if WidthPolicy.is_full_bleed(width):
+			WideFloor.draw_in_rect(canvas, texture, Rect2(0.0, 0.0, width, height), width)
+		else:
+			canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
 
 
 func get_performance_snapshot() -> Dictionary:

@@ -50,6 +50,9 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 # add/remove a focused smoke, edit BOTH.
 $focusedSmoke = @(
     "res://tests/battle_playfield_width_policy_smoke.gd",
+    "res://tests/all_stages_width_policy_smoke.gd",
+    "res://tests/wide_context_width_audit_smoke.gd",
+    "res://tests/wide_floor_extension_smoke.gd",
     "res://tests/stage1_playfield_width_context_parity_smoke.gd",
     "res://tests/stage1_playfield_width_ball_wall_smoke.gd",
     "res://tests/stage1_playfield_width_stage_entry_smoke.gd",

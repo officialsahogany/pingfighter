@@ -48,7 +48,7 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 			sources += str(hash(renderer.get("hud_obstacle_rects")))
 	var key := "%s|%s|%s|%s|%s|%d|%d|%s|%s|%d|%s" % [
 		owner, width, height, view, character, slots, capacity,
-		Reader.get_value(owner, "stage1_boss_variant", "dalji"), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
+		str(Reader.get_value(owner, "current_stage", 1)) + ":" + str(Reader.get_value(owner, "stage1_boss_variant", "dalji")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
 	if key == _key:
 		return _context
 	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity, "skill_form": form}

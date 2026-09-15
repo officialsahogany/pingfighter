@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
@@ -181,7 +184,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var height: float = maxf(1.0, float(context.get("height", LOGICAL_SIZE.y)))
 	var scale := Vector2(width / LOGICAL_SIZE.x, height / LOGICAL_SIZE.y)
 	var quality_scale: float = _get_playfield_quality_scale(context)
-	if center_background != null:
+	if center_background != null and WidthPolicy.is_full_bleed(width):
+		WideFloor.draw_in_rect(canvas, center_background, Rect2(0.0, 0.0, width, height), width)
+	elif center_background != null:
 		canvas.draw_texture_rect(center_background, Rect2(Vector2.ZERO, Vector2(width, height)), false)
 	else:
 		_draw_fallback_background(canvas, width, height)
@@ -192,7 +197,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_draw_temple(canvas, context, scale, shake_offset)
 	_draw_ambient_props(canvas, context, scale, shake_offset, quality_scale)
 	_draw_destruction_particles(canvas, context, scale, shake_offset, quality_scale)
-	_draw_stage4_border(canvas, width, height, context, shake_offset)
+	if not WidthPolicy.is_full_bleed(width):
+		_draw_stage4_border(canvas, width, height, context, shake_offset)
 	_draw_stage4_wall_contact_flash(canvas, context, width, height, shake_offset, quality_scale)
 	_draw_destruction_overlays(canvas, context, width, height, scale, shake_offset, quality_scale)
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage3PillarBackgroundAssets := preload("res://scripts/stages/stage3/stage3_pillar_background_assets.gd")
@@ -84,6 +86,8 @@ func update(delta: float, _context: Dictionary = {}, _deps: Dictionary = {}) -> 
 
 
 func draw(canvas: CanvasItem, view_size: Vector2, game_offset: Vector2, game_size: Vector2, _field_width: float, context: Dictionary = {}, quality_scale: float = 1.0) -> bool:
+	if WidthPolicy.is_full_bleed(_field_width):
+		return true
 	if canvas == null or view_size.x <= 0.0 or view_size.y <= 0.0:
 		return false
 	_active_quality_scale = quality_scale if quality_scale < 0.99 else _get_pillar_quality_scale(context)

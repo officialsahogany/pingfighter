@@ -15,7 +15,7 @@ var build_count := 0
 
 func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> void:
 	var width := Policy.get_width(owner)
-	if not Policy.is_full_bleed(width) or int(Reader.get_value(owner, "current_stage", 1)) != 1:
+	if not Policy.is_full_bleed(width):
 		return
 	var paddle_width := float(context.get("boss_paddle_width" if boss else "paddle_width", 100.0 if boss else 155.0))
 	var paddle_height := float(context.get("boss_hitbox_height" if boss else "paddle_height", 40.0 if boss else 50.0))

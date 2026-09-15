@@ -1,5 +1,22 @@
 # Godot Module Ownership Ledger
 
+## PW-9 batch 0 (2026-09-16)
+
+- `battle_playfield_width_policy`: desktop stages 1–7 use 1334; mobile and
+  special/unreleased IDs keep 760. Existing Stage 1 width alias remains public.
+- `stages/common/wide_floor_extension`: canonical 760-center mirrored floor
+  strips, scaled/source-cropped draws and border suppression. Stage 1 retains
+  its facade; stage 2–7 floor owners delegate here without baking wide images.
+- `ball_update_context`, `hud_rope_context`, route serve and shared HUD hit
+  feedback select full bleed by width. Route context publishes the actual stage.
+- `stage1_pillar_hud_scene_drawer` publishes only Stage 1 skill-card colliders;
+  `battle_hud_obstacle_context` invalidates its cache on stage transitions.
+- `boss_ai_prediction_state` resolves width-only prediction bounds through
+  `stage_playfield_bounds`, including internal evasion simulation.
+- Seals: `all_stages_width_policy_smoke`, `wide_context_width_audit_smoke`,
+  `wide_floor_extension_smoke`; six real-render captures via
+  `all_stages_wide_vulkan_qa`. See the PW-9 batch 0 report for deferred layer work.
+
 ## PW-8 (2026-09-16)
 
 - `core/battle_playfield_width_policy`: player floor y688 at default height50

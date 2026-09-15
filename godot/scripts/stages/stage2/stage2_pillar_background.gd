@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Stage2PillarAssetState := preload("res://scripts/stages/stage2/stage2_pillar_asset_state.gd")
 const Stage2RenderBudgetHelper := preload("res://scripts/stages/stage2/stage2_render_budget_helper.gd")
 const Stage2PillarImagegenRenderer := preload("res://scripts/stages/stage2/stage2_pillar_imagegen_renderer.gd")
@@ -1131,6 +1133,8 @@ func get_ambient_visual_snapshot(
 
 
 func draw(canvas: CanvasItem, view_size: Vector2, game_offset: Vector2, game_size: Vector2, _width: float, quality_scale: float = 1.0) -> bool:
+	if WidthPolicy.is_full_bleed(_width):
+		return true
 	var perf_start := _perf_begin()
 	if canvas == null or view_size.x <= 0.0 or view_size.y <= 0.0:
 		_perf_end("stage2_pillar_draw", perf_start)
@@ -1157,6 +1161,8 @@ func draw_pillar_background_overlay(
 	_perf_logger: Object = null,
 	quality_scale: float = 1.0
 ) -> bool:
+	if WidthPolicy.is_full_bleed(_width):
+		return true
 	var perf_start := _perf_begin()
 	if canvas == null or view_size.x <= 0.0 or view_size.y <= 0.0:
 		_perf_end("stage2_pillar_background_overlay", perf_start)

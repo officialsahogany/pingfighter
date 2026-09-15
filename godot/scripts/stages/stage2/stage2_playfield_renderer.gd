@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
 var _loading_cursor := LoadingCursor.new()
 
@@ -162,8 +165,12 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	var has_imagegen_base := center_source_texture != null or center_fallback_texture != null
 	var base_start := _perf_begin()
 	var battle_base_start := _battle_perf_begin(perf_logger)
-	if center_source_texture != null:
+	if center_source_texture != null and WidthPolicy.is_full_bleed(width):
+		WideFloor.draw_cover_floor(canvas, center_source_texture, Rect2(0.0, 0.0, width, height), width)
+	elif center_source_texture != null:
 		_draw_cover_texture(canvas, center_source_texture, Rect2(0.0, 0.0, width, height))
+	elif center_fallback_texture != null and WidthPolicy.is_full_bleed(width):
+		WideFloor.draw_in_rect(canvas, center_fallback_texture, Rect2(0.0, 0.0, width, height), width)
 	elif center_fallback_texture != null:
 		canvas.draw_texture_rect(center_fallback_texture, Rect2(0.0, 0.0, width, height), false)
 	else:

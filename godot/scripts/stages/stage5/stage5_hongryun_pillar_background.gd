@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage5HongryunPillarBackgroundPayloadFactory := preload("res://scripts/stages/stage5/stage5_hongryun_pillar_background_payload_factory.gd")
 
@@ -140,8 +143,8 @@ func draw(
 	if target_size.x <= 0.0 or target_size.y <= 0.0:
 		target_size = Vector2(760.0, 750.0)
 	var full_rect := Rect2(Vector2.ZERO, target_size)
-	_draw_base(canvas, full_rect)
-	_draw_inferno_overlay(canvas, full_rect)
+	_draw_base(canvas, full_rect, _field_width)
+	_draw_inferno_overlay(canvas, full_rect, _field_width)
 	_draw_pillar_heat_tint(canvas, full_rect, game_offset, game_size, _quality_scale)
 	_draw_spiral_bursts(canvas, full_rect, game_offset, game_size, _quality_scale)
 	_draw_fire_impacts(canvas, game_offset, _quality_scale)
@@ -203,7 +206,10 @@ func _tick_transient_list(values: Array, delta: float) -> void:
 	values.assign(next_values)
 
 
-func _draw_base(canvas: CanvasItem, rect: Rect2) -> void:
+func _draw_base(canvas: CanvasItem, rect: Rect2, field_width: float = 760.0) -> void:
+	if base_texture != null and WidthPolicy.is_full_bleed(field_width):
+		WideFloor.draw_in_rect(canvas, base_texture, rect, field_width, Color(0.76, 0.54, 0.50, 1.0))
+		return
 	if base_texture != null:
 		canvas.draw_texture_rect(base_texture, rect, false, Color(0.76, 0.54, 0.50, 1.0))
 		return
@@ -214,10 +220,12 @@ func _draw_base(canvas: CanvasItem, rect: Rect2) -> void:
 		canvas.draw_rect(Rect2(rect.position.x, y, rect.size.x, rect.size.y / 16.0 + 1.0), Color(0.10 + tone, 0.025, 0.020, 1.0))
 
 
-func _draw_inferno_overlay(canvas: CanvasItem, rect: Rect2) -> void:
+func _draw_inferno_overlay(canvas: CanvasItem, rect: Rect2, field_width: float = 760.0) -> void:
 	if inferno_blend <= 0.001:
 		return
-	if inferno_texture != null:
+	if inferno_texture != null and WidthPolicy.is_full_bleed(field_width):
+		WideFloor.draw_in_rect(canvas, inferno_texture, rect, field_width, Color(1.0, 0.55, 0.55, 0.85 * inferno_blend))
+	elif inferno_texture != null:
 		canvas.draw_texture_rect(inferno_texture, rect, false, Color(1.0, 0.55, 0.55, 0.85 * inferno_blend))
 	canvas.draw_rect(rect, Color(0.72, 0.04, 0.015, 0.16 * inferno_blend))
 

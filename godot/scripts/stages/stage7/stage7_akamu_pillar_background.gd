@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # Stage 7 Akamu Rigo generated pillar + field art owner.
 #
 # Screen-space pillar art is cover-cropped into the two letterbox side rects.
@@ -277,11 +280,16 @@ func _draw_field_base(canvas: CanvasItem, game_offset: Vector2, game_size: Vecto
 	if game_size.x <= 0.0 or game_size.y <= 0.0:
 		return
 	var field_rect := Rect2(game_offset, game_size)
-	if field_texture != null:
+	if field_texture != null and WideFloor.is_wide_rect(game_size):
+		var field_width := game_size.x * WidthPolicy.PLAYFIELD_HEIGHT / game_size.y
+		WideFloor.draw_in_rect(canvas, field_texture, field_rect, field_width)
+	elif field_texture != null:
 		canvas.draw_texture_rect(field_texture, field_rect, false)
 	else:
 		canvas.draw_rect(field_rect, FIELD_FALLBACK_COLOR)
 	canvas.draw_rect(field_rect, FIELD_SHADE)
+	if WideFloor.is_wide_rect(game_size):
+		return
 	var scale: float = maxf(1.0, game_size.x / LOGICAL.x)
 	var border_width: float = maxf(1.0, roundf(2.0 * scale))
 	canvas.draw_rect(field_rect.grow(scale * 2.0), FIELD_BORDER_WARM, false, border_width, true)

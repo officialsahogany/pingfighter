@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldBounds := preload("res://scripts/stages/common/stage_playfield_bounds.gd")
+
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const BossAiTurnInertiaResolver := preload("res://scripts/ai/boss_ai_turn_inertia_resolver.gd")
 
@@ -400,7 +402,7 @@ func _simulated_evasion_clears_the_ball(
 		entry_step = maxi(0, total_steps - 1)
 
 	var play_left: float = float(context.get("play_left", 0.0))
-	var play_right: float = float(context.get("play_right", 760.0))
+	var play_right: float = PlayfieldBounds.get_right(context)
 	var min_center: float = play_left + boss_paddle_width * 0.5
 	var max_center: float = play_right - boss_paddle_width * 0.5
 	var center: float = clamp(float(context.get("boss_center_x", arrival_x)), min_center, max_center)

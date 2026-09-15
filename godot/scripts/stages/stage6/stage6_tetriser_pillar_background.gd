@@ -1,5 +1,8 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 # Stage 6 Tetriser static pillar background.
 #
 # The live self-playing Tetris wells were intentionally retired: this layer is
@@ -75,7 +78,9 @@ func draw(
 		game_offset = Vector2.ZERO
 		game_size = target_size
 
-	if base_texture != null:
+	if base_texture != null and WidthPolicy.is_full_bleed(_field_width):
+		WideFloor.draw_cover_floor(canvas, base_texture, Rect2(Vector2.ZERO, target_size), _field_width)
+	elif base_texture != null:
 		_draw_cover_texture(canvas, base_texture, target_size)
 	else:
 		_draw_static_fallback(canvas, target_size)
@@ -187,6 +192,8 @@ func _draw_playfield_backplate(canvas: CanvasItem, game_offset: Vector2, game_si
 		return
 	var play_rect := Rect2(game_offset, game_size)
 	canvas.draw_rect(play_rect, FIELD_SHADE)
+	if WideFloor.is_wide_rect(game_size):
+		return
 	var scale := maxf(1.0, game_size.x / LOGICAL.x)
 	var border_w := maxf(1.0, roundf(2.0 * scale))
 	canvas.draw_rect(play_rect.grow(2.0 * scale), FIELD_BORDER_SOFT, false, border_w, true)

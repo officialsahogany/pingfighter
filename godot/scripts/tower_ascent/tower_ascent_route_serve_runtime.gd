@@ -617,13 +617,13 @@ func _build_route_motion_context() -> Dictionary:
 
 func _configure_hud_bumpers() -> void:
 	var width := PlayfieldWidthPolicy.get_width(_owner)
-	if not PlayfieldWidthPolicy.is_full_bleed(width) or int(_owner_value("current_stage", 1)) != 1:
+	if not PlayfieldWidthPolicy.is_full_bleed(width):
 		return
 	var builder := _get_instance(_registry, "ball_update_context")
 	var controller := _get_instance(_registry, "ball_update_controller")
 	if builder == null or controller == null:
 		return
-	_hud_context = {"width": width, "height": BattleSceneConfig.HEIGHT, "current_stage": 1, "ball_active": false}
+	_hud_context = {"width": width, "height": BattleSceneConfig.HEIGHT, "current_stage": int(_owner_value("current_stage", 1)), "ball_active": false}
 	builder._apply_hud_obstacle_owner_state(_hud_context, _owner)
 	_hud_context["combat_phase_active"] = false
 	_hud_context["max_ball_speed"] = float(_owner_value("max_ball_speed", 36.0))
