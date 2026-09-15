@@ -43,6 +43,8 @@ var ambient_state: Object = Stage1PillarAmbientState.new()
 var layer_renderer: Object = Stage1PillarLayerRenderer.new()
 var _prewarm_assets_step_index := 0
 var _ambient_state_initialized := false
+var _decor_director_snapshot: Dictionary = {}
+var _decor_quality_scale := 1.0
 
 
 func _load_textures() -> void:
@@ -178,19 +180,22 @@ func draw(
 	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
 		layer_renderer.draw_hanji_subtle_borders(canvas, view_size, game_rect, scale_factor)
 	_perf_end(perf_logger, "stage1.pillar.bg_borders", sample_start)
-	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_cloud_motion_layers(canvas, cloud_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality_scale, crescendo_cloud_motion)
-	_perf_end(perf_logger, "stage1.pillar.bg_clouds", sample_start)
-	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_tree_motion_layers(canvas, tree_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_tree_shakes(), crescendo_tree_offset)
-	_perf_end(perf_logger, "stage1.pillar.bg_trees", sample_start)
-	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_tree_drop_petals(canvas, ambient_state.get_tree_drop_petals(), quality_scale)
-	layer_renderer.draw_floating_petals(canvas, ambient_state.get_floating_petals(), quality_scale)
-	_perf_end(perf_logger, "stage1.pillar.bg_petals", sample_start)
-	sample_start = _perf_begin(perf_logger)
-	layer_renderer.draw_butterflies(canvas, butterfly_sheet_texture, ambient_state.get_butterflies(), view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality_scale)
-	_perf_end(perf_logger, "stage1.pillar.bg_butterflies", sample_start)
+	_decor_director_snapshot = director_snapshot
+	_decor_quality_scale = quality_scale
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		sample_start = _perf_begin(perf_logger)
+		layer_renderer.draw_cloud_motion_layers(canvas, cloud_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality_scale, crescendo_cloud_motion)
+		_perf_end(perf_logger, "stage1.pillar.bg_clouds", sample_start)
+		sample_start = _perf_begin(perf_logger)
+		layer_renderer.draw_tree_motion_layers(canvas, tree_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_tree_shakes(), crescendo_tree_offset)
+		_perf_end(perf_logger, "stage1.pillar.bg_trees", sample_start)
+		sample_start = _perf_begin(perf_logger)
+		layer_renderer.draw_tree_drop_petals(canvas, ambient_state.get_tree_drop_petals(), quality_scale)
+		layer_renderer.draw_floating_petals(canvas, ambient_state.get_floating_petals(), quality_scale)
+		_perf_end(perf_logger, "stage1.pillar.bg_petals", sample_start)
+		sample_start = _perf_begin(perf_logger)
+		layer_renderer.draw_butterflies(canvas, butterfly_sheet_texture, ambient_state.get_butterflies(), view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality_scale)
+		_perf_end(perf_logger, "stage1.pillar.bg_butterflies", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_mood_grade(canvas, [Rect2(Vector2.ZERO, view_size)], true, quality_scale, director_snapshot)
 	_perf_end(perf_logger, "stage1.pillar.bg_mood_grade", sample_start)
@@ -199,6 +204,24 @@ func draw(
 		layer_renderer.draw_game_border_shine(canvas, game_rect, scale_factor, ambient_state.get_time(), quality_scale, crescendo_shine_alpha)
 	_perf_end(perf_logger, "stage1.pillar.bg_shine", sample_start)
 	return true
+
+
+func draw_edge_decor_overlay(
+	canvas: CanvasItem, view_size: Vector2, game_offset: Vector2,
+	game_size: Vector2, quality_scale: float = 1.0
+) -> void:
+	var scale_factor := game_size.y / PlayfieldWidthPolicy.PLAYFIELD_HEIGHT
+	if not PlayfieldWidthPolicy.is_full_bleed(game_size.x / maxf(0.001, scale_factor)):
+		return
+	ambient_state.update_layout(view_size, game_offset, game_size)
+	var quality := minf(quality_scale, _decor_quality_scale)
+	var motion := _get_crescendo_cloud_motion_multiplier(_decor_director_snapshot, quality)
+	var tree_offset := _get_crescendo_tree_motion_offset(_decor_director_snapshot, quality, scale_factor, ambient_state.get_time())
+	layer_renderer.draw_cloud_motion_layers(canvas, cloud_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality, motion)
+	layer_renderer.draw_tree_motion_layers(canvas, tree_sprite_texture, view_size, game_offset, game_size, scale_factor, ambient_state.get_tree_shakes(), tree_offset)
+	layer_renderer.draw_tree_drop_petals(canvas, ambient_state.get_tree_drop_petals(), quality)
+	layer_renderer.draw_floating_petals(canvas, ambient_state.get_floating_petals(), quality)
+	layer_renderer.draw_butterflies(canvas, butterfly_sheet_texture, ambient_state.get_butterflies(), view_size, game_offset, game_size, scale_factor, ambient_state.get_time(), quality)
 
 
 func draw_pillar_background_overlay(
@@ -211,6 +234,8 @@ func draw_pillar_background_overlay(
 	quality_scale: float = 1.0,
 	director_snapshot: Dictionary = {}
 ) -> bool:
+	if PlayfieldWidthPolicy.is_full_bleed(field_width):
+		return true
 	ambient_state.update_layout(view_size, game_offset, game_size)
 	if canvas == null or hanji_texture == null:
 		return false
