@@ -489,26 +489,31 @@ func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect
 
 
 func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
-	# This facade owns Stage 1 card identities. Other stage rails must publish
-	# their own visible rectangles before they can become physical bumpers.
-	if int(context.get("current_stage", 1)) != 1:
+	# Stage 3 publishes the same production layout/visible-rect contract.
+	var stage := int(context.get("current_stage", 1))
+	if stage not in [1, 3] or registry == null:
+		return {}
+	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+	var sanjeok := SanjeokIdentity.skill_variant(registry, 1, variant) == "sanjeok"
+	var renderer_key := "tower_sanjeok_skill_hud_renderer" if sanjeok else _get_stage1_boss_skill_hud_key(variant)
+	var state_key := "tower_sanjeok_combat_state" if sanjeok else _get_stage1_boss_skill_cooldown_key(variant)
+	if stage == 3:
+		renderer_key = "stage3_boss_skill_hud_renderer"
+		state_key = "stage3_boss_skill_state"
+	var renderer := _get_cached_module(registry, renderer_key)
+	var cooldown := _get_cached_module(registry, state_key)
+	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout"):
 		return {}
 	var offset: Vector2 = context.game_offset
 	var size: Vector2 = context.game_size
 	_prepare_top_bar_currency(context, registry, offset, size)
 	_sync_commando_firearm_panel_rect_for_boss_hud(context, registry, offset, size)
 	_sync_boss_card_avoid_rect_for_boss_hud(context, registry, offset, size)
-	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
-	var sanjeok := SanjeokIdentity.skill_variant(registry, 1, variant) == "sanjeok"
-	var renderer_key := "tower_sanjeok_skill_hud_renderer" if sanjeok else _get_stage1_boss_skill_hud_key(variant)
-	var state_key := "tower_sanjeok_combat_state" if sanjeok else _get_stage1_boss_skill_cooldown_key(variant)
-	var renderer := _get_cached_module(registry, renderer_key)
-	var cooldown := _get_cached_module(registry, state_key)
-	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout"):
-		return {}
 	var prefix := "sanjeok_boss_skill_hud" if sanjeok else renderer_key.trim_suffix("_renderer")
+	if stage == 3:
+		prefix = "stage3_boss_skill_hud"
 	var card_context := context.duplicate()
-	card_context.merge(cooldown.get_hud_context(), true)
+	card_context.merge(cooldown.get_hud_context(null, context) if stage == 3 else cooldown.get_hud_context(), true)
 	LingpetRailCard.append_entry(card_context, registry, prefix + "_skills", prefix + "_active")
 	var layout: Dictionary = renderer.build_card_layout(card_context)
 	var cards: Array[Dictionary] = []

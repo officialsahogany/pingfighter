@@ -1,9 +1,10 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const CURSE_CHEST_SIZE := 36.0
 const CURSE_SMOKE_TEXTURE_SIZE := 48
@@ -112,7 +113,7 @@ func _draw_psychoball_field(canvas: CanvasItem, context: Dictionary, shake_offse
 	var color := Color(255.0 / 255.0, 100.0 / 255.0, 255.0 / 255.0, 1.0)
 	if timer % 35 >= 15:
 		color = Color(100.0 / 255.0, 0.0, 150.0 / 255.0, 1.0)
-	canvas.draw_rect(Rect2(shake_offset, Vector2(WIDTH, HEIGHT)), color)
+	canvas.draw_rect(Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT)), color)
 
 
 func _draw_psychoball_hitstop_flash(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -120,8 +121,8 @@ func _draw_psychoball_hitstop_flash(canvas: CanvasItem, context: Dictionary, sha
 		return
 	var ratio: float = clamp(float(context.get("stage3_psychoball_hitstop_ratio", 0.0)), 0.0, 1.0)
 	var alpha: float = 0.32 * ratio
-	canvas.draw_rect(Rect2(shake_offset, Vector2(WIDTH, HEIGHT)), Color(1.0, 0.86, 1.0, alpha))
-	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", Vector2(WIDTH * 0.5, HEIGHT * 0.5)), Vector2(WIDTH * 0.5, HEIGHT * 0.5)) + shake_offset
+	canvas.draw_rect(Rect2(shake_offset, Vector2(Geometry.width(context), HEIGHT)), Color(1.0, 0.86, 1.0, alpha))
+	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)), Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)) + shake_offset
 	var radius: float = 34.0 + (1.0 - ratio) * 58.0
 	canvas.draw_arc(ball_pos, radius, 0.0, TAU, _get_lod_segment_count(48), Color(1.0, 0.92, 1.0, 0.86 * ratio), 4.0, true)
 	canvas.draw_arc(ball_pos, radius * 0.62, 0.0, TAU, _get_lod_segment_count(40), Color(1.0, 0.22, 0.86, 0.70 * ratio), 2.0, true)
@@ -169,7 +170,7 @@ func _draw_curse_chest(canvas: CanvasItem, context: Dictionary, shake_offset: Ve
 		_draw_curse_reverse_overlay(canvas, context, shake_offset)
 		return
 	if phase == "windup":
-		var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+		var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 		var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 		var progress: float = clamp(float(context.get("stage3_curse_chest_windup_progress", 0.0)), 0.0, 1.0)
 		var wobble: float = sin(float(Time.get_ticks_msec()) * 0.020) * 5.0
@@ -286,8 +287,8 @@ func _draw_tail_whip(canvas: CanvasItem, context: Dictionary, shake_offset: Vect
 
 
 func _build_fallback_tail_points(progress: float, context: Dictionary, shake_offset: Vector2) -> Array[Vector2]:
-	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5) + shake_offset
-	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", Vector2(WIDTH * 0.5, HEIGHT * 0.5)), Vector2(WIDTH * 0.5, HEIGHT * 0.5)) + shake_offset
+	var center := Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5) + shake_offset
+	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)), Vector2(Geometry.width(context) * 0.5, HEIGHT * 0.5)) + shake_offset
 	var angle_to_target: float = atan2(ball_pos.y - center.y, ball_pos.x - center.x)
 	var distance_to_target: float = center.distance_to(ball_pos)
 	var angle_to_ball: float = angle_to_target
@@ -523,7 +524,7 @@ func _draw_curse_reverse_overlay(canvas: CanvasItem, context: Dictionary, shake_
 	var ratio: float = clamp(float(context.get("stage3_curse_reverse_ratio", 0.0)), 0.0, 1.0)
 	if ratio <= 0.0:
 		return
-	var player_pos: Vector2 = _as_vector2(context.get("player_pos", Vector2(350.0, 700.0)), Vector2(350.0, 700.0))
+	var player_pos: Vector2 = _as_vector2(context.get("player_pos", Geometry.player_origin(context)), Geometry.player_origin(context))
 	var player_size: Vector2 = _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
 	var center := player_pos + Vector2(player_size.x * 0.5, player_size.y * 0.24) + shake_offset
 	var t: float = float(Time.get_ticks_msec()) * 0.006

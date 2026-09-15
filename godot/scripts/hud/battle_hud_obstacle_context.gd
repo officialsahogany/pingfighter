@@ -24,7 +24,8 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	var view := Vector2(width, height)
 	if owner != null and owner.has_method("get_viewport_rect"):
 		view = owner.get_viewport_rect().size
-	var stage_drawer := _cached(registry, "stage1_pillar_scene_drawer")
+	var stage := int(Reader.get_value(owner, "current_stage", 1))
+	var stage_drawer := _cached(registry, "stage3_pillar_scene_drawer" if stage == 3 else "stage1_pillar_scene_drawer")
 	var hud: Object = stage_drawer.get("hud_scene_drawer") if stage_drawer != null else null
 	var perk := _cached(registry, "runtime_perk_state")
 	var levels: Variant = perk.get("runtime_skill_levels") if perk != null else {}
@@ -42,13 +43,14 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	sources += str(_cached(registry, "stage1_gaksital_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_gaksital_boss_skill_hud_renderer"))
 	sources += str(_cached(registry, "stage1_pododaejang_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_pododaejang_boss_skill_hud_renderer"))
 	sources += str(_cached(registry, "tower_sanjeok_combat_state")) + str(_cached(registry, "tower_sanjeok_skill_hud_renderer"))
-	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer"]:
+	sources += str(_cached(registry, "stage3_boss_skill_state")) + str(_cached(registry, "stage3_boss_skill_hud_renderer"))
+	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer"]:
 		var renderer := _cached(registry, renderer_key)
 		if renderer != null:
 			sources += str(hash(renderer.get("hud_obstacle_rects")))
 	var key := "%s|%s|%s|%s|%s|%d|%d|%s|%s|%d|%s" % [
 		owner, width, height, view, character, slots, capacity,
-		str(Reader.get_value(owner, "current_stage", 1)) + ":" + str(Reader.get_value(owner, "stage1_boss_variant", "dalji")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
+		str(stage) + ":" + str(Reader.get_value(owner, "stage_boss_variant" if stage == 3 else "stage1_boss_variant", "")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
 	if key == _key:
 		return _context
 	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity, "skill_form": form}

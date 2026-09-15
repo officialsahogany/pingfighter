@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
@@ -157,7 +158,7 @@ func clear_transient_canvas_items() -> void:
 func _draw_kuromi_awakening_overlay(canvas: CanvasItem, context: Dictionary) -> void:
 	if not bool(context.get("stage3_kuromi_awakening", false)):
 		return
-	var width: float = maxf(1.0, float(context.get("width", 760.0)))
+	var width: float = maxf(1.0, float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 	var height: float = maxf(1.0, float(context.get("height", 750.0)))
 	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(width, height)), Color(0.0, 0.0, 0.0, 100.0 / 255.0))
 

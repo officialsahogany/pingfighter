@@ -1,4 +1,5 @@
 extends Node2D
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
@@ -35,7 +36,7 @@ const MIRROR_GLASS_SHADER_PATH := "res://shaders/stage3_alice_mirror_glass.gdsha
 const FORCE_SHADER_LOAD_FAILURE_ENV := "FEEDBACK14_H2_FORCE_SHADER_LOAD_FAILURE"
 
 const HOST_NAME := "Stage3AliceMirrorFxHost"
-const GAME_SIZE := Vector2(760.0, 750.0)
+const GAME_SIZE := Vector2(Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, Geometry.WidthPolicy.PLAYFIELD_HEIGHT)
 const CLIP_FEATHER_PX := 10.0
 const TEXTURE_PIECE_SOURCE := "procedural_baked_cc"
 
@@ -59,11 +60,11 @@ const MOON_DISC_SIZE := 128
 const CAUSTIC_VEIL_SIZE := 96
 const BAKE_RNG_SEED := 0x0A11CE
 
-const MIRROR_AXIS_X := 380.0
+const MIRROR_AXIS_X := GAME_SIZE.x * 0.5
 const MOON_OFFSET_X := 182.0
 const MOON_CENTER_Y := 392.0
 const MOON_DRAW_SIZE := 196.0
-const CAUSTIC_PANE_CENTER := Vector2(380.0, 452.0)
+const CAUSTIC_PANE_CENTER := Vector2(GAME_SIZE.x * 0.5, 452.0)
 const CAUSTIC_PANE_SIZE := Vector2(768.0, 604.0)
 
 const PREWARM_STEPS: Array[String] = [
@@ -226,7 +227,7 @@ func draw_identity_background(canvas: CanvasItem, context: Dictionary) -> bool:
 		or _identity_piece_textures.size() != IDENTITY_FRAME_COUNT
 	):
 		return false
-	var width := maxf(1.0, float(context.get("width", 760.0)))
+	var width := maxf(1.0, float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 	var height := maxf(1.0, float(context.get("height", 750.0)))
 	var center := Vector2(width * 0.5, height * 0.5)
 	var base_extent := minf(width, height)
@@ -267,7 +268,7 @@ func sync_effect(context: Dictionary) -> void:
 		str(context.get("stage_boss_variant", "")) == "alice"
 		and bool(context.get("stage3_alice_mirror_active", false))
 	)
-	var width := maxf(1.0, float(context.get("width", 760.0)))
+	var width := maxf(1.0, float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 	var height := maxf(1.0, float(context.get("height", 750.0)))
 	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale := maxf(0.001, float(context.get("render_scale", 1.0)))
@@ -286,6 +287,7 @@ func sync_effect(context: Dictionary) -> void:
 	_sync_lod(context)
 	_apply_phase_uniforms()
 	_apply_envelope_uniforms()
+	_sync_field_geometry(width, height)
 	_sync_emitters(width, height)
 	var activation_serial := int(context.get("stage3_alice_mirror_activation_serial", 0))
 	if next_active and (not _active or activation_serial != _last_activation_serial):
@@ -1048,6 +1050,16 @@ func _apply_envelope_uniforms() -> void:
 
 func _effective_envelope() -> float:
 	return clampf(envelope * _release_gain, 0.0, 1.0)
+
+
+# Reposition prewarmed nodes only; moon sizes and shader/texture caches stay fixed.
+func _sync_field_geometry(width: float, height: float) -> void:
+	_field_sprite.position = Vector2(width, height) * 0.5
+	_field_sprite.scale = Vector2(width, height) / _white_texture.get_size()
+	_caustic_pane.position = Vector2(width * 0.5, CAUSTIC_PANE_CENTER.y)
+	_caustic_pane.scale = Vector2(Geometry.authored_x(CAUSTIC_PANE_SIZE.x, width), CAUSTIC_PANE_SIZE.y) / float(CAUSTIC_VEIL_SIZE)
+	_true_moon.position.x = Geometry.authored_x(MIRROR_AXIS_X - MOON_OFFSET_X, width)
+	_false_moon.position.x = Geometry.authored_x(MIRROR_AXIS_X + MOON_OFFSET_X, width)
 
 
 func _sync_emitters(width: float, height: float) -> void:

@@ -1,0 +1,2103 @@
+{
+  "baseline": "03d3ff86069aed7ea6f3a85ed6c412b57f3e985d",
+  "branch": "codex/stage3-wide-20260916",
+  "status": "review_pending",
+  "tree": "C:/codex_gate_trees/mt_d_8b29f013_20260910",
+  "capture_count": 36,
+  "captures": [
+    {
+      "variant": "alice",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_1920x1080_cleanup.png",
+      "png_sha256": "f1ba8ddce13a429626f140ca63e82b2bddffe6f1eba0b35d91c661a9b9ebb67b",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1315.50231933594,
+        76.5516967773438,
+        145.367324829102,
+        185.667175292969
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.149483500549827,
+      "clip": {
+        "min_px": [
+          0,
+          0.269836
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          1920,
+          1079.73
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_1920x1080_gimmick.png",
+      "png_sha256": "f058e7867f6ec85ee14f76e6c028df2cd9c9fbb00856d3d2142fec4eb0a176ab",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1315.50231933594,
+        76.5516967773438,
+        145.367324829102,
+        185.667175292969
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_1920x1080_rally.png",
+      "png_sha256": "14dcf62dbc546ed39a0eadd158e53d4d1417acbe1dd5872b44c733654b547c01",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1315.50231933594,
+        76.5516967773438,
+        145.367324829102,
+        185.667175292969
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        888.036010742188,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_1920x1080_serve.png",
+      "png_sha256": "a906f44a3f55d6f4c3be23b78fcf2aa39afba74f49d33daaed764c518b069f77",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        895.232421875,
+        75.112419128418,
+        145.367324829102,
+        187.1064453125
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "cleanup",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_3838x2157_cleanup.png",
+      "png_sha256": "de610df5f9702c091f3b5f28601b464f7331b0a6c414ede7a4413e08a66184e7",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_3838x2157_cleanup.json",
+      "boss_visual_alpha_px": [
+        2629.37182617188,
+        152.427993774414,
+        290.475982666016,
+        371.003997802734
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "gimmick",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.148489612739216,
+      "clip": {
+        "min_px": [
+          0.708008,
+          0
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          3837.292,
+          2157
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_3838x2157_gimmick.png",
+      "png_sha256": "9625bbd8fa5ce420c65d58baf5230bec42ace03b4bc95c9fda0b9583cbc9d323",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_3838x2157_gimmick.json",
+      "boss_visual_alpha_px": [
+        2629.37182617188,
+        152.427993774414,
+        290.475982666016,
+        371.003997802734
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "rally",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_3838x2157_rally.png",
+      "png_sha256": "7ce530d94f0d29566d1355a7d4fe9ab8cab595c433e7dccf5bcaecbbd97287a0",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_3838x2157_rally.json",
+      "boss_visual_alpha_px": [
+        2629.37182617188,
+        152.427993774414,
+        290.475982666016,
+        371.003997802734
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "serve",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        1775.19995117188,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_alice_stage3_3838x2157_serve.png",
+      "png_sha256": "2514735a667a033177261c39e6df494cd29a76118ce3f6e4034ef6aea36e0fa7",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_alice_3838x2157_serve.json",
+      "boss_visual_alpha_px": [
+        1789.57995605469,
+        149.552001953125,
+        290.475982666016,
+        373.880004882813
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        297.720001220703
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_1920x1080_cleanup.png",
+      "png_sha256": "37c590a04b9c09e459b4043a457c93ae2f743c20b3be020e08688cc7f40632d5",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1305.42736816406,
+        76.5516967773438,
+        151.124435424805,
+        155.442276000977
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        297.720001220703
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.0152502219657099,
+      "clip": {
+        "min_px": [
+          0,
+          0.269836
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          1920,
+          1079.73
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_1920x1080_gimmick.png",
+      "png_sha256": "c240c12c94ee8655cebb6c307632309a582a559736db91e2d0ab6ba256d0d7b5",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1305.42736816406,
+        76.5516967773438,
+        151.124435424805,
+        155.442276000977
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        297.720001220703
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_1920x1080_rally.png",
+      "png_sha256": "29b827d01ccc873c8be364277a73ff8f90107f50cec2ed76ac835e605454c77f",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1305.42736816406,
+        76.5516967773438,
+        151.124435424805,
+        155.442276000977
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        888.036010742188,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        297.720001220703
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_1920x1080_serve.png",
+      "png_sha256": "51b9bfd62e3c300342515b9c8f60a89850ff571bd2bd897ec06e59911be095d5",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        885.157470703125,
+        75.112419128418,
+        151.124435424805,
+        156.881561279297
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "cleanup",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        595.440002441406
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_3838x2157_cleanup.png",
+      "png_sha256": "51a97aa68ba1cd5da15de7288199d2251c2cb6015561e06b7f789999870e9761",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_3838x2157_cleanup.json",
+      "boss_visual_alpha_px": [
+        2609.23999023438,
+        152.427993774414,
+        301.97998046875,
+        310.608001708984
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "gimmick",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        595.440002441406
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.0133439240174657,
+      "clip": {
+        "min_px": [
+          0.708008,
+          0
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          3837.292,
+          2157
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_3838x2157_gimmick.png",
+      "png_sha256": "57b7556fdab0ca1ff89f7902f61ca1987227228c355e8901b8fd18d3f6981496",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_3838x2157_gimmick.json",
+      "boss_visual_alpha_px": [
+        2609.23999023438,
+        152.427993774414,
+        301.97998046875,
+        310.608001708984
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "rally",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        595.440002441406
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_3838x2157_rally.png",
+      "png_sha256": "1248433904aa0c6c629583f3d73837bd221f307e615c49aafb4d4eff0bfcb084",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_3838x2157_rally.json",
+      "boss_visual_alpha_px": [
+        2609.23999023438,
+        152.427993774414,
+        301.97998046875,
+        310.608001708984
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "serve",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        1775.19995117188,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        595.440002441406
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_teddy_bear_stage3_3838x2157_serve.png",
+      "png_sha256": "b6663ccb4c5a69142ba40aa36b29135a9322dd40c317cf650e635716c6680b65",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_teddy_bear_3838x2157_serve.json",
+      "boss_visual_alpha_px": [
+        1769.44799804688,
+        149.552001953125,
+        301.97998046875,
+        313.483978271484
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_1920x1080_cleanup.png",
+      "png_sha256": "8c7f7842cc28b9d12ac3b83985f689eff7669a7348411576fe05139aa9b58bb3",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1327.01647949219,
+        82.3088150024414,
+        105.06746673584,
+        125.217391967773
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.00696538384784389,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_1920x1080_gimmick.png",
+      "png_sha256": "5c44746931f6ea9a5506d6557bce7a9b881463f99445ac3bf1b65f648bd96169",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1322.69873046875,
+        86.6266632080078,
+        89.2353820800781,
+        120.899551391602
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        1307.68103027344,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_1920x1080_rally.png",
+      "png_sha256": "86c34028ff5452d52aa65e15b6fa4d516c001b82320eb7d4106cf1c26e8ef9f7",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1327.01647949219,
+        80.8695373535156,
+        105.06746673584,
+        126.656677246094
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 1334,
+      "field_px": [
+        0,
+        0.26983642578125,
+        1920,
+        1079.46032714844
+      ],
+      "boss_rect_px": [
+        888.036010742188,
+        70.7945785522461,
+        143.928039550781,
+        57.571216583252
+      ],
+      "tray_px": [
+        34.5427284240723,
+        75.112419128418,
+        198.360000610352,
+        234.720001220703
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_1920x1080_serve.png",
+      "png_sha256": "3bdb69edc3dca9ad5b49cf3ead84b85908b52f9ddaefb978f568a8e539bd6aa6",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        906.746643066406,
+        82.3088150024414,
+        106.50675201416,
+        125.217391967773
+      ],
+      "top_band_px": [
+        0,
+        0.26983642578125,
+        1920,
+        61
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "cleanup",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_3838x2157_cleanup.png",
+      "png_sha256": "196b78e5461a9ad2b1b5c33c84f4f38899b65477c97cef772c0eba656fe0f47e",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_3838x2157_cleanup.json",
+      "boss_visual_alpha_px": [
+        2652.3798828125,
+        163.931991577148,
+        209.947998046875,
+        250.211990356445
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "gimmick",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.00700145259049938,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_3838x2157_gimmick.png",
+      "png_sha256": "16097de1902bc8fd2470df42befdbfcabcc7b7ef6c535718f92a8ffec3c33782",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_3838x2157_gimmick.json",
+      "boss_visual_alpha_px": [
+        2643.751953125,
+        172.559997558594,
+        178.311996459961,
+        241.583999633789
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "rally",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        2613.74340820313,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_3838x2157_rally.png",
+      "png_sha256": "7a2329e0064782487e66cc3660f362080d6364222c62a8dd38832c6b95e79f08",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_3838x2157_rally.json",
+      "boss_visual_alpha_px": [
+        2652.3798828125,
+        163.931991577148,
+        209.947998046875,
+        250.211990356445
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "serve",
+      "resolution": [
+        3838,
+        2157
+      ],
+      "width": 1334,
+      "field_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        2157
+      ],
+      "boss_rect_px": [
+        1775.19995117188,
+        140.92399597168,
+        287.600006103516,
+        115.039993286133
+      ],
+      "tray_px": [
+        69.7320098876953,
+        149.552001953125,
+        396.720031738281,
+        469.440002441406
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\final_yeonmyo_stage3_3838x2157_serve.png",
+      "png_sha256": "11306944078450f77a9bbf59a0f5d66846819780efe9ff5f99798647d84b6249",
+      "geometry": "godot/.godot/pw9_stage3/captures/final_yeonmyo_3838x2157_serve.json",
+      "boss_visual_alpha_px": [
+        1812.58801269531,
+        163.931991577148,
+        212.823989868164,
+        250.211990356445
+      ],
+      "top_band_px": [
+        0.7080078125,
+        0,
+        3836.583984375,
+        119
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_alice_stage3_1920x1080_cleanup.png",
+      "png_sha256": "280977efa89702f2f6f9680168410dfa138fb713e068084fb80f10910ce09f34",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_alice_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1111.6533203125,
+        80.0266647338867,
+        126.586669921875,
+        162.933334350586
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.0892246438389493,
+      "clip": {
+        "min_px": [
+          483.7333,
+          70
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          1436.267,
+          1010
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_alice_stage3_1920x1080_gimmick.png",
+      "png_sha256": "2b15c75b7fb701e8daeda46ef74a3868d61f91c83bed66253604a29c3758a7a7",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_alice_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1111.6533203125,
+        80.0266647338867,
+        126.586669921875,
+        162.933334350586
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_alice_stage3_1920x1080_rally.png",
+      "png_sha256": "d7240b9e452d883a0c081c478df94830898b06933c019fafc585fad675166b47",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_alice_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1111.6533203125,
+        80.0266647338867,
+        126.586669921875,
+        162.933334350586
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "alice",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        897.333374023438,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_alice_stage3_1920x1080_serve.png",
+      "png_sha256": "0cfa738d5f3eda2924c2e2261891c3df4cc15bbd448a7eecd5b5de829c0437b8",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_alice_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        903.599975585938,
+        80.0266647338867,
+        126.586669921875,
+        162.933334350586
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        193,
+        266.799987792969,
+        401.599975585938
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_teddy_bear_stage3_1920x1080_cleanup.png",
+      "png_sha256": "2e1d106e4f8d3bfa30a5564cfbee026a091d0e6b04d38cc650277533b3ad3ca9",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_teddy_bear_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1102.88000488281,
+        70,
+        131.600006103516,
+        125.333335876465
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        193,
+        266.799987792969,
+        401.599975585938
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.0117831437747998,
+      "clip": {
+        "min_px": [
+          483.7333,
+          70
+        ],
+        "matches_framebuffer_field": true,
+        "max_px": [
+          1436.267,
+          1010
+        ],
+        "tolerance_px": 0.01
+      },
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_teddy_bear_stage3_1920x1080_gimmick.png",
+      "png_sha256": "6feb1416fe6e567f914cfc3066c65b450dc464abfeea95762c80b4eba0a3b1c8",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_teddy_bear_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1102.88000488281,
+        70,
+        131.600006103516,
+        125.333335876465
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        193,
+        266.799987792969,
+        401.599975585938
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_teddy_bear_stage3_1920x1080_rally.png",
+      "png_sha256": "19939203920353b7105fdff9fb5fb89dce43fee71c9504a6475aaf710fb5871d",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_teddy_bear_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1102.88000488281,
+        70,
+        131.600006103516,
+        125.333335876465
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "teddy_bear",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        897.333374023438,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        193,
+        266.799987792969,
+        401.599975585938
+      ],
+      "card_count": 4,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_teddy_bear_stage3_1920x1080_serve.png",
+      "png_sha256": "8545d8fd2d38f950de913a588d464c4150a51d9ad9d8a8779dd3563307499178",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_teddy_bear_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        894.82666015625,
+        70,
+        131.600006103516,
+        125.333335876465
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "cleanup",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_yeonmyo_stage3_1920x1080_cleanup.png",
+      "png_sha256": "78df4598dc67ba8ef65b09563b8038d4b95e580d3f661d999a32d7a669f1533f",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_yeonmyo_1920x1080_cleanup.json",
+      "boss_visual_alpha_px": [
+        1121.67993164063,
+        111.360000610352,
+        92.7466659545898,
+        109.040000915527
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "gimmick",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0.00695582199178697,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_yeonmyo_stage3_1920x1080_gimmick.png",
+      "png_sha256": "874465e0e93284dee8987e0012a479b3a4fb478f6afbd4bc38e9b894817069a7",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_yeonmyo_1920x1080_gimmick.json",
+      "boss_visual_alpha_px": [
+        1119.17333984375,
+        115.119995117188,
+        76.4533309936523,
+        105.279998779297
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "rally",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        1105.52416992188,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_yeonmyo_stage3_1920x1080_rally.png",
+      "png_sha256": "47eb4a77375974681c6ac4c5f9f06c969496e98ffb514b90a837105d3cac4034",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_yeonmyo_1920x1080_rally.json",
+      "boss_visual_alpha_px": [
+        1121.67993164063,
+        111.360000610352,
+        92.7466659545898,
+        109.040000915527
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    },
+    {
+      "variant": "yeonmyo",
+      "phase": "serve",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "width": 760,
+      "field_px": [
+        483.733337402344,
+        70,
+        952.533325195313,
+        940
+      ],
+      "boss_rect_px": [
+        897.333374023438,
+        101.333335876465,
+        125.333335876465,
+        50.1333312988281
+      ],
+      "tray_px": [
+        171.333343505859,
+        234.999984741211,
+        266.799987792969,
+        316.599975585938
+      ],
+      "card_count": 3,
+      "top_band_boss_overlap_px2": 0,
+      "gimmick_pixel_delta": 0,
+      "clip": null,
+      "capture": "godot\\.godot\\pw9_stage3\\captures\\mobile_yeonmyo_stage3_1920x1080_serve.png",
+      "png_sha256": "870cb29b4ccc3692e2ba398d2abe7e9a88cfc10d18941a1ed0d68d178e2f40b9",
+      "geometry": "godot/.godot/pw9_stage3/captures/mobile_yeonmyo_1920x1080_serve.json",
+      "boss_visual_alpha_px": [
+        913.626708984375,
+        111.360000610352,
+        92.7466659545898,
+        109.040000915527
+      ],
+      "top_band_px": [
+        0,
+        0,
+        1920,
+        69
+      ]
+    }
+  ],
+  "guard": {
+    "cases": [
+      {
+        "dash_rallies": 65,
+        "guarded": 177,
+        "rallies": 200,
+        "rate": 0.885,
+        "reversals": 1.295,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "yeonmyo",
+        "width": 760
+      },
+      {
+        "dash_rallies": 37,
+        "guarded": 173,
+        "rallies": 200,
+        "rate": 0.865,
+        "reversals": 1.66,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "yeonmyo",
+        "width": 1334
+      },
+      {
+        "dash_rallies": 65,
+        "guarded": 177,
+        "rallies": 200,
+        "rate": 0.885,
+        "reversals": 1.295,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "teddy_bear",
+        "width": 760
+      },
+      {
+        "dash_rallies": 37,
+        "guarded": 173,
+        "rallies": 200,
+        "rate": 0.865,
+        "reversals": 1.66,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "teddy_bear",
+        "width": 1334
+      },
+      {
+        "dash_rallies": 65,
+        "guarded": 177,
+        "rallies": 200,
+        "rate": 0.885,
+        "reversals": 1.295,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "alice",
+        "width": 760
+      },
+      {
+        "dash_rallies": 37,
+        "guarded": 173,
+        "rallies": 200,
+        "rate": 0.865,
+        "reversals": 1.66,
+        "spread_positions": true,
+        "stage": 3,
+        "timeouts": 0,
+        "unscaled": false,
+        "variant": "alice",
+        "width": 1334
+      }
+    ],
+    "rallies": 200,
+    "seed": 20260915
+  },
+  "mobile_pixels": [
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "floor",
+      "rgba_sha256": "7839c3566ee546bb6372e9ae21c1362115bd7dc5e869897c6545fc5f2c840482",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "yeonmyo",
+      "rgba_sha256": "1ca6ebf4c1f21c1bf93a0c9a342f9c4b4c336becc45dedc553812b290cde988b",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "teddy",
+      "rgba_sha256": "3e5660fe24b2c3a38b7f8a46f5852862c2f47463094f8c987446d8a041161980",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "teddy_body",
+      "rgba_sha256": "22a7787896045a99f71ecdece8a9984476626b5749da919d86b38c93033fbbde",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "alice_body",
+      "rgba_sha256": "31025064218f3e75cd8ce05ff66b24dfa10525c431c4758c1ef4a2dbd33abed8",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "exact_pixels": true,
+      "layer": "alice",
+      "rgba_sha256": "c6da9b403e3552d9ccf5cf74a6cb79eb5bcb9ab5aaf8397f02d862ccba6759b5",
+      "width": 760
+    }
+  ],
+  "mobile_replay": [
+    {
+      "baseline": "03d3ff860",
+      "differences": {},
+      "exact_rng_draw_snapshot": true,
+      "first_difference": -1,
+      "hit_interval_ticks": 120,
+      "result_excluded_live_clock_velocity_frames": 100,
+      "rng_advancing_frames": 118,
+      "step": 0.05,
+      "ticks": 1800,
+      "variant": "yeonmyo",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "differences": {},
+      "exact_rng_draw_snapshot": true,
+      "first_difference": -1,
+      "hit_interval_ticks": 120,
+      "result_excluded_live_clock_velocity_frames": 0,
+      "rng_advancing_frames": 21,
+      "step": 0.05,
+      "ticks": 1800,
+      "variant": "teddy_bear",
+      "width": 760
+    },
+    {
+      "baseline": "03d3ff860",
+      "differences": {},
+      "exact_rng_draw_snapshot": true,
+      "first_difference": -1,
+      "hit_interval_ticks": 120,
+      "result_excluded_live_clock_velocity_frames": 0,
+      "rng_advancing_frames": 17,
+      "step": 0.05,
+      "ticks": 1800,
+      "variant": "alice",
+      "width": 760
+    }
+  ],
+  "qa_art_dependencies": [
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "f60cf82d8c96428fc46ab6a71c679c982b92ae485a8fb4da80142927375366d9"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "419c6c170f691566e348e490e0e1c73bfbc8e7f8969437e00fa2e5a6b4252030"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "6bd23a03aa29a8dae393dc6ae26fcc1383d3d26fe9449cfdc3cd67f25bdfecf1"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "e9a0b31a4c874c49d6cd4b863e35f3c9b3a636e039a05dbe1b620a4db7793bab"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "a26d32ab231a118106d33c225fd7a4771587c4bc6f21d6f9e7560821165b4ee9"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "898c51fe343f2a4b28996a82be6bf7dd89e883153a51c0ed6c2d5ffddd4ece95"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "55267f738e0e8066bea6182ed7d66c62e92ac9e5d81e580542939a6bd76cbf85"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "3b87bf63a19521bc3d7c55fbaaec0a46d534011eb8adcd995d19c71dd6a5f175"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "27df63afea7c556ce7913dd3d59fa50a7d9956bf03af0b3b864001cb4a652cb8"
+    },
+    {
+      "path": "godot\\assets\\sprites\\stage3\\yeonmyo\\stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png",
+      "status": "live_untracked_art_dependency",
+      "sha256": "50f72d6207887cadcc29602b3f8a4e13c81cf8c83ec7a728e111be08e7820751"
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png-434363356d653282cfeed2021e62a8b9.ctex",
+      "status": "matching_import_copied",
+      "bytes": 777174
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png-43340f3fbb650b180e247f9a63c503f0.ctex",
+      "status": "matching_import_copied",
+      "bytes": 942870
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png-071ff87cc04a9a08104316b5d3cd6ea5.ctex",
+      "status": "matching_import_copied",
+      "bytes": 645380
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png-575c06a10e106474d6da9c9002e4b0ad.ctex",
+      "status": "matching_import_copied",
+      "bytes": 762182
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png-1343a91010a44827908129419b864013.ctex",
+      "status": "matching_import_copied",
+      "bytes": 810250
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png-94fd71cb3776aa18367b7904947cf595.ctex",
+      "status": "matching_import_copied",
+      "bytes": 766528
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png-7695546ef66d0577afba2b74190dbefd.ctex",
+      "status": "matching_import_copied",
+      "bytes": 699988
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png-3c9f63e4a1d7b254bb95843ff67c3684.ctex",
+      "status": "matching_import_copied",
+      "bytes": 855164
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png-a018c6e320b15fc74b3495d64a423fbb.ctex",
+      "status": "matching_import_copied",
+      "bytes": 729854
+    },
+    {
+      "path": ".godot/imported/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png-d8662950ca1340777942cd549597fd96.ctex",
+      "status": "matching_import_copied",
+      "bytes": 778264
+    }
+  ],
+  "log_artifacts": [
+    {
+      "sha256": "2c363162291335a5ecdd1ba97cb52f461d7ecdf902e38b7b85cdcc67b1e63c79",
+      "path": "godot/.godot/pw9_stage3/focused_acceptance_final.txt"
+    },
+    {
+      "sha256": "8365b83a283e6ad3047924996235ab4dacba4f080293b714d2a904da302f3a6d",
+      "path": "godot/.godot/pw9_stage3/silhouette_smokes.txt"
+    },
+    {
+      "sha256": "fcd7bce2b65dc091b14372d51a12b2dd61bd2f2a8f119f3fb6f70c4a6dd37ae5",
+      "path": "godot/.godot/pw9_stage3/silhouette_restored_smokes.txt"
+    },
+    {
+      "sha256": "a8deadb2b08b441afe2d00051f0c3ee28a7ecc61628c13dc9c4dcdfde8bc501a",
+      "path": "godot/.godot/pw9_stage3/warnings_final.txt"
+    },
+    {
+      "sha256": "f3ec3af619adfedc1779461d34ba0e7bd7e1f717a535ba67c21d605582e350a4",
+      "path": "godot/.godot/pw9_stage3/silhouette_warning_final.txt"
+    },
+    {
+      "sha256": "2dafe186092585f3a6c80004abbfa066244c0f99ed7d9c5872ca0b3db639f671",
+      "path": "godot/.godot/pw9_stage3/qa_warning_final.txt"
+    },
+    {
+      "sha256": "4fe569543803b45f866bf43fd79bf4ca4550d3a5690dae386091537ed783cdbe",
+      "path": "godot/.godot/pw9_stage3/capture_warning_final.txt"
+    },
+    {
+      "sha256": "782ca8ca706ff02a32fad0ed8cece07ba363c3afa7bd5936ecbfdbbf80ecb911",
+      "path": "godot/.godot/pw9_stage3/headless_final.txt"
+    },
+    {
+      "sha256": "f1b7b886e2a6b238a3ec79c30416a708abf42cd4fb355d076a4613dc0d92122c",
+      "path": "godot/.godot/pw9_stage3/reverse_missing_activation_width.txt"
+    },
+    {
+      "sha256": "e523f4f13e2c769b8707c0ba6582bcbb37e986a4827dceccca1df230359c005b",
+      "path": "godot/.godot/pw9_stage3/reverse_teddy_legacy_clip.txt"
+    },
+    {
+      "sha256": "491ee9e4d8551d236a881ff66462f9a56f79ba54261fe253badb83ab29c1ca16",
+      "path": "godot/.godot/pw9_stage3/reverse_restored_green.txt"
+    },
+    {
+      "sha256": "e4f539effef36ca819837fd27af12247c37539c53a587e8ac1b5acca7bd2b5bf",
+      "path": "godot/.godot/pw9_stage3/reverse_silhouette.txt"
+    },
+    {
+      "sha256": "54d63c12a13947338a526d1b9878b7ab5797a4c5e7717ca416066d14e9948e55",
+      "path": "godot/.godot/pw9_stage3/vulkan_final.txt"
+    },
+    {
+      "sha256": "7cb981d0a6984685c448f6e760c7bf1a52d9bc31d11e5699894a4a3892cc2da7",
+      "path": "godot/.godot/pw9_stage3/mobile_full_scene.txt"
+    },
+    {
+      "sha256": "a8fbaf365dfe8763da6d5c228f4e2391aae15b0313c840813242b1e4357299ef",
+      "path": "godot/.godot/pw9_stage3/mobile_pixels_replay_final.txt"
+    },
+    {
+      "sha256": "3c324e83ab84f694f2dd0bbeb9a37209cd178b8cff5526fa1cf057cf197430f4",
+      "path": "godot/.godot/pw9_stage3/mobile_teardown_red.txt"
+    },
+    {
+      "sha256": "5ed7a4aba55b356e123dd51960d7c2e195d7bc28c0222cba4c97722c9ed51276",
+      "path": "godot/.godot/pw9_stage3/mobile_teardown_repeat.txt"
+    },
+    {
+      "sha256": "3340dbb9affca5afb070ea30c2998d87c7ae49cc9943170991cc3c586b37169e",
+      "path": "godot/.godot/pw9_stage3/harness_final.txt"
+    }
+  ],
+  "validation": {
+    "focused_smokes": {
+      "pass": 33,
+      "fail": 0,
+      "wrapper_exit": 0
+    },
+    "post_silhouette_smokes": {
+      "pass": 3,
+      "fail": 0,
+      "wrapper_exit": 0
+    },
+    "touched_warning_scripts": 34,
+    "headless_load_exit": 0,
+    "wide_vulkan_pairs": 6,
+    "mobile_width_vulkan_pairs": 3,
+    "all_final_vulkan_wrapper_exits": 0,
+    "expected_reverse_failures": 3,
+    "inventory": {
+      "tests": 587,
+      "missing": 5,
+      "allowed": 5,
+      "new": 0,
+      "stale": 0,
+      "errors": 0
+    },
+    "harness": "pass"
+  }
+}

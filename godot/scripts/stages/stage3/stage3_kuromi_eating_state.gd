@@ -1,10 +1,11 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const EAT_COOLDOWN_SEC := 20.0
 const EAT_CHANCE := 0.06
@@ -26,6 +27,8 @@ const MAX_SPIT_TRAIL_POINTS := 30
 # Focused owner for Kuromi's ball-eating sequence. It borrows the Stage 3 RNG
 # so entry, particles, spit angle, and spit speed keep their established order.
 # Cross-skill ordering and the resulting prism burst remain with the host.
+
+var _field_width := WIDTH
 
 var kuromi_eating_active := false
 var kuromi_eating_timer := 0.0
@@ -95,6 +98,7 @@ func update(
 	result: Dictionary,
 	can_start: bool
 ) -> void:
+	_field_width = Geometry.width(context)
 	var ball_pos: Vector2 = _as_vector2(
 		result.get("ball_pos", context.get("ball_pos", Vector2.ZERO)),
 		Vector2.ZERO
@@ -108,7 +112,7 @@ func update(
 	if not can_start or kuromi_eating_cooldown > 0.0:
 		return
 	var kuromi_rect := Rect2(
-		Vector2(WIDTH * 0.5 - 60.0, HEIGHT * 0.5 - 60.0),
+		Vector2(_field_width * 0.5 - 60.0, HEIGHT * 0.5 - 60.0),
 		Vector2(120.0, 120.0)
 	)
 	var ball_size: float = maxf(1.0, float(context.get("ball_size", 28.6)))
@@ -181,7 +185,7 @@ func _should_defer_for_ball_owner(
 
 
 func _start_eating(ball_pos: Vector2, deps: Dictionary) -> void:
-	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5)
+	var center := Vector2(_field_width * 0.5, HEIGHT * 0.5)
 	kuromi_eating_active = true
 	PerfEventTrace.emit(11, 109)
 	kuromi_eating_timer = 0.0
@@ -226,7 +230,7 @@ func _update_eating(delta: float, deps: Dictionary, result: Dictionary) -> void:
 		kuromi_mouth_open = 0.6 + grab_progress * 0.4
 		kuromi_ball_on_tongue = true
 		kuromi_ball_tongue_pos = kuromi_eat_source_pos.lerp(
-			Vector2(WIDTH * 0.5, HEIGHT * 0.5 + 20.0),
+			Vector2(_field_width * 0.5, HEIGHT * 0.5 + 20.0),
 			grab_progress
 		)
 	elif kuromi_eating_timer < SWALLOW_FRAMES:
@@ -246,7 +250,7 @@ func _update_eating(delta: float, deps: Dictionary, result: Dictionary) -> void:
 		kuromi_ball_on_tongue = false
 		if _rng.randf() < minf(1.0, 0.6 * fps_scale):
 			for _idx in range(3):
-				_spawn_mouth_particle(Vector2(WIDTH * 0.5, HEIGHT * 0.5 + 25.0), false)
+				_spawn_mouth_particle(Vector2(_field_width * 0.5, HEIGHT * 0.5 + 25.0), false)
 	elif kuromi_eating_timer < CHEW_FRAMES:
 		var chew_progress: float = (
 			(kuromi_eating_timer - SWALLOW_FRAMES)
@@ -258,7 +262,7 @@ func _update_eating(delta: float, deps: Dictionary, result: Dictionary) -> void:
 		var chew_cycle: float = sin(chew_progress * PI * 8.0)
 		kuromi_mouth_open = 0.15 + absf(chew_cycle) * 0.35
 		if _rng.randf() < minf(1.0, 0.3 * fps_scale):
-			_spawn_mouth_particle(Vector2(WIDTH * 0.5, HEIGHT * 0.5 + 20.0), false)
+			_spawn_mouth_particle(Vector2(_field_width * 0.5, HEIGHT * 0.5 + 20.0), false)
 	elif kuromi_eating_timer < DIRECTION_FRAMES:
 		if not kuromi_has_spit_angle:
 			kuromi_spit_angle = _roll_spit_angle()
@@ -271,7 +275,7 @@ func _update_eating(delta: float, deps: Dictionary, result: Dictionary) -> void:
 		kuromi_mouth_open = 0.2 + buildup * 0.4
 		kuromi_chewing_phase = 0.0
 		if _rng.randf() < minf(1.0, 0.8 * fps_scale):
-			_spawn_mouth_particle(Vector2(WIDTH * 0.5, HEIGHT * 0.5), true)
+			_spawn_mouth_particle(Vector2(_field_width * 0.5, HEIGHT * 0.5), true)
 	elif kuromi_eating_timer < RELEASE_FRAMES:
 		if not kuromi_has_spit_angle:
 			kuromi_spit_angle = _roll_spit_angle()
@@ -284,13 +288,13 @@ func _update_eating(delta: float, deps: Dictionary, result: Dictionary) -> void:
 		kuromi_mouth_open = 0.6 + 0.4 * pressure_progress
 		kuromi_chewing_phase = 0.0
 		if _rng.randf() < minf(1.0, 0.9 * fps_scale):
-			_spawn_mouth_particle(Vector2(WIDTH * 0.5, HEIGHT * 0.5), true)
+			_spawn_mouth_particle(Vector2(_field_width * 0.5, HEIGHT * 0.5), true)
 	else:
 		_finish_eating(result, deps)
 
 
 func _finish_eating(result: Dictionary, deps: Dictionary) -> void:
-	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5)
+	var center := Vector2(_field_width * 0.5, HEIGHT * 0.5)
 	kuromi_eating_active = false
 	kuromi_eating_timer = 0.0
 	kuromi_mouth_open = 0.0
@@ -322,8 +326,8 @@ func _release_external_ball_owner(result: Dictionary, deps: Dictionary) -> void:
 		return
 	var release_context := {
 		"ball_pos": _as_vector2(
-			result.get("ball_pos", Vector2(WIDTH * 0.5, HEIGHT * 0.5)),
-			Vector2(WIDTH * 0.5, HEIGHT * 0.5)
+			result.get("ball_pos", Vector2(_field_width * 0.5, HEIGHT * 0.5)),
+			Vector2(_field_width * 0.5, HEIGHT * 0.5)
 		),
 		"ball_vel": _as_vector2(result.get("ball_vel", Vector2.ZERO), Vector2.ZERO),
 	}

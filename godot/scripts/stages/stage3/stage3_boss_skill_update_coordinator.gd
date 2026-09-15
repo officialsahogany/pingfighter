@@ -53,6 +53,7 @@ func update(host: Object, delta: float, context: Dictionary, deps: Dictionary, r
 			_starpoint_state.hide_all_existing_visual_hosts()
 		return {}
 
+	_kuromi_awakening_state.configure_playfield(context)
 	var result: Dictionary = {}
 	var clamped_delta := clampf(delta, 0.0, 0.05)
 	if bool(context.get("stage3_kuromi_awakened", false)) or bool(context.get("enraged_boss_active", false)):

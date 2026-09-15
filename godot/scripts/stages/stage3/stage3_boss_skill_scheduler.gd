@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 
@@ -8,7 +9,7 @@ const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parr
 # runtime payloads. This coordinator owns only the shared cooldown fanout,
 # pause aliases, one-writer activation priority, and public status priority.
 
-const DEFAULT_BALL_POS := Vector2(380.0, 375.0)
+const DEFAULT_BALL_POS := Vector2(Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH * 0.5, Geometry.WidthPolicy.PLAYFIELD_HEIGHT * 0.5)
 
 
 func is_cooldown_paused(context: Dictionary) -> bool:
@@ -60,7 +61,7 @@ func try_activate_skills(
 		if BossSkillParryGate.try_parry("curse_chest", "주박궤", context, deps):
 			curse_chest_state.consume_parried()
 			return "curse_chest_parried"
-		curse_chest_state.activate(deps)
+		curse_chest_state.activate(deps, context)
 		return "curse_chest"
 	if kuromi_awakened and tail_whip_state.is_ready() and not overdrive_active:
 		if BossSkillParryGate.try_parry("tail_whip", "요미편", context, deps):
@@ -69,8 +70,8 @@ func try_activate_skills(
 		var activation_msec := now_msec
 		if activation_msec < 0:
 			activation_msec = Time.get_ticks_msec()
-		var ball_pos := _as_vector2(context.get("ball_pos", DEFAULT_BALL_POS), DEFAULT_BALL_POS)
-		tail_whip_state.activate(ball_pos, activation_msec)
+		var ball_pos := _as_vector2(context.get("ball_pos", Geometry.center(context)), Geometry.center(context))
+		tail_whip_state.activate(ball_pos, activation_msec, context)
 		return "tail_whip"
 	return ""
 

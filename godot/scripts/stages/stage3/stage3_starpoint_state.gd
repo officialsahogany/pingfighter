@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const LingpetStarlightTrackingBridge := preload("res://scripts/stages/common/lingpet_starlight_tracking_bridge.gd")
@@ -14,7 +15,7 @@ const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_
 const StagePlayerInteractionRects := preload("res://scripts/stages/common/stage_player_interaction_rects.gd")
 const StagePlayfieldBounds := preload("res://scripts/stages/common/stage_playfield_bounds.gd")
 
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const FIELD_HEIGHT := 750.0
 const STARPOINT_DROP_SIZE := 12.0
 const STARPOINT_DROP_LIFETIME := 600.0

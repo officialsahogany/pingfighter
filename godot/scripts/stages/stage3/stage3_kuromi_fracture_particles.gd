@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 ## Stage 3 (멘헤라걸 / Kuromi) stone-shatter fracture particle subsystem.
 ##
 ## Extracted from stage3_boss_skill_state.gd. This owns the crack-fragment
@@ -14,10 +15,12 @@ extends RefCounted
 ## previously called the inline helpers, so this generator advances at the same
 ## points it always did.
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const MAX_KUROMI_CRACK_PARTICLES := 96
 const KUROMI_FRAGMENT_SPAWN_BUDGET_PER_FRAME := 16
+
+var _field_width := WIDTH
 
 var _rng: RandomNumberGenerator
 var particles: Array = []
@@ -28,6 +31,10 @@ var pending_small_fragments := 0
 
 func _init(rng: RandomNumberGenerator = null) -> void:
 	_rng = rng if rng != null else RandomNumberGenerator.new()
+
+
+func configure_playfield(context: Dictionary) -> void:
+	_field_width = Geometry.width(context)
 
 
 func clear() -> void:
@@ -80,7 +87,7 @@ func update(delta: float) -> void:
 func _spawn_pending(budget: int = KUROMI_FRAGMENT_SPAWN_BUDGET_PER_FRAME) -> void:
 	if budget <= 0 or (pending_large_fragments <= 0 and pending_small_fragments <= 0):
 		return
-	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5)
+	var center := Vector2(_field_width * 0.5, HEIGHT * 0.5)
 	var remaining_budget: int = budget
 	while remaining_budget > 0 and pending_large_fragments > 0:
 		pending_large_fragments -= 1

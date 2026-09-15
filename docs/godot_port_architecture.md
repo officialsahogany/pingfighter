@@ -1,5 +1,24 @@
 # Godot Port Architecture
 
+## PW-9 Stage 3: full-bleed variant geometry
+
+`stages/stage3/stage3_playfield_geometry` owns Stage 3 width lookup, authored
+x fractions, centered origins, variant body anchors and the Deadly Hug lane. Skill states, activation
+callers and renderers share these coordinates. Existing owners retain RNG,
+cooldowns, collision radii, sprite sizes and cleanup. Alice prewarms wide crack
+positions; her mirror field and Teddy's clip host resize existing nodes without
+building resources during drawing.
+
+`stage3_boss_skill_hud_renderer.build_card_layout` is the single Stage 3 card
+layout used for drawing and HUD colliders. The shared pillar HUD drawer resolves
+Stage 3 cards only when its renderer and state are present; `battle_hud_obstacle_context`
+selects the Stage 3 pillar owner and invalidates on variant changes. Player-return
+card impacts route through `stage3_boss_variant_skill_state.reset_slot_cooldown`
+to the selected skill; the existing trigger still owns activation.
+
+See `docs/reports/pw9_stage3_2026_09_16.md` for the isolated candidate's literal
+audit, guard experiment, Vulkan/pixel evidence and remaining environment scope.
+
 ## PW-9 batch 0: shared wide stage foundation
 
 `battle_playfield_width_policy` selects 1334 for released desktop stages 1–7,

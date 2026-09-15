@@ -1,11 +1,12 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const COOLDOWN_SEC := 35.0
 const WINDUP_SEC := 0.5
 const THROW_ANIMATION_SEC := 0.6
@@ -23,6 +24,8 @@ const EXPLOSION_KNOCKBACK_FRAMES := 18.0
 const EXPLOSION_KNOCKBACK_DECAY := 0.85
 const EXPLOSION_KNOCKBACK_SOURCE := "stage3_curse_chest_explosion"
 const MAX_SMOKE_PARTICLES := 240
+
+var _field_width := WIDTH
 
 var curse_phase := "idle"
 var curse_cooldown := COOLDOWN_SEC
@@ -78,11 +81,12 @@ func is_reverse_active() -> bool:
 	return curse_reverse_timer > 0.0
 
 
-func activate(deps: Dictionary) -> void:
+func activate(deps: Dictionary, context: Dictionary = {}) -> void:
+	_field_width = Geometry.width(context)
 	curse_phase = "windup"
 	PerfEventTrace.emit(11, 113)
 	curse_windup_timer = WINDUP_SEC
-	curse_target = Vector2(_rng.randf_range(60.0, WIDTH - 60.0), _rng.randf_range(700.0, 730.0))
+	curse_target = Vector2(Geometry.authored_x(_rng.randf_range(60.0, WIDTH - 60.0), _field_width), _rng.randf_range(Geometry.WidthPolicy.get_player_lane_y(_field_width), Geometry.WidthPolicy.get_player_lane_y(_field_width) + 30.0))
 	curse_cooldown = COOLDOWN_SEC
 	_play_audio(deps, "play_stage3_dollcurse")
 
@@ -93,6 +97,7 @@ func consume_parried() -> void:
 
 
 func update(delta: float, context: Dictionary, deps: Dictionary) -> void:
+	_field_width = Geometry.width(context)
 	if curse_reverse_timer > 0.0:
 		curse_reverse_timer = max(0.0, curse_reverse_timer - delta)
 	match curse_phase:
@@ -101,7 +106,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> void:
 		"windup":
 			curse_windup_timer -= delta
 			if curse_windup_timer <= 0.0:
-				var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+				var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 				var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
 				# Match the authored right-paw release instead of snapping the
 				# procedural projectile back to the boss center at the handoff.
@@ -181,7 +186,7 @@ func _update_closed(delta: float, context: Dictionary) -> void:
 		curse_nudge_vx += (-proximity.x / distance) * push_strength
 		curse_wobble_vel += (-proximity.x / distance) * push_strength * 3.0
 	if abs(curse_nudge_vx) > 0.05:
-		curse_pos.x = clamp(curse_pos.x + curse_nudge_vx, 20.0, WIDTH - 20.0)
+		curse_pos.x = clamp(curse_pos.x + curse_nudge_vx, 20.0, _field_width - 20.0)
 		curse_nudge_vx *= 0.85
 	else:
 		curse_nudge_vx = 0.0

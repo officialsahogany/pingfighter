@@ -36,6 +36,10 @@ func reset_round_effects() -> void:
 	_fracture.clear_pending()
 
 
+func configure_playfield(context: Dictionary) -> void:
+	_fracture.configure_playfield(context)
+
+
 func maybe_start(player_score: int, deps: Dictionary = {}) -> bool:
 	if player_score < AWAKEN_SCORE:
 		return false

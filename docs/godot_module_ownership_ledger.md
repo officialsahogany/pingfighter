@@ -1,5 +1,26 @@
 # Godot Module Ownership Ledger
 
+## PW-9 Stage 3 (2026-09-16)
+
+- `stages/stage3/stage3_playfield_geometry`: live width, normalized authored x,
+  policy boss/player origins, shared Deadly Hug gameplay/presentation lane and
+  wide variant body anchors that clear the top band without moving collision.
+- Existing Stage 3 scheduler/update owners propagate width into curse, tail,
+  Kuromi eating/fracture, Teddy and Alice. They retain RNG and lifecycle ownership.
+- `stage3_teddy_skill_fx_host` and `stage3_alice_mirror_fx_host`: live field-sized
+  host geometry and framebuffer clips; prewarmed textures and fixed-size pieces.
+  `stage3_alice_mirror_presentation` prewarms wide crack positions and suppresses
+  legacy edge plates/vignette strips for wide playfields.
+- `stage3_boss_skill_hud_renderer`: shared draw/collider card layout and actual
+  drawn rectangles. The shared `stage1_pillar_hud_scene_drawer` now publishes
+  Stage 1 and Stage 3 skill colliders through their respective state/renderers.
+  `battle_hud_obstacle_context` selects the Stage 3 drawer and variant cache key.
+- `stage3_boss_variant_skill_state.reset_slot_cooldown`: selected-card ready
+  payload only; ordinary hit/scheduler activation and unknown-ID rejection remain.
+- Seals: `stage3_wide_geometry_smoke`, `stage3_wide_hud_smoke`,
+  `stage3_wide_boss_guard_rate_smoke`, `run_stage3_wide_vulkan_qa.ps1`.
+  Evidence: `docs/reports/pw9_stage3_2026_09_16.md`.
+
 ## PW-9 batch 0 (2026-09-16)
 
 - `battle_playfield_width_policy`: desktop stages 1–7 use 1334; mobile and

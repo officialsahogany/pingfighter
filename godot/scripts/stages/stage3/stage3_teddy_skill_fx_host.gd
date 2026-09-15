@@ -1,4 +1,5 @@
 extends Node2D
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
 
@@ -26,7 +27,7 @@ const HOST_NAME := "Stage3TeddySkillFxHost"
 const PLUSH_SHADER_PATH := "res://shaders/stage3_teddy_skill_fx.gdshader"
 const SPIRIT_SHADER_PATH := "res://shaders/stage3_poungui_spirit_glow.gdshader"
 const TEXTURE_PIECE_SOURCE := "procedural_baked_v2"
-const GAME_SIZE := Vector2(760.0, 750.0)
+const GAME_SIZE := Vector2(Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH, Geometry.WidthPolicy.PLAYFIELD_HEIGHT)
 const CLIP_FEATHER_PX := 10.0
 const SKILL_IDS: Array[String] = ["cotton_throw", "cotton_bomb", "deadly_hug", "heart_beam"]
 
@@ -65,8 +66,8 @@ const REDUCED_PARTICLE_BUDGET := 72
 
 const HUG_ZONE_WIDTH := 350.0
 const HUG_ZONE_TOP := 600.0
-const HUG_ZONE_CENTER := Vector2(380.0, 675.0)
-const HUG_RUSH_X := 380.0
+const HUG_ZONE_CENTER := Vector2(GAME_SIZE.x * 0.5, 675.0)
+const HUG_RUSH_X := GAME_SIZE.x * 0.5
 const HUG_RUSH_START_Y := 65.0
 const HUG_RUSH_END_Y := 630.0
 const HUG_PAW_PARKED_X := 162.0
@@ -407,7 +408,9 @@ func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> v
 	position = game_offset
 	scale = Vector2.ONE * render_scale
 	_clock = float(Time.get_ticks_msec()) * 0.001
-	_sync_screen_clip(game_offset, render_scale)
+	var field_size := Vector2(Geometry.width(context), Geometry.WidthPolicy.PLAYFIELD_HEIGHT)
+	_clip.configure(true, field_size)
+	_sync_screen_clip(game_offset, render_scale, field_size)
 	_sync_lod(context)
 
 	var cotton_projectiles := _as_array(context.get("stage3_teddy_cotton_projectiles", []))
@@ -837,11 +840,11 @@ func _sync_lod(context: Dictionary) -> void:
 	_lod_reduced = reduced
 
 
-func _sync_screen_clip(game_offset: Vector2, render_scale: float) -> void:
+func _sync_screen_clip(game_offset: Vector2, render_scale: float, field_size: Vector2 = GAME_SIZE) -> void:
 	var enabled := is_inside_tree()
 	var to_framebuffer := _canvas_to_framebuffer_transform()
 	var clip_min := to_framebuffer * game_offset
-	var clip_max := to_framebuffer * (game_offset + GAME_SIZE * render_scale)
+	var clip_max := to_framebuffer * (game_offset + field_size * render_scale)
 	var fb_scale := to_framebuffer.get_scale()
 	var feather := CLIP_FEATHER_PX * maxf(0.01, (fb_scale.x + fb_scale.y) * 0.5)
 	if (
@@ -1205,7 +1208,7 @@ func _sync_deadly_hug(
 		_hug_rush_group.visible = true
 		var rush_y := float(context.get("stage3_teddy_hug_rush_y", 0.0))
 		var progress := clampf((rush_y - HUG_RUSH_START_Y) / (HUG_RUSH_END_Y - HUG_RUSH_START_Y), 0.0, 1.0)
-		_hug_rush_group.position = Vector2(HUG_RUSH_X, rush_y) + shake_offset
+		_hug_rush_group.position = Vector2(Geometry.width(context) * 0.5, rush_y) + shake_offset
 		plush_rush.set_shader_parameter("energy", 1.0)
 		plush_rush.set_shader_parameter("envelope", 1.0)
 		spirit_flame.set_shader_parameter("intensity", 0.72)
@@ -1258,7 +1261,7 @@ func _sync_deadly_hug(
 		_hug_zone_flames.position = Vector2(0.0, 68.0)
 		_hug_zone_flames.emitting = zone_envelope > 0.05
 	_hug_zone_group.visible = true
-	_hug_zone_group.position = HUG_ZONE_CENTER + shake_offset
+	_hug_zone_group.position = Geometry.hug_zone(Geometry.width(context)).get_center() + shake_offset
 	# 봉제 발(MIX 실체)은 알파로 흐리지 않는다. 영역 단계에서만, 크기로 나타나고 사라진다.
 	var paw_scale := clampf(zone_envelope, 0.0, 1.0) if _hug_phase == "zone" else 0.0
 	plush_zone.set_shader_parameter("energy", 0.8 + 0.2 * zone_envelope)
@@ -1269,15 +1272,15 @@ func _sync_deadly_hug(
 	spirit_sigil.set_shader_parameter("envelope", zone_envelope)
 	# GRT-056: 바닥 인장은 쿼드를 돌리지 않고(회전 AABB가 바닥선 750을 뚫는다) UV만 돌린다.
 	spirit_sigil.set_shader_parameter("uv_rotation", _clock * 0.35)
-	_place_rect(_hug_zone_floor_glow, Vector2(0.0, 4.0), Vector2(380.0, 140.0), 0.0, 0.34)
-	_place_rect(_hug_zone_sigil, Vector2(0.0, 6.0), Vector2(HUG_ZONE_WIDTH - 12.0, 132.0), 0.0, 0.9)
+	_place_rect(_hug_zone_floor_glow, Vector2(0.0, 4.0), Vector2(Geometry.authored_x(380.0, Geometry.width(context)), 140.0), 0.0, 0.34)
+	_place_rect(_hug_zone_sigil, Vector2(0.0, 6.0), Vector2(Geometry.hug_zone(Geometry.width(context)).size.x - 12.0, 132.0), 0.0, 0.9)
 	visible_count += 2
 	var squeeze := 0.5 + 0.5 * sin(_clock * 1.7)
 	var breath := 1.0 + 0.05 * sin(_clock * 2.2)
 	for index in range(2):
 		var side := -1.0 if index == 0 else 1.0
-		var hugging_x := HUG_ZONE_WIDTH * 0.5 - 20.0 - 18.0 * squeeze
-		var paw_x := lerpf(hugging_x, HUG_PAW_PARKED_X, _hug_paw_reach)
+		var hugging_x := Geometry.hug_zone(Geometry.width(context)).size.x * 0.5 - 20.0 - 18.0 * squeeze
+		var paw_x := lerpf(hugging_x, Geometry.authored_x(HUG_PAW_PARKED_X, Geometry.width(context)), _hug_paw_reach)
 		# 96px 발을 ±0.55rad 돌린 AABB 반높이 ≈ 65px → 중심 673이면 바닥 750 안쪽이다.
 		var paw_pos := Vector2(side * paw_x, -2.0)
 		var paw := _hug_zone_paws[index]
@@ -1898,8 +1901,8 @@ static func _sum_particle_amounts(pool: Array, effective: bool) -> int:
 
 func _boss_bottom_center(context: Dictionary) -> Vector2:
 	var boss_pos := _as_vector2(
-		context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
-		Vector2(330.0, 25.0)
+		context.get("boss_draw_pos", context.get("boss_pos", Geometry.boss_origin(context))),
+		Geometry.boss_origin(context)
 	)
 	var paddle_size := _as_vector2(
 		context.get("boss_paddle_size", Vector2(100.0, 40.0)),

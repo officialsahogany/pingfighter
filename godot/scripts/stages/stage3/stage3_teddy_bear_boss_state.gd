@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
@@ -11,7 +12,7 @@ const Stage3KuromiAwakeningState := preload(
 
 const STAGE_ID := 3
 const VARIANT_ID := "teddy_bear"
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const LEGACY_FPS := 60.0
 # FB23-C: retain the first encounter's pacing while spacing repeat attacks.
@@ -61,6 +62,8 @@ const HEART_BEAM_SPEED := 9.0
 const HEART_BEAM_SIZE := 12.0
 const HEART_BEAM_HIT_RADIUS := 18.0
 const HEART_KNOCKBACK_DURATION_SEC := 72.0 / LEGACY_FPS
+
+var _field_width := WIDTH
 
 var rng := RandomNumberGenerator.new()
 var _kuromi_awakening_state: Object = Stage3KuromiAwakeningState.new(rng)
@@ -148,6 +151,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		return {}
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
+	_kuromi_awakening_state.configure_playfield(context)
+	_field_width = Geometry.width(context)
 	var step := clampf(delta, 0.0, 0.05)
 	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(context), deps)
 	_kuromi_awakening_state.update(step, deps)
@@ -342,7 +347,7 @@ func _update_cotton_throw(step: float, context: Dictionary, _deps: Dictionary) -
 		vel *= pow(0.998, step * LEGACY_FPS)
 		projectile["pos"] = pos
 		projectile["vel"] = vel
-		if float(projectile["remaining"]) <= 0.0 or pos.x < -30.0 or pos.x > WIDTH + 30.0 or pos.y < -30.0 or pos.y > HEIGHT + 30.0:
+		if float(projectile["remaining"]) <= 0.0 or pos.x < -30.0 or pos.x > _field_width + 30.0 or pos.y < -30.0 or pos.y > HEIGHT + 30.0:
 			cotton_throw_projectiles.remove_at(idx)
 		elif blackout_timer <= 0.0 and pos.distance_to(player_center) < COTTON_THROW_HIT_RADIUS + player_radius:
 			cotton_throw_projectiles.remove_at(idx)
@@ -360,7 +365,7 @@ func _activate_cotton_bomb(deps: Dictionary) -> void:
 func _launch_cotton_bombs(context: Dictionary) -> void:
 	for _index in range(rng.randi_range(COTTON_BOMB_COUNT_MIN, COTTON_BOMB_COUNT_MAX)):
 		cotton_bombs.append({
-			"pos": Vector2(rng.randf_range(40.0, WIDTH - 40.0), rng.randf_range(200.0, 650.0)),
+			"pos": Vector2(Geometry.authored_x(rng.randf_range(40.0, WIDTH - 40.0), Geometry.width(context)), rng.randf_range(200.0, 650.0)),
 			"remaining": COTTON_BOMB_LIFETIME_SEC,
 			"wobble": rng.randf_range(0.0, TAU),
 			"size": rng.randf_range(20.0, 30.0),
@@ -555,8 +560,8 @@ func is_deadly_hug_dash_blocked() -> bool:
 	if deadly_hug_timer <= 0.0:
 		return false
 	var center := latest_player_pos + latest_player_size * 0.5
-	var zone_left := (WIDTH - DEADLY_HUG_ZONE_WIDTH) * 0.5
-	return center.x >= zone_left and center.x <= zone_left + DEADLY_HUG_ZONE_WIDTH and center.y >= DEADLY_HUG_ZONE_Y - 30.0 and center.y <= HEIGHT
+	var zone := Geometry.hug_zone(_field_width)
+	return center.x >= zone.position.x and center.x <= zone.end.x and center.y >= zone.position.y and center.y <= zone.end.y
 
 
 func _activate_heart_beam(context: Dictionary, deps: Dictionary) -> void:
@@ -588,7 +593,7 @@ func _update_heart_beam(
 	var velocity := _as_vector2(heart_projectile.get("vel", Vector2.ZERO), Vector2.ZERO)
 	pos += velocity * step * LEGACY_FPS
 	heart_projectile["pos"] = pos
-	if pos.x < -40.0 or pos.x > WIDTH + 40.0 or pos.y < -40.0 or pos.y > HEIGHT + 40.0:
+	if pos.x < -40.0 or pos.x > _field_width + 40.0 or pos.y < -40.0 or pos.y > HEIGHT + 40.0:
 		heart_projectile.clear()
 		return
 	if heart_knockback_timer <= 0.0 and pos.distance_to(_get_player_center(context)) < HEART_BEAM_HIT_RADIUS + _get_player_size(context).x * 0.5:
@@ -636,7 +641,7 @@ func _update_heart_knockback(
 		player_pos.x = clampf(
 			player_pos.x + float(knockback.get("direction", 1)) * float(knockback.get("strength", 60)),
 			0.0,
-			WIDTH - player_width
+			_field_width - player_width
 		)
 		result["player_pos"] = player_pos
 		latest_player_pos = player_pos
@@ -795,7 +800,7 @@ func _is_cooldown_paused(context: Dictionary) -> bool:
 
 
 func _get_boss_bottom_center(context: Dictionary) -> Vector2:
-	var pos := _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var pos := _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	return pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5, float(context.get("boss_hitbox_height", 40.0)))
 
 

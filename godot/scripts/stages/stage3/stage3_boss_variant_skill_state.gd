@@ -88,6 +88,30 @@ func get_boss_gauge_progress() -> float:
 	return super.get_boss_gauge_progress()
 
 
+# HUD bumper payload readies the selected card; the normal trigger still casts it.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	if active_variant == "teddy_bear":
+		match skill_id:
+			"cotton_throw": teddy_bear_state.cotton_throw_cooldown = 0.0
+			"cotton_bomb": teddy_bear_state.cotton_bomb_cooldown = 0.0
+			"deadly_hug": teddy_bear_state.deadly_hug_cooldown = 0.0
+			"heart_beam": teddy_bear_state.heart_beam_cooldown = 0.0
+			_: return false
+	elif active_variant == "alice":
+		match skill_id:
+			"mirror_world": alice_state.mirror_cooldown = 0.0
+			"size_shift": alice_state.size_shift_cooldown = 0.0
+			"rabbit_projectile": alice_state.rabbit_cooldown = 0.0
+			_: return false
+	else:
+		match skill_id:
+			"tear_shower": _tear_shower_state.tears_cooldown = 0.0
+			"curse_chest": _curse_chest_state.curse_cooldown = 0.0
+			"psycho_ball": _psychoball_state.psycho_cooldown = 0.0
+			_: return false
+	return true
+
+
 func is_curse_reverse_active() -> bool:
 	return false if active_variant in ["teddy_bear", "alice"] else super.is_curse_reverse_active()
 

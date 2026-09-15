@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
@@ -12,7 +13,7 @@ const Stage3KuromiAwakeningState := preload(
 
 const STAGE_ID := 3
 const VARIANT_ID := "alice"
-const WIDTH := 760.0
+const WIDTH := Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 const HEIGHT := 750.0
 const LEGACY_FPS := 60.0
 const DEFAULT_BALL_SIZE := 28.6
@@ -141,6 +142,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		return {}
 	if not _is_alice_context(context):
 		return {}
+	_kuromi_awakening_state.configure_playfield(context)
 	var step := clampf(delta, 0.0, 0.05)
 	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(context), deps)
 	_kuromi_awakening_state.update(step, deps)
@@ -355,7 +357,7 @@ func _update_rabbits(step: float, context: Dictionary, deps: Dictionary) -> void
 		var expired := (
 			float(rabbit["remaining"]) <= 0.0
 			or pos.x < -30.0
-			or pos.x > WIDTH + 30.0
+			or pos.x > Geometry.width(context) + 30.0
 			or pos.y < -30.0
 			or pos.y > HEIGHT + 60.0
 		)
@@ -573,12 +575,12 @@ func _can_auto_activate_mirror(context: Dictionary) -> bool:
 
 
 func _get_boss_bottom_center(context: Dictionary) -> Vector2:
-	var pos := _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var pos := _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	return pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5, float(context.get("boss_hitbox_height", 40.0)))
 
 
 func _get_player_center(context: Dictionary) -> Vector2:
-	return _as_vector2(context.get("player_pos", Vector2(302.5, 680.0)), Vector2(302.5, 680.0)) + _get_player_size(context) * 0.5
+	return _as_vector2(context.get("player_pos", Geometry.player_origin(context)), Geometry.player_origin(context)) + _get_player_size(context) * 0.5
 
 
 func _get_player_size(context: Dictionary) -> Vector2:

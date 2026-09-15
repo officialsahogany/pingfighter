@@ -1,4 +1,5 @@
 extends RefCounted
+const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
 
 const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
@@ -13,7 +14,7 @@ const HEART_PARTICLE_DRAW_LIMIT_LOD := 24
 const HEART_PARTICLE_DRAW_LIMIT_SEVERE_LOD := 18
 const STADIUM_SPARK_BURST_SEC := Stage3PlayfieldPresentationState.STADIUM_SPARK_BURST_SEC
 const MAX_ELLIPSE_OUTLINE_POINTS_CACHE_ENTRIES := Stage3EllipseGeometryCache.MAX_OUTLINE_POINTS_CACHE_ENTRIES
-const DEFAULT_CACHE_WIDTH := 760
+const DEFAULT_CACHE_WIDTH := int(Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)
 const DEFAULT_CACHE_HEIGHT := 750
 const DEFAULT_PREWARM_STEP_COUNT := 7
 const STADIUM_CIRCLE_SEGMENTS := 96
@@ -172,7 +173,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_l
 	if canvas == null:
 		return
 	var sample_start: int = _perf_begin(perf_logger)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	if width <= 0.0 or height <= 0.0:
 		return
