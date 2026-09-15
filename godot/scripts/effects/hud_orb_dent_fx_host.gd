@@ -26,9 +26,6 @@ const DENT_SHADER := preload("res://shaders/hud/hud_orb_dent.gdshader")
 const HOST_NAME := "HudOrbDentFxHost"
 const Z_INDEX := 940
 const QUAD_RADIUS_FACTOR := 1.45
-# 백버퍼 복사 영역은 쿼드보다 넓게 잡는다: 쿼드 가장자리 픽셀의 선형 샘플이 복사 영역 밖
-# (미기록 검정)을 섞어 얇은 검은 테두리가 생기는 것을 막는다.
-const COPY_RECT_PAD_PX := 8.0
 const SPLASH_AMOUNT := 18
 const SPLASH_LIFETIME_SEC := 0.46
 const SPLASH_SPEED_MIN := 220.0
@@ -149,8 +146,10 @@ func sync_state(state: Dictionary, enabled: bool) -> void:
 	var quad_half := radius_px * QUAD_RADIUS_FACTOR
 	var quad_rect := Rect2(center_px - Vector2(quad_half, quad_half), Vector2(quad_half, quad_half) * 2.0)
 	_back_buffer_copy.visible = true
-	_back_buffer_copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
-	_back_buffer_copy.rect = quad_rect.grow(COPY_RECT_PAD_PX)
+	# 제품 스트레치(canvas_items/expand)에서는 COPY_MODE_RECT 의 rect 가 프레임버퍼 복사
+	# 영역과 어긋나 쿼드가 검은 사각형으로 찍힌다(실플레이 2026-09-15, 스트레치 QA 재현).
+	# 스테이지4 파문·패배 색복원 호스트와 같이 전체 뷰포트 복사를 쓴다(눌림 프레임에만 활성).
+	_back_buffer_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_dent_rect.visible = true
 	_dent_rect.position = quad_rect.position
 	_dent_rect.size = quad_rect.size
@@ -267,7 +266,7 @@ func _ensure_children() -> void:
 	if _back_buffer_copy == null or not is_instance_valid(_back_buffer_copy):
 		_back_buffer_copy = BackBufferCopy.new()
 		_back_buffer_copy.name = "BackBufferCopy"
-		_back_buffer_copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+		_back_buffer_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 		add_child(_back_buffer_copy)
 	if _dent_rect == null or not is_instance_valid(_dent_rect):
 		_dent_rect = ColorRect.new()

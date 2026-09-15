@@ -7,6 +7,15 @@ extends "res://tests/stage1_playfield_width_fx_clip_smoke.gd"
 #   release : 방출 + 뒤울림 + 스플래시 프레임.
 # 판정은 프레임버퍼 픽셀: 접촉 반구의 변화 픽셀 수가 반대 반구보다 많고(눌림은 접촉 쪽),
 # 공 사본 자리(구슬 안쪽)가 before 보다 밝으며, 방출 프레임에 림 밖 스플래시 픽셀이 있다.
+#
+# ★스트레치: 부모 하네스는 content scale 을 끄고 캡처하지만(캔버스=프레임버퍼), 제품은
+# canvas_items/expand(기준 2020x1246) 로 그린다. BackBufferCopy RECT 는 그 조건에서만 검은
+# 사각형이 됐다(실플레이 2026-09-15). 그래서 이 QA 는 기본으로 제품 스트레치를 켠 채 눌림을
+# 그리고, 캔버스→프레임버퍼는 root.get_final_transform() 으로 변환해 판정한다.
+# HB_FX_NO_STRETCH=1 이면 부모와 같은 무스트레치 조건으로 돈다.
+
+const PRODUCT_CONTENT_SCALE := Vector2i(2020, 1246)
+
 
 func _capture(label: String) -> Image:
 	var image := await super._capture(label)
@@ -17,9 +26,7 @@ func _capture(label: String) -> Image:
 	var dwell: Object = _module("hud_bumper_dwell_state")
 	var dent: Object = _module("hud_orb_dent_presentation")
 	var driver: Object = _module("battle_scene_ball_update_driver")
-	var layout: Dictionary = Layout.new().build_game_layout(Vector2(_view), Policy.get_width(_main), 750.0)
 	var context: Dictionary = builder.build_update_context(_main)
-	var scale := float(layout.render_scale)
 	var gauge := Vector2(147, 650)
 	var resting := gauge + Vector2(55.0 + float(context.ball_size) * 0.5 + 40.0, 0)
 	_main.set("ball_pos", resting)
@@ -28,6 +35,24 @@ func _capture(label: String) -> Image:
 	dwell.reset()
 	dent.reset()
 	var before: Image = await super._capture("dent_before")
+	var stretch := not OS.has_environment("HB_FX_NO_STRETCH")
+	if stretch:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		root.content_scale_size = PRODUCT_CONTENT_SCALE
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		await process_frame
+		_main.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		before = root.get_texture().get_image()
+		_expect(before.save_png(ProjectSettings.globalize_path(_output.path_join("%s_%s_stage1_%dx%d_dent_before.png" % [_tag, _variant, _view.x, _view.y]))) == OK, "save stretched before framebuffer")
+	# 캔버스 크기·캔버스→프레임버퍼 변환(무스트레치면 항등).
+	var canvas_size: Vector2 = root.get_visible_rect().size
+	var to_fb: Transform2D = root.get_final_transform()
+	var fb_scale: float = to_fb.get_scale().x
+	var layout: Dictionary = Layout.new().build_game_layout(canvas_size, Policy.get_width(_main), 750.0)
+	var scale := float(layout.render_scale)
+	_expect(not stretch or absf(fb_scale - float(_view.y) / float(PRODUCT_CONTENT_SCALE.y)) < 0.01 or absf(fb_scale - float(_view.x) / float(PRODUCT_CONTENT_SCALE.x)) < 0.01, "product stretch applied (fb_scale=%.3f canvas=%s)" % [fb_scale, canvas_size])
 	# 접촉: 왼쪽으로 20px/f 로 발사해 첫 스텝에 기력구슬 오른쪽 림에 닿게 한다.
 	_main.set("ball_pos", gauge + Vector2(80, 0))
 	_main.set("ball_prev", gauge + Vector2(80, 0))
@@ -53,10 +78,11 @@ func _capture(label: String) -> Image:
 	var host: Node = dent.get_fx_host()
 	var status: Dictionary = host.get_debug_status() if host != null else {}
 	_expect(host != null and bool(status.get("active", false)) and bool(status.get("ball_copy_active", false)), "dent host active with ball copy during the dwell")
-	_expect(absf(float(status.get("depth_px", 0.0)) - 12.0 * scale) < 0.5, "dent depth in screen px equals physics depth x scale")
-	# 픽셀: 접촉 반구(오른쪽) vs 반대 반구(왼쪽) 변화 픽셀.
-	var center: Vector2 = layout.game_offset + gauge * scale
-	var radius := 55.0 * scale
+	_expect(absf(float(status.get("depth_px", 0.0)) - 12.0 * scale) < 0.5, "dent depth in canvas px equals physics depth x render scale")
+	_expect(int(status.get("copy_mode", -1)) == BackBufferCopy.COPY_MODE_VIEWPORT, "back buffer copy is the whole viewport (RECT goes black under canvas_items stretch)")
+	# 픽셀: 접촉 반구(오른쪽) vs 반대 반구(왼쪽) 변화 픽셀. 프레임버퍼 좌표.
+	var center: Vector2 = to_fb * (layout.game_offset + gauge * scale)
+	var radius := 55.0 * scale * fb_scale
 	var changed_contact := 0
 	var changed_far := 0
 	var samples := 0
@@ -76,12 +102,15 @@ func _capture(label: String) -> Image:
 				elif rel.x < -radius * 0.15:
 					changed_far += 1
 	_expect(changed_contact > changed_far * 2 and changed_contact > 60, "dent warps the contact hemisphere far more than the far side (contact=%d far=%d)" % [changed_contact, changed_far])
+	# 검은 사각형 반증: 반대 반구는 대부분 그대로여야 한다(RECT 복사 결함이면 전부 바뀐다).
+	_expect(changed_far < samples / 8, "far hemisphere mostly untouched, no black quad (far=%d of %d)" % [changed_far, samples])
 	# 공 사본: 물리 공 위치(구슬 안쪽)가 before(구슬 림/액체)보다 밝다.
-	var ball_px: Vector2 = layout.game_offset + ball_pos * scale
+	var ball_px: Vector2 = to_fb * (layout.game_offset + ball_pos * scale)
+	var ball_win := 4.0 * scale * fb_scale
 	var ball_brighter := 0
 	var ball_samples := 0
-	for y in range(int(ball_px.y - 4.0 * scale), int(ball_px.y + 4.0 * scale) + 1):
-		for x in range(int(ball_px.x - 4.0 * scale), int(ball_px.x + 4.0 * scale) + 1):
+	for y in range(int(ball_px.y - ball_win), int(ball_px.y + ball_win) + 1):
+		for x in range(int(ball_px.x - ball_win), int(ball_px.x + ball_win) + 1):
 			ball_samples += 1
 			var a := before.get_pixel(x, y)
 			var b := mid.get_pixel(x, y)
@@ -117,10 +146,10 @@ func _capture(label: String) -> Image:
 	var spread: Image = root.get_texture().get_image()
 	var spread_path := _output.path_join("%s_%s_stage1_%dx%d_dent_spread.png" % [_tag, _variant, _view.x, _view.y])
 	_expect(spread.save_png(ProjectSettings.globalize_path(spread_path)) == OK, "save spread framebuffer")
-	var ball_radius_px := float(context.ball_size) * 0.5 * scale
+	var ball_radius_px := float(context.ball_size) * 0.5 * scale * fb_scale
 	var ball_exclude := ball_radius_px * 2.2
-	var ball_before_px: Vector2 = layout.game_offset + resting * scale
-	var ball_now_px: Vector2 = layout.game_offset + _as_vec2(_main.get("ball_pos")) * scale
+	var ball_before_px: Vector2 = to_fb * (layout.game_offset + resting * scale)
+	var ball_now_px: Vector2 = to_fb * (layout.game_offset + _as_vec2(_main.get("ball_pos")) * scale)
 	var splash_bright := 0
 	var splash_samples := 0
 	for y in range(int(center.y - radius * 1.6), int(center.y + radius * 1.6) + 1):
@@ -136,11 +165,12 @@ func _capture(label: String) -> Image:
 			if (b.r + b.g + b.b) - (a.r + a.g + a.b) > 0.30:
 				splash_bright += 1
 	_expect(splash_bright > 12, "splash droplets visible outside the rim band (%d/%d)" % [splash_bright, splash_samples])
-	print("HB_FX_PIXEL view=", _view, " contact=", changed_contact, " far=", changed_far, " samples=", samples,
+	print("HB_FX_PIXEL view=", _view, " stretch=", stretch, " fb_scale=", fb_scale, " canvas=", canvas_size,
+		" contact=", changed_contact, " far=", changed_far, " samples=", samples,
 		" ball_copy=", ball_brighter, "/", ball_samples, " splash=", splash_bright, "/", splash_samples,
 		" spread_frames=", spread_frames, " exit=", exit_speed,
 		" host=", status, " mid=", mid_path, " release=", release_path)
-	# 정리 후 부모 rally 캡처로 복귀.
+	# 정리 후 부모 rally 캡처로 복귀(부모 _geometry 가 스트레치를 다시 끈다).
 	for _i in range(24):
 		await process_frame
 	dwell.reset()

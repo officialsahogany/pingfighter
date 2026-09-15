@@ -62,7 +62,8 @@ func _init() -> void:
 	_expect(bool(status.get("active", false)) and status.get("contact_dir") == Vector2(1.0, 0.0) and bool(status.get("ball_copy_active", false)), "host active with contact dir and ball copy")
 	_expect(is_equal_approx(float(status.get("orb_radius_px", 0.0)), 55.0 * 1.4393), "orb radius in screen px")
 	_expect(is_equal_approx(float(status.get("depth_px", 0.0)), Dwell.get_depth_px(2.0) * 1.4393), "dent depth in screen px")
-	_expect(status.get("copy_mode") == BackBufferCopy.COPY_MODE_RECT and Rect2(status.get("copy_rect", Rect2())).has_area(), "back buffer copy is a rect around the orb")
+	# 제품 스트레치에서 RECT 복사는 검은 사각형이 된다(실플레이 결함) — 전체 뷰포트 복사여야 한다.
+	_expect(status.get("copy_mode") == BackBufferCopy.COPY_MODE_VIEWPORT, "back buffer copy is the whole viewport (RECT breaks under canvas_items stretch)")
 	_expect(int(status.get("last_splash_serial", 0)) == 0, "no splash while sinking")
 	# 방출.
 	for _i in range(6):
