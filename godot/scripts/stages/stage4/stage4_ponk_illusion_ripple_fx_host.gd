@@ -24,6 +24,7 @@ var _back_buffer_copy: BackBufferCopy = null
 var _ripple_rect: ColorRect = null
 var _material: ShaderMaterial = null
 var _last_active_sync_msec: int = 0
+var _clip_rect_px := Rect2()
 
 
 static func prewarm_assets() -> void:
@@ -80,9 +81,20 @@ func sync_state(state: Dictionary, enabled: bool) -> void:
 	_back_buffer_copy.visible = true
 	_ripple_rect.visible = true
 	_back_buffer_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	_ripple_rect.position = Vector2.ZERO
-	_ripple_rect.size = view_size
-	_material.set_shader_parameter("view_size_px", view_size)
+	var clip_rect: Rect2 = state.get("clip_rect_canvas", Rect2())
+	var clipped := clip_rect.has_area()
+	_ripple_rect.position = clip_rect.position if clipped else Vector2.ZERO
+	_ripple_rect.size = clip_rect.size if clipped else view_size
+	var canvas_to_pixels := Transform2D.IDENTITY
+	if is_inside_tree():
+		canvas_to_pixels = get_viewport().get_final_transform() * get_canvas_transform()
+	_clip_rect_px = canvas_to_pixels * clip_rect
+	_material.set_shader_parameter("clip_enabled", clipped)
+	_material.set_shader_parameter("clip_min_px", _clip_rect_px.position)
+	_material.set_shader_parameter("clip_max_px", _clip_rect_px.end)
+	# Mobile keeps the established full-screen effect. Wide clips use actual pixels.
+	var shader_view := (canvas_to_pixels * Rect2(Vector2.ZERO, view_size)).size if clipped else view_size
+	_material.set_shader_parameter("view_size_px", shader_view)
 	_material.set_shader_parameter("strength", strength)
 	_material.set_shader_parameter("intensity_px", maxf(0.0, float(state.get("intensity_px", DEFAULT_INTENSITY_PX))))
 	_material.set_shader_parameter("wave_freq_a", maxf(0.1, float(state.get("wave_freq_a", DEFAULT_WAVE_FREQ_A))))
@@ -126,6 +138,9 @@ func get_debug_status() -> Dictionary:
 		"has_color_rect": _ripple_rect != null and is_instance_valid(_ripple_rect),
 		"material_ready": _material != null,
 		"copy_mode": _back_buffer_copy.copy_mode if _back_buffer_copy != null else -1,
+		"clip_rect_px": _clip_rect_px,
+		"clip_enabled": bool(_material.get_shader_parameter("clip_enabled")) if _material != null else false,
+		"rect_position": _ripple_rect.position if _ripple_rect != null else Vector2.ZERO,
 		"rect_size": _ripple_rect.size if _ripple_rect != null else Vector2.ZERO,
 		"strength": float(_material.get_shader_parameter("strength")) if _material != null else 0.0,
 		"intensity_px": float(_material.get_shader_parameter("intensity_px")) if _material != null else 0.0,
@@ -221,20 +236,29 @@ uniform float hue_time_speed = 0.9;
 uniform float chroma_offset_px = 3.5;
 uniform float saturation_boost = 0.25;
 uniform float elapsed_sec = 0.0;
+uniform bool clip_enabled = false;
+uniform vec2 clip_min_px = vec2(0.0);
+uniform vec2 clip_max_px = vec2(100000.0);
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
+	vec2 screen_px = SCREEN_UV / SCREEN_PIXEL_SIZE;
+	if (clip_enabled && (any(lessThan(screen_px, clip_min_px)) || any(greaterThanEqual(screen_px, clip_max_px)))) {
+		discard;
+	}
+	vec2 sample_min = clip_enabled ? (clip_min_px + vec2(0.5)) * SCREEN_PIXEL_SIZE : vec2(0.0);
+	vec2 sample_max = clip_enabled ? (clip_max_px - vec2(0.5)) * SCREEN_PIXEL_SIZE : vec2(1.0);
 	float t = elapsed_sec * wave_speed;
 	float envelope = clamp(strength, 0.0, 1.0);
 	float wave_x = sin(uv.y * wave_freq_a + t) + 0.6 * sin(uv.x * wave_freq_b - t * 1.3);
 	float wave_y = cos(uv.x * wave_freq_a * 0.8 - t * 0.7) + 0.5 * sin((uv.x + uv.y) * wave_freq_b * 0.55 + t * 1.1);
 	vec2 px_offset = vec2(wave_x, wave_y) * intensity_px * envelope;
 	vec2 safe_view = max(view_size_px, vec2(1.0));
-	vec2 base_uv = clamp(uv + px_offset / safe_view, vec2(0.0), vec2(1.0));
+	vec2 base_uv = clamp(uv + px_offset / safe_view, sample_min, sample_max);
 	vec2 ca = normalize(px_offset + vec2(0.0001)) * (chroma_offset_px * envelope) / safe_view;
-	float r = texture(screen_tex, clamp(base_uv + ca, vec2(0.0), vec2(1.0))).r;
+	float r = texture(screen_tex, clamp(base_uv + ca, sample_min, sample_max)).r;
 	vec4 gs = texture(screen_tex, base_uv);
-	float b = texture(screen_tex, clamp(base_uv - ca, vec2(0.0), vec2(1.0))).b;
+	float b = texture(screen_tex, clamp(base_uv - ca, sample_min, sample_max)).b;
 	vec3 col = vec3(r, gs.g, b);
 	float color_t = elapsed_sec;
 	float hue = hue_wave_amp * envelope

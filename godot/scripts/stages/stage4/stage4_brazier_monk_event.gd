@@ -1,13 +1,15 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage4BrazierMonkPayloadFactory := preload("res://scripts/stages/stage4/stage4_brazier_monk_payload_factory.gd")
 
-const FIELD_WIDTH := 760.0
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
-const ENTRANCE_POS := Vector2(380.0, 450.0)
-const BRAZIER_POSITION := Vector2(380.0, 570.0)
+const ENTRANCE_POS := Vector2(FIELD_WIDTH * 0.5, 450.0)
+const BRAZIER_POSITION := Vector2(FIELD_WIDTH * 0.5, 570.0)
 const NORMAL_SPAWN_MIN_SEC := 20.0
 const NORMAL_SPAWN_MAX_SEC := 40.0
 const RETURN_SPAWN_MIN_SEC := 15.0
@@ -73,6 +75,8 @@ const SMOKE_MONK_TYPES := [
 	},
 ]
 
+var playfield_width := Geometry.DEFAULT_WIDTH
+
 var rng := RandomNumberGenerator.new()
 var monks: Array = []
 var monk_hit_effects: Array = []
@@ -98,6 +102,7 @@ func prewarm_assets() -> void:
 
 
 func reset() -> void:
+	playfield_width = Geometry.DEFAULT_WIDTH
 	monks.clear()
 	monk_hit_effects.clear()
 	monk_death_particles.clear()
@@ -109,6 +114,7 @@ func reset() -> void:
 
 
 func update(delta: float, context: Dictionary = {}, _deps: Dictionary = {}) -> Dictionary:
+	playfield_width = maxf(1.0, float(context.get("width", playfield_width)))
 	if int(context.get("current_stage", 4)) != 4:
 		return {}
 	var clamped_delta: float = clampf(delta, 0.0, 0.1)
@@ -160,9 +166,9 @@ func spawn_smoke_grenade_monks_from_brazier() -> int:
 	for idx in range(SMOKE_MONK_TYPES.size()):
 		var info: Dictionary = SMOKE_MONK_TYPES[idx]
 		monks.append(_make_monk({
-			"x": FIELD_WIDTH * 0.5 + float(idx - 2) * 20.0,
+			"x": playfield_width * 0.5 + float(idx - 2) * 20.0,
 			"y": ENTRANCE_POS.y,
-			"target_x": rng.randf_range(100.0, 500.0),
+			"target_x": Geometry.x(rng.randf_range(100.0, 500.0), playfield_width),
 			"target_y": rng.randf_range(480.0, 550.0),
 			"speed": 0.5,
 			"direction": -1 if rng.randi_range(0, 1) == 0 else 1,
@@ -305,7 +311,7 @@ func get_monk_staff_deflection(ball_x: float = 300.0, _ball_y: float = 400.0) ->
 
 
 func get_brazier_position() -> Vector2:
-	return BRAZIER_POSITION
+	return Geometry.brazier(playfield_width)
 
 
 func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
@@ -384,9 +390,9 @@ func _spawn_monk(is_smoke_grenade_monk: bool = false) -> bool:
 	if not is_smoke_grenade_monk and _count_normal_monks() >= MAX_NORMAL_MONKS:
 		return false
 	monks.append(_make_monk({
-		"x": ENTRANCE_POS.x,
+		"x": Geometry.entrance(playfield_width).x,
 		"y": ENTRANCE_POS.y,
-		"target_x": [100.0, 200.0, 400.0, 500.0][rng.randi_range(0, 3)],
+		"target_x": Geometry.x([100.0, 200.0, 400.0, 500.0][rng.randi_range(0, 3)], playfield_width),
 		"target_y": rng.randf_range(480.0, 550.0),
 		"speed": 0.3,
 		"direction": -1 if rng.randi_range(0, 1) == 0 else 1,
@@ -409,7 +415,7 @@ func _spawn_monk(is_smoke_grenade_monk: bool = false) -> bool:
 
 
 func _make_monk(overrides: Dictionary) -> Dictionary:
-	return Stage4BrazierMonkPayloadFactory.build_monk(ENTRANCE_POS, overrides)
+	return Stage4BrazierMonkPayloadFactory.build_monk(Geometry.entrance(playfield_width), overrides)
 
 
 func _update_monks(fps_scale: float) -> void:
@@ -473,7 +479,7 @@ func _pick_next_state(monk: Dictionary) -> void:
 	monk["state"] = next_state
 	monk["state_timer"] = rng.randf_range(3.0, 6.0)
 	if next_state == "walking":
-		monk["target_x"] = rng.randf_range(100.0, 500.0)
+		monk["target_x"] = Geometry.x(rng.randf_range(100.0, 500.0), playfield_width)
 		monk["target_y"] = rng.randf_range(480.0, 550.0)
 
 
@@ -516,7 +522,7 @@ func _update_swinging(monk: Dictionary, fps_scale: float) -> void:
 
 func _update_returning(monk: Dictionary, fps_scale: float) -> bool:
 	var pos := Vector2(float(monk.get("x", 0.0)), float(monk.get("y", 0.0)))
-	var delta_vec: Vector2 = ENTRANCE_POS - pos
+	var delta_vec: Vector2 = Geometry.entrance(playfield_width) - pos
 	if delta_vec.length() > 5.0:
 		var step: Vector2 = delta_vec.normalized() * float(monk.get("speed", 0.3)) * 2.0 * fps_scale
 		pos += step
@@ -532,7 +538,7 @@ func _update_returning(monk: Dictionary, fps_scale: float) -> bool:
 func _start_returning(monk: Dictionary) -> void:
 	monk["returning_to_temple"] = true
 	monk["state"] = "returning"
-	monk["target_x"] = ENTRANCE_POS.x
+	monk["target_x"] = Geometry.entrance(playfield_width).x
 	monk["target_y"] = ENTRANCE_POS.y
 	monk["swing_count"] = max(2, int(monk.get("swing_count", 0)))
 

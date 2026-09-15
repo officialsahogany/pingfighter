@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
@@ -14,7 +16,7 @@ const RELEASE_FX_FRAMES := 26.0
 const RELEASE_MAX_BALL_SPEED := 35.0
 const RELEASE_SPEED_BONUS_MIN := 1.10
 const RELEASE_SPEED_BONUS_MAX := 1.30
-const DEFAULT_BALL_POS := Vector2(380.0, 150.0)
+const DEFAULT_BALL_POS := Vector2(Geometry.DEFAULT_WIDTH * 0.5, 150.0)
 
 # Mutable owner for Ponk meditation orbit, transient payloads, release roll,
 # ball handoff, and release-FX state. The borrowed Stage 4 RNG is never consumed

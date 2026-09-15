@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 
@@ -12,7 +14,7 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	var view_size: Vector2 = _get_vector2(context, "view_size", Vector2.ZERO)
 	var game_offset: Vector2 = _get_vector2(context, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(context, "game_size", Vector2.ZERO)
-	var width: float = float(context.get("width", 760.0))
+	var width: float = float(context.get("width", Geometry.DEFAULT_WIDTH))
 	var height: float = float(context.get("height", 750.0))
 	var time_seconds: float = float(Time.get_ticks_msec()) / 1000.0
 

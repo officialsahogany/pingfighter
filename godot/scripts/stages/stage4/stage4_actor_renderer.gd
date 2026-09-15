@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+
 const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const Stage4PlayfieldRenderer := preload("res://scripts/stages/stage4/stage4_playfield_renderer.gd")
@@ -260,7 +262,7 @@ func _draw_player_burn_overlay(canvas: CanvasItem, context: Dictionary, shake_of
 func _draw_boss_status_overlays(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 	if status_overlay_renderer == null:
 		return
-	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Geometry.boss_origin(context)), Geometry.boss_origin(context))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 18.0)), Vector2(100.0, 18.0))
 	var boss_hitbox_height: float = float(context.get("boss_hitbox_height", 40.0))
 	var options := {"cooldown_pause_center_y_offset": -30.0}

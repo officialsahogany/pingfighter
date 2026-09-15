@@ -6,7 +6,8 @@ const Stage4PonkMagneticFieldState := preload("res://scripts/stages/stage4/stage
 const Stage4PonkMagneticProjectileState := preload("res://scripts/stages/stage4/stage4_ponk_magnetic_projectile_state.gd")
 const Stage4PonkMeditationState := preload("res://scripts/stages/stage4/stage4_ponk_meditation_state.gd")
 
-const FIELD_WIDTH := 760.0
+const Geometry := preload("res://scripts/stages/stage4/stage4_playfield_geometry.gd")
+const FIELD_WIDTH := Geometry.DEFAULT_WIDTH
 const FIELD_HEIGHT := 750.0
 
 # Pure projection boundary between Ponk's mutable skill owners and detached FX
@@ -30,6 +31,7 @@ func build_magnetic(
 		else Stage4PonkMagneticFieldState.DURATION_FRAMES
 	)
 	return {
+		"width": Geometry.width(context),
 		"active": active,
 		"progress": clampf(1.0 - maxf(0.0, timer) / maxf(1.0, total), 0.0, 1.0),
 		"boss_center": _as_vector2(
@@ -89,6 +91,7 @@ func build_meditation(
 			meditation_state.meditation_release_fx_pos
 		)
 	return {
+		"width": Geometry.width(context),
 		"active": active,
 		"release_active": release_active,
 		"progress": clampf(1.0 - maxf(0.0, timer) / Stage4PonkMeditationState.DURATION_FRAMES, 0.0, 1.0),
@@ -133,7 +136,13 @@ func build_illusion(
 			float(context.get("width", FIELD_WIDTH)),
 			float(context.get("height", FIELD_HEIGHT))
 		)
+	var field_width := Geometry.width(context)
+	var clip_rect := Rect2()
+	if Geometry.Policy.is_full_bleed(field_width):
+		clip_rect = Rect2(_as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO), Vector2(field_width, float(context.get("height", FIELD_HEIGHT))) * _resolve_render_scale(context))
 	return {
+		"width": Geometry.width(context),
+		"clip_rect_canvas": clip_rect,
 		"active": bool(context.get("stage4_illusion_active", illusion_state.illusion_active)),
 		"timer_frames": maxf(0.0, float(context.get("stage4_illusion_timer", illusion_state.illusion_timer_frames))),
 		"duration_total": maxf(1.0, float(context.get("stage4_illusion_duration_total", Stage4PonkIllusionState.ILLUSION_DURATION_FRAMES))),
@@ -159,6 +168,7 @@ func build_awaken_aura(
 ) -> Dictionary:
 	var intensity: float = float(illusion_state.get_awaken_aura_intensity(context))
 	return {
+		"width": Geometry.width(context),
 		"active": intensity > 0.001,
 		"intensity": intensity,
 		"boss_center": _get_awaken_aura_center(context) + shake_offset,
@@ -183,7 +193,7 @@ func _resolve_render_scale(context: Dictionary) -> float:
 
 
 func _get_boss_center(context: Dictionary) -> Vector2:
-	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2(330.0, 55.0))
+	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Geometry.boss_origin(context))
 	var boss_size: Vector2 = _get_vector2(context, "boss_paddle_size", Vector2.ZERO)
 	if boss_size == Vector2.ZERO:
 		boss_size = Vector2(
@@ -194,7 +204,7 @@ func _get_boss_center(context: Dictionary) -> Vector2:
 
 
 func _get_awaken_aura_center(context: Dictionary) -> Vector2:
-	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2(330.0, 55.0))
+	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Geometry.boss_origin(context))
 	var boss_size: Vector2 = _get_vector2(context, "boss_paddle_size", Vector2(100.0, 18.0))
 	var boss_hitbox_height: float = float(context.get("boss_hitbox_height", 40.0))
 	return Vector2(

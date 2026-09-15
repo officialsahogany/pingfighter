@@ -1,5 +1,22 @@
 # Godot Port Architecture
 
+## PW-9 Stage 4: common field and Ponk geometry
+
+`stage4_playfield_geometry` owns policy defaults, authored x fractions, centered
+temple/brazier/monk origins and policy actor lanes. Map event owners receive the
+live width before updating; they retain RNG, fixed collision sizes and lifecycle.
+The renderer spreads authored decoration positions while keeping temple/FX sizes
+uniform and consuming live event coordinates without a second horizontal scale.
+
+`stage4_ponk_fx_context_builder` supplies the wide canvas clip; the existing ripple
+host converts it through viewport final and canvas transforms to framebuffer pixels.
+Mobile retains its original fullscreen shader. The Ponk card renderer publishes
+shared layout and displayed rectangles to the common HUD obstacle context/drawer;
+`reset_slot_cooldown` readies only the selected unlocked card's real timer.
+
+Baseline 440806ef8 has only Ponk. Ure/Biyeon have no registered runtime variants.
+Scope and evidence: `docs/reports/pw9_stage4_2026_09_16.md`.
+
 ## PW-9 Stage 3: full-bleed variant geometry
 
 `stages/stage3/stage3_playfield_geometry` owns Stage 3 width lookup, authored

@@ -1,5 +1,23 @@
 # Godot Module Ownership Ledger
 
+## PW-9 Stage 4 (2026-09-16)
+
+- `stage4_playfield_geometry`: policy width/defaults, authored x fractions,
+  centered map hitboxes and policy actor origins; no RNG or mutable state.
+- Stage 4 map/bird/monk/moon/destruction owners retain simulation ownership and
+  cache propagated width for spawn, return, collision and culling boundaries.
+- `stage4_playfield_renderer`: wide position layout separated from fixed object
+  scale; common mirrored floor and no internal wide border.
+- `stage4_ponk_fx_context_builder` / ripple host: live clip projection and
+  framebuffer conversion; existing presentation, prewarm and cleanup retained.
+- Ponk card renderer / shared pillar HUD drawer / `battle_hud_obstacle_context`:
+  shared card size/layout, displayed rectangles, physical card publication and
+  cache invalidation. Ponk skill facade owns selected unlocked cooldown reset.
+- Seals: Stage 4 wide geometry/HUD/guard smokes and Stage 4 Vulkan wrapper,
+  including mobile pixel/RNG and non-unit ripple clip receipts.
+- Only Ponk exists at the designated baseline; missing Ure/Biyeon are explicit
+  scope gaps. Evidence: `docs/reports/pw9_stage4_2026_09_16.md`.
+
 ## PW-9 Stage 3 (2026-09-16)
 
 - `stages/stage3/stage3_playfield_geometry`: live width, normalized authored x,

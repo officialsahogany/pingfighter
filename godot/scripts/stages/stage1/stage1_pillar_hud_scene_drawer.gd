@@ -489,9 +489,9 @@ func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect
 
 
 func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
-	# Stage 3 publishes the same production layout/visible-rect contract.
+	# Supported stages publish the same production layout/visible-rect contract.
 	var stage := int(context.get("current_stage", 1))
-	if stage not in [1, 3] or registry == null:
+	if stage not in [1, 3, 4] or registry == null:
 		return {}
 	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
 	var sanjeok := SanjeokIdentity.skill_variant(registry, 1, variant) == "sanjeok"
@@ -500,6 +500,9 @@ func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictiona
 	if stage == 3:
 		renderer_key = "stage3_boss_skill_hud_renderer"
 		state_key = "stage3_boss_skill_state"
+	elif stage == 4:
+		renderer_key = "stage4_ponk_boss_skill_hud_renderer"
+		state_key = "stage4_ponk_skill_state"
 	var renderer := _get_cached_module(registry, renderer_key)
 	var cooldown := _get_cached_module(registry, state_key)
 	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout"):
