@@ -237,6 +237,10 @@ func apply_power_motion(scene: Dictionary, fps_scale: float, context: Dictionary
 			"current_msec": int(context.get("current_msec", Time.get_ticks_msec())),
 			"boss_pos": _get_vector2(context, "boss_pos", Vector2.ZERO),
 			"boss_paddle_width": float(context.get("boss_paddle_width", 100.0)),
+			# 빙혼비격 영체 배회는 이 축약 컨텍스트에서 전장 폭을 읽는다. 폭이 빠지면 760 으로
+			# 떨어져 와이드 전장 왼쪽 절반만 돈다(실플레이 2026-09-16, GRT-018 부류).
+			"width": float(context.get("width", 760.0)),
+			"height": float(context.get("height", 750.0)),
 		},
 		deps
 	)
