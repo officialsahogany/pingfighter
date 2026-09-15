@@ -444,7 +444,7 @@ func _draw_procedural_portal(
 	_draw_portal_rings(canvas, center, Vector2(radius_x, radius_y), tint, violet, alpha, local_phase)
 	_draw_portal_vortex(canvas, center, Vector2(radius_x, radius_y), side, tint, hot_color, cyan, alpha, local_phase)
 	_draw_portal_sparks(canvas, center, Vector2(radius_x, radius_y), side, kind, tint, hot_color, alpha, local_phase)
-	_draw_portal_throat(canvas, center, Vector2(radius_x, radius_y), side, hot_color, cyan, alpha, local_phase)
+	# 문 목(세로 노란 줄)은 그리지 않는다(사용자 결정 2026-09-16) — 노드 FX 호스트와 동일.
 	if kind.begins_with(ENTRY_FLASH_KIND_PREFIX):
 		# 버스트 포탈의 alpha 는 1 - progress 라 엔벨로프를 여기서 되짚을 수 있다.
 		_draw_entry_flash_layers(canvas, center, size, side, tint, _get_entry_flash_envelope(clamp(1.0 - alpha, 0.0, 1.0)))
@@ -580,32 +580,6 @@ func _draw_portal_sparks(
 		var spark_alpha: float = alpha * (0.32 + 0.24 * sin(local_phase * 2.6 + jf) * sin(local_phase * 2.6 + jf)) * burst_scale
 		var spark_color: Color = hot_color if j % 3 == 0 else Color(tint.r, tint.g, tint.b)
 		ImpactFlareTextureCache.draw_sparkle(canvas, spark_pos, 3.0 + float(j % 4) * 0.7, spark_color, spark_alpha)
-
-
-func _draw_portal_throat(
-	canvas: CanvasItem,
-	center: Vector2,
-	radius_size: Vector2,
-	side: int,
-	hot_color: Color,
-	cyan: Color,
-	alpha: float,
-	local_phase: float
-) -> void:
-	var side_sign: float = -1.0 if side < 0 else 1.0
-	var throat_x: float = side_sign * radius_size.x * (0.32 + 0.06 * sin(local_phase * 2.1))
-	var throat_width: float = 4.5 + 4.0 * abs(sin(local_phase * 2.7))
-	var top := center + Vector2(throat_x, -radius_size.y * 0.88)
-	var bottom := center + Vector2(throat_x, radius_size.y * 0.88)
-	canvas.draw_line(top, bottom, Color(0.18, 0.03, 0.28, alpha * 0.62), throat_width + 5.5, true)
-	canvas.draw_line(top, bottom, Color(hot_color.r, hot_color.g, hot_color.b, alpha * 0.76), throat_width, true)
-	canvas.draw_line(
-		center + Vector2(throat_x - side_sign * radius_size.x * 0.10, -radius_size.y * 0.62),
-		center + Vector2(throat_x + side_sign * radius_size.x * 0.10, radius_size.y * 0.62),
-		Color(cyan.r, cyan.g, cyan.b, alpha * 0.36),
-		max(1.0, throat_width * 0.42),
-		true
-	)
 
 
 func _draw_ellipse_arc_polyline(

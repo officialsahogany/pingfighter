@@ -467,15 +467,8 @@ func _draw_portal_pieces(slot: int, state: Dictionary) -> void:
 	_draw_orbit_shards(center, radius_size, side_sign, tint, hot, alpha, local_phase)
 	_draw_swirl_arcs(center, radius_size, side_sign, tint, cyan, hot, alpha, local_phase)
 
-	var throat_x: float = side_sign * radius_size.x * (0.32 + 0.05 * sin(local_phase * 1.6))
-	draw_line(
-		center + Vector2(throat_x, -radius_size.y * 0.86),
-		center + Vector2(throat_x, radius_size.y * 0.86),
-		Color(hot.r, hot.g, hot.b, alpha * 0.68),
-		4.0 + pulse_value * 3.4,
-		true
-	)
-
+	# 문 목(세로 노란 줄)은 그리지 않는다(사용자 결정 2026-09-16: 건곤환문 이펙트의 노란
+	# 세로줄 제거). 소용돌이·궤도 파편·고리·발광이 문 자리를 알린다.
 	_draw_open_burst_ring(slot, center, size, state)
 	_draw_entry_flash_layers(center, size, side, state, entry_flash)
 
@@ -794,9 +787,8 @@ void fragment() {
 	float lane_phase = fract(r * (3.4 + pulse * 0.50) + angle * 0.12 * side - elapsed * 0.86);
 	float lane = smoothstep(0.36, 0.0, abs(lane_phase - 0.5));
 
-	// Throat (tear-through-space slit on the wall side).
-	float throat = smoothstep(0.085, 0.0, abs(p_warp.x - side * (0.58 + pulse * 0.05)))
-		* smoothstep(1.02, 0.20, abs(p_warp.y));
+	// Throat slit removed (user decision 2026-09-16: no vertical yellow line in the
+	// warp gate effect). The spiral, lanes, rings and core alone read as the gate.
 
 	// Burst — open / wrap shockwave inside the disc.
 	float burst = smoothstep(0.16, 0.0, abs(r - (0.36 + burst_progress * 0.52)))
@@ -816,7 +808,6 @@ void fragment() {
 		spiral * 0.22
 		+ lane * 0.18
 		+ ring_band * 0.36
-		+ throat * 0.40
 		+ burst * 0.50
 		+ flash_iris * 0.72
 		+ flash_band * 0.66
@@ -831,7 +822,7 @@ void fragment() {
 	vec3 hot = hot_color.rgb;
 	vec3 cyan = vec3(0.34, 0.92, 1.0);
 
-	vec3 base = mix(tint, hot, clamp(throat * 0.80 + ring_band * 0.30 + burst * 0.55 + core * 0.45, 0.0, 1.0));
+	vec3 base = mix(tint, hot, clamp(ring_band * 0.30 + burst * 0.55 + core * 0.45, 0.0, 1.0));
 	base = mix(base, cyan, clamp(max(0.0, spiral_b) * 0.22 + lane * 0.16, 0.0, 0.42));
 
 	// Apply chromatic offset only on the rim — warm shift outside, cool shift inside.
