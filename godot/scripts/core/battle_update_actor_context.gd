@@ -7,8 +7,8 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 var player_control_deps_builder: Object = BattleUpdatePlayerControlDepsBuilder.new()
 var boss_ai_context_builder: Object = BattleUpdateBossAiContextBuilder.new()
 
-func build_player_control_config(character_type: String = PlayerCharacterRuntime.SMASHER) -> Dictionary:
-	return player_control_deps_builder.build_config(character_type)
+func build_player_control_config(character_type: String = PlayerCharacterRuntime.SMASHER, owner: Object = null) -> Dictionary:
+	return player_control_deps_builder.build_config(character_type, owner)
 
 
 func build_player_control_deps(registry: Object, character_type: String = PlayerCharacterRuntime.SMASHER) -> Dictionary:

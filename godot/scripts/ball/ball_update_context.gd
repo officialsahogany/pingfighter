@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BallDependencyContext := preload("res://scripts/ball/ball_dependency_context.gd")
 const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_snapshot.gd")
 const BallUpdateStaticConfig := preload("res://scripts/ball/ball_update_static_config.gd")
@@ -19,6 +21,7 @@ func build_update_context(owner: Object) -> Dictionary:
 	_apply_player_paddle_owner_state(static_update_context, owner)
 	_apply_boss_paddle_owner_state(static_update_context, owner)
 	_apply_ball_owner_state(static_update_context, owner)
+	_apply_playfield_width_owner_state(static_update_context, owner)
 	for key in static_update_context:
 		update_context[key] = static_update_context[key]
 	_apply_league_speed_policy(update_context)
@@ -55,6 +58,7 @@ func build_reset_config(owner: Object) -> Dictionary:
 	)))
 	config["player_y"] = float(config.get("height", 750.0)) - float(config["player_paddle_height"])
 	config["boss_paddle_width"] = _get_boss_paddle_width(owner, float(config.get("boss_paddle_width", 100.0)))
+	_apply_playfield_width_owner_state(config, owner)
 	return config
 
 
@@ -76,7 +80,13 @@ func build_serve_config(owner: Object) -> Dictionary:
 	)))
 	_apply_ball_owner_state(config, owner)
 	config["ball_visual_type"] = str(owner_snapshot.get_owner_value(owner, "ball_visual_type", "energy"))
+	_apply_playfield_width_owner_state(config, owner)
 	return config
+
+
+func _apply_playfield_width_owner_state(context: Dictionary, owner: Object) -> void:
+	context["width"] = PlayfieldWidthPolicy.get_width(owner)
+	context["play_right"] = PlayfieldWidthPolicy.get_width(owner)
 
 
 func _apply_ball_owner_state(context: Dictionary, owner: Object) -> void:

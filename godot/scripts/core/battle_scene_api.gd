@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ActiveItemPaddleSync := preload("res://scripts/items/active_item_paddle_sync.gd")
 
 var _paddle_sync: Object = ActiveItemPaddleSync.new()
@@ -329,10 +331,10 @@ func _align_player_to_current_paddle(owner: Object, previous_paddle_size: Vector
 	var next_width: float = max(1.0, float(owner.get("player_paddle_width") if owner.get("player_paddle_width") != null else previous_paddle_size.x))
 	var next_height: float = max(1.0, float(owner.get("player_paddle_height") if owner.get("player_paddle_height") != null else previous_paddle_size.y))
 	var player_pos_value: Variant = owner.get("player_pos")
-	var player_pos := Vector2(760.0 * 0.5 - previous_paddle_size.x * 0.5, 750.0 - previous_paddle_size.y)
+	var player_pos := Vector2(PlayfieldWidthPolicy.get_width(owner) * 0.5 - previous_paddle_size.x * 0.5, 750.0 - previous_paddle_size.y)
 	if player_pos_value is Vector2:
 		player_pos = player_pos_value
 	var center_x: float = player_pos.x + max(1.0, previous_paddle_size.x) * 0.5
-	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, 760.0 - next_width))
+	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - next_width))
 	player_pos.y = 750.0 - next_height
 	owner.set("player_pos", player_pos)

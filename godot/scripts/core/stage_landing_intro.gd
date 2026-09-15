@@ -1,10 +1,13 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 
 const GAME_WIDTH := 760.0
+var game_width := GAME_WIDTH
 const GAME_HEIGHT := 750.0
 const PILLAR_WIDTH := 80.0
 const TUTORIAL_STAGE := 50
@@ -91,6 +94,7 @@ func prewarm_assets_step(stage: int = 1) -> bool:
 
 
 func begin(owner: Object, registry: Object) -> bool:
+	game_width = PlayfieldWidthPolicy.get_width(owner)
 	if active:
 		return true
 	current_stage = int(BattleSceneOwnerReader.get_value(owner, "current_stage", 1))
@@ -205,7 +209,7 @@ func _draw_game_preview(canvas: CanvasItem, owner: Object, target: Rect2) -> voi
 	if target.size.x <= 1.0 or target.size.y <= 1.0:
 		return
 	canvas.draw_rect(target.grow(4.0), Color(0.0, 0.0, 0.0, 0.72))
-	canvas.draw_set_transform(target.position, 0.0, Vector2(target.size.x / GAME_WIDTH, target.size.y / GAME_HEIGHT))
+	canvas.draw_set_transform(target.position, 0.0, Vector2(target.size.x / game_width, target.size.y / GAME_HEIGHT))
 	_draw_playfield_snapshot(canvas, owner)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -214,25 +218,25 @@ func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object) -> void:
 	var textures: Dictionary = BattleSceneOwnerReader.get_dictionary(owner, "battle_textures")
 	var background = textures.get("stage1_center_background_texture", null)
 	if background is Texture2D:
-		canvas.draw_texture_rect(background, Rect2(0.0, 0.0, GAME_WIDTH, GAME_HEIGHT), false)
+		canvas.draw_texture_rect(background, Rect2(0.0, 0.0, game_width, GAME_HEIGHT), false)
 	else:
 		_draw_fallback_playfield(canvas)
 
 	var border = textures.get("stage1_center_border_texture", null)
 	if border is Texture2D:
-		canvas.draw_texture_rect(border, Rect2(0.0, 0.0, GAME_WIDTH, GAME_HEIGHT), false)
+		canvas.draw_texture_rect(border, Rect2(0.0, 0.0, game_width, GAME_HEIGHT), false)
 	else:
-		canvas.draw_rect(Rect2(4.0, 4.0, GAME_WIDTH - 8.0, GAME_HEIGHT - 8.0), Color(0.74, 0.58, 0.24, 0.9), false, 4.0)
+		canvas.draw_rect(Rect2(4.0, 4.0, game_width - 8.0, GAME_HEIGHT - 8.0), Color(0.74, 0.58, 0.24, 0.9), false, 4.0)
 
 
 func _draw_fallback_playfield(canvas: CanvasItem) -> void:
-	canvas.draw_rect(Rect2(0.0, 0.0, GAME_WIDTH, GAME_HEIGHT), Color(0.25, 0.24, 0.21, 1.0))
-	var center := Vector2(GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5)
-	canvas.draw_line(Vector2(0.0, center.y), Vector2(GAME_WIDTH, center.y), Color(0.44, 0.38, 0.27, 0.85), 3.0)
+	canvas.draw_rect(Rect2(0.0, 0.0, game_width, GAME_HEIGHT), Color(0.25, 0.24, 0.21, 1.0))
+	var center := Vector2(game_width * 0.5, GAME_HEIGHT * 0.5)
+	canvas.draw_line(Vector2(0.0, center.y), Vector2(game_width, center.y), Color(0.44, 0.38, 0.27, 0.85), 3.0)
 	canvas.draw_arc(center, 88.0, 0.0, TAU, 96, Color(0.58, 0.48, 0.31, 0.75), 3.0)
 	for idx in range(18):
 		var y := float(idx) * 42.0 + 12.0
-		canvas.draw_line(Vector2(20.0, y), Vector2(GAME_WIDTH - 20.0, y + 8.0), Color(0.12, 0.10, 0.08, 0.18), 1.0)
+		canvas.draw_line(Vector2(20.0, y), Vector2(game_width - 20.0, y + 8.0), Color(0.12, 0.10, 0.08, 0.18), 1.0)
 
 
 func _draw_arena_border(canvas: CanvasItem, rect: Rect2, arena_scale: float) -> void:
@@ -343,14 +347,14 @@ func _get_game_rect(registry: Object, view_size: Vector2) -> Rect2:
 		return cached_game_rect
 	var layout_module: Object = _get_instance(registry, "battle_view_layout")
 	if layout_module != null and layout_module.has_method("build_game_layout"):
-		var layout: Dictionary = layout_module.build_game_layout(view_size, GAME_WIDTH, GAME_HEIGHT)
+		var layout: Dictionary = layout_module.build_game_layout(view_size, game_width, GAME_HEIGHT)
 		cached_game_rect = Rect2(
 			_as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO),
-			_as_vector2(layout.get("game_size", Vector2(GAME_WIDTH, GAME_HEIGHT)), Vector2(GAME_WIDTH, GAME_HEIGHT))
+			_as_vector2(layout.get("game_size", Vector2(game_width, GAME_HEIGHT)), Vector2(game_width, GAME_HEIGHT))
 		)
 		cached_game_rect_view_size = view_size
 		return cached_game_rect
-	var fallback_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+	var fallback_size := Vector2(game_width, GAME_HEIGHT)
 	cached_game_rect = Rect2((view_size - fallback_size) * 0.5, fallback_size)
 	cached_game_rect_view_size = view_size
 	return cached_game_rect

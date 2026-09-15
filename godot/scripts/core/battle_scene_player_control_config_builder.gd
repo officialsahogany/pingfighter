@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -78,7 +80,8 @@ func build_config(owner: Object, registry: Object, character_type: String, conte
 	config["boss_pos"] = _get_owner_vector2(owner, "boss_pos", Vector2.ZERO)
 	config["boss_paddle_width"] = max(1.0, float(_get_owner_value(owner, "boss_paddle_width", BOSS_PADDLE_WIDTH)))
 	config["boss_hitbox_height"] = max(1.0, float(_get_owner_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT)))
-	config["width"] = 760.0
+	config["width"] = PlayfieldWidthPolicy.get_width(owner)
+	config["play_right"] = PlayfieldWidthPolicy.get_width(owner)
 	config["height"] = 750.0
 	config["current_stage"] = max(1, int(_get_owner_value(owner, "current_stage", 1)))
 	config["boss_visual_center_y_offset"] = _get_boss_visual_center_y_offset(int(config["current_stage"]))
@@ -240,9 +243,9 @@ func _align_optimus_paddle(owner: Object, previous_paddle_size: Vector2) -> void
 	var next_height: float = max(1.0, float(_get_owner_value(owner, "player_paddle_height", previous_paddle_size.y)))
 	if is_equal_approx(previous_paddle_size.x, next_width) and is_equal_approx(previous_paddle_size.y, next_height):
 		return
-	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(760.0 * 0.5 - previous_paddle_size.x * 0.5, 750.0 - previous_paddle_size.y))
+	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2(PlayfieldWidthPolicy.get_width(owner) * 0.5 - previous_paddle_size.x * 0.5, 750.0 - previous_paddle_size.y))
 	var center_x: float = player_pos.x + previous_paddle_size.x * 0.5
-	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, 760.0 - next_width))
+	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - next_width))
 	player_pos.y = 750.0 - next_height
 	owner.set("player_pos", player_pos)
 

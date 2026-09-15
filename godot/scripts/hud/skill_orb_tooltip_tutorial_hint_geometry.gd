@@ -27,7 +27,7 @@ static func get_highlight_rect(
 		return Rect2()
 	if layout_helper == null or not layout_helper.has_method("build_layout") or not layout_helper.has_method("build_skill_orb_context"):
 		return Rect2()
-	var scene_config: Dictionary = _build_scene_config(registry)
+	var scene_config: Dictionary = _build_scene_config(registry, owner)
 	var layout: Dictionary = _build_layout(
 		registry,
 		view_size,
@@ -75,10 +75,10 @@ static func _build_layout(registry: Object, view_size: Vector2, width: float, he
 	}
 
 
-static func _build_scene_config(registry: Object) -> Dictionary:
+static func _build_scene_config(registry: Object, owner: Object = null) -> Dictionary:
 	var config: Object = _get_instance(registry, "battle_scene_config")
 	if config != null and config.has_method("build_draw_context"):
-		return config.build_draw_context()
+		return config.build_draw_context(owner)
 	return {
 		"width": 760.0,
 		"height": 750.0,

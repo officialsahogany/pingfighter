@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const WIDTH := 760.0
@@ -25,7 +27,7 @@ func build_startup_context(owner: Object) -> Dictionary:
 	var ai_mode := normalize_league_mode(str(_get_owner_value(owner, "ai_mode", "champion")))
 	var league_boss_paddle_scale: float = get_league_boss_paddle_scale_for_mode(ai_mode)
 	return {
-		"width": WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
 		"pillar_width": PILLAR_WIDTH,
 		"player_y": PLAYER_Y,
@@ -46,9 +48,9 @@ func build_startup_context(owner: Object) -> Dictionary:
 	}
 
 
-func build_draw_context() -> Dictionary:
+func build_draw_context(owner: Object = null) -> Dictionary:
 	return {
-		"width": WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
 		"pillar_width": PILLAR_WIDTH,
 	}

@@ -49,7 +49,7 @@ func _build_layout(view_size: Vector2, width: float, height: float) -> Dictionar
 func _build_scene_config() -> Dictionary:
 	var config: Object = _get_instance("battle_scene_config")
 	if config != null and config.has_method("build_draw_context"):
-		return config.build_draw_context()
+		return config.build_draw_context(owner_node)
 	return {
 		"width": 760.0,
 		"height": 750.0,

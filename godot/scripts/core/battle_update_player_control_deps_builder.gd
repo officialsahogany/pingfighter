@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const PlayerSkillLockInputProxy := preload("res://scripts/characters/player_skill_lock_input_proxy.gd")
 const Stage3CurseControlInputProxy := preload("res://scripts/stages/stage3/stage3_curse_control_input_proxy.gd")
@@ -26,10 +28,11 @@ var _cached_skill_lock_lingpet_runtime: Object = null
 var _cached_skill_lock_input_proxy: Object = null
 
 
-func build_config(character_type: String = PlayerCharacterRuntime.SMASHER) -> Dictionary:
+func build_config(character_type: String = PlayerCharacterRuntime.SMASHER, owner: Object = null) -> Dictionary:
 	var config := {
 		"play_left": PLAY_LEFT,
-		"play_right": PLAY_RIGHT,
+		"play_right": PlayfieldWidthPolicy.get_width(owner),
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"paddle_width": PADDLE_WIDTH,
 		"selected_character_type": character_type,
 	}

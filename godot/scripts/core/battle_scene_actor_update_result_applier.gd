@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const MethodArityCache := preload("res://scripts/core/method_arity_cache.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -172,7 +174,7 @@ func _apply_player_paddle_size_result(owner: Object, result: Dictionary) -> void
 	var is_optimus: bool = _character_runtime.is_optimus(_get_owner_value(owner, "selected_character_type", ""))
 	var center_x: float = player_pos.x + current_width * 0.5
 	var bottom_y: float = FIELD_HEIGHT if is_optimus else player_pos.y + current_height
-	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, FIELD_WIDTH - next_width))
+	player_pos.x = clamp(center_x - next_width * 0.5, 0.0, max(0.0, PlayfieldWidthPolicy.get_width(owner) - next_width))
 	player_pos.y = clamp(bottom_y - next_height, 0.0, max(0.0, FIELD_HEIGHT - next_height))
 	owner.set("player_pos", player_pos)
 	owner.set("player_paddle_width", next_width)

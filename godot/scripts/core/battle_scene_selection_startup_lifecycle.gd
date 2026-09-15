@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
@@ -45,6 +47,7 @@ func apply_selection_state(owner: Object) -> void:
 	var stage_boss_entry: Dictionary = StageBossVariantCatalog.get_entry(entry_stage, stage_boss_variant)
 	var boss_paddle_scale := maxf(0.1, float(stage_boss_entry.get("boss_paddle_scale", 1.0)))
 	owner.set("current_stage", entry_stage)
+	PlayfieldWidthPolicy.apply_stage_entry(owner)
 	owner.set("stage1_boss_variant", stage1_boss_variant if entry_stage == 1 else "dalji")
 	owner.set("stage_boss_variant", stage_boss_variant)
 	owner.set("boss_paddle_width", 100.0 * boss_paddle_scale)

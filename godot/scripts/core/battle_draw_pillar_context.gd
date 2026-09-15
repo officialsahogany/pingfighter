@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -29,8 +31,8 @@ func build_scene_context(
 		"current_msec": Time.get_ticks_msec(),
 		"view_size": view_size,
 		"game_offset": _get_vector2(layout, "game_offset", Vector2.ZERO),
-		"game_size": _get_vector2(layout, "game_size", Vector2(WIDTH, HEIGHT)),
-		"width": WIDTH,
+		"game_size": _get_vector2(layout, "game_size", Vector2(PlayfieldWidthPolicy.get_width(owner), HEIGHT)),
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
 		"current_stage": int(_get_owner_value(owner, "current_stage", 1)),
 		"stage1_boss_variant": str(_get_owner_value(owner, "stage1_boss_variant", "dalji")),

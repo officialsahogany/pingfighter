@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -13,6 +15,7 @@ var character_runtime: Object = PlayerCharacterRuntime.new()
 var _cached_mouse_pos := INVALID_MOUSE_POS
 var _cached_view_size := Vector2.ZERO
 var _cached_stage := 0
+var _cached_width := 0.0
 var _cached_character_type := ""
 var _cached_result: Dictionary = {}
 var _cached_msec := -1000000
@@ -39,7 +42,7 @@ func update_hover_state(owner: Object, registry: Object) -> Dictionary:
 		return {}
 	if _can_reuse_cached_result(owner, mouse_pos, view_size):
 		return _cached_result.duplicate(true)
-	var scene_config: Dictionary = _build_scene_config(registry)
+	var scene_config: Dictionary = _build_scene_config(registry, owner)
 	var layout: Dictionary = _build_layout(
 		registry,
 		view_size,
@@ -438,10 +441,10 @@ func _build_layout(registry: Object, view_size: Vector2, width: float, height: f
 	}
 
 
-func _build_scene_config(registry: Object) -> Dictionary:
+func _build_scene_config(registry: Object, owner: Object = null) -> Dictionary:
 	var config: Object = _get_instance(registry, "battle_scene_config")
 	if config != null and config.has_method("build_draw_context"):
-		return config.build_draw_context()
+		return config.build_draw_context(owner)
 	return {
 		"width": 760.0,
 		"height": 750.0,
@@ -468,6 +471,8 @@ func _can_reuse_cached_result(owner: Object, mouse_pos: Vector2, view_size: Vect
 		return false
 	if mouse_pos != _cached_mouse_pos or view_size != _cached_view_size:
 		return false
+	if PlayfieldWidthPolicy.get_width(owner) != _cached_width:
+		return false
 	if int(_get_owner_value(owner, "current_stage", 1)) != _cached_stage:
 		return false
 	if str(_get_owner_value(owner, "selected_character_type", "")) != _cached_character_type:
@@ -479,6 +484,7 @@ func _store_cached_result(owner: Object, mouse_pos: Vector2, view_size: Vector2,
 	_cached_mouse_pos = mouse_pos
 	_cached_view_size = view_size
 	_cached_stage = int(_get_owner_value(owner, "current_stage", 1))
+	_cached_width = PlayfieldWidthPolicy.get_width(owner)
 	_cached_character_type = str(_get_owner_value(owner, "selected_character_type", ""))
 	_cached_result = result.duplicate(true)
 	_cached_msec = Time.get_ticks_msec()

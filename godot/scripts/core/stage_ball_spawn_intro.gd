@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const StageBallSpawnIntroAtmosphereRenderer := preload("res://scripts/core/stage_ball_spawn_intro_atmosphere_renderer.gd")
@@ -20,6 +22,7 @@ const StageBallSpawnIntroTextureCache := preload("res://scripts/core/stage_ball_
 
 # === Game-space constants ===
 const GAME_WIDTH := 760.0
+var game_width := GAME_WIDTH
 const GAME_HEIGHT := 750.0
 const TUTORIAL_STAGE := 50
 const PREWARM_TIME_BUDGET_USEC := 8000
@@ -73,8 +76,8 @@ var serve_handoff_done := false
 var elapsed_sec := 0.0
 var current_stage := 1
 var player_serves := true
-var start_pos := Vector2(GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5)
-var target_pos := Vector2(GAME_WIDTH * 0.5, PLAYER_Y - BALL_RENDER_RADIUS)
+var start_pos := Vector2(game_width * 0.5, GAME_HEIGHT * 0.5)
+var target_pos := Vector2(game_width * 0.5, PLAYER_Y - BALL_RENDER_RADIUS)
 
 var rng := RandomNumberGenerator.new()
 
@@ -224,9 +227,10 @@ func _remaining_budget_usec(deadline_usec: int) -> int:
 
 
 func begin(owner: Object, registry: Object) -> bool:
+	game_width = PlayfieldWidthPolicy.get_width(owner)
 	return intro_lifecycle.begin_intro(self, owner, registry, {
 		"tutorial_stage": TUTORIAL_STAGE,
-		"game_width": GAME_WIDTH,
+		"game_width": game_width,
 		"game_height": GAME_HEIGHT,
 	})
 
@@ -442,7 +446,7 @@ func _tear_down_pillar_overlay_host() -> void:
 
 func _spawn_initial_entities() -> void:
 	intro_lifecycle.spawn_initial_entities(self, {
-		"game_width": GAME_WIDTH,
+		"game_width": game_width,
 		"game_height": GAME_HEIGHT,
 		"quantum_particle_base": QUANTUM_PARTICLE_BASE,
 		"vortex_ring_count": VORTEX_RING_COUNT,
@@ -467,7 +471,7 @@ func _get_ball_body_texture() -> ImageTexture:
 # === Phase 1: Energy condensation (2.0s) ===
 func _update_phase_1(dt: float) -> void:
 	phase_1_updater.update(self, dt, {
-		"game_width": GAME_WIDTH,
+		"game_width": game_width,
 		"game_height": GAME_HEIGHT,
 		"phase_1_duration": PHASE_1_DURATION,
 		"quantum_particle_hard_cap": QUANTUM_PARTICLE_HARD_CAP,
@@ -572,7 +576,7 @@ func _update_energy_ring(ring: Dictionary, dt: float, new_center: Vector2) -> vo
 
 
 func _spawn_phase1_lightning(progress: float) -> void:
-	var max_radius: float = min(GAME_WIDTH, GAME_HEIGHT) * 0.4 * (1.0 - progress * 0.5)
+	var max_radius: float = min(game_width, GAME_HEIGHT) * 0.4 * (1.0 - progress * 0.5)
 	# Single bolt per spawn tick (was 1-3) ??keeps active bolt count bounded.
 	if lightning_bolts.size() >= MAX_LIGHTNING_BOLTS:
 		return
@@ -725,7 +729,7 @@ func _draw_haze_clouds(canvas: CanvasItem, phase: int) -> void:
 		PHASE_1_DURATION,
 		PHASE_2_DURATION,
 		PHASE_3_DURATION,
-		GAME_WIDTH,
+		game_width,
 		GAME_HEIGHT,
 		_get_ball_texture()
 	)
@@ -750,7 +754,7 @@ func _draw_god_rays(canvas: CanvasItem, phase: int) -> void:
 		elapsed_sec,
 		PHASE_1_DURATION,
 		PHASE_2_DURATION,
-		GAME_WIDTH,
+		game_width,
 		GAME_HEIGHT,
 		start_pos
 	)
@@ -765,7 +769,7 @@ func _draw_aurora_fog(canvas: CanvasItem) -> void:
 		canvas,
 		fog_alpha,
 		fog_color,
-		GAME_WIDTH,
+		game_width,
 		GAME_HEIGHT,
 		start_pos,
 		_get_glow_texture()
@@ -835,7 +839,7 @@ func _draw_ball(canvas: CanvasItem, pos: Vector2, scale: float, alpha: float, dr
 
 
 func _draw_phase_flash(canvas: CanvasItem, ball_state: Dictionary) -> void:
-	ball_renderer.draw_phase_flash(canvas, ball_state, elapsed_sec, GAME_WIDTH, GAME_HEIGHT)
+	ball_renderer.draw_phase_flash(canvas, ball_state, elapsed_sec, game_width, GAME_HEIGHT)
 
 
 # === Ball-state composition ===
@@ -881,10 +885,10 @@ func _apply_owner_spawn_snapshot(owner: Object, ball_pos: Vector2) -> void:
 func _build_layout(registry: Object, view_size: Vector2) -> Dictionary:
 	var layout_module: Object = _get_instance(registry, "battle_view_layout")
 	if layout_module != null and layout_module.has_method("build_game_layout"):
-		return layout_module.build_game_layout(view_size, GAME_WIDTH, GAME_HEIGHT)
+		return layout_module.build_game_layout(view_size, game_width, GAME_HEIGHT)
 	return {
-		"game_size": Vector2(GAME_WIDTH, GAME_HEIGHT),
-		"game_offset": (view_size - Vector2(GAME_WIDTH, GAME_HEIGHT)) * 0.5,
+		"game_size": Vector2(game_width, GAME_HEIGHT),
+		"game_offset": (view_size - Vector2(game_width, GAME_HEIGHT)) * 0.5,
 		"render_scale": 1.0,
 	}
 

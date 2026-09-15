@@ -750,7 +750,7 @@ func _build_draw_surface(canvas: CanvasItem, registry: Object, config: Dictionar
 		return {}
 	var scene_config: Dictionary = config
 	if scene_config.is_empty():
-		scene_config = _build_scene_config(registry)
+		scene_config = _build_scene_config(registry, _get_context_owner(canvas, config))
 	var width: float = float(scene_config.get("width", 760.0))
 	var height: float = float(scene_config.get("height", 750.0))
 	var pillar_width: float = float(scene_config.get("pillar_width", 80.0))
@@ -1167,10 +1167,10 @@ func _get_stage_instance(registry: Object, current_stage: int, role: String, fal
 	return _get_instance(registry, fallback_key)
 
 
-func _build_scene_config(registry: Object) -> Dictionary:
+func _build_scene_config(registry: Object, owner: Object = null) -> Dictionary:
 	var config: Object = _get_instance(registry, "battle_scene_config")
 	if config != null and config.has_method("build_draw_context"):
-		return config.build_draw_context()
+		return config.build_draw_context(owner)
 	return {
 		"width": 760.0,
 		"height": 750.0,

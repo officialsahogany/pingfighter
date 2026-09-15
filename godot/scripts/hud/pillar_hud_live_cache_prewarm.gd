@@ -21,7 +21,7 @@ func prewarm_step(owner: Object, module_getter: Callable) -> bool:
 	var scene_config: Object = module_getter.call("battle_scene_config")
 	if view_layout == null or ui == null or renderer == null or scene_config == null:
 		return true
-	var config: Dictionary = scene_config.build_draw_context()
+	var config: Dictionary = scene_config.build_draw_context(owner)
 	var game_layout: Dictionary = view_layout.build_game_layout(
 		owner.get_viewport_rect().size, float(config["width"]), float(config["height"])
 	)

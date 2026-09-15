@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const CharacterInfoOverlayHost := preload("res://scripts/hud/character_info_overlay_host.gd")
 const BattleSceneOverlayFrameUtils := preload("res://scripts/core/battle_scene_overlay_frame_utils.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
@@ -391,7 +393,7 @@ func _sync_angel_blessing_overlay_host(owner: Object, module_getter: Callable, f
 		host.set_active(false)
 		return
 	var view_size := BattleSceneOverlayFrameUtils.get_view_size(owner)
-	var layout: Dictionary = _battle_view_layout.build_game_layout(view_size, 760.0, 750.0)
+	var layout: Dictionary = _battle_view_layout.build_game_layout(view_size, PlayfieldWidthPolicy.get_width(owner), 750.0)
 	host.sync_state(snapshot, _get_owner_player_pos(owner), layout)
 
 

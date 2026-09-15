@@ -143,7 +143,7 @@ func get_highlight_rect(owner: Object, registry: Object, view_size: Vector2) -> 
 	if active_item_slots.is_empty():
 		return Rect2()
 	var target_index: int = clampi(_target_slot_index, 0, active_item_slots.size() - 1)
-	var scene_config: Dictionary = _build_scene_config(registry)
+	var scene_config: Dictionary = _build_scene_config(registry, owner)
 	var layout: Dictionary = _build_layout(
 		registry,
 		view_size,
@@ -336,10 +336,10 @@ func _build_layout(registry: Object, view_size: Vector2, width: float, height: f
 	}
 
 
-func _build_scene_config(registry: Object) -> Dictionary:
+func _build_scene_config(registry: Object, owner: Object = null) -> Dictionary:
 	var config: Object = _get_instance(registry, "battle_scene_config")
 	if config != null and config.has_method("build_draw_context"):
-		return config.build_draw_context()
+		return config.build_draw_context(owner)
 	return {
 		"width": 760.0,
 		"height": 750.0,

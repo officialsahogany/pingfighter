@@ -169,7 +169,7 @@ func draw_smasher_overdrive_meteor_effect(
 		overdrive_state.draw_meteor_fx(
 			canvas,
 			shake_offset,
-			_build_node_fx_layout(canvas, registry)
+			_build_node_fx_layout(canvas, registry, draw_context)
 		)
 
 
@@ -422,7 +422,7 @@ func draw_viper_skill_effects(
 	var viper_skill_runtime: Object = _get_instance(registry, "viper_skill_runtime")
 	if _has_visible_effects(viper_skill_runtime) and viper_skill_runtime.has_method("draw"):
 		var effect_lod_scale: float = ViperAirborneLod.effect_scale(draw_context)
-		var node_fx_layout: Dictionary = _build_node_fx_layout(canvas, registry)
+		var node_fx_layout: Dictionary = _build_node_fx_layout(canvas, registry, draw_context)
 		viper_skill_runtime.draw(
 			canvas,
 			shake_offset,
@@ -457,7 +457,7 @@ func draw_commando_supply_drop_effects(
 		return
 	var supply_state: Object = _get_instance(registry, "commando_supply_drop_state")
 	if _has_visible_effects(supply_state) and supply_state.has_method("draw"):
-		supply_state.draw(canvas, shake_offset, _build_node_fx_layout(canvas, registry))
+		supply_state.draw(canvas, shake_offset, _build_node_fx_layout(canvas, registry, draw_context))
 
 
 func draw_dash_spirit_effects(
@@ -662,7 +662,7 @@ func draw_warp_gate_effects(
 		warp_gate_state.draw(
 			canvas,
 			shake_offset,
-			_build_node_fx_layout(canvas, registry),
+			_build_node_fx_layout(canvas, registry, draw_context),
 			_get_instance(registry, "horizontal_timer_gauge_stack")
 		)
 
@@ -681,7 +681,7 @@ func draw_smasher_wheel_effects(
 			canvas,
 			shake_offset,
 			_get_instance(registry, "horizontal_timer_gauge_stack"),
-			_build_node_fx_layout(canvas, registry)
+			_build_node_fx_layout(canvas, registry, draw_context)
 		)
 
 
@@ -825,17 +825,19 @@ func _method_accepts_argument_count(target: Object, method_name: String, request
 	return false
 
 
-func _build_node_fx_layout(canvas: CanvasItem, registry: Object) -> Dictionary:
+func _build_node_fx_layout(canvas: CanvasItem, registry: Object, draw_context: Dictionary = {}) -> Dictionary:
 	var render_scale: float = 1.0
 	var game_offset := Vector2.ZERO
 	var layout_module: Object = _get_instance(registry, "battle_view_layout")
 	if canvas != null and layout_module != null and layout_module.has_method("build_game_layout"):
-		var layout: Dictionary = layout_module.build_game_layout(canvas.get_viewport_rect().size, 760.0, 750.0)
+		var layout: Dictionary = layout_module.build_game_layout(canvas.get_viewport_rect().size, float(draw_context.get("width", 760.0)), 750.0)
 		render_scale = max(0.01, float(layout.get("render_scale", 1.0)))
 		game_offset = _get_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	return {
 		"game_offset": game_offset,
 		"render_scale": render_scale,
+		"width": float(draw_context.get("width", 760.0)),
+		"game_size": Vector2(float(draw_context.get("width", 760.0)), 750.0) * render_scale,
 	}
 
 

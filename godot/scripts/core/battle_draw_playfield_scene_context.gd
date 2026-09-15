@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -42,7 +44,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		player_paddle_visual_scale_override,
 		runtime_paddle_base_width
 	)
-	var layout: Dictionary = _build_game_layout(owner, registry, WIDTH, HEIGHT)
+	var layout: Dictionary = _build_game_layout(owner, registry, PlayfieldWidthPolicy.get_width(owner), HEIGHT)
 	var dash_snapshot: Dictionary = _get_dash_snapshot(registry)
 	var viper_knockback_overlay_active: bool = bool(_get_owner_value(owner, "viper_knockback_overlay_active", false))
 	var viper_jetpack_active: bool = false
@@ -64,10 +66,10 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"boss_soul_ascension_hidden": bool(_get_owner_value(owner, "boss_soul_ascension_hidden", false)),
 		"shake_offset": shake_offset,
 		"current_msec": current_msec,
-		"width": WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
 		"game_offset": _get_layout_vector2(layout, "game_offset", Vector2.ZERO),
-		"game_size": _get_layout_vector2(layout, "game_size", Vector2(WIDTH, HEIGHT)),
+		"game_size": _get_layout_vector2(layout, "game_size", Vector2(PlayfieldWidthPolicy.get_width(owner), HEIGHT)),
 		"render_scale": max(0.001, float(layout.get("render_scale", 1.0))),
 		"selected_character_type": selected_character_type,
 		"selected_character_name": str(_get_owner_value(owner, "selected_character_name", "")),
@@ -79,7 +81,7 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"weather_event_active": bool(_get_owner_value(owner, "weather_event_active", false)),
 		"weather_event_context": _get_owner_dict(owner, "weather_event_context"),
 		"play_left": PLAY_LEFT,
-		"play_right": PLAY_RIGHT,
+		"play_right": PlayfieldWidthPolicy.get_width(owner),
 		"dash_snapshot": dash_snapshot,
 		"textures": _get_owner_dict(owner, "battle_textures"),
 		"player_customization_overlays_enabled": bool(_get_owner_value(owner, "player_customization_overlays_enabled", true)),

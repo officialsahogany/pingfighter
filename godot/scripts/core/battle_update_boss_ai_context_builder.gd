@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -103,9 +105,9 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 	var boss_dash_profile: Dictionary = _build_boss_dash_profile(current_stage)
 	var boss_mistake_profile: Dictionary = _build_boss_mistake_profile(current_stage, ai_mode)
 	return {
-		"width": WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"play_left": PLAY_LEFT,
-		"play_right": PLAY_RIGHT,
+		"play_right": PlayfieldWidthPolicy.get_width(owner),
 		"current_stage": current_stage,
 		"stage1_boss_variant": str(_get_owner_value(owner, "stage1_boss_variant", "dalji")),
 		"ai_mode": ai_mode,

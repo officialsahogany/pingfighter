@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const GAME_WIDTH := 760.0
 const GAME_HEIGHT := 750.0
 const GUARDIAN_TOGGLE_ACTION := &"guardian_toggle"
@@ -90,7 +92,7 @@ func _handle_companion_click(
 		return false
 	var layout: Dictionary = _build_input_game_layout(owner, module_getter)
 	var game_offset: Vector2 = _get_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	var default_game_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+	var default_game_size := Vector2(PlayfieldWidthPolicy.get_width(owner), GAME_HEIGHT)
 	var game_size: Vector2 = _get_vector2(layout.get("game_size", default_game_size), default_game_size)
 	var render_scale: float = maxf(0.001, float(layout.get("render_scale", 1.0)))
 	if not Rect2(game_offset, game_size).has_point(mouse_event.position):
@@ -165,8 +167,8 @@ func _build_input_game_layout(owner: Object, module_getter: Callable) -> Diction
 	var view_size := _get_view_size(owner)
 	var view_layout: Object = _get_module(module_getter, "battle_view_layout")
 	if view_layout != null and view_layout.has_method("build_game_layout"):
-		return view_layout.build_game_layout(view_size, GAME_WIDTH, GAME_HEIGHT)
-	var game_size := Vector2(GAME_WIDTH, GAME_HEIGHT)
+		return view_layout.build_game_layout(view_size, PlayfieldWidthPolicy.get_width(owner), GAME_HEIGHT)
+	var game_size := Vector2(PlayfieldWidthPolicy.get_width(owner), GAME_HEIGHT)
 	return {
 		"view_size": view_size,
 		"game_offset": (view_size - game_size) * 0.5,
@@ -182,7 +184,7 @@ func _get_view_size(owner: Object) -> Vector2:
 		var viewport: Viewport = owner.get_viewport()
 		if viewport != null:
 			return viewport.get_visible_rect().size
-	return Vector2(GAME_WIDTH, GAME_HEIGHT)
+	return Vector2(PlayfieldWidthPolicy.get_width(owner), GAME_HEIGHT)
 
 
 func _get_vector2(value: Variant, fallback: Vector2) -> Vector2:

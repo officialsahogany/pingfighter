@@ -11,6 +11,7 @@ const ORBIT_RINGS_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ba
 const RAY_BURST_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_ray_burst_imagegen_v1.png"
 const PREWARM_TIME_BUDGET_USEC := 8000
 const GAME_SIZE := Vector2(760.0, 750.0)
+var _game_size := GAME_SIZE
 # In Godot the playfield is the FULL game canvas (game x=0..760). The "pillars"
 # that the legacy Python codebase carved out at x=0..80 / 680..760 are not
 # present here — outer pillar chrome lives in the screen letterbox area
@@ -322,6 +323,10 @@ func sync_layout(layout: Dictionary) -> void:
 	position = _get_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var render_scale: float = float(layout.get("render_scale", 1.0))
 	scale = Vector2(render_scale, render_scale)
+	_game_size = _get_vector2(layout.get("game_size", GAME_SIZE * render_scale), GAME_SIZE * render_scale) / maxf(0.001, render_scale)
+	for layer in [_playfield_clip, _playfield_accent_layer, _intro_render_layer]:
+		if layer != null:
+			layer.size = _game_size
 	_layout_synced = true
 	visible = _running
 	_queue_fx_redraw()
@@ -478,13 +483,13 @@ func get_debug_status() -> Dictionary:
 			and _playfield_clip.clip_contents
 			and _playfield_clip.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
 			and _playfield_clip.position == PLAYFIELD_CLIP_POSITION
-			and _playfield_clip.size == PLAYFIELD_CLIP_SIZE
+			and _playfield_clip.size == _game_size
 		),
 		"procedural_accents_clipped_to_playfield": (
 			_playfield_accent_layer != null
 			and _playfield_clip != null
 			and _playfield_accent_layer.get_parent() == _playfield_clip
-			and _playfield_accent_layer.size == GAME_SIZE
+			and _playfield_accent_layer.size == _game_size
 		),
 		"intro_renderer_clipped_to_playfield": (
 			_intro_render_layer != null
@@ -513,7 +518,7 @@ func _draw_clipped_accents(canvas: CanvasItem) -> void:
 	var pulse: float = 0.45 + 0.55 * sin(elapsed_sec * 17.0)
 	var flash_alpha: float = fx_flash * 0.12 + fx_launch_burst * 0.10
 	if flash_alpha > 0.01:
-		canvas.draw_rect(Rect2(Vector2.ZERO, GAME_SIZE), _tinted_color(Color(0.58, 0.88, 1.0, flash_alpha)), true)
+		canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), _tinted_color(Color(0.58, 0.88, 1.0, flash_alpha)), true)
 	var ray_alpha: float = clamp((fx_core_alpha * 0.18 + fx_launch_burst * 0.26) * ball_alpha, 0.0, 0.45)
 	if ray_alpha <= 0.01:
 		return
@@ -531,7 +536,7 @@ func _build_children() -> void:
 	_playfield_clip = Control.new()
 	_playfield_clip.name = "BallSpawnPlayfieldClip"
 	_playfield_clip.position = PLAYFIELD_CLIP_POSITION
-	_playfield_clip.size = PLAYFIELD_CLIP_SIZE
+	_playfield_clip.size = _game_size
 	_playfield_clip.clip_contents = true
 	_playfield_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_playfield_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -541,7 +546,7 @@ func _build_children() -> void:
 	_playfield_accent_layer.name = "BallSpawnPlayfieldAccentLayer"
 	_playfield_accent_layer.host = self
 	_playfield_accent_layer.position = Vector2.ZERO
-	_playfield_accent_layer.size = GAME_SIZE
+	_playfield_accent_layer.size = _game_size
 	_playfield_accent_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_playfield_accent_layer.z_index = 0
 	_playfield_clip.add_child(_playfield_accent_layer)
@@ -550,7 +555,7 @@ func _build_children() -> void:
 	_intro_render_layer.name = "BallSpawnIntroDrawBridge"
 	_intro_render_layer.intro = _intro_renderer
 	_intro_render_layer.position = Vector2.ZERO
-	_intro_render_layer.size = GAME_SIZE
+	_intro_render_layer.size = _game_size
 	_intro_render_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_intro_render_layer.z_index = 6
 	_playfield_clip.add_child(_intro_render_layer)
@@ -983,7 +988,7 @@ func _draw_phase1_accents(canvas: CanvasItem) -> void:
 	var intensity: float = clamp(fx_phase1_intensity, 0.0, 1.0)
 	var flash: float = clamp(fx_phase1_flash, 0.0, 1.0)
 	if flash > 0.01:
-		canvas.draw_rect(Rect2(Vector2.ZERO, GAME_SIZE), _tinted_color(Color(0.65, 0.90, 1.0, flash * 0.20)), true)
+		canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), _tinted_color(Color(0.65, 0.90, 1.0, flash * 0.20)), true)
 	var ray_alpha: float = clamp(0.05 + intensity * 0.20 + flash * 0.34, 0.0, 0.50)
 	var pulse: float = 0.45 + 0.55 * sin(elapsed_sec * 12.0)
 	for i in range(16):
@@ -1175,7 +1180,7 @@ func _is_phase1_inflow_radius_safe() -> bool:
 	var mat: ParticleProcessMaterial = _phase1_inflow_particles.process_material
 	if mat == null:
 		return false
-	var max_radius: float = min(start_pos.x, GAME_SIZE.x - start_pos.x, start_pos.y, GAME_SIZE.y - start_pos.y)
+	var max_radius: float = min(start_pos.x, _game_size.x - start_pos.x, start_pos.y, _game_size.y - start_pos.y)
 	return mat.emission_sphere_radius <= max_radius
 
 

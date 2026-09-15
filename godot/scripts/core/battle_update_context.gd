@@ -10,8 +10,8 @@ var effects_context: Object = BattleUpdateEffectsContext.new()
 var match_flow_context: Object = BattleUpdateMatchFlowContext.new()
 
 
-func build_player_control_config(character_type: String = PlayerCharacterRuntime.SMASHER) -> Dictionary:
-	return actor_context.build_player_control_config(character_type)
+func build_player_control_config(character_type: String = PlayerCharacterRuntime.SMASHER, owner: Object = null) -> Dictionary:
+	return actor_context.build_player_control_config(character_type, owner)
 
 
 func build_player_control_deps(registry: Object, character_type: String = PlayerCharacterRuntime.SMASHER) -> Dictionary:

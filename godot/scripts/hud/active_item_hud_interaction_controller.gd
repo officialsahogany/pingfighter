@@ -87,7 +87,7 @@ func _build_layout_context(owner: Object, module_getter: Callable) -> Dictionary
 	var height := 750.0
 	var scene_config: Object = _get_module(module_getter, "battle_scene_config")
 	if scene_config != null and scene_config.has_method("build_draw_context"):
-		var draw_context: Dictionary = scene_config.build_draw_context()
+		var draw_context: Dictionary = scene_config.build_draw_context(owner)
 		width = float(draw_context.get("width", width))
 		height = float(draw_context.get("height", height))
 	var view_layout: Object = _get_module(module_getter, "battle_view_layout")

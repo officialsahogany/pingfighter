@@ -144,7 +144,7 @@ func resolve_target(choice: Dictionary, owner: Object, registry: Object, view_si
 			return {}
 		slot_index = equipped.size()
 
-	var layout_state: Dictionary = build_layout_state(registry, view_size)
+	var layout_state: Dictionary = build_layout_state(registry, view_size, owner)
 	var game_offset: Vector2 = RuntimePerkPayloadAccess.as_vector2(layout_state.get("game_offset", Vector2.ZERO))
 	var game_size: Vector2 = RuntimePerkPayloadAccess.as_vector2(layout_state.get("game_size", Vector2.ZERO))
 	var height: float = float(layout_state.get("height", FIELD_HEIGHT))
@@ -175,11 +175,11 @@ func resolve_target(choice: Dictionary, owner: Object, registry: Object, view_si
 	}
 
 
-func build_layout_state(registry: Object, view_size: Vector2) -> Dictionary:
-	var draw_context: Dictionary = _scene_config.build_draw_context()
+func build_layout_state(registry: Object, view_size: Vector2, owner: Object = null) -> Dictionary:
+	var draw_context: Dictionary = _scene_config.build_draw_context(owner)
 	var scene_config: Object = _get_instance(registry, "battle_scene_config")
 	if scene_config != null and scene_config.has_method("build_draw_context"):
-		draw_context = RuntimePerkPayloadAccess.as_dict(scene_config.build_draw_context())
+		draw_context = RuntimePerkPayloadAccess.as_dict(scene_config.build_draw_context(owner))
 	var width: float = float(draw_context.get("width", FIELD_WIDTH))
 	var height: float = float(draw_context.get("height", FIELD_HEIGHT))
 	var layout_module: Object = _get_instance(registry, "battle_view_layout")
@@ -198,7 +198,7 @@ func build_layout_state_from_runtime_state(
 ) -> Dictionary:
 	if runtime_state == null:
 		return {}
-	return build_layout_state(registry, view_size)
+	return build_layout_state(registry, view_size, runtime_state.get_stats_context_owner())
 
 
 func build_particles(color: Color) -> Array:

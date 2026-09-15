@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 
 const BALL_SIZE: float = 28.6
@@ -25,10 +27,10 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		"ai_mode": str(_get_owner_value(owner, "ai_mode", "champion")),
 		"enraged_boss_active": bool(_get_owner_value(owner, "enraged_boss_active", false)),
 		"selected_character_type": character_type,
-		"width": WIDTH,
+		"width": PlayfieldWidthPolicy.get_width(owner),
 		"height": HEIGHT,
 		"play_left": PLAY_LEFT,
-		"play_right": PLAY_RIGHT,
+		"play_right": PlayfieldWidthPolicy.get_width(owner),
 		"dash_snapshot": dash_snapshot,
 		"drive_text_timer_frames": float(_get_owner_value(owner, "drive_text_timer_frames", 0.0)),
 		"ball_pos": _get_owner_vector2(owner, "ball_pos", Vector2.ZERO),

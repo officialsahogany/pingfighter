@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const BattleSceneBossHealthFlow := preload("res://scripts/core/battle_scene_boss_health_flow.gd")
@@ -337,6 +339,7 @@ func _begin_stage_transition_loading(owner: Object, registry: Object, next_stage
 	_stage_transition_round_dep_prewarm_index = 0
 	if owner != null:
 		owner.set("current_stage", next_stage)
+		PlayfieldWidthPolicy.apply_stage_entry(owner)
 	_clear_owner_weather(owner)
 	_clear_weather_runtime_state_for_stage_transition(registry)
 	_sync_selection_stage(owner, next_stage)
@@ -350,6 +353,7 @@ func _begin_stage_transition_loading(owner: Object, registry: Object, next_stage
 
 func _apply_demo_stage_transition(owner: Object, registry: Object, next_stage: int) -> void:
 	owner.set("current_stage", next_stage)
+	PlayfieldWidthPolicy.apply_stage_entry(owner)
 	_clear_owner_weather(owner)
 	_clear_weather_runtime_state_for_stage_transition(registry)
 	_sync_selection_stage(owner, next_stage)
@@ -363,6 +367,7 @@ func _apply_demo_stage_transition(owner: Object, registry: Object, next_stage: i
 
 func _run_stage_transition_loading_work_step(owner: Object, registry: Object, next_stage: int) -> bool:
 	owner.set("current_stage", next_stage)
+	PlayfieldWidthPolicy.apply_stage_entry(owner)
 	_clear_owner_weather(owner)
 	_clear_weather_runtime_state_for_stage_transition(registry)
 	_sync_selection_stage(owner, next_stage)
@@ -574,6 +579,7 @@ func _apply_tower_encounter_identity(owner: Object, encounter: Dictionary) -> vo
 	var entry := StageBossVariantCatalog.get_entry(stage_id, stage_variant)
 	var paddle_scale := maxf(0.1, float(entry.get("boss_paddle_scale", 1.0)))
 	owner.set("current_stage", stage_id)
+	PlayfieldWidthPolicy.apply_stage_entry(owner)
 	owner.set("stage1_boss_variant", stage1_variant)
 	owner.set("stage_boss_variant", stage_variant)
 	owner.set("boss_paddle_width", 100.0 * paddle_scale)
