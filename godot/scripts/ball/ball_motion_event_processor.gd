@@ -394,7 +394,7 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_wall_hit"):
 		audio.play_wall_hit(impact_speed)
-	if applied and not obstacle_id.begins_with("item_slot_") and audio != null and audio.has_method("play_gauge_full"):
+	if applied and audio != null and audio.has_method("play_gauge_full"):
 		audio.play_gauge_full()
 	_register_ball_hit_pulse(step_result, scene, deps, "hud_obstacle", 1.0 if applied else 0.58)
 

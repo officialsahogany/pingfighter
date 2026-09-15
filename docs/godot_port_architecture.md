@@ -46,8 +46,9 @@ contexts. Ordinary non-Tower battles retain COMBAT behavior.
 Wide Stage 1 HUD collisions delegate rewards to
 `ball/hud_obstacle_payload_resolver.gd`. It reads the authoritative
 `ball_intensity.last_hit_by` passed by the frame controller, calls the existing
-item-use and cooldown owners, and returns gauge / synchronous item snapshot
-changes to the frame applier (GRT-049). Big-orb speed boosts and round-owned
+cooldown owners, and returns gauge snapshot changes to the frame applier
+(GRT-049). PW-7 retires item-slot payloads for every hitter; populated and empty
+item faces retain reflection, the normal ring pulse and wall-hit cue. Big-orb speed boosts and round-owned
 2-frame hitstop stay in the collision event processor. Presentation publishes
 drawn card rectangles and IDs; physics never advances the card shuffle.
 Legacy 760 and non-battle paths do not acquire the new collision context.
@@ -70,7 +71,11 @@ wrapper checks both rendered throat positions and framebuffer illumination.
 paddle-band candidates and center bounds together with the geometry key.
 `hud_rope_bounce_resolver` is the shared pure circle-chord/rect contact function;
 `hud_rope_motion_state` owns cooldown, five-frame stagger and absolute rebound
-travel. Player movement and post-dash movement share that resolver. Boss motion
+travel. PW-7 player movement opts into its player profile: walking adds 19.8 px
+over four reference frames without locking input; dash uses 28/0.86 after the
+same five-frame stagger (about 200 px). Dash, reset and removal of the rope
+context clear pending walk travel. The default boss profile retains 4/0.80
+walking and 14/0.86 dash impulses. Player movement and post-dash movement share that resolver. Boss motion
 retains prediction/recharge updates while the rope owns velocity; prediction,
 dash targeting, serve feints and confusion consume the same center bounds.
 Normal AI approach stops half a field pixel inside a clipped rope target;

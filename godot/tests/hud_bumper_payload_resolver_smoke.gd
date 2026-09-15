@@ -39,19 +39,21 @@ func _init() -> void:
 			real.owner.set("active_item_slots", [{}, real.item(name)])
 			real.owner.set("special_gauge", 0.0)
 			var result := real.resolve("item_slot_1", hitter)
-			var used: bool = hitter != ""
-			expect(not result.applied.is_empty() == used, name + "/" + hitter + " real use_slot")
-			expect((real.owner.get("active_item_slots").size() == 1) == used, "actual consumption")
+			expect(result.applied.is_empty() and result.snapshot.is_empty(), name + "/" + hitter + " PW7 no item payload")
+			expect(real.owner.get("active_item_slots") == [{}, real.item(name)], "PW7 inventory unchanged")
 			if name == "gauge_charge":
-				expect((float(real.owner.get("special_gauge")) > 0.0) == used, "instant gauge effect")
+				expect(float(real.owner.get("special_gauge")) == 0.0, "PW7 no instant gauge effect")
 			else:
-				expect((real.items.throw_controller.get_pending_throws().size() == 1) == used, "actual throw windup")
-			print("PW3_ITEM ", name, "/", hitter, " applied=", result.applied)
+				expect(real.items.throw_controller.get_pending_throws().is_empty(), "PW7 no throw windup")
+			expect(real.hits.last_payload_msec.is_empty(), "PW7 item does not debounce")
+			print("PW7_ITEM ", name, "/", hitter, " applied=", result.applied)
+			# The same real runtime remains usable through the ordinary item API.
+			expect(real.items.use_slot(1, real.owner, real.registry), "manual item use remains available")
 	var blocked := Fixture.new()
 	blocked.round_state.waiting_for_serve = true
 	blocked.owner.set("active_item_slots", [blocked.item("gauge_charge")])
-	expect(blocked.resolve("item_slot_0", "boss").applied.is_empty(), "real use_slot false remains unapplied")
-	expect(blocked.hits.last_payload_msec.is_empty(), "failed use does not debounce")
+	expect(blocked.resolve("item_slot_0", "boss").applied.is_empty(), "serve item face also has no payload")
+	expect(blocked.hits.last_payload_msec.is_empty(), "item does not debounce")
 	_test_character_and_form_owners()
 	finish("hud_bumper_payload_resolver_smoke")
 

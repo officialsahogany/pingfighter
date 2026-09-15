@@ -2,7 +2,7 @@ extends RefCounted
 
 const RopeResolver := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 const RopeMotion := preload("res://scripts/characters/hud_rope_motion_state.gd")
-var rope_motion := RopeMotion.new()
+var rope_motion := RopeMotion.new(true)
 
 const PADDLE_SPEED := 6.0
 const PADDLE_MAX_SPEED := 6.0
@@ -115,6 +115,8 @@ func update_horizontal(
 	var fps_scale: float = delta * 60.0
 	var previous_x := player_pos.x
 	rope_motion.tick_cooldown(fps_scale)
+	if not config.has("hud_ropes"):
+		rope_motion.cancel_walk_push()
 	if is_rope_motion_active():
 		player_pos.x = clampf(player_pos.x + rope_motion.advance(fps_scale), play_left, play_right - paddle_width)
 		return {"player_pos": player_pos, "player_speed": 0.0}
@@ -137,7 +139,7 @@ func update_horizontal(
 	else:
 		player_speed = move_toward(player_speed, 0.0, paddle_decel * fps_scale)
 
-	player_pos.x += player_speed * fps_scale
+	player_pos.x += player_speed * fps_scale + rope_motion.advance_walk_push(fps_scale)
 	player_pos = _apply_knockback(player_pos, play_left, play_right, paddle_width, fps_scale)
 	player_pos.x = clamp(player_pos.x, play_left, play_right - paddle_width)
 	if config.has("hud_ropes"):

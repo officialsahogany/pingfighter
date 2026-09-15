@@ -102,7 +102,9 @@ func run_motion(width: float, height: float, direction: int, dashing: bool) -> v
 		fixture.dash.start(direction, false)
 	fixture.tick()
 	if width > 760.0:
-		check(fixture.movement.is_rope_motion_active() and not fixture.hits.paddle_hits.is_empty(), "inactive restores rope")
+		check(fixture.movement.is_rope_motion_active() == dashing and not fixture.hits.paddle_hits.is_empty(), "inactive restores rope with PW7 walk unlocked")
+		if not dashing:
+			check(absf(fixture.movement.rope_motion.pending_walk_push) > 0.0, "inactive restores position-only walk rebound")
 		for tick in range(6):
 			fixture.tick()
 		check(fixture.audio.bounces == (1 if dashing else 0), "inactive dash restores rope sound")

@@ -7,10 +7,13 @@ var _failures: Array[String] = []
 
 class Audio extends RefCounted:
 	var calls := 0
+	var charges := 0
 	var speed := 0.0
 	func play_wall_hit(value: float, _x: float = 0.0) -> void:
 		calls += 1
 		speed = value
+	func play_gauge_full() -> void:
+		charges += 1
 
 class Effects extends RefCounted:
 	var calls := 0
@@ -35,6 +38,12 @@ class Overdrive extends RefCounted:
 	var calls := 0
 	func notify_ball_reflected(_vel: Vector2, _pos: Vector2) -> void:
 		calls += 1
+
+class Items extends RefCounted:
+	var calls := 0
+	func use_slot(_index: int, _owner: Object, _registry: Object) -> bool:
+		calls += 1
+		return true
 
 func _init() -> void:
 	var fixture := Fixture.new()
@@ -79,11 +88,39 @@ func _init() -> void:
 			fixture.owner.set("playfield_width", 760.0 if boundary == "demotion" else 1334.0)
 			fixture.builder.build_update_context(fixture.owner)
 		_expect(fixture.hits.last_hit_msec.is_empty() and fixture.hits.consecutive_hits == 0, boundary + " clears feedback and streak")
+	_check_item_contact()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
 		print("hud_obstacle_event_processor_smoke: ok")
 	quit(0 if _failures.is_empty() else 1)
+
+func _check_item_contact() -> void:
+	for hitter in ["player", "boss", ""]:
+		# Real item consumption is covered by the payload/refund smokes; this
+		# probe catches any attempted dispatch alongside physical presentation.
+		var item := Fixture.new()
+		var slots := [{"name": "gauge_charge"}]
+		item.owner.set("active_item_slots", slots)
+		var items := Items.new()
+		var rect: Rect2
+		for obstacle in item.context.hud_obstacles:
+			if obstacle.id == "item_slot_0": rect = obstacle.rect
+		var audio := Audio.new()
+		var effects := Effects.new()
+		item.deps.merge({"audio": audio, "ball_effects": effects, "active_item_runtime": items,
+			"owner": item.owner, "registry": item.registry}, true)
+		item.context.last_hit_by = hitter
+		var scene := {"ball_pos": Vector2(rect.position.x - 22, rect.get_center().y), "ball_vel": Vector2(20, 0), "ball_impact_boost": 1.0}
+		Processor.new().step_motion(scene, 1.0, item.context, item.deps, {})
+		_expect(scene.ball_vel.x < 0.0, "PW7 item rect reflects " + hitter)
+		_expect(audio.calls == 1 and audio.charges == 0, "PW7 item wall cue without charge cue")
+		_expect(effects.calls == 1 and effects.kind == "hud_obstacle" and effects.strength == 0.58, "PW7 item default ring pulse")
+		_expect(item.hits.last_hit_msec.has("item_slot_0") and item.hits.last_payload_msec.is_empty(), "PW7 item contact record without payload")
+		_expect(items.calls == 0 and item.owner.get("active_item_slots") == slots, "PW7 item retained without any use dispatch")
+		item.deps.clear()
+		item.owner.set("gameplay_modules", null)
+		item.registry.modules.clear()
 
 func _expect(value: bool, label: String) -> void:
 	if not value:

@@ -38,12 +38,15 @@ func _init() -> void:
 		check(is_equal_approx(walk.pos.x, walk.tangent), "walk tangency")
 		check(walk.movement.rope_motion.cooldown_frames == 10.0, "10 frame contact cooldown")
 		check(not walk.movement.has_status_effect(), "rope is not cleansable CC")
+		check(not walk.movement.is_rope_motion_active(), "PW7 walk contact never rope_locked")
+		check(walk.hits.get_paddle_hit("player_gauge").get("kind", "") == "walk", "walk paddle-hit event retained")
 		var walk_start := walk.pos.x
-		for tick in range(30):
-			if not walk.movement.is_rope_motion_active():
-				break
+		walk.input.direction = 0.0
+		for tick in range(4):
 			walk.tick()
-		check(absf(walk.pos.x - walk_start - 20.0) <= 3.0, "walk 20 px ignores resistance %s" % resistance)
+			check(not walk.movement.is_rope_motion_active(), "PW7 walk push does not lock frame %d" % tick)
+		check(absf(walk.pos.x - walk_start - 19.8) <= 2.0, "walk 19.8 px ignores resistance %s" % resistance)
+		check(is_zero_approx(walk.movement.rope_motion.pending_walk_push), "walk push drains in four frames")
 		check(walk.audio.bounces == 0, "walk silent")
 		var dash := Fixture.new()
 		dash.deps["mythic_item_runtime"] = armor
@@ -70,13 +73,13 @@ func _init() -> void:
 			if not dash.movement.is_rope_motion_active():
 				break
 			dash.tick()
-		check(absf(dash.pos.x - dash_start - 100.0) < 3.0, "dash 100 px ignores resistance %s" % resistance)
+		check(absf(dash.pos.x - dash_start - 199.35) <= 1.0, "PW7 dash 200 px ignores resistance %s" % resistance)
 		check(dash.audio.bounces == 1, "no repeated cue")
 		check(dash.dash.get_snapshot().get("tokens", -1) == tokens.get("tokens", -2), "spent token remains spent")
 		var released_x := dash.pos.x
 		dash.tick()
 		check(dash.pos.x < released_x, "input resumes immediately")
-		print("PW4_PLAYER resistance=%s walk_px=%.4f dash_px=%.4f" % [resistance, walk.pos.x - walk_start, released_x - dash_start])
+		print("PW7_PLAYER resistance=%s walk_px=%.4f dash_px=%.4f" % [resistance, walk.pos.x - walk_start, released_x - dash_start])
 	var airborne := Fixture.new()
 	var nimbus := Nimbus.new()
 	nimbus.state = Nimbus.Phase.FLY
@@ -92,8 +95,69 @@ func _init() -> void:
 	flying.movement.reset()
 	check(not flying.movement.is_rope_motion_active() and flying.movement.rope_motion.cooldown_frames == 0, "rally reset")
 	_check_actor_driver()
+	_check_walk_input_and_bounds()
 	print("player_rope_bounce_smoke: %s failures=%d" % ["ok" if failures == 0 else "FAILED", failures])
 	quit(0 if failures == 0 else 1)
+
+func _check_walk_input_and_bounds() -> void:
+	for side in [-1, 1]:
+		var right_tangent := 1334.0 - 91.0 - sqrt(55.0 * 55.0 - 50.0 * 50.0) - 155.0
+		for input_direction in [-1.0, 1.0]:
+			var walk := Fixture.new()
+			if side > 0:
+				walk.pos.x = right_tangent - 1.0
+				walk.speed = 6.0
+				walk.input.direction = 1.0
+			walk.tick()
+			check(not walk.movement.is_rope_motion_active(), "PW7 both orb contacts unlocked")
+			walk.input.direction = input_direction
+			var previous_x := walk.pos.x
+			walk.tick()
+			check(is_equal_approx(walk.speed, 0.5 * input_direction), "PW7 next-frame direction reaches controller side=%d input=%s" % [side, input_direction])
+			check(absf(walk.pos.x - previous_x - (walk.speed - side * 4.95)) < 0.001, "input translation adds to position-only recoil")
+			for tick in range(35):
+				walk.tick()
+				check(not walk.movement.is_rope_motion_active(), "held input stays unlocked across repeated contact cooldowns")
+			walk.movement.reset()
+			check(is_zero_approx(walk.movement.rope_motion.pending_walk_push), "reset clears walk displacement")
+		var dash := Fixture.new()
+		if side > 0:
+			dash.pos.x = right_tangent - 1.0
+			dash.input.direction = 1.0
+		check(dash.dash.start(side, false), "bounds dash starts")
+		dash.tick()
+		var origin := dash.pos.x
+		for tick in range(60):
+			if not dash.movement.is_rope_motion_active(): break
+			dash.tick()
+			check(dash.pos.x >= dash.tangent - 0.01 and dash.pos.x <= right_tangent + 0.01, "200 px rebound stays between both orb tangents")
+		check(absf(absf(dash.pos.x - origin) - 199.35) <= 1.0, "both orb rebound distances doubled")
+		# Existing play-area clamp still bounds a rebound adjacent to either wall.
+		dash.pos.x = 1.0 if side < 0 else 1178.0
+		dash.movement.start_rope_bounce(side * 28.0, 0.86)
+		dash.tick()
+		check(dash.pos.x == (0.0 if side < 0 else 1179.0), "rope rebound obeys wall clamp")
+	print("PW7_INPUT both_orbs=true both_directions=true repeated_contacts=true wall_clamp=true")
+	for frame_scale in [0.5, 1.0, 2.0]:
+		var walk := Fixture.new()
+		walk.tick()
+		var origin := walk.pos.x
+		for tick in range(int(4.0 / frame_scale)):
+			var result: Dictionary = walk.controller.update(frame_scale / 60.0, tick, walk.pos, 0.0, walk.config, {"movement_state": walk.movement, "dash_state": walk.dash})
+			walk.pos = result.player_pos
+		check(absf(walk.pos.x - origin - 19.8) < 0.001, "walk travel independent of frame scale")
+	for boundary in ["dash", "no_ropes", "reset"]:
+		var walk := Fixture.new()
+		walk.tick()
+		if boundary == "dash":
+			walk.dash.start(1, false)
+			walk.tick()
+		elif boundary == "no_ropes":
+			walk.config.erase("hud_ropes")
+			walk.tick()
+		else:
+			walk.movement.reset()
+		check(is_zero_approx(walk.movement.rope_motion.pending_walk_push), "no stale walk push after " + boundary)
 
 func _check_actor_driver() -> void:
 	var fixture := Fixture.new()

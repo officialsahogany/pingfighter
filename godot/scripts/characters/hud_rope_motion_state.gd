@@ -2,7 +2,10 @@ extends RefCounted
 
 const WALK_SPEED := 4.0
 const WALK_DECAY := 0.80
-const DASH_SPEED := 14.0
+const DASH_SPEED := 28.0
+const BOSS_DASH_SPEED := 14.0
+const WALK_PUSH_FRAMES := 4.0
+const WALK_PUSH_DISTANCE := 19.8
 const DASH_DECAY := 0.86
 const STAGGER_FRAMES := 5.0
 const CONTACT_COOLDOWN := 10.0
@@ -12,6 +15,13 @@ var velocity := 0.0
 var decay := WALK_DECAY
 var pending_direction := 0
 var _pending_audio: Object = null
+var pending_walk_push := 0.0
+var walk_push_frames := 0.0
+var _player_motion := false
+
+func _init(player_motion: bool = false) -> void:
+	# Boss AI retains the PW-4 impulse/lock profile through the default caller.
+	_player_motion = player_motion
 
 func reset() -> void:
 	cooldown_frames = 0.0
@@ -19,22 +29,32 @@ func reset() -> void:
 	velocity = 0.0
 	pending_direction = 0
 	_pending_audio = null
+	pending_walk_push = 0.0
+	walk_push_frames = 0.0
 
 func is_active() -> bool:
 	return stagger_frames > 0.0 or absf(velocity) > 0.05
 
 func start(velocity_value: float, decay_value: float) -> void:
 	# Self-induced rope motion never enters hostile knockback resistance/cleanse.
+	pending_walk_push = 0.0
+	walk_push_frames = 0.0
 	velocity = velocity_value
 	decay = decay_value
 
 func accept(hit: Dictionary, hits: Object, audio: Object, now_msec: int) -> void:
 	cooldown_frames = CONTACT_COOLDOWN
 	if str(hit.kind) == "dash":
+		pending_walk_push = 0.0
+		walk_push_frames = 0.0
 		stagger_frames = STAGGER_FRAMES
 		pending_direction = int(hit.bounce_dir)
 		velocity = 0.0
 		_pending_audio = audio
+	elif _player_motion:
+		# Position-only travel: never participates in is_active()/input locking.
+		pending_walk_push = WALK_PUSH_DISTANCE * int(hit.bounce_dir)
+		walk_push_frames = WALK_PUSH_FRAMES
 	else:
 		start(WALK_SPEED * int(hit.bounce_dir), WALK_DECAY)
 	if hits != null:
@@ -43,13 +63,27 @@ func accept(hit: Dictionary, hits: Object, audio: Object, now_msec: int) -> void
 func tick_cooldown(frames: float) -> void:
 	cooldown_frames = maxf(0.0, cooldown_frames - frames)
 
+func advance_walk_push(frames: float) -> float:
+	if walk_push_frames <= 0.0:
+		return 0.0
+	var elapsed := minf(maxf(frames, 0.0), walk_push_frames)
+	var distance := pending_walk_push * elapsed / walk_push_frames
+	pending_walk_push -= distance
+	walk_push_frames -= elapsed
+	return distance
+
+func cancel_walk_push() -> void:
+	pending_walk_push = 0.0
+	walk_push_frames = 0.0
+
 func advance(frames: float) -> float:
 	if stagger_frames > 0.0:
 		stagger_frames = maxf(0.0, stagger_frames - frames)
 		if stagger_frames <= 0.0:
-			start(DASH_SPEED * pending_direction, DASH_DECAY)
+			var speed := DASH_SPEED if _player_motion else BOSS_DASH_SPEED
+			start(speed * pending_direction, DASH_DECAY)
 			if _pending_audio != null and _pending_audio.has_method("play_trampoline_bounce"):
-				_pending_audio.play_trampoline_bounce(DASH_SPEED)
+				_pending_audio.play_trampoline_bounce(speed)
 			_pending_audio = null
 		return 0.0
 	if absf(velocity) <= 0.05:
