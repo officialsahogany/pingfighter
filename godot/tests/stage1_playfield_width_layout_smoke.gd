@@ -14,7 +14,7 @@ func _init() -> void:
 		_expect(pillar == hover, "render and hover layout identical")
 		var hover_gate := preload("res://scripts/hud/skill_orb_tooltip_hover_state.gd").new()
 		_expect(hover_gate._is_mouse_near_skill_hover_area(pillar.left_center + Vector2(60.0 * s, 0.0), layout, {"height": 750.0}), "clamped cluster survives hover early gate")
-		_expect(is_equal_approx(pillar.left_center.x, layout.game_offset.x + 127.0 * s), "full bleed gauge anchor")
+		_expect(is_equal_approx(pillar.left_center.x, layout.game_offset.x + 147.0 * s), "full bleed gauge anchor")
 		if size.x / size.y > 1.5:
 			_expect(pillar.right_center.x + pillar.orb_radius <= size.x, "right orb fits widescreen")
 		if size == Vector2(2020, 1246):

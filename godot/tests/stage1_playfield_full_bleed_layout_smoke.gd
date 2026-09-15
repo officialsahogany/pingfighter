@@ -33,7 +33,7 @@ func _init() -> void:
 		_expect(layout.game_offset.is_equal_approx((size - expected_size) * 0.5), "full bleed origin")
 		for character in ["smasher", "viper"]:
 			var anchors := Hud.get_field_anchors(1334.0, 750.0, character)
-			_expect(anchors.gauge_center == Vector2(127, 650), "gauge shared field anchor")
+			_expect(anchors.gauge_center == Vector2(147, 650), "gauge shared field anchor")
 			_expect(anchors.player_dash_center == Vector2(1243, 653), "player dash anchor")
 			_expect(anchors.boss_orb_center == Vector2(1243, 112), "boss orb anchor")
 			_expect(anchors.item_tray_rect == Rect2(1250, 321, 50, 138), "three slot anchor")

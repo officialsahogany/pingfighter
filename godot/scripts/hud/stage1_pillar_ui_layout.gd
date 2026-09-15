@@ -101,7 +101,9 @@ static func get_field_anchors(
 	var key := "%s|%s|%s|%d|%d|%s" % [width, height, character_type, skill_slots, item_capacity, boss_card_top_limit]
 	if _field_anchor_cache.has(key):
 		return _field_anchor_cache[key]
-	var gauge := Vector2(127.0, height - 100.0)
+	# 2026-09-15 실플레이: 목업 좌표 127 은 현행 궤도(165°)의 좌하 초식구슬 2개를 화면 밖(16:9 -20px,
+	# 16:10 -27px)으로 내보낸다. +20 단위로 군집 전체를 안으로. PW-3 궤도 회전 뒤 재조정 대상.
+	var gauge := Vector2(147.0, height - 100.0)
 	var serin := character_type.strip_edges().to_lower() in ["viper", "serin"]
 	var centers: Array[Vector2] = _field_orbit.get_slot_positions(gauge, PILLAR_ORB_RADIUS_BASE, 1.0, {
 		"max_slots": skill_slots, "skill_orb_radius": PLAYER_SKILL_ORB_RADIUS,
