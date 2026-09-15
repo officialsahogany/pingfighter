@@ -459,8 +459,11 @@ func _is_mouse_near_skill_hover_area(mouse_pos: Vector2, layout: Dictionary, sce
 	var game_size: Vector2 = _get_vector2(layout, "game_size", Vector2(760.0, 750.0))
 	var base_height: float = max(1.0, float(scene_config.get("height", 750.0)))
 	var scale_factor: float = max(0.45, game_size.y / base_height)
+	var ui_layout: Dictionary = layout_helper.build_layout(game_offset, game_size, {"height": base_height})
+	var unclamped_center_x := game_offset.x - 95.0 * scale_factor
+	var shift_x := maxf(0.0, float(ui_layout.left_center.x) - unclamped_center_x)
 	var bounds := Rect2(
-		Vector2(game_offset.x - 320.0 * scale_factor, game_offset.y + game_size.y - 460.0 * scale_factor),
+		Vector2(game_offset.x + shift_x - 320.0 * scale_factor, game_offset.y + game_size.y - 460.0 * scale_factor),
 		Vector2(390.0 * scale_factor, 530.0 * scale_factor)
 	)
 	return bounds.has_point(mouse_pos)

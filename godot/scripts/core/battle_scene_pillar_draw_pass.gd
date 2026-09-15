@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
 
@@ -20,6 +22,7 @@ func draw(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dict
 	)
 	_append_viper_lod_context(context, registry)
 	context["battle_perf_logger"] = perf_logger
+	context["defer_pillar_hud_until_after_playfield"] = float(context.get("width", 760.0)) > PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 	_perf_end(perf_logger, "draw.pillar.context", sample_start)
 	var current_stage: int = int(context.get("current_stage", 1))
 	sample_start = _perf_begin(perf_logger)

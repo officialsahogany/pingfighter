@@ -60,6 +60,7 @@ func _build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary
 		game_offset.y + game_size.y - (PILLAR_UI_BOTTOM_MARGIN + PILLAR_ORB_RADIUS_BASE) * scale_factor - left_hud_lift
 	)
 	var right_center_x := get_right_orb_center_x(game_offset, game_size, scale_factor)
+	left_center.x = maxf(left_center.x, (PLAYER_SKILL_CLUSTER_GAUGE_CENTER.x + PLAYER_SKILL_ORB_FRAME_SAFE_PAD) * scale_factor)
 	var right_center := Vector2(
 		right_center_x,
 		game_offset.y + game_size.y - (PILLAR_UI_BOTTOM_MARGIN + 70.0) * scale_factor - right_hud_lift

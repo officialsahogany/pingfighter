@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const VictoryHighlightPillarTrace := preload("res://scripts/core/victory_highlight_pillar_trace.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -106,6 +108,8 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	sample_start = _perf_begin(perf_logger)
 	_draw_transformed_playfield_scene(canvas, registry, surface)
 	_perf_end(perf_logger, "draw.scene.playfield", sample_start)
+	if float(surface.get("width", 760.0)) > PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH:
+		_draw_pillar_hud_scene(canvas, registry, view_size, layout, _get_context_owner(canvas, surface))
 	sample_start = _perf_begin(perf_logger)
 	# 보스 스킬카드 호버 툴팁은 자리를 유지한 채 퍽 스트립 다음에 그린다(스트립이 덮지 않게).
 	BossSkillCardHudSpec.begin_tooltip_deferral()

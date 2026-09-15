@@ -84,6 +84,9 @@ func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary)
 			fallback_renderer.draw(canvas, view_size, game_offset, game_size, height, time_seconds)
 	_perf_end(perf_logger, "stage1.pillar.background", sample_start)
 
+	if bool(context.get("defer_pillar_hud_until_after_playfield", false)):
+		_perf_end(perf_logger, "stage1.pillar.total", total_start)
+		return
 	sample_start = _perf_begin(perf_logger)
 	hud_scene_drawer.draw(
 		canvas,
