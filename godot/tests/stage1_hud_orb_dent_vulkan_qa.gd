@@ -16,6 +16,7 @@ extends "res://tests/stage1_playfield_width_fx_clip_smoke.gd"
 
 const PRODUCT_CONTENT_SCALE := Vector2i(2020, 1246)
 const HudLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 
 
 func _capture(label: String) -> Image:
@@ -67,7 +68,7 @@ func _capture(label: String) -> Image:
 	for _i in range(3):
 		driver.update_ball(_main, registry, 1.0 / 60.0)
 	var snapshot: Dictionary = dwell.get_visual_snapshot()
-	_expect(is_equal_approx(float(snapshot.get("depth_px", 0.0)), 12.0), "physics ball at max dent depth (%.2f)" % float(snapshot.get("depth_px", 0.0)))
+	_expect(is_equal_approx(float(snapshot.get("depth_px", 0.0)), Dwell.MAX_DEPTH_PX), "physics ball at max dent depth (%.2f)" % float(snapshot.get("depth_px", 0.0)))
 	var ball_pos: Vector2 = _main.get("ball_pos")
 	_expect(ball_pos.x < gauge.x + 55.0 + float(context.ball_size) * 0.5, "ball centre physically inside the rim during the dwell")
 	_main.queue_redraw()
@@ -79,7 +80,7 @@ func _capture(label: String) -> Image:
 	var host: Node = dent.get_fx_host()
 	var status: Dictionary = host.get_debug_status() if host != null else {}
 	_expect(host != null and bool(status.get("active", false)) and bool(status.get("ball_copy_active", false)), "dent host active with ball copy during the dwell")
-	_expect(absf(float(status.get("depth_px", 0.0)) - 12.0 * scale) < 0.5, "dent depth in canvas px equals physics depth x render scale")
+	_expect(absf(float(status.get("depth_px", 0.0)) - Dwell.MAX_DEPTH_PX * scale) < 0.5, "dent depth in canvas px equals physics depth x render scale")
 	_expect(int(status.get("copy_mode", -1)) == BackBufferCopy.COPY_MODE_VIEWPORT, "back buffer copy is the whole viewport (RECT goes black under canvas_items stretch)")
 	# 픽셀: 접촉 반구(오른쪽) vs 반대 반구(왼쪽) 변화 픽셀. 프레임버퍼 좌표.
 	var center: Vector2 = to_fb * (layout.game_offset + gauge * scale)
@@ -134,7 +135,7 @@ func _capture(label: String) -> Image:
 	# 방출 프레임에 호스트가 dwell 상태로 굳어 있으면 안 된다(드로어 게이트가 방출 프레임을
 	# 건너뛰던 결함: 공 사본이 림에 남고 깊이가 최대치로 남는다).
 	_expect(not bool(status.get("ball_copy_active", true)), "ball copy hidden once the physics ball is released")
-	_expect(float(status.get("depth_px", 0.0)) < 12.0 * scale * 0.5, "dent depth is not frozen at the max-depth value after release")
+	_expect(float(status.get("depth_px", 0.0)) < Dwell.MAX_DEPTH_PX * scale * 0.5, "dent depth is not frozen at the max-depth value after release")
 	# 스플래시 픽셀: 림 밖 1.3R..1.9R(변형 마스크 1.25R 밖) 접촉 쪽 띠에서 before 보다 밝아진
 	# 픽셀. 공 자체(before 의 정지 위치·현재 위치, 발광 포함)는 제외한다. 방울이 띠까지
 	# 퍼지도록 실시간 80ms 이상 흘린다(뒤울림 300ms·호스트 유예 200ms 안).
@@ -209,7 +210,7 @@ func _capture(label: String) -> Image:
 	var skill_status: Dictionary = host.get_debug_status() if host != null else {}
 	_expect(bool(skill_status.get("active", false)) and bool(skill_status.get("ball_copy_active", false)), "dent host active with ball copy on the skill orb")
 	_expect(absf(float(skill_status.get("orb_radius_px", 0.0)) - skill_radius * scale) < 0.5, "dent host uses the skill orb radius (%.2f vs %.2f)" % [float(skill_status.get("orb_radius_px", 0.0)), skill_radius * scale])
-	_expect(absf(float(skill_status.get("depth_px", 0.0)) - 6.0 * scale) < 0.5, "skill orb dent depth 6px x render scale (%.2f)" % float(skill_status.get("depth_px", 0.0)))
+	_expect(absf(float(skill_status.get("depth_px", 0.0)) - Dwell.SKILL_ORB_MAX_DEPTH_PX * scale) < 0.5, "skill orb dent depth (profile) x render scale (%.2f)" % float(skill_status.get("depth_px", 0.0)))
 	var skill_center_px: Vector2 = to_fb * (layout.game_offset + skill_orb * scale)
 	var skill_radius_px := skill_radius * scale * fb_scale
 	var skill_changed := 0

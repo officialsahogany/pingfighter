@@ -366,6 +366,10 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	var obstacle_radius := float(step_result.get("obstacle_radius", 0.0))
 	if big_orb:
 		reflected = reflected.normalized() * minf(reflected.length() * 1.3, float(context.get("max_ball_speed", 36.0)))
+		# 플레이어 쪽 큰 구슬(기력·활주)에서 아래로 향하는 반사는 실점으로 이어진다 → 초식구슬처럼
+		# 중앙 쪽 대각선 위로(사용자 결정 2026-09-16). 보스 오브는 무변.
+		if HudBumperDwell.is_player_big_orb(obstacle_id) and obstacle_center != Vector2.INF:
+			reflected = HudBumperDwell.compute_player_orb_updraft(reflected, normal, obstacle_center, float(context.get("width", 760.0)))
 	elif HudBumperDwell.is_skill_orb(obstacle_id) and obstacle_center != Vector2.INF:
 		# 초식구슬 = 스프링: 전장 중앙 쪽 대각선 위로 발사(속력 보존). 군집 하단에 맞은
 		# 공이 아래로 떨어져 실점하던 경우를 막는다(사용자 결정 2026-09-16).

@@ -82,7 +82,8 @@ func _test_live_route() -> void:
 	var spy := PayloadSpy.new()
 	controller.motion_event_processor._hud_payload = spy
 	var hits := preload("res://scripts/hud/hud_obstacle_hit_state.gd").new()
-	var dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd").new()
+	var Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
+	var dwell := Dwell.new()
 	var presentation := PresentationSpy.new()
 	var phase := PolicyTest.Flow.new()
 	phase.phase = "ROUTE_AIM"
@@ -111,7 +112,7 @@ func _test_live_route() -> void:
 	_expect(dwell.is_active() and owner.get("ball_vel") == Vector2.ZERO, "actual route contact begins dwell")
 	var serial := dwell.get_serial()
 	for tick in range(3): route._advance_live_ball(1.0 / 60.0, [], [])
-	_expect(is_equal_approx(contact.x - float(owner.get("ball_pos").x), 12.0), "route sink reaches real 12 px depth")
+	_expect(is_equal_approx(contact.x - float(owner.get("ball_pos").x), Dwell.MAX_DEPTH_PX), "route sink reaches real max depth")
 	for tick in range(5): route._advance_live_ball(1.0 / 60.0, [], [])
 	_expect(not dwell.is_active() and float(owner.get("ball_vel").x) > 0.0 and is_equal_approx(owner.get("ball_vel").length(), 26.0), "frame8 releases existing +30 percent reflection")
 	_expect(spy.calls == 0 and dwell.get_serial() == serial and audio.wall_hit_calls.size() == 1, "no payload call or duplicate contact during dwell")
@@ -134,7 +135,7 @@ func _test_live_route() -> void:
 	owner.set("gameplay_modules", null)
 	registry.modules.clear()
 	owner.free()
-	print("PW5_ROUTE_DWELL frames=8 depth=12 exit_speed=26 resolver_calls=%d" % spy.calls)
+	print("PW5_ROUTE_DWELL frames=8 depth=%d exit_speed=26 resolver_calls=%d" % [int(Dwell.MAX_DEPTH_PX), spy.calls])
 
 func _expect(value: bool, label: String) -> void:
 	if not value: _failures.append(label)

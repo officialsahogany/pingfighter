@@ -74,6 +74,7 @@ $focusedSmoke = @(
     "res://tests/hud_bumper_dwell_state_smoke.gd",
     "res://tests/hud_orb_dent_presentation_smoke.gd",
     "res://tests/skill_orb_spring_launch_smoke.gd",
+    "res://tests/player_orb_updraft_smoke.gd",
     "res://tests/hud_bumper_gauge_refund_smoke.gd",
     "res://tests/skill_orb_orbit_rotation_smoke.gd",
     "res://tests/boss_card_per_slot_bumper_smoke.gd",

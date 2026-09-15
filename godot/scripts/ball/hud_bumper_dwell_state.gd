@@ -23,14 +23,18 @@ extends RefCounted
 const DWELL_TOTAL_FRAMES := 8.0
 const SINK_END_FRAME := 3.0
 const HOLD_END_FRAME := 4.0
-const MAX_DEPTH_PX := 12.0
+# 눌림 깊이(사용자 결정 2026-09-16: 시각적 눌림 2배 → 12→24, 초식 6→12).
+const MAX_DEPTH_PX := 24.0
 const BIG_ORB_IDS: Array[String] = ["player_gauge", "player_dash", "boss_orb"]
 
 const SKILL_ORB_ID_PREFIX := "skill_orb_"
 const SKILL_ORB_TOTAL_FRAMES := 6.0
 const SKILL_ORB_SINK_END_FRAME := 2.0
 const SKILL_ORB_HOLD_END_FRAME := 3.0
-const SKILL_ORB_MAX_DEPTH_PX := 6.0
+const SKILL_ORB_MAX_DEPTH_PX := 12.0
+# 플레이어 쪽 큰 구슬(기력·활주): 물리 반사가 아래(실점 방향)로 향하면 초식구슬처럼 전장
+# 중앙 쪽 대각선 위로 바꾼다(사용자 결정 2026-09-16). 위/옆으로 나가는 반사는 그대로.
+const PLAYER_BIG_ORB_IDS: Array[String] = ["player_gauge", "player_dash"]
 # 초식구슬 스프링 발사: 전장 중앙 쪽 대각선 위. 접촉이 구슬 위쪽이면 더 가파르게,
 # 아래쪽이면 더 완만하게(45° ± 10°). 발사 방향이 구슬 안쪽을 향하면 물리 반사 유지.
 const SKILL_ORB_LAUNCH_ELEVATION_DEG := 45.0
@@ -71,6 +75,18 @@ static func is_skill_orb(obstacle_id: String) -> bool:
 # 눌림을 타는 장애물: 큰 구슬 3종 + 초식구슬. 아이템 슬롯·보스 카드·트레이 캡은 즉시 반사.
 static func is_dwell_target(obstacle_id: String) -> bool:
 	return is_big_orb(obstacle_id) or is_skill_orb(obstacle_id)
+
+
+static func is_player_big_orb(obstacle_id: String) -> bool:
+	return obstacle_id in PLAYER_BIG_ORB_IDS
+
+
+# 플레이어 쪽 큰 구슬 상승 반사: 반사가 아래로 향할 때만 스프링 발사(중앙 쪽 대각선 위)로 대체.
+# 발사가 구슬 안쪽을 향하면(아래에서 올려친 공) 물리 반사 유지. 속력(+30% 반영값) 보존.
+static func compute_player_orb_updraft(reflected: Vector2, normal: Vector2, obstacle_center: Vector2, field_width: float) -> Vector2:
+	if reflected.y <= 0.0:
+		return reflected
+	return compute_skill_orb_launch(reflected, normal, obstacle_center, field_width)
 
 
 # 초식구슬 스프링 발사 속도. reflected 는 A9 탈출 보정까지 끝난 물리 반사 속도(속력 보존).
