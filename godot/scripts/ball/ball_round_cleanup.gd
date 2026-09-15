@@ -8,6 +8,7 @@ var effect_cleanup: Object = BallRoundEffectCleanup.new()
 
 
 func reset_for_ball_reset(deps: Dictionary) -> void:
+	_reset_hud_obstacles(deps)
 	var perf_logger: Object = deps.get("perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
 	reset_wall_bounce_guard(deps)
@@ -39,12 +40,22 @@ func reset_for_ball_reset(deps: Dictionary) -> void:
 
 
 func reset_for_serve(deps: Dictionary) -> void:
+	_reset_hud_obstacles(deps)
 	reset_power_and_drive(deps, false)
 	_clear_yangui_hoechun_for_serve(deps)
 	reset_combo_effects(deps)
 	effect_cleanup.clear_ball_effects(deps, true)
 	effect_cleanup.clear_impact_effects(deps)
 	effect_cleanup.clear_ball_renderer(deps)
+
+
+func _reset_hud_obstacles(deps: Dictionary) -> void:
+	var state: Object = deps.get("hud_obstacle_hit_state", null)
+	var registry: Object = deps.get("registry", null)
+	if state == null and registry != null and registry.has_method("get_cached_instance"):
+		state = registry.get_cached_instance("hud_obstacle_hit_state")
+	if state != null:
+		state.reset()
 
 
 func _clear_yangui_hoechun_for_serve(deps: Dictionary) -> void:

@@ -3,6 +3,7 @@ extends RefCounted
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 
 const EVENT_WALL := "wall"
+const EVENT_HUD_OBSTACLE := "hud_obstacle"
 const EVENT_PLAYER_PADDLE := "player_paddle"
 const EVENT_BOSS_PADDLE := "boss_paddle"
 const EVENT_HOLY_BARRIER := "holy_barrier"
@@ -42,6 +43,53 @@ func check_wall(ball_pos: Vector2, ball_size: float, width: float) -> Dictionary
 			"impact_pos": Vector2(ball_pos.x + ball_size * 0.5, ball_pos.y),
 			"ball_pos": ball_pos,
 		}
+	return {}
+
+
+func check_hud_obstacles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, context: Dictionary) -> Dictionary:
+	# Defense in depth: a stale wide array can never activate the 760 path.
+	if float(context.get("width", 760.0)) <= 760.0:
+		return {}
+	var obstacles: Array = context.get("hud_obstacles", [])
+	var half := ball_size * 0.5
+	for obstacle: Dictionary in obstacles:
+		var normal := Vector2.ZERO
+		var separated := ball_pos
+		var impact := ball_pos
+		if str(obstacle.get("shape", "")) == "circle":
+			var center: Vector2 = obstacle.center
+			var radius := float(obstacle.radius)
+			var d := ball_pos - center
+			if d.length_squared() >= (radius + half) * (radius + half) or ball_vel.dot(d) >= 0.0:
+				continue
+			normal = d.normalized()
+			separated = center + normal * (radius + half)
+			impact = center + normal * radius
+		else:
+			var rect: Rect2 = obstacle.get("rect", Rect2())
+			if not Rect2(ball_pos - Vector2.ONE * half, Vector2.ONE * ball_size).intersects(rect):
+				continue
+			var expanded := rect.grow(half)
+			var depth := ball_pos.x - expanded.position.x
+			normal = Vector2.LEFT
+			var candidate := expanded.end.x - ball_pos.x
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.RIGHT
+			candidate = ball_pos.y - expanded.position.y
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.UP
+			candidate = expanded.end.y - ball_pos.y
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.DOWN
+			if ball_vel.dot(normal) >= 0.0:
+				continue
+			separated += normal * depth
+			impact = separated - normal * half
+		return {"event": EVENT_HUD_OBSTACLE, "obstacle_id": str(obstacle.id),
+			"normal": normal, "ball_pos": separated, "impact_pos": impact}
 	return {}
 
 

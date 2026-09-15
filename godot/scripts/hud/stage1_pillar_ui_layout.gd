@@ -94,35 +94,58 @@ func _build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary
 # visible socket, inventory capacity and dynamic card top boundary.
 static func get_field_anchors(
 	width: float, height: float, character_type: String,
-	skill_slots: int = 5, item_capacity: int = 3, boss_card_top_limit: float = 48.0
+	skill_slots: int = 5, item_capacity: int = 3, boss_card_top_limit: float = 48.0,
+	boss_card_size: Vector2 = Vector2.ZERO, skill_geometry: Dictionary = {}
 ) -> Dictionary:
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
 		return {}
-	var key := "%s|%s|%s|%d|%d|%s" % [width, height, character_type, skill_slots, item_capacity, boss_card_top_limit]
+	var key := "%s|%s|%s|%d|%d|%s|%s|%s" % [width, height, character_type, skill_slots, item_capacity, boss_card_top_limit, boss_card_size, hash(skill_geometry)]
 	if _field_anchor_cache.has(key):
 		return _field_anchor_cache[key]
 	# 2026-09-15 실플레이: 목업 좌표 127 은 현행 궤도(165°)의 좌하 초식구슬 2개를 화면 밖(16:9 -20px,
 	# 16:10 -27px)으로 내보낸다. +20 단위로 군집 전체를 안으로. PW-3 궤도 회전 뒤 재조정 대상.
 	var gauge := Vector2(147.0, height - 100.0)
 	var serin := character_type.strip_edges().to_lower() in ["viper", "serin"]
-	var centers: Array[Vector2] = _field_orbit.get_slot_positions(gauge, PILLAR_ORB_RADIUS_BASE, 1.0, {
+	var orbit := {
 		"max_slots": skill_slots, "skill_orb_radius": PLAYER_SKILL_ORB_RADIUS,
 		"gauge_gap": PLAYER_SKILL_ORB_GAUGE_GAP, "orb_radius_base": PILLAR_ORB_RADIUS_BASE,
 		"slot_base_angle": 155.0 if serin else 165.0, "slot_angle_step": 32.0 if serin else 33.0,
-	})
+	}
+	orbit.merge(skill_geometry, true)
+	var centers: Array[Vector2] = _field_orbit.get_slot_positions(gauge, PILLAR_ORB_RADIUS_BASE, 1.0, orbit)
 	var tray_height := float(maxi(1, item_capacity)) * 42.0 + float(maxi(0, item_capacity - 1)) * 2.0 + 8.0
 	var anchors := {
+		"field_width": width, "field_height": height,
 		"gauge_center": gauge,
 		"player_dash_center": Vector2(width - 91.0, height - 97.0),
 		"boss_orb_center": Vector2(width - 91.0, 112.0),
 		"item_tray_rect": Rect2(width - 84.0, 390.0 - tray_height * 0.5, 50.0, tray_height),
 		"boss_card_origin": Vector2(24.0, boss_card_top_limit + 8.0),
+		"boss_card_rect": Rect2(Vector2(24.0, boss_card_top_limit + 8.0), boss_card_size),
 		"skill_orb_centers": centers,
 	}
 	centers.make_read_only()
 	anchors.make_read_only()
 	_field_anchor_cache[key] = anchors
 	return anchors
+
+
+# Transform renderers preserve their existing orbit parameters; only wide
+# geometry is published through the same field-anchor owner as ball bumpers.
+static func get_skill_geometry(context: Dictionary) -> Dictionary:
+	var geometry: Dictionary = {}
+	for key in ["max_slots", "skill_orb_radius", "gauge_gap", "orb_radius_base", "slot_base_angle", "slot_angle_step"]:
+		if context.has(key):
+			geometry[key] = context[key]
+	return geometry
+
+
+static func apply_wide_skill_anchors(result: Dictionary, base_context: Dictionary) -> void:
+	var anchors: Dictionary = base_context.get("field_anchors", {})
+	if anchors.is_empty():
+		return
+	result["field_anchors"] = get_field_anchors(float(anchors.field_width), float(anchors.field_height),
+		"smasher", int(result.max_slots), 3, 48.0, Vector2.ZERO, get_skill_geometry(result))
 
 
 func _build_layout_wide(game_offset: Vector2, game_size: Vector2, width: float, height: float) -> Dictionary:

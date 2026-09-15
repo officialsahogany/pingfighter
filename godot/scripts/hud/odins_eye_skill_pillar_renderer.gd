@@ -1,5 +1,6 @@
 extends RefCounted
 
+const FieldLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const SmasherSkillOrbCooldownRenderer := preload("res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd")
 
@@ -55,7 +56,7 @@ func build_skill_orb_context(
 	var cooldown_ratio: float = _get_cooldown_ratio(dark_swamp_context)
 	var ready: bool = _is_skill_ready(odins_eye_context, dark_swamp_context, special_gauge, cooldown_ratio)
 	var active: bool = bool(dark_swamp_context.get("active", false))
-	return {
+	var result := {
 		"cluster_frame_texture": null,
 		"cluster_frame_slots": 1,
 		"skill_orb_frame_texture": base_context.get("skill_orb_frame_texture", null),
@@ -84,6 +85,9 @@ func build_skill_orb_context(
 		"odins_eye_context": odins_eye_context,
 		"odins_eye_dark_swamp_context": dark_swamp_context,
 	}
+
+	FieldLayout.apply_wide_skill_anchors(result, base_context)
+	return result
 
 
 func draw_underlay(canvas: CanvasItem, center: Vector2, orb_radius: float, scale_factor: float, context: Dictionary) -> void:

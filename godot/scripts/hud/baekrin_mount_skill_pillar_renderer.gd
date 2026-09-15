@@ -1,5 +1,6 @@
 extends RefCounted
 
+const FieldLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 
 const SKILL_ONE := "baekrin_mount_skill_1"
@@ -43,7 +44,7 @@ func build_skill_orb_context(
 	orb_drawer: Object,
 	base_context: Dictionary = {}
 ) -> Dictionary:
-	return {
+	var result := {
 		"cluster_frame_texture": null,
 		"cluster_frame_slots": 2,
 		"skill_orb_frame_texture": base_context.get("skill_orb_frame_texture", null),
@@ -71,6 +72,9 @@ func build_skill_orb_context(
 		"orb_radius_base": float(base_context.get("orb_radius_base", 55.0)),
 		"baekrin_mount_context": mount_context,
 	}
+
+	FieldLayout.apply_wide_skill_anchors(result, base_context)
+	return result
 
 
 func draw_underlay(canvas: CanvasItem, center: Vector2, orb_radius: float, scale_factor: float, context: Dictionary) -> void:

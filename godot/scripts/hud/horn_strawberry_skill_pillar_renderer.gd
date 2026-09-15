@@ -1,5 +1,6 @@
 extends RefCounted
 
+const FieldLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 
 const SKILL_HORN_CHARGE := "horn_strawberry_horn_charge"
@@ -112,7 +113,7 @@ func build_skill_orb_context(
 		ready_overrides[skill_key] = _is_skill_ready(horn_context, skill_key, state_context, special_gauge, cooldown_sec)
 		progress_overrides[skill_key] = _get_skill_progress(skill_key, state_context)
 
-	return {
+	var result := {
 		"cluster_frame_texture": null,
 		"cluster_frame_slots": 4,
 		"skill_orb_frame_texture": base_context.get("skill_orb_frame_texture", null),
@@ -140,6 +141,9 @@ func build_skill_orb_context(
 		"orb_radius_base": float(base_context.get("orb_radius_base", 55.0)),
 		"horn_strawberry_context": horn_context,
 	}
+
+	FieldLayout.apply_wide_skill_anchors(result, base_context)
+	return result
 
 
 func draw_underlay(canvas: CanvasItem, center: Vector2, orb_radius: float, scale_factor: float, context: Dictionary) -> void:

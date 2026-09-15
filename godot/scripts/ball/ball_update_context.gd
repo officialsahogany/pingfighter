@@ -2,6 +2,9 @@ extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
+const HudObstacleLayout := preload("res://scripts/hud/battle_hud_obstacle_layout.gd")
+const HudObstacleContext := preload("res://scripts/hud/battle_hud_obstacle_context.gd")
+
 const BallDependencyContext := preload("res://scripts/ball/ball_dependency_context.gd")
 const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_snapshot.gd")
 const BallUpdateStaticConfig := preload("res://scripts/ball/ball_update_static_config.gd")
@@ -10,6 +13,8 @@ const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const LIMIT_BOSS_PADDLE_SCALE := 1.07
 const MYTHIC_BOSS_PADDLE_SCALE := 1.15
 
+var hud_obstacle_layout := HudObstacleLayout.new()
+var hud_obstacle_context := HudObstacleContext.new()
 var dependency_context: Object = BallDependencyContext.new()
 var owner_snapshot: Object = BallUpdateOwnerSnapshot.new()
 var static_config: Object = BallUpdateStaticConfig.new()
@@ -24,6 +29,7 @@ func build_update_context(owner: Object) -> Dictionary:
 	_apply_playfield_width_owner_state(static_update_context, owner)
 	for key in static_update_context:
 		update_context[key] = static_update_context[key]
+	_apply_hud_obstacle_owner_state(update_context, owner)
 	_apply_league_speed_policy(update_context)
 	_apply_weather_speed_policy(update_context)
 	_apply_rally_speed_cap_bonus(update_context)
@@ -32,8 +38,25 @@ func build_update_context(owner: Object) -> Dictionary:
 	return update_context
 
 
+func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void:
+	var width := float(context.get("width", 760.0))
+	var enabled := PlayfieldWidthPolicy.is_full_bleed(width) and int(context.get("current_stage", 1)) == 1
+	var registry: Object = owner_snapshot.get_owner_value(owner, "gameplay_modules", null)
+	if (not enabled or not bool(context.get("ball_active", false))) and registry != null and registry.has_method("get_cached_instance"):
+		var hits: Object = registry.get_cached_instance("hud_obstacle_hit_state")
+		if hits != null:
+			hits.reset()
+	if not enabled:
+		return
+	var hud_context := hud_obstacle_context.build(owner, width, 750.0)
+	context["hud_obstacles"] = hud_obstacle_layout.build_obstacles(width, 750.0, hud_context)
+
+
 func build_update_deps(registry, runtime_context: Dictionary = {}) -> Dictionary:
-	return dependency_context.build_update_deps(registry, runtime_context)
+	var deps: Dictionary = dependency_context.build_update_deps(registry, runtime_context)
+	if runtime_context.has("hud_obstacles") and registry != null and registry.has_method("get_cached_instance"):
+		deps["hud_obstacle_hit_state"] = registry.get_cached_instance("hud_obstacle_hit_state")
+	return deps
 
 
 func build_round_deps(registry, runtime_context: Dictionary = {}) -> Dictionary:

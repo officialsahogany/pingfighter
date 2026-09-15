@@ -7,6 +7,7 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 
 const OVERDRIVE_REFLECTION_EVENTS := {
 	"wall": true,
+	"hud_obstacle": true,
 	"sand_terrain": true,
 	"brick_wall": true,
 	"trampoline": true,
@@ -51,11 +52,16 @@ func step_motion(
 	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
 
 	var event: String = str(step_result.get("event", "none"))
+	var hud_hits: Object = deps.get("hud_obstacle_hit_state", null)
+	if hud_hits != null:
+		hud_hits.observe_event(event)
 	var outcome := ""
 	var overdrive_reflection: bool = OVERDRIVE_REFLECTION_EVENTS.has(event)
 	if event == "wall":
 		if _process_wall(step_result, scene, context, deps):
 			outcome = "rematch"
+	elif event == "hud_obstacle":
+		_process_hud_obstacle(step_result, scene, context, deps)
 	elif event == "sand_terrain":
 		_process_sand_terrain(step_result, scene, deps)
 	elif event == "brick_wall":
@@ -211,6 +217,8 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 		var blacksmith_shield_state: Object = deps.get("blacksmith_thor_shield_state", null)
 		if blacksmith_shield_state != null and blacksmith_shield_state.has_method("get_ball_collision_context"):
 			step_context.merge(blacksmith_shield_state.get_ball_collision_context(step_context), true)
+	if context.has("hud_obstacles"):
+		step_context["hud_obstacles"] = context["hud_obstacles"]
 	return step_context
 
 
@@ -336,6 +344,23 @@ func _process_adversity_armor(step_result: Dictionary, scene: Dictionary, deps: 
 			deps
 		)
 	_register_ball_hit_pulse(step_result, scene, deps, "adversity_armor", 0.78)
+
+
+func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:
+	var velocity := _get_vector2(scene, "ball_vel", Vector2.ZERO)
+	var normal := _get_vector2(step_result, "normal", Vector2.UP)
+	var impact_speed := absf(velocity.dot(normal))
+	var reflected := velocity - 2.0 * velocity.dot(normal) * normal
+	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
+	var hits: Object = deps.get("hud_obstacle_hit_state", null)
+	if hits != null:
+		hits.register_hit(str(step_result.get("obstacle_id", "")), int(context.get("current_msec", Time.get_ticks_msec())))
+		reflected = hits.apply_escape(reflected, float(scene.ball_pos.y), float(context.get("height", 750.0)))
+	scene["ball_vel"] = reflected
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method("play_wall_hit"):
+		audio.play_wall_hit(impact_speed)
+	_register_ball_hit_pulse(step_result, scene, deps, "hud_obstacle", 0.58)
 
 
 func _process_brick_wall(step_result: Dictionary, scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:

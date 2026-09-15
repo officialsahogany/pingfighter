@@ -1,6 +1,10 @@
 extends RefCounted
 
 const MODULES := {
+	"hud_obstacle_hit_state": {
+		"path": "res://scripts/hud/hud_obstacle_hit_state.gd",
+		"label": "HUD bumper hit state",
+	},
 	"scoreboard_state": {
 		"path": "res://scripts/hud/scoreboard_state.gd",
 		"label": "scoreboard state",

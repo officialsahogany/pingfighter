@@ -1,5 +1,29 @@
 # Godot Module Ownership Ledger
 
+## PW-2 Batch B (2026-09-15)
+
+- `hud/battle_hud_obstacle_layout`: cached, immutable circle/rectangle array
+  from the shared field anchors. `battle_hud_obstacle_context`: geometry-only
+  adapter for live slot capacity, viewport and the existing card stack owner.
+  The three alternate skill-pillar renderers publish their existing orbit
+  parameters through the anchor facade; active form identity invalidates the
+  bumper cache, and returning to normal restores configured empty sockets.
+- `ball_update_context` and the event processor pass the array through the
+  owner -> frame -> substep chain. Legacy 760 contexts omit the key.
+- `ball_motion_collision_detector`: inward-only circle / minimum-axis rectangle
+  separation. `ball_motion_stepper`: wall -> HUD -> brick priority.
+- `ball_motion_event_processor`: elastic reflection, wall cue, hit pulse and
+  overdrive notification, without wall gold/chargebag rewards.
+- `hud_obstacle_hit_state`: last-hit clocks, consecutive bumper contacts and
+  deterministic A9 escape; wall/empty travel retains the count. Other contacts
+  break it. Round cleanup and inactive/non-wide owner contexts retire it.
+- `hud_obstacle_feedback`: shared post-HUD ring/outline pass for all bumper
+  surfaces, using the preallocated retained host. No asset/prewarm texture move.
+- Three focused B smokes and the extended full-bleed Vulkan wrapper cover
+  production collision/feedback, cache identity, legacy exclusion and reverses.
+  The rev1 guard-rate fixture retains a controlled wall-only court; first
+  approaches can turn downward under live bumpers by the accepted A6 contract.
+
 ## PW-2 rev1 (2026-09-15)
 
 - `battle_playfield_width_policy`: boss crossing-time ratio, separate disabled

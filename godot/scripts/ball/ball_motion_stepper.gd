@@ -35,6 +35,11 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 			wall_result["ball_pos"] = wall_result.get("ball_pos", ball_pos)
 			return wall_result
 
+		if context.has("hud_obstacles"):
+			var hud_result: Dictionary = collision_detector.check_hud_obstacles(ball_pos, ball_vel, ball_size, context)
+			if not hud_result.is_empty():
+				return hud_result
+
 		var brick_wall_result: Dictionary = collision_detector.check_brick_wall(ball_pos, ball_vel, ball_size, context)
 		if not brick_wall_result.is_empty():
 			brick_wall_result["ball_pos"] = brick_wall_result.get("ball_pos", ball_pos)

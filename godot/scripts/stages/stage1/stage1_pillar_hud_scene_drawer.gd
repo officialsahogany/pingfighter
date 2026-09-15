@@ -476,6 +476,30 @@ func _draw_stage1_pillar_ui(
 	_perf_end(perf_logger, "stage1.pillar.ui_renderer", renderer_start)
 
 
+# Geometry-only counterpart of the Stage 1 HUD draw composition. Called on a
+# layout key change during ball prewarm/update; it never draws or loads assets.
+func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect2:
+	var offset: Vector2 = context.game_offset
+	var size: Vector2 = context.game_size
+	_prepare_top_bar_currency(context, registry, offset, size)
+	_sync_commando_firearm_panel_rect_for_boss_hud(context, registry, offset, size)
+	_sync_boss_card_avoid_rect_for_boss_hud(context, registry, offset, size)
+	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+	var sanjeok := SanjeokIdentity.skill_variant(registry, 1, variant) == "sanjeok"
+	var renderer_key := "tower_sanjeok_skill_hud_renderer" if sanjeok else _get_stage1_boss_skill_hud_key(variant)
+	var state_key := "tower_sanjeok_combat_state" if sanjeok else _get_stage1_boss_skill_cooldown_key(variant)
+	var renderer := _get_cached_module(registry, renderer_key)
+	var cooldown := _get_cached_module(registry, state_key)
+	if renderer == null or cooldown == null or not renderer.has_method("build_card_layout"):
+		return Rect2()
+	var prefix := "sanjeok_boss_skill_hud" if sanjeok else renderer_key.trim_suffix("_renderer")
+	var card_context := context.duplicate()
+	card_context.merge(cooldown.get_hud_context(), true)
+	LingpetRailCard.append_entry(card_context, registry, prefix + "_skills", prefix + "_active")
+	var layout: Dictionary = renderer.build_card_layout(card_context)
+	return BossCardSpec.get_tray_rect(layout.get("stack_rect", Rect2()), card_context)
+
+
 func _draw_stage1_boss_skill_hud(
 	canvas: CanvasItem,
 	context: Dictionary,

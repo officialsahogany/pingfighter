@@ -1,5 +1,24 @@
 # Godot Port Architecture
 
+## PW-2 Batch B: HUD bumpers
+
+`battle_hud_obstacle_context` resolves the live character slot count, item
+capacity and existing boss-card layout on a geometry-key change. Active Horn
+Strawberry / Odin / Baekrin forms use their existing renderer geometry through
+the same anchor facade; hidden normal sockets leave the collision array.
+`battle_hud_obstacle_layout` publishes immutable field-space obstacles from
+`stage1_pillar_ui_layout.get_field_anchors`; ball prewarm constructs the cache.
+`ball_update_context` injects that same array only in desktop wide Stage 1.
+The motion stepper checks bumpers after walls and before brick walls, and the
+event processor owns the elastic reflection without wall economy rewards.
+`hud_obstacle_hit_state` tracks 250ms pulses and the 20-contact escape streak;
+ball reset, serve, score, inactivity and width demotion clear transient state.
+`hud_obstacle_feedback` draws all six categories after their HUD surfaces,
+using the existing retained-host pool and no new textures. Prediction remains
+unaware of these obstacles under A6; no scene-shell orchestration is added.
+The older rev1 movement comparison explicitly uses a wall-only court in all
+four samples; Batch B smokes exercise the unmodified live bumper context.
+
 ## PW-2 rev1: boss movement across a wide field
 
 `battle_playfield_width_policy` owns the width/default-width boss movement
