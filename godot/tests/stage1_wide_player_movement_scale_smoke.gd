@@ -24,6 +24,8 @@ func _init() -> void:
 	owner.set("playfield_width", 760.0)
 	var legacy := builder.build_config(owner, registry, "smasher", Update.new())
 	owner.set("playfield_width", 1334.0)
+	# PW-8 이후 로프 밴드는 owner 의 player_pos.y(정책 플레이어 열)에서 온다: 실제 owner 처럼 채워 준다.
+	owner.set("player_pos", Vector2(1334.0 * 0.5 - 77.5, Policy.get_player_lane_y(1334.0, 50.0)))
 	var wide := builder.build_config(owner, registry, "smasher", Update.new())
 	_expect(not legacy.has("hud_ropes"), "760 keeps the original movement context key set")
 	_expect(wide.has("hud_ropes") and not wide.hud_ropes.is_empty(), "PW-4 wide context adds cached ropes")
