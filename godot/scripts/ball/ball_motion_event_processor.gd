@@ -390,6 +390,13 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 			pocket_roll = HudBumperDwell.build_pocket_roll(contact, reflected.length(), float(context.get("ball_size", 28.6)) * 0.5, context.get("hud_obstacles", []))
 		if pocket_roll.is_empty():
 			reflected = HudBumperDwell.compute_cluster_escape(reflected, normal, velocity, contact, float(context.get("width", 760.0)), float(context.get("height", 750.0)))
+	# 액티브 아이템 트레이 밑면(사용자 결정 2026-09-17): 밑면 반사는 우측 아래 구석으로 떨어져 실점하므로
+	# 트레이 아래 모서리로 빠져나가 좌측 상단(전장 중앙 쪽 위) 대각선으로 랜덤 각 발사한다.
+	if HudBumperDwell.is_item_tray(obstacle_id):
+		var tray_launch: Dictionary = HudBumperDwell.build_item_tray_underside_launch(reflected, normal, HudBumperDwell.item_tray_union_rect(context.get("hud_obstacles", [])), float(context.get("ball_size", 28.6)) * 0.5, float(context.get("width", 760.0)))
+		if not tray_launch.is_empty():
+			scene["ball_pos"] = tray_launch.ball_pos
+			reflected = tray_launch.ball_vel
 	scene["ball_vel"] = reflected
 	var payload := {"applied": [], "snapshot": {}}
 	if bool(context.get("combat_phase_active", false)):

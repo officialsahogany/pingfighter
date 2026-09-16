@@ -64,6 +64,13 @@ const POCKET_HUB_ID := "player_gauge"
 # 중앙 쪽 발사가 구슬 안쪽을 향해 물리 반사(아래)로 떨어지던 접촉(아래/바깥 아래에서 맞음)은 그 구슬
 # 테두리를 따라 바깥 위(45°)까지 굴러(주머니 굴림과 같은 dwell 소유 채널) 대각선 위로 튀어나온다.
 const RIM_ROLL_EXIT_ELEVATION_DEG := 45.0
+# 액티브 아이템 트레이 밑면 접촉(사용자 결정 2026-09-17): 밑면에 맞은 공은 트레이 아래 모서리(전장 중앙 쪽)로
+# 빠져나가 좌측 상단 대각선(전장 중앙 쪽 위)으로 랜덤 각 발사(속력 보존). 밑면 반사가 우측 아래 구석으로 떨어져
+# 실점하던 것을 막는다. 각은 게임플레이 결과라 전역 RNG.
+const ITEM_TRAY_ID_PREFIXES: Array[String] = ["item_slot_", "item_tray_cap"]
+const ITEM_TRAY_UNDERSIDE_MIN_ELEVATION_DEG := 25.0
+const ITEM_TRAY_UNDERSIDE_MAX_ELEVATION_DEG := 65.0
+const ITEM_TRAY_UNDERSIDE_CLEARANCE_PX := 0.5
 const PHASE_NONE := "none"
 const PHASE_SINK := "sink"
 const PHASE_HOLD := "hold"
@@ -99,6 +106,46 @@ static func is_skill_orb(obstacle_id: String) -> bool:
 
 
 # 눌림을 타는 장애물: 큰 구슬 3종 + 초식구슬. 아이템 슬롯·보스 카드·트레이 캡은 즉시 반사.
+static func is_item_tray(obstacle_id: String) -> bool:
+	for prefix in ITEM_TRAY_ID_PREFIXES:
+		if obstacle_id.begins_with(prefix):
+			return true
+	return false
+
+
+# 아이템 트레이 장애물(슬롯 면·위/아래 캡) 전체를 감싸는 rect. 트레이가 없으면 빈 Rect2.
+static func item_tray_union_rect(hud_obstacles: Array) -> Rect2:
+	var union := Rect2()
+	var found := false
+	for obstacle in hud_obstacles:
+		if not (obstacle is Dictionary) or not is_item_tray(str(obstacle.get("id", ""))):
+			continue
+		var rect: Variant = obstacle.get("rect", null)
+		if not (rect is Rect2):
+			continue
+		union = rect if not found else union.merge(rect)
+		found = true
+	return union
+
+
+# 트레이 밑면(normal 아래 = 공이 트레이 아래에서 올라와 맞음) 발사 계획. 밑면이 아니면 빈 Dictionary.
+# ball_pos: 트레이 아래 모서리 바깥(전장 중앙 쪽), ball_vel: 그쪽 위 대각선 25~65도(전역 RNG) × 속력.
+static func build_item_tray_underside_launch(reflected: Vector2, normal: Vector2, tray: Rect2, ball_radius: float, field_width: float) -> Dictionary:
+	if normal.y <= 0.5 or not tray.has_area():
+		return {}
+	var speed := reflected.length()
+	if speed <= 0.0001:
+		return {}
+	var side := 1.0 if tray.get_center().x <= field_width * 0.5 else -1.0
+	var elevation := deg_to_rad(randf_range(ITEM_TRAY_UNDERSIDE_MIN_ELEVATION_DEG, ITEM_TRAY_UNDERSIDE_MAX_ELEVATION_DEG))
+	var corner_x := tray.position.x - ball_radius - ITEM_TRAY_UNDERSIDE_CLEARANCE_PX if side < 0.0 else tray.end.x + ball_radius + ITEM_TRAY_UNDERSIDE_CLEARANCE_PX
+	return {
+		"ball_pos": Vector2(corner_x, tray.end.y + ball_radius + ITEM_TRAY_UNDERSIDE_CLEARANCE_PX),
+		"ball_vel": Vector2(side * cos(elevation), -sin(elevation)) * speed,
+		"elevation_deg": rad_to_deg(elevation),
+	}
+
+
 static func is_dwell_target(obstacle_id: String) -> bool:
 	return is_big_orb(obstacle_id) or is_skill_orb(obstacle_id)
 
