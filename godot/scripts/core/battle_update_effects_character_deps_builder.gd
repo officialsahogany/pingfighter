@@ -50,6 +50,8 @@ func _append_smasher_deps(deps: Dictionary, registry: Object) -> void:
 	deps["smasher_magnum_grip_state"] = _get_instance(registry, "smasher_magnum_grip_state")
 	deps["smasher_dash_spirit_state"] = _get_instance(registry, "smasher_dash_spirit_state")
 	deps["smasher_shield_kiting_state"] = _get_instance(registry, "smasher_shield_kiting_state")
+	# 피드백26-2 코덱스 리뷰(f00dd0674): 근두운 초식 런타임은 이 이펙트 deps 로 발사·갱신된다(누락 시 pending 만 쌓임).
+	deps["smasher_nimbus_skill_runtime"] = _get_instance(registry, "smasher_nimbus_skill_runtime")
 	deps["combo_state"] = _get_instance(registry, "smasher_combo_state")
 
 

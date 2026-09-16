@@ -1018,6 +1018,8 @@ func _test_landing_cooldown_and_locale() -> void:
 	Locale.set_test_locale_override("")
 
 
+# 피드백26-2(2026-09-16): 비행 중 기존 초식은 전부 봉인. 옛 "허공환영 차지가 고도를 붙든다(void_hold)" 계약은 폐기 —
+# 비행 중 S+좌클릭 패들 접촉은 허공환영을 주장/발동하지 못하고 기력도 그대로, 고도 조작은 계속 된다.
 func _test_void_hold_lock() -> void:
 	for altitude in [350.0, 175.0]:
 		_fresh()
@@ -1026,7 +1028,6 @@ func _test_void_hold_lock() -> void:
 		_controller_tick({"down_pressed": true})
 		state.offset_y = altitude
 		pos.y = 700.0 - altitude
-		_check(state._first_tap_msec >= 0, 22, "void_hold seeded tap=%s" % state._first_tap_msec)
 		var void_state := Void.new()
 		deps["smasher_void_phantom_state"] = void_state
 		var reader := Reader.new()
@@ -1036,28 +1037,16 @@ func _test_void_hold_lock() -> void:
 			"ball_active": true, "waiting_for_serve": false, "selected_character_type": "smasher",
 			"player_pos": pos, "player_paddle_size": Vector2(155, 50), "ball_size": 28.0,
 			"ball_pos": pos + Vector2(77.5, -28.0)}
-		_check(void_state.is_contact_claimed(context, deps), 22, "airborne S+mouse contact claimed=%s" % void_state.is_contact_claimed(context, deps))
+		_check(not void_state.is_contact_claimed(context, deps), 22, "airborne S+mouse contact is NOT claimed by void phantom (sealed) altitude=%s" % altitude)
+		var before := gauge
 		var scene: Dictionary = void_state.try_launch_on_player_hit(Vector2(5, -16), context, deps)
 		gauge = float(scene.get("special_gauge", gauge))
-		_check(bool(scene.get("launched", false)) and void_state.is_charging(), 22,
-			"void_hold real charge launched=%s charging=%s gauge=%s" % [scene.get("launched", false), void_state.is_charging(), gauge])
-		# Start the measured window at the final 20 frames of the real 60-frame charge.
-		var motion := FrameMotion.new()
-		motion.apply_smasher_void_phantom_charge(scene, 40.0, context, deps)
-		var before := gauge
-		for frame in range(20):
-			var charge_locked: bool = void_state.is_player_control_locked()
-			_controller_tick({"up_pressed": frame % 2 == 0, "down_pressed": frame % 2 != 0})
-			_check(charge_locked and state.is_flying() and state.offset_y == altitude and pos.y == 700.0 - altitude and state._first_tap_msec == -1, 22,
-				"void_hold altitude=%s frame=%s locked=%s phase=%s offset=%s y=%s buffer=%s gauge=%s" % [altitude, frame + 1, charge_locked, state.state, state.offset_y, pos.y, state._first_tap_msec, gauge])
-			context["player_pos"] = pos
-			motion.apply_smasher_void_phantom_charge(scene, 1.0, context, deps)
-		_check(before == gauge and not void_state.is_player_control_locked() and void_state.is_active() and not bool(scene.get("skip_ball_motion_step", true)), 22,
-			"void_hold 20_frames drain=%s charge_released=%s ball_skip=%s" % [before - gauge, not void_state.is_player_control_locked(), scene.get("skip_ball_motion_step")])
+		_check(not bool(scene.get("launched", false)) and not void_state.is_charging() and gauge == before, 22,
+			"void phantom sealed in flight launched=%s charging=%s gauge=%s" % [scene.get("launched", false), void_state.is_charging(), gauge])
 		_controller_tick({"up_pressed": true})
 		var expected := minf(350.0, altitude + 4.0)
 		_check(state.is_flying() and state.offset_y == expected and pos.y == 700.0 - expected, 22,
-			"void_hold released next W altitude=%s offset=%s expected=%s y=%s phase=%s" % [altitude, state.offset_y, expected, pos.y, state.state])
+			"flight altitude control continues after the sealed contact altitude=%s offset=%s expected=%s" % [altitude, state.offset_y, expected])
 
 
 func _test_airborne_gauge_gain() -> void:

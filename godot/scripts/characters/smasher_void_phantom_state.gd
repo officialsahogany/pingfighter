@@ -818,6 +818,10 @@ func _has_conflicting_ball_control(deps: Dictionary) -> bool:
 func _is_player_skill_input_locked(context: Dictionary, deps: Dictionary) -> bool:
 	if bool(context.get("player_skill_input_locked", false)) or bool(deps.get("player_skill_input_locked", false)):
 		return true
+	# 피드백26-2: 근두운비행 중 허공환영(S+좌클릭 패들 접촉)도 봉인(코덱스 리뷰 f00dd0674: 우회로 기력 280 차감).
+	var nimbus: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus != null and nimbus.has_method("is_airborne") and bool(nimbus.is_airborne()):
+		return true
 	var status_effect_state: Object = deps.get("status_effect_state", null)
 	if status_effect_state != null:
 		if status_effect_state.has_method("is_player_stun_active") and bool(status_effect_state.is_player_stun_active()):

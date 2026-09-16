@@ -168,6 +168,7 @@ func _reset_player_skill_state(deps: Dictionary) -> void:
 		"smasher_overdrive_state",
 		"smasher_void_phantom_state",
 		"smasher_nimbus_ride_state",
+		"smasher_nimbus_skill_runtime",
 		"smasher_magnum_grip_state",
 		"smasher_dash_spirit_state",
 		"smasher_shield_kiting_state",

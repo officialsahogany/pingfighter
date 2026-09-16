@@ -16,6 +16,12 @@ const SlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer
 const IconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const ActorCatalog := preload("res://scripts/resources/gameplay_actor_module_catalog.gd")
+const EffectsDeps := preload("res://scripts/core/battle_update_effects_character_deps_builder.gd")
+const EffectsController := preload("res://scripts/effects/battle_effects_update_controller.gd")
+const VoidPhantom := preload("res://scripts/characters/smasher_void_phantom_state.gd")
+const RoundCleanup := preload("res://scripts/ball/ball_round_cleanup.gd")
+const BallDeps := preload("res://scripts/ball/ball_dependency_context.gd")
+const MatchPlayerSkillDeps := preload("res://scripts/core/battle_update_match_player_skill_deps_builder.gd")
 const BootPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 
 const CONTROLS := {"paddle_width": 155.0, "paddle_height": 50.0, "ball_active": true, "fps_scale": 1.0, "play_left": 0.0, "play_right": 1334.0,
@@ -73,6 +79,11 @@ class Flight extends RefCounted:
 		now += 150
 		step({"down_pressed": true})
 		step({}, 60)
+	# 벼락여우 스킬이 launch 컨텍스트의 registry 를 붙들므로(registry.modules → runtime → skill → registry 순환)
+	# 레그 끝에서 순환을 끊는다(스모크 fake registry 강참조 누수 규칙).
+	func release() -> void:
+		registry.modules.clear()
+		deps.clear()
 
 
 func _init() -> void:
@@ -81,6 +92,9 @@ func _init() -> void:
 	_sealing_contract()
 	_hud_contract()
 	_registration_contract()
+	_production_effects_path()
+	_void_phantom_sealed()
+	_cleanup_paths()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
@@ -167,6 +181,7 @@ func _flight_input_contract() -> void:
 	flight.step({"secondary_action_just_pressed": true})
 	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1 and flight.runtime.get_cast_count(Runtime.THUNDER_ORB) == 1, "ground clicks do not cast cards")
 	print("FB26_NIMBUS_CARDS flight solar=", flight.runtime.get_cast_count(Runtime.SOLAR_BOLT), " orb=", flight.runtime.get_cast_count(Runtime.THUNDER_ORB), " drop=", flight.runtime.get_cast_count(Runtime.CLOUD_DROP), " gauge=", flight.gauge)
+	flight.release()
 
 
 func _sealing_contract() -> void:
@@ -185,6 +200,7 @@ func _sealing_contract() -> void:
 	_expect(router._is_player_skill_input_locked({"smasher_nimbus_ride_state": flight.state}), "ball-contact skills are locked while airborne")
 	flight.state.force_land()
 	_expect(not router._is_player_skill_input_locked({"smasher_nimbus_ride_state": flight.state}), "ball-contact skills unlock after landing")
+	flight.release()
 
 
 func _hud_contract() -> void:
@@ -217,6 +233,7 @@ func _hud_contract() -> void:
 	for card in Runtime.CARD_ORDER:
 		_expect(IconPaths.SMASHER_SKILL_ICON_PATHS.has(card) and ResourceLoader.exists(str(IconPaths.SMASHER_SKILL_ICON_PATHS[card])), "skill icon path exists for %s" % card)
 		_expect(Tooltip.CONTROL_ROWS.has(card), "tooltip control rows exist for %s" % card)
+	flight.release()
 
 
 func _registration_contract() -> void:
@@ -227,6 +244,69 @@ func _registration_contract() -> void:
 	_expect(effects.find("smasher_nimbus_skill_runtime") >= 0, "effects controller ticks the runtime")
 	var drawer := FileAccess.get_file_as_string("res://scripts/core/battle_playfield_scene_drawer.gd")
 	_expect(drawer.find("_draw_smasher_nimbus_skills") >= 0, "playfield drawer draws the runtime")
+
+
+# 코덱스 리뷰(f00dd0674) 1: 실플레이 이펙트 경로 = battle_update_effects_character_deps_builder 가 만든 deps 로
+# battle_effects_update_controller 가 돈다. 그 deps 에 런타임이 있어야 pending 이 실제 발사된다.
+func _production_effects_path() -> void:
+	var flight := Flight.new()
+	var owner := Owner.new()
+	flight.registry.modules["smasher_nimbus_skill_runtime"] = flight.runtime
+	var deps: Dictionary = EffectsDeps.new().build_deps(flight.registry, "smasher")
+	_expect(deps.get("smasher_nimbus_skill_runtime", null) == flight.runtime, "effects deps builder carries the nimbus skill runtime")
+	var legacy: Dictionary = EffectsDeps.new().build_deps(flight.registry, "")
+	_expect(legacy.get("smasher_nimbus_skill_runtime", null) == flight.runtime, "legacy effects deps also carry the runtime")
+	flight.launch()
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({})
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	_expect(flight.runtime.get_pending_count() == 2, "two casts are queued before the effects tick")
+	var controller := EffectsController.new()
+	var context := {"owner": owner, "registry": flight.registry, "current_stage": 1, "selected_character_type": "smasher", "ball_active": true, "ball_pos": Vector2(600.0, 420.0), "ball_vel": Vector2(3.0, 9.0), "width": 1334.0, "height": 750.0, "current_msec": flight.now}
+	for tick in range(60):
+		controller.update(1.0 / 60.0, context, deps)
+	_expect(flight.runtime.get_pending_count() == 0, "production effects controller flushes the casts (pending %d)" % flight.runtime.get_pending_count())
+	_expect(int(flight.runtime.solar_bolt.get_strike_count_for_tests()) >= 1, "production effects controller fired the solar bolt (3-star refire may add strikes; strikes %d)" % int(flight.runtime.solar_bolt.get_strike_count_for_tests()))
+	_expect(bool(flight.runtime.thunder_orb.is_active()) or bool(flight.runtime.thunder_orb.has_visible_effects()), "production effects controller launched the thunder orb")
+	print("FB26_NIMBUS_CARDS effects_path strikes=", flight.runtime.solar_bolt.get_strike_count_for_tests(), " orb=", flight.runtime.thunder_orb.is_active())
+	flight.release()
+
+
+# 코덱스 리뷰(f00dd0674) 2: 허공환영은 자체 잠금 검사를 쓴다 → 비행 중 봉인.
+func _void_phantom_sealed() -> void:
+	var flight := Flight.new()
+	var phantom := VoidPhantom.new()
+	_expect(not phantom._is_player_skill_input_locked({}, {"smasher_nimbus_ride_state": flight.state}), "void phantom is free on the ground")
+	flight.launch()
+	_expect(phantom._is_player_skill_input_locked({}, {"smasher_nimbus_ride_state": flight.state}), "void phantom is sealed while airborne")
+	flight.release()
+
+
+# 코덱스 리뷰(f00dd0674) 3: 라운드/매치 초기화가 발사체·대기 요청을 지운다(공 라운드 deps·매치 플레이어 초식 deps 모두 런타임 포함).
+func _cleanup_paths() -> void:
+	var flight := Flight.new()
+	var owner := Owner.new()
+	flight.launch()
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	flight.runtime.update_effects(1.0, {"owner": owner, "registry": flight.registry})
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	flight.now += 7000
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	_expect(bool(flight.runtime.thunder_orb.is_active()) and flight.runtime.get_pending_count() == 1, "fixture: one orb flying and one cast pending")
+	var round_deps: Dictionary = BallDeps.new().build_round_deps(flight.registry, {"selected_character_type": "smasher", "current_stage": 1})
+	_expect(round_deps.get("smasher_nimbus_skill_runtime", null) == flight.runtime, "ball round deps carry the runtime")
+	RoundCleanup.new().reset_power_and_drive(round_deps, false)
+	_expect(not bool(flight.runtime.thunder_orb.is_active()) and flight.runtime.get_pending_count() == 0 and not flight.state.is_airborne(), "round cleanup lands, clears the orb and the pending cast")
+	var match_deps: Dictionary = MatchPlayerSkillDeps.new().build_deps(flight.registry, "smasher")
+	_expect(match_deps.get("smasher_nimbus_skill_runtime", null) == flight.runtime, "match player-skill deps carry the runtime")
+	var source := FileAccess.get_file_as_string("res://scripts/core/match_reset_controller.gd")
+	_expect(source.find("\"smasher_nimbus_skill_runtime\"") >= 0, "match reset resets the runtime")
+	flight.launch()
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	flight.runtime.reset()
+	_expect(not flight.runtime.is_card_mode() and flight.runtime.get_pending_count() == 0 and not flight.runtime.needs_effect_update(), "match reset (runtime.reset) clears card mode and pending casts")
+	flight.release()
 
 
 func _expect(value: bool, label: String) -> void:

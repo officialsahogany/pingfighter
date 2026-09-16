@@ -140,6 +140,10 @@ func reset_power_and_drive(deps: Dictionary, reset_mythic: bool = true) -> void:
 	var nimbus_state = deps.get("smasher_nimbus_ride_state", null)
 	if nimbus_state != null:
 		nimbus_state.reset_round()
+	# 피드백26-2: 날아가던 뇌구/낙뢰 잔상·대기 발사 요청도 라운드와 함께 지운다(코덱스 리뷰 f00dd0674).
+	var nimbus_skill_runtime = deps.get("smasher_nimbus_skill_runtime", null)
+	if nimbus_skill_runtime != null and nimbus_skill_runtime.has_method("reset_round"):
+		nimbus_skill_runtime.reset_round()
 	if void_phantom_state != null and void_phantom_state.has_method("reset_round"):
 		void_phantom_state.reset_round()
 
