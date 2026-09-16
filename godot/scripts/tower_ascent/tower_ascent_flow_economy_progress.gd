@@ -363,7 +363,7 @@ func apply_reward_pick_purchase(
 	if not bool(listed_affordability.get("accepted", false)):
 		return listed_affordability
 	var waiver := _preview_samjaegaemun_muhon_waiver(
-		_samjaegaemun_muhon_waiver_opportunity_id(),
+		_samjaegaemun_muhon_waiver_opportunity_id(resolution_id),
 		resolution_id,
 		normalized_cost
 	)
@@ -439,7 +439,7 @@ func apply_reward_pick_upgrade(
 	if not bool(listed_affordability.get("accepted", false)):
 		return listed_affordability
 	var waiver := _preview_samjaegaemun_muhon_waiver(
-		_samjaegaemun_muhon_waiver_opportunity_id(),
+		_samjaegaemun_muhon_waiver_opportunity_id(resolution_id),
 		resolution_id,
 		normalized_cost
 	)
@@ -500,11 +500,10 @@ func _reward_pick_upgrade_resolution_id(upgrade_sequence: int) -> String:
 	]
 
 
-func _samjaegaemun_muhon_waiver_opportunity_id() -> String:
-	var prepared_root := _prepared_resolution_id.strip_edges()
-	if not prepared_root.is_empty():
-		return "%s:samjaegaemun_muhon_waiver" % prepared_root
-	return _make_resolution_id(_current_node_id, "samjaegaemun_muhon_waiver")
+# 삼재개문 굴림 기회 = 결제 하나(카드 슬롯·세대, 강화 순번, 수련 선택). 사용자 결정(2026-09-16): 노드당 1회가 아니라
+# 결제마다 40% 굴림. 같은 결제 id 는 같은 결과(취소·재시도 재굴림 불가, GRT-011)이고 새 슬롯/리롤/강화 순번은 새 굴림.
+func _samjaegaemun_muhon_waiver_opportunity_id(payment_id: String) -> String:
+	return payment_id.strip_edges()
 
 
 func _preview_samjaegaemun_muhon_waiver(
@@ -1554,7 +1553,7 @@ func _execute_training_action(
 		_refresh_training_modal(insufficient_message)
 		return listed_affordability
 	var waiver := _preview_samjaegaemun_muhon_waiver(
-		_samjaegaemun_muhon_waiver_opportunity_id(),
+		_samjaegaemun_muhon_waiver_opportunity_id(resolution_id),
 		resolution_id,
 		listed_cost
 	)

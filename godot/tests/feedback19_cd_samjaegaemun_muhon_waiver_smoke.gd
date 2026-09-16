@@ -229,53 +229,61 @@ func _verify_payment_opportunity_save_restore_lock() -> void:
 	)
 
 
+# 사용자 결정(2026-09-16): 노드당 1회가 아니라 결제마다 독립 굴림. 같은 결제 id 는 같은 결과(재굴림 불가).
 func _verify_node_scoped_single_use_rate() -> void:
-	var waived_node_count := 0
-	var waiver_application_count := 0
+	var waived_payment_count := 0
+	var payment_count := 0
+	var nodes_with_two_or_more := 0
 	for seed in range(1, SAMPLE_COUNT + 1):
 		var policy := RuntimePerkMuhonWaiverPolicy.new()
 		var node_waivers := 0
-		var opportunity_id := "node-%d:samjaegaemun_muhon_waiver" % seed
 		var payment_ids: Array[String] = [
-			"reward_pick:slot_0",
-			"reward_pick:slot_1",
-			"reward_pick:slot_2",
-			"reward_pick:slot_3",
-			"reward_pick:reroll_1:slot_0",
-			"reward_pick:reroll_1:slot_1",
-			"reward_pick:reroll_1:slot_2",
-			"reward_pick:reroll_1:slot_3",
+			"node-%d:reward_pick:slot_0" % seed,
+			"node-%d:reward_pick:slot_1" % seed,
+			"node-%d:reward_pick:slot_2" % seed,
+			"node-%d:reward_pick:slot_3" % seed,
+			"node-%d:reward_pick:reroll_1:slot_0" % seed,
+			"node-%d:reward_pick:reroll_1:slot_1" % seed,
+			"node-%d:reward_pick:upgrade_0" % seed,
+			"node-%d:training:choice_a" % seed,
 		]
 		for payment_id: String in payment_ids:
-			var preview: Dictionary = policy.preview(
-				true,
-				seed,
-				opportunity_id,
-				payment_id,
-				3
+			var first_preview: Dictionary = policy.preview(true, seed, payment_id, payment_id, 3)
+			var retry_preview: Dictionary = policy.preview(true, seed, payment_id, payment_id, 3)
+			_expect(
+				bool(first_preview.get("waived", false)) == bool(retry_preview.get("waived", false)),
+				"the same payment id must preview the same result before commit (no re-roll)"
 			)
-			var receipt: Dictionary = policy.commit(seed, preview)
+			var receipt: Dictionary = policy.commit(seed, first_preview)
+			var after_commit: Dictionary = policy.preview(true, seed, payment_id, payment_id, 3)
+			_expect(
+				bool(after_commit.get("waived", false)) == bool(receipt.get("waived", false))
+				and bool(after_commit.get("opportunity_consumed", false)),
+				"a committed payment keeps its own result and is consumed"
+			)
 			node_waivers += int(bool(receipt.get("waived", false)))
-		waived_node_count += int(node_waivers > 0)
-		waiver_application_count += node_waivers
+			payment_count += 1
+		waived_payment_count += node_waivers
+		nodes_with_two_or_more += int(node_waivers >= 2)
 		_expect(
-			node_waivers <= 1
-			and int(policy.get_debug_snapshot().get("roll_count", -1)) == 1,
-			"one reward node must consume at most one waiver across four slots and rerolls"
+			int(policy.get_debug_snapshot().get("roll_count", -1)) == payment_ids.size(),
+			"every payment in a node rolls once (%d)" % int(policy.get_debug_snapshot().get("roll_count", -1))
 		)
-	var observed_rate := float(waived_node_count) / float(SAMPLE_COUNT)
+	var observed_rate := float(waived_payment_count) / float(payment_count)
 	var expected_rate := RuntimePerkMuhonWaiverPolicy.WAIVER_CHANCE_PERCENT / 100.0
 	_expect(
-		absf(observed_rate - expected_rate) <= RATE_TOLERANCE
-		and waiver_application_count == waived_node_count,
-		"four-slot plus reroll node waiver rate must stay at the named contract: %.4f"
-		% observed_rate
+		absf(observed_rate - expected_rate) <= RATE_TOLERANCE,
+		"per-payment waiver rate must stay at the named contract: %.4f" % observed_rate
+	)
+	_expect(
+		nodes_with_two_or_more > SAMPLE_COUNT / 4,
+		"many nodes waive two or more payments (no node-scoped single use): %d" % nodes_with_two_or_more
 	)
 	print(
 		(
-			"feedback19_cd_r2_node_rate: samples=%d observed=%.4f "
-			+ "max_waivers_per_node=1 slots=4 reroll_slots=4"
-		) % [SAMPLE_COUNT, observed_rate]
+			"feedback19_cd_per_payment_rate: samples=%d payments=%d observed=%.4f "
+			+ "nodes_with_2plus=%d"
+		) % [SAMPLE_COUNT, payment_count, observed_rate, nodes_with_two_or_more]
 	)
 
 
@@ -383,7 +391,8 @@ func _verify_reward_card_payment_path() -> void:
 	var runtime := _owned_runtime()
 	var registry := _registry_for(runtime)
 	var resolution_root := "feedback19-reward"
-	var opportunity_id := "%s:samjaegaemun_muhon_waiver" % resolution_root
+	# 결제마다 굴림: 기회 id = 결제 id(슬롯 0, 세대 0).
+	var opportunity_id := "%s:reward_pick:slot_0" % resolution_root
 	var seed := _find_seed(opportunity_id, 3, true)
 	var flow := _payment_flow(runtime, registry, seed, "feedback19-reward-run", resolution_root)
 	var state := TowerRewardPickState.new()
@@ -439,11 +448,20 @@ func _verify_reward_card_payment_path() -> void:
 	var grouped_runtime := _owned_runtime()
 	var grouped_registry := _registry_for(grouped_runtime)
 	var grouped_root := "feedback19-reward-group"
-	var grouped_seed := _find_seed(
-		"%s:samjaegaemun_muhon_waiver" % grouped_root,
-		1,
-		true
-	)
+	# 슬롯 0 은 면제, 슬롯 1 은 비면제인 시드를 골라 결제마다 독립 굴림임을 본다.
+	var grouped_seed := 0
+	for candidate_seed in range(1, 10000):
+		var probe := RuntimePerkMuhonWaiverPolicy.new()
+		var slot0 := bool(probe.resolve(true, candidate_seed, "%s:reward_pick:slot_0" % grouped_root, 1).get("waived", false))
+		var slot1 := bool(probe.resolve(true, candidate_seed, "%s:reward_pick:slot_1" % grouped_root, 1).get("waived", false))
+		if slot0 and not slot1:
+			grouped_seed = candidate_seed
+			break
+	_expect(grouped_seed > 0, "grouped fixture must find a seed with slot 0 waived and slot 1 charged")
+	var grouped_expected_waivers := 0
+	var grouped_probe := RuntimePerkMuhonWaiverPolicy.new()
+	for expected_id in ["%s:reward_pick:slot_0" % grouped_root, "%s:reward_pick:slot_1" % grouped_root, "%s:reward_pick:slot_2" % grouped_root, "%s:reward_pick:slot_3" % grouped_root, "%s:reward_pick:reroll_1:slot_0" % grouped_root]:
+		grouped_expected_waivers += int(bool(grouped_probe.resolve(true, grouped_seed, expected_id, 1).get("waived", false)))
 	var grouped_flow := _payment_flow(
 		grouped_runtime,
 		grouped_registry,
@@ -475,20 +493,22 @@ func _verify_reward_card_payment_path() -> void:
 		grouped_waivers += int(bool(grouped_record.get("muhon_waived", false)))
 	_expect(
 		grouped_history.size() == 5
-		and grouped_waivers == 1
-		and int(grouped_flow.get_run_state_snapshot().get("muhon", -1)) == 4
+		and grouped_waivers == grouped_expected_waivers
+		and grouped_waivers >= 1
+		and grouped_waivers < 5
+		and int(grouped_flow.get_run_state_snapshot().get("muhon", -1)) == 8 - (5 - grouped_waivers)
 		and int(grouped_runtime.get_samjaegaemun_muhon_waiver_debug_snapshot().get(
 			"roll_count",
 			-1
-		)) == 1,
-		"four reward slots and a reroll generation must share one single-use node waiver"
+		)) == 5,
+		"four reward slots and a reroll generation each roll their own waiver (waived %d of 5, expected %d)" % [grouped_waivers, grouped_expected_waivers]
 	)
 
 	var charged_runtime := _owned_runtime()
 	var charged_registry := _registry_for(charged_runtime)
 	var charged_root := "feedback19-reward-charged"
 	var charged_seed := _find_seed(
-		"%s:samjaegaemun_muhon_waiver" % charged_root,
+		"%s:reward_pick:slot_0" % charged_root,
 		3,
 		false
 	)
@@ -517,7 +537,7 @@ func _verify_reward_card_payment_path() -> void:
 	var rejected_registry := _registry_for(rejected_runtime)
 	var rejected_root := "feedback19-reward-effect-rejected"
 	var rejected_seed := _find_seed(
-		"%s:samjaegaemun_muhon_waiver" % rejected_root,
+		"%s:reward_pick:slot_0" % rejected_root,
 		3,
 		true
 	)
@@ -558,7 +578,7 @@ func _verify_upgrade_payment_path() -> void:
 	runtime.runtime_skill_levels["common_swiftness"] = 1
 	var registry := _registry_for(runtime)
 	var resolution_root := "feedback19-upgrade"
-	var opportunity_id := "%s:samjaegaemun_muhon_waiver" % resolution_root
+	var opportunity_id := "%s:reward_pick:upgrade_0" % resolution_root
 	var seed := _find_seed(opportunity_id, 3, true)
 	var flow := _payment_flow(runtime, registry, seed, "feedback19-upgrade-run", resolution_root)
 	var state := TowerRewardPickState.new()
@@ -608,7 +628,7 @@ func _verify_upgrade_payment_path() -> void:
 	var charged_registry := _registry_for(charged_runtime)
 	var charged_root := "feedback19-upgrade-charged"
 	var charged_seed := _find_seed(
-		"%s:samjaegaemun_muhon_waiver" % charged_root,
+		"%s:reward_pick:upgrade_0" % charged_root,
 		3,
 		false
 	)
@@ -661,9 +681,10 @@ func _verify_training_payment_path() -> void:
 		var candidate_action_id := "training_stat:%s" % str(
 			candidate_choice.get("id", "")
 		)
-		var opportunity_id := "%s:%s:samjaegaemun_muhon_waiver" % [
+		var opportunity_id := "%s:%s:%s:0" % [
 			run_id,
 			node_id,
+			candidate_action_id,
 		]
 		var policy := RuntimePerkMuhonWaiverPolicy.new()
 		if bool(policy.resolve(true, candidate_seed, opportunity_id, 1).get(
@@ -788,11 +809,26 @@ func _verify_training_payment_path() -> void:
 	var charged_runtime := _owned_runtime()
 	var charged_registry := _registry_for(charged_runtime)
 	var charged_run_id := "feedback19-training-charged-run"
-	var charged_opportunity_id := "%s:%s:samjaegaemun_muhon_waiver" % [
-		charged_run_id,
-		node_id,
-	]
-	var charged_seed := _find_seed(charged_opportunity_id, 1, false)
+	# 결제마다 굴림: 같은 첫 선택이 나오는 시드 중 그 결제 id 가 비면제인 시드를 고른다(오퍼는 시드에 묶임).
+	var charged_seed := 0
+	var charged_offer: Dictionary = {}
+	for candidate_seed in range(1, 10000):
+		var candidate_offer: Dictionary = offer_builder.build_offer(
+			node_id,
+			candidate_seed,
+			owner,
+			registry,
+			TowerAscentTrainingOfferBuilder.OFFER_KIND_TRAINING
+		)
+		var candidate_choices: Array = candidate_offer.get("stat_choices", [])
+		if candidate_choices.is_empty() or "training_stat:%s" % str((candidate_choices[0] as Dictionary).get("id", "")) != action_id:
+			continue
+		var charged_policy := RuntimePerkMuhonWaiverPolicy.new()
+		if not bool(charged_policy.resolve(true, candidate_seed, "%s:%s:%s:0" % [charged_run_id, node_id, action_id], 1).get("waived", false)):
+			charged_seed = candidate_seed
+			charged_offer = candidate_offer
+			break
+	_expect(charged_seed > 0, "charged training fixture must find a non-waived seed with the same first choice")
 	var charged_flow := TowerAscentFlowOwner.new()
 	charged_flow.set("_active", true)
 	charged_flow.set("_phase", 1)
@@ -805,7 +841,7 @@ func _verify_training_payment_path() -> void:
 		charged_flow.get("_run_state").begin(charged_run_id, {"muhon": 1}),
 		"charged training fixture must begin with its listed Muhon cost"
 	)
-	charged_flow.set("_generated_training_offers", [offer])
+	charged_flow.set("_generated_training_offers", [charged_offer])
 	var charged_prepared: Dictionary = charged_flow.call(
 		"_prepare_training_timing_action",
 		action_id
