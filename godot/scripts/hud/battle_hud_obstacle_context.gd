@@ -6,6 +6,7 @@ const Character := preload("res://scripts/characters/player_character_runtime.gd
 const View := preload("res://scripts/core/battle_view_layout.gd")
 const PillarContext := preload("res://scripts/core/battle_draw_pillar_context.gd")
 const Items := preload("res://scripts/stages/stage1/stage1_active_item_hud_scene_drawer.gd")
+const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
 var _character := Character.new()
 var _view := View.new()
 var _pillar := PillarContext.new()
@@ -48,13 +49,15 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	# 2·5·6·7층 카드 레일(실플레이 7차, 2026-09-16): 표시 rect 가 바뀌면(카드 획득·셔플·각성) 목록을 다시 만든다.
 	sources += str(_cached(registry, "stage2_boss_skill_state")) + str(_cached(registry, "stage5_hongryun_state"))
 	sources += str(_cached(registry, "stage6_tetriser_state")) + str(_cached(registry, "stage7_akamu_state"))
-	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer", "stage4_ponk_boss_skill_hud_renderer", "stage2_boss_skill_hud_renderer", "stage5_hongryun_boss_skill_hud_renderer", "stage6_tetriser_boss_skill_hud_renderer", "stage7_akamu_boss_skill_hud_renderer"]:
+	# 원숭의 숲(2층 이벤트 전투) 카드 레일: 원숭이 상태/렌더러 + 조우 식별자(같은 2층 owner 로 전환된다).
+	sources += str(_cached(registry, "tower_monkey_combat_state")) + str(_cached(registry, "tower_monkey_skill_hud_renderer")) + MonkeyIdentity.skill_variant(registry, stage, "")
+	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer", "stage4_ponk_boss_skill_hud_renderer", "stage2_boss_skill_hud_renderer", "stage5_hongryun_boss_skill_hud_renderer", "stage6_tetriser_boss_skill_hud_renderer", "stage7_akamu_boss_skill_hud_renderer", "tower_monkey_skill_hud_renderer"]:
 		var renderer := _cached(registry, renderer_key)
 		if renderer != null:
 			sources += str(hash(renderer.get("hud_obstacle_rects")))
 	var key := "%s|%s|%s|%s|%s|%d|%d|%s|%s|%d|%s" % [
 		owner, width, height, view, character, slots, capacity,
-		str(stage) + ":" + str(Reader.get_value(owner, "stage_boss_variant" if stage == 3 else "stage1_boss_variant", "")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
+		str(stage) + ":" + str(Reader.get_value(owner, "stage_boss_variant", "")) + ":" + str(Reader.get_value(owner, "stage1_boss_variant", "")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
 	if key == _key:
 		return _context
 	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity, "skill_form": form}

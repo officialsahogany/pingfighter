@@ -6,6 +6,8 @@ extends SceneTree
 # 2) NPC 대화 등 760 국면의 스크린 스페이스 표면 위 띠는 국면 폭이 아니라 층의 데스크톱 전장 폭(풀블리드)
 #    기하를 써서 오른쪽 끝까지 닫힌다. 760 층/모바일은 국면 layout 그대로.
 # 3) 760 레이아웃의 chrome 기하(띠 안 가운데·명판 게이트)는 무변.
+# 4) 초광폭(21:9 등, 코덱스 리뷰 2026-09-16): 전장이 창 가운데 놓여 양옆 기둥(offset.x)이 생겨도 풀블리드 띠는
+#    창 x 0 에서 창 오른쪽 끝까지 닫힌다(레일 + 명판 + 판). 16:9 이하에서는 offset.x 0 이라 전장 폭과 같다.
 
 const Chrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 const ViewLayout := preload("res://scripts/core/battle_view_layout.gd")
@@ -34,7 +36,7 @@ func _init() -> void:
 
 
 func _verify_wide_band_top() -> void:
-	for view: Vector2 in [Vector2(1594, 996), Vector2(1920, 1080), Vector2(2560, 1600), Vector2(1600, 1200)]:
+	for view: Vector2 in [Vector2(1594, 996), Vector2(1920, 1080), Vector2(2560, 1600), Vector2(1600, 1200), Vector2(2560, 1080), Vector2(3440, 1440)]:
 		var layout: Dictionary = ViewLayout.new().build_game_layout(view, Policy.WIDE_PLAYFIELD_WIDTH, 750.0)
 		var chrome: Dictionary = Chrome.build_layout(layout.game_offset, layout.game_size, Policy.WIDE_PLAYFIELD_WIDTH)
 		var board: Rect2 = chrome.get("board_rect", Rect2())
@@ -48,7 +50,12 @@ func _verify_wide_band_top() -> void:
 			left = minf(left, rect.position.x)
 			right = maxf(right, rect.end.x)
 			_expect(rect.position.y <= band + 0.5, "%s: region starts inside the top band/field top (y %.2f)" % [str(view), rect.position.y])
-		_expect(is_equal_approx(left, layout.game_offset.x) and is_equal_approx(right, layout.game_offset.x + layout.game_size.x), "wide rail spans the field width %s (%.1f..%.1f)" % [str(view), left, right])
+		_expect(is_zero_approx(left) and is_equal_approx(right, view.x), "wide rail spans the window width %s (%.1f..%.1f, field %.1f..%.1f)" % [str(view), left, right, layout.game_offset.x, layout.game_offset.x + layout.game_size.x])
+		_expect(is_equal_approx(board.get_center().x, view.x * 0.5), "wide board stays centred on the window %s (%.1f)" % [str(view), board.get_center().x])
+		if float(layout.game_offset.x) > 0.0:
+			var left_plaque: Rect2 = chrome.get("left_plaque_rect", Rect2())
+			var right_plaque: Rect2 = chrome.get("right_plaque_rect", Rect2())
+			_expect(left_plaque.position.x < float(layout.game_offset.x) and right_plaque.end.x > float(layout.game_offset.x) + float(layout.game_size.x), "ultrawide plaques sit on the letterbox pillars %s" % str(view))
 		# 띠가 바보다 두꺼우면(4:3 등) 바 아래에 검은 여백이 남는다(세로 여백 채움은 별건). 여기서는 위치만 판정.
 		print("PW10_TOP_BAR_BAND view=", view, " band=", band, " bar_height=", board.size.y, " gap_below_bar=", maxf(0.0, band - board.end.y))
 	# 760 레이아웃 무변: 띠 안 가운데.

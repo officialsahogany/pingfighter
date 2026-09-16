@@ -220,6 +220,20 @@ func get_draw_context() -> Dictionary:
 	return result
 
 
+# HUD 범퍼 페이로드(플레이어가 친 공이 카드에 맞음): 산적 레인과 같은 계약, 선택 카드만 준비 + 준비 섬광.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		BANANA_SKILL_ID:
+			banana_cooldown_remaining_frames = 0.0
+			banana_flash_frames = 30.0
+		ROAR_SKILL_ID:
+			roar_cooldown_remaining_frames = 0.0
+			roar_flash_frames = 30.0
+		_:
+			return false
+	return true
+
+
 func get_hud_context() -> Dictionary:
 	return {"monkey_boss_skill_hud_active": true, "monkey_boss_skill_hud_skills": [
 		_hud_skill(BANANA_SKILL_ID, "파초미끄럼", banana_cooldown_remaining_frames, BANANA_COOLDOWN_FRAMES,

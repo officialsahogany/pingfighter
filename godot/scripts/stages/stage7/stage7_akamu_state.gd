@@ -952,6 +952,25 @@ func get_actor_draw_context() -> Dictionary:
 	)
 
 
+# HUD 범퍼 페이로드(플레이어가 친 공이 카드에 맞음): 선택 카드의 쿨만 비운다. 게이지 비용·충돌 게이트는 그대로,
+# 각성 전 4번째 카드(질풍신뢰)는 레일에 없으므로 거부.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"stage7_clone":
+			_clone_state.set_cooldown_remaining(0.0)
+		"stage7_shuriken":
+			_shuriken_state.set_cooldown_remaining(0.0)
+		"stage7_cloud":
+			_cloud_state.set_cooldown_remaining(0.0)
+		"stage7_superspeed":
+			if not awakened:
+				return false
+			_superspeed_state.set_cooldown_remaining(0.0)
+		_:
+			return false
+	return true
+
+
 func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
 	return {
 		"stage7_boss_skill_hud_active": true,

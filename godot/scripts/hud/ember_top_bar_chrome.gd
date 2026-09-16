@@ -47,7 +47,16 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	if wide:
 		height = maxf(30.0, floorf(41.0 * size.x / gameplay_width))
 	var scale: float = height / BOARD_SOURCE.size.y
-	var board := Rect2(Vector2(offset.x + size.x * 0.5 - 238.0 * scale, (offset.y - height) * 0.5), BOARD_SOURCE.size * scale)
+	# 레일 구간. 760 은 전장 폭 그대로(명판은 전장 밖 필러). 풀블리드는 창 전폭: 초광폭(21:9 등)에서는 전장이
+	# 창 가운데 놓여 양옆에 레터박스 기둥(offset.x)이 생기는데, 띠는 그 기둥까지 덮어 창 끝에서 끝까지 닫힌다
+	# (코덱스 리뷰 2026-09-16: 2560x1080 에서 x 319.52..2240.48 만 채워 양끝 320px 가 비었다). 전장은 뷰
+	# 레이아웃이 항상 창 가운데 놓으므로 창 폭 = 2·offset.x + size.x.
+	var rail_left: float = offset.x
+	var rail_right: float = offset.x + size.x
+	if wide:
+		rail_left = 0.0
+		rail_right = offset.x * 2.0 + size.x
+	var board := Rect2(Vector2((rail_left + rail_right) * 0.5 - 238.0 * scale, (offset.y - height) * 0.5), BOARD_SOURCE.size * scale)
 	if wide:
 		# 풀블리드: 창이 16:9 보다 세로로 길어 위쪽 레터박스 띠(offset.y)가 생겨도 띠는 창 위쪽(y 0)에
 		# 붙는다(실플레이 7차, 2026-09-16: 서브 모니터 1594x996 에서 띠 위 50px 가 비었다). 띠가 두꺼우면
@@ -57,8 +66,8 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	var left_origin := Vector2(offset.x - 515.0 * scale, board.position.y)
 	var right_origin := Vector2(offset.x + size.x, board.position.y)
 	if wide:
-		left_origin.x = offset.x
-		right_origin.x -= 516.0 * scale
+		left_origin.x = rail_left
+		right_origin.x = rail_right - 516.0 * scale
 	var left_rect := Rect2(left_origin + Vector2(0, -16) * scale, Vector2(565, 158) * scale)
 	var right_rect := Rect2(right_origin + Vector2(-50, -16) * scale, Vector2(566, 158) * scale)
 	var left_visible: bool = plaques and not _intersects_hud(left_rect, hud_rects.get("left", []))
@@ -71,8 +80,8 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	# still maps exactly to BOARD_SOURCE / board, with no horizontal distortion.
 	var board_slice := Rect2(704, 10, 576, 158)
 	var regions: Array[Dictionary] = [
-		{"source": Rect2(609, 26, 1, 142), "rect": Rect2(offset.x, board.position.y, board.position.x - offset.x, height)},
-		{"source": Rect2(1317, 26, 1, 142), "rect": Rect2(board.end.x, board.position.y, offset.x + size.x - board.end.x, height)},
+		{"source": Rect2(609, 26, 1, 142), "rect": Rect2(rail_left, board.position.y, board.position.x - rail_left, height)},
+		{"source": Rect2(1317, 26, 1, 142), "rect": Rect2(board.end.x, board.position.y, rail_right - board.end.x, height)},
 		{"source": board_slice, "rect": Rect2(board.position + (board_slice.position - BOARD_SOURCE.position) * scale, board_slice.size * scale)},
 	]
 	if left_visible:
@@ -87,8 +96,8 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	var cap_y: float = board.position.y - 16.0 * scale
 	var joint_w: float = END_JOINT_SOURCE_WIDTH * scale
 	var tip_w: float = END_CAP_SOURCE_WIDTH * scale
-	var left_cap_rect := Rect2(Vector2(offset.x, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
-	var right_cap_rect := Rect2(Vector2(offset.x + size.x - tip_w - joint_w, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
+	var left_cap_rect := Rect2(Vector2(rail_left, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
+	var right_cap_rect := Rect2(Vector2(rail_right - tip_w - joint_w, cap_y), Vector2(tip_w + joint_w, 158.0 * scale))
 	var left_cap: bool = not left_visible
 	var right_cap: bool = not right_visible
 	if left_cap:
@@ -98,6 +107,7 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
 		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
 	return {"board_rect": board, "windows": windows, "regions": regions, "full_bleed": wide,
+		"rail_left": rail_left, "rail_right": rail_right,
 		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
 		"left_cap_visible": left_cap, "right_cap_visible": right_cap,
 		"left_cap_rect": left_cap_rect, "right_cap_rect": right_cap_rect,

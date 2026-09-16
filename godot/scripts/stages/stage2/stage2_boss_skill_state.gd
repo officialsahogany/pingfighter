@@ -217,6 +217,21 @@ func get_actor_draw_context() -> Dictionary:
 	}
 
 
+# HUD 범퍼 페이로드(플레이어가 친 공이 카드에 맞음)가 그 카드만 준비시킨다. 발동은 기존 타이머/타격 트리거가 그대로 소유.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"jungle_quake":
+			quake_cooldown = 0.0
+		"water_cannon":
+			water_cannon_delay = 0.0
+		"speed_defense":
+			speed_defense_since_activation = SPEED_DEFENSE_INTERVAL_SEC
+			speed_defense_serve_grace_timer = 0.0
+		_:
+			return false
+	return true
+
+
 func get_status() -> String:
 	return status
 

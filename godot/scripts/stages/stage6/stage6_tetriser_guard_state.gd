@@ -145,6 +145,11 @@ func get_timer_remaining() -> float:
 	return _timer_sec
 
 
+# HUD 범퍼 페이로드가 자동 발사 타이머를 비운다(게이지 비용 게이트는 그대로).
+func ready_scheduler() -> void:
+	_timer_sec = 0.0
+
+
 func get_timer_total() -> float:
 	return _timer_total_sec
 

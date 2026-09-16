@@ -105,7 +105,8 @@ func _run() -> void:
 	var capture: Object = _module("victory_highlight_frame_capture_state")
 	var capture_size: Vector2i = capture.get_capture_size() if capture.has_method("get_capture_size") else capture.CAPTURE_SIZE
 	_expect(capture_size == Vector2i(int(width), 750), "Vulkan capture target follows width")
-	_expect(width == (Policy.STAGE1_PLAYFIELD_WIDTH if _stage == 1 else 760.0), "entry policy width")
+	# PW-9(2026-09-16) 이후 1~7층 데스크톱은 모두 정책 폭(1334). 2층 레그는 더 이상 760 대조군이 아니다.
+	_expect(width == Policy.width_for_stage(_stage, false), "entry policy width")
 	var round_state: Object = _module("round_flow_state")
 	round_state.prepare_serve_after_intro()
 	_main.set("player_pos", Vector2(width * 0.5 - float(_main.get("player_paddle_width")) * 0.5, 700.0))

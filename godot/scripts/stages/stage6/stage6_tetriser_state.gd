@@ -288,6 +288,25 @@ func get_boss_ai_context() -> Dictionary:
 	)
 
 
+# HUD 범퍼 페이로드(플레이어가 친 공이 카드에 맞음): 낙하/가드/벽은 자동 발사 타이머를 비우고,
+# 초인테트리서(게이지 계약)는 게이지를 채운다. 초인 중에는 거부(카드가 paused/casting).
+func reset_slot_cooldown(skill_id: String) -> bool:
+	if _super_state.is_active():
+		return false
+	match skill_id:
+		"stage6_tetro_drop":
+			_tetromino_state.ready_scheduler()
+		"stage6_guard":
+			_guard_state.ready_scheduler()
+		"stage6_wall":
+			_wall_state.ready_scheduler()
+		"stage6_super":
+			boss_gauge = GAUGE_MAX
+		_:
+			return false
+	return true
+
+
 func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
 	# 보스 스킬 카드 HUD(달지식)가 소비. 게이지 + 4스킬(낙하/가드/벽/초인) 카드.
 	return _hud_state_builder.build_context(

@@ -306,6 +306,22 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 # ============================================================================
 
 # 보스 카드 HUD가 소비하는 dict — stage2/stage4 패턴과 동일 shape.
+# HUD 범퍼 페이로드(플레이어가 친 공이 카드에 맞음): 화염탄은 쿨을 비우고, 홍련폭염(용주 게이지)은 게이지를 채워
+# 다음 보스 패들 접촉에서 발동 대기 상태로 만든다. 이미 시전 중이면 거부.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"hongryun_fireball":
+			fireball_cooldown = 0.0
+		"hongryun_inferno":
+			if inferno_active:
+				return false
+			dragon_orb_count = float(DRAGON_ORB_MAX)
+			inferno_ready = true
+		_:
+			return false
+	return true
+
+
 func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
 	return {
 		"stage5_boss_skill_hud_active": true,

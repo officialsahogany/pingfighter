@@ -247,6 +247,22 @@ func get_hud_context(_stage_background: Object = null, context: Dictionary = {})
 	}
 
 
+# HUD 범퍼 페이로드: 선택 카드만 준비. 지굴원군은 점수 이벤트로 열리는 사이클이라 열린 뒤에만 남은 대기를 비운다.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"tunnel_raid":
+			tunnel_cooldown = 0.0
+		"spinning_claw":
+			spinning_claw_cooldown = 0.0
+		"friend_moles":
+			if not friend_moles_triggered:
+				return false
+			friend_moles_cooldown_ticks_remaining = 0
+		_:
+			return false
+	return true
+
+
 func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 	return {
 		"tunnel_cooldown": tunnel_cooldown,

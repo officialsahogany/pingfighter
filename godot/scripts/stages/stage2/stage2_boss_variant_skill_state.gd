@@ -79,6 +79,15 @@ func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Di
 		arachne_state.handle_score_event(scoring_side, score_result, deps)
 
 
+# HUD 범퍼 페이로드: 활성 변형의 카드만 준비시킨다(2층 카드 collider 게시, 실플레이 7차 2026-09-16).
+func reset_slot_cooldown(skill_id: String) -> bool:
+	if active_variant == "molewang":
+		return molewang_state.reset_slot_cooldown(skill_id)
+	if active_variant == "arachne":
+		return arachne_state.reset_slot_cooldown(skill_id)
+	return super.reset_slot_cooldown(skill_id)
+
+
 func get_boss_ai_context(stage_background: Object = null) -> Dictionary:
 	if active_variant == "molewang":
 		return molewang_state.get_boss_ai_context(stage_background)

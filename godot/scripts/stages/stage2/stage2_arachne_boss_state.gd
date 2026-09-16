@@ -265,6 +265,22 @@ func get_hud_context(_stage_background: Object = null, context: Dictionary = {})
 	}
 
 
+# HUD 범퍼 페이로드: 선택 카드만 준비. 연쇄거미줄발사는 점수 이벤트로 열리는 카드라 열린 뒤에만 쿨을 비운다.
+func reset_slot_cooldown(skill_id: String) -> bool:
+	match skill_id:
+		"web_trap":
+			web_trap_cooldown = 0.0
+		"web_rescue":
+			web_rescue_cooldown = 0.0
+		"spider_rage":
+			if not rage_triggered:
+				return false
+			rage_cooldown = 0.0
+		_:
+			return false
+	return true
+
+
 func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 	return {
 		"web_trap_cooldown": web_trap_cooldown,

@@ -21,7 +21,9 @@ func _init() -> void:
 		var chrome := preload("res://scripts/hud/ember_top_bar_chrome.gd").build_layout(layout.game_offset, layout.game_size, Policy.STAGE1_PLAYFIELD_WIDTH, hud_rects)
 		_expect(not chrome.is_empty(), "full bleed top bar remains visible")
 		if not chrome.is_empty():
-			_expect(is_equal_approx(chrome.board_rect.position.y, layout.game_offset.y), "top bar overlays field origin")
+			# PW-10 A(실플레이 7차, 2026-09-16): 풀블리드 띠는 전장 위(offset.y)가 아니라 창 위쪽(y 0)에 붙는다.
+			_expect(is_zero_approx(chrome.board_rect.position.y), "top bar hugs the window top")
+			_expect(chrome.board_rect.position.y <= layout.game_offset.y + 0.5, "top bar never starts below the field origin")
 			var map_hint := preload("res://scripts/hud/ember_top_bar_map_hint.gd").build_layout(chrome)
 			var info_hint := preload("res://scripts/hud/ember_top_bar_info_hint.gd").build_layout(chrome)
 			_expect(not map_hint.is_empty() and not info_hint.is_empty(), "M and TAB hints remain visible inside")
