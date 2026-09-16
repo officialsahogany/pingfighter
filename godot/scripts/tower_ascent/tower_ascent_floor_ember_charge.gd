@@ -9,7 +9,9 @@ var model: Dictionary = {"active": false, "count": 0, "elapsed_sec": 0.0,
 	"requested": 0, "clamped": false,
 	"origin": Vector2.ZERO, "targets": PackedVector2Array(),
 	"arrival_times": PackedFloat32Array(), "arrived": PackedByteArray(),
-	"skipped": false, "hud_available": false}
+	"skipped": false, "hud_available": false,
+	# 피드백26-8/9: 최대치 +1 층은 새 받침 공개(reveal)가 먼저(EMBER_MAX_REVEAL_SEC), 비행은 그만큼 뒤로.
+	"max_bonus": 0, "max_revealed": false}
 var floor_number := 0
 var amount := 0
 var from_value := 0
@@ -24,9 +26,10 @@ var _fallback := Vector2(380, 20)
 var _charge_skip_armed := false
 
 
-func prepare(floor_value: int, requested: int, before: int, maximum: int, origin: Vector2) -> void:
+func prepare(floor_value: int, requested: int, before: int, maximum: int, origin: Vector2, max_bonus: int = 0) -> void:
 	clear()
 	floor_number = floor_value
+	model.max_bonus = maxi(0, max_bonus)
 	amount = maxi(0, requested)
 	model.requested = amount
 	from_value = before
@@ -44,8 +47,9 @@ func _set_count(count: int) -> void:
 	targets.resize(count)
 	times.resize(count)
 	arrived.resize(count)
+	var reveal := _reveal_sec()
 	for index in range(count):
-		times[index] = Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT + index * Tuning.EMBER_CHARGE_STAGGER
+		times[index] = reveal + Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT + index * Tuning.EMBER_CHARGE_STAGGER
 	model.targets = targets
 	model.arrival_times = times
 	model.arrived = arrived
@@ -53,7 +57,7 @@ func _set_count(count: int) -> void:
 	_target_pitch = -1.0
 
 
-func begin(after: int, projection: Object, audio: Object, fallback: Vector2) -> void:
+func begin(after: int, projection: Object, audio: Object, fallback: Vector2, maximum_after: int = -1) -> void:
 	to_value = after
 	if int(model.count) != maxi(0, after - from_value):
 		_set_count(maxi(0, after - from_value))
@@ -61,10 +65,15 @@ func begin(after: int, projection: Object, audio: Object, fallback: Vector2) -> 
 	_projection = projection
 	_audio = audio
 	_fallback = fallback
-	model.active = amount > 0
+	model.active = amount > 0 or int(model.max_bonus) > 0
+	model.max_revealed = false
 	_charge_skip_armed = not _confirm_is_down()
 	if _projection != null and model.active:
-		_projection.begin_floor_display_hold(from_value, to_value)
+		# 최대치가 늘어난 층은 HUD 받침 수를 옛 최대치로 붙들었다가 reveal 시점에 새 받침을 연다.
+		var max_before := -1
+		if maximum_after >= 0 and int(model.max_bonus) > 0:
+			max_before = maximum_after - int(model.max_bonus)
+		_projection.begin_floor_display_hold(from_value, to_value, max_before, maximum_after if max_before >= 0 else -1)
 	sync_targets()
 
 
@@ -76,9 +85,12 @@ func sample(elapsed: float) -> void:
 		return
 	refresh_skip_armed()
 	sync_targets()
-	var duration := Tuning.floor_ember_charge_duration(int(model.count))
+	var reveal := _reveal_sec()
+	var duration := Tuning.floor_ember_charge_duration(int(model.count), int(model.max_bonus))
+	if reveal > 0.0 and not bool(model.max_revealed) and elapsed >= reveal * 0.5:
+		_reveal_max()
 	if _projection != null:
-		_projection.sample_floor_glow(elapsed, Tuning.EMBER_CHARGE_LEAD, duration)
+		_projection.sample_floor_glow(elapsed, reveal + Tuning.EMBER_CHARGE_LEAD, duration)
 	if elapsed >= duration:
 		complete_arrivals(true)
 		finish(false)
@@ -97,8 +109,23 @@ func _arrive(present: bool) -> void:
 
 
 func complete_arrivals(last_only: bool) -> void:
+	if not bool(model.max_revealed) and int(model.max_bonus) > 0:
+		_reveal_max()
 	while _arrivals < int(model.count):
 		_arrive(not last_only or _arrivals == int(model.count) - 1)
+
+
+func _reveal_sec() -> float:
+	return Tuning.EMBER_MAX_REVEAL_SEC if int(model.max_bonus) > 0 else 0.0
+
+
+# 새 받침 공개: HUD 최대치 붙듦을 풀고(새 빈 받침이 펄스와 함께 나타남) 그 뒤 비행이 시작된다.
+func _reveal_max() -> void:
+	model.max_revealed = true
+	if _projection != null and _projection.has_method("reveal_floor_max"):
+		_projection.reveal_floor_max()
+	if _audio != null and _audio.has_method("play_gauge_full"):
+		_audio.call("play_gauge_full")
 
 
 func skip() -> void:
@@ -134,6 +161,8 @@ func clear() -> void:
 	model.elapsed_sec = 0.0
 	model.skipped = false
 	model.hud_available = false
+	model.max_bonus = 0
+	model.max_revealed = false
 	_projection = null
 	_audio = null
 

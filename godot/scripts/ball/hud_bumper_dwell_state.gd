@@ -60,6 +60,10 @@ const POCKET_EXIT_ELEVATION_DEG := 25.0
 const POCKET_SCALLOP_SLACK_PX := 16.0
 const POCKET_HUB_ID := "player_gauge"
 
+# 맨 오른쪽 초식구슬(고리의 열린 끝, 전장 쪽) 접촉은 어떤 식으로든 위로 나간다(피드백26-5, 2026-09-16):
+# 중앙 쪽 발사가 구슬 안쪽을 향해 물리 반사(아래)로 떨어지던 접촉(아래/바깥 아래에서 맞음)은 그 구슬
+# 테두리를 따라 바깥 위(45°)까지 굴러(주머니 굴림과 같은 dwell 소유 채널) 대각선 위로 튀어나온다.
+const RIM_ROLL_EXIT_ELEVATION_DEG := 45.0
 const PHASE_NONE := "none"
 const PHASE_SINK := "sink"
 const PHASE_HOLD := "hold"
@@ -205,6 +209,50 @@ static func build_pocket_roll(contact_pos: Vector2, speed: float, ball_radius: f
 	}
 
 
+# 고리에서 전장 쪽으로 가장 멀리 나온(중심 x 최대) 초식구슬 id. 없으면 "".
+static func rightmost_skill_orb_id(hud_obstacles: Array) -> String:
+	var best_id := ""
+	var best_x := -INF
+	for obstacle in hud_obstacles:
+		if not (obstacle is Dictionary):
+			continue
+		var id := str(obstacle.get("id", ""))
+		var center: Variant = obstacle.get("center", null)
+		if not is_skill_orb(id) or not (center is Vector2):
+			continue
+		if (center as Vector2).x > best_x:
+			best_x = (center as Vector2).x
+			best_id = id
+	return best_id
+
+
+# 맨 오른쪽 초식구슬 테두리 굴림 계획: 허브 = 그 구슬. 출구 = 바깥(전장 중앙 쪽) 대각선 위 45°,
+# 스윕은 출구까지 짧은 쪽(부호 있음). 방출 = 출구 방향 그대로(속력 보존) → 반드시 위로 나간다.
+static func build_orb_rim_roll(contact_pos: Vector2, speed: float, ball_radius: float, orb_center: Vector2, orb_radius: float, field_width: float) -> Dictionary:
+	if speed <= 0.0001 or ball_radius <= 0.0 or orb_radius <= 0.0 or orb_center == Vector2.INF:
+		return {}
+	var side := 1.0 if orb_center.x <= field_width * 0.5 else -1.0
+	var elevation := deg_to_rad(RIM_ROLL_EXIT_ELEVATION_DEG)
+	var exit_dir := Vector2(side * cos(elevation), -sin(elevation))
+	var exit_angle := exit_dir.angle()
+	var start := contact_pos - orb_center
+	if start.length_squared() <= 0.0001:
+		return {}
+	var inner := orb_radius + ball_radius
+	var sweep := wrapf(exit_angle - start.angle(), -PI, PI)
+	return {
+		"hub_id": "",
+		"hub_center": orb_center,
+		"hub_radius": orb_radius,
+		"inner_radius": inner,
+		"roll_radius": inner - POCKET_ROLL_DEPTH_PX,
+		"exit_angle": exit_angle,
+		"sweep": sweep,
+		"release_pos": orb_center + exit_dir * (inner + 0.5),
+		"exit_velocity": exit_dir * speed,
+	}
+
+
 # 초식구슬 스프링 발사 속도. reflected 는 A9 탈출 보정까지 끝난 물리 반사 속도(속력 보존).
 # side: 구슬이 전장 왼쪽 절반이면 +1(오른쪽 위로), 오른쪽 절반이면 -1(왼쪽 위로).
 static func compute_skill_orb_launch(reflected: Vector2, normal: Vector2, obstacle_center: Vector2, field_width: float) -> Vector2:
@@ -280,8 +328,9 @@ func begin_pocket_roll(obstacle_id: String, contact_pos: Vector2, normal: Vector
 	var sunk := _contact_pos - _normal * _max_depth_px
 	var start := sunk - hub
 	var roll_radius := float(roll.get("roll_radius", 0.0))
-	var sweep := fposmod(float(roll.get("exit_angle", 0.0)) - start.angle(), TAU)
-	var frames := maxf(2.0, ceilf(sweep * roll_radius / POCKET_ROLL_SPEED_PX))
+	# 계획이 부호 있는 스윕을 주면(구슬 테두리 굴림) 그대로, 아니면 허브 주머니 규약(각도 증가 방향).
+	var sweep := float(roll.get("sweep", fposmod(float(roll.get("exit_angle", 0.0)) - start.angle(), TAU)))
+	var frames := maxf(2.0, ceilf(absf(sweep) * roll_radius / POCKET_ROLL_SPEED_PX))
 	_roll = roll.duplicate()
 	_roll["start_radius"] = start.length()
 	_roll["start_angle"] = start.angle()
@@ -321,7 +370,7 @@ func apply_dwell_ball_motion(fps_scale: float) -> Dictionary:
 			contact = _roll.get("release_pos", _contact_pos)
 		_released_serial = _serial
 		_last_release = {
-			"obstacle_id": POCKET_HUB_ID if rolling else _obstacle_id,
+			"obstacle_id": _roll_obstacle_id() if rolling else _obstacle_id,
 			"normal": _roll_normal(_elapsed_frames) if rolling else _normal,
 			"contact_pos": _roll_contact_pos(_elapsed_frames) if rolling else _contact_pos,
 			"serial": _serial,
@@ -348,6 +397,12 @@ func get_current_ball_pos() -> Vector2:
 	if not _roll.is_empty() and _elapsed_frames > _hold_end_frame:
 		return _roll_ball_pos(_elapsed_frames)
 	return _contact_pos - _normal * get_current_depth_px()
+
+
+# 굴림의 눌림 주체 id: 계획의 hub_id(빈 문자열 = 맞은 구슬 자신), 없으면 허브(기력구슬).
+func _roll_obstacle_id() -> String:
+	var hub_id := str(_roll.get("hub_id", POCKET_HUB_ID))
+	return _obstacle_id if hub_id.is_empty() else hub_id
 
 
 func _roll_progress(elapsed_frames: float) -> float:
@@ -419,11 +474,12 @@ func get_visual_snapshot() -> Dictionary:
 	if not _active:
 		return {}
 	if not _roll.is_empty() and _elapsed_frames > _hold_end_frame:
-		# 굴림 구간: 맞은 구슬이 무엇이었든 허브(기력구슬) 테두리를 따라 움직이는 눌림으로 보인다.
+		# 굴림 구간: 굴리는 구슬(허브 주머니 = 기력구슬, 테두리 굴림 = 맞은 초식구슬) 테두리를 따라
+		# 움직이는 눌림으로 보인다.
 		var roll_depth := _roll_depth_px(_elapsed_frames)
 		return {
 			"active": true,
-			"obstacle_id": POCKET_HUB_ID,
+			"obstacle_id": _roll_obstacle_id(),
 			"contact_pos": _roll_contact_pos(_elapsed_frames),
 			"normal": _roll_normal(_elapsed_frames),
 			"depth_px": roll_depth,

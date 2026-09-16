@@ -63,6 +63,11 @@ env:
     res://tests/boss_card_collider_all_stages_smoke.gd
     res://tests/lingpet_companion_orb_bounds_smoke.gd
     res://tests/ember_top_bar_band_smoke.gd
+    res://tests/hud_rightmost_skill_orb_upward_smoke.gd
+    res://tests/stage2_banana_slip_orb_bounce_smoke.gd
+    res://tests/fb26_floor_ember_max_bonus_smoke.gd
+    res://tests/fb26_guardian_vitality_tooltip_smoke.gd
+    res://tests/fb26_power_smash_angle_mistake_smoke.gd
     res://tests/stage3_wide_boss_guard_rate_smoke.gd
     res://tests/stage4_wide_geometry_smoke.gd
     res://tests/stage4_wide_hud_smoke.gd

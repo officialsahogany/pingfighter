@@ -8,8 +8,9 @@ func _prepare_floor_ember_charge() -> void:
 		_floor_ember_charge.clear()
 		return
 	var origin := preload("res://scripts/tower_ascent/tower_floor_plaque_ember_badge_drawer.gd").resolve_origin(_renderer, int(preview.floor))
-	_floor_ember_charge.prepare(int(preview.floor), int(preview.amount), _run_state.get_ember(), _run_state.get_ember_max(), origin)
-	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount)
+	var max_bonus := int(preview.get("max_bonus", 0))
+	_floor_ember_charge.prepare(int(preview.floor), int(preview.amount), _run_state.get_ember(), _run_state.get_ember_max() + max_bonus, origin, max_bonus)
+	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount, max_bonus)
 
 
 func _skip_floor_ember_charge() -> bool:

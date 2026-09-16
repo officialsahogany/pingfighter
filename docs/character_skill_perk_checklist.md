@@ -651,6 +651,17 @@ When the work is Smasher-specific, audit all of these current Godot anchors:
 - [ ] `is_smasher_skill_unlocked()`
 - [ ] `_show_smasher_skill_swap_dialog()` / themed swap flow
 - [ ] `_draw_smasher_skill_tooltip()`
+- [ ] 천뢰격(power smash) launch angle and boss mistake (recorded design
+      decision, feedback 26-3, 2026-09-16): the side launch angle follows the
+      paddle contact offset (centre 20°, paddle edge 40° from vertical,
+      `smasher_power_smash_hit_direction_resolver.launch_angle_for_offset`)
+      instead of clamping the incoming angle to 25~40°; the keyless launch
+      scales its x by the same offset (0.3~0.85 × base speed). During the
+      power-smash parabola the boss mistake chance is
+      `max(mode chance, 4% + 2% × combo, cap 20%)` in champion / 극한 / 초월
+      (`boss_ai_prediction_state.power_smash_mistake_chance`); the Python
+      "boss focuses → mistake halved" rule is retired. Junior keeps 80%.
+      Seal: `godot/tests/fb26_power_smash_angle_mistake_smoke.gd`.
 - [ ] Godot `smasher_ghost_shot_state.gd` motion ownership:
       performance teleports may set `skip_ball_motion_step=true`, but
       rise / chaos resume and the final fire must explicitly clear it.

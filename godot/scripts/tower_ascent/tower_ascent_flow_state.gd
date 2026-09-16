@@ -322,7 +322,8 @@ func _refresh_floor_ember_preview() -> void:
 	if _run_state.ember_floor_grant_history.has(next_floor):
 		return
 	var fights := count_floor_combat_victories(_run_state.ember_gameplay_floor)
-	_floor_ember_preview.merge({"floor": next_floor, "fights": fights, "amount": TowerAscentTuning.floor_ember_amount(fights)})
+	var grant := TowerAscentTuning.floor_ember_grant(next_floor, fights, _run_state.get_ember(), _run_state.get_ember_max(), _run_state.EMBER_CAP)
+	_floor_ember_preview.merge({"floor": next_floor, "fights": fights, "amount": int(grant.amount), "max_bonus": int(grant.max_bonus)})
 
 
 func count_floor_combat_victories(floor_number: int) -> int:

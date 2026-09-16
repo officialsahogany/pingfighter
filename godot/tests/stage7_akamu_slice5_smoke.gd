@@ -999,7 +999,7 @@ func _common_dash_context(state_owner: Object) -> Dictionary:
 		"boss_max_speed": 6.0,
 		"boss_dash_enabled": true,
 		"boss_dash_trigger_chance": 1.0,
-		"boss_dash_max_distance": 316.8,
+		"boss_dash_max_distance": 380.16,
 		"play_left": 0.0,
 		"play_right": 760.0,
 	}, true)

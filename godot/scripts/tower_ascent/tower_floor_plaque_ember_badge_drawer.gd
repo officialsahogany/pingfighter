@@ -6,6 +6,13 @@ const INK := Color(0.16, 0.12, 0.08)
 const EMPTY_PREVIEW := {}
 
 
+# 배지 문구: 일반 층은 "+N"(1~4). 최대치 +1 층(피드백26-8/9)은 "MAX+1"(전량 회복은 배지로 세지 않는다).
+static func badge_label(preview: Dictionary) -> String:
+	if int(preview.get("max_bonus", 0)) > 0:
+		return "MAX+%d" % int(preview.get("max_bonus", 0))
+	return LABELS[clampi(int(preview.get("amount", 2)), 1, 4)]
+
+
 static func draw(canvas: CanvasItem, plaque: Rect2, clip: Rect2, floor_number: int, model: Dictionary, receipt: Dictionary) -> void:
 	var preview: Dictionary = model.get("floor_ember_preview", EMPTY_PREVIEW)
 	if preview.is_empty() or floor_number != int(preview.get("floor", 0)):
@@ -33,7 +40,7 @@ static func draw(canvas: CanvasItem, plaque: Rect2, clip: Rect2, floor_number: i
 	source.size *= texture.get_size()
 	canvas.draw_texture_rect_region(texture, visible, source, Color(1, 1, 1, alpha))
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(text_rect.position.x, plaque.get_center().y + font_size * 0.34),
-		LABELS[clampi(int(preview.get("amount", 2)), 1, 4)], HORIZONTAL_ALIGNMENT_CENTER, number_width, font_size, Color(INK, alpha))
+		badge_label(preview), HORIZONTAL_ALIGNMENT_CENTER, number_width, font_size, Color(INK, alpha))
 	receipt.floor = floor_number
 	receipt.center = flame_rect.get_center()
 	receipt.plaque_rect = plaque

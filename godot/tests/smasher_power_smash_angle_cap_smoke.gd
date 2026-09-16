@@ -5,14 +5,16 @@ extends SceneTree
 # felt 50-65 deg from vertical, so the ball drifted into the side wall (lost speed
 # to the 0.95 wall damping) and was trivial to guard. Two caps now hold the path
 # at <= 40 deg from vertical: a launch ceiling in the hit-direction resolver and an
-# in-flight lateral clamp in the motion resolver. The existing 25-deg MIN floor and
-# straight-smash behaviour must be preserved.
+# in-flight lateral clamp in the motion resolver. Straight-smash behaviour must be
+# preserved. 피드백26-3(2026-09-16): the launch angle now follows the paddle contact
+# offset (centre 20°, edge 40°) instead of clamping the incoming angle to 25~40°;
+# the launch legs below pass the offset explicitly.
 
 const PowerSmashHitDirectionResolver := preload("res://scripts/characters/smasher_power_smash_hit_direction_resolver.gd")
 const SmasherPowerSmashState := preload("res://scripts/characters/smasher_power_smash_state.gd")
 
 const ANGLE_CEILING_DEG := 40.0
-const ANGLE_FLOOR_DEG := 25.0
+const ANGLE_FLOOR_DEG := 20.0
 const BASE_SPEED := 7.65
 const GRAVITY := 0.035
 const BOOST_DURATION := 0.50
@@ -40,8 +42,8 @@ func _init() -> void:
 
 func _verify_wide_side_launch_is_capped_to_ceiling() -> void:
 	var resolver: Object = PowerSmashHitDirectionResolver.new()
-	# Nearly-horizontal incoming ball -> would launch far past 40 deg without a cap.
-	var launched: Vector2 = resolver.apply_side_direction(Vector2(20.0, -6.0), 1, BASE_SPEED, null)
+	# Nearly-horizontal incoming ball at the paddle edge -> launches at the 40 deg ceiling, never past it.
+	var launched: Vector2 = resolver.apply_side_direction(Vector2(20.0, -6.0), 1, BASE_SPEED, null, 1.0)
 	var angle: float = _angle_from_vertical_deg(launched)
 	_expect(angle <= ANGLE_CEILING_DEG + 0.5, "wide right side smash launch should cap at 40 deg, got %.1f" % angle)
 	_expect(launched.x > 0.0, "right smash should still launch toward +x")
@@ -50,21 +52,21 @@ func _verify_wide_side_launch_is_capped_to_ceiling() -> void:
 
 func _verify_min_turn_floor_is_preserved() -> void:
 	var resolver: Object = PowerSmashHitDirectionResolver.new()
-	# Nearly-vertical incoming ball -> the MIN floor must still widen it to ~25 deg.
-	var launched: Vector2 = resolver.apply_side_direction(Vector2(1.0, -20.0), -1, BASE_SPEED, null)
+	# Nearly-vertical incoming ball at the paddle centre -> launches at the 20 deg centre angle.
+	var launched: Vector2 = resolver.apply_side_direction(Vector2(1.0, -20.0), -1, BASE_SPEED, null, 0.0)
 	var angle: float = _angle_from_vertical_deg(launched)
-	_expect(abs(angle - ANGLE_FLOOR_DEG) < 1.0, "narrow left smash should still floor to ~25 deg, got %.1f" % angle)
+	_expect(abs(angle - ANGLE_FLOOR_DEG) < 1.0, "centre left smash should launch at ~20 deg, got %.1f" % angle)
 	_expect(launched.x < 0.0, "left smash should launch toward -x")
 
 
 func _verify_moderate_launch_passes_through_unchanged() -> void:
 	var resolver: Object = PowerSmashHitDirectionResolver.new()
-	# ~30 deg incoming (inside [25, 40]) -> neither floor nor ceiling should retarget it.
-	var launched: Vector2 = resolver.apply_side_direction(Vector2(10.0, -17.3), 1, BASE_SPEED, null)
+	# Half-way contact offset -> launches between the centre and edge angles (~30 deg).
+	var launched: Vector2 = resolver.apply_side_direction(Vector2(10.0, -17.3), 1, BASE_SPEED, null, 0.5)
 	var angle: float = _angle_from_vertical_deg(launched)
 	_expect(
 		angle > ANGLE_FLOOR_DEG and angle < ANGLE_CEILING_DEG,
-		"moderate smash should stay within (25, 40), got %.1f" % angle
+		"half-offset smash should stay within (20, 40), got %.1f" % angle
 	)
 
 

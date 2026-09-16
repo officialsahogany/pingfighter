@@ -57,7 +57,7 @@ func run() -> void:
 	print("FB25_B_PHASE production_fixture_ready")
 	expect(fixture.graph_ready and fixture.floor_one.size() >= 2 and not fixture.target_id.is_empty(), "production graph fixture")
 	fixture.configure(1)
-	expect(fixture.flow.get_pending_floor_ember_preview() == {"floor": 2, "amount": 2, "fights": 1}, "preview after first victory")
+	expect(fixture.flow.get_pending_floor_ember_preview() == {"floor": 2, "amount": 2, "fights": 1, "max_bonus": 0}, "preview after first victory")
 	fixture.flow._commit_node_resolution(str(fixture.floor_one[1].id), "combat_victory", {}, "fb25-second")
 	var preview: Dictionary = fixture.flow.get_pending_floor_ember_preview().duplicate()
 	var cached_entries: Array = fixture.flow.get("_floor_combat_entries")

@@ -278,8 +278,9 @@ func _verify_ember_stable_boundaries() -> void:
 		_expect(carried.export_economy() == expected, "ember MAP_TRANSITION all economy fields roundtrip")
 		_expect(not carried.try_grant_floor_transition_ember(2), "ember restored prior floor cannot heal again")
 		restored.call("_complete_map_transition")
-		_expect(restored.get_current_node_id() == floor_three and carried.get_ember() == 7 and carried.ember_gameplay_floor == 3 and carried.ember_floor_grant_history == [2, 3], "ember resumed MAP_TRANSITION grants next floor plus two once")
-		_expect(not carried.try_grant_floor_transition_ember(3) and carried.get_ember() == 7, "ember confirmed arrival cannot replay plus two")
+		# 피드백26-8/9(2026-09-16): 3층 입장 = 최대치 +1(7→8) 뒤 전량 회복(6→8). 옛 계약(+2 → 7)은 2·4·5·7층에만 남는다.
+		_expect(restored.get_current_node_id() == floor_three and carried.get_ember() == 8 and carried.get_ember_max() == 8 and carried.ember_gameplay_floor == 3 and carried.ember_floor_grant_history == [2, 3], "ember resumed MAP_TRANSITION raises the max and refills once on floor three")
+		_expect(not carried.try_grant_floor_transition_ember(3) and carried.get_ember() == 8 and carried.get_ember_max() == 8, "ember confirmed arrival cannot replay the floor-three grant")
 		restored.call("_reset_runtime_state")
 	source.call("_reset_runtime_state")
 	print("EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all")

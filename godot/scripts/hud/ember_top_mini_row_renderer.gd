@@ -19,6 +19,8 @@ const SOCKET_RIM := Color(0.43, 0.36, 0.24)
 const SOCKET_WELL := Color(0.10, 0.078, 0.05)
 # 배경 위에서 약한 빛으로 읽히되 받침보다 낮은 저채도 편색이다.
 const EMPTY_FLAME_COLOR := Color(0.24, 0.25, 0.27, 0.48)
+const MAX_REVEAL_MSEC := 600.0
+const MAX_REVEAL_COLOR := Color(0.85, 0.92, 1.0, 0.95)
 const BOSS_EMPTY_FLAME_COLOR := Color(0.27, 0.25, 0.24, 0.48)
 
 
@@ -169,12 +171,26 @@ static func _draw_side(
 	if colored_atlas:
 		# 컬러 아틀라스는 곱셈 틴트로 숯빛을 낸다: 실루엣은 남고 편색은 희미하게만.
 		empty_color = CHAR_TINT_BLUE if side == "player" else CHAR_TINT_RED
+	# 피드백26-8/9: 최대치 +1 공개 펄스. 새 받침(빈 실루엣)이 커지며 잠깐 밝아진 뒤 제자리로.
+	var reveal: Dictionary = payload.get("max_reveal", {})
+	var reveal_slot: int = int(reveal.get("slot", -1)) if side == "player" else -1
+	var reveal_msec: int = int(reveal.get("msec", 0))
+	var reveal_strength: float = 0.0
+	if reveal_slot >= 0 and reveal_msec > 0:
+		var reveal_elapsed: float = float(Time.get_ticks_msec() - reveal_msec)
+		if reveal_elapsed >= 0.0 and reveal_elapsed < MAX_REVEAL_MSEC:
+			reveal_strength = sin(PI * reveal_elapsed / MAX_REVEAL_MSEC)
 	for slot in range(int(layout.icon_slots)):
 		if is_slot_lit(slot, lit, payload, side):
 			continue
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
-		if TextureCache.draw_quad(canvas, flame, center, _slot_size(quad_size, slot), 0.0,
-			empty_color, empty_color, _slot_uv(slot, 0)):
+		var empty_size := _slot_size(quad_size, slot)
+		var slot_color := empty_color
+		if slot == reveal_slot and reveal_strength > 0.0:
+			empty_size *= 1.0 + 0.35 * reveal_strength
+			slot_color = empty_color.lerp(MAX_REVEAL_COLOR, reveal_strength * 0.8)
+		if TextureCache.draw_quad(canvas, flame, center, empty_size, 0.0,
+			slot_color, slot_color, _slot_uv(slot, 0)):
 			count += 1
 	count += _draw_socket_rail(canvas, layout)
 	for slot in range(int(layout.icon_slots)):

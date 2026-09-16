@@ -804,13 +804,27 @@ func _build_player_slip_result(delta: float, context: Dictionary, deps: Dictiona
 	var special_gauge: float = float(context.get("special_gauge", 0.0))
 	var result: Dictionary = {}
 	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
+	var wrapped_through_gate := false
 	if warp_gate_state != null and warp_gate_state.has_method("wrap_player_position"):
 		var wrapped: Dictionary = warp_gate_state.wrap_player_position(player_pos, player_size, special_gauge, deps)
-		result["player_pos"] = _get_vector2(wrapped.get("player_pos", player_pos), player_pos)
+		player_pos = _get_vector2(wrapped.get("player_pos", player_pos), player_pos)
 		result["special_gauge"] = float(wrapped.get("special_gauge", special_gauge))
+		wrapped_through_gate = bool(wrapped.get("wrapped", false))
 	else:
 		player_pos.x = clamp(player_pos.x, Field.Bounds.get_left(context), Field.Bounds.get_right(context) - max(1.0, player_size.x))
-		result["player_pos"] = player_pos
+	# 풀블리드 HUD 구슬 로프(기력구슬/활주구슬 앞): 미끄러지다 구슬에 닿으면 넘어가지 않고 튕겨 되돌아온다
+	# (피드백26-6, 2026-09-16: 바나나에 미끄러져 구슬 건너편에 갇히던 결함). 워프문(활성)으로 통과한 틱은 제외,
+	# 워프문 비활성(전장 클램프만) 경로도 같은 로프를 받는다.
+	if not wrapped_through_gate:
+		var rope_left: float = float(context.get("player_rope_left", -INF))
+		var rope_right: float = float(context.get("player_rope_right", INF)) - maxf(1.0, player_size.x)
+		if player_pos.x < rope_left and player_slip_direction < 0:
+			player_pos.x = rope_left
+			player_slip_direction = 1
+		elif player_pos.x > rope_right and player_slip_direction > 0:
+			player_pos.x = rope_right
+			player_slip_direction = -1
+	result["player_pos"] = player_pos
 	return result
 
 

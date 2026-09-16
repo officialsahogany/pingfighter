@@ -122,7 +122,7 @@ func _update_banana_skill(step: float, context: Dictionary, deps: Dictionary) ->
 		# Land on the floor line under the player (sprite bottom on the field edge),
 		# never mid-body: a banana hovering above the feet reads as unsteppable.
 		var target := Vector2(player_position.x + player_size.x * 0.5, BananaField.HEIGHT - BananaField.BANANA_SIZE * 0.5)
-		target.x = clampf(target.x, 30.0, 730.0)
+		target.x = clampf(target.x, 30.0, float(context.get("width", 760.0)) - 30.0)
 		banana_field.spawn_enemy_banana(_boss_center(context), target, {
 			"land_duration": BANANA_LAND_SECONDS,
 			"player_slip_duration": BANANA_SLIP_SECONDS,

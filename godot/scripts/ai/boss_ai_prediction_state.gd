@@ -12,6 +12,11 @@ const BOSS_MISTAKE_ERROR_MIN: float = 78.0
 const BOSS_MISTAKE_ERROR_MAX: float = 140.0
 const BOSS_MISTAKE_SPEED_SCALE: float = 4.5
 const JUNIOR_POWER_SMASH_MISTAKE_CHANCE: float = 0.80
+# 피드백26-3(2026-09-16, 사용자 결정): 천뢰격 포물선 중 보스 실수율은 콤보에 비례해 오른다(극한·초월 포함).
+# 원본 파리티("보스 집중 → 실수율 절반", pingfighter.py 176037)는 이 결정으로 폐기. 주니어 80% 는 그대로.
+const POWER_SMASH_MISTAKE_BASE_CHANCE: float = 0.04
+const POWER_SMASH_MISTAKE_PER_COMBO: float = 0.02
+const POWER_SMASH_MISTAKE_CHANCE_CAP: float = 0.20
 const JUNIOR_POWER_SMASH_MISTAKE_ERROR_MIN: float = 170.0
 const JUNIOR_POWER_SMASH_MISTAKE_ERROR_MAX: float = 260.0
 const JUNIOR_POWER_SMASH_MISTAKE_SPEED_SCALE: float = 7.0
@@ -535,8 +540,8 @@ func _roll_approach_decision(ball_vel: Vector2, context: Dictionary) -> void:
 	var junior_power_smash_active: bool = _is_junior_power_smash_active(context)
 	if junior_power_smash_active:
 		mistake_chance = max(mistake_chance, JUNIOR_POWER_SMASH_MISTAKE_CHANCE)
-	elif bool(context.get("power_smashing_parabola_active", false)) and int(context.get("power_smashing_combo_consumed", 0)) >= 3:
-		mistake_chance *= 0.5
+	elif bool(context.get("power_smashing_parabola_active", false)):
+		mistake_chance = maxf(mistake_chance, power_smash_mistake_chance(int(context.get("power_smashing_combo_consumed", 0))))
 	if randf() < mistake_chance:
 		var current_speed: float = ball_vel.length()
 		var mistake_error_min: float = JUNIOR_POWER_SMASH_MISTAKE_ERROR_MIN if junior_power_smash_active else BOSS_MISTAKE_ERROR_MIN
@@ -554,6 +559,11 @@ func _roll_approach_decision(ball_vel: Vector2, context: Dictionary) -> void:
 		var mistake_direction := -1.0 if randf() < 0.5 else 1.0
 		approach_mistake_active = true
 		boss_fail_error_offset = mistake_direction * mistake_magnitude
+
+
+# 천뢰격 실수율: 기본 4% + 콤보당 2%, 상한 20%. 모드 기본 실수율보다 낮으면 기본값이 남는다(max).
+static func power_smash_mistake_chance(combo_consumed: int) -> float:
+	return clampf(POWER_SMASH_MISTAKE_BASE_CHANCE + POWER_SMASH_MISTAKE_PER_COMBO * float(maxi(0, combo_consumed)), 0.0, POWER_SMASH_MISTAKE_CHANCE_CAP)
 
 
 func _reset_approach_decision() -> void:

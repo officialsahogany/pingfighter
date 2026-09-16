@@ -201,7 +201,7 @@ func _init() -> void:
 	_expect(abs(float(stage3_context.get("boss_dash_chain_trigger_chance", 0.0)) - 0.30) <= 0.001, "Champion boss dash chain chance should be explicit")
 	_expect(abs(float(stage3_context.get("boss_dash_stage_distance_multiplier", 0.0)) - 1.10) <= 0.001, "Stage 3 boss dash distance should be +10% over Stage 1")
 	_expect(abs(float(stage3_context.get("boss_dash_stage_cooldown_multiplier", 0.0)) - 0.90) <= 0.001, "Stage 3 boss dash cooldown should be -10% from Stage 1")
-	_expect(abs(float(stage3_context.get("boss_dash_max_distance", 0.0)) - 316.8 * 1.10) <= 0.001, "Stage 3 boss dash distance should use the +5% per-stage ramp")
+	_expect(abs(float(stage3_context.get("boss_dash_max_distance", 0.0)) - 380.16 * 1.10) <= 0.001, "Stage 3 boss dash distance should use the +5% per-stage ramp")
 	_expect(abs(float(stage3_context.get("boss_dash_cooldown_min_seconds", 0.0)) - 40.0 * 0.90) <= 0.001, "Stage 3 boss dash min cooldown should use the -5% per-stage ramp")
 	_expect(abs(float(stage3_context.get("boss_dash_cooldown_max_seconds", 0.0)) - 55.0 * 0.90) <= 0.001, "Stage 3 boss dash max cooldown should use the -5% per-stage ramp")
 
@@ -369,7 +369,7 @@ func _verify_context(context: Dictionary, source: String) -> void:
 	_expect(int(context.get("boss_dash_max_tokens", 0)) == 1, "%s should keep Champion boss dash max tokens at one" % source)
 	_expect(abs(float(context.get("boss_dash_stage_distance_multiplier", 0.0)) - 1.05) <= 0.001, "%s should add +5%% boss dash distance on Stage 2" % source)
 	_expect(abs(float(context.get("boss_dash_stage_cooldown_multiplier", 0.0)) - 0.95) <= 0.001, "%s should reduce boss dash cooldown by 5%% on Stage 2" % source)
-	_expect(abs(float(context.get("boss_dash_max_distance", 0.0)) - 316.8 * 1.05) <= 0.001, "%s should scale boss dash distance per stage" % source)
+	_expect(abs(float(context.get("boss_dash_max_distance", 0.0)) - 380.16 * 1.05) <= 0.001, "%s should scale boss dash distance per stage" % source)
 	_expect(abs(float(context.get("boss_dash_cooldown_min_seconds", 0.0)) - 40.0 * 0.95) <= 0.001, "%s should scale boss dash min cooldown per stage" % source)
 	_expect(abs(float(context.get("boss_dash_cooldown_max_seconds", 0.0)) - 55.0 * 0.95) <= 0.001, "%s should scale boss dash max cooldown per stage" % source)
 	_expect(abs(float(context.get("boss_mistake_chance", 0.0)) - 0.09) <= 0.001, "%s should set Stage 2 boss mistake chance to 9%%" % source)

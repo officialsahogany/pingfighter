@@ -20,6 +20,7 @@ var _map_overlay_fade_progress := 0.0
 var _map_overlay_fade_direction := 0
 var _charge_count := 0
 var _charge_enabled := false
+var _charge_max_bonus := 0
 var _prepare_charge := Callable()
 var _grant_charge := Callable()
 
@@ -27,6 +28,7 @@ var _grant_charge := Callable()
 func reset() -> void:
 	_charge_count = 0
 	_charge_enabled = false
+	_charge_max_bonus = 0
 	_prepare_charge = Callable()
 	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
@@ -39,6 +41,7 @@ func reset() -> void:
 func begin_map_transition(charge_count: int = 0) -> void:
 	_charge_count = maxi(0, charge_count)
 	_charge_enabled = charge_count > 0
+	_charge_max_bonus = 0
 	_prepare_charge = Callable()
 	_grant_charge = Callable()
 	_transition_elapsed_sec = 0.0
@@ -51,13 +54,17 @@ func set_floor_charge_callbacks(prepare: Callable, grant: Callable) -> void:
 	_grant_charge = grant
 
 
-func set_ember_charge_count(count: int, requested: int = -1) -> void:
+func set_ember_charge_count(count: int, requested: int = -1, max_bonus: int = 0) -> void:
 	_charge_count = maxi(0, count)
 	_charge_enabled = requested > 0 if requested >= 0 else count > 0
+	_charge_max_bonus = maxi(0, max_bonus)
+	# 최대치 증가 연출만 있고 비행이 0 이어도(만충 상태로 입장) 구간은 열린다.
+	if _charge_max_bonus > 0:
+		_charge_enabled = true
 
 
 func get_ember_charge_duration_sec() -> float:
-	return TowerAscentTuning.floor_ember_charge_duration(_charge_count) if _charge_enabled else 0.0
+	return TowerAscentTuning.floor_ember_charge_duration(_charge_count, _charge_max_bonus) if _charge_enabled else 0.0
 
 
 func get_ember_charge_start_sec() -> float:

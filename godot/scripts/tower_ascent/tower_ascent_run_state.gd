@@ -4,6 +4,7 @@ const SNAPSHOT_SCHEMA_VERSION := 12
 const PRE_GUEST_SCHEMA_VERSION := 11
 const PRE_EMBER_SCHEMA_VERSION := 10
 const EmberFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const EMBER_START := 7
 const EMBER_CAP := 12
 const EMBER_CARD_LIMIT := 5
@@ -494,6 +495,11 @@ func try_grant_floor_transition_ember(gameplay_floor: int, amount: int = 2) -> b
 		return false
 	ember_gameplay_floor = gameplay_floor
 	ember_floor_grant_history.append(gameplay_floor)
+	# 피드백26-8/9: 3층·6층은 최대치 +1(먼저) → 전량 회복. 그 밖의 층은 요청 수량.
+	var bonus := TowerAscentTuning.floor_ember_max_bonus(gameplay_floor)
+	if bonus > 0:
+		raise_ember_max(bonus, "floor_max")
+		amount = ember_max - ember_current
 	apply_ember_delta(maxi(0, amount), "floor")
 	return true
 

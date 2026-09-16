@@ -12,6 +12,9 @@ const DURATION_CRITICAL_THRESHOLD := 20
 static func merge_runtime_snapshot(panel_snapshot: Dictionary, runtime_snapshot: Dictionary) -> Dictionary:
 	if runtime_snapshot.has("duration_pool_pct"):
 		panel_snapshot["duration_pool_pct"] = clampi(int(runtime_snapshot.get("duration_pool_pct", 0)), 0, 100)
+	for key: String in ["duration_pool", "duration_pool_max", "duration_draining", "duration_drain_exempt", "duration_drain_per_second", "duration_recover_per_second"]:
+		if runtime_snapshot.has(key):
+			panel_snapshot[key] = runtime_snapshot[key]
 	if runtime_snapshot.has("guardian_stowed"):
 		panel_snapshot["guardian_stowed"] = bool(runtime_snapshot.get("guardian_stowed", false))
 	var runtime_pet_id := str(runtime_snapshot.get("pet_id", "")).strip_edges().to_lower()
@@ -86,6 +89,40 @@ static func get_strip_state(snapshot: Dictionary) -> Dictionary:
 		"value": "%d%%" % pct,
 		"color_key": color_key,
 	}
+
+
+# 툴팁 수치(피드백26-4, 2026-09-16): 퍼센트 대신 실제 생명력 초 "현재 / 최대", 그리고 남은 시간.
+# 소환 중(소모) = 0 이 되기까지, 수납/대기(회복) = 완충까지. 소모 면제(리그 자동 동행)는 "소모 없음".
+static func get_tooltip_value(snapshot: Dictionary) -> String:
+	if not snapshot.has("duration_pool") or not snapshot.has("duration_pool_max"):
+		return "%d%%" % clampi(int(snapshot.get("duration_pool_pct", 0)), 0, 100)
+	return "%s / %s" % [_format_seconds(float(snapshot.get("duration_pool", 0.0)), false), _format_seconds(float(snapshot.get("duration_pool_max", 0.0)), false)]
+
+
+static func get_remaining_time_text(snapshot: Dictionary) -> String:
+	if not snapshot.has("duration_pool") or not snapshot.has("duration_pool_max"):
+		return ""
+	var current := maxf(0.0, float(snapshot.get("duration_pool", 0.0)))
+	var maximum := maxf(0.0, float(snapshot.get("duration_pool_max", 0.0)))
+	if bool(snapshot.get("duration_draining", false)):
+		if bool(snapshot.get("duration_drain_exempt", false)):
+			return LanguageSettings.translate_text("소모 없음")
+		var drain := float(snapshot.get("duration_drain_per_second", 0.0))
+		if drain <= 0.0:
+			return ""
+		return LanguageSettings.translate_text("소진까지 %s") % _format_seconds(current / drain)
+	if current >= maximum - 0.001:
+		return LanguageSettings.translate_text("완충")
+	var recover := float(snapshot.get("duration_recover_per_second", 0.0))
+	if recover <= 0.0:
+		return ""
+	return LanguageSettings.translate_text("완충까지 %s") % _format_seconds((maximum - current) / recover)
+
+
+# 남은 시간은 올림(1초 남았으면 "1초"), 수치 표기는 내림(38.4 → 38초).
+static func _format_seconds(seconds: float, round_up: bool = true) -> String:
+	var value := maxf(0.0, seconds)
+	return LanguageSettings.translate_text("%d초") % (int(ceil(value - 0.0001)) if round_up else int(floor(value + 0.0001)))
 
 
 static func get_strip_layout(font: Font, rect: Rect2, duration_state: Dictionary, ui_text_scale: float) -> Dictionary:

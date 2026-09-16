@@ -45,6 +45,8 @@ func _verify_context_mistake_error_bounds_override_default() -> void:
 	_expect(abs(offset - 20.0) <= 0.001, "Context mistake error bounds should cap forced misses at the configured maximum")
 
 
+# 피드백26-3(2026-09-16): 옛 "보스 집중 → 실수율 절반" 은 폐기. 천뢰격 포물선 중 실수율 = max(모드 기본, 4% + 2%×콤보,
+# 상한 20%). 기본 100% 컨텍스트는 그대로 100%(절반으로 깎이지 않는다), 낮은 기본(초월 0.5%)은 콤보 5 에서 14% 로 오른다.
 func _verify_power_smash_halves_context_mistake_chance() -> void:
 	var mistakes := 0
 	var trials := 160
@@ -52,7 +54,15 @@ func _verify_power_smash_halves_context_mistake_chance() -> void:
 		var prediction := _predict_with_chance(1.0, true, index)
 		if abs(prediction - 500.0) >= 78.0:
 			mistakes += 1
-	_expect(mistakes > 30 and mistakes < 130, "Power-smash focus should halve a 100% context chance instead of forcing every prediction")
+	_expect(mistakes == trials, "Power smash no longer halves a full context chance (%d/%d)" % [mistakes, trials])
+	var raised := 0
+	var raised_trials := 3000
+	for index in range(raised_trials):
+		var prediction := _predict_with_chance(0.005, true, 100000 + index, "mythic", 5, {"boss_mistake_error_min": 78.0, "boss_mistake_error_max": 140.0})
+		if abs(prediction - 500.0) >= 78.0:
+			raised += 1
+	var rate := float(raised) / float(raised_trials)
+	_expect(absf(rate - 0.14) < 0.025, "Power smash with combo 5 raises a 0.5 percent mythic chance to about 14 percent (measured %.1f)" % (rate * 100.0))
 
 
 func _verify_junior_power_smash_forces_high_mistake_chance() -> void:

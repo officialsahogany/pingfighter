@@ -56,7 +56,8 @@ func apply(
 
 	var direction: int = int(power_state.get_direction())
 	if direction == -1 or direction == 1:
-		ball_velocity = direction_resolver.apply_side_direction(ball_velocity, direction, base_speed, ball_physics)
+		ball_velocity = direction_resolver.apply_side_direction(ball_velocity, direction, base_speed, ball_physics,
+			PowerSmashHitDirectionResolver.contact_offset_ratio(ball_position, player_position, paddle_width))
 	else:
 		ball_velocity = direction_resolver.apply_straight_direction(
 			ball_velocity,

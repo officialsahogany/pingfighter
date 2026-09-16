@@ -17,6 +17,8 @@ const GAUGE_MAX: float = 500.0
 
 func build_context(owner: Object, registry: Object, character_type: String, dash_snapshot: Dictionary) -> Dictionary:
 	var round_state: Object = _get_instance(registry, "round_flow_state")
+	var paddle_width: float = maxf(1.0, float(_get_owner_value(owner, "player_paddle_width", 155.0)))
+	var rope_bounds := _player_rope_bounds(registry, paddle_width)
 	return {
 		"owner": owner,
 		"registry": registry,
@@ -45,8 +47,12 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		"player_speed": float(_get_owner_value(owner, "player_speed", 0.0)),
 		"player_collision_cooldown": float(_get_owner_value(owner, "player_collision_cooldown", 0.0)),
 		"player_pos": _get_owner_vector2(owner, "player_pos", Vector2.ZERO),
+		# 풀블리드 HUD 구슬 로프 경계(패들 왼쪽 가장자리 최소 / 오른쪽 가장자리 최대). 효과 경로의 강제 이동
+		# (바나나 미끄럼 등)도 구슬 뒤로 넘어가지 못하게(피드백26-6, 2026-09-16). 760 은 ±INF.
+		"player_rope_left": rope_bounds.x,
+		"player_rope_right": rope_bounds.y,
 		"player_paddle_size": Vector2(
-			max(1.0, float(_get_owner_value(owner, "player_paddle_width", 155.0))),
+			paddle_width,
 			max(1.0, float(_get_owner_value(owner, "player_paddle_height", 50.0)))
 		),
 		"boss_pos": _get_owner_vector2(owner, "boss_pos", Vector2.ZERO),
@@ -91,6 +97,17 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if registry == null or not registry.has_method("get_instance"):
 		return null
 	return registry.get_instance(key)
+
+
+# 플레이어 조작 config 빌더가 마지막으로 계산한 로프 경계를 그대로 읽는다(장애물 재빌드 없음).
+func _player_rope_bounds(registry: Object, paddle_width: float) -> Vector2:
+	var builder: Object = null
+	if registry != null and registry.has_method("get_cached_instance"):
+		builder = registry.get_cached_instance("battle_scene_player_control_config_builder")
+	var rope_context: Object = builder.get("rope_context") if builder != null else null
+	if rope_context == null or not rope_context.has_method("get_player_edge_bounds"):
+		return Vector2(-INF, INF)
+	return rope_context.get_player_edge_bounds(paddle_width)
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:

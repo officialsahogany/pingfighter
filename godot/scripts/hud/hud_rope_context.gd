@@ -13,6 +13,14 @@ var _left := 0.0
 var _right := 0.0
 var build_count := 0
 
+# 마지막 apply 가 계산한 플레이어 패들 가장자리 경계(왼쪽 가장자리 최소, 오른쪽 가장자리 최대).
+# 아직 만든 적 없거나(760/비풀블리드) 로프가 없으면 무한대(호출자는 전장 경계만 쓴다).
+func get_player_edge_bounds(paddle_width: float) -> Vector2:
+	if _key.is_empty():
+		return Vector2(-INF, INF)
+	return Vector2(_left - paddle_width * 0.5, _right + paddle_width * 0.5)
+
+
 func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> void:
 	var width := Policy.get_width(owner)
 	if not Policy.is_full_bleed(width):

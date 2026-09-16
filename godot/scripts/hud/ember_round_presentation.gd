@@ -295,6 +295,7 @@ static func get_row_payload(state: Object) -> Dictionary:
 		"floor_charge_from": _get_int(state, &"floor_charge_from", -1),
 		"floor_charge_to": _get_int(state, &"floor_charge_to", -1),
 		"floor_charge_arrived": _get_int(state, &"floor_charge_arrived", 0),
+		"max_reveal": _get_dictionary(state, &"max_reveal"),
 		"floor_glow": _floor_glow,
 		"envelope": _row_envelope, "event": _round_event, "final": _final_extinguish,
 	}
@@ -578,6 +579,11 @@ static func _roll_number(from_value: int, to_value: int, progress: float) -> int
 static func _ease(t: float) -> float:
 	var clamped: float = clampf(t, 0.0, 1.0)
 	return clamped * clamped * (3.0 - 2.0 * clamped)
+
+
+static func _get_dictionary(state: Object, key: StringName) -> Dictionary:
+	var value: Variant = state.get(key)
+	return value if value is Dictionary else {}
 
 
 static func _get_int(state: Object, key: StringName, fallback: int) -> int:

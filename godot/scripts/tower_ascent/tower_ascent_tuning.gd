@@ -17,15 +17,34 @@ const EMBER_CHARGE_STAGGER := 0.16
 const EMBER_CHARGE_HOLD := 0.40
 const EMBER_CHARGE_MIN_SEC := 1.20
 const EMBER_CHARGE_SKIP_SEC := 0.80
+# 피드백26-8/9(2026-09-16, 사용자 단순화): 3층·6층 입장 시 불씨 최대치 +1 → 전량 회복. 연출은 최대치
+# 증가(새 받침이 먼저 켜짐)가 앞서고, 그다음 회복 비행. 다른 층은 기존 전투 수 기반 지급 그대로.
+const EMBER_MAX_BONUS_FLOORS: Array[int] = [3, 6]
+const EMBER_MAX_BONUS := 1
+const EMBER_MAX_REVEAL_SEC := 0.55
 
 
 static func floor_ember_amount(fights: int) -> int:
 	return clampi(EMBER_FLOOR_GRANT_BASE + fights, EMBER_FLOOR_GRANT_MIN, EMBER_FLOOR_GRANT_MAX)
 
 
-static func floor_ember_charge_duration(count: int) -> float:
-	var flight_duration := EMBER_CHARGE_LEAD + EMBER_CHARGE_FLIGHT + (count - 1) * EMBER_CHARGE_STAGGER + EMBER_CHARGE_HOLD if count > 0 else 0.0
-	return maxf(flight_duration, EMBER_CHARGE_MIN_SEC)
+static func floor_ember_max_bonus(floor_number: int) -> int:
+	return EMBER_MAX_BONUS if floor_number in EMBER_MAX_BONUS_FLOORS else 0
+
+
+# 층 입장 지급 계획: {"amount": 지급 수, "max_bonus": 최대치 증가}. 보너스 층은 새 최대치까지 전량 회복.
+static func floor_ember_grant(floor_number: int, fights: int, current: int, maximum: int, cap: int) -> Dictionary:
+	var bonus := floor_ember_max_bonus(floor_number)
+	if bonus > 0:
+		var next_max := mini(cap, maximum + bonus)
+		return {"amount": maxi(0, next_max - current), "max_bonus": next_max - maximum}
+	return {"amount": floor_ember_amount(fights), "max_bonus": 0}
+
+
+static func floor_ember_charge_duration(count: int, max_bonus: int = 0) -> float:
+	var reveal := EMBER_MAX_REVEAL_SEC if max_bonus > 0 else 0.0
+	var flight_duration := reveal + EMBER_CHARGE_LEAD + EMBER_CHARGE_FLIGHT + (count - 1) * EMBER_CHARGE_STAGGER + EMBER_CHARGE_HOLD if count > 0 else reveal
+	return maxf(flight_duration, EMBER_CHARGE_MIN_SEC + reveal)
 
 
 static func ember_floor(node: Dictionary) -> int:

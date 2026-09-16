@@ -456,11 +456,15 @@ static func draw_duration_status(
 	if not duration_layout.is_empty():
 		var duration_hover_rect := duration_bar_hover_rect(rect)
 		if duration_hover_rect.has_point(mouse_pos):
+			var remaining_text := CharacterInfoOverlayLingpetVitalityProjection.get_remaining_time_text(snapshot)
+			var vitality_body := LanguageSettings.translate_text("수호령의 남은 생명력입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다.")
+			if not remaining_text.is_empty():
+				vitality_body = "%s\n%s" % [remaining_text, vitality_body]
 			_fill_hover_data(
 				hover_data,
 				LanguageSettings.translate_text("생명력"),
-				str(duration_state.get("value", "")),
-				LanguageSettings.translate_text("수호령의 남은 생명력입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."),
+				CharacterInfoOverlayLingpetVitalityProjection.get_tooltip_value(snapshot),
+				vitality_body,
 				_duration_strip_color(duration_state, stat_buff_color),
 				duration_hover_rect
 			)

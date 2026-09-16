@@ -16,16 +16,32 @@ var last_event: Dictionary = {}
 var floor_charge_from := -1
 var floor_charge_to := -1
 var floor_charge_arrived := 0
-var display_hold := {"player_current_override": -1}
+var display_hold := {"player_current_override": -1, "player_max_override": -1}
+# 피드백26-8/9: 최대치 +1 층의 새 받침 공개. slot = 새 받침 인덱스, msec = 공개 시각(행 렌더러 펄스).
+var max_reveal := {"slot": -1, "msec": 0, "to": -1}
 
 
-func begin_floor_display_hold(before: int, after: int) -> void:
+func begin_floor_display_hold(before: int, after: int, max_before: int = -1, max_after: int = -1) -> void:
 	floor_charge_from = before
 	floor_charge_to = after
 	floor_charge_arrived = 0
 	display_hold.player_current_override = before
 	player_current = before
 	last_event = {}
+	max_reveal = {"slot": -1, "msec": 0, "to": -1}
+	if max_before >= 0 and max_after > max_before:
+		display_hold.player_max_override = max_before
+		player_max = max_before
+		max_reveal.to = max_after
+		max_reveal.slot = max_before
+
+
+func reveal_floor_max() -> void:
+	if int(display_hold.player_max_override) < 0:
+		return
+	display_hold.player_max_override = -1
+	player_max = int(max_reveal.to)
+	max_reveal.msec = maxi(1, Time.get_ticks_msec())
 
 
 func advance_floor_display_hold(arrived_count: int, present: bool = true) -> void:
@@ -41,7 +57,11 @@ func advance_floor_display_hold(arrived_count: int, present: bool = true) -> voi
 func clear_display_hold() -> void:
 	if floor_charge_to >= 0:
 		player_current = floor_charge_to
+	if int(display_hold.player_max_override) >= 0 and int(max_reveal.to) >= 0:
+		player_max = int(max_reveal.to)
 	display_hold.player_current_override = -1
+	display_hold.player_max_override = -1
+	max_reveal = {"slot": -1, "msec": 0, "to": -1}
 	floor_charge_from = -1
 	floor_charge_to = -1
 	floor_charge_arrived = 0
@@ -51,7 +71,7 @@ func sync_run(run: Object, phase: String) -> void:
 	if phase != "MAP_TRANSITION":
 		clear_floor_presentation()
 	player_current = int(display_hold.player_current_override) if int(display_hold.player_current_override) >= 0 else run.get_ember()
-	player_max = run.get_ember_max()
+	player_max = int(display_hold.player_max_override) if int(display_hold.player_max_override) >= 0 else run.get_ember_max()
 
 
 func clear_floor_presentation() -> void:

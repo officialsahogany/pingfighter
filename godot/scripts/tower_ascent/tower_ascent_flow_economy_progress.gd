@@ -32,8 +32,8 @@ func _grant_floor_ember_charge() -> void:
 	var projection: Object = _active_registry.get_cached_instance("ember_run_hud_projection") if _active_registry != null else null
 	_floor_ember_charge.from_value = int(_run_state.ember_last_event.get("from", _run_state.get_ember()))
 	var viewport: Rect2 = _renderer.get("_last_fullscreen_model").get("viewport_rect", Rect2(0, 0, 760, 750))
-	_floor_ember_charge.begin(_run_state.get_ember(), projection, _tower_node_game_audio(), Vector2(viewport.get_center().x, viewport.position.y + 20.0))
-	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount)
+	_floor_ember_charge.begin(_run_state.get_ember(), projection, _tower_node_game_audio(), Vector2(viewport.get_center().x, viewport.position.y + 20.0), _run_state.get_ember_max())
+	_transition_fade_state.set_ember_charge_count(int(_floor_ember_charge.model.count), _floor_ember_charge.amount, int(_floor_ember_charge.model.max_bonus))
 	_floor_ember_preview.clear()
 
 

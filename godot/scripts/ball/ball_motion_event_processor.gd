@@ -369,17 +369,21 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 		# 중앙 쪽 대각선 위로(사용자 결정 2026-09-16). 보스 오브는 무변.
 		if HudBumperDwell.is_player_big_orb(obstacle_id) and obstacle_center != Vector2.INF:
 			reflected = HudBumperDwell.compute_player_orb_updraft(reflected, normal, obstacle_center, float(context.get("width", 760.0)))
-	elif HudBumperDwell.is_skill_orb(obstacle_id) and obstacle_center != Vector2.INF:
+	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	var pocket_roll: Dictionary = {}
+	if HudBumperDwell.is_skill_orb(obstacle_id) and obstacle_center != Vector2.INF:
 		# 초식구슬 = 스프링: 전장 중앙 쪽 대각선 위로 발사(속력 보존). 군집 하단에 맞은
 		# 공이 아래로 떨어져 실점하던 경우를 막는다(사용자 결정 2026-09-16).
 		reflected = HudBumperDwell.compute_skill_orb_launch(reflected, normal, obstacle_center, float(context.get("width", 760.0)))
+		# 맨 오른쪽 초식구슬은 어떤 접촉이든 위로(피드백26-5): 발사가 구슬 안쪽을 향해 물리 반사로
+		# 남았고 그 반사가 아래를 향하면 구슬 테두리 굴림으로 바깥 위 45°까지 굴러 나간다.
+		if reflected.y > 0.0 and dwell != null and dwell.has_method("begin_pocket_roll") 				and obstacle_id == HudBumperDwell.rightmost_skill_orb_id(context.get("hud_obstacles", [])):
+			pocket_roll = HudBumperDwell.build_orb_rim_roll(_get_vector2(scene, "ball_pos", Vector2.ZERO), reflected.length(), float(context.get("ball_size", 28.6)) * 0.5, obstacle_center, obstacle_radius, float(context.get("width", 760.0)))
 	# 군집 갇힘 탈출(사용자 결정 2026-09-16): 패들 없이 HUD 장애물만 5회 연속이면 이번 접촉의
 	# 방출을 바꾼다. 기력구슬 주머니(허브+초식구슬 고리 환대) 안이면 눌림 뒤 허브 테두리 굴림으로
 	# 열린 끝까지 나가고(dwell 소유), 그 밖(복도 등)은 전장 중앙 쪽으로 1회 발사한다. 스트릭은
 	# 여기서 다시 세므로 옛 A9 20회 보정(hits.apply_escape)은 도달 불가 → 더는 부르지 않는다.
-	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
-	var pocket_roll: Dictionary = {}
-	if hits != null and int(hits.get("consecutive_hits")) >= HudBumperDwell.CLUSTER_ESCAPE_HITS:
+	if pocket_roll.is_empty() and hits != null and int(hits.get("consecutive_hits")) >= HudBumperDwell.CLUSTER_ESCAPE_HITS:
 		hits.set("consecutive_hits", 0)
 		var contact := _get_vector2(scene, "ball_pos", Vector2.ZERO)
 		if HudBumperDwell.is_dwell_target(obstacle_id) and dwell != null and dwell.has_method("begin_pocket_roll"):
