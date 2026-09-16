@@ -30,21 +30,23 @@ const FIRE_OVERLAY_HEAT_LINE_COUNT_SEVERE_LOD := 1
 # 빙결(ice) 바닥 빙하 연출(실플레이 9차, 2026-09-16): 옛 반투명 띠 2장 + 사선 선 10개를 폐기하고
 # 구운 서리·균열 시트(타일) + 네 벽 서리 테두리 + 바닥 깊이 + 대각선 광택 띠로 "바닥이 얼어붙은" 느낌을 만든다.
 # 텍스처는 전부 FastNoiseLite 고정 시드 베이크(전역 RNG 무접촉), 프로세스 공유 캐시.
-const ICE_SHEET_TEXTURE_SIZE := 256
+# 빙결 바닥(실플레이 12차, 2026-09-17): 필드 전체 빙하판은 과하다 → 원본 핑파이터처럼 플레이어/보스 쪽 바닥 띠
+# (RINK 56px)에만 서리 + 얼음 결정 + 반짝임. 띠 = 구운 서리 스트립(벽 쪽 짙고 안쪽으로 사라지는 그라데이션 + 결정
+# 정맥) 위에 벽 서리 테두리, 반짝임 입자와 광택 띠는 띠 안에서만.
+const ICE_RINK_HEIGHT := 56.0
+const ICE_RINK_TEXTURE_LENGTH := 384
+const ICE_RINK_TEXTURE_HEIGHT := 64
 const ICE_FROST_EDGE_LENGTH := 384
-const ICE_FROST_EDGE_DEPTH := 96
-const ICE_FLOOR_DEPTH_HEIGHT := 260.0
-const ICE_SHEET_ALPHA := 0.34
-const ICE_DEPTH_ALPHA := 0.30
-const ICE_EDGE_ALPHA_FLOOR := 0.95
+const ICE_FROST_EDGE_DEPTH := 48
+const ICE_RINK_ALPHA := 0.92
+const ICE_EDGE_ALPHA_FLOOR := 0.80
 const ICE_EDGE_ALPHA_CEILING := 0.62
-const ICE_EDGE_ALPHA_SIDE := 0.55
 const ICE_SHEEN_PERIOD_MSEC := 9000
 const ICE_SHEEN_WIDTH := 220.0
 const ICE_SHEEN_TILT := 0.42
-const ICE_SHEEN_ALPHA := 0.11
+const ICE_SHEEN_ALPHA := 0.16
 const ICE_NOISE_SEED := 20260916
-const ICE_TEXTURE_KEYS := ["ice_sheet", "ice_frost_edge", "ice_frost_edge_v", "ice_depth"]
+const ICE_TEXTURE_KEYS := ["ice_rink", "ice_frost_edge"]
 const PARTICLE_RENDER_STRIDE_LOD := WeatherEventRenderBudget.PARTICLE_RENDER_STRIDE_LOD
 const PARTICLE_RENDER_STRIDE_SEVERE_LOD := WeatherEventRenderBudget.PARTICLE_RENDER_STRIDE_SEVERE_LOD
 const SAND_POLYGON_STRIDE_LOD := WeatherEventRenderBudget.SAND_RENDER_STRIDE_LOD
@@ -71,10 +73,8 @@ const PREWARM_TEXTURE_KEYS := [
 	"fire_ember",
 	"hail_core",
 	"ice_glint",
-	"ice_sheet",
+	"ice_rink",
 	"ice_frost_edge",
-	"ice_frost_edge_v",
-	"ice_depth",
 	"sand_grain",
 	"sand_wall",
 	"message_scanline",
@@ -206,56 +206,57 @@ func _draw_field_overlay(canvas: CanvasItem, context: Dictionary, shake_offset: 
 			canvas.draw_rect(rect, Color(0.55, 0.78, 1.0, alpha))
 
 
-# 빙결 바닥 그리기 계획(씰 감사용, 캔버스 없이 계산): 시트 타일 수·테두리 수·광택 띠 유무.
-# 시트 타일 + 깊이 + 네 벽 테두리는 텍스처 rect 십수 개라 LOD 와 무관하게 항상 그린다(72 FPS 상한 = 심각 LOD 가
-# 제품 기본값이라, 여기서 깎으면 실플레이가 늘 축소판을 본다; 코덱스 리뷰 2026-09-16). LOD 에서는 광택 띠만 뺀다.
+# 빙결 바닥 그리기 계획(씰 감사용, 캔버스 없이 계산): 띠 2장(위=보스, 아래=플레이어)·테두리 2장·광택 띠 유무.
+# 띠와 테두리는 텍스처 rect 4장뿐이라 LOD 와 무관하게 항상 그린다(72 FPS 상한 = 심각 LOD 가 제품 기본값).
+# LOD 에서는 광택 띠만 뺀다. 필드 가운데는 손대지 않는다(옛 전체 빙하판 폐기, 실플레이 12차).
 static func get_ice_draw_plan(width: float, effect_lod_scale: float) -> Dictionary:
 	var lod: bool = WeatherEventRenderBudget.is_lod_active(effect_lod_scale)
-	var tile := float(ICE_SHEET_TEXTURE_SIZE)
-	var columns: int = int(ceil(maxf(1.0, width) / tile))
-	var rows: int = int(ceil(FIELD_HEIGHT / tile))
+	var strips: int = int(ceil(maxf(1.0, width) / float(ICE_RINK_TEXTURE_LENGTH)))
 	return {
-		"sheet_tiles": columns * rows,
-		"sheet_alpha": ICE_SHEET_ALPHA,
-		"depth_band": true,
-		"edges": 4,
+		"rink_bands": 2,
+		"rink_height": ICE_RINK_HEIGHT,
+		"rink_strips": strips * 2,
+		"rink_alpha": ICE_RINK_ALPHA,
+		"edges": 2,
+		"sheet_tiles": 0,
+		"depth_band": false,
 		"sheen": not lod,
 		"line_draws": 0,
 	}
 
 
+# 띠 rect 2장(게임 좌표): 위 띠는 벽(0행)이 위, 아래 띠는 벽이 아래.
+static func get_ice_rink_rects(width: float) -> Array[Rect2]:
+	return [
+		Rect2(Vector2.ZERO, Vector2(width, ICE_RINK_HEIGHT)),
+		Rect2(Vector2(0.0, FIELD_HEIGHT - ICE_RINK_HEIGHT), Vector2(width, ICE_RINK_HEIGHT)),
+	]
+
+
 func _draw_ice_floor(canvas: CanvasItem, shake_offset: Vector2, effect_lod_scale: float) -> void:
 	var plan: Dictionary = get_ice_draw_plan(_field_width, effect_lod_scale)
 	var width: float = _field_width
-	var tint := Color(1.0, 1.0, 1.0, float(plan.get("sheet_alpha", ICE_SHEET_ALPHA)))
-	# 1) 얼음판: 서리 + 균열 시트를 필드 전체에 타일(필드 밖으로 나가지 않게 마지막 타일은 잘라 그린다).
-	var sheet: Texture2D = _get_texture("ice_sheet")
-	if sheet != null:
-		var tile := float(ICE_SHEET_TEXTURE_SIZE)
-		var y := 0.0
-		while y < FIELD_HEIGHT:
-			var x := 0.0
-			while x < width:
-				var size := Vector2(minf(tile, width - x), minf(tile, FIELD_HEIGHT - y))
-				canvas.draw_texture_rect_region(sheet, Rect2(shake_offset + Vector2(x, y), size), Rect2(Vector2.ZERO, size), tint)
-				x += tile
-			y += tile
-	# 2) 바닥 깊이: 아래로 갈수록 짙어지는 푸른 빙하 층.
-	var depth: Texture2D = _get_texture("ice_depth")
-	if depth != null:
-		canvas.draw_texture_rect(depth, Rect2(shake_offset + Vector2(0.0, FIELD_HEIGHT - ICE_FLOOR_DEPTH_HEIGHT), Vector2(width, ICE_FLOOR_DEPTH_HEIGHT)), false, Color(1.0, 1.0, 1.0, ICE_DEPTH_ALPHA))
-	# 3) 서리 테두리: 텍스처 0행이 벽 쪽. 바닥은 음수 높이(뒤집기, 자리 그대로), 좌벽은 음수 폭.
+	var rink: Texture2D = _get_texture("ice_rink")
 	var edge: Texture2D = _get_texture("ice_frost_edge")
-	var edge_v: Texture2D = _get_texture("ice_frost_edge_v")
+	var tint := Color(1.0, 1.0, 1.0, float(plan.get("rink_alpha", ICE_RINK_ALPHA)))
+	var height := float(ICE_RINK_HEIGHT)
 	var edge_depth := float(ICE_FROST_EDGE_DEPTH)
-	if edge != null:
+	# 1) 서리 스트립: 텍스처 0행이 벽 쪽. 위 띠는 그대로, 아래 띠는 음수 높이로 뒤집는다. 음수 크기 rect 는
+	# position 에서 |size| 만큼을 차지하므로(위치가 안 옮겨짐) 시작점을 띠 위 가장자리에 둔다.
+	if rink != null:
+		var strip := float(ICE_RINK_TEXTURE_LENGTH)
+		var x := 0.0
+		while x < width:
+			var w: float = minf(strip, width - x)
+			var region := Rect2(Vector2.ZERO, Vector2(w, float(ICE_RINK_TEXTURE_HEIGHT)))
+			canvas.draw_texture_rect_region(rink, Rect2(shake_offset + Vector2(x, 0.0), Vector2(w, height)), region, tint)
+			canvas.draw_texture_rect_region(rink, Rect2(shake_offset + Vector2(x, FIELD_HEIGHT - height), Vector2(w, -height)), region, tint)
+			x += strip
+	# 2) 벽 서리 테두리(들쭉날쭉한 서리 앞선): 바닥은 뒤집기, 천장은 그대로.
+	if edge != null and int(plan.get("edges", 0)) >= 2:
 		canvas.draw_texture_rect(edge, Rect2(shake_offset + Vector2(0.0, FIELD_HEIGHT - edge_depth), Vector2(width, -edge_depth)), false, Color(1.0, 1.0, 1.0, ICE_EDGE_ALPHA_FLOOR))
-		if int(plan.get("edges", 1)) >= 4:
-			canvas.draw_texture_rect(edge, Rect2(shake_offset, Vector2(width, edge_depth)), false, Color(1.0, 1.0, 1.0, ICE_EDGE_ALPHA_CEILING))
-	if edge_v != null and int(plan.get("edges", 1)) >= 4:
-		canvas.draw_texture_rect(edge_v, Rect2(shake_offset + Vector2(width - edge_depth, 0.0), Vector2(edge_depth, FIELD_HEIGHT)), false, Color(1.0, 1.0, 1.0, ICE_EDGE_ALPHA_SIDE))
-		canvas.draw_texture_rect(edge_v, Rect2(shake_offset, Vector2(-edge_depth, FIELD_HEIGHT)), false, Color(1.0, 1.0, 1.0, ICE_EDGE_ALPHA_SIDE))
-	# 4) 광택 띠: 얼음 위를 천천히 훑는 대각선 하이라이트(표시용 시계, 게임 RNG 무접촉). 필드 밖은 잘라낸다.
+		canvas.draw_texture_rect(edge, Rect2(shake_offset, Vector2(width, edge_depth)), false, Color(1.0, 1.0, 1.0, ICE_EDGE_ALPHA_CEILING))
+	# 3) 광택 띠: 얼음 띠 위만 천천히 훑는 하이라이트(표시용 시계, 게임 RNG 무접촉).
 	if bool(plan.get("sheen", false)):
 		_draw_ice_sheen(canvas, shake_offset, width, Time.get_ticks_msec())
 
@@ -272,25 +273,26 @@ func _draw_ice_sheen(canvas: CanvasItem, shake_offset: Vector2, width: float, no
 		Vector2(head_x, 0.0), Vector2(head_x + ICE_SHEEN_WIDTH, 0.0),
 		Vector2(head_x + ICE_SHEEN_WIDTH + shift, FIELD_HEIGHT), Vector2(head_x + shift, FIELD_HEIGHT),
 	])
-	var field := PackedVector2Array([Vector2.ZERO, Vector2(width, 0.0), Vector2(width, FIELD_HEIGHT), Vector2(0.0, FIELD_HEIGHT)])
-	var clipped: Array[PackedVector2Array] = Geometry2D.intersect_polygons(band, field)
-	if clipped.is_empty():
-		return
-	var polygon: PackedVector2Array = clipped[0]
-	if polygon.size() < 3:
-		return
 	var color := Color(0.86, 0.97, 1.0, ICE_SHEEN_ALPHA)
-	# 사변형의 역사상으로 UV 를 되찾고, 삼각분할 없이 부채꼴 draw_primitive 로 그린다(GRT-066).
-	for index in range(1, polygon.size() - 1):
-		var points := PackedVector2Array([polygon[0], polygon[index], polygon[index + 1]])
-		var uvs := PackedVector2Array()
-		for point in points:
-			var u: float = clampf(point.y / FIELD_HEIGHT, 0.0, 1.0)
-			var v: float = clampf((point.x - head_x - point.y * ICE_SHEEN_TILT) / ICE_SHEEN_WIDTH, 0.0, 1.0)
-			uvs.append(Vector2(u, v))
-		for i in range(points.size()):
-			points[i] += shake_offset
-		canvas.draw_primitive(points, PackedColorArray([color, color, color]), uvs, ribbon)
+	# 얼음 띠 2장 안에서만 그린다(필드 가운데는 손대지 않는다). 사변형의 역사상으로 UV 를 되찾고 부채꼴 draw_primitive(GRT-066).
+	for rect in get_ice_rink_rects(width):
+		var clip := PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0.0), rect.end, rect.position + Vector2(0.0, rect.size.y)])
+		var clipped: Array[PackedVector2Array] = Geometry2D.intersect_polygons(band, clip)
+		if clipped.is_empty():
+			continue
+		var polygon: PackedVector2Array = clipped[0]
+		if polygon.size() < 3:
+			continue
+		for index in range(1, polygon.size() - 1):
+			var points := PackedVector2Array([polygon[0], polygon[index], polygon[index + 1]])
+			var uvs := PackedVector2Array()
+			for point in points:
+				var u: float = clampf(point.y / FIELD_HEIGHT, 0.0, 1.0)
+				var v: float = clampf((point.x - head_x - point.y * ICE_SHEEN_TILT) / ICE_SHEEN_WIDTH, 0.0, 1.0)
+				uvs.append(Vector2(u, v))
+			for i in range(points.size()):
+				points[i] += shake_offset
+			canvas.draw_primitive(points, PackedColorArray([color, color, color]), uvs, ribbon)
 
 
 func _draw_sand_segments(weather: Object, canvas: CanvasItem, shake_offset: Vector2, effect_lod_scale: float = 1.0) -> void:
@@ -931,14 +933,10 @@ func _build_texture(key: String) -> Texture2D:
 			return _make_hail_core_texture(32)
 		"ice_glint":
 			return _make_glint_texture(32)
-		"ice_sheet":
-			return _make_ice_sheet_texture(ICE_SHEET_TEXTURE_SIZE)
+		"ice_rink":
+			return _make_ice_rink_texture(ICE_RINK_TEXTURE_LENGTH, ICE_RINK_TEXTURE_HEIGHT)
 		"ice_frost_edge":
-			return _make_ice_frost_edge_texture(ICE_FROST_EDGE_LENGTH, ICE_FROST_EDGE_DEPTH, false)
-		"ice_frost_edge_v":
-			return _make_ice_frost_edge_texture(ICE_FROST_EDGE_LENGTH, ICE_FROST_EDGE_DEPTH, true)
-		"ice_depth":
-			return _make_ice_depth_texture(64)
+			return _make_ice_frost_edge_texture(ICE_FROST_EDGE_LENGTH, ICE_FROST_EDGE_DEPTH)
 		"sand_grain":
 			return _make_sand_grain_cluster_texture(24)
 		"sand_wall":
@@ -998,52 +996,46 @@ func _make_hail_core_texture(size: int) -> Texture2D:
 
 # 빙결 시트: 이음새 없는 얼음판. 셀룰러 판(plate)마다 톤이 조금씩 다르고, 판 경계가 굵은 균열(밝은 굴절선 + 옅은
 # 그늘), 그 안에 실금과 서리 결. 반투명(평균 알파 0.4 대)이라 배우 위에 덮여도 읽힌다.
-func _make_ice_sheet_texture(size: int) -> Texture2D:
-	var plate_noise := FastNoiseLite.new()
-	plate_noise.seed = ICE_NOISE_SEED
-	plate_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-	plate_noise.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-	plate_noise.frequency = 0.010
+# 얼음 띠 스트립(가로로 이어 붙임, 0행 = 벽 쪽): 벽 쪽이 짙고 안쪽으로 ^1.5 로 사라지는 서리 바탕(원본 RINK 그라데이션)
+# + 셀 경계의 얼음 결정 정맥(빛으로 얹음, 안쪽으로 함께 사라짐). 가로 이음새 없음(seamless 노이즈).
+func _make_ice_rink_texture(length: int, height: int) -> Texture2D:
 	var crack_noise := FastNoiseLite.new()
 	crack_noise.seed = ICE_NOISE_SEED
 	crack_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
 	crack_noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	crack_noise.frequency = 0.010
+	crack_noise.frequency = 0.022
 	var fine_noise := FastNoiseLite.new()
 	fine_noise.seed = ICE_NOISE_SEED + 7
 	fine_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
 	fine_noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	fine_noise.frequency = 0.030
+	fine_noise.frequency = 0.05
 	var frost_noise := FastNoiseLite.new()
 	frost_noise.seed = ICE_NOISE_SEED + 13
 	frost_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	frost_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	frost_noise.fractal_octaves = 3
 	frost_noise.frequency = 0.045
-	var plate: Image = plate_noise.get_seamless_image(size, size, false, false, 0.1, true)
-	var crack: Image = crack_noise.get_seamless_image(size, size, false, false, 0.1, true)
-	var fine: Image = fine_noise.get_seamless_image(size, size, false, false, 0.1, true)
-	var frost: Image = frost_noise.get_seamless_image(size, size, false, false, 0.1, true)
-	var image: Image = Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	var deep := Color(0.20, 0.54, 0.96, 1.0)
-	var pale := Color(0.70, 0.90, 1.0, 1.0)
-	var vein := Color(0.94, 1.0, 1.0, 1.0)
-	for y in range(size):
-		for x in range(size):
-			var tone: float = 0.82 + 0.36 * plate.get_pixel(x, y).r
+	var crack: Image = crack_noise.get_seamless_image(length, length, false, false, 0.1, true)
+	var fine: Image = fine_noise.get_seamless_image(length, length, false, false, 0.1, true)
+	var frost: Image = frost_noise.get_seamless_image(length, length, false, false, 0.1, true)
+	var image: Image = Image.create_empty(length, height, false, Image.FORMAT_RGBA8)
+	var base := Color(0.80, 0.90, 1.0, 1.0)
+	var wall := Color(0.90, 0.96, 1.0, 1.0)
+	var vein := Color(0.96, 1.0, 1.0, 1.0)
+	for y in range(height):
+		var v: float = float(y) / maxf(1.0, float(height - 1))
+		var fade: float = pow(1.0 - v, 1.5)
+		for x in range(length):
 			var c: float = crack.get_pixel(x, y).r
 			var d: float = fine.get_pixel(x, y).r
 			var f: float = frost.get_pixel(x, y).r
-			var pixel: Color = deep.lerp(pale, clampf(0.32 + 0.34 * f, 0.0, 1.0))
-			pixel = Color(clampf(pixel.r * tone, 0.0, 1.0), clampf(pixel.g * tone, 0.0, 1.0), clampf(pixel.b * minf(tone * 1.02, 1.0), 0.0, 1.0), 1.0)
-			# 판 경계 = 굵은 균열(밝은 굴절선) + 그 옆의 옅은 그늘, 미세 셀 경계 = 실금. 빛으로 얹는다(선 스트로크 금지).
 			var main_line: float = pow(_bake_smoothstep(1.0 - c / 0.26), 0.8)
-			var halo: float = clampf(_bake_smoothstep(1.0 - c / 0.52) - main_line, 0.0, 1.0)
 			var fine_line: float = pow(_bake_smoothstep(1.0 - d / 0.11), 1.2) * 0.5
 			var line: float = clampf(main_line + fine_line, 0.0, 1.0)
-			pixel = pixel.darkened(0.22 * halo)
-			pixel = pixel.lerp(vein, line * 0.92)
-			var alpha: float = 0.30 + 0.24 * f + 0.06 * (tone - 1.0) + 0.70 * line
+			var pixel: Color = base.lerp(wall, fade)
+			pixel = pixel.lerp(vein, line * 0.9)
+			# 바탕 알파는 원본 55/255 급(0.22)에 서리 얼룩을 조금, 결정 정맥은 밝은 빛으로 더한다. 안쪽 끝은 0.
+			var alpha: float = (0.22 + 0.08 * f) * fade + 0.55 * line * fade
 			pixel.a = clampf(alpha, 0.0, 1.0)
 			image.set_pixel(x, y, pixel)
 	return ImageTexture.create_from_image(image)
@@ -1056,7 +1048,7 @@ func _bake_smoothstep(t: float) -> float:
 
 # 벽에서 안쪽으로 번지는 서리 테두리: 0행 = 벽. 들쭉날쭉한 서리 전선(1D 노이즈 2겹) + 결 노이즈. vertical=true 는
 # 시계 방향 90도 회전(0행 → 오른쪽 열)으로 우벽용, 좌벽은 음수 폭으로 뒤집어 쓴다.
-func _make_ice_frost_edge_texture(length: int, depth: int, vertical: bool) -> Texture2D:
+func _make_ice_frost_edge_texture(length: int, depth: int) -> Texture2D:
 	var front_noise := FastNoiseLite.new()
 	front_noise.seed = ICE_NOISE_SEED + 21
 	front_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -1090,18 +1082,6 @@ func _make_ice_frost_edge_texture(length: int, depth: int, vertical: bool) -> Te
 			var pixel: Color = wall.lerp(inner, clampf(v / maxf(front, 0.01), 0.0, 1.0))
 			pixel.a = clampf(alpha, 0.0, 1.0)
 			image.set_pixel(x, y, pixel)
-	if vertical:
-		image.rotate_90(CLOCKWISE)
-	return ImageTexture.create_from_image(image)
-
-
-# 바닥 깊이 층: 위 투명 → 아래 짙은 빙하 청색(세로 1열 그라디언트, 폭으로 늘려 쓴다).
-func _make_ice_depth_texture(height: int) -> Texture2D:
-	var image: Image = Image.create_empty(1, height, false, Image.FORMAT_RGBA8)
-	for y in range(height):
-		var v: float = float(y) / maxf(1.0, float(height - 1))
-		var pixel := Color(0.34, 0.64, 0.95, v * v)
-		image.set_pixel(0, y, pixel)
 	return ImageTexture.create_from_image(image)
 
 

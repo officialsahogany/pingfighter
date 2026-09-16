@@ -8,6 +8,8 @@ const WeatherEventRenderBudget := preload("res://scripts/stages/common/weather_e
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
 const WEATHER_TYPES := ["breeze", "gust", "fire", "ice", "rain", "hail", "sand"]
+# 빙결 얼음 띠 높이(위 보스 쪽·아래 플레이어 쪽). 렌더러 ICE_RINK_HEIGHT 와 같은 값(씰이 대조).
+const ICE_RINK_HEIGHT := 56.0
 const WEATHER_DURATION_WEIGHTS := [1, 1, 1, 1, 1, 2, 2, 2, 3, 3]
 const WEATHER_EVENT_PROBABILITY := 0.10
 const WEATHER_RENDER_PARTICLE_LIMIT := WeatherEventRenderBudget.WEATHER_RENDER_PARTICLE_LIMIT
@@ -1065,9 +1067,12 @@ func _make_particle(next_type: String) -> Dictionary:
 				"color": color,
 			}
 		"ice":
+			# 반짝임은 얼음 띠(위 보스 쪽·아래 플레이어 쪽 56px) 안에서만(원본 RINK 존, 실플레이 12차 2026-09-17).
+			# 난수 호출 수는 그대로(x, y 각 1회) → 시드 소비 무변.
+			var rink_y: float = randf_range(4.0, ICE_RINK_HEIGHT - 4.0)
 			return {
 				"x": randf_range(25.0, field_width - 25.0),
-				"y": randf_range(75.0, FIELD_HEIGHT - 70.0),
+				"y": rink_y if weather_particles.size() % 2 == 0 else FIELD_HEIGHT - rink_y,
 				"vx": randf_range(-0.4, 0.4),
 				"vy": randf_range(-0.35, 0.35),
 				"life": randf_range(55.0, 95.0),

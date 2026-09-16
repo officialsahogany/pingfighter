@@ -85,7 +85,7 @@ func _run() -> void:
 	var field_top: int = int(offset.y)
 	var field_width: int = int(size.x)
 	var field_height: int = int(size.y)
-	var band: int = maxi(8, int(float(WeatherEventRenderer.ICE_FROST_EDGE_DEPTH) * scale))
+	var band: int = maxi(8, int(float(WeatherEventRenderer.ICE_RINK_HEIGHT) * scale))
 	print("ICE-QA field rect=%s scale=%.3f band=%d" % [Rect2(offset, size), scale, band])
 	var floor_before := _mean_region(before, field_left, field_top + field_height - band, field_width, band)
 	var floor_ice := _mean_region(ice_a, field_left, field_top + field_height - band, field_width, band)
@@ -99,11 +99,14 @@ func _run() -> void:
 	if not (floor_ice.b > floor_before.b + 0.04 and floor_ice.b >= floor_ice.r):
 		push_error("ICE-QA floor band is not colder/bluer under ice")
 		ok = false
-	if not (mid_ice.get_luminance() > mid_before.get_luminance() + 0.01):
-		push_error("ICE-QA mid field shows no ice sheet tint")
+	# 실플레이 12차(2026-09-17): 필드 가운데는 얼음이 덮지 않는다(옛 전체 빙하판 폐기). 반짝임 입자도 띠 안에만.
+	if absf(mid_ice.get_luminance() - mid_before.get_luminance()) > 0.012:
+		push_error("ICE-QA mid field must stay untouched by the ice bands (%.3f vs %.3f)" % [mid_ice.get_luminance(), mid_before.get_luminance()])
 		ok = false
-	if not (floor_ice.get_luminance() - floor_before.get_luminance() > mid_ice.get_luminance() - mid_before.get_luminance()):
-		push_error("ICE-QA floor should frost harder than the mid field")
+	var ceiling_before := _mean_region(before, field_left, field_top, field_width, band)
+	var ceiling_ice := _mean_region(ice_a, field_left, field_top, field_width, band)
+	if not (ceiling_ice.get_luminance() > ceiling_before.get_luminance() + 0.03 and ceiling_ice.b > ceiling_before.b + 0.02):
+		push_error("ICE-QA boss-side ceiling band is not frosted (%.3f vs %.3f)" % [ceiling_ice.get_luminance(), ceiling_before.get_luminance()])
 		ok = false
 	if field_top >= 8:
 		var margin_before := _mean_region(before, field_left, 0, field_width, field_top - 4)
