@@ -7,14 +7,12 @@ const POWER_SMASH_CONTACT_INTENSITY := 2.0
 const SHOCKWAVE_REACH_Y := 150.0
 const SHOCKWAVE_SIDE_RANGE := 110.0
 const SHOCKWAVE_DEADZONE := 4.0
-const SHOCKWAVE_KNOCKBACK_VEL := 6.0
-const SHOCKWAVE_FRAMES := 14.0
+# 사용자 결정(2026-09-17): 경직 없이 넉백만. 비경직 넉백은 같은 프레임의 보스 AI 추적이 되밀므로(실플레이 11차, 6px/f 는
+# 체감 0) 보스 가드 넉백 최고 단계(2.4×7.5=18px/f)에 준하는 16px/f 로 올려 추적을 뚫고 밀리게 한다. 순수 누적 ≈ 105px.
+const SHOCKWAVE_KNOCKBACK_VEL := 16.0
+const SHOCKWAVE_FRAMES := 24.0
 const SHOCKWAVE_DECAY := 0.85
 const SHOCKWAVE_PARTICLES := 8
-# 실플레이 11차(2026-09-16): paddle_hit_knockback 만으로는 보스 AI 추적 이동이 같은 프레임에 되밀어 실제로 안 밀렸다.
-# 짧은 경직(stun) + 넉백을 status 로 걸어 AI 이동을 그 동안 끊는다(검기파 보스 적중과 같은 경로, 12f 만).
-const SHOCKWAVE_STUN_FRAMES := 12.0
-const SHOCKWAVE_SOURCE := "thunder_shockwave"
 
 var _shockwave_fired := false
 var _shockwave_count := 0
@@ -142,32 +140,29 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	var offset: float = boss_pos.x + boss_width * 0.5 - ball_pos.x
 	if absf(offset) < SHOCKWAVE_DEADZONE or absf(offset) - boss_width * 0.5 > SHOCKWAVE_SIDE_RANGE:
 		return
-	var status: Object = deps.get("status_effect_state", null)
-	if status == null or not status.has_method("apply_status"):
+	var ai_state: Object = deps.get("ai_state", null)
+	if ai_state == null or not ai_state.has_method("start_paddle_hit_knockback"):
 		return
-	# 2층 속도방어 상태이상 면역(코덱스 리뷰 P2, aa17aaa44): 경직은 status 쪽 면역 처리로 지워지지만 대시 취소는 되돌릴 수
-	# 없으므로 수락 자체를 건너뛴다(paddle_bounce_boss_post_hit_handler._is_boss_status_immune 와 같은 판정). 비행당 1회는 소진.
+	# 2층 속도방어 상태이상 면역(코덱스 리뷰 P2, aa17aaa44): 보스 가드 넉백과 같은 판정으로 수락 자체를 건너뛴다
+	# (대시 취소는 면역 처리로 되돌릴 수 없다). 비행당 1회는 소진.
 	if _is_boss_status_immune(context, deps):
 		_shockwave_fired = true
 		return
-	# 더 센 넉백을 동반한 경직(검기파 보스 적중 등)이 진행 중이면 덮지 않는다.
-	if status.has_method("get_status"):
-		var current_stun: Dictionary = status.get_status("boss", "stun")
-		if not current_stun.is_empty() and absf(float(current_stun.get("knockback_vel", 0.0))) > SHOCKWAVE_KNOCKBACK_VEL:
-			_shockwave_fired = true
-			return
-	status.apply_status("boss", "stun", SHOCKWAVE_STUN_FRAMES, {
-		"knockback_vel": signf(offset) * SHOCKWAVE_KNOCKBACK_VEL,
-		"knockback_frames": SHOCKWAVE_FRAMES,
-		"knockback_decay_per_frame": SHOCKWAVE_DECAY,
-		"knockback_stop_threshold": 0.3,
-		"knockback_active": true,
-		"cleansable": true,
-		"source": SHOCKWAVE_SOURCE,
-	}, SHOCKWAVE_SOURCE)
-	# 보스 대시·후딜은 boss_ai_state.update 에서 경직 분기보다 먼저 반환하므로(코덱스 리뷰 P2, 8f30ed87a) 충격파 수락 시
+	# 경직(검기파 보스 적중 등)이 진행 중이면 AI 가 경직 분기에서 먼저 반환해 넉백이 얼었다가 뒤늦게 재개되므로 건너뛴다.
+	var status: Object = deps.get("status_effect_state", null)
+	if status != null and status.has_method("get_status") and not (status.get_status("boss", "stun") as Dictionary).is_empty():
+		_shockwave_fired = true
+		return
+	# 더 센 넉백이 진행 중이면 호출 자체를 건너뛴다(start_ 는 replace=false 여도 타이머를 max 로 늘린다; 코덱스 리뷰 P2).
+	var current_vel: float = float(ai_state.get("paddle_hit_knockback_vel")) if ai_state.get("paddle_hit_knockback_vel") != null else 0.0
+	var current_timer: float = float(ai_state.get("paddle_hit_knockback_timer")) if ai_state.get("paddle_hit_knockback_timer") != null else 0.0
+	if current_timer > 0.0 and absf(current_vel) > SHOCKWAVE_KNOCKBACK_VEL:
+		_shockwave_fired = true
+		return
+	ai_state.start_paddle_hit_knockback(signf(offset) * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
+	# 보스 대시·후딜은 boss_ai_state.update 에서 넉백 적용보다 먼저 반환하므로(코덱스 리뷰 P2, 8f30ed87a) 충격파 수락 시
 	# 진행 중인 대시와 후딜을 정리한다(로프 접촉 취소와 같은 규약: 토큰 환불 없음).
-	_cancel_boss_dash(deps.get("ai_state", null))
+	_cancel_boss_dash(ai_state)
 	_shockwave_fired = true
 	_shockwave_count += 1
 	if power_state.has_method("spawn_particles"):
