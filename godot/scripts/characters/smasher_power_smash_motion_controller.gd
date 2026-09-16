@@ -5,14 +5,18 @@ const POWER_SMASH_CONTACT_INTENSITY := 2.0
 # 보스 패들 아래 SHOCKWAVE_REACH_Y 안에 공이 들어오면, 공 x 에서 패들 중심까지의 방향으로 넉백(비행당 1회).
 # 정면도 민다(실플레이 12차, 2026-09-17: 보스가 공에 맞춰 선 뒤라 옛 정면 제외(중심 편차 < 4)가 사실상 매번 걸려
 # 100% 가드). 방향: 공이 옆으로 가면 그 반대쪽(경로 밖), 수직이면 보스가 있는 쪽, 정면 수직이면 벽에서 먼 쪽.
-const SHOCKWAVE_REACH_Y := 260.0
+# 실플레이 13차(2026-09-17): 260px 는 너무 멀리서 걸리고 24f 미끄러짐(실전투 213~550px)은 사기 → 보스 바로 아래
+# (150px, 접촉 7~11f 전)에서만, 짧게(18px/f · 10f · 0.85 → 최대 ≈ 96px = 보스 한 폭, 접촉까지 ≈ 75~90px). 정면 가드
+# 자세여도 가드 폭(69.3 = 패들 50 + 공 14.3 + 패딩 5) 밖으로 살짝 벗어나 통과. 보스가 대시·후딜 중이면 충격파를 걸지
+# 않는다(대시가 닿으면 가드 = "운 좋으면 가드", 대시 확률 30%가 그 운).
+const SHOCKWAVE_REACH_Y := 150.0
 const SHOCKWAVE_SIDE_RANGE := 110.0
 const SHOCKWAVE_SIDE_DRIFT_EPS := 0.5
 # 사용자 결정(2026-09-17): 경직 없이 넉백만. paddle_hit_knockback 은 같은 update 에서 AI 추적(가속 2.1/f, 최고 16.6/f)이
 # 이어져 감쇠 중 되밀려 대부분 가드했다(코덱스 리뷰 b9ca7bdf9: 24조건 중 23 가드). 그래서 넉백을 status "slip"
-# (경직 아님: 별·스킬 차단 없음)으로 걸어 미끄러지는 동안 추적을 끊는다. 16px/f · 24f · 0.85 → 누적 ≈ 105px.
-const SHOCKWAVE_KNOCKBACK_VEL := 16.0
-const SHOCKWAVE_FRAMES := 24.0
+# (경직 아님: 별·스킬 차단 없음)으로 걸어 미끄러지는 동안 추적을 끊는다.
+const SHOCKWAVE_KNOCKBACK_VEL := 18.0
+const SHOCKWAVE_FRAMES := 10.0
 const SHOCKWAVE_DECAY := 0.85
 const SHOCKWAVE_PARTICLES := 8
 const SHOCKWAVE_SOURCE := "thunder_shockwave"
@@ -103,14 +107,12 @@ static func _is_boss_status_immune(context: Dictionary, deps: Dictionary) -> boo
 	return stage2_state != null and stage2_state.has_method("is_boss_status_immune") and bool(stage2_state.is_boss_status_immune())
 
 
-static func _cancel_boss_dash(ai_state: Object) -> void:
+# 보스 대시·후딜 중(boss_ai_state.update 가 미끄러짐 분기보다 먼저 반환)이면 충격파를 걸지 않는다 — 실플레이 13차:
+# "보스가 대시했을 때는 운 좋으면 가드". 옛 대시 정리(aa17aaa44)는 폐기.
+static func _is_boss_dash_or_recovery(ai_state: Object) -> bool:
 	if ai_state == null or ai_state.get("boss_dash_active") == null:
-		return
-	ai_state.set("boss_dash_active", false)
-	ai_state.set("boss_dash_timer_frames", 0.0)
-	ai_state.set("boss_dash_direction", 0)
-	ai_state.set("boss_dash_stun_timer_frames", 0.0)
-	ai_state.set("boss_dash_stun_total_frames", 0.0)
+		return false
+	return bool(ai_state.get("boss_dash_active")) or float(ai_state.get("boss_dash_stun_timer_frames")) > 0.0
 
 
 # 공 경로(ball_frame_motion_controller.apply_power_motion)에서 매 프레임 호출된다. 비행이 아니면 1회 플래그를 되돌린다.
@@ -166,6 +168,10 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	if not current_slip.is_empty() and absf(float(current_slip.get("knockback_vel", 0.0))) > SHOCKWAVE_KNOCKBACK_VEL:
 		_shockwave_fired = true
 		return
+	# 보스 대시·후딜 중이면 걸지 않는다(비행당 1회 소진 → 대시가 닿으면 가드).
+	if _is_boss_dash_or_recovery(deps.get("ai_state", null)):
+		_shockwave_fired = true
+		return
 	status.apply_status("boss", "slip", SHOCKWAVE_FRAMES, {
 		"knockback_vel": push_dir * SHOCKWAVE_KNOCKBACK_VEL,
 		"knockback_frames": SHOCKWAVE_FRAMES,
@@ -174,9 +180,6 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 		"knockback_active": true,
 		"cleansable": true,
 	}, SHOCKWAVE_SOURCE)
-	# 보스 대시·후딜은 boss_ai_state.update 에서 미끄러짐 분기보다 먼저 반환하므로(코덱스 리뷰 P2, 8f30ed87a) 충격파 수락 시
-	# 진행 중인 대시와 후딜을 정리한다(로프 접촉 취소와 같은 규약: 토큰 환불 없음).
-	_cancel_boss_dash(deps.get("ai_state", null))
 	_shockwave_fired = true
 	_shockwave_count += 1
 	if power_state.has_method("spawn_particles"):
