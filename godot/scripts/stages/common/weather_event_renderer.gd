@@ -35,7 +35,6 @@ const ICE_FROST_EDGE_LENGTH := 384
 const ICE_FROST_EDGE_DEPTH := 96
 const ICE_FLOOR_DEPTH_HEIGHT := 260.0
 const ICE_SHEET_ALPHA := 0.34
-const ICE_SHEET_ALPHA_SEVERE_LOD := 0.26
 const ICE_DEPTH_ALPHA := 0.30
 const ICE_EDGE_ALPHA_FLOOR := 0.95
 const ICE_EDGE_ALPHA_CEILING := 0.62
@@ -208,18 +207,18 @@ func _draw_field_overlay(canvas: CanvasItem, context: Dictionary, shake_offset: 
 
 
 # 빙결 바닥 그리기 계획(씰 감사용, 캔버스 없이 계산): 시트 타일 수·테두리 수·광택 띠 유무.
-# 시트는 전 필드에 256 타일, 테두리는 바닥(항상) + 천장/좌우(심각 LOD 제외), 광택 띠는 LOD 없을 때만.
+# 시트 타일 + 깊이 + 네 벽 테두리는 텍스처 rect 십수 개라 LOD 와 무관하게 항상 그린다(72 FPS 상한 = 심각 LOD 가
+# 제품 기본값이라, 여기서 깎으면 실플레이가 늘 축소판을 본다; 코덱스 리뷰 2026-09-16). LOD 에서는 광택 띠만 뺀다.
 static func get_ice_draw_plan(width: float, effect_lod_scale: float) -> Dictionary:
-	var severe: bool = WeatherEventRenderBudget.is_severe_lod_active(effect_lod_scale)
 	var lod: bool = WeatherEventRenderBudget.is_lod_active(effect_lod_scale)
 	var tile := float(ICE_SHEET_TEXTURE_SIZE)
 	var columns: int = int(ceil(maxf(1.0, width) / tile))
 	var rows: int = int(ceil(FIELD_HEIGHT / tile))
 	return {
 		"sheet_tiles": columns * rows,
-		"sheet_alpha": ICE_SHEET_ALPHA_SEVERE_LOD if severe else ICE_SHEET_ALPHA,
+		"sheet_alpha": ICE_SHEET_ALPHA,
 		"depth_band": true,
-		"edges": 1 if severe else 4,
+		"edges": 4,
 		"sheen": not lod,
 		"line_draws": 0,
 	}

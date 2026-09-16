@@ -4,7 +4,8 @@ extends SceneTree
 # 계약: (1) 옛 띠 2장+사선 선 대신 구운 서리·균열 시트(타일)·네 벽 서리 테두리·바닥 깊이·광택 띠로 그린다.
 # (2) 베이크는 고정 시드로 결정적이고 전역 RNG 를 건드리지 않으며, 한 장당 로딩 틱 예산 안에 든다.
 # (3) 시트는 이음새 없이 타일되고 반투명(배우 위에 덮여도 읽힘), 균열은 밝은 빛으로 얹힌다.
-# (4) 테두리는 벽 쪽이 진하고 안쪽으로 사라진다. (5) LOD 계획: 심각 LOD = 시트+바닥 테두리만, LOD = 광택 없음.
+# (4) 테두리는 벽 쪽이 진하고 안쪽으로 사라진다. (5) LOD 계획: 시트·깊이·네 벽 테두리는 LOD 무관(72 FPS 상한 =
+# 심각 LOD 가 제품 기본값), LOD 에서는 광택 띠만 뺀다.
 # (6) 실제 CanvasItem 드로우 경로가 오류 없이 돌고(프리웜 draw 포함), 선 스트로크는 0.
 
 const WeatherEventRenderer := preload("res://scripts/stages/common/weather_event_renderer.gd")
@@ -147,7 +148,9 @@ func _plan_contract() -> void:
 	var lod: Dictionary = WeatherEventRenderer.get_ice_draw_plan(760.0, 0.9)
 	_expect(int(lod.edges) == 4 and not bool(lod.sheen), "LOD keeps the edges and drops the sheen")
 	var severe: Dictionary = WeatherEventRenderer.get_ice_draw_plan(760.0, 0.5)
-	_expect(int(severe.edges) == 1 and not bool(severe.sheen) and float(severe.sheet_alpha) < float(full.sheet_alpha), "severe LOD keeps only the floor edge and a lighter sheet")
+	_expect(int(severe.edges) == 4 and not bool(severe.sheen) and is_equal_approx(float(severe.sheet_alpha), float(full.sheet_alpha)) and int(severe.sheet_tiles) == 9, "severe LOD (72 FPS cap default) keeps the full floor and drops only the sheen")
+	var capped: Dictionary = WeatherEventRenderer.get_ice_draw_plan(760.0, WeatherEventRenderer.WeatherEventRenderBudget.SEVERE_LOD_ACTIVE_THRESHOLD - 0.08)
+	_expect(int(capped.edges) == 4 and bool(capped.depth_band), "FPS-cap effect scale (0.58) still draws four frost edges")
 	# 스냅샷 경로: ice 일 때만 계획이 실린다.
 	var weather: RefCounted = WeatherEventState.new()
 	var renderer: RefCounted = WeatherEventRenderer.new()
