@@ -252,6 +252,23 @@ func _hud_contract() -> void:
 	for card in Runtime.CARD_ORDER:
 		_expect(IconPaths.SMASHER_SKILL_ICON_PATHS.has(card) and ResourceLoader.exists(str(IconPaths.SMASHER_SKILL_ICON_PATHS[card])), "skill icon path exists for %s" % card)
 		_expect(Tooltip.CONTROL_ROWS.has(card), "tooltip control rows exist for %s" % card)
+		# 실플레이 9차: 카드 아이콘은 초식구슬 가족(원형 알파, 네 모서리 투명). 벼락여우 카드 아트(정사각 불투명) 직접 사용 금지.
+		var icon_path := str(IconPaths.SMASHER_SKILL_ICON_PATHS[card])
+		_expect(icon_path.begins_with("res://assets/sprites/skills/") and icon_path.ends_with("_skill_orb.png"), "%s icon is a skill orb bitmap (%s)" % [card, icon_path])
+		_expect(str(Runtime.HUD_ICON_PATHS.get(card, "")) == icon_path, "runtime HUD icon path matches the icon map for %s" % card)
+		var texture: Texture2D = load(icon_path)
+		var image: Image = texture.get_image() if texture != null else null
+		if image == null:
+			_expect(false, "%s icon loads as an image" % card)
+			continue
+		var w := image.get_width()
+		var h := image.get_height()
+		var corners_clear := true
+		for corner in [Vector2i(2, 2), Vector2i(w - 3, 2), Vector2i(2, h - 3), Vector2i(w - 3, h - 3)]:
+			if image.get_pixelv(corner).a > 0.02:
+				corners_clear = false
+		var centre_opaque: bool = image.get_pixel(w / 2, h / 2).a > 0.9
+		_expect(corners_clear and centre_opaque and w == h, "%s icon is round: corners clear=%s centre opaque=%s %dx%d" % [card, corners_clear, centre_opaque, w, h])
 	flight.release()
 
 

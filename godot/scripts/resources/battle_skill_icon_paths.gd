@@ -21,8 +21,9 @@ const SMASHER_SKILL_ICON_PATHS := {
 	"void_phantom": "res://assets/sprites/skills/smasher_void_phantom_skill_orb.png",
 	"nimbus_ride": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 	# 피드백26-2: 근두운비행 중 초식 3장(벼락여우 아이콘 차용, 운폭낙하는 근두운 아이콘 임시).
-	"nimbus_solar_bolt": "res://assets/sprites/lingpet/lumion_solar_bolt_skill_icon_hwangyeok_v2.png",
-	"nimbus_thunder_orb": "res://assets/sprites/lingpet/lumion_thunder_orb_skill_icon_hwangyeok_v2.png",
+	# 실플레이 9차(2026-09-16): 벼락여우 카드 아트(정사각)를 근두운 구슬 테(금테·원형 알파)에 담은 파생 비트맵.
+	"nimbus_solar_bolt": "res://assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb.png",
+	"nimbus_thunder_orb": "res://assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb.png",
 	"nimbus_cloud_drop": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 

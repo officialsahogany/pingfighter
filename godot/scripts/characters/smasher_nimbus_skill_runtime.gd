@@ -57,8 +57,8 @@ const CARDS := {
 	},
 }
 const HUD_ICON_PATHS := {
-	SOLAR_BOLT: "res://assets/sprites/lingpet/lumion_solar_bolt_skill_icon_hwangyeok_v2.png",
-	THUNDER_ORB: "res://assets/sprites/lingpet/lumion_thunder_orb_skill_icon_hwangyeok_v2.png",
+	SOLAR_BOLT: "res://assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb.png",
+	THUNDER_ORB: "res://assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb.png",
 	CLOUD_DROP: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 
