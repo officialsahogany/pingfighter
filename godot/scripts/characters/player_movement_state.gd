@@ -117,9 +117,11 @@ func update_horizontal(
 	rope_motion.tick_cooldown(fps_scale)
 	if not config.has("hud_ropes"):
 		rope_motion.cancel_walk_push()
-	if is_rope_motion_active():
+	if rope_motion.is_active():
+		# 충돌 경직 중에만 잠긴다. 튕김 이동은 입력 위에 겹쳐 더해진다(즉시 조작 가능).
 		player_pos.x = clampf(player_pos.x + rope_motion.advance(fps_scale), play_left, play_right - paddle_width)
-		return {"player_pos": player_pos, "player_speed": 0.0}
+		if rope_motion.is_input_locked():
+			return {"player_pos": player_pos, "player_speed": 0.0}
 	var input_direction: float = _normalize_direction(direction)
 	var paddle_max_speed: float = max(0.0, float(config.get("paddle_max_speed", PADDLE_MAX_SPEED)))
 	paddle_max_speed *= max(0.0, float(config.get("paddle_max_speed_multiplier", 1.0)))
@@ -159,7 +161,11 @@ func start_rope_bounce(velocity: float, decay: float) -> void:
 
 
 func is_rope_motion_active() -> bool:
-	return rope_motion.is_active()
+	return rope_motion.is_input_locked()
+
+
+func is_rope_bounce_travelling() -> bool:
+	return rope_motion.is_active() and not rope_motion.is_input_locked()
 
 
 func resolve_rope_contact(player_pos: Vector2, previous_x: float, dashing: bool, paddle_width: float, config: Dictionary) -> Dictionary:

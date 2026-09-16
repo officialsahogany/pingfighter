@@ -511,7 +511,11 @@ func _test_contract3_random_exit_direction() -> void:
 		if index < 8:
 			first.append(direction)
 	for key in quadrants:
-		_expect(int(quadrants[key]) >= 60, "400회 중 %s 사분면 60회 이상 (%d)" % [key, int(quadrants[key])])
+		_expect(int(quadrants[key]) >= 25, "400회 중 %s 사분면 25회 이상 (%d)" % [key, int(quadrants[key])])
+	var up_total: int = int(quadrants["up_left"]) + int(quadrants["up_right"])
+	var up_ratio: float = float(up_total) / 400.0
+	_expect(absf(up_ratio - SuctionState.WG_EXIT_UP_CHANCE) <= 0.07, "위(보스 쪽) 배출 비율은 30 퍼센트 근처 (%.3f)" % up_ratio)
+	_expect(is_equal_approx(SuctionState.WG_EXIT_UP_CHANCE, 0.30), "위 30% / 아래 70% 상수")
 	# 같은 시드면 같은 순서(씰 재현·리플레이 결정성).
 	seed(20260916)
 	for index in range(8):

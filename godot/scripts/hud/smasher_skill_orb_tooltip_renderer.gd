@@ -39,7 +39,7 @@ const COMMON_CONTROL_ROWS := {
 }
 const CONTROL_ROWS := {
 	"nimbus_solar_bolt": [
-		[["mouse_left", ""], ["accent", "빠르게 2번 클릭"], ["dim", "기력 80 · 쿨 3초"]],
+		[["mouse_left", ""], ["accent", "클릭"], ["dim", "기력 80 · 쿨 3초"]],
 		[["text", "공 위치에 즉시 낙뢰 · 보스 쪽으로 되받아침"]],
 	],
 	"nimbus_thunder_orb": [
