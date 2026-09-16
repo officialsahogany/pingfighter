@@ -8,6 +8,9 @@ const STATUS_CONFUSION := "confusion"
 const STATUS_REVERSE := "reverse"
 const STATUS_BURN := "burn"
 const STATUS_DASH_BLOCK := "dash_block"
+# 미끄러짐(slip): 경직(stun) 없이 넉백만. 보스 AI 의 미끄러짐 분기(추적 없이 slip 속도만 적용)를 탄다.
+# 경직 표시·별·스킬 차단과 무관하고, 경직이 함께 걸려 있으면 경직이 우선한다(AI 분기 순서와 동일).
+const STATUS_SLIP := "slip"
 
 const SOURCE_PERK_FUSION_STATIC_FIELD := "perk_fusion_static_field"
 
@@ -35,6 +38,8 @@ const _STATUS_ALIASES := {
 	"reverse": STATUS_REVERSE,
 	"invert": STATUS_REVERSE,
 	"반전": STATUS_REVERSE,
+	"slip": STATUS_SLIP,
+	"미끄러짐": STATUS_SLIP,
 	"dash_block": STATUS_DASH_BLOCK,
 	"dash_disabled": STATUS_DASH_BLOCK,
 	"cannot_dash": STATUS_DASH_BLOCK,
@@ -349,6 +354,17 @@ func get_boss_ai_context() -> Dictionary:
 		context["active_item_grenade_knockback_vel"] = knockback_vel
 		context["active_item_grenade_knockback_active"] = knockback_active
 
+	var boss_slip: Dictionary = get_status(TARGET_BOSS, STATUS_SLIP)
+	if not boss_slip.is_empty() and boss_stun.is_empty():
+		var slip_vel: float = float(boss_slip.get("knockback_vel", 0.0))
+		if not bool(boss_slip.get("knockback_active", abs(slip_vel) > 0.001)):
+			slip_vel = 0.0
+		context["status_boss_slip_active"] = true
+		context["status_boss_slip_vel"] = slip_vel
+		# boss_ai_state 의 미끄러짐 분기(viper_emp_slip_*)를 그대로 쓴다: 추적 없이 slip 속도만, 경직 아님.
+		context["viper_emp_slip_active"] = true
+		context["viper_emp_slip_vel"] = slip_vel
+
 	var boss_confusion: Dictionary = get_status(TARGET_BOSS, STATUS_CONFUSION)
 	if not boss_confusion.is_empty():
 		context["status_boss_confusion_active"] = true
@@ -533,6 +549,7 @@ func _clear_stage2_boss_disable_statuses(context: Dictionary, deps: Dictionary) 
 		return
 	clear_status(TARGET_BOSS, STATUS_STUN)
 	clear_status(TARGET_BOSS, STATUS_CONFUSION)
+	clear_status(TARGET_BOSS, STATUS_SLIP)
 
 
 func _is_stage2_speed_defense_status_immune(context: Dictionary, deps: Dictionary) -> bool:

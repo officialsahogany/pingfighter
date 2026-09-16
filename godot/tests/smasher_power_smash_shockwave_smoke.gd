@@ -1,11 +1,12 @@
 extends SceneTree
 
 # 천뢰격 충격파(실플레이 10차, 2026-09-16) 씰.
-# 계약: 비격(포물선) 비행 중 공이 보스 패들 아래 150px 안으로 올라오면, 공 x 에서 보스 중심 쪽(양옆)으로 보스를
-# 경직 없이 넉백만으로 밀친다(사용자 결정 2026-09-17: 16px/f, 24f, 감쇠 0.85, 기존 더 센 넉백·경직은 유지).
-# 정면(중심 편차 < 4)도 민다(실플레이 12차, 2026-09-17: 보스가 공에 맞춰 선 뒤라 정면 제외 = 100% 가드) —
-# 공 x 속도 방향, 0 이면 벽에서 먼 쪽. 가장자리 110px 밖·내려가는 공·보스 위를 지난 공은 밀지 않는다. 비행당 1회.
-# 공 경로(apply_power_motion → 모션 컨트롤러)에서 실제로 호출된다.
+# 계약: 비격(포물선) 비행 중 공이 보스 패들 아래 260px 안으로 올라오면, 공 x 에서 보스 중심 쪽(양옆, 정면이면 공 x 속도
+# 방향·0 이면 벽 먼 쪽)으로 보스를 경직 없이 미끄러뜨린다(status "slip": 16px/f, 24f, 감쇠 0.85, 미끄러지는 동안 AI
+# 추적 없음, 별·스킬 차단 없음). 코덱스 리뷰(b9ca7bdf9): 비경직 paddle_hit_knockback 은 AI 추적(가속 2.1/f)이 감쇠 중
+# 되밀어 24조건 중 23 가드였고, 옛 씰은 boss_vel 을 매 틱 0 으로 넘겨 그 가속을 지웠다 → 이 씰은 반환 boss_vel 을
+# 다음 틱에 이어 주고 접촉 판정은 실제 가드 폭(패들 반폭 50 + 공 반폭 14.3 + 패딩 5 = 69.3px)으로 한다.
+# 가장자리 110px 밖·내려가는 공·보스 위를 지난 공은 밀지 않는다. 비행당 1회. 공 경로(apply_power_motion)에서 호출된다.
 
 const Controller := preload("res://scripts/characters/smasher_power_smash_motion_controller.gd")
 const PowerState := preload("res://scripts/characters/smasher_power_smash_state.gd")
@@ -18,8 +19,10 @@ const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.g
 const LanguageData := preload("res://scripts/core/language_settings_data.gd")
 const BOSS_POS := Vector2(300.0, 25.0)
 const BOSS_WIDTH := 100.0
-# 보스 AI 기본 추적 속도(battle_update_boss_ai_context_builder.BASE_BOSS_MAX_SPEED). 넉백은 이보다 커야 추적을 뚫는다.
+# 보스 AI 기본 추적 속도(battle_update_boss_ai_context_builder.BASE_BOSS_MAX_SPEED).
 const BOSS_TRACK_SPEED := 6.3175
+# 실제 가드 폭: 패들 반폭 50 + 공 반폭 14.3 + hitbox 패딩 5 (코덱스 리뷰 b9ca7bdf9).
+const GUARD_HALF_SPAN := 69.3
 
 var _failures: Array[String] = []
 
@@ -53,22 +56,33 @@ func _context(ball_pos: Vector2, ball_vel: Vector2, boss_pos: Vector2 = BOSS_POS
 		"boss_pos": boss_pos, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "height": 750.0}
 
 
-func _deps(power: RefCounted, ai: RefCounted, status: RefCounted = null) -> Dictionary:
-	var deps := {"power_state": power, "ai_state": ai}
-	deps["status_effect_state"] = status if status != null else Status.new()
-	return deps
+func _deps(power: RefCounted, ai: RefCounted, status: RefCounted) -> Dictionary:
+	return {"power_state": power, "ai_state": ai, "status_effect_state": status}
 
 
-func _kb_vel(ai: RefCounted) -> float:
-	return float(ai.paddle_hit_knockback_vel)
+func _slip(status: RefCounted) -> Dictionary:
+	return status.get_status("boss", "slip")
+
+
+func _slip_vel(status: RefCounted) -> float:
+	return float(_slip(status).get("knockback_vel", 0.0))
 
 
 func _ai_context(ball_pos: Vector2, ball_vel: Vector2) -> Dictionary:
 	return {"ball_pos": ball_pos, "ball_vel": ball_vel, "ball_active": true, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "play_left": 0.0, "play_right": 760.0}
 
 
+# 실제 보스 AI 한 틱: 반환 boss_vel 을 이어 주고(가속 누적), status 의 보스 컨텍스트(미끄러짐)를 실어 준 뒤 status 를 틱한다.
+func _ai_tick(ai: RefCounted, status: RefCounted, pos: Vector2, vel: float, base_context: Dictionary) -> Dictionary:
+	var context := base_context.duplicate()
+	context.merge(status.get_boss_ai_context(), true)
+	var step: Dictionary = ai.update(1.0 / 60.0, pos, vel, context)
+	status.update(1.0)
+	return step
+
+
 func _side_push() -> void:
-	_expect(Controller.SHOCKWAVE_KNOCKBACK_VEL > BOSS_TRACK_SPEED * 2.0, "knockback speed clearly exceeds the boss tracking speed (%.1f vs %.2f)" % [Controller.SHOCKWAVE_KNOCKBACK_VEL, BOSS_TRACK_SPEED])
+	_expect(Controller.SHOCKWAVE_KNOCKBACK_VEL > BOSS_TRACK_SPEED * 2.0, "slip speed clearly exceeds the boss tracking speed (%.1f vs %.2f)" % [Controller.SHOCKWAVE_KNOCKBACK_VEL, BOSS_TRACK_SPEED])
 	for side in [1.0, -1.0]:
 		var power := _flying_power_state()
 		var status: RefCounted = Status.new()
@@ -77,32 +91,46 @@ func _side_push() -> void:
 		var ball := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 - side * 90.0, BOSS_POS.y + 40.0 + 100.0)
 		var result: Dictionary = controller.apply_motion(Vector2(2.0, -18.0), 1.0, _context(ball, Vector2(2.0, -18.0)), _deps(power, ai, status))
 		_expect(result.has("ball_vel"), "motion result still carries ball_vel (side %.0f)" % side)
-		_expect(is_equal_approx(_kb_vel(ai), side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "boss beside the path gets a knockback away from the ball (side %.0f, vel %.2f)" % [side, _kb_vel(ai)])
-		_expect(is_equal_approx(float(ai.paddle_hit_knockback_timer), Controller.SHOCKWAVE_FRAMES) and is_equal_approx(float(ai.paddle_hit_knockback_decay_per_frame), Controller.SHOCKWAVE_DECAY), "knockback lasts 24 frames with 0.85 decay")
-		_expect(status.get_status("boss", "stun").is_empty(), "no stagger: the boss is never stunned by the shockwave (side %.0f)" % side)
+		var slip := _slip(status)
+		_expect(not slip.is_empty() and is_equal_approx(float(slip.get("knockback_vel", 0.0)), side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "boss beside the path gets a slip away from the ball (side %.0f, vel %.2f)" % [side, float(slip.get("knockback_vel", 0.0))])
+		_expect(is_equal_approx(float(slip.get("remaining_frames", 0.0)), Controller.SHOCKWAVE_FRAMES) and is_equal_approx(float(slip.get("knockback_decay_per_frame", 0.0)), Controller.SHOCKWAVE_DECAY), "slip lasts 24 frames with 0.85 decay")
+		_expect(status.get_status("boss", "stun").is_empty() and not status.get_boss_ai_context().has("status_boss_stun_active"), "no stagger: the boss is never stunned by the shockwave (side %.0f)" % side)
+		_expect(is_zero_approx(float(ai.paddle_hit_knockback_vel)), "no plain paddle knockback is queued (tracking would counter it)")
 		_expect(controller.get_shockwave_count() == 1, "one shockwave counted")
 		_expect(bool(power.effects_state.has_effects()), "shockwave spawns a visible particle cue")
-		# 실제 보스 AI: 경직 없이도 추적을 뚫고 밀린다. 공을 넉백 반대쪽에 두어 추적이 되미는 최악 조건으로 잰다.
+		# 실제 보스 AI(반환 속도 이어 줌): 공을 미끄러짐 반대쪽에 두어 추적이 되미는 최악 조건. 미끄러지는 동안 추적 0.
 		var track_ball := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 - side * 200.0, 400.0)
+		var base := _ai_context(track_ball, Vector2(0.0, -5.0))
 		var pos := BOSS_POS
+		var vel := 0.0
 		var total := 0.0
 		var first_dx := 0.0
+		var reversed := false
 		for frame in range(int(Controller.SHOCKWAVE_FRAMES)):
-			var step: Dictionary = ai.update(1.0 / 60.0, pos, 0.0, _ai_context(track_ball, Vector2(0.0, -5.0)))
+			var step := _ai_tick(ai, status, pos, vel, base)
 			var next_pos: Vector2 = step.get("boss_pos", pos)
+			vel = float(step.get("boss_vel", 0.0))
+			var dx: float = next_pos.x - pos.x
 			if frame == 0:
-				first_dx = next_pos.x - pos.x
-			total += next_pos.x - pos.x
+				first_dx = dx
+			if dx * side < -0.01:
+				reversed = true
+			total += dx
 			pos = next_pos
-		_expect(first_dx * side >= Controller.SHOCKWAVE_KNOCKBACK_VEL - BOSS_TRACK_SPEED - 0.01, "first frame still moves away from the ball against tracking (side %.0f, dx %.2f)" % [side, first_dx])
-		_expect(total * side > 40.0, "boss ends up displaced at least 40px against tracking over the knockback (side %.0f, %.1f px)" % [side, total * side])
-		_expect(is_zero_approx(_kb_vel(ai)) and is_zero_approx(float(ai.paddle_hit_knockback_timer)), "knockback fully decays inside its window (vel %.2f, timer %.1f)" % [_kb_vel(ai), float(ai.paddle_hit_knockback_timer)])
+		_expect(is_equal_approx(first_dx, side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "first frame slides the full 16px with no tracking (side %.0f, dx %.2f)" % [side, first_dx])
+		_expect(not reversed, "the boss never moves back toward the ball while sliding (side %.0f)" % side)
+		_expect(total * side > 90.0, "boss ends up displaced at least 90px over the slip (side %.0f, %.1f px)" % [side, total * side])
+		_expect(_slip(status).is_empty(), "slip expires with its window (remaining %s)" % str(_slip(status)))
+		# 미끄러짐이 끝나면 추적이 재개된다 — 경직처럼 영구 봉인이 아니다.
+		var resumed := _ai_tick(ai, status, pos, 0.0, base)
+		_expect(((resumed.get("boss_pos", pos) as Vector2).x - pos.x) * side < 0.0, "tracking resumes toward the ball after the slip (side %.0f)" % side)
 
 
-# 코덱스 리뷰 P2(8f30ed87a): 보스 대시·후딜은 AI update 에서 넉백 적용보다 먼저 반환한다. 충격파 수락이 둘을 정리해야 실제로 밀린다.
+# 코덱스 리뷰 P2(8f30ed87a): 보스 대시·후딜은 AI update 에서 미끄러짐 분기보다 먼저 반환한다. 충격파 수락이 둘을 정리해야 실제로 밀린다.
 func _dash_and_recovery_interrupt() -> void:
 	for mode in ["dash", "recovery"]:
 		var power := _flying_power_state()
+		var status: RefCounted = Status.new()
 		var ai: RefCounted = BossAi.new()
 		var ai_context := _ai_context(Vector2(260.0, 165.0), Vector2(0.0, -18.0))
 		if mode == "dash":
@@ -113,66 +141,77 @@ func _dash_and_recovery_interrupt() -> void:
 			ai.boss_dash_stun_total_frames = 36.0
 		var controller: RefCounted = Controller.new()
 		var ball := Vector2(BOSS_POS.x + 140.0, 165.0)
-		controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(power, ai))
+		controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(power, ai, status))
 		_expect(controller.get_shockwave_count() == 1, "%s: shockwave still fires" % mode)
 		_expect(not bool(ai.boss_dash_active) and is_zero_approx(float(ai.boss_dash_stun_timer_frames)) and is_zero_approx(float(ai.boss_dash_stun_total_frames)), "%s: shockwave clears the boss dash and its recovery" % mode)
-		var moved: Dictionary = ai.update(1.0 / 60.0, BOSS_POS, 0.0, ai_context)
+		var moved := _ai_tick(ai, status, BOSS_POS, 0.0, ai_context)
 		var dx: float = (moved.get("boss_pos", BOSS_POS) as Vector2).x - BOSS_POS.x
-		_expect(dx <= -Controller.SHOCKWAVE_KNOCKBACK_VEL + BOSS_TRACK_SPEED + 0.01, "%s: next boss AI update applies the shockwave knockback instead of the %s (dx %.2f)" % [mode, mode, dx])
-		var pos := BOSS_POS
-		var total := 0.0
-		for frame in range(int(Controller.SHOCKWAVE_FRAMES)):
-			var step: Dictionary = ai.update(1.0 / 60.0, pos, 0.0, ai_context)
+		_expect(is_equal_approx(dx, -Controller.SHOCKWAVE_KNOCKBACK_VEL), "%s: next boss AI update slides the boss instead of the %s (dx %.2f)" % [mode, mode, dx])
+		var pos: Vector2 = moved.get("boss_pos", BOSS_POS)
+		var vel := float(moved.get("boss_vel", 0.0))
+		var total := dx
+		for frame in range(int(Controller.SHOCKWAVE_FRAMES) - 1):
+			var step := _ai_tick(ai, status, pos, vel, ai_context)
 			var next_pos: Vector2 = step.get("boss_pos", pos)
+			vel = float(step.get("boss_vel", 0.0))
 			total += next_pos.x - pos.x
 			pos = next_pos
-		_expect(total < -40.0, "%s: boss is displaced over the knockback (%.1f px)" % [mode, total])
+		_expect(total < -90.0, "%s: boss is displaced over the slip (%.1f px)" % [mode, total])
 
 
-# 코덱스 리뷰 P2(aa17aaa44): 2층 속도방어 면역 중엔 넉백도 대시 취소도 하지 않는다(대시 취소는 면역 처리로 되돌릴 수 없다).
+# 코덱스 리뷰 P2(aa17aaa44): 2층 속도방어 면역 중엔 미끄러짐도 대시 취소도 하지 않는다(대시 취소는 면역 처리로 되돌릴 수 없다).
 func _speed_defense_immunity() -> void:
 	var stage2: RefCounted = Stage2.new()
 	stage2._activate_speed_defense(520.0, {}, {"boss_pos": BOSS_POS, "boss_paddle_width": BOSS_WIDTH, "boss_hitbox_height": 40.0})
 	_expect(bool(stage2.is_boss_status_immune()), "fixture: real stage 2 speed defense grants status immunity")
 	var ai: RefCounted = BossAi.new()
+	var status: RefCounted = Status.new()
 	var ai_context := _ai_context(Vector2(260.0, 165.0), Vector2(0.0, -18.0))
 	ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
 	var controller: RefCounted = Controller.new()
-	var deps := _deps(_flying_power_state(), ai)
+	var deps := _deps(_flying_power_state(), ai, status)
 	deps["stage2_boss_skill_state"] = stage2
 	var context := _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0))
 	context["current_stage"] = 2
 	controller.apply_motion(Vector2(0.0, -18.0), 1.0, context, deps)
 	_expect(bool(ai.boss_dash_active), "immune boss keeps its dash")
-	_expect(is_zero_approx(_kb_vel(ai)) and controller.get_shockwave_count() == 0, "immune boss gets no knockback and no shockwave count")
+	_expect(_slip(status).is_empty() and controller.get_shockwave_count() == 0, "immune boss gets no slip and no shockwave count")
 	# 컨텍스트 플래그만으로도 같은 판정(deps 에 stage2 상태가 없을 때).
 	var flag_ai: RefCounted = BossAi.new()
+	var flag_status: RefCounted = Status.new()
 	flag_ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
 	var flag_context := _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0))
 	flag_context["stage2_speed_defense_status_immunity_active"] = true
-	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, flag_context, _deps(_flying_power_state(), flag_ai))
-	_expect(bool(flag_ai.boss_dash_active) and is_zero_approx(_kb_vel(flag_ai)), "context immunity flag also skips knockback and dash cancel")
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, flag_context, _deps(_flying_power_state(), flag_ai, flag_status))
+	_expect(bool(flag_ai.boss_dash_active) and _slip(flag_status).is_empty(), "context immunity flag also skips slip and dash cancel")
 	# 면역이 아니면(속도방어 없음) 같은 픽스처에서 대시가 정리된다(대조).
 	var plain_ai: RefCounted = BossAi.new()
 	plain_ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
-	var plain_deps := _deps(_flying_power_state(), plain_ai)
+	var plain_deps := _deps(_flying_power_state(), plain_ai, Status.new())
 	plain_deps["stage2_boss_skill_state"] = Stage2.new()
 	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, context, plain_deps)
 	_expect(not bool(plain_ai.boss_dash_active), "control: without speed defense the dash is cancelled")
+	# 면역 중 status 갱신은 남아 있던 미끄러짐도 지운다(경직·혼란과 같은 정리).
+	var late_status: RefCounted = Status.new()
+	late_status.apply_status("boss", "slip", 24.0, {"knockback_vel": -16.0, "knockback_frames": 24.0, "knockback_active": true, "cleansable": true}, "thunder_shockwave")
+	late_status.update(1.0, {"current_stage": 2, "stage2_speed_defense_active": true}, {})
+	_expect(_slip(late_status).is_empty(), "speed defense immunity clears an existing slip like stun and confusion")
 
 
-# 실플레이 12차(2026-09-17) 재현: 보스가 공에 맞춰 선 정면 가드 자세에서 실제 AI 추적(파워스매싱 반응 배율 포함)이 돌아도
-# 접촉 시점에 패들이 공 x 를 덮지 못해야 한다(옛 정면 제외는 fired 조차 안 됐다).
+# 실플레이 12차(2026-09-17) 재현 + 코덱스 반증(b9ca7bdf9): 보스가 공에 맞춰 선 정면 가드 자세에서 실제 AI 추적(파워스매싱
+# 반응 배율 포함, 반환 boss_vel 이어 줌)이 돌아도 접촉 시점에 패들이 실제 가드 폭(69.3px) 안에서 공 x 를 덮지 못해야 한다.
 func _guard_break_under_tracking() -> void:
 	for combo in [0, 3]:
 		for start_offset in [0.0, 20.0]:
 			for ball_speed in [14.0, 22.0]:
 				var power := _flying_power_state()
+				var status: RefCounted = Status.new()
 				var ai: RefCounted = BossAi.new()
 				var controller: RefCounted = Controller.new()
 				var ball := Vector2(380.0, 400.0)
 				var ball_vel := Vector2(0.0, -ball_speed)
 				var boss_pos := Vector2(ball.x + start_offset - BOSS_WIDTH * 0.5, BOSS_POS.y)
+				var boss_vel := 0.0
 				var fired_frame := -1
 				var frame := 0
 				while ball.y > BOSS_POS.y + 40.0 and frame < 200:
@@ -180,16 +219,17 @@ func _guard_break_under_tracking() -> void:
 					ai_context["power_smashing_parabola_active"] = true
 					ai_context["power_smashing_combo_consumed"] = combo
 					ai_context["waiting_for_serve"] = false
-					ai_context["boss_dash_enabled"] = false
-					boss_pos = (ai.update(1.0 / 60.0, boss_pos, 0.0, ai_context) as Dictionary).get("boss_pos", boss_pos)
-					controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai))
+					var step := _ai_tick(ai, status, boss_pos, boss_vel, ai_context)
+					boss_pos = step.get("boss_pos", boss_pos)
+					boss_vel = float(step.get("boss_vel", 0.0))
+					controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai, status))
 					if fired_frame < 0 and controller.get_shockwave_count() > 0:
 						fired_frame = frame
 					ball += ball_vel
 					frame += 1
 				var boss_center := boss_pos.x + BOSS_WIDTH * 0.5
 				_expect(fired_frame >= 0, "shockwave fires before contact (combo %d, offset %.0f, speed %.0f)" % [combo, start_offset, ball_speed])
-				_expect(absf(boss_center - ball.x) > BOSS_WIDTH * 0.5 + 8.0, "boss no longer covers the ball at contact (combo %d, offset %.0f, speed %.0f, dx %.1f)" % [combo, start_offset, ball_speed, boss_center - ball.x])
+				_expect(absf(boss_center - ball.x) > GUARD_HALF_SPAN, "boss does not cover the ball at contact with tracking velocity carried (combo %d, offset %.0f, speed %.0f, dx %.1f)" % [combo, start_offset, ball_speed, boss_center - ball.x])
 
 
 func _gates() -> void:
@@ -202,41 +242,46 @@ func _gates() -> void:
 	# 정면(보스 중심 = 공 x): 공의 x 속도 방향으로, x 속도 0 이면 벽에서 먼 쪽(왼쪽 보스 → 오른쪽)으로 민다.
 	var centred := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5, 165.0)
 	for entry in [[Vector2(3.0, -18.0), 1.0, "ball drifting right"], [Vector2(-3.0, -18.0), -1.0, "ball drifting left"], [Vector2(0.0, -18.0), 1.0, "no drift: away from the near (left) wall"]]:
-		var centred_ai: RefCounted = BossAi.new()
-		Controller.new().apply_motion(entry[0], 1.0, _context(centred, entry[0]), _deps(_flying_power_state(), centred_ai))
-		_expect(is_equal_approx(_kb_vel(centred_ai), float(entry[1]) * Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss is pushed (%s, vel %.1f)" % [str(entry[2]), _kb_vel(centred_ai)])
-	var right_ai: RefCounted = BossAi.new()
+		var centred_status: RefCounted = Status.new()
+		Controller.new().apply_motion(entry[0], 1.0, _context(centred, entry[0]), _deps(_flying_power_state(), BossAi.new(), centred_status))
+		_expect(is_equal_approx(_slip_vel(centred_status), float(entry[1]) * Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss is pushed (%s, vel %.1f)" % [str(entry[2]), _slip_vel(centred_status)])
+	var right_status: RefCounted = Status.new()
 	var right_boss := Vector2(600.0, 25.0)
-	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(right_boss.x + BOSS_WIDTH * 0.5, 165.0), Vector2(0.0, -18.0), right_boss), _deps(_flying_power_state(), right_ai))
-	_expect(is_equal_approx(_kb_vel(right_ai), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss near the right wall is pushed left")
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(right_boss.x + BOSS_WIDTH * 0.5, 165.0), Vector2(0.0, -18.0), right_boss), _deps(_flying_power_state(), BossAi.new(), right_status))
+	_expect(is_equal_approx(_slip_vel(right_status), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss near the right wall is pushed left")
 	for entry in cases:
-		var ai: RefCounted = BossAi.new()
+		var status: RefCounted = Status.new()
 		var controller: RefCounted = Controller.new()
-		controller.apply_motion(entry[2], 1.0, _context(entry[1], entry[2], entry[3]), _deps(_flying_power_state(), ai))
-		_expect(is_zero_approx(_kb_vel(ai)) and controller.get_shockwave_count() == 0, "no push: %s" % str(entry[0]))
+		controller.apply_motion(entry[2], 1.0, _context(entry[1], entry[2], entry[3]), _deps(_flying_power_state(), BossAi.new(), status))
+		_expect(_slip(status).is_empty() and controller.get_shockwave_count() == 0, "no push: %s" % str(entry[0]))
 	# 비행이 아니면(포물선 없음) 밀지 않는다.
-	var idle_ai: RefCounted = BossAi.new()
-	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0)), _deps(PowerState.new(), idle_ai))
-	_expect(is_zero_approx(_kb_vel(idle_ai)), "no push without a flying power smash")
+	var idle_status: RefCounted = Status.new()
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0)), _deps(PowerState.new(), BossAi.new(), idle_status))
+	_expect(_slip(idle_status).is_empty(), "no push without a flying power smash")
 	# 가장자리 110px 안쪽 경계(109)는 민다.
-	var edge_ai: RefCounted = BossAi.new()
-	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 + 50.0 + 109.0, 165.0), Vector2(0.0, -18.0)), _deps(_flying_power_state(), edge_ai))
-	_expect(is_equal_approx(_kb_vel(edge_ai), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "edge gap 109 still pushes (ball right of the boss pushes it left)")
-	# 보스 경직(검기파 적중 등)이 진행 중이면 AI 가 넉백 적용 전에 반환하므로 걸지 않는다(얼었다 뒤늦게 재개 방지).
-	var stunned_ai: RefCounted = BossAi.new()
+	var edge_status: RefCounted = Status.new()
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 + 50.0 + 109.0, 165.0), Vector2(0.0, -18.0)), _deps(_flying_power_state(), BossAi.new(), edge_status))
+	_expect(is_equal_approx(_slip_vel(edge_status), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "edge gap 109 still pushes (ball right of the boss pushes it left)")
+	# 보스 경직(검기파 적중 등)이 진행 중이면 AI 가 미끄러짐 분기 전에 반환하므로 걸지 않는다(얼었다 뒤늦게 재개 방지).
 	var stunned_status: RefCounted = Status.new()
 	stunned_status.apply_status("boss", "stun", 27.0, {"knockback_vel": -25.2, "knockback_frames": 18.0, "knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, "ricochet_slash")
 	var stunned_controller: RefCounted = Controller.new()
-	stunned_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0)), _deps(_flying_power_state(), stunned_ai, stunned_status))
-	_expect(is_zero_approx(_kb_vel(stunned_ai)) and stunned_controller.get_shockwave_count() == 0, "a stunned boss is not given a second knockback")
+	stunned_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0)), _deps(_flying_power_state(), BossAi.new(), stunned_status))
+	_expect(_slip(stunned_status).is_empty() and stunned_controller.get_shockwave_count() == 0, "a stunned boss is not given a slip on top")
+	# 경직과 미끄러짐이 함께 있으면 AI 컨텍스트는 경직만 싣는다(분기 순서와 동일).
+	var both: RefCounted = Status.new()
+	both.apply_status("boss", "slip", 24.0, {"knockback_vel": -16.0, "knockback_frames": 24.0, "knockback_active": true, "cleansable": true}, "thunder_shockwave")
+	both.apply_status("boss", "stun", 10.0, {"knockback_vel": 0.0, "cleansable": true}, "test_stun")
+	var both_context: Dictionary = both.get_boss_ai_context()
+	_expect(bool(both_context.get("active_item_grenade_stun_active", false)) and not both_context.has("viper_emp_slip_active"), "stun wins over slip in the boss AI context")
 
 
 func _once_per_flight_and_replace_rule() -> void:
 	var power := _flying_power_state()
-	var ai: RefCounted = BossAi.new()
+	var status: RefCounted = Status.new()
 	var controller: RefCounted = Controller.new()
 	var ball := Vector2(BOSS_POS.x + 140.0, 165.0)
-	var deps := _deps(power, ai)
+	var deps := _deps(power, BossAi.new(), status)
 	for frame in range(6):
 		controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball - Vector2(0.0, float(frame) * 10.0), Vector2(0.0, -18.0)), deps)
 	_expect(controller.get_shockwave_count() == 1, "one push per flight even while the ball keeps passing (%d)" % controller.get_shockwave_count())
@@ -246,44 +291,45 @@ func _once_per_flight_and_replace_rule() -> void:
 	_expect(controller.get_shockwave_count() == 1, "no push after the flight ended")
 	var again := _flying_power_state()
 	deps["power_state"] = again
-	ai.clear_paddle_hit_knockback()
+	status.clear_status("boss", "slip")
 	controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), deps)
 	_expect(controller.get_shockwave_count() == 2, "a new flight pushes again")
-	# 기존 더 센 넉백(예: 25.2, 잔여 1f)은 덮어쓰지도 타이머를 늘리지도 않는다.
-	var strong_ai: RefCounted = BossAi.new()
-	strong_ai.start_paddle_hit_knockback(-25.2, 1.0, 0.92, true)
+	# 기존 더 센 미끄러짐(예: 25.2, 잔여 1f)은 덮어쓰지도 타이머를 늘리지도 않는다.
+	var strong_status: RefCounted = Status.new()
+	strong_status.apply_status("boss", "slip", 1.0, {"knockback_vel": -25.2, "knockback_frames": 1.0, "knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, "other_push")
 	var strong_controller: RefCounted = Controller.new()
-	strong_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(_flying_power_state(), strong_ai))
-	_expect(is_equal_approx(_kb_vel(strong_ai), -25.2) and is_equal_approx(float(strong_ai.paddle_hit_knockback_timer), 1.0) and strong_controller.get_shockwave_count() == 0, "a stronger existing knockback keeps its velocity and timer")
+	strong_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(_flying_power_state(), BossAi.new(), strong_status))
+	var strong := _slip(strong_status)
+	_expect(is_equal_approx(float(strong.get("knockback_vel", 0.0)), -25.2) and is_equal_approx(float(strong.get("remaining_frames", 0.0)), 1.0) and (strong.get("sources", []) as Array).size() == 1 and strong_controller.get_shockwave_count() == 0, "a stronger existing slip keeps its velocity and timer, no shockwave source added")
 	# 첫 비행이 1틱으로 끝나는 경계(코덱스 리뷰 7fb088672): 경과 시간이 같아도 세대가 다르면 다시 민다.
 	var relaunch_power := _flying_power_state()
-	var relaunch_ai: RefCounted = BossAi.new()
+	var relaunch_status: RefCounted = Status.new()
 	var relaunch_controller: RefCounted = Controller.new()
-	var relaunch_deps := _deps(relaunch_power, relaunch_ai)
+	var relaunch_deps := _deps(relaunch_power, BossAi.new(), relaunch_status)
 	relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
 	_expect(relaunch_controller.get_shockwave_count() == 1, "first launch pushes once")
-	relaunch_ai.clear_paddle_hit_knockback()
+	relaunch_status.clear_status("boss", "slip")
 	relaunch_power.reset()
 	relaunch_power.begin_activation(1, 1.0, 0, 30.0)
 	relaunch_power.update_freeze(1.0, 0.3)
 	relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
-	_expect(relaunch_controller.get_shockwave_count() == 2 and is_equal_approx(_kb_vel(relaunch_ai), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "relaunch without an idle frame pushes again (%d)" % relaunch_controller.get_shockwave_count())
+	_expect(relaunch_controller.get_shockwave_count() == 2 and is_equal_approx(_slip_vel(relaunch_status), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "relaunch without an idle frame pushes again (%d)" % relaunch_controller.get_shockwave_count())
 
 
 func _production_path() -> void:
 	# 공 경로: ball_frame_motion_controller.apply_power_motion → power_motion_controller.apply_motion (실제 deps 키).
 	var power := _flying_power_state()
-	var ai: RefCounted = BossAi.new()
+	var status: RefCounted = Status.new()
 	var controller: RefCounted = Controller.new()
 	var scene := {"ball_pos": Vector2(BOSS_POS.x + 140.0, 165.0), "ball_vel": Vector2(0.0, -18.0)}
 	var context := {"selected_character_type": "smasher", "boss_pos": BOSS_POS, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "height": 750.0,
 		"power_smash_gravity_effect": 0.0, "power_smash_boost_duration": 0.0, "current_msec": 1000}
-	Motion.new().apply_power_motion(scene, 1.0, context, {"power_motion_controller": controller, "power_state": power, "ai_state": ai, "status_effect_state": Status.new()})
-	_expect(controller.get_shockwave_count() == 1 and is_equal_approx(_kb_vel(ai), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "production ball pass triggers the shockwave (ball right of boss → push left)")
+	Motion.new().apply_power_motion(scene, 1.0, context, {"power_motion_controller": controller, "power_state": power, "ai_state": BossAi.new(), "status_effect_state": status})
+	_expect(controller.get_shockwave_count() == 1 and is_equal_approx(_slip_vel(status), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "production ball pass triggers the shockwave (ball right of boss → push left)")
 	_expect(scene.has("ball_vel"), "production pass keeps the motion result")
 	# 다른 캐릭터면 파워 모션 자체가 돌지 않는다.
 	var other_controller: RefCounted = Controller.new()
-	Motion.new().apply_power_motion(scene.duplicate(), 1.0, {"selected_character_type": "viper", "boss_pos": BOSS_POS, "boss_paddle_width": BOSS_WIDTH}, {"power_motion_controller": other_controller, "power_state": _flying_power_state(), "ai_state": BossAi.new()})
+	Motion.new().apply_power_motion(scene.duplicate(), 1.0, {"selected_character_type": "viper", "boss_pos": BOSS_POS, "boss_paddle_width": BOSS_WIDTH}, {"power_motion_controller": other_controller, "power_state": _flying_power_state(), "ai_state": BossAi.new(), "status_effect_state": Status.new()})
 	_expect(other_controller.get_shockwave_count() == 0, "non-smasher never runs the shockwave")
 
 
