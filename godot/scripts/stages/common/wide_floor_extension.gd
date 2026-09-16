@@ -56,14 +56,46 @@ const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 # A legacy 760-wide floor sample retains its scale at any framebuffer size.
 # Source rectangles support cover-cropped originals without a runtime image bake.
+# band_above/band_below > 0 이면 target 위/아래의 세로 레터박스 띠(창이 16:9 보다 세로로 길 때)를 바닥의 가장자리
+# rows 를 세로로 거울 이어붙여 채운다(실플레이 8차, 2026-09-16: 상단 띠는 창에 붙였는데 하단 여백이 남았다).
 static func draw_in_rect(
 	canvas: Object, texture: Texture2D, target: Rect2, field_width: float,
-	modulate: Color = Color.WHITE, source: Rect2 = Rect2()
+	modulate: Color = Color.WHITE, source: Rect2 = Rect2(),
+	band_above: float = 0.0, band_below: float = 0.0
 ) -> void:
 	if canvas == null or texture == null or target.size.x <= 0.0 or target.size.y <= 0.0:
 		return
 	if source.size.x <= 0.0 or source.size.y <= 0.0:
 		source = Rect2(Vector2.ZERO, texture.get_size())
+	_draw_composed(canvas, texture, target, field_width, modulate, source)
+	draw_vertical_bands(canvas, texture, target, band_above, band_below, field_width, modulate, source)
+
+
+# 세로 띠 채움: 위 띠 = 바닥 위쪽 rows 를 뒤집어 [top − band, top), 아래 띠 = 아래쪽 rows 를 뒤집어 [bottom, bottom + band).
+# 음수 높이 rect 는 그 자리([pos, pos + |h|])에서 세로로 뒤집혀 그려진다(가로 미러 스트립과 같은 규약).
+static func draw_vertical_bands(
+	canvas: Object, texture: Texture2D, field_rect: Rect2, band_above: float, band_below: float,
+	field_width: float, modulate: Color = Color.WHITE, source: Rect2 = Rect2()
+) -> void:
+	if canvas == null or texture == null or field_rect.size.x <= 0.0 or field_rect.size.y <= 0.0:
+		return
+	if source.size.x <= 0.0 or source.size.y <= 0.0:
+		source = Rect2(Vector2.ZERO, texture.get_size())
+	if band_above > 0.0:
+		var rows := minf(source.size.y, band_above * source.size.y / field_rect.size.y)
+		_draw_composed(canvas, texture,
+			Rect2(field_rect.position.x, field_rect.position.y - band_above, field_rect.size.x, -band_above),
+			field_width, modulate, Rect2(source.position, Vector2(source.size.x, rows)))
+	if band_below > 0.0:
+		var rows := minf(source.size.y, band_below * source.size.y / field_rect.size.y)
+		_draw_composed(canvas, texture,
+			Rect2(field_rect.position.x, field_rect.end.y, field_rect.size.x, -band_below),
+			field_width, modulate, Rect2(Vector2(source.position.x, source.end.y - rows), Vector2(source.size.x, rows)))
+
+
+static func _draw_composed(canvas: Object, texture: Texture2D, target: Rect2, field_width: float, modulate: Color, source: Rect2) -> void:
+	if target.size.x <= 0.0 or target.size.y == 0.0:
+		return
 	if not Policy.is_full_bleed(field_width):
 		canvas.draw_texture_rect_region(texture, target, source, modulate)
 		return
@@ -90,7 +122,7 @@ static func is_wide_rect(game_size: Vector2) -> bool:
 	return scale_y > 0.0 and Policy.is_full_bleed(game_size.x / scale_y)
 
 
-static func draw_cover_floor(canvas: Object, texture: Texture2D, target: Rect2, field_width: float) -> void:
+static func draw_cover_floor(canvas: Object, texture: Texture2D, target: Rect2, field_width: float, band_above: float = 0.0, band_below: float = 0.0) -> void:
 	if texture == null:
 		return
 	var sample_size := target.size
@@ -100,4 +132,12 @@ static func draw_cover_floor(canvas: Object, texture: Texture2D, target: Rect2, 
 	var cover_scale := maxf(sample_size.x / source_size.x, sample_size.y / source_size.y)
 	var visible_size := sample_size / maxf(cover_scale, 0.001)
 	draw_in_rect(canvas, texture, target, field_width, Color.WHITE,
-		Rect2((source_size - visible_size) * 0.5, visible_size))
+		Rect2((source_size - visible_size) * 0.5, visible_size), band_above, band_below)
+
+
+# 전장 좌표계 플레이필드 렌더러용 띠 두께(전장 단위): 세로 레터박스 = game_offset.y / render_scale.
+static func vertical_band_field_px(context: Dictionary) -> float:
+	var offset_value: Variant = context.get("game_offset", Vector2.ZERO)
+	var offset: Vector2 = offset_value if offset_value is Vector2 else Vector2.ZERO
+	var scale := maxf(0.001, float(context.get("render_scale", 1.0)))
+	return maxf(0.0, offset.y) / scale

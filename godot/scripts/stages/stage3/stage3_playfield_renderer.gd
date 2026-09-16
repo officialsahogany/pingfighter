@@ -184,7 +184,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_l
 	_update_particles(delta, width, height)
 	_perf_end(perf_logger, "stage3.playfield.prepare", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_background_pattern(canvas, width, height)
+	_draw_background_pattern(canvas, width, height, WideFloor.vertical_band_field_px(context))
 	_perf_end(perf_logger, "stage3.playfield.background", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_particles(canvas, shake_offset, quality_scale)
@@ -217,13 +217,13 @@ func _make_heart_particle(width: float, height: float, initial: bool) -> Diction
 	return _presentation_state.make_heart_particle(width, height, initial)
 
 
-func _draw_background_pattern(canvas: CanvasItem, width: float, height: float) -> void:
+func _draw_background_pattern(canvas: CanvasItem, width: float, height: float, band: float = 0.0) -> void:
 	var cache_width: int = DEFAULT_CACHE_WIDTH if WidthPolicy.is_full_bleed(width) else maxi(1, int(ceil(width)))
 	var cache_height: int = maxi(1, int(ceil(height)))
 	var texture: Texture2D = _get_checker_texture(cache_width, cache_height, emotional_phase)
 	if texture != null:
 		if WidthPolicy.is_full_bleed(width):
-			WideFloor.draw_in_rect(canvas, texture, Rect2(0.0, 0.0, width, height), width)
+			WideFloor.draw_in_rect(canvas, texture, Rect2(0.0, 0.0, width, height), width, Color.WHITE, Rect2(), band, band)
 		else:
 			canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
 

@@ -187,7 +187,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var center_offset := shake_offset + Vector2((width - LOGICAL_SIZE.x * object_scale.x) * 0.5, 0.0)
 	var quality_scale: float = _get_playfield_quality_scale(context)
 	if center_background != null and WidthPolicy.is_full_bleed(width):
-		WideFloor.draw_in_rect(canvas, center_background, Rect2(0.0, 0.0, width, height), width)
+		var band := WideFloor.vertical_band_field_px(context)
+		WideFloor.draw_in_rect(canvas, center_background, Rect2(0.0, 0.0, width, height), width, Color.WHITE, Rect2(), band, band)
 	elif center_background != null:
 		canvas.draw_texture_rect(center_background, Rect2(Vector2.ZERO, Vector2(width, height)), false)
 	else:

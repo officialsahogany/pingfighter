@@ -139,6 +139,8 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 	var background_texture = context.get("stage1_center_background_texture", null)
 	if background_texture is Texture2D:
 		FloorArtExtension.draw_floor(canvas, background_texture, width, height)
+		var band := FloorArtExtension.vertical_band_field_px(context)
+		FloorArtExtension.draw_vertical_bands(canvas, background_texture, Rect2(0.0, 0.0, width, height), band, band, width)
 	else:
 		_draw_actual_stage1_center_background(canvas, width, height, quality_scale)
 	if bool(context.get("sanjeok_map_active", false)):

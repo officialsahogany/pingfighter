@@ -38,7 +38,12 @@ func _capture(label: String) -> Image:
 	_main.set("ball_vel", Vector2(-20, 0))
 	_main.set("ball_impact_boost", 1.0)
 	_module("battle_scene_ball_update_driver").update_ball(_main, registry, 1.0 / 60.0)
-	_expect(_main.get("ball_vel").x > 0.0 and state.last_hit_msec.has("player_gauge"), "production driver reflects and registers bumper hit")
+	# 큰 구슬 접촉은 즉시 반사가 아니라 눌림(dwell)이 공을 소유한다(PW-5 이후): 접촉 프레임엔 공이 멈추고
+	# 확정 반사 속도는 dwell 이 보관했다가 방출 프레임에 싣는다.
+	var bumper_dwell: Object = _module("hud_bumper_dwell_state")
+	var parked: bool = bumper_dwell != null and bool(bumper_dwell.is_active()) and _main.get("ball_vel") == Vector2.ZERO
+	var reflected_x: float = float(bumper_dwell.get_exit_velocity().x) if bumper_dwell != null and bumper_dwell.has_method("get_exit_velocity") else float(_main.get("ball_vel").x)
+	_expect(parked and reflected_x > 0.0 and state.last_hit_msec.has("player_gauge"), "production driver parks the ball in the dwell with a rightward exit and registers the bumper hit")
 	_main.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw

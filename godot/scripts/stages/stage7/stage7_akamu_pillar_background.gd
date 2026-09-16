@@ -282,7 +282,8 @@ func _draw_field_base(canvas: CanvasItem, game_offset: Vector2, game_size: Vecto
 	var field_rect := Rect2(game_offset, game_size)
 	if field_texture != null and WideFloor.is_wide_rect(game_size):
 		var field_width := game_size.x * WidthPolicy.PLAYFIELD_HEIGHT / game_size.y
-		WideFloor.draw_in_rect(canvas, field_texture, field_rect, field_width)
+		# 세로 레터박스 띠(뷰 좌표): 위 = game_offset.y, 아래 = 대칭.
+		WideFloor.draw_in_rect(canvas, field_texture, field_rect, field_width, Color.WHITE, Rect2(), maxf(0.0, game_offset.y), maxf(0.0, game_offset.y))
 	elif field_texture != null:
 		canvas.draw_texture_rect(field_texture, field_rect, false)
 	else:

@@ -165,12 +165,13 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	var has_imagegen_base := center_source_texture != null or center_fallback_texture != null
 	var base_start := _perf_begin()
 	var battle_base_start := _battle_perf_begin(perf_logger)
+	var band := WideFloor.vertical_band_field_px(context)
 	if center_source_texture != null and WidthPolicy.is_full_bleed(width):
-		WideFloor.draw_cover_floor(canvas, center_source_texture, Rect2(0.0, 0.0, width, height), width)
+		WideFloor.draw_cover_floor(canvas, center_source_texture, Rect2(0.0, 0.0, width, height), width, band, band)
 	elif center_source_texture != null:
 		_draw_cover_texture(canvas, center_source_texture, Rect2(0.0, 0.0, width, height))
 	elif center_fallback_texture != null and WidthPolicy.is_full_bleed(width):
-		WideFloor.draw_in_rect(canvas, center_fallback_texture, Rect2(0.0, 0.0, width, height), width)
+		WideFloor.draw_in_rect(canvas, center_fallback_texture, Rect2(0.0, 0.0, width, height), width, Color.WHITE, Rect2(), band, band)
 	elif center_fallback_texture != null:
 		canvas.draw_texture_rect(center_fallback_texture, Rect2(0.0, 0.0, width, height), false)
 	else:
