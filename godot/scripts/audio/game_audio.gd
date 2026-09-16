@@ -1964,6 +1964,12 @@ func sync_warp_gate_loop(active: bool) -> void:
 		stop_warp_gate_loop()
 
 
+# WG-S1 건곤환문 포탈 배출 순간 1회 큐. 새 WAV 없이 기존 스매셔 "허공에서 공을 뱉는" 발사 큐를
+# 살짝 높은 피치로 재사용한다(warpgate.wav 는 루프 전용 플레이어라 원샷으로 못 쓴다). 예산 불변.
+func play_warp_gate_portal_exit() -> void:
+	_play_with_pitch(void_phantom_launch_sfx, 1.15)
+
+
 func play_magnum_grip() -> void:
 	if magnum_grip_sfx == null or magnum_grip_sfx.stream == null:
 		return

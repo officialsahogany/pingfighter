@@ -6,6 +6,7 @@ const RuntimePerkActivationNotifier := preload(
 
 const SmasherWarpGatePresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
 const SmasherWarpGateAfterimageState := preload("res://scripts/characters/smasher_warp_gate_afterimage_state.gd")
+const SmasherWarpGatePortalSuctionState := preload("res://scripts/characters/smasher_warp_gate_portal_suction_state.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
@@ -45,6 +46,8 @@ var _last_player_pos := Vector2(FIELD_WIDTH * 0.5 - DEFAULT_PLAYER_SIZE.x * 0.5,
 var _last_player_size := DEFAULT_PLAYER_SIZE
 var _presentation: Object = SmasherWarpGatePresentation.new()
 var _afterimage_state: Object = SmasherWarpGateAfterimageState.new()
+# WG-S1 포탈 흡입·반대편 상단 배출(2026-09-16). 잔상과 같은 하위 상태 — deps/정리 등록을 상속한다.
+var _portal_suction_state: Object = SmasherWarpGatePortalSuctionState.new()
 var _runtime_perk_modal_pause_started_msec := -1
 
 
@@ -57,6 +60,11 @@ func sync_movement_config(config: Dictionary) -> void:
 	_field_width = float(config.get("width", config.get("play_right", FIELD_WIDTH)))
 	_gate_left = float(config.get("player_rope_left", 0.0))
 	_gate_right = float(config.get("player_rope_right", _field_width))
+	# 760(비풀블리드) 이펙트 컨텍스트는 로프 경계를 ±INF 로 싣는다 — 포탈 선은 유한해야 한다.
+	if not is_finite(_gate_left):
+		_gate_left = 0.0
+	if not is_finite(_gate_right):
+		_gate_right = _field_width
 
 
 func get_gate_lines() -> Vector2:
@@ -85,6 +93,7 @@ func reset() -> void:
 	portals.clear()
 	last_entry_flash_side = 0
 	_afterimage_state.reset()
+	_portal_suction_state.reset()
 	_runtime_perk_modal_pause_started_msec = -1
 	_presentation.hide_node_fx()
 
@@ -132,6 +141,8 @@ func pause_between_rounds(current_msec: int) -> void:
 	portals.clear()
 	last_entry_flash_side = 0
 	_afterimage_state.reset()
+	# 계약 6: 라운드 경계에서 대기 중인 포탈 배출(1초 타이머)도 취소된다.
+	_portal_suction_state.reset_round()
 	# 라운드 경계에서 앵커가 전부 지워지므로 정지 마커도 같이 버린다.
 	_runtime_perk_modal_pause_started_msec = -1
 	_presentation.hide_node_fx()
@@ -233,6 +244,8 @@ func update_effects(fps_scale: float, context: Dictionary, deps: Dictionary) -> 
 	if active and current_msec >= end_msec:
 		_deactivate(true, current_msec, deps)
 	_update_portals(current_msec)
+	# 흡인 궤적·포획/배출 섬광은 이펙트 경로에서만 전진한다(공 위치·속도는 공 경로, GRT-018).
+	_portal_suction_state.update_effects(fps_scale)
 	if not active and portals.is_empty():
 		_presentation.hide_node_fx()
 	_sync_audio(deps)
@@ -264,6 +277,7 @@ func draw(
 		_afterimage_state.get_smoke_puffs(),
 		get_gate_lines()
 	)
+	_portal_suction_state.draw(canvas, shake_offset)
 
 
 func is_active() -> bool:
@@ -271,11 +285,22 @@ func is_active() -> bool:
 
 
 func has_visible_effects() -> bool:
-	return active or not portals.is_empty() or _afterimage_state.has_visible_effects()
+	return (
+		active
+		or not portals.is_empty()
+		or _afterimage_state.has_visible_effects()
+		or _portal_suction_state.has_visible_effects()
+	)
 
 
 func needs_effect_update() -> bool:
-	return active or paused_remaining_msec > 0 or not portals.is_empty() or _afterimage_state.needs_update()
+	return (
+		active
+		or paused_remaining_msec > 0
+		or not portals.is_empty()
+		or _afterimage_state.needs_update()
+		or _portal_suction_state.needs_effect_update()
+	)
 
 
 func was_activated_this_frame() -> bool:
@@ -383,14 +408,59 @@ func get_afterimage_state_for_tests() -> Object:
 	return _afterimage_state
 
 
+func get_portal_suction_state_for_tests() -> Object:
+	return _portal_suction_state
+
+
+# WG-S1 공 경로 훅(ball_frame_motion_controller.apply_smasher_warp_gate_portal_suction). skip 조기 반환보다
+# 먼저 돌아 포획 중 공을 붙들고, 배출 프레임에 stale skip 을 내린다. 배출 포탈 버스트 요청은 여기서 소비해
+# 기존 포탈 프리젠테이션("exit_*" 종)으로 띄운다.
+func apply_portal_suction_ball_motion(fps_scale: float, context: Dictionary, deps: Dictionary) -> Dictionary:
+	var next_width := float(context.get("width", _field_width))
+	if not is_equal_approx(next_width, _field_width):
+		sync_movement_config(context)
+	var result: Dictionary = _portal_suction_state.apply_ball_motion(
+		fps_scale,
+		context,
+		deps,
+		active,
+		get_gate_lines(),
+		_get_wall_portal_center_y()
+	)
+	if result.has("warp_gate_portal_spawn"):
+		var spawn: Variant = result["warp_gate_portal_spawn"]
+		if spawn is Dictionary:
+			_spawn_portal(
+				str(spawn.get("kind", "exit_right")),
+				_as_vector2(spawn.get("center", Vector2.ZERO), Vector2.ZERO),
+				int(spawn.get("side", 1)),
+				false
+			)
+		result.erase("warp_gate_portal_spawn")
+	if bool(result.get("warp_gate_portal_captured", false)) or bool(result.get("warp_gate_portal_released", false)):
+		_trigger_portal_suction_feedback(deps)
+	return result
+
+
+# 포획 중 공은 화면에서 사라진다(계약 2). 드로우 컨텍스트가 이 질의로 공 렌더를 숨긴다.
+func is_ball_captured() -> bool:
+	return bool(_portal_suction_state.is_ball_captured())
+
+
+func get_portal_suction_center(side: int) -> Vector2:
+	return SmasherWarpGatePortalSuctionState.get_portal_center(side, get_gate_lines(), _get_wall_portal_center_y())
+
+
 func get_status_context() -> Dictionary:
-	return {
+	var context := {
 		"active": active,
 		"remaining_ratio": get_remaining_ratio(),
 		"remaining_msec": max(0, end_msec - Time.get_ticks_msec()) if active else 0,
 		"total_duration_msec": total_duration_msec,
 		"paused_remaining_msec": paused_remaining_msec,
 	}
+	context.merge(_portal_suction_state.get_status_context(), true)
+	return context
 
 
 func _activate(current_msec: int, player_pos: Vector2, config: Dictionary, deps: Dictionary) -> void:
@@ -601,6 +671,13 @@ func _trigger_activation_feedback(deps: Dictionary) -> void:
 		feedback.set_screen_shake(0.12, 4.0)
 	if feedback.has_method("trigger_gauge_flash"):
 		feedback.trigger_gauge_flash()
+
+
+# 포획·배출 순간의 짧은 흔들림. 기력 플래시는 기력 변화가 없으므로 울리지 않는다(결정 D4).
+func _trigger_portal_suction_feedback(deps: Dictionary) -> void:
+	var feedback: Object = deps.get("feedback", null)
+	if feedback != null and feedback.has_method("set_screen_shake"):
+		feedback.set_screen_shake(0.06, 2.0)
 
 
 func _trigger_wrap_feedback(deps: Dictionary) -> void:
