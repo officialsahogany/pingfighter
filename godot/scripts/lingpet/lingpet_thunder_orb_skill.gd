@@ -208,7 +208,8 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_orb_pos = Vector2(clampf(origin.x, ORB_RADIUS, _field_width - ORB_RADIUS), origin.y)
 	_launch_x = _orb_pos.x
 	_target_y = _get_target_y(owner)
-	_base_orb_vel = Vector2(0.0, -ORB_SPEED)
+	# speed_scale(기본 1): 발사 고도가 높아 오를 거리가 짧은 호출자(근두운)가 감속 곡선을 같은 모양으로 보존하도록 속도만 줄인다.
+	_base_orb_vel = Vector2(0.0, -ORB_SPEED * clampf(float(launch_context.get("speed_scale", 1.0)), 0.05, 1.0))
 	_orb_vel = _base_orb_vel * SPEED_MULT_START
 	_decel_timer = 0.0
 	_elapsed = 0.0

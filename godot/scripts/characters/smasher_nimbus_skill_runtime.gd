@@ -13,19 +13,28 @@ const ThunderOrbSkill := preload("res://scripts/lingpet/lingpet_thunder_orb_skil
 const SolarBoltSkill := preload("res://scripts/lingpet/lingpet_solar_bolt_skill.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const LaunchFeedbackRouter := preload("res://scripts/lingpet/lingpet_skill_launch_feedback_router.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const SOLAR_BOLT := "nimbus_solar_bolt"
 const THUNDER_ORB := "nimbus_thunder_orb"
 const CLOUD_DROP := "nimbus_cloud_drop"
 const CARD_ORDER: Array[String] = [SOLAR_BOLT, THUNDER_ORB, CLOUD_DROP]
-const SKILL_LEVEL := 3
+# 실플레이 9차(2026-09-16): 천뢰반격은 벼락여우 1성과 같게(후속 낙뢰 없음), 뇌령주는 3성.
+const SOLAR_BOLT_LEVEL := 1
+const THUNDER_ORB_LEVEL := 3
+const SKILL_LEVEL := THUNDER_ORB_LEVEL
+# 수호령 뇌령주는 바닥(≈700)에서 출발해 폭발 고도(65)까지 ~635px 를 날며 감속한다. 근두운은 훨씬 위에서 쏘므로
+# 같은 속도면 감속을 보기도 전에 터진다 → 남은 거리 비율로 속도를 줄여 "빠르게 → 천천히 → 폭발" 을 보존한다.
+const THUNDER_ORB_REFERENCE_CLIMB := 635.0
+const THUNDER_ORB_MIN_SPEED_SCALE := 0.35
 const FOX_PET_ID := "lumion"
 const FLIP_MSEC := 320
 const CARDS := {
 	SOLAR_BOLT: {
 		"name": SOLAR_BOLT, "korean": "천뢰반격", "cost": 80.0, "cooldown": 3.0,
 		"color": Color(0.98, 0.86, 0.35),
-		"description": "근두운 위에서 벼락여우의 천뢰를 불러 공에 낙뢰를 내립니다.\n공은 속도를 보존한 채 보스 쪽으로 되받아쳐지고, 3성이라 후속 낙뢰가 이어질 수 있습니다.",
+		"description": "근두운 위에서 벼락여우의 천뢰를 불러 공에 낙뢰를 내립니다.\n공은 속도를 보존한 채 보스 쪽으로 되받아쳐집니다(벼락여우 1성).",
 		"how_to_use": "비행 중 좌클릭 빠르게 2번",
 		"motion_hint": "황금빛 낙뢰가 공을 때려 위로 되돌림",
 		"effect_type": "nimbus_solar_bolt",
@@ -55,6 +64,8 @@ const HUD_ICON_PATHS := {
 
 var thunder_orb: RefCounted = ThunderOrbSkill.new()
 var solar_bolt: RefCounted = SolarBoltSkill.new()
+var _launch_feedback: RefCounted = LaunchFeedbackRouter.new()
+var _launch_feedback_count: Dictionary = {}
 var _card_mode := false
 var _flip_started_msec := -1
 var _cooldown_until: Dictionary = {}
@@ -215,25 +226,50 @@ func _flush_pending(owner: Object, registry: Object) -> void:
 		var origin: Vector2 = request.get("origin", Vector2.ZERO)
 		match str(request.get("card", "")):
 			THUNDER_ORB:
-				thunder_orb.launch(origin, owner, _thunder_orb_context())
+				var context := _thunder_orb_context()
+				context["speed_scale"] = thunder_orb_speed_scale(origin.y, owner)
+				thunder_orb.launch(origin, owner, context)
+				_play_launch_feedback("lumion_thunder_orb", registry)
 			SOLAR_BOLT:
 				var context := _solar_bolt_context(registry)
 				context["origin"] = origin
-				solar_bolt.launch(origin, owner, context)
+				if solar_bolt.launch(origin, owner, context):
+					_play_launch_feedback("lumion_solar_bolt", registry)
+
+
+# 발사 즉시 수호령과 같은 발사음(뇌령주 shot / 천뢰반격 strike). 벼락여우 런타임 호스트의 launch_feedback_router 와 같은 표.
+func _play_launch_feedback(skill_id: String, registry: Object) -> void:
+	_launch_feedback_count[skill_id] = int(_launch_feedback_count.get(skill_id, 0)) + 1
+	if registry != null:
+		_launch_feedback.trigger(skill_id, registry)
+
+
+func get_launch_feedback_count(skill_id: String) -> int:
+	return int(_launch_feedback_count.get(skill_id, 0))
+
+
+# 발사 고도에서 폭발 고도까지의 거리 / 수호령 기준 거리(635). 하한 0.35.
+static func thunder_orb_speed_scale(origin_y: float, owner: Object) -> float:
+	var target_y: float = ThunderOrbSkill.TARGET_Y_TOP
+	if owner != null:
+		var wall_y: float = float(owner.get("boss_wall_y")) if owner.get("boss_wall_y") != null else target_y
+		target_y = clampf(maxf(target_y, wall_y), ThunderOrbSkill.ORB_RADIUS, PlayfieldWidthPolicy.PLAYFIELD_HEIGHT * 0.35)
+	var climb := maxf(0.0, origin_y - target_y)
+	return clampf(climb / THUNDER_ORB_REFERENCE_CLIMB, THUNDER_ORB_MIN_SPEED_SCALE, 1.0)
 
 
 func _thunder_orb_context() -> Dictionary:
 	var spec: Dictionary = _fox_skill_spec("lumion_thunder_orb")
 	return {
-		"active_skill_level": SKILL_LEVEL,
-		"stun_duration_seconds": float(LingpetCatalog.resolve_level_array_value(spec.get("stun_duration_seconds_by_level", [0.8, 1.152, 1.6]), SKILL_LEVEL, 1.6)),
-		"explosion_radius": float(LingpetCatalog.resolve_level_array_value(spec.get("explosion_radius_by_level", [136.0, 150.96, 170.0]), SKILL_LEVEL, 170.0)),
+		"active_skill_level": THUNDER_ORB_LEVEL,
+		"stun_duration_seconds": float(LingpetCatalog.resolve_level_array_value(spec.get("stun_duration_seconds_by_level", [0.8, 1.152, 1.6]), THUNDER_ORB_LEVEL, 1.6)),
+		"explosion_radius": float(LingpetCatalog.resolve_level_array_value(spec.get("explosion_radius_by_level", [136.0, 150.96, 170.0]), THUNDER_ORB_LEVEL, 170.0)),
 	}
 
 
 func _solar_bolt_context(registry: Object) -> Dictionary:
 	var spec: Dictionary = _fox_skill_spec("lumion_solar_bolt")
-	var context := {"active_skill_level": SKILL_LEVEL, "refire_chance_pct": float(spec.get("refire_chance_pct", 50.0))}
+	var context := {"active_skill_level": SOLAR_BOLT_LEVEL, "refire_chance_pct": float(spec.get("refire_chance_pct", 50.0))}
 	if registry != null:
 		context["registry"] = registry
 	return context

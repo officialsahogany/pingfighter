@@ -12,13 +12,16 @@ const CARD_SOLAR_BOLT := "nimbus_solar_bolt"
 const CARD_THUNDER_ORB := "nimbus_thunder_orb"
 const CARD_CLOUD_DROP := "nimbus_cloud_drop"
 const CLICK_DOUBLE_MSEC := 300
+# 방향/상승키도 지운다: 풍운천선무(A→W→D)·회복/정화(W) 같은 키 순서 초식이 비행 중 열리지 않도록. 이동·고도·활주는
+# 컨트롤러가 원본 스냅샷에서 따로 읽는다(실플레이 9차 2026-09-16: 근두운 중 풍운천선무 발동).
 const SEALED_INPUT_KEYS: Array[String] = [
+	"left_pressed", "right_pressed", "up_pressed", "down_pressed",
 	"action_pressed", "action_just_pressed", "action_just_released",
 	"mouse_left_pressed", "mouse_left_just_pressed", "mouse_right_pressed",
 	"secondary_action_pressed", "secondary_action_just_pressed",
 	"mouse_middle_pressed", "mouse_middle_just_pressed", "firearm_reset_just_pressed",
 ]
-const MIN_GAUGE := 200.0
+const MIN_GAUGE := 150.0
 const FLIGHT_SECONDS := 12.0
 const LAUNCH_SECONDS := 0.8
 const LAUNCH_HEIGHT := 160.0
@@ -127,7 +130,8 @@ func is_sealing_skill(_skill_name: String) -> bool:
 	return is_airborne()
 
 
-# 조작 경로용: 비행 중 기존 초식이 읽는 입력 스냅샷에서 초식 트리거를 지운다(이동·상승/하강은 남긴다).
+# 조작 경로용: 비행 중 기존 초식이 읽는 입력 스냅샷에서 초식 트리거와 방향/상승키를 지운다(이동·고도·활주는
+# 컨트롤러가 원본 스냅샷을 따로 읽는다).
 # 쿨다운 틱은 계속 돌아야 하므로 각 초식의 update_input 은 그대로 부르고 스냅샷만 봉인한다.
 static func seal_skill_inputs(snapshot: Dictionary) -> Dictionary:
 	var sealed := snapshot.duplicate()
@@ -135,6 +139,7 @@ static func seal_skill_inputs(snapshot: Dictionary) -> Dictionary:
 		if sealed.has(key):
 			sealed[key] = false
 	sealed["power_smash_direction"] = 0
+	sealed["direction"] = 0.0
 	return sealed
 
 

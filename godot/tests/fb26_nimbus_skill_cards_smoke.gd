@@ -107,7 +107,12 @@ func _runtime_contract() -> void:
 	_expect(Runtime.get_card_cost(Runtime.SOLAR_BOLT) == 80.0 and Runtime.get_card_cooldown(Runtime.SOLAR_BOLT) == 3.0, "천뢰반격 costs 80 with a 3s cooldown")
 	_expect(Runtime.get_card_cost(Runtime.THUNDER_ORB) == 120.0 and Runtime.get_card_cooldown(Runtime.THUNDER_ORB) == 6.0, "뇌령주 costs 120 with a 6s cooldown")
 	_expect(Runtime.get_card_cost(Runtime.CLOUD_DROP) == 0.0, "운폭낙하 costs nothing")
-	_expect(Runtime.SKILL_LEVEL == 3, "cards fire at 3 stars")
+	_expect(Runtime.SOLAR_BOLT_LEVEL == 1 and Runtime.THUNDER_ORB_LEVEL == 3, "천뢰반격 = 벼락여우 1성, 뇌령주 = 3성")
+	# 뇌령주 속도 배율: 바닥 발사(수호령 기준 거리) = 1, 근두운 고도(y 350) = 짧은 오르막 비율, 하한 0.35.
+	_expect(is_equal_approx(Runtime.thunder_orb_speed_scale(700.0, null), 1.0), "ground launch keeps the guardian speed")
+	var high_scale := Runtime.thunder_orb_speed_scale(350.0, null)
+	_expect(high_scale < 0.5 and high_scale >= Runtime.THUNDER_ORB_MIN_SPEED_SCALE, "cloud-altitude launch slows the orb to keep the decel curve (%.2f)" % high_scale)
+	_expect(is_equal_approx(Runtime.thunder_orb_speed_scale(100.0, null), Runtime.THUNDER_ORB_MIN_SPEED_SCALE), "speed scale floors at the minimum")
 	var runtime: RefCounted = Runtime.new()
 	_expect(not runtime.can_cast(Runtime.SOLAR_BOLT, 1000, 500.0), "cards are unavailable outside card mode")
 	runtime.begin_card_mode(1000)
@@ -124,6 +129,17 @@ func _runtime_contract() -> void:
 	runtime.update_effects(1.0, {"owner": owner, "registry": registry})
 	_expect(runtime.get_pending_count() == 0, "effects tick flushes the pending casts")
 	_expect(int(runtime.solar_bolt.get_strike_count_for_tests()) == 1, "solar bolt struck the ball once (%d)" % int(runtime.solar_bolt.get_strike_count_for_tests()))
+	_expect(int(runtime.solar_bolt.get_scheduled_refires_for_tests()) == 0, "1-star solar bolt schedules no refire")
+	_expect(runtime.get_launch_feedback_count("lumion_solar_bolt") == 1 and runtime.get_launch_feedback_count("lumion_thunder_orb") == 1, "launch feedback (sound) fires immediately for both casts")
+	# 뇌구는 근두운 고도에서 느리게 출발해 감속 곡선을 보존: 첫 틱 속도가 수호령 발사(바닥)보다 느리다.
+	var cloud_speed := absf(float(runtime.thunder_orb.get_snapshot().get("thunder_orb_projectile_speed", 0.0)))
+	var ground_orb: RefCounted = Runtime.new()
+	ground_orb.begin_card_mode(1000)
+	ground_orb.request_cast(Runtime.THUNDER_ORB, 1000, Vector2(377.5, 700.0))
+	ground_orb.update_effects(1.0, {"owner": Owner.new(), "registry": Registry.new()})
+	var ground_speed := absf(float(ground_orb.thunder_orb.get_snapshot().get("thunder_orb_projectile_speed", 0.0)))
+	_expect(cloud_speed > 0.0 and ground_speed > cloud_speed, "cloud launch is slower than a ground launch (%.0f < %.0f)" % [cloud_speed, ground_speed])
+	ground_orb.reset()
 	var ball_vel: Vector2 = owner.values.ball_vel
 	_expect(ball_vel.y < 0.0 and is_equal_approx(ball_vel.length(), Vector2(3.0, 9.0).length()), "the ball is reflected upward at its own speed (%s)" % str(ball_vel))
 	_expect(bool(runtime.thunder_orb.is_projectile_active()), "thunder orb projectile is flying")
@@ -148,6 +164,7 @@ func _flight_input_contract() -> void:
 	flight.step({})
 	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
 	_expect(is_equal_approx(before - flight.gauge, 80.0) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "left double click casts 천뢰반격 for 80 energy (Δ%.1f)" % (before - flight.gauge))
+	_expect(is_equal_approx(before, 350.0), "nimbus launch costs 150 (500 → %.0f)" % before)
 	_expect(flight.runtime.get_pending_count() == 1, "the cast is queued for the effects path")
 	# 단일 클릭은 발동하지 않는다(400ms 뒤 클릭).
 	flight.now += 400
@@ -180,6 +197,7 @@ func _flight_input_contract() -> void:
 	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
 	flight.step({"secondary_action_just_pressed": true})
 	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1 and flight.runtime.get_cast_count(Runtime.THUNDER_ORB) == 1, "ground clicks do not cast cards")
+	_expect(is_equal_approx(flight.gauge, 150.0), "gauge after launch 150 + bolt 80 + orb 120 = 150 left (%.0f)" % flight.gauge)
 	print("FB26_NIMBUS_CARDS flight solar=", flight.runtime.get_cast_count(Runtime.SOLAR_BOLT), " orb=", flight.runtime.get_cast_count(Runtime.THUNDER_ORB), " drop=", flight.runtime.get_cast_count(Runtime.CLOUD_DROP), " gauge=", flight.gauge)
 	flight.release()
 
@@ -190,7 +208,8 @@ func _sealing_contract() -> void:
 	var raw := {"left_pressed": true, "down_pressed": true, "up_pressed": true, "mouse_left_pressed": true, "mouse_left_just_pressed": true,
 		"action_pressed": true, "secondary_action_pressed": true, "secondary_action_just_pressed": true, "mouse_right_pressed": true, "power_smash_direction": 1}
 	var sealed: Dictionary = Nimbus.seal_skill_inputs(raw)
-	_expect(bool(sealed.left_pressed) and bool(sealed.down_pressed) and bool(sealed.up_pressed), "sealing keeps movement and altitude keys")
+	# 방향/상승키도 초식 스냅샷에서 지운다(풍운천선무 A→W→D 등 키 순서 초식); 이동·고도는 컨트롤러가 원본을 읽는다.
+	_expect(not bool(sealed.left_pressed) and not bool(sealed.down_pressed) and not bool(sealed.up_pressed) and is_zero_approx(float(sealed.direction)), "sealing clears direction and altitude keys for skill states")
 	_expect(not bool(sealed.mouse_left_pressed) and not bool(sealed.action_pressed) and not bool(sealed.secondary_action_pressed) and not bool(sealed.mouse_right_pressed) and int(sealed.power_smash_direction) == 0, "sealing clears every skill trigger")
 	_expect(bool(raw.mouse_left_pressed), "sealing never mutates the raw snapshot")
 	flight.launch()

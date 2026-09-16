@@ -161,7 +161,7 @@ func _run() -> void:
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.LAUNCH, 1, "phase=%s gauge=%.6f" % [state.state, gauge])
 	_step({}, 47)
-	_check(gauge == 300.0, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
+	_check(gauge == 350.0, 1, "launch_48_frames gauge=%.6f y=%.6f" % [gauge, pos.y])
 	_fresh()
 	_tap_pair(300)
 	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "300ms phase=%s gauge=%s" % [state.state, gauge])
@@ -177,11 +177,11 @@ func _run() -> void:
 	void_context["special_gauge"] = gauge
 	void_context["current_msec"] = now
 	_check(void_state.is_contact_claimed(void_context, deps), 2, "void_contact_claim=%s down=1 action=1 gauge=%s" % [void_state.is_contact_claimed(void_context, deps), gauge])
-	for initial in [0.0, 199.0, 200.0]:
+	for initial in [0.0, 149.0, 150.0]:
 		_fresh()
 		gauge = initial
 		_tap_pair()
-		_check(state.is_airborne() == (initial == 200.0), 3, "initial=%s phase=%s gauge=%s" % [initial, state.state, gauge])
+		_check(state.is_airborne() == (initial == 150.0), 3, "initial=%s phase=%s gauge=%s" % [initial, state.state, gauge])
 	_fresh()
 	_tap_pair()
 	var controller := Controller.new()
@@ -338,8 +338,9 @@ func _run() -> void:
 	reader.snapshot = {"up_pressed": true}
 	dash_config["player_status_effect_active"] = status.has_status_effect("player")
 	var cleanse_result: Dictionary = controller.update(1.0 / 60.0, 2, pos, 0.0, dash_config, deps)
-	_check(cleanse.active and state.offset_y > old_offset and cleanse_result["special_gauge"] < gauge - 99.0, 13, "cleanse=%s W offset=%s -> %s gauge=%s" % [cleanse.active, old_offset, state.offset_y, cleanse_result["special_gauge"]])
-	_check(not status.has_status("player", "slow"), 13, "slow_sources_after_cleanse=%s" % status.has_status("player", "slow"))
+	# 피드백26-2(실플레이 9차): 비행 중엔 정화(W)도 봉인 — W 는 고도만 올리고 기력·상태이상은 그대로.
+	_check(not cleanse.active and state.offset_y > old_offset and is_equal_approx(float(cleanse_result["special_gauge"]), gauge), 13, "cleanse_sealed=%s W offset=%s -> %s gauge=%s" % [not cleanse.active, old_offset, state.offset_y, cleanse_result["special_gauge"]])
+	_check(status.has_status("player", "slow"), 13, "slow_sources_kept_in_flight=%s" % status.has_status("player", "slow"))
 	var tooltip := Tooltip.new()
 	var data: Dictionary = config.get_skill_data("nimbus_ride")
 	var lines: Array = tooltip._wrap_text(data["description"], ThemeDB.fallback_font, 12, 276.0, 100)
@@ -455,10 +456,10 @@ func _test_localized_names() -> void:
 		var lines: Array[String] = tooltip._wrap_text(description, ThemeDB.fallback_font, 12, 276.0, 100)
 		var metrics: Dictionary = tooltip._build_tooltip_metrics({"selected_character_type": "smasher", "scale_factor": 1.0}, data)
 		var visible: Array = metrics["desc_lines"]
-		_check(description.contains("200") and description.contains("12") and description.contains("15%") and not description.contains("30%") and description.contains(gain[language])
+		_check(description.contains("150") and description.contains("12") and description.contains("15%") and not description.contains("30%") and description.contains(gain[language])
 			and data["description_max_lines"] == 8 and lines.size() <= 8 and "".join(visible) == description, 16,
-			"locale=%s cost200=%s duration12=%s gain=%s wrap300_padding24_lines=%s budget=%s untruncated=%s" %
-			[language, description.contains("200"), description.contains("12"), description.contains(gain[language]), lines.size(), data["description_max_lines"], "".join(visible) == description])
+			"locale=%s cost150=%s duration12=%s gain=%s wrap300_padding24_lines=%s budget=%s untruncated=%s" %
+			[language, description.contains("150"), description.contains("12"), description.contains(gain[language]), lines.size(), data["description_max_lines"], "".join(visible) == description])
 		var detail := str(Catalog.new().get_perk_data("unlock_nimbus_ride")["detail"])
 		_check(not description.contains("—") and not detail.contains("—") and not description.contains(";")
 			and (description.ends_with(".") or description.ends_with("。")) and (detail.ends_with(".") or detail.ends_with("。")), 16,
@@ -477,7 +478,7 @@ func _test_localized_names() -> void:
 			_check(description.contains(name) and detail.contains(name), 16,
 				"locale=%s name=%s description_contains=%s detail_contains=%s" % [language, name, description.contains(name), detail.contains(name)])
 	Locale.set_test_locale_override("")
-	_check(str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("12초 · 기력 200") and not str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("40"), 16, "tooltip duration/cost=12초 · 기력 200")
+	_check(str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("12초 · 기력 150") and not str(Tooltip.CONTROL_ROWS["nimbus_ride"]).contains("40"), 16, "tooltip duration/cost=12초 · 기력 150")
 
 
 func _test_airborne_seals() -> void:
@@ -616,6 +617,8 @@ func _controller_tick(input: Dictionary = {}, player_speed: float = 0.0) -> Dict
 	return result
 
 
+# 피드백26-2(실플레이 9차, 2026-09-16): 비행 중 풍운천선무(A→W→D) 는 봉인 — 방향/상승키가 초식 스냅샷에서 지워져
+# 발동하지 않고, 컷인 정지도 없이 비행이 그대로 이어진다. 착지 뒤에는 정상 발동.
 func _test_airborne_wheel() -> void:
 	_fresh()
 	_fly()
@@ -626,33 +629,22 @@ func _test_airborne_wheel() -> void:
 	deps["smasher_wheel_state"] = wheel
 	deps["movement_state"] = Movement.new()
 	config.equipped_skills.append("smasher_wheel")
+	var before := gauge
 	_controller_tick({"left_pressed": true, "direction": -1.0})
 	_controller_tick({"up_pressed": true})
 	_controller_tick({"right_pressed": true, "direction": 1.0})
-	_check(power.is_freeze_active() and not power.is_parabola_active(), 17,
-		"real wheel cutin freeze=%s parabola=%s" % [power.is_freeze_active(), power.is_parabola_active()])
-	_check(wheel.is_active() and state.is_flying() and state.offset_y >= 200.0, 17,
-		"A-W-D wheel_active=%s phase=%s offset=%s paddle_y=%s" % [wheel.is_active(), state.state, state.offset_y, pos.y])
-	var ball_center := pos + Vector2(77.5, 0.0)
-	var context := {"player_pos": pos, "player_y": pos.y, "player_paddle_size": Vector2(155.0, 50.0),
-		"player_collision_cooldown": 0.0, "selected_character_type": "smasher", "ball_size": 28.0}
-	var collision: Dictionary = Detector.new().check_paddles(ball_center, Vector2(0.0, 12.0), 28.0, context)
-	collision["is_player"] = true
-	var scene := {"ball_pos": ball_center, "ball_vel": Vector2(0.0, 12.0), "special_gauge": gauge, "ball_impact_boost": 1.0}
-	deps["paddle_bounce_controller"] = PaddleBounce.new()
-	deps["paddle_bounce_state"] = BounceState.new()
-	Processor.new()._process_paddle(collision, scene, context, deps, {})
-	_check(bool(scene.get("smasher_wheel_hit", false)) and scene["ball_vel"].y < 0.0 and absf(scene["ball_pos"].y - (pos.y - 30.0)) < 0.01 and absf(pos.y - 500.0) <= 4.01, 17,
-		"contact=%s smasher_wheel_hit=%s paddle_y=%s counter_y=%s vy=%s" % [collision.get("event"), scene.get("smasher_wheel_hit", false), pos.y, scene["ball_pos"].y, scene["ball_vel"].y])
-	var launched: bool = power.update_freeze(1.0, 0.3)
-	_check(not launched and not power.is_freeze_active() and not power.is_parabola_active(), 17,
-		"cinematic expiry launch=%s freeze=%s parabola=%s" % [launched, power.is_freeze_active(), power.is_parabola_active()])
-	power.begin_activation(1, 1.0, 0, 30.0)
-	launched = power.update_freeze(1.0, 0.3)
-	_check(launched and power.is_parabola_active(), 17, "normal power smash expiry launch=%s parabola=%s" % [launched, power.is_parabola_active()])
+	_check(not wheel.is_active() and not power.is_freeze_active() and state.is_flying() and gauge == before, 17,
+		"A-W-D in flight sealed wheel_active=%s freeze=%s phase=%s gauge=%s" % [wheel.is_active(), power.is_freeze_active(), state.state, gauge])
+	var altitude: float = state.offset_y
+	_controller_tick({"up_pressed": true})
+	_check(state.is_flying() and state.offset_y >= altitude, 17, "flight altitude control keeps working after the sealed command offset=%s" % state.offset_y)
 	state.force_land()
 	skills.cooldowns.clear()
 	gauge = 500.0
+	_controller_tick({"left_pressed": true, "direction": -1.0})
+	_controller_tick({"up_pressed": true})
+	_controller_tick({"right_pressed": true, "direction": 1.0})
+	_check(wheel.is_active() and state.state == Nimbus.Phase.IDLE, 17, "A-W-D on the ground still activates the wheel active=%s" % wheel.is_active())
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.IDLE, 17, "active wheel blocks takeoff phase=%s" % state.state)
 
@@ -1013,7 +1005,7 @@ func _test_landing_cooldown_and_locale() -> void:
 		var cooldown_text := "%s: %s%s" % [Locale.translate_text("쿨타임"), Tooltip.new()._format_number(data["cooldown"]), Locale.translate_text("초")]
 		_check(description.contains("S") and description.contains("A/D") and detail.contains("30") and data["cooldown"] == 30.0 and cooldown_text.contains("30"), 28,
 			"locale=%s landing/glide copy=%s/%s tooltip=%s" % [language, description.contains("A/D"), detail.contains("30"), cooldown_text])
-		for label in ["12초 · 기력 200", "더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 1회 반사"]:
+		for label in ["12초 · 기력 150", "더블탭 도술 착지", "더블탭 활공", "활주 1회", "구름 파동 · 1회 반사"]:
 			_check(language == "ko" or Locale.translate_text(label) != label, 28, "locale=%s control_row=%s" % [language, Locale.translate_text(label)])
 	Locale.set_test_locale_override("")
 
@@ -1084,22 +1076,22 @@ func _test_airborne_gauge_gain() -> void:
 
 func _test_nr8_duration_and_cost() -> void:
 	# Actual controller input and shared result channel must charge exactly once.
-	for initial in [199.0, 200.0, 500.0]:
+	for initial in [149.0, 150.0, 500.0]:
 		_fresh()
 		gauge = initial
 		_controller_tick({"down_pressed": true})
 		_controller_tick()
 		var result := _controller_tick({"down_pressed": true})
-		var accepted: bool = initial >= 200.0
-		_check(state.is_airborne() == accepted and gauge == (initial - 200.0 if accepted else initial)
+		var accepted: bool = initial >= 150.0
+		_check(state.is_airborne() == accepted and gauge == (initial - 150.0 if accepted else initial)
 			and bool(result.get("activated", false)) == accepted, 29,
 			"controller initial=%s gauge=%s accepted=%s result=%s" % [initial, gauge, accepted, result])
 		_controller_tick({"down_pressed": true})
-		_check(gauge == (initial - 200.0 if accepted else initial), 29, "held input never double-charges gauge=%s" % gauge)
-	_check(Config.new().get_skill_cost("nimbus_ride") == 200.0 and Nimbus.MIN_GAUGE == 200.0, 29, "catalog and minimum cost=200")
+		_check(gauge == (initial - 150.0 if accepted else initial), 29, "held input never double-charges gauge=%s" % gauge)
+	_check(Config.new().get_skill_cost("nimbus_ride") == 150.0 and Nimbus.MIN_GAUGE == 150.0, 29, "catalog and minimum cost=150")
 	for scale in [0.5, 1.0, 2.0]:
 		_fresh()
-		gauge = 200.0
+		gauge = 150.0
 		_tap_pair()
 		_check(gauge == 0.0 and state.get_flight_remaining_seconds() == 12.0, 30, "launch starts at12 gauge=0")
 		var tick_config := controls.duplicate()
