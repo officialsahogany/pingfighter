@@ -119,8 +119,10 @@ func _verify_rope_independence() -> void:
 		rope.input.down = false
 		_expect(not rope.dash.is_active() and rope.movement.rope_motion.stagger_frames == 5.0, "scaled dash cancels at rope")
 		var origin := rope.pos.x
+		# 실플레이 11차(f009e16df): 경직 5f 만 입력을 잠그고 튕김 이동은 입력 위에 겹친다. 순수 튕김 거리는 입력 0 으로 잰다.
+		rope.input.direction = 0.0
 		for tick_index in range(60):
-			if not rope.movement.is_rope_motion_active():
+			if not (rope.movement.is_rope_motion_active() or rope.movement.is_rope_bounce_travelling()):
 				break
 			rope.tick()
 		distances.append(rope.pos.x - origin)
