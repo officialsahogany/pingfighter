@@ -95,6 +95,13 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 	return result
 
 
+static func _is_boss_status_immune(context: Dictionary, deps: Dictionary) -> bool:
+	if bool(context.get("stage2_speed_defense_status_immunity_active", false)) or bool(context.get("stage2_speed_defense_active", false)):
+		return true
+	var stage2_state: Object = deps.get("stage2_boss_skill_state", null)
+	return stage2_state != null and stage2_state.has_method("is_boss_status_immune") and bool(stage2_state.is_boss_status_immune())
+
+
 static func _cancel_boss_dash(ai_state: Object) -> void:
 	if ai_state == null or ai_state.get("boss_dash_active") == null:
 		return
@@ -137,6 +144,11 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 		return
 	var status: Object = deps.get("status_effect_state", null)
 	if status == null or not status.has_method("apply_status"):
+		return
+	# 2층 속도방어 상태이상 면역(코덱스 리뷰 P2, aa17aaa44): 경직은 status 쪽 면역 처리로 지워지지만 대시 취소는 되돌릴 수
+	# 없으므로 수락 자체를 건너뛴다(paddle_bounce_boss_post_hit_handler._is_boss_status_immune 와 같은 판정). 비행당 1회는 소진.
+	if _is_boss_status_immune(context, deps):
+		_shockwave_fired = true
 		return
 	# 더 센 넉백을 동반한 경직(검기파 보스 적중 등)이 진행 중이면 덮지 않는다.
 	if status.has_method("get_status"):

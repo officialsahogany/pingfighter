@@ -9,6 +9,7 @@ const Controller := preload("res://scripts/characters/smasher_power_smash_motion
 const PowerState := preload("res://scripts/characters/smasher_power_smash_state.gd")
 const BossAi := preload("res://scripts/ai/boss_ai_state.gd")
 const Status := preload("res://scripts/status/status_effect_state.gd")
+const Stage2 := preload("res://scripts/stages/stage2/stage2_boss_skill_state.gd")
 const Motion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const Config := preload("res://scripts/characters/smasher_skill_config.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
@@ -22,6 +23,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_side_push()
 	_dash_and_recovery_interrupt()
+	_speed_defense_immunity()
 	_gates()
 	_once_per_flight_and_replace_rule()
 	_production_path()
@@ -115,6 +117,40 @@ func _dash_and_recovery_interrupt() -> void:
 			pos = next_pos
 			status.update(1.0)
 		_expect(total < -20.0, "%s: boss is displaced over the stagger (%.1f px)" % [mode, total])
+
+
+# 코덱스 리뷰 P2(aa17aaa44): 2층 속도방어 면역 중엔 경직도 대시 취소도 하지 않는다(대시 취소는 면역 처리로 되돌릴 수 없다).
+func _speed_defense_immunity() -> void:
+	var stage2: RefCounted = Stage2.new()
+	stage2._activate_speed_defense(520.0, {}, {"boss_pos": BOSS_POS, "boss_paddle_width": BOSS_WIDTH, "boss_hitbox_height": 40.0})
+	_expect(bool(stage2.is_boss_status_immune()), "fixture: real stage 2 speed defense grants status immunity")
+	var status: RefCounted = Status.new()
+	var ai: RefCounted = BossAi.new()
+	var ai_context := {"ball_pos": Vector2(260.0, 165.0), "ball_vel": Vector2(0.0, -18.0), "ball_active": true, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "play_left": 0.0, "play_right": 760.0}
+	ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
+	var controller: RefCounted = Controller.new()
+	var deps := _deps(_flying_power_state(), status, ai)
+	deps["stage2_boss_skill_state"] = stage2
+	var context := _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0))
+	context["current_stage"] = 2
+	controller.apply_motion(Vector2(0.0, -18.0), 1.0, context, deps)
+	_expect(bool(ai.boss_dash_active), "immune boss keeps its dash")
+	_expect(_stun(status).is_empty() and controller.get_shockwave_count() == 0, "immune boss gets no stagger and no shockwave count")
+	# 컨텍스트 플래그만으로도 같은 판정(deps 에 stage2 상태가 없을 때).
+	var flag_status: RefCounted = Status.new()
+	var flag_ai: RefCounted = BossAi.new()
+	flag_ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
+	var flag_context := _context(Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, -18.0))
+	flag_context["stage2_speed_defense_status_immunity_active"] = true
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, flag_context, _deps(_flying_power_state(), flag_status, flag_ai))
+	_expect(bool(flag_ai.boss_dash_active) and _stun(flag_status).is_empty(), "context immunity flag also skips stagger and dash cancel")
+	# 면역이 아니면(속도방어 없음) 같은 픽스처에서 대시가 정리된다(대조).
+	var plain_ai: RefCounted = BossAi.new()
+	plain_ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
+	var plain_deps := _deps(_flying_power_state(), Status.new(), plain_ai)
+	plain_deps["stage2_boss_skill_state"] = Stage2.new()
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, context, plain_deps)
+	_expect(not bool(plain_ai.boss_dash_active), "control: without speed defense the dash is cancelled")
 
 
 func _gates() -> void:
