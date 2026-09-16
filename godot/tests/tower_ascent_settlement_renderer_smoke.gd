@@ -103,6 +103,7 @@ func _run() -> void:
 	_expect(renderer.get_debug_state().texts.has("gold_gained_value"), "prompt change preserves numeric text cache")
 	var unbound := Renderer.new()
 	_expect(not unbound.is_confirm_hovered(), "negative unprepared hit is false")
+	await _verify_full_bleed_width(flow, surface, renderer, model)
 	await _verify_guardian_tag(flow, surface, renderer)
 	surface.queue_free()
 	await process_frame
@@ -110,6 +111,56 @@ func _run() -> void:
 	print("SETTLEMENT_RENDERER checks=%d failures=%s" % [_checks, JSON.stringify(_failed)])
 	if _failed.is_empty(): print("tower_ascent_settlement_renderer_smoke: ok")
 	quit(0 if _failed.is_empty() else 1)
+
+
+# PW-11(실플레이 10차, 2026-09-16): 등정 종료는 전투 폭(1334)을 유지한다. model.field_width 로 760 저작 패널·레이아웃·
+# 히트 rect 가 (폭−760)/2 = 287 만큼 x 로 옮겨지고, 어둡게 덮는 사각형은 전 폭. 760 이면 오프셋 0(기존 픽셀 무변).
+func _verify_full_bleed_width(flow: Object, surface: Surface, renderer: Object, model: Dictionary) -> void:
+	var narrow: Dictionary = renderer.get_debug_state()
+	var narrow_panel: Rect2 = narrow.layout.panel
+	_expect(narrow_panel == Renderer.PANEL and narrow.draw.get("panel_offset_x", -1.0) == 0.0 and narrow.draw.get("field_width", 0.0) == 760.0, "760 model keeps panel x=%d and offset 0" % int(Renderer.PANEL.position.x))
+	var wide := model.duplicate(true)
+	wide["field_width"] = 1334.0
+	renderer.prepare(wide)
+	var state: Dictionary = renderer.get_debug_state()
+	_expect(state.layout.panel == Rect2(Renderer.PANEL.position + Vector2(287, 0), Renderer.PANEL.size), "1334 panel x = 12 + 287 = 299 (%s)" % str(state.layout.panel))
+	_expect(state.layout.confirm_hit == Rect2(narrow.layout.confirm_hit.position + Vector2(287, 0), narrow.layout.confirm_hit.size), "confirm hit rect shifted by the same 287")
+	var shifted := 0
+	for key: String in narrow.layout:
+		var before: Rect2 = narrow.layout[key]
+		var after: Rect2 = state.layout[key]
+		if after == Rect2(before.position + Vector2(287, 0), before.size):
+			shifted += 1
+		else:
+			_expect(false, "layout box %s not shifted by 287 (%s -> %s)" % [key, str(before), str(after)])
+	_expect(shifted == narrow.layout.size() and shifted > 40, "every layout/hit box shifted together (%d)" % shifted)
+	# 실제 포인터: 옛 760 확인 버튼 자리는 더 이상 hover 가 아니고(반대 레그), 옮겨진 자리에서 hover 다.
+	var mouse := InputEventMouseMotion.new()
+	mouse.position = narrow.layout.confirm_hit.get_center()
+	renderer.handle_pointer(mouse)
+	_expect(not renderer.is_confirm_hovered(), "legacy 760 confirm position no longer hovers (negative)")
+	mouse.position = state.layout.confirm_hit.get_center()
+	renderer.handle_pointer(mouse)
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	state = renderer.get_debug_state()
+	_expect(renderer.is_confirm_hovered() and state.draw.button.get("state", "") == "hover", "confirm hover follows the shifted hit rect")
+	_expect(state.draw.field_width == 1334.0 and state.draw.panel_offset_x == 287.0 and state.draw.panel == state.layout.panel, "draw receipt publishes width 1334 / offset 287 / same panel as layout")
+	# 폭이 바뀌면 restart=false 로도 다시 배치한다(프레임 update 경로).
+	var back := model.duplicate(true)
+	back["field_width"] = 760.0
+	renderer.prepare(back, false)
+	_expect(renderer.get_debug_state().layout.panel == Renderer.PANEL, "width change re-prepares the layout without restart")
+	renderer.prepare(model)
+	# 흐름 소유자: get_settlement_view_model 이 소유자의 playfield_width 를 싣는다.
+	var owner := preload("res://tests/support/stage1_playfield_width_fixture.gd").SelectionOwner.new()
+	owner.set("playfield_width", 1334.0)
+	flow.set("_active_owner", owner)
+	_expect(flow.get_settlement_view_model().get("field_width", 0.0) == 1334.0, "flow settlement model carries the owner battle width")
+	flow.set("_active_owner", null)
+	_expect(flow.get_settlement_view_model().get("field_width", 0.0) == 760.0, "no owner → 760 default (negative)")
+	flow._renderer.prepare_settlement(model)
 
 
 func _verify_guardian_tag(flow: Object, surface: Surface, renderer: Object) -> void:

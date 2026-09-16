@@ -141,3 +141,18 @@ static func vertical_band_field_px(context: Dictionary) -> float:
 	var offset: Vector2 = offset_value if offset_value is Vector2 else Vector2.ZERO
 	var scale := maxf(0.001, float(context.get("render_scale", 1.0)))
 	return maxf(0.0, offset.y) / scale
+
+
+# 풀블리드 세로 띠 그레이드(PW-10 E, 실플레이 10차 2026-09-16): 필드 위에 덮이는 전폭 그레이드 패스(무드·먹·분위기 그늘·
+# 레이지 틴트·바닥 음영)는 필드 사각형이 아니라 이 사각형에 그린다. 띠는 바닥 가장자리 rows 의 거울이라 같은 그레이드를
+# 받아야 필드 끝과 띠 사이에 밝기 경계선이 안 생긴다. 760 레거시·모바일은 띠 0 = 필드 사각형 그대로.
+static func grade_rect(context: Dictionary, width: float, height: float) -> Rect2:
+	var band := grade_band_field_px(context, width)
+	return Rect2(0.0, -band, width, height + band * 2.0)
+
+
+# 그레이드 확장용 띠 두께(전장 단위): 풀블리드일 때만 세로 레터박스 두께, 아니면 0.
+static func grade_band_field_px(context: Dictionary, width: float) -> float:
+	if not Policy.is_full_bleed(width):
+		return 0.0
+	return vertical_band_field_px(context)

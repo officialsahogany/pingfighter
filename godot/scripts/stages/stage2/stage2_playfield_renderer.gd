@@ -1179,7 +1179,8 @@ func _draw_rage_tint(canvas: CanvasItem, context: Dictionary, width: float, heig
 	var rage_tint: float = clamp(float(context.get("stage2_boss_rage_tint", 0.0)), 0.0, 1.0)
 	if rage_tint <= 0.0:
 		return
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(1.0, 0.0, 0.0, min(0.22, 0.20 * rage_tint)))
+	# 풀블리드: 세로 레터박스 띠까지 같은 레이지 틴트(PW-10 E). 760 은 필드 사각형 그대로.
+	canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(1.0, 0.0, 0.0, min(0.22, 0.20 * rage_tint)))
 
 
 func _draw_procedural_fallback(canvas: CanvasItem, width: float, height: float) -> void:

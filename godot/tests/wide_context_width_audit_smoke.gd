@@ -59,6 +59,19 @@ class ViperInputSpy extends RefCounted:
 		seen = config
 		return {}
 
+class SettlementFlow extends RefCounted:
+	var active := true
+	var phase := "RUN_SETTLEMENT"
+	func is_active() -> bool:
+		return active
+	func get_phase_name() -> String:
+		return phase
+
+class FlowRegistry extends RefCounted:
+	var flow: Object
+	func get_cached_instance(key: String) -> Object:
+		return flow if key == "tower_ascent_flow_owner" else null
+
 var _failures: Array[String] = []
 
 func _init() -> void:
@@ -128,6 +141,21 @@ func _run() -> void:
 				Vector2(width - 100.0, 300), Vector2(0, -10), 1.0, 100.0,
 				width - 100.0, -1.0, 150.0, 70.0)
 			_expect(turn.first_center == width - 100.0, "prediction simulation consumes width without play_right")
+	# PW-11(2026-09-16): 탑 등정 종료(RUN_SETTLEMENT)를 포함한 전투-위 비전투 국면은 프레임 동기화가 층 폭을 유지한다.
+	var settlement_flow := SettlementFlow.new()
+	var flow_registry := FlowRegistry.new()
+	flow_registry.flow = settlement_flow
+	for stage in range(1, 8):
+		owner.current_stage = stage
+		for phase in ["RUN_SETTLEMENT", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION"]:
+			settlement_flow.phase = phase
+			owner.playfield_width = 1334.0
+			_expect(Policy.sync_frame(owner, flow_registry) == 1334.0 and owner.playfield_width == 1334.0, "%s retains width stage=%d" % [phase, stage])
+			owner.playfield_width = 760.0
+			_expect(Policy.sync_frame(owner, flow_registry) == 1334.0, "%s promotes 760 → 1334 stage=%d" % [phase, stage])
+	settlement_flow.active = false
+	owner.playfield_width = 760.0
+	_expect(Policy.sync_frame(owner, flow_registry) == 760.0, "inactive flow leaves width alone (negative)")
 	owner.free()
 	for failure in _failures:
 		push_error(failure)

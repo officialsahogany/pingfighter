@@ -4,11 +4,13 @@ extends RefCounted
 # Draw and hit testing share the exact layout. No run state or RNG lives here.
 const PANEL := Rect2(12, 22, 736, 706)
 const INNER_CONTENT_RECT := Rect2(20, 30, 720, 690)
+const PANEL_FIELD_SIZE := Vector2(760, 750) # 저작 기준 전장. 전투 폭(1334)에선 어둡기 덮개만 전 폭, 패널은 중앙 정렬.
 const INK := Color("37241c")
 const MUTED := Color("75583e")
 const GOLD := Color("b58a43")
 const RED := Color("7c3026")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const PerkIcons := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const ItemIcons := preload("res://scripts/hud/active_item_hud_visuals.gd")
 const ItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
@@ -64,6 +66,7 @@ var _record_touch_active := false
 var _static_hud_lod := false
 var _last_draw_receipt: Dictionary = {}
 var _guardian_icons: WeakRef
+var _field_width: float = PANEL_FIELD_SIZE.x
 
 
 func set_guardian_icon_renderer(renderer: Object) -> void:
@@ -325,8 +328,15 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 
 
 func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL) -> void:
+	# PW-11(실플레이 10차, 2026-09-16): 등정 종료는 전투 폭을 유지한다. model.field_width(호출자가
+	# PlayfieldWidthPolicy.get_width(owner) 를 싣는다)가 760 보다 넓으면 760 저작 패널·레이아웃·히트 rect 를
+	# (폭-760)/2 만큼 x 로 옮긴다. 명시 panel_rect 를 준 호출자(760 픽스처 QA)는 그대로.
+	var field_width := maxf(PANEL_FIELD_SIZE.x, float(model.get("field_width", PANEL_FIELD_SIZE.x)))
+	if panel_rect == PANEL:
+		panel_rect = Rect2(PANEL.position + Vector2(WidthPolicy.get_legacy_panel_offset_x(field_width), 0.0), PANEL.size)
 	if not restart and _source_model == model and _layout.get("panel", Rect2()) == panel_rect:
 		return
+	_field_width = field_width
 	_source_model = model.duplicate(true)
 	_model = model.duplicate(true)
 	# Only cached, drawable icons receive layout/hits; never leave an empty socket.
@@ -528,7 +538,8 @@ func draw(canvas: CanvasItem) -> void:
 		return
 	var reduced := _reduced()
 	var alpha := 1.0 if reduced else clampf(_elapsed / 0.25, 0, 1)
-	canvas.draw_rect(Rect2(0, 0, 760, 750), Color(0.018, 0.012, 0.01, 0.9))
+	# 어둡게 덮는 사각형은 전투 전 폭(전투 폭 유지, PW-11); 패널은 _layout 이 이미 중앙 정렬돼 있다.
+	canvas.draw_rect(Rect2(0, 0, _field_width, PANEL_FIELD_SIZE.y), Color(0.018, 0.012, 0.01, 0.9))
 	var paper: Texture2D = _assets.get("paper")
 	if paper != null:
 		canvas.draw_texture_rect_region(paper, _layout.panel, Rect2(64, 338, 896, 860), Color(1, 1, 1, alpha))
@@ -584,6 +595,7 @@ func draw(canvas: CanvasItem) -> void:
 	_text(canvas, "confirm_label", Color("f8e6b6"), 1.0, HORIZONTAL_ALIGNMENT_CENTER, button_label_rect.get_center() - _layout.confirm.get_center())
 	var tooltip := _draw_guardian_tooltip(canvas, alpha) if _guardian_at_pointer() and (not _touch_pointer or _pressed) else _draw_record_tooltip(canvas, hovered, alpha)
 	_last_draw_receipt = {"panel": _layout.panel, "inner": _layout.inner, "confirm_hit": _layout.confirm_hit,
+		"field_width": _field_width, "panel_offset_x": _layout.panel.position.x - PANEL.position.x,
 		"guardian": guardian_receipt, "guardian_tag_draws": 0 if guardian_receipt.is_empty() else 1,
 		"button": receipt, "asset_jobs": _boot_index, "assets_ready": _boot_done, "reduced": reduced,
 		"run_record_icon_count": mini(14, _model.run_record.defeated.size()), "tooltip": tooltip,

@@ -49,7 +49,7 @@ func _init() -> void:
 	owner.set("playfield_width", 1334.0)
 	_expect(Policy.sync_frame(owner, registry) == 1334.0, "stage1 victory to ROUTE_AIM has no width snap")
 	phase.phase = "NODE_MODAL"
-	_expect(Policy.sync_frame(owner, registry) == 760.0, "node modal returns to 760")
+	_expect(Policy.sync_frame(owner, registry) == 1334.0, "node modal keeps the battle width (PW-11 D1, 2026-09-16)")
 	phase.phase = "ROUTE_AIM"
 	owner.set("current_stage", 2)
 	_expect(Policy.sync_frame(owner, registry) == 1334.0, "stage2 ROUTE_AIM uses shared wide policy")

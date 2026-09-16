@@ -288,9 +288,12 @@ func _draw_field_base(canvas: CanvasItem, game_offset: Vector2, game_size: Vecto
 		canvas.draw_texture_rect(field_texture, field_rect, false)
 	else:
 		canvas.draw_rect(field_rect, FIELD_FALLBACK_COLOR)
-	canvas.draw_rect(field_rect, FIELD_SHADE)
 	if WideFloor.is_wide_rect(game_size):
+		# 풀블리드: 바닥 음영도 세로 레터박스 띠까지(PW-10 E) — 띠는 바닥 가장자리 rows 의 거울이라 같은 음영을 받아야 한다.
+		var band: float = maxf(0.0, game_offset.y)
+		canvas.draw_rect(field_rect.grow_individual(0.0, band, 0.0, band), FIELD_SHADE)
 		return
+	canvas.draw_rect(field_rect, FIELD_SHADE)
 	var scale: float = maxf(1.0, game_size.x / LOGICAL.x)
 	var border_width: float = maxf(1.0, roundf(2.0 * scale))
 	canvas.draw_rect(field_rect.grow(scale * 2.0), FIELD_BORDER_WARM, false, border_width, true)

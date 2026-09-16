@@ -150,8 +150,9 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 		return
 	_draw_stage1_floor_vignette(canvas, context, width, height, quality_scale)
 	_draw_stage1_depth_layers(canvas, context, width, height, quality_scale)
-	_draw_stage1_mood_grade(canvas, width, height, quality_scale)
-	_draw_stage1_cyberpunk_atmosphere(canvas, width, height, quality_scale)
+	var grade_rect := FloorArtExtension.grade_rect(context, width, height)
+	_draw_stage1_mood_grade(canvas, width, height, quality_scale, grade_rect)
+	_draw_stage1_cyberpunk_atmosphere(canvas, width, height, quality_scale, grade_rect)
 	_draw_stadium_electric_flow(canvas, width, height, quality_scale)
 	_draw_grid_particles(canvas, width, height, quality_scale)
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
@@ -440,9 +441,11 @@ func _draw_floor_edge_vignette(canvas: CanvasItem, width: float, height: float, 
 		canvas.draw_rect(Rect2(width - 1.0 - float(idx), 0.0, 1.0, height), color)
 
 
-func _draw_stage1_mood_grade(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_MOOD_GRADE_COLOR)
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_MOOD_INK_COLOR)
+func _draw_stage1_mood_grade(canvas: CanvasItem, width: float, height: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
+	# 풀블리드: 세로 레터박스 띠까지 같은 무드·먹 그레이드(PW-10 E). 빈 rect = 필드 사각형(760 레거시 무변).
+	var rect := grade_rect if grade_rect.size.y > 0.0 else Rect2(0.0, 0.0, width, height)
+	canvas.draw_rect(rect, STAGE1_MOOD_GRADE_COLOR)
+	canvas.draw_rect(rect, STAGE1_MOOD_INK_COLOR)
 	if PlayfieldWidthPolicy.is_full_bleed(width):
 		return
 	var edge_steps: int = _get_lod_count(STAGE1_MOOD_EDGE_STEPS, STAGE1_MOOD_EDGE_STEPS_LOD, STAGE1_MOOD_EDGE_STEPS_SEVERE_LOD, quality_scale)
@@ -457,9 +460,9 @@ func _draw_stage1_mood_grade(canvas: CanvasItem, width: float, height: float, qu
 		canvas.draw_rect(Rect2(width - 1.0 - offset, 0.0, 1.0, height), color)
 
 
-func _draw_stage1_cyberpunk_atmosphere(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
+func _draw_stage1_cyberpunk_atmosphere(canvas: CanvasItem, width: float, height: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
 	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0017)
-	_draw_stage1_ominous_shadow(canvas, width, height, pulse, quality_scale)
+	_draw_stage1_ominous_shadow(canvas, width, height, pulse, quality_scale, grade_rect)
 	var cyan_alpha: float = 0.030 + pulse * 0.016
 	var magenta_alpha: float = 0.020 + (1.0 - pulse) * 0.014
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
@@ -482,7 +485,7 @@ func _draw_stage1_cyberpunk_atmosphere(canvas: CanvasItem, width: float, height:
 	_draw_stage1_circuit_ticks(canvas, width, height, pulse, quality_scale)
 
 
-func _draw_stage1_ominous_shadow(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float) -> void:
+func _draw_stage1_ominous_shadow(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
 	var steps: int = _get_lod_count(
 		STAGE1_OMINOUS_SHADOW_STEPS,
 		STAGE1_OMINOUS_SHADOW_STEPS_LOD,
@@ -491,6 +494,9 @@ func _draw_stage1_ominous_shadow(canvas: CanvasItem, width: float, height: float
 	)
 	var top_span: float = height * 0.20
 	var side_span: float = width * 0.16
+	# 풀블리드 세로 띠(PW-10 E): 가장자리 단(idx 0)과 옆 그늘을 띠까지 늘려 필드 끝 rows 와 같은 그늘을 받게 한다.
+	var band_above: float = maxf(0.0, -grade_rect.position.y) if grade_rect.size.y > 0.0 else 0.0
+	var band_below: float = maxf(0.0, grade_rect.end.y - height) if grade_rect.size.y > 0.0 else 0.0
 	for idx in range(steps):
 		var t: float = 1.0 - float(idx) / float(steps)
 		var alpha: float = (0.040 + pulse * 0.010) * t * t
@@ -499,10 +505,12 @@ func _draw_stage1_ominous_shadow(canvas: CanvasItem, width: float, height: float
 		var side_x: float = (side_span / float(steps)) * float(idx)
 		var side_w: float = float(max(1.0, side_span / float(steps) + 1.0))
 		var color := Color(0.0, 2.0 / 255.0, 8.0 / 255.0, alpha)
-		canvas.draw_rect(Rect2(0.0, top_y, width, top_h), color)
-		canvas.draw_rect(Rect2(0.0, height - top_y - top_h, width, top_h), color)
-		canvas.draw_rect(Rect2(side_x, 0.0, side_w, height), color)
-		canvas.draw_rect(Rect2(width - side_x - side_w, 0.0, side_w, height), color)
+		var edge_above: float = band_above if idx == 0 else 0.0
+		var edge_below: float = band_below if idx == 0 else 0.0
+		canvas.draw_rect(Rect2(0.0, top_y - edge_above, width, top_h + edge_above), color)
+		canvas.draw_rect(Rect2(0.0, height - top_y - top_h, width, top_h + edge_below), color)
+		canvas.draw_rect(Rect2(side_x, -band_above, side_w, height + band_above + band_below), color)
+		canvas.draw_rect(Rect2(width - side_x - side_w, -band_above, side_w, height + band_above + band_below), color)
 
 
 func _draw_stage1_signal_glitches(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float) -> void:

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const TowerNoncombatPanel := preload("res://scripts/tower_ascent/tower_noncombat_panel_presentation.gd")
 const PerkHudStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
@@ -631,6 +632,8 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 	var height: float = float(surface.get("height", 750.0))
 	var pillar_width: float = float(surface.get("pillar_width", 80.0))
 	var transform_state: Dictionary = _resolve_playfield_transform(surface)
+	# 풀블리드 세로 레터박스 띠 두께(전장 단위): 탑 비전투 패널 덮개가 띠까지 덮는 데 쓴다(PW-11).
+	transform_state["letterbox_band"] = TowerNoncombatPanel.WideFloor.grade_band_field_px(surface, width)
 	canvas.draw_set_transform(
 		_get_vector2(transform_state, "origin", Vector2.ZERO),
 		0.0,
@@ -664,7 +667,7 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 		# Tower route aim owns a deliberately small same-scene composition. The
 		# full stage pass also owns the previous boss, balloons/obstacles, combat
 		# FX, arena art, and the live ball, so restore only the named route slices.
-		_draw_tower_ascent_playfield_flow_only(canvas, registry, width, height)
+		_draw_tower_ascent_playfield_flow_only(canvas, registry, width, height, transform_state)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_stage_post_playfield_presentation(canvas, registry, surface)
 
@@ -692,7 +695,8 @@ func _draw_tower_ascent_playfield_flow_only(
 	canvas: CanvasItem,
 	registry: Object,
 	width: float = 760.0,
-	height: float = 750.0
+	height: float = 750.0,
+	transform_state: Dictionary = {}
 ) -> void:
 	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
 	if (
@@ -745,10 +749,14 @@ func _draw_tower_ascent_playfield_flow_only(
 					width,
 					height
 				)
+		# PW-11: 탑 비전투 패널의 띠 덮개·760 저작 패널 중앙 정렬(전투 플레이필드 전체 패스의
+		# battle_playfield_scene_drawer._draw_tower_ascent_flow 와 같은 헬퍼).
+		var centered := TowerNoncombatPanel.begin(canvas, phase_name, width, height, transform_state)
 		if _method_accepts_argument_count(flow_owner, "draw", 3):
 			flow_owner.draw(canvas, width, height)
 		else:
 			flow_owner.draw(canvas)
+		TowerNoncombatPanel.end(canvas, centered, transform_state)
 
 
 func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:
