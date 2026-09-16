@@ -127,7 +127,7 @@ const SKILL_DATA := {
 		"cost": 300.0,
 		"color": Color(0.30, 0.88, 1.0),
 		"cooldown": 35.0,
-		"description": "하늘의 벼락을 공에 실어 강타합니다.\n좌/우 방향키로 발사 방향을 지정할 수 있습니다.\n단독 클릭 홀드 시 맞은 반대쪽으로 자동 발사됩니다.",
+		"description": "하늘의 벼락을 공에 실어 강타합니다.\n좌/우 방향키로 발사 방향을 지정할 수 있습니다.\n단독 클릭 홀드 시 맞은 반대쪽으로 자동 발사됩니다.\n벼락이 지나가는 길 양옆의 적을 살짝 밀쳐냅니다.",
 		"how_to_use": "←/→ + 좌클릭 홀드로 발동",
 		"motion_hint": "청백색 뇌광을 두른 공을 발사",
 		"effect_type": "thunder_strike",
@@ -409,7 +409,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Curve strike wrapped in blue-violet lightning"
 		"power_smashing":
 			data["korean"] = "Heavenly Thunder Strike"
-			data["description"] = "Launch the ball wrapped in heavenly lightning. Left/right input controls launch direction."
+			data["description"] = "Launch the ball wrapped in heavenly lightning. Left/right input controls launch direction. The bolt nudges an enemy standing beside its path aside."
 			data["how_to_use"] = "Hold Left/Right + left-click"
 			data["motion_hint"] = "Launch the ball wrapped in blue-white lightning"
 		"magnum_grip":

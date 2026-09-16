@@ -1,6 +1,27 @@
 extends RefCounted
 
 const POWER_SMASH_CONTACT_INTENSITY := 2.0
+# 천뢰격 충격파(실플레이 10차, 2026-09-16): 비격이 보스 열로 올라갈 때 공 궤도 양옆의 보스를 바깥쪽으로 살짝 밀친다.
+# 보스 패들 아래 SHOCKWAVE_REACH_Y 안에 공이 들어오면, 공 x 에서 패들 중심까지의 방향으로 넉백(비행당 1회).
+# 정확히 정면(중심 편차 < SHOCKWAVE_DEADZONE) 이면 밀지 않는다(막기/피격은 그대로).
+const SHOCKWAVE_REACH_Y := 150.0
+const SHOCKWAVE_SIDE_RANGE := 110.0
+const SHOCKWAVE_DEADZONE := 4.0
+const SHOCKWAVE_KNOCKBACK_VEL := 6.0
+const SHOCKWAVE_FRAMES := 14.0
+const SHOCKWAVE_DECAY := 0.85
+const SHOCKWAVE_PARTICLES := 8
+
+var _shockwave_fired := false
+var _shockwave_count := 0
+
+
+func reset() -> void:
+	_shockwave_fired = false
+
+
+func get_shockwave_count() -> int:
+	return _shockwave_count
 
 
 func update_freeze(delta: float, ball_pos: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
@@ -55,7 +76,7 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 				0.0
 			)
 		)
-	return {
+	var result := {
 		"ball_vel": power_state.apply_motion(
 			ball_vel,
 			fps_scale,
@@ -64,6 +85,42 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 			initial_boost_decay_reduction
 		),
 	}
+	_apply_thunder_shockwave(power_state, context, deps)
+	return result
+
+
+# 공 경로(ball_frame_motion_controller.apply_power_motion)에서 매 프레임 호출된다. 비행이 아니면 1회 플래그를 되돌린다.
+func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Dictionary) -> void:
+	if not (power_state.has_method("is_parabola_active") and bool(power_state.is_parabola_active())):
+		_shockwave_fired = false
+		return
+	if _shockwave_fired:
+		return
+	var scene_value: Variant = context.get("scene", {})
+	if not (scene_value is Dictionary):
+		return
+	var scene: Dictionary = scene_value
+	var ball_pos: Vector2 = scene.get("ball_pos", Vector2.ZERO)
+	var ball_vel: Vector2 = scene.get("ball_vel", Vector2.ZERO)
+	if ball_vel.y >= 0.0:
+		return
+	var boss_pos: Vector2 = context.get("boss_pos", Vector2.ZERO)
+	var boss_width: float = float(context.get("boss_paddle_width", 100.0))
+	var boss_height: float = float(context.get("boss_hitbox_height", 40.0))
+	var boss_bottom: float = boss_pos.y + boss_height
+	if ball_pos.y < boss_pos.y or ball_pos.y > boss_bottom + SHOCKWAVE_REACH_Y:
+		return
+	var offset: float = boss_pos.x + boss_width * 0.5 - ball_pos.x
+	if absf(offset) < SHOCKWAVE_DEADZONE or absf(offset) - boss_width * 0.5 > SHOCKWAVE_SIDE_RANGE:
+		return
+	var ai_state: Object = deps.get("ai_state", null)
+	if ai_state == null or not ai_state.has_method("start_paddle_hit_knockback"):
+		return
+	ai_state.start_paddle_hit_knockback(signf(offset) * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
+	_shockwave_fired = true
+	_shockwave_count += 1
+	if power_state.has_method("spawn_particles"):
+		power_state.spawn_particles(ball_pos, SHOCKWAVE_PARTICLES, int(power_state.get_combo_consumed()) if power_state.has_method("get_combo_consumed") else 0)
 
 
 func _trigger_pending_power_hit_anim(context: Dictionary, deps: Dictionary) -> void:
