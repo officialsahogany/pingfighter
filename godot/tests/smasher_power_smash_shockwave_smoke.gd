@@ -112,7 +112,27 @@ func _once_per_flight_and_replace_rule() -> void:
 	var strong_ai: RefCounted = BossAi.new()
 	strong_ai.start_paddle_hit_knockback(-12.0, 18.0, 0.92, true)
 	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), {"power_state": strong_power, "ai_state": strong_ai})
-	_expect(is_equal_approx(float(strong_ai.paddle_hit_knockback_vel), -12.0) and float(strong_ai.paddle_hit_knockback_timer) >= 18.0, "a stronger existing knockback is kept")
+	_expect(is_equal_approx(float(strong_ai.paddle_hit_knockback_vel), -12.0) and is_equal_approx(float(strong_ai.paddle_hit_knockback_timer), 18.0) and is_equal_approx(float(strong_ai.paddle_hit_knockback_decay_per_frame), 0.92), "a stronger existing knockback keeps its velocity, timer and decay untouched")
+	# 잔여 1프레임짜리 강한 넉백도 연장되지 않는다(코덱스 리뷰 b7408d260 P2).
+	var tail_power := _flying_power_state()
+	var tail_ai: RefCounted = BossAi.new()
+	tail_ai.start_paddle_hit_knockback(-12.0, 1.0, 0.92, true)
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), {"power_state": tail_power, "ai_state": tail_ai})
+	_expect(is_equal_approx(float(tail_ai.paddle_hit_knockback_timer), 1.0) and is_equal_approx(float(tail_ai.paddle_hit_knockback_vel), -12.0), "a strong knockback with 1 frame left is not extended to 14")
+	# 서브 정리 뒤 비포물선 프레임 없이 바로 새 발사: 경과가 되감기면 플래그가 풀린다(코덱스 리뷰 b7408d260 P2).
+	var relaunch_power := _flying_power_state()
+	var relaunch_ai: RefCounted = BossAi.new()
+	var relaunch_controller: RefCounted = Controller.new()
+	var relaunch_deps := {"power_state": relaunch_power, "ai_state": relaunch_ai}
+	for frame in range(4):
+		relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
+	_expect(relaunch_controller.get_shockwave_count() == 1, "first launch pushes once")
+	relaunch_ai.clear_paddle_hit_knockback()
+	relaunch_power.reset()
+	relaunch_power.begin_activation(1, 1.0, 0, 30.0)
+	relaunch_power.update_freeze(1.0, 0.3)
+	relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
+	_expect(relaunch_controller.get_shockwave_count() == 2 and is_equal_approx(float(relaunch_ai.paddle_hit_knockback_vel), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "relaunch without an idle frame pushes again (%d)" % relaunch_controller.get_shockwave_count())
 
 
 func _production_path() -> void:

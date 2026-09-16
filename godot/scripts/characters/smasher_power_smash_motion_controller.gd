@@ -14,10 +14,12 @@ const SHOCKWAVE_PARTICLES := 8
 
 var _shockwave_fired := false
 var _shockwave_count := 0
+var _shockwave_last_elapsed := -1.0
 
 
 func reset() -> void:
 	_shockwave_fired = false
+	_shockwave_last_elapsed = -1.0
 
 
 func get_shockwave_count() -> int:
@@ -93,7 +95,13 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Dictionary) -> void:
 	if not (power_state.has_method("is_parabola_active") and bool(power_state.is_parabola_active())):
 		_shockwave_fired = false
+		_shockwave_last_elapsed = -1.0
 		return
+	# 새 발사 확정 = 비행 경과가 되감김(서브 정리 뒤 비포물선 프레임 없이 바로 다시 쏴도 플래그가 풀린다; 코덱스 리뷰 b7408d260 P2).
+	var elapsed: float = float(power_state.get_parabola_elapsed()) if power_state.has_method("get_parabola_elapsed") else 0.0
+	if elapsed < _shockwave_last_elapsed:
+		_shockwave_fired = false
+	_shockwave_last_elapsed = elapsed
 	if _shockwave_fired:
 		return
 	var scene_value: Variant = context.get("scene", {})
@@ -115,6 +123,12 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 		return
 	var ai_state: Object = deps.get("ai_state", null)
 	if ai_state == null or not ai_state.has_method("start_paddle_hit_knockback"):
+		return
+	# 더 센 넉백이 진행 중이면 호출 자체를 건너뛴다(start_ 는 replace=false 여도 타이머를 max 로 늘린다; 코덱스 리뷰 P2).
+	var current_vel: float = float(ai_state.get("paddle_hit_knockback_vel")) if ai_state.get("paddle_hit_knockback_vel") != null else 0.0
+	var current_timer: float = float(ai_state.get("paddle_hit_knockback_timer")) if ai_state.get("paddle_hit_knockback_timer") != null else 0.0
+	if current_timer > 0.0 and absf(current_vel) > SHOCKWAVE_KNOCKBACK_VEL:
+		_shockwave_fired = true
 		return
 	ai_state.start_paddle_hit_knockback(signf(offset) * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
 	_shockwave_fired = true

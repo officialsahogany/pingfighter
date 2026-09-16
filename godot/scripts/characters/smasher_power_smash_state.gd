@@ -281,6 +281,11 @@ func is_parabola_active() -> bool:
 	return runtime_state.is_parabola_active()
 
 
+# 비행 경과(초). 새 발사에서 0 으로 되돌아가므로 "새 비행" 판정에 쓴다(천뢰격 충격파 1회 플래그).
+func get_parabola_elapsed() -> float:
+	return float(runtime_state.get_elapsed())
+
+
 func is_ghost_shot_active() -> bool:
 	return ghost_state.is_active()
 
