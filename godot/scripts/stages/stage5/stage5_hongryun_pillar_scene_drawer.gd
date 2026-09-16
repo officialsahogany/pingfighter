@@ -157,6 +157,11 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 	_draw_inferno_pillar_flourish(canvas, context, view_size, game_offset, game_size, width, height, time_seconds, quality_scale)
 	_perf_end(perf_logger, "stage5.pillar.chrome", sample_start)
 
+	# Wide playfields draw the pillar HUD once, after the playfield, through
+	# draw_pillar_hud_overlay. Drawing it here too doubles the HUD cost per frame.
+	if bool(context.get("defer_pillar_hud_until_after_playfield", false)):
+		_perf_end(perf_logger, "stage5.pillar.total", total_start)
+		return
 	sample_start = _perf_begin(perf_logger)
 	hud_scene_drawer.draw(
 		canvas,

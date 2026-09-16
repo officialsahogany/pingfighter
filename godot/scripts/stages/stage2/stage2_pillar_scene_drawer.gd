@@ -102,6 +102,10 @@ func draw(canvas: CanvasItem, context: Dictionary, registry, states: Dictionary)
 		monkey_event.draw_pillar(canvas, context)
 	_perf_end(perf_logger, "stage2.pillar.monkey", sample_start)
 
+	# Wide playfields draw the pillar HUD once, after the playfield, through
+	# draw_pillar_hud_overlay. Drawing it here too doubles the HUD cost per frame.
+	if bool(context.get("defer_pillar_hud_until_after_playfield", false)):
+		return
 	sample_start = _perf_begin(perf_logger)
 	_draw_stage2_shared_pillar_hud(
 		canvas,

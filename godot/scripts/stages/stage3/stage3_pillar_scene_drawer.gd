@@ -41,6 +41,10 @@ func draw(canvas: CanvasItem, context: Dictionary, registry: Object, states: Dic
 			fallback_renderer.draw(canvas, view_size, game_offset, game_size, height, time_seconds)
 			_perf_end(perf_logger, "stage3.pillar.fallback", fallback_sample_start)
 
+	# Wide playfields draw the pillar HUD once, after the playfield, through
+	# draw_pillar_hud_overlay. Drawing it here too doubles the HUD cost per frame.
+	if bool(context.get("defer_pillar_hud_until_after_playfield", false)):
+		return
 	var hud_sample_start: int = _perf_begin(perf_logger)
 	_draw_stage3_shared_pillar_hud(
 		canvas,
