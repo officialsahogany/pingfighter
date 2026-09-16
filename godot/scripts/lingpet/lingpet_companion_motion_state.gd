@@ -5,12 +5,17 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 const LingpetCompanionDefenseState := preload(
 	"res://scripts/lingpet/lingpet_companion_defense_state.gd"
 )
+const PillarLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const RopeGeometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const COMPANION_RADIUS := 16.0
 const COMPANION_PATROL_SPEED := 120.0
 const COMPANION_PATROL_EDGE_MARGIN := 42.0
+# 풀블리드 HUD 범퍼(기력구슬·활주구슬) 앞 여유: 지상 동행의 중심은 구슬 현(패들 밴드) 끝에서
+# 반지름 + 이 값만큼 떨어져 멈춘다(실플레이 7차, 2026-09-16: 구슬 뒤로 들어가 갇힘).
+const COMPANION_ORB_CLEARANCE := 20.0
 const COMPANION_PATROL_LANE_Y_OFFSET := 0.5
 const COMPANION_PATROL_PAUSE_MIN := 0.4
 const COMPANION_PATROL_PAUSE_MAX := 1.2
@@ -150,6 +155,8 @@ var patrol_speed := 0.0
 var patrol_lane_y := 0.0
 var patrol_min_x := 0.0
 var patrol_max_x := 0.0
+var _orb_bounds_key: Array = []
+var _orb_bounds := Vector2(-INF, INF)
 var defense_decision_timer: float:
 	get:
 		return float(_defense_state.defense_decision_timer)
@@ -1052,11 +1059,41 @@ func _resolve_lane(owner: Object) -> Dictionary:
 	var lane_y: float = floor_y + player_size.y * COMPANION_PATROL_LANE_Y_OFFSET
 	var min_x: float = maxf(COMPANION_PATROL_EDGE_MARGIN, COMPANION_RADIUS + 10.0)
 	var max_x: float = minf(_field_width - COMPANION_PATROL_EDGE_MARGIN, _field_width - COMPANION_RADIUS - 10.0)
+	if PlayfieldWidthPolicy.is_full_bleed(_field_width):
+		var bounds := _resolve_orb_bounds(owner, floor_y, player_size)
+		min_x = maxf(min_x, bounds.x)
+		max_x = minf(max_x, bounds.y)
 	return {
 		"y": clampf(lane_y, COMPANION_RADIUS + 20.0, FIELD_HEIGHT - COMPANION_RADIUS - 20.0),
 		"min_x": min_x,
 		"max_x": max_x,
 	}
+
+
+# 풀블리드 이동 한계 = 기력구슬 현 오른쪽 끝 + 여유 .. 활주구슬 현 왼쪽 끝 − 여유(패들 로프와 같은
+# 원천: 필드 앵커 + 패들 밴드 현). 앵커 계산은 (폭·바닥·패들·캐릭터) 키로 캐시해 매 프레임 할당을 피한다.
+func _resolve_orb_bounds(owner: Object, floor_y: float, player_size: Vector2) -> Vector2:
+	var character := str(_get_owner_value(owner, "selected_character_type", "smasher"))
+	var key: Array = [_field_width, floor_y, player_size, character]
+	if key == _orb_bounds_key:
+		return _orb_bounds
+	var band := Rect2(0.0, floor_y, _field_width, player_size.y)
+	var anchors: Dictionary = PillarLayout.get_field_anchors(_field_width, FIELD_HEIGHT, character)
+	var bounds := Vector2(-INF, INF)
+	for anchor_key in ["gauge_center", "player_dash_center"]:
+		if not anchors.has(anchor_key):
+			continue
+		var center: Vector2 = anchors[anchor_key]
+		var span := RopeGeometry.horizontal_span({"shape": "circle", "center": center, "radius": PillarLayout.PILLAR_ORB_RADIUS_BASE}, band)
+		if span.x > span.y:
+			continue
+		if center.x < _field_width * 0.5:
+			bounds.x = maxf(bounds.x, span.y + COMPANION_RADIUS + COMPANION_ORB_CLEARANCE)
+		else:
+			bounds.y = minf(bounds.y, span.x - COMPANION_RADIUS - COMPANION_ORB_CLEARANCE)
+	_orb_bounds_key = key.duplicate()
+	_orb_bounds = bounds
+	return bounds
 
 
 func _resolve_player_floor_y(owner: Object, player_size: Vector2) -> float:
