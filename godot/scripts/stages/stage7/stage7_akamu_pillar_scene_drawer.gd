@@ -9,6 +9,7 @@ const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.g
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 
 const STAGE7_STATIC_HUD_LOD_SCALE := BattleRenderQuality.FPS_CAP_EFFECT_SCALE
 
@@ -182,6 +183,12 @@ func _draw_stage7_akamu_boss_skill_hud(
 	var state: Object = registry.get_instance("stage7_akamu_state")
 	if state == null or not state.has_method("get_hud_context"):
 		return
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
+	renderer.draw(canvas, hud_context)
+
+
+func _build_boss_skill_hud_context(state: Object, context: Dictionary, registry: Object, view_size: Vector2, game_offset: Vector2, game_size: Vector2) -> Dictionary:
 	var hud_context := context.duplicate(true)
 	hud_scene_drawer.prepare_top_bar_currency(hud_context, registry, game_offset, game_size)
 	hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(hud_context, registry, game_offset, game_size)
@@ -190,11 +197,29 @@ func _draw_stage7_akamu_boss_skill_hud(
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
-	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
 	LingpetRailCard.append_entry(
 		hud_context, registry, "stage7_boss_skill_hud_skills", "stage7_boss_skill_hud_active"
 	)
-	renderer.draw(canvas, hud_context)
+	return hud_context
+
+
+# HUD 범퍼용 카드 rect 게시(실플레이 7차, 2026-09-16): 그리기와 같은 레이아웃(표시 rect = 충돌 rect).
+# 각성 후 4장째 카드도 같은 경로로 게시된다.
+func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
+	var renderer := _get_stage7_boss_skill_renderer(registry)
+	var state: Object = registry.get_instance("stage7_akamu_state")
+	if renderer == null or not renderer.has_method("build_card_layout") or state == null or not state.has_method("get_hud_context"):
+		return {}
+	var game_offset := _context_vector2(context, "game_offset", Vector2.ZERO)
+	var game_size := _context_vector2(context, "game_size", Vector2.ZERO)
+	var view_size := _context_vector2(context, "view_size", game_offset * 2.0 + game_size)
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	return BossSkillCardHudSpec.build_obstacle_cards(renderer, hud_context, "stage7_akamu_state")
+
+
+func _context_vector2(context: Dictionary, key: String, fallback: Vector2) -> Vector2:
+	var value: Variant = context.get(key, fallback)
+	return value if value is Vector2 else fallback
 
 
 func _get_stage7_boss_skill_renderer(registry: Object) -> Object:

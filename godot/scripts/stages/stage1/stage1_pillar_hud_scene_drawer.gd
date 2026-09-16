@@ -488,10 +488,28 @@ func build_hud_obstacle_card_rect(context: Dictionary, registry: Object) -> Rect
 	return build_hud_obstacle_cards(context, registry).get("tray", Rect2())
 
 
+# 2·5·6·7층 카드 레일 소유자(층 필러 드로어). 그 드로어가 그리기와 같은 hud_context 로 카드 rect 를
+# 게시한다(표시 rect = 충돌 rect). 실플레이 7차(2026-09-16): 이 층들은 카드 rect 없이 기본 크기 트레이
+# 캡만 남아 3장째부터 공이 지나갔다.
+const STAGE_CARD_RAIL_DRAWER_KEYS := {
+	2: "stage2_pillar_scene_drawer",
+	5: "stage5_hongryun_pillar_scene_drawer",
+	6: "stage6_tetriser_pillar_scene_drawer",
+	7: "stage7_akamu_pillar_scene_drawer",
+}
+
+
 func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
 	# Supported stages publish the same production layout/visible-rect contract.
 	var stage := int(context.get("current_stage", 1))
-	if stage not in [1, 3, 4] or registry == null:
+	if registry == null:
+		return {}
+	if STAGE_CARD_RAIL_DRAWER_KEYS.has(stage):
+		var stage_drawer := _get_cached_module(registry, str(STAGE_CARD_RAIL_DRAWER_KEYS[stage]))
+		if stage_drawer != null and stage_drawer.has_method("build_hud_obstacle_cards"):
+			return stage_drawer.build_hud_obstacle_cards(context, registry)
+		return {}
+	if stage not in [1, 3, 4]:
 		return {}
 	var variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
 	var sanjeok := SanjeokIdentity.skill_variant(registry, 1, variant) == "sanjeok"

@@ -6,6 +6,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 
 const VASE_LANTERN_PATH := "res://assets/sprites/hud/stage5_hongryun_vase_lantern_sprites_imagegen_v2.png"
 const SNAKE_POT_PATH := "res://assets/sprites/hud/stage5_hongryun_snake_pot_imagegen_v1.png"
@@ -455,17 +456,35 @@ func _draw_stage5_hongryun_boss_skill_hud(
 	var state: Object = registry.get_instance("stage5_hongryun_state")
 	if state == null or not state.has_method("get_hud_context"):
 		return
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
+	hud_context["stage5_hud_quality_scale"] = _get_pillar_quality_scale(context)
+	renderer.draw(canvas, hud_context)
+
+
+func _build_boss_skill_hud_context(state: Object, context: Dictionary, registry: Object, view_size: Vector2, game_offset: Vector2, game_size: Vector2) -> Dictionary:
 	var hud_context: Dictionary = context.duplicate(true)
 	hud_context.merge(state.get_hud_context(null, context), true)
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
-	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
-	hud_context["stage5_hud_quality_scale"] = _get_pillar_quality_scale(context)
 	# Stage 5 routes through this Hongryun drawer, so append the persistent
 	# companion card here as well as the legacy compatibility drawer.
 	LingpetRailCard.append_entry(hud_context, registry, "stage5_boss_skill_hud_skills", "stage5_boss_skill_hud_active")
-	renderer.draw(canvas, hud_context)
+	return hud_context
+
+
+# HUD 범퍼용 카드 rect 게시(실플레이 7차, 2026-09-16): 그리기와 같은 레이아웃(표시 rect = 충돌 rect).
+func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
+	var renderer: Object = _get_stage5_boss_skill_renderer(registry)
+	var state: Object = registry.get_instance("stage5_hongryun_state")
+	if renderer == null or not renderer.has_method("build_card_layout") or state == null or not state.has_method("get_hud_context"):
+		return {}
+	var game_offset := _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var game_size := _as_vector2(context.get("game_size", Vector2.ZERO), Vector2.ZERO)
+	var view_size := _as_vector2(context.get("view_size", game_offset * 2.0 + game_size), game_offset * 2.0 + game_size)
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	return BossSkillCardHudSpec.build_obstacle_cards(renderer, hud_context, "stage5_hongryun_state")
 
 
 func _get_stage5_boss_skill_renderer(registry: Object) -> Object:

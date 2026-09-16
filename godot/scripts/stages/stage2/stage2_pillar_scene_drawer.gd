@@ -8,6 +8,7 @@ const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.g
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const BLOCKING_OVERLAY_LOD_METHODS := [
 	"is_runtime_perk_choice_active",
 	"is_runtime_perk_feedback_active",
@@ -179,22 +180,39 @@ func _draw_stage2_boss_skill_hud(
 	game_offset: Vector2,
 	game_size: Vector2
 ) -> void:
-	var monkey := MonkeyIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey"
-	var renderer: Object = registry.get_instance("tower_monkey_skill_hud_renderer" if monkey else "stage2_boss_skill_hud_renderer")
-	if renderer == null or not renderer.has_method("draw"):
-		return
-	var skill_state: Object = registry.get_instance("tower_monkey_combat_state" if monkey else "stage2_boss_skill_state")
-	if skill_state == null or not skill_state.has_method("get_hud_context"):
+	var rail := _resolve_boss_skill_rail(registry)
+	if rail.is_empty() or not rail.renderer.has_method("draw"):
 		return
 	var perf_logger: Object = context.get("battle_perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
+	var hud_context := _build_boss_skill_hud_context(rail, context, registry, view_size, game_offset, game_size)
+	hud_context["battle_perf_logger"] = perf_logger
+	_perf_end(perf_logger, "stage2.rail.context_build", sample_start)
+	rail.renderer.draw(canvas, hud_context)
+
+
+# 카드 레일 소유자(원숭이 이벤트면 원숭이 레일). 그리기와 충돌 게시가 같은 렌더러·상태를 쓴다.
+func _resolve_boss_skill_rail(registry: Object) -> Dictionary:
+	var monkey := MonkeyIdentity.skill_variant(registry, 2, "cheongringwi") == "monkey"
+	var renderer: Object = registry.get_instance("tower_monkey_skill_hud_renderer" if monkey else "stage2_boss_skill_hud_renderer")
+	if renderer == null:
+		return {}
+	var state_key := "tower_monkey_combat_state" if monkey else "stage2_boss_skill_state"
+	var skill_state: Object = registry.get_instance(state_key)
+	if skill_state == null or not skill_state.has_method("get_hud_context"):
+		return {}
+	return {"renderer": renderer, "state": skill_state, "state_key": state_key, "monkey": monkey}
+
+
+func _build_boss_skill_hud_context(rail: Dictionary, context: Dictionary, registry: Object, view_size: Vector2, game_offset: Vector2, game_size: Vector2) -> Dictionary:
+	var monkey: bool = rail.monkey
+	var skill_state: Object = rail.state
 	var stage_background: Object = registry.get_instance("stage2_pillar_background")
 	var hud_context: Dictionary = _get_dictionary(skill_state.get_hud_context() if monkey else skill_state.get_hud_context(stage_background, context))
 	hud_context["current_stage"] = int(context.get("current_stage", 2))
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
-	hud_context["battle_perf_logger"] = perf_logger
 	if not monkey and WidthPolicy.is_full_bleed(float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))):
 		hud_scene_drawer.prepare_top_bar_currency(context, registry, game_offset, game_size)
 		hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(context, registry, game_offset, game_size)
@@ -206,8 +224,25 @@ func _draw_stage2_boss_skill_hud(
 		hud_context["commando_firearm_panel_rect"] = avoid_rect_value
 	# Hatched lingpet rides this stage's boss skill rail too (companion persists across stages).
 	LingpetRailCard.append_entry(hud_context, registry, "monkey_boss_skill_hud_skills" if monkey else "stage2_boss_skill_hud_skills", "monkey_boss_skill_hud_active" if monkey else "stage2_boss_skill_hud_active")
-	_perf_end(perf_logger, "stage2.rail.context_build", sample_start)
-	renderer.draw(canvas, hud_context)
+	return hud_context
+
+
+# HUD 범퍼용 카드 rect 게시(실플레이 7차, 2026-09-16): 그리기와 같은 레이아웃이라 카드 1~5장 전부·
+# 트레이 캡이 실제 트레이를 따른다. 마지막으로 그린 rect(hud_obstacle_rects)가 있으면 그것을 쓴다.
+func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
+	var rail := _resolve_boss_skill_rail(registry)
+	if rail.is_empty() or not rail.renderer.has_method("build_card_layout"):
+		return {}
+	var game_offset := _context_vector2(context, "game_offset", Vector2.ZERO)
+	var game_size := _context_vector2(context, "game_size", Vector2.ZERO)
+	var view_size := _context_vector2(context, "view_size", game_offset * 2.0 + game_size)
+	var hud_context := _build_boss_skill_hud_context(rail, context, registry, view_size, game_offset, game_size)
+	return BossSkillCardHudSpec.build_obstacle_cards(rail.renderer, hud_context, str(rail.state_key))
+
+
+func _context_vector2(context: Dictionary, key: String, fallback: Vector2) -> Vector2:
+	var value: Variant = context.get(key, fallback)
+	return value if value is Vector2 else fallback
 
 
 func _draw_stage2_shared_pillar_hud(

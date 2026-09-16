@@ -112,7 +112,10 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
 	var game_offset: Vector2 = _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var game_size: Vector2 = _as_vector2(context.get("game_size", Vector2.ZERO), Vector2.ZERO)
-	if view_size.x <= 0.0 or game_offset.x <= 0.0 or game_size.y <= 0.0:
+	# 풀블리드(필러 폭 0)에서도 공용 부유 카드 배치를 쓴다(실플레이 7차, 2026-09-16: 5층만 와이드에서
+	# 카드가 사라지고 범퍼도 없었다). 6·7층과 같은 규약.
+	var wide := BossSkillCardHudSpec.is_wide(context)
+	if view_size.x <= 0.0 or game_size.y <= 0.0 or (game_offset.x <= 0.0 and not wide):
 		return {}
 
 	var entries := _skill_entries(skills)
@@ -120,7 +123,7 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		return {}
 	entries.sort_custom(Callable(self, "_sort_entries"))
 
-	var pillar_w: float = maxf(0.0, game_offset.x)
+	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(game_offset, game_size)
 	var avoid_rect: Rect2 = _as_rect2(context.get("boss_skill_card_avoid_rect", context.get("commando_firearm_panel_rect", Rect2())), Rect2())
 	var metrics: Dictionary = BossSkillCardHudSpec.get_card_metrics(pillar_w)
 	metrics = BossSkillCardHudSpec.fit_tray_card_metrics(metrics, context, entries.size(), avoid_rect)
@@ -141,9 +144,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 		card_x,
 		card_w,
 		scale_factor,
-		avoid_rect, float(metrics.tray_cap_width)
+		avoid_rect, float(metrics.tray_cap_width), wide
 	)
 	card_x -= card_w * BossSkillCardHudSpec.TRAY_CARD_SHIFT
+	if wide:
+		card_x = BossSkillCardHudSpec.get_wide_card_x(context, card_w)
 	var rects := []
 	for idx in range(entries.size()):
 		rects.append(Rect2(
@@ -153,8 +158,14 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	return {
 		"entries": entries,
 		"rects": rects,
+		"stack_rect": BossSkillCardHudSpec.get_stack_rect(rects),
 		"scale_factor": scale_factor,
 	}
+
+
+# 마지막으로 그린 카드 rect(스킬 id → 화면 rect). HUD 범퍼 게시(build_hud_obstacle_cards)가 셔플 중에도
+# 그려진 자리를 쓰고, battle_hud_obstacle_context 가 이 dict 의 해시로 카드 변화(획득·셔플·각성)를 감지한다.
+var hud_obstacle_rects: Dictionary = {}
 
 
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
@@ -170,11 +181,14 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	var layout: Dictionary = build_card_layout(context)
 	if layout.is_empty():
 		_prune_queue_positions([])
+		hud_obstacle_rects.clear()
 		return
 	var entries: Array = _get_array(layout.get("entries", []))
 	var rects: Array = _get_array(layout.get("rects", []))
 	if entries.is_empty() or rects.size() < entries.size():
+		hud_obstacle_rects.clear()
 		return
+	hud_obstacle_rects.clear()
 
 	var scale_factor: float = float(layout.get("scale_factor", 1.0))
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
@@ -196,6 +210,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			_queue_positions, key, target_rect.position.x, target_y, scale_factor, time_seconds
 		)
 		var rect := Rect2(Vector2(float(motion.get("x", target_rect.position.x)), round(float(motion.get("y", target_y)))), target_rect.size)
+		hud_obstacle_rects[key] = rect
 		_draw_card(canvas, rect, entry, scale_factor, time_seconds, quality_scale)
 		if rect.has_point(mouse_pos):
 			hovered_skill = entry

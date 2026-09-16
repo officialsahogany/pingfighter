@@ -11,6 +11,7 @@ const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.g
 const Stage1PillarHudSceneDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 
 const STAGE6_STATIC_HUD_LOD_SCALE := BattleRenderQuality.FPS_CAP_EFFECT_SCALE
 
@@ -182,13 +183,18 @@ func _draw_stage6_tetriser_boss_skill_hud(
 	var state: Object = registry.get_instance("stage6_tetriser_state")
 	if state == null or not state.has_method("get_hud_context"):
 		return
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
+	renderer.draw(canvas, hud_context)
+
+
+func _build_boss_skill_hud_context(state: Object, context: Dictionary, registry: Object, view_size: Vector2, game_offset: Vector2, game_size: Vector2) -> Dictionary:
 	var hud_context: Dictionary = context.duplicate(true)
 	hud_context.merge(state.get_hud_context(null, context), true)
 	hud_context["current_stage"] = 6
 	hud_context["view_size"] = view_size
 	hud_context["game_offset"] = game_offset
 	hud_context["game_size"] = game_size
-	hud_context["time_seconds"] = float(Time.get_ticks_msec()) / 1000.0
 	if WidthPolicy.is_full_bleed(float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH))):
 		hud_scene_drawer.prepare_top_bar_currency(hud_context, registry, game_offset, game_size)
 		hud_scene_drawer._sync_boss_card_avoid_rect_for_boss_hud(hud_context, registry, game_offset, game_size)
@@ -197,7 +203,25 @@ func _draw_stage6_tetriser_boss_skill_hud(
 	# missing the call, so the lingpet skill card never showed and its left-to-right
 	# cooldown wipe never animated on Tetriser.
 	LingpetRailCard.append_entry(hud_context, registry, "stage6_boss_skill_hud_skills", "stage6_boss_skill_hud_active")
-	renderer.draw(canvas, hud_context)
+	return hud_context
+
+
+# HUD 범퍼용 카드 rect 게시(실플레이 7차, 2026-09-16): 그리기와 같은 레이아웃(표시 rect = 충돌 rect).
+func build_hud_obstacle_cards(context: Dictionary, registry: Object) -> Dictionary:
+	var renderer: Object = _get_stage6_boss_skill_renderer(registry)
+	var state: Object = registry.get_instance("stage6_tetriser_state")
+	if renderer == null or not renderer.has_method("build_card_layout") or state == null or not state.has_method("get_hud_context"):
+		return {}
+	var game_offset := _context_vector2(context, "game_offset", Vector2.ZERO)
+	var game_size := _context_vector2(context, "game_size", Vector2.ZERO)
+	var view_size := _context_vector2(context, "view_size", game_offset * 2.0 + game_size)
+	var hud_context := _build_boss_skill_hud_context(state, context, registry, view_size, game_offset, game_size)
+	return BossSkillCardHudSpec.build_obstacle_cards(renderer, hud_context, "stage6_tetriser_state")
+
+
+func _context_vector2(context: Dictionary, key: String, fallback: Vector2) -> Vector2:
+	var value: Variant = context.get(key, fallback)
+	return value if value is Vector2 else fallback
 
 
 func _get_stage6_boss_skill_renderer(registry: Object) -> Object:

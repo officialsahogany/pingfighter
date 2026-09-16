@@ -215,6 +215,26 @@ static func fit_tray_card_metrics(metrics: Dictionary, context: Dictionary, coun
 	return result
 
 
+# HUD 범퍼용 카드 게시(층 공용): 렌더러의 build_card_layout 과 같은 hud_context 로 카드 rect 를 만들어
+# {"tray": 트레이 rect, "cards": [{skill_id, cooldown_key, rect}]} 를 돌려준다. 렌더러가 마지막으로 그린
+# rect(hud_obstacle_rects)를 게시하면 셔플 중에도 그 자리를 쓴다. 표시 rect = 충돌 rect 계약의 단일 원천.
+static func build_obstacle_cards(renderer: Object, hud_context: Dictionary, cooldown_key: String) -> Dictionary:
+	if renderer == null or not renderer.has_method("build_card_layout"):
+		return {}
+	var layout: Dictionary = renderer.build_card_layout(hud_context)
+	if layout.is_empty():
+		return {}
+	var entries: Array = layout.get("entries", [])
+	var rects: Array = layout.get("rects", [])
+	var displayed_value: Variant = renderer.get("hud_obstacle_rects")
+	var displayed: Dictionary = displayed_value if displayed_value is Dictionary else {}
+	var cards: Array[Dictionary] = []
+	for index in range(mini(entries.size(), rects.size())):
+		var id := str(entries[index].get("id", ""))
+		cards.append({"skill_id": id, "cooldown_key": cooldown_key, "rect": displayed.get(id, rects[index])})
+	return {"tray": get_tray_rect(layout.get("stack_rect", get_stack_rect(rects)), hud_context), "cards": cards}
+
+
 static func get_tray_rect(stack: Rect2, context: Dictionary) -> Rect2:
 	if not stack.has_area():
 		return Rect2()

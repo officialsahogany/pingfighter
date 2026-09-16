@@ -131,6 +131,11 @@ func build_card_layout(context: Dictionary) -> Dictionary:
 	return {"entries": entries, "rects": rects, "stack_rect": BossSkillCardHudSpec.get_stack_rect(rects), "scale_factor": scale_factor}
 
 
+# 마지막으로 그린 카드 rect(스킬 id → 화면 rect). HUD 범퍼 게시(build_hud_obstacle_cards)가 셔플 중에도
+# 그려진 자리를 쓰고, battle_hud_obstacle_context 가 이 dict 의 해시로 카드 변화(획득·셔플·각성)를 감지한다.
+var hud_obstacle_rects: Dictionary = {}
+
+
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	var started := RetainedHud.begin_submit(canvas)
 	RetainedHud.begin_boss(canvas)
@@ -144,11 +149,14 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 	var layout: Dictionary = build_card_layout(context)
 	if layout.is_empty():
 		_prune_queue_positions([])
+		hud_obstacle_rects.clear()
 		return
 	var entries: Array = _get_array(layout.get("entries", []))
 	var rects: Array = _get_array(layout.get("rects", []))
 	if entries.is_empty() or rects.size() < entries.size():
+		hud_obstacle_rects.clear()
 		return
+	hud_obstacle_rects.clear()
 	var scale_factor: float = float(layout.get("scale_factor", 1.0))
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO))
 	var pillar_w: float = BossSkillCardHudSpec.get_card_pillar_width(_as_vector2(context.get("game_offset", Vector2.ZERO)), _as_vector2(context.get("game_size", Vector2.ZERO)))
@@ -166,6 +174,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 			_queue_positions, key, target_rect.position.x, target_rect.position.y, scale_factor, time_seconds
 		)
 		var rect := Rect2(Vector2(float(motion.get("x", target_rect.position.x)), round(float(motion.get("y", target_rect.position.y)))), target_rect.size)
+		hud_obstacle_rects[key] = rect
 		_draw_card(canvas, rect, entry, scale_factor, time_seconds)
 		if rect.has_point(mouse_pos):
 			hovered = entry

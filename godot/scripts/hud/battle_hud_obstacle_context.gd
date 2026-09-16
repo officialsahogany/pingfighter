@@ -45,7 +45,10 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 	sources += str(_cached(registry, "tower_sanjeok_combat_state")) + str(_cached(registry, "tower_sanjeok_skill_hud_renderer"))
 	sources += str(_cached(registry, "stage3_boss_skill_state")) + str(_cached(registry, "stage3_boss_skill_hud_renderer"))
 	sources += str(_cached(registry, "stage4_ponk_skill_state")) + str(_cached(registry, "stage4_ponk_boss_skill_hud_renderer"))
-	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer", "stage4_ponk_boss_skill_hud_renderer"]:
+	# 2·5·6·7층 카드 레일(실플레이 7차, 2026-09-16): 표시 rect 가 바뀌면(카드 획득·셔플·각성) 목록을 다시 만든다.
+	sources += str(_cached(registry, "stage2_boss_skill_state")) + str(_cached(registry, "stage5_hongryun_state"))
+	sources += str(_cached(registry, "stage6_tetriser_state")) + str(_cached(registry, "stage7_akamu_state"))
+	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer", "stage4_ponk_boss_skill_hud_renderer", "stage2_boss_skill_hud_renderer", "stage5_hongryun_boss_skill_hud_renderer", "stage6_tetriser_boss_skill_hud_renderer", "stage7_akamu_boss_skill_hud_renderer"]:
 		var renderer := _cached(registry, renderer_key)
 		if renderer != null:
 			sources += str(hash(renderer.get("hud_obstacle_rects")))

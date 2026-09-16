@@ -71,6 +71,11 @@ func get_debug_card_metrics(pillar_width: float) -> Dictionary:
 	return BossSkillCardHudSpec.get_card_metrics(pillar_width)
 
 
+# 마지막으로 그린 카드 rect(스킬 id → 화면 rect). HUD 범퍼 게시(build_hud_obstacle_cards)가 셔플 중에도
+# 그려진 자리를 쓰고, battle_hud_obstacle_context 가 이 dict 의 해시로 카드 변화(획득·셔플·각성)를 감지한다.
+var hud_obstacle_rects: Dictionary = {}
+
+
 func draw(canvas: CanvasItem, context: Dictionary) -> void:
 	var started := RetainedHud.begin_submit(canvas)
 	RetainedHud.begin_boss(canvas)
@@ -141,8 +146,10 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 
 	var layout := build_card_layout(context)
 	if layout.is_empty():
+		hud_obstacle_rects.clear()
 		return
 	var entries: Array = layout.entries
+	hud_obstacle_rects.clear()
 	var view_size: Vector2 = _as_vector2(context.get("view_size", Vector2.ZERO), Vector2.ZERO)
 	var pillar_w: float = layout.pillar_width
 	var scale_factor: float = layout.scale_factor
@@ -157,6 +164,7 @@ func _draw_hud(canvas: CanvasItem, context: Dictionary) -> void:
 		var skill: Dictionary = entries[i]
 		var rect: Rect2 = layout.rects[i]
 		card_rects.append(rect)
+		hud_obstacle_rects[str(skill.get("id", ""))] = rect
 		var card_sample_start: int = _perf_begin(perf_logger)
 		if LingpetRailCard.is_lingpet_skill(skill):
 			LingpetRailCard.draw_card(canvas, rect, skill, scale_factor, time_seconds)
