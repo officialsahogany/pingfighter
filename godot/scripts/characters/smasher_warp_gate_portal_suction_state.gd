@@ -24,7 +24,10 @@ const WG_EXIT_PORTAL_LEAD_FRAMES := 12.0
 # 계약 3: 배출 포탈 = 반대편 상단 모서리. y = 보스 열 + WG_EXIT_Y, x = 게이트 선에서 안쪽으로 WG_EXIT_INSET.
 const WG_EXIT_Y := 90.0
 const WG_EXIT_INSET := 110.0
-# 배출 방향 각(수평 기준). 필드 안쪽 x · 보스 방향(위) y. 결정 D1 참조.
+# 배출 방향: 360도 랜덤(사용자 결정 2026-09-16, 상단 모서리 자동 득점 완화). 수평 ±WG_EXIT_HORIZONTAL_EXCLUSION_DEG 는
+# 제외(벽 사이 수평 왕복 방지). 게임플레이 결과이므로 전역 RNG(매치 시드)로 뽑는다 — 표시용 RNG 금지.
+const WG_EXIT_HORIZONTAL_EXCLUSION_DEG := 8.0
+# 옛 고정 각(안쪽·위 55도). roll_exit_direction 의 RNG 없는 폴백·문서 참고용.
 const WG_EXIT_ANGLE_DEG := 55.0
 # 계약 5: 배출 뒤 같은 공 재포획·재흡입 잠금.
 const WG_RECAPTURE_LOCK_MSEC := 1500
@@ -74,6 +77,8 @@ var _streaks: Array[Dictionary] = []
 var _flashes: Array[Dictionary] = []
 var _streak_accumulator := 0.0
 var _presentation_rng := RandomNumberGenerator.new()
+# 마지막 배출 방향(씰·디버그 표시용).
+var last_exit_direction := Vector2.ZERO
 
 
 func _init() -> void:
@@ -162,6 +167,17 @@ static func get_exit_direction(captured_side: int) -> Vector2:
 	var angle: float = deg_to_rad(WG_EXIT_ANGLE_DEG)
 	# 필드 안쪽(배출 벽의 반대 방향) x, 보스 방향(위) y.
 	return Vector2(-exit_side * cos(angle), -sin(angle))
+
+
+# 360도 랜덤 배출 방향. 수평 ±8도 띠는 제외해 벽 사이 수평 왕복을 막는다. 각은 전역 RNG 에서 1회 뽑는다.
+static func roll_exit_direction() -> Vector2:
+	var exclusion: float = deg_to_rad(WG_EXIT_HORIZONTAL_EXCLUSION_DEG)
+	var half_span: float = PI * 0.5 - exclusion
+	# 위쪽 반원 또는 아래쪽 반원을 고른 뒤, 그 반원 안에서 수평 제외 띠를 뺀 각을 고른다.
+	var upward: bool = randf() < 0.5
+	var offset: float = randf_range(-half_span, half_span)
+	var angle: float = (-PI * 0.5 if upward else PI * 0.5) + offset
+	return Vector2(cos(angle), sin(angle))
 
 
 # ---------------------------------------------------------------------------
@@ -322,12 +338,14 @@ func _tick_capture(
 	if _capture_elapsed_frames < WG_EXIT_DELAY_FRAMES:
 		return result
 
-	# 계약 3: 배출. 속력 = 포획 당시 속력(하한 서브 속력), 방향 = 안쪽·보스 방향 대각.
+	# 계약 3: 배출. 속력 = 포획 당시 속력(하한 서브 속력), 방향 = 360도 랜덤(수평 ±8도 제외).
 	if not _exit_portal_spawned:
 		_exit_portal_spawned = true
 		result["warp_gate_portal_spawn"] = _build_exit_portal_spawn(exit_center, exit_side)
 	var exit_speed: float = maxf(_captured_speed, _get_minimum_exit_speed(deps))
-	var exit_vel: Vector2 = get_exit_direction(capture_side) * exit_speed
+	var exit_direction: Vector2 = roll_exit_direction()
+	last_exit_direction = exit_direction
+	var exit_vel: Vector2 = exit_direction * exit_speed
 	_register_exit_contact(deps)
 	_play_exit_audio(deps)
 	_spawn_flash(exit_center, "exit", exit_side)

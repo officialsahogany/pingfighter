@@ -109,6 +109,7 @@ func _run() -> void:
 	_test_contract2b_paddle_under_ball_keeps_paddle_priority()
 	_test_review_unblockable_paddle_and_diagonal_landing()
 	_test_contract3_exit_opposite_top_after_one_second()
+	_test_contract3_random_exit_direction()
 	_test_contract3_reverse_leg_right_capture_exits_left_top()
 	_test_contract3_fps_scale_correction()
 	_test_contract4_exit_portal_life_and_audio_once()
@@ -479,16 +480,51 @@ func _test_contract3_exit_opposite_top_after_one_second() -> void:
 	var release_vel: Vector2 = _vec(harness, "ball_vel")
 	# 배출 프레임의 스냅샷은 배출 포탈 중심 근처(같은 프레임 step_motion 으로 1틱 이동)여야 한다.
 	_expect(release_pos.distance_to(expected_exit) <= captured_speed * 1.5 + 0.01, "배출 위치는 반대편(우측) 상단 포탈 중심이어야 한다: %s vs %s" % [release_pos, expected_exit])
-	_expect(release_vel.x < 0.0 and release_vel.y < 0.0, "배출 방향은 필드 안쪽(우측 벽 반대)·보스 방향 대각이어야 한다: %s" % release_vel)
+	# 배출 방향 = 360도 랜덤(수평 ±8도 제외). 단위 방향이고 수직 성분이 sin(8도) 이상.
+	_expect(release_vel.length() > 0.0 and absf(release_vel.normalized().y) >= sin(deg_to_rad(SuctionState.WG_EXIT_HORIZONTAL_EXCLUSION_DEG)) - 0.001, "배출 방향은 수평 제외 띠 밖의 랜덤 각이어야 한다: %s" % release_vel)
+	_expect(release_vel.normalized().distance_to(suction.last_exit_direction) < 0.001, "배출 속도 방향은 기록된 last_exit_direction 과 같다")
 	var min_speed: float = float(ball_physics.get_minimum_rally_speed())
 	_expect(absf(release_vel.length() - maxf(captured_speed, min_speed)) < 0.06, "배출 속력은 포획 당시 속력(하한 서브 속력)이어야 한다: %.3f" % release_vel.length())
 	_expect(str(ball_intensity.get_last_hit_by()) == "player", "배출된 공은 플레이어 타구여야 한다")
 	_expect(int(suction.release_count) == 1, "배출 카운트 1")
 	_expect(int(harness["audio"].exit_calls) == 1, "배출 순간 큐가 정확히 1회 울려야 한다")
-	# 배출 뒤 실제 스테퍼로 계속 위로 날아간다.
+	# 배출 뒤 실제 스테퍼로 뽑힌 방향대로 계속 날아간다(랜덤이라 위/아래 어느 쪽이든 부호가 유지된다).
+	var exit_direction: Vector2 = release_vel.normalized()
 	for _frame in range(3):
 		_expect(_step(harness) == "", "배출 직후 실점이 나면 안 된다")
-	_expect(_vec(harness, "ball_pos").y < release_pos.y, "배출된 공은 보스 방향으로 계속 올라가야 한다")
+	var travelled: Vector2 = _vec(harness, "ball_pos") - release_pos
+	_expect(signf(travelled.y) == signf(exit_direction.y), "배출된 공은 뽑힌 방향의 세로 부호대로 계속 날아간다 (%s)" % travelled)
+
+
+# 사용자 결정(2026-09-16): 배출 방향 360도 랜덤. 전역 RNG(매치 시드) 사용, 수평 ±8도 제외, 4사분면 전부 등장, 시드 결정적.
+func _test_contract3_random_exit_direction() -> void:
+	var exclusion: float = sin(deg_to_rad(SuctionState.WG_EXIT_HORIZONTAL_EXCLUSION_DEG))
+	seed(20260916)
+	var quadrants := {"up_left": 0, "up_right": 0, "down_left": 0, "down_right": 0}
+	var first: Array = []
+	for index in range(400):
+		var direction: Vector2 = SuctionState.roll_exit_direction()
+		_expect(absf(direction.length() - 1.0) < 0.001, "랜덤 배출 방향은 단위 벡터")
+		_expect(absf(direction.y) >= exclusion - 0.0001, "수평 ±8도 띠는 제외된다 (%s)" % direction)
+		var key: String = ("up" if direction.y < 0.0 else "down") + ("_left" if direction.x < 0.0 else "_right")
+		quadrants[key] = int(quadrants[key]) + 1
+		if index < 8:
+			first.append(direction)
+	for key in quadrants:
+		_expect(int(quadrants[key]) >= 60, "400회 중 %s 사분면 60회 이상 (%d)" % [key, int(quadrants[key])])
+	# 같은 시드면 같은 순서(씰 재현·리플레이 결정성).
+	seed(20260916)
+	for index in range(8):
+		_expect(SuctionState.roll_exit_direction().distance_to(first[index]) < 0.000001, "시드가 같으면 배출 각 순서가 같다 (%d)" % index)
+	# 옛 고정 각 API 는 남아 있되(문서·폴백) 배출은 랜덤을 쓴다: 두 번의 포획→배출이 서로 다른 방향을 낼 수 있다.
+	seed(7)
+	var seen := {}
+	for trial in range(6):
+		var harness: Dictionary = _make_harness(FIELD_WIDTH, 500.0)
+		_capture_left(harness)
+		_run_until(harness, int(SuctionState.WG_EXIT_DELAY_FRAMES) + 2, func(h: Dictionary) -> bool: return int(h["suction"].release_count) > 0)
+		seen[str((harness["suction"].last_exit_direction as Vector2).snapped(Vector2(0.01, 0.01)))] = true
+	_expect(seen.size() >= 3, "실제 포획→배출 6회가 서로 다른 방향을 낸다 (%d)" % seen.size())
 
 
 func _test_contract3_reverse_leg_right_capture_exits_left_top() -> void:
@@ -506,7 +542,7 @@ func _test_contract3_reverse_leg_right_capture_exits_left_top() -> void:
 	_expect(is_equal_approx(expected_exit.x, SuctionState.WG_EXIT_INSET), "오른쪽 포획의 배출 x 는 좌측 게이트 선에서 안쪽 110 이어야 한다")
 	_expect(_vec(harness, "ball_pos").distance_to(expected_exit) <= 14.0 * 1.5 + 0.01, "오른쪽 포탈 포획은 좌측 상단에서 배출돼야 한다: %s" % _vec(harness, "ball_pos"))
 	var vel: Vector2 = _vec(harness, "ball_vel")
-	_expect(vel.x > 0.0 and vel.y < 0.0, "좌측 상단 배출은 필드 안쪽(+x)·보스 방향이어야 한다: %s" % vel)
+	_expect(vel.length() > 0.0 and absf(vel.normalized().y) >= sin(deg_to_rad(SuctionState.WG_EXIT_HORIZONTAL_EXCLUSION_DEG)) - 0.001, "좌측 상단 배출도 360도 랜덤(수평 제외)이어야 한다: %s" % vel)
 	# 와이드(1334) 필드: 게이트 선이 로프 경계라 배출도 로프 기준.
 	var wide: Dictionary = _make_harness(WIDE_WIDTH)
 	var wide_center: Vector2 = wide["warp_gate"].get_portal_suction_center(-1)
