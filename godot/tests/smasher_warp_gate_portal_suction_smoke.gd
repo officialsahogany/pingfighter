@@ -107,6 +107,7 @@ func _run() -> void:
 	_test_contract2a_capture_radius_hides_ball_and_blocks_score()
 	_test_contract2b_floor_band_capture_precedes_boss_score()
 	_test_contract2b_paddle_under_ball_keeps_paddle_priority()
+	_test_review_unblockable_paddle_and_diagonal_landing()
 	_test_contract3_exit_opposite_top_after_one_second()
 	_test_contract3_reverse_leg_right_capture_exits_left_top()
 	_test_contract3_fps_scale_correction()
@@ -390,6 +391,46 @@ func _test_contract2b_floor_band_capture_precedes_boss_score() -> void:
 	_place_ball(player_harness, Vector2(44.0, 690.0), Vector2(0.0, 22.0), "player")
 	var player_outcome: Dictionary = _run_until(player_harness, 8, func(_h: Dictionary) -> bool: return false)
 	_expect(str(player_outcome.get("score_event", "")) == "boss", "플레이어 타구는 포탈 띠 바닥에서도 포획되지 않고 boss 실점이어야 한다")
+
+
+# 코덱스 리뷰 f484cc5cb P2: 받아칠 수 없는 패들(쿨다운 중·공보다 위에 떠 있음)은 포획을 막지 않고,
+# 대각선으로 띠에 착지하는 공은 바닥을 지나는 시점의 x 로 판정한다.
+func _test_review_unblockable_paddle_and_diagonal_landing() -> void:
+	# (1) 패들이 띠 아래에 있지만 충돌 쿨다운 중 → 반사 0, 포획 1, 실점 0.
+	var cooldown_harness: Dictionary = _make_harness(FIELD_WIDTH, 0.0)
+	_place_ball(cooldown_harness, Vector2(44.0, 690.0), Vector2(0.0, 22.0), "boss")
+	(cooldown_harness["context"] as Dictionary)["player_collision_cooldown"] = 30.0
+	var cooldown_outcome: Dictionary = _run_until(cooldown_harness, 8, func(h: Dictionary) -> bool: return bool(h["warp_gate"].is_ball_captured()))
+	_expect(str(cooldown_outcome.get("score_event", "")) == "" and bool(cooldown_harness["warp_gate"].is_ball_captured()), "쿨다운 중인 패들은 포획을 막지 않는다 (event=%s)" % str(cooldown_outcome.get("score_event", "")))
+	# (2) 패들이 공보다 위에 떠 있음(근두운 비행 고도) → 포획.
+	var airborne_harness: Dictionary = _make_harness(FIELD_WIDTH, 0.0)
+	_place_ball(airborne_harness, Vector2(44.0, 690.0), Vector2(0.0, 22.0), "boss")
+	(airborne_harness["context"] as Dictionary)["player_pos"] = Vector2(0.0, 400.0)
+	var airborne_outcome: Dictionary = _run_until(airborne_harness, 8, func(h: Dictionary) -> bool: return bool(h["warp_gate"].is_ball_captured()))
+	_expect(str(airborne_outcome.get("score_event", "")) == "" and bool(airborne_harness["warp_gate"].is_ball_captured()), "공보다 위에 떠 있는 패들은 포획을 막지 않는다 (event=%s)" % str(airborne_outcome.get("score_event", "")))
+	# (3) 대각선 착지: (65,725) 속도 (-18,20) fps_scale 2 → 바닥 통과 x ≈ 32 (띠 안) → 포획. 오른쪽 대칭도.
+	for side in [-1, 1]:
+		var diagonal_harness: Dictionary = _make_harness(FIELD_WIDTH, 500.0 if side < 0 else 100.0)
+		var start_x: float = 65.0 if side < 0 else FIELD_WIDTH - 65.0
+		_place_ball(diagonal_harness, Vector2(start_x, 725.0), Vector2(18.0 * float(side), 20.0), "boss")
+		var diagonal_outcome: Dictionary = _run_until_delta(diagonal_harness, 4, DELTA * 2.0, func(h: Dictionary) -> bool: return bool(h["warp_gate"].is_ball_captured()))
+		_expect(str(diagonal_outcome.get("score_event", "")) == "" and bool(diagonal_harness["warp_gate"].is_ball_captured()), "대각선 낙하는 바닥 통과 x 로 포획한다 (side %d, event=%s)" % [side, str(diagonal_outcome.get("score_event", ""))])
+		_expect(int(diagonal_harness["suction"].get_capture_side()) == side, "대각선 낙하 포획 쪽 (side %d)" % side)
+	# (4) 대조: 띠 밖으로 벗어나며 바닥에 닿는 대각선 공은 포획하지 않는다(현재 x 는 띠 안, 바닥 x 는 밖).
+	var away_harness: Dictionary = _make_harness(FIELD_WIDTH, 500.0)
+	_place_ball(away_harness, Vector2(55.0, 725.0), Vector2(30.0, 20.0), "boss")
+	var away_outcome: Dictionary = _run_until_delta(away_harness, 4, DELTA * 2.0, func(_h: Dictionary) -> bool: return false)
+	_expect(not bool(away_harness["warp_gate"].is_ball_captured()) and str(away_outcome.get("score_event", "")) == "boss", "띠 밖으로 나가며 닿는 공은 포획하지 않는다 (event=%s)" % str(away_outcome.get("score_event", "")))
+
+
+func _run_until_delta(harness: Dictionary, max_frames: int, delta: float, predicate: Callable) -> Dictionary:
+	for frame in range(max_frames):
+		var event: String = _step(harness, delta)
+		if event != "":
+			return {"score_event": event, "frames": frame + 1}
+		if predicate.call(harness):
+			return {"score_event": "", "frames": frame + 1}
+	return {"score_event": "", "frames": max_frames, "timeout": true}
 
 
 func _test_contract2b_paddle_under_ball_keeps_paddle_priority() -> void:

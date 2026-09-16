@@ -206,11 +206,15 @@ func apply_ball_motion(
 	var projected_pos: Vector2 = ball_pos + ball_vel * boost * safe_scale
 
 	# 계약 2(b): 포탈 x 띠 안에서 바닥까지 내려오면 포획(이 프레임 이동 예측 포함 → 실점 게이트보다 먼저).
+	# 띠 판정 x 는 바닥을 지나는 시점의 x(대각선 낙하; 코덱스 리뷰 f484cc5cb P2-2).
 	var floor_capture_y: float = _get_floor_capture_y(context)
 	if projected_pos.y >= floor_capture_y and not _player_paddle_covers(ball_pos, projected_pos, context):
+		var step_vel: Vector2 = ball_vel * boost * safe_scale
+		var floor_ratio: float = clampf((floor_capture_y - ball_pos.y) / step_vel.y, 0.0, 1.0) if step_vel.y > 0.0001 else 1.0
+		var floor_x: float = ball_pos.x + step_vel.x * floor_ratio
 		for side in [-1, 1]:
 			var band_center: Vector2 = get_portal_center(side, gate_lines, portal_y)
-			if absf(ball_pos.x - band_center.x) <= WG_PORTAL_BAND_HALF_WIDTH:
+			if absf(floor_x - band_center.x) <= WG_PORTAL_BAND_HALF_WIDTH:
 				return _begin_capture(side, band_center, ball_vel, context, deps)
 
 	var nearest_side := 0
@@ -376,14 +380,20 @@ func _get_floor_capture_y(context: Dictionary) -> float:
 	return minf(height - ball_radius, player_pos.y + paddle_size.y)
 
 
-# 플레이어 패들(히트박스 여유 포함)이 공 아래에 있으면 이 프레임의 step_motion 패들 반사가 우선이다.
+# 플레이어 패들(히트박스 여유 포함)이 공 아래에 있고 실제로 받아칠 수 있으면 이 프레임의 step_motion 패들 반사가 우선이다.
+# 받아칠 수 없는 패들(충돌 쿨다운 중, 공보다 위에 떠 있음: 근두운 등)은 포획을 막지 않는다(코덱스 리뷰 f484cc5cb P2-1).
 func _player_paddle_covers(ball_pos: Vector2, projected_pos: Vector2, context: Dictionary) -> bool:
 	var player_pos: Vector2 = _get_vector2(context, "player_pos", Vector2(-INF, 0.0))
 	if not is_finite(player_pos.x):
 		return false
+	if float(context.get("player_collision_cooldown", 0.0)) > 0.0:
+		return false
 	var paddle_size: Vector2 = _get_vector2(context, "player_paddle_size", Vector2(155.0, 50.0))
 	var padding: float = float(context.get("hitbox_padding", 5.0))
 	var ball_radius: float = maxf(1.0, float(context.get("ball_size", 28.6)) * 0.5)
+	# 패들 바닥이 공 중심보다 위면(공이 패들 아래를 지남) 반사가 불가능하다.
+	if player_pos.y + paddle_size.y + padding < ball_pos.y:
+		return false
 	var left: float = player_pos.x - padding - ball_radius
 	var right: float = player_pos.x + paddle_size.x + padding + ball_radius
 	for x in [ball_pos.x, projected_pos.x]:
