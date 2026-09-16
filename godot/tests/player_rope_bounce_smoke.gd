@@ -69,16 +69,33 @@ func _init() -> void:
 			dash.tick()
 			check(is_equal_approx(dash.pos.x, dash_start), "stagger stationary frame %d" % tick)
 		check(dash.audio.bounces == 1, "trampoline once on stagger release")
+		# 실플레이 10차(2026-09-16): 경직이 풀리면 튕김 이동 중에도 입력 잠금이 없다. 순수 튕김 거리는 입력 0 으로 잰다.
+		check(not dash.movement.is_rope_motion_active() and dash.movement.is_rope_bounce_travelling(), "bounce travel never locks input")
+		dash.input.direction = 0.0
 		for tick in range(50):
-			if not dash.movement.is_rope_motion_active():
+			if not dash.movement.is_rope_bounce_travelling():
 				break
 			dash.tick()
 		check(absf(dash.pos.x - dash_start - 199.35) <= 1.0, "PW7 dash 200 px ignores resistance %s" % resistance)
 		check(dash.audio.bounces == 1, "no repeated cue")
 		check(dash.dash.get_snapshot().get("tokens", -1) == tokens.get("tokens", -2), "spent token remains spent")
 		var released_x := dash.pos.x
+		dash.input.direction = -1.0
 		dash.tick()
 		check(dash.pos.x < released_x, "input resumes immediately")
+		# 튕김 이동 도중에도 조작이 겹친다: 같은 조건에서 입력을 유지하면 순수 튕김보다 덜 밀리고, 활주도 곧바로 시작된다.
+		var held := Fixture.new()
+		held.dash.reset_full(3)
+		check(held.dash.start(-1, false), "held-input dash starts")
+		held.tick()
+		for tick in range(5):
+			held.tick()
+		check(not held.movement.is_rope_motion_active(), "held input: bounce travel unlocked after the 5f stagger")
+		var held_start := held.pos.x
+		for tick in range(3):
+			held.tick()
+		check(held.pos.x - held_start < 3.0 * 28.0, "held input toward the orb counters the bounce (%.1f)" % (held.pos.x - held_start))
+		check(held.dash.start(1, false), "a new dash can start during the bounce travel")
 		print("PW7_PLAYER resistance=%s walk_px=%.4f dash_px=%.4f" % [resistance, walk.pos.x - walk_start, released_x - dash_start])
 	var airborne := Fixture.new()
 	var nimbus := Nimbus.new()
@@ -127,8 +144,9 @@ func _check_walk_input_and_bounds() -> void:
 		check(dash.dash.start(side, false), "bounds dash starts")
 		dash.tick()
 		var origin := dash.pos.x
+		dash.input.direction = 0.0
 		for tick in range(60):
-			if not dash.movement.is_rope_motion_active(): break
+			if not dash.movement.is_rope_bounce_travelling() and not dash.movement.is_rope_motion_active(): break
 			dash.tick()
 			check(dash.pos.x >= dash.tangent - 0.01 and dash.pos.x <= right_tangent + 0.01, "200 px rebound stays between both orb tangents")
 		check(absf(absf(dash.pos.x - origin) - 199.35) <= 1.0, "both orb rebound distances doubled")

@@ -12,6 +12,8 @@ const CARD_SOLAR_BOLT := "nimbus_solar_bolt"
 const CARD_THUNDER_ORB := "nimbus_thunder_orb"
 const CARD_CLOUD_DROP := "nimbus_cloud_drop"
 const CLICK_DOUBLE_MSEC := 300
+# 비행 중 A/D 더블탭 활공: 얼음 활주 초속의 1.5배(감쇠 동일 → 거리도 1.5배). 사용자 결정 2026-09-16.
+const GLIDE_SPEED_SCALE := 1.5
 # 방향/상승키도 지운다: 풍운천선무(A→W→D)·회복/정화(W) 같은 키 순서 초식이 비행 중 열리지 않도록. 이동·고도·활주는
 # 컨트롤러가 원본 스냅샷에서 따로 읽는다(실플레이 9차 2026-09-16: 근두운 중 풍운천선무 발동).
 const SEALED_INPUT_KEYS: Array[String] = [
@@ -159,7 +161,8 @@ func _resolve_skill_runtime(deps: Dictionary) -> Object:
 	return _skill_runtime
 
 
-# 비행(FLY) 중 카드 입력. 좌클릭 2연타 = 천뢰반격, 우클릭 = 뇌령주. 비용은 호출자가 special_gauge 에서 뺀다.
+# 비행(FLY) 중 카드 입력. 좌클릭 1회 = 천뢰반격(사용자 결정 2026-09-16, 2연타 폐기), 우클릭 = 뇌령주.
+# 비용은 호출자가 special_gauge 에서 뺀다.
 func _update_card_inputs(snapshot: Dictionary, current_msec: int, special_gauge: float, player_pos: Vector2, deps: Dictionary) -> float:
 	var runtime := _resolve_skill_runtime(deps)
 	if runtime == null or state != Phase.FLY:
@@ -167,16 +170,10 @@ func _update_card_inputs(snapshot: Dictionary, current_msec: int, special_gauge:
 		return 0.0
 	var cost := 0.0
 	var origin := player_pos + Vector2(_paddle_size.x * 0.5, 0.0)
-	if bool(snapshot.get("mouse_left_just_pressed", false)):
-		if _first_click_msec >= 0 and current_msec - _first_click_msec <= CLICK_DOUBLE_MSEC:
-			_first_click_msec = -1
-			if runtime.can_cast(CARD_SOLAR_BOLT, current_msec, special_gauge - cost):
-				cost += float(runtime.request_cast(CARD_SOLAR_BOLT, current_msec, origin))
-				_last_card_cast = CARD_SOLAR_BOLT
-		else:
-			_first_click_msec = current_msec
-	elif _first_click_msec >= 0 and current_msec - _first_click_msec > CLICK_DOUBLE_MSEC:
-		_first_click_msec = -1
+	_first_click_msec = -1
+	if bool(snapshot.get("mouse_left_just_pressed", false)) and runtime.can_cast(CARD_SOLAR_BOLT, current_msec, special_gauge - cost):
+		cost += float(runtime.request_cast(CARD_SOLAR_BOLT, current_msec, origin))
+		_last_card_cast = CARD_SOLAR_BOLT
 	if bool(snapshot.get("secondary_action_just_pressed", false)) and runtime.can_cast(CARD_THUNDER_ORB, current_msec, special_gauge - cost):
 		cost += float(runtime.request_cast(CARD_THUNDER_ORB, current_msec, origin))
 		_last_card_cast = CARD_THUNDER_ORB
@@ -336,7 +333,7 @@ func _begin_glide(direction: float, deps: Dictionary) -> void:
 		return
 	if not dash.token_state.consume_full_dash_token(dash._get_dash_recharge_frames(deps.get("runtime_perk_state"), deps.get("registry"))):
 		return
-	_glide_speed = Weather.ICE_DASH_SLIDE_INITIAL_SPEED
+	_glide_speed = Weather.ICE_DASH_SLIDE_INITIAL_SPEED * GLIDE_SPEED_SCALE
 	_glide_dir = direction
 
 

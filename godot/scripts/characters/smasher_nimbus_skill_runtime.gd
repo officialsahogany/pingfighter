@@ -35,7 +35,7 @@ const CARDS := {
 		"name": SOLAR_BOLT, "korean": "천뢰반격", "cost": 80.0, "cooldown": 3.0,
 		"color": Color(0.98, 0.86, 0.35),
 		"description": "근두운 위에서 벼락여우의 천뢰를 불러 공에 낙뢰를 내립니다.\n공은 속도를 보존한 채 보스 쪽으로 되받아쳐집니다(벼락여우 1성).",
-		"how_to_use": "비행 중 좌클릭 빠르게 2번",
+		"how_to_use": "비행 중 좌클릭",
 		"motion_hint": "황금빛 낙뢰가 공을 때려 위로 되돌림",
 		"effect_type": "nimbus_solar_bolt",
 	},

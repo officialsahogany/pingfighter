@@ -35,6 +35,14 @@ func reset() -> void:
 func is_active() -> bool:
 	return stagger_frames > 0.0 or absf(velocity) > 0.05
 
+
+# 플레이어 입력 잠금: 충돌 경직(5프레임)만. 튕겨나가는 이동은 위치 전용이라 즉시 조작·활주가 가능하다
+# (실플레이 10차, 2026-09-16: 구슬에 대시 뒤 통제불능 제거). 보스는 옛 규약(이동 전체 잠금) 유지.
+func is_input_locked() -> bool:
+	if _player_motion:
+		return stagger_frames > 0.0
+	return is_active()
+
 func start(velocity_value: float, decay_value: float) -> void:
 	# Self-induced rope motion never enters hostile knockback resistance/cleanse.
 	pending_walk_push = 0.0

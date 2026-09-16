@@ -27,6 +27,8 @@ const WG_EXIT_INSET := 110.0
 # 배출 방향: 360도 랜덤(사용자 결정 2026-09-16, 상단 모서리 자동 득점 완화). 수평 ±WG_EXIT_HORIZONTAL_EXCLUSION_DEG 는
 # 제외(벽 사이 수평 왕복 방지). 게임플레이 결과이므로 전역 RNG(매치 시드)로 뽑는다 — 표시용 RNG 금지.
 const WG_EXIT_HORIZONTAL_EXCLUSION_DEG := 8.0
+# 위(보스 쪽) 반원 확률. 사용자 결정(2026-09-16): 위 30% / 아래 70%.
+const WG_EXIT_UP_CHANCE := 0.30
 # 옛 고정 각(안쪽·위 55도). roll_exit_direction 의 RNG 없는 폴백·문서 참고용.
 const WG_EXIT_ANGLE_DEG := 55.0
 # 계약 5: 배출 뒤 같은 공 재포획·재흡입 잠금.
@@ -174,7 +176,7 @@ static func roll_exit_direction() -> Vector2:
 	var exclusion: float = deg_to_rad(WG_EXIT_HORIZONTAL_EXCLUSION_DEG)
 	var half_span: float = PI * 0.5 - exclusion
 	# 위쪽 반원 또는 아래쪽 반원을 고른 뒤, 그 반원 안에서 수평 제외 띠를 뺀 각을 고른다.
-	var upward: bool = randf() < 0.5
+	var upward: bool = randf() < WG_EXIT_UP_CHANCE
 	var offset: float = randf_range(-half_span, half_span)
 	var angle: float = (-PI * 0.5 if upward else PI * 0.5) + offset
 	return Vector2(cos(angle), sin(angle))

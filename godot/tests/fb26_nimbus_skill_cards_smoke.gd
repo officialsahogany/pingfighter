@@ -159,19 +159,20 @@ func _flight_input_contract() -> void:
 	flight.launch()
 	_expect(flight.state.is_flying() and flight.runtime.is_card_mode(), "S double tap launches and opens card mode (phase %s)" % str(flight.state.state))
 	var before := flight.gauge
-	# 좌클릭 2회(300ms 안) = 천뢰반격, 기력 80.
+	# 좌클릭 1회 = 천뢰반격, 기력 80 (사용자 결정 2026-09-16: 2연타 폐기).
 	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
-	flight.step({})
-	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
-	_expect(is_equal_approx(before - flight.gauge, 80.0) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "left double click casts 천뢰반격 for 80 energy (Δ%.1f)" % (before - flight.gauge))
+	_expect(is_equal_approx(before - flight.gauge, 80.0) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "a single left click casts 천뢰반격 for 80 energy (Δ%.1f)" % (before - flight.gauge))
 	_expect(is_equal_approx(before, 350.0), "nimbus launch costs 150 (500 → %.0f)" % before)
 	_expect(flight.runtime.get_pending_count() == 1, "the cast is queued for the effects path")
-	# 단일 클릭은 발동하지 않는다(400ms 뒤 클릭).
+	# 쿨다운(3초) 안의 재클릭은 발동하지 않는다.
 	flight.now += 400
 	before = flight.gauge
 	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
 	flight.step({}, 25)
-	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "a lone click never casts")
+	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "a click inside the cooldown never casts")
+	# 홀드(pressed 만, just_pressed 없음)는 발동하지 않는다.
+	flight.step({"mouse_left_pressed": true}, 5)
+	_expect(flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "holding the button is not a click")
 	# 우클릭 = 뇌령주 120, 쿨 6초 동안 재발동 없음.
 	before = flight.gauge
 	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
@@ -293,8 +294,6 @@ func _production_effects_path() -> void:
 	var legacy: Dictionary = EffectsDeps.new().build_deps(flight.registry, "")
 	_expect(legacy.get("smasher_nimbus_skill_runtime", null) == flight.runtime, "legacy effects deps also carry the runtime")
 	flight.launch()
-	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
-	flight.step({})
 	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
 	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
 	_expect(flight.runtime.get_pending_count() == 2, "two casts are queued before the effects tick")

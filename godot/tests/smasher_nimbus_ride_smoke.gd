@@ -925,11 +925,12 @@ func _test_wave_lifetime_and_hit() -> void:
 func _test_glide_dash() -> void:
 	_nr7_fly()
 	_nr7_direction_pair("right_pressed")
-	_check(pos.x == 125.0 and deps["dash_state"].token_state.dash_tokens == 0, 27, "glide first_step=%s token=%s speed=%s" % [pos.x - 100.0, deps["dash_state"].token_state.dash_tokens, state._glide_speed])
+	_check(pos.x == 137.5 and deps["dash_state"].token_state.dash_tokens == 0, 27, "glide first_step=%s token=%s speed=%s" % [pos.x - 100.0, deps["dash_state"].token_state.dash_tokens, state._glide_speed])
 	for frame in range(9):
 		_controller_tick({"left_pressed": true, "direction": -1.0, "up_pressed": true}, 6.0)
-	var expected := 25.0 * (1.0 - pow(0.96, 10.0)) / 0.04
-	_check(absf(pos.x - 100.0 - expected) < 1.0 and is_equal_approx(state._glide_speed, 25.0 * pow(0.96, 10.0)) and state.offset_y == 211.0, 27,
+	# 피드백27(2026-09-16): 비행 활공 초속 = 얼음 활주 25 × 1.5 = 37.5, 감쇠 동일 → 거리도 1.5배.
+	var expected := 37.5 * (1.0 - pow(0.96, 10.0)) / 0.04
+	_check(absf(pos.x - 100.0 - expected) < 1.0 and is_equal_approx(state._glide_speed, 37.5 * pow(0.96, 10.0)) and state.offset_y == 211.0, 27,
 		"glide curve10 dx=%.6f expected=%.6f speed=%.6f offset=%s opposite_input_ignored" % [pos.x - 100.0, expected, state._glide_speed, state.offset_y])
 	state.finalize_position(Time.get_ticks_msec() + 130, pos)
 	_check(state.afterimage.get_sample_count() > 0, 27, "glide trail_samples=%s" % state.afterimage.get_sample_count())
@@ -952,11 +953,11 @@ func _test_glide_dash() -> void:
 	_nr7_fly()
 	controls["fps_scale"] = 0.5
 	_nr7_direction_pair("right_pressed")
-	_check(pos.x == 112.5 and is_equal_approx(state._glide_speed, 25.0 * sqrt(0.96)), 27, "glide half_frame dx=%s speed=%s" % [pos.x - 100.0, state._glide_speed])
+	_check(pos.x == 118.75 and is_equal_approx(state._glide_speed, 37.5 * sqrt(0.96)), 27, "glide half_frame dx=%s speed=%s" % [pos.x - 100.0, state._glide_speed])
 	controls["fps_scale"] = 1.0
 	controls["play_right"] = 5000.0
-	_step({}, 80)
-	_check(state._glide_speed == 0.0 and pos.x < 1000.0, 27, "glide natural expiry speed=%s x=%s" % [state._glide_speed, pos.x])
+	_step({}, 96)
+	_check(state._glide_speed == 0.0 and pos.x < 1100.0, 27, "glide natural expiry speed=%s x=%s" % [state._glide_speed, pos.x])
 	controls["play_right"] = 760.0
 	_nr7_fly()
 	state.force_land()
@@ -976,7 +977,7 @@ func _test_glide_dash() -> void:
 		_check(state._glide_speed == 0.0 and deps["dash_state"].token_state.dash_tokens == 1, 27, "glide buffered tap discarded lock=%s" % lock)
 	_nr7_fly()
 	_nr7_direction_pair("left_pressed", 250)
-	_check(pos.x == 75.0 and state._glide_dir == -1.0, 27, "glide left250 x=%s dir=%s" % [pos.x, state._glide_dir])
+	_check(pos.x == 62.5 and state._glide_dir == -1.0, 27, "glide left250 x=%s dir=%s" % [pos.x, state._glide_dir])
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.IDLE and pos == Vector2(302.5, 700) and state._glide_speed == 0.0, 26, "glide mystic phase=%s pos=%s glide=%s" % [state.state, pos, state._glide_speed])
 	seed(72728)
