@@ -13,7 +13,9 @@ const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const Tuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const LightShader := preload("res://shaders/ember_victory_light.gdshader")
-const CAPACITY := Tuning.EMBER_FLOOR_GRANT_MAX
+# 코덱스 리뷰(c5854949d, 2026-09-16): 3·6층 전량 회복은 최대 EMBER_CAP 개까지 날아온다(1/7 → 8/8 = 7개).
+# 옛 상한(층 지급 최대 4)은 5개째부터 비행·도착 효과를 떨어뜨렸다.
+const CAPACITY := preload("res://scripts/tower_ascent/tower_ascent_run_state.gd").EMBER_CAP
 const LEAD := Tuning.EMBER_CHARGE_LEAD
 const FLIGHT := Tuning.EMBER_CHARGE_FLIGHT
 const HALO_POP := 0.25

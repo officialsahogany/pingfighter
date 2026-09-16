@@ -72,6 +72,7 @@ $focusedSmoke = @(
     "res://tests/fb26_guardian_vitality_tooltip_smoke.gd",
     "res://tests/fb26_power_smash_angle_mistake_smoke.gd",
     "res://tests/fb26_nimbus_skill_cards_smoke.gd",
+    "res://tests/fb26_review_refill_capacity_smoke.gd",
     "res://tests/stage3_wide_boss_guard_rate_smoke.gd",
     "res://tests/stage4_wide_geometry_smoke.gd",
     "res://tests/stage4_wide_hud_smoke.gd",

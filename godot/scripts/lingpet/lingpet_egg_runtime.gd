@@ -2447,7 +2447,7 @@ func _build_runtime_snapshot_uncached() -> Dictionary:
 	snapshot["duration_pool_pct"] = _get_active_duration_pct()
 	snapshot["duration_pool"] = _guardian_run_state.get_duration_pool_current()
 	snapshot["duration_pool_max"] = _guardian_run_state.get_duration_pool_max()
-	var duration_rates: Dictionary = _guardian_duration_lifecycle.get_duration_rates(_state, STATE_COMPANION)
+	var duration_rates: Dictionary = _guardian_duration_lifecycle.get_duration_rates(_state, STATE_COMPANION, _pet_id)
 	snapshot["duration_draining"] = bool(duration_rates.get("draining", false))
 	snapshot["duration_drain_exempt"] = bool(duration_rates.get("drain_exempt", false))
 	snapshot["duration_drain_per_second"] = float(duration_rates.get("drain_per_second", 0.0))

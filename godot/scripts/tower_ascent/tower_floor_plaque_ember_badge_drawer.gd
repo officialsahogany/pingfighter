@@ -13,13 +13,21 @@ static func badge_label(preview: Dictionary) -> String:
 	return LABELS[clampi(int(preview.get("amount", 2)), 1, 4)]
 
 
+# 배지 문구 폭: 실측 문자열 폭 + 0.3em 여백, 옛 "+N" 폭(2.1em) 이상.
+static func badge_label_width(font: Font, label: String, font_size: int) -> float:
+	var measured: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).x if font != null else 0.0
+	return maxf(float(font_size) * 2.1, measured + float(font_size) * 0.3)
+
+
 static func draw(canvas: CanvasItem, plaque: Rect2, clip: Rect2, floor_number: int, model: Dictionary, receipt: Dictionary) -> void:
 	var preview: Dictionary = model.get("floor_ember_preview", EMPTY_PREVIEW)
 	if preview.is_empty() or floor_number != int(preview.get("floor", 0)):
 		return
 	var height := plaque.size.y * 0.78
 	var font_size := maxi(10, int(round(maxi(12, int(round(plaque.size.y * 0.42))) * 0.9)))
-	var number_width := float(font_size) * 2.1
+	var label := badge_label(preview)
+	# 코덱스 리뷰(c5854949d): "MAX+1" 은 옛 "+N" 폭(2.1em)에 잘려 "MA" 만 보였다 → 문자열 실측 폭 + 여백.
+	var number_width := badge_label_width(ThemeDB.fallback_font, label, font_size)
 	var flame_rect := Rect2(plaque.end.x - plaque.size.y * 0.45 - number_width - height * 0.7,
 		plaque.position.y - height * 0.16, height * 0.7, height)
 	var visible := flame_rect.intersection(clip)
@@ -40,7 +48,7 @@ static func draw(canvas: CanvasItem, plaque: Rect2, clip: Rect2, floor_number: i
 	source.size *= texture.get_size()
 	canvas.draw_texture_rect_region(texture, visible, source, Color(1, 1, 1, alpha))
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(text_rect.position.x, plaque.get_center().y + font_size * 0.34),
-		badge_label(preview), HORIZONTAL_ALIGNMENT_CENTER, number_width, font_size, Color(INK, alpha))
+		label, HORIZONTAL_ALIGNMENT_CENTER, number_width, font_size, Color(INK, alpha))
 	receipt.floor = floor_number
 	receipt.center = flame_rect.get_center()
 	receipt.plaque_rect = plaque

@@ -365,14 +365,23 @@ func complete_summon_transition(
 
 # 캐릭터 정보창 수호령 탭 생명력 툴팁(피드백26-4, 2026-09-16): 남은 시간을 실제 소모/회복 속도로 계산한다.
 # advance() 와 같은 입력(패시브 감소율·면제 래치·소환 여부)이라 표시가 실제 흐름과 어긋나지 않는다.
-func get_duration_rates(runtime_state: String, companion_state: String) -> Dictionary:
+# 외부 소모 배율(백린 탑승 = 2배). advance() 와 툴팁 표시 속도(get_duration_rates)가 같은 값을 쓴다
+# (코덱스 리뷰 c5854949d: 탑승 중 남은 시간이 실제의 두 배로 표시). 탑승 레인 WIP 도 이 헬퍼를 부르면 된다.
+func get_external_drain_multiplier(pet_id: String) -> float:
+	if pet_id == "baekrin" and _mount_state != null and _mount_state.has_method("is_mounted") and bool(_mount_state.is_mounted()):
+		return 2.0
+	return 1.0
+
+
+func get_duration_rates(runtime_state: String, companion_state: String, pet_id: String = "") -> Dictionary:
 	var draining := runtime_state == companion_state and is_duration_draining(runtime_state, companion_state)
 	var exempt: bool = _guardian_run_state != null and _guardian_run_state.has_method("is_duration_drain_exempt_latched") \
 		and bool(_guardian_run_state.is_duration_drain_exempt_latched())
 	var drain_per_second := 0.0
 	if draining and not exempt and _duration_runtime_state != null:
 		drain_per_second = LingpetDurationState.DRAIN_PER_SECOND * float(_duration_runtime_state.get_duration_drain_multiplier(
-			_profile_runtime_surface.get_passive_skills(_current_profile) if _profile_runtime_surface != null else []))
+			_profile_runtime_surface.get_passive_skills(_current_profile) if _profile_runtime_surface != null else [])) \
+			* get_external_drain_multiplier(pet_id)
 	var pool_max: float = float(_guardian_run_state.get_duration_pool_max()) if _guardian_run_state != null else 0.0
 	var recover_per_second := 0.0 if draining else pool_max / LingpetDurationState.REST_FULL_RECHARGE_SECONDS
 	return {"draining": draining, "drain_exempt": exempt, "drain_per_second": drain_per_second, "recover_per_second": recover_per_second}
