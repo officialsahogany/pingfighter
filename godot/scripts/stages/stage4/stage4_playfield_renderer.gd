@@ -958,7 +958,8 @@ func _draw_stage4_wall_flash_sparkle(
 func _draw_destruction_overlays(canvas: CanvasItem, context: Dictionary, width: float, height: float, scale: Vector2, shake_offset: Vector2, quality_scale: float) -> void:
 	var alpha: float = clampf(float(context.get("stage4_red_light_alpha", 0.0)), 0.0, 1.0)
 	if alpha > 0.01:
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(width, height)), Color(1.0, 0.06, 0.03, alpha * 0.35))
+		# 풀블리드: 세로 레터박스 띠까지 같은 붉은 조명(PW-10 E). 760 은 필드 사각형 그대로.
+		canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(1.0, 0.06, 0.03, alpha * 0.35))
 	if bool(context.get("stage4_destruction_wave_active", false)):
 		var wave_value: Variant = context.get("stage4_destruction_wave", {})
 		if wave_value is Dictionary:

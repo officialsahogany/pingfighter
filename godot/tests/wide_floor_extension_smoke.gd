@@ -46,6 +46,15 @@ func _init() -> void:
 	_expect(is_zero_approx(Floor.vertical_band_field_px({"game_offset": Vector2(0.0, 0.27), "render_scale": 1.44}) - 0.27 / 1.44) and is_zero_approx(Floor.vertical_band_field_px({})), "band helper defaults to zero")
 	_expect(Floor.is_wide_rect(Vector2(1920, 1080)), "framebuffer width normalization")
 	_expect(not Floor.is_wide_rect(Vector2(760, 750) * 1.44), "760 framebuffer keeps border")
+	# PW-10 E(실플레이 10차, 2026-09-16): 그레이드 확장 사각형 — 풀블리드면 위·아래 띠까지, 760 이면 필드 사각형 그대로.
+	var band_context := {"game_offset": Vector2(0.0, 49.9), "render_scale": 1.195}
+	var grade := Floor.grade_rect(band_context, 1334.0, 750.0)
+	_expect(is_equal_approx(grade.position.y, -49.9 / 1.195) and grade.position.x == 0.0 and grade.size.x == 1334.0, "grade rect starts one band above the field (%s)" % str(grade))
+	_expect(is_equal_approx(grade.end.y, 750.0 + 49.9 / 1.195), "grade rect ends one band below the field")
+	_expect(is_equal_approx(Floor.grade_band_field_px(band_context, 1334.0), 49.9 / 1.195), "grade band helper converts the letterbox to field units")
+	_expect(Floor.grade_rect(band_context, 760.0, 750.0) == Rect2(0, 0, 760, 750) and Floor.grade_band_field_px(band_context, 760.0) == 0.0, "760 legacy grade rect is the field rect (band ignored)")
+	_expect(Floor.grade_rect({}, 1334.0, 750.0) == Rect2(0, 0, 1334, 750), "no letterbox → field rect")
+	_expect(Floor.grade_rect({"game_offset": Vector2(120.0, 0.0), "render_scale": 1.0}, 1334.0, 750.0) == Rect2(0, 0, 1334, 750), "horizontal letterbox only → no vertical band")
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():

@@ -13,6 +13,11 @@ const DEFAULT_BOSS_LANE_Y := 25.0
 const FULL_BLEED_BOSS_LANE_OFFSET := 24.0
 const DEFAULT_PLAYER_LANE_Y := 700.0
 const FULL_BLEED_PLAYER_LANE_OFFSET := 12.0
+# 탑 흐름 국면 중 층 폭(width_for_stage)을 유지하는 국면. MAP_OVERLAY 는 밑에 깔린 폭을 그대로 둔다(목록 밖).
+const BATTLE_WIDTH_FLOW_PHASES := [
+	"COMBAT", "MAP_TRANSITION", "ROUTE_AIM",
+	"RUN_SETTLEMENT", "ENDING_CHOICE", "FAKE_ENDING_TEASER", "GAUNTLET_TRANSITION", "NODE_MODAL",
+]
 
 
 static func get_player_lane_y(width: float, paddle_height: float = 50.0) -> float:
@@ -55,6 +60,12 @@ static func is_full_bleed(width: float) -> bool:
 	)
 
 
+# 760x750 저작 패널(등정 종료·엔딩 선택·가짜 엔딩·연전 전환)을 전투 폭 위에 중앙 정렬하는 x 오프셋(PW-11).
+# 그리기와 히트 판정이 같은 값을 써야 한다. 760 레거시·모바일은 0.
+static func get_legacy_panel_offset_x(width: float) -> float:
+	return (width - DEFAULT_PLAYFIELD_WIDTH) * 0.5 if is_full_bleed(width) else 0.0
+
+
 static func get_layout_margins_y(width: float, legacy_margin: float = 30.0) -> Vector2:
 	return Vector2.ZERO if is_full_bleed(width) else Vector2(legacy_margin, legacy_margin)
 
@@ -89,9 +100,12 @@ static func sync_frame(owner: Object, registry: Object) -> float:
 	var phase: String = str(flow.get_phase_name())
 	if phase == "MAP_OVERLAY":
 		return width
-	var next_width := DEFAULT_PLAYFIELD_WIDTH
-	if phase in ["COMBAT", "MAP_TRANSITION", "ROUTE_AIM"]:
-		next_width = width_for_stage(int(OwnerReader.get_value(owner, "current_stage", 1)))
+	# PW-11(실플레이 10차, 2026-09-16): 전투 화면 위에 그려지는 탑 비전투 국면(등정 종료·엔딩 선택·가짜 엔딩·연전 전환)과
+	# NPC 노드 모달(D1 가정)도 전투와 같은 층 폭을 유지한다. 760 으로 되돌리면 필러 HUD 가 레거시 배치(구슬 밀집·하단
+	# 액티브 슬롯)로 바뀌고 좌우에 필러 아트가 나온다. 760 저작 패널(등정 종료)은 렌더러가 (폭-760)/2 만큼 중앙 정렬한다.
+	var next_width := width_for_stage(int(OwnerReader.get_value(owner, "current_stage", 1)))
+	if phase not in BATTLE_WIDTH_FLOW_PHASES:
+		next_width = DEFAULT_PLAYFIELD_WIDTH
 	if width != next_width:
 		owner.set("playfield_width", next_width)
 	return next_width

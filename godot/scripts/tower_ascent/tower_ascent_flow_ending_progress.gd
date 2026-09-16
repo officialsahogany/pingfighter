@@ -174,6 +174,8 @@ func get_settlement_view_model() -> Dictionary:
 	if not prompt_key.is_empty():
 		model["prompt"] = RunEndDiscard.Localization.text(prompt_key)
 		model["closing_line"] = model["prompt"]
+	# PW-11: 등정 종료 화면은 전투 폭을 유지한다. 렌더러가 760 저작 패널을 이 폭 위에 중앙 정렬한다.
+	model["field_width"] = PlayfieldWidthPolicy.get_width(_active_owner)
 	return model
 
 func get_gauntlet_state_snapshot() -> Dictionary:
@@ -756,8 +758,10 @@ func _handle_ending_choice_input(event: InputEvent) -> void:
 				choose_ending_route(_ending_state.get_selected_choice())
 
 func _ending_choice_index_at(position: Vector2) -> int:
+	# PW-11: 760 저작 선택지 rect 는 그리기(battle_scene_drawer 의 중앙 정렬 변환)와 같은 x 오프셋을 받는다.
+	var offset_x := PlayfieldWidthPolicy.get_legacy_panel_offset_x(PlayfieldWidthPolicy.get_width(_active_owner))
 	for index in range(2):
-		if Rect2(158.0, 382.0 + float(index) * 64.0, 444.0, 50.0).has_point(position):
+		if Rect2(158.0 + offset_x, 382.0 + float(index) * 64.0, 444.0, 50.0).has_point(position):
 			return index
 	return -1
 

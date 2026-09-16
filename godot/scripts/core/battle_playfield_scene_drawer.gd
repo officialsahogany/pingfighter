@@ -11,6 +11,7 @@ const BattlePlayfieldEffectsDrawer := preload("res://scripts/core/battle_playfie
 const BattlePlayfieldOverlayDrawer := preload("res://scripts/core/battle_playfield_overlay_drawer.gd")
 const SmasherVoidPhantomRenderer := preload("res://scripts/characters/smasher_void_phantom_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const TowerNoncombatPanel := preload("res://scripts/tower_ascent/tower_noncombat_panel_presentation.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BLOCKING_OVERLAY_LOD_METHODS := [
 	"is_runtime_perk_choice_active",
@@ -391,7 +392,7 @@ func draw(
 	overlay_drawer.draw_scoreboard_overlay(canvas, registry, width, height, draw_context, perf_logger)
 	_perf_end(perf_logger, "34.scoreboard_overlay", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_tower_ascent_flow(canvas, registry)
+	_draw_tower_ascent_flow(canvas, registry, draw_context, width, height)
 	_perf_end(perf_logger, "35.tower_ascent_flow", sample_start)
 	_perf_end(perf_logger, "00.playfield_frame_total", frame_start)
 	_perf_remember_context(perf_logger, draw_context)
@@ -685,7 +686,7 @@ func _draw_victory_loot_boxes(canvas: CanvasItem, registry: Object, shake_offset
 		loot_state.draw(canvas, shake_offset)
 
 
-func _draw_tower_ascent_flow(canvas: CanvasItem, registry: Object) -> void:
+func _draw_tower_ascent_flow(canvas: CanvasItem, registry: Object, draw_context: Dictionary = {}, width: float = 760.0, height: float = 750.0) -> void:
 	# The map flow remains in game coordinates here. The always-on M hint is
 	# owned by BattleSceneDrawer's untransformed pillar pass.
 	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
@@ -711,7 +712,13 @@ func _draw_tower_ascent_flow(canvas: CanvasItem, registry: Object) -> void:
 			)
 		):
 			return
+		# PW-11: 탑 비전투 패널(등정 종료·엔딩 선택·가짜 엔딩·연전 전환)은 전투 폭 위에 그려진다 — 세로 띠 덮개와
+		# 760 저작 패널 중앙 정렬은 공용 헬퍼(리테인드 배경 위 flow-only 패스와 동일).
+		var phase_name := str(flow_owner.get_phase_name()) if flow_owner.has_method("get_phase_name") else ""
+		var transform_state := TowerNoncombatPanel.build_transform_state(draw_context, width)
+		var centered := TowerNoncombatPanel.begin(canvas, phase_name, width, height, transform_state)
 		flow_owner.draw(canvas)
+		TowerNoncombatPanel.end(canvas, centered, transform_state)
 
 
 static func should_draw_victory_loot_in_playfield(

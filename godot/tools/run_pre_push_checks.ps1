@@ -61,6 +61,7 @@ $focusedSmoke = @(
     "res://tests/stage2_wide_boss_guard_rate_smoke.gd",
     "res://tests/wide_context_width_audit_smoke.gd",
     "res://tests/wide_floor_extension_smoke.gd",
+    "res://tests/wide_letterbox_band_grade_smoke.gd",
     "res://tests/stage3_wide_geometry_smoke.gd",
     "res://tests/stage3_wide_hud_smoke.gd",
     "res://tests/boss_card_collider_all_stages_smoke.gd",
