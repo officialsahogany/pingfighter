@@ -11,6 +11,7 @@ const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_moda
 
 var runtime_state: Object = PowerSmashRuntimeState.new()
 var effects_state: Object = PowerSmashEffectsState.new()
+var _activation_serial := 0
 var ghost_state: Object = SmasherGhostShotState.new()
 var velocity_facade: Object = PowerSmashVelocityFacade.new()
 var cutin_state: Object = PowerSmashCutinState.new()
@@ -90,6 +91,7 @@ func begin_activation(
 	freeze_duration: float = 0.0
 ) -> void:
 	runtime_state.begin_activation(new_direction, new_arc_strength, new_combo_consumed, text_duration_frames)
+	_activation_serial += 1
 	clear_effects()
 	if ghost_shot:
 		ghost_state.begin(current_msec if current_msec > 0 else Time.get_ticks_msec())
@@ -281,9 +283,15 @@ func is_parabola_active() -> bool:
 	return runtime_state.is_parabola_active()
 
 
-# 비행 경과(초). 새 발사에서 0 으로 되돌아가므로 "새 비행" 판정에 쓴다(천뢰격 충격파 1회 플래그).
+# 비행 경과(초).
 func get_parabola_elapsed() -> float:
 	return float(runtime_state.get_elapsed())
+
+
+# 발사 세대: begin_activation 마다 +1. 천뢰격 충격파의 비행당 1회 플래그가 이 값으로 새 발사를 구분한다
+# (경과 시간 되감김 비교는 1틱짜리 첫 비행 뒤 재발사를 놓친다; 코덱스 리뷰 7fb088672).
+func get_activation_serial() -> int:
+	return _activation_serial
 
 
 func is_ghost_shot_active() -> bool:

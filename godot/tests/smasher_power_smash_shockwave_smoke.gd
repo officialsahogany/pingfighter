@@ -124,8 +124,8 @@ func _once_per_flight_and_replace_rule() -> void:
 	var relaunch_ai: RefCounted = BossAi.new()
 	var relaunch_controller: RefCounted = Controller.new()
 	var relaunch_deps := {"power_state": relaunch_power, "ai_state": relaunch_ai}
-	for frame in range(4):
-		relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
+	# 첫 비행이 1틱으로 끝나는 경계(코덱스 리뷰 7fb088672): 경과 시간이 같아도 세대가 다르면 다시 민다.
+	relaunch_controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), relaunch_deps)
 	_expect(relaunch_controller.get_shockwave_count() == 1, "first launch pushes once")
 	relaunch_ai.clear_paddle_hit_knockback()
 	relaunch_power.reset()

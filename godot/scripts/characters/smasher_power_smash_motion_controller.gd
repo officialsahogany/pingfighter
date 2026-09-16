@@ -14,12 +14,12 @@ const SHOCKWAVE_PARTICLES := 8
 
 var _shockwave_fired := false
 var _shockwave_count := 0
-var _shockwave_last_elapsed := -1.0
+var _shockwave_serial := -1
 
 
 func reset() -> void:
 	_shockwave_fired = false
-	_shockwave_last_elapsed = -1.0
+	_shockwave_serial = -1
 
 
 func get_shockwave_count() -> int:
@@ -95,13 +95,13 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Dictionary) -> void:
 	if not (power_state.has_method("is_parabola_active") and bool(power_state.is_parabola_active())):
 		_shockwave_fired = false
-		_shockwave_last_elapsed = -1.0
 		return
-	# 새 발사 확정 = 비행 경과가 되감김(서브 정리 뒤 비포물선 프레임 없이 바로 다시 쏴도 플래그가 풀린다; 코덱스 리뷰 b7408d260 P2).
-	var elapsed: float = float(power_state.get_parabola_elapsed()) if power_state.has_method("get_parabola_elapsed") else 0.0
-	if elapsed < _shockwave_last_elapsed:
+	# 새 발사 확정 = 발사 세대(begin_activation 마다 +1)가 바뀜. 경과 시간 비교는 1틱짜리 첫 비행 뒤 유휴 프레임 없는
+	# 재발사를 놓쳤다(코덱스 리뷰 7fb088672 P2).
+	var serial: int = int(power_state.get_activation_serial()) if power_state.has_method("get_activation_serial") else 0
+	if serial != _shockwave_serial:
 		_shockwave_fired = false
-	_shockwave_last_elapsed = elapsed
+		_shockwave_serial = serial
 	if _shockwave_fired:
 		return
 	var scene_value: Variant = context.get("scene", {})
