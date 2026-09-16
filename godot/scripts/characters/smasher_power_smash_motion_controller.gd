@@ -95,6 +95,16 @@ func apply_motion(ball_vel: Vector2, fps_scale: float, context: Dictionary, deps
 	return result
 
 
+static func _cancel_boss_dash(ai_state: Object) -> void:
+	if ai_state == null or ai_state.get("boss_dash_active") == null:
+		return
+	ai_state.set("boss_dash_active", false)
+	ai_state.set("boss_dash_timer_frames", 0.0)
+	ai_state.set("boss_dash_direction", 0)
+	ai_state.set("boss_dash_stun_timer_frames", 0.0)
+	ai_state.set("boss_dash_stun_total_frames", 0.0)
+
+
 # 공 경로(ball_frame_motion_controller.apply_power_motion)에서 매 프레임 호출된다. 비행이 아니면 1회 플래그를 되돌린다.
 func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Dictionary) -> void:
 	if not (power_state.has_method("is_parabola_active") and bool(power_state.is_parabola_active())):
@@ -143,6 +153,9 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 		"cleansable": true,
 		"source": SHOCKWAVE_SOURCE,
 	}, SHOCKWAVE_SOURCE)
+	# 보스 대시·후딜은 boss_ai_state.update 에서 경직 분기보다 먼저 반환하므로(코덱스 리뷰 P2, 8f30ed87a) 충격파 수락 시
+	# 진행 중인 대시와 후딜을 정리한다(로프 접촉 취소와 같은 규약: 토큰 환불 없음).
+	_cancel_boss_dash(deps.get("ai_state", null))
 	_shockwave_fired = true
 	_shockwave_count += 1
 	if power_state.has_method("spawn_particles"):

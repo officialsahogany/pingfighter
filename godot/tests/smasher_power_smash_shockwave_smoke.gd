@@ -21,6 +21,7 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	_side_push()
+	_dash_and_recovery_interrupt()
 	_gates()
 	_once_per_flight_and_replace_rule()
 	_production_path()
@@ -77,6 +78,43 @@ func _side_push() -> void:
 		var moved_pos: Vector2 = moved.get("boss_pos", BOSS_POS)
 		_expect(is_equal_approx(moved_pos.x - BOSS_POS.x, side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "boss AI update applies exactly the knockback and no tracking while staggered (side %.0f, dx %.2f)" % [side, moved_pos.x - BOSS_POS.x])
 		_expect(is_zero_approx(float(moved.get("boss_vel", 1.0))) or is_equal_approx(float(moved.get("boss_vel", 0.0)), side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "staggered boss reports the knockback velocity, not tracking speed")
+
+
+# 코덱스 리뷰 P2(8f30ed87a): 보스 대시·후딜은 AI update 에서 경직 분기보다 먼저 반환한다. 충격파 수락이 둘을 정리해야 실제로 밀린다.
+func _dash_and_recovery_interrupt() -> void:
+	for mode in ["dash", "recovery"]:
+		var power := _flying_power_state()
+		var status: RefCounted = Status.new()
+		var ai: RefCounted = BossAi.new()
+		var ai_context := {"ball_pos": Vector2(260.0, 165.0), "ball_vel": Vector2(0.0, -18.0), "ball_active": true, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "play_left": 0.0, "play_right": 760.0}
+		if mode == "dash":
+			ai._start_boss_dash(-1, 160.0, 190.0, ai_context)
+			_expect(bool(ai.boss_dash_active), "fixture: boss dash is running")
+		else:
+			ai.boss_dash_stun_timer_frames = 24.0
+			ai.boss_dash_stun_total_frames = 36.0
+		var controller: RefCounted = Controller.new()
+		var ball := Vector2(BOSS_POS.x + 140.0, 165.0)
+		controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(power, status, ai))
+		_expect(controller.get_shockwave_count() == 1, "%s: shockwave still fires" % mode)
+		_expect(not bool(ai.boss_dash_active) and is_zero_approx(float(ai.boss_dash_stun_timer_frames)) and is_zero_approx(float(ai.boss_dash_stun_total_frames)), "%s: shockwave clears the boss dash and its recovery" % mode)
+		var context := ai_context.duplicate()
+		context.merge(status.get_boss_ai_context(), true)
+		var moved: Dictionary = ai.update(1.0 / 60.0, BOSS_POS, 0.0, context)
+		var dx: float = (moved.get("boss_pos", BOSS_POS) as Vector2).x - BOSS_POS.x
+		_expect(is_equal_approx(dx, -Controller.SHOCKWAVE_KNOCKBACK_VEL), "%s: next boss AI update applies the shockwave knockback instead of the %s (dx %.2f)" % [mode, mode, dx])
+		# 12프레임 동안 계속 밀린다(status 감쇠 틱 포함).
+		var pos := BOSS_POS
+		var total := 0.0
+		for frame in range(int(Controller.SHOCKWAVE_STUN_FRAMES)):
+			var tick_context := ai_context.duplicate()
+			tick_context.merge(status.get_boss_ai_context(), true)
+			var step: Dictionary = ai.update(1.0 / 60.0, pos, 0.0, tick_context)
+			var next_pos: Vector2 = step.get("boss_pos", pos)
+			total += next_pos.x - pos.x
+			pos = next_pos
+			status.update(1.0)
+		_expect(total < -20.0, "%s: boss is displaced over the stagger (%.1f px)" % [mode, total])
 
 
 func _gates() -> void:
