@@ -105,6 +105,7 @@ var rs6 := false
 var rs7 := false
 var rs8 := false
 var rs8_case_frame := 0
+var rs11 := false
 var fx1 := false
 var fx2 := false
 
@@ -117,6 +118,7 @@ func _run() -> void:
 	rs6 = OS.get_cmdline_user_args().has("--rs6")
 	rs7 = OS.get_cmdline_user_args().has("--rs7")
 	rs8 = OS.get_cmdline_user_args().has("--rs8")
+	rs11 = OS.get_cmdline_user_args().has("--rs11")
 	fx1 = OS.get_cmdline_user_args().has("--fx1")
 	fx2 = OS.get_cmdline_user_args().has("--fx2")
 	if DisplayServer.get_name() == "headless":
@@ -131,13 +133,13 @@ func _run() -> void:
 	f.skill_config.equipped_skills = ["ricochet_slash"]
 	f.deps.status_effect_state = Status.new()
 	f.deps.dash_state = Dash.new()
-	if rs4 or rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or rs8 or rs11 or fx1 or fx2:
 		f.deps.motion_stepper = BallStepper.new()
 		f.deps.ball_physics = BallPhysics.new()
-	if rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
+	if rs5 or rs6 or rs7 or rs8 or rs11 or fx1 or fx2:
 		f.deps.wall_bounce_controller = WallBounce.new()
 		f.deps.audio = null
-	if rs6 or rs7 or rs8:
+	if rs6 or rs7 or rs8 or rs11:
 		f.deps.ball_intensity = IntensityCounter.new()
 	textures = {
 		"player_attack_left_sheet": Loader.load_texture("res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"),
@@ -169,6 +171,11 @@ func _run() -> void:
 	if rs8:
 		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
 		await capture_rs8()
+		return
+	if rs11:
+		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
+		f.runtime.fx_host_controller.prewarm_viper_fx_host_step(f.runtime, canvas, 0)
+		await capture_rs11()
 		return
 	if rs7:
 		f.runtime.ricochet_slash_state.prewarm_runtime_nodes(canvas)
@@ -235,7 +242,7 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.player_pos = result.get("player_pos", f.player_pos)
 	f.special_gauge = result.get("special_gauge", f.special_gauge)
 	scene.special_gauge = f.special_gauge
-	if rs4 or rs5 or rs6 or rs7 or rs8 or fx1 or fx2:
+	if rs4 or rs5 or rs6 or rs7 or rs8 or rs11 or fx1 or fx2:
 		var ball_context: Dictionary = f.context.duplicate()
 		ball_context.merge(scene, true)
 		var updated: Dictionary = BallUpdate.new().update(delta, ball_context, f.deps)
@@ -245,10 +252,59 @@ func step(delta: float, keys: Dictionary = {}) -> void:
 	f.special_gauge = scene.special_gauge
 	canvas.actor = f.runtime.get_actor_draw_context()
 	canvas.actor.merge(textures, true)
-	if fx1 or fx2 or rs7 or rs8:
+	if fx1 or fx2 or rs7 or rs8 or rs11:
 		# 생산 경로는 프레임마다 draw → sync 다. 캡처 사이에도 호스트 시계를 틱과 맞춘다.
 		f.runtime.ricochet_slash_state.sync_fx_host(canvas, Vector2.ZERO, {"game_offset": Vector2.ZERO, "render_scale": 1.0})
 	frame += 1
+
+# RS-11(2026-09-16): 공 판정 2배(반지름 52·앞 64) + 닿은 공은 칼날 끝에 붙어 끝까지 딸려간다. 세 장:
+# 옆면 접촉 직후(오프셋이 끝으로 미끄러지는 중) / 벽 반사 뒤에도 부착 / 천장 이탈 해제 직후.
+func capture_rs11() -> void:
+	step(0, {"right_pressed": true})
+	step(0, {})
+	step(0, {"right_pressed": true})
+	step(0.096)
+	var velocity: Vector2 = f.runtime.ricochet_slash_state.projectiles[0].vel
+	var d := velocity.normalized()
+	f.context.boss_pos = Vector2(-2000.0, -2000.0)
+	var p := setup_push_case(Vector2(520, 660), velocity, 0.0)
+	# 옆면 60px(옛 판정 40.3 밖, 새 판정 66.3 안)에서 접촉.
+	scene.ball_pos = p.pos - d * 30.0 + d.orthogonal() * 60.0
+	scene.ball_vel = -d * 20.0
+	step(1.0 / 60.0)
+	if not bool(p.get("carrying", false)) or not bool(scene.get("skip_ball_motion_step", false)):
+		push_error("RS11 side contact did not attach")
+		quit(1)
+		return
+	step(1.0 / 60.0)
+	await capture("rs11_01_side_attach")
+	var reflected := false
+	var frames := 2
+	while bool(p.get("carrying", false)) and frames < 120:
+		var before_x: float = signf(p.vel.x)
+		step(1.0 / 60.0)
+		frames += 1
+		if not reflected and signf(p.vel.x) != before_x:
+			reflected = true
+			step(1.0 / 60.0)
+			frames += 1
+			if not bool(p.get("carrying", false)):
+				push_error("RS11 wall reflection dropped the ball")
+				quit(1)
+				return
+			await capture("rs11_02_after_wall_still_attached")
+	if bool(p.get("carrying", false)) or not reflected or (p.pos as Vector2).y >= -40.0:
+		push_error("RS11 carry did not end at the ceiling after a wall reflection (frames=%d reflected=%s y=%.1f)" % [frames, reflected, (p.pos as Vector2).y])
+		quit(1)
+		return
+	if bool(scene.get("skip_ball_motion_step", true)) or scene.ball_vel.length() > 30.001:
+		push_error("RS11 release did not hand the ball back at capped blade speed")
+		quit(1)
+		return
+	await capture("rs11_03_ceiling_release")
+	print("ricochet_slash_windowed_qa: ok rs11 frames=%d" % frames)
+	quit(0)
+
 
 func capture_rs8() -> void:
 	step(0, {"right_pressed": true})

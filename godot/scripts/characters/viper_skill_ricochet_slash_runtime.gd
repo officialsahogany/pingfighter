@@ -18,13 +18,16 @@ const PROJECTILE_SPEED := 27.885
 const PROJECTILE_RADIUS := 26.0
 const CAPSULE_FRONT := 32.0
 const CAPSULE_BACK := 88.0
+# RS-11(실플레이 2026-09-16): 공 판정은 칼날 캡슐의 2배(반지름 26→52, 앞 32→64). 보스 캡슐·표시 접촉점은 원래 치수.
+const BALL_CONTACT_RADIUS := 52.0
+const BALL_CAPSULE_FRONT := 64.0
 const LIFE_FRAMES := 96.0
 const BALL_HIT_COOLDOWN := 12.0
 const EXIT_BALL_HIT_COOLDOWN := 4.0
-const CARRY_FRAMES := 18.0
-const PUSH_CONTACT_SLOP := 6.0
-const PUSH_FRONT_COS := 0.2588190451 # cos(75 degrees)
-const PUSH_TANGENT_FRICTION := 0.8
+# RS-11: 닿은 공은 칼날 끝에 붙어 끝까지 딸려간다(RS-4 부착 모델 복귀, 18프레임 상한·75도 이탈·옆면 flick 폐기).
+# 해제 = 보스 적중/보스 rect 접촉/수명/천장/공 비활성/카오스 인수. 부착 오프셋은 접촉점에서 칼날 끝으로 미끄러진다.
+const CARRY_SNAP_RATE := 0.35
+const CARRY_TIP_GAP := 2.0
 const RELEASE_SPEED_CAP := 30.0
 const BOSS_STUN_FRAMES := 27.0
 const BOSS_KNOCKBACK_VEL := 25.2
@@ -287,27 +290,16 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 		var just_captured := false
 		var contact_kind := 0
 		if not contact_reserved and bool(context.get("ball_active", false)) and float(projectile["ball_hit_cooldown"]) <= 0.0:
-			contact_kind = _capsule_ball_contact(contact_pos, pos, previous_direction, direction, bounce_pos, bounced, previous_ball_pos, ball_pos, PROJECTILE_RADIUS + ball_radius)
+			contact_kind = _capsule_ball_contact(contact_pos, pos, previous_direction, direction, bounce_pos, bounced, previous_ball_pos, ball_pos, BALL_CONTACT_RADIUS + ball_radius, BALL_CAPSULE_FRONT)
 		if contact_kind > 0:
-			var closest := _segment_closest_point(contact_pos - direction * CAPSULE_BACK, contact_pos + direction * CAPSULE_FRONT, ball_pos)
-			var separation := ball_pos - closest
-			var normal := separation.normalized() if separation.length_squared() > 0.00000001 else direction
-			var frontal := normal.dot(direction) >= PUSH_FRONT_COS
-			projectile["carrying"] = frontal
+			# 어느 면에 닿든 붙는다. 접촉 순간의 칼날 좌표계 오프셋을 저장하고 매 프레임 칼날 끝으로 미끄러뜨린다.
+			var local := ball_pos - pos
+			projectile["carrying"] = true
 			projectile["ball_contact_kind"] = contact_kind
-			projectile["carry_frames_left"] = CARRY_FRAMES if frontal else 0.0
-			just_captured = frontal
+			projectile["carry_along"] = clampf(local.dot(direction), -CAPSULE_BACK, BALL_CAPSULE_FRONT + ball_radius)
+			projectile["carry_across"] = clampf(local.dot(direction.orthogonal()), -(BALL_CONTACT_RADIUS + ball_radius), BALL_CONTACT_RADIUS + ball_radius)
+			just_captured = true
 			contact_reserved = true
-			if not frontal:
-				result["ball_vel"] = (direction * 0.65 + normal * 0.35).normalized() * maxf(ball_vel.length() * 1.05, preload("res://scripts/ball/ball_physics.gd").BALL_BASE_SPEED * 1.10)
-				result["ball_pos"] = closest + normal * (PROJECTILE_RADIUS + ball_radius)
-				projectile["contact_point"] = closest + normal * PROJECTILE_RADIUS
-				projectile["contact_normal"] = normal
-				projectile["contact_slip"] = clampf(1.0 - normal.dot(direction), 0.0, 1.0)
-				projectile["contact_active"] = false
-				projectile["released_frame"] = true
-				projectile["release_serial"] = int(projectile.get("release_serial", 0)) + 1
-				_fx_tail_frames = FX_TAIL_FRAMES
 			runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
 			result["ball_impact_boost"] = 1.0
 			result["player_collision_cooldown"] = maxf(6.0, float(scene.get("player_collision_cooldown", 0.0)))
@@ -338,39 +330,27 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			_boss_hit_fx["fx_id"] = int(projectile.get("fx_id", -1))
 			_fx_tail_frames = FX_TAIL_FRAMES
 		if bool(projectile.get("carrying", false)):
-			if not just_captured:
-				projectile["carry_frames_left"] = maxf(0.0, float(projectile["carry_frames_left"]) - step)
-			# The ball has not taken its normal step yet. Resolve contact against
-			# the projectile's same-time position, then let both advance once.
-			# Resolving against its advanced position adds a second full step of
-			# separation (R+r+speed) and cannot sustain a frontal push.
-			var closest := _segment_closest_point(contact_pos - direction * CAPSULE_BACK, contact_pos + direction * CAPSULE_FRONT, ball_pos)
-			var separation := ball_pos - closest
-			var distance := separation.length()
-			var normal := separation / distance if distance > 0.0001 else direction
-			# 표시 전용 접촉 기록: 이미 계산한 normal/contact_pos 를 읽기만 한다. 이탈/해제 프레임도
-			# 같은 시점 접촉점을 갖게 해서 불티가 칼날 현재 위치에서 튄다.
-			projectile["contact_point"] = closest + normal * PROJECTILE_RADIUS
-			projectile["contact_normal"] = normal
-			projectile["contact_slip"] = clampf(1.0 - normal.dot(direction), 0.0, 1.0)
-			var tangent := normal.orthogonal()
-			var normal_speed := maxf(ball_vel.dot(normal), velocity.dot(normal))
-			var tangent_speed := lerpf(ball_vel.dot(tangent), velocity.dot(tangent), PUSH_TANGENT_FRICTION)
-			var pushed_velocity := normal * normal_speed + tangent * tangent_speed
-			var contact_radius := PROJECTILE_RADIUS + ball_radius
-			var pushed_pos := ball_pos + normal * maxf(0.0, contact_radius - distance)
+			# 부착: 공은 칼날 좌표계의 오프셋 자리에 놓이고(끝으로 미끄러짐) 자기 스텝을 건너뛴다(skip_ball_motion_step).
+			var snap := 1.0 - pow(1.0 - CARRY_SNAP_RATE, step)
+			var tip_along := BALL_CAPSULE_FRONT + ball_radius - CARRY_TIP_GAP
+			projectile["carry_along"] = lerpf(float(projectile.get("carry_along", tip_along)), tip_along, snap)
+			projectile["carry_across"] = lerpf(float(projectile.get("carry_across", 0.0)), 0.0, snap)
+			var carried_pos := pos + direction * float(projectile["carry_along"]) + direction.orthogonal() * float(projectile["carry_across"])
+			carried_pos.x = clampf(carried_pos.x, ball_radius, width - ball_radius)
+			# 표시 전용 접촉 기록(불티/파열): 같은 시점(스텝 전) 칼날 끝 + 반지름 = 접촉점, 법선 = 진행 방향.
+			projectile["contact_point"] = contact_pos + direction * (CAPSULE_FRONT + PROJECTILE_RADIUS)
+			projectile["contact_normal"] = direction
+			projectile["contact_slip"] = 0.0
 			var ball_extent := Vector2.ONE * ball_radius
 			var touches_boss := Rect2(ball_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
-			touches_boss = touches_boss or Rect2(pushed_pos + pushed_velocity * step - ball_extent, ball_extent * 2.0).intersects(boss_rect)
-			if float(projectile["carry_frames_left"]) <= 0.0 or bool(projectile["boss_hit"]) or touches_boss:
+			touches_boss = touches_boss or Rect2(carried_pos + velocity * step - ball_extent, ball_extent * 2.0).intersects(boss_rect)
+			if bool(projectile["boss_hit"]) or touches_boss:
 				_queue_carry_release(projectile)
 				result.merge(consume_ball_release(runtime), true)
-			elif normal.dot(direction) < PUSH_FRONT_COS or distance > contact_radius + PUSH_CONTACT_SLOP:
-				# Sliding off the front is a free exit: keep the ball's own velocity.
-				_end_push_contact(projectile)
 			else:
-				result["ball_pos"] = pushed_pos
-				result["ball_vel"] = pushed_velocity
+				result["ball_pos"] = carried_pos
+				result["ball_vel"] = velocity
+				result["skip_ball_motion_step"] = true
 				result["ball_impact_boost"] = 1.0
 				projectile["contact_active"] = true
 	projectiles = projectiles.filter(func(projectile: Dictionary) -> bool:
@@ -378,9 +358,9 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 	return result
 
 
-func _capsule_ball_contact(previous_pos: Vector2, pos: Vector2, previous_direction: Vector2, direction: Vector2, bounce_pos: Vector2, bounced: bool, previous_ball: Vector2, ball: Vector2, radius: float) -> int:
-	var front := pos + direction * CAPSULE_FRONT
-	var previous_front := previous_pos + previous_direction * CAPSULE_FRONT
+func _capsule_ball_contact(previous_pos: Vector2, pos: Vector2, previous_direction: Vector2, direction: Vector2, bounce_pos: Vector2, bounced: bool, previous_ball: Vector2, ball: Vector2, radius: float, capsule_front: float = CAPSULE_FRONT) -> int:
+	var front := pos + direction * capsule_front
+	var previous_front := previous_pos + previous_direction * capsule_front
 	var radius_squared := radius * radius
 	if ball.distance_squared_to(_segment_closest_point(pos - direction * CAPSULE_BACK, front, ball)) <= radius_squared:
 		return 1 # Current capsule.
@@ -388,9 +368,9 @@ func _capsule_ball_contact(previous_pos: Vector2, pos: Vector2, previous_directi
 		return 2 # Previous capsule and previous ball, on the same clock.
 	if bounced:
 		# Do not bridge the rotating front tips or use the overshot wall position.
-		if _segment_distance_squared(previous_front, bounce_pos + previous_direction * CAPSULE_FRONT, previous_ball, ball) <= radius_squared:
+		if _segment_distance_squared(previous_front, bounce_pos + previous_direction * capsule_front, previous_ball, ball) <= radius_squared:
 			return 3
-		return 3 if _segment_distance_squared(bounce_pos + direction * CAPSULE_FRONT, front, previous_ball, ball) <= radius_squared else 0
+		return 3 if _segment_distance_squared(bounce_pos + direction * capsule_front, front, previous_ball, ball) <= radius_squared else 0
 	return 3 if _segment_distance_squared(previous_front, front, previous_ball, ball) <= radius_squared else 0
 
 
@@ -439,7 +419,8 @@ func has_carried_ball() -> bool:
 func is_ball_unavailable(runtime: Object, context: Dictionary, deps: Dictionary) -> bool:
 	# Chaos's shared skip flag means owned motion, not a serve/freeze boundary.
 	# BallUpdate observes it again after the Chaos pass; do not reset this skill.
-	if bool(context.get("skip_ball_motion_step", false)) and (runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending):
+	# RS-11: 우리 부착(carry)이 세운 skip 플래그도 같은 취급(RS-4 규약).
+	if bool(context.get("skip_ball_motion_step", false)) and (has_carried_ball() or _carry_release_pending or runtime.chaos_state == "blackhole" or runtime.chaos_ball_motion_owned or runtime.chaos_release_pending):
 		var availability := context.duplicate()
 		availability["skip_ball_motion_step"] = false
 		return runtime.wall_leap_state.is_ball_unavailable(availability, deps)
@@ -456,7 +437,6 @@ func _queue_carry_release(projectile: Dictionary) -> void:
 
 func _end_push_contact(projectile: Dictionary) -> void:
 	projectile["carrying"] = false
-	projectile["carry_frames_left"] = 0.0
 	projectile["ball_hit_cooldown"] = EXIT_BALL_HIT_COOLDOWN
 	# 표시 전용: 접촉이 끝난 프레임 표시 + 시리얼(같은 프레임 2회 sync 에도 1회만 터진다).
 	if bool(projectile.get("contact_active", false)):
@@ -478,7 +458,7 @@ func consume_ball_release(runtime: Object) -> Dictionary:
 		return {}
 	runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
 	return {"ball_vel": velocity.normalized() * minf(velocity.length(), RELEASE_SPEED_CAP),
-		"ball_impact_boost": 1.0}
+		"skip_ball_motion_step": false, "ball_impact_boost": 1.0}
 
 
 func has_visible_effects() -> bool:

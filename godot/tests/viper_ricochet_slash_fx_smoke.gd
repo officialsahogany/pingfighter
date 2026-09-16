@@ -196,6 +196,13 @@ func near(actual: float, expected: float, message: String, tolerance: float = 0.
 # 1. 스키마
 # ---------------------------------------------------------------------------
 
+# RS-11 해제 관측: 카오스(블랙홀) 인수는 칼날을 살려 둔 채 부착만 끝내므로(released_frame 1회) 표시 해제를 관측하기 좋다.
+# 보스 접촉 해제는 칼날 캡슐이 곧바로 보스에 닿아 칼날까지 사라져 다음 프레임 엔트리가 없다.
+func place_release_boss(f: Dictionary, _p: Dictionary, _scene: Dictionary) -> void:
+	f.runtime.chaos_state = "blackhole"
+	f.runtime.chaos_target = Vector2(380.0, 300.0)
+
+
 func capsule_closest(p: Dictionary, same_time_pos: Vector2, ball_pos: Vector2) -> Vector2:
 	var direction: Vector2 = p.vel.normalized()
 	return Geometry2D.get_closest_point_to_segment(ball_pos, same_time_pos - direction * Runtime.CAPSULE_BACK, same_time_pos + direction * Runtime.CAPSULE_FRONT)
@@ -225,25 +232,24 @@ func _test_schema() -> void:
 	expect(not bool(e.get("released_frame", true)), "leg1 frontal push not released")
 	var snapshot_entry: Dictionary = f.runtime.get_snapshot().get("ricochet_slash_projectiles", [{}])[0]
 	expect(not snapshot_entry.has("contact") and not snapshot_entry.has("released_frame"), "leg1 gameplay snapshot schema unchanged")
+	# RS-11: 옆면 접촉도 붙는다(slip 0, 접촉점 = 칼날 끝). 해제는 보스 rect 접촉(칼날은 살아 있음)으로 관측한다.
 	var g := fixture(320.0)
 	var gp := projectile(g, Vector2(300, 600), LAUNCH_VELOCITY)
 	var gscene := push_scene(g, gp, 18.0)
-	var gball_before: Vector2 = gscene.ball_pos
 	ball_frame(g, gscene)
 	var glancing: Dictionary = entry(g).get("contact", {})
-	expect(bool(glancing.get("active", false)), "leg1 glancing contact begins")
-	expect(float(glancing.get("slip", 0.0)) > 0.1, "leg1 glancing slip > 0.1 (%.4f)" % float(glancing.get("slip", 0.0)))
-	var gclosest := capsule_closest(gp, gp.pos - gp.vel, gball_before)
-	near((glancing.get("point", Vector2.ZERO) as Vector2).distance_to(gclosest), Runtime.PROJECTILE_RADIUS, "leg1 glancing contact point 22px from the capsule-axis closest point", 0.05)
-	# RS-8: 접선 마찰 0.8 로 빗맞은 공이 더 오래 밀린다. 실제 해제 프레임을 관측한다(viper_ricochet_slash_smoke leg8b).
+	expect(bool(glancing.get("active", false)), "leg1 side contact attaches")
+	expect(float(glancing.get("slip", 1.0)) <= 0.02, "leg1 attached slip 0 (%.4f)" % float(glancing.get("slip", 1.0)))
+	near((glancing.get("point", Vector2.ZERO) as Vector2).distance_to(gp.pos - gp.vel + gp.vel.normalized() * (Runtime.CAPSULE_FRONT + Runtime.PROJECTILE_RADIUS)), 0.0, "leg1 attached contact point == front + dir x 26", 0.05)
 	ball_frame(g, gscene)
-	expect(bool(entry(g).get("contact", {}).get("active", false)) and not bool(entry(g).get("released_frame", true)), "leg1 glancing still pushing on frame 1")
+	expect(bool(entry(g).get("contact", {}).get("active", false)) and not bool(entry(g).get("released_frame", true)), "leg1 still attached on frame 1")
+	place_release_boss(g, gp, gscene)
 	ball_frame(g, gscene)
-	for _frame in range(16):
+	for _frame in range(4):
 		if bool(entry(g).get("released_frame", false)):
 			break
 		ball_frame(g, gscene)
-	expect(bool(entry(g).get("released_frame", false)), "leg1 actual release frame sets released_frame")
+	expect(bool(entry(g).get("released_frame", false)), "leg1 takeover release frame sets released_frame")
 	expect(not bool(entry(g).get("contact", {}).get("active", true)), "leg1 released contact inactive")
 	ball_frame(g, gscene)
 	expect(not bool(entry(g).get("released_frame", true)), "leg1 released_frame false on the following frame")
@@ -289,14 +295,15 @@ func _test_embers() -> void:
 	ball_frame(g, gscene)
 	sync(g)
 	var gslot: Dictionary = ghost.get_slot_status(0)
-	expect(bool(gslot.get("embers_emitting", false)), "leg2 glancing contact emits embers")
-	expect(float(gslot.get("embers_amount_ratio", 0.0)) > 0.5, "leg2 glancing amount_ratio > 0.5 (%.3f)" % float(gslot.get("embers_amount_ratio", 0.0)))
+	expect(bool(gslot.get("embers_emitting", false)), "leg2 side contact emits embers")
+	near(float(gslot.get("embers_amount_ratio", 0.0)), 0.35, "leg2 attached side contact amount_ratio 0.35 (RS-11: slip 0)", 0.02)
 	var restarts_before := int(gslot.get("release_restart_count", -1))
 	ball_frame(g, gscene)
 	sync(g)
-	expect(not bool(entry(g).get("released_frame", true)) and bool(ghost.get_slot_status(0).get("embers_emitting", false)), "leg2 glancing frame 1 still emitting, no release yet")
+	expect(not bool(entry(g).get("released_frame", true)) and bool(ghost.get_slot_status(0).get("embers_emitting", false)), "leg2 frame 1 still emitting, no release yet")
+	place_release_boss(g, gp, gscene)
 	ball_frame(g, gscene)
-	for _frame in range(16):
+	for _frame in range(4):
 		if bool(entry(g).get("released_frame", false)):
 			break
 		sync(g)
