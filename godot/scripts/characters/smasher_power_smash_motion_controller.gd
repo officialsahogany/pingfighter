@@ -11,6 +11,10 @@ const SHOCKWAVE_KNOCKBACK_VEL := 6.0
 const SHOCKWAVE_FRAMES := 14.0
 const SHOCKWAVE_DECAY := 0.85
 const SHOCKWAVE_PARTICLES := 8
+# 실플레이 11차(2026-09-16): paddle_hit_knockback 만으로는 보스 AI 추적 이동이 같은 프레임에 되밀어 실제로 안 밀렸다.
+# 짧은 경직(stun) + 넉백을 status 로 걸어 AI 이동을 그 동안 끊는다(검기파 보스 적중과 같은 경로, 12f 만).
+const SHOCKWAVE_STUN_FRAMES := 12.0
+const SHOCKWAVE_SOURCE := "thunder_shockwave"
 
 var _shockwave_fired := false
 var _shockwave_count := 0
@@ -121,16 +125,24 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	var offset: float = boss_pos.x + boss_width * 0.5 - ball_pos.x
 	if absf(offset) < SHOCKWAVE_DEADZONE or absf(offset) - boss_width * 0.5 > SHOCKWAVE_SIDE_RANGE:
 		return
-	var ai_state: Object = deps.get("ai_state", null)
-	if ai_state == null or not ai_state.has_method("start_paddle_hit_knockback"):
+	var status: Object = deps.get("status_effect_state", null)
+	if status == null or not status.has_method("apply_status"):
 		return
-	# 더 센 넉백이 진행 중이면 호출 자체를 건너뛴다(start_ 는 replace=false 여도 타이머를 max 로 늘린다; 코덱스 리뷰 P2).
-	var current_vel: float = float(ai_state.get("paddle_hit_knockback_vel")) if ai_state.get("paddle_hit_knockback_vel") != null else 0.0
-	var current_timer: float = float(ai_state.get("paddle_hit_knockback_timer")) if ai_state.get("paddle_hit_knockback_timer") != null else 0.0
-	if current_timer > 0.0 and absf(current_vel) > SHOCKWAVE_KNOCKBACK_VEL:
-		_shockwave_fired = true
-		return
-	ai_state.start_paddle_hit_knockback(signf(offset) * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
+	# 더 센 넉백을 동반한 경직(검기파 보스 적중 등)이 진행 중이면 덮지 않는다.
+	if status.has_method("get_status"):
+		var current_stun: Dictionary = status.get_status("boss", "stun")
+		if not current_stun.is_empty() and absf(float(current_stun.get("knockback_vel", 0.0))) > SHOCKWAVE_KNOCKBACK_VEL:
+			_shockwave_fired = true
+			return
+	status.apply_status("boss", "stun", SHOCKWAVE_STUN_FRAMES, {
+		"knockback_vel": signf(offset) * SHOCKWAVE_KNOCKBACK_VEL,
+		"knockback_frames": SHOCKWAVE_FRAMES,
+		"knockback_decay_per_frame": SHOCKWAVE_DECAY,
+		"knockback_stop_threshold": 0.3,
+		"knockback_active": true,
+		"cleansable": true,
+		"source": SHOCKWAVE_SOURCE,
+	}, SHOCKWAVE_SOURCE)
 	_shockwave_fired = true
 	_shockwave_count += 1
 	if power_state.has_method("spawn_particles"):
