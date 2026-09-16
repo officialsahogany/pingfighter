@@ -446,6 +446,17 @@ func _build_content_window() -> Dictionary:
 		"active_particle_hosts_start": _content_previous.active_particle_hosts,
 		"active_particle_hosts_end": current.active_particle_hosts,
 		"active_particle_hosts_max": ContentCounts.particle_host_peak,
+		"player_hits": current.player_hits - _content_previous.player_hits,
+		"player_hit_gauge_gain_total": current.player_hit_gauge_gain_total - _content_previous.player_hit_gauge_gain_total,
+		"player_hit_gauge_skips": {
+			"drive": current.player_hit_gauge_skip_drive - _content_previous.player_hit_gauge_skip_drive,
+			"power": current.player_hit_gauge_skip_power - _content_previous.player_hit_gauge_skip_power,
+			"dash": current.player_hit_gauge_skip_dash - _content_previous.player_hit_gauge_skip_dash,
+			"nimbus": current.player_hit_gauge_skip_nimbus - _content_previous.player_hit_gauge_skip_nimbus,
+			"aipill": current.player_hit_gauge_skip_aipill - _content_previous.player_hit_gauge_skip_aipill,
+			"zero": current.player_hit_gauge_zero_gain - _content_previous.player_hit_gauge_zero_gain,
+		},
+		"player_hit_gauge_last": [current.player_hit_gauge_last_before, current.player_hit_gauge_last_after],
 	}
 
 

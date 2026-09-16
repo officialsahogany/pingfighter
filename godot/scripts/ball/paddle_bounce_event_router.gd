@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const ContentCounts := preload("res://scripts/core/battle_perf_content_counters.gd")
 const PaddleBounceRallyFeedbackRouter := preload("res://scripts/ball/paddle_bounce_rally_feedback_router.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
@@ -51,10 +52,21 @@ func register_player_hit(
 	):
 		if active_item_runtime.has_method("apply_aipill_guard_drain"):
 			updated_gauge = float(active_item_runtime.apply_aipill_guard_drain(special_gauge, context, deps))
+		ContentCounts.player_hit_gauge("aipill", special_gauge, updated_gauge)
 		_trigger_player_hit_anim(hit_pos, context, deps, _resolve_hit_intensity(drive_activated, false))
 		return updated_gauge
 
-	if not drive_activated and not power_activated and not _is_dash_gauge_gain_blocked(deps) and not bool(deps.get("nimbus_wave_hit", false)) and not bool(deps.get("nimbus_trail_hit", false)):
+	# 진단 계수(2026-09-17): 어느 게이트가 획득을 건너뛰는지 BattlePerf content 창에 남긴다.
+	var gauge_skip_reason := ""
+	if drive_activated:
+		gauge_skip_reason = "drive"
+	elif power_activated:
+		gauge_skip_reason = "power"
+	elif _is_dash_gauge_gain_blocked(deps):
+		gauge_skip_reason = "dash"
+	elif bool(deps.get("nimbus_wave_hit", false)) or bool(deps.get("nimbus_trail_hit", false)):
+		gauge_skip_reason = "nimbus"
+	if gauge_skip_reason.is_empty():
 		var gauge_gain: float = compute_gauge_gain_per_hit(
 			float(context.get("gauge_charge_per_hit", 0.0)),
 			combo_state,
@@ -63,9 +75,12 @@ func register_player_hit(
 			horn_strawberry_transformed
 		)
 		updated_gauge = min(updated_gauge + gauge_gain, float(context.get("gauge_max", updated_gauge)))
+		if gauge_gain <= 0.0:
+			gauge_skip_reason = "zero"
 		var feedback = deps.get("feedback", null)
 		if feedback != null:
 			feedback.trigger_gauge_flash()
+	ContentCounts.player_hit_gauge(gauge_skip_reason, special_gauge, updated_gauge)
 	if power_activated:
 		_set_pending_power_hit_anim(hit_pos, context, deps)
 	else:
