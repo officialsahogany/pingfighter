@@ -168,6 +168,19 @@ func is_rope_bounce_travelling() -> bool:
 	return rope_motion.is_active() and not rope_motion.is_input_locked()
 
 
+# 대시·후딜 경로는 update_horizontal 을 건너뛰므로 튕김을 여기서 프레임당 1회 진행한다(코덱스 리뷰 P2, 2026-09-16).
+# 경직 중이면 잠금 경로(update_horizontal)가 진행하므로 0 을 돌려준다.
+func advance_rope_bounce(fps_scale: float) -> float:
+	if not is_rope_bounce_travelling():
+		return 0.0
+	return rope_motion.advance(fps_scale)
+
+
+# 새 대시가 튕김을 넘겨받는다: 잔여 튕김이 대시·후딜 뒤에 뒤늦게 재개되지 않게 버린다.
+func cancel_rope_bounce() -> void:
+	rope_motion.cancel_bounce()
+
+
 func resolve_rope_contact(player_pos: Vector2, previous_x: float, dashing: bool, paddle_width: float, config: Dictionary) -> Dictionary:
 	var hit := RopeResolver.resolve(Rect2(player_pos, Vector2(paddle_width, float(config.get("paddle_height", 50.0)))),
 		int(signf(player_pos.x - previous_x)), dashing, config.get("hud_ropes", []),

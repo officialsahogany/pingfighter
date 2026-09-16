@@ -84,6 +84,10 @@ func cancel_walk_push() -> void:
 	pending_walk_push = 0.0
 	walk_push_frames = 0.0
 
+# 튕김 이동(감쇠 속도)만 버린다. 경직·쿨다운은 그대로. 새 대시가 튕김을 넘겨받을 때 쓴다.
+func cancel_bounce() -> void:
+	velocity = 0.0
+
 func advance(frames: float) -> float:
 	if stagger_frames > 0.0:
 		stagger_frames = maxf(0.0, stagger_frames - frames)

@@ -96,6 +96,21 @@ func _init() -> void:
 			held.tick()
 		check(held.pos.x - held_start < 3.0 * 28.0, "held input toward the orb counters the bounce (%.1f)" % (held.pos.x - held_start))
 		check(held.dash.start(1, false), "a new dash can start during the bounce travel")
+		# 코덱스 리뷰 P2(2026-09-16): 새 대시가 튕김을 넘겨받는다. 잔여 튕김이 대시·후딜 동안 얼어 있다가 뒤늦게 재개되면 안 된다.
+		held.input.direction = 1.0
+		held.input.down = true
+		held.tick()
+		check(is_zero_approx(held.movement.rope_motion.velocity), "a new dash discards the leftover bounce velocity (%.3f)" % held.movement.rope_motion.velocity)
+		held.input.direction = 0.0
+		held.input.down = false
+		var redash_ticks := 1
+		while (held.dash.is_active() or held.dash.is_recovering()) and redash_ticks < 120:
+			held.tick()
+			redash_ticks += 1
+		check(redash_ticks < 120, "re-dash and recovery finish (%d ticks)" % redash_ticks)
+		var redash_end_x := held.pos.x
+		held.tick()
+		check(absf(held.pos.x - redash_end_x) < 0.01, "no stale bounce resumes after the re-dash ends (dx %.3f)" % (held.pos.x - redash_end_x))
 		print("PW7_PLAYER resistance=%s walk_px=%.4f dash_px=%.4f" % [resistance, walk.pos.x - walk_start, released_x - dash_start])
 	var airborne := Fixture.new()
 	var nimbus := Nimbus.new()

@@ -438,6 +438,18 @@ func update(
 			if moved_pos is Vector2:
 				next_pos = moved_pos
 			next_speed = float(movement.get("player_speed", next_speed))
+	elif rope_movement != null and rope_movement.has_method("is_rope_bounce_travelling") and rope_movement.is_rope_bounce_travelling():
+		# 대시·후딜 경로는 update_horizontal 을 건너뛴다(코덱스 리뷰 P2, 2026-09-16: 잔여 튕김 17.8px 가 대시 57f 뒤에 재개됐다).
+		# 대시가 실제로 시작·진행 중이면 새 대시가 튕김을 넘겨받아 잔여를 버리고, 아니면 튕김을 그대로 한 번 진행한다(프레임당 1회).
+		var rope_dash_now: Object = deps.get("dash_state", null)
+		if rope_dash_now != null and (rope_dash_now.is_active() or rope_dash_now.is_recovering()):
+			rope_movement.cancel_rope_bounce()
+		else:
+			next_pos.x = clampf(
+				next_pos.x + float(rope_movement.advance_rope_bounce(fps_scale)),
+				float(motion_config.get("play_left", 0.0)),
+				float(motion_config.get("play_right", 0.0)) - float(motion_config.get("paddle_width", 0.0))
+			)
 
 	if not wheel_active and not nimbus_airborne and not lingpet_mount_active:
 		var m7_shared_dash_update: int = M7Cost.begin(deps) if M7Cost.profile else 0
