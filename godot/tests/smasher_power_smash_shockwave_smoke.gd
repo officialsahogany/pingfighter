@@ -3,7 +3,8 @@ extends SceneTree
 # 천뢰격 충격파(실플레이 10차, 2026-09-16) 씰.
 # 계약: 비격(포물선) 비행 중 공이 보스 패들 아래 150px 안으로 올라오면, 공 x 에서 보스 중심 쪽(양옆)으로 보스를
 # 경직 없이 넉백만으로 밀친다(사용자 결정 2026-09-17: 16px/f, 24f, 감쇠 0.85, 기존 더 센 넉백·경직은 유지).
-# 정면(중심 편차 < 4)·가장자리 110px 밖·내려가는 공·보스 위를 지난 공은 밀지 않는다. 비행당 1회.
+# 정면(중심 편차 < 4)도 민다(실플레이 12차, 2026-09-17: 보스가 공에 맞춰 선 뒤라 정면 제외 = 100% 가드) —
+# 공 x 속도 방향, 0 이면 벽에서 먼 쪽. 가장자리 110px 밖·내려가는 공·보스 위를 지난 공은 밀지 않는다. 비행당 1회.
 # 공 경로(apply_power_motion → 모션 컨트롤러)에서 실제로 호출된다.
 
 const Controller := preload("res://scripts/characters/smasher_power_smash_motion_controller.gd")
@@ -27,6 +28,7 @@ func _init() -> void:
 	_side_push()
 	_dash_and_recovery_interrupt()
 	_speed_defense_immunity()
+	_guard_break_under_tracking()
 	_gates()
 	_once_per_flight_and_replace_rule()
 	_production_path()
@@ -159,14 +161,54 @@ func _speed_defense_immunity() -> void:
 	_expect(not bool(plain_ai.boss_dash_active), "control: without speed defense the dash is cancelled")
 
 
+# 실플레이 12차(2026-09-17) 재현: 보스가 공에 맞춰 선 정면 가드 자세에서 실제 AI 추적(파워스매싱 반응 배율 포함)이 돌아도
+# 접촉 시점에 패들이 공 x 를 덮지 못해야 한다(옛 정면 제외는 fired 조차 안 됐다).
+func _guard_break_under_tracking() -> void:
+	for combo in [0, 3]:
+		for start_offset in [0.0, 20.0]:
+			for ball_speed in [14.0, 22.0]:
+				var power := _flying_power_state()
+				var ai: RefCounted = BossAi.new()
+				var controller: RefCounted = Controller.new()
+				var ball := Vector2(380.0, 400.0)
+				var ball_vel := Vector2(0.0, -ball_speed)
+				var boss_pos := Vector2(ball.x + start_offset - BOSS_WIDTH * 0.5, BOSS_POS.y)
+				var fired_frame := -1
+				var frame := 0
+				while ball.y > BOSS_POS.y + 40.0 and frame < 200:
+					var ai_context := _ai_context(ball, ball_vel)
+					ai_context["power_smashing_parabola_active"] = true
+					ai_context["power_smashing_combo_consumed"] = combo
+					ai_context["waiting_for_serve"] = false
+					ai_context["boss_dash_enabled"] = false
+					boss_pos = (ai.update(1.0 / 60.0, boss_pos, 0.0, ai_context) as Dictionary).get("boss_pos", boss_pos)
+					controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai))
+					if fired_frame < 0 and controller.get_shockwave_count() > 0:
+						fired_frame = frame
+					ball += ball_vel
+					frame += 1
+				var boss_center := boss_pos.x + BOSS_WIDTH * 0.5
+				_expect(fired_frame >= 0, "shockwave fires before contact (combo %d, offset %.0f, speed %.0f)" % [combo, start_offset, ball_speed])
+				_expect(absf(boss_center - ball.x) > BOSS_WIDTH * 0.5 + 8.0, "boss no longer covers the ball at contact (combo %d, offset %.0f, speed %.0f, dx %.1f)" % [combo, start_offset, ball_speed, boss_center - ball.x])
+
+
 func _gates() -> void:
 	var cases := [
-		["deadzone (boss centred on the ball)", Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5, 165.0), Vector2(0.0, -18.0), BOSS_POS],
 		["out of side range", Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 + 50.0 + 111.0, 165.0), Vector2(0.0, -18.0), BOSS_POS],
 		["ball descending", Vector2(BOSS_POS.x + 140.0, 165.0), Vector2(0.0, 12.0), BOSS_POS],
 		["ball already above the boss", Vector2(BOSS_POS.x + 140.0, 10.0), Vector2(0.0, -18.0), BOSS_POS],
-		["ball still far below the reach", Vector2(BOSS_POS.x + 140.0, 65.0 + 151.0), Vector2(0.0, -18.0), BOSS_POS],
+		["ball still far below the reach", Vector2(BOSS_POS.x + 140.0, 65.0 + Controller.SHOCKWAVE_REACH_Y + 1.0), Vector2(0.0, -18.0), BOSS_POS],
 	]
+	# 정면(보스 중심 = 공 x): 공의 x 속도 방향으로, x 속도 0 이면 벽에서 먼 쪽(왼쪽 보스 → 오른쪽)으로 민다.
+	var centred := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5, 165.0)
+	for entry in [[Vector2(3.0, -18.0), 1.0, "ball drifting right"], [Vector2(-3.0, -18.0), -1.0, "ball drifting left"], [Vector2(0.0, -18.0), 1.0, "no drift: away from the near (left) wall"]]:
+		var centred_ai: RefCounted = BossAi.new()
+		Controller.new().apply_motion(entry[0], 1.0, _context(centred, entry[0]), _deps(_flying_power_state(), centred_ai))
+		_expect(is_equal_approx(_kb_vel(centred_ai), float(entry[1]) * Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss is pushed (%s, vel %.1f)" % [str(entry[2]), _kb_vel(centred_ai)])
+	var right_ai: RefCounted = BossAi.new()
+	var right_boss := Vector2(600.0, 25.0)
+	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(right_boss.x + BOSS_WIDTH * 0.5, 165.0), Vector2(0.0, -18.0), right_boss), _deps(_flying_power_state(), right_ai))
+	_expect(is_equal_approx(_kb_vel(right_ai), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss near the right wall is pushed left")
 	for entry in cases:
 		var ai: RefCounted = BossAi.new()
 		var controller: RefCounted = Controller.new()

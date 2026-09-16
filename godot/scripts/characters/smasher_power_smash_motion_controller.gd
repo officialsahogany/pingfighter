@@ -3,8 +3,9 @@ extends RefCounted
 const POWER_SMASH_CONTACT_INTENSITY := 2.0
 # 천뢰격 충격파(실플레이 10차, 2026-09-16): 비격이 보스 열로 올라갈 때 공 궤도 양옆의 보스를 바깥쪽으로 살짝 밀친다.
 # 보스 패들 아래 SHOCKWAVE_REACH_Y 안에 공이 들어오면, 공 x 에서 패들 중심까지의 방향으로 넉백(비행당 1회).
-# 정확히 정면(중심 편차 < SHOCKWAVE_DEADZONE) 이면 밀지 않는다(막기/피격은 그대로).
-const SHOCKWAVE_REACH_Y := 150.0
+# 정면(중심 편차 < SHOCKWAVE_DEADZONE)도 민다(실플레이 12차, 2026-09-17: 보스가 공에 맞춰 선 뒤라 옛 정면 제외가
+# 사실상 매번 걸려 100% 가드). 정면이면 공의 x 속도 방향, 그것도 0 이면 벽에서 먼 쪽으로 민다.
+const SHOCKWAVE_REACH_Y := 260.0
 const SHOCKWAVE_SIDE_RANGE := 110.0
 const SHOCKWAVE_DEADZONE := 4.0
 # 사용자 결정(2026-09-17): 경직 없이 넉백만. 비경직 넉백은 같은 프레임의 보스 AI 추적이 되밀므로(실플레이 11차, 6px/f 는
@@ -138,8 +139,14 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	if ball_pos.y < boss_pos.y or ball_pos.y > boss_bottom + SHOCKWAVE_REACH_Y:
 		return
 	var offset: float = boss_pos.x + boss_width * 0.5 - ball_pos.x
-	if absf(offset) < SHOCKWAVE_DEADZONE or absf(offset) - boss_width * 0.5 > SHOCKWAVE_SIDE_RANGE:
+	if absf(offset) - boss_width * 0.5 > SHOCKWAVE_SIDE_RANGE:
 		return
+	var push_dir: float = signf(offset)
+	if absf(offset) < SHOCKWAVE_DEADZONE:
+		push_dir = signf(ball_vel.x)
+		if push_dir == 0.0:
+			var field_width: float = float(context.get("width", 760.0))
+			push_dir = 1.0 if boss_pos.x + boss_width * 0.5 < field_width * 0.5 else -1.0
 	var ai_state: Object = deps.get("ai_state", null)
 	if ai_state == null or not ai_state.has_method("start_paddle_hit_knockback"):
 		return
@@ -159,7 +166,7 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	if current_timer > 0.0 and absf(current_vel) > SHOCKWAVE_KNOCKBACK_VEL:
 		_shockwave_fired = true
 		return
-	ai_state.start_paddle_hit_knockback(signf(offset) * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
+	ai_state.start_paddle_hit_knockback(push_dir * SHOCKWAVE_KNOCKBACK_VEL, SHOCKWAVE_FRAMES, SHOCKWAVE_DECAY, false)
 	# 보스 대시·후딜은 boss_ai_state.update 에서 넉백 적용보다 먼저 반환하므로(코덱스 리뷰 P2, 8f30ed87a) 충격파 수락 시
 	# 진행 중인 대시와 후딜을 정리한다(로프 접촉 취소와 같은 규약: 토큰 환불 없음).
 	_cancel_boss_dash(ai_state)
