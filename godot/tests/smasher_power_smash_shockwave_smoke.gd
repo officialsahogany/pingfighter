@@ -89,7 +89,7 @@ func _side_push() -> void:
 		var ai: RefCounted = BossAi.new()
 		var controller: RefCounted = Controller.new()
 		var ball := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 - side * 90.0, BOSS_POS.y + 40.0 + 100.0)
-		var result: Dictionary = controller.apply_motion(Vector2(2.0, -18.0), 1.0, _context(ball, Vector2(2.0, -18.0)), _deps(power, ai, status))
+		var result: Dictionary = controller.apply_motion(Vector2(0.0, -18.0), 1.0, _context(ball, Vector2(0.0, -18.0)), _deps(power, ai, status))
 		_expect(result.has("ball_vel"), "motion result still carries ball_vel (side %.0f)" % side)
 		var slip := _slip(status)
 		_expect(not slip.is_empty() and is_equal_approx(float(slip.get("knockback_vel", 0.0)), side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "boss beside the path gets a slip away from the ball (side %.0f, vel %.2f)" % [side, float(slip.get("knockback_vel", 0.0))])
@@ -204,32 +204,38 @@ func _guard_break_under_tracking() -> void:
 	for combo in [0, 3]:
 		for start_offset in [0.0, 20.0]:
 			for ball_speed in [14.0, 22.0]:
-				var power := _flying_power_state()
-				var status: RefCounted = Status.new()
-				var ai: RefCounted = BossAi.new()
-				var controller: RefCounted = Controller.new()
-				var ball := Vector2(380.0, 400.0)
-				var ball_vel := Vector2(0.0, -ball_speed)
-				var boss_pos := Vector2(ball.x + start_offset - BOSS_WIDTH * 0.5, BOSS_POS.y)
-				var boss_vel := 0.0
-				var fired_frame := -1
-				var frame := 0
-				while ball.y > BOSS_POS.y + 40.0 and frame < 200:
-					var ai_context := _ai_context(ball, ball_vel)
-					ai_context["power_smashing_parabola_active"] = true
-					ai_context["power_smashing_combo_consumed"] = combo
-					ai_context["waiting_for_serve"] = false
-					var step := _ai_tick(ai, status, boss_pos, boss_vel, ai_context)
-					boss_pos = step.get("boss_pos", boss_pos)
-					boss_vel = float(step.get("boss_vel", 0.0))
-					controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai, status))
-					if fired_frame < 0 and controller.get_shockwave_count() > 0:
-						fired_frame = frame
-					ball += ball_vel
-					frame += 1
-				var boss_center := boss_pos.x + BOSS_WIDTH * 0.5
-				_expect(fired_frame >= 0, "shockwave fires before contact (combo %d, offset %.0f, speed %.0f)" % [combo, start_offset, ball_speed])
-				_expect(absf(boss_center - ball.x) > GUARD_HALF_SPAN, "boss does not cover the ball at contact with tracking velocity carried (combo %d, offset %.0f, speed %.0f, dx %.1f)" % [combo, start_offset, ball_speed, boss_center - ball.x])
+				for direction in [0.0, -1.0, 1.0]:
+					_guard_break_case(combo, start_offset, ball_speed, direction)
+
+
+func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direction: float) -> void:
+	var power := _flying_power_state()
+	var status: RefCounted = Status.new()
+	var ai: RefCounted = BossAi.new()
+	var controller: RefCounted = Controller.new()
+	var ball := Vector2(380.0, 400.0)
+	# 사선 = 실전투 프로브의 발사 벡터 비율(x 0.34, 코덱스 2026-09-17).
+	var ball_vel := Vector2(direction * ball_speed * 0.34, -ball_speed * 0.94) if direction != 0.0 else Vector2(0.0, -ball_speed)
+	var boss_pos := Vector2(ball.x + start_offset - BOSS_WIDTH * 0.5, BOSS_POS.y)
+	var boss_vel := 0.0
+	var fired_frame := -1
+	var frame := 0
+	while ball.y > BOSS_POS.y + 40.0 and frame < 200:
+		var ai_context := _ai_context(ball, ball_vel)
+		ai_context["power_smashing_parabola_active"] = true
+		ai_context["power_smashing_combo_consumed"] = combo
+		ai_context["waiting_for_serve"] = false
+		var step := _ai_tick(ai, status, boss_pos, boss_vel, ai_context)
+		boss_pos = step.get("boss_pos", boss_pos)
+		boss_vel = float(step.get("boss_vel", 0.0))
+		controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai, status))
+		if fired_frame < 0 and controller.get_shockwave_count() > 0:
+			fired_frame = frame
+		ball += ball_vel
+		frame += 1
+	var boss_center := boss_pos.x + BOSS_WIDTH * 0.5
+	_expect(fired_frame >= 0, "shockwave fires before contact (combo %d, offset %.0f, speed %.0f, dir %.0f)" % [combo, start_offset, ball_speed, direction])
+	_expect(absf(boss_center - ball.x) > GUARD_HALF_SPAN, "boss does not cover the ball at contact with tracking velocity carried (combo %d, offset %.0f, speed %.0f, dir %.0f, dx %.1f)" % [combo, start_offset, ball_speed, direction, boss_center - ball.x])
 
 
 func _gates() -> void:
@@ -239,9 +245,9 @@ func _gates() -> void:
 		["ball already above the boss", Vector2(BOSS_POS.x + 140.0, 10.0), Vector2(0.0, -18.0), BOSS_POS],
 		["ball still far below the reach", Vector2(BOSS_POS.x + 140.0, 65.0 + Controller.SHOCKWAVE_REACH_Y + 1.0), Vector2(0.0, -18.0), BOSS_POS],
 	]
-	# 정면(보스 중심 = 공 x): 공의 x 속도 방향으로, x 속도 0 이면 벽에서 먼 쪽(왼쪽 보스 → 오른쪽)으로 민다.
+	# 정면(보스 중심 = 공 x): 공이 옆으로 가면 그 반대쪽(경로 밖)으로, x 속도 0 이면 벽에서 먼 쪽(왼쪽 보스 → 오른쪽)으로 민다.
 	var centred := Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5, 165.0)
-	for entry in [[Vector2(3.0, -18.0), 1.0, "ball drifting right"], [Vector2(-3.0, -18.0), -1.0, "ball drifting left"], [Vector2(0.0, -18.0), 1.0, "no drift: away from the near (left) wall"]]:
+	for entry in [[Vector2(3.0, -18.0), -1.0, "ball drifting right: push left, out of its path"], [Vector2(-3.0, -18.0), 1.0, "ball drifting left: push right, out of its path"], [Vector2(0.0, -18.0), 1.0, "no drift: away from the near (left) wall"]]:
 		var centred_status: RefCounted = Status.new()
 		Controller.new().apply_motion(entry[0], 1.0, _context(centred, entry[0]), _deps(_flying_power_state(), BossAi.new(), centred_status))
 		_expect(is_equal_approx(_slip_vel(centred_status), float(entry[1]) * Controller.SHOCKWAVE_KNOCKBACK_VEL), "centred boss is pushed (%s, vel %.1f)" % [str(entry[2]), _slip_vel(centred_status)])
@@ -262,6 +268,10 @@ func _gates() -> void:
 	var edge_status: RefCounted = Status.new()
 	Controller.new().apply_motion(Vector2(0.0, -18.0), 1.0, _context(Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 + 50.0 + 109.0, 165.0), Vector2(0.0, -18.0)), _deps(_flying_power_state(), BossAi.new(), edge_status))
 	_expect(is_equal_approx(_slip_vel(edge_status), -Controller.SHOCKWAVE_KNOCKBACK_VEL), "edge gap 109 still pushes (ball right of the boss pushes it left)")
+	# 사선 공(코덱스 실전투 프로브): 보스가 공 왼쪽에 있어도 공이 왼쪽으로 가면 오른쪽(경로 밖)으로 민다 — 벽에 눌려 경로에 남지 않게.
+	var angled_status: RefCounted = Status.new()
+	Controller.new().apply_motion(Vector2(-5.6, -15.4), 1.0, _context(Vector2(BOSS_POS.x + BOSS_WIDTH * 0.5 + 60.0, 165.0), Vector2(-5.6, -15.4)), _deps(_flying_power_state(), BossAi.new(), angled_status))
+	_expect(is_equal_approx(_slip_vel(angled_status), Controller.SHOCKWAVE_KNOCKBACK_VEL), "a ball travelling left pushes the boss right even when the boss sits left of it")
 	# 보스 경직(검기파 적중 등)이 진행 중이면 AI 가 미끄러짐 분기 전에 반환하므로 걸지 않는다(얼었다 뒤늦게 재개 방지).
 	var stunned_status: RefCounted = Status.new()
 	stunned_status.apply_status("boss", "stun", 27.0, {"knockback_vel": -25.2, "knockback_frames": 18.0, "knockback_decay_per_frame": 0.92, "knockback_stop_threshold": 0.3, "knockback_active": true, "cleansable": true}, "ricochet_slash")
