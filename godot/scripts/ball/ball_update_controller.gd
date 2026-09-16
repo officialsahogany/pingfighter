@@ -88,6 +88,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	# HUD 범퍼 눌림 소유는 skip 조기 반환보다 먼저 틱해야 방출 프레임에 skip 을 내리고
 	# 같은 프레임에 반사 속도로 즉시 출발한다(허공환영 차지와 같은 이유).
 	frame_motion_controller.apply_hud_bumper_dwell(scene, fps_scale, frame_deps)
+	# 건곤환문 포탈 흡입·포획·배출(WG-S1)도 공 소유형이라 skip 조기 반환보다 먼저 틱한다. 포획 프레임에
+	# skip 을 올려 아래 step_motion(실점 게이트)에 닿지 않고, 배출 프레임에 skip 을 내려 즉시 정상 출발한다.
+	frame_motion_controller.apply_smasher_warp_gate_portal_suction(scene, fps_scale, frame_context, frame_deps)
 	var boss_vision_reflected: bool = _apply_dalji_vision_chosik(scene, frame_context, frame_deps)
 	if not boss_vision_reflected:
 		_apply_cheongringwi_vision_chosik(scene, frame_context, frame_deps, fps_scale)

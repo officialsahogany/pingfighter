@@ -130,6 +130,9 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"ball_vel": _get_owner_vector2(owner, "ball_vel", Vector2.ZERO),
 		"perk_fusion_overload_speed_cap": float(_get_owner_value(owner, "perk_fusion_overload_speed_cap", 0.0)),
 		"stage3_kuromi_ball_hidden": bool(_get_owner_value(owner, "stage3_kuromi_ball_hidden", false)),
+		# WG-S1 건곤환문 포탈 포획 중 공은 화면에서 사라진다. 소유자 상태를 직접 질의하므로(owner 플래그
+		# 아님) 라운드/매치 리셋으로 상태가 지워지면 공도 같은 프레임에 다시 보인다.
+		"warp_gate_ball_captured": _is_warp_gate_ball_captured(registry, selected_character_type),
 		"ball_size": ball_size,
 		"ball_visual_type": str(_get_owner_value(owner, "ball_visual_type", "energy")),
 		"bomb_ball_loaded": bool(_get_owner_value(owner, "bomb_ball_loaded", false)),
@@ -213,6 +216,16 @@ func _get_layout_vector2(source: Dictionary, key: String, fallback: Vector2) -> 
 	if value is Vector2:
 		return value
 	return fallback
+
+
+# 드로우 경로 lookup 전용 — 캐시된 인스턴스만 본다(콜드 생성 금지, GRT-003/042).
+func _is_warp_gate_ball_captured(registry, selected_character_type: String) -> bool:
+	if selected_character_type != PlayerCharacterRuntime.SMASHER:
+		return false
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return false
+	var warp_gate_state: Object = registry.get_cached_instance("smasher_warp_gate_state")
+	return warp_gate_state != null and warp_gate_state.has_method("is_ball_captured") and bool(warp_gate_state.is_ball_captured())
 
 
 func _get_dash_snapshot(registry) -> Dictionary:

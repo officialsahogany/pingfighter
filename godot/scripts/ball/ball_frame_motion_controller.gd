@@ -615,6 +615,44 @@ func apply_active_item_magnet_field(scene: Dictionary, fps_scale: float, context
 		scene["ball_vel"] = _get_vector2(result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
 
 
+# 건곤환문 포탈 흡입·반대편 상단 배출(WG-S1). 허공환영 차지와 같은 "공 소유" 계약이라 skip 조기
+# 반환보다 먼저 돌아야 포획 중 공을 붙들고(실점 게이트보다 먼저), 배출 프레임에 stale skip 을 내린다.
+# 흡입(속도 조향)은 흡인진과 같은 방식이며 보스 타구(last_hit_by == "boss")에만 붙는다.
+func apply_smasher_warp_gate_portal_suction(
+	scene: Dictionary,
+	fps_scale: float,
+	context: Dictionary,
+	deps: Dictionary
+) -> void:
+	if str(context.get("selected_character_type", "smasher")) != "smasher":
+		return
+	var warp_gate_state: Object = deps.get("smasher_warp_gate_state", null)
+	if warp_gate_state == null or not warp_gate_state.has_method("apply_portal_suction_ball_motion"):
+		return
+	# 가장 싼 게이트를 컨텍스트 조립 위로: 문이 닫혀 있고 붙든 공도 없으면 매 프레임 dict 복제를 피한다.
+	var gate_active: bool = warp_gate_state.has_method("is_active") and bool(warp_gate_state.is_active())
+	var captured: bool = warp_gate_state.has_method("is_ball_captured") and bool(warp_gate_state.is_ball_captured())
+	if not gate_active and not captured:
+		return
+	# 스톱워치 시간 정지 틱은 배출 타이머도 멈춘다(허공환영 차지와 같은 계약).
+	var motion_scale: float = 0.0 if _is_active_item_time_frozen(deps) else fps_scale
+	var motion_context: Dictionary = context.duplicate()
+	motion_context.merge(scene, true)
+	var result: Dictionary = warp_gate_state.apply_portal_suction_ball_motion(motion_scale, motion_context, deps)
+	if result.is_empty():
+		return
+	if result.has("ball_pos"):
+		scene["ball_pos"] = _get_vector2(result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
+	if result.has("ball_vel"):
+		scene["ball_vel"] = _get_vector2(result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+	if result.has("skip_ball_motion_step"):
+		scene["skip_ball_motion_step"] = bool(result.get("skip_ball_motion_step", false))
+	if result.has("player_collision_cooldown"):
+		scene["player_collision_cooldown"] = float(result.get("player_collision_cooldown", scene.get("player_collision_cooldown", 0.0)))
+	if result.has("boss_collision_cooldown"):
+		scene["boss_collision_cooldown"] = float(result.get("boss_collision_cooldown", scene.get("boss_collision_cooldown", 0.0)))
+
+
 func apply_smasher_void_phantom_decoys(scene: Dictionary, fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 	var state: Object = deps.get("smasher_void_phantom_state", null)
 	if state == null or not state.has_method("apply_ball_path_tick"):

@@ -160,10 +160,10 @@ const SKILL_DATA := {
 		"cost": 100.0,
 		"color": Color(200.0 / 255.0, 110.0 / 255.0, 1.0),
 		"cooldown": 50.0,
-		"description": "일정 기간 건곤환문을 전개합니다.\n좌/우 경계를 넘어 반대편으로 순간이동할 수 있습니다.\n문을 넘어도 추가 기력을 소모하지 않습니다.\n통과 후 2초간 이동 경로에 환문잔영이 남습니다. 잔영은 공을 한 번 받아친 뒤 연기로 흩어집니다.",
-		"description_max_lines": 7,
+		"description": "일정 기간 건곤환문을 전개합니다.\n좌/우 경계를 넘어 반대편으로 순간이동할 수 있습니다.\n문을 넘어도 추가 기력을 소모하지 않습니다.\n통과 후 2초간 이동 경로에 환문잔영이 남습니다. 잔영은 공을 한 번 받아친 뒤 연기로 흩어집니다.\n좌우 포탈이 내려오는 보스 타구를 빨아들여 1초 뒤 반대편 상단 포탈로 뱉어냅니다.",
+		"description_max_lines": 10,
 		"how_to_use": "S 또는 ↓ 키를 0.5초 이상 홀드하여 발동",
-		"motion_hint": "건곤의 문을 열어 좌/우 경계를 넘음",
+		"motion_hint": "건곤의 문을 열어 경계를 넘고 보스 타구를 빨아들임",
 		"effect_type": "portal_purple",
 	},
 	"smasher_overdrive": {
@@ -424,9 +424,9 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["motion_hint"] = "Miryang's spirit merges with the ball for a flying strike"
 		"warp_gate":
 			data["korean"] = "Heaven-Earth Exchange Gate"
-			data["description"] = "Open paired exchange gates for a duration. You can cross the left/right boundaries without extra gauge cost. After crossing, a trail of afterimages lingers for 2 seconds, returns the ball once, then dissolves into smoke."
+			data["description"] = "Open paired exchange gates for a duration. You can cross the left/right boundaries without extra gauge cost. After crossing, a trail of afterimages lingers for 2 seconds, returns the ball once, then dissolves into smoke. Both gates swallow descending boss shots and spit them out 1s later from the opposite top gate."
 			data["how_to_use"] = "Hold S or Down for at least 0.5s"
-			data["motion_hint"] = "Open paired gates and cross the side boundaries"
+			data["motion_hint"] = "Open paired gates, cross the sides, and swallow boss shots"
 		"smasher_wheel":
 			data["korean"] = "Stormcloud Celestial Spin Dance"
 			data["description"] = "For 1.2s, Han Miryang spins wrapped in storm clouds. On ball contact, the clouds scatter as she counters toward the boss with a high-speed curve. If the boss guards it, the ball coils back down and surges up again (once per cast)."

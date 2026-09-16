@@ -40,7 +40,13 @@ func build_draw(context: Dictionary, deps: Dictionary) -> Dictionary:
 	var round_state = deps.get("round_state", null)
 	var waiting_for_serve: bool = round_state == null or round_state.is_waiting_for_serve()
 	var kuromi_ball_hidden: bool = bool(context.get("stage3_kuromi_ball_hidden", false))
-	var should_draw: bool = (bool(context.get("ball_active", false)) or waiting_for_serve) and not kuromi_ball_hidden
+	# WG-S1: 건곤환문 포탈에 포획된 공도 배출까지 숨긴다.
+	var warp_gate_ball_captured: bool = bool(context.get("warp_gate_ball_captured", false))
+	var should_draw: bool = (
+		(bool(context.get("ball_active", false)) or waiting_for_serve)
+		and not kuromi_ball_hidden
+		and not warp_gate_ball_captured
+	)
 	var draw_pos: Vector2 = _get_vector2(context, "ball_pos", Vector2.ZERO)
 	if waiting_for_serve:
 		draw_pos = _get_waiting_serve_ball_pos(context, round_state)

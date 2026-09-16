@@ -606,6 +606,7 @@ env:
     res://tests/smasher_ghost_shot_wide_roam_smoke.gd
     res://tests/smasher_void_phantom_smoke.gd
     res://tests/smasher_nimbus_ride_smoke.gd
+    res://tests/smasher_warp_gate_portal_suction_smoke.gd
     res://tests/language_settings_smoke.gd
     res://tests/language_settings_locale_policy_smoke.gd
     res://tests/runtime_perk_unlock_showcase_smoke.gd
