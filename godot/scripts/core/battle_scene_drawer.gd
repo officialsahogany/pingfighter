@@ -1057,15 +1057,31 @@ func _draw_top_bar_over_screen_space_surface(canvas: CanvasItem, registry: Objec
 	if hud_scene_drawer == null:
 		return
 	var states: Dictionary = draw_context_builder.build_pillar_scene_states(registry, current_stage)
+	var bar_layout: Dictionary = resolve_over_surface_top_bar_layout(registry, view_size, layout, context, current_stage)
 	hud_scene_drawer.draw_top_bar(
 		canvas, context, registry, states,
-		_get_vector2(layout, "game_offset", Vector2.ZERO), _get_vector2(layout, "game_size", view_size),
+		_get_vector2(bar_layout, "game_offset", Vector2.ZERO), _get_vector2(bar_layout, "game_size", view_size),
 		float(Time.get_ticks_msec()) / 1000.0, true
 	)
 	var loot: Object = _get_cached_instance(registry, "victory_loot_phase_state")
 	if loot != null and loot.has_method("draw_top_bar_absorption") and not _is_tower_fullscreen_surface_active(registry) \
 		and not (loot.has_method("is_reward_pick_external_modal_active") and bool(loot.is_reward_pick_external_modal_active())):
 		loot.draw_top_bar_absorption(canvas)
+
+
+# 스크린 스페이스 표면(NPC 대화·보상·경로 등) 위 상단 띠의 기하. 띠는 국면 폭(NODE_MODAL 등은 760)이 아니라
+# 이 층의 데스크톱 전장 폭(풀블리드)에 앵커된다: 전투와 같은 자리·같은 전폭(실플레이 7차, 2026-09-16: 760 기하로
+# 그려져 오른쪽 끝이 비었다). 풀블리드가 아닌 층/모바일(760)은 국면 layout 그대로. context 의 width/game_offset/
+# game_size 도 띠 기하에 맞춰 덮어쓴다(재화·힌트 히트 사각이 같은 기하를 쓰도록).
+func resolve_over_surface_top_bar_layout(registry: Object, view_size: Vector2, layout: Dictionary, context: Dictionary, current_stage: int) -> Dictionary:
+	var bar_width := PlayfieldWidthPolicy.width_for_stage(current_stage)
+	if not PlayfieldWidthPolicy.is_full_bleed(bar_width) or PlayfieldWidthPolicy.is_full_bleed(float(context.get("width", 760.0))):
+		return layout
+	var bar_layout: Dictionary = _build_layout(registry, view_size, bar_width, float(context.get("height", 750.0)))
+	context["width"] = bar_width
+	context["game_offset"] = _get_vector2(bar_layout, "game_offset", Vector2.ZERO)
+	context["game_size"] = _get_vector2(bar_layout, "game_size", view_size)
+	return bar_layout
 
 
 func _draw_post_playfield_pillar_hud(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary, context_owner: Object = null) -> void:

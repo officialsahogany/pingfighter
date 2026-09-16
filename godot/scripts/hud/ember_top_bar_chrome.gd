@@ -49,7 +49,10 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	var scale: float = height / BOARD_SOURCE.size.y
 	var board := Rect2(Vector2(offset.x + size.x * 0.5 - 238.0 * scale, (offset.y - height) * 0.5), BOARD_SOURCE.size * scale)
 	if wide:
-		board.position.y = offset.y
+		# 풀블리드: 창이 16:9 보다 세로로 길어 위쪽 레터박스 띠(offset.y)가 생겨도 띠는 창 위쪽(y 0)에
+		# 붙는다(실플레이 7차, 2026-09-16: 서브 모니터 1594x996 에서 띠 위 50px 가 비었다). 띠가 두꺼우면
+		# 전장 위를 그만큼 덮고, 지도/모달 제목은 top_bar_reserved_bottom 으로 아래로 밀린다.
+		board.position.y = 0.0
 	var plaques: bool = wide or offset.x >= 516.0 * scale + 16.0
 	var left_origin := Vector2(offset.x - 515.0 * scale, board.position.y)
 	var right_origin := Vector2(offset.x + size.x, board.position.y)
