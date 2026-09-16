@@ -408,6 +408,20 @@ func _test_review_unblockable_paddle_and_diagonal_landing() -> void:
 	(airborne_harness["context"] as Dictionary)["player_pos"] = Vector2(0.0, 400.0)
 	var airborne_outcome: Dictionary = _run_until(airborne_harness, 8, func(h: Dictionary) -> bool: return bool(h["warp_gate"].is_ball_captured()))
 	_expect(str(airborne_outcome.get("score_event", "")) == "" and bool(airborne_harness["warp_gate"].is_ball_captured()), "공보다 위에 떠 있는 패들은 포획을 막지 않는다 (event=%s)" % str(airborne_outcome.get("score_event", "")))
+	# (2b) 패들 바닥(패딩 포함 y=655)과 공 윗면이 아직 겹치는 경계(공 중심 658): 패들 우선(반사 1, 포획 0).
+	#      공 전체가 패들 아래(중심 680)면 포획. (코덱스 재확인 2de6f39e0 P2: 공 반경 포함 충돌 영역)
+	var overlap_harness: Dictionary = _make_harness(FIELD_WIDTH, 0.0)
+	(overlap_harness["context"] as Dictionary)["player_pos"] = Vector2(0.0, 600.0)
+	overlap_harness["warp_gate"].update_effects(0.0, {"current_msec": 2000, "width": FIELD_WIDTH, "player_pos": Vector2(0.0, 600.0), "player_paddle_size": Vector2(155.0, 50.0)}, overlap_harness["deps"])
+	_place_ball(overlap_harness, Vector2(44.0, 658.0), Vector2(0.0, 14.0), "boss")
+	var overlap_outcome: Dictionary = _run_until(overlap_harness, 6, func(h: Dictionary) -> bool: return int(h["paddle_bounce"].bounce_count) > 0 or bool(h["warp_gate"].is_ball_captured()))
+	_expect(int(overlap_harness["paddle_bounce"].bounce_count) == 1 and not bool(overlap_harness["warp_gate"].is_ball_captured()) and str(overlap_outcome.get("score_event", "")) == "", "공 반경이 패들과 겹치면 패들 반사가 우선이다 (bounce=%d captured=%s)" % [int(overlap_harness["paddle_bounce"].bounce_count), bool(overlap_harness["warp_gate"].is_ball_captured())])
+	var below_harness: Dictionary = _make_harness(FIELD_WIDTH, 0.0)
+	(below_harness["context"] as Dictionary)["player_pos"] = Vector2(0.0, 600.0)
+	below_harness["warp_gate"].update_effects(0.0, {"current_msec": 2000, "width": FIELD_WIDTH, "player_pos": Vector2(0.0, 600.0), "player_paddle_size": Vector2(155.0, 50.0)}, below_harness["deps"])
+	_place_ball(below_harness, Vector2(44.0, 680.0), Vector2(0.0, 14.0), "boss")
+	var below_outcome: Dictionary = _run_until(below_harness, 8, func(h: Dictionary) -> bool: return bool(h["warp_gate"].is_ball_captured()))
+	_expect(bool(below_harness["warp_gate"].is_ball_captured()) and int(below_harness["paddle_bounce"].bounce_count) == 0 and str(below_outcome.get("score_event", "")) == "", "공 전체가 패들 아래를 지나면 포획한다")
 	# (3) 대각선 착지: (65,725) 속도 (-18,20) fps_scale 2 → 바닥 통과 x ≈ 32 (띠 안) → 포획. 오른쪽 대칭도.
 	for side in [-1, 1]:
 		var diagonal_harness: Dictionary = _make_harness(FIELD_WIDTH, 500.0 if side < 0 else 100.0)

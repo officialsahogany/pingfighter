@@ -391,8 +391,9 @@ func _player_paddle_covers(ball_pos: Vector2, projected_pos: Vector2, context: D
 	var paddle_size: Vector2 = _get_vector2(context, "player_paddle_size", Vector2(155.0, 50.0))
 	var padding: float = float(context.get("hitbox_padding", 5.0))
 	var ball_radius: float = maxf(1.0, float(context.get("ball_size", 28.6)) * 0.5)
-	# 패들 바닥이 공 중심보다 위면(공이 패들 아래를 지남) 반사가 불가능하다.
-	if player_pos.y + paddle_size.y + padding < ball_pos.y:
+	# 패들 바닥(패딩 포함)이 공 윗면보다 위면(공 전체가 패들 아래를 지남) 반사가 불가능하다.
+	# 공 중심이 아니라 반지름을 포함한 충돌 영역으로 본다(코덱스 재확인 2de6f39e0 P2).
+	if player_pos.y + paddle_size.y + padding < ball_pos.y - ball_radius:
 		return false
 	var left: float = player_pos.x - padding - ball_radius
 	var right: float = player_pos.x + paddle_size.x + padding + ball_radius
