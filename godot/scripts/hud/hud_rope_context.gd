@@ -5,6 +5,8 @@ const Context := preload("res://scripts/hud/battle_hud_obstacle_context.gd")
 const Geometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 const Reader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const FrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
+# 레지스트리에 프레임 캐시(hud_obstacle_frame_cache)가 없을 때만 쓰는 로컬 폴백(픽스처·760 경로).
 var layout := Layout.new()
 var hud_context := Context.new()
 var _key := ""
@@ -28,8 +30,17 @@ func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> 
 	var paddle_width := float(context.get("boss_paddle_width" if boss else "paddle_width", 100.0 if boss else 155.0))
 	var paddle_height := float(context.get("boss_hitbox_height" if boss else "paddle_height", 40.0 if boss else 50.0))
 	var band := Rect2(0.0, Policy.get_boss_y(owner) if boss else Reader.get_vector2(owner, "player_pos", Vector2(0.0, Policy.get_player_lane_y(width, paddle_height))).y, width, paddle_height)
-	var obstacles := layout.build_obstacles(width, 750.0, hud_context.build(owner, width, 750.0))
-	var key := "%d|%s|%s" % [layout.build_count, band, paddle_width]
+	# PW-11-b: 프레임당 1회 공유 빌드. 세 물리 컨텍스트가 같은 장애물 인스턴스를 나눠 쓴다.
+	var shared: Object = FrameCache.resolve_shared(registry)
+	var obstacles: Array[Dictionary]
+	var layout_id: String
+	if shared != null:
+		obstacles = shared.get_obstacles(owner, width, 750.0)
+		layout_id = "S%d" % int(shared.layout.build_count)
+	else:
+		obstacles = layout.build_obstacles(width, 750.0, hud_context.build(owner, width, 750.0))
+		layout_id = "L%d" % layout.build_count
+	var key := "%s|%s|%s" % [layout_id, band, paddle_width]
 	if key != _key:
 		_ropes = []
 		_left = paddle_width * 0.5

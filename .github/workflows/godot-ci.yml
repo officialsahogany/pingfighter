@@ -113,6 +113,7 @@ env:
     res://tests/hud_rope_bounce_resolver_smoke.gd
     res://tests/player_rope_bounce_smoke.gd
     res://tests/boss_rope_bounce_smoke.gd
+    res://tests/hud_obstacle_frame_cache_smoke.gd
     res://tests/route_aim_full_bleed_smoke.gd
     res://tests/route_aim_bumper_payload_gate_smoke.gd
     res://tests/stage1_playfield_full_bleed_border_smoke.gd

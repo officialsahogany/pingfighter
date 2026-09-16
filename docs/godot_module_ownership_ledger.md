@@ -1,5 +1,25 @@
 # Godot Module Ownership Ledger
 
+## PW-11-b physics context frame cache (2026-09-16)
+
+- `hud/hud_obstacle_frame_cache` (registry `hud_obstacle_frame_cache`, prewarmed
+  in the `ball_runtime` boot group): owns the per-physics-frame shared build of
+  the wide HUD obstacle context + obstacle list. `ball_update_context`,
+  `hud_rope_context` (player config builder and boss AI context builder) resolve
+  it through `get_cached_instance` only; fixture registries without the module
+  keep their local builders, so existing smokes are unchanged.
+- Change detection stays inside `battle_hud_obstacle_context` /
+  `battle_hud_obstacle_layout` keys. The cache only adds "same physics frame,
+  owner, width, height and stage → no re-evaluation"; `invalidate()` forces a
+  same-frame re-evaluation. `battle_hud_obstacle_context` now folds only the
+  current stage's card-rail state/renderer identities and displayed rects.
+- `ball_update_context.hud_obstacle_layout` rebinds to the shared layout so the
+  Stage 1 HUD hit-feedback drawer still reads the physics list.
+- Seals: `hud_obstacle_frame_cache_smoke` (shared instance across the three
+  consumers, one evaluation per frame, module swap/stage/width re-evaluation,
+  fixture fallback, catalog + prewarm). Evidence harness:
+  `tools/pw11b_physics_context_cost_probe.gd` (M7 viper S1 boot path).
+
 ## PW-9 Stage 4 (2026-09-16)
 
 - `stage4_playfield_geometry`: policy width/defaults, authored x fractions,

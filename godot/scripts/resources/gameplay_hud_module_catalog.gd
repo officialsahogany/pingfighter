@@ -5,6 +5,10 @@ const MODULES := {
 		"path": "res://scripts/hud/hud_obstacle_hit_state.gd",
 		"label": "HUD bumper hit state",
 	},
+	"hud_obstacle_frame_cache": {
+		"path": "res://scripts/hud/hud_obstacle_frame_cache.gd",
+		"label": "HUD obstacle frame cache",
+	},
 	"scoreboard_state": {
 		"path": "res://scripts/hud/scoreboard_state.gd",
 		"label": "scoreboard state",

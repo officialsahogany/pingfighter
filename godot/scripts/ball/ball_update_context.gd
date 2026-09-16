@@ -4,6 +4,7 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 
 const HudObstacleLayout := preload("res://scripts/hud/battle_hud_obstacle_layout.gd")
 const HudObstacleContext := preload("res://scripts/hud/battle_hud_obstacle_context.gd")
+const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
 
 const BallDependencyContext := preload("res://scripts/ball/ball_dependency_context.gd")
 const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_snapshot.gd")
@@ -13,6 +14,8 @@ const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const LIMIT_BOSS_PADDLE_SCALE := 1.07
 const MYTHIC_BOSS_PADDLE_SCALE := 1.15
 
+# 레지스트리에 프레임 캐시(hud_obstacle_frame_cache)가 있으면 첫 빌드에서 그 공유 빌더로 다시 묶인다
+# (PW-11-b). HUD 피드백 드로어는 hud_obstacle_layout.get_cached_obstacles() 로 물리와 같은 목록을 읽는다.
 var hud_obstacle_layout := HudObstacleLayout.new()
 var hud_obstacle_context := HudObstacleContext.new()
 var dependency_context: Object = BallDependencyContext.new()
@@ -52,10 +55,19 @@ func _apply_hud_obstacle_owner_state(context: Dictionary, owner: Object) -> void
 	if not enabled:
 		return
 	context["combat_phase_active"] = is_combat_phase_active(registry)
-	var hud_context := hud_obstacle_context.build(owner, width, 750.0)
+	var shared: Object = HudObstacleFrameCache.resolve_shared(registry)
+	var hud_context: Dictionary
+	if shared != null:
+		if not is_same(hud_obstacle_layout, shared.layout):
+			hud_obstacle_layout = shared.layout
+			hud_obstacle_context = shared.context_builder
+		hud_context = shared.get_context(owner, width, 750.0)
+		context["hud_obstacles"] = shared.get_obstacles(owner, width, 750.0)
+	else:
+		hud_context = hud_obstacle_context.build(owner, width, 750.0)
+		context["hud_obstacles"] = hud_obstacle_layout.build_obstacles(width, 750.0, hud_context)
 	context["hud_skill_form"] = str(hud_context.get("skill_form", ""))
 	context["special_gauge_max"] = float(owner_snapshot.get_owner_value(owner, "special_gauge_max", 500.0))
-	context["hud_obstacles"] = hud_obstacle_layout.build_obstacles(width, 750.0, hud_context)
 
 
 static func is_combat_phase_active(registry: Object) -> bool:

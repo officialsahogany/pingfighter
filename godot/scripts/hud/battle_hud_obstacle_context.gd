@@ -7,6 +7,28 @@ const View := preload("res://scripts/core/battle_view_layout.gd")
 const PillarContext := preload("res://scripts/core/battle_draw_pillar_context.gd")
 const Items := preload("res://scripts/stages/stage1/stage1_active_item_hud_scene_drawer.gd")
 const MonkeyIdentity := preload("res://scripts/tower_ascent/tower_monkey_combat_identity.gd")
+# 층별 카드 레일 상태/렌더러 모듈: 생성 시점·정체성과 렌더러의 표시 rect(hud_obstacle_rects) 해시가
+# 키에 들어간다. HUD 드로어(build_hud_obstacle_cards)가 현재 층으로 렌더러를 고르므로 키도 현재 층의
+# 모듈만 본다(PW-11-b: 전 층 29회 조회 → 층당 2~8회). 1층은 변형 3종+산적, 2층은 청린귀+원숭의 숲.
+const STAGE_SOURCE_MODULE_KEYS := {
+	1: [
+		"stage1_dalji_boss_skill_cooldown_state", "stage1_dalji_boss_skill_hud_renderer",
+		"stage1_gaksital_boss_skill_cooldown_state", "stage1_gaksital_boss_skill_hud_renderer",
+		"stage1_pododaejang_boss_skill_cooldown_state", "stage1_pododaejang_boss_skill_hud_renderer",
+		"tower_sanjeok_combat_state", "tower_sanjeok_skill_hud_renderer",
+	],
+	# 2·5·6·7층 카드 레일(실플레이 7차, 2026-09-16): 표시 rect 가 바뀌면(카드 획득·셔플·각성) 목록을 다시 만든다.
+	2: [
+		"stage2_boss_skill_state", "stage2_boss_skill_hud_renderer",
+		"tower_monkey_combat_state", "tower_monkey_skill_hud_renderer",
+	],
+	3: ["stage3_boss_skill_state", "stage3_boss_skill_hud_renderer"],
+	4: ["stage4_ponk_skill_state", "stage4_ponk_boss_skill_hud_renderer"],
+	5: ["stage5_hongryun_state", "stage5_hongryun_boss_skill_hud_renderer"],
+	6: ["stage6_tetriser_state", "stage6_tetriser_boss_skill_hud_renderer"],
+	7: ["stage7_akamu_state", "stage7_akamu_boss_skill_hud_renderer"],
+}
+const EMPTY_SOURCE_MODULE_KEYS: Array = []
 var _character := Character.new()
 var _view := View.new()
 var _pillar := PillarContext.new()
@@ -40,24 +62,19 @@ func build(owner: Object, width: float, height: float) -> Dictionary:
 		pet_key = str(surface.get("companion_skill_id", "")) + "|" + str(surface.get("companion_skill_id_1", ""))
 	var score := _cached(registry, "scoreboard_state")
 	var ember: bool = score != null and score.has_method("is_ember_mode") and score.is_ember_mode()
-	var sources := str(_cached(registry, "stage1_dalji_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_dalji_boss_skill_hud_renderer"))
-	sources += str(_cached(registry, "stage1_gaksital_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_gaksital_boss_skill_hud_renderer"))
-	sources += str(_cached(registry, "stage1_pododaejang_boss_skill_cooldown_state")) + str(_cached(registry, "stage1_pododaejang_boss_skill_hud_renderer"))
-	sources += str(_cached(registry, "tower_sanjeok_combat_state")) + str(_cached(registry, "tower_sanjeok_skill_hud_renderer"))
-	sources += str(_cached(registry, "stage3_boss_skill_state")) + str(_cached(registry, "stage3_boss_skill_hud_renderer"))
-	sources += str(_cached(registry, "stage4_ponk_skill_state")) + str(_cached(registry, "stage4_ponk_boss_skill_hud_renderer"))
-	# 2·5·6·7층 카드 레일(실플레이 7차, 2026-09-16): 표시 rect 가 바뀌면(카드 획득·셔플·각성) 목록을 다시 만든다.
-	sources += str(_cached(registry, "stage2_boss_skill_state")) + str(_cached(registry, "stage5_hongryun_state"))
-	sources += str(_cached(registry, "stage6_tetriser_state")) + str(_cached(registry, "stage7_akamu_state"))
-	# 원숭의 숲(2층 이벤트 전투) 카드 레일: 원숭이 상태/렌더러 + 조우 식별자(같은 2층 owner 로 전환된다).
-	sources += str(_cached(registry, "tower_monkey_combat_state")) + str(_cached(registry, "tower_monkey_skill_hud_renderer")) + MonkeyIdentity.skill_variant(registry, stage, "")
-	for renderer_key in ["stage1_dalji_boss_skill_hud_renderer", "stage1_gaksital_boss_skill_hud_renderer", "stage1_pododaejang_boss_skill_hud_renderer", "tower_sanjeok_skill_hud_renderer", "stage3_boss_skill_hud_renderer", "stage4_ponk_boss_skill_hud_renderer", "stage2_boss_skill_hud_renderer", "stage5_hongryun_boss_skill_hud_renderer", "stage6_tetriser_boss_skill_hud_renderer", "stage7_akamu_boss_skill_hud_renderer", "tower_monkey_skill_hud_renderer"]:
-		var renderer := _cached(registry, renderer_key)
-		if renderer != null:
-			sources += str(hash(renderer.get("hud_obstacle_rects")))
+	# 모듈 존재/정체성(층 상태·렌더러가 나중에 생성되거나 바뀜)은 인스턴스 id 를 64비트 wrap 다항으로 접고,
+	# 렌더러가 게시한 표시 rect 는 내용 해시로 잇는다(str(Object) 연결보다 싸고 의미는 같다).
+	var sources := 0
+	var sources_text := MonkeyIdentity.skill_variant(registry, stage, "")
+	for source_key in STAGE_SOURCE_MODULE_KEYS.get(stage, EMPTY_SOURCE_MODULE_KEYS):
+		var module := _cached(registry, source_key)
+		sources = sources * 1000003 + (module.get_instance_id() if module != null else 0)
+		if module != null and str(source_key).ends_with("_renderer"):
+			sources_text += str(hash(module.get("hud_obstacle_rects")))
+	sources_text = str(sources) + sources_text
 	var key := "%s|%s|%s|%s|%s|%d|%d|%s|%s|%d|%s" % [
 		owner, width, height, view, character, slots, capacity,
-		str(stage) + ":" + str(Reader.get_value(owner, "stage_boss_variant", "")) + ":" + str(Reader.get_value(owner, "stage1_boss_variant", "")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources + form + str(form_renderer)]
+		str(stage) + ":" + str(Reader.get_value(owner, "stage_boss_variant", "")) + ":" + str(Reader.get_value(owner, "stage1_boss_variant", "")), hash(levels), revision, pet_key + str(hud) + str(ember) + sources_text + form + str(form_renderer)]
 	if key == _key:
 		return _context
 	var result := {"selected_character_type": character, "max_slots": slots, "item_capacity": capacity, "skill_form": form}
