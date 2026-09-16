@@ -502,7 +502,8 @@ func _test_airborne_seals() -> void:
 		var sealed: bool = phase != Nimbus.Phase.IDLE
 		_check(plasma.is_charging() == not sealed and warp.is_active() == not sealed and (gauge == 500.0 if sealed else gauge < 500.0) and (warp_gauge == 500.0 if sealed else warp_gauge == 400.0), 9,
 			"phase=%s equipped=true plasma=%s charge_frames=%s gauge=%s warp=%s warp_gauge=%s" % [state.state, plasma.is_charging(), plasma.charge_time_frames, gauge, warp.is_active(), warp_gauge])
-		_check(state.is_sealing_skill("plasma") == sealed and state.is_sealing_skill("warp_gate") == sealed and not state.is_sealing_skill("cleanse") and not state.is_sealing_skill("smasher_wheel"), 9, "phase=%s seals_only_plasma_warp=%s" % [phase, sealed])
+		# 피드백26-2(2026-09-16): 비행 중에는 기존 초식 전부 봉인(cleanse·wheel 포함), 지상은 봉인 없음.
+		_check(state.is_sealing_skill("plasma") == sealed and state.is_sealing_skill("warp_gate") == sealed and state.is_sealing_skill("cleanse") == sealed and state.is_sealing_skill("smasher_wheel") == sealed, 9, "phase=%s seals_all_skills=%s" % [phase, sealed])
 	_fresh()
 	_fly()
 	state.offset_y = 10.0
@@ -565,7 +566,7 @@ func _test_live_seal_context() -> void:
 		var actual_context: Dictionary = scene_context["nimbus_ride"]
 		var keys: Array = actual_context.keys()
 		keys.sort()
-		_check(keys == ["airborne", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail_samples"], 20, "phase=%s actor_keys=%s" % [phase_name, keys])
+		_check(keys == ["airborne", "card_flip_progress", "card_mode", "cloud_anchor", "launch_t", "offset_y", "smoke_puffs", "state", "trail_samples"], 20, "phase=%s actor_keys=%s" % [phase_name, keys])
 		var sealed: bool = phase_name in ["launch", "fly", "land"]
 		_check(actual_context["airborne"] == sealed and is_same(cached_snapshot, config.get_snapshot()), 9, "phase=%s live_airborne=%s cached_snapshot_same=%s" % [phase_name, actual_context["airborne"], is_same(cached_snapshot, config.get_snapshot())])
 		for skill_name in ["plasma", "warp_gate"]:
@@ -767,8 +768,8 @@ func _test_ground_shadow() -> void:
 	var launch := _shadow_context(Nimbus.Phase.LAUNCH, 40.0)
 	_check(launch.get("viper_jetpack_floor_y") == 700.0 and is_equal_approx(float(launch.get("viper_jetpack_altitude_ratio", -1.0)), 40.0 / 350.0), 21,
 		"LAUNCH40 floor=%s ratio=%s" % [launch.get("viper_jetpack_floor_y"), launch.get("viper_jetpack_altitude_ratio")])
-	var expected_keys := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne"]
-	_check(fly["nimbus_ride"].size() == 7 and fly["nimbus_ride"].has_all(expected_keys), 21,
+	var expected_keys := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne", "card_mode", "card_flip_progress"]
+	_check(fly["nimbus_ride"].size() == 9 and fly["nimbus_ride"].has_all(expected_keys), 21,
 		"nested keys=%s" % [fly["nimbus_ride"].keys()])
 
 
@@ -855,7 +856,7 @@ func _test_mystic_landing() -> void:
 		"mystic actor/physics pos=%s/%s floor_shadow_override=%s" % [draw["player_pos"], pos, draw.has("viper_jetpack_floor_y")])
 	_check(state.state == Nimbus.Phase.IDLE and pos == Vector2(302.5, 700) and result["player_speed"] == 0.0 and hit.get("event") == "player_paddle" and collision_context["player_pos"] == pos, 23,
 		"mystic same_frame phase=%s pos=%s speed=%s collision=%s" % [state.state, pos, result["player_speed"], hit.get("event")])
-	_check(gauge == before and state.afterimage.get_sample_count() == 0 and skills.get_cooldown_total_seconds("nimbus_ride") == 30.0 and state.get_actor_draw_context().size() == 7, 23,
+	_check(gauge == before and state.afterimage.get_sample_count() == 0 and skills.get_cooldown_total_seconds("nimbus_ride") == 30.0 and state.get_actor_draw_context().size() == 9, 23,
 		"mystic cost=%s trail=%s cooldown=%s keys=%s" % [before - gauge, state.afterimage.get_sample_count(), skills.get_cooldown_total_seconds("nimbus_ride"), state.get_actor_draw_context().size()])
 	now = Time.get_ticks_msec()
 	skills.cooldowns.clear()

@@ -112,6 +112,11 @@ func update(
 
 	var input_reader: Object = deps.get("input_reader", null)
 	var input_snapshot: Dictionary = input_reader.get_snapshot() if input_reader != null else {}
+	# 피드백26-2: 근두운비행 중에는 기존 초식 전부 봉인. 초식 상태들은 트리거가 지워진 스냅샷을 받고(쿨다운 틱은
+	# 계속), 근두운 상태와 활주(아래 방향키)만 원본을 읽는다.
+	var skill_snapshot: Dictionary = input_snapshot
+	if nimbus_state != null and nimbus_state.is_airborne():
+		skill_snapshot = nimbus_state.seal_skill_inputs(input_snapshot)
 	# Dash is core movement, not a character skill: read its down trigger from the pre-skill-lock
 	# (status-proxied) reader so it survives a 뿔딸기 / 오딘의 눈 transform, whose skill-lock proxy
 	# zeroes down_pressed to block down-based skills (warp gate / EMP dive). The transform cinematic
@@ -138,7 +143,7 @@ func update(
 		"movement_right_pressed",
 		input_snapshot.get("right_pressed", false)
 	))
-	var action_pressed: bool = bool(input_snapshot.get("action_pressed", false))
+	var action_pressed: bool = bool(skill_snapshot.get("action_pressed", false))
 	var direction: float = float(input_snapshot.get(
 		"movement_direction",
 		input_snapshot.get("direction", 0.0)
@@ -180,7 +185,7 @@ func update(
 	if recovery_state != null and recovery_state.has_method("update_input"):
 		var m7_shared_recovery_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var recovery_result: Dictionary = recovery_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,
@@ -197,7 +202,7 @@ func update(
 	if not recovery_activated and cleanse_state != null and cleanse_state.has_method("update_input"):
 		var m7_shared_cleanse_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var cleanse_result: Dictionary = cleanse_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,
@@ -219,7 +224,7 @@ func update(
 	if overdrive_state != null and overdrive_state.has_method("update_input") and (overdrive_active or (not recovery_activated and not cleanse_activated)):
 		var m7_shared_overdrive_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var overdrive_result: Dictionary = overdrive_state.update_input(
-			input_snapshot, current_msec, next_special_gauge, next_pos, config, deps
+			skill_snapshot, current_msec, next_special_gauge, next_pos, config, deps
 		)
 		if m7_shared_overdrive_result > 0:
 			M7Cost.end(deps, "shared.overdrive_result", m7_shared_overdrive_result)
@@ -244,7 +249,7 @@ func update(
 	if not recovery_activated and not cleanse_activated and warp_gate_state != null and warp_gate_state.has_method("update_input"):
 		var m7_shared_warp_gate_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var warp_gate_result: Dictionary = warp_gate_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,
@@ -261,7 +266,7 @@ func update(
 	if not recovery_activated and not cleanse_activated and not overdrive_live and not warp_gate_activated and smasher_wheel_state != null and smasher_wheel_state.has_method("update_input"):
 		var m7_shared_wheel_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var wheel_result: Dictionary = smasher_wheel_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,
@@ -292,7 +297,7 @@ func update(
 	if not recovery_activated and not cleanse_activated and not warp_gate_activated and not wheel_active and plasma_state != null and plasma_state.has_method("update_input"):
 		var m7_shared_plasma_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var plasma_result: Dictionary = plasma_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,
@@ -317,7 +322,7 @@ func update(
 	elif not wheel_active and not overdrive_live and magnum_grip_state != null and magnum_grip_state.has_method("update_input"):
 		var m7_shared_magnum_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var magnum_result: Dictionary = magnum_grip_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			deps
@@ -352,7 +357,7 @@ func update(
 	if not wheel_active and shield_kiting_state != null and shield_kiting_state.has_method("update_input"):
 		var m7_shared_shield_result: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var shield_result: Dictionary = shield_kiting_state.update_input(
-			input_snapshot,
+			skill_snapshot,
 			current_msec,
 			next_special_gauge,
 			next_pos,

@@ -740,6 +740,9 @@ func _has_conflicting_ball_control(deps: Dictionary) -> bool:
 # Mirrors paddle_bounce_skill_router._is_player_skill_input_locked: the ball path
 # carries the raw input reader, so transform / stun locks must be re-checked.
 func _is_player_skill_input_locked(context: Dictionary, deps: Dictionary) -> bool:
+	var nimbus: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus != null and nimbus.has_method("is_airborne") and bool(nimbus.is_airborne()):
+		return true
 	if bool(context.get("player_skill_input_locked", false)) or bool(deps.get("player_skill_input_locked", false)):
 		return true
 	var status_effect_state: Object = deps.get("status_effect_state", null)

@@ -20,6 +20,10 @@ const SMASHER_SKILL_ICON_PATHS := {
 	"smasher_overdrive": "res://assets/sprites/skills/smasher_byeokryeok_yuseong_skill_orb.png",
 	"void_phantom": "res://assets/sprites/skills/smasher_void_phantom_skill_orb.png",
 	"nimbus_ride": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
+	# 피드백26-2: 근두운비행 중 초식 3장(벼락여우 아이콘 차용, 운폭낙하는 근두운 아이콘 임시).
+	"nimbus_solar_bolt": "res://assets/sprites/lingpet/lumion_solar_bolt_skill_icon_hwangyeok_v2.png",
+	"nimbus_thunder_orb": "res://assets/sprites/lingpet/lumion_thunder_orb_skill_icon_hwangyeok_v2.png",
+	"nimbus_cloud_drop": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 
 const VIPER_SKILL_ICON_PATHS := {

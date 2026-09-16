@@ -100,6 +100,7 @@ func build_deps(registry: Object, character_type: String = PlayerCharacterRuntim
 		"smasher_overdrive_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_overdrive_state"),
 		"smasher_void_phantom_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_void_phantom_state"),
 		"smasher_nimbus_ride_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_nimbus_ride_state"),
+		"smasher_nimbus_skill_runtime": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_nimbus_skill_runtime"),
 		"smasher_magnum_grip_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_magnum_grip_state"),
 		"smasher_dash_spirit_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_dash_spirit_state"),
 		"smasher_shield_kiting_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_shield_kiting_state"),

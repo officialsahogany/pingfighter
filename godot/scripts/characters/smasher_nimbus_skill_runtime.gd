@@ -1,0 +1,310 @@
+extends RefCounted
+
+# 근두운비행 초식 3장(피드백26-2, 2026-09-16, 사용자 설계):
+# 비행 중 기존 초식 슬롯은 쓸 수 없고(동전 뒤집기로 슬롯이 바뀜) 대신 3장이 열린다.
+#   천뢰반격(수호령 벼락여우 3성) = 좌클릭 빠르게 2번, 기력 80, 쿨 3초. 궤도 조건 없이 공 위치에 즉시 낙뢰.
+#   뇌령주(벼락여우 3성)          = 우클릭 1번,      기력 120, 쿨 6초. 한미량(근두운) 위치에서 위로 직선.
+#   운폭낙하                       = S 두 번 탭,     기력 0.  지상으로 내려와 구름장막을 펴고 비행을 끝낸다
+#                                     (비행당 1회 = 발동이 곧 비행 종료라 사실상 항상 사용 가능. 30초 쿨은 표시값).
+# 소유권: 입력·기력 차감은 조작 경로(smasher_nimbus_ride_state.update_input)가, 실제 발사·갱신·그리기는
+# 이펙트 경로(update_effects, owner/registry 가 있는 프레임 뒤쪽)가 맡는다. 발사 요청은 명령 버퍼(_pending)로
+# 넘긴다(GRT-050: 막힌 게이트는 입력을 버리지 않고 미룬다). 벼락여우 스킬 런타임을 그대로 빌려 3성 수치로 쏜다.
+const ThunderOrbSkill := preload("res://scripts/lingpet/lingpet_thunder_orb_skill.gd")
+const SolarBoltSkill := preload("res://scripts/lingpet/lingpet_solar_bolt_skill.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+
+const SOLAR_BOLT := "nimbus_solar_bolt"
+const THUNDER_ORB := "nimbus_thunder_orb"
+const CLOUD_DROP := "nimbus_cloud_drop"
+const CARD_ORDER: Array[String] = [SOLAR_BOLT, THUNDER_ORB, CLOUD_DROP]
+const SKILL_LEVEL := 3
+const FOX_PET_ID := "lumion"
+const FLIP_MSEC := 320
+const CARDS := {
+	SOLAR_BOLT: {
+		"name": SOLAR_BOLT, "korean": "천뢰반격", "cost": 80.0, "cooldown": 3.0,
+		"color": Color(0.98, 0.86, 0.35),
+		"description": "근두운 위에서 벼락여우의 천뢰를 불러 공에 낙뢰를 내립니다.\n공은 속도를 보존한 채 보스 쪽으로 되받아쳐지고, 3성이라 후속 낙뢰가 이어질 수 있습니다.",
+		"how_to_use": "비행 중 좌클릭 빠르게 2번",
+		"motion_hint": "황금빛 낙뢰가 공을 때려 위로 되돌림",
+		"effect_type": "nimbus_solar_bolt",
+	},
+	THUNDER_ORB: {
+		"name": THUNDER_ORB, "korean": "뇌령주", "cost": 120.0, "cooldown": 6.0,
+		"color": Color(0.55, 0.78, 1.0),
+		"description": "근두운 위에서 벼락여우의 뇌령주를 위로 쏘아 올립니다.\n뇌구는 처음 빠르게 날아간 뒤 느려지고, 상대 진영에서 폭발해 닿은 보스를 감전시킵니다(3성: 미니 스파크 5회).",
+		"how_to_use": "비행 중 우클릭",
+		"motion_hint": "푸른 뇌구를 직선으로 발사",
+		"effect_type": "nimbus_thunder_orb",
+	},
+	CLOUD_DROP: {
+		"name": CLOUD_DROP, "korean": "운폭낙하", "cost": 0.0, "cooldown": 30.0,
+		"color": Color(0.80, 0.92, 1.0),
+		"description": "빠르게 지상으로 내려와 구름장막을 발산하고 근두운비행을 종료합니다.\n구름장막은 공을 1회 되받아칩니다.",
+		"how_to_use": "비행 중 S 두 번 탭",
+		"motion_hint": "급강하 뒤 구름 파동",
+		"effect_type": "nimbus_cloud_drop",
+	},
+}
+const HUD_ICON_PATHS := {
+	SOLAR_BOLT: "res://assets/sprites/lingpet/lumion_solar_bolt_skill_icon_hwangyeok_v2.png",
+	THUNDER_ORB: "res://assets/sprites/lingpet/lumion_thunder_orb_skill_icon_hwangyeok_v2.png",
+	CLOUD_DROP: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
+}
+
+var thunder_orb: RefCounted = ThunderOrbSkill.new()
+var solar_bolt: RefCounted = SolarBoltSkill.new()
+var _card_mode := false
+var _flip_started_msec := -1
+var _cooldown_until: Dictionary = {}
+var _pending: Array[Dictionary] = []
+var _cast_counts: Dictionary = {}
+var _hud_snapshot_cache: Dictionary = {}
+var _hud_snapshot_base_id := 0
+var _hud_snapshot_language := ""
+
+
+func reset() -> void:
+	thunder_orb.reset()
+	solar_bolt.reset()
+	_card_mode = false
+	_flip_started_msec = -1
+	_cooldown_until.clear()
+	_pending.clear()
+
+
+func reset_round() -> void:
+	# 라운드 전환: 날아가던 뇌구/낙뢰 잔상은 지우되 카드 모드(비행)는 nimbus 상태가 소유한다.
+	thunder_orb.reset()
+	solar_bolt.reset()
+	_pending.clear()
+
+
+func prewarm() -> void:
+	thunder_orb.prewarm()
+	solar_bolt.prewarm()
+
+
+func prewarm_assets_step() -> bool:
+	prewarm()
+	return true
+
+
+# ---- 카드 모드(비행 중) ------------------------------------------------------------------------
+
+func begin_card_mode(current_msec: int) -> void:
+	if _card_mode:
+		return
+	_card_mode = true
+	_flip_started_msec = current_msec
+	_cooldown_until.clear()
+
+
+func end_card_mode(current_msec: int) -> void:
+	if not _card_mode:
+		return
+	_card_mode = false
+	_flip_started_msec = current_msec
+
+
+func is_card_mode() -> bool:
+	return _card_mode
+
+
+# HUD 가 카드 면을 보여줄지: 카드 모드면 뒤집기 후반부터, 착지 뒤집기면 전반까지 카드 면.
+func is_hud_showing_cards(current_msec: int) -> bool:
+	var progress := get_flip_progress(current_msec)
+	if progress < 0.0:
+		return _card_mode
+	return _card_mode == (progress >= 0.5)
+
+
+# HUD/툴팁 공용: 카드 면이면 카드 스냅샷, 아니면 장착 스냅샷 그대로.
+static func resolve_hud_snapshot(registry: Object, base_snapshot: Dictionary, current_msec: int) -> Dictionary:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return base_snapshot
+	var runtime: Object = registry.get_cached_instance("smasher_nimbus_skill_runtime")
+	if runtime == null or not runtime.has_method("is_hud_showing_cards") or not bool(runtime.is_hud_showing_cards(current_msec)):
+		return base_snapshot
+	return runtime.build_hud_snapshot(base_snapshot)
+
+
+# 동전 뒤집기 진행도(0..1). 뒤집기 중이 아니면 -1. 앞뒤 어느 쪽으로든 같은 곡선.
+func get_flip_progress(current_msec: int) -> float:
+	if _flip_started_msec < 0:
+		return -1.0
+	var elapsed := current_msec - _flip_started_msec
+	if elapsed < 0 or elapsed >= FLIP_MSEC:
+		return -1.0
+	return float(elapsed) / float(FLIP_MSEC)
+
+
+static func get_card_cost(card: String) -> float:
+	return float(CARDS.get(card, {}).get("cost", 0.0))
+
+
+static func get_card_cooldown(card: String) -> float:
+	return float(CARDS.get(card, {}).get("cooldown", 0.0))
+
+
+func get_cooldown_remaining_seconds(card: String, current_msec: int) -> float:
+	return maxf(0.0, float(int(_cooldown_until.get(card, 0)) - current_msec) / 1000.0)
+
+
+func get_cooldown_ratio(card: String, current_msec: int) -> float:
+	var total := get_card_cooldown(card)
+	if total <= 0.0:
+		return 0.0
+	return clampf(get_cooldown_remaining_seconds(card, current_msec) / total, 0.0, 1.0)
+
+
+func can_cast(card: String, current_msec: int, special_gauge: float) -> bool:
+	if not _card_mode or not CARDS.has(card):
+		return false
+	if card == CLOUD_DROP:
+		return true
+	return get_cooldown_remaining_seconds(card, current_msec) <= 0.0 and special_gauge >= get_card_cost(card)
+
+
+# 조작 경로에서 부른다. 기력 비용을 돌려주고(호출자가 차감) 발사는 이펙트 경로로 미룬다.
+func request_cast(card: String, current_msec: int, origin: Vector2) -> float:
+	if card == CLOUD_DROP:
+		_cast_counts[card] = int(_cast_counts.get(card, 0)) + 1
+		_cooldown_until[card] = current_msec + int(get_card_cooldown(card) * 1000.0)
+		return 0.0
+	_cooldown_until[card] = current_msec + int(get_card_cooldown(card) * 1000.0)
+	_pending.append({"card": card, "origin": origin, "msec": current_msec})
+	_cast_counts[card] = int(_cast_counts.get(card, 0)) + 1
+	return get_card_cost(card)
+
+
+func get_cast_count(card: String) -> int:
+	return int(_cast_counts.get(card, 0))
+
+
+func get_pending_count() -> int:
+	return _pending.size()
+
+
+# ---- 이펙트 경로 -------------------------------------------------------------------------------
+
+func needs_effect_update() -> bool:
+	return not _pending.is_empty() or thunder_orb.is_active() or thunder_orb.has_visible_effects() \
+		or solar_bolt.is_active() or solar_bolt.has_visible_effects()
+
+
+func update_effects(fps_scale: float, context: Dictionary, _effect_deps: Dictionary = {}) -> void:
+	var owner: Object = context.get("owner", null)
+	var registry: Object = context.get("registry", null)
+	if owner != null:
+		_flush_pending(owner, registry)
+	var delta := maxf(0.0, fps_scale) / 60.0
+	if thunder_orb.is_active() or thunder_orb.has_visible_effects():
+		thunder_orb.update(delta, owner, registry)
+	if solar_bolt.is_active() or solar_bolt.has_visible_effects():
+		solar_bolt.update(delta, owner, registry, _solar_bolt_context(registry))
+
+
+func _flush_pending(owner: Object, registry: Object) -> void:
+	if _pending.is_empty():
+		return
+	var requests := _pending.duplicate()
+	_pending.clear()
+	for request in requests:
+		var origin: Vector2 = request.get("origin", Vector2.ZERO)
+		match str(request.get("card", "")):
+			THUNDER_ORB:
+				thunder_orb.launch(origin, owner, _thunder_orb_context())
+			SOLAR_BOLT:
+				var context := _solar_bolt_context(registry)
+				context["origin"] = origin
+				solar_bolt.launch(origin, owner, context)
+
+
+func _thunder_orb_context() -> Dictionary:
+	var spec: Dictionary = _fox_skill_spec("lumion_thunder_orb")
+	return {
+		"active_skill_level": SKILL_LEVEL,
+		"stun_duration_seconds": float(LingpetCatalog.resolve_level_array_value(spec.get("stun_duration_seconds_by_level", [0.8, 1.152, 1.6]), SKILL_LEVEL, 1.6)),
+		"explosion_radius": float(LingpetCatalog.resolve_level_array_value(spec.get("explosion_radius_by_level", [136.0, 150.96, 170.0]), SKILL_LEVEL, 170.0)),
+	}
+
+
+func _solar_bolt_context(registry: Object) -> Dictionary:
+	var spec: Dictionary = _fox_skill_spec("lumion_solar_bolt")
+	var context := {"active_skill_level": SKILL_LEVEL, "refire_chance_pct": float(spec.get("refire_chance_pct", 50.0))}
+	if registry != null:
+		context["registry"] = registry
+	return context
+
+
+static func _fox_skill_spec(skill_id: String) -> Dictionary:
+	var pet: Dictionary = LingpetCatalog.get_entry(FOX_PET_ID)
+	for entry in pet.get("active_skill_pool", []):
+		if entry is Dictionary and str(entry.get("id", "")) == skill_id:
+			return entry
+	return {}
+
+
+func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
+	if canvas == null:
+		return
+	if thunder_orb.has_visible_effects():
+		thunder_orb.draw(canvas, shake_offset)
+	if solar_bolt.has_visible_effects():
+		solar_bolt.draw(canvas, shake_offset)
+
+
+func has_visible_effects() -> bool:
+	return thunder_orb.has_visible_effects() or solar_bolt.has_visible_effects()
+
+
+# ---- HUD ---------------------------------------------------------------------------------------
+
+# 비행 중 초식구슬 HUD 용 스냅샷: 장착 초식 5칸 대신 카드 3장. 비용/색/쿨/설명을 같은 키 규약으로 덧붙인다.
+# base 스냅샷(장착 초식) 자체는 건드리지 않는다(payload·툴팁 등 다른 소비자는 실제 장착을 본다).
+func build_hud_snapshot(base: Dictionary) -> Dictionary:
+	var language := LanguageSettings.get_language()
+	var base_id := hash([base.get("equipped_skills", []), base.get("max_slots", 5), base.get("cooldown_multiplier", 1.0)])
+	if not _hud_snapshot_cache.is_empty() and _hud_snapshot_base_id == base_id and _hud_snapshot_language == language:
+		return _hud_snapshot_cache
+	var snapshot := base.duplicate()
+	snapshot["equipped_skills"] = CARD_ORDER.duplicate()
+	var costs: Dictionary = (base.get("skill_costs", {}) as Dictionary).duplicate()
+	var colors: Dictionary = (base.get("skill_colors", {}) as Dictionary).duplicate()
+	var cooldowns: Dictionary = (base.get("cooldown_seconds", {}) as Dictionary).duplicate()
+	var data: Dictionary = (base.get("skill_data", {}) as Dictionary).duplicate()
+	for card in CARD_ORDER:
+		var spec: Dictionary = CARDS[card]
+		costs[card] = float(spec.cost)
+		colors[card] = spec.color
+		cooldowns[card] = float(spec.cooldown)
+		var entry: Dictionary = spec.duplicate()
+		entry["korean"] = LanguageSettings.translate_text(str(spec.korean))
+		entry["description"] = LanguageSettings.translate_text(str(spec.description))
+		entry["how_to_use"] = LanguageSettings.translate_text(str(spec.how_to_use))
+		data[card] = entry
+	snapshot["skill_costs"] = costs
+	snapshot["skill_colors"] = colors
+	snapshot["cooldown_seconds"] = cooldowns
+	snapshot["skill_data"] = data
+	snapshot["nimbus_card_mode"] = true
+	_hud_snapshot_cache = snapshot
+	_hud_snapshot_base_id = base_id
+	_hud_snapshot_language = language
+	return snapshot
+
+
+func get_hud_cooldown_ratios(current_msec: int) -> Dictionary:
+	var ratios := {}
+	for card in CARD_ORDER:
+		ratios[card] = get_cooldown_ratio(card, current_msec)
+	return ratios
+
+
+func get_hud_ready_overrides(current_msec: int, special_gauge: float) -> Dictionary:
+	var ready := {}
+	for card in CARD_ORDER:
+		ready[card] = can_cast(card, current_msec, special_gauge)
+	return ready

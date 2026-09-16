@@ -7,6 +7,7 @@ const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_re
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SkillOrbTooltipEffectPreviewRenderer := preload("res://scripts/hud/skill_orb_tooltip_effect_preview_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const NimbusSkillRuntime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const TowerCardAbsorptionTargetResolver := preload(
 	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
@@ -37,6 +38,18 @@ const COMMON_CONTROL_ROWS := {
 	],
 }
 const CONTROL_ROWS := {
+	"nimbus_solar_bolt": [
+		[["mouse_left", ""], ["accent", "빠르게 2번 클릭"], ["dim", "기력 80 · 쿨 3초"]],
+		[["text", "공 위치에 즉시 낙뢰 · 보스 쪽으로 되받아침"]],
+	],
+	"nimbus_thunder_orb": [
+		[["mouse_right", ""], ["accent", "클릭"], ["dim", "기력 120 · 쿨 6초"]],
+		[["text", "근두운에서 위로 직선 발사 · 폭발 감전"]],
+	],
+	"nimbus_cloud_drop": [
+		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭"], ["dim", "기력 0"]],
+		[["text", "급강하 · 구름장막 1회 반사 · 비행 종료"]],
+	],
 	"nimbus_ride": [
 		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭 발동"]],
 		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "12초 · 기력 200"]],
@@ -400,7 +413,7 @@ func _build_hover_context(
 		"height": float(scene_context.get("height", 750.0)),
 	})
 	var scale_factor: float = float(ui_layout.get("scale_factor", 1.0))
-	var snapshot: Dictionary = skill_config.get_snapshot()
+	var snapshot: Dictionary = NimbusSkillRuntime.resolve_hud_snapshot(registry, skill_config.get_snapshot(), Time.get_ticks_msec())
 	var textures: Dictionary = _get_dictionary(scene_context.get("textures", {}))
 	var max_skill_slots: int = int(snapshot.get("max_slots", 5))
 	var skill_cluster_frame_key: String = character_runtime.get_skill_cluster_frame_texture_key(character_type, max_skill_slots)

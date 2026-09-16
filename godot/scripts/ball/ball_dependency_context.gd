@@ -395,6 +395,7 @@ func _append_smasher_update_deps(deps: Dictionary, registry, include_generic_key
 	deps["smasher_overdrive_state"] = _get_instance(registry, "smasher_overdrive_state")
 	deps["smasher_void_phantom_state"] = _get_instance(registry, "smasher_void_phantom_state")
 	deps["smasher_nimbus_ride_state"] = _get_instance(registry, "smasher_nimbus_ride_state")
+	deps["smasher_nimbus_skill_runtime"] = _get_instance(registry, "smasher_nimbus_skill_runtime")
 	deps["smasher_dash_spirit_state"] = _get_instance(registry, "smasher_dash_spirit_state")
 	deps["smasher_shield_kiting_state"] = _get_instance(registry, "smasher_shield_kiting_state")
 

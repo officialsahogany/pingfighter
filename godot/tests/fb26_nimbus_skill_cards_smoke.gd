@@ -1,0 +1,234 @@
+extends SceneTree
+
+# 근두운비행 초식 3장(피드백26-2, 2026-09-16, 사용자 설계):
+# 비행 중 기존 초식은 전부 봉인되고 슬롯이 동전처럼 뒤집혀 천뢰반격(좌클릭 2회, 기력 80, 쿨 3초)·뇌령주(우클릭, 기력
+# 120, 쿨 6초)·운폭낙하(S 2탭, 기력 0, 비행 종료) 3장이 열린다. 천뢰반격 = 공 위치에 즉시 낙뢰(궤도 조건 없음),
+# 뇌령주 = 한미량 위치에서 위로 직선. 발사는 이펙트 경로(update_effects)에서 실제 벼락여우 런타임으로 실행된다.
+# 단위(런타임)·조작 경로(nimbus 상태 실제 update_input)·봉인(입력 스냅샷·공 접촉 라우터)·HUD(카드 스냅샷·뒤집기·아이콘)
+# 로 판정한다.
+
+const Runtime := preload("res://scripts/characters/smasher_nimbus_skill_runtime.gd")
+const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
+const Config := preload("res://scripts/characters/smasher_skill_config.gd")
+const SkillState := preload("res://scripts/characters/smasher_skill_state.gd")
+const Router := preload("res://scripts/ball/paddle_bounce_skill_router.gd")
+const SlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
+const IconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
+const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
+const ActorCatalog := preload("res://scripts/resources/gameplay_actor_module_catalog.gd")
+const BootPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+
+const CONTROLS := {"paddle_width": 155.0, "paddle_height": 50.0, "ball_active": true, "fps_scale": 1.0, "play_left": 0.0, "play_right": 1334.0,
+	"paddle_max_speed": 6.0, "paddle_max_speed_multiplier": 1.0, "paddle_accel": 0.5, "paddle_turn_decel": 1.0, "paddle_decel": 0.3}
+
+var _failures: Array[String] = []
+
+
+class Registry extends RefCounted:
+	var modules: Dictionary = {}
+	func get_instance(key: String) -> Object:
+		return modules.get(key, null)
+	func get_cached_instance(key: String) -> Object:
+		return modules.get(key, null)
+
+
+class Owner extends RefCounted:
+	var values: Dictionary = {"ball_active": true, "ball_pos": Vector2(600.0, 420.0), "ball_vel": Vector2(3.0, 9.0), "ball_size": 28.6,
+		"boss_pos": Vector2(617.0, 49.0), "boss_paddle_width": 100.0, "boss_hitbox_height": 40.0, "player_pos": Vector2(300.0, 688.0),
+		"player_paddle_width": 155.0, "player_paddle_height": 50.0, "playfield_width": 1334.0, "player_collision_cooldown": 0.0, "skip_ball_motion_step": false}
+	func _get(key: StringName) -> Variant:
+		return values.get(str(key), null)
+	func _set(key: StringName, value: Variant) -> bool:
+		values[str(key)] = value
+		return true
+
+
+class Flight extends RefCounted:
+	var state: RefCounted = Nimbus.new()
+	var runtime: RefCounted = Runtime.new()
+	var registry := Registry.new()
+	var config: RefCounted = Config.new()
+	var skills: RefCounted = SkillState.new()
+	var deps: Dictionary = {}
+	var pos := Vector2(300.0, 688.0)
+	var gauge := 500.0
+	var now := 1000
+	func _init() -> void:
+		config.equipped_skills = ["nimbus_ride", "plasma", "warp_gate", "cleanse", "void_phantom"]
+		registry.modules["smasher_nimbus_skill_runtime"] = runtime
+		registry.modules["smasher_nimbus_ride_state"] = state
+		deps = {"skill_config": config, "skill_state": skills, "smasher_nimbus_ride_state": state, "registry": registry}
+	func step(input: Dictionary = {}, frames: int = 1) -> Dictionary:
+		var result: Dictionary = {}
+		for frame in range(frames):
+			now += 17
+			result = state.update_input(input, now, gauge, pos, CONTROLS, deps)
+			pos = result["player_pos"]
+			gauge = result["special_gauge"]
+			state.finalize_position(now, pos)
+		return result
+	func launch() -> void:
+		step({"down_pressed": true})
+		step({})
+		now += 150
+		step({"down_pressed": true})
+		step({}, 60)
+
+
+func _init() -> void:
+	_runtime_contract()
+	_flight_input_contract()
+	_sealing_contract()
+	_hud_contract()
+	_registration_contract()
+	for failure in _failures:
+		push_error(failure)
+	if _failures.is_empty():
+		print("fb26_nimbus_skill_cards_smoke: ok")
+	quit(0 if _failures.is_empty() else 1)
+
+
+func _runtime_contract() -> void:
+	_expect(Runtime.CARD_ORDER == [Runtime.SOLAR_BOLT, Runtime.THUNDER_ORB, Runtime.CLOUD_DROP], "three cards in the user's order")
+	_expect(Runtime.get_card_cost(Runtime.SOLAR_BOLT) == 80.0 and Runtime.get_card_cooldown(Runtime.SOLAR_BOLT) == 3.0, "천뢰반격 costs 80 with a 3s cooldown")
+	_expect(Runtime.get_card_cost(Runtime.THUNDER_ORB) == 120.0 and Runtime.get_card_cooldown(Runtime.THUNDER_ORB) == 6.0, "뇌령주 costs 120 with a 6s cooldown")
+	_expect(Runtime.get_card_cost(Runtime.CLOUD_DROP) == 0.0, "운폭낙하 costs nothing")
+	_expect(Runtime.SKILL_LEVEL == 3, "cards fire at 3 stars")
+	var runtime: RefCounted = Runtime.new()
+	_expect(not runtime.can_cast(Runtime.SOLAR_BOLT, 1000, 500.0), "cards are unavailable outside card mode")
+	runtime.begin_card_mode(1000)
+	_expect(runtime.can_cast(Runtime.SOLAR_BOLT, 1000, 80.0) and not runtime.can_cast(Runtime.SOLAR_BOLT, 1000, 79.0), "천뢰반격 needs 80 energy")
+	_expect(runtime.can_cast(Runtime.CLOUD_DROP, 1000, 0.0), "운폭낙하 is always castable in flight")
+	var cost: float = float(runtime.request_cast(Runtime.SOLAR_BOLT, 1000, Vector2(377.5, 500.0)))
+	_expect(cost == 80.0 and runtime.get_pending_count() == 1, "request queues one solar bolt and returns its cost")
+	_expect(not runtime.can_cast(Runtime.SOLAR_BOLT, 2000, 500.0) and runtime.can_cast(Runtime.SOLAR_BOLT, 4001, 500.0), "천뢰반격 cooldown is 3 seconds (%.2f)" % runtime.get_cooldown_ratio(Runtime.SOLAR_BOLT, 2000))
+	_expect(runtime.request_cast(Runtime.THUNDER_ORB, 1000, Vector2(377.5, 500.0)) == 120.0 and runtime.get_pending_count() == 2, "request queues the thunder orb too")
+	_expect(runtime.needs_effect_update(), "pending casts wake the effects path")
+	# 이펙트 경로: 실제 벼락여우 런타임이 낙뢰(공 반사)와 뇌구(발사체)를 만든다. 공은 위로 되받아쳐진다.
+	var owner := Owner.new()
+	var registry := Registry.new()
+	runtime.update_effects(1.0, {"owner": owner, "registry": registry})
+	_expect(runtime.get_pending_count() == 0, "effects tick flushes the pending casts")
+	_expect(int(runtime.solar_bolt.get_strike_count_for_tests()) == 1, "solar bolt struck the ball once (%d)" % int(runtime.solar_bolt.get_strike_count_for_tests()))
+	var ball_vel: Vector2 = owner.values.ball_vel
+	_expect(ball_vel.y < 0.0 and is_equal_approx(ball_vel.length(), Vector2(3.0, 9.0).length()), "the ball is reflected upward at its own speed (%s)" % str(ball_vel))
+	_expect(bool(runtime.thunder_orb.is_projectile_active()), "thunder orb projectile is flying")
+	var snapshot: Dictionary = runtime.thunder_orb.get_snapshot()
+	_expect(bool(runtime.thunder_orb.has_visible_effects()) and bool(runtime.has_visible_effects()), "runtime reports visible effects to the drawer")
+	for frame in range(30):
+		runtime.update_effects(1.0, {"owner": owner, "registry": registry})
+	_expect(bool(runtime.thunder_orb.is_active()) or bool(runtime.thunder_orb.has_visible_effects()), "thunder orb keeps flying across effect ticks")
+	runtime.reset()
+	_expect(not runtime.is_card_mode() and not runtime.needs_effect_update(), "reset closes card mode and clears the skills")
+	print("FB26_NIMBUS_CARDS runtime strike=", runtime.solar_bolt.get_strike_count_for_tests(), " orb_phase=", snapshot.get("phase", ""))
+
+
+func _flight_input_contract() -> void:
+	var flight := Flight.new()
+	_expect(not flight.runtime.is_card_mode(), "ground: no card mode")
+	flight.launch()
+	_expect(flight.state.is_flying() and flight.runtime.is_card_mode(), "S double tap launches and opens card mode (phase %s)" % str(flight.state.state))
+	var before := flight.gauge
+	# 좌클릭 2회(300ms 안) = 천뢰반격, 기력 80.
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({})
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	_expect(is_equal_approx(before - flight.gauge, 80.0) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "left double click casts 천뢰반격 for 80 energy (Δ%.1f)" % (before - flight.gauge))
+	_expect(flight.runtime.get_pending_count() == 1, "the cast is queued for the effects path")
+	# 단일 클릭은 발동하지 않는다(400ms 뒤 클릭).
+	flight.now += 400
+	before = flight.gauge
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({}, 25)
+	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1, "a lone click never casts")
+	# 우클릭 = 뇌령주 120, 쿨 6초 동안 재발동 없음.
+	before = flight.gauge
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	_expect(is_equal_approx(before - flight.gauge, 120.0) and flight.runtime.get_cast_count(Runtime.THUNDER_ORB) == 1, "right click casts 뇌령주 for 120 energy (Δ%.1f)" % (before - flight.gauge))
+	flight.step({})
+	before = flight.gauge
+	flight.step({"secondary_action_just_pressed": true, "secondary_action_pressed": true})
+	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.THUNDER_ORB) == 1, "뇌령주 respects its 6s cooldown")
+	_expect(flight.state.is_flying(), "casting keeps the flight going")
+	# 운폭낙하: S 2탭 → 즉시 착지, 구름장막(파동), 비행 종료, 카드 모드 종료, 기력 0.
+	before = flight.gauge
+	flight.step({"down_pressed": true})
+	flight.step({})
+	flight.now += 150
+	var landed: Dictionary = flight.step({"down_pressed": true})
+	_expect(bool(landed.get("mystic_landed", false)) and flight.state.state == Nimbus.Phase.IDLE, "S double tap in flight = 운폭낙하 (instant landing)")
+	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.CLOUD_DROP) == 1, "운폭낙하 costs nothing and is counted")
+	_expect(not flight.runtime.is_card_mode(), "landing closes card mode")
+	_expect(flight.state.get_ball_collision_context().has("warp_gate_afterimage_rects"), "구름장막 wave rect is published for one reflection")
+	# 지상에서는 클릭이 카드가 아니다.
+	before = flight.gauge
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({"mouse_left_just_pressed": true, "mouse_left_pressed": true})
+	flight.step({"secondary_action_just_pressed": true})
+	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.SOLAR_BOLT) == 1 and flight.runtime.get_cast_count(Runtime.THUNDER_ORB) == 1, "ground clicks do not cast cards")
+	print("FB26_NIMBUS_CARDS flight solar=", flight.runtime.get_cast_count(Runtime.SOLAR_BOLT), " orb=", flight.runtime.get_cast_count(Runtime.THUNDER_ORB), " drop=", flight.runtime.get_cast_count(Runtime.CLOUD_DROP), " gauge=", flight.gauge)
+
+
+func _sealing_contract() -> void:
+	var flight := Flight.new()
+	_expect(not flight.state.is_sealing_skill("cleanse") and not flight.state.is_sealing_skill("plasma"), "ground: nothing sealed")
+	var raw := {"left_pressed": true, "down_pressed": true, "up_pressed": true, "mouse_left_pressed": true, "mouse_left_just_pressed": true,
+		"action_pressed": true, "secondary_action_pressed": true, "secondary_action_just_pressed": true, "mouse_right_pressed": true, "power_smash_direction": 1}
+	var sealed: Dictionary = Nimbus.seal_skill_inputs(raw)
+	_expect(bool(sealed.left_pressed) and bool(sealed.down_pressed) and bool(sealed.up_pressed), "sealing keeps movement and altitude keys")
+	_expect(not bool(sealed.mouse_left_pressed) and not bool(sealed.action_pressed) and not bool(sealed.secondary_action_pressed) and not bool(sealed.mouse_right_pressed) and int(sealed.power_smash_direction) == 0, "sealing clears every skill trigger")
+	_expect(bool(raw.mouse_left_pressed), "sealing never mutates the raw snapshot")
+	flight.launch()
+	for name in ["plasma", "warp_gate", "cleanse", "smasher_wheel", "drive", "power_smashing"]:
+		_expect(flight.state.is_sealing_skill(name), "in flight every legacy skill is sealed (%s)" % name)
+	var router := Router.new()
+	_expect(router._is_player_skill_input_locked({"smasher_nimbus_ride_state": flight.state}), "ball-contact skills are locked while airborne")
+	flight.state.force_land()
+	_expect(not router._is_player_skill_input_locked({"smasher_nimbus_ride_state": flight.state}), "ball-contact skills unlock after landing")
+
+
+func _hud_contract() -> void:
+	var flight := Flight.new()
+	var base: Dictionary = flight.config.get_snapshot()
+	var runtime: RefCounted = flight.runtime
+	_expect(Runtime.resolve_hud_snapshot(flight.registry, base, 1000) == base, "ground HUD keeps the equipped snapshot")
+	runtime.begin_card_mode(1000)
+	_expect(not runtime.is_hud_showing_cards(1000) and not runtime.is_hud_showing_cards(1000 + Runtime.FLIP_MSEC / 2 - 1), "first half of the flip still shows the old face")
+	_expect(runtime.is_hud_showing_cards(1000 + Runtime.FLIP_MSEC / 2) and runtime.is_hud_showing_cards(5000), "second half of the flip and after show the cards")
+	_expect(runtime.get_flip_progress(1000) == 0.0 and runtime.get_flip_progress(1000 + Runtime.FLIP_MSEC) < 0.0, "flip progress runs 0..1 then stops")
+	var cards: Dictionary = Runtime.resolve_hud_snapshot(flight.registry, base, 5000)
+	_expect(cards.equipped_skills == Runtime.CARD_ORDER and int(cards.max_slots) == int(base.max_slots), "card snapshot lists the three cards in the same sockets")
+	for card in Runtime.CARD_ORDER:
+		_expect(cards.skill_costs.has(card) and cards.skill_colors.has(card) and cards.cooldown_seconds.has(card) and cards.skill_data.has(card), "card snapshot carries cost/color/cooldown/data for %s" % card)
+	_expect(str(cards.skill_data[Runtime.SOLAR_BOLT].korean) == "천뢰반격" and str(cards.skill_data[Runtime.THUNDER_ORB].korean) == "뇌령주" and str(cards.skill_data[Runtime.CLOUD_DROP].korean) == "운폭낙하", "card names")
+	_expect(base.equipped_skills[0] == "nimbus_ride" and not base.has("nimbus_card_mode"), "the equipped snapshot itself is untouched")
+	var ready: Dictionary = runtime.get_hud_ready_overrides(5000, 100.0)
+	_expect(bool(ready[Runtime.SOLAR_BOLT]) and not bool(ready[Runtime.THUNDER_ORB]) and bool(ready[Runtime.CLOUD_DROP]), "ready overrides follow energy (100: bolt yes, orb no, drop yes)")
+	runtime.request_cast(Runtime.SOLAR_BOLT, 5000, Vector2.ZERO)
+	_expect(is_equal_approx(float(runtime.get_hud_cooldown_ratios(6500)[Runtime.SOLAR_BOLT]), 0.5), "cooldown ratio halfway through the 3s cooldown")
+	runtime.end_card_mode(9000)
+	_expect(runtime.is_hud_showing_cards(9000) and not runtime.is_hud_showing_cards(9000 + Runtime.FLIP_MSEC / 2), "landing flip shows cards first, then the equipped face")
+	# 뒤집기 폭 비율: 시작/끝 1, 반환점에서 최소.
+	_expect(is_equal_approx(SlotRenderer.flip_width_ratio({"nimbus_ride": {"card_flip_progress": 0.0}}), 1.0), "flip width 1 at the start")
+	_expect(is_equal_approx(SlotRenderer.flip_width_ratio({"nimbus_ride": {"card_flip_progress": 0.5}}), SlotRenderer.FLIP_MIN_WIDTH_RATIO), "flip width collapses at the turn")
+	_expect(is_equal_approx(SlotRenderer.flip_width_ratio({"nimbus_ride": {"card_flip_progress": -1.0}}), 1.0) and is_equal_approx(SlotRenderer.flip_width_ratio({}), 1.0), "no flip = full width")
+	var rect := SlotRenderer.flip_rect(Rect2(10, 10, 40, 40), 0.5)
+	_expect(is_equal_approx(rect.size.x, 20.0) and rect.get_center() == Vector2(30, 30), "flip rect narrows around its centre")
+	for card in Runtime.CARD_ORDER:
+		_expect(IconPaths.SMASHER_SKILL_ICON_PATHS.has(card) and ResourceLoader.exists(str(IconPaths.SMASHER_SKILL_ICON_PATHS[card])), "skill icon path exists for %s" % card)
+		_expect(Tooltip.CONTROL_ROWS.has(card), "tooltip control rows exist for %s" % card)
+
+
+func _registration_contract() -> void:
+	_expect(ActorCatalog.MODULES.has("smasher_nimbus_skill_runtime"), "runtime is a catalogued actor module")
+	var source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_plan.gd")
+	_expect(source.find("\"smasher_nimbus_skill_runtime\"") >= 0, "runtime is in the smasher boot warmup plan")
+	var effects := FileAccess.get_file_as_string("res://scripts/effects/battle_effects_update_controller.gd")
+	_expect(effects.find("smasher_nimbus_skill_runtime") >= 0, "effects controller ticks the runtime")
+	var drawer := FileAccess.get_file_as_string("res://scripts/core/battle_playfield_scene_drawer.gd")
+	_expect(drawer.find("_draw_smasher_nimbus_skills") >= 0, "playfield drawer draws the runtime")
+
+
+func _expect(value: bool, label: String) -> void:
+	if not value:
+		_failures.append(label)

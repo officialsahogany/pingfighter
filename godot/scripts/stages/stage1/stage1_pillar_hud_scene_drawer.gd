@@ -337,6 +337,11 @@ func _draw_stage1_pillar_ui(
 	var skill_state_key: String = character_runtime.get_skill_state_key(character_type)
 	var skill_config: Object = _get_cached_module(registry, skill_config_key) if skill_config_key != "" else null
 	var skill_config_snapshot: Dictionary = skill_config.get_snapshot() if skill_config != null else {}
+	# 피드백26-2: 근두운비행 중(뒤집기 후반부터) 초식 슬롯은 카드 3장 스냅샷을 그린다. 실제 장착 스냅샷은 무변.
+	var nimbus_skill_runtime: Object = _get_cached_module(registry, "smasher_nimbus_skill_runtime") if character_type == "smasher" else null
+	var nimbus_cards_showing: bool = nimbus_skill_runtime != null and bool(nimbus_skill_runtime.is_hud_showing_cards(Time.get_ticks_msec()))
+	if nimbus_cards_showing:
+		skill_config_snapshot = nimbus_skill_runtime.build_hud_snapshot(skill_config_snapshot)
 	var max_skill_slots: int = int(skill_config_snapshot.get("max_slots", 5))
 	var skill_cluster_frame_key: String = character_runtime.get_skill_cluster_frame_texture_key(character_type, max_skill_slots, game_size.x / maxf(0.001, game_size.y / 750.0) > 760.0)
 	var feedback: Object = _get_cached_module(registry, "battle_feedback_state")
@@ -448,6 +453,9 @@ func _draw_stage1_pillar_ui(
 				0.0,
 				1.0
 			)
+	if nimbus_cards_showing:
+		vision_cooldown_ratios.merge(nimbus_skill_runtime.get_hud_cooldown_ratios(now_msec), true)
+		vision_ready_overrides.merge(nimbus_skill_runtime.get_hud_ready_overrides(now_msec, float(context.get("special_gauge", 0.0))), true)
 	ui_context["skill_cooldown_remaining_ratios"] = vision_cooldown_ratios
 	ui_context["skill_ready_overrides"] = vision_ready_overrides
 	ui_context["skill_duration_pool_fill_ratios"] = duration_pool_fill_ratios

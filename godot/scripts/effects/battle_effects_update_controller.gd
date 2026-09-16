@@ -214,6 +214,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	if _needs_effect_update(void_phantom_state) and void_phantom_state.has_method("update_effects"):
 		void_phantom_state.update_effects(fps_scale)
 
+	# 피드백26-2: 근두운 초식(천뢰반격·뇌령주) 발사·비행·폭발은 owner/registry 가 있는 이펙트 경로에서 돈다.
+	var nimbus_skill_runtime: Object = deps.get("smasher_nimbus_skill_runtime", null)
+	if _needs_effect_update(nimbus_skill_runtime) and nimbus_skill_runtime.has_method("update_effects"):
+		nimbus_skill_runtime.update_effects(fps_scale, context, effect_deps)
+
 	var magnum_state: Object = deps.get("smasher_magnum_grip_state", null)
 	if _needs_effect_update(magnum_state) and magnum_state.has_method("update_effects"):
 		magnum_state.update_effects(fps_scale, now_msec, context)

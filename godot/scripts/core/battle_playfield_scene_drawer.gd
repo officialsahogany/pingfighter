@@ -273,6 +273,9 @@ func draw(
 	)
 	_perf_end(perf_logger, "09a.void_phantom", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	_draw_smasher_nimbus_skills(canvas, registry, shake_offset)
+	_perf_end(perf_logger, "09b.nimbus_skills", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_draw_stage1_balloon_foreground(canvas, registry, shake_offset, draw_context)
 	_perf_end(perf_logger, "10.stage1_balloon_fg", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -725,6 +728,14 @@ static func should_draw_tower_flow_in_playfield(
 		phase_name,
 		transition_visual_model
 	)
+
+
+# 피드백26-2: 근두운 초식(천뢰반격 낙뢰·뇌령주 뇌구) 그리기. peek 전용(_get_cached_instance): 미캐시 = 발사한 적 없음.
+func _draw_smasher_nimbus_skills(canvas: CanvasItem, registry: Object, shake_offset: Vector2) -> void:
+	var runtime: Object = _get_cached_instance(registry, "smasher_nimbus_skill_runtime")
+	if runtime == null or not runtime.has_method("has_visible_effects") or not bool(runtime.has_visible_effects()):
+		return
+	runtime.draw(canvas, shake_offset)
 
 
 func _draw_void_phantom_decoys(

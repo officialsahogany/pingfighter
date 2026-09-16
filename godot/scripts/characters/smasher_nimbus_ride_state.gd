@@ -5,6 +5,19 @@ const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_aft
 const Weather := preload("res://scripts/stages/common/weather_event_state.gd")
 const SKILL_NAME := "nimbus_ride"
 const DOUBLE_TAP_MSEC := 250
+# 피드백26-2(2026-09-16): 비행 중 초식 3장(천뢰반격 = 좌클릭 2회, 뇌령주 = 우클릭, 운폭낙하 = S 2탭). 기존 초식은
+# 전부 봉인(입력은 seal_skill_inputs 로 지우고, 공 접촉 초식은 skill router 가 airborne 으로 잠근다).
+const SKILL_RUNTIME_KEY := "smasher_nimbus_skill_runtime"
+const CARD_SOLAR_BOLT := "nimbus_solar_bolt"
+const CARD_THUNDER_ORB := "nimbus_thunder_orb"
+const CARD_CLOUD_DROP := "nimbus_cloud_drop"
+const CLICK_DOUBLE_MSEC := 300
+const SEALED_INPUT_KEYS: Array[String] = [
+	"action_pressed", "action_just_pressed", "action_just_released",
+	"mouse_left_pressed", "mouse_left_just_pressed", "mouse_right_pressed",
+	"secondary_action_pressed", "secondary_action_just_pressed",
+	"mouse_middle_pressed", "mouse_middle_just_pressed", "firearm_reset_just_pressed",
+]
 const MIN_GAUGE := 200.0
 const FLIGHT_SECONDS := 12.0
 const LAUNCH_SECONDS := 0.8
@@ -54,6 +67,10 @@ var _paddle_size := Vector2(155.0, 50.0)
 var _trail_regen_at_msec := 0
 var _fast_landing := false
 var _force_floor_pending := false
+var _skill_runtime: Object = null
+var _first_click_msec := -1
+var _card_cost_pending := 0.0
+var _last_card_cast := ""
 
 
 func _init() -> void:
@@ -78,6 +95,9 @@ func reset() -> void:
 
 func force_land() -> void:
 	_force_floor_pending = true
+	if state != Phase.IDLE and _skill_runtime != null and _skill_runtime.has_method("end_card_mode"):
+		_skill_runtime.end_card_mode(Time.get_ticks_msec())
+	_first_click_msec = -1
 	state = Phase.IDLE
 	offset_y = 0.0
 	launch_t = 0.0
@@ -102,8 +122,60 @@ func is_airborne() -> bool:
 	return state != Phase.IDLE
 
 
-func is_sealing_skill(skill_name: String) -> bool:
-	return is_airborne() and skill_name in ["plasma", "warp_gate"]
+# 비행 중에는 기존 초식 전부 봉인(피드백26-2). 이름은 호환용 인자.
+func is_sealing_skill(_skill_name: String) -> bool:
+	return is_airborne()
+
+
+# 조작 경로용: 비행 중 기존 초식이 읽는 입력 스냅샷에서 초식 트리거를 지운다(이동·상승/하강은 남긴다).
+# 쿨다운 틱은 계속 돌아야 하므로 각 초식의 update_input 은 그대로 부르고 스냅샷만 봉인한다.
+static func seal_skill_inputs(snapshot: Dictionary) -> Dictionary:
+	var sealed := snapshot.duplicate()
+	for key in SEALED_INPUT_KEYS:
+		if sealed.has(key):
+			sealed[key] = false
+	sealed["power_smash_direction"] = 0
+	return sealed
+
+
+func get_skill_runtime() -> Object:
+	return _skill_runtime
+
+
+func get_last_card_cast() -> String:
+	return _last_card_cast
+
+
+func _resolve_skill_runtime(deps: Dictionary) -> Object:
+	if _skill_runtime == null:
+		var registry: Object = deps.get("registry", null)
+		if registry != null and registry.has_method("get_cached_instance"):
+			_skill_runtime = registry.get_cached_instance(SKILL_RUNTIME_KEY)
+	return _skill_runtime
+
+
+# 비행(FLY) 중 카드 입력. 좌클릭 2연타 = 천뢰반격, 우클릭 = 뇌령주. 비용은 호출자가 special_gauge 에서 뺀다.
+func _update_card_inputs(snapshot: Dictionary, current_msec: int, special_gauge: float, player_pos: Vector2, deps: Dictionary) -> float:
+	var runtime := _resolve_skill_runtime(deps)
+	if runtime == null or state != Phase.FLY:
+		_first_click_msec = -1
+		return 0.0
+	var cost := 0.0
+	var origin := player_pos + Vector2(_paddle_size.x * 0.5, 0.0)
+	if bool(snapshot.get("mouse_left_just_pressed", false)):
+		if _first_click_msec >= 0 and current_msec - _first_click_msec <= CLICK_DOUBLE_MSEC:
+			_first_click_msec = -1
+			if runtime.can_cast(CARD_SOLAR_BOLT, current_msec, special_gauge - cost):
+				cost += float(runtime.request_cast(CARD_SOLAR_BOLT, current_msec, origin))
+				_last_card_cast = CARD_SOLAR_BOLT
+		else:
+			_first_click_msec = current_msec
+	elif _first_click_msec >= 0 and current_msec - _first_click_msec > CLICK_DOUBLE_MSEC:
+		_first_click_msec = -1
+	if bool(snapshot.get("secondary_action_just_pressed", false)) and runtime.can_cast(CARD_THUNDER_ORB, current_msec, special_gauge - cost):
+		cost += float(runtime.request_cast(CARD_THUNDER_ORB, current_msec, origin))
+		_last_card_cast = CARD_THUNDER_ORB
+	return cost
 
 
 func is_flying() -> bool:
@@ -133,6 +205,10 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	var activated := false
 	var mystic_landed := false
 	var was_airborne := is_airborne()
+	var runtime := _resolve_skill_runtime(deps)
+	_card_cost_pending = 0.0
+	if equipped and bool(config.get("ball_active", true)) and not land_lock and not hold_lock and state == Phase.FLY:
+		_card_cost_pending = _update_card_inputs(snapshot, current_msec, special_gauge, player_pos, deps)
 	if not equipped or not bool(config.get("ball_active", true)):
 		force_land()
 	elif land_lock:
@@ -155,6 +231,10 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 		var double_tap := _first_tap_msec >= 0 and current_msec - _first_tap_msec <= DOUBLE_TAP_MSEC
 		_first_tap_msec = -1 if double_tap else current_msec
 		if double_tap and state == Phase.FLY:
+			# 운폭낙하: 즉시 착지 + 구름장막(파동) + 비행 종료(비행당 1회, 기력 0).
+			if runtime != null and runtime.has_method("request_cast"):
+				runtime.request_cast(CARD_CLOUD_DROP, current_msec, player_pos)
+				_last_card_cast = CARD_CLOUD_DROP
 			_finish_land(current_msec, skill_config, deps)
 			_wave_spawn_msec = current_msec
 			_wave_active_until_msec = current_msec + WAVE_HOLD_MSEC + WAVE_FADE_MSEC
@@ -168,6 +248,9 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 				audio.play_nimbus_launch()
 		elif double_tap and _can_launch(current_msec, special_gauge, deps):
 			state = Phase.LAUNCH
+			if runtime != null and runtime.has_method("begin_card_mode"):
+				runtime.begin_card_mode(current_msec)
+			_first_click_msec = -1
 			launch_t = 0.0
 			flight_remaining_seconds = FLIGHT_SECONDS
 			_launch_x = player_pos.x
@@ -196,6 +279,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 	if mystic_landed:
 		next_pos = Vector2(_wave_center_x - _paddle_size.x * 0.5, floor_y)
 	var gauge := maxf(0.0, special_gauge - _get_skill_cost(skill_config)) if activated else special_gauge
+	gauge = maxf(0.0, gauge - _card_cost_pending)
 	if state == Phase.LAUNCH or state == Phase.FLY:
 		# Start at 12 on the activation frame. Tick simulation time, including
 		# launch and item holds; paused gameplay must not spend this duration.
@@ -355,11 +439,14 @@ func get_actor_draw_context() -> Dictionary:
 	if _wave_clock_msec < _wave_active_until_msec:
 		var alpha := clampf(float(_wave_active_until_msec - _wave_clock_msec) / WAVE_FADE_MSEC, 0.0, 1.0)
 		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha})
+	var now := Time.get_ticks_msec()
 	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
 		"trail_samples": afterimage.get_actor_draw_context().get("warp_gate_afterimage_samples", []),
 		"smoke_puffs": puffs,
 		"cloud_anchor": _last_pos + Vector2(_paddle_size.x * 0.5, _paddle_size.y),
-		"airborne": is_airborne()}
+		"airborne": is_airborne(),
+		"card_mode": _skill_runtime != null and bool(_skill_runtime.is_card_mode()),
+		"card_flip_progress": float(_skill_runtime.get_flip_progress(now)) if _skill_runtime != null else -1.0}
 
 
 func get_snapshot() -> Dictionary:

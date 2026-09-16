@@ -93,6 +93,10 @@ func try_activate_drive(
 func _is_player_skill_input_locked(deps: Dictionary) -> bool:
 	if bool(deps.get("player_skill_input_locked", false)):
 		return true
+	# 피드백26-2: 근두운비행 중 공 접촉 초식(벽력타·천뢰격·귀신타 등)도 봉인.
+	var nimbus: Object = deps.get("smasher_nimbus_ride_state", null)
+	if nimbus != null and nimbus.has_method("is_airborne") and bool(nimbus.is_airborne()):
+		return true
 	if _is_player_stun_active(deps):
 		return true
 	var mythic_item_runtime: Object = deps.get("mythic_item_runtime", null)

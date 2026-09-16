@@ -117,6 +117,10 @@ const MODULES := {
 		"path": "res://scripts/characters/smasher_nimbus_ride_state.gd",
 		"label": "smasher nimbus ride state",
 	},
+	"smasher_nimbus_skill_runtime": {
+		"path": "res://scripts/characters/smasher_nimbus_skill_runtime.gd",
+		"label": "smasher nimbus skill runtime",
+	},
 	"smasher_nimbus_launch_fx_presentation": {
 		"path": "res://scripts/characters/smasher_nimbus_launch_fx_presentation.gd",
 		"label": "smasher nimbus launch fx presentation",

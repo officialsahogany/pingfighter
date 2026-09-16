@@ -27,7 +27,8 @@ const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_re
 const PADDLE := Vector2(155.0, 50.0)
 const FLOOR_Y := 700.0
 const VIEW := {"game_offset": Vector2(20.0, 18.0), "render_scale": 0.9}
-const EXPECTED_KEYS := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne"]
+# 피드백26-2(2026-09-16): 카드 모드/뒤집기 2키가 더해져 9키.
+const EXPECTED_KEYS := ["state", "offset_y", "launch_t", "trail_samples", "smoke_puffs", "cloud_anchor", "airborne", "card_mode", "card_flip_progress"]
 
 
 class FakeSkillConfig:
@@ -224,7 +225,7 @@ func _run() -> void:
 
 	# ---- Leg 4: 7키 불변 ----
 	var keys_after: Array = _state.get_actor_draw_context().keys()
-	_expect(keys_before == EXPECTED_KEYS and keys_after == EXPECTED_KEYS, "NR-FX2-04 the actor context keeps exactly the seven NR-3 keys (before=%s after=%s)" % [keys_before, keys_after])
+	_expect(keys_before == EXPECTED_KEYS and keys_after == EXPECTED_KEYS, "NR-FX2-04 the actor context keeps exactly the nine keys (before=%s after=%s)" % [keys_before, keys_after])
 
 	# ---- Leg 5 + 6: RNG 차분 · 머티리얼 고정 (도약 + 비행 100프레임) ----
 	seed(20260914)

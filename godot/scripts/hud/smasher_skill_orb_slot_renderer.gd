@@ -34,6 +34,8 @@ const YEONMYO_VISION_BONGHONGWE_ICON: Texture2D = preload(
 )
 
 const TEXTURE_ORB_EDGE_FILL_EXTRA := 2.0
+# 피드백26-2: 근두운비행 진입/착지 때 초식 슬롯이 동전처럼 뒤집힌다(아이콘 가로폭 |cos(π·t)|, 반환점에서 면이 바뀜).
+const FLIP_MIN_WIDTH_RATIO := 0.04
 const TEXTURE_ORB_Y_NUDGE := -1.0
 const STOWED_DURATION_ICON_MODULATE := Color(0.34, 0.34, 0.34, 0.76)
 
@@ -147,10 +149,10 @@ func draw(
 			else:
 				modulate = Color.WHITE if is_active else Color(0.45, 0.45, 0.45, 0.78)
 			var texture_size: float = icon_size + TEXTURE_ORB_EDGE_FILL_EXTRA * scale_factor
-			var texture_rect := Rect2(
+			var texture_rect := flip_rect(Rect2(
 				slot_pos - Vector2(texture_size, texture_size) * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * scale_factor),
 				Vector2(texture_size, texture_size)
-			)
+			), flip_width_ratio(context))
 			_draw_skill_icon_texture(
 				canvas,
 				icon_texture,
@@ -300,6 +302,25 @@ func _get_dictionary(value: Variant) -> Dictionary:
 	return {}
 
 
+# 동전 뒤집기 가로 비율(1 = 평소). nimbus_ride.card_flip_progress 가 0..1 일 때만 좁아진다.
+static func flip_width_ratio(context: Dictionary) -> float:
+	var nimbus_value: Variant = context.get("nimbus_ride", {})
+	if not (nimbus_value is Dictionary):
+		return 1.0
+	var progress := float((nimbus_value as Dictionary).get("card_flip_progress", -1.0))
+	if progress < 0.0 or progress > 1.0:
+		return 1.0
+	return maxf(FLIP_MIN_WIDTH_RATIO, absf(cos(PI * progress)))
+
+
+static func flip_rect(rect: Rect2, ratio: float) -> Rect2:
+	if ratio >= 1.0:
+		return rect
+	var center := rect.get_center()
+	var size := Vector2(rect.size.x * ratio, rect.size.y)
+	return Rect2(center - size * 0.5, size)
+
+
 func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vector2], t: float, sf: float, context: Dictionary) -> void:
 	var equipped: Array = context.get("equipped_skills", [])
 	var count := mini(equipped.size(), positions.size())
@@ -317,6 +338,7 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 	var cooldowns: Dictionary = context.get("cooldown_seconds", {})
 	var drawer: Object = context.get("pillar_drawer", null)
 	var pools: Dictionary = _get_dictionary(context.get("skill_duration_pool_fill_ratios", {}))
+	var flip_ratio := flip_width_ratio(context)
 	for index in range(count):
 		var skill := str(equipped[index])
 		var duration_active := skill == SOUL_SUMMON_ART_ID and bool(context.get("duration_fill_active", false))
@@ -346,7 +368,7 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 			else:
 				tint = Color.WHITE if active else Color(0.45, 0.45, 0.45, 0.78)
 			var size := icon_radius * 2.0 + (2.0 + TEXTURE_ORB_EDGE_FILL_EXTRA) * sf
-			var rect := Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size)
+			var rect := flip_rect(Rect2(pos - Vector2.ONE * size * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * sf), Vector2.ONE * size), flip_ratio)
 			var icon_args: Array = [texture, rect, tint, -1.0, false]
 			if not RetainedHud.reuse(canvas, base + 3, icon_args, ICON_FIELDS):
 				RetainedHud.dispatch(canvas, base + 3, Callable(self, "_draw_skill_icon_texture"), icon_args, icon_args)
