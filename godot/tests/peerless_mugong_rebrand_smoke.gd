@@ -15,6 +15,8 @@ const STATIC_SIZE := Vector2i(128, 128)
 const SHEET_SIZE := Vector2i(1024, 128)
 const SHEET_FRAME_INTERVAL_MSEC := 250.0
 const MANIFEST_PATH := "res://assets/sprites/perks/peerless_mugong_collection_manifest.json"
+# 피드백28 D1: 삼라만상은 아이콘 비트맵(코덱스 레인) 대기 — 아이콘/매니페스트 계약 밖.
+const ICON_PENDING_PERK_IDS := ["samra_mansang"]
 const PERK_IDS := [
 	"megingjord", "transcendent_crown", "ragnarok_hammer", "hermes_shoes",
 	"poseidon_trident", "sacred_laurel", "heavenly_cape", "horn_strawberry_mask",
@@ -80,8 +82,9 @@ func _verify_horn_surface_text(surfaced_text: String, surface: String) -> void:
 
 
 func _test_compatibility_contract() -> void:
-	_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size() == PERK_IDS.size(), "peerless roster should remain exactly 14 perks")
-	for perk_id: String in PERK_IDS:
+	# 피드백28 D1: 삼라만상은 아이콘(비트맵 레인) 대기 중이라 아이콘 계약 목록(PERK_IDS) 밖에 두고 명단 수만 센다.
+	_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size() == PERK_IDS.size() + ICON_PENDING_PERK_IDS.size(), "peerless roster should be exactly 14 + 1 (samra_mansang) perks")
+	for perk_id: String in PERK_IDS + ICON_PENDING_PERK_IDS:
 		_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.has(perk_id), "%s must keep its stable internal id" % perk_id)
 		var data: Dictionary = RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.get(perk_id, {})
 		_expect(str(data.get("conversion_source", "")) == perk_id, "%s must keep its conversion source" % perk_id)

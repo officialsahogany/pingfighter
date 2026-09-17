@@ -105,7 +105,7 @@ func _verify_unowned_mythic_builder() -> void:
 		_expect_eq(int(choice.get("current_level", -1)), 0, "reserved mythic card should be a new Lv.0 -> Lv.1 choice")
 		_expect_eq(int(choice.get("next_level", -1)), 1, "reserved mythic card should advance to Lv.1")
 		_expect(RuntimePerkCatalog.is_slot_consuming_perk(choice), "reserved mythic card should consume a perk slot")
-	_expect_eq(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size(), 14, "canonical Peerless Martial Art roster must contain fourteen entries")
+	_expect_eq(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size(), 15, "canonical Peerless Martial Art roster must contain fifteen entries (feedback28 D1: samra_mansang)")
 
 
 func _verify_catalog_jackpot_screen_is_retired() -> void:

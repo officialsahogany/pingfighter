@@ -164,7 +164,7 @@ func _verify_star_endpoints() -> void:
 
 
 func _verify_mythic_values_and_exempt() -> void:
-	_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size() == 14, "converted mythic perk count should include Angel Blessing and Yangui Hoechun")
+	_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size() == 15, "converted mythic perk count should include Angel Blessing, Yangui Hoechun and Samra Mansang (feedback28 D1)")
 	for id_value in RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.keys():
 		var id := str(id_value)
 		_expect(PerkConversionValues.has_perk(id), "value helper should know mythic converted perk %s" % id)
@@ -202,7 +202,7 @@ func _verify_flags() -> void:
 
 
 func _verify_conversion_maps() -> void:
-	_expect(PerkConversionValues.CONVERSION_SOURCE_TO_PERK.size() == 39, "conversion source map should match all active perks after merging Spiked Helmet into Iron Heart Art")
+	_expect(PerkConversionValues.CONVERSION_SOURCE_TO_PERK.size() == 40, "conversion source map should match all active perks after merging Spiked Helmet into Iron Heart Art (+ samra_mansang, feedback28 D1)")
 	for id_value in RuntimePerkCatalog.CONVERTED_PERKS.keys():
 		var id := str(id_value)
 		_expect(str(PerkConversionValues.CONVERSION_SOURCE_TO_PERK.get(id, "")) == id, "regular conversion source %s should map to itself" % id)

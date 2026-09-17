@@ -46,6 +46,8 @@ const CONVERSION_SOURCE_TO_PERK := {
 	"pandora_legacy": "pandora_legacy",
 	"angel_blessing": "angel_blessing",
 	"yangui_hoechun": "yangui_hoechun",
+	# 피드백28 D1: 삼라만상은 아이템 변환이 아니지만 절세무공 명단은 자기 자신을 변환원으로 둔다(값표 seal 계약).
+	"samra_mansang": "samra_mansang",
 }
 
 const RETIRED_CONVERTED_PERK_IDS := {
@@ -161,6 +163,10 @@ const CONVERTED_MYTHIC_VALUES := {
 	"yangui_hoechun": {
 		"trigger_chance": 50.0,
 		"gauge_cost": 30.0,
+	},
+	# 피드백28 D1: 삼라만상 — 경로 픽업 흩뿌림 양 +300%.
+	"samra_mansang": {
+		"route_scatter_bonus_pct": 300.0,
 	},
 }
 

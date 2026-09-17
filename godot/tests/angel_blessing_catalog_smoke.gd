@@ -7,7 +7,8 @@ const MythicPerkGrantHelper := preload("res://scripts/characters/mythic_perk_gra
 
 const ANGEL_PERK_ID := "angel_blessing"
 const EXPECTED_MYTHIC_COUNT := 13
-const EXPECTED_CONVERSION_SOURCE_COUNT := 39
+# 피드백28 D1: 삼라만상 추가로 40.
+const EXPECTED_CONVERSION_SOURCE_COUNT := 40
 
 var _failures: Array[String] = []
 

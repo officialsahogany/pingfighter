@@ -1194,6 +1194,19 @@ const CONVERTED_MYTHIC_PERKS := {
 		"effective_level_exempt": true,
 		"conversion_source": "yangui_hoechun",
 	},
+	# 피드백28 D1(2026-09-17): 절세무공 삼라만상. 노드 선택 경로 공 발사로 흩뿌려진 무혼·금화·불씨 양 +300%(4배).
+	# 전용 아이콘은 비트맵 레인(코덱스) 대기 — 아이콘 경로를 등록하지 않으면 카드가 절차 폴백 문양으로 그린다.
+	"samra_mansang": {
+		"name": "삼라만상",
+		"max_level": 1,
+		"descriptions": {1: "노드 선택 경로 무혼·금화·불씨 +300%"},
+		"detail": "노드 선택 경로에서 공을 쏘아 얻는 무혼·금화·불씨가 4배(+300%)가 됩니다. 삼라만상이 걸음마다 응하는 절세무공입니다.",
+		"icon_color": Color(150.0 / 255.0, 235.0 / 255.0, 190.0 / 255.0),
+		"tree": "mythic",
+		"rarity": "mythic",
+		"effective_level_exempt": true,
+		"conversion_source": "samra_mansang",
+	},
 }
 
 # Exact-grant catalog for perks that must never enter any general offer surface.

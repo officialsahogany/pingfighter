@@ -45,6 +45,7 @@ const CONVERTED_MYTHIC_PERK_IDS := [
 	"baal_boots",
 	"pandora_legacy",
 	"angel_blessing",
+	"samra_mansang",
 ]
 
 var _failures: Array[String] = []

@@ -134,6 +134,7 @@ $focusedSmoke = @(
     "res://tests/feedback28_orb_counter_bounce_smoke.gd",
     "res://tests/feedback28_blade_guard_slow_smoke.gd",
     "res://tests/feedback28_currency_gain_rise_smoke.gd",
+    "res://tests/feedback28_samra_mansang_smoke.gd",
     "res://tests/active_item_hud_vertical_layout_smoke.gd",
     "res://tests/boss_skill_card_wide_anchor_smoke.gd",
     "res://tests/stutter_m5_mythic_sync_smoke.gd",
