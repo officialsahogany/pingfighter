@@ -398,6 +398,11 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 			scene["ball_pos"] = tray_launch.ball_pos
 			reflected = tray_launch.ball_vel
 	scene["ball_vel"] = reflected
+	# 피드백28 A2(2026-09-17): 풍운천선무 반격 공이 보스 대신 HUD 장애물(스킬카드·아이템 트레이 등)에 먼저 닿으면 벽 판정이
+	# 아니라서 회선(빙글빙글)이 걸리지 않고 힘없이 떨어졌다. 무장된 회선 권리는 보스 가드와 같은 방식으로 여기서 소비한다
+	# (눌림 채널을 타는 큰 구슬·초식구슬은 방출 속도가 dwell 소유라 제외). 무장이 없으면 notify 가 빈 결과라 무변.
+	if not HudBumperDwell.is_dwell_target(obstacle_id) and _is_smasher_wheel_rebound_armed(deps):
+		_notify_smasher_wheel_boss_guard(scene, context, deps)
 	var payload := {"applied": [], "snapshot": {}}
 	if bool(context.get("combat_phase_active", false)):
 		var payload_context := context.duplicate()
@@ -1072,6 +1077,14 @@ func _notify_smasher_wheel_boss_guard(scene: Dictionary, context: Dictionary, de
 	if result.is_empty():
 		return
 	scene.merge(result, true)
+
+
+# 회선이 이미 도는 중(is_rebound_active)이면 HUD 접촉으로 끝내지 않는다(notify 는 2차 가드로 해석해 종료시키므로).
+func _is_smasher_wheel_rebound_armed(deps: Dictionary) -> bool:
+	var state: Object = deps.get("smasher_wheel_state", null)
+	if state == null or not state.has_method("is_rebound_armed") or not state.has_method("is_rebound_active"):
+		return false
+	return bool(state.is_rebound_armed()) and not bool(state.is_rebound_active())
 
 
 func _release_smasher_wheel_rebound_arm(deps: Dictionary) -> void:

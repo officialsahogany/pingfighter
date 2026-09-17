@@ -473,6 +473,8 @@ func _advance_tops(delta: float, config: Dictionary) -> void:
 			-1.0,
 			true
 		)
+		# 피드백28 A1: 플레이어 팽이도 와이드 HUD 장애물을 벽으로 본다.
+		Stage1DaljiSpinningTopMotion.bounce_off_hud_obstacles(top, config.get("hud_obstacles", []))
 		tops[index] = top
 
 

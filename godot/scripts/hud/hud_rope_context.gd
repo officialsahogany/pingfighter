@@ -57,6 +57,8 @@ func apply(context: Dictionary, owner: Object, registry: Object, boss: bool) -> 
 		_key = key
 		build_count += 1
 	context["hud_ropes"] = _ropes
+	# 피드백28 A1: 플레이어 팽이(달지 비전 초식)도 HUD 장애물을 벽으로 보도록 같은 공유 목록을 실어 준다(복사 없음).
+	context["hud_obstacles"] = obstacles
 	if registry != null and registry.has_method("get_cached_instance"):
 		context["hud_obstacle_hit_state"] = registry.get_cached_instance("hud_obstacle_hit_state")
 		context["rope_audio"] = registry.get_cached_instance("game_audio")

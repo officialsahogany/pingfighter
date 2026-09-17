@@ -9,6 +9,9 @@ const LAUNCH_SPEED := 13.0
 const LAUNCH_DECAY := 0.94
 const LAUNCH_SPEED_BOOST := 3.0
 const LAUNCH_BOOST_FRAMES := 34.0
+# 피드백28 A1(2026-09-17): 팽이 몸통 반경(skill state 의 TOP_RADIUS 와 같음). 와이드 전장의 HUD 장애물(보스 스킬카드·
+# 액티브 아이템 트레이·구슬)은 벽과 같은 판정이라 팽이가 그 안에 들어가 머물지 않고 튕겨 나온다.
+const HUD_BOUNCE_RADIUS := 20.0
 
 
 static func apply_launch(top: Dictionary, index: int, vertical_sign: float = 1.0) -> void:
@@ -94,3 +97,57 @@ static func update_running_top(
 		# Preserve the shipped boss behavior exactly: once the launch skid ends,
 		# Dalji's top resumes its slow downward drift.
 		top["vy"] = BASE_ROAM_SPEED
+
+
+# 피드백28 A1: HUD 장애물(사각·원)을 벽처럼 취급한다. 팽이 원이 장애물과 겹치면 가장 얕은 축으로 밀어내고 그 축의 속도를
+# 뒤집는다(그 축으로 들어가는 중일 때만). 공에 맞아 밀린 팽이가 스킬카드 HUD 나 아이템 트레이 안으로 들어가 머무르던 것을
+# 막는다. 760 레거시는 장애물 목록이 비어 있어 무변. 반환 = 튕긴 장애물 id("" 이면 없음).
+static func bounce_off_hud_obstacles(top: Dictionary, obstacles: Array, radius: float = HUD_BOUNCE_RADIUS) -> String:
+	var pos := Vector2(float(top.get("x", 0.0)), float(top.get("y", 0.0)))
+	var vel := Vector2(float(top.get("vx", 0.0)), float(top.get("vy", 0.0)))
+	for obstacle in obstacles:
+		if not (obstacle is Dictionary):
+			continue
+		var normal := Vector2.ZERO
+		var depth := 0.0
+		if str(obstacle.get("shape", "")) == "circle":
+			var center: Vector2 = obstacle.get("center", Vector2.INF)
+			var reach: float = float(obstacle.get("radius", 0.0)) + radius
+			if center == Vector2.INF or reach <= 0.0:
+				continue
+			var offset := pos - center
+			var distance := offset.length()
+			if distance >= reach:
+				continue
+			normal = offset.normalized() if distance > 0.001 else Vector2.UP
+			depth = reach - distance
+		else:
+			var rect: Rect2 = obstacle.get("rect", Rect2())
+			if not rect.has_area():
+				continue
+			var expanded := rect.grow(radius)
+			if not expanded.has_point(pos):
+				continue
+			depth = pos.x - expanded.position.x
+			normal = Vector2.LEFT
+			var candidate := expanded.end.x - pos.x
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.RIGHT
+			candidate = pos.y - expanded.position.y
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.UP
+			candidate = expanded.end.y - pos.y
+			if candidate < depth:
+				depth = candidate
+				normal = Vector2.DOWN
+		pos += normal * depth
+		if vel.dot(normal) < 0.0:
+			vel -= 2.0 * vel.dot(normal) * normal
+		top["x"] = pos.x
+		top["y"] = pos.y
+		top["vx"] = vel.x
+		top["vy"] = vel.y
+		return str(obstacle.get("id", "hud"))
+	return ""

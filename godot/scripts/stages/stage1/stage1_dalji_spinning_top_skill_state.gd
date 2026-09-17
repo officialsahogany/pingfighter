@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+const Stage1DaljiSpinningTopMotion := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_motion.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const Stage1DaljiSpinningTopPayloadFactory := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_payload_factory.gd")
@@ -322,6 +323,8 @@ func _update_tops(fps_scale: float, context: Dictionary) -> void:
 			# boss, until their own hit.
 			if bool(top.get("launched", false)):
 				_update_running_top(top, fps_scale, width, height)
+				# 피드백28 A1: 와이드 HUD 장애물(스킬카드·아이템 트레이·구슬)은 팽이에게도 벽이다.
+				Stage1DaljiSpinningTopMotion.bounce_off_hud_obstacles(top, context.get("hud_obstacles", []), TOP_RADIUS)
 		elif timer_frames > 0.0:
 			top["rotation_speed"] = float(top.get("rotation_speed", 20.0)) * pow(0.92, fps_scale)
 			top["tilt"] = 90.0 * (1.0 - timer_frames / FALL_FRAMES)
