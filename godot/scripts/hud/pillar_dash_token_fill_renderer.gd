@@ -128,8 +128,9 @@ func _draw_single_dash_token(
 	# recorded either way (GRT-040).
 	if not _draw_liquid_via_shader_host(canvas, _liquid_slot_key(context), center, inner_radius, fill_ratio_total, t, liquid_top, liquid_bottom, wave_glow, context):
 		pillar_drawer.draw_pillar_liquid_fill(canvas, center, inner_radius, fill_ratio_total, t, liquid_top, liquid_bottom, wave_glow, float(context.get("hud_lod_scale", 1.0)))
-	canvas.draw_circle(center, inner_radius * (0.18 + fill_ratio_total * 0.24), Color(inner_glow.r, inner_glow.g, inner_glow.b, 0.12 + fill_ratio_total * 0.16))
-	canvas.draw_circle(center + Vector2(0.0, inner_radius * 0.10), inner_radius * (0.10 + fill_ratio_total * 0.12), Color(wave_glow.r, wave_glow.g, wave_glow.b, 0.06 + fill_ratio_total * 0.08))
+	if not bool(context.get("painted_orb", false)):
+		canvas.draw_circle(center, inner_radius * (0.18 + fill_ratio_total * 0.24), Color(inner_glow.r, inner_glow.g, inner_glow.b, 0.12 + fill_ratio_total * 0.16))
+		canvas.draw_circle(center + Vector2(0.0, inner_radius * 0.10), inner_radius * (0.10 + fill_ratio_total * 0.12), Color(wave_glow.r, wave_glow.g, wave_glow.b, 0.06 + fill_ratio_total * 0.08))
 
 
 func _draw_multi_dash_tokens(
@@ -149,6 +150,7 @@ func _draw_multi_dash_tokens(
 ) -> void:
 	var token_full: Color = _get_color(context, "token_full_color", Color(0.78, 0.16, 0.20, 1.0))
 	var token_inner: Color = _get_color(context, "token_inner_glow", Color(1.0, 0.52, 0.42, 1.0))
+	var painted: bool = bool(context.get("painted_orb", false))
 	var lod_active: bool = _is_hud_lod_active(context)
 	var full_segments: int = 16 if lod_active else 24
 	var inner_segments: int = 10 if lod_active else 16
@@ -157,9 +159,10 @@ func _draw_multi_dash_tokens(
 		var end_rad: float = start_rad + sector_angle
 		if i < available_tokens:
 			var token_pulse: float = 0.5 + 0.5 * sin(t * 3.5 + float(i) * 1.2)
-			var base_alpha: float = 0.88 + 0.10 * token_pulse
+			var base_alpha: float = 0.35 if painted else 0.88 + 0.10 * token_pulse
 			canvas.draw_colored_polygon(pillar_drawer.build_sector_points(center, inner_radius, start_rad, end_rad, full_segments), Color(token_full.r, token_full.g, token_full.b, base_alpha))
-			canvas.draw_colored_polygon(pillar_drawer.build_sector_points(center, inner_radius * 0.72, start_rad, end_rad, inner_segments), Color(token_inner.r, token_inner.g, token_inner.b, 0.12 + 0.10 * token_pulse))
+			if not painted:
+				canvas.draw_colored_polygon(pillar_drawer.build_sector_points(center, inner_radius * 0.72, start_rad, end_rad, inner_segments), Color(token_inner.r, token_inner.g, token_inner.b, 0.12 + 0.10 * token_pulse))
 		elif charge_progress > 0.0 and i == available_tokens:
 			if _is_boost_charging_token(context, i):
 				# Boost sector migrated to the GPU shader host. When the host is
@@ -242,7 +245,7 @@ func _get_color(context: Dictionary, key: String, fallback: Color) -> Color:
 
 
 func _should_draw_compact_full_single_token(context: Dictionary, fill_ratio_total: float, is_boost_charging: bool) -> bool:
-	if fill_ratio_total < 0.999 or is_boost_charging:
+	if fill_ratio_total < 0.999 or is_boost_charging or bool(context.get("painted_orb", false)):
 		return false
 	if bool(context.get("pillar_hud_static_lod", false)):
 		return true

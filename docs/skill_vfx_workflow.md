@@ -7,6 +7,12 @@ It complements `CLAUDE.md`, `AGENTS.md`, and the Godot VFX remaster policy in
 
 ## Tool Boundary
 
+Both authoring lanes follow [the common art direction](art/art_direction.md).
+Prefer readable spiritual ink/mist/ember/talisman forms, soft painted light,
+and restrained cyan, violet or warm-orange accents. Avoid neon laser rims,
+SF gloss and full-screen particle clutter; preserve hit/telegraph timing and
+contrast. This art direction does not change the pixel-source ownership split.
+
 The boundary is the **pixel source**, not the task type (user decision,
 2026-09-04).
 

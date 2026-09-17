@@ -12,46 +12,32 @@ const ORB_RADIUS_BASE := 55.0
 const STATE_ATLAS_COLUMNS := 3
 const STATE_ATLAS_ROWS := 2
 const STATE_ATLAS_FRAMES := 6
-const STATE_ATLAS_CELL_SIZE := Vector2i(240, 240)
-const STATE_ATLAS_SIZE := Vector2i(720, 480)
+const STATE_ATLAS_CELL_SIZE := Vector2i(512, 512)
+const STATE_ATLAS_SIZE := Vector2i(1536, 1024)
 const STATE_ATLAS_READY_COLUMN := 0
 const STATE_ATLAS_EXHAUSTED_COLUMN := 1
 const STATE_ATLAS_BLOCKED_COLUMN := 2
 const STATE_ATLAS_PLAYER_ROW := 0
 const STATE_ATLAS_BOSS_ROW := 1
 
-# EI-2 rev1 measured geometry. Across all six approved cells the center-row
-# luminance profile stays inside the glass face through source radius 70px;
-# the coloured inner-ring rise starts after that and peaks at 75..77px. The
-# existing polygon glass highlight overhangs its nominal radius, so the shared
-# content radius reserves a 5px source-space guard instead of repainting it.
-const STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX := 70.0
+# Reference v2 uses six original 512px cells. The coloured inner rim begins
+# near source radius 129px; the guard keeps live glass off the painted rim.
+const STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX := 129.0
 const STATE_ATLAS_OVERLAY_GUARD_SOURCE_PX := 5.0
 const STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX := (
 	STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX - STATE_ATLAS_OVERLAY_GUARD_SOURCE_PX
 )
-# The legacy v3 frame is drawn at 196px for ORB_RADIUS_BASE and its measured
-# 200x202 alpha bbox produces a 164.2px mean visible diameter. The approved
-# atlas cells have 217..218.5px mean alpha diameters, so a 181px target keeps
-# their visible diameter within 1px of the legacy/gauge-orb chrome.
-const STATE_ATLAS_DRAW_DIAMETER_BASE := 181.0
+# A 186px canvas keeps the painted silhouette within 2px of the legacy HUD.
+const STATE_ATLAS_DRAW_DIAMETER_BASE := 186.0
 const STATE_ATLAS_DRAW_DIAMETER_RATIO := STATE_ATLAS_DRAW_DIAMETER_BASE / (ORB_RADIUS_BASE * 2.0)
 const STATE_ATLAS_INNER_WINDOW_RATIO := (
 	STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX
 	/ (float(STATE_ATLAS_CELL_SIZE.x) * 0.5)
 	* STATE_ATLAS_DRAW_DIAMETER_RATIO
 )
-# FB23-E1 measured 2026-09-06 (720-ray luminance-gradient scan of all six
-# approved cells). The coloured inner rim starts rising at 69.25px source at its
-# tightest ray (boss/ready); ready and exhausted are the only cells the token
-# layers ever draw over, because `should_draw_token_layers` suppresses them on
-# the blocked cell. 68px keeps the liquid a full source pixel inside that
-# tightest rise, so the fill meets the rim's inner foot without covering it.
-#
-# This is the socket the liquid fills. It is deliberately larger than
-# STATE_ATLAS_INNER_WINDOW_RATIO, which reserves an extra 5px guard for the
-# overhanging glass highlight that is drawn on top of the liquid anyway.
-const STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX := 68.0
+# One measured socket for liquid, divider and refill overlays. Blocked cells
+# retain their own desaturated body and still suppress the token layers.
+const STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX := 127.0
 const STATE_ATLAS_LIQUID_WINDOW_RATIO := (
 	STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX
 	/ (float(STATE_ATLAS_CELL_SIZE.x) * 0.5)

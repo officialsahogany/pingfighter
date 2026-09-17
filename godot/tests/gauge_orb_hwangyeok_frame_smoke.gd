@@ -10,25 +10,24 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	var frame_path := BattleCoreTexturePaths.GAUGE_ORB_FRAME_TEXTURE_PATH
-	_expect(frame_path.ends_with("dash_token_frame_imagegen_v3.png"), "ki orb must use the thin count-neutral Korean-fantasy v3 frame")
-	_expect(frame_path == BattleCoreTexturePaths.DASH_TOKEN_FRAME_TEXTURE_PATH, "ki and dash HUDs must share exactly one neutral ring geometry")
+	_expect(frame_path.ends_with("gauge_orb_cloud_frame_painterly_imagegen_v2.png"), "ki orb must use the reference cloud-and-flower frame")
 	_expect(FileAccess.file_exists(frame_path), "ki-orb frame PNG must exist")
 	_expect(FileAccess.file_exists(frame_path + ".import"), "ki-orb frame PNG must ship with its import sidecar")
 
 	var image := Image.load_from_file(ProjectSettings.globalize_path(frame_path))
-	_expect(image != null and image.get_size() == Vector2i(240, 240), "ki-orb frame must preserve the 240x240 runtime contract")
+	_expect(image != null and image.get_size() == Vector2i(1254, 1254), "ki-orb frame must match its measured source canvas")
 	if image != null:
 		var alpha_bbox := _alpha_bbox(image, 16.0 / 255.0)
-		_expect(alpha_bbox.size.x >= 195 and alpha_bbox.size.x <= 197, "ki-orb shared frame outer alpha width must preserve the accepted socket")
-		_expect(alpha_bbox.size.y >= 197 and alpha_bbox.size.y <= 199, "ki-orb frame outer alpha height must match the v1 socket")
+		_expect(alpha_bbox.size.x >= 1230 and alpha_bbox.size.x <= 1234, "cloud wings must retain the accepted silhouette")
+		_expect(alpha_bbox.size.y >= 973 and alpha_bbox.size.y <= 977, "painted top and bottom flowers must retain their measured 975px silhouette")
 		var hole_width := _transparent_center_run_x(image, 16.0 / 255.0)
 		var hole_height := _transparent_center_run_y(image, 16.0 / 255.0)
-		_expect(hole_width >= 153 and hole_width <= 155, "ki-orb shared frame horizontal hole must match the thin dash ring")
-		_expect(hole_height >= 156 and hole_height <= 158, "ki-orb shared frame vertical hole must match the thin dash ring")
-		_expect(image.get_pixel(120, 120).a <= 0.01, "ki-orb frame center must stay transparent")
+		_expect(hole_width >= 630 and hole_width <= 665, "ki-orb opening must remain clear for live liquid")
+		_expect(hole_height >= 576 and hole_height <= 580, "painted ki-orb opening below the jade must preserve its measured 578px clearance")
+		_expect(image.get_pixel(625, 596).a <= 0.01, "ki-orb frame center must stay transparent")
 		_expect(image.get_pixel(0, 0).a <= 0.01, "ki-orb frame corners must stay transparent")
 		_expect(_opaque_magenta_count(image) == 0, "ki-orb frame must not retain opaque magenta chroma pixels")
-		_expect(_luminous_blue_pixel_count(image) == 0, "ki-orb frame must not restore fixed blue jewel nodes")
+		_expect(_luminous_blue_pixel_count(image) > 0, "reference frame must retain its single blue jade accent")
 
 	var ornament_path := BattleCoreTexturePaths.GAUGE_ORB_KI_JADE_ORNAMENT_TEXTURE_PATH
 	_expect(ornament_path.ends_with("gauge_orb_ki_jade_ornament_imagegen_v1.png"), "ki orb must use the accepted single jade ornament")
@@ -54,6 +53,28 @@ func _init() -> void:
 	_expect(gauge_context.get("frame_texture", null) == frame_texture, "ki-orb context must receive the prewarmed v3 frame texture")
 	_expect(gauge_context.get("ornament_texture", null) == ornament_texture, "ki-orb context must receive the prewarmed jade ornament texture")
 	var renderer := PillarGaugeOrbRenderer.new()
+	var cloud_texture := load(frame_path) as Texture2D
+	_expect(cloud_texture is CompressedTexture2D, "cloud frame must load through its VRAM import")
+	var cloud_context := gauge_context.duplicate()
+	cloud_context["frame_texture"] = cloud_texture
+	cloud_context["frame_spin_angle"] = 0.75
+	_expect(renderer.build_ki_jade_ornament_draw_spec(Vector2(100, 100), 55.0, cloud_context).is_empty(), "baked jade must suppress the separate legacy ornament")
+	_expect(is_zero_approx(renderer._get_frame_spin_angle(cloud_context)), "cloud wings and flowers must stay upright")
+	var cloud_rect: Rect2 = renderer.get_cloud_frame_draw_rect(Vector2(100, 100), 55.0)
+	var mapped_center := cloud_rect.position + PillarGaugeOrbRenderer.CLOUD_FRAME_SOURCE_CENTER * (cloud_rect.size.x / 1254.0)
+	_expect(mapped_center.distance_to(Vector2(100, 100)) < 0.01, "measured opening must align with the live gauge center")
+	_expect("frame_texture" in PillarGaugeOrbRenderer.ORNAMENT_FIELDS, "retained ornament cache must invalidate when its frame changes")
+	_expect(not renderer.is_cloud_frame(frame_texture), "legacy fallback must remain reachable for a different frame")
+	var six_context: Dictionary = builder.build_gauge_orb_context({"skill_config_snapshot": {"max_slots": 6}}, null)
+	_expect(int(six_context.get("skill_slots", 0)) == 6, "six-slot count must reach the gauge owner")
+	_expect(renderer.get_cloud_frame_source_rect(5) == Rect2(0, 0, 1254, 1254), "five-slot reverse leg restores the whole cloud frame")
+	var six_source: Rect2 = renderer.get_cloud_frame_source_rect(6)
+	var full_rect: Rect2 = renderer.get_cloud_frame_draw_rect(Vector2(147, 650), 55.0)
+	var six_left := full_rect.position.x + six_source.position.x * full_rect.size.x / 1254.0
+	var anchors: Dictionary = preload("res://scripts/hud/stage1_pillar_ui_layout.gd").get_field_anchors(1334, 750, "smasher", 6)
+	var low_slot: Vector2 = anchors.skill_orb_centers[0]
+	_expect(six_left > low_slot.x + 32.0, "six-slot cloud span must clear the lowest socket's frame-safe edge")
+	_expect("skill_slots" in PillarGaugeOrbRenderer.FRAME_FIELDS, "retained collar invalidates across five/six-slot transitions")
 	_expect(is_equal_approx(renderer.get_orb_content_radius(55.0, frame_texture), 63.25), "ki-orb liquid and glass must expand to the shared thin-ring socket")
 	var ornament_draw_spec := renderer.build_ki_jade_ornament_draw_spec(Vector2(100.0, 100.0), 55.0, gauge_context)
 	var ornament_rect: Rect2 = ornament_draw_spec.get("rect", Rect2())
@@ -71,6 +92,7 @@ func _init() -> void:
 		var spec: Dictionary = spec_value
 		if str(spec.get("path", "")) == frame_path and "gauge_orb_frame_texture" in spec.get("keys", []):
 			frame_spec_count += 1
+			_expect(bool(spec.get("prefer_imported", false)), "cloud frame must prefer the compressed resource during core prewarm")
 		if str(spec.get("path", "")) == ornament_path and "gauge_orb_ki_jade_ornament_texture" in spec.get("keys", []):
 			ornament_spec_count += 1
 	_expect(frame_spec_count == 1, "ki-orb shared v3 frame must join core staged prewarm exactly once")
@@ -78,7 +100,7 @@ func _init() -> void:
 
 	var gauge_source := FileAccess.get_file_as_string("res://scripts/hud/pillar_gauge_orb_renderer.gd")
 	var glass_index := gauge_source.find("pillar_drawer.draw_pillar_orb_glass(canvas")
-	var frame_index := gauge_source.find("pillar_drawer.draw_rotating_orb_frame_texture")
+	var frame_index := gauge_source.find("_draw_frame(canvas, pillar_drawer", glass_index)
 	var ornament_index := gauge_source.find("_draw_ki_jade_ornament_overlay(canvas", frame_index)
 	_expect(glass_index >= 0 and frame_index > glass_index, "ki-orb frame must remain the final foreground collar above the glass")
 	_expect(ornament_index > frame_index, "ki-orb jade ornament must stay fixed above the rotating frame draw")

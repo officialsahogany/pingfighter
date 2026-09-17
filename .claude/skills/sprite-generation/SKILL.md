@@ -14,6 +14,14 @@ description: |
 
 # Sprite Generation Pipeline (환격전)
 
+Read [the common art direction](../../../docs/art/art_direction.md) first.
+New characters and redesigns use simplified soft hand-painted Korean fantasy
+art. Historical character-specific prompts/examples retain identity evidence;
+their pixel-only style clauses are for scoped legacy continuity repairs, not
+the global default. Keep generation-tool, grid, scale, identity and runtime
+contracts unchanged. Establish a coherent painted anchor before changing a
+character's motion family; do not mix painted and pixel sheets in one set.
+
 Asset-generation plays for boss and character sprite sheets.
 Current runtime target is the Godot project **환격전** under
 `godot/`. Original Python/Pygame PingFighter sprite/runtime paths are legacy
@@ -55,7 +63,7 @@ Trigger on any of these user intents:
 - Reuse or adapt an AutoSprite MCP prompt / reference workflow for a
   different boss (Gemini / FLUX / built-in imagegen may assist planning
   only; see Section 2.1)
-- Debug why a generated sheet looks wrong (palette drift, oversized body, painterly rendering)
+- Debug why a generated sheet looks wrong (palette drift, oversized body, inconsistent rendering)
 
 If the user is working on Godot loader, render loop, or runtime scaling, use
 `AGENTS.md` and the relevant Godot architecture docs for integration. If the
@@ -592,30 +600,21 @@ acceptance. Run `checklists.md` sections 0.4~0.7, including 0.4e for edge work.
 
 ---
 
-## 3. Style unification (do not drift)
+## 3. Style unification (2026-09-17 user direction)
 
-All existing bosses (`boss_stage1` through the latest stage) share a single
-look: 16-bit retro pixel art, chibi proportions, thick black pixel outlines,
-flat limited-saturation palette. Warcraft painterly, anime illustration,
-and photoreal are all forbidden.
+Use the common style prompt and category criteria in
+`docs/art/art_direction.md`. New/redesigned bosses and characters need large
+readable forms, soft painted light/shadow, restrained Korean folklore accents
+and clear expressions/weapon silhouettes. Preserve each character's identity
+and accepted proportions; chibi proportions and thick black pixel outlines
+are no longer mandatory for all new designs.
 
-Required English phrasing inside every prompt:
-
-```
-16-bit retro pixel art, chibi proportions, thick black pixel outlines,
-flat limited-saturation palette, clean hard-edged pixels,
-NO painterly rendering, NO soft shading, NO photorealism
-```
-
-Style knobs:
-
-| Aspect | Required |
-|---|---|
-| Art style | 16-bit pixel art, SNES / Stardew / Pokemon feel |
-| Proportions | Chibi / super-deformed -- head ~40-50% of total height |
-| Outline | Thick black pixel outline |
-| Color | Flat, limited-saturation, hard-edged |
-| Forbidden | Painterly shading, soft gradients, photoreal, anti-aliased blur |
+Existing pixel sheets remain valid runtime assets during migration. For a
+scoped frame/alpha/seam repair, match their existing look and label the result
+as legacy maintenance. Do not copy historical “NO painterly / NO soft shading”
+clauses into a new painted design prompt. Photoreal textures, plastic 3D
+surfaces, excessive cel shading, dense microdetail and blurry silhouettes
+remain unsuitable. Soft shading does not mean blurry edges.
 
 ### 3.1. Readability at gameplay scale (first-generation requirement)
 
@@ -635,9 +634,9 @@ Every sheet prompt must ask the first generation to already deliver:
 - Pastel softness and identity preserved while improving legibility
 
 Legibility must come from shape and value separation inside the
-canonical soft pastel / 16-bit style. Increasing saturation, hardening
-outlines into anime-edgy lines, or introducing painterly contrast to
-force legibility are all out of bounds.
+accepted style for the task. Do not force readability through oversaturation,
+harsh anime outlines, heavy local contrast, or blur. Painted shading is the
+new-design default; pixel-only continuity applies to scoped legacy repairs.
 
 Required prompt fragment (include verbatim or close-to-verbatim in every
 sheet prompt, whether walk / attack / dash / turn):
@@ -683,7 +682,7 @@ Acceptance rule:
   read, cleaner black trim, or better light / mid / dark separation,
   regenerate the weaker sheets to that level.
 - Do NOT "solve" this by over-saturating the weak sheets or by turning
-  them into harsh anime contrast. Keep the pastel / 16-bit look, but
+  them into harsh anime contrast. Keep the accepted task-specific style, but
   keep the readability tier consistent across the whole set.
 
 Required prompt fragment:
@@ -1399,7 +1398,7 @@ If the turn sheet reads as a different character, reject and regenerate.
 |---|---|---|
 | `aspectRatio` | `16:9` for 4x2, `1:1` for single/2x2 | 4:1 not directly supported |
 | `imageSize` | `2K` | Default generation size only -- not an automatic final ship size. 4K nukki is slow, 1K often loses detail |
-| `style` | `"16-bit retro pixel art, chibi, flat colors, thick outlines"` | required |
+| `style` | Common painted prompt in `docs/art/art_direction.md` | Match existing pixel style only for scoped continuity repair |
 
 ### 10.1. Delivery-size rule
 
@@ -1476,8 +1475,10 @@ py .claude/skills/sprite-generation/remove_bg.py items/mynewboss_boss_sheet.jpeg
 2. **2-ring hard halo kill.** Pixels within 1-2 px of the background mask that are still bright (`lum >= 150`) and near-gray (`sat <= 40`) are halo and get alpha 0.
 3. **Mild halo sweep.** One more ring at `lum >= 180` and `sat <= 60` to catch slightly-colored fringe.
 
-Why hard-kill instead of alpha feathering: pixel art requires crisp
-outlines; feathering blurs the silhouette.
+This hard-kill cleanup describes the historical pixel-sheet path only.
+Do not apply it indiscriminately to new painted art: preserve antialiased
+edge coverage and verify the intended silhouette at runtime scale using
+the applicable alpha/edge contract. Painterly shading is not a matte halo.
 
 Why this preserves interior highlights: bright spots like horns or gold
 trim are not reachable by flood-fill from the border, so they stay opaque

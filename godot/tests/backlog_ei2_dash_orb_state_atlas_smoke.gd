@@ -10,15 +10,15 @@ const Stage1PillarStatusOrbContextBuilder := preload(
 )
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
-const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_imagegen_v1.png"
+const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_painterly_imagegen_v3.png"
 const LEGACY_FRAME_PATH := "res://assets/sprites/orbs/dash_token_frame_imagegen_v3.png"
 const EXPECTED_REGIONS := [
-	Rect2i(0, 0, 240, 240),
-	Rect2i(240, 0, 240, 240),
-	Rect2i(480, 0, 240, 240),
-	Rect2i(0, 240, 240, 240),
-	Rect2i(240, 240, 240, 240),
-	Rect2i(480, 240, 240, 240),
+	Rect2i(0, 0, 512, 512),
+	Rect2i(512, 0, 512, 512),
+	Rect2i(1024, 0, 512, 512),
+	Rect2i(0, 512, 512, 512),
+	Rect2i(512, 512, 512, 512),
+	Rect2i(1024, 512, 512, 512),
 ]
 
 var _failures: Array[String] = []
@@ -114,13 +114,13 @@ func _verify_asset_contract() -> void:
 	_expect(image != null and not image.is_empty(), "EI-2 runtime atlas should decode")
 	if image == null or image.is_empty():
 		return
-	_expect(image.get_size() == Vector2i(720, 480), "EI-2 atlas should be exactly 720x480")
+	_expect(image.get_size() == Vector2i(1536, 1024), "reference atlas should be exactly 1536x1024")
 	_expect(PillarDashOrbBodyRenderer.STATE_ATLAS_COLUMNS == 3, "EI-2 atlas should declare 3 columns")
 	_expect(PillarDashOrbBodyRenderer.STATE_ATLAS_ROWS == 2, "EI-2 atlas should declare 2 rows")
 	_expect(PillarDashOrbBodyRenderer.STATE_ATLAS_FRAMES == 6, "EI-2 atlas should declare 6 frames")
 	_expect(
-		PillarDashOrbBodyRenderer.STATE_ATLAS_CELL_SIZE == Vector2i(240, 240),
-		"EI-2 atlas should declare 240px cells"
+		PillarDashOrbBodyRenderer.STATE_ATLAS_CELL_SIZE == Vector2i(512, 512),
+		"reference atlas should declare 512px cells"
 	)
 	_expect(_corner_alpha_max(image) <= 0.01, "EI-2 atlas should keep transparent outer corners")
 	for region in EXPECTED_REGIONS:
@@ -327,27 +327,25 @@ func _verify_radius_and_anchor_contract() -> void:
 
 func _verify_measured_window_and_visual_diameter() -> void:
 	_expect(
-		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX, 70.0),
-		"EI-2 measured clear-face radius should stay 70px"
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX, 129.0),
+		"reference measured clear-face radius should stay 129px"
 	)
 	_expect(
-		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX, 65.0),
-		"EI-2 guarded source-window radius should stay 65px"
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX, 124.0),
+		"reference guarded source-window radius should stay 124px"
 	)
 	_expect(
-		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_DRAW_DIAMETER_BASE, 181.0),
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_DRAW_DIAMETER_BASE, 186.0),
 		"EI-2 atlas draw diameter should retain the measured v3-frame match"
 	)
 	_expect(
 		PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO < 1.0,
 		"EI-2 inner-window ratio must be smaller than the full layout radius"
 	)
-	# FB23-E1 measured socket: the tightest coloured-rim rise across the four
-	# cells the token layers draw over (ready / exhausted, both rows) is 69.25px
-	# source, so the liquid window stays strictly inside it.
+	# Reference atlas liquid stays inside the coloured rim of all live cells.
 	_expect(
-		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX, 68.0),
-		"FB23-E1 measured liquid window should stay 68px source"
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX, 127.0),
+		"reference liquid window should stay 127px source"
 	)
 	_expect(
 		(
@@ -369,7 +367,9 @@ func _verify_measured_window_and_visual_diameter() -> void:
 	_expect(legacy_frame != null and not legacy_frame.is_empty(), "legacy v3 frame must decode for diameter comparison")
 	if atlas == null or atlas.is_empty() or legacy_frame == null or legacy_frame.is_empty():
 		return
-	var legacy_bbox := legacy_frame.get_used_rect().size
+	# Compare both source silhouettes at the same alpha threshold; otherwise
+	# near-transparent legacy padding is counted only on one side.
+	var legacy_bbox := _visible_bounds(legacy_frame).size
 	var legacy_visible_diameter := (
 		(float(legacy_bbox.x) + float(legacy_bbox.y)) * 0.5
 		* 196.0
@@ -378,7 +378,7 @@ func _verify_measured_window_and_visual_diameter() -> void:
 	var atlas_draw_diameter := PillarDashOrbBodyRenderer.new().get_state_atlas_draw_diameter(55.0)
 	for index in range(EXPECTED_REGIONS.size()):
 		var cell := atlas.get_region(EXPECTED_REGIONS[index])
-		var bbox := cell.get_used_rect().size
+		var bbox := _visible_bounds(cell).size
 		var visible_diameter := (
 			(float(bbox.x) + float(bbox.y)) * 0.5
 			* atlas_draw_diameter
@@ -392,6 +392,16 @@ func _verify_measured_window_and_visual_diameter() -> void:
 				legacy_visible_diameter,
 			]
 		)
+
+
+func _visible_bounds(image: Image) -> Rect2i:
+	var bounds := Rect2i()
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			if image.get_pixel(x, y).a > 16.0 / 255.0:
+				var pixel := Rect2i(x, y, 1, 1)
+				bounds = bounds.merge(pixel) if bounds.has_area() else pixel
+	return bounds
 
 
 func _corner_alpha_max(image: Image) -> float:

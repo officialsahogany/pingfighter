@@ -240,8 +240,8 @@ func _overlap_area(a: Rect2, b: Rect2) -> float:
 	return a.intersection(b).get_area() if a.intersects(b) else 0.0
 
 func _boss_orb_visible_frame(quad: Rect2) -> Rect2:
-	# QA-only image scan, outside every production frame path. Include every nonzero
-	# alpha pixel in all three boss atlas cells, including the upper ornament.
+	# QA-only scan of the authored grid. Ignore sub-16/255 compression dust,
+	# while including the visible upper ornament in every boss state.
 	var texture: Texture2D = load(preload("res://scripts/resources/battle_core_texture_paths.gd").DASH_ORB_STATE_ATLAS_TEXTURE_PATH)
 	_expect(texture != null, "production boss orb atlas exists")
 	if texture == null:
@@ -250,11 +250,19 @@ func _boss_orb_visible_frame(quad: Rect2) -> Rect2:
 	if atlas.is_compressed():
 		_expect(atlas.decompress() == OK, "decode boss atlas for alpha-bound proof")
 	var used := Rect2i()
-	for column in range(3):
-		var bounds := atlas.get_region(Rect2i(column * 240, 240, 240, 240)).get_used_rect()
+	var body := preload("res://scripts/hud/pillar_dash_orb_body_renderer.gd")
+	var cell_size: Vector2i = body.STATE_ATLAS_CELL_SIZE
+	for column in range(body.STATE_ATLAS_COLUMNS):
+		var cell := atlas.get_region(Rect2i(Vector2i(column, body.STATE_ATLAS_BOSS_ROW) * cell_size, cell_size))
+		var bounds := Rect2i()
+		for y in range(cell_size.y):
+			for x in range(cell_size.x):
+				if cell.get_pixel(x, y).a > 16.0 / 255.0:
+					var pixel := Rect2i(x, y, 1, 1)
+					bounds = bounds.merge(pixel) if bounds.has_area() else pixel
 		used = used.merge(bounds) if used.has_area() else bounds
 	_expect(used.has_area(), "boss frame alpha proof is nonempty")
-	return Rect2(quad.position + Vector2(used.position) / 240.0 * quad.size, Vector2(used.size) / 240.0 * quad.size)
+	return Rect2(quad.position + Vector2(used.position) / Vector2(cell_size) * quad.size, Vector2(used.size) / Vector2(cell_size) * quad.size)
 
 func _rect_data(rect: Rect2) -> Array:
 	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]

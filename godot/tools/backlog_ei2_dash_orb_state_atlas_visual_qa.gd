@@ -13,7 +13,7 @@ const VIEW_SIZE := Vector2i(1920, 1080)
 const PROBE_SIZE := Vector2i(256, 256)
 const PROBE_CENTER := Vector2(128.0, 128.0)
 const ORB_RADIUS := 55.0
-const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_imagegen_v1.png"
+const ATLAS_PATH := BattleCoreTexturePaths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH
 const DEFAULT_OUTPUT_DIR := "res://.godot/codex_captures/backlog_ei2_dash_orb_1920x1080"
 const BACKGROUND_COLOR := Color("090713")
 const ORB_CENTERS := [
@@ -278,7 +278,7 @@ func _run() -> void:
 	if absi(atlas_diameter - legacy_diameter) > 2:
 		_fail("atlas visible diameter %d must match legacy diameter %d within 2px" % [atlas_diameter, legacy_diameter])
 		return
-	print("[BacklogEI2DashOrbVisualQA] renderer=PillarStatusOrbRenderer/PillarDashOrbRenderer/PillarDashOrbBodyRenderer driver=vulkan resolution=1920x1080 layout_diameter=110 atlas_draw_diameter=181")
+	print("[BacklogEI2DashOrbVisualQA] renderer=PillarStatusOrbRenderer/PillarDashOrbRenderer/PillarDashOrbBodyRenderer driver=vulkan resolution=1920x1080 layout_diameter=110 atlas_draw_diameter=", PillarDashOrbBodyRenderer.STATE_ATLAS_DRAW_DIAMETER_BASE)
 	print("[BacklogEI2DashOrbVisualQA] player_luma=%.4f,%.4f,%.4f boss_luma=%.4f,%.4f,%.4f" % lumas)
 	print("[BacklogEI2DashOrbVisualQA] blocked_x_contrast=%.4f,%.4f" % [player_x_contrast, boss_x_contrast])
 	print("[BacklogEI2DashOrbVisualQA] ring_band_changes player_2_1_0=%d,%d,%d boss_1_0=%d,%d" % ring_changes)
@@ -303,6 +303,7 @@ func _render_probe(context: Dictionary, body_only: bool) -> Image:
 func _make_legacy_context(context: Dictionary) -> Dictionary:
 	var legacy := context.duplicate(true)
 	legacy["state_atlas_texture"] = null
+	legacy.erase("painted_orb")
 	return legacy
 
 

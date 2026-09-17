@@ -1,20 +1,23 @@
 # Passive Item Icon — Copy-Paste Prompt
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+The painted default below preserves the icon's runtime dimensions and slot
+identity. Scoped repairs of an existing pixel icon may retain its style.
+
 Replace `[ITEM_NAME]`, `[CONCEPT]`, `[BODY_PART]`, `[PALETTE_BAND]`
 before sending to Gemini MCP. See `SKILL.md` §5 for the rules behind
 this prompt.
 
 ```
-Pixel art item icon for "[ITEM_NAME]" — [CONCEPT].
+Stylized painted Korean-fantasy item icon for "[ITEM_NAME]" — [CONCEPT].
 
 Canvas: 32 x 32 px (square), transparent background.
 Subject fills 60–75% of the canvas, centered with breathing room.
 
 Style:
-- 16-bit retro pixel art, flat limited-saturation palette
-- 1–2 px thick black pixel outline, clean hard-edged pixels
-- NO painterly rendering, NO soft shading, NO photoreal product shot
-- NO anti-aliased blur, NO oil-painting style
+- Soft hand-painted shading, large simple value shapes and restrained detail
+- Clear silhouette, muted colors, slight watercolor-like material softness
+- NO photoreal product gloss, dense microdetail, neon or blurry edges
 
 Subject rules:
 - The silhouette must read as wearable gear for the [BODY_PART] slot
@@ -56,7 +59,7 @@ family. These are the eight slots the player has:
 | Steel armor | cool gray, blue-gray, silver |
 | Gold accessory | warm gold, ivory, soft yellow |
 | Nature passive | forest green, moss, earth brown |
-| Tech passive | neon cyan, black, electric blue |
+| Tech passive | subdued cyan, dark teal, blue-gray; no neon |
 | Mystic passive | deep purple, indigo, soft violet |
 
 ## Equip visual note

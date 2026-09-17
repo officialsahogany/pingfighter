@@ -14,6 +14,7 @@ const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Resources := preload("res://scripts/resources/battle_resources.gd")
 const FlameCache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const PillarLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const Mini := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -98,6 +99,7 @@ func _run() -> void:
 	Loader._texture_cache[Paths.TOP_BAR_CHROME_TEXTURE_PATH] = old
 	_verify_retention()
 	_verify_rev1(hud, fixture)
+	_verify_painted_clouds()
 	if failures.is_empty():
 		print("EMBER_CHROME_SEALS fallback_texture=PASS fallback_space=PASS fallback_margin=PASS aspect=PASS plaques=PASS retained=PASS")
 		print("ember_top_bar_chrome_smoke: ok checks=%d" % checks)
@@ -191,6 +193,59 @@ func _verify_rev1(hud: Object, fixture: Object) -> void:
 	check(base_key != left_key and base_key != right_key and left_key != right_key, "R2 independent left/right retained keys")
 	if failures.is_empty():
 		print("EMBER_REV1_SEALS flame_containment=PASS boss_overlap=PASS left_inside=PASS independent_keys=PASS")
+
+
+func _verify_painted_clouds() -> void:
+	check(Chrome.texture() is CompressedTexture2D, "painted strip uses the imported core prewarm")
+	var image := Image.load_from_file(ProjectSettings.globalize_path(Paths.TOP_BAR_CHROME_TEXTURE_PATH))
+	check(image != null and image.get_size() == Vector2i(1920, 819), "painted source retains measured dimensions")
+	check(image.get_pixel(0, 0).a == 0.0 and image.get_pixel(550, 405).g > image.get_pixel(550, 405).r * 2.0, "transparent exterior and painted teal interior")
+	for view: Vector2 in [Vector2(1334, 750), Vector2(1920, 1080), Vector2(1600, 1000), Vector2(2560, 1080)]:
+		var game: Dictionary = Layout.new().build_game_layout(view, 1334, 750)
+		var chrome: Dictionary = Chrome.build_layout(game.game_offset, game.game_size, 1334)
+		for region: Dictionary in chrome.regions:
+			check(Rect2(Vector2.ZERO, Chrome.ART_SIZE).encloses(region.art_source), "painted slices stay within the source")
+		var board_region: Dictionary = chrome.regions[2]
+		var mapped_scale: Vector2 = board_region.rect.size / Chrome.ART_BOARD.size
+		var digit_layout: Dictionary = Normal.new()._get_score_layout(chrome.board_rect, 1.0, chrome.windows)
+		var index := 0
+		for well: Rect2 in [Rect2(797, 373, 148, 73), Rect2(977, 373, 149, 73)]:
+			var painted_well := Rect2(board_region.rect.position + (well.position - Chrome.ART_BOARD.position) * mapped_scale, well.size * mapped_scale)
+			check(painted_well.encloses(digit_layout.player_rect if index == 0 else digit_layout.boss_rect), "live digits fit inside painted apertures")
+			index += 1
+		for maximum: int in [0, 3, 7, 12]:
+			var row := {"rules_active": true, "player_max": maximum, "boss_max": maximum}
+			var protected := Mini.build_cloud_protected_rects(chrome, {"ember_row": row}, game.render_scale, game.game_offset, game.game_size)
+			var clouds := Chrome.build_cloud_regions(chrome, protected)
+			check(not clouds.is_empty(), "empty rail space receives painted clouds")
+			for rect: Rect2 in clouds:
+				check(Rect2(0, 0, view.x, chrome.board_rect.size.y).encloses(rect), "painted clouds stay within the top band")
+				for blocked: Rect2 in protected:
+					check(not blocked.has_area() or not blocked.intersects(rect), "cloud never overlaps a live flame or hint")
+			check(Chrome.build_cloud_regions(chrome, protected) == clouds, "unchanged protected geometry reuses cloud placement")
+		check(Chrome.build_cloud_regions(chrome, [Rect2(0, 0, view.x, 100)]).is_empty(), "fully occupied rail suppresses motifs")
+	_verify_cloud_retention()
+
+
+func _verify_cloud_retention() -> void:
+	var board := Board.new()
+	var host := Host.new()
+	var stakes := {"ember_mode": true, "ember_row": {"rules_active": true, "player_current": 7, "boss_current": 3, "player_max": 7, "boss_max": 3}}
+	var args: Array = [Vector2.ZERO, Vector2(1334, 750), 1334.0, 7, 3, false, 0.0, 0.35, 0.0, 1.0, stakes]
+	var key := board._build_top_mini_state_key(Vector2.ZERO, Vector2(1334, 750), 1334, 7, 3, false, 1.0, stakes, 0.0, true)
+	host.update_state(board.top_mini_renderer, args, key, false)
+	var before: int = host.part_layers[0].command_build_count
+	stakes.ember_row.player_current = 6
+	key = board._build_top_mini_state_key(Vector2.ZERO, Vector2(1334, 750), 1334, 6, 3, false, 1.0, stakes, 0.0, true)
+	host.update_state(board.top_mini_renderer, args, key, false)
+	check(host.part_layers[0].command_build_count == before, "life loss keeps static painted chrome retained")
+	for maximum: int in [12, 7]:
+		stakes.ember_row.player_max = maximum
+		key = board._build_top_mini_state_key(Vector2.ZERO, Vector2(1334, 750), 1334, 6, 3, false, 1.0, stakes, 0.0, true)
+		host.update_state(board.top_mini_renderer, args, key, false)
+		before += 1
+		check(host.part_layers[0].command_build_count == before, "capacity changes reflow painted clouds in both directions")
+	host.free()
 
 
 func check(condition: bool, message: String) -> void:

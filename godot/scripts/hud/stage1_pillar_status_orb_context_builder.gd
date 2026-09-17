@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const PILLAR_ORB_FRAME_WIDTH_BASE := 10.0
 
 
@@ -12,6 +13,7 @@ func build_gauge_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 		"flash_timer": context.get("gauge_flash_timer", 0.0),
 		"flash_duration": context.get("gauge_flash_duration", 0.45),
 		"frame_texture": context.get("gauge_frame_texture", null),
+		"skill_slots": int(_get_dict(context.get("skill_config_snapshot", {})).get("max_slots", 5)),
 		"ornament_texture": context.get("gauge_orb_ki_jade_ornament_texture", null),
 		"frame_spin_angle": context.get("gauge_frame_spin_angle", 0.0),
 		"hud_lod_scale": context.get("hud_lod_scale", 1.0),
@@ -21,7 +23,7 @@ func build_gauge_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 
 func build_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dictionary:
 	var dash_snapshot: Dictionary = _get_dict(context.get("dash_snapshot", {}))
-	return {
+	return _with_painted_dash_palette({
 		"pillar_drawer": orb_drawer,
 		"frame_width_base": PILLAR_ORB_FRAME_WIDTH_BASE,
 		"tokens": dash_snapshot.get("tokens", 0),
@@ -47,12 +49,12 @@ func build_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dictiona
 		"frame_spin_angle": context.get("dash_frame_spin_angle", 0.0),
 		"hud_lod_scale": context.get("hud_lod_scale", 1.0),
 		"pillar_hud_static_lod": bool(context.get("pillar_hud_static_lod", false)),
-	}
+	})
 
 
 func build_boss_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dictionary:
 	var dash_snapshot: Dictionary = _get_dict(context.get("boss_dash_snapshot", {}))
-	return {
+	return _with_painted_dash_palette({
 		"pillar_drawer": orb_drawer,
 		"frame_width_base": PILLAR_ORB_FRAME_WIDTH_BASE,
 		"tokens": dash_snapshot.get("tokens", 1),
@@ -95,7 +97,23 @@ func build_boss_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dic
 		"token_full_color": Color(0.55, 0.20, 0.84, 1.0),
 		"token_inner_glow": Color(0.88, 0.64, 1.0, 1.0),
 		"idle_ring_color": Color(0.78, 0.42, 1.0, 1.0),
-	}
+	})
+
+
+func _with_painted_dash_palette(context: Dictionary) -> Dictionary:
+	var atlas: Variant = context.get("state_atlas_texture", null)
+	if not (atlas is Texture2D) or atlas.resource_path != TexturePaths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH:
+		return context
+	context["painted_orb"] = true
+	if int(context.get("state_atlas_row", 0)) == 1:
+		context.merge({"token_liquid_top": Color(0.50, 0.36, 0.63), "token_liquid_bottom": Color(0.25, 0.16, 0.33),
+			"token_wave_glow": Color(0.69, 0.59, 0.76), "token_full_color": Color(0.43, 0.28, 0.56),
+			"token_inner_glow": Color(0.55, 0.43, 0.64)}, true)
+	else:
+		context.merge({"token_liquid_top": Color(0.66, 0.34, 0.30), "token_liquid_bottom": Color(0.34, 0.14, 0.16),
+			"token_wave_glow": Color(0.80, 0.61, 0.49), "token_full_color": Color(0.60, 0.23, 0.22),
+			"token_inner_glow": Color(0.71, 0.43, 0.35)}, true)
+	return context
 
 
 func _get_dict(value: Variant) -> Dictionary:

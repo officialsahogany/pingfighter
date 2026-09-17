@@ -18,6 +18,7 @@ const BOARD_ASPECT := 3.585
 
 var last_ember_row_draw_count := 0
 var last_top_bar_draw_count := 0
+var last_cloud_draw_count := 0
 var last_map_hint_draw_count := 0
 var last_info_hint_draw_count := 0
 
@@ -73,6 +74,20 @@ func draw(
 		cost.finish_redraw(started, parts_before)
 
 
+static func build_cloud_protected_rects(chrome: Dictionary, stakes: Dictionary, scale_factor: float, game_offset: Vector2, game_size: Vector2) -> Array[Rect2]:
+	var protected: Array[Rect2] = []
+	var hud_rects: Dictionary = stakes.get("top_bar_hud_rects", {})
+	for hint: Dictionary in [EmberTopBarMapHint.build_layout(chrome, hud_rects), EmberTopBarInfoHint.build_layout(chrome, hud_rects)]:
+		if not hint.is_empty():
+			protected.append(hint.bounds)
+	var row: Dictionary = stakes.get("ember_row", {}).duplicate()
+	row["top_bar_layout"] = chrome
+	for side: String in ["player", "boss"]:
+		protected.append(EmberTopMiniRowRenderer.build_side_bounds(
+			EmberTopMiniRowRenderer.build_side_layout(chrome.board_rect, scale_factor, game_offset, game_size, row, side)))
+	return protected
+
+
 func _draw_body(
 	canvas: Node2D,
 	game_offset: Vector2,
@@ -95,6 +110,7 @@ func _draw_body(
 		last_ember_row_draw_count = 0
 	if part <= 0:
 		last_top_bar_draw_count = 0
+		last_cloud_draw_count = 0
 		last_map_hint_draw_count = 0
 		last_info_hint_draw_count = 0
 	# 이 draw 가 힌트를 안 그리면 클릭 사각도 사라져야 한다(모드 전환·띠 없음).
@@ -132,6 +148,8 @@ func _draw_body(
 		stakes["top_bar_layout"] = chrome
 		if part <= 0:
 			last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
+			last_cloud_draw_count = TopBar.draw_clouds(canvas, chrome, TopBar.texture(),
+				build_cloud_protected_rects(chrome, stakes, scale_factor, game_offset, game_size))
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
 		var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
 		if part <= 0 and currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):

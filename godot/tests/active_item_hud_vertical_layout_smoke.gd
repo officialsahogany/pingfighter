@@ -3,9 +3,15 @@ extends SceneTree
 const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const Layout := preload("res://scripts/hud/active_item_hud_layout.gd")
 const Interaction := preload("res://scripts/hud/active_item_hud_interaction_controller.gd")
+const TrayPanel := preload("res://scripts/hud/active_item_hud_panel_renderer.gd")
+const Renderer := preload("res://scripts/hud/active_item_hud_renderer.gd")
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const Resources := preload("res://scripts/resources/battle_resources.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 var _failures: Array[String] = []
 
 func _init() -> void:
+	_verify_reference_art()
 	var builder := Layout.new()
 	var interaction := Interaction.new()
 	for scale: float in [1.0, 1920.0 / 1334.0, 2560.0 / 1334.0]:
@@ -29,6 +35,44 @@ func _init() -> void:
 	_expect(old.main_box_rect == Rect2(571, 777, 138, 50), "760 original panel exact")
 	_expect(old.slot_rects == [Rect2(575, 781, 42, 42), Rect2(619, 781, 42, 42), Rect2(663, 781, 42, 42)], "760 original slot rectangles")
 	_finish()
+
+
+func _verify_reference_art() -> void:
+	var path := TexturePaths.ACTIVE_ITEM_TRAY_FRAME_TEXTURE_PATH
+	_expect(FileAccess.file_exists(path + ".import"), "tray has an exportable import sidecar")
+	var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+	_expect(image != null and image.get_size() == Vector2i(1024, 1536), "tray retains the measured source size")
+	if image != null:
+		_expect(image.get_pixel(0, 0).a == 0 and image.get_pixel(1023, 1535).a == 0, "tray exterior is transparent")
+		_expect(image.get_pixel(512, 750).a > 0.98, "quiet dark interior hides the field below the slots")
+	var count := 0
+	for spec: Dictionary in Resources.new()._get_core_texture_specs():
+		if str(spec.get("path", "")) == path:
+			count += 1
+			_expect(bool(spec.get("prefer_imported", false)), "tray joins compressed core prewarm")
+	_expect(count == 1, "tray is prewarmed once")
+	Loader.evict_cached_texture(path)
+	_expect(TrayPanel.get_frame_texture() == null, "missing cache leaves the procedural fallback reachable without loading")
+	var texture := Loader.load_imported_texture(path)
+	_expect(texture is CompressedTexture2D and TrayPanel.get_frame_texture() == texture, "panel reads the imported prewarmed texture")
+	_expect("frame_texture" in Renderer.PANEL_FIELDS, "retained panel invalidates on cache eviction/restoration")
+	var builder := Layout.new()
+	var panel := TrayPanel.new()
+	for capacity in range(1, 9):
+		var layout: Dictionary = builder.build_layout(Vector2(1334, 750), Vector2.ZERO, Vector2(1334, 750), 1334, capacity, capacity)
+		var slices: Array[Dictionary] = panel.get_art_slices(layout.main_box_rect)
+		_expect(slices.size() == (7 if capacity == 8 else 3), "capacity-specific flower/compact rail slices")
+		var bounds := Rect2()
+		for piece: Dictionary in slices:
+			var target: Rect2 = piece.target
+			_expect(target.has_area(), "no inverted or empty slice")
+			_expect(Rect2(Vector2.ZERO, TrayPanel.SOURCE_SIZE).encloses(piece.source), "slices remain inside authored pixels")
+			bounds = bounds.merge(target) if bounds.has_area() else target
+		_expect(Rect2(0, 0, 1334, 750).encloses(bounds), "tray art stays on screen")
+		_expect(bounds.position.y > 208.0 and bounds.end.y < 574.0, "expanded tray clears both neighboring orb ornaments")
+		for slot: Rect2 in layout.slot_rects:
+			_expect(bounds.encloses(slot), "art encloses every unchanged live slot")
+		_expect(panel.get_art_slices(layout.main_box_rect) == slices, "unchanged geometry reuses its slices")
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:

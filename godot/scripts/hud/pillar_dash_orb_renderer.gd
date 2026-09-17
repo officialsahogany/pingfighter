@@ -2,7 +2,7 @@ extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const BODY_FIELDS := ["center", "radius", "scale", "drawer", "atlas_texture", "atlas_column", "atlas_row"]
-const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "frame_spin_angle", "rim", "static_lod", "bell_texture", "glass_cache"]
+const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "frame_spin_angle", "rim", "static_lod", "bell_texture", "glass_cache", "painted_orb"]
 const COUNT_FIELDS := ["center", "radius", "scale", "drawer", "tokens", "max_tokens", "show_count", "static_lod", "font"]
 const BLOCKED_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "blocked_alpha"]
 
@@ -88,7 +88,7 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 				key = geometry + [selection.get("texture", null), selection.get("column", -1), selection.get("row", -1)]
 				fields = BODY_FIELDS
 			2:
-				key = geometry + [atlas, frame_texture, 0.0 if atlas else context.get("frame_spin_angle", 0.0), rim, context.get("pillar_hud_static_lod", false), context.get("bell_cell_texture", null), glass_key]
+				key = geometry + [atlas, frame_texture, 0.0 if atlas else context.get("frame_spin_angle", 0.0), rim, context.get("pillar_hud_static_lod", false), context.get("bell_cell_texture", null), glass_key, context.get("painted_orb", false)]
 				fields = GLASS_FIELDS
 			4:
 				key = geometry + [tokens, max_tokens, context.get("show_count_text", true), context.get("pillar_hud_static_lod", false), ThemeDB.fallback_font]
@@ -188,10 +188,11 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 			pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
 
 		var glass_rim_color: Color = _get_color(context, "glass_rim_color", Color(1.0, 0.56, 0.50, 1.0))
-		if static_hud_lod and pillar_drawer.has_method("draw_pillar_orb_glass_lod"):
-			pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, glass_rim_color)
-		else:
-			pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, glass_rim_color)
+		if not bool(context.get("painted_orb", false)):
+			if static_hud_lod and pillar_drawer.has_method("draw_pillar_orb_glass_lod"):
+				pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, glass_rim_color)
+			else:
+				pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, glass_rim_color)
 		token_renderer.draw_decorative_bell_overlay(
 			canvas,
 			center,

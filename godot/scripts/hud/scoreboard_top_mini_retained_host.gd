@@ -3,7 +3,7 @@ extends Node2D
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 const Layer := preload("res://scripts/hud/pillar_hud_retained_layer.gd")
 const PART_INDICES := [
-	[0, 1, 2, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 35],
+	[0, 1, 2, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 35],
 	[0, 1, 2, 6, 12, 13, 14, 28, 29, 30, 31, 32, 33, 34, 35],
 	[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 28, 35],
 ]

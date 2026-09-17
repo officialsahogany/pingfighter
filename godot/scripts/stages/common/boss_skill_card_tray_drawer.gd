@@ -5,9 +5,11 @@ const KEY_FIELDS := ["rect", "texture"]
 
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
-const PATH := "res://assets/ui/hud/fb24_d/boss_skill_card_tray_imagegen_v1b.png"
-const SOURCE_X := [0.0, 44.0, 594.0, 638.0]
-const SOURCE_Y := [0.0, 88.0, 728.0, 816.0]
+const PATH := "res://assets/ui/hud/boss_skill_card_tray_painterly_imagegen_v2.png"
+# Original 1254px RGBA source; exclude transparent padding without rewriting it.
+# Caps include both lotus ornaments and corner keys; only quiet rails stretch.
+const SOURCE_X := [112.0, 208.0, 1050.0, 1142.0]
+const SOURCE_Y := [66.0, 305.0, 944.0, 1214.0]
 static var _texture: Texture2D
 
 
@@ -19,7 +21,7 @@ static func prewarm() -> void:
 static func prewarm_step() -> bool:
 	if _texture != null:
 		return true
-	var result: Dictionary = Loader.prewarm_texture_threaded_step(PATH)
+	var result: Dictionary = Loader.prewarm_texture_threaded_step(PATH, "", "", Loader.THREADED_TEXTURE_PREWARM_MAX_MSEC, Loader.THREADED_TEXTURE_PREWARM_MAX_POLLS, false, true)
 	if not bool(result.get("done", false)):
 		return false
 	_texture = result.get("texture") as Texture2D

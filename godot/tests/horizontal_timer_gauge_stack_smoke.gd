@@ -8,7 +8,7 @@ func _init() -> void:
 	_expect(HorizontalTimerGaugeStack.get_timer_bar_position(0, 760) == Vector2(594, 722), "760 anchor unchanged")
 	for row in [0, 2, 4, 6]:
 		var position := HorizontalTimerGaugeStack.get_timer_bar_position(row, 1334)
-		_expect(is_equal_approx(position.x, 980.8726806640625), "wide stack clears full dash atlas and timer ornament")
+		_expect(is_equal_approx(position.x, 978.3726806640625), "wide stack clears the painted dash atlas and timer ornament")
 		_expect(position.y == 722 - row * 18, "wide stack y unchanged")
 	var registry: Object = GameplayModuleRegistry.new()
 	var registry_stack: Object = registry.get_instance("horizontal_timer_gauge_stack")

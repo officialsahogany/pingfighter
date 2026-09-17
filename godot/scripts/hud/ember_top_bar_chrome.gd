@@ -2,8 +2,8 @@ extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
-# c07 alpha coordinates; docs/ember_top_bar_chrome_stage_a3_measurements.json.
-# Only the flat rail columns stretch. Board, rings, plaques and knot keep scale.
+# Keep the established logical anchors; art_source maps the new painted strip
+# onto those same live rectangles. No currency, digit, hint or flame hit area moves.
 const Paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const BOARD_SOURCE := Rect2(754, 26, 476, 142)
@@ -14,8 +14,15 @@ const MODULATE := Color(1.0, 1.0, 1.0, 1.0)
 # 끝마감 조각 폭(소스 px): 옥 점 둥근 끝(명판 바깥 끝) 64, 고리+매듭 연결 장식(명판 안쪽 끝) 80.
 const END_CAP_SOURCE_WIDTH := 64.0
 const END_JOINT_SOURCE_WIDTH := 80.0
+const ART_SIZE := Vector2(1920, 819)
+# Score apertures retain the original vertical anchor; the outer rails moved 5px.
+const ART_BOARD := Rect2(708, 342, 504, 122)
+const ART_CLOUD := Rect2(1515, 379, 275, 74)
+const CLOUD_MODULATE := Color(1, 1, 1, 0.55)
 static var _layout_key: Array = []
 static var _layout: Dictionary = {}
+static var _cloud_key: Array = []
+static var _cloud_regions: Array[Rect2] = []
 
 
 static func texture() -> Texture2D:
@@ -80,14 +87,14 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	# still maps exactly to BOARD_SOURCE / board, with no horizontal distortion.
 	var board_slice := Rect2(704, 10, 576, 158)
 	var regions: Array[Dictionary] = [
-		{"source": Rect2(609, 26, 1, 142), "rect": Rect2(rail_left, board.position.y, board.position.x - rail_left, height)},
-		{"source": Rect2(1317, 26, 1, 142), "rect": Rect2(board.end.x, board.position.y, rail_right - board.end.x, height)},
-		{"source": board_slice, "rect": Rect2(board.position + (board_slice.position - BOARD_SOURCE.position) * scale, board_slice.size * scale)},
+		{"source": Rect2(609, 26, 1, 142), "art_source": Rect2(520, 360, 1, 107), "rect": Rect2(rail_left, board.position.y, board.position.x - rail_left, height)},
+		{"source": Rect2(1317, 26, 1, 142), "art_source": Rect2(1228, 360, 1, 107), "rect": Rect2(board.end.x, board.position.y, rail_right - board.end.x, height)},
+		{"source": board_slice, "art_source": ART_BOARD, "rect": Rect2(board.position + (board_slice.position - BOARD_SOURCE.position) * scale, board_slice.size * scale)},
 	]
 	if left_visible:
-		regions.append({"source": Rect2(10, 10, 565, 158), "rect": left_rect})
+		regions.append({"source": Rect2(10, 10, 565, 158), "art_source": Rect2(4, 347, 500, 122), "rect": left_rect})
 	if right_visible:
-		regions.append({"source": Rect2(1410, 10, 566, 158), "rect": right_rect})
+		regions.append({"source": Rect2(1410, 10, 566, 158), "art_source": Rect2(1411, 347, 504, 122), "rect": right_rect})
 	# 명판이 없는 쪽은 레일이 허공에서 끊긴다. 명판의 바깥 끝 64px(모서리 필리그리 + 옥 점)을
 	# 끝마감으로 잘라 레일 끝 **안쪽**에 정확히 맞춰 붙인다. 플레이필드 밖으로 한 px 도 안 나가므로
 	# 옆 HUD(보스 구슬 등)와 겹칠 수 없고, 명판이 못 들어가는 어느 해상도에서도 띠가 닫힌다.
@@ -101,11 +108,11 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 	var left_cap: bool = not left_visible
 	var right_cap: bool = not right_visible
 	if left_cap:
-		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(left_cap_rect.position, Vector2(tip_w, 158.0 * scale))})
-		regions.append({"source": Rect2(500, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(left_cap_rect.position + Vector2(tip_w, 0.0), Vector2(joint_w, 158.0 * scale))})
+		regions.append({"source": Rect2(10, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(4, 347, 60, 122), "rect": Rect2(left_cap_rect.position, Vector2(tip_w, 158.0 * scale))})
+		regions.append({"source": Rect2(500, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(443, 347, 61, 122), "rect": Rect2(left_cap_rect.position + Vector2(tip_w, 0.0), Vector2(joint_w, 158.0 * scale))})
 	if right_cap:
-		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
-		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
+		regions.append({"source": Rect2(1400, 10, END_JOINT_SOURCE_WIDTH, 158), "art_source": Rect2(1411, 347, 63, 122), "rect": Rect2(right_cap_rect.position, Vector2(joint_w, 158.0 * scale))})
+		regions.append({"source": Rect2(1976 - END_CAP_SOURCE_WIDTH, 10, END_CAP_SOURCE_WIDTH, 158), "art_source": Rect2(1855, 347, 60, 122), "rect": Rect2(right_cap_rect.position + Vector2(joint_w, 0.0), Vector2(tip_w, 158.0 * scale))})
 	return {"board_rect": board, "windows": windows, "regions": regions, "full_bleed": wide,
 		"rail_left": rail_left, "rail_right": rail_right,
 		"left_plaque_visible": left_visible, "right_plaque_visible": right_visible,
@@ -132,5 +139,53 @@ static func draw(canvas: Object, layout: Dictionary, atlas: Texture2D) -> int:
 	if atlas == null or layout.is_empty():
 		return 0
 	for region: Dictionary in layout.regions:
-		canvas.draw_texture_rect_region(atlas, region.rect, region.source, MODULATE)
+		canvas.draw_texture_rect_region(atlas, region.rect, region.art_source, MODULATE)
 	return layout.regions.size()
+
+
+static func build_cloud_regions(layout: Dictionary, protected_rects: Array[Rect2]) -> Array[Rect2]:
+	if layout.is_empty():
+		return []
+	var key: Array = [layout.board_rect, layout.rail_left, layout.rail_right, layout.left_plaque_visible, layout.right_plaque_visible, protected_rects]
+	if key == _cloud_key:
+		return _cloud_regions
+	_cloud_key = key.duplicate(true)
+	_cloud_regions = []
+	var scale: float = layout.scale
+	var gaps: Array[Vector2] = [Vector2(layout.rail_left + 12.0 * scale, layout.rail_right - 12.0 * scale)]
+	var blocked: Array[Rect2] = [layout.board_rect.grow(62.0 * scale),
+		layout.left_plaque_rect if layout.left_plaque_visible else layout.left_cap_rect,
+		layout.right_plaque_rect if layout.right_plaque_visible else layout.right_cap_rect]
+	blocked.append_array(protected_rects)
+	for rect: Rect2 in blocked:
+		if not rect.has_area():
+			continue
+		var next: Array[Vector2] = []
+		var start := rect.position.x - 20.0 * scale
+		var end := rect.end.x + 20.0 * scale
+		for gap: Vector2 in gaps:
+			if end <= gap.x or start >= gap.y:
+				next.append(gap)
+			else:
+				if start > gap.x:
+					next.append(Vector2(gap.x, start))
+				if end < gap.y:
+					next.append(Vector2(end, gap.y))
+		gaps = next
+	var width := 240.0 * scale
+	var height := width * ART_CLOUD.size.y / ART_CLOUD.size.x
+	for gap: Vector2 in gaps:
+		var count := mini(4, floori((gap.y - gap.x) / (width + 80.0 * scale)))
+		for index in range(count):
+			var center_x := gap.x + (gap.y - gap.x) * float(index + 1) / float(count + 1)
+			_cloud_regions.append(Rect2(center_x - width * 0.5, float(layout.groove_center_y) - height * 0.5, width, height))
+	return _cloud_regions
+
+
+static func draw_clouds(canvas: Object, layout: Dictionary, atlas: Texture2D, protected_rects: Array[Rect2]) -> int:
+	if atlas == null:
+		return 0
+	var regions := build_cloud_regions(layout, protected_rects)
+	for rect: Rect2 in regions:
+		canvas.draw_texture_rect_region(atlas, rect, ART_CLOUD, CLOUD_MODULATE)
+	return regions.size()

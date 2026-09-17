@@ -1,5 +1,11 @@
 # Legendary / Mythic Item Icon — Copy-Paste Prompt
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+The tier frame/grid below is an existing runtime contract, not the global art
+reference. Preserve its readable tier signal; report any remaining legacy
+frame-style mismatch separately from the repainted subject. Do not silently
+change runtime frame dimensions or claim the whole composite is unified.
+
 Replace `[ITEM_NAME]`, `[CONCEPT]`, `[THEME_HUE]`,
 `[SIGNATURE_PARTICLE]` before sending to Gemini MCP. See `SKILL.md`
 §6 for the rules behind this prompt, and read
@@ -7,7 +13,7 @@ Replace `[ITEM_NAME]`, `[CONCEPT]`, `[THEME_HUE]`,
 values of the frame stack.
 
 ```
-Pixel art legendary item icon for "[ITEM_NAME]" — [CONCEPT].
+Stylized painted Korean-fantasy legendary item icon for "[ITEM_NAME]" — [CONCEPT].
 
 Canvas: 32 x 32 px (square). The full legendary frame stack must be
 BAKED into the PNG (not composed at runtime). 8 animation frames,
@@ -23,10 +29,9 @@ Frame stack (read LEGENDARY_ITEM_TEMPLATE.md for exact pixel values):
   must NOT drift).
 
 Subject style:
-- 16-bit retro pixel art, flat limited-saturation palette
-- 1–2 px thick black pixel outline, clean hard-edged pixels
-- NO painterly rendering, NO soft shading, NO photoreal product shot
-- NO anti-aliased blur, NO oil-painting style
+- Soft hand-painted shading, large simple value shapes and restrained detail
+- Clear silhouette and muted colors with a controlled theme-color accent
+- NO photoreal product gloss, dense microdetail, neon or blurry edges
 - Subject fills ~50-65% of the canvas (smaller than a normal icon
   because the frame stack occupies the outer ring).
 
@@ -47,7 +52,7 @@ See `SKILL.md` §6.1. Shortlist:
 
 | Concept | Theme hue |
 |---|---|
-| Thunder / hammer | electric blue |
+| Thunder / hammer | controlled cool blue / soft cyan |
 | Sky / wind / speed | cyan-teal |
 | Ocean / tide | deep teal |
 | Fire / rage | orange-red |

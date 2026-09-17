@@ -91,6 +91,28 @@ foreach ($activeSpritePromptPath in @(
     $activeSpritePromptTexts[$activeSpritePromptPath] = Read-Utf8Text $activeSpritePromptPath
 }
 $itemSkillText = Read-Utf8Text ".claude/skills/item-generation/SKILL.md"
+$artDirectionText = Read-Utf8Text "docs/art/art_direction.md"
+if ([string]::IsNullOrWhiteSpace($artDirectionText)) {
+    $failures.Add('Common art direction has no readable owner document')
+}
+foreach ($artEntryPoint in @(
+    'AGENTS.md', '.claude/skills/ui-hud-generation/SKILL.md',
+    '.claude/skills/item-generation/SKILL.md', '.claude/skills/sprite-generation/SKILL.md',
+    '.claude/skills/sprite-generation/prompts/walk.md',
+    '.claude/skills/sprite-generation/prompts/attack.md',
+    '.claude/skills/sprite-generation/prompts/dash.md',
+    '.claude/skills/sprite-generation/prompts/turn.md',
+    '.claude/skills/item-generation/references/equip_visual_prompt.md',
+    '.claude/skills/item-generation/references/active_icon_prompt.md',
+    '.claude/skills/item-generation/references/passive_icon_prompt.md',
+    '.claude/skills/item-generation/references/legendary_icon_prompt.md',
+    '.claude/skills/item-generation/references/mood_palette.md',
+    'docs/skill_vfx_workflow.md'
+)) {
+    if (-not (Read-Utf8Text $artEntryPoint).Contains('art/art_direction.md')) {
+        $failures.Add("Common art direction route missing: $artEntryPoint")
+    }
+}
 $characterChecklistText = Read-Utf8Text "docs/character_skill_perk_checklist.md"
 $perfPlaybookText = Read-Utf8Text "docs/godot_perf_optimization_playbook.md"
 $frameBudgetHandoffText = Read-Utf8Text "docs/frame_budget_optimization_session_handoff.md"

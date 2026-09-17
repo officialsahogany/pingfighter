@@ -1,5 +1,10 @@
 # Item Mood → Palette / Glow / Border / Particle Map
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+These are hue/role suggestions, not permission for fluorescent saturation,
+laser-like outlines or screen-filling glow. Keep spiritual accents soft and
+readable; material identity comes from silhouette and simple painted shading.
+
 Reference only. The per-item-type prompt files already inline the
 relevant bands — use this file when the item's theme does not fall
 cleanly into the shortlists.
@@ -11,7 +16,7 @@ Pick this FIRST, before drawing the central subject. See `SKILL.md`
 
 | Theme family | Background hue | In-game signal |
 |---|---|---|
-| Thunder / hammer / storm | Electric blue | aggressive, tempo-pushing |
+| Thunder / hammer / storm | Controlled cool blue / soft cyan | aggressive, tempo-pushing |
 | Sky / wind / speed | Cyan-teal | mobility, dash-adjacent |
 | Ocean / tide / ice | Deep teal | control, area denial |
 | Fire / rage / burn | Orange-red | sustained damage |
@@ -19,7 +24,7 @@ Pick this FIRST, before drawing the central subject. See `SKILL.md`
 | Chaos / mystery | Purple-magenta | random, RNG, Pandora-like |
 | Divine judgment / crown | Deep violet with gold | late-game power spike |
 | Sight / prophecy / radar | Amber-gold | information, detection |
-| Nature / poison / venom | Toxic green | damage-over-time |
+| Nature / poison / venom | Muted moss green / olive | damage-over-time |
 | Shadow / stealth | Deep purple / charcoal | evasion, assassin-style |
 
 ## Active item accent (single-color)
@@ -63,7 +68,7 @@ Extended table (use as starting points for new themes):
 | Chaos / mystery | purple magenta shimmer, flicker crackle |
 | Divine judgment | deep violet + gold flare, star snap |
 | Sight / prophecy / radar | amber rune glyph flicker, narrow beam |
-| Nature / poison / venom | toxic green bubbles, drip trail |
+| Nature / poison / venom | muted green bubbles, soft drip trail |
 | Shadow / stealth | charcoal smoke tendrils, flicker fade |
 | Earth / quake | brown dust plume, cracked ground shards |
 | Bone / spirit | pale bone-white wisps, drifting skulls (stylized only) |

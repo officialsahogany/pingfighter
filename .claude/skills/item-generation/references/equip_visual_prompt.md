@@ -1,5 +1,10 @@
 # Character Equip Visual — Copy-Paste Prompt
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+The painted style below is for new designs/redesigns. For a scoped legacy
+continuity repair, match the existing accepted anchor instead and report that
+scope explicitly; do not introduce a different style into one motion/rig set.
+
 For passive items that visually attach to the player character when
 equipped (e.g. chargebag on the back, technical_vest on the torso,
 bulletproof_hat on the head, bulkup on the arms).
@@ -9,7 +14,7 @@ before sending to Gemini MCP. See `SKILL.md` §7 for the rules behind
 this prompt.
 
 ```
-Pixel art character equip visual for "[ITEM_NAME]" — [CONCEPT].
+Character equip visual for "[ITEM_NAME]" — [CONCEPT].
 This is NOT an inventory icon. This is an OVERLAY that renders ON
 the player character skin at the [ATTACH_POINT] attach point.
 
@@ -24,9 +29,11 @@ Pose and rig:
   small body-part context it needs to align correctly.
 
 Style:
-- 16-bit retro pixel art, flat limited-saturation palette
-- 1–2 px thick black pixel outline, consistent with the player skin
-- NO painterly rendering, NO soft shading, NO photoreal product shot
+- Match the receiving character's accepted style and silhouette treatment.
+- For a painted character: soft hand-painted Korean fantasy, simple value
+  masses and restrained detail. No photoreal product gloss or neon.
+- For a scoped overlay on an existing pixel character: preserve that pixel
+  style only for continuity; do not mix a painted overlay onto a pixel rig.
 
 HUD-scale readability: at in-game scale the equip piece should be
 visibly "on" the character, not a floating silhouette. Keep any

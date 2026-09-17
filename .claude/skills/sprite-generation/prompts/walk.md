@@ -1,5 +1,10 @@
 # Walk Sheet Prompt Template — Separate L/R Pair (current convention)
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+The painted style below is for new designs/redesigns. For a scoped legacy
+continuity repair, match the existing accepted anchor instead and report that
+scope explicitly; do not introduce a different style into one motion/rig set.
+
 The walk-sheet deliverable is now a **separate left-walk sheet + separate
 right-walk sheet pair**, drawn natively per direction (no runtime mirror
 flip). See SKILL.md §13.1 for the convention rationale and
@@ -63,7 +68,7 @@ companion LEFT-walk sheet exactly):
 - [signature props / effects — name each one and its anatomical body
   side; e.g. "red hibiscus flower pinned to her RIGHT side of head",
   "buk drum carried at her LEFT hip"]
-- Thick black pixel outline
+- Clear outline treatment matching the accepted character anchor
 
 Anatomical side mapping for THIS sheet (RIGHT-walking, character faces
 viewer-RIGHT):
@@ -116,12 +121,10 @@ and shoulder counter-sway, hair drift, ribbon trail, sash flutter):
   lowest
 
 Style rules:
-- 16-bit retro pixel art, EXTREME chibi proportions (3-head-tall, head
-  ~35-40% of body height, oversized chibi eyes, round chubby face),
-  thick black pixel outlines
-- Flat limited-saturation pastel palette, clean hard-edged pixels
-- NO painterly rendering, NO soft anime shading, NO photorealism, NO
-  illustrative manga style, NO 5-head adult proportions
+- Stylized hand-painted 2D Korean fantasy, soft painterly shading,
+  large simple color/value shapes, restrained detail and a clear silhouette
+- Preserve the accepted character proportions, palette and identity
+- NO photoreal textures, plastic gloss, neon, dense microdetail or blurry edges
 - Silhouette continuity: head, hair, shoulders, torso read as ONE
   closed shape — no transparent gap between side hair and shoulders
 

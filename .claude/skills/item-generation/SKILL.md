@@ -21,6 +21,12 @@ description: |
 
 # Item Generation Pipeline (환격전)
 
+Read [the common art direction](../../../docs/art/art_direction.md) before
+generation or review. Use simplified painted objects, softly blended shading
+and clear small-scale silhouettes. “High-fidelity” below describes a clean
+production master, not permission for microdetail, product-photo rendering,
+plastic gloss or bright neon. Preserve existing dimensions/alpha contracts.
+
 Asset-generation plays for **item icons** and **character equip visuals**.
 Current runtime target is the Godot project **환격전** under
 `godot/`. Original Python/Pygame PingFighter item paths are legacy porting
@@ -283,14 +289,14 @@ Re-transition requires a separate user instruction. Registered shop-only
 assets are identified by `non_active_assets`; `unlanded_candidates` are
 not production registrations or permission to replace current catalog art.
 
-Active items share one premium Korean-fantasy presentation language:
+Active items share the common painted Korean-fantasy presentation language:
 
 - a clearly identifiable usable object in front;
 - the usable object isolated directly on transparency, with no common
   pedestal, plaque, backing plate, border, or tray behind it;
-- hand-painted material detail, smooth anti-aliased edges, controlled
-  soft shading, and a crisp silhouette;
-- one effect-colored accent plus warm metal highlights;
+- large painted color/value shapes, restrained material detail, smooth
+  anti-aliased edges, soft blended shading, and a crisp silhouette;
+- one controlled effect-colored accent plus muted warm metal highlights;
 - no words, numerals, watermark, full square background, or character.
 
 The runtime slot already supplies the shared UI frame. Active-item art
@@ -302,11 +308,12 @@ small effect accent.
 Required English phrasing inside every Godot active-item prompt:
 
 ```
-premium high-fidelity Korean-fantasy game item icon, generated at
-1024x1024 and delivered as a 256x256 transparent PNG, centered usable
+stylized soft hand-painted Korean Joseon folklore game item icon, generated at
+1024x1024 and delivered as a 256x256 transparent PNG, centered
 usable object isolated directly on transparency with no tray or backing plate,
-hand-painted material detail, smooth anti-aliased edges, controlled soft
-shading, crisp silhouette, readable at 24-42px in-game HUD,
+large color masses, simplified material detail, slight watercolor-like texture,
+soft blended shading, smooth anti-aliased edges, crisp silhouette,
+readable at 24-42px in-game HUD, NO neon or plastic 3D gloss,
 NO pixel art, NO text, NO numerals, NO character, NO full square background
 ```
 
@@ -318,13 +325,15 @@ Active-icon style knobs:
 | Production PNG | 256 × 256 px RGBA |
 | Subject fill | 68–82 % of canvas, centered; object silhouette fully readable |
 | Edge | Smooth anti-aliased silhouette with a restrained dark contour |
-| Color | Rich but controlled material shading; one strong effect accent |
+| Color | Simple softly blended material shading; one readable, restrained effect accent |
 | Background | Fully transparent around the isolated object |
 | Forbidden | Pixel art, text/numerals, photoreal product shot, full opaque square, pedestal, plaque, tray, border |
 
-Passive icons and pose-locked equip visuals retain their existing family
-rules unless their own task explicitly requests a matching high-fidelity
-conversion. Legendary / mythic frame rules in §6 still take precedence.
+New passive and legendary/mythic subjects follow the same common art direction.
+Keep category-specific dimensions, alpha, acquisition/tier signals and the
+legendary/mythic frame geometry in §6. Existing-character equip overlays and
+scoped continuity repairs preserve their accepted anchor as described in §7;
+these exceptions do not restore a global pixel-art or glossy-render default.
 
 ### 3.1. Readability at HUD scale is a first-generation requirement
 
@@ -513,7 +522,7 @@ Required mood cues:
 - **Controlled material highlights** on the object's main face — enough
   to describe brass, ceramic, glass, cloth, wood, or food without
   becoming a photoreal product shot.
-- **Bright saturated accent color** tied to the item's theme (red for
+- **Readable restrained accent color** tied to the item's theme (red for
   damage, cyan for utility, gold for reward, purple for chaotic /
   pandora-like, green for heal / poison by context).
 
@@ -544,7 +553,7 @@ Required mood cues:
 - **Warm or utility palette** that matches the slot family. Rough
   palette bands: leather / brown for belts and pouches, steel / gray
   for armor, gold / white for rings and amulets, green for
-  nature-themed passives, neon for tech-themed passives.
+  nature-themed passives, subdued cyan / blue-gray for tech-themed passives.
 - **No weapon / projectile / explosion hint** — those read as active.
 
 Transparent background. **No legendary frame stack** unless the item
@@ -652,9 +661,10 @@ renders ON the character, not the thing that renders IN the inventory.
 
 Rules:
 
-- Same 16-bit pixel art style as the player paddle and existing passive
-  equipment overlay family; the high-fidelity active-icon rule in §3 does
-  not apply to pose-locked character overlays.
+- Match the receiving character's accepted style. A scoped overlay for an
+  existing pixel character keeps that continuity; a new painted character's
+  overlay follows the common art direction. Do not mix the two within a rig
+  or call a legacy overlay repair a completed art-style migration.
 - Pose-locked to the paddle / player rig — the asset is drawn in the
   pose it will be composited in, not a standalone portrait.
 - Consistent outline thickness and palette with the player character.

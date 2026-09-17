@@ -1,5 +1,8 @@
 # Active Item Icon — Copy-Paste Prompt
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+Master resolution and delivery clarity do not require dense material detail.
+
 Replace `[ITEM_NAME]`, `[CONCEPT]`, `[ACCENT_COLOR]` before sending to
 Gemini MCP. See `SKILL.md` §4 for the rules behind this prompt.
 
@@ -8,7 +11,7 @@ before using this new-asset template. Fate Yut (`mystic_dice`) remains 32px;
 this template does not authorize converting it back to 256px.
 
 ```
-Premium high-fidelity Korean-fantasy game item icon for
+Simplified hand-painted Korean-fantasy game item icon for
 "[ITEM_NAME]" — [CONCEPT].
 
 Generation canvas: 1024 x 1024 px square. Deliver as a 256 x 256 RGBA
@@ -17,12 +20,12 @@ The isolated subject fills 68–82% of the canvas, centered with breathing
 room.
 
 Style:
-- polished hand-painted game icon matching the quality of the project's
-  Mugong and Chosik slot art
+- soft hand-painted game icon with large clear color/value shapes and
+  slight watercolor-like softness, consistent with the common art direction
 - isolated object directly on transparency; no octagonal or hexagonal
   tray, no pedestal, no plaque, no backing plate, no border, no floor
 - smooth anti-aliased edges, controlled soft shading, crisp silhouette,
-  rich material detail, restrained dark contour
+  restrained material detail, restrained dark contour
 - NO pixel art, NO photoreal product shot, NO full opaque square background
 
 Subject rules:
@@ -51,11 +54,11 @@ Accent-color examples:
 | Effect | Accent color |
 |---|---|
 | Damage / explosive | red / orange-red |
-| Utility / gadget | cyan / electric blue |
+| Utility / gadget | soft cyan / blue-gray |
 | Reward / gold | warm gold / yellow |
 | Pandora / chaos | purple / magenta |
 | Heal / medical | green / soft green |
-| Poison / venom | neon green / toxic yellow |
+| Poison / venom | muted moss green / desaturated olive |
 
 ## Output
 

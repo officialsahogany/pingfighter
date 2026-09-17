@@ -50,6 +50,13 @@ func _run() -> void:
 		return
 	_main.set_process(false)
 	_main.set_physics_process(false)
+	var texture_paths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+	var loader := preload("res://scripts/resources/project_resource_loader.gd")
+	for path: String in [texture_paths.GAUGE_ORB_FRAME_TEXTURE_PATH, texture_paths.DASH_ORB_STATE_ATLAS_TEXTURE_PATH, texture_paths.ACTIVE_ITEM_TRAY_FRAME_TEXTURE_PATH, texture_paths.TOP_BAR_CHROME_TEXTURE_PATH, preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd").PATH]:
+		var hud_texture: Texture2D = loader.get_cached_texture(path)
+		_expect(hud_texture is CompressedTexture2D, "production boot prewarms reference HUD: " + path)
+		if hud_texture != null:
+			_expect(hud_texture.get_image().is_compressed(), "reference HUD remains VRAM compressed: " + path)
 	for key in ["penguin_logo_intro", "stage_landing_intro", "stage_ball_spawn_intro"]:
 		var intro: Object = _module(key)
 		if intro != null:
@@ -79,9 +86,17 @@ func _run() -> void:
 	_module("battle_scene_effects_update_driver").update_effects(_main, _main.get("gameplay_modules"), 0.0)
 	_expect(float(_main.get("boss_paddle_width")) == (130.0 if _variant == "arachne" else 100.0), "production variant collision width applied")
 	_expect(float(_main.get("boss_hitbox_height")) == (52.0 if _variant == "arachne" else 40.0), "production variant collision height applied")
+	_set_active_tray_items(3)
+	_set_ember_hud_state(7, 7, 3, 3)
 	await _capture("serve")
 	var hud := _hud_geometry()
+	if _stage == 2 and _view == Vector2i(1334, 750):
+		await _capture_skill_tray_states()
+		await _capture_active_tray_states()
+		await _capture_ember_bar_states()
 	await _gimmicks()
+	if _stage == 2 and _view == Vector2i(1334, 750):
+		await _capture_reference_hud_slots()
 	if OS.has_environment("PW9_STAGE2_COMPARE_BASELINE"):
 		await _mobile_pixel_parity()
 	var floor_texture := _get_floor_texture()
@@ -103,6 +118,133 @@ func _run() -> void:
 	flow = null
 	tower = null
 	await _finish()
+
+
+func _capture_skill_tray_states() -> void:
+	var tray := preload("res://scripts/stages/common/boss_skill_card_tray_drawer.gd")
+	var loader := preload("res://scripts/resources/project_resource_loader.gd")
+	var texture: Texture2D = tray._texture
+	_expect(texture is CompressedTexture2D and texture == loader.get_cached_texture(tray.PATH), "shared skill tray uses the production boot import")
+	var before := _hud_geometry()
+	var bounds: Array = before.tray_rect
+	var rail := Rect2i(int(bounds[0]), int(bounds[1]) + 25, 6, int(bounds[3]) - 50)
+	var painted: Image = await _capture("skill_tray_painted")
+	tray._texture = null
+	var absent: Image = await _capture("skill_tray_absent")
+	_expect(tray._texture == null, "skill tray draw does not sync-load missing art")
+	var without_art := _hud_geometry()
+	_expect(before.cards == without_art.cards and before.tray_rect == without_art.tray_rect, "missing chrome preserves cards and obstacle bounds")
+	_expect(_tray_gold_pixels(painted, rail) > _tray_gold_pixels(absent, rail) + 15, "skill tray gold rails disappear on the missing-art reverse leg")
+	tray._texture = texture
+	var restored: Image = await _capture("skill_tray_restored")
+	_expect(_tray_gold_pixels(restored, rail) > _tray_gold_pixels(absent, rail) + 15, "skill tray rails return after restoring the same prewarmed texture")
+	print("PAINTED_SKILL_TRAY reverse_missing=PASS restored=PASS cards=", before.cards, " bounds=", bounds)
+
+
+func _set_ember_hud_state(player_current: int, player_max: int, boss_current: int, boss_max: int) -> void:
+	var run: Object = _module("tower_ascent_run_state")
+	if not run.has_started():
+		run.begin("painted-ember-hud-qa", {"gold": 679, "muhon": 4})
+	run.ember_current = player_current
+	run.ember_max = player_max
+	run.ember_intro_seen = true
+	var score: Object = _module("match_score_state")
+	score.configure_ember_goal(player_current, boss_max)
+	score.player_score = boss_max - boss_current
+	var ember: Object = _module("ember_run_life_state")
+	ember.begin_battle(run, score)
+	ember.battle_started_msec = 0
+	ember.sync()
+	_module("scoreboard_state").sync_score_rules(score, ember)
+
+
+func _capture_ember_bar_states() -> void:
+	var mini: Object = _module("scoreboard_renderer").top_mini_renderer
+	_expect(mini.last_ember_row_draw_count > 0, "production ember row draws live flames over the painted band")
+	_expect(mini.last_cloud_draw_count > 0, "production painted clouds occupy empty rail space")
+	_set_ember_hud_state(2, 7, 1, 3)
+	await _capture("ember_partial")
+	_set_ember_hud_state(12, 12, 12, 12)
+	await _capture("ember_twelve")
+	_set_ember_hud_state(0, 12, 0, 12)
+	await _capture("ember_empty")
+	_set_ember_hud_state(7, 7, 3, 3)
+	await _capture("ember_restored")
+	_expect(mini.last_cloud_draw_count > 0, "clouds return after maximum-capacity shrink")
+
+
+func _set_active_tray_items(count: int) -> void:
+	var catalog := preload("res://scripts/items/active_item_catalog.gd").new()
+	var items: Array = []
+	var names := ["gauge_charge", "ammo_box", "gauge_charge"]
+	var state: Object = _module("active_item_hud_state")
+	for index in range(count):
+		var item: Dictionary = catalog.build_item_by_name(names[index % names.size()])
+		_expect(not item.is_empty(), "active tray uses registered item icons")
+		items.append(item)
+		state.get_slot_status(index, item, Time.get_ticks_msec() - 500, 5000)
+	_main.set("active_item_slots", items)
+	state.set_selected_index(0)
+
+
+func _capture_active_tray_states() -> void:
+	var registry: Object = _main.get("gameplay_modules")
+	var builder: Object = _module("active_item_hud_layout")
+	var layout: Dictionary = builder.build_layout(Vector2(_view), Vector2.ZERO, Vector2(1334, 750), 1334, 3, 3)
+	var interaction: Object = _module("active_item_hud_interaction")
+	var mouse := InputEventMouseMotion.new()
+	mouse.position = layout.slot_rects[1].get_center()
+	interaction.handle_input(mouse, _main, registry, Callable(_main, "_get_module"), true)
+	_expect(interaction.get_hovered_slot_index() == 1, "live hover resolves inside the unchanged second slot")
+	await _capture("active_tray_hover")
+	mouse.position = Vector2(600, 300)
+	interaction.handle_input(mouse, _main, registry, Callable(_main, "_get_module"), true)
+	var items: Array = (_main.get("active_item_slots") as Array).duplicate(true)
+	items[0]["last_use_msec"] = _module("active_item_runtime").get_active_item_cooldown_time_msec(Time.get_ticks_msec()) - 1000
+	_main.set("active_item_slots", items)
+	var status: Dictionary = _module("active_item_hud_state").get_slot_status(0, items[0], Time.get_ticks_msec(), 5000, registry, _module("runtime_perk_state"))
+	_expect(float(status.cooldown_remaining_ratio) > 0.0, "live cooldown remains visible over the new tray")
+	await _capture("active_tray_cooldown")
+	_set_active_tray_items(8)
+	await _capture("active_tray_eight")
+	_set_active_tray_items(0)
+	await _capture("active_tray_empty")
+	_set_active_tray_items(3)
+	var restored: Image = await _capture("active_tray_three_restored")
+	var loader := preload("res://scripts/resources/project_resource_loader.gd")
+	var path: String = preload("res://scripts/resources/battle_core_texture_paths.gd").ACTIVE_ITEM_TRAY_FRAME_TEXTURE_PATH
+	loader.evict_cached_texture(path)
+	var fallback: Image = await _capture("active_tray_fallback")
+	_expect(loader.get_cached_texture(path) == null, "missing-art draw must not trigger lazy disk loading")
+	var strip := Rect2i(1246, 340, 5, 95)
+	_expect(_tray_gold_pixels(restored, strip) > _tray_gold_pixels(fallback, strip) + 30, "reference gold rails disappear on the missing-cache reverse leg")
+	loader.load_imported_texture(path)
+	await _capture("active_tray_final")
+
+
+func _tray_gold_pixels(shot: Image, rect: Rect2i) -> int:
+	var count := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var color := shot.get_pixel(x, y)
+			if color.r > 0.45 and color.g > 0.25 and color.r > color.g * 1.08 and color.b < color.g * 0.7:
+				count += 1
+	return count
+
+
+func _capture_reference_hud_slots() -> void:
+	var config: Object = _module("smasher_skill_config")
+	var saved_bonus: int = config.item_skill_slot_bonus
+	var saved_gauge: float = _main.get("special_gauge")
+	_main.set("special_gauge", 500.0)
+	await _capture("hud_full_gauge")
+	config.set_item_skill_slot_bonus(1)
+	_expect(config.get_max_skill_slots() == 6, "six-slot production owner fixture")
+	await _capture("hud_six_slots")
+	config.set_item_skill_slot_bonus(saved_bonus)
+	_main.set("special_gauge", saved_gauge)
+	_expect(config.get_max_skill_slots() == 5, "five-slot reverse leg")
+	await _capture("hud_five_slots_restored")
 
 
 func _get_floor_texture() -> Texture2D:
@@ -278,7 +420,8 @@ func _mobile_pixel_parity() -> void:
 func _capture(label: String) -> Image:
 	var shot: Image = await super._capture(label)
 	var waiting := bool(_module("round_flow_state").is_waiting_for_serve())
-	_expect(waiting == (label == "serve"), "capture uses actual serve/rally transition: " + label)
+	var expects_serve_wait := label == "serve" or label.begins_with("active_tray_") or label.begins_with("ember_") or label.begins_with("skill_tray_")
+	_expect(waiting == expects_serve_wait, "capture uses actual serve/rally transition: " + label)
 	var receipt := {"phase": label, "variant": _variant, "view": [_view.x, _view.y], "ball_active": _main.get("ball_active"), "waiting_for_serve": waiting, "boss_pos": str(_main.get("boss_pos")), "player_pos": str(_main.get("player_pos"))}
 	var file := FileAccess.open(_output.path_join("%s_%dx%d_%s_state.json" % [_variant, _view.x, _view.y, label]), FileAccess.WRITE)
 	file.store_string(JSON.stringify(receipt, "\t"))

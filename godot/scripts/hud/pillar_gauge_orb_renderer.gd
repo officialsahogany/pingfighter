@@ -1,10 +1,16 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+# Measured offline from the original RGBA art; align the hole, not its padded canvas.
+const CLOUD_FRAME_SOURCE_SIZE := Vector2(1254.0, 1254.0)
+const CLOUD_FRAME_SOURCE_CENTER := Vector2(625.38, 595.83)
+const CLOUD_FRAME_SOURCE_HOLE_RADIUS := 327.1
+const SIX_SLOT_LEFT_SOURCE_INSET := 200.0
 const BACKGROUND_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "frame_width"]
 const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "frame_texture", "static_lod", "glass_cache"]
-const FRAME_FIELDS := ["radius", "drawer", "frame_texture"]
-const ORNAMENT_FIELDS := ["center", "radius", "ornament_texture"]
+const FRAME_FIELDS := ["radius", "drawer", "frame_texture", "skill_slots"]
+const ORNAMENT_FIELDS := ["center", "radius", "ornament_texture", "frame_texture"]
 const VALUE_FIELDS := ["center", "radius", "scale", "drawer", "gauge_value", "gauge_max", "static_lod", "font"]
 
 const PillarOrbBackgroundCache := preload("res://scripts/hud/pillar_orb_background_cache.gd")
@@ -60,12 +66,13 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var geometry := [center, orb_radius, scale_factor, drawer]
 	var frame_texture: Variant = context.get("frame_texture", null)
 	var frame_layer: Node2D = host.layers[5]
-	var spin := float(context.get("frame_spin_angle", 0.0))
+	var spin := _get_frame_spin_angle(context)
 	frame_layer.set_retained_transform(Transform2D(-deg_to_rad(spin) if absf(spin) > 0.01 else 0.0, center))
-	var frame_key: Array = [orb_radius, drawer, frame_texture]
+	var skill_slots := int(context.get("skill_slots", 5))
+	var frame_key: Array = [orb_radius, drawer, frame_texture, skill_slots]
 	if not frame_layer.reuse(frame_key, FRAME_FIELDS):
-		frame_layer.submit_owned(Callable(self, "_draw_retained_frame"), [drawer, frame_texture, maxf(16.0, orb_radius)], frame_key, false)
-	var ornament_key: Array = [center, orb_radius, context.get("ornament_texture", null)]
+		frame_layer.submit_owned(Callable(self, "_draw_retained_frame"), [drawer, frame_texture, maxf(16.0, orb_radius), skill_slots], frame_key, false)
+	var ornament_key: Array = [center, orb_radius, context.get("ornament_texture", null), context.get("frame_texture", null)]
 	if not host.layers[9].reuse(ornament_key, ORNAMENT_FIELDS):
 		host.layers[9].submit_owned(Callable(self, "_draw_ki_jade_ornament_overlay"), [center, maxf(16.0, orb_radius), snapshot], ornament_key, false)
 	var glass_key: Array = drawer.get_retained_glass_key(get_orb_content_radius(maxf(16.0, orb_radius), frame_texture), Color(0.50, 0.74, 1.0, 1.0)) if drawer != null and drawer.has_method("get_retained_glass_key") else []
@@ -92,9 +99,35 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		host.layers[1 + part].submit_owned(Callable(self, "_draw_part"), [center, orb_radius, t, scale_factor, snapshot, part], key, continuous)
 
 
-func _draw_retained_frame(canvas: CanvasItem, drawer: Object, texture: Texture2D, radius: float) -> void:
+func _draw_retained_frame(canvas: CanvasItem, drawer: Object, texture: Texture2D, radius: float, skill_slots: int) -> void:
 	if drawer != null and texture != null:
-		drawer.draw_rotating_orb_frame_texture(canvas, texture, Vector2.ZERO, radius, 0.0)
+		_draw_frame(canvas, drawer, texture, Vector2.ZERO, radius, 0.0, skill_slots)
+
+
+static func is_cloud_frame(texture) -> bool:
+	return texture is Texture2D and texture.resource_path == TexturePaths.GAUGE_ORB_FRAME_TEXTURE_PATH
+
+
+func get_cloud_frame_draw_rect(center: Vector2, radius: float) -> Rect2:
+	var art_scale := radius * TEXTURED_FRAME_CONTENT_RADIUS_RATIO / CLOUD_FRAME_SOURCE_HOLE_RADIUS
+	return Rect2(center - CLOUD_FRAME_SOURCE_CENTER * art_scale, CLOUD_FRAME_SOURCE_SIZE * art_scale)
+
+
+func get_cloud_frame_source_rect(skill_slots: int) -> Rect2:
+	# The six-slot orbit occupies the left wing. Keep the round bezel anchored
+	# and suppress only that wing's outer span; all five-slot art stays intact.
+	var left := SIX_SLOT_LEFT_SOURCE_INSET if skill_slots > 5 else 0.0
+	return Rect2(left, 0.0, CLOUD_FRAME_SOURCE_SIZE.x - left, CLOUD_FRAME_SOURCE_SIZE.y)
+
+
+func _draw_frame(canvas: CanvasItem, drawer: Object, texture: Texture2D, center: Vector2, radius: float, spin: float, skill_slots: int = 5) -> void:
+	if is_cloud_frame(texture):
+		var rect := get_cloud_frame_draw_rect(center, radius)
+		var source := get_cloud_frame_source_rect(skill_slots)
+		var art_scale := rect.size.x / CLOUD_FRAME_SOURCE_SIZE.x
+		canvas.draw_texture_rect_region(texture, Rect2(rect.position + source.position * art_scale, source.size * art_scale), source)
+	else:
+		drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin)
 
 
 func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary, part: int) -> void:
@@ -116,6 +149,8 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 	var static_hud_lod := bool(context.get("pillar_hud_static_lod", false))
 	var flash_duration: float = max(0.001, float(context.get("flash_duration", 1.0)))
 	var flash_timer: float = max(0.0, float(context.get("flash_timer", 0.0)))
+	var frame_texture = context.get("frame_texture", null)
+	var painted := is_cloud_frame(frame_texture)
 	var pulse: float = 0.5 + 0.5 * sin(t * 4.0)
 	var glow_strength: float = 0.08 + 0.06 * pulse
 	if display_full_ratio >= 0.999:
@@ -124,13 +159,12 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 		glow_strength += 0.28 * (flash_timer / flash_duration)
 
 	if part in [-1, 0]:
-		var outer_glow_layers: int = 0 if static_hud_lod else (1 if lod_active else OUTER_GLOW_LAYERS)
+		var outer_glow_layers: int = 0 if static_hud_lod or painted else (1 if lod_active else OUTER_GLOW_LAYERS)
 		for layer in range(outer_glow_layers):
 			var glow_radius: float = radius + frame_width + 14.0 - float(layer) * 3.0
 			var alpha: float = glow_strength * (1.0 - float(layer) * 0.18)
 			canvas.draw_circle(center, glow_radius, Color(0.36, 0.58, 1.0, alpha))
 
-	var frame_texture = context.get("frame_texture", null)
 	var content_radius: float = get_orb_content_radius(radius, frame_texture)
 	if part in [-1, 1]:
 		if not (frame_texture is Texture2D):
@@ -156,7 +190,7 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 
 	if part in [-1, 2]:
 		var inner_limit_sq: float = (content_radius - 5.0) * (content_radius - 5.0)
-		var ambient_particle_count: int = 0 if static_hud_lod else (1 if lod_active else AMBIENT_PARTICLE_COUNT)
+		var ambient_particle_count: int = 0 if static_hud_lod or is_cloud_frame(frame_texture) else (1 if lod_active else AMBIENT_PARTICLE_COUNT)
 		for i in range(ambient_particle_count):
 			var pa: float = t * 0.8 + float(i) * 1.05
 			var orbit_r: float = (content_radius - 10.0) * (0.25 + 0.45 * abs(sin(pa * 0.5 + float(i) * 0.7)))
@@ -168,14 +202,14 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 				canvas.draw_circle(particle_pos, pa_size, Color(0.55, 0.78, 1.0, pa_alpha))
 				canvas.draw_circle(particle_pos, pa_size * 0.4, Color(1.0, 1.0, 1.0, pa_alpha * 0.5))
 
-		if not static_hud_lod:
+		if not static_hud_lod and not is_cloud_frame(frame_texture):
 			var core_pulse: float = 0.5 + 0.5 * sin(t * 3.0)
 			var core_alpha: float = 0.06 + 0.05 * core_pulse + display_full_ratio * 0.08
 			canvas.draw_circle(center, content_radius * 0.55, Color(0.30, 0.55, 1.0, core_alpha))
 			canvas.draw_circle(center, content_radius * 0.30, Color(0.50, 0.75, 1.0, core_alpha * 0.7))
 
 		fill_renderer.draw(canvas, pillar_drawer, center, content_radius, t, scale_factor, display_full_ratio, context)
-	if part in [-1, 3]:
+	if part in [-1, 3] and not is_cloud_frame(frame_texture):
 		if static_hud_lod and pillar_drawer.has_method("draw_pillar_orb_glass_lod"):
 			pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, Color(0.50, 0.74, 1.0, 1.0))
 		else:
@@ -184,7 +218,7 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 		if frame_texture is Texture2D:
 			var texture: Texture2D = frame_texture
 			var spin_angle: float = _get_frame_spin_angle(context)
-			pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
+			_draw_frame(canvas, pillar_drawer, texture, center, radius, spin_angle, int(context.get("skill_slots", 5)))
 		_draw_ki_jade_ornament_overlay(canvas, center, radius, context)
 
 	if part in [-1, 5]:
@@ -200,12 +234,13 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 
 		var ring_phase: float = fmod(t * 0.8, 1.0)
 		var ring_r: float = content_radius * (0.5 + ring_phase * 0.5)
-		var ring_alpha: float = 0.0 if static_hud_lod else 0.12 * (1.0 - ring_phase)
+		var ring_alpha: float = 0.0 if static_hud_lod or painted else 0.12 * (1.0 - ring_phase)
 		if ring_alpha > 0.01:
 			var idle_ring_segments: int = IDLE_RING_SEGMENTS_LOD if lod_active else IDLE_RING_SEGMENTS
 			canvas.draw_arc(center, ring_r, 0.0, TAU, idle_ring_segments, Color(0.50, 0.74, 1.0, ring_alpha), 1.5)
 
-		canvas.draw_circle(center, content_radius * 0.40, Color(0.78, 0.90, 1.0, 0.12 + display_full_ratio * 0.18))
+		if not painted:
+			canvas.draw_circle(center, content_radius * 0.40, Color(0.78, 0.90, 1.0, 0.12 + display_full_ratio * 0.18))
 	if part in [-1, 6]:
 		var gauge_text := "%d/%d" % [int(round(gauge_value)), int(round(gauge_max))]
 		var gauge_font_size: int = int(round(16.0 * scale_factor))
@@ -223,6 +258,9 @@ func get_orb_content_radius(orb_radius: float, frame_texture) -> float:
 
 
 func build_ki_jade_ornament_draw_spec(center: Vector2, radius: float, context: Dictionary) -> Dictionary:
+	# The reference collar already contains its single jade flower ornament.
+	if is_cloud_frame(context.get("frame_texture", null)):
+		return {}
 	var texture_value: Variant = context.get("ornament_texture", null)
 	if not (texture_value is Texture2D):
 		return {}
@@ -277,6 +315,9 @@ func _update_display_ratio(target_ratio: float, time_seconds: float) -> float:
 
 
 func _get_frame_spin_angle(context: Dictionary) -> float:
+	# Cloud wings and the top/bottom flowers remain anchored to the HUD.
+	if is_cloud_frame(context.get("frame_texture", null)):
+		return 0.0
 	# Static HUD LOD trims ornamental layers, but the event-triggered frame spin
 	# is just the already-drawn frame texture with a transform while active.
 	return float(context.get("frame_spin_angle", 0.0))

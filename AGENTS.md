@@ -46,6 +46,12 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
 - Cross-cutting runtime incidents and standing seals:
   `docs/godot_runtime_traps.md` via stable `GRT-NNN` anchors.
 - Shared work discipline: `docs/agent_operating_posture.md`.
+- All art creation, redesign and visual review must read
+  `docs/art/art_direction.md`: soft hand-painted Korean Joseon folklore art,
+  large color masses, restrained detail and gameplay readability. This user
+  standard supersedes older global pixel-art / no-painterly defaults. Preserve
+  existing-sheet style only for scoped continuity repairs as that document
+  specifies; do not report legacy repairs as completed style migration.
 - Item runtime: `docs/item_runtime_checklist.md`.
 - Character skill/perk runtime: `docs/character_skill_perk_checklist.md`.
 - Boss sprite runtime vocabulary: `docs/sprites/boss_sprite_runtime_contract.md`

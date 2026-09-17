@@ -12,6 +12,12 @@ description: |
 
 # UI HUD Generation Pipeline (환격전)
 
+Read [the common art direction](../../../docs/art/art_direction.md) before
+generation or review. HUD remains the clearest layer, with painted muted gold,
+teal, restrained flowers/cloud curves and soft material shading. Avoid neon
+rims, plastic glass/metal gloss and dense filigree. Evaluate the final composite,
+including live fills and existing icons, separately from the new frame.
+
 This skill owns generated bitmap art for large Godot **환격전** HUD chrome.
 The English product title is undecided; never invent one. Original
 Python/Pygame PingFighter HUD art is legacy reference

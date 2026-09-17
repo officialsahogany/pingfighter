@@ -1,5 +1,10 @@
 # Attack Sheet Prompt Template
 
+Read [the common art direction](../../../../docs/art/art_direction.md) first.
+The painted style below is for new designs/redesigns. For a scoped legacy
+continuity repair, match the existing accepted anchor instead and report that
+scope explicitly; do not introduce a different style into one motion/rig set.
+
 Copy, replace `[name]`, `[boss name]`, `[real stage number]`, `[code stage number]`,
 and the per-boss blocks.
 
@@ -52,9 +57,10 @@ Attack motion:
 - Impact frame conveys forward energy and pressure
 
 Style rules:
-- 16-bit retro pixel art, chibi proportions, thick black pixel outlines
-- Flat limited-saturation palette, clean hard-edged pixels
-- NO painterly rendering, NO soft shading, NO photorealism
+- Stylized hand-painted 2D Korean fantasy, soft painterly shading,
+  large simple color/value shapes, restrained detail and a clear silhouette
+- Preserve the accepted character proportions, palette and identity
+- NO photoreal textures, plastic gloss, neon, dense microdetail or blurry edges
 
 Output:
 - First generate items/[name]_boss_attack.jpeg

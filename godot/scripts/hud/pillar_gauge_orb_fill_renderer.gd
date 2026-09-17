@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const PillarOrbLiquidRouteReceipt := preload("res://scripts/hud/pillar_orb_liquid_route_receipt.gd")
 const PillarOrbLiquidDetail := preload("res://scripts/hud/pillar_orb_liquid_detail.gd")
 const PillarOrbLiquidFxHost := preload("res://scripts/hud/pillar_orb_liquid_fx_host.gd")
@@ -27,7 +28,9 @@ func draw(
 	if canvas == null or pillar_drawer == null:
 		return
 
-	var palette: Dictionary = _get_fill_palette(full_ratio)
+	var frame_texture: Variant = context.get("frame_texture", null)
+	var painted: bool = frame_texture is Texture2D and frame_texture.resource_path == TexturePaths.GAUGE_ORB_FRAME_TEXTURE_PATH
+	var palette: Dictionary = _get_fill_palette(full_ratio, painted)
 	var fill_top_color: Color = palette["top"]
 	var fill_bottom_color: Color = palette["bottom"]
 	var wave_glow: Color = palette["glow"]
@@ -59,12 +62,21 @@ func draw(
 			wave_glow,
 			float(context.get("hud_lod_scale", 1.0))
 		)
-	if bool(context.get("pillar_hud_static_lod", false)):
+	if bool(context.get("pillar_hud_static_lod", false)) or painted:
 		return
 	_draw_fill_glow(canvas, center, radius, full_ratio, wave_glow)
 
 
-func _get_fill_palette(full_ratio: float) -> Dictionary:
+func _get_fill_palette(full_ratio: float, painted: bool = false) -> Dictionary:
+	if painted:
+		# Keep the same charge thresholds while matching the painted jade collar.
+		if full_ratio >= 0.999:
+			return {"top": Color(0.78, 0.67, 0.40), "bottom": Color(0.40, 0.30, 0.14), "glow": Color(0.84, 0.76, 0.56)}
+		if full_ratio >= 0.75:
+			return {"top": Color(0.43, 0.67, 0.71), "bottom": Color(0.16, 0.36, 0.46), "glow": Color(0.68, 0.79, 0.78)}
+		if full_ratio < 0.35:
+			return {"top": Color(0.26, 0.45, 0.56), "bottom": Color(0.10, 0.23, 0.32), "glow": Color(0.54, 0.68, 0.72)}
+		return {"top": Color(0.33, 0.56, 0.65), "bottom": Color(0.13, 0.30, 0.41), "glow": Color(0.61, 0.74, 0.76)}
 	var fill_top_color: Color = Color(0.36, 0.70, 1.0, 1.0)
 	var fill_bottom_color: Color = Color(0.10, 0.26, 0.72, 1.0)
 	var wave_glow: Color = Color(0.82, 0.94, 1.0, 1.0)
