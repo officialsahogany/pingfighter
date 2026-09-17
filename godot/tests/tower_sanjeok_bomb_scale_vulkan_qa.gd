@@ -118,8 +118,22 @@ func _run() -> void:
 		"boss_pos": backdrop.boss_pos, "boss_paddle_width": 100.0,
 		"player_pos": backdrop.player_pos, "player_paddle_size": Vector2(100.0, 40.0),
 	}
+	var to_screen := func(game: Vector2) -> Vector2:
+		return game_offset + game * render_scale
 	bomb.update(1.0, context, {}, false)
-	_expect(bomb.bombs.size() == 1, "production bomb state threw on the 1334 field")
+	# 피드백28 B7: 준비동작 — 보스 손의 폭탄이 실제 프레임버퍼에 그려진다(표적 링 없음).
+	_expect(bomb.is_winding_up() and bomb.bombs.is_empty(), "production bomb state starts the wind-up on the 1334 field")
+	bomb.update(Bomb.WINDUP_FRAMES * 0.5, context, {}, false)
+	var baseline: Image = await _capture(backdrop, renderer, canvas, context, {}, "%s_baseline" % _tag)
+	var windup: Image = await _capture(backdrop, renderer, canvas, context, bomb.get_draw_context(), "%s_windup" % _tag)
+	var hand_box := _changed_bbox(windup, baseline, _region(to_screen.call(bomb.windup_hand_position), GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 1.6))
+	_expect(hand_box.size.x >= GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 0.5 and hand_box.size.y >= GrenadeRenderer.GRENADE_DRAW_SIZE * render_scale * 0.5, "wind-up: the held bomb is visible at the boss hand (%s)" % str(hand_box))
+	var player_center: Vector2 = backdrop.player_pos + Vector2(50.0, 20.0)
+	var early_ring := _changed_bbox(windup, baseline, _region(to_screen.call(player_center), 40.0 * render_scale))
+	_expect(not early_ring.has_area(), "wind-up: no target ring on the player before the throw (%s)" % str(early_ring))
+	_receipt["windup"] = {"hand_game": str(bomb.windup_hand_position), "hand_bbox": str(hand_box), "progress": bomb.get_windup_progress()}
+	bomb.update(Bomb.WINDUP_FRAMES * 0.5, context, {}, false)
+	_expect(bomb.bombs.size() == 1, "production bomb state threw on the 1334 field after the wind-up")
 	if bomb.bombs.is_empty():
 		await _finish()
 		return
@@ -129,13 +143,10 @@ func _run() -> void:
 	bomb.update(Bomb.FLIGHT_FRAMES * 0.5, context, {}, false)
 	var projectile_pos: Vector2 = bomb.bombs[0]["position"]
 	bomb.bombs[0]["trail"] = []
-	var baseline: Image = await _capture(backdrop, renderer, canvas, context, {}, "%s_baseline" % _tag)
 	var flight: Image = await _capture(backdrop, renderer, canvas, context, bomb.get_draw_context(), "%s_flight" % _tag)
 	var debug: Dictionary = host.get_debug_state()
 	_expect(Vector2(debug.clip_size) == Vector2(WIDTH, HEIGHT), "production host clip is (1334, 750), got %s" % str(debug.clip_size))
 	_expect(host.position.is_equal_approx(game_offset) and host.scale.is_equal_approx(Vector2.ONE * render_scale), "host maps game units through game_offset / uniform render_scale")
-	var to_screen := func(game: Vector2) -> Vector2:
-		return game_offset + game * render_scale
 	var ring_half := Bomb.EXPLOSION_RADIUS / 0.72 * render_scale
 	var ring_box := _changed_bbox(flight, baseline, _region(to_screen.call(target), ring_half + 8.0))
 	var ring_ratio := _ratio(ring_box)

@@ -1184,6 +1184,8 @@ func _run_stage1_runtime_prewarm_step(owner: Object, module_getter: Callable, st
 					return false
 			elif actor_renderer != null and actor_renderer.has_method("prewarm_assets"):
 				actor_renderer.prewarm_assets()
+			if actor_renderer != null and actor_renderer.has_method("prewarm_runtime_nodes"):
+				actor_renderer.prewarm_runtime_nodes(owner)
 	return true
 
 

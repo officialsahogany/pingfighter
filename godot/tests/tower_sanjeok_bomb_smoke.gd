@@ -15,9 +15,11 @@ var assertions := 0
 class AudioProbe:
 	extends RefCounted
 	var throws := 0
+	var throw_befores := 0
 	var explosions := 0
 	func update(_delta: float) -> void: pass
 	func play_throw() -> void: throws += 1
+	func play_throw_before() -> void: throw_befores += 1
 	func play_sanjeok_bomb_explosion() -> void: explosions += 1
 
 class Cleanse:
@@ -66,7 +68,10 @@ func _run() -> void:
 	effects.update(19.0, context, deps)
 	_expect(bomb.bombs.is_empty(), "no throw before twenty seconds")
 	effects.update(1.0, context, deps)
-	_expect(bomb.bombs.size() == 1 and audio.throws == 1, "production effects route throws at twenty seconds")
+	# 피드백28 B7: 준비동작(0.6초, 플레이어 폭화탄 예비동작과 같은 길이·같은 소리)이 먼저다.
+	_expect(bomb.bombs.is_empty() and bomb.is_winding_up() and audio.throw_befores == 1 and audio.throws == 0, "twenty seconds starts the wind-up with the throw_before cue")
+	effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
+	_expect(bomb.bombs.size() == 1 and audio.throws == 1 and not bomb.is_winding_up(), "production effects route throws when the wind-up ends")
 	if bomb.bombs.is_empty():
 		_finish()
 		return
@@ -109,6 +114,7 @@ func _run() -> void:
 		bomb.cooldown_remaining_frames = 0.0
 		context["player_pos"] = Vector2(330, 680)
 		effects.update(1.0 / 60.0, context, deps)
+		effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
 		context["player_pos"].x += distance
 		effects.update(3.0, context, deps)
 		_expect(status.is_player_stun_active() == (distance <= 133.0), "inclusive radius edge vs outside: %s" % distance)
@@ -119,6 +125,7 @@ func _run() -> void:
 		bomb.cooldown_remaining_frames = 0.0
 		context["player_pos"] = Vector2(330, 680)
 		effects.update(1.0 / float(hz), context, deps)
+		effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
 		for frame in range(hz * 3 - 1): effects.update(1.0 / float(hz), context, deps)
 		_expect(not bomb.bombs.is_empty() and not status.is_player_stun_active(), "fuse pre-boundary at %d Hz" % hz)
 		effects.update(1.0 / float(hz), context, deps)
@@ -139,6 +146,7 @@ func _run() -> void:
 	_expect(bomb.bombs.is_empty(), "club charge and bomb throw cannot overlap")
 	state.reset_round()
 	effects.update(1.0 / 60.0, context, deps)
+	effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
 	context["active_item_boss_skill_cooldown_paused"] = true
 	effects.update(3.0, context, deps)
 	_expect(bomb.bombs.is_empty() and status.is_player_stun_active() and bomb.cooldown_remaining_frames == 1200.0, "thrown fuse continues while boss cooldown paused")
@@ -150,6 +158,7 @@ func _run() -> void:
 		bomb.cooldown_remaining_frames = 0.0
 		deps[gate] = Cleanse.new() if gate == "smasher_cleanse_state" else Armor.new()
 		effects.update(1.0 / 60.0, context, deps)
+		effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
 		var result := effects.update(3.0, context, deps)
 		_expect(not status.is_player_stun_active() and bomb.explosion_zones.size() == 1, "immunity blocks stun but keeps explosion: " + gate)
 		_expect(motion.knockback_timer == 0.0, "same immunity also blocks knockback: " + gate)
@@ -166,7 +175,7 @@ func _run() -> void:
 			if boundary == "serve": boundary_context["ball_active"] = false
 			else: boundary_context["current_stage"] = 2
 			effects.update(1.0 / 60.0, boundary_context, deps)
-		_expect(bomb.bombs.is_empty() and bomb.explosion_zones.is_empty(), "cleanup at " + boundary)
+		_expect(bomb.bombs.is_empty() and bomb.explosion_zones.is_empty() and not bomb.is_winding_up(), "cleanup at " + boundary)
 	state.reset()
 	bomb.cooldown_remaining_frames = 0.0
 	context["short_hitstop_active"] = true
@@ -178,6 +187,7 @@ func _run() -> void:
 	bomb.cooldown_remaining_frames = 0.0
 	var throws_before: int = audio.throws
 	effects.update(1.0 / 60.0, context, deps)
+	effects.update(Bomb.WINDUP_FRAMES / 60.0, context, deps)
 	_expect(parry.calls == 1 and bomb.bombs.is_empty() and bomb.cooldown_remaining_frames == 1200.0 and audio.throws == throws_before, "shared skill parry cancels throw and consumes cooldown once")
 	deps.erase("runtime_perk_state")
 	registry.flow.encounter_id = ""

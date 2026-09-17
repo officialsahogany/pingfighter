@@ -38,9 +38,35 @@ static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 	callbacks["update_player_control"].call(1.0 / 60.0)
 	bomb.cooldown_remaining_frames = 1.0
 	callbacks["update_effects"].call(1.0 / 60.0)
-	if bomb.bombs.size() != 1:
-		qa.call("_fail", "production effects did not throw bomb")
+	# 피드백28 B7: 준비동작(36f) — 실제 전투 화면에서 보스 손의 폭탄과 들어 올린 자세를 잡고, 준비가 끝나야 던진다.
+	if not bomb.is_winding_up() or not bomb.bombs.is_empty():
+		qa.call("_fail", "production effects did not start the bomb wind-up")
 		return
+	for windup_frame in range(int(Bomb.WINDUP_FRAMES * 0.5)):
+		callbacks["update_effects"].call(1.0 / 60.0)
+	var windup_draw: Dictionary = state.get_draw_context()
+	if not bool(windup_draw.get("boss_hit_active", false)) or int(windup_draw.get("boss_hit_frame", -1)) != 0:
+		qa.call("_fail", "wind-up must hold the raised boss pose (hit frame 0)")
+	main.queue_redraw()
+	await qa.process_frame
+	var with_windup: Image = await qa.call("_encounter_capture", main, "sanjeok_bomb_windup.png", SIZE)
+	if not fx_host.visible or not bool(fx_host.layer.windup.get("active", false)):
+		qa.call("_fail", "wind-up must show the held bomb through the prewarmed host")
+	# 역검사: 준비 상태를 잠시 지우면 손의 폭탄 픽셀이 사라져야 한다.
+	var saved_windup: float = bomb.windup_remaining_frames
+	bomb.windup_remaining_frames = 0.0
+	var without_windup: Image = await qa.call("_encounter_capture", main, "sanjeok_bomb_windup_reverse.png", SIZE)
+	bomb.windup_remaining_frames = saved_windup
+	var windup_pixels := int(qa.call("_count_changed_pixels", with_windup, without_windup, _region(bomb.windup_hand_position, 34.0), 0.06))
+	if windup_pixels < 100: qa.call("_fail", "wind-up held bomb pixels absent at the boss hand: %d" % windup_pixels)
+	var windup_ticks := 0
+	while bomb.bombs.is_empty() and windup_ticks < int(Bomb.WINDUP_FRAMES) + 2:
+		callbacks["update_effects"].call(1.0 / 60.0)
+		windup_ticks += 1
+	if bomb.bombs.size() != 1:
+		qa.call("_fail", "production effects did not throw bomb after the wind-up")
+		return
+	print("sanjeok_bomb_visual: windup=1 windup_frames=%d host_held_bomb=1 windup_pixels=%d throw_after_ticks=%d" % [int(Bomb.WINDUP_FRAMES), windup_pixels, windup_ticks])
 	var start: Vector2 = bomb.bombs[0]["position"]
 	var target: Vector2 = bomb.bombs[0]["target_position"]
 	await qa.call("_encounter_capture", main, "sanjeok_bomb_throw.png", SIZE)

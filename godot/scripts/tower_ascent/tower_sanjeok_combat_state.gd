@@ -192,10 +192,15 @@ func get_draw_context() -> Dictionary:
 		"sanjeok_club_charge_progress": 1.0 - charge_remaining_frames / CHARGE_FRAMES,
 	}
 	result.merge(bomb_state.get_draw_context())
-	if bomb_state.throw_remaining_frames > 0.0:
+	if bomb_state.is_winding_up():
+		# 피드백28 B7: 준비동작은 들어 올린 자세(0번 프레임)로 멈춰 있고, 던지는 24프레임이 1→3 을 잇는다.
 		result["boss_dash_active"] = false
 		result["boss_hit_active"] = true
-		result["boss_hit_frame"] = mini(3, int((24.0 - bomb_state.throw_remaining_frames) / 6.0))
+		result["boss_hit_frame"] = 0
+	elif bomb_state.throw_remaining_frames > 0.0:
+		result["boss_dash_active"] = false
+		result["boss_hit_active"] = true
+		result["boss_hit_frame"] = mini(3, 1 + int((24.0 - bomb_state.throw_remaining_frames) / 8.0))
 	if preparing or is_holding_ball() or recovery_remaining_frames > 0.0:
 		result["boss_dash_active"] = false
 		result["boss_hit_active"] = true
@@ -229,6 +234,7 @@ func get_hud_context() -> Dictionary:
 func _blocked(context: Dictionary) -> bool:
 	return (
 		bomb_state.throw_remaining_frames > 0.0
+		or bomb_state.is_winding_up()
 		or bool(context.get("active_item_boss_skill_cooldown_paused", false))
 		or bool(context.get("active_item_boss_stun_active", false))
 		or bool(context.get("boss_whip_post_stun_active", false))

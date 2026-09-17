@@ -149,6 +149,8 @@ func _verify_wide_update_path() -> void:
 	var context := {"current_stage": 1, "ball_active": true, "width": WIDE, "height": 750.0, "boss_pos": Vector2(617.0, 49.0),
 		"boss_paddle_width": 100.0, "player_pos": Vector2(1150.0, 688.0), "player_paddle_size": paddle}
 	bomb.update(1.0, context, deps, false)
+	_expect(bomb.bombs.is_empty() and bomb.is_winding_up(), "ready frame starts the wind-up (feedback28 B7)")
+	bomb.update(Bomb.WINDUP_FRAMES, context, deps, false)
 	_expect(bomb.bombs.size() == 1 and bomb.bombs[0]["target_position"] == Vector2(1200.0, 708.0), "1334 field target is the player center beyond x=760 (no 760 clamp)")
 	bomb.update(Bomb.FUSE_FRAMES, context, deps, false)
 	_expect(bomb.bombs.is_empty() and bomb.explosion_zones.size() == 1 and status.is_player_stun_active() and motion.knockback_timer > 0.0, "detonation hits the wide-field player once at landing")

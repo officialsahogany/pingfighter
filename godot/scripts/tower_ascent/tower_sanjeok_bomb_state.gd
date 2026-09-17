@@ -11,6 +11,11 @@ const SKILL_NAME := "화약탄 투척"
 const COOLDOWN_FRAMES := 20.0 * 60.0
 const FUSE_FRAMES := 3.0 * 60.0
 const FLIGHT_FRAMES := 60.0
+# 피드백28 B7(2026-09-18): 플레이어 폭화탄 예비동작(GRENADE_THROW_WINDUP_MSEC 600ms)과 같은 길이의 준비동작.
+# 준비 시작에 play_throw_before, 던질 때 play_throw(플레이어와 같은 소리). 준비 중 보스 손에 폭탄이 보이고 표적은 던지는
+# 순간의 플레이어 위치로 정한다(준비동작이 곧 텔). 보스 경직·곤봉과 겹치면 취소(짧은 재시도 대기), 쿨다운 정지면 준비도 멈춘다.
+const WINDUP_FRAMES := float(PlayerGrenade.GRENADE_THROW_WINDUP_MSEC) * 60.0 / 1000.0
+const WINDUP_CANCEL_RETRY_FRAMES := 2.0 * 60.0
 const ARC_HEIGHT := 120.0
 const EXPLOSION_RADIUS := PlayerGrenade.GRENADE_EXPLOSION_RADIUS * 0.70
 const STUN_FRAMES := 1.2 * 60.0
@@ -24,6 +29,8 @@ var age_frames := 0.0
 var bombs: Array = []
 var explosion_zones: Array = []
 var throw_remaining_frames := 0.0
+var windup_remaining_frames := 0.0
+var windup_hand_position := Vector2.ZERO
 
 
 func reset() -> void:
@@ -36,6 +43,7 @@ func reset_round() -> void:
 	explosion_zones.clear()
 	age_frames = 0.0
 	throw_remaining_frames = 0.0
+	windup_remaining_frames = 0.0
 	cooldown_paused = false
 
 
@@ -49,6 +57,7 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary, club_busy: 
 	var step := maxf(0.0, fps_scale)
 	throw_remaining_frames = maxf(0.0, throw_remaining_frames - step)
 	cooldown_paused = bool(context.get("active_item_boss_skill_cooldown_paused", false))
+	var cooldown_before := cooldown_remaining_frames
 	if not cooldown_paused:
 		cooldown_remaining_frames = maxf(0.0, cooldown_remaining_frames - step)
 	for zone: Dictionary in explosion_zones:
@@ -71,10 +80,49 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary, club_busy: 
 			bombs.clear()
 			_explode(target, context, deps)
 		return
+	if windup_remaining_frames > 0.0:
+		# 준비 중: 경직·곤봉이 끼어들면 취소, 쿨다운 정지면 정지, 아니면 진행해 0 이 되는 프레임에 던진다.
+		if club_busy or _boss_disabled(context, deps):
+			windup_remaining_frames = 0.0
+			cooldown_remaining_frames = WINDUP_CANCEL_RETRY_FRAMES
+			return
+		if cooldown_paused or step <= 0.0:
+			return
+		windup_hand_position = _hand_position(context)
+		windup_remaining_frames = maxf(0.0, windup_remaining_frames - step)
+		if windup_remaining_frames <= 0.0:
+			_release(context, deps)
+		return
 	if step <= 0.0 or cooldown_remaining_frames > 0.0 or cooldown_paused or club_busy or _boss_disabled(context, deps):
 		return
+	windup_remaining_frames = WINDUP_FRAMES
+	windup_hand_position = _hand_position(context)
+	_play_audio(deps, "play_throw_before")
+	# 큰 물리 스텝(캐치업·큰 dt)에서 쿨다운이 스텝 도중 0 이 됐으면 남은 스텝만큼 준비도 진행한다(60fps 에서는 ≤1프레임).
+	var leftover := maxf(0.0, step - cooldown_before)
+	if leftover > 0.0:
+		windup_remaining_frames = maxf(0.0, windup_remaining_frames - leftover)
+		if windup_remaining_frames <= 0.0:
+			_release(context, deps)
+
+
+func is_winding_up() -> bool:
+	return windup_remaining_frames > 0.0
+
+
+func get_windup_progress() -> float:
+	if windup_remaining_frames <= 0.0:
+		return 0.0
+	return clampf(1.0 - windup_remaining_frames / WINDUP_FRAMES, 0.0, 1.0)
+
+
+func _hand_position(context: Dictionary) -> Vector2:
 	var boss_pos: Vector2 = context.get("boss_pos", Vector2(330.0, 25.0))
-	var start := boss_pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5 - 26.0, 30.0)
+	return boss_pos + Vector2(float(context.get("boss_paddle_width", 100.0)) * 0.5 - 26.0, 30.0)
+
+
+func _release(context: Dictionary, deps: Dictionary) -> void:
+	var start := _hand_position(context)
 	cooldown_remaining_frames = COOLDOWN_FRAMES
 	if Parry.try_parry(SKILL_ID, SKILL_NAME, context, deps, start): return
 	var target := _player_center(context)
@@ -87,14 +135,15 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary, club_busy: 
 
 
 func get_draw_context() -> Dictionary:
-	return {"sanjeok_bombs": bombs, "sanjeok_bomb_explosions": explosion_zones, "sanjeok_bomb_fuse_ratio": clampf(age_frames / FUSE_FRAMES, 0.0, 1.0)}
+	return {"sanjeok_bombs": bombs, "sanjeok_bomb_explosions": explosion_zones, "sanjeok_bomb_fuse_ratio": clampf(age_frames / FUSE_FRAMES, 0.0, 1.0),
+		"sanjeok_bomb_windup": {"active": is_winding_up(), "progress": get_windup_progress(), "position": windup_hand_position}}
 
 
 func get_hud_entry() -> Dictionary:
 	var ready := cooldown_remaining_frames <= 0.0
 	var status := "ready" if ready else "charging"
 	if cooldown_paused and not ready: status = "paused"
-	if not bombs.is_empty(): status = "casting"
+	if not bombs.is_empty() or is_winding_up(): status = "casting"
 	return {
 		"id": SKILL_ID, "label": SKILL_NAME, "name": SKILL_NAME,
 		"trigger_type": Trigger.TRIGGER_INSTANT, "trigger_label": Trigger.get_label(Trigger.TRIGGER_INSTANT),

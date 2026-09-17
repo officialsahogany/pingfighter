@@ -431,6 +431,7 @@ env:
     res://tests/tower_sanjeok_club_strike_smoke.gd
     res://tests/tower_sanjeok_bomb_scale_smoke.gd
     res://tests/tower_sanjeok_bomb_smoke.gd
+    res://tests/feedback28_b7_sanjeok_bomb_windup_smoke.gd
     res://tests/tower_sanjeok_combat_art_smoke.gd
     res://tests/tower_sanjeok_map_smoke.gd
     res://tests/tower_monkey_forest_event_smoke.gd

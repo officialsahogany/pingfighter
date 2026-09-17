@@ -2,6 +2,8 @@ param(
     [switch]$Sanjeok,
     [switch]$EncounterCombat,
     [switch]$SanjeokSkill,
+    [switch]$SanjeokBomb,
+    [switch]$SanjeokCards,
     [switch]$SanjeokMap,
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -10,6 +12,8 @@ param(
 $ErrorActionPreference = "Stop"
 if ($Sanjeok -and $EncounterCombat) { throw 'Select one Tower visual QA scenario per run' }
 if ($SanjeokSkill -and -not $EncounterCombat) { throw 'SanjeokSkill requires EncounterCombat' }
+if ($SanjeokBomb -and -not $EncounterCombat) { throw 'SanjeokBomb requires EncounterCombat' }
+if ($SanjeokCards -and -not $EncounterCombat) { throw 'SanjeokCards requires EncounterCombat' }
 if ($SanjeokMap -and -not $EncounterCombat) { throw 'SanjeokMap requires EncounterCombat' }
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
@@ -42,6 +46,8 @@ try {
     $qaArguments = ""
     if ($EncounterCombat) { $qaArguments = " --verbose -- --encounter-combat" }
     if ($SanjeokSkill) { $qaArguments += " --sanjeok-skill" }
+    if ($SanjeokBomb) { $qaArguments += " --sanjeok-bomb" }
+    if ($SanjeokCards) { $qaArguments += " --sanjeok-cards" }
     if ($SanjeokMap) { $qaArguments += " --sanjeok-map" }
     if ($Sanjeok) { $qaArguments = " -- --sanjeok" }
     $ErrorActionPreference = "Continue"
@@ -105,11 +111,32 @@ try {
         return
     }
     if ($EncounterCombat) {
+        if ($SanjeokCards -and (-not $outputText.Contains('sanjeok_skillcard_visual: size=1440x900 cards=2 dedicated_art=1 missing_cache_reverse=1') -or -not $outputText.Contains('sanjeok_skillcard_visual: size=2020x1246 cards=2 dedicated_art=1 missing_cache_reverse=1'))) {
+            throw "Sanjeok dedicated skill-card art visual QA missing marker; log: $logPath"
+        }
+        if ($SanjeokBomb -and -not $outputText.Contains('sanjeok_bomb_visual: windup=1 windup_frames=36 host_held_bomb=1')) {
+            throw "Sanjeok bomb visual QA missing wind-up marker (feedback28 B7); log: $logPath"
+        }
+        if ($SanjeokBomb -and -not $outputText.Contains('sanjeok_bomb_visual: knockback=fire_event input_locked=1 settled_during_stun=1')) {
+            throw "Sanjeok bomb visual QA missing knockback marker; log: $logPath"
+        }
+        if ($SanjeokBomb -and (-not $outputText.Contains('sanjeok_bomb_visual: ok size=1440x900 production_effects=1 parabola=1 fuse=3 radius=133 stun=1.2 hud=2 pixels=1 cleanup=1') -or -not $outputText.Contains('sanjeok_bomb_visual: clip=playfield prewarmed_host=1'))) {
+            throw "Sanjeok bomb visual QA missing production marker; log: $logPath"
+        }
         $encounterMarker = "tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 sanjeok_states=7 scoreboard_name=1 restored_name=1 runtime_cells=64 restored_art=1"
         if ($SanjeokMap -and (-not $outputText.Contains('sanjeok_stockade_map_visual: ok sizes=1440x900,2020x1246 layers=3 missing_layer_reverse=1 restored=1') -or -not $outputText.Contains('sanjeok_stockade_map_visual: border_pixels=1'))) {
             throw "Sanjeok map visual QA missing production marker; log: $logPath"
         }
-        if ($SanjeokSkill -and (-not $outputText.Contains('sanjeok_club_strike_visual: ok size=1440x900 production_ball=1 windup=1 vertical=1 boost=1.5 guard_restore=1 hud_only_sanjeok=1') -or -not $outputText.Contains('sanjeok_club_strike_visual: reentry_cooldown=1'))) {
+        if ($SanjeokMap -and -not $outputText.Contains('sanjeok_stockade_map_visual: floor_direct_pixels=1 bitmap_layers=2 retired_floor_unloaded=1')) {
+            throw "Sanjeok direct floor QA missing pixel marker; log: $logPath"
+        }
+        if ($SanjeokMap -and -not $outputText.Contains('sanjeok_stockade_map_visual: plank_palette_pixels=3')) {
+            throw "Sanjeok plank pattern QA missing pixel marker; log: $logPath"
+        }
+        if ($SanjeokMap -and -not $outputText.Contains('sanjeok_stockade_map_visual: frame_contact_edges=4 interior_clear=1 sizes=2')) {
+            throw "Sanjeok timber frame QA missing edge-contact marker; log: $logPath"
+        }
+        if ($SanjeokSkill -and (-not $outputText.Contains('sanjeok_club_strike_visual: ok size=1440x900 production_ball=1 windup=1 vertical=1 boost=1.5 guard_restore=1 hud_only_sanjeok=1') -or -not $outputText.Contains('sanjeok_club_strike_visual: reentry_cooldown=1') -or -not $outputText.Contains('sanjeok_club_strike_visual: charge_seconds=1 pinned_ball=1 pinned_boss=1 release_frame=3 energy_pixels=') -or -not $outputText.Contains('sanjeok_club_strike_visual: baseline=ordinary_return incoming_restore=1'))) {
             throw "Sanjeok skill visual QA missing production marker; log: $logPath"
         }
         if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($encounterMarker) -or -not $outputText.Contains("tower_event_encounter_visual: ok")) {
