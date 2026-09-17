@@ -1,0 +1,100 @@
+﻿{
+    "status":  "asset_gates_passed",
+    "scratch_project":  "D:\\codex_tmp\\feedback28_bitmap_20260917\\godot\\.godot\\feedback28_bitmap\\editor_43716_20260917100653733",
+    "runs":  [
+                 {
+                     "phase":  "editor_import",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "D:\\codex_tmp\\feedback28_bitmap_20260917\\docs\\art_candidates\\feedback28_bitmap\\qa\\accepted_3172_20260917100830054\\editor_import_3172_20260917100830054.log"
+                 },
+                 {
+                     "phase":  "imported_load",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "D:\\codex_tmp\\feedback28_bitmap_20260917\\docs\\art_candidates\\feedback28_bitmap\\qa\\accepted_3172_20260917100830054\\imported_load_3172_20260917100830054.log"
+                 },
+                 {
+                     "phase":  "negative_size",
+                     "exit":  3,
+                     "priority":  "BelowNormal",
+                     "log":  "D:\\codex_tmp\\feedback28_bitmap_20260917\\docs\\art_candidates\\feedback28_bitmap\\qa\\accepted_3172_20260917100830054\\negative_size_3172_20260917100830054.log"
+                 },
+                 {
+                     "phase":  "vulkan",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "D:\\codex_tmp\\feedback28_bitmap_20260917\\docs\\art_candidates\\feedback28_bitmap\\qa\\accepted_3172_20260917100830054\\vulkan_3172_20260917100830054.log"
+                 }
+             ],
+    "assets":  [
+                   {
+                       "path":  "assets/sprites/perks/accepted/feedback28/smasher_nimbus_ride_manual_icon.png",
+                       "source_sha256":  "eab5a52ab761e51bb712c6b56b43fd721809923c5eccccb02d909c322874c66b",
+                       "sidecar_sha256":  "04bf96a7a7f3f6f759c285b4249c8a40e3446150f6ae2559600ecdce51193950",
+                       "artifacts":  [
+                                         {
+                                             "path":  ".godot/imported/smasher_nimbus_ride_manual_icon.png-cec7c0e6bade75f543483626e7d5e6f2.ctex",
+                                             "sha256":  "899c904bdeb63c59e86ca0d32d3f3934b67ab6c85fbad969b7daca9bc7ba0bae"
+                                         },
+                                         {
+                                             "path":  ".godot/imported/smasher_nimbus_ride_manual_icon.png-cec7c0e6bade75f543483626e7d5e6f2.md5",
+                                             "sha256":  "5e9155eecadc9480041ed6986d36c2df53f32ddd07639d452fe179a4867ee538"
+                                         }
+                                     ]
+                   },
+                   {
+                       "path":  "assets/ui/hud/accepted/feedback28/scoreboard_defeat_skull.png",
+                       "source_sha256":  "cfa10fa9d14f59efbe1b7c9b3d5518f0e16eb4cebfe5c11c214d2b19e439bfea",
+                       "sidecar_sha256":  "c6ea187dc9cb1f512682ee859a82a4229e2d1fd09aa2aceb3c020ecfdb749a98",
+                       "artifacts":  [
+                                         {
+                                             "path":  ".godot/imported/scoreboard_defeat_skull.png-e47b8b86cb5169cb4a534ad56a613e3c.ctex",
+                                             "sha256":  "4e9f53bd3222142eca1f1259725983f27309d3c16eba05988bf23295062374a5"
+                                         },
+                                         {
+                                             "path":  ".godot/imported/scoreboard_defeat_skull.png-e47b8b86cb5169cb4a534ad56a613e3c.md5",
+                                             "sha256":  "e8a1390fd2204a83263c8f51dab3b57134d211ddf0d564649c40e2aa4f66efff"
+                                         }
+                                     ]
+                   },
+                   {
+                       "path":  "assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon.png",
+                       "source_sha256":  "a71bd9dbc4bd49c933342ec7cb319b35696d91611f1d9b1f68b5d765c75dc691",
+                       "sidecar_sha256":  "6d69ccb694e1a29cc87dabbfb0feb8e911b5e9a16a00c18c7b90f84e5647c33d",
+                       "artifacts":  [
+                                         {
+                                             "path":  ".godot/imported/samra_mansang_perk_icon.png-0863e9061e1f73291d8649083224372f.ctex",
+                                             "sha256":  "4b80008150f66a59198a6b90c6eef8d46721ff310b2d7316412bd723541a1ced"
+                                         },
+                                         {
+                                             "path":  ".godot/imported/samra_mansang_perk_icon.png-0863e9061e1f73291d8649083224372f.md5",
+                                             "sha256":  "e4d5a3204a0a1999f0e74134308694d911d473cbd515c72ea981829f7d79d0bf"
+                                         }
+                                     ]
+                   },
+                   {
+                       "path":  "assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon_sheet.png",
+                       "source_sha256":  "c5d16399cf387e754d9835105cd7c14bea18cc221825b46ea02645625418637a",
+                       "sidecar_sha256":  "970be88199e7ce956959f4359a30296e3c24149a267af1dbb608afd10d79925e",
+                       "artifacts":  [
+                                         {
+                                             "path":  ".godot/imported/samra_mansang_perk_icon_sheet.png-35764747e82efa7cd4c0820a6ffb12ab.ctex",
+                                             "sha256":  "4cb0baaea1ae90e843953ca8972ddebb989631b8e7702bddf73b0b18155b7e94"
+                                         },
+                                         {
+                                             "path":  ".godot/imported/samra_mansang_perk_icon_sheet.png-35764747e82efa7cd4c0820a6ffb12ab.md5",
+                                             "sha256":  "a53471339d26c92e4b44631b5bdc4eaae2ad478ecf377ece3cf121613efc831c"
+                                         }
+                                     ]
+                   }
+               ],
+    "runtime_wiring":  false,
+    "captures":  8,
+    "resolution":  [
+                       1280,
+                       840
+                   ],
+    "full_headless_load":  "red",
+    "full_headless_reason":  "Godot headless load check emitted an error despite exit code 0"
+}

@@ -1,0 +1,49 @@
+{
+  "resolution": [
+    1280,
+    840
+  ],
+  "frames": 8,
+  "fixed_upper_pixels_equal": true,
+  "live": {
+    "32px": {
+      "unique_pixel_frames": 8,
+      "changed_pixels_vs_frame0": [
+        0,
+        318,
+        338,
+        354,
+        354,
+        353,
+        353,
+        369
+      ]
+    },
+    "64px": {
+      "unique_pixel_frames": 8,
+      "changed_pixels_vs_frame0": [
+        0,
+        1263,
+        1355,
+        1374,
+        1386,
+        1394,
+        1396,
+        1435
+      ]
+    },
+    "128px": {
+      "unique_pixel_frames": 8,
+      "changed_pixels_vs_frame0": [
+        0,
+        5004,
+        5305,
+        5381,
+        5398,
+        5458,
+        5483,
+        5597
+      ]
+    }
+  }
+}

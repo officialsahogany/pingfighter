@@ -1,0 +1,494 @@
+{
+  "status": "asset_structure_green_user_approval_pending",
+  "source_crop": "none; entire source canvas scaled and padded",
+  "sources": [
+    {
+      "path": "source/defeat_skull_v1.png",
+      "sha256": "beb6d42298e4e91f057c925af5838a7e07bdcf78c021c2ddb526d427c10ed223",
+      "bytes": 1057518,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          49,
+          101,
+          1073,
+          1198
+        ],
+        "8": [
+          243,
+          103,
+          1010,
+          1133
+        ],
+        "32": [
+          243,
+          103,
+          1010,
+          1133
+        ],
+        "128": [
+          243,
+          104,
+          1010,
+          1132
+        ],
+        "250": [
+          244,
+          105,
+          1009,
+          1131
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "source/nimbus_manual_v1.png",
+      "sha256": "6210727197f9d1bf3281115781e14b5953c4804c329c867d1262d4fe64ef36aa",
+      "bytes": 1927553,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          0,
+          0,
+          1222,
+          1254
+        ],
+        "8": [
+          81,
+          72,
+          1217,
+          1244
+        ],
+        "32": [
+          86,
+          72,
+          1211,
+          1244
+        ],
+        "128": [
+          94,
+          72,
+          1204,
+          1243
+        ],
+        "250": [
+          105,
+          73,
+          1190,
+          1240
+        ]
+      },
+      "alpha_positive_edge_pixels": 39,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "source/samramansang_v1.png",
+      "sha256": "617c917483190e0f990c6aaacb93b20be4c04166329c41edb11726df1779ff7f",
+      "bytes": 2852529,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          0,
+          16,
+          1248,
+          1254
+        ],
+        "8": [
+          43,
+          30,
+          1223,
+          1207
+        ],
+        "32": [
+          45,
+          31,
+          1222,
+          1206
+        ],
+        "128": [
+          47,
+          33,
+          1220,
+          1204
+        ],
+        "250": [
+          55,
+          36,
+          1214,
+          1198
+        ]
+      },
+      "alpha_positive_edge_pixels": 48,
+      "transparent_corner_pixels": 3
+    }
+  ],
+  "references": [
+    {
+      "path": "reference/ember_atlas.png",
+      "sha256": "c9196059b2d7f4f274cddad86f8cf8991757f92a5b02324cef62fe91b829999c",
+      "bytes": 263503,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          33,
+          0,
+          970,
+          751
+        ],
+        "8": [
+          41,
+          1,
+          940,
+          726
+        ],
+        "32": [
+          59,
+          3,
+          920,
+          705
+        ],
+        "128": [
+          105,
+          13,
+          911,
+          673
+        ],
+        "250": [
+          112,
+          17,
+          909,
+          489
+        ]
+      },
+      "alpha_positive_edge_pixels": 28,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "reference/existing_manual.png",
+      "sha256": "13abbaac3b25fa9784deadf257483922431bdc201a4e35138ced03fd4664689c",
+      "bytes": 79279,
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          31,
+          12,
+          240,
+          242
+        ],
+        "8": [
+          33,
+          14,
+          238,
+          241
+        ],
+        "32": [
+          34,
+          14,
+          237,
+          240
+        ],
+        "128": [
+          34,
+          14,
+          237,
+          240
+        ],
+        "250": [
+          35,
+          15,
+          236,
+          239
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "reference/nimbus_skill.png",
+      "sha256": "342a03e6ca13f648e03dd8238f67b50548b8a7e1feb7447bd84445c633565cfa",
+      "bytes": 448896,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          13,
+          13,
+          499,
+          499
+        ],
+        "8": [
+          13,
+          13,
+          499,
+          499
+        ],
+        "32": [
+          13,
+          13,
+          499,
+          499
+        ],
+        "128": [
+          13,
+          13,
+          499,
+          499
+        ],
+        "250": [
+          13,
+          13,
+          499,
+          499
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "reference/peerless_seal.png",
+      "sha256": "58e2882c016b8600d549f9aedcc49117ac31fe0ec2dce42a968771c442ed72db",
+      "bytes": 32550,
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          5,
+          4,
+          123,
+          121
+        ],
+        "8": [
+          7,
+          6,
+          121,
+          119
+        ],
+        "32": [
+          7,
+          6,
+          121,
+          119
+        ],
+        "128": [
+          8,
+          7,
+          120,
+          118
+        ],
+        "250": [
+          8,
+          7,
+          120,
+          118
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    }
+  ],
+  "candidates": [
+    {
+      "path": "candidates/smasher_nimbus_ride_manual_icon_imagegen_v1.png",
+      "sha256": "eab5a52ab761e51bb712c6b56b43fd721809923c5eccccb02d909c322874c66b",
+      "bytes": 115047,
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          23,
+          15,
+          241,
+          241
+        ],
+        "8": [
+          24,
+          15,
+          241,
+          240
+        ],
+        "32": [
+          25,
+          15,
+          240,
+          240
+        ],
+        "128": [
+          26,
+          16,
+          238,
+          240
+        ],
+        "250": [
+          27,
+          17,
+          237,
+          239
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "candidates/scoreboard_defeat_skull_imagegen_v1.png",
+      "sha256": "cfa10fa9d14f59efbe1b7c9b3d5518f0e16eb4cebfe5c11c214d2b19e439bfea",
+      "bytes": 243144,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          109,
+          63,
+          403,
+          456
+        ],
+        "8": [
+          109,
+          63,
+          402,
+          456
+        ],
+        "32": [
+          109,
+          63,
+          402,
+          456
+        ],
+        "128": [
+          110,
+          64,
+          402,
+          456
+        ],
+        "250": [
+          110,
+          64,
+          401,
+          455
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    },
+    {
+      "path": "candidates/samramansang_mugong_icon_imagegen_v1.png",
+      "sha256": "a71bd9dbc4bd49c933342ec7cb319b35696d91611f1d9b1f68b5d765c75dc691",
+      "bytes": 32257,
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bbox": {
+        "1": [
+          8,
+          7,
+          121,
+          120
+        ],
+        "8": [
+          8,
+          7,
+          121,
+          120
+        ],
+        "32": [
+          8,
+          7,
+          121,
+          120
+        ],
+        "128": [
+          9,
+          7,
+          121,
+          119
+        ],
+        "250": [
+          9,
+          8,
+          120,
+          119
+        ]
+      },
+      "alpha_positive_edge_pixels": 0,
+      "transparent_corner_pixels": 4
+    }
+  ],
+  "runtime_wiring": false,
+  "accepted_promoted": false,
+  "godot_import_verified": false,
+  "vulkan_verified": false
+}

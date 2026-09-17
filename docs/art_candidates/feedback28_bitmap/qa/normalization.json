@@ -1,0 +1,29 @@
+﻿[
+    {
+        "Id":  "C6-9",
+        "Source":  "nimbus_manual_v1.png",
+        "Draw":  240,
+        "Output":  "smasher_nimbus_ride_manual_icon_imagegen_v1.png",
+        "Y":  2,
+        "X":  8,
+        "Size":  256
+    },
+    {
+        "Id":  "C7-14",
+        "Source":  "defeat_skull_v1.png",
+        "Draw":  478,
+        "Output":  "scoreboard_defeat_skull_imagegen_v1.png",
+        "Y":  24,
+        "X":  17,
+        "Size":  512
+    },
+    {
+        "Id":  "D1-2",
+        "Source":  "samramansang_v1.png",
+        "Draw":  120,
+        "Output":  "samramansang_mugong_icon_imagegen_v1.png",
+        "Y":  4,
+        "X":  4,
+        "Size":  128
+    }
+]
