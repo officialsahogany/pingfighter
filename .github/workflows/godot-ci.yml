@@ -96,6 +96,7 @@ env:
     res://tests/stage5_wide_clip_pixel_smoke.gd
     res://tests/stage5_mukhyeon_wide_geometry_smoke.gd
     res://tests/stage5_variant_boss_skill_card_hud_smoke.gd
+    res://tests/stage5_variant_card_localization_smoke.gd
     res://tests/perk_hud_strip_disabled_smoke.gd
     res://tests/stage1_wide_boss_row_smoke.gd
     res://tests/stage1_wide_player_row_smoke.gd
