@@ -1,0 +1,73 @@
+{
+  "walk_front_v2": {
+    "asset_id": "cmtrqjztn00262ejvbdm7xv37",
+    "job_id": "wf_4be28445-9f49-4b83-a8b9-ddf135938d56",
+    "sheet_id": "cmtrqlt5s001e14j9gvwqzjde",
+    "role": "idle"
+  },
+  "walk_v4": {
+    "asset_id": "cmtrqqqbo000sfhctu6qul9xx",
+    "job_id": "wf_47bd3d80-07c9-43e2-958f-4cab772732de",
+    "sheet_id": "cmtrqypb30004ot10mwmougao",
+    "tier": "pro",
+    "frame_indices": [
+      0,
+      2,
+      5,
+      6,
+      8,
+      9,
+      12,
+      15
+    ]
+  },
+  "flame": {
+    "asset_id": "cmtrqjdg7000514j9umge44wu",
+    "job_id": "wf_b2521b4f-3576-448e-9cc1-2a1bc0289d1f",
+    "sheet_id": "cmtrql1k3000t14j9f3lua4jc",
+    "frames": 16
+  },
+  "dash": {
+    "generator": "AutoSprite",
+    "asset_id": "cmtrqqvw300091eqk7fhow3tc",
+    "job_id": "wf_0987dbb6-7700-4911-9244-d433ded6039d",
+    "motion": "dash",
+    "rejected": "fan clipped in raw cells; replaced by dash_padded"
+  },
+  "defeat": {
+    "generator": "AutoSprite",
+    "asset_id": "cmtrqtbf7000f5twgcftlx5qg",
+    "job_id": "wf_23db08fc-a479-42f8-a88d-bd70e5632b8e",
+    "motion": "defeat"
+  },
+  "stun": {
+    "generator": "AutoSprite",
+    "asset_id": "cmtrqtdy4000h5twgcdovzrzm",
+    "job_id": "wf_3816049b-344f-497f-a478-32091abeddf4",
+    "motion": "stun"
+  },
+  "attack_padded": {
+    "asset_id": "cmtrr33kb000aaxe98qwq3c1u",
+    "job_id": "wf_a9fda2a7-a506-436e-abab-c250310d17c5",
+    "sheet_id": "cmtrrd4kt0001hb81q94k8r5h",
+    "padding_ratio": 1.5
+  },
+  "victory_padded": {
+    "asset_id": "cmtrr34tm000caxe95yccyrn5",
+    "job_id": "wf_aab535bc-ace5-4ee4-b7b1-b010e5793285",
+    "sheet_id": "cmtrrcjpj0005v9dl24aso700",
+    "padding_ratio": 1.5
+  },
+  "cast_padded": {
+    "asset_id": "cmtrr35zo000eaxe928yfadnb",
+    "job_id": "wf_deca2e16-073e-4c07-90c4-c48098613cc5",
+    "sheet_id": "cmtrrd099000hv9dl31w4kzj6",
+    "padding_ratio": 1.5
+  },
+  "dash_padded": {
+    "asset_id": "cmtrrgcz2000861sv09sj8rh7",
+    "job_id": "wf_1e22d05e-def8-4364-ab44-9d0029659d48",
+    "sheet_id": "cmtrrhbos000dvoygo81wp9lk",
+    "padding_ratio": 1.5
+  }
+}

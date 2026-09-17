@@ -60,6 +60,17 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 			trampoline_result["ball_pos"] = trampoline_result.get("ball_pos", ball_pos)
 			return trampoline_result
 
+		var stage5_state: Object = context.get("stage5_talisman_state", null) as Object
+		var mirror_state: Object = context.get("stage5_mukhyeon_state", null) as Object
+		if mirror_state != null and mirror_state.has_method("query_mukhyeon_collision"):
+			var mirror_hit: Dictionary = mirror_state.query_mukhyeon_collision(prev_substep_pos, ball_pos, ball_vel, ball_size)
+			if not mirror_hit.is_empty():
+				return mirror_hit
+		if stage5_state != null and stage5_state.has_method("query_talisman_collision"):
+			var talisman_hit: Dictionary = stage5_state.query_talisman_collision(prev_substep_pos, ball_pos, ball_vel, ball_size)
+			if not talisman_hit.is_empty():
+				return talisman_hit
+
 		if context.get("stage7_akamu_state", null) != null:
 			var clone_result: Dictionary = _query_stage7_clone_collision(
 				prev_substep_pos,

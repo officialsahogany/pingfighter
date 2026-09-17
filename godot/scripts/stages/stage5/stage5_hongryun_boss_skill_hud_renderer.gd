@@ -9,6 +9,8 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const MukhyeonAssets := preload("res://scripts/stages/stage5/stage5_mukhyeon_assets.gd")
+const DanhongAssets := preload("res://scripts/stages/stage5/stage5_danhong_assets.gd")
 
 const FIREBALL_SKILLCARD_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_fireball_skillcard_imagegen_v1.png"
 const INFERNO_SKILLCARD_TEXTURE_PATH := "res://assets/sprites/hud/stage5_hongryun_inferno_skillcard_imagegen_v1.png"
@@ -17,6 +19,16 @@ const FIREBALL_FALLBACK_SHEET_PATH := "res://assets/sprites/hud/stage5_hongryun_
 const INFERNO_FALLBACK_SHEET_PATH := "res://assets/sprites/hud/stage5_hongryun_dragon_head_sheet_imagegen_v3_16f.png"
 const CARD_TEXTURE_COLS := 4
 const CARD_TEXTURE_ROWS := 4
+# 변형 보스(묵현·단홍) 초식 카드. 전용 카드 아트가 오기 전까지 보스 자신의 FX/초상
+# 비트맵 셀을 카드 아이콘으로 쓴다(홍련 폴백 시트와 같은 경로). grid = (cols, rows).
+const VARIANT_SKILL_CARD_SOURCES := {
+	"mukhyeon_mirror_gate": {"asset": "mukhyeon", "key": "portal", "grid": Vector2i(4, 4), "index": 0},
+	"mukhyeon_shard_rain": {"asset": "mukhyeon", "key": "shard", "grid": Vector2i(4, 4), "index": 0},
+	"mukhyeon_tempered_hit": {"asset": "mukhyeon", "key": "portrait", "grid": Vector2i(1, 1), "index": 0},
+	"danhong_ash_mark": {"asset": "danhong", "key": "seal", "grid": Vector2i(1, 1), "index": 0},
+	"danhong_talisman_barrier": {"asset": "danhong", "key": "talisman", "grid": Vector2i(1, 1), "index": 0},
+	"danhong_samjae_burn": {"asset": "danhong", "key": "flame", "grid": Vector2i(4, 4), "index": 6},
+}
 const ORB_FILL_SHEET_COLS := 4
 const ORB_FILL_SHEET_ROWS := 4
 const ORB_FILL_FRAME_COUNT := 16
@@ -82,6 +94,11 @@ func prewarm_assets_step() -> bool:
 			_get_skill_texture("hongryun_inferno")
 		2:
 			_get_orb_fill_texture()
+		3:
+			# Variant cards share the actor renderer's loader cache; no extra disk read
+			# once that prewarm ran, and the first HUD draw stays lookup-only.
+			for skill_id: String in VARIANT_SKILL_CARD_SOURCES.keys():
+				_get_skill_texture(skill_id)
 		_:
 			_prewarmed = true
 			_prewarm_step_index = 0
@@ -225,7 +242,16 @@ func get_asset_status() -> Dictionary:
 		"fireball_card_texture": _get_skill_texture("hongryun_fireball") != null,
 		"inferno_card_texture": _get_skill_texture("hongryun_inferno") != null,
 		"orb_fill_sheet_texture": _get_orb_fill_texture() != null,
+		"variant_card_textures": _variant_card_texture_count(),
 	}
+
+
+func _variant_card_texture_count() -> int:
+	var count := 0
+	for skill_id: String in VARIANT_SKILL_CARD_SOURCES.keys():
+		if _get_skill_texture(skill_id) != null:
+			count += 1
+	return count
 
 
 func _draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_factor: float, time_seconds: float, quality_scale: float) -> void:
@@ -574,7 +600,17 @@ func _get_skill_texture_paths(skill_id: String) -> Array[String]:
 		return [FIREBALL_SKILLCARD_TEXTURE_PATH, FIREBALL_FALLBACK_SHEET_PATH]
 	if skill_id == "hongryun_inferno":
 		return [INFERNO_SKILLCARD_TEXTURE_PATH, INFERNO_FALLBACK_SHEET_PATH]
+	var variant: Dictionary = VARIANT_SKILL_CARD_SOURCES.get(skill_id, {})
+	if not variant.is_empty():
+		return [_variant_card_path(variant)]
 	return []
+
+
+func _variant_card_path(variant: Dictionary) -> String:
+	var key := str(variant.get("key", ""))
+	if str(variant.get("asset", "")) == "danhong":
+		return DanhongAssets.path_for(key)
+	return MukhyeonAssets.path_for(key)
 
 
 func _get_orb_fill_texture() -> Texture2D:
@@ -589,6 +625,13 @@ func _get_skill_source_rect(skill_id: String, texture: Texture2D) -> Rect2:
 	if texture == null:
 		return Rect2()
 	var size: Vector2 = texture.get_size()
+	var variant: Dictionary = VARIANT_SKILL_CARD_SOURCES.get(skill_id, {})
+	if not variant.is_empty():
+		# Explicit per-asset grid (GRT atlas authority); never infer from dimensions.
+		var grid: Vector2i = variant["grid"]
+		var variant_cell := Vector2(size.x / float(maxi(1, grid.x)), size.y / float(maxi(1, grid.y)))
+		var variant_index: int = int(variant.get("index", 0))
+		return Rect2(Vector2(float(variant_index % maxi(1, grid.x)) * variant_cell.x, floorf(float(variant_index) / float(maxi(1, grid.x))) * variant_cell.y), variant_cell)
 	if size.x / maxf(1.0, size.y) >= WIDE_SKILLCARD_ASPECT_MIN:
 		return Rect2(Vector2.ZERO, size)
 	var cell := Vector2(size.x / float(CARD_TEXTURE_COLS), size.y / float(CARD_TEXTURE_ROWS))
@@ -635,7 +678,28 @@ func _get_tooltip_info(value: Variant) -> Dictionary:
 		}
 	if LingpetRailCard.is_lingpet_skill(skill) or skill_id == LingpetRailCard.SKILL_ID:
 		return LingpetRailCard.tooltip_info(skill)
+	if VARIANT_SKILL_CARD_SOURCES.has(skill_id) and not skill.is_empty():
+		return _variant_tooltip_info(skill)
 	return {}
+
+
+# 묵현·단홍 카드는 상태가 발행한 name / description 을 그대로 쓰고, 트리거·쿨타임은
+# 기존 번역 키("자동", "보스 타격", "쿨타임 %s초", "결계 종료")로만 조립한다.
+func _variant_tooltip_info(skill: Dictionary) -> Dictionary:
+	var trigger := "보스 타격" if str(skill.get("trigger_type", "instant")) == "on_boss_hit" else "자동"
+	var cooldown := ""
+	if str(skill.get("cooldown_contract", "time")) == "dependent_cycle":
+		cooldown = "결계 종료"
+	else:
+		var total := float(skill.get("cooldown_total", 0.0))
+		if total > 0.0:
+			cooldown = "쿨타임 %s초" % (str(int(round(total))) if is_equal_approx(total, round(total)) else "%.1f" % total)
+	return {
+		"name": str(skill.get("name", skill.get("label", ""))),
+		"trigger": trigger,
+		"cooldown": cooldown,
+		"description": str(skill.get("description", "")),
+	}
 
 
 func _get_tooltip_status_text(skill: Dictionary) -> String:

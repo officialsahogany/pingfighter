@@ -4,10 +4,14 @@ const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_p
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const Stage5HongryunPlayfieldRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_playfield_renderer.gd")
 const Stage5HongryunBossActorRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_boss_actor_renderer.gd")
+const DanhongRenderer := preload("res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd")
+const MukhyeonRenderer := preload("res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd")
 
 var playfield_renderer: Object = Stage5HongryunPlayfieldRenderer.new()
 var player_renderer: Object = Stage1PlayerActorRenderer.new()
 var boss_renderer: Object = Stage5HongryunBossActorRenderer.new()
+var danhong_renderer: Object = DanhongRenderer.new()
+var mukhyeon_renderer: Object = MukhyeonRenderer.new()
 var commando_firearm_renderer: Object = Stage1CommandoFirearmRenderer.new()
 var _prewarm_step_index := 0
 var _prewarmed := false
@@ -29,6 +33,10 @@ func prewarm_assets_step() -> bool:
 			done = _prewarm_module_assets_step(boss_renderer)
 		2:
 			done = _prewarm_module_assets_step(commando_firearm_renderer)
+		3:
+			done = _prewarm_module_assets_step(danhong_renderer)
+		4:
+			done = _prewarm_module_assets_step(mukhyeon_renderer)
 		_:
 			_prewarmed = true
 			_prewarm_step_index = 0
@@ -56,6 +64,8 @@ func reset() -> void:
 
 
 func reset_round_fx() -> void:
+	danhong_renderer.reset()
+	mukhyeon_renderer.reset()
 	if playfield_renderer != null and playfield_renderer.has_method("reset"):
 		playfield_renderer.reset()
 
@@ -71,8 +81,17 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	player_renderer.draw(canvas, context, shake_offset, perf_logger)
 	_perf_end(perf_logger, "actors.stage5.player", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	if str(context.get("stage_boss_variant", "")) != "mukhyeon":
+		mukhyeon_renderer.clear_transient_canvas_items()
+	if str(context.get("stage_boss_variant", "")) != "danhong":
+		danhong_renderer.clear_transient_canvas_items()
 	if not bool(context.get("boss_soul_ascension_hidden", false)):
-		boss_renderer.draw(canvas, context, shake_offset)
+		if str(context.get("stage_boss_variant", "")) == "mukhyeon":
+			mukhyeon_renderer.draw(canvas, context, shake_offset)
+		elif str(context.get("stage_boss_variant", "")) == "danhong":
+			danhong_renderer.draw(canvas, context, shake_offset)
+		else:
+			boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage5.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	commando_firearm_renderer.draw(canvas, context, shake_offset)
@@ -83,6 +102,8 @@ func clear_transient_canvas_items() -> void:
 	_clear_renderer_transients(playfield_renderer)
 	_clear_renderer_transients(player_renderer)
 	_clear_renderer_transients(boss_renderer)
+	_clear_renderer_transients(danhong_renderer)
+	_clear_renderer_transients(mukhyeon_renderer)
 	_clear_renderer_transients(commando_firearm_renderer)
 
 
@@ -92,6 +113,8 @@ func get_imagegen_asset_status() -> Dictionary:
 		result.merge(playfield_renderer.get_imagegen_asset_status(), true)
 	if boss_renderer != null and boss_renderer.has_method("get_asset_status"):
 		result.merge(boss_renderer.get_asset_status(), true)
+	result.merge(danhong_renderer.get_asset_status(), true)
+	result.merge(mukhyeon_renderer.get_asset_status(), true)
 	return result
 
 
@@ -118,5 +141,10 @@ func _clear_renderer_transients(renderer: Object) -> void:
 
 
 # Snapshot A consumes the exact same stage/variant renderer as live draw.
-func get_boss_soul_renderer(_context: Dictionary) -> Object:
+func get_boss_soul_renderer(context: Dictionary) -> Object:
+	match str(context.get("stage_boss_variant", "")):
+		"mukhyeon":
+			return mukhyeon_renderer
+		"danhong":
+			return danhong_renderer
 	return boss_renderer

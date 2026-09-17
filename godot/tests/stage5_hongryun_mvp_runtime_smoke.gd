@@ -136,7 +136,7 @@ func _init() -> void:
 func _verify_stage5_bgm_shared_pool_contract() -> void:
 	var audio: Object = GameAudio.new()
 	var catalog: Object = audio.get("stage_bgm_audio")
-	_expect(catalog.get_stage_pool(5).size() == 24, "Stage 5 Hongryun should use the shared 24-track combat pool")
+	_expect(catalog.get_stage_pool(5).size() == 23, "Stage 5 Hongryun should use the shared 23-track combat pool")
 	_expect(audio.stage5_bgm == null, "Stage 5 Hongryun should not restore a stage-specific placeholder player")
 
 

@@ -498,7 +498,7 @@ const MODULES := {
 		"label": "stage5 Hongryun pillar background payload factory",
 	},
 	"stage5_hongryun_state": {
-		"path": "res://scripts/stages/stage5/stage5_hongryun_state.gd",
+		"path": "res://scripts/stages/stage5/stage5_boss_state.gd",
 		"label": "stage5 Hongryun boss state",
 	},
 	"stage5_hongryun_payload_factory": {

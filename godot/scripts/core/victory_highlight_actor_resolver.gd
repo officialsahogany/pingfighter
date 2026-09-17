@@ -1,5 +1,10 @@
 extends RefCounted
 
+const DanhongAssets := preload("res://scripts/stages/stage5/stage5_danhong_assets.gd")
+const MukhyeonAssets := preload("res://scripts/stages/stage5/stage5_mukhyeon_assets.gd")
+const MukhyeonActor := preload("res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd")
+const DanhongActor := preload("res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd")
+
 # Converts the final renderer-facing BattleDrawActorContext dictionary into a
 # flat replay slot. The destination slot is preallocated by the recorder and is
 # always mutated in place; this path runs on every captured render frame.
@@ -197,6 +202,10 @@ static func _resolve_player(context: Dictionary, slot: Dictionary) -> bool:
 
 static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 	_write_boss_pose_metadata(context, slot)
+	if int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":
+		return _resolve_mukhyeon(context, slot)
+	if int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "danhong":
+		return _resolve_danhong(context, slot)
 	var texture: Texture2D = null
 	var frame := 0
 	var frame_count := 1
@@ -260,6 +269,52 @@ static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 	slot["boss_flip"] = flip_h if can_draw_sheet else false
 	slot["boss_modulate"] = _get_color(context, "boss_sprite_modulate", Color.WHITE)
 	return can_draw_sheet
+
+
+static func _resolve_danhong(context: Dictionary, slot: Dictionary) -> bool:
+	var pose := DanhongActor.select_pose(context)
+	var texture := DanhongAssets.get_texture(pose)
+	var frame := int(context.get("boss_sprite_frame", 0)) % 8
+	if pose == "attack":
+		frame = int(context.get("boss_hit_frame", 0)) % 8
+	elif pose == "dash":
+		frame = int(context.get("boss_dash_frame", 0)) % 8
+	elif pose in ["defeat", "victory"]:
+		frame = clampi(int(context.get("boss_result_frame", 0)), 0, 7)
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var draw_size := DanhongAssets.body_draw_size(pose)
+	var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0)
+	slot["boss_texture"] = texture
+	slot["boss_src"] = DanhongAssets.body_region(frame, pose)
+	slot["boss_dest"] = Rect2(feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0), draw_size)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = Color.WHITE
+	slot["boss_resolution"] = BOSS_RESOLUTION_SHEET if texture != null else BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	return texture != null
+
+
+static func _resolve_mukhyeon(context: Dictionary, slot: Dictionary) -> bool:
+	var pose := MukhyeonActor.select_pose(context)
+	var texture := MukhyeonAssets.get_texture(pose)
+	var frame := int(context.get("boss_sprite_frame", 0)) % 8
+	if pose == "attack":
+		frame = int(context.get("boss_hit_frame", 0)) % 8
+	elif pose == "dash":
+		frame = int(context.get("boss_dash_frame", 0)) % 8
+	elif pose in ["defeat", "victory"]:
+		frame = clampi(int(context.get("boss_result_frame", 0)), 0, 7)
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var draw_size := MukhyeonAssets.body_draw_size(pose)
+	var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0)
+	slot["boss_texture"] = texture
+	slot["boss_src"] = MukhyeonAssets.body_region(frame, pose)
+	slot["boss_dest"] = Rect2(feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0), draw_size)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = Color.WHITE
+	slot["boss_resolution"] = BOSS_RESOLUTION_SHEET if texture != null else BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	return texture != null
 
 
 static func _write_boss_pose_metadata(context: Dictionary, slot: Dictionary) -> void:

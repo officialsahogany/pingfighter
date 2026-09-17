@@ -33,7 +33,7 @@ try {
         $lines = @(Get-Content -LiteralPath $log -Encoding UTF8)
         if ($qaExit -ne 0) { throw "PW9 Stage5 Vulkan exit=$qaExit log=$log" }
         if (@($lines | Where-Object { Test-GodotSeriousErrorLine -Line $_ }).Count -gt 0) { throw "PW9 Stage5 Vulkan engine errors log=$log" }
-        if (-not ($lines -match "stage1_playfield_width_fx_clip_smoke: ok Vulkan HEAD_art|stage5_wide_clip_pixel_smoke: ok|stage5_wide_mobile_parity_qa: ok")) { throw "PW9 terminal marker missing log=$log" }
+        if (-not ($lines -match "stage1_playfield_width_fx_clip_smoke: ok Vulkan HEAD_art|stage5_wide_clip_pixel_smoke: ok|stage5_wide_mobile_parity_qa: ok|stage5_mukhyeon_wide_vulkan_qa: ok")) { throw "PW9 terminal marker missing log=$log" }
         Write-Host "PW9 Stage5 Vulkan PASS resolution=$resolution exit=0 log=$log"
     }
 }

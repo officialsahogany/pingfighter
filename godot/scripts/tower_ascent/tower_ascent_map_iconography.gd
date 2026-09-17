@@ -36,6 +36,10 @@ func resolve_icon_path(kind: String, boss_id: String = "") -> String:
 	var normalized_kind := kind.strip_edges()
 	if normalized_kind in COMBAT_NODE_KINDS:
 		var normalized_boss_id := _safe_identifier(boss_id)
+		if normalized_boss_id == "mukhyeon":
+			return "res://assets/sprites/stage5/mukhyeon/mukhyeon_portrait_autosprite_v1.png"
+		if normalized_boss_id == "danhong":
+			return "res://assets/sprites/stage5/danhong/danhong_portrait_autosprite_v1.png"
 		return BOSS_ICON_PATH_FORMAT % normalized_boss_id if not normalized_boss_id.is_empty() else ""
 	return str(NODE_ICON_PATH_BY_KIND.get(normalized_kind, ""))
 

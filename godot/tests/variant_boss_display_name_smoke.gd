@@ -28,6 +28,9 @@ const LEGACY_DISPLAY_NAMES := {
 	"teddy_bear": "테디베어",
 }
 const TOWER_SLOT_BY_VARIANT := {
+	"hongryun": "floor_05_hongryun",
+	"danhong": "floor_05_danhong",
+	"mukhyeon": "floor_05_mukhyeon",
 	"dalji": "floor_01_dalji",
 	"gaksi": "floor_01_gaksital",
 	"podo": "floor_01_podo",

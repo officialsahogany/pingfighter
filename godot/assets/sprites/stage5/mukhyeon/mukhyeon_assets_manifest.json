@@ -1,0 +1,1089 @@
+{
+  "boss_id": "mukhyeon",
+  "stage": 5,
+  "generator": "AutoSprite MCP",
+  "body_draw_canvas": [
+    132,
+    176
+  ],
+  "body_height_target_game_units": 88,
+  "body_size_reference": "Menhera body class",
+  "runtime_import": "VRAM compressed; no mipmaps; body atlas 1536x1024; FX maximum 1024x1024",
+  "assets": {
+    "idle": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_idle_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          120,
+          162,
+          289,
+          410
+        ],
+        [
+          120,
+          163,
+          288,
+          410
+        ],
+        [
+          120,
+          163,
+          288,
+          410
+        ],
+        [
+          120,
+          162,
+          289,
+          410
+        ],
+        [
+          120,
+          162,
+          289,
+          410
+        ],
+        [
+          120,
+          163,
+          288,
+          410
+        ],
+        [
+          119,
+          163,
+          288,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "8c183d23c04d86c6bcbcc09a281a837e0418a84427cca9b98c0d5971d876d825",
+      "source": {
+        "asset_id": "cmtsdvvvs000uvgwu2n0t4tb7",
+        "job_id": "wf_d87ab5f4-dccd-4599-94dc-1ca269f82ba4",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "110003a5877eb809640b48d2f8117903bf9899098a4864b4bb42e0fbceb54ebc",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_left": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_walk_left_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          289,
+          410
+        ],
+        [
+          127,
+          157,
+          295,
+          410
+        ],
+        [
+          110,
+          155,
+          279,
+          410
+        ],
+        [
+          113,
+          156,
+          285,
+          410
+        ],
+        [
+          119,
+          156,
+          294,
+          410
+        ],
+        [
+          115,
+          158,
+          294,
+          410
+        ],
+        [
+          103,
+          158,
+          284,
+          410
+        ],
+        [
+          119,
+          163,
+          289,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "ca72b5604fd5e3d712db566e14bc55f4d3b8cbe014429248bd75b620a7cd637b",
+      "source": {
+        "asset_id": "cmtsdvydf0009i4vyv40cmgrd",
+        "job_id": "wf_b0761123-46a0-4f9b-b179-a42491245b19",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "79b02190330fefe88c37f55e9e72214d626499b41da610f54f7c546b8000539f",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_right": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_walk_right_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          289,
+          410
+        ],
+        [
+          127,
+          157,
+          295,
+          410
+        ],
+        [
+          110,
+          155,
+          279,
+          410
+        ],
+        [
+          113,
+          156,
+          285,
+          410
+        ],
+        [
+          119,
+          156,
+          294,
+          410
+        ],
+        [
+          115,
+          158,
+          294,
+          410
+        ],
+        [
+          103,
+          158,
+          284,
+          410
+        ],
+        [
+          119,
+          163,
+          289,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "ca72b5604fd5e3d712db566e14bc55f4d3b8cbe014429248bd75b620a7cd637b",
+      "source": {
+        "asset_id": "cmtsdvydf0009i4vyv40cmgrd",
+        "job_id": "wf_b0761123-46a0-4f9b-b179-a42491245b19",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "79b02190330fefe88c37f55e9e72214d626499b41da610f54f7c546b8000539f",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "attack": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_attack_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          133,
+          167,
+          297,
+          410
+        ],
+        [
+          126,
+          161,
+          311,
+          410
+        ],
+        [
+          123,
+          161,
+          311,
+          410
+        ],
+        [
+          123,
+          162,
+          308,
+          410
+        ],
+        [
+          136,
+          160,
+          245,
+          410
+        ],
+        [
+          136,
+          159,
+          245,
+          410
+        ],
+        [
+          136,
+          160,
+          245,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "d8d9b4875b8fdd140d1f87160d79bb7cb6ae0625306b2b2aba8a98539c985ecd",
+      "source": {
+        "asset_id": "cmtsdw2b50001fhd9lxhisydf",
+        "job_id": "wf_6cbaaeca-36e0-4694-9c3e-5652a7445205",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "929b277d0bbe8e16e56935cad8cf4f56a61fe789e6dcae13c2edb2dee936bba1",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "dash": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_dash_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          73,
+          185,
+          281,
+          410
+        ],
+        [
+          88,
+          185,
+          291,
+          410
+        ],
+        [
+          90,
+          184,
+          291,
+          410
+        ],
+        [
+          91,
+          184,
+          292,
+          410
+        ],
+        [
+          134,
+          158,
+          264,
+          410
+        ],
+        [
+          131,
+          158,
+          246,
+          410
+        ],
+        [
+          131,
+          158,
+          246,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "d87a03f8cffbc9b1aee3aac8e4fa060b2cbe684fcda0f87ade3fb9a3c4d76e74",
+      "source": {
+        "asset_id": "cmtsdw5k60003fhd9661mchqu",
+        "job_id": "wf_f682ad06-dfc6-4b7d-8f50-6203a329eeea",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "b8895db7d006807e1a7c0174761d0203d2fd97bf4c523f165d9f8a3c4ed8f18c",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "victory": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_victory_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          119,
+          165,
+          273,
+          410
+        ],
+        [
+          119,
+          166,
+          279,
+          410
+        ],
+        [
+          119,
+          169,
+          279,
+          410
+        ],
+        [
+          119,
+          166,
+          286,
+          410
+        ],
+        [
+          128,
+          162,
+          274,
+          410
+        ],
+        [
+          130,
+          161,
+          268,
+          410
+        ],
+        [
+          130,
+          161,
+          268,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "f56abd987d1cc9bb1d8337fe1e1c491cc2f25d927cee5479e60d6db11ecb8d35",
+      "source": {
+        "asset_id": "cmtsdw82b0001spjtkaws0os7",
+        "job_id": "wf_fb32ebd9-5545-434e-9c5b-121049da736f",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "9ac0e39b85b994d2e0e21a6feb292c9a2bff1621029d8f00eeb5d0d6a0dea1e4",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "defeat": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_defeat_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          114,
+          154,
+          293,
+          413
+        ],
+        [
+          94,
+          148,
+          297,
+          417
+        ],
+        [
+          68,
+          140,
+          307,
+          422
+        ],
+        [
+          64,
+          133,
+          321,
+          427
+        ],
+        [
+          61,
+          163,
+          331,
+          430
+        ],
+        [
+          57,
+          156,
+          342,
+          433
+        ],
+        [
+          54,
+          153,
+          351,
+          504
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "2dbdbe7ef5ddb9c15525acdd33b16f30afce9161d46bc7d01937bd5930b94408",
+      "source": {
+        "asset_id": "cmtsdwamr0003spjtbk276bc0",
+        "job_id": "wf_ab3d9742-2106-4398-972f-3996d3154b2d",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "d4478e6c3c393bd97ecfc42b39d8679e0e0e638e4f22d671ef0a4c23d172a919",
+      "source_frame_indices": [
+        0,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "stun": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_stun_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          119,
+          166,
+          288,
+          410
+        ],
+        [
+          119,
+          175,
+          289,
+          410
+        ],
+        [
+          119,
+          183,
+          288,
+          410
+        ],
+        [
+          120,
+          183,
+          287,
+          410
+        ],
+        [
+          120,
+          168,
+          288,
+          410
+        ],
+        [
+          119,
+          163,
+          288,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "f8604d9af2f507cd3aa30b503dab5d1ed7a96772a12f812b8af32e9c33e4f149",
+      "source": {
+        "asset_id": "cmtsdwctt0005fhd93bz66i37",
+        "job_id": "wf_b1547149-d2f2-4f41-9074-3151758b54b9",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "094f9b1eb173cb714f683b47f58f1234a8078d573d3a55db06f329d885895195",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "cast": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_cast_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          119,
+          163,
+          288,
+          410
+        ],
+        [
+          133,
+          167,
+          297,
+          410
+        ],
+        [
+          126,
+          161,
+          311,
+          410
+        ],
+        [
+          123,
+          161,
+          311,
+          410
+        ],
+        [
+          123,
+          162,
+          308,
+          410
+        ],
+        [
+          136,
+          160,
+          245,
+          410
+        ],
+        [
+          136,
+          159,
+          245,
+          410
+        ],
+        [
+          136,
+          160,
+          245,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "d8d9b4875b8fdd140d1f87160d79bb7cb6ae0625306b2b2aba8a98539c985ecd",
+      "source": {
+        "asset_id": "cmtsdw2b50001fhd9lxhisydf",
+        "job_id": "wf_6cbaaeca-36e0-4694-9c3e-5652a7445205",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "929b277d0bbe8e16e56935cad8cf4f56a61fe789e6dcae13c2edb2dee936bba1",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.9078014184397163,
+        "source_anchor": [
+          256,
+          387
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "portal": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_portal_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ],
+        [
+          52,
+          24,
+          203,
+          230
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "fd7c06b063a3b81ffbc98c6cbe1c938d55fcac99871a67488e6505a22939bd04",
+      "source": {
+        "asset_id": "cmtsdsz5b0001eossz44uny9p",
+        "job_id": "wf_df6acfca-6b72-44df-b882-33128fd0fcf2",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "780f365a55169bb90a39210316645d4afedf4c377ed2a28a5a5950da7cedab88",
+      "fixed_crop": [
+        0,
+        0,
+        512,
+        512
+      ]
+    },
+    "shard": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_shard_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        128,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          16,
+          19,
+          111,
+          238
+        ],
+        [
+          16,
+          19,
+          111,
+          238
+        ],
+        [
+          16,
+          19,
+          111,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          14,
+          19,
+          110,
+          238
+        ],
+        [
+          15,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ],
+        [
+          16,
+          19,
+          110,
+          238
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "e6ce4f972e457f0a464a9b7a3a06dfe579986a3fc265433d1ae4eadb3ca2ce95",
+      "source": {
+        "asset_id": "cmtsdsxmg00016kzig7g4b5ui",
+        "job_id": "wf_0aac91cf-7273-4c56-9e99-2ab15524c826",
+        "provider": "AutoSprite"
+      },
+      "source_sha256": "47cfff5da4d1d40414f0b4415df37a45e7a0748ae86199125cb56ece90f5b2a9",
+      "fixed_crop": [
+        120,
+        8,
+        396,
+        496
+      ]
+    },
+    "portrait": {
+      "path": "res://assets/sprites/stage5/mukhyeon/mukhyeon_portrait_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          11,
+          4,
+          252,
+          252
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "65c10dcc939948a3648f016699f23f1814e3153f0c0ef86c17609b3560a21320",
+      "source": "idle frame 0 crop [185,130,327,272]"
+    }
+  }
+}

@@ -4,9 +4,23 @@ const DEFAULT_VARIANT_BY_STAGE := {
 	1: "dalji",
 	2: "cheongringwi",
 	3: "yeonmyo",
+	5: "hongryun",
 }
 
 const VARIANTS := {
+	"mukhyeon": {"stage": 5, "display_name": "흑경술사 묵현", "codex_key": "boss.mukhyeon", "ported": true},
+	"hongryun": {
+		"stage": 5,
+		"display_name": "홍련",
+		"codex_key": "boss.hongryun",
+		"ported": true,
+	},
+	"danhong": {
+		"stage": 5,
+		"display_name": "잿불무녀 단홍",
+		"codex_key": "boss.danhong",
+		"ported": true,
+	},
 	"dalji": {
 		"stage": 1,
 		"display_name": "달지",

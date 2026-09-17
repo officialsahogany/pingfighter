@@ -1,0 +1,50 @@
+{
+  "character_id": "cmtsdsv420002cv52cevbqaqe",
+  "rejected_character_id": "cmtsdpg04000pqej5jg2uw6vy",
+  "cast_policy": "Dedicated cast buffer uses accepted attack animation; AutoSprite credits exhausted before cast generation. No synthetic motion.",
+  "idle": {
+    "asset_id": "cmtsdvvvs000uvgwu2n0t4tb7",
+    "job_id": "wf_d87ab5f4-dccd-4599-94dc-1ca269f82ba4",
+    "provider": "AutoSprite"
+  },
+  "walk": {
+    "asset_id": "cmtsdvydf0009i4vyv40cmgrd",
+    "job_id": "wf_b0761123-46a0-4f9b-b179-a42491245b19",
+    "provider": "AutoSprite"
+  },
+  "attack": {
+    "asset_id": "cmtsdw2b50001fhd9lxhisydf",
+    "job_id": "wf_6cbaaeca-36e0-4694-9c3e-5652a7445205",
+    "provider": "AutoSprite"
+  },
+  "dash": {
+    "asset_id": "cmtsdw5k60003fhd9661mchqu",
+    "job_id": "wf_f682ad06-dfc6-4b7d-8f50-6203a329eeea",
+    "provider": "AutoSprite"
+  },
+  "victory": {
+    "asset_id": "cmtsdw82b0001spjtkaws0os7",
+    "job_id": "wf_fb32ebd9-5545-434e-9c5b-121049da736f",
+    "provider": "AutoSprite"
+  },
+  "defeat": {
+    "asset_id": "cmtsdwamr0003spjtbk276bc0",
+    "job_id": "wf_ab3d9742-2106-4398-972f-3996d3154b2d",
+    "provider": "AutoSprite"
+  },
+  "stun": {
+    "asset_id": "cmtsdwctt0005fhd93bz66i37",
+    "job_id": "wf_b1547149-d2f2-4f41-9074-3151758b54b9",
+    "provider": "AutoSprite"
+  },
+  "portal": {
+    "asset_id": "cmtsdsz5b0001eossz44uny9p",
+    "job_id": "wf_df6acfca-6b72-44df-b882-33128fd0fcf2",
+    "provider": "AutoSprite"
+  },
+  "shard": {
+    "asset_id": "cmtsdsxmg00016kzig7g4b5ui",
+    "job_id": "wf_0aac91cf-7273-4c56-9e99-2ab15524c826",
+    "provider": "AutoSprite"
+  }
+}

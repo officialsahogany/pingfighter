@@ -1,0 +1,1031 @@
+{
+  "boss_id": "danhong",
+  "stage": 5,
+  "generator": "AutoSprite MCP",
+  "body_draw_canvas": [
+    132,
+    176
+  ],
+  "dash_draw_canvas": [
+    154,
+    176
+  ],
+  "body_height_target_game_units": 88,
+  "body_size_reference": "Menhera body class",
+  "runtime_import": "VRAM compressed, no mipmaps, max atlas 1792x1024",
+  "assets": {
+    "idle": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_idle_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          55,
+          155,
+          272,
+          410
+        ],
+        [
+          58,
+          156,
+          261,
+          410
+        ],
+        [
+          49,
+          156,
+          251,
+          410
+        ],
+        [
+          45,
+          155,
+          251,
+          410
+        ],
+        [
+          48,
+          156,
+          254,
+          410
+        ],
+        [
+          62,
+          154,
+          295,
+          409
+        ],
+        [
+          55,
+          155,
+          278,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "a34ab03e09c37224428522a1e0774eff1d25650ccdc7ea7b9fa9cff145b0e76b",
+      "source": {
+        "asset_id": "cmtrqjztn00262ejvbdm7xv37",
+        "job_id": "wf_4be28445-9f49-4b83-a8b9-ddf135938d56",
+        "sheet_id": "cmtrqlt5s001e14j9gvwqzjde",
+        "role": "idle"
+      },
+      "source_sha256": "5800158a41dbfd1075dccb600f94564943010bc20e3d5fc9c9c702c6b5e0bad9",
+      "shared_fixed_transform": {
+        "scale": 0.5727069351230425,
+        "source_anchor": [
+          256,
+          482.0
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.0
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "walk_left": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_walk_left_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          87,
+          161,
+          279,
+          410
+        ],
+        [
+          159,
+          160,
+          294,
+          406
+        ],
+        [
+          86,
+          149,
+          292,
+          408
+        ],
+        [
+          150,
+          162,
+          284,
+          408
+        ],
+        [
+          67,
+          158,
+          269,
+          409
+        ],
+        [
+          139,
+          153,
+          293,
+          410
+        ],
+        [
+          55,
+          155,
+          278,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "96c9d706d8e20163920a6e8e0273bd3b3d1a20c556bad8b74ada3eddfb72ab66",
+      "source": {
+        "asset_id": "cmtrqqqbo000sfhctu6qul9xx",
+        "job_id": "wf_47bd3d80-07c9-43e2-958f-4cab772732de",
+        "sheet_id": "cmtrqypb30004ot10mwmougao",
+        "tier": "pro",
+        "frame_indices": [
+          0,
+          2,
+          5,
+          6,
+          8,
+          9,
+          12,
+          15
+        ]
+      },
+      "source_sha256": "1f296b0e6f3149532fdcd67ead63493d9f9e5fc537b2e3fb140ba152851e5f4c",
+      "shared_fixed_transform": {
+        "scale": 0.5727069351230425,
+        "source_anchor": [
+          256,
+          482.0
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.0
+      },
+      "source_frame_indices": [
+        0,
+        2,
+        5,
+        6,
+        8,
+        9,
+        12,
+        15
+      ],
+      "direction_policy": "same neutral front-facing walk for both lateral directions; never mirrored"
+    },
+    "walk_right": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_walk_right_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          87,
+          161,
+          279,
+          410
+        ],
+        [
+          159,
+          160,
+          294,
+          406
+        ],
+        [
+          86,
+          149,
+          292,
+          408
+        ],
+        [
+          150,
+          162,
+          284,
+          408
+        ],
+        [
+          67,
+          158,
+          269,
+          409
+        ],
+        [
+          139,
+          153,
+          293,
+          410
+        ],
+        [
+          55,
+          155,
+          278,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "96c9d706d8e20163920a6e8e0273bd3b3d1a20c556bad8b74ada3eddfb72ab66",
+      "source": {
+        "asset_id": "cmtrqqqbo000sfhctu6qul9xx",
+        "job_id": "wf_47bd3d80-07c9-43e2-958f-4cab772732de",
+        "sheet_id": "cmtrqypb30004ot10mwmougao",
+        "tier": "pro",
+        "frame_indices": [
+          0,
+          2,
+          5,
+          6,
+          8,
+          9,
+          12,
+          15
+        ]
+      },
+      "source_sha256": "1f296b0e6f3149532fdcd67ead63493d9f9e5fc537b2e3fb140ba152851e5f4c",
+      "shared_fixed_transform": {
+        "scale": 0.5727069351230425,
+        "source_anchor": [
+          256,
+          482.0
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.0
+      },
+      "source_frame_indices": [
+        0,
+        2,
+        5,
+        6,
+        8,
+        9,
+        12,
+        15
+      ],
+      "direction_policy": "same neutral front-facing walk for both lateral directions; never mirrored"
+    },
+    "attack": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_attack_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          156,
+          279,
+          411
+        ],
+        [
+          39,
+          158,
+          283,
+          411
+        ],
+        [
+          124,
+          156,
+          281,
+          411
+        ],
+        [
+          128,
+          155,
+          288,
+          411
+        ],
+        [
+          126,
+          153,
+          273,
+          411
+        ],
+        [
+          61,
+          153,
+          275,
+          411
+        ],
+        [
+          55,
+          153,
+          275,
+          411
+        ],
+        [
+          55,
+          153,
+          275,
+          411
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "e8afc586fcfcbd4c78cf32a0dc80797519f57a7e07c817297ba02868a388b58c",
+      "source": {
+        "asset_id": "cmtrr33kb000aaxe98qwq3c1u",
+        "job_id": "wf_a9fda2a7-a506-436e-abab-c250310d17c5",
+        "sheet_id": "cmtrrd4kt0001hb81q94k8r5h",
+        "padding_ratio": 1.5
+      },
+      "source_sha256": "35cee0d946c9fbbe3be06eea54eff9e04baa109a455a2ad0dfcf77191aec2ac7",
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          406.66666666666663
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.5
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "dash": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_dash_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        448,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          87,
+          156,
+          311,
+          411
+        ],
+        [
+          87,
+          156,
+          311,
+          411
+        ],
+        [
+          30,
+          186,
+          299,
+          412
+        ],
+        [
+          30,
+          187,
+          299,
+          413
+        ],
+        [
+          31,
+          188,
+          299,
+          413
+        ],
+        [
+          122,
+          163,
+          301,
+          412
+        ],
+        [
+          151,
+          155,
+          299,
+          411
+        ],
+        [
+          151,
+          155,
+          298,
+          411
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "cd6d113e471df9236fcf1632475e09d793cadf0ce1b47e4cbaed3bee14822e57",
+      "source": {
+        "asset_id": "cmtrrgcz2000861sv09sj8rh7",
+        "job_id": "wf_1e22d05e-def8-4364-ab44-9d0029659d48",
+        "sheet_id": "cmtrrhbos000dvoygo81wp9lk",
+        "padding_ratio": 1.5
+      },
+      "source_sha256": "a2c0a8a60477c73f4e36217e1b49835e610e154e451e9e99a53d9bc6419987f6",
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          406.66666666666663
+        ],
+        "target_anchor": [
+          224,
+          410
+        ],
+        "source_padding_ratio": 1.5
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "victory": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_victory_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          156,
+          279,
+          411
+        ],
+        [
+          54,
+          148,
+          273,
+          411
+        ],
+        [
+          55,
+          155,
+          276,
+          411
+        ],
+        [
+          51,
+          167,
+          280,
+          411
+        ],
+        [
+          110,
+          95,
+          266,
+          411
+        ],
+        [
+          95,
+          101,
+          267,
+          412
+        ],
+        [
+          44,
+          155,
+          281,
+          411
+        ],
+        [
+          53,
+          153,
+          271,
+          411
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "51b0a0e1d9cf7e41abc4d6a8de672cc4a547fa78036c6a38052d0c9686540506",
+      "source": {
+        "asset_id": "cmtrr34tm000caxe95yccyrn5",
+        "job_id": "wf_aab535bc-ace5-4ee4-b7b1-b010e5793285",
+        "sheet_id": "cmtrrcjpj0005v9dl24aso700",
+        "padding_ratio": 1.5
+      },
+      "source_sha256": "628e1799acdd5245160328627fbc489b8eeb25dafa11459e47943eb4d6700988",
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          406.66666666666663
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.5
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "defeat": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_defeat_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          50,
+          155,
+          277,
+          410
+        ],
+        [
+          54,
+          155,
+          275,
+          410
+        ],
+        [
+          52,
+          155,
+          273,
+          410
+        ],
+        [
+          51,
+          155,
+          270,
+          410
+        ],
+        [
+          56,
+          155,
+          258,
+          410
+        ],
+        [
+          69,
+          155,
+          258,
+          410
+        ],
+        [
+          75,
+          155,
+          258,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "4e853841cb4636c2960b341ef992d094987fb4b4e066dc6510c1e7998c527600",
+      "source": {
+        "generator": "AutoSprite",
+        "asset_id": "cmtrqtbf7000f5twgcftlx5qg",
+        "job_id": "wf_23db08fc-a479-42f8-a88d-bd70e5632b8e",
+        "motion": "defeat"
+      },
+      "source_sha256": "9266aa6480e015b0dd166db778707cee4b388438e84eb8b19d895c6372ec694e",
+      "shared_fixed_transform": {
+        "scale": 0.5727069351230425,
+        "source_anchor": [
+          256,
+          482.0
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.0
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "stun": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_stun_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          54,
+          157,
+          276,
+          409
+        ],
+        [
+          55,
+          167,
+          267,
+          409
+        ],
+        [
+          58,
+          173,
+          264,
+          409
+        ],
+        [
+          57,
+          169,
+          265,
+          409
+        ],
+        [
+          56,
+          157,
+          275,
+          410
+        ],
+        [
+          55,
+          155,
+          278,
+          410
+        ],
+        [
+          55,
+          155,
+          278,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "cdac991fb542611f7b2e301988d68f14597c5b72cfc9400c08ae84d76a86eb63",
+      "source": {
+        "generator": "AutoSprite",
+        "asset_id": "cmtrqtdy4000h5twgcdovzrzm",
+        "job_id": "wf_3816049b-344f-497f-a478-32091abeddf4",
+        "motion": "stun"
+      },
+      "source_sha256": "fa022a75ccc5e91a99dfb7a8cae4238fecf53b7085ba189d134f36791d88ed32",
+      "shared_fixed_transform": {
+        "scale": 0.5727069351230425,
+        "source_anchor": [
+          256,
+          482.0
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.0
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "cast": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_cast_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          55,
+          156,
+          279,
+          411
+        ],
+        [
+          55,
+          156,
+          271,
+          411
+        ],
+        [
+          51,
+          156,
+          257,
+          411
+        ],
+        [
+          127,
+          155,
+          262,
+          411
+        ],
+        [
+          123,
+          155,
+          258,
+          411
+        ],
+        [
+          41,
+          156,
+          257,
+          411
+        ],
+        [
+          54,
+          156,
+          264,
+          411
+        ],
+        [
+          55,
+          156,
+          265,
+          411
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "1d87ce2b175eb92453a573a69a15d4eb9ce71ac539c42e2026df35d4ca3c5d6c",
+      "source": {
+        "asset_id": "cmtrr35zo000eaxe928yfadnb",
+        "job_id": "wf_deca2e16-073e-4c07-90c4-c48098613cc5",
+        "sheet_id": "cmtrrd099000hv9dl31w4kzj6",
+        "padding_ratio": 1.5
+      },
+      "source_sha256": "e561b6c98f87b428c6b538453458121210752e0e4080e58d340967c340d85d5d",
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          406.66666666666663
+        ],
+        "target_anchor": [
+          192,
+          410
+        ],
+        "source_padding_ratio": 1.5
+      },
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "portrait": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_portrait_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        256,
+        256
+      ],
+      "source": "walk_front_v2 frame 0 crop [180,0,395,215]",
+      "sha256": "598e9246f25135f01ca334bead433501c78f5821f035ed62353f691b4fd4adda"
+    },
+    "talisman": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_talisman_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        96,
+        160
+      ],
+      "alpha_bboxes": [
+        [
+          10,
+          4,
+          85,
+          156
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "de9485e588b1bc458ba608c45238467234d26c22121f48d2d032ac03b591acc0",
+      "source": "docs/art_candidates/stage5_danhong/source/talisman_autosprite_v1.png",
+      "source_sha256": "f878b81e27db87ddc1d61d802d0752944e7588a2705499b09282377acf31d98c"
+    },
+    "seal": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_seal_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          4,
+          5,
+          252,
+          251
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "2d43a98f31df9e21ff1bae8474e6ce2eb20008e4023cd5a67c5d7b3d9a2de1ff",
+      "source": "docs/art_candidates/stage5_danhong/source/seal_autosprite_v1.png",
+      "source_sha256": "9d6fe09f79d7da6e81ed7a49ca71814396444a0dac6dd0c681afa21a03a60279"
+    },
+    "flame": {
+      "path": "res://assets/sprites/stage5/danhong/danhong_flame_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          26,
+          181,
+          230
+        ],
+        [
+          76,
+          25,
+          181,
+          230
+        ],
+        [
+          76,
+          23,
+          181,
+          230
+        ],
+        [
+          76,
+          21,
+          181,
+          230
+        ],
+        [
+          76,
+          21,
+          181,
+          230
+        ],
+        [
+          75,
+          21,
+          181,
+          230
+        ],
+        [
+          76,
+          28,
+          181,
+          230
+        ],
+        [
+          76,
+          28,
+          181,
+          230
+        ],
+        [
+          76,
+          27,
+          181,
+          230
+        ],
+        [
+          76,
+          25,
+          181,
+          230
+        ],
+        [
+          75,
+          24,
+          181,
+          230
+        ],
+        [
+          75,
+          22,
+          181,
+          230
+        ],
+        [
+          76,
+          23,
+          181,
+          230
+        ],
+        [
+          76,
+          21,
+          181,
+          230
+        ],
+        [
+          76,
+          27,
+          181,
+          230
+        ],
+        [
+          76,
+          26,
+          181,
+          230
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "982482f15cadce038fccad2a7bcb402b6b316154283ef2f7d3ab7aaef6938265",
+      "source": {
+        "asset_id": "cmtrqjdg7000514j9umge44wu",
+        "job_id": "wf_b2521b4f-3576-448e-9cc1-2a1bc0289d1f",
+        "sheet_id": "cmtrql1k3000t14j9f3lua4jc",
+        "frames": 16
+      }
+    }
+  }
+}

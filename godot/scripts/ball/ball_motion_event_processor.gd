@@ -22,6 +22,7 @@ const OVERDRIVE_REFLECTION_EVENTS := {
 	"adversity_armor": true,
 	"player_paddle": true,
 	"boss_paddle": true,
+	"stage5_danhong_talisman": true,
 }
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
@@ -82,6 +83,18 @@ func step_motion(
 		_process_holy_barrier(step_result, scene, context, deps)
 	elif event == "adversity_armor":
 		_process_adversity_armor(step_result, scene, deps)
+	elif event == "stage5_danhong_talisman":
+		var stage5_state: Object = deps.get("stage5_hongryun_state", null) as Object
+		overdrive_reflection = stage5_state != null and stage5_state.has_method("commit_talisman_hit") and bool(stage5_state.commit_talisman_hit(step_result, deps))
+		if overdrive_reflection:
+			scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+			var ball_effects: Object = deps.get("ball_effects", null) as Object
+			if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+				ball_effects.register_hit_pulse(scene["ball_pos"], scene["ball_vel"], 0.7, "danhong_talisman")
+	elif event == "stage5_mukhyeon_portal" or event == "stage5_mukhyeon_shard":
+		var stage5_state: Object = deps.get("stage5_hongryun_state", null) as Object
+		if stage5_state != null and stage5_state.has_method("commit_mukhyeon_collision") and bool(stage5_state.commit_mukhyeon_collision(step_result, deps)):
+			scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
 	elif event == "stage7_wind_aura":
 		_process_stage7_wind_aura(step_result, scene)
 	elif event == "player_paddle" or event == "boss_paddle":
@@ -100,6 +113,10 @@ func step_motion(
 	elif event == "boss_scored":
 		_close_perk_fusion_overload_cap(scene)
 		outcome = "boss"
+	if outcome.is_empty() and int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":
+		var mirror_state: Object = deps.get("stage5_hongryun_state", null) as Object
+		if mirror_state != null and mirror_state.has_method("resolve_mukhyeon_player_hits"):
+			mirror_state.resolve_mukhyeon_player_hits(context, deps)
 	var event_combat: Object = EventCombatIdentity.skill_state(deps)
 	if event_combat != null:
 		event_combat.restore_defensive_return(event, scene)
@@ -166,6 +183,10 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 		)),
 		"weather_event_state": deps.get("weather_event_state", null),
 	}
+	if int(context.get("current_stage", 1)) == 5 and str(context.get("stage_boss_variant", "")) == "danhong":
+		step_context["stage5_talisman_state"] = deps.get("stage5_hongryun_state", null)
+	if int(context.get("current_stage", 1)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":
+		step_context["stage5_mukhyeon_state"] = deps.get("stage5_hongryun_state", null)
 	step_context["stage7_akamu_state"] = deps.get(
 		"stage7_akamu_state",
 		context.get("stage7_akamu_state", null)

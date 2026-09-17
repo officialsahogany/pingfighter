@@ -69,8 +69,8 @@ const FLOOR_BOSS_SLOTS := {
 	],
 	5: [
 		{"slot_id": "floor_05_hongryun", "display_name": "홍련", "status": STATUS_PORTED, "stage": 5, "boss_id": "hongryun", "variant": "hongryun"},
-		null, # TODO(F5 slot 2): add only a shipped, uniquely identified boss.
-		null, # TODO(F5 slot 3): add only a shipped, uniquely identified boss.
+		{"slot_id": "floor_05_danhong", "display_name": "잿불무녀 단홍", "status": STATUS_PORTED, "stage": 5, "boss_id": "danhong", "variant": "danhong"},
+		{"slot_id": "floor_05_mukhyeon", "display_name": "흑경술사 묵현", "status": STATUS_PORTED, "stage": 5, "boss_id": "mukhyeon", "variant": "mukhyeon"},
 	],
 	6: [
 		{"slot_id": "floor_06_tetriser", "display_name": "테트리서", "status": STATUS_PORTED, "stage": 6, "boss_id": "tetriser", "variant": "tetriser"},

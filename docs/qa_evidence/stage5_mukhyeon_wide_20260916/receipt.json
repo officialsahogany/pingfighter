@@ -1,0 +1,106 @@
+{
+	"capture": "res://.godot/stage5_mukhyeon_wide/captures/candidate_mukhyeon_1334_1920x1080.png",
+	"clip_size": "(1334.0, 750.0)",
+	"failures": [],
+	"field": "[P: (0.0, 0.269836), S: (1920.0, 1079.46)]",
+	"portal_x": [
+		333.5,
+		1000.5
+	],
+	"probes": {
+		"falling_shard": 169,
+		"portal_0": {
+			"foreground_px": 441,
+			"game": "(333.5, 300.0)"
+		},
+		"portal_1": {
+			"foreground_px": 441,
+			"game": "(1000.5, 300.0)"
+		},
+		"shard_warning_0": {
+			"foreground_px": 168,
+			"game": "(228.1842, 160.0)"
+		},
+		"shard_warning_1": {
+			"foreground_px": 168,
+			"game": "(667.0, 160.0)"
+		},
+		"shard_warning_2": {
+			"foreground_px": 167,
+			"game": "(1105.816, 160.0)"
+		},
+		"stale_portal_190": 0,
+		"stale_portal_570": 0
+	},
+	"render_scale": 1.43928035982009,
+	"renderer": "mobile",
+	"shard_x": [
+		228.184210526316,
+		667.0,
+		1105.81578947368
+	],
+	"sources": {
+		"attack": {
+			"sha256": "d8d9b4875b8fdd140d1f87160d79bb7cb6ae0625306b2b2aba8a98539c985ecd",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_attack_autosprite_v1.png"
+		},
+		"cast": {
+			"sha256": "d8d9b4875b8fdd140d1f87160d79bb7cb6ae0625306b2b2aba8a98539c985ecd",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_cast_autosprite_v1.png"
+		},
+		"dash": {
+			"sha256": "d87a03f8cffbc9b1aee3aac8e4fa060b2cbe684fcda0f87ade3fb9a3c4d76e74",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_dash_autosprite_v1.png"
+		},
+		"defeat": {
+			"sha256": "2dbdbe7ef5ddb9c15525acdd33b16f30afce9161d46bc7d01937bd5930b94408",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_defeat_autosprite_v1.png"
+		},
+		"idle": {
+			"sha256": "8c183d23c04d86c6bcbcc09a281a837e0418a84427cca9b98c0d5971d876d825",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_idle_autosprite_v1.png"
+		},
+		"portal": {
+			"sha256": "fd7c06b063a3b81ffbc98c6cbe1c938d55fcac99871a67488e6505a22939bd04",
+			"size": "(1024, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_portal_autosprite_v1.png"
+		},
+		"portrait": {
+			"sha256": "65c10dcc939948a3648f016699f23f1814e3153f0c0ef86c17609b3560a21320",
+			"size": "(256, 256)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_portrait_autosprite_v1.png"
+		},
+		"shard": {
+			"sha256": "e6ce4f972e457f0a464a9b7a3a06dfe579986a3fc265433d1ae4eadb3ca2ce95",
+			"size": "(512, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_shard_autosprite_v1.png"
+		},
+		"stun": {
+			"sha256": "f8604d9af2f507cd3aa30b503dab5d1ed7a96772a12f812b8af32e9c33e4f149",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_stun_autosprite_v1.png"
+		},
+		"victory": {
+			"sha256": "f56abd987d1cc9bb1d8337fe1e1c491cc2f25d927cee5479e60d6db11ecb8d35",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_victory_autosprite_v1.png"
+		},
+		"walk_left": {
+			"sha256": "ca72b5604fd5e3d712db566e14bc55f4d3b8cbe014429248bd75b620a7cd637b",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_walk_left_autosprite_v1.png"
+		},
+		"walk_right": {
+			"sha256": "ca72b5604fd5e3d712db566e14bc55f4d3b8cbe014429248bd75b620a7cd637b",
+			"size": "(1536, 1024)",
+			"source": "D:/main/bosspong/godot/assets/sprites/stage5/mukhyeon/mukhyeon_walk_right_autosprite_v1.png"
+		}
+	},
+	"view": "(1920, 1080)",
+	"width": 1334.0
+}

@@ -2878,6 +2878,7 @@ const SKILL_DATA_RU := {
 }
 
 const EXACT_TEXT_EN := {
+	"흑경술사 묵현": "Mukhyeon, Dark Mirror Adept",
 	"12초 · 기력 150": "12s · 150 energy",
 	"더블탭 도술 착지": "Double-tap: mystic landing",
 	"더블탭 활공": "Double-tap: glide",
@@ -3246,6 +3247,7 @@ const EXACT_TEXT_EN := {
 	"옥토선자": "Jade Rabbit Sage",
 	"지굴왕": "Burrow King",
 	"거미각시": "Spider Bride",
+	"잿불무녀 단홍": "Danhong, Ember Shaman",
 	"거미줄발사": "Web Shot",
 	"실공묶기": "Silken Ball Bind",
 	"연쇄거미줄발사": "Chain Web Shot",
@@ -3583,6 +3585,7 @@ const EXACT_TEXT_EN := {
 }
 
 const EXACT_TEXT_ZH := {
+	"흑경술사 묵현": "黑镜术士墨玄",
 	"12초 · 기력 150": "12秒 · 150气力",
 	"더블탭 도술 착지": "双击：道术着陆",
 	"더블탭 활공": "双击：滑行",
@@ -3951,6 +3954,7 @@ const EXACT_TEXT_ZH := {
 	"옥토선자": "玉兔仙子",
 	"지굴왕": "地窟王",
 	"거미각시": "蜘蛛新娘",
+	"잿불무녀 단홍": "余烬巫女·丹红",
 	"거미줄발사": "蛛网发射",
 	"실공묶기": "蛛丝缚球",
 	"연쇄거미줄발사": "连锁蛛网发射",
@@ -4288,6 +4292,7 @@ const EXACT_TEXT_ZH := {
 }
 
 const EXACT_TEXT_JA := {
+	"흑경술사 묵현": "黒鏡術師・墨玄",
 	"12초 · 기력 150": "12秒 · 気力150",
 	"더블탭 도술 착지": "2回：道術着地",
 	"더블탭 활공": "2回：滑空",
@@ -4656,6 +4661,7 @@ const EXACT_TEXT_JA := {
 	"옥토선자": "玉兎仙子",
 	"지굴왕": "地窟王",
 	"거미각시": "蜘蛛の花嫁",
+	"잿불무녀 단홍": "残り火の巫女タンホン",
 	"거미줄발사": "クモの巣発射",
 	"실공묶기": "糸でボール縛り",
 	"연쇄거미줄발사": "連続クモの巣発射",
@@ -4993,6 +4999,7 @@ const EXACT_TEXT_JA := {
 }
 
 const EXACT_TEXT_ES := {
+	"흑경술사 묵현": "Mukhyeon, hechicero del espejo oscuro",
 	"12초 · 기력 150": "12s · 150 energía",
 	"더블탭 도술 착지": "Doble: aterrizaje místico",
 	"더블탭 활공": "Doble: deslizamiento",
@@ -5361,6 +5368,7 @@ const EXACT_TEXT_ES := {
 	"옥토선자": "Sabia del Conejo de Jade",
 	"지굴왕": "Rey de la Madriguera",
 	"거미각시": "Novia Araña",
+	"잿불무녀 단홍": "Chamana de las Brasas Danhong",
 	"거미줄발사": "Disparo de telaraña",
 	"실공묶기": "Atadura de bola con hilo",
 	"연쇄거미줄발사": "Disparo encadenado de telaraña",
@@ -5700,6 +5708,7 @@ const EXACT_TEXT_ES := {
 const EXACT_TEXT_PT_BR := EXACT_TEXT_EN
 
 const EXACT_TEXT_PT_BR_OVERRIDES := {
+	"흑경술사 묵현": "Mukhyeon, feiticeiro do espelho negro",
 	"12초 · 기력 150": "12s · 150 energia",
 	"더블탭 도술 착지": "Duplo: pouso místico",
 	"더블탭 활공": "Duplo: deslizar",
@@ -5768,6 +5777,7 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 	"옥토선자": "Sábia do Coelho de Jade",
 	"지굴왕": "Rei da Toca",
 	"거미각시": "Noiva-Aranha",
+	"잿불무녀 단홍": "Danhong, Xamã das Brasas",
 	"거미줄발사": "Disparo de Teia",
 	"실공묶기": "Amarra de Bola com Fio",
 	"연쇄거미줄발사": "Disparo em Cadeia de Teia",
@@ -6037,6 +6047,7 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 const EXACT_TEXT_RU := EXACT_TEXT_EN
 
 const EXACT_TEXT_RU_OVERRIDES := {
+	"흑경술사 묵현": "Мукхён, чародей тёмного зеркала",
 	"12초 · 기력 150": "12с · 150 энергии",
 	"더블탭 도술 착지": "Дважды: посадка в центре",
 	"더블탭 활공": "Дважды: скольжение",
@@ -6105,6 +6116,7 @@ const EXACT_TEXT_RU_OVERRIDES := {
 	"옥토선자": "Мудрая Нефритовая Зайчиха",
 	"지굴왕": "Король нор",
 	"거미각시": "Невеста-паучиха",
+	"잿불무녀 단홍": "Данхон, шаманка углей",
 	"거미줄발사": "Выстрел паутиной",
 	"실공묶기": "Опутывание мяча нитью",
 	"연쇄거미줄발사": "Цепной выстрел паутиной",
