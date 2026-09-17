@@ -21,6 +21,7 @@ const Motion := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const Config := preload("res://scripts/characters/smasher_skill_config.gd")
 const Tooltip := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const LanguageData := preload("res://scripts/core/language_settings_data.gd")
+const CollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const BOSS_POS := Vector2(300.0, 25.0)
 const BOSS_WIDTH := 100.0
 # 보스 AI 기본 추적 속도(battle_update_boss_ai_context_builder.BASE_BOSS_MAX_SPEED).
@@ -37,6 +38,7 @@ func _init() -> void:
 	_side_push()
 	_dash_and_recovery_keep_guard_chance()
 	_speed_defense_immunity()
+	_contact_boundary()
 	_guard_break_under_tracking()
 	_gates()
 	_once_per_flight_and_replace_rule()
@@ -241,6 +243,31 @@ func _guard_break_under_tracking() -> void:
 				if direction == 0.0 and ball_speed <= 14.0:
 					_expect(not bool(centred.guarded), "a slow straight shot slips the boss just outside the guard span (combo %d, dx %.1f)" % [combo, float(centred.dx)])
 	_expect(passes >= 4 and guards >= 2, "the nudge is luck, not a lock: both outcomes occur across 12 postures (%d pass / %d guard)" % [passes, guards])
+
+
+# 코덱스 리뷰(7873c8308): 접촉 기준 회귀(84.3 → 65)는 AI 난수에 따라 통과/가드 계수만으로는 87/100 seed 에서 빠져나간다.
+# 운영 충돌 판정기(check_paddles, 보스 사각 = 패들 + 패딩 5, 공 사각 = 지름 28.6)를 oracle 로 CONTACT_Y ± ε 를 결정적으로 못
+# 박는다: 바로 위는 미접촉, 바로 아래는 접촉. 옛 기준 65 는 접촉 안쪽 깊숙이(19.3px 뒤)라 "그 위는 미접촉" 이 깨진다.
+func _contact_boundary() -> void:
+	var detector: Object = CollisionDetector.new()
+	var context := {"boss_pos": BOSS_POS, "boss_paddle_size": Vector2(BOSS_WIDTH, 40.0), "hitbox_padding": 5.0}
+	var ball_vel := Vector2(0.0, -14.0)
+	var centre_x := BOSS_POS.x + BOSS_WIDTH * 0.5
+	var above: Dictionary = detector.check_paddles(Vector2(centre_x, CONTACT_Y + 0.5), ball_vel, 28.6, context)
+	var below: Dictionary = detector.check_paddles(Vector2(centre_x, CONTACT_Y - 0.5), ball_vel, 28.6, context)
+	_expect(above.is_empty(), "a ball 0.5px above CONTACT_Y does not touch the boss paddle (got %s)" % [str(above.get("event", ""))])
+	_expect(str(below.get("event", "")) == CollisionDetector.EVENT_BOSS_PADDLE, "a ball 0.5px below CONTACT_Y touches the boss paddle (got %s)" % [str(below.get("event", ""))])
+	var no_padding := {"boss_pos": BOSS_POS, "boss_paddle_size": Vector2(BOSS_WIDTH, 40.0), "hitbox_padding": 0.0}
+	var above_no_pad: Dictionary = detector.check_paddles(Vector2(centre_x, CONTACT_Y - 0.5), ball_vel, 28.6, no_padding)
+	_expect(above_no_pad.is_empty(), "CONTACT_Y includes the 5px hitbox padding: without padding the same ball is still clear")
+	# 접촉 루프의 종료 조건과 oracle 이 같은 프레임을 가리킨다: 루프가 멈춘 위치(<= CONTACT_Y)는 접촉, 그 직전 프레임은 미접촉.
+	var ball := Vector2(centre_x, CONTACT_Y + 3.0 * 14.0 - 1.0)
+	var frames := 0
+	while ball.y > CONTACT_Y and frames < 10:
+		_expect(detector.check_paddles(ball, ball_vel, 28.6, context).is_empty(), "loop frame %d (y %.1f) is still clear of the boss" % [frames, ball.y])
+		ball += ball_vel
+		frames += 1
+	_expect(frames == 3 and str(detector.check_paddles(ball, ball_vel, 28.6, context).get("event", "")) == CollisionDetector.EVENT_BOSS_PADDLE, "the loop stops on the first touching frame (frames %d, y %.1f)" % [frames, ball.y])
 
 
 func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direction: float) -> Dictionary:
