@@ -163,6 +163,12 @@ var ice_boss_slide_speed := 0.0
 var ice_boss_slide_direction := 0
 var _previous_player_dash_active := false
 var _previous_boss_dash_active := false
+# 피드백28 A5(2026-09-17): 활주구슬·기력구슬(HUD 로프)을 빙판 활주·바람 밀림에서도 벽으로 본다.
+# 값은 패들 가장자리 좌표 [왼쪽 가장자리 최소, 오른쪽 가장자리 최대](드라이버가 rope 컨텍스트에서 넘김).
+# 로프가 없으면(760/비풀블리드) 무한대 → 전장 경계만 쓴다. 옛 코드는 전장 경계만 클램프해 활주가 구슬을
+# 넘어가 구슬과 벽 사이에 갇혔다(보스도 동일).
+var _player_x_bounds := Vector2(-INF, INF)
+var _boss_x_bounds := Vector2(-INF, INF)
 var _phase := 0.0
 var _presentation_wind_visual_only := false
 var _presentation_wind_particle_target := -1
@@ -555,12 +561,14 @@ func apply_player_wind_to_result(result: Dictionary, owner: Object, fps_scale: f
 		return
 	pos.x += push
 	if not _is_player_warp_gate_active(registry):
-		pos.x = clamp(pos.x, 0.0, field_width - width)
+		var x_range := _player_x_range(width)
+		pos.x = clampf(pos.x, x_range.x, x_range.y)
 	result["player_pos"] = pos
 
 
-func apply_player_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float) -> void:
+func apply_player_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float, x_bounds: Vector2 = Vector2(-INF, INF)) -> void:
 	field_width = PlayfieldWidthPolicy.get_width(owner)
+	_player_x_bounds = x_bounds
 	if not is_weather_active():
 		_clear_player_ice_slide_state()
 		_wrap_player_position_for_warp_gate_if_needed(result, owner, registry)
@@ -585,12 +593,14 @@ func apply_boss_wind_to_result(result: Dictionary, owner: Object, fps_scale: flo
 	var push: float = _get_wind_push(width, pos.x, false) * max(0.0, fps_scale)
 	if abs(push) <= 0.001:
 		return
-	pos.x = clamp(pos.x + push, 0.0, field_width - width)
+	var x_range := _boss_x_range(width)
+	pos.x = clampf(pos.x + push, x_range.x, x_range.y)
 	result["boss_pos"] = pos
 
 
-func apply_boss_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float) -> void:
+func apply_boss_motion_effects_to_result(result: Dictionary, owner: Object, registry: Object, fps_scale: float, x_bounds: Vector2 = Vector2(-INF, INF)) -> void:
 	field_width = PlayfieldWidthPolicy.get_width(owner)
+	_boss_x_bounds = x_bounds
 	if not is_weather_active():
 		_clear_boss_ice_slide_state()
 		return
@@ -1335,8 +1345,9 @@ func _apply_player_ice_dash_slide(result: Dictionary, owner: Object, registry: O
 					ice_player_slide_active = false
 					ice_player_slide_speed = 0.0
 			else:
-				var min_x := 0.0
-				var max_x := field_width - width
+				var x_range := _player_x_range(width)
+				var min_x := x_range.x
+				var max_x := x_range.y
 				if pos.x <= min_x:
 					pos.x = min_x
 					ice_player_slide_active = false
@@ -1356,6 +1367,21 @@ func _apply_player_ice_dash_slide(result: Dictionary, owner: Object, registry: O
 		ice_player_slide_active = false
 		ice_player_slide_speed = 0.0
 	_previous_player_dash_active = dash_active
+
+
+# 패들 position.x 의 허용 범위 [최소, 최대]: 전장 경계와 HUD 로프 경계(피드백28 A5)의 교집합.
+func _player_x_range(width: float) -> Vector2:
+	return _x_range(_player_x_bounds, width)
+
+
+func _boss_x_range(width: float) -> Vector2:
+	return _x_range(_boss_x_bounds, width)
+
+
+func _x_range(bounds: Vector2, width: float) -> Vector2:
+	var min_x := maxf(0.0, bounds.x)
+	var max_x := minf(field_width - width, bounds.y - width)
+	return Vector2(min_x, maxf(min_x, max_x))
 
 
 func _should_start_player_ice_slide(dash_snapshot: Dictionary, dash_active: bool, dash_direction: int) -> bool:
@@ -1449,8 +1475,9 @@ func _apply_boss_ice_motion(result: Dictionary, owner: Object, registry: Object,
 		if ice_boss_slide_active:
 			var slide_pos: Vector2 = _get_result_or_owner_vec(result, owner, "boss_pos", Vector2.ZERO)
 			slide_pos.x += ice_boss_slide_speed * float(ice_boss_slide_direction) * max(0.0, fps_scale)
-			var min_x := 0.0
-			var max_x := field_width - boss_width
+			var x_range := _boss_x_range(boss_width)
+			var min_x := x_range.x
+			var max_x := x_range.y
 			if slide_pos.x <= min_x:
 				slide_pos.x = min_x
 				ice_boss_slide_active = false
@@ -1475,11 +1502,12 @@ func _apply_boss_ice_motion(result: Dictionary, owner: Object, registry: Object,
 			var next_speed: float = (old_speed + (ai_speed - old_speed) * ICE_BOSS_BLEND) * pow(ICE_BOSS_FRICTION, max(0.0, fps_scale))
 			var next_pos := ai_pos
 			next_pos.x = momentum_x + (ai_pos.x - momentum_x) * ICE_BOSS_BLEND
-			if next_pos.x < 0.0:
-				next_pos.x = 0.0
+			var x_range := _boss_x_range(boss_width)
+			if next_pos.x < x_range.x:
+				next_pos.x = x_range.x
 				next_speed = abs(next_speed) * 0.3
-			elif next_pos.x > field_width - boss_width:
-				next_pos.x = field_width - boss_width
+			elif next_pos.x > x_range.y:
+				next_pos.x = x_range.y
 				next_speed = -abs(next_speed) * 0.3
 			result["boss_pos"] = next_pos
 			result["boss_vel"] = next_speed

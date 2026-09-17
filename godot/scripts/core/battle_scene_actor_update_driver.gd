@@ -121,7 +121,7 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	_perf_end(perf_logger, "physics.player_control.controller", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var rope_pos: Vector2 = result.get("player_pos", locked_player_pos)
-	_apply_player_weather_motion(result, owner, registry, fps_scale, character_type)
+	_apply_player_weather_motion(result, owner, registry, fps_scale, character_type, _rope_edge_bounds(config, "player_rope_left", "player_rope_right", 0.0))
 	if rope_owned or (rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()):
 		# Weather clocks/ice cleanup still advance, but rope owns displacement.
 		result["player_pos"] = rope_pos
@@ -338,7 +338,7 @@ func update_boss_ai(owner: Object, registry: Object, delta: float) -> void:
 	sample_start = _perf_begin(perf_logger)
 	var rope_pos: Vector2 = result.get("boss_pos", Vector2.ZERO)
 	var rope_velocity := float(result.get("boss_vel", 0.0))
-	_apply_boss_weather_motion(result, owner, registry, fps_scale)
+	_apply_boss_weather_motion(result, owner, registry, fps_scale, _rope_edge_bounds(context, "boss_rope_left", "boss_rope_right", float(context.get("boss_paddle_width", 100.0)) * 0.5))
 	if rope_owned or (ai_state.get("rope_motion") != null and ai_state.rope_motion.is_active()):
 		result["boss_pos"] = rope_pos
 		result["boss_vel"] = rope_velocity
@@ -346,28 +346,35 @@ func update_boss_ai(owner: Object, registry: Object, delta: float) -> void:
 	_perf_end(perf_logger, "physics.boss_ai.apply", sample_start)
 	_perf_end(perf_logger, "physics.boss_ai.total", total_start)
 
+# 피드백28 A5: HUD 로프(활주구슬·기력구슬) 경계를 패들 가장자리 좌표로 날씨 이동(빙판 활주·바람)에 넘긴다.
+# 플레이어 config 는 이미 가장자리 좌표(player_rope_*), 보스 context 는 중심 좌표(boss_rope_*)라 반폭을 더한다.
+static func _rope_edge_bounds(source: Dictionary, left_key: String, right_key: String, half_width: float) -> Vector2:
+	return Vector2(float(source.get(left_key, -INF)) - half_width, float(source.get(right_key, INF)) + half_width)
+
+
 func _apply_player_weather_motion(
 	result: Dictionary,
 	owner: Object,
 	registry: Object,
 	fps_scale: float,
-	character_type: String
+	character_type: String,
+	x_bounds: Vector2 = Vector2(-INF, INF)
 ) -> void:
 	if not _should_query_player_weather_motion(owner, character_type):
 		return
 	var weather: Object = _get_instance(registry, "weather_event_state")
 	if weather != null and weather.has_method("apply_player_motion_effects_to_result"):
-		weather.apply_player_motion_effects_to_result(result, owner, registry, fps_scale)
+		weather.apply_player_motion_effects_to_result(result, owner, registry, fps_scale, x_bounds)
 	elif weather != null and weather.has_method("apply_player_wind_to_result"):
 		weather.apply_player_wind_to_result(result, owner, fps_scale)
 
 
-func _apply_boss_weather_motion(result: Dictionary, owner: Object, registry: Object, fps_scale: float) -> void:
+func _apply_boss_weather_motion(result: Dictionary, owner: Object, registry: Object, fps_scale: float, x_bounds: Vector2 = Vector2(-INF, INF)) -> void:
 	if not _should_query_boss_weather_motion(owner):
 		return
 	var weather: Object = _get_instance(registry, "weather_event_state")
 	if weather != null and weather.has_method("apply_boss_motion_effects_to_result"):
-		weather.apply_boss_motion_effects_to_result(result, owner, registry, fps_scale)
+		weather.apply_boss_motion_effects_to_result(result, owner, registry, fps_scale, x_bounds)
 	elif weather != null and weather.has_method("apply_boss_wind_to_result"):
 		weather.apply_boss_wind_to_result(result, owner, fps_scale)
 

@@ -14,8 +14,11 @@ var failures := 0
 
 class WeatherSpy extends RefCounted:
 	var ticks := 0
-	func apply_player_motion_effects_to_result(result: Dictionary, _owner: Object, _registry: Object, _frames: float) -> void:
+	var last_bounds := Vector2.ZERO
+	# 피드백28 A5: 드라이버가 로프 가장자리 경계를 5번째 인자로 넘긴다(GRT-048 호출자 arity).
+	func apply_player_motion_effects_to_result(result: Dictionary, _owner: Object, _registry: Object, _frames: float, x_bounds: Vector2 = Vector2(-INF, INF)) -> void:
 		ticks += 1
+		last_bounds = x_bounds
 		result.player_pos.x += 17.0
 
 func check(value: bool, label: String) -> void:
@@ -213,3 +216,5 @@ func _check_actor_driver() -> void:
 		driver.update_player_control(owner, registry, 1.0 / 60.0)
 		check(is_equal_approx(owner.get("player_pos").x, fixture.tangent), "actor weather cannot displace stagger")
 	check(weather.ticks == 6, "weather updates keep ticking during rope lock")
+	# 피드백28 A5: 풀블리드 조작 config 의 로프 가장자리 경계(player_rope_left/right)가 날씨 이동에 그대로 전달된다.
+	check(is_finite(weather.last_bounds.x) and is_finite(weather.last_bounds.y) and weather.last_bounds.x > 0.0 and weather.last_bounds.y < 1334.0, "actor driver forwards the rope edge bounds to weather motion (%s)" % weather.last_bounds)
