@@ -201,7 +201,7 @@ func _verify_common_shell_and_localization_catalog() -> void:
 		_expect(not str(text_value).contains("—"), "new Korean modal copy must not contain an em dash")
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
 	_expect(TowerAscentNodeModalLocalization.node_title("rest") == "Campfire", "campfire title must use its direct English translation")
-	_expect(TowerAscentNodeModalLocalization.get_missing_translation_locales().has(LanguageSettings.LANGUAGE_ENGLISH), "the catalog must report untranslated supported locales")
+	_expect(TowerAscentNodeModalLocalization.get_missing_translation_locales().is_empty(), "every supported locale must cover the node catalog")
 	_verify_gold_locale_copy()
 	LanguageSettings.set_test_locale_override("")
 

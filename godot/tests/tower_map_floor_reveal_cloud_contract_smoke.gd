@@ -278,7 +278,7 @@ func _verify_floor_reveal_title_catalog_and_wiring() -> void:
 		"reveal title fade-out must pass through partial alpha"
 	)
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	var cloud_draw_index := renderer_source.find("_map_cloud_layer.draw(")
 	var title_draw_index := renderer_source.find(

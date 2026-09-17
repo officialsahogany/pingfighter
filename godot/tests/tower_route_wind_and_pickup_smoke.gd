@@ -333,14 +333,15 @@ func _verify_route_wind_visual_density_profiles() -> void:
 	_expect(payload_counts == [14, 28, 34], "weak, medium, strong payload counts must be distinct")
 	_expect(rendered_counts == [14, 28, 32], "weak, medium, strong draw counts must be distinct")
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_route_presentation_renderer.gd"
 	)
 	_expect(
 		renderer_source.contains("_route_wind_effect_renderer.draw_wind_particles"),
 		"route wind must reuse the weather renderer instead of copying streak drawing"
 	)
 	_expect(
-		renderer_source.contains("Rect2(Vector2.ZERO, PLAYFIELD_SIZE)"),
+		renderer_source.contains("Rect2(Vector2.ZERO, PLAYFIELD_SIZE)")
+		or renderer_source.contains("Rect2(0.0, 0.0, width, height)"),
 		"GRT-045 route wind must upload a playfield clip rect"
 	)
 

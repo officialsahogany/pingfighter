@@ -131,7 +131,8 @@ func _verify_configuration(audition_enabled: bool, map_seed: int) -> void:
 	if audition_enabled:
 		var human_phase := first.get("phases", [])[0] as Dictionary
 		for floor_number in range(4, active_clear_floor + 1):
-			_expect(registry.get_generation_slots(floor_number).size() == 1, "audition floor %d generation pool must contain only its ported boss" % floor_number)
+			var expected_count := 3 if floor_number in [4, 5] else 1
+			_expect(registry.get_generation_slots(floor_number).size() == expected_count, "audition floor %d generation pool must contain its shipped bosses" % floor_number)
 			var floor_data := _find_floor(human_phase.get("floors", []), floor_number)
 			var gate_row: Dictionary = (floor_data.get("rows", []) as Array)[-1]
 			var gate_width := (gate_row.get("node_ids", []) as Array).size()

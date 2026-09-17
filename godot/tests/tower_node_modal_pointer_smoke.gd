@@ -454,7 +454,7 @@ func _verify_balance_row_is_horizontal_unboxed_and_not_clickable() -> void:
 		_expect(text_rect.position.x > icon_center.x, "currency text must follow its icon on the same row")
 		var top_corner := rect.position + Vector2(2.0, 2.0)
 		_expect(not flow.modal.select_at_position(top_corner, LIVE_VIEW_SIZE), "balance top corner must not enter the action hit-test path")
-	var source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
+	var source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_balance_renderer.gd")
 	var start := source.find("func _draw_balance_entry(")
 	var finish := source.find("func _draw_gold_coin_icon(", start)
 	_expect(start >= 0 and finish > start, "balance drawer source contract must remain inspectable")

@@ -225,7 +225,7 @@ func _verify_shared_timer_and_idle_ownership_sources() -> void:
 	)
 
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
 	)
 	var aura_start := renderer_source.find("func _draw_training_judgment_aura")
 	var aura_end := renderer_source.find("func _draw_training_judgment_message", aura_start)
@@ -288,7 +288,7 @@ func _verify_training_timing_gauge_asset_contract_and_fallback() -> void:
 	)
 
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
 	)
 	var gauge_start := renderer_source.find("func _draw_training_timing_gauge(")
 	var gauge_end := renderer_source.find("static func _training_timing_segment_rect", gauge_start)
@@ -420,7 +420,7 @@ func _verify_training_timing_gauge_zone_layout() -> void:
 			"feedback5 zone boundary %d remains judge_position-lockstep" % index
 		)
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
 	)
 	_expect(
 		renderer_source.contains("build_training_timing_gauge_zone_layout")

@@ -115,7 +115,7 @@ func _verify_shared_floor_pivot_for_s6_tiers() -> void:
 
 func _verify_source_ownership() -> void:
 	var source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
 	)
 	var draw_start := source.find("func _draw_training_dummy(")
 	var pivot_start := source.find("static func resolve_training_dummy_floor_pivot", draw_start)

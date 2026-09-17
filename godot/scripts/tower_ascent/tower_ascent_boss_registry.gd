@@ -36,7 +36,7 @@ const NPC_FILL_LABELS := {
 	"fallen_monk": "파계승",
 	"shop": "상점",
 	"training": "수련장",
-	"taiji_elder": "태극노인",
+	"taiji_elder": "현노학 대사",
 }
 const TEMP_OPTIONAL_EXTRA_BOSS_FLOOR_MIN := 2
 const TEMP_OPTIONAL_EXTRA_BOSS_MAX_PER_FLOOR := 2

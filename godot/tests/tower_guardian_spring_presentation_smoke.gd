@@ -582,7 +582,7 @@ func _verify_localization_and_source_ownership() -> void:
 	_expect(korean_dialogue == "바위에서 영험한 기운이 흘러나옵니다", "Korean statue dialogue is exact")
 	_expect(korean_dialogue.find("—") < 0 and korean_prompt.find("—") < 0, "new Korean copy contains no em dash")
 
-	var renderer_source := _read_text("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
+	var renderer_source := _read_text("res://scripts/tower_ascent/tower_guardian_spring_renderer.gd")
 	var ritual_start := renderer_source.find("func _draw_guardian_spring_ritual(")
 	var ritual_end := renderer_source.find("func _draw_guardian_spring_capsules(", ritual_start)
 	var ritual_source := renderer_source.substr(ritual_start, ritual_end - ritual_start)

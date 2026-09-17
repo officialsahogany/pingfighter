@@ -13,6 +13,12 @@ func _init() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	var renderer := Fixture.RewardRenderer.new()
+	if not renderer.has_method("draw_tower_reward_top_bar_absorptions"):
+		push_error("reward renderer must preserve the production top-bar absorption entry point")
+		print("ember_top_bar_noncombat_surfaces_smoke: FAILED missing_top_bar_absorption")
+		quit(1)
+		return
 	Pieces.prewarm()
 	Loader.load_texture(Paths.TOP_BAR_CHROME_TEXTURE_PATH)
 	Fixture.MapHint.prewarm()
@@ -40,7 +46,11 @@ func run() -> void:
 				check(row.boss == (3 if surface in ["reward", "overlay"] else -1), surface + " battle/run projection priority")
 				check(row.player == 4, surface + " current Ember preserved")
 				if surface == "route": check(row.normal_calls == 0, "route no legacy renderer")
-				if surface == "reward": check(row.balance_calls == 0, "no duplicate reward balance")
+				if surface == "reward":
+					check(row.balance_calls == 0, "no duplicate reward balance")
+					var title_rect: Rect2 = fixture.reward_renderer.title_bounds
+					var board_rect: Rect2 = fixture.board.get_top_bar_layout().get("board_rect", Rect2())
+					check(title_rect.has_area() and title_rect.position.y >= board_rect.end.y, "actual title paints below the top bar")
 				check(not row.info_hit, surface + " TAB unavailable")
 				check(row.map_hit == (surface in ["reward", "route"]), surface + " M matches input route")
 				if sample == 2:
@@ -90,6 +100,26 @@ func run() -> void:
 		check(fixture.flow.get_phase_name() == "ROUTE_AIM", "disabled TAB leaves route unchanged")
 		print("NONCOMBAT_INPUT_%s leg=%s reward_M=read_only route_M=press_release TAB=disabled map_hints=disabled" %
 			["GREEN" if failures.size() == input_failures else "RED", leg])
+		fixture.set_surface("reward")
+		canvas.queue_redraw()
+		await process_frame
+		await process_frame
+		fixture.reward._purchase(0, canvas.view_size)
+		check(fixture.reward.purchase_absorption_effects.size() == 1, "real reward purchase starts absorption")
+		for progress: float in [0.05, 0.55, 0.98]:
+			if fixture.reward.purchase_absorption_effects.is_empty(): break
+			fixture.reward.purchase_absorption_effects[0]["elapsed"] = progress * float(fixture.reward.purchase_absorption_effects[0].duration)
+			canvas.queue_redraw()
+			await process_frame
+			await process_frame
+			var draws: Array = fixture.reward_renderer._selection_effects.draws
+			check(draws.size() == 1 and draws[0].destination_kind == "top_bar_muhon"
+				and draws[0].band_calls == 1, "reward absorption paints exactly once after the live top bar")
+		fixture.reward.reset()
+		canvas.queue_redraw()
+		await process_frame
+		await process_frame
+		check(fixture.reward_renderer._selection_effects.draws.is_empty(), "reset removes the late absorption")
 		input = null
 		fixture.close()
 		canvas.free()

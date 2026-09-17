@@ -432,9 +432,19 @@ func _verify_surface_scope_and_render_contracts() -> void:
 		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 	)
 	var ordinary_draw := _function_body(renderer_source, "func draw(")
-	var reward_draw := _function_body(renderer_source, "func draw_tower_reward_pick(")
-	var start_draw := _function_body(renderer_source, "func draw_tower_start_card(")
+	var reward_draw := _function_body(
+		FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_reward_screen_renderer.gd"),
+		"func draw_tower_reward_pick("
+	)
+	var start_draw := _function_body(
+		FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_start_screen_renderer.gd"),
+		"func draw_tower_start_card("
+	)
 	var node_modal_draw := _function_body(tower_renderer_source, "func _draw_node_modal(")
+	node_modal_draw += _function_body(
+		FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_common_node_renderer.gd"),
+		"func _draw_node_modal("
+	)
 	var gauge_draw := _function_body(presenter_source, "static func _draw_stat_gauge_bar(")
 	var segment_draw := _function_body(
 		presenter_source,

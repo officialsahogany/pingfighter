@@ -1,5 +1,7 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_node_progress.gd"
 
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+
 
 func set_event_combat_encounter_resolver(resolver: Callable) -> void:
 	_scripted_event_node.set_encounter_resolver(resolver)
@@ -103,6 +105,7 @@ func _enter_event_combat_modal(owner: Object, registry: Object, finish_callback:
 	begin_node_modal_render_module_prewarm(registry)
 	prewarm_scripted_event_currency_fx(owner)
 	_start_tower_node_bgm(registry)
+	BattleFxRegistry.suspend_from_canvas(owner)
 	return true
 
 

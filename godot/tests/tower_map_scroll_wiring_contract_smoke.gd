@@ -4401,7 +4401,7 @@ func _verify_opaque_floor_tile_render_model_and_fallback() -> void:
 	_expect(not bool(fallback.get("ready", true)), "a missing used band must keep the procedural fallback alive")
 	_expect(str(fallback.get("reason", "")) == "band_unavailable", "the fallback must identify its missing band gate")
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	var phase_draw_body := _function_body(
 		renderer_source,
@@ -4811,17 +4811,27 @@ func _verify_production_prewarm_order_and_draw_peek_contract() -> void:
 	var ready_index := prepare_body.find("_prepared = true")
 	_expect(prewarm_index >= 0 and ready_index > prewarm_index, "GRT-003: map art prewarm must finish before the flow becomes drawable")
 	var renderer_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
+	)
+	var model_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_map_render_model.gd"
+	)
+	var route_geometry_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_map_route_geometry.gd"
+	)
+	var facade_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 	)
+	var map_owners_source := renderer_source + model_source + route_geometry_source + facade_source
 	# The sanctioned prewarm-aware wrapper is ProjectResourceLoader.load_imported_texture,
 	# whose name contains "ResourceLoader.load" as a substring. Strip the wrapper before
 	# searching so the seal still catches a RAW engine load on the draw owner.
-	var raw_load_source: String = renderer_source.replace("ProjectResourceLoader.load_imported_texture", "")
+	var raw_load_source: String = map_owners_source.replace("ProjectResourceLoader.load_imported_texture", "")
 	raw_load_source = raw_load_source.replace("ProjectResourceLoader.load_texture", "")
 	_expect(raw_load_source.find("ResourceLoader.load") < 0, "draw ownership must not load resources")
 	_expect(raw_load_source.find("ResourceLoader.exists") < 0, "draw ownership must not probe missing paths")
 	var background_model_body := _function_body(
-		renderer_source,
+		model_source,
 		"func build_scroll_background_model("
 	)
 	var catalog_source := FileAccess.get_file_as_string(
@@ -4832,7 +4842,7 @@ func _verify_production_prewarm_order_and_draw_peek_contract() -> void:
 		"func prewarm_asset("
 	)
 	_expect(
-		renderer_source.count("CanvasTexture.new()") == 0
+		map_owners_source.count("CanvasTexture.new()") == 0
 		and background_model_body.find("CanvasTexture.new()") < 0
 		and background_model_body.find(
 			"resolution.get(\"repeat_texture\", null) as CanvasTexture"
@@ -4978,7 +4988,7 @@ func _verify_three_route_brush_states_and_geometry() -> void:
 	_expect(int(cache_state.get("path_brush_segment_count", 0)) > 0, "the render cache must account for brush strip segments")
 	_expect(int(cache_state.get("path_brush_draw_call_budget", -1)) == int(cache_state.get("path_brush_segment_count", 0)), "the brush strip draw-call budget must remain explicit")
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	_expect(renderer_source.find("canvas.draw_polygon(") >= 0, "S4 must actually draw the approved brush textures")
 	# The training-dummy floor-pivot wobble (862a27477) legitimately rotates via
@@ -5020,7 +5030,7 @@ func _verify_fullscreen_medal_node_contract() -> void:
 	)
 	_expect(is_equal_approx(float(model.get("art_size", 0.0)), 32.0 * float(model.get("map_scale", 0.0))), "M-key node medals must follow the same content scale as the scroll")
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	var fullscreen_node_body := _function_body(
 		renderer_source,
@@ -5097,7 +5107,7 @@ func _verify_floor_gate_plaque_three_slice_contract() -> void:
 	var plaque_texture := plaque_resolution.get("texture", null) as Texture2D
 	_expect(plaque_texture != null and Vector2i(plaque_texture.get_size()) == Vector2i(2480, 192), "S5 must use the x4 plaque texture without changing its world rect")
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	_expect(renderer_source.find("_draw_floor_plaque(") >= 0 and renderer_source.find("build_horizontal_three_slice_model(") >= 0, "both map surfaces must use the approved plaque and runtime floor number overlay")
 	_leg_count += 1

@@ -16,6 +16,10 @@ const TowerAscentMapGenerator := preload(
 const TowerNodeBgmAudio := preload(
 	"res://scripts/audio/tower_node_bgm_audio.gd"
 )
+const EXPECTED_BGM_GAINS := {
+	"tower_node_moonlit_mountains": 0.8,
+	"tower_node_moonlit_silk_road": 0.8,
+}
 
 # expect-zero-object-leaks
 
@@ -171,14 +175,15 @@ func _process(_delta: float) -> bool:
 
 
 func _verify_catalog_and_asset_contract() -> void:
-	_expect(TowerNodeBgmAudio.BGM_IDS.size() == 3, "tower node BGM catalog must expose exactly three tracks")
+	_expect(TowerNodeBgmAudio.BGM_IDS.size() == 6, "tower node BGM catalog must expose exactly six tracks")
 	var lengths: Dictionary = {}
 	for bgm_id: String in TowerNodeBgmAudio.BGM_IDS:
 		var spec: Dictionary = TowerNodeBgmAudio.BGM_SPECS.get(bgm_id, {})
 		var path := str(spec.get("path", ""))
+		var expected_gain := float(EXPECTED_BGM_GAINS.get(bgm_id, 0.9))
 		_expect(path.ends_with(".ogg"), "%s must route an OGG asset" % bgm_id)
 		_expect(not path.ends_with(".wav"), "%s must not route the source WAV" % bgm_id)
-		_expect(is_equal_approx(float(spec.get("gain", 0.0)), 0.9), "%s must match the Stage 1 reference gain" % bgm_id)
+		_expect(is_equal_approx(float(spec.get("gain", 0.0)), expected_gain), "%s must retain its authored playback gain" % bgm_id)
 		var file := FileAccess.open(path, FileAccess.READ)
 		_expect(file != null, "%s source asset must exist" % bgm_id)
 		if file == null:
@@ -188,7 +193,7 @@ func _verify_catalog_and_asset_contract() -> void:
 		_expect(magic == "OggS", "%s must have an Ogg container header" % bgm_id)
 		_expect(length > 1000000, "%s must contain materialized audio, not a pointer" % bgm_id)
 		lengths[length] = true
-	_expect(lengths.size() == 3, "the three tower node BGM assets must be distinct encodes")
+	_expect(lengths.size() == 6, "the six tower node BGM assets must be distinct encodes")
 
 
 func _verify_production_lifecycle_and_rng_isolation() -> void:

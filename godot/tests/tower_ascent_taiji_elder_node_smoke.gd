@@ -58,7 +58,7 @@ const EXPECTED_NO := "아니오"
 const EXPECTED_YES_RESULT := "끌끌.. 그대의 여정에 도움이 되었기를.."
 const EXPECTED_NO_RESULT := "이런.. 그대가 이 절세무공의 강함을 느껴보길 원했건만 .."
 const EXPECTED_SOURCE_CARD_LABEL := "나의 무공"
-const EXPECTED_TARGET_CARD_LABEL := "태극노인의 무공"
+const EXPECTED_TARGET_CARD_LABEL := "현노학 대사의 무공"
 const LOCALIZATION_KEYS: Array[String] = [
 	"tower_ascent.node_modal.taiji_elder.title",
 	"tower_ascent.node_modal.taiji_elder.description",
@@ -198,6 +198,7 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 	var restored := TowerAscentFlowOwner.new()
 	_expect(restored.restore_snapshot(mid_snapshot, Callable(), owner, registry), "mid-dialogue Taiji modal must restore")
 	var restored_presentation := _presentation(restored)
+	_expect(restored_presentation.get("portrait_pose", "") == "trusting", "production save restore must recover the fourth dialogue portrait")
 	_expect(_pair(restored_presentation) == mid_pair, "restore must retain the stored source and mythic pair without reroll")
 	_expect(str(restored_presentation.get("phase", "")) == "dialogue" and int(restored_presentation.get("dialogue_index", -1)) == 3, "restore must retain the exact mid-modal phase and dialogue index")
 	for expected_index in range(3, EXPECTED_DIALOGUE_TEMPLATES.size()):
@@ -205,6 +206,7 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 		_expect(str(step.get("current_dialogue", "")) == _expected_dialogue(step, expected_index), "restored dialogue must resume without skipping or rerolling")
 		_press_accept(restored, owner)
 	var decision := _presentation(restored)
+	_expect(decision.get("portrait_pose", "") == "proposal", "production decision must retain the sixth portrait")
 	_expect(str(decision.get("phase", "")) == "decision", "sixth dialogue must reveal the exchange decision")
 	_expect(str(decision.get("question", "")) == EXPECTED_QUESTION, "decision must preserve the exact Korean question")
 	_expect(
@@ -255,6 +257,7 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 	var target_id := str(decision.get("target_id", ""))
 	var unrelated_before: Dictionary = state.runtime_skill_levels.duplicate(true)
 	var yes_result := restored.execute_node_action(ACTION_ACCEPT, "taiji:accept-once")
+	_expect(_presentation(restored).get("portrait_pose", "") == "trusting", "committed exchange must present the trusting portrait")
 	_expect(bool(yes_result.get("applied", false)), "yes must execute the actual whole-card exchange")
 	_expect(int(state.runtime_skill_levels.get(source_id, 0)) == 0, "yes must remove the entire selected source card")
 	_expect(int(state.runtime_skill_levels.get(target_id, 0)) == 1, "yes must grant the stored mythic at level one")
@@ -343,6 +346,7 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 		(decline_flow.export_persistable_snapshot().get("build_state", {}) as Dictionary)
 	)
 	var declined: Dictionary = decline_flow.execute_node_action(ACTION_DECLINE, "taiji:decline-once")
+	_expect(_presentation(decline_flow).get("portrait_pose", "") == "wistful", "declining must present the wistful portrait")
 	_expect(bool(declined.get("choice_committed", false)) and not bool(declined.get("accepted_exchange", true)), "decline must commit only the node choice")
 	_expect(var_to_bytes(decline_fixture.state.build_tower_reward_mutation_snapshot()) == var_to_bytes(decline_before), "decline must leave all martial state byte-identical")
 	_expect(

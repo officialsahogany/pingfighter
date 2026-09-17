@@ -1658,7 +1658,7 @@ func _label_for_kind(node_kind: String) -> String:
 		"rest":
 			return "모닥불"
 		"taiji_elder":
-			return "태극노인"
+			return "현노학 대사"
 		"question":
 			return "?"
 	return "노드"

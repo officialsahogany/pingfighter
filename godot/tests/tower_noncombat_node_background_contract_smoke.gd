@@ -21,13 +21,13 @@ const BITMAP_GEOMETRY_BY_KIND := {
 	"training": Vector2i(1254, 1254),
 	"fallen_monk": Vector2i(1254, 1254),
 	"guardian_spring": Vector2i(1254, 1254),
-	"taiji_elder": Vector2i(1696, 954),
+	"taiji_elder": Vector2i(1672, 941),
 }
 const TAIJI_ELDER_APPROVED_SHA256 := (
-	"1e8f7be8c70c1dc925bbb9013a74af9a9dbe3539e26e55be2dea2a3d6813491a"
+	"b5475979a336eea94a302141767cffebeed210fb4d14de70ea184e98f83d4fbd"
 )
 const TAIJI_ELDER_IMPORT_PATH := (
-	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png.import"
+	"res://assets/sprites/tower/noncombat/hyeon_nohak_v1/hyeon_nohak_background_imagegen_v1.png.import"
 )
 
 var _failures: Array[String] = []
@@ -127,6 +127,9 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 	var renderer_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 	)
+	renderer_source += FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_node_backdrop_renderer.gd"
+	)
 	_expect(owner_source.find("preload(\"res://assets") < 0, "the background owner must never const-preload approval-gated art")
 	_expect(owner_source.find("ResourceLoader.exists") >= 0 and owner_source.find("ResourceLoader.load") >= 0, "the background owner must use guarded runtime loading")
 	_expect(renderer_source.find("shop_arena_background_imagegen_v1.png") < 0, "renderers must not know background path literals")
@@ -149,9 +152,8 @@ func _verify_taiji_elder_import_contract() -> void:
 	)
 	if source_image != null and not source_image.is_empty():
 		_expect(
-			source_image.get_width() * source_image.get_height()
-			> TowerNoncombatNodeBackgroundCatalog.LOSSLESS_BACKGROUND_PIXEL_LIMIT,
-			"approved Taiji C01 must remain above the lossless cutoff and use VRAM import"
+			source_image.get_size() == BITMAP_GEOMETRY_BY_KIND["taiji_elder"],
+			"Hyeon Nohak background must retain its approved separate-layer geometry"
 		)
 	var config := ConfigFile.new()
 	_expect(
@@ -168,7 +170,7 @@ func _verify_taiji_elder_import_contract() -> void:
 	for remap_path in remap_paths:
 		_expect(
 			remap_path.begins_with(
-				"res://.godot/imported/taiji_elder_dialogue_scene_imagegen_v1.png-"
+				"res://.godot/imported/hyeon_nohak_background_imagegen_v1.png-"
 			)
 			and remap_path.ends_with(".ctex"),
 			"approved Taiji C01 sidecar must declare both generated VRAM remaps"
@@ -199,7 +201,7 @@ func _verify_taiji_elder_import_contract() -> void:
 		and bool(metadata.get("vram_texture", false))
 		and not bool(config.get_value("params", "mipmaps/generate", true))
 		and int(config.get_value("params", "process/size_limit", -1)) == 0,
-		"1.618MP Taiji C01 still must use the documented high-quality VRAM import policy"
+		"Hyeon Nohak background must use the documented high-quality VRAM import policy"
 	)
 
 

@@ -219,10 +219,15 @@ func _notification(what: int) -> void:
 		return
 	if _ritual_fx_host == null or not is_instance_valid(_ritual_fx_host):
 		return
-	# 노드는 소유자 바깥에서 해제해야 한다. 호스트가 자기 메서드 안에서
-	# free() 하면 잠긴 객체로 거부되고 그대로 누수된다.
-	_ritual_fx_host.detach_from_parent()
-	_ritual_fx_host.free()
+	# Registry teardown can release this owner inside the canvas _exit_tree().
+	# Its parent is then busy: remove_child/free would leave a dangling child
+	# in the native scene tree. Stop FX now and defer attached-node deletion.
+	_ritual_fx_host.reset_host()
+	if _ritual_fx_host.get_parent() != null:
+		_ritual_fx_host.queue_free()
+	else:
+		# A detached prewarm host has no tree owner to reclaim it.
+		_ritual_fx_host.free()
 	_ritual_fx_host = null
 
 

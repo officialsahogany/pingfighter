@@ -10,7 +10,7 @@ const FALLBACK_STAGE_BACKGROUND := "stage_background"
 const REST_CAMP_PROCEDURAL_PATH := "procedural://tower/noncombat/rest_camp"
 const TAIJI_ELDER_PROCEDURAL_PATH := "procedural://tower/noncombat/taiji_elder"
 const TAIJI_ELDER_BITMAP_PATH := (
-	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png"
+	"res://assets/sprites/tower/noncombat/hyeon_nohak_v1/hyeon_nohak_background_imagegen_v1.png"
 )
 const LEGACY_TRAINING_BACKGROUND_PATH := (
 	"res://assets/sprites/tower/noncombat/training_arena_background_imagegen_v1.png"

@@ -123,7 +123,7 @@ func _verify_many_seed_topology() -> void:
 	)
 	_expect(
 		"taiji_elder" in TowerAscentBossRegistry.NPC_FILL_KINDS
-		and str(TowerAscentBossRegistry.NPC_FILL_LABELS.get("taiji_elder", "")) == "태극노인",
+		and str(TowerAscentBossRegistry.NPC_FILL_LABELS.get("taiji_elder", "")) == "현노학 대사",
 		"boss-pool exhaustion must retain Taiji Elder as a labeled NPC fill"
 	)
 	for seed_offset in range(SAMPLE_SEED_COUNT):

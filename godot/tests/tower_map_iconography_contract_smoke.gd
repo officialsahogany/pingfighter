@@ -328,6 +328,9 @@ func _verify_renderer_uses_one_owner_without_preloaded_icons() -> void:
 	var renderer_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 	)
+	var map_presentation_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
+	)
 	var flow_state_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_state.gd"
 	)
@@ -340,9 +343,9 @@ func _verify_renderer_uses_one_owner_without_preloaded_icons() -> void:
 	)
 	_expect(owner_source.find("ResourceLoader.exists") >= 0 and owner_source.find("ResourceLoader.load") >= 0, "the icon owner must use guarded runtime loading")
 	_expect(renderer_source.count("TowerAscentMapIconography.new()") == 1, "the renderer must own exactly one iconography resolver/cache")
-	_expect(renderer_source.find("build_map_icon_presentation(node)") >= 0, "the map draw paths must consume the shared presentation contract")
+	_expect(map_presentation_source.find("build_map_icon_presentation(node)") >= 0, "the map draw paths must consume the shared presentation contract")
 	_expect(
-		renderer_source.count('icon_presentation.get("fallback_label", "")') == 2,
+		map_presentation_source.count('icon_presentation.get("fallback_label", "")') == 2,
 		"fullscreen and playfield map paths must both retain the S1 label fallback"
 	)
 	var reset_body := _function_body(flow_state_source, "func _reset_runtime_state")

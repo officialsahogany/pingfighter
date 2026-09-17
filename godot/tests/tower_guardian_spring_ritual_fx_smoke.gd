@@ -17,6 +17,7 @@ const RitualFxHost := preload(
 const FlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
+const ScriptInstanceCache := preload("res://scripts/resources/script_instance_cache.gd")
 
 const HOST_SOURCE_PATH := (
 	"res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd"
@@ -25,7 +26,7 @@ const STATE_SOURCE_PATH := (
 	"res://scripts/tower_ascent/tower_guardian_spring_presentation_state.gd"
 )
 const RENDERER_SOURCE_PATH := (
-	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+	"res://scripts/tower_ascent/tower_guardian_spring_renderer.gd"
 )
 const FLOW_STATE_SOURCE_PATH := (
 	"res://scripts/tower_ascent/tower_ascent_flow_state.gd"
@@ -55,6 +56,27 @@ class DrawHarness:
 		renderer.call("_draw_guardian_spring_ritual", self, presentation, {})
 
 
+class ExitHarness:
+	extends DrawHarness
+
+	var cache := ScriptInstanceCache.new()
+	var host_ref: WeakRef
+	var state_ref: WeakRef
+	var receipt: Dictionary = {}
+
+	func _exit_tree() -> void:
+		# Same lifetime boundary as battle_scene_teardown_lifecycle.exit_tree:
+		# the last presentation reference disappears while the parent is busy.
+		cache.clear_all()
+		receipt["owner_released"] = state_ref.get_ref() == null
+		var host: Node = host_ref.get_ref() as Node
+		receipt["alive_during_exit"] = is_instance_valid(host)
+		receipt["queued_during_exit"] = is_instance_valid(host) and host.is_queued_for_deletion()
+		if is_instance_valid(host):
+			receipt["inactive_during_exit"] = not bool(host.get_pipeline_status().get("active", true))
+			receipt["hidden_during_exit"] = not host.visible
+
+
 func _init() -> void:
 	call_deferred("_run")
 
@@ -67,6 +89,9 @@ func _run() -> void:
 	_verify_source_wiring_and_prewarm_ownership()
 	await _verify_ritual_layers_across_phases()
 	await _verify_cleanup_and_reverse_red()
+	await _verify_owner_release_during_scene_exit()
+	# A fresh palm must still finish after the outgoing scene has been retired.
+	await _verify_ritual_layers_across_phases()
 	if _assertion_count < 60:
 		_failures.append(
 			"seal is vacuous: only %d assertions executed" % _assertion_count
@@ -636,6 +661,59 @@ func _verify_cleanup_and_reverse_red() -> void:
 
 
 # ---------------------------------------------------------------------------
+
+func _verify_owner_release_during_scene_exit() -> void:
+	for mode in ["attached", "prewarm_only", "pending_binding"]:
+		var outgoing := Node2D.new()
+		var harness := ExitHarness.new()
+		harness.renderer = FlowRenderer.new()
+		root.add_child(outgoing)
+		outgoing.add_child(harness)
+		var state: Object = PresentationState.new()
+		state.prewarm_ritual_fx()
+		state.configure(true, ACQUISITION_TARGET)
+		state.reveal_menu()
+		state.begin_ritual(_palm_action())
+		var host: Node2D = state.get_ritual_fx_host()
+		var host_ref: WeakRef = weakref(host)
+		var receipt: Dictionary = {}
+		harness.host_ref = host_ref
+		harness.state_ref = weakref(state)
+		harness.receipt = receipt
+		harness.cache.instance_cache["spring"] = state
+		if mode == "attached":
+			# Keep the last strong state reference here, not in an awaited helper.
+			state.advance(0.2)
+			harness.presentation = state.build_visual_model([], VIEW_SIZE)
+			harness.queue_redraw()
+			await process_frame
+			await process_frame
+			_expect(host.get_parent() == harness, "exit fixture uses the production ritual canvas binding")
+			_expect(bool(host.get_pipeline_status().get("active", false)), "exit fixture starts with active palm FX")
+		elif mode == "pending_binding":
+			host.sync_on_canvas(harness, {"phase": "ascend", "operation": "palm", "center": Vector2(380, 320)})
+		state = null
+		# Scene changes remove the outgoing scene before its eventual free.
+		root.remove_child(outgoing)
+		_expect(bool(receipt.get("owner_released", false)), "%s: registry clear releases the last presentation reference" % mode)
+		_expect(bool(receipt.get("alive_during_exit", false)), "%s: no immediate free during parent exit" % mode)
+		_expect(bool(receipt.get("queued_during_exit", false)), "%s: attached host deletion is deferred" % mode)
+		_expect(bool(receipt.get("inactive_during_exit", false)), "%s: effects stop before deferred deletion" % mode)
+		_expect(bool(receipt.get("hidden_during_exit", false)), "%s: no outgoing frame remains visible" % mode)
+		outgoing.queue_free()
+		await process_frame
+		await process_frame
+		_expect(host_ref.get_ref() == null, "%s: host is freed after the scene transition" % mode)
+	# A prewarmed host detached before owner release must also be reclaimed.
+	var detached_state: Object = PresentationState.new()
+	detached_state.prewarm_ritual_fx()
+	var detached_host: Node2D = detached_state.get_ritual_fx_host()
+	detached_host.detach_from_parent()
+	var detached_ref: WeakRef = weakref(detached_host)
+	detached_state = null
+	_expect(detached_ref.get_ref() == null, "detached prewarm host is freed without leaking")
+	print("guardian_spring_scene_exit: attached/prewarm/pending/detached checked")
+
 
 func _step(harness: DrawHarness, state: Object, delta: float) -> void:
 	if delta > 0.0:

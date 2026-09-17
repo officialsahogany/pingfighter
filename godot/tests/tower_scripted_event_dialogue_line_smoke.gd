@@ -302,13 +302,13 @@ func _verify_reentry_and_palette_seals() -> void:
 		"line metadata must not grow the 31 top-level reentry fields or two scripted fields"
 	)
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_event_presentation_renderer.gd"
 	)
 	_expect(
 		renderer_source.count("const SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR :=") == 1
 		and renderer_source.count("SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR") == 2
 		and renderer_source.contains("str(dialogue_model.get(\"style\", \"normal\")) == \"monologue\""),
-		"the flow renderer must own and route exactly one named monologue gray palette entry"
+		"the event presenter must own and route exactly one named monologue gray palette entry"
 	)
 
 

@@ -276,7 +276,7 @@ func _verify_graph_state_model_survives_camera_crop() -> void:
 		"fallen_monk": "파계승",
 		"guardian_spring": "수호의 샘터",
 		"rest": "모닥불",
-		"taiji_elder": "태극노인",
+		"taiji_elder": "현노학 대사",
 		"question": "의문의 장소",
 	}
 	for required_kind in required_labels_by_kind:
@@ -298,7 +298,7 @@ func _verify_graph_state_model_survives_camera_crop() -> void:
 		rest_codepoints.append("U+%04X" % character.unicode_at(0))
 	print("tower_ascent_map_overlay_render_smoke: concealed_rest_label=%s codepoints=%s" % ["모닥불", " ".join(rest_codepoints)])
 	_expect(
-		not visible_kinds.has("모닥불") and not visible_kinds.has("태극노인"),
+		not visible_kinds.has("모닥불") and not visible_kinds.has("현노학 대사"),
 		"the v19 graph model must not reveal question-event outcomes before arrival"
 	)
 	_expect(has_current, "the overlay graph must contain the current player node")
@@ -312,7 +312,7 @@ func _verify_graph_state_model_survives_camera_crop() -> void:
 
 func _verify_fullscreen_legend_absent_and_node_catalog_preserved() -> void:
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_map_presentation_renderer.gd"
 	)
 	_expect(
 		not renderer_source.contains("KEY_LEGEND_TYPES"),
@@ -365,7 +365,15 @@ func _verify_fullscreen_legend_absent_and_node_catalog_preserved() -> void:
 	if fixture_reload_error != OK:
 		canvas.free()
 		return
-	var renderer: Object = recording_fixture_script.new()
+	var production_flow := TowerAscentFlowOwner.new()
+	var production_renderer: Object = production_flow.get("_renderer")
+	var renderer: Object = recording_fixture_script.new(
+		production_renderer.get("_map_render_model"),
+		production_renderer.get("_map_route_geometry"),
+		production_renderer.get("_node_buttons"),
+		production_renderer.get("_map_iconography"),
+		production_renderer.get("_map_cloud_layer")
+	)
 	var panel_rect := Rect2(Vector2.ZERO, Vector2(760.0, 750.0))
 	var fallback_label := TowerAscentMapOverlayLocalization.node_kind_label("combat")
 	var fallback_state_label := TowerAscentMapOverlayLocalization.node_state_label(
@@ -458,8 +466,8 @@ func _verify_localization_catalog() -> void:
 	).values():
 		_expect(not str(text_value).contains("—"), "new Korean map copy must not contain an em dash")
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
-	_expect(TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_TITLE) == "지도", "missing translations must fall back to Korean map copy")
-	_expect(TowerAscentMapOverlayLocalization.get_missing_translation_locales().has(LanguageSettings.LANGUAGE_ENGLISH), "the map catalog must report untranslated supported locales")
+	_expect(TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_TITLE) == "Map", "the map title must use its direct English translation")
+	_expect(TowerAscentMapOverlayLocalization.get_missing_translation_locales().is_empty(), "every supported locale must cover the map catalog")
 	LanguageSettings.set_test_locale_override("")
 
 

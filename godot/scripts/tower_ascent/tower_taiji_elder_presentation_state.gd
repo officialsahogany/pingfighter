@@ -3,6 +3,7 @@ extends RefCounted
 const TowerRpgDialogueState := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
 )
+const PortraitArt := preload("res://scripts/tower_ascent/tower_taiji_elder_portrait_art.gd")
 const TowerRewardCardSpec := preload(
 	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
 )
@@ -367,6 +368,7 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"phase": _phase,
 		"dialogue_index": _dialogue_index,
 		"dialogue_lines": _dialogue_lines.duplicate(),
+		"portrait_pose": PortraitArt.pose_for_state(_phase, _dialogue_index, _result_accepted),
 		"current_dialogue": current_dialogue,
 		"visible_dialogue": str(rpg_dialogue_model.get("visible_text", "")),
 		"rpg_dialogue": rpg_dialogue_model,

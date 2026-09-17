@@ -38,22 +38,54 @@ class SurfacePillar:
 		fallback_calls += 1
 		super._draw_gold_hud(canvas, context, registry, offset, size)
 
-class RewardProbe:
-	extends RewardRenderer
+class TitleProbe:
+	extends RewardRenderer.TitlePresentation
 	var title_bounds := Rect2()
-	var balance_calls := 0
 	var hide_title := false
 	func _draw_title(canvas: CanvasItem, center: Vector2, t: float, scale_factor: float = 1.0, source: String = TITLE_TEXT) -> void:
-		var font: Font = _get_font()
+		var font: Font = _text._get_font()
 		var font_size := clampi(int(round(float(TITLE_FONT_SIZE) * scale_factor)), 34, 58)
 		var text_size := _get_title_text_size(font, font_size, source)
 		var size := Vector2(maxf(300.0, text_size.x + 128.0 * scale_factor), maxf(72.0, text_size.y + 34.0 * scale_factor))
 		title_bounds = Rect2(center - size * 0.5, size)
 		if not hide_title:
 			super._draw_title(canvas, center, t, scale_factor, source)
+
+class RewardScreenProbe:
+	extends RewardRenderer.RewardScreen
+	var balance_calls := 0
 	func _draw_tower_reward_balance_row(canvas: CanvasItem, row: Dictionary, alpha: float) -> void:
 		balance_calls += 1
 		super._draw_tower_reward_balance_row(canvas, row, alpha)
+
+class AbsorptionProbe:
+	extends RewardRenderer.SelectionEffects
+	var mini: Object
+	var draws: Array[Dictionary] = []
+	func _draw_tower_reward_absorption(canvas: CanvasItem, source_rect: Rect2, effect: Dictionary) -> void:
+		draws.append({"destination_kind": effect.get("destination_kind", ""), "band_calls": mini.calls})
+		super._draw_tower_reward_absorption(canvas, source_rect, effect)
+
+class RewardProbe:
+	extends RewardRenderer
+	var title_bounds: Rect2:
+		get:
+			# 퍽 오버레이 분할 뒤 전리품 화면 제목은 reward_screen 이 캡션 rect 로 직접 그린다(_draw_title 경유 아님).
+			var caption_rect: Rect2 = _reward_screen._last_tower_reward_polish_receipt.get("title_caption_rect", Rect2())
+			return caption_rect if caption_rect.has_area() else _title_presentation.title_bounds
+	var hide_title: bool:
+		get: return _title_presentation.hide_title
+		set(value): _title_presentation.hide_title = value
+	var balance_calls: int:
+		get: return _reward_screen.balance_calls
+		set(value): _reward_screen.balance_calls = value
+	func _init() -> void:
+		_title_presentation = TitleProbe.new(_overlay_text_renderer)
+		_selection_effects = AbsorptionProbe.new(_choice_cards, _presentation_clock)
+		_reward_screen = RewardScreenProbe.new(_overlay_text_renderer, _presentation_clock,
+			_choice_cards, _card_descriptions, _overlay_buttons, _selection_effects,
+			_title_presentation, _card_tooltip_dispatch, _reward_upgrades, _reward_swap,
+			_status_panel, _stats_panel_renderer)
 
 class RewardStateProbe:
 	extends Reward
@@ -67,6 +99,7 @@ class SurfaceCanvas:
 		fixture.normal.calls = 0
 		fixture.pillar.fallback_calls = 0
 		fixture.reward_renderer.balance_calls = 0
+		fixture.reward_renderer._selection_effects.draws.clear()
 		super._draw()
 
 var normal := NormalProbe.new()
@@ -81,6 +114,7 @@ var graph_ready := false
 func _init() -> void:
 	super()
 	mini = SurfaceMini.new()
+	reward_renderer._selection_effects.mini = mini
 	mini.normal_renderer = normal
 	board.top_mini_renderer = mini
 	trace.mini = mini

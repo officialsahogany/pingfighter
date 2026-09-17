@@ -356,7 +356,7 @@ func _verify_source_and_host_contracts() -> void:
 		"res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
 	)
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_training_presentation_renderer.gd"
 	)
 	_expect(state_source.begins_with("extends RefCounted"), "training strike state must stay RefCounted")
 	_expect(not state_source.contains("Node.new") and not state_source.contains("add_child"), "GRT-039/GRT-058 strike state must create no Node host")

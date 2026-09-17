@@ -3,7 +3,11 @@ param(
         "floor_02_molewang",
         "floor_02_arachne",
         "floor_03_teddy_bear",
-        "floor_03_alice"
+        "floor_03_alice",
+        "floor_05_danhong",
+        "floor_05_mukhyeon",
+        "floor_04_biyeon",
+        "floor_04_ure"
     )]
     [string]$SlotId = "floor_02_molewang",
     [string]$GodotExe = "",
@@ -14,11 +18,15 @@ $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
+$qaCaller = [System.Diagnostics.Process]::GetCurrentProcess()
+$qaOriginalPriority = $qaCaller.PriorityClass
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
         -OperationName "Tower-ascent boss-entry Vulkan visual QA" `
         -AllowDuringPlay
+    $qaCaller.PriorityClass = 'BelowNormal'
+    if ($qaCaller.PriorityClass -ne 'BelowNormal') { throw 'Tower boss QA requires BelowNormal priority.' }
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
     . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
@@ -74,4 +82,5 @@ try {
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext
+    if ($qaCaller.PriorityClass -ne $qaOriginalPriority) { $qaCaller.PriorityClass = $qaOriginalPriority }
 }

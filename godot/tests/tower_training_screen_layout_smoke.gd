@@ -646,7 +646,7 @@ func _verify_training_hanji_chrome_assets_and_gate() -> void:
 		"training modal must select the hanji chrome route with both assets live"
 	)
 	var source := FileAccess.get_file_as_string(
-		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+		"res://scripts/tower_ascent/tower_common_node_renderer.gd"
 	)
 	var chrome_gate := source.find("training_hanji_chrome := (")
 	_expect(

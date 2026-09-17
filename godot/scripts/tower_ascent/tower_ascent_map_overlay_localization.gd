@@ -44,7 +44,7 @@ const TEXT_BY_LOCALE := {
 		KEY_NODE_FALLEN_MONK: "파계승",
 		KEY_NODE_GUARDIAN_SPRING: "수호의 샘터",
 		KEY_NODE_REST: "모닥불",
-		KEY_NODE_TAIJI_ELDER: "태극노인",
+		KEY_NODE_TAIJI_ELDER: "현노학 대사",
 		KEY_NODE_QUESTION: "의문의 장소",
 		KEY_STATE_CURRENT: "현재",
 		KEY_STATE_COMPLETED: "완료",
