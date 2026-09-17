@@ -211,6 +211,7 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 			return
 		if stage1_variant == "podo":
 			if EventCombatIdentity.skill_variant(registry, current_stage, stage1_variant) == "sanjeok":
+				_merge_ai_state(context, registry, "tower_sanjeok_combat_state")
 				return
 			_merge_ai_state(context, registry, "stage1_pododaejang_patrol_guards_skill_state")
 			_merge_ai_state(context, registry, "stage1_pododaejang_arrest_rope_skill_state")

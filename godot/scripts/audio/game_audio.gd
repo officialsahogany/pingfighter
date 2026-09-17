@@ -2938,6 +2938,10 @@ func play_grenade_explosion() -> void:
 	_play_with_pitch(grenade_sfx, randf_range(0.98, 1.02))
 
 
+func play_sanjeok_bomb_explosion() -> void:
+	_play_with_pitch(grenade_sfx, _core_match_feedback_randf_range(0.98, 1.02))
+
+
 func play_dynamite_fuse() -> AudioStreamPlayer:
 	if owner_node == null:
 		return null

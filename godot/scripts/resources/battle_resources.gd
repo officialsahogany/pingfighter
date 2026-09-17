@@ -1215,6 +1215,8 @@ func _clear_boss_textures() -> void:
 		_resource_cache.erase(key)
 	for state: String in SanjeokCombatArt.PATHS:
 		_resource_cache.erase("sanjeok_%s_sheet" % state)
+	for key: String in SanjeokCombatArt.CHARGE_TEXTURES:
+		_resource_cache.erase(key)
 	for role: String in MonkeyCombatArt.PATHS:
 		_resource_cache.erase("monkey_%s_sheet" % role)
 	for key in [

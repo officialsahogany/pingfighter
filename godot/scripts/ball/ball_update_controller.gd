@@ -52,6 +52,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 
 	if not bool(frame_context.get("ball_active", false)):
 		return _snapshot_result(scene) if ricochet_released else {}
+	var sanjeok: Object = frame_deps.get("tower_sanjeok_combat_state", null)
+	if sanjeok != null and sanjeok.advance_ball_hold(fps_scale, scene, frame_context):
+		_update_ball_effects(scene, fps_scale, frame_context, frame_deps)
+		return _snapshot_result(scene)
 	_apply_stage5_ball_motion_hijack(scene, frame_context, frame_deps)
 
 	var power_smashing_parabola_active: bool = power_state != null and power_state.is_parabola_active()
@@ -166,6 +170,12 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 		if _try_intercept_viper_practice_ball_loss(scene, frame_deps):
 			return _snapshot_result(scene)
 		return _snapshot_result(scene, {"score_event": score_event})
+	# A boss bounce may start the hold inside step_motion. Stop the remainder
+	# of this tick without consuming charge time on the contact frame itself.
+	if sanjeok != null and sanjeok.is_holding_ball():
+		sanjeok.pin_held_ball(scene)
+		_update_ball_effects(scene, fps_scale, frame_context, frame_deps)
+		return _snapshot_result(scene)
 	# 홀로그램 분신 훅은 step_motion(패들 충돌 반사) '뒤'에 있어야 한다:
 	# 패들 반사로 상승 전환한 그 프레임에 스폰·롤이 끝나야, 다음 물리
 	# 프레임의 보스 AI(공 업데이트보다 먼저 돈다)가 첫 상승 프레임부터

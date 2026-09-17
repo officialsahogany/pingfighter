@@ -64,6 +64,10 @@ func apply_power_smash_speed_limit(scene: Dictionary, max_effective_speed: float
 
 
 func apply_ball_speed_limits(scene: Dictionary, deps: Dictionary) -> void:
+	var sanjeok: Object = deps.get("tower_sanjeok_combat_state", null)
+	if sanjeok != null and sanjeok.is_holding_ball():
+		sanjeok.pin_held_ball(scene)
+		return
 	var ball_physics: Object = deps.get("ball_physics", null)
 	if ball_physics == null:
 		return

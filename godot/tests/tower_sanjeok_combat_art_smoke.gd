@@ -24,6 +24,8 @@ func _run() -> void:
 	_expect(actor.get("boss_sprite_identity", "") == "sanjeok", "production actor context must select encounter art")
 	for alias: String in Art.ALIASES:
 		_expect(actor.get(alias) == textures.get(Art.ALIASES[alias]), "production alias: %s" % alias)
+	for key: String in Art.CHARGE_TEXTURES:
+		_expect(textures.get(key) is Texture2D and actor.get(key) == textures.get(key), "charge bitmap prewarm and actor projection: " + key)
 	for state: String in Art.PATHS:
 		var texture: Texture2D = textures.get("sanjeok_%s_sheet" % state)
 		var expected := Vector2(1024, 1024) if state == "walk" else Vector2(768, 768)
@@ -53,6 +55,9 @@ func _run() -> void:
 		for spec: Dictionary in result_specs:
 			if spec.get("path") == Art.PATHS[state]: found = true
 		_expect(found, "result prewarm: %s" % state)
+	resources.call("_clear_boss_textures")
+	for key: String in Art.CHARGE_TEXTURES:
+		_expect(not textures.has(key), "stage exit clears charge bitmap alias: " + key)
 	if failures.is_empty():
 		print("tower_sanjeok_combat_art_smoke: ok states=7 aliases=10 regular_reverse=2 shrink=1 result_prewarm=2")
 		quit(0)

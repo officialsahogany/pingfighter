@@ -235,6 +235,8 @@ func update(delta: float, boss_pos: Vector2, boss_vel: float, context: Dictionar
 	if (context.get("hud_ropes", []) as Array).is_empty():
 		rope_motion.reset()
 	var result: Dictionary = _update_motion(delta, boss_pos, boss_vel, context)
+	if bool(context.get("sanjeok_club_holding", false)):
+		return {"boss_pos": context["sanjeok_club_hold_boss_pos"], "boss_vel": 0.0}
 	if not rope_owned and context.has("hud_ropes"):
 		result = _resolve_rope_motion(result, entry_boss_pos, rope_was_dashing or boss_dash_active, context)
 	result = _apply_molotov_fire_barrier(result, entry_boss_pos, context)
@@ -441,7 +443,7 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 		boss_dash_stun_total_frames = 0.0
 		_stage7_superspeed_was_active = false
 		return {
-			"boss_pos": boss_pos,
+			"boss_pos": context.get("sanjeok_club_hold_boss_pos", boss_pos) if bool(context.get("sanjeok_club_holding", false)) else boss_pos,
 			"boss_vel": 0.0,
 		}
 
@@ -776,6 +778,7 @@ func _is_stage1_stationary_skill_motion_active(context: Dictionary) -> bool:
 		or bool(context.get("stage1_gaksital_fan_wind_stationary_active", false))
 		or bool(context.get("stage1_pododaejang_patrol_guards_stationary_active", false))
 		or bool(context.get("stage1_pododaejang_arrest_rope_stationary_active", false))
+		or bool(context.get("sanjeok_club_holding", false))
 	)
 
 

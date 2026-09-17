@@ -9,6 +9,7 @@ const PaddleBouncePostHitHandler := preload("res://scripts/ball/paddle_bounce_po
 const PaddleBouncePostHitStep := preload("res://scripts/ball/paddle_bounce_post_hit_step.gd")
 const PaddleBounceSkillFlow := preload("res://scripts/ball/paddle_bounce_skill_flow.gd")
 const PaddleBounceVelocityStep := preload("res://scripts/ball/paddle_bounce_velocity_step.gd")
+const BallFrameMotionController := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 
 var frame_state: Object = PaddleBounceFrameState.new()
 var player_skill_step: Object = PaddleBouncePlayerSkillStep.new()
@@ -16,6 +17,7 @@ var post_hit_handler: Object = PaddleBouncePostHitHandler.new()
 var post_hit_step: Object = PaddleBouncePostHitStep.new()
 var skill_flow: Object = PaddleBounceSkillFlow.new()
 var velocity_step: Object = PaddleBounceVelocityStep.new()
+var speed_limits: Object = BallFrameMotionController.new()
 
 
 func bounce(
@@ -195,16 +197,31 @@ func bounce(
 		elif event_combat.has_method("register_boss_hit"):
 			var was_ready: bool = event_combat.cooldown_remaining_frames <= 0.0
 			var incoming_effective_speed := pre_hit_speed * maxf(0.01, float(context.get("ball_impact_boost", 1.0)))
-			result["ball_vel"] = event_combat.register_boss_hit(final_velocity, context, deps, incoming_effective_speed)
+			# Measure the completed ordinary return, including impact impulse and
+			# this contact's rally cap, before the skill captures the ball.
+			var normal_return_speed := _normal_return_speed(result, context, deps) if was_ready else 0.0
+			result["ball_vel"] = event_combat.register_boss_hit(final_velocity, context, deps, incoming_effective_speed, normal_return_speed)
 			replace_impact_boost = was_ready and event_combat.get_ball_speed_cap() > 0.0
+			if event_combat.has_method("is_holding_ball") and event_combat.is_holding_ball():
+				event_combat.capture_bounced_ball(_get_vector2(result, "ball_pos", Vector2.ZERO))
+				replace_impact_boost = true
 		if replace_impact_boost:
-			# Bake the pre-contact effective speed into raw velocity. The normal
-			# hit impulse/decay must not turn an exact 50% strike into another boost.
+			# The skill bakes the capped ordinary return plus 50% into raw speed.
+			# Do not apply the ordinary impulse a second time after its release.
 			result["ball_spin_strength"] = 0.0
 			result["ball_impact_boost"] = 1.0
 			result["ball_boost_decay_rate"] = 1.0
 			result["ball_min_boost"] = 1.0
 	return result
+
+
+func _normal_return_speed(result: Dictionary, context: Dictionary, deps: Dictionary) -> float:
+	var ordinary := context.duplicate()
+	ordinary.merge(result, true)
+	var ordinary_deps := deps.duplicate()
+	ordinary_deps.erase("tower_sanjeok_combat_state")
+	speed_limits.apply_ball_speed_limits(ordinary, ordinary_deps)
+	return _get_vector2(ordinary, "ball_vel", Vector2.ZERO).length() * float(ordinary.get("ball_impact_boost", 1.0))
 
 
 func apply_rally_speed_cap_progression(result: Dictionary, context: Dictionary) -> void:

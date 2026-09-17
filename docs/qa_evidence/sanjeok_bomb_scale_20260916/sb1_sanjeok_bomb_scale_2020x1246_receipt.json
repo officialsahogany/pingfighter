@@ -1,0 +1,45 @@
+{
+	"capture_sb1_baseline": "res://.godot/sb1_sanjeok_bomb_scale/captures/sb1_baseline_2020x1246.png",
+	"capture_sb1_explosion": "res://.godot/sb1_sanjeok_bomb_scale/captures/sb1_explosion_2020x1246.png",
+	"capture_sb1_explosion_legacy_scale": "res://.godot/sb1_sanjeok_bomb_scale/captures/sb1_explosion_legacy_scale_2020x1246.png",
+	"capture_sb1_flight": "res://.godot/sb1_sanjeok_bomb_scale/captures/sb1_flight_2020x1246.png",
+	"clip_size": "(1334.0, 750.0)",
+	"counterproof": {
+		"bbox": "[P: (622.0, 401.0), S: (779.0, 444.0)]",
+		"forced_scale": "(2.657895, 1.514243)",
+		"ratio": 1.7545045045045
+	},
+	"explosion": {
+		"bbox": "[P: (354.0, 401.0), S: (444.0, 444.0)]",
+		"expected_diameter_px": 402.788605697151,
+		"ratio": 1.0,
+		"target_game": "(380.0, 375.0)"
+	},
+	"failures": [],
+	"field": "[P: (0.0, 55.15894), S: (2020.0, 1135.682)]",
+	"flight": {
+		"icon_ratio": 0.817391304347826,
+		"projectile_bbox": "[P: (750.0, 189.0), S: (46.0, 57.0)]",
+		"projectile_game": "(510.5, 107.0)",
+		"projectile_ratio": 0.807017543859649,
+		"ring_bbox": "[P: (365.0, 412.0), S: (421.0, 422.0)]",
+		"ring_ratio": 0.997630331753555
+	},
+	"render_scale": 1.51424287856072,
+	"renderer": "mobile",
+	"sources": {
+		"projectile": {
+			"alpha_bbox": "[P: (34, 13), S: (188, 230)]",
+			"sha256": "78ed40773e76c9f54a88dd944ea98095e95b81c6cb84afeddf67d0cf890cf309",
+			"size": "(256, 256)",
+			"source": "D:/main/bosspong/godot/assets/sprites/items/pokhwatan_icon_imagegen_v1.png"
+		},
+		"stamp": {
+			"sha256": "8bdb6a9ea760753c683a91e01c8cec41d5d7dc8296e19f8ab86a17dd89a0a8cb",
+			"size": "(256, 256)",
+			"source": "D:/main/bosspong/godot/assets/sprites/effects/items/jinroe_tan/jinroe_tan_impact_stamp_imagegen_v1.png"
+		}
+	},
+	"view": "(2020, 1246)",
+	"width": 1334.0
+}
