@@ -10,6 +10,15 @@ const RopeMotion := preload("res://scripts/characters/hud_rope_motion_state.gd")
 const Presentation := preload("res://scripts/effects/hud_orb_dent_presentation.gd")
 const Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 const Hits := preload("res://scripts/hud/hud_obstacle_hit_state.gd")
+const RoundCleanup := preload("res://scripts/ball/ball_round_cleanup.gd")
+
+
+class RoundCleanupRegistry extends RefCounted:
+	var modules: Dictionary = {}
+	func get_instance(key: String) -> Object:
+		return modules.get(key, null)
+	func get_cached_instance(key: String) -> Object:
+		return modules.get(key, null)
 
 const NEUTRAL_TRAVEL := 199.35
 
@@ -28,6 +37,11 @@ func _init() -> void:
 	_expect(is_equal_approx(float(early.scale), RopeMotion.COUNTER_BOUNCE_SCALE), "the counter key already held on the contact frame counts (%s)" % [early])
 	var late := _bounce("counter_late")
 	_expect(is_equal_approx(float(late.scale), 1.0) and is_equal_approx(float(late.speed), 28.0), "a counter key pressed after the launch does not scale the bounce (scale %s speed %s)" % [late.scale, late.speed])
+	# 코덱스 리뷰 P2-1: 경직 마지막(5번째) 프레임에만 누른 반대키/진행키도 발동 배율에 반영된다.
+	var last_counter := _bounce_last_frame(1.0)
+	_expect(is_equal_approx(float(last_counter.scale), RopeMotion.COUNTER_BOUNCE_SCALE), "counter key on the last stagger frame still scales 1.6x (%s)" % [last_counter.scale])
+	var last_into := _bounce_last_frame(-1.0)
+	_expect(is_equal_approx(float(last_into.scale), RopeMotion.INTO_BOUNCE_SCALE), "travel key on the last stagger frame still scales 0.15x (%s)" % [last_into.scale])
 	_wobble_registration(neutral, counter, into)
 	_boss_unchanged()
 	_presentation_consumes_wobble()
@@ -80,6 +94,22 @@ func _bounce(mode: String) -> Dictionary:
 	return {"mode": mode, "hit": hit_ok, "scale": scale, "speed": speed, "travel": travel, "hits": fixture.hits, "bounces": fixture.audio.bounces}
 
 
+# 접촉 뒤 경직 4프레임은 중립, 5번째(마지막) 프레임에만 last_input 을 넣는다.
+func _bounce_last_frame(last_input: float) -> Dictionary:
+	var fixture := Fixture.new()
+	fixture.dash.reset_full(3)
+	fixture.input.direction = -1.0
+	fixture.dash.start(-1, false)
+	fixture.tick()
+	fixture.input.direction = 0.0
+	for tick in range(4):
+		fixture.tick()
+	fixture.input.direction = last_input
+	fixture.tick()
+	_expect(not fixture.movement.is_rope_motion_active() and fixture.audio.bounces == 1, "the fifth stagger frame launches the bounce")
+	return {"scale": fixture.movement.rope_motion.last_bounce_scale, "speed": fixture.audio.last_speed}
+
+
 func _wobble_registration(neutral: Dictionary, counter: Dictionary, into: Dictionary) -> void:
 	for run in [neutral, counter, into]:
 		var hits: Object = run.hits
@@ -118,6 +148,16 @@ func _presentation_consumes_wobble() -> void:
 	_expect(is_equal_approx(float(state.get("max_depth_field", 0.0)), Dwell.MAX_DEPTH_PX * 2.0 * RopeMotion.COUNTER_BOUNCE_SCALE), "wobble depth = 24 x 2 (twice the ball) x 1.6 counter (%s)" % [state.get("max_depth_field")])
 	_expect(float(state.get("depth_field", 0.0)) < 0.0 and float(state.get("strength", 0.0)) > 0.9, "the wobble starts bulging outward at full strength")
 	_expect(not presentation.has_visible_work(Dwell.new(), now + 400, hits) and hits.has_pending_paddle_wobble(0) and not hits.has_pending_paddle_wobble(1), "the wobble serial is consumed once and the presentation ends after 0.3s")
+	# 코덱스 리뷰 P2-2: 서브/리셋(생산 정리 경로) 뒤 끝난 요청이 되살아나지 않고, 리셋 뒤 새 접촉은 다시 재생된다.
+	var cleanup_registry := RoundCleanupRegistry.new()
+	cleanup_registry.modules["hud_obstacle_hit_state"] = hits
+	cleanup_registry.modules["hud_orb_dent_presentation"] = presentation
+	RoundCleanup.new().reset_for_serve({"registry": cleanup_registry})
+	_expect(hits.paddle_wobble.is_empty() and not presentation.has_visible_work(Dwell.new(), now + 450, hits), "reset_for_serve drops the finished wobble request (no replay)")
+	hits.register_paddle_wobble("player_dash", -1, now + 460, 1.0)
+	_expect(presentation.has_visible_work(Dwell.new(), now + 460, hits), "a new contact after the reset is visible again")
+	var again: Dictionary = presentation.sync(canvas, Dwell.new(), layout, {}, null, Vector2.ZERO, centers, now + 460, hits)
+	_expect(str(again.get("obstacle_id", "")) == "player_dash" and not presentation.has_visible_work(Dwell.new(), now + 460 + 400, hits), "the new request is consumed once")
 	# 큰 구슬이 아닌 장애물(스킬카드 등)은 눌림 호스트가 없어 무시한다.
 	hits.register_paddle_wobble("boss_card_0", -1, now + 500, 1.0)
 	presentation.sync(canvas, dwell, layout, {}, null, Vector2.ZERO, centers, now + 500, hits)

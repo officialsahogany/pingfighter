@@ -83,3 +83,6 @@ func reset() -> void:
 	last_payload_msec.clear()
 	last_payload.clear()
 	consecutive_hits = 0
+	# 피드백28 B5(코덱스 리뷰 P2-2): 끝난 찌그러짐 요청은 서브/리셋에서 지운다. serial 은 단조(되감지 않음)라
+	# 연출 소유자의 소비 번호와 어긋나 옛 요청이 되살아나지 않는다.
+	paddle_wobble = {}

@@ -87,7 +87,7 @@ func _has_pending_paddle_wobble(paddle_hits: Object) -> bool:
 func reset() -> void:
 	_wobble_started_msec = -1
 	_wobble_serial = 0
-	_paddle_wobble_serial = 0
+	# _paddle_wobble_serial 은 되감지 않는다(hit state 의 serial 도 단조). 리셋 뒤 옛 요청 재생 금지(코덱스 리뷰 P2-2).
 	_wobble_obstacle_id = ""
 	_splash_serial = 0
 	_hide_fx_host()

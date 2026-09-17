@@ -48,6 +48,15 @@ func update(
 			drive_lock_state.update_cooldowns(fps_scale)
 		var lock_motion_config: Dictionary = _build_warp_motion_config(config, warp_gate_state)
 		var lock_movement_state: Object = deps.get("movement_state", null)
+		# 한 프레임에 스냅샷은 한 번만 읽는다(GRT-019). 로프 경직과 근두운 둘 다 여기서 쓴다.
+		var locked_reader: Object = deps.get("input_reader", null)
+		var locked_snapshot: Dictionary = {}
+		if locked_reader != null and (rope_locked or nimbus_state != null):
+			locked_snapshot = locked_reader.get_snapshot()
+		if rope_locked and rope_movement.get("rope_motion") != null:
+			# 피드백28 B4: 경직 중 좌우 입력이 튕김 배율(반대키 강화/진행키 약화)을 정한다. 경직을 진행하는
+			# update_horizontal 보다 먼저 기록해야 마지막 경직 프레임의 입력도 반영된다(코덱스 리뷰 P2-1).
+			rope_movement.rope_motion.note_input_direction(float(locked_snapshot.get("movement_direction", locked_snapshot.get("direction", 0.0))))
 		if lock_movement_state != null:
 			var lock_movement: Dictionary = lock_movement_state.update_horizontal(
 				delta,
@@ -62,15 +71,7 @@ func update(
 			var locked_pos: Variant = lock_movement.get("player_pos", next_pos)
 			if locked_pos is Vector2:
 				next_pos = locked_pos
-		# 한 프레임에 스냅샷은 한 번만 읽는다(GRT-019). 로프 경직과 근두운 둘 다 여기서 쓴다.
-		var locked_reader: Object = deps.get("input_reader", null)
-		var locked_snapshot: Dictionary = {}
-		if locked_reader != null and (rope_locked or nimbus_state != null):
-			locked_snapshot = locked_reader.get_snapshot()
 		if rope_locked:
-			# 피드백28 B4: 경직 중 좌우 입력이 튕김 배율(반대키 강화/진행키 약화)을 정한다.
-			if rope_movement.get("rope_motion") != null:
-				rope_movement.rope_motion.note_input_direction(float(locked_snapshot.get("movement_direction", locked_snapshot.get("direction", 0.0))))
 			# Recharge still ticks during rope input lock; the contact already
 			# cancelled active dash motion without starting recovery.
 			dash_controller.update_dash_motion(delta, next_pos, 0.0, lock_motion_config, deps)
