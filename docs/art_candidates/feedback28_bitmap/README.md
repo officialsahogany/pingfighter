@@ -92,3 +92,86 @@ C6-9는 전리품 보상 카드와 파계승 카드에서 공유할 근두운비
    본 작업에서는 그 매핑을 편집하지 않았다.
 
 실제 게임의 배선과 생산 화면 QA, 착지는 관제탑 및 후속 런타임 담당 범위다.
+
+## 2026-09-17 후속: 근두운활주 초식 구슬 1종
+
+- 지시: `docs/feedback28_nimbus_glide_dash_icon_codex_directive_2026_09_17.md`.
+- 브랜치: `codex/feedback28-nimbus-glide-icon-20260917`.
+- base: `bfebb0cb9dd5115836aaaff40654c2af30b6543d` (분기 및 커밋 준비 시 본 트리 최신 HEAD).
+- 격리 폴더: `D:/codex_tmp/feedback28_nimbus_glide_20260917`.
+- 상태: accepted 승격 및 격리 후보 커밋, 관제탑 착지 대기 `review_pending`.
+  이 절의 커밋 SHA는 최종 인계 응답 및 `git log -1 --format=%H -- README.md`로 확인한다.
+- accepted: `godot/assets/sprites/skills/accepted/feedback28/smasher_nimbus_glide_dash_skill_orb.png`
+  및 같은 경로의 `.png.import`.
+- PNG SHA-256: `8be8d139bdfb2df5601f6637a4592b6c9d39a8e3ce0e4ae06a29550fa1153b2d`.
+  import UID: `uid://b231o54bdpx8n`.
+
+### 그림과 프레임 검수
+
+Codex 내장 image_gen으로 1회 생성했다. 프롬프트 전체는
+`source/nimbus_glide_dash_prompt_v1.txt`, 생성 원본은
+`source/nimbus_glide_dash_imagegen_v1.png` (1254×1254 RGBA)다.
+참고 3종은 base blob/LFS SHA-256과 본 트리 파일 일치를 확인한 뒤 읽었다.
+기존 비행 구슬을 편집 참조로 제공하고 내부 현상만 수평 활주로 생성했다.
+후처리는 전체 캔버스를 512×512로 Lanczos 축소한 것뿐이다.
+부분 크롭, 그림 합성·재작성, 색 보정, 알파 임계값 삭제는 하지 않았다.
+
+`prepare_nimbus_glide.py`는 생산 후보와 검토판을 재현한다.
+생산 후보와 accepted 파일의 바이트가 같고, 투명 코너 4개와 alpha>0 외곽 접촉 0픽셀을 확인했다.
+원본의 극미한 외곽 알파 3픽셀은 전체 캔버스 축소에서 사라졌으며 별도 누끼/삭제를 적용하지 않았다.
+상세 수치와 해시는 `qa/nimbus_glide_asset_qa.json`에 있다.
+
+금색 픽셀(alpha≥128)을 4방위 장식 부근을 제외한 각도에서 측정한 원 피팅 결과:
+
+| 항목 | 형제 3종 공통 | 활주 생산 PNG |
+| --- | --- | --- |
+| 금테 외경 | 480.474px | 480.748px |
+| 금테 중심 | (255.949, 256.294) | (255.931, 256.187) |
+| 바깥 금색 rail 중앙 두께 | 5.338px | 5.280px |
+| 투명 코너 / 외곽 접촉 | 4 / 0 | 4 / 0 |
+
+4방위 장식은 같은 축·위치에 있으며 비행 참고와 각 구역의 금색 경계 차이는 최대 1 생산 픽셀이다.
+같은 프레임 치수를 맞췄다는 판정이며, 생성 결과가 기존 프레임과 픽셀 단위로 동일하다는 뜻은 아니다.
+
+- `qa/nimbus_glide_review_sheet.png`: 전체 생성 원본, 비행과 활주 나란히, 24/32/40/56/64px 어두운·밝은 배경.
+- `qa/nimbus_glide_stage2_style_comparison.png`: 공통 아트 디렉션에서 지정한 Stage 2 기준 캡처와 정적 비교.
+  원 캡처는 `reference/nimbus_glide_stage2_style_reference.png`에 보존했으며 새 런타임 배선 증거가 아니다.
+- 32px에서 비행의 양쪽으로 솟는 구름과 활주의 수평 흰 띠·오른쪽 머리가 구분된다.
+  24px에서도 가로 실루엣은 남지만 작은 구름 말림과 바람 갈래의 세부는 합쳐진다.
+- 아트 판정: **대체로 부합**. 수평의 큰 흰 구름, 부드러운 청색 명암과 한국 판타지 구름 형태가 읽힌다.
+  인물·번개·보라/노랑 에너지는 없다. 형제 구슬과의 연속성을 유지한 금테와 배경의 가는 구름 질감은
+  Stage 2 기준보다 세밀하고 밝다. 전체 HUD의 화풍 통일 완료를 뜻하지 않는다.
+
+### 검증과 인계 범위
+
+최종 증거: `qa/nimbus_glide_43296_20260917122218906/`.
+`run_nimbus_glide_verification.ps1` 실제 exit=0, 터미널:
+
+```text
+NIMBUS_GLIDE_ASSET_VERIFICATION passed accepted=1 imported_load=2 negative_exit=3 vulkan_captures=1 warnings=0 full_project_load=red
+```
+
+- GREEN: task-local **windowed editor** import, lossless `compress/mode=0`, mipmaps 없음,
+  `CompressedTexture2D` 실제 로드 2종(비행 참고·활주), 512×512 및 전체 알파 roundtrip 일치.
+- GREEN: Vulkan 1.4.325 / Forward Mobile / RTX 5070, 실제 창 1180×900 캡처 1장
+  `nimbus_glide_vulkan.png`. 512px와 실제 24/32/40/56/64px를 양 배경에서 확인했다.
+- GREEN: `run_warning_scan.ps1 -Paths res://tools/nimbus_glide_display_qa.gd`,
+  checked 1/1, no GDScript warnings. `git diff --check` 통과.
+- 의도적 RED: QA 기대 너비만 448px로 바꾼 fixture에서 실제 512px를 검출, exit=3 및
+  `NIMBUS_GLIDE_SIZE_FAIL`. 원본·accepted·실행 배선은 변경하지 않았다.
+- 환경 RED: 전체 프로젝트 `run_headless_load_check.ps1`은 실행했으나 sparse 트리에서
+  제외한 기존 `main_menu_ink_cloud_mask.tres`, `NanumSquareB.ttf` 등 리소스가 없어 실패했다.
+  엔진 exit=0에도 wrapper가 오류를 검출했다. 오류 발췌와 전체 로그 위치는
+  `full_headless_load_excerpt.txt`에 있다. 신규 아이콘 imported load 성공과 구분한다.
+- 첫 warning 실행은 scanner가 수집하지 않는 루트 경로를 지정해 실패했다.
+  QA를 scratch의 `tools/` 아래 복사해 실제 1개 스크립트 검사로 바로잡았다.
+  첫 실패 실행 `nimbus_glide_7928_20260917122057370`은 격리 폴더에 남기고 커밋에서 제외했다.
+- 미실행/후속: 전체 nightly, 실제 게임 초식 슬롯 배선·쿨다운/잠금 상태 화면 QA.
+  자산 전용 창은 생산 게임 화면 검증을 대신하지 않는다.
+
+기존 소비자는 `scripts/resources/battle_skill_icon_paths.gd`의 `nimbus_glide_dash`와
+`scripts/characters/smasher_nimbus_skill_runtime.gd`의 `CARD_ICON_PATHS[GLIDE_DASH]`다.
+base에서 둘 다 비행 구슬을 사용함을 확인했다. 이 매핑과 씰·프리웜은 편집하지 않았다.
+본 트리 파일 편집, 런타임 배선, 착지, push는 없으며 이후 교체는 관제탑 범위다.
+검증 프로세스는 고유 로그와 확인된 BelowNormal priority를 사용했고 wrapper는
+`finally`에서 caller priority를 복원했다. 기존 사용자 editor/game은 종료하지 않았다.

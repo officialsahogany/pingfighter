@@ -1,0 +1,89 @@
+﻿full_project_load=red
+reason=Godot headless load check emitted an error despite exit code 0
+complete_log=D:\codex_tmp\feedback28_nimbus_glide_20260917\godot\.godot\nimbus_glide\editor_43296_20260917122218906\full_headless_load.log
+First diagnostic lines:
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\feedback28_nimbus_glide_20260917\godot
+Headless load check
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Preload file "res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres" does not exist.
+   at: GDScript::reload (res://scripts/ui/main_menu_reveal_effect.gd:9)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "InkCloudData" constant because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/ui/main_menu_reveal_effect.gd:9)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/core/boot_flow_scene.gd:0)
+ERROR: Failed to load script "res://scripts/core/boot_flow_scene.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:2907)
+WARNING: Missing penguin logo intro sheet: res://assets/ui/intro/penguin_logo_wave.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1297)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] _load_sheet (res://scripts/core/penguin_logo_intro.gd:148)
+       [3] prewarm_assets (res://scripts/core/penguin_logo_intro.gd:79)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:77)
+WARNING: LoadingInkHazeHost: missing L1 body texture (res://assets/ui/loading/hwangyeok_ink_body_l1_v1.png)
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1295)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:283)
+       [2] load_imported_texture (res://scripts/resources/project_resource_loader.gd:304)
+       [3] _load_texture_for_prewarm (res://scripts/core/loading_ink_haze_host.gd:667)
+       [4] prewarm_assets (res://scripts/core/loading_ink_haze_host.gd:184)
+       [5] _advance_loading_visual_prewarm (res://scripts/core/boot_flow_scene.gd:455)
+       [6] _ready (res://scripts/core/boot_flow_scene.gd:78)
+SCRIPT ERROR: Parse Error: Preload file "res://assets/fonts/NanumSquareB.ttf" does not exist.
+   at: GDScript::reload (res://scripts/hud/skill_cutin_overlay_host.gd:46)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+SCRIPT ERROR: Parse Error: Preload file "res://assets/fonts/NanumSquareB.ttf" does not exist.
+   at: GDScript::reload (res://scripts/hud/skill_cutin_drive_renderer.gd:19)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+SCRIPT ERROR: Parse Error: Preload file "res://assets/fonts/NanumSquareB.ttf" does not exist.
+   at: GDScript::reload (res://scripts/stages/stage1/stage1_han_miryang_prologue_overlay_host.gd:3)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/stages/stage1/stage1_han_miryang_prologue_presentation.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/ui/battle_entry_background_prewarm.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/ui/character_select_screen.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)
+       [3] _begin_character_select_loading (res://scripts/core/boot_flow_scene.gd:273)
+       [4] _ready (res://scripts/core/boot_flow_scene.gd:82)
+ERROR: Failed to load script "res://scripts/ui/character_select_screen.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript.cpp:2907)
+   GDScript backtrace (most recent call first):
+       [0] _load_job_synchronously (res://scripts/ui/character_select_prewarm.gd:454)
+       [1] _request_next_job (res://scripts/ui/character_select_prewarm.gd:384)
+       [2] begin (res://scripts/ui/character_select_prewarm.gd:49)

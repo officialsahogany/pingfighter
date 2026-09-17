@@ -1,0 +1,53 @@
+﻿{
+    "status":  "asset_gates_passed",
+    "base":  "bfebb0cb9dd5115836aaaff40654c2af30b6543d",
+    "scratch_project":  "D:\\codex_tmp\\feedback28_nimbus_glide_20260917\\godot\\.godot\\nimbus_glide\\editor_43296_20260917122218906",
+    "runs":  [
+                 {
+                     "phase":  "editor_import",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "editor_import_43296_20260917122218906.log"
+                 },
+                 {
+                     "phase":  "imported_load",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "imported_load_43296_20260917122218906.log"
+                 },
+                 {
+                     "phase":  "negative_size",
+                     "exit":  3,
+                     "priority":  "BelowNormal",
+                     "log":  "negative_size_43296_20260917122218906.log"
+                 },
+                 {
+                     "phase":  "vulkan",
+                     "exit":  0,
+                     "priority":  "BelowNormal",
+                     "log":  "vulkan_43296_20260917122218906.log"
+                 }
+             ],
+    "asset":  "assets/sprites/skills/accepted/feedback28/smasher_nimbus_glide_dash_skill_orb.png",
+    "source_sha256":  "8be8d139bdfb2df5601f6637a4592b6c9d39a8e3ce0e4ae06a29550fa1153b2d",
+    "sidecar_sha256":  "c55cb1fea52c02ebf59f097460d4bccc2c5ea850b803b424b13640e05baab003",
+    "artifacts":  [
+                      {
+                          "path":  ".godot/imported/smasher_nimbus_glide_dash_skill_orb.png-c0f7fb84ef11b7ed8992808238f4744e.ctex",
+                          "sha256":  "e62dc516ee7f3713296c0875290c9d1ae7b609185c0c4ee309e34deac279c648"
+                      },
+                      {
+                          "path":  ".godot/imported/smasher_nimbus_glide_dash_skill_orb.png-c0f7fb84ef11b7ed8992808238f4744e.md5",
+                          "sha256":  "53701aa3ac8ddf288b402304e4c7c2c345f0cc8c0e7f869175158a110652b333"
+                      }
+                  ],
+    "runtime_wiring":  false,
+    "captures":  1,
+    "resolution":  [
+                       1180,
+                       900
+                   ],
+    "focused_warning_scan":  "passed",
+    "full_headless_load":  "red",
+    "full_headless_reason":  "Godot headless load check emitted an error despite exit code 0"
+}

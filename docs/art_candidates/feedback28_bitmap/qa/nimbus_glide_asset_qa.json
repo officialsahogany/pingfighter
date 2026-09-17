@@ -1,0 +1,352 @@
+{
+  "generator": "Codex built-in image_gen",
+  "source": {
+    "path": "docs\\art_candidates\\feedback28_bitmap\\source\\nimbus_glide_dash_imagegen_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "sha256": "76d9db478d16ddd6d2d397fda09bebb6f17dc7147512559c0f6fbd0a15df2956",
+    "alpha_bbox": [
+      0,
+      23,
+      1232,
+      1232
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "edge_nonzero": 3,
+    "frame_center_512": [
+      256.23,
+      256.489
+    ],
+    "frame_outer_diameter_512": 480.749,
+    "gold_outer_rail_median_px_512": 4.831,
+    "compass_gold_sector_bounds_512": {
+      "N": [
+        231.91,
+        11.84,
+        280.09,
+        49.81
+      ],
+      "E": [
+        463.82,
+        231.91,
+        500.16,
+        280.09
+      ],
+      "S": [
+        231.91,
+        460.56,
+        280.09,
+        499.75
+      ],
+      "W": [
+        11.02,
+        231.91,
+        48.59,
+        280.09
+      ]
+    }
+  },
+  "references": [
+    {
+      "path": "godot\\assets\\sprites\\skills\\smasher_nimbus_ride_skill_orb.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "342a03e6ca13f648e03dd8238f67b50548b8a7e1feb7447bd84445c633565cfa",
+      "alpha_bbox": [
+        13,
+        13,
+        499,
+        499
+      ],
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_nonzero": 0,
+      "frame_center_512": [
+        255.949,
+        256.294
+      ],
+      "frame_outer_diameter_512": 480.474,
+      "gold_outer_rail_median_px_512": 5.338,
+      "compass_gold_sector_bounds_512": {
+        "N": [
+          232.0,
+          13.0,
+          280.0,
+          50.0
+        ],
+        "E": [
+          464.0,
+          232.0,
+          499.0,
+          280.0
+        ],
+        "S": [
+          232.0,
+          460.0,
+          280.0,
+          499.0
+        ],
+        "W": [
+          13.0,
+          232.0,
+          48.0,
+          280.0
+        ]
+      }
+    },
+    {
+      "path": "godot\\assets\\sprites\\skills\\smasher_nimbus_solar_bolt_skill_orb.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "a82f5074c7e87667b2312c260f72ffb0c8185c9cc359494b69c397be2ae760d0",
+      "alpha_bbox": [
+        13,
+        13,
+        499,
+        499
+      ],
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_nonzero": 0,
+      "frame_center_512": [
+        255.949,
+        256.294
+      ],
+      "frame_outer_diameter_512": 480.474,
+      "gold_outer_rail_median_px_512": 5.338,
+      "compass_gold_sector_bounds_512": {
+        "N": [
+          232.0,
+          13.0,
+          280.0,
+          53.0
+        ],
+        "E": [
+          459.0,
+          232.0,
+          499.0,
+          280.0
+        ],
+        "S": [
+          232.0,
+          459.0,
+          280.0,
+          499.0
+        ],
+        "W": [
+          13.0,
+          232.0,
+          53.0,
+          280.0
+        ]
+      }
+    },
+    {
+      "path": "godot\\assets\\sprites\\skills\\smasher_nimbus_thunder_orb_skill_orb.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "f3eefc89eb5273e16bee81b7857dd37a0f65c7a2cc9c7ec9139af2430f0be6ec",
+      "alpha_bbox": [
+        13,
+        13,
+        499,
+        499
+      ],
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_nonzero": 0,
+      "frame_center_512": [
+        255.949,
+        256.294
+      ],
+      "frame_outer_diameter_512": 480.474,
+      "gold_outer_rail_median_px_512": 5.338,
+      "compass_gold_sector_bounds_512": {
+        "N": [
+          232.0,
+          13.0,
+          280.0,
+          53.0
+        ],
+        "E": [
+          464.0,
+          232.0,
+          499.0,
+          280.0
+        ],
+        "S": [
+          232.0,
+          459.0,
+          280.0,
+          499.0
+        ],
+        "W": [
+          13.0,
+          232.0,
+          48.0,
+          280.0
+        ]
+      }
+    }
+  ],
+  "candidate": {
+    "path": "docs\\art_candidates\\feedback28_bitmap\\candidates\\smasher_nimbus_glide_dash_skill_orb_imagegen_v1.png",
+    "size": [
+      512,
+      512
+    ],
+    "mode": "RGBA",
+    "sha256": "8be8d139bdfb2df5601f6637a4592b6c9d39a8e3ce0e4ae06a29550fa1153b2d",
+    "alpha_bbox": [
+      7,
+      8,
+      504,
+      504
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "edge_nonzero": 0,
+    "frame_center_512": [
+      255.931,
+      256.187
+    ],
+    "frame_outer_diameter_512": 480.748,
+    "gold_outer_rail_median_px_512": 5.28,
+    "compass_gold_sector_bounds_512": {
+      "N": [
+        232.0,
+        12.0,
+        280.0,
+        50.0
+      ],
+      "E": [
+        464.0,
+        232.0,
+        500.0,
+        280.0
+      ],
+      "S": [
+        232.0,
+        460.0,
+        280.0,
+        500.0
+      ],
+      "W": [
+        12.0,
+        232.0,
+        49.0,
+        280.0
+      ]
+    }
+  },
+  "accepted": {
+    "path": "godot\\assets\\sprites\\skills\\accepted\\feedback28\\smasher_nimbus_glide_dash_skill_orb.png",
+    "size": [
+      512,
+      512
+    ],
+    "mode": "RGBA",
+    "sha256": "8be8d139bdfb2df5601f6637a4592b6c9d39a8e3ce0e4ae06a29550fa1153b2d",
+    "alpha_bbox": [
+      7,
+      8,
+      504,
+      504
+    ],
+    "corners": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "edge_nonzero": 0,
+    "frame_center_512": [
+      255.931,
+      256.187
+    ],
+    "frame_outer_diameter_512": 480.748,
+    "gold_outer_rail_median_px_512": 5.28,
+    "compass_gold_sector_bounds_512": {
+      "N": [
+        232.0,
+        12.0,
+        280.0,
+        50.0
+      ],
+      "E": [
+        464.0,
+        232.0,
+        500.0,
+        280.0
+      ],
+      "S": [
+        232.0,
+        460.0,
+        280.0,
+        500.0
+      ],
+      "W": [
+        12.0,
+        232.0,
+        49.0,
+        280.0
+      ]
+    }
+  },
+  "normalization": {
+    "full_canvas": true,
+    "resized_to": [
+      512,
+      512
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "canvas": [
+      512,
+      512
+    ],
+    "filter": "Lanczos",
+    "paint_or_alpha_mask_edit": false
+  },
+  "stage2_style_reference": {
+    "path": "docs\\art_candidates\\feedback28_bitmap\\reference\\nimbus_glide_stage2_style_reference.png",
+    "sha256": "2ff9ad67c05e3291143f6cda505a015ba8ee34e1476f07120574143e1d43a1a5",
+    "source_capture": "stage2_courtyard_art_20260917 / vulkan_6152_20260917100416111 / candidate_cheongringwi_stage2_1920x1080_serve.png",
+    "fresh_runtime_wiring_proof": false
+  }
+}
