@@ -84,7 +84,8 @@ func draw_ball(
 	# 눌린 구슬 위에 납작한 사본을 그린다. 뒤울림 동안은 호스트만 동기화한다.
 	var dwell: Object = _get_cached_instance(registry, "hud_bumper_dwell_state")
 	var dent: Object = _get_cached_instance(registry, "hud_orb_dent_presentation")
-	var dent_visible: bool = dent != null and dent.has_method("has_visible_work") and bool(dent.has_visible_work(dwell))
+	var paddle_hits: Object = _get_cached_instance(registry, "hud_obstacle_hit_state")
+	var dent_visible: bool = dent != null and dent.has_method("has_visible_work") and bool(dent.has_visible_work(dwell, Time.get_ticks_msec(), paddle_hits))
 	var dent_copy_context: Dictionary = {}
 	if dent_visible and dwell != null and dwell.has_method("is_active") and bool(dwell.is_active()):
 		dent_copy_context = ball_renderer_context.duplicate()
@@ -114,7 +115,9 @@ func draw_ball(
 			dent_copy_context,
 			ball_renderer,
 			draw_pos,
-			dent.build_obstacle_centers(width, height, str(draw_context.get("selected_character_type", "smasher")))
+			dent.build_obstacle_centers(width, height, str(draw_context.get("selected_character_type", "smasher"))),
+			Time.get_ticks_msec(),
+			paddle_hits
 		)
 		_perf_end(perf_logger, "ball.hud_orb_dent", sample_start)
 	BallRenderInterpolation.consume_reset_on_owner(canvas)

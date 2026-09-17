@@ -61,6 +61,8 @@ func _init() -> void:
 		check(dash.movement.rope_motion.stagger_frames == 5.0, "5f stagger starts")
 		check(dash.hits.get_paddle_hit("player_gauge").get("kind", "") == "dash", "dash paddle-hit event")
 		check(dash.audio.bounces == 0, "trampoline waits for stagger release")
+		# 피드백28 B4: 경직 중 입력이 튕김 배율을 정한다. 순수(중립) 튕김은 입력 0 으로 잰다.
+		dash.input.direction = 0.0
 		var ball := BallFixture.new()
 		ball.deps["paddle_bounce_controller"] = preload("res://scripts/ball/paddle_bounce_controller.gd").new()
 		ball.deps["paddle_bounce_state"] = preload("res://scripts/ball/paddle_bounce_state.gd").new()
@@ -71,7 +73,7 @@ func _init() -> void:
 		for tick in range(5):
 			dash.tick()
 			check(is_equal_approx(dash.pos.x, dash_start), "stagger stationary frame %d" % tick)
-		check(dash.audio.bounces == 1, "trampoline once on stagger release")
+		check(dash.audio.bounces == 1 and is_equal_approx(dash.audio.last_speed, 28.0), "trampoline once on stagger release at the neutral 28 px/f")
 		# 실플레이 10차(2026-09-16): 경직이 풀리면 튕김 이동 중에도 입력 잠금이 없다. 순수 튕김 거리는 입력 0 으로 잰다.
 		check(not dash.movement.is_rope_motion_active() and dash.movement.is_rope_bounce_travelling(), "bounce travel never locks input")
 		dash.input.direction = 0.0

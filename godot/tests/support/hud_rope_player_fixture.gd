@@ -15,8 +15,10 @@ class InputReader extends RefCounted:
 class AudioSpy extends RefCounted:
 	var bounces := 0
 	var expected_speed := 14.0
+	# 피드백28 B4: 반대키/진행키에 따라 튕김 속도가 달라진다. 단언 대신 기록하고 씰이 대조한다.
+	var last_speed := 0.0
 	func play_trampoline_bounce(speed: float) -> void:
-		assert(speed == expected_speed)
+		last_speed = speed
 		bounces += 1
 
 var movement := Movement.new()

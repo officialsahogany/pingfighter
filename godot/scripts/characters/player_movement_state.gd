@@ -115,6 +115,9 @@ func update_horizontal(
 	var fps_scale: float = delta * 60.0
 	var previous_x := player_pos.x
 	rope_motion.tick_cooldown(fps_scale)
+	# 피드백28 B4: 경직(입력 잠금) 중에는 호출자가 0 을 넘기므로 여기서 기록하지 않는다(잠금 경로가 원 입력을 기록).
+	if not rope_motion.is_input_locked():
+		rope_motion.note_input_direction(_normalize_direction(direction))
 	if not config.has("hud_ropes"):
 		rope_motion.cancel_walk_push()
 	if rope_motion.is_active():

@@ -25,6 +25,9 @@ const WOBBLE_DECAY := 6.5
 const RIPPLE_AMP_FIELD := 1.1
 const RIPPLE_SPEED := 22.0
 const BALL_SQUASH_MAX := 0.34
+# 피드백28 B5(2026-09-17): 활주로 구슬을 칠 때 구슬은 공에 맞았을 때보다 2배 탄력으로 찌그러진다. 반대키 강한 튕김
+# (B4)은 그만큼 더(1.6배), 진행키 미세 튕김은 덜(0.15배). 큰 구슬(기력·활주·보스)만 눌림 호스트가 있다.
+const PADDLE_DASH_SQUASH_RATIO := 2.0
 const ORB_RADIUS_FIELD := HudLayout.PILLAR_ORB_RADIUS_BASE
 const LIQUID_SLOT_BY_OBSTACLE := {
 	"player_gauge": "ki_gauge",
@@ -43,6 +46,7 @@ var _wobble_center_field := Vector2.ZERO
 var _wobble_radius_field := float(ORB_RADIUS_FIELD)
 var _wobble_max_depth := Dwell.MAX_DEPTH_PX
 var _splash_serial := 0
+var _paddle_wobble_serial := 0
 
 
 func prewarm_assets_step() -> bool:
@@ -65,18 +69,25 @@ func is_wobbling(now_msec: int = Time.get_ticks_msec()) -> bool:
 # dwell 이 살아 있거나, 아직 소비하지 않은 방출이 있거나(방출 프레임: sync 가 뒤울림을
 # 시작해야 한다), 뒤울림이 남아 있으면 이 프레임에 그릴 것이 있다. 드로어는 이 값으로
 # sync 호출을 게이트하므로 방출 프레임을 빠뜨리면 호스트가 눌린 채 굳는다.
-func has_visible_work(dwell: Object, now_msec: int = Time.get_ticks_msec()) -> bool:
+func has_visible_work(dwell: Object, now_msec: int = Time.get_ticks_msec(), paddle_hits: Object = null) -> bool:
 	if dwell != null:
 		if dwell.has_method("is_active") and bool(dwell.is_active()):
 			return true
 		if dwell.has_method("consume_release") and bool(dwell.consume_release(_wobble_serial)):
 			return true
+	if _has_pending_paddle_wobble(paddle_hits):
+		return true
 	return is_wobbling(now_msec)
+
+
+func _has_pending_paddle_wobble(paddle_hits: Object) -> bool:
+	return paddle_hits != null and paddle_hits.has_method("has_pending_paddle_wobble") and bool(paddle_hits.has_pending_paddle_wobble(_paddle_wobble_serial))
 
 
 func reset() -> void:
 	_wobble_started_msec = -1
 	_wobble_serial = 0
+	_paddle_wobble_serial = 0
 	_wobble_obstacle_id = ""
 	_splash_serial = 0
 	_hide_fx_host()
@@ -92,7 +103,8 @@ func sync(
 	ball_renderer: Object,
 	draw_pos: Vector2,
 	obstacle_centers: Dictionary,
-	now_msec: int = Time.get_ticks_msec()
+	now_msec: int = Time.get_ticks_msec(),
+	paddle_hits: Object = null
 ) -> Dictionary:
 	var snapshot: Dictionary = dwell.get_visual_snapshot() if dwell != null and dwell.has_method("get_visual_snapshot") else {}
 	var active := bool(snapshot.get("active", false))
@@ -100,6 +112,20 @@ func sync(
 		var serial := int(snapshot.get("serial", 0))
 		if serial != _seen_serial:
 			_seen_serial = serial
+	elif _has_pending_paddle_wobble(paddle_hits):
+		# 활주 접촉(B5): 공 방출 뒤울림과 같은 연출을 2배 깊이 × 튕김 배율로 시작한다. 큰 구슬이 아니면(중심 표에 없음) 무시.
+		var wobble: Dictionary = paddle_hits.paddle_wobble
+		_paddle_wobble_serial = int(wobble.get("serial", _paddle_wobble_serial))
+		var target_id := str(wobble.get("obstacle_id", ""))
+		if obstacle_centers.has(target_id):
+			_wobble_obstacle_id = target_id
+			_wobble_normal = Vector2(float(int(wobble.get("bounce_dir", 1))), 0.0)
+			_wobble_center_field = _as_vector2(obstacle_centers.get(target_id, _wobble_center_field), _wobble_center_field)
+			_wobble_radius_field = float(ORB_RADIUS_FIELD)
+			_wobble_max_depth = maxf(1.0, Dwell.MAX_DEPTH_PX * PADDLE_DASH_SQUASH_RATIO * float(wobble.get("bounce_scale", 1.0)))
+			_wobble_started_msec = now_msec
+			_splash_serial = _wobble_serial * 1000 + _paddle_wobble_serial
+			_request_liquid_slosh(canvas)
 	elif dwell != null and dwell.has_method("consume_release") and bool(dwell.consume_release(_wobble_serial)):
 		# 방출 프레임: 뒤울림·스플래시·출렁임을 한 번 시작한다. 정체는 dwell 이 남긴
 		# 방출 기록에서 읽는다(dwell 중 드로우가 한 번도 없었어도 맞는 구슬을 울린다).

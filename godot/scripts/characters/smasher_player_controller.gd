@@ -62,18 +62,25 @@ func update(
 			var locked_pos: Variant = lock_movement.get("player_pos", next_pos)
 			if locked_pos is Vector2:
 				next_pos = locked_pos
+		# 한 프레임에 스냅샷은 한 번만 읽는다(GRT-019). 로프 경직과 근두운 둘 다 여기서 쓴다.
+		var locked_reader: Object = deps.get("input_reader", null)
+		var locked_snapshot: Dictionary = {}
+		if locked_reader != null and (rope_locked or nimbus_state != null):
+			locked_snapshot = locked_reader.get_snapshot()
 		if rope_locked:
+			# 피드백28 B4: 경직 중 좌우 입력이 튕김 배율(반대키 강화/진행키 약화)을 정한다.
+			if rope_movement.get("rope_motion") != null:
+				rope_movement.rope_motion.note_input_direction(float(locked_snapshot.get("movement_direction", locked_snapshot.get("direction", 0.0))))
 			# Recharge still ticks during rope input lock; the contact already
 			# cancelled active dash motion without starting recovery.
 			dash_controller.update_dash_motion(delta, next_pos, 0.0, lock_motion_config, deps)
 		var locked_final: Dictionary = _finalize_warp_gate_position(next_pos, next_special_gauge, config, deps)
 		if nimbus_state != null:
-			var locked_reader: Object = deps.get("input_reader", null)
 			var locked_config := config.duplicate()
 			locked_config["fps_scale"] = fps_scale
 			locked_config["nimbus_land_lock"] = nimbus_land_lock
 			locked_config["nimbus_hold_lock"] = nimbus_hold_lock
-			var locked_nimbus: Dictionary = nimbus_state.update_input(locked_reader.get_snapshot() if locked_reader != null else {}, Time.get_ticks_msec(), next_special_gauge, next_pos, locked_config, deps)
+			var locked_nimbus: Dictionary = nimbus_state.update_input(locked_snapshot, Time.get_ticks_msec(), next_special_gauge, next_pos, locked_config, deps)
 			locked_final.merge(locked_nimbus, true)
 			nimbus_state.finalize_position(Time.get_ticks_msec(), locked_final["player_pos"])
 		return {
@@ -468,6 +475,7 @@ func update(
 			rope_movement.rope_motion.cancel_walk_push()
 		if rope_was_dashing and rope_movement != null and motion_config.has("hud_ropes"):
 			rope_movement.rope_motion.tick_cooldown(fps_scale)
+			rope_movement.rope_motion.note_input_direction(direction)
 			var rope_hit: Dictionary = rope_movement.resolve_rope_contact(next_pos, rope_dash_start_x, true, float(motion_config.get("paddle_width", 155.0)), motion_config)
 			if bool(rope_hit.get("contact", false)):
 				next_pos.x += float(rope_hit.push_x)

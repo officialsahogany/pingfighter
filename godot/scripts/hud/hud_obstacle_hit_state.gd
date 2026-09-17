@@ -11,6 +11,19 @@ var last_hit_msec: Dictionary = {}
 var consecutive_hits := 0
 var escape_count := 0
 var paddle_hits: Dictionary = {}
+# 피드백28 B5: 활주 접촉의 구슬 찌그러짐(탱탱볼) 요청. serial 은 연출 소유자(hud_orb_dent_presentation)가 소비한다.
+var paddle_wobble: Dictionary = {}
+var _paddle_wobble_serial := 0
+
+
+func register_paddle_wobble(obstacle_id: String, bounce_dir: int, now_msec: int, bounce_scale: float = 1.0) -> void:
+	_paddle_wobble_serial += 1
+	paddle_wobble = {"serial": _paddle_wobble_serial, "obstacle_id": obstacle_id, "bounce_dir": bounce_dir, "now": now_msec, "bounce_scale": maxf(0.0, bounce_scale)}
+
+
+func has_pending_paddle_wobble(consumed_serial: int) -> bool:
+	return not paddle_wobble.is_empty() and int(paddle_wobble.get("serial", 0)) > consumed_serial
+
 
 func register_paddle_hit(obstacle_id: String, kind: String, from_side: int, now_msec: int) -> void:
 	last_hit_msec[obstacle_id] = now_msec
