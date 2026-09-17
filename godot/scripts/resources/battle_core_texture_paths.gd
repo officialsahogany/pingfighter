@@ -18,6 +18,8 @@ const TOP_BAR_CHROME_TEXTURE_PATH := "res://assets/ui/hud/top_bar_chrome_imagege
 const SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH := "res://assets/ui/hud/scoreboard_overlay_hwangyeok_digits_v3.png"
 # Round-result Ember panel flame atlas (procedurally painted by tools/render_ember_panel_flame_atlas.py).
 const EMBER_PANEL_FLAMES_TEXTURE_PATH := "res://assets/ui/hud/ember_panel_flames_v1.png"
+# 피드백28 C7: 결과 전광판 패배 엠블럼(해골, 512×512 코덱스 승격). 불씨가 모두 사라진 쪽에 마지막 소멸 연출 뒤 표시.
+const EMBER_PANEL_DEFEAT_EMBLEM_TEXTURE_PATH := "res://assets/ui/hud/accepted/feedback28/scoreboard_defeat_skull.png"
 const CHANCE_GEM_FULL_TEXTURE_PATH := "res://assets/sprites/hud/chance_gem_hwangyeokjeon_jade_full_imagegen_v2.png"
 const CHANCE_GEM_BROKEN_TEXTURE_PATH := "res://assets/sprites/hud/chance_gem_hwangyeokjeon_jade_broken_imagegen_v2.png"
 const CHANCE_GEM_SHATTER_SHEET_TEXTURE_PATH := "res://assets/sprites/hud/chance_gem_shatter_64f_autosprite_v1.png"

@@ -28,6 +28,8 @@ const MYTHIC_PERK_IDS := [
 	"baal_boots",
 	"pandora_legacy",
 	"angel_blessing",
+	# 피드백28 D1: 삼라만상(8프레임 시트 도착 후 편입).
+	"samra_mansang",
 ]
 
 

@@ -61,11 +61,33 @@ const ATLAS_MIN_PITCH_RATIO := 0.62
 const ATLAS_BODY_ONE_ROW := 0.36
 const ATLAS_BODY_TWO_ROWS := 0.26
 
+# 피드백28 C7: 불씨가 모두 사라진 쪽은 마지막 한 개의 소멸 연출이 끝난 뒤 패배 엠블럼(해골)을 그 자리에
+# 찍는다. 엠블럼은 불씨 한 개가 차지하는 rect(flame_size(field, 1) / flame_center(field, 1, 0))를 그대로
+# 쓴다(해골 본체 높이 76.8% = 불씨 셀 본체 0.78). 인장처럼 살짝 크게 나타나 제자리로 가라앉는다.
+# 전광판은 그만큼 더 머문다(scoreboard_state.get_total_duration + DEFEAT_EMBLEM_HOLD).
+const DEFEAT_EMBLEM_FADE := 0.35
+const DEFEAT_EMBLEM_HOLD := 1.0
+const DEFEAT_EMBLEM_ENTRY_SCALE := 1.18
+
 static var _last_mode := "none"
 
 
 static func atlas_texture() -> Texture2D:
 	return Loader.get_cached_texture(Paths.EMBER_PANEL_FLAMES_TEXTURE_PATH)
+
+
+static func defeat_emblem_texture() -> Texture2D:
+	return Loader.get_cached_texture(Paths.EMBER_PANEL_DEFEAT_EMBLEM_TEXTURE_PATH)
+
+
+# 엠블럼이 나타나기 시작하는 burn-out 로컬 시각: 그림 아틀라스는 그을음이 걷힌 뒤, 절차 폴백은 정착 뒤.
+static func defeat_emblem_start() -> float:
+	return SCORCH_END if atlas_texture() != null else SETTLE_TIME
+
+
+# 이번 스크롤의 소멸이 한쪽을 비우는가(event.to == 0). 전광판 체류 연장의 근거.
+static func empties_a_side(event: Dictionary) -> bool:
+	return not event.is_empty() and str(event.get("kind", "")) == "round" and int(event.get("to", -1)) == 0
 
 
 static func is_ready() -> bool:
@@ -167,8 +189,33 @@ static func _draw_side(
 		winner_pulse = sin((timer - SHAKE_START) / (EVAPORATE_START - SHAKE_START) * PI)
 	if atlas != null:
 		_draw_side_atlas(canvas, atlas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse)
+	else:
+		_draw_side_procedural(canvas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse)
+	if current <= 0:
+		_draw_defeat_emblem(canvas, field, losing, timer, alpha, static_lod)
+
+
+# 피드백28 C7: 비워진 쪽의 패배 엠블럼. 이번 스크롤에 비워졌으면(losing) 소멸 연출 뒤 페이드인,
+# 이미 비어 있던 쪽(이벤트 없음)은 처음부터 고정.
+static func _draw_defeat_emblem(
+	canvas: Object, field: Rect2, losing: bool, timer: float, alpha: float, static_lod: bool
+) -> void:
+	var texture := defeat_emblem_texture()
+	if texture == null:
 		return
-	_draw_side_procedural(canvas, field, count, side, losing, timer, alpha, static_lod, size, winner_pulse)
+	var progress := 1.0
+	if losing:
+		progress = clampf((timer - defeat_emblem_start()) / DEFEAT_EMBLEM_FADE, 0.0, 1.0)
+		if progress <= 0.0:
+			return
+	var eased := _ease_out(progress)
+	var size := flame_size(field, 1)
+	var center := flame_center(field, 1, 0, size)
+	var quad := size
+	if not static_lod:
+		quad *= lerpf(DEFEAT_EMBLEM_ENTRY_SCALE, 1.0, eased)
+	var tint := Color(1.0, 1.0, 1.0, alpha * eased)
+	Cache.draw_quad(canvas, texture, center, quad, 0.0, tint, tint)
 
 
 # ---------------------------------------------------------------------------

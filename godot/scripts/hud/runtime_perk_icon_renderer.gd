@@ -143,6 +143,8 @@ const PERK_ICON_PATHS := {
 	"celestial_armor": "res://assets/sprites/perks/celestial_armor_perk_icon.png",
 	"angel_blessing": "res://assets/sprites/perks/angel_blessing_perk_icon.png",
 	"yangui_hoechun": "res://assets/sprites/perks/yangui_hoechun_perk_icon.png",
+	# 피드백28 D1: 삼라만상 인장(코덱스 승격 accepted/feedback28, 128×128 정적 + 8×1 시트).
+	"samra_mansang": "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon.png",
 	# 무공 합일 부산물 구슬. 예약 6종과 은퇴 1종(sleeve_cosmos)도 같은 경로를
 	# 선등록해 카탈로그 전수 아이콘 봉인과 폴백 회귀를 막는다.
 	"overload_circuit": "res://assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
@@ -210,6 +212,7 @@ const PERK_SHEET_PATHS := {
 	"celestial_armor": "res://assets/sprites/perks/celestial_armor_perk_icon_sheet.png",
 	"angel_blessing": "res://assets/sprites/perks/angel_blessing_perk_icon_sheet.png",
 	"yangui_hoechun": "res://assets/sprites/perks/yangui_hoechun_perk_icon_sheet.png",
+	"samra_mansang": "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon_sheet.png",
 	"core_stabilize": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
 	"limit_break": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
 	"dual_catalyst": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
@@ -238,6 +241,7 @@ const PERK_SHEET_FRAME_INTERVAL_MSEC := {
 	"pandora_legacy": 250.0,
 	"angel_blessing": 250.0,
 	"yangui_hoechun": 250.0,
+	"samra_mansang": 250.0,
 	"core_stabilize": 250.0,
 	"limit_break": 250.0,
 	"dual_catalyst": 250.0,
@@ -313,6 +317,8 @@ const MANUAL_ICON_PATHS := {
 	"unlock_smasher_wheel": "res://assets/sprites/perks/smasher_pungun_cheonseonmu_manual_icon.png",
 	"unlock_smasher_overdrive": "res://assets/sprites/perks/smasher_byeokryeok_yuseong_manual_icon.png",
 	"unlock_void_phantom": "res://assets/sprites/perks/smasher_void_phantom_manual_icon.png",
+	# 피드백28 C6: 근두운비행 비급책(책 + 구름 전체 그림, 코덱스 승격). 전리품 보상 카드·파계승 카드가 공유한다.
+	"unlock_nimbus_ride": "res://assets/sprites/perks/accepted/feedback28/smasher_nimbus_ride_manual_icon.png",
 	"unlock_nerve_strike": "res://assets/sprites/perks/viper_dokyeong_jeolmaek_manual_icon.png",
 	"unlock_dive_strike": "res://assets/sprites/perks/viper_cheonroe_jingak_manual_icon.png",
 	"unlock_chaos_spear": "res://assets/sprites/perks/viper_honcheon_heukchang_manual_icon.png",

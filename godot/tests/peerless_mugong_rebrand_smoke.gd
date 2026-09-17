@@ -15,7 +15,8 @@ const STATIC_SIZE := Vector2i(128, 128)
 const SHEET_SIZE := Vector2i(1024, 128)
 const SHEET_FRAME_INTERVAL_MSEC := 250.0
 const MANIFEST_PATH := "res://assets/sprites/perks/peerless_mugong_collection_manifest.json"
-# 피드백28 D1: 삼라만상은 아이콘 비트맵(코덱스 레인) 대기 — 아이콘/매니페스트 계약 밖.
+# 피드백28 D1: 삼라만상 아이콘은 accepted/feedback28 경로(코덱스 승격)라 이 씰의 경로 템플릿·14종 매니페스트 계약 밖.
+# 아이콘·시트·250ms·MYTHIC_PERK_IDS 계약은 feedback28_samra_mansang_smoke 가 봉인한다.
 const ICON_PENDING_PERK_IDS := ["samra_mansang"]
 const PERK_IDS := [
 	"megingjord", "transcendent_crown", "ragnarok_hammer", "hermes_shoes",
@@ -82,7 +83,7 @@ func _verify_horn_surface_text(surfaced_text: String, surface: String) -> void:
 
 
 func _test_compatibility_contract() -> void:
-	# 피드백28 D1: 삼라만상은 아이콘(비트맵 레인) 대기 중이라 아이콘 계약 목록(PERK_IDS) 밖에 두고 명단 수만 센다.
+	# 피드백28 D1: 삼라만상은 아이콘 경로가 다르므로(accepted/feedback28) 아이콘 계약 목록(PERK_IDS) 밖에 두고 명단 수만 센다.
 	_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size() == PERK_IDS.size() + ICON_PENDING_PERK_IDS.size(), "peerless roster should be exactly 14 + 1 (samra_mansang) perks")
 	for perk_id: String in PERK_IDS + ICON_PENDING_PERK_IDS:
 		_expect(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.has(perk_id), "%s must keep its stable internal id" % perk_id)

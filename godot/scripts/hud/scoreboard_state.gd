@@ -23,6 +23,7 @@ const TOP_MINI_SCORE_SPARKLE_DURATION := 0.16
 # painted timeline (user request 2026-09-12), so the round scroll holds that much longer.
 const EMBER_BURN_OUT_DELAY: float = EmberPanel.BURN_OUT_DELAY
 const EMBER_BURN_OUT_CUE_TIME: float = EmberPanel.BURN_OUT_DELAY + EmberPanel.SHAKE_START
+const EMBER_DEFEAT_EMBLEM_HOLD: float = EmberPanel.DEFEAT_EMBLEM_HOLD
 
 const VICTORY_MARGIN_PHASE_MINUS_REVEAL := "minus_reveal"
 const VICTORY_MARGIN_PHASE_SCORE_MIRAGE := "score_mirage"
@@ -478,7 +479,9 @@ func get_total_duration() -> float:
 		return SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION
 	if has_ember_burn_out():
 		# The delayed burn-out must settle before the scroll closes (SETTLE_V2 + delay < total).
-		return SCOREBOARD_TOTAL_DURATION + EMBER_BURN_OUT_DELAY
+		# 피드백28 C7: 한쪽을 비우는 소멸이면 패배 엠블럼이 읽힐 만큼 더 머문다.
+		var emblem_hold: float = EMBER_DEFEAT_EMBLEM_HOLD if EmberPanel.empties_a_side(get_ember_round_event()) else 0.0
+		return SCOREBOARD_TOTAL_DURATION + EMBER_BURN_OUT_DELAY + emblem_hold
 	return SCOREBOARD_TOTAL_DURATION
 
 

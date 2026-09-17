@@ -6,7 +6,9 @@ const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catal
 const MythicPerkGrantHelper := preload("res://scripts/characters/mythic_perk_grant_helper.gd")
 
 const ANGEL_PERK_ID := "angel_blessing"
-const EXPECTED_MYTHIC_COUNT := 13
+# 절세무공 명단: 13 → 양의회천 14 → 삼라만상 15(피드백28 D1). 보스 상자 지급 명단(MYTHIC_PERK_IDS)은 양의회천 제외 14.
+const EXPECTED_MYTHIC_COUNT := 15
+const EXPECTED_GRANT_ROSTER_COUNT := 14
 # 피드백28 D1: 삼라만상 추가로 40.
 const EXPECTED_CONVERSION_SOURCE_COUNT := 40
 
@@ -30,7 +32,7 @@ func _run() -> void:
 func _verify_catalog_contract() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var data: Dictionary = catalog.get_perk_data(ANGEL_PERK_ID)
-	_expect_eq(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size(), EXPECTED_MYTHIC_COUNT, "converted mythic catalog should expose 13 perks")
+	_expect_eq(RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.size(), EXPECTED_MYTHIC_COUNT, "converted mythic catalog should expose 15 perks")
 	_expect(not data.is_empty(), "Angel should be queryable from the runtime perk catalog")
 	_expect_eq(str(data.get("name", "")), "천운삼괘", "Angel should expose the adopted peerless-martial-art name")
 	_expect_eq(int(data.get("max_level", 0)), 1, "Angel should be a max-level-1 perk")
@@ -50,7 +52,7 @@ func _verify_conversion_value_contract() -> void:
 		ANGEL_PERK_ID,
 		"Angel conversion source should map to itself"
 	)
-	_expect_eq(PerkConversionValues.CONVERTED_MYTHIC_VALUES.size(), EXPECTED_MYTHIC_COUNT, "converted mythic value table should expose 13 entries")
+	_expect_eq(PerkConversionValues.CONVERTED_MYTHIC_VALUES.size(), EXPECTED_MYTHIC_COUNT, "converted mythic value table should expose 15 entries")
 	var values: Dictionary = PerkConversionValues.CONVERTED_MYTHIC_VALUES.get(ANGEL_PERK_ID, {}) as Dictionary
 	_expect_eq(float(values.get("buff_pct", 0.0)), 30.0, "Angel should use the locked 30 percent blessing strength")
 
@@ -72,11 +74,11 @@ func _verify_forced_jackpot_candidate() -> void:
 
 func _verify_guaranteed_mythic_candidate() -> void:
 	var catalog := RuntimePerkCatalog.new()
-	_expect_eq(MythicPerkGrantHelper.MYTHIC_PERK_IDS.size(), EXPECTED_MYTHIC_COUNT, "guaranteed mythic helper should expose 13 ids")
+	_expect_eq(MythicPerkGrantHelper.MYTHIC_PERK_IDS.size(), EXPECTED_GRANT_ROSTER_COUNT, "guaranteed mythic helper should expose 14 ids")
 	_expect(MythicPerkGrantHelper.is_mythic_perk_id(ANGEL_PERK_ID), "guaranteed mythic helper should classify Angel as mythic")
 	var candidates: Array[String] = MythicPerkGrantHelper.get_available_mythic_perk_ids(null, null, catalog)
 	_expect(candidates.has(ANGEL_PERK_ID), "guaranteed mythic choice candidate pool should include Angel")
-	var cards: Array = MythicPerkGrantHelper.build_mythic_choice_cards(EXPECTED_MYTHIC_COUNT, null, null, catalog)
+	var cards: Array = MythicPerkGrantHelper.build_mythic_choice_cards(EXPECTED_GRANT_ROSTER_COUNT, null, null, catalog)
 	var angel_card: Dictionary = _find_choice(cards, ANGEL_PERK_ID)
 	_expect(not angel_card.is_empty(), "guaranteed mythic choice card builder should materialize Angel")
 	_expect_eq(str(angel_card.get("rarity", "")), "mythic", "guaranteed Angel card should retain mythic rarity")

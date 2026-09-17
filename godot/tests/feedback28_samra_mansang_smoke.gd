@@ -5,7 +5,8 @@ extends SceneTree
 # 현지화 6개 언어·승리 보상 픽 절세무공 후보(supreme lane)·배치(tower_ascent_route_pickup_state.begin count_scale: 금화/무혼
 # 기본 개수의 4배, 미보유 스트림(기본 자리·순서·아이템) 보존, 자리 부족은 경로 거부가 아니라 중단, 불씨도 4개)·
 # 호출 경로(_begin_route_aim 이 _route_scatter_count_scale() 을 begin 에 넘긴다)·개당 양은 그대로(접촉 보상 100/1, 불씨 +1)·
-# 미보유 무변. 전용 아이콘은 비트맵 레인(코덱스) 대기라 아이콘 경로를 등록하지 않는다(카드는 절차 폴백).
+# 미보유 무변. 아이콘(코덱스 승격 accepted/feedback28): 정적 128×128 + 8×1 시트 1024×128, 250ms 케이던스, 8프레임 서로 다름,
+# 보스 상자 절세무공 명단(MYTHIC_PERK_IDS) 편입·획득 연출 시트 경로 일치.
 const Catalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const Values := preload("res://scripts/characters/perk_conversion_values.gd")
 const RuntimeState := preload("res://scripts/characters/runtime_perk_state.gd")
@@ -13,6 +14,7 @@ const RouteOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_map_pr
 const Flags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const IconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const GrantHelper := preload("res://scripts/characters/mythic_perk_grant_helper.gd")
 const PickupState := preload("res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd")
 const Tuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 
@@ -71,11 +73,46 @@ func _catalog_contract() -> void:
 	_expect(str(resolved.get("id", "")) == PERK_ID and str(resolved.get("name", "")) == "삼라만상", "get_perk_data resolves the perk")
 	_expect(is_equal_approx(Values.get_mythic_value(PERK_ID, "route_scatter_count_bonus_pct"), 300.0) and Values.has_perk(PERK_ID), "value table: route_scatter_count_bonus_pct 300")
 	_expect(str(Values.CONVERSION_SOURCE_TO_PERK.get(PERK_ID, "")) == PERK_ID, "the peerless roster maps the art to itself in the conversion source map")
-	# 아이콘 미등록 = 절차 폴백(draw_icon false) — 비트맵 레인이 채우면 경로가 붙는다.
-	_expect(not IconRenderer.PERK_ICON_PATHS.has(PERK_ID) and not IconRenderer.PERK_SHEET_PATHS.has(PERK_ID), "icon paths are left for the bitmap lane (procedural fallback until then)")
+	_icon_contract()
 	# 승리 보상 픽 절세무공 후보: 미보유 상태에서 후보 목록에 든다.
 	var source: String = FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd")
 	_expect(source.contains("RuntimePerkCatalog.CONVERTED_MYTHIC_PERKS.keys()"), "supreme lane enumerates the mythic roster (so the new art is offered)")
+
+
+func _icon_contract() -> void:
+	var static_path := "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon.png"
+	var sheet_path := "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon_sheet.png"
+	_expect(str(IconRenderer.PERK_ICON_PATHS.get(PERK_ID, "")) == static_path and str(IconRenderer.PERK_SHEET_PATHS.get(PERK_ID, "")) == sheet_path, "icon paths point at the accepted feedback28 art")
+	var renderer := IconRenderer.new()
+	_expect(renderer.has_icon(PERK_ID) and renderer.has_animated_icon(PERK_ID) and is_equal_approx(renderer.get_icon_frame_interval_msec(PERK_ID), 250.0), "renderer: animated icon at the peerless 250ms cadence")
+	var static_texture: Texture2D = load(static_path) as Texture2D
+	var sheet_texture: Texture2D = load(sheet_path) as Texture2D
+	_expect(static_texture != null and Vector2i(static_texture.get_width(), static_texture.get_height()) == Vector2i(128, 128), "static icon imports at 128x128")
+	_expect(sheet_texture != null and Vector2i(sheet_texture.get_width(), sheet_texture.get_height()) == Vector2i(1024, 128), "sheet imports at 1024x128 (8x1)")
+	var image := Image.new()
+	if image.load(ProjectSettings.globalize_path(sheet_path)) == OK and image.get_width() == 1024:
+		var frames: Array[PackedByteArray] = []
+		var shells_match := true
+		var first_rect: Rect2i = image.get_region(Rect2i(0, 0, 128, 128)).get_used_rect()
+		for frame in range(8):
+			var cell: Image = image.get_region(Rect2i(frame * 128, 0, 128, 128))
+			frames.append(cell.get_data())
+			if cell.get_used_rect() != first_rect:
+				shells_match = false
+		var distinct := true
+		for a in range(8):
+			for b in range(a + 1, 8):
+				if frames[a] == frames[b]:
+					distinct = false
+		_expect(distinct and shells_match, "the eight frames differ inside one fixed hanji shell")
+		var corners_clear := true
+		for corner in [Vector2i(0, 0), Vector2i(127, 0), Vector2i(0, 127), Vector2i(127, 127)]:
+			if not is_zero_approx(image.get_pixelv(corner).a):
+				corners_clear = false
+		_expect(corners_clear, "sheet cell corners stay transparent")
+	_expect(GrantHelper.MYTHIC_PERK_IDS.has(PERK_ID) and GrantHelper.is_mythic_perk_id(PERK_ID), "the art joins the boss-chest peerless roster")
+	var item_data: Dictionary = GrantHelper.build_acquisition_cinematic_item_data(PERK_ID, null)
+	_expect(str(item_data.get("icon_sheet_path", "")) == sheet_path and int(item_data.get("icon_frame_msec", 0)) == 250 and int(item_data.get("icon_frame_count", 0)) == 8, "acquisition cinematic uses the same sheet, 250ms, 8 frames")
 
 
 func _localization() -> void:
