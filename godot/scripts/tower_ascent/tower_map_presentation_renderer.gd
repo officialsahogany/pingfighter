@@ -68,6 +68,10 @@ const ACTIVE_NODE_RADIUS := 13.0
 const INK := Color("30271f")
 
 const INK_SOFT := Color("665343")
+# 피드백28 C1~C5(2026-09-18): 층 팻말 글자는 "N층"(한글)이고, 나무색 팻말 위에서는 한지색(PAPER) + 먹 그림자로 읽힌다.
+const FLOOR_LABEL_FORMAT := "%d층"
+const PLAQUE_TEXT := PAPER
+const PLAQUE_TEXT_SHADOW := Color("30271f", 0.85)
 
 const PAPER := Color("f1dfb8")
 
@@ -455,7 +459,7 @@ func _draw_fullscreen_castle(
 		canvas.draw_string(
 			ThemeDB.fallback_font,
 			Vector2(content_rect.position.x - 58.0, projected_y + 4.0),
-			"%dF" % int(band.get("floor", 0)),
+			FLOOR_LABEL_FORMAT % int(band.get("floor", 0)),
 			HORIZONTAL_ALIGNMENT_RIGHT,
 			44.0,
 			11,
@@ -513,7 +517,7 @@ func _draw_fullscreen_floor_guides(
 			canvas.draw_string(
 				ThemeDB.fallback_font,
 				Vector2(content_rect.position.x + 8.0, projected_y + 4.0),
-				"%dF" % int(band.get("floor", 0)),
+				FLOOR_LABEL_FORMAT % int(band.get("floor", 0)),
 				HORIZONTAL_ALIGNMENT_LEFT,
 				44.0,
 				11,
@@ -1243,7 +1247,7 @@ func _draw_floor_bands(
 			)
 		else:
 			canvas.draw_line(Vector2(86.0, gate_position.y), Vector2(674.0, gate_position.y), Color(GOLD, 0.18), 1.0)
-			canvas.draw_string(font, Vector2(53.0, gate_position.y + 4.0), "%dF" % int(floor_data.get("floor", 0)), HORIZONTAL_ALIGNMENT_CENTER, 30.0, 11, INK_SOFT)
+			canvas.draw_string(font, Vector2(53.0, gate_position.y + 4.0), FLOOR_LABEL_FORMAT % int(floor_data.get("floor", 0)), HORIZONTAL_ALIGNMENT_CENTER, 30.0, 11, INK_SOFT)
 
 
 func _draw_floor_plaque(
@@ -1261,14 +1265,18 @@ func _draw_floor_plaque(
 		maxf(72.0, target_rect.size.y * 2.4)
 	)
 	var number_column_x := target_rect.position.x + target_rect.size.y * 0.75
+	var label := FLOOR_LABEL_FORMAT % floor_number
+	# C2: 먹색(INK)은 나무 팻말에 묻혔다 → 한지색 글자 + 1px 먹 그림자.
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(number_column_x + 1.0, baseline_y + 1.0), label,
+		HORIZONTAL_ALIGNMENT_CENTER, number_column_width, font_size, PLAQUE_TEXT_SHADOW)
 	canvas.draw_string(
 		ThemeDB.fallback_font,
 		Vector2(number_column_x, baseline_y),
-		"%dF" % floor_number,
+		label,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		number_column_width,
 		font_size,
-		INK
+		PLAQUE_TEXT
 	)
 	if fullscreen:
 		FloorEmberBadge.draw(canvas, target_rect, clip_rect, floor_number, _floor_ember_badge_model, last_floor_ember_badge_anchor)
