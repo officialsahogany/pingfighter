@@ -122,6 +122,7 @@ $focusedSmoke = @(
     "res://tests/route_aim_bumper_payload_gate_smoke.gd",
     "res://tests/stage1_playfield_full_bleed_border_smoke.gd",
     "res://tests/stage1_playfield_direct_floor_smoke.gd",
+    "res://tests/stage2_playfield_direct_floor_smoke.gd",
     "res://tests/active_item_hud_vertical_layout_smoke.gd",
     "res://tests/boss_skill_card_wide_anchor_smoke.gd",
     "res://tests/stutter_m5_mythic_sync_smoke.gd",

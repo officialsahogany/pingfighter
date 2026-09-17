@@ -1,6 +1,7 @@
 extends RefCounted
 
 const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+const FloorTextureCache := preload("res://scripts/stages/stage2/stage2_playfield_texture_cache.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const LoadingCursor := preload("res://scripts/resources/loading_prewarm_cursor.gd")
@@ -17,6 +18,12 @@ const BUSH_ATLAS_PATH := "res://assets/sprites/hud/stage2_bush_clump_atlas_image
 const VINE_ATLAS_PATH := "res://assets/sprites/hud/stage2_ingame_boss_vines_imagegen_v2.png"
 
 const LOGICAL_SIZE := Vector2(600.0, 750.0)
+# 실플레이 15차(2026-09-17): 바닥은 1층·3층처럼 프리웜 때 실제 전장 폭으로 굽는 정글 신전 돌판 텍스처 한 장(FloorTextureCache).
+# 옛 비트맵(center_source/fallback)은 바닥으로 그리지 않는다(자산 로드·상태 보고는 유지).
+const FLOOR_CACHE_HEIGHT := 750
+# 가운데 악어 얼굴·원의 가로 배율 상한 = 760 레거시(760/600). 풀블리드 1334 에서 scale_x 2.22 로 얼굴이 옆으로 늘어나
+# 찌그러졌던 것을 원상복구: 얼굴은 항상 760 비율로, 전장 가운데(width/2)에 그린다.
+const FACE_SCALE_X_MAX := 760.0 / 600.0
 const BUSH_RUSTLE_RANGE := 150.0
 const BUSH_RUSTLE_NORMAL := 8.0
 const BUSH_RUSTLE_DASH := 15.0
@@ -133,6 +140,7 @@ var perf_log_next_msec := 0
 var perf_samples := {}
 var prewarm_done := false
 var prewarm_step_index := 0
+var floor_texture_cache: RefCounted = FloorTextureCache.new()
 
 
 func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_logger: Object = null) -> void:
@@ -162,29 +170,18 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	_perf_end("stage2_playfield_motion", motion_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.motion", battle_motion_start)
 
-	var has_imagegen_base := center_source_texture != null or center_fallback_texture != null
+	var face_scale_x: float = minf(scale_x, FACE_SCALE_X_MAX)
 	var base_start := _perf_begin()
 	var battle_base_start := _battle_perf_begin(perf_logger)
-	var band := WideFloor.vertical_band_field_px(context)
-	if center_source_texture != null and WidthPolicy.is_full_bleed(width):
-		WideFloor.draw_cover_floor(canvas, center_source_texture, Rect2(0.0, 0.0, width, height), width, band, band)
-	elif center_source_texture != null:
-		_draw_cover_texture(canvas, center_source_texture, Rect2(0.0, 0.0, width, height))
-	elif center_fallback_texture != null and WidthPolicy.is_full_bleed(width):
-		WideFloor.draw_in_rect(canvas, center_fallback_texture, Rect2(0.0, 0.0, width, height), width, Color.WHITE, Rect2(), band, band)
-	elif center_fallback_texture != null:
-		canvas.draw_texture_rect(center_fallback_texture, Rect2(0.0, 0.0, width, height), false)
-	else:
-		_draw_procedural_fallback(canvas, width, height)
+	_draw_floor(canvas, context, width, height)
 	_perf_end("stage2_playfield_base", base_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.base", battle_base_start)
 
-	if has_imagegen_base:
-		var center_base_start := _perf_begin()
-		var battle_center_base_start := _battle_perf_begin(perf_logger)
-		_draw_center_stadium_base(canvas, width, height, scale_x, scale_y)
-		_perf_end("stage2_playfield_center_base", center_base_start)
-		_battle_perf_end(perf_logger, "stage2.playfield.center_base", battle_center_base_start)
+	var center_base_start := _perf_begin()
+	var battle_center_base_start := _battle_perf_begin(perf_logger)
+	_draw_center_stadium_base(canvas, width, height, face_scale_x, scale_y)
+	_perf_end("stage2_playfield_center_base", center_base_start)
+	_battle_perf_end(perf_logger, "stage2.playfield.center_base", battle_center_base_start)
 
 	var vines_start := _perf_begin()
 	var battle_vines_start := _battle_perf_begin(perf_logger)
@@ -201,8 +198,8 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	_perf_end("stage2_playfield_bushes", bushes_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.bushes", battle_bushes_start)
 
-	var ring_rect := _center_ring_rect(scale_x, scale_y)
-	var center := Vector2(LOGICAL_SIZE.x * 0.5 * scale_x, LOGICAL_SIZE.y * 0.5 * scale_y)
+	var ring_rect := _center_ring_rect(face_scale_x, scale_y, width * 0.5)
+	var center := Vector2(width * 0.5, LOGICAL_SIZE.y * 0.5 * scale_y)
 	var electric_start := _perf_begin()
 	var battle_electric_start := _battle_perf_begin(perf_logger)
 	_draw_stadium_electric_flow(canvas, width, center.x, center.y, ring_rect, quality_scale)
@@ -210,7 +207,7 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_
 	_battle_perf_end(perf_logger, "stage2.playfield.electric", battle_electric_start)
 	var face_start := _perf_begin()
 	var battle_face_start := _battle_perf_begin(perf_logger)
-	_draw_center_eyes_and_expression(canvas, context, scale_x, scale_y)
+	_draw_center_eyes_and_expression(canvas, context, face_scale_x, scale_y, width * 0.5)
 	_perf_end("stage2_playfield_face", face_start)
 	_battle_perf_end(perf_logger, "stage2.playfield.face", battle_face_start)
 	var leaves_start := _perf_begin()
@@ -296,6 +293,8 @@ func _prewarm_assets_step_with_phase_trace() -> bool:
 		4:
 			_mark_textures_loaded_if_attempted()
 			_ensure_layout()
+			# GRT-003: 바닥 텍스처는 첫 전투 프레임이 아니라 여기서 굽는다(≈1~2ms 이미지 베이크).
+			floor_texture_cache.get_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
 		_:
 			_mark_textures_loaded_if_attempted()
 			_ensure_layout()
@@ -784,21 +783,9 @@ func _trigger_vine_rustle(paddle_x: float, dash_like: bool) -> void:
 		vines[idx] = vine
 
 
-func _draw_cover_texture(canvas: CanvasItem, texture: Texture2D, dest: Rect2) -> void:
-	if texture == null:
-		return
-	var source_size := texture.get_size()
-	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		return
-	var scale_factor: float = max(dest.size.x / source_size.x, dest.size.y / source_size.y)
-	var visible_size := dest.size / scale_factor
-	var source_pos := (source_size - visible_size) * 0.5
-	var source := Rect2(source_pos, visible_size)
-	canvas.draw_texture_rect_region(texture, dest, source, Color.WHITE, false, true)
-
-
+# scale_x 는 얼굴 배율(≤ 760/600), 가운데는 전장 폭 기준(width/2). 풀블리드에서도 얼굴 비율은 760 그대로.
 func _draw_center_stadium_base(canvas: CanvasItem, width: float, _height: float, scale_x: float, scale_y: float) -> void:
-	var cx: float = LOGICAL_SIZE.x * 0.5 * scale_x
+	var cx: float = width * 0.5
 	var cy: float = LOGICAL_SIZE.y * 0.5 * scale_y
 	var s: float = max(0.7, min(scale_x, scale_y))
 	var face_cy: float = cy + round(4.0 * scale_y)
@@ -1066,8 +1053,8 @@ func _draw_stadium_electric_flow(canvas: CanvasItem, width: float, center_x: flo
 		_draw_ellipse_arc(canvas, ring_rect, angle - arc_span * 0.56, angle + arc_span * 0.56, Color(235.0 / 255.0, 1.0, 244.0 / 255.0, 0.25 + 0.36 * circle_strength), 1.0)
 
 
-func _draw_center_eyes_and_expression(canvas: CanvasItem, context: Dictionary, scale_x: float, scale_y: float) -> void:
-	var center_x: float = LOGICAL_SIZE.x * 0.5 * scale_x
+func _draw_center_eyes_and_expression(canvas: CanvasItem, context: Dictionary, scale_x: float, scale_y: float, field_center_x: float = -1.0) -> void:
+	var center_x: float = field_center_x if field_center_x >= 0.0 else LOGICAL_SIZE.x * 0.5 * scale_x
 	var center_y: float = LOGICAL_SIZE.y * 0.5 * scale_y
 	var left_eye_x: float = center_x - 27.0 * scale_x
 	var right_eye_x: float = center_x + 27.0 * scale_x
@@ -1183,6 +1170,34 @@ func _draw_rage_tint(canvas: CanvasItem, context: Dictionary, width: float, heig
 	canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(1.0, 0.0, 0.0, min(0.22, 0.20 * rage_tint)))
 
 
+# 바닥: 운영 폭으로 구운 텍스처 한 장을 1:1 로. 풀블리드 세로 띠는 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약,
+# 음수 높이 rect). 프리웜(step 4)이 굽고, 없으면 여기서 폴백으로 굽는다.
+func _draw_floor(canvas: CanvasItem, context: Dictionary, width: float, height: float) -> void:
+	var texture: Texture2D = floor_texture_cache.get_floor_texture(maxi(1, int(ceil(width))), maxi(1, int(ceil(height))))
+	if texture == null:
+		_draw_procedural_fallback(canvas, width, height)
+		return
+	canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
+	if not WidthPolicy.is_full_bleed(width):
+		return
+	var band := WideFloor.vertical_band_field_px(context)
+	if band <= 0.0:
+		return
+	var source_size := texture.get_size()
+	var rows := minf(source_size.y, band * source_size.y / height)
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, -band, width, -band), Rect2(0.0, 0.0, source_size.x, rows))
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, height, width, -band), Rect2(0.0, source_size.y - rows, source_size.x, rows))
+
+
+func _floor_cache_width() -> int:
+	return maxi(1, int(ceil(WidthPolicy.width_for_stage(2))))
+
+
+# 비생성 조회(씰·QA): 프리웜이 구운 운영 폭 텍스처. 없으면 null.
+func get_floor_texture() -> Texture2D:
+	return floor_texture_cache.peek_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
+
+
 func _draw_procedural_fallback(canvas: CanvasItem, width: float, height: float) -> void:
 	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(0.045, 0.105, 0.075, 1.0))
 	for band in range(11):
@@ -1195,8 +1210,8 @@ func _draw_procedural_fallback(canvas: CanvasItem, width: float, height: float) 
 	canvas.draw_arc(center, 104.0, 0.0, TAU, 96, Color(0.02, 0.07, 0.04, 0.40), 2.0, true)
 
 
-func _center_ring_rect(scale_x: float, scale_y: float) -> Rect2:
-	var cx: float = LOGICAL_SIZE.x * 0.5 * scale_x
+func _center_ring_rect(scale_x: float, scale_y: float, center_x: float = -1.0) -> Rect2:
+	var cx: float = center_x if center_x >= 0.0 else LOGICAL_SIZE.x * 0.5 * scale_x
 	var cy: float = LOGICAL_SIZE.y * 0.5 * scale_y
 	var face_cy: float = cy + round(4.0 * scale_y)
 	var head_rect := _centered_rect(Vector2(cx, face_cy), Vector2(round(194.0 * scale_x), round(132.0 * scale_y)))
