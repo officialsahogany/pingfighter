@@ -875,7 +875,14 @@ func _capture_encounter_combat() -> void:
 	actor_probe.suppress = false
 	var changed := 0
 	if battle_image != null and absent_image != null:
-		changed = _count_changed_pixels(battle_image, absent_image, Rect2(260, 0, 240, 160), 0.04)
+		# 전폭(1334) 필드: 보스 자리를 현재 playfield_width 로 사상한다(760 고정 rect 는 보스를 비껴간다).
+		var width_policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+		var field_width: float = width_policy.get_width(main)
+		var layout: Dictionary = preload("res://scripts/core/battle_view_layout.gd").new().build_game_layout(Vector2(VIEW_SIZE), field_width, 750.0)
+		var field_scale: Vector2 = Vector2(layout["game_size"]) / Vector2(field_width, 750.0)
+		var boss_pos: Vector2 = main.get("boss_pos")
+		var sprite_rect := Rect2(Vector2(layout["game_offset"]) + (boss_pos + Vector2(-70.0, -90.0)) * field_scale, Vector2(240.0, 160.0) * field_scale)
+		changed = _count_changed_pixels(battle_image, absent_image, sprite_rect, 0.04)
 	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("sanjeok_boss_"):
 		_fail("actual sanjeok sprite draw failed: calls=%d pixels=%d texture=%s state=%s" % [actor_probe.calls, changed, actor_probe.texture_path, str(actor_probe.draw_state)])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR.path_join("sanjeok_cells")))

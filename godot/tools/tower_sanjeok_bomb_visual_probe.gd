@@ -2,12 +2,16 @@ extends RefCounted
 
 const Bomb := preload("res://scripts/tower_ascent/tower_sanjeok_bomb_state.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const OUTPUT := "res://.godot/codex_captures/tower_scripted_event"
 const SIZE := Vector2i(1440, 900)
+# 실 전투는 전폭(1334) 필드다. 픽셀 판정 영역은 760 고정이 아니라 현재 playfield_width 로 사상한다(피드백28 B7 정정).
+static var _field_width := float(WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)
 
 
 static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 	qa.call("_encounter_freeze", main)
+	_field_width = WidthPolicy.get_width(main)
 	qa.root.size = SIZE
 	DisplayServer.window_set_size(SIZE)
 	# This probe changes resolution between scenarios, not during a live cast.
@@ -21,7 +25,7 @@ static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 	status.reset()
 	var bomb: Object = state.bomb_state
 	var fx_host: Object = registry.get_instance("stage1_actor_renderer").sanjeok_bomb_renderer.host
-	if fx_host == null or not fx_host.is_inside_tree() or fx_host.clip.size != Vector2(760, 750):
+	if fx_host == null or not fx_host.is_inside_tree() or not (fx_host.clip.size == Vector2(760, 750) or fx_host.clip.size == Vector2(_field_width, 750)):
 		qa.call("_fail", "bomb clipping host was not attached during production prewarm")
 		return
 	if bomb.cooldown_remaining_frames != 1200.0:
@@ -121,8 +125,8 @@ static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 			bomb.explosion_zones = saved
 			explosion_pixels = int(qa.call("_count_changed_pixels", with_explosion, without_explosion, _region(target, 150.0), 0.06))
 			if explosion_pixels < 1000: qa.call("_fail", "production explosion pixels absent: %d" % explosion_pixels)
-			var layout := Layout.new().build_game_layout(Vector2(SIZE), 760, 750)
-			var outside := Rect2(Vector2(layout["game_offset"]) + Vector2(220.0, float(layout["game_size"].y) + 4.0), Vector2(350, 24))
+			var layout := Layout.new().build_game_layout(Vector2(SIZE), _field_width, 750)
+			var outside := Rect2(Vector2(layout["game_offset"]) + Vector2(220.0 * _field_width / 760.0, float(layout["game_size"].y) + 4.0), Vector2(350, 24))
 			clip_pixels = int(qa.call("_count_changed_pixels", with_explosion, without_explosion, outside, 0.06))
 			var saved_material: Material = fx_host.layer.material
 			fx_host.clip.clip_contents = false
@@ -164,6 +168,6 @@ static func run(qa: SceneTree, main: Node2D, registry: Object) -> void:
 
 
 static func _region(center: Vector2, radius: float) -> Rect2:
-	var layout := Layout.new().build_game_layout(Vector2(SIZE), 760, 750)
-	var scale: Vector2 = Vector2(layout["game_size"]) / Vector2(760, 750)
+	var layout := Layout.new().build_game_layout(Vector2(SIZE), _field_width, 750)
+	var scale: Vector2 = Vector2(layout["game_size"]) / Vector2(_field_width, 750)
 	return Rect2(Vector2(layout["game_offset"]) + (center - Vector2.ONE * radius) * scale, Vector2.ONE * radius * 2.0 * scale).intersection(Rect2(Vector2.ZERO, Vector2(SIZE)))
