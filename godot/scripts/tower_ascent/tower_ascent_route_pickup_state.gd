@@ -42,7 +42,8 @@ func begin(
 	targets: Array[Dictionary],
 	active_candidates: Array[Dictionary],
 	run_state: Object = null,
-	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH
+	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH,
+	count_scale: float = 1.0
 ) -> Dictionary:
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
@@ -94,12 +95,28 @@ func begin(
 	):
 		return _placement_failure(gameplay_rng_state)
 
+	# 피드백28 D1: 절세무공 삼라만상 — 흩뿌려지는 개수 배율(4배). 기본 금화·무혼·아이템 배치 뒤에 덧붙여
+	# 미보유 스트림(자리·순서)은 그대로 두고, 자리가 모자라면 경로를 거부하지 않고 거기서 멈춘다(best-effort).
+	var extra_gold := scaled_pickup_count(gold_count, count_scale) - gold_count
+	var extra_muhon := scaled_pickup_count(muhon_count, count_scale) - muhon_count
+	var extras_open := true
+	for index in range(extra_gold):
+		if not _append_pickup(KIND_GOLD, gold_count + index, targets, rng, "", width):
+			extras_open = false
+			break
+	for index in range(extra_muhon if extras_open else 0):
+		if not _append_pickup(KIND_MUHON, muhon_count + index, targets, rng, "", width):
+			break
+
 	if run_state != null and preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled() and run_state.get_ember() < run_state.get_ember_max():
 		# A separate route stream keeps the existing currency/item sequence stable.
 		var ember_rng := RandomNumberGenerator.new()
 		ember_rng.seed = absi(hash("%d:%d:ember_pickup" % [seed_value, state_value]))
 		if ember_rng.randf() < 0.30:
-			_append_pickup(KIND_EMBER, 0, targets, ember_rng, "", width)
+			# 삼라만상은 불씨 개수도 같은 배율(best-effort).
+			for index in range(scaled_pickup_count(1, count_scale)):
+				if not _append_pickup(KIND_EMBER, index, targets, ember_rng, "", width):
+					break
 	_roll_count += 1
 	return {
 		"accepted": true,
@@ -149,6 +166,13 @@ func consume(pickup_id: String) -> bool:
 
 func get_roll_count() -> int:
 	return _roll_count
+
+
+# 개수 배율 적용(반올림, 기본 개수 밑으로는 내려가지 않는다).
+static func scaled_pickup_count(base_count: int, count_scale: float) -> int:
+	if base_count <= 0:
+		return base_count
+	return maxi(base_count, int(round(float(base_count) * maxf(1.0, count_scale))))
 
 
 func _append_pickup(

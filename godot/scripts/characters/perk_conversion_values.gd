@@ -164,9 +164,9 @@ const CONVERTED_MYTHIC_VALUES := {
 		"trigger_chance": 50.0,
 		"gauge_cost": 30.0,
 	},
-	# 피드백28 D1: 삼라만상 — 경로 픽업 흩뿌림 양 +300%.
+	# 피드백28 D1: 삼라만상 — 경로에 흩뿌려지는 픽업 개수 +300%(4배).
 	"samra_mansang": {
-		"route_scatter_bonus_pct": 300.0,
+		"route_scatter_count_bonus_pct": 300.0,
 	},
 }
 

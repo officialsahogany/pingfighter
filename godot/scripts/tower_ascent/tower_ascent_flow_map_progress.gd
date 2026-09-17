@@ -15,9 +15,9 @@ const ROUTE_CURRENCY_CONTACT_BONUS_LANES := {
 	},
 }
 
-# 피드백28 D1: 절세무공 삼라만상 — 경로 픽업(무혼·금화·불씨) 양 +300%. 종류별 접촉 보너스(금광/성좌) 뒤에 곱한다.
+# 피드백28 D1: 절세무공 삼라만상 — 경로에 흩뿌려지는 픽업(무혼·금화·불씨) 개수 +300%(4배). 개당 양은 그대로.
 const SAMRA_MANSANG_PERK_ID := "samra_mansang"
-const SAMRA_MANSANG_LANE_ID := "route_scatter_bonus_pct"
+const SAMRA_MANSANG_LANE_ID := "route_scatter_count_bonus_pct"
 
 const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"active_phase_index",
@@ -702,7 +702,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		_route_aim_targets_cache,
 		_route_pickup_state.build_active_candidates(_active_registry, _active_owner),
 		_run_state,
-		PlayfieldWidthPolicy.get_width(_active_owner)
+		PlayfieldWidthPolicy.get_width(_active_owner),
+		_route_scatter_count_scale()
 	)
 	if not bool(pickup_roll.get("accepted", false)):
 		push_warning(
@@ -858,7 +859,7 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 		var awarded_amount := int(award.get("amount", pickup_amount))
 		match pickup_kind:
 			TowerAscentRoutePickupState.KIND_EMBER:
-				_run_state.apply_ember_delta(_scale_route_scatter_amount(1), "pickup")
+				_run_state.apply_ember_delta(1, "pickup")
 				var ember_projection := _get_registry_instance(_active_registry, "ember_run_life_state")
 				if ember_projection != null:
 					ember_projection.sync()
@@ -932,10 +933,6 @@ func _resolve_route_currency_contact_award(
 		or not runtime_perk_state.has_method("get_converted_perk_option_value")
 	):
 		return result
-	# 삼라만상은 종류별 접촉 보너스가 없어도 곱한다(기본량 × 4).
-	var scatter_scale := _route_scatter_scale()
-	result["amount"] = _scale_route_scatter_amount(base_amount)
-	result["scatter_scale"] = scatter_scale
 	var bonus_spec: Dictionary = ROUTE_CURRENCY_CONTACT_BONUS_LANES[pickup_kind]
 	var bonus_pct := maxf(0.0, float(runtime_perk_state.call(
 		"get_converted_perk_option_value",
@@ -944,7 +941,7 @@ func _resolve_route_currency_contact_award(
 	)))
 	if bonus_pct <= 0.0:
 		return result
-	var exact_amount: float = float(base_amount) * (1.0 + bonus_pct / 100.0) * scatter_scale
+	var exact_amount: float = float(base_amount) * (1.0 + bonus_pct / 100.0)
 	var awarded_amount := int(floor(exact_amount + 0.000001))
 	var fractional_part: float = exact_amount - floor(exact_amount)
 	var opportunity_id := "%s|%s|%s|%s|%s" % [
@@ -957,7 +954,7 @@ func _resolve_route_currency_contact_award(
 	var fraction_roll: float = float(hash(opportunity_id) & 0x7fffffff) / 2147483648.0
 	if fractional_part > 0.0 and fraction_roll < fractional_part:
 		awarded_amount += 1
-	result["amount"] = maxi(_scale_route_scatter_amount(base_amount), awarded_amount)
+	result["amount"] = maxi(base_amount, awarded_amount)
 	result["bonus_pct"] = bonus_pct
 	result["fractional_part"] = fractional_part
 	result["fraction_roll"] = fraction_roll
@@ -965,20 +962,14 @@ func _resolve_route_currency_contact_award(
 	return result
 
 
-# 삼라만상 배율(1 + pct/100). 미보유·미등록이면 1.0.
-func _route_scatter_scale() -> float:
+# 삼라만상 개수 배율(1 + pct/100). 미보유·미등록이면 1.0. 경로 진입(_route_pickup_state.begin)에 한 번 넘긴다.
+func _route_scatter_count_scale() -> float:
 	var runtime_perk_state := _get_registry_instance(_active_registry, "runtime_perk_state")
 	if runtime_perk_state == null or not runtime_perk_state.has_method("get_converted_perk_effect_level"):
 		return 1.0
 	if int(runtime_perk_state.call("get_converted_perk_effect_level", SAMRA_MANSANG_PERK_ID)) <= 0:
 		return 1.0
 	return 1.0 + maxf(0.0, PerkConversionValues.get_mythic_value(SAMRA_MANSANG_PERK_ID, SAMRA_MANSANG_LANE_ID)) / 100.0
-
-
-func _scale_route_scatter_amount(base_amount: int) -> int:
-	if base_amount <= 0:
-		return base_amount
-	return int(round(float(base_amount) * _route_scatter_scale()))
 
 
 func _play_route_currency_collect_sound() -> void:

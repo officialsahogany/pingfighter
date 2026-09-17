@@ -1615,7 +1615,7 @@ const PERK_NAME_RU := {
 }
 
 const PERK_SUMMARY_EN := {
-	"samra_mansang": "Muhon, gold and embers scattered on the route-selection shot are quadrupled (+300%).",
+	"samra_mansang": "Four times as many muhon, gold and embers are scattered along the route-selection shot (+300%).",
 	"viper_unlock_wall_leap_raid": "Learn Wall-Leap Night Raid: infiltrate with RMB, then slash or blast before returning.",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Yut sticks that fortune smiles upon, ever so faintly. However they land, that fate follows you for the rest of the run.",
@@ -1732,7 +1732,7 @@ const PERK_SUMMARY_EN := {
 }
 
 const PERK_SUMMARY_ZH := {
-	"samra_mansang": "节点选择路线上射出的球所散落的武魂、金币与火种变为4倍（+300%）。",
+	"samra_mansang": "节点选择路线上散落的武魂、金币与火种数量变为4倍（+300%）。",
 	"viper_unlock_wall_leap_raid": "习得越墙夜袭：右键潜入，随后斩击或爆破并返回。",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "微笑的幸运寄宿在这副柶木之中。无论落成何面，那份八字都会伴随你直到本局结束。",
@@ -1849,7 +1849,7 @@ const PERK_SUMMARY_ZH := {
 }
 
 const PERK_SUMMARY_JA := {
-	"samra_mansang": "ノード選択の経路で球を撃って得る武魂・金貨・火種が4倍（+300%）になります。",
+	"samra_mansang": "ノード選択の経路にばらまかれる武魂・金貨・火種の個数が4倍（+300%）になります。",
 	"viper_unlock_wall_leap_raid": "右クリックで潜入し、斬撃か爆破の後に帰還する壁越え夜襲を習得します。",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "幸運がかすかに微笑むユッの木片です。伏せようと返ろうと、その八字はランの終わりまであなたに付き従います。",
@@ -1966,7 +1966,7 @@ const PERK_SUMMARY_JA := {
 }
 
 const PERK_SUMMARY_ES := {
-	"samra_mansang": "El muhon, el oro y las brasas esparcidos en el disparo de ruta se cuadruplican (+300%).",
+	"samra_mansang": "La cantidad de muhon, oro y brasas esparcidos en el disparo de ruta se cuadruplica (+300%).",
 	"viper_unlock_wall_leap_raid": "Aprende la incursión nocturna: infíltrate con RMB, ataca y regresa.",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Palos de yut sobre los que la fortuna parece sonreír. Caigan como caigan, ese destino te acompaña durante el resto de la partida.",
@@ -2083,7 +2083,7 @@ const PERK_SUMMARY_ES := {
 }
 
 const PERK_SUMMARY_PT_BR := {
-	"samra_mansang": "Muhon, ouro e brasas espalhados no disparo de rota são quadruplicados (+300%).",
+	"samra_mansang": "A quantidade de muhon, ouro e brasas espalhados no disparo de rota é quadruplicada (+300%).",
 	"viper_unlock_wall_leap_raid": "Aprenda a incursão noturna: infiltre com RMB, ataque e retorne.",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Varetas de yut sobre as quais a sorte parece sorrir. Caiam como caírem, esse destino acompanha você pelo restante da partida.",
@@ -2200,7 +2200,7 @@ const PERK_SUMMARY_PT_BR := {
 }
 
 const PERK_SUMMARY_RU := {
-	"samra_mansang": "Мухон, золото и угли, рассыпанные при выстреле выбора пути, увеличиваются в 4 раза (+300%).",
+	"samra_mansang": "Количество мухона, золота и углей, рассыпанных при выстреле выбора пути, увеличивается в 4 раза (+300%).",
 	"viper_unlock_wall_leap_raid": "Освойте ночной рейд: проникните по ПКМ, атакуйте и вернитесь.",
 	"viper_unlock_ricochet_slash": "Double-tap A or D to launch a blade wave in that direction, including in midair.",
 	"mystic_dice": "Палочки ют, которым словно улыбается удача. Как бы они ни легли, эта судьба остаётся с вами до конца забега.",
