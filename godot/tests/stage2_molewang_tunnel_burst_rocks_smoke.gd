@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 지굴왕 땅굴파기 발동 → 땅굴 판 자리에서 바위 4~5개가 보스 벽쪽(청린귀 방어벽
+# 지굴왕 땅굴파기 발동 → 땅굴 판 자리에서 바위 8개(피드백28 B6, 옛 4~5개)가 보스 벽쪽(청린귀 방어벽
 # 띠)으로 튀어나가 흩어지고, 5초 뒤부터 0.4~1초 간격으로 하나씩 자연 파괴된다.
 # 실제 Stage2PillarBackground + 실제 molewang state 를 관통해 봉인한다.
 
@@ -98,7 +98,7 @@ func _verify_activation_spawns_scattered_wall_rocks() -> void:
 	var hit: Dictionary = _trigger_tunnel(state, background, audio, context)
 	_expect(bool(hit.get("molewang_tunnel_triggered", false)), "tunnel dig must auto-trigger through the production update owner")
 	var count: int = int(hit.get("molewang_tunnel_burst_rock_count", -1))
-	_expect(count >= 4 and count <= 5, "tunnel dig must throw 4~5 rocks, got %d" % count)
+	_expect(count == 8 and Stage2RockLifecycleCoordinator.TUNNEL_BURST_ROCK_COUNT_MIN == 8 and Stage2RockLifecycleCoordinator.TUNNEL_BURST_ROCK_COUNT_MAX == 8, "tunnel dig must throw 8 rocks (feedback28 B6), got %d" % count)
 	_expect(background.get_rock_count() == count, "the reported burst count must match live rocks in the stage background")
 	_expect(audio.spawn_calls == 1 and audio.tunnel_start_calls == 1, "burst must play one rock-spawn cue alongside the tunnel start cue")
 	var origin := _expected_origin(context)
