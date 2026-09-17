@@ -880,7 +880,8 @@ func _capture_encounter_combat() -> void:
 		var field_width: float = width_policy.get_width(main)
 		var layout: Dictionary = preload("res://scripts/core/battle_view_layout.gd").new().build_game_layout(Vector2(VIEW_SIZE), field_width, 750.0)
 		var field_scale: Vector2 = Vector2(layout["game_size"]) / Vector2(field_width, 750.0)
-		var boss_pos: Vector2 = main.get("boss_pos")
+		# 코덱스 리뷰(2026-09-18): 프리즈 픽스처의 main.boss_pos 와 실제 그려진 보간 위치가 다르다 → 액터 프로브가 받은 draw context 의 boss_pos 로 검사한다.
+		var boss_pos: Vector2 = actor_probe.draw_state.get("pos", main.get("boss_pos"))
 		var sprite_rect := Rect2(Vector2(layout["game_offset"]) + (boss_pos + Vector2(-70.0, -90.0)) * field_scale, Vector2(240.0, 160.0) * field_scale)
 		changed = _count_changed_pixels(battle_image, absent_image, sprite_rect, 0.04)
 	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("sanjeok_boss_"):

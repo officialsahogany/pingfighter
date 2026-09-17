@@ -105,9 +105,13 @@ func _prepare_throw_cancel() -> void:
 	paused_context["active_item_boss_skill_cooldown_paused"] = true
 	paused.update(100.0, paused_context, _deps(AudioProbe.new()), false)
 	_expect(paused.is_winding_up() and paused.windup_remaining_frames == 35.0 and paused.bombs.is_empty(), "cooldown pause freezes the wind-up instead of cancelling")
+	# 코덱스 리뷰 P2: 정지 중에도 손의 폭탄은 움직이는 보스를 따라간다.
+	paused_context["boss_pos"] = Vector2(480.0, 25.0)
+	paused.update(20.0, paused_context, _deps(AudioProbe.new()), false)
+	_expect(paused.is_winding_up() and paused.windup_remaining_frames == 35.0 and paused.windup_hand_position == Vector2(480.0 + 24.0, 55.0), "paused wind-up still follows the boss hand (%s)" % paused.windup_hand_position)
 	paused_context.erase("active_item_boss_skill_cooldown_paused")
 	paused.update(35.0, paused_context, _deps(AudioProbe.new()), false)
-	_expect(paused.bombs.size() == 1, "the frozen wind-up resumes and throws")
+	_expect(paused.bombs.size() == 1 and paused.bombs[0]["start_position"] == Vector2(504.0, 55.0), "the frozen wind-up resumes and throws from the followed hand")
 	# 정리: 서브 대기·라운드·스테이지 이탈이 준비를 지운다.
 	for boundary in ["serve", "stage", "reset"]:
 		var cleanup := Bomb.new()

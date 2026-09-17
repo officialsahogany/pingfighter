@@ -86,9 +86,10 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary, club_busy: 
 			windup_remaining_frames = 0.0
 			cooldown_remaining_frames = WINDUP_CANCEL_RETRY_FRAMES
 			return
+		# 코덱스 리뷰 P2(2026-09-18): 쿨다운 정지 중에도 손의 폭탄은 움직이는 보스를 따라간다(준비 시간만 멈춘다).
+		windup_hand_position = _hand_position(context)
 		if cooldown_paused or step <= 0.0:
 			return
-		windup_hand_position = _hand_position(context)
 		windup_remaining_frames = maxf(0.0, windup_remaining_frames - step)
 		if windup_remaining_frames <= 0.0:
 			_release(context, deps)
