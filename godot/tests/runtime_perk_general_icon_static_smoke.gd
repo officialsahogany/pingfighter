@@ -9,7 +9,8 @@ const EXPECTED_STATIC_SIZE := Vector2i(256, 256)
 const CAPTURE_PATH := "res://../.tmp/perk_icon_redraw/godot_general_icon_render_probe.png"
 const CONSUMER_ROUTE_SEALS := {
 	"perk_choice": {
-		"path": "res://scripts/hud/runtime_perk_overlay_renderer.gd",
+		# 퍽 오버레이 분할(2026-09-18): 선택 카드 아이콘 경로는 choice_card 모듈에 있다.
+		"path": "res://scripts/hud/runtime_perk_choice_card_renderer.gd",
 		"tokens": ["func _draw_icon(", "icon_renderer.draw_icon(canvas, skill_id"],
 	},
 	"mugong_collection_and_character_info": {

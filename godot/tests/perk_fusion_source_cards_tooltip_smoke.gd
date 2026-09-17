@@ -85,7 +85,7 @@ func _init() -> void:
 		_expect(str((payload_sections[1] as Dictionary).get("icon_id", "")) == "dash_lightweight", "hover decoding should preserve source B's icon id")
 
 	var tooltip_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_tooltip_presenter.gd")
-	var status_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var status_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_status_panel_renderer.gd")
 	_expect(tooltip_source.contains("static func draw_fusion_tooltip("), "TAB tooltip should own a dedicated three-card fusion renderer")
 	_expect(tooltip_source.contains("fusion_sections.size() == 3"), "TAB dispatch should require the exact two-source-plus-outcome contract")
 	_expect(status_source.contains("CharacterInfoOverlayTooltipPresenter.draw_fusion_tooltip("), "ESC owned-Mugong tooltip should reuse the same three-card renderer")

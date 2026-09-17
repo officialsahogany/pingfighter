@@ -152,20 +152,21 @@ func _verify_cached_line_segments(
 # 일반 보상, 탑 시작, 탑 승리 보상 세 entrypoint가 모두 같은 설명 드로어를
 # 호출하는지 잠근다. 강조 파서가 화면별로 복제되면 이 소유권 씰이 RED가 된다.
 func _verify_start_reward_entrypoints_share_description_drawer() -> void:
-	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
-	var reward_start := source.find("func draw(\n")
-	var start_card_start := source.find("func draw_tower_start_card(")
-	var tower_reward_start := source.find("func draw_tower_reward_pick(")
-	var next_owner_start := source.find("func build_tower_reward_balance_rows(")
-	_expect(reward_start >= 0 and start_card_start > reward_start, "shared renderer must expose the ordinary reward draw entrypoint")
-	_expect(tower_reward_start > start_card_start and next_owner_start > tower_reward_start, "shared renderer must expose tower start/reward entrypoints")
-	if reward_start >= 0 and start_card_start > reward_start:
-		_expect(source.substr(reward_start, start_card_start - reward_start).find("_draw_per_card_descriptions(") >= 0, "ordinary reward cards must use the shared description drawer")
-	if start_card_start >= 0 and tower_reward_start > start_card_start:
-		_expect(source.substr(start_card_start, tower_reward_start - start_card_start).find("_draw_per_card_descriptions(") >= 0, "tower start cards must use the shared description drawer")
-	if tower_reward_start >= 0 and next_owner_start > tower_reward_start:
-		_expect(source.substr(tower_reward_start, next_owner_start - tower_reward_start).find("_draw_per_card_descriptions(") >= 0, "tower reward cards must use the shared description drawer")
-	_expect(source.count("RuntimePerkDescriptionEmphasis := preload(") == 1, "numeric emphasis must have exactly one owner preload in the shared renderer")
+	var facade_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	_expect(facade_source.contains("_start_screen.draw_tower_start_card(") and facade_source.contains("_reward_screen.draw_tower_reward_pick("), "shared renderer must retain both Tower screen entrypoints")
+	var routes := {
+		"res://scripts/hud/runtime_perk_overlay_renderer.gd": "func draw(\n",
+		"res://scripts/hud/runtime_perk_start_screen_renderer.gd": "func draw_tower_start_card(",
+		"res://scripts/hud/runtime_perk_reward_screen_renderer.gd": "func draw_tower_reward_pick(",
+	}
+	for path: String in routes:
+		var source := FileAccess.get_file_as_string(path)
+		var begin := source.find(str(routes[path]))
+		var end := source.find("\nfunc ", begin + 5)
+		_expect(begin >= 0 and end > begin, "screen implementation must remain discoverable: " + path)
+		_expect(source.substr(begin, end - begin).contains("_draw_per_card_descriptions("), "all screen implementations must use the shared description drawer: " + path)
+	_expect(facade_source.count("RuntimePerkDescriptionEmphasis := preload(") == 1, "numeric emphasis must have exactly one owner preload in the shared renderer")
+
 
 
 func _join_segments(segments: Array) -> String:

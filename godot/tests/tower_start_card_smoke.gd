@@ -1066,18 +1066,21 @@ func _verify_render_and_localization_contract() -> void:
 	state.tear_down()
 	_expect(not (fixture.runtime_state as FakeRuntimeState).stats_context_active, "start-card teardown must release the shared runtime stats context")
 
-	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/hud/runtime_perk_overlay_renderer.gd"
-	)
-	var start_index := renderer_source.find("func draw_tower_start_card(")
+	var facade_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var start_renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_start_screen_renderer.gd")
+	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_reward_screen_renderer.gd")
+	var start_index := start_renderer_source.find("func draw_tower_start_card(")
 	var reward_index := renderer_source.find("func draw_tower_reward_pick(")
-	_expect(start_index >= 0 and reward_index > start_index, "renderer must expose a separate start-card entry point")
-	var start_source := renderer_source.substr(start_index, reward_index - start_index)
+	_expect(start_index >= 0 and reward_index >= 0, "renderer must expose separate start/reward implementations")
+	_expect(facade_source.contains("_start_screen.draw_tower_start_card(") and facade_source.contains("_reward_screen.draw_tower_reward_pick("), "public renderer must delegate to both screen owners")
+	var start_end := start_renderer_source.find("\nfunc ", start_index + 5)
+	_expect(start_end > start_index, "start renderer body must remain discoverable")
+	var start_source := start_renderer_source.substr(start_index, start_end - start_index)
 	for shared_drawer in ["_draw_card(", "_draw_per_card_descriptions("]:
 		_expect(start_source.find(shared_drawer) >= 0, "start-card renderer must reuse %s" % shared_drawer)
 	for excluded_start_drawer in ["_draw_status_panel(", "_draw_stats_band("]:
 		_expect(start_source.find(excluded_start_drawer) < 0, "start-card renderer must omit %s" % excluded_start_drawer)
-	var reward_end := renderer_source.find("func _tower_reward_absorption_by_slot(", reward_index)
+	var reward_end := renderer_source.find("\nfunc ", reward_index + 5)
 	_expect(reward_end > reward_index, "reward renderer source boundary must remain discoverable")
 	var reward_source := renderer_source.substr(reward_index, reward_end - reward_index)
 	for retained_reward_drawer in ["_draw_status_panel(", "_draw_stats_band("]:

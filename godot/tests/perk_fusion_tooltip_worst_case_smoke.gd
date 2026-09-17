@@ -153,7 +153,7 @@ func _run() -> void:
 	var tooltip_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_tooltip_presenter.gd")
 	var localization_source := FileAccess.get_file_as_string("res://scripts/characters/perk_fusion_localization.gd")
 	_expect(tooltip_source.contains("tooltip_kind") and tooltip_source.contains("entry_line_limit"), "fusion tooltip renderer should use the expanded dynamic row budget")
-	_expect(tooltip_source.contains("mini(24"), "fusion row budget should exceed the legacy eight-line cap")
+	_expect(tooltip_source.contains("entry_line_limit = 24 if is_fusion else 14"), "fusion row budget should preserve every wrapped line up to the 24-line screen cap")
 	_expect(tooltip_source.contains("canvas.draw_line") and tooltip_source.contains("build_strikethrough_segment"), "deleted entries should draw an explicit renderer-owned strike line")
 	_expect(not localization_source.contains("\\u0336") and not localization_source.contains("func _strikethrough"), "fusion localization must not encode strikethrough as combining glyphs")
 

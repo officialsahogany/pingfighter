@@ -125,6 +125,7 @@ class RewardDrawCanvas:
 			snapshot,
 			Vector2(-1.0, -1.0)
 		)
+		renderer.draw_tower_reward_top_bar_absorptions(self, view_model, null)
 
 
 func _init() -> void:
@@ -305,11 +306,12 @@ func _verify_renderer_path_and_duration() -> void:
 	_expect(is_equal_approx(TowerAscentTuning.TEMP_START_CARD_ABSORB_DURATION_SEC, 0.78), "start-card 0.78s duration remains suitable for the bottom-centre path")
 	_expect(is_equal_approx(TowerRewardPickState.TEMP_REWARD_PICK_ABSORB_DURATION_SEC, TowerAscentTuning.TEMP_START_CARD_ABSORB_DURATION_SEC), "start and reward absorption durations must remain lockstep")
 
-	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_start_screen_renderer.gd")
+	var effect_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_selection_effect_renderer.gd")
 	var start_begin := renderer_source.find("func draw_tower_start_card(")
-	var start_end := renderer_source.find("func draw_tower_reward_pick(", start_begin)
-	var absorption_begin := renderer_source.find("func _build_tower_reward_absorbing_rect(")
-	var absorption_end := renderer_source.find("func _runtime_state_has_visible_effects(", absorption_begin)
+	var start_end := renderer_source.find("\nfunc ", start_begin + 5)
+	var absorption_begin := effect_source.find("func _build_tower_reward_absorbing_rect(")
+	var absorption_end := effect_source.find("func _runtime_state_has_visible_effects(", absorption_begin)
 	_expect(start_begin >= 0 and start_end > start_begin, "start-card renderer source boundary must remain discoverable")
 	if start_begin >= 0 and start_end > start_begin:
 		var start_source := renderer_source.substr(start_begin, start_end - start_begin)
@@ -317,7 +319,7 @@ func _verify_renderer_path_and_duration() -> void:
 		_expect(start_source.find("_draw_tower_reward_absorption(") >= 0, "start cards must reuse the reward absorption particles")
 	_expect(absorption_begin >= 0 and absorption_end > absorption_begin, "shared absorption renderer source boundary must remain discoverable")
 	if absorption_begin >= 0 and absorption_end > absorption_begin:
-		var absorption_source := renderer_source.substr(absorption_begin, absorption_end - absorption_begin)
+		var absorption_source := effect_source.substr(absorption_begin, absorption_end - absorption_begin)
 		for forbidden_rng_call in ["randf(", "randi(", "randomize(", "seed("]:
 			_expect(absorption_source.find(forbidden_rng_call) < 0, "presentation absorption must not consume gameplay/global RNG via %s" % forbidden_rng_call)
 

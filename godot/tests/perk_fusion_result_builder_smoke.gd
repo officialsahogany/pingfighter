@@ -279,7 +279,7 @@ func _verify_selection_rolls_address_every_slot() -> void:
 	var context: Dictionary = _context([])
 	context["available_byproducts"] = [
 		"overload_circuit", "reverb", "golden_trajectory",
-		"core_stabilize", "limit_break", "dual_catalyst",
+		"core_stabilize", "limit_break", "dual_catalyst", "spectral_twin_throw",
 	]
 	context["limit_break_eligible_sources"] = ["source_a"]
 	var first: Dictionary = PerkFusionResultBuilder.build_result(

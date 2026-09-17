@@ -277,7 +277,8 @@ func _init() -> void:
 			_expect(PerkFusionLocalization.option_label("gauge_cost") != PerkFusionLocalization.OPTION_LABEL_EN["gauge_cost"], "%s option copy must not silently fall back to English" % locale)
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/perk_fusion_overlay_renderer.gd")
 	_expect(renderer_source.find("ThemeDB.fallback_font") >= 0, "fusion overlay should use the engine fallback font for all supported locale glyphs")
-	var runtime_renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	# 퍽 오버레이 분할(2026-09-18): 상태판/선택 라벨 문구는 status_panel·choice_labels 모듈로 옮겨졌다.
+	var runtime_renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd") + FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_status_panel_renderer.gd") + FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_choice_labels.gd")
 	var formatter_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_formatter.gd")
 	_expect(runtime_renderer_source.contains("LanguageSettings.translate_text(\"보유 퍽 강화만\")"), "owned-only status hint should route through LanguageSettings")
 	_expect(runtime_renderer_source.contains("LanguageSettings.format_mugong_rank("), "choice and acquired one-off tags should route through the canonical LanguageSettings rank formatter")

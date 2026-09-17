@@ -12,12 +12,23 @@ const OUTPUT := "res://../docs/art_candidates/victory_reward_polish_20260913/qa"
 var failures: Array[String] = []
 var receipts: Array[Dictionary] = []
 
-class CounterSpy:
-	extends "res://scripts/hud/runtime_perk_overlay_renderer.gd"
+class CounterTextSpy:
+	extends "res://scripts/hud/runtime_perk_overlay_text_renderer.gd"
 	var counter_calls: Array[String] = []
 	func _draw_text_right(canvas: CanvasItem, text: String, right_baseline: Vector2, font_size: int, color: Color) -> void:
 		counter_calls.append(text)
 		super._draw_text_right(canvas, text, right_baseline, font_size, color)
+
+class CounterSpy:
+	extends "res://scripts/hud/runtime_perk_overlay_renderer.gd"
+	var counter_text := CounterTextSpy.new()
+	var counter_calls: Array[String]:
+		get:
+			return counter_text.counter_calls
+	func _init() -> void:
+		# Counters now submit through the status module to its text dependency.
+		_status_panel._text = counter_text
+
 
 class PolishCanvas:
 	extends Node2D
@@ -60,7 +71,8 @@ func _run_checks(pixels: bool) -> void:
 		check(RenderingServer.get_rendering_device() != null, "Vulkan rendering device required")
 	LanguageSettings.set_test_locale_override("ko")
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	var output := ProjectSettings.globalize_path(OUTPUT)
+	var output_override := OS.get_environment("VICTORY_POLISH_OUTPUT")
+	var output := ProjectSettings.globalize_path(OUTPUT if output_override.is_empty() else output_override)
 	DirAccess.make_dir_recursive_absolute(output)
 	for path: String in [CorePaths.TOP_BAR_CHROME_TEXTURE_PATH,
 		CorePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH,

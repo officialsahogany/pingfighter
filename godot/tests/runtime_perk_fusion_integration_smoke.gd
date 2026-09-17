@@ -165,7 +165,8 @@ func _verify_full_slots_refund_reaches_all_consumers() -> void:
 
 	var tab_body: String = _extract_function_body("res://scripts/hud/character_info_overlay_core.gd", "func _draw_perk_grid(")
 	_expect(tab_body.contains("catalog.get_perk_slot_status(levels, registry)"), "the TAB perk grid must read slot status through the registry slot context")
-	var esc_body: String = _extract_function_body("res://scripts/hud/runtime_perk_overlay_renderer.gd", "func build_tower_reward_status_interaction_model(")
+	# 퍽 오버레이 분할(2026-09-18): 오버레이는 status_panel 모듈에 위임한다; 동적 슬롯 상태 호출은 그 모듈에 있다.
+	var esc_body: String = _extract_function_body("res://scripts/hud/runtime_perk_status_panel_renderer.gd", "func build_tower_reward_status_interaction_model(")
 	var expected_esc_call := "catalog.call(\n\t\t\t\"get_perk_slot_status\",\n\t\t\tlevels,\n\t\t\truntime_state\n\t\t)"
 	_expect(esc_body.contains(expected_esc_call), "the ESC status panel must pass levels and runtime_state together in the dynamic slot-status call")
 	PerkConversionFlags.debug_set_enabled(false)

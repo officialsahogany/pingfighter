@@ -170,17 +170,16 @@ func _verify_tooltip_rect(state: Dictionary, card_rects: Array[Rect2], view_size
 
 
 func _verify_single_owner_wiring() -> void:
-	var overlay_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
-	var start_begin := overlay_source.find("func draw_tower_start_card(")
-	var reward_begin := overlay_source.find("func draw_tower_reward_pick(", start_begin)
-	var helper_begin := overlay_source.find("func _draw_hovered_tower_chosik_tooltip(", reward_begin)
-	_expect(start_begin >= 0 and reward_begin > start_begin and helper_begin > reward_begin, "tower tooltip renderer boundaries must remain discoverable")
-	if start_begin >= 0 and reward_begin > start_begin:
-		var start_source := overlay_source.substr(start_begin, reward_begin - start_begin)
-		_expect(start_source.find("_draw_hovered_tower_chosik_tooltip(") >= 0, "start-card draw must call the shared Chosik tooltip bridge")
-	if reward_begin >= 0 and helper_begin > reward_begin:
-		var reward_source := overlay_source.substr(reward_begin, helper_begin - reward_begin)
-		_expect(reward_source.find("_draw_hovered_tower_chosik_tooltip(") >= 0, "reward-card draw must call the shared Chosik tooltip bridge")
+	var facade_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	_expect(facade_source.contains("_start_screen.draw_tower_start_card(") and facade_source.contains("_reward_screen.draw_tower_reward_pick("), "public renderer must dispatch to the screen owners")
+	for path: String in ["res://scripts/hud/runtime_perk_start_screen_renderer.gd", "res://scripts/hud/runtime_perk_reward_screen_renderer.gd"]:
+		var source := FileAccess.get_file_as_string(path)
+		var begin := source.find("func draw_tower_")
+		var end := source.find("\nfunc ", begin + 5)
+		_expect(begin >= 0 and end > begin, "tower screen body must remain discoverable: " + path)
+		_expect(source.substr(begin, end - begin).contains("_tooltips._draw_hovered_tower_chosik_tooltip("), "both screens must call the shared Chosik tooltip bridge: " + path)
+	var bridge_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_card_tooltip_dispatcher.gd")
+	_expect(bridge_source.contains("tooltip_renderer.call(") and bridge_source.contains('"draw_card_tooltip"'), "shared bridge must reach the supplied skill-orb tooltip owner")
 
 	var tooltip_source := FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 	_expect(tooltip_source.find("SkillOrbTooltipEffectPreviewRenderer := preload") >= 0, "card tooltip must remain owned by the existing skill-orb tooltip renderer")

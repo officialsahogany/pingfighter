@@ -1644,8 +1644,9 @@ func _verify_stable_four_card_multi_buy_and_fusion_return() -> void:
 		and int(continue_receipt.get("active_flight_count", 0)) == 1,
 		"active fusion-return flight must expose a disabled Continue receipt"
 	)
-	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
-	_expect(renderer_source.find("CommonStarpointVisualHost.draw_muhon_fallback") >= 0, "purchase absorption must reuse the shared Muhon flame composition")
+	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_reward_screen_renderer.gd")
+	var effect_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_selection_effect_renderer.gd")
+	_expect(effect_source.find("CommonStarpointVisualHost.draw_muhon_fallback") >= 0, "purchase absorption must reuse the shared Muhon flame composition")
 	_expect(renderer_source.find("if spent:") >= 0 and renderer_source.find("continue") >= 0, "spent cards must leave empty renderer slots after absorption")
 
 	var space_press := InputEventKey.new()
@@ -1908,7 +1909,10 @@ func _verify_fullscreen_stats_ledger_hover_and_cache_contract() -> void:
 func _verify_reward_hover_highlight_contract() -> void:
 	var renderer := RuntimePerkOverlayRenderer.new()
 	var renderer_source := FileAccess.get_file_as_string(
-		"res://scripts/hud/runtime_perk_overlay_renderer.gd"
+		"res://scripts/hud/runtime_perk_reward_screen_renderer.gd"
+	)
+	var status_source := FileAccess.get_file_as_string(
+		"res://scripts/hud/runtime_perk_status_panel_renderer.gd"
 	)
 	var reward_draw_body := _extract_function_source(
 		renderer_source,
@@ -1919,7 +1923,7 @@ func _verify_reward_hover_highlight_contract() -> void:
 		"reward draw must resolve the hover preview on the production path"
 	)
 	var status_panel_body := _extract_function_source(
-		renderer_source,
+		status_source,
 		"func _draw_status_panel("
 	)
 	var status_panel_call := _extract_call_source(reward_draw_body, "_draw_status_panel(")
@@ -2936,6 +2940,86 @@ func _verify_full_slot_vision_swap_confirm_and_cancel() -> void:
 	cancel_state.update(0.1)
 	_expect(cancel_state.active and not cancel_state.spent_flags[0], "cancelled Vision swap must return to the same unspent reward screen")
 	_expect(int(cancel_flow.balances.get("muhon", -1)) == 3 and cancel_flow.burned_boss_ids.is_empty(), "cancelled Vision swap must preserve balance and burn state")
+
+
+func _verify_fusion_cancel_preserves_purchase() -> void:
+	var runtime := RuntimePerkState.new()
+	var catalog := RuntimePerkCatalog.new()
+	for perk_id: String in ["item_luck", "common_bulk_up"]:
+		runtime.runtime_skill_levels[perk_id] = int(catalog.get_perk_data(perk_id).get("max_level", 1))
+	var flow := TowerAscentFlowOwner.new()
+	var owner := FakeOwner.new()
+	_expect(flow.prepare_vertical_slice_combat(owner, {
+		"run_id": "reward-fusion-cancel-transaction",
+		"current_stage": 1, "map_seed": 919,
+		"run_state": {"muhon": 10, "gold": 0, "chance_gems": 3},
+	}), "fusion cancellation must prepare the production economy")
+	var registry := _build_registry(runtime, FakeSkillConfig.new(), flow)
+	registry.instances["runtime_perk_catalog"] = catalog
+	registry.instances["runtime_perk_overlay_renderer"] = FakeCardRenderer.new()
+	registry.instances["runtime_perk_icon_renderer"] = FakeIconRenderer.new()
+	var card := _card("fusion", "perk_fusion", 3)
+	card["is_perk_fusion"] = true
+	card["eligible_sources"] = ["item_luck", "common_bulk_up"]
+	var builder := FakeOfferBuilder.new()
+	builder.offer = {"accepted": true, "choices": [card]}
+	var state := TowerRewardPickState.new()
+	state.set("_offer_builder", builder)
+	_expect(state.start(owner, registry, Callable(self, "_on_finish")), "fusion cancellation board must start")
+	var original_choices := state.choices.duplicate(true)
+	var original_fusion := runtime.get_perk_fusion_snapshot().duplicate(true)
+	var original_levels := runtime.runtime_skill_levels.duplicate(true)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	for return_from_confirm: bool in [false, true]:
+		state.call("_purchase", 0)
+		_expect(runtime.is_perk_fusion_modal_active(), "unspent fusion card must reopen after cancellation")
+		_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 10 and not state.spent_flags[0], "opening fusion must not debit Muhon or spend the card")
+		if not runtime.is_perk_fusion_modal_active():
+			break
+		if return_from_confirm:
+			runtime._perk_fusion_modal_flow.select_source_at(0)
+			runtime._perk_fusion_modal_flow.select_source_at(1)
+			runtime._confirm_perk_fusion_modal(null, registry)
+			runtime._handle_perk_fusion_modal_input(escape, null, registry, Vector2(760, 750))
+			_expect(runtime.is_perk_fusion_modal_active(), "confirmation cancel must return to material selection")
+			state.update(0.1)
+		runtime._handle_perk_fusion_modal_input(escape, null, registry, Vector2(760, 750))
+		state.update(0.1)
+		_expect(not runtime.choice_active and not state.is_external_modal_active(), "cancel must release the external modal input gate")
+		_expect(state.active and not state.spent_flags[0] and state.choices == original_choices, "cancel must preserve the same available reward card")
+		_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 10 and flow.get_reward_pick_history().is_empty(), "cancel must preserve Muhon and leave no purchase record")
+		_expect(runtime.get_perk_fusion_snapshot() == original_fusion and runtime.runtime_skill_levels == original_levels, "cancel must preserve materials, fusion records and one-shot tokens")
+		_expect(state.purchase_absorption_effects.is_empty(), "cancel must not start a card consumption flight")
+	# Reopen the exact same slot, reject insufficient funds at confirmation,
+	# then retry and commit once through the real fusion and economy owners.
+	state.call("_purchase", 0)
+	if runtime.is_perk_fusion_modal_active():
+		runtime._perk_fusion_modal_flow.select_source_at(0)
+		runtime._perk_fusion_modal_flow.select_source_at(1)
+		runtime._confirm_perk_fusion_modal(null, registry)
+		var run_state: Object = flow.get("_run_state")
+		run_state.apply_economy_transaction({"muhon": 10})
+		var denied := runtime._confirm_perk_fusion_modal(null, registry, {"outcome": 0.0})
+		_expect(not bool(denied.get("accepted", true)) and not state.spent_flags[0], "insufficient balance at confirmation must reject purchase")
+		_expect(runtime.get_perk_fusion_snapshot() == original_fusion and flow.get_reward_pick_history().is_empty(), "rejected payment must not create a fusion or consume a purchase id")
+		run_state.apply_economy_transaction({}, {"muhon": 10})
+		runtime._confirm_perk_fusion_modal(null, registry)
+		var committed := runtime._confirm_perk_fusion_modal(null, registry, {"outcome": 0.0})
+		_expect(bool(committed.get("accepted", false)) and state.spent_flags[0], "confirmed fusion must spend the same reopened slot")
+		_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 7 and flow.get_reward_pick_history().size() == 1, "confirmed fusion must debit exactly three Muhon and record one purchase")
+		var revision := runtime.get_perk_fusion_revision()
+		_expect(revision > 0, "confirmed fusion must create the real fused record")
+		runtime._handle_perk_fusion_modal_input(escape, null, registry, Vector2(760, 750))
+		state.call("_purchase", 0)
+		_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == 7 and runtime.get_perk_fusion_revision() == revision, "cancel after commit and duplicate purchase must not undo or repeat the transaction")
+		runtime._confirm_perk_fusion_modal(null, registry)
+		runtime._confirm_perk_fusion_modal(null, registry)
+		state.update(0.1)
+		_expect(not state.is_external_modal_active() and not runtime.choice_active, "finished fusion must return to the reward board")
+		_expect(state.spent_flags[0] and flow.get_reward_pick_history().size() == 1, "fusion completion must retain exactly one purchase")
+	state.reset()
 
 
 func _verify_production_flow_transactions_and_burn_snapshot() -> void:

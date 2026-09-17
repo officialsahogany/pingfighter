@@ -274,13 +274,15 @@ func _verify_status_badge_text_contract() -> void:
 
 func _verify_visual_owner_contract() -> void:
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var cards_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_choice_card_renderer.gd")
+	var status_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_status_panel_renderer.gd")
 	var chrome_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_backdrop"), "standard choice path should use the lacquer/hanji backdrop owner")
-	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_card_base"), "choice cards should use the parchment-card owner")
+	_expect(cards_source.contains("RuntimePerkTraditionalChrome.draw_card_base"), "choice cards should use the parchment-card owner")
 	_expect(renderer_source.contains("prewarm_traditional_choice_assets"), "painted perk ornaments should load before the first visible card draw")
-	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_medallion_finish"), "choice icons should share one engraved medallion finish")
-	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_talisman_slot"), "owned Mugong cells should use the talisman-slot owner")
-	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_status_counter_board"), "dynamic counters should be grouped in the status ledger")
+	_expect(cards_source.contains("RuntimePerkTraditionalChrome.draw_medallion_finish"), "choice icons should share one engraved medallion finish")
+	_expect(status_source.contains("RuntimePerkTraditionalChrome.draw_talisman_slot"), "owned Mugong cells should use the talisman-slot owner")
+	_expect(status_source.contains("RuntimePerkTraditionalChrome.draw_status_counter_board"), "dynamic counters should be grouped in the status ledger")
 	_expect(renderer_source.contains("RuntimePerkTraditionalChrome.draw_hint_ribbon"), "input guidance should use the ink-cloud ribbon")
 	_expect(renderer_source.contains("_sync_choice_visual_selection"), "keyboard and mouse focus should drive the visual lift transition")
 	_expect(chrome_source.contains("_draw_paper_fibres"), "parchment cards should own a shared hanji-fibre layer")
@@ -293,8 +295,8 @@ func _verify_visual_owner_contract() -> void:
 	_expect(chrome_source.contains("_draw_card_painted_ornament"), "choice cards should prefer authored ink-wash ornaments over procedural lines")
 	_expect(chrome_source.contains("_draw_card_corner_ornaments"), "choice cards should render mirrored brass lattice ornaments at all four corners")
 	_expect(chrome_source.contains("_draw_backdrop_painted_ornaments"), "the modal backdrop should share the authored ink-wash atlas")
-	_expect(renderer_source.contains("◆ 현재 무공"), "status heading should use player-facing Mugong terminology")
-	_expect(renderer_source.contains("무공 골드: %d"), "status currency should use player-facing Mugong terminology")
+	_expect(status_source.contains("◆ 현재 무공"), "status heading should use player-facing Mugong terminology")
+	_expect(status_source.contains("무공 골드: %d"), "status currency should use player-facing Mugong terminology")
 	_expect(not chrome_source.contains("load("), "the chrome draw path should not load the prewarmed ornament atlas")
 
 

@@ -1093,6 +1093,8 @@ func _verify_source_contract() -> void:
 	var tuning_source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 	var card_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	# 퍽 오버레이 분할(2026-09-18): 복주머니 아이콘 프리웜은 tower_card_icon 모듈이 가진다.
+	var icon_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_tower_card_icon_renderer.gd")
 	var audio_source := FileAccess.get_file_as_string("res://scripts/audio/game_audio.gd")
 	_expect(flow_source.find("grant_item_to_slot") >= 0, "shop purchase must call the existing active-item grant path")
 	_expect(inventory_source.find("TowerAscentShopShelfBuilder") >= 0 and inventory_source.find("TowerAscentUnlockFilter") >= 0, "shop stock must consume the Phase A shelf and unlock owners")
@@ -1118,9 +1120,9 @@ func _verify_source_contract() -> void:
 		"both initial-build and restore inventory consumers must follow the tuning constant"
 	)
 	_expect(
-		card_source.contains("lucky_pouch_icon_hq_v1.png")
-		and card_source.contains("_prewarm_shop_lucky_pouch_icon")
-		and not card_source.contains("SHOP_LUCKY_POUCH_GLYPH"),
+		icon_source.contains("lucky_pouch_icon_hq_v1.png")
+		and icon_source.contains("_prewarm_shop_lucky_pouch_icon")
+		and not icon_source.contains("SHOP_LUCKY_POUCH_GLYPH"),
 		"the shop card renderer must draw the approved Lucky Pouch bitmap (no procedural ? glyph)"
 	)
 

@@ -273,13 +273,14 @@ func _test_status_panel_wiring_source() -> void:
 	# 소스씰: canvas 인자가 CanvasItem 고정이라 Fake draw 캡처가 불가하므로,
 	# 조립/엔트리 헬퍼가 실제 draw 함수 본문에 배선되어 있음을 함수 본문
 	# 추출로 봉인한다(헬퍼만 GREEN이고 draw는 옛 경로인 회귀 차단).
-	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_status_panel_renderer.gd")
 	var panel_body := _extract_function_source(source, "func _draw_status_panel(")
 	_expect(panel_body.find("_build_status_slot_grid(") >= 0, "_draw_status_panel must assemble the grid via _build_status_slot_grid")
 	_expect(panel_body.find("_empty_slot") >= 0, "_draw_status_panel must branch empty cells on the assembler's _empty_slot flag")
 	_expect(panel_body.find("max(slot_limit_for_grid, acquired.size())") < 0, "the acquired.size() empty-slot math must stay removed")
 	var tooltip_body := _extract_function_source(source, "func _draw_perk_status_tooltip(")
-	_expect(tooltip_body.find("_perk_status_tooltip_stat_entries(") >= 0, "_draw_perk_status_tooltip must route the right panel through the shared entry parser")
+	var tooltip_layout_body := _extract_function_source(source, "func _build_perk_status_tooltip_layout(")
+	_expect(tooltip_body.find("_build_perk_status_tooltip_layout(") >= 0 and tooltip_layout_body.find("_perk_status_tooltip_stat_entries(") >= 0, "_draw_perk_status_tooltip must route the right panel through its layout and shared entry parser")
 	_expect(tooltip_body.find("strikethrough") >= 0, "_draw_perk_status_tooltip must render the strikethrough metadata")
 
 

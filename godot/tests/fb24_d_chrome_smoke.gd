@@ -371,7 +371,9 @@ func _socket_seals() -> void:
 	print("R2_REVERSE_SOCKET_PATH: RED detected both paths")
 	var strip_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_hud_strip_renderer.gd")
 	check(not strip_source.contains("draw_rect("),"R2 strip has no rectangle outlines")
-	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_reward_upgrade_renderer.gd")
+	var status_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_status_panel_renderer.gd")
 	for method in ["_draw_tower_reward_upgrade_current_highlight","_draw_tower_reward_landing_preview","_draw_tower_reward_material_preview"]:
-		var body := source.get_slice("func " + method + "(",1).get_slice("\nfunc ",0)
+		var method_source := source if method == "_draw_tower_reward_upgrade_current_highlight" else status_source
+		var body := method_source.get_slice("func " + method + "(",1).get_slice("\nfunc ",0)
 		check(not body.contains("draw_rect("),"R2 no square highlight " + method)

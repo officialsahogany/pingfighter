@@ -169,12 +169,15 @@ func _run() -> void:
 	_expect(checked >= 80, "approved table must be probed (checked=%d)" % checked)
 
 	# 7) 생산 draw 함수 본문에 떠 있는 무공 패널 호출이 없다.
-	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd") + FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_start_screen_renderer.gd") + FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_reward_screen_renderer.gd")
 	_expect(not source.contains("_draw_hovered_tower_mugong_tooltip("), "floating Mugong tooltip must be gone from the renderer")
-	for boundary: String in ["func draw_tower_start_card(", "func draw_tower_reward_pick("]:
-		var begin := source.find(boundary)
-		var end := source.find("\nfunc ", begin + 5)
-		_expect(source.substr(begin, end - begin).contains("_hovered_card_index("), "production draw must feed the hovered card index into the card descriptions: " + boundary)
+	var routes := {"res://scripts/hud/runtime_perk_start_screen_renderer.gd": "func draw_tower_start_card(", "res://scripts/hud/runtime_perk_reward_screen_renderer.gd": "func draw_tower_reward_pick("}
+	for path: String in routes:
+		var owner_source := FileAccess.get_file_as_string(path)
+		var begin := owner_source.find(str(routes[path]))
+		var end := owner_source.find("\nfunc ", begin + 5)
+		_expect(begin >= 0 and end > begin, "production screen body must remain discoverable: " + path)
+		_expect(owner_source.substr(begin, end - begin).contains("_hovered_card_index("), "production draw must feed the hovered card index into the card descriptions: " + path)
 
 	canvas.queue_free()
 	await process_frame
