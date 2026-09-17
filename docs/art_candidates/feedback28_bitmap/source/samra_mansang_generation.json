@@ -1,0 +1,19 @@
+{
+  "runtime_id": "samra_mansang",
+  "provider": "AutoSprite MCP",
+  "asset_id": "cmu5cy10a0001f00a8mbmoo5m",
+  "job_id": "wf_f6b572f2-8fe2-4198-9fb1-ddbfbc22bccb",
+  "spritesheet_id": "cmu5d4vsf0001iujkvgpkn13g",
+  "video_tier": "turbo",
+  "credit_cost": 5,
+  "is_looping": true,
+  "requested_duration_sec": 2,
+  "source_duration_sec": 2.042,
+  "requested_frame_size": 128,
+  "requested_max_frames": 8,
+  "grid_authority": "source/samra_mansang_autosprite_atlas.json; 8 declared frames at specified x/y coordinates",
+  "animation_prompt": "Fixed hanji seal, camera, size and torn rim. Only inner ink leaves, petals, feather, bird and droplets gently swirl and flutter; antique-gold glints. No zoom or whole-seal spin. Seamless 2s loop.",
+  "approved_static_commit": "5dadc450602a25c10b650fc705086a9dac807772",
+  "postprocessor": "build_samra_sheet.py invoking godot/tools/build_peerless_mugong_internal_motion_sheets.py",
+  "note": "Signed provider URLs are deliberately not persisted."
+}

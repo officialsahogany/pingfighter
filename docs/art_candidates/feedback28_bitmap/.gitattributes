@@ -1,0 +1,8 @@
+*.gd text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+source/*_autosprite_raw.png filter=lfs diff=lfs merge=lfs -text
+qa/samra_*.png filter=lfs diff=lfs merge=lfs -text
+qa/samra_*.gif filter=lfs diff=lfs merge=lfs -text
+qa/accepted_*/*.png filter=lfs diff=lfs merge=lfs -text
+qa/accepted_*/*.log filter=lfs diff=lfs merge=lfs -text

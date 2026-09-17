@@ -1,0 +1,113 @@
+{
+  "runtime_id": "samra_mansang",
+  "pipeline": "AutoSprite temporal delta over fixed approved hanji shell",
+  "source_grid": {
+    "columns": 3,
+    "rows": 3,
+    "frames": 8,
+    "cell": [
+      128,
+      128
+    ]
+  },
+  "production_grid": {
+    "columns": 8,
+    "rows": 1,
+    "frames": 8,
+    "cell": [
+      128,
+      128
+    ],
+    "size": [
+      1024,
+      128
+    ]
+  },
+  "frame_interval_msec": 250,
+  "loop_msec": 2000,
+  "source_sha256": "3014c2712ee9d24aa5347931e5adcd352dbe9877ce0f2f9a7d756f091b8d5330",
+  "static_sha256": "a71bd9dbc4bd49c933342ec7cb319b35696d91611f1d9b1f68b5d765c75dc691",
+  "sheet_sha256": "c5d16399cf387e754d9835105cd7c14bea18cc221825b46ea02645625418637a",
+  "builder_owner_sha256": "f9be11d92a2073034fabaa232bb9d83824f9da3ba3e7dcf5bddb7c11f69347ca",
+  "fixed_transform": {
+    "source_frame_zero_bbox": [
+      4,
+      2,
+      126,
+      124
+    ],
+    "anchor_bbox": [
+      8,
+      7,
+      121,
+      120
+    ],
+    "scale": 0.9262295081967213,
+    "resized_px": [
+      113,
+      113
+    ],
+    "paste_px": [
+      8,
+      7
+    ]
+  },
+  "motion": {
+    "inner_full_ratio": 0.54,
+    "inner_fade_ratio": 0.76,
+    "delta_strength": 1.2,
+    "negative_delta_limit": 36.0,
+    "positive_delta_limit": 112.0,
+    "inner_changed_pixels_vs_anchor": [
+      0,
+      2412,
+      2552,
+      2877,
+      2898,
+      2909,
+      3062,
+      2967
+    ],
+    "outer_max_rgb_delta": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "alpha_max_delta": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "frame_pixel_sha256": [
+    "04ce60e1eb8ac5ec603d8e6084658ff07d492539d0bfbf03f93e1368bc8d8d40",
+    "4664e30bfba271ffd4f3fd3666fc7b8112b040180705ee32b65bf0a9d4c16b54",
+    "d62e08bfd064c9a69ffc797cfd262cf8857c65adbbd44cc94918ecdc44e60e90",
+    "91726f36ac1ea338a89b6430031e534b4d9e264b02fa5ab11bed73c43e07c92e",
+    "1a9acb27d495175d921acd7541fa8ec8b600ac2e6ad2dfcab20be92c8b6a2933",
+    "d410886931f02ba94ba8a9404f32298ba3c1977f86ea493aa695aefb6b81dc2d",
+    "88741dcf31f245f20fb67d3c5467a155af59f91fd6fe60ee9efc8363b9d3bc20",
+    "1873c476d6063936231beae8469fecb89f30aeda0ea24317e36a5c37a4ea1faa"
+  ],
+  "adjacent_and_loop_mean_abs_rgb_delta": [
+    1.4729818105697632,
+    2.0162761211395264,
+    2.3629353046417236,
+    2.3447673320770264,
+    2.34814453125,
+    2.11041259765625,
+    1.5030517578125,
+    1.2067056894302368
+  ],
+  "runtime_wiring": false
+}

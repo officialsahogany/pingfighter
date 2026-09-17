@@ -1,0 +1,82 @@
+{
+  "approved_candidate_commit": "5dadc450602a25c10b650fc705086a9dac807772",
+  "branch_base": "53297a9ac511dd910cb7561dfaf69a569b53f704",
+  "status": "accepted_assets_ready_control_tower_review_pending",
+  "runtime_wiring": false,
+  "assets": [
+    {
+      "runtime_id": "smasher_nimbus_ride_manual_icon",
+      "path": "res://assets/sprites/perks/accepted/feedback28/smasher_nimbus_ride_manual_icon.png",
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "eab5a52ab761e51bb712c6b56b43fd721809923c5eccccb02d909c322874c66b",
+      "import_uid": "uid://cthi608b82hhl",
+      "import_sha256": "04bf96a7a7f3f6f759c285b4249c8a40e3446150f6ae2559600ecdce51193950",
+      "imported_artifact_sha256": "899c904bdeb63c59e86ca0d32d3f3934b67ab6c85fbad969b7daca9bc7ba0bae",
+      "matches_approved_static": true
+    },
+    {
+      "runtime_id": "scoreboard_defeat_skull",
+      "path": "res://assets/ui/hud/accepted/feedback28/scoreboard_defeat_skull.png",
+      "size": [
+        512,
+        512
+      ],
+      "sha256": "cfa10fa9d14f59efbe1b7c9b3d5518f0e16eb4cebfe5c11c214d2b19e439bfea",
+      "import_uid": "uid://cs327rwihtsk4",
+      "import_sha256": "c6ea187dc9cb1f512682ee859a82a4229e2d1fd09aa2aceb3c020ecfdb749a98",
+      "imported_artifact_sha256": "4e9f53bd3222142eca1f1259725983f27309d3c16eba05988bf23295062374a5",
+      "matches_approved_static": true
+    },
+    {
+      "runtime_id": "samra_mansang",
+      "path": "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "a71bd9dbc4bd49c933342ec7cb319b35696d91611f1d9b1f68b5d765c75dc691",
+      "import_uid": "uid://ct1pjbxot4nsu",
+      "import_sha256": "6d69ccb694e1a29cc87dabbfb0feb8e911b5e9a16a00c18c7b90f84e5647c33d",
+      "imported_artifact_sha256": "4b80008150f66a59198a6b90c6eef8d46721ff310b2d7316412bd723541a1ced",
+      "matches_approved_static": true
+    },
+    {
+      "runtime_id": "samra_mansang",
+      "path": "res://assets/sprites/perks/accepted/feedback28/samra_mansang_perk_icon_sheet.png",
+      "size": [
+        1024,
+        128
+      ],
+      "sha256": "c5d16399cf387e754d9835105cd7c14bea18cc221825b46ea02645625418637a",
+      "import_uid": "uid://dleyje0jfsqne",
+      "import_sha256": "970be88199e7ce956959f4359a30296e3c24149a267af1dbb608afd10d79925e",
+      "imported_artifact_sha256": "4cb0baaea1ae90e843953ca8972ddebb989631b8e7702bddf73b0b18155b7e94",
+      "matches_approved_static": false
+    }
+  ],
+  "sheet_grid": {
+    "columns": 8,
+    "rows": 1,
+    "frames": 8,
+    "cell": [
+      128,
+      128
+    ],
+    "size": [
+      1024,
+      128
+    ]
+  },
+  "sheet_frame_interval_msec": 250,
+  "evidence_directory": "docs/art_candidates/feedback28_bitmap/qa/accepted_3172_20260917100830054",
+  "asset_import_load_vulkan": "passed",
+  "focused_warning_scan": "passed",
+  "negative_size_fixture": "expected_red_exit_3",
+  "full_headless_load": "red",
+  "full_headless_reason": "Godot headless load check emitted an error despite exit code 0",
+  "full_headless_observed_first_cause": "existing NanumSquareB.ttf .fontdata cache missing in isolated worktree",
+  "production_game_screens_and_nightly": "not_run"
+}
