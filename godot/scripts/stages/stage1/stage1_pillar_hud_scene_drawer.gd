@@ -455,7 +455,7 @@ func _draw_stage1_pillar_ui(
 			)
 	if nimbus_cards_showing:
 		vision_cooldown_ratios.merge(nimbus_skill_runtime.get_hud_cooldown_ratios(now_msec), true)
-		vision_ready_overrides.merge(nimbus_skill_runtime.get_hud_ready_overrides(now_msec, float(context.get("special_gauge", 0.0))), true)
+		vision_ready_overrides.merge(nimbus_skill_runtime.get_hud_ready_overrides(now_msec, float(context.get("special_gauge", 0.0)), int(dash_snapshot.get("tokens", 0)) >= 1), true)
 	ui_context["skill_cooldown_remaining_ratios"] = vision_cooldown_ratios
 	ui_context["skill_ready_overrides"] = vision_ready_overrides
 	ui_context["skill_duration_pool_fill_ratios"] = duration_pool_fill_ratios

@@ -46,6 +46,10 @@ const CONTROL_ROWS := {
 		[["mouse_right", ""], ["accent", "클릭"], ["dim", "기력 120 · 쿨 6초"]],
 		[["text", "근두운에서 위로 직선 발사 · 폭발 감전"]],
 	],
+	"nimbus_glide_dash": [
+		[["key", "A"], ["slash", "/"], ["key", "D"], ["accent", "더블탭"], ["dim", "활주 1 · 쿨 5초"]],
+		[["text", "비행 중 옆으로 활주 · 벽에서 멈춤"]],
+	],
 	"nimbus_cloud_drop": [
 		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭"], ["dim", "기력 0"]],
 		[["text", "급강하 · 구름장막 1회 반사 · 비행 종료"]],
@@ -54,7 +58,7 @@ const CONTROL_ROWS := {
 		[["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "더블탭 발동"]],
 		[["key", "W"], ["slash", "/"], ["key", "S"], ["text", "상승/하강"], ["dim", "12초 · 기력 150"]],
 		[["key", "S"], ["text", "더블탭 도술 착지"]],
-		[["key", "A"], ["slash", "/"], ["key", "D"], ["text", "더블탭 활공"], ["dim", "활주 1회"]],
+		[["key", "A"], ["slash", "/"], ["key", "D"], ["text", "더블탭 활공"], ["dim", "활주 1 · 쿨 5초"]],
 		[["dim", "구름 파동 · 1회 반사"]],
 	],
 	"plasma": [

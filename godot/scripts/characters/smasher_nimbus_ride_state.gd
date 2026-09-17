@@ -13,6 +13,7 @@ const SKILL_RUNTIME_KEY := "smasher_nimbus_skill_runtime"
 const CARD_SOLAR_BOLT := "nimbus_solar_bolt"
 const CARD_THUNDER_ORB := "nimbus_thunder_orb"
 const CARD_CLOUD_DROP := "nimbus_cloud_drop"
+const CARD_GLIDE_DASH := "nimbus_glide_dash"
 const CLICK_DOUBLE_MSEC := 300
 # 비행 중 A/D 더블탭 활공: 얼음 활주 초속의 1.5배(감쇠 동일 → 거리도 1.5배). 사용자 결정 2026-09-16.
 const GLIDE_SPEED_SCALE := 1.5
@@ -274,7 +275,7 @@ func update_input(snapshot: Dictionary, current_msec: int, special_gauge: float,
 			var double_tap := first >= 0 and current_msec - first <= DOUBLE_TAP_MSEC
 			_clear_taps()
 			if double_tap:
-				_begin_glide(-1.0 if left_edge else 1.0, deps)
+				_begin_glide(-1.0 if left_edge else 1.0, deps, current_msec, player_pos)
 			elif left_edge:
 				_first_tap_msec_left = current_msec
 			else:
@@ -329,14 +330,21 @@ func _clear_taps() -> void:
 	_first_tap_msec_right = -1
 
 
-func _begin_glide(direction: float, deps: Dictionary) -> void:
+func _begin_glide(direction: float, deps: Dictionary, current_msec: int = 0, player_pos: Vector2 = Vector2.ZERO) -> void:
 	var dash: Object = deps.get("dash_state", null)
 	if dash == null or not dash.has_full_dash_token():
+		return
+	# 피드백28 C8: 근두운활주 카드(쿨 5초). 쿨 중이면 활주 칸도 쓰지 않는다.
+	var runtime := _resolve_skill_runtime(deps)
+	if runtime != null and runtime.has_method("can_cast") and not bool(runtime.can_cast(CARD_GLIDE_DASH, current_msec, 0.0)):
 		return
 	if not dash.token_state.consume_full_dash_token(dash._get_dash_recharge_frames(deps.get("runtime_perk_state"), deps.get("registry"))):
 		return
 	_glide_speed = Weather.ICE_DASH_SLIDE_INITIAL_SPEED * GLIDE_SPEED_SCALE
 	_glide_dir = direction
+	if runtime != null and runtime.has_method("request_cast"):
+		runtime.request_cast(CARD_GLIDE_DASH, current_msec, player_pos)
+		_last_card_cast = CARD_GLIDE_DASH
 
 
 func _finish_land(current_msec: int, skill_config: Object, deps: Dictionary) -> void:

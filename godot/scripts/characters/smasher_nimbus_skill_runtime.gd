@@ -19,7 +19,10 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 const SOLAR_BOLT := "nimbus_solar_bolt"
 const THUNDER_ORB := "nimbus_thunder_orb"
 const CLOUD_DROP := "nimbus_cloud_drop"
-const CARD_ORDER: Array[String] = [SOLAR_BOLT, THUNDER_ORB, CLOUD_DROP]
+# 피드백28 C8(2026-09-17): 비행 중 A A / D D 활주도 카드로 보인다(3번째). 기력 대신 활주 1칸을 쓰고 쿨 5초.
+const GLIDE_DASH := "nimbus_glide_dash"
+const GLIDE_DASH_DASH_TOKEN_COST := 1
+const CARD_ORDER: Array[String] = [SOLAR_BOLT, THUNDER_ORB, GLIDE_DASH, CLOUD_DROP]
 # 실플레이 9차(2026-09-16): 천뢰반격은 벼락여우 1성과 같게(후속 낙뢰 없음), 뇌령주는 3성.
 const SOLAR_BOLT_LEVEL := 1
 const THUNDER_ORB_LEVEL := 3
@@ -47,6 +50,14 @@ const CARDS := {
 		"motion_hint": "푸른 뇌구를 직선으로 발사",
 		"effect_type": "nimbus_thunder_orb",
 	},
+	GLIDE_DASH: {
+		"name": GLIDE_DASH, "korean": "근두운활주", "cost": 0.0, "cooldown": 5.0, "dash_token_cost": GLIDE_DASH_DASH_TOKEN_COST,
+		"color": Color(0.88, 0.94, 1.0),
+		"description": "비행 중 누른 방향으로 근두운을 미끄러뜨립니다.\n기력 대신 활주 1칸을 소모하고, 벽에 닿으면 멈춥니다.",
+		"how_to_use": "비행 중 A 두 번 또는 D 두 번 탭",
+		"motion_hint": "구름을 타고 옆으로 활주",
+		"effect_type": "nimbus_glide_dash",
+	},
 	CLOUD_DROP: {
 		"name": CLOUD_DROP, "korean": "운폭낙하", "cost": 0.0, "cooldown": 30.0,
 		"color": Color(0.80, 0.92, 1.0),
@@ -59,6 +70,8 @@ const CARDS := {
 const HUD_ICON_PATHS := {
 	SOLAR_BOLT: "res://assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb.png",
 	THUNDER_ORB: "res://assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb.png",
+	# 근두운활주 전용 아이콘은 비트맵 레인(코덱스) 대기: 그때까지 근두운비행 구슬을 같이 쓴다.
+	GLIDE_DASH: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 	CLOUD_DROP: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 
@@ -159,6 +172,10 @@ static func get_card_cooldown(card: String) -> float:
 	return float(CARDS.get(card, {}).get("cooldown", 0.0))
 
 
+static func get_card_dash_token_cost(card: String) -> int:
+	return int(CARDS.get(card, {}).get("dash_token_cost", 0))
+
+
 func get_cooldown_remaining_seconds(card: String, current_msec: int) -> float:
 	return maxf(0.0, float(int(_cooldown_until.get(card, 0)) - current_msec) / 1000.0)
 
@@ -175,12 +192,13 @@ func can_cast(card: String, current_msec: int, special_gauge: float) -> bool:
 		return false
 	if card == CLOUD_DROP:
 		return true
+	# 근두운활주는 기력 비용 0(활주 칸은 호출자인 근두운 상태가 dash_state 로 확인·소모한다) → 쿨만 본다.
 	return get_cooldown_remaining_seconds(card, current_msec) <= 0.0 and special_gauge >= get_card_cost(card)
 
 
 # 조작 경로에서 부른다. 기력 비용을 돌려주고(호출자가 차감) 발사는 이펙트 경로로 미룬다.
 func request_cast(card: String, current_msec: int, origin: Vector2) -> float:
-	if card == CLOUD_DROP:
+	if card == CLOUD_DROP or card == GLIDE_DASH:
 		_cast_counts[card] = int(_cast_counts.get(card, 0)) + 1
 		_cooldown_until[card] = current_msec + int(get_card_cooldown(card) * 1000.0)
 		return 0.0
@@ -339,8 +357,9 @@ func get_hud_cooldown_ratios(current_msec: int) -> Dictionary:
 	return ratios
 
 
-func get_hud_ready_overrides(current_msec: int, special_gauge: float) -> Dictionary:
+# dash_token_ready: 근두운활주는 기력이 아니라 활주 칸을 쓴다(피드백28 C8). HUD 는 dash 스냅샷에서 넘긴다.
+func get_hud_ready_overrides(current_msec: int, special_gauge: float, dash_token_ready: bool = true) -> Dictionary:
 	var ready := {}
 	for card in CARD_ORDER:
-		ready[card] = can_cast(card, current_msec, special_gauge)
+		ready[card] = can_cast(card, current_msec, special_gauge) and (card != GLIDE_DASH or dash_token_ready)
 	return ready

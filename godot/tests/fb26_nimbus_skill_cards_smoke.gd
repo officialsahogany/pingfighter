@@ -103,7 +103,7 @@ func _init() -> void:
 
 
 func _runtime_contract() -> void:
-	_expect(Runtime.CARD_ORDER == [Runtime.SOLAR_BOLT, Runtime.THUNDER_ORB, Runtime.CLOUD_DROP], "three cards in the user's order")
+	_expect(Runtime.CARD_ORDER == [Runtime.SOLAR_BOLT, Runtime.THUNDER_ORB, Runtime.GLIDE_DASH, Runtime.CLOUD_DROP], "four cards in the user's order (feedback28 C8: 근두운활주 third)")
 	_expect(Runtime.get_card_cost(Runtime.SOLAR_BOLT) == 80.0 and Runtime.get_card_cooldown(Runtime.SOLAR_BOLT) == 3.0, "천뢰반격 costs 80 with a 3s cooldown")
 	_expect(Runtime.get_card_cost(Runtime.THUNDER_ORB) == 120.0 and Runtime.get_card_cooldown(Runtime.THUNDER_ORB) == 6.0, "뇌령주 costs 120 with a 6s cooldown")
 	_expect(Runtime.get_card_cost(Runtime.CLOUD_DROP) == 0.0, "운폭낙하 costs nothing")
@@ -233,10 +233,10 @@ func _hud_contract() -> void:
 	_expect(runtime.is_hud_showing_cards(1000 + Runtime.FLIP_MSEC / 2) and runtime.is_hud_showing_cards(5000), "second half of the flip and after show the cards")
 	_expect(runtime.get_flip_progress(1000) == 0.0 and runtime.get_flip_progress(1000 + Runtime.FLIP_MSEC) < 0.0, "flip progress runs 0..1 then stops")
 	var cards: Dictionary = Runtime.resolve_hud_snapshot(flight.registry, base, 5000)
-	_expect(cards.equipped_skills == Runtime.CARD_ORDER and int(cards.max_slots) == int(base.max_slots), "card snapshot lists the three cards in the same sockets")
+	_expect(cards.equipped_skills == Runtime.CARD_ORDER and int(cards.max_slots) == int(base.max_slots), "card snapshot lists the four cards in the same sockets")
 	for card in Runtime.CARD_ORDER:
 		_expect(cards.skill_costs.has(card) and cards.skill_colors.has(card) and cards.cooldown_seconds.has(card) and cards.skill_data.has(card), "card snapshot carries cost/color/cooldown/data for %s" % card)
-	_expect(str(cards.skill_data[Runtime.SOLAR_BOLT].korean) == "천뢰반격" and str(cards.skill_data[Runtime.THUNDER_ORB].korean) == "뇌령주" and str(cards.skill_data[Runtime.CLOUD_DROP].korean) == "운폭낙하", "card names")
+	_expect(str(cards.skill_data[Runtime.SOLAR_BOLT].korean) == "천뢰반격" and str(cards.skill_data[Runtime.THUNDER_ORB].korean) == "뇌령주" and str(cards.skill_data[Runtime.GLIDE_DASH].korean) == "근두운활주" and str(cards.skill_data[Runtime.CLOUD_DROP].korean) == "운폭낙하", "card names")
 	_expect(base.equipped_skills[0] == "nimbus_ride" and not base.has("nimbus_card_mode"), "the equipped snapshot itself is untouched")
 	var ready: Dictionary = runtime.get_hud_ready_overrides(5000, 100.0)
 	_expect(bool(ready[Runtime.SOLAR_BOLT]) and not bool(ready[Runtime.THUNDER_ORB]) and bool(ready[Runtime.CLOUD_DROP]), "ready overrides follow energy (100: bolt yes, orb no, drop yes)")
