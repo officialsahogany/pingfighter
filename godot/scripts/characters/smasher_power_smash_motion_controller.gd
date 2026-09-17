@@ -20,10 +20,17 @@ const SHOCKWAVE_FRAMES := 10.0
 const SHOCKWAVE_DECAY := 0.85
 const SHOCKWAVE_PARTICLES := 8
 const SHOCKWAVE_SOURCE := "thunder_shockwave"
+# 실플레이 15차(2026-09-17): "충격파가 걸리면 100% 득점" → 보스가 일정 확률로 버틴다(브레이스). 비행당 1회 굴림
+# (GRT-011: 기회당 한 번, 프레임마다 굴리지 않는다), 버티면 그 비행의 충격파는 소진되고 보스는 제자리에서 가드 자세를
+# 지킨다. 전역 RNG(게임플레이 난수). 씰은 boss_brace_chance 를 0/1 로 고정한다.
+const SHOCKWAVE_BOSS_BRACE_CHANCE := 0.4
+const SHOCKWAVE_BRACE_PARTICLES := 3
 
 var _shockwave_fired := false
 var _shockwave_count := 0
+var _shockwave_brace_count := 0
 var _shockwave_serial := -1
+var boss_brace_chance: float = SHOCKWAVE_BOSS_BRACE_CHANCE
 
 
 func reset() -> void:
@@ -33,6 +40,10 @@ func reset() -> void:
 
 func get_shockwave_count() -> int:
 	return _shockwave_count
+
+
+func get_shockwave_brace_count() -> int:
+	return _shockwave_brace_count
 
 
 func update_freeze(delta: float, ball_pos: Vector2, context: Dictionary, deps: Dictionary) -> Dictionary:
@@ -171,6 +182,13 @@ func _apply_thunder_shockwave(power_state: Object, context: Dictionary, deps: Di
 	# 보스 대시·후딜 중이면 걸지 않는다(비행당 1회 소진 → 대시가 닿으면 가드).
 	if _is_boss_dash_or_recovery(deps.get("ai_state", null)):
 		_shockwave_fired = true
+		return
+	# 보스 브레이스: 비행당 한 번 굴려 확률만큼 버틴다(밀리지 않음 = 가드 기회). 굴림은 여기 한 곳, 소진으로 재굴림 없음.
+	if boss_brace_chance > 0.0 and randf() < boss_brace_chance:
+		_shockwave_fired = true
+		_shockwave_brace_count += 1
+		if power_state.has_method("spawn_particles"):
+			power_state.spawn_particles(Vector2(boss_pos.x + boss_width * 0.5, boss_bottom), SHOCKWAVE_BRACE_PARTICLES, 0)
 		return
 	status.apply_status("boss", "slip", SHOCKWAVE_FRAMES, {
 		"knockback_vel": push_dir * SHOCKWAVE_KNOCKBACK_VEL,
