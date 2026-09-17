@@ -11,7 +11,12 @@ const VARIANT_ID := "arachne"
 const WEB_TRAP_COOLDOWN_SEC := 30.0
 const WEB_TRAP_INITIAL_COOLDOWN_SEC := WEB_TRAP_COOLDOWN_SEC
 const WEB_TRAP_TRAVEL_SEC := 35.0 / 60.0
-const WEB_TRAP_DURATION_SEC := 300.0 / 60.0
+# 피드백28 A6(2026-09-17): 거미줄 발사·연쇄 거미줄 발사(분노)의 거미줄 모두 착지 8~10초 뒤 자연 소멸(전역 RNG, 착지당 1회).
+# 옛 계약은 일반 거미줄 5초, 분노 거미줄 영구(remaining -1)였다.
+const WEB_TRAP_DURATION_MIN_SEC := 8.0
+const WEB_TRAP_DURATION_MAX_SEC := 10.0
+# 피드백28 A7: 거미줄 목표 x 는 HUD 로프(기력구슬·활주구슬) 안쪽, 반지름만큼 들여온 범위로 제한한다(구슬 위에 쏘면 패들이 닿을 수 없다).
+# 로프가 없으면(760/비풀블리드) 옛 전장 여백 그대로.
 const WEB_TRAP_RADIUS := 50.0
 const WEB_TRAP_PLAYER_SLOW := 0.40
 const WEB_TRAP_EXPAND_SEC := 12.0 / 60.0
@@ -414,7 +419,7 @@ func _activate_web_trap(context: Dictionary, deps: Dictionary) -> void:
 	var boss_pos := Field.boss_pos(context, BOSS_PADDLE_WIDTH)
 	web_trap_projectile = {
 		"start": boss_pos + Vector2(BOSS_PADDLE_WIDTH * 0.5, BOSS_HITBOX_HEIGHT + 5.0),
-		"target": Vector2(rng.randf_range(Field.x(20.0, context), Field.x(740.0, context)), rng.randf_range(695.0, 720.0) + (Field.Policy.get_player_lane_y(Field.width(context)) - Field.Policy.DEFAULT_PLAYER_LANE_Y)),
+		"target": Vector2(_roll_web_target_x(context, 20.0), rng.randf_range(695.0, 720.0) + (Field.Policy.get_player_lane_y(Field.width(context)) - Field.Policy.DEFAULT_PLAYER_LANE_Y)),
 		"age": 0.0,
 		"duration": WEB_TRAP_TRAVEL_SEC,
 		"golden": rng.randf() < 0.30,
@@ -422,6 +427,28 @@ func _activate_web_trap(context: Dictionary, deps: Dictionary) -> void:
 	}
 	web_trap_cooldown = WEB_TRAP_COOLDOWN_SEC
 	_play_audio(deps, "play_commando_net_gun_capture")
+
+
+# 거미줄 목표 x 허용 구간 [최소, 최대]: 옛 전장 여백(760 기준 margin..760-margin 을 전장 폭으로 사상)과
+# HUD 로프 안쪽(가장자리 + 반지름)의 교집합. 구간이 뒤집히면 가운데 한 점으로 접는다.
+func _web_target_span(context: Dictionary, margin: float) -> Vector2:
+	var low := Field.x(margin, context)
+	var high := Field.x(Field.Policy.DEFAULT_PLAYFIELD_WIDTH - margin, context)
+	var rope_left := float(context.get("player_rope_left", -INF))
+	var rope_right := float(context.get("player_rope_right", INF))
+	if is_finite(rope_left):
+		low = maxf(low, rope_left + WEB_TRAP_RADIUS)
+	if is_finite(rope_right):
+		high = minf(high, rope_right - WEB_TRAP_RADIUS)
+	if low > high:
+		var mid := (low + high) * 0.5
+		return Vector2(mid, mid)
+	return Vector2(low, high)
+
+
+func _roll_web_target_x(context: Dictionary, margin: float) -> float:
+	var span := _web_target_span(context, margin)
+	return rng.randf_range(span.x, span.y)
 
 
 func _update_web_trap_projectile(step: float, context: Dictionary, deps: Dictionary) -> void:
@@ -442,7 +469,7 @@ func _land_web_projectile(projectile: Dictionary) -> void:
 	web_traps.append({
 		"pos": _as_vector2(projectile.get("target", Vector2.ZERO), Vector2.ZERO),
 		"radius": WEB_TRAP_RADIUS,
-		"remaining": -1.0 if bool(projectile.get("rage", false)) else WEB_TRAP_DURATION_SEC,
+		"remaining": rng.randf_range(WEB_TRAP_DURATION_MIN_SEC, WEB_TRAP_DURATION_MAX_SEC),
 		"expand": WEB_TRAP_EXPAND_SEC,
 		"phase": rng.randf_range(0.0, TAU),
 		"visual_rotation": web_presentation_rng.randf_range(-PI, PI),
@@ -461,8 +488,7 @@ func _update_web_traps(step: float, context: Dictionary, deps: Dictionary) -> vo
 		var trap: Dictionary = web_traps[idx]
 		trap["phase"] = float(trap.get("phase", 0.0)) + step * 3.0
 		trap["expand"] = maxf(0.0, float(trap.get("expand", 0.0)) - step)
-		if not bool(trap.get("rage", false)):
-			trap["remaining"] = float(trap.get("remaining", 0.0)) - step
+		trap["remaining"] = float(trap.get("remaining", 0.0)) - step
 		var center := _as_vector2(trap.get("pos", Vector2.ZERO), Vector2.ZERO)
 		var radius := float(trap.get("radius", WEB_TRAP_RADIUS))
 		var trap_rect := Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
@@ -473,7 +499,7 @@ func _update_web_traps(step: float, context: Dictionary, deps: Dictionary) -> vo
 			_play_audio(deps, "play_spider_mine_setup")
 			if bool(trap.get("golden", false)):
 				pending_stars.append({"pos": center, "remaining": GOLDEN_WEB_STAR_DELAY_SEC})
-		if destroyed or float(trap.get("remaining", 1.0)) == 0.0 or float(trap.get("remaining", 1.0)) < -0.001 and not bool(trap.get("rage", false)):
+		if destroyed or float(trap.get("remaining", 1.0)) <= 0.0:
 			_spawn_break_burst(center, bool(trap.get("golden", false)), bool(trap.get("rage", false)))
 			web_traps.remove_at(idx)
 			continue
@@ -673,8 +699,9 @@ func _build_rage_targets(context: Dictionary = {}) -> void:
 			continue
 		var trap: Dictionary = trap_value
 		existing_x.append(_as_vector2(trap.get("pos", Vector2.ZERO), Vector2.ZERO).x)
-	var zone_start := int(Field.x(float(RAGE_TARGET_EDGE_MARGIN), context))
-	var zone_width := int((Field.width(context) - float(zone_start * 2)) / float(RAGE_TARGET_ZONE_COUNT))
+	var span := _web_target_span(context, float(RAGE_TARGET_EDGE_MARGIN))
+	var zone_start := int(span.x)
+	var zone_width := int((span.y - span.x) / float(RAGE_TARGET_ZONE_COUNT))
 	rage_targets.clear()
 	for zone: int in zones:
 		var zone_low := zone_start + zone * zone_width + int(WEB_TRAP_RADIUS)
@@ -698,7 +725,7 @@ func _build_rage_targets(context: Dictionary = {}) -> void:
 
 func _spawn_rage_projectile(context: Dictionary, index: int, deps: Dictionary) -> void:
 	var boss_pos := Field.boss_pos(context, BOSS_PADDLE_WIDTH)
-	var target_x := rage_targets[index] if index >= 0 and index < rage_targets.size() else rng.randf_range(Field.x(30.0, context), Field.x(730.0, context))
+	var target_x := rage_targets[index] if index >= 0 and index < rage_targets.size() else _roll_web_target_x(context, float(RAGE_TARGET_EDGE_MARGIN))
 	rage_projectiles.append({
 		"start": boss_pos + Vector2(BOSS_PADDLE_WIDTH * 0.5, BOSS_HITBOX_HEIGHT + 5.0),
 		"target": Vector2(target_x, rng.randf_range(695.0, 720.0) + (Field.Policy.get_player_lane_y(Field.width(context)) - Field.Policy.DEFAULT_PLAYER_LANE_Y)),

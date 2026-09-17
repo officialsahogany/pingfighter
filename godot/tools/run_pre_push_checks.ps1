@@ -127,6 +127,7 @@ $focusedSmoke = @(
     "res://tests/feedback28_hud_wall_parity_smoke.gd",
     "res://tests/feedback28_command_timing_smoke.gd",
     "res://tests/feedback28_ice_slide_hud_wall_smoke.gd",
+    "res://tests/feedback28_spider_web_lifetime_smoke.gd",
     "res://tests/active_item_hud_vertical_layout_smoke.gd",
     "res://tests/boss_skill_card_wide_anchor_smoke.gd",
     "res://tests/stutter_m5_mythic_sync_smoke.gd",
