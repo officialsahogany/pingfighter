@@ -41,6 +41,7 @@ class Recorder extends RefCounted:
 func _init() -> void:
 	_bake_pixels()
 	_prewarm_and_draw()
+	_floor_art_route()
 	_face_proportions()
 	for failure in _failures:
 		push_error(failure)
@@ -132,6 +133,46 @@ func _prewarm_and_draw() -> void:
 		if call.kind == "texture" and call.texture != baked and call.texture is Texture2D and call.texture.get_size() == Vector2(760.0, HEIGHT) and call.rect == Rect2(0.0, 0.0, 760.0, HEIGHT):
 			legacy_floor += 1
 	_expect(legacy_floor == 1, "legacy 760 draws a 760-wide baked floor as one rect (%d)" % legacy_floor)
+
+
+# 회화 바닥 경로(코덱스 imagegen 자산 대기): 자산이 없으면 단색 폴백(프리웜이 한 번만 존재 확인, 매 프레임 재탐색 없음),
+# 자산을 주입하면 cover 크롭 1:1 + 띠 뒤집기로 깔고 단색 텍스처는 그리지 않는다.
+func _floor_art_route() -> void:
+	var renderer: Object = _adapt("res://scripts/stages/stage2/stage2_playfield_renderer.gd").new()
+	renderer.prewarm_assets()
+	_expect(renderer.floor_art_load_attempted, "prewarm checks the floor art path exactly once (GRT-004)")
+	_expect(str(renderer.FLOOR_ART_PATH).ends_with("stage2_jungle_courtyard_floor_imagegen_v1.png"), "floor art path is the ordered jungle courtyard asset")
+	if not ResourceLoader.exists(renderer.FLOOR_ART_PATH):
+		_expect(not renderer.has_floor_art(), "without the asset the renderer keeps the solid fallback")
+	var art := ImageTexture.create_from_image(Image.create_empty(2000, 1125, false, Image.FORMAT_RGBA8))
+	renderer.floor_art_texture = art
+	var baked: Texture2D = renderer.get_floor_texture()
+	var band := 50.0 / (1594.0 / 1334.0)
+	var wide := Recorder.new()
+	renderer.draw(wide, {"width": WIDE, "height": HEIGHT, "game_offset": Vector2(0.0, 50.0), "render_scale": 1594.0 / 1334.0}, Vector2.ZERO)
+	var field := 0
+	var bands := 0
+	var solid := 0
+	for call in wide.calls:
+		if call.kind == "texture_region" and call.texture == art:
+			if call.rect == Rect2(0.0, 0.0, WIDE, HEIGHT):
+				field += 1
+				# 2000×1125 = 16:9, 전장 1334×750 = 16:9 → cover 크롭은 전체.
+				_expect(absf(call.source.size.x - 2000.0) < 1.0 and absf(call.source.size.y - 1125.0) < 1.0 and absf(call.source.position.y) < 1.0, "cover crop keeps (almost) the whole 16:9 asset (%s)" % str(call.source))
+			elif call.rect == Rect2(0.0, -band, WIDE, -band) or call.rect == Rect2(0.0, HEIGHT, WIDE, -band):
+				bands += 1
+		elif (call.kind == "texture" or call.kind == "texture_region") and call.texture == baked:
+			solid += 1
+	_expect(field == 1 and bands == 2, "floor art draws once 1:1 plus two flipped band strips (field=%d bands=%d)" % [field, bands])
+	_expect(solid == 0, "solid fallback texture is not drawn under the art (%d)" % solid)
+	var legacy := Recorder.new()
+	renderer.draw(legacy, {"width": 760.0, "height": HEIGHT}, Vector2.ZERO)
+	var legacy_art := 0
+	for call in legacy.calls:
+		if call.kind == "texture_region" and call.texture == art and call.rect == Rect2(0.0, 0.0, 760.0, HEIGHT):
+			legacy_art += 1
+			_expect(is_equal_approx(call.source.size.y, 1125.0) and call.source.size.x < 2000.0 and is_equal_approx(call.source.position.x, (2000.0 - call.source.size.x) * 0.5), "legacy 760 takes a centred cover crop of the art (%s)" % str(call.source))
+	_expect(legacy_art == 1, "legacy 760 draws the art once (%d)" % legacy_art)
 
 
 func _face_proportions() -> void:

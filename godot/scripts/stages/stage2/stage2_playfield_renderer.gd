@@ -16,6 +16,10 @@ const CENTER_SOURCE_PATH := "res://assets/sprites/hud/stage2_center_field_flat_i
 const CENTER_FALLBACK_PATH := "res://assets/sprites/hud/stage2_center_field_flat_imagegen_v1.png"
 const BUSH_ATLAS_PATH := "res://assets/sprites/hud/stage2_bush_clump_atlas_imagegen_v3.png"
 const VINE_ATLAS_PATH := "res://assets/sprites/hud/stage2_ingame_boss_vines_imagegen_v2.png"
+# 실플레이 15차(2026-09-17): 정글 마당 회화 바닥(코덱스 imagegen, 1334×750 풀블리드 한 장). 승인 자산이 있으면 이것을 cover 로
+# 깔고, 없으면 단색 텍스처(FloorTextureCache) 폴백. GRT-004: 존재 여부는 프리웜에서 한 번만 확인하고(ResourceLoader.exists)
+# 매 프레임 경로를 다시 찾지 않는다. 가운데 원(반경 130)은 비워 두고 악어 문양·중앙선은 런타임이 그린다.
+const FLOOR_ART_PATH := "res://assets/sprites/hud/stage2_jungle_courtyard_floor_imagegen_v1.png"
 
 const LOGICAL_SIZE := Vector2(600.0, 750.0)
 # 실플레이 15차(2026-09-17): 바닥은 1층·3층처럼 프리웜 때 실제 전장 폭으로 굽는 정글 신전 돌판 텍스처 한 장(FloorTextureCache).
@@ -141,6 +145,8 @@ var perf_samples := {}
 var prewarm_done := false
 var prewarm_step_index := 0
 var floor_texture_cache: RefCounted = FloorTextureCache.new()
+var floor_art_texture: Texture2D = null
+var floor_art_load_attempted := false
 
 
 func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2, perf_logger: Object = null) -> void:
@@ -293,8 +299,9 @@ func _prewarm_assets_step_with_phase_trace() -> bool:
 		4:
 			_mark_textures_loaded_if_attempted()
 			_ensure_layout()
-			# GRT-003: 바닥 텍스처는 첫 전투 프레임이 아니라 여기서 굽는다(≈1~2ms 이미지 베이크).
+			# GRT-003: 바닥 텍스처는 첫 전투 프레임이 아니라 여기서 굽는다(단색 fill).
 			floor_texture_cache.get_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
+			_load_floor_art_texture()
 		_:
 			_mark_textures_loaded_if_attempted()
 			_ensure_layout()
@@ -1173,6 +1180,9 @@ func _draw_rage_tint(canvas: CanvasItem, context: Dictionary, width: float, heig
 # 바닥: 운영 폭으로 구운 텍스처 한 장을 1:1 로. 풀블리드 세로 띠는 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약,
 # 음수 높이 rect). 프리웜(step 4)이 굽고, 없으면 여기서 폴백으로 굽는다.
 func _draw_floor(canvas: CanvasItem, context: Dictionary, width: float, height: float) -> void:
+	if floor_art_texture != null:
+		_draw_floor_art(canvas, context, width, height)
+		return
 	var texture: Texture2D = floor_texture_cache.get_floor_texture(maxi(1, int(ceil(width))), maxi(1, int(ceil(height))))
 	if texture == null:
 		_draw_procedural_fallback(canvas, width, height)
@@ -1187,6 +1197,39 @@ func _draw_floor(canvas: CanvasItem, context: Dictionary, width: float, height: 
 	var rows := minf(source_size.y, band * source_size.y / height)
 	canvas.draw_texture_rect_region(texture, Rect2(0.0, -band, width, -band), Rect2(0.0, 0.0, source_size.x, rows))
 	canvas.draw_texture_rect_region(texture, Rect2(0.0, height, width, -band), Rect2(0.0, source_size.y - rows, source_size.x, rows))
+
+
+# 회화 바닥: 전장 비율로 cover 크롭(가운데 맞춤)해 1:1 로 깔고, 풀블리드 세로 띠는 크롭 창의 가장자리 rows 를 뒤집어 덮는다.
+# 760 모바일/레거시는 같은 자산의 가운데를 잘라 쓴다(거울 스트립 없음).
+func _draw_floor_art(canvas: CanvasItem, context: Dictionary, width: float, height: float) -> void:
+	var source_size := floor_art_texture.get_size()
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		return
+	var cover_scale: float = maxf(width / source_size.x, height / source_size.y)
+	var visible := Vector2(width, height) / cover_scale
+	var source := Rect2((source_size - visible) * 0.5, visible)
+	canvas.draw_texture_rect_region(floor_art_texture, Rect2(0.0, 0.0, width, height), source)
+	if not WidthPolicy.is_full_bleed(width):
+		return
+	var band := WideFloor.vertical_band_field_px(context)
+	if band <= 0.0:
+		return
+	var rows := minf(source.size.y, band * source.size.y / height)
+	canvas.draw_texture_rect_region(floor_art_texture, Rect2(0.0, -band, width, -band), Rect2(source.position, Vector2(source.size.x, rows)))
+	canvas.draw_texture_rect_region(floor_art_texture, Rect2(0.0, height, width, -band), Rect2(Vector2(source.position.x, source.end.y - rows), Vector2(source.size.x, rows)))
+
+
+func _load_floor_art_texture() -> void:
+	if floor_art_load_attempted:
+		return
+	floor_art_load_attempted = true
+	if not ResourceLoader.exists(FLOOR_ART_PATH):
+		return
+	floor_art_texture = ProjectResourceLoader.load_texture(FLOOR_ART_PATH)
+
+
+func has_floor_art() -> bool:
+	return floor_art_texture != null
 
 
 func _floor_cache_width() -> int:
