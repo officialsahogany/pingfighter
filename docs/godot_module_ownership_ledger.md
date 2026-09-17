@@ -7957,9 +7957,10 @@ This section is intentionally long; use search to find the nearest owner.
   (`stage1_center_background_araul_flat_v2.png`) and the mood / ink / cyber /
   vignette grade layers were retired on 2026-09-17 (real play round 14).
 - `scripts/stages/stage2/stage2_playfield_texture_cache.gd`
-  Owns the Stage 2 jungle-temple floor texture construction and its bounded
-  cache (Stage 1/3 pattern): centred 75px slabs with deterministic moss /
-  shaded tones, shallow bevels and grout, baked at the production width.
+  Owns the Stage 2 jungle floor texture construction and its bounded cache
+  (Stage 1/3 pattern): no grid; soil ground with low-frequency moss / grass
+  blotches composed at quarter resolution, plus seeded mossy stones, leaf
+  litter and roots (independent fixed-seed RNG), baked at the production width.
   Instance-owned by `stage2_playfield_renderer`, which now draws this instead
   of the centre-field bitmap and caps the crocodile face x-scale at the 760
   legacy ratio so the wide field no longer stretches it (2026-09-17).

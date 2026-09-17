@@ -1,15 +1,15 @@
 extends SceneTree
 
 # 실플레이 15차(2026-09-17): 2층 맵을 3층처럼 직접 그린다 + 가운데 악어 얼굴 원상복구.
-# 계약: 바닥 = 프리웜 step 4 가 운영 폭(1334)으로 굽는 정글 신전 돌판 텍스처(75px 격자 좌우 대칭, 이끼/그늘 톤, 얕은 모서리,
-# 줄눈) 한 장을 1:1 로(풀블리드 세로 띠 = 가장자리 rows 뒤집기). 옛 비트맵은 바닥으로 그리지 않는다. 얼굴·원의 가로 배율은
+# 계약: 바닥 = 프리웜 step 4 가 운영 폭(1334)으로 굽는 정글 흙바닥 텍스처(격자 없음: 이끼·풀 얼룩 + 이끼 돌 + 낙엽 + 뿌리,
+# 고정 시드 결정적) 한 장을 1:1 로(풀블리드 세로 띠 = 가장자리 rows 뒤집기). 옛 비트맵은 바닥으로 그리지 않는다. 얼굴·원의 가로 배율은
 # 760 레거시(760/600) 상한이라 1334 에서도 760 과 같은 크기이고 전장 가운데(667)에 있다(옛 코드는 scale_x 2.22 로 늘어남).
 const FloorTextureCache := preload("res://scripts/stages/stage2/stage2_playfield_texture_cache.gd")
 const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const WIDE := 1334.0
 const HEIGHT := 750.0
-const BAKE_BUDGET_USEC := 60000
+const BAKE_BUDGET_USEC := 120000
 
 var _failures: Array[String] = []
 
@@ -65,37 +65,93 @@ func _near(a: Color, b: Color, tolerance: float = 2.5 / 255.0) -> bool:
 	return absf(a.r - b.r) <= tolerance and absf(a.g - b.g) <= tolerance and absf(a.b - b.b) <= tolerance
 
 
-func _is_tone(color: Color) -> bool:
-	for tone in [FloorTextureCache.STONE_BASE, FloorTextureCache.STONE_MOSS, FloorTextureCache.STONE_SHADED]:
-		if _near(color, tone):
-			return true
-	return false
-
-
 func _bake_pixels() -> void:
 	var cache: RefCounted = FloorTextureCache.new()
 	var started := Time.get_ticks_usec()
 	var image: Image = cache.build_floor_image(760, 750)
 	var elapsed := Time.get_ticks_usec() - started
 	_expect(elapsed < BAKE_BUDGET_USEC, "floor bake stays a prewarm-sized job (%d usec)" % elapsed)
-	_expect(FloorTextureCache.TILE_SIZE == 75 and FloorTextureCache.grid_origin_x(760) == 5 and FloorTextureCache.grid_origin_x(1334) == 29, "75px temple grid is centred (760→5, 1334→29)")
-	# 줄눈: 세로 x=4|5, 79|80 … 가로 y=0, 74|75 …
-	_expect(_near(image.get_pixel(4, 40), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(5, 40), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(79, 40), FloorTextureCache.STONE_GROUT), "vertical grout seams sit at 5 + 75k")
-	_expect(_near(image.get_pixel(40, 0), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(40, 74), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(40, 75), FloorTextureCache.STONE_GROUT), "horizontal grout seams sit at 75k")
-	var body := image.get_pixel(40, 40)
-	_expect(_is_tone(body), "slab body is one of the temple stone tones (%s)" % str(body))
-	# 얕은 모서리: 위/왼쪽 1px 는 몸통보다 밝고, 아래/오른쪽 1px 는 어둡다.
-	_expect(image.get_pixel(40, 1).r > body.r + 0.02 and image.get_pixel(6, 40).r > body.r + 0.02, "top/left bevel is lighter than the slab body")
-	_expect(image.get_pixel(40, 73).r < body.r - 0.02 and image.get_pixel(78, 40).r < body.r - 0.02, "bottom/right bevel is darker than the slab body")
-	var tones := {}
-	for column in range(5, 700, 75):
-		for row in range(0, 750, 75):
-			var key := str(image.get_pixel(column + 30, row + 30))
-			tones[key] = int(tones.get(key, 0)) + 1
-	_expect(tones.size() == 3, "wear variation uses base, moss and shaded tones (%s)" % str(tones))
-	_expect(int(tones.get(str(FloorTextureCache.STONE_MOSS), 0)) >= 15, "moss slabs are common enough to read as jungle (%d)" % int(tones.get(str(FloorTextureCache.STONE_MOSS), 0)))
-	# 팔레트는 1층(따뜻한 회갈색)·3층(중성 목탄)과 다르게 초록 기가 돈다.
-	_expect(FloorTextureCache.STONE_BASE.g > FloorTextureCache.STONE_BASE.r + 0.03 and FloorTextureCache.STONE_MOSS.g > FloorTextureCache.STONE_MOSS.r + 0.06, "temple palette is green-leaning")
+	_expect(image.get_size() == Vector2i(760, 750), "bake is the full 760x750 field")
+	# 결정적: 같은 폭이면 픽셀까지 같다(연출 RNG 는 고정 시드 독립 인스턴스).
+	var again: Image = cache.build_floor_image(760, 750)
+	_expect(again.get_data() == image.get_data(), "bake is deterministic for the same size")
+	# 정글 톤: 초록이 우세하고(평균 g > r, b), 얼룩 때문에 단색이 아니며(초록 편차), 격자·줄눈 같은 직선 이음새가 없다.
+	var sum := Vector3.ZERO
+	var samples: Array[float] = []
+	var distinct := {}
+	for y in range(20, 750, 70):
+		for x in range(20, 760, 60):
+			if absf(float(y) - 375.0) < 30.0:
+				continue
+			var c := image.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b)
+			samples.append(c.g)
+			distinct[str(c)] = true
+	var mean := sum / float(samples.size())
+	var variance := 0.0
+	for g in samples:
+		variance += (g - mean.y) * (g - mean.y)
+	var deviation := sqrt(variance / float(samples.size()))
+	_expect(mean.y > mean.x + 0.03 and mean.y > mean.z + 0.05, "ground reads green (mean rgb %s)" % str(mean))
+	_expect(deviation > 0.012, "moss/grass blotches vary the ground (green std %.4f)" % deviation)
+	_expect(distinct.size() >= int(samples.size() * 0.6), "ground is organic, not flat tiles (%d distinct of %d)" % [distinct.size(), samples.size()])
+	var seam_runs := 0
+	for y in [40, 200, 560]:
+		var run := 0
+		var longest := 0
+		for x in range(1, 760):
+			if image.get_pixel(x, y) == image.get_pixel(x - 1, y):
+				run += 1
+				longest = maxi(longest, run)
+			else:
+				run = 0
+		if longest >= 40:
+			seam_runs += 1
+	_expect(seam_runs == 0, "no straight flat runs (grid seams / tile bodies) across the ground (%d rows)" % seam_runs)
+	# 돌: 760 에 14개, 악어 원·중앙선을 피해 놓이고 몸통 픽셀은 돌색.
+	var stones: Array = FloorTextureCache.stone_specs(760, 750)
+	_expect(stones.size() == 14, "760 field seeds 14 mossy stones (%d)" % stones.size())
+	var stones_clear := true
+	var stone_pixels := 0
+	for stone in stones:
+		var pos: Vector2 = stone["pos"]
+		var radius: Vector2 = stone["radius"]
+		if pos.distance_to(Vector2(380.0, 375.0)) < 110.0 or absf(pos.y - 375.0) < 26.0:
+			stones_clear = false
+		if _near(image.get_pixel(int(pos.x), int(pos.y + radius.y * 0.1)), FloorTextureCache.STONE, 6.0 / 255.0):
+			stone_pixels += 1
+	_expect(stones_clear, "stones keep clear of the crocodile ring and the centre line")
+	# 낙엽은 돌 뒤에 굽히므로 몇 개는 잎이 돌 위에 떨어질 수 있다(정글답게). 대다수는 돌색 그대로.
+	_expect(stone_pixels >= stones.size() - 4, "most stone bodies are baked in stone grey (%d of %d)" % [stone_pixels, stones.size()])
+	# 낙엽: 70개, 초록 잎은 초록·갈색 잎은 붉은 기.
+	var leaves: Array = FloorTextureCache.leaf_specs(760, 750)
+	_expect(leaves.size() == 70, "760 field seeds 70 leaves (%d)" % leaves.size())
+	var leaf_hits := 0
+	for leaf in leaves:
+		var c := image.get_pixel(int(leaf["pos"].x), int(leaf["pos"].y))
+		if leaf["color"] == FloorTextureCache.LEAF_BROWN:
+			if c.r > c.g:
+				leaf_hits += 1
+		elif c.g > c.r + 0.06:
+			leaf_hits += 1
+	_expect(leaf_hits >= leaves.size() - 4, "leaf centres carry their leaf colour (%d of %d)" % [leaf_hits, leaves.size()])
+	# 뿌리: 4가닥, 가장자리에서 시작해 6점 이상, 선 위 픽셀은 갈색(r >= g).
+	var roots: Array = FloorTextureCache.root_specs(760, 750)
+	_expect(roots.size() == 4, "760 field seeds 4 roots (%d)" % roots.size())
+	var root_hits := 0
+	for root in roots:
+		var points: PackedVector2Array = root["points"]
+		var start: Vector2 = points[0]
+		var on_edge := is_zero_approx(start.x) or is_zero_approx(start.y) or is_equal_approx(start.x, 760.0) or is_equal_approx(start.y, 750.0)
+		var mid: Vector2 = (points[0] + points[1]) * 0.5
+		var inside := mid.x >= 0.0 and mid.x < 760.0 and mid.y >= 0.0 and mid.y < 750.0
+		var c := image.get_pixel(int(mid.x), int(mid.y)) if inside else Color.BLACK
+		if points.size() >= 6 and on_edge and (not inside or c.r >= c.g):
+			root_hits += 1
+	_expect(root_hits == roots.size(), "roots start at an edge, wind 6+ points and bake brown (%d of %d)" % [root_hits, roots.size()])
+	# 폭에 비례한 밀도: 1334 는 돌 25·잎 123.
+	_expect(FloorTextureCache.stone_specs(1334, 750).size() == 25 and FloorTextureCache.leaf_specs(1334, 750).size() == 123, "wide field scales stone/leaf counts with width")
+	_expect(FloorTextureCache.SOIL_BASE.g > FloorTextureCache.SOIL_BASE.r and FloorTextureCache.MOSS_LIGHT.g > FloorTextureCache.MOSS_LIGHT.r + 0.08, "jungle palette is green-leaning")
 
 
 func _prewarm_and_draw() -> void:
