@@ -70,8 +70,7 @@ const CARDS := {
 const HUD_ICON_PATHS := {
 	SOLAR_BOLT: "res://assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb.png",
 	THUNDER_ORB: "res://assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb.png",
-	# 근두운활주 전용 아이콘은 비트맵 레인(코덱스) 대기: 그때까지 근두운비행 구슬을 같이 쓴다.
-	GLIDE_DASH: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
+	GLIDE_DASH: "res://assets/sprites/skills/accepted/feedback28/smasher_nimbus_glide_dash_skill_orb.png",
 	CLOUD_DROP: "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 

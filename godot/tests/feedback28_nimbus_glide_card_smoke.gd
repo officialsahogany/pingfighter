@@ -96,6 +96,10 @@ func _card_contract() -> void:
 	_expect(Nimbus.CARD_GLIDE_DASH == Runtime.GLIDE_DASH, "ride state and runtime share the card id")
 	var icon := str(IconPaths.SMASHER_SKILL_ICON_PATHS.get(Runtime.GLIDE_DASH, ""))
 	_expect(icon.ends_with("_skill_orb.png") and ResourceLoader.exists(icon) and str(Runtime.HUD_ICON_PATHS.get(Runtime.GLIDE_DASH, "")) == icon, "glide card has a skill-orb icon in both maps (%s)" % icon)
+	# 전용 아이콘(코덱스 승격 dc08ad572): 근두운비행 구슬 공유가 아니라 활주 전용 512² 구슬.
+	_expect(icon == "res://assets/sprites/skills/accepted/feedback28/smasher_nimbus_glide_dash_skill_orb.png" and icon != str(IconPaths.SMASHER_SKILL_ICON_PATHS.get("nimbus_ride", "")), "glide card uses its dedicated orb, not the ride orb")
+	var glide_texture: Texture2D = load(icon) as Texture2D
+	_expect(glide_texture != null and Vector2i(glide_texture.get_width(), glide_texture.get_height()) == Vector2i(512, 512), "glide orb imports at 512x512")
 	_expect(Tooltip.CONTROL_ROWS.has(Runtime.GLIDE_DASH), "tooltip control rows exist for the glide card")
 	var snapshot: Dictionary = Runtime.new().build_hud_snapshot({"equipped_skills": ["nimbus_ride"], "max_slots": 5})
 	_expect(snapshot.equipped_skills == Runtime.CARD_ORDER and str(snapshot.skill_data[Runtime.GLIDE_DASH].korean) == "근두운활주" and float(snapshot.cooldown_seconds[Runtime.GLIDE_DASH]) == 5.0, "card HUD snapshot carries the glide card in the third socket")

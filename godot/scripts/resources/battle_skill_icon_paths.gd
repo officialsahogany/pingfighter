@@ -24,7 +24,8 @@ const SMASHER_SKILL_ICON_PATHS := {
 	# 실플레이 9차(2026-09-16): 벼락여우 카드 아트(정사각)를 근두운 구슬 테(금테·원형 알파)에 담은 파생 비트맵.
 	"nimbus_solar_bolt": "res://assets/sprites/skills/smasher_nimbus_solar_bolt_skill_orb.png",
 	"nimbus_thunder_orb": "res://assets/sprites/skills/smasher_nimbus_thunder_orb_skill_orb.png",
-	"nimbus_glide_dash": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
+	# 피드백28 C8 후속: 근두운활주 전용 구슬(코덱스 승격 accepted/feedback28, 수평 활주 구름).
+	"nimbus_glide_dash": "res://assets/sprites/skills/accepted/feedback28/smasher_nimbus_glide_dash_skill_orb.png",
 	"nimbus_cloud_drop": "res://assets/sprites/skills/smasher_nimbus_ride_skill_orb.png",
 }
 
