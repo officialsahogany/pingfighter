@@ -2,6 +2,7 @@ extends SceneTree
 
 const ActiveItemThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
 const ActiveItemThrowGrenadeFlare := preload("res://scripts/items/active_item_throw_grenade_flare.gd")
+const GrenadeExplosionDrawer := preload("res://scripts/effects/grenade_explosion_drawer.gd")
 
 var _failures: Array[String] = []
 
@@ -126,6 +127,10 @@ func _verify_helper_owns_grenade_flare_impact_status() -> void:
 	helper.trigger_grenade_explosion(controller, owner, registry, Vector2(380.0, 75.0))
 
 	_expect(controller.get_explosion_zones().size() == 1, "grenade helper should create explosion zone")
+	_expect(
+		str(controller.get_explosion_zones()[0].get("explosion_style", "")) == GrenadeExplosionDrawer.POKHWATAN_EXPLOSION_STYLE,
+		"Pokhwatan explosion should request its dedicated impact style"
+	)
 	_expect(is_equal_approx(controller.grenade_boss_stun_timer_frames, controller.GRENADE_BOSS_STUN_FRAMES), "grenade helper should apply boss stun")
 	_expect(is_equal_approx(controller.grenade_boss_knockback_timer_frames, controller.GRENADE_BOSS_KNOCKBACK_FRAMES), "grenade helper should apply boss knockback")
 	_expect(is_equal_approx(controller.grenade_boss_knockback_vel, controller.GRENADE_BOSS_KNOCKBACK_POWER), "grenade helper should apply knockback direction")

@@ -2,6 +2,7 @@ extends SceneTree
 
 const ActiveItemThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
 const ActiveItemThrowDynamite := preload("res://scripts/items/active_item_throw_dynamite.gd")
+const DynamiteRenderer := preload("res://scripts/items/active_item_throw_dynamite_renderer.gd")
 
 var _failures: Array[String] = []
 
@@ -215,6 +216,7 @@ func _verify_placed_dynamite_explodes_and_updates_boss_effect() -> void:
 	_expect(controller.get_placed_dynamites().is_empty(), "expired placed dynamite should be removed")
 	_expect(controller.get_dynamite_explosions().size() == 1, "expired placed dynamite should create explosion")
 	var explosion: Dictionary = controller.get_dynamite_explosions()[0]
+	_expect(str(explosion.get("explosion_style", "")) == DynamiteRenderer.POKRYEOL_HWATONG_EXPLOSION_STYLE, "Pokryeol Hwatong should request its dedicated explosion style")
 	_expect(_get_array(explosion, "particles").size() == controller.DYNAMITE_EXPLOSION_FIRE_PARTICLE_COUNT, "explosion should seed fire particles")
 	_expect(_get_array(explosion, "sparks").size() == controller.DYNAMITE_EXPLOSION_SPARK_COUNT, "explosion should seed sparks")
 	_expect(_get_array(explosion, "smoke_clouds").size() == controller.DYNAMITE_EXPLOSION_SMOKE_CLOUD_COUNT, "explosion should seed smoke clouds")
@@ -275,7 +277,7 @@ func _verify_explosion_update_lifecycle() -> void:
 	_expect(controller.get_dynamite_explosions().size() == 1, "fresh explosion should remain alive after one frame")
 	var explosion: Dictionary = controller.get_dynamite_explosions()[0]
 	_expect(float(explosion.get("timer_frames", 0.0)) < timer_before, "explosion timer should tick down")
-	_expect(float(explosion.get("shockwave_radius", 0.0)) > 0.0, "explosion shockwave should expand")
+	_expect(float(explosion.get("shockwave_radius", 0.0)) >= ActiveItemThrowDynamite.POKRYEOL_HWATONG_PRIMARY_SHOCKWAVE_SPEED, "Pokryeol Hwatong pressure wave should expand by its fast first-frame step")
 	_expect(float(explosion.get("progress", 0.0)) > 0.0, "explosion progress should increase")
 
 

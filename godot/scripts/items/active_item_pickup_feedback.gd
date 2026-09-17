@@ -7,27 +7,26 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const DEFAULT_ITEM_COLOR := Color(200.0 / 255.0, 200.0 / 255.0, 200.0 / 255.0)
 const ACTIVE_USE_HINT_FORMAT := "%d번 키로 사용"
 const ITEM_NAME_KO := {
-	"aipill": "AI 알약",
+	"aipill": "신령환",
 	"banana": "바나나",
 	"boomerang": "부메랑",
-	"dynamite": "다이너마이트",
-	"flare": "조명탄",
+	"dynamite": "폭렬화통",
+	"flare": "환광탄",
 	"tear_gas": "최루탄",
-	"gauge_charge": "에너지드링크",
-	"grenade": "수류탄",
+	"gauge_charge": "탕약",
+	"grenade": "폭화탄",
 	"holy_barrier": "금강결계",
-	"long_boost": "거대화포션",
+	"long_boost": "거신단",
 	"vitamin_pill": "경신단",
-	"strange_vial": "기묘한 약병",
 	"magnet_field": "흡인진",
-	"molotov": "화염병",
-	"pandora_box": "판도라의 상자",
-	"regeneration_potion": "재생물약",
+	"molotov": "열화병",
+	"pandora_box": "도깨비 보따리",
+	"regeneration_potion": "원기탕",
 	"soap": "비누",
-	"spider_mine": "스파이더지뢰",
+	"spider_mine": "귀주뢰",
 	"stopwatch": "요술 회중시계",
 	"dash_boost": "축지부",
-	"wall": "벽돌",
+	"wall": "토벽패",
 }
 
 var item_catalog: Object = ActiveItemCatalog.new()
@@ -62,6 +61,8 @@ func _get_item_color(item_data: Dictionary) -> Color:
 func _is_passive_or_mythic_item(item_data: Dictionary) -> bool:
 	var item_type: String = str(item_data.get("type", "")).to_lower()
 	var rarity: String = str(item_data.get("rarity", "")).to_lower()
+	if item_type == "active":
+		return false
 	return item_type == "passive" or rarity == "passive" or item_type == "mythic" or rarity == "mythic" or item_type == "legendary" or rarity == "legendary"
 
 

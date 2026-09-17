@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
+const GrenadeExplosionDrawer := preload("res://scripts/effects/grenade_explosion_drawer.gd")
 
 
 func throw_grenade(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -208,6 +209,7 @@ func trigger_grenade_explosion(controller: Object, owner: Object, registry: Obje
 		"max_duration_frames": _get_float(controller, "GRENADE_EXPLOSION_DURATION_FRAMES"),
 		"active": true,
 		"source": "grenade",
+		"explosion_style": GrenadeExplosionDrawer.POKHWATAN_EXPLOSION_STYLE,
 	})
 	apply_grenade_boss_effect(controller, owner, explosion_center, radius)
 	_destroy_stage2_rocks_in_explosion(owner, registry, explosion_center, radius, "grenade")

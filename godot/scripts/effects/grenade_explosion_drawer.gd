@@ -2,6 +2,7 @@ extends RefCounted
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const GRENADE_EXPLOSION_RADIUS := 190.0
 const GRENADE_EXPLOSION_DURATION_FRAMES := 25.0
@@ -16,15 +17,25 @@ const FIRE_SUPPORT_SMOKE_PUFFS := 9
 const FIRE_SUPPORT_SPARKS := 14
 const FIRE_SUPPORT_DEBRIS_CHUNKS := 12
 const FIRE_SUPPORT_MUSHROOM_PUFFS := 5
+const JINROE_TAN_EXPLOSION_STYLE := "jinroe_tan"
+const POKHWATAN_EXPLOSION_STYLE := JINROE_TAN_EXPLOSION_STYLE
+const JINROE_TAN_IMPACT_STAMP_PATH := "res://assets/sprites/effects/items/jinroe_tan/jinroe_tan_impact_stamp_imagegen_v1.png"
+const POKHWATAN_IMPACT_STAMP_PATH := JINROE_TAN_IMPACT_STAMP_PATH
+
+static var _jinroe_tan_impact_stamp_texture: Texture2D
+static var _jinroe_tan_impact_stamp_load_attempted := false
 
 
 static func prewarm_assets() -> void:
 	ImpactFlareTextureCache.prewarm()
 	ImpactShockwaveTextureCache.prewarm()
+	_get_jinroe_tan_impact_stamp_texture()
 
 
 static func get_texture_layer_count(zone: Dictionary) -> int:
-	return FIRE_SUPPORT_TEXTURE_LAYER_COUNT if _is_fire_support_airstrike(zone) else 0
+	if _is_fire_support_airstrike(zone):
+		return FIRE_SUPPORT_TEXTURE_LAYER_COUNT
+	return 1 if _is_jinroe_tan_explosion(zone) and _get_jinroe_tan_impact_stamp_texture() != null else 0
 
 
 static func are_texture_assets_ready() -> bool:
@@ -33,6 +44,7 @@ static func are_texture_assets_ready() -> bool:
 		and ImpactFlareTextureCache.get_burst_texture() != null
 		and ImpactFlareTextureCache.get_sparkle_texture() != null
 		and ImpactShockwaveTextureCache.get_full_ring_texture() != null
+		and _get_jinroe_tan_impact_stamp_texture() != null
 	)
 
 
@@ -48,6 +60,8 @@ static func draw_zone(canvas: CanvasItem, zone: Dictionary, shake_offset: Vector
 	var is_airstrike: bool = _is_fire_support_airstrike(zone)
 	if is_airstrike:
 		_draw_fire_support_airstrike_layers(canvas, center, radius, elapsed, life, zone)
+	elif _is_jinroe_tan_explosion(zone):
+		_draw_jinroe_tan_impact_layers(canvas, center, radius, elapsed, life)
 
 	var shockwave_radius: float = radius + elapsed * 6.0
 	if shockwave_radius < radius * 2.5:
@@ -105,6 +119,48 @@ static func _is_fire_support_airstrike(zone: Dictionary) -> bool:
 		str(zone.get("explosion_style", "")) == FIRE_SUPPORT_EXPLOSION_STYLE
 		or str(zone.get("weapon_id", "")) == "fire_support"
 	)
+
+
+static func _is_jinroe_tan_explosion(zone: Dictionary) -> bool:
+	return str(zone.get("explosion_style", "")) == JINROE_TAN_EXPLOSION_STYLE
+
+
+static func _draw_jinroe_tan_impact_layers(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	elapsed: float,
+	life: float
+) -> void:
+	var stamp_texture: Texture2D = _get_jinroe_tan_impact_stamp_texture()
+	if stamp_texture != null:
+		var stamp_progress: float = clamp(elapsed / 9.0, 0.0, 1.0)
+		var stamp_radius: float = radius * lerp(0.48, 1.12, stamp_progress)
+		var stamp_alpha: float = min(1.0, (elapsed + 1.0) / 3.0) * pow(life, 0.62) * 0.88
+		var stamp_rect := Rect2(center - Vector2(stamp_radius, stamp_radius), Vector2.ONE * stamp_radius * 2.0)
+		canvas.draw_texture_rect(stamp_texture, stamp_rect, false, Color(1.0, 0.92, 0.72, stamp_alpha))
+
+	var fragment_window: float = clamp(1.0 - elapsed / 14.0, 0.0, 1.0)
+	for index in range(6):
+		var angle: float = float(index) * TAU / 6.0 + 0.28
+		var direction := Vector2(cos(angle), sin(angle))
+		var fragment_pos: Vector2 = center + direction * (radius * 0.28 + elapsed * (4.0 + float(index % 2)))
+		var fragment_size := Vector2(7.0, 13.0) * (0.72 + float(index % 3) * 0.12)
+		canvas.draw_rect(
+			Rect2(fragment_pos - fragment_size * 0.5, fragment_size),
+			Color(0.82, 0.05, 0.035, fragment_window * 0.72)
+		)
+
+
+static func _get_jinroe_tan_impact_stamp_texture() -> Texture2D:
+	if not _jinroe_tan_impact_stamp_load_attempted:
+		_jinroe_tan_impact_stamp_load_attempted = true
+		_jinroe_tan_impact_stamp_texture = ProjectResourceLoader.load_texture(
+			JINROE_TAN_IMPACT_STAMP_PATH,
+			"Missing Jinroe Bomb impact stamp at %s",
+			"Failed to load Jinroe Bomb impact stamp at %s"
+		)
+	return _jinroe_tan_impact_stamp_texture
 
 
 static func _draw_fire_support_airstrike_layers(

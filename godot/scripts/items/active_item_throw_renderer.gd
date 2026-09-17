@@ -17,9 +17,9 @@ const BOOMERANG_METAL_ICON_PATH := ActiveItemCatalog.BOOMERANG_METAL_ICON_PATH
 const BANANA_ICON_PATH := ActiveItemCatalog.BANANA_ICON_PATH
 const SOAP_ICON_PATH := ActiveItemCatalog.SOAP_ICON_PATH
 const GRENADE_THROW_WINDUP_MSEC := 600
-const GRENADE_DRAW_SIZE := 36.0
+const GRENADE_DRAW_SIZE := GrenadeRenderer.GRENADE_DRAW_SIZE
 const FLARE_THROW_WINDUP_MSEC := 600
-const FLARE_DRAW_SIZE := 34.0
+const FLARE_DRAW_SIZE := FlareRenderer.FLARE_DRAW_SIZE
 const TEAR_GAS_THROW_WINDUP_MSEC := 600
 const TEAR_GAS_DRAW_SIZE := 36.0
 const TEAR_GAS_RADIUS := 180.0
@@ -30,7 +30,7 @@ const TEAR_GAS_RENDER_PARTICLE_LIMIT := 14
 const TEAR_GAS_RENDER_TOTAL_PARTICLE_LIMIT := 22
 const TEAR_GAS_PARTICLE_ALPHA_CUTOFF := 0.012
 const TEAR_GAS_PUFF_TEXTURE_SIZE := 96
-const DYNAMITE_DRAW_SIZE := 46.0
+const DYNAMITE_DRAW_SIZE := DynamiteRenderer.DYNAMITE_DRAW_SIZE
 const DYNAMITE_THROW_WINDUP_MSEC := 500
 const LOW_THROW_PREVIEW_Y_ADJUSTMENT := -10.0
 const MOLOTOV_DRAW_SIZE := 36.0
@@ -46,10 +46,12 @@ const SOAP_PARTICLE_ALPHA_CUTOFF := 0.02
 const SPIDER_MINE_DRAW_SIZE := 32.0
 const SPIDER_MINE_THROW_WINDUP_MSEC := 600
 
-var grenade_icon_texture: Texture2D
+var grenade_projectile_texture: Texture2D
 var flare_icon_texture: Texture2D
+var flare_projectile_sheet_texture: Texture2D
 var tear_gas_icon_texture: Texture2D
 var dynamite_icon_texture: Texture2D
+var dynamite_projectile_sheet_texture: Texture2D
 var molotov_icon_texture: Texture2D
 var boomerang_icon_texture: Texture2D
 var boomerang_metal_icon_texture: Texture2D
@@ -59,6 +61,7 @@ var spider_mine_icon_texture: Texture2D
 var spider_mine_crawl_sheet_texture: Texture2D
 var spider_mine_installed_idle_sheet_texture: Texture2D
 var spider_mine_deploy_sheet_texture: Texture2D
+var dynamite_blast_stamp_texture: Texture2D
 
 var _grenade_renderer: Object = GrenadeRenderer.new()
 var _flare_renderer: Object = FlareRenderer.new()
@@ -80,16 +83,19 @@ func prewarm_assets_step() -> bool:
 	match _prewarm_step_index:
 		0:
 			_grenade_renderer.prewarm_assets()
-			grenade_icon_texture = _grenade_renderer.get_grenade_icon_texture()
+			grenade_projectile_texture = _grenade_renderer.get_grenade_projectile_texture()
 		1:
 			_flare_renderer.prewarm_assets()
 			flare_icon_texture = _flare_renderer.get_flare_icon_texture()
+			flare_projectile_sheet_texture = _flare_renderer.get_flare_projectile_sheet_texture()
 		2:
 			_molotov_renderer.prewarm_assets()
 			molotov_icon_texture = _molotov_renderer.get_molotov_icon_texture()
 		3:
 			_dynamite_renderer.prewarm_assets()
 			dynamite_icon_texture = _dynamite_renderer.get_dynamite_icon_texture()
+			dynamite_projectile_sheet_texture = _dynamite_renderer.get_dynamite_projectile_sheet_texture()
+			dynamite_blast_stamp_texture = _dynamite_renderer.get_pokryeol_hwatong_blast_stamp_texture()
 		4:
 			_tear_gas_renderer.prewarm_assets()
 			_touch_texture(_get_tear_gas_icon_texture())
@@ -277,7 +283,7 @@ func _draw_grenade_throw_windups(canvas: CanvasItem, pending_throws: Array, shak
 			_slip_renderer.draw_soap_fallback(canvas, throw_pos, angle, 1.0)
 		elif item_name == "spider_mine":
 			_spider_mine_renderer.draw_spider_mine_windup_fallback(canvas, throw_pos)
-		else:
+		elif item_name == "grenade":
 			_grenade_renderer.draw_grenade_fallback(canvas, throw_pos)
 
 
@@ -339,9 +345,9 @@ func _draw_rotated_texture_region(
 	canvas.draw_polygon(points, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uvs, texture)
 
 
-func _get_grenade_icon_texture() -> Texture2D:
-	grenade_icon_texture = _grenade_renderer.get_grenade_icon_texture()
-	return grenade_icon_texture
+func _get_grenade_projectile_texture() -> Texture2D:
+	grenade_projectile_texture = _grenade_renderer.get_grenade_projectile_texture()
+	return grenade_projectile_texture
 
 
 func _get_flare_icon_texture() -> Texture2D:
@@ -472,7 +478,9 @@ func _get_throw_item_icon_texture(item_name: String, boomerang_metal: bool = fal
 		return _get_soap_icon_texture()
 	if item_name == "spider_mine":
 		return _get_spider_mine_icon_texture()
-	return _get_grenade_icon_texture()
+	if item_name == "grenade":
+		return _get_grenade_projectile_texture()
+	return null
 
 
 func _get_throw_item_draw_size(item_name: String) -> float:

@@ -5,6 +5,7 @@ const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_suppo
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
 const ActiveItemHudVisuals := preload("res://scripts/hud/active_item_hud_visuals.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
+const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 
 var _failures: Array[String] = []
 
@@ -33,7 +34,11 @@ func _verify_runtime_prewarm_loads_item_draw_assets() -> void:
 	_expect(_has_cached_catalog_icon(visuals, mythic_catalog, "megingjord"), "active item prewarm should cache mythic field item icons")
 	_expect(runtime.render_facade.field_renderer.portal_sheet_texture != null, "field prewarm should load portal sheet")
 	_expect(runtime.render_facade.field_renderer.unknown_item_sheet_texture != null, "field prewarm should load unknown item sheet")
-	_expect(runtime.render_facade.throw_renderer.grenade_icon_texture != null, "throw prewarm should load throw icons")
+	# 투척 아이템 정체성(폭화탄/환광탄/폭렬화통): 투사체는 카탈로그 아이콘 그 자체이고 폭렬화통 폭발 스탬프도 프리웜된다.
+	_expect(_is_catalog_icon(runtime.render_facade.throw_renderer.grenade_projectile_texture, ActiveItemCatalog.GRENADE_ICON_PATH), "throw prewarm should use the Pokhwatan catalog icon as its projectile")
+	_expect(_is_catalog_icon(runtime.render_facade.throw_renderer.flare_projectile_sheet_texture, ActiveItemCatalog.FLARE_ICON_PATH), "throw prewarm should use the Hwangwang Bomb catalog icon as its projectile")
+	_expect(_is_catalog_icon(runtime.render_facade.throw_renderer.dynamite_projectile_sheet_texture, ActiveItemCatalog.DYNAMITE_ICON_PATH), "throw prewarm should use the Pokryeol Hwatong catalog icon as its projectile")
+	_expect(runtime.render_facade.throw_renderer.dynamite_blast_stamp_texture != null, "throw prewarm should load the Pokryeol Hwatong explosion stamp")
 	_expect(runtime.render_facade.throw_renderer.spider_mine_crawl_sheet_texture != null, "throw prewarm should load spider mine crawl sheet")
 	_expect(runtime.render_facade.throw_renderer.spider_mine_installed_idle_sheet_texture != null, "throw prewarm should load spider mine installed idle sheet")
 	_expect(runtime.render_facade.throw_renderer.spider_mine_deploy_sheet_texture != null, "throw prewarm should load spider mine deploy sheet")
@@ -57,3 +62,7 @@ func _has_cached_catalog_icon(visuals: Object, catalog: Object, item_name: Strin
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
+
+func _is_catalog_icon(texture: Texture2D, expected_path: String) -> bool:
+	return texture != null and texture.resource_path == expected_path and texture.get_size() == Vector2(256.0, 256.0)

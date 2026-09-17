@@ -4,19 +4,23 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 
 const FLARE_ICON_PATH := ActiveItemCatalog.FLARE_ICON_PATH
+const HWANGWANGTAN_PROJECTILE_SHEET_PATH := FLARE_ICON_PATH
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const FLARE_DRAW_SIZE := 34.0
 const FLARE_RADIUS := 180.0
 const FLARE_FLASH_LAYERS := 1
 const FLARE_GLOW_LAYERS := 1
+const HWANGWANGTAN_TRAIL_POINT_LIMIT := 6
 
 var field_width := FIELD_WIDTH
 var flare_icon_texture: Texture2D
+var flare_projectile_sheet_texture: Texture2D
 
 
 func prewarm_assets() -> void:
 	_touch_texture(get_flare_icon_texture())
+	_touch_texture(get_flare_projectile_sheet_texture())
 
 
 func draw_flares(canvas: CanvasItem, flares: Array, shake_offset: Vector2) -> void:
@@ -28,25 +32,19 @@ func draw_flares(canvas: CanvasItem, flares: Array, shake_offset: Vector2) -> vo
 			continue
 		var flare: Dictionary = flare_value
 		var center: Vector2 = _get_vector2(flare, "position", Vector2.ZERO) + shake_offset
+		var angle: float = float(flare.get("rotation_degrees", 0.0))
 		if bool(flare.get("arrived", false)) and not bool(flare.get("exploded", false)):
 			var timer_frames: int = int(flare.get("timer_frames", 0.0))
 			if timer_frames % 10 < 5:
-				canvas.draw_circle(center, 12.0, Color(1.0, 1.0, 100.0 / 255.0, 0.95))
-			canvas.draw_circle(center, 8.0, Color(1.0, 200.0 / 255.0, 0.0, 1.0), false, 2.0)
+				canvas.draw_circle(center, 14.0, Color(0.62, 0.82, 1.0, 0.34))
+			_draw_hwangwangtan_projectile(canvas, texture, center, angle)
+			canvas.draw_circle(center, 10.0, Color(0.68, 0.42, 1.0, 0.78), false, 2.0)
 			continue
 
-		_draw_projectile_trail(canvas, flare.get("trail", []), shake_offset, 3.5, Color(1.0, 1.0, 180.0 / 255.0, 1.0), 0.34)
+		_draw_projectile_trail(canvas, flare.get("trail", []), shake_offset, 3.5, Color(0.64, 0.86, 1.0, 1.0), 0.42)
 
-		var angle: float = float(flare.get("rotation_degrees", 0.0))
 		if texture != null:
-			_draw_rotated_texture_region(
-				canvas,
-				texture,
-				Rect2(Vector2.ZERO, texture.get_size()),
-				center,
-				Vector2(FLARE_DRAW_SIZE, FLARE_DRAW_SIZE),
-				angle
-			)
+			_draw_hwangwangtan_projectile(canvas, texture, center, angle)
 		else:
 			draw_flare_fallback(canvas, center, 1.0)
 
@@ -80,11 +78,13 @@ func draw_flare_zones(canvas: CanvasItem, flare_zones: Array, shake_offset: Vect
 				var layer_radius: float = radius * (1.0 - float(i) * 0.2)
 				var alpha: float = (100.0 / 255.0) * intensity * (1.0 - float(i) * 0.3)
 				if alpha > 0.0 and layer_radius > 1.0:
-					canvas.draw_circle(center, layer_radius, Color(1.0, 1.0, 200.0 / 255.0, alpha))
+					canvas.draw_circle(center, layer_radius, Color(0.68, 0.54, 1.0, alpha))
 
 
 func draw_flare_fallback(canvas: CanvasItem, center: Vector2, scale: float = 1.0) -> void:
-	canvas.draw_circle(center, 10.0 * scale, Color(1.0, 1.0, 200.0 / 255.0, 1.0))
+	canvas.draw_circle(center, 11.0 * scale, Color(0.10, 0.09, 0.13, 1.0))
+	canvas.draw_circle(center, 7.0 * scale, Color(0.45, 0.30, 0.72, 1.0))
+	canvas.draw_circle(center, 5.0 * scale, Color(0.72, 0.94, 1.0, 1.0))
 
 
 func get_flare_icon_texture() -> Texture2D:
@@ -97,18 +97,47 @@ func get_flare_icon_texture() -> Texture2D:
 	return flare_icon_texture
 
 
+func get_flare_projectile_sheet_texture() -> Texture2D:
+	if flare_projectile_sheet_texture == null:
+		flare_projectile_sheet_texture = get_flare_icon_texture()
+	return flare_projectile_sheet_texture
+
+
+func _draw_hwangwangtan_projectile(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	center: Vector2,
+	angle_degrees: float
+) -> void:
+	if texture == null:
+		draw_flare_fallback(canvas, center, 1.0)
+		return
+	_draw_rotated_texture_region(
+		canvas,
+		texture,
+		Rect2(Vector2.ZERO, texture.get_size()),
+		center,
+		Vector2(FLARE_DRAW_SIZE, FLARE_DRAW_SIZE),
+		angle_degrees
+	)
+
+
 func _draw_projectile_trail(canvas: CanvasItem, trail: Array, shake_offset: Vector2, radius: float, color: Color, alpha_scale: float) -> void:
 	var trail_count: int = trail.size()
 	if trail_count <= 0:
 		return
-	var stride: int = 2 if trail_count > 5 else 1
-	for i in range(0, trail_count, stride):
+	var first_index: int = max(0, trail_count - HWANGWANGTAN_TRAIL_POINT_LIMIT)
+	var visible_count: int = trail_count - first_index
+	for i in range(first_index, trail_count):
 		var trail_pos: Variant = trail[i]
 		if not (trail_pos is Vector2):
 			continue
 		var trail_point: Vector2 = trail_pos
-		var alpha: float = float(i + 1) / float(trail_count) * alpha_scale
-		canvas.draw_circle(trail_point + shake_offset, radius, Color(color.r, color.g, color.b, alpha))
+		var normalized_age: float = float(i - first_index + 1) / float(visible_count)
+		var alpha: float = normalized_age * alpha_scale
+		var point_radius: float = radius * lerpf(0.48, 1.0, normalized_age)
+		canvas.draw_circle(trail_point + shake_offset, point_radius + 1.25, Color(0.50, 0.28, 0.92, alpha * 0.34))
+		canvas.draw_circle(trail_point + shake_offset, point_radius, Color(color.r, color.g, color.b, alpha))
 
 
 func _draw_rotated_texture_region(

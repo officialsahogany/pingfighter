@@ -1,29 +1,34 @@
 extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const GrenadeExplosionDrawer := preload("res://scripts/effects/grenade_explosion_drawer.gd")
+const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 
-const GRENADE_ICON_PATH := ActiveItemCatalog.GRENADE_ICON_PATH
-const GRENADE_DRAW_SIZE := 36.0
+const POKHWATAN_PROJECTILE_PATH := ActiveItemCatalog.GRENADE_ICON_PATH
+const JINROE_TAN_PROJECTILE_PATH := POKHWATAN_PROJECTILE_PATH
+const GRENADE_DRAW_SIZE := 42.0
+const POKHWATAN_TRAIL_POINT_LIMIT := 6
+const JINROE_TAN_TRAIL_POINT_LIMIT := POKHWATAN_TRAIL_POINT_LIMIT
+const POKHWATAN_TRAIL_FRAGMENT_MODULUS := 3
+const JINROE_TAN_TRAIL_FRAGMENT_MODULUS := POKHWATAN_TRAIL_FRAGMENT_MODULUS
 
-var grenade_icon_texture: Texture2D
+var grenade_projectile_texture: Texture2D
 
 
 func prewarm_assets() -> void:
 	GrenadeExplosionDrawer.prewarm_assets()
-	_touch_texture(get_grenade_icon_texture())
+	_touch_texture(get_grenade_projectile_texture())
 
 
 func draw_grenades(canvas: CanvasItem, grenades: Array, shake_offset: Vector2) -> void:
 	if grenades.is_empty():
 		return
-	var texture: Texture2D = get_grenade_icon_texture()
+	var texture: Texture2D = get_grenade_projectile_texture()
 	for grenade_value in grenades:
 		if not (grenade_value is Dictionary):
 			continue
 		var grenade: Dictionary = grenade_value
-		_draw_projectile_trail(canvas, grenade.get("trail", []), shake_offset, 3.0, Color(1.0, 190.0 / 255.0, 80.0 / 255.0, 1.0), 0.28)
+		_draw_pokhwatan_trail(canvas, grenade.get("trail", []), shake_offset)
 
 		var center: Vector2 = _get_vector2(grenade, "position", Vector2.ZERO) + shake_offset
 		var angle: float = float(grenade.get("rotation_degrees", 0.0))
@@ -51,31 +56,51 @@ func draw_explosion_zones(canvas: CanvasItem, explosion_zones: Array, shake_offs
 
 
 func draw_grenade_fallback(canvas: CanvasItem, center: Vector2) -> void:
-	canvas.draw_circle(center, 12.0, Color(80.0 / 255.0, 100.0 / 255.0, 80.0 / 255.0, 1.0))
+	canvas.draw_circle(center, 13.0, Color(0.08, 0.075, 0.085, 1.0))
+	canvas.draw_arc(center, 10.0, -PI * 0.48, PI * 0.48, 12, Color(0.42, 0.39, 0.34, 1.0), 2.0)
+	canvas.draw_arc(center, 10.0, PI * 0.52, PI * 1.48, 12, Color(0.42, 0.39, 0.34, 1.0), 2.0)
+	canvas.draw_line(center + Vector2(-10.0, 1.0), center + Vector2(10.0, 1.0), Color(0.20, 0.18, 0.16, 1.0), 2.0)
+	canvas.draw_rect(Rect2(center + Vector2(-3.0, -17.0), Vector2(6.0, 7.0)), Color(0.38, 0.22, 0.10, 1.0))
+	canvas.draw_line(center + Vector2(0.0, -17.0), center + Vector2(4.0, -21.0), Color(0.18, 0.11, 0.07, 1.0), 3.0)
+	canvas.draw_circle(center + Vector2(5.0, -22.0), 2.8, Color(1.0, 0.46, 0.06, 1.0))
 
 
-func get_grenade_icon_texture() -> Texture2D:
-	if grenade_icon_texture == null:
-		grenade_icon_texture = ProjectResourceLoader.load_texture(
-			GRENADE_ICON_PATH,
-			"Missing grenade icon at %s",
-			"Failed to load grenade icon at %s"
+func get_grenade_projectile_texture() -> Texture2D:
+	if grenade_projectile_texture == null:
+		grenade_projectile_texture = ProjectResourceLoader.load_texture(
+			POKHWATAN_PROJECTILE_PATH,
+			"Missing Pokhwatan projectile texture at %s",
+			"Failed to load Pokhwatan projectile texture at %s"
 		)
-	return grenade_icon_texture
+	return grenade_projectile_texture
 
 
-func _draw_projectile_trail(canvas: CanvasItem, trail: Array, shake_offset: Vector2, radius: float, color: Color, alpha_scale: float) -> void:
+func _draw_pokhwatan_trail(canvas: CanvasItem, trail: Array, shake_offset: Vector2) -> void:
 	var trail_count: int = trail.size()
 	if trail_count <= 0:
 		return
-	var stride: int = 2 if trail_count > 5 else 1
-	for i in range(0, trail_count, stride):
+	var first_index: int = max(0, trail_count - POKHWATAN_TRAIL_POINT_LIMIT)
+	var visible_count: int = trail_count - first_index
+	for i in range(first_index, trail_count):
 		var trail_pos: Variant = trail[i]
 		if not (trail_pos is Vector2):
 			continue
-		var trail_point: Vector2 = trail_pos
-		var alpha: float = float(i + 1) / float(trail_count) * alpha_scale
-		canvas.draw_circle(trail_point + shake_offset, radius, Color(color.r, color.g, color.b, alpha))
+		var raw_trail_point: Vector2 = trail_pos
+		var trail_point: Vector2 = raw_trail_point + shake_offset
+		var ratio: float = float(i - first_index + 1) / float(visible_count)
+		var stable_variant: int = int(posmod(
+			int(floor(raw_trail_point.x)) + int(floor(raw_trail_point.y)),
+			POKHWATAN_TRAIL_FRAGMENT_MODULUS
+		))
+		canvas.draw_circle(trail_point, 2.2 + ratio * 1.8, Color(0.16, 0.13, 0.11, 0.08 + ratio * 0.22))
+		if stable_variant == 0:
+			var ember_offset := Vector2(-2.0 - ratio * 2.0, 1.0)
+			canvas.draw_line(trail_point, trail_point + ember_offset, Color(0.38, 0.28, 0.18, 0.12 + ratio * 0.24), 1.2, true)
+			canvas.draw_circle(trail_point + ember_offset, 1.1 + ratio, Color(1.0, 0.36, 0.04, 0.14 + ratio * 0.34))
+
+
+func _draw_jinroe_tan_trail(canvas: CanvasItem, trail: Array, shake_offset: Vector2) -> void:
+	_draw_pokhwatan_trail(canvas, trail, shake_offset)
 
 
 func _draw_rotated_texture_region(
