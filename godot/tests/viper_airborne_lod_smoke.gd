@@ -192,23 +192,24 @@ func _verify_stage1_pillar_context_uses_lod() -> void:
 		abs(float(playfield_renderer._get_playfield_quality_scale(air_strike_context)) - ViperAirborneLod.LOD_EFFECT_SCALE) < 0.001,
 		"Stage 1 playfield ambience should use the strongest Viper air-strike quality scale"
 	)
+	# 실플레이 14차(2026-09-17): 사이버 스캔라인·글리치 겹은 폐기. 남은 매 프레임 분위기 = 격자 입자·전류선만 LOD 로 줄인다.
 	_expect(
 		playfield_renderer._get_lod_count(
-			Stage1PlayfieldRenderer.STAGE1_CYBER_SCANLINE_COUNT,
-			Stage1PlayfieldRenderer.STAGE1_CYBER_SCANLINE_COUNT_LOD,
-			Stage1PlayfieldRenderer.STAGE1_CYBER_SCANLINE_COUNT_SEVERE_LOD,
+			Stage1PlayfieldRenderer.GRID_PARTICLE_COUNT,
+			Stage1PlayfieldRenderer.GRID_PARTICLE_COUNT_LOD,
+			Stage1PlayfieldRenderer.GRID_PARTICLE_COUNT_SEVERE_LOD,
 			ViperAirborneLod.GLIDE_EFFECT_SCALE
-		) < Stage1PlayfieldRenderer.STAGE1_CYBER_SCANLINE_COUNT,
-		"Stage 1 playfield LOD should reduce ambient scanline work"
+		) < Stage1PlayfieldRenderer.GRID_PARTICLE_COUNT,
+		"Stage 1 playfield LOD should reduce ambient grid particle work"
 	)
 	_expect(
 		playfield_renderer._get_lod_count(
-			Stage1PlayfieldRenderer.STAGE1_CYBER_GLITCH_BAND_COUNT,
-			Stage1PlayfieldRenderer.STAGE1_CYBER_GLITCH_BAND_COUNT_LOD,
-			Stage1PlayfieldRenderer.STAGE1_CYBER_GLITCH_BAND_COUNT_SEVERE_LOD,
+			Stage1PlayfieldRenderer.STADIUM_SPARK_BRANCH_COUNT,
+			Stage1PlayfieldRenderer.STADIUM_SPARK_BRANCH_COUNT_LOD,
+			Stage1PlayfieldRenderer.STADIUM_SPARK_BRANCH_COUNT_SEVERE_LOD,
 			ViperAirborneLod.GLIDE_EFFECT_SCALE
-		) == Stage1PlayfieldRenderer.STAGE1_CYBER_GLITCH_BAND_COUNT_SEVERE_LOD,
-		"Stage 1 severe Viper glide LOD should use the tight ambient glitch budget"
+		) == Stage1PlayfieldRenderer.STADIUM_SPARK_BRANCH_COUNT_SEVERE_LOD,
+		"Stage 1 severe Viper glide LOD should use the tight stadium spark budget"
 	)
 	_expect(
 		abs(float(pillar_scene_drawer._get_pillar_quality_scale(glide_context)) - ViperAirborneLod.GLIDE_EFFECT_SCALE) < 0.001,

@@ -3,6 +3,7 @@ extends SceneTree
 # PW-10 E(실플레이 10차, 2026-09-16) + PW-11 봉인.
 # 1. 풀블리드 세로 레터박스 띠는 필드 가장자리와 같은 그레이드를 받는다: 1층 무드·먹·분위기 그늘, 2층 레이지 틴트,
 #    4층 붉은 조명, 7층 바닥 음영의 사각형이 [−band, height+band] 를 덮는다. 760 레거시는 draw 호출이 바이트 단위로 무변.
+#    1층은 실플레이 14차(2026-09-17)부터 그레이드 겹 없이 구운 바닥 텍스처의 가장자리 rows 거울로 띠를 덮는다.
 # 2. 탑 비전투 760 저작 패널(가짜 엔딩·엔딩 선택·연전 전환)은 드로어가 (폭−760)/2 로 중앙 정렬하고 좌우 여백을 같은
 #    색으로 덮는다. 등정 종료(RUN_SETTLEMENT)는 정산 렌더러가 스스로 처리하므로 드로어는 옮기지 않는다.
 # 픽셀 판정(띠 rows 평균 밝기 − 필드 마지막 rows ≤ 4/255)은 Vulkan QA(wide_letterbox_band_grade_vulkan_qa.gd)가 맡는다.
@@ -96,71 +97,65 @@ func _spans_bands(rect: Rect2, band: float) -> bool:
 	return is_equal_approx(rect.position.y, -band) and is_equal_approx(rect.end.y, HEIGHT + band)
 
 func _verify_stage1() -> void:
+	# 실플레이 14차(2026-09-17): 1층 바닥은 3층처럼 구운 판석 텍스처 한 장(운영 폭 1334 로 구워 1:1). 무드·먹·분위기 그늘
+	# 그레이드는 폐기됐고, 세로 띠는 바닥 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약, 음수 높이 rect).
 	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
 	var band := WideFloor.vertical_band_field_px(CONTEXT_1594)
 	_expect(band > 40.0 and band < 43.0, "1594x996 band in field units ≈ 41.85 (%f)" % band)
-	var floor_tex := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
-	# 실제 draw() 경로: 무드·먹 두 장 + 분위기 그늘 가장자리 단(idx 0)·옆 그늘이 띠를 덮는다.
+	renderer.prewarm_runtime_assets()
+	var floor_tex: Texture2D = renderer.get_floor_texture()
+	_expect(floor_tex != null, "stage1 prewarm bakes the flagstone floor before draw")
 	var canvas := Recorder.new()
-	renderer.draw(canvas, _wide_context({"stage1_center_background_texture": floor_tex}), Vector2.ZERO)
-	var mood := 0
-	var ink := 0
-	var band_rects := 0
-	var field_only_full_rects := 0
+	renderer.draw(canvas, _wide_context(), Vector2.ZERO)
+	var field := 0
+	var above := 0
+	var below := 0
+	var full_width_rects := 0
 	for call in canvas.calls:
-		if call.kind != "rect":
+		if call.kind == "rect" and call.rect.position.x == 0.0 and call.rect.size.x == WIDE:
+			full_width_rects += 1
+		if call.kind == "texture" and call.texture == floor_tex and call.rect == Rect2(0.0, 0.0, WIDE, HEIGHT):
+			field += 1
+		if call.kind != "texture_region" or call.texture != floor_tex:
 			continue
 		var rect: Rect2 = call.rect
-		if rect.position.x == 0.0 and rect.size.x == WIDE and rect.position.y == 0.0 and rect.size.y == HEIGHT:
-			field_only_full_rects += 1
-		if _spans_bands(rect, band):
-			band_rects += 1
-		if _covers_band(rect, band):
-			if call.color == renderer.STAGE1_MOOD_GRADE_COLOR:
-				mood += 1
-			if call.color == renderer.STAGE1_MOOD_INK_COLOR:
-				ink += 1
-	_expect(mood == 1 and ink == 1, "stage1 mood grade and ink cover the bands through the production draw() (mood=%d ink=%d)" % [mood, ink])
-	_expect(band_rects >= 4, "stage1 wide draw covers the bands with mood, ink and the side shadows (%d)" % band_rects)
-	_expect(field_only_full_rects == 0, "stage1 wide draw leaves no full-field-only grade rect (%d)" % field_only_full_rects)
-	# 분위기 그늘: 위 가장자리 단은 −band 에서 시작, 아래 단은 height+band 에서 끝, 옆 그늘은 띠 높이까지.
-	var shadow := Recorder.new()
-	renderer._draw_stage1_ominous_shadow(shadow, WIDE, HEIGHT, 0.5, 1.0, WideFloor.grade_rect(CONTEXT_1594, WIDE, HEIGHT))
-	var rects: Array = shadow.calls.map(func(call: Dictionary) -> Rect2: return call.rect)
-	_expect(rects.size() == renderer.STAGE1_OMINOUS_SHADOW_STEPS * 4, "ominous shadow step count unchanged")
-	var step_h := HEIGHT * 0.20 / float(renderer.STAGE1_OMINOUS_SHADOW_STEPS) + 1.0
-	_expect(is_equal_approx(rects[0].position.y, -band) and is_equal_approx(rects[0].end.y, step_h), "top edge step extends up into the band (%s)" % str(rects[0]))
-	_expect(is_equal_approx(rects[1].end.y, HEIGHT + band) and is_equal_approx(rects[1].position.y, HEIGHT - step_h), "bottom edge step extends down into the band (%s)" % str(rects[1]))
-	_expect(is_equal_approx(rects[2].position.y, -band) and is_equal_approx(rects[2].size.y, HEIGHT + band * 2.0) and is_equal_approx(rects[3].size.y, HEIGHT + band * 2.0), "side shadows span field + both bands")
-	_expect(is_equal_approx(rects[4].position.y, step_h - 1.0) and is_equal_approx(rects[5].end.y, HEIGHT - (step_h - 1.0)), "inner steps stay inside the field")
-	# 760 레거시: 레터박스가 있어도(창 세로 여백) draw 호출이 바이트 단위로 같다.
+		var source: Rect2 = call.source
+		if rect.position.x == 0.0 and rect.size.x == WIDE and is_equal_approx(rect.position.y, -band) and is_equal_approx(rect.size.y, -band) and source.position.y == 0.0:
+			above += 1
+		elif rect.position.x == 0.0 and rect.size.x == WIDE and is_equal_approx(rect.position.y, HEIGHT) and is_equal_approx(rect.size.y, -band) and is_equal_approx(source.end.y, floor_tex.get_size().y):
+			below += 1
+	_expect(field == 1 and floor_tex.get_size() == Vector2(WIDE, HEIGHT), "stage1 floor = one production-width texture drawn 1:1 through the production draw() (%d)" % field)
+	_expect(above == 1 and below == 1, "stage1 letterbox bands are the floor's own edge rows flipped (above=%d below=%d)" % [above, below])
+	_expect(full_width_rects == 0, "stage1 wide draw has no full-width grade rect left over the baked floor (%d)" % full_width_rects)
+	# 760 레거시: 레터박스가 있어도(창 세로 여백) draw 호출이 바이트 단위로 같고 필드 밖에 그리지 않는다.
 	var legacy_plain := Recorder.new()
 	var legacy_boxed := Recorder.new()
 	var legacy_renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
-	legacy_renderer.draw(legacy_plain, {"width": 760.0, "height": HEIGHT, "stage1_center_background_texture": floor_tex, "stage1_floor_vignette_enabled": false}, Vector2.ZERO)
-	legacy_renderer.draw(legacy_boxed, {"width": 760.0, "height": HEIGHT, "stage1_center_background_texture": floor_tex, "stage1_floor_vignette_enabled": false, "game_offset": Vector2(0.0, 50.0), "render_scale": 1.44}, Vector2.ZERO)
-	_expect(_same_grade_rects(legacy_plain.calls, legacy_boxed.calls, 760.0), "760 legacy grade rects are identical with or without a letterbox")
+	legacy_renderer.draw(legacy_plain, {"width": 760.0, "height": HEIGHT}, Vector2.ZERO)
+	legacy_renderer.draw(legacy_boxed, {"width": 760.0, "height": HEIGHT, "game_offset": Vector2(0.0, 50.0), "render_scale": 1.44}, Vector2.ZERO)
+	_expect(_same_static_calls(legacy_plain.calls, legacy_boxed.calls), "760 legacy floor/grade calls are identical with or without a letterbox")
 	var legacy_band_rects := 0
 	for call in legacy_boxed.calls:
-		if call.kind == "rect" and (call.rect.position.y < 0.0 or call.rect.end.y > HEIGHT + 0.001):
+		if call.kind in ["rect", "texture", "texture_region"] and (call.rect.position.y < 0.0 or call.rect.end.y > HEIGHT + 0.001):
 			legacy_band_rects += 1
 	_expect(legacy_band_rects == 0, "760 legacy never draws outside the field (%d)" % legacy_band_rects)
 
-func _grade_rects(calls: Array, width: float) -> Array:
-	# 그레이드 패스 = 전폭(x 0..width) 또는 전높이(y 0..height) 사각형. 글리치 띠·파티클·전류선은 시간·RNG 로 움직이므로 제외.
+# 정적 호출 = 바닥 텍스처·전폭/전높이 사각형. 글리치·파티클·전류선은 시간·RNG 로 움직이므로 제외.
+func _static_calls(calls: Array) -> Array:
 	var result: Array = []
 	for call in calls:
-		if call.kind != "rect":
-			continue
-		var rect: Rect2 = call.rect
-		if (rect.position.x == 0.0 and rect.size.x == width) or (rect.position.y == 0.0 and rect.size.y == HEIGHT):
-			result.append(rect)
+		if call.kind == "texture" or call.kind == "texture_region":
+			result.append([call.kind, call.rect, call.get("source", Rect2())])
+		elif call.kind == "rect":
+			var rect: Rect2 = call.rect
+			if (rect.position.x == 0.0 and rect.size.x == 760.0) or (rect.position.y == 0.0 and rect.size.y == HEIGHT):
+				result.append(["rect", rect, call.color])
 	return result
 
-func _same_grade_rects(a: Array, b: Array, width: float) -> bool:
-	var left := _grade_rects(a, width)
-	var right := _grade_rects(b, width)
-	return left.size() > 8 and left == right
+func _same_static_calls(a: Array, b: Array) -> bool:
+	var left := _static_calls(a)
+	var right := _static_calls(b)
+	return left.size() >= 1 and left == right
 
 func _verify_stage2_stage4() -> void:
 	var band := WideFloor.vertical_band_field_px(CONTEXT_1594)

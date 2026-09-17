@@ -1,6 +1,7 @@
 extends RefCounted
 
 const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art_extension.gd")
+const FloorTextureCache := preload("res://scripts/stages/stage1/stage1_playfield_texture_cache.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
@@ -15,10 +16,11 @@ const DASH_AFTERIMAGE_MAX_ALPHA := 180.0 / 255.0
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_GRID_COLS := 4
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_FRAME_COUNT := 8
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_DRAW_SIZE := Vector2(160.0, 160.0)
-const STADIUM_CIRCLE_RADIUS := 88.0
-const STADIUM_GUIDE_ARC_SEGMENTS := 28
-const STADIUM_GUIDE_ARC_SEGMENTS_LOD := 12
-const STADIUM_GUIDE_ARC_SEGMENTS_SEVERE_LOD := 8
+# 바닥(판석 격자 + 경기장 표시선)은 3층처럼 부팅 때 한 번 굽는 텍스처(FloorTextureCache). 3층과 달리 실제 전장 폭으로
+# 구워(풀블리드 1334 / 레거시·모바일 760) 거울 스트립 이음새 없이 한 장을 1:1 로 그린다. 세로 레터박스 띠는 그 텍스처의
+# 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약).
+const FLOOR_CACHE_HEIGHT := 750
+const STADIUM_CIRCLE_RADIUS := FloorTextureCache.STADIUM_CIRCLE_RADIUS
 const STADIUM_SPARK_MIN_INTERVAL_SEC := 12.0
 const STADIUM_SPARK_MAX_INTERVAL_SEC := 25.0
 const STADIUM_SPARK_BURST_DURATION_SEC := 0.65
@@ -46,56 +48,11 @@ const STAGE1_WALL_FLASH_SIDE_STRIP_STEPS_SEVERE_LOD := 2
 const STAGE1_WALL_FLASH_SATELLITE_COUNT := 2
 const STAGE1_WALL_FLASH_SATELLITE_COUNT_LOD := 1
 const STAGE1_WALL_FLASH_SATELLITE_COUNT_SEVERE_LOD := 1
-const FLOOR_CRACK_COUNT := 5
-const FLOOR_CRACK_COUNT_LOD := 2
-const FLOOR_CRACK_COUNT_SEVERE_LOD := 2
-const FLOOR_MOSS_COUNT := 36
-const FLOOR_MOSS_COUNT_LOD := 12
-const FLOOR_MOSS_COUNT_SEVERE_LOD := 4
-const FLOOR_SPECK_COUNT := 160
-const FLOOR_SPECK_COUNT_LOD := 48
-const FLOOR_SPECK_COUNT_SEVERE_LOD := 12
-const FLOOR_TILE_DRAW_STRIDE_LOD := 3
-const STAGE1_MOOD_GRADE_COLOR := Color(4.0 / 255.0, 9.0 / 255.0, 22.0 / 255.0, 84.0 / 255.0)
-const STAGE1_MOOD_INK_COLOR := Color(0.0, 2.0 / 255.0, 7.0 / 255.0, 56.0 / 255.0)
-const STAGE1_MOOD_EDGE_STEPS := 6
-const STAGE1_MOOD_EDGE_STEPS_LOD := 3
-const STAGE1_MOOD_EDGE_STEPS_SEVERE_LOD := 1
-const STAGE1_MOOD_EDGE_ALPHA := 42.0 / 255.0
-const STAGE1_CYBER_SCANLINE_COUNT := 5
-const STAGE1_CYBER_SCANLINE_COUNT_LOD := 1
-const STAGE1_CYBER_SCANLINE_COUNT_SEVERE_LOD := 0
-const STAGE1_CYBER_GLITCH_BAND_COUNT := 3
-const STAGE1_CYBER_GLITCH_BAND_COUNT_LOD := 1
-const STAGE1_CYBER_GLITCH_BAND_COUNT_SEVERE_LOD := 0
-const STAGE1_CYBER_CIRCUIT_TICK_COUNT := 4
-const STAGE1_CYBER_CIRCUIT_TICK_COUNT_LOD := 1
-const STAGE1_CYBER_CIRCUIT_TICK_COUNT_SEVERE_LOD := 0
-const STAGE1_OMINOUS_SHADOW_STEPS := 7
-const STAGE1_OMINOUS_SHADOW_STEPS_LOD := 3
-const STAGE1_OMINOUS_SHADOW_STEPS_SEVERE_LOD := 1
-const STAGE1_DEPTH_BAND_STEPS := 5
-const STAGE1_DEPTH_BAND_STEPS_LOD := 3
-const STAGE1_DEPTH_BAND_STEPS_SEVERE_LOD := 2
-const STAGE1_DEPTH_FAR_ALPHA := 60.0 / 255.0
-const STAGE1_DEPTH_NEAR_ALPHA := 45.0 / 255.0
-const STAGE1_DEPTH_CENTER_LIGHT_ALPHA := 10.0 / 255.0
-const STAGE1_FLOOR_VIGNETTE_STEPS := 8
-const STAGE1_FLOOR_VIGNETTE_STEPS_LOD := 5
-const STAGE1_FLOOR_VIGNETTE_STEPS_SEVERE_LOD := 3
-const STAGE1_FLOOR_VIGNETTE_OUTER_ALPHA := 55.0 / 255.0
-const STAGE1_FLOOR_VIGNETTE_INNER_ALPHA := 7.0 / 255.0
-const STAGE1_FLOOR_VIGNETTE_CENTER_ALPHA := 6.0 / 255.0
-const STAGE1_FLOOR_EDGE_VIGNETTE_STEPS := 8
-const STAGE1_FLOOR_EDGE_VIGNETTE_STEPS_LOD := 4
-const STAGE1_FLOOR_EDGE_VIGNETTE_STEPS_SEVERE_LOD := 2
 const STAGE1_BORDER_MARK_SPACING := 18
 const STAGE1_BORDER_MARK_SPACING_LOD := 40
 const STAGE1_BORDER_MARK_SPACING_SEVERE_LOD := 60
 const STAGE1_BORDER_CORNER_ARC_SEGMENTS := 16
 const STAGE1_BORDER_CORNER_ARC_SEGMENTS_LOD := 10
-const STAGE1_CYBER_CYAN := Color(0.0, 0.88, 1.0, 1.0)
-const STAGE1_CYBER_MAGENTA := Color(1.0, 0.14, 0.76, 1.0)
 const STAGE1_POST_BORDER_SHADOW := Color(0.0, 3.0 / 255.0, 10.0 / 255.0, 38.0 / 255.0)
 
 var dash_afterimages: Array = []
@@ -106,12 +63,8 @@ var stadium_spark_cycle_index: int = 0
 var stadium_spark_direction: float = 1.0
 var grid_particles: Array[Vector4] = []
 var grid_particle_layout_size := Vector2.ZERO
-var floor_layout_size := Vector2.ZERO
-var floor_tiles: Array = []
-var floor_specks: Array = []
-var floor_moss: Array = []
-var floor_cracks: Array = []
 var _prewarm_step_index := 0
+var floor_texture_cache: RefCounted = FloorTextureCache.new()
 
 
 func prewarm_runtime_assets() -> void:
@@ -122,7 +75,8 @@ func prewarm_runtime_assets() -> void:
 func prewarm_runtime_assets_step() -> bool:
 	match _prewarm_step_index:
 		0:
-			_ensure_floor_layout(PlayfieldWidthPolicy.width_for_stage(1), 750.0)
+			# GRT-003: 바닥 텍스처는 첫 전투 프레임이 아니라 여기서 굽는다(10ms 급 이미지 베이크).
+			floor_texture_cache.get_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
 		1:
 			_ensure_grid_particles(PlayfieldWidthPolicy.width_for_stage(1), 750.0)
 		_:
@@ -136,23 +90,12 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 	var width: float = float(context.get("width", 760.0))
 	var height: float = float(context.get("height", 750.0))
 	var quality_scale: float = _get_playfield_quality_scale(context)
-	var background_texture = context.get("stage1_center_background_texture", null)
-	if background_texture is Texture2D:
-		FloorArtExtension.draw_floor(canvas, background_texture, width, height)
-		var band := FloorArtExtension.vertical_band_field_px(context)
-		FloorArtExtension.draw_vertical_bands(canvas, background_texture, Rect2(0.0, 0.0, width, height), band, band, width)
-	else:
-		_draw_actual_stage1_center_background(canvas, width, height, quality_scale)
+	_draw_floor(canvas, context, width, height)
 	if bool(context.get("sanjeok_map_active", false)):
 		# The authored dirt floor supplies its own lighting. Keep contact feedback;
 		# palace flooring, electric lines and the dancheong border belong to Stage 1.
 		_draw_stage1_wall_contact_flash(canvas, context, width, height, _shake_offset, quality_scale)
 		return
-	_draw_stage1_floor_vignette(canvas, context, width, height, quality_scale)
-	_draw_stage1_depth_layers(canvas, context, width, height, quality_scale)
-	var grade_rect := FloorArtExtension.grade_rect(context, width, height)
-	_draw_stage1_mood_grade(canvas, width, height, quality_scale, grade_rect)
-	_draw_stage1_cyberpunk_atmosphere(canvas, width, height, quality_scale, grade_rect)
 	_draw_stadium_electric_flow(canvas, width, height, quality_scale)
 	_draw_grid_particles(canvas, width, height, quality_scale)
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
@@ -169,403 +112,35 @@ func _draw_stage1_border(canvas: CanvasItem, context: Dictionary, width: float, 
 	_draw_stage1_danjeong_border(canvas, width, height, quality_scale)
 
 
-func _draw_actual_stage1_center_background(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
-	_ensure_floor_layout(width, height)
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), _rgb(72.0, 68.0, 62.0))
-
-	var lod_active: bool = _is_lod_active(quality_scale)
-	var tile_stride: int = FLOOR_TILE_DRAW_STRIDE_LOD if lod_active else 1
-	var tile_index := 0
-	for tile in floor_tiles:
-		if lod_active and tile_index % tile_stride != 0:
-			tile_index += 1
-			continue
-		var rect: Rect2 = _as_rect2(tile.get("rect", Rect2()), Rect2())
-		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-			tile_index += 1
-			continue
-		canvas.draw_rect(rect, tile.get("fill", _rgba(72.0, 68.0, 62.0, 25.0)))
-		canvas.draw_line(rect.position + Vector2(0.0, rect.size.y), rect.end, _rgba(34.0, 31.0, 28.0, 88.0), 1.0)
-		canvas.draw_line(rect.position + Vector2(rect.size.x, 0.0), rect.end, _rgba(34.0, 31.0, 28.0, 72.0), 1.0)
-		if not lod_active:
-			canvas.draw_line(rect.position, rect.position + Vector2(rect.size.x, 0.0), _rgba(88.0, 84.0, 76.0, 24.0), 1.0)
-			canvas.draw_line(rect.position, rect.position + Vector2(0.0, rect.size.y), _rgba(88.0, 84.0, 76.0, 22.0), 1.0)
-		tile_index += 1
-
-	var moss_count: int = _get_lod_count(FLOOR_MOSS_COUNT, FLOOR_MOSS_COUNT_LOD, FLOOR_MOSS_COUNT_SEVERE_LOD, quality_scale)
-	for moss_idx in range(min(moss_count, floor_moss.size())):
-		var moss: Dictionary = floor_moss[moss_idx]
-		canvas.draw_circle(
-			_as_vector2(moss.get("pos", Vector2.ZERO), Vector2.ZERO),
-			float(moss.get("radius", 2.0)),
-			moss.get("color", _rgba(46.0, 58.0, 35.0, 28.0))
-		)
-
-	var crack_count: int = _get_lod_count(FLOOR_CRACK_COUNT, FLOOR_CRACK_COUNT_LOD, FLOOR_CRACK_COUNT_SEVERE_LOD, quality_scale)
-	for crack_idx in range(min(crack_count, floor_cracks.size())):
-		var crack: Dictionary = floor_cracks[crack_idx]
-		var points: Array = crack.get("points", [])
-		if points.size() < 2:
-			continue
-		var dark_color: Color = crack.get("color", _rgba(31.0, 28.0, 25.0, 34.0))
-		for idx in range(points.size() - 1):
-			var start: Vector2 = _as_vector2(points[idx], Vector2.ZERO)
-			var finish: Vector2 = _as_vector2(points[idx + 1], Vector2.ZERO)
-			if not lod_active:
-				canvas.draw_line(start + Vector2(0.0, 1.0), finish + Vector2(0.0, 1.0), _rgba(18.0, 16.0, 14.0, 18.0), 2.0)
-			canvas.draw_line(start, finish, dark_color, 1.0)
-
-	var speck_count: int = _get_lod_count(FLOOR_SPECK_COUNT, FLOOR_SPECK_COUNT_LOD, FLOOR_SPECK_COUNT_SEVERE_LOD, quality_scale)
-	for speck_idx in range(min(speck_count, floor_specks.size())):
-		var speck: Dictionary = floor_specks[speck_idx]
-		var pos: Vector2 = _as_vector2(speck.get("pos", Vector2.ZERO), Vector2.ZERO)
-		canvas.draw_rect(
-			Rect2(pos, Vector2(float(speck.get("size", 1.0)), float(speck.get("size", 1.0)))),
-			speck.get("color", _rgba(140.0, 135.0, 118.0, 36.0))
-		)
-
-	_draw_stadium_guide_marks(canvas, width, height, quality_scale)
-	_draw_floor_edge_vignette(canvas, width, height, quality_scale)
-
-
-func _draw_stage1_depth_layers(
-	canvas: CanvasItem,
-	context: Dictionary,
-	width: float,
-	height: float,
-	quality_scale: float
-) -> void:
-	if not bool(context.get("stage1_depth_layers_enabled", false)):
+# 실플레이 14차(2026-09-17): 1층 바닥을 3층처럼 직접 그린다. 비트맵(araul_flat_v2) + 무드·먹·사이버 스캔라인·글리치·
+# 분위기 그늘·비네트 겹은 폐기 — 운영 폭으로 구운 텍스처 한 장(판석 격자 + 놋쇠 표시선)만 1:1 로 그려서 깔끔하게.
+# 풀블리드 세로 띠는 바닥 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D/E 계약 유지, 거울 스트립 없음).
+func _draw_floor(canvas: CanvasItem, context: Dictionary, width: float, height: float) -> void:
+	var texture: Texture2D = floor_texture_cache.get_floor_texture(maxi(1, int(ceil(width))), maxi(1, int(ceil(height))))
+	if texture == null:
 		return
-	var steps: int = _get_lod_count(
-		STAGE1_DEPTH_BAND_STEPS,
-		STAGE1_DEPTH_BAND_STEPS_LOD,
-		STAGE1_DEPTH_BAND_STEPS_SEVERE_LOD,
-		quality_scale
-	)
-	var far_height: float = height * 0.38
-	var near_start_y: float = height * 0.68
-	var near_height: float = height - near_start_y
-	for idx in range(steps):
-		var t: float = 1.0 - float(idx) / float(steps)
-		var far_band_h: float = max(1.0, far_height / float(steps))
-		var far_alpha: float = STAGE1_DEPTH_FAR_ALPHA * t * t
-		canvas.draw_rect(
-			Rect2(0.0, far_band_h * float(idx), width, far_band_h + 1.0),
-			Color(0.02, 0.08, 0.105, far_alpha)
-		)
-
-		var near_band_h: float = max(1.0, near_height / float(steps))
-		var near_y: float = near_start_y + near_band_h * float(idx)
-		var near_ratio: float = float(idx + 1) / float(steps)
-		var near_alpha: float = STAGE1_DEPTH_NEAR_ALPHA * near_ratio * near_ratio
-		canvas.draw_rect(
-			Rect2(0.0, near_y, width, near_band_h + 1.0),
-			Color(0.82, 0.60, 0.28, near_alpha)
-		)
-
-	var center_h: float = height * 0.20
-	var center_y: float = height * 0.5 - center_h * 0.5
-	canvas.draw_rect(
-		Rect2(width * 0.10, center_y, width * 0.80, center_h),
-		Color(0.48, 0.72, 0.68, STAGE1_DEPTH_CENTER_LIGHT_ALPHA)
-	)
-
-
-func _draw_stage1_floor_vignette(
-	canvas: CanvasItem,
-	context: Dictionary,
-	width: float,
-	height: float,
-	quality_scale: float
-) -> void:
-	if not bool(context.get("stage1_floor_vignette_enabled", true)):
-		return
-	var steps: int = _get_lod_count(
-		STAGE1_FLOOR_VIGNETTE_STEPS,
-		STAGE1_FLOOR_VIGNETTE_STEPS_LOD,
-		STAGE1_FLOOR_VIGNETTE_STEPS_SEVERE_LOD,
-		quality_scale
-	)
-	var ring_thickness: float = min(width, height) / 16.0
-	for idx in range(steps):
-		var inset: float = ring_thickness * float(idx)
-		var outer_rect := Rect2(inset, inset, width - inset * 2.0, height - inset * 2.0)
-		if outer_rect.size.x <= 1.0 or outer_rect.size.y <= 1.0:
-			break
-		var inner_inset: float = min(ring_thickness, min(outer_rect.size.x, outer_rect.size.y) * 0.5)
-		var t: float = float(idx) / float(max(1, steps - 1))
-		var alpha: float = lerp(STAGE1_FLOOR_VIGNETTE_OUTER_ALPHA, STAGE1_FLOOR_VIGNETTE_INNER_ALPHA, t)
-		if not PlayfieldWidthPolicy.is_full_bleed(width):
-			_draw_stage1_vignette_frame(
-				canvas,
-				outer_rect,
-				inner_inset,
-				Color(0.0, 0.02, 0.06, alpha)
-			)
-	canvas.draw_rect(
-		Rect2(width * 0.14, height * 0.16, width * 0.72, height * 0.68),
-		Color(0.95, 0.92, 0.84, STAGE1_FLOOR_VIGNETTE_CENTER_ALPHA)
-	)
-
-
-func _draw_stage1_vignette_frame(canvas: CanvasItem, outer_rect: Rect2, thickness: float, color: Color) -> void:
-	if thickness <= 0.0:
-		return
-	var band: float = min(thickness, min(outer_rect.size.x, outer_rect.size.y) * 0.5)
-	canvas.draw_rect(Rect2(outer_rect.position, Vector2(outer_rect.size.x, band)), color)
-	canvas.draw_rect(
-		Rect2(Vector2(outer_rect.position.x, outer_rect.end.y - band), Vector2(outer_rect.size.x, band)),
-		color
-	)
-	var side_height: float = max(0.0, outer_rect.size.y - band * 2.0)
-	if side_height <= 0.0:
-		return
-	canvas.draw_rect(
-		Rect2(outer_rect.position + Vector2(0.0, band), Vector2(band, side_height)),
-		color
-	)
-	canvas.draw_rect(
-		Rect2(Vector2(outer_rect.end.x - band, outer_rect.position.y + band), Vector2(band, side_height)),
-		color
-	)
-
-
-func _ensure_floor_layout(width: float, height: float) -> void:
-	var layout_size := Vector2(width, height)
-	if floor_layout_size == layout_size and not floor_tiles.is_empty():
-		return
-
-	floor_layout_size = layout_size
-	floor_tiles.clear()
-	floor_specks.clear()
-	floor_moss.clear()
-	floor_cracks.clear()
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 500
-	var y_pos := 18.0
-	var row := 0
-	while y_pos < height - 18.0:
-		var tile_h := 42.0 + float(rng.randi_range(-6, 6))
-		var x_pos := 18.0 + float(row % 2) * float(rng.randi_range(8, 18))
-		while x_pos < width - 18.0:
-			var tile_w := 52.0 + float(rng.randi_range(-10, 12))
-			var tone := float(rng.randi_range(-12, 14))
-			var warm := float(rng.randi_range(-8, 10))
-			floor_tiles.append({
-				"rect": Rect2(x_pos, y_pos, tile_w, tile_h),
-				"fill": _rgba(72.0 + tone + warm, 68.0 + tone + warm * 0.4, 62.0 + tone - warm * 0.2, float(rng.randi_range(18, 42))),
-			})
-			x_pos += tile_w + float(rng.randi_range(2, 5))
-		y_pos += tile_h + float(rng.randi_range(2, 5))
-		row += 1
-
-	rng.seed = 99
-	for _i in range(FLOOR_CRACK_COUNT):
-		var points: Array[Vector2] = []
-		var current := Vector2(rng.randf_range(85.0, width - 85.0), rng.randf_range(65.0, height - 65.0))
-		var angle := rng.randf_range(0.0, TAU)
-		points.append(current)
-		for _segment in range(rng.randi_range(4, 8)):
-			angle += rng.randf_range(-0.62, 0.62)
-			var length := rng.randf_range(7.0, 19.0)
-			current += Vector2(cos(angle), sin(angle)) * length
-			current.x = clamp(current.x, 14.0, width - 14.0)
-			current.y = clamp(current.y, 14.0, height - 14.0)
-			points.append(current)
-		floor_cracks.append({
-			"points": points,
-			"color": _rgba(32.0, 29.0, 25.0, float(rng.randi_range(20, 42))),
-		})
-
-	rng.seed = 333
-	for _i in range(FLOOR_MOSS_COUNT):
-		floor_moss.append({
-			"pos": Vector2(rng.randf_range(18.0, width - 18.0), rng.randf_range(18.0, height - 18.0)),
-			"radius": rng.randf_range(1.0, 4.0),
-			"color": _rgba(rng.randf_range(43.0, 62.0), rng.randf_range(54.0, 72.0), rng.randf_range(34.0, 46.0), rng.randf_range(12.0, 34.0)),
-	})
-
-	rng.seed = 42
-	for _i in range(FLOOR_SPECK_COUNT):
-		var shade := float(rng.randi_range(-18, 18))
-		var bright := rng.randf() < 0.24
-		var base := 148.0 if bright else 58.0
-		floor_specks.append({
-			"pos": Vector2(rng.randf_range(1.0, width - 2.0), rng.randf_range(1.0, height - 2.0)),
-			"size": 1.0 if rng.randf() < 0.82 else 2.0,
-			"color": _rgba(base + shade, base + shade * 0.9, base - 12.0 + shade * 0.6, rng.randf_range(14.0, 58.0)),
-		})
-
-
-func _draw_stadium_guide_marks(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
-	var center := Vector2(width * 0.5, height * 0.5)
-	var scale: float = min(width / 760.0, height / 750.0)
-	var radius: float = STADIUM_CIRCLE_RADIUS * scale
-	var shadow_color := _rgba(24.0, 22.0, 18.0, 95.0)
-	var line_color := _rgba(112.0, 96.0, 68.0, 135.0)
-	var highlight_color := _rgba(164.0, 146.0, 102.0, 55.0)
-	var arc_segments: int = _get_lod_count(
-		STADIUM_GUIDE_ARC_SEGMENTS,
-		STADIUM_GUIDE_ARC_SEGMENTS_LOD,
-		STADIUM_GUIDE_ARC_SEGMENTS_SEVERE_LOD,
-		quality_scale
-	)
-
-	canvas.draw_line(Vector2(0.0, center.y + 1.0), Vector2(width, center.y + 1.0), shadow_color, 4.0)
-	canvas.draw_line(Vector2(0.0, center.y), Vector2(width, center.y), line_color, 3.0)
-	canvas.draw_line(Vector2(0.0, center.y - 1.0), Vector2(width, center.y - 1.0), highlight_color, 1.0)
-	canvas.draw_arc(center, radius + 1.0, 0.0, TAU, arc_segments, shadow_color, 4.0)
-	canvas.draw_arc(center, radius, 0.0, TAU, arc_segments, line_color, 3.0)
-	canvas.draw_arc(center, max(1.0, radius - 1.0), 0.0, TAU, arc_segments, highlight_color, 1.0)
-	canvas.draw_circle(center, 4.0 * scale, line_color)
-
-
-func _draw_floor_edge_vignette(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
-	if PlayfieldWidthPolicy.is_full_bleed(width):
-		return
-	var edge_steps: int = _get_lod_count(
-		STAGE1_FLOOR_EDGE_VIGNETTE_STEPS,
-		STAGE1_FLOOR_EDGE_VIGNETTE_STEPS_LOD,
-		STAGE1_FLOOR_EDGE_VIGNETTE_STEPS_SEVERE_LOD,
-		quality_scale
-	)
-	for idx in range(edge_steps):
-		var t := 1.0 - float(idx) / float(edge_steps)
-		var alpha := 7.0 * t * t
-		var color := _rgba(13.0, 12.0, 10.0, alpha)
-		canvas.draw_rect(Rect2(0.0, float(idx), width, 1.0), color)
-		canvas.draw_rect(Rect2(0.0, height - 1.0 - float(idx), width, 1.0), color)
-		canvas.draw_rect(Rect2(float(idx), 0.0, 1.0, height), color)
-		canvas.draw_rect(Rect2(width - 1.0 - float(idx), 0.0, 1.0, height), color)
-
-
-func _draw_stage1_mood_grade(canvas: CanvasItem, width: float, height: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
-	# 풀블리드: 세로 레터박스 띠까지 같은 무드·먹 그레이드(PW-10 E). 빈 rect = 필드 사각형(760 레거시 무변).
-	var rect := grade_rect if grade_rect.size.y > 0.0 else Rect2(0.0, 0.0, width, height)
-	canvas.draw_rect(rect, STAGE1_MOOD_GRADE_COLOR)
-	canvas.draw_rect(rect, STAGE1_MOOD_INK_COLOR)
-	if PlayfieldWidthPolicy.is_full_bleed(width):
-		return
-	var edge_steps: int = _get_lod_count(STAGE1_MOOD_EDGE_STEPS, STAGE1_MOOD_EDGE_STEPS_LOD, STAGE1_MOOD_EDGE_STEPS_SEVERE_LOD, quality_scale)
-	for idx in range(edge_steps):
-		var t := 1.0 - float(idx) / float(edge_steps)
-		var alpha := STAGE1_MOOD_EDGE_ALPHA * t * t
-		var color := Color(4.0 / 255.0, 7.0 / 255.0, 11.0 / 255.0, alpha)
-		var offset := float(idx)
-		canvas.draw_rect(Rect2(0.0, offset, width, 1.0), color)
-		canvas.draw_rect(Rect2(0.0, height - 1.0 - offset, width, 1.0), color)
-		canvas.draw_rect(Rect2(offset, 0.0, 1.0, height), color)
-		canvas.draw_rect(Rect2(width - 1.0 - offset, 0.0, 1.0, height), color)
-
-
-func _draw_stage1_cyberpunk_atmosphere(canvas: CanvasItem, width: float, height: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
-	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0017)
-	_draw_stage1_ominous_shadow(canvas, width, height, pulse, quality_scale, grade_rect)
-	var cyan_alpha: float = 0.030 + pulse * 0.016
-	var magenta_alpha: float = 0.020 + (1.0 - pulse) * 0.014
+	canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
-		canvas.draw_line(Vector2(14.0, 0.0), Vector2(14.0, height), _with_alpha(STAGE1_CYBER_CYAN, cyan_alpha), 1.0, true)
-		canvas.draw_line(Vector2(width - 15.0, 0.0), Vector2(width - 15.0, height), _with_alpha(STAGE1_CYBER_MAGENTA, magenta_alpha), 1.0, true)
-	canvas.draw_line(Vector2(0.0, height * 0.5), Vector2(width, height * 0.5), _with_alpha(STAGE1_CYBER_CYAN, 0.024 + pulse * 0.014), 1.0, true)
-	canvas.draw_line(Vector2(0.0, height * 0.5 + 5.0), Vector2(width, height * 0.5 + 5.0), _with_alpha(STAGE1_CYBER_MAGENTA, 0.014 + (1.0 - pulse) * 0.010), 1.0, true)
-	var scanline_count: int = _get_lod_count(
-		STAGE1_CYBER_SCANLINE_COUNT,
-		STAGE1_CYBER_SCANLINE_COUNT_LOD,
-		STAGE1_CYBER_SCANLINE_COUNT_SEVERE_LOD,
-		quality_scale
-	)
-	for idx in range(scanline_count):
-		var ratio: float = (float(idx) + 1.0) / float(scanline_count + 1)
-		var y: float = height * ratio
-		var alpha: float = 0.007 + 0.006 * sin(float(idx) * 1.73 + pulse * TAU)
-		canvas.draw_line(Vector2(0.0, y), Vector2(width, y), _with_alpha(STAGE1_CYBER_CYAN, alpha), 1.0, true)
-	_draw_stage1_signal_glitches(canvas, width, height, pulse, quality_scale)
-	_draw_stage1_circuit_ticks(canvas, width, height, pulse, quality_scale)
-
-
-func _draw_stage1_ominous_shadow(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float, grade_rect: Rect2 = Rect2()) -> void:
-	var steps: int = _get_lod_count(
-		STAGE1_OMINOUS_SHADOW_STEPS,
-		STAGE1_OMINOUS_SHADOW_STEPS_LOD,
-		STAGE1_OMINOUS_SHADOW_STEPS_SEVERE_LOD,
-		quality_scale
-	)
-	var top_span: float = height * 0.20
-	var side_span: float = width * 0.16
-	# 풀블리드 세로 띠(PW-10 E): 가장자리 단(idx 0)과 옆 그늘을 띠까지 늘려 필드 끝 rows 와 같은 그늘을 받게 한다.
-	var band_above: float = maxf(0.0, -grade_rect.position.y) if grade_rect.size.y > 0.0 else 0.0
-	var band_below: float = maxf(0.0, grade_rect.end.y - height) if grade_rect.size.y > 0.0 else 0.0
-	for idx in range(steps):
-		var t: float = 1.0 - float(idx) / float(steps)
-		var alpha: float = (0.040 + pulse * 0.010) * t * t
-		var top_y: float = (top_span / float(steps)) * float(idx)
-		var top_h: float = float(max(1.0, top_span / float(steps) + 1.0))
-		var side_x: float = (side_span / float(steps)) * float(idx)
-		var side_w: float = float(max(1.0, side_span / float(steps) + 1.0))
-		var color := Color(0.0, 2.0 / 255.0, 8.0 / 255.0, alpha)
-		var edge_above: float = band_above if idx == 0 else 0.0
-		var edge_below: float = band_below if idx == 0 else 0.0
-		canvas.draw_rect(Rect2(0.0, top_y - edge_above, width, top_h + edge_above), color)
-		canvas.draw_rect(Rect2(0.0, height - top_y - top_h, width, top_h + edge_below), color)
-		canvas.draw_rect(Rect2(side_x, -band_above, side_w, height + band_above + band_below), color)
-		canvas.draw_rect(Rect2(width - side_x - side_w, -band_above, side_w, height + band_above + band_below), color)
-
-
-func _draw_stage1_signal_glitches(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float) -> void:
-	var glitch_count: int = _get_lod_count(
-		STAGE1_CYBER_GLITCH_BAND_COUNT,
-		STAGE1_CYBER_GLITCH_BAND_COUNT_LOD,
-		STAGE1_CYBER_GLITCH_BAND_COUNT_SEVERE_LOD,
-		quality_scale
-	)
-	if glitch_count <= 0:
 		return
-	var now: float = float(Time.get_ticks_msec()) * 0.001
-	for idx in range(glitch_count):
-		var phase: float = now * (0.57 + float(idx) * 0.09) + float(idx) * 2.31
-		var flicker: float = float(max(0.0, sin(phase * 3.0)))
-		if flicker < 0.44:
-			continue
-		var x: float = fposmod(sin(phase) * 0.5 + 0.5 + float(idx) * 0.173, 1.0) * width
-		var y: float = height * (0.16 + 0.68 * fposmod(cos(phase * 0.73) * 0.5 + 0.5, 1.0))
-		var band_w: float = 18.0 + 10.0 * sin(phase * 1.7)
-		var band_h: float = 2.0 + float(idx % 3)
-		var dark_alpha: float = (0.040 + 0.025 * flicker) * clamp(quality_scale, 0.55, 1.0)
-		canvas.draw_rect(Rect2(x - band_w * 0.5, y - band_h * 0.5, band_w, band_h), Color(0.0, 0.0, 0.0, dark_alpha))
-		var neon_color := STAGE1_CYBER_CYAN if idx % 2 == 0 else STAGE1_CYBER_MAGENTA
-		var offset: float = 2.0 + float(idx % 2)
-		canvas.draw_line(
-			Vector2(x - band_w * 0.55, y - offset),
-			Vector2(x + band_w * 0.35, y - offset),
-			_with_alpha(neon_color, (0.040 + pulse * 0.020) * flicker),
-			1.0,
-			true
-		)
+	var band := FloorArtExtension.vertical_band_field_px(context)
+	if band <= 0.0:
+		return
+	# 위 띠 = 바닥 위쪽 rows 를 뒤집어 [−band, 0), 아래 띠 = 아래쪽 rows 를 뒤집어 [height, height + band).
+	# 음수 높이 rect 는 그 자리([pos, pos + |h|])에서 세로로 뒤집혀 그려진다(WideFloor 와 같은 규약).
+	var source_size := texture.get_size()
+	var rows := minf(source_size.y, band * source_size.y / height)
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, -band, width, -band), Rect2(0.0, 0.0, source_size.x, rows))
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, height, width, -band), Rect2(0.0, source_size.y - rows, source_size.x, rows))
 
 
-func _draw_stage1_circuit_ticks(canvas: CanvasItem, width: float, height: float, pulse: float, quality_scale: float) -> void:
-	var tick_count: int = _get_lod_count(
-		STAGE1_CYBER_CIRCUIT_TICK_COUNT,
-		STAGE1_CYBER_CIRCUIT_TICK_COUNT_LOD,
-		STAGE1_CYBER_CIRCUIT_TICK_COUNT_SEVERE_LOD,
-		quality_scale
-	)
-	var alpha_cyan: float = 0.030 + pulse * 0.014
-	var alpha_magenta: float = 0.024 + (1.0 - pulse) * 0.012
-	for idx in range(tick_count):
-		var ratio: float = (float(idx) + 1.0) / float(tick_count + 1)
-		var y: float = height * ratio
-		var tick_len: float = 11.0 + float(idx % 3) * 6.0
-		var left_color := _with_alpha(STAGE1_CYBER_CYAN, alpha_cyan * (0.72 + 0.08 * float(idx % 2)))
-		var right_color := _with_alpha(STAGE1_CYBER_MAGENTA, alpha_magenta * (0.68 + 0.10 * float((idx + 1) % 2)))
-		canvas.draw_line(Vector2(20.0, y), Vector2(20.0 + tick_len, y), left_color, 1.0, true)
-		canvas.draw_line(Vector2(width - 20.0 - tick_len, y + 3.0), Vector2(width - 20.0, y + 3.0), right_color, 1.0, true)
-		if idx % 2 == 0:
-			canvas.draw_line(Vector2(20.0 + tick_len, y), Vector2(20.0 + tick_len, y + 7.0), left_color, 1.0, true)
-		else:
-			canvas.draw_line(Vector2(width - 20.0 - tick_len, y - 4.0), Vector2(width - 20.0 - tick_len, y + 3.0), right_color, 1.0, true)
+# 프리웜이 굽는 폭 = 이 층의 운영 전장 폭(데스크톱 풀블리드 1334, 모바일 760).
+func _floor_cache_width() -> int:
+	return maxi(1, int(ceil(PlayfieldWidthPolicy.width_for_stage(1))))
+
+
+# 비생성 조회(씰·QA): 프리웜이 구운 운영 폭 텍스처. 없으면 null.
+func get_floor_texture() -> Texture2D:
+	return floor_texture_cache.peek_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
 
 
 func _draw_stage1_danjeong_border(canvas: CanvasItem, width: float, height: float, quality_scale: float) -> void:
@@ -1155,10 +730,6 @@ func _rgb(r: float, g: float, b: float) -> Color:
 
 func _rgba(r: float, g: float, b: float, a: float) -> Color:
 	return Color(r / 255.0, g / 255.0, b / 255.0, clamp(a / 255.0, 0.0, 1.0))
-
-
-func _with_alpha(color: Color, alpha: float) -> Color:
-	return Color(color.r, color.g, color.b, clamp(alpha, 0.0, 1.0))
 
 
 func _as_rect2(value, fallback: Rect2) -> Rect2:

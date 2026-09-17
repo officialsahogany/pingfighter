@@ -55,8 +55,12 @@ func _init() -> void:
 	var renderer_script := _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd")
 	var background_script := _adapt("res://scripts/stages/stage1/stage1_pillar_background.gd")
 	var renderer: Object = renderer_script.new()
+	# 실플레이 14차(2026-09-17): 바닥은 비트맵이 아니라 프리웜이 구운 판석 텍스처(3층 방식). 비트맵 키는 무시된다.
 	var floor_tex := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
 	var border_tex := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
+	renderer.prewarm_runtime_assets()
+	var baked_floor: Texture2D = renderer.get_floor_texture()
+	_expect(baked_floor != null and baked_floor.get_size() == Vector2(Policy.width_for_stage(1), 750), "prewarm bakes the flagstone floor at the production width")
 	for width: float in [Policy.STAGE1_PLAYFIELD_WIDTH, 760.0]:
 		var wide := width > 760.0
 		var canvas := Recorder.new()
@@ -64,31 +68,36 @@ func _init() -> void:
 		var floor_calls := 0
 		var border_calls := 0
 		var shadows := 0
+		var bitmap_calls := 0
 		for call in canvas.textures:
-			if call[0] == floor_tex:
+			if call[0] == baked_floor:
 				floor_calls += 1
+			if call[0] == floor_tex:
+				bitmap_calls += 1
 			if call[0] == border_tex:
 				border_calls += 1
+		_expect(bitmap_calls == 0, "retired bitmap floor is never drawn")
 		for call in canvas.rects:
 			if call[1] == renderer.STAGE1_POST_BORDER_SHADOW:
 				shadows += 1
-		_expect(floor_calls == (3 if wide else 1), "floor mirror strips retained")
+		_expect(floor_calls == (1 if wide else 0), "wide draws the prewarmed production-width floor once; legacy 760 bakes its own width")
+		var floor_textures := 0
+		for call in canvas.textures:
+			if call[0] is Texture2D and call[0] != border_tex and call[0] != floor_tex:
+				floor_textures += 1
+		_expect(floor_textures == 1, "exactly one floor texture draw at any width (no mirror strips)")
 		_expect(border_calls == (0 if wide else 1), "bitmap border wide off / legacy on")
 		_expect(shadows == (0 if wide else 1), "post border shadow wide off / legacy on")
 		var perimeter_lines := 0
 		for line in canvas.lines:
 			if line[0].y == 0.0 and line[1].y == 750.0 and line[0].x == line[1].x:
 				perimeter_lines += 1
-		_expect(perimeter_lines == (0 if wide else 2), "cyber perimeter lines wide off / legacy on")
-		canvas.rects.clear()
-		renderer._draw_stage1_mood_grade(canvas, width, 750.0, 1.0)
-		_expect(canvas.rects.size() == 2 if wide else canvas.rects.size() > 2, "mood fills retained without one pixel border")
-		canvas.rects.clear()
-		renderer._draw_stage1_floor_vignette(canvas, {}, width, 750.0, 1.0)
-		_expect(canvas.rects.size() == 1 if wide else canvas.rects.size() > 1, "floor light retained; frame bands removed")
-		canvas.rects.clear()
-		renderer._draw_floor_edge_vignette(canvas, width, 750.0, 1.0)
-		_expect(canvas.rects.is_empty() if wide else not canvas.rects.is_empty(), "fallback edge lines wide off / legacy on")
+		_expect(perimeter_lines == 0, "cyber perimeter lines retired on both widths")
+		var full_field_rects := 0
+		for call in canvas.rects:
+			if call[0] == Rect2(0.0, 0.0, width, 750.0) and call[1] != renderer.STAGE1_POST_BORDER_SHADOW:
+				full_field_rects += 1
+		_expect(full_field_rects == 0, "no full-field mood/ink grade rect remains over the baked floor")
 		canvas.rects.clear()
 		renderer._draw_stage1_danjeong_border(canvas, width, 750.0, 1.0)
 		_expect(canvas.rects.is_empty() if wide else not canvas.rects.is_empty(), "procedural border bands wide off / legacy on")

@@ -7950,10 +7950,19 @@ This section is intentionally long; use search to find the nearest owner.
   renderers. Stage 1 render modules should reuse this helper instead of
   duplicating local `_as_vector2` / `_as_color` bodies.
 - `scripts/stages/stage1/stage1_playfield_renderer.gd`
-  Owns Stage 1 court background drawing, including the Python-generated dark
-  stone central field PNG, dancheong border, stadium electric-flow / particle
-  accents, and Smasher sprite-silhouette dash afterimages. The renderer keeps
-  a procedural floor fallback for missing background assets.
+  Owns Stage 1 court background drawing: the directly drawn flagstone floor
+  (one prewarmed texture drawn 1:1, letterbox bands as flipped edge rows),
+  dancheong border, stadium electric-flow / particle accents, and Smasher
+  sprite-silhouette dash afterimages. The bitmap floor
+  (`stage1_center_background_araul_flat_v2.png`) and the mood / ink / cyber /
+  vignette grade layers were retired on 2026-09-17 (real play round 14).
+- `scripts/stages/stage1/stage1_playfield_texture_cache.gd`
+  Owns Stage 1 flagstone floor texture construction and its bounded cache
+  (Stage 3 texture-cache pattern): centred 50px grid with deterministic wear
+  tones and grout, brass stadium marks (centre line broken inside the circle,
+  ring, dot) baked into the image at the production width. Instance-owned by
+  the playfield renderer; the landing intro preview peeks it through the
+  registry without instantiating.
 - `scripts/stages/stage1/stage1_player_actor_renderer.gd`
   Owns Stage 1 Smasher actor drawing: hover / breath / hit-pose offsets,
   attack-sheet draw-size anchoring, active-item throw-pose offsets,

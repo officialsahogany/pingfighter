@@ -168,7 +168,7 @@ func _draw_descent(canvas: CanvasItem, owner: Object, registry: Object, view_siz
 			final_rect.get_center() - final_rect.size * arena_scale * 0.5,
 			final_rect.size * arena_scale
 		)
-		_draw_game_preview(canvas, owner, arena_rect)
+		_draw_game_preview(canvas, owner, registry, arena_rect)
 		_draw_arena_border(canvas, arena_rect, arena_scale)
 
 	_draw_stage_text(canvas, view_size, t)
@@ -188,7 +188,7 @@ func _draw_landing_shake(canvas: CanvasItem, owner: Object, registry: Object, vi
 		sin(seed * 2.7 + float(current_stage)) * 8.0 * decay,
 		cos(seed * 3.1 + float(current_stage) * 0.7) * 8.0 * decay
 	)
-	_draw_game_preview(canvas, owner, Rect2(final_rect.position + offset, final_rect.size))
+	_draw_game_preview(canvas, owner, registry, Rect2(final_rect.position + offset, final_rect.size))
 	_draw_encounter_reveal_overlay(canvas, final_rect, reveal_progress)
 
 
@@ -207,18 +207,23 @@ func _draw_landing_background(canvas: CanvasItem, target: Rect2, alpha: float) -
 	_draw_fallback_space(canvas, target, alpha)
 
 
-func _draw_game_preview(canvas: CanvasItem, owner: Object, target: Rect2) -> void:
+func _draw_game_preview(canvas: CanvasItem, owner: Object, registry: Object, target: Rect2) -> void:
 	if target.size.x <= 1.0 or target.size.y <= 1.0:
 		return
 	canvas.draw_rect(target.grow(4.0), Color(0.0, 0.0, 0.0, 0.72))
 	canvas.draw_set_transform(target.position, 0.0, Vector2(target.size.x / game_width, target.size.y / GAME_HEIGHT))
-	_draw_playfield_snapshot(canvas, owner)
+	_draw_playfield_snapshot(canvas, owner, registry)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object) -> void:
+func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object, registry: Object = null) -> void:
 	var textures: Dictionary = BattleSceneOwnerReader.get_dictionary(owner, "battle_textures")
-	var background = textures.get("stage1_center_background_texture", null)
+	# 1층 경기장 미리보기는 실제 1층 바닥과 같은 구운 판석 텍스처를 쓴다(렌더러 인스턴스 캐시를 레지스트리 비생성 조회, 굽지 않음).
+	var background: Texture2D = _peek_stage1_floor_texture(registry) if current_stage == 1 else null
+	if background == null:
+		var legacy_background = textures.get("stage1_center_background_texture", null)
+		if legacy_background is Texture2D:
+			background = legacy_background
 	if background is Texture2D:
 		FloorArtExtension.draw_floor(canvas, background, game_width, GAME_HEIGHT)
 	else:
@@ -229,6 +234,18 @@ func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object) -> void:
 		FloorArtExtension.draw_border(canvas, border, game_width, GAME_HEIGHT)
 	else:
 		canvas.draw_rect(Rect2(4.0, 4.0, game_width - 8.0, GAME_HEIGHT - 8.0), Color(0.74, 0.58, 0.24, 0.9), false, 4.0)
+
+
+func _peek_stage1_floor_texture(registry: Object) -> Texture2D:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var actor_renderer: Object = registry.get_cached_instance("stage1_actor_renderer")
+	if actor_renderer == null:
+		return null
+	var playfield: Variant = actor_renderer.get("playfield_renderer")
+	if playfield is Object and (playfield as Object).has_method("get_floor_texture"):
+		return playfield.get_floor_texture()
+	return null
 
 
 func _draw_fallback_playfield(canvas: CanvasItem) -> void:

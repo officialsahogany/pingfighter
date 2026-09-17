@@ -86,6 +86,8 @@ func _run() -> void:
 
 func _get_floor_texture() -> Texture2D:
 	match _stage:
+		1:
+			return _module("stage1_actor_renderer").playfield_renderer.get_floor_texture()
 		2:
 			return _module("stage2_actor_renderer").playfield_renderer.center_source_texture
 		3:
