@@ -1,5 +1,6 @@
 extends RefCounted
 
+const RicochetSlash := preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd")
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
 const PaddleBounceBossPostHitHandler := preload("res://scripts/ball/paddle_bounce_boss_post_hit_handler.gd")
@@ -76,6 +77,9 @@ func apply(
 	var clear_smasher_wheel_speed_cap := false
 	var speed_limit_disabled_override: Variant = null
 	if is_player:
+		var carry_runtime: Object = deps.get("viper_skill_runtime", null)
+		if carry_runtime != null and carry_runtime.has_method("clear_blade_carry_guard_slow"):
+			carry_runtime.clear_blade_carry_guard_slow()
 		var gauge_before_player_hit: float = special_gauge
 		# 신령환 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
 		# 히트로 게이지를 소진해 알약을 끌 수 있으므로, "접촉 시점" 활성 상태를
@@ -311,6 +315,10 @@ func apply(
 		_perf_end(perf_logger, "paddle_bounce.post_hit.boss", boss_start)
 		ball_pos = _get_vector2(boss_result, "ball_pos", ball_pos)
 		ball_vel = _get_vector2(boss_result, "ball_vel", ball_vel)
+		# 피드백28 B1: 검기탄이 끌고 와 놓은 공을 보스가 가드하면 되돌아오는 속도를 한 번 −40%.
+		if viper_skill_runtime != null and viper_skill_runtime.has_method("consume_blade_carry_guard_slow") and bool(viper_skill_runtime.consume_blade_carry_guard_slow()):
+			ball_vel *= RicochetSlash.GUARD_RETURN_SPEED_SCALE
+			context["blade_carry_guard_slow_applied"] = true
 		ball_spin_strength = float(boss_result.get("ball_spin_strength", ball_spin_strength))
 		drive_speed_increase = float(boss_result.get("drive_speed_increase", drive_speed_increase))
 		drive_hit_boss = bool(boss_result.get("drive_hit_boss", drive_hit_boss))

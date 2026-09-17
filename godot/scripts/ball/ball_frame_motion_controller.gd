@@ -1,6 +1,7 @@
 extends RefCounted
 
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
+const RicochetSlash := preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 
@@ -134,7 +135,16 @@ func _get_effective_speed_cap(scene: Dictionary, impact_boost: float, deps: Dict
 	var event_combat: Object = EventCombatIdentity.skill_state(deps)
 	if event_combat != null:
 		speed_cap = maxf(speed_cap, event_combat.get_ball_speed_cap() * maxf(1.0, impact_boost))
+	# 피드백28 B1: 검기탄이 끌고 온 공을 보스가 가드한 되돌림은 다음 플레이어 타격까지 캡도 −40%
+	# (보스 반사는 임팩트 부스트로 캡에 붙는 일이 많아 원속도만 줄이면 캡이 되살린다).
+	if _is_viper_guard_return_slow_active(deps):
+		speed_cap *= RicochetSlash.GUARD_RETURN_SPEED_SCALE
 	return speed_cap
+
+
+func _is_viper_guard_return_slow_active(deps: Dictionary) -> bool:
+	var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
+	return viper_skill_runtime != null and viper_skill_runtime.has_method("is_blade_guard_return_slow_active") and bool(viper_skill_runtime.is_blade_guard_return_slow_active())
 
 
 func _get_dalji_vision_speed_cap(deps: Dictionary) -> float:

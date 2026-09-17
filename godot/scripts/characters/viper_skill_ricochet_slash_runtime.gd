@@ -30,6 +30,8 @@ const EXIT_BALL_HIT_COOLDOWN := 4.0
 const CARRY_SNAP_RATE := 0.35
 const CARRY_TIP_GAP := 2.0
 const RELEASE_SPEED_CAP := 30.0
+# 피드백28 B1: 끌고 간 공을 보스가 가드하면 되돌아오는 속도 −40%(한 번).
+const GUARD_RETURN_SPEED_SCALE := 0.6
 const BOSS_STUN_FRAMES := 27.0
 const BOSS_KNOCKBACK_VEL := 25.2
 const MAX_PROJECTILES := 2
@@ -348,6 +350,9 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			if bool(projectile["boss_hit"]) or touches_boss:
 				_queue_carry_release(projectile)
 				result.merge(consume_ball_release(runtime), true)
+				# 피드백28 B1: 보스 앞에서 놓은 공 — 보스가 가드해 되돌리면 그 속도를 한 번 −40%.
+				if runtime.has_method("arm_blade_carry_guard_slow"):
+					runtime.arm_blade_carry_guard_slow()
 			else:
 				result["ball_pos"] = carried_pos
 				result["ball_vel"] = velocity

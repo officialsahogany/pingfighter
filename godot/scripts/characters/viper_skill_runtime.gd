@@ -198,6 +198,11 @@ var blade_projectile_active := false; var blade_projectile_pos := Vector2.ZERO; 
 var blade_projectile_width := BLADE_BASE_WIDTH; var blade_projectile_hit_ball := false; var blade_projectile_trail: Array = []
 var blade_projectile_fadeout := false; var blade_projectile_fadeout_frames := 0.0; var blade_air_combo_window := false; var blade_air_fire_frames := 0.0
 var blade_dark_combo_window := false; var blade_dark_fire_frames := 0.0; var blade_hit_speed_cap_active := 0.0
+# 피드백28 B1(2026-09-17): 검기탄이 끌고 간 공을 보스가 가드하면 되돌아오는 공 속도를 한 번 −40%. 방출 시 무장, 보스 타격
+# 1회에 소비, 플레이어 타격·라운드 리셋에 해제.
+var blade_carry_guard_slow_pending := false
+# 소비 뒤 다음 플레이어 타격까지 유효속도 캡도 0.6배(보스 반사가 임팩트 부스트로 캡에 붙는 경우까지 −40%).
+var blade_guard_return_slow_active := false
 var dark_blade_window := false; var dark_blade_window_frames := 0.0; var blade_spin_sound_active := false; var blade_spin_audio: Object = null; var blade_followup_projectiles: Array = []
 var nerve_strike_active := false; var nerve_strike_phase := 0; var nerve_strike_phase_frames := 0.0
 var nerve_strike_start_pos := Vector2.ZERO; var nerve_strike_pos := Vector2.ZERO; var nerve_strike_dash_target_pos := Vector2.ZERO
@@ -457,6 +462,16 @@ func get_ball_collision_context() -> Dictionary:
 	return _m7_ball_context.duplicate(true)
 func get_blade_hit_speed_cap() -> float: return max(0.0, blade_hit_speed_cap_active)
 func clear_blade_hit_speed_cap() -> void: blade_hit_speed_cap_active = 0.0
+func arm_blade_carry_guard_slow() -> void: blade_carry_guard_slow_pending = true
+func clear_blade_carry_guard_slow() -> void:
+	blade_carry_guard_slow_pending = false
+	blade_guard_return_slow_active = false
+func consume_blade_carry_guard_slow() -> bool:
+	var armed := blade_carry_guard_slow_pending
+	blade_carry_guard_slow_pending = false
+	blade_guard_return_slow_active = armed
+	return armed
+func is_blade_guard_return_slow_active() -> bool: return blade_guard_return_slow_active
 func is_phantom_kick_speed_limit_disabled() -> bool: return phantom_kick_speed_limit_disabled
 func get_boss_ai_context() -> Dictionary:
 	var context: Dictionary = context_builder.build_boss_ai_context(self)
