@@ -110,7 +110,7 @@ func _get_floor_texture() -> Texture2D:
 		2:
 			return _module("stage2_actor_renderer").playfield_renderer.get_floor_texture()
 		3:
-			return _module("stage3_actor_renderer").playfield_renderer.checker_texture_cache.get("760:750:0")
+			return _module("stage3_actor_renderer").playfield_renderer.get_floor_texture()
 		4:
 			return _module("stage4_actor_renderer").playfield_renderer.center_background
 		5:

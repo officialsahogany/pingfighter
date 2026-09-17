@@ -151,7 +151,8 @@ func prewarm_assets_step() -> bool:
 		@warning_ignore("integer_division")
 		var phase: int = int(_prewarm_step_index / 2)
 		if _prewarm_step_index % 2 == 0:
-			_get_checker_texture(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT, phase)
+			# 풀블리드는 운영 폭(타일 배수로 올림)으로 굽고 1:1 로 그린다(GRT-003: 첫 전투 프레임 베이크 금지).
+			_get_checker_texture(_floor_cache_width(), DEFAULT_CACHE_HEIGHT, phase)
 		else:
 			_get_border_texture(DEFAULT_CACHE_WIDTH, DEFAULT_CACHE_HEIGHT, phase)
 	else:
@@ -217,15 +218,46 @@ func _make_heart_particle(width: float, height: float, initial: bool) -> Diction
 	return _presentation_state.make_heart_particle(width, height, initial)
 
 
+# 실플레이 15차(2026-09-17, "3층은 기존 패턴 그대로 정리만"): 풀블리드에서 760 캐시를 거울 스트립으로 이어 붙이면
+# 760 = 15칸 + 10px 조각이 이음새에서 20px 가는 칸으로 두 번 나타났다. 이제 운영 폭을 타일 배수(1350)로 올려 굽고
+# 가운데 1334 창을 1:1 로 잘라 그려(양끝 42px 대칭 조각) 이음새가 없다. 무늬·리듬·색은 캐시 그대로. 760 레거시는 무변.
 func _draw_background_pattern(canvas: CanvasItem, width: float, height: float, band: float = 0.0) -> void:
-	var cache_width: int = DEFAULT_CACHE_WIDTH if WidthPolicy.is_full_bleed(width) else maxi(1, int(ceil(width)))
+	var full_bleed := WidthPolicy.is_full_bleed(width)
+	var cache_width: int = _padded_cache_width(width) if full_bleed else maxi(1, int(ceil(width)))
 	var cache_height: int = maxi(1, int(ceil(height)))
 	var texture: Texture2D = _get_checker_texture(cache_width, cache_height, emotional_phase)
-	if texture != null:
-		if WidthPolicy.is_full_bleed(width):
-			WideFloor.draw_in_rect(canvas, texture, Rect2(0.0, 0.0, width, height), width, Color.WHITE, Rect2(), band, band)
-		else:
-			canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
+	if texture == null:
+		return
+	if not full_bleed:
+		canvas.draw_texture_rect(texture, Rect2(0.0, 0.0, width, height), false)
+		return
+	var source_size := texture.get_size()
+	var source_x: float = floorf((source_size.x - width) * 0.5)
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, 0.0, width, height), Rect2(source_x, 0.0, width, source_size.y))
+	if band <= 0.0:
+		return
+	# 세로 레터박스 띠 = 바닥 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약, 음수 높이 rect).
+	var rows := minf(source_size.y, band * source_size.y / height)
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, -band, width, -band), Rect2(source_x, 0.0, width, rows))
+	canvas.draw_texture_rect_region(texture, Rect2(0.0, height, width, -band), Rect2(source_x, source_size.y - rows, width, rows))
+
+
+# 풀블리드 캐시 폭 = 전장 폭을 타일 크기 배수로 올린 값(1334 → 1350): 가운데 창을 잘라 쓰면 양끝 조각이 대칭이다.
+static func _padded_cache_width(width: float) -> int:
+	var tile: int = Stage3PlayfieldTextureCache.TILE_SIZE
+	return maxi(tile, int(ceil(width / float(tile))) * tile)
+
+
+# 프리웜이 굽는 폭 = 이 층의 운영 전장 폭(데스크톱 풀블리드 1334 → 1350, 모바일 760).
+func _floor_cache_width() -> int:
+	var width: float = WidthPolicy.width_for_stage(3)
+	return _padded_cache_width(width) if WidthPolicy.is_full_bleed(width) else maxi(1, int(ceil(width)))
+
+
+# 비생성 조회(씰·QA): 프리웜이 구운 운영 폭·현재 국면 바닥 텍스처. 없으면 null.
+func get_floor_texture() -> Texture2D:
+	var cached: Variant = _playfield_texture_cache.checker_texture_cache.get("%d:%d:%d" % [_floor_cache_width(), DEFAULT_CACHE_HEIGHT, wrapi(emotional_phase, 0, 3)], null)
+	return cached if cached is Texture2D else null
 
 
 func get_performance_snapshot() -> Dictionary:
