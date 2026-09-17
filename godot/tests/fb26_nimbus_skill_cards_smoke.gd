@@ -76,7 +76,7 @@ class Flight extends RefCounted:
 	func launch() -> void:
 		step({"down_pressed": true})
 		step({})
-		now += 150
+		now += 120  # 피드백28 A3: 더블탭 창 180ms 안(17+120+17=154)
 		step({"down_pressed": true})
 		step({}, 60)
 	# 벼락여우 스킬이 launch 컨텍스트의 registry 를 붙들므로(registry.modules → runtime → skill → registry 순환)
@@ -186,7 +186,7 @@ func _flight_input_contract() -> void:
 	before = flight.gauge
 	flight.step({"down_pressed": true})
 	flight.step({})
-	flight.now += 150
+	flight.now += 120  # 피드백28 A3: 180ms 창 안
 	var landed: Dictionary = flight.step({"down_pressed": true})
 	_expect(bool(landed.get("mystic_landed", false)) and flight.state.state == Nimbus.Phase.IDLE, "S double tap in flight = 운폭낙하 (instant landing)")
 	_expect(is_equal_approx(flight.gauge, before) and flight.runtime.get_cast_count(Runtime.CLOUD_DROP) == 1, "운폭낙하 costs nothing and is counted")

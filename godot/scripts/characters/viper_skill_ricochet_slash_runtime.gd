@@ -6,7 +6,8 @@ const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_re
 const ViperRicochetSlashFxHost := preload("res://scripts/characters/viper_ricochet_slash_fx_host.gd")
 const BladePieces := preload("res://scripts/characters/viper_ricochet_blade_texture_cache.gd")
 const SKILL_ID := "ricochet_slash"
-const DOUBLE_TAP_MSEC := 250
+# 피드백28 A3(2026-09-17): 검기탄 더블탭 창 250 → 180ms(원치 않는 발동 방지, 근두운비행과 같은 값).
+const DOUBLE_TAP_MSEC := 180
 const RETAP_IGNORE_MSEC := 200
 const SWING_SECONDS := 0.4
 const SLASH_FRAME_SECONDS := 0.032

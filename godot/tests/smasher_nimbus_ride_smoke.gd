@@ -138,7 +138,8 @@ func _step(input: Dictionary = {}, frames: int = 1) -> void:
 		state.finalize_position(now, pos)
 
 
-func _tap_pair(gap: int = 200, held_mouse: bool = false) -> void:
+# 피드백28 A3: 더블탭 창 180ms — 150 은 통과, 200·300 은 미발동.
+func _tap_pair(gap: int = 150, held_mouse: bool = false) -> void:
 	_step({"down_pressed": true, "mouse_left_pressed": held_mouse})
 	_step({"mouse_left_pressed": held_mouse})
 	now += gap - 34
@@ -166,7 +167,11 @@ func _run() -> void:
 	_tap_pair(300)
 	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "300ms phase=%s gauge=%s" % [state.state, gauge])
 	_fresh()
-	_tap_pair(200, true)
+	_tap_pair(200)
+	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 1, "200ms (old window) phase=%s gauge=%s" % [state.state, gauge])
+	_check(Nimbus.DOUBLE_TAP_MSEC == 180, 1, "double tap window is 180ms (%d)" % Nimbus.DOUBLE_TAP_MSEC)
+	_fresh()
+	_tap_pair(150, true)
 	_check(state.state == Nimbus.Phase.IDLE and gauge == 500.0, 2, "claimed phase=%s gauge=%s" % [state.state, gauge])
 	var void_state := Void.new()
 	_check(void_state.is_command_armable(now, gauge, controls, deps), 2, "void_armable=%s gauge=%s" % [void_state.is_command_armable(now, gauge, controls, deps), gauge])
@@ -822,7 +827,8 @@ func _nr7_fly(altitude: float = 175.0, x: float = 100.0) -> void:
 	deps["movement_state"] = Movement.new()
 
 
-func _nr7_direction_pair(key: String, gap: int = 200) -> void:
+# 피드백28 A3: 비행 중 대시(A A / D D)도 같은 180ms 창 — 150 통과, 181 미발동, 180 경계 통과.
+func _nr7_direction_pair(key: String, gap: int = 150) -> void:
 	_step({key: true})
 	_step()
 	now += gap - 34
@@ -945,8 +951,8 @@ func _test_glide_dash() -> void:
 	_step({"right_pressed": true})
 	_check(state._glide_speed == 0.0 and deps["dash_state"].token_state.dash_tokens == 1, 27, "glide A-D rejects token=%s" % deps["dash_state"].token_state.dash_tokens)
 	_nr7_fly()
-	_nr7_direction_pair("right_pressed", 251)
-	_check(state._glide_speed == 0.0, 27, "glide 251ms rejects speed=%s" % state._glide_speed)
+	_nr7_direction_pair("right_pressed", 181)
+	_check(state._glide_speed == 0.0, 27, "glide 181ms rejects speed=%s" % state._glide_speed)
 	_nr7_fly(175, 595)
 	_nr7_direction_pair("right_pressed")
 	_check(pos.x == 605.0 and state._glide_speed == 0.0, 27, "glide wall x=%s speed=%s" % [pos.x, state._glide_speed])
@@ -976,8 +982,8 @@ func _test_glide_dash() -> void:
 		_step({"right_pressed": true})
 		_check(state._glide_speed == 0.0 and deps["dash_state"].token_state.dash_tokens == 1, 27, "glide buffered tap discarded lock=%s" % lock)
 	_nr7_fly()
-	_nr7_direction_pair("left_pressed", 250)
-	_check(pos.x == 62.5 and state._glide_dir == -1.0, 27, "glide left250 x=%s dir=%s" % [pos.x, state._glide_dir])
+	_nr7_direction_pair("left_pressed", 180)
+	_check(pos.x == 62.5 and state._glide_dir == -1.0, 27, "glide left180 x=%s dir=%s" % [pos.x, state._glide_dir])
 	_tap_pair()
 	_check(state.state == Nimbus.Phase.IDLE and pos == Vector2(302.5, 700) and state._glide_speed == 0.0, 26, "glide mystic phase=%s pos=%s glide=%s" % [state.state, pos, state._glide_speed])
 	seed(72728)

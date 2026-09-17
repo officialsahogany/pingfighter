@@ -10,7 +10,11 @@ const SKILL_NAME := "smasher_wheel"
 const GAUGE_COST := 240.0
 const DURATION_MSEC := 1200
 const CUTIN_FREEZE_DURATION := 1.65
-const COMMAND_WINDOW_MSEC := 600
+# 피드백28 A4(2026-09-17): A→W→D 키 사이 간격 600 → 350ms 로 조이고, 마지막 키 뒤 발동 유예를 따로 120ms 로 둔다.
+# 옛 계약은 마지막 키에서 600ms 까지 발동을 허용해(막힌 게이트가 입력을 버리지 않고 미루는 GRT-050 경로) "시간이 지나서
+# 뒤늦게 발동"했다. 유예를 넘긴 입력은 버린다.
+const COMMAND_WINDOW_MSEC := 350
+const COMMAND_FIRE_GRACE_MSEC := 120
 const COMMAND_BUFFER_MAX := 6
 const ACTIVE_SPEED_MULT := 0.85
 const ACTIVE_REVERSE_ACCEL_MULT := 0.18
@@ -947,7 +951,9 @@ func _check_sequence(sequence: Array, current_msec: int) -> bool:
 		return false
 	if t3 - t2 > COMMAND_WINDOW_MSEC:
 		return false
-	if current_msec - t3 > COMMAND_WINDOW_MSEC:
+	if current_msec - t3 > COMMAND_FIRE_GRACE_MSEC:
+		# 마지막 키 뒤 유예를 넘김 = 뒤늦은 발동 금지. 버퍼는 비워 같은 입력이 다음 프레임에 되살아나지 않게 한다.
+		command_buffer.clear()
 		return false
 	command_buffer.clear()
 	return true

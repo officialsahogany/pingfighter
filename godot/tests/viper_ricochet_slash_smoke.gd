@@ -117,7 +117,8 @@ func tick(f: Dictionary, keys: Dictionary, msec: int, delta: float = 0.0) -> Dic
 	return result
 
 
-func start(f: Dictionary, direction: int = 1, gap: int = 200) -> Dictionary:
+# 피드백28 A3: 검기탄 더블탭 창 180ms — 150 은 통과, 200·300 은 미발동.
+func start(f: Dictionary, direction: int = 1, gap: int = 150) -> Dictionary:
 	var key := {"right_pressed": true} if direction > 0 else {"left_pressed": true}
 	tick(f, key, 1000)
 	tick(f, {}, 1050)
@@ -160,16 +161,20 @@ func _test_double_tap() -> void:
 	start(late, 1, 300)
 	expect(late.runtime.ricochet_slash_state.state == "idle", "leg1 300ms misses")
 	near(late.special_gauge, 500.0, "leg1 late gauge unchanged")
+	var old_window := fixture()
+	start(old_window, 1, 200)
+	expect(old_window.runtime.ricochet_slash_state.state == "idle", "leg1 200ms (old window) misses")
+	expect(preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd").DOUBLE_TAP_MSEC == 180, "double tap window is 180ms")
 	var alternating := fixture()
 	tick(alternating, {"left_pressed": true}, 1000)
 	tick(alternating, {}, 1050)
-	tick(alternating, {"right_pressed": true}, 1200)
+	tick(alternating, {"right_pressed": true}, 1150)
 	expect(alternating.runtime.ricochet_slash_state.state == "idle", "leg1 A-D misses")
 	expect(alternating.runtime.dual_glitch_cmd_buffer.size() == 2, "leg1 alternating clone buffer preserved")
 	var both := fixture()
 	tick(both, {"right_pressed": true}, 1000)
 	tick(both, {}, 1050)
-	tick(both, {"left_pressed": true, "right_pressed": true}, 1200)
+	tick(both, {"left_pressed": true, "right_pressed": true}, 1150)
 	expect(both.runtime.ricochet_slash_state.state == "idle", "leg2 simultaneous keys discarded")
 	var poor := fixture(89.0)
 	start(poor)
@@ -777,7 +782,7 @@ func _test_gates_and_reset() -> void:
 			"vision":
 				tick(f, {"right_pressed": true, "vision_input_exclusive": true}, 1000)
 				tick(f, {}, 1050)
-				tick(f, {"right_pressed": true, "vision_input_exclusive": true}, 1200)
+				tick(f, {"right_pressed": true, "vision_input_exclusive": true}, 1150)
 		if gate != "vision":
 			start(f)
 		expect(f.runtime.ricochet_slash_state.state == "idle", "leg12 blocked: " + gate)
@@ -811,7 +816,7 @@ func _test_relaxed_gates() -> void:
 	tick(recovering, {"right_pressed": true}, 1000)
 	near(dash.clears, 0, "leg12 single tap keeps recovery")
 	tick(recovering, {}, 1050)
-	tick(recovering, {"right_pressed": true}, 1200)
+	tick(recovering, {"right_pressed": true}, 1150)
 	expect(recovering.runtime.ricochet_slash_state.is_active(), "leg12 recovery allows activation")
 	near(dash.clears, 1, "leg12 recovery cleared once")
 	near(audio.stops, 1, "leg12 recovery audio stopped once")

@@ -4,7 +4,9 @@ extends RefCounted
 const AfterimageState := preload("res://scripts/characters/smasher_warp_gate_afterimage_state.gd")
 const Weather := preload("res://scripts/stages/common/weather_event_state.gd")
 const SKILL_NAME := "nimbus_ride"
-const DOUBLE_TAP_MSEC := 250
+# 피드백28 A3(2026-09-17): 원치 않는 발동(플레이 중 S·A·D 두 번 누름)이 잦아 더블탭 창을 250 → 180ms 로 조인다.
+# 발동(S S)·비행 중 대시(A A / D D)·운폭낙하(비행 중 S S) 모두 같은 창을 쓴다.
+const DOUBLE_TAP_MSEC := 180
 # 피드백26-2(2026-09-16): 비행 중 초식 3장(천뢰반격 = 좌클릭 2회, 뇌령주 = 우클릭, 운폭낙하 = S 2탭). 기존 초식은
 # 전부 봉인(입력은 seal_skill_inputs 로 지우고, 공 접촉 초식은 skill router 가 airborne 으로 잠근다).
 const SKILL_RUNTIME_KEY := "smasher_nimbus_skill_runtime"
