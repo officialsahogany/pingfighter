@@ -221,6 +221,71 @@ func _init() -> void:
 	)
 	_expect(not bool(low_gain_result.get("shrapnel_armor_activated", false)), "low-gauge post-hit route should not activate Shrapnel Armor")
 
+	# 실플레이 14차(2026-09-17, 세린 3층 / 한미량 3층 "패들에 닿아도 기력이 안 오른다"): 운영 deps 에는 owner(전투 씬)가
+	# 실려 오고, 볼 경로에서 owner.special_gauge 는 프레임 끝 스냅샷까지 낡아 있다(GRT-049). 파편갑옷(산화수)이 owner 값을
+	# 읽어 결과 special_gauge 로 되돌려 주면 이번 히트의 획득(context)이 매 히트 지워져 게이지가 0 에 고정된다.
+	# 발동하지 않은 히트(확률 미달·기력 부족)도, 발동한 히트도 context 의 진행 중 값을 정본으로 써야 한다.
+	var stale_deps := {"mythic_item_runtime": runtime, "registry": registry, "feedback": feedback, "owner": owner}
+	runtime.reset_round(registry)
+	owner.special_gauge = 0.0
+	var stale_low_context := _build_post_hit_context(owner, 30.0)
+	var stale_low_result: Dictionary = post_hit_handler.apply(
+		true, Vector2(360.0, 650.0), Vector2(0.0, -12.0), 0.0, owner.player_paddle_width,
+		false, false, false, 0.0, 0.0, false, false, owner.special_gauge, stale_low_context, stale_deps
+	)
+	_expect_close(
+		float(stale_low_result.get("special_gauge", -1.0)),
+		30.0,
+		"production deps (stale owner gauge 0): an insufficient-gauge hit keeps this hit's +30 charge"
+	)
+	_expect(not bool(stale_low_result.get("shrapnel_armor_activated", false)), "stale-owner low-gauge hit does not activate")
+	runtime.reset_round(registry)
+	owner.special_gauge = 100.0
+	var stale_proc_context := _build_post_hit_context(owner, 50.0)
+	var stale_proc_result: Dictionary = post_hit_handler.apply(
+		true, Vector2(360.0, 650.0), Vector2(0.0, -12.0), 0.0, owner.player_paddle_width,
+		false, false, false, 0.0, 0.0, false, false, owner.special_gauge, stale_proc_context, stale_deps
+	)
+	_expect_close(
+		float(stale_proc_result.get("special_gauge", -1.0)),
+		115.0,
+		"production deps (stale owner gauge 100): a proc spends 35 from the live 150, not from the stale owner"
+	)
+	_expect(bool(stale_proc_result.get("shrapnel_armor_activated", false)), "stale-owner proc still activates")
+	_expect_close(owner.special_gauge, 115.0, "proc writes the live post-spend gauge back to the owner as well")
+	# 확률 미달 분기(실플레이 4% 롤 실패가 96%): 0.0001% 로 사실상 항상 미발동인데도 special_gauge 를 되돌려 주는 분기.
+	_expect(
+		runtime.equip_item("shrapnel_armor", owner, registry, {
+			"trigger_chance_pct": 0.0001,
+			"shard_count": 6.0,
+			"knockback_level": 2.0,
+			"gauge_cost": 35.0,
+		}, false),
+		"Shrapnel Armor should accept a near-zero-chance roll for the no-proc leg"
+	)
+	runtime.reset_round(registry)
+	owner.special_gauge = 0.0
+	var stale_noproc_context := _build_post_hit_context(owner, 50.0)
+	var stale_noproc_result: Dictionary = post_hit_handler.apply(
+		true, Vector2(360.0, 650.0), Vector2(0.0, -12.0), 0.0, owner.player_paddle_width,
+		false, false, false, 0.0, 0.0, false, false, owner.special_gauge, stale_noproc_context, stale_deps
+	)
+	_expect_close(
+		float(stale_noproc_result.get("special_gauge", -1.0)),
+		50.0,
+		"production deps (stale owner gauge 0): a roll-failed hit keeps this hit's +50 charge (real-play round 14 defect)"
+	)
+	_expect(not bool(stale_noproc_result.get("shrapnel_armor_activated", false)), "near-zero chance does not activate")
+	_expect(
+		runtime.equip_item("shrapnel_armor", owner, registry, {
+			"trigger_chance_pct": 100.0,
+			"shard_count": 6.0,
+			"knockback_level": 2.0,
+			"gauge_cost": 35.0,
+		}, false),
+		"Shrapnel Armor should restore the proc roll"
+	)
+
 	runtime.reset_round(registry)
 	owner.special_gauge = 10.0
 	var low_gauge_context := {"special_gauge": owner.special_gauge, "player_pos": owner.player_pos}
@@ -311,9 +376,12 @@ func _init() -> void:
 		}, false),
 		"Shrapnel Armor should equip in the polish scaling path"
 	)
-	_expect_close(polish_runtime.get_shrapnel_armor_trigger_chance_pct(), 9.92, "Polish should boost trigger chance through the shared roll helper")
-	_expect(polish_runtime.get_shrapnel_armor_shard_count() == 5, "Polish should boost shard count through the shared roll helper")
-	_expect_close(polish_runtime.get_shrapnel_armor_gauge_cost(), 28.225806, "Polish should reduce reverse gauge cost through the shared roll helper")
+	# 기대값은 공용 연마 배율에서 파생한다(리터럴 1.24 는 배율 변경 뒤 낡아 기준선 RED 였다).
+	var polish_multiplier: float = polish_state.get_effective_polish_multiplier()
+	_expect(polish_multiplier > 1.0, "item_polish Lv.2 yields a multiplier above 1 (%f)" % polish_multiplier)
+	_expect_close(polish_runtime.get_shrapnel_armor_trigger_chance_pct(), 8.0 * polish_multiplier, "Polish should boost trigger chance through the shared roll helper")
+	_expect(polish_runtime.get_shrapnel_armor_shard_count() == int(round(4.0 * polish_multiplier)), "Polish should boost shard count through the shared roll helper")
+	_expect_close(polish_runtime.get_shrapnel_armor_gauge_cost(), 35.0 / polish_multiplier, "Polish should reduce reverse gauge cost through the shared roll helper")
 
 	print("shrapnel_armor_port_smoke: ok")
 	TowerSliceFixture.end_feature_flag_scope()

@@ -173,12 +173,17 @@ func clear_active_state(runtime: Object) -> void:
 	runtime.shrapnel_armor_boss_stun_timer_frames = 0.0
 
 
+# 기력 정본: 볼 경로(패들 히트 후처리)에서는 context["special_gauge"] 가 이번 히트의 획득까지 반영된 진행 중 값이고,
+# owner.special_gauge 는 프레임 끝 스냅샷까지 낡아 있다(GRT-049). 실플레이 14차(2026-09-17, 세린·한미량 3층): owner 를
+# 먼저 읽어 결과 special_gauge 로 되돌려 주는 바람에 산화수(파편갑옷)를 든 동안 매 히트 획득이 지워져 게이지가 0 에
+# 고정됐다. context 에 값이 있으면 그것을, 없을 때(효과 경로·툴)만 owner 를 읽는다.
 func current_gauge(runtime: Object, context: Dictionary, deps: Dictionary) -> float:
+	if context.has("special_gauge"):
+		return max(0.0, float(context.get("special_gauge", 0.0)))
 	var owner: Object = runtime._get_dict(deps).get("owner", context.get("owner", null))
-	var fallback: float = float(context.get("special_gauge", 0.0))
 	if owner != null:
-		return max(0.0, float(runtime._safe_owner_get(owner, "special_gauge", fallback)))
-	return max(0.0, fallback)
+		return max(0.0, float(runtime._safe_owner_get(owner, "special_gauge", 0.0)))
+	return 0.0
 
 
 func consume_gauge(runtime: Object, gauge_cost: float, context: Dictionary, deps: Dictionary) -> Dictionary:
