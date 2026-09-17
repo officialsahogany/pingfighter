@@ -105,7 +105,8 @@ func verify_model_fixture() -> void:
 	charge = make_model(3, true)
 	model = charge.get_visual_model()
 	var first_target: Vector2 = model.targets[0]
-	charge.sample(Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT * 0.5)
+	# 피드백28 A8: 비행은 ease-in(quad) 이라 경로 중점은 시간 sqrt(0.5) 에 온다.
+	charge.sample(Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT * sqrt(0.5))
 	host.sync(model, VIEW, false)
 	var mid: Vector2 = host.flames[0].position
 	expect(mid.y < lerpf(float(model.origin.y), first_target.y, 0.5) - 20.0 and mid.x > minf(first_target.x, float(model.origin.x)) - 60.0 and mid.x < maxf(first_target.x, float(model.origin.x)) + 60.0, "mid flight arcs above the chord (convex upward bezier)")
@@ -208,10 +209,10 @@ func verify_rev1_visibility() -> void:
 	var quad := 18.0 / Pieces.FLAME_BODY_HEIGHT_RATIO / float(Pieces.FLAME_CELL)
 	for point: Vector2 in [Vector2(0.0, 1.8), Vector2(0.85, 2.4), Vector2(1.0, 1.35)]:
 		expect(is_equal_approx(host.flight_scale_at(point.x), point.y), "rev1 scale curve at %.2f = %.2f" % [point.x, point.y])
-		# Invert the production sine ease to sample the actual Sprite2D scale,
+		# Invert the production quad ease-in (피드백28 A8) to sample the actual Sprite2D scale,
 		# including the last visible frame immediately before B's arrival edge.
 		var progress := minf(point.x, 0.999)
-		var time := float(model.arrival_times[0]) - Tuning.EMBER_CHARGE_FLIGHT + Tuning.EMBER_CHARGE_FLIGHT * acos(1.0 - progress * 2.0) / PI
+		var time := float(model.arrival_times[0]) - Tuning.EMBER_CHARGE_FLIGHT + Tuning.EMBER_CHARGE_FLIGHT * sqrt(progress)
 		charge.sample(time)
 		var before := var_to_str(model)
 		host.sync(model, VIEW, false)
@@ -303,7 +304,8 @@ func verify_production_draw_pass() -> void:
 	fixture.start_transition()
 	var fade: Object = fixture.flow.get("_transition_fade_state")
 	var charge_start: float = fade.get_ember_charge_start_sec()
-	fixture.advance_until(charge_start + Tuning.EMBER_CHARGE_LEAD + 0.10)
+	# 피드백28 A8: ease-in 이라 출발 직후엔 아직 출발점 곁이다 → 두 번째 비행이 뜨기 직전(0.15s)에 본다.
+	fixture.advance_until(charge_start + Tuning.EMBER_CHARGE_LEAD + 0.15)
 	await render(canvas)
 	var model: Dictionary = fixture.flow.get_floor_ember_charge_visual_model()
 	expect(fixture.surface_receipt().late_calls == 1, "late top-bar pass drew before the E1 sync")

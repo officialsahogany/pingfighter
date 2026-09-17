@@ -26,6 +26,12 @@ const LIFT_RISE := 8.0
 const FLAME_FRAME_SEC := 0.09
 const FLIGHT_SCALE := 1.5
 const ABSORB_START := 0.85
+# 피드백28 A8(2026-09-17): 비행은 느리게 떠서 빠르게 꽂힌다(ease-in). 옛 sine in-out 은 마지막 40% 를 받침 위에서
+# 머뭇거려 "다 왔는데 안 켜진다"로 보였다. 도착 헤일로·받침 점등은 같은 순간(arrival_times).
+const FLIGHT_TRANS := Tween.TRANS_QUAD
+const FLIGHT_EASE := Tween.EASE_IN
+const LAND_HANDLE_MIN := 34.0
+const LAND_HANDLE_MAX := 58.0
 const FULL_SWIRL_SEC := 0.5
 const TAIL_RATE := 60.0
 const SOUL_BLUE := Color(0.55, 0.85, 1.0)
@@ -212,10 +218,12 @@ func _begin(next_count: int, start_elapsed: float, lod: bool) -> void:
 	swirl_active = false
 	_rng.seed = 250913 + count
 	for index in range(count):
-		# Convex-upward arc: both handles sit above the chord with a fixed-seed
-		# side drift so simultaneous flights never overlap exactly.
+		# Convex-upward arc: the launch handle sits above the origin with a fixed-seed
+		# side drift so simultaneous flights never overlap exactly. 피드백28 A8: the
+		# landing handle sits BELOW the socket, so the flame enters its own socket from
+		# underneath instead of gliding along the row over empty sockets.
 		_controls[index * 2] = Vector2(_rng.randf_range(-18.0, 18.0), _rng.randf_range(-70.0, -110.0))
-		_controls[index * 2 + 1] = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-36.0, -60.0))
+		_controls[index * 2 + 1] = Vector2(_rng.randf_range(-8.0, 8.0), _rng.randf_range(LAND_HANDLE_MIN, LAND_HANDLE_MAX))
 		_halo_starts[index] = -1.0
 	tails.show()
 	tails.restart()
@@ -260,9 +268,11 @@ func _sample(model: Dictionary, active: bool) -> void:
 		# one frame; the model stays read-only.
 		_skip_age += minf(delta, SKIP_FRAME_CAP)
 	var quad := _flame_height / Pieces.FLAME_BODY_HEIGHT_RATIO / float(Pieces.FLAME_CELL)
-	var lift: float = Tween.interpolate_value(0.0, 1.0, clampf(elapsed / LEAD, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_OUT)
+	# 피드백28 C9: 최대치 공개 창(charge_start_sec) 동안은 출발 연출을 멈춘다. 그 뒤부터 들림·발광·소용돌이.
+	var charge_elapsed := elapsed - float(model.get("charge_start_sec", 0.0))
+	var lift: float = Tween.interpolate_value(0.0, 1.0, clampf(charge_elapsed / LEAD, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_OUT)
 	var lifted := origin + Vector2(0.0, -LIFT_RISE * _scale * lift)
-	var last_depart := float(times[count - 1]) - FLIGHT if count > 0 and times.size() >= count else FULL_SWIRL_SEC
+	var last_depart := float(times[count - 1]) - FLIGHT if count > 0 and times.size() >= count else float(model.get("charge_start_sec", 0.0)) + FULL_SWIRL_SEC
 	badge.visible = not skipped and elapsed < last_depart
 	badge.modulate.a = 1.0
 	if badge.visible:
@@ -271,10 +281,10 @@ func _sample(model: Dictionary, active: bool) -> void:
 		badge.scale = Vector2(Row.QUAD_ASPECT, 1.0) * quad * lerpf(1.0, LIFT_SCALE, lift) * breath
 		badge.frame = int(elapsed / FLAME_FRAME_SEC) % Pieces.FLAME_FRAMES
 		if count == 0:
-			badge.modulate.a = 1.0 - clampf((elapsed - LEAD) / (FULL_SWIRL_SEC - LEAD), 0.0, 1.0)
-	launch_glow.visible = not skipped and elapsed < LEAD
+			badge.modulate.a = 1.0 - clampf((charge_elapsed - LEAD) / (FULL_SWIRL_SEC - LEAD), 0.0, 1.0)
+	launch_glow.visible = not skipped and charge_elapsed >= 0.0 and charge_elapsed < LEAD
 	if launch_glow.visible:
-		var glow_progress := clampf(elapsed / LEAD, 0.0, 1.0)
+		var glow_progress := clampf(charge_elapsed / LEAD, 0.0, 1.0)
 		launch_glow.position = origin + Vector2(0, _flame_height * 0.25)
 		launch_glow.scale = Vector2.ONE * (_flame_height * 3.2 / float(Pieces.HALO_SIZE)) * lerpf(0.5, 1.7, glow_progress)
 		launch_glow.modulate = Color(SOUL_BLUE, sin(glow_progress * PI) * 0.8)
@@ -284,14 +294,14 @@ func _sample(model: Dictionary, active: bool) -> void:
 	while _tail_accumulator >= 1.0:
 		_tail_accumulator -= 1.0
 		emit += 1
-	swirl_active = count == 0 and not skipped and elapsed < FULL_SWIRL_SEC
+	swirl_active = count == 0 and not skipped and charge_elapsed >= 0.0 and charge_elapsed < FULL_SWIRL_SEC
 	if count == 0:
 		tails.visible = swirl_active
 		if swirl_active:
 			for spark_index in range(emit):
-				var angle := elapsed / FULL_SWIRL_SEC * TAU * 2.0 + float(spark_index) * PI
+				var angle := charge_elapsed / FULL_SWIRL_SEC * TAU * 2.0 + float(spark_index) * PI
 				var radial := Vector2.from_angle(angle)
-				var radius := _flame_height * lerpf(0.75, 0.25, elapsed / FULL_SWIRL_SEC)
+				var radius := _flame_height * lerpf(0.75, 0.25, charge_elapsed / FULL_SWIRL_SEC)
 				tails.emit_particle(Transform2D(0, origin + radial * radius),
 					radial.orthogonal() * 22.0 * _scale, Color(SOUL_BLUE, 0.85), Color(), PARTICLE_FLAGS)
 	var live := badge.visible or launch_glow.visible or swirl_active
@@ -305,14 +315,14 @@ func _sample(model: Dictionary, active: bool) -> void:
 		flame.visible = not skipped and not landed and elapsed >= depart
 		if flame.visible:
 			var target: Vector2 = targets[index] if index < targets.size() else origin
-			var progress: float = Tween.interpolate_value(0.0, 1.0, clampf((elapsed - depart) / FLIGHT, 0.0, 1.0), 1.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-			# The HUD row sits near the window top, so the upward handles are clamped to keep
-			# the whole quad on screen (a cubic stays inside its control hull).
+			var progress: float = Tween.interpolate_value(0.0, 1.0, clampf((elapsed - depart) / FLIGHT, 0.0, 1.0), 1.0, FLIGHT_TRANS, FLIGHT_EASE)
+			# The HUD row sits near the window top, so the upward launch handle is clamped to
+			# keep the whole quad on screen (a cubic stays inside its control hull). The landing
+			# handle is already below the socket.
 			var top_limit := _clip.position.y + _flame_height * 1.6 * FLIGHT_SCALE
 			var handle_out := lifted + _controls[index * 2] * _scale
 			var handle_in := target + _controls[index * 2 + 1] * _scale
 			handle_out.y = maxf(handle_out.y, top_limit)
-			handle_in.y = maxf(handle_in.y, top_limit)
 			var at := lifted.bezier_interpolate(handle_out, handle_in, target, progress)
 			flame.position = at
 			flame.scale = Vector2(Row.QUAD_ASPECT, 1.0) * quad * flight_scale_at(progress)

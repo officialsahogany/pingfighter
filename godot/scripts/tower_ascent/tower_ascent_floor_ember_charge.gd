@@ -11,7 +11,10 @@ var model: Dictionary = {"active": false, "count": 0, "elapsed_sec": 0.0,
 	"arrival_times": PackedFloat32Array(), "arrived": PackedByteArray(),
 	"skipped": false, "hud_available": false,
 	# 피드백26-8/9: 최대치 +1 층은 새 받침 공개(reveal)가 먼저(EMBER_MAX_REVEAL_SEC), 비행은 그만큼 뒤로.
-	"max_bonus": 0, "max_revealed": false}
+	# 피드백28 C9(2026-09-17): 공개는 구간 첫 샘플에서 바로 열고, 충전 연출(출발 들림·발광·소용돌이)은
+	# charge_start_sec(= 공개 창) 뒤에 시작한다. 옛 코드는 공개를 창의 절반 뒤에 열고 발광은 0초부터 시작해
+	# "충전이 먼저, 최대치 증가가 나중"으로 보였다.
+	"max_bonus": 0, "max_revealed": false, "charge_start_sec": 0.0}
 var floor_number := 0
 var amount := 0
 var from_value := 0
@@ -48,6 +51,7 @@ func _set_count(count: int) -> void:
 	times.resize(count)
 	arrived.resize(count)
 	var reveal := _reveal_sec()
+	model.charge_start_sec = reveal
 	for index in range(count):
 		times[index] = reveal + Tuning.EMBER_CHARGE_LEAD + Tuning.EMBER_CHARGE_FLIGHT + index * Tuning.EMBER_CHARGE_STAGGER
 	model.targets = targets
@@ -87,7 +91,7 @@ func sample(elapsed: float) -> void:
 	sync_targets()
 	var reveal := _reveal_sec()
 	var duration := Tuning.floor_ember_charge_duration(int(model.count), int(model.max_bonus))
-	if reveal > 0.0 and not bool(model.max_revealed) and elapsed >= reveal * 0.5:
+	if reveal > 0.0 and not bool(model.max_revealed):
 		_reveal_max()
 	if _projection != null:
 		_projection.sample_floor_glow(elapsed, reveal + Tuning.EMBER_CHARGE_LEAD, duration)
@@ -163,6 +167,7 @@ func clear() -> void:
 	model.hud_available = false
 	model.max_bonus = 0
 	model.max_revealed = false
+	model.charge_start_sec = 0.0
 	_projection = null
 	_audio = null
 
