@@ -3,10 +3,14 @@ extends RefCounted
 # 스테이지1 관아 마당 바닥(실플레이 14차, 2026-09-17): 3층(stage3_playfield_texture_cache)과 같은 방식으로 부팅 프리웜 때
 # 한 번 굽는 절차 텍스처. 매 프레임은 텍스처 한 장. 3층과 달리 실제 전장 폭(풀블리드 1334 / 레거시·모바일 760)으로 구워
 # 거울 스트립 이음새(760 = 15칸 + 10px 조각이 거울에서 20px 가는 칸이 되는 것)가 없고, 격자는 좌우 대칭으로 가운데 맞춘다.
-# 옛 비트맵(araul_flat_v2) + 무드·먹·사이버 그레이드 겹은 쓰지 않는다: 50px 판석 격자 + 줄눈 + 마모 하이라이트 + 놋쇠
+# 옛 비트맵(araul_flat_v2) + 무드·먹·사이버 그레이드 겹은 쓰지 않는다: 박석(엇갈린 긴 판석) + 줄눈 + 마모 하이라이트 + 놋쇠
 # 경기장 표시선(중앙선은 원 밖에서만, 원 r=88, 중심점)을 이미지에 직접 새긴다. 캐시는 3층처럼 렌더러 인스턴스가 소유하고
 # (정적 캐시는 종료 시 리소스 잔존 RED), 착지 인트로의 경기장 미리보기는 레지스트리 비생성 조회로 같은 텍스처를 받는다.
+# 박석 무늬(실플레이 15차, 2026-09-17 "좀 더 다른 무늬로"): 3층의 정사각 격자 대신 관아 마당 박석처럼 높이 50 의 긴 판석을
+# 줄마다 엇갈려(running bond) 깔고 폭을 결정적으로 바꾼다(80~120). 줄눈 1px, 판석 상단 마모 하이라이트, 6장 중 1 밝음·1 어두움.
 const TILE_SIZE := 50
+const SLAB_HEIGHT := 50
+const SLAB_WIDTHS: Array[int] = [100, 80, 120, 100, 90, 110, 100, 120, 80]
 const STADIUM_CIRCLE_RADIUS := 88.0
 const STADIUM_LINE_HALF_WIDTH := 1.5
 const STADIUM_CENTER_DOT_RADIUS := 4.0
@@ -52,10 +56,16 @@ func get_snapshot() -> Dictionary:
 	return {"floor_textures": _floor_texture_cache.size(), "keys": _floor_texture_cache.keys()}
 
 
-# 격자 시작 x: 폭이 50 의 배수가 아니면 남는 조각을 좌우로 반씩 나눠 대칭으로 맞춘다(1334 → 17px, 760 → 5px).
-static func grid_origin_x(width: int) -> int:
-	@warning_ignore("integer_division")
-	return int((width % TILE_SIZE) / 2)
+# 줄 row 의 판석 왼쪽 모서리 x 목록(첫 항은 음수일 수 있는 선행 조각). 줄마다 시작 오프셋과 폭 순환 위치가 달라 엇갈린다.
+static func slab_edges(width: int, row: int) -> PackedInt32Array:
+	var edges := PackedInt32Array()
+	var x := -posmod(row * 43 + 17, 90) - 5
+	var index := row * 4
+	while x < width:
+		edges.append(x)
+		x += SLAB_WIDTHS[posmod(index, SLAB_WIDTHS.size())]
+		index += 1
+	return edges
 
 
 func build_floor_image(width: int, height: int) -> Image:
@@ -69,33 +79,34 @@ func build_floor_image(width: int, height: int) -> Image:
 static func _bake_flagstones(image: Image, width: int, height: int) -> void:
 	var worn_highlight := STONE_BASE.lerp(STONE_ALTERNATE, WORN_HIGHLIGHT_BLEND)
 	worn_highlight.a = 1.0
-	var origin_x := grid_origin_x(width)
-	var start_x := origin_x - TILE_SIZE if origin_x > 0 else 0
-	for x in range(start_x, width, TILE_SIZE):
-		for y in range(0, height, TILE_SIZE):
+	var row := 0
+	for y in range(0, height, SLAB_HEIGHT):
+		var slab_height := mini(SLAB_HEIGHT, height - y)
+		if slab_height <= 0:
+			break
+		var edges := slab_edges(width, row)
+		for slab in range(edges.size()):
+			var x := edges[slab]
+			var next_x := edges[slab + 1] if slab + 1 < edges.size() else width
 			var left := maxi(0, x)
-			var tile_width := mini(x + TILE_SIZE, width) - left
-			var tile_height := mini(TILE_SIZE, height - y)
-			if tile_width <= 0 or tile_height <= 0:
+			var slab_width := mini(next_x, width) - left
+			if slab_width <= 0:
 				continue
-			@warning_ignore("integer_division")
-			var tile_column := int((x - start_x) / TILE_SIZE)
-			@warning_ignore("integer_division")
-			var tile_row := int(y / TILE_SIZE)
-			# 결정적 마모 변주: 곱 항을 섞어 3층의 사선 리듬 없이 판석 6장 중 1장이 밝고 1장이 살짝 어둡다.
-			var wear := posmod(tile_column * 37 + tile_row * 23 + (tile_column * tile_row) % 7, 6)
+			# 결정적 마모 변주: 줄·순번 곱 항을 섞어 사선 리듬 없이 판석 6장 중 1장이 밝고 1장이 살짝 어둡다.
+			var wear := posmod(slab * 37 + row * 23 + (slab * row) % 7, 6)
 			if wear == 0:
-				image.fill_rect(Rect2i(left, y, tile_width, tile_height), STONE_ALTERNATE)
+				image.fill_rect(Rect2i(left, y, slab_width, slab_height), STONE_ALTERNATE)
 			elif wear == 3:
-				image.fill_rect(Rect2i(left, y, tile_width, tile_height), STONE_SHADED)
-			image.fill_rect(Rect2i(left, y, tile_width, 1), STONE_GROUT)
-			image.fill_rect(Rect2i(left, y + tile_height - 1, tile_width, 1), STONE_GROUT)
+				image.fill_rect(Rect2i(left, y, slab_width, slab_height), STONE_SHADED)
+			image.fill_rect(Rect2i(left, y, slab_width, 1), STONE_GROUT)
+			image.fill_rect(Rect2i(left, y + slab_height - 1, slab_width, 1), STONE_GROUT)
 			if x >= 0:
-				image.fill_rect(Rect2i(x, y, 1, tile_height), STONE_GROUT)
-			if x + TILE_SIZE <= width:
-				image.fill_rect(Rect2i(x + TILE_SIZE - 1, y, 1, tile_height), STONE_GROUT)
-			if tile_width > 4 and tile_height > 4:
-				image.fill_rect(Rect2i(left + 2, y + 2, tile_width - 4, 1), worn_highlight)
+				image.fill_rect(Rect2i(x, y, 1, slab_height), STONE_GROUT)
+			if next_x <= width:
+				image.fill_rect(Rect2i(next_x - 1, y, 1, slab_height), STONE_GROUT)
+			if slab_width > 4 and slab_height > 4:
+				image.fill_rect(Rect2i(left + 2, y + 2, slab_width - 4, 1), worn_highlight)
+		row += 1
 
 
 # 놋쇠 경기장 표시선. 원 안은 비워 두고(3층처럼 중앙선이 원에서 끊긴다) 아래쪽 1px 그림자로 바닥에 박힌 듯 보이게 한다.

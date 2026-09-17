@@ -1,7 +1,8 @@
 extends SceneTree
 
 # 실플레이 14차(2026-09-17): 1층 맵을 3층처럼 직접 그린다.
-# 계약: 바닥 = 부팅 프리웜 때 운영 폭(1334)으로 한 번 굽는 절차 텍스처(50px 판석 격자 좌우 대칭 + 줄눈 + 놋쇠 경기장 표시선).
+# 계약: 바닥 = 부팅 프리웜 때 운영 폭(1334)으로 한 번 굽는 절차 텍스처(높이 50 박석을 줄마다 엇갈려 깐 running bond,
+# 폭 80~120 결정적 순환 + 줄눈 + 놋쇠 경기장 표시선). 실플레이 15차(2026-09-17): 3층의 정사각 격자와 다른 무늬.
 # draw() 는 캐시된 텍스처 한 장을 1:1 로 그린다(풀블리드 세로 띠 = 가장자리 rows 뒤집기). 비트맵 바닥·무드·먹·사이버 그레이드
 # 겹은 폐기. 착지 인트로의 경기장 미리보기는 레지스트리 비생성 조회로 같은 렌더러 캐시 텍스처를 받는다.
 const FloorTextureCache := preload("res://scripts/stages/stage1/stage1_playfield_texture_cache.gd")
@@ -98,19 +99,49 @@ func _bake_pixels() -> void:
 		if _near(interior, stone):
 			interior_ok = true
 	_expect(interior_ok, "tile interior is one of the flagstone tones (%s)" % str(interior))
-	_expect(FloorTextureCache.grid_origin_x(760) == 5 and FloorTextureCache.grid_origin_x(1334) == 17 and FloorTextureCache.grid_origin_x(750) == 0, "grid is centred: leftover width splits evenly (760→5, 1334→17)")
-	_expect(_near(image.get_pixel(55, 25), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(25, 50), FloorTextureCache.STONE_GROUT), "tile grout lines sit on the centred 50px grid (x = 5 + 50k, y = 50k)")
-	_expect(_near(image.get_pixel(4, 25), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(755, 25), FloorTextureCache.STONE_GROUT), "5px edge slivers close with grout on both sides (symmetric)")
-	var worn := image.get_pixel(25, 52)
-	_expect(worn.r > image.get_pixel(25, 60).r - 0.001 and not _near(worn, FloorTextureCache.STONE_GROUT), "worn highlight row is at least as bright as the tile body")
+	# 박석: 줄눈은 50px 줄 경계(y = 50k)와 slab_edges 가 주는 판석 모서리에 있고, 이웃 줄은 모서리가 어긋난다(엇갈림).
+	_expect(_near(image.get_pixel(25, 50), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(400, 100), FloorTextureCache.STONE_GROUT), "row grout lines sit on the 50px row boundaries")
+	var row0: PackedInt32Array = FloorTextureCache.slab_edges(760, 0)
+	var row1: PackedInt32Array = FloorTextureCache.slab_edges(760, 1)
+	_expect(row0.size() >= 6 and row0[0] < 0 and row0[row0.size() - 1] < 760, "row 0 spans the width with a leading partial slab (%d slabs)" % row0.size())
+	var edge_grout := 0
+	var edge_checks := 0
+	for edge in row0:
+		if edge >= 1 and edge < 759:
+			edge_checks += 1
+			if _near(image.get_pixel(edge, 25), FloorTextureCache.STONE_GROUT) and _near(image.get_pixel(edge - 1, 25), FloorTextureCache.STONE_GROUT):
+				edge_grout += 1
+	_expect(edge_checks >= 5 and edge_grout == edge_checks, "every slab edge in row 0 is a 2px grout seam (%d of %d)" % [edge_grout, edge_checks])
+	var staggered := true
+	for edge in row1:
+		if edge >= 1 and edge < 759 and row0.has(edge):
+			staggered = false
+	_expect(staggered and row1[0] != row0[0], "row 1 is offset from row 0 (running bond, no shared vertical seams)")
+	var widths := {}
+	for index in range(1, row0.size() - 1):
+		widths[row0[index + 1] - row0[index]] = true
+	_expect(widths.size() >= 3, "slab widths vary within a row (%s)" % str(widths.keys()))
+	var slab_interior := image.get_pixel(row0[1] + 20, 25)
+	_expect(not _near(slab_interior, FloorTextureCache.STONE_GROUT), "slab body between seams is stone, not grout")
+	var worn_x: int = FloorTextureCache.slab_edges(760, 1)[1] + 20
+	var worn := image.get_pixel(worn_x, 52)
+	_expect(worn.r > image.get_pixel(worn_x, 60).r - 0.001 and not _near(worn, FloorTextureCache.STONE_GROUT), "worn highlight row is at least as bright as the slab body")
 	var tones := {}
 	var marks := Rect2(380.0 - 92.0, 375.0 - 92.0, 184.0, 184.0)
-	for column in range(5, 750, 50):
-		for row in range(0, 750, 50):
-			var tile := Rect2(column, row, 50.0, 50.0)
-			if tile.intersects(marks) or (row <= 377 and row + 50 >= 372):
-				continue  # 표시선·원이 지나는 판석은 제외
-			var key := str(image.get_pixel(column + 12, row + 12))
+	for row in range(0, 15):
+		var y := row * 50
+		if y <= 377 and y + 50 >= 372:
+			continue  # 중앙선이 지나는 줄은 제외
+		var edges: PackedInt32Array = FloorTextureCache.slab_edges(760, row)
+		for index in range(edges.size()):
+			var left := maxi(0, edges[index])
+			var right := mini(760, edges[index + 1] if index + 1 < edges.size() else 760)
+			if right - left < 24:
+				continue
+			var slab := Rect2(left, y, right - left, 50.0)
+			if slab.intersects(marks):
+				continue  # 원이 지나는 판석은 제외
+			var key := str(image.get_pixel(left + 12, y + 12))
 			tones[key] = int(tones.get(key, 0)) + 1
 	_expect(tones.size() == 3, "wear variation uses all three stone tones (%s)" % str(tones))
 	# 경기장 표시선: 원 밖 중앙선은 놋쇠, 원 안은 돌(선이 원에서 끊긴다), 원환과 중심점은 놋쇠, 선 아래 1px 그림자.
@@ -142,7 +173,8 @@ func _cache_and_prewarm() -> void:
 	_expect(cache.peek_floor_texture(760, 750) == null, "clear drops the baked texture")
 	var wide_bake: Image = cache.build_floor_image(int(WIDE), 750)
 	_expect(_near(wide_bake.get_pixel(int(WIDE) * 0.5 - 300, 375), FloorTextureCache.LINE_BRASS) and _near(wide_bake.get_pixel(667, 375), FloorTextureCache.LINE_BRASS), "wide bake keeps the centre line and dot on the 1334 centre")
-	_expect(_near(wide_bake.get_pixel(17 + 50, 25), FloorTextureCache.STONE_GROUT) and _near(wide_bake.get_pixel(16, 25), FloorTextureCache.STONE_GROUT) and _near(wide_bake.get_pixel(int(WIDE) - 17, 25), FloorTextureCache.STONE_GROUT), "wide grid is centred with 17px slivers on both edges")
+	var wide_row0: PackedInt32Array = FloorTextureCache.slab_edges(int(WIDE), 0)
+	_expect(wide_row0.size() > FloorTextureCache.slab_edges(760, 0).size() and _near(wide_bake.get_pixel(wide_row0[wide_row0.size() - 1], 25), FloorTextureCache.STONE_GROUT), "wide bake lays more slabs per row and seams reach the far edge")
 	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
 	_expect(renderer.get_floor_texture() == null, "a fresh renderer has no floor texture until prewarm (instance-owned cache, GRT-003)")
 	var finished: bool = renderer.prewarm_runtime_assets_step()
