@@ -9,6 +9,10 @@ const MODULES := {
 		"path": "res://scripts/effects/hud_orb_dent_presentation.gd",
 		"label": "HUD bumper orb dent presentation",
 	},
+	"currency_gain_rise_state": {
+		"path": "res://scripts/effects/currency_gain_rise_state.gd",
+		"label": "currency gain rise presentation (feedback28 D2)",
+	},
 	"battle_feedback_state": {
 		"path": "res://scripts/effects/battle_feedback_state.gd",
 		"label": "battle feedback state",

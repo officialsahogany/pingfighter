@@ -126,6 +126,8 @@ func draw_tower_route_player(
 		player_renderer.draw(canvas, actor_context, shake_offset, perf_logger)
 	elif _method_accepts_argument_count(player_renderer, "draw", 3):
 		player_renderer.draw(canvas, actor_context, shake_offset)
+	# 피드백28 D2: 경로 선택 공 발사로 얻은 무혼/금화/불씨의 솟구침 연출(전장 좌표, 플레이어 곁).
+	draw_currency_gain_rise(canvas, registry, shake_offset)
 	_perf_end(perf_logger, "actors.tower_route_player", draw_start)
 
 
@@ -766,6 +768,7 @@ func draw_impact_and_combo_effects(
 		var impact_renderer: Object = _get_instance(registry, "impact_effects_renderer")
 		if impact_renderer != null:
 			impact_renderer.draw(canvas, impact_effects, shake_offset)
+	draw_currency_gain_rise(canvas, registry, shake_offset)
 
 	if not _is_smasher_context(draw_context):
 		return
@@ -774,6 +777,16 @@ func draw_impact_and_combo_effects(
 		var combo_renderer: Object = _get_instance(registry, "smasher_combo_renderer")
 		if combo_renderer != null:
 			combo_renderer.draw_effect(canvas, combo_state, shake_offset)
+
+
+# 피드백28 D2: 획득 솟구침(무혼 보라·금화 노랑·불씨 파랑). 살아 있는 이벤트가 없으면 그리지 않는다.
+# canvas 는 CanvasItem(실전) 또는 draw_primitive 기록기(씰) — 정적 타입은 Object.
+func draw_currency_gain_rise(canvas: Object, registry: Object, shake_offset: Vector2) -> void:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return
+	var rise: Object = registry.get_cached_instance("currency_gain_rise_state")
+	if rise != null and rise.has_method("has_visible_work") and bool(rise.has_visible_work()):
+		rise.draw(canvas, shake_offset)
 
 
 func _get_instance(registry: Object, key: String) -> Object:

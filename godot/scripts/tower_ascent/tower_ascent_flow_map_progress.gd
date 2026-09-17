@@ -901,8 +901,10 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 					awarded_amount
 				)
 				_play_route_currency_collect_sound()
+				_play_currency_gain_rise(pickup_kind)
 			elif pickup_kind == TowerAscentRoutePickupState.KIND_EMBER:
 				_play_route_ember_pickup_sound()
+				_play_currency_gain_rise(pickup_kind)
 
 
 func _resolve_route_currency_contact_award(
@@ -964,6 +966,16 @@ func _play_route_node_hit_sound() -> void:
 	var game_audio := _get_registry_instance(_active_registry, "game_audio")
 	if game_audio != null and game_audio.has_method("play_tower_route_node_hit"):
 		game_audio.call("play_tower_route_node_hit")
+
+
+# 피드백28 D2: 경로 선택 공 발사로 얻은 무혼/금화/불씨 — 플레이어 패들 가운데에서 솟구침(종류별 색).
+func _play_currency_gain_rise(kind: String) -> void:
+	var rise := _get_registry_instance(_active_registry, "currency_gain_rise_state")
+	if rise == null or not rise.has_method("play") or _active_owner == null:
+		return
+	var pos := _vector2(_active_owner.get("player_pos"))
+	var size := Vector2(maxf(1.0, float(_active_owner.get("player_paddle_width"))), maxf(1.0, float(_active_owner.get("player_paddle_height"))))
+	rise.play(kind, pos + size * 0.5)
 
 
 func _play_route_ember_pickup_sound() -> void:

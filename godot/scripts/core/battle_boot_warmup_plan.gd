@@ -201,6 +201,7 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 		"monkey_blessing_delivery_state",
 		"commando_reload_delivery_state",
 		"hud_orb_dent_presentation",
+		"currency_gain_rise_state",
 	]
 	match character_type:
 		"smasher":

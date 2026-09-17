@@ -66,6 +66,10 @@ func _reset_hud_obstacles(deps: Dictionary) -> void:
 	var dent: Object = registry.get_cached_instance("hud_orb_dent_presentation") if registry != null and registry.has_method("get_cached_instance") else null
 	if dent != null and dent.has_method("reset"):
 		dent.reset()
+	# 피드백28 D2: 획득 솟구침 연출도 서브/리셋 경계에서 지운다.
+	var rise: Object = registry.get_cached_instance("currency_gain_rise_state") if registry != null and registry.has_method("get_cached_instance") else null
+	if rise != null and rise.has_method("reset"):
+		rise.reset()
 
 
 func _clear_yangui_hoechun_for_serve(deps: Dictionary) -> void:
