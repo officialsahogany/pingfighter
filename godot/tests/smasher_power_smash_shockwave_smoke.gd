@@ -4,9 +4,12 @@ extends SceneTree
 # 계약: 비격(포물선) 비행 중 공이 보스 패들 바로 아래 150px 안(접촉 7~11f 전)으로 올라오면, 보스를 경직 없이 짧게
 # 미끄러뜨린다(status "slip": 18px/f, 10f, 감쇠 0.85, 최대 ≈ 96px = 보스 한 폭, 미끄러지는 동안 AI 추적 없음, 별·스킬 차단
 # 없음). 방향: 공이 옆으로 가면 그 반대쪽(경로 밖), 수직이면 보스가 있는 쪽, 정면 수직이면 벽 먼 쪽. 정면 가드 자세(편차
-# 0)여도 접촉 시 ≈ 75~90px 밀려 가드 폭(69.3 = 패들 50 + 공 14.3 + 패딩 5) 밖 → 통과. 보스가 대시·후딜 중이면 충격파를
-# 걸지 않는다(비행당 1회 소진, 대시가 닿으면 가드 = 운).
+# 0)에서 접촉까지 밀림은 ≈ 57~78px(코덱스 실전투 72Hz 실측 57.5~68.4): 느린 공은 가드 폭(69.3 = 패들 50 + 공 14.3 + 패딩 5)
+# 밖으로 나가고 빠른 공은 대개 막는다 = "살짝 + 운"(실전투 가드 22/24 → 13/24). 보스가 대시·후딜 중이면 충격파를 걸지
+# 않는다(비행당 1회 소진, 대시가 닿으면 가드).
 # 코덱스 리뷰(b9ca7bdf9): 옛 씰은 boss_vel 을 매 틱 0 으로 넘겨 추적 가속을 지웠다 → 이 씰은 반환 boss_vel 을 이어 준다.
+# 코덱스 리뷰(313fb1618): 틱 순서는 운영과 같이 AI → 공(충격파 적용) → effects(status 감쇠). 적용 틱에 이미 한 번 감쇠하므로
+# 다음 AI 이동은 18 이 아니라 15.3 부터다. 접촉 판정은 운영 충돌 사각(공 반폭 14.3 + 패딩 5)과 같은 y 에서 한다.
 # 가장자리 110px 밖·내려가는 공·보스 위를 지난 공은 밀지 않는다. 공 경로(apply_power_motion)에서 호출된다.
 
 const Controller := preload("res://scripts/characters/smasher_power_smash_motion_controller.gd")
@@ -24,6 +27,8 @@ const BOSS_WIDTH := 100.0
 const BOSS_TRACK_SPEED := 6.3175
 # 실제 가드 폭: 패들 반폭 50 + 공 반폭 14.3 + hitbox 패딩 5 (코덱스 리뷰 b9ca7bdf9).
 const GUARD_HALF_SPAN := 69.3
+# 운영 충돌 사각(공 반폭 14.3 + hitbox 패딩 5): 공 중심이 이 y 에 오면 보스 패들에 닿는다(보스 아래 65 + 19.3).
+const CONTACT_Y := BOSS_POS.y + 40.0 + 14.3 + 5.0
 
 var _failures: Array[String] = []
 
@@ -73,13 +78,16 @@ func _ai_context(ball_pos: Vector2, ball_vel: Vector2) -> Dictionary:
 	return {"ball_pos": ball_pos, "ball_vel": ball_vel, "ball_active": true, "boss_paddle_width": BOSS_WIDTH, "width": 760.0, "play_left": 0.0, "play_right": 760.0}
 
 
-# 실제 보스 AI 한 틱: 반환 boss_vel 을 이어 주고(가속 누적), status 의 보스 컨텍스트(미끄러짐)를 실어 준 뒤 status 를 틱한다.
+# 실제 보스 AI 한 틱: 반환 boss_vel 을 이어 주고(가속 누적), status 의 보스 컨텍스트(미끄러짐)를 실어 준다. status 감쇠는
+# 운영 순서(AI → 공 → effects)대로 호출자가 _effects_tick 으로 공 처리 뒤에 돌린다.
 func _ai_tick(ai: RefCounted, status: RefCounted, pos: Vector2, vel: float, base_context: Dictionary) -> Dictionary:
 	var context := base_context.duplicate()
 	context.merge(status.get_boss_ai_context(), true)
-	var step: Dictionary = ai.update(1.0 / 60.0, pos, vel, context)
+	return ai.update(1.0 / 60.0, pos, vel, context)
+
+
+func _effects_tick(status: RefCounted) -> void:
 	status.update(1.0)
-	return step
 
 
 func _side_push() -> void:
@@ -96,6 +104,8 @@ func _side_push() -> void:
 		var slip := _slip(status)
 		_expect(not slip.is_empty() and is_equal_approx(float(slip.get("knockback_vel", 0.0)), side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "boss beside the path gets a slip away from the ball (side %.0f, vel %.2f)" % [side, float(slip.get("knockback_vel", 0.0))])
 		_expect(is_equal_approx(float(slip.get("remaining_frames", 0.0)), Controller.SHOCKWAVE_FRAMES) and is_equal_approx(float(slip.get("knockback_decay_per_frame", 0.0)), Controller.SHOCKWAVE_DECAY), "slip lasts 10 frames with 0.85 decay")
+		# 운영 순서: 적용 틱의 effects 가 먼저 한 번 감쇠한다.
+		_effects_tick(status)
 		_expect(status.get_status("boss", "stun").is_empty() and not status.get_boss_ai_context().has("status_boss_stun_active"), "no stagger: the boss is never stunned by the shockwave (side %.0f)" % side)
 		_expect(is_zero_approx(float(ai.paddle_hit_knockback_vel)), "no plain paddle knockback is queued (tracking would counter it)")
 		_expect(controller.get_shockwave_count() == 1, "one shockwave counted")
@@ -110,6 +120,7 @@ func _side_push() -> void:
 		var reversed := false
 		for frame in range(int(Controller.SHOCKWAVE_FRAMES)):
 			var step := _ai_tick(ai, status, pos, vel, base)
+			_effects_tick(status)
 			var next_pos: Vector2 = step.get("boss_pos", pos)
 			vel = float(step.get("boss_vel", 0.0))
 			var dx: float = next_pos.x - pos.x
@@ -119,12 +130,13 @@ func _side_push() -> void:
 				reversed = true
 			total += dx
 			pos = next_pos
-		_expect(is_equal_approx(first_dx, side * Controller.SHOCKWAVE_KNOCKBACK_VEL), "first frame slides the full 18px with no tracking (side %.0f, dx %.2f)" % [side, first_dx])
+		_expect(is_equal_approx(first_dx, side * Controller.SHOCKWAVE_KNOCKBACK_VEL * Controller.SHOCKWAVE_DECAY), "first AI frame after the apply tick slides 18*0.85 with no tracking (side %.0f, dx %.2f)" % [side, first_dx])
 		_expect(not reversed, "the boss never moves back toward the ball while sliding (side %.0f)" % side)
-		_expect(total * side > 80.0 and total * side < 110.0, "boss ends up displaced about one paddle width, 80~110px over the slip (side %.0f, %.1f px)" % [side, total * side])
+		_expect(total * side > 70.0 and total * side < 95.0, "boss ends up displaced under one paddle width, 70~95px over the slip (side %.0f, %.1f px)" % [side, total * side])
 		_expect(_slip(status).is_empty(), "slip expires with its window (remaining %s)" % str(_slip(status)))
 		# 미끄러짐이 끝나면 추적이 재개된다 — 경직처럼 영구 봉인이 아니다.
 		var resumed := _ai_tick(ai, status, pos, 0.0, base)
+		_effects_tick(status)
 		_expect(((resumed.get("boss_pos", pos) as Vector2).x - pos.x) * side < 0.0, "tracking resumes toward the ball after the slip (side %.0f)" % side)
 
 
@@ -163,11 +175,12 @@ func _dash_and_recovery_keep_guard_chance() -> void:
 	dash_ai._start_boss_dash(1, dash_ball.x, 120.0, _ai_context(dash_ball, dash_vel))
 	var boss_vel := 0.0
 	var frame := 0
-	while dash_ball.y > BOSS_POS.y + 40.0 and frame < 200:
+	while dash_ball.y > CONTACT_Y and frame < 200:
 		var step := _ai_tick(dash_ai, dash_status, boss_pos, boss_vel, _ai_context(dash_ball, dash_vel))
 		boss_pos = step.get("boss_pos", boss_pos)
 		boss_vel = float(step.get("boss_vel", 0.0))
 		dash_controller.apply_motion(dash_vel, 1.0, _context(dash_ball, dash_vel, boss_pos), _deps(dash_power, dash_ai, dash_status))
+		_effects_tick(dash_status)
 		dash_ball += dash_vel
 		frame += 1
 	_expect(absf(boss_pos.x + BOSS_WIDTH * 0.5 - dash_ball.x) <= GUARD_HALF_SPAN, "a boss dash that reaches the ball still guards (dx %.1f)" % (boss_pos.x + BOSS_WIDTH * 0.5 - dash_ball.x))
@@ -207,25 +220,27 @@ func _speed_defense_immunity() -> void:
 	_expect(_slip(late_status).is_empty(), "speed defense immunity clears an existing slip like stun and confusion")
 
 
-# 실플레이 13차: 정면 가드 자세(편차 0)에서 접촉 직전에 짧게 밀려 가드 폭 밖으로 벗어난다(최대 보스 한 폭). 실제 AI 추적
-# (파워스매싱 반응 배율 포함, 반환 boss_vel 이어 줌)으로 접촉까지 돌린다.
+# 실플레이 13차 "살짝 + 운": 정면 가드 자세(편차 0)에서 접촉까지 밀림은 55~80px. 느린 공(14)은 가드 폭 밖으로 나가고
+# 빠른 공(22)은 대개 막는다. 실제 AI 추적(파워스매싱 반응 배율 포함, 반환 boss_vel 이어 줌)을 운영 틱 순서로 돌린다.
 func _guard_break_under_tracking() -> void:
-	# 12조합 중 10 이상은 통과해야 하고(가드 폭 밖), 나머지는 "운 좋으면 가드"로 허용한다(사선·고속에서 AI 자세에 따라
-	# 접촉 직전 밀림이 가드 폭 안에 남을 수 있다 — 본 트리 AI WIP 에서 1건 관측). 밀린 거리는 전부 60~100px.
 	var passes := 0
+	var guards := 0
 	var cases := 0
 	for combo in [0, 3]:
 		for ball_speed in [14.0, 22.0]:
 			for direction in [0.0, -1.0, 1.0]:
 				var centred := _guard_break_case(combo, 0.0, ball_speed, direction)
 				cases += 1
-				_expect(bool(centred.fired) and float(centred.pushed) > 60.0 and float(centred.pushed) <= 100.0, "centred boss is nudged about one paddle width by contact, 60~100px (combo %d, speed %.0f, dir %.0f, pushed %.1f)" % [combo, ball_speed, direction, float(centred.pushed)])
+				_expect(bool(centred.fired) and float(centred.pushed) > 55.0 and float(centred.pushed) <= 85.0, "centred boss is nudged a little by contact, 55~85px (combo %d, speed %.0f, dir %.0f, pushed %.1f)" % [combo, ball_speed, direction, float(centred.pushed)])
 				_expect(int(centred.fired_frame) >= int(centred.contact_frame) - 11, "shockwave arms only within the last eleven frames before contact (combo %d, speed %.0f, dir %.0f, fired %d of %d)" % [combo, ball_speed, direction, int(centred.fired_frame), int(centred.contact_frame)])
-				if not bool(centred.guarded):
-					passes += 1
+				if bool(centred.guarded):
+					guards += 1
 				else:
-					print("SHOCKWAVE_GUARD_LUCK combo=%d speed=%.0f dir=%.0f dx=%.1f" % [combo, ball_speed, direction, float(centred.dx)])
-	_expect(passes >= cases - 2, "a boss square on the ball is nudged outside the guard span in most postures (%d of %d pass)" % [passes, cases])
+					passes += 1
+				print("SHOCKWAVE_CONTACT combo=%d speed=%.0f dir=%.0f pushed=%.1f dx=%.1f %s" % [combo, ball_speed, direction, float(centred.pushed), float(centred.dx), "guard" if bool(centred.guarded) else "pass"])
+				if direction == 0.0 and ball_speed <= 14.0:
+					_expect(not bool(centred.guarded), "a slow straight shot slips the boss just outside the guard span (combo %d, dx %.1f)" % [combo, float(centred.dx)])
+	_expect(passes >= 4 and guards >= 2, "the nudge is luck, not a lock: both outcomes occur across 12 postures (%d pass / %d guard)" % [passes, guards])
 
 
 func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direction: float) -> Dictionary:
@@ -237,7 +252,7 @@ func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direc
 	# 사선 = 실전투 프로브의 발사 벡터 비율(x 0.34, 코덱스 2026-09-17).
 	var ball_vel := Vector2(direction * ball_speed * 0.34, -ball_speed * 0.94) if direction != 0.0 else Vector2(0.0, -ball_speed)
 	# 편차: 공이 접촉할 x(직선 예측)에서 start_offset 만큼 밀리는 쪽(공 진행 반대쪽)에 중심을 둔 채 시작.
-	var frames_to_contact: float = (ball.y - (BOSS_POS.y + 40.0)) / maxf(0.001, -ball_vel.y)
+	var frames_to_contact: float = (ball.y - CONTACT_Y) / maxf(0.001, -ball_vel.y)
 	var contact_x: float = ball.x + ball_vel.x * frames_to_contact
 	var away: float = -signf(ball_vel.x) if absf(ball_vel.x) > 0.5 else 1.0
 	var boss_pos := Vector2(contact_x + away * start_offset - BOSS_WIDTH * 0.5, BOSS_POS.y)
@@ -246,7 +261,7 @@ func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direc
 	var frame := 0
 	var pushed := 0.0
 	var unpushed_center := 0.0
-	while ball.y > BOSS_POS.y + 40.0 and frame < 200:
+	while ball.y > CONTACT_Y and frame < 200:
 		var ai_context := _ai_context(ball, ball_vel)
 		ai_context["power_smashing_parabola_active"] = true
 		ai_context["power_smashing_combo_consumed"] = combo
@@ -256,6 +271,7 @@ func _guard_break_case(combo: int, start_offset: float, ball_speed: float, direc
 		boss_pos = step.get("boss_pos", boss_pos)
 		boss_vel = float(step.get("boss_vel", 0.0))
 		controller.apply_motion(ball_vel, 1.0, _context(ball, ball_vel, boss_pos), _deps(power, ai, status))
+		_effects_tick(status)
 		if fired_frame < 0 and controller.get_shockwave_count() > 0:
 			fired_frame = frame
 			unpushed_center = boss_pos.x + BOSS_WIDTH * 0.5
