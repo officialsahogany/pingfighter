@@ -4,6 +4,9 @@ const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_r
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
+const HudObstacleBounce := preload("res://scripts/hud/hud_obstacle_bounce.gd")
+const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -117,7 +120,16 @@ func advance_field_item(field_item: Dictionary, player_rect: Rect2, dowsing_cont
 	}
 
 
-func advance_field_item_in_place(field_item: Dictionary, player_rect: Rect2, dowsing_context: Dictionary, delta: float) -> int:
+# 피드백28 B3(2026-09-17): 아이템 드랍이 기력구슬·활주구슬·아이템 슬롯·스킬카드·초식구슬(HUD 장애물)에 닿으면 벽처럼
+# 반사한다(튕김 횟수도 벽과 같이 센다). 프레임 공유 목록(PW-11-b) 을 읽을 뿐 재빌드하지 않는다. 760 은 빈 배열.
+func get_hud_obstacles(owner: Object, registry: Object) -> Array:
+	var shared: Object = HudObstacleFrameCache.resolve_shared(registry)
+	if shared == null or owner == null:
+		return []
+	return shared.get_obstacles(owner, PlayfieldWidthPolicy.get_width(owner), FIELD_HEIGHT)
+
+
+func advance_field_item_in_place(field_item: Dictionary, player_rect: Rect2, dowsing_context: Dictionary, delta: float, hud_obstacles: Array = []) -> int:
 	if bool(field_item.get("spawn_skip_update_once", false)):
 		field_item["spawn_skip_update_once"] = false
 		return ADVANCE_SKIPPED_ALIVE
@@ -160,6 +172,13 @@ func advance_field_item_in_place(field_item: Dictionary, player_rect: Rect2, dow
 		item_pos.y = clamp(item_pos.y, FIELD_ITEM_RADIUS, FIELD_HEIGHT - FIELD_ITEM_RADIUS)
 		item_vel.y *= -1.0
 		bounce_count += 1
+	if not hud_obstacles.is_empty():
+		var hit: Dictionary = HudObstacleBounce.reflect(item_pos, item_vel, FIELD_ITEM_RADIUS, hud_obstacles, 1.0)
+		if not str(hit.obstacle_id).is_empty():
+			item_pos = hit.pos
+			item_vel = hit.vel
+			bounce_count += 1
+			field_item["hud_bounce_id"] = str(hit.obstacle_id)
 
 	field_item["position"] = item_pos
 	field_item["velocity"] = item_vel

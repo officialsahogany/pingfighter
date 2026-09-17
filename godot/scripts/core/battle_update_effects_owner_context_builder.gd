@@ -1,5 +1,6 @@
 extends RefCounted
 
+const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
@@ -51,6 +52,8 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		# (바나나 미끄럼 등)도 구슬 뒤로 넘어가지 못하게(피드백26-6, 2026-09-16). 760 은 ±INF.
 		"player_rope_left": rope_bounds.x,
 		"player_rope_right": rope_bounds.y,
+		# 피드백28 B2: 무혼 드랍 등 효과 경로의 낙하물이 HUD 장애물을 벽으로 보도록 프레임 공유 목록(복사 없음)을 싣는다.
+		"hud_obstacles": _hud_obstacles(owner, registry),
 		"player_paddle_size": Vector2(
 			paddle_width,
 			max(1.0, float(_get_owner_value(owner, "player_paddle_height", 50.0)))
@@ -97,6 +100,14 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if registry == null or not registry.has_method("get_instance"):
 		return null
 	return registry.get_instance(key)
+
+
+# PW-11-b 프레임 공유 HUD 장애물(hud_obstacle_frame_cache). 캐시가 없거나 760/비풀블리드면 빈 배열.
+func _hud_obstacles(owner: Object, registry: Object) -> Array:
+	var shared: Object = HudObstacleFrameCache.resolve_shared(registry)
+	if shared == null or owner == null:
+		return []
+	return shared.get_obstacles(owner, PlayfieldWidthPolicy.get_width(owner), HEIGHT)
 
 
 # 플레이어 조작 config 빌더가 마지막으로 계산한 로프 경계를 그대로 읽는다(장애물 재빌드 없음).

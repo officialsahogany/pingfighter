@@ -131,7 +131,8 @@ func _update_drops(fps_scale: float, context: Dictionary, deps: Dictionary) -> v
 			DROP_SIZE,
 			DROP_MAX_FALL_SPEED,
 			DROP_ACCELERATION,
-			DROP_BOUNCE_DAMPING
+			DROP_BOUNCE_DAMPING,
+			context.get("hud_obstacles", [])
 		):
 			continue
 

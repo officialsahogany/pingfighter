@@ -1074,7 +1074,8 @@ func _update_starpoint_drops(fps_scale: float, context: Dictionary, deps: Dictio
 			STARPOINT_DROP_SIZE,
 			STARPOINT_DROP_MAX_FALL_SPEED,
 			STARPOINT_DROP_ACCELERATION,
-			STARPOINT_DROP_BOUNCE_DAMPING
+			STARPOINT_DROP_BOUNCE_DAMPING,
+			context.get("hud_obstacles", [])
 		):
 			continue
 

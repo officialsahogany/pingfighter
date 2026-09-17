@@ -25,11 +25,12 @@ func update_field_items(
 	var slots_changed := false
 	var next_items: Array[Dictionary] = []
 	var dowsing_context: Dictionary = field_item_motion.get_dowsing_pendulum_context(registry)
+	var hud_obstacles: Array = field_item_motion.get_hud_obstacles(owner, registry) if field_item_motion.has_method("get_hud_obstacles") else []
 	_perf_end(detail_perf_logger, "physics.callback.active_items.field_spawn.field_items.prepare", sample_start)
 
 	for field_item in spawned_items:
 		sample_start = _perf_begin(detail_perf_logger)
-		var advance_state: int = field_item_motion.advance_field_item_in_place(field_item, player_rect, dowsing_context, delta)
+		var advance_state: int = field_item_motion.advance_field_item_in_place(field_item, player_rect, dowsing_context, delta, hud_obstacles)
 		_perf_end(detail_perf_logger, "physics.callback.active_items.field_spawn.field_items.motion", sample_start)
 		var advanced_item: Dictionary = field_item
 		if advance_state == ActiveItemFieldItemMotion.ADVANCE_SKIPPED_ALIVE:

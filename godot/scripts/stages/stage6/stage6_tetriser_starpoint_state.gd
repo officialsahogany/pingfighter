@@ -94,7 +94,8 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary) -> void:
 			DROP_SIZE,
 			DROP_MAX_FALL_SPEED,
 			DROP_ACCELERATION,
-			DROP_BOUNCE_DAMPING
+			DROP_BOUNCE_DAMPING,
+			context.get("hud_obstacles", [])
 		):
 			continue
 		if StarpointDropOverlapQuery.overlaps_any_circle_player(drop, player_rects, DROP_SIZE):

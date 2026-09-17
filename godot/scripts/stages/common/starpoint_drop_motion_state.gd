@@ -1,5 +1,11 @@
 extends RefCounted
 
+const HudObstacleBounce := preload("res://scripts/hud/hud_obstacle_bounce.gd")
+
+# 피드백28 B2(2026-09-17): 무혼 드랍이 기력구슬·활주구슬·초식구슬(HUD 장애물)에 닿으면 통통 튕기며(감쇠 반사) 아래로
+# 떨어진다. 옛 코드는 전장 좌우 벽만 알아 구슬 뒤로 들어가(패들이 못 닿는 자리) 사라졌다. 장애물 목록이 비면(760) 무변.
+const HUD_BOUNCE_RESTITUTION := 0.55
+
 
 static func update_drop(
 	drop: Dictionary,
@@ -10,7 +16,8 @@ static func update_drop(
 	default_size: float,
 	max_fall_speed: float,
 	acceleration: float,
-	bounce_damping: float
+	bounce_damping: float,
+	hud_obstacles: Array = []
 ) -> bool:
 	drop["life"] = float(drop.get("life", 0.0)) - fps_scale
 	if float(drop.get("life", 0.0)) <= 0.0:
@@ -31,6 +38,12 @@ static func update_drop(
 		pos.x = play_right - size
 		vel.x = -abs(vel.x) * bounce_damping
 	vel.x *= pow(0.98, fps_scale)
+	if not hud_obstacles.is_empty():
+		var hit: Dictionary = HudObstacleBounce.reflect(pos, vel, size, hud_obstacles, HUD_BOUNCE_RESTITUTION)
+		if not str(hit.obstacle_id).is_empty():
+			pos = hit.pos
+			vel = hit.vel
+			drop["hud_bounce_id"] = str(hit.obstacle_id)
 	if pos.y > play_height - size:
 		return false
 
