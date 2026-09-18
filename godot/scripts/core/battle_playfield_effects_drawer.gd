@@ -126,8 +126,8 @@ func draw_tower_route_player(
 		player_renderer.draw(canvas, actor_context, shake_offset, perf_logger)
 	elif _method_accepts_argument_count(player_renderer, "draw", 3):
 		player_renderer.draw(canvas, actor_context, shake_offset)
-	# 피드백28 D2: 경로 선택 공 발사로 얻은 무혼/금화/불씨의 솟구침 연출(전장 좌표, 플레이어 곁).
-	draw_currency_gain_rise(canvas, registry, shake_offset)
+	# 피드백28 D2: 경로 선택 공 발사로 얻은 무혼/금화/불씨의 솟구침 연출(전장 좌표, 플레이어 곁). 앞 겹은 가산 호스트.
+	sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)
 	_perf_end(perf_logger, "actors.tower_route_player", draw_start)
 
 
@@ -768,7 +768,7 @@ func draw_impact_and_combo_effects(
 		var impact_renderer: Object = _get_instance(registry, "impact_effects_renderer")
 		if impact_renderer != null:
 			impact_renderer.draw(canvas, impact_effects, shake_offset)
-	draw_currency_gain_rise(canvas, registry, shake_offset)
+	sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)
 
 	if not _is_smasher_context(draw_context):
 		return
@@ -779,9 +779,27 @@ func draw_impact_and_combo_effects(
 			combo_renderer.draw_effect(canvas, combo_state, shake_offset)
 
 
-# 피드백28 D2: 획득 솟구침(무혼 보라·금화 노랑·불씨 파랑). 살아 있는 이벤트가 없으면 그리지 않는다.
-# canvas 는 CanvasItem(실전) 또는 draw_primitive 기록기(씰) — 정적 타입은 Object.
-# 피드백29-13: 이 호출은 줄기·잔별(캐릭터 앞)만. 오오라는 draw_currency_gain_rise_aura 가 액터 패스 앞에서 깐다.
+# 피드백28 D2: 획득 솟구침(무혼 보라·금화 노랑·불씨 파랑). 앞 겹(줄기·잔별·글린트)은 가산 재질을 유지하는 전용 호스트
+# (currency_gain_rise_fx_host)가 그린다 — 코덱스 리뷰 P2(2026-09-18): 즉시 드로우 캔버스의 재질 교체는 명령별로 적용되지 않는다.
+# 살아 있는 이벤트가 없는 프레임엔 호스트를 내린다(정리 경계). 오오라는 install_currency_gain_rise_aura_hook 이 캐릭터 뒤에 깐다.
+# canvas 가 노드가 아니면(기록기 씰) 호스트 없이 같은 앞 겹을 직접 그린다.
+func sync_currency_gain_rise_fx(canvas: Object, registry: Object, shake_offset: Vector2, draw_context: Dictionary = {}) -> void:
+	# ⚠️peek 전용(핫패스): 미캐시 = 아직 한 번도 획득이 없었다 = 그릴 것도 내릴 호스트도 없다.
+	var rise: Object = _get_cached_instance(registry, "currency_gain_rise_state")
+	if rise == null or not rise.has_method("has_visible_work"):
+		return
+	var live: bool = bool(rise.has_visible_work())
+	if canvas is Node and rise.has_method("sync_fx_host"):
+		if live:
+			rise.sync_fx_host(canvas, _build_node_fx_layout(canvas as CanvasItem, registry, draw_context), shake_offset)
+		elif rise.has_method("hide_fx_host"):
+			rise.hide_fx_host()
+		return
+	if live:
+		rise.draw(canvas, shake_offset, Time.get_ticks_msec(), false, true)
+
+
+# 기록기 씰·직접 그리기용(앞 겹만). 실전 프레임 경로는 sync_currency_gain_rise_fx 다.
 func draw_currency_gain_rise(canvas: Object, registry: Object, shake_offset: Vector2) -> void:
 	var rise: Object = _live_currency_gain_rise(registry)
 	if rise != null:

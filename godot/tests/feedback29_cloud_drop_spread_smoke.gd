@@ -6,8 +6,12 @@ extends SceneTree
 #  - 표현기(stage1_nimbus_wave_presentation): 앞선이 닿은 조각부터 0.25초 동안 부풀고, 가운데가 크고 끝으로 갈수록 작으며
 #    끝은 위로 말린다(소용돌이 조각). 뒤/앞 두 겹. 페이드는 알파·크기를 같이 줄인다. 전부 결정적(RNG 무접촉), 쿼드 상한.
 #  - 배선: 액터 렌더러의 _draw_nimbus_wave 가 표현기에 위임하고 조각 수만큼 4점 쿼드를 그린다.
+#  - 코덱스 리뷰 P2(2026-09-18): 표시와 판정이 같은 확장 기준(smasher_nimbus_wave_geometry)을 쓴다. 판정 사각은 언제나 그려진 조각
+#    합집합 안에 있고, 그려진 조각 밖의 공은 실제 충돌 검출기에서도 맞지 않는다(리뷰 반례: 100ms, 공 x=510).
 const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
 const Presentation := preload("res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd")
+const Geometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
+const Detector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const PRESENTATION_PATH := "res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd"
 const RENDERER_PATH := "res://scripts/stages/stage1/stage1_player_actor_renderer.gd"
 
@@ -28,6 +32,7 @@ class QuadRecorder:
 
 func _init() -> void:
 	_state_contract()
+	_judgment_inside_display()
 	_presentation_layout()
 	_presentation_fade_and_determinism()
 	_renderer_wiring()
@@ -54,11 +59,22 @@ func _state_contract() -> void:
 	state._wave_floor_y = FLOOR_Y
 	state._wave_center_x = CENTER_X
 	state._wave_hit_available = true
-	for sample in [[0, 0.0], [250, 0.5], [500, 1.0], [900, 1.0]]:
+	var previous_half := -1.0
+	for sample in [[0, 0.0], [100, 0.0], [250, 0.0], [500, 0.0], [600, 1.0], [900, 1.0]]:
 		state._wave_clock_msec = 10000 + int(sample[0])
 		var rect: Rect2 = state._wave_rect()
-		var expected_half: float = PADDLE.x * 0.5 + Nimbus.WAVE_REACH * float(sample[1])
-		_expect(is_equal_approx(rect.size.x, expected_half * 2.0) and is_equal_approx(rect.get_center().x, CENTER_X), "hit rect follows the spreading front at %dms (%.1f)" % [int(sample[0]), rect.size.x])
+		var full_half: float = PADDLE.x * 0.5 + Nimbus.WAVE_REACH
+		var expected_half: float = Geometry.visible_half_width(float(sample[0]) / 1000.0, full_half, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, 1.0)
+		_expect(is_equal_approx(rect.size.x, expected_half * 2.0) and is_equal_approx(rect.get_center().x, CENTER_X), "hit rect is the visible cloud edge from the shared geometry at %dms (%.1f)" % [int(sample[0]), rect.size.x])
+		_expect(expected_half >= previous_half, "the visible front never retreats while spreading (%dms)" % int(sample[0]))
+		previous_half = expected_half
+		if float(sample[1]) > 0.0:
+			_expect(is_equal_approx(expected_half, full_half), "the judgment spans the nominal reach once the bank has swelled (%dms: %.1f)" % [int(sample[0]), expected_half])
+		var entries: Array = state.get_ball_collision_context().get("warp_gate_afterimage_rects", [])
+		if int(sample[0]) == 0:
+			_expect(entries.is_empty() and is_zero_approx(rect.size.x), "no judgment on the landing frame before any puff is visible")
+		else:
+			_expect(entries.size() == 1 and Rect2(entries[0]["rect"]) == rect and expected_half > 0.0, "collision context publishes the visible-edge rect at %dms" % int(sample[0]))
 		var puff: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
 		_expect(Rect2(puff["full_rect"]).size.x == (PADDLE.x * 0.5 + Nimbus.WAVE_REACH) * 2.0 and float(puff["center_x"]) == CENTER_X and int(puff["age_msec"]) == int(sample[0]) and int(puff["spread_msec"]) == Nimbus.WAVE_SPREAD_MSEC, "draw context carries the full extent, centre, age and spread at %dms" % int(sample[0]))
 	state._wave_clock_msec = 10000 + 1700
@@ -66,6 +82,70 @@ func _state_contract() -> void:
 	_expect(is_equal_approx(float(late["alpha"]), 200.0 / float(Nimbus.WAVE_VISUAL_FADE_MSEC)), "visual alpha eases out over the last 0.9s (%.3f)" % float(late["alpha"]))
 	state._wave_clock_msec = 10000 + 900
 	_expect(is_equal_approx(float(state.get_actor_draw_context()["smoke_puffs"][0]["alpha"]), 1.0), "visual alpha is full before the fade tail")
+
+
+# 리뷰 반례 픽스처: 패들 155×50, 중심 x=380, 바닥 y=650, 착지 10000ms.
+func _review_state(age_msec: int) -> Object:
+	var state: Object = Nimbus.new()
+	state._paddle_size = PADDLE
+	state._wave_spawn_msec = 10000
+	state._wave_active_until_msec = 10000 + Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC
+	state._wave_floor_y = 650.0
+	state._wave_center_x = CENTER_X
+	state._wave_hit_available = true
+	state._wave_clock_msec = 10000 + age_msec
+	return state
+
+
+# 그려진 모든 조각(두 겹, 회전 포함)의 x 범위.
+func _rendered_span(puffs: Array[Dictionary]) -> Vector2:
+	var span := Vector2(INF, -INF)
+	for puff in puffs:
+		var half: Vector2 = Vector2(puff["size"]) * 0.5
+		var angle: float = float(puff["rotation"])
+		var extent: float = absf(cos(angle) * half.x) + absf(sin(angle) * half.y)
+		span.x = minf(span.x, Vector2(puff["center"]).x - extent)
+		span.y = maxf(span.y, Vector2(puff["center"]).x + extent)
+	return span
+
+
+func _judgment_inside_display() -> void:
+	# 1) 수명 전체에서 판정 사각 ⊆ 그려진 조각 합집합 (x 범위).
+	var widest := 0.0
+	for age_msec in [30, 60, 100, 150, 250, 400, 500, 560, 800, 1200, 1700, 1890]:
+		var state := _review_state(age_msec)
+		var wave: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
+		var rect := Rect2(wave["rect"])
+		var span := _rendered_span(Presentation.build_puffs(wave))
+		var entries: Array = state.get_ball_collision_context().get("warp_gate_afterimage_rects", [])
+		if rect.size.x <= 0.0:
+			_expect(entries.is_empty(), "no judgment while nothing is visible (%dms)" % age_msec)
+			continue
+		_expect(entries.size() == 1, "judgment published at %dms" % age_msec)
+		# 제품 기본 hitbox_padding(5px) 만큼 자란 판정도 그려진 조각 안에 머문다.
+		var padded := rect.grow(5.0)
+		_expect(padded.position.x >= span.x - 0.01 and padded.end.x <= span.y + 0.01, "judgment (+5px padding) stays inside the rendered cloud at %dms (hit %.1f..%.1f, drawn %.1f..%.1f)" % [age_msec, padded.position.x, padded.end.x, span.x, span.y])
+		widest = maxf(widest, rect.size.x)
+	_expect(widest >= (PADDLE.x * 0.5 + Nimbus.WAVE_REACH) * 2.0 - 0.01, "the judgment does reach the nominal extent during the hold (%.1f)" % widest)
+	# 2) 리뷰 반례: 100ms 에 공(중심 x=510, 지름 28.6)이 모든 조각 밖 → 실제 충돌 검출기도 무적중. 대조군: 구름 안의 공은 적중.
+	var state := _review_state(100)
+	var wave: Dictionary = state.get_actor_draw_context()["smoke_puffs"][0]
+	var span := _rendered_span(Presentation.build_puffs(wave))
+	var context: Dictionary = state.get_ball_collision_context()
+	context.merge({"player_pos": Vector2(302.5, 650), "player_paddle_size": PADDLE, "player_collision_cooldown": 0.0, "hitbox_padding": 0.0})
+	var outside := Vector2(510.0, 660.0)
+	_expect(outside.x - 14.3 > span.y, "review ball really sits outside every rendered quad at 100ms (ball left %.1f, drawn right %.1f)" % [outside.x - 14.3, span.y])
+	var miss: Dictionary = Detector.new().check_paddles(outside, Vector2(0.0, 12.0), 28.6, context.duplicate(true))
+	_expect(str(miss.get("warp_gate_afterimage_source", "")) != "nimbus_wave", "a ball outside the rendered cloud is not hit by the wave (100ms, x=510)")
+	var inside := Vector2(CENTER_X + 20.0, 660.0)
+	var hit: Dictionary = Detector.new().check_paddles(inside, Vector2(0.0, 12.0), 28.6, context.duplicate(true))
+	_expect(str(hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave", "a ball inside the visible centre puff is hit by the wave (100ms, x=%.0f)" % inside.x)
+	# 3) 지금은 밖이라도 구름이 닿은 뒤(600ms)에는 같은 자리의 공이 맞는다: 판정이 표시와 함께 자란다.
+	var later := _review_state(600)
+	var later_context: Dictionary = later.get_ball_collision_context()
+	later_context.merge({"player_pos": Vector2(302.5, 650), "player_paddle_size": PADDLE, "player_collision_cooldown": 0.0, "hitbox_padding": 0.0})
+	var later_hit: Dictionary = Detector.new().check_paddles(outside, Vector2(0.0, 12.0), 28.6, later_context)
+	_expect(str(later_hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave", "the same ball is hit once the bank has visibly reached it (600ms)")
 
 
 func _front_puffs(puffs: Array[Dictionary]) -> Array[Dictionary]:

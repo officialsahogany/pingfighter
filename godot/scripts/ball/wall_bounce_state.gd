@@ -16,20 +16,28 @@ const HORIZONTAL_STALL_MIN_ANGLE_DEG := 15.0
 const HORIZONTAL_STALL_MAX_ANGLE_DEG := 40.0
 const HORIZONTAL_STALL_ZERO_EPSILON := 0.001
 
+# 무승부 재시작 계수: 진짜 벽 왕복만 센다(HUD 세로면은 여기 섞이지 않는다 — 코덱스 리뷰 P2, 2026-09-18).
 var wall_bounce_count := 0
 var last_wall_hit := ""
 var last_paddle_hit_msec := 0
+# 각도 보정(수평 정체) 계수: 진짜 벽 + HUD 장애물 세로면을 함께 센다. 패들 타격·라운드 리셋에서 둘 다 0.
+var stall_bounce_count := 0
+var last_stall_side := ""
 
 
 func reset_round() -> void:
 	wall_bounce_count = 0
 	last_wall_hit = ""
 	last_paddle_hit_msec = 0
+	stall_bounce_count = 0
+	last_stall_side = ""
 
 
 func register_paddle_hit(current_msec: int = -1) -> void:
 	wall_bounce_count = 0
 	last_wall_hit = ""
+	stall_bounce_count = 0
+	last_stall_side = ""
 	last_paddle_hit_msec = _resolve_msec(current_msec)
 
 
@@ -54,6 +62,7 @@ func resolve(ball_velocity: Vector2, impact_boost: float, side: String, current_
 
 	var rematch_requested := _register_wall_bounce(side, resolved_msec)
 	if not rematch_requested:
+		_register_stall_bounce(side, resolved_msec)
 		ball_velocity = _apply_horizontal_stall_guard(ball_velocity, side)
 
 	return {
@@ -66,17 +75,17 @@ func resolve(ball_velocity: Vector2, impact_boost: float, side: String, current_
 
 
 # 피드백29-3: HUD 장애물(스킬카드 레일·액티브 아이템 트레이 등)의 세로면에서 튕긴 공. 법선이 가로일 때만 벽으로 친다:
-# 법선이 오른쪽을 향하면 장애물은 왼쪽 벽 역할("left"). 좌우 왕복 계수는 벽과 공유하고 같은 각도 보정을 받되,
-# 무승부 재시작은 진짜 벽 왕복에만 남긴다.
+# 법선이 오른쪽을 향하면 장애물은 왼쪽 벽 역할("left"). 각도 보정 계수(stall)만 벽과 공유하고 같은 보정을 받는다.
+# 무승부 재시작 계수(wall_bounce_count)는 진짜 벽만 세므로 HUD 이력이 다음 벽 접촉의 재시작으로 새지 않는다.
 func resolve_hud_side_bounce(ball_velocity: Vector2, normal: Vector2, current_msec: int = -1) -> Dictionary:
 	if absf(normal.x) <= absf(normal.y) or absf(normal.x) <= HORIZONTAL_STALL_ZERO_EPSILON:
 		return {"ball_vel": ball_velocity, "counted": false}
 	var side := "left" if normal.x > 0.0 else "right"
-	_register_wall_bounce(side, _resolve_msec(current_msec), false)
+	_register_stall_bounce(side, _resolve_msec(current_msec))
 	return {"ball_vel": _apply_horizontal_stall_guard(ball_velocity, side), "counted": true}
 
 
-func _register_wall_bounce(side: String, current_msec: int, allow_draw: bool = true) -> bool:
+func _register_wall_bounce(side: String, current_msec: int) -> bool:
 	if side != "left" and side != "right":
 		return false
 	if current_msec - last_paddle_hit_msec <= PADDLE_HIT_GRACE_MSEC:
@@ -86,13 +95,27 @@ func _register_wall_bounce(side: String, current_msec: int, allow_draw: bool = t
 	if last_wall_hit == opposite_side:
 		wall_bounce_count += 1
 		var time_without_paddle := current_msec - last_paddle_hit_msec
-		if allow_draw and wall_bounce_count >= DRAW_BOUNCE_LIMIT and time_without_paddle >= DRAW_TIME_LIMIT_MSEC:
+		if wall_bounce_count >= DRAW_BOUNCE_LIMIT and time_without_paddle >= DRAW_TIME_LIMIT_MSEC:
 			reset_round()
 			return true
 	else:
 		wall_bounce_count = 0
 	last_wall_hit = side
 	return false
+
+
+# 각도 보정 계수: 반대쪽 면(벽 또는 HUD 세로면)이 이어지면 +1, 같은 쪽이 반복되면 0. 패들 유예(100ms) 안은 무시.
+func _register_stall_bounce(side: String, current_msec: int) -> void:
+	if side != "left" and side != "right":
+		return
+	if current_msec - last_paddle_hit_msec <= PADDLE_HIT_GRACE_MSEC:
+		return
+	var opposite_side := "right" if side == "left" else "left"
+	if last_stall_side == opposite_side:
+		stall_bounce_count += 1
+	else:
+		stall_bounce_count = 0
+	last_stall_side = side
 
 
 func _resolve_msec(current_msec: int) -> int:
@@ -104,7 +127,7 @@ func _resolve_msec(current_msec: int) -> int:
 func _apply_horizontal_stall_guard(ball_velocity: Vector2, side: String) -> Vector2:
 	if side != "left" and side != "right":
 		return ball_velocity
-	if wall_bounce_count < HORIZONTAL_STALL_START_BOUNCE:
+	if stall_bounce_count < HORIZONTAL_STALL_START_BOUNCE:
 		return ball_velocity
 
 	var speed := ball_velocity.length()
@@ -128,7 +151,7 @@ func _apply_horizontal_stall_guard(ball_velocity: Vector2, side: String) -> Vect
 func _get_horizontal_stall_target_angle_deg() -> float:
 	var ramp_span := maxf(1.0, float(DRAW_BOUNCE_LIMIT - HORIZONTAL_STALL_START_BOUNCE))
 	var ramp_progress := clampf(
-		float(wall_bounce_count - HORIZONTAL_STALL_START_BOUNCE) / ramp_span,
+		float(stall_bounce_count - HORIZONTAL_STALL_START_BOUNCE) / ramp_span,
 		0.0,
 		1.0
 	)

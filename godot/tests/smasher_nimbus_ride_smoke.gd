@@ -877,20 +877,31 @@ func _test_mystic_landing() -> void:
 
 func _test_wave_lifetime_and_hit() -> void:
 	var landed := _nr7_land()
-	if state.get_ball_collision_context().get("warp_gate_afterimage_rects", []).is_empty():
+	# 착지 프레임의 판정은 비어 있어도(아직 보이는 조각이 없다) 장막 자체는 표시 컨텍스트에 있어야 한다.
+	if state.get_actor_draw_context()["smoke_puffs"].is_empty():
 		_check(false, 24, "wave missing after mystic landing")
 		return
-	for frames in [0, 7, 15, 90, 102, 114]:
-		state.finalize_position(landed + roundi(float(frames) * 1000.0 / 60.0), pos)
+	for frames in [0, 3, 7, 15, 90, 102, 114]:
+		var age_msec := roundi(float(frames) * 1000.0 / 60.0)
+		state.finalize_position(landed + age_msec, pos)
 		var rects: Array = state.get_ball_collision_context().get("warp_gate_afterimage_rects", [])
 		if frames == 114:
 			_check(rects.is_empty() and state.get_actor_draw_context()["smoke_puffs"].is_empty(), 24, "wave frame114 collision/draw absent=%s/%s" % [rects.is_empty(), state.get_actor_draw_context()["smoke_puffs"].is_empty()])
 			continue
+		if frames == 0:
+			# 코덱스 리뷰 P2(2026-09-18): 착지 프레임엔 아직 아무 조각도 안 보이므로 판정도 없다(표시 = 판정).
+			_check(rects.is_empty() and not state.get_actor_draw_context()["smoke_puffs"].is_empty(), 24, "wave frame0 no judgment before any puff is visible (rects=%s)" % rects.size())
+			continue
 		var rect: Rect2 = rects[0]["rect"] if not rects.is_empty() else Rect2()
-		# 피드백29-7: 0.5초(30f) 동안 양쪽 300px(+100) 로 퍼진다. 판정 사각은 퍼진 앞선까지만.
-		var expected := 155.0 + 2.0 * Nimbus.WAVE_REACH * minf(1.0, float(frames) / 30.0)
-		_check(rects.size() == 1 and absf(rect.size.x - expected) <= 2.0 and rect.position.y == 700.0 and rect.size.y == 50.0, 24,
+		# 피드백29-7: 0.5초(30f) 동안 양쪽 300px(+100) 로 퍼진다. 판정 사각 = 보이는 구름의 바깥 끝(표현기와 같은 기하, 명목 도달 안).
+		var alpha := clampf(float(Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC - age_msec) / float(Nimbus.WAVE_VISUAL_FADE_MSEC), 0.0, 1.0)
+		var expected := 2.0 * Nimbus.WaveGeometry.visible_half_width(float(age_msec) / 1000.0, 77.5 + Nimbus.WAVE_REACH, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, alpha)
+		_check(rects.size() == 1 and absf(rect.size.x - expected) <= 0.01 and rect.position.y == 700.0 and rect.size.y == 50.0, 24,
 			"wave frame=%s width=%.3f expected=%.3f y=%s height=%s" % [frames, rect.size.x, expected, rect.position.y, rect.size.y])
+		if frames == 3:
+			_check(rect.size.x > 0.0 and rect.size.x < 155.0, 24, "wave frame3 judgment is narrower than the paddle while only the centre puff has swelled (%.3f)" % rect.size.x)
+		if frames == 90:
+			_check(is_equal_approx(rect.size.x, 155.0 + 2.0 * Nimbus.WAVE_REACH), 24, "wave frame90 judgment spans the full nominal reach (%.3f)" % rect.size.x)
 		if frames == 102:
 			# 피드백29-7: 표시 알파는 마지막 0.9초 동안 서서히 꺼진다(1700ms: 남은 200ms / 900).
 			var expected_alpha := float(Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC - 1700) / float(Nimbus.WAVE_VISUAL_FADE_MSEC)
@@ -904,10 +915,11 @@ func _test_wave_lifetime_and_hit() -> void:
 	_check(overlap.get("warp_gate_afterimage_source") == "nimbus_wave", 25, "wave owns paddle overlap source=%s" % overlap.get("warp_gate_afterimage_source"))
 	var mixed := BallUpdate.new()._build_frame_context({"warp_gate_afterimage_rects": [{"id": 99, "source": "warp_gate", "rect": Rect2(0, 600, 100, 50)}]}, deps)
 	_check(mixed["warp_gate_afterimage_rects"].size() == 2 and mixed["warp_gate_afterimage_rects"][0]["source"] == "warp_gate", 25, "IDLE production frame preserves Warp Gate plus wave entries=%s" % mixed["warp_gate_afterimage_rects"].size())
-	for x in [80.0, 680.0]:
+	# 코덱스 리뷰 P2(2026-09-18): 250ms 의 판정은 보이는 구름 끝(약 ±149px)까지다. 명목 선형 앞선(±227.5px)이라면 맞았을 x=580 도 아직 밖.
+	for x in [80.0, 580.0, 680.0]:
 		var outside: Dictionary = Detector.new().check_paddles(Vector2(x, 710), Vector2(0, 12), 28.0, context)
 		_check(outside.is_empty(), 25, "wave outside center_delta=%s hit=%s" % [x - 380.0, outside])
-	var ball := Vector2(580, 710)
+	var ball := Vector2(480, 710)
 	var collision: Dictionary = Detector.new().check_paddles(ball, Vector2(0, 12), 28.0, context)
 	collision["is_player"] = true
 	deps["paddle_bounce_controller"] = PaddleBounce.new()

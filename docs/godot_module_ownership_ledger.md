@@ -13690,3 +13690,22 @@ D1 rev6 preserves the opt-in gate:
 - `stage5_wide_runtime_smoke`, `stage5_wide_guard_rate_smoke`,
   `stage5_wide_clip_pixel_smoke`, and the Stage 5 Vulkan/mobile parity QA tools
   seal those owners. Danhong/Mukhyeon are absent from the specified Git baseline.
+
+## 피드백29 코덱스 리뷰 P2 수정 (2026-09-19)
+
+- `scripts/characters/smasher_nimbus_wave_geometry.gd`: 운폭낙하 구름 장막의
+  조각 배치(간격·크기 비율)와 앞선 뒤 부풀기 곡선을 단일 소유하는 순수 함수 모듈.
+  표현기(`stage1_nimbus_wave_presentation`)는 이 값으로 조각을 그리고, 상태
+  (`smasher_nimbus_ride_state._wave_half_width`)는 같은 값으로 "보이는 구름의
+  바깥 끝"(부풀기 문턱·흔들림/패딩 여유·명목 도달 상한)을 판정 반폭으로 쓴다.
+  판정 ⊆ 그려진 조각 합집합. RNG·시계 무접촉.
+- `scripts/effects/currency_gain_rise_fx_host.gd`: 획득 솟구침(무혼·금화·불씨)의
+  앞 겹(줄기·잔별·글린트)을 가산 재질을 유지하는 자식 레이어에 그리는 battle
+  field FX host(z 10, 전장 클립, 보간 OFF). 즉시 드로우 캔버스의 `material` 을
+  `_draw` 안에서 바꿨다 되돌리는 방식은 명령별로 적용되지 않으므로 이 호스트가
+  합성을 소유한다. 오오라는 스프라이트 뒤 훅 자리(`lingpet_body_draw`, 일반 합성)에
+  남는다. 상태(`currency_gain_rise_state`)가 부트 프리웜 훅으로 만들고 프레임마다
+  동기화하며, 살아 있는 이벤트가 없으면 내리고 `clear()`·전투 종료 정리 경계에서
+  내려간다. 판정·RNG·오디오 무접촉.
+- `wall_bounce_state`: 무승부 재시작 계수(`wall_bounce_count`, 진짜 벽만)와 각도
+  보정 계수(`stall_bounce_count`, 벽 + HUD 세로면)를 분리한다.

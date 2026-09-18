@@ -5,7 +5,12 @@ extends SceneTree
 # 트리거: 전투 무혼 획득(starpoint_collection_reward_policy), 경로 선택 공 발사 획득(tower_ascent_flow_map_progress).
 # 그리기: 전투 임팩트 패스·ROUTE_AIM 플레이어 패스(battle_playfield_effects_drawer). 서브/리셋에서 clear.
 # 피드백29-13 v2: 몸을 감싸는 오오라(글로우 텍스처 3겹) + 폭이 제각각인 줄기 16개(머리 글린트) + 더 빠른 상승(수명 0.62초).
+# 코덱스 리뷰 P2(2026-09-18): 가산 합성은 재질을 유지하는 전용 FX CanvasItem(currency_gain_rise_fx_host)이 담당한다.
+# 앞 겹(줄기·잔별·글린트)은 호스트 레이어가, 오오라는 캐릭터 뒤 훅 자리가 그린다. 호스트는 부트 프리웜이 만들고,
+# 살아 있는 이벤트가 없으면 내려가며, 리셋·전투 종료 정리 경계(BattleFxRegistry)에서도 내려간다.
 const Rise := preload("res://scripts/effects/currency_gain_rise_state.gd")
+const FxHost := preload("res://scripts/effects/currency_gain_rise_fx_host.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const Flare := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const Policy := preload("res://scripts/stages/common/starpoint_collection_reward_policy.gd")
 const EffectsDrawer := preload("res://scripts/core/battle_playfield_effects_drawer.gd")
@@ -56,11 +61,89 @@ func _init() -> void:
 	_combat_trigger()
 	_route_trigger_contract()
 	_registration()
+	_material_contract()
+	call_deferred("_finish")
+
+
+func _finish() -> void:
+	await _fx_host_contract()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
 		print("feedback28_currency_gain_rise_smoke: ok")
 	quit(0 if _failures.is_empty() else 1)
+
+
+# 코덱스 리뷰 P2: 상태는 캔버스 재질을 만지지 않고, 실전 프레임 경로는 호스트 동기화다.
+func _material_contract() -> void:
+	var state_source: String = FileAccess.get_file_as_string("res://scripts/effects/currency_gain_rise_state.gd")
+	_expect(not state_source.contains(".material = ") and not state_source.contains("previous_material"), "the state never swaps a canvas material inside draw")
+	_expect(state_source.contains("func sync_fx_host(") and state_source.contains("func prewarm_runtime_nodes(owner: Object)") and state_source.contains("func prewarm_assets_step()"), "the state owns the host through the boot prewarm hooks and a per-frame sync")
+	var clear_body: String = state_source.substr(state_source.find("func clear() -> void:"), 400)
+	_expect(clear_body.contains("hide_fx_host()"), "clear() (serve/reset cleanup) hides the host")
+	var host_source: String = FileAccess.get_file_as_string("res://scripts/effects/currency_gain_rise_fx_host.gd")
+	_expect(host_source.begins_with('extends "res://scripts/core/battle_field_fx_host.gd"') and host_source.contains("_layer.material = _additive_material") and host_source.contains("state.draw(self, shake_offset, now_msec, false, true)"), "the host is a battle FX host whose drawing layer holds the additive material and draws the front layers only")
+	var drawer_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_playfield_effects_drawer.gd")
+	_expect(drawer_source.count("sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)") == 2 and drawer_source.count("draw_currency_gain_rise(canvas, registry, shake_offset)") == 0, "both frame passes (impact / ROUTE_AIM player) sync the host instead of drawing on the shell canvas")
+	_expect(FxHost.Z_INDEX == 10 and FxHost.HOST_NAME == "CurrencyGainRiseFxHost", "host sits on the playfield FX layer (z 10)")
+
+
+func _fx_host_contract() -> void:
+	var canvas := Node2D.new()
+	canvas.name = "RiseSealCanvas"
+	root.add_child(canvas)
+	var registry := Registry.new()
+	var rise: Object = Rise.new()
+	registry.modules["currency_gain_rise_state"] = rise
+	var drawer: Object = EffectsDrawer.new()
+	var build_count_before: int = FxHost.get_material_build_count_for_tests()
+	# 1) 부트 프리웜이 호스트 노드 그래프를 만든다(첫 획득 프레임에 생성 없음).
+	_expect(rise.prewarm_assets_step(), "prewarm_assets_step builds the additive material and flare textures")
+	rise.prewarm_runtime_nodes(canvas)
+	var host: Node = rise.get_fx_host()
+	_expect(host != null and host.is_inside_tree() and BattleFxRegistry.find_host(canvas, FxHost.HOST_NAME) == host, "boot prewarm attaches the host to the canvas through the battle FX registry")
+	if host == null:
+		return
+	var status: Dictionary = host.get_debug_status()
+	_expect(bool(status.children_built) and bool(status.layer_material_additive) and bool(status.playfield_clip_ok) and bool(status.interpolation_off) and int(status.z_index) == FxHost.Z_INDEX and not bool(status.host_visible), "prewarmed host: clip + additive layer material, z 10, interpolation off, hidden until a pickup (%s)" % str(status))
+	_expect(host.get_layer().material == FxHost.peek_material() and FxHost.peek_material() != null and FxHost.peek_material().shader != null, "the layer keeps the shared additive material (not a per-draw swap)")
+	# 2) 살아 있는 이벤트: 드로어 동기화가 호스트를 켜고, 레이어가 앞 겹(줄기·잔별·글린트)을 가산 재질로 그린다.
+	var anchor := Vector2(400.0, 700.0)
+	rise.play("muhon", anchor, Time.get_ticks_msec() - 200)
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2(2.0, -3.0), {})
+	status = host.get_debug_status()
+	_expect(bool(status.host_visible) and bool(status.layer_has_state) and host.process_mode == Node.PROCESS_MODE_INHERIT, "a live rise activates the host (%s)" % str(status))
+	await process_frame
+	await process_frame
+	status = host.get_debug_status()
+	var counts: Dictionary = rise.get_last_draw_counts()
+	_expect(int(status.layer_draw_count) >= 1 and int(status.layer_last_drawn) == Rise.STREAKS_PER_EVENT + Rise.SPARKLES_PER_EVENT and int(counts.aura) == 0 and int(counts.streaks) == Rise.STREAKS_PER_EVENT, "the host layer drew every streak and sparkle and no aura (%s, %s)" % [str(status), str(counts)])
+	_expect(FxHost.get_material_build_count_for_tests() == build_count_before + (0 if build_count_before > 0 else 1) and host.get_layer().material == FxHost.peek_material(), "the draw path never rebuilds or swaps the material (%d)" % FxHost.get_material_build_count_for_tests())
+	# 3) 이벤트가 끝난 프레임: 드로어가 호스트를 내린다(상태 참조도 끊는다). reset 도 즉시 내린다.
+	rise.reset()
+	_expect(not host.visible and not bool(host.get_debug_status().layer_has_state), "reset hides the host and drops the state reference")
+	rise.play("gold", anchor, Time.get_ticks_msec() - int(Rise.EVENT_LIFETIME_SEC * 1000.0) - 50)
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, {})
+	_expect(not host.visible, "an expired event leaves the host down")
+	rise.play("ember", anchor, Time.get_ticks_msec() - 100)
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, {})
+	_expect(host.visible, "a fresh pickup brings the host back")
+	# 4) 정리 경계(GRT-062): 전투 종료 tear_down_from_canvas 가 내리고, 다음 획득이 다시 켠다.
+	BattleFxRegistry.tear_down_from_canvas(canvas)
+	_expect(not host.visible and host.process_mode == Node.PROCESS_MODE_DISABLED, "battle teardown lowers the host")
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, {})
+	_expect(host.visible and host.process_mode == Node.PROCESS_MODE_INHERIT, "re-activation restores process mode and visibility")
+	# 5) 기록기(노드가 아닌 캔버스)는 호스트 없이 같은 앞 겹을 직접 받는다.
+	var recorder := RecorderCanvas.new()
+	drawer.sync_currency_gain_rise_fx(recorder, registry, Vector2.ZERO, {})
+	var recorder_counts: Dictionary = rise.get_last_draw_counts()
+	_expect(recorder.primitives > 0 and int(recorder_counts.aura) == 0 and int(recorder_counts.streaks) > 0, "recorder canvases fall back to a direct front-layer draw (%s)" % str(recorder_counts))
+	# 6) 미캐시 모듈(획득이 한 번도 없었음)은 아무것도 만들지 않는다(핫패스 콜드 생성 금지).
+	var empty_registry := Registry.new()
+	drawer.sync_currency_gain_rise_fx(canvas, empty_registry, Vector2.ZERO, {})
+	_expect(BattleFxRegistry.find_host(canvas, FxHost.HOST_NAME) == host, "no rise module: the drawer neither creates nor touches hosts")
+	rise.reset()
+	canvas.queue_free()
 
 
 func _expect(condition: bool, message: String) -> void:
@@ -185,7 +268,7 @@ func _combat_trigger() -> void:
 	drawer.draw_currency_gain_rise(idle, registry, Vector2.ZERO)
 	_expect(idle.primitives == 0, "idle: the drawer skips the pass")
 	var source: String = FileAccess.get_file_as_string("res://scripts/core/battle_playfield_effects_drawer.gd")
-	_expect(source.count("draw_currency_gain_rise(canvas, registry, shake_offset)") == 2, "both the impact pass and the ROUTE_AIM player pass call the rise drawer")
+	_expect(source.count("sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)") == 2, "both the impact pass and the ROUTE_AIM player pass sync the rise host")
 	# 피드백29-13: 오오라는 "불투명 배경 뒤·플레이어 스프라이트 앞" 슬롯(lingpet_body_draw 훅)에, 줄기·잔별은 캐릭터 앞 패스에.
 	var scene_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_playfield_scene_drawer.gd")
 	_expect(scene_source.count("effects_drawer.install_currency_gain_rise_aura_hook(actor_context, registry, shake_offset)") == 2, "both the combat actor pass and the ROUTE_AIM player pass install the aura hook")

@@ -39,6 +39,7 @@ const REARM_MSEC := 300
 const TRAIL_REGEN_MSEC := 1000
 # 피드백29-7 (2026-09-18): 운폭낙하 구름 장막은 착지점에서 양쪽으로 0.5초 동안 300px(+100) 퍼진다. 판정 사각은 퍼지는 앞선까지만
 # (퍼지기 전 자리의 공은 맞지 않는다). 판정 창은 그대로 hold+fade 1.9초, 표시 알파는 마지막 0.9초 동안 서서히 꺼진다.
+const WaveGeometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
 const WAVE_SPREAD_MSEC := 500
 const WAVE_HOLD_MSEC := 1500
 const WAVE_FADE_MSEC := 400
@@ -428,13 +429,27 @@ func consume_afterimage_hit(sample_id: int, impact_pos: Vector2, current_msec: i
 func get_ball_collision_context() -> Dictionary:
 	var result: Dictionary = afterimage.get_ball_collision_context()
 	if _wave_hit_available and _wave_clock_msec < _wave_active_until_msec:
-		result["warp_gate_afterimage_rects"] = [{"id": 0, "source": "nimbus_wave", "rect": _wave_rect()}]
+		var rect := _wave_rect()
+		# 아직 아무 조각도 보이지 않으면(착지 직후) 판정도 없다 — 폭 0 사각은 Rect2.intersects 에 걸릴 수 있어 싣지 않는다.
+		if rect.size.x > 0.0:
+			result["warp_gate_afterimage_rects"] = [{"id": 0, "source": "nimbus_wave", "rect": rect}]
 	return result
 
 
+# 피드백29-7 코덱스 리뷰 P2(2026-09-18): 판정 반폭 = 지금 "보이는" 구름(앞 겹, 부풀기 문턱 이상)의 바깥 끝.
+# 표현기(stage1_nimbus_wave_presentation)와 같은 확장 기준(smasher_nimbus_wave_geometry)을 쓰므로 그려진 조각 밖의 공은 맞지 않는다.
+# 명목 도달 거리(패들 반폭 + WAVE_REACH)를 넘지는 않는다(끝 소용돌이 조각은 명목 밖까지 그려지지만 판정은 명목 안).
 func _wave_half_width(current_msec: int) -> float:
-	var progress := clampf(float(current_msec - _wave_spawn_msec) / WAVE_SPREAD_MSEC, 0.0, 1.0)
-	return _paddle_size.x * 0.5 + WAVE_REACH * progress
+	var age_sec := maxf(0.0, float(current_msec - _wave_spawn_msec)) / 1000.0
+	return WaveGeometry.visible_half_width(age_sec, _wave_full_half_width(), float(WAVE_SPREAD_MSEC) / 1000.0, _wave_visual_alpha(current_msec))
+
+
+func _wave_full_half_width() -> float:
+	return _paddle_size.x * 0.5 + WAVE_REACH
+
+
+func _wave_visual_alpha(current_msec: int) -> float:
+	return clampf(float(_wave_active_until_msec - current_msec) / WAVE_VISUAL_FADE_MSEC, 0.0, 1.0)
 
 
 func _wave_rect() -> Rect2:
@@ -452,8 +467,8 @@ func consume_wave_hit() -> bool:
 func get_actor_draw_context() -> Dictionary:
 	var puffs: Array[Dictionary] = afterimage.get_smoke_puffs().duplicate()
 	if _wave_clock_msec < _wave_active_until_msec:
-		var alpha := clampf(float(_wave_active_until_msec - _wave_clock_msec) / WAVE_VISUAL_FADE_MSEC, 0.0, 1.0)
-		var full_half_width := _paddle_size.x * 0.5 + WAVE_REACH
+		var alpha := _wave_visual_alpha(_wave_clock_msec)
+		var full_half_width := _wave_full_half_width()
 		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha,
 			"full_rect": Rect2(_wave_center_x - full_half_width, _wave_floor_y, full_half_width * 2.0, _paddle_size.y),
 			"center_x": _wave_center_x, "age_msec": maxi(0, _wave_clock_msec - _wave_spawn_msec), "spread_msec": WAVE_SPREAD_MSEC})

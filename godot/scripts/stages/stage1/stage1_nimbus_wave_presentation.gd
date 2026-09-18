@@ -4,14 +4,16 @@ extends RefCounted
 # 예전엔 같은 크기의 구름 조각을 사각형에 균등하게 깔았다. 이제 착지점에서 양쪽으로 0.5초 동안 앞선 쪽부터 부풀어 오르며
 # 퍼진다(레퍼런스: 가운데가 두텁고 끝으로 갈수록 작아지며 끝은 위로 말린다). 뒤 겹(크고 옅은 푸른 구름)과 앞 겹(작고 밝은 구름),
 # 끝의 소용돌이 조각으로 풍성하게 읽히고, 표시 알파는 상태가 주는 시계로 서서히 사라진다.
-# 배치·흔들림·회전은 전부 결정적 해시(전역/게임플레이 RNG 무접촉)다. 판정 사각(state 의 _wave_rect)은 그대로 퍼지는 앞선까지만이라
-# "퍼지기 전 자리의 공은 맞지 않는다" 는 상태 소유자가 지킨다. 조각은 4점 텍스처 쿼드(draw_primitive, GRT-066)로 그린다.
+# 배치·흔들림·회전은 전부 결정적 해시(전역/게임플레이 RNG 무접촉)다. 조각은 4점 텍스처 쿼드(draw_primitive, GRT-066)로 그린다.
+# 코덱스 리뷰 P2(2026-09-18): 조각 간격·크기 비율·부풀기 곡선은 smasher_nimbus_wave_geometry 가 단일 소유한다. 상태의 판정 사각도
+# 같은 기하로 "보이는 구름의 바깥 끝" 을 계산하므로 표시와 판정이 같은 확장 기준을 쓴다(그려진 조각 밖의 공은 맞지 않는다).
 
-const PUFF_SPACING_PX := 34.0
-const GROW_SECONDS := 0.25
-const CENTER_SIZE_RATIO := 1.35
-const TIP_SIZE_RATIO := 0.55
-const PUFF_WIDTH_RATIO := 1.9
+const WaveGeometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
+const PUFF_SPACING_PX := WaveGeometry.PUFF_SPACING_PX
+const GROW_SECONDS := WaveGeometry.GROW_SECONDS
+const CENTER_SIZE_RATIO := WaveGeometry.CENTER_SIZE_RATIO
+const TIP_SIZE_RATIO := WaveGeometry.TIP_SIZE_RATIO
+const PUFF_WIDTH_RATIO := WaveGeometry.PUFF_WIDTH_RATIO
 const PUFF_HEIGHT_RATIO := 1.25
 const TIP_CURL_LIFT_PX := 22.0
 const TIP_CURL_START := 0.7
@@ -19,7 +21,7 @@ const JITTER_PX := 5.0
 const JITTER_DEG := 14.0
 const DRIFT_OUT_PX_PER_SECOND := 6.0
 const RISE_PX_PER_SECOND := 4.0
-const FADE_SHRINK := 0.15
+const FADE_SHRINK := WaveGeometry.FADE_SHRINK
 const WISP_SIZE_RATIO := 0.45
 const WISP_LIFT_PX := [18.0, 34.0]
 const MAX_QUADS := 72
@@ -49,8 +51,8 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 	var half_reach := maxf(1.0, full_rect.size.x * 0.5)
 	var base_height := full_rect.size.y
 	var base_y := full_rect.position.y + base_height * 0.55
-	var count_side := int(ceilf(half_reach / PUFF_SPACING_PX))
-	var shrink := 1.0 - FADE_SHRINK * (1.0 - fade)
+	var count_side := WaveGeometry.count_side(half_reach)
+	var shrink := WaveGeometry.fade_shrink(fade)
 	for layer: Dictionary in [BACK_LAYER, FRONT_LAYER]:
 		var layer_scale := float(layer["scale"])
 		var layer_alpha := float(layer["alpha"]) * fade
@@ -59,15 +61,14 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 			for index: int in range(count_side + 1):
 				if side < 0.0 and index == 0:
 					continue
-				var distance := float(index) * PUFF_SPACING_PX
-				var reach_ratio := clampf(distance / half_reach, 0.0, 1.0)
-				# 앞선(선형, 판정 사각과 같은 시계)이 닿은 뒤 GROW_SECONDS 동안 부풀어 오른다(뒤로 살짝 넘쳤다 돌아오는 탄성).
-				var growth := clampf((age - reach_ratio * spread_seconds) / GROW_SECONDS, 0.0, 1.0)
+				var distance := WaveGeometry.puff_distance(index)
+				var reach_ratio := WaveGeometry.reach_ratio(distance, half_reach)
+				# 앞선(선형)이 닿은 뒤 GROW_SECONDS 동안 부풀어 오른다(뒤로 살짝 넘쳤다 돌아오는 탄성). 판정 사각과 같은 기하.
+				var growth := WaveGeometry.growth(age, reach_ratio, spread_seconds)
 				if growth <= 0.0:
 					continue
-				var swell := 1.0 - pow(1.0 - growth, 3.0)
-				swell *= 1.0 + 0.15 * sin(growth * PI)
-				var size_ratio := lerpf(CENTER_SIZE_RATIO, TIP_SIZE_RATIO, pow(reach_ratio, 1.2))
+				var swell := WaveGeometry.swell(growth)
+				var size_ratio := WaveGeometry.size_ratio(reach_ratio)
 				var jitter := _jitter(index, int(side), layer_scale > 1.0)
 				var curl := TIP_CURL_LIFT_PX * smoothstep(TIP_CURL_START, 1.0, reach_ratio)
 				var lift := curl + jitter.y + RISE_PX_PER_SECOND * age + (base_height * 0.1 if layer_scale > 1.0 else 0.0)

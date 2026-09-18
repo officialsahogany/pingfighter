@@ -9,12 +9,14 @@ extends RefCounted
 # 순수 표시 모델(전장 좌표, 벽시계 기준). 게임플레이 RNG 를 건드리지 않는다(독립 RandomNumberGenerator).
 # 컨테이너는 고정 풀(PackedArray)이라 그리기/재생 경로에서 할당이 없다. 라운드 리셋·서브 대기에서 clear().
 # 텍스처는 부트 프리웜(impact_flare_texture_cache)에서 온 것만 쓴다 — 드로우 경로에서 굽지 않는다(GRT-003).
+# 코덱스 리뷰 P2(2026-09-18): 가산 합성은 재질을 유지하는 전용 CanvasItem(currency_gain_rise_fx_host)이 담당한다.
+# 줄기·잔별·글린트(앞 겹)는 호스트 레이어가 draw(..., false, true) 로 그리고, 오오라(뒤 겹)는 즉시 드로우 캔버스의
+# lingpet_body_draw 훅 자리에서 draw_aura 로 그린다. 이 모듈은 캔버스 재질을 만지지 않는다.
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
-# 실전 캔버스에서는 가산 합성(blend_add) 재질로 그려 밝은 바탕(황토 전장)에서도 빛으로 읽힌다. 경로 픽업 광원과 같은 셰이더.
-# 기록기(씰)나 재질 미준비 시에는 재질 없이 같은 기하를 그린다. 그리기 앞뒤로 캔버스 재질을 저장/복원한다.
-const ADDITIVE_SHADER: Shader = preload("res://shaders/playfield/tower_route_collision_fx.gdshader")
-static var _additive_material: ShaderMaterial = null
+const FxHost := preload("res://scripts/effects/currency_gain_rise_fx_host.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const FX_HOST_NAME := FxHost.HOST_NAME
 
 const KIND_MUHON := "muhon"
 const KIND_GOLD := "gold"
@@ -83,6 +85,8 @@ var _sparkle_rise: PackedFloat32Array = PackedFloat32Array()
 var _event_count := 0
 var _next_slot := 0
 var _play_count := 0
+var _fx_host: Node = null
+var _fx_host_add_pending := false
 
 
 func _init() -> void:
@@ -101,20 +105,29 @@ func _init() -> void:
 	_sparkle_phase.resize(MAX_SPARKLES)
 	_sparkle_rise.resize(MAX_SPARKLES)
 	clear()
-	# 부트 소유자(GRT-063): 오오라·글린트 텍스처와 가산 재질은 여기서 확보한다(이미 준비됐으면 즉시 반환).
+	# 부트 소유자(GRT-063): 오오라·글린트 텍스처와 호스트의 가산 재질은 여기서 확보한다(이미 준비됐으면 즉시 반환).
 	ImpactFlareTextureCache.prewarm()
-	prewarm_material()
+	FxHost.prewarm_material()
+
+
+# 부트 프리웜 훅(battle_boot_resource_prewarm_controller 가 선택 캐릭터 공용 모듈로 부른다).
+func prewarm_assets_step() -> bool:
+	ImpactFlareTextureCache.prewarm()
+	return FxHost.prewarm_assets_step()
+
+
+# 부트에서 호스트 노드 그래프까지 만들어 둔다(첫 획득 프레임에 노드 생성 없음, GRT-003/063).
+func prewarm_runtime_nodes(owner: Object) -> void:
+	FxHost.prewarm_assets()
+	if not (owner is Node):
+		return
+	var host := _get_or_create_fx_host_for_prewarm(owner as Node)
+	if host != null and host.has_method("prewarm_runtime_nodes"):
+		host.prewarm_runtime_nodes()
 
 
 static func prewarm_material() -> ShaderMaterial:
-	if _additive_material == null:
-		var material := ShaderMaterial.new()
-		material.shader = ADDITIVE_SHADER
-		material.set_shader_parameter("energy_gain", 1.25)
-		material.set_shader_parameter("alpha_power", 0.85)
-		material.set_shader_parameter("white_core", 0.22)
-		_additive_material = material
-	return _additive_material
+	return FxHost.prewarm_material()
 
 
 static func color_for(kind: String) -> Color:
@@ -161,6 +174,67 @@ func clear() -> void:
 		_event_kind[slot] = ""
 		_event_start_msec[slot] = -1
 		_event_anchor[slot] = Vector2.ZERO
+	hide_fx_host()
+
+
+# 드로어가 앞 겹 패스에서 프레임당 1회 부른다. 살아 있는 이벤트가 없으면 호스트를 내린다(정리 경계).
+# canvas 가 노드가 아니면(기록기 씰) 호스트를 만들 수 없어 false — 호출자는 직접 draw 로 대체한다.
+func sync_fx_host(canvas: Object, layout: Dictionary, shake_offset: Vector2, now_msec: int = Time.get_ticks_msec()) -> bool:
+	if not (canvas is Node):
+		return false
+	var host := _get_or_create_fx_host(canvas as Node)
+	if host == null or not host.has_method("sync"):
+		return false
+	host.sync(self, layout, shake_offset, now_msec, has_visible_work(now_msec))
+	return true
+
+
+func hide_fx_host() -> void:
+	if _is_valid_fx_host() and _fx_host.has_method("set_active"):
+		_fx_host.set_active(false)
+
+
+func get_fx_host() -> Node:
+	return _fx_host if _is_valid_fx_host() else null
+
+
+func _is_valid_fx_host() -> bool:
+	return _fx_host != null and is_instance_valid(_fx_host) and not _fx_host.is_queued_for_deletion()
+
+
+# 드로우 경로: 이미 있으면 재사용, 없으면 지연 부착(같은 프레임 트리 변경 금지). 부트 프리웜이 먼저 만들어 두는 게 정상이다.
+func _get_or_create_fx_host(parent: Node) -> Node:
+	if _is_valid_fx_host():
+		return _fx_host
+	_fx_host = null
+	_fx_host_add_pending = false
+	var existing: Node = BattleFxRegistry.find_host(parent, FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_fx_host = existing
+		return _fx_host
+	_fx_host = FxHost.new()
+	_fx_host.name = FX_HOST_NAME
+	_fx_host.visible = false
+	if not _fx_host_add_pending:
+		_fx_host_add_pending = true
+		_fx_host.attach_to_canvas(parent, true)
+	return _fx_host
+
+
+func _get_or_create_fx_host_for_prewarm(parent: Node) -> Node:
+	if _is_valid_fx_host():
+		return _fx_host
+	_fx_host = null
+	_fx_host_add_pending = false
+	var existing: Node = BattleFxRegistry.find_host(parent, FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_fx_host = existing
+		return _fx_host
+	_fx_host = FxHost.new()
+	_fx_host.name = FX_HOST_NAME
+	_fx_host.visible = false
+	_fx_host.attach_to_canvas(parent, false)
+	return _fx_host
 
 
 func reset() -> void:
@@ -226,8 +300,9 @@ var _last_draw_sparkles := 0
 var _last_draw_aura := 0
 
 
-# canvas 는 CanvasItem(실전) 또는 draw_primitive 를 가진 기록기(씰). 정적 타입은 Object.
-# include_aura / include_streaks: 드로어가 오오라는 캐릭터 뒤에, 줄기·잔별은 캐릭터 앞에 나눠 그린다(둘 다 true 면 한 번에).
+# canvas 는 CanvasItem(실전: 호스트 레이어 / 훅 캔버스) 또는 draw_primitive 를 가진 기록기(씰). 정적 타입은 Object.
+# include_aura / include_streaks: 오오라는 캐릭터 뒤(훅 캔버스, 일반 합성), 줄기·잔별은 캐릭터 앞(가산 호스트 레이어).
+# 캔버스의 재질은 만지지 않는다 — 합성은 명령을 내는 노드의 재질로 정해진다.
 func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = Time.get_ticks_msec(), include_aura: bool = true, include_streaks: bool = true) -> int:
 	_last_draw_streaks = 0
 	_last_draw_sparkles = 0
@@ -236,10 +311,6 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 		return 0
 	var glow_texture: Texture2D = ImpactFlareTextureCache.peek_glow_texture()
 	var sparkle_texture: Texture2D = ImpactFlareTextureCache.peek_sparkle_texture()
-	var canvas_item := canvas as CanvasItem
-	var previous_material: Material = canvas_item.material if canvas_item != null else null
-	if canvas_item != null and _additive_material != null:
-		canvas_item.material = _additive_material
 	for slot in range(MAX_EVENTS):
 		var age := event_age_sec(slot, now_msec)
 		if age < 0.0 or age >= EVENT_LIFETIME_SEC:
@@ -274,8 +345,8 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 			_set_quad(Vector2(x - glow_half, top), Vector2(x + glow_half, top), Vector2(x + glow_half, bottom), Vector2(x - glow_half, bottom))
 			_set_colors(head, head, glow, glow)
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
-			# 앞: 가는 밝은 심(흰빛 섞은 종류 색).
-			var tail := Color(minf(1.0, color.r * 0.6 + 0.55), minf(1.0, color.g * 0.6 + 0.55), minf(1.0, color.b * 0.6 + 0.55), alpha)
+			# 앞: 가는 밝은 심. 가산 합성이 밝기를 더하므로 심은 종류 색을 거의 그대로 두어 색이 흰빛으로 날아가지 않게 한다.
+			var tail := Color(minf(1.0, color.r * 0.85 + 0.15), minf(1.0, color.g * 0.85 + 0.15), minf(1.0, color.b * 0.85 + 0.15), alpha)
 			_set_quad(Vector2(x - half, top), Vector2(x + half, top), Vector2(x + half, bottom), Vector2(x - half, bottom))
 			_set_colors(head, head, tail, tail)
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
@@ -283,7 +354,7 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 			if sparkle_texture != null:
 				var twinkle := 0.6 + 0.4 * sin(local * 26.0 + float(_streak_delay[at]) * 40.0)
 				var glint_size := STREAK_HEAD_GLINT_SIZE * (0.7 + 0.6 * width / STREAK_WIDTH_MAX) * twinkle
-				_draw_textured_quad(canvas, sparkle_texture, Vector2(x, top + glint_size * 0.2), Vector2(glint_size, glint_size), Color(minf(1.0, color.r + 0.3), minf(1.0, color.g + 0.3), minf(1.0, color.b + 0.3), alpha * 0.9))
+				_draw_textured_quad(canvas, sparkle_texture, Vector2(x, top + glint_size * 0.2), Vector2(glint_size, glint_size), Color(minf(1.0, color.r + 0.15), minf(1.0, color.g + 0.15), minf(1.0, color.b + 0.15), alpha * 0.9))
 			_last_draw_streaks += 1
 		var sparkle_base := slot * SPARKLES_PER_EVENT
 		for index in range(SPARKLES_PER_EVENT):
@@ -295,7 +366,7 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 				continue
 			var pos: Vector2 = anchor + _sparkle_pos[at] + Vector2(0.0, -float(_sparkle_rise[at]) * age)
 			var size := float(_sparkle_size[at]) * (0.5 + 0.5 * twinkle)
-			var core := Color(minf(1.0, color.r + 0.35), minf(1.0, color.g + 0.35), minf(1.0, color.b + 0.35), alpha)
+			var core := Color(minf(1.0, color.r + 0.2), minf(1.0, color.g + 0.2), minf(1.0, color.b + 0.2), alpha)
 			var rim := Color(color.r, color.g, color.b, 0.0)
 			# 세로 마름모
 			_set_quad(pos + Vector2(0.0, -size), pos + Vector2(size * 0.28, 0.0), pos + Vector2(0.0, size), pos + Vector2(-size * 0.28, 0.0))
@@ -305,8 +376,6 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 			_set_quad(pos + Vector2(-size, 0.0), pos + Vector2(0.0, -size * 0.28), pos + Vector2(size, 0.0), pos + Vector2(0.0, size * 0.28))
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
 			_last_draw_sparkles += 1
-	if canvas_item != null:
-		canvas_item.material = previous_material
 	return _last_draw_streaks + _last_draw_sparkles + _last_draw_aura
 
 
