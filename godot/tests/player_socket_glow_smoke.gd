@@ -108,18 +108,20 @@ func _verify_catalog_walk_right_mapping() -> void:
 	var dest := Rect2(100.0, 200.0, 80.0, 80.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "right", 0, dest)
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk right f0 should resolve both foot sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 71.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 92.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 48.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 111.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
 
 
 func _verify_catalog_left_mirror_swaps_ids() -> void:
-	# Left sheets are mirrors of right: x flips AND _l/_r ids swap so foot_l
-	# stays the screen-left socket. right f0 foot_l=71/foot_r=92.
+	# Pixel walk uses native left data; dash still exercises the mirror fallback.
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "left", 0, dest)
-	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk left f0 should resolve mirrored sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(160.0 - 92.0, 129.0), "walk left foot_l should be the mirrored right-sheet foot_r")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(160.0 - 71.0, 129.0), "walk left foot_r should be the mirrored right-sheet foot_l")
+	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk left f0 should resolve native sockets")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "walk left foot_l uses its authored pixel anchor")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(111.0, 129.0), "walk left foot_r uses its authored pixel anchor")
+	var dash_right: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "right", 0, dest)
+	var dash_left: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "left", 0, dest)
+	_expect_vec(dash_left.foot_l, Vector2(160.0 - dash_right.foot_r.x, dash_right.foot_r.y), "dash fallback mirrors x and swaps foot ids")
 	var foot_l: Vector2 = sockets.get("foot_l", Vector2.ZERO)
 	var foot_r: Vector2 = sockets.get("foot_r", Vector2.ZERO)
 	_expect(foot_l.x < foot_r.x, "mirrored socket ids must keep foot_l on the screen-left side")
@@ -128,15 +130,15 @@ func _verify_catalog_left_mirror_swaps_ids() -> void:
 func _verify_catalog_idle_back_falls_to_any() -> void:
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "idle", "back", 0, dest)
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(55.0, 129.0), "idle direction 'back' should fall back to the authored 'any' data")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "idle direction 'back' should fall back to the authored 'any' data")
 
 
 func _verify_catalog_attack_uses_authored_left_data() -> void:
-	# Attack left is independently authored (f0 foot_l y=130); a mirror of the
+	# Pixel attack left is independently authored (f0 foot_l=(48,129)); a mirror of the
 	# right sheet must not be substituted for it.
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "attack", "left", 0, dest)
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(55.0, 129.0), "attack left should use its own authored data, not a mirror of right")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "attack left should use its own authored data, not a mirror of right")
 
 
 func _verify_catalog_fail_closed() -> void:
@@ -220,7 +222,7 @@ func _verify_scene_context_projection() -> void:
 	owner.runtime_perk_levels = {"common_swiftness": 3}
 	owner.player_socket_debug_overlay_enabled = true
 	var context: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
-	_expect(int(context.get("player_socket_glow_perk_level", -1)) == 3, "scene context should project the owned common_swiftness (신속) level to the glow scalar (divergent case)")
+	_expect(int(context.get("player_socket_glow_perk_level", -1)) == 3, "scene context should project the owned common_swiftness (유운보) level to the glow scalar (divergent case)")
 	_expect(bool(context.get("player_socket_debug_overlay_enabled", false)) == true, "scene context should carry the socket debug flag from the owner")
 
 	var bare_owner := FakeOwner.new()
