@@ -229,9 +229,12 @@ func _verify_standard_reverse_leg() -> void:
 	TowerAuditionBuildConfig.debug_set_enabled(false)
 	var registry := TowerAscentBossRegistry.new()
 	_expect(TowerAuditionBuildConfig.TEMP_AUDITION_LINEAR_FLOORS == [4, 5, 6, 7], "audition linear floors must retain the literal 4-7 contract")
+	# FB6-9 (3f03519f6): three reserved positions per floor, with only shipped
+	# bosses returned by get_floor_slots(); empty positions must remain null.
+	# Floors 4 (퐁크·비연·우레) and 5 (홍련·단홍·묵현) now ship all three variant
+	# bosses (2026-09-18); floors 6 and 7 still hold one boss + two reserved nulls.
+	var expected_shipped := {4: 3, 5: 3, 6: 1, 7: 1}
 	for floor_number: int in [4, 5, 6, 7]:
-		# FB6-9 (3f03519f6): three reserved positions, with only shipped bosses
-		# returned by get_floor_slots(); empty positions must remain null.
 		var raw_slots: Array = TowerAscentBossRegistry.FLOOR_BOSS_SLOTS.get(floor_number, [])
 		_expect(raw_slots.size() == 3, "master gate OFF must preserve three reserved positions on floor %d" % floor_number)
 		var filled_count := 0
@@ -241,9 +244,10 @@ func _verify_standard_reverse_leg() -> void:
 				filled_count += 1
 			elif slot_variant == null:
 				empty_count += 1
-		_expect(filled_count == 1 and empty_count == 2, "floor %d must retain one Dictionary boss and two null positions" % floor_number)
+		var shipped: int = expected_shipped[floor_number]
+		_expect(filled_count == shipped and empty_count == 3 - shipped, "floor %d must retain %d Dictionary boss(es) and %d null positions" % [floor_number, shipped, 3 - shipped])
 		var playable_slots := registry.get_floor_slots(floor_number)
-		_expect(playable_slots.size() == 1, "master gate OFF must expose only the shipped boss on floor %d" % floor_number)
+		_expect(playable_slots.size() == shipped, "master gate OFF must expose only the shipped bosses on floor %d" % floor_number)
 		for slot in playable_slots:
 			_expect(str(slot.get("status", "")) == "ported", "canonical floor pool must not recreate shell stand-ins")
 			_expect(int(slot.get("slot_floor", 0)) == floor_number, "canonical floor pool must preserve floor ownership")

@@ -470,7 +470,7 @@ const MODULES := {
 		"label": "stage4 brazier monk payload factory",
 	},
 	"stage4_ponk_skill_state": {
-		"path": "res://scripts/stages/stage4/stage4_ponk_skill_state.gd",
+		"path": "res://scripts/stages/stage4/stage4_boss_variant_skill_state.gd",
 		"label": "stage4 Ponk skill state",
 	},
 	"stage4_ponk_skill_payload_factory": {

@@ -53,6 +53,10 @@ var _maximum_cloud_draw_calls := 0
 var _forced_fixture: Dictionary = {}
 var _negative_leg_count := 0
 var _row_cap_checks := 0
+# Floors whose canonical roster ships all three bosses (both unused slots become
+# pool-driven optional bosses). Derived from the registry so variant-boss lanes
+# (F4 퐁크·비연·우레, F5 홍련·단홍·묵현, 2026-09-18) do not stale this seal.
+var _three_boss_floors: Array[int] = []
 
 
 func _init() -> void:
@@ -103,6 +107,14 @@ func _verify_distribution() -> void:
 	var generator := TowerAscentMapGenerator.new()
 	var registry := TowerAscentBossRegistry.new()
 	var active_clear_floor := TowerAuditionBuildConfig.get_clear_floor()
+	_three_boss_floors.clear()
+	for roster_floor in range(TowerAscentBossRegistry.TEMP_OPTIONAL_EXTRA_BOSS_FLOOR_MIN, active_clear_floor):
+		if registry.get_floor_slots(roster_floor).size() == 3:
+			_three_boss_floors.append(roster_floor)
+	_expect(
+		_three_boss_floors == [2, 3, 4, 5],
+		"three-boss roster floors must be 2, 3, 4 and 5 (%s)" % str(_three_boss_floors)
+	)
 	_expect(
 		TowerAscentMapGenerator.GENERATOR_VERSION == EXPECTED_GENERATOR_VERSION,
 		"generator version must advance to the optional extra-boss contract"
@@ -113,7 +125,7 @@ func _verify_distribution() -> void:
 	)
 	_expect(
 		"taiji_elder" in TowerAscentBossRegistry.NPC_FILL_KINDS
-		and str(TowerAscentBossRegistry.NPC_FILL_LABELS.get("taiji_elder", "")) == "태극노인",
+		and str(TowerAscentBossRegistry.NPC_FILL_LABELS.get("taiji_elder", "")) == "현노학 대사",
 		"optional-boss NPC fill authority must include labeled Taiji Elder"
 	)
 	for floor_number in range(
@@ -179,7 +191,7 @@ func _verify_distribution() -> void:
 			)
 			var optional_nodes := _optional_nodes_for_floor(graph, floor_number)
 			var optional_count := optional_nodes.size()
-			var expected_optional_count := 2 if floor_number in [2, 3] else 0
+			var expected_optional_count := 2 if floor_number in _three_boss_floors else 0
 			graph_optional_count += optional_count
 			_maximum_optional_bosses_in_one_floor = maxi(
 				_maximum_optional_bosses_in_one_floor,
@@ -253,9 +265,9 @@ func _verify_distribution() -> void:
 			"seed %d bypass analyzer must inspect every optional boss" % map_seed
 		)
 		_expect(
-			int(bypass_report.get("simultaneous_floor_count", -1)) == 2,
-			"seed %d bypass analyzer must verify both two-boss floors simultaneously"
-			% map_seed
+			int(bypass_report.get("simultaneous_floor_count", -1)) == _three_boss_floors.size(),
+			"seed %d bypass analyzer must verify every three-boss floor simultaneously (%d)"
+			% [map_seed, _three_boss_floors.size()]
 		)
 		var uniqueness_report := registry.analyze_visible_boss_contract(
 			graph,
@@ -296,8 +308,8 @@ func _verify_distribution() -> void:
 		_verify_fit_all_budget(map_seed, graph)
 	_expect(_generation_failure_count == 0, "256 seeds must generate without an empty graph")
 	_expect(
-		_total_spawns == SAMPLE_SEED_COUNT * 4,
-		"256 seeds must add exactly two bosses on each of floors 2 and 3"
+		_total_spawns == SAMPLE_SEED_COUNT * 2 * _three_boss_floors.size(),
+		"256 seeds must add exactly two bosses on each three-boss floor"
 	)
 	_expect(
 		_no_bypass_candidate_skips == 0,
@@ -308,7 +320,7 @@ func _verify_distribution() -> void:
 		active_clear_floor
 	):
 		var spawned_count := int(_spawns_by_floor.get(floor_number, 0))
-		if floor_number in [2, 3]:
+		if floor_number in _three_boss_floors:
 			_expect(
 				spawned_count == SAMPLE_SEED_COUNT * 2,
 				"floor %d must realize both unused canonical slots for every seed"
@@ -320,7 +332,7 @@ func _verify_distribution() -> void:
 				"floor %d shell pool is canonically exhausted and must skip safely"
 				% floor_number
 			)
-		var expected_boss_count := 3 if floor_number in [2, 3] else 1
+		var expected_boss_count := 3 if floor_number in _three_boss_floors else 1
 		_expect(
 			int(_minimum_bosses_by_floor.get(floor_number, -1)) == expected_boss_count
 			and int(_maximum_bosses_by_floor.get(floor_number, -1)) == expected_boss_count,
@@ -425,7 +437,7 @@ func _verify_optional_row_cap(
 			% [map_seed, floor_number]
 		)
 		_row_cap_checks += 1
-	if floor_number in [2, 3]:
+	if floor_number in _three_boss_floors:
 		_expect(
 			count_by_row.size() == 2,
 			"seed %d floor %d must use both NPC rows"

@@ -6,6 +6,8 @@ const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_p
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const Stage4PlayfieldRenderer := preload("res://scripts/stages/stage4/stage4_playfield_renderer.gd")
 const Stage4PonkBossActorRenderer := preload("res://scripts/stages/stage4/stage4_ponk_boss_actor_renderer.gd")
+const BiyeonActorRenderer := preload("res://scripts/stages/stage4/stage4_biyeon_actor_renderer.gd")
+const UreActorRenderer := preload("res://scripts/stages/stage4/stage4_ure_actor_renderer.gd")
 const Stage4BirdEvent := preload("res://scripts/stages/stage4/stage4_bird_event.gd")
 const Stage4BrazierMonkEvent := preload("res://scripts/stages/stage4/stage4_brazier_monk_event.gd")
 const Stage4PonkSkillState := preload("res://scripts/stages/stage4/stage4_ponk_skill_state.gd")
@@ -14,6 +16,8 @@ const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect
 var playfield_renderer: Object = Stage4PlayfieldRenderer.new()
 var player_renderer: Object = Stage1PlayerActorRenderer.new()
 var boss_renderer: Object = Stage4PonkBossActorRenderer.new()
+var biyeon_renderer: Object = BiyeonActorRenderer.new()
+var ure_renderer: Object = UreActorRenderer.new()
 var bird_event_renderer: Object = Stage4BirdEvent.new()
 var monk_event_renderer: Object = Stage4BrazierMonkEvent.new()
 var ponk_skill_renderer: Object = Stage4PonkSkillState.new()
@@ -51,12 +55,18 @@ func prewarm_assets_step() -> bool:
 		5:
 			if not _prewarm_renderer_step(commando_firearm_renderer):
 				return false
+		6:
+			if not _prewarm_renderer_step(biyeon_renderer):
+				return false
+		7:
+			if not _prewarm_renderer_step(ure_renderer):
+				return false
 		_:
 			_prewarm_assets_done = true
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 5:
+	if _prewarm_step_index > 7:
 		_prewarm_assets_done = true
 		_prewarm_step_index = 0
 		return true
@@ -74,6 +84,8 @@ func prewarm_runtime_nodes_step(owner: Object) -> bool:
 
 
 func reset() -> void:
+	biyeon_renderer.reset()
+	ure_renderer.reset()
 	if playfield_renderer != null and playfield_renderer.has_method("reset"):
 		playfield_renderer.reset()
 	if boss_renderer != null and boss_renderer.has_method("reset"):
@@ -86,8 +98,13 @@ func reset() -> void:
 		ponk_skill_renderer.reset()
 
 
-# Snapshot A consumes the same Ponk renderer as live draw.
-func get_boss_soul_renderer(_context: Dictionary) -> Object:
+# Snapshot A consumes the same renderer as live draw, including the active boss variant.
+func get_boss_soul_renderer(context: Dictionary) -> Object:
+	match str(context.get("stage_boss_variant", "")):
+		"biyeon":
+			return biyeon_renderer
+		"ure":
+			return ure_renderer
 	return boss_renderer
 
 
@@ -114,7 +131,16 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	_perf_end(perf_logger, "actors.stage4.player_burn_overlay", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if not bool(context.get("boss_soul_ascension_hidden", false)):
-		boss_renderer.draw(canvas, context, shake_offset)
+		if str(context.get("stage_boss_variant", "")) == "biyeon":
+			ure_renderer.clear_transient_canvas_items()
+			biyeon_renderer.draw(canvas, context, shake_offset)
+		elif str(context.get("stage_boss_variant", "")) == "ure":
+			biyeon_renderer.clear_transient_canvas_items()
+			ure_renderer.draw(canvas, context, shake_offset)
+		else:
+			biyeon_renderer.clear_transient_canvas_items()
+			ure_renderer.clear_transient_canvas_items()
+			boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage4.boss", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if not bool(context.get("boss_soul_ascension_hidden", false)):
@@ -137,6 +163,8 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 
 
 func clear_transient_canvas_items() -> void:
+	_clear_renderer_transients(ure_renderer)
+	_clear_renderer_transients(biyeon_renderer)
 	_clear_renderer_transients(player_renderer)
 	_clear_renderer_transients(boss_renderer)
 	_clear_renderer_transients(bird_event_renderer)
@@ -147,6 +175,8 @@ func clear_transient_canvas_items() -> void:
 
 func get_imagegen_asset_status() -> Dictionary:
 	var result := {}
+	result.merge(biyeon_renderer.get_asset_status(), true)
+	result.merge(ure_renderer.get_asset_status(), true)
 	if playfield_renderer != null and playfield_renderer.has_method("get_imagegen_asset_status"):
 		result.merge(playfield_renderer.get_imagegen_asset_status(), true)
 	if boss_renderer != null and boss_renderer.has_method("get_asset_status"):

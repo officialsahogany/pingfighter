@@ -100,6 +100,7 @@ static func configure(
 	if scene == null:
 		return
 	scene.set("_driven_by_controller", true)
+	scene.set_meta("stage_boss_variant", str(data.get("stage_boss_variant", "")))
 	scene.set_process(false)
 	var config_data_state: Dictionary = StageClearResultConfigDataStateHandler.get_config_data_state(
 		data,

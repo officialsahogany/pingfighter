@@ -325,6 +325,13 @@ func get_actor_draw_context() -> Dictionary:
 		context["status_player_stun_active"] = true
 		context["status_player_stun_ratio"] = float(player_stun.get("ratio", 1.0))
 		context["status_player_stun_remaining_frames"] = float(player_stun.get("remaining_frames", 0.0))
+		# Same payload contract as the boss branch above: an `electric_stun`
+		# entry swaps the stun stars for the electrocution read (body jitter,
+		# cyan tint, arcs, "감전" strip label) without changing stun mechanics.
+		if bool(player_stun.get("suppress_stun_stars", false)):
+			context["status_player_stun_stars_suppressed"] = true
+		if bool(player_stun.get("electric_stun", false)):
+			context["status_player_electric_stun_active"] = true
 
 	var player_confusion: Dictionary = get_status(TARGET_PLAYER, STATUS_CONFUSION)
 	if not player_confusion.is_empty():

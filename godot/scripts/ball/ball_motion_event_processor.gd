@@ -83,6 +83,16 @@ func step_motion(
 		_process_holy_barrier(step_result, scene, context, deps)
 	elif event == "adversity_armor":
 		_process_adversity_armor(step_result, scene, deps)
+	elif event == "stage4_ure_wave":
+		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
+		if stage4_state != null and stage4_state.has_method("commit_ure_wave_collision"):
+			stage4_state.commit_ure_wave_collision(step_result)
+	elif event == "stage4_biyeon_wind" or event == "stage4_biyeon_blade":
+		var stage4_state: Object = deps.get("stage4_ponk_skill_state", null) as Object
+		if stage4_state != null and stage4_state.has_method("commit_biyeon_collision") and bool(stage4_state.commit_biyeon_collision(step_result)):
+			scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+		# Cutting a projectile and redirecting a wind crossing are not paddle
+		# reflections; do not spend overdrive's reflection budget for them.
 	elif event == "stage5_danhong_talisman":
 		var stage5_state: Object = deps.get("stage5_hongryun_state", null) as Object
 		overdrive_reflection = stage5_state != null and stage5_state.has_method("commit_talisman_hit") and bool(stage5_state.commit_talisman_hit(step_result, deps))
@@ -183,6 +193,10 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 		)),
 		"weather_event_state": deps.get("weather_event_state", null),
 	}
+	if int(context.get("current_stage", 1)) == 4 and str(context.get("stage_boss_variant", "")) == "biyeon":
+		step_context["stage4_biyeon_state"] = deps.get("stage4_ponk_skill_state", null)
+	if int(context.get("current_stage", 1)) == 4 and str(context.get("stage_boss_variant", "")) == "ure":
+		step_context["stage4_ure_state"] = deps.get("stage4_ponk_skill_state", null)
 	if int(context.get("current_stage", 1)) == 5 and str(context.get("stage_boss_variant", "")) == "danhong":
 		step_context["stage5_talisman_state"] = deps.get("stage5_hongryun_state", null)
 	if int(context.get("current_stage", 1)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":

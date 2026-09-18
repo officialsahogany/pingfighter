@@ -1,0 +1,1210 @@
+{
+  "boss_id": "biyeon",
+  "stage": 4,
+  "generator": "AutoSprite MCP",
+  "body_draw_canvas": [
+    132,
+    176
+  ],
+  "body_height_target_game_units": 88,
+  "body_size_reference": "Menhera body class",
+  "runtime_import": "VRAM compressed; no mipmaps; largest atlas 2048x768",
+  "assets": {
+    "idle": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_idle_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          75,
+          154,
+          299,
+          410
+        ],
+        [
+          79,
+          153,
+          294,
+          410
+        ],
+        [
+          79,
+          153,
+          292,
+          410
+        ],
+        [
+          75,
+          154,
+          298,
+          410
+        ],
+        [
+          76,
+          155,
+          298,
+          410
+        ],
+        [
+          76,
+          155,
+          295,
+          410
+        ],
+        [
+          76,
+          156,
+          297,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "3dd884fe4e2016f1075100888caa8b05faacb5d182e8c630ebbeeef3bc6d11d6",
+      "source": {
+        "asset_id": "cmtrss4lu000kysf993kof1xz",
+        "job_id": "wf_525253e3-4f22-4ed8-a32d-f5aee1e5e94d",
+        "source": "source/idle_v1.png",
+        "atlas": "source/idle_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "f481cc0c77d01c1948a6c04bc96b0721bbd1072d38a5396c1f3c673bdeb83c93",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_left": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_walk_left_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          55,
+          158,
+          267,
+          408
+        ],
+        [
+          86,
+          158,
+          277,
+          410
+        ],
+        [
+          67,
+          155,
+          262,
+          408
+        ],
+        [
+          82,
+          162,
+          293,
+          410
+        ],
+        [
+          75,
+          157,
+          276,
+          410
+        ],
+        [
+          86,
+          157,
+          263,
+          410
+        ],
+        [
+          68,
+          159,
+          295,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "5c35160d14c0e202f2d80b01a8e4f0475e65888d4f0617a911f248f5e40704db",
+      "source": {
+        "asset_id": "cmtrssz69000mysf9zwdbv7r2",
+        "job_id": "wf_764c7d7b-e631-4ffe-8c2b-929276597d48",
+        "source": "source/walk_v1.png",
+        "atlas": "source/walk_v1.atlas.json",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "9e2e55bab440108d2857ed9ad8f3514507d5109383f1a1fc177332ebef30ac72",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_right": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_walk_right_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          55,
+          158,
+          267,
+          408
+        ],
+        [
+          86,
+          158,
+          277,
+          410
+        ],
+        [
+          67,
+          155,
+          262,
+          408
+        ],
+        [
+          82,
+          162,
+          293,
+          410
+        ],
+        [
+          75,
+          157,
+          276,
+          410
+        ],
+        [
+          86,
+          157,
+          263,
+          410
+        ],
+        [
+          68,
+          159,
+          295,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "5c35160d14c0e202f2d80b01a8e4f0475e65888d4f0617a911f248f5e40704db",
+      "source": {
+        "asset_id": "cmtrssz69000mysf9zwdbv7r2",
+        "job_id": "wf_764c7d7b-e631-4ffe-8c2b-929276597d48",
+        "source": "source/walk_v1.png",
+        "atlas": "source/walk_v1.atlas.json",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "9e2e55bab440108d2857ed9ad8f3514507d5109383f1a1fc177332ebef30ac72",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "attack": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_attack_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          159,
+          293,
+          410
+        ],
+        [
+          68,
+          158,
+          288,
+          410
+        ],
+        [
+          109,
+          153,
+          282,
+          410
+        ],
+        [
+          127,
+          147,
+          305,
+          409
+        ],
+        [
+          135,
+          164,
+          343,
+          409
+        ],
+        [
+          131,
+          160,
+          284,
+          410
+        ],
+        [
+          58,
+          161,
+          283,
+          410
+        ],
+        [
+          47,
+          166,
+          297,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "0335812001fa36a2bddeb5c336c1c01261c5bffdd113f77619c0ea5cac572d0b",
+      "source": {
+        "asset_id": "cmtrsyaeq00105tol2bl7xzxk",
+        "job_id": "wf_50977510-75b9-4476-acde-f98dc2b56698",
+        "source": "source/attack_v1.png",
+        "atlas": "source/attack_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "801410e408bad53df4e45c719989366c34c88ec5c073f46e3b0ffa57b053c305",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "dash": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_dash_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          159,
+          293,
+          410
+        ],
+        [
+          76,
+          159,
+          286,
+          410
+        ],
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          18,
+          185,
+          277,
+          410
+        ],
+        [
+          84,
+          203,
+          271,
+          410
+        ],
+        [
+          139,
+          187,
+          382,
+          410
+        ],
+        [
+          136,
+          165,
+          293,
+          410
+        ],
+        [
+          63,
+          160,
+          294,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "4e4a231805477690fe0a965a6ebceceba71db3c4e6c924ee122a31cd808066a8",
+      "source": {
+        "asset_id": "cmtrsyf38000410t9d8omnx19",
+        "job_id": "wf_ad50a0e0-4c0d-45f1-a599-e91f2ea78b99",
+        "source": "source/dash_v1.png",
+        "atlas": "source/dash_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "cf50624e2616ca04c1c0dfb4a29b7ea9bf3b3c4afd336feea4eef95a8c216728",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "victory": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_victory_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          159,
+          293,
+          410
+        ],
+        [
+          76,
+          158,
+          290,
+          410
+        ],
+        [
+          59,
+          156,
+          287,
+          410
+        ],
+        [
+          129,
+          155,
+          320,
+          410
+        ],
+        [
+          140,
+          155,
+          314,
+          410
+        ],
+        [
+          134,
+          155,
+          314,
+          410
+        ],
+        [
+          136,
+          155,
+          314,
+          410
+        ],
+        [
+          139,
+          156,
+          272,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "7b262ffe15a2167b719689789deb84cb4ea0120a521a20ddb20410a6173bba7c",
+      "source": {
+        "asset_id": "cmtrsyjjy00155tol7wt6dk2t",
+        "job_id": "wf_89940705-c842-4935-b613-d077c42db906",
+        "source": "source/victory_v1.png",
+        "atlas": "source/victory_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "25d0d6ba00005501fc2a8f07f4859855e2261bf59d6c69ba836e3c232b02d593",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "defeat": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_defeat_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          76,
+          159,
+          282,
+          410
+        ],
+        [
+          76,
+          163,
+          279,
+          410
+        ],
+        [
+          77,
+          174,
+          285,
+          410
+        ],
+        [
+          78,
+          195,
+          279,
+          410
+        ],
+        [
+          84,
+          230,
+          287,
+          424
+        ],
+        [
+          116,
+          242,
+          284,
+          435
+        ],
+        [
+          115,
+          242,
+          274,
+          425
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "26bafc66147572b53626931e7a29416f20ebae288ce9ea6279ecdf898b740fb0",
+      "source": {
+        "asset_id": "cmtrsyn5j001a5tolr2rw8s5l",
+        "job_id": "wf_6d33beb9-017a-4b19-af33-541dc4474d2d",
+        "source": "source/defeat_v1.png",
+        "atlas": "source/defeat_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "9089634fbfbd827f043f1de8e1e8e3af72796589c07306ab2afff9520c1e9cc7",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "stun": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_stun_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          158,
+          293,
+          410
+        ],
+        [
+          76,
+          159,
+          292,
+          410
+        ],
+        [
+          72,
+          171,
+          290,
+          410
+        ],
+        [
+          72,
+          172,
+          292,
+          410
+        ],
+        [
+          72,
+          170,
+          291,
+          410
+        ],
+        [
+          72,
+          171,
+          291,
+          410
+        ],
+        [
+          75,
+          159,
+          291,
+          410
+        ],
+        [
+          76,
+          158,
+          289,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "133a011af2897b8260e8d1bc0914fe626a9d6714bf1a5ed094983280d175651a",
+      "source": {
+        "asset_id": "cmtrsyqrb001c5tolsbcjtbin",
+        "job_id": "wf_ac0132c2-8363-481d-814a-1db2b973e549",
+        "source": "source/stun_v1.png",
+        "atlas": "source/stun_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "0de9c2857db0666c7bef28893e52fef12f2559dd1e8e23ccfff4859c95eaa9fd",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "cast": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_cast_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          76,
+          159,
+          293,
+          410
+        ],
+        [
+          63,
+          161,
+          286,
+          410
+        ],
+        [
+          111,
+          174,
+          283,
+          410
+        ],
+        [
+          106,
+          133,
+          286,
+          410
+        ],
+        [
+          24,
+          174,
+          279,
+          410
+        ],
+        [
+          122,
+          172,
+          277,
+          410
+        ],
+        [
+          121,
+          171,
+          320,
+          410
+        ],
+        [
+          124,
+          174,
+          274,
+          410
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "a8d23441d7bb1f200b8f60299807cb0c69215a29aa018465abdc0e546a3ddc72",
+      "source": {
+        "asset_id": "cmtrt0m4600054svesqevjbdx",
+        "job_id": "wf_ddcbb452-1fac-4a9e-a803-f6a5b99e75eb",
+        "source": "source/cast_v1.png",
+        "atlas": "source/cast_v1.atlas.json",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "25386791a9f7759f4702c969b89545559b5a07da5541d36d4154ed0697742d3a",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 1.024,
+        "source_anchor": [
+          256,
+          374
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "wind": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_wind_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        512,
+        192
+      ],
+      "alpha_bboxes": [
+        [
+          31,
+          21,
+          480,
+          170
+        ],
+        [
+          31,
+          21,
+          479,
+          170
+        ],
+        [
+          30,
+          21,
+          478,
+          170
+        ],
+        [
+          30,
+          21,
+          477,
+          170
+        ],
+        [
+          30,
+          21,
+          478,
+          170
+        ],
+        [
+          30,
+          21,
+          480,
+          170
+        ],
+        [
+          30,
+          21,
+          481,
+          170
+        ],
+        [
+          30,
+          21,
+          481,
+          170
+        ],
+        [
+          31,
+          21,
+          480,
+          170
+        ],
+        [
+          31,
+          21,
+          479,
+          170
+        ],
+        [
+          30,
+          21,
+          478,
+          170
+        ],
+        [
+          30,
+          21,
+          477,
+          170
+        ],
+        [
+          30,
+          21,
+          479,
+          170
+        ],
+        [
+          30,
+          21,
+          480,
+          170
+        ],
+        [
+          30,
+          21,
+          481,
+          170
+        ],
+        [
+          31,
+          21,
+          481,
+          170
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "12afbe413b8eca06117e0e5519b95faa012125bad47cd89b197418e3c2dbb704",
+      "source": {
+        "asset_id": "cmtrsrk02001u122bmxhcxaxy",
+        "job_id": "wf_7ef44c68-169e-4b48-bf17-63fb59ed240e",
+        "source": "source/wind_v1.png",
+        "atlas": "source/wind_v1.atlas.json",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "ae631d20705c5ba72074129944818ce9c3a9b70f4346db8849146025ba0df9dc",
+      "fixed_crop": [
+        16,
+        150,
+        496,
+        334
+      ]
+    },
+    "blade": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_blade_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        112,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          22,
+          17,
+          89,
+          237
+        ],
+        [
+          22,
+          17,
+          90,
+          237
+        ],
+        [
+          20,
+          17,
+          92,
+          237
+        ],
+        [
+          18,
+          17,
+          94,
+          237
+        ],
+        [
+          16,
+          17,
+          96,
+          236
+        ],
+        [
+          15,
+          17,
+          97,
+          236
+        ],
+        [
+          15,
+          17,
+          97,
+          236
+        ],
+        [
+          16,
+          17,
+          96,
+          236
+        ],
+        [
+          17,
+          17,
+          95,
+          237
+        ],
+        [
+          18,
+          17,
+          94,
+          237
+        ],
+        [
+          19,
+          17,
+          93,
+          237
+        ],
+        [
+          20,
+          17,
+          92,
+          237
+        ],
+        [
+          21,
+          17,
+          91,
+          237
+        ],
+        [
+          22,
+          17,
+          90,
+          237
+        ],
+        [
+          23,
+          17,
+          89,
+          237
+        ],
+        [
+          23,
+          17,
+          89,
+          237
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "7f85e40c1ae53b3fe8a0b73dc33fa68398b1ba9b9e58ae2c62fe7029dd9336e4",
+      "source": {
+        "asset_id": "cmtrsrl36000c93s7trn0nvpo",
+        "job_id": "wf_8a0b22d5-bd39-4a83-96d0-9a1f171f0082",
+        "source": "source/blade_v1.png",
+        "atlas": "source/blade_v1.atlas.json",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "generator": "AutoSprite"
+      },
+      "source_sha256": "d030b264f6f9b44835185fd258a913bb2baef15d52224e10f778d0327104da53",
+      "fixed_crop": [
+        152,
+        16,
+        360,
+        496
+      ]
+    },
+    "portrait": {
+      "path": "res://assets/sprites/stage4/biyeon/biyeon_portrait_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          40,
+          30,
+          252,
+          252
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "68fc8fb36342f7e07e971d37f0e2a9d54ac21f2596344f5390623a16c94e6d3b",
+      "source": "idle frame 0 crop [190,114,322,246]"
+    }
+  }
+}

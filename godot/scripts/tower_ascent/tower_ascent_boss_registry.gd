@@ -64,8 +64,8 @@ const FLOOR_BOSS_SLOTS := {
 	],
 	4: [
 		{"slot_id": "floor_04_ponk", "display_name": "퐁크", "status": STATUS_PORTED, "stage": 4, "boss_id": "ponk", "variant": "ponk"},
-		null, # TODO(F4 slot 2): add only a shipped, uniquely identified boss.
-		null, # TODO(F4 slot 3): add only a shipped, uniquely identified boss.
+		{"slot_id": "floor_04_biyeon", "display_name": "청풍검객 비연", "status": STATUS_PORTED, "stage": 4, "boss_id": "biyeon", "variant": "biyeon"},
+		{"slot_id": "floor_04_ure", "display_name": "뇌고장군 우레", "status": STATUS_PORTED, "stage": 4, "boss_id": "ure", "variant": "ure"},
 	],
 	5: [
 		{"slot_id": "floor_05_hongryun", "display_name": "홍련", "status": STATUS_PORTED, "stage": 5, "boss_id": "hongryun", "variant": "hongryun"},

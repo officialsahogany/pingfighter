@@ -1,0 +1,182 @@
+{
+  "idle": {
+    "asset_id": "cmtrtwwgr0006a7pwydx79hhy",
+    "job_id": "wf_c92445c6-5a50-4556-b067-ec4956fb8293",
+    "source": "source/idle_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "walk": {
+    "asset_id": "cmtrtwymb000ea7pwq02lshs0",
+    "job_id": "wf_7dbe0439-b188-4ca1-9c8b-27345d0ac525",
+    "source": "source/walk_v1.png",
+    "source_grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "attack": {
+    "asset_id": "cmtrtx07k000oa7pwj7wvq4ki",
+    "job_id": "wf_f46cd74d-da91-4991-9a4a-eed3f1b9971d",
+    "source": "source/attack_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "dash": {
+    "asset_id": "cmtrtx22h000qa7pwck6ozmhq",
+    "job_id": "wf_5130122e-647d-4d75-96c8-eeda5a7ef9fe",
+    "source": "source/dash_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "victory": {
+    "asset_id": "cmtrtx3sy000sa7pwcs75hqyc",
+    "job_id": "wf_24952c00-e965-4007-af76-37faf1e488d0",
+    "source": "source/victory_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "defeat": {
+    "asset_id": "cmtrtx5ir000114g3rj8l1j7x",
+    "job_id": "wf_97bc09cc-9817-450f-8318-cdb2bf097311",
+    "source": "source/defeat_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": false
+  },
+  "stun": {
+    "asset_id": "cmtrtx761000wa7pwrktnuihx",
+    "job_id": "wf_295dcf1d-0f4f-48c3-b9f4-17ed03cb08aa",
+    "source": "source/stun_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "cast": {
+    "asset_id": "cmtrtx8ug000314g3qitu6zwt",
+    "job_id": "wf_8e667dc3-2ba5-4e05-839c-ef51196459d8",
+    "source": "source/cast_v1.png",
+    "source_grid": [
+      3,
+      3,
+      8
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "lightning": {
+    "asset_id": "cmtrtv7l1000913pnnvc3ccwh",
+    "job_id": "wf_97c76228-e580-47c2-9695-d4a12a0007de",
+    "source": "source/lightning_v1.png",
+    "source_grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "ring": {
+    "asset_id": "cmtrtv8yh000b13pnk82d91yn",
+    "job_id": "wf_908a4538-0939-4c1c-a6c0-358c10c4d3d5",
+    "source": "source/ring_v1.png",
+    "source_grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": false
+  },
+  "ring_v2": {
+    "asset_id": "cmtru5w1b000kzrz33ocbck6j",
+    "job_id": "wf_98dc2092-dc46-442b-a51a-8ad59fcaf29a",
+    "source": "source/ring_v2.png",
+    "source_grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  },
+  "defeat_v2": {
+    "asset_id": "cmtrtx5ir000114g3rj8l1j7x",
+    "job_id": "wf_475d92ca-ab90-4a74-92af-b46ace283ee2",
+    "source": "source/defeat_v2.png",
+    "source_grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "accepted": true
+  }
+}

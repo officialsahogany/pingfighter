@@ -28,6 +28,9 @@ const LEGACY_DISPLAY_NAMES := {
 	"teddy_bear": "테디베어",
 }
 const TOWER_SLOT_BY_VARIANT := {
+	"ponk": "floor_04_ponk",
+	"biyeon": "floor_04_biyeon",
+	"ure": "floor_04_ure",
 	"hongryun": "floor_05_hongryun",
 	"danhong": "floor_05_danhong",
 	"mukhyeon": "floor_05_mukhyeon",
@@ -307,7 +310,7 @@ func _verify_non_variant_stage_fallbacks_are_unchanged() -> void:
 		8: "미노타우로스",
 	}
 	var settlement_names := {
-		4: "폰크",
+		4: "퐁크", # Stage 4 now resolves the canonical variant catalog name.
 		5: "홍련",
 		6: "테트리서",
 		7: "스테이지 7 보스",

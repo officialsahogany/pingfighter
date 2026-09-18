@@ -1,0 +1,1199 @@
+{
+  "boss_id": "ure",
+  "stage": 4,
+  "generator": "AutoSprite MCP",
+  "body_draw_canvas": [
+    132,
+    176
+  ],
+  "body_height_target_game_units": 88,
+  "body_size_reference": "Menhera body class",
+  "runtime_import": "VRAM compressed; no mipmaps; maximum atlas area 1024x2048",
+  "assets": {
+    "idle": {
+      "path": "res://assets/sprites/stage4/ure/ure_idle_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          409
+        ],
+        [
+          102,
+          161,
+          279,
+          409
+        ],
+        [
+          82,
+          160,
+          301,
+          409
+        ],
+        [
+          116,
+          166,
+          268,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "78db8f86920c4cd5e3ddf57c523e52388e14e081f00e3aaed9eb5e84cb7d1131",
+      "source": {
+        "asset_id": "cmtrtwwgr0006a7pwydx79hhy",
+        "job_id": "wf_c92445c6-5a50-4556-b067-ec4956fb8293",
+        "source": "source/idle_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "d25b5128d6cf503e89ae029ccf10e6ee3d11987f5e5ed0ff80534c1ad716d8da",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_left": {
+      "path": "res://assets/sprites/stage4/ure/ure_walk_left_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          110,
+          158,
+          288,
+          409
+        ],
+        [
+          121,
+          155,
+          307,
+          409
+        ],
+        [
+          78,
+          155,
+          268,
+          409
+        ],
+        [
+          109,
+          158,
+          275,
+          409
+        ],
+        [
+          125,
+          155,
+          302,
+          409
+        ],
+        [
+          79,
+          158,
+          268,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "f8f1325d56036e2fd45ae7ebeae1d7610132b05b62417596d69adfe9306cb8a5",
+      "source": {
+        "asset_id": "cmtrtwymb000ea7pwq02lshs0",
+        "job_id": "wf_7dbe0439-b188-4ca1-9c8b-27345d0ac525",
+        "source": "source/walk_v1.png",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "dd258f4d95f9dc15b583d76cc4d7c7f789b070f8fc73d6a714e99187a7d5dcc5",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "walk_right": {
+      "path": "res://assets/sprites/stage4/ure/ure_walk_right_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          110,
+          158,
+          288,
+          409
+        ],
+        [
+          121,
+          155,
+          307,
+          409
+        ],
+        [
+          78,
+          155,
+          268,
+          409
+        ],
+        [
+          109,
+          158,
+          275,
+          409
+        ],
+        [
+          125,
+          155,
+          302,
+          409
+        ],
+        [
+          79,
+          158,
+          268,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "f8f1325d56036e2fd45ae7ebeae1d7610132b05b62417596d69adfe9306cb8a5",
+      "source": {
+        "asset_id": "cmtrtwymb000ea7pwq02lshs0",
+        "job_id": "wf_7dbe0439-b188-4ca1-9c8b-27345d0ac525",
+        "source": "source/walk_v1.png",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "dd258f4d95f9dc15b583d76cc4d7c7f789b070f8fc73d6a714e99187a7d5dcc5",
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "attack": {
+      "path": "res://assets/sprites/stage4/ure/ure_attack_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          409
+        ],
+        [
+          109,
+          161,
+          293,
+          409
+        ],
+        [
+          110,
+          160,
+          293,
+          409
+        ],
+        [
+          110,
+          160,
+          293,
+          409
+        ],
+        [
+          110,
+          161,
+          293,
+          409
+        ],
+        [
+          109,
+          159,
+          293,
+          409
+        ],
+        [
+          112,
+          160,
+          268,
+          409
+        ],
+        [
+          112,
+          161,
+          268,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "996419324776b5b6f70453feb615ecc9a75e98b494ad921aef8fdd89e1e1b373",
+      "source": {
+        "asset_id": "cmtrtx07k000oa7pwj7wvq4ki",
+        "job_id": "wf_f46cd74d-da91-4991-9a4a-eed3f1b9971d",
+        "source": "source/attack_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "2b20b3b1a48a94712e836f4569cbf57093121682bab66f4f5a67d1662dc6a17b",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "dash": {
+      "path": "res://assets/sprites/stage4/ure/ure_dash_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          112,
+          157,
+          274,
+          409
+        ],
+        [
+          110,
+          166,
+          276,
+          409
+        ],
+        [
+          110,
+          165,
+          277,
+          410
+        ],
+        [
+          110,
+          163,
+          277,
+          410
+        ],
+        [
+          110,
+          165,
+          277,
+          409
+        ],
+        [
+          110,
+          165,
+          276,
+          410
+        ],
+        [
+          91,
+          160,
+          290,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "c19ec32794fc6bfd72810b3b62da5417aae02240ec92787bee93253938f77858",
+      "source": {
+        "asset_id": "cmtrtx22h000qa7pwck6ozmhq",
+        "job_id": "wf_5130122e-647d-4d75-96c8-eeda5a7ef9fe",
+        "source": "source/dash_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "9762cea09937b5f2a4cd8d974975086afd5b8d0203d9203d9b44bbcb1dca1ede",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "victory": {
+      "path": "res://assets/sprites/stage4/ure/ure_victory_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          90,
+          154,
+          295,
+          410
+        ],
+        [
+          89,
+          152,
+          294,
+          409
+        ],
+        [
+          88,
+          155,
+          296,
+          409
+        ],
+        [
+          90,
+          155,
+          295,
+          409
+        ],
+        [
+          68,
+          157,
+          300,
+          409
+        ],
+        [
+          120,
+          160,
+          264,
+          409
+        ],
+        [
+          122,
+          158,
+          264,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "52409feac4274abb13a63fb4a641db1bad396f6ad3a44538113a2556abcdd0a3",
+      "source": {
+        "asset_id": "cmtrtx3sy000sa7pwcs75hqyc",
+        "job_id": "wf_24952c00-e965-4007-af76-37faf1e488d0",
+        "source": "source/victory_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "ac01144a6fcba11f3503a1f5e1e93364ee0df73f6220a725024fed0a96f282b6",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "defeat": {
+      "path": "res://assets/sprites/stage4/ure/ure_defeat_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          97,
+          161,
+          286,
+          409
+        ],
+        [
+          97,
+          173,
+          285,
+          409
+        ],
+        [
+          91,
+          185,
+          291,
+          410
+        ],
+        [
+          69,
+          209,
+          311,
+          413
+        ],
+        [
+          63,
+          219,
+          317,
+          414
+        ],
+        [
+          62,
+          221,
+          317,
+          414
+        ],
+        [
+          65,
+          221,
+          315,
+          414
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "377ae4e4954bbf8dbf3d3f9ac5f5e38c44e69ba19c6156b3e4877cf0a5f17cd4",
+      "source": {
+        "asset_id": "cmtrtx5ir000114g3rj8l1j7x",
+        "job_id": "wf_475d92ca-ab90-4a74-92af-b46ace283ee2",
+        "source": "source/defeat_v2.png",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "5bc4012540a68df12839a07b8568e42387d7a72f09afa703515fe0fdac06734c",
+      "source_frame_indices": [
+        0,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "stun": {
+      "path": "res://assets/sprites/stage4/ure/ure_stun_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          95,
+          153,
+          290,
+          410
+        ],
+        [
+          86,
+          147,
+          293,
+          410
+        ],
+        [
+          108,
+          163,
+          277,
+          409
+        ],
+        [
+          109,
+          160,
+          280,
+          409
+        ],
+        [
+          107,
+          162,
+          277,
+          409
+        ],
+        [
+          109,
+          161,
+          280,
+          409
+        ],
+        [
+          91,
+          160,
+          293,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "7355d0a4600624d3601a05aa2183ee8a7b313a682cf0f5a691644982879b4cf8",
+      "source": {
+        "asset_id": "cmtrtx761000wa7pwrktnuihx",
+        "job_id": "wf_295dcf1d-0f4f-48c3-b9f4-17ed03cb08aa",
+        "source": "source/stun_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "ca598f6565d7c79ef635ef3e9077e99f54a28617b9bd19deca849a726afa31be",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "cast": {
+      "path": "res://assets/sprites/stage4/ure/ure_cast_autosprite_v1.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+        384,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          91,
+          160,
+          293,
+          410
+        ],
+        [
+          96,
+          158,
+          287,
+          409
+        ],
+        [
+          103,
+          155,
+          278,
+          409
+        ],
+        [
+          104,
+          154,
+          280,
+          409
+        ],
+        [
+          104,
+          154,
+          277,
+          409
+        ],
+        [
+          102,
+          154,
+          278,
+          409
+        ],
+        [
+          110,
+          168,
+          274,
+          409
+        ],
+        [
+          110,
+          169,
+          274,
+          409
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "9483fa95aa84f05fb9971ebf24b87ae93d2b5726c1006dc6e67e878ff2210b13",
+      "source": {
+        "asset_id": "cmtrtx8ug000314g3qitu6zwt",
+        "job_id": "wf_8e667dc3-2ba5-4e05-839c-ef51196459d8",
+        "source": "source/cast_v1.png",
+        "source_grid": [
+          3,
+          3,
+          8
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "4d560b176252475fbc6c5c4d2869fd81fbd74c3851ce2c6a16eac549ffb2f484",
+      "source_frame_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "shared_fixed_transform": {
+        "scale": 0.8590604026845637,
+        "source_anchor": [
+          256,
+          400
+        ],
+        "target_anchor": [
+          192,
+          410
+        ]
+      },
+      "direction_policy": "neutral frontal poses; no body mirroring"
+    },
+    "ring": {
+      "path": "res://assets/sprites/stage4/ure/ure_ring_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        512,
+        192
+      ],
+      "alpha_bboxes": [
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          20,
+          473,
+          175
+        ],
+        [
+          39,
+          19,
+          473,
+          174
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ],
+        [
+          39,
+          36,
+          473,
+          157
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "00c81a00c68ae78c71de1e27cce44888032257ac8e645d15fa61e03d746ca92e",
+      "source": {
+        "asset_id": "cmtru5w1b000kzrz33ocbck6j",
+        "job_id": "wf_98dc2092-dc46-442b-a51a-8ad59fcaf29a",
+        "source": "source/ring_v2.png",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "9ee326a4ffaa3bb9cfb2d151ba5e2e3c0cdb78e02d7cbf3ddcb328c1bf3fb126",
+      "fixed_crop": [
+        72,
+        152,
+        440,
+        352
+      ]
+    },
+    "lightning": {
+      "path": "res://assets/sprites/stage4/ure/ure_lightning_autosprite_v1.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "cell": [
+        256,
+        512
+      ],
+      "alpha_bboxes": [
+        [
+          64,
+          15,
+          211,
+          493
+        ],
+        [
+          67,
+          15,
+          216,
+          493
+        ],
+        [
+          21,
+          15,
+          231,
+          493
+        ],
+        [
+          38,
+          15,
+          237,
+          493
+        ],
+        [
+          21,
+          15,
+          231,
+          492
+        ],
+        [
+          23,
+          15,
+          228,
+          493
+        ],
+        [
+          33,
+          15,
+          225,
+          493
+        ],
+        [
+          20,
+          15,
+          231,
+          493
+        ],
+        [
+          27,
+          15,
+          240,
+          493
+        ],
+        [
+          40,
+          15,
+          230,
+          493
+        ],
+        [
+          33,
+          15,
+          213,
+          493
+        ],
+        [
+          21,
+          15,
+          231,
+          493
+        ],
+        [
+          39,
+          15,
+          237,
+          493
+        ],
+        [
+          60,
+          15,
+          212,
+          493
+        ],
+        [
+          64,
+          15,
+          211,
+          493
+        ],
+        [
+          64,
+          15,
+          211,
+          493
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "f99563673346ec995cbf4889da776a6548db95217133d2e6c5dddbcb5377b035",
+      "source": {
+        "asset_id": "cmtrtv7l1000913pnnvc3ccwh",
+        "job_id": "wf_97c76228-e580-47c2-9695-d4a12a0007de",
+        "source": "source/lightning_v1.png",
+        "source_grid": [
+          4,
+          4,
+          16
+        ],
+        "cell": [
+          512,
+          512
+        ],
+        "accepted": true
+      },
+      "source_sha256": "6be63bf91769074fcb9e027e7b7d9d2f98e021cd6f10581021ac3322d2cc7405",
+      "fixed_crop": [
+        32,
+        0,
+        448,
+        512
+      ]
+    },
+    "portrait": {
+      "path": "res://assets/sprites/stage4/ure/ure_portrait_autosprite_v1.png",
+      "cols": 1,
+      "rows": 1,
+      "frames": 1,
+      "cell": [
+        256,
+        256
+      ],
+      "alpha_bboxes": [
+        [
+          4,
+          25,
+          252,
+          252
+        ]
+      ],
+      "edge_alpha_count": 0,
+      "sha256": "9830bd5d65acc425612ee6dfa253a9f22618b94fd851e6e45cb935af9776cf22",
+      "source": "idle frame 0 crop [180,96,336,252]"
+    }
+  }
+}

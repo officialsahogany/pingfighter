@@ -1,6 +1,10 @@
 extends RefCounted
 
 const DanhongAssets := preload("res://scripts/stages/stage5/stage5_danhong_assets.gd")
+const BiyeonAssets := preload("res://scripts/stages/stage4/stage4_biyeon_assets.gd")
+const BiyeonActor := preload("res://scripts/stages/stage4/stage4_biyeon_actor_renderer.gd")
+const UreAssets := preload("res://scripts/stages/stage4/stage4_ure_assets.gd")
+const UreActor := preload("res://scripts/stages/stage4/stage4_ure_actor_renderer.gd")
 const MukhyeonAssets := preload("res://scripts/stages/stage5/stage5_mukhyeon_assets.gd")
 const MukhyeonActor := preload("res://scripts/stages/stage5/stage5_mukhyeon_actor_renderer.gd")
 const DanhongActor := preload("res://scripts/stages/stage5/stage5_danhong_actor_renderer.gd")
@@ -204,8 +208,12 @@ static func _resolve_boss(context: Dictionary, slot: Dictionary) -> bool:
 	_write_boss_pose_metadata(context, slot)
 	if int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":
 		return _resolve_mukhyeon(context, slot)
+	if int(context.get("current_stage", 0)) == 4 and str(context.get("stage_boss_variant", "")) == "ure":
+		return _resolve_ure(context, slot)
 	if int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "danhong":
 		return _resolve_danhong(context, slot)
+	if int(context.get("current_stage", 0)) == 4 and str(context.get("stage_boss_variant", "")) == "biyeon":
+		return _resolve_biyeon(context, slot)
 	var texture: Texture2D = null
 	var frame := 0
 	var frame_count := 1
@@ -287,6 +295,52 @@ static func _resolve_danhong(context: Dictionary, slot: Dictionary) -> bool:
 	var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0)
 	slot["boss_texture"] = texture
 	slot["boss_src"] = DanhongAssets.body_region(frame, pose)
+	slot["boss_dest"] = Rect2(feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0), draw_size)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = Color.WHITE
+	slot["boss_resolution"] = BOSS_RESOLUTION_SHEET if texture != null else BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	return texture != null
+
+
+static func _resolve_biyeon(context: Dictionary, slot: Dictionary) -> bool:
+	var pose := BiyeonActor.select_pose(context)
+	var texture := BiyeonAssets.get_texture(pose)
+	var frame := int(context.get("boss_sprite_frame", 0)) % 8
+	if pose == "attack":
+		frame = int(context.get("boss_hit_frame", 0)) % 8
+	elif pose == "dash":
+		frame = int(context.get("boss_dash_frame", 0)) % 8
+	elif pose in ["defeat", "victory"]:
+		frame = clampi(int(context.get("boss_result_frame", 0)), 0, 7)
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var draw_size := BiyeonAssets.body_draw_size(pose)
+	var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0)
+	slot["boss_texture"] = texture
+	slot["boss_src"] = BiyeonAssets.body_region(frame, pose)
+	slot["boss_dest"] = Rect2(feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0), draw_size)
+	slot["boss_flip"] = false
+	slot["boss_modulate"] = Color.WHITE
+	slot["boss_resolution"] = BOSS_RESOLUTION_SHEET if texture != null else BOSS_RESOLUTION_SILHOUETTE_MISSING_TEXTURE
+	return texture != null
+
+
+static func _resolve_ure(context: Dictionary, slot: Dictionary) -> bool:
+	var pose := UreActor.select_pose(context)
+	var texture := UreAssets.get_texture(pose)
+	var frame := int(context.get("boss_sprite_frame", 0)) % 8
+	if pose == "attack":
+		frame = int(context.get("boss_hit_frame", 0)) % 8
+	elif pose == "dash":
+		frame = int(context.get("boss_dash_frame", 0)) % 8
+	elif pose in ["defeat", "victory"]:
+		frame = clampi(int(context.get("boss_result_frame", 0)), 0, 7)
+	var pos := _get_vector2(context, "boss_pos", Vector2.ZERO)
+	var size := _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
+	var draw_size := UreAssets.body_draw_size(pose)
+	var feet := Vector2(pos.x + size.x * 0.5, pos.y + float(context.get("boss_hitbox_height", size.y)) + 48.0)
+	slot["boss_texture"] = texture
+	slot["boss_src"] = UreAssets.body_region(frame, pose)
 	slot["boss_dest"] = Rect2(feet - Vector2(draw_size.x * 0.5, 410.0 / 512.0 * 176.0), draw_size)
 	slot["boss_flip"] = false
 	slot["boss_modulate"] = Color.WHITE
