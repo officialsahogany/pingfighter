@@ -8,6 +8,7 @@ const ScoreboardOverlayFooterRenderer := preload("res://scripts/hud/scoreboard_o
 const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
 
 const DIM_ALPHA := 180.0 / 255.0
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 const SHADOW_OPENING_SLICE_COUNT := 36
 const SHADOW_FEATHER_STEPS := 6
 const STAGE_LIGHT_BAND_STEPS := 5
@@ -376,8 +377,11 @@ func _draw_shadow_backdrop(
 	alpha: float
 ) -> void:
 	var scoring_side: String = _get_result_focus_side(hud_state)
+	# 풀블리드 세로 레터박스 띠(프레임 레이아웃의 상단 바 밑 여백·하단 띠, 바닥 가장자리 rows 거울)도 같은 어둡기로 덮는다.
+	# 전장 750 만 덮으면 띠가 밝은 가로줄로 남는다(실플레이 12차, 2026-09-18: 4K 16:9 라운드 전광판 위·아래 얇은 줄).
+	var band: float = WideFloor.grade_band_field_px(draw_context, gameplay_width)
 	if scoring_side != "player" and scoring_side != "boss":
-		_draw_shadow_rect(canvas, Rect2(0.0, 0.0, gameplay_width, gameplay_height), DIM_ALPHA * alpha)
+		_draw_shadow_rect(canvas, Rect2(0.0, -band, gameplay_width, gameplay_height + band * 2.0), DIM_ALPHA * alpha)
 		return
 
 	var focus_rect: Rect2 = _get_winner_shadow_rect(scoring_side, draw_context, gameplay_width, gameplay_height)
@@ -391,8 +395,8 @@ func _draw_shadow_backdrop(
 	var top: float = clamp(center.y - outer_ry, 0.0, gameplay_height)
 	var bottom: float = clamp(center.y + outer_ry, 0.0, gameplay_height)
 
-	_draw_shadow_rect(canvas, Rect2(0.0, 0.0, gameplay_width, top), shadow_alpha)
-	_draw_shadow_rect(canvas, Rect2(0.0, bottom, gameplay_width, gameplay_height - bottom), shadow_alpha)
+	_draw_shadow_rect(canvas, Rect2(0.0, -band, gameplay_width, top + band), shadow_alpha)
+	_draw_shadow_rect(canvas, Rect2(0.0, bottom, gameplay_width, gameplay_height - bottom + band), shadow_alpha)
 	if bottom <= top:
 		return
 

@@ -410,6 +410,7 @@ $focusedSmoke = @(
     "res://tests/ember_scoreboard_currency_smoke.gd",
     "res://tests/ember_scoreboard_flame_panel_smoke.gd",
     "res://tests/scoreboard_scroll_single_window_smoke.gd",
+    "res://tests/scoreboard_overlay_letterbox_band_smoke.gd",
     "res://tests/ember_scoreboard_burn_out_audio_smoke.gd",
     "res://tests/tower_route_ball_contact_audio_smoke.gd",
     "res://tests/tower_map_scroll_wiring_contract_smoke.gd",
