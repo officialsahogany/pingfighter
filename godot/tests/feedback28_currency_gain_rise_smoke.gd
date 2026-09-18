@@ -8,7 +8,12 @@ extends SceneTree
 # 코덱스 리뷰 P2(2026-09-18): 가산 합성은 재질을 유지하는 전용 FX CanvasItem(currency_gain_rise_fx_host)이 담당한다.
 # 앞 겹(줄기·잔별·글린트)은 호스트 레이어가, 오오라는 캐릭터 뒤 훅 자리가 그린다. 호스트는 부트 프리웜이 만들고,
 # 살아 있는 이벤트가 없으면 내려가며, 리셋·전투 종료 정리 경계(BattleFxRegistry)에서도 내려간다.
+# 코덱스 리뷰 P2 2건(67b98d41e, 2026-09-19): (1) 탑 진입·이벤트 전투 복귀의 suspend 가 배틀 스코프를 숨겨도 ROUTE_AIM
+# 픽업 솟구침은 보여야 한다 → 호스트는 지도 국면 스코프에 붙는다. (2) 경화수월 좌우 반전 중 호스트는 플레이어와 같은
+# 플레이필드 변환(원점·x 배율 뒤집기)을 써야 한다 → node_fx_layout.mirrored.
 const Rise := preload("res://scripts/effects/currency_gain_rise_state.gd")
+const SceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
+const Layout := preload("res://scripts/core/battle_view_layout.gd")
 const FxHost := preload("res://scripts/effects/currency_gain_rise_fx_host.gd")
 const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const Flare := preload("res://scripts/effects/impact_flare_texture_cache.gd")
@@ -47,6 +52,17 @@ class Registry extends RefCounted:
 		return modules.get(key, null)
 
 
+class MirrorCanvas extends Node2D:
+	var current_stage := 3
+	var stage_boss_variant := "alice"
+	var stage3_alice_mirror_active := false
+
+
+class BattleOnlyHost extends "res://scripts/core/battle_field_fx_host.gd":
+	func tear_down(free_self: bool = false) -> void:
+		super.tear_down(free_self)
+
+
 class PerkState extends RefCounted:
 	var collected := 0
 	func collect_star_points(_amount: int, _character: String, _catalog: Object, _owner: Object, _registry: Object) -> bool:
@@ -67,6 +83,7 @@ func _init() -> void:
 
 func _finish() -> void:
 	await _fx_host_contract()
+	await _map_phase_and_mirror_contract()
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
@@ -86,6 +103,68 @@ func _material_contract() -> void:
 	var drawer_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_playfield_effects_drawer.gd")
 	_expect(drawer_source.count("sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)") == 2 and drawer_source.count("draw_currency_gain_rise(canvas, registry, shake_offset)") == 0, "both frame passes (impact / ROUTE_AIM player) sync the host instead of drawing on the shell canvas")
 	_expect(FxHost.Z_INDEX == 10 and FxHost.HOST_NAME == "CurrencyGainRiseFxHost", "host sits on the playfield FX layer (z 10)")
+
+
+func _map_phase_and_mirror_contract() -> void:
+	var canvas := MirrorCanvas.new()
+	canvas.name = "RiseMirrorSealCanvas"
+	root.add_child(canvas)
+	var registry := Registry.new()
+	var rise: Object = Rise.new()
+	registry.modules["currency_gain_rise_state"] = rise
+	registry.modules["battle_view_layout"] = Layout.new()
+	var drawer: Object = EffectsDrawer.new()
+	rise.prewarm_runtime_nodes(canvas)
+	var host: Node2D = rise.get_fx_host() as Node2D
+	_expect(host != null and host.get_parent() != null and BattleFxRegistry.is_map_phase_scope(host.get_parent()) and str(host.get_parent().name) == BattleFxRegistry.MAP_PHASE_SCOPE_NAME, "the rise host attaches to the map-phase scope")
+	if host == null:
+		return
+	# 대조군: 전투 전용 호스트는 여전히 배틀 스코프에 붙는다.
+	var battle_only := BattleOnlyHost.new()
+	battle_only.name = "RiseSealBattleOnlyHost"
+	battle_only.attach_to_canvas(canvas)
+	_expect(battle_only.get_parent() != null and str(battle_only.get_parent().name) == BattleFxRegistry.SCOPE_NAME and battle_only.is_visible_in_tree(), "negative control: a battle-only host still attaches to the battle scope")
+	var anchor := Vector2(300.0, 650.0)
+	var width := 1334.0
+	rise.play("gold", anchor, Time.get_ticks_msec())
+	var draw_context := {"width": width, "context_owner": canvas}
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
+	_expect(host.visible and host.is_visible_in_tree(), "battle: a live rise is effectively visible")
+	# 탑 진입·이벤트 전투 복귀와 같은 suspend: 배틀 스코프는 숨고 등록 호스트는 전부 tear_down 된다.
+	BattleFxRegistry.suspend_from_canvas(canvas)
+	_expect(not host.visible and not battle_only.visible, "suspend tears every registered host down, the rise host included")
+	battle_only.show()
+	_expect(battle_only.visible and not battle_only.is_visible_in_tree(), "negative: a battle-only host cannot show through the suspended battle scope")
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
+	_expect(host.visible and host.is_visible_in_tree() and host.can_process(), "ROUTE_AIM after event combat: the live rise re-activates and is effectively visible under the map-phase scope (%s)" % str(host.get_debug_status()))
+	BattleFxRegistry.resume_from_canvas(canvas)
+	_expect(battle_only.is_visible_in_tree() and host.is_visible_in_tree(), "resume reveals the battle scope; the map-phase scope was never hidden")
+	# 경화수월 반전: 호스트 좌표 = 씬 드로어 플레이필드 변환의 플레이어 좌표.
+	var layout: Dictionary = Layout.new().build_game_layout(canvas.get_viewport_rect().size, width, 750.0)
+	var surface := {"context_owner": canvas, "width": width, "game_offset": layout.game_offset, "render_scale": layout.render_scale, "shake_offset": Vector2.ZERO}
+	var scene: Object = SceneDrawer.new()
+	for mirrored: bool in [false, true]:
+		canvas.stage3_alice_mirror_active = mirrored
+		drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
+		var transform_state: Dictionary = scene._resolve_playfield_transform(surface)
+		var player_screen: Vector2 = transform_state.origin + anchor * Vector2(transform_state.scale)
+		var rise_screen: Vector2 = host.to_global(anchor)
+		_expect(bool(transform_state.mirrored) == mirrored and player_screen.distance_to(rise_screen) < 0.01 and bool(host.get_debug_status().mirrored) == mirrored, "mirror=%s: the rise host shares the player's playfield transform (player %s, rise %s)" % [str(mirrored), str(player_screen), str(rise_screen)])
+		# Control.get_global_rect() 는 뒤집힌 변환에서 부호가 섞이므로(결정식 음수) 모서리를 직접 변환해 x 범위를 잰다.
+		var clip: Control = host.get_node("CurrencyGainRisePlayfieldClip") as Control
+		var clip_xform: Transform2D = clip.get_global_transform()
+		var corner_a: Vector2 = clip_xform * Vector2.ZERO
+		var corner_b: Vector2 = clip_xform * clip.size
+		var clip_left: float = minf(corner_a.x, corner_b.x)
+		var clip_right: float = maxf(corner_a.x, corner_b.x)
+		_expect(absf(clip_left - layout.game_offset.x) < 0.01 and absf(clip_right - (layout.game_offset.x + width * layout.render_scale)) < 0.01, "mirror=%s: the playfield clip still covers exactly the playfield (%.1f..%.1f)" % [str(mirrored), clip_left, clip_right])
+	# 반전 플래그는 스테이지3 앨리스에서만 산다(다른 스테이지의 같은 플래그는 무시).
+	canvas.current_stage = 1
+	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
+	_expect(not bool(host.get_debug_status().mirrored) and host.scale.x > 0.0, "negative: the mirror flag outside stage 3 alice does not flip the host")
+	BattleFxRegistry.tear_down_from_canvas(canvas, true)
+	canvas.queue_free()
+	await process_frame
 
 
 func _fx_host_contract() -> void:

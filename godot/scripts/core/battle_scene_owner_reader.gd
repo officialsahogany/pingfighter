@@ -29,3 +29,13 @@ static func get_array(owner: Object, key: String) -> Array:
 	if value is Array:
 		return value
 	return []
+
+
+# 경화수월(스테이지3 앨리스) 좌우 반전 활성 여부. 씬 드로어의 플레이필드 변환과 노드 FX 호스트 레이아웃이 같은 판정을
+# 공유한다 — 코덱스 리뷰 P2(67b98d41e, 2026-09-19): 솟구침 호스트가 양수 배율만 적용해 반전 중 반대편에 남았다.
+static func is_alice_mirror_active(owner: Object) -> bool:
+	return (
+		int(get_value(owner, "current_stage", 1)) == 3
+		and str(get_value(owner, "stage_boss_variant", "")) == "alice"
+		and bool(get_value(owner, "stage3_alice_mirror_active", false))
+	)

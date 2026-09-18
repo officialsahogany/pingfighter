@@ -770,11 +770,8 @@ func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:
 	var origin := game_offset + shake_offset * render_scale
 	var scale_value := Vector2(render_scale, render_scale)
 	var context_owner: Object = _get_context_owner(null, surface)
-	var mirror_active := (
-		int(BattleSceneOwnerReader.get_value(context_owner, "current_stage", 1)) == 3
-		and str(BattleSceneOwnerReader.get_value(context_owner, "stage_boss_variant", "")) == "alice"
-		and bool(BattleSceneOwnerReader.get_value(context_owner, "stage3_alice_mirror_active", false))
-	)
+	# 노드 FX 호스트(node_fx_layout.mirrored)와 같은 판정을 쓴다.
+	var mirror_active := BattleSceneOwnerReader.is_alice_mirror_active(context_owner)
 	if mirror_active:
 		origin.x += width * render_scale
 		scale_value.x = -render_scale

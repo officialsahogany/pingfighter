@@ -2,6 +2,10 @@ extends RefCounted
 
 const BattleFieldFxScope := preload("res://scripts/core/battle_field_fx_scope.gd")
 const SCOPE_NAME := "BattleFieldFxScope"
+# 지도 국면 스코프: 탑 진입·이벤트 전투 복귀의 suspend_from_canvas 는 배틀 스코프만 숨긴다. ROUTE_AIM 픽업처럼 지도 국면에서도
+# 떠야 하는 표현 호스트(획득 솟구침)는 이 스코프에 붙는다. suspend 의 tear_down(호스트 자체 숨김)은 그대로 받고 다음
+# live sync 가 다시 켠다(코덱스 리뷰 P2 67b98d41e, 2026-09-19). 전투 전용 FX 는 계속 SCOPE_NAME 을 쓴다.
+const MAP_PHASE_SCOPE_NAME := "BattleFieldFxMapPhaseScope"
 const GROUP_SCOPED_BATTLE_FX := &"scoped_battle_fx"
 
 const GROUP_PLAYER_RAIN_WETNESS := &"player_rain_wetness"
@@ -37,15 +41,25 @@ static func attach_host(
 	canvas: Node,
 	deferred: bool = false,
 	attachment_root: Node = null,
-	group: StringName = GROUP_SCOPED_BATTLE_FX
+	group: StringName = GROUP_SCOPED_BATTLE_FX,
+	map_phase: bool = false
 ) -> void:
 	if not is_instance_valid(host) or not is_instance_valid(canvas):
 		return
 	assert(host.has_method("tear_down"), "Battle FX attachment requires explicit tear_down")
 	assert(attachment_root == null or attachment_root == host or attachment_root.is_ancestor_of(host))
 	register_target(host, canvas, group)
-	var scope: BattleFieldFxScope = _get_scope(canvas)
+	var scope: BattleFieldFxScope = _get_scope(canvas, map_phase)
 	scope.attach(attachment_root if attachment_root != null else host, deferred)
+
+
+# 지도 국면에서도 보여야 하는 표현 호스트 전용 진입점(MAP_PHASE_SCOPE_NAME 참조).
+static func attach_map_phase_host(host: Node, canvas: Node, deferred: bool = false) -> void:
+	attach_host(host, canvas, deferred, null, GROUP_SCOPED_BATTLE_FX, true)
+
+
+static func is_map_phase_scope(node: Node) -> bool:
+	return node is BattleFieldFxScope and str(node.name) == MAP_PHASE_SCOPE_NAME
 
 
 static func find_host(canvas: Node, host_name: String) -> Node:
@@ -111,24 +125,27 @@ static func _is_suspended(canvas: Node) -> bool:
 	return false
 
 
-static func _get_scope(canvas: Node) -> BattleFieldFxScope:
+static func _get_scope(canvas: Node, map_phase: bool = false) -> BattleFieldFxScope:
 	for index in range(_scopes.size() - 1, -1, -1):
 		var entry: Dictionary = _scopes[index]
 		var existing_scope := (entry["scope"] as WeakRef).get_ref() as BattleFieldFxScope
 		if not is_instance_valid(existing_scope) or existing_scope.is_queued_for_deletion():
 			_scopes.remove_at(index)
-		elif (entry["owner"] as WeakRef).get_ref() == canvas:
+		elif (entry["owner"] as WeakRef).get_ref() == canvas and bool(entry.get("map_phase", false)) == map_phase:
 			return existing_scope
 	var scope := BattleFieldFxScope.new()
-	scope.name = SCOPE_NAME
-	scope.set_battle_enabled(not _is_suspended(canvas))
-	_scopes.append({"scope": weakref(scope), "owner": weakref(canvas)})
+	scope.name = MAP_PHASE_SCOPE_NAME if map_phase else SCOPE_NAME
+	# 지도 국면 스코프는 suspend 상태와 무관하게 항상 켜져 있다(호스트는 자기 tear_down 으로만 내려간다).
+	scope.set_battle_enabled(true if map_phase else not _is_suspended(canvas))
+	_scopes.append({"scope": weakref(scope), "owner": weakref(canvas), "map_phase": map_phase})
 	canvas.add_child(scope)
 	return scope
 
 
 static func _set_scopes_enabled(canvas: Node, enabled: bool) -> void:
 	for entry: Dictionary in _scopes:
+		if bool(entry.get("map_phase", false)):
+			continue
 		var scope := (entry["scope"] as WeakRef).get_ref() as BattleFieldFxScope
 		var owner: Node = (entry["owner"] as WeakRef).get_ref() as Node
 		if is_instance_valid(scope) and _target_belongs_to_canvas(scope, owner, canvas):

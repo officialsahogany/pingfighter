@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
+const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -909,11 +910,18 @@ func _build_node_fx_layout(canvas: CanvasItem, registry: Object, draw_context: D
 		var layout: Dictionary = layout_module.build_game_layout(canvas.get_viewport_rect().size, float(draw_context.get("width", 760.0)), 750.0)
 		render_scale = max(0.01, float(layout.get("render_scale", 1.0)))
 		game_offset = _get_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	# 경화수월 좌우 반전: 씬 드로어 _resolve_playfield_transform 과 같은 판정(코덱스 리뷰 P2 2026-09-19).
+	# 노드 호스트는 즉시 드로우의 draw_set_transform 을 물려받지 않으므로 레이아웃이 직접 실어 준다.
+	var context_owner: Variant = draw_context.get("context_owner", canvas)
+	var mirrored := BattleSceneOwnerReader.is_alice_mirror_active(
+		context_owner if (typeof(context_owner) == TYPE_OBJECT and is_instance_valid(context_owner)) else canvas
+	)
 	return {
 		"game_offset": game_offset,
 		"render_scale": render_scale,
 		"width": float(draw_context.get("width", 760.0)),
 		"game_size": Vector2(float(draw_context.get("width", 760.0)), 750.0) * render_scale,
+		"mirrored": mirrored,
 	}
 
 
