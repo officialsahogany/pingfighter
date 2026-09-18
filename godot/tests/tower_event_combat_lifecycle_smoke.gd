@@ -89,7 +89,7 @@ func _initialize() -> void:
 	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember_flag)
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_event_combat_lifecycle_seal: legs=14 entry_pending=1 noncombat_immediate=1 unknown_closed=1 identity_no_fallback=1 c3_fields=4 production_request_return=1 victory_defeat_distinct=1 floor_row_unchanged=1 rewards_once=1 duplicate=already_committed defeat_owner=chance_gems pending_roundtrip=1 midcombat_identity=1 reentry_fields=31 snapshot_keys=%d modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_state_fields=1 dummy_source_mentions=0" % _snapshot_keys)
+		print("tower_event_combat_lifecycle_seal: legs=14 entry_pending=1 noncombat_immediate=1 unknown_closed=1 identity_no_fallback=1 c3_fields=4 production_request_return=1 victory_defeat_distinct=1 floor_row_unchanged=1 rewards_once=1 duplicate=already_committed defeat_owner=chance_gems pending_roundtrip=1 midcombat_identity=1 reentry_fields=32 snapshot_keys=%d modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_state_fields=1 dummy_source_mentions=0" % _snapshot_keys)
 		print("tower_event_combat_lifecycle_checks: %d" % _checks)
 		print("tower_event_combat_lifecycle_smoke: ok")
 		quit(0)
@@ -347,8 +347,9 @@ func _verify_extension_contract() -> void:
 	for uid_path in ["res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd.uid", "res://tests/tower_event_combat_lifecycle_smoke.gd.uid"]:
 		var uid_text := FileAccess.get_file_as_string(uid_path).strip_edges()
 		_expect(ResourceUID.text_to_id(uid_text) > 0 and ResourceUID.id_to_text(ResourceUID.text_to_id(uid_text)) == uid_text, "new script UID must be canonical")
-	_expect(_snapshot_keys == 57, "SE-C snapshot retains optional run_stats and guest receipt")
-	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 31, "SE-C reentry field count must remain 31")
+	# SE-C 31 → 32: 개선점화(TK-1, 5974c695d) 가 triumph_kindle_history 재진입 필드를 추가했다(스냅샷 키 57→58).
+	_expect(_snapshot_keys == 58, "SE-C snapshot retains optional run_stats and guest receipt (%d)" % _snapshot_keys)
+	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 32, "SE-C reentry field count must remain 32 (31 + triumph_kindle_history)")
 	var descriptor := _descriptor()
 	descriptor["id"] = "temporary_combat_descriptor"
 	descriptor["background_kind"] = "temporary_combat_background"

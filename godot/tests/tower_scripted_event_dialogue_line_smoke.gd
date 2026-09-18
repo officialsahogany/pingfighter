@@ -36,7 +36,7 @@ func _initialize() -> void:
 	_verify_reentry_and_palette_seals()
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
-		print("tower_scripted_event_dialogue_line_seal: mixed=6 schema_red=5 speaker_switch=1 empty_nameplate=1 monologue=1 pose_carry=1 pose_switch=1 snapshot_equivalence=1 qna_descriptor=1 legacy_activation=1 cps=30 long_name_shrink=1 reentry_fields=31 scripted_pairs=2")
+		print("tower_scripted_event_dialogue_line_seal: mixed=6 schema_red=5 speaker_switch=1 empty_nameplate=1 monologue=1 pose_carry=1 pose_switch=1 snapshot_equivalence=1 qna_descriptor=1 legacy_activation=1 cps=30 long_name_shrink=1 reentry_fields=32 scripted_pairs=2")
 		print("tower_scripted_event_dialogue_line_checks: %d" % _checks)
 		print("tower_scripted_event_dialogue_line_smoke: ok")
 		quit(0)
@@ -296,10 +296,10 @@ func _verify_reentry_and_palette_seals() -> void:
 	var fields_end := map_source.find("\n]", fields_start)
 	var fields_block := map_source.substr(fields_start, fields_end - fields_start)
 	_expect(
-		fields_block.count("\t\"") == 31
+		fields_block.count("\t\"") == 32
 		and fields_block.count("\t\"scripted_event_state\",") == 1
 		and fields_block.count("\t\"scripted_event_history\",") == 1,
-		"line metadata must not grow the 31 top-level reentry fields or two scripted fields"
+		"line metadata must not grow the 32 top-level reentry fields (31 + triumph_kindle_history) or two scripted fields"
 	)
 	var renderer_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_event_presentation_renderer.gd"

@@ -64,7 +64,7 @@ func _initialize() -> void:
 			restored.update_selective(0.01)
 		_expect(_identity(restored.get_event_combat_encounter()), "restored request must resolve sanjeok")
 		var restored_snapshot := restored.export_snapshot()
-		_expect(restored_snapshot.size() == 57 and restored_snapshot.get("guest_guardian") == {"pet_id": "", "status": ""}, "restored snapshot retains SE1 fields, run_stats and empty guest receipt")
+		_expect(restored_snapshot.size() == 58 and restored_snapshot.get("guest_guardian") == {"pet_id": "", "status": ""}, "restored snapshot retains SE1 fields, run_stats and empty guest receipt")
 		restored.call("_reset_runtime_state")
 	flow.call("_reset_runtime_state")
 	_expect(flow.get("_scripted_event_node") == original_node, "reset must retain the installed production node")
@@ -79,7 +79,8 @@ func _initialize() -> void:
 	var unknown: Dictionary = flow.execute_node_action(Fixture.ACTION, "unknown-choice")
 	_expect(not bool(unknown.get("accepted", true)) and unknown.get("reason") == "unknown_event_encounter", "unknown identity must fail closed")
 	print("tower_event_encounter_unknown: accepted=%d reason=%s" % [int(bool(unknown.get("accepted", true))), str(unknown.get("reason", ""))])
-	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 31 and pending.size() == 57 and midcombat.size() == 57, "SE1 boundaries retain run_stats and guest receipt")
+	# SE-C 31 → 32: 개선점화(TK-1, 5974c695d) 가 triumph_kindle_history 재진입 필드를 추가했다(스냅샷 키 57→58).
+	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 32 and pending.size() == 58 and midcombat.size() == 58, "SE1 boundaries retain run_stats and guest receipt (%d/%d)" % [pending.size(), midcombat.size()])
 	_verify_scope()
 	print("tower_event_encounter_save: reentry_fields=%d snapshot_keys=%d pending_roundtrip=1 midcombat_identity=1" % [Flow.REENTRY_PROGRESS_FIELDS.size(), midcombat.size()])
 	registry.entries.clear()

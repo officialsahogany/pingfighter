@@ -100,7 +100,7 @@ func _verify_runtime_and_reentry() -> void:
 	_expect(restored_decision.restore_scripted_event_presentation_state(decision) and str(_presentation(restored_decision).get("portrait_pose", "")) == "shadow", "last shadow must persist through decision save/restore")
 	var legacy := _open(_snapshot(EventFixture.descriptor()))
 	_expect(str(_presentation(legacy).get("portrait_pose", "")) == "closed_sleeve", "reverse: removing shadow directives must retain the original portrait")
-	print("tower_shadow_save_keys: reentry=31 presentation=5 typewriter=4 normalized_line=4 unchanged=1")
+	print("tower_shadow_save_keys: reentry=32 presentation=5 typewriter=4 normalized_line=4 unchanged=1")
 	print("tower_shadow_reverse: shadow_directives=0 portrait_pose=closed_sleeve")
 
 
@@ -108,7 +108,8 @@ func _verify_save_keys(saved: Dictionary) -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
 	var start := source.find("const REENTRY_PROGRESS_FIELDS")
 	var finish := source.find("\n]", start)
-	_expect(source.substr(start, finish - start).count("\t\"") == 31, "reentry key count must remain SE-C 31")
+	# SE-C 31 → 32: 개선점화(TK-1, 5974c695d) 가 triumph_kindle_history 재진입 필드를 추가했다(스냅샷 키 57→58).
+	_expect(source.substr(start, finish - start).count("\t\"") == 32, "reentry key count must remain SE-C 32 (31 + triumph_kindle_history)")
 	_expect(saved.size() == 5 and (saved.get("rpg_dialogue_state", {}) as Dictionary).size() == 4, "presentation/typewriter save keys must remain SE-C 5/4")
 	for line: Dictionary in saved.get("dialogue_lines", []):
 		_expect(line.size() == 4, "normalized saved line keys must also remain SE-C 4")

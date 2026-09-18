@@ -175,16 +175,17 @@ func _verify_run_progress_survives_two_combat_preparations() -> void:
 	_expect(str(snapshot.get("run_id", "")) == "progress-reentry", "second prepare must preserve run_id")
 	# The 2fee baseline run-state schema includes the guardian-spring prayer
 	# defaults. Exact preservation must seal those fields as well as currencies.
+	# 불씨(ember) 런 생명 점수제 이후 run_state 스키마는 ember_*·gold/muhon 누계 필드를 포함하고,
+	# 옛 chance_gems 는 레거시 젬 이관으로 0 이 된다. 통화·기도 필드의 보존만 봉인한다.
+	var run_state: Dictionary = snapshot.get("run_state", {})
 	_expect(
-		snapshot.get("run_state", {}) == {
-			"gold": 19,
-			"muhon": 23,
-			"chance_gems": 2,
-			"prayer_count": 0,
-			"prayer_locked": false,
-		},
+		int(run_state.get("gold", -1)) == 19
+			and int(run_state.get("muhon", -1)) == 23
+			and int(run_state.get("prayer_count", -1)) == 0
+			and bool(run_state.get("prayer_locked", true)) == false
+			and run_state.has("ember_current") and run_state.has("ember_max"),
 		"second prepare must preserve all run economy fields: %s"
-		% str(snapshot.get("run_state", {}))
+		% str(run_state)
 	)
 	_expect((snapshot.get("purchase_history", []) as Array).size() == 1, "second prepare must preserve purchase history")
 	_expect((snapshot.get("generated_shop_inventory", []) as Array).size() == 1, "second prepare must preserve generated inventory")
