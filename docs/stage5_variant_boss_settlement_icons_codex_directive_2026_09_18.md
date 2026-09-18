@@ -37,3 +37,11 @@ expression; no text".
 ## 보고
 
 `docs/art_candidates/stage5_settlement_icons/README.md` 에 브랜치·base·커밋 SHA·검토판 경로를 보고한다. 착지·본 트리 편집·푸시는 하지 않는다.
+
+## 추가(2026-09-18 착지 후): 4층 우레·비연도 같은 세트로
+
+4층 변형 보스 레인(`f9255d5bc`) 착지로 `boss_biyeon_imagegen_v1.png`·`boss_ure_imagegen_v1.png` 도 같은 경고 폴백 상태다.
+`tower_ascent_settlement_renderer_smoke` 는 "all fourteen shipped boss icons prewarmed" 로 14종 전부를 요구하므로 **이번 지시는 4종**으로 늘린다.
+- `biyeon` 청풍검객 비연: 참고 초상 `assets/sprites/stage4/biyeon/biyeon_portrait_autosprite_v1.png`. 청록·은백 팔레트, 검 모티프.
+- `ure` 뇌고장군 우레: 참고 초상 `assets/sprites/stage4/ure/ure_portrait_autosprite_v1.png`. 황토·금동·번개빛 팔레트, 북 모티프.
+- 파일명: `godot/assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png`, `boss_ure_imagegen_v1.png` (+ `.png.import`). 계약·검증은 위와 동일.

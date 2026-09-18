@@ -94,7 +94,15 @@ func _run() -> void:
 	var size := Vector2(760.0, 750.0)
 	var panel: Rect2 = picker._get_panel_rect(size)
 	var list_rect: Rect2 = picker._get_list_rect(panel)
-	_expect(list_rect.encloses(picker._get_card_rect(picker.stage_options.size() - 1, panel)), "full list fits 760x750")
+	# 4·5층 변형 보스 착지로 목록이 760x750 한 화면을 넘는다: 마지막 행은 키보드 스크롤(_ensure_selected_visible)로 닿아야 한다.
+	picker.selected_index = picker.stage_options.size() - 1
+	picker._ensure_selected_visible(size)
+	_expect(list_rect.encloses(picker._get_card_rect(picker.stage_options.size() - 1, panel)), "last boss row is reachable by scrolling at 760x750")
+	picker.selected_index = 0
+	picker._ensure_selected_visible(size)
+	_expect(list_rect.encloses(picker._get_card_rect(0, panel)), "first boss row is reachable by scrolling back at 760x750")
+	# 이후 헤더 좌표 검사는 스크롤 0 기준.
+	picker._scroll_offset = 0.0
 	for offset in picker._floor_offsets:
 		_expect(picker._get_card_index_at(list_rect.position + Vector2(24.0, offset + 10.0), size) == -1, "floor headers cannot be selected")
 	picker.selected_index = 2
@@ -138,9 +146,9 @@ func _run() -> void:
 		if entry["id"] == 1:
 			_expect(route_owner.stage1_boss_variant == entry["variant"], "Stage 1 variant reaches production owner")
 			_expect(route_owner.selection_state.stage1_boss_variant == entry["variant"], "Stage 1 variant reaches selection state")
-		elif entry["id"] in [2, 3]:
-			_expect(route_owner.stage_boss_variant == entry["variant"], "Stage 2/3 variant reaches production owner")
-			_expect(selection.stage_boss_variant == entry["variant"], "Stage 2/3 variant reaches real selection state")
+		elif entry["id"] in [2, 3, 4, 5]:
+			_expect(route_owner.stage_boss_variant == entry["variant"], "Stage 2~5 variant reaches production owner")
+			_expect(selection.stage_boss_variant == entry["variant"], "Stage 2~5 variant reaches real selection state")
 		picker.toggle(route_owner)
 		_expect(picker.selected_index == index, "reopen selects current boss variant")
 		var current_count := 0

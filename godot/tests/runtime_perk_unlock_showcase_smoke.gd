@@ -148,7 +148,9 @@ func _verify_nimbus_nr8_showcase() -> void:
 		var data: Dictionary = showcase["skill_data"]
 		var hint := str(data["motion_hint"])
 		_expect(helper.should_open(choice, owner) and data == config.get_skill_data("nimbus_ride"), "Nimbus cut-in must consume current localized config: %s" % language)
-		_expect(hint.contains("200") and hint.contains("12") and data["cost"] == 200.0, "Nimbus rendered cut-in hint must show 200/12: %s" % language)
+		# 기력 비용은 SmasherSkillConfig 가 정본(실플레이 9차 a5702b638 에서 200→150). 씰은 정본 값을 따라간다.
+		var cost := int(config.get_skill_data("nimbus_ride")["cost"])
+		_expect(cost > 0 and hint.contains(str(cost)) and hint.contains("12") and float(data["cost"]) == float(cost), "Nimbus rendered cut-in hint must show %d/12: %s (%s)" % [cost, language, hint])
 	Language.set_test_locale_override("")
 
 

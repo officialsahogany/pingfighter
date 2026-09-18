@@ -12,7 +12,7 @@ const WEB_TRAP_COOLDOWN_SEC := 30.0
 const WEB_TRAP_INITIAL_COOLDOWN_SEC := WEB_TRAP_COOLDOWN_SEC
 const WEB_TRAP_TRAVEL_SEC := 35.0 / 60.0
 # 피드백28 A6(2026-09-17): 거미줄 발사·연쇄 거미줄 발사(분노)의 거미줄 모두 착지 8~10초 뒤 자연 소멸(전역 RNG, 착지당 1회).
-# 옛 계약은 일반 거미줄 5초, 분노 거미줄 영구(remaining -1)였다.
+# 옛 계약은 일반 거미줄 5초, 연쇄(분노) 거미줄 영구(remaining -1)였다.
 const WEB_TRAP_DURATION_MIN_SEC := 8.0
 const WEB_TRAP_DURATION_MAX_SEC := 10.0
 # 피드백28 A7: 거미줄 목표 x 는 HUD 로프(기력구슬·활주구슬) 안쪽, 반지름만큼 들여온 범위로 제한한다(구슬 위에 쏘면 패들이 닿을 수 없다).

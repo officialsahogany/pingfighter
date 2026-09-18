@@ -18,9 +18,12 @@ func _verify_nimbus_nr8() -> void:
 		LanguageSettings.set_test_locale_override(language)
 		var data: Dictionary = SmasherSkillConfig.new().get_skill_data("nimbus_ride")
 		var description := str(data["description"])
-		var row := LanguageSettings.translate_text("12초 · 기력 200")
-		_expect(description.contains("12") and description.contains("200") and description.contains("15%") and not description.contains("30%"), "NR8 duration/cost/turn locale=%s" % language)
-		_expect(row.contains("12") and row.contains("200") and (language == "ko" or row != "12초 · 기력 200"), "NR8 translated control row locale=%s" % language)
+		# 기력 비용은 SmasherSkillConfig 가 정본(실플레이 9차 a5702b638 에서 200→150); 툴팁 제어 행 원문도 같은 값을 쓴다.
+		var cost := str(int(data["cost"]))
+		var row_source := "12초 · 기력 %s" % cost
+		var row := LanguageSettings.translate_text(row_source)
+		_expect(description.contains("12") and description.contains(cost) and description.contains("15%") and not description.contains("30%"), "NR8 duration/cost/turn locale=%s (cost=%s)" % [language, cost])
+		_expect(row.contains("12") and row.contains(cost) and (language == "ko" or row != row_source), "NR8 translated control row locale=%s (%s)" % [language, row])
 	LanguageSettings.set_test_locale_override("")
 
 

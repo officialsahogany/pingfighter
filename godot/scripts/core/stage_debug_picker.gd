@@ -334,7 +334,7 @@ func _apply_selected_stage(owner: Object, registry: Object) -> void:
 	var stage1_boss_variant: String = _get_option_stage1_boss_variant(selected_option)
 	owner.set("current_stage", stage_id)
 	owner.set("stage1_boss_variant", stage1_boss_variant if stage_id == 1 else "dalji")
-	if stage_id in [2, 3]:
+	if stage_id in [2, 3, 4, 5]:
 		owner.set("stage_boss_variant", str(selected_option.get("variant", "")))
 	_apply_boss_identity(owner, registry, stage_id, str(selected_option.get("variant", "")))
 	_sync_selection_state(owner, stage_id, stage1_boss_variant)
@@ -640,7 +640,7 @@ func _sync_selection_state(owner: Object, stage_id: int, stage1_boss_variant: St
 	var selection_state: Object = owner.get_node_or_null("/root/GameSelectionState")
 	if selection_state != null and selection_state.has_method("set_stage"):
 		selection_state.set_stage(stage_id, stage1_boss_variant if stage_id == 1 else "dalji", stage_id == 1)
-		if stage_id in [2, 3] and selection_state.has_method("set_stage_boss_variant"):
+		if stage_id in [2, 3, 4, 5] and selection_state.has_method("set_stage_boss_variant"):
 			selection_state.set_stage_boss_variant(str(_safe_owner_get(owner, "stage_boss_variant", "")))
 
 

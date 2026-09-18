@@ -335,7 +335,7 @@ func _run() -> void:
 	# 사용자 보고 봉인: "연환무영각 발동 사운드가 원본보다 1개 적다".
 	# 원본은 프리즈가 풀린 뒤 돌진 시작(_start_viper_wall_dive_charge)에서
 	# VIPER_MARSHAL_KICK(shadowkick.wav x0.6)을 한 번 더 재생한다. Godot는
-	# enter_charge()가 같은 큐를 -4.4dB로 호출한다. 1차 등벽비룡각 1회 +
+	# enter_charge()가 같은 큐를 -4.4dB로 호출한다. 1차(marshal_kick) 1회 +
 	# 연환무영각 1회 = 정확히 2회여야 하며, 이 카운트가 없으면 돌진음 누락이
 	# 조용히 통과한다(이전에는 1차 == 1 만 검사했다).
 	_expect(audio.marshal_charge == 2, "phantom kick charge should replay the original marshal/shadowkick dive sound exactly once more")

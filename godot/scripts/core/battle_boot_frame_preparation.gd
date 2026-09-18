@@ -24,6 +24,11 @@ func step(registry: Object) -> bool:
 		return true
 	if registry == null:
 		return false
+	# Registries without the threaded-script contract (legacy shells, test doubles)
+	# have nothing to prepare here; the sibling boot drivers guard the same way.
+	if not registry.has_method("request_threaded_script") or not registry.has_method("request_threaded_instance"):
+		finished = true
+		return true
 	var deadline := Time.get_ticks_usec() + BUDGET_USEC
 	for key in KEYS:
 		if _is_reversed(key) or completed.has(key):

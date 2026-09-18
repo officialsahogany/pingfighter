@@ -23,9 +23,15 @@ class Owner:
 	var active_item_slots: Array = []
 	func request_battle_redraw() -> void: pass
 
+class Portals:
+	extends RefCounted
+	# 13c1924ce: 차원문 활성 전에 전장 폭을 포탈 스포너에 전달한다.
+	var field_width := 760.0
+
 class Router:
 	extends RefCounted
 	var success := true
+	var spawn_portals := Portals.new()
 	func apply_item_effect(_item: Dictionary, _owner: Object, _registry: Object, _effect: Object, _throw: Object) -> bool:
 		return success
 	func activate_dimension_gate() -> bool: return success
@@ -168,7 +174,9 @@ func _verify_producers() -> void:
 	_expect(flow.prepare_vertical_slice_combat(owner, {"current_stage": 1}), "existing run combat reentry")
 	_expect(flow.get_run_stats_snapshot() == live.run_stats, "combat reentry preserves cumulative counters")
 	_expect(flow.begin_vertical_slice(owner, Callable()), "production stable boundary")
-	_expect(flow.begin_run_settlement("defeat", 1, "stats:settlement").accepted, "production settlement boundary")
+	# begin_run_settlement 은 코루틴(정착 진입 admission 을 await). 즉시 수락 경로라도 await 로 받아야 파싱된다.
+	var settlement: Dictionary = await flow.begin_run_settlement("defeat", 1, "stats:settlement")
+	_expect(bool(settlement.get("accepted", false)), "production settlement boundary")
 	var stable: Dictionary = flow.export_persistable_snapshot()
 	_expect(not stable.is_empty(), "persistable snapshot is admitted")
 	flow.call("_reset_runtime_state")

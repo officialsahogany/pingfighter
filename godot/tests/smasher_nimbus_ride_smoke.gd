@@ -706,8 +706,13 @@ func _test_approved_orb() -> void:
 	var skill_source: Dictionary = renderer._get_icon_source("nimbus_ride")
 	var unlock_source: Dictionary = renderer._get_icon_source("unlock_nimbus_ride")
 	var pixels := texture.get_image()
-	_check(texture is CompressedTexture2D and texture.get_size() == Vector2(512, 512) and icons["nimbus_ride"] == texture and skill_source.get("texture") == texture and unlock_source.get("texture") == texture, 19,
-		"approved orb size=%s imported=%s battle/mini/unlock_same=%s/%s/%s" % [texture.get_size(), texture is CompressedTexture2D, icons["nimbus_ride"] == texture, skill_source.get("texture") == texture, unlock_source.get("texture") == texture])
+	# 피드백28 C6(e1752ad9a): 해금 쇼케이스는 전용 수동 아이콘(코덱스 비트맵)을 쓰고, 전투 구슬·미니 아이콘은 승인 구슬을 공유한다.
+	var unlock_texture: Texture2D = unlock_source.get("texture")
+	var unlock_path := str(IconRenderer.MANUAL_ICON_PATHS.get("unlock_nimbus_ride", ""))
+	_check(texture is CompressedTexture2D and texture.get_size() == Vector2(512, 512) and icons["nimbus_ride"] == texture and skill_source.get("texture") == texture, 19,
+		"approved orb size=%s imported=%s battle/mini_same=%s/%s" % [texture.get_size(), texture is CompressedTexture2D, icons["nimbus_ride"] == texture, skill_source.get("texture") == texture])
+	_check(unlock_texture is Texture2D and unlock_texture != texture and unlock_path.ends_with("smasher_nimbus_ride_manual_icon.png") and unlock_texture.resource_path == unlock_path and unlock_texture.get_size() == Vector2(256, 256), 19,
+		"unlock showcase uses the dedicated manual icon path=%s texture=%s" % [unlock_path, unlock_texture])
 	_check(pixels.get_pixel(0, 0).a == 0.0 and pixels.get_pixel(511, 511).a == 0.0, 19,
 		"orb alpha corners=%s/%s" % [pixels.get_pixel(0, 0).a, pixels.get_pixel(511, 511).a])
 
