@@ -62,6 +62,8 @@ var _renderer: Object = LingpetWildRoarRenderer.new()
 
 
 var _field_width := FIELD_WIDTH
+# 풀블리드 세로 레터박스 띠(전장 단위). 스킬 호스트가 그리기 직전에 넘긴다(화면 플래시 덮개용).
+var _letterbox_band := 0.0
 
 
 func reset() -> void:
@@ -176,6 +178,10 @@ func update(delta: float, _owner: Object = null, registry: Object = null, _launc
 	_update_particles(safe_delta)
 
 
+func set_letterbox_band(value: float) -> void:
+	_letterbox_band = maxf(0.0, value)
+
+
 func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	if canvas == null:
 		return
@@ -195,7 +201,8 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 		_last_reflected,
 		_last_ball_pos,
 		_last_reflect_dir,
-		PARTICLE_LIFE_SECONDS
+		PARTICLE_LIFE_SECONDS,
+		_letterbox_band
 	)
 
 

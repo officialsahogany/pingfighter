@@ -20,7 +20,8 @@ class SpyRenderer:
 		lightning_seconds: float,
 		explosion_seconds: float,
 		spark_seconds: float,
-		screen_flash_alpha: float
+		screen_flash_alpha: float,
+		_letterbox_band: float = 0.0
 	) -> void:
 		calls += 1
 		payload = [

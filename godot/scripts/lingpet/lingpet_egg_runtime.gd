@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 const LingpetAcquireCutinAssetPrewarmState := preload("res://scripts/lingpet/lingpet_acquire_cutin_asset_prewarm_state.gd")
 const LingpetAcquireCutinOverlayHostResolver := preload("res://scripts/lingpet/lingpet_acquire_cutin_overlay_host_resolver.gd")
 const LingpetAcquireCutinState := preload("res://scripts/lingpet/lingpet_acquire_cutin_state.gd")
@@ -1025,6 +1026,7 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, _draw_contex
 				)
 			_afterglow_leak_state.draw(canvas, shake_offset)
 		if _is_guardian_summoned() or _skill_runtime_host.has_visible_effects():
+			_skill_runtime_host.set_letterbox_band(WideFloor.grade_band_field_px(_draw_context, float(_draw_context.get("width", _companion_motion_state.get_playfield_width()))))
 			_skill_runtime_host.draw(canvas, shake_offset, _perf_probe.get_draw_logger(_draw_context))
 		# The lingpet BODY (egg sprite / companion sprite) is intentionally NOT drawn
 		# here. It renders earlier, BEHIND the player, via draw_lingpet_body_behind_actors()

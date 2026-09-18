@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+
 
 func draw(
 	canvas: CanvasItem,
@@ -7,7 +9,8 @@ func draw(
 	weather_state: Object,
 	effect_state: Object,
 	field_size: Vector2,
-	weather_color: Color
+	weather_color: Color,
+	letterbox_band: float = 0.0
 ) -> void:
 	if canvas == null or weather_state == null or effect_state == null:
 		return
@@ -15,7 +18,8 @@ func draw(
 	if bool(weather_state.cinematic_active) and float(weather_state.cinematic_total_frames) > 0.0:
 		var progress: float = 1.0 - clamp(float(weather_state.cinematic_timer_frames) / float(weather_state.cinematic_total_frames), 0.0, 1.0)
 		var pulse: float = 0.5 + 0.5 * sin(progress * TAU * 5.0)
-		canvas.draw_rect(Rect2(Vector2.ZERO, field_size), Color(0.05, 0.0, 0.0, 0.16))
+		# 시네마틱 틴트는 풀블리드 세로 레터박스 띠까지(호출자가 전장 단위 띠를 넘긴다).
+		canvas.draw_rect(WideFloor.cover_rect_for_band(field_size, letterbox_band), Color(0.05, 0.0, 0.0, 0.16))
 		for ring_index in range(4):
 			var ring_progress: float = fmod(progress + float(ring_index) * 0.18, 1.0)
 			var radius: float = 34.0 + ring_progress * 145.0

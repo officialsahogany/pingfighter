@@ -28,7 +28,8 @@ class SpyRenderer:
 		last_reflected: bool,
 		last_ball_pos: Vector2,
 		last_reflect_dir: Vector2,
-		particle_life_seconds: float
+		particle_life_seconds: float,
+		_letterbox_band: float = 0.0
 	) -> void:
 		calls += 1
 		payload = [

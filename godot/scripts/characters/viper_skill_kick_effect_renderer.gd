@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -71,7 +73,8 @@ func draw_marshal_effect_stack(
 	hit_particle_glow_size_threshold: float,
 	freeze_frames: float,
 	text_frames: float,
-	effect_lod_scale: float = 1.0
+	effect_lod_scale: float = 1.0,
+	letterbox_band: float = 0.0
 ) -> void:
 	draw_marshal_effects(canvas, shake_offset, runtime)
 	particle_drawer.draw_hit_particle_list(
@@ -96,7 +99,8 @@ func draw_marshal_effect_stack(
 			shake_offset,
 			runtime,
 			freeze_frames,
-			text_frames
+			text_frames,
+			letterbox_band
 		)
 
 
@@ -105,14 +109,16 @@ func draw_phantom_kick_show_overlay(
 	shake_offset: Vector2,
 	runtime: Object,
 	freeze_frames: float,
-	text_frames: float
+	text_frames: float,
+	letterbox_band: float = 0.0
 ) -> void:
 	var field_size := Vector2(float(runtime.get("field_width")) if runtime.get("field_width") != null else 760.0, 750.0)
 	var now_msec: int = Time.get_ticks_msec()
 	var freeze_elapsed: float = freeze_frames - runtime.dmk_freeze_frames
 	if runtime.dmk_freeze_active:
 		var dim_alpha: float = 0.55 * clamp(freeze_elapsed / 5.0, 0.0, 1.0)
-		canvas.draw_rect(Rect2(Vector2.ZERO, field_size), Color(0.02, 0.0, 0.05, dim_alpha))
+		# 전면 어둡기는 풀블리드 세로 레터박스 띠까지(호출자가 전장 단위 띠를 넘긴다; 760 은 0).
+		canvas.draw_rect(WideFloor.cover_rect_for_band(field_size, letterbox_band), Color(0.02, 0.0, 0.05, dim_alpha))
 		var vignette_alpha: float = 0.24 * clamp(freeze_elapsed / 8.0, 0.0, 1.0)
 		for ring in range(3):
 			var inset: float = float(ring) * 40.0

@@ -6,6 +6,7 @@ const AuraFieldRenderer := preload("res://scripts/items/mythic_item_aura_field_r
 const ArmorFieldRenderer := preload("res://scripts/items/mythic_item_armor_field_renderer.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 const HermesFieldRenderer := preload("res://scripts/items/mythic_item_hermes_field_renderer.gd")
 const HornStrawberryFieldRenderer := preload("res://scripts/items/mythic_item_horn_strawberry_field_renderer.gd")
 const HornStrawberryTimerGaugeRenderer := preload("res://scripts/items/horn_strawberry_timer_gauge_renderer.gd")
@@ -248,7 +249,8 @@ func draw_field_effects(
 			runtime.baal_boots_weather_state,
 			runtime.baal_boots_effect_state,
 			field_size,
-			runtime.baal_boots_runtime.get_weather_color(runtime.baal_boots_weather_state.get_draw_weather_type())
+			runtime.baal_boots_runtime.get_weather_color(runtime.baal_boots_weather_state.get_draw_weather_type()),
+			WideFloor.grade_band_field_px(draw_context, field_size.x)
 		)
 		_perf_end(detail_perf_logger, "mythic.baal_boots", baal_sample_start)
 	if hermes_visible:

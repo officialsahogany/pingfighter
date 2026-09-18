@@ -146,6 +146,12 @@ static func vertical_band_field_px(context: Dictionary) -> float:
 # 풀블리드 세로 띠 그레이드(PW-10 E, 실플레이 10차 2026-09-16): 필드 위에 덮이는 전폭 그레이드 패스(무드·먹·분위기 그늘·
 # 레이지 틴트·바닥 음영)는 필드 사각형이 아니라 이 사각형에 그린다. 띠는 바닥 가장자리 rows 의 거울이라 같은 그레이드를
 # 받아야 필드 끝과 띠 사이에 밝기 경계선이 안 생긴다. 760 레거시·모바일은 띠 0 = 필드 사각형 그대로.
+# 전장 크기만 아는 렌더러용: 이미 구한 세로 띠 두께(전장 단위)로 전면 덮개 사각형을 만든다(좌우는 넓히지 않는다).
+static func cover_rect_for_band(field_size: Vector2, letterbox_band: float) -> Rect2:
+	var band := maxf(0.0, letterbox_band)
+	return Rect2(0.0, -band, field_size.x, field_size.y + band * 2.0)
+
+
 static func grade_rect(context: Dictionary, width: float, height: float) -> Rect2:
 	var band := grade_band_field_px(context, width)
 	return Rect2(0.0, -band, width, height + band * 2.0)

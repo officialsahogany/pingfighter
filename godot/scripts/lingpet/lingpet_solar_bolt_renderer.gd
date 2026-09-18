@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+
 # Original PingFighter SolarBolt palette. Glow alpha is raised because Godot's
 # immediate draw_polyline path has no per-call additive blend.
 const BOLT_GLOW_COLOR := Color(1.0, 0.706, 0.118, 0.34)
@@ -34,11 +36,12 @@ func draw_solar_bolt(
 	lightning_seconds: float,
 	explosion_seconds: float,
 	spark_seconds: float,
-	screen_flash_alpha: float
+	screen_flash_alpha: float,
+	letterbox_band: float = 0.0
 ) -> void:
 	if canvas == null:
 		return
-	_draw_screen_flash(canvas, effects, field_size, lightning_seconds, screen_flash_alpha)
+	_draw_screen_flash(canvas, effects, field_size, lightning_seconds, screen_flash_alpha, letterbox_band)
 	for effect in effects:
 		_draw_effect(canvas, effect, shake_offset, runtime_elapsed, explosion_seconds)
 	_draw_particles(canvas, particles, shake_offset, spark_seconds)
@@ -53,13 +56,15 @@ func _draw_screen_flash(
 	effects: Array[Dictionary],
 	field_size: Vector2,
 	lightning_seconds: float,
-	screen_flash_alpha: float
+	screen_flash_alpha: float,
+	letterbox_band: float = 0.0
 ) -> void:
 	var alpha := 0.0
 	for effect in effects:
 		alpha = maxf(alpha, clampf(float(effect.get("lightning", 0.0)) / maxf(0.001, lightning_seconds), 0.0, 1.0) * screen_flash_alpha)
 	if alpha > 0.0:
-		canvas.draw_rect(Rect2(Vector2.ZERO, field_size), Color(FLASH_COLOR.r, FLASH_COLOR.g, FLASH_COLOR.b, alpha), true)
+		# 화면 플래시는 풀블리드 세로 레터박스 띠까지(스킬이 전장 단위 띠를 넘긴다).
+		canvas.draw_rect(WideFloor.cover_rect_for_band(field_size, letterbox_band), Color(FLASH_COLOR.r, FLASH_COLOR.g, FLASH_COLOR.b, alpha), true)
 
 
 func _draw_effect(

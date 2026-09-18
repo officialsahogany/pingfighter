@@ -63,6 +63,8 @@ var _renderer: Object = LingpetSolarBoltRenderer.new()
 
 
 var _field_width := FIELD_WIDTH
+# 풀블리드 세로 레터박스 띠(전장 단위). 스킬 호스트가 그리기 직전에 넘긴다(화면 플래시 덮개용).
+var _letterbox_band := 0.0
 
 
 func reset() -> void:
@@ -167,6 +169,10 @@ func update(delta: float, owner: Object, registry: Object = null, launch_context
 	_update_particles(safe_delta)
 
 
+func set_letterbox_band(value: float) -> void:
+	_letterbox_band = maxf(0.0, value)
+
+
 func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	if canvas == null or not has_visible_effects():
 		return
@@ -180,7 +186,8 @@ func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO) -> void:
 		LIGHTNING_SECONDS,
 		EXPLOSION_SECONDS,
 		SPARK_SECONDS,
-		SCREEN_FLASH_ALPHA
+		SCREEN_FLASH_ALPHA,
+		_letterbox_band
 	)
 
 

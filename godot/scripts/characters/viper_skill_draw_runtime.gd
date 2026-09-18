@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+
 
 static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, node_fx_layout: Dictionary, timer_stack: Object, perf_logger: Object, effect_lod_scale: float, constants: Dictionary) -> void:
 	if canvas == null or not runtime.has_visible_effects():
@@ -38,7 +40,7 @@ static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, nod
 	runtime.floating_text_renderer.draw_core_flip_miss_text(canvas, runtime.core_flip_miss_text_timer, runtime.core_flip_miss_text_pos, shake_offset, float(constants.get("core_flip_miss_text_frames", 50.0)), float(constants.get("core_flip_miss_text_float_y", 34.0)))
 	_perf_end(perf_logger, "viper.skill.core_flip", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	runtime.kick_effect_renderer.draw_marshal_effect_stack(canvas, shake_offset, runtime, runtime.particle_drawer, float(constants.get("viper_hit_particle_glow_size_threshold", 3.2)), float(constants.get("marshal_dmk_freeze_frames", 60.0)), float(constants.get("marshal_dmk_text_frames", 80.0)), clamped_lod_scale)
+	runtime.kick_effect_renderer.draw_marshal_effect_stack(canvas, shake_offset, runtime, runtime.particle_drawer, float(constants.get("viper_hit_particle_glow_size_threshold", 3.2)), float(constants.get("marshal_dmk_freeze_frames", 60.0)), float(constants.get("marshal_dmk_text_frames", 80.0)), clamped_lod_scale, WideFloor.grade_band_field_px(node_fx_layout, runtime.field_width))
 	_perf_end(perf_logger, "viper.skill.marshal", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var shadow_draw_constants: Dictionary = runtime.shadow_effect_renderer.get_draw_constants(float(constants.get("shadow_step_hologram_frames", 30.0)), constants.get("viper_hologram_base_visual_size", Vector2(160.0, 160.0)), float(constants.get("viper_hologram_base_paddle_width", 155.0)), float(constants.get("viper_hologram_feet_offset", 12.0)), int(constants.get("shadow_step_starburst_frames", 5)))

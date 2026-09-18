@@ -283,6 +283,13 @@ func has_persistent_deployments() -> bool:
 	)
 
 
+# 풀블리드 세로 레터박스 띠(전장 단위)를 화면 플래시를 가진 스킬에 넘긴다. 알 런타임이 그리기 직전에 draw 컨텍스트로 호출한다.
+func set_letterbox_band(value: float) -> void:
+	for skill in [_solar_bolt_skill, _wild_roar_skill]:
+		if skill != null and skill.has_method("set_letterbox_band"):
+			skill.set_letterbox_band(value)
+
+
 func draw(canvas: CanvasItem, shake_offset: Vector2 = Vector2.ZERO, perf_logger: Object = null) -> void:
 	_draw_skill(_hydro_sphere_skill, canvas, shake_offset)
 	_draw_skill(_headbutt_skill, canvas, shake_offset)

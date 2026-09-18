@@ -5,6 +5,9 @@ extends SceneTree
 #   1) 서브 대기 배너·라운드 재시작 안내의 어둡기(serve_wait_indicator_renderer),
 #   2) 공 생성 연출의 균일 플래시(stage_ball_spawn_intro_fx_host: 클립 밖 덮개 층),
 #   3) 3층 쿠로미 각성 어둡기(stage3_actor_renderer)
+#   4) 전장 크기만 받던 덮개 4곳: 바이퍼 환영각 정지 어둡기(viper_skill_kick_effect_renderer), 바알 장화 시네마틱 틴트
+#      (baal_boots_effect_renderer), 루미온 낙뢰·빠나몽 포효 화면 플래시(lingpet_solar_bolt/wild_roar_renderer) — 호출자가
+#      전장 단위 띠(letterbox_band)를 넘기고 WideFloor.cover_rect_for_band 로 덮는다
 # 가 풀블리드 세로 띠까지 덮는지, 760 레거시·띠 0 컨텍스트는 종전 전장 사각형인지 봉인한다. 좌우 띠(액자 기둥)는 덮지 않는다.
 const View := preload("res://scripts/core/battle_view_layout.gd")
 const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
@@ -14,6 +17,13 @@ const WIDE := 1334.0
 const HEIGHT := 750.0
 const SERVE_PATH := "res://scripts/hud/serve_wait_indicator_renderer.gd"
 const STAGE3_PATH := "res://scripts/stages/stage3/stage3_actor_renderer.gd"
+const VIPER_KICK_PATH := "res://scripts/characters/viper_skill_kick_effect_renderer.gd"
+const BAAL_PATH := "res://scripts/items/baal_boots_effect_renderer.gd"
+const SOLAR_PATH := "res://scripts/lingpet/lingpet_solar_bolt_renderer.gd"
+const ROAR_PATH := "res://scripts/lingpet/lingpet_wild_roar_renderer.gd"
+const SkillHost := preload("res://scripts/lingpet/lingpet_skill_runtime_host.gd")
+const SolarSkill := preload("res://scripts/lingpet/lingpet_solar_bolt_skill.gd")
+const RoarSkill := preload("res://scripts/lingpet/lingpet_wild_roar_skill.gd")
 
 var _failures: Array[String] = []
 var _wide_context: Dictionary = {}
@@ -40,6 +50,51 @@ class RectRecorder:
 	func draw_texture_rect_region(_texture: Texture2D, _rect: Rect2, _src: Rect2, _modulate: Color = Color.WHITE, _transpose: bool = false, _clip_uv: bool = true) -> void:
 		pass
 
+	func draw_arc(_c: Vector2, _r: float, _a: float, _b: float, _n: int, _color: Color, _w: float = -1.0, _aa: bool = false) -> void:
+		pass
+
+	func draw_circle(_c: Vector2, _r: float, _color: Color, _filled: bool = true, _w: float = -1.0, _aa: bool = false) -> void:
+		pass
+
+	func draw_polygon(_pts: PackedVector2Array, _colors: PackedColorArray, _uvs: PackedVector2Array = PackedVector2Array(), _tex: Texture2D = null) -> void:
+		pass
+
+	func draw_colored_polygon(_pts: PackedVector2Array, _color: Color, _uvs: PackedVector2Array = PackedVector2Array(), _tex: Texture2D = null) -> void:
+		pass
+
+	func draw_set_transform(_pos: Vector2, _rot: float = 0.0, _scale: Vector2 = Vector2.ONE) -> void:
+		pass
+
+	func draw_char(_font: Font, _pos: Vector2, _ch: String, _size: int = 16, _color: Color = Color.WHITE) -> float:
+		return 0.0
+
+
+class FakeViperRuntime:
+	extends RefCounted
+	var field_width := 1334.0
+	var dmk_freeze_active := true
+	var dmk_text_active := false
+	var dmk_freeze_frames := 30.0
+	var dmk_text_frames := 0.0
+	var dmk_text_pos := Vector2.ZERO
+	var dmk_kick_origin := Vector2.ZERO
+
+
+class FakeWeatherState:
+	extends RefCounted
+	var absorb_center := Vector2(667.0, 375.0)
+	var cinematic_active := true
+	var cinematic_total_frames := 90.0
+	var cinematic_timer_frames := 45.0
+	var round_effect_active := false
+
+
+class FakeEffectState:
+	extends RefCounted
+	var absorb_particles: Array = []
+	var aura_particles: Array = []
+	var projectiles: Array = []
+
 
 class FakeIntroRenderer:
 	extends RefCounted
@@ -60,6 +115,8 @@ func _init() -> void:
 	_serve_wait(band, expected)
 	_stage3(expected)
 	_spawn_host(layout, band)
+	_field_size_covers(band, expected)
+	_lingpet_plumbing(band)
 	for failure in _failures:
 		push_error(failure)
 	if _failures.is_empty():
@@ -133,6 +190,84 @@ func _spawn_host(layout: Dictionary, band: float) -> void:
 	_expect(is_zero_approx(float(legacy_status.get("letterbox_band", 1.0))) and legacy_cover == Rect2(Vector2.ZERO, Vector2(760.0, HEIGHT)), "760 legacy spawn cover stays the field rect (%s)" % str(legacy_cover))
 	host.tear_down(true)
 	host.queue_free()
+
+
+# 전장 크기만 받는 덮개 4곳: 호출자가 넘긴 letterbox_band 로 덮개가 위·아래로 늘고, 0 이면 전장 사각형 그대로다.
+func _field_size_covers(band: float, expected: Rect2) -> void:
+	var field_size := Vector2(WIDE, HEIGHT)
+	var field_rect := Rect2(Vector2.ZERO, field_size)
+	# 바이퍼 환영각 정지 어둡기
+	var kick := _compile(VIPER_KICK_PATH, ["func draw_phantom_kick_show_overlay(\n\tcanvas: CanvasItem,"])
+	if kick != null and kick.can_instantiate():
+		var renderer: Object = kick.new()
+		var wide := RectRecorder.new()
+		renderer.draw_phantom_kick_show_overlay(wide, Vector2.ZERO, FakeViperRuntime.new(), 60.0, 80.0, band)
+		_expect(not wide.rects.is_empty() and wide.rects[0] == expected, "viper DMK freeze dim spans the vertical letterbox bands (%s)" % str(wide.rects))
+		var flat := RectRecorder.new()
+		renderer.draw_phantom_kick_show_overlay(flat, Vector2.ZERO, FakeViperRuntime.new(), 60.0, 80.0)
+		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "viper DMK freeze dim without a band stays the field rect")
+	# 바알 장화 시네마틱 틴트
+	var baal := _compile(BAAL_PATH, ["func draw(\n\tcanvas: CanvasItem,", "func _draw_absorb_text(canvas: CanvasItem,"])
+	if baal != null and baal.can_instantiate():
+		var renderer: Object = baal.new()
+		var wide := RectRecorder.new()
+		renderer.draw(wide, Vector2.ZERO, FakeWeatherState.new(), FakeEffectState.new(), field_size, Color.RED, band)
+		_expect(not wide.rects.is_empty() and wide.rects[0] == expected, "baal boots cinematic tint spans the vertical letterbox bands (%s)" % str(wide.rects))
+		var flat := RectRecorder.new()
+		renderer.draw(flat, Vector2.ZERO, FakeWeatherState.new(), FakeEffectState.new(), field_size, Color.RED)
+		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "baal boots tint without a band stays the field rect")
+	# 루미온 낙뢰 화면 플래시
+	var solar := _compile(SOLAR_PATH, ["func _draw_screen_flash(\n\tcanvas: CanvasItem,"])
+	if solar != null and solar.can_instantiate():
+		var renderer: Object = solar.new()
+		var effects: Array[Dictionary] = [{"lightning": 0.2}]
+		var wide := RectRecorder.new()
+		renderer._draw_screen_flash(wide, effects, field_size, 0.2, 0.6, band)
+		_expect(not wide.rects.is_empty() and wide.rects[0] == expected, "solar bolt screen flash spans the vertical letterbox bands (%s)" % str(wide.rects))
+		var flat := RectRecorder.new()
+		renderer._draw_screen_flash(flat, effects, field_size, 0.2, 0.6)
+		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "solar bolt flash without a band stays the field rect")
+	# 빠나몽 포효 화면 플래시
+	var roar := _compile(ROAR_PATH, ["func _draw_screen_flash(\n\tcanvas: CanvasItem,"])
+	if roar != null and roar.can_instantiate():
+		var renderer: Object = roar.new()
+		var wide := RectRecorder.new()
+		renderer._draw_screen_flash(wide, field_size, 0.5, 1.0, 0.6, 0.4, band)
+		_expect(not wide.rects.is_empty() and wide.rects[0] == expected, "wild roar screen flash spans the vertical letterbox bands (%s)" % str(wide.rects))
+		var flat := RectRecorder.new()
+		renderer._draw_screen_flash(flat, field_size, 0.5, 1.0, 0.6, 0.4)
+		_expect(not flat.rects.is_empty() and flat.rects[0] == field_rect, "wild roar flash without a band stays the field rect")
+	# 공용 helper 계약
+	_expect(WideFloor.cover_rect_for_band(field_size, band) == expected and WideFloor.cover_rect_for_band(field_size, 0.0) == field_rect and WideFloor.cover_rect_for_band(field_size, -5.0) == field_rect, "cover_rect_for_band extends vertically only and clamps negative bands")
+
+
+# 배관: 알 런타임 → 스킬 호스트 → 스킬(_letterbox_band) → 렌더러. 호스트가 두 스킬에 띠를 넘기고, 스킬은 렌더러 호출에 넘긴다.
+func _lingpet_plumbing(band: float) -> void:
+	var solar: Object = SolarSkill.new()
+	var roar: Object = RoarSkill.new()
+	_expect(solar.has_method("set_letterbox_band") and roar.has_method("set_letterbox_band"), "solar bolt and wild roar skills accept the letterbox band")
+	solar.set_letterbox_band(band)
+	roar.set_letterbox_band(band)
+	_expect(is_equal_approx(float(solar.get("_letterbox_band")), band) and is_equal_approx(float(roar.get("_letterbox_band")), band), "skills retain the band for their next draw")
+	solar.set_letterbox_band(-3.0)
+	_expect(is_zero_approx(float(solar.get("_letterbox_band"))), "negative band clamps to zero")
+	# 호스트 전달은 두 스킬 모두 0 에서 출발해야 편측 전달이 드러난다.
+	solar.set_letterbox_band(0.0)
+	roar.set_letterbox_band(0.0)
+	var host: Object = SkillHost.new()
+	host.set("_solar_bolt_skill", solar)
+	host.set("_wild_roar_skill", roar)
+	host.set_letterbox_band(band)
+	_expect(is_equal_approx(float(solar.get("_letterbox_band")), band) and is_equal_approx(float(roar.get("_letterbox_band")), band), "skill host forwards the band to both flash skills")
+	for source_spec in [
+		["res://scripts/lingpet/lingpet_egg_runtime.gd", "_skill_runtime_host.set_letterbox_band(WideFloor.grade_band_field_px(_draw_context,"],
+		["res://scripts/characters/viper_skill_draw_runtime.gd", "WideFloor.grade_band_field_px(node_fx_layout, runtime.field_width))"],
+		["res://scripts/items/mythic_item_field_effect_renderer.gd", "WideFloor.grade_band_field_px(draw_context, field_size.x)"],
+		["res://scripts/lingpet/lingpet_solar_bolt_skill.gd", "SCREEN_FLASH_ALPHA,\n\t\t_letterbox_band\n"],
+		["res://scripts/lingpet/lingpet_wild_roar_skill.gd", "PARTICLE_LIFE_SECONDS,\n\t\t_letterbox_band\n"],
+	]:
+		var source: String = FileAccess.get_file_as_string(str(source_spec[0]))
+		_expect(source.contains(str(source_spec[1])), "%s passes the letterbox band down the draw path" % str(source_spec[0]))
 
 
 func _expect(condition: bool, message: String) -> void:

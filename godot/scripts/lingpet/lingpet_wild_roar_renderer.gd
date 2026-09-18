@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
+
 const SHOCKWAVE_GROW_SECONDS := 0.09
 const RING_COUNT := 6
 const RING_DELAY_SECONDS := 0.055
@@ -24,7 +26,8 @@ func draw_wild_roar(
 	last_reflected: bool,
 	last_ball_pos: Vector2,
 	last_reflect_dir: Vector2,
-	particle_life_seconds: float
+	particle_life_seconds: float,
+	letterbox_band: float = 0.0
 ) -> void:
 	if canvas == null:
 		return
@@ -35,7 +38,8 @@ func draw_wild_roar(
 		vfx_timer,
 		vfx_duration,
 		screen_flash_state_alpha,
-		screen_flash_draw_alpha_cap
+		screen_flash_draw_alpha_cap,
+		letterbox_band
 	)
 	_draw_roar_zone(canvas, origin + shake_offset, elapsed, vfx_timer, vfx_duration, roar_radius)
 	_draw_particles(canvas, particles, shake_offset, particle_life_seconds)
@@ -64,14 +68,16 @@ func _draw_screen_flash(
 	vfx_timer: float,
 	vfx_duration: float,
 	state_alpha_cap: float,
-	draw_alpha_cap: float
+	draw_alpha_cap: float,
+	letterbox_band: float = 0.0
 ) -> void:
 	var flash_fade := clampf(vfx_timer / maxf(0.001, vfx_duration), 0.0, 1.0)
 	var state_alpha := state_alpha_cap * flash_fade
 	var draw_alpha := minf(state_alpha, draw_alpha_cap)
 	if draw_alpha <= 0.0:
 		return
-	canvas.draw_rect(Rect2(Vector2.ZERO, field_size), Color(1.0, 0.88, 0.28, draw_alpha * 0.34), true)
+	# 화면 플래시는 풀블리드 세로 레터박스 띠까지(스킬이 전장 단위 띠를 넘긴다).
+	canvas.draw_rect(WideFloor.cover_rect_for_band(field_size, letterbox_band), Color(1.0, 0.88, 0.28, draw_alpha * 0.34), true)
 
 
 func _draw_roar_zone(
