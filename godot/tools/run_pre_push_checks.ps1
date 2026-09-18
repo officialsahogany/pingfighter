@@ -84,6 +84,8 @@ $focusedSmoke = @(
     "res://tests/stage4_ure_integration_smoke.gd",
     "res://tests/stage4_biyeon_combat_smoke.gd",
     "res://tests/stage4_biyeon_integration_smoke.gd",
+    "res://tests/stage4_variant_wide_field_smoke.gd",
+    "res://tests/stage4_variant_card_localization_smoke.gd",
     "res://tests/stage1_playfield_width_context_parity_smoke.gd",
     "res://tests/stage1_playfield_width_ball_wall_smoke.gd",
     "res://tests/stage1_playfield_width_stage_entry_smoke.gd",

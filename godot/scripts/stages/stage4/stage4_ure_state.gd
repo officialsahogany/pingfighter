@@ -2,6 +2,7 @@ extends RefCounted
 
 const Parry := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const Slow := preload("res://scripts/status/boss_slow_tiers.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const THUNDER_INITIAL := 3.0
 const THUNDER_COOLDOWN := 14.0
 const WAVE_INITIAL := 7.0
@@ -11,6 +12,8 @@ const COUNTER_COOLDOWN := 18.0
 const STRIKE_WARNING := 1.0
 const STRIKE_DURATION := 0.22
 const STRIKE_WIDTH := 58.0
+# 낙뢰 지점은 전장 양 끝에서 이만큼 안쪽으로 붙는다(760 전장의 옛 60~700 클램프와 같은 여백).
+const STRIKE_EDGE_MARGIN := 60.0
 const WAVE_WARNING := 0.7
 const WAVE_SPEED := 230.0
 const COUNTER_DURATION := 2.4
@@ -24,6 +27,8 @@ const SHOCK_SOURCES := ["ure_thunder", "ure_wave"]
 const ELECTRIC_STUN_DATA := {"cleansable": true, "electric_stun": true, "suppress_stun_stars": true, "visual": "ure_thunder"}
 const FREEZE_KEYS := ["stopwatch_freeze_active", "active_item_stopwatch_freeze_active", "perk_resume_freeze_active", "power_smashing_freeze_active", "viper_dmk_freeze_active", "viper_nerve_strike_freeze_active"]
 
+# 전장 폭(context.width). 낙뢰 겨냥·진동파 가로 판정·FX 클립이 모두 이 값을 쓴다(760 고정 금지, 코덱스 리뷰 P1).
+var field_width := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 var thunder_cooldown := THUNDER_INITIAL
 var wave_cooldown := WAVE_INITIAL
 var counter_cooldown := COUNTER_INITIAL
@@ -83,6 +88,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		return {}
 	_status = deps.get("status_effect_state", null) as Object
 	_audio = deps.get("audio", deps.get("game_audio", null)) as Object
+	field_width = width_of(context)
 	if not bool(context.get("ball_active", false)) or bool(context.get("waiting_for_serve", false)):
 		reset_round()
 		return {}
@@ -132,7 +138,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 			if not Parry.try_parry("ure_triple_thunder", "삼박낙뢰", context, deps):
 				var center := player_rect(context).get_center().x
 				for index in range(3):
-					var x := clampf(center + float(index - 1) * 180.0, 60.0, 700.0)
+					var x := clamp_strike_x(center + float(index - 1) * 180.0)
 					strikes.append({"x": x, "remaining": STRIKE_WARNING + float(index) * 0.9, "age": 0.0, "fired": false, "hit": false})
 				cast_remaining = 0.65
 				_play(deps, "play_throw_before")
@@ -204,7 +210,7 @@ func register_boss_hit(context: Dictionary, deps: Dictionary = {}) -> bool:
 	counter_remaining = 0.0
 	if Parry.try_parry("ure_drum_counter", "뇌고반격", context, deps):
 		return false
-	strikes.append({"x": clampf(player_rect(context).get_center().x, 60.0, 700.0), "remaining": STRIKE_WARNING, "age": 0.0, "fired": false, "hit": false, "counter": true})
+	strikes.append({"x": clamp_strike_x(player_rect(context).get_center().x), "remaining": STRIKE_WARNING, "age": 0.0, "fired": false, "hit": false, "counter": true})
 	cast_remaining = 0.6
 	_play(deps, "play_throw_before")
 	return true
@@ -225,7 +231,7 @@ func query_wave_collision(from: Vector2, to: Vector2, velocity: Vector2, ball_si
 			return {}
 		ratio = (high - from.y) / (to.y - from.y)
 	var point := from.lerp(to, ratio)
-	if point.x < 0.0 or point.x > 760.0:
+	if point.x < 0.0 or point.x > field_width:
 		return {}
 	return {"event": "stage4_ure_wave", "wave_id": wave_id, "ball_pos": point, "ball_vel": velocity}
 
@@ -248,7 +254,7 @@ func resolve_ball_collision(_scene: Dictionary, context: Dictionary, deps: Dicti
 	return false
 
 func get_actor_draw_context() -> Dictionary:
-	return {"stage4_ure_active": true, "stage4_ure": {"strikes": strikes, "wave_warning": wave_warning, "wave_active": wave_active, "wave_y": wave_y, "break_flash": break_flash, "counter_remaining": counter_remaining, "weakness_remaining": weakness_remaining, "cast_remaining": cast_remaining, "clock_sec": clock_sec}}
+	return {"stage4_ure_active": true, "stage4_ure": {"field_width": field_width, "strikes": strikes, "wave_warning": wave_warning, "wave_active": wave_active, "wave_y": wave_y, "break_flash": break_flash, "counter_remaining": counter_remaining, "weakness_remaining": weakness_remaining, "cast_remaining": cast_remaining, "clock_sec": clock_sec}}
 
 func get_hud_context() -> Dictionary:
 	return {"stage4_ponk_gauge_visible": false, "stage4_ponk_boss_skill_hud_active": true, "stage4_ponk_boss_skill_hud_boss_name": "뇌고장군 우레", "stage4_ponk_boss_skill_hud_skills": [
@@ -266,6 +272,12 @@ func _has_strike(counter: bool) -> bool:
 func _skill(id: String, title: String, description: String, remaining: float, total: float, active: bool) -> Dictionary:
 	var ready := remaining <= 0.0 and not active and collision_enabled and not cooldowns_paused and _can_start()
 	return {"id": id, "name": title, "label": title, "description": description, "trigger": "자동 자세 · 타격 시 반격" if id == "ure_drum_counter" else "자동", "status": "casting" if active else ("ready" if ready else "charging"), "ready": ready, "active": active, "cooldown_remaining": remaining, "cooldown_total": total, "progress": 1.0 if active else clampf(1.0 - remaining / total, 0.0, 1.0), "color": Color("d4b572"), "cooldown_contract": "time", "initial_ready_allowed": false, "trigger_type": "instant", "trigger_chance": 1.0}
+
+static func width_of(context: Dictionary) -> float:
+	return maxf(1.0, float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
+
+func clamp_strike_x(x: float) -> float:
+	return clampf(x, STRIKE_EDGE_MARGIN, maxf(STRIKE_EDGE_MARGIN, field_width - STRIKE_EDGE_MARGIN))
 
 func is_frozen(context: Dictionary) -> bool:
 	for key in FREEZE_KEYS:

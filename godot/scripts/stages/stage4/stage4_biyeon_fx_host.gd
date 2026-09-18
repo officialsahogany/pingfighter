@@ -1,12 +1,17 @@
 extends "res://scripts/core/battle_field_fx_host.gd"
 
 const Assets := preload("res://scripts/stages/stage4/stage4_biyeon_assets.gd")
+const State := preload("res://scripts/stages/stage4/stage4_biyeon_state.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+# Boot default only. sync_state() resizes the clip to the context width so the
+# wide (1334) field is fully covered instead of being cut at 760.
 const FIELD_SIZE := Vector2(760.0, 750.0)
 
 class BitmapLayer:
 	extends Control
 	var state: Dictionary = {}
 	var shake := Vector2.ZERO
+	var field_width := 760.0
 
 	func _draw() -> void:
 		var clock := float(state.get("clock_sec", 0.0))
@@ -17,8 +22,9 @@ class BitmapLayer:
 			var opacity := 0.28 + (4.0 - remaining) * 0.2 if warning else 0.72
 			# Only FX direction is reflected. Character sheets are never flipped.
 			var direction := int(state.get("wind_direction", 1))
-			draw_set_transform(Vector2(380.0, 350.0) + shake, 0.0, Vector2(float(direction), 1.0))
-			_stamp("wind", Rect2(-380.0, -46.0, 760.0, 92.0), frame, opacity)
+			# 횡풍은 전장 전폭을 덮는다(충돌은 x 제한이 없으므로 그림도 같은 폭).
+			draw_set_transform(Vector2(field_width * 0.5, 350.0) + shake, 0.0, Vector2(float(direction), 1.0))
+			_stamp("wind", Rect2(-field_width * 0.5, -46.0, field_width, 92.0), frame, opacity)
 			draw_set_transform(Vector2.ZERO)
 		if float(state.get("blades_warning", 0.0)) > 0.0:
 			var origin: Vector2 = state.get("blade_origin", Vector2.ZERO)
@@ -65,6 +71,17 @@ func prewarm_node_pipeline() -> void:
 	z_index = 6
 	hide()
 
+static func field_size(context: Dictionary) -> Vector2:
+	return Vector2(State.width_of(context), float(context.get("height", WidthPolicy.PLAYFIELD_HEIGHT)))
+
+func _apply_field_size(size: Vector2) -> void:
+	# Control.size writes re-layout even when unchanged; gate the assignment.
+	if not _clip.size.is_equal_approx(size):
+		_clip.size = size
+	if not _paint.size.is_equal_approx(size):
+		_paint.size = size
+	_paint.field_width = size.x
+
 func sync_state(context: Dictionary, shake: Vector2) -> void:
 	if _paint == null:
 		return
@@ -75,6 +92,7 @@ func sync_state(context: Dictionary, shake: Vector2) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	position = context.get("game_offset", Vector2.ZERO)
 	scale = Vector2.ONE * maxf(0.001, float(context.get("render_scale", 1.0)))
+	_apply_field_size(field_size(context))
 	_paint.state = context.get("stage4_biyeon", {})
 	_paint.shake = shake
 	_paint.queue_redraw()
@@ -87,4 +105,4 @@ func tear_down(free_self: bool = false) -> void:
 	super.tear_down(free_self)
 
 func get_debug_state() -> Dictionary:
-	return {"visible": visible, "clip_contents": _clip != null and _clip.clip_contents, "clip_size": _clip.size if _clip != null else Vector2.ZERO, "state_empty": _paint == null or _paint.state.is_empty()}
+	return {"visible": visible, "clip_contents": _clip != null and _clip.clip_contents, "clip_size": _clip.size if _clip != null else Vector2.ZERO, "field_width": _paint.field_width if _paint != null else 0.0, "state_empty": _paint == null or _paint.state.is_empty()}

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const WIND_INITIAL := 2.5
 const WIND_COOLDOWN := 10.0
 const WIND_WARNING := 1.0
@@ -11,11 +12,15 @@ const BLADES_COOLDOWN := 13.0
 const BLADES_WARNING := 0.6
 const BLADE_SPEED := 330.0
 const BLADE_RADIUS := 12.0
+# 검기는 전장 좌우 바깥으로 이만큼 나가야 소멸한다(760 전장의 옛 -80~840 과 같은 여백).
+const BLADE_EXIT_MARGIN := 80.0
 const SLASH_INITIAL := 9.0
 const SLASH_COOLDOWN := 16.0
 const SLASH_BOOST := 1.18
 const FREEZE_KEYS := ["stopwatch_freeze_active", "active_item_stopwatch_freeze_active", "perk_resume_freeze_active", "power_smashing_freeze_active", "viper_dmk_freeze_active", "viper_nerve_strike_freeze_active"]
 
+# 전장 폭(context.width). 검기 소멸 경계·횡풍 그림 폭·FX 클립이 모두 이 값을 쓴다(760 고정 금지, 코덱스 리뷰 P2).
+var field_width := WidthPolicy.DEFAULT_PLAYFIELD_WIDTH
 var wind_cooldown := WIND_INITIAL
 var blades_cooldown := BLADES_INITIAL
 var slash_cooldown := SLASH_INITIAL
@@ -71,6 +76,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		reset()
 		return {}
 	_status_owner = deps.get("status_effect_state", null) as Object
+	field_width = width_of(context)
 	if not bool(context.get("ball_active", false)) or bool(context.get("waiting_for_serve", false)):
 		reset_round()
 		return {}
@@ -152,7 +158,7 @@ func _update_blades(step: float, context: Dictionary, deps: Dictionary) -> void:
 				hit_immunity = 0.75
 				if is_instance_valid(_status_owner) and _status_owner.has_method("apply_status"):
 					_status_owner.apply_status("player", "slow", 27.0, {"multiplier": 0.65, "cleansable": true}, "biyeon_blade")
-		elif to.y > 790.0 or to.x < -80.0 or to.x > 840.0 or float(blade["age"]) > 4.0:
+		elif to.y > 790.0 or to.x < -BLADE_EXIT_MARGIN or to.x > field_width + BLADE_EXIT_MARGIN or float(blade["age"]) > 4.0:
 			blades.remove_at(index)
 
 
@@ -223,7 +229,7 @@ func commit_collision(hit: Dictionary) -> bool:
 
 
 func get_actor_draw_context() -> Dictionary:
-	return {"stage4_biyeon_active": true, "stage4_biyeon": {"wind_remaining": wind_remaining, "wind_direction": wind_direction, "blades": blades, "flashes": flashes, "cast_remaining": cast_remaining, "blades_warning": blades_warning, "blade_origin": _blade_origin, "blade_target": _blade_target, "slash_remaining": slash_remaining, "slash_ready": slash_cooldown <= 0.0, "clock_sec": clock_sec}}
+	return {"stage4_biyeon_active": true, "stage4_biyeon": {"field_width": field_width, "wind_remaining": wind_remaining, "wind_direction": wind_direction, "blades": blades, "flashes": flashes, "cast_remaining": cast_remaining, "blades_warning": blades_warning, "blade_origin": _blade_origin, "blade_target": _blade_target, "slash_remaining": slash_remaining, "slash_ready": slash_cooldown <= 0.0, "clock_sec": clock_sec}}
 
 
 func get_hud_context() -> Dictionary:
@@ -237,6 +243,10 @@ func get_hud_context() -> Dictionary:
 func _skill(id: String, title: String, description: String, remaining: float, total: float, active: bool, on_hit: bool) -> Dictionary:
 	var ready := remaining <= 0.0 and not active and collision_enabled and not _cooldowns_paused and (on_hit or cast_remaining <= 0.0)
 	return {"id": id, "name": title, "label": title, "description": description, "status": "casting" if active else ("ready" if ready else "charging"), "ready": ready, "active": active, "cooldown_remaining": remaining, "cooldown_total": total, "progress": 1.0 if active else clampf(1.0 - remaining / total, 0.0, 1.0), "color": Color("9bcabb"), "cooldown_contract": "time", "initial_ready_allowed": false, "trigger": "다음 보스 타격" if on_hit else "자동", "trigger_type": "on_boss_hit" if on_hit else "instant", "trigger_chance": 1.0}
+
+
+static func width_of(context: Dictionary) -> float:
+	return maxf(1.0, float(context.get("width", WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 
 
 func is_frozen(context: Dictionary) -> bool:
