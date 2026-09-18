@@ -9,9 +9,11 @@ const WALL_SHAKE_MAX_INTENSITY := 5.0
 const DRAW_BOUNCE_LIMIT := 6
 const DRAW_TIME_LIMIT_MSEC := 6000
 const PADDLE_HIT_GRACE_MSEC := 100
-const HORIZONTAL_STALL_START_BOUNCE := 2
-const HORIZONTAL_STALL_MIN_ANGLE_DEG := 8.0
-const HORIZONTAL_STALL_MAX_ANGLE_DEG := 25.0
+# 피드백29-3 (2026-09-18): 수평에 가까운 공을 꺾는 정체 보정을 더 세게 — 두 번째 좌우 왕복부터 15°, 여섯 번째엔 40°
+# (예전 8°→25°, 세 번째부터). 같은 보정이 스킬카드·액티브 아이템 HUD 장애물의 세로면 반사에도 돈다(resolve_hud_side_bounce).
+const HORIZONTAL_STALL_START_BOUNCE := 1
+const HORIZONTAL_STALL_MIN_ANGLE_DEG := 15.0
+const HORIZONTAL_STALL_MAX_ANGLE_DEG := 40.0
 const HORIZONTAL_STALL_ZERO_EPSILON := 0.001
 
 var wall_bounce_count := 0
@@ -63,7 +65,18 @@ func resolve(ball_velocity: Vector2, impact_boost: float, side: String, current_
 	}
 
 
-func _register_wall_bounce(side: String, current_msec: int) -> bool:
+# 피드백29-3: HUD 장애물(스킬카드 레일·액티브 아이템 트레이 등)의 세로면에서 튕긴 공. 법선이 가로일 때만 벽으로 친다:
+# 법선이 오른쪽을 향하면 장애물은 왼쪽 벽 역할("left"). 좌우 왕복 계수는 벽과 공유하고 같은 각도 보정을 받되,
+# 무승부 재시작은 진짜 벽 왕복에만 남긴다.
+func resolve_hud_side_bounce(ball_velocity: Vector2, normal: Vector2, current_msec: int = -1) -> Dictionary:
+	if absf(normal.x) <= absf(normal.y) or absf(normal.x) <= HORIZONTAL_STALL_ZERO_EPSILON:
+		return {"ball_vel": ball_velocity, "counted": false}
+	var side := "left" if normal.x > 0.0 else "right"
+	_register_wall_bounce(side, _resolve_msec(current_msec), false)
+	return {"ball_vel": _apply_horizontal_stall_guard(ball_velocity, side), "counted": true}
+
+
+func _register_wall_bounce(side: String, current_msec: int, allow_draw: bool = true) -> bool:
 	if side != "left" and side != "right":
 		return false
 	if current_msec - last_paddle_hit_msec <= PADDLE_HIT_GRACE_MSEC:
@@ -73,7 +86,7 @@ func _register_wall_bounce(side: String, current_msec: int) -> bool:
 	if last_wall_hit == opposite_side:
 		wall_bounce_count += 1
 		var time_without_paddle := current_msec - last_paddle_hit_msec
-		if wall_bounce_count >= DRAW_BOUNCE_LIMIT and time_without_paddle >= DRAW_TIME_LIMIT_MSEC:
+		if allow_draw and wall_bounce_count >= DRAW_BOUNCE_LIMIT and time_without_paddle >= DRAW_TIME_LIMIT_MSEC:
 			reset_round()
 			return true
 	else:

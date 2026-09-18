@@ -97,10 +97,13 @@ static func build_player_stat_rows(
 	var combo_key: String = character_runtime.get_combo_state_key(character_type) if character_runtime != null else ""
 	var combo_state: Object = CharacterInfoOverlayOwnerState.get_instance(registry, combo_key) if combo_key != "" else null
 	var base_max_gauge_value: float = special_gauge_max
-	var base_move_speed_value: float = base_move_speed(character_type, character_runtime)
+	# 피드백29-2: 넓은 전장 배율(이동 1.5·활주 1.3)은 버프가 아니라 그 전장의 기본값이다. 막대 기준선과 툴팁 "기본" 모두
+	# 배율을 포함하고, 증감 내역에는 전장 배율 줄을 두지 않는다(예전엔 기본이 760 값이라 늘 초록 버프처럼 보였다).
+	var field_width := PlayfieldWidthPolicy.get_width(owner)
+	var base_move_speed_value: float = base_move_speed(character_type, character_runtime) * PlayfieldWidthPolicy.get_player_movement_scale(field_width)
 	var base_paddle_width_value: float = player_base_paddle_width
 	var base_gauge_gain_value: float = BallUpdateStaticConfig.GAUGE_CHARGE_PER_HIT
-	var base_dash_distance_value: float = SmasherDashActiveMotionResolver.compute_total_dash_distance(SmasherDashState.DASH_BASE_DURATION_FRAMES)
+	var base_dash_distance_value: float = SmasherDashActiveMotionResolver.compute_total_dash_distance(SmasherDashState.DASH_BASE_DURATION_FRAMES) * PlayfieldWidthPolicy.get_player_dash_distance_scale(field_width)
 	var base_dash_recovery_seconds_value: float = frames_to_seconds(SmasherDashState.DASH_BASE_RECOVERY_FRAMES)
 	var base_dash_cooldown_seconds_value: float = frames_to_seconds(SmasherDashState.DASH_BASE_RECHARGE_FRAMES)
 	var base_item_cooldown_seconds_value: float = float(ActiveItemCatalog.DEFAULT_COOLDOWN_MSEC) / 1000.0
@@ -144,7 +147,6 @@ static func build_player_stat_rows(
 		dash_duration_steps if include_breakdown else null,
 		mythic_item_runtime
 	)
-	var field_width := PlayfieldWidthPolicy.get_width(owner)
 	var dash_distance_multiplier: float = SmasherDashState.compute_dash_distance_multiplier(runtime_state, field_width)
 	var dash_distance_dice_multiplier: float = _mystic_dice_ratio(runtime_state, "dash_distance")
 	var dash_distance: float = max(1.0, SmasherDashActiveMotionResolver.compute_total_dash_distance(dash_duration_frames, dash_distance_multiplier))
@@ -173,7 +175,7 @@ static func build_player_stat_rows(
 	return [
 		with_breakdown(
 			delta_stat_row("이동 속도", "%.2f" % move_speed, base_move_speed_value, move_speed, true, stat_buff_color, stat_debuff_color).merged({"icon": "speed", "tooltip_body": "몸집이 좌우로 움직이는 속도입니다. 무공·아이템·수호령 버프가 모두 반영된 최종 값이며, 높을수록 공을 따라잡기 쉽습니다."}),
-			_with_playfield_scale(move_speed_breakdown(character_type, character_runtime, runtime_state, smasher_recovery_state, active_item_runtime, mythic_item_runtime, lingpet_runtime, weather_event_state, status_effect_state, numeric_multiplier_callable), PlayfieldWidthPolicy.get_player_movement_scale(field_width)) if include_breakdown else [],
+			move_speed_breakdown(character_type, character_runtime, runtime_state, smasher_recovery_state, active_item_runtime, mythic_item_runtime, lingpet_runtime, weather_event_state, status_effect_state, numeric_multiplier_callable) if include_breakdown else [],
 			include_breakdown
 		),
 		with_breakdown(
@@ -193,7 +195,7 @@ static func build_player_stat_rows(
 		),
 		with_breakdown(
 			delta_stat_row("활주 거리", format_dash_distance_value(dash_distance), base_dash_distance_value, dash_distance, true, stat_buff_color, stat_debuff_color).merged({"icon": "dash_range", "tooltip_body": "활주 한 번으로 이동하는 거리입니다. 길수록 먼 공도 한 번에 따라갈 수 있습니다."}),
-			_with_playfield_scale(dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_dice_multiplier), PlayfieldWidthPolicy.get_player_dash_distance_scale(field_width)) if include_breakdown else [],
+			dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_dice_multiplier) if include_breakdown else [],
 			include_breakdown
 		),
 		with_breakdown(
@@ -1553,15 +1555,6 @@ static func _ui_font_size(size: int, ui_text_scale: float) -> int:
 
 static func effective_max_gauge(owner_gauge_max: float, _stat_sources: Array, _apply_stat_chain: Callable) -> float:
 	return maxf(1.0, owner_gauge_max)
-
-
-static func _with_playfield_scale(entries: Array, scale: float) -> Array:
-	var label := "전장 배율"
-	match LanguageSettings.get_language():
-		"en": label = "Arena multiplier"
-		"ru": label = "Множитель арены"
-	_append_ratio_entry(entries, label, scale)
-	return entries
 
 
 static func effective_move_speed(

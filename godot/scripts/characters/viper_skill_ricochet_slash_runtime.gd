@@ -28,6 +28,17 @@ const EXIT_BALL_HIT_COOLDOWN := 4.0
 # RS-11: 닿은 공은 칼날 끝에 붙어 끝까지 딸려간다(RS-4 부착 모델 복귀, 18프레임 상한·75도 이탈·옆면 flick 폐기).
 # 해제 = 보스 적중/보스 rect 접촉/수명/천장/공 비활성/카오스 인수. 부착 오프셋은 접촉점에서 칼날 끝으로 미끄러진다.
 const CARRY_SNAP_RATE := 0.35
+# 피드백29-5 (2026-09-18): 가장자리 접촉의 부착은 100% 가 아니다. 접촉 순간 칼날 가로 오프셋 비율(0 중앙 ~ 1 가장자리)이
+# CARRY_SLIP_EDGE_START 이상이면 게임플레이 RNG(전역 randf, 표시 RNG 아님)로 "중간쯤 미끄러져 벗어남" 을 굴린다:
+# 확률은 가장자리로 갈수록 MIN→MAX, 시점은 접촉 시 "남은 부착 길이"(수명과 천장 이탈까지의 프레임 중 짧은 쪽)의 45~65%.
+# 벗어날 땐 붙었던 쪽으로 28° 비스듬히, 칼날 속력의 80%.
+const CARRY_SLIP_EDGE_START := 0.45
+const CARRY_SLIP_CHANCE_MIN := 0.25
+const CARRY_SLIP_CHANCE_MAX := 0.65
+const CARRY_SLIP_PROGRESS_MIN := 0.45
+const CARRY_SLIP_PROGRESS_MAX := 0.65
+const CARRY_SLIP_ANGLE_DEG := 28.0
+const CARRY_SLIP_SPEED_SCALE := 0.8
 const CARRY_TIP_GAP := 2.0
 const RELEASE_SPEED_CAP := 30.0
 # 피드백28 B1: 끌고 간 공을 보스가 가드하면 되돌아오는 속도 −40%(한 번).
@@ -301,6 +312,11 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			projectile["ball_contact_kind"] = contact_kind
 			projectile["carry_along"] = clampf(local.dot(direction), -CAPSULE_BACK, BALL_CAPSULE_FRONT + ball_radius)
 			projectile["carry_across"] = clampf(local.dot(direction.orthogonal()), -(BALL_CONTACT_RADIUS + ball_radius), BALL_CONTACT_RADIUS + ball_radius)
+			# 피드백29-5: 가장자리 접촉이면 중간쯤 미끄러져 벗어날 수 있다(접촉 순간 1회 굴림, 게임플레이 RNG).
+			var edge_ratio := absf(float(projectile["carry_across"])) / (BALL_CONTACT_RADIUS + ball_radius)
+			projectile["carry_slip_side"] = -1.0 if float(projectile["carry_across"]) < 0.0 else 1.0
+			projectile["carry_slip_frames"] = _roll_carry_slip(edge_ratio, expected_carry_frames(pos, velocity, float(projectile["life_frames"])))
+			projectile["carry_frames"] = 0.0
 			just_captured = true
 			contact_reserved = true
 			runtime.blade_hit_speed_cap_active = RELEASE_SPEED_CAP
@@ -347,12 +363,18 @@ func apply_ball_motion(runtime: Object, fps_scale: float, scene: Dictionary, con
 			var ball_extent := Vector2.ONE * ball_radius
 			var touches_boss := Rect2(ball_pos - ball_extent, ball_extent * 2.0).intersects(boss_rect)
 			touches_boss = touches_boss or Rect2(carried_pos + velocity * step - ball_extent, ball_extent * 2.0).intersects(boss_rect)
+			projectile["carry_frames"] = float(projectile.get("carry_frames", 0.0)) + (0.0 if just_captured else step)
+			var slip_frames := float(projectile.get("carry_slip_frames", -1.0))
 			if bool(projectile["boss_hit"]) or touches_boss:
 				_queue_carry_release(projectile)
 				result.merge(consume_ball_release(runtime), true)
 				# 피드백28 B1: 보스 앞에서 놓은 공 — 보스가 가드해 되돌리면 그 속도를 한 번 −40%.
 				if runtime.has_method("arm_blade_carry_guard_slow"):
 					runtime.arm_blade_carry_guard_slow()
+			elif slip_frames >= 0.0 and float(projectile["carry_frames"]) >= slip_frames:
+				# 피드백29-5: 미끄러져 벗어남 — 붙었던 쪽으로 비스듬히, 칼날보다 느리게. 같은 칼날의 즉시 재부착은 쿨다운으로 막는다.
+				_queue_carry_slip_release(projectile, direction)
+				result.merge(consume_ball_release(runtime), true)
 			else:
 				result["ball_pos"] = carried_pos
 				result["ball_vel"] = velocity
@@ -439,6 +461,53 @@ func _queue_carry_release(projectile: Dictionary) -> void:
 	_end_push_contact(projectile)
 	_carry_release_pending = true
 	_carry_release_velocity = projectile["vel"]
+
+
+# 피드백29-5: 접촉 순간의 굴림. 반환 = 미끄러지는 시점(부착 후 프레임), 미끄러지지 않으면 -1.
+static func carry_slip_chance(edge_ratio: float) -> float:
+	if edge_ratio < CARRY_SLIP_EDGE_START:
+		return 0.0
+	return lerpf(CARRY_SLIP_CHANCE_MIN, CARRY_SLIP_CHANCE_MAX, clampf((edge_ratio - CARRY_SLIP_EDGE_START) / (1.0 - CARRY_SLIP_EDGE_START), 0.0, 1.0))
+
+
+static func roll_carry_slip_frames(edge_ratio: float, remaining_life_frames: float, chance_roll: float, timing_roll: float) -> float:
+	if chance_roll >= carry_slip_chance(edge_ratio):
+		return -1.0
+	return maxf(1.0, remaining_life_frames * lerpf(CARRY_SLIP_PROGRESS_MIN, CARRY_SLIP_PROGRESS_MAX, clampf(timing_roll, 0.0, 1.0)))
+
+
+# 접촉 시점에 남은 부착 길이: 수명과 천장(y < -40) 이탈까지의 프레임 중 짧은 쪽. 벽 반사는 세로 속도를 바꾸지 않는다.
+static func expected_carry_frames(pos: Vector2, velocity: Vector2, remaining_life_frames: float) -> float:
+	var frames := remaining_life_frames
+	if velocity.y < -0.001:
+		frames = minf(frames, (pos.y + 40.0) / -velocity.y)
+	return maxf(1.0, frames)
+
+
+# 중앙 접촉은 굴림 자체를 하지 않아 전역 RNG 를 건드리지 않는다(검기파 RNG 차분 씰 계약). 가장자리 접촉만 1~2회 뽑는다.
+func _roll_carry_slip(edge_ratio: float, remaining_life_frames: float) -> float:
+	if carry_slip_chance(edge_ratio) <= 0.0:
+		return -1.0
+	var chance_roll := randf()
+	if chance_roll >= carry_slip_chance(edge_ratio):
+		return -1.0
+	return roll_carry_slip_frames(edge_ratio, remaining_life_frames, chance_roll, randf())
+
+
+# carry_across 는 direction.orthogonal()(= (y, -x)) 기준이고 rotated(+θ) 는 그 반대쪽으로 돈다 → 붙었던 쪽으로 가려면 -θ·side.
+static func carry_slip_velocity(direction: Vector2, side: float) -> Vector2:
+	var safe_direction := direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
+	return safe_direction.rotated(-signf(side) * deg_to_rad(CARRY_SLIP_ANGLE_DEG)) * PROJECTILE_SPEED * CARRY_SLIP_SPEED_SCALE
+
+
+func _queue_carry_slip_release(projectile: Dictionary, direction: Vector2) -> void:
+	if not bool(projectile.get("carrying", false)):
+		return
+	_end_push_contact(projectile)
+	projectile["ball_hit_cooldown"] = BALL_HIT_COOLDOWN
+	projectile["carry_slipped"] = true
+	_carry_release_pending = true
+	_carry_release_velocity = carry_slip_velocity(direction, float(projectile.get("carry_slip_side", 1.0)))
 
 
 func _end_push_contact(projectile: Dictionary) -> void:

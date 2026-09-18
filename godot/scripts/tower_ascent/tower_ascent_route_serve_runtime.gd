@@ -23,6 +23,11 @@ const STATUS_WAITING := "waiting"
 const STATUS_FLIGHT := "flight"
 const STATUS_MISS := "miss"
 const STATUS_HIT := "hit"
+# 피드백29-6 (2026-09-18): 바람에 밀려 옆 벽에 붙은 채 바닥 → 위 되감기를 되풀이하는 선택 공은 표적에 닿을 길이 없다
+# (실플레이: 오른쪽 벽에 붙어 무한 낙하). 벽에 붙은 채(공 반지름 + 여유 안) 바닥 되감기가 연속 3번이면 노드 하나를
+# 자동 선택한다. 고르는 쪽은 흐름이 준 게임플레이 RNG 픽커(표시 RNG 아님); 픽커가 없는 픽스처는 첫 표적.
+const STALL_WRAP_LIMIT := 3
+const STALL_WALL_MARGIN_PX := 24.0
 # 코덱스 리뷰(8/23): 픽스처 비행이 구 522px/s 잔존 리터럴로 날면 생산
 # 속도(더 긴 비행 = 제곱으로 커지는 바람 변위)를 재현하지 못한다. 항상
 # 생산 튜닝에서 파생한다.
@@ -59,10 +64,13 @@ var _aim_sweep_direction := 1.0
 var _serve_arm_remaining := 0.0
 var _wind_model: Dictionary = TowerAscentRouteWindPolicy.calm_model()
 var _wind_visual_state: Object = WeatherEventState.new()
+var _stall_wrap_count := 0
+var _stall_target_picker: Callable = Callable()
 
 
-func begin(owner: Object, registry: Object, wind_model: Variant = {}) -> Dictionary:
+func begin(owner: Object, registry: Object, wind_model: Variant = {}, stall_target_picker: Callable = Callable()) -> Dictionary:
 	cancel()
+	_stall_target_picker = stall_target_picker
 	_wind_model = TowerAscentRouteWindPolicy.normalize_model(wind_model)
 	_sync_wind_visual_profile()
 	_update_aim_oscillator(0.0)
@@ -129,6 +137,8 @@ func cancel() -> void:
 	_fixture_ball_velocity = Vector2.ZERO
 	_fixture_ball_active = false
 	_serve_arm_remaining = 0.0
+	_stall_wrap_count = 0
+	_stall_target_picker = Callable()
 	_wind_model = TowerAscentRouteWindPolicy.calm_model()
 	_wind_visual_state.clear_presentation_wind()
 
@@ -199,6 +209,7 @@ func debug_serve_toward(target_position: Vector2) -> void:
 	_fixture_ball_velocity = direction * DEBUG_SERVE_SPEED_PER_FRAME
 	_fixture_ball_active = true
 	_serve_attempt_count += 1
+	_stall_wrap_count = 0
 	_sync_fixture_to_owner()
 
 
@@ -223,6 +234,29 @@ func get_ball_position() -> Vector2:
 
 func get_serve_attempt_count() -> int:
 	return _serve_attempt_count
+
+
+func get_stall_wrap_count() -> int:
+	return _stall_wrap_count
+
+
+# 피드백29-6: 흐름이 쓰는 게임플레이 RNG 굴림(바람 굴림과 같은 시드/상태 계약). 표적이 없으면 빈 id.
+static func roll_stalled_target(gameplay_rng_state: Dictionary, target_ids: Array) -> Dictionary:
+	var seed_value := int(gameplay_rng_state.get("seed", 140913))
+	if seed_value == 0:
+		seed_value = 140913
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var state_value := int(gameplay_rng_state.get("state", seed_value))
+	if state_value != 0:
+		rng.state = state_value
+	var target_id := ""
+	if not target_ids.is_empty():
+		target_id = str(target_ids[rng.randi_range(0, target_ids.size() - 1)])
+	return {
+		"target_id": target_id,
+		"gameplay_rng_state": {"seed": int(rng.seed), "state": int(rng.state)},
+	}
 
 
 func suppress_primary_pointer_until_release() -> bool:
@@ -292,6 +326,7 @@ func _serve_live_ball() -> void:
 			)
 		)
 		_serve_attempt_count += 1
+		_stall_wrap_count = 0
 
 
 func _update_aim_oscillator(delta: float) -> void:
@@ -419,6 +454,7 @@ func _advance_live_ball(
 	var pickup_ids := _find_hit_pickup_ids(previous, current, _ball_radius(), pickups)
 	var target_id := _find_hit_target(previous, current, _ball_radius(), targets)
 	if not target_id.is_empty():
+		_stall_wrap_count = 0
 		_set_owner_value("ball_pos", current)
 		_hide_owned_ball()
 		return {"status": STATUS_HIT, "target_id": target_id, "pickup_ids": pickup_ids}
@@ -453,6 +489,7 @@ func _advance_live_ball(
 				1.0
 			)
 			var impact_speed := velocity.length()
+			_stall_wrap_count = 0
 			var resolved_velocity := _resolve_player_paddle_bounce(
 				current,
 				velocity,
@@ -475,6 +512,8 @@ func _advance_live_ball(
 			_play_route_wall_hit(impact_speed, current.x)
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"boss_scored":
+			if _register_bottom_wrap(current):
+				return _auto_select_stalled_target(current, targets, pickup_ids)
 			current = _wrap_route_ball_from_bottom(current)
 			_set_owner_value("ball_pos", current)
 			_set_owner_value("ball_vel", velocity)
@@ -518,7 +557,17 @@ func _update_fixture_flight(
 		_sync_fixture_to_owner()
 		_play_route_wall_hit(impact_speed, _fixture_ball_position.x)
 		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
+	# 라이브 경로와 같은 옆 벽 반사(픽스처 씰이 벽 정체를 재현할 수 있게).
+	var field_width := PlayfieldWidthPolicy.get_width(_owner)
+	if _fixture_ball_position.x < _ball_radius():
+		_fixture_ball_position.x = _ball_radius()
+		_fixture_ball_velocity.x = absf(_fixture_ball_velocity.x)
+	elif _fixture_ball_position.x > field_width - _ball_radius():
+		_fixture_ball_position.x = field_width - _ball_radius()
+		_fixture_ball_velocity.x = -absf(_fixture_ball_velocity.x)
 	if _fixture_ball_position.y > BattleSceneConfig.HEIGHT:
+		if _register_bottom_wrap(_fixture_ball_position):
+			return _auto_select_stalled_target(_fixture_ball_position, targets, pickup_ids)
 		_fixture_ball_position = _wrap_route_ball_from_bottom(
 			_fixture_ball_position
 		)
@@ -526,6 +575,43 @@ func _update_fixture_flight(
 		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	_sync_fixture_to_owner()
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
+
+
+# 피드백29-6: 바닥 되감기 시점에 옆 벽에 붙어 있으면 정체 계수를 올리고, 아니면 0 으로. 한계에 닿으면 true.
+func _register_bottom_wrap(position: Vector2) -> bool:
+	if _is_wall_hugging(position):
+		_stall_wrap_count += 1
+	else:
+		_stall_wrap_count = 0
+	return _stall_wrap_count >= STALL_WRAP_LIMIT
+
+
+func _is_wall_hugging(position: Vector2) -> bool:
+	var field_width := PlayfieldWidthPolicy.get_width(_owner)
+	return minf(position.x, field_width - position.x) <= _ball_radius() + STALL_WALL_MARGIN_PX
+
+
+func _auto_select_stalled_target(position: Vector2, targets: Array[Dictionary], pickup_ids: Array) -> Dictionary:
+	_stall_wrap_count = 0
+	var target_ids: Array = []
+	for target in targets:
+		var id := str(target.get("id", ""))
+		if not id.is_empty():
+			target_ids.append(id)
+	if target_ids.is_empty():
+		# 표적이 없으면 되감기만 계속한다(흐름이 표적 없는 조준을 열지 않으므로 방어선).
+		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
+	var target_id := ""
+	if _stall_target_picker.is_valid():
+		target_id = str(_stall_target_picker.call(target_ids))
+	if not target_ids.has(target_id):
+		target_id = str(target_ids[0])
+	if _fixture_mode:
+		_fixture_ball_position = position
+	else:
+		_set_owner_value("ball_pos", position)
+	_hide_owned_ball()
+	return {"status": STATUS_HIT, "target_id": target_id, "pickup_ids": pickup_ids, "auto_selected": true}
 
 
 func _prepare_next_serve() -> void:

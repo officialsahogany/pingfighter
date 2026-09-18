@@ -291,8 +291,9 @@ func _run() -> void:
 	deps["combo_state"] = Combo.new()
 	collision["is_player"] = true
 	processor._process_paddle(collision, bounce_scene, bounce_context, deps, {})
-	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 100.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
-	_check(bounce_scene["special_gauge"] == 100.0 and deps["combo_state"].get_combo_count() == 1, 21,
+	# 피드백29-8: 궤적 구름 반사도 패들 타격과 같이 기력을 준다(50 → 150). 콤보도 그대로 1.
+	_check(bounce_scene["ball_vel"].y < 0.0 and bounce_scene["special_gauge"] == 150.0, 10, "actual bounce vy=%s gauge=%s" % [bounce_scene["ball_vel"].y, bounce_scene["special_gauge"]])
+	_check(bounce_scene["special_gauge"] == 150.0 and deps["combo_state"].get_combo_count() == 1, 21,
 		"gauge afterimage before=100 after=%s combo=%s" % [bounce_scene["special_gauge"], deps["combo_state"].get_combo_count()])
 	_check(state.afterimage.get_sample_count() == 0 and state.afterimage.get_smoke_puffs().size() > 0, 10, "after_hit samples=%s smoke=%s" % [state.afterimage.get_sample_count(), state.afterimage.get_smoke_puffs().size()])
 	# The collision context carries the trail's authoritative sample clock.

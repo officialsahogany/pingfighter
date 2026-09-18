@@ -64,7 +64,8 @@ func register_player_hit(
 		gauge_skip_reason = "power"
 	elif _is_dash_gauge_gain_blocked(deps):
 		gauge_skip_reason = "dash"
-	elif bool(deps.get("nimbus_wave_hit", false)) or bool(deps.get("nimbus_trail_hit", false)):
+	elif bool(deps.get("nimbus_wave_hit", false)):
+		# 피드백29-8 (2026-09-18): 근두운 궤적 구름(nimbus_trail_hit) 반사는 패들 타격과 같이 기력을 준다. 운폭낙하 파동(wave)만 제외.
 		gauge_skip_reason = "nimbus"
 	if gauge_skip_reason.is_empty():
 		var gauge_gain: float = compute_gauge_gain_per_hit(

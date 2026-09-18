@@ -15,6 +15,13 @@ func register_paddle_hit() -> void:
 		wall_bounce_state.register_paddle_hit()
 
 
+# 피드백29-3: HUD 장애물 세로면 반사를 벽 왕복 계수·수평 정체 보정에 태운다(가로 법선일 때만 변한다).
+func process_hud_side_bounce(ball_velocity: Vector2, normal: Vector2, current_msec: int = -1) -> Dictionary:
+	if wall_bounce_state == null or not wall_bounce_state.has_method("resolve_hud_side_bounce"):
+		return {"ball_vel": ball_velocity, "counted": false}
+	return wall_bounce_state.resolve_hud_side_bounce(ball_velocity, normal, current_msec)
+
+
 func process(
 	ball_velocity: Vector2,
 	impact_boost: float,

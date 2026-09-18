@@ -432,6 +432,11 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 		if not tray_launch.is_empty():
 			scene["ball_pos"] = tray_launch.ball_pos
 			reflected = tray_launch.ball_vel
+	# 피드백29-3: 스킬카드·액티브 아이템 HUD 의 세로면 반사도 벽처럼 좌우 왕복 계수에 들어가고 수평 정체 보정을 받는다
+	# (가로 법선일 때만). 주머니 굴림은 dwell 이 속도를 소유하므로 제외.
+	var wall_controller: Object = deps.get("wall_bounce_controller", null)
+	if pocket_roll.is_empty() and wall_controller != null and wall_controller.has_method("process_hud_side_bounce"):
+		reflected = _get_vector2(wall_controller.process_hud_side_bounce(reflected, normal, int(context.get("current_msec", Time.get_ticks_msec()))), "ball_vel", reflected)
 	scene["ball_vel"] = reflected
 	# 피드백28 A2(2026-09-17): 풍운천선무 반격 공이 보스 대신 HUD 장애물(스킬카드·아이템 트레이 등)에 먼저 닿으면 벽 판정이
 	# 아니라서 회선(빙글빙글)이 걸리지 않고 힘없이 떨어졌다. 무장된 회선 권리는 보스 가드와 같은 방식으로 여기서 소비한다

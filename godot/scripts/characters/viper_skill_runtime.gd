@@ -88,6 +88,10 @@ const BLADE_FADEOUT_FRAMES := 30.0; const BLADE_TRAIL_MAX := 20; const BLADE_FOL
 # DARK_BLADE_WINDOW_FRAMES: intentional divergence from the Python original (180f / 3s) —
 # tightened to 60f (1s) for a continuous-combo chain feel (2026-06-11 design decision).
 const BLADE_COMBO_DELAY_FRAMES := 30.0; const BLADE_DASH_RELEASE_DELAY_FRAMES := 18.0; const DARK_BLADE_WINDOW_FRAMES := 60.0; const DARK_BLADE_DEFAULT_BALL_SIZE := 28.6; const BLADE_HIT_GOLD := 30
+# 피드백29-4 (2026-09-18): 혈영참 발동(회전·감속 준비)부터 검기 발사(phase 2 진입)까지 공의 진행을 50% 로 늦춘다. 속도 벡터는
+# 그대로 두고 월담야습 잠입 감속과 같은 스텝 배율 채널(ball_motion_step_multiplier)만 쓰므로 발사 프레임에 곧바로 원상복구되고,
+# 보스 예측(battle_update_boss_ai_context_builder)도 같은 배율을 읽는다.
+const DARK_BLADE_WINDUP_BALL_MOTION_MULTIPLIER := 0.5
 const AIR_BLADE_MAX_BALL_SPEED := 40.0; const DARK_BLADE_MAX_BALL_SPEED := 50.0; const AIR_BLADE_HIT_SPEED_MULT := 2.1; const DARK_BLADE_HIT_SPEED_MULT := 2.4
 const AIR_BLADE_CURVE_FRAMES := 24.0; const AIR_BLADE_CURVE_FORCE := 4.0
 const AIR_BLADE_HIT_SHAKE_AMOUNT := 0.15; const DARK_BLADE_HIT_SHAKE_AMOUNT := 0.20; const AIR_BLADE_HIT_SHAKE_INTENSITY := 4.8; const DARK_BLADE_HIT_SHAKE_INTENSITY := 6.0
@@ -458,8 +462,14 @@ func get_ball_collision_context() -> Dictionary:
 		m7_ball_revision += 1
 		_m7_ball_context = context_builder.build_ball_collision_context(self)
 		_m7_ball_context.merge(wall_leap_state.get_ball_collision_context(), true)
+		# 피드백29-4: 월담야습 배율(비활성 1.0) 뒤에 곱해 혈영참 준비 감속이 덮어써지지 않게 한다.
+		var windup_multiplier := get_dark_blade_windup_ball_motion_multiplier()
+		if windup_multiplier != 1.0:
+			_m7_ball_context["ball_motion_step_multiplier"] = float(_m7_ball_context.get("ball_motion_step_multiplier", 1.0)) * windup_multiplier
 	# Callers receive independent nested containers, as they did before caching.
 	return _m7_ball_context.duplicate(true)
+func is_dark_blade_windup_active() -> bool: return blade_motion_active and blade_dark_mode and blade_motion_phase < 2
+func get_dark_blade_windup_ball_motion_multiplier() -> float: return DARK_BLADE_WINDUP_BALL_MOTION_MULTIPLIER if is_dark_blade_windup_active() else 1.0
 func get_blade_hit_speed_cap() -> float: return max(0.0, blade_hit_speed_cap_active)
 func clear_blade_hit_speed_cap() -> void: blade_hit_speed_cap_active = 0.0
 func arm_blade_carry_guard_slow() -> void: blade_carry_guard_slow_pending = true

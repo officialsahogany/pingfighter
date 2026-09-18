@@ -719,7 +719,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	var result: Dictionary = _route_serve_runtime.begin(
 		_active_owner,
 		_active_registry,
-		wind_roll.get("wind", {})
+		wind_roll.get("wind", {}),
+		Callable(self, "_pick_stalled_route_target")
 	)
 	if not bool(result.get("accepted", false)):
 		_route_pickup_state.clear_route()
@@ -838,6 +839,14 @@ func _begin_route_target_arrival_flash(target_id: String) -> bool:
 	_route_pickup_state.clear_route()
 	_selected_target_id = target_id
 	return true
+
+
+# 피드백29-6: 벽에 붙어 무한 낙하하는 선택 공의 자동 선택. 게임플레이 RNG 스트림(바람·픽업 굴림과 같은 시드/상태)을
+# 한 번 전진시켜 노드 하나를 고른다(표시 RNG 는 쓰지 않는다).
+func _pick_stalled_route_target(target_ids: Array) -> String:
+	var roll: Dictionary = TowerAscentRouteServeRuntime.roll_stalled_target(_gameplay_rng_state, target_ids)
+	_gameplay_rng_state = _dictionary_copy(roll.get("gameplay_rng_state", {}))
+	return str(roll.get("target_id", ""))
 
 
 func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:

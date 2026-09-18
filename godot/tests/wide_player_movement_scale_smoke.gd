@@ -101,12 +101,18 @@ func _verify_special_modes() -> void:
 	_expect(absf(Stats.effective_dash_distance(null, null, null, 1334) / Stats.effective_dash_distance(null, null) - 1.3) < 0.001, "TAB distance uses the same field channel")
 	var numeric := func(_source: Object, _method: String) -> float: return 1.0
 	_expect(is_equal_approx(Stats.effective_move_speed("smasher", Fixture.Characters.new(), null, null, null, null, null, numeric, [], 1334), 9.0), "TAB speed reflects wide policy")
-	_expect(Stats._with_playfield_scale([], 1.0).is_empty() and Stats._with_playfield_scale([], 1.3).size() == 1, "TAB explains only active field bonus")
 	for width in [760.0, 1334.0]:
 		var info := Fixture.new("smasher", width)
-		var rows := Stats.build_player_stat_rows(info.owner, info.registry, Fixture.Characters.new())
+		var rows := Stats.build_player_stat_rows(info.owner, info.registry, Fixture.Characters.new(), null, null, null, "", [], -1, null, 500.0, 155.0, 3, Color.GREEN, Color.RED)
 		_expect(is_equal_approx(float(rows[0].current), 6.0 if width == 760 else 9.0), "actual TAB movement row")
 		_expect(is_equal_approx(float(rows[4].current), 210.0 if width == 760 else 273.0), "actual TAB dash row")
+		# 피드백29-2: 넓은 전장 배율은 기준선(기본값)이다. 배율만 있는 상태는 흰색(버프 아님)이고 내역에 전장 줄이 없다.
+		_expect(is_equal_approx(float(rows[0].base), 6.0 if width == 760 else 9.0), "TAB movement baseline includes the field scale (%s)" % str(rows[0].base))
+		_expect(is_equal_approx(float(rows[4].base), 210.0 if width == 760 else 273.0), "TAB dash baseline includes the field scale (%s)" % str(rows[4].base))
+		_expect(rows[0].color == Color.WHITE and rows[4].color == Color.WHITE, "field scale alone is not painted as a buff")
+		for row in [rows[0], rows[4]]:
+			for entry in row.get("breakdown", []):
+				_expect(str(entry.get("label", "")).find("전장") < 0 and str(entry.get("label", "")).find("기타") < 0, "no arena multiplier / residual line in the breakdown (%s)" % str(entry))
 
 func _verify_rope_independence() -> void:
 	var distances: Array[float] = []
