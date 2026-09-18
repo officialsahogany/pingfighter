@@ -85,6 +85,15 @@ func _near(a: Color, b: Color, tolerance: float = 2.5 / 255.0) -> bool:
 	return absf(a.r - b.r) <= tolerance and absf(a.g - b.g) <= tolerance and absf(a.b - b.b) <= tolerance
 
 
+func _fallback_renderer() -> Object:
+	var script := _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd")
+	var renderer: Object = script.new()
+	# Preserve these flagstone/760 contracts as the missing-watercolor reverse leg.
+	# Normal imported-art routing is covered by stage1_watercolor_arena_smoke.
+	renderer.watercolor_arena.load_attempted = true
+	return renderer
+
+
 func _bake_pixels() -> void:
 	var started := Time.get_ticks_usec()
 	var image: Image = FloorTextureCache.new().build_floor_image(760, 750)
@@ -175,7 +184,7 @@ func _cache_and_prewarm() -> void:
 	_expect(_near(wide_bake.get_pixel(int(WIDE) * 0.5 - 300, 375), FloorTextureCache.LINE_BRASS) and _near(wide_bake.get_pixel(667, 375), FloorTextureCache.LINE_BRASS), "wide bake keeps the centre line and dot on the 1334 centre")
 	var wide_row0: PackedInt32Array = FloorTextureCache.slab_edges(int(WIDE), 0)
 	_expect(wide_row0.size() > FloorTextureCache.slab_edges(760, 0).size() and _near(wide_bake.get_pixel(wide_row0[wide_row0.size() - 1], 25), FloorTextureCache.STONE_GROUT), "wide bake lays more slabs per row and seams reach the far edge")
-	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
+	var renderer: Object = _fallback_renderer()
 	_expect(renderer.get_floor_texture() == null, "a fresh renderer has no floor texture until prewarm (instance-owned cache, GRT-003)")
 	var finished: bool = renderer.prewarm_runtime_assets_step()
 	var production_width := int(ceil(Policy.width_for_stage(1)))
@@ -185,7 +194,7 @@ func _cache_and_prewarm() -> void:
 
 
 func _production_draw() -> void:
-	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
+	var renderer: Object = _fallback_renderer()
 	renderer.prewarm_runtime_assets()
 	var baked: Texture2D = renderer.get_floor_texture()
 	var before: int = int(renderer.floor_texture_cache.get_snapshot().floor_textures)
@@ -251,7 +260,7 @@ func _landing_intro_preview() -> void:
 	var owner := IntroOwner.new()
 	var bitmap := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
 	owner.battle_textures = {"stage1_center_background_texture": bitmap}
-	var renderer: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
+	var renderer: Object = _fallback_renderer()
 	renderer.prewarm_runtime_assets()
 	var baked: Texture2D = renderer.get_floor_texture()
 	var actor := ActorStub.new()
@@ -290,7 +299,7 @@ func _landing_intro_preview() -> void:
 		if (call.kind == "texture" or call.kind == "texture_region") and call.texture == bitmap:
 			cold_bitmap += 1
 	_expect(cold_bitmap >= 1, "cold landing preview falls back to the legacy texture (%d)" % cold_bitmap)
-	var unwarmed: Object = _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd").new()
+	var unwarmed: Object = _fallback_renderer()
 	actor.playfield_renderer = unwarmed
 	registry.actor_renderer = actor
 	var early := Recorder.new()

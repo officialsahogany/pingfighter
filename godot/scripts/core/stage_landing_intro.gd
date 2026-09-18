@@ -1,6 +1,7 @@
 extends RefCounted
 
 const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art_extension.gd")
+const WatercolorArena := preload("res://scripts/stages/stage1/stage1_watercolor_arena.gd")
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
@@ -218,14 +219,18 @@ func _draw_game_preview(canvas: CanvasItem, owner: Object, registry: Object, tar
 
 func _draw_playfield_snapshot(canvas: CanvasItem, owner: Object, registry: Object = null) -> void:
 	var textures: Dictionary = BattleSceneOwnerReader.get_dictionary(owner, "battle_textures")
-	# 1층 경기장 미리보기는 실제 1층 바닥과 같은 구운 판석 텍스처를 쓴다(렌더러 인스턴스 캐시를 레지스트리 비생성 조회, 굽지 않음).
+	# Peek the same prewarmed Stage 1 floor (watercolor or flagstone fallback).
 	var background: Texture2D = _peek_stage1_floor_texture(registry) if current_stage == 1 else null
 	if background == null:
 		var legacy_background = textures.get("stage1_center_background_texture", null)
 		if legacy_background is Texture2D:
 			background = legacy_background
 	if background is Texture2D:
-		FloorArtExtension.draw_floor(canvas, background, game_width, GAME_HEIGHT)
+		if background.resource_path == WatercolorArena.PATH and PlayfieldWidthPolicy.is_full_bleed(game_width):
+			WatercolorArena.draw_floor(canvas, background, game_width, GAME_HEIGHT)
+			WatercolorArena.draw_marks(canvas, game_width, GAME_HEIGHT)
+		else:
+			FloorArtExtension.draw_floor(canvas, background, game_width, GAME_HEIGHT)
 	else:
 		_draw_fallback_playfield(canvas)
 

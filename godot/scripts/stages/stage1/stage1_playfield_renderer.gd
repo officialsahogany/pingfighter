@@ -2,6 +2,7 @@ extends RefCounted
 
 const FloorArtExtension := preload("res://scripts/stages/stage1/stage1_floor_art_extension.gd")
 const FloorTextureCache := preload("res://scripts/stages/stage1/stage1_playfield_texture_cache.gd")
+const WatercolorArena := preload("res://scripts/stages/stage1/stage1_watercolor_arena.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
@@ -16,6 +17,7 @@ const DASH_AFTERIMAGE_MAX_ALPHA := 180.0 / 255.0
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_GRID_COLS := 4
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_FRAME_COUNT := 8
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_DRAW_SIZE := Vector2(160.0, 160.0)
+# Wide arena uses prewarmed watercolor art; the cache below is the 760/missing-art fallback.
 # 바닥(판석 격자 + 경기장 표시선)은 3층처럼 부팅 때 한 번 굽는 텍스처(FloorTextureCache). 3층과 달리 실제 전장 폭으로
 # 구워(풀블리드 1334 / 레거시·모바일 760) 거울 스트립 이음새 없이 한 장을 1:1 로 그린다. 세로 레터박스 띠는 그 텍스처의
 # 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D 계약).
@@ -65,6 +67,7 @@ var grid_particles: Array[Vector4] = []
 var grid_particle_layout_size := Vector2.ZERO
 var _prewarm_step_index := 0
 var floor_texture_cache: RefCounted = FloorTextureCache.new()
+var watercolor_arena: RefCounted = WatercolorArena.new()
 
 
 func prewarm_runtime_assets() -> void:
@@ -75,6 +78,7 @@ func prewarm_runtime_assets() -> void:
 func prewarm_runtime_assets_step() -> bool:
 	match _prewarm_step_index:
 		0:
+			watercolor_arena.prewarm()
 			# GRT-003: 바닥 텍스처는 첫 전투 프레임이 아니라 여기서 굽는다(10ms 급 이미지 베이크).
 			floor_texture_cache.get_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
 		1:
@@ -96,8 +100,9 @@ func draw(canvas: CanvasItem, context: Dictionary, _shake_offset: Vector2) -> vo
 		# palace flooring, electric lines and the dancheong border belong to Stage 1.
 		_draw_stage1_wall_contact_flash(canvas, context, width, height, _shake_offset, quality_scale)
 		return
-	_draw_stadium_electric_flow(canvas, width, height, quality_scale)
-	_draw_grid_particles(canvas, width, height, quality_scale)
+	if not watercolor_arena.is_ready(width):
+		_draw_stadium_electric_flow(canvas, width, height, quality_scale)
+		_draw_grid_particles(canvas, width, height, quality_scale)
 	if not PlayfieldWidthPolicy.is_full_bleed(width):
 		_draw_stage1_border(canvas, context, width, height, quality_scale)
 		canvas.draw_rect(Rect2(0.0, 0.0, width, height), STAGE1_POST_BORDER_SHADOW)
@@ -112,10 +117,14 @@ func _draw_stage1_border(canvas: CanvasItem, context: Dictionary, width: float, 
 	_draw_stage1_danjeong_border(canvas, width, height, quality_scale)
 
 
+# Watercolor takes priority in the wide field; retain the old direct floor as fallback.
 # 실플레이 14차(2026-09-17): 1층 바닥을 3층처럼 직접 그린다. 비트맵(araul_flat_v2) + 무드·먹·사이버 스캔라인·글리치·
 # 분위기 그늘·비네트 겹은 폐기 — 운영 폭으로 구운 텍스처 한 장(판석 격자 + 놋쇠 표시선)만 1:1 로 그려서 깔끔하게.
 # 풀블리드 세로 띠는 바닥 가장자리 rows 를 세로로 뒤집어 덮는다(PW-10 D/E 계약 유지, 거울 스트립 없음).
 func _draw_floor(canvas: CanvasItem, context: Dictionary, width: float, height: float) -> void:
+	if not bool(context.get("sanjeok_map_active", false)) and watercolor_arena.is_ready(width):
+		watercolor_arena.draw(canvas, context, width, height)
+		return
 	var texture: Texture2D = floor_texture_cache.get_floor_texture(maxi(1, int(ceil(width))), maxi(1, int(ceil(height))))
 	if texture == null:
 		return
@@ -140,6 +149,8 @@ func _floor_cache_width() -> int:
 
 # 비생성 조회(씰·QA): 프리웜이 구운 운영 폭 텍스처. 없으면 null.
 func get_floor_texture() -> Texture2D:
+	if watercolor_arena.is_ready(float(_floor_cache_width())):
+		return watercolor_arena.texture
 	return floor_texture_cache.peek_floor_texture(_floor_cache_width(), FLOOR_CACHE_HEIGHT)
 
 

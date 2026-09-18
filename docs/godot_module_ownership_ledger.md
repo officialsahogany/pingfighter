@@ -527,6 +527,16 @@ character controllers, actual distance, special modes, 760 and rope recoil;
   All new presenters are eagerly owned without a renderer back-reference.
   The wider decomposition is tracked in `renderer_refactor_20260913.md`.
 
+## Stage 1 watercolor arena refinement (2026-09-18)
+
+- `scripts/stages/stage1/stage1_watercolor_arena.gd` owns the imported ochre
+  courtyard prewarm, full-bleed floor/band drawing and cream arena marks.
+- `stage1_playfield_renderer.gd` dispatches that art for the wide arena,
+  preserving Sanjeok routing, wall-contact feedback and the legacy 760/missing-art
+  flagstone fallback. No image baking or loading is added to drawing.
+- `stage_landing_intro.gd` peeks the same prewarmed floor and draws the same marks.
+- Asset anchors and prompts: `docs/art/stage1_watercolor_arena_20260918.md`.
+
 ## Sanjeok stockade map (2026-09-12)
 
 - `tower_sanjeok_map_art.gd`: bitmap manifest, complete-set selection, measured

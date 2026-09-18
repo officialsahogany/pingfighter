@@ -55,6 +55,9 @@ func _init() -> void:
 	var renderer_script := _adapt("res://scripts/stages/stage1/stage1_playfield_renderer.gd")
 	var background_script := _adapt("res://scripts/stages/stage1/stage1_pillar_background.gd")
 	var renderer: Object = renderer_script.new()
+	# This seal covers the legacy/missing-art border route; the watercolor seal
+	# separately verifies the imported wide floor and its preserved marks.
+	renderer.watercolor_arena.load_attempted = true
 	# 실플레이 14차(2026-09-17): 바닥은 비트맵이 아니라 프리웜이 구운 판석 텍스처(3층 방식). 비트맵 키는 무시된다.
 	var floor_tex := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
 	var border_tex := ImageTexture.create_from_image(Image.create_empty(760, 750, false, Image.FORMAT_RGBA8))
