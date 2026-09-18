@@ -681,6 +681,9 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	# targets, rolling pickups or resetting the selector's serve position.
 	if _active_owner != null:
 		PlayfieldWidthPolicy.apply_stage_entry(_active_owner)
+		# 경로 픽업 광원 가산 호스트(지도 국면 스코프)를 드로우 경로 밖에서 만든다(GRT-003/063).
+		if _renderer != null and _renderer.has_method("prewarm_route_collision_fx_host"):
+			_renderer.prewarm_route_collision_fx_host(_active_owner)
 	_refresh_route_target_cache()
 	if _available_route_target_ids.is_empty() or _route_aim_targets_cache.is_empty():
 		push_warning("[TowerAscent] route aim rejected: no_available_targets")

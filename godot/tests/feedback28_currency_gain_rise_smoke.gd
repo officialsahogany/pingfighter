@@ -10,7 +10,8 @@ extends SceneTree
 # 살아 있는 이벤트가 없으면 내려가며, 리셋·전투 종료 정리 경계(BattleFxRegistry)에서도 내려간다.
 # 코덱스 리뷰 P2 2건(67b98d41e, 2026-09-19): (1) 탑 진입·이벤트 전투 복귀의 suspend 가 배틀 스코프를 숨겨도 ROUTE_AIM
 # 픽업 솟구침은 보여야 한다 → 호스트는 지도 국면 스코프에 붙는다. (2) 경화수월 좌우 반전 중 호스트는 플레이어와 같은
-# 플레이필드 변환(원점·x 배율 뒤집기)을 써야 한다 → node_fx_layout.mirrored.
+# 플레이필드 변환을 써야 한다 → 후속(2026-09-19): 씬 드로어가 BattleFxRegistry.sync_playfield_mirror 로 스코프를 뒤집고
+# 호스트는 unmirrored 배치만 한다(스코프 부착 호스트 전부에 같은 반전이 걸린다).
 const Rise := preload("res://scripts/effects/currency_gain_rise_state.gd")
 const SceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
@@ -147,9 +148,12 @@ func _map_phase_and_mirror_contract() -> void:
 		canvas.stage3_alice_mirror_active = mirrored
 		drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
 		var transform_state: Dictionary = scene._resolve_playfield_transform(surface)
+		# 씬 드로어 _draw_transformed_playfield_scene 과 같은 축: origin.x − width·rs/2.
+		BattleFxRegistry.sync_playfield_mirror(canvas, bool(transform_state.mirrored), float(transform_state.origin.x) - width * absf(float(transform_state.scale.x)) * 0.5)
 		var player_screen: Vector2 = transform_state.origin + anchor * Vector2(transform_state.scale)
 		var rise_screen: Vector2 = host.to_global(anchor)
-		_expect(bool(transform_state.mirrored) == mirrored and player_screen.distance_to(rise_screen) < 0.01 and bool(host.get_debug_status().mirrored) == mirrored, "mirror=%s: the rise host shares the player's playfield transform (player %s, rise %s)" % [str(mirrored), str(player_screen), str(rise_screen)])
+		_expect(bool(transform_state.mirrored) == mirrored and player_screen.distance_to(rise_screen) < 0.01 and bool(host.get_debug_status().mirrored) == mirrored and host.scale.x > 0.0, "mirror=%s: the rise host shares the player's playfield transform through its scope (player %s, rise %s)" % [str(mirrored), str(player_screen), str(rise_screen)])
+		_expect((battle_only.get_global_transform().x.x < 0.0) == mirrored, "mirror=%s: every battle-scope host receives the same flip" % str(mirrored))
 		# Control.get_global_rect() 는 뒤집힌 변환에서 부호가 섞이므로(결정식 음수) 모서리를 직접 변환해 x 범위를 잰다.
 		var clip: Control = host.get_node("CurrencyGainRisePlayfieldClip") as Control
 		var clip_xform: Transform2D = clip.get_global_transform()
@@ -161,7 +165,9 @@ func _map_phase_and_mirror_contract() -> void:
 	# 반전 플래그는 스테이지3 앨리스에서만 산다(다른 스테이지의 같은 플래그는 무시).
 	canvas.current_stage = 1
 	drawer.sync_currency_gain_rise_fx(canvas, registry, Vector2.ZERO, draw_context)
-	_expect(not bool(host.get_debug_status().mirrored) and host.scale.x > 0.0, "negative: the mirror flag outside stage 3 alice does not flip the host")
+	var stage1_transform: Dictionary = scene._resolve_playfield_transform(surface)
+	BattleFxRegistry.sync_playfield_mirror(canvas, bool(stage1_transform.mirrored), 0.0)
+	_expect(not bool(stage1_transform.mirrored) and not bool(host.get_debug_status().mirrored) and not bool(host.get_debug_status().layout_mirrored), "negative: the mirror flag outside stage 3 alice flips neither the scene transform nor the scope")
 	BattleFxRegistry.tear_down_from_canvas(canvas, true)
 	canvas.queue_free()
 	await process_frame

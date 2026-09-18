@@ -96,7 +96,8 @@ func sync_state(
 	active: bool,
 	hit_pulse_event: Dictionary = {},
 	next_skill_mode: String = "",
-	next_lod_scale: float = 1.0
+	next_lod_scale: float = 1.0,
+	mirrored: bool = false
 ) -> void:
 	if _core_quad == null:
 		_build_children()
@@ -105,6 +106,9 @@ func sync_state(
 		return
 	position = screen_pos
 	scale = Vector2.ONE * max(0.01, render_scale) * BALL_VISUAL_SCALE
+	if mirrored:
+		# 경화수월 반전(직접 부착 호스트): 배치는 렌더러가 뒤집어 넘기고, 내용(꼬리·파열 방향)은 x 배율 음수로 뒤집는다.
+		scale.x = -scale.x
 	elapsed_sec = float(Time.get_ticks_msec()) / 1000.0
 	speed_intensity = clamp(ball_vel.length() / 24.0, 0.0, 1.0)
 	boost_active = next_boost_active

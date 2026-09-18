@@ -433,6 +433,7 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var actor_context := {
 		"boss_soul_ascension_hidden": bool(context.get("boss_soul_ascension_hidden", false)),
 		"stage_boss_variant": str(context.get("stage_boss_variant", "")),
+		"stage3_alice_mirror_active": bool(context.get("stage3_alice_mirror_active", false)),
 		"shake_offset": _get_vector2(context, "shake_offset", Vector2.ZERO),
 		"width": float(context.get("width", 760.0)),
 		"height": float(context.get("height", 750.0)),

@@ -6,6 +6,7 @@ const GrenadeExplosionDrawer := preload("res://scripts/effects/grenade_explosion
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const Stage1CommandoFirearmAssets := preload("res://scripts/stages/stage1/stage1_commando_firearm_assets.gd")
 const Stage1CommandoFirearmFxHost := preload("res://scripts/stages/stage1/stage1_commando_firearm_fx_host.gd")
+const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context_reader.gd")
 
 const SLINGSHOT_STONE_SHEET_PATH := Stage1CommandoFirearmAssets.SLINGSHOT_STONE_SHEET_PATH
@@ -321,9 +322,18 @@ func _sync_fx_host(
 
 
 func _build_fx_host_layout(context: Dictionary) -> Dictionary:
+	var game_offset: Vector2 = Stage1ContextReader.as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var render_scale: float = max(0.01, float(context.get("render_scale", 1.0)))
+	var game_size: Vector2 = Stage1ContextReader.as_vector2(
+		context.get("game_size", Vector2(float(context.get("width", 760.0)), 750.0) * render_scale),
+		Vector2(float(context.get("width", 760.0)), 750.0) * render_scale
+	)
 	return {
-		"game_offset": Stage1ContextReader.as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO),
-		"render_scale": max(0.01, float(context.get("render_scale", 1.0))),
+		"game_offset": game_offset,
+		"render_scale": render_scale,
+		# 경화수월 반전(직접 부착 호스트): 축 = 전장 중심(스크린 px, 셰이크 제외 — 호스트가 더한다).
+		"mirrored": BattleSceneOwnerReader.is_alice_mirror_context(context),
+		"mirror_axis_x": game_offset.x + game_size.x * 0.5,
 	}
 
 

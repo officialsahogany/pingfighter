@@ -184,6 +184,14 @@ func _make_sprite(sprite_name: String, texture: Texture2D, material: Material, l
 func _apply_state() -> void:
 	var ratio := clampf(float(_state.get("progress", 0.0)), 0.0, 1.0)
 	var render_scale := maxf(0.01, float(_state.get("render_scale", 1.0)))
+	# 경화수월 반전: 캔버스 직속 호스트라 스코프 반전을 못 받는다 → 호스트 자체를 전장 중심축(셰이크 포함) 기준으로
+	# 뒤집는다(x' = 2·axis − x). 아래 스크린 좌표 입력은 unmirrored 그대로 둔다.
+	if bool(_state.get("mirrored", false)):
+		position = Vector2(2.0 * float(_state.get("mirror_axis_x", 0.0)), 0.0)
+		scale = Vector2(-1.0, 1.0)
+	else:
+		position = Vector2.ZERO
+		scale = Vector2.ONE
 	var origin: Vector2 = _state.get("origin_screen", Vector2.ZERO)
 	var hit_origin: Vector2 = _state.get("hit_screen", origin)
 	var playfield_origin: Vector2 = _state.get("playfield_origin_screen", Vector2.ZERO)

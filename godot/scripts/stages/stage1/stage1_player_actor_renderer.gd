@@ -257,6 +257,10 @@ func _sync_odins_eye_overlay_host(
 			"game_offset": _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO),
 			"game_size": context.get("game_size", Vector2(760.0, 750.0) * float(context.get("render_scale", 1.0))),
 			"render_scale": float(context.get("render_scale", 1.0)),
+			# 경화수월 반전(직접 부착 호스트): 축 = 전장 중심(스크린 px, 셰이크 제외 — 호스트가 더한다).
+			"mirrored": str(context.get("stage_boss_variant", "")) == "alice" and bool(context.get("stage3_alice_mirror_active", false)),
+			"mirror_axis_x": _as_vector2(context.get("game_offset", Vector2.ZERO), Vector2.ZERO).x
+			+ _as_vector2(context.get("game_size", Vector2(760.0, 750.0) * float(context.get("render_scale", 1.0))), Vector2(760.0, 750.0)).x * 0.5,
 		}
 	)
 

@@ -922,6 +922,8 @@ func _build_node_fx_layout(canvas: CanvasItem, registry: Object, draw_context: D
 		"width": float(draw_context.get("width", 760.0)),
 		"game_size": Vector2(float(draw_context.get("width", 760.0)), 750.0) * render_scale,
 		"mirrored": mirrored,
+		# 직접 부착 호스트용 반전축(셰이크 제외; 소비자가 shake.x·rs 를 더한다). 스코프 부착 호스트는 스코프가 건다.
+		"mirror_axis_x": game_offset.x + float(draw_context.get("width", 760.0)) * render_scale * 0.5,
 	}
 
 

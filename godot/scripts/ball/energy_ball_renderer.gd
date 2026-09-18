@@ -447,6 +447,11 @@ func _sync_node_fx(
 		return
 	var screen_pos: Vector2 = _get_vector2(node_fx_layout.get("screen_pos", pos), pos)
 	var render_scale: float = max(0.01, float(node_fx_layout.get("render_scale", 1.0)))
+	# 경화수월 반전: 이 호스트는 캔버스 직속(스코프 밖)이라 스코프 반전을 못 받는다 → 스크린 x 를 전장 중심축(셰이크 포함)
+	# 으로 뒤집고 호스트 x 배율을 음수로 — 즉시 드로우의 mirrored draw_set_transform 과 같은 자리·같은 방향.
+	var mirrored: bool = bool(node_fx_layout.get("mirrored", false))
+	if mirrored:
+		screen_pos.x = _mirror_axis_x(node_fx_layout, render_scale) * 2.0 - screen_pos.x
 	var screen_hit_pulse_event: Dictionary = _with_hit_pulse_screen_pos(hit_pulse_event, node_fx_layout, render_scale)
 	var size_scaled_render_scale := render_scale * _draw_size_scale
 	host.sync_state(
@@ -457,32 +462,37 @@ func _sync_node_fx(
 		true,
 		screen_hit_pulse_event,
 		skill_fx_mode,
-		fx_lod_scale
+		fx_lod_scale,
+		mirrored
 	)
-	_apply_node_fx_deformation(host, size_scaled_render_scale, contact_deformation)
+	_apply_node_fx_deformation(host, size_scaled_render_scale, contact_deformation, mirrored)
 
 
+# mirrored(경화수월 반전): 반사 M 은 회전과 켤레라 M·R(θ)·S = R(−θ)·S(−sx, sy) — 회전 부호와 x 배율을 함께 뒤집는다.
+# 이 함수가 sync_state 뒤에 항상 scale/rotation 을 다시 쓰므로 반전 배율도 여기서 최종 결정된다.
 func _apply_node_fx_deformation(
 	host: Node,
 	render_scale: float,
-	contact_deformation: Dictionary
+	contact_deformation: Dictionary,
+	mirrored: bool = false
 ) -> void:
 	if not host is Node2D:
 		return
 	var host_2d := host as Node2D
 	var base_scale: float = maxf(0.01, render_scale) * BALL_VISUAL_SCALE
+	var flip: float = -1.0 if mirrored else 1.0
 	if not bool(contact_deformation.get("active", false)):
 		host_2d.rotation = 0.0
-		host_2d.scale = Vector2.ONE * base_scale
+		host_2d.scale = Vector2(base_scale * flip, base_scale)
 		return
 	var axis_value: Variant = contact_deformation.get("axis", Vector2.UP)
 	var axis: Vector2 = axis_value as Vector2 if axis_value is Vector2 else Vector2.UP
 	if axis.length_squared() <= 0.001:
 		axis = Vector2.UP
 	axis = axis.normalized()
-	host_2d.rotation = axis.angle()
+	host_2d.rotation = axis.angle() * flip
 	host_2d.scale = Vector2(
-		base_scale * float(contact_deformation.get("axis_scale", 1.0)),
+		base_scale * float(contact_deformation.get("axis_scale", 1.0)) * flip,
 		base_scale * float(contact_deformation.get("perpendicular_scale", 1.0))
 	)
 
@@ -565,8 +575,17 @@ func _with_hit_pulse_screen_pos(hit_pulse_event: Dictionary, node_fx_layout: Dic
 	var game_offset: Vector2 = _get_vector2(node_fx_layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	var shake_offset: Vector2 = _get_vector2(node_fx_layout.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
 	var event_with_screen := hit_pulse_event.duplicate()
-	event_with_screen["screen_pos"] = game_offset + (event_pos + shake_offset) * render_scale
+	var screen_pos: Vector2 = game_offset + (event_pos + shake_offset) * render_scale
+	if bool(node_fx_layout.get("mirrored", false)):
+		screen_pos.x = _mirror_axis_x(node_fx_layout, render_scale) * 2.0 - screen_pos.x
+	event_with_screen["screen_pos"] = screen_pos
 	return event_with_screen
+
+
+# 반전축(스크린 x) = 전장 중심 + 셰이크: 즉시 드로우 원점(셰이크 포함)의 반전과 같은 자리로 맞춘다.
+func _mirror_axis_x(node_fx_layout: Dictionary, render_scale: float) -> float:
+	var shake_offset: Vector2 = _get_vector2(node_fx_layout.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
+	return float(node_fx_layout.get("mirror_axis_x", 0.0)) + shake_offset.x * render_scale
 
 
 func _draw_saturn_ring_stack(

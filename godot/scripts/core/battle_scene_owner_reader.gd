@@ -39,3 +39,11 @@ static func is_alice_mirror_active(owner: Object) -> bool:
 		and str(get_value(owner, "stage_boss_variant", "")) == "alice"
 		and bool(get_value(owner, "stage3_alice_mirror_active", false))
 	)
+
+
+# 드로우 컨텍스트(딕셔너리) 판. stage_boss_variant == "alice" 는 스테이지3에서만 세팅된다.
+static func is_alice_mirror_context(context: Dictionary) -> bool:
+	return (
+		str(context.get("stage_boss_variant", "")) == "alice"
+		and bool(context.get("stage3_alice_mirror_active", false))
+	)

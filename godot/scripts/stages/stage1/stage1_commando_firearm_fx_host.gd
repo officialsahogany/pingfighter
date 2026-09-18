@@ -91,6 +91,8 @@ func sync_state(
 		"shake_offset": shake_offset,
 		"game_offset": Stage1ContextReader.as_vector2(layout_context.get("game_offset", Vector2.ZERO), Vector2.ZERO),
 		"render_scale": max(0.01, float(layout_context.get("render_scale", 1.0))),
+		"mirrored": bool(layout_context.get("mirrored", false)),
+		"mirror_axis_x": float(layout_context.get("mirror_axis_x", 0.0)),
 	}
 	set_active(active)
 	if not active:
@@ -232,6 +234,10 @@ func _apply_state() -> void:
 	var render_scale: float = max(0.01, float(_state.get("render_scale", 1.0)))
 	position = game_offset + (pos + shake_offset) * render_scale
 	scale = Vector2(render_scale, render_scale)
+	if bool(_state.get("mirrored", false)):
+		# 경화수월 반전(직접 부착 호스트): 전장 중심축(셰이크 포함) 기준 x 반전 + x 배율 음수(총구 방향도 뒤집힌다).
+		position.x = 2.0 * (float(_state.get("mirror_axis_x", 0.0)) + shake_offset.x * render_scale) - position.x
+		scale.x = -render_scale
 	_last_anchor_source = str(anchor.get("source", ""))
 	_update_core_quad(anchor)
 	_update_particles(anchor)

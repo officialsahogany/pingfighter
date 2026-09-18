@@ -670,6 +670,9 @@ func draw(canvas: CanvasItem, flow: Object, width: float = 760.0, height: float 
 	if canvas == null or flow == null or not flow.has_method("is_active") or not bool(flow.is_active()):
 		return
 	var phase_name := str(flow.get_phase_name())
+	if phase_name != "ROUTE_AIM":
+		# 경로 픽업 광원 호스트는 ROUTE_AIM 프레임만 sync 된다 — 다른 국면 프레임에서 내린다(잔상 방지).
+		_route_presentation.hide_route_collision_fx_host()
 	if phase_name == "NODE_MODAL":
 		_draw_node_modal(canvas, flow)
 		return
@@ -2439,6 +2442,18 @@ func build_route_pickup_visual_spec(pickup: Dictionary) -> Dictionary:
 
 func _draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
 	return _route_presentation._draw_route_pickup_feedback(canvas, flow)
+
+
+func prewarm_route_collision_fx_host(owner: Object) -> Node:
+	return _route_presentation.prewarm_route_collision_fx_host(owner)
+
+
+func hide_route_collision_fx_host() -> void:
+	_route_presentation.hide_route_collision_fx_host()
+
+
+func get_route_collision_fx_host() -> Node:
+	return _route_presentation.get_route_collision_fx_host()
 
 
 func debug_draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:

@@ -30,6 +30,11 @@ const TowerAscentRoutePickupFeedbackState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
 )
 
+const TowerRouteCollisionFxHost := preload(
+	"res://scripts/tower_ascent/tower_route_collision_fx_host.gd"
+)
+const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const TowerAscentRouteCollisionFxRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_collision_fx_renderer.gd"
 )
@@ -93,6 +98,10 @@ var _route_wind_vane_atlas_texture: Texture2D = null
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
+# 가산 halo/piece 전용 호스트(지도 국면 스코프). 경로 진입 프리웜이 만들고, 드로우 경로는 찾기/지연 부착만 한다.
+var _route_collision_fx_host: Node = null
+var _route_collision_fx_host_add_pending := false
+var _route_collision_layout: Object = BattleViewLayout.new()
 
 var _ember_pickup_drawer: Script = null
 
@@ -189,8 +198,12 @@ func _draw_route_aim(canvas: Object, flow: Object, width: float = 760.0, height:
 			canvas.draw_rect(label_rect, GOLD, false, 1.5)
 			canvas.draw_string(font, label_rect.position + Vector2(0.0, 21.0), fallback_label, HORIZONTAL_ALIGNMENT_CENTER, label_rect.size.x, 16, PAPER)
 	_draw_route_pickups(canvas, flow)
-	_draw_route_pickup_feedback(canvas, flow)
-	_draw_route_arrival_flash(canvas, flow)
+	if canvas is Node and _sync_route_collision_fx_host(canvas as Node, flow, width):
+		# 가산 halo/piece 는 전용 호스트 레이어가 그린다(2026-09-19); 보상 문구만 즉시 드로우에 남는다.
+		_draw_route_pickup_reward_text(canvas, flow)
+	else:
+		_draw_route_pickup_feedback(canvas, flow)
+		_draw_route_arrival_flash(canvas, flow)
 	_draw_route_aim_gauge(canvas, flow)
 	_draw_route_wind_indicator(canvas, flow, width)
 	var hint_x := width * 0.5 - 300.0
@@ -316,6 +329,17 @@ func _draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
 		canvas,
 		event_models
 	)
+	_draw_route_pickup_reward_text_models(canvas, event_models)
+	return rendered_fragments
+
+
+func _draw_route_pickup_reward_text(canvas: Object, flow: Object) -> void:
+	if canvas == null or flow == null or not flow.has_method("get_route_pickup_feedback_draw_models"):
+		return
+	_draw_route_pickup_reward_text_models(canvas, flow.get_route_pickup_feedback_draw_models())
+
+
+func _draw_route_pickup_reward_text_models(canvas: Object, event_models: Array) -> void:
 	for event_variant in event_models:
 		if not event_variant is Dictionary:
 			continue
@@ -354,11 +378,77 @@ func _draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
 					18,
 					Color(core_color, alpha)
 				)
-	return rendered_fragments
 
 
 func debug_draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
 	return _draw_route_pickup_feedback(canvas, flow)
+
+
+# 경로 진입(_enter_route_aim) 시 flow 가 부른다: 호스트 노드 그래프를 드로우 경로 밖에서 만든다.
+func prewarm_route_collision_fx_host(owner: Object) -> Node:
+	if not (owner is Node):
+		return null
+	var host: Node = _get_route_collision_fx_host(owner as Node, false)
+	if host != null and host.has_method("prewarm_runtime_nodes"):
+		host.prewarm_runtime_nodes()
+	return host
+
+
+# ROUTE_AIM 밖 프레임: 호스트를 내린다(경로 표현이 더는 sync 하지 않으므로 여기서 닫아야 잔상이 없다).
+func hide_route_collision_fx_host() -> void:
+	if _route_collision_fx_host != null and is_instance_valid(_route_collision_fx_host) and _route_collision_fx_host.visible:
+		_route_collision_fx_host.set_active(false)
+
+
+func get_route_collision_fx_host() -> Node:
+	return _route_collision_fx_host if _route_collision_fx_host != null and is_instance_valid(_route_collision_fx_host) else null
+
+
+# 프레임당 1회(ROUTE_AIM). 호스트가 트리에 없으면(첫 지연 부착 프레임) false → 호출자가 즉시 드로우로 폴백한다.
+func _sync_route_collision_fx_host(canvas: Node, flow: Object, width: float) -> bool:
+	var host: Node = _get_route_collision_fx_host(canvas, true)
+	if host == null or not host.has_method("sync") or not host.is_inside_tree():
+		return false
+	var pickup_models: Array = (
+		flow.get_route_pickup_feedback_draw_models()
+		if flow != null and flow.has_method("get_route_pickup_feedback_draw_models")
+		else []
+	)
+	var arrival_model: Dictionary = (
+		flow.get_route_arrival_flash_visual_model()
+		if flow != null and flow.has_method("get_route_arrival_flash_visual_model")
+		else {}
+	)
+	var layout: Dictionary = {}
+	if canvas is CanvasItem:
+		layout = _route_collision_layout.build_game_layout((canvas as CanvasItem).get_viewport_rect().size, width, PLAYFIELD_SIZE.y)
+	host.sync(_route_collision_fx_renderer, pickup_models, arrival_model, {
+		"game_offset": layout.get("game_offset", Vector2.ZERO),
+		"render_scale": layout.get("render_scale", 1.0),
+		"width": width,
+	})
+	return true
+
+
+func _get_route_collision_fx_host(canvas: Node, deferred: bool) -> Node:
+	if _route_collision_fx_host != null and is_instance_valid(_route_collision_fx_host) and not _route_collision_fx_host.is_queued_for_deletion():
+		return _route_collision_fx_host
+	_route_collision_fx_host = null
+	_route_collision_fx_host_add_pending = false
+	var existing: Node = BattleFxRegistry.find_host(canvas, TowerRouteCollisionFxHost.HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_route_collision_fx_host = existing
+		return _route_collision_fx_host
+	_route_collision_fx_host = TowerRouteCollisionFxHost.new()
+	_route_collision_fx_host.name = TowerRouteCollisionFxHost.HOST_NAME
+	_route_collision_fx_host.visible = false
+	if deferred:
+		if not _route_collision_fx_host_add_pending:
+			_route_collision_fx_host_add_pending = true
+			_route_collision_fx_host.attach_to_canvas(canvas, true)
+	else:
+		_route_collision_fx_host.attach_to_canvas(canvas, false)
+	return _route_collision_fx_host
 
 
 func _draw_route_arrival_flash(canvas: Object, flow: Object) -> int:

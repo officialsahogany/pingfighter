@@ -822,6 +822,9 @@ func _sync_blast_fx_host(canvas: CanvasItem, shake_offset: Vector2, node_fx_layo
 		"playfield_size_screen": node_fx_layout.get("game_size", Vector2(760.0, 750.0) * render_scale),
 		"hit": blast_vfx_hit,
 		"render_scale": render_scale,
+		# 경화수월 반전(직접 부착 호스트): 축 = 전장 중심 + 셰이크(스크린 px).
+		"mirrored": bool(node_fx_layout.get("mirrored", false)),
+		"mirror_axis_x": float(node_fx_layout.get("mirror_axis_x", 0.0)) + shake_offset.x * render_scale,
 	}, true)
 	return host.is_inside_tree()
 

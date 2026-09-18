@@ -199,6 +199,12 @@ func set_active(enabled: bool) -> void:
 		_ball_copy_state = {}
 
 
+# HUD 스크린 공간 호스트: 경화수월 반전이 배틀 스코프를 뒤집어도 HUD 구슬은 제자리다 → 스크린 스코프에 붙는다
+# (suspend 는 배틀 스코프와 같이 받는다).
+func attach_to_canvas(canvas: Node, deferred: bool = false) -> void:
+	BattleFxRegistry.attach_screen_host(self, canvas, deferred)
+
+
 func tear_down(free_self: bool = false) -> void:
 	set_active(false)
 	_last_active_sync_msec = 0

@@ -14,8 +14,9 @@ extends "res://scripts/core/battle_field_fx_host.gd"
 # 경계의 tear_down_from_canvas 가 이 호스트도 내리지만(GRT-062), 탑 진입·이벤트 전투 복귀의 suspend 가 배틀 스코프를
 # 숨겨도 이 호스트의 부모는 숨지 않는다 — ROUTE_AIM 픽업 솟구침은 지도 국면에서 떠야 한다(코덱스 리뷰 P2 67b98d41e,
 # 2026-09-19; 불씨 비행 호스트와 같은 지도 국면 사정). 드로어는 살아 있는 이벤트가 없는 프레임에 set_active(false) 로
-# 내리고, 상태의 clear() 도 숨긴다. 경화수월 좌우 반전(스테이지3 앨리스)은 node_fx_layout.mirrored 로 받아 씬 드로어의
-# 플레이필드 변환과 같게 원점을 오른쪽 끝으로 옮기고 x 배율을 뒤집는다(같은 리뷰 P2: 양수 배율만 적용해 반대편에 남았다). 물리 보간 OFF(GRT-039). 드로우 경로에서 new/load 없음: 재질은 prewarm_assets, 노드 그래프는
+# 내리고, 상태의 clear() 도 숨긴다. 경화수월 좌우 반전(스테이지3 앨리스)은 부모 스코프가 건다(BattleFxRegistry.
+# sync_playfield_mirror, 씬 드로어가 프레임당 1회) — 호스트는 unmirrored 스크린 배치만 한다(같은 리뷰 P2: 양수 배율만
+# 적용해 반대편에 남았다 → 후속 2026-09-19: 스코프 반전으로 모든 스코프 부착 호스트를 한 번에 맞춘다). 물리 보간 OFF(GRT-039). 드로우 경로에서 new/load 없음: 재질은 prewarm_assets, 노드 그래프는
 # prewarm_runtime_nodes(부트) 가 만든다(GRT-003/063). 게임플레이 RNG·판정·오디오 무접촉(표시 전용).
 
 const ADDITIVE_SHADER: Shader = preload("res://shaders/playfield/tower_route_collision_fx.gdshader")
@@ -33,7 +34,7 @@ var _layer: RiseLayer = null
 var _children_built := false
 var _last_sync_usec := 0
 var _game_size := GAME_SIZE
-var _mirrored := false
+var _layout_mirrored := false
 
 
 # 가산 재질을 가진 실제 그리기 노드. 상태의 draw() 가 여기(self)에 명령을 낸다 → 모든 명령이 이 노드의 재질로 렌더된다.
@@ -139,11 +140,10 @@ func sync(state: Object, layout: Dictionary, shake_offset: Vector2, now_msec: in
 	var render_scale: float = maxf(0.01, float(layout.get("render_scale", 1.0)))
 	_game_size = _as_vector2(layout.get("game_size", GAME_SIZE * render_scale), GAME_SIZE * render_scale) / render_scale
 	_playfield_clip.size = _game_size
-	var game_offset: Vector2 = _as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
-	_mirrored = bool(layout.get("mirrored", false))
-	# 경화수월 반전: 씬 드로어 _resolve_playfield_transform 과 같은 변환(origin.x += width·rs, scale.x = -rs).
-	position = game_offset + (Vector2(_game_size.x * render_scale, 0.0) if _mirrored else Vector2.ZERO)
-	scale = Vector2(-render_scale if _mirrored else render_scale, render_scale)
+	_layout_mirrored = bool(layout.get("mirrored", false))
+	# 경화수월 반전은 부모 스코프(BattleFxRegistry.sync_playfield_mirror)가 건다 — 여기서는 unmirrored 배치만.
+	position = _as_vector2(layout.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	scale = Vector2(render_scale, render_scale)
 	_layer.state = state
 	_layer.shake_offset = shake_offset
 	_layer.now_msec = now_msec
@@ -194,7 +194,8 @@ func get_debug_status() -> Dictionary:
 		),
 		"material_build_count": _material_build_count,
 		"last_sync_usec": _last_sync_usec,
-		"mirrored": _mirrored,
+		"layout_mirrored": _layout_mirrored,
+		"mirrored": is_inside_tree() and get_global_transform().x.x < 0.0,
 		"map_phase_scope": get_parent() != null and BattleFxRegistry.is_map_phase_scope(get_parent()),
 	}
 

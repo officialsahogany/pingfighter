@@ -2,8 +2,12 @@ extends Node2D
 
 const ATTACHMENT_SCOPE_META := &"battle_fx_attachment_scope"
 
-# Identity canvas transform: each effect retains its own clipping and layout.
+# Identity canvas transform unless the playfield mirror is active: each effect
+# retains its own clipping and layout, and the registry flips the whole scope
+# around the playfield centre while 경화수월 is on (sync_playfield_mirror).
 var battle_enabled := true
+var playfield_mirrored := false
+var playfield_mirror_axis_x := 0.0
 var _pending_roots: Array[WeakRef] = []
 
 
@@ -22,6 +26,16 @@ func set_battle_enabled(enabled: bool) -> void:
 	battle_enabled = enabled
 	visible = enabled
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
+
+
+# x' = 2·axis − x : 전장 중심축(셰이크 포함) 기준 좌우 반전. y·크기는 그대로다. 반전이 꺼지면 항등.
+func set_playfield_mirror(mirrored: bool, axis_x: float) -> void:
+	playfield_mirrored = mirrored
+	playfield_mirror_axis_x = axis_x
+	if mirrored:
+		transform = Transform2D(Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(2.0 * axis_x, 0.0))
+	else:
+		transform = Transform2D.IDENTITY
 
 
 func attach(host: Node, deferred: bool) -> void:

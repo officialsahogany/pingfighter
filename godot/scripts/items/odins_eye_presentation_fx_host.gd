@@ -75,6 +75,11 @@ func sync_state(
 	position = _as_vector2(layout.get("game_offset", Vector2.ZERO))
 	var render_scale: float = maxf(0.001, float(layout.get("render_scale", 1.0)))
 	scale = Vector2(render_scale, render_scale)
+	if bool(layout.get("mirrored", false)):
+		# 경화수월 반전(직접 부착 호스트): 내용은 전장 좌표(pos+shake)로 그리므로 원점을 오른쪽 끝(+2·shake)으로 옮기고
+		# x 배율을 음수로 — 즉시 드로우의 mirrored 원점(셰이크 포함)과 같은 자리.
+		position.x = 2.0 * (float(layout.get("mirror_axis_x", 0.0)) + _shake_offset.x * render_scale) - position.x
+		scale.x = -render_scale
 	_game_size = Vector2(layout.get("game_size", GAME_SIZE * render_scale)) / render_scale
 	_playfield_clip.size = _game_size
 	_draw_bridge.size = _game_size

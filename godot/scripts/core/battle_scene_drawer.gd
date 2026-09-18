@@ -7,6 +7,7 @@ const PerkHudStrip := preload("res://scripts/hud/runtime_perk_hud_strip_renderer
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const VictoryHighlightPillarTrace := preload("res://scripts/core/victory_highlight_pillar_trace.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const PlayerCharacterRuntime := preload(
 	"res://scripts/characters/player_character_runtime.gd"
 )
@@ -632,6 +633,13 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 	var height: float = float(surface.get("height", 750.0))
 	var pillar_width: float = float(surface.get("pillar_width", 80.0))
 	var transform_state: Dictionary = _resolve_playfield_transform(surface)
+	# 노드 FX 스코프도 같은 플레이필드 변환(경화수월 반전)을 받는다 — 축 = 전장 중심(origin 은 셰이크 포함).
+	BattleFxRegistry.sync_playfield_mirror(
+		canvas,
+		bool(transform_state.get("mirrored", false)),
+		_get_vector2(transform_state, "origin", Vector2.ZERO).x
+		- width * absf(_get_vector2(transform_state, "scale", Vector2.ONE).x) * 0.5
+	)
 	# 풀블리드 세로 레터박스 띠 두께(전장 단위): 탑 비전투 패널 덮개가 띠까지 덮는 데 쓴다(PW-11).
 	transform_state["letterbox_band"] = TowerNoncombatPanel.WideFloor.grade_band_field_px(surface, width)
 	canvas.draw_set_transform(

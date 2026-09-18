@@ -76,6 +76,8 @@ func build(owner: Object, shake_offset: Vector2, registry) -> Dictionary:
 		"current_stage": int(_get_owner_value(owner, "current_stage", 1)),
 		"stage1_boss_variant": str(_get_owner_value(owner, "stage1_boss_variant", "dalji")),
 		"stage_boss_variant": str(_get_owner_value(owner, "stage_boss_variant", "")),
+		# 경화수월 반전(스테이지3 앨리스): 직접 부착 노드 호스트(총기·오딘의 눈)가 자기 반전을 걸 때 읽는다.
+		"stage3_alice_mirror_active": bool(_get_owner_value(owner, "stage3_alice_mirror_active", false)),
 		"weather_type": str(_get_owner_value(owner, "weather_type", "")),
 		"weather_active": bool(_get_owner_value(owner, "weather_event_active", false)),
 		"weather_event_active": bool(_get_owner_value(owner, "weather_event_active", false)),

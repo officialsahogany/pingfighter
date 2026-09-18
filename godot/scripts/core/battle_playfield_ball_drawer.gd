@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
+const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 
 const ENERGY_BALL_DISABLE_FX_HOST_HIDE_FIXTURE_ENV := (
@@ -309,4 +310,7 @@ func _build_node_fx_layout(
 		"render_scale": render_scale,
 		"game_offset": game_offset,
 		"shake_offset": shake_offset,
+		# 경화수월 반전: 기력구 FX 호스트는 캔버스 직속(스코프 밖)이라 자기 반전을 건다(canvas = 배틀 씬 오너).
+		"mirrored": BattleSceneOwnerReader.is_alice_mirror_active(canvas),
+		"mirror_axis_x": game_offset.x + width * render_scale * 0.5,
 	}

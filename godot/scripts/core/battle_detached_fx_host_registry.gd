@@ -2,10 +2,17 @@ extends RefCounted
 
 const BattleFieldFxScope := preload("res://scripts/core/battle_field_fx_scope.gd")
 const SCOPE_NAME := "BattleFieldFxScope"
-# 지도 국면 스코프: 탑 진입·이벤트 전투 복귀의 suspend_from_canvas 는 배틀 스코프만 숨긴다. ROUTE_AIM 픽업처럼 지도 국면에서도
-# 떠야 하는 표현 호스트(획득 솟구침)는 이 스코프에 붙는다. suspend 의 tear_down(호스트 자체 숨김)은 그대로 받고 다음
-# live sync 가 다시 켠다(코덱스 리뷰 P2 67b98d41e, 2026-09-19). 전투 전용 FX 는 계속 SCOPE_NAME 을 쓴다.
+# 스코프 종류(캔버스마다 최대 3개, 필요할 때 만든다):
+# - SCOPE_BATTLE: 전투 전용 플레이필드 FX. 탑 진입·이벤트 전투 복귀의 suspend 가 숨긴다. 경화수월 반전을 받는다.
+# - SCOPE_MAP_PHASE: ROUTE_AIM 픽업 솟구침·경로 픽업 광원처럼 지도 국면에서도 떠야 하는 플레이필드 표현 호스트.
+#   suspend 는 이 스코프를 숨기지 않고 등록 대상 tear_down(호스트 자체 숨김)만 한다 — 다음 live sync 가 다시 켠다
+#   (코덱스 리뷰 P2 67b98d41e, 2026-09-19). 경화수월 반전을 받는다.
+# - SCOPE_SCREEN: HUD 등 스크린 공간 호스트(구슬 찌그러짐). suspend 는 배틀 스코프처럼 받지만 반전은 절대 받지 않는다.
+const SCOPE_BATTLE := 0
+const SCOPE_MAP_PHASE := 1
+const SCOPE_SCREEN := 2
 const MAP_PHASE_SCOPE_NAME := "BattleFieldFxMapPhaseScope"
+const SCREEN_SCOPE_NAME := "BattleFieldFxScreenScope"
 const GROUP_SCOPED_BATTLE_FX := &"scoped_battle_fx"
 
 const GROUP_PLAYER_RAIN_WETNESS := &"player_rain_wetness"
@@ -42,24 +49,51 @@ static func attach_host(
 	deferred: bool = false,
 	attachment_root: Node = null,
 	group: StringName = GROUP_SCOPED_BATTLE_FX,
-	map_phase: bool = false
+	scope_kind: int = SCOPE_BATTLE
 ) -> void:
 	if not is_instance_valid(host) or not is_instance_valid(canvas):
 		return
 	assert(host.has_method("tear_down"), "Battle FX attachment requires explicit tear_down")
 	assert(attachment_root == null or attachment_root == host or attachment_root.is_ancestor_of(host))
 	register_target(host, canvas, group)
-	var scope: BattleFieldFxScope = _get_scope(canvas, map_phase)
+	var scope: BattleFieldFxScope = _get_scope(canvas, scope_kind)
 	scope.attach(attachment_root if attachment_root != null else host, deferred)
 
 
-# 지도 국면에서도 보여야 하는 표현 호스트 전용 진입점(MAP_PHASE_SCOPE_NAME 참조).
+# 지도 국면에서도 보여야 하는 플레이필드 표현 호스트 전용 진입점(SCOPE_MAP_PHASE 참조).
 static func attach_map_phase_host(host: Node, canvas: Node, deferred: bool = false) -> void:
-	attach_host(host, canvas, deferred, null, GROUP_SCOPED_BATTLE_FX, true)
+	attach_host(host, canvas, deferred, null, GROUP_SCOPED_BATTLE_FX, SCOPE_MAP_PHASE)
+
+
+# HUD 등 스크린 공간 호스트 전용 진입점(SCOPE_SCREEN 참조): 경화수월 반전을 받지 않는다.
+static func attach_screen_host(host: Node, canvas: Node, deferred: bool = false) -> void:
+	attach_host(host, canvas, deferred, null, GROUP_SCOPED_BATTLE_FX, SCOPE_SCREEN)
 
 
 static func is_map_phase_scope(node: Node) -> bool:
 	return node is BattleFieldFxScope and str(node.name) == MAP_PHASE_SCOPE_NAME
+
+
+static func is_screen_scope(node: Node) -> bool:
+	return node is BattleFieldFxScope and str(node.name) == SCREEN_SCOPE_NAME
+
+
+# 경화수월(스테이지3 앨리스) 좌우 반전: 즉시 드로우는 draw_set_transform 으로 뒤집히지만 노드 호스트는 그 변환을 물려받지
+# 않는다(코덱스 리뷰 P2 67b98d41e: 솟구침이 반대편에 남았다). 씬 드로어가 프레임당 1회 플레이필드 변환을 해석한 직후
+# 이 함수로 배틀·지도 국면 스코프에 "전장 중심축(셰이크 포함) 기준 x 반전"을 건다 — 스코프 자식 호스트는 unmirrored
+# 스크린 배치를 그대로 두고도 플레이어와 같은 자리에, 같은 방향으로 뒤집혀 그려진다. 스크린 스코프(HUD)는 건드리지 않는다.
+# 반전이 꺼지면 항등으로 되돌린다. axis_x = origin.x − width·rs/2 (origin 은 셰이크를 포함한 플레이필드 변환 원점).
+static func sync_playfield_mirror(canvas: Node, mirrored: bool, axis_x: float) -> void:
+	if not is_instance_valid(canvas):
+		return
+	for entry: Dictionary in _scopes:
+		var scope := (entry["scope"] as WeakRef).get_ref() as BattleFieldFxScope
+		var owner: Node = (entry["owner"] as WeakRef).get_ref() as Node
+		if not is_instance_valid(scope) or not _target_belongs_to_canvas(scope, owner, canvas):
+			continue
+		if int(entry.get("kind", SCOPE_BATTLE)) == SCOPE_SCREEN:
+			continue
+		scope.set_playfield_mirror(mirrored, axis_x)
 
 
 static func find_host(canvas: Node, host_name: String) -> Node:
@@ -125,26 +159,32 @@ static func _is_suspended(canvas: Node) -> bool:
 	return false
 
 
-static func _get_scope(canvas: Node, map_phase: bool = false) -> BattleFieldFxScope:
+static func _get_scope(canvas: Node, scope_kind: int = SCOPE_BATTLE) -> BattleFieldFxScope:
 	for index in range(_scopes.size() - 1, -1, -1):
 		var entry: Dictionary = _scopes[index]
 		var existing_scope := (entry["scope"] as WeakRef).get_ref() as BattleFieldFxScope
 		if not is_instance_valid(existing_scope) or existing_scope.is_queued_for_deletion():
 			_scopes.remove_at(index)
-		elif (entry["owner"] as WeakRef).get_ref() == canvas and bool(entry.get("map_phase", false)) == map_phase:
+		elif (entry["owner"] as WeakRef).get_ref() == canvas and int(entry.get("kind", SCOPE_BATTLE)) == scope_kind:
 			return existing_scope
 	var scope := BattleFieldFxScope.new()
-	scope.name = MAP_PHASE_SCOPE_NAME if map_phase else SCOPE_NAME
+	match scope_kind:
+		SCOPE_MAP_PHASE:
+			scope.name = MAP_PHASE_SCOPE_NAME
+		SCOPE_SCREEN:
+			scope.name = SCREEN_SCOPE_NAME
+		_:
+			scope.name = SCOPE_NAME
 	# 지도 국면 스코프는 suspend 상태와 무관하게 항상 켜져 있다(호스트는 자기 tear_down 으로만 내려간다).
-	scope.set_battle_enabled(true if map_phase else not _is_suspended(canvas))
-	_scopes.append({"scope": weakref(scope), "owner": weakref(canvas), "map_phase": map_phase})
+	scope.set_battle_enabled(true if scope_kind == SCOPE_MAP_PHASE else not _is_suspended(canvas))
+	_scopes.append({"scope": weakref(scope), "owner": weakref(canvas), "kind": scope_kind})
 	canvas.add_child(scope)
 	return scope
 
 
 static func _set_scopes_enabled(canvas: Node, enabled: bool) -> void:
 	for entry: Dictionary in _scopes:
-		if bool(entry.get("map_phase", false)):
+		if int(entry.get("kind", SCOPE_BATTLE)) == SCOPE_MAP_PHASE:
 			continue
 		var scope := (entry["scope"] as WeakRef).get_ref() as BattleFieldFxScope
 		var owner: Node = (entry["owner"] as WeakRef).get_ref() as Node
