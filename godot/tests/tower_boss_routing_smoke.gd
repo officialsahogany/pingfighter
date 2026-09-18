@@ -155,7 +155,8 @@ func _verify_run_progress_survives_two_combat_preparations() -> void:
 		"run_id": "progress-reentry",
 		"map_seed": 73191,
 		"current_stage": 1,
-		"run_state": {"gold": 19, "muhon": 23, "chance_gems": 2},
+		# 불씨는 기본값(7/7)이 아닌 값을 심어 두 번째 준비 뒤에도 값 자체가 보존되는지 본다(코덱스 리뷰 P2, c11e58148).
+		"run_state": {"gold": 19, "muhon": 23, "chance_gems": 2, "ember_current": 4, "ember_max": 11},
 	}), "progress fixture first combat must prepare")
 	_expect(flow.begin_vertical_slice(null, Callable()), "progress fixture first combat must enter route selection")
 	var purchase_history: Array = flow.get("_purchase_history")
@@ -182,10 +183,16 @@ func _verify_run_progress_survives_two_combat_preparations() -> void:
 		int(run_state.get("gold", -1)) == 19
 			and int(run_state.get("muhon", -1)) == 23
 			and int(run_state.get("prayer_count", -1)) == 0
-			and bool(run_state.get("prayer_locked", true)) == false
-			and run_state.has("ember_current") and run_state.has("ember_max"),
+			and bool(run_state.get("prayer_locked", true)) == false,
 		"second prepare must preserve all run economy fields: %s"
 		% str(run_state)
+	)
+	var live_run: Object = flow.get("_run_state")
+	_expect(
+		int(run_state.get("ember_current", -1)) == 4 and int(run_state.get("ember_max", -1)) == 11
+			and int(live_run.get_ember()) == 4 and int(live_run.get_ember_max()) == 11,
+		"second prepare must preserve the seeded 4/11 ember life, not reset it to the 7/7 default (snapshot %s/%s, live %s/%s)"
+		% [run_state.get("ember_current"), run_state.get("ember_max"), live_run.get_ember(), live_run.get_ember_max()]
 	)
 	_expect((snapshot.get("purchase_history", []) as Array).size() == 1, "second prepare must preserve purchase history")
 	_expect((snapshot.get("generated_shop_inventory", []) as Array).size() == 1, "second prepare must preserve generated inventory")
