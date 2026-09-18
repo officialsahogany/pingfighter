@@ -54,7 +54,10 @@ static func _build_layout(offset: Vector2, size: Vector2, gameplay_width: float,
 		return {}
 	var height: float = minf(maxf(30.0, floorf(41.0 * size.x / gameplay_width)), offset.y * 0.92 * 142.0 / 174.0)
 	if wide:
-		height = maxf(30.0, floorf(41.0 * size.x / gameplay_width))
+		# 프레임 레이아웃(2026-09-18): 상단 띠(offset.y)는 바 자연 높이(41 전장 단위)만큼 예약된다. 창이 프레임보다
+		# 세로로 길어 띠가 더 두꺼우면(16:10) 바가 띠를 따라 최대 1.35배까지 자라 띠와 전장 사이에 빈틈을 남기지 않는다.
+		var natural: float = maxf(30.0, floorf(41.0 * size.x / gameplay_width))
+		height = clampf(floorf(offset.y * 0.92 * 142.0 / 174.0), natural, floorf(natural * 1.35))
 	var scale: float = height / BOARD_SOURCE.size.y
 	# 레일 구간. 760 은 전장 폭 그대로(명판은 전장 밖 필러). 풀블리드는 창 전폭: 초광폭(21:9 등)에서는 전장이
 	# 창 가운데 놓여 양옆에 레터박스 기둥(offset.x)이 생기는데, 띠는 그 기둥까지 덮어 창 끝에서 끝까지 닫힌다

@@ -13,6 +13,13 @@ const DEFAULT_BOSS_LANE_Y := 25.0
 const FULL_BLEED_BOSS_LANE_OFFSET := 24.0
 const DEFAULT_PLAYER_LANE_Y := 700.0
 const FULL_BLEED_PLAYER_LANE_OFFSET := 12.0
+# 풀블리드 프레임(전장 단위, 사용자 결정 2026-09-18 "어떤 모니터든 같은 구도"): 창에 맞추는 것은 전장 750 이 아니라
+# [상단 HUD 바 띠][전장][최소 하단 여백] 프레임이다. 상단 바 자연 높이 41(ember_top_bar_chrome) + 여백 3, 하단 8.
+# 16:9 는 세로가 기준이 돼 좌우에 얇은 배경 띠가 남고(기둥 배경이 창 전체를 덮으므로 검지 않다), 16:10 처럼 세로가
+# 남으면 바가 TOP_GROW_MAX 만큼 자란 뒤 나머지가 하단 띠로 간다. 760 레거시·모바일은 예약 0(종전 여백 규칙).
+const FULL_BLEED_TOP_RESERVE := 44.0
+const FULL_BLEED_BOTTOM_RESERVE := 8.0
+const FULL_BLEED_TOP_GROW_MAX := 14.0
 # 탑 흐름 국면 중 층 폭(width_for_stage)을 유지하는 국면. MAP_OVERLAY 는 밑에 깔린 폭을 그대로 둔다(목록 밖).
 const BATTLE_WIDTH_FLOW_PHASES := [
 	"COMBAT", "MAP_TRANSITION", "ROUTE_AIM",
@@ -68,6 +75,13 @@ static func get_legacy_panel_offset_x(width: float) -> float:
 
 static func get_layout_margins_y(width: float, legacy_margin: float = 30.0) -> Vector2:
 	return Vector2.ZERO if is_full_bleed(width) else Vector2(legacy_margin, legacy_margin)
+
+
+# 풀블리드 프레임 예약(전장 단위). 화면 px 여백(get_layout_margins_y)과 달리 배율에 따라 커진다.
+static func get_frame_reserve(width: float) -> Dictionary:
+	if not is_full_bleed(width):
+		return {"top": 0.0, "bottom": 0.0, "top_grow_max": 0.0}
+	return {"top": FULL_BLEED_TOP_RESERVE, "bottom": FULL_BLEED_BOTTOM_RESERVE, "top_grow_max": FULL_BLEED_TOP_GROW_MAX}
 
 
 static func width_for_stage(stage_id: int, mobile: bool = false) -> float:

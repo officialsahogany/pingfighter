@@ -838,6 +838,9 @@ func build_game_layout(view_size: Vector2, game_width: float, game_height: float
 			"render_scale": 1.0,
 		}
 
+	var reserve := PlayfieldWidthPolicy.get_frame_reserve(game_width)
+	if float(reserve.get("top", 0.0)) > 0.0 or float(reserve.get("bottom", 0.0)) > 0.0:
+		return _build_full_bleed_frame_layout(view_size, layout_rect, game_width, game_height, reserve)
 	var render_margin_y: float = _get_render_margin_y(layout_rect)
 	var margins := PlayfieldWidthPolicy.get_layout_margins_y(game_width, render_margin_y)
 	var available_height: float = max(1.0, layout_rect.size.y - margins.x - margins.y)
@@ -854,6 +857,33 @@ func build_game_layout(view_size: Vector2, game_width: float, game_height: float
 		"game_offset": game_offset,
 		"game_size": game_size,
 		"render_scale": render_scale,
+	}
+
+
+# 풀블리드 프레임: [상단 바 띠][전장][하단 최소 여백] 을 창에 맞춘다(전장 단위 예약 × 배율). 세로가 남으면 위 띠가
+# top_grow_max 까지 자란 뒤 나머지가 아래 띠로 가고, 가로가 남으면 전장을 가운데 둔다(좌우 띠는 기둥 배경이 채운다).
+# 어떤 창 비율이든 "바 위·전장 아래·하단 최소" 구도가 같다.
+func _build_full_bleed_frame_layout(view_size: Vector2, layout_rect: Rect2, game_width: float, game_height: float, reserve: Dictionary) -> Dictionary:
+	var top: float = maxf(0.0, float(reserve.get("top", 0.0)))
+	var bottom: float = maxf(0.0, float(reserve.get("bottom", 0.0)))
+	var frame_height: float = game_height + top + bottom
+	var available_width: float = max(1.0, layout_rect.size.x)
+	var available_height: float = max(1.0, layout_rect.size.y)
+	var render_scale: float = min(available_width / game_width, available_height / frame_height)
+	var game_size := Vector2(game_width * render_scale, game_height * render_scale)
+	var leftover: float = max(0.0, available_height - frame_height * render_scale)
+	var top_extra: float = min(leftover, maxf(0.0, float(reserve.get("top_grow_max", 0.0))) * render_scale)
+	var top_band: float = top * render_scale + top_extra
+	var game_offset := layout_rect.position + Vector2((layout_rect.size.x - game_size.x) * 0.5, top_band)
+	return {
+		"view_size": view_size,
+		"safe_rect": layout_rect,
+		"game_offset": game_offset,
+		"game_size": game_size,
+		"render_scale": render_scale,
+		"top_band": top_band,
+		"bottom_band": max(0.0, layout_rect.end.y - (game_offset.y + game_size.y)),
+		"side_band": max(0.0, (layout_rect.size.x - game_size.x) * 0.5),
 	}
 
 
