@@ -1,8 +1,8 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-const BODY_FIELDS := ["center", "radius", "scale", "drawer", "atlas_texture", "atlas_column", "atlas_row"]
-const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "frame_spin_angle", "rim", "static_lod", "bell_texture", "glass_cache", "painted_orb"]
+const BODY_FIELDS := ["center", "radius", "scale", "drawer", "atlas_texture", "atlas_column", "atlas_row", "tokens", "max_tokens", "static_lod"]
+const GLASS_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "frame_spin_angle", "rim", "static_lod", "bell_texture", "glass_cache", "painted_orb", "bell_wobble"]
 const COUNT_FIELDS := ["center", "radius", "scale", "drawer", "tokens", "max_tokens", "show_count", "static_lod", "font"]
 const BLOCKED_FIELDS := ["center", "radius", "scale", "drawer", "atlas", "frame_texture", "blocked_alpha"]
 
@@ -38,6 +38,10 @@ const TOKEN_INNER_RADIUS_RATIO := 50.0 / 55.0
 # 63.25px there, so half a pixel of guard keeps the fill inside the socket
 # without reintroducing the old 5px ring of bare background.
 const SOCKET_GUARD_BASE_PX := 0.5
+# 피드백29-1: 토큰 충전 완료 플래시 동안 장식 방울이 고리를 축으로 감쇠 진자처럼 흔들린다.
+const BELL_WOBBLE_AMPLITUDE_RAD := 0.26
+const BELL_WOBBLE_FREQUENCY_HZ := 4.0
+const BELL_WOBBLE_DAMPING := 3.2
 
 var body_renderer: Object = PillarDashOrbBodyRenderer.new()
 var token_renderer: Object = PillarDashTokenRenderer.new()
@@ -85,10 +89,10 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		var fields: Array = []
 		match part:
 			0:
-				key = geometry + [selection.get("texture", null), selection.get("column", -1), selection.get("row", -1)]
+				key = geometry + [selection.get("texture", null), selection.get("column", -1), selection.get("row", -1), tokens, max_tokens, context.get("pillar_hud_static_lod", false)]
 				fields = BODY_FIELDS
 			2:
-				key = geometry + [atlas, frame_texture, 0.0 if atlas else context.get("frame_spin_angle", 0.0), rim, context.get("pillar_hud_static_lod", false), context.get("bell_cell_texture", null), glass_key, context.get("painted_orb", false)]
+				key = geometry + [atlas, frame_texture, 0.0 if atlas else context.get("frame_spin_angle", 0.0), rim, context.get("pillar_hud_static_lod", false), context.get("bell_cell_texture", null), glass_key, context.get("painted_orb", false), is_bell_wobbling(context)]
 				fields = GLASS_FIELDS
 			4:
 				key = geometry + [tokens, max_tokens, context.get("show_count_text", true), context.get("pillar_hud_static_lod", false), ThemeDB.fallback_font]
@@ -193,13 +197,14 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 				pillar_drawer.draw_pillar_orb_glass_lod(canvas, center, content_radius, glass_rim_color)
 			else:
 				pillar_drawer.draw_pillar_orb_glass(canvas, center, content_radius, glass_rim_color)
-		token_renderer.draw_decorative_bell_overlay(
-			canvas,
-			center,
-			inner_radius,
-			context,
-			content_radius if state_atlas_drawn else -1.0
-		)
+		if not is_bell_wobbling(context):
+			token_renderer.draw_decorative_bell_overlay(
+				canvas,
+				center,
+				inner_radius,
+				context,
+				content_radius if state_atlas_drawn else -1.0
+			)
 	if part in [-1, 3]:
 		# The rainbow ring + sector + half-ready overlays migrated to the GPU shader
 		# host. When the host is wired into the context
@@ -213,6 +218,16 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 
 		if flash_timer > 0.0 and not static_hud_lod:
 			token_renderer.draw_flash(canvas, center, radius, flash_timer / flash_duration, scale_factor, context)
+		if is_bell_wobbling(context):
+			# 피드백29-1: 흔들리는 동안의 방울은 연속 파트에서 그린다(정적 유리 파트는 그 동안 방울을 비운다).
+			token_renderer.draw_decorative_bell_overlay(
+				canvas,
+				center,
+				inner_radius,
+				context,
+				content_radius if state_atlas_drawn else -1.0,
+				get_bell_wobble_angle(flash_timer, flash_duration)
+			)
 
 		var ring_phase: float = fmod(t * 0.9, 1.0)
 		var ring_r: float = radius * (0.5 + ring_phase * 0.5)
@@ -238,6 +253,21 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 		var dash_block_tint_alpha := get_dash_block_tint_alpha(context)
 		if dash_block_tint_alpha > 0.0:
 			_draw_dash_blocked_tint(canvas, center, content_radius, scale_factor, dash_block_tint_alpha)
+
+
+# 피드백29-1: 충전 완료 플래시가 살아 있는 동안(정적 LOD 제외) 방울이 흔들린다.
+func is_bell_wobbling(context: Dictionary) -> bool:
+	return float(context.get("flash_timer", 0.0)) > 0.0 and not bool(context.get("pillar_hud_static_lod", false))
+
+
+# 감쇠 진자: 플래시 시작에서 0 으로 출발해 흔들리다 플래시 끝에서 다시 0 (정적 방울로 이음새 없이 복귀).
+func get_bell_wobble_angle(flash_timer: float, flash_duration: float) -> float:
+	var duration: float = maxf(0.001, flash_duration)
+	var remaining: float = clampf(flash_timer, 0.0, duration)
+	if remaining <= 0.0:
+		return 0.0
+	var elapsed: float = duration - remaining
+	return BELL_WOBBLE_AMPLITUDE_RAD * sin(elapsed * TAU * BELL_WOBBLE_FREQUENCY_HZ) * exp(-BELL_WOBBLE_DAMPING * elapsed) * (remaining / duration)
 
 
 func get_dash_block_tint_alpha(context: Dictionary) -> float:

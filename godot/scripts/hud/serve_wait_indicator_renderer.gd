@@ -59,13 +59,13 @@ func _draw_player_serve(
 	var serve_rect: Rect2 = _draw_text_centered(canvas, center, serve_label, SERVE_FONT_SIZE, Color.WHITE)
 	_draw_accent_line(canvas, width, serve_rect, accent_color)
 
-	var info_text := LanguageSettings.translate_text("수동 서브 · SPACE / 클릭 / A·X·RT")
+	var info_text := LanguageSettings.translate_text("수동 선공 · SPACE / 클릭 / A·X·RT")
 	if serve_timer >= 1.0:
 		var remaining: int = int(max(0.0, ceil(PLAYER_AUTO_SERVE_DELAY - serve_timer)))
 		if remaining > 0:
-			info_text = LanguageSettings.translate_text("%d초 후 자동 서브") % remaining
+			info_text = LanguageSettings.translate_text("%d초 후 자동 선공") % remaining
 		else:
-			info_text = LanguageSettings.translate_text("자동 서브")
+			info_text = LanguageSettings.translate_text("자동 선공")
 	var info_color := Color(0.78, 0.78, 0.78)
 	if serve_timer >= PLAYER_AUTO_SERVE_DELAY:
 		info_color = Color(1.0, 1.0, 0.39)
@@ -209,7 +209,7 @@ func _draw_text_centered(
 
 func _get_serve_label(player_serves: bool, context: Dictionary) -> String:
 	if player_serves:
-		return LanguageSettings.translate_text("플레이어 서브")
+		return LanguageSettings.translate_text("플레이어 선공")
 	var boss_name: String = _resolve_boss_name(context)
 	return LanguageSettings.translate("hud.serve_wait.boss_turn_format") % boss_name
 

@@ -80,6 +80,8 @@ func build_boss_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dic
 		"show_half_label": false,
 		"glass_rim_color": Color(0.86, 0.56, 1.0, 1.0),
 		"orb_outer_glow_color": Color(0.62, 0.26, 1.0, 1.0),
+		# 피드백29-12: 보스 오브는 거의 늘 1/1 이라 광륜을 플레이어보다 옅게 둔다.
+		"orb_ready_glow_alpha": 0.22,
 		"orb_metal_dark": Color(0.10, 0.06, 0.16, 1.0),
 		"orb_metal_mid": Color(0.30, 0.20, 0.44, 1.0),
 		"orb_metal_light": Color(0.62, 0.46, 0.78, 1.0),

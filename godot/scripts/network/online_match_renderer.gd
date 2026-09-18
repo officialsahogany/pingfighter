@@ -97,11 +97,11 @@ func _draw_hud(canvas: CanvasItem, session: Object, state: Dictionary) -> void:
 	if phase == "countdown":
 		status = "대전 시작  %.1f" % maxf(0.0, float(session.countdown_remaining))
 	elif phase == "serve_wait":
-		status = "내 서브 — 클릭 또는 Enter" if bool(state.get("local_serves", false)) else "상대 서브 대기"
+		status = "내 선공 · 클릭 또는 Enter" if bool(state.get("local_serves", false)) else "상대 선공 대기"
 	elif phase == "finished":
 		status = "승리" if bool(state.get("winner_local", false)) else "패배"
 	canvas.draw_string(font, Vector2(0.0, FIELD_SIZE.y * 0.5 - 20.0), status, HORIZONTAL_ALIGNMENT_CENTER, FIELD_SIZE.x, 24, Color(0.82, 0.94, 1.0))
-	var footer := "온라인 한미량 미러전 · 이동 ← → · 대시 ↓ · 서브 클릭/Enter · ESC 나가기"
+	var footer := "온라인 한미량 미러전 · 이동 ← → · 대시 ↓ · 선공 클릭/Enter · ESC 나가기"
 	if session.role == "client":
 		footer += " · RTT %dms" % int(session.get_rtt_msec())
 	canvas.draw_string(font, Vector2(0.0, 250.0), footer, HORIZONTAL_ALIGNMENT_CENTER, FIELD_SIZE.x, 14, Color(0.65, 0.78, 0.88))

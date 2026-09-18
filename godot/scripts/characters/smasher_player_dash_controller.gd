@@ -164,6 +164,22 @@ func update_dash_motion(
 	}
 
 
+# 피드백29-9: 이동을 다른 소유자(근두운비행 등)가 맡는 프레임의 충전 전용 틱. 완료 피드백(HUD 플래시·소리)은 일반 경로와 같다.
+func update_dash_recharge_only(delta: float, deps: Dictionary) -> bool:
+	var dash_state: Object = deps.get("dash_state", null)
+	if dash_state == null or not dash_state.has_method("tick_recharge"):
+		return false
+	var completed: bool = bool(dash_state.tick_recharge(delta, deps.get("runtime_perk_state", null), deps.get("registry", null)))
+	if completed:
+		var feedback: Object = deps.get("feedback", null)
+		if feedback != null:
+			feedback.trigger_dash_flash()
+		var audio: Object = deps.get("audio", null)
+		if audio != null and audio.has_method("play_dash_charge"):
+			audio.play_dash_charge()
+	return completed
+
+
 func _start_dash(
 	direction: float,
 	is_half: bool,

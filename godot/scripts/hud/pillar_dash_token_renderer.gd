@@ -49,14 +49,16 @@ func draw_decorative_bell_overlay(
 	center: Vector2,
 	inner_radius: float,
 	context: Dictionary,
-	containment_radius: float = -1.0
+	containment_radius: float = -1.0,
+	swing_angle: float = 0.0
 ) -> void:
 	fill_renderer.draw_decorative_bell_overlay(
 		canvas,
 		center,
 		inner_radius,
 		context,
-		containment_radius
+		containment_radius,
+		swing_angle
 	)
 
 

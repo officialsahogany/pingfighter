@@ -44,6 +44,18 @@ const STATE_ATLAS_LIQUID_WINDOW_RATIO := (
 	* STATE_ATLAS_DRAW_DIAMETER_RATIO
 )
 
+# 피드백29-10/11/12 (2026-09-18): 페인티드 아틀라스 경로의 "가득 / 부분 / 빈" 읽기.
+# - 밝은 READY 셀은 토큰이 가득 찼을 때만 바탕이 된다. 부분 충전은 어두운 EXHAUSTED 바탕 위에 READY 셀의
+#   내부를 토큰 부채꼴(12시부터 시계 방향, 토큰 렌더러와 같은 각도 규약)로 잘라 얹는다: 액체 = 밝은 그림,
+#   빈 칸 = 어두운 그림. 예전엔 토큰 1개부터 내부 전체가 밝아져 액체와 구분되지 않았다.
+# - 가득 차기 전의 내부 창은 반투명 그늘로 한 단계 더 눌러 충전 중 부채꼴과의 대비를 키운다.
+# - 토큰이 하나라도 있으면(활주 가능) 액자 뒤에서 은은한 광륜이 번진다(비아틀라스 outer glow 의 후계).
+const STATE_ATLAS_READY_SECTOR_SEGMENTS := 24
+const STATE_ATLAS_EMPTY_WINDOW_SHADE := Color(0.03, 0.0, 0.01, 0.32)
+const READY_GLOW_RADIUS_RATIO := 1.34
+const READY_GLOW_PLATEAU_RATIO := 0.60
+const READY_GLOW_ALPHA := 0.34
+
 const OUTER_GLOW_LAYERS := 2
 const OUTER_GLOW_LAYERS_LOD := 1
 const AMBIENT_PARTICLE_COUNT := 2
@@ -63,6 +75,8 @@ func prewarm_caches(radius: float, context: Dictionary = {}, frame_radius: float
 		_get_color(context, "orb_background_outer", Color(0.06, 0.02, 0.03, 1.0)),
 		_get_color(context, "orb_background_inner", Color(0.18, 0.06, 0.09, 1.0))
 	)
+	if bool(get_state_atlas_selection(1, 1, context).get("uses_atlas", false)):
+		background_cache.prewarm_radial_glow(get_ready_glow_color(context), READY_GLOW_PLATEAU_RATIO)
 	if bool(context.get("compact_fallback_frame", false)):
 		var safe_radius: float = max(16.0, radius if frame_radius <= 0.0 else frame_radius)
 		var scale_factor: float = safe_radius / ORB_RADIUS_BASE
@@ -97,7 +111,19 @@ func draw(
 
 	var atlas_selection := get_state_atlas_selection(available_tokens, max_tokens, context)
 	if bool(atlas_selection.get("uses_atlas", false)):
+		var safe_max_tokens: int = maxi(1, max_tokens)
+		var safe_tokens: int = clampi(available_tokens, 0, safe_max_tokens)
+		var blocked: bool = bool(context.get("dash_blocked", false))
+		if should_draw_ready_glow(safe_tokens, context):
+			background_cache.draw_radial_glow(canvas, center, get_ready_glow_radius(radius), get_ready_glow_color(context), READY_GLOW_PLATEAU_RATIO)
 		_draw_state_atlas_cell(canvas, center, radius, atlas_selection)
+		if not blocked and safe_tokens < safe_max_tokens:
+			var window_radius: float = radius * STATE_ATLAS_LIQUID_WINDOW_RATIO
+			canvas.draw_circle(center, window_radius, STATE_ATLAS_EMPTY_WINDOW_SHADE)
+			for token_index in range(safe_tokens):
+				var sector: Dictionary = build_ready_token_sector(center, radius, window_radius, token_index, safe_max_tokens, atlas_selection)
+				if not sector.is_empty():
+					canvas.draw_polygon(sector["points"], PackedColorArray([Color.WHITE]), sector["uvs"], sector["texture"])
 		return true
 
 	var pulse: float = 0.5 + 0.5 * sin(t * 4.0)
@@ -141,7 +167,8 @@ func get_state_atlas_selection(available_tokens: int, max_tokens: int, context: 
 	var column := STATE_ATLAS_EXHAUSTED_COLUMN
 	if bool(context.get("dash_blocked", false)):
 		column = STATE_ATLAS_BLOCKED_COLUMN
-	elif safe_tokens > 0:
+	elif safe_tokens >= safe_max_tokens:
+		# 피드백29-11: 밝은 READY 바탕은 가득 찼을 때만. 부분 충전은 어두운 바탕 + READY 부채꼴(draw 참조).
 		column = STATE_ATLAS_READY_COLUMN
 	var cell_origin := Vector2i(column * STATE_ATLAS_CELL_SIZE.x, row * STATE_ATLAS_CELL_SIZE.y)
 	return {
@@ -170,6 +197,45 @@ func _draw_state_atlas_cell(
 		get_state_atlas_draw_rect(center, radius),
 		Rect2(source_rect)
 	)
+
+
+# 피드백29-12: 광륜은 정적 LOD·차단 상태·빈 오브에서는 꺼진다.
+func should_draw_ready_glow(available_tokens: int, context: Dictionary) -> bool:
+	return available_tokens > 0 and not bool(context.get("dash_blocked", false)) and not bool(context.get("pillar_hud_static_lod", false))
+
+
+func get_ready_glow_color(context: Dictionary) -> Color:
+	var glow: Color = _get_color(context, "orb_outer_glow_color", Color(0.92, 0.28, 0.28, 1.0))
+	# 보스 오브처럼 늘 가득 찬 오브는 컨텍스트가 더 옅은 알파를 줄 수 있다(포화 보라는 같은 알파에서 더 세게 읽힌다).
+	return Color(glow.r, glow.g, glow.b, clampf(float(context.get("orb_ready_glow_alpha", READY_GLOW_ALPHA)), 0.0, 1.0))
+
+
+func get_ready_glow_radius(radius: float) -> float:
+	return get_state_atlas_draw_diameter(radius) * 0.5 * READY_GLOW_RADIUS_RATIO
+
+
+# 피드백29-11: READY 셀 내부를 토큰 부채꼴로 잘라 얹기 위한 정점·UV. UV 는 아틀라스 전체 기준 0..1 (GRT-033).
+func build_ready_token_sector(center: Vector2, radius: float, window_radius: float, token_index: int, max_tokens: int, selection: Dictionary) -> Dictionary:
+	var texture_value: Variant = selection.get("texture", null)
+	if not (texture_value is Texture2D):
+		return {}
+	var texture: Texture2D = texture_value
+	var row: int = int(selection.get("row", STATE_ATLAS_PLAYER_ROW))
+	var cell_origin := Vector2(float(STATE_ATLAS_READY_COLUMN * STATE_ATLAS_CELL_SIZE.x), float(row * STATE_ATLAS_CELL_SIZE.y))
+	var draw_rect: Rect2 = get_state_atlas_draw_rect(center, radius)
+	var source_per_px: float = float(STATE_ATLAS_CELL_SIZE.x) / maxf(1.0, draw_rect.size.x)
+	var atlas_size := Vector2(float(texture.get_width()), float(texture.get_height()))
+	var sector_angle: float = TAU / float(maxi(1, max_tokens))
+	var start_rad: float = -PI * 0.5 + sector_angle * float(token_index)
+	var points := PackedVector2Array()
+	points.append(center)
+	for step in range(STATE_ATLAS_READY_SECTOR_SEGMENTS + 1):
+		var angle: float = start_rad + sector_angle * float(step) / float(STATE_ATLAS_READY_SECTOR_SEGMENTS)
+		points.append(center + Vector2(cos(angle), sin(angle)) * window_radius)
+	var uvs := PackedVector2Array()
+	for point in points:
+		uvs.append((cell_origin + (point - draw_rect.position) * source_per_px) / atlas_size)
+	return {"texture": texture, "points": points, "uvs": uvs}
 
 
 func get_state_atlas_draw_diameter(radius: float) -> float:

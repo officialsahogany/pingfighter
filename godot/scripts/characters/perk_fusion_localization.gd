@@ -184,7 +184,7 @@ const BYPRODUCT_DETAIL_KO := {
 	"overload_circuit": "활주 타격 시 15% 확률로 공 속도 +80%·붉은보라색 변환, 보스 가드 시 속도·색 원복",
 	"reverb": "초식 사용 뒤 3초 동안 이동 속도 +70%",
 	"golden_trajectory": "벽 반사마다 골드 2",
-	"static_field": "실점 뒤 서브 대기 중 최대 10초 동안 보스 이동 속도 -30%",
+	"static_field": "실점 뒤 선공 대기 중 최대 10초 동안 보스 이동 속도 -30%",
 	"recycle_protocol": "실점 시 25% 확률로 활주 횟수 전부 회복",
 	"meridian_expand": "이번 런의 무공 최대 슬롯 +1",
 	"gravitybelt": "방향을 바꾸는 순간 무중력 상태가 되어, 관성 없이 즉시 반대 방향으로 움직입니다.",

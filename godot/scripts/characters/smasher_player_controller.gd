@@ -459,6 +459,9 @@ func update(
 				float(motion_config.get("play_right", 0.0)) - float(motion_config.get("paddle_width", 0.0))
 			)
 
+	if wheel_active or nimbus_airborne or lingpet_mount_active:
+		# 피드백29-9: 비행·바퀴·탑승 중에는 이동 상태기를 건너뛰되 활주 토큰 충전은 계속 흐른다(예전엔 비행 내내 충전이 멈췄다).
+		dash_controller.update_dash_recharge_only(delta, deps)
 	if not wheel_active and not nimbus_airborne and not lingpet_mount_active:
 		var m7_shared_dash_update: int = M7Cost.begin(deps) if M7Cost.profile else 0
 		var rope_dash: Object = deps.get("dash_state", null)

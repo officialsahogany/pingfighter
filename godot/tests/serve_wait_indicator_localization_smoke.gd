@@ -9,24 +9,24 @@ const RENDERER_PATH := "res://scripts/hud/serve_wait_indicator_renderer.gd"
 const PLAYFIELD_CONTEXT_PATH := "res://scripts/core/battle_draw_playfield_scene_context.gd"
 const OVERLAY_DRAWER_PATH := "res://scripts/core/battle_playfield_overlay_drawer.gd"
 const STAGE1_LABELS_KO := {
-	"dalji": "달지 차례",
-	"gaksital": "각시탈 차례",
-	"podo": "포도대장 차례",
+	"dalji": "달지 선공",
+	"gaksital": "각시탈 선공",
+	"podo": "포도대장 선공",
 }
 const NON_VARIANT_LABELS_KO := {
-	4: "퐁크 차례",
-	5: "홍련 차례",
-	6: "테트리서 차례",
-	7: "아카무 리고 차례",
-	8: "미노타우로스 차례",
+	4: "퐁크 선공",
+	5: "홍련 선공",
+	6: "테트리서 선공",
+	7: "아카무 리고 선공",
+	8: "미노타우로스 선공",
 }
 
 const LOCALE_CASES := [
 	{
 		"locale": LanguageSettings.LANGUAGE_KOREAN,
-		"dalji": "달지 차례",
-		"generic": "보스 차례",
-		"player": "플레이어 서브",
+		"dalji": "달지 선공",
+		"generic": "보스 선공",
+		"player": "플레이어 선공",
 		"preparing": "준비중..",
 		"ready": "준비 완료",
 	},
@@ -170,9 +170,9 @@ func _verify_variant_boss_labels() -> void:
 			"Stage 1 %s should publish its authoritative Korean turn label" % variant_id
 		)
 	var expected_stage2_labels := {
-		"cheongringwi": "청린귀 차례",
-		"molewang": "지굴왕 차례",
-		"arachne": "거미각시 차례",
+		"cheongringwi": "청린귀 선공",
+		"molewang": "지굴왕 선공",
+		"arachne": "거미각시 선공",
 	}
 	for variant_id in expected_stage2_labels:
 		_expect(
@@ -189,7 +189,7 @@ func _verify_variant_boss_labels() -> void:
 			"current_stage": 1,
 			"stage1_boss_variant": "gaksi",
 			"stage_boss_variant": "alice",
-		}) == "각시탈 차례",
+		}) == "각시탈 선공",
 		"Stage 1 must read its separate owner-authority key instead of stage_boss_variant"
 	)
 

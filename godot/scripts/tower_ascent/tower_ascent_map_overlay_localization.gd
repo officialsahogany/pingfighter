@@ -28,8 +28,8 @@ const KEY_ROUTE_MOVING := "tower_ascent.map_overlay.route.moving"
 
 const TEXT_BY_LOCALE := {
 	LanguageSettings.LANGUAGE_KOREAN: {
-		KEY_ROUTE_AIM_HINT: "서브로 다음 행로의 표적을 맞히세요",
-		KEY_ROUTE_RETRY_HINT: "명중할 때까지 다시 서브할 수 있습니다",
+		KEY_ROUTE_AIM_HINT: "선공으로 다음 행로의 표적을 맞히세요",
+		KEY_ROUTE_RETRY_HINT: "명중할 때까지 다시 선공할 수 있습니다",
 		KEY_ROUTE_MOVING: "선택한 행로로 이동 중",
 		KEY_TITLE: "지도",
 		KEY_CLOSE_HINT: "M 또는 ESC로 닫기",

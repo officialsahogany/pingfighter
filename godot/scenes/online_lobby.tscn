@@ -95,7 +95,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.79, 0.87, 1)
 theme_override_font_sizes/font_size = 16
-text = "양측 155px · 7점제/듀스 · 이동/대시/수동 서브\n스킬·아이템·수호령·퍽 비활성"
+text = "양측 155px · 7점제/듀스 · 이동/대시/수동 선공\n스킬·아이템·수호령·퍽 비활성"
 horizontal_alignment = 1
 
 [node name="Separator" type="HSeparator" parent="CenterPanel/Margin/VBox"]

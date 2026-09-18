@@ -176,6 +176,12 @@ func update(
 	return result
 
 
+# 피드백29-9: 근두운비행·풍운천선무·수호령 탑승처럼 다른 소유자가 패들 이동을 맡는 동안에도 활주 토큰 충전은 계속 흐른다
+# (이동 상태기는 건드리지 않는다). 반환값은 충전 완료 여부.
+func tick_recharge(delta: float, runtime_perk_state: Object = null, registry: Object = null) -> bool:
+	return token_state.update_recharge(delta * 60.0, _get_dash_recharge_frames(runtime_perk_state, registry))
+
+
 func get_snapshot() -> Dictionary:
 	var snapshot: Dictionary = token_state.get_snapshot()
 	snapshot.merge(motion_state.get_snapshot(), true)

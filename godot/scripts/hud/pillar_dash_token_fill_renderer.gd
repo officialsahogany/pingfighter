@@ -33,6 +33,9 @@ const BELL_DECORATIVE_MODULATE := Color(1.0, 1.0, 1.0, 0.98)
 # non-transparent pixels inside the measured circular glass window without
 # changing the bell art, size, or legacy-frame placement.
 const BELL_CONTAINED_CENTER_INSET_RATIO := 0.52
+# 피드백29-1: 흔들림 축 = 방울 고리 중심(셀 위에서 13%, 가로 중앙).
+const BELL_PIVOT_Y_RATIO := 0.13
+static var _bell_quad_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
 
 var divider_renderer: Object = PillarDashTokenDividerRenderer.new()
 var _static_layer_cache: Object = PillarOrbStaticLayerCache.new()
@@ -196,18 +199,40 @@ func draw_decorative_bell_overlay(
 	center: Vector2,
 	inner_radius: float,
 	context: Dictionary,
-	containment_radius: float = -1.0
+	containment_radius: float = -1.0,
+	swing_angle: float = 0.0
 ) -> void:
 	var texture_value: Variant = context.get("bell_cell_texture", null)
 	if not (texture_value is Texture2D):
 		return
 	var texture: Texture2D = texture_value
-	canvas.draw_texture_rect(
-		texture,
-		_get_decorative_bell_rect(center, inner_radius, containment_radius),
-		false,
-		BELL_DECORATIVE_MODULATE
+	var rect: Rect2 = _get_decorative_bell_rect(center, inner_radius, containment_radius)
+	if absf(swing_angle) < 0.0005:
+		canvas.draw_texture_rect(texture, rect, false, BELL_DECORATIVE_MODULATE)
+		return
+	# 피드백29-1: 고리를 축으로 회전한 4점 텍스처 쿼드. draw_set_transform 은 부모 game_offset 을 깨뜨리므로 쓰지 않고
+	# 정점을 직접 회전해 draw_primitive 로 넘긴다(GRT-066: 4점 쿼드는 삼각분할 없이).
+	canvas.draw_primitive(
+		build_swung_bell_points(rect, swing_angle),
+		PackedColorArray([BELL_DECORATIVE_MODULATE, BELL_DECORATIVE_MODULATE, BELL_DECORATIVE_MODULATE, BELL_DECORATIVE_MODULATE]),
+		_bell_quad_uvs,
+		texture
 	)
+
+
+static func get_bell_pivot(rect: Rect2) -> Vector2:
+	return rect.position + Vector2(rect.size.x * 0.5, rect.size.y * BELL_PIVOT_Y_RATIO)
+
+
+static func build_swung_bell_points(rect: Rect2, swing_angle: float) -> PackedVector2Array:
+	var pivot: Vector2 = get_bell_pivot(rect)
+	var dir := Vector2(cos(swing_angle), sin(swing_angle))
+	var perp := Vector2(-dir.y, dir.x)
+	var points := PackedVector2Array()
+	for corner: Vector2 in [rect.position, rect.position + Vector2(rect.size.x, 0.0), rect.end, rect.position + Vector2(0.0, rect.size.y)]:
+		var local: Vector2 = corner - pivot
+		points.append(pivot + dir * local.x + perp * local.y)
+	return points
 
 
 func build_decorative_bell_draw_spec(

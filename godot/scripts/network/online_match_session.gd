@@ -274,7 +274,7 @@ func _process_host_tick(delta: float, local_input: Dictionary) -> void:
 		countdown_remaining = maxf(0.0, countdown_remaining - delta)
 		if countdown_remaining <= 0.0:
 			match_phase = "serve_wait"
-			status_message = "서브 대기"
+			status_message = "선공 대기"
 	var hitstop_was_active: bool = _simulation.round_flow_state.get_hitstop_state().is_active()
 	var events: Array[Dictionary] = _simulation.step(delta, local_input, remote_input, match_phase)
 	for event in events:
@@ -288,7 +288,7 @@ func _process_host_tick(delta: float, local_input: Dictionary) -> void:
 		status_message = "랠리"
 	elif match_phase == "rally" and not _simulation.ball_active:
 		match_phase = "serve_wait"
-		status_message = "서브 대기"
+		status_message = "선공 대기"
 	# Publish stop and release even when the ordinary snapshot rate is low.
 	var should_snapshot := _advance_snapshot_schedule() or not events.is_empty() or hitstop_was_active
 	if should_snapshot and _has_remote_peer():
@@ -744,7 +744,7 @@ func _status_for_phase(phase: String) -> String:
 		"countdown":
 			return "대전 시작 준비"
 		"serve_wait":
-			return "서브 대기"
+			return "선공 대기"
 		"rally":
 			return "랠리"
 		"finished":

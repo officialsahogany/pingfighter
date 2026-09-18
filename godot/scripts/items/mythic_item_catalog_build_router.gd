@@ -236,7 +236,7 @@ func _build_adversity_armor(catalog: Object) -> Dictionary:
 	return base_metadata_helper.with_rolled_item_base({
 		"display_name": "역경의 갑옷",
 		"korean_name": "역경의 갑옷",
-		"description": "실점 후 그다음 라운드에 일정 확률로 사용자를 보호하는 무적의 벽이 생성됩니다. 다음 서브 시 공 속도도 증가합니다.",
+		"description": "실점 후 그다음 라운드에 일정 확률로 사용자를 보호하는 무적의 벽이 생성됩니다. 다음 선공 시 공 속도도 증가합니다.",
 		"color": Color(0.96, 0.58, 0.18),
 	}, catalog, "adversity_armor", "passive", "top", catalog.get_field_chance("adversity_armor"))
 
