@@ -50,6 +50,16 @@ func _verify_direct_player_control() -> void:
 	_expect(result.get("player_pos", Vector2.ZERO) == Vector2(24.0, 0.0), "AI Pill should move toward the ball using boosted speed")
 	_expect(is_equal_approx(float(result.get("player_speed", 0.0)), 24.0), "AI Pill should expose frame speed")
 
+	# 전장 확폭: 걷기와 같은 paddle_max_speed_multiplier(1.5) 를 자동 가드도 받는다 → 6 x 1.5 x 4 = 36.
+	var wide_config := config.duplicate()
+	wide_config["play_right"] = 1334.0
+	wide_config["paddle_max_speed_multiplier"] = 1.5
+	var wide_result: Dictionary = behavior.apply_player_control(true, Vector2.ZERO, wide_config, 1.0 / 60.0)
+	_expect(wide_result.get("player_pos", Vector2.ZERO) == Vector2(36.0, 0.0), "AI Pill should honor paddle_max_speed_multiplier on the wide court")
+	_expect(is_equal_approx(float(wide_result.get("player_speed", 0.0)), 36.0), "AI Pill wide frame speed should be 36")
+	var far_result: Dictionary = behavior.apply_player_control(true, Vector2(1234.0, 0.0), wide_config, 1.0 / 60.0)
+	_expect(far_result.get("player_pos", Vector2.ZERO) == Vector2(1198.0, 0.0), "AI Pill should move 36px toward the ball from the far right on the wide court")
+
 
 func _verify_direct_guard_drain() -> void:
 	var behavior: Object = ActiveItemAipillBehavior.new()

@@ -18,10 +18,12 @@ func apply_player_control(active: bool, player_pos: Vector2, config: Dictionary,
 	var play_right: float = float(config.get("play_right", FIELD_WIDTH))
 	var ball_pos: Vector2 = _get_vector2(config, "ball_pos", Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5))
 	var target_x: float = clamp(ball_pos.x - paddle_width * 0.5, play_left, max(play_left, play_right - paddle_width))
-	var max_speed: float = max(
-		1.0,
-		max(float(config.get("paddle_speed", 6.0)), float(config.get("paddle_max_speed", 6.0))) * AIPILL_SPEED_BOOST
-	)
+	# 걷기(player_movement_state)는 paddle_max_speed 에 paddle_max_speed_multiplier 를 곱한다.
+	# 전장 확폭(1334) 의 플레이어 이동 배율 1.5 도 그 키로만 실리므로, 여기서 빼먹으면
+	# 호신령 자동 가드만 760 시절 24px/f 에 묶여 넓은 전장에서 공을 놓친다.
+	var base_speed: float = max(float(config.get("paddle_speed", 6.0)), float(config.get("paddle_max_speed", 6.0)))
+	base_speed *= max(0.0, float(config.get("paddle_max_speed_multiplier", 1.0)))
+	var max_speed: float = max(1.0, base_speed * AIPILL_SPEED_BOOST)
 	var next_x: float = move_toward(player_pos.x, target_x, max_speed * fps_scale)
 	return {
 		"handled": true,
