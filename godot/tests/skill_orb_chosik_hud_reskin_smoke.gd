@@ -6,7 +6,7 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
-const FRAME_SIZE := Vector2i(256, 256)
+const FRAME_SIZE := Vector2i(1254, 1254)
 const CLUSTER_SIZE := Vector2i(250, 650)
 const CLUSTER_CENTER := Vector2(141.0, 559.0)
 const ALPHA_THRESHOLD := 16.0 / 255.0
@@ -18,7 +18,7 @@ func _init() -> void:
 	var frame_path: String = BattleCoreTexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
 	var smasher_cluster_path: String = BattleCoreTexturePaths.SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
 	var viper_cluster_path: String = BattleCoreTexturePaths.VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
-	_expect(frame_path.ends_with("skill_orb_frame_imagegen_v2.png"), "Chosik sockets must use the accepted Korean-fantasy v2 ring")
+	_expect(frame_path.ends_with("skill_orb_frame_painterly_imagegen_v3.png"), "Chosik sockets must use the quieter painterly ring")
 	_expect(smasher_cluster_path.ends_with("player_skill_gauge_full_frame_165_33_5_hwangyeok_v2.png"), "Smasher five-slot HUD must use the Korean-fantasy cluster")
 	_expect(viper_cluster_path.ends_with("player_skill_gauge_full_frame_155_32_5_hwangyeok_v2.png"), "Viper five-slot HUD must use the Korean-fantasy cluster")
 	_expect(is_equal_approx(Stage1PillarUiLayout.PLAYER_SKILL_ORB_GAUGE_GAP, 38.0), "Chosik sockets must keep the approved breathing room from the gauge")
@@ -29,13 +29,15 @@ func _init() -> void:
 		_expect(_import_ctex_exists(path + ".import"), "Chosik HUD import must point to an existing .ctex: %s" % path)
 
 	var frame_image := Image.load_from_file(ProjectSettings.globalize_path(frame_path))
-	_expect(frame_image != null and frame_image.get_size() == FRAME_SIZE, "Chosik socket must preserve its 256x256 source contract")
+	_expect(frame_image != null and frame_image.get_size() == FRAME_SIZE, "Chosik socket keeps the measured painterly source")
 	if frame_image != null:
+		# Compare at the original source scale; runtime/import keeps the same socket rect.
+		frame_image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
 		var frame_bbox := _alpha_bbox(frame_image)
-		_expect(frame_bbox.size.x >= 221 and frame_bbox.size.x <= 225, "Chosik socket outer alpha width must preserve the accepted slim ring")
-		_expect(frame_bbox.size.y >= 226 and frame_bbox.size.y <= 230, "Chosik socket outer alpha height must retain the compact plum seal")
-		_expect(_transparent_center_run_x(frame_image) >= 171 and _transparent_center_run_x(frame_image) <= 175, "Chosik socket horizontal hole must fit the live 48px icon")
-		_expect(_transparent_center_run_y(frame_image) >= 174 and _transparent_center_run_y(frame_image) <= 178, "Chosik socket vertical hole must fit the live 48px icon")
+		_expect(frame_bbox.size.x >= 221 and frame_bbox.size.x <= 227, "Chosik socket outer alpha width stays within one live pixel of the accepted ring")
+		_expect(frame_bbox.size.y >= 224 and frame_bbox.size.y <= 230, "Chosik socket outer alpha height retains the compact plum seal")
+		_expect(_transparent_center_run_x(frame_image) >= 171 and _transparent_center_run_x(frame_image) <= 177, "Chosik socket horizontal hole fits the live 48px icon")
+		_expect(_transparent_center_run_y(frame_image) >= 172 and _transparent_center_run_y(frame_image) <= 178, "Chosik socket vertical hole fits the live 48px icon")
 		_expect(frame_image.get_pixel(128, 128).a <= 0.01, "Chosik socket center must stay transparent")
 		_expect(_opaque_magenta_count(frame_image) == 0, "Chosik socket must not retain opaque magenta")
 
@@ -61,6 +63,8 @@ func _init() -> void:
 				var spec: Dictionary = spec_value
 				if str(spec.get("path", "")) == path and expected_specs[path] in spec.get("keys", []):
 					spec_count += 1
+					if path == frame_path:
+						_expect(bool(spec.get("prefer_imported", false)), "painted socket prewarm must honor the 256px import limit")
 		_expect(spec_count == 1, "Chosik HUD texture must join core staged prewarm exactly once: %s" % path)
 
 	var underlay_source := FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")

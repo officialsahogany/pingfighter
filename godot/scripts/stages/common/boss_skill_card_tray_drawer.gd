@@ -5,11 +5,11 @@ const KEY_FIELDS := ["rect", "texture"]
 
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Spec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
-const PATH := "res://assets/ui/hud/boss_skill_card_tray_painterly_imagegen_v2.png"
+const PATH := "res://assets/ui/hud/boss_skill_card_tray_painterly_imagegen_v3.png"
 # Original 1254px RGBA source; exclude transparent padding without rewriting it.
 # Caps include both lotus ornaments and corner keys; only quiet rails stretch.
-const SOURCE_X := [112.0, 208.0, 1050.0, 1142.0]
-const SOURCE_Y := [66.0, 305.0, 944.0, 1214.0]
+const SOURCE_X := [80.0, 180.0, 1075.0, 1174.0]
+const SOURCE_Y := [29.0, 275.0, 958.0, 1237.0]
 static var _texture: Texture2D
 
 

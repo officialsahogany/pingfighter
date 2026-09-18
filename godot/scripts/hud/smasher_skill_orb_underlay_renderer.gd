@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const DEFAULT_SOURCE_SIZE := Vector2(250.0, 650.0)
 const DEFAULT_GAUGE_CENTER := Vector2(141.0, 564.0)
 const SLOT_SHADOW_OFFSET_BASE := Vector2(1.0, 2.0)
@@ -18,7 +19,11 @@ func draw(
 ) -> void:
 	var cluster_frame_texture = context.get("cluster_frame_texture", null)
 	var cluster_frame_slots: int = int(context.get("cluster_frame_slots", positions.size()))
-	if cluster_frame_texture is Texture2D and cluster_frame_slots == positions.size():
+	var socket_texture: Texture2D = context.get("skill_orb_frame_texture") as Texture2D
+	var painted_sockets := socket_texture != null and socket_texture.resource_path == TexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
+	# Five-slot clusters bake the old dense sockets into one image. Use the same
+	# individual painted sockets as the six-slot layout when the new art is ready.
+	if not painted_sockets and cluster_frame_texture is Texture2D and cluster_frame_slots == positions.size():
 		var frame_size: Vector2 = _as_vector2(context.get("cluster_source_size", DEFAULT_SOURCE_SIZE), DEFAULT_SOURCE_SIZE) * scale_factor
 		var gauge_center: Vector2 = _as_vector2(context.get("cluster_gauge_center", DEFAULT_GAUGE_CENTER), DEFAULT_GAUGE_CENTER)
 		var frame_pos: Vector2 = center - gauge_center * scale_factor

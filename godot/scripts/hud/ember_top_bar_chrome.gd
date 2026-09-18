@@ -10,7 +10,7 @@ const BOARD_SOURCE := Rect2(754, 26, 476, 142)
 const WINDOWS: Array[Rect2] = [Rect2(817, 52, 153, 96), Rect2(1019, 52, 153, 96)]
 const PLAQUE_WELL := Rect2(43, 43, 450, 111)
 const PLAQUE_DIVIDER_X := 261.0
-const MODULATE := Color(1.0, 1.0, 1.0, 1.0)
+const MODULATE := Color(0.94, 0.94, 0.91, 1.0)
 # 끝마감 조각 폭(소스 px): 옥 점 둥근 끝(명판 바깥 끝) 64, 고리+매듭 연결 장식(명판 안쪽 끝) 80.
 const END_CAP_SOURCE_WIDTH := 64.0
 const END_JOINT_SOURCE_WIDTH := 80.0
@@ -18,7 +18,9 @@ const ART_SIZE := Vector2(1920, 819)
 # Score apertures retain the original vertical anchor; the outer rails moved 5px.
 const ART_BOARD := Rect2(708, 342, 504, 122)
 const ART_CLOUD := Rect2(1515, 379, 275, 74)
-const CLOUD_MODULATE := Color(1, 1, 1, 0.55)
+const CLOUD_MODULATE := Color(0.94, 0.94, 0.91, 0.52)
+# 0.94 squared leaves 88.36% motif area without moving any information anchors.
+const CLOUD_SIZE_RATIO := 0.94
 static var _layout_key: Array = []
 static var _layout: Dictionary = {}
 static var _cloud_key: Array = []
@@ -172,10 +174,11 @@ static func build_cloud_regions(layout: Dictionary, protected_rects: Array[Rect2
 				if end < gap.y:
 					next.append(Vector2(end, gap.y))
 		gaps = next
-	var width := 240.0 * scale
+	var nominal_width := 240.0 * scale
+	var width := nominal_width * CLOUD_SIZE_RATIO
 	var height := width * ART_CLOUD.size.y / ART_CLOUD.size.x
 	for gap: Vector2 in gaps:
-		var count := mini(4, floori((gap.y - gap.x) / (width + 80.0 * scale)))
+		var count := mini(4, floori((gap.y - gap.x) / (nominal_width + 80.0 * scale)))
 		for index in range(count):
 			var center_x := gap.x + (gap.y - gap.x) * float(index + 1) / float(count + 1)
 			_cloud_regions.append(Rect2(center_x - width * 0.5, float(layout.groove_center_y) - height * 0.5, width, height))

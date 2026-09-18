@@ -872,7 +872,7 @@ func _get_core_texture_specs() -> Array:
 		_texture_spec(["dash_token_frame_texture"], DASH_TOKEN_FRAME_TEXTURE_PATH),
 		_imported_texture_spec(["dash_orb_state_atlas_texture"], DASH_ORB_STATE_ATLAS_TEXTURE_PATH),
 		_texture_spec(["dash_token_bell_cell_texture"], DASH_TOKEN_BELL_CELL_TEXTURE_PATH),
-		_texture_spec(["skill_orb_frame_texture"], SKILL_ORB_FRAME_TEXTURE_PATH),
+		_imported_texture_spec(["skill_orb_frame_texture"], SKILL_ORB_FRAME_TEXTURE_PATH),
 		_texture_spec(["smasher_wide_skill_cluster_frame_texture"], SMASHER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH, true),
 		_texture_spec(["viper_wide_skill_cluster_frame_texture"], VIPER_WIDE_SKILL_CLUSTER_FRAME_TEXTURE_PATH, true),
 		_texture_spec(["smasher_skill_cluster_frame_texture"], SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH),

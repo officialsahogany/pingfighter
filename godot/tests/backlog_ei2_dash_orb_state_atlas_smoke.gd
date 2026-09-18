@@ -10,7 +10,7 @@ const Stage1PillarStatusOrbContextBuilder := preload(
 )
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
-const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_painterly_imagegen_v3.png"
+const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_painterly_imagegen_v4.png"
 const LEGACY_FRAME_PATH := "res://assets/sprites/orbs/dash_token_frame_imagegen_v3.png"
 const EXPECTED_REGIONS := [
 	Rect2i(0, 0, 512, 512),
