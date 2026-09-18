@@ -91,6 +91,9 @@ func draw_tower_route_player(
 		)
 	else:
 		actor_context = draw_context_builder.build_actor_context(draw_context, draw_deps)
+	if not actor_context.is_empty():
+		# 피드백29-13: 경로 선택 화면도 오오라를 플레이어 스프라이트 직전 슬롯에 깐다(줄기·잔별은 그 뒤 앞면 패스).
+		effects_drawer.install_currency_gain_rise_aura_hook(actor_context, registry, shake_offset)
 	effects_drawer.draw_tower_route_player(
 		canvas,
 		registry,
@@ -203,6 +206,8 @@ func draw(
 	if not actor_context.is_empty():
 		var lingpet_body_runtime: Object = _get_instance(registry, "lingpet_egg_runtime")
 		install_lingpet_draw_hooks(actor_context, lingpet_body_runtime, shake_offset)
+		# 피드백29-13: 획득 오오라(무혼·금화·불씨)는 같은 "플레이어 스프라이트 직전" 슬롯에 링펫 몸통보다 먼저 깔린다.
+		effects_drawer.install_currency_gain_rise_aura_hook(actor_context, registry, shake_offset)
 	var sample_start: int = _perf_begin(perf_logger)
 	effects_drawer.draw_actors(canvas, registry, draw_context, actor_context, perf_logger)
 	_perf_end(perf_logger, "01.actors.total", sample_start)

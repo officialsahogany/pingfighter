@@ -781,12 +781,43 @@ func draw_impact_and_combo_effects(
 
 # 피드백28 D2: 획득 솟구침(무혼 보라·금화 노랑·불씨 파랑). 살아 있는 이벤트가 없으면 그리지 않는다.
 # canvas 는 CanvasItem(실전) 또는 draw_primitive 기록기(씰) — 정적 타입은 Object.
+# 피드백29-13: 이 호출은 줄기·잔별(캐릭터 앞)만. 오오라는 draw_currency_gain_rise_aura 가 액터 패스 앞에서 깐다.
 func draw_currency_gain_rise(canvas: Object, registry: Object, shake_offset: Vector2) -> void:
+	var rise: Object = _live_currency_gain_rise(registry)
+	if rise != null:
+		rise.draw(canvas, shake_offset, Time.get_ticks_msec(), false, true)
+
+
+func draw_currency_gain_rise_aura(canvas: Object, registry: Object, shake_offset: Vector2) -> void:
+	var rise: Object = _live_currency_gain_rise(registry)
+	if rise != null and rise.has_method("draw_aura"):
+		rise.draw_aura(canvas, shake_offset)
+
+
+# 피드백29-13: 오오라는 불투명 스테이지 배경(액터 렌더러가 맨 먼저 그림) 뒤가 아니라 "배경 뒤·플레이어 스프라이트 앞" 슬롯,
+# 즉 플레이어 액터 렌더러가 스프라이트 직전에 부르는 lingpet_body_draw 훅에 그린다. 기존 링펫 몸통 훅이 있으면 그 앞에
+# 이어 붙인다(오오라 → 링펫 몸통 → 플레이어). 살아 있는 이벤트가 없으면 훅을 건드리지 않는다.
+func install_currency_gain_rise_aura_hook(actor_context: Dictionary, registry: Object, shake_offset: Vector2) -> bool:
+	var rise: Object = _live_currency_gain_rise(registry)
+	if rise == null or not rise.has_method("draw_aura"):
+		return false
+	var previous: Variant = actor_context.get("lingpet_body_draw", null)
+	var previous_hook: Callable = previous if previous is Callable else Callable()
+	# body_canvas 는 실전에서 CanvasItem, 씰에서는 draw_primitive 기록기 — 정적 타입은 Object.
+	actor_context["lingpet_body_draw"] = func(body_canvas: Object) -> void:
+		rise.draw_aura(body_canvas, shake_offset)
+		if previous_hook.is_valid():
+			previous_hook.call(body_canvas)
+	return true
+
+
+func _live_currency_gain_rise(registry: Object) -> Object:
 	if registry == null or not registry.has_method("get_cached_instance"):
-		return
+		return null
 	var rise: Object = registry.get_cached_instance("currency_gain_rise_state")
 	if rise != null and rise.has_method("has_visible_work") and bool(rise.has_visible_work()):
-		rise.draw(canvas, shake_offset)
+		return rise
+	return null
 
 
 func _get_instance(registry: Object, key: String) -> Object:

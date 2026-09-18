@@ -74,6 +74,15 @@ static func get_prewarm_debug_label() -> String:
 	return "%s.row_or_upload_%d" % [_raster_kind, _raster_row]
 
 
+# 피드백29-13: 드로우 경로용 읽기 전용 접근 — 프리웜 전이면 null 을 돌려 굽지 않는다(GRT-003).
+static func peek_glow_texture() -> ImageTexture:
+	return _glow_texture
+
+
+static func peek_sparkle_texture() -> ImageTexture:
+	return _sparkle_texture
+
+
 static func get_glow_texture() -> ImageTexture:
 	if _glow_texture != null:
 		return _glow_texture

@@ -55,6 +55,9 @@ const NIMBUS_TRAIL_RISE_MAX_PX := 8.0
 # 부트 프리웜(prewarm_runtime_assets_step 11)이 채운다. 드로우 경로에서는 읽기만
 # 한다 — 비어 있으면 그 프레임은 건너뛴다(GRT-003/004: 핫패스 load 금지).
 static var _nimbus_cloud_texture: Texture2D = null
+# 피드백29-7: 운폭낙하 구름 장막(퍼짐·부풀음·소용돌이·페이드)은 전용 표현기가 그린다.
+const NimbusWavePresentation := preload("res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd")
+var _nimbus_wave_presentation: Object = NimbusWavePresentation.new()
 # 퍼프 쿼드 버퍼. draw_primitive 가 커맨드로 복사하므로 프레임마다 재사용한다
 # (드로우 경로 무할당).
 var _nimbus_trail_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -1668,13 +1671,8 @@ func _draw_nimbus_cloud_trail(
 func _draw_nimbus_wave(canvas: CanvasItem, wave: Dictionary, shake_offset: Vector2) -> void:
 	if _nimbus_cloud_texture == null:
 		return
-	var rect: Rect2 = wave.get("rect", Rect2())
-	var color := Color(0.86, 0.94, 1.0, float(wave.get("alpha", 0.0)))
-	var count := maxi(3, int(ceilf(rect.size.x / 55.0)))
-	var width := rect.size.x / (1.0 + float(count - 1) * 0.65)
-	for index in range(count):
-		var center := rect.position + Vector2(width * 0.5 + float(index) * width * 0.65, rect.size.y * 0.5) + shake_offset
-		_draw_nimbus_cloud_puff(canvas, _nimbus_cloud_texture, center, Vector2(width, rect.size.y), 0.0, color)
+	# 피드백29-7: 착지점에서 양쪽으로 부풀며 퍼지는 장막(stage1_nimbus_wave_presentation).
+	_nimbus_wave_presentation.draw(canvas, _nimbus_cloud_texture, wave, shake_offset)
 
 
 func _draw_nimbus_cloud_puff(

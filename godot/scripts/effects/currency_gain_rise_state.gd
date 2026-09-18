@@ -2,8 +2,19 @@ extends RefCounted
 
 # 피드백28 D2(2026-09-17): 무혼·금화·불씨를 얻는 순간 캐릭터(플레이어 패들) 주변에서 가는 빛줄기가 위로 솟구치고
 # 잔별이 반짝이는 획득 연출(참고 영상: 세로 광선 막대 + 4각 반짝임). 색은 종류별: 무혼 보라·금화 노랑·불씨 파랑.
+# 피드백29-13(2026-09-18) v2: "직선 몇 개" 로 읽히던 것을 고급스럽게 —
+#  - 몸을 감싸는 오오라: 프리베이크 소프트 글로우 텍스처 3겹(바깥 옅은 타원·안쪽 밝은 타원·발치 고리)이 부풀며 떠오르다 사라진다.
+#  - 줄기 16개: 폭·높이가 제각각인 그라데이션 띠(아래 밝은 심 → 위 투명) + 뒤의 넓은 발광 띠 + 머리의 반짝이는 글린트.
+#  - 더 빠르게: 수명 0.95→0.62초, 상승 150~280→330~600px/s, 지연 0.28→0.16초, 잔별 상승도 3배.
 # 순수 표시 모델(전장 좌표, 벽시계 기준). 게임플레이 RNG 를 건드리지 않는다(독립 RandomNumberGenerator).
 # 컨테이너는 고정 풀(PackedArray)이라 그리기/재생 경로에서 할당이 없다. 라운드 리셋·서브 대기에서 clear().
+# 텍스처는 부트 프리웜(impact_flare_texture_cache)에서 온 것만 쓴다 — 드로우 경로에서 굽지 않는다(GRT-003).
+
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
+# 실전 캔버스에서는 가산 합성(blend_add) 재질로 그려 밝은 바탕(황토 전장)에서도 빛으로 읽힌다. 경로 픽업 광원과 같은 셰이더.
+# 기록기(씰)나 재질 미준비 시에는 재질 없이 같은 기하를 그린다. 그리기 앞뒤로 캔버스 재질을 저장/복원한다.
+const ADDITIVE_SHADER: Shader = preload("res://shaders/playfield/tower_route_collision_fx.gdshader")
+static var _additive_material: ShaderMaterial = null
 
 const KIND_MUHON := "muhon"
 const KIND_GOLD := "gold"
@@ -13,25 +24,43 @@ const COLORS := {
 	KIND_GOLD: Color(1.0, 0.86, 0.36),
 	KIND_EMBER: Color(0.46, 0.80, 1.0),
 }
-const STREAKS_PER_EVENT := 12
+const STREAKS_PER_EVENT := 16
 const SPARKLES_PER_EVENT := 9
+const AURA_QUADS_PER_EVENT := 3
 const MAX_EVENTS := 6
 const MAX_STREAKS := STREAKS_PER_EVENT * MAX_EVENTS
 const MAX_SPARKLES := SPARKLES_PER_EVENT * MAX_EVENTS
-const EVENT_LIFETIME_SEC := 0.95
-const STREAK_SPREAD_X := 62.0
-const STREAK_HEIGHT_MIN := 24.0
-const STREAK_HEIGHT_MAX := 82.0
-const STREAK_RISE_MIN := 150.0
-const STREAK_RISE_MAX := 280.0
-const STREAK_DELAY_MAX := 0.28
-const STREAK_WIDTH := 3.0
-# 줄기 뒤 넓은 흐린 빛(발광 느낌, 선 금지 규칙: 빛으로).
-const STREAK_GLOW_WIDTH := 9.0
-const STREAK_GLOW_ALPHA := 0.38
-const SPARKLE_SPREAD := Vector2(78.0, 40.0)
+const EVENT_LIFETIME_SEC := 0.62
+const STREAK_SPREAD_X := 66.0
+const STREAK_HEIGHT_MIN := 36.0
+const STREAK_HEIGHT_MAX := 140.0
+const STREAK_RISE_MIN := 330.0
+const STREAK_RISE_MAX := 600.0
+const STREAK_DELAY_MAX := 0.16
+const STREAK_WIDTH_MIN := 2.0
+const STREAK_WIDTH_MAX := 4.5
+# 줄기 뒤 넓은 흐린 빛(발광 느낌, 선 금지 규칙: 빛으로). 폭 배수·알파.
+const STREAK_GLOW_WIDTH_RATIO := 3.2
+const STREAK_GLOW_ALPHA := 0.42
+const STREAK_HEAD_GLINT_SIZE := 11.0
+const SPARKLE_SPREAD := Vector2(84.0, 44.0)
 const SPARKLE_SIZE_MIN := 3.0
-const SPARKLE_SIZE_MAX := 7.0
+const SPARKLE_SIZE_MAX := 7.5
+const SPARKLE_RISE_MIN := 60.0
+const SPARKLE_RISE_MAX := 160.0
+# 오오라: 패들 중심 기준 몸통 중심 오프셋·크기(전장 px). 바깥 겹은 옅고 크고, 안쪽 겹은 밝고 작다. 발치 고리는 납작.
+const AURA_BODY_OFFSET_Y := -62.0
+# 프리베이크 글로우는 가장자리가 빨리 꺼져 눈에 보이는 반경이 크기의 절반쯤이다 → 몸(약 100px)을 감싸려면 이 정도 크기가 필요.
+const AURA_OUTER_SIZE := Vector2(300.0, 360.0)
+const AURA_INNER_SIZE := Vector2(190.0, 240.0)
+const AURA_RING_SIZE := Vector2(230.0, 64.0)
+const AURA_OUTER_ALPHA := 0.58
+const AURA_INNER_ALPHA := 0.72
+const AURA_RING_ALPHA := 0.6
+const AURA_RISE_PX := 26.0
+const AURA_SCALE_START := 0.72
+const AURA_SCALE_END := 1.18
+const AURA_ATTACK_SEC := 0.06
 const PRESENTATION_SEED := 0x0D2C01A5
 
 var _rng := RandomNumberGenerator.new()
@@ -39,12 +68,13 @@ var _rng := RandomNumberGenerator.new()
 var _event_kind: PackedStringArray = PackedStringArray()
 var _event_start_msec: PackedInt64Array = PackedInt64Array()
 var _event_anchor: PackedVector2Array = PackedVector2Array()
-# 줄기: x, 시작 y, 높이, 상승 속도, 지연.
+# 줄기: x, 시작 y, 높이, 상승 속도, 지연, 폭.
 var _streak_x: PackedFloat32Array = PackedFloat32Array()
 var _streak_y: PackedFloat32Array = PackedFloat32Array()
 var _streak_height: PackedFloat32Array = PackedFloat32Array()
 var _streak_rise: PackedFloat32Array = PackedFloat32Array()
 var _streak_delay: PackedFloat32Array = PackedFloat32Array()
+var _streak_width: PackedFloat32Array = PackedFloat32Array()
 # 잔별: 위치·크기·반짝임 위상·상승 속도.
 var _sparkle_pos: PackedVector2Array = PackedVector2Array()
 var _sparkle_size: PackedFloat32Array = PackedFloat32Array()
@@ -65,11 +95,26 @@ func _init() -> void:
 	_streak_height.resize(MAX_STREAKS)
 	_streak_rise.resize(MAX_STREAKS)
 	_streak_delay.resize(MAX_STREAKS)
+	_streak_width.resize(MAX_STREAKS)
 	_sparkle_pos.resize(MAX_SPARKLES)
 	_sparkle_size.resize(MAX_SPARKLES)
 	_sparkle_phase.resize(MAX_SPARKLES)
 	_sparkle_rise.resize(MAX_SPARKLES)
 	clear()
+	# 부트 소유자(GRT-063): 오오라·글린트 텍스처와 가산 재질은 여기서 확보한다(이미 준비됐으면 즉시 반환).
+	ImpactFlareTextureCache.prewarm()
+	prewarm_material()
+
+
+static func prewarm_material() -> ShaderMaterial:
+	if _additive_material == null:
+		var material := ShaderMaterial.new()
+		material.shader = ADDITIVE_SHADER
+		material.set_shader_parameter("energy_gain", 1.25)
+		material.set_shader_parameter("alpha_power", 0.85)
+		material.set_shader_parameter("white_core", 0.22)
+		_additive_material = material
+	return _additive_material
 
 
 static func color_for(kind: String) -> Color:
@@ -80,7 +125,7 @@ static func is_known_kind(kind: String) -> bool:
 	return COLORS.has(kind)
 
 
-# 획득 1회 = 이벤트 1개(줄기 12 + 잔별 9). 슬롯이 다 차면 가장 오래된 것을 덮어쓴다(할당 없음).
+# 획득 1회 = 이벤트 1개(오오라 3 + 줄기 16 + 잔별 9). 슬롯이 다 차면 가장 오래된 것을 덮어쓴다(할당 없음).
 func play(kind: String, anchor: Vector2, now_msec: int = Time.get_ticks_msec()) -> int:
 	if not is_known_kind(kind):
 		return -1
@@ -93,17 +138,18 @@ func play(kind: String, anchor: Vector2, now_msec: int = Time.get_ticks_msec()) 
 	var base := slot * STREAKS_PER_EVENT
 	for index in range(STREAKS_PER_EVENT):
 		var spread := float(index) / float(STREAKS_PER_EVENT - 1) * 2.0 - 1.0
-		_streak_x[base + index] = spread * STREAK_SPREAD_X + _rng.randf_range(-6.0, 6.0)
+		_streak_x[base + index] = spread * STREAK_SPREAD_X + _rng.randf_range(-7.0, 7.0)
 		_streak_y[base + index] = _rng.randf_range(-6.0, 18.0)
 		_streak_height[base + index] = _rng.randf_range(STREAK_HEIGHT_MIN, STREAK_HEIGHT_MAX)
 		_streak_rise[base + index] = _rng.randf_range(STREAK_RISE_MIN, STREAK_RISE_MAX)
 		_streak_delay[base + index] = _rng.randf_range(0.0, STREAK_DELAY_MAX)
+		_streak_width[base + index] = _rng.randf_range(STREAK_WIDTH_MIN, STREAK_WIDTH_MAX)
 	var sparkle_base := slot * SPARKLES_PER_EVENT
 	for index in range(SPARKLES_PER_EVENT):
 		_sparkle_pos[sparkle_base + index] = Vector2(_rng.randf_range(-SPARKLE_SPREAD.x, SPARKLE_SPREAD.x), _rng.randf_range(-SPARKLE_SPREAD.y, SPARKLE_SPREAD.y))
 		_sparkle_size[sparkle_base + index] = _rng.randf_range(SPARKLE_SIZE_MIN, SPARKLE_SIZE_MAX)
 		_sparkle_phase[sparkle_base + index] = _rng.randf_range(0.0, TAU)
-		_sparkle_rise[sparkle_base + index] = _rng.randf_range(20.0, 60.0)
+		_sparkle_rise[sparkle_base + index] = _rng.randf_range(SPARKLE_RISE_MIN, SPARKLE_RISE_MAX)
 	_play_count += 1
 	return slot
 
@@ -160,27 +206,50 @@ func event_anchor(slot: int) -> Vector2:
 	return _event_anchor[slot]
 
 
-# 그리기(전장 좌표, 흔들림 오프셋 포함). 줄기 = 세로 그라디언트 쿼드(위 투명 → 아래 색), 잔별 = 4각 별(가로·세로 마름모 2장).
-# draw_primitive 4점 쿼드(GRT-066). 프레임당 할당 없음: 점/색 배열은 재사용한다.
+# 오오라 포락: (알파 배율, 크기 배율, 상승 px). 0.06초 안에 켜지고 35% 지점부터 서서히 꺼진다.
+static func aura_envelope(age_sec: float) -> Vector3:
+	var progress := clampf(age_sec / EVENT_LIFETIME_SEC, 0.0, 1.0)
+	var attack := clampf(age_sec / AURA_ATTACK_SEC, 0.0, 1.0)
+	var alpha := attack * (1.0 - smoothstep(0.35, 1.0, progress))
+	var eased := 1.0 - pow(1.0 - progress, 2.0)
+	return Vector3(alpha, lerpf(AURA_SCALE_START, AURA_SCALE_END, eased), -AURA_RISE_PX * eased)
+
+
+# 그리기(전장 좌표, 흔들림 오프셋 포함). 오오라 = 글로우 텍스처 쿼드 3장, 줄기 = 발광 띠 + 세로 그라디언트 심 + 머리 글린트,
+# 잔별 = 4각 별(가로·세로 마름모 2장). draw_primitive 4점 쿼드(GRT-066). 프레임당 할당 없음: 점/색 배열은 재사용한다.
 var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _quad_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _quad_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
 var _empty_uvs := PackedVector2Array()
 var _last_draw_streaks := 0
 var _last_draw_sparkles := 0
+var _last_draw_aura := 0
 
 
 # canvas 는 CanvasItem(실전) 또는 draw_primitive 를 가진 기록기(씰). 정적 타입은 Object.
-func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = Time.get_ticks_msec()) -> int:
+# include_aura / include_streaks: 드로어가 오오라는 캐릭터 뒤에, 줄기·잔별은 캐릭터 앞에 나눠 그린다(둘 다 true 면 한 번에).
+func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = Time.get_ticks_msec(), include_aura: bool = true, include_streaks: bool = true) -> int:
 	_last_draw_streaks = 0
 	_last_draw_sparkles = 0
+	_last_draw_aura = 0
 	if canvas == null:
 		return 0
+	var glow_texture: Texture2D = ImpactFlareTextureCache.peek_glow_texture()
+	var sparkle_texture: Texture2D = ImpactFlareTextureCache.peek_sparkle_texture()
+	var canvas_item := canvas as CanvasItem
+	var previous_material: Material = canvas_item.material if canvas_item != null else null
+	if canvas_item != null and _additive_material != null:
+		canvas_item.material = _additive_material
 	for slot in range(MAX_EVENTS):
 		var age := event_age_sec(slot, now_msec)
 		if age < 0.0 or age >= EVENT_LIFETIME_SEC:
 			continue
 		var color := color_for(_event_kind[slot])
 		var anchor: Vector2 = _event_anchor[slot] + shake_offset
+		if include_aura:
+			_draw_aura(canvas, glow_texture, anchor, color, age)
+		if not include_streaks:
+			continue
 		var base := slot * STREAKS_PER_EVENT
 		for index in range(STREAKS_PER_EVENT):
 			var at := base + index
@@ -189,47 +258,39 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 				continue
 			var span := EVENT_LIFETIME_SEC - float(_streak_delay[at])
 			var progress := clampf(local / maxf(0.05, span), 0.0, 1.0)
-			var fade_in := clampf(local / 0.10, 0.0, 1.0)
-			var alpha := fade_in * (1.0 - smoothstep(0.55, 1.0, progress))
+			var fade_in := clampf(local / 0.07, 0.0, 1.0)
+			var alpha := fade_in * (1.0 - smoothstep(0.45, 1.0, progress))
 			if alpha <= 0.01:
 				continue
 			var x := anchor.x + float(_streak_x[at])
 			var bottom := anchor.y + float(_streak_y[at]) - float(_streak_rise[at]) * local
-			var top := bottom - float(_streak_height[at]) * (0.6 + 0.4 * fade_in)
-			var half := STREAK_WIDTH * 0.5
-			_quad_points[0] = Vector2(x - half, top)
-			_quad_points[1] = Vector2(x + half, top)
-			_quad_points[2] = Vector2(x + half, bottom)
-			_quad_points[3] = Vector2(x - half, bottom)
+			var top := bottom - float(_streak_height[at]) * (0.55 + 0.45 * fade_in)
+			var width := float(_streak_width[at])
+			var half := width * 0.5
 			var head := Color(color.r, color.g, color.b, 0.0)
-			var glow := Color(color.r, color.g, color.b, alpha * STREAK_GLOW_ALPHA)
 			# 뒤: 넓고 흐린 발광 띠.
-			var glow_half := STREAK_GLOW_WIDTH * 0.5
-			_quad_points[0] = Vector2(x - glow_half, top)
-			_quad_points[1] = Vector2(x + glow_half, top)
-			_quad_points[2] = Vector2(x + glow_half, bottom)
-			_quad_points[3] = Vector2(x - glow_half, bottom)
-			_quad_colors[0] = head
-			_quad_colors[1] = head
-			_quad_colors[2] = glow
-			_quad_colors[3] = glow
+			var glow := Color(color.r, color.g, color.b, alpha * STREAK_GLOW_ALPHA)
+			var glow_half := width * STREAK_GLOW_WIDTH_RATIO * 0.5
+			_set_quad(Vector2(x - glow_half, top), Vector2(x + glow_half, top), Vector2(x + glow_half, bottom), Vector2(x - glow_half, bottom))
+			_set_colors(head, head, glow, glow)
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
 			# 앞: 가는 밝은 심(흰빛 섞은 종류 색).
-			var tail := Color(minf(1.0, color.r * 0.7 + 0.45), minf(1.0, color.g * 0.7 + 0.45), minf(1.0, color.b * 0.7 + 0.45), alpha)
-			_quad_points[0] = Vector2(x - half, top)
-			_quad_points[1] = Vector2(x + half, top)
-			_quad_points[2] = Vector2(x + half, bottom)
-			_quad_points[3] = Vector2(x - half, bottom)
-			_quad_colors[2] = tail
-			_quad_colors[3] = tail
+			var tail := Color(minf(1.0, color.r * 0.6 + 0.55), minf(1.0, color.g * 0.6 + 0.55), minf(1.0, color.b * 0.6 + 0.55), alpha)
+			_set_quad(Vector2(x - half, top), Vector2(x + half, top), Vector2(x + half, bottom), Vector2(x - half, bottom))
+			_set_colors(head, head, tail, tail)
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
+			# 머리: 반짝이는 글린트(텍스처가 준비된 경우만).
+			if sparkle_texture != null:
+				var twinkle := 0.6 + 0.4 * sin(local * 26.0 + float(_streak_delay[at]) * 40.0)
+				var glint_size := STREAK_HEAD_GLINT_SIZE * (0.7 + 0.6 * width / STREAK_WIDTH_MAX) * twinkle
+				_draw_textured_quad(canvas, sparkle_texture, Vector2(x, top + glint_size * 0.2), Vector2(glint_size, glint_size), Color(minf(1.0, color.r + 0.3), minf(1.0, color.g + 0.3), minf(1.0, color.b + 0.3), alpha * 0.9))
 			_last_draw_streaks += 1
 		var sparkle_base := slot * SPARKLES_PER_EVENT
 		for index in range(SPARKLES_PER_EVENT):
 			var at := sparkle_base + index
 			var progress := clampf(age / EVENT_LIFETIME_SEC, 0.0, 1.0)
-			var twinkle := 0.5 + 0.5 * sin(age * 14.0 + float(_sparkle_phase[at]))
-			var alpha := clampf(age / 0.12, 0.0, 1.0) * (1.0 - smoothstep(0.6, 1.0, progress)) * (0.35 + 0.65 * twinkle)
+			var twinkle := 0.5 + 0.5 * sin(age * 22.0 + float(_sparkle_phase[at]))
+			var alpha := clampf(age / 0.1, 0.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, progress)) * (0.35 + 0.65 * twinkle)
 			if alpha <= 0.02:
 				continue
 			var pos: Vector2 = anchor + _sparkle_pos[at] + Vector2(0.0, -float(_sparkle_rise[at]) * age)
@@ -237,24 +298,62 @@ func draw(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = 
 			var core := Color(minf(1.0, color.r + 0.35), minf(1.0, color.g + 0.35), minf(1.0, color.b + 0.35), alpha)
 			var rim := Color(color.r, color.g, color.b, 0.0)
 			# 세로 마름모
-			_quad_points[0] = pos + Vector2(0.0, -size)
-			_quad_points[1] = pos + Vector2(size * 0.28, 0.0)
-			_quad_points[2] = pos + Vector2(0.0, size)
-			_quad_points[3] = pos + Vector2(-size * 0.28, 0.0)
-			_quad_colors[0] = rim
-			_quad_colors[1] = core
-			_quad_colors[2] = rim
-			_quad_colors[3] = core
+			_set_quad(pos + Vector2(0.0, -size), pos + Vector2(size * 0.28, 0.0), pos + Vector2(0.0, size), pos + Vector2(-size * 0.28, 0.0))
+			_set_colors(rim, core, rim, core)
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
 			# 가로 마름모
-			_quad_points[0] = pos + Vector2(-size, 0.0)
-			_quad_points[1] = pos + Vector2(0.0, -size * 0.28)
-			_quad_points[2] = pos + Vector2(size, 0.0)
-			_quad_points[3] = pos + Vector2(0.0, size * 0.28)
+			_set_quad(pos + Vector2(-size, 0.0), pos + Vector2(0.0, -size * 0.28), pos + Vector2(size, 0.0), pos + Vector2(0.0, size * 0.28))
 			canvas.draw_primitive(_quad_points, _quad_colors, _empty_uvs)
 			_last_draw_sparkles += 1
-	return _last_draw_streaks + _last_draw_sparkles
+	if canvas_item != null:
+		canvas_item.material = previous_material
+	return _last_draw_streaks + _last_draw_sparkles + _last_draw_aura
+
+
+# 캐릭터 뒤에 까는 오오라 겹만(드로어의 액터 패스 앞).
+func draw_aura(canvas: Object, shake_offset: Vector2 = Vector2.ZERO, now_msec: int = Time.get_ticks_msec()) -> int:
+	return draw(canvas, shake_offset, now_msec, true, false)
+
+
+# 몸을 감싸는 오오라 3겹. 텍스처가 없으면(프리웜 전) 이 프레임은 건너뛴다 — 드로우 경로에서 굽지 않는다.
+func _draw_aura(canvas: Object, glow_texture: Texture2D, anchor: Vector2, color: Color, age: float) -> void:
+	if glow_texture == null:
+		return
+	var envelope := aura_envelope(age)
+	var alpha: float = envelope.x
+	if alpha <= 0.01:
+		return
+	var scale: float = envelope.y
+	var body := anchor + Vector2(0.0, AURA_BODY_OFFSET_Y + envelope.z)
+	var outer := Color(color.r, color.g, color.b, alpha * AURA_OUTER_ALPHA)
+	var inner := Color(minf(1.0, color.r * 0.7 + 0.4), minf(1.0, color.g * 0.7 + 0.4), minf(1.0, color.b * 0.7 + 0.4), alpha * AURA_INNER_ALPHA)
+	var ring := Color(color.r, color.g, color.b, alpha * AURA_RING_ALPHA)
+	_draw_textured_quad(canvas, glow_texture, body, AURA_OUTER_SIZE * scale, outer)
+	_draw_textured_quad(canvas, glow_texture, body + Vector2(0.0, 6.0), AURA_INNER_SIZE * scale, inner)
+	_draw_textured_quad(canvas, glow_texture, anchor + Vector2(0.0, 4.0), AURA_RING_SIZE * (0.6 + 0.8 * (scale - AURA_SCALE_START) / (AURA_SCALE_END - AURA_SCALE_START)), ring)
+	_last_draw_aura += AURA_QUADS_PER_EVENT
+
+
+func _draw_textured_quad(canvas: Object, texture: Texture2D, center: Vector2, size: Vector2, color: Color) -> void:
+	var half := size * 0.5
+	_set_quad(center - half, center + Vector2(half.x, -half.y), center + half, center + Vector2(-half.x, half.y))
+	_set_colors(color, color, color, color)
+	canvas.draw_primitive(_quad_points, _quad_colors, _quad_uvs, texture)
+
+
+func _set_quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	_quad_points[0] = a
+	_quad_points[1] = b
+	_quad_points[2] = c
+	_quad_points[3] = d
+
+
+func _set_colors(a: Color, b: Color, c: Color, d: Color) -> void:
+	_quad_colors[0] = a
+	_quad_colors[1] = b
+	_quad_colors[2] = c
+	_quad_colors[3] = d
 
 
 func get_last_draw_counts() -> Dictionary:
-	return {"streaks": _last_draw_streaks, "sparkles": _last_draw_sparkles}
+	return {"streaks": _last_draw_streaks, "sparkles": _last_draw_sparkles, "aura": _last_draw_aura}

@@ -887,11 +887,14 @@ func _test_wave_lifetime_and_hit() -> void:
 			_check(rects.is_empty() and state.get_actor_draw_context()["smoke_puffs"].is_empty(), 24, "wave frame114 collision/draw absent=%s/%s" % [rects.is_empty(), state.get_actor_draw_context()["smoke_puffs"].is_empty()])
 			continue
 		var rect: Rect2 = rects[0]["rect"] if not rects.is_empty() else Rect2()
-		var expected := 155.0 + 400.0 * minf(1.0, float(frames) / 15.0)
+		# 피드백29-7: 0.5초(30f) 동안 양쪽 300px(+100) 로 퍼진다. 판정 사각은 퍼진 앞선까지만.
+		var expected := 155.0 + 2.0 * Nimbus.WAVE_REACH * minf(1.0, float(frames) / 30.0)
 		_check(rects.size() == 1 and absf(rect.size.x - expected) <= 2.0 and rect.position.y == 700.0 and rect.size.y == 50.0, 24,
 			"wave frame=%s width=%.3f expected=%.3f y=%s height=%s" % [frames, rect.size.x, expected, rect.position.y, rect.size.y])
 		if frames == 102:
-			_check(is_equal_approx(float(state.get_actor_draw_context()["smoke_puffs"][0]["alpha"]), 0.5), 24, "wave fade102 alpha=%s" % state.get_actor_draw_context()["smoke_puffs"][0]["alpha"])
+			# 피드백29-7: 표시 알파는 마지막 0.9초 동안 서서히 꺼진다(1700ms: 남은 200ms / 900).
+			var expected_alpha := float(Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC - 1700) / float(Nimbus.WAVE_VISUAL_FADE_MSEC)
+			_check(is_equal_approx(float(state.get_actor_draw_context()["smoke_puffs"][0]["alpha"]), expected_alpha), 24, "wave fade102 alpha=%s expected=%s" % [state.get_actor_draw_context()["smoke_puffs"][0]["alpha"], expected_alpha])
 	landed = _nr7_land()
 	state.finalize_position(landed + 250, pos)
 	var context := {"selected_character_type": "smasher", "player_pos": pos, "player_paddle_size": Vector2(155, 50),

@@ -37,10 +37,13 @@ const LAND_SPEED := 10.0
 const LAND_FAST_SPEED := 24.0
 const REARM_MSEC := 300
 const TRAIL_REGEN_MSEC := 1000
-const WAVE_SPREAD_MSEC := 250
+# 피드백29-7 (2026-09-18): 운폭낙하 구름 장막은 착지점에서 양쪽으로 0.5초 동안 300px(+100) 퍼진다. 판정 사각은 퍼지는 앞선까지만
+# (퍼지기 전 자리의 공은 맞지 않는다). 판정 창은 그대로 hold+fade 1.9초, 표시 알파는 마지막 0.9초 동안 서서히 꺼진다.
+const WAVE_SPREAD_MSEC := 500
 const WAVE_HOLD_MSEC := 1500
 const WAVE_FADE_MSEC := 400
-const WAVE_REACH := 200.0
+const WAVE_VISUAL_FADE_MSEC := 900
+const WAVE_REACH := 300.0
 const TRAIL_PROFILE := {
 	"active_duration": 600, "sample_lifetime": 600, "max_samples": 4,
 	"sample_interval": 120, "width_scale": 0.6, "height_scale": 0.5,
@@ -449,8 +452,11 @@ func consume_wave_hit() -> bool:
 func get_actor_draw_context() -> Dictionary:
 	var puffs: Array[Dictionary] = afterimage.get_smoke_puffs().duplicate()
 	if _wave_clock_msec < _wave_active_until_msec:
-		var alpha := clampf(float(_wave_active_until_msec - _wave_clock_msec) / WAVE_FADE_MSEC, 0.0, 1.0)
-		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha})
+		var alpha := clampf(float(_wave_active_until_msec - _wave_clock_msec) / WAVE_VISUAL_FADE_MSEC, 0.0, 1.0)
+		var full_half_width := _paddle_size.x * 0.5 + WAVE_REACH
+		puffs.append({"source": "nimbus_wave", "rect": _wave_rect(), "alpha": alpha,
+			"full_rect": Rect2(_wave_center_x - full_half_width, _wave_floor_y, full_half_width * 2.0, _paddle_size.y),
+			"center_x": _wave_center_x, "age_msec": maxi(0, _wave_clock_msec - _wave_spawn_msec), "spread_msec": WAVE_SPREAD_MSEC})
 	var now := Time.get_ticks_msec()
 	return {"state": state, "offset_y": offset_y, "launch_t": launch_t,
 		"trail_samples": afterimage.get_actor_draw_context().get("warp_gate_afterimage_samples", []),
