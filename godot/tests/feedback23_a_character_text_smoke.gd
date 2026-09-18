@@ -176,8 +176,11 @@ func _run() -> void:
 	LanguageSettings.set_test_locale_override("")
 	viewport.queue_free()
 	await process_frame
-	if _draws != 140:
-		_failures.append("expected 7 locales x 5 characters x 4 layouts, got %d" % _draws)
+	# 캐릭터 수는 선택 화면 데이터가 정본(5종 → 7종으로 늘어난 뒤에도 씰이 따라가도록 유도).
+	var character_count: int = Data.get_characters().size()
+	var expected_draws: int = 7 * character_count * 4
+	if character_count < 5 or _draws != expected_draws:
+		_failures.append("expected 7 locales x %d characters x 4 layouts, got %d" % [character_count, _draws])
 	if _failures.is_empty():
 		print("feedback23_a_character_text_seal: draws=%d measured_texts=%d overflow=0" % [_draws, _texts])
 		print("feedback23_a_character_text_smoke: ok")

@@ -386,7 +386,7 @@ const TEXT_BY_SOURCE := {
 		"召喚中の守護霊の生命力が減る速度を遅くします。",
 		"La vitalidad del espíritu guardián se consume más despacio mientras está invocado.",
 		"A vitalidade do espírito guardião diminui mais devagar enquanto ele está invocado.",
-		"Жизненная сила призванного духа-хранителя расходуется медленнее."
+		"Живучесть призванного духа-хранителя расходуется медленнее."
 	],
 	"플레이어가 공을 받아칠 때 수호령 기력 획득량이 증가합니다.": [
 		"Increases the guardian spirit energy gained when the player returns the ball.",
