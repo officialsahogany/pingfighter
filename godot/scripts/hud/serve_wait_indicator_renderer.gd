@@ -2,6 +2,7 @@ extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 
 const TUTORIAL_STAGE := 50
 const PLAYER_AUTO_SERVE_DELAY := 3.0
@@ -41,9 +42,9 @@ func draw(canvas: CanvasItem, width: float, height: float, context: Dictionary, 
 	else:
 		_draw_boss_serve(canvas, width, serve_timer, serve_delay, serve_label, accent_color)
 	if bool(round_state.is_round_restart_notice_active() if round_state.has_method("is_round_restart_notice_active") else false):
-		_draw_round_restart_notice(canvas, width, height, snapshot)
+		_draw_round_restart_notice(canvas, width, height, snapshot, context)
 	if bool(round_state.is_serve_banner_active() if round_state.has_method("is_serve_banner_active") else false):
-		_draw_serve_banner(canvas, width, height, snapshot, serve_label, accent_color)
+		_draw_serve_banner(canvas, width, height, snapshot, serve_label, accent_color, context)
 
 
 func _draw_player_serve(
@@ -97,14 +98,16 @@ func _draw_serve_banner(
 	height: float,
 	snapshot: Dictionary,
 	serve_label: String,
-	accent_color: Color
+	accent_color: Color,
+	context: Dictionary = {}
 ) -> void:
 	var timer: float = float(snapshot.get("serve_banner_timer", 0.0))
 	var duration: float = max(0.001, float(snapshot.get("serve_banner_duration", 0.85)))
 	var alpha: float = _get_banner_alpha(timer, duration)
 	if alpha <= 0.0:
 		return
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(0.0, 0.0, 0.0, (120.0 / 255.0) * alpha), true)
+	# 전면 어둡기는 풀블리드 세로 레터박스 띠(프레임 상단 여백·하단 띠의 바닥 rows 거울)까지 덮는다(실플레이 12차, 2026-09-18).
+	canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(0.0, 0.0, 0.0, (120.0 / 255.0) * alpha), true)
 
 	var center := Vector2(width * 0.5, height * 0.5)
 	var serve_rect: Rect2 = _draw_text_centered(
@@ -129,14 +132,15 @@ func _draw_round_restart_notice(
 	canvas: CanvasItem,
 	width: float,
 	height: float,
-	snapshot: Dictionary
+	snapshot: Dictionary,
+	context: Dictionary = {}
 ) -> void:
 	var timer: float = float(snapshot.get("round_restart_notice_timer", 0.0))
 	var duration: float = max(0.001, float(snapshot.get("round_restart_notice_duration", 1.0)))
 	var alpha: float = _get_banner_alpha(timer, duration)
 	if alpha <= 0.0:
 		return
-	canvas.draw_rect(Rect2(0.0, 0.0, width, height), Color(0.0, 0.0, 0.0, (105.0 / 255.0) * alpha), true)
+	canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(0.0, 0.0, 0.0, (105.0 / 255.0) * alpha), true)
 
 	var center := Vector2(width * 0.5, height * 0.5)
 	var notice_rect: Rect2 = _draw_text_centered(

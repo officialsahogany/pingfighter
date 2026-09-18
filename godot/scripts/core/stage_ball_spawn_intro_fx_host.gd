@@ -19,6 +19,7 @@ var _game_size := GAME_SIZE
 # `battle_playfield_scene_drawer.gd`). The clip below therefore must match the
 # game canvas so spawn FX cannot leak past `game_offset` into the letterbox.
 const PLAYFIELD_CLIP_POSITION := Vector2.ZERO
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 const PLAYFIELD_CLIP_SIZE := GAME_SIZE
 const SHARD_COLUMNS := 4
 const SHARD_ROWS := 3
@@ -48,6 +49,18 @@ class PlayfieldAccentLayer:
 	func _draw() -> void:
 		if host != null and host.has_method("_draw_clipped_accents"):
 			host._draw_clipped_accents(self)
+
+
+# 균일 플래시 덮개: 플레이필드 클립 밖에서 전장 + 풀블리드 세로 레터박스 띠를 덮는다(실플레이 12차, 2026-09-18:
+# 클립 안에서만 칠하면 프레임 상단 여백·하단 띠가 밝은 가로줄로 남는다). 좌우 띠(액자 기둥 자리)는 덮지 않는다.
+class FlashCoverLayer:
+	extends Control
+
+	var host: Object = null
+
+	func _draw() -> void:
+		if host != null and host.has_method("_draw_flash_cover"):
+			host._draw_flash_cover(self)
 
 
 class IntroSpawnDrawBridge:
@@ -118,6 +131,8 @@ var _ray_burst_triggered := false
 var _ray_burst_absorb_particles_active := false
 var _orbit_rings_phaseout_triggered := false
 var _layout_synced := false
+var _letterbox_band := 0.0
+var _flash_cover_layer: Control = null
 var _outro_idle_entered := false
 var _runtime_node_prewarm_step_index := 0
 
@@ -327,6 +342,10 @@ func sync_layout(layout: Dictionary) -> void:
 	for layer in [_playfield_clip, _playfield_accent_layer, _intro_render_layer]:
 		if layer != null:
 			layer.size = _game_size
+	_letterbox_band = WideFloor.grade_band_field_px({"game_offset": position, "render_scale": render_scale}, _game_size.x)
+	if _flash_cover_layer != null:
+		_flash_cover_layer.position = Vector2(0.0, -_letterbox_band)
+		_flash_cover_layer.size = _game_size + Vector2(0.0, _letterbox_band * 2.0)
 	_layout_synced = true
 	visible = _running
 	_queue_fx_redraw()
@@ -417,6 +436,7 @@ func _clear_runtime_refs() -> void:
 	_playfield_clip = null
 	_intro_render_layer = null
 	_playfield_accent_layer = null
+	_flash_cover_layer = null
 	_phase1_vortex_quad = null
 	_orbit_rings_quad = null
 	_ray_burst_quad = null
@@ -478,6 +498,9 @@ func get_debug_status() -> Dictionary:
 		"orbit_rings_phaseout_triggered": _orbit_rings_phaseout_triggered,
 		"ray_burst_visible": _ray_burst_quad != null and _ray_burst_quad.visible,
 		"ray_burst_triggered": _ray_burst_triggered,
+		"letterbox_band": _letterbox_band,
+		"flash_cover_rect": Rect2(_flash_cover_layer.position, _flash_cover_layer.size) if _flash_cover_layer != null else Rect2(),
+		"flash_cover_outside_clip": _flash_cover_layer != null and _flash_cover_layer.get_parent() == self and _playfield_clip != null and _flash_cover_layer.get_index() < _playfield_clip.get_index(),
 		"playfield_clip_active": (
 			_playfield_clip != null
 			and _playfield_clip.clip_contents
@@ -516,9 +539,6 @@ func _draw_clipped_accents(canvas: CanvasItem) -> void:
 		_draw_phase1_accents(canvas)
 		return
 	var pulse: float = 0.45 + 0.55 * sin(elapsed_sec * 17.0)
-	var flash_alpha: float = fx_flash * 0.12 + fx_launch_burst * 0.10
-	if flash_alpha > 0.01:
-		canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), _tinted_color(Color(0.58, 0.88, 1.0, flash_alpha)), true)
 	var ray_alpha: float = clamp((fx_core_alpha * 0.18 + fx_launch_burst * 0.26) * ball_alpha, 0.0, 0.45)
 	if ray_alpha <= 0.01:
 		return
@@ -532,7 +552,29 @@ func _draw_clipped_accents(canvas: CanvasItem) -> void:
 		canvas.draw_line(start, end, _tinted_color(Color(0.68, 0.94, 1.0, ray_alpha * (0.45 + 0.55 * pulse))), width, true)
 
 
+# 클립 밖 균일 플래시(전장 + 위·아래 띠). 균일 색이라 클립 없이도 전장 밖으로 새는 형태가 없다.
+func _draw_flash_cover(canvas: CanvasItem) -> void:
+	if canvas == null or not _running:
+		return
+	var cover := Rect2(Vector2.ZERO, _game_size + Vector2(0.0, _letterbox_band * 2.0))
+	if phase == 1:
+		var flash: float = clamp(fx_phase1_flash, 0.0, 1.0)
+		if flash > 0.01:
+			canvas.draw_rect(cover, _tinted_color(Color(0.65, 0.90, 1.0, flash * 0.20)), true)
+		return
+	var flash_alpha: float = fx_flash * 0.12 + fx_launch_burst * 0.10
+	if flash_alpha > 0.01:
+		canvas.draw_rect(cover, _tinted_color(Color(0.58, 0.88, 1.0, flash_alpha)), true)
+
+
 func _build_children() -> void:
+	_flash_cover_layer = FlashCoverLayer.new()
+	_flash_cover_layer.name = "BallSpawnFlashCoverLayer"
+	_flash_cover_layer.host = self
+	_flash_cover_layer.position = Vector2(0.0, -_letterbox_band)
+	_flash_cover_layer.size = _game_size + Vector2(0.0, _letterbox_band * 2.0)
+	_flash_cover_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash_cover_layer)
 	_playfield_clip = Control.new()
 	_playfield_clip.name = "BallSpawnPlayfieldClip"
 	_playfield_clip.position = PLAYFIELD_CLIP_POSITION
@@ -987,8 +1029,6 @@ func _sync_particles() -> void:
 func _draw_phase1_accents(canvas: CanvasItem) -> void:
 	var intensity: float = clamp(fx_phase1_intensity, 0.0, 1.0)
 	var flash: float = clamp(fx_phase1_flash, 0.0, 1.0)
-	if flash > 0.01:
-		canvas.draw_rect(Rect2(Vector2.ZERO, _game_size), _tinted_color(Color(0.65, 0.90, 1.0, flash * 0.20)), true)
 	var ray_alpha: float = clamp(0.05 + intensity * 0.20 + flash * 0.34, 0.0, 0.50)
 	var pulse: float = 0.45 + 0.55 * sin(elapsed_sec * 12.0)
 	for i in range(16):
@@ -1003,6 +1043,8 @@ func _draw_phase1_accents(canvas: CanvasItem) -> void:
 
 func _queue_fx_redraw() -> void:
 	queue_redraw()
+	if _flash_cover_layer != null:
+		_flash_cover_layer.queue_redraw()
 	if _playfield_accent_layer != null:
 		_playfield_accent_layer.queue_redraw()
 	if _intro_render_layer != null:

@@ -1,5 +1,6 @@
 extends RefCounted
 const Geometry := preload("res://scripts/stages/stage3/stage3_playfield_geometry.gd")
+const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
 
 const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
@@ -160,7 +161,8 @@ func _draw_kuromi_awakening_overlay(canvas: CanvasItem, context: Dictionary) -> 
 		return
 	var width: float = maxf(1.0, float(context.get("width", Geometry.WidthPolicy.DEFAULT_PLAYFIELD_WIDTH)))
 	var height: float = maxf(1.0, float(context.get("height", 750.0)))
-	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(width, height)), Color(0.0, 0.0, 0.0, 100.0 / 255.0))
+	# 전면 어둡기는 풀블리드 세로 레터박스 띠까지(grade_rect; 760 은 전장 사각형 그대로).
+	canvas.draw_rect(WideFloor.grade_rect(context, width, height), Color(0.0, 0.0, 0.0, 100.0 / 255.0))
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
