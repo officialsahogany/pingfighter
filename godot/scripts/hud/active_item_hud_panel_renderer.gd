@@ -9,6 +9,7 @@ const SOURCE_BOUNDS := Rect2(272, 40, 480, 1450)
 const TOP_SPLIT := 240.0
 const BOTTOM_SPLIT := 1275.0
 const COMPACT_CAPACITY_RATIO := 6.7
+const FRAME_MODULATE := Color(0.81, 0.81, 0.81, 1.0)
 
 var _vertical_panel := StyleBoxFlat.new()
 var _art_rect := Rect2()
@@ -68,7 +69,7 @@ func draw_slot_panel(canvas: Node2D, rect: Rect2, fill_color: Color, border_colo
 		var texture := get_frame_texture()
 		if texture != null:
 			for slice: Dictionary in get_art_slices(rect):
-				canvas.draw_texture_rect_region(texture, slice.target, slice.source)
+				canvas.draw_texture_rect_region(texture, slice.target, slice.source, FRAME_MODULATE)
 			return
 		canvas.draw_style_box(_vertical_panel, rect)
 		return

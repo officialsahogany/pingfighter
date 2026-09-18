@@ -6,6 +6,13 @@ const DEFAULT_GAUGE_CENTER := Vector2(141.0, 564.0)
 const SLOT_SHADOW_OFFSET_BASE := Vector2(1.0, 2.0)
 const SLOT_SHADOW_RADIUS_INSET_BASE := 1.0
 const SLOT_SHADOW_ALPHA := 0.26
+# Source-gold mean luminance is 0.595 vs 0.480 on v3: 0.73 leaves ~90%.
+const PAINTED_SOCKET_MODULATE := Color(0.73, 0.73, 0.73, 1.0)
+
+
+static func has_painted_well(context: Dictionary) -> bool:
+	var texture: Texture2D = context.get("skill_orb_frame_texture") as Texture2D
+	return texture != null and texture.resource_path == TexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
 
 
 func draw(
@@ -19,8 +26,7 @@ func draw(
 ) -> void:
 	var cluster_frame_texture = context.get("cluster_frame_texture", null)
 	var cluster_frame_slots: int = int(context.get("cluster_frame_slots", positions.size()))
-	var socket_texture: Texture2D = context.get("skill_orb_frame_texture") as Texture2D
-	var painted_sockets := socket_texture != null and socket_texture.resource_path == TexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
+	var painted_sockets := has_painted_well(context)
 	# Five-slot clusters bake the old dense sockets into one image. Use the same
 	# individual painted sockets as the six-slot layout when the new art is ready.
 	if not painted_sockets and cluster_frame_texture is Texture2D and cluster_frame_slots == positions.size():
@@ -51,7 +57,7 @@ func draw(
 		if skill_orb_frame_texture is Texture2D:
 			var frame_rect: Rect2 = Rect2(slot_pos - Vector2(frame_size_f, frame_size_f) * 0.5, Vector2(frame_size_f, frame_size_f))
 			var frame_texture: Texture2D = skill_orb_frame_texture
-			canvas.draw_texture_rect(frame_texture, frame_rect, false)
+			canvas.draw_texture_rect(frame_texture, frame_rect, false, PAINTED_SOCKET_MODULATE if painted_sockets else Color.WHITE)
 		else:
 			canvas.draw_circle(slot_pos, frame_radius, Color(16.0 / 255.0, 18.0 / 255.0, 23.0 / 255.0, 225.0 / 255.0))
 			canvas.draw_circle(slot_pos, frame_radius, Color(145.0 / 255.0, 112.0 / 255.0, 58.0 / 255.0, 230.0 / 255.0), false, 3.0 * scale_factor)

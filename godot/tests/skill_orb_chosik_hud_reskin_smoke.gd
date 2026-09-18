@@ -5,6 +5,8 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const Underlay := preload("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
+const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
 
 const FRAME_SIZE := Vector2i(1254, 1254)
 const CLUSTER_SIZE := Vector2i(250, 650)
@@ -14,11 +16,18 @@ const ALPHA_THRESHOLD := 16.0 / 255.0
 var _failures: Array[String] = []
 
 
+class EmptySocketProbe:
+	extends RefCounted
+	var calls := 0
+	func draw_socket(_canvas: CanvasItem, _center: Vector2, _radius: float, _overlap: float, _bg: Color, _border: Color) -> void:
+		calls += 1
+
+
 func _init() -> void:
 	var frame_path: String = BattleCoreTexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH
 	var smasher_cluster_path: String = BattleCoreTexturePaths.SMASHER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
 	var viper_cluster_path: String = BattleCoreTexturePaths.VIPER_SKILL_CLUSTER_FRAME_TEXTURE_PATH
-	_expect(frame_path.ends_with("skill_orb_frame_painterly_imagegen_v3.png"), "Chosik sockets must use the quieter painterly ring")
+	_expect(frame_path.ends_with("skill_orb_well_painterly_imagegen_v4.png"), "Chosik sockets must use the painted ink-teal lining")
 	_expect(smasher_cluster_path.ends_with("player_skill_gauge_full_frame_165_33_5_hwangyeok_v2.png"), "Smasher five-slot HUD must use the Korean-fantasy cluster")
 	_expect(viper_cluster_path.ends_with("player_skill_gauge_full_frame_155_32_5_hwangyeok_v2.png"), "Viper five-slot HUD must use the Korean-fantasy cluster")
 	_expect(is_equal_approx(Stage1PillarUiLayout.PLAYER_SKILL_ORB_GAUGE_GAP, 38.0), "Chosik sockets must keep the approved breathing room from the gauge")
@@ -36,12 +45,16 @@ func _init() -> void:
 		var frame_bbox := _alpha_bbox(frame_image)
 		_expect(frame_bbox.size.x >= 221 and frame_bbox.size.x <= 227, "Chosik socket outer alpha width stays within one live pixel of the accepted ring")
 		_expect(frame_bbox.size.y >= 224 and frame_bbox.size.y <= 230, "Chosik socket outer alpha height retains the compact plum seal")
-		_expect(_transparent_center_run_x(frame_image) >= 171 and _transparent_center_run_x(frame_image) <= 177, "Chosik socket horizontal hole fits the live 48px icon")
-		_expect(_transparent_center_run_y(frame_image) >= 172 and _transparent_center_run_y(frame_image) <= 178, "Chosik socket vertical hole fits the live 48px icon")
-		_expect(frame_image.get_pixel(128, 128).a <= 0.01, "Chosik socket center must stay transparent")
+		for point: Vector2i in [Vector2i(128, 128), Vector2i(80, 128), Vector2i(176, 128), Vector2i(128, 80), Vector2i(128, 176)]:
+			var ink := frame_image.get_pixelv(point)
+			# Source watercolor alpha is 252-253/255: under 2% transmission.
+			_expect(ink.a >= 0.98, "painted lining hides connectors behind an empty socket")
+			_expect(ink.g > ink.r * 1.5 and ink.g > 0.10 and ink.g < 0.40, "empty socket stays dark ink-teal rather than black or bright")
+		_expect(frame_image.get_pixel(0, 0).a < 0.01, "outside of the lined socket stays transparent")
 		_expect(_opaque_magenta_count(frame_image) == 0, "Chosik socket must not retain opaque magenta")
 
 	var renderer := SmasherSkillOrbRenderer.new()
+	_verify_empty_socket_fallback(renderer)
 	_verify_cluster(renderer, smasher_cluster_path, 165.0, 33.0, "Smasher")
 	_verify_cluster(renderer, viper_cluster_path, 155.0, 32.0, "Viper")
 
@@ -122,26 +135,42 @@ func _alpha_bbox(image: Image) -> Rect2i:
 	return Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
 
 
-func _transparent_center_run_x(image: Image) -> int:
-	var y := int(image.get_height() * 0.5)
-	var left := int(image.get_width() * 0.5)
-	var right := left
-	while left > 0 and image.get_pixel(left - 1, y).a <= ALPHA_THRESHOLD:
-		left -= 1
-	while right < image.get_width() - 1 and image.get_pixel(right + 1, y).a <= ALPHA_THRESHOLD:
-		right += 1
-	return right - left + 1
-
-
-func _transparent_center_run_y(image: Image) -> int:
-	var x := int(image.get_width() * 0.5)
-	var top := int(image.get_height() * 0.5)
-	var bottom := top
-	while top > 0 and image.get_pixel(x, top - 1).a <= ALPHA_THRESHOLD:
-		top -= 1
-	while bottom < image.get_height() - 1 and image.get_pixel(x, bottom + 1).a <= ALPHA_THRESHOLD:
-		bottom += 1
-	return bottom - top + 1
+func _verify_empty_socket_fallback(renderer: Object) -> void:
+	var canvas := Node2D.new()
+	var probe := EmptySocketProbe.new()
+	var slots: Object = renderer.slot_renderer
+	var original: Object = slots.socket_renderer
+	slots.socket_renderer = probe
+	var positions: Array[Vector2] = [Vector2.ZERO, Vector2(60, 0), Vector2(120, 0)]
+	slots._draw_empty_slots(canvas, positions, 1, 24.0, 1.0, true)
+	_expect(probe.calls == 0, "painted empty wells must not receive the old charcoal disk")
+	slots._draw_empty_slots(canvas, positions, 1, 24.0, 1.0, false)
+	_expect(probe.calls == 2, "missing lining restores exactly the two empty socket fallbacks")
+	slots._draw_empty_slots(canvas, positions, 1, 24.0, 1.0, true)
+	_expect(probe.calls == 2, "restoring lining suppresses charcoal again")
+	_expect(not Underlay.has_painted_well({}), "missing art retains fallback")
+	var texture: Texture2D = load(BattleCoreTexturePaths.SKILL_ORB_FRAME_TEXTURE_PATH)
+	_expect(Underlay.has_painted_well({"skill_orb_frame_texture": texture}), "imported production texture selects lining")
+	_expect(not Underlay.has_painted_well({"skill_orb_frame_texture": load("res://assets/sprites/orbs/skill_orb_frame_painterly_imagegen_v3.png")}), "legacy transparent ring must not suppress fallback")
+	slots.socket_renderer = original
+	var saved_enabled: Variant = RetainedHud._enabled
+	RetainedHud._enabled = true
+	var host: Node2D = RetainedHud.prepare(canvas)
+	host.force_immediate = false
+	var context := {"skill_orb_frame_texture": texture}
+	slots.draw(canvas, Vector2.ZERO, 24.0, positions, 0.0, 1.0, context)
+	var empty_layer: Node2D = host.layers[8]
+	var initial: int = empty_layer.redraw_request_count
+	slots.draw(canvas, Vector2.ZERO, 24.0, positions, 0.0, 1.0, context)
+	_expect(empty_layer.redraw_request_count == initial, "unchanged painted empty slots reuse retained commands")
+	context["skill_orb_frame_texture"] = null
+	slots.draw(canvas, Vector2.ZERO, 24.0, positions, 0.0, 1.0, context)
+	_expect(empty_layer.redraw_request_count == initial + 1 and not bool(empty_layer._args.back()), "removing lining invalidates retained empty slots and restores the disk")
+	context["skill_orb_frame_texture"] = texture
+	slots.draw(canvas, Vector2.ZERO, 24.0, positions, 0.0, 1.0, context)
+	_expect(empty_layer.redraw_request_count == initial + 2 and bool(empty_layer._args.back()), "restoring lining invalidates retained empty slots again")
+	canvas.free()
+	RetainedHud._enabled = saved_enabled
 
 
 func _opaque_gauge_annulus_count(image: Image, center: Vector2, inner_radius: float, outer_radius: float) -> int:

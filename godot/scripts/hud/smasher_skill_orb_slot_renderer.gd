@@ -1,7 +1,8 @@
 extends RefCounted
 
 const RetainedHud := preload("res://scripts/hud/pillar_hud_retained_host.gd")
-const EMPTY_FIELDS := ["positions", "equipped_count", "radius", "overlap"]
+const Underlay := preload("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
+const EMPTY_FIELDS := ["positions", "equipped_count", "radius", "overlap", "painted_well"]
 const SOCKET_FIELDS := ["center", "radius", "overlap", "ready_background", "ready_border"]
 const ICON_FIELDS := ["texture", "rect", "ready_tint", "fill", "duration"]
 const SYMBOL_FIELDS := ["center", "radius", "skill", "color", "ready"]
@@ -61,17 +62,7 @@ func draw(
 	var equipped_count: int = min(equipped_skills.size(), positions.size())
 	var socket_overlap: float = float(context.get("socket_overlap", 1.0))
 
-	for slot_idx in range(positions.size()):
-		if slot_idx < equipped_count:
-			continue
-		socket_renderer.draw_socket(
-			canvas,
-			positions[slot_idx],
-			icon_radius,
-			socket_overlap,
-			Color(40.0 / 255.0, 40.0 / 255.0, 45.0 / 255.0, 180.0 / 255.0),
-			Color(60.0 / 255.0, 60.0 / 255.0, 65.0 / 255.0, 200.0 / 255.0)
-		)
+	_draw_empty_slots(canvas, positions, equipped_count, icon_radius, socket_overlap, Underlay.has_painted_well(context))
 
 	var time_now: int = Time.get_ticks_msec()
 	var special_gauge: float = float(context.get("special_gauge", 0.0))
@@ -326,9 +317,10 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 	var count := mini(equipped.size(), positions.size())
 	var overlap := float(context.get("socket_overlap", 1.0))
 	var static_lod := bool(context.get("pillar_hud_static_lod", false))
-	var empty_key: Array = [positions, count, icon_radius, overlap]
+	var painted_well := Underlay.has_painted_well(context)
+	var empty_key: Array = [positions, count, icon_radius, overlap, painted_well]
 	if not RetainedHud.reuse(canvas, 8, empty_key, EMPTY_FIELDS):
-		RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap], empty_key)
+		RetainedHud.dispatch(canvas, 8, Callable(self, "_draw_empty_slots"), [positions, count, icon_radius, overlap, painted_well], empty_key)
 	var now := Time.get_ticks_msec()
 	var gauge := float(context.get("special_gauge", 0.0))
 	var costs: Dictionary = context.get("skill_costs", {})
@@ -382,6 +374,10 @@ func _draw_retained(canvas: CanvasItem, icon_radius: float, positions: Array[Vec
 			RetainedHud.dispatch(canvas, base + 5, Callable(cooldown_renderer, "draw"), [pos, icon_radius + overlap * sf, cooldown, drawer, static_lod], [], true)
 
 
-func _draw_empty_slots(canvas: CanvasItem, positions: Array[Vector2], count: int, radius: float, overlap: float) -> void:
+func _draw_empty_slots(canvas: CanvasItem, positions: Array[Vector2], count: int, radius: float, overlap: float, painted_well: bool = false) -> void:
+	# The opaque ink-teal lining already covers the connectors in the underlay.
+	# Do not bury its subtle texture under the legacy charcoal empty-slot disk.
+	if painted_well:
+		return
 	for index in range(count, positions.size()):
 		socket_renderer.draw_socket(canvas, positions[index], radius, overlap, Color(40.0 / 255.0, 40.0 / 255.0, 45.0 / 255.0, 180.0 / 255.0), Color(60.0 / 255.0, 60.0 / 255.0, 65.0 / 255.0, 200.0 / 255.0))

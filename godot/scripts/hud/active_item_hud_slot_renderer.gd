@@ -62,7 +62,7 @@ func _has_status_commands(status: Dictionary) -> bool:
 
 func _draw_slot_part(canvas: Node2D, slot_rect: Rect2, item_data: Dictionary, scale_factor: float, visuals, slot_status: Dictionary, selected: bool, is_overflow_slot: bool, slot_number: String, part: int) -> float:
 	if part in [-1, 0]:
-		_draw_slot_background(canvas, slot_rect, is_overflow_slot)
+		_draw_slot_background(canvas, slot_rect, is_overflow_slot, item_data.is_empty() or bool(slot_status.get("flight_incoming", false)))
 		if item_data.is_empty():
 			canvas.draw_rect(slot_rect, Color(40.0 / 255.0, 40.0 / 255.0, 50.0 / 255.0), false, 1.0)
 			return 0.0
@@ -117,7 +117,10 @@ func _draw_pickup_pop(canvas: Node2D, slot_rect: Rect2, scale_factor: float, pul
 	canvas.draw_rect(pop_rect, Color(1.0, 0.92, 0.45, 0.55 * pulse), false, max(1.0, 2.0 * scale_factor))
 
 
-func _draw_slot_background(canvas: Node2D, slot_rect: Rect2, is_overflow_slot: bool) -> void:
+func _draw_slot_background(canvas: Node2D, slot_rect: Rect2, is_overflow_slot: bool, empty: bool = false) -> void:
+	if empty:
+		canvas.draw_rect(slot_rect, Color(0.055, 0.12, 0.125, 0.22))
+		return
 	var slot_alpha: float = 60.0 / 255.0 if is_overflow_slot else 120.0 / 255.0
 	canvas.draw_rect(slot_rect, Color(0.0, 0.0, 0.0, slot_alpha))
 
