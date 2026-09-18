@@ -117,7 +117,8 @@ func update(
 	pet_id: String,
 	companion_active: bool,
 	body_presentation_incompatible: bool,
-	topdown_mount_not_ready: bool
+	topdown_mount_not_ready: bool,
+	mount_transition_duration: float
 ) -> void:
 	if not _is_configured():
 		return
@@ -155,7 +156,8 @@ func update(
 		delta,
 		mount_permitted,
 		body_presentation_incompatible,
-		topdown_mount_not_ready
+		topdown_mount_not_ready,
+		mount_transition_duration
 	)
 	if bool(mount_advance_result.get("toggled", false)):
 		_invalidate_runtime_snapshot()
@@ -233,9 +235,22 @@ func update(
 		_profile_runtime_surface.get_motion_style(_current_profile),
 		_debug_stat_overrides.get_appearance_rate(_current_profile, 0.0),
 		1.0,
-		not companion_active
+		not companion_active,
+		_is_mokrin_autoguard_active(),
+		_profile_runtime_surface.get_catch_width(
+			_current_profile,
+			_hit_half_width * 2.0
+		)
 	)
 	_set_position_and_facing(_motion_state.pos, previous_position)
+
+
+func _is_mokrin_autoguard_active() -> bool:
+	return (
+		_skill_runtime_host != null
+		and _skill_runtime_host.has_method("is_mokrin_transform_active")
+		and bool(_skill_runtime_host.is_mokrin_transform_active())
+	)
 
 
 func _set_position_and_facing(value: Vector2, previous_position: Vector2) -> void:

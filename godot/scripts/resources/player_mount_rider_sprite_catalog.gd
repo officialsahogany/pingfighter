@@ -17,16 +17,16 @@ extends RefCounted
 # 키는 PlayerCharacterRuntime.normalize() 결과 문자열과 **동일**해야 한다
 # (soldier / blacksmith / optimus — 별칭 commando / baltor / io 를 키로 쓰지 않는다).
 #
-# ⚠️ S3-a 시점에는 N 시트가 한 장도 없다(계약 8-10: N 5종 완비 전까지 백린 shipped
-# 카탈로그에 topdown 모델을 넣지 않는다). 그래서 모든 path 가 빈 문자열이고
-# get_rider() 는 빈 dict 를 돌려준다 = fail-closed. 준비도 게이트(§A-4)가 이걸 보고
-# 탑다운 진입을 막는다. 시트가 랜딩되면 path 만 채우면 된다.
+# 2026-08-15 현재 1차 지원 범위인 한미량·호란·세린 3종이 저작됐고 백린의
+# shipped topdown 모델이 이 셋에만 열린다. blacksmith·optimus는 빈 경로로
+# fail-closed 하며, 착석 자산이 추가될 때 같은 M+N 계약으로 자연스럽게 확장한다.
 
 # actor context 의 `textures` dict 에서 라이더 시트를 찾는 키의 **단일 정본**.
 # battle_resources(저장) · 준비도 게이트(조회) · actor context(발행) 가 전부 이 함수
 # 하나만 호출한다 — 문자열을 각자 재작성하면 드리프트하고, 링펫 모듈이 소유하면
 # 리소스 계층이 링펫을 역참조하는 소유권 역전이 된다.
 const TEXTURE_CACHE_KEY_PREFIX := "player_mount_rider_seated_"
+const MOUNT_TRANSITION_TEXTURE_CACHE_KEY_PREFIX := "player_mount_rider_transition_"
 
 # 별칭 → 정본 id. PlayerCharacterRuntime.normalize() 를 그대로 쓰지 않는 이유:
 # 그 함수는 **미지의 값을 smasher 로 폴백**한다(player_character_runtime.gd:11-22).
@@ -44,58 +44,51 @@ const CHARACTER_ID_ALIASES := {
 	"io": "optimus",
 }
 
-# ⚠️ **draw_size 는 셀 크기이지 캐릭터 크기가 아니다.** 좌석 계약이 엉덩이선 아래
-# 공간을 고정하므로, 다리가 늘어진 포즈는 셀을 키워도 캐릭터가 그만큼 커지지 않는다
-# (R1 실측: 셀 94 → 실제 라이더 56px, 셀 160 → 95px). 승인 기준은 draw_size 가 아니라
-# **실제 라이더 높이 90~98px**(M 210 대비 ≈0.46)다.
+# ⚠️ **draw_size 는 셀 크기이지 캐릭터 크기가 아니다.** 승인 기준은 draw_size 자체가
+# 아니라 런타임 불투명 본체 높이 90~98px(M 210 대비 ≈0.46)다. 그래서 같은 512 셀도
+# bbox 에 따라 116 / 120 / 101 로 보정한다.
 #
-# 스매셔 = **160** 확정(프로토타입). 나머지 4종은 각 후보 bbox 를 보고 같은 실제 높이
-# 목표로 보정한다 — **160 을 무조건 복사하지 않는다**(아래 94 는 미보정 자리표시자).
-#
-# 저작 규격: 캐릭터 엉덩이선을 셀 하단에서 위로
-#   운영     9.43359375px                      ( = 23 × 210/512 )
-#   512 저작 9.43359375 × 512/draw_size        ( 스매셔 160 → 30.1875px, 좌석선 y 481.8125 )
-# 에 둔다. ⚠️ 소스 오프셋은 draw_size 마다 달라진다 — 다른 값을 그대로 쓰면 어긋난다.
-# 셀 하단 = M 안장 어셈블리 하단(금 프레임 밑단) = 라이더 rect 하단 = 화면 y 762.
+# 실제 승마 자세는 부츠가 엉덩이 아래로 내려오므로 라이더 rect 하단을 seat point 로
+# 쓸 수 없다. 각 엔트리의 `seat_socket`은 **라이더 소스 셀 로컬 픽셀**이며 실제
+# 엉덩이·허벅지 접촉 띠를 가리킨다. 런타임은 이 N 소켓을 M 안장 소켓에 맞춘다.
 #
 # 이 비율은 **탑승 전용 presentation-scale 예외**이며 일반 캐릭터 크기 정본으로
 # 전파 금지.
 #
-# 이 오프셋은 런타임 키가 아니라 시트 저작 값이며 매니페스트가 정본이다
-# (assets/sprites/lingpet/baekrin_companion_mount_base_topdown_v1_manifest.json).
+# 자산·소켓·크기 정본:
+# assets/sprites/player_mount_riders/standard_saddle_riders_3char_v1_manifest.json
 const RIDERS := {
 	"smasher": {
-		# 프로토타입 확정값(2026-08-14). 셀 160 에서 캐릭터가 90~98px 로 읽힌다.
-		"path": "",
+		"path": "res://assets/sprites/player_mount_riders/hanmiryang_standard_saddle_rider_v1.png",
 		"cols": 1,
 		"rows": 1,
 		"frame_count": 1,
-		"draw_size": Vector2(160.0, 160.0),
+		"draw_size": Vector2(116.0, 116.0),
+		"seat_socket": Vector2(256.0, 323.0),
 	},
 	"viper": {
-		"path": "",
+		"path": "res://assets/sprites/player_mount_riders/serin_standard_saddle_rider_v1.png",
 		"cols": 1,
 		"rows": 1,
 		"frame_count": 1,
-		"draw_size": Vector2(94.0, 94.0),
+		"draw_size": Vector2(101.0, 101.0),
+		"seat_socket": Vector2(256.0, 370.0),
 	},
 	"soldier": {
-		"path": "",
+		"path": "res://assets/sprites/player_mount_riders/horan_standard_saddle_rider_v1.png",
 		"cols": 1,
 		"rows": 1,
 		"frame_count": 1,
-		"draw_size": Vector2(94.0, 94.0),
+		"draw_size": Vector2(120.0, 120.0),
+		"seat_socket": Vector2(256.0, 370.0),
 	},
 	"blacksmith": {
-		# ⚠️ 걷기 본체는 발토르만 128 계열이지만(battle_draw_actor_context.gd:18
-		# BLACKSMITH_PLAYER_DRAW_SIZE) **착석 시트는 5종 모두 94** 다. 착석 크기는
-		# 캐릭터 시트 계열이 아니라 M(백린) 과의 상대 비율이 정하고, 다섯 캐릭터가
-		# 같은 마운트에 앉으므로 값이 갈리면 라이더만 크기가 튄다.
 		"path": "",
 		"cols": 1,
 		"rows": 1,
 		"frame_count": 1,
 		"draw_size": Vector2(94.0, 94.0),
+		"seat_socket": Vector2.ZERO,
 	},
 	"optimus": {
 		"path": "",
@@ -103,6 +96,23 @@ const RIDERS := {
 		"rows": 1,
 		"frame_count": 1,
 		"draw_size": Vector2(94.0, 94.0),
+		"seat_socket": Vector2.ZERO,
+	},
+}
+
+# 탑승 시작 모션은 캐릭터별 선택 자산이다. 등재되지 않은 캐릭터는 종전처럼 즉시
+# 착석하며, 현재는 요청 범위인 한미량만 전환을 가진다. 같은 안장 socket 좌표와
+# draw_size를 사용해 전환 마지막 프레임에서 정지 착석 N으로 교체될 때 M이 흔들리지
+# 않게 한다.
+const MOUNT_TRANSITIONS := {
+	"smasher": {
+		"path": "res://assets/sprites/player_mount_riders/hanmiryang_standard_saddle_mount_transition_v1.png",
+		"cols": 4,
+		"rows": 4,
+		"frame_count": 16,
+		"frame_interval": 0.05,
+		"draw_size": Vector2(116.0, 116.0),
+		"seat_socket": Vector2(256.0, 323.0),
 	},
 }
 
@@ -132,6 +142,74 @@ static func texture_cache_key_from_canonical(canonical_id: String) -> String:
 	return "%s%s" % [TEXTURE_CACHE_KEY_PREFIX, canonical_id]
 
 
+static func get_mount_transition_texture_cache_key(character_id: String) -> String:
+	return mount_transition_texture_cache_key_from_canonical(canonical_character_id(character_id))
+
+
+static func mount_transition_texture_cache_key_from_canonical(canonical_id: String) -> String:
+	if canonical_id == "" or not MOUNT_TRANSITIONS.has(canonical_id):
+		return ""
+	return "%s%s" % [MOUNT_TRANSITION_TEXTURE_CACHE_KEY_PREFIX, canonical_id]
+
+
+# 운영 준비도 게이트와 합성 런타임이 공유하는 N 규격 구조 검증. 실제 텍스처 셀
+# 경계 안인지 여부는 Texture2D 크기가 준비된 draw 경로에서 추가로 확인한다.
+static func is_valid_rider_spec(spec: Dictionary) -> bool:
+	if str(spec.get("path", "")).strip_edges() == "":
+		return false
+	for key in ["cols", "rows", "frame_count"]:
+		var value: Variant = spec.get(key, null)
+		if not (value is int) or int(value) <= 0:
+			return false
+	var cols := int(spec["cols"])
+	var rows := int(spec["rows"])
+	if int(spec["frame_count"]) > cols * rows:
+		return false
+	var draw_value: Variant = spec.get("draw_size", null)
+	if not (draw_value is Vector2):
+		return false
+	var draw_size: Vector2 = draw_value
+	if not is_finite(draw_size.x) or not is_finite(draw_size.y) or draw_size.x <= 0.0 or draw_size.y <= 0.0:
+		return false
+	var seat_value: Variant = spec.get("seat_socket", null)
+	if not (seat_value is Vector2):
+		return false
+	var seat_socket: Vector2 = seat_value
+	return (
+		is_finite(seat_socket.x)
+		and is_finite(seat_socket.y)
+		and seat_socket.x >= 0.0
+		and seat_socket.y >= 0.0
+	)
+
+
+# 준비도 게이트용 실텍스처 경계 검증. 경로를 새로 로드하지 않고 이미 BattleResources가
+# 발행한 Texture2D만 받는다. 좌표가 셀 밖이면 준비도를 열지 않아 N만 단독으로 그려지는
+# 실패를 막는다.
+static func is_valid_rider_spec_for_texture(spec: Dictionary, texture: Texture2D) -> bool:
+	if texture == null or not is_valid_rider_spec(spec):
+		return false
+	var texture_size := texture.get_size()
+	var cols := int(spec["cols"])
+	var rows := int(spec["rows"])
+	if texture_size.x <= 0 or texture_size.y <= 0:
+		return false
+	var cell_size := Vector2(texture_size) / Vector2(float(cols), float(rows))
+	var seat_socket: Vector2 = spec["seat_socket"]
+	return seat_socket.x <= cell_size.x and seat_socket.y <= cell_size.y
+
+
+static func is_valid_mount_transition_spec(spec: Dictionary) -> bool:
+	if not is_valid_rider_spec(spec):
+		return false
+	var interval_value: Variant = spec.get("frame_interval", null)
+	return (
+		(interval_value is float or interval_value is int)
+		and is_finite(float(interval_value))
+		and float(interval_value) > 0.0
+	)
+
+
 # 미등재 캐릭터 / 경로 미저작이면 빈 dict (fail-closed).
 # 준비도 게이트는 이 빈 dict 를 "N 미준비"로 읽는다.
 static func get_rider(character_id: String) -> Dictionary:
@@ -144,6 +222,20 @@ static func get_rider_from_canonical(canonical_id: String) -> Dictionary:
 	if canonical_id == "" or not RIDERS.has(canonical_id):
 		return {}
 	var entry: Dictionary = RIDERS[canonical_id] as Dictionary
+	if str(entry.get("path", "")).strip_edges() == "":
+		return {}
+	return entry.duplicate(true)
+
+
+# 전환 미저작은 오류가 아니라 "즉시 착석" 의미의 빈 dict다.
+static func get_mount_transition(character_id: String) -> Dictionary:
+	return get_mount_transition_from_canonical(canonical_character_id(character_id))
+
+
+static func get_mount_transition_from_canonical(canonical_id: String) -> Dictionary:
+	if canonical_id == "" or not MOUNT_TRANSITIONS.has(canonical_id):
+		return {}
+	var entry: Dictionary = MOUNT_TRANSITIONS[canonical_id] as Dictionary
 	if str(entry.get("path", "")).strip_edges() == "":
 		return {}
 	return entry.duplicate(true)

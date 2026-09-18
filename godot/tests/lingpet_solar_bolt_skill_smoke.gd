@@ -117,7 +117,7 @@ func _verify_dispatcher_audio_and_no_catalog_exposure() -> void:
 	_expect(str(LingpetCatalog.get_active_skill_entry(SKILL_ID).get("runtime_kind", "")) == "solar_bolt", "Solar Bolt should be exposed as an affinity unlock candidate with runtime_kind")
 	var solar_entry: Dictionary = LingpetCatalog.get_active_skill_entry(SKILL_ID)
 	_expect(str(solar_entry.get("card_texture_path", "")).ends_with("lumion_solar_bolt_skillcard_imagegen_v1.png"), "Solar Bolt should use the dedicated golden skill-card art")
-	_expect(str(solar_entry.get("icon_texture_path", "")).ends_with("lumion_solar_bolt_skill_icon_imagegen_v1.png"), "Solar Bolt should use the dedicated golden skill icon")
+	_expect(str(solar_entry.get("icon_texture_path", "")).ends_with("lumion_solar_bolt_skill_icon_hwangyeok_v2.png"), "Heaven-Thunder Counter should use the dedicated rebranded skill icon")
 	_expect(str(LingpetCatalog.get_active_skill("lumion").get("id", "")) == "lumion_thunder_orb", "Lumion default active should remain Thunder Orb")
 	_expect(str(LingpetCatalog.get_active_skill("lumion", "", 1).get("id", "")) == "", "explicit empty active id should not fall back to Lumion pool[0]")
 	_expect(str(LingpetCatalog.build_empty_loadout("lumion").get("active_skill_id", "")) == "", "explicit empty Lumion hatch loadout should keep active skill empty")

@@ -12,7 +12,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 
 const SKILL_ID := "monkeyring_banana_slice"
 const CARD_PATH := "res://assets/sprites/lingpet/monkeyring_banana_slice_skillcard_imagegen_v1.png"
-const ICON_PATH := "res://assets/sprites/lingpet/monkeyring_banana_slice_skill_icon_imagegen_v1.png"
+const ICON_PATH := "res://assets/sprites/lingpet/monkeyring_banana_slice_skill_icon_hwangyeok_v2.png"
 
 var _failures: Array[String] = []
 

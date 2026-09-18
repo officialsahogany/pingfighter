@@ -240,7 +240,8 @@ func advance(
 		owner,
 		_collection_state,
 		_profile_runtime_surface.get_passive_skills(_current_profile),
-		draining
+		draining,
+		2.0 if pet_id == "baekrin" and bool(_mount_state.is_mounted()) else 1.0
 	)
 	if bool(result.get("expired", false)):
 		# 생명력 0 강제 수납도 플레이어가 몸속으로 집어넣는 수납과 같은 귀환 큐를 낸다.

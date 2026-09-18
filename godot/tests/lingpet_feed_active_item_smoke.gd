@@ -2,7 +2,7 @@ extends SceneTree
 
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 
-const PROTECTED_SPIRIT_WATER_ICON := "res://assets/sprites/items/lingpet_special_feed_icon.png"
+const PROTECTED_SPIRIT_WATER_ICON := "res://assets/sprites/items/lingpet_spirit_water_icon_hq_v1.png"
 const SOURCE_PATHS := [
 	"res://scripts/items/active_item_catalog.gd",
 	"res://scripts/plaza/plaza_gacha_transactions.gd",

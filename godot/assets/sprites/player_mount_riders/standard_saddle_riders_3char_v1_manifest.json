@@ -1,0 +1,163 @@
+{
+  "asset_family": "standard_saddle_riders_3char_v1",
+  "status": "runtime-only auxiliary rider assets, non-anchor",
+  "scope": {
+    "characters": [
+      "한미량",
+      "호란",
+      "세린"
+    ],
+    "runtime_ids": [
+      "smasher",
+      "soldier",
+      "viper"
+    ],
+    "composition": "탈것 몸체 M + 캐릭터별 착석 라이더 N",
+    "reuse": "백린 전용이 아니다. 같은 안장 소켓 계약을 구현한 이후 탈것도 이 N 자산을 재사용한다.",
+    "not_in_scope": "blacksmith와 optimus 착석 자산, 백린 mount_presentation_model의 shipped 활성화"
+  },
+  "anchor_policy": {
+    "is_identity_anchor": false,
+    "reason": "실제 승마 자세를 위해 다리를 벌리고 후면으로 고정한 합성 전용 파생 자산이다.",
+    "identity_sources": "각 캐릭터의 승인 SD/전신 정본을 계속 사용한다. 이 파일들을 idle, walk, attack, cutin 재생성의 시드로 승격하지 않는다."
+  },
+  "shared_contract": {
+    "cell": [
+      512,
+      512
+    ],
+    "cols": 1,
+    "rows": 1,
+    "frame_count": 1,
+    "view": "strict centered rear, zero face",
+    "pose": "real saddle straddle: pelvis centered, thighs spread symmetrically, knees bent, boots hanging beside the mount",
+    "seat_socket_space": "rider source-cell local pixels",
+    "seat_socket_rule": "엉덩이와 좌우 허벅지 하부가 안장에 닿는 접촉 띠의 중앙. 라이더 셀 하단이나 부츠 하단이 아니다.",
+    "runtime_mapping": "rider_rect.position + seat_socket / rider_cell_size * rider_rect.size",
+    "draw_order": "mount M first, rider N second",
+    "mirroring": "none"
+  },
+  "characters": {
+    "smasher": {
+      "player_facing_name": "한미량",
+      "path": "res://assets/sprites/player_mount_riders/hanmiryang_standard_saddle_rider_v1.png",
+      "draw_size": [
+        116,
+        116
+      ],
+      "seat_socket": [
+        256,
+        323
+      ],
+      "alpha_bbox": [
+        115,
+        16,
+        429,
+        441
+      ],
+      "runtime_body_height_px": 96.2890625,
+      "source": {
+        "autosprite_character_id": "cmsta1q0c00dd3svlkepbyn2d",
+        "autosprite_pose_id": "cmstzpzzh0061n776gdhg5zq4",
+        "autosprite_cleanup_asset_id": "cmsu046o400259fa5hvda7br1",
+        "route": "generate_pose R3 -> AutoSprite background removal -> deterministic palette match -> premultiplied 512 pack"
+      },
+      "accepted_sha256": "EBF67D929245397419C2CF1F8E17E3ACF16F7E5AB6100EA017035274E8CC4808",
+      "identity": "single side ponytail on her own left, white flower and red tassel, wooden shield on her own left arm, bronze beopgu in right hand",
+      "palette_gate": "PASS at runtime draw 116: indigo 0.240/0.572, cream 0.782/1.434, red 1.136/1.171, wood 1.389/1.730, bronze 1.226/2.100"
+    },
+    "soldier": {
+      "player_facing_name": "호란",
+      "path": "res://assets/sprites/player_mount_riders/horan_standard_saddle_rider_v1.png",
+      "draw_size": [
+        120,
+        120
+      ],
+      "seat_socket": [
+        256,
+        370
+      ],
+      "alpha_bbox": [
+        111,
+        59,
+        402,
+        466
+      ],
+      "runtime_body_height_px": 95.390625,
+      "source": {
+        "autosprite_character_id": "cmrw5yfit007asm9b3epvlzv3",
+        "autosprite_spritesheet_id": "cmstzh463003iiqwmkzh7ye3k",
+        "selected_frame": 0,
+        "route": "custom spritesheet R1, turbo, 16 frames, 512, removeBg ultra -> selected stable frame 0"
+      },
+      "accepted_sha256": "02DDEE72A4236577F467DE221ADD1C296C2037491E4F796261C71711109FA27D",
+      "identity": "blonde braided double buns, tiger pelt, black-gold-ivory mountain gunner outfit, long firearm centered on back"
+    },
+    "viper": {
+      "player_facing_name": "세린",
+      "path": "res://assets/sprites/player_mount_riders/serin_standard_saddle_rider_v1.png",
+      "draw_size": [
+        101,
+        101
+      ],
+      "seat_socket": [
+        256,
+        370
+      ],
+      "alpha_bbox": [
+        98,
+        5,
+        450,
+        491
+      ],
+      "runtime_body_height_px": 95.87109375,
+      "source": {
+        "autosprite_character_id": "cmst7g83e00ak9n164omu2b3i",
+        "autosprite_pose_id": "cmstzidpq0042iqwm7qy5bh7z",
+        "route": "generate_pose R2 -> hard-edge white-background removal -> premultiplied 512 pack"
+      },
+      "accepted_sha256": "D20C562D057B3ABB98C306B87FB1D3EB19AB4AD016E6ED017273017BA0EB2D9B",
+      "identity": "black-purple high ponytail, plum-gold robe, dark fur shoulders, single gold crest, curved purple dagger"
+    }
+  },
+  "mount_transitions": {
+    "smasher": {
+      "player_facing_name": "한미량",
+      "path": "res://assets/sprites/player_mount_riders/hanmiryang_standard_saddle_mount_transition_v1.png",
+      "grid": [
+        4,
+        4
+      ],
+      "frame_count": 16,
+      "frame_interval_seconds": 0.05,
+      "draw_size": [
+        116,
+        116
+      ],
+      "seat_socket": [
+        256,
+        323
+      ],
+      "motion": "후면에서 왼발을 먼저 디딘 채 오른다리를 공중에서 안장 너머로 넘기고 중앙 착석",
+      "source": {
+        "autosprite_character_id": "cmsta1q0c00dd3svlkepbyn2d",
+        "autosprite_first_pose_id": "cmsv94ulr00f91d4tgxa5vjcv",
+        "autosprite_last_pose_id": "cmstzpzzh0061n776gdhg5zq4",
+        "autosprite_workflow_job_id": "wf_00a57ac4-d6c2-4d86-bafd-fd98a0d00076",
+        "autosprite_video_id": "cmsv9mnx2008upst14zf0bptd",
+        "autosprite_spritesheet_id": "cmsv9oa3300j61d4tt21tpd8y",
+        "route": "custom R3, turbo 2s, 16 frames, 512, removeBg ultra -> frame 0 uses R1 standing rear cell -> R3 frames 0..13 -> final cell uses accepted seated rider"
+      },
+      "accepted_sha256": "89CD868599F46C906BE1C2864B26BBF754F72252784592B2D1697A8AAF86E953",
+      "qa": "PASS: all 16 cells have zero edge alpha; one fixed 512 transform; frame 0 standing rear, frame 1 starts the raised leg, middle arc never returns to standing, final cell equals accepted seated asset"
+    }
+  },
+  "qa": {
+    "transparent_edges": "PASS: all three have alpha>0 count 0 on all four canvas edges",
+    "seat_masks": "PASS: each binary contact mask intersects 425 opaque pixels on the authored contact band",
+    "runtime_height_target": "PASS: all three opaque body heights are within 95.39..96.29 px",
+    "bright_dark_baekrin_composite": "PASS: no background halo; hips align to saddle; legs remain visible on both sides",
+    "negative_candidates": "Serin R1 rejected for 3/4 face and asymmetric legs; Han seated R1 rejected for centered ponytail drift; Han seated R2 rejected for visible eye/profile; mount transition R1 rejected because raised leg returned to ground; transition R2 rejected because frames 4-8 clipped the top edge",
+    "shipped_activation": "deferred: 3 of 5 riders are authored, so the existing five-character completeness gate keeps Baekrin topdown presentation disabled"
+  }
+}

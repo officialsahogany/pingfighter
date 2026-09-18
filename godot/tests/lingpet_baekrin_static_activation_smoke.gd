@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 백린 A5 카탈로그 활성화 씰 — S1 정적 정면 프레젠테이션 + 묵린변신 액티브.
+# 백린 A5 카탈로그 활성화 씰 — S1 정적 정면 프레젠테이션 + 목린변신 액티브.
 #
 # Commit A(정적 모델 인프라)에서 "정적 펫 실존 필요"로 이월된 관통 레그를 여기서
 # 봉인한다:
@@ -384,15 +384,15 @@ func _test_launch_roundtrip() -> void:
 	egg.debug_grant_and_activate_pet("baekrin")
 	_expect("발동 전 비활성", not egg.is_mokrin_transform_active())
 	var launched: bool = egg.launch_mokrin_transform_for_tests()
-	_expect("백린 활성 상태에서 묵린변신 launch 성공", launched)
+	_expect("백린 활성 상태에서 목린변신 launch 성공", launched)
 	_expect("D15: is_mokrin_transform_active true", egg.is_mokrin_transform_active())
 
 
 func _test_p1_production_frame_flow() -> void:
-	# P1 씰 (2026-08-04 리뷰): 테스트 훅 없이 운영 경로만으로 —
-	# ① update_player_control: 발동 전 무동작 (비활성 대조군)
-	# ② 실제 입력(하강 공)을 넣은 egg.update()가 컨트롤러 ARM/LAUNCH를 발동
-	# ③ 다음 update_player_control이 자동조작을 최초 소비.
+	# P1 씰 (사용자 재확정 2026-08-16): 테스트 훅 없이 운영 경로만으로 —
+	# ① 플레이어 패들은 발동 전후 모두 정상 조작을 유지
+	# ② 실제 하강 공을 넣은 egg.update()가 컨트롤러 ARM/LAUNCH를 발동
+	# ③ 다음 update_lingpet에서 변신한 수호령 본체가 공을 자동 추적.
 	var egg := LingpetEggRuntime.new()
 	var owner := FakeOwner.new()
 	var registry := SpyRegistry.new()
@@ -406,6 +406,7 @@ func _test_p1_production_frame_flow() -> void:
 	owner.ball_vel = Vector2(0.0, 10.0)
 
 	var deps: Dictionary = BattleUpdatePlayerControlDepsBuilder.new().build_deps(registry)
+	_expect("P1①: player-control deps에 목린 상태를 노출하지 않음", not deps.has("mokrin_transform_active"))
 	var controller: Object = SmasherPlayerController.new()
 	var config := {
 		"play_left": 0.0,
@@ -437,10 +438,18 @@ func _test_p1_production_frame_flow() -> void:
 			break
 	_expect("P1②: 운영 egg.update()만으로 ARM/LAUNCH 발동 (%d프레임)" % frames, became)
 
+	var companion_before: Vector2 = owner.lingpet_companion_pos
+	owner.ball_pos.x = 700.0 if companion_before.x < 380.0 else 60.0
 	var after: Dictionary = controller.update(0.016, 0, start, 0.0, config, deps)
 	var after_pos: Vector2 = after.get("player_pos", start)
-	_expect("P1③: 다음 update_player_control이 자동조작 최초 소비 (Δx=%.2f)" % (after_pos.x - start.x),
-		after_pos.x > start.x + 0.5)
+	_expect("P1③-a: 목린 활성 중 플레이어 패들 무동작 유지", after_pos.is_equal_approx(start))
+	egg.update(1.0 / 60.0, owner, registry)
+	var companion_after: Vector2 = owner.lingpet_companion_pos
+	_expect(
+		"P1③-b: 다음 update_lingpet에서 수호령 본체가 공 추적 (Δx=%.2f)" % (companion_after.x - companion_before.x),
+		absf(companion_after.x - companion_before.x) > 0.5
+		and signf(companion_after.x - companion_before.x) == signf(owner.ball_pos.x - companion_before.x)
+	)
 
 
 func _test_p2_static_ready_gates_on_art() -> void:
@@ -474,7 +483,7 @@ func _test_real_hatch_path_reaches_baekrin() -> void:
 	# 라이브 QA가 F7 디버그 획득으로 우회했던 유일 관문 — 실제 알 충돌 →
 	# 껍질 파괴 → _commit_pending_hatch() — 를 실 기계로 관통한다 (2026-08-04
 	# 리뷰 잔여). 부화 룰렛에는 고정 훅이 없으므로 두 층으로 봉인:
-	#   결정층 = baekrin이 junior/smasher 실 부화 풀에 등재
+	#   결정층 = baekrin이 junior의 한미량/세린/호란 실 부화 풀에 등재
 	#   관통층 = 반복 추첨으로 baekrin 실부화 도달 — (14/15)^300 ≈ 1e-9라
 	#            통계적 RED는 사실상 불가
 	var candidates: Array[String] = LingpetCatalog.get_hatch_candidates({
@@ -482,6 +491,17 @@ func _test_real_hatch_path_reaches_baekrin() -> void:
 		"character_type": "smasher",
 	}, [])
 	_expect("실 부화 풀에 baekrin 등재 (결정층)", candidates.has("baekrin"))
+	for character_type in ["viper", "soldier"]:
+		var shared_candidates: Array[String] = LingpetCatalog.get_hatch_candidates({
+			"league_mode": "junior",
+			"character_type": character_type,
+		}, [])
+		_expect("%s 실 부화 풀에도 baekrin 등재" % character_type, shared_candidates.has("baekrin"))
+	var unsupported_candidates: Array[String] = LingpetCatalog.get_hatch_candidates({
+		"league_mode": "junior",
+		"character_type": "blacksmith",
+	}, [])
+	_expect("착석 자산이 없는 캐릭터 풀에서는 baekrin 제외", not unsupported_candidates.has("baekrin"))
 
 	var hatched_baekrin := false
 	var attempts := 0

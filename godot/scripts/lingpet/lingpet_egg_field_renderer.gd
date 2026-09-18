@@ -100,6 +100,26 @@ func get_variant_count() -> int:
 	return EGG_BARE_VARIANT_PATHS.size()
 
 
+static func get_variant_texture_path(index: int) -> String:
+	if EGG_BARE_VARIANT_PATHS.is_empty():
+		return ""
+	var normalized_index: int = index if index >= 0 and index < EGG_BARE_VARIANT_PATHS.size() else 0
+	return str(EGG_BARE_VARIANT_PATHS[normalized_index])
+
+
+static func get_accumulated_crack_stage_index(hatch_hits: int) -> int:
+	if hatch_hits <= 0 or EGG_CRACK_STAGE_TEXTURE_PATHS.is_empty():
+		return -1
+	return clampi(hatch_hits, 1, EGG_CRACK_STAGE_TEXTURE_PATHS.size()) - 1
+
+
+static func get_accumulated_crack_texture_path(hatch_hits: int) -> String:
+	var stage_index := get_accumulated_crack_stage_index(hatch_hits)
+	if stage_index < 0:
+		return ""
+	return str(EGG_CRACK_STAGE_TEXTURE_PATHS[stage_index])
+
+
 func draw_egg(
 	canvas: CanvasItem,
 	center: Vector2,
@@ -135,9 +155,9 @@ func draw_egg(
 # 동일 텍스처 2회 블릿(오프셋/스케일 변주 금지 — 오정렬 방지)으로 알파만
 # 맥동시킨다.
 func _draw_egg_crack_overlay(canvas: CanvasItem, texture_rect: Rect2, hatch_hits: int, pulse: float, rotation: float) -> void:
-	if hatch_hits <= 0:
+	var stage_index := get_accumulated_crack_stage_index(hatch_hits)
+	if stage_index < 0:
 		return
-	var stage_index: int = clampi(hatch_hits, 1, EGG_CRACK_STAGE_TEXTURE_PATHS.size()) - 1
 	var crack_texture: Texture2D = _get_cached_crack_texture(stage_index)
 	if crack_texture == null:
 		_draw_egg_crack_light(canvas, texture_rect, hatch_hits, pulse, rotation)

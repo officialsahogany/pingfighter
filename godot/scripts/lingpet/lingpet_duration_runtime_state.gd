@@ -38,9 +38,13 @@ func advance_duration(
 	owner: Object,
 	collection_state: Object,
 	passive_skills: Array,
-	summoned: bool
+	summoned: bool,
+	external_drain_multiplier: float = 1.0
 ) -> Dictionary:
 	var drain_multiplier := get_duration_drain_multiplier(passive_skills)
+	# External gameplay drains (for example Baekrin riding) are applied after the
+	# passive reduction has been clamped, so they cannot weaken the 60% cap.
+	drain_multiplier *= maxf(0.0, external_drain_multiplier)
 	var exempt := is_drain_exempt(owner, collection_state, guardian_run_state)
 	var result: Dictionary = guardian_run_state.advance_duration_pool(
 		delta,

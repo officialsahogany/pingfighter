@@ -1,20 +1,15 @@
 extends SceneTree
 
-# S1a registration seal — 묵린변신 (mokrin_transform) runtime_kind 등재 + D15 브리지.
+# S1a registration seal — 목린변신 (mokrin_transform) runtime_kind 등재.
 #
 # Scope (docs/lingpet_mokrin_runtime_kind_registration_matrix.md, S1a slice):
 #   A1/A2/A3 dispatcher registration, B1~B9 host lifecycle fanout, C1 launch,
 #   C2 relaunch block, C4 liveness through the REAL effect-update gate,
-#   E2 aggregate snapshot merge, D14 reset boundaries, and the D15 bridge
-#   (egg-runtime narrow predicate -> fail-closed deps Callable -> smasher
-#   consumption + viper early-return yield).
+#   E2 aggregate snapshot merge, D14 reset boundaries, and the player-control
+#   negative leg (목린 활성 여부가 플레이어 패들 조작을 가로채지 않음).
 #
-# Deliberately NOT here (S1b): catalog entry (A5), render surfaces (D5/D5a/D5c/D7),
-# ink flash palette (E1-3), guard notify (E' X1~X4), and the FULL frame-flow
-# activation seal ("운영 launch가 update_lingpet에서 성립한 뒤 다음
-# update_player_control이 처음 소비") — that leg needs a catalog-enabled baekrin
-# profile, so this file seals the same ordering at the controller/host level and
-# S1b upgrades it to the real frame flow.
+# Deliberately NOT here (S1b): catalog entry, render surfaces, companion-body
+# tracking/collision, guard notify, and full production frame-flow activation.
 
 const LingpetSkillDispatcher := preload("res://scripts/lingpet/lingpet_skill_dispatcher.gd")
 const LingpetSkillRuntimeHost := preload("res://scripts/lingpet/lingpet_skill_runtime_host.gd")
@@ -81,9 +76,7 @@ func _run() -> void:
 	_test_reset_boundaries()
 	_test_production_reset_boundaries()
 	_test_aggregate_snapshot_merge()
-	_test_d15_predicate_and_fail_closed()
-	_test_d15_smasher_consumption_chain()
-	_test_d15_viper_early_return_yields()
+	_test_player_control_not_claimed()
 	if _failed:
 		printerr("lingpet_mokrin_transform_registration_smoke: FAILED")
 		quit(1)
@@ -297,92 +290,30 @@ func _test_aggregate_snapshot_merge() -> void:
 	_expect(bool(per_skill.get("mokrin_transform_active", false)), "per-skill snapshot path also live (E3 auto)")
 
 
-# ---- D15: predicate + fail-closed deps --------------------------------------
-func _test_d15_predicate_and_fail_closed() -> void:
-	print("[D15 predicate + fail-closed deps]")
-	var builder: Object = BattleUpdatePlayerControlDepsBuilder.new()
-
-	# No egg runtime registered -> invalid Callable -> engaged() false.
-	var empty_registry := FakeRegistry.new()
-	var deps_without: Dictionary = builder.build_deps(empty_registry)
-	var predicate_without: Variant = deps_without.get("mokrin_transform_active", null)
-	# NOTE: the runner promotes any output matching "Invalid call" to a failure,
-	# so these labels must say "unbound Callable" — never the i-word + Call…
-	_expect(predicate_without is Callable and not (predicate_without as Callable).is_valid(),
-		"no runtime -> fail-closed unbound Callable")
-	_expect(not SmasherPlayerController.is_mokrin_transform_engaged(deps_without),
-		"engaged() treats an unbound Callable as false")
-
-	# Real egg runtime registered: Callable valid, false on a fresh runtime, and
-	# flips true when the INTERNAL host launches through its production entry.
-	var egg_runtime: Object = LingpetEggRuntime.new()
-	var registry := FakeRegistry.new()
-	registry.instances["lingpet_egg_runtime"] = egg_runtime
-	var deps_with: Dictionary = builder.build_deps(registry)
-	var predicate_with: Variant = deps_with.get("mokrin_transform_active", null)
-	_expect(predicate_with is Callable and (predicate_with as Callable).is_valid(),
-		"real runtime -> valid narrow Callable")
-	_expect(not SmasherPlayerController.is_mokrin_transform_engaged(deps_with),
-		"fresh runtime -> predicate false")
-	_expect(bool(egg_runtime.launch_mokrin_transform_for_tests()),
-		"internal host launch through the production entry")
-	_expect(SmasherPlayerController.is_mokrin_transform_engaged(deps_with),
-		"predicate flips true after the internal launch")
-
-
-# ---- D15: smasher consumption over the full chain ---------------------------
-func _test_d15_smasher_consumption_chain() -> void:
-	print("[D15 smasher consumption chain]")
+# ---- player control negative leg --------------------------------------------
+func _test_player_control_not_claimed() -> void:
+	print("[player control remains independent]")
 	var builder: Object = BattleUpdatePlayerControlDepsBuilder.new()
 	var egg_runtime: Object = LingpetEggRuntime.new()
 	var registry := FakeRegistry.new()
 	registry.instances["lingpet_egg_runtime"] = egg_runtime
 	var deps: Dictionary = builder.build_deps(registry)
+	_expect(not deps.has("mokrin_transform_active"),
+		"player-control deps do not expose Mokrin state")
 	var controller: Object = SmasherPlayerController.new()
 	var config := _build_player_control_config()
 	var start_pos := Vector2(100.0, 675.0)
-
-	# Ordering half A: BEFORE the launch the same frame does NOT consume automation.
-	var before: Dictionary = controller.update(DT, 0, start_pos, 0.0, config, deps)
-	var before_pos: Vector2 = before.get("player_pos", start_pos)
-	_expect(is_equal_approx(before_pos.x, start_pos.x),
-		"before launch: no automation (position held sans input)")
-
-	# Ordering half B: the frame AFTER the launch consumes it for the first time.
-	egg_runtime.launch_mokrin_transform_for_tests()
-	var after: Dictionary = controller.update(DT, 0, start_pos, 0.0, config, deps)
-	var after_pos: Vector2 = after.get("player_pos", start_pos)
-	var target_x: float = 380.0 - float(config.get("paddle_width", 155.0)) * 0.5
-	_expect(after_pos.x > start_pos.x and after_pos.x <= target_x + 1.0,
-		"after launch: paddle tracks toward the ball (AIPill math reused)")
-	_expect(absf(after_pos.x - start_pos.x) > 0.5, "movement is real, not epsilon")
-
-
-# ---- D15: viper early return must yield -------------------------------------
-func _test_d15_viper_early_return_yields() -> void:
-	print("[D15 viper early-return yield]")
-	var builder: Object = BattleUpdatePlayerControlDepsBuilder.new()
-	var egg_runtime: Object = LingpetEggRuntime.new()
-	var registry := FakeRegistry.new()
-	registry.instances["lingpet_egg_runtime"] = egg_runtime
-	var deps: Dictionary = builder.build_deps(registry)
-	var spy := SpyViperSkillRuntime.new()
-	deps["viper_skill_runtime"] = spy
-	var controller: Object = ViperPlayerController.new()
-	var config := _build_player_control_config()
-	var start_pos := Vector2(100.0, 675.0)
-
-	# Control leg: transform off -> the viper skill early-return runs as shipped.
-	controller.update(DT, 0, start_pos, 0.0, config, deps)
-	_expect(spy.call_count == 1, "transform off: viper skill path consulted (control)")
-
-	# Transform on -> the early return must NOT preempt; automation reaches the
-	# shared controller and moves the paddle.
 	egg_runtime.launch_mokrin_transform_for_tests()
 	var result: Dictionary = controller.update(DT, 0, start_pos, 0.0, config, deps)
-	_expect(spy.call_count == 1, "transform on: viper skill early-return skipped")
-	var moved_pos: Vector2 = result.get("player_pos", start_pos)
-	_expect(moved_pos.x > start_pos.x, "transform on: automation moved the paddle through the shared path")
+	var after_pos: Vector2 = result.get("player_pos", start_pos)
+	_expect(after_pos.is_equal_approx(start_pos),
+		"active Mokrin does not move the Smasher paddle")
+
+	var spy := SpyViperSkillRuntime.new()
+	deps["viper_skill_runtime"] = spy
+	ViperPlayerController.new().update(DT, 0, start_pos, 0.0, config, deps)
+	_expect(spy.call_count == 1,
+		"active Mokrin does not suppress the Viper skill movement path")
 
 
 # ---- fixtures ---------------------------------------------------------------

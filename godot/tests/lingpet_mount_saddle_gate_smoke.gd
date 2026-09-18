@@ -57,6 +57,10 @@ func _expect(label: String, ok: bool) -> void:
 
 
 func _run() -> void:
+	# 이 씰은 permit/슬롯 경제만 검증한다. shipped topdown 준비도는 별도
+	# lingpet_mount_topdown_readiness_smoke가 실제 M+N 캐시로 관통하므로 여기서는
+	# 표현 모델을 끄고 양성 탑승 픽스처를 격리한다.
+	LingpetCatalog.set_mount_presentation_override_for_tests("baekrin", "", "")
 	_test_supported_pets()
 	_test_permit_resolution()
 	_test_entry_gate_blocks_unpermitted()
@@ -68,6 +72,7 @@ func _run() -> void:
 	_test_shared_cooldown_identity_mismatch()
 	_test_snapshot_interaction_projection()
 	_test_rail_card_surface_interaction_projection()
+	LingpetCatalog.clear_mount_presentation_test_overrides()
 	if _failed:
 		printerr("lingpet_mount_saddle_gate_smoke: FAILED")
 		quit(1)
@@ -233,7 +238,7 @@ func _test_runtime_slot_lookup_pierced() -> void:
 
 
 func _test_exposure_lockout_both_sides() -> void:
-	# 정의(정규화 통과)와 노출(획득 후보)의 분리 — 양쪽 모두 봉인 (S2 수락 조건).
+	# 백린의 두 액티브는 첫 획득부터 함께 노출·장착된다.
 	_expect(
 		"정의: 명시 장착 정규화 통과",
 		LingpetCatalog.normalize_active_skill_id("baekrin", "baekrin_saddle") == "baekrin_saddle"
@@ -248,28 +253,28 @@ func _test_exposure_lockout_both_sides() -> void:
 	var acquirable_ids: Array[String] = []
 	for skill in LingpetCatalog.get_acquirable_active_skill_pool("baekrin"):
 		acquirable_ids.append(str(skill.get("id", "")))
-	_expect("노출: 획득가능 풀에서 안장 제외", not acquirable_ids.has("baekrin_saddle"))
-	_expect("노출: 획득가능 풀에 묵린변신 유지", acquirable_ids.has("baekrin_mokrin_transform"))
+	_expect("노출: 획득가능 풀에 안장 포함", acquirable_ids.has("baekrin_saddle"))
+	_expect("노출: 획득가능 풀에 목린변신 유지", acquirable_ids.has("baekrin_mokrin_transform"))
 
-	# 부화 롤: 레벨 롤이 0이면 active_skill_id가 빈 문자열이 되는 정상 경로가
-	# 있으므로 "묵린변신과 동일"이 아니라 "안장을 뽑지 않음"을 반복 단언한다.
+	# 부화 롤은 목린변신을 primary로 유지하면서 안장을 두 번째 슬롯에 항상 싣는다.
 	for roll_index in range(40):
 		var rolled: Dictionary = LingpetCatalog.pick_skill_loadout("baekrin")
-		var rolled_id := str(rolled.get("active_skill_id", ""))
-		if rolled_id == "baekrin_saddle":
-			_expect("노출: 부화 롤이 안장을 뽑음 (금지) — %d회차" % (roll_index + 1), false)
+		var rolled_ids: Array = rolled.get("active_skill_ids", [])
+		if str(rolled.get("active_skill_id", "")) != "baekrin_mokrin_transform" or rolled_ids != ["baekrin_mokrin_transform", "baekrin_saddle"]:
+			_expect("노출: 부화 롤이 두 슬롯을 유지하지 않음 — %d회차" % (roll_index + 1), false)
 			return
-	_expect("노출: 부화 롤 40회 전부 안장 미출현", true)
+	_expect("노출: 부화 롤 40회 전부 두 액티브 지급", true)
 	var default_loadout: Dictionary = LingpetCatalog.build_default_loadout("baekrin")
-	_expect("노출: 기본 로드아웃 = 묵린변신", str(default_loadout.get("active_skill_id", "")) == "baekrin_mokrin_transform")
+	_expect("노출: 기본 로드아웃 primary = 목린변신", str(default_loadout.get("active_skill_id", "")) == "baekrin_mokrin_transform")
+	_expect("노출: 기본 로드아웃은 액티브 2칸", int(default_loadout.get("active_slot_count", 0)) == 2 and default_loadout.get("active_skill_ids", []) == ["baekrin_mokrin_transform", "baekrin_saddle"])
 
 	var reconciler := LingpetUnlockLoadoutReconciler.new()
 	var primary_candidates: Array[String] = reconciler.get_active_unlock_candidate_ids("baekrin")
-	_expect("노출: 1차 해금 후보에 안장 부재 %s" % str(primary_candidates), not primary_candidates.has("baekrin_saddle"))
+	_expect("노출: 액티브 후보에 안장 포함 %s" % str(primary_candidates), primary_candidates.has("baekrin_saddle"))
 
 	var run_state := LingpetGuardianRunState.new()
 	var availability: Dictionary = run_state.get_guardian_enhancement_skill_availability("baekrin")
-	_expect("노출: 2차 액티브 가용성 false (안장만으로 열리지 않음)", not bool(availability.get("has_second_active", true)))
+	_expect("노출: 백린은 두 번째 액티브 가용", bool(availability.get("has_second_active", false)))
 
 
 func _test_shared_cooldown_immunity() -> void:
@@ -290,7 +295,7 @@ func _test_shared_cooldown_immunity() -> void:
 	_expect("배선: 안장 슬롯0 면역 true", bool(saddled._companion_skill_states[0].shared_cooldown_immune))
 	var launcher: Object = _make_summoned_runtime("baekrin", "baekrin_mokrin_transform", owner)
 	launcher.update(0.016, owner, registry)
-	_expect("배선 대조군: 묵린변신 슬롯0 면역 false", not bool(launcher._companion_skill_states[0].shared_cooldown_immune))
+	_expect("배선 대조군: 목린변신 슬롯0 면역 false", not bool(launcher._companion_skill_states[0].shared_cooldown_immune))
 
 	# 시작 면역: 탑승 토글 시퀀스가 공유 쿨다운을 시작하지 않는다.
 	var rider: Object = _make_summoned_runtime("baekrin", "baekrin_saddle", owner)

@@ -50,6 +50,8 @@ class FakeRegistry extends RefCounted:
 
 func _init() -> void:
 	_verify_proximity_rmb_mounts()
+	_verify_hanmiryang_mount_transition()
+	_verify_mount_transition_revocation()
 	_verify_held_rmb_is_edge_not_level()
 	_verify_far_click_does_not_mount()
 	_verify_overdrive_chord_is_reserved()
@@ -110,6 +112,68 @@ func _verify_proximity_rmb_mounts() -> void:
 	probe.rmb = true
 	var result: Dictionary = state.advance(owner, near_pos, true, false, 0.0, LingpetMountState.is_mount_permitted("onimaru", []), false, false)
 	_expect(bool(result.get("mounted", false)) and bool(result.get("toggled", false)), "near right-click should mount")
+
+
+func _verify_hanmiryang_mount_transition() -> void:
+	var probe := FakeInputProbe.new()
+	var owner := FakeOwner.new()
+	var state: Object = LingpetMountState.new()
+	state.set_pet_id("baekrin")
+	state.set_input_probe(probe)
+	var near_pos := Vector2(_player_center(owner), 660.0)
+	var permitted := LingpetMountState.is_mount_permitted("baekrin", ["baekrin_saddle"])
+	probe.rmb = true
+	var started: Dictionary = state.advance(
+		owner, near_pos, true, false, 0.0, permitted, false, false, 0.8
+	)
+	_expect(
+		bool(started.get("mounting", false))
+		and not bool(started.get("mounted", true))
+		and bool(started.get("presentation_active", false)),
+		"Han Miryang should enter the authored mount transition before becoming mounted"
+	)
+	_expect(
+		bool(state.has_companion_position_override()),
+		"mount transition must glue the companion to the player before frame 0 draws"
+	)
+	probe.rmb = false
+	state.advance(owner, near_pos, true, false, 0.4, permitted, false, false, 0.8)
+	_expect(
+		bool(state.is_mounting())
+		and not bool(state.is_mounted())
+		and is_equal_approx(float(state.get_mount_transition_progress()), 0.5),
+		"mount transition should advance by delta without granting mounted movement early"
+	)
+	var completed: Dictionary = state.advance(
+		owner, near_pos, true, false, 0.4, permitted, false, false, 0.8
+	)
+	_expect(
+		bool(completed.get("mounted", false))
+		and not bool(completed.get("mounting", true))
+		and bool(completed.get("toggled", false)),
+		"mount transition completion should hand off once to the existing mounted state"
+	)
+
+
+func _verify_mount_transition_revocation() -> void:
+	var probe := FakeInputProbe.new()
+	var owner := FakeOwner.new()
+	var state: Object = LingpetMountState.new()
+	state.set_pet_id("baekrin")
+	state.set_input_probe(probe)
+	var near_pos := Vector2(_player_center(owner), 660.0)
+	probe.rmb = true
+	state.advance(owner, near_pos, true, false, 0.0, true, false, false, 0.8)
+	probe.rmb = false
+	var revoked: Dictionary = state.advance(
+		owner, near_pos, false, false, 0.1, true, false, false, 0.8
+	)
+	_expect(
+		not bool(revoked.get("mounted", true))
+		and not bool(revoked.get("mounting", true))
+		and not bool(state.has_companion_position_override()),
+		"despawn or permit loss during mount transition must cancel it without a ghost rider"
+	)
 
 
 func _verify_held_rmb_is_edge_not_level() -> void:

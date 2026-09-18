@@ -141,6 +141,7 @@ func end_for_stow(
 	_reset_skill(_gravity_accel_skill, owner, registry)
 	_reset_skill(_dwarf_magic_skill, owner, registry)
 	_reset_skill(_sand_prison_skill, owner, registry)
+	_reset_skill(_mokrin_transform_skill, owner, registry)
 
 
 func clear_for_tests(owner: Object = null, registry: Object = null) -> void:
@@ -865,6 +866,8 @@ func get_ball_collision_context() -> Dictionary:
 	var context: Dictionary = {}
 	if _bone_barrier_skill != null and _bone_barrier_skill.has_method("get_ball_collision_context"):
 		context.merge(_bone_barrier_skill.get_ball_collision_context(), true)
+	if is_mokrin_transform_active():
+		context["lingpet_mokrin_ball_boost_active"] = true
 	return context
 
 
@@ -1194,8 +1197,8 @@ func _get_mokrin_transform_skill() -> Object:
 	return _mokrin_transform_skill
 
 
-# D15 bridge peek: the player-control path reads this every frame through the
-# egg runtime's narrow predicate. Peek-only — never instantiates (hot path).
+# Companion motion, collision and render paths read this every frame.
+# Peek-only — never instantiates in the hot path.
 func is_mokrin_transform_active() -> bool:
 	return (
 		_mokrin_transform_skill != null
@@ -1204,13 +1207,21 @@ func is_mokrin_transform_active() -> bool:
 	)
 
 
-# E' X1 guard notify: forwarded from the paddle-bounce event router through the
-# egg runtime. Peek-only — an inactive/uninstantiated module means no transform
-# window is open, so there is nothing to count.
-func notify_mokrin_transform_player_guard(registry: Object = null) -> void:
-	if _mokrin_transform_skill == null or not _mokrin_transform_skill.has_method("notify_player_guard"):
+# Guard notify: called only after a confirmed transformed companion-body hit.
+# Peek-only — an inactive/uninstantiated module means there is nothing to count.
+func notify_mokrin_transform_guard(registry: Object = null) -> void:
+	if _mokrin_transform_skill == null or not _mokrin_transform_skill.has_method("notify_guard"):
 		return
-	_mokrin_transform_skill.notify_player_guard(registry)
+	_mokrin_transform_skill.notify_guard(registry)
+
+
+func apply_mokrin_transform_ball_hit_speed_boost(ball_vel: Vector2, was_active_on_contact: bool) -> Dictionary:
+	if (
+		_mokrin_transform_skill == null
+		or not _mokrin_transform_skill.has_method("apply_ball_hit_speed_boost")
+	):
+		return {"boosted": false, "ball_vel": ball_vel}
+	return _mokrin_transform_skill.apply_ball_hit_speed_boost(ball_vel, was_active_on_contact)
 
 
 func get_dwarf_magic_hit_count_for_tests() -> int:

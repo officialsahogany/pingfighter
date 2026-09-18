@@ -95,7 +95,7 @@ func _make_surface(mounted: bool) -> Dictionary:
 		"companion_skill_interaction_active": mounted,
 		"companion_skill_id_1": "baekrin_mokrin_transform",
 		"companion_skill_name_1": "목린변신",
-		"companion_skill_description_1": "5초 동안 묵린으로 변신합니다.",
+		"companion_skill_description_1": "5초 동안 목린으로 변신합니다.",
 		"companion_skill_card_path_1": "res://assets/sprites/lingpet/baekrin_mokrin_transform_skillcard_v1.png",
 		"companion_skill_cooldown_1": 20.0,
 		"companion_skill_cooldown_duration_1": 40.0,

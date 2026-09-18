@@ -1,14 +1,12 @@
 extends SceneTree
 
-# S1b-a seal — 묵린변신 렌더 표면 + 가드 통지.
+# S1b-a seal — 목린변신 렌더 표면 + 가드 통지.
 #
 # Scope: D7 (surface-router cast-pose registration), D5 (module cast-pose
 # progress through the REAL host+router chain), D5c (WALK -6 -> CAST -12
 # 6px pop absorption via the per-profile positive delta), E1-③ (launch-flash
 # ink palette by style string, shipped cyan byte-identical for everyone else),
-# E' X1~X3 (base-paddle guard notify through the REAL paddle-bounce event
-# router, placed BEFORE the AIPill early return, thor-shield / clone bounces
-# filtered) and ㉯ (guard stage ladder 1/2/3, entry SFX exactly once).
+# ㉯ (companion-body guard stage ladder 1/2/3, entry SFX exactly once).
 #
 # NOT here (S1b-b): the baekrin catalog entry, asset promotion, and the live
 # normal->f1 / f12->normal pixel QA (운영 렌더 필요).
@@ -18,8 +16,6 @@ const LingpetMokrinTransformSkill := preload("res://scripts/lingpet/lingpet_mokr
 const LingpetCompanionDrawContextBuilder := preload("res://scripts/lingpet/lingpet_companion_draw_context_builder.gd")
 const LingpetCompanionRenderer := preload("res://scripts/lingpet/lingpet_companion_renderer.gd")
 const LingpetCompanionSpriteAnimator := preload("res://scripts/lingpet/lingpet_companion_sprite_animator.gd")
-const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
-const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
 
 const SKILL_ID := "baekrin_mokrin_transform"
 const DT := 1.0 / 60.0
@@ -44,18 +40,6 @@ class FakeRegistry:
 
 	func get_instance(key: String) -> Object:
 		return instances.get(key, null)
-
-
-class FakeAipillRuntime:
-	extends RefCounted
-	var drain_calls := 0
-
-	func is_aipill_active() -> bool:
-		return true
-
-	func apply_aipill_guard_drain(special_gauge: float, _context: Dictionary, _deps: Dictionary) -> float:
-		drain_calls += 1
-		return maxf(0.0, special_gauge - 90.0)
 
 
 class StubProfile:
@@ -90,7 +74,6 @@ func _run() -> void:
 	_test_draw_context_threading()
 	_test_puppet_y_offset_delta()
 	_test_flash_palette()
-	_test_guard_notify_through_router()
 	_test_guard_stage_ladder()
 	if _failed:
 		printerr("lingpet_mokrin_transform_render_guard_smoke: FAILED")
@@ -227,44 +210,6 @@ func _test_flash_palette() -> void:
 	)
 
 
-# ---- E' X1~X3: guard notify through the REAL event router --------------------
-func _test_guard_notify_through_router() -> void:
-	print("[E' guard notify through the real router]")
-	var router: Object = PaddleBounceEventRouter.new()
-	var egg_runtime: Object = LingpetEggRuntime.new()
-	var audio := FakeAudio.new()
-	var registry := FakeRegistry.new()
-	registry.instances["game_audio"] = audio
-	var deps: Dictionary = {
-		"lingpet_egg_runtime": egg_runtime,
-		"registry": registry,
-	}
-
-	# Transform inactive: a base hit must not count or fire anything.
-	router.register_player_hit(Vector2(380.0, 640.0), 0.5, false, false, 100.0, {}, deps)
-	_expect(audio.active_item_count == 0, "inactive transform -> no guard SFX")
-
-	egg_runtime.launch_mokrin_transform_for_tests()
-
-	# X3: thor-shield and clone bounces flow through the same path with marker
-	# flags — they must NOT count.
-	router.register_player_hit(Vector2.ZERO, 0.5, false, false, 100.0, {"blacksmith_thor_shield_hit": true}, deps)
-	_expect(audio.active_item_count == 0, "thor shield bounce filtered (X3)")
-	router.register_player_hit(Vector2.ZERO, 0.5, false, false, 100.0, {"viper_dual_glitch_clone_hit": true}, deps)
-	_expect(audio.active_item_count == 0, "dual-glitch clone bounce filtered (X3)")
-
-	# Base hit counts: stage 1 entry SFX.
-	router.register_player_hit(Vector2.ZERO, 0.5, false, false, 100.0, {}, deps)
-	_expect(audio.active_item_count == 1, "base-paddle guard #1 -> stage 1 entry SFX")
-
-	# X2: with the AIPill co-active the router early-returns after the drain —
-	# the mokrin notify must have run BEFORE that return.
-	var aipill := FakeAipillRuntime.new()
-	deps["active_item_runtime"] = aipill
-	var drained: float = router.register_player_hit(Vector2.ZERO, 0.5, false, false, 100.0, {}, deps)
-	_expect(aipill.drain_calls == 1 and drained < 100.0, "aipill path still drains (control)")
-	_expect(audio.active_item_count == 2, "guard #2 counted DESPITE the aipill early return (X2)")
-
 
 # ---- ㉯: guard stage ladder ---------------------------------------------------
 func _test_guard_stage_ladder() -> void:
@@ -274,19 +219,19 @@ func _test_guard_stage_ladder() -> void:
 	var registry := FakeRegistry.new()
 	registry.instances["game_audio"] = audio
 
-	module.notify_player_guard(registry)
+	module.notify_guard(registry)
 	_expect(int(module.get_guard_count()) == 0 and audio.active_item_count == 0,
 		"inactive module ignores guards entirely")
 
 	module.launch(Vector2.ZERO, null, {})
-	module.notify_player_guard(registry)
-	module.notify_player_guard(registry)
-	module.notify_player_guard(registry)
+	module.notify_guard(registry)
+	module.notify_guard(registry)
+	module.notify_guard(registry)
 	_expect(int(module.get_guard_count()) == 3 and int(module.get_guard_stage()) == 3,
 		"three guards -> stage 3")
 	_expect(audio.active_item_count == 3, "stage entries 1/2/3 each fired one SFX")
-	module.notify_player_guard(registry)
-	module.notify_player_guard(registry)
+	module.notify_guard(registry)
+	module.notify_guard(registry)
 	_expect(int(module.get_guard_count()) == 5 and int(module.get_guard_stage()) == 3,
 		"counts keep rising but the stage caps at 3")
 	_expect(audio.active_item_count == 3, "no re-fire at the capped stage (㉯)")

@@ -1,4 +1,5 @@
 extends SceneTree
+# expect-zero-object-leaks -- Plaza fixtures mirror registry.clear_all teardown.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
@@ -152,6 +153,9 @@ class FakeRegistry:
 	func get_instance(key: String) -> Object:
 		return instances.get(key, null)
 
+	func clear_all() -> void:
+		instances.clear()
+
 
 func _init() -> void:
 	call_deferred("_run")
@@ -229,8 +233,7 @@ func _verify_retired_ring_core_action_is_absent() -> void:
 		status = scene.get_status()
 		_expect(int(status.get("plaza_gold", 0)) == before_gold, "retired action probe should not mutate gold")
 		_expect(int(status.get("ap_current", 0)) == before_ap, "retired action probe should not mutate AP")
-	viewport.queue_free()
-	owner.queue_free()
+	_release_fixture(viewport, owner, registry)
 	_cleanup(save_path)
 
 
@@ -248,8 +251,7 @@ func _verify_lingpet_egg_purchase_spawns_runtime_egg() -> void:
 	var viewport := _build_viewport()
 	var scene := _build_scene(viewport, save_path, owner, registry)
 	if scene == null:
-		viewport.queue_free()
-		owner.queue_free()
+		_release_fixture(viewport, owner, registry)
 		_cleanup(save_path)
 		return
 	_open_building(scene, "lingpet_store")
@@ -288,8 +290,7 @@ func _verify_lingpet_egg_purchase_spawns_runtime_egg() -> void:
 	_expect(owner.lingpet_owned_pet_ids.size() == 1, "hatching the plaza egg should grant ownership through the lingpet runtime")
 	_expect(str(owner.active_lingpet_id) != "", "hatching the plaza egg should publish the active lingpet id")
 
-	viewport.queue_free()
-	owner.queue_free()
+	_release_fixture(viewport, owner, registry)
 	_cleanup(save_path)
 
 
@@ -306,8 +307,7 @@ func _verify_failed_lingpet_store_actions_do_not_spend_ap() -> void:
 	var poor_viewport := _build_viewport()
 	var poor_scene := _build_scene(poor_viewport, poor_path, poor_owner, poor_registry)
 	if poor_scene == null:
-		poor_viewport.queue_free()
-		poor_owner.queue_free()
+		_release_fixture(poor_viewport, poor_owner, poor_registry)
 		_cleanup(poor_path)
 		return
 	_open_building(poor_scene, "lingpet_store")
@@ -316,8 +316,7 @@ func _verify_failed_lingpet_store_actions_do_not_spend_ap() -> void:
 	_expect(str(poor_owner.lingpet_state) == "none", "failed lingpet egg purchase should not spawn an egg")
 	_expect(int(status.get("plaza_gold", 0)) == 100, "failed lingpet egg purchase should leave gold unchanged")
 	_expect(int(status.get("ap_current", 0)) == 4, "failed lingpet egg purchase should not spend AP")
-	poor_viewport.queue_free()
-	poor_owner.queue_free()
+	_release_fixture(poor_viewport, poor_owner, poor_registry)
 	_cleanup(poor_path)
 
 
@@ -348,8 +347,7 @@ func _verify_full_roster_allows_egg_purchase_and_routes_to_overflow() -> void:
 	var viewport := _build_viewport()
 	var scene := _build_scene(viewport, save_path, owner, registry)
 	if scene == null:
-		viewport.queue_free()
-		owner.queue_free()
+		_release_fixture(viewport, owner, registry)
 		_cleanup(save_path)
 		return
 	_open_building(scene, "lingpet_store")
@@ -369,8 +367,7 @@ func _verify_full_roster_allows_egg_purchase_and_routes_to_overflow() -> void:
 	var summary: Dictionary = status.get("last_lingpet_store_transaction_summary", {})
 	_expect(str(summary.get("reason", "")) == "ok", "full-roster egg purchase should report ok")
 
-	viewport.queue_free()
-	owner.queue_free()
+	_release_fixture(viewport, owner, registry)
 	_cleanup(save_path)
 
 
@@ -410,6 +407,13 @@ func _build_viewport() -> SubViewport:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	return viewport
+
+
+func _release_fixture(viewport: SubViewport, owner: Node, registry: FakeRegistry) -> void:
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	viewport.free()
+	owner.free()
+	registry.clear_all()
 
 
 func _build_scene(viewport: SubViewport, save_path: String, owner: Object, registry: Object) -> Control:

@@ -56,7 +56,10 @@ const REASON_READY := "ready"
 const REASON_NOT_TOPDOWN := "not_topdown_model"
 const REASON_NO_MOUNT_TEXTURE := "mount_base_texture_not_cached"
 const REASON_NO_RIDER_SHEET := "rider_sheet_unauthored"
+const REASON_INVALID_RIDER_SPEC := "rider_spec_invalid"
 const REASON_NO_RIDER_TEXTURE := "rider_texture_not_published"
+const REASON_INVALID_MOUNT_TRANSITION_SPEC := "mount_transition_spec_invalid"
+const REASON_NO_MOUNT_TRANSITION_TEXTURE := "mount_transition_texture_not_published"
 const REASON_NO_RESOURCES := "battle_resources_not_instantiated"
 const REASON_UNKNOWN_CHARACTER := "unknown_character_id"
 
@@ -101,6 +104,9 @@ func resolve(
 		"rider_spec": {},
 		"rider_character_id": "",
 		"rider_texture_key": "",
+		"mount_transition_texture": null,
+		"mount_transition_spec": {},
+		"mount_transition_texture_key": "",
 	}
 	if not topdown_model:
 		return result
@@ -127,6 +133,9 @@ func resolve(
 	if rider_spec.is_empty():
 		result["reason"] = REASON_NO_RIDER_SHEET
 		return result
+	if not PlayerMountRiderSpriteCatalog.is_valid_rider_spec(rider_spec):
+		result["reason"] = REASON_INVALID_RIDER_SPEC
+		return result
 
 	var resources: Object = _peek_battle_resources(registry)
 	if resources == null:
@@ -138,6 +147,29 @@ func resolve(
 	if rider_texture == null:
 		result["reason"] = REASON_NO_RIDER_TEXTURE
 		return result
+	if not PlayerMountRiderSpriteCatalog.is_valid_rider_spec_for_texture(rider_spec, rider_texture):
+		result["reason"] = REASON_INVALID_RIDER_SPEC
+		return result
+
+	# 전환 시트가 저작된 캐릭터만 추가 캐시를 요구한다. 미등재 캐릭터는 종전의
+	# 즉시 착석을 유지한다. 테스트용 seated spec seam은 전환 저작을 뜻하지 않으므로
+	# 운영 카탈로그를 쓰는 경로에서만 이 선택 축을 조회한다.
+	var transition_spec := _resolve_mount_transition_spec_from_canonical(canonical_id)
+	result["mount_transition_spec"] = transition_spec
+	if not transition_spec.is_empty():
+		if not PlayerMountRiderSpriteCatalog.is_valid_mount_transition_spec(transition_spec):
+			result["reason"] = REASON_INVALID_MOUNT_TRANSITION_SPEC
+			return result
+		var transition_key := PlayerMountRiderSpriteCatalog.mount_transition_texture_cache_key_from_canonical(canonical_id)
+		result["mount_transition_texture_key"] = transition_key
+		var transition_texture := _peek_rider_texture(resources, transition_key)
+		result["mount_transition_texture"] = transition_texture
+		if transition_texture == null:
+			result["reason"] = REASON_NO_MOUNT_TRANSITION_TEXTURE
+			return result
+		if not PlayerMountRiderSpriteCatalog.is_valid_rider_spec_for_texture(transition_spec, transition_texture):
+			result["reason"] = REASON_INVALID_MOUNT_TRANSITION_SPEC
+			return result
 
 	result["ready"] = true
 	result["reason"] = REASON_READY
@@ -161,6 +193,12 @@ func _resolve_rider_spec_from_canonical(canonical_id: String) -> Dictionary:
 		var provided: Variant = rider_spec_provider.call(canonical_id)
 		return provided as Dictionary if provided is Dictionary else {}
 	return PlayerMountRiderSpriteCatalog.get_rider_from_canonical(canonical_id)
+
+
+func _resolve_mount_transition_spec_from_canonical(canonical_id: String) -> Dictionary:
+	if rider_spec_provider.is_valid():
+		return {}
+	return PlayerMountRiderSpriteCatalog.get_mount_transition_from_canonical(canonical_id)
 
 
 func _peek_mount_texture(profile: Object) -> Texture2D:

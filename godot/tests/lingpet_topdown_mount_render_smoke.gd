@@ -49,6 +49,8 @@ const MOUNT_FRAMES := 1.0
 const MOUNT_DRAW_SIZE := 112.0
 const MOUNT_SADDLE_X := 32.0
 const MOUNT_SADDLE_Y := 52.0
+const RIDER_SEAT_X := 0.5
+const RIDER_SEAT_Y := 0.75
 
 var _failed := false
 var _mount_fixture_texture: Texture2D = null
@@ -301,6 +303,7 @@ func _make_rider_spec() -> Dictionary:
 		"rows": 1,
 		"frame_count": 1,
 		"draw_size": Vector2(160.0, 160.0),
+		"seat_socket": Vector2(RIDER_SEAT_X, RIDER_SEAT_Y),
 	}
 
 
@@ -346,7 +349,7 @@ func _draw_on_probe(request: Callable) -> void:
 
 # §B-3 배치식을 씰이 독립적으로 재계산한다(구현 캡처값 재사용 금지).
 func _expected_mount_dest(rider_rect: Rect2) -> Rect2:
-	var seat_point := Vector2(rider_rect.position.x + rider_rect.size.x * 0.5, rider_rect.end.y)
+	var seat_point := rider_rect.position + Vector2(RIDER_SEAT_X, RIDER_SEAT_Y) * rider_rect.size
 	var dest_size := Vector2(MOUNT_DRAW_SIZE, MOUNT_DRAW_SIZE)
 	var saddle_ratio := Vector2(MOUNT_SADDLE_X / MOUNT_CELL_PX, MOUNT_SADDLE_Y / MOUNT_CELL_PX)
 	return Rect2(seat_point - saddle_ratio * dest_size, dest_size)
@@ -656,7 +659,7 @@ func _test_shipped_mount_base_asset() -> void:
 		"companion_mount_base_cols": 1.0,
 		"companion_mount_base_rows": 1.0,
 		"companion_mount_base_frame_count": 1.0,
-		"companion_mount_base_draw_size": 210.0,
+		"companion_mount_base_draw_size": 80.0,
 		"companion_mount_base_saddle_x": 256.0,
 		"companion_mount_base_saddle_y": 508.0,
 	}
@@ -664,24 +667,28 @@ func _test_shipped_mount_base_asset() -> void:
 	for key in expected:
 		if not is_equal_approx(LingpetCatalog.get_visual_layout_value("baekrin", str(key), -1.0), float(expected[key])):
 			layout_ok = false
-	_expect("출하 M: 레이아웃 6키가 승인 값과 일치(210 / 소켓 256·508)", layout_ok)
-	# ★ 8-10 가드: N 착석 시트 5종이 완비될 때까지 topdown 모델은 **미등재**여야
-	# 한다. 여기서 true 가 되면 준비도 게이트가 매 프레임 N 부재로 거부하는
-	# 무의미한 경로가 열린다.
+	_expect("출하 M: 레이아웃 6키가 승인 값과 일치(80 / 소켓 256·508)", layout_ok)
+	# 1차 지원 3종의 N 착석 시트가 완비돼 shipped topdown 모델을 연다.
 	_expect(
-		"출하 M: mount_presentation_model 미등재 유지 (8-10)",
-		not LingpetCatalog.is_mount_presentation_topdown("baekrin")
+		"출하 M: mount_presentation_model=topdown 활성",
+		LingpetCatalog.is_mount_presentation_topdown("baekrin")
 	)
-	# N 시트는 아직 한 장도 없다 — 경로 공백 = fail-closed 유지.
-	# 경로가 비어 있으면 소비용 조회는 **빈 dict**(fail-closed)이고, 규격 조회만
-	# 선언값을 돌려준다 — 두 계약을 함께 잰다.
+	# 한미량·호란·세린은 소비 가능하고 나머지 2종은 준비도에서 fail-closed 한다.
 	var rider: Dictionary = PlayerMountRiderSpriteCatalog.get_rider_from_canonical("smasher")
 	var spec: Dictionary = PlayerMountRiderSpriteCatalog.get_rider_spec("smasher")
 	_expect(
-		"출하 N: 소비 조회는 빈 dict(fail-closed) + 스매셔 규격 셀 160 예약",
-		rider.is_empty()
-			and str(spec.get("path", "x")) == ""
-			and (spec.get("draw_size", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(160.0, 160.0))
+		"출하 N: 한미량 소비 경로 + 셀 116 + 내부 seat_socket 256·323",
+		not rider.is_empty()
+			and FileAccess.file_exists(str(spec.get("path", "")))
+			and (spec.get("draw_size", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(116.0, 116.0))
+			and (spec.get("seat_socket", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(256.0, 323.0))
+	)
+	_expect(
+		"출하 N: 호란·세린 소비 가능 / blacksmith·optimus 는 fail-closed",
+		not PlayerMountRiderSpriteCatalog.get_rider("soldier").is_empty()
+			and not PlayerMountRiderSpriteCatalog.get_rider("viper").is_empty()
+			and PlayerMountRiderSpriteCatalog.get_rider("blacksmith").is_empty()
+			and PlayerMountRiderSpriteCatalog.get_rider("optimus").is_empty()
 	)
 
 
@@ -874,12 +881,24 @@ func _test_p12_geometry_and_fail_closed() -> void:
 		"P12: dest 위치 == 독립 재계산한 안장 역산 좌표 (−6 오프셋·bob 이 끼면 어긋남)",
 		dest.position.distance_to(expected.position) <= 0.01
 	)
-	var seat_point := Vector2(rider_rect.position.x + rider_rect.size.x * 0.5, rider_rect.end.y)
+	var seat_point := rider_rect.position + Vector2(RIDER_SEAT_X, RIDER_SEAT_Y) * rider_rect.size
 	var saddle_screen := dest.position + Vector2(MOUNT_SADDLE_X / MOUNT_CELL_PX, MOUNT_SADDLE_Y / MOUNT_CELL_PX) * dest.size
 	_expect(
 		"P12: 안장 소켓 == seat point",
 		saddle_screen.distance_to(seat_point) <= 0.01
 	)
+	var calls_before_invalid_seat := companion_spy.composite_calls
+	var saved_spec: Dictionary = runtime._mount_topdown_readiness_result["rider_spec"]
+	var invalid_spec := saved_spec.duplicate(true)
+	invalid_spec["seat_socket"] = Vector2(1.5, RIDER_SEAT_Y)
+	runtime._mount_topdown_readiness_result["rider_spec"] = invalid_spec
+	await _draw_on_probe(func(canvas: CanvasItem) -> void:
+		runtime.draw_topdown_mount_base(canvas, rider_rect))
+	_expect(
+		"P12 음성: N seat_socket 이 실제 셀 밖이면 합성 0회",
+		companion_spy.composite_calls == calls_before_invalid_seat
+	)
+	runtime._mount_topdown_readiness_result["rider_spec"] = saved_spec
 	_expect(
 		"P12: 반경 = 16 × draw/82 (베이스 비례)",
 		absf(companion_spy.last_radius - 16.0 * (MOUNT_DRAW_SIZE / 82.0)) <= 0.001

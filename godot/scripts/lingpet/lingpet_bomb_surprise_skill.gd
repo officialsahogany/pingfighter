@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LingpetBombSurprisePayloadFactory := preload("res://scripts/lingpet/lingpet_bomb_surprise_payload_factory.gd")
+const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
@@ -125,7 +126,7 @@ func reset() -> void:
 
 func cancel(_owner: Object = null, registry: Object = null) -> void:
 	# 호스트 _reset_skill은 cancel(owner, registry)를 reset()보다 우선 호출한다.
-	# 링펫 교체 / 전체 리셋이 퓨즈 만료 직전(긴급틱 재생 중)이나 재라우팅 도중에
+	# 수호령 교체 / 전체 리셋이 퓨즈 만료 직전(긴급틱 재생 중)이나 재라우팅 도중에
 	# 발생하면 reset()만으로는 강제 루프 SFX가 멈추지 않으므로, reset() 전에
 	# registry를 통해 긴급틱을 명시적으로 정지한다.
 	_stop_urgent_tick_audio(registry)
@@ -431,6 +432,15 @@ func _apply_explosion_status(owner: Object, registry: Object, target: String, se
 				STATUS_SOURCE
 			)
 	else:
+		# 부동갑주(celestial_armor): 볼탄 자폭은 플레이어에게 스턴+넉백을 주는 hit라
+		# 전체를 stun 게이트로 막는다(폭탄은 여전히 터지되 플레이어 CC는 무효). proc/
+		# 클렌즈 시 스턴·넉백 미적용 + 리포트값(_last_*) 클리어.
+		var immunity_deps := {"registry": registry, "owner": owner}
+		if PlayerKnockbackImmunity.is_cleanse_immune(immunity_deps, {}) \
+				or PlayerKnockbackImmunity.try_block_player_stun(immunity_deps, {}, STATUS_SOURCE):
+			_last_knockback_velocity = 0.0
+			_last_stun_frames = 0.0
+			return
 		var player_velocity := direction * _boss_knockback_velocity * _player_knockback_scale
 		_last_knockback_velocity = player_velocity
 		_last_stun_frames = _player_stun_seconds * 60.0

@@ -1,26 +1,24 @@
 extends RefCounted
 
-# 백린 (baekrin) active skill — 묵린변신 / Mokrin Transform.
+# 백린 (baekrin) active skill — 목린변신 / Mokrin Transform.
 #
-# P0 contract (docs/lingpet_baekrin_mokrin_slice_plan.md D5~D15, 확정 2026-07-31):
-# a 5-second window in which the PLAYER PADDLE is auto-piloted with the exact
-# AIPill (신령환) guard-tracking calculation. NO ball-speed bonus, NO projectile,
-# NO summon, NO boss CC, NO companion position scripting — the transform is
-# presentation-only plus the paddle autopilot.
+# P0 contract (사용자 재확정 2026-08-16): a 5-second window in which the
+# transformed COMPANION BODY uses the AIPill (신령환) guard-tracking calculation.
+# Each companion-body guard multiplies that ball's velocity by 1.15. The player
+# paddle keeps its normal input and collision behavior.
 #
 # Ownership split (D15 / registration matrix):
 # - This module owns ONLY the transform window state (active + elapsed timer).
-# - The actual paddle movement is owned by smasher_player_controller, which reads
-#   the state through the narrow D15 bridge (egg runtime predicate -> fail-closed
-#   Callable in the player-control deps) and REUSES active_item_aipill_behavior's
-#   apply_player_control() math verbatim. This module must never touch player_pos.
+# - Companion movement is owned by lingpet_companion_motion_state, which reuses
+#   active_item_aipill_behavior's apply_player_control() math with companion-body
+#   coordinates. This module never touches player_pos or companion_pos directly.
 # - Cooldown (40s) is owned by companion_skill_persistence via the launch path
 #   (complete_launch cooldown_seconds from catalog data) — not by this module.
 # - The transform DISPLAY (companion_puppet_control sheet, D5a grid meta, D5c
 #   y-offset delta, ink flash palette) is S1b render wiring; this module only
 #   exposes the progress scalar the surface router will consume.
-# - Guard counting / stage SFX (E' X1~X4) land with the S1b notify wiring; no
-#   guard surface exists here yet on purpose (no producer -> no surface).
+# - Guard counting / stage SFX and the cumulative 1.15 ball-speed multiplier are
+#   consumed only after a confirmed companion-body collision in the egg runtime.
 #
 # Reset boundaries (D14): natural expiry ticks down here; round reset / stow /
 # pet swap arrive through the host fanout (reset_round -> cancel -> reset, and
@@ -34,6 +32,7 @@ const TRANSFORM_PROGRESS_SECONDS := 0.60
 # exactly once (the confirmed cue is the shared play_active_item — no new audio
 # source, zero game_audio.gd contact).
 const GUARD_STAGE_MAX := 3
+const BALL_HIT_SPEED_MULTIPLIER := 1.15
 
 var _active := false
 var _elapsed := 0.0
@@ -77,8 +76,8 @@ func update(delta: float, _owner: Object, _registry: Object = null, _launch_cont
 		return
 	_elapsed += maxf(0.0, delta)
 	if _elapsed >= _duration_seconds:
-		# Natural expiry (D14 boundary #1). The next player-control frame simply
-		# stops seeing the predicate — no teardown beyond this state flip exists.
+		# Natural expiry (D14 boundary #1). The next companion-motion frame returns
+		# to ordinary patrol/defense — no teardown beyond this state flip exists.
 		reset()
 
 
@@ -89,7 +88,7 @@ func is_active() -> bool:
 
 
 func is_transform_active() -> bool:
-	# D15 bridge peek target (host -> egg runtime -> player-control Callable).
+	# Peek target for companion motion, collision and render surfaces.
 	return _active
 
 
@@ -114,11 +113,9 @@ func get_companion_cast_pose_progress() -> float:
 	return get_transform_progress()
 
 
-func notify_player_guard(registry: Object = null) -> void:
-	# E' X1: called from the paddle-bounce event router (BEFORE the AIPill early
-	# return, base-paddle hits only — thor shield / dual-glitch clone bounces are
-	# filtered at the call site, X3). Counts a guard and fires each stage's entry
-	# SFX exactly once (㉯: stages 1/2/3, no re-fire at the same count).
+func notify_guard(registry: Object = null) -> void:
+	# Called only after the transformed companion body confirms a ball collision.
+	# Counts a guard and fires each stage's entry SFX exactly once.
 	if not _active:
 		return
 	_guard_count += 1
@@ -127,6 +124,16 @@ func notify_player_guard(registry: Object = null) -> void:
 		return
 	_last_guard_stage_fired = stage
 	_play_guard_stage_sfx(registry)
+
+
+func apply_ball_hit_speed_boost(ball_vel: Vector2, was_active_on_contact: bool = true) -> Dictionary:
+	if not was_active_on_contact:
+		return {"boosted": false, "ball_vel": ball_vel}
+	return {
+		"boosted": true,
+		"ball_vel": ball_vel * BALL_HIT_SPEED_MULTIPLIER,
+		"speed_multiplier": BALL_HIT_SPEED_MULTIPLIER,
+	}
 
 
 func get_guard_count() -> int:

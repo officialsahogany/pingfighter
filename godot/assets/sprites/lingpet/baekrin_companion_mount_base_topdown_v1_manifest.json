@@ -52,7 +52,7 @@
     "read_order": "정적 1프레임(frame 0)"
   },
   "runtime": {
-    "draw_size": 210,
+    "draw_size": 80,
     "saddle_socket_px": [
       256,
       508
@@ -62,23 +62,24 @@
       "companion_mount_base_cols=1.0",
       "companion_mount_base_rows=1.0",
       "companion_mount_base_frame_count=1.0",
-      "companion_mount_base_draw_size=210.0",
+      "companion_mount_base_draw_size=80.0",
       "companion_mount_base_saddle_x=256.0",
       "companion_mount_base_saddle_y=508.0"
     ],
-    "mount_presentation_model": "미등재 유지 — 계약 8-10(N 착석 시트 5종 완비 전 shipped 등재 금지)",
-    "draw_size_rationale": "횡 게이트 상한. 불투명 폭 379/512 → 화면 폭 = draw_size × 0.740, 패들 중앙 앵커에서 좌우 오버행 ≤3px 을 지키려면 화면 폭 ≤161px → draw_size ≤ 217.5. 폭을 만드는 것은 꼬리가 아니라 몸통·귀이므로(꼬리 제외 bbox 폭도 379) 꼬리 재배치로는 상한을 올릴 수 없다."
+    "mount_presentation_model": "topdown — 한미량·호란·세린 3종 N 착석 시트 출하",
+    "draw_size_rationale": "2026-08-18 실전 화면 피드백으로 M만 D=175에서 D=80으로 축소했다. 선형 크기는 직전의 45.7%(약 2.19배 작음)이며 N 라이더 크기와 셀-로컬 소켓은 유지한다. 불투명 폭 379/512 기준 화면 폭은 약 59px다."
   },
   "n_sheet_authoring": {
-    "draw_size_smasher_prototype": 160,
-    "note_draw_size_is_cell": "draw_size 는 셀 크기이지 캐릭터 크기가 아니다. 승인 기준은 실제 라이더 높이 90~98px(512 소스 bbox 288~314px).",
-    "seat_offset_px_runtime": 9.43359375,
-    "seat_offset_px_authoring_formula": "9.43359375 * 512 / draw_size",
-    "seat_offset_px_authoring_smasher_160": 30.1875,
-    "seat_line_y_smasher_160": 481.8125,
-    "bbox_constraints": "알파 bbox 하단 <= 507, 좌석선 아래(다리·부츠) <= 25px",
-    "per_character": "나머지 4종은 각 후보 bbox 를 보고 같은 실제 높이 목표로 draw_size 를 보정한다 — 160 을 무조건 복사하지 않는다.",
-    "seated_bottom_anchor": "N 셀 하단 = M 안장 어셈블리 하단 = 라이더 rect 하단 = 화면 y 762"
+    "authored_2026_08_15": [
+      "smasher draw=116 seat_socket=(256,323)",
+      "soldier draw=120 seat_socket=(256,370)",
+      "viper draw=101 seat_socket=(256,370)"
+    ],
+    "note_draw_size_is_cell": "draw_size 는 셀 크기이지 캐릭터 크기가 아니다. 승인 기준은 실제 라이더 불투명 높이 90~98px이며 3종은 95.39~96.29px다.",
+    "seat_socket_contract": "실제 승마형 다리 자세를 허용하기 위해 N 셀-로컬 엉덩이·허벅지 접촉 소켓을 M saddle_socket_px에 맞춘다. N rect 하단/부츠 하단 폴백 금지.",
+    "runtime_mapping": "rider_rect.position + seat_socket / rider_cell_size * rider_rect.size",
+    "per_character": "각 후보 bbox 와 실제 접촉 띠를 보고 draw_size 및 seat_socket 을 독립 보정한다.",
+    "manifest": "res://assets/sprites/player_mount_riders/standard_saddle_riders_3char_v1_manifest.json"
   },
   "acceptance": {
     "verifier": "tools/verify_baekrin_mount_base_asset.py",
@@ -92,16 +93,16 @@
       "G6_width_cap": "PASS (0.740 <= 0.75 — 상한 0.75 고정, 후속 후보를 위한 재완화 금지)",
       "G7_tail_length": "PASS (측지 284px >= 187px = 레퍼런스 208 x 0.90)",
       "G8_palette_ciede2000": "PASS ×4 (중심 dE 백자 0.36 / 금 1.77 / 청자 2.09 / 감청 1.34, 산포·점유율 모두 상한 내)",
-      "G9_live_render": "PASS — D=210 좌/중/우 3지점: 횡 오버행 1/0/0px(수락선 ≤3), y > 762 픽셀 0, 안장 오차 2px. 음성 대조군 D=240 은 횡 11~12px 로 FAIL(게이트 판별력 확인). 종료 후 shipped mount_presentation_model 미활성 재확인 = false."
+      "G9_live_render": "PASS — 2026-08-18 D=80을 1920x1080 Forward Mobile Vulkan에서 한미량·호란·세린, 어두운/밝은 배경으로 렌더했다. 세 라이더 모두 안장 중심 유지, 화면 잘림 없음, 카탈로그 draw_size=80 관통을 확인했다."
     },
     "accepted_sha256": "9EA2551CF958D2FA2012AB3DE69E65BD44048532B86D8BCBF570072215D9199A"
   },
   "presentation_scale_exception": {
-    "rider_to_mount_ratio": 0.461,
+    "rider_to_mount_ratio": "1.20..1.21",
     "art_reference_ratio": 0.26,
-    "scope": "탑승 전용(presentation-scale). M 이 횡 게이트 때문에 210 으로 내려간 만큼 라이더가 상대적으로 커 보인다.",
+    "scope": "탑승 전용(presentation-scale). M은 실전 화면 피드백으로 80까지 축소하고 N 라이더는 기존 가독성 크기를 유지한다.",
     "decision": "M 비율보다 플레이어 캐릭터 5종의 실전 가독성을 우선한다(라이더 55px 안 기각).",
     "forbidden": "일반 캐릭터 아트의 크기 정본으로 전파 금지 — 이 비율은 탑승 합성 안에서만 유효하다.",
-    "basis": "실제 라이더 높이 95.3px / M 207px (draw 160 기준). 셀 비(160/210)가 아니라 캐릭터 실측 비다."
+    "basis": "실제 라이더 높이 95.39..96.29px / M 불투명 높이 약 79.5px. 셀 비가 아니라 캐릭터 불투명 bbox 실측 비다."
   }
 }

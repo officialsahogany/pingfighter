@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Seals the Koyora 꼭두각시 조종 rope-cut visual upgrade: when the live ball cuts
+# Seals the Koyora 홍사조종술 rope-cut visual upgrade: when the live ball cuts
 # the puppet strings the break must read as a stretched rubber band SNAPPING —
 # each severed end frays into several strands splaying in different directions
 # AND the free ends recoil toward their anchors over the RETURN window — not the

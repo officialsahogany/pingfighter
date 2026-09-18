@@ -53,6 +53,9 @@ const DEFAULT_PLAYER_PADDLE_WIDTH := 155.0
 const ONIMARU_SADDLE_LIFT_PX := 14.0
 
 var _mounted := false
+var _mounting := false
+var _mount_transition_elapsed := 0.0
+var _mount_transition_duration := 0.0
 var _last_rmb_pressed := false
 var _pet_id := ""
 # Test seam: object exposing is_rmb_pressed() / is_down_pressed(). Headless
@@ -96,6 +99,9 @@ var _last_delta := 0.0
 
 func reset() -> void:
 	_mounted = false
+	_mounting = false
+	_mount_transition_elapsed = 0.0
+	_mount_transition_duration = 0.0
 	_last_rmb_pressed = false
 	_hop_t = 1.0
 	_dismount_t = 1.0
@@ -124,10 +130,27 @@ func set_pet_id(pet_id: String) -> void:
 	_pet_id = pet_id
 	if not is_supported_pet(_pet_id):
 		_mounted = false
+		_mounting = false
+		_mount_transition_elapsed = 0.0
+		_mount_transition_duration = 0.0
 
 
 func is_mounted() -> bool:
 	return _mounted
+
+
+func is_mounting() -> bool:
+	return _mounting
+
+
+func is_mount_presentation_active() -> bool:
+	return _mounted or _mounting
+
+
+func get_mount_transition_progress() -> float:
+	if not _mounting or _mount_transition_duration <= 0.0:
+		return 1.0 if _mounted else 0.0
+	return clampf(_mount_transition_elapsed / _mount_transition_duration, 0.0, 1.0)
 
 
 # Animated rider lift: hop-on arc with a small overshoot, then gait bounce
@@ -152,13 +175,29 @@ func _get_ride_bounce_px() -> float:
 # Ticks the toggle + ride motion clocks. Call once per companion update frame
 # while the companion is in its active (non-egg) state; pass
 # companion_active=false to force a dismount (pet incapacitated / despawned).
-func advance(owner: Object, companion_pos: Vector2, companion_active: bool, input_blocked: bool, delta: float, mount_permitted: bool, body_presentation_incompatible: bool, topdown_mount_not_ready: bool) -> Dictionary:
-	var result := {"toggled": false, "mounted": _mounted}
+func advance(owner: Object, companion_pos: Vector2, companion_active: bool, input_blocked: bool, delta: float, mount_permitted: bool, body_presentation_incompatible: bool, topdown_mount_not_ready: bool, mount_transition_duration: float = 0.0) -> Dictionary:
+	var result := {
+		"toggled": false,
+		"mounted": _mounted,
+		"mounting": _mounting,
+		"presentation_active": is_mount_presentation_active(),
+	}
 	_last_delta = maxf(delta, 0.0)
 	if _mounted:
 		_hop_t = minf(1.0, _hop_t + _last_delta / MOUNT_HOP_SECONDS)
 		_ride_clock += _last_delta
 		_riding_moving = absf(float(BattleSceneOwnerReader.get_value(owner, "player_speed", 0.0))) > RIDE_MOVE_SPEED_EPSILON
+	elif _mounting:
+		_mount_transition_elapsed = minf(
+			_mount_transition_duration,
+			_mount_transition_elapsed + _last_delta
+		)
+		if _mount_transition_elapsed >= _mount_transition_duration:
+			_mounting = false
+			_mounted = true
+			_hop_t = 1.0
+			_ride_clock = 0.0
+			result["toggled"] = true
 	else:
 		_dismount_t = minf(1.0, _dismount_t + _last_delta / DISMOUNT_SECONDS)
 	# mount_permitted(S2 장착 게이트)는 진입 게이트이자 철회 전이다: 탑승 중에
@@ -174,16 +213,25 @@ func advance(owner: Object, companion_pos: Vector2, companion_active: bool, inpu
 	# 미준비면 진입 차단 + 탑승 중 같은 프레임 철회("M만 빠진 채 일반 포즈 유지"
 	# 금지). 판정·readiness 갱신은 egg 소유(cache-only), 여기는 전이만.
 	if not is_supported_pet(_pet_id) or not companion_active or not mount_permitted or body_presentation_incompatible or topdown_mount_not_ready:
-		if _mounted:
+		if is_mount_presentation_active():
 			_dismount()
 			result["toggled"] = true
 		result["mounted"] = _mounted
+		result["mounting"] = _mounting
+		result["presentation_active"] = is_mount_presentation_active()
 		_last_rmb_pressed = _is_rmb_pressed()
 		return result
 
 	var rmb_pressed: bool = _is_rmb_pressed()
 	var rmb_just_pressed: bool = rmb_pressed and not _last_rmb_pressed
 	_last_rmb_pressed = rmb_pressed
+	result["mounted"] = _mounted
+	result["mounting"] = _mounting
+	result["presentation_active"] = is_mount_presentation_active()
+	# 탑승 연출은 한 번 시작되면 입력으로 재시작하거나 중간 취소하지 않는다.
+	# 자격 철회·소환 해제·본체 대체 같은 강제 철회 조건만 위에서 끊는다.
+	if _mounting:
+		return result
 	if input_blocked or not rmb_just_pressed:
 		return result
 	# S+RMB neighbours the dash / warp-gate chords -- never mount on a crouch.
@@ -198,16 +246,27 @@ func advance(owner: Object, companion_pos: Vector2, companion_active: bool, inpu
 	var player_center_x: float = _get_player_center_x(owner)
 	if absf(player_center_x - companion_pos.x) > MOUNT_PROXIMITY_PX:
 		return result
-	_mounted = true
-	_hop_t = 0.0
-	_ride_clock = 0.0
+	var authored_transition_duration := maxf(0.0, mount_transition_duration)
+	if authored_transition_duration > 0.0:
+		_mounting = true
+		_mount_transition_elapsed = 0.0
+		_mount_transition_duration = authored_transition_duration
+	else:
+		_mounted = true
+		_hop_t = 0.0
+		_ride_clock = 0.0
 	result["toggled"] = true
-	result["mounted"] = true
+	result["mounted"] = _mounted
+	result["mounting"] = _mounting
+	result["presentation_active"] = is_mount_presentation_active()
 	return result
 
 
 func _dismount() -> void:
 	_mounted = false
+	_mounting = false
+	_mount_transition_elapsed = 0.0
+	_mount_transition_duration = 0.0
 	_dismount_t = 0.0
 
 
@@ -219,14 +278,14 @@ func _dismount() -> void:
 #    여기는 상태 전이 하나만 한다. 이미 하차 상태면 아무것도 바꾸지 않는다(멱등).
 # 반환 = 이 호출로 실제 하차가 일어났는가 (호출자가 스냅샷 무효화 판단에 쓴다).
 func force_dismount_for_body_presentation() -> bool:
-	if not _mounted:
+	if not is_mount_presentation_active():
 		return false
 	_dismount()
 	return true
 
 
 func has_companion_position_override() -> bool:
-	return _mounted
+	return is_mount_presentation_active()
 
 
 # Ground pet keeps its lane Y -- only X follows the rider (companion
@@ -236,7 +295,7 @@ func has_companion_position_override() -> bool:
 # follower pets, never to a mounted pair -- ride life comes from the
 # Y-channel (hop / gait bounce / breath) instead.
 func get_companion_position_override(owner: Object, current: Vector2) -> Vector2:
-	if not _mounted:
+	if not is_mount_presentation_active():
 		return current
 	return Vector2(_get_player_center_x(owner), current.y)
 

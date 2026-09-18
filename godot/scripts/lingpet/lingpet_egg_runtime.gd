@@ -580,7 +580,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 		# One switch must gate BOTH the body hit and the anticipatory strike. The
 		# mount already suppresses `_resolve_companion_ball_hit`, so arming here
 		# would animate a swing that can never connect (허공 스트라이크).
-		if not guardian_summoned or _mount_state.is_mounted():
+		if not guardian_summoned or _mount_state.is_mount_presentation_active():
 			_companion_sprite_animator.reset_latch()
 		else:
 			_companion_strike_anticipator.maybe_arm_from_sources(
@@ -1216,23 +1216,13 @@ func get_boss_ai_context() -> Dictionary:
 	return _skill_runtime_surface.get_boss_ai_context(runtime_state, STATE_COMPANION, _skill_runtime_host)
 
 
-# D15 bridge — the ONLY surface the player-control path may read for 묵린변신.
-# The deps builder wraps exactly this method in a fail-closed Callable (never the
-# egg runtime object itself), and smasher_player_controller reuses the AIPill
-# tracking math while it returns true. Peek-only all the way down: the host reads
-# the module field without instantiating, so this is hot-path safe.
+# 목린변신 상태의 공개 조회면. 수호령 이동·충돌·렌더 경로가 같은 호스트 상태를
+# 읽으며, 플레이어 조작 경로에는 전달하지 않는다. Peek-only라 hot path에서 모듈을
+# 새로 만들지 않는다.
 # Stow / pet-swap / round boundaries clear the module through the host fanout,
 # so module state alone is authoritative — no companion-state re-check needed.
 func is_mokrin_transform_active() -> bool:
 	return bool(_skill_runtime_host.is_mokrin_transform_active())
-
-
-# E' X1: base-paddle guard notification from the paddle-bounce event router.
-# The X3 false-positive filter (thor shield / dual-glitch clone bounces) lives
-# at the router call site; companion body guards and defense intercepts never
-# route through register_player_hit, so they are structurally excluded.
-func notify_mokrin_transform_player_guard(registry: Object = null) -> void:
-	_skill_runtime_host.notify_mokrin_transform_player_guard(registry)
 
 
 func get_ball_collision_context() -> Dictionary:
@@ -1279,11 +1269,9 @@ func set_headbutt_force_mega_roll_for_tests(value: float) -> void:
 	_skill_runtime_host.set_headbutt_force_mega_roll_for_tests(value)
 
 
-# D15 seal hook: drives the INTERNAL host through its production launch entry
-# (never a state-flag injection) so the narrow predicate can be sealed true/false
-# against a real egg runtime. The full frame-flow activation seal (운영 launch가
-# update_lingpet에서 성립 → 다음 update_player_control이 소비) needs a
-# catalog-enabled baekrin profile and lands with S1b.
+# Test hook: drives the INTERNAL host through its production launch entry
+# (never a state-flag injection). Full frame-flow tests verify that companion
+# motion/body collision consume the window while player control does not.
 func launch_mokrin_transform_for_tests() -> bool:
 	# Literal skill id on purpose: the delegation contract bans ANY skill-kind
 	# dispatcher reference inside the egg runtime (lingpet_egg_runtime_smoke pins
@@ -2031,6 +2019,40 @@ func spawn_plaza_resonance_egg(owner: Object, registry: Object = null) -> Dictio
 
 func is_mount_active() -> bool:
 	return _mount_state.is_mounted()
+
+
+func is_baekrin_mount_active() -> bool:
+	return _pet_id == "baekrin" and bool(_mount_state.is_mount_presentation_active())
+
+
+func apply_player_movement_config(config: Dictionary) -> void:
+	if not is_baekrin_mount_active():
+		return
+	config["lingpet_mount_active"] = true
+	config["player_skill_input_locked"] = true
+	# 올라타는 0.8초 동안은 입력으로 캐릭터가 안장과 분리되지 않게 고정한다.
+	# 전환이 끝난 다음 프레임부터 기존 탑승 속도/둔한 역방향 감속을 적용한다.
+	if _mount_state.is_mounting():
+		config["horizontal_input_locked"] = true
+		return
+	# Final replacement: 탑승 속도 8은 다른 이동 배율에 다시 증폭되지 않는다.
+	config["paddle_speed"] = 8.0
+	config["paddle_max_speed"] = 8.0
+	# PlayerMovementState에서 낮은 turn_decel 계수는 역방향 감속을 길게 만든다.
+	config["paddle_turn_decel"] = 0.35
+
+
+func get_baekrin_mount_context() -> Dictionary:
+	var presentation_active := is_baekrin_mount_active()
+	var mounted := _pet_id == "baekrin" and bool(_mount_state.is_mounted())
+	return {
+		"mounted": presentation_active,
+		"mounting": _pet_id == "baekrin" and bool(_mount_state.is_mounting()),
+		"pet_id": _pet_id,
+		"skills_locked": presentation_active,
+		"move_speed": 8.0 if mounted else 0.0,
+		"duration_drain_multiplier": 2.0 if mounted else 1.0,
+	}
 
 
 func get_mount_rider_lift_px() -> float:
@@ -3368,7 +3390,22 @@ func _update_companion_motion(delta: float, owner: Object, registry: Object = nu
 		_pet_id,
 		_is_guardian_summoned(),
 		_compute_mount_body_presentation_incompatible(owner),
-		_compute_topdown_mount_not_ready()
+		_compute_topdown_mount_not_ready(),
+		_get_topdown_mount_transition_duration()
+	)
+
+
+func _get_topdown_mount_transition_duration() -> float:
+	if not bool(_current_profile.is_mount_presentation_topdown()):
+		return 0.0
+	var spec: Dictionary = _mount_topdown_readiness_result.get(
+		"mount_transition_spec",
+		{}
+	) as Dictionary
+	if spec.is_empty():
+		return 0.0
+	return maxf(0.0, float(spec.get("frame_interval", 0.0))) * float(
+		maxi(0, int(spec.get("frame_count", 0)))
 	)
 
 
@@ -3450,10 +3487,87 @@ func get_topdown_mount_readiness() -> Dictionary:
 	return _mount_topdown_readiness_result
 
 
-# S3-b: 탑다운 합성 활성 = 탑다운 모델 × 실제 탑승. 준비도 게이트가 미준비
-# 탑승을 같은 프레임 철회하므로(A-3) 탑승 중은 readiness ready 가 함께 성립한다.
+# 탑다운 합성은 탑승 전환 첫 프레임부터 켠다. 그래야 평상시 걷기 포즈가 한 프레임
+# 끼지 않고 M(탈것) + 한미량 전환 N이 함께 보인 뒤 정지 착석 N으로 넘어간다.
 func is_topdown_mount_composite_active() -> bool:
-	return bool(_current_profile.is_mount_presentation_topdown()) and bool(_mount_state.is_mounted())
+	return (
+		bool(_current_profile.is_mount_presentation_topdown())
+		and bool(_mount_state.is_mount_presentation_active())
+	)
+
+
+# 현재 합성에 쓸 라이더 N. 동일한 readiness 객체에서 전환/착석을 골라 draw 경로에
+# 넘기며, 여기서 로드나 캐시 재조회는 하지 않는다.
+func get_topdown_mount_rider_payload() -> Dictionary:
+	if not is_topdown_mount_composite_active():
+		return {}
+	if _mount_state.is_mounting():
+		var transition_texture: Variant = _mount_topdown_readiness_result.get(
+			"mount_transition_texture",
+			null
+		)
+		var transition_spec: Dictionary = _mount_topdown_readiness_result.get(
+			"mount_transition_spec",
+			{}
+		) as Dictionary
+		if transition_texture is Texture2D and not transition_spec.is_empty():
+			var frame_count := maxi(1, int(transition_spec.get("frame_count", 1)))
+			# 0.05 같은 소수 delta 누적은 정확한 셀 경계에서도 5.999999...가 될 수
+			# 있다. 아주 작은 셀-공간 epsilon만 더해 경계 프레임이 한 틱 늦어지는
+			# 것을 막되, 정상적인 프레임 구간의 길이는 바꾸지 않는다.
+			var frame_index := mini(
+				frame_count - 1,
+				floori(
+					_mount_state.get_mount_transition_progress() * float(frame_count)
+					+ 0.0001
+				)
+			)
+			return {
+				"texture": transition_texture,
+				"spec": transition_spec,
+				"frame_index": frame_index,
+				"motion": "mount_transition",
+			}
+	var rider_texture: Variant = _mount_topdown_readiness_result.get("rider_texture", null)
+	if not (rider_texture is Texture2D):
+		return {}
+	return {
+		"texture": rider_texture,
+		"spec": _mount_topdown_readiness_result.get("rider_spec", {}) as Dictionary,
+		"frame_index": 0,
+		"motion": "seated",
+	}
+
+
+# N 소스 셀 안의 실제 엉덩이 접촉 소켓을 최종 라이더 rect 로 투영한다. 실제 승마
+# 포즈는 부츠가 좌석 아래로 내려오므로 rect 하단을 seat point 로 쓰면 안 된다.
+func _resolve_topdown_rider_seat_point(final_rider_rect: Rect2) -> Variant:
+	var rider_payload := get_topdown_mount_rider_payload()
+	var rider_texture: Texture2D = rider_payload.get("texture", null) as Texture2D
+	var rider_spec: Dictionary = rider_payload.get("spec", {}) as Dictionary
+	if rider_texture == null or rider_spec.is_empty():
+		return null
+	var raw_cols: Variant = rider_spec.get("cols", null)
+	var raw_rows: Variant = rider_spec.get("rows", null)
+	var raw_seat: Variant = rider_spec.get("seat_socket", null)
+	if not (raw_cols is int) or not (raw_rows is int) or not (raw_seat is Vector2):
+		return null
+	var cols := int(raw_cols)
+	var rows := int(raw_rows)
+	var seat_socket: Vector2 = raw_seat
+	if cols <= 0 or rows <= 0 or not is_finite(seat_socket.x) or not is_finite(seat_socket.y):
+		return null
+	var rider_cell_size := rider_texture.get_size() / Vector2(float(cols), float(rows))
+	if (
+		rider_cell_size.x <= 0.0
+		or rider_cell_size.y <= 0.0
+		or seat_socket.x < 0.0
+		or seat_socket.y < 0.0
+		or seat_socket.x > rider_cell_size.x
+		or seat_socket.y > rider_cell_size.y
+	):
+		return null
+	return final_rider_rect.position + (seat_socket / rider_cell_size) * final_rider_rect.size
 
 
 # S3-b §B-3: M 베이스 콜백. 플레이어 렌더러가 flicker return 뒤·상태 글로우 앞에서
@@ -3483,9 +3597,9 @@ func draw_topdown_mount_base(canvas: CanvasItem, final_rider_rect: Rect2) -> voi
 	# source 슬라이싱은 animator 규칙 재사용(§B-3c) — build_draw_rects() 는 금지
 	# (WALK_Y_OFFSET −6 dest 보정을 다시 넣는다). 정적 1×1·1f = frame 0.
 	var source_rect: Rect2 = _companion_sprite_animator.get_source_rect(mount_texture, 0, sheet_meta)
-	# §B-3 배치: seat point = 라이더 rect 하단 중앙. 안장 소켓(셀-로컬 px)이
-	# seat point 에 일치하도록 mount rect 를 역산한다.
-	# 0 나눗셈만 막는 가드다(규격 폴백이 아니다 — 규격은 위에서 이미 확정).
+	# §B-3 배치: N 셀-로컬 seat_socket 을 최종 라이더 rect 에 투영하고, M 안장
+	# 소켓이 그 점과 일치하도록 mount rect 를 역산한다. 이 분리 덕분에 실제 승마형
+	# 다리를 유지하면서도 같은 N 을 이후 표준 안장형 탈것에 재사용할 수 있다.
 	var cell_size := Vector2(
 		maxf(0.001, source_rect.size.x),
 		maxf(0.001, source_rect.size.y)
@@ -3494,7 +3608,10 @@ func draw_topdown_mount_base(canvas: CanvasItem, final_rider_rect: Rect2) -> voi
 		float(layout["companion_mount_base_saddle_x"]),
 		float(layout["companion_mount_base_saddle_y"])
 	)
-	var seat_point := Vector2(final_rider_rect.position.x + final_rider_rect.size.x * 0.5, final_rider_rect.end.y)
+	var seat_value: Variant = _resolve_topdown_rider_seat_point(final_rider_rect)
+	if not (seat_value is Vector2):
+		return
+	var seat_point: Vector2 = seat_value
 	var dest_size := Vector2(draw_size, draw_size)
 	var dest_position := seat_point - (saddle_local / cell_size) * dest_size
 	var dest_rect := Rect2(dest_position, dest_size)
@@ -3645,7 +3762,7 @@ func _resolve_companion_ball_hit(owner: Object, registry: Object = null, capture
 		return false
 	# 탑승 중엔 수비 정지 (parked != disabled trap: the suppression must be
 	# explicit, not implied by the position override).
-	if _mount_state.is_mounted():
+	if _mount_state.is_mount_presentation_active():
 		_companion_body_hit_state.ball_was_inside = false
 		return false
 	var visual_surface: Dictionary = _skill_runtime_surface.get_visual_surface(
@@ -3675,17 +3792,20 @@ func _resolve_companion_ball_hit(owner: Object, registry: Object = null, capture
 	):
 		_companion_body_hit_state.ball_was_inside = false
 		return false
+	var mokrin_autoguard_active := bool(_skill_runtime_host.is_mokrin_transform_active())
 	# Player-priority: when the player paddle can reach this ball, defer to the player
 	# instead of letting the companion steal the bounce (the "overlapping pet shouldn't
 	# take the player's ball" rule). The companion still GUARDS balls the player CANNOT
 	# reach -- this mirrors the defense-intercept / ring-dash `_player_can_block` gate, so
 	# a far guard (e.g. the maribo defense smoke's x=650 ball) is unaffected. Geometric,
 	# not probabilistic: clearing ball_was_inside keeps it per-entry, not per-frame.
+	# 목린변신만은 수호령 본체가 신령환 역할을 맡으므로 이 우선권을 우회한다.
 	# True when the player paddle can reach the ball at its current X, in which case the
 	# companion must NOT bounce it (the player takes priority). Mirrors the defense /
 	# ring-dash player-block gates, so raw proximity body-hit is consistent with them.
 	if (
-		_companion_player_runtime_resolver.is_player_guard_available(registry)
+		not mokrin_autoguard_active
+		and _companion_player_runtime_resolver.is_player_guard_available(registry)
 		and _companion_player_block_resolver.can_player_block(
 			owner,
 			BALL_RADIUS_FALLBACK,
@@ -3711,6 +3831,18 @@ func _resolve_companion_ball_hit(owner: Object, registry: Object = null, capture
 	)
 	if not bool(hit_result.get("hit", false)):
 		return false
+	if mokrin_autoguard_active:
+		# 가드 횟수와 +15%는 플레이어 패들이 아니라 실제 목린 본체 접촉에서만
+		# 발생한다. 본체의 정식 바운스가 방향·기본 속도를 확정한 뒤 배율을 적용한다.
+		_skill_runtime_host.notify_mokrin_transform_guard(registry)
+		var bounced_vel := BattleSceneOwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO)
+		var boost_result: Dictionary = _skill_runtime_host.apply_mokrin_transform_ball_hit_speed_boost(
+			bounced_vel,
+			true
+		)
+		var boosted_vel: Variant = boost_result.get("ball_vel", bounced_vel)
+		if bool(boost_result.get("boosted", false)) and boosted_vel is Vector2:
+			owner.set("ball_vel", boosted_vel)
 	if _guard_hit_tag_resolver.has_defense_tag(guard_hit_tags):
 		_guard_feedback_state.trigger_guard_label(_companion_body_hit_state.last_contact_pos)
 	if bool(guard_hit_tags.get("defense_intercept", false)):
@@ -3957,7 +4089,7 @@ func _build_companion_draw_config(
 		"companion_alpha": _companion_motion_state.ghost_alpha * clampf(transition_alpha, 0.0, 1.0),
 		"windup_seconds": float(visual_surface.get("windup_seconds", 0.0)),
 		"guard_feedback_state": _guard_feedback_state,
-		"mount_carry_active": _mount_state.is_mounted(),
+		"mount_carry_active": _mount_state.is_mount_presentation_active(),
 	})
 	return draw_config
 
@@ -4016,7 +4148,7 @@ func try_begin_companion_click_reaction(playfield_pos: Vector2, registry: Object
 	# 탑승 중엔 클릭 교감 금지: the click zone overlaps the paddle while mounted, and
 	# the reaction sheet REPLACES the carry composite -- the rider would hang in the
 	# air while the mount swaps to a full-size reaction still.
-	if _mount_state.is_mounted():
+	if _mount_state.is_mount_presentation_active():
 		return false
 	if not _companion_body_presence_resolver.can_begin_click_reaction(
 		_companion_motion_state,

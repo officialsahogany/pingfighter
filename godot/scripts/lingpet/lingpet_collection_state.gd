@@ -8,8 +8,7 @@ const MAX_OWNED := MAX_BATTLE_SLOTS
 # 테스트(주니어) 난이도에서 시작 수호령 알을 스매셔와 동일하게 지급받는 캐릭터들.
 # 부화 후보(hatch candidates)의 unlock이 character_type == "smasher"로 게이트돼 있어,
 # 이 캐릭터들은 주니어 한정으로 hatch context의 character_type를 smasher로 승격해
-# 같은 시작 알 풀을 공유한다(is_first_lingpet_egg_eligible의 표준 링코어 지급도 같은
-# 컨텍스트를 읽으므로 스매셔와 동일하게 링코어 tier 1도 함께 받는다).
+# 같은 시작 알 풀을 공유한다.
 # 코만도는 내부적으로 "soldier"이며 "commando" 별칭도 안전하게 포함한다.
 const JUNIOR_STARTER_EGG_CHARACTERS := ["smasher", "soldier", "commando", "viper"]
 

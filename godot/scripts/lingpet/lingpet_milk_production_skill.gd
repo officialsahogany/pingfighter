@@ -23,10 +23,10 @@ const BOTTLE_FLOOR_Y := FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT * 0.5
 const SPAWN_FLASH_SECONDS := 0.42
 const PRODUCTION_SHEET_PATH := "res://assets/sprites/lingpet/milkring_milk_production_autosprite_25f.png"
 const FIELD_ICON_PATH := "res://assets/sprites/items/milk_bottle_field_imagegen_v1.png"
-const SLOT_ICON_PATH := "res://assets/sprites/items/milk_bottle_icon_imagegen_v1.png"
-const CHEDDAR_CHEESE_ICON_PATH := "res://assets/sprites/items/cheddar_cheese_icon_imagegen_v1.png"
-const CAMEMBERT_CHEESE_ICON_PATH := "res://assets/sprites/items/camembert_cheese_icon_imagegen_v1.png"
-const EMMENTAL_CHEESE_ICON_PATH := "res://assets/sprites/items/emmental_cheese_icon_imagegen_v1.png"
+const SLOT_ICON_PATH := "res://assets/sprites/items/milk_bottle_icon_hq_v1.png"
+const CHEDDAR_CHEESE_ICON_PATH := "res://assets/sprites/items/cheddar_cheese_icon_hq_v1.png"
+const CAMEMBERT_CHEESE_ICON_PATH := "res://assets/sprites/items/camembert_cheese_icon_hq_v1.png"
+const EMMENTAL_CHEESE_ICON_PATH := "res://assets/sprites/items/emmental_cheese_icon_hq_v1.png"
 const PADDLE_SCALE_MULTIPLIER_BY_LEVEL := [1.12, 1.1552, 1.20]
 const CHEESE_CHANCE_BY_LEVEL := [0.0, 0.30, 0.30]
 const CHEESE_ITEM_BY_LEVEL := ["", CHEDDAR_CHEESE_ITEM_NAME, EMMENTAL_CHEESE_ITEM_NAME]
@@ -239,18 +239,18 @@ func _build_milk_bottle_description(scale_multiplier: float) -> String:
 	var percent := int(round(maxf(0.0, scale_multiplier - 1.0) * 100.0))
 	match LanguageSettings.get_language():
 		LanguageSettings.LANGUAGE_ENGLISH:
-			return "On use, increases the player's paddle and character image size by %d%% until the stage ends." % percent
+			return "On use, increases the player's body and character image size by %d%% until the stage ends." % percent
 		LanguageSettings.LANGUAGE_CHINESE:
-			return "使用后，玩家挡板和角色图像大小增加%d%%，持续到本关结束。" % percent
+			return "使用后，玩家体型和角色图像大小增加%d%%，持续到本关结束。" % percent
 		LanguageSettings.LANGUAGE_JAPANESE:
-			return "使用すると、ステージ終了までプレイヤーのパドルとキャラクター画像サイズが%d%%増加します。" % percent
+			return "使用すると、ステージ終了までプレイヤーの体とキャラクター画像サイズが%d%%増加します。" % percent
 		LanguageSettings.LANGUAGE_SPANISH:
-			return "Al usarla, aumenta un %d%% el tamaño del paddle y de la imagen del jugador hasta el final de la etapa." % percent
+			return "Al usarla, aumenta un %d%% el tamaño del cuerpo y de la imagen del jugador hasta el final de la etapa." % percent
 		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL:
-			return "Ao usar, aumenta em %d%% o tamanho do paddle e da imagem do jogador até o fim da fase." % percent
+			return "Ao usar, aumenta em %d%% o tamanho do corpo e da imagem do jogador até o fim da fase." % percent
 		LanguageSettings.LANGUAGE_RUSSIAN:
-			return "При использовании увеличивает размер ракетки и изображения игрока на %d%% до конца этапа." % percent
-	return "사용 시 스테이지 종료까지 플레이어 패들과 이미지 크기가 %d%% 증가합니다." % percent
+			return "При использовании увеличивает размер тела и изображения игрока на %d%% до конца этапа." % percent
+	return "사용 시 스테이지 종료까지 플레이어 몸집과 이미지 크기가 %d%% 증가합니다." % percent
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:

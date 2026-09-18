@@ -15,7 +15,7 @@ const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd
 
 const SKILL_ID := "orosha_star_coil"
 const CARD_PATH := "res://assets/sprites/lingpet/orosha_star_coil_skillcard_imagegen_v1.png"
-const ICON_PATH := "res://assets/sprites/lingpet/orosha_star_coil_skill_icon_imagegen_v1.png"
+const ICON_PATH := "res://assets/sprites/lingpet/orosha_star_coil_skill_icon_hwangyeok_v2.png"
 
 var _failures: Array[String] = []
 

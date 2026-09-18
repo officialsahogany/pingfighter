@@ -122,7 +122,7 @@ func _init() -> void:
 	var mounted := _mount_via_runtime(permit_runtime, owner, null_registry)
 	var permit_mounted: Array = LingpetRailCard.build_entries(permit_registry)
 
-	# ② 대조군: 같은 펫에 발동형(묵린변신) 장착 + 쿨다운 진행 중
+	# ② 대조군: 같은 펫에 발동형(목린변신) 장착 + 쿨다운 진행 중
 	var launch_runtime: Object = _make_summoned_runtime("baekrin", "baekrin_mokrin_transform", owner)
 	if launch_runtime._companion_skill_states.size() > 0:
 		# `ready`는 state가 소유하지 않는다(쿨다운에서 파생) — 선언된 필드만 만진다.

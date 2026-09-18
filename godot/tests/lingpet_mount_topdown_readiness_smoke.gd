@@ -11,7 +11,7 @@ extends SceneTree
 #    객체를 그대로 돌려준다는 것까지만 본다. "같은 객체가 actor context 와 renderer
 #    까지 도달한다"는 계약은 **슬라이스 B**에서 봉인한다(계약 §9-b 경계 2).
 #
-# 에셋 0장. 라이더 규격은 rider_spec_provider seam 으로 인메모리 1×1 픽스처를 넣는다.
+# shipped 3종과 무관하게 결손 조합은 rider_spec_provider seam 의 1×1 픽스처로 격리한다.
 
 const LingpetMountTopdownReadiness := preload("res://scripts/lingpet/lingpet_mount_topdown_readiness.gd")
 const PlayerMountRiderSpriteCatalog := preload("res://scripts/resources/player_mount_rider_sprite_catalog.gd")
@@ -100,10 +100,12 @@ func _run() -> void:
 	_test_non_topdown_is_inert()
 	_test_missing_mount_texture()
 	_test_unauthored_rider_sheet()
+	_test_invalid_rider_spec()
+	_test_out_of_cell_rider_socket()
 	_test_missing_battle_resources()
 	_test_rider_texture_not_published()
 	_test_ready_and_object_passthrough()
-	_test_shipped_catalog_has_no_authored_rider()
+	_test_shipped_catalog_has_three_authored_riders()
 	_test_rider_texture_key_contract()
 	_test_character_alias_control()
 	_test_unknown_character_is_rejected()
@@ -134,6 +136,7 @@ func _make_rider_spec() -> Dictionary:
 		"rows": 1,
 		"frame_count": 1,
 		"draw_size": Vector2(160.0, 160.0),
+		"seat_socket": Vector2(0.5, 0.75),
 	}
 
 
@@ -229,6 +232,40 @@ func _test_unauthored_rider_sheet() -> void:
 		str(result.get("reason", "")) == LingpetMountTopdownReadiness.REASON_NO_RIDER_SHEET
 	)
 	_assert_cache_only("N 미저작", fixture)
+
+
+func _test_invalid_rider_spec() -> void:
+	var fixture := _build(true, true, true, true)
+	var readiness: Object = fixture["readiness"]
+	readiness.rider_spec_provider = func(_character_id: String) -> Dictionary:
+		var invalid := _make_rider_spec()
+		invalid.erase("seat_socket")
+		return invalid
+	var result := _resolve(fixture)
+	_expect("N 소켓 결손: ready=false", not bool(result.get("ready", true)))
+	_expect(
+		"N 소켓 결손: 사유 rider_spec_invalid",
+		str(result.get("reason", "")) == LingpetMountTopdownReadiness.REASON_INVALID_RIDER_SPEC
+	)
+	_assert_cache_only("N 소켓 결손", fixture)
+
+
+func _test_out_of_cell_rider_socket() -> void:
+	# 구조상 Vector2여도 실제 발행 텍스처의 셀을 벗어나면 준비도를 열면 안 된다.
+	# 이 단계에서 막아야 라이더 N만 보이고 마운트 M은 사라지는 반쪽 합성이 없다.
+	var fixture := _build(true, true, true, true)
+	var readiness: Object = fixture["readiness"]
+	readiness.rider_spec_provider = func(_character_id: String) -> Dictionary:
+		var invalid := _make_rider_spec()
+		invalid["seat_socket"] = Vector2(0.5, 1.25) # fixture texture/cell = 1x1
+		return invalid
+	var result := _resolve(fixture)
+	_expect("N 소켓 셀 밖: ready=false", not bool(result.get("ready", true)))
+	_expect(
+		"N 소켓 셀 밖: 사유 rider_spec_invalid",
+		str(result.get("reason", "")) == LingpetMountTopdownReadiness.REASON_INVALID_RIDER_SPEC
+	)
+	_assert_cache_only("N 소켓 셀 밖", fixture)
 
 
 func _test_missing_battle_resources() -> void:
@@ -337,32 +374,32 @@ func _test_ready_and_object_passthrough() -> void:
 	_assert_cache_only("정상 대조군", fixture)
 
 
-func _test_shipped_catalog_has_no_authored_rider() -> void:
-	# 계약 8-10: N 5종 완비 전까지 shipped 라이더 경로는 비어 있어야 한다.
-	# 하나라도 채워지면 백린 topdown 활성화 판단을 다시 해야 하므로 여기서 잡는다.
+func _test_shipped_catalog_has_three_authored_riders() -> void:
+	# 1차 지원 범위인 한미량·호란·세린만 소비 가능하고 나머지는 fail-closed 한다.
 	var ids := PlayerMountRiderSpriteCatalog.get_character_ids()
 	_expect("라이더 카탈로그: 캐릭터 5종 등재", ids.size() == 5)
+	var authored := ["smasher", "viper", "soldier"]
+	var pending := ["blacksmith", "optimus"]
 	for expected_id in ["smasher", "viper", "soldier", "blacksmith", "optimus"]:
 		_expect("라이더 카탈로그: %s 등재" % expected_id, ids.has(expected_id))
 		var spec: Dictionary = PlayerMountRiderSpriteCatalog.get_rider_spec(expected_id)
 		_expect("라이더 카탈로그: %s 규격 선언" % expected_id, not spec.is_empty())
-		_expect(
-			"라이더 카탈로그: %s 는 아직 미저작(8-10) — get_rider() 빈 dict" % expected_id,
-			PlayerMountRiderSpriteCatalog.get_rider(expected_id).is_empty()
-		)
-	# ★ M(백린 빈안장) 수락 후 개정(2026-08-14): 착석 draw_size 는 **5종 모두 94**
-	# 다. 걷기 본체가 발토르만 128 계열인 것과 무관하다 — 착석 크기는 캐릭터 시트가
-	# 아니라 마운트와의 상대 비율(원화 0.26 × M 360)이 정하고, 다섯 캐릭터가 같은
-	# 백린에 앉으므로 값이 갈리면 라이더만 크기가 튄다. 규격이 M 과 동기화돼 있어야
-	# 하므로 상수를 그대로 단언한다.
+		var rider: Dictionary = PlayerMountRiderSpriteCatalog.get_rider(expected_id)
+		if authored.has(expected_id):
+			_expect("라이더 카탈로그: %s shipped N 소비 가능" % expected_id, not rider.is_empty())
+			_expect(
+				"라이더 카탈로그: %s 경로 존재 + 소켓 규격 유효" % expected_id,
+				FileAccess.file_exists(str(rider.get("path", "")))
+					and PlayerMountRiderSpriteCatalog.is_valid_rider_spec(rider)
+			)
+		elif pending.has(expected_id):
+			_expect("라이더 카탈로그: %s 는 미저작 fail-closed" % expected_id, rider.is_empty())
 	var blacksmith_size: Vector2 = PlayerMountRiderSpriteCatalog.get_rider_spec("blacksmith").get("draw_size", Vector2.ZERO)
 	var smasher_size: Vector2 = PlayerMountRiderSpriteCatalog.get_rider_spec("smasher").get("draw_size", Vector2.ZERO)
-	# ★ 2026-08-14 재개정: draw_size 는 **셀**이고 캐릭터 크기가 아니다. 좌석 계약이
-	# 엉덩이선 아래 공간을 고정해 캐릭터 높이 상한을 만들므로, 승인 기준은 실제
-	# 라이더 높이 90~98px 다. 스매셔는 그 목표를 맞추는 셀 **160** 으로 확정됐고,
-	# 나머지 4종은 각 후보 bbox 로 재보정 대기(94 는 미보정 자리표시자).
-	_expect("라이더 카탈로그: 스매셔 착석 셀 160 (프로토타입 확정)", is_equal_approx(smasher_size.x, 160.0))
-	_expect("라이더 카탈로그: 미보정 4종은 자리표시자 94 유지", is_equal_approx(blacksmith_size.x, 94.0))
+	var viper_size: Vector2 = PlayerMountRiderSpriteCatalog.get_rider_spec("viper").get("draw_size", Vector2.ZERO)
+	var soldier_size: Vector2 = PlayerMountRiderSpriteCatalog.get_rider_spec("soldier").get("draw_size", Vector2.ZERO)
+	_expect("라이더 카탈로그: 한미량/세린/호란 셀 = 116/101/120", smasher_size == Vector2(116.0, 116.0) and viper_size == Vector2(101.0, 101.0) and soldier_size == Vector2(120.0, 120.0))
+	_expect("라이더 카탈로그: 미저작 2종 자리표시자 94 유지", is_equal_approx(blacksmith_size.x, 94.0))
 	_expect("라이더 카탈로그: 미등재 캐릭터는 빈 dict (fail-closed)", PlayerMountRiderSpriteCatalog.get_rider_spec("__none__").is_empty())
 
 
@@ -506,6 +543,9 @@ func _make_operational_runtime(owner: Object, registry: OperationalRegistry, mou
 	if rider_authored:
 		runtime._mount_topdown_readiness.rider_spec_provider = func(_character_id: String) -> Dictionary:
 			return _make_rider_spec()
+	else:
+		runtime._mount_topdown_readiness.rider_spec_provider = func(_character_id: String) -> Dictionary:
+			return {}
 	var resources := SpyBattleResources.new()
 	if rider_published:
 		resources.resource_cache[PlayerMountRiderSpriteCatalog.get_texture_cache_key("smasher")] = _make_texture()

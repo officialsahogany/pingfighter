@@ -5,6 +5,9 @@ const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width
 const LingpetCompanionDefenseState := preload(
 	"res://scripts/lingpet/lingpet_companion_defense_state.gd"
 )
+const ActiveItemAipillBehavior := preload(
+	"res://scripts/items/active_item_aipill_behavior.gd"
+)
 const PillarLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const RopeGeometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 
@@ -132,6 +135,7 @@ const FLIGHT_EXHAUSTED_PARK_ENTRY_OFFSET_Y := 132.0
 const FLIGHT_EXHAUSTED_PARK_TOLERANCE := 8.0
 
 var _defense_state: Object = LingpetCompanionDefenseState.new()
+var _mokrin_autoguard_behavior: Object = ActiveItemAipillBehavior.new()
 
 var pos := Vector2.ZERO
 var motion_style := MOTION_STYLE_PATROL
@@ -277,7 +281,9 @@ func update(
 	motion_style_value: String = MOTION_STYLE_PATROL,
 	appearance_rate_value: float = 0.0,
 	duration_speed_scale: float = 1.0,
-	companion_exhausted: bool = false
+	companion_exhausted: bool = false,
+	mokrin_autoguard_active: bool = false,
+	catch_width: float = COMPANION_RADIUS * 2.0
 ) -> void:
 	_field_width = PlayfieldWidthPolicy.get_width(owner)
 	motion_style = _normalize_motion_style(motion_style_value)
@@ -303,6 +309,9 @@ func update(
 	if freeze_motion or companion_exhausted:
 		clear_defense_intercept()
 		motion_speed_ratio = 0.0
+		return
+	if mokrin_autoguard_active:
+		_update_mokrin_autoguard(safe_delta, owner, catch_width, speed_min, speed_max)
 		return
 	if safe_delta <= 0.0:
 		motion_speed_ratio = 0.0 if patrol_pause > 0.0 else _speed_ratio(patrol_speed * speed_scale, speed_min, speed_max)
@@ -365,6 +374,66 @@ func update(
 		motion_speed_ratio = 0.0
 	else:
 		motion_speed_ratio = _speed_ratio(absf(effective_patrol_speed), speed_min, speed_max)
+
+
+# 목린변신은 플레이어 패들이 아니라 변신한 수호령 본체에 신령환 추적을 적용한다.
+# 수호령 위치는 중심점, 신령환 위치는 패들 좌상단이므로 catch width의 절반만큼
+# 왕복 변환한다. 속도 키는 넘기지 않아 신령환의 정본 6px/frame × 4 계산을 그대로
+# 사용하며, 기존 확률형 로컬 방어와 플레이어 우선권은 이 5초 동안만 우회한다.
+func _update_mokrin_autoguard(
+	delta: float,
+	owner: Object,
+	catch_width: float,
+	speed_min: float,
+	speed_max: float
+) -> void:
+	var ball_active := bool(_get_owner_value(owner, "ball_active", false))
+	if not ball_active:
+		clear_defense_intercept()
+		motion_speed_ratio = 0.0
+		return
+
+	var safe_delta := maxf(0.0, delta)
+	var ball_pos := _get_owner_vector2(owner, "ball_pos", pos)
+	var safe_width := maxf(1.0, catch_width)
+	var half_width := safe_width * 0.5
+	var target_x := clampf(ball_pos.x, patrol_min_x, patrol_max_x)
+	defense_intercept_active = true
+	defense_intercept_target_x = target_x
+	defense_guard_aura_ratio = 1.0
+	defense_decision_timer = 0.0
+	defense_last_roll = 0.0
+	patrol_pause = 0.0
+	if safe_delta <= 0.0:
+		defense_intercept_speed = 0.0
+		defense_intercept_step_speed = 0.0
+		motion_speed_ratio = 0.0
+		return
+
+	var previous_x := pos.x
+	var result: Dictionary = _mokrin_autoguard_behavior.apply_player_control(
+		true,
+		Vector2(previous_x - half_width, pos.y),
+		{
+			"paddle_width": safe_width,
+			"play_left": patrol_min_x - half_width,
+			"play_right": patrol_max_x + half_width,
+			"ball_pos": ball_pos,
+		},
+		safe_delta
+	)
+	var next_left: Variant = result.get("player_pos", Vector2(previous_x - half_width, pos.y))
+	if next_left is Vector2:
+		pos.x = clampf((next_left as Vector2).x + half_width, patrol_min_x, patrol_max_x)
+	var moved_x := pos.x - previous_x
+	var step_speed := absf(moved_x) / safe_delta
+	defense_intercept_speed = step_speed
+	defense_intercept_step_speed = step_speed
+	if absf(moved_x) <= 0.001:
+		patrol_dir = 0.0
+	else:
+		patrol_dir = 1.0 if moved_x > 0.0 else -1.0
+	motion_speed_ratio = _speed_ratio(step_speed, speed_min, speed_max)
 
 
 func initialize(
