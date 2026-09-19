@@ -183,6 +183,14 @@ func _layout_contract() -> void:
 		var language_text_width: float = language.size.x - inset.x - inset.z - 8.0
 		_expect(back_text_width >= back_label_width, "compact back button fits '뒤로' at 18px without an ellipsis at %s (%.0f >= %.0f)" % [tag, back_text_width, back_label_width])
 		_expect(view.x < 640.0 or language_text_width >= language_label_width, "compact language button fits 'LANGUAGE  KO' at 18px without an ellipsis at %s (%.0f >= %.0f)" % [tag, language_text_width, language_label_width])
+		# 코덱스 재리뷰 P3(2026-09-19): 좁은 화면에서도 LANGUAGE 라벨은 화면의 실제 맞춤(18→11px 축소 뒤 줄임표) 경로에서 줄임표 없이,
+		# 제목 "주인공 선택" 도 최소 24px 에서 줄임표 없이 들어간다(420 에서 버튼이 제목에 양보).
+		var language_fit_size: int = CharacterSelectLayout.fitted_font_size(font, "LANGUAGE  KO", language_text_width, 18, 11)
+		_expect(CharacterSelectLayout.ellipsized_text(font, "LANGUAGE  KO", language_text_width, language_fit_size) == "LANGUAGE  KO" and language_fit_size >= 16, "compact language label keeps its full text at >= 16px at %s (%dpx)" % [tag, language_fit_size])
+		var title_width: float = CharacterSelectLayout.compact_header_title_width(view)
+		var title_fit_size: int = CharacterSelectLayout.fitted_font_size(font, "주인공 선택", title_width, 28, 24)
+		_expect(CharacterSelectLayout.ellipsized_text(font, "주인공 선택", title_width, title_fit_size) == "주인공 선택", "compact header title '주인공 선택' is not ellipsized at %s (width %.0f, %dpx)" % [tag, title_width, title_fit_size])
+		_expect(screen_source_has_compact_title_owner(), "the screen takes the compact title width from the layout owner")
 		_expect(back.position.x >= 0.0 and back.end.x <= view.x and language.end.x <= view.x, "compact back/language buttons stay inside the view at %s" % tag)
 		for mode_value in ["junior", "champion", "limit", "mythic"]:
 			var league: Rect2 = bar.get(str(mode_value), Rect2())
@@ -449,6 +457,10 @@ func _restore_language_settings_snapshot() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(LanguageSettings.SETTINGS_PATH))
 	LanguageSettings.reset_cache_for_tests()
 	LanguageSettings.apply_saved_language()
+
+
+func screen_source_has_compact_title_owner() -> bool:
+	return FileAccess.get_file_as_string(SCREEN_PATH).contains("CharacterSelectLayout.compact_header_title_width(view_size)")
 
 
 func _expect(condition: bool, message: String) -> void:

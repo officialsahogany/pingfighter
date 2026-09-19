@@ -25,6 +25,7 @@ try {
         $OutputDir = Join-Path $ProjectPath ".godot\codex_captures\feedback30_compact_buttons"
     }
     $captures = @(
+        (Join-Path $OutputDir "character_select_420x700.png"),
         (Join-Path $OutputDir "character_select_760x750.png")
     )
     $previousErrorActionPreference = $ErrorActionPreference

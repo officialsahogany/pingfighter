@@ -388,8 +388,12 @@ func _resolve_warp_gate_afterimage_entry(entry_value: Variant, hitbox_padding: f
 		raw_rect = entry_value
 	if raw_rect.size.x <= 0.0 or raw_rect.size.y <= 0.0:
 		return {}
+	# 항목이 자기 접촉 여유를 선언하면(운폭낙하 조각: 0 — 이미 그려진 실루엣 안으로 물려 있다) 기본 hitbox_padding 대신 쓴다.
+	var contact_padding := hitbox_padding
+	if entry_value is Dictionary and (entry_value as Dictionary).has("hitbox_padding"):
+		contact_padding = maxf(0.0, float((entry_value as Dictionary).get("hitbox_padding", hitbox_padding)))
 	var resolved := {
-		"rect": raw_rect.grow(hitbox_padding),
+		"rect": raw_rect.grow(contact_padding),
 		"id": sample_id,
 		"source": str(entry_value.get("source", "warp_gate")) if entry_value is Dictionary else "warp_gate",
 	}

@@ -11,6 +11,8 @@ extends SceneTree
 #  - 코덱스 리뷰 P2(2026-09-19): 판정은 앞 겹 조각마다의 2D 내접 사각 목록이다(x 뿐 아니라 높이도 그려진 조각 안). 리뷰 반례:
 #    500ms, 끝 조각 아래 공 (1012, 710)(중심 667) 은 어떤 조각과도 안 겹치므로 무적중. 반사 각도는 bounce_rect(보이는 구름 전체).
 #  - 코덱스 리뷰 P3(2026-09-19): 끝 조각까지 0.5초 안에 다 부푼다(앞선 spread−GROW + 부풀기 GROW).
+#  - 코덱스 재리뷰 P2(2026-09-19): 판정 조각은 쿼드가 아니라 구름 PNG 의 불투명 실루엣(실측 UV 사각 두 개) 안에 있다. 리뷰 반례:
+#    500ms, 중심 667, 공 (792, 717.5) 는 앞 겹 쿼드 안이지만 투명 텍셀 위 → 무적중. 상수 사각은 실제 PNG 알파로 다시 잰다.
 const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
 const Presentation := preload("res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd")
 const Geometry := preload("res://scripts/characters/smasher_nimbus_wave_geometry.gd")
@@ -21,8 +23,10 @@ const RENDERER_PATH := "res://scripts/stages/stage1/stage1_player_actor_renderer
 const CENTER_X := 380.0
 const FLOOR_Y := 700.0
 const PADDLE := Vector2(155.0, 50.0)
+const CLOUD_TEXTURE_PATH := "res://assets/sprites/skills/smasher_wheel_vfx/pungun_cloud_puff.png"
 
 var _failures: Array[String] = []
+var _cloud_image: Image = null
 
 
 class QuadRecorder:
@@ -138,6 +142,58 @@ func _rect_inside_some_puff(rect: Rect2, puffs: Array[Dictionary]) -> bool:
 	return false
 
 
+func _cloud_alpha_image() -> Image:
+	if _cloud_image == null:
+		_cloud_image = Image.load_from_file(ProjectSettings.globalize_path(CLOUD_TEXTURE_PATH))
+	return _cloud_image
+
+
+# 월드 점 → 조각(center/size/rotation/flip)의 텍스처 UV. 쿼드 밖이면 (-1, -1).
+func _puff_uv(point: Vector2, puff: Dictionary) -> Vector2:
+	var local: Vector2 = (point - Vector2(puff["center"])).rotated(-float(puff["rotation"]))
+	var size: Vector2 = Vector2(puff["size"])
+	var uv := Vector2(local.x / size.x + 0.5, local.y / size.y + 0.5)
+	if bool(puff.get("flip", false)):
+		uv.x = 1.0 - uv.x
+	if uv.x < 0.0 or uv.x > 1.0 or uv.y < 0.0 or uv.y > 1.0:
+		return Vector2(-1.0, -1.0)
+	return uv
+
+
+func _cloud_alpha_at_uv(uv: Vector2) -> float:
+	var image := _cloud_alpha_image()
+	var x := clampi(int(floor(uv.x * float(image.get_width()))), 0, image.get_width() - 1)
+	var y := clampi(int(floor(uv.y * float(image.get_height()))), 0, image.get_height() - 1)
+	return image.get_pixel(x, y).a
+
+
+# 축 정렬 사각의 모서리·변 중점·중심(9점)이 전부 어느 한 조각의 쿼드 안이면서 그 자리 텍셀 alpha ≥ 문턱인가(= 그려진 구름 실루엣 안).
+func _rect_on_opaque_cloud(rect: Rect2, puffs: Array[Dictionary], alpha_min: float) -> bool:
+	var samples := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y),
+		Vector2(rect.get_center().x, rect.position.y), Vector2(rect.get_center().x, rect.end.y),
+		Vector2(rect.position.x, rect.get_center().y), Vector2(rect.end.x, rect.get_center().y), rect.get_center()]
+	for puff in puffs:
+		var ok := true
+		for sample in samples:
+			var uv := _puff_uv(sample, puff)
+			ok = ok and uv.x >= 0.0 and _cloud_alpha_at_uv(uv) >= alpha_min
+		if ok:
+			return true
+	return false
+
+
+# 공 사각 전체가 어떤 조각에서도 불투명 텍셀을 덮지 않는가(공 안 격자 샘플 전부 alpha < 문턱 또는 쿼드 밖).
+func _rect_on_transparent_only(rect: Rect2, puffs: Array[Dictionary], alpha_min: float) -> bool:
+	for gx in range(7):
+		for gy in range(7):
+			var sample := rect.position + Vector2(rect.size.x * float(gx) / 6.0, rect.size.y * float(gy) / 6.0)
+			for puff in puffs:
+				var uv := _puff_uv(sample, puff)
+				if uv.x >= 0.0 and _cloud_alpha_at_uv(uv) >= alpha_min:
+					return false
+	return true
+
+
 # 축 정렬 사각이 그려진 조각(회전 쿼드) 어느 것과도 안 겹치는가(분리축 정리).
 func _rect_misses_every_puff(rect: Rect2, puffs: Array[Dictionary]) -> bool:
 	for puff in puffs:
@@ -180,9 +236,15 @@ func _judgment_inside_display() -> void:
 			continue
 		_expect(not entries.is_empty(), "judgment published at %dms" % age_msec)
 		var contained := true
+		var on_cloud := true
+		var unpadded := true
 		for entry in entries:
-			contained = contained and _rect_inside_some_puff(Rect2(entry["rect"]).grow(5.0), front)
-		_expect(contained, "every judgment segment (+5px padding) sits inside a drawn front puff at %dms (%d segments)" % [age_msec, entries.size()])
+			contained = contained and _rect_inside_some_puff(Rect2(entry["rect"]), front)
+			on_cloud = on_cloud and _rect_on_opaque_cloud(Rect2(entry["rect"]), front, Geometry.PUFF_OPAQUE_ALPHA_MIN)
+			unpadded = unpadded and is_zero_approx(float(entry.get("hitbox_padding", 5.0)))
+		_expect(contained, "every judgment segment sits inside a drawn front puff at %dms (%d segments)" % [age_msec, entries.size()])
+		_expect(on_cloud, "every judgment segment sits on opaque cloud texels (alpha >= %.2f) at %dms" % [Geometry.PUFF_OPAQUE_ALPHA_MIN, age_msec])
+		_expect(unpadded, "wave segments switch the detector's 5px contact padding off at %dms" % age_msec)
 		_expect(rect.position.x >= span.x - 0.01 and rect.end.x <= span.y + 0.01, "bounce rect stays inside the rendered cloud span at %dms (hit %.1f..%.1f, drawn %.1f..%.1f)" % [age_msec, rect.position.x, rect.end.x, span.x, span.y])
 		widest = maxf(widest, rect.size.x)
 	_expect(widest >= (PADDLE.x * 0.5 + Nimbus.WAVE_REACH) * 2.0 - 0.01, "the judgment does reach the nominal extent during the hold (%.1f)" % widest)
@@ -211,16 +273,52 @@ func _judgment_inside_display() -> void:
 		_expect(clear_y > 0.0 and clear_y <= 740.0, "there is empty space under the curled tip at x=%.0f within the old floor band (%dms, y=%.0f)" % [ball.x, int(review[0]), clear_y])
 		var clear_hit: Dictionary = Detector.new().check_paddles(Vector2(ball.x, clear_y), Vector2(0.0, 12.0), 28.6, review_context.duplicate(true))
 		_expect(str(clear_hit.get("warp_gate_afterimage_source", "")) != "nimbus_wave", "a ball touching no drawn quad at all is not hit by the wave (%dms, y=%.0f)" % [int(review[0]), clear_y])
-		# 대조군: 같은 x 에서 끝 조각 높이의 공은 맞는다(판정이 조각을 따라 올라가 있다).
+		# 대조군: 끝 조각 근처(x±24)·끝 조각 높이의 공은 맞는다(판정이 조각을 따라 올라가 있다).
 		var tip_hit := false
-		for candidate_y in [640.0, 650.0, 660.0]:
-			var candidate := Vector2(ball.x, candidate_y)
-			var candidate_hit: Dictionary = Detector.new().check_paddles(candidate, Vector2(0.0, 12.0), 28.6, review_context.duplicate(true))
-			tip_hit = tip_hit or str(candidate_hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave"
-		_expect(tip_hit, "a ball at the curled tip's own height is hit (%dms, x=%.0f)" % [int(review[0]), ball.x])
+		for candidate_x in [ball.x - 24.0, ball.x - 12.0, ball.x, ball.x + 12.0, ball.x + 24.0]:
+			for candidate_y in [636.0, 648.0, 660.0]:
+				var candidate := Vector2(candidate_x, candidate_y)
+				var candidate_hit: Dictionary = Detector.new().check_paddles(candidate, Vector2(0.0, 12.0), 28.6, review_context.duplicate(true))
+				tip_hit = tip_hit or str(candidate_hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave"
+		_expect(tip_hit, "a ball at the curled tip's own height is hit (%dms, x≈%.0f)" % [int(review[0]), ball.x])
 		# 반사 가상 패들 = 보이는 구름 전체(bounce_rect), 조각 하나가 아니다.
 		var center_hit: Dictionary = Detector.new().check_paddles(Vector2(667.0, 700.0), Vector2(0.0, 12.0), 28.6, review_context.duplicate(true))
 		_expect(str(center_hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave" and float(center_hit.get("paddle_w", 0.0)) >= (PADDLE.x * 0.5 + Nimbus.WAVE_REACH) * 2.0 - 0.01, "the wave hit reports the whole visible bank as its paddle width (%dms, %.1f)" % [int(review[0]), float(center_hit.get("paddle_w", 0.0))])
+	# 1c) 코덱스 재리뷰 반례(2026-09-19): 공 (792, 717.5) 는 가운데 큰 조각 쿼드의 오른쪽 아래(텍스처 투명 여백) 위에 있다.
+	#     쿼드 기준 판정은 맞았고(RED 반증: 실루엣 사각 대신 전체 UV 로 되돌리면 적중), 실루엣 판정은 무적중.
+	var alpha_state := _review_state(500, 667.0)
+	var alpha_wave: Dictionary = alpha_state.get_actor_draw_context()["smoke_puffs"][0]
+	var alpha_puffs := Presentation.build_puffs(alpha_wave)
+	var alpha_ball := Vector2(792.0, 717.5)
+	var alpha_ball_rect := Rect2(alpha_ball - Vector2(14.3, 14.3), Vector2(28.6, 28.6))
+	_expect(not _rect_misses_every_puff(alpha_ball_rect, _front_puffs(alpha_puffs)), "the transparent-margin review ball does overlap a drawn front quad (500ms, %s)" % str(alpha_ball))
+	_expect(_rect_on_transparent_only(alpha_ball_rect, alpha_puffs, 0.01), "the transparent-margin review ball covers only alpha≈0 texels of every quad (500ms, %s)" % str(alpha_ball))
+	var alpha_context: Dictionary = alpha_state.get_ball_collision_context()
+	alpha_context.merge({"player_pos": Vector2(589.5, 650), "player_paddle_size": PADDLE, "player_collision_cooldown": 0.0, "hitbox_padding": 0.0})
+	var alpha_hit: Dictionary = Detector.new().check_paddles(alpha_ball, Vector2(0.0, 12.0), 28.6, alpha_context.duplicate(true))
+	_expect(str(alpha_hit.get("warp_gate_afterimage_source", "")) != "nimbus_wave", "a ball on the texture's transparent margin is not hit by the wave (500ms, %s)" % str(alpha_ball))
+	# 1d) 실루엣 상수 = 실제 PNG: 두 UV 사각 안의 텍셀이 전부 alpha ≥ 문턱이고, 몸통 사각은 실루엣의 뚜렷한 몫이다.
+	var image := _cloud_alpha_image()
+	_expect(image != null and image.get_width() == 256 and image.get_height() == 256, "cloud puff texture is the 256x256 source PNG")
+	if image != null:
+		var opaque_total := 0
+		for y in range(image.get_height()):
+			for x in range(image.get_width()):
+				if image.get_pixel(x, y).a >= Geometry.PUFF_OPAQUE_ALPHA_MIN:
+					opaque_total += 1
+		for uv_rect_value in Geometry.PUFF_OPAQUE_UV_RECTS:
+			var uv_rect: Rect2 = uv_rect_value
+			var x0 := int(round(uv_rect.position.x * float(image.get_width())))
+			var y0 := int(round(uv_rect.position.y * float(image.get_height())))
+			var x1 := int(round(uv_rect.end.x * float(image.get_width())))
+			var y1 := int(round(uv_rect.end.y * float(image.get_height())))
+			var all_opaque := x1 > x0 and y1 > y0
+			for y in range(y0, y1):
+				for x in range(x0, x1):
+					all_opaque = all_opaque and image.get_pixel(x, y).a >= Geometry.PUFF_OPAQUE_ALPHA_MIN
+			_expect(all_opaque, "opaque UV rect %s is filled with alpha >= %.2f texels in the real PNG" % [str(uv_rect), Geometry.PUFF_OPAQUE_ALPHA_MIN])
+		var body: Rect2 = Geometry.PUFF_OPAQUE_UV_RECTS[0]
+		_expect(body.size.x * body.size.y * 65536.0 >= float(opaque_total) * 0.35, "the body rect covers a substantial share of the silhouette (%.0f of %d texels)" % [body.size.x * body.size.y * 65536.0, opaque_total])
 	# 2) 리뷰 반례(2026-09-18, 앞선이 빨라진 뒤 x=560 으로 옮김): 100ms 에 공(지름 28.6)이 모든 조각 밖 → 실제 충돌 검출기도 무적중.
 	#    대조군: 구름 안의 공은 적중.
 	var state := _review_state(100)
@@ -232,9 +330,10 @@ func _judgment_inside_display() -> void:
 	_expect(outside.x - 14.3 > span.y, "review ball really sits outside every rendered quad at 100ms (ball left %.1f, drawn right %.1f)" % [outside.x - 14.3, span.y])
 	var miss: Dictionary = Detector.new().check_paddles(outside, Vector2(0.0, 12.0), 28.6, context.duplicate(true))
 	_expect(str(miss.get("warp_gate_afterimage_source", "")) != "nimbus_wave", "a ball outside the rendered cloud is not hit by the wave (100ms, x=560)")
-	var inside := Vector2(CENTER_X + 20.0, 660.0)
+	# 가운데 조각의 실루엣 몸통(텍스처 왼쪽 30%)은 조각 중심의 왼쪽에 있다 → x=365.
+	var inside := Vector2(CENTER_X - 15.0, 660.0)
 	var hit: Dictionary = Detector.new().check_paddles(inside, Vector2(0.0, 12.0), 28.6, context.duplicate(true))
-	_expect(str(hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave", "a ball inside the visible centre puff is hit by the wave (100ms, x=%.0f)" % inside.x)
+	_expect(str(hit.get("warp_gate_afterimage_source", "")) == "nimbus_wave", "a ball inside the visible centre puff's opaque body is hit by the wave (100ms, x=%.0f)" % inside.x)
 	# 3) 지금은 밖이라도 구름이 닿은 뒤(600ms)에는 같은 자리의 공이 맞는다: 판정이 표시와 함께 자란다.
 	var later := _review_state(600)
 	var later_context: Dictionary = later.get_ball_collision_context()

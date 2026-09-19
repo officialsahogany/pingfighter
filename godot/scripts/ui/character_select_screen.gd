@@ -1453,10 +1453,11 @@ func _draw_header(view_size: Vector2) -> void:
 	var desktop := view_size.x >= 980.0
 	var title_pos := Vector2(column.position.x + 12.0, 54.0)
 	if not desktop:
-		title_pos = Vector2(34.0, 36.0)
+		title_pos = Vector2(CharacterSelectLayout.COMPACT_HEADER_TITLE_LEFT, 36.0)
 	var title_size := 36 if desktop else 28
 	draw_rect(Rect2(title_pos + Vector2(-12.0, 5.0), Vector2(3.0, float(title_size) + 5.0)), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.82))
-	var title_width := column.size.x - 24.0 if desktop else _language_button_rect(view_size).position.x - title_pos.x - 16.0
+	# 코덱스 재리뷰 P3(2026-09-19): compact 제목 폭은 레이아웃 소유(LANGUAGE 버튼이 제목 최소 폭을 예약한다).
+	var title_width := column.size.x - 24.0 if desktop else CharacterSelectLayout.compact_header_title_width(view_size)
 	# 피드백30-8: "캐릭터 선택" → "주인공 선택".
 	_draw_text_left_fitted(font, LanguageSettings.translate_text("주인공 선택"), title_pos, title_width, title_size, 30 if desktop else 24, Color(1.0, 1.0, 1.0, 0.98))
 	var subtitle := "SELECT YOUR HERO"

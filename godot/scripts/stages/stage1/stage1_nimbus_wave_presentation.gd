@@ -71,7 +71,7 @@ static func build_puffs(wave: Dictionary) -> Array[Dictionary]:
 				var center: Vector2 = base + Vector2(placement["offset"])
 				var size: Vector2 = placement["size"]
 				var rotation := float(placement["rotation"])
-				var flipped := (index + (1 if side < 0 else 0)) % 2 == 1
+				var flipped := WaveGeometry.puff_flipped(index, side)
 				puffs.append({"center": center, "size": size, "rotation": rotation, "color": Color(tint.r, tint.g, tint.b, layer_alpha * swell), "flip": flipped})
 				# 끝 조각 위로 말려 오르는 소용돌이 두 점(앞 겹만).
 				if not back_layer and index == count_side and growth > 0.6:

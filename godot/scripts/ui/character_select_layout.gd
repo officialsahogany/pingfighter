@@ -22,6 +22,12 @@ const LANGUAGE_BUTTON_HEIGHT := 40.0
 # "뒤로"(18px 두 글자)와 "LANGUAGE  KO"(18px) 가 줄임표 없이 들어가는 폭이다.
 const COMPACT_BACK_BUTTON_WIDTH := 132.0
 const COMPACT_LANGUAGE_BUTTON_WIDTH := 216.0
+# 코덱스 재리뷰 P3(2026-09-19): compact 제목("주인공 선택", 최소 24px = 126px)은 LANGUAGE 버튼 왼쪽까지가 자리다. 좁은 화면(420)에서
+# 버튼이 216 이면 제목 자리가 120 으로 줄어 `주인공…` 이 됐다. 제목 왼쪽 34 + 최소 폭 134 + 간격 16 을 예약하고 버튼이 양보한다
+# (420 에서 버튼 202 → LANGUAGE 라벨은 17px 로 맞춰 들어간다).
+const COMPACT_HEADER_TITLE_LEFT := 34.0
+const COMPACT_HEADER_TITLE_GAP := 16.0
+const COMPACT_HEADER_TITLE_MIN_WIDTH := 134.0
 # 피드백30-10: 주인공을 바꾸면 즉시 갈아끼우지 않고 배경은 천천히 교차하고(1.1초) 주인공·정보는 떠오르며 드러난다(0.55초).
 const SWITCH_REVEAL_SECONDS := 0.55
 const SWITCH_REVEAL_RISE_PX := 14.0
@@ -188,11 +194,16 @@ static func card_column_rect(view_size: Vector2) -> Rect2:
 
 static func language_button_rect(view_size: Vector2) -> Rect2:
 	if view_size.x < DESKTOP_BREAKPOINT:
-		var width: float = min(COMPACT_LANGUAGE_BUTTON_WIDTH, max(132.0, view_size.x - 68.0))
+		var title_reserve: float = COMPACT_HEADER_TITLE_LEFT + COMPACT_HEADER_TITLE_MIN_WIDTH + COMPACT_HEADER_TITLE_GAP
+		var width: float = min(COMPACT_LANGUAGE_BUTTON_WIDTH, max(132.0, view_size.x - 34.0 - title_reserve))
 		return Rect2(view_size.x - width - 34.0, 34.0, width, 32.0)
 	var column := card_column_rect(view_size)
 	return Rect2(column.position.x + 14.0, column.end.y - 72.0 - (LANGUAGE_BUTTON_HEIGHT - 34.0), column.size.x - 28.0, LANGUAGE_BUTTON_HEIGHT)
 
+
+# compact 머리글 제목의 가용 폭 = LANGUAGE 버튼 왼쪽까지(desktop 은 카드 열 폭 기준이라 화면이 따로 계산한다).
+static func compact_header_title_width(view_size: Vector2) -> float:
+	return language_button_rect(view_size).position.x - COMPACT_HEADER_TITLE_LEFT - COMPACT_HEADER_TITLE_GAP
 
 static func mobile_action_bar_bottom_y(view_size: Vector2) -> float:
 	return card_column_rect(view_size).position.y - 46.0

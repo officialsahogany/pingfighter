@@ -434,10 +434,11 @@ func get_ball_collision_context() -> Dictionary:
 		# 아직 아무 조각도 보이지 않으면(착지 직후) 판정도 없다.
 		if not segments.is_empty():
 			# 조각마다 판정 사각 하나. 반사 각도는 조각이 아니라 보이는 구름 전체(bounce_rect)를 가상 패들로 삼는다(검출기 계약).
+			# 조각은 이미 그려진 실루엣 안으로 물려 있으므로 검출기의 기본 5px 키움을 끈다(hitbox_padding=0) — 켜면 투명 여백을 맞춘다.
 			var bounce_rect := _wave_span_rect(segments)
 			var entries: Array = []
 			for index in range(segments.size()):
-				entries.append({"id": index, "source": "nimbus_wave", "rect": segments[index], "bounce_rect": bounce_rect})
+				entries.append({"id": index, "source": "nimbus_wave", "rect": segments[index], "bounce_rect": bounce_rect, "hitbox_padding": 0.0})
 			result["warp_gate_afterimage_rects"] = entries
 	return result
 

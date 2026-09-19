@@ -8,6 +8,8 @@ extends RefCounted
 # 아래 빈 공간의 공이 맞았다. 이제 판정은 조각별 2D 내접 사각의 목록이다(판정 ⊆ 그려진 앞 겹 조각 합집합).
 # 코덱스 리뷰 P3(2026-09-19): "0.5초 안에 전체 범위" — 앞선이 (spread − GROW) 동안 끝까지 달리고 닿은 조각이 GROW 동안 부풀어,
 # 끝 조각도 spread(0.5초)에 다 부푼다(예전엔 앞선 0.5초 뒤 0.25초를 더 기다렸다).
+# 코덱스 재리뷰 P2(2026-09-19): 조각 쿼드 전체가 아니라 구름 PNG 의 불투명 실루엣 안에서만 판정한다 — 텍스처의 투명 여백(초승달
+# 파도의 오른쪽 아래)에 있던 공이 맞았다. PUFF_OPAQUE_UV_RECTS 는 오프라인 실측 상수(매 프레임 이미지 알파를 읽지 않는다).
 # 순수 함수만 있다(RNG·시계 무접촉).
 
 const PUFF_SPACING_PX := 34.0
@@ -28,9 +30,17 @@ const BACK_LAYER_SCALE := 1.5
 const BACK_LAYER_EXTRA_LIFT_RATIO := 0.1
 # 조각이 이만큼 부풀어야 "보인다" 고 친다(판정용). 이보다 작은 조각은 알파도 낮아 안개에 가깝다.
 const VISIBLE_SWELL := 0.35
-# 검출기의 기본 hitbox_padding(5px) + 1px 만큼 판정 조각을 안쪽으로 물린다(검출기가 되돌려 키워도 그린 쿼드 안).
-const HIT_EDGE_MARGIN_PX := 6.0
+# 판정 조각을 실루엣 사각에서 안쪽으로 물리는 여유(부동소수). 검출기 hitbox_padding(5px)은 조각 항목이 hitbox_padding=0 으로 끄므로
+# 여기서 더 물리지 않는다(끝 조각의 실루엣 몸통은 10px 남짓이라 6px 을 물리면 판정이 사라져 도달 거리가 무너진다).
+const HIT_EDGE_MARGIN_PX := 1.0
 const FADE_SHRINK := 0.15
+# 구름 텍스처(assets/sprites/skills/smasher_wheel_vfx/pungun_cloud_puff.png, 256×256)에서 alpha ≥ PUFF_OPAQUE_ALPHA_MIN 인
+# 텍셀만으로 채워지는 내접 사각 두 개(UV 0..1, 몸통 + 오른쪽 아래 꼬리; 실루엣의 57%). 그림이 바뀌면 씰이 실제 PNG 로 다시 잰다.
+const PUFF_OPAQUE_ALPHA_MIN := 0.25
+const PUFF_OPAQUE_UV_RECTS: Array[Rect2] = [
+	Rect2(0.1289, 0.2617, 0.2969, 0.3906),
+	Rect2(0.4258, 0.5859, 0.2109, 0.1602),
+]
 
 
 static func count_side(half_reach: float) -> int:
@@ -109,6 +119,11 @@ static func puff_placement(index: int, side: int, age_sec: float, half_reach: fl
 	return {"offset": Vector2(x, -lift), "size": size, "rotation": deg_to_rad(jitter.z), "growth": growth_value, "swell": swell_value, "ratio": ratio}
 
 
+# 같은 소용돌이 무늬가 줄지어 반복되지 않게 홀수 조각은 좌우를 뒤집는다(표시는 UV 만 바꾸고, 판정은 실루엣 사각을 좌우 대칭한다).
+static func puff_flipped(index: int, side: int) -> bool:
+	return (index + (1 if side < 0 else 0)) % 2 == 1
+
+
 # 회전한 조각 쿼드(center, size, rotation)에 내접하는 축 정렬 사각(중심 공유). 회전이 커서 내접이 없으면 빈 Rect2.
 # 반폭 (hx·cos − hy·sin, hy·cos − hx·sin) 인 축 정렬 사각의 모든 점은 회전 사각 안에 있다.
 static func inscribed_rect(center: Vector2, size: Vector2, rotation: float) -> Rect2:
@@ -120,8 +135,16 @@ static func inscribed_rect(center: Vector2, size: Vector2, rotation: float) -> R
 	return Rect2(center - half, half * 2.0)
 
 
-# 판정 조각 목록: 앞 겹의 보이는 조각(부풀기 ≥ VISIBLE_SWELL)마다 그 쿼드의 내접 사각을 HIT_EDGE_MARGIN 만큼 물린 것.
-# 아직 부풀지 않은 자리·끝 조각 아래 빈 공간의 공은 맞지 않고, 보이는 구름 안의 공만 맞는다.
+# 조각 쿼드 안의 불투명 실루엣 사각(uv_rect) 하나를 월드로 옮긴 뒤 내접 축 정렬 사각을 HIT_EDGE_MARGIN 만큼 물린 것. 없으면 빈 Rect2.
+static func opaque_hit_rect(center: Vector2, size: Vector2, rotation: float, flipped: bool, uv_rect: Rect2) -> Rect2:
+	var uv_center := uv_rect.get_center()
+	var local := Vector2(((0.5 - uv_center.x) if flipped else (uv_center.x - 0.5)) * size.x, (uv_center.y - 0.5) * size.y)
+	var sub_size := Vector2(uv_rect.size.x * size.x, uv_rect.size.y * size.y)
+	return inscribed_rect(center + local.rotated(rotation), sub_size, rotation).grow(-HIT_EDGE_MARGIN_PX)
+
+
+# 판정 조각 목록: 앞 겹의 보이는 조각(부풀기 ≥ VISIBLE_SWELL)마다, 그 쿼드 안 불투명 실루엣 사각(몸통·꼬리)의 내접 사각을
+# HIT_EDGE_MARGIN 만큼 물린 것. 아직 부풀지 않은 자리·끝 조각 아래 빈 공간·텍스처 투명 여백의 공은 맞지 않고, 보이는 구름 안의 공만 맞는다.
 static func hit_segments(age_sec: float, half_reach: float, spread_sec: float, fade: float, center_x: float, floor_y: float, base_height: float) -> Array[Rect2]:
 	var segments: Array[Rect2] = []
 	var base := Vector2(center_x, floor_y + base_height * BASE_Y_RATIO)
@@ -132,10 +155,13 @@ static func hit_segments(age_sec: float, half_reach: float, spread_sec: float, f
 			var puff := puff_placement(index, side, age_sec, half_reach, spread_sec, fade, base_height, false)
 			if puff.is_empty() or float(puff["swell"]) < VISIBLE_SWELL:
 				continue
-			var inner := inscribed_rect(base + Vector2(puff["offset"]), Vector2(puff["size"]), float(puff["rotation"])).grow(-HIT_EDGE_MARGIN_PX)
-			if inner.size.x <= 0.0 or inner.size.y <= 0.0:
-				continue
-			segments.append(inner)
+			var center: Vector2 = base + Vector2(puff["offset"])
+			var flipped := puff_flipped(index, side)
+			for uv_rect in PUFF_OPAQUE_UV_RECTS:
+				var inner := opaque_hit_rect(center, Vector2(puff["size"]), float(puff["rotation"]), flipped, uv_rect)
+				if inner.size.x <= 0.0 or inner.size.y <= 0.0:
+					continue
+				segments.append(inner)
 	return segments
 
 

@@ -6,7 +6,8 @@ extends SceneTree
 const Scene := preload("res://scenes/character_select.tscn")
 const Layout := preload("res://scripts/ui/character_select_layout.gd")
 const Drawer := preload("res://scripts/ui/hwangyeok_unified_button_drawer.gd")
-const SIZES := [Vector2i(760, 750), Vector2i(2020, 1246)]
+# 코덱스 재리뷰 P3(2026-09-19): 420×700 은 LANGUAGE 버튼이 제목에 양보하는 가장 좁은 표본(제목 `주인공 선택` 줄임표 없음).
+const SIZES := [Vector2i(420, 700), Vector2i(760, 750), Vector2i(2020, 1246)]
 
 var output := "D:/tmp/feedback30_compact_buttons_visual"
 var failures: Array[String] = []
@@ -50,7 +51,8 @@ func _run() -> void:
 		var back: Rect2 = bar.get("back", Rect2())
 		var language: Rect2 = Layout.language_button_rect(Vector2(size))
 		var inset: Vector4 = Drawer.LABEL_SAFE_INSET
-		print("[Feedback30CompactButtonsQA] %s back=%s label_width=%.0f language=%s label_width=%.0f" % [tag, back, back.size.x - inset.x - inset.z - 8.0, language, language.size.x - inset.x - inset.z - 8.0])
+		var title_width: float = Layout.compact_header_title_width(Vector2(size)) if size.x < Layout.DESKTOP_BREAKPOINT else -1.0
+		print("[Feedback30CompactButtonsQA] %s back=%s label_width=%.0f language=%s label_width=%.0f title_width=%.0f" % [tag, back, back.size.x - inset.x - inset.z - 8.0, language, language.size.x - inset.x - inset.z - 8.0, title_width])
 		screen.queue_free()
 		viewport.queue_free()
 		await process_frame
