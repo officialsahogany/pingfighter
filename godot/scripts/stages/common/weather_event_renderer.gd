@@ -67,6 +67,9 @@ const SAND_WALL_TEXTURE_HEIGHT := 48
 const SAND_WALL_BASE_OUTSET := 0.5
 const SAND_CREST_JITTER_PX := 1.6
 const SAND_SHADOW_MIN_DEPTH := 6.0
+# 상태(weather_event_state.gd SAND_MIN_SOLID_DEPTH)와 같은 값: 이 깊이 이하 열은 충돌이 무시하므로 그리지도 않는다.
+# 옛 0.5 문턱은 0.5~1.0 잔여를 "보이는데 공이 통과하는" 얇은 모래로 남겼다(2026-09-20).
+const SAND_MIN_SOLID_DEPTH := 1.0
 const PREWARM_TEXTURE_KEYS := [
 	"rain_streak",
 	"wind_ribbon",
@@ -362,13 +365,20 @@ func _draw_sand_wall_polygon(
 	var strip_uvs: PackedVector2Array = PackedVector2Array()
 	strip_uvs.resize(sample_count * 2)
 	var has_visible := false
+	# 열별 "모래 있음" 플래그: 윤곽선은 이 플래그가 연속한 구간에만 그린다(바닥선 잔여 금지).
+	var column_solid: PackedByteArray = PackedByteArray()
+	column_solid.resize(sample_count)
 	for sample_index in range(sample_count):
 		var index: int = sampled_indices[sample_index]
 		var d: float = max(0.0, float(depths[index]))
-		if d > 0.5:
+		var solid: bool = d > SAND_MIN_SOLID_DEPTH
+		column_solid[sample_index] = 1 if solid else 0
+		if solid:
 			has_visible = true
 			# Deterministic sub-pixel crest jitter keeps the ridge organic without RNG.
 			d = max(0.5, d + (_bake_hash01(index * 7349 + side_salt) - 0.5) * SAND_CREST_JITTER_PX)
+		else:
+			d = 0.0
 		var along: float = axis_start + float(index) * SAND_SEG_SIZE + SAND_SEG_SIZE * 0.5
 		var u: float = clampf((along - axis_start) / span_length, 0.0, 1.0)
 		var crest := Vector2.ZERO
@@ -386,6 +396,9 @@ func _draw_sand_wall_polygon(
 			_:
 				crest = Vector2(along, FIELD_HEIGHT - d)
 				base = Vector2(along, FIELD_HEIGHT + SAND_WALL_BASE_OUTSET)
+		if not solid:
+			# 모래 없는 열은 마루를 밑변에 붙여 퇴화시킨다: 밑변 outset 띠가 바닥선 위로 새지 않는다.
+			crest = base
 		points[sample_index + 1] = crest + shake_offset
 		strip_points[sample_index] = crest + shake_offset
 		strip_uvs[sample_index] = Vector2(u, 0.0)
@@ -453,14 +466,30 @@ func _draw_sand_wall_polygon(
 			if shadow_band.size() >= 3:
 				canvas.draw_colored_polygon(shadow_band, shadow_color)
 
-	# Outline only along the visible silhouette (skip the closing wall edges).
-	var outline_points: PackedVector2Array = PackedVector2Array()
-	outline_points.resize(sample_count)
+	# Outline only along the visible silhouette (skip the closing wall edges), split per
+	# contiguous solid run: a 1.4px polyline across depth-0 columns used to leave a thin
+	# sand-coloured line on the floor where the ball no longer collides (2026-09-20).
+	# Each run keeps one non-solid neighbour point on either end so the fill's taper to the
+	# floor stays closed by the outline.
+	var outline_color := Color(SAND_OUTLINE_COLOR.r, SAND_OUTLINE_COLOR.g, SAND_OUTLINE_COLOR.b, 0.82 * dissolve_alpha)
+	var outline_run: PackedVector2Array = PackedVector2Array()
+	var outline_run_has_solid := false
 	for outline_index in range(sample_count):
-		outline_points[outline_index] = points[outline_index + 1]
-	if outline_points.size() >= 2:
-		var outline_color := Color(SAND_OUTLINE_COLOR.r, SAND_OUTLINE_COLOR.g, SAND_OUTLINE_COLOR.b, 0.82 * dissolve_alpha)
-		canvas.draw_polyline(outline_points, outline_color, 1.4, true)
+		var point: Vector2 = points[outline_index + 1]
+		if column_solid[outline_index] != 0:
+			if not outline_run_has_solid and outline_index > 0 and outline_run.is_empty():
+				outline_run.append(points[outline_index])
+			outline_run.append(point)
+			outline_run_has_solid = true
+			continue
+		if outline_run_has_solid:
+			outline_run.append(point)
+			if outline_run.size() >= 2:
+				canvas.draw_polyline(outline_run, outline_color, 1.4, true)
+		outline_run = PackedVector2Array()
+		outline_run_has_solid = false
+	if outline_run_has_solid and outline_run.size() >= 2:
+		canvas.draw_polyline(outline_run, outline_color, 1.4, true)
 
 	if not _is_severe_lod_active(effect_lod_scale):
 		# Crest highlight: bright ribbons skim tall peaks; runs are split per contiguous

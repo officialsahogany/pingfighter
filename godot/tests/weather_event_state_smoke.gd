@@ -7,6 +7,7 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 class FakeOwner:
 	var current_stage := 1
+	var playfield_width := 760.0
 	var ai_mode := "champion"
 	var arena_mode_enabled := false
 	var weather_type := ""
@@ -115,6 +116,10 @@ func _init() -> void:
 	var weather: Object = WeatherEventState.new()
 	var renderer: Object = WeatherEventRenderer.new()
 	var registry := FakeRegistry.new()
+
+	# 씰 전용 레지스트리: force_start 의 물리 동기화가 공유 registry.requested_keys 를 오염시키지 않게.
+	_verify_sand_wall_spans_playfield_width(FakeRegistry.new())
+	_verify_sand_min_solid_depth_contract()
 
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_SPANISH)
 	_expect(weather._get_start_text("breeze", -1) == "Una brisa sopla hacia la izquierda", "breeze start text should localize to Spanish")
@@ -427,6 +432,92 @@ func _init() -> void:
 
 	print("weather_event_state_smoke: ok")
 	quit(0)
+
+
+# 사막화 가로축(위/아래 모래)은 전장 폭에서 파생된다: 760 레거시는 40~720(56열), 1334 풀블리드는
+# 40~1294(104열). 옛 상수 END=720 고정은 넓은 전장에서 왼쪽 절반에만 사막이 깔리고 오른쪽 절반은
+# 축 밖이라 충돌도 없던 버그(2026-09-20).
+func _verify_sand_wall_spans_playfield_width(registry: Object) -> void:
+	var narrow_owner := FakeOwner.new()
+	narrow_owner.playfield_width = 760.0
+	var narrow: Object = WeatherEventState.new()
+	narrow.force_start_weather_event("sand", 1, 1, narrow_owner, registry)
+	_expect(narrow._get_sand_segment_count("bottom") == 56, "760 playfield sand wall should keep the legacy 56-segment span")
+	_expect(is_equal_approx(narrow._get_sand_axis_end("top"), 720.0), "760 playfield sand axis should end at 720")
+
+	var wide_owner := FakeOwner.new()
+	wide_owner.playfield_width = 1334.0
+	var wide: Object = WeatherEventState.new()
+	wide.force_start_weather_event("sand", 1, 1, wide_owner, registry)
+	_expect(is_equal_approx(wide._get_sand_axis_end("bottom"), 1294.0), "1334 playfield sand axis should end at width - margin (1294)")
+	_expect(wide._get_sand_segment_count("bottom") == 104, "1334 playfield sand wall should span 104 segments, not the legacy 56")
+	_expect(
+		wide._get_sand_depths("bottom").size() == 104 and wide._get_sand_depths("top").size() == 104,
+		"built top/bottom sand walls should carry one depth per wide-field segment"
+	)
+	_expect(wide._get_sand_depths("left").size() == narrow._get_sand_depths("left").size(), "vertical (left/right) sand walls are height-derived and must not change with width")
+
+	# 오른쪽 절반(x≈1000)에 세운 모래는 공을 튕겨야 한다. 옛 코드는 720 너머가 축 밖이라 통과했다.
+	var depths: Array = wide._get_sand_depths("bottom")
+	for index in range(depths.size()):
+		depths[index] = 0.0
+	var right_index: int = int((1000.0 - WeatherEventState.SAND_HORIZONTAL_START) / WeatherEventState.SAND_SEG_SIZE)
+	depths[right_index] = 30.0
+	depths[right_index + 1] = 30.0
+	var hit: Dictionary = wide.resolve_sand_ball_collision(Vector2(1006.0, 730.0), Vector2(0.0, 8.0), 28.6, {})
+	_expect(not hit.is_empty() and str(hit.get("side", "")) == "bottom", "sand on the right half of a 1334 playfield should collide with the ball")
+	_expect(_get_vec(hit, "ball_vel").y < 0.0, "right-half sand collision should reflect the ball upward")
+
+	# 바알 장화 재축조(rebuild_sand_behind_player)도 넓은 축을 쓴다: 오른쪽 절반 중심에 둔덕이 선다.
+	wide.force_end_weather_event(wide_owner, registry, false)
+	_expect(wide.sand_depths.is_empty(), "ending sand weather without dissolve should clear the bottom depths")
+	wide.rebuild_sand_behind_player(Vector2(1100.0, 700.0))
+	_expect(wide.sand_depths.size() == 104, "rebuilt mound should span the wide 104-segment bottom axis")
+	var mound_index: int = int(round((1100.0 - WeatherEventState.SAND_HORIZONTAL_START) / WeatherEventState.SAND_SEG_SIZE))
+	_expect(float(wide.sand_depths[mound_index]) >= 50.0, "rebuilt mound peak should sit under the player at x=1100 on the wide field")
+
+
+# 문턱 계약: SAND_MIN_SOLID_DEPTH 이하는 충돌·렌더·잔여 모두 "모래 없음". 옛 코드는 렌더 0.5 / 충돌 1.0 이
+# 갈라져 0.5~1.0 잔여가 보이는데 공이 통과해 실점하는 얇은 모래로 남았다(2026-09-20).
+func _verify_sand_min_solid_depth_contract() -> void:
+	_expect(
+		is_equal_approx(WeatherEventRenderer.SAND_MIN_SOLID_DEPTH, WeatherEventState.SAND_MIN_SOLID_DEPTH),
+		"renderer and state must share SAND_MIN_SOLID_DEPTH"
+	)
+	var weather: Object = WeatherEventState.new()
+	weather.sand_wall_depths["bottom"] = [0.0, 1.4, 0.0]
+	weather.sand_depths = weather.sand_wall_depths["bottom"]
+	weather.sand_collision_active = true
+	var column_x: float = WeatherEventState.SAND_HORIZONTAL_START + WeatherEventState.SAND_SEG_SIZE
+	var eroded: float = weather._erode_sand_at("bottom", column_x, 0.5, 0)
+	_expect(is_equal_approx(eroded, 1.4), "erosion that drops a column under SAND_MIN_SOLID_DEPTH should remove the whole residue")
+	_expect(is_zero_approx(float(weather._get_sand_depths("bottom")[1])), "no sub-solid sand residue should remain after erosion")
+	_expect(not weather.has_visible_effects(), "fully eroded sand should leave nothing to draw")
+
+	var thick: Object = WeatherEventState.new()
+	thick.sand_wall_depths["bottom"] = [0.0, 20.0, 0.0]
+	thick.sand_depths = thick.sand_wall_depths["bottom"]
+	var thick_eroded: float = thick._erode_sand_at("bottom", column_x, 0.5, 0)
+	_expect(is_equal_approx(thick_eroded, 0.5) and is_equal_approx(float(thick.sand_depths[1]), 19.5), "erosion above the solid threshold should stay incremental")
+
+	var sub_solid_generated := 0
+	var solid_generated := 0
+	for _trial in range(24):
+		for value in weather._generate_sand_depths(56):
+			var depth: float = float(value)
+			if depth > 0.0 and depth < WeatherEventState.SAND_MIN_SOLID_DEPTH:
+				sub_solid_generated += 1
+			elif depth >= WeatherEventState.SAND_MIN_SOLID_DEPTH:
+				solid_generated += 1
+	_expect(solid_generated > 0, "generated sand profiles should contain solid columns")
+	_expect(sub_solid_generated == 0, "generated sand profiles must not contain sub-solid (0 < d < SAND_MIN_SOLID_DEPTH) columns")
+
+	var renderer_source: String = FileAccess.get_file_as_string("res://scripts/stages/common/weather_event_renderer.gd")
+	_expect(
+		renderer_source.find("var solid: bool = d > SAND_MIN_SOLID_DEPTH") >= 0
+		and renderer_source.find("column_solid[outline_index] != 0") >= 0,
+		"renderer sand wall should gate visibility on SAND_MIN_SOLID_DEPTH and draw the outline only over solid runs"
+	)
 
 
 func _get_vec(source: Dictionary, key: String) -> Vector2:

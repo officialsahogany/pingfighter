@@ -333,6 +333,8 @@ func _verify_inactive_weather_draw_is_skipped() -> void:
 	_expect(weather.has_visible_effects(), "residual weather particles should keep the draw path visible")
 	weather.weather_particles.clear()
 	weather.sand_depths = [0.0, 0.6]
+	_expect(not weather.has_visible_effects(), "sand residue at or below SAND_MIN_SOLID_DEPTH is not solid, so it must not keep the draw path visible")
+	weather.sand_depths = [0.0, WeatherEventState.SAND_MIN_SOLID_DEPTH + 0.5]
 	_expect(weather.has_visible_effects(), "residual sand terrain should keep the draw path visible")
 
 

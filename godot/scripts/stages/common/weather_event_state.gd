@@ -68,14 +68,18 @@ const HAIL_HIT_COOLDOWN_FRAMES := 45.0
 const HAIL_PLAYER_KNOCKBACK_SPEED := 12.0
 const HAIL_PLAYER_STUN_FRAMES := 6.0
 const HAIL_KNOCKBACK_DECAY := 0.85
-const SAND_SEGMENTS := 64
 const SAND_SEG_SIZE := 12.0
 const SAND_RENDER_STRIDE_LOD := WeatherEventRenderBudget.SAND_RENDER_STRIDE_LOD
 const SAND_RENDER_STRIDE_SEVERE_LOD := WeatherEventRenderBudget.SAND_RENDER_STRIDE_SEVERE_LOD
 const SAND_VERTICAL_START := 60.0
 const SAND_VERTICAL_END := 690.0
-const SAND_HORIZONTAL_START := 40.0
-const SAND_HORIZONTAL_END := 720.0
+# 가로(위/아래) 모래축은 전장 폭에서 양쪽 여백을 뺀 구간: 760 이면 40~720, 1334 풀블리드면 40~1294.
+# 옛 상수 END=720 고정은 넓은 전장에서 왼쪽 절반에만 사막이 깔리던 버그(2026-09-20). 끝은 _get_sand_axis_end 가 field_width 로 파생.
+const SAND_HORIZONTAL_MARGIN := 40.0
+const SAND_HORIZONTAL_START := SAND_HORIZONTAL_MARGIN
+# 이 깊이 이하는 "모래 없음": 충돌·렌더·침식 잔여·용해 모두 같은 문턱을 쓴다(렌더러 SAND_MIN_SOLID_DEPTH 와 씰 대조).
+# 옛 코드는 렌더 0.5 / 충돌 1.0 이 갈라져 0.5~1.0 잔여가 "보이는데 공이 통과해 실점"하는 얇은 모래로 남았다.
+const SAND_MIN_SOLID_DEPTH := 1.0
 const SAND_DEPTH_MIN := 8.0
 const SAND_DEPTH_MAX := 45.0
 const SAND_BALL_ERODE_AMOUNT := 30.0
@@ -645,7 +649,7 @@ func resolve_sand_ball_collision(ball_pos: Vector2, ball_vel: Vector2, ball_size
 			continue
 		for index in range(index_bounds.x, index_bounds.y + 1):
 			var depth: float = max(0.0, float(depths[index]))
-			if depth <= 1.0:
+			if depth <= SAND_MIN_SOLID_DEPTH:
 				continue
 			var segment_rect := _get_sand_segment_rect(side, index, depth)
 			if not segment_rect.intersects(ball_rect):
@@ -832,16 +836,20 @@ func dissolve_sand_terrain() -> void:
 
 
 func rebuild_sand_behind_player(player_pos: Vector2 = Vector2.ZERO) -> void:
+	var segment_count: int = _get_sand_segment_count("bottom")
 	if sand_depths.is_empty():
-		for _i in range(SAND_SEGMENTS):
+		for _i in range(segment_count):
 			sand_depths.append(0.0)
-	var fallback_center_x: float = (SAND_HORIZONTAL_START + SAND_HORIZONTAL_END) * 0.5
+	segment_count = mini(segment_count, sand_depths.size())
+	var axis_start: float = _get_sand_axis_start("bottom")
+	var axis_end: float = _get_sand_axis_end("bottom")
+	var fallback_center_x: float = (axis_start + axis_end) * 0.5
 	var center_x: float = fallback_center_x
 	if player_pos != Vector2.ZERO:
-		center_x = clamp(player_pos.x, SAND_HORIZONTAL_START, SAND_HORIZONTAL_END)
-	var mid: int = clampi(int(round((center_x - SAND_HORIZONTAL_START) / SAND_SEG_SIZE)), 0, SAND_SEGMENTS - 1)
-	for index in range(SAND_SEGMENTS):
-		var dist: float = abs(float(index) - float(mid)) / max(1.0, float(SAND_SEGMENTS) * 0.5)
+		center_x = clamp(player_pos.x, axis_start, axis_end)
+	var mid: int = clampi(int(round((center_x - axis_start) / SAND_SEG_SIZE)), 0, segment_count - 1)
+	for index in range(segment_count):
+		var dist: float = abs(float(index) - float(mid)) / max(1.0, float(segment_count) * 0.5)
 		sand_depths[index] = max(float(sand_depths[index]), 55.0 * max(0.25, 1.0 - dist * 0.55))
 	sand_collision_active = true
 	_mark_sand_visual_dirty()
@@ -1309,7 +1317,7 @@ func _draw_sand(canvas: CanvasItem, shake_offset: Vector2, effect_lod_scale: flo
 		var depths: Array = _get_sand_depths(side)
 		for index in range(0, depths.size(), stride):
 			var depth: float = max(0.0, float(depths[index]))
-			if depth <= 0.5:
+			if depth <= SAND_MIN_SOLID_DEPTH:
 				continue
 			var rect := _get_sand_segment_rect(side, index, depth)
 			rect = _expand_sand_segment_rect_for_stride(rect, side, stride)
@@ -1613,7 +1621,8 @@ func _generate_sand_depths(count: int) -> Array:
 			var shape := pow(1.0 - dist, randf_range(0.85, 1.65))
 			result[index] = max(float(result[index]), peak * shape + randf_range(-2.0, 2.0))
 	for index in range(result.size()):
-		result[index] = clamp(float(result[index]), 0.0, SAND_DEPTH_MAX)
+		var depth: float = clamp(float(result[index]), 0.0, SAND_DEPTH_MAX)
+		result[index] = depth if depth >= SAND_MIN_SOLID_DEPTH else 0.0
 	return result
 
 
@@ -1639,7 +1648,7 @@ func _has_sand_depths_over_threshold() -> bool:
 
 func _depths_have_visible_amount(depths: Array) -> bool:
 	for value in depths:
-		if float(value) > 0.5:
+		if float(value) > SAND_MIN_SOLID_DEPTH:
 			return true
 	return false
 
@@ -1690,7 +1699,7 @@ func _get_sand_axis_start(side: String) -> float:
 
 
 func _get_sand_axis_end(side: String) -> float:
-	return SAND_VERTICAL_END if side == "left" or side == "right" else SAND_HORIZONTAL_END
+	return SAND_VERTICAL_END if side == "left" or side == "right" else field_width - SAND_HORIZONTAL_MARGIN
 
 
 func _get_sand_segment_rect(side: String, index: int, depth: float) -> Rect2:
@@ -1817,7 +1826,12 @@ func _erode_sand_at(side: String, world_pos: float, amount: float, radius_segmen
 		var erode: float = min(before, amount * factor)
 		if erode <= 0.0:
 			continue
-		depths[index] = before - erode
+		var after: float = before - erode
+		if after < SAND_MIN_SOLID_DEPTH:
+			# 문턱 아래 잔여는 통째로 걷어낸다: 충돌은 무시하는데 그림만 남는 얇은 모래 금지.
+			erode = before
+			after = 0.0
+		depths[index] = after
 		total += erode
 		_note_sand_erode_hit(side, index)
 	if side == "bottom":
@@ -2047,7 +2061,7 @@ func _update_sand_dissolve(fps_scale: float) -> void:
 			if before <= 0.0:
 				continue
 			var after: float = before * keep_factor
-			if after < 0.5:
+			if after < SAND_MIN_SOLID_DEPTH:
 				after = 0.0
 			if not is_equal_approx(after, before):
 				depths[index] = after
@@ -2079,7 +2093,7 @@ func _spawn_sand_dissolve_particles(progress: float) -> void:
 			continue
 		var candidates: Array = []
 		for index in range(depths.size()):
-			if float(depths[index]) > 1.0:
+			if float(depths[index]) > SAND_MIN_SOLID_DEPTH:
 				candidates.append(index)
 		if candidates.is_empty():
 			continue
