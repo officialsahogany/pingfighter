@@ -13728,3 +13728,8 @@ D1 rev6 preserves the opt-in gate:
   선택 자료는 `skill_preview_ids` 를 명시한다.
 - `tools/feedback30_character_select_visual_qa.gd` + 래퍼: 2020x1246 실창 캡처
   (정착·교체 0.15/0.35초·부분 확대). 씰: `feedback30_character_select_smoke`.
+- `scripts/ui/character_select_backdrop_crossfade_model.gd` (코덱스 리뷰 P2, 2026-09-19):
+  배경판·문양 고리 교차 페이드의 누적 가중치 모델(순수). 판(최대 4)의 정규화 몫을
+  얼려 재선택 시 지금 보이는 합성을 출발점으로 삼고, 그리기 알파를 위 판부터
+  나눠 총 덮임률을 목표(0.88 + 호버)로 고정한다(완료 순간 옛 판 알파 = 0).
+  `character_select_preview_vfx_host` 는 판 풀(TextureRect × 4 × 2겹)만 소유한다.

@@ -5,6 +5,7 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CharacterSelectVfxMaterial := preload("res://scripts/ui/character_select_vfx_material.gd")
+const CrossfadeModel := preload("res://scripts/ui/character_select_backdrop_crossfade_model.gd")
 
 const ASSET_ROOT := "res://assets/ui/character_select_vfx/"
 # Slice D (2026-07-21): the 환격전 ink-night backdrop replaces the old city
@@ -47,7 +48,12 @@ const MANDALA_PATHS := {
 const PARTICLE_FIXED_FPS := 30
 const CONFIRM_DECAY_SECONDS := 0.42
 # 피드백30-10(2026-09-19): 주인공을 바꾸면 배경판이 즉시 갈리지 않고 이전 배경 위로 새 배경이 천천히 스며든다.
+# 코덱스 리뷰 P2(2026-09-19): 진행 중 재선택은 "지금 보이는 합성" 을 출발점으로 삼고(판 최대 4장의 누적 가중치 모델),
+# 완료 순간 옛 판의 알파는 정확히 0 이라 밝기가 튀지 않는다. 배경판·문양 고리 모두 같은 모델을 쓴다.
 const BACKDROP_CROSSFADE_SECONDS := 1.1
+const BACKPLATE_TARGET_ALPHA := 0.88
+const MANDALA_TARGET_ALPHA := 0.32
+const HOVER_ALPHA_LIFT := 0.08
 
 var _character_id: String = ""
 var _active: bool = false
@@ -64,11 +70,11 @@ var _stage_rect := Rect2()
 var _background_outer_rect: ColorRect = null
 var _background_inner_rect: ColorRect = null
 var _confirm_flash_rect: ColorRect = null
-var _backplate_rect: TextureRect = null
-# 교차 페이드 동안만 보이는 이전 주인공의 배경판(새 배경판 아래).
-var _backplate_previous_rect: TextureRect = null
-var _mandala_rect: TextureRect = null
-var _crossfade_elapsed: float = BACKDROP_CROSSFADE_SECONDS
+# 배경판·문양 고리 판 풀(아래 → 위, 자식 순서 = 그리는 순서). 텍스처 배정은 누적 가중치 모델이 정한다.
+var _backplate_rects: Array[TextureRect] = []
+var _mandala_rects: Array[TextureRect] = []
+var _backplate_stack: RefCounted = CrossfadeModel.new()
+var _mandala_stack: RefCounted = CrossfadeModel.new()
 var _mote_particles: GPUParticles2D = null
 var _mote_process_material: ParticleProcessMaterial = null
 
@@ -134,18 +140,13 @@ func set_character(character_data: Dictionary) -> void:
 		return
 	_build_layers()
 	var changed := next_id != _character_id
-	var previous_texture: Texture2D = _backplate_rect.texture if _backplate_rect != null else null
 	_character_id = next_id
 	_apply_particle_palette()
 	if changed and _mote_particles != null:
 		_mote_particles.emitting = false
 		_mote_particles.restart()
-	_apply_texture_assets()
-	if changed and _active and previous_texture != null and _backplate_previous_rect != null:
-		# 이전 배경을 아래 겹에 남기고 새 배경을 위에서 천천히 켠다(첫 진입은 이전 배경이 없어 즉시).
-		_backplate_previous_rect.texture = previous_texture
-		_backplate_previous_rect.visible = true
-		_crossfade_elapsed = 0.0
+	# 활성 중 다른 주인공으로 바뀌면 교차 페이드(지금 보이는 합성이 출발점), 첫 진입은 즉시.
+	_apply_texture_assets(changed and _active)
 	set_active(true)
 	_layout_layers()
 	_update_runtime_uniforms()
@@ -209,6 +210,8 @@ func clear_runtime_state() -> void:
 	visible = false
 	if _mote_particles != null:
 		_mote_particles.emitting = false
+	_backplate_stack = CrossfadeModel.new()
+	_mandala_stack = CrossfadeModel.new()
 	set_process(false)
 	_update_runtime_uniforms()
 
@@ -224,31 +227,26 @@ func _release_layer_resources() -> void:
 		_mote_process_material.scale_curve = null
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.material = null
-	if _backplate_rect != null:
-		_backplate_rect.texture = null
-		_backplate_rect.material = null
-	if _backplate_previous_rect != null:
-		_backplate_previous_rect.texture = null
-		_backplate_previous_rect.material = null
-	if _mandala_rect != null:
-		_mandala_rect.texture = null
-		_mandala_rect.material = null
+	for plate in _backplate_rects + _mandala_rects:
+		if plate != null and is_instance_valid(plate):
+			plate.texture = null
+			plate.material = null
+	_backplate_stack = CrossfadeModel.new()
+	_mandala_stack = CrossfadeModel.new()
 	_mote_process_material = null
 	_additive_canvas_material = null
 	_free_layer_node(_background_outer_rect)
 	_free_layer_node(_background_inner_rect)
 	_free_layer_node(_mote_particles)
 	_free_layer_node(_confirm_flash_rect)
-	_free_layer_node(_backplate_rect)
-	_free_layer_node(_backplate_previous_rect)
-	_free_layer_node(_mandala_rect)
-	_backplate_previous_rect = null
+	for plate in _backplate_rects + _mandala_rects:
+		_free_layer_node(plate)
+	_backplate_rects.clear()
+	_mandala_rects.clear()
 	_mote_particles = null
 	_confirm_flash_rect = null
 	_background_outer_rect = null
 	_background_inner_rect = null
-	_backplate_rect = null
-	_mandala_rect = null
 	CharacterSelectVfxMaterial.clear_caches()
 
 
@@ -274,12 +272,17 @@ func get_runtime_status() -> Dictionary:
 		"particles_emitting": _mote_particles != null and _mote_particles.emitting,
 		"particle_style": "plum_petals",
 		"particle_texture": PARTICLE_PETAL_PATH,
-		"mandala_position": _mandala_rect.position if _mandala_rect != null else Vector2.ZERO,
-		"mandala_rotation": _mandala_rect.rotation if _mandala_rect != null else 0.0,
-		"mandala_scale": _mandala_rect.scale if _mandala_rect != null else Vector2.ONE,
+		"mandala_position": _top_mandala_rect().position if _top_mandala_rect() != null else Vector2.ZERO,
+		"mandala_rotation": _top_mandala_rect().rotation if _top_mandala_rect() != null else 0.0,
+		"mandala_scale": _top_mandala_rect().scale if _top_mandala_rect() != null else Vector2.ONE,
 		"texture_layers": _get_texture_layer_count(),
 		"backdrop_crossfade": crossfade_progress(),
-		"previous_backplate_visible": _backplate_previous_rect != null and _backplate_previous_rect.visible,
+		"previous_backplate_visible": _active and _backplate_stack.is_crossfading(),
+		"backdrop_plate_count": _backplate_stack.plate_count(),
+		"backdrop_plate_weights": _backplate_stack.effective_weights(),
+		"backdrop_plate_alphas": _backplate_stack.plate_alphas(_backplate_coverage()),
+		"backdrop_coverage": CrossfadeModel.total_coverage(_backplate_stack.plate_alphas(_backplate_coverage())),
+		"mandala_plate_count": _mandala_stack.plate_count(),
 	}
 
 
@@ -296,7 +299,8 @@ func _process(delta: float) -> void:
 	if not _active:
 		return
 	_elapsed += maxf(delta, 0.0)
-	_crossfade_elapsed = minf(BACKDROP_CROSSFADE_SECONDS, _crossfade_elapsed + maxf(delta, 0.0))
+	_backplate_stack.advance(delta, BACKDROP_CROSSFADE_SECONDS)
+	_mandala_stack.advance(delta, BACKDROP_CROSSFADE_SECONDS)
 	var hover_step: float = clampf(delta * 8.0, 0.0, 1.0)
 	_hover_amount = lerpf(_hover_amount, _hover_target, hover_step)
 	if _confirm_amount > 0.0:
@@ -329,14 +333,17 @@ func _build_layers() -> void:
 	_background_inner_rect.z_index = -5
 	add_child(_background_inner_rect)
 
-	_backplate_previous_rect = _build_texture_layer("DeepBackplatePrevious", "", null, -4)
-	_backplate_previous_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_backplate_previous_rect.visible = false
-	_backplate_rect = _build_texture_layer("DeepBackplate", get_backplate_texture_path(_character_id), null, -4)
-	# The 16:9 themed backdrop must cover-crop into the preview rect (~1.33 on
-	# desktop) — the shared STRETCH_SCALE default would squash the composition.
-	_backplate_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_mandala_rect = _build_texture_layer("CharacterMandala", get_mandala_texture_path(_character_id), null, -3)
+	# 판 풀은 부트에서 한 번 만든다(교체 시 노드 생성 없음). 아래 → 위 = 자식 순서(같은 z).
+	_backplate_rects.clear()
+	_mandala_rects.clear()
+	for plate_index in range(CrossfadeModel.MAX_PLATES):
+		var backplate := _build_texture_layer("DeepBackplate%d" % plate_index, "", null, -4)
+		# The 16:9 themed backdrop must cover-crop into the preview rect (~1.33 on
+		# desktop) — the shared STRETCH_SCALE default would squash the composition.
+		backplate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_backplate_rects.append(backplate)
+	for plate_index in range(CrossfadeModel.MAX_PLATES):
+		_mandala_rects.append(_build_texture_layer("CharacterMandala%d" % plate_index, "", null, -3))
 
 	_confirm_flash_rect = ColorRect.new()
 	_confirm_flash_rect.name = "ConfirmFlashTint"
@@ -392,11 +399,49 @@ func _apply_particle_palette() -> void:
 		_confirm_flash_rect.color = Color(primary.r, primary.g, primary.b, 0.0)
 
 
-func _apply_texture_assets() -> void:
-	if _mandala_rect != null:
-		_mandala_rect.texture = _load_vfx_texture(get_mandala_texture_path(_character_id))
-	if _backplate_rect != null:
-		_backplate_rect.texture = _load_vfx_texture(get_backplate_texture_path(_character_id))
+# crossfade=true: 지금 보이는 합성을 얼려 옛 판으로 두고 새 판을 위에 올린다. false: 즉시 교체(첫 진입·비활성).
+func _apply_texture_assets(crossfade: bool = false) -> void:
+	var backplate_texture := _load_vfx_texture(get_backplate_texture_path(_character_id))
+	var mandala_texture := _load_vfx_texture(get_mandala_texture_path(_character_id))
+	if crossfade:
+		_backplate_stack.switch_to(backplate_texture)
+		_mandala_stack.switch_to(mandala_texture)
+	else:
+		_backplate_stack.begin(backplate_texture)
+		_mandala_stack.begin(mandala_texture)
+	_assign_plate_textures()
+
+
+# 모델의 판 순서대로 풀 노드에 텍스처를 배정한다(남는 노드는 비운다). 매 프레임 불러도 배정이 같으면 아무것도 안 한다.
+func _assign_plate_textures() -> void:
+	_assign_stack_textures(_backplate_stack, _backplate_rects)
+	_assign_stack_textures(_mandala_stack, _mandala_rects)
+
+
+func _assign_stack_textures(stack: RefCounted, plates: Array[TextureRect]) -> void:
+	var stack_textures: Array = stack.get("textures")
+	for index in range(plates.size()):
+		var plate := plates[index]
+		if plate == null or not is_instance_valid(plate):
+			continue
+		var wanted: Texture2D = stack_textures[index] if index < stack_textures.size() else null
+		if plate.texture != wanted:
+			plate.texture = wanted
+
+
+func _top_mandala_rect() -> TextureRect:
+	var count: int = _mandala_stack.plate_count()
+	if count <= 0 or count > _mandala_rects.size():
+		return null
+	return _mandala_rects[count - 1]
+
+
+func _backplate_coverage() -> float:
+	return clampf(BACKPLATE_TARGET_ALPHA + _hover_amount * HOVER_ALPHA_LIFT, 0.0, 1.0)
+
+
+func _mandala_coverage() -> float:
+	return clampf(MANDALA_TARGET_ALPHA + _hover_amount * HOVER_ALPHA_LIFT, 0.0, 1.0)
 
 
 func set_stage_rect(rect: Rect2) -> void:
@@ -406,14 +451,13 @@ func set_stage_rect(rect: Rect2) -> void:
 	_layout_layers()
 
 
-# 교차 페이드 진행도(0..1, smoothstep). 첫 진입·비활성은 1.
+# 교차 페이드 진행도(0..1, smoothstep). 첫 진입·비활성·완료는 1.
 func crossfade_progress() -> float:
-	var linear := clampf(_crossfade_elapsed / BACKDROP_CROSSFADE_SECONDS, 0.0, 1.0)
-	return linear * linear * (3.0 - 2.0 * linear)
+	return CrossfadeModel.crossfade_curve(float(_backplate_stack.progress))
 
 
 func is_backdrop_crossfading() -> bool:
-	return _active and crossfade_progress() < 1.0
+	return _active and bool(_backplate_stack.is_crossfading())
 
 
 func _resolved_stage_rect() -> Rect2:
@@ -433,16 +477,16 @@ func _layout_layers() -> void:
 	if _background_inner_rect != null:
 		_background_inner_rect.position = Vector2.ZERO
 		_background_inner_rect.size = view_size
-	if _backplate_rect != null:
-		_backplate_rect.size = view_size * 1.036
-	if _backplate_previous_rect != null:
-		_backplate_previous_rect.size = view_size * 1.036
+	for backplate in _backplate_rects:
+		if backplate != null and is_instance_valid(backplate):
+			backplate.size = view_size * 1.036
 	# Sized past the bust-up art so the ring reads around the character
 	# instead of hiding behind it (2026-07-04 사용자 피드백).
 	var mandala_side: float = min(stage.size.x * 1.02, stage.size.y * 0.90)
-	if _mandala_rect != null:
-		_mandala_rect.size = Vector2(mandala_side, mandala_side)
-		_mandala_rect.pivot_offset = _mandala_rect.size * 0.5
+	for mandala in _mandala_rects:
+		if mandala != null and is_instance_valid(mandala):
+			mandala.size = Vector2(mandala_side, mandala_side)
+			mandala.pivot_offset = mandala.size * 0.5
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.position = Vector2.ZERO
 		_confirm_flash_rect.size = view_size
@@ -465,30 +509,34 @@ func _update_runtime_uniforms() -> void:
 		sin(_elapsed * 0.31) * view_size.x * 0.008,
 		cos(_elapsed * 0.27 + 0.8) * view_size.y * 0.006
 	) + _look_offset * 0.10
-	var crossfade := crossfade_progress()
-	if _backplate_rect != null:
-		_backplate_rect.visible = _active
-		_backplate_rect.position = -view_size * 0.018 + drift
-		# The themed backdrop is authored dark with a baked haze/vignette; run it
-		# near-opaque so the room reads as space instead of a faint texture.
-		# 피드백30-10: 새 배경은 교차 페이드 진행도만큼만 켜지고, 이전 배경이 그 아래에서 받쳐 준다(어두워지는 골 없음).
-		_backplate_rect.modulate = Color(1.0, 1.0, 1.0, (0.88 + _hover_amount * 0.08) * crossfade)
-	if _backplate_previous_rect != null:
-		var previous_visible := _active and crossfade < 1.0 and _backplate_previous_rect.texture != null
-		_backplate_previous_rect.visible = previous_visible
-		_backplate_previous_rect.position = -view_size * 0.018 + drift
-		_backplate_previous_rect.modulate = Color(1.0, 1.0, 1.0, 0.88 + _hover_amount * 0.08)
-		if not previous_visible and _backplate_previous_rect.texture != null and crossfade >= 1.0:
-			_backplate_previous_rect.texture = null
+	_assign_plate_textures()
+	# The themed backdrop is authored dark with a baked haze/vignette; run it
+	# near-opaque so the room reads as space instead of a faint texture.
+	# 피드백30-10 + 코덱스 리뷰 P2: 판마다의 알파는 누적 가중치 모델이 정한다 — 총 덮임률은 언제나 목표(0.88 + 호버)라
+	# 진행 중 재선택에도, 완료 순간 옛 판을 비워도 밝기가 튀지 않는다.
+	var backplate_alphas: Array[float] = _backplate_stack.plate_alphas(_backplate_coverage())
+	for index in range(_backplate_rects.size()):
+		var backplate := _backplate_rects[index]
+		if backplate == null or not is_instance_valid(backplate):
+			continue
+		var alpha: float = backplate_alphas[index] if index < backplate_alphas.size() else 0.0
+		backplate.visible = _active and alpha > 0.0 and backplate.texture != null
+		backplate.position = -view_size * 0.018 + drift
+		backplate.modulate = Color(1.0, 1.0, 1.0, alpha)
 	var stage := _resolved_stage_rect()
-	if _mandala_rect != null:
-		_mandala_rect.visible = _active
-		var mandala_drift := drift * 0.36
-		_mandala_rect.position = stage.position + Vector2((stage.size.x - _mandala_rect.size.x) * 0.5, stage.size.y * 0.045) - mandala_drift
-		_mandala_rect.rotation = _elapsed * 0.030
-		var mandala_pulse: float = 1.0 + sin(_elapsed * 1.05) * 0.010 + _hover_amount * 0.018
-		_mandala_rect.scale = Vector2(mandala_pulse, mandala_pulse)
-		_mandala_rect.modulate = Color(1.0, 1.0, 1.0, (0.32 + _hover_amount * 0.08) * crossfade)
+	var mandala_alphas: Array[float] = _mandala_stack.plate_alphas(_mandala_coverage())
+	var mandala_drift := drift * 0.36
+	var mandala_pulse: float = 1.0 + sin(_elapsed * 1.05) * 0.010 + _hover_amount * 0.018
+	for index in range(_mandala_rects.size()):
+		var mandala := _mandala_rects[index]
+		if mandala == null or not is_instance_valid(mandala):
+			continue
+		var alpha: float = mandala_alphas[index] if index < mandala_alphas.size() else 0.0
+		mandala.visible = _active and alpha > 0.0 and mandala.texture != null
+		mandala.position = stage.position + Vector2((stage.size.x - mandala.size.x) * 0.5, stage.size.y * 0.045) - mandala_drift
+		mandala.rotation = _elapsed * 0.030
+		mandala.scale = Vector2(mandala_pulse, mandala_pulse)
+		mandala.modulate = Color(1.0, 1.0, 1.0, alpha)
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.visible = confirm_curve > 0.002
 		_confirm_flash_rect.modulate = Color(primary.r, primary.g, primary.b, confirm_curve * 0.13)
@@ -540,9 +588,9 @@ func _build_texture_layer(layer_name: String, texture_path: String, layer_materi
 
 func _get_texture_layer_count() -> int:
 	var count := 0
-	if _backplate_rect != null:
+	if not _backplate_rects.is_empty():
 		count += 1
-	if _mandala_rect != null:
+	if not _mandala_rects.is_empty():
 		count += 1
 	return count
 

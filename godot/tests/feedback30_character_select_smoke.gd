@@ -13,6 +13,7 @@ const CharacterSelectScreen := preload("res://scripts/ui/character_select_screen
 const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
 const SkillPreviewResolver := preload("res://scripts/ui/character_select_skill_preview_resolver.gd")
 const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_select_preview_vfx_host.gd")
+const CrossfadeModel := preload("res://scripts/ui/character_select_backdrop_crossfade_model.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -71,6 +72,7 @@ func _run() -> void:
 	_layout_contract()
 	await _screen_draw_contract()
 	_switch_transition_contract()
+	_crossfade_continuity_contract()
 	_restore_language_settings_snapshot()
 	ProjectResourceLoader.clear_caches()
 	for failure in _failures:
@@ -247,12 +249,81 @@ func _switch_transition_contract() -> void:
 	host.call("set_character", second)
 	status = host.call("get_runtime_status")
 	_expect(is_equal_approx(float(status.get("backdrop_crossfade", 0.0)), 1.0), "re-selecting the same character does not restart the crossfade")
+	# 코덱스 리뷰 P2-1: 진행 중(0.15초) 다른 주인공을 고르면 지금 보이는 합성이 그대로 출발점이다(옛 두 판의 알파 불변, 새 판 0).
+	var third: Dictionary = characters[2]
+	host.call("set_character", first)
+	host.call("_process", 0.15)
+	var before: Dictionary = host.call("get_runtime_status")
+	var alphas_before: Array = before.get("backdrop_plate_alphas", [])
+	host.call("set_character", third)
+	var after: Dictionary = host.call("get_runtime_status")
+	var alphas_after: Array = after.get("backdrop_plate_alphas", [])
+	_expect(alphas_before.size() == 2 and alphas_after.size() == 3, "an interrupted crossfade keeps both old plates and adds the new one (%d → %d)" % [alphas_before.size(), alphas_after.size()])
+	if alphas_before.size() == 2 and alphas_after.size() == 3:
+		_expect(absf(float(alphas_after[0]) - float(alphas_before[0])) < 0.0005 and absf(float(alphas_after[1]) - float(alphas_before[1])) < 0.0005 and float(alphas_after[2]) == 0.0, "re-selecting mid-fade changes no plate alpha on the switch frame (%s → %s)" % [str(alphas_before), str(alphas_after)])
+	_expect(int(after.get("mandala_plate_count", 0)) == 3, "the mandala ring stack follows the same model (%d)" % int(after.get("mandala_plate_count", 0)))
+	# 코덱스 리뷰 P2-2: 완료 직전 옛 판 알파 ≈ 0, 총 덮임률은 완료 전후 모두 목표(0.88)와 같다 → 숨겨도 밝기가 안 튄다.
+	host.call("_process", CharacterSelectPreviewVfxHost.BACKDROP_CROSSFADE_SECONDS - 0.001)
+	var near_end: Dictionary = host.call("get_runtime_status")
+	var near_alphas: Array = near_end.get("backdrop_plate_alphas", [])
+	_expect(near_alphas.size() == 3 and float(near_alphas[0]) < 0.001 and float(near_alphas[1]) < 0.001 and absf(float(near_end.get("backdrop_coverage", 0.0)) - CharacterSelectPreviewVfxHost.BACKPLATE_TARGET_ALPHA) < 0.0005, "1ms before completion the old plates are already at alpha ~0 and coverage is the target (%s, %.4f)" % [str(near_alphas), float(near_end.get("backdrop_coverage", 0.0))])
+	host.call("_process", 0.002)
+	var done: Dictionary = host.call("get_runtime_status")
+	_expect(int(done.get("backdrop_plate_count", 0)) == 1 and absf(float(done.get("backdrop_coverage", 0.0)) - CharacterSelectPreviewVfxHost.BACKPLATE_TARGET_ALPHA) < 0.0005 and not bool(done.get("previous_backplate_visible", true)), "completion drops the old plates without changing coverage (%s)" % str(done.get("backdrop_plate_alphas", [])))
 	host.call("clear_runtime_state")
 	host.free()
 	# 화면: 교체 직후 프리뷰는 아래에서 떠오르며 투명, 0.55초 뒤 제자리·불투명.
 	var screen_source: String = FileAccess.get_file_as_string(SCREEN_PATH)
 	_expect(screen_source.contains("preview.modulate = Color(1.0, 1.0, 1.0, reveal)") and screen_source.contains("CharacterSelectLayout.SWITCH_REVEAL_RISE_PX * (1.0 - reveal)"), "the hero preview fades in and rises on a switch")
 	_expect(screen_source.contains("_draw_full_body_live2d_pages(page_records_value as Array, inner_rect, character, reveal_modulate)"), "the rail art fades in with the same reveal")
+
+
+# 누적 가중치 모델(순수): 덮임률 불변, 몫 합 1, 재선택 시 얼림, 판 상한.
+func _crossfade_continuity_contract() -> void:
+	var model: RefCounted = CrossfadeModel.new()
+	var a := ImageTexture.new()
+	var b := ImageTexture.new()
+	var c := ImageTexture.new()
+	model.begin(a)
+	_expect(model.plate_count() == 1 and not model.is_crossfading() and is_equal_approx(float(model.plate_alphas(0.88)[0]), 0.88), "a single plate draws at the target coverage")
+	model.switch_to(b)
+	var start_alphas: Array = model.plate_alphas(0.88)
+	_expect(start_alphas.size() == 2 and is_equal_approx(float(start_alphas[0]), 0.88) and float(start_alphas[1]) == 0.0, "the switch frame keeps the old plate exactly as it was (%s)" % str(start_alphas))
+	var max_drift := 0.0
+	var previous_new_alpha := 0.0
+	for step in range(1, 116):
+		model.advance(0.01, 1.1)
+		var alphas: Array = model.plate_alphas(0.88)
+		max_drift = maxf(max_drift, absf(CrossfadeModel.total_coverage(alphas) - 0.88))
+		var weights: Array = model.effective_weights()
+		var weight_sum := 0.0
+		for weight in weights:
+			weight_sum += float(weight)
+		max_drift = maxf(max_drift, absf(weight_sum - 1.0))
+		if alphas.size() == 2:
+			_expect(float(alphas[1]) >= previous_new_alpha - 0.000001, "the incoming plate only ever brightens (step %d)" % step)
+			previous_new_alpha = float(alphas[1])
+	_expect(max_drift < 0.0005, "coverage stays at the target and weights sum to 1 through the whole fade (drift %.6f)" % max_drift)
+	_expect(model.plate_count() == 1 and model.top_texture() == b, "the fade settles on the new plate alone")
+	# 재선택: 0.15초 시점의 몫을 얼린다.
+	model.switch_to(c)
+	model.advance(0.15, 1.1)
+	var mid_weights: Array = model.effective_weights()
+	model.switch_to(a)
+	var frozen: Array = model.effective_weights()
+	_expect(frozen.size() == 3 and absf(float(frozen[0]) - float(mid_weights[0])) < 0.000001 and absf(float(frozen[1]) - float(mid_weights[1])) < 0.000001 and float(frozen[2]) == 0.0, "re-selecting mid-fade freezes the visible mix as the new starting point (%s → %s)" % [str(mid_weights), str(frozen)])
+	# 상한: 연속 재선택 6회 → 판은 MAX_PLATES 이하, 몫 합 1.
+	for index in range(6):
+		model.switch_to(ImageTexture.new())
+		model.advance(0.05, 1.1)
+	var capped: Array = model.effective_weights()
+	var capped_sum := 0.0
+	for weight in capped:
+		capped_sum += float(weight)
+	_expect(model.plate_count() <= CrossfadeModel.MAX_PLATES and absf(capped_sum - 1.0) < 0.000001, "rapid re-selection is capped at %d plates with normalized weights (%d)" % [CrossfadeModel.MAX_PLATES, model.plate_count()])
+	# 완료 순간: 옛 판 알파 0 → 숨겨도 합성 불변.
+	model.advance(1.1, 1.1)
+	_expect(model.plate_count() == 1 and is_equal_approx(CrossfadeModel.total_coverage(model.plate_alphas(0.96)), 0.96), "completion keeps the coverage at the (hover-lifted) target")
 
 
 func _snapshot_settings_file(path: String) -> Dictionary:
