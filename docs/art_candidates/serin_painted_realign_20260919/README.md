@@ -86,6 +86,28 @@ frame-0 바닥 앵커, 셀 가장자리 알파 0 게이트. 비트맵 소스는 
   idle/hover/wall cling/flying kick/wall flight/tumble/blade fire 크롭.
 - 실창 미캡처(경로 씰만): throw, stun, confusion, venom edge strike, victory, defeat.
 
+## 피드백 패스 v2 (2026-09-20, 사용자 3건)
+
+1. **제자리 시트가 약간 오른쪽을 본다** → `Idle Straight Rear` 포즈(등을 카메라에
+   정면으로) + 같은 포즈→같은 포즈 3초 "locked-off" 호흡 루프. 첫 시도(기본 길이,
+   느슨한 프롬프트)는 턴어라운드(정면 노출 5/8)로 반려. 패밀리 스케일 기준은 v1 idle
+   앵커 그대로(다른 시트와 크기 연속). → `serin_rear_idle_p2p_v2_4x2_160.png`
+2. **체공 중 좌우 이동해도 항상 우측을 본다** → v1 hover_left 원화가 우향이었다
+   (런타임 picker `player_walk_direction` 은 정상, 실창에서 좌 입력 시 left 시트 선택
+   확인). 새 포즈 `Hover Left Jaw`(왼 턱/귀 노출·포니테일 우측 = 좌 킥 앵커 방향)
+   + 부유 루프. "turned toward the viewer's LEFT" 표현은 두 번 실패, "왼 턱/귀가
+   보이고 포니테일은 이미지 오른쪽" 식의 구체 기술로 통과.
+   → `serin_rear_hover_left_p2p_v2_4x2_160.png`
+3. **월영참/혈영참 검기 발사 후 회전 디테일 부족** → 런타임은 텀블 시트를 회전시키지
+   않으므로(`viper_blade_spin_angle_degrees` 미사용) 회전은 시트가 들고 있어야 한다.
+   `Tumble Full Spin`(Tumble Curl→Tumble Curl, 360° 공중제비) 을 24f 로 재추출해
+   단조 프레임 [0,5,8,10,12,14,16,19] 8장 → 8프레임 전부 다른 각도.
+   → `serin_rear_tumble_p2p_v2_4x2_160.png`
+
+v1 3장은 삭제, 매니페스트 path/sha 갱신, 인셋 표 재생성. 실창 QA 하네스에
+hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡처 추가 → 13캡처.
+`vulkan_760x750_feedback_v2_3x.png` = idle / hover_left / hover_right / tumble 크롭.
+
 ## 남은 것
 
 - 체공 시각 언어(제트팩 하드웨어 vs 부유+바람결) 사용자 결정.

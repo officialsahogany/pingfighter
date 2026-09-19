@@ -110,6 +110,16 @@ func _run() -> void:
 		await _tick({"jetpack_pressed": true})
 	if not await _capture("hover"):
 		return
+	# Feedback 2026-09-20: hovering while moving left must draw the LEFT hover
+	# sheet (the v1 left sheet faced right, so the picker looked broken).
+	for index in range(6):
+		await _tick({"jetpack_pressed": true, "direction": -1.0, "left_pressed": true})
+	if not await _capture("hover_left", "serin_rear_hover_left_"):
+		return
+	for index in range(6):
+		await _tick({"jetpack_pressed": true, "direction": 1.0, "right_pressed": true})
+	if not await _capture("hover_right", "serin_rear_hover_right_"):
+		return
 	for index in range(40):
 		await _tick()
 	var skill_runtime: Object = registry.get_instance("viper_skill_runtime")
@@ -186,7 +196,7 @@ func _tick(input: Dictionary = {}) -> void:
 	await process_frame
 
 
-func _capture(label: String) -> bool:
+func _capture(label: String, expected_prefix: String = "serin_rear_") -> bool:
 	battle.request_battle_redraw()
 	battle._flush_battle_redraw_request()
 	await process_frame
@@ -195,8 +205,8 @@ func _capture(label: String) -> bool:
 	var drawn: Dictionary = actor.player_renderer.sprite_renderer.get_last_drawn_sprite()
 	var texture: Texture2D = drawn.get("texture")
 	var path: String = texture.resource_path if texture != null else ""
-	if not path.get_file().begins_with("serin_rear_"):
-		_fail("production rendered a non-painted sheet for %s: %s" % [label, path])
+	if not path.get_file().begins_with(expected_prefix):
+		_fail("production rendered the wrong sheet for %s: %s (expected %s*)" % [label, path, expected_prefix])
 		return false
 	var capture := get_root().get_texture().get_image()
 	if capture.get_size() != Vector2i(760, 750) or capture.save_png(_output.path_join(label + ".png")) != OK:

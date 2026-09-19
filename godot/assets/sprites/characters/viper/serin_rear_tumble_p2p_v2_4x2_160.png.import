@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxcqmhnppiyo4"
-path="res://.godot/imported/serin_rear_hover_left_p2p_v1_4x2_160.png-5443a451478ce8877930a5af24b2a25e.ctex"
+uid="uid://bbooolfgdl7qu"
+path="res://.godot/imported/serin_rear_tumble_p2p_v2_4x2_160.png-114b9ab42610ccec50b9e11726d06efb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v1_4x2_160.png"
-dest_files=["res://.godot/imported/serin_rear_hover_left_p2p_v1_4x2_160.png-5443a451478ce8877930a5af24b2a25e.ctex"]
+source_file="res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v2_4x2_160.png"
+dest_files=["res://.godot/imported/serin_rear_tumble_p2p_v2_4x2_160.png-114b9ab42610ccec50b9e11726d06efb.ctex"]
 
 [params]
 

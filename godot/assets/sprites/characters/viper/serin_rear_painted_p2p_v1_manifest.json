@@ -22,6 +22,11 @@
       "poses": "Hover L/R (no jetpack hardware: floating with faint violet wind wisps, the 환격전 hover visual pending a user decision), Wall Cling L/R (wall strip removed in post via low-saturation column mask), Wall Flight L/R, Flying Kick L/R, Tumble Curl, Blade Throw Release, Item Throw Windup/Release, Stun Wobble (gold stars), Confusion Sway (violet ?), Venom Edge Launch, Front Strike Stance, Front Victory Pose, Defeat Kneel",
       "loops": "hover/wall cling/wall flight/flying kick/tumble/stun/confusion = pose->pose loop 8f; blade_fire = B1 anchor->release f2,3,5,6,7 + B2 release->anchor f0,2,6; throw = T1 windup->release f0,2,4,5,6,7 + T2 f2,5; venom_edge_dash = anchor->launch 8f; venom_edge_strike = front stance loop with X slash; victory = front pose loop 49f -> 64 nearest; defeat = anchor->kneel 49f -> 64 nearest",
       "anchors": "grounded sheets: sheet frame-0 alpha bottom -> y=152/153 (per-sheet constant); hover bottom (wisps) y=135; tumble centered y=80; flying kick L/R y=147/150; family scale from the idle (R) / left anchor (L)"
+    },
+    "feedback_pass_20260920": {
+      "idle_v2": "user: idle faced slightly right -> new straight-rear pose (Idle Straight Rear) + locked-off breathing loop pose->same pose, 3s; the family scale still comes from the v1 idle anchor",
+      "hover_left_v2": "user: hover always faced right -> new pose Hover Left Jaw (left jaw/ear visible, ponytail to the right, like the left kick anchor) + hover bob loop pose->same pose",
+      "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]"
     }
   },
   "sampling": "linear (painted)",
@@ -29,14 +34,14 @@
     {
       "key": "idle",
       "texture_key": "viper_player_idle_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_idle_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_idle_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "8947a806daffda6b3014e32f6d1932898376e40e75a954e13b08ea242f64b7da"
+      "sha256": "4526c27155a48e7c44c8bb65320524514ea1e599c57baee6882a73a5a5f63777"
     },
     {
       "key": "walk_left",
@@ -113,14 +118,14 @@
     {
       "key": "hover_left",
       "texture_key": "viper_player_hover_left_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "c9a7232ed1a73840461efed367101384c3327fe8a5463f013adbeccb4e2c993c"
+      "sha256": "055639bfdae15dc7d30bad4a17ecab49a154785b4a010695424279b6d5fed21f"
     },
     {
       "key": "hover_right",
@@ -209,14 +214,14 @@
     {
       "key": "tumble",
       "texture_key": "viper_player_tumble_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "816d8d9a0a00ca294d7ae0b82ca455b561cce18c1d6cadfb532e1686bae1e2d3"
+      "sha256": "5683092740da455ce89b855a0dede42c211146885f9d1f0323314069a4f0db0d"
     },
     {
       "key": "blade_fire",

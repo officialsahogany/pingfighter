@@ -6,7 +6,7 @@ const VIPER_PLAYER_IDLE_SPRITE_PATH := "res://assets/sprites/viper_idle_strip.pn
 # up-kick come from one AutoSprite character "Serin Chibi Rear Stand v1"
 # (cmu8jwitu0006wlsfvbkaajk8), rear view, soft painted, matching Han Miryang.
 # Body 100px, baseline y=152 (feet), linear sampling. Native left/right, no mirror.
-const VIPER_PLAYER_IDLE_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_idle_p2p_v1_4x2_160.png"
+const VIPER_PLAYER_IDLE_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_idle_p2p_v2_4x2_160.png"
 const VIPER_PLAYER_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_run_left_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_run_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
@@ -17,10 +17,10 @@ const VIPER_PLAYER_WALL_FLIGHT_LEFT_SHEET_PATH := "res://assets/sprites/characte
 const VIPER_PLAYER_WALL_FLIGHT_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_wall_flight_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_FLYING_KICK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_flying_kick_left_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_FLYING_KICK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_flying_kick_right_p2p_v1_4x2_160.png"
-const VIPER_PLAYER_TUMBLE_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v1_4x2_160.png"
+const VIPER_PLAYER_TUMBLE_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v2_4x2_160.png"
 const VIPER_PLAYER_BLADE_FIRE_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_THROW_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_throw_p2p_v1_4x2_160.png"
-const VIPER_PLAYER_HOVER_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v1_4x2_160.png"
+const VIPER_PLAYER_HOVER_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v2_4x2_160.png"
 const VIPER_PLAYER_HOVER_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_hover_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_UP_KICK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_up_kick_left_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_UP_KICK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_up_kick_right_p2p_v1_4x2_160.png"
