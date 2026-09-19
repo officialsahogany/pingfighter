@@ -2,6 +2,10 @@ extends RefCounted
 
 # 상단 미니판 양옆의 상시 불씨 줄. 상태 수집/시간 전이는 Presentation 단일 소유.
 # 기존 베이크 조각만 조회하고 box_rect에서 모든 치수를 파생한다.
+#
+# 자리 하나 = 등잔 접시(도자기 조각, 편당 배치 1회) + 켜진 자리의 불꽃 쿼드. 꺼진 자리는
+# 불꽃 없이 접시만 남는다(빈 자리는 알파가 아니라 형태로 읽힌다). 켜진 접시는 불빛 반사
+# 편색이 정점색으로 얹히고, 꺼진 접시는 어둑한 회색으로 가라앉는다.
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const TextureCache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const EmberPresentationTextureCache := TextureCache
@@ -12,25 +16,34 @@ const PLAYER_CORE_COLOR := Color(0.93, 0.99, 1.0)
 const PLAYER_HALO_COLOR := Color(0.20, 0.62, 0.92)
 const BOSS_CORE_COLOR := Color(1.0, 0.67, 0.43)
 const BOSS_HALO_COLOR := Color(0.80, 0.17, 0.12)
-# 빈 자리는 불꽃의 저알파 복제가 아니라 불을 받치는 금속 소켓이다.
+# 폴백 레일(띠 크롬이 없을 때만)의 평면 판 색.
 const SOCKET_SHADOW := Color(0.16, 0.12, 0.075)
 const SOCKET_BODY := Color(0.29, 0.225, 0.13)
 const SOCKET_RIM := Color(0.43, 0.36, 0.24)
-const SOCKET_WELL := Color(0.10, 0.078, 0.05)
-# 배경 위에서 약한 빛으로 읽히되 받침보다 낮은 저채도 편색이다.
-const EMPTY_FLAME_COLOR := Color(0.24, 0.25, 0.27, 0.48)
+# 접시 정점색(도자기 조각에 곱셈). 위 두 점 = 입술·안벽(불빛 반사), 아래 두 점 = 몸통.
+const DISH_LIT_TOP_PLAYER := Color(0.86, 0.95, 1.0)
+const DISH_LIT_TOP_BOSS := Color(1.0, 0.91, 0.74)
+const DISH_LIT_BOTTOM := Color(1.0, 1.0, 1.0)
+# 꺼진 접시: 어둑한 회색으로 가라앉되 형태는 남는다.
+const DISH_UNLIT_TOP := Color(0.76, 0.77, 0.80)
+const DISH_UNLIT_BOTTOM := Color(0.64, 0.64, 0.66)
 const MAX_REVEAL_MSEC := 600.0
 const MAX_REVEAL_COLOR := Color(0.85, 0.92, 1.0, 0.95)
-const BOSS_EMPTY_FLAME_COLOR := Color(0.27, 0.25, 0.24, 0.48)
+# 접시 자리의 세로 구간(아이콘 높이 배율, socket_center_y 기준). 위 끝은 불꽃 쿼드가
+# 겹쳐 앉는 자리, 아래 끝은 띠 홈 안쪽 여백에 맞춘다.
+const SOCKET_TOP := -0.22
+const SOCKET_BOTTOM := 0.20
+# 불꽃 쿼드 밑변이 접시 위 끝보다 이만큼(아이콘 높이 배율) 아래로 내려와 접시에 앉는다.
+# 조각의 밑동(HUD_FLAME_BASE_V)이 접시 입술 안쪽 약 30% 지점에 오는 값이다.
+const FLAME_FOOT_OVERLAP := 0.36
+# 접시 폭(피치 배율)과 조각 가로세로비.
+const DISH_WIDTH_RATIO := 0.95
+const DISH_ASPECT := float(TextureCache.DISH_WIDTH) / float(TextureCache.DISH_HEIGHT)
 
-
-# 컬러 아틀라스(hud_flame_*)를 쓸 때 꺼진 자리의 숯빛 틴트(곱셈). 거의 검지만 편색이 희미하게 남는다.
-const CHAR_TINT_BLUE := Color(0.20, 0.21, 0.25, 0.55)
-const CHAR_TINT_RED := Color(0.25, 0.20, 0.19, 0.55)
 # 슬롯별 미세 변주: 자세 3종 순환·홀수 슬롯 좌우 반전·±3% 크기. 정지 픽셀은 슬롯 함수라 시간 불변.
 const SLOT_SCALE_JITTER := 0.03
 
-const QUAD_ASPECT := 0.86
+const QUAD_ASPECT := 0.76
 const SPARK_COUNT := 4
 const DRAW_BUDGET := 40
 static var last_player_layout: Dictionary = {}
@@ -46,7 +59,8 @@ static func draw(
 	if canvas == null or (game_offset.y < 20.0 and not wide) or not bool(payload.get("rules_active", false)):
 		return 0
 	var flame: Texture2D = TextureCache.get_texture(TextureCache.PIECE_FLAME)
-	if flame == null:
+	var dish: Texture2D = TextureCache.get_texture(TextureCache.PIECE_DISH)
+	if flame == null or dish == null:
 		return 0
 	var reduced: bool = quality_scale < 1.0 or BattleRenderQuality.is_high_refresh_lod_active()
 	var count := 0
@@ -58,7 +72,7 @@ static func draw(
 		# 편색이 구워진 HUD 전용 아틀라스. 프리웜 전이면 기존 회색 조각 + 정점 틴트로 폴백.
 		var hud_role: String = TextureCache.PIECE_HUD_FLAME_BLUE if side == "player" else TextureCache.PIECE_HUD_FLAME_RED
 		var hud_flame: Texture2D = TextureCache.get_texture(hud_role)
-		count += _draw_side(canvas, hud_flame if hud_flame != null else flame, layout, payload, side, reduced, hud_flame != null)
+		count += _draw_side(canvas, hud_flame if hud_flame != null else flame, dish, layout, payload, side, reduced, hud_flame != null)
 	return count
 
 
@@ -87,13 +101,14 @@ static func build_side_layout(
 	var height: float = box_rect.size.y * 0.62 * fit
 	var socket_center_y: float = anchor.y + height * 0.40
 	if not chrome.is_empty():
-		# Quad + socket occupy the groove, leaving 4% above and 6% below.
-		# Socket geometry spans [-0.1775, +0.20] * icon height.
+		# Quad + dish occupy the groove, leaving 4% above and 6% below. The quad's foot
+		# overlaps the dish top by FLAME_FOOT_OVERLAP so the flame sits inside the rim.
+		# Dish geometry spans [SOCKET_TOP, SOCKET_BOTTOM] * icon height.
 		var groove_height: float = chrome.groove_height
 		var socket_bottom: float = float(chrome.groove_center_y) + groove_height * 0.44
-		height = groove_height * 0.90 / (1.0 / TextureCache.FLAME_BODY_HEIGHT_RATIO + 0.3775) * fit
-		socket_center_y = socket_bottom - height * 0.20
-		anchor.y = socket_center_y - height * 0.1775 - height / TextureCache.FLAME_BODY_HEIGHT_RATIO * 0.5
+		height = groove_height * 0.90 / (1.0 / TextureCache.FLAME_BODY_HEIGHT_RATIO + (SOCKET_BOTTOM - SOCKET_TOP) - FLAME_FOOT_OVERLAP) * fit
+		socket_center_y = socket_bottom - height * SOCKET_BOTTOM
+		anchor.y = socket_center_y + height * (SOCKET_TOP + FLAME_FOOT_OVERLAP) - height / TextureCache.FLAME_BODY_HEIGHT_RATIO * 0.5
 	return {
 		"hide_rail": not chrome.is_empty(),
 		"socket_center_y": socket_center_y,
@@ -104,7 +119,7 @@ static func build_side_layout(
 	}
 
 
-# 한쪽 불꽃 줄이 차지하는 화면 사각(불꽃 쿼드 위 끝 ~ 소켓 아래 끝, 슬롯 전 폭). 호버 툴팁의
+# 한쪽 불꽃 줄이 차지하는 화면 사각(불꽃 쿼드 위 끝 ~ 접시 아래 끝, 슬롯 전 폭). 호버 툴팁의
 # 히트 사각으로 쓴다. build_side_layout 과 같은 치수식이라 그린 자리와 호버 자리가 갈라지지 않는다.
 static func build_side_bounds(layout: Dictionary) -> Rect2:
 	var slots: int = int(layout.get("icon_slots", 0))
@@ -116,14 +131,14 @@ static func build_side_bounds(layout: Dictionary) -> Rect2:
 	var pitch: float = float(layout.pitch)
 	var quad_height: float = height / TextureCache.FLAME_BODY_HEIGHT_RATIO
 	var top: float = anchor.y - quad_height * 0.5
-	var bottom: float = float(layout.get("socket_center_y", anchor.y + height * 0.40)) + height * 0.20
+	var bottom: float = float(layout.get("socket_center_y", anchor.y + height * 0.40)) + height * SOCKET_BOTTOM
 	var start_x: float = anchor.x
 	var end_x: float = anchor.x + direction * float(slots) * pitch
 	return Rect2(Vector2(minf(start_x, end_x), top), Vector2(absf(end_x - start_x), bottom - top))
 
 
 static func _draw_side(
-	canvas: Object, flame: Texture2D, layout: Dictionary, payload: Dictionary,
+	canvas: Object, flame: Texture2D, dish: Texture2D, layout: Dictionary, payload: Dictionary,
 	side: String, reduced: bool, colored_atlas: bool = false
 ) -> int:
 	var maximum: int = layout.maximum
@@ -166,12 +181,7 @@ static func _draw_side(
 	var direction: float = layout.direction
 	var pitch: float = layout.pitch
 	var count := 0
-	# 흐린 실루엣은 받침 뒤에 둬 금속 입술의 가독성을 어둡게 덮지 않는다.
-	var empty_color: Color = EMPTY_FLAME_COLOR if side == "player" else BOSS_EMPTY_FLAME_COLOR
-	if colored_atlas:
-		# 컬러 아틀라스는 곱셈 틴트로 숯빛을 낸다: 실루엣은 남고 편색은 희미하게만.
-		empty_color = CHAR_TINT_BLUE if side == "player" else CHAR_TINT_RED
-	# 피드백26-8/9: 최대치 +1 공개 펄스. 새 받침(빈 실루엣)이 커지며 잠깐 밝아진 뒤 제자리로.
+	# 피드백26-8/9: 최대치 +1 공개 펄스. 새 접시가 커지며 잠깐 밝아진 뒤 제자리로.
 	var reveal: Dictionary = payload.get("max_reveal", {})
 	var reveal_slot: int = int(reveal.get("slot", -1)) if side == "player" else -1
 	var reveal_msec: int = int(reveal.get("msec", 0))
@@ -180,19 +190,11 @@ static func _draw_side(
 		var reveal_elapsed: float = float(Time.get_ticks_msec() - reveal_msec)
 		if reveal_elapsed >= 0.0 and reveal_elapsed < MAX_REVEAL_MSEC:
 			reveal_strength = sin(PI * reveal_elapsed / MAX_REVEAL_MSEC)
+	# 접시 줄 먼저(편당 배치 1회), 불꽃은 그 위에 앉는다. 켜짐/꺼짐은 접시 정점색이 말한다.
+	var lit_flags: Array[bool] = []
 	for slot in range(int(layout.icon_slots)):
-		if is_slot_lit(slot, lit, payload, side):
-			continue
-		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
-		var empty_size := _slot_size(quad_size, slot)
-		var slot_color := empty_color
-		if slot == reveal_slot and reveal_strength > 0.0:
-			empty_size *= 1.0 + 0.35 * reveal_strength
-			slot_color = empty_color.lerp(MAX_REVEAL_COLOR, reveal_strength * 0.8)
-		if TextureCache.draw_quad(canvas, flame, center, empty_size, 0.0,
-			slot_color, slot_color, _slot_uv(slot, 0)):
-			count += 1
-	count += _draw_socket_rail(canvas, layout)
+		lit_flags.append(is_slot_lit(slot, lit, payload, side))
+	count += _draw_dish_rail(canvas, dish, layout, side, lit_flags, reveal_slot, reveal_strength)
 	for slot in range(int(layout.icon_slots)):
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
 		var alive: bool = is_slot_lit(slot, lit, payload, side)
@@ -262,20 +264,43 @@ static func _slot_size(quad_size: Vector2, slot: int) -> Vector2:
 	return quad_size * (1.0 + jitter)
 
 
-# 레일과 소켓의 바닥/몸통/입술/속 홈을 채운 삼각형 한 묶음으로 낸다.
-# 닫힌 선 윤곽, 신규 베이크/메시 리소스/캐시는 없다. 최대 12자리의 작은 기하만
-# 리테인드 재발행 때 조립한다. 슬롯별 draw 폭증 없이 편당 명령 1회다.
-static func _draw_socket_rail(canvas: Object, layout: Dictionary) -> int:
-	var geometry: Dictionary = build_socket_geometry(layout)
+# 접시 줄(과 크롬이 없을 때의 폴백 레일)을 텍스처 삼각형 한 묶음으로 낸다. 접시는
+# 도자기 조각 쿼드, 레일 판은 조각의 앞 입술 하이라이트(거의 흰색) UV 에 고정한 평면 판이다. 신규 메시
+# 리소스/캐시는 없다. 최대 12자리의 작은 기하만 리테인드 재발행 때 조립한다.
+# 슬롯별 draw 폭증 없이 편당 명령 1회다.
+static func _draw_dish_rail(
+	canvas: Object, dish: Texture2D, layout: Dictionary, side: String,
+	lit_flags: Array[bool], reveal_slot: int, reveal_strength: float
+) -> int:
+	var geometry: Dictionary = build_dish_geometry(layout, side, lit_flags, reveal_slot, reveal_strength)
 	if geometry.indices.is_empty():
 		return 0
 	RenderingServer.canvas_item_add_triangle_array(
-		canvas.get_canvas_item(), geometry.indices, geometry.points, geometry.colors)
+		canvas.get_canvas_item(), geometry.indices, geometry.points, geometry.colors,
+		geometry.uvs, PackedInt32Array(), PackedFloat32Array(), dish.get_rid())
 	return 1
 
 
-static func build_socket_geometry(layout: Dictionary) -> Dictionary:
-	var geometry := {"points": PackedVector2Array(), "colors": PackedColorArray(), "indices": PackedInt32Array()}
+# 접시 한 자리의 화면 사각(정점 색/UV 없이 치수만). 배치와 씰이 같은 식을 쓴다.
+static func dish_rect(layout: Dictionary, slot: int) -> Rect2:
+	var anchor: Vector2 = layout.anchor
+	var direction: float = layout.direction
+	var pitch: float = layout.pitch
+	var height: float = layout.height
+	var span: float = height * (SOCKET_BOTTOM - SOCKET_TOP)
+	var width: float = minf(pitch * DISH_WIDTH_RATIO, span * DISH_ASPECT)
+	var size := Vector2(width, width / DISH_ASPECT)
+	var center := Vector2(anchor.x + direction * (slot + 0.5) * pitch,
+		float(layout.get("socket_center_y", anchor.y + height * 0.40)) + height * (SOCKET_TOP + SOCKET_BOTTOM) * 0.5)
+	return Rect2(center - size * 0.5, size)
+
+
+static func build_dish_geometry(
+	layout: Dictionary, side: String = "player", lit_flags: Array[bool] = [],
+	reveal_slot: int = -1, reveal_strength: float = 0.0
+) -> Dictionary:
+	var geometry := {"points": PackedVector2Array(), "colors": PackedColorArray(),
+		"uvs": PackedVector2Array(), "indices": PackedInt32Array()}
 	var anchor: Vector2 = layout.anchor
 	var direction: float = layout.direction
 	var pitch: float = layout.pitch
@@ -294,13 +319,28 @@ static func build_socket_geometry(layout: Dictionary) -> Dictionary:
 		var cap_center := Vector2(finish, rail_center.y - height * 0.025)
 		_append_plate(geometry, cap_center - Vector2(0, height * 0.06), 0.0, height * 0.22, height * 0.12, SOCKET_RIM, SOCKET_RIM)
 		_append_plate(geometry, cap_center + Vector2(0, height * 0.06), height * 0.22, 0.0, height * 0.12, SOCKET_RIM, SOCKET_BODY)
+	var lit_top: Color = DISH_LIT_TOP_PLAYER if side == "player" else DISH_LIT_TOP_BOSS
 	for slot in range(slots):
-		var center := Vector2(anchor.x + direction * (slot + 0.5) * pitch, float(layout.get("socket_center_y", anchor.y + height * 0.40)))
-		_append_plate(geometry, center + Vector2(0, height * 0.10), pitch * 0.56, pitch * 0.70, height * 0.20, SOCKET_BODY, SOCKET_SHADOW)
-		_append_plate(geometry, center, pitch * 0.78, pitch * 0.50, height * 0.30, SOCKET_RIM, SOCKET_BODY)
-		_append_plate(geometry, center - Vector2(0, height * 0.13), pitch * 0.82, pitch * 0.76, height * 0.09, SOCKET_RIM, SOCKET_BODY)
-		_append_plate(geometry, center - Vector2(0, height * 0.15), pitch * 0.56, pitch * 0.46, height * 0.055, SOCKET_WELL, SOCKET_SHADOW)
+		var rect: Rect2 = dish_rect(layout, slot)
+		var alive: bool = slot < lit_flags.size() and lit_flags[slot]
+		var top: Color = lit_top if alive else DISH_UNLIT_TOP
+		var bottom: Color = DISH_LIT_BOTTOM if alive else DISH_UNLIT_BOTTOM
+		if slot == reveal_slot and reveal_strength > 0.0:
+			rect = rect.grow_individual(rect.size.x * 0.15 * reveal_strength, rect.size.y * 0.15 * reveal_strength,
+				rect.size.x * 0.15 * reveal_strength, rect.size.y * 0.15 * reveal_strength)
+			top = top.lerp(MAX_REVEAL_COLOR, reveal_strength * 0.8)
+			bottom = bottom.lerp(MAX_REVEAL_COLOR, reveal_strength * 0.5)
+		_append_dish(geometry, rect, top, bottom)
 	return geometry
+
+
+static func _append_dish(geometry: Dictionary, rect: Rect2, top: Color, bottom: Color) -> void:
+	var index: int = geometry.points.size()
+	geometry.points.append_array(PackedVector2Array([
+		rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]))
+	geometry.colors.append_array(PackedColorArray([top, top, bottom, bottom]))
+	geometry.uvs.append_array(PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]))
+	geometry.indices.append_array(PackedInt32Array([index, index + 1, index + 2, index, index + 2, index + 3]))
 
 
 static func _append_plate(geometry: Dictionary, center: Vector2, top_width: float, bottom_width: float,
@@ -310,6 +350,8 @@ static func _append_plate(geometry: Dictionary, center: Vector2, top_width: floa
 		center + Vector2(-top_width, -height) * 0.5, center + Vector2(top_width, -height) * 0.5,
 		center + Vector2(bottom_width, height) * 0.5, center + Vector2(-bottom_width, height) * 0.5]))
 	geometry.colors.append_array(PackedColorArray([top, top, bottom, bottom]))
+	var flat: Vector2 = TextureCache.DISH_FLAT_UV
+	geometry.uvs.append_array(PackedVector2Array([flat, flat, flat, flat]))
 	geometry.indices.append_array(PackedInt32Array([index, index + 1, index + 2, index, index + 2, index + 3]))
 
 

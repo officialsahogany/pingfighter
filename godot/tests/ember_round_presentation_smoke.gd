@@ -540,7 +540,7 @@ func _verify_battle_start_display() -> void:
 		deps,
 		BASE_MSEC + 1600
 	)
-	_expect(faded == 13, "the settled row and sockets remain after the intro hold window")
+	_expect(faded == 13, "the settled row and dish batches remain after the intro hold window")
 
 
 func _verify_round_deduction_stages() -> void:
@@ -583,10 +583,10 @@ func _verify_round_deduction_stages() -> void:
 			"stage %s must stay inside the GRT-043 budget (%d)" % [key, draws]
 		)
 		_expect(draws > 0, "stage %s must draw the roster" % key)
-		# 모든 최대 슬롯에 불꽃 또는 실루엣이 있고, 받침은 두 배치로 남는다.
+		# 켜진 불꽃(정착 6 + 보스 7, 차감 중엔 7 + 7)은 전부 남고, 접시(꺼진 자리 포함)는 두 배치로 남는다.
 		_expect(
-			canvas.count("primitive") >= 19 and canvas.count("chrome_batch") == 2,
-			"stage %s keeps live flames and both socket rosters (%d quads)" % [key, canvas.count("primitive")]
+			canvas.count("primitive") >= 13 and canvas.count("chrome_batch") == 2,
+			"stage %s keeps live flames and both dish rosters (%d quads)" % [key, canvas.count("primitive")]
 		)
 		if key == "shake":
 			_expect(
@@ -612,8 +612,8 @@ func _verify_round_deduction_stages() -> void:
 			{},
 			deps,
 			event_msec + 1400
-		) == 21,
-		"the row remains settled after the 1.2s presentation window"
+		) == 15,
+		"the row remains settled after the 1.2s presentation window (6 + 7 lit flames + 2 dish batches)"
 	)
 
 
@@ -655,7 +655,7 @@ func _verify_serve_input_skip_commits_number() -> void:
 		deps,
 		BASE_MSEC + 8150
 	)
-	_expect(draws == 13, "a serve input settles the persistent row immediately")
+	_expect(draws == 12, "a serve input settles the persistent row immediately (6 + 4 lit flames + 2 dish batches)")
 	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "serve input stops animation")
 	_expect(
 		int(EmberRoundPresentation.get_display_counts().get("player", -1)) == 6,
@@ -888,7 +888,7 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 		deps,
 		BASE_MSEC + 20500
 	)
-	_expect(after_reset == 13, "clear() retains the settled roster (GRT-062)")
+	_expect(after_reset == 12, "clear() retains the settled roster (GRT-062)")
 	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "clear() leaves no animation residue")
 	_expect(
 		int(EmberRoundPresentation.get_last_draw_count()) == 0,

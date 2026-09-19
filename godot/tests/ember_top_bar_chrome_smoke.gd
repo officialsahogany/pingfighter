@@ -66,13 +66,13 @@ func _run() -> void:
 			for side: String in ["player", "boss"]:
 				var row: Dictionary = Row.build_side_layout(box, game.render_scale, game.game_offset, game.game_size, payload, side)
 				check(bool(row.hide_rail), "old rail suppressed")
-				check(absf(row.socket_center_y + row.height * 0.20 - (float(chrome.groove_center_y) + float(chrome.groove_height) * 0.44)) < 0.001, "socket bottom inset")
-				var geometry: Dictionary = Row.build_socket_geometry(row)
+				check(absf(row.socket_center_y + row.height * Row.SOCKET_BOTTOM - (float(chrome.groove_center_y) + float(chrome.groove_height) * 0.44)) < 0.001, "socket bottom inset")
+				var geometry: Dictionary = Row.build_dish_geometry(row)
 				var fallback: Dictionary = row.duplicate()
 				fallback.hide_rail = false
-				check(geometry.points.size() < Row.build_socket_geometry(fallback).points.size(), "only plates/caps removed")
+				check(geometry.points.size() < Row.build_dish_geometry(fallback).points.size(), "only plates/caps removed")
 				for point: Vector2 in geometry.points:
-					check(absf(point.y - float(chrome.groove_center_y)) <= float(chrome.groove_height) * 0.5, "socket inside groove")
+					check(absf(point.y - float(chrome.groove_center_y)) <= float(chrome.groove_height) * 0.5, "dish inside groove")
 		var context := {"width": 760.0, "height": 750.0}
 		fixture.pillar.prepare_top_bar_currency(context, fixture.registry, game.game_offset, game.game_size)
 		if size.x == 760:
@@ -164,7 +164,9 @@ func _verify_rev1(hud: Object, fixture: Object) -> void:
 			var groove_bottom: float = chrome.groove_center_y + chrome.groove_height * 0.5
 			check(top >= groove_top + chrome.groove_height * 0.04 - 0.001, "R1 quad top inside groove " + str(size))
 			check(bottom <= groove_bottom, "R1 quad bottom inside groove")
-			check(absf(bottom - (row.socket_center_y - row.height * 0.1775)) < 0.001, "R1 quad rests on socket top")
+			# 불꽃 쿼드 밑변은 접시 위 끝(SOCKET_TOP)보다 FLAME_FOOT_OVERLAP 만큼 내려와 접시 안에 앉는다.
+			check(absf(bottom - (row.socket_center_y + row.height * (Row.SOCKET_TOP + Row.FLAME_FOOT_OVERLAP))) < 0.001, "R1 quad foot sits inside the dish")
+			check(bottom > row.socket_center_y + row.height * Row.SOCKET_TOP and bottom < row.socket_center_y + row.height * Row.SOCKET_BOTTOM, "R1 quad foot stays inside the dish span")
 			var old_height: float = chrome.board_rect.size.y * 0.62
 			var old_top: float = chrome.groove_center_y - old_height * 0.4 - old_height / FlameCache.FLAME_BODY_HEIGHT_RATIO * 0.5
 			print("EMBER_REV1_FLAME size=%s max=%d groove=[%.4f,%.4f] before_top=%.4f after=[%.4f,%.4f]" % [size, maximum, groove_top, groove_bottom, old_top, top, bottom])

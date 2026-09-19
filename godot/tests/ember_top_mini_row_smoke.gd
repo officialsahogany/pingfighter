@@ -112,9 +112,8 @@ func _verify_static_rows() -> void:
 	var canvas := Recorder.new()
 	var payload: Dictionary = _payload(state)
 	var count: int = _draw(canvas, payload)
-	_expect(count == 12 and canvas.calls.size() == count, "static ten slot quads and two chrome batches")
+	_expect(count == 9 and canvas.calls.size() == count, "static seven lit flame quads and two dish batches")
 	var flames := 0
-	var empty := 0
 	var batches := 0
 	var mirrored := 0
 	var frames_seen: Dictionary = {}
@@ -123,9 +122,6 @@ func _verify_static_rows() -> void:
 	for call: Dictionary in canvas.calls:
 		if call.has("texture"):
 			flames += 1
-			# 꺼진 자리: 회색 조각 폴백은 EMPTY_FLAME_COLOR, 컬러 아틀라스는 숯빛 곱셈 틴트.
-			if call.colors[0] in [Row.EMPTY_FLAME_COLOR, Row.BOSS_EMPTY_FLAME_COLOR, Row.CHAR_TINT_BLUE, Row.CHAR_TINT_RED]:
-				empty += 1
 			if call.texture == hud_atlas:
 				colored += 1
 			# 슬롯 변주: 홀수 슬롯은 UV x 가 뒤집힌다(uvs[0].x > uvs[1].x). 프레임은 u 오프셋으로 구분.
@@ -135,14 +131,45 @@ func _verify_static_rows() -> void:
 			frames_seen[snappedf(minf(uvs[0].x, uvs[1].x), 0.01)] = true
 		if call.has("chrome_batch"):
 			batches += 1
-	_expect(flames == 10 and empty == 3 and batches == 2, "current=4/7 vs3: seven lit, three silhouettes, two socket batches")
-	_expect(colored == 7, "player side draws the colored HUD atlas (7 quads incl. silhouettes)")
-	_expect(mirrored >= 4 and mirrored <= 6, "odd slots mirror the flame (10 quads -> 5 mirrored, got %d)" % mirrored)
+	# 꺼진 자리는 불꽃 실루엣 쿼드가 아니라 접시 배치의 정점색(어둑함)으로만 표현된다.
+	_expect(flames == 7 and batches == 2, "current=4/7 vs3: seven lit flames, zero silhouettes, two dish batches")
+	_expect(colored == 4, "player side draws the colored HUD atlas (4 lit quads)")
+	_expect(mirrored == 3, "odd lit slots mirror the flame (slots 1,3 + boss 1 -> 3 mirrored, got %d)" % mirrored)
 	_expect(frames_seen.size() == 3, "static row cycles three baked poses across slots (got %d)" % frames_seen.size())
 	var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
-	var geometry: Dictionary = Row.build_socket_geometry(layout)
-	_expect(geometry.points.size() == (4 + 7 * 4) * 4, "two rail plates, two cap plates and four filled plates per socket")
-	_expect(geometry.indices.size() == (4 + 7 * 4) * 6, "every filled plate supplies two triangles")
+	var geometry: Dictionary = Row.build_dish_geometry(layout)
+	_expect(geometry.points.size() == (4 + 7) * 4, "two rail plates, two cap plates and one textured dish quad per slot")
+	_expect(geometry.indices.size() == (4 + 7) * 6, "every plate and dish supplies two triangles")
+	_expect(geometry.uvs.size() == geometry.points.size(), "dish batch carries one UV per vertex")
+	# 켜진 접시는 불빛 반사 정점색, 꺼진 접시는 어둑한 정점색. 폴백 레일 판(앞 4장)은 흰 패치 UV 에 고정된다.
+	var lit_flags: Array[bool] = [true, true, true, true, false, false, false]
+	var tinted: Dictionary = Row.build_dish_geometry(layout, "player", lit_flags)
+	var dish_tint_ok := true
+	for slot in range(7):
+		var base: int = (4 + slot) * 4
+		var expected_top: Color = Row.DISH_LIT_TOP_PLAYER if lit_flags[slot] else Row.DISH_UNLIT_TOP
+		var expected_bottom: Color = Row.DISH_LIT_BOTTOM if lit_flags[slot] else Row.DISH_UNLIT_BOTTOM
+		if tinted.colors[base] != expected_top or tinted.colors[base + 2] != expected_bottom:
+			dish_tint_ok = false
+		if tinted.uvs[base] != Vector2(0.0, 0.0) or tinted.uvs[base + 2] != Vector2(1.0, 1.0):
+			dish_tint_ok = false
+	for vertex in range(4 * 4):
+		if tinted.uvs[vertex] != Cache.DISH_FLAT_UV:
+			dish_tint_ok = false
+	_expect(dish_tint_ok, "lit dishes carry the reflection tint, unlit dishes the dim tint, rail plates the flat UV")
+	var boss_tinted: Dictionary = Row.build_dish_geometry(layout, "boss", [true])
+	_expect(boss_tinted.colors[4 * 4] == Row.DISH_LIT_TOP_BOSS, "boss dishes reflect the warm flame")
+	# 접시 사각은 슬롯 피치 안에 들어가고 소켓 구간 [SOCKET_TOP, SOCKET_BOTTOM] 을 벗어나지 않는다.
+	var dish_rect_ok := true
+	for slot in range(7):
+		var rect: Rect2 = Row.dish_rect(layout, slot)
+		var span_top: float = float(layout.socket_center_y) + float(layout.height) * Row.SOCKET_TOP
+		var span_bottom: float = float(layout.socket_center_y) + float(layout.height) * Row.SOCKET_BOTTOM
+		if rect.size.x > float(layout.pitch) or rect.position.y < span_top - 0.001 or rect.end.y > span_bottom + 0.001:
+			dish_rect_ok = false
+		if absf(rect.size.x / rect.size.y - Row.DISH_ASPECT) > 0.001:
+			dish_rect_ok = false
+	_expect(dish_rect_ok, "dish rects keep the baked aspect inside the pitch and the socket span")
 	var later := Recorder.new()
 	_draw(later, _payload(state, BASE + 9000))
 	_expect(canvas.calls == later.calls, "stationary pixels do not flicker with time")
@@ -150,7 +177,7 @@ func _verify_static_rows() -> void:
 	canvas.calls.clear()
 	_expect(_draw(canvas, _payload(state)) == 0 and canvas.calls.is_empty(), "rules inactive draws zero")
 	_expect(_draw(canvas, {}) == 0, "missing state draws zero")
-	print("ROW_STATIC draw=12 lit=7 empty=3 socket_layers=4 chrome_batches=2 pixels_time_invariant=true")
+	print("ROW_STATIC draw=9 lit=7 empty_silhouettes=0 dish_quads_per_slot=1 chrome_batches=2 pixels_time_invariant=true")
 
 
 func _verify_slots_and_geometry() -> void:
@@ -167,7 +194,7 @@ func _verify_slots_and_geometry() -> void:
 				if call.has("text"):
 					texts.append(call.text)
 			_expect(texts.is_empty(), "no outer count or chip text %d/%d" % [current, maximum])
-			_expect(count == maximum + 5, "all maximum slots plus boss3 and two chrome batches %d/%d count=%d" % [current, maximum, count])
+			_expect(count == current + 5, "lit player slots plus boss3 and two dish batches %d/%d count=%d" % [current, maximum, count])
 			var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
 			_expect(layout.slots == maximum and layout.icon_slots == maximum, "each maximum slot remains individually visible")
 			_expect(not layout.has("compressed") and not layout.has("number_center"), "layout reserves no count or chip")
@@ -184,9 +211,9 @@ func _verify_slots_and_geometry() -> void:
 		_expect(player.anchor.x < box.position.x and boss.anchor.x > box.end.x, "rows grow outwards")
 		_expect(is_equal_approx(player.anchor.y, box.get_center().y) and is_equal_approx(boss.anchor.y, box.get_center().y), "row centers track board")
 		for side_layout: Dictionary in [player, boss]:
-			var geometry: Dictionary = Row.build_socket_geometry(side_layout)
+			var geometry: Dictionary = Row.build_dish_geometry(side_layout)
 			for point: Vector2 in geometry.points:
-				_expect(point.x >= offset.x and point.x <= offset.x + size.x, "all slots and rail caps stay inside playfield width")
+				_expect(point.x >= offset.x and point.x <= offset.x + size.x, "all dishes and rail caps stay inside playfield width")
 		if resolution.x == 2020:
 			_expect(float(player.height) > 30.0, "large viewport actually grows icons")
 	var canvas := Recorder.new()
@@ -228,7 +255,7 @@ func _verify_envelopes_lod_rng() -> void:
 		var dense_count: int = _draw(dense_canvas, _payload(dense, BASE + 400, true))
 		_expect(dense_count == dense_canvas.calls.size() and dense_count <= 40, "dense maximum12 chrome+flames+FX budget side=" + side)
 		print("ROW_DENSE side=%s draw=%d budget=40" % [side, dense_count])
-	# 양쪽 모두 12칸인 상한 스트레스: 본체 24 + 배치 2 + 최대 FX 6 = 32.
+	# 양쪽 모두 12칸 전부 켜진 상한 스트레스(차감 중이라 from=12 유지): 불꽃 24 + 접시 배치 2 + 최대 FX 6 = 32.
 	Presentation.clear(0)
 	var maximum_pair: Object = _state(11, 12)
 	maximum_pair.boss_current = 12
@@ -246,7 +273,8 @@ func _verify_envelopes_lod_rng() -> void:
 		Engine.max_fps = cap
 		var reduced := Recorder.new()
 		var draws: int = _draw(reduced, payload, 0.58)
-		_expect(draws == 21 and draws < full_draws, "LOD keeps every flame, silhouette and socket cap=%d" % cap)
+		# 차감 중(400ms < 흔들림 250 + 소멸 300)이라 플레이어는 from=7 개가 켜져 있다: 7 + 보스 7 + 접시 배치 2.
+		_expect(draws == 16 and draws < full_draws, "LOD keeps every lit flame and both dish batches cap=%d" % cap)
 	Engine.max_fps = 90
 	# High-index losses animate their individual slot through the same envelope.
 	for remaining in [9, 10, 11]:
@@ -310,7 +338,7 @@ func _verify_production_retention() -> void:
 	_expect(host.redraw_request_count == count + 1, "boss maximum invalidates too")
 	await process_frame
 	await process_frame
-	_expect(board.top_mini_renderer.last_ember_row_draw_count == 14, "retained render_to preserves all eleven args and row payload")
+	_expect(board.top_mini_renderer.last_ember_row_draw_count == 12, "retained render_to preserves all eleven args and row payload (7 + 3 lit flames + 2 dish batches)")
 	# A stable score and event within one animation window: key is unchanged.
 	state.player_current = 6
 	state.last_event = {"side": "player", "from": 7, "to": 6, "msec": Time.get_ticks_msec(), "kind": "round"}

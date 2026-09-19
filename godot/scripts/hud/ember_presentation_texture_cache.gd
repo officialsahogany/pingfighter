@@ -36,6 +36,9 @@ const PIECE_SPARK := "spark"
 # 픽업 아이콘·승리 연출 등 다른 소비자가 쓰므로 건드리지 않고 별도 조각으로 둔다.
 const PIECE_HUD_FLAME_BLUE := "hud_flame_blue"
 const PIECE_HUD_FLAME_RED := "hud_flame_red"
+# 상단 미니판 줄의 불씨 받침: 얕은 도자기 등잔 접시 1장. 편색(켜진 자리의 불빛 반사·꺼진
+# 자리의 어둑함)은 드로어가 정점색 곱셈으로 낸다. 흰 계열로 구워 곱셈 여지를 남긴다.
+const PIECE_DISH := "dish"
 
 const PIECE_ROLES: Array[String] = [
 	PIECE_FLAME,
@@ -46,6 +49,7 @@ const PIECE_ROLES: Array[String] = [
 	PIECE_FLAME_PANEL_CORE,
 	PIECE_HUD_FLAME_BLUE,
 	PIECE_HUD_FLAME_RED,
+	PIECE_DISH,
 ]
 
 const MAX_PIXELS_PER_STEP := 6144
@@ -62,6 +66,11 @@ const HALO_SIZE := 96
 const SMOKE_WIDTH := 64
 const SMOKE_HEIGHT := 96
 const SPARK_SIZE := 32
+const DISH_WIDTH := 128
+const DISH_HEIGHT := 50
+# 접시 앞 입술 하이라이트 한가운데(거의 흰색, 불투명). 폴백 레일의 평면 판이 같은
+# 배치 안에서 정점색만으로 칠해지도록 UV 를 여기에 고정한다.
+const DISH_FLAT_UV := Vector2(0.5, 0.605)
 
 # 불꽃 셀 안에서 본체가 차지하는 세로 구간. 드로어는 이 값으로 쿼드 높이를
 # 역산한다(표시 높이 → 쿼드 한 변 = 표시 높이 / FLAME_BODY_HEIGHT_RATIO).
@@ -77,25 +86,45 @@ const FLAME_FRAME_SHAPE: Array = [
 	[-0.11, 1.05, 0.93],
 ]
 
-# HUD 불꽃 3자세(끝 기울기, 곁불 쪽(+1 오른쪽/-1 왼쪽), 곁불 높이 배율, 끝 높이 배율).
+# HUD 불꽃 3자세(끝 기울기, 최대폭 배율, 끝 높이 배율, 볼록 위치 이동).
 # 프레임 0 이 정지 자세다. 난수 없음 — 게임플레이 RNG 와 무관하다.
 const HUD_FLAME_FRAME_SHAPE: Array = [
-	[0.00, 1.0, 1.00, 1.00],
-	[0.10, -1.0, 1.12, 1.06],
-	[-0.09, 1.0, 0.90, 0.95],
+	[0.00, 1.00, 1.00, 0.00],
+	[0.09, 1.05, 1.04, 0.03],
+	[-0.08, 0.95, 0.96, -0.03],
 ]
-# 편색 램프: 가장자리 → 중간 → 심지 하이라이트, 그리고 얇은 바깥 글로우.
-const HUD_FLAME_BLUE_EDGE := Color(0.08, 0.24, 0.80)
-const HUD_FLAME_BLUE_MID := Color(0.44, 0.74, 1.00)
-const HUD_FLAME_BLUE_CORE := Color(0.90, 0.97, 1.00)
-const HUD_FLAME_BLUE_GLOW := Color(0.30, 0.55, 1.00)
-const HUD_FLAME_RED_EDGE := Color(0.74, 0.08, 0.10)
-const HUD_FLAME_RED_MID := Color(1.00, 0.60, 0.20)
-const HUD_FLAME_RED_CORE := Color(1.00, 0.94, 0.76)
-const HUD_FLAME_RED_GLOW := Color(1.00, 0.36, 0.14)
-# 글로우 두께(u 단위)와 최대 알파. 네온이 아니라 얇고 부드러운 테두리다.
-const HUD_FLAME_GLOW_WIDTH := 0.13
-const HUD_FLAME_GLOW_ALPHA := 0.30
+# HUD 불꽃은 셀 안에서 밑동을 높이 잡는다(0.16). 밑동 아래 구간은 접시에 비치는 발치 빛이
+# 차지한다. 드로어의 쿼드 수학은 여전히 FLAME_BODY_HEIGHT_RATIO 로 셀 크기만 정하고,
+# 본체가 셀의 어느 구간을 채우는지는 이 두 값이 정한다.
+const HUD_FLAME_BASE_V := 0.16
+const HUD_FLAME_BODY_HEIGHT_RATIO := 0.76
+# 실루엣: 둥근 달걀 밑동 → 볼록(t≈0.34) 최대 반폭 → 볼록하게 부풀다 끝에서 모이는 나뭇잎꼴.
+const HUD_FLAME_PEAK_HALF_WIDTH := 0.68
+const HUD_FLAME_BULGE_T := 0.32
+# 발치 빛: 밑동을 중심으로 접시 위에 퍼지는 타원(u 반경, t 반경, 최대 세기).
+const HUD_FLAME_FOOT_GLOW_RX := 0.62
+const HUD_FLAME_FOOT_GLOW_RY := 0.15
+const HUD_FLAME_FOOT_GLOW := 0.62
+# 편색 램프: 가장자리 → 중간 → 심지 하이라이트, 그리고 부드러운 바깥 글로우.
+# 가장자리도 어둡지 않게 잡아 검은 띠 위에서 불꽃 폭이 그대로 읽힌다(어두운 윤곽선 금지).
+const HUD_FLAME_BLUE_EDGE := Color(0.16, 0.44, 1.00)
+const HUD_FLAME_BLUE_MID := Color(0.46, 0.76, 1.00)
+const HUD_FLAME_BLUE_CORE := Color(0.96, 0.99, 1.00)
+const HUD_FLAME_BLUE_GLOW := Color(0.30, 0.56, 1.00)
+const HUD_FLAME_RED_EDGE := Color(0.96, 0.32, 0.06)
+const HUD_FLAME_RED_MID := Color(1.00, 0.66, 0.20)
+const HUD_FLAME_RED_CORE := Color(1.00, 0.96, 0.80)
+const HUD_FLAME_RED_GLOW := Color(1.00, 0.40, 0.10)
+# 글로우 두께(u 단위)와 최대 알파. 네온이 아니라 넓고 옅은 번짐이다.
+const HUD_FLAME_GLOW_WIDTH := 0.15
+const HUD_FLAME_GLOW_ALPHA := 0.32
+# 접시 도자기 색. 흰 계열이라 드로어 정점색(불빛 반사·꺼짐)이 곱셈으로 얹힌다.
+const DISH_RIM_LIGHT := Color(0.98, 0.96, 0.92)
+const DISH_INNER_LIGHT := Color(0.76, 0.74, 0.70)
+const DISH_INNER_DARK := Color(0.50, 0.49, 0.47)
+const DISH_BODY_LIGHT := Color(0.90, 0.88, 0.84)
+const DISH_BODY_DARK := Color(0.34, 0.32, 0.30)
+const DISH_SHADOW_ALPHA := 0.55
 
 static var _textures: Dictionary = {}
 static var _prewarmed := false
@@ -313,6 +342,8 @@ static func _piece_size(role: String) -> Vector2i:
 			return Vector2i(SPARK_SIZE, SPARK_SIZE)
 		PIECE_HUD_FLAME_BLUE, PIECE_HUD_FLAME_RED:
 			return Vector2i(FLAME_ATLAS_WIDTH, FLAME_CELL)
+		PIECE_DISH:
+			return Vector2i(DISH_WIDTH, DISH_HEIGHT)
 	return Vector2i(SPARK_SIZE, SPARK_SIZE)
 
 
@@ -334,6 +365,8 @@ static func _bake_row(role: String, image: Image, y: int) -> void:
 			_bake_hud_flame_row(image, y, HUD_FLAME_BLUE_EDGE, HUD_FLAME_BLUE_MID, HUD_FLAME_BLUE_CORE, HUD_FLAME_BLUE_GLOW)
 		PIECE_HUD_FLAME_RED:
 			_bake_hud_flame_row(image, y, HUD_FLAME_RED_EDGE, HUD_FLAME_RED_MID, HUD_FLAME_RED_CORE, HUD_FLAME_RED_GLOW)
+		PIECE_DISH:
+			_bake_dish_row(image, y)
 
 
 # 불꽃 본체 3프레임. 셀마다 밑동이 넓고 끝이 가는 물방울 실루엣에 심지·바깥 결·
@@ -456,32 +489,36 @@ static func _bake_panel_flame_row(image: Image, y: int, core_only: bool = false)
 				alpha = smoothstep(0.0, core_feather, core_distance)
 				value = lerpf(0.85, 1.0, smoothstep(0.0, core_feather * 1.5, core_distance))
 			image.set_pixel(frame * PANEL_FLAME_CELL + cx, y, Color(value, value, value, alpha))
-# 상단 미니판 줄 전용 컬러 불꽃. 셀 좌표계·밑동 위치·본체 높이 비율은 `flame` 과
-# 같아서 드로어의 쿼드 수학이 그대로 맞는다(크기·간격 불변). 실루엣은 물방울이
-# 아니라 밑동이 좁고 낮은 곳에서 부풀어 끝이 가늘게 휘는 불꽃이며, 한쪽에 곁불이
-# 하나 붙어 좌우가 다르다. 색은 가장자리(짙은 편색) → 중간 → 심지(옅은 백색)로
-# 바뀌고, 바깥에 얇은 소프트 글로우가 한 겹 있다. 배틀 캔버스에 ADD 가 없으므로
+
+
+# 상단 미니판 줄 전용 컬러 불꽃(편색이 텍스처에 구워진다). 셀 크기는 `flame` 과
+# 같아서 드로어의 쿼드 수학이 그대로 맞는다(크기·간격 불변). 실루엣은 밑동이 둥글고
+# 낮은 곳에서 통통하게 부풀어 끝이 둥글게 죄는 나뭇잎꼴이다(등잔 불). 색은 가장자리
+# (편색) → 중간 → 심지(옅은 백색, 아래 1/3 에 크게)로 바뀌고, 바깥에 넓고 옅은 글로우가
+# 한 겹, 밑동 아래에는 접시에 비치는 발치 빛이 한 겹 있다. 배틀 캔버스에 ADD 가 없으므로
 # 글로우도 MIX 알파로 낸다(GRT-065 비해당).
 static func _bake_hud_flame_row(
 	image: Image, y: int, edge: Color, mid: Color, core_color: Color, glow_color: Color
 ) -> void:
 	var v: float = 1.0 - (float(y) + 0.5) / float(FLAME_CELL)
+	var foot_color: Color = glow_color.lerp(core_color, 0.45)
 	for frame in range(FLAME_FRAMES):
 		var shape: Array = HUD_FLAME_FRAME_SHAPE[frame]
 		for cx in range(FLAME_CELL):
 			var u: float = (float(cx) + 0.5) / float(FLAME_CELL) * 2.0 - 1.0
-			var f: Vector3 = _hud_flame_field(u, v, float(shape[0]), float(shape[1]), float(shape[2]), float(shape[3]))
+			var f: Vector4 = _hud_flame_field(u, v, float(shape[0]), float(shape[1]), float(shape[2]), float(shape[3]))
 			var body: float = f.x
 			var core: float = f.y
 			var glow: float = f.z
-			var pixel := Color(1.0, 1.0, 1.0, 0.0)
+			var foot: float = f.w
+			# 겹은 아래부터 발치 빛 → 바깥 글로우 → 본체 순으로 straight-alpha "over" 합성한다.
+			# 최대값 선택이 아니라 합성이라 본체 윤곽에 어두운 점선이 남지 않는다.
+			var pixel := Color(foot_color.r, foot_color.g, foot_color.b, foot)
+			pixel = _over(Color(glow_color.r, glow_color.g, glow_color.b, glow * HUD_FLAME_GLOW_ALPHA), pixel)
 			if body > 0.0:
-				var ramp: Color = edge.lerp(mid, pow(body, 0.70))
-				ramp = ramp.lerp(core_color, pow(core, 1.15))
-				pixel = Color(ramp.r, ramp.g, ramp.b, clampf(pow(body, 0.46), 0.0, 1.0))
-			if glow > 0.0 and glow * HUD_FLAME_GLOW_ALPHA > pixel.a:
-				var ga: float = glow * HUD_FLAME_GLOW_ALPHA
-				pixel = Color(glow_color.r, glow_color.g, glow_color.b, ga)
+				var ramp: Color = edge.lerp(mid, pow(body, 0.42))
+				ramp = ramp.lerp(core_color, core)
+				pixel = _over(Color(ramp.r, ramp.g, ramp.b, clampf(pow(body, 0.42), 0.0, 1.0)), pixel)
 			# 셀 가장자리 페더(회전 쿼드에서 사각 테두리 금지).
 			var edge_fade: float = clampf(min(1.0 - absf(u), min(v, 1.0 - v)) / 0.05, 0.0, 1.0)
 			pixel.a = clampf(pixel.a * edge_fade, 0.0, 1.0)
@@ -490,49 +527,116 @@ static func _bake_hud_flame_row(
 			image.set_pixel(frame * FLAME_CELL + cx, y, pixel)
 
 
-# 불꽃 장(場): x = 본체 채움(0~1, 가장자리 페더), y = 심지 세기(0~1), z = 바깥 글로우(0~1).
+# straight-alpha "over" 합성(top 이 bottom 위).
+static func _over(top: Color, bottom: Color) -> Color:
+	var a: float = top.a + bottom.a * (1.0 - top.a)
+	if a <= 0.0:
+		return Color(1.0, 1.0, 1.0, 0.0)
+	var r: float = (top.r * top.a + bottom.r * bottom.a * (1.0 - top.a)) / a
+	var g: float = (top.g * top.a + bottom.g * bottom.a * (1.0 - top.a)) / a
+	var b: float = (top.b * top.a + bottom.b * bottom.a * (1.0 - top.a)) / a
+	return Color(r, g, b, a)
+
+
+# 불꽃 장(場): x = 본체 채움(0~1, 가장자리 페더), y = 심지 세기(0~1), z = 바깥 글로우(0~1),
+# w = 발치 빛(0~1, 밑동 아래 타원).
 static func _hud_flame_field(
-	u: float, v: float, lean: float, lick_side: float, lick_height: float, tip_height: float
-) -> Vector3:
-	var t: float = (v - FLAME_BASE_V) / max(0.001, FLAME_BODY_HEIGHT_RATIO)
+	u: float, v: float, lean: float, width_mult: float, tip_height: float, bulge_shift: float
+) -> Vector4:
+	var t: float = (v - HUD_FLAME_BASE_V) / max(0.001, HUD_FLAME_BODY_HEIGHT_RATIO)
 	var body := 0.0
 	var core := 0.0
 	var signed_dist := 9.0
-	if t >= -0.10 and t <= 1.02:
+	var bulge: float = HUD_FLAME_BULGE_T + bulge_shift
+	# 밑동 아래로 달걀 밑면이 이만큼(t 단위) 더 내려간다.
+	var foot_depth := 0.14
+	if t >= -foot_depth and t <= 1.02:
 		var ct: float = clampf(t, 0.0, 1.0)
-		# 축: 위로 갈수록 기울고 살짝 S 로 휜다.
-		var axis: float = lean * pow(ct, 1.6) + 0.05 * sin(ct * 3.3) * ct
-		# 반폭: 밑동 좁게(0.30) → t≈0.28 에서 최대(0.50) → 끝으로 오목하게 죈다.
-		var rise: float = clampf(ct / 0.30, 0.0, 1.0)
-		var fall: float = clampf((ct - 0.30) / (0.70 * tip_height), 0.0, 1.0)
-		var half_w: float = lerpf(0.38, 0.62, pow(rise, 0.75)) * pow(1.0 - fall, 1.25)
-		if t < 0.0:
-			var below: float = -t / 0.10
-			half_w = 0.38 * sqrt(max(0.0, 1.0 - below * below))
+		# 축: 위로 갈수록 기울고 아주 살짝 휜다.
+		var axis: float = lean * pow(ct, 1.5) + 0.03 * sin(ct * 2.6) * ct
+		var peak: float = HUD_FLAME_PEAK_HALF_WIDTH * width_mult
+		var half_w: float
+		if t < bulge:
+			# 볼록 아래는 반타원(달걀 밑면): 밑동에서 둥글고 볼록에서 최대폭.
+			var down: float = (bulge - t) / (bulge + foot_depth)
+			half_w = peak * sqrt(maxf(0.0, 1.0 - down * down))
+		else:
+			# 볼록 위는 부풀었다가 끝에서 모이는 나뭇잎 곡선.
+			var fall: float = clampf((ct - bulge) / ((1.0 - bulge) * tip_height), 0.0, 1.0)
+			half_w = peak * pow(maxf(0.0, 1.0 - pow(fall, 1.7)), 0.85)
 		var d: float = absf(u - axis) - half_w
-		# 곁불: 한쪽 옆구리에서 갈라져 올라가는 작은 불길.
-		var lt: float = (ct - 0.36) / (0.38 * lick_height)
-		if lt >= 0.0 and lt <= 1.0:
-			var lick_axis: float = axis + lick_side * (0.24 + 0.22 * lt)
-			var lick_w: float = 0.16 * sin(PI * pow(lt, 0.65))
-			d = min(d, absf(u - lick_axis) - lick_w)
 		signed_dist = d
 		if d < 0.0:
-			var inside: float = clampf(-d / max(0.02, half_w * 0.72), 0.0, 1.0)
-			body = pow(inside, 0.6)
-			# 심지: 본체보다 좁고, 밑동 위 0.15~0.6 구간이 가장 밝다.
-			var core_w: float = half_w * 0.55 * clampf(1.0 - pow(ct, 2.0), 0.0, 1.0)
-			var core_d: float = absf(u - axis * 0.7) - core_w
-			if core_d < 0.0 and ct < 0.82:
-				var c_in: float = clampf(-core_d / max(0.02, core_w), 0.0, 1.0)
-				var c_h: float = 1.0 - clampf(absf(ct - 0.34) / 0.46, 0.0, 1.0)
-				core = pow(c_in, 0.8) * pow(c_h, 0.7)
-	# 얇은 바깥 글로우: 본체 윤곽에서 HUD_FLAME_GLOW_WIDTH 안쪽으로 감쇠.
+			var inside: float = clampf(-d / max(0.02, half_w * 0.55), 0.0, 1.0)
+			body = pow(inside, 0.65)
+			# 심지: 아래 1/3 에 앉은 달걀꼴 하이라이트. 위로 갈수록 가늘어져 끝에서 사라진다.
+			var core_w: float = half_w * 0.72
+			var cu: float = (u - axis * 0.75) / max(0.02, core_w)
+			var cv: float = (ct - 0.32) / 0.42
+			var c_in: float = clampf(1.0 - (cu * cu + cv * cv), 0.0, 1.0)
+			core = pow(c_in, 0.7)
+	# 넓고 옅은 바깥 글로우: 본체 윤곽에서 HUD_FLAME_GLOW_WIDTH 안쪽으로 감쇠. 본체 안쪽은
+	# 1 로 채워 본체 페더 밑에 빈 고리가 생기지 않게 한다(본체가 위에 합성된다).
 	var glow := 0.0
-	if signed_dist > 0.0 and signed_dist < HUD_FLAME_GLOW_WIDTH * 2.4:
-		var g: float = signed_dist / HUD_FLAME_GLOW_WIDTH
+	if signed_dist < HUD_FLAME_GLOW_WIDTH * 2.4:
+		var g: float = maxf(0.0, signed_dist) / HUD_FLAME_GLOW_WIDTH
 		glow = exp(-g * g * 1.6)
-	return Vector3(body, core, glow)
+	# 발치 빛: 밑동 살짝 아래를 중심으로 한 타원. 접시 위에 비치는 빛이다.
+	var fx: float = u / HUD_FLAME_FOOT_GLOW_RX
+	var fy: float = (t + 0.04) / HUD_FLAME_FOOT_GLOW_RY
+	var foot: float = HUD_FLAME_FOOT_GLOW * exp(-(fx * fx + fy * fy) * 2.0)
+	return Vector4(body, core, glow, foot)
+
+
+# 등잔 접시 1장. 위에서 조금 내려다본 얕은 도자기 그릇: 뒤쪽 안벽은 어둡고 앞 입술은
+# 밝은 하이라이트, 바깥 몸통은 위→아래로 어두워지며 양옆이 둥글게 죈다. 접시 아래에
+# 부드러운 접지 그림자가 한 겹 있다. 닫힌 선 윤곽 없음, 가장자리는 전부 페더.
+static func _bake_dish_row(image: Image, y: int) -> void:
+	var v: float = (float(y) + 0.5) / float(DISH_HEIGHT)
+	var rim_cy := 0.36
+	var rim_rx := 0.94
+	var rim_ry := 0.25
+	var body_ry := 0.50
+	var feather: float = 1.4 / float(DISH_HEIGHT)
+	for cx in range(DISH_WIDTH):
+		var u: float = (float(cx) + 0.5) / float(DISH_WIDTH) * 2.0 - 1.0
+		var ux: float = u / rim_rx
+		var rim_e: float = ux * ux + pow((v - rim_cy) / rim_ry, 2.0)
+		var body_e: float = ux * ux + pow((v - rim_cy) / body_ry, 2.0)
+		var pixel := Color(1.0, 1.0, 1.0, 0.0)
+		if rim_e <= 1.0:
+			# 안벽: 뒤(위)는 어둡고 앞(아래)로 올수록 밝다.
+			var depth: float = clampf((v - (rim_cy - rim_ry)) / (2.0 * rim_ry), 0.0, 1.0)
+			var inner: Color = DISH_INNER_DARK.lerp(DISH_INNER_LIGHT, pow(depth, 0.85))
+			# 입술: 타원 가장자리 띠. 앞 입술이 뒤 입술보다 밝다.
+			var band: float = clampf((rim_e - 0.74) / 0.26, 0.0, 1.0)
+			var front: float = 0.30 + 0.70 * clampf((v - rim_cy) / rim_ry + 0.5, 0.0, 1.0)
+			inner = inner.lerp(DISH_RIM_LIGHT, pow(band, 1.8) * front)
+			var alpha: float = clampf((1.0 - sqrt(rim_e)) * rim_ry / feather, 0.0, 1.0)
+			if v > rim_cy:
+				alpha = 1.0
+			pixel = Color(inner.r, inner.g, inner.b, alpha)
+		elif v > rim_cy and body_e <= 1.0:
+			# 바깥 몸통: 위→아래 어두워지고 양옆은 둥글게 죈다.
+			var drop: float = clampf((v - rim_cy) / body_ry, 0.0, 1.0)
+			var body: Color = DISH_BODY_LIGHT.lerp(DISH_BODY_DARK, pow(drop, 1.1))
+			var side: float = 0.72 + 0.28 * (1.0 - ux * ux)
+			body = Color(body.r * side, body.g * side, body.b * side)
+			var alpha: float = clampf((1.0 - sqrt(body_e)) * body_ry / feather, 0.0, 1.0)
+			pixel = Color(body.r, body.g, body.b, alpha)
+		else:
+			# 접지 그림자: 접시 바닥 아래 납작한 타원.
+			var sx: float = u / 0.88
+			var sy: float = (v - 0.88) / 0.12
+			var shade: float = clampf(1.0 - (sx * sx + sy * sy), 0.0, 1.0)
+			if shade > 0.0:
+				pixel = Color(0.0, 0.0, 0.0, DISH_SHADOW_ALPHA * pow(shade, 1.2))
+		# 셀 가장자리 페더.
+		var edge_fade: float = clampf(min(1.0 - absf(u), min(v, 1.0 - v)) / 0.03, 0.0, 1.0)
+		pixel.a = clampf(pixel.a * edge_fade, 0.0, 1.0)
+		if pixel.a <= 0.0:
+			pixel = Color(1.0, 1.0, 1.0, 0.0)
+		image.set_pixel(cx, y, pixel)
 
 
 # 꺼짐 섬광·픽업 뒷광에 쓰는 소프트 원형 헤일로.

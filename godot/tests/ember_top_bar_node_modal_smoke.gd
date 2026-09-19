@@ -131,7 +131,7 @@ func run() -> void:
 		check(int(row.get("boss_max", -1)) == 0 and int(row.get("boss_current", -1)) == 0, "no boss outside battle")
 		var chrome: Dictionary = Chrome.build_layout(layout.game_offset, layout.game_size)
 		var side: Dictionary = Row.build_side_layout(chrome.board_rect, layout.render_scale, layout.game_offset, layout.game_size, row, "boss")
-		check(Row._draw_side(canvas, null, side, row, "boss", false) == 0, "right flame row draw=0")
+		check(Row._draw_side(canvas, null, null, side, row, "boss", false) == 0, "right flame row draw=0")
 		var before := hud.calls
 		fixture.pillar._draw_gold_hud(canvas, context, fixture.registry, layout.game_offset, layout.game_size)
 		check(hud.calls == before, "pillar immediate currency draw=0")
