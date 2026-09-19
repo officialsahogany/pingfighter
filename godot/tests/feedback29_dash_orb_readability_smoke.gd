@@ -371,6 +371,30 @@ func _bell_routing() -> void:
 	bells = _events(tokens, "bell")
 	_expect(bells.size() == 1 and is_zero_approx(float(bells[0]["swing"])), "static LOD keeps the bell still even while flashing")
 	_expect(orb.is_bell_wobbling(flashing) and not orb.is_bell_wobbling(base) and not orb.is_bell_wobbling(static_flash), "wobble predicate follows flash timer and static LOD")
+	# 피드백29-1 보강: 방울 시계는 플래시와 따로 산다 — 플래시가 꺼진 뒤(flash_timer 0)에도 bell_wobble_timer 가 남으면 흔들린다.
+	var after_flash := base.duplicate()
+	after_flash["flash_timer"] = 0.0
+	after_flash["bell_wobble_timer"] = 0.4
+	after_flash["bell_wobble_duration"] = 1.0
+	tokens.events.clear()
+	orb._draw_part(CanvasRecorder.new(), CENTER, RADIUS, 0.4, 1.0, after_flash, -1)
+	bells = _events(tokens, "bell")
+	var after_flash_expected: float = Orb.new().get_bell_wobble_angle(0.4, 1.0)
+	_expect(orb.is_bell_wobbling(after_flash) and bells.size() == 1 and absf(after_flash_expected) > 0.01 and is_equal_approx(float(bells[0]["swing"]), after_flash_expected) and _index_of(tokens, "flash") < 0, "the bell keeps swinging after the flash has ended (%s)" % str(bells))
+	var wobble_done := after_flash.duplicate()
+	wobble_done["bell_wobble_timer"] = 0.0
+	_expect(not orb.is_bell_wobbling(wobble_done), "an expired wobble timer rests the bell even if a flash key lingers")
+	var feedback: Object = load("res://scripts/effects/battle_feedback_state.gd").new()
+	feedback.reset_round(2)
+	feedback.trigger_dash_flash()
+	_expect(is_equal_approx(feedback.get_dash_bell_wobble_timer(), feedback.get_dash_bell_wobble_duration()) and feedback.get_dash_bell_wobble_duration() > feedback.get_dash_flash_duration(), "a charged token arms a bell wobble longer than the flash (%.2f > %.2f)" % [feedback.get_dash_bell_wobble_duration(), feedback.get_dash_flash_duration()])
+	feedback.update(0.6, 2)
+	_expect(is_zero_approx(feedback.get_dash_flash_timer()) and feedback.get_dash_bell_wobble_timer() > 0.3, "0.6s later the flash is over but the bell still swings (%.2f)" % feedback.get_dash_bell_wobble_timer())
+	feedback.reset_round(2)
+	_expect(is_zero_approx(feedback.get_dash_bell_wobble_timer()), "round reset stops the wobble")
+	var drawer_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
+	var builder_source: String = FileAccess.get_file_as_string("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
+	_expect(drawer_source.contains('ui_context["dash_bell_wobble_timer"] = feedback.get_dash_bell_wobble_timer()') and builder_source.contains('"bell_wobble_timer": context.get("dash_bell_wobble_timer", 0.0)'), "the HUD context carries the bell wobble clock from the feedback state to the orb")
 
 
 func _events(spy: TokenSpy, op: String) -> Array:
@@ -404,6 +428,24 @@ func _wobble_angle() -> void:
 	_expect(peak > 0.1 and peak <= Orb.BELL_WOBBLE_AMPLITUDE_RAD + 0.0001, "wobble peaks under the amplitude (%.3f)" % peak)
 	_expect(sign_changes >= 2, "wobble swings back and forth (%d sign changes)" % sign_changes)
 	_expect(absf(orb.get_bell_wobble_angle(0.02, 0.55)) < 0.02, "wobble has died down by the end of the flash")
+	# 피드백29-1 보강: 1.0초 시계에서는 실효 최대 0.35rad(20°) 이상으로 시작해 세 번 이상 되돌아오고, 플래시가 끝나는 0.55초 뒤에도
+	# 0.08rad(약 4.6°) 넘게 남는다(감쇠 진자의 실효 최대 = 진폭 × exp(−감쇠/4f) × (1 − 1/4f) ≈ 0.84 × 진폭).
+	var long_peak := 0.0
+	var long_sign_changes := 0
+	var long_previous := 0.0
+	var after_flash_peak := 0.0
+	for step in range(1, 100):
+		var timer := 1.0 - 0.01 * float(step)
+		var angle := orb.get_bell_wobble_angle(timer, 1.0)
+		long_peak = maxf(long_peak, absf(angle))
+		if timer < 0.45:
+			after_flash_peak = maxf(after_flash_peak, absf(angle))
+		if angle * long_previous < 0.0:
+			long_sign_changes += 1
+		long_previous = angle
+	_expect(long_peak >= 0.35 and long_sign_changes >= 3 and after_flash_peak > 0.08, "the 1.0s wobble is visibly larger and outlives the flash (peak %.3f, %d swings, after-flash peak %.3f)" % [long_peak, long_sign_changes, after_flash_peak])
+	_expect(Orb.BELL_WOBBLE_AMPLITUDE_RAD >= 0.45 and Orb.BELL_WOBBLE_DAMPING <= 1.5, "wobble constants were raised for readability")
+	_expect(absf(orb.get_bell_wobble_angle(0.01, 1.0)) < 0.01, "the 1.0s wobble settles back onto the static bell at its end")
 
 
 func _retained_keys() -> void:

@@ -4,6 +4,9 @@ const GamepadVibrationSettings := preload("res://scripts/core/gamepad_vibration_
 
 const GAUGE_GAIN_FLASH_DURATION := 0.45
 const DASH_FLASH_DURATION := 0.55
+# 피드백29-1 보강(2026-09-19): 방울 흔들림은 충전 플래시(0.55초)와 따로 1.0초를 산다 — 플래시의 밝은 빛이 꺼진 뒤에도
+# 흔들리는 방울이 남아야 "충전됐다" 가 눈에 들어온다.
+const DASH_BELL_WOBBLE_DURATION := 1.0
 const PADDLE_HIT_VIBRATION_BASE_SPEED := 7.65
 const PADDLE_HIT_VIBRATION_MAX_SPEED := 35.0
 const PADDLE_HIT_VIBRATION_MIN_INTERVAL_MSEC := 45
@@ -35,6 +38,7 @@ var decaying_shake_envelopes: Array[Dictionary] = []
 var fixed_shake_offset := Vector2.ZERO
 var gauge_flash_timer := 0.0
 var dash_flash_timer := 0.0
+var dash_bell_wobble_timer := 0.0
 var dash_divider_anim_progress := 1.0
 var dash_prev_token_max := 1
 var _last_paddle_hit_vibration_msec := -1000000
@@ -60,6 +64,7 @@ func update(delta: float, dash_token_max: int) -> void:
 	_sync_decaying_shake_summary()
 	gauge_flash_timer = max(0.0, gauge_flash_timer - delta)
 	dash_flash_timer = max(0.0, dash_flash_timer - delta)
+	dash_bell_wobble_timer = maxf(0.0, dash_bell_wobble_timer - delta)
 	if dash_token_max != dash_prev_token_max:
 		dash_prev_token_max = dash_token_max
 	# The retired divider reveal looked like a loose stick moving inside the orb.
@@ -79,6 +84,7 @@ func reset_round(dash_token_max: int) -> void:
 	decaying_shake_envelopes.clear()
 	gauge_flash_timer = 0.0
 	dash_flash_timer = 0.0
+	dash_bell_wobble_timer = 0.0
 	dash_divider_anim_progress = 1.0
 	dash_prev_token_max = max(1, dash_token_max)
 	stop_gamepad_vibration()
@@ -135,6 +141,7 @@ func trigger_gauge_flash() -> void:
 
 func trigger_dash_flash() -> void:
 	dash_flash_timer = DASH_FLASH_DURATION
+	dash_bell_wobble_timer = DASH_BELL_WOBBLE_DURATION
 
 
 func trigger_paddle_hit_vibration(
@@ -289,6 +296,14 @@ func get_dash_flash_timer() -> float:
 
 func get_dash_flash_duration() -> float:
 	return DASH_FLASH_DURATION
+
+
+func get_dash_bell_wobble_timer() -> float:
+	return dash_bell_wobble_timer
+
+
+func get_dash_bell_wobble_duration() -> float:
+	return DASH_BELL_WOBBLE_DURATION
 
 
 func get_dash_divider_anim_progress() -> float:

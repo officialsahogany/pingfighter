@@ -39,9 +39,12 @@ const TOKEN_INNER_RADIUS_RATIO := 50.0 / 55.0
 # without reintroducing the old 5px ring of bare background.
 const SOCKET_GUARD_BASE_PX := 0.5
 # 피드백29-1: 토큰 충전 완료 플래시 동안 장식 방울이 고리를 축으로 감쇠 진자처럼 흔들린다.
-const BELL_WOBBLE_AMPLITUDE_RAD := 0.26
-const BELL_WOBBLE_FREQUENCY_HZ := 4.0
-const BELL_WOBBLE_DAMPING := 3.2
+# 피드백29-1 보강(2026-09-19): 0.26rad/4Hz/감쇠 3.2 는 플래시(0.55초) 안에서 죽어 눈에 안 들어왔다(실효 최대 약 11°) → 진폭
+# 0.5rad, 3.2Hz, 감쇠 1.2(실효 최대 약 0.42rad = 24°, 플래시가 끝나는 0.55초에도 약 6°) 로 키우고 시계를 플래시와 분리
+# (bell_wobble_timer, 1.0초). 플래시가 꺼진 뒤 0.45초 더 흔들리다 1.0초에 정적 방울로 이음새 없이 멎는다.
+const BELL_WOBBLE_AMPLITUDE_RAD := 0.5
+const BELL_WOBBLE_FREQUENCY_HZ := 3.2
+const BELL_WOBBLE_DAMPING := 1.2
 
 var body_renderer: Object = PillarDashOrbBodyRenderer.new()
 var token_renderer: Object = PillarDashTokenRenderer.new()
@@ -226,7 +229,7 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 				inner_radius,
 				context,
 				content_radius if state_atlas_drawn else -1.0,
-				get_bell_wobble_angle(flash_timer, flash_duration)
+				get_bell_wobble_angle(_bell_wobble_timer(context), _bell_wobble_duration(context))
 			)
 
 		var ring_phase: float = fmod(t * 0.9, 1.0)
@@ -255,9 +258,22 @@ func _draw_part(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float
 			_draw_dash_blocked_tint(canvas, center, content_radius, scale_factor, dash_block_tint_alpha)
 
 
-# 피드백29-1: 충전 완료 플래시가 살아 있는 동안(정적 LOD 제외) 방울이 흔들린다.
+# 피드백29-1: 충전 완료 뒤 방울 흔들림 시계가 살아 있는 동안(정적 LOD 제외) 방울이 흔들린다.
+# 시계 키(bell_wobble_timer)가 없는 문맥(보스 구슬 등)은 예전처럼 플래시 시계를 따른다.
 func is_bell_wobbling(context: Dictionary) -> bool:
-	return float(context.get("flash_timer", 0.0)) > 0.0 and not bool(context.get("pillar_hud_static_lod", false))
+	return _bell_wobble_timer(context) > 0.0 and not bool(context.get("pillar_hud_static_lod", false))
+
+
+func _bell_wobble_timer(context: Dictionary) -> float:
+	if context.has("bell_wobble_timer"):
+		return float(context.get("bell_wobble_timer", 0.0))
+	return float(context.get("flash_timer", 0.0))
+
+
+func _bell_wobble_duration(context: Dictionary) -> float:
+	if context.has("bell_wobble_timer"):
+		return maxf(0.001, float(context.get("bell_wobble_duration", 1.0)))
+	return maxf(0.001, float(context.get("flash_duration", 0.55)))
 
 
 # 감쇠 진자: 플래시 시작에서 0 으로 출발해 흔들리다 플래시 끝에서 다시 0 (정적 방울로 이음새 없이 복귀).

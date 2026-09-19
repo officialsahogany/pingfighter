@@ -36,6 +36,8 @@ func build_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dictiona
 		"boost_charging_token_index": dash_snapshot.get("boost_charging_token_index", -1),
 		"flash_timer": context.get("dash_flash_timer", 0.0),
 		"flash_duration": context.get("dash_flash_duration", 0.55),
+		"bell_wobble_timer": context.get("dash_bell_wobble_timer", 0.0),
+		"bell_wobble_duration": context.get("dash_bell_wobble_duration", 1.0),
 		"dash_divider_anim_progress": context.get("dash_divider_anim_progress", 1.0),
 		"dash_available_timer": dash_snapshot.get("available_timer", 0.0),
 		"dash_active": dash_snapshot.get("active", false),

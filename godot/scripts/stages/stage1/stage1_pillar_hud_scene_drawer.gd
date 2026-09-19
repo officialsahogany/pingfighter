@@ -475,6 +475,9 @@ func _draw_stage1_pillar_ui(
 	)
 	ui_context["dash_flash_timer"] = feedback.get_dash_flash_timer() if feedback != null else 0.0
 	ui_context["dash_flash_duration"] = feedback.get_dash_flash_duration() if feedback != null else 0.55
+	# 피드백29-1 보강: 방울 흔들림 시계(플래시와 별도, 1.0초).
+	ui_context["dash_bell_wobble_timer"] = feedback.get_dash_bell_wobble_timer() if feedback != null and feedback.has_method("get_dash_bell_wobble_timer") else 0.0
+	ui_context["dash_bell_wobble_duration"] = feedback.get_dash_bell_wobble_duration() if feedback != null and feedback.has_method("get_dash_bell_wobble_duration") else 1.0
 	ui_context["dash_divider_anim_progress"] = feedback.get_dash_divider_anim_progress() if feedback != null else 1.0
 	ui_context["dash_frame_texture"] = _get_value(textures, "dash_token_frame_texture")
 	ui_context["dash_orb_state_atlas_texture"] = _get_value(textures, "dash_orb_state_atlas_texture")

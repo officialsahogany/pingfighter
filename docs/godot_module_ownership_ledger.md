@@ -13710,6 +13710,19 @@ D1 rev6 preserves the opt-in gate:
 - `wall_bounce_state`: 무승부 재시작 계수(`wall_bounce_count`, 진짜 벽만)와 각도
   보정 계수(`stall_bounce_count`, 벽 + HUD 세로면)를 분리한다.
 
+## 피드백29-1 활주 구슬 방울 흔들림 보강 (2026-09-19)
+
+- `scripts/effects/battle_feedback_state.gd`: 충전 완료 플래시 시계(`dash_flash_timer`,
+  0.55초)와 별도로 방울 흔들림 시계(`dash_bell_wobble_timer`, 1.0초)를 소유한다.
+  `trigger_dash_flash()` 가 둘을 함께 무장하고 `update`/`reset_round` 가 함께 내린다.
+  플래시가 꺼진 뒤에도 방울이 남아 흔들려야 "충전됐다" 가 읽힌다(1차 0.26rad/4Hz/감쇠
+  3.2 는 플래시 안에서 죽어 눈에 안 들어왔다).
+- `stage1_pillar_hud_scene_drawer` → `stage1_pillar_status_orb_context_builder` 가
+  `dash_bell_wobble_timer/duration` 을 `bell_wobble_timer/duration` 으로 실어 나르고,
+  `pillar_dash_orb_renderer` 가 그 시계로 흔들림 여부·각도(0.5rad, 3.2Hz, 감쇠 1.2, 실효 최대 약 24°, 플래시 끝 약 6°)를
+  정한다. 시계 키가 없는 문맥(보스 구슬)은 예전처럼 플래시 시계를 따른다. 리테인드 유리
+  키는 흔들림 여부만 담으므로 재베이크 횟수는 충전당 2회 그대로다.
+
 ## 피드백30 주인공 선택 화면 (2026-09-19)
 
 - `scripts/ui/character_select_layout.gd`: 직업 패(`draw_class_plaque`, 팔각 옻칠 판

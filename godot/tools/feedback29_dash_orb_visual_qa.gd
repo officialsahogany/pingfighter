@@ -12,14 +12,16 @@ const VIEW_SIZE := Vector2i(1920, 1080)
 const ORB_RADIUS := 79.2
 const DEFAULT_OUTPUT_DIR := "res://.godot/codex_captures/feedback29_dash_orb_1920x1080"
 const BACKGROUND_COLOR := Color("0d1a1d")
-const LABELS := ["0/2 charging 45%", "1/2", "2/2", "blocked", "boss 1/1", "2/2 bell wobble"]
+const LABELS := ["0/2 charging 45%", "1/2", "2/2", "blocked", "boss 1/1", "2/2 bell wobble", "2/2 bell wobble after flash"]
 const ORB_CENTERS := [
-	Vector2(330.0, 300.0),
-	Vector2(960.0, 300.0),
-	Vector2(1590.0, 300.0),
-	Vector2(330.0, 760.0),
-	Vector2(960.0, 760.0),
-	Vector2(1590.0, 760.0),
+	Vector2(240.0, 300.0),
+	Vector2(720.0, 300.0),
+	Vector2(1200.0, 300.0),
+	Vector2(1680.0, 300.0),
+	Vector2(240.0, 760.0),
+	Vector2(720.0, 760.0),
+	Vector2(1200.0, 760.0),
+	Vector2(1680.0, 760.0),
 ]
 
 
@@ -33,7 +35,7 @@ class CaptureCanvas:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), BACKGROUND_COLOR, true)
 		for index in range(contexts.size()):
 			var center: Vector2 = ORB_CENTERS[index]
-			draw_rect(Rect2(center - Vector2(240.0, 200.0), Vector2(480.0, 400.0)), Color("142428"), true)
+			draw_rect(Rect2(center - Vector2(232.0, 200.0), Vector2(464.0, 400.0)), Color("142428"), true)
 			status_renderer.draw_dash_orb(self, center, ORB_RADIUS, 0.75, ORB_RADIUS / 55.0, contexts[index])
 			draw_string(ThemeDB.fallback_font, center + Vector2(-200.0, 185.0), LABELS[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.9, 0.9, 0.85))
 
@@ -75,8 +77,10 @@ func _run() -> void:
 	var full: Dictionary = builder.build_dash_orb_context(shared.merged({"dash_snapshot": {"tokens": 2, "max_tokens": 2}}), orb_drawer)
 	var blocked: Dictionary = builder.build_dash_orb_context(shared.merged({"player_dash_blocked": true, "dash_snapshot": {"tokens": 2, "max_tokens": 2}}), orb_drawer)
 	var boss: Dictionary = builder.build_boss_dash_orb_context(shared.merged({"boss_dash_snapshot": {"tokens": 1, "max_tokens": 1, "charge_progress": 1.0}}), orb_drawer)
-	var wobble: Dictionary = builder.build_dash_orb_context(shared.merged({"dash_flash_timer": 0.49, "dash_flash_duration": 0.55, "dash_snapshot": {"tokens": 2, "max_tokens": 2}}), orb_drawer)
-	var contexts: Array[Dictionary] = [charging, half, full, blocked, boss, wobble]
+	var wobble: Dictionary = builder.build_dash_orb_context(shared.merged({"dash_flash_timer": 0.49, "dash_flash_duration": 0.55, "dash_bell_wobble_timer": 0.94, "dash_bell_wobble_duration": 1.0, "dash_snapshot": {"tokens": 2, "max_tokens": 2}}), orb_drawer)
+	# 피드백29-1 보강: 플래시가 꺼진 뒤(0.56초 경과, 진자 마루 근처)에도 방울이 흔들린다.
+	var wobble_after_flash: Dictionary = builder.build_dash_orb_context(shared.merged({"dash_flash_timer": 0.0, "dash_flash_duration": 0.55, "dash_bell_wobble_timer": 0.44, "dash_bell_wobble_duration": 1.0, "dash_snapshot": {"tokens": 2, "max_tokens": 2}}), orb_drawer)
+	var contexts: Array[Dictionary] = [charging, half, full, blocked, boss, wobble, wobble_after_flash]
 	for context in contexts:
 		context["show_half_label"] = false
 	var status_renderer := PillarStatusOrbRenderer.new()
