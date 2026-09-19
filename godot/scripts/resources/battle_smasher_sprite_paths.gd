@@ -6,8 +6,8 @@ const PLAYER_SPRITE_PATH := "res://assets/sprites/smasher_walk_strip.png"
 # dash / attack read as one soft hand-painted family. Body 104px, baseline y=129.
 # Walk is a sustained lean glide loop, native left/right (never mirrored);
 # frames advance per travelled px (GRT-012), so the loop is a bob, not a step.
-const PLAYER_WALK_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png"
-const PLAYER_WALK_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v1_4x2_160.png"
+const PLAYER_WALK_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
+const PLAYER_WALK_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png"
 const PLAYER_DASH_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_left_autosprite_v1_mirror_4x2_160_clean.png"
 const PLAYER_DASH_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png"
 const SMASHER_IDLE_SHEET_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"

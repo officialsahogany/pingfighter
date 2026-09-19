@@ -9,9 +9,10 @@
     "source_cell_px": 512,
     "attack_left": "L1 anchor->Shield Bash Left (cmu87hvbs0007d0ojkie5gsgn) f0..7 + L2 bash->anchor (cmu87fxeh003qyobs85thax8n) f0..7; peak thrust f6..f8",
     "attack_right": "R1 anchor->Beopgu Windup Right (cmu87g8p30003knksqbjeqvsx) f0,2,4,6 + R2 windup->Low Impact (cmu87gyd70003z6f53z6utgl8) f1,3,5,7 + R3 impact->anchor (cmu87mygh002113oeuhydp7ly) f0..7; lowest point f7",
-    "walk_left": "Glide Lean Left pose (cmu87uq7y000egygexmj23o91) loop (cmu8806fe0018oehf0vin6qfq) f0..7, baseline +7px",
-    "walk_right": "Glide Lean Right pose (cmu87uiit001a8d0ioaoix3i5) loop (cmu87zcik000jnqvxk3c5to39) f0..7, baseline +8px",
-    "rejected": "free-prompt motion (4 sheets) rotated the camera to the front or refused to move the shield arm; anchor->anchor glide loops were static"
+    "walk_left": "v2 (2026-09-19, user: cloud must keep the navy underside when moving): Glide Lean Left CloudLock pose (cmu8hqljf000zsy6ruzf2gm4t) loop (cmu8hvg5x0006oa5aablpgiaa) f0..7, baseline +0px; navy underside 81% of idle (v1 was 16%)",
+    "walk_right": "v2: Glide Lean Right CloudLock pose (cmu8hqg0m000tsy6rquw44mk9) loop v2 (cmu8i2n5j000812p4pfotk3ok) f0..7, baseline +0px; navy underside 82% (v1 23%). Loop v1 (cmu8hwwwo000gnbdhccyzsfsy) rejected: head turned to show the face on f3..f6",
+    "rejected": "free-prompt motion (4 sheets) rotated the camera to the front or refused to move the shield arm; anchor->anchor glide loops were static",
+    "cloud_lock": "Pose prompt must pin the ornate cloud (size, silhouette, red/teal swirls, gold dots, dark navy underside, no tail); the first lean poses stretched the cloud into a flat tailed shape and lost the navy underside"
   },
   "sampling": "linear (painted); must not enter smasher_pixel_textures.gd nearest gate",
   "sheets": [
@@ -28,25 +29,25 @@
     },
     {
       "key": "walk_left",
-      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "68530e166168bd4e6ec89357c005f61558e74d87339643820cbe9d46632b9225"
+      "sha256": "45170e8fa9be4c954bac019d299e0b6e9fbd4cc14cafe662383587ea719d1c95"
     },
     {
       "key": "walk_right",
-      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "653c923e7c202c96039dfd29f86212ba6593f0f19c18504faa0191047626ee0a"
+      "sha256": "35b95cb063b3a8155a6361d491c72b24d137ca317d50467e3371bec16343c0fc"
     },
     {
       "key": "attack_left",

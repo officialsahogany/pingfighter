@@ -28,7 +28,7 @@
 | 상태 | 파일 | 구성 |
 |---|---|---|
 | 대기 | `hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png` (8/10 v5 판을 정본으로 커밋) | 8f |
-| 걷기 좌/우 | `hanmiryang_rear_cloud_walk_{left,right}_lean_p2p_v1_4x2_160.png` | 8f 루프, 네이티브 좌우(미러 아님) |
+| 걷기 좌/우 | `hanmiryang_rear_cloud_walk_{left,right}_lean_p2p_v2_4x2_160.png` | 8f 루프, 네이티브 좌우(미러 아님). v2=구름 잠금(아래 참조) |
 | 공격 좌 | `hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png` | 16f, 방패 최대 돌출 f6~f8, f8~f12 유지 |
 | 공격 우 | `hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png` | 16f, 최저점 f7, f8~f9 유지 |
 | 대시 좌/우 | `hanmiryang_rear_cloud_dash_*` (8/10 v5 판을 정본으로 커밋) | 기존 |
@@ -60,6 +60,16 @@ y=129 에 맞췄다. 프레임0 vs idle 프레임0 bbox 차 1~2px → 전환 팝
   `smasher_cloud_promotion_smoke` RED(로그 `smokes_red_counterproof.log`).
 - `battle_fx_map_boundary_smoke` RED 12건은 HEAD 텍스트 상태에서도 동일 서명
   (선재, 본 변경과 무관).
+
+## v2 걷기 (2026-09-19 저녁, 사용자 지적: "서 있을 때 구름 하단의 남색 디테일이 이동할 때도 유지되면 좋겠다")
+
+v1 lean 포즈는 프롬프트가 구름 꼬리를 요구해 구름이 납작해지고 남색 밑단이
+사라졌다(남색 밑단 픽셀 idle 대비 16~23%). v2 는 `Glide Lean Left/Right CloudLock`
+포즈(구름 크기·실루엣·단청 문양·금점·남색 밑단 고정, 꼬리 금지)를 새로 만들고
+lean→lean 루프로 뽑았다. 결과: 남색 밑단 81~82%, 구름 폭 77~79(idle 77),
+프레임 간 모션 |dA| 7~17, 뒷모습 유지(피부 픽셀 ≤4; 오른쪽 루프 v1 은 f3~f6 에서
+고개가 돌아 얼굴이 보여 반려, v2 로 재생성). 기준 오프셋 0(포즈 프레이밍이
+anchor 와 일치). 수치 스크립트: `navy_metric.py`, `cloud_metric.py`.
 
 ## 알려진 점
 

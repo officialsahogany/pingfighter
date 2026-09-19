@@ -104,13 +104,12 @@ func _run() -> void:
 
 
 func _verify_catalog_walk_right_mapping() -> void:
-	# Painted lean-glide walk right f0 (2026-09-19): foot_l=(38,126), foot_r=(104,126)
-	# (the bottom band spans the cloud body plus its trailing tail).
+	# Painted lean-glide walk right f0 (v2, cloud-locked, 2026-09-19): foot_l=(49,128), foot_r=(99,128).
 	var dest := Rect2(100.0, 200.0, 80.0, 80.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "right", 0, dest)
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk right f0 should resolve both foot sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 38.0 / 160.0 * 80.0, 200.0 + 126.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 104.0 / 160.0 * 80.0, 200.0 + 126.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 49.0 / 160.0 * 80.0, 200.0 + 128.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 99.0 / 160.0 * 80.0, 200.0 + 128.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
 
 
 func _verify_catalog_left_mirror_swaps_ids() -> void:
@@ -118,8 +117,8 @@ func _verify_catalog_left_mirror_swaps_ids() -> void:
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "left", 0, dest)
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk left f0 should resolve native sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(51.0, 127.0), "walk left foot_l uses its authored painted anchor")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(115.0, 127.0), "walk left foot_r uses its authored painted anchor")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(47.0, 125.0), "walk left foot_l uses its authored painted anchor")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(98.0, 125.0), "walk left foot_r uses its authored painted anchor")
 	var dash_right: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "right", 0, dest)
 	var dash_left: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "left", 0, dest)
 	_expect_vec(dash_left.foot_l, Vector2(160.0 - dash_right.foot_r.x, dash_right.foot_r.y), "dash fallback mirrors x and swaps foot ids")

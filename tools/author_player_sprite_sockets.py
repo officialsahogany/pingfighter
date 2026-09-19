@@ -66,7 +66,7 @@ SHEETS = [
     {
         "motion": "walk",
         "direction": "left",
-        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png",
         "cols": 4,
         "rows": 2,
         "frames": 8,
@@ -74,7 +74,7 @@ SHEETS = [
     {
         "motion": "walk",
         "direction": "right",
-        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v1_4x2_160.png",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png",
         "cols": 4,
         "rows": 2,
         "frames": 8,

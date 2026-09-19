@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx4rw0xyoevl5"
-path="res://.godot/imported/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png-abd6b49bfbfde02bc9b605beae07763c.ctex"
+uid="uid://ckhy0cshw13pk"
+path="res://.godot/imported/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png-44bdca2d058e7ef1685ec9d933ce1c1b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png"
-dest_files=["res://.godot/imported/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png-abd6b49bfbfde02bc9b605beae07763c.ctex"]
+source_file="res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
+dest_files=["res://.godot/imported/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png-44bdca2d058e7ef1685ec9d933ce1c1b.ctex"]
 
 [params]
 
