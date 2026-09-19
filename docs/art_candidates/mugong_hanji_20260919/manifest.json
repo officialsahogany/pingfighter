@@ -1,0 +1,1171 @@
+{
+  "phase": "static_silhouette_review",
+  "base": "fc8625bce57558e5bd9a214c8e6882c213a1b53e",
+  "static_count": 19,
+  "sheet_count_produced": 0,
+  "sheet_count_after_static_approval": 9,
+  "main_tree_edited": false,
+  "runtime_promoted": false,
+  "entries": [
+    {
+      "id": "overload_circuit",
+      "name": "벽력추진",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
+      "static_sha256": "803603bb064e5bf0fd3e9e80d1399759f02cb48dcff1d544aca55dc86c59d75e",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "A single ball with a broad crimson-violet lightning stroke; a propulsion cue, not an electronic circuit.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/overload_circuit_hanji_watercolor_v1.png",
+      "candidate": "overload_circuit_hanji_watercolor_v1.png",
+      "sha256": "ae082becbed9afe1fbbf2be0ea45bb97b80a6a97d5a831cadc300d95f424c8c8",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-069a9316-273f-4874-9191-a067248dc5b9.png",
+      "generator_sha256": "ae082becbed9afe1fbbf2be0ea45bb97b80a6a97d5a831cadc300d95f424c8c8",
+      "prompt": "prompts/overload_circuit.txt",
+      "prompt_sha256": "7f8df7d27274386277619ba6b236445e5679229237fed7f1d0987e7e5f0aa040",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 302,
+      "near_transparent_pixels_alpha_1_2": 11688,
+      "paper_annulus_sample_median_rgb": [
+        216.0,
+        193.0,
+        158.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        37.3,
+        166.1,
+        215.1
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
+      "old_static_current_sha256": "803603bb064e5bf0fd3e9e80d1399759f02cb48dcff1d544aca55dc86c59d75e",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "reverb",
+      "name": "잔향",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/reverb_orb.png",
+      "static_sha256": "34e51376af423429b97b8cc62e4fd72199a0a930d7326a546fec1249177e3b03",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "Three offset ink echoes trailing from one spiritual mark; quiet violet ripples, not a sound-control UI.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/reverb_hanji_watercolor_v1.png",
+      "candidate": "reverb_hanji_watercolor_v1.png",
+      "sha256": "b7bddc455099f2d96a8c7556fe3874f2700818a228c23d228e6487e83bc281cf",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-0b492757-fd0a-47e5-972c-3e836d9f03fb.png",
+      "generator_sha256": "b7bddc455099f2d96a8c7556fe3874f2700818a228c23d228e6487e83bc281cf",
+      "prompt": "prompts/reverb.txt",
+      "prompt_sha256": "3388534cfdda57e63e78764ddd8111bccf390cd24016d974cdd11a27d605623f",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 601,
+      "near_transparent_pixels_alpha_1_2": 11653,
+      "paper_annulus_sample_median_rgb": [
+        218.0,
+        196.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        40.2,
+        177.6,
+        214.5
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/reverb_orb.png",
+      "old_static_current_sha256": "34e51376af423429b97b8cc62e4fd72199a0a930d7326a546fec1249177e3b03",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "golden_trajectory",
+      "name": "황금 궤적",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
+      "static_sha256": "3a602e8db6c36fec8d02b367cee0a51eaac7fae1df3c54233b4b9a2608867163",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "One ochre-gold ball trajectory bouncing once off a simple stone edge.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/golden_trajectory_hanji_watercolor_v1.png",
+      "candidate": "golden_trajectory_hanji_watercolor_v1.png",
+      "sha256": "ac1815bf23c590c9f393e542f9483344a64b74d5f34bb0bd5916ebe6c0c7b3fc",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-4ad90c85-dcda-4ba9-9547-a69e9c8d0948.png",
+      "generator_sha256": "ac1815bf23c590c9f393e542f9483344a64b74d5f34bb0bd5916ebe6c0c7b3fc",
+      "prompt": "prompts/golden_trajectory.txt",
+      "prompt_sha256": "966ec219be451603328677e78e5c2aa8a9abcad3afe6c431442e5ae6b96f0602",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "center_alpha": 253,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 258,
+      "near_transparent_pixels_alpha_1_2": 7817,
+      "paper_annulus_sample_median_rgb": [
+        220.0,
+        196.0,
+        160.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        82.3,
+        201.4,
+        226.3
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
+      "old_static_current_sha256": "3a602e8db6c36fec8d02b367cee0a51eaac7fae1df3c54233b4b9a2608867163",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "static_field",
+      "name": "정전기장",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+      "static_sha256": "342e21a6c89d73933df0fa03f663689d12e8f8977a033921224dd47ed3db4771",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "A calm circular protective boundary with a few large muted blue electrical branches; no crosshair or targeting UI.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/static_field_hanji_watercolor_v1.png",
+      "candidate": "static_field_hanji_watercolor_v1.png",
+      "sha256": "9384ede38241270b5f52fc03d421e4aa9f3ef22d0443eac2c4615160ce782a2e",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-922148c0-38e7-4144-9588-50082611ea4c.png",
+      "generator_sha256": "9384ede38241270b5f52fc03d421e4aa9f3ef22d0443eac2c4615160ce782a2e",
+      "prompt": "prompts/static_field.txt",
+      "prompt_sha256": "6c4fc284b840c7085f6819f094428f7529dd103fe8b79bc4db94bd3ee3baff1d",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 175,
+      "near_transparent_pixels_alpha_1_2": 9196,
+      "paper_annulus_sample_median_rgb": [
+        214.0,
+        192.0,
+        160.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        44.3,
+        150.0,
+        212.8
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+      "old_static_current_sha256": "342e21a6c89d73933df0fa03f663689d12e8f8977a033921224dd47ed3db4771",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "triumph_kindle",
+      "name": "개선점화",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+      "static_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "A single warm ember in a shallow traditional brazier, broad brush flame and subtle smoke.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/triumph_kindle_hanji_watercolor_v1.png",
+      "candidate": "triumph_kindle_hanji_watercolor_v1.png",
+      "sha256": "2b2755799076347c4a77057ee804e42f87f4d652617c2080132225eed61b30a7",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-84b7318d-0bfb-4211-a508-e609cb327d8f.png",
+      "generator_sha256": "2b2755799076347c4a77057ee804e42f87f4d652617c2080132225eed61b30a7",
+      "prompt": "prompts/triumph_kindle.txt",
+      "prompt_sha256": "1d5ba9d4a83488906515506a6122948a78788fa29d0967e14e4508d15453acf2",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 103,
+      "near_transparent_pixels_alpha_1_2": 9358,
+      "paper_annulus_sample_median_rgb": [
+        217.0,
+        193.0,
+        159.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        47.0,
+        144.2,
+        205.9
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+      "old_static_current_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "recycle_protocol",
+      "name": "절처봉생",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
+      "static_sha256": "fa63d635fd3831fe3434976ba21486ba5d89d0e2bd057146a0919dea6dbe7ad1",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "Two broad returning ink strokes replenishing paired red dash beads; no recycling-logo arrows.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/recycle_protocol_hanji_watercolor_v1.png",
+      "candidate": "recycle_protocol_hanji_watercolor_v1.png",
+      "sha256": "90ac0be5ef6cf1b51abe62c25ad8427cd3ad72f5264f790195d1074fa56ec07a",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-ffd7142a-14e1-422d-a5bb-5f2585955b32.png",
+      "generator_sha256": "90ac0be5ef6cf1b51abe62c25ad8427cd3ad72f5264f790195d1074fa56ec07a",
+      "prompt": "prompts/recycle_protocol.txt",
+      "prompt_sha256": "4ffea90867904a69dffdcb842744b142c808b3f7fc4830991d31f4052db022d3",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 191,
+      "near_transparent_pixels_alpha_1_2": 10909,
+      "paper_annulus_sample_median_rgb": [
+        218.0,
+        197.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        36.1,
+        173.5,
+        213.8
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
+      "old_static_current_sha256": "fa63d635fd3831fe3434976ba21486ba5d89d0e2bd057146a0919dea6dbe7ad1",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "meridian_expand",
+      "name": "기맥 확장",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
+      "static_sha256": "f20b36169f6f30b3d22496440d2b3e2aa695da07c61c6f244485b89dcf7b88e3",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "A central meridian branching into a newly opened large empty seal-space; no network or tech wheel.",
+      "approved_frame": "hanji + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/meridian_expand_hanji_watercolor_v1.png",
+      "candidate": "meridian_expand_hanji_watercolor_v1.png",
+      "sha256": "d949f5a0b1ee3f1ce332caff370e09c699e255143f7094bba00474740a5068ce",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-7606237c-2df5-4163-8efb-866a2bbc77f5.png",
+      "generator_sha256": "d949f5a0b1ee3f1ce332caff370e09c699e255143f7094bba00474740a5068ce",
+      "prompt": "prompts/meridian_expand.txt",
+      "prompt_sha256": "982810061e824b3f0b816d97294fb9c775cbf448d6a9b2bbdf19e6cd83fcd80b",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 253,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 507,
+      "near_transparent_pixels_alpha_1_2": 12725,
+      "paper_annulus_sample_median_rgb": [
+        216.0,
+        195.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        38.4,
+        188.4,
+        211.0
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
+      "old_static_current_sha256": "f20b36169f6f30b3d22496440d2b3e2aa695da07c61c6f244485b89dcf7b88e3",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "core_stabilize",
+      "name": "합일 안정화",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+      "static_sha256": "17474e47b6957a5a624ade02d8b4bd367aa08c28f225d294844ca19d2cd6ef6a",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2",
+      "approved_motif": "Two wavering ink currents resting into a steady central cinnabar seal; no faceted yellow crystal.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/core_stabilize_hanji_watercolor_v1.png",
+      "candidate": "core_stabilize_hanji_watercolor_v1.png",
+      "sha256": "c608210d4cc27b8bb414cf9dc73815bfc8ca4b2c577757b69b5ab50ace9ae1d5",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-54216e96-6c1f-4bc6-805f-0e2c0b95e1ae.png",
+      "generator_sha256": "c608210d4cc27b8bb414cf9dc73815bfc8ca4b2c577757b69b5ab50ace9ae1d5",
+      "prompt": "prompts/core_stabilize.txt",
+      "prompt_sha256": "300ceba66a2b78d144fa5bf7783e07569e69156034e39421dcb356f116d56273",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 358,
+      "near_transparent_pixels_alpha_1_2": 16905,
+      "paper_annulus_sample_median_rgb": [
+        220.0,
+        198.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        38.8,
+        197.8,
+        210.4
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+      "old_static_current_sha256": "17474e47b6957a5a624ade02d8b4bd367aa08c28f225d294844ca19d2cd6ef6a",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+      "old_sheet_current_sha256": "b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2"
+    },
+    {
+      "id": "limit_break",
+      "name": "한계 돌파",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+      "static_sha256": "9199ac6da67fd62794553316b4c3576b39492610cde78b75c9984ac3bc5cc517",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a",
+      "approved_motif": "One thick ink boundary opening as a clear rising ochre brushstroke passes through it; no UI up-arrow or sword badge.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/limit_break_hanji_watercolor_v1.png",
+      "candidate": "limit_break_hanji_watercolor_v1.png",
+      "sha256": "745bfe40e794376ef5d09224ab74397808271e90935665cd05d74962a18a0e77",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-57de1d9f-4c83-4b1d-a369-564d5ae63e24.png",
+      "generator_sha256": "745bfe40e794376ef5d09224ab74397808271e90935665cd05d74962a18a0e77",
+      "prompt": "prompts/limit_break.txt",
+      "prompt_sha256": "7595ce2e4fba8bb76638657f7fd2deba587dd0f5336eb966ec599062ef73baa8",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 102,
+      "near_transparent_pixels_alpha_1_2": 12495,
+      "paper_annulus_sample_median_rgb": [
+        218.0,
+        194.0,
+        162.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        37.1,
+        170.6,
+        208.2
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+      "old_static_current_sha256": "9199ac6da67fd62794553316b4c3576b39492610cde78b75c9984ac3bc5cc517",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+      "old_sheet_current_sha256": "3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a"
+    },
+    {
+      "id": "dual_catalyst",
+      "name": "이중 촉매",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+      "static_sha256": "f3d7d12d7fe8d64c63bafcf8bd78933fa4293c30e3c84cc1e2dcf9a08706bc4e",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603",
+      "approved_motif": "Two interlocking pale-jade and muted-cinnabar pigment drops; no neon spheres or scientific atom graphic.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/dual_catalyst_hanji_watercolor_v1.png",
+      "candidate": "dual_catalyst_hanji_watercolor_v1.png",
+      "sha256": "dcd30ce370d87a60e1029d24e9a690b462938022e8dc91cc822165b1806cdeb4",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-37207742-7844-4894-ba3c-c82245684570.png",
+      "generator_sha256": "dcd30ce370d87a60e1029d24e9a690b462938022e8dc91cc822165b1806cdeb4",
+      "prompt": "prompts/dual_catalyst.txt",
+      "prompt_sha256": "77c0f2d3f04fafb40c74bf023247e305aca21bc85b8349d87703973b12ef6d86",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 437,
+      "near_transparent_pixels_alpha_1_2": 15542,
+      "paper_annulus_sample_median_rgb": [
+        219.0,
+        197.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        50.1,
+        129.8,
+        211.2
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+      "old_static_current_sha256": "f3d7d12d7fe8d64c63bafcf8bd78933fa4293c30e3c84cc1e2dcf9a08706bc4e",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+      "old_sheet_current_sha256": "0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603"
+    },
+    {
+      "id": "linked_arsenal",
+      "name": "연환병장",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+      "static_sha256": "31044c0be6d76e4af9ff7d10f3014dbfbaf94aaa7d329bc0f20ba223e9fe37ff",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472",
+      "approved_motif": "A simple pair of linked traditional equipment charms joined by a broad ink arc; no extra tiny arsenal.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/linked_arsenal_hanji_watercolor_v1.png",
+      "candidate": "linked_arsenal_hanji_watercolor_v1.png",
+      "sha256": "21c81a499ac3b05be0533942643583bf33a23d723424f3ad7aeac6156001f6eb",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-893250a8-d6bd-4a16-9795-c30f1e92b021.png",
+      "generator_sha256": "21c81a499ac3b05be0533942643583bf33a23d723424f3ad7aeac6156001f6eb",
+      "prompt": "prompts/linked_arsenal.txt",
+      "prompt_sha256": "26c0e05cde7c73345b1fa03d30af6d931c72df8658ff42863d62a20b529fbfc6",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 253,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 134,
+      "near_transparent_pixels_alpha_1_2": 15216,
+      "paper_annulus_sample_median_rgb": [
+        220.0,
+        197.0,
+        165.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        52.4,
+        188.6,
+        209.7
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+      "old_static_current_sha256": "31044c0be6d76e4af9ff7d10f3014dbfbaf94aaa7d329bc0f20ba223e9fe37ff",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+      "old_sheet_current_sha256": "46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472"
+    },
+    {
+      "id": "returning_light_step",
+      "name": "회광환보",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+      "static_sha256": "6b6b548800930387697f5511b0c0590fd1e9ba4eb9bce55422f7cbc6ab334c31",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3",
+      "approved_motif": "A single returning footstep and one broad moonlit ink trail; no full-body figure or electric-blue flame.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/returning_light_step_hanji_watercolor_v1.png",
+      "candidate": "returning_light_step_hanji_watercolor_v1.png",
+      "sha256": "38c621b2999fa9752f15967cbfded1eb2c41a089cd01d7ec32236d3af5cb5496",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-e87da1fb-c502-492c-b8d0-a04b7f9a498e.png",
+      "generator_sha256": "38c621b2999fa9752f15967cbfded1eb2c41a089cd01d7ec32236d3af5cb5496",
+      "prompt": "prompts/returning_light_step.txt",
+      "prompt_sha256": "db758bfb150ef1a0f75e76128c151b8bedad9e9c24d20f1a16d70298d0aef7ae",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 928,
+      "near_transparent_pixels_alpha_1_2": 18483,
+      "paper_annulus_sample_median_rgb": [
+        221.0,
+        200.0,
+        168.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        32.9,
+        178.7,
+        221.2
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+      "old_static_current_sha256": "6b6b548800930387697f5511b0c0590fd1e9ba4eb9bce55422f7cbc6ab334c31",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+      "old_sheet_current_sha256": "3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3"
+    },
+    {
+      "id": "spellbreaker_guard",
+      "name": "파법호신결",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+      "static_sha256": "b60a4cc2d14cbc5543c955f6fa3b22fecefe3545237ba8da78c9cd8a0c2a323f",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91",
+      "approved_motif": "A large broken hostile ink stroke deflected by a calm round protective seal; no hexagonal neon shield.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/spellbreaker_guard_hanji_watercolor_v1.png",
+      "candidate": "spellbreaker_guard_hanji_watercolor_v1.png",
+      "sha256": "452ccb26611b8c90eae97b9bd6f92617d4babd98a8f290a1bb5094c2aaa5945b",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-60ce161f-b2a9-44fe-a445-80a02d5569e2.png",
+      "generator_sha256": "452ccb26611b8c90eae97b9bd6f92617d4babd98a8f290a1bb5094c2aaa5945b",
+      "prompt": "prompts/spellbreaker_guard.txt",
+      "prompt_sha256": "05f3f17daf334b9fe1b601369ffb0fe714e9407f8c3168f0e25ee8fd565a1c26",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 253,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 261,
+      "near_transparent_pixels_alpha_1_2": 15211,
+      "paper_annulus_sample_median_rgb": [
+        220.0,
+        198.0,
+        167.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        42.8,
+        167.3,
+        210.2
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+      "old_static_current_sha256": "b60a4cc2d14cbc5543c955f6fa3b22fecefe3545237ba8da78c9cd8a0c2a323f",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+      "old_sheet_current_sha256": "7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "name": "허실쌍투",
+      "phase": 1,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
+      "static_sha256": "934c4e8f397813092de63a4ea1d6c93df269f531579ae71bd56d7a1ea31109f2",
+      "sheet_source": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 250,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "sheet_sha256": "6ba5524aab34f0e9c7d78c54faa686e802798f2b61797913f70ac65a0054121d",
+      "approved_motif": "One clear throwing silhouette and a single softer offset echo; muted blue-violet pigments.",
+      "approved_frame": "hanji + restrained thin gold leaf edge + one muted red seal",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/spectral_twin_throw_hanji_watercolor_v1.png",
+      "candidate": "spectral_twin_throw_hanji_watercolor_v1.png",
+      "sha256": "de92c085f68a49b44f26daf960f54916ea95e39589d64a873432b6789e8b7e2e",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-dfe34373-20a0-4db4-a4d7-159ec9cd0297.png",
+      "generator_sha256": "de92c085f68a49b44f26daf960f54916ea95e39589d64a873432b6789e8b7e2e",
+      "prompt": "prompts/spectral_twin_throw.txt",
+      "prompt_sha256": "90694512e7854fcc172e7252a4c50a8330b4a922efb07137da2003b3430463e2",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 371,
+      "near_transparent_pixels_alpha_1_2": 15130,
+      "paper_annulus_sample_median_rgb": [
+        219.0,
+        197.0,
+        167.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        35.5,
+        197.5,
+        206.9
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        128,
+        128
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
+      "old_static_current_sha256": "934c4e8f397813092de63a4ea1d6c93df269f531579ae71bd56d7a1ea31109f2",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
+      "old_sheet_current_sha256": "6ba5524aab34f0e9c7d78c54faa686e802798f2b61797913f70ac65a0054121d"
+    },
+    {
+      "id": "dash_amplification",
+      "name": "활주구슬",
+      "phase": 2,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/dash_amplification_perk_icon.png",
+      "static_sha256": "0875f4dbd9053c4ca20380ec22b39df30501aa705322484f908cf1f6d45831e1",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "Preserve the red dash-bead symbol, painted as a warm muted red orb on hanji; no glass specular or shiny metal loop.",
+      "approved_frame": "hanji family; keep current rarity metadata",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/dash_amplification_hanji_watercolor_v1.png",
+      "candidate": "dash_amplification_hanji_watercolor_v1.png",
+      "sha256": "c9ab243c22b30ed0999952d5c67b8e11f0b4202c045de2c7d91e3fdea178ca50",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-63f1b122-3edf-4551-9f25-1532ae2db7b8.png",
+      "generator_sha256": "c9ab243c22b30ed0999952d5c67b8e11f0b4202c045de2c7d91e3fdea178ca50",
+      "prompt": "prompts/dash_amplification.txt",
+      "prompt_sha256": "e235ceb75b2b1011607bd0afb97c02949bd0996a8f01c0fa276963387ff9435a",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 239,
+      "near_transparent_pixels_alpha_1_2": 11006,
+      "paper_annulus_sample_median_rgb": [
+        215.0,
+        192.0,
+        160.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        30.8,
+        142.0,
+        207.9
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/dash_amplification_perk_icon.png",
+      "old_static_current_sha256": "0875f4dbd9053c4ca20380ec22b39df30501aa705322484f908cf1f6d45831e1",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "banana_master",
+      "name": "바나나의달인",
+      "phase": 2,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/banana_master_perk_icon.png",
+      "static_sha256": "d1e618fa77216c9d5d2f5e678410d5e673e5b828b4ab50ed639c90d34edc9f6f",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "Exactly two readable bananas with a gentle complementary ink motion arc; no neon purple vortex.",
+      "approved_frame": "hanji family; keep current rarity metadata",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/banana_master_hanji_watercolor_v1.png",
+      "candidate": "banana_master_hanji_watercolor_v1.png",
+      "sha256": "c779a32efc74da50ae5fae1f2fba43d5366f1ae6b8991dd7170511a48578941b",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-43ddaab7-c71a-4ba2-b323-9e27634d7301.png",
+      "generator_sha256": "c779a32efc74da50ae5fae1f2fba43d5366f1ae6b8991dd7170511a48578941b",
+      "prompt": "prompts/banana_master.txt",
+      "prompt_sha256": "2cf06de4e49aa6dba799789dd3bbd27190830f0e3adbdc199e0265e083c4dddb",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 253,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 38,
+      "near_transparent_pixels_alpha_1_2": 8958,
+      "paper_annulus_sample_median_rgb": [
+        218.0,
+        194.0,
+        161.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        104.2,
+        190.8,
+        212.4
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/banana_master_perk_icon.png",
+      "old_static_current_sha256": "d1e618fa77216c9d5d2f5e678410d5e673e5b828b4ab50ed639c90d34edc9f6f",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    },
+    {
+      "id": "instant_gauge_full",
+      "name": "풀게이징",
+      "phase": 2,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/instant_gauge_full_perk_icon.png",
+      "static_sha256": "34029409d94654b2a72c727ab841547788e42e0dcd632119cecfa41a7ae63a23",
+      "sheet_source": "res://assets/sprites/perks/instant_gauge_full_perk_icon_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 110,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        4096,
+        512
+      ],
+      "sheet_sha256": "952ec9524f4105fe22c9c21ded1f937bdd120f116739b3785a7fa0ba635e1c53",
+      "approved_motif": "A traditional qi vessel filled with calm spiritual ink and a broad rising breath; no battery or modern charging symbol.",
+      "approved_frame": "hanji family; keep current rarity metadata",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/instant_gauge_full_hanji_watercolor_v1.png",
+      "candidate": "instant_gauge_full_hanji_watercolor_v1.png",
+      "sha256": "ab7b0ecce815411e0ff50f5d70217cd9683c697820d5071f0d0c9db5e3838394",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-d784879b-285b-45b2-8432-9a79c4dc36b1.png",
+      "generator_sha256": "ab7b0ecce815411e0ff50f5d70217cd9683c697820d5071f0d0c9db5e3838394",
+      "prompt": "prompts/instant_gauge_full.txt",
+      "prompt_sha256": "08c269953b31ee50ca751417278d52d6913bb5f8b13222347c3d5b9518021bef",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 94,
+      "near_transparent_pixels_alpha_1_2": 9268,
+      "paper_annulus_sample_median_rgb": [
+        217.0,
+        194.0,
+        162.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        44.3,
+        160.4,
+        211.4
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        512,
+        512
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/instant_gauge_full_perk_icon.png",
+      "old_static_current_sha256": "34029409d94654b2a72c727ab841547788e42e0dcd632119cecfa41a7ae63a23",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/instant_gauge_full_perk_icon_sheet.png",
+      "old_sheet_current_sha256": "952ec9524f4105fe22c9c21ded1f937bdd120f116739b3785a7fa0ba635e1c53"
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "name": "원숭이은혜",
+      "phase": 2,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/instant_monkey_blessing_perk_icon.png",
+      "static_sha256": "e1e21960d54e2b04c42615faf09a86c2dfdd1bad1b70ca04d304b7b9ba8c796c",
+      "sheet_source": "res://assets/sprites/perks/instant_monkey_blessing_perk_icon_sheet.png",
+      "sheet_frames": 8,
+      "frame_interval_msec": 110,
+      "status": "static_silhouette_review_pending",
+      "sheet_size": [
+        4096,
+        512
+      ],
+      "sheet_sha256": "01978809a1a894f3c1443b75c980e7cfd45af68a74396d4c4375d0addf64f4e5",
+      "approved_motif": "A folk-painted monkey carrying a small supply bundle; recognisable simple face, not a glossy gold mascot.",
+      "approved_frame": "hanji family; keep current rarity metadata",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/instant_monkey_blessing_hanji_watercolor_v1.png",
+      "candidate": "instant_monkey_blessing_hanji_watercolor_v1.png",
+      "sha256": "1194b3aeec4e20476f35261f8f26ec16bc82de9541785c1e91de6264ac4163ae",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-db196622-adc5-4a91-a90c-b212381b18e6.png",
+      "generator_sha256": "1194b3aeec4e20476f35261f8f26ec16bc82de9541785c1e91de6264ac4163ae",
+      "prompt": "prompts/instant_monkey_blessing.txt",
+      "prompt_sha256": "09691b0e46e9722f387fa463202fdb23a91df7c6414bdea930ffd5e5cab2d831",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 90,
+      "near_transparent_pixels_alpha_1_2": 9752,
+      "paper_annulus_sample_median_rgb": [
+        218.0,
+        195.0,
+        161.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        63.7,
+        116.4,
+        207.0
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        512,
+        512
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/instant_monkey_blessing_perk_icon.png",
+      "old_static_current_sha256": "e1e21960d54e2b04c42615faf09a86c2dfdd1bad1b70ca04d304b7b9ba8c796c",
+      "old_source_matches_audit": true,
+      "old_sheet_source": "D:/main/bosspong/godot/assets/sprites/perks/instant_monkey_blessing_perk_icon_sheet.png",
+      "old_sheet_current_sha256": "01978809a1a894f3c1443b75c980e7cfd45af68a74396d4c4375d0addf64f4e5"
+    },
+    {
+      "id": "kick_enhance",
+      "name": "천각심법",
+      "phase": 3,
+      "conditional_on_person_rule_b": false,
+      "static_source": "res://assets/sprites/perks/kick_enhance_mugong_icon.png",
+      "static_sha256": "639d10dc3f4db9c3aeb38b6e361c6d9c93860f43e6f0f9461c5e6242f3dbb896",
+      "sheet_source": "",
+      "sheet_frames": 0,
+      "frame_interval_msec": 0,
+      "status": "static_silhouette_review_pending",
+      "approved_motif": "a boot/foot impact and one violet-wine afterimage, no face/full-body character.",
+      "approved_frame": "hanji family; keep current rarity metadata",
+      "source": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/kick_enhance_hanji_watercolor_v1.png",
+      "candidate": "kick_enhance_hanji_watercolor_v1.png",
+      "sha256": "083a73753bec238197d72caa7b4043eed0fa5f0f226c0bd4e0fa07d834bef62a",
+      "generator_source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-0a661ecc-fe46-4d1e-81ba-bd60ba604990.png",
+      "generator_sha256": "083a73753bec238197d72caa7b4043eed0fa5f0f226c0bd4e0fa07d834bef62a",
+      "prompt": "prompts/kick_enhance.txt",
+      "prompt_sha256": "b009c03e13005bac9b2b6214057aadbaae5c0417cb94c358c5e23f4369809641",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "center_alpha": 252,
+      "outside_98pct_max_alpha": 1,
+      "outside_98pct_nonzero_pixels": 68,
+      "near_transparent_pixels_alpha_1_2": 10166,
+      "paper_annulus_sample_median_rgb": [
+        216.0,
+        193.0,
+        161.0
+      ],
+      "inner_luma_p05_p50_p95": [
+        29.7,
+        152.9,
+        211.4
+      ],
+      "raw_copy_exact": true,
+      "static_target_size": [
+        256,
+        256
+      ],
+      "size_preparation_pending": true,
+      "external_alpha_cleanup_pending": true,
+      "old_static_source": "D:/main/bosspong/godot/assets/sprites/perks/kick_enhance_mugong_icon.png",
+      "old_static_current_sha256": "639d10dc3f4db9c3aeb38b6e361c6d9c93860f43e6f0f9461c5e6242f3dbb896",
+      "old_source_matches_audit": true,
+      "old_sheet_source": ""
+    }
+  ],
+  "references": [
+    {
+      "id": "wash_extension",
+      "source": "D:/main/bosspong/docs/art_candidates/mugong_wash_20260919/extension_gear_mugong_icon_wash_v1.png",
+      "sha256": "c7b41c0d12b9a61b95b3781fa0e8c6e1d478d1a42035134205e511c8031d0230"
+    },
+    {
+      "id": "wash_blade",
+      "source": "D:/main/bosspong/docs/art_candidates/mugong_wash_20260919/blade_amp_mugong_icon_wash_v1.png",
+      "sha256": "7c3a861d1f847270a497348231b287802b3a7fa6c944ea66fb7593b714169769"
+    },
+    {
+      "id": "chosik_cleanse",
+      "source": "D:/main/bosspong/docs/art_candidates/chosik_unified_20260918/smasher_cleanse_skill_orb_watercolor_unified_v1.png",
+      "sha256": "206be18cc32b19412cdb5ee8a9ca49e39daf139bc933f13637614edeb5bbec01"
+    },
+    {
+      "id": "chosik_soul",
+      "source": "D:/main/bosspong/docs/art_candidates/chosik_unified_20260918/soul_summon_art_skill_orb_watercolor_unified_v1.png",
+      "sha256": "b00ea1da04c69d6faf5da9df35f1381d5dfe0958c3260b4876745d8119cf12ed"
+    }
+  ],
+  "note": "Raw imagegen RGBA is preserved. Tiny residual alpha and final source-size preparation remain before promotion. Metrics are not a watercolor style percentage."
+}

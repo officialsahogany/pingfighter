@@ -1,0 +1,142 @@
+[
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
+    "source_md5": "b9f40f1075cffba392199ccc94e9f219",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/reverb_orb.png",
+    "source_md5": "7143605e7a299eddf9177e19f1fe974d",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
+    "source_md5": "bc485c9e56e94407bc72cc10a139fc20",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+    "source_md5": "3295438d5cefb7cc123d7e6fc9003f9b",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+    "source_md5": "415905fda58fb2ccb7ebcc9110a8dc3b",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
+    "source_md5": "031394a6ca7928dccf3668be2848b7c3",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
+    "source_md5": "6fad133e602ffa82e2a70afa846e2d03",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+    "source_md5": "b2a5327c83d3d437286f223536bc8b35",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+    "source_md5": "8030ccd4d8fdd5297a8e9e7b9927ba32",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+    "source_md5": "37250fee281263f81e84cb69e6a29b60",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+    "source_md5": "a561388e7707866ba9d281e81a21354d",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+    "source_md5": "51867ef8401ce6e1393b3bddc3b34489",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+    "source_md5": "4add62e63ca940e3409aec26762877a3",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+    "source_md5": "8b22533cceee006a9aeaadcce6f9c238",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+    "source_md5": "040de350aca1e4ac6d191018e7db258b",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+    "source_md5": "2d0fafed4d0aba95272701974ecfeab1",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+    "source_md5": "679bccb2bacf96a5d7d8d4c981e161d0",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+    "source_md5": "359856d22465d252b5e10888a103f70f",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+    "source_md5": "060ede176447e0580756e05507aafe4c",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
+    "source_md5": "6216e32e40aa2a76a7e38a6e1b20ebba",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
+    "source_md5": "eae07cd527b0738de0f12f509d7a3d31",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/dash_amplification_perk_icon.png",
+    "source_md5": "f02e71a97f5ca7627dd2d8d7c7e8af6f",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/banana_master_perk_icon.png",
+    "source_md5": "bde81fe79386496cef767b77fb05b93d",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/instant_gauge_full_perk_icon.png",
+    "source_md5": "fb21d3f8cfe3a3314e694752c5f50ac4",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/instant_gauge_full_perk_icon_sheet.png",
+    "source_md5": "31af22f341b02411c517010105830cd8",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/instant_monkey_blessing_perk_icon.png",
+    "source_md5": "a1fe2150cbeea44cfe59ab9a8fb2bd3f",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/instant_monkey_blessing_perk_icon_sheet.png",
+    "source_md5": "c9bf856019aa952580d3cc7ccad448dd",
+    "materialized_current": true
+  },
+  {
+    "path": "godot/assets/sprites/perks/kick_enhance_mugong_icon.png",
+    "source_md5": "401513d9b78b820010d346a88e96f6ed",
+    "materialized_current": true
+  }
+]

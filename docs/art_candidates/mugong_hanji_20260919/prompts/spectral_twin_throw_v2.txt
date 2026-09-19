@@ -1,0 +1,9 @@
+Precisely edit this Korean hanji watercolor perk icon. Replace BOTH the solid throwing weapon and its softer offset echo with a STRAIGHT RINGLESS FLYING DAGGER (비도/飛刀), not a kunai. The handle MUST be a solid narrow rectangular straight grip ending in a plain flat cap: NO hole, NO circular pommel, NO ring, NO loop, NO round end. Blade is a long narrow straight double-edged leaf profile with a modest point, shallow simple shoulder, not the wide triangular kunai blade. The main knife remains diagonal lower-left to upper-right, same overall length and position, dark indigo matte watercolor ink. Preserve exactly ONE faint parallel violet afterimage, likewise ringless, beneath and behind it. No ninja stars, no Japanese ninja iconography. Preserve paper disc size and tone RGB216/195/166, tiny lower-right red seal, thin matte antique gold-leaf edge, watercolor softness, negative space, and existing motion wash. Only change the two weapon silhouettes. Transparent exterior/corners alpha0.
+
+Hand-painted Korean Joseon folk-art perk emblem on a round sheet of hanji paper: soft watercolor ink-wash
+(담채), broad pigment masses with gently bleeding secondary edges, matte surface, muted mid-low saturation
+(deep ink, ochre, cinnabar, muted jade, indigo accents), one large clear central symbol readable at 32 px,
+small details reduced, no dry rubbing/crackle texture, no thin scratchy lines, no neon, no glass or metal
+gloss, no 3D bevel, no pixel outline, no text. Square RGBA, genuine alpha 0 outside the paper disc and at all
+four corners, disc fills ~94% of the canvas, centred. Same brush language and value range as the
+환격전 skill-orb watercolor set (chosik_unified_20260918), but on paper, not a navy orb.

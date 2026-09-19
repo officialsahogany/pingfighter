@@ -1,0 +1,20 @@
+{
+  "status": "static_review_pending",
+  "png_hashes": {
+    "comparison_01.png": "f1ddbf8e6e5b951a8e4bcf3b520349a9a97c72c1ff6922f2426fb83406758754",
+    "comparison_02.png": "5bbd3418533dd8168645d79d8a04d74fca2e312c9eb395dcdf4a18d8a538233b",
+    "comparison_03.png": "14c086d391551582f4984b4b0e8caf90459eac697db077aeb0a9c7ab8837765a",
+    "comparison_04.png": "f04e441b3e1315b905151b1947c6b9fd438ede44ec998091965369d48dd75026",
+    "gallery_all19.png": "65b9687a6e2be2ecf9bb011adeb708e68eaa13e93a63982586de09c41741127c",
+    "style_comparison.png": "82e343e3cd691dfda96bbd9cce37e839cc0bf2d5ca875494ac5a9969eca6ad30"
+  },
+  "preview_log": "preview_27316_20260919044636619.log",
+  "preview_log_sha256": "61150f788e2069ad26e2de221ab73670e5bdd63996b27d69f758384bff616b72",
+  "vulkan_marker": "HANJI_STATIC_PREVIEW: ok count=19 comparison_pages=4 Vulkan=true",
+  "tab_socket_source": "D:\\main\\bosspong\\godot\\scripts\\hud\\character_info_overlay_texture_drawer.gd",
+  "tab_socket_source_sha256": "728ba09fd75bf4e151d55c2995cafbb345eedef28f8979d646cd96325d915b82",
+  "card_context_source": "D:\\main\\bosspong\\docs\\qa_evidence\\mugong_card_hover_swap_20260912\\02_reward_cards_rest.png",
+  "card_context_sha256": "2c7e163bf670412d739fd6bec5aac30e2576f592b56f31a797d95a229cf0864f",
+  "alpha_gate": "FAIL: residual alpha 1/255; not promoted",
+  "runtime_gates": "not run - static silhouettes await approval"
+}

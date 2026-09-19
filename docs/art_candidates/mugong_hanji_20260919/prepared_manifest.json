@@ -1,0 +1,556 @@
+{
+  "postprocess": "alpha<=2 ->0; premultiplied Lanczos resize; no RGB repaint or procedural animation",
+  "entries": [
+    {
+      "id": "overload_circuit",
+      "name": "벽력추진",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\overload_circuit_hanji_watercolor_v1.png",
+      "source_sha256": "ae082becbed9afe1fbbf2be0ea45bb97b80a6a97d5a831cadc300d95f424c8c8",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\overload_circuit_clean_master.png",
+      "clean_master_sha256": "f2d518ad22d6d156a9e45c0a6d833c514c47fe05266bfb462bb83f961903a43f",
+      "removed_residual_pixels": 11688,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\overload_circuit_256.png",
+          "sha256": "5b481d6ad6779bf9d2dfda5eac19aad34b581bea4938d3890c82ca27830bf997"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\overload_circuit_512.png",
+          "sha256": "c2c581ff1189bb08ffe525abcd638c5b96eeb38e61f31a9c9fa682a77e4375f6"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "reverb",
+      "name": "잔향",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\reverb_hanji_watercolor_v1.png",
+      "source_sha256": "b7bddc455099f2d96a8c7556fe3874f2700818a228c23d228e6487e83bc281cf",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\reverb_clean_master.png",
+      "clean_master_sha256": "1ff93193395ebf3fd3c56254806f6433b4303f6fe54195e7325c482fd2359c14",
+      "removed_residual_pixels": 11653,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\reverb_256.png",
+          "sha256": "2fce543ae2b1727408058075dc8e84cf6135cc4b9dd24db7de05470255cefb9b"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\reverb_512.png",
+          "sha256": "90cf4aef5bec8876397a7277fa137add5ff3577655a36259f8f03a9eeb3ae618"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/reverb_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "golden_trajectory",
+      "name": "황금 궤적",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\golden_trajectory_hanji_watercolor_v2.png",
+      "source_sha256": "21138d88437a54bf52cd52e762d8e110f5f8223efd4803244cf521aa914bc0ea",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\golden_trajectory_clean_master.png",
+      "clean_master_sha256": "94a1c65f166278e26c2f20ada76fcda8a0db5fa72301e2837b24fac8c8f8c9c4",
+      "removed_residual_pixels": 6384,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\golden_trajectory_256.png",
+          "sha256": "8ff9456de3269509ac793a8a9c59837fd42c9a12007a12fd26fe4a125336a870"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\golden_trajectory_512.png",
+          "sha256": "ed87c2c7ca8a4111a0d8c7fe5447aac3f31e05f50af7b0fd9cde0dad77a5179c"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "static_field",
+      "name": "정전기장",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\static_field_hanji_watercolor_v1.png",
+      "source_sha256": "9384ede38241270b5f52fc03d421e4aa9f3ef22d0443eac2c4615160ce782a2e",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\static_field_clean_master.png",
+      "clean_master_sha256": "83792a3feb0e45e507b3500263c4f8b2877b7453a9d2ec5af2eca2e0c82093b1",
+      "removed_residual_pixels": 9196,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\static_field_256.png",
+          "sha256": "a0c3a969bbf78fe92c2f25ff50c17fbcfffe2995d8834cca419e27869a2ef9cd"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\static_field_512.png",
+          "sha256": "13fd155d7972e127cff7a9f62059db5bf700e38ea0b126189d9bce162641aace"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "triumph_kindle",
+      "name": "개선점화",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\triumph_kindle_hanji_watercolor_v1.png",
+      "source_sha256": "2b2755799076347c4a77057ee804e42f87f4d652617c2080132225eed61b30a7",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\triumph_kindle_clean_master.png",
+      "clean_master_sha256": "3fbdc759bea4b91b650c5b3d700d6110f1c1bf430fb4e13e4044bdce711a36b7",
+      "removed_residual_pixels": 9358,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\triumph_kindle_256.png",
+          "sha256": "2f57d8195789d4912733f3bd4a709a357e17d15f09c39df6358c9e49129706fd"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\triumph_kindle_512.png",
+          "sha256": "351724a46daedb9ea91e81f816e8c06071179f0fc033d6158302bf81302c0c0a"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "recycle_protocol",
+      "name": "절처봉생",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\recycle_protocol_hanji_watercolor_v1.png",
+      "source_sha256": "90ac0be5ef6cf1b51abe62c25ad8427cd3ad72f5264f790195d1074fa56ec07a",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\recycle_protocol_clean_master.png",
+      "clean_master_sha256": "4ab77327019203ea63eb2bd4c5a84439b0903df7b385a3cbb34bf1a379327e95",
+      "removed_residual_pixels": 10909,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\recycle_protocol_256.png",
+          "sha256": "1060609661fb9bc7374dee4f51cd246af0158a2b16370e9a9ef8c00f036eaa98"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\recycle_protocol_512.png",
+          "sha256": "1b9aa27587a65c67fadcf1703d526d61dbfc6b98afbad47305872d6e87478e08"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "meridian_expand",
+      "name": "기맥 확장",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\meridian_expand_hanji_watercolor_v1.png",
+      "source_sha256": "d949f5a0b1ee3f1ce332caff370e09c699e255143f7094bba00474740a5068ce",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\meridian_expand_clean_master.png",
+      "clean_master_sha256": "47b3ab5616bb1b7f1fc02b76cf0f87f64d814df9c2435894054242e40f69184b",
+      "removed_residual_pixels": 12725,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\meridian_expand_256.png",
+          "sha256": "ca837a0039f54a60fb9c12fce9ab9ecb5c4fc9034747dbc039166913cf29b76f"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\meridian_expand_512.png",
+          "sha256": "163f21ec080aca49e24fd5947e3ae5f265f569e62cdac60a3e039021e58fad88"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "core_stabilize",
+      "name": "합일 안정화",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\core_stabilize_hanji_watercolor_v1.png",
+      "source_sha256": "c608210d4cc27b8bb414cf9dc73815bfc8ca4b2c577757b69b5ab50ace9ae1d5",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\core_stabilize_clean_master.png",
+      "clean_master_sha256": "31f1408f029dd560a33fce9e19bbf4884d361a45a0a3a79f29923b20b95ae03b",
+      "removed_residual_pixels": 16905,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\core_stabilize_128.png",
+          "sha256": "7cb6bfe48265051075ec1cc97412d45528e8fad94ed0d5fe6633d2fcf4e2287e"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\core_stabilize_512.png",
+          "sha256": "d2247e7809bc29ea69d07f323bbbf639e3c1fab81fd5748a1d6bf139e5c82c2d"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "limit_break",
+      "name": "한계 돌파",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\limit_break_hanji_watercolor_v1.png",
+      "source_sha256": "745bfe40e794376ef5d09224ab74397808271e90935665cd05d74962a18a0e77",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\limit_break_clean_master.png",
+      "clean_master_sha256": "51fbd10b81e15fea641e7e5a4defc040fb6789d7ef0dfee45f1955cd3d410632",
+      "removed_residual_pixels": 12495,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\limit_break_128.png",
+          "sha256": "7d963f5fa7cc64a7f30ca130c1472a8d7947ef43ee72e3d1c16545c45c511e55"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\limit_break_512.png",
+          "sha256": "13a0b3867b56d6e4f7a56d48333ae1f3f44f6bb95d1e7c1773a72e4f9b45c0dc"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "dual_catalyst",
+      "name": "이중 촉매",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\dual_catalyst_hanji_watercolor_v1.png",
+      "source_sha256": "dcd30ce370d87a60e1029d24e9a690b462938022e8dc91cc822165b1806cdeb4",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dual_catalyst_clean_master.png",
+      "clean_master_sha256": "0dd3ba185005c59fc468300517bf954727c248525bb32091f1238d0a58512e1b",
+      "removed_residual_pixels": 15542,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dual_catalyst_128.png",
+          "sha256": "aa2b32da2d2a72ea6e88d814d4685f76be81474706fc2bf7ecbab4c570ca495d"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dual_catalyst_512.png",
+          "sha256": "829e52205870808ba7d0fcdd57ee78cfd26f9a511a02be8d61a71930655abd1a"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "linked_arsenal",
+      "name": "연환병장",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\linked_arsenal_hanji_watercolor_v1.png",
+      "source_sha256": "21c81a499ac3b05be0533942643583bf33a23d723424f3ad7aeac6156001f6eb",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\linked_arsenal_clean_master.png",
+      "clean_master_sha256": "1d04915ef5e21df5e0f6bf525923612ddc216fc062efe12d4134169de39303ba",
+      "removed_residual_pixels": 15216,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\linked_arsenal_128.png",
+          "sha256": "b2f33f59310a0ee7bdd0bb0a75ae8a6d4526bed5355d0eab5c68d07a5039f1f5"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\linked_arsenal_512.png",
+          "sha256": "942d59b22b7666794572fe36284e03f9232183e08ba8e5d98bdc4630ec26a8bd"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "returning_light_step",
+      "name": "회광환보",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\returning_light_step_hanji_watercolor_v1.png",
+      "source_sha256": "38c621b2999fa9752f15967cbfded1eb2c41a089cd01d7ec32236d3af5cb5496",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\returning_light_step_clean_master.png",
+      "clean_master_sha256": "a91942ed1b282bb9ad88f22503104b2b6d2484cf1c81feca2b3ccaddbfd1437e",
+      "removed_residual_pixels": 18483,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\returning_light_step_128.png",
+          "sha256": "df8f97eae9b8391da3a84a261238bda2bacdb5fcaba9700a09d2342a2fd301d3"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\returning_light_step_512.png",
+          "sha256": "317cefe07eb94fcbb3a4c49deb25cd3da3e81bbeb877f395fa11399e1039b02b"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "spellbreaker_guard",
+      "name": "파법호신결",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\spellbreaker_guard_hanji_watercolor_v1.png",
+      "source_sha256": "452ccb26611b8c90eae97b9bd6f92617d4babd98a8f290a1bb5094c2aaa5945b",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spellbreaker_guard_clean_master.png",
+      "clean_master_sha256": "0ab5ccef356994bc868381f657f86c6c4626620634fcf458c9646e91f401ab3b",
+      "removed_residual_pixels": 15211,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spellbreaker_guard_128.png",
+          "sha256": "fe76e4c475e84893122e7375d75346b5339bdc99b87dd1fc290c8d468a9b014d"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spellbreaker_guard_512.png",
+          "sha256": "dfff7722dac608fbc738ff93fe13e35eebfce7ce774f8f01b4e33c74d19ba2a1"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "name": "허실쌍투",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\spectral_twin_throw_hanji_watercolor_v2.png",
+      "source_sha256": "24b411e741781d22564a3154a00eedebc7f91880af0a59ffb244954d0f8c233c",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spectral_twin_throw_clean_master.png",
+      "clean_master_sha256": "6ffb32adeecb78a6dd15ccf7e4666d163ab77a46c4e1e28b24d1b58f4eb8667b",
+      "removed_residual_pixels": 12135,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "128": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spectral_twin_throw_128.png",
+          "sha256": "322e235f2e334d202575f2993fd440afb12bfa2da9c28c00e7d9a8c1149fd270"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\spectral_twin_throw_512.png",
+          "sha256": "4393e2a72cc57d8f58c700583c1c02dd20261934c46a5880c5ddeedf14dda49d"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
+      "runtime_static_size": 128,
+      "frames": 8,
+      "frame_interval_msec": 250,
+      "sheet_size": [
+        1024,
+        128
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "dash_amplification",
+      "name": "활주구슬",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\dash_amplification_hanji_watercolor_v1.png",
+      "source_sha256": "c9ab243c22b30ed0999952d5c67b8e11f0b4202c045de2c7d91e3fdea178ca50",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dash_amplification_clean_master.png",
+      "clean_master_sha256": "fec5fe456b9bf8a3cd6572ea47539cc28158125d90c047179e78c7674f550b83",
+      "removed_residual_pixels": 11006,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dash_amplification_256.png",
+          "sha256": "d5bd6bc25c71b3543f7c29830a5454896b5ab6ecd6ed85e43e752ed715cb581f"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\dash_amplification_512.png",
+          "sha256": "1548b962c969abf151e97150944dc49df0972ff76b0c207db035d9c8fb57cc2e"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/dash_amplification_perk_icon.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "banana_master",
+      "name": "바나나의달인",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\banana_master_hanji_watercolor_v1.png",
+      "source_sha256": "c779a32efc74da50ae5fae1f2fba43d5366f1ae6b8991dd7170511a48578941b",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\banana_master_clean_master.png",
+      "clean_master_sha256": "0b84b7de775b4e34f8358a2af22994d4a8fd7a74f5f0f46b13e17e0fe771b395",
+      "removed_residual_pixels": 8958,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\banana_master_256.png",
+          "sha256": "f3e831e6ea6310e793b419e931ce1f7f0a00fbb11c8aa21714cbe1de2e4378b9"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\banana_master_512.png",
+          "sha256": "c2ba6b5e29df8ce818f9255dff1ebfdbed8e0d0e2a3d9a1cb81847809c74154c"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/banana_master_perk_icon.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "instant_gauge_full",
+      "name": "풀게이징",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\instant_gauge_full_hanji_watercolor_v1.png",
+      "source_sha256": "ab7b0ecce815411e0ff50f5d70217cd9683c697820d5071f0d0c9db5e3838394",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\instant_gauge_full_clean_master.png",
+      "clean_master_sha256": "a56da0cf90b151260f596db9bcee552a2480c88f0fdbdfb61ab63f0bee252cdc",
+      "removed_residual_pixels": 9268,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\instant_gauge_full_512.png",
+          "sha256": "d66c8107129ee28f7807cbac17cc556c282713f8c050929b7234d5b332a45abb"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/instant_gauge_full_perk_icon.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/instant_gauge_full_perk_icon_sheet.png",
+      "runtime_static_size": 512,
+      "frames": 8,
+      "frame_interval_msec": 110,
+      "sheet_size": [
+        4096,
+        512
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "name": "원숭이은혜",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\instant_monkey_blessing_hanji_watercolor_v1.png",
+      "source_sha256": "1194b3aeec4e20476f35261f8f26ec16bc82de9541785c1e91de6264ac4163ae",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\instant_monkey_blessing_clean_master.png",
+      "clean_master_sha256": "612e03aa94103e24dbbaf979d662fcf3b2d6f086f850bb13a760cf3bdf4157a9",
+      "removed_residual_pixels": 9752,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\instant_monkey_blessing_512.png",
+          "sha256": "e708074defeb3394dccc0fb06c10e85acd75f0a02b6f1ce36fb624b5a42ee11a"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/instant_monkey_blessing_perk_icon.png",
+      "runtime_sheet_path": "res://assets/sprites/perks/instant_monkey_blessing_perk_icon_sheet.png",
+      "runtime_static_size": 512,
+      "frames": 8,
+      "frame_interval_msec": 110,
+      "sheet_size": [
+        4096,
+        512
+      ],
+      "static_review": "17 approved; two corrections per user review executed"
+    },
+    {
+      "id": "kick_enhance",
+      "name": "천각심법",
+      "source": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\kick_enhance_hanji_watercolor_v1.png",
+      "source_sha256": "083a73753bec238197d72caa7b4043eed0fa5f0f226c0bd4e0fa07d834bef62a",
+      "clean_master": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\kick_enhance_clean_master.png",
+      "clean_master_sha256": "930d80bb7554189b037f002afc9649fb76512c18f55807c2906d1e737454cef3",
+      "removed_residual_pixels": 10166,
+      "max_removed_alpha": 2,
+      "visible_pixels_unchanged": true,
+      "variants": {
+        "256": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\kick_enhance_256.png",
+          "sha256": "25bc4ba56d95c112057a1c518306548383f69b5983fcb1008f8fe94f2d61afb1"
+        },
+        "512": {
+          "path": "D:\\codex_tmp\\bosspong_mugong_hanji_20260919\\docs\\art_candidates\\mugong_hanji_20260919\\prepared\\kick_enhance_512.png",
+          "sha256": "2d9bcba33e78fb7b5e927fb0ea5101b8f1222a9ac034c0f3528da70bd8a4a77f"
+        }
+      },
+      "runtime_static_path": "res://assets/sprites/perks/kick_enhance_mugong_icon.png",
+      "runtime_sheet_path": "",
+      "runtime_static_size": 256,
+      "frames": 0,
+      "frame_interval_msec": 0,
+      "sheet_size": null,
+      "static_review": "17 approved; two corrections per user review executed"
+    }
+  ]
+}

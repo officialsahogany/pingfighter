@@ -1,0 +1,112 @@
+{
+  "engine": "AutoSprite MCP",
+  "tier": "turbo",
+  "maxFrames": 8,
+  "frameSize": 512,
+  "isLooping": true,
+  "removeBg": "default",
+  "accepted": [
+    {
+      "id": "core_stabilize",
+      "assetId": "cmu7zbown000kex66r4mtff5i",
+      "jobId": "wf_3bddcb03-8d21-4625-b7fe-cd747b372118",
+      "prompt": "Locked camera. Paper disc, gold edge, red seals and central square stay perfectly still. Only blue ink currents gently flow inward then settle. No zoom, rotation, wobble or new motifs. Seamless loop.",
+      "creditCost": 5
+    },
+    {
+      "id": "limit_break",
+      "assetId": "cmu7zjruu0023leb1edik7uf9",
+      "prompt": "Keep paper, gold edge, red seal and all symbols rigidly fixed. Only a soft ochre ink breath rises along the existing central brushstroke. Locked camera, no scaling or rotation. Gentle seamless loop.",
+      "jobId": "wf_c29a2493-ba45-4d66-b3bf-211006c8e00b",
+      "creditCost": 5,
+      "submitted": 1789798058151,
+      "lastPoll": 1789798216465
+    },
+    {
+      "id": "dual_catalyst",
+      "assetId": "cmu7zjwu00028leb15bkugttq",
+      "prompt": "Locked flat watercolor emblem. Freeze paper, seals and both large shapes. Animate only subtle soft pigment diffusion INSIDE existing ink. No particles, bubbles, beads, lights or added objects. Loop.",
+      "jobId": "wf_27c46836-c1ec-49b1-b11e-45b76342e6a0",
+      "creditCost": 5,
+      "submitted": 1789798537222,
+      "lastPoll": 1789798217201
+    },
+    {
+      "id": "linked_arsenal",
+      "assetId": "cmu7zk20z002dleb1z5j47li2",
+      "prompt": "Freeze paper, gold edge, red seal and both equipment talismans. Only the dark ink arc linking them gently carries a soft wash. Locked camera, no motion of objects, no new motifs. Seamless loop.",
+      "jobId": "wf_a524ed23-dc67-4b77-a23e-4fe9cdf9f853",
+      "creditCost": 5,
+      "submitted": 1789798071002,
+      "lastPoll": 1789798217703
+    },
+    {
+      "id": "returning_light_step",
+      "assetId": "cmu7zk61p002lleb1v21fmz4z",
+      "prompt": "Freeze paper, gold edge, red seal and shoeprint. Only the pale moonlit ink trail softly flows back toward the fixed footprint. No camera motion, zoom or new marks. Restrained seamless loop.",
+      "jobId": "wf_3b2eed92-fdaf-49c3-b0f5-e95e0a894828",
+      "creditCost": 5,
+      "submitted": 1789798076154,
+      "lastPoll": 1789798218195
+    },
+    {
+      "id": "spellbreaker_guard",
+      "assetId": "cmu7zkah00001vdt5jde91zmk",
+      "prompt": "Paper, gold edge, red seal and round protective mark remain fixed. Only the deflected indigo ink stroke gently ripples outward and settles. No zoom, rotation or object movement. Seamless loop.",
+      "jobId": "wf_5a2e72cc-93a5-480f-b78c-164b99890635",
+      "creditCost": 5,
+      "submitted": 1789798081907,
+      "lastPoll": 1789798145685
+    },
+    {
+      "id": "spectral_twin_throw",
+      "assetId": "cmu7zkgac0006vdt5b0fuaa2s",
+      "prompt": "Flat paper painting, camera locked. Keep all illustrated shapes completely fixed. Only very soft violet pigment diffusion within existing wash. No objects enter, no blades, no light, no shadows. Loop.",
+      "jobId": "wf_26b0fdd7-19b8-49cb-bcb6-e7b831f210eb",
+      "creditCost": 5,
+      "submitted": 1789798774678,
+      "lastPoll": 1789798218883
+    },
+    {
+      "id": "instant_gauge_full",
+      "assetId": "cmu7zkljz000fvdt5e88e9he4",
+      "prompt": "Paper disc, red seal and celadon cup remain perfectly still. Only the soft blue spiritual breath above the cup slowly rises and dissolves. No object movement, zoom or new motifs. Seamless loop.",
+      "jobId": "wf_0902e3b1-ac77-44d8-afa0-2cc59c471853",
+      "creditCost": 5,
+      "submitted": 1789798096667,
+      "lastPoll": 1789798219392
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "assetId": "cmu7zkqsh000qvdt5guyndws8",
+      "prompt": "Freeze paper disc, red seal, monkey and bundle completely. Only the faint jade spiritual ink beside the bundle softly breathes. No body motion, zoom, rotation or new motifs. Gentle seamless loop.",
+      "jobId": "wf_56f7c778-329d-48c9-baad-1fad41c6380f",
+      "creditCost": 5,
+      "submitted": 1789798102993,
+      "lastPoll": 1789798219940
+    }
+  ],
+  "rejected": [
+    {
+      "id": "dual_catalyst",
+      "assetId": "cmu7zjwu00028leb15bkugttq",
+      "prompt": "Paper disc, gold edge, red seal and two pigment drops stay fixed. Only faint jade and cinnabar ink between the drops softly flows and settles. Locked camera. No zoom or rotation. Seamless loop.",
+      "jobId": "wf_b5b77859-8686-4502-b620-af2ea68bff7a",
+      "creditCost": 5,
+      "submitted": 1789798065329,
+      "lastPoll": 1789798217201,
+      "reason": "Generated glossy red bubbles not in approved source"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "assetId": "cmu7zkgac0006vdt5b0fuaa2s",
+      "prompt": "Freeze paper, gold edge, red seal and straight ringless dagger. Only its faint violet ghost echo gently ripples along the existing trail. No new weapons, rings, zoom or camera motion. Seamless loop.",
+      "jobId": "wf_1f5cbbd6-745a-42e8-88dc-cd140c205dad",
+      "creditCost": 5,
+      "submitted": 1789798090229,
+      "lastPoll": 1789798218883,
+      "reason": "Unrequested realistic 3D knife entered frame"
+    }
+  ],
+  "credit_cost_total": 55
+}

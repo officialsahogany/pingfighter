@@ -29,7 +29,7 @@ func _verify_complete_orb_asset_set() -> void:
 	var catalog := PerkFusionByproductCatalog.new()
 	var renderer := RuntimePerkIconRenderer.new()
 	var all_data: Dictionary = catalog.get_all_data()
-	_expect(all_data.size() == 21, "fixture should cover all 14 active, 6 reserved, and 1 retired byproducts")
+	_expect(all_data.size() == 23, "fixture should cover 14 original active, 2 promoted seals, 6 reserved, and 1 retired byproducts")
 	for byproduct_id_value: Variant in all_data.keys():
 		var byproduct_id := str(byproduct_id_value)
 		var asset_path := str(RuntimePerkIconRenderer.PERK_ICON_PATHS.get(byproduct_id, ""))
@@ -44,6 +44,11 @@ func _verify_complete_orb_asset_set() -> void:
 		_expect(byproduct_id in renderer.covered_ids(), "%s should participate in icon coverage and prewarm" % byproduct_id)
 		if bool(PROMOTED_MUGONG_SEAL_IDS.get(byproduct_id, false)):
 			_expect(image.get_size() == Vector2i(256, 256), "%s should reuse its accepted promoted-Mugong seal" % byproduct_id)
+			continue
+		if byproduct_id in catalog.GENERAL_IDS or byproduct_id in catalog.RARE_IDS:
+			var seal_size := 128 if byproduct_id in catalog.RARE_IDS else 256
+			_expect(image.get_size() == Vector2i(seal_size, seal_size), "%s should use the approved hanji source size" % byproduct_id)
+			_expect(image.get_pixel(seal_size / 2, seal_size / 2).a >= 0.95, "%s hanji center should remain opaque" % byproduct_id)
 			continue
 		_expect(image.get_size() == Vector2i(64, 64), "%s orb should use the shared 64px source size" % byproduct_id)
 		var alpha_counts := _alpha_counts(image)
