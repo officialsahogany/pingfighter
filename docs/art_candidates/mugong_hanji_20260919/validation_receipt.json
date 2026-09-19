@@ -1,0 +1,243 @@
+{
+  "base": "fc8625bce57558e5bd9a214c8e6882c213a1b53e",
+  "scope": "19 static + 9 animated perk assets; no main landing",
+  "focused_smokes": {
+    "pass": 4,
+    "initial_stale_catalog_count_red": "21 expected vs 23 current; refreshed exact count, rerun passed"
+  },
+  "warnings": {
+    "paths": 3,
+    "warnings": 0
+  },
+  "headless": "pass graceful shutdown wrapper exit 0",
+  "vulkan": {
+    "resolutions": [
+      [
+        1920,
+        1080
+      ],
+      [
+        2020,
+        1246
+      ]
+    ],
+    "pages_per_resolution": 10,
+    "fixture": "production owners and consumers; not interactive live gameplay"
+  },
+  "editor_import": {
+    "engine_exit": 0,
+    "wrapper_exit": 1,
+    "error_lines": 11,
+    "scope_import_barrier": "28/28 source MD5 current",
+    "unchanged_baseline_files": [
+      {
+        "path": "godot/tests/support/tower_ascent_resume_entry_fixture.gd",
+        "head_equal_lf": true,
+        "sha256_lf": "fb75f495274a45c0bef68e9d1b0def9bc45dbeea2bb3c1e2c801217e9425d943"
+      },
+      {
+        "path": "godot/tests/smasher_cloud_rev4_windowed_qa.gd",
+        "head_equal_lf": true,
+        "sha256_lf": "6ec3631f24b5428692d0f5060d253d464297f51b2b17913d1dca38ca35c548a5"
+      },
+      {
+        "path": "godot/tests/smasher_void_phantom_smoke.gd",
+        "head_equal_lf": true,
+        "sha256_lf": "92b3366f2ef8390451c8f798ba2388b866faaa2b907504055da4738823515b28"
+      },
+      {
+        "path": "godot/tests/tower_ascent_run_settlement_smoke.gd",
+        "head_equal_lf": true,
+        "sha256_lf": "5d6021adbc52abc233bbae4b10ddf6fc24c2168d6ab27d596417c9935f7a462f"
+      },
+      {
+        "path": "godot/scripts/ai/boss_ai_state.gd",
+        "head_equal_lf": true,
+        "sha256_lf": "8796b5cb95c1f0a50552883644f7b0e3152f20858a7ec31c577cdfb3687d9648"
+      }
+    ]
+  },
+  "nightly": "not run",
+  "asset_checks": [
+    {
+      "id": "overload_circuit",
+      "static_sha256": "5b481d6ad6779bf9d2dfda5eac19aad34b581bea4938d3890c82ca27830bf997",
+      "edge_rgba_zero": true,
+      "center_alpha": 252
+    },
+    {
+      "id": "reverb",
+      "static_sha256": "2fce543ae2b1727408058075dc8e84cf6135cc4b9dd24db7de05470255cefb9b",
+      "edge_rgba_zero": true,
+      "center_alpha": 252
+    },
+    {
+      "id": "golden_trajectory",
+      "static_sha256": "8ff9456de3269509ac793a8a9c59837fd42c9a12007a12fd26fe4a125336a870",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "static_field",
+      "static_sha256": "a0c3a969bbf78fe92c2f25ff50c17fbcfffe2995d8834cca419e27869a2ef9cd",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "triumph_kindle",
+      "static_sha256": "2f57d8195789d4912733f3bd4a709a357e17d15f09c39df6358c9e49129706fd",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "recycle_protocol",
+      "static_sha256": "1060609661fb9bc7374dee4f51cd246af0158a2b16370e9a9ef8c00f036eaa98",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "meridian_expand",
+      "static_sha256": "ca837a0039f54a60fb9c12fce9ab9ecb5c4fc9034747dbc039166913cf29b76f",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "core_stabilize",
+      "static_sha256": "b8d33d1ab004c673c3b0720e27700decb8eb596cc01058165af2b7a9d41e36af",
+      "edge_rgba_zero": true,
+      "center_alpha": 252,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.24515787760416666
+    },
+    {
+      "id": "limit_break",
+      "static_sha256": "1eb2f7c5148ff57278825696e87e81bbc027326b2a3d98ff4589c0abcd685ac7",
+      "edge_rgba_zero": true,
+      "center_alpha": 253,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.23486328125
+    },
+    {
+      "id": "dual_catalyst",
+      "static_sha256": "ddabf63b39ea6d758b53d1188a0f8cb5f93027b7cfe7c518453fc88a231d5be1",
+      "edge_rgba_zero": true,
+      "center_alpha": 253,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.23020426432291666
+    },
+    {
+      "id": "linked_arsenal",
+      "static_sha256": "2222b4c9cb0972961758708aa9df72aa9da17bb15518a66a254a235c1be1c038",
+      "edge_rgba_zero": true,
+      "center_alpha": 253,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.048604329427083336
+    },
+    {
+      "id": "returning_light_step",
+      "static_sha256": "60f99a5cdcb95bd341454b4b03f4c5b3ee00d169fe9407be3ed1ee7ed2835aea",
+      "edge_rgba_zero": true,
+      "center_alpha": 252,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.042683919270833336
+    },
+    {
+      "id": "spellbreaker_guard",
+      "static_sha256": "f97941bdce29bff2b84b7e30a2b163551d48430c9c953a6bf38ac5e8939bfb91",
+      "edge_rgba_zero": true,
+      "center_alpha": 253,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.17580159505208334
+    },
+    {
+      "id": "spectral_twin_throw",
+      "static_sha256": "d1d859f7db5ade0805d410155fd8112bb763bf9f24c10ef43088c8f2780b937b",
+      "edge_rgba_zero": true,
+      "center_alpha": 253,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.031148274739583332
+    },
+    {
+      "id": "dash_amplification",
+      "static_sha256": "d5bd6bc25c71b3543f7c29830a5454896b5ab6ecd6ed85e43e752ed715cb581f",
+      "edge_rgba_zero": true,
+      "center_alpha": 252
+    },
+    {
+      "id": "banana_master",
+      "static_sha256": "f3e831e6ea6310e793b419e931ce1f7f0a00fbb11c8aa21714cbe1de2e4378b9",
+      "edge_rgba_zero": true,
+      "center_alpha": 253
+    },
+    {
+      "id": "instant_gauge_full",
+      "static_sha256": "781443bd54424e27a23c627891e57058e4b3735872f6480ad0be8fe0522470db",
+      "edge_rgba_zero": true,
+      "center_alpha": 252,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.36841074625651044
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "static_sha256": "b0a1a86d4a9f84867175076ab6802aa3acf0a0ca157b2e49f616a49e51b42229",
+      "edge_rgba_zero": true,
+      "center_alpha": 252,
+      "frame0_exact": true,
+      "all_frame_alpha_exact": true,
+      "fixed_outer_and_seal_exact": true,
+      "seam_mean_rgb_delta": 0.024609883626302082
+    },
+    {
+      "id": "kick_enhance",
+      "static_sha256": "25bc4ba56d95c112057a1c518306548383f69b5983fcb1008f8fe94f2d61afb1",
+      "edge_rgba_zero": true,
+      "center_alpha": 252
+    }
+  ],
+  "logs": {
+    "smoke_initial": {
+      "path": "validation/smoke_initial.txt",
+      "sha256": "4ac1266386c91ca641f6dde1bac85f135aeb45ac2f6d37611e32d8a4e6fd7fff"
+    },
+    "smoke_catalog_refresh": {
+      "path": "validation/smoke_catalog_refresh.txt",
+      "sha256": "2325c68084f9f5c016a5cf170e9f7334f498dc826ca1e85e01fa9cb8e37155fd"
+    },
+    "warning_final": {
+      "path": "validation/warning_final.txt",
+      "sha256": "30bfb1b12b69a3d09aa87029d54b7acd69435c9ae5d779e8345f425ff2d3faad"
+    },
+    "headless": {
+      "path": "validation/headless.txt",
+      "sha256": "06840168bf13420381c7057b557f46f723c6f574792dad49241d9aa630510cbb"
+    },
+    "editor_import_baseline_red": {
+      "path": "validation/editor_import_baseline_red.txt",
+      "sha256": "365d06001fd50ecce5243bb7417859f0f1e4c193f7ed0dfe0d4d9eae405276c8"
+    },
+    "vulkan_1920x1080": {
+      "path": "validation/vulkan_1920x1080.txt",
+      "sha256": "ff9ae286e5b5dc833702d5be27f14ba6a44b75e437f5afecd8ffd93a619a97d8"
+    },
+    "vulkan_2020x1246": {
+      "path": "validation/vulkan_2020x1246.txt",
+      "sha256": "1d2d4bab395f663763030bf126d64915ede5ca266e5019b4f8e4a255cbe7f7a6"
+    }
+  }
+}

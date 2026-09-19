@@ -1,0 +1,22 @@
+{
+  "status": "17 silhouettes approved; 2 requested corrections executed; continue 9 sheets authorized",
+  "paper_tone": [
+    216,
+    195,
+    166
+  ],
+  "edits": [
+    {
+      "id": "golden_trajectory",
+      "source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-267b7511-7b17-470f-b5de-ab501363c3d6.png",
+      "output": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/golden_trajectory_hanji_watercolor_v2.png",
+      "prompt": "prompts/golden_trajectory_v2.txt"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "source": "C:\\Users\\woduq\\.codex\\generated_images\\01a0af1b-4b12-7d02-bf61-de5812817a71\\exec-3d0e9acd-d1d9-461a-9d6d-f846dbc361f0.png",
+      "output": "D:/codex_tmp/bosspong_mugong_hanji_20260919/docs/art_candidates/mugong_hanji_20260919/spectral_twin_throw_hanji_watercolor_v2.png",
+      "prompt": "prompts/spectral_twin_throw_v2.txt"
+    }
+  ]
+}

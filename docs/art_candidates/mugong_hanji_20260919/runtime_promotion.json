@@ -1,0 +1,202 @@
+{
+  "branch": "codex/mugong-hanji-watercolor-20260919",
+  "head": "fc8625bce57558e5bd9a214c8e6882c213a1b53e",
+  "entries": [
+    {
+      "id": "overload_circuit",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/overload_circuit_orb.png",
+      "before_sha256": "803603bb064e5bf0fd3e9e80d1399759f02cb48dcff1d544aca55dc86c59d75e",
+      "after_sha256": "5b481d6ad6779bf9d2dfda5eac19aad34b581bea4938d3890c82ca27830bf997"
+    },
+    {
+      "id": "reverb",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/reverb_orb.png",
+      "before_sha256": "34e51376af423429b97b8cc62e4fd72199a0a930d7326a546fec1249177e3b03",
+      "after_sha256": "2fce543ae2b1727408058075dc8e84cf6135cc4b9dd24db7de05470255cefb9b"
+    },
+    {
+      "id": "golden_trajectory",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/golden_trajectory_orb.png",
+      "before_sha256": "3a602e8db6c36fec8d02b367cee0a51eaac7fae1df3c54233b4b9a2608867163",
+      "after_sha256": "8ff9456de3269509ac793a8a9c59837fd42c9a12007a12fd26fe4a125336a870"
+    },
+    {
+      "id": "static_field",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/static_field_orb.png",
+      "before_sha256": "342e21a6c89d73933df0fa03f663689d12e8f8977a033921224dd47ed3db4771",
+      "after_sha256": "a0c3a969bbf78fe92c2f25ff50c17fbcfffe2995d8834cca419e27869a2ef9cd"
+    },
+    {
+      "id": "triumph_kindle",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/triumph_kindle_orb.png",
+      "before_sha256": "4f8223cd3bc6fe6c67af3758ba8028a97972af059439dc0d13a03894312d4832",
+      "after_sha256": "2f57d8195789d4912733f3bd4a709a357e17d15f09c39df6358c9e49129706fd"
+    },
+    {
+      "id": "recycle_protocol",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/recycle_protocol_orb.png",
+      "before_sha256": "fa63d635fd3831fe3434976ba21486ba5d89d0e2bd057146a0919dea6dbe7ad1",
+      "after_sha256": "1060609661fb9bc7374dee4f51cd246af0158a2b16370e9a9ef8c00f036eaa98"
+    },
+    {
+      "id": "meridian_expand",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/meridian_expand_orb.png",
+      "before_sha256": "f20b36169f6f30b3d22496440d2b3e2aa695da07c61c6f244485b89dcf7b88e3",
+      "after_sha256": "ca837a0039f54a60fb9c12fce9ab9ecb5c4fc9034747dbc039166913cf29b76f"
+    },
+    {
+      "id": "core_stabilize",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+      "before_sha256": "17474e47b6957a5a624ade02d8b4bd367aa08c28f225d294844ca19d2cd6ef6a",
+      "after_sha256": "b8d33d1ab004c673c3b0720e27700decb8eb596cc01058165af2b7a9d41e36af"
+    },
+    {
+      "id": "core_stabilize",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+      "before_sha256": "b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2",
+      "after_sha256": "d33de8f12b29224ae0c097c6ada8e39b8cf2eb4eb20e20ab629d1e548ee0bdf6"
+    },
+    {
+      "id": "limit_break",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+      "before_sha256": "9199ac6da67fd62794553316b4c3576b39492610cde78b75c9984ac3bc5cc517",
+      "after_sha256": "1eb2f7c5148ff57278825696e87e81bbc027326b2a3d98ff4589c0abcd685ac7"
+    },
+    {
+      "id": "limit_break",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+      "before_sha256": "3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a",
+      "after_sha256": "da64a8c3fa8ce93cdbaef7e14018fc95b63ecd2b635963364dc45a4a741ddd1e"
+    },
+    {
+      "id": "dual_catalyst",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+      "before_sha256": "f3d7d12d7fe8d64c63bafcf8bd78933fa4293c30e3c84cc1e2dcf9a08706bc4e",
+      "after_sha256": "ddabf63b39ea6d758b53d1188a0f8cb5f93027b7cfe7c518453fc88a231d5be1"
+    },
+    {
+      "id": "dual_catalyst",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+      "before_sha256": "0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603",
+      "after_sha256": "31679a20b0de763dc99b3bd20facab923789375b3b96ae1dc1051ed780e2f1b3"
+    },
+    {
+      "id": "linked_arsenal",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+      "before_sha256": "31044c0be6d76e4af9ff7d10f3014dbfbaf94aaa7d329bc0f20ba223e9fe37ff",
+      "after_sha256": "2222b4c9cb0972961758708aa9df72aa9da17bb15518a66a254a235c1be1c038"
+    },
+    {
+      "id": "linked_arsenal",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+      "before_sha256": "46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472",
+      "after_sha256": "c66b1466718fdf51ec59db1589fade9c90859375fb27e76c394d67b4330ff3e9"
+    },
+    {
+      "id": "returning_light_step",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+      "before_sha256": "6b6b548800930387697f5511b0c0590fd1e9ba4eb9bce55422f7cbc6ab334c31",
+      "after_sha256": "60f99a5cdcb95bd341454b4b03f4c5b3ee00d169fe9407be3ed1ee7ed2835aea"
+    },
+    {
+      "id": "returning_light_step",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+      "before_sha256": "3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3",
+      "after_sha256": "b8ee40148d0069a1de71eb4420397064b815f2f08b8ba5386fbdcfb99925a957"
+    },
+    {
+      "id": "spellbreaker_guard",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+      "before_sha256": "b60a4cc2d14cbc5543c955f6fa3b22fecefe3545237ba8da78c9cd8a0c2a323f",
+      "after_sha256": "f97941bdce29bff2b84b7e30a2b163551d48430c9c953a6bf38ac5e8939bfb91"
+    },
+    {
+      "id": "spellbreaker_guard",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+      "before_sha256": "7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91",
+      "after_sha256": "e4d069e933a956658f3d9b505e298b5cc90b29e1ce7e67035a7224f001ee59cd"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
+      "before_sha256": "934c4e8f397813092de63a4ea1d6c93df269f531579ae71bd56d7a1ea31109f2",
+      "after_sha256": "d1d859f7db5ade0805d410155fd8112bb763bf9f24c10ef43088c8f2780b937b"
+    },
+    {
+      "id": "spectral_twin_throw",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
+      "before_sha256": "6ba5524aab34f0e9c7d78c54faa686e802798f2b61797913f70ac65a0054121d",
+      "after_sha256": "13e3af66bf34b2ab81fac3615b83053f39352167a73411efb95ba8486aa68720"
+    },
+    {
+      "id": "dash_amplification",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/dash_amplification_perk_icon.png",
+      "before_sha256": "0875f4dbd9053c4ca20380ec22b39df30501aa705322484f908cf1f6d45831e1",
+      "after_sha256": "d5bd6bc25c71b3543f7c29830a5454896b5ab6ecd6ed85e43e752ed715cb581f"
+    },
+    {
+      "id": "banana_master",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/banana_master_perk_icon.png",
+      "before_sha256": "d1e618fa77216c9d5d2f5e678410d5e673e5b828b4ab50ed639c90d34edc9f6f",
+      "after_sha256": "f3e831e6ea6310e793b419e931ce1f7f0a00fbb11c8aa21714cbe1de2e4378b9"
+    },
+    {
+      "id": "instant_gauge_full",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/instant_gauge_full_perk_icon.png",
+      "before_sha256": "34029409d94654b2a72c727ab841547788e42e0dcd632119cecfa41a7ae63a23",
+      "after_sha256": "781443bd54424e27a23c627891e57058e4b3735872f6480ad0be8fe0522470db"
+    },
+    {
+      "id": "instant_gauge_full",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/instant_gauge_full_perk_icon_sheet.png",
+      "before_sha256": "952ec9524f4105fe22c9c21ded1f937bdd120f116739b3785a7fa0ba635e1c53",
+      "after_sha256": "e4daff66bfd604fa15ab8831422904666db7f2a92f84b95a2840ebd20a6c5c1a"
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/instant_monkey_blessing_perk_icon.png",
+      "before_sha256": "e1e21960d54e2b04c42615faf09a86c2dfdd1bad1b70ca04d304b7b9ba8c796c",
+      "after_sha256": "b0a1a86d4a9f84867175076ab6802aa3acf0a0ca157b2e49f616a49e51b42229"
+    },
+    {
+      "id": "instant_monkey_blessing",
+      "kind": "sheet",
+      "path": "godot/assets/sprites/perks/instant_monkey_blessing_perk_icon_sheet.png",
+      "before_sha256": "01978809a1a894f3c1443b75c980e7cfd45af68a74396d4c4375d0addf64f4e5",
+      "after_sha256": "2836ca4bd241c6ad333fd638903bb28f4e5b3825ae72320896ee160115d4f2b8"
+    },
+    {
+      "id": "kick_enhance",
+      "kind": "static",
+      "path": "godot/assets/sprites/perks/kick_enhance_mugong_icon.png",
+      "before_sha256": "639d10dc3f4db9c3aeb38b6e361c6d9c93860f43e6f0f9461c5e6242f3dbb896",
+      "after_sha256": "25bc4ba56d95c112057a1c518306548383f69b5983fcb1008f8fe94f2d61afb1"
+    }
+  ]
+}
