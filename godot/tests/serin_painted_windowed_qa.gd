@@ -1,0 +1,146 @@
+extends SceneTree
+
+# Serin (viper runtime) painted realign windowed QA (2026-09-19).
+# Boots the real Stage 1 battle at 760x750 with Serin selected, then captures
+# the production render for idle, both walk directions and a left/right/center
+# hit so the painted sheets are judged in the actual Vulkan frame, not a montage.
+# Env: SERIN_PAINTED_QA_OUTPUT = absolute output directory.
+
+const Controller := preload("res://scripts/characters/viper_player_controller.gd")
+const DepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
+const ResultApplier := preload("res://scripts/core/battle_scene_actor_update_result_applier.gd")
+
+class Reader:
+	extends RefCounted
+	var snapshot: Dictionary = {}
+	func get_snapshot() -> Dictionary:
+		return snapshot
+
+
+var battle: Node
+var registry: Object
+var reader := Reader.new()
+var controller := Controller.new()
+var applier := ResultApplier.new()
+var deps: Dictionary
+var controls: Dictionary
+var frame := 0
+var _output: String = OS.get_environment("SERIN_PAINTED_QA_OUTPUT")
+var _records: Array[Dictionary] = []
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	if _output.is_empty():
+		_fail("SERIN_PAINTED_QA_OUTPUT is required")
+		return
+	DirAccess.make_dir_recursive_absolute(_output)
+	get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	get_root().content_scale_size = Vector2i.ZERO
+	get_root().size = Vector2i(760, 750)
+	var selection := get_root().get_node("GameSelectionState")
+	selection.set_character({"id": "viper", "runtime_id": "viper", "name": "세린"})
+	selection.set_stage(1)
+	selection.set_league_mode("champion")
+	selection.request_skip_battle_logo_once()
+	if change_scene_to_file("res://scenes/main.tscn") != OK:
+		_fail("main scene failed to open")
+		return
+	var deadline := Time.get_ticks_msec() + 240000
+	while Time.get_ticks_msec() < deadline:
+		battle = current_scene
+		if battle != null and battle.has_method("_is_boot_warmup_finished") and battle._is_boot_warmup_finished() and battle._is_battle_initialized() and battle._is_mobile_touch_scene_ready():
+			break
+		await process_frame
+	if battle == null or not battle._is_boot_warmup_finished():
+		_fail("production boot did not finish")
+		return
+	battle.set_process(false)
+	battle.set_physics_process(false)
+	registry = battle.get("gameplay_modules")
+	registry.get_instance("round_flow_state").pause_serve_for_intro()
+	deps = DepsBuilder.new().build_deps(registry, "viper")
+	deps["input_reader"] = reader
+	deps["dash_input_reader"] = reader
+	controls = DepsBuilder.new().build_config("viper", battle)
+	battle.set("player_pos", Vector2(float(battle.get("playfield_width")) * 0.5 - 77.5, float(battle.get("player_pos").y)))
+	battle.set("player_speed", 0.0)
+	battle.set("ball_active", true)
+	battle.set("ball_pos", Vector2(600.0, 220.0))
+	battle.set("ball_vel", Vector2.ZERO)
+	get_root().size = Vector2i(760, 750)
+	for index in range(12):
+		await _tick()
+	if not await _capture("idle"):
+		return
+	for index in range(14):
+		await _tick({"direction": -1.0, "left_pressed": true})
+	if not await _capture("run_left"):
+		return
+	for index in range(28):
+		await _tick({"direction": 1.0, "right_pressed": true})
+	if not await _capture("run_right"):
+		return
+	for index in range(10):
+		await _tick()
+	# Force a left-side hit pose through the production animation state.
+	var animation: Object = registry.get_instance("actor_animation_state")
+	if animation == null or not animation.has_method("trigger_player_hit"):
+		_fail("actor_animation_state missing trigger_player_hit")
+		return
+	animation.player_state.trigger_hit(-0.8, true, 0.36, 1.0, 3, 8)
+	await _tick()
+	if not await _capture("attack_left"):
+		return
+	animation.reset()
+	animation.player_state.trigger_hit(0.8, true, 0.36, 1.0, 3, 8)
+	await _tick()
+	if not await _capture("attack_right"):
+		return
+	var file := FileAccess.open(_output.path_join("runtime_frames.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(_records, "\t"))
+	file.close()
+	deps.clear()
+	registry = null
+	battle = null
+	print("serin_painted_windowed_qa: ok captures=%d root=760x750" % _records.size())
+	get_root().get_node("ApplicationQuitCoordinator").request_quit(0)
+
+
+func _tick(input: Dictionary = {}) -> void:
+	reader.snapshot = input
+	var result: Dictionary = controller.update(1.0 / 60.0, frame, battle.get("player_pos"), float(battle.get("player_speed")), controls, deps)
+	frame += 1
+	applier.apply_player_result(battle, registry, result)
+	battle.request_battle_redraw()
+	battle._flush_battle_redraw_request()
+	await process_frame
+
+
+func _capture(label: String) -> bool:
+	battle.request_battle_redraw()
+	battle._flush_battle_redraw_request()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var actor: Object = registry.get_instance("stage1_actor_renderer")
+	var drawn: Dictionary = actor.player_renderer.sprite_renderer.get_last_drawn_sprite()
+	var texture: Texture2D = drawn.get("texture")
+	var path: String = texture.resource_path if texture != null else ""
+	if not path.get_file().begins_with("serin_rear_"):
+		_fail("production rendered a non-painted sheet for %s: %s" % [label, path])
+		return false
+	var capture := get_root().get_texture().get_image()
+	if capture.get_size() != Vector2i(760, 750) or capture.save_png(_output.path_join(label + ".png")) != OK:
+		_fail("capture failed: " + label)
+		return false
+	_records.append({"leg": label, "source": path, "region": str(drawn.get("region")), "dest": str(drawn.get("dest_rect"))})
+	print("SERIN_CAPTURE %s source=%s" % [label, path.get_file()])
+	return true
+
+
+func _fail(message: String) -> void:
+	push_error("SERIN-QA " + message)
+	quit(1)

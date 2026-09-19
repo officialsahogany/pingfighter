@@ -149,7 +149,7 @@ static var KICK_ENHANCE_KNOCKBACK_BALL_CHANCE_CAP: int = int(round(RuntimePerkPr
 const PHANTOM_KICK_KNOCKBACK_DISTANCE := 18.0; const PHANTOM_KICK_KNOCKBACK_FRAMES := 36.0; const PHANTOM_KICK_KNOCKBACK_DECAY := 0.88
 const KICK_GUARD_KNOCKBACK_FIRE_BASE := 22.0; const KICK_GUARD_KNOCKBACK_FRAMES := 18.0; const KICK_GUARD_KNOCKBACK_DECAY := 0.85; const KICK_GUARD_DISTANCE_MULTIPLIER := 1.56
 const KICK_GUARD_BALL_SPEED_REDUCTION_PCT := 50
-const VIPER_HOLOGRAM_ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"; const VIPER_HOLOGRAM_ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png"
+const VIPER_HOLOGRAM_ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"; const VIPER_HOLOGRAM_ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
 const VIPER_HOLOGRAM_FRAME_SIZE := Vector2(160.0, 160.0); const VIPER_HOLOGRAM_BASE_VISUAL_SIZE := Vector2(160.0, 160.0); const VIPER_HOLOGRAM_ATTACK_GRID_COLS := 4; const VIPER_HOLOGRAM_ATTACK_FRAME_COUNT := 8
 const VIPER_HOLOGRAM_BASE_PADDLE_WIDTH := 155.0; const VIPER_HOLOGRAM_FEET_OFFSET := 12.0
 const SHADOW_HIT_SHAKE_AMOUNT_BASE := 0.09; const SHADOW_HIT_SHAKE_AMOUNT_CENTER_BONUS := 0.07; const SHADOW_HIT_SHAKE_INTENSITY_BASE := 3.2; const SHADOW_HIT_SHAKE_INTENSITY_CENTER_BONUS := 1.8

@@ -3,10 +3,10 @@ extends SceneTree
 const Support := preload("res://tests/wall_leap_test_support.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
-const WALK_LEFT_PATH := "res://assets/sprites/characters/viper/viper_subculture_left_walk_sheet.png"
-const WALK_RIGHT_PATH := "res://assets/sprites/characters/viper/viper_subculture_right_walk_sheet.png"
-const ATTACK_LEFT_PATH := "res://assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png"
-const ATTACK_RIGHT_PATH := "res://assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png"
+const WALK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_run_left_p2p_v1_4x2_160.png"
+const WALK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_run_right_p2p_v1_4x2_160.png"
+const ATTACK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
+const ATTACK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
 const BLADE_TRAIL_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_trail_imagegen_v1.png"
 const BLADE_BURST_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_slash_burst_imagegen_v1.png"
 

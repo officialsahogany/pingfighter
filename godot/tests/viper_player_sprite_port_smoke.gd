@@ -4,6 +4,7 @@ const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_s
 const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_effects_context.gd")
+const PAINTED_MANIFEST_PATH := "res://assets/sprites/characters/viper/serin_rear_painted_p2p_v1_manifest.json"
 
 
 class FakeOwner:
@@ -92,6 +93,18 @@ func _init() -> void:
 	_expect(_has_texture(textures, "viper_player_venom_edge_strike_sheet"), "viper subculture venom edge strike sheet should load (front-view eye-slash)")
 	_expect(_has_texture(textures, "viper_player_hit_left_strip_texture"), "viper left hit strip should load")
 	_expect(_has_texture(textures, "viper_player_hit_right_strip_texture"), "viper right hit strip should load")
+	# Painted realign (2026-09-19): the core viper sheets are the painted Serin set
+	# recorded in serin_rear_painted_p2p_v1_manifest.json. Guard the PRODUCTION route
+	# (texture resource path), the approved bytes, and linear sampling.
+	var painted_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PAINTED_MANIFEST_PATH))
+	_expect(painted_manifest is Dictionary and painted_manifest.has("sheets"), "painted manifest must parse")
+	if painted_manifest is Dictionary and painted_manifest.has("sheets"):
+		for sheet: Dictionary in painted_manifest.sheets:
+			var sheet_path: String = str(sheet.path)
+			var texture: Texture2D = textures.get(str(sheet.texture_key), null)
+			_expect(texture != null and texture.resource_path == sheet_path, "production route %s must be the painted sheet %s" % [sheet.texture_key, sheet_path.get_file()])
+			_expect(texture != null and not (texture is CanvasTexture), "painted sheet %s must keep linear sampling" % sheet_path.get_file())
+			_expect(FileAccess.get_sha256(sheet_path) == str(sheet.sha256), "approved bytes: " + sheet_path.get_file())
 	_expect(_texture_size(textures, "viper_player_sprite_texture") == Vector2(2000.0, 120.0), "viper walk strip should be 8x 250x120")
 	_expect(_texture_size(textures, "viper_player_idle_sprite_texture") == Vector2(2000.0, 120.0), "viper idle strip should be 8x 250x120")
 	_expect(_texture_size(textures, "viper_player_idle_sheet") == Vector2(640.0, 320.0), "viper subculture idle sheet should be 4x2 grid of 160x160 cells")
