@@ -13733,3 +13733,7 @@ D1 rev6 preserves the opt-in gate:
   얼려 재선택 시 지금 보이는 합성을 출발점으로 삼고, 그리기 알파를 위 판부터
   나눠 총 덮임률을 목표(0.88 + 호버)로 고정한다(완료 순간 옛 판 알파 = 0).
   `character_select_preview_vfx_host` 는 판 풀(TextureRect × 4 × 2겹)만 소유한다.
+- 후속 P2(2026-09-19): 판 더미는 층당 셰이더 사각형 1장
+  (`shaders/character_select_plate_stack.gdshader`, 판 8장 "over" 사슬, 프리멀티플라이
+  알파)이 그린다. 모델은 같은 텍스처의 몫을 합쳐 판 수 ≤ 배경 수(주인공 ≤ 8)이므로
+  상한에서 보이는 판을 버리지 않는다. 같은 주인공의 자료 갱신(LANGUAGE)은 스택 불변.

@@ -270,12 +270,52 @@ func _switch_transition_contract() -> void:
 	host.call("_process", 0.002)
 	var done: Dictionary = host.call("get_runtime_status")
 	_expect(int(done.get("backdrop_plate_count", 0)) == 1 and absf(float(done.get("backdrop_coverage", 0.0)) - CharacterSelectPreviewVfxHost.BACKPLATE_TARGET_ALPHA) < 0.0005 and not bool(done.get("previous_backplate_visible", true)), "completion drops the old plates without changing coverage (%s)" % str(done.get("backdrop_plate_alphas", [])))
+	# 코덱스 리뷰 P2 후속-2: 진행 중 같은 주인공의 자료가 다시 오면(LANGUAGE 변경 경로) 페이드는 그대로 이어진다.
+	host.call("set_character", first)
+	host.call("_process", 0.15)
+	var mid_fade: Dictionary = host.call("get_runtime_status")
+	host.call("set_character", first)
+	var refreshed: Dictionary = host.call("get_runtime_status")
+	_expect(refreshed.get("backdrop_plate_weights", []) == mid_fade.get("backdrop_plate_weights", []) and is_equal_approx(float(refreshed.get("backdrop_crossfade", 1.0)), float(mid_fade.get("backdrop_crossfade", 0.0))) and int(refreshed.get("backdrop_plate_count", 0)) == 2, "re-sending the same character mid-fade neither resets nor restarts the crossfade (%s → %s)" % [str(mid_fade.get("backdrop_plate_weights", [])), str(refreshed.get("backdrop_plate_weights", []))])
+	# 코덱스 리뷰 P2 후속-1(호스트): 로스터 전원을 0.1초 간격으로 두 바퀴 돌아도 판은 버려지지 않는다(텍스처별 몫 보존·판 ≤ 배경 수).
+	var roster_ids: Array = []
+	for character_value in characters:
+		if character_value is Dictionary:
+			roster_ids.append(character_value)
+	var max_plates := 0
+	for cycle in range(2):
+		for character_value in roster_ids:
+			var before_cycle: Dictionary = host.call("get_runtime_status")
+			var shares_before := _texture_shares(before_cycle)
+			host.call("set_character", character_value)
+			var after_cycle: Dictionary = host.call("get_runtime_status")
+			var shares_after := _texture_shares(after_cycle)
+			# 새 판(몫 0)을 빼면, 텍스처별 몫은 교체 전과 같아야 한다(버린 판 없음·합친 몫 보존).
+			var preserved := true
+			for texture_id in shares_before:
+				preserved = preserved and absf(float(shares_after.get(texture_id, -1.0)) - float(shares_before[texture_id])) < 0.000001
+			_expect(preserved, "every roster switch keeps each texture's visible share (%s → %s)" % [str(shares_before), str(shares_after)])
+			max_plates = maxi(max_plates, int(after_cycle.get("backdrop_plate_count", 0)))
+			host.call("_process", 0.1)
+	_expect(max_plates <= CrossfadeModel.MAX_PLATES and max_plates <= roster_ids.size() + 1, "cycling the roster twice never exceeds the distinct-backdrop count (%d plates)" % max_plates)
 	host.call("clear_runtime_state")
 	host.free()
 	# 화면: 교체 직후 프리뷰는 아래에서 떠오르며 투명, 0.55초 뒤 제자리·불투명.
 	var screen_source: String = FileAccess.get_file_as_string(SCREEN_PATH)
 	_expect(screen_source.contains("preview.modulate = Color(1.0, 1.0, 1.0, reveal)") and screen_source.contains("CharacterSelectLayout.SWITCH_REVEAL_RISE_PX * (1.0 - reveal)"), "the hero preview fades in and rises on a switch")
 	_expect(screen_source.contains("_draw_full_body_live2d_pages(page_records_value as Array, inner_rect, character, reveal_modulate)"), "the rail art fades in with the same reveal")
+
+
+# 상태의 판 텍스처 id → 몫 (같은 텍스처는 합산).
+func _texture_shares(status: Dictionary) -> Dictionary:
+	var shares: Dictionary = {}
+	var ids: Array = status.get("backdrop_plate_texture_ids", [])
+	var weights: Array = status.get("backdrop_plate_weights", [])
+	for index in range(mini(ids.size(), weights.size())):
+		if float(weights[index]) <= 0.0:
+			continue
+		shares[ids[index]] = float(shares.get(ids[index], 0.0)) + float(weights[index])
+	return shares
 
 
 # 누적 가중치 모델(순수): 덮임률 불변, 몫 합 1, 재선택 시 얼림, 판 상한.
@@ -312,15 +352,59 @@ func _crossfade_continuity_contract() -> void:
 	model.switch_to(a)
 	var frozen: Array = model.effective_weights()
 	_expect(frozen.size() == 3 and absf(float(frozen[0]) - float(mid_weights[0])) < 0.000001 and absf(float(frozen[1]) - float(mid_weights[1])) < 0.000001 and float(frozen[2]) == 0.0, "re-selecting mid-fade freezes the visible mix as the new starting point (%s → %s)" % [str(mid_weights), str(frozen)])
-	# 상한: 연속 재선택 6회 → 판은 MAX_PLATES 이하, 몫 합 1.
-	for index in range(6):
-		model.switch_to(ImageTexture.new())
-		model.advance(0.05, 1.1)
-	var capped: Array = model.effective_weights()
+	# 코덱스 리뷰 P2 후속-1: 같은 텍스처의 몫은 합쳐진다(a 가 옛 판과 새 판에 함께 있을 때 → 한 판).
+	var dedup: RefCounted = CrossfadeModel.new()
+	dedup.begin(a)
+	dedup.switch_to(b)
+	dedup.advance(0.3, 1.1)
+	dedup.switch_to(a)
+	dedup.advance(0.3, 1.1)
+	var before_dedup: Array = dedup.effective_weights()
+	var a_share := float(before_dedup[0]) + float(before_dedup[2])
+	dedup.switch_to(c)
+	var after_dedup: Array = dedup.effective_weights()
+	_expect(dedup.plate_count() == 3 and (dedup.get("textures") as Array).count(a) == 1 and absf(float(after_dedup[1]) - a_share) < 0.000001 and absf(float(after_dedup[0]) - float(before_dedup[1])) < 0.000001, "re-selecting a character already in the stack merges its share instead of adding a plate (%s → %s)" % [str(before_dedup), str(after_dedup)])
+	# 리뷰 재현: 판 넷이 25% 씩인 상태에서 다섯째를 고르면 어떤 판도 버려지지 않는다.
+	var quarter: RefCounted = CrossfadeModel.new()
+	var plates: Array[Texture2D] = [ImageTexture.new(), ImageTexture.new(), ImageTexture.new(), ImageTexture.new(), ImageTexture.new()]
+	quarter.begin(plates[0])
+	for index in range(1, 4):
+		quarter.switch_to(plates[index])
+		# 새 판의 몫이 정확히 1/(index+1) 이 되도록 진행도를 역산(곡선은 smoothstep).
+		var target_share := 1.0 / float(index + 1)
+		var linear := 0.0
+		for step in range(1, 2001):
+			linear = float(step) / 2000.0
+			if CrossfadeModel.crossfade_curve(linear) >= target_share:
+				break
+		quarter.set("progress", linear)
+	var quarters: Array = quarter.effective_weights()
+	var quarters_ok := quarters.size() == 4
+	for weight in quarters:
+		quarters_ok = quarters_ok and absf(float(weight) - 0.25) < 0.002
+	_expect(quarters_ok, "the review fixture reaches four plates at ~25%% each (%s)" % str(quarters))
+	quarter.switch_to(plates[4])
+	var fifth: Array = quarter.effective_weights()
+	var fifth_ok := fifth.size() == 5 and float(fifth[4]) == 0.0
+	for index in range(4):
+		fifth_ok = fifth_ok and absf(float(fifth[index]) - float(quarters[index])) < 0.000001
+	_expect(fifth_ok, "selecting a fifth character keeps all four visible plates untouched (%s → %s)" % [str(quarters), str(fifth)])
+	# 상한(8)은 서로 다른 텍스처가 8장을 넘을 때만: 9장째에서 가장 작은 몫 하나만 버린다(로스터 > 8 의 최후 수단).
+	var many: RefCounted = CrossfadeModel.new()
+	many.begin(ImageTexture.new())
+	for index in range(9):
+		many.switch_to(ImageTexture.new())
+		many.advance(0.05, 1.1)
+	var capped: Array = many.effective_weights()
 	var capped_sum := 0.0
 	for weight in capped:
 		capped_sum += float(weight)
-	_expect(model.plate_count() <= CrossfadeModel.MAX_PLATES and absf(capped_sum - 1.0) < 0.000001, "rapid re-selection is capped at %d plates with normalized weights (%d)" % [CrossfadeModel.MAX_PLATES, model.plate_count()])
+	_expect(many.plate_count() == CrossfadeModel.MAX_PLATES and absf(capped_sum - 1.0) < 0.000001, "beyond %d distinct textures the smallest share is the only casualty (%d)" % [CrossfadeModel.MAX_PLATES, many.plate_count()])
+	var model_source: String = FileAccess.get_file_as_string("res://scripts/ui/character_select_backdrop_crossfade_model.gd")
+	_expect(model_source.contains("const MAX_PLATES := 8") and model_source.contains("kept_textures.find(textures[index])"), "the model caps at 8 plates and merges duplicate textures")
+	var host_source: String = FileAccess.get_file_as_string("res://scripts/ui/character_select_preview_vfx_host.gd")
+	_expect(host_source.contains("if changed or _backplate_stack.is_empty():") and host_source.contains("res://shaders/character_select_plate_stack.gdshader"), "the host keeps same-id refreshes out of the stack and composites plates in the stack shader")
+	model.advance(1.1, 1.1)
 	# 완료 순간: 옛 판 알파 0 → 숨겨도 합성 불변.
 	model.advance(1.1, 1.1)
 	_expect(model.plate_count() == 1 and is_equal_approx(CrossfadeModel.total_coverage(model.plate_alphas(0.96)), 0.96), "completion keeps the coverage at the (hover-lifted) target")

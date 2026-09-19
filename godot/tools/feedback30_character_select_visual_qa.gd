@@ -141,6 +141,62 @@ func _backdrop_continuity_probe() -> void:
 	_pin_host(host)
 	var same := await _probe_capture(probe_view, "p8_same_character_control")
 	_expect_continuity(after_end, same, "same character control", 0.0005)
+	# 코덱스 리뷰 후속 (c) 상한 경로: 로스터 전원을 0.1초 간격으로 두 바퀴 — 모든 교체 프레임이 연속이어야 한다.
+	var cycle_index := 0
+	for cycle in range(2):
+		for character_value in characters:
+			if not character_value is Dictionary:
+				continue
+			_step_host(host, 0.1)
+			var pre_switch := await _probe_capture(probe_view, "p9_cycle_%02d_before" % cycle_index)
+			host.call("set_character", character_value)
+			_pin_host(host)
+			var post_switch := await _probe_capture(probe_view, "p9_cycle_%02d_after" % cycle_index)
+			_expect_continuity(pre_switch, post_switch, "roster cycle switch %d" % cycle_index, 0.0005)
+			cycle_index += 1
+	var cycle_status: Dictionary = host.call("get_runtime_status")
+	_expect(int(cycle_status.get("backdrop_plate_count", 0)) <= 8, "the roster cycle stays within the 8-plate shader (%d)" % int(cycle_status.get("backdrop_plate_count", 0)))
+	# (d) 진행 중 같은 주인공 자료 갱신(LANGUAGE 경로의 끝 = host.set_character(같은 id)): 연속.
+	_step_host(host, 0.15)
+	var before_refresh := await _probe_capture(probe_view, "p10_refresh_before")
+	host.call("set_character", _find_character(characters, str(cycle_status.get("character_id", ""))))
+	_pin_host(host)
+	var after_refresh := await _probe_capture(probe_view, "p11_refresh_after")
+	_expect_continuity(before_refresh, after_refresh, "same-id refresh mid-fade", 0.0005)
+	# (e) 셰이더 합성 = TextureRect 합성: 정착한 한 판(문양 고리 숨김)을 기준 뷰포트(TextureRect, cover, 알파 0.88)와 대조.
+	_step_host(host, 3.0)
+	host.call("set_character", han)
+	_pin_host(host)
+	_step_host(host, 3.0)
+	var mandala_quad: CanvasItem = host.get_node_or_null("CharacterMandala")
+	if mandala_quad != null:
+		mandala_quad.visible = false
+	var shader_settled := await _probe_capture(probe_view, "p12_shader_settled")
+	var reference_view := SubViewport.new()
+	reference_view.size = SIZE
+	reference_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(reference_view)
+	var reference_outer := ColorRect.new()
+	reference_outer.color = Color(0.018, 0.020, 0.034, 0.98)
+	reference_outer.size = Vector2(SIZE)
+	reference_view.add_child(reference_outer)
+	var reference_inner := ColorRect.new()
+	reference_inner.color = Color(0.026, 0.032, 0.052, 0.92)
+	reference_inner.size = Vector2(SIZE)
+	reference_view.add_child(reference_inner)
+	var reference_plate := TextureRect.new()
+	reference_plate.texture = load(CharacterSelectPreviewVfxHost.get_backplate_texture_path("ufo_player"))
+	reference_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	reference_plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	reference_plate.size = Vector2(SIZE) * 1.036
+	var reference_drift := Vector2(sin(1.0 * 0.31) * float(SIZE.x) * 0.008, cos(1.0 * 0.27 + 0.8) * float(SIZE.y) * 0.006)
+	reference_plate.position = -Vector2(SIZE) * 0.018 + reference_drift
+	reference_plate.modulate = Color(1.0, 1.0, 1.0, CharacterSelectPreviewVfxHost.BACKPLATE_TARGET_ALPHA)
+	reference_view.add_child(reference_plate)
+	await _settle_probe(reference_view)
+	var reference_shot := await _probe_capture(reference_view, "p13_texture_rect_reference")
+	_expect_continuity(shader_settled, reference_shot, "shader stack vs TextureRect reference", 0.001)
+	reference_view.queue_free()
 	# 다른 주인공 정착 대조군: 전환이 실제로 배경을 바꿨는지(한미량 vs 호란).
 	var changed := _changed_fraction(first, same)
 	_expect(changed > 0.05, "the backdrop really changed across characters (%.3f)" % changed)

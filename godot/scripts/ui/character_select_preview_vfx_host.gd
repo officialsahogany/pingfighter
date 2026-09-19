@@ -6,6 +6,8 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CharacterSelectVfxMaterial := preload("res://scripts/ui/character_select_vfx_material.gd")
 const CrossfadeModel := preload("res://scripts/ui/character_select_backdrop_crossfade_model.gd")
+# 판 더미 합성 셰이더: 판(텍스처·알파·UV 변환) 최대 8장을 사각형 한 장에서 "over" 사슬로 겹친다.
+const PLATE_STACK_SHADER: Shader = preload("res://shaders/character_select_plate_stack.gdshader")
 
 const ASSET_ROOT := "res://assets/ui/character_select_vfx/"
 # Slice D (2026-07-21): the 환격전 ink-night backdrop replaces the old city
@@ -48,8 +50,11 @@ const MANDALA_PATHS := {
 const PARTICLE_FIXED_FPS := 30
 const CONFIRM_DECAY_SECONDS := 0.42
 # 피드백30-10(2026-09-19): 주인공을 바꾸면 배경판이 즉시 갈리지 않고 이전 배경 위로 새 배경이 천천히 스며든다.
-# 코덱스 리뷰 P2(2026-09-19): 진행 중 재선택은 "지금 보이는 합성" 을 출발점으로 삼고(판 최대 4장의 누적 가중치 모델),
+# 코덱스 리뷰 P2(2026-09-19): 진행 중 재선택은 "지금 보이는 합성" 을 출발점으로 삼고(누적 가중치 모델),
 # 완료 순간 옛 판의 알파는 정확히 0 이라 밝기가 튀지 않는다. 배경판·문양 고리 모두 같은 모델을 쓴다.
+# 후속 P2: 판 더미는 TextureRect 여러 장이 아니라 셰이더 사각형 한 장(층당 1개)이 그린다 — 판 8장까지(같은 텍스처는
+# 몫을 합쳐 주인공 수를 넘지 않는다) 상한에서 판을 버리지 않으므로 그림이 튀지 않는다. 같은 주인공의 자료 갱신
+# (LANGUAGE 등)은 스택을 건드리지 않는다.
 const BACKDROP_CROSSFADE_SECONDS := 1.1
 const BACKPLATE_TARGET_ALPHA := 0.88
 const MANDALA_TARGET_ALPHA := 0.32
@@ -70,11 +75,16 @@ var _stage_rect := Rect2()
 var _background_outer_rect: ColorRect = null
 var _background_inner_rect: ColorRect = null
 var _confirm_flash_rect: ColorRect = null
-# 배경판·문양 고리 판 풀(아래 → 위, 자식 순서 = 그리는 순서). 텍스처 배정은 누적 가중치 모델이 정한다.
-var _backplate_rects: Array[TextureRect] = []
-var _mandala_rects: Array[TextureRect] = []
+# 배경판·문양 고리: 층당 셰이더 사각형 1장 + 누적 가중치 모델. 텍스처·알파·UV 는 uniform 으로 넘긴다.
+var _backplate_quad: ColorRect = null
+var _mandala_quad: ColorRect = null
+var _backplate_material: ShaderMaterial = null
+var _mandala_material: ShaderMaterial = null
 var _backplate_stack: RefCounted = CrossfadeModel.new()
 var _mandala_stack: RefCounted = CrossfadeModel.new()
+# 마지막으로 셰이더에 넘긴 값(같으면 uniform 을 다시 쓰지 않는다).
+var _backplate_uniform_key: Array = []
+var _mandala_uniform_key: Array = []
 var _mote_particles: GPUParticles2D = null
 var _mote_process_material: ParticleProcessMaterial = null
 
@@ -146,7 +156,9 @@ func set_character(character_data: Dictionary) -> void:
 		_mote_particles.emitting = false
 		_mote_particles.restart()
 	# 활성 중 다른 주인공으로 바뀌면 교차 페이드(지금 보이는 합성이 출발점), 첫 진입은 즉시.
-	_apply_texture_assets(changed and _active)
+	# 코덱스 리뷰 P2 후속: 같은 주인공의 자료 갱신(LANGUAGE 변경 등)은 진행 중인 페이드를 건드리지 않는다.
+	if changed or _backplate_stack.is_empty():
+		_apply_texture_assets(changed and _active)
 	set_active(true)
 	_layout_layers()
 	_update_runtime_uniforms()
@@ -227,10 +239,13 @@ func _release_layer_resources() -> void:
 		_mote_process_material.scale_curve = null
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.material = null
-	for plate in _backplate_rects + _mandala_rects:
-		if plate != null and is_instance_valid(plate):
-			plate.texture = null
-			plate.material = null
+	for quad in [_backplate_quad, _mandala_quad]:
+		if quad != null and is_instance_valid(quad):
+			quad.material = null
+	_backplate_material = null
+	_mandala_material = null
+	_backplate_uniform_key = []
+	_mandala_uniform_key = []
 	_backplate_stack = CrossfadeModel.new()
 	_mandala_stack = CrossfadeModel.new()
 	_mote_process_material = null
@@ -239,10 +254,10 @@ func _release_layer_resources() -> void:
 	_free_layer_node(_background_inner_rect)
 	_free_layer_node(_mote_particles)
 	_free_layer_node(_confirm_flash_rect)
-	for plate in _backplate_rects + _mandala_rects:
-		_free_layer_node(plate)
-	_backplate_rects.clear()
-	_mandala_rects.clear()
+	_free_layer_node(_backplate_quad)
+	_free_layer_node(_mandala_quad)
+	_backplate_quad = null
+	_mandala_quad = null
 	_mote_particles = null
 	_confirm_flash_rect = null
 	_background_outer_rect = null
@@ -272,14 +287,15 @@ func get_runtime_status() -> Dictionary:
 		"particles_emitting": _mote_particles != null and _mote_particles.emitting,
 		"particle_style": "plum_petals",
 		"particle_texture": PARTICLE_PETAL_PATH,
-		"mandala_position": _top_mandala_rect().position if _top_mandala_rect() != null else Vector2.ZERO,
-		"mandala_rotation": _top_mandala_rect().rotation if _top_mandala_rect() != null else 0.0,
-		"mandala_scale": _top_mandala_rect().scale if _top_mandala_rect() != null else Vector2.ONE,
+		"mandala_position": _mandala_quad.position if _mandala_quad != null else Vector2.ZERO,
+		"mandala_rotation": _mandala_quad.rotation if _mandala_quad != null else 0.0,
+		"mandala_scale": _mandala_quad.scale if _mandala_quad != null else Vector2.ONE,
 		"texture_layers": _get_texture_layer_count(),
 		"backdrop_crossfade": crossfade_progress(),
 		"previous_backplate_visible": _active and _backplate_stack.is_crossfading(),
 		"backdrop_plate_count": _backplate_stack.plate_count(),
 		"backdrop_plate_weights": _backplate_stack.effective_weights(),
+		"backdrop_plate_texture_ids": _plate_texture_ids(_backplate_stack),
 		"backdrop_plate_alphas": _backplate_stack.plate_alphas(_backplate_coverage()),
 		"backdrop_coverage": CrossfadeModel.total_coverage(_backplate_stack.plate_alphas(_backplate_coverage())),
 		"mandala_plate_count": _mandala_stack.plate_count(),
@@ -333,17 +349,13 @@ func _build_layers() -> void:
 	_background_inner_rect.z_index = -5
 	add_child(_background_inner_rect)
 
-	# 판 풀은 부트에서 한 번 만든다(교체 시 노드 생성 없음). 아래 → 위 = 자식 순서(같은 z).
-	_backplate_rects.clear()
-	_mandala_rects.clear()
-	for plate_index in range(CrossfadeModel.MAX_PLATES):
-		var backplate := _build_texture_layer("DeepBackplate%d" % plate_index, "", null, -4)
-		# The 16:9 themed backdrop must cover-crop into the preview rect (~1.33 on
-		# desktop) — the shared STRETCH_SCALE default would squash the composition.
-		backplate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		_backplate_rects.append(backplate)
-	for plate_index in range(CrossfadeModel.MAX_PLATES):
-		_mandala_rects.append(_build_texture_layer("CharacterMandala%d" % plate_index, "", null, -3))
+	# 층당 사각형 1장 + 판 더미 셰이더. 재질은 여기서 한 번 만든다(교체 시 노드·재질 생성 없음).
+	_backplate_material = _build_plate_stack_material()
+	_backplate_quad = _build_plate_quad("DeepBackplate", _backplate_material, -4)
+	_mandala_material = _build_plate_stack_material()
+	_mandala_quad = _build_plate_quad("CharacterMandala", _mandala_material, -3)
+	_backplate_uniform_key = []
+	_mandala_uniform_key = []
 
 	_confirm_flash_rect = ColorRect.new()
 	_confirm_flash_rect.name = "ConfirmFlashTint"
@@ -409,31 +421,82 @@ func _apply_texture_assets(crossfade: bool = false) -> void:
 	else:
 		_backplate_stack.begin(backplate_texture)
 		_mandala_stack.begin(mandala_texture)
-	_assign_plate_textures()
+	_sync_plate_stack_uniforms()
 
 
-# 모델의 판 순서대로 풀 노드에 텍스처를 배정한다(남는 노드는 비운다). 매 프레임 불러도 배정이 같으면 아무것도 안 한다.
-func _assign_plate_textures() -> void:
-	_assign_stack_textures(_backplate_stack, _backplate_rects)
-	_assign_stack_textures(_mandala_stack, _mandala_rects)
+# 모델(판 텍스처·알파)을 두 셰이더 사각형의 uniform 으로 옮긴다. 값이 지난 프레임과 같으면 쓰지 않는다.
+func _sync_plate_stack_uniforms() -> void:
+	if _backplate_quad != null and is_instance_valid(_backplate_quad):
+		_backplate_uniform_key = _sync_stack_material(_backplate_material, _backplate_stack, _backplate_coverage(), _backplate_quad.size, true, _backplate_uniform_key)
+	if _mandala_quad != null and is_instance_valid(_mandala_quad):
+		_mandala_uniform_key = _sync_stack_material(_mandala_material, _mandala_stack, _mandala_coverage(), _mandala_quad.size, false, _mandala_uniform_key)
 
 
-func _assign_stack_textures(stack: RefCounted, plates: Array[TextureRect]) -> void:
+# cover=true: TextureRect.STRETCH_KEEP_ASPECT_COVERED 와 같은 자르기(가운데 맞춤)를 UV 변환으로 계산한다.
+static func plate_uv_transform(texture: Texture2D, quad_size: Vector2, cover: bool) -> Color:
+	if texture == null or not cover or quad_size.x <= 0.0 or quad_size.y <= 0.0:
+		return Color(1.0, 1.0, 0.0, 0.0)
+	var texture_size := texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return Color(1.0, 1.0, 0.0, 0.0)
+	var scale_factor: float = maxf(quad_size.x / texture_size.x, quad_size.y / texture_size.y)
+	var drawn := texture_size * scale_factor
+	# uv' = uv × (quad/drawn) + (drawn − quad) / (2·drawn)
+	return Color(quad_size.x / drawn.x, quad_size.y / drawn.y, (drawn.x - quad_size.x) * 0.5 / drawn.x, (drawn.y - quad_size.y) * 0.5 / drawn.y)
+
+
+func _sync_stack_material(material: ShaderMaterial, stack: RefCounted, coverage: float, quad_size: Vector2, cover: bool, previous_key: Array) -> Array:
+	if material == null:
+		return previous_key
 	var stack_textures: Array = stack.get("textures")
-	for index in range(plates.size()):
-		var plate := plates[index]
-		if plate == null or not is_instance_valid(plate):
-			continue
-		var wanted: Texture2D = stack_textures[index] if index < stack_textures.size() else null
-		if plate.texture != wanted:
-			plate.texture = wanted
+	var alphas: Array[float] = stack.plate_alphas(coverage)
+	var count: int = mini(stack_textures.size(), CrossfadeModel.MAX_PLATES)
+	var key: Array = [count, quad_size]
+	for index in range(count):
+		key.append(stack_textures[index])
+		key.append(snappedf(alphas[index], 0.0001))
+	if key == previous_key:
+		return previous_key
+	var uv_rects := PackedColorArray()
+	var plate_alphas := PackedFloat32Array()
+	uv_rects.resize(CrossfadeModel.MAX_PLATES)
+	plate_alphas.resize(CrossfadeModel.MAX_PLATES)
+	for index in range(CrossfadeModel.MAX_PLATES):
+		var texture: Texture2D = stack_textures[index] if index < count else null
+		var plate_alpha: float = alphas[index] if index < count and texture != null else 0.0
+		uv_rects[index] = plate_uv_transform(texture, quad_size, cover)
+		plate_alphas[index] = plate_alpha
+		material.set_shader_parameter("plate%d" % index, texture)
+	material.set_shader_parameter("plate_uv", uv_rects)
+	material.set_shader_parameter("plate_alpha", plate_alphas)
+	material.set_shader_parameter("plate_count", count)
+	return key
 
 
-func _top_mandala_rect() -> TextureRect:
-	var count: int = _mandala_stack.plate_count()
-	if count <= 0 or count > _mandala_rects.size():
-		return null
-	return _mandala_rects[count - 1]
+static func _build_plate_stack_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PLATE_STACK_SHADER
+	material.set_shader_parameter("plate_count", 0)
+	return material
+
+
+func _build_plate_quad(layer_name: String, material: ShaderMaterial, layer_z_index: int) -> ColorRect:
+	var quad := ColorRect.new()
+	quad.name = layer_name
+	quad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quad.color = Color.WHITE
+	quad.material = material
+	quad.visible = false
+	quad.z_index = layer_z_index
+	add_child(quad)
+	return quad
+
+
+func _plate_texture_ids(stack: RefCounted) -> Array:
+	var ids: Array = []
+	for texture in stack.get("textures"):
+		ids.append(texture.get_instance_id() if texture != null else 0)
+	return ids
 
 
 func _backplate_coverage() -> float:
@@ -477,16 +540,14 @@ func _layout_layers() -> void:
 	if _background_inner_rect != null:
 		_background_inner_rect.position = Vector2.ZERO
 		_background_inner_rect.size = view_size
-	for backplate in _backplate_rects:
-		if backplate != null and is_instance_valid(backplate):
-			backplate.size = view_size * 1.036
+	if _backplate_quad != null:
+		_backplate_quad.size = view_size * 1.036
 	# Sized past the bust-up art so the ring reads around the character
 	# instead of hiding behind it (2026-07-04 사용자 피드백).
 	var mandala_side: float = min(stage.size.x * 1.02, stage.size.y * 0.90)
-	for mandala in _mandala_rects:
-		if mandala != null and is_instance_valid(mandala):
-			mandala.size = Vector2(mandala_side, mandala_side)
-			mandala.pivot_offset = mandala.size * 0.5
+	if _mandala_quad != null:
+		_mandala_quad.size = Vector2(mandala_side, mandala_side)
+		_mandala_quad.pivot_offset = _mandala_quad.size * 0.5
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.position = Vector2.ZERO
 		_confirm_flash_rect.size = view_size
@@ -509,34 +570,22 @@ func _update_runtime_uniforms() -> void:
 		sin(_elapsed * 0.31) * view_size.x * 0.008,
 		cos(_elapsed * 0.27 + 0.8) * view_size.y * 0.006
 	) + _look_offset * 0.10
-	_assign_plate_textures()
 	# The themed backdrop is authored dark with a baked haze/vignette; run it
 	# near-opaque so the room reads as space instead of a faint texture.
 	# 피드백30-10 + 코덱스 리뷰 P2: 판마다의 알파는 누적 가중치 모델이 정한다 — 총 덮임률은 언제나 목표(0.88 + 호버)라
-	# 진행 중 재선택에도, 완료 순간 옛 판을 비워도 밝기가 튀지 않는다.
-	var backplate_alphas: Array[float] = _backplate_stack.plate_alphas(_backplate_coverage())
-	for index in range(_backplate_rects.size()):
-		var backplate := _backplate_rects[index]
-		if backplate == null or not is_instance_valid(backplate):
-			continue
-		var alpha: float = backplate_alphas[index] if index < backplate_alphas.size() else 0.0
-		backplate.visible = _active and alpha > 0.0 and backplate.texture != null
-		backplate.position = -view_size * 0.018 + drift
-		backplate.modulate = Color(1.0, 1.0, 1.0, alpha)
+	# 진행 중 재선택에도, 완료 순간 옛 판을 비워도 밝기가 튀지 않는다. 합성 자체는 셰이더 사각형이 한다.
+	_sync_plate_stack_uniforms()
+	if _backplate_quad != null:
+		_backplate_quad.visible = _active and _backplate_stack.top_texture() != null
+		_backplate_quad.position = -view_size * 0.018 + drift
 	var stage := _resolved_stage_rect()
-	var mandala_alphas: Array[float] = _mandala_stack.plate_alphas(_mandala_coverage())
 	var mandala_drift := drift * 0.36
 	var mandala_pulse: float = 1.0 + sin(_elapsed * 1.05) * 0.010 + _hover_amount * 0.018
-	for index in range(_mandala_rects.size()):
-		var mandala := _mandala_rects[index]
-		if mandala == null or not is_instance_valid(mandala):
-			continue
-		var alpha: float = mandala_alphas[index] if index < mandala_alphas.size() else 0.0
-		mandala.visible = _active and alpha > 0.0 and mandala.texture != null
-		mandala.position = stage.position + Vector2((stage.size.x - mandala.size.x) * 0.5, stage.size.y * 0.045) - mandala_drift
-		mandala.rotation = _elapsed * 0.030
-		mandala.scale = Vector2(mandala_pulse, mandala_pulse)
-		mandala.modulate = Color(1.0, 1.0, 1.0, alpha)
+	if _mandala_quad != null:
+		_mandala_quad.visible = _active and _mandala_stack.plate_count() > 0
+		_mandala_quad.position = stage.position + Vector2((stage.size.x - _mandala_quad.size.x) * 0.5, stage.size.y * 0.045) - mandala_drift
+		_mandala_quad.rotation = _elapsed * 0.030
+		_mandala_quad.scale = Vector2(mandala_pulse, mandala_pulse)
 	if _confirm_flash_rect != null:
 		_confirm_flash_rect.visible = confirm_curve > 0.002
 		_confirm_flash_rect.modulate = Color(primary.r, primary.g, primary.b, confirm_curve * 0.13)
@@ -572,25 +621,11 @@ func _build_mote_process_material() -> ParticleProcessMaterial:
 	return process_material
 
 
-func _build_texture_layer(layer_name: String, texture_path: String, layer_material: Material, layer_z_index: int) -> TextureRect:
-	var rect := TextureRect.new()
-	rect.name = layer_name
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.texture = _load_vfx_texture(texture_path)
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	rect.material = layer_material
-	rect.visible = false
-	rect.z_index = layer_z_index
-	add_child(rect)
-	return rect
-
-
 func _get_texture_layer_count() -> int:
 	var count := 0
-	if not _backplate_rects.is_empty():
+	if _backplate_quad != null:
 		count += 1
-	if not _mandala_rects.is_empty():
+	if _mandala_quad != null:
 		count += 1
 	return count
 

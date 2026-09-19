@@ -7,11 +7,14 @@ extends RefCounted
 # 들어오는 동안 옛 판들의 몫은 (1−s)배로 줄인다. 그리기 알파는 위 판부터 계산한다:
 #   alpha_i = (몫_i × 목표 덮임률 A) / (위 판들이 남긴 투과율)
 # 그러면
-#  - 진행 중 재선택해도 화면이 튀지 않고(얼린 합성 = 새 출발점, 판 수는 MAX_PLATES 로 상한),
+#  - 진행 중 재선택해도 화면이 튀지 않고(얼린 합성 = 새 출발점),
 #  - 완료 순간 옛 판들의 알파가 정확히 0 이라 숨겨도 밝기가 튀지 않으며(총 덮임률은 언제나 A),
 #  - 판 두 장 사이의 색 배합은 s 에 대해 선형이다(바탕 기여 1−A 는 불변).
+# 코덱스 리뷰 P2 후속(2026-09-19): 상한에 닿았을 때 보이는 판을 버리면 그림이 튄다. 같은 텍스처의 몫은 하나로 합치므로
+# 판 수 ≤ 서로 다른 배경 수(주인공 수 ≤ 8) 이고, 상한(8)은 로스터가 8을 넘지 않는 한 닿지 않는다. 그래도 넘으면
+# 몫이 가장 작은 판을 버리는 최후 수단만 남는다(그때만 미세한 튐).
 
-const MAX_PLATES := 4
+const MAX_PLATES := 8
 # 이보다 작은 몫의 옛 판은 버린다(재정규화 오차 ≤ 0.4%).
 const PRUNE_WEIGHT := 0.004
 
@@ -55,10 +58,20 @@ func switch_to(texture: Texture2D) -> void:
 	var kept_textures: Array[Texture2D] = []
 	var kept_weights: Array[float] = []
 	for index in range(textures.size()):
-		if effective[index] >= PRUNE_WEIGHT:
+		if effective[index] < PRUNE_WEIGHT:
+			continue
+		# 같은 텍스처는 몫을 합쳐 한 판으로(불투명 배경판은 순서 무관하게 정확히 같은 합성; 고리는 겹침 가장자리만 근사).
+		var existing := kept_textures.find(textures[index])
+		if existing >= 0:
+			kept_textures.remove_at(existing)
+			var merged: float = kept_weights[existing]
+			kept_weights.remove_at(existing)
 			kept_textures.append(textures[index])
-			kept_weights.append(effective[index])
-	# 상한: 몫이 가장 작은 판부터 버린다.
+			kept_weights.append(merged + effective[index])
+			continue
+		kept_textures.append(textures[index])
+		kept_weights.append(effective[index])
+	# 최후 수단: 서로 다른 텍스처가 상한을 넘으면(로스터 > 8) 몫이 가장 작은 판부터 버린다.
 	while kept_textures.size() > MAX_PLATES - 1:
 		var smallest := 0
 		for index in range(1, kept_weights.size()):
