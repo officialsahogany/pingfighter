@@ -3017,6 +3017,25 @@ func _draw_roster_emblem_glyph(kind: String, center: Vector2, radius: float, col
 				draw_polyline(petal_outline, line, 1.0)
 			draw_circle(center + Vector2(0.0, 0.30) * r, 1.5, gold)
 			return true
+		"mask":
+			# 탈: 타원 탈 얼굴 + 두 눈매 + 한쪽만 올라간 반쪽 웃음(금가락) + 이마 점.
+			var face := PackedVector2Array()
+			for step in range(14):
+				var angle: float = float(step) * TAU / 14.0
+				face.append(center + Vector2(cos(angle) * 0.80, sin(angle) * 1.00) * r)
+			draw_colored_polygon(face, fill)
+			var face_outline := face.duplicate()
+			face_outline.append(face[0])
+			draw_polyline(face_outline, line, 1.1)
+			draw_line(center + Vector2(-0.50, -0.22) * r, center + Vector2(-0.16, -0.30) * r, line, 1.3)
+			draw_line(center + Vector2(0.16, -0.30) * r, center + Vector2(0.50, -0.22) * r, line, 1.3)
+			draw_polyline(PackedVector2Array([
+				center + Vector2(-0.40, 0.34) * r,
+				center + Vector2(-0.04, 0.44) * r,
+				center + Vector2(0.44, 0.12) * r,
+			]), line, 1.3)
+			draw_circle(center + Vector2(0.0, -0.66) * r, 1.3, gold)
+			return true
 	return false
 
 

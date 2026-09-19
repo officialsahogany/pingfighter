@@ -167,6 +167,26 @@ func _layout_contract() -> void:
 		for mode_value in ["junior", "champion", "limit", "mythic"]:
 			var league: Rect2 = bar.get(str(mode_value), Rect2())
 			_expect(not league.intersects(back), "league tab %s does not overlap the back button at %s" % [str(mode_value), tag])
+	# 코덱스 리뷰 P2(2026-09-19): compact(760×750, 640 미만 포함)에서 뒤로 버튼(90/78px)이 드로어 라벨 안전 여백(34+34)과 화면의 8px 을
+	# 빼면 글자 자리가 2~14px 이라 "뒤로" 가 `…` 로, LANGUAGE 버튼(156px)은 "LANGUAGE  KO" 가 잘렸다. 규격 폭으로 넓혀 줄임표 없이 들어간다.
+	var font: Font = ThemeDB.fallback_font
+	var inset: Vector4 = HwangyeokUnifiedButtonDrawer.LABEL_SAFE_INSET
+	var back_label_width: float = font.get_string_size("뒤로", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
+	var language_label_width: float = font.get_string_size("LANGUAGE  KO", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
+	for view_value in [Vector2(760.0, 750.0), Vector2(900.0, 700.0), Vector2(560.0, 900.0), Vector2(420.0, 700.0)]:
+		var view: Vector2 = view_value
+		var tag := "%dx%d" % [int(view.x), int(view.y)]
+		var bar: Dictionary = CharacterSelectLayout.action_bar_layout(view, CharacterSelectScreen.LEAGUE_BUTTONS)
+		var back: Rect2 = bar.get("back", Rect2())
+		var language: Rect2 = CharacterSelectLayout.language_button_rect(view)
+		var back_text_width: float = back.size.x - inset.x - inset.z - 8.0
+		var language_text_width: float = language.size.x - inset.x - inset.z - 8.0
+		_expect(back_text_width >= back_label_width, "compact back button fits '뒤로' at 18px without an ellipsis at %s (%.0f >= %.0f)" % [tag, back_text_width, back_label_width])
+		_expect(view.x < 640.0 or language_text_width >= language_label_width, "compact language button fits 'LANGUAGE  KO' at 18px without an ellipsis at %s (%.0f >= %.0f)" % [tag, language_text_width, language_label_width])
+		_expect(back.position.x >= 0.0 and back.end.x <= view.x and language.end.x <= view.x, "compact back/language buttons stay inside the view at %s" % tag)
+		for mode_value in ["junior", "champion", "limit", "mythic"]:
+			var league: Rect2 = bar.get(str(mode_value), Rect2())
+			_expect(league.has_area() and not league.intersects(back) and not league.intersects(bar.get("confirm", Rect2())) and league.end.x <= view.x, "league tab %s still fits between back and select at %s" % [str(mode_value), tag])
 
 
 # 6·7·11) 그리기: 규격 버튼 드로어 경로, 직업 패 기하, 계열 문양 표.

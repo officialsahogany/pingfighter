@@ -18,6 +18,10 @@ const RAIL_CTA_PANEL_GAP := 12.0
 # 피드백30-6: 뒤로 / LANGUAGE 는 환격전 규격 버튼(hwangyeok_unified_button_drawer, secondary) 크기로.
 const BACK_BUTTON_SIZE := Vector2(132.0, 44.0)
 const LANGUAGE_BUTTON_HEIGHT := 40.0
+# 피드백30-6 코덱스 리뷰(2026-09-19): compact(<980px) 규격 버튼 폭. 드로어 라벨 안전 여백 34+34 과 화면의 8px 을 빼고도
+# "뒤로"(18px 두 글자)와 "LANGUAGE  KO"(18px) 가 줄임표 없이 들어가는 폭이다.
+const COMPACT_BACK_BUTTON_WIDTH := 132.0
+const COMPACT_LANGUAGE_BUTTON_WIDTH := 216.0
 # 피드백30-10: 주인공을 바꾸면 즉시 갈아끼우지 않고 배경은 천천히 교차하고(1.1초) 주인공·정보는 떠오르며 드러난다(0.55초).
 const SWITCH_REVEAL_SECONDS := 0.55
 const SWITCH_REVEAL_RISE_PX := 14.0
@@ -29,7 +33,7 @@ const CLASS_PLAQUE_SEAL_INSET := 12.0
 const CLASS_PLAQUE_TEXT_INSET_LEFT := 24.0
 const CLASS_PLAQUE_TEXT_INSET_RIGHT := 12.0
 # 피드백30-11: 초상화 카드 왼쪽 인장의 문양 = 주인공의 계열(격령사 뇌령 / 산군포수 조준 / 독영객 검영 / 발토르 망치 /
-# 옵티머스 기관 / 파계승 연꽃). 표에 없는 주인공은 예전 다각형 인장으로 돌아간다.
+# 옵티머스 기관 / 파계승 연꽃 / 탈꾼 탈). 표에 없는 주인공은 예전 다각형 인장으로 돌아간다.
 const ROSTER_EMBLEM_BY_CHARACTER_ID := {
 	"ufo_player": "thunder",
 	"soldier": "crosshair",
@@ -37,6 +41,7 @@ const ROSTER_EMBLEM_BY_CHARACTER_ID := {
 	"blacksmith": "hammer",
 	"optimus": "gear",
 	"yeonhwa": "lotus",
+	"geumgarak": "mask",
 }
 const PLAQUE_LACQUER := Color(0.030, 0.026, 0.020, 0.94)
 const PLAQUE_BRONZE := Color(0.72, 0.60, 0.34, 1.0)
@@ -55,9 +60,11 @@ static func action_bar_layout(view_size: Vector2, league_buttons: Array) -> Dict
 	if view_size.x < DESKTOP_BREAKPOINT:
 		var bottom_y := mobile_action_bar_bottom_y(view_size)
 		var row_y := bottom_y + 2.0
+		# 피드백30-6 코덱스 리뷰(2026-09-19): 규격 secondary 버튼은 좌우 34px 라벨 안전 여백(9-patch 모서리 그림)을 쓴다.
+		# compact 뒤로 버튼 폭 78/90 은 글자 자리가 2~14px 뿐이라 "뒤로" 가 `…` 로 잘렸다. 규격 폭(132)으로 맞춘다.
 		if view_size.x < NARROW_MOBILE_BREAKPOINT:
 			var confirm_width: float = minf(170.0, view_size.x - 48.0)
-			var back := Rect2(24.0, row_y, 78.0, 34.0)
+			var back := Rect2(24.0, row_y, COMPACT_BACK_BUTTON_WIDTH, 34.0)
 			var gap := 6.0
 			var available_width: float = view_size.x - 24.0 - back.size.x - 12.0 - 24.0 - gap * float(league_count - 1)
 			var league_width: float = clampf(available_width / float(league_count), 44.0, 118.0)
@@ -66,7 +73,7 @@ static func action_bar_layout(view_size: Vector2, league_buttons: Array) -> Dict
 			layout.merge(build_league_button_layout(league_buttons, back.end.x + 12.0, row_y - 2.0, league_width, 38.0, gap), true)
 			return layout
 		var confirm_width := 170.0
-		var back_width := 90.0
+		var back_width := COMPACT_BACK_BUTTON_WIDTH
 		var gap := 6.0
 		var available_width: float = view_size.x - 24.0 - back_width - 12.0 - confirm_width - 12.0 - 24.0 - gap * float(league_count - 1)
 		var league_width: float = clampf(available_width / float(league_count), 64.0, 118.0)
@@ -181,7 +188,7 @@ static func card_column_rect(view_size: Vector2) -> Rect2:
 
 static func language_button_rect(view_size: Vector2) -> Rect2:
 	if view_size.x < DESKTOP_BREAKPOINT:
-		var width: float = min(156.0, max(132.0, view_size.x - 68.0))
+		var width: float = min(COMPACT_LANGUAGE_BUTTON_WIDTH, max(132.0, view_size.x - 68.0))
 		return Rect2(view_size.x - width - 34.0, 34.0, width, 32.0)
 	var column := card_column_rect(view_size)
 	return Rect2(column.position.x + 14.0, column.end.y - 72.0 - (LANGUAGE_BUTTON_HEIGHT - 34.0), column.size.x - 28.0, LANGUAGE_BUTTON_HEIGHT)

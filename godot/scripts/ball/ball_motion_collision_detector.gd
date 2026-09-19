@@ -366,7 +366,12 @@ func _resolve_afterimage_collision(ball_rect: Rect2, context: Dictionary, hitbox
 		var rect: Rect2 = _as_rect2(entry.get("rect", Rect2()), Rect2())
 		if rect.size.x <= 0.0 or rect.size.y <= 0.0 or not rect.intersects(ball_rect):
 			continue
-		return {"hit": true, "rect": rect, "paddle_w": maxf(1.0, rect.size.x - hitbox_padding * 2.0),
+		# 운폭낙하 구름처럼 판정이 조각(rect) 여러 개인 잔영은 반사 가상 패들(bounce_rect)을 따로 싣는다:
+		# 접촉은 조각으로 재고 반사 각도는 보이는 구름 전체 폭 기준(조각 하나를 작은 패들로 치면 각이 튄다).
+		var bounce_rect: Rect2 = _as_rect2(entry.get("bounce_rect", rect), rect)
+		if bounce_rect.size.x <= 0.0 or bounce_rect.size.y <= 0.0:
+			bounce_rect = rect
+		return {"hit": true, "rect": bounce_rect, "paddle_w": maxf(1.0, bounce_rect.size.x - hitbox_padding * 2.0),
 			"warp_gate_afterimage_hit": true, "warp_gate_afterimage_id": int(entry.get("id", -1)),
 			"warp_gate_afterimage_source": str(entry.get("source", "warp_gate"))}
 	return {}
@@ -383,11 +388,16 @@ func _resolve_warp_gate_afterimage_entry(entry_value: Variant, hitbox_padding: f
 		raw_rect = entry_value
 	if raw_rect.size.x <= 0.0 or raw_rect.size.y <= 0.0:
 		return {}
-	return {
+	var resolved := {
 		"rect": raw_rect.grow(hitbox_padding),
 		"id": sample_id,
 		"source": str(entry_value.get("source", "warp_gate")) if entry_value is Dictionary else "warp_gate",
 	}
+	if entry_value is Dictionary and (entry_value as Dictionary).has("bounce_rect"):
+		var raw_bounce_rect := _as_rect2((entry_value as Dictionary).get("bounce_rect", Rect2()), Rect2())
+		if raw_bounce_rect.size.x > 0.0 and raw_bounce_rect.size.y > 0.0:
+			resolved["bounce_rect"] = raw_bounce_rect.grow(hitbox_padding)
+	return resolved
 
 
 func check_brick_wall(ball_pos: Vector2, ball_vel: Vector2, ball_size: float, context: Dictionary) -> Dictionary:

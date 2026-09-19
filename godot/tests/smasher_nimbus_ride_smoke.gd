@@ -892,16 +892,20 @@ func _test_wave_lifetime_and_hit() -> void:
 			# 코덱스 리뷰 P2(2026-09-18): 착지 프레임엔 아직 아무 조각도 안 보이므로 판정도 없다(표시 = 판정).
 			_check(rects.is_empty() and not state.get_actor_draw_context()["smoke_puffs"].is_empty(), 24, "wave frame0 no judgment before any puff is visible (rects=%s)" % rects.size())
 			continue
-		var rect: Rect2 = rects[0]["rect"] if not rects.is_empty() else Rect2()
-		# 피드백29-7: 0.5초(30f) 동안 양쪽 300px(+100) 로 퍼진다. 판정 사각 = 보이는 구름의 바깥 끝(표현기와 같은 기하, 명목 도달 안).
+		# 피드백29-7: 0.5초(30f) 동안 양쪽 300px(+100) 로 퍼진다. 판정 = 보이는 앞 겹 조각마다의 2D 내접 사각(표현기와 같은 기하),
+		# 반사 가상 패들(bounce_rect) = 그 x 합집합 × 바닥 사각(코덱스 리뷰 P2 2026-09-19).
 		var alpha := clampf(float(Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC - age_msec) / float(Nimbus.WAVE_VISUAL_FADE_MSEC), 0.0, 1.0)
-		var expected := 2.0 * Nimbus.WaveGeometry.visible_half_width(float(age_msec) / 1000.0, 77.5 + Nimbus.WAVE_REACH, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, alpha)
-		_check(rects.size() == 1 and absf(rect.size.x - expected) <= 0.01 and rect.position.y == 700.0 and rect.size.y == 50.0, 24,
-			"wave frame=%s width=%.3f expected=%.3f y=%s height=%s" % [frames, rect.size.x, expected, rect.position.y, rect.size.y])
+		var expected_segments: Array[Rect2] = Nimbus.WaveGeometry.hit_segments(float(age_msec) / 1000.0, 77.5 + Nimbus.WAVE_REACH, float(Nimbus.WAVE_SPREAD_MSEC) / 1000.0, alpha, state._wave_center_x, 700.0, 50.0)
+		var bounce: Rect2 = rects[0]["bounce_rect"] if not rects.is_empty() else Rect2()
+		var same := not rects.is_empty() and rects.size() == expected_segments.size()
+		for index in range(mini(rects.size(), expected_segments.size())):
+			same = same and Rect2(rects[index]["rect"]) == expected_segments[index] and Rect2(rects[index]["bounce_rect"]) == bounce and rects[index]["source"] == "nimbus_wave"
+		_check(same and bounce.position.y == 700.0 and bounce.size.y == 50.0, 24,
+			"wave frame=%s segments=%s expected=%s bounce=%s" % [frames, rects.size(), expected_segments.size(), bounce])
 		if frames == 3:
-			_check(rect.size.x > 0.0 and rect.size.x < 155.0, 24, "wave frame3 judgment is narrower than the paddle while only the centre puff has swelled (%.3f)" % rect.size.x)
+			_check(bounce.size.x > 0.0 and bounce.size.x < 155.0, 24, "wave frame3 judgment is narrower than the paddle while only the centre puff has swelled (%.3f)" % bounce.size.x)
 		if frames == 90:
-			_check(is_equal_approx(rect.size.x, 155.0 + 2.0 * Nimbus.WAVE_REACH), 24, "wave frame90 judgment spans the full nominal reach (%.3f)" % rect.size.x)
+			_check(bounce.size.x >= 155.0 + 2.0 * Nimbus.WAVE_REACH - 0.01, 24, "wave frame90 judgment spans at least the full nominal reach (%.3f)" % bounce.size.x)
 		if frames == 102:
 			# 피드백29-7: 표시 알파는 마지막 0.9초 동안 서서히 꺼진다(1700ms: 남은 200ms / 900).
 			var expected_alpha := float(Nimbus.WAVE_HOLD_MSEC + Nimbus.WAVE_FADE_MSEC - 1700) / float(Nimbus.WAVE_VISUAL_FADE_MSEC)
@@ -914,9 +918,13 @@ func _test_wave_lifetime_and_hit() -> void:
 	var overlap: Dictionary = Detector.new().check_paddles(Vector2(380, 710), Vector2(0, 12), 28.0, context)
 	_check(overlap.get("warp_gate_afterimage_source") == "nimbus_wave", 25, "wave owns paddle overlap source=%s" % overlap.get("warp_gate_afterimage_source"))
 	var mixed := BallUpdate.new()._build_frame_context({"warp_gate_afterimage_rects": [{"id": 99, "source": "warp_gate", "rect": Rect2(0, 600, 100, 50)}]}, deps)
-	_check(mixed["warp_gate_afterimage_rects"].size() == 2 and mixed["warp_gate_afterimage_rects"][0]["source"] == "warp_gate", 25, "IDLE production frame preserves Warp Gate plus wave entries=%s" % mixed["warp_gate_afterimage_rects"].size())
-	# 코덱스 리뷰 P2(2026-09-18): 250ms 의 판정은 보이는 구름 끝(약 ±149px)까지다. 명목 선형 앞선(±227.5px)이라면 맞았을 x=580 도 아직 밖.
-	for x in [80.0, 580.0, 680.0]:
+	var wave_entry_count: int = state.get_ball_collision_context().get("warp_gate_afterimage_rects", []).size()
+	var mixed_tail_is_wave := true
+	for mixed_index in range(1, mixed["warp_gate_afterimage_rects"].size()):
+		mixed_tail_is_wave = mixed_tail_is_wave and mixed["warp_gate_afterimage_rects"][mixed_index]["source"] == "nimbus_wave"
+	_check(wave_entry_count >= 1 and mixed["warp_gate_afterimage_rects"].size() == 1 + wave_entry_count and mixed["warp_gate_afterimage_rects"][0]["source"] == "warp_gate" and mixed_tail_is_wave, 25, "IDLE production frame preserves Warp Gate plus wave segment entries=%s (wave=%s)" % [mixed["warp_gate_afterimage_rects"].size(), wave_entry_count])
+	# 코덱스 리뷰 P2(2026-09-18/19): 250ms 의 판정은 보이는 구름 끝까지다(앞선 ±314px, 부푼 조각은 그보다 안쪽). ±300px 의 공은 아직 밖.
+	for x in [80.0, 680.0]:
 		var outside: Dictionary = Detector.new().check_paddles(Vector2(x, 710), Vector2(0, 12), 28.0, context)
 		_check(outside.is_empty(), 25, "wave outside center_delta=%s hit=%s" % [x - 380.0, outside])
 	var ball := Vector2(480, 710)

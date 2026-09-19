@@ -1,7 +1,7 @@
 extends SceneTree
 
 # 피드백29-7 운폭낙하 구름 장막 Vulkan 캡처: 실제 구름 텍스처(액터 렌더러 프리웜)와 표현기로 0.1/0.3/0.5/0.8/1.5/1.8초 시점을
-# 한 장(1920x1080, 세 줄 두 칸)에 담는다. 판정 사각(앞선)도 얇은 테두리로 같이 그려 "구름 = 판정" 관계를 본다.
+# 한 장(1920x1080, 세 줄 두 칸)에 담는다. 판정 조각(노랑)과 반사 가상 패들(빨강)도 테두리로 같이 그려 "구름 = 판정" 관계를 본다.
 const ActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const Presentation := preload("res://scripts/stages/stage1/stage1_nimbus_wave_presentation.gd")
 const Nimbus := preload("res://scripts/characters/smasher_nimbus_ride_state.gd")
@@ -35,8 +35,12 @@ class CaptureCanvas:
 			# 패들 자리(착지 지점) 표시.
 			draw_rect(Rect2(Vector2(center_x - PADDLE.x * 0.5, floor_y), PADDLE), Color(0.35, 0.28, 0.22, 0.9), true)
 			presentation.draw(self, texture, puff, Vector2.ZERO)
-			draw_rect(Rect2(puff["rect"]), Color(1.0, 0.35, 0.3, 0.8), false, 2.0)
-			draw_string(ThemeDB.fallback_font, origin + Vector2(24.0, 40.0), "%d ms  alpha %.2f  hit width %.0f" % [int(AGES[index]), float(puff["alpha"]), Rect2(puff["rect"]).size.x], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.95, 0.9))
+			# 반사 가상 패들(보이는 구름 x 합집합 × 바닥띠)은 붉은 테두리, 실제 판정 조각(앞 겹 조각별 2D 내접 사각)은 노란 테두리.
+			draw_rect(Rect2(puff["rect"]), Color(1.0, 0.35, 0.3, 0.5), false, 1.0)
+			var entries: Array = state.get_ball_collision_context().get("warp_gate_afterimage_rects", [])
+			for entry in entries:
+				draw_rect(Rect2(entry["rect"]), Color(1.0, 0.9, 0.2, 0.9), false, 2.0)
+			draw_string(ThemeDB.fallback_font, origin + Vector2(24.0, 40.0), "%d ms  alpha %.2f  bounce width %.0f  segments %d" % [int(AGES[index]), float(puff["alpha"]), Rect2(puff["rect"]).size.x, entries.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.95, 0.9))
 
 
 var _output_dir := DEFAULT_OUTPUT_DIR
