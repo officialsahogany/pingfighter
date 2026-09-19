@@ -13709,3 +13709,22 @@ D1 rev6 preserves the opt-in gate:
   내려간다. 판정·RNG·오디오 무접촉.
 - `wall_bounce_state`: 무승부 재시작 계수(`wall_bounce_count`, 진짜 벽만)와 각도
   보정 계수(`stall_bounce_count`, 벽 + HUD 세로면)를 분리한다.
+
+## 피드백30 주인공 선택 화면 (2026-09-19)
+
+- `scripts/ui/character_select_layout.gd`: 직업 패(`draw_class_plaque`, 팔각 옻칠 판
+  + 청동 이중 테 + 주사 낙관) 기하와 초상화 인장 문양 표
+  (`ROSTER_EMBLEM_BY_CHARACTER_ID`), 교체 드러남 곡선(`switch_reveal_progress`),
+  선택 패·규격 버튼 크기 상수를 단일 소유한다. 화면과 라이브 프리뷰가 같은 패를 그린다.
+- `scripts/ui/character_select_screen.gd`: 뒤로/LANGUAGE 는
+  `hwangyeok_unified_button_drawer`(secondary, hover/pressed) 로 그리고, 선택 패는
+  호버 시 자기 실루엣 안에서만 커지고 밝아진다(GRT-057). 전신 Live2D 구획 라벨과
+  엽전/옥구슬 상태 띠를 없앴고 두루마리 안쪽 여백은 56. 주인공 교체 시 프리뷰
+  modulate/position 과 두루마리 그림 알파를 드러남 곡선으로 굴린다.
+- `scripts/ui/character_select_preview_vfx_host.gd`: 배경판 교차 페이드(이전 판을
+  아래 겹에 남기고 새 판을 1.1초 동안 켠다). `get_runtime_status` 가 진행도를 노출.
+- `scripts/ui/character_select_skill_preview_resolver.gd`: 구슬 아이콘 파일명의
+  `_skill_orb` 뒤 꼬리를 잘라 초식 id 를 추론하고, 제목 없는 껍데기 자료는 거부.
+  선택 자료는 `skill_preview_ids` 를 명시한다.
+- `tools/feedback30_character_select_visual_qa.gd` + 래퍼: 2020x1246 실창 캡처
+  (정착·교체 0.15/0.35초·부분 확대). 씰: `feedback30_character_select_smoke`.

@@ -420,6 +420,7 @@ $focusedSmoke = @(
     "res://tests/feedback29_ricochet_carry_slip_smoke.gd",
     "res://tests/feedback29_nimbus_trail_gauge_smoke.gd",
     "res://tests/feedback29_cloud_drop_spread_smoke.gd",
+    "res://tests/feedback30_character_select_smoke.gd",
     "res://tests/ember_scoreboard_burn_out_audio_smoke.gd",
     "res://tests/tower_route_ball_contact_audio_smoke.gd",
     "res://tests/tower_map_scroll_wiring_contract_smoke.gd",

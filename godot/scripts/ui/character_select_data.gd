@@ -14,6 +14,8 @@ static func get_characters() -> Array:
 		{
 			"id": "ufo_player",
 			"runtime_id": "smasher",
+			# 피드백30-1: 대표 초식 툴팁의 초식 id 는 아이콘 파일명 추론에 기대지 않고 명시한다.
+			"skill_preview_ids": ["power_smashing", "drive", "shield_kiting"],
 			"tagline": "회전과 강타의 격령술",
 			"difficulty_stars": 1,
 			"skill_icon_paths": [
@@ -64,7 +66,8 @@ static func get_characters() -> Array:
 			"name": "격령사",
 			"character_name": "한미량",
 			"class_name": "신계 · 격령사",
-			"role": "궤적 제압",
+			# 피드백30-9(2026-09-19): 링피아 시절 역할 문구 → 계열에 맞는 환격전 문구.
+			"role": "뇌령 강타",
 			"lore_height": "157cm",
 			"lore_weight": "46kg",
 			"lore_affiliation": "무의관 (한마루) · 퇴마결사",
@@ -1345,6 +1348,7 @@ static func get_characters() -> Array:
 		{
 			"id": "soldier",
 			"runtime_id": "soldier",
+			"skill_preview_ids": ["commando_pistol", "ak47", "supply_drop"],
 			"tagline": "호피 두른 산채 명포수",
 			"difficulty_stars": 2,
 			"skill_icon_paths": [
@@ -1367,7 +1371,7 @@ static func get_characters() -> Array:
 			"name": "산군포수",
 			"character_name": "호란",
 			"class_name": "산군포수",
-			"role": "화력 교란",
+			"role": "화승총 포화",
 			"lore_height": "165cm",
 			"lore_weight": "58kg",
 			"lore_affiliation": "백호산채 · 화승총대",
@@ -1653,7 +1657,7 @@ static func get_characters() -> Array:
 			"name": "발토르",
 			"character_name": "벼리",
 			"class_name": "발토르",
-			"role": "단조 수호자",
+			"role": "단조 방벽",
 			"lore_height": "149cm",
 			"lore_weight": "41kg",
 			"lore_affiliation": "링피아 아카데미 · 단조공학과",
@@ -1899,7 +1903,7 @@ static func get_characters() -> Array:
 			"name": "옵티머스",
 			"character_name": "이오",
 			"class_name": "옵티머스",
-			"role": "카드 사이클러",
+			"role": "기공 증강",
 			"lore_height": "162cm",
 			"lore_weight": "49kg (증강 유닛 제외)",
 			"lore_affiliation": "링피아 아카데미 · 증강기공과",
@@ -2041,6 +2045,7 @@ static func get_characters() -> Array:
 		{
 			"id": "viper",
 			"runtime_id": "viper",
+			"skill_preview_ids": ["shadow_step", "marshal_kick", "blade_rush"],
 			"tagline": "연속 슬래시 어쌔신",
 			"difficulty_stars": 3,
 			"skill_icon_paths": [
@@ -2102,7 +2107,7 @@ static func get_characters() -> Array:
 			"name": "독영객",
 			"character_name": "세린",
 			"class_name": "독영객",
-			"role": "사이버 어쌔신",
+			"role": "그림자 검격",
 			"lore_height": "170cm",
 			"lore_weight": "55kg",
 			"lore_affiliation": "링피아 아카데미 · 화랑무예과",

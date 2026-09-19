@@ -19,7 +19,9 @@ static func get_preview_data(character: Dictionary, icon_index: int, config_cach
 	var data_value: Variant = skill_config.get_skill_data(skill_id)
 	if data_value is Dictionary:
 		var skill_data: Dictionary = data_value
-		if not skill_data.is_empty():
+		# 피드백30-1(2026-09-19): 모르는 초식 id 에 대해 config 가 {"cooldown": 0} 같은 빈 껍데기를 돌려주면 툴팁이
+		# 제목도 없는 빈 상자로 뜬다. 제목(korean/name)이 없는 자료는 자료가 아니다.
+		if not skill_data.is_empty() and str(skill_data.get("korean", skill_data.get("name", ""))).strip_edges() != "":
 			return skill_data
 	return {}
 
@@ -46,8 +48,11 @@ static func infer_skill_id_from_icon_path(path: String, character: Dictionary) -
 		file_name = path.substr(slash_index + 1)
 	if file_name.ends_with(".png"):
 		file_name = file_name.substr(0, file_name.length() - 4)
-	if file_name.ends_with("_skill_orb"):
-		file_name = file_name.substr(0, file_name.length() - "_skill_orb".length())
+	# 피드백30-1: 구슬 아이콘 파일명은 "_skill_orb" 뒤에 화풍/버전 꼬리가 붙을 수 있다
+	# (예: smasher_power_smashing_skill_orb_watercolor_unified_v1). 꼬리째 잘라 초식 id 만 남긴다.
+	var orb_index := file_name.find("_skill_orb")
+	if orb_index > 0:
+		file_name = file_name.substr(0, orb_index)
 	var runtime_id := normalize_runtime_id(character)
 	var prefix := "commando" if runtime_id == "commando" else runtime_id
 	if prefix == "commando" and file_name == "commando_pistol":

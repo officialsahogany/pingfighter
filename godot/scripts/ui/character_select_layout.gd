@@ -10,10 +10,38 @@ const SIGNATURE_SKILL_SOCKET_SIZE := 72.0
 const SIGNATURE_SKILL_SOCKET_GLOW_MARGIN := 5.0
 const SIGNATURE_SKILL_GAP := 14.0
 const RAIL_PAINTED_SAFE_INSET_X := 48.0
-const RAIL_CTA_INSET_X := 54.0
-const RAIL_CTA_BOTTOM_INSET := 48.0
-const RAIL_CTA_HEIGHT := 50.0
+# 피드백30-3(2026-09-19): "<이름> 선택" 패는 너무 작았다 → 더 넓고(안쪽 여백 54→40) 높게(50→66).
+const RAIL_CTA_INSET_X := 40.0
+const RAIL_CTA_BOTTOM_INSET := 42.0
+const RAIL_CTA_HEIGHT := 66.0
 const RAIL_CTA_PANEL_GAP := 12.0
+# 피드백30-6: 뒤로 / LANGUAGE 는 환격전 규격 버튼(hwangyeok_unified_button_drawer, secondary) 크기로.
+const BACK_BUTTON_SIZE := Vector2(132.0, 44.0)
+const LANGUAGE_BUTTON_HEIGHT := 40.0
+# 피드백30-10: 주인공을 바꾸면 즉시 갈아끼우지 않고 배경은 천천히 교차하고(1.1초) 주인공·정보는 떠오르며 드러난다(0.55초).
+const SWITCH_REVEAL_SECONDS := 0.55
+const SWITCH_REVEAL_RISE_PX := 14.0
+const BACKDROP_CROSSFADE_SECONDS := 1.1
+# 피드백30-7: 직업 패(牌) 기하 — 옻칠 판 + 청동 이중 테두리(모서리 깎음) + 왼쪽 주사 낙관.
+const CLASS_PLAQUE_HEIGHT := 26.0
+const CLASS_PLAQUE_CORNER_CUT := 5.0
+const CLASS_PLAQUE_SEAL_INSET := 12.0
+const CLASS_PLAQUE_TEXT_INSET_LEFT := 24.0
+const CLASS_PLAQUE_TEXT_INSET_RIGHT := 12.0
+# 피드백30-11: 초상화 카드 왼쪽 인장의 문양 = 주인공의 계열(격령사 뇌령 / 산군포수 조준 / 독영객 검영 / 발토르 망치 /
+# 옵티머스 기관 / 파계승 연꽃). 표에 없는 주인공은 예전 다각형 인장으로 돌아간다.
+const ROSTER_EMBLEM_BY_CHARACTER_ID := {
+	"ufo_player": "thunder",
+	"soldier": "crosshair",
+	"viper": "blade",
+	"blacksmith": "hammer",
+	"optimus": "gear",
+	"yeonhwa": "lotus",
+}
+const PLAQUE_LACQUER := Color(0.030, 0.026, 0.020, 0.94)
+const PLAQUE_BRONZE := Color(0.72, 0.60, 0.34, 1.0)
+const PLAQUE_CINNABAR := Color(0.66, 0.18, 0.11, 0.96)
+const PLAQUE_IVORY := Color(0.94, 0.88, 0.72, 0.98)
 const RAIL_CTA_FOOTER_RESERVE := RAIL_CTA_BOTTOM_INSET + RAIL_CTA_HEIGHT + RAIL_CTA_PANEL_GAP - 8.0
 const FULL_BODY_RAIL_WIDTH_RATIO := 0.23
 const FULL_BODY_RAIL_MIN_WIDTH := 360.0
@@ -58,16 +86,17 @@ static func action_bar_layout(view_size: Vector2, league_buttons: Array) -> Dict
 			rail.size.x - RAIL_CTA_INSET_X * 2.0,
 			RAIL_CTA_HEIGHT
 		)
-	var back := Rect2(card_column_rect(view_size).position.x + 14.0, bottom_y + 2.0, 106.0, 34.0)
+	var league_gap := 12.0
+	var league_height := 44.0
+	var league_row_y: float = bottom_y - 3.0
+	# 피드백30-6: 뒤로 버튼은 리그 탭과 같은 줄·같은 높이의 규격 버튼.
+	var back := Rect2(Vector2(card_column_rect(view_size).position.x + 14.0, league_row_y), BACK_BUTTON_SIZE)
 	# League tabs share the bottom band with back/confirm. A fixed 150px width
 	# centered on the screen overlaps back (left) and the floating confirm
 	# (right) at 980~1300px desktop widths, so size and clamp the row into the
 	# free span between them instead.
 	var league_left_bound: float = back.end.x + 16.0
 	var league_right_bound: float = (rail.position.x - 24.0) if rail.has_area() else (confirm.position.x - 16.0)
-	var league_gap := 12.0
-	var league_height := 44.0
-	var league_row_y: float = bottom_y - 3.0
 	var available_width: float = league_right_bound - league_left_bound
 	var league_width: float = clampf((available_width - league_gap * float(league_count - 1)) / float(league_count), 64.0, 150.0)
 	var total_width: float = league_width * float(league_count) + league_gap * float(league_count - 1)
@@ -155,7 +184,7 @@ static func language_button_rect(view_size: Vector2) -> Rect2:
 		var width: float = min(156.0, max(132.0, view_size.x - 68.0))
 		return Rect2(view_size.x - width - 34.0, 34.0, width, 32.0)
 	var column := card_column_rect(view_size)
-	return Rect2(column.position.x + 14.0, column.end.y - 72.0, column.size.x - 28.0, 34.0)
+	return Rect2(column.position.x + 14.0, column.end.y - 72.0 - (LANGUAGE_BUTTON_HEIGHT - 34.0), column.size.x - 28.0, LANGUAGE_BUTTON_HEIGHT)
 
 
 static func mobile_action_bar_bottom_y(view_size: Vector2) -> float:
@@ -426,7 +455,74 @@ static func badge_size(font: Font, label: String, font_size: int) -> Vector2:
 	if label.strip_edges() == "":
 		return Vector2.ZERO
 	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	return Vector2(text_size.x + 22.0, 25.0)
+	return Vector2(text_size.x + CLASS_PLAQUE_TEXT_INSET_LEFT + CLASS_PLAQUE_TEXT_INSET_RIGHT, CLASS_PLAQUE_HEIGHT)
+
+
+# 피드백30-7: 직업 패 윤곽(모서리를 깎은 팔각). 화면과 라이브 프리뷰가 같은 기하를 쓴다.
+static func class_plaque_points(rect: Rect2) -> PackedVector2Array:
+	var cut: float = minf(CLASS_PLAQUE_CORNER_CUT, minf(rect.size.x, rect.size.y) * 0.25)
+	return PackedVector2Array([
+		rect.position + Vector2(cut, 0.0),
+		Vector2(rect.end.x - cut, rect.position.y),
+		Vector2(rect.end.x, rect.position.y + cut),
+		Vector2(rect.end.x, rect.end.y - cut),
+		Vector2(rect.end.x - cut, rect.end.y),
+		rect.position + Vector2(cut, rect.size.y),
+		Vector2(rect.position.x, rect.end.y - cut),
+		rect.position + Vector2(0.0, cut),
+	])
+
+
+# 직업 패: 옻칠 판 + 청동 이중 테두리 + 왼쪽 주사 낙관(마름모) + 상아색 글자. 반환 = 그린 사각.
+# canvas 는 CanvasItem(실전) 또는 draw_* 를 가진 기록기(씰) — 정적 타입은 Object.
+static func draw_class_plaque(canvas: Object, top_left: Vector2, label: String, accent: Color, font: Font, font_size: int = 13, alpha: float = 1.0) -> Rect2:
+	var text := label.strip_edges()
+	if canvas == null or text == "":
+		return Rect2()
+	var opacity := clampf(alpha, 0.0, 1.0)
+	var rect := Rect2(top_left, badge_size(font, text, font_size))
+	var outline := class_plaque_points(rect)
+	var closed := outline.duplicate()
+	closed.append(outline[0])
+	canvas.draw_colored_polygon(outline, Color(PLAQUE_LACQUER.r, PLAQUE_LACQUER.g, PLAQUE_LACQUER.b, PLAQUE_LACQUER.a * opacity))
+	# 안쪽 은은한 계열색 물결(위에서 아래로 옅어짐).
+	var inner := rect.grow(-2.0)
+	canvas.draw_rect(inner, Color(accent.r, accent.g, accent.b, 0.10 * opacity))
+	canvas.draw_polyline(closed, Color(PLAQUE_BRONZE.r, PLAQUE_BRONZE.g, PLAQUE_BRONZE.b, 0.90 * opacity), 1.3)
+	var inner_outline := class_plaque_points(rect.grow(-2.5))
+	inner_outline.append(inner_outline[0])
+	canvas.draw_polyline(inner_outline, Color(accent.r, accent.g, accent.b, 0.42 * opacity), 1.0)
+	# 왼쪽 주사 낙관: 마름모 + 청동 테.
+	var seal_center := Vector2(rect.position.x + CLASS_PLAQUE_SEAL_INSET, rect.get_center().y)
+	var seal := 4.2
+	var seal_points := PackedVector2Array([
+		seal_center + Vector2(0.0, -seal),
+		seal_center + Vector2(seal, 0.0),
+		seal_center + Vector2(0.0, seal),
+		seal_center + Vector2(-seal, 0.0),
+	])
+	canvas.draw_colored_polygon(seal_points, Color(PLAQUE_CINNABAR.r, PLAQUE_CINNABAR.g, PLAQUE_CINNABAR.b, PLAQUE_CINNABAR.a * opacity))
+	var seal_outline := seal_points.duplicate()
+	seal_outline.append(seal_points[0])
+	canvas.draw_polyline(seal_outline, Color(PLAQUE_BRONZE.r, PLAQUE_BRONZE.g, PLAQUE_BRONZE.b, 0.80 * opacity), 1.0)
+	canvas.draw_circle(seal_center, 1.1, Color(PLAQUE_IVORY.r, PLAQUE_IVORY.g, PLAQUE_IVORY.b, 0.85 * opacity))
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var baseline := Vector2(rect.position.x + CLASS_PLAQUE_TEXT_INSET_LEFT, rect.get_center().y + text_size.y * 0.34)
+	canvas.draw_string(font, baseline + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.0, 0.0, 0.0, 0.70 * opacity))
+	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(PLAQUE_IVORY.r, PLAQUE_IVORY.g, PLAQUE_IVORY.b, PLAQUE_IVORY.a * opacity))
+	return rect
+
+
+# 피드백30-10: 주인공 교체 드러남 진행도(0..1, smoothstep). started_at < 0 이면 드러남 없음(=1).
+static func switch_reveal_progress(now_seconds: float, started_at: float, duration: float = SWITCH_REVEAL_SECONDS) -> float:
+	if started_at < 0.0 or duration <= 0.0:
+		return 1.0
+	var linear := clampf((now_seconds - started_at) / duration, 0.0, 1.0)
+	return linear * linear * (3.0 - 2.0 * linear)
+
+
+static func roster_emblem_kind(character: Dictionary) -> String:
+	return str(ROSTER_EMBLEM_BY_CHARACTER_ID.get(str(character.get("id", "")), ""))
 
 
 static func full_body_microstat_rows(character: Dictionary) -> Array[Dictionary]:

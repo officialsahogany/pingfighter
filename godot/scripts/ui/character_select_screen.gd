@@ -38,6 +38,7 @@ const CharacterLive2DOuterHazeDraw := preload(
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
+const HwangyeokUnifiedButtonDrawer := preload("res://scripts/ui/hwangyeok_unified_button_drawer.gd")
 
 const BGM_TOGGLE_KEY := KEY_B
 const FULL_BODY_LIVE2D_RENA_FLOOR_Y_RATIO := 0.902
@@ -122,7 +123,9 @@ const SELECT_BUTTON_SLICE := Vector4(98.0, 68.0, 98.0, 68.0)
 const SCROLL_OVERHANG_HEADER_RESERVE := 156.0
 # The painted scroll frame keeps a wide carved rail on both sides. Text must
 # clear those source-art margins instead of hugging the panel's logical rect.
-const SCROLL_CONTENT_INSET_LEFT := 42.0
+# 피드백30-5(2026-09-19): 난이도·대표 초식·신장·체중·소속의 첫 글자가 두루마리 테두리의 금선(원본 x≈40~52)에
+# 겹쳤다 → 왼쪽 안쪽 여백 42→56.
+const SCROLL_CONTENT_INSET_LEFT := 56.0
 const SCROLL_CONTENT_INSET_RIGHT := 42.0
 
 @export var battle_scene_path: String = "res://scenes/main.tscn"
@@ -188,6 +191,8 @@ var _live_gate_idle_boundary_emitted := false
 # runs fullscreen as this screen's own negative-z child.
 var _backdrop_host: Control = null
 var _live2d_touch_cursor := CharacterSelectLive2DTouchCursor.new()
+# 피드백30-6: 뒤로 / LANGUAGE 는 환격전 규격 버튼(9-patch, idle/hover/pressed)으로 그린다.
+var _unified_button_drawer: RefCounted = HwangyeokUnifiedButtonDrawer.new()
 
 
 func _get(property: StringName) -> Variant:
@@ -745,6 +750,8 @@ func _load_hwangyeokjeon_chrome_assets() -> void:
 	# Phase 2 PNGs are decoded once during screen setup. No resource or Image
 	# work is allowed in the per-frame draw path.
 	hwangyeokjeon_chrome_textures.clear()
+	if _unified_button_drawer.has_method("prewarm_assets"):
+		_unified_button_drawer.prewarm_assets()
 	for key_value in HWANGYEOKJEON_CHROME_PATHS:
 		var key := str(key_value)
 		var path := str(HWANGYEOKJEON_CHROME_PATHS[key])
@@ -954,13 +961,20 @@ func _layout_backdrop_host() -> void:
 		_backdrop_host.call("set_stage_rect", _preview_rect(view_size))
 
 
+func _switch_reveal_progress() -> float:
+	return CharacterSelectLayout.switch_reveal_progress(animation_time, _rail_stage_switch_at)
+
+
 func _update_preview_layout() -> void:
 	if preview == null:
 		return
 	var view_size := _resolved_view_size()
 	var rect := _preview_rect(view_size)
 	preview_rect_cache = rect
-	preview.position = rect.position
+	# 피드백30-10: 주인공 교체 뒤 0.55초 동안 주인공(이름표 포함)이 아래에서 떠오르며 드러난다. 히트 사각은 그대로.
+	var reveal := _switch_reveal_progress()
+	preview.position = rect.position + Vector2(0.0, CharacterSelectLayout.SWITCH_REVEAL_RISE_PX * (1.0 - reveal))
+	preview.modulate = Color(1.0, 1.0, 1.0, reveal)
 	preview.size = rect.size
 	# The rail's AFFILIATION microstat row owns the affiliation line while the
 	# rail is visible; the nameplate falls back to it otherwise (D7 개정).
@@ -1443,8 +1457,9 @@ func _draw_header(view_size: Vector2) -> void:
 	var title_size := 36 if desktop else 28
 	draw_rect(Rect2(title_pos + Vector2(-12.0, 5.0), Vector2(3.0, float(title_size) + 5.0)), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.82))
 	var title_width := column.size.x - 24.0 if desktop else _language_button_rect(view_size).position.x - title_pos.x - 16.0
-	_draw_text_left_fitted(font, LanguageSettings.translate_text("캐릭터 선택"), title_pos, title_width, title_size, 30 if desktop else 24, Color(1.0, 1.0, 1.0, 0.98))
-	var subtitle := "SELECT YOUR CHARACTER"
+	# 피드백30-8: "캐릭터 선택" → "주인공 선택".
+	_draw_text_left_fitted(font, LanguageSettings.translate_text("주인공 선택"), title_pos, title_width, title_size, 30 if desktop else 24, Color(1.0, 1.0, 1.0, 0.98))
+	var subtitle := "SELECT YOUR HERO"
 	var subtitle_pos := title_pos + Vector2(0.0, float(title_size) + 8.0)
 	_draw_text_left(font, subtitle, subtitle_pos, 13, Color(0.67, 0.62, 0.50, 0.78))
 	if desktop:
@@ -1841,7 +1856,7 @@ func _draw_action_bar(view_size: Vector2) -> void:
 	limit_rect = bar_layout.get("limit", Rect2())
 	mythic_rect = bar_layout.get("mythic", Rect2())
 	confirm_rect = bar_layout.get("confirm", Rect2())
-	_draw_button(back_rect, LanguageSettings.translate_text("뒤로"), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.58), Color(0.028, 0.030, 0.026, 0.90), false)
+	_draw_unified_secondary_button(back_rect, LanguageSettings.translate_text("뒤로"))
 	_draw_league_button(junior_rect, LanguageSettings.translate_text("수련"), "junior", LEAGUE_CHROME_COLORS["junior"])
 	_draw_league_button(champion_rect, LanguageSettings.translate_text("격전"), "champion", LEAGUE_CHROME_COLORS["champion"])
 	_draw_league_button(limit_rect, LanguageSettings.translate_text("극한"), "limit", LEAGUE_CHROME_COLORS["limit"])
@@ -1874,13 +1889,8 @@ func _draw_texture_cover(texture: Texture2D, target: Rect2, texture_modulate: Co
 
 
 func _draw_badge(top_left: Vector2, label: String, accent: Color) -> void:
-	if label.strip_edges() == "":
-		return
-	var font := ThemeDB.fallback_font
-	var badge_rect := Rect2(top_left, _badge_size(font, label, 14))
-	draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.16))
-	draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.86), false, 1.0)
-	_draw_text_center(font, label, badge_rect.get_center() + Vector2(0.0, -1.0), 13, Color(0.88, 1.0, 1.0, 0.96))
+	# 피드백30-7: 직업 패(옻칠 판 + 청동 테 + 주사 낙관) — 라이브 프리뷰 이름표와 같은 기하.
+	CharacterSelectLayout.draw_class_plaque(self, top_left, label, accent, ThemeDB.fallback_font, 13, _switch_reveal_progress())
 
 
 func _badge_size(font: Font, label: String, font_size: int) -> Vector2:
@@ -2052,11 +2062,10 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 	# every band — appending after the branches never renders for characters
 	# WITH art.
 	var font := ThemeDB.fallback_font
-	var label_band := 24.0
+	# 피드백30-2: 전신 Live2D 구획 라벨과 밑줄을 없앴다 — 그림 카드가 그만큼 위로 올라온다.
+	var label_band := 4.0
 	var content_left: float = rect.position.x + SCROLL_CONTENT_INSET_LEFT
 	var content_right: float = rect.end.x - SCROLL_CONTENT_INSET_RIGHT
-	_draw_section_label(Vector2(content_left, rect.position.y + 6.0), LanguageSettings.translate_text("전신 LIVE2D"), accent)
-	draw_line(Vector2(content_left, rect.position.y + label_band), Vector2(content_right, rect.position.y + label_band), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.26), 1.0)
 
 	# Character-record section is measured first (two-column rows with a stacked
 	# fallback for long localized affiliations) so the art card can size to
@@ -2081,7 +2090,8 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 				value_font_size = CharacterSelectLayout.fitted_font_size(font, value_text, content_right - content_left, FULL_BODY_INFO_VALUE_FONT_SIZE, 12)
 			row_specs.append({"row": row, "single": single_line, "height": row_height, "value_font_size": value_font_size})
 			rows_band += row_height
-	var strip_band := 30.0
+	# 피드백30-4: 엽전 다섯 개(시트 위상)와 "상태" 옥구슬 토글 띠를 없앴다 — 정보 구획만 남는다.
+	var strip_band := 6.0
 	# GRT-021: yield the entire information section if its enlarged rows would
 	# consume the minimum art budget. Never silently drop only the last row.
 	if rect.size.y - label_band - 4.0 - strip_band - rows_band - 10.0 < FULL_BODY_ART_MIN_HEIGHT:
@@ -2112,29 +2122,9 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(content_left, row_y + 22.0), content_right - content_left, value_font_size, 12, Color(0.92, 0.88, 0.78, 0.98))
 			row_y += float(spec.get("height", 20.0))
 
-	# The real sheet clock remains visible, but its telemetry is expressed as
-	# five small yeopjeon and a jade-bead state slider rather than device UI.
 	var sheet_texture: Texture2D = full_body_live2d_textures.get(character_index, null)
 	var page_records_value: Variant = full_body_live2d_page_records.get(character_index, [])
 	var has_paged_sheet := page_records_value is Array and not (page_records_value as Array).is_empty()
-	var live_available := has_paged_sheet or sheet_texture != null
-	var strip_center_y: float = rect.end.y - rows_band - strip_band * 0.5
-	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
-	var current_frame := _full_body_live2d_frame_index(character, frame_count)
-	var active_dot: int = int(float(current_frame) * 5.0 / float(frame_count)) % 5
-	for marker_index in range(5):
-		var marker_active: bool = live_available and marker_index == active_dot
-		_draw_yeopjeon_phase_marker(
-			Vector2(content_left + 5.0 + float(marker_index) * 14.0, strip_center_y),
-			marker_active,
-			accent
-		)
-	var toggle_rect := Rect2(Vector2(content_right - 42.0, strip_center_y - 8.0), Vector2(42.0, 16.0))
-	var live_on := live_available
-	_draw_jade_live_toggle(toggle_rect, live_on, accent)
-	var state_label := LanguageSettings.translate_text("상태")
-	var state_label_size := font.get_string_size(state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11)
-	_draw_text_left(font, state_label, Vector2(toggle_rect.position.x - 7.0 - state_label_size.x, strip_center_y - 8.0), 11, Color(0.67, 0.59, 0.42, 0.62))
 
 	# Art sub-card: holo-stage layering via painted 3-piece stills (절차 도형
 	# 제거 교훈) — neutral-luminance pieces tinted by the character accent,
@@ -2169,17 +2159,19 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 		var deco_center: Vector2 = deco
 		_draw_jade_knot_marker(deco_center, accent, 0.22)
 	var inner_rect := art_card.grow(-8.0)
+	# 피드백30-10: 주인공 교체 직후 그림이 떠오르며 드러난다(알파 = 드러남 진행도).
+	var reveal := _switch_reveal_progress()
+	var reveal_modulate := Color(1.0, 1.0, 1.0, reveal)
 	if has_paged_sheet:
-		_draw_full_body_live2d_pages(page_records_value as Array, inner_rect, character)
+		_draw_full_body_live2d_pages(page_records_value as Array, inner_rect, character, reveal_modulate)
 	elif sheet_texture != null:
-		_draw_full_body_live2d_sheet(sheet_texture, inner_rect, character)
+		_draw_full_body_live2d_sheet(sheet_texture, inner_rect, character, reveal_modulate)
 	else:
 		var still_texture: Texture2D = full_body_live2d_still_textures.get(character_index, null)
 		if still_texture != null:
-			_draw_texture_contain(still_texture, inner_rect, Color.WHITE)
+			_draw_texture_contain(still_texture, inner_rect, reveal_modulate)
 		else:
-			_draw_text_center(font, LanguageSettings.translate_text("전신 LIVE2D"), inner_rect.get_center() + Vector2(0.0, -12.0), 13, Color(0.72, 0.78, 0.86, 0.86))
-			_draw_text_center(font, LanguageSettings.translate_text("준비중"), inner_rect.get_center() + Vector2(0.0, 12.0), 13, Color(0.72, 0.78, 0.86, 0.86))
+			_draw_text_center(font, LanguageSettings.translate_text("준비중"), inner_rect.get_center(), 13, Color(0.72, 0.78, 0.86, 0.86))
 	# Front half of the blossom spiral, kept lighter than the rear pass.
 	_draw_rail_dokkaebi_wisp_pass(art_card, envelope, true)
 	_draw_rail_blossom_pass(art_card, envelope, true)
@@ -2304,35 +2296,19 @@ func _draw_yeopjeon_phase_marker(center: Vector2, active: bool, accent: Color, s
 		draw_circle(center + Vector2(radius * 0.72, -radius * 0.72), 1.25 * scale, Color(accent.r, accent.g, accent.b, 0.92))
 
 
-func _draw_jade_live_toggle(rect: Rect2, live_on: bool, accent: Color) -> void:
-	var track_y := rect.get_center().y
-	var track_from := Vector2(rect.position.x + 7.0, track_y)
-	var track_to := Vector2(rect.end.x - 7.0, track_y)
-	draw_line(track_from, track_to, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.52), 9.0, true)
-	draw_line(track_from, track_to, Color(0.025, 0.026, 0.021, 0.96), 6.0, true)
-	var bead_center := track_to if live_on else track_from
-	draw_circle(bead_center, 6.2, Color(0.008, 0.010, 0.008, 0.94))
-	draw_arc(bead_center, 5.6, 0.0, TAU, 20, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.78), 1.1)
-	var bead_color := accent if live_on else Color(0.29, 0.28, 0.22, 1.0)
-	bead_color.a = 0.94
-	draw_circle(bead_center, 3.7, bead_color)
-	if live_on:
-		draw_circle(bead_center - Vector2(1.2, 1.3), 1.1, Color(0.82, 0.94, 0.82, 0.72))
-
-
 func _full_body_microstat_rows(character: Dictionary) -> Array[Dictionary]:
 	return CharacterSelectLayout.full_body_microstat_rows(character)
 
 
-func _draw_full_body_live2d_sheet(texture: Texture2D, target: Rect2, character: Dictionary) -> void:
+func _draw_full_body_live2d_sheet(texture: Texture2D, target: Rect2, character: Dictionary, texture_modulate: Color = Color.WHITE) -> void:
 	var cols: int = max(1, int(character.get("full_body_live2d_cols", 1)))
 	var rows: int = max(1, int(character.get("full_body_live2d_rows", 1)))
 	var frame_count: int = clamp(int(character.get("full_body_live2d_count", cols * rows)), 1, cols * rows)
 	var frame_index := _full_body_live2d_frame_index(character, frame_count)
-	_draw_full_body_live2d_frame(texture, frame_index, cols, rows, target, character)
+	_draw_full_body_live2d_frame(texture, frame_index, cols, rows, target, character, texture_modulate)
 
 
-func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictionary) -> void:
+func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictionary, texture_modulate: Color = Color.WHITE) -> void:
 	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
 	var remaining_frame := _full_body_live2d_frame_index(character, frame_count)
 	for page_value in pages:
@@ -2347,7 +2323,7 @@ func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictio
 			continue
 		var texture: Texture2D = page.get("texture", null)
 		if texture != null:
-			_draw_full_body_live2d_frame(texture, remaining_frame, cols, rows, target, character)
+			_draw_full_body_live2d_frame(texture, remaining_frame, cols, rows, target, character, texture_modulate)
 		return
 
 
@@ -2367,7 +2343,8 @@ func _draw_full_body_live2d_frame(
 	cols: int,
 	rows: int,
 	target: Rect2,
-	character: Dictionary
+	character: Dictionary,
+	texture_modulate: Color = Color.WHITE
 ) -> void:
 	var texture_size := texture.get_size()
 	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
@@ -2388,7 +2365,7 @@ func _draw_full_body_live2d_frame(
 		fit_rect,
 		source_rect,
 		character,
-		Color.WHITE,
+		texture_modulate,
 		_full_body_outer_haze_phase(character)
 	)
 
@@ -2471,15 +2448,36 @@ func _scale_rect_nonuniform(rect: Rect2, x_scale: float, y_scale: float) -> Rect
 func _draw_button(rect: Rect2, label: String, border: Color, fill: Color, prominent: bool) -> void:
 	var font := ThemeDB.fallback_font
 	var select_texture := _chrome_texture("select_button") if prominent else null
+	# 피드백30-3: 선택 패는 마우스가 올라오면 살짝 커지고 밝아진다. 평면 사각 후광은 그림틀의 투명 여백에서 상자로
+	# 드러나므로(GRT-057) 패 그림 자체를 한 번 더 옅게 키워 그려 제 실루엣 안에서만 빛나게 한다.
+	var hovered := prominent and rect.has_point(get_local_mouse_position())
+	var hover_rect := _scale_rect(rect, 1.03) if hovered else rect
 	if select_texture != null:
+		if hovered:
+			_draw_nine_patch_texture(select_texture, _scale_rect(rect, 1.07), SELECT_BUTTON_SLICE, Color(1.0, 0.96, 0.82, 0.30))
 		# Painted plaque -> no flat halo rect (it would show through the art's
 		# transparent margins as a box); the art carries its own glow.
-		_draw_nine_patch_texture(select_texture, rect, SELECT_BUTTON_SLICE)
+		_draw_nine_patch_texture(select_texture, hover_rect, SELECT_BUTTON_SLICE, Color(1.09, 1.08, 1.04, 1.0) if hovered else Color.WHITE)
 	elif prominent:
-		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_MAIN, fill, Color(border.r, border.g, border.b, 0.92))
+		PremiumPanelFrame.draw_panel(self, hover_rect, PremiumPanelFrame.KIND_MAIN, fill, Color(border.r, border.g, border.b, 0.92))
 	else:
 		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_SLOT, fill, Color(border.r, border.g, border.b, 0.72), 1.0)
-	_draw_text_center_fitted(font, label, rect.get_center(), maxf(1.0, rect.size.x - 24.0), 24 if prominent else 18, 11, Color.WHITE)
+	var label_size := (30 if hovered else 28) if prominent else 18
+	var label_color := Color(1.0, 0.97, 0.88, 1.0) if hovered else Color.WHITE
+	_draw_text_center_fitted(font, label, hover_rect.get_center(), maxf(1.0, hover_rect.size.x - 28.0), label_size, 11, label_color)
+
+
+# 피드백30-6: 환격전 규격 secondary 버튼(뒤로 / LANGUAGE). 마우스 오버·누름 상태를 드로어의 hover/pressed 판으로 넘긴다.
+func _draw_unified_secondary_button(rect: Rect2, label: String) -> void:
+	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
+		return
+	var hovered := rect.has_point(get_local_mouse_position())
+	var pressed := hovered and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var receipt: Dictionary = _unified_button_drawer.draw_chrome(self, rect, true, false, hovered, pressed, false)
+	var label_value: Variant = receipt.get("label_rect", null)
+	var label_rect: Rect2 = label_value if label_value is Rect2 and (label_value as Rect2).has_area() else rect
+	var label_color := Color(1.0, 0.95, 0.80, 0.98) if hovered else Color(0.92, 0.88, 0.76, 0.94)
+	_draw_text_center_fitted(ThemeDB.fallback_font, label, label_rect.get_center(), maxf(1.0, label_rect.size.x - 8.0), 18, 11, label_color)
 
 
 func _draw_league_button(rect: Rect2, label: String, mode: String, border_color: Color) -> void:
@@ -2670,10 +2668,7 @@ func _draw_progressive_league_brush_stroke(
 
 
 func _draw_language_button(rect: Rect2) -> void:
-	var hovered := rect.has_point(get_local_mouse_position())
-	var border := Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.72 if hovered else 0.40)
-	var fill := Color(0.028, 0.030, 0.026, 0.94 if hovered else 0.90)
-	_draw_button(rect, "LANGUAGE  %s" % _language_code_label(LanguageSettings.get_language()), border, fill, false)
+	_draw_unified_secondary_button(rect, "LANGUAGE  %s" % _language_code_label(LanguageSettings.get_language()))
 
 
 func _language_code_label(language: String) -> String:
@@ -2925,16 +2920,104 @@ func _draw_roster_seal(rect: Rect2, character_index: int, accent: Color, selecte
 	draw_circle(center, radius + 3.0, Color(0.006, 0.007, 0.006, 0.94 * alpha))
 	draw_arc(center, radius + 2.0, 0.0, TAU, 32, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.86 * alpha), 2.0)
 	draw_arc(center, radius - 2.0, 0.0, TAU, 32, Color(CHROME_PANEL_BORDER.r, CHROME_PANEL_BORDER.g, CHROME_PANEL_BORDER.b, 0.72 * alpha), 1.0)
+	var glyph_color := accent if selected else CHROME_GOLD
+	glyph_color.a = (0.92 if selected else 0.68) * alpha
+	# 피드백30-11: 인장 문양 = 주인공의 계열(격령사 뇌령·산군포수 조준·독영객 검영·발토르 망치·옵티머스 기관·파계승 연꽃).
+	var emblem_kind := CharacterSelectLayout.roster_emblem_kind(characters[character_index] if character_index >= 0 and character_index < characters.size() else {})
+	if _draw_roster_emblem_glyph(emblem_kind, center, radius, glyph_color, alpha):
+		return
 	var point_count := 3 + posmod(character_index, 5)
 	var glyph_points := PackedVector2Array()
 	for point_index in range(point_count):
 		var angle := -PI * 0.5 + float(point_index) * TAU / float(point_count) + float(character_index) * 0.13
 		glyph_points.append(center + Vector2(cos(angle), sin(angle)) * radius * 0.50)
 	glyph_points.append(glyph_points[0])
-	var glyph_color := accent if selected else CHROME_GOLD
-	glyph_color.a = (0.92 if selected else 0.68) * alpha
 	draw_polyline(glyph_points, glyph_color, 1.4)
 	draw_circle(center, 2.0, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.88 * alpha))
+
+
+# 계열 문양(인장 안, 반지름 radius). 반환 false = 표에 없는 종류(호출자가 옛 다각형으로 그린다).
+func _draw_roster_emblem_glyph(kind: String, center: Vector2, radius: float, color: Color, alpha: float) -> bool:
+	var r := radius * 0.62
+	var line := Color(color.r, color.g, color.b, color.a)
+	var fill := Color(color.r, color.g, color.b, color.a * 0.55)
+	var gold := Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.88 * alpha)
+	match kind:
+		"thunder":
+			# 뇌령: 번개 한 줄기(채운 지그재그) + 위쪽 불꽃 점.
+			var bolt := PackedVector2Array([
+				center + Vector2(0.10, -1.00) * r,
+				center + Vector2(-0.42, 0.06) * r,
+				center + Vector2(0.02, 0.02) * r,
+				center + Vector2(-0.16, 1.00) * r,
+				center + Vector2(0.46, -0.14) * r,
+				center + Vector2(0.04, -0.10) * r,
+			])
+			draw_colored_polygon(bolt, fill)
+			var bolt_outline := bolt.duplicate()
+			bolt_outline.append(bolt[0])
+			draw_polyline(bolt_outline, line, 1.2)
+			draw_circle(center + Vector2(0.62, -0.72) * r, 1.4, gold)
+			return true
+		"crosshair":
+			# 조준: 원 + 십자 눈금 + 중심 점(화승총).
+			draw_arc(center, r * 0.78, 0.0, TAU, 24, line, 1.3)
+			for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				draw_line(center + direction * r * 0.52, center + direction * r * 1.05, line, 1.3)
+			draw_circle(center, 1.6, gold)
+			return true
+		"blade":
+			# 검영: 초승달 검날(두 호) + 짧은 자루.
+			var blade := PackedVector2Array()
+			for step in range(9):
+				var angle: float = -2.35 + 2.6 * float(step) / 8.0
+				blade.append(center + Vector2(cos(angle), sin(angle)) * r * 1.0)
+			for step in range(9):
+				var angle: float = 0.25 - 2.6 * float(step) / 8.0
+				blade.append(center + Vector2(cos(angle), sin(angle)) * r * 0.58 + Vector2(0.22, 0.22) * r)
+			draw_colored_polygon(blade, fill)
+			var blade_outline := blade.duplicate()
+			blade_outline.append(blade[0])
+			draw_polyline(blade_outline, line, 1.1)
+			draw_line(center + Vector2(0.30, 0.42) * r, center + Vector2(0.78, 0.90) * r, gold, 2.0)
+			return true
+		"hammer":
+			# 망치: 머리(사각) + 자루.
+			var head := Rect2(center + Vector2(-0.82, -0.86) * r, Vector2(1.10, 0.62) * r)
+			draw_rect(head, fill)
+			draw_rect(head, line, false, 1.2)
+			draw_line(center + Vector2(0.0, -0.24) * r, center + Vector2(0.28, 0.98) * r, line, 2.2)
+			draw_circle(center + Vector2(0.28, 0.98) * r, 1.3, gold)
+			return true
+		"gear":
+			# 기관: 여덟 톱니 바퀴 + 축.
+			var teeth := PackedVector2Array()
+			for tooth in range(16):
+				var angle: float = float(tooth) * TAU / 16.0
+				var reach: float = (1.0 if tooth % 2 == 0 else 0.74) * r
+				teeth.append(center + Vector2(cos(angle), sin(angle)) * reach)
+			draw_colored_polygon(teeth, fill)
+			var teeth_outline := teeth.duplicate()
+			teeth_outline.append(teeth[0])
+			draw_polyline(teeth_outline, line, 1.0)
+			draw_circle(center, r * 0.28, Color(0.006, 0.007, 0.006, 0.94))
+			draw_arc(center, r * 0.28, 0.0, TAU, 16, gold, 1.0)
+			return true
+		"lotus":
+			# 연꽃: 세 꽃잎(마름모) + 꽃술.
+			for petal_index in range(3):
+				var lean: float = float(petal_index - 1) * 0.55
+				var tip := center + Vector2(sin(lean), -cos(lean)) * r * 1.02
+				var base := center + Vector2(0.0, 0.62) * r
+				var side := Vector2(cos(lean), sin(lean)) * r * 0.34
+				var petal := PackedVector2Array([base, base.lerp(tip, 0.5) + side, tip, base.lerp(tip, 0.5) - side])
+				draw_colored_polygon(petal, fill)
+				var petal_outline := petal.duplicate()
+				petal_outline.append(petal[0])
+				draw_polyline(petal_outline, line, 1.0)
+			draw_circle(center + Vector2(0.0, 0.30) * r, 1.5, gold)
+			return true
+	return false
 
 
 func _draw_emblem(center: Vector2, accent: Color, glow: Color) -> void:

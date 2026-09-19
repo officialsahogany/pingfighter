@@ -1965,12 +1965,9 @@ func _draw_nameplate(accent: Color, _glow: Color) -> void:
 	var name_size := CharacterSelectLayout.fitted_font_size(font, display_name, text_width, 28 if compact else 40, 24 if compact else 34)
 	display_name = CharacterSelectLayout.ellipsized_text(font, display_name, text_width, name_size)
 	var chip_font_size := 13
-	label = CharacterSelectLayout.ellipsized_text(font, label, text_width - 18.0, chip_font_size)
-	var chip_text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, chip_font_size)
-	var chip_rect := Rect2(Vector2(left, base_y - 26.0), Vector2(chip_text_size.x + 18.0, 24.0))
-	draw_rect(chip_rect, Color(accent.r, accent.g, accent.b, 0.16))
-	draw_rect(chip_rect, Color(accent.r, accent.g, accent.b, 0.80), false, 1.0)
-	_draw_centered_text(font, label, chip_rect.get_center() + Vector2(0.0, -1.0), chip_font_size, Color(0.90, 1.0, 1.0, 0.96))
+	label = CharacterSelectLayout.ellipsized_text(font, label, text_width - CharacterSelectLayout.CLASS_PLAQUE_TEXT_INSET_LEFT - CharacterSelectLayout.CLASS_PLAQUE_TEXT_INSET_RIGHT, chip_font_size)
+	# 피드백30-7(2026-09-19): 평면 사각 칩 대신 직업 패(옻칠 판 + 청동 이중 테 + 주사 낙관). 기하는 레이아웃 소유자가 단일 소유.
+	CharacterSelectLayout.draw_class_plaque(self, Vector2(left, base_y - 28.0), label, accent, font, chip_font_size)
 	_draw_left_text(font, display_name, Vector2(left, base_y + 6.0), name_size, Color(1.0, 1.0, 1.0, 0.98))
 	if not compact:
 		# Font descent grows with the title. Reserve measured glyph bounds
