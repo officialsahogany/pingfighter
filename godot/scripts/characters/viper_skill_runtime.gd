@@ -203,7 +203,8 @@ var blade_projectile_width := BLADE_BASE_WIDTH; var blade_projectile_hit_ball :=
 var blade_projectile_fadeout := false; var blade_projectile_fadeout_frames := 0.0; var blade_air_combo_window := false; var blade_air_fire_frames := 0.0
 var blade_dark_combo_window := false; var blade_dark_fire_frames := 0.0; var blade_hit_speed_cap_active := 0.0
 # 피드백28 B1(2026-09-17): 검기탄이 끌고 간 공을 보스가 가드하면 되돌아오는 공 속도를 한 번 −40%. 방출 시 무장, 보스 타격
-# 1회에 소비, 플레이어 타격·라운드 리셋에 해제.
+# 1회에 소비, 플레이어 타격·라운드 리셋에 해제. 혈영참(2026-09-19)도 검기가 공을 때리는 순간 같은 플래그를 무장한다
+# (viper_skill_blade_motion_runtime.apply_hit, dark_mode 만).
 var blade_carry_guard_slow_pending := false
 # 소비 뒤 다음 플레이어 타격까지 유효속도 캡도 0.6배(보스 반사가 임팩트 부스트로 캡에 붙는 경우까지 −40%).
 var blade_guard_return_slow_active := false

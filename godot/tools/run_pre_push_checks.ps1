@@ -143,6 +143,7 @@ $focusedSmoke = @(
     "res://tests/feedback28_drop_hud_bounce_smoke.gd",
     "res://tests/feedback28_orb_counter_bounce_smoke.gd",
     "res://tests/feedback28_blade_guard_slow_smoke.gd",
+    "res://tests/viper_dark_blade_guard_slow_smoke.gd",
     "res://tests/feedback28_currency_gain_rise_smoke.gd",
     "res://tests/feedback28_samra_mansang_smoke.gd",
     "res://tests/feedback28_bitmap_wiring_smoke.gd",
