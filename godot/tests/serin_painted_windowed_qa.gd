@@ -164,7 +164,17 @@ func _run() -> void:
 	skill_runtime.blade_motion_pos = anchor_pos
 	await _tick()
 	battle.set("player_pos", anchor_pos)
+	# The runtime spins the tumble sprite itself (player_sprite_rotation_degrees =
+	# blade_spin_angle), so the sheet must be a stable centered ball and the
+	# production draw must actually carry the angle (feedback 2026-09-20 v3).
+	skill_runtime.blade_motion_active = true
+	skill_runtime.blade_motion_phase = 0
+	skill_runtime.blade_spin_angle = PI / 3.0
 	if not await _capture("tumble"):
+		return
+	var tumble_angle: float = float(_records[_records.size() - 1].get("angle_degrees", 0.0))
+	if absf(tumble_angle - 60.0) > 0.5:
+		_fail("tumble draw did not carry the runtime spin angle: %.2f" % tumble_angle)
 		return
 	skill_runtime.blade_motion_phase = 2
 	skill_runtime.blade_motion_pos = anchor_pos
@@ -212,7 +222,7 @@ func _capture(label: String, expected_prefix: String = "serin_rear_") -> bool:
 	if capture.get_size() != Vector2i(760, 750) or capture.save_png(_output.path_join(label + ".png")) != OK:
 		_fail("capture failed: " + label)
 		return false
-	_records.append({"leg": label, "source": path, "region": str(drawn.get("region")), "dest": str(drawn.get("dest_rect"))})
+	_records.append({"leg": label, "source": path, "region": str(drawn.get("region")), "dest": str(drawn.get("dest_rect")), "angle_degrees": float(drawn.get("angle_degrees", 0.0))})
 	print("SERIN_CAPTURE %s source=%s" % [label, path.get_file()])
 	return true
 

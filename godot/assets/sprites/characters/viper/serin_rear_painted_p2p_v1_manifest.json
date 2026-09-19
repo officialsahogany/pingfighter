@@ -26,7 +26,8 @@
     "feedback_pass_20260920": {
       "idle_v2": "user: idle faced slightly right -> new straight-rear pose (Idle Straight Rear) + locked-off breathing loop pose->same pose, 3s; the family scale still comes from the v1 idle anchor",
       "hover_left_v2": "user: hover always faced right -> new pose Hover Left Jaw (left jaw/ear visible, ponytail to the right, like the left kick anchor) + hover bob loop pose->same pose",
-      "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]"
+      "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]",
+      "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly"
     }
   },
   "sampling": "linear (painted)",
@@ -214,14 +215,14 @@
     {
       "key": "tumble",
       "texture_key": "viper_player_tumble_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v2_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v3_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "5683092740da455ce89b855a0dede42c211146885f9d1f0323314069a4f0db0d"
+      "sha256": "850ebdf77dd8c0f16db3922f2b92a2e69604d19f56af8b150d264b346cc98e4a"
     },
     {
       "key": "blade_fire",

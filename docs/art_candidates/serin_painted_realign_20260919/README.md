@@ -104,6 +104,17 @@ frame-0 바닥 앵커, 셀 가장자리 알파 0 게이트. 비트맵 소스는 
    단조 프레임 [0,5,8,10,12,14,16,19] 8장 → 8프레임 전부 다른 각도.
    → `serin_rear_tumble_p2p_v2_4x2_160.png`
 
+3-v3 (사용자 재지적 "360도 도는 느낌이 아님, 이전 세린 시트 참고"): 원인은 **런타임이
+텀블 스프라이트를 이미 회전시킨다**는 것(`viper_skill_context_builder` →
+`player_sprite_rotation_degrees = blade_spin_angle`, 일반 2회전/암흑 3회전, 렌더러
+`_draw_rotated_texture_region`). v2 처럼 시트에 공중제비를 구우면 두 회전이 싸운다.
+옛 도트 시트가 잘 읽힌 이유 = 매 프레임 (80,80) 중심의 **고정된 조밀한 공**(66x80)이라
+런타임 회전이 깨끗한 원운동으로 보였기 때문. v3 = `Tumble Ball Tight` 포즈 + locked-off
+홀드 루프(머리카락 끝/술만 흔들림) 를 frame-0 bbox 중심이 (80,80) 에 오는 고정 변환으로
+패킹(67x75, 중심 79/80). `tumble_v3_runtime_spin_sim_2x.png` = 45° 스텝 런타임 회전
+시뮬. 실창 하네스는 `blade_spin_angle = PI/3` 을 포크해 그린 각도 60° 를 단언.
+→ `serin_rear_tumble_p2p_v3_4x2_160.png` (v2 삭제)
+
 v1 3장은 삭제, 매니페스트 path/sha 갱신, 인셋 표 재생성. 실창 QA 하네스에
 hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡처 추가 → 13캡처.
 `vulkan_760x750_feedback_v2_3x.png` = idle / hover_left / hover_right / tumble 크롭.
