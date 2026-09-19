@@ -2,7 +2,8 @@ extends SceneTree
 
 # Serin (viper runtime) painted realign windowed QA (2026-09-19).
 # Boots the real Stage 1 battle at 760x750 with Serin selected, then captures
-# the production render for idle, both walk directions and a left/right/center
+# the production render for idle, both walk directions, hit poses, hover and the
+# marshal / blade-motion skill poses, plus a left/right/center
 # hit so the painted sheets are judged in the actual Vulkan frame, not a montage.
 # Env: SERIN_PAINTED_QA_OUTPUT = absolute output directory.
 
@@ -100,6 +101,71 @@ func _run() -> void:
 	await _tick()
 	if not await _capture("attack_right"):
 		return
+	animation.reset()
+	# Skill pass (2026-09-19): hover through the production jetpack input, then the
+	# marshal / blade-motion phases the context builder maps to wall cling, flying
+	# kick, tumble and blade fire. The phases are poked on the production runtime so
+	# the draw path (context builder -> sprite renderer) is the real one.
+	for index in range(18):
+		await _tick({"jetpack_pressed": true})
+	if not await _capture("hover"):
+		return
+	for index in range(40):
+		await _tick()
+	var skill_runtime: Object = registry.get_instance("viper_skill_runtime")
+	if skill_runtime == null:
+		_fail("viper_skill_runtime missing")
+		return
+	# The marshal / blade arcs own the drawn position; anchor them on the live
+	# player position so the poses render inside the playfield.
+	var anchor_pos: Vector2 = battle.get("player_pos")
+	skill_runtime.marshal_start_pos = anchor_pos
+	skill_runtime.marshal_visual_pos = anchor_pos
+	skill_runtime.marshal_wall_pos = anchor_pos
+	skill_runtime.blade_motion_pos = anchor_pos
+	skill_runtime.marshal_active = true
+	skill_runtime.marshal_wall_side = -1
+	skill_runtime.marshal_phase = 1
+	await _tick()
+	battle.set("player_pos", anchor_pos)
+	if not await _capture("wall_cling"):
+		return
+	# Phase 2 (kick) resolves within a controller tick when no kick target exists,
+	# so the kick pose is captured straight from the poked state (draw only).
+	skill_runtime.marshal_active = true
+	skill_runtime.marshal_wall_side = -1
+	skill_runtime.marshal_phase = 2
+	if not await _capture("flying_kick"):
+		return
+	skill_runtime.marshal_active = true
+	skill_runtime.marshal_wall_side = -1
+	skill_runtime.marshal_phase = 0
+	skill_runtime.marshal_visual_pos = anchor_pos
+	await _tick()
+	battle.set("player_pos", anchor_pos)
+	if not await _capture("wall_flight"):
+		return
+	skill_runtime.marshal_active = false
+	skill_runtime.marshal_phase = 0
+	skill_runtime.marshal_wall_side = 0
+	battle.set("player_pos", anchor_pos)
+	skill_runtime.blade_motion_active = true
+	skill_runtime.blade_motion_phase = 0
+	skill_runtime.blade_motion_pos = anchor_pos
+	await _tick()
+	battle.set("player_pos", anchor_pos)
+	if not await _capture("tumble"):
+		return
+	skill_runtime.blade_motion_phase = 2
+	skill_runtime.blade_motion_pos = anchor_pos
+	await _tick()
+	battle.set("player_pos", anchor_pos)
+	if not await _capture("blade_fire"):
+		return
+	skill_runtime.blade_motion_active = false
+	skill_runtime.blade_motion_phase = 0
+	battle.set("player_pos", anchor_pos)
+	await _tick()
 	var file := FileAccess.open(_output.path_join("runtime_frames.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(_records, "\t"))
 	file.close()

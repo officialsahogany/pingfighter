@@ -75,8 +75,8 @@ const PandoraPearlSweepShader := preload("res://shaders/pandora_pearl_sweep.gdsh
 const PlazaAssetLoader := preload("res://scripts/plaza/plaza_asset_loader.gd")
 const PlazaMapWorldHost := preload("res://scripts/plaza/plaza_map_world_host.gd")
 
-const VIPER_HOVER_LEFT_PATH := "res://assets/sprites/characters/viper/viper_subculture_left_hover_sheet.png"
-const VIPER_HOVER_RIGHT_PATH := "res://assets/sprites/characters/viper/viper_subculture_right_hover_sheet.png"
+const VIPER_HOVER_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v1_4x2_160.png"
+const VIPER_HOVER_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_hover_right_p2p_v1_4x2_160.png"
 
 # Park draws off-screen so the warmup never touches on-screen pixels even if
 # the canvas item ignores its own near-zero modulate alpha.

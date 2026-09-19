@@ -98,10 +98,20 @@ func _init() -> void:
 	# (texture resource path), the approved bytes, and linear sampling.
 	var painted_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PAINTED_MANIFEST_PATH))
 	_expect(painted_manifest is Dictionary and painted_manifest.has("sheets"), "painted manifest must parse")
+	# The shared player_victory_sheet / player_defeat_sheet keys are overwritten by every
+	# character when load_all() includes all characters, so the victory/defeat route is
+	# read from a viper-selected battle load (the real per-character production route).
+	var viper_textures: Dictionary = BattleResources.new().load_all({
+		"selected_character_type": "viper",
+		"include_all_characters": false,
+		"include_result_sheets": true,
+	})
 	if painted_manifest is Dictionary and painted_manifest.has("sheets"):
 		for sheet: Dictionary in painted_manifest.sheets:
 			var sheet_path: String = str(sheet.path)
-			var texture: Texture2D = textures.get(str(sheet.texture_key), null)
+			var texture_key: String = str(sheet.texture_key)
+			var route: Dictionary = viper_textures if texture_key.begins_with("player_") else textures
+			var texture: Texture2D = route.get(texture_key, null)
 			_expect(texture != null and texture.resource_path == sheet_path, "production route %s must be the painted sheet %s" % [sheet.texture_key, sheet_path.get_file()])
 			_expect(texture != null and not (texture is CanvasTexture), "painted sheet %s must keep linear sampling" % sheet_path.get_file())
 			_expect(FileAccess.get_sha256(sheet_path) == str(sheet.sha256), "approved bytes: " + sheet_path.get_file())

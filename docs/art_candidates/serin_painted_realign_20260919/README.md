@@ -45,9 +45,49 @@ QA: 셀 가장자리/모서리 alpha 0, 흰 프린지 5~7%, 얼굴 노출 픽셀
   (본 씬 760x750 Vulkan, 세린 선택, idle/run L/R/attack L/R 5캡처, 그린 시트가
   `serin_rear_` 계열인지 단언).
 
-## 남은 것 (도트 잔존, 후속 교체 대상)
+## 스킬 패스 (2026-09-19 2차, 사용자 "나머지 시트들도 다 제작해봐")
 
-hover 좌/우(제트팩 체공 = 환격전 시각 언어 미정), wall cling/flight, flying
-kick, tumble, blade fire, throw, stun, confusion, venom edge dash/strike,
-victory, defeat. 코어 이동/공격 중에는 회화만 보이지만 스킬 발동 시 도트가
-섞여 보인다.
+17장 전량 AutoSprite 포즈→포즈 보간(같은 세린 회화 캐릭터, turbo, removeBg
+ultra), 패밀리 고정 변환(우향=idle 앵커 0.2247, 좌향=좌 앵커 0.2174), 시트별
+frame-0 바닥 앵커, 셀 가장자리 알파 0 게이트. 비트맵 소스는 `.git/lfs` 로
+착지. 매니페스트 `serin_rear_painted_p2p_v1_manifest.json` 24장으로 확장.
+
+| 시트 | 포즈/루프 | 앵커 |
+|---|---|---|
+| hover L/R | 제트팩 하드웨어 없이 부유 + 보라 바람결 (환격전 체공 시각 언어, 사용자 결정 대기) | 바닥 y=135 |
+| wall cling L/R | 벽 스트립은 저채도 열 마스크로 후처리 제거 | y=152 |
+| wall flight L/R, flying kick L/R | 포즈→포즈 루프 8f | 152 / 킥 147·150 |
+| tumble | 웅크림 루프, 중심 y=80 | 중심 |
+| blade fire | B1 anchor→release f2,3,5,6,7 + B2 release→anchor f0,2,6 | 152 |
+| throw | T1 windup→release f0,2,4,5,6,7 + T2 f2,5 | 152 |
+| stun / confusion | 금별 흔들림 / 보라 ? 흔들림 루프 | 152 |
+| venom edge dash | anchor→launch 8f (로드만 되고 어떤 렌더러도 그리지 않음) | 133 |
+| venom edge strike | **정면** 자세 루프 + X 베기 (보스 위치에서 그려짐) | 152 |
+| victory (정면) / defeat | 49f AutoSprite 상한 → 64f nearest 리샘플, 8x8 | 152 |
+
+### 배선·씰
+
+- `battle_viper_sprite_paths.gd` 17경로, `battle_pso_prewarmer.gd` hover 2경로.
+- `player_sprite_body_insets.gd` 재생성(플라잉킥 L (0.194,0.150) / R (0.144,0.144),
+  잔차 25/23 > 6 → 프레임별 앵커 없음).
+- `viper_player_sprite_port_smoke` 매니페스트 레그: `player_victory_sheet` /
+  `player_defeat_sheet` 는 모든 캐릭터가 같은 키를 덮어쓰므로 viper 선택 배틀 로드
+  (`load_all({selected_character_type: viper, include_all_characters: false,
+  include_result_sheets: true})`) 에서 읽는다. 반증: victory 경로를 도트로 되돌리면 RED.
+- `player_sprite_wall_slide_smoke` 9번 레그: 옛 "플라잉킥 인셋 0(셀 오버행)" 픽스처
+  전제가 회화 시트에서 깨지므로, 등재 인셋 기준 "벽 안쪽 + 벽선에 정확히 닿음"
+  일반 계약으로 강화. 반증: 플라잉킥 슬라이드를 절반으로 줄이면 12레그 RED
+  (인셋 표만 바꾸면 슬라이드·판정이 같은 표를 읽어 GREEN = 표 오류는 이 레그의
+  대상이 아님).
+- 실창 QA 확장: hover(제트팩 입력 18틱), wall cling/flying kick/wall flight
+  (marshal phase 1/2/0 포크), tumble/blade fire(blade_motion phase 0/2 포크).
+  phase 2 는 킥 대상이 없으면 한 틱 안에 끝나므로 틱 없이 캡처. 11캡처 전부
+  `serin_rear_` 시트. `vulkan_760x750_skill_poses_3x.png` =
+  idle/hover/wall cling/flying kick/wall flight/tumble/blade fire 크롭.
+- 실창 미캡처(경로 씰만): throw, stun, confusion, venom edge strike, victory, defeat.
+
+## 남은 것
+
+- 체공 시각 언어(제트팩 하드웨어 vs 부유+바람결) 사용자 결정.
+- venom edge dash 시트는 렌더러 소비자가 없다(로드만).
+- 실플레이 미검증.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "created_at_local": "2026-09-19",
-  "intent": "Serin (viper runtime) in-game painted realign to the Han Miryang style (docs/art/art_direction.md 9/17). Rear-view chibi, soft painted, canon = 황역 산적 세린 6-lock identity. Core set only: idle / run L+R / side-kick L+R / up-kick L+R. Remaining skill sheets (hover, wall cling/flight, flying kick, tumble, blade fire, throw, stun, confusion, venom edge, victory, defeat) stay on the legacy pixel set until regenerated.",
+  "intent": "Serin (viper runtime) in-game painted realign to the Han Miryang style (docs/art/art_direction.md 9/17). Rear-view chibi, soft painted, canon = 황역 산적 세린 6-lock identity. Full set (2026-09-19 second pass): core idle / run / side-kick / up-kick plus hover, wall cling, wall flight, flying kick, tumble, blade fire, throw, stun, confusion, venom edge dash (loaded, not drawn by any renderer) and the FRONT-view venom edge strike, victory (64f 8x8, nearest-resampled from the 49f AutoSprite cap) and defeat (64f 8x8).",
   "autosprite_character_id": "cmu8jwitu0006wlsfvbkaajk8",
   "autosprite_character_name": "Serin Chibi Rear Stand v1",
   "still_master": "AutoSprite generate_pose on the uploaded canon fullbody still (viper_serin_hwangyeok_bandit_fullbody_5head_reference_verticalkick_max97_autosprite_v19_still_safe.png, character cmu8jtkz70001l73d7x3czevq): \"Chibi Rear Right Anchor A\" (cmu8jucwg000iuwmwk6dyj88g), re-uploaded as the locked chibi base.",
@@ -17,7 +17,12 @@
     "up_kick_left": "UL1 (cmu8ki6lo0009zbvvv5gn5rye) f2,3,4,5 + UL2 (cmu8kj1sh0009sg0wfg0e9xr0) f0,2,4,7",
     "up_kick_right": "U1 (cmu8kge2s00059ctwctybpnui) f3,4,5,7 + U2 (cmu8kin3v00015upsmazd1j8j) f0,2,4,7",
     "packing": "single fixed transform per family: right family scaled so the right anchor alpha height = 100px, left family so the left anchor = 100px; feet baseline y=152 (matches the legacy viper contract h~100 / bottom 152..153)",
-    "rejected": "anchor->anchor run loops (cmu8k2aan0002shqlp7v3tnm8 / cmu8k34t9000dshqlk4a34u8y) kept 2 standing frames per cycle -> replaced by mid-stride pose loops"
+    "rejected": "anchor->anchor run loops (cmu8k2aan0002shqlp7v3tnm8 / cmu8k34t9000dshqlk4a34u8y) kept 2 standing frames per cycle -> replaced by mid-stride pose loops",
+    "skill_pass": {
+      "poses": "Hover L/R (no jetpack hardware: floating with faint violet wind wisps, the 환격전 hover visual pending a user decision), Wall Cling L/R (wall strip removed in post via low-saturation column mask), Wall Flight L/R, Flying Kick L/R, Tumble Curl, Blade Throw Release, Item Throw Windup/Release, Stun Wobble (gold stars), Confusion Sway (violet ?), Venom Edge Launch, Front Strike Stance, Front Victory Pose, Defeat Kneel",
+      "loops": "hover/wall cling/wall flight/flying kick/tumble/stun/confusion = pose->pose loop 8f; blade_fire = B1 anchor->release f2,3,5,6,7 + B2 release->anchor f0,2,6; throw = T1 windup->release f0,2,4,5,6,7 + T2 f2,5; venom_edge_dash = anchor->launch 8f; venom_edge_strike = front stance loop with X slash; victory = front pose loop 49f -> 64 nearest; defeat = anchor->kneel 49f -> 64 nearest",
+      "anchors": "grounded sheets: sheet frame-0 alpha bottom -> y=152/153 (per-sheet constant); hover bottom (wisps) y=135; tumble centered y=80; flying kick L/R y=147/150; family scale from the idle (R) / left anchor (L)"
+    }
   },
   "sampling": "linear (painted)",
   "sheets": [
@@ -104,6 +109,210 @@
       ],
       "cell": 160,
       "sha256": "0c20ae32804da1e4f17ef460cf1da39c859f7965a4b9b69af4268c880862453f"
+    },
+    {
+      "key": "hover_left",
+      "texture_key": "viper_player_hover_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_hover_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "c9a7232ed1a73840461efed367101384c3327fe8a5463f013adbeccb4e2c993c"
+    },
+    {
+      "key": "hover_right",
+      "texture_key": "viper_player_hover_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_hover_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "d83ea95d76c822f22e4ca70cb2eea5c7d818bfb0ba72ba704dca211cc2de7412"
+    },
+    {
+      "key": "wall_cling_left",
+      "texture_key": "viper_player_wall_cling_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_wall_cling_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "e1b9f2bbb0dabf2095f1daf165cbe2cef0ae9d942f8727f3efad6aa6b0a9ffef"
+    },
+    {
+      "key": "wall_cling_right",
+      "texture_key": "viper_player_wall_cling_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_wall_cling_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "871112215d79693f0e74afc7afff5aa90cdd71e71a29c5f6315d1654fec289cf"
+    },
+    {
+      "key": "wall_flight_left",
+      "texture_key": "viper_player_wall_flight_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_wall_flight_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "43ec370e7816172146e77d8f725ffc14ea6e2396fba494a861010c10ad32657c"
+    },
+    {
+      "key": "wall_flight_right",
+      "texture_key": "viper_player_wall_flight_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_wall_flight_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "2f1f4be24ec97db400982df9e43d38e395cf0b2e88b7122042aea7c866ba00a0"
+    },
+    {
+      "key": "flying_kick_left",
+      "texture_key": "viper_player_flying_kick_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_flying_kick_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "ef855a36400b444986586306cc0ef9b4f15a94924f0e3d0cf01e3fc0d0159891"
+    },
+    {
+      "key": "flying_kick_right",
+      "texture_key": "viper_player_flying_kick_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_flying_kick_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "a1147703b85f54008ca9bec987e13e4a6e6646e9665b177225197bba2ae0f6f0"
+    },
+    {
+      "key": "tumble",
+      "texture_key": "viper_player_tumble_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_tumble_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "816d8d9a0a00ca294d7ae0b82ca455b561cce18c1d6cadfb532e1686bae1e2d3"
+    },
+    {
+      "key": "blade_fire",
+      "texture_key": "viper_player_blade_fire_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "7cfe2eadb0f1fc02ec2503fd2d33902c6d4b5feb0bebb5d4e246367bd0018363"
+    },
+    {
+      "key": "throw",
+      "texture_key": "viper_player_throw_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_throw_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "356fbb11fc1db8b79f12052003b663c1f30c251068dff5c1f095ecd78e9c2bde"
+    },
+    {
+      "key": "stun",
+      "texture_key": "viper_player_stun_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_stun_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "14f3b9cfd164efb2bd0de9077916e6963bb71506544b75bd5d699aa4062af773"
+    },
+    {
+      "key": "confusion",
+      "texture_key": "viper_player_confusion_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_confusion_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "cf4bbb60c6917835685cc68ff72e681e032ab0c00470a1e78ecbe12cd1d09c0d"
+    },
+    {
+      "key": "venom_edge_dash",
+      "texture_key": "viper_player_venom_edge_dash_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_venom_edge_dash_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "6041bcbde35eab67672a2dc79c39516eb438f7c1b9943342e6df6cb1ed7c5de9"
+    },
+    {
+      "key": "venom_edge_strike",
+      "texture_key": "viper_player_venom_edge_strike_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_front_venom_edge_strike_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "a0af7d59129837016685510da367ed22a4c79ea7e5078b0236d383c6b5c4e193"
+    },
+    {
+      "key": "victory",
+      "texture_key": "player_victory_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_front_victory_p2p_v1_64f_8x8_160.png",
+      "grid": [
+        8,
+        8,
+        64
+      ],
+      "cell": 160,
+      "sha256": "5f6c53fe5ccceadff99e412203a255203158b12985ac4c2fcc9f505b5a86c171"
+    },
+    {
+      "key": "defeat",
+      "texture_key": "player_defeat_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_defeat_p2p_v1_64f_8x8_160.png",
+      "grid": [
+        8,
+        8,
+        64
+      ],
+      "cell": 160,
+      "sha256": "a64dffcc9db8d4e3578c6a3eaf200ab7adad1d7478a516b6fed35536956db263"
     }
   ]
 }

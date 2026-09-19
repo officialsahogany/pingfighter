@@ -599,11 +599,13 @@ func _assert_live_wall_contact(
 		)
 
 
-# --- 9. 여백 0 시트 라이브 관통 (플라잉킥) -----------------------------------
+# --- 9. 시간 기반 프레임 시트 라이브 벽 밀착 (플라잉킥) -----------------------
 
 func _test_live_zero_inset_flying_kick_stays_inside_the_wall() -> void:
-	# 플라잉킥은 셀 가장자리까지 그림이 차 인셋이 0이다. 슬라이드는 걸리지 않지만
-	# 셀 오버행(2.5px x 배율)만큼 벽 밖으로 나가므로 클램프가 반드시 잡아야 한다.
+	# 플라잉킥은 Time.get_ticks_msec() 로 프레임이 정해지는 시간 기반 시트다.
+	# 옛 도트 시트는 셀 가장자리까지 그림이 차 인셋 0(셀 오버행 클램프)이 관심사였고,
+	# 회화 세린 시트(2026-09-19)는 여백이 있어 슬라이드가 걸린다. 어느 쪽이든 벽에서
+	# 바디가 벽선 안쪽에 있고 정확히 벽선에 닿아야 한다(등재된 인셋 기준).
 	var left_sheet: Texture2D = load(BattleViperSpritePaths.VIPER_PLAYER_FLYING_KICK_LEFT_SHEET_PATH)
 	var right_sheet: Texture2D = load(BattleViperSpritePaths.VIPER_PLAYER_FLYING_KICK_RIGHT_SHEET_PATH)
 	if left_sheet == null or right_sheet == null:
@@ -617,8 +619,8 @@ func _test_live_zero_inset_flying_kick_stays_inside_the_wall() -> void:
 				% sheet.resource_path
 		)
 		_expect(
-			inset == Vector2.ZERO,
-			"픽스처 무효: %s 인셋이 0 이 아니다(%s) — 셀 오버행 레그가 의미를 잃는다"
+			inset.x < 0.5 and inset.y < 0.5,
+			"픽스처 무효: %s 인셋(%s)이 셀 절반을 넘는다 — 바디가 없는 시트다"
 				% [sheet.resource_path, inset]
 		)
 		# 플라잉킥 프레임은 Time.get_ticks_msec() 로 정해져 draw 와 단언 사이에
@@ -682,6 +684,13 @@ func _test_live_zero_inset_flying_kick_stays_inside_the_wall() -> void:
 					kick_right <= PLAY_RIGHT + 0.01,
 					"%s벽 %.1f배 플라잉킥(dir=%d): 그림이 오른쪽 벽을 %.2fpx 넘었다"
 						% [wall_name, scale, kick_dir, kick_right - PLAY_RIGHT]
+				)
+				# 벽에 붙어 있으므로 슬라이드 램프가 끝까지 살아 바디가 벽선에 닿아야 한다.
+				var touch_gap: float = (PLAY_RIGHT - kick_right) if right_wall else (kick_left - PLAY_LEFT)
+				_expect(
+					absf(touch_gap) <= 0.01,
+					"%s벽 %.1f배 플라잉킥(dir=%d): 바디가 벽선에 닿아야 한다, 틈 %.2fpx"
+						% [wall_name, scale, kick_dir, touch_gap]
 				)
 	canvas.queue_free()
 
