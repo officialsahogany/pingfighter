@@ -197,6 +197,27 @@ func _backdrop_continuity_probe() -> void:
 	var reference_shot := await _probe_capture(reference_view, "p13_texture_rect_reference")
 	_expect_continuity(shader_settled, reference_shot, "shader stack vs TextureRect reference", 0.001)
 	reference_view.queue_free()
+	# (f) 코덱스 리뷰 P3: 투명 문양 고리의 중복 판 병합 — A→B(0.55초)→A(몫 1/3 시점)→C, 호버 1. 병합 프레임 전후 연속.
+	if mandala_quad != null:
+		mandala_quad.visible = true
+	_step_host(host, 3.0, 1.0)
+	host.call("set_character", serin)
+	_step_host(host, 0.55, 1.0)
+	host.call("set_character", han)
+	var third_share_linear := 0.0
+	for step in range(1, 2001):
+		third_share_linear = float(step) / 2000.0
+		if third_share_linear * third_share_linear * (3.0 - 2.0 * third_share_linear) >= 1.0 / 3.0:
+			break
+	_step_host(host, third_share_linear * CharacterSelectPreviewVfxHost.BACKDROP_CROSSFADE_SECONDS, 1.0)
+	var merge_status: Dictionary = host.call("get_runtime_status")
+	var merge_before := await _probe_capture(probe_view, "p14_ring_merge_before_hover1")
+	host.call("set_character", horan)
+	_pin_host(host, 1.0)
+	var merge_after := await _probe_capture(probe_view, "p15_ring_merge_after_hover1")
+	_expect_continuity(merge_before, merge_after, "ring duplicate merge (hover 1)", 0.0005)
+	var merged_status: Dictionary = host.call("get_runtime_status")
+	_expect(int(merge_status.get("mandala_plate_count", 0)) == 3 and int(merged_status.get("mandala_plate_count", 0)) == 3, "the ring stack merges the duplicate plate on the switch (%d → %d)" % [int(merge_status.get("mandala_plate_count", 0)), int(merged_status.get("mandala_plate_count", 0))])
 	# 다른 주인공 정착 대조군: 전환이 실제로 배경을 바꿨는지(한미량 vs 호란).
 	var changed := _changed_fraction(first, same)
 	_expect(changed > 0.05, "the backdrop really changed across characters (%.3f)" % changed)
@@ -206,12 +227,12 @@ func _backdrop_continuity_probe() -> void:
 	await process_frame
 
 
-func _pin_host(host: Control) -> void:
+func _pin_host(host: Control, hover: float = 0.0) -> void:
 	# set_character → set_active(true) 가 process 를 다시 켠다: 표본 사이에 시계·드리프트가 흐르지 않게 매번 끈다.
 	host.set_process(false)
 	host.set("_elapsed", 1.0)
-	host.set("_hover_target", 0.0)
-	host.set("_hover_amount", 0.0)
+	host.set("_hover_target", hover)
+	host.set("_hover_amount", hover)
 	host.call("_update_runtime_uniforms")
 	# 꽃잎 파티클은 난수 흐름이라 표본에서 뺀다(uniform 갱신이 visible 을 켜므로 매번 다시 끈다).
 	var mote: Node = host.get_node_or_null("PlumPetalParticles")
@@ -219,9 +240,9 @@ func _pin_host(host: Control) -> void:
 		mote.set("visible", false)
 
 
-func _step_host(host: Control, seconds: float) -> void:
+func _step_host(host: Control, seconds: float, hover: float = 0.0) -> void:
 	host.call("_process", seconds)
-	_pin_host(host)
+	_pin_host(host, hover)
 
 
 func _settle_probe(view: SubViewport) -> void:

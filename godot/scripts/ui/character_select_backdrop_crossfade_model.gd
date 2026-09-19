@@ -60,7 +60,7 @@ func switch_to(texture: Texture2D) -> void:
 	for index in range(textures.size()):
 		if effective[index] < PRUNE_WEIGHT:
 			continue
-		# 같은 텍스처는 몫을 합쳐 한 판으로(불투명 배경판은 순서 무관하게 정확히 같은 합성; 고리는 겹침 가장자리만 근사).
+		# 같은 텍스처는 몫을 합쳐 한 판으로. 셰이더가 몫의 선형 배합(순서 무관)으로 합성하므로 투명 고리도 정확하다.
 		var existing := kept_textures.find(textures[index])
 		if existing >= 0:
 			kept_textures.remove_at(existing)

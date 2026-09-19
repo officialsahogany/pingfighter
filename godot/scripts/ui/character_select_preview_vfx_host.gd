@@ -6,7 +6,8 @@ var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_par
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CharacterSelectVfxMaterial := preload("res://scripts/ui/character_select_vfx_material.gd")
 const CrossfadeModel := preload("res://scripts/ui/character_select_backdrop_crossfade_model.gd")
-# 판 더미 합성 셰이더: 판(텍스처·알파·UV 변환) 최대 8장을 사각형 한 장에서 "over" 사슬로 겹친다.
+# 판 더미 합성 셰이더: 판(텍스처·몫×덮임률·UV 변환) 최대 8장을 사각형 한 장에서 프리멀티플라이 가중 합산한다.
+# 코덱스 리뷰 P3 후속: 순서에 무관한 선형 배합이라 투명 문양 고리도 같은 텍스처의 몫 합치기가 정확하다.
 const PLATE_STACK_SHADER: Shader = preload("res://shaders/character_select_plate_stack.gdshader")
 
 const ASSET_ROOT := "res://assets/ui/character_select_vfx/"
@@ -449,26 +450,28 @@ func _sync_stack_material(material: ShaderMaterial, stack: RefCounted, coverage:
 	if material == null:
 		return previous_key
 	var stack_textures: Array = stack.get("textures")
-	var alphas: Array[float] = stack.plate_alphas(coverage)
+	# 셰이더는 몫 × 덮임률의 선형 배합(프리멀티플라이 가중 합산)이다: 불투명 판은 겹쳐 그린 것과 픽셀 동일, 투명 고리는
+	# 순서 무관이라 같은 텍스처의 몫 합치기가 정확하다. 판별 over 알파(plate_alphas)는 상태·씰 계약용으로 남긴다.
+	var weights: Array[float] = stack.effective_weights()
 	var count: int = mini(stack_textures.size(), CrossfadeModel.MAX_PLATES)
-	var key: Array = [count, quad_size]
+	var key: Array = [count, quad_size, snappedf(coverage, 0.0001)]
 	for index in range(count):
 		key.append(stack_textures[index])
-		key.append(snappedf(alphas[index], 0.0001))
+		key.append(snappedf(weights[index], 0.0001))
 	if key == previous_key:
 		return previous_key
 	var uv_rects := PackedColorArray()
-	var plate_alphas := PackedFloat32Array()
+	var plate_weights := PackedFloat32Array()
 	uv_rects.resize(CrossfadeModel.MAX_PLATES)
-	plate_alphas.resize(CrossfadeModel.MAX_PLATES)
+	plate_weights.resize(CrossfadeModel.MAX_PLATES)
 	for index in range(CrossfadeModel.MAX_PLATES):
 		var texture: Texture2D = stack_textures[index] if index < count else null
-		var plate_alpha: float = alphas[index] if index < count and texture != null else 0.0
+		var plate_weight: float = weights[index] * coverage if index < count and texture != null else 0.0
 		uv_rects[index] = plate_uv_transform(texture, quad_size, cover)
-		plate_alphas[index] = plate_alpha
+		plate_weights[index] = plate_weight
 		material.set_shader_parameter("plate%d" % index, texture)
 	material.set_shader_parameter("plate_uv", uv_rects)
-	material.set_shader_parameter("plate_alpha", plate_alphas)
+	material.set_shader_parameter("plate_weight", plate_weights)
 	material.set_shader_parameter("plate_count", count)
 	return key
 
