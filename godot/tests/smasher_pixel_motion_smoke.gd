@@ -17,48 +17,55 @@ class AnimationProbe:
 	func update(_delta: float, context: Dictionary) -> void:
 		received = context
 
+const IDLE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
+const LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png"
+const RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v1_4x2_160.png"
 var _failures: Array[String] = []
 
 
 func _init() -> void:
-	if Paths.SMASHER_IDLE_SHEET_PATH != PixelTextures.IDLE_PATH \
-		or Paths.PLAYER_IDLE_SPRITE_PATH != PixelTextures.IDLE_PATH \
-		or Paths.PLAYER_WALK_LEFT_SPRITE_PATH != PixelTextures.LEFT_PATH \
-		or Paths.PLAYER_WALK_RIGHT_SPRITE_PATH != PixelTextures.RIGHT_PATH:
-		push_error("smasher_pixel_motion_smoke: production idle/walk routes are not the approved pixel sheets")
+	# Painted realign (2026-09-19): idle / walk are painted rear-cloud sheets and must
+	# NOT pass through the nearest-sampling pixel gate. File name kept for CI lockstep.
+	if Paths.SMASHER_IDLE_SHEET_PATH != IDLE_PATH \
+		or Paths.PLAYER_IDLE_SPRITE_PATH != IDLE_PATH \
+		or Paths.PLAYER_WALK_LEFT_SPRITE_PATH != LEFT_PATH \
+		or Paths.PLAYER_WALK_RIGHT_SPRITE_PATH != RIGHT_PATH \
+		or PixelTextures.is_pixel_path(IDLE_PATH) or PixelTextures.is_pixel_path(LEFT_PATH) or PixelTextures.is_pixel_path(RIGHT_PATH):
+		push_error("smasher_pixel_motion_smoke: production idle/walk routes are not the painted rear-cloud sheets")
 		quit(1)
 		return
 	var resources := BattleResources.new()
 	resources.prewarm_player_textures({"selected_character_type": "smasher", "include_all_characters": false, "include_result_sheets": false})
 	var textures: Dictionary = resources.get_resource_cache()
 	var routes := {
-		"player_idle_back_sheet": PixelTextures.IDLE_PATH,
-		"player_idle_sprite_texture": PixelTextures.IDLE_PATH,
-		"player_walk_left_texture": PixelTextures.LEFT_PATH,
-		"player_walk_right_texture": PixelTextures.RIGHT_PATH,
+		"player_idle_back_sheet": IDLE_PATH,
+		"player_idle_sprite_texture": IDLE_PATH,
+		"player_walk_left_texture": LEFT_PATH,
+		"player_walk_right_texture": RIGHT_PATH,
 	}
 	var store := TextureStore.new()
 	for key: String in routes:
 		var texture: Texture2D = textures.get(key, null)
-		_expect(texture is CanvasTexture, "%s must carry per-texture nearest sampling" % key)
-		if not (texture is CanvasTexture):
+		_expect(texture != null and not (texture is CanvasTexture), "%s painted sheet must keep linear sampling (no pixel wrapper)" % key)
+		if texture == null:
 			continue
-		_expect(texture.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "nearest filter")
 		_expect(PixelTextures.source_path(texture) == routes[key], "exact production source: %s" % key)
 		_expect(texture.get_size() == Vector2(640, 320), "explicit 4x2 grid, 160px cells")
 		var spec: Dictionary = store.texture_spec([key], routes[key])
 		_expect(store.try_store_cached_texture_spec(spec), "threaded/cache harvest should find source")
 		_expect(store.is_texture_spec_loaded(spec), "wrapped texture must satisfy prewarm loaded check")
-		_expect(store.get_resource_cache()[key] == texture, "sync and prewarm reuse one wrapper")
+		_expect(store.get_resource_cache()[key] == texture, "sync and prewarm reuse one texture")
 		_expect(WallSlide.has_known_inset(WallSlide.get_sheet_inset_ratios(texture)), "wrapper retains wall-inset lookup")
 		_expect(WallSlide.has_known_inset(WallSlide.get_sheet_vertical_inset_ratios(texture)), "wrapper retains vertical lookup")
 	var timing: Dictionary = UpdateContext.new().build_context(textures, "smasher")
-	_expect(is_equal_approx(float(timing.player_idle_animation_speed), 0.20), "idle 5fps")
-	_expect(is_equal_approx(float(timing.player_sprite_animation_speed), 0.10), "walk 10fps at top speed")
+	_expect(not bool(timing.player_pixel_idle), "painted idle must not raise the pixel idle flag")
+	_expect(is_equal_approx(float(timing.player_idle_animation_speed), 0.15), "painted idle keeps the 0.15s cadence")
+	_expect(is_equal_approx(float(timing.player_sprite_animation_speed), 0.05), "painted lean-glide walk runs the 0.05s directional cadence (18px per frame at top speed)")
+	_expect(is_equal_approx(float(timing.player_walk_distance_per_frame), 18.0), "walk distance budget follows the 0.05s cadence")
 	var animation_probe := AnimationProbe.new()
 	var effects_controller := EffectsController.new()
 	effects_controller._update_actor_animation(0.016, timing, {"animation_state": animation_probe}, {})
-	_expect(is_equal_approx(float(animation_probe.received.player_idle_animation_speed), 0.20), "production controller forwards pixel idle cadence to animation state")
+	_expect(is_equal_approx(float(animation_probe.received.player_idle_animation_speed), 0.15), "production controller forwards the painted idle cadence to animation state")
 	effects_controller._update_actor_animation(0.016, {"player_idle_animation_speed": 0.13}, {"animation_state": animation_probe}, {})
 	_expect(is_equal_approx(float(animation_probe.received.player_idle_animation_speed), 0.15), "other sheets preserve historic controller fallback")
 	var legacy: Dictionary = UpdateContext.new().build_context({"player_walk_right_texture": textures.get("player_dash_right_texture")}, "smasher")
@@ -82,7 +89,7 @@ func _init() -> void:
 	actor["dash_active"] = true
 	actor["player_walk_direction"] = 1
 	var dash_drawn: Dictionary = renderer.resolve_current_sprite(actor, Rect2(0, 0, 160, 160), true, Vector2(300, 700), Vector2(155, 50), Vector2.ZERO)
-	_expect(dash_drawn.get("texture") == dash, "dash retains priority over pixel walk")
+	_expect(dash_drawn.get("texture") == dash, "dash retains priority over painted walk")
 	if not _failures.is_empty():
 		for failure: String in _failures:
 			push_error(failure)

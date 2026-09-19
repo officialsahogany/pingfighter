@@ -153,6 +153,7 @@ func _run() -> void:
 		return
 	if "--cloud-rev4" in OS.get_cmdline_user_args():
 		await call("_run_cloud_rev4")
+		return
 	if "--nimbus-shadow" in OS.get_cmdline_user_args():
 		await _run_shadow()
 		return

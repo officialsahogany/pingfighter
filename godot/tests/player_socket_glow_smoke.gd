@@ -104,21 +104,22 @@ func _run() -> void:
 
 
 func _verify_catalog_walk_right_mapping() -> void:
-	# 한미량 v1방식 단청(소품통일) walk right f0 foot_l=(71,129), foot_r=(92,129).
+	# Painted lean-glide walk right f0 (2026-09-19): foot_l=(38,126), foot_r=(104,126)
+	# (the bottom band spans the cloud body plus its trailing tail).
 	var dest := Rect2(100.0, 200.0, 80.0, 80.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "right", 0, dest)
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk right f0 should resolve both foot sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 48.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 111.0 / 160.0 * 80.0, 200.0 + 129.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(100.0 + 38.0 / 160.0 * 80.0, 200.0 + 126.0 / 160.0 * 80.0), "walk right f0 foot_l should map cell-local px into the dest rect")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(100.0 + 104.0 / 160.0 * 80.0, 200.0 + 126.0 / 160.0 * 80.0), "walk right f0 foot_r should map cell-local px into the dest rect")
 
 
 func _verify_catalog_left_mirror_swaps_ids() -> void:
-	# Pixel walk uses native left data; dash still exercises the mirror fallback.
+	# Painted walk uses native left data; dash still exercises the mirror fallback.
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "walk", "left", 0, dest)
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk left f0 should resolve native sockets")
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "walk left foot_l uses its authored pixel anchor")
-	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(111.0, 129.0), "walk left foot_r uses its authored pixel anchor")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(51.0, 127.0), "walk left foot_l uses its authored painted anchor")
+	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(115.0, 127.0), "walk left foot_r uses its authored painted anchor")
 	var dash_right: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "right", 0, dest)
 	var dash_left: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "left", 0, dest)
 	_expect_vec(dash_left.foot_l, Vector2(160.0 - dash_right.foot_r.x, dash_right.foot_r.y), "dash fallback mirrors x and swaps foot ids")
@@ -130,15 +131,15 @@ func _verify_catalog_left_mirror_swaps_ids() -> void:
 func _verify_catalog_idle_back_falls_to_any() -> void:
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "idle", "back", 0, dest)
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "idle direction 'back' should fall back to the authored 'any' data")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 128.0), "idle direction 'back' should fall back to the authored 'any' data")
 
 
 func _verify_catalog_attack_uses_authored_left_data() -> void:
-	# Pixel attack left is independently authored (f0 foot_l=(48,129)); a mirror of the
-	# right sheet must not be substituted for it.
+	# Painted attack left is independently authored (f0 foot_l=(48,127) vs right f0
+	# foot_l=(57,127)); a mirror of the right sheet must not be substituted for it.
 	var dest := Rect2(0.0, 0.0, 160.0, 160.0)
 	var sockets: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "attack", "left", 0, dest)
-	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 129.0), "attack left should use its own authored data, not a mirror of right")
+	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(48.0, 127.0), "attack left should use its own authored data, not a mirror of right")
 
 
 func _verify_catalog_fail_closed() -> void:

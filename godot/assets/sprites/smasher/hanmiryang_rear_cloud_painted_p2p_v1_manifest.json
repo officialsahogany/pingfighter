@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "created_at_local": "2026-09-19",
+  "intent": "Han Miryang in-game painted realign (docs/art/art_direction.md, 2026-09-17). Every core sheet comes from the locked AutoSprite character HanMiryang Rear Cloud Stand v5 (cms49lc1p004wo8xbjgk6tfrt); attacks and walk are pose-to-pose video interpolations packed with one fixed transform (body 104px, baseline y=129).",
+  "autosprite_character_id": "cms49lc1p004wo8xbjgk6tfrt",
+  "generation": {
+    "video_tier": "turbo",
+    "remove_bg": "ultra",
+    "source_cell_px": 512,
+    "attack_left": "L1 anchor->Shield Bash Left (cmu87hvbs0007d0ojkie5gsgn) f0..7 + L2 bash->anchor (cmu87fxeh003qyobs85thax8n) f0..7; peak thrust f6..f8",
+    "attack_right": "R1 anchor->Beopgu Windup Right (cmu87g8p30003knksqbjeqvsx) f0,2,4,6 + R2 windup->Low Impact (cmu87gyd70003z6f53z6utgl8) f1,3,5,7 + R3 impact->anchor (cmu87mygh002113oeuhydp7ly) f0..7; lowest point f7",
+    "walk_left": "Glide Lean Left pose (cmu87uq7y000egygexmj23o91) loop (cmu8806fe0018oehf0vin6qfq) f0..7, baseline +7px",
+    "walk_right": "Glide Lean Right pose (cmu87uiit001a8d0ioaoix3i5) loop (cmu87zcik000jnqvxk3c5to39) f0..7, baseline +8px",
+    "rejected": "free-prompt motion (4 sheets) rotated the camera to the front or refused to move the shield arm; anchor->anchor glide loops were static"
+  },
+  "sampling": "linear (painted); must not enter smasher_pixel_textures.gd nearest gate",
+  "sheets": [
+    {
+      "key": "idle",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "aa8c9b92d26c02013f30f7758818cf5176ab4123e6d6730d6f907aa2b8db6a35"
+    },
+    {
+      "key": "walk_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "68530e166168bd4e6ec89357c005f61558e74d87339643820cbe9d46632b9225"
+    },
+    {
+      "key": "walk_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "653c923e7c202c96039dfd29f86212ba6593f0f19c18504faa0191047626ee0a"
+    },
+    {
+      "key": "attack_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": 160,
+      "sha256": "5e2b41ce5e87be28b4eb955fe4f6a05738869ce575bd0c4c6a57ca09f60ac956"
+    },
+    {
+      "key": "attack_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png",
+      "grid": [
+        4,
+        4,
+        16
+      ],
+      "cell": 160,
+      "sha256": "a2137d943b955503d7f7a1a160623eead3c7745d3d186996ed591340c7d876fb"
+    }
+  ]
+}

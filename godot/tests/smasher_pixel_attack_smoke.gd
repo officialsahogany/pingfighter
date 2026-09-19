@@ -11,14 +11,18 @@ const BounceState := preload("res://scripts/ball/paddle_bounce_state.gd")
 const WallSlide := preload("res://scripts/characters/player_sprite_wall_slide.gd")
 const Sockets := preload("res://scripts/characters/player_sprite_socket_catalog.gd")
 
-const LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_pixel_attack_left_v3_4x4_160.png"
-const RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_pixel_attack_right_v4_4x4_160.png"
+# Painted realign (2026-09-19): the production attack pair is the pose-to-pose
+# painted shield-thrust / beopgu-chop set. The file keeps its historical name so
+# CI lockstep lists stay stable; the seal now guards the painted routes.
+const LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png"
+const RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png"
+const IDLE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
 var _failures: Array[String] = []
 
 
 func _init() -> void:
 	if Paths.SMASHER_ATTACK_LEFT_SHEET_PATH != LEFT_PATH or Paths.SMASHER_ATTACK_RIGHT_SHEET_PATH != RIGHT_PATH:
-		push_error("smasher_pixel_attack_smoke: production attack routes are not the pixel shield/racket pair")
+		push_error("smasher_pixel_attack_smoke: production attack routes are not the painted shield/beopgu pair")
 		quit(1)
 		return
 	var resources := BattleResources.new()
@@ -49,7 +53,7 @@ func _init() -> void:
 			var drawn: Dictionary = renderer.resolve_current_sprite(actor, Rect2(0, 0, 160, 160), true, Vector2(300, 700), Vector2(155, 50), Vector2.ZERO)
 			var texture: Texture2D = drawn.get("texture", null)
 			_expect(PixelTextures.source_path(texture) == expected_path, "hit side overrides opposite movement direction")
-			_expect(texture is CanvasTexture, "attack carries nearest sampling")
+			_expect(not (texture is CanvasTexture), "painted attack must not be wrapped in the nearest-sampling pixel gate")
 			_expect(texture != null and texture.get_size() == Vector2(640, 640), "explicit 4x4/16/160 contract")
 			_expect(not bool(drawn.get("flip_h", false)), "native shield/racket attack must not mirror")
 			@warning_ignore("integer_division")
@@ -58,10 +62,10 @@ func _init() -> void:
 			_expect(WallSlide.has_known_inset(WallSlide.get_sheet_inset_ratios(texture, false, region)), "attack cell has offline wall anchors")
 			var sockets: Dictionary = Sockets.resolve_screen_sockets("smasher", "attack", "left" if offset < 0 else "right", frame, Rect2(0, 0, 160, 160))
 			var head: Vector2 = sockets.get("head_top", Vector2.ZERO)
-			_expect(head.x >= 65.0 and head.x <= 90.0 and head.y >= 24.0 and head.y <= 34.0, "head attachment follows the crouching hair, not the raised bronze racket")
+			_expect(head.x >= 55.0 and head.x <= 92.0 and head.y >= 20.0 and head.y <= 38.0, "head attachment follows the hair top through the lunge, not the raised bronze beopgu")
 	actor["player_hit_active"] = false
 	var recovered: Dictionary = renderer.resolve_current_sprite(actor, Rect2(0, 0, 160, 160), false, Vector2(300, 700), Vector2(155, 50), Vector2.ZERO)
-	_expect(PixelTextures.source_path(recovered.get("texture")) == PixelTextures.IDLE_PATH, "attack release returns to the pixel idle")
+	_expect(PixelTextures.source_path(recovered.get("texture")) == IDLE_PATH and Paths.SMASHER_IDLE_SHEET_PATH == IDLE_PATH, "attack release returns to the painted rear-cloud idle")
 	if not _failures.is_empty():
 		for failure: String in _failures:
 			push_error(failure)
