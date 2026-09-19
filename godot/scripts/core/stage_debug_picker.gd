@@ -363,6 +363,7 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	_clear_transient_effects(registry)
 	_reset_stage_modules(registry)
 	_sync_stage_boss_variant_states(owner, registry)
+	_configure_ember_battle(owner, registry)
 	_prewarm_selected_stage_modules(owner, registry, stage_id)
 	_mark_debug_combat_override(registry)
 
@@ -390,6 +391,18 @@ func _reset_runtime_for_stage(owner: Object, registry: Object, stage_id: int) ->
 	var update_driver: Object = _get_instance(registry, "battle_scene_update_driver")
 	if update_driver != null and update_driver.has_method("reset_ball"):
 		update_driver.reset_ball(owner, registry)
+
+
+# 매치 리셋(reset_for_continue → match_score_state.reset)은 불씨 모드를 끈다. 자연
+# 전환은 로딩 스텝 2 에서 리셋 직후 tower_ascent_flow_owner.configure_ember_battle 로
+# 다시 켜지만 F5 직접 진입은 그 스텝을 밟지 않아 런 중에도 옛 7점제(0:0 시작)로
+# 떨어지고, ember_mode 스테이크에 매달린 상단 정보 띠(금화·무혼·불씨)가 통째로
+# 사라졌다. 런이 시작된 상태면 같은 계약으로 현재 노드의 보스 불씨를 다시 건다;
+# 런이 없으면(연습·온라인) configure 가 false 를 돌려 7점제 그대로다.
+func _configure_ember_battle(owner: Object, registry: Object) -> void:
+	var tower_flow: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if tower_flow != null and tower_flow.has_method("configure_ember_battle"):
+		tower_flow.configure_ember_battle(registry, owner)
 
 
 # F5 직접 진입은 런의 현재 노드와 무관한 전투를 화면에 올린다. 그 전투를 실 슬롯에
