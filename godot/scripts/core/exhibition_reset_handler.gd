@@ -4,6 +4,8 @@ extends Node
 # returns to the title (main menu) scene and clears volatile match state so the
 # next visitor at the booth starts from a clean slate.
 
+const LeagueSettings := preload("res://scripts/core/league_settings.gd")
+
 const RESET_KEY := KEY_F10
 const TITLE_SCENE_PATH := "res://scenes/main_menu.tscn"
 const DEFAULT_LEAGUE_MODE := "junior"
@@ -71,6 +73,9 @@ func _reset_game_selection_state_for_test(selection_state: Object) -> void:
 
 
 func _reset_game_selection_state(selection_state_override: Object = null) -> void:
+	# 부스 리셋은 저장된 난이도(마지막 설정 복원용)도 첫 방문 기본으로 되돌린다 —
+	# 다음 방문자가 게임 재시작 뒤에도 이전 방문자의 난이도를 이어받지 않는다.
+	LeagueSettings.set_league_mode(DEFAULT_LEAGUE_MODE)
 	var selection_state: Object = selection_state_override
 	if selection_state == null:
 		selection_state = _resolve_game_selection_state()

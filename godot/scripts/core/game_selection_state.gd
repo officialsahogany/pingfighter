@@ -22,6 +22,10 @@ var character_id: String = DEFAULT_CHARACTER_ID
 var runtime_character_id: String = DEFAULT_RUNTIME_CHARACTER_ID
 var character_name: String = DEFAULT_CHARACTER_NAME
 var league_mode: String = DEFAULT_LEAGUE_MODE
+# 이 프로세스에서 set_league_mode() 가 한 번이라도 불렸는가. false 인 동안(게임을
+# 막 켠 첫 진입) 캐릭터 선택 화면은 마지막으로 저장된 난이도(LeagueSettings)로
+# 시드한다. 둑탑 이어하기의 세션 복원은 필드를 직접 대입하므로 여기 들지 않는다.
+var _league_mode_chosen: bool = false
 var stage_id: int = 1
 var stage1_boss_variant: String = STAGE1_BOSS_VARIANT_DALJI
 var stage1_boss_variant_explicit: bool = false
@@ -128,7 +132,12 @@ func set_stage_boss_variant(variant: String) -> void:
 
 func set_league_mode(mode: String) -> void:
 	league_mode = BattleSceneConfig.normalize_league_mode(mode)
+	_league_mode_chosen = true
 	selection_changed.emit(get_selection())
+
+
+func has_session_league_choice() -> bool:
+	return _league_mode_chosen
 
 
 func request_skip_battle_logo_once() -> void:

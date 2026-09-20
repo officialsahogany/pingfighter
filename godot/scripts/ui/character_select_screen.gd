@@ -23,6 +23,7 @@ const MotionConfigBuilder := preload("res://scripts/ui/character_select_motion_c
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const LeagueSettings := preload("res://scripts/core/league_settings.gd")
 const BattleEntryBackgroundPrewarm := preload("res://scripts/ui/battle_entry_background_prewarm.gd")
 const PremiumPanelFrame := preload("res://scripts/hud/premium_panel_frame.gd")
 const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_select_preview_vfx_host.gd")
@@ -638,7 +639,7 @@ func _load_selection_state() -> void:
 	if state == null or not state.has_method("get_selection"):
 		return
 	var selection: Dictionary = state.get_selection()
-	selected_league_mode = _normalize_league_mode(str(selection.get("league_mode", DEFAULT_LEAGUE_MODE)))
+	selected_league_mode = _resolve_entry_league_mode(state, selection)
 	_settle_league_brush_mark(selected_league_mode)
 	var desired_id := str(selection.get("character_id", ""))
 	var desired_runtime_id := str(selection.get("runtime_character_id", ""))
@@ -1111,6 +1112,21 @@ func _store_selection(character: Dictionary) -> void:
 		state.set_league_mode(selected_league_mode)
 
 
+func _resolve_entry_league_mode(state: Object, selection: Dictionary) -> String:
+	# 이 세션에서 아직 난이도를 고른 적이 없으면(게임을 막 켠 첫 진입) 마지막으로
+	# 저장된 난이도를 복원해 세션 상태에도 올린다. 세션 중 정해진 값(직접 선택·부스
+	# 리셋·온라인 강제·둑탑 이어하기 복원)은 그대로 이어받는다.
+	if (
+		state.has_method("has_session_league_choice")
+		and not bool(state.has_session_league_choice())
+	):
+		var saved_mode: String = LeagueSettings.get_league_mode()
+		if state.has_method("set_league_mode"):
+			state.set_league_mode(saved_mode)
+		return saved_mode
+	return _normalize_league_mode(str(selection.get("league_mode", DEFAULT_LEAGUE_MODE)))
+
+
 func _select_league_mode(mode: String) -> void:
 	selected_league_mode = _normalize_league_mode(mode)
 	_audio_controller.play_difficulty_select()
@@ -1118,6 +1134,10 @@ func _select_league_mode(mode: String) -> void:
 	var state: Node = get_node_or_null("/root/GameSelectionState") if is_inside_tree() else null
 	if state != null and state.has_method("set_league_mode"):
 		state.set_league_mode(selected_league_mode)
+	if is_inside_tree():
+		# 라이브 화면에서 직접 고른 난이도만 마지막 설정으로 저장한다(게임을 껐다
+		# 켜도 유지). 트리 밖 인스턴스(구조 스모크)는 실 user:// 설정을 건드리지 않는다.
+		LeagueSettings.set_league_mode(selected_league_mode)
 	queue_redraw()
 
 

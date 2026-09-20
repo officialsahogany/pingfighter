@@ -7,6 +7,7 @@ extends SceneTree
 
 const ExhibitionResetHandler := preload("res://scripts/core/exhibition_reset_handler.gd")
 const BattleSceneOverlayInputController := preload("res://scripts/core/battle_scene_overlay_input_controller.gd")
+const LeagueSettings := preload("res://scripts/core/league_settings.gd")
 
 var _failures: Array[String] = []
 
@@ -76,6 +77,15 @@ func _verify_event_filter() -> void:
 func _verify_game_selection_reset_runs() -> void:
 	var handler := _make_handler()
 	var selection_state := FakeSelectionState.new()
+	# The booth reset also rewinds the SAVED league (the restart-persisted last
+	# difficulty). Route that save through a process-unique scratch file so the
+	# smoke never touches the real user:// league settings.
+	var league_scratch_path := "user://exhibition_reset_handler_smoke_league_scratch_%d.cfg" % OS.get_process_id()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(league_scratch_path))
+	_expect(not FileAccess.file_exists(league_scratch_path), "the league scratch path must start absent")
+	LeagueSettings.set_test_settings_path_override(league_scratch_path)
+	LeagueSettings.set_league_mode("mythic")
+	_expect(LeagueSettings.get_league_mode() == "mythic", "scratch league store should hold the pre-reset visitor difficulty")
 	# Inject the fake selection state directly so the smoke does not need to
 	# bind the autoload to the live SceneTree root (and accidentally trigger a
 	# real change_scene during the test run).
@@ -85,6 +95,15 @@ func _verify_game_selection_reset_runs() -> void:
 	_expect(selection_state.stage_id == ExhibitionResetHandler.DEFAULT_STAGE_ID, "exhibition reset should rewind stage_id to the default")
 	_expect(selection_state.league_mode == ExhibitionResetHandler.DEFAULT_LEAGUE_MODE, "exhibition reset should rewind league_mode to the default")
 	_expect(not selection_state.skip_battle_logo_once, "exhibition reset should clear one-shot battle-logo skip state")
+	_expect(LeagueSettings.get_league_mode() == ExhibitionResetHandler.DEFAULT_LEAGUE_MODE, "exhibition reset should rewind the saved league to the default")
+	var scratch_config := ConfigFile.new()
+	_expect(scratch_config.load(league_scratch_path) == OK, "exhibition reset must write the saved league through the real store path")
+	_expect(
+		str(scratch_config.get_value(LeagueSettings.SETTINGS_SECTION, LeagueSettings.SETTINGS_LEAGUE_MODE_KEY, "")) == ExhibitionResetHandler.DEFAULT_LEAGUE_MODE,
+		"the saved league file must carry the default written by the reset"
+	)
+	LeagueSettings.set_test_settings_path_override("")
+	_expect(DirAccess.remove_absolute(ProjectSettings.globalize_path(league_scratch_path)) == OK, "league scratch cleanup must report success")
 	selection_state.free()
 	handler.queue_free()
 

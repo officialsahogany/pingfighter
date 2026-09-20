@@ -8396,6 +8396,19 @@ This section is intentionally long; use search to find the nearest owner.
   Owns the persisted 1-5 gamepad vibration sensitivity setting. Level 3 is
   the shipped rumble baseline, while the pause/settings controls tab edits
   the stored value and `battle_feedback_state.gd` applies it at dispatch time.
+- `scripts/core/league_settings.gd`
+  Owns the persisted last-selected league (difficulty: junior / champion /
+  limit / mythic) under `user://league_settings.cfg` so the character-select
+  difficulty survives a restart (user request 2026-09-20). Write owners are
+  the live character-select pick (`character_select_screen._select_league_mode`,
+  in-tree only) and the F10 booth reset (`exhibition_reset_handler.gd`, back
+  to junior). `GameSelectionState.league_mode` stays the in-session truth:
+  the select screen seeds it from this store only while
+  `has_session_league_choice()` is false (first entry of the process), so
+  forced online champion, tower-resume session restores, and direct battle
+  boots in smokes keep their own value and never write here. Corrupt / empty
+  saved values fall back to junior, not champion. Smokes redirect the file via
+  `set_test_settings_path_override()`; seal: `league_mode_persistence_smoke.gd`.
 - `scripts/core/language_settings.gd`
   Owns the persisted UI language setting for the Godot port. It normalizes the
   supported Korean / English / Simplified Chinese locale codes, stores the
