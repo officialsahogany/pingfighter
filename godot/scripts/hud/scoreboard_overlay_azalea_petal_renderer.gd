@@ -44,14 +44,17 @@ const ENTRY_ALPHA_PORTION := 0.35
 
 # 배치표 — 앞 겹(큰 꽃잎)과 뒤 겹(작고 어두운 꽃잎). 화면 밖 6% 까지 깔아
 # 가장자리에서 잘린 꽃잎이 보이게 한다 (와이드 세로 띠는 band 로 확장).
-const FRONT_COLS := 7
-const FRONT_ROWS := 7
+# 셀은 정사각(256/96)이고 꽃잎이 그 안에 가로로 누워 있으므로 쿼드도 정사각으로
+# 낸다 (PETAL_ASPECT 1.0). 0.62 로 눌러 그리면 꽃잎이 납작해지고 벽이 성긴다
+# (imagegen 착지 1차 캡처, 2026-09-20).
+const FRONT_COLS := 8
+const FRONT_ROWS := 8
 const BACK_COLS := 6
 const BACK_ROWS := 6
 const EDGE_BLEED := 0.06
-const FRONT_SIZE_RATIO := 0.27
-const BACK_SIZE_RATIO := 0.19
-const PETAL_ASPECT := 0.62
+const FRONT_SIZE_RATIO := 0.34
+const BACK_SIZE_RATIO := 0.22
+const PETAL_ASPECT := 1.0
 const JITTER_RATIO := 0.55
 const PETAL_ALPHA := 0.94
 const BACK_TINT := Color(0.74, 0.66, 0.72, 1.0)
