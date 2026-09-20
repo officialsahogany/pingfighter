@@ -11,8 +11,8 @@ extends RefCounted
 # 앞에 오도록 z 순서를 따로 만들지 않고 즉시 모드 체인 순서만 쓴다.
 #
 # 계약
-#   - 타임라인은 점수판 타이머 하나에서만 파생한다 (박 열림 0.62s 와 같은 축).
-#     별도 상태·정리 코드가 없고, 오버레이 알파가 0 이면 함께 사라진다.
+#   - 원래 등장/배치/흔들림을 보존한다. ScoreboardState가 무혼 완료 후 퇴장만 연다.
+#     흔들림 시계는 보상 대기/스킵과 독립적으로 흐르고 reset에서 함께 초기화된다.
 #   - 배치는 격자 + 해시 지터의 고정 배치표다. RNG 를 쓰지 않는다 (게임 RNG 무접촉).
 #   - 승자 스포트라이트 타원(`_get_winner_shadow_rect`) 안쪽 꽃잎은 그리지 않는다.
 #   - draw 경로는 할당·이미지 작업·리소스 조회를 하지 않는다. 텍스처·UV 는
@@ -24,6 +24,8 @@ extends RefCounted
 #   imagegen(Codex) 아틀라스 `ATLAS_PATH` (4x2 셀, 셀당 꽃잎 1장, 투명 배경) 가
 #   있으면 그것을 쓰고, 없으면 절차 베이크 4장(+좌우 뒤집기 4) 으로 대체한다.
 #   지시문: docs/victory_azalea_petals_imagegen_codex_directive_2026_09_20.md
+
+const VictoryAzaleaTimeline := preload("res://scripts/hud/victory_azalea_timeline.gd")
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
@@ -61,6 +63,10 @@ const BACK_TINT := Color(0.74, 0.66, 0.72, 1.0)
 const FRONT_TINT := Color(1.0, 1.0, 1.0, 1.0)
 const EXCLUSION_GROW := 1.22
 
+const EXIT_STAGGER := 0.12
+const EXIT_DURATION: float = VictoryAzaleaTimeline.EXIT_DURATION - EXIT_STAGGER
+const TOTAL_COUNT := BACK_COLS * BACK_ROWS + FRONT_COLS * FRONT_ROWS
+
 const DRIFT_X := 7.0
 const DRIFT_Y := 5.0
 const DRIFT_ROT := 0.075
@@ -75,6 +81,15 @@ static var _atlas_texture: Texture2D = null
 static var _cell_uvs: Array[PackedVector2Array] = []
 static var _asset_source := ""
 static var _prewarmed := false
+
+var _sample_rest := Vector2.ZERO
+var _sample_center := Vector2.ZERO
+var _sample_half := Vector2.ZERO
+var _sample_rotation := 0.0
+var _sample_alpha := 0.0
+var _sample_progress := 0.0
+var _sample_excluded := false
+var _sample_cell := 0
 
 var last_draw_count := 0
 var _points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -146,93 +161,96 @@ func draw(
 	band: float,
 	alpha: float,
 	scoreboard_timer: float,
-	exclusion_rect: Rect2
+	exclusion_rect: Rect2,
+	motion_time: float = -1.0
 ) -> void:
 	last_draw_count = 0
 	if canvas == null or alpha <= 0.001 or not _prewarmed or _atlas_texture == null:
 		return
-	var entry_time: float = scoreboard_timer - ENTRY_START
-	if entry_time <= 0.0:
+	if scoreboard_timer <= ENTRY_START or scoreboard_timer >= VictoryAzaleaTimeline.END_TIME:
 		return
-	var cover := Rect2(
-		-gameplay_width * EDGE_BLEED,
-		-band - gameplay_height * EDGE_BLEED,
-		gameplay_width * (1.0 + EDGE_BLEED * 2.0),
-		gameplay_height * (1.0 + EDGE_BLEED * 2.0) + band * 2.0
-	)
+	var cover := _cover_rect(gameplay_width, gameplay_height, band)
 	var exclusion_center: Vector2 = exclusion_rect.get_center()
 	var exclusion_radii: Vector2 = _exclusion_radii(exclusion_rect)
 	var base_size: float = minf(gameplay_width, gameplay_height)
+	var drift_time: float = scoreboard_timer if motion_time < 0.0 else motion_time
 	_draw_layer(
 		canvas, cover, BACK_COLS, BACK_ROWS, base_size * BACK_SIZE_RATIO, BACK_TINT, 1000,
-		entry_time, scoreboard_timer, alpha, exclusion_center, exclusion_radii
+		scoreboard_timer, drift_time, alpha, exclusion_center, exclusion_radii
 	)
 	_draw_layer(
 		canvas, cover, FRONT_COLS, FRONT_ROWS, base_size * FRONT_SIZE_RATIO, FRONT_TINT, 0,
-		entry_time, scoreboard_timer, alpha, exclusion_center, exclusion_radii
+		scoreboard_timer, drift_time, alpha, exclusion_center, exclusion_radii
 	)
 
 
 func _draw_layer(
-	canvas: CanvasItem,
-	cover: Rect2,
-	cols: int,
-	rows: int,
-	petal_width: float,
-	tint: Color,
-	seed_base: int,
-	entry_time: float,
-	scoreboard_timer: float,
-	alpha: float,
-	exclusion_center: Vector2,
-	exclusion_radii: Vector2
+	canvas: CanvasItem, cover: Rect2, cols: int, rows: int, petal_width: float,
+	tint: Color, seed_base: int, timer: float, motion_time: float,
+	alpha: float, exclusion_center: Vector2, exclusion_radii: Vector2
+) -> void:
+	for row in range(rows):
+		for col in range(cols):
+			_sample_petal(col, row, cols, rows, petal_width, seed_base, cover, timer, motion_time, exclusion_center, exclusion_radii)
+			if _sample_alpha <= 0.001:
+				continue
+			_draw_petal(canvas, _sample_center, _sample_half, _sample_rotation, _sample_cell,
+				Color(tint.r, tint.g, tint.b, _sample_alpha * alpha))
+			last_draw_count += 1
+
+
+# Original landed layout and entry formulas, shared by draw and the test probe.
+# Only the ambient clock and the reward-controlled outward exit are new.
+func _sample_petal(
+	col: int, row: int, cols: int, rows: int, petal_width: float, seed_base: int,
+	cover: Rect2, timer: float, motion_time: float,
+	exclusion_center: Vector2, exclusion_radii: Vector2
 ) -> void:
 	var cell_w: float = cover.size.x / float(cols)
 	var cell_h: float = cover.size.y / float(rows)
-	var petal_height: float = petal_width * PETAL_ASPECT
-	var half := Vector2(petal_width * 0.5, petal_height * 0.5)
-	var cell_count: int = _cell_uvs.size()
-	for row in range(rows):
-		for col in range(cols):
-			var index: int = seed_base + row * cols + col
-			var h_x: float = _stable_random(index, 1.0)
-			var h_y: float = _stable_random(index, 2.0)
-			var h_rot: float = _stable_random(index, 3.0)
-			var h_delay: float = _stable_random(index, 4.0)
-			var h_cell: float = _stable_random(index, 5.0)
-			var h_scale: float = _stable_random(index, 6.0)
-			var rest := Vector2(
-				cover.position.x + (float(col) + 0.5 + (h_x - 0.5) * JITTER_RATIO) * cell_w,
-				cover.position.y + (float(row) + 0.5 + (h_y - 0.5) * JITTER_RATIO) * cell_h
-			)
-			if _inside_exclusion(rest, exclusion_center, exclusion_radii, half):
-				continue
-			var progress: float = clampf((entry_time - h_delay * ENTRY_STAGGER) / ENTRY_DURATION, 0.0, 1.0)
-			if progress <= 0.0:
-				continue
-			var eased: float = 1.0 - pow(1.0 - progress, 3.0)
-			var spawn_offset: Vector2 = _spawn_offset(col, cols, cover)
-			var drift := Vector2(
-				sin(scoreboard_timer * 0.9 + h_x * TAU) * DRIFT_X,
-				sin(scoreboard_timer * 0.7 + h_y * TAU) * DRIFT_Y
-			)
-			var center: Vector2 = rest + spawn_offset * (1.0 - eased) + drift * eased
-			var rotation: float = (
-				(h_rot - 0.5) * PI
-				+ (1.0 - eased) * 2.4 * (1.0 if h_rot > 0.5 else -1.0)
-				+ sin(scoreboard_timer * 0.8 + h_rot * TAU) * DRIFT_ROT
-			)
-			var scale: float = lerpf(0.72, 1.0, eased) * lerpf(0.86, 1.14, h_scale)
-			var petal_alpha: float = (
-				PETAL_ALPHA * alpha
-				* _smoothstep01(progress / ENTRY_ALPHA_PORTION)
-			)
-			_draw_petal(
-				canvas, center, half * scale, rotation,
-				int(h_cell * float(cell_count)) % cell_count,
-				Color(tint.r, tint.g, tint.b, petal_alpha)
-			)
-			last_draw_count += 1
+	var half := Vector2(petal_width * 0.5, petal_width * PETAL_ASPECT * 0.5)
+	var index: int = seed_base + row * cols + col
+	var h_x: float = _stable_random(index, 1.0)
+	var h_y: float = _stable_random(index, 2.0)
+	var h_rot: float = _stable_random(index, 3.0)
+	var h_delay: float = _stable_random(index, 4.0)
+	var h_cell: float = _stable_random(index, 5.0)
+	var h_scale: float = _stable_random(index, 6.0)
+	_sample_rest = Vector2(
+		cover.position.x + (float(col) + 0.5 + (h_x - 0.5) * JITTER_RATIO) * cell_w,
+		cover.position.y + (float(row) + 0.5 + (h_y - 0.5) * JITTER_RATIO) * cell_h
+	)
+	_sample_excluded = _inside_exclusion(_sample_rest, exclusion_center, exclusion_radii, half)
+	_sample_progress = clampf((timer - ENTRY_START - h_delay * ENTRY_STAGGER) / ENTRY_DURATION, 0.0, 1.0)
+	var eased: float = 1.0 - pow(1.0 - _sample_progress, 3.0)
+	var spawn_offset: Vector2 = _spawn_offset(col, cols, cover)
+	var drift := Vector2(
+		sin(motion_time * 0.9 + h_x * TAU) * DRIFT_X,
+		sin(motion_time * 0.7 + h_y * TAU) * DRIFT_Y
+	)
+	_sample_center = _sample_rest + spawn_offset * (1.0 - eased) + drift * eased
+	_sample_rotation = (
+		(h_rot - 0.5) * PI
+		+ (1.0 - eased) * 2.4 * (1.0 if h_rot > 0.5 else -1.0)
+		+ sin(motion_time * 0.8 + h_rot * TAU) * DRIFT_ROT
+	)
+	var scale: float = lerpf(0.72, 1.0, eased) * lerpf(0.86, 1.14, h_scale)
+	_sample_half = half * scale
+	_sample_cell = int(h_cell * float(_cell_uvs.size())) % _cell_uvs.size()
+	_sample_alpha = PETAL_ALPHA * _smoothstep01(_sample_progress / ENTRY_ALPHA_PORTION)
+	var exit_age: float = timer - VictoryAzaleaTimeline.HOLD_TIME - h_delay * EXIT_STAGGER
+	var exit_progress: float = _smoothstep01(exit_age / EXIT_DURATION)
+	var side: float = -1.0 if _sample_rest.x < cover.get_center().x else 1.0
+	_sample_center += Vector2(side * (cover.size.x * 0.72 + petal_width), cover.size.y * (0.09 + h_y * 0.08)) * exit_progress
+	_sample_rotation += side * 0.25 * exit_progress
+	_sample_alpha *= 1.0 - _smoothstep01((exit_age - EXIT_DURATION * 0.45) / (EXIT_DURATION * 0.55))
+	if _sample_excluded or _sample_progress <= 0.0 or timer >= VictoryAzaleaTimeline.END_TIME:
+		_sample_alpha = 0.0
+
+
+static func _cover_rect(width: float, height: float, band: float) -> Rect2:
+	return Rect2(-width * EDGE_BLEED, -band - height * EDGE_BLEED,
+		width * (1.0 + EDGE_BLEED * 2.0), height * (1.0 + EDGE_BLEED * 2.0) + band * 2.0)
 
 
 func _draw_petal(
@@ -301,55 +319,35 @@ static func _smoothstep01(value: float) -> float:
 
 # ---------------------------------------------------------------- tests
 
-# 테스트 전용 배치 조회 (할당 있음). draw 와 같은 수식으로 rest/가시성만 돌려준다.
+# Allocations are restricted to this test probe; production uses the same sampler.
 func resolve_layout_for_tests(
-	gameplay_width: float,
-	gameplay_height: float,
-	band: float,
-	scoreboard_timer: float,
-	exclusion_rect: Rect2
+	gameplay_width: float, gameplay_height: float, band: float, scoreboard_timer: float,
+	exclusion_rect: Rect2, motion_time: float = -1.0
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var cover := Rect2(
-		-gameplay_width * EDGE_BLEED,
-		-band - gameplay_height * EDGE_BLEED,
-		gameplay_width * (1.0 + EDGE_BLEED * 2.0),
-		gameplay_height * (1.0 + EDGE_BLEED * 2.0) + band * 2.0
-	)
+	if not _prewarmed:
+		return result
+	var cover := _cover_rect(gameplay_width, gameplay_height, band)
 	var exclusion_center: Vector2 = exclusion_rect.get_center()
 	var exclusion_radii: Vector2 = _exclusion_radii(exclusion_rect)
 	var base_size: float = minf(gameplay_width, gameplay_height)
-	var entry_time: float = scoreboard_timer - ENTRY_START
+	var drift_time: float = scoreboard_timer if motion_time < 0.0 else motion_time
 	for layer in [
 		[BACK_COLS, BACK_ROWS, base_size * BACK_SIZE_RATIO, 1000, "back"],
 		[FRONT_COLS, FRONT_ROWS, base_size * FRONT_SIZE_RATIO, 0, "front"],
 	]:
 		var cols: int = int(layer[0])
 		var rows: int = int(layer[1])
-		var petal_width: float = float(layer[2])
-		var seed_base: int = int(layer[3])
-		var half := Vector2(petal_width * 0.5, petal_width * PETAL_ASPECT * 0.5)
-		var cell_w: float = cover.size.x / float(cols)
-		var cell_h: float = cover.size.y / float(rows)
 		for row in range(rows):
 			for col in range(cols):
-				var index: int = seed_base + row * cols + col
-				var rest := Vector2(
-					cover.position.x + (float(col) + 0.5 + (_stable_random(index, 1.0) - 0.5) * JITTER_RATIO) * cell_w,
-					cover.position.y + (float(row) + 0.5 + (_stable_random(index, 2.0) - 0.5) * JITTER_RATIO) * cell_h
-				)
-				var excluded: bool = _inside_exclusion(rest, exclusion_center, exclusion_radii, half)
-				var progress: float = clampf(
-					(entry_time - _stable_random(index, 4.0) * ENTRY_STAGGER) / ENTRY_DURATION, 0.0, 1.0
-				)
+				_sample_petal(col, row, cols, rows, float(layer[2]), int(layer[3]), cover,
+					scoreboard_timer, drift_time, exclusion_center, exclusion_radii)
 				result.append({
-					"layer": str(layer[4]),
-					"index": index,
-					"rest": rest,
-					"half": half,
-					"excluded": excluded,
-					"progress": progress,
-					"visible": (not excluded) and progress > 0.0,
+					"layer": str(layer[4]), "index": int(layer[3]) + row * cols + col,
+					"rest": _sample_rest, "center": _sample_center, "half": _sample_half,
+					"rotation": _sample_rotation, "cell": _sample_cell, "alpha": _sample_alpha,
+					"excluded": _sample_excluded, "progress": _sample_progress,
+					"visible": _sample_alpha > 0.001,
 				})
 	return result
 

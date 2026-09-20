@@ -10,6 +10,8 @@ extends SceneTree
 const Petals := preload("res://scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd")
 const ScoreboardOverlayRenderer := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
+const Timeline := preload("res://scripts/hud/victory_azalea_timeline.gd")
+
 const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
@@ -55,6 +57,7 @@ func _init() -> void:
 func _run() -> void:
 	_verify_prewarm_owner()
 	_verify_timeline_and_layout()
+	_verify_sway_and_reward_exit()
 	_verify_source_contracts()
 	await _verify_draw_path()
 	if _failures.is_empty():
@@ -147,6 +150,66 @@ func _verify_timeline_and_layout() -> void:
 	_expect(max_y > 780.0, "letterbox band extends petals below the field (max_y=%.1f)" % max_y)
 
 
+
+func _verify_sway_and_reward_exit() -> void:
+	var renderer := Petals.new()
+	var state := ScoreboardState.new()
+	state.start(7, 3, true, "player")
+	state.update_scoreboard(3.0)
+	var finished := [0]
+	_expect(state.start_victory_margin_transform(null, 4, func() -> void: finished[0] += 1), "reward starts from the production scoreboard handoff")
+	var first := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
+	state.update_victory_margin_transform(0.75)
+	var second := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
+	_expect(first.size() == 100 and second.size() == 100, "restore original 36 back + 64 front slots")
+	_expect(Petals.FRONT_SIZE_RATIO == 0.34 and Petals.BACK_SIZE_RATIO == 0.22, "restore landed petal sizes")
+	var moved := 0
+	var rotated := 0
+	for i in range(first.size()):
+		_expect(first[i]["rest"] == second[i]["rest"], "ambient sway preserves the original grid anchor")
+		_expect(first[i]["half"] == second[i]["half"], "ambient sway preserves the original petal size")
+		_expect(first[i]["visible"] == second[i]["visible"], "ambient sway never toggles winner exclusion")
+		if not first[i]["visible"]:
+			continue
+		var distance: float = (first[i]["center"] as Vector2).distance_to(second[i]["center"])
+		if distance > 0.15:
+			moved += 1
+		if absf(float(first[i]["rotation"]) - float(second[i]["rotation"])) > 0.002:
+			rotated += 1
+		_expect(distance < 10.0, "holding motion stays gentle")
+	_expect(moved >= 70 and rotated >= 70, "most visible petals drift and rotate during reward hold")
+	_expect(second == renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time()), "both clocks sample deterministic geometry")
+	seed(4291)
+	var expected: float = randf()
+	seed(4291)
+	renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, 1.7, PLAYER_EXCLUSION, 15.0)
+	_expect(is_equal_approx(randf(), expected), "sway leaves gameplay RNG untouched")
+	var press := InputEventKey.new()
+	press.pressed = true
+	press.keycode = KEY_SPACE
+	var before_skip: float = state.get_victory_petal_motion_time()
+	state.handle_victory_margin_input(press)
+	_expect(is_equal_approx(state.get_victory_petal_motion_time(), before_skip), "reward skip does not jump ambient motion")
+	state.update_victory_margin_transform(ScoreboardState.VICTORY_MARGIN_TOTAL_DURATION - state.get_victory_margin_elapsed())
+	_expect(state.is_victory_petal_exit_active() and finished[0] == 0, "Muhon completion starts exit before replay")
+	var start := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
+	state.update_victory_margin_transform(0.65)
+	var leaving := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
+	var outward := 0
+	for i in range(start.size()):
+		if start[i]["visible"] and absf((leaving[i]["center"] as Vector2).x - 380.0) > absf((start[i]["center"] as Vector2).x - 380.0) + 100.0:
+			outward += 1
+	_expect(outward >= 70 and finished[0] == 0, "original petals exit sideways while replay waits")
+	state.update_victory_margin_transform(Timeline.EXIT_DURATION - 0.65)
+	_expect(_count_visible(renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())) == 0, "last petals disappear before continuation")
+	_expect(finished[0] == 1, "continuation follows petal exit exactly once")
+	state.reset()
+	_expect(is_zero_approx(state.get_victory_petal_motion_time()), "reset cancels ambient motion")
+	state.start(1, 0, false, "player")
+	_expect(is_zero_approx(state.get_victory_petal_motion_time()), "new scoreboard starts the ambient clock at zero")
+	_expect(_count_visible(renderer.resolve_layout_for_tests(420.0, 560.0, 0.0, 1.7, Rect2(), 4.0)) == 100, "narrow viewport preserves all original slots")
+
+
 func _verify_source_contracts() -> void:
 	var overlay_source := FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_renderer.gd")
 	var shadow_index: int = overlay_source.find("\"scoreboard.overlay.shadow\"")
@@ -162,7 +225,7 @@ func _verify_source_contracts() -> void:
 	_expect(overlay_source.find("func prewarm_victory_petals() -> bool:") >= 0, "overlay renderer owns the petal prewarm entry")
 
 	var petal_source := FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd")
-	for signature in ["func draw(", "func _draw_layer(", "func _draw_petal("]:
+	for signature in ["func draw(", "func _draw_layer(", "func _sample_petal(", "func _draw_petal("]:
 		var body: String = SourceContractFunctionBody.extract(petal_source, signature)
 		_expect(body != "", "petal draw body %s is readable" % signature)
 		for forbidden in ["load_texture", "ResourceLoader", "Image.", "ImageTexture", "get_image(", "draw_set_transform", "PackedVector2Array(", "PackedColorArray(", ".new("]:
@@ -190,6 +253,36 @@ func _verify_draw_path() -> void:
 	var petal_renderer: Object = canvas.renderer.petal_renderer
 	var victory_count: int = int(petal_renderer.last_draw_count)
 	_expect(victory_count >= 40, "final victory draws a petal wall (count=%d)" % victory_count)
+
+	# 보상 대기 중에는 기존 꽃잎이 유지된다.
+	canvas.timer = 3.0
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(int(petal_renderer.last_draw_count) == victory_count, "reward handoff retains original petal count")
+	canvas.state.update_scoreboard(0.0)
+	_expect(canvas.state.start_victory_margin_transform(null, 2, Callable()), "draw fixture starts the real reward hold")
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var first_center: Vector2 = petal_renderer.get("_sample_center")
+	canvas.state.update_victory_margin_transform(0.75)
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var second_center: Vector2 = petal_renderer.get("_sample_center")
+	_expect(first_center.distance_to(second_center) > 0.2, "production overlay forwards the advancing motion clock while its scoreboard timer is held")
+	canvas.state.reset()
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(int(petal_renderer.last_draw_count) == 0, "reset clears stale draw diagnostics")
+	canvas.state.start(1, 0, false, "player")
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(int(petal_renderer.last_draw_count) == 0, "ordinary score does not draw final-victory petals")
+	canvas.state.start(9, 7, true, "player", 7, true, 9)
 
 	# 박 열림 전: 0장.
 	canvas.timer = 0.5

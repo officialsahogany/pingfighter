@@ -1,0 +1,121 @@
+{
+  "status": "review_pending",
+  "branch": "codex/victory-azalea-fan-20260920",
+  "parent": "e09aa43fb03bf18e8dc7bbb394e6a36993c9be32",
+  "main_reference_head": "7365a0e77369f4ca527acf46dde38a9150b5593f",
+  "landed_reference_commit": "d12a6399dd94eb4291e540edfd586e3fd118c0a8",
+  "landed_renderer_blob": "49661da84d74d54ef90eb87f5b3299b1eb735e89",
+  "behavior": {
+    "style": "original top/side entry, 64 front + 36 back, original sizes/tints/exclusion",
+    "sway_amplitude": {
+      "x_px": 7,
+      "y_px": 5,
+      "rotation_rad": 0.075
+    },
+    "reward_hold_motion": "independent accumulated time; not snapped by reward skip; reset clears",
+    "exit": "after Muhon completes, 1.24s before existing soul/replay/loot callback"
+  },
+  "focused_smokes": {
+    "petals": "pass including production overlay clock forwarding",
+    "muhon_row": "487/487",
+    "ember_victory": "89/89",
+    "classic_deduction": "108/108",
+    "letterbox": "pass"
+  },
+  "warning_scan": {
+    "unique_touched_scripts": 8,
+    "warnings": 0
+  },
+  "headless_load": "pass with graceful shutdown marker",
+  "vulkan": {
+    "resolution": [
+      760,
+      750
+    ],
+    "renderer": "Godot 4.6.2 Mobile Vulkan RTX 5070",
+    "captures": 4,
+    "motion_frames": 271,
+    "fps": 30,
+    "sample_range_sec": [
+      0,
+      9
+    ],
+    "motion_and_style_parity": {
+      "changed_pixel_fraction": 0.703259649122807,
+      "hold_times": [
+        2.8,
+        5.2
+      ],
+      "original_reference": "res://.godot/azalea_v4_reference/original_renderer.gd",
+      "original_reference_max_channel_errors": [
+        0,
+        0
+      ],
+      "required_changed_fraction": 0.01,
+      "source_renderer_blob": "49661da84d74d54ef90eb87f5b3299b1eb735e89"
+    }
+  },
+  "counterproof": {
+    "mutation": "separate cloned sampler freezes ambient time at HOLD_TIME, cloned overlay uses that sampler",
+    "expected_wrapper_exit": 1,
+    "failed_assertions": 2,
+    "production_source_mutated": false
+  },
+  "limits": [
+    "QA fixture, not entire battle playthrough",
+    "final capture proves cleared QA background; replay call order tested through production match-flow smoke",
+    "nightly not run"
+  ],
+  "assets": {
+    "png_sha256": "0a59ea114b94d919d2fa57febd7c9e73a20963398c8fbbb62109530fe1dcbde0",
+    "import_sha256": "4a357a09c35e247bb6bd8db8537b695dba13ff42c8db02f7cac3b98e99208a2a",
+    "import_bom": false,
+    "godot_uid_preserved": true
+  },
+  "artifacts": {
+    "01_ember_hold.png": {
+      "bytes": 789364,
+      "sha256": "1290dda2b7d4dc60a56161ee2b71bdd8b0ee12190431aa909cb044169ca7e1ae"
+    },
+    "02_muhon_hold.png": {
+      "bytes": 783252,
+      "sha256": "5ee029377c84288df04e129682394899e64b2781d77da4db77a8df347a1399b7"
+    },
+    "03_petals_exit.png": {
+      "bytes": 495827,
+      "sha256": "7b5cbd417c5ff9fbde6b78c60b9ad2a3a2fd38026bd194add85bc6309d7e8489"
+    },
+    "04_replay_ready.png": {
+      "bytes": 3385,
+      "sha256": "ccce4f4778f271678dc3171318da0a866d0a1207585cf16ed945a45fd4670f29"
+    },
+    "hold_0_alpha.png": {
+      "bytes": 749838,
+      "sha256": "75781474805d47236dd72a71f99552f47ab53d8ca14af80610269c5b858eec95"
+    },
+    "hold_1_alpha.png": {
+      "bytes": 756938,
+      "sha256": "dcb5bfec5fb72c7d6ee168eecb7475e18dbad8bd9a650f3f044452634dd36aaf"
+    },
+    "original_hold_0_alpha.png": {
+      "bytes": 749838,
+      "sha256": "75781474805d47236dd72a71f99552f47ab53d8ca14af80610269c5b858eec95"
+    },
+    "original_hold_1_alpha.png": {
+      "bytes": 756938,
+      "sha256": "dcb5bfec5fb72c7d6ee168eecb7475e18dbad8bd9a650f3f044452634dd36aaf"
+    },
+    "motion_validation.json": {
+      "bytes": 325,
+      "sha256": "e2fc412738fb2788546eaf3b05341259baae63eb5dd6cd8018e0a7d33a086e01"
+    },
+    "azalea_original_sway_preview.mp4": {
+      "bytes": 1394927,
+      "sha256": "e42cf0dafe11fea59383986ebf1ed259276dc62c0b606a01eb28ffd3f9ee0416"
+    },
+    "azalea_original_sway_preview.gif": {
+      "bytes": 10475879,
+      "sha256": "2f7d734ee63473e401ceb94e5bfe51528fc67941dce276d00c699cb4e2364aab"
+    }
+  }
+}

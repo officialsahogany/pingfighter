@@ -9669,18 +9669,30 @@ This section is intentionally long; use search to find the nearest owner.
   `battle_resources.gd` prewarms the selected portrait into `battle_textures`;
   the victory renderer performs no draw-time loads.
 - `scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd`
-  Owns the final-victory azalea petal wall behind the result scroll (user
-  decision 2026-09-20, Sclash cherry-blossom reference moved to Joseon
-  azalea): grid-plus-hash fixed layout, bak-synchronized entry from the top
-  corners, gentle drift, winner-spotlight exclusion, and `draw_primitive`
-  textured quads. The overlay renderer draws it after the shadow dim and
+  Owns the final-victory azalea celebration behind the result scroll (user
+  final decision 2026-09-20): preserve the landed top/side entry, 64 front
+  plus 36 back slots, original sizes/tints and winner-spotlight exclusion.
+  Gentle original sway (7px/5px/0.075rad) continues through both the Ember
+  and Muhon presentations, followed by lateral dispersal
+  over 1.24s before the existing soul/replay/loot continuation. `scoreboard_state.gd`
+  owns the reward-completion boundary, hold/exit clock, continuous ambient
+  clock (unaffected by reward skips), and one-shot callback;
+  `victory_azalea_timeline.gd` shares local hold/end constants (1.70/2.94s)
+  with this renderer. Ember process/physics ownership and classic physics
+  ownership remain unchanged; reset clears the clocks and retained callback.
+  Stable hash jitter preserves the landed grid; a shared allocation-free
+  sampler supplies both draw and tests. The overlay renderer draws textured
+  `draw_primitive` quads after the shadow dim and
   before the light beams, bak, scroll, and portrait plaque so those stay in
   front. Boot prewarm step `overlay_nodes.7` (`scoreboard_renderer.
   prewarm_victory_petals`) loads the imagegen atlas
   `assets/sprites/hud/scoreboard_victory_azalea_petals_imagegen_v1.png`
   (4x2 cells) or bakes the interim procedural 4-petal atlas; draw performs
-  no loads, image work, or allocation. Directive:
+  no loads, image work, or allocation. The overlay forwards local entry/exit
+  time and independent ambient time. The former fan-only bak anchor is removed.
+  Asset directive:
   `docs/victory_azalea_petals_imagegen_codex_directive_2026_09_20.md`.
+  Motion acceptance: `docs/art_candidates/victory_azalea_fan_20260920/README.md`.
 - `scripts/hud/scoreboard_overlay_frame_renderer.gd`
   Owns the full-screen Hwangyeokjeon result-scroll texture, its shadow,
   fallback paper treatment, and the scroll-only draw boundary.

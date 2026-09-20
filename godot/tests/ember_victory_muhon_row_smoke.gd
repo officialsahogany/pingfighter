@@ -2,8 +2,6 @@ extends "res://tests/feedback24_e_ember_victory_smoke.gd"
 
 const Pillar := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
 const HudDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
-const ProcessDriver := preload("res://scripts/core/battle_scene_scoreboard_update_driver.gd")
-const PhysicsDriver := preload("res://scripts/core/battle_frame_flow_controller.gd")
 
 class AudioSpy:
 	extends RefCounted
@@ -89,7 +87,7 @@ func verify_row(count: int, inside: bool) -> void:
 	expect(state.get_ember_victory_display_amount(27) == 27, "last arrival reveals settled total")
 	expect(driver.finishes == 0, "glow precedes reward callback")
 	state.update_victory_margin_transform(1.0)
-	state.update_victory_margin_transform(1.0)
+	state.update_victory_margin_transform(PetalTime.EXIT_DURATION)
 	expect(driver.finishes == 1 and audio.calls == 1, "finish and reward cue stay exactly once")
 	expect(host.get_child_count() == pool_count, "sampling creates no nodes")
 	expect(pool_count <= 2 * maxi(16, count) + 8, "prewarmed capacity obeys two-node slot budget")
@@ -113,18 +111,26 @@ func verify_skip_and_process_owner() -> void:
 	var physics_driver := PhysicsDriver.new()
 	process_driver.update_scoreboard_overlay(fixture.canvas, fixture.registry, 0.1, {})
 	expect(is_equal_approx(state.get_victory_margin_elapsed(), 0.1), "process owns Ember clock")
+	var motion_time: float = state.get_victory_petal_motion_time()
+	expect(is_equal_approx(motion_time, 3.1), "process advances petal sway through the held scoreboard")
 	physics_driver.update(0.1, {"scoreboard_state": state}, {})
 	expect(is_equal_approx(state.get_victory_margin_elapsed(), 0.1), "physics does not double-tick Ember")
+	expect(is_equal_approx(state.get_victory_petal_motion_time(), motion_time), "physics does not double-tick sway")
 	var event := InputEventKey.new()
 	event.pressed = true
 	event.keycode = KEY_SPACE
 	expect(state.handle_victory_margin_input(event), "skip accepted")
+	expect(is_equal_approx(state.get_victory_petal_motion_time(), motion_time), "Ember skip keeps sway continuous")
 	expect(state.get_ember_victory_display_amount(27) == 27, "skip snaps full balance")
 	expect(state.get_ember_victory_fx_host().arrival_burst_count == 1, "skip emits one final burst")
 	state.handle_victory_margin_input(event)
 	expect(state.get_ember_victory_fx_host().arrival_burst_count == 1, "repeated skip cannot replay burst")
 	process_driver.update_scoreboard_overlay(fixture.canvas, fixture.registry, 0.5, {})
 	expect(driver.finishes == 0, "process defers gameplay handoff")
+	physics_driver.update(0.1, {"scoreboard_state": state}, {})
+	expect(driver.finishes == 0 and state.is_victory_petal_exit_active(), "skip still waits for petal exit")
+	process_driver.update_scoreboard_overlay(fixture.canvas, fixture.registry, PetalTime.EXIT_DURATION, {})
+	expect(driver.finishes == 0, "petal completion defers gameplay handoff")
 	physics_driver.update(0.1, {"scoreboard_state": state}, {})
 	expect(driver.finishes == 1 and audio.calls == 1, "physics consumes finish once")
 	state.reset()

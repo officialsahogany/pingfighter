@@ -41,6 +41,7 @@ func draw(
 	draw_context: Dictionary = {},
 	perf_logger: Object = null
 ) -> void:
+	petal_renderer.last_draw_count = 0
 	if canvas == null or hud_state == null:
 		return
 
@@ -55,6 +56,8 @@ func draw(
 		board_size
 	)
 	var scoreboard_timer: float = _get_scoreboard_timer(hud_state)
+	var petal_timer: float = float(hud_state.get_victory_petal_timer()) if hud_state.has_method("get_victory_petal_timer") else scoreboard_timer
+	var petal_motion_time: float = float(hud_state.get_victory_petal_motion_time()) if hud_state.has_method("get_victory_petal_motion_time") else scoreboard_timer
 	var scroll_open_progress: float = _resolve_scroll_open_progress(scoreboard_timer)
 	var content_alpha: float = alpha * _resolve_scroll_content_alpha(scoreboard_timer)
 	var scroll_draw_size := Vector2(
@@ -101,7 +104,7 @@ func draw(
 	_draw_shadow_backdrop(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha)
 	_perf_end(perf_logger, "scoreboard.overlay.shadow", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	# 최종 승리 진달래 꽃잎 벽: 그림자 딤 위, 빛줄기·박·두루마리·초상 명판 아래 (사용자 결정 2026-09-20).
+	# 기존 위/양옆 진입 꽃잎 벽. 무혼 동안 흔들리고 보상 완료 뒤에만 퇴장한다.
 	if alpha > 0.001 and player_stage_clear:
 		petal_renderer.draw(
 			canvas,
@@ -109,8 +112,9 @@ func draw(
 			gameplay_height,
 			WideFloor.grade_band_field_px(draw_context, gameplay_width),
 			alpha,
-			scoreboard_timer,
-			_get_winner_shadow_rect(_get_result_focus_side(hud_state), draw_context, gameplay_width, gameplay_height)
+			petal_timer,
+			_get_winner_shadow_rect(_get_result_focus_side(hud_state), draw_context, gameplay_width, gameplay_height),
+			petal_motion_time
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.petals", sample_start)
 	sample_start = _perf_begin(perf_logger)

@@ -99,6 +99,9 @@ func _test_scoreboard_phase_specific_skip_lock() -> void:
 	)
 	_expect(state.is_victory_margin_transform_active(), "final Muhon timer must remain active before its last frame")
 	state.update_victory_margin_transform(0.01)
+	_expect(state.is_victory_petal_exit_active() and _finish_calls == 0, "final Muhon completion must start petal exit before handoff")
+	_expect(bool(state.handle_victory_margin_input(click)), "petal exit consumes downstream clicks")
+	state.update_victory_margin_transform(ScoreboardState.VictoryAzaleaTimeline.EXIT_DURATION)
 	_expect(
 		not state.is_victory_margin_transform_active()
 		and _finish_calls == 1

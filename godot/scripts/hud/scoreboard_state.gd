@@ -6,6 +6,7 @@ const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 const EmberVictoryFxHost := preload("res://scripts/hud/ember_victory_fx_host.gd")
 const EmberPanel := preload("res://scripts/hud/scoreboard_overlay_ember_panel_renderer.gd")
+const VictoryAzaleaTimeline := preload("res://scripts/hud/victory_azalea_timeline.gd")
 
 const UPDATE_NONE := 0
 const UPDATE_START_SERVE := 1
@@ -56,6 +57,8 @@ var _victory_margin_finish_callback := Callable()
 var _victory_margin_game_audio: Object = null
 var _victory_margin_reward_audio_played := false
 var _victory_margin_finish_emitted := false
+var _victory_petal_exit_elapsed := -1.0
+var _victory_petal_motion_elapsed := 0.0
 var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
 var _ember_projection: Object = null
@@ -355,6 +358,17 @@ func release_final_victory_handoff() -> bool:
 func update_victory_margin_transform(delta: float, defer_ember_finish: bool = false) -> void:
 	if not _victory_margin_transform_active:
 		return
+	# Real presentation time keeps the original gentle sway moving while the
+	# scoreboard is held. Skip changes reward progress, never this clock.
+	_victory_petal_motion_elapsed += maxf(0.0, delta)
+	if is_victory_petal_exit_active():
+		_victory_petal_exit_elapsed = minf(VictoryAzaleaTimeline.EXIT_DURATION, _victory_petal_exit_elapsed + maxf(0.0, delta))
+		if _victory_petal_exit_elapsed >= VictoryAzaleaTimeline.EXIT_DURATION:
+			if _ember_victory_mode and defer_ember_finish:
+				_ember_victory_finish_pending = true
+			else:
+				_finish_victory_margin_transform_once()
+		return
 	if _ember_victory_mode:
 		var duration := EmberVictoryFxHost.total_duration(_victory_margin_reward_amount)
 		_victory_margin_elapsed = minf(duration, _victory_margin_elapsed + maxf(0, delta))
@@ -363,10 +377,7 @@ func update_victory_margin_transform(delta: float, defer_ember_finish: bool = fa
 		if EmberVictoryFxHost.arrivals_at(_victory_margin_reward_amount, _victory_margin_elapsed) > 0:
 			_play_victory_margin_reward_audio_once()
 		if _victory_margin_elapsed >= duration:
-			if defer_ember_finish:
-				_ember_victory_finish_pending = true
-			else:
-				_finish_victory_margin_transform_once()
+			_begin_victory_petal_exit()
 		return
 	_victory_margin_elapsed = minf(
 		VICTORY_MARGIN_TOTAL_DURATION,
@@ -375,12 +386,38 @@ func update_victory_margin_transform(delta: float, defer_ember_finish: bool = fa
 	if _victory_margin_elapsed >= VICTORY_MARGIN_DEDUCTION_REVEAL_START:
 		_play_victory_margin_reward_audio_once()
 	if _victory_margin_elapsed >= VICTORY_MARGIN_TOTAL_DURATION:
-		_finish_victory_margin_transform_once()
+		_begin_victory_petal_exit()
+
+
+func _begin_victory_petal_exit() -> void:
+	# Keep the settled scroll and the existing input/update gate alive. The
+	# continuation (soul ascension / replay / loot) is released only after exit.
+	_victory_petal_exit_elapsed = 0.0
+	if _ember_victory_mode and is_instance_valid(_ember_victory_fx):
+		_ember_victory_fx.tear_down()
+
+
+func is_victory_petal_exit_active() -> bool:
+	return _victory_margin_transform_active and _victory_petal_exit_elapsed >= 0.0
+
+
+func get_victory_petal_timer() -> float:
+	if not active:
+		return VictoryAzaleaTimeline.END_TIME
+	if is_victory_petal_exit_active():
+		return minf(VictoryAzaleaTimeline.END_TIME, VictoryAzaleaTimeline.HOLD_TIME + _victory_petal_exit_elapsed)
+	return minf(timer, VictoryAzaleaTimeline.HOLD_TIME)
+
+
+func get_victory_petal_motion_time() -> float:
+	return timer + _victory_petal_motion_elapsed if active else 0.0
 
 
 func handle_victory_margin_input(event: InputEvent) -> bool:
 	if not _victory_margin_transform_active or not _is_victory_margin_skip_press(event):
 		return false
+	if is_victory_petal_exit_active():
+		return true
 	if _ember_victory_mode:
 		if _ember_victory_skipped:
 			return true
@@ -609,6 +646,8 @@ func _finish_victory_margin_transform_once() -> void:
 
 
 func _reset_victory_margin_transform() -> void:
+	_victory_petal_exit_elapsed = -1.0
+	_victory_petal_motion_elapsed = 0.0
 	_ember_victory_mode = false
 	_ember_victory_finish_pending = false
 	_ember_victory_skipped = false

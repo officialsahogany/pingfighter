@@ -1,0 +1,14 @@
+{
+	"changed_pixel_fraction": 0.703259649122807,
+	"hold_times": [
+		2.8,
+		5.2
+	],
+	"original_reference": "res://.godot/azalea_v4_reference/original_renderer.gd",
+	"original_reference_max_channel_errors": [
+		0,
+		0
+	],
+	"required_changed_fraction": 0.01,
+	"source_renderer_blob": "49661da84d74d54ef90eb87f5b3299b1eb735e89"
+}
