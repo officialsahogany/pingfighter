@@ -13836,3 +13836,18 @@ D1 rev6 preserves the opt-in gate:
   상한에서 보이는 판을 버리지 않는다. 같은 주인공의 자료 갱신(LANGUAGE)은 스택 불변.
 - P3 후속(2026-09-19): 판 더미 셰이더는 "over" 사슬이 아니라 몫×덮임률의 프리멀티플라이
   가중 합산(순서 무관)으로 합성한다 → 투명 문양 고리의 같은 텍스처 몫 합치기도 정확.
+
+## 2026-09-21 Compatibility manual particle fallback (FxParticleLayer)
+
+- `scripts/effects/fx_particle_layer.gd`: 수동 방출 파티클 레이어. Forward+/Mobile 은
+  `GPUParticles2D` 자식(`use_parent_material`)에 API 부분집합을 전달하고,
+  Compatibility(WebGL2) 는 고정 용량 풀(중력·선형 감쇠·크기 범위·`color_ramp`)을
+  `_draw` 로 그린다. 색은 GPU 와 같이 재질 `color`×램프(GRT-067). 프레젠테이션
+  RNG 는 자체 `RandomNumberGenerator`. 테스트 오버라이드
+  `debug_force_cpu_fallback` / `debug_clear_cpu_fallback_override`.
+- 소비자: `effects/boss_soul_ascension_fx_host`, `effects/pandora_casket_open_fx_host`,
+  `hud/ember_victory_fx_host`, `tower_ascent/tower_floor_ember_charge_fx_host`
+  (`GPUParticles2D.new()` → `FxParticleLayer.new()`, `seed` → `random_seed`).
+- 씰: `fx_particle_layer_compat_fallback_smoke`(CI/pre-push 등재). 실렌더:
+  `tools/run_fx_particle_layer_compat_visual_qa.ps1 -Renderer gl_compatibility|mobile`
+  (2020x1246, 폴백/raw-GPU 반증/실호스트 꼬리 차분).

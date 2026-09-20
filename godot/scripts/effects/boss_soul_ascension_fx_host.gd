@@ -8,6 +8,7 @@ const BodyShader := preload("res://shaders/boss_soul_dissolve.gdshader")
 const SoulShader := preload("res://shaders/boss_soul_light.gdshader")
 const LightShader := preload("res://shaders/ember_victory_light.gdshader")
 const Quality := preload("res://scripts/core/battle_render_quality.gd")
+const FxParticleLayer := preload("res://scripts/effects/fx_particle_layer.gd")
 const DURATION := 2.4
 const PARTICLE_FLAGS := GPUParticles2D.EMIT_FLAG_POSITION | GPUParticles2D.EMIT_FLAG_VELOCITY | GPUParticles2D.EMIT_FLAG_COLOR
 
@@ -16,8 +17,8 @@ var snapshot_canvas: Node2D
 var body: Sprite2D
 var soul: Sprite2D
 var halo: Sprite2D
-var dust: GPUParticles2D
-var wisps: GPUParticles2D
+var dust: FxParticleLayer
+var wisps: FxParticleLayer
 var elapsed := 0.0
 var reduced_fx := false
 var playing := false
@@ -48,7 +49,7 @@ func prewarm() -> bool:
 		if Engine.get_process_frames() <= _warm_frame + 1:
 			return false
 		if not _warm_ready:
-			for particles: GPUParticles2D in [dust, wisps]:
+			for particles: FxParticleLayer in [dust, wisps]:
 				particles.reparent(_clip, false)
 				particles.hide()
 				particles.restart()
@@ -99,7 +100,7 @@ func prewarm() -> bool:
 	halo = _sprite("SoulEvaporationHalo", Pieces.get_texture(Pieces.PIECE_HALO), additive)
 	dust = _particles("BossSoulDust", Pieces.get_texture(Pieces.PIECE_SMOKE), null, 16, 0.5)
 	wisps = _particles("BossSoulWisps", Pieces.get_texture(Pieces.PIECE_SPARK), additive, 64, 0.5)
-	for particles: GPUParticles2D in [dust, wisps]:
+	for particles: FxParticleLayer in [dust, wisps]:
 		particles.reparent(snapshot_viewport, false)
 		particles.show()
 		particles.emit_particle(Transform2D(0, Vector2(256, 256)), Vector2.ZERO, Color.WHITE, Color(), PARTICLE_FLAGS)
@@ -117,8 +118,8 @@ func _sprite(node_name: String, texture: Texture2D, shader_material: Material) -
 	return sprite
 
 
-func _particles(node_name: String, texture: Texture2D, shader_material: Material, count: int, lifetime: float) -> GPUParticles2D:
-	var particles := GPUParticles2D.new()
+func _particles(node_name: String, texture: Texture2D, shader_material: Material, count: int, lifetime: float) -> FxParticleLayer:
+	var particles := FxParticleLayer.new()
 	particles.name = node_name
 	particles.texture = texture
 	particles.material = shader_material
@@ -127,7 +128,7 @@ func _particles(node_name: String, texture: Texture2D, shader_material: Material
 	particles.emitting = false
 	particles.local_coords = true
 	particles.use_fixed_seed = true
-	particles.seed = 250913
+	particles.random_seed = 250913
 	particles.visibility_rect = Rect2(0, 0, 760, 750)
 	var motion := ParticleProcessMaterial.new()
 	motion.gravity = Vector3(0, -8, 0)

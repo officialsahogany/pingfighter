@@ -36,6 +36,7 @@ const FULL_SWIRL_SEC := 0.5
 const TAIL_RATE := 60.0
 const SOUL_BLUE := Color(0.55, 0.85, 1.0)
 const PARTICLE_FLAGS := GPUParticles2D.EMIT_FLAG_POSITION | GPUParticles2D.EMIT_FLAG_VELOCITY | GPUParticles2D.EMIT_FLAG_COLOR
+const FxParticleLayer := preload("res://scripts/effects/fx_particle_layer.gd")
 
 var playing := false
 var elapsed := 0.0
@@ -46,7 +47,7 @@ var launch_glow: Sprite2D
 var swirl_active := false
 var flames: Array[Sprite2D] = []
 var halos: Array[Sprite2D] = []
-var tails: GPUParticles2D
+var tails: FxParticleLayer
 var _light: ShaderMaterial
 var _motion: ParticleProcessMaterial
 var _warm_viewport: SubViewport
@@ -124,7 +125,7 @@ func prewarm() -> bool:
 	for index in range(CAPACITY):
 		flames.append(_sprite("FlyingEmber%d" % index, flame, null))
 		halos.append(_sprite("ArrivalHalo%d" % index, halo, _light))
-	tails = GPUParticles2D.new()
+	tails = FxParticleLayer.new()
 	tails.name = "EmberFlightTails"
 	tails.texture = spark
 	tails.material = _light
@@ -133,7 +134,7 @@ func prewarm() -> bool:
 	tails.emitting = false
 	tails.local_coords = true
 	tails.use_fixed_seed = true
-	tails.seed = 250913
+	tails.random_seed = 250913
 	_motion = ParticleProcessMaterial.new()
 	_motion.gravity = Vector3(0, 14, 0)
 	_motion.damping_min = 6.0

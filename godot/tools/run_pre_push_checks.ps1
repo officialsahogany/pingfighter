@@ -485,6 +485,7 @@ $focusedSmoke = @(
     "res://tests/feedback24_e_spring_origin_smoke.gd",
     "res://tests/feedback24_e_ember_victory_smoke.gd",
     "res://tests/fb25_e3_boss_soul_ascension_smoke.gd",
+    "res://tests/fx_particle_layer_compat_fallback_smoke.gd",
     "res://tests/fb25_e1_floor_ember_charge_fx_smoke.gd",
     "res://tests/fb25_c_forbidden_casket_smoke.gd",
     "res://tests/fb25_e2_casket_open_fx_smoke.gd",

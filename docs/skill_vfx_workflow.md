@@ -81,6 +81,12 @@ Follow the current FX host's type and coordinate space:
   full game-canvas `clip_contents = true` containers where appropriate.
 - Node-based battle FX hosts use `Node2D`, `Sprite2D`, `GPUParticles2D`, and
   node transforms / `z_index`.
+- Manual emission (`emit_particle`) goes through
+  `scripts/effects/fx_particle_layer.gd`, never a raw `GPUParticles2D`: the
+  Compatibility / WebGL2 renderer drops manual emission with a warning, and
+  `ParticleProcessMaterial` ignores the emitted color (GRT-067). Prove new
+  particle work with `tools/run_fx_particle_layer_compat_visual_qa.ps1` on
+  both `gl_compatibility` and `mobile`.
 - Do not force `TextureRect` into a `Node2D` pipeline, or force `Sprite2D` into
   a Control overlay, unless the surrounding owner already uses that pattern.
 

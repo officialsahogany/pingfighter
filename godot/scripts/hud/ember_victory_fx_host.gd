@@ -7,6 +7,7 @@ const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const Scroll := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
 const LightShader := preload("res://shaders/ember_victory_light.gdshader")
+const FxParticleLayer := preload("res://scripts/effects/fx_particle_layer.gd")
 const MUHON_ORB_DIAMETER := 46.0
 # Single adjustment point for Batch 7-A's measured window.
 # Row geometry follows the measured single-window paper rect of the v2 scroll
@@ -44,7 +45,7 @@ var _controls := PackedVector2Array()
 var _row_positions := PackedVector2Array()
 var _orb_flags := PackedByteArray()
 var _light: ShaderMaterial
-var _tails: GPUParticles2D
+var _tails: FxParticleLayer
 var _flame_texture: Texture2D
 var _orb_texture: Texture2D
 var _target := Vector2.ZERO
@@ -118,14 +119,14 @@ func prewarm(capacity: int = 16) -> bool:
 	if _light == null:
 		_light = ShaderMaterial.new()
 		_light.shader = LightShader
-		_tails = GPUParticles2D.new()
+		_tails = FxParticleLayer.new()
 		_tails.name = "EmberCollectionTails"
 		_tails.emitting = false
 		_tails.amount = 512
 		_tails.lifetime = 0.32
 		_tails.local_coords = true
 		_tails.use_fixed_seed = true
-		_tails.seed = 240912
+		_tails.random_seed = 240912
 		_tails.texture = spark
 		_tails.material = _light
 		var motion := ParticleProcessMaterial.new()

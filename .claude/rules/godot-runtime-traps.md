@@ -697,3 +697,13 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 처방: 4점 텍스처 쿼드는 재사용 정점/UV/컬러로 `draw_primitive`를 쓰고, 작은 정적 마크는 `_static_init`/부트에서 조각으로 구워 blit한다.
 - 다각형: 임의 다각형이 필요하면 프리웜에서 `Geometry2D.triangulate_polygon` 결과를 캐시해 `draw_mesh`/`draw_primitive`로 제출한다.
 - 검출: 프레임 프로파일에서 `_draw` 안의 호출 수×실측 단가를 계산하고 프리웜 blit 경로와 비교한다.
+
+## GRT-067 — Godot Compatibility(WebGL2) 수동 파티클 방출 미지원 트랩 (emit_particle 은 경고 한 줄로 버려지고 ParticleProcessMaterial 은 방출 색을 매 프레임 덮어쓴다)
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-067)
+
+- 사건: 웹 빌드(WebGL2 = `gl_compatibility`)에서 보스 혼 승천·금단의 함·불씨 승리·층 불씨 충전 4개 호스트의 파티클이 전부 사라졌다. 엔진은 `WARNING: The Compatibility renderer does not support manually emitting particles` 한 줄만 내고 `GPUParticles2D.emit_particle()` 을 버린다(SCRIPT ERROR 아님, 스모크 GREEN).
+- 원인 2: `ParticleProcessMaterial` 은 `COLOR` 를 매 프레임 자기 `color`×`color_ramp` 로 다시 계산해 `emit_particle` 의 색 인자를 무시한다(Vulkan 4.6.2 실측: 하늘색 방출이 회색으로 렌더). 코드에 적힌 방출 틴트는 데스크톱에서도 한 번도 그려진 적이 없다.
+- 처방: 수동 방출은 `scripts/effects/fx_particle_layer.gd`(FxParticleLayer) 로만 한다. Forward+/Mobile 은 GPUParticles2D 자식에 전달하고, Compatibility 는 고정 풀(중력·선형 감쇠·크기 범위·램프)을 `_draw` 로 그린다. 색은 GPU 와 같이 재질 `color`×램프만 쓴다.
+- 검출: 헤드리스 스모크는 이 결함을 못 본다. `tools/run_fx_particle_layer_compat_visual_qa.ps1 -Renderer gl_compatibility` 의 raw-GPU 반증(lit=0)과 폴백(lit>0), `-Renderer mobile` 의 GPU 경로를 함께 받는다.
+- 씰: `fx_particle_layer_compat_fallback_smoke`(CPU 풀 물리·풀 상한·실호스트 방출·역방향).

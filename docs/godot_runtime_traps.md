@@ -4394,3 +4394,50 @@ GRT-006은 애니메이션된 자기교차 다각형이 **삼각분할에 실패
 재도입되는 것을 직접 금지하지는 않는다. 따라서 이 회귀는 **미봉인,
 정적 grep 게이트 후보**다. 후보 게이트는 생산 `_draw_piece()` 본문의
 `draw_colored_polygon` 0건과 `draw_primitive` 경로 존재를 함께 검사해야 한다.
+
+<a id="grt-067"></a>
+## Godot Compatibility(WebGL2) 수동 파티클 방출 미지원 트랩 (emit_particle 은 경고 한 줄로 버려지고 ParticleProcessMaterial 은 방출 색을 매 프레임 덮어쓴다)
+
+**사건 (2026-09-21, 웹판 리뷰).** 3인 5층 웹 후보(`web_stage5_latest2`,
+WebGL2 = `gl_compatibility`)의 최종 PCK 화면 검사 로그에 `WARNING: The
+Compatibility renderer does not support manually emitting particles.` 가
+남아 있었고 보고서는 이를 "네이티브 관찰"로 분류했다. 리뷰에서 원인 지점을
+따라가자 `GPUParticles2D.emit_particle()` 을 쓰는 호스트가 4개
+(`boss_soul_ascension_fx_host`, `pandora_casket_open_fx_host`,
+`ember_victory_fx_host`, `tower_floor_ember_charge_fx_host`)였고, 넷 다
+Compatibility 폴백이 없었다. 웹에서는 보스 혼 승천의 먼지·혼불, 금단의 함
+개봉의 금가루·불티, 불씨 승리와 층 불씨 충전의 꼬리가 통째로 사라진다.
+
+**증보 사건 (2026-09-21, 폴백 픽셀 QA).** CPU 폴백을 방출 색으로 칠하자
+Compatibility 는 하늘색 고리, Vulkan 은 흰 고리가 나왔다. 프로브
+(`color_ramp` 유무 × 방출색 (0.2,0.6,1.0))에서 Vulkan 의 평균 색은 둘 다
+회색(0.49~0.51)이었다. 즉 `ParticleProcessMaterial` 은 `emit_particle` 의
+색을 무시하고, 네 호스트가 코드에 적어둔 틴트(하늘색 혼불·금가루·
+`SOUL_BLUE` 꼬리)는 데스크톱에서도 그려진 적이 없다.
+
+**메커니즘.** GLES3 백엔드의 `particles_emit` 은 수동 방출을 구현하지 않고
+경고만 낸다(`drivers/gles3/storage/particles_storage.cpp:378`). 경고는
+SCRIPT ERROR 가 아니라 래퍼 분류기와 헤드리스(dummy) 스모크가 모두
+GREEN 이다. 색은 `ParticleProcessMaterial` 이 만든 파티클 셰이더의
+`process()` 가 `COLOR` 를 자기 `color`×`color_ramp` 로 매 프레임 다시
+쓰기 때문에 시작 시 넣은 방출 색이 첫 프레임에 덮인다.
+
+**규칙.** 수동 방출은 `scripts/effects/fx_particle_layer.gd`
+(FxParticleLayer) 를 통해서만 한다. 레이어는 Forward+/Mobile 에서
+`GPUParticles2D` 자식(`use_parent_material`)에 `amount`·`lifetime`·
+`texture`·`emitting`·`visibility_rect`·`process_material`·`restart`·
+`emit_particle` 을 전달하고, `RenderingServer.get_current_rendering_method()
+== "gl_compatibility"` 에서는 고정 용량 풀로 중력·선형 감쇠·크기 범위·
+램프를 셰이더와 같은 순서로 적분해 `_draw` 에서 중심 정렬 쿼드로 그린다.
+풀은 `amount` 변경 때만 재할당하고 draw 경로는 할당이 없다. 색은 GPU 와
+같이 재질 `color`×램프만 쓰며 방출 색 인자는 API 호환용으로만 받는다.
+새 호스트가 `GPUParticles2D.new()` 에 직접 `emit_particle` 을 붙이면 웹에서
+같은 결함이 재발한다.
+
+**봉인 상태.** `fx_particle_layer_compat_fallback_smoke.gd` 가 GPU 전달·
+CPU 풀 물리(중력·감쇠 클램프·램프 알파)·풀 상한·`restart`·실호스트
+(층 불씨 충전) 방출·역방향(오버라이드 해제 시 GPU 경로)을 단언한다.
+실렌더 증거는 `tools/run_fx_particle_layer_compat_visual_qa.ps1` 이
+`-Renderer gl_compatibility` 에서 폴백 lit>0, raw-GPU 반증 lit=0, 실호스트
+꼬리 차분 >0 을, `-Renderer mobile` 에서 GPU 경로 lit>0 을 잰다
+(2026-09-21: 9,152/0/589 대 9,363/8,290/639, 평균 색 0.57 대 0.58).

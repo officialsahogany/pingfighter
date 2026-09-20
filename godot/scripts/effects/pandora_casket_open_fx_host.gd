@@ -28,6 +28,7 @@ const GOLD_COLOR := Color(1.0, 0.86, 0.42)
 const SEAM_COLOR := Color(1.0, 0.80, 0.36)
 const DUST_COLOR := Color(0.42, 0.31, 0.19, 0.32)
 const PARTICLE_FLAGS := GPUParticles2D.EMIT_FLAG_POSITION | GPUParticles2D.EMIT_FLAG_VELOCITY | GPUParticles2D.EMIT_FLAG_COLOR
+const FxParticleLayer := preload("res://scripts/effects/fx_particle_layer.gd")
 
 var playing := false
 var reduced_fx := false
@@ -37,9 +38,9 @@ var rays: Array[Sprite2D] = []
 var flare: Sprite2D
 var sweep: Sprite2D
 var afterglow: Sprite2D
-var dust: GPUParticles2D
-var gold: GPUParticles2D
-var sparks: GPUParticles2D
+var dust: FxParticleLayer
+var gold: FxParticleLayer
+var sparks: FxParticleLayer
 var burst_count := 0
 var pop_count := 0
 var landing_count := 0
@@ -89,7 +90,7 @@ func prewarm() -> bool:
 				_warm_viewport.remove_child(node)
 				add_child(node)
 				(node as CanvasItem).hide()
-			for particles: GPUParticles2D in [gold, dust, sparks]:
+			for particles: FxParticleLayer in [gold, dust, sparks]:
 				particles.restart()
 				particles.emitting = false
 			_warm_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -135,7 +136,7 @@ func prewarm() -> bool:
 	sweep.position = Vector2(8, 8)
 	sweep.scale = Vector2.ONE * (16.0 / float(Pieces.SPARK_SIZE))
 	_sweep_material.set_shader_parameter("sweep", 0.5)
-	for particles: GPUParticles2D in [gold, dust, sparks]:
+	for particles: FxParticleLayer in [gold, dust, sparks]:
 		particles.visibility_rect = Rect2(-64, -64, 144, 144)
 		particles.emit_particle(Transform2D(0, Vector2(8, 8)), Vector2.ZERO, Color(GOLD_COLOR, 0.8), Color(), PARTICLE_FLAGS)
 	_warm_frame = Engine.get_process_frames()
@@ -188,8 +189,8 @@ func _sprite(node_name: String, texture: Texture2D, shader_material: Material) -
 
 
 func _particles(node_name: String, texture: Texture2D, shader_material: Material, count: int, lifetime: float,
-	gravity: Vector3, scale_min: float, scale_max: float) -> GPUParticles2D:
-	var particles := GPUParticles2D.new()
+	gravity: Vector3, scale_min: float, scale_max: float) -> FxParticleLayer:
+	var particles := FxParticleLayer.new()
 	particles.name = node_name
 	particles.texture = texture
 	particles.material = shader_material
@@ -198,7 +199,7 @@ func _particles(node_name: String, texture: Texture2D, shader_material: Material
 	particles.emitting = false
 	particles.local_coords = true
 	particles.use_fixed_seed = true
-	particles.seed = 250913
+	particles.random_seed = 250913
 	var motion := ParticleProcessMaterial.new()
 	motion.gravity = gravity
 	motion.damping_min = 40.0 if shader_material != null else 18.0
@@ -261,7 +262,7 @@ func _begin(body_texture: Texture2D, view: Vector2, lod: bool) -> void:
 	_scale = maxf(0.5, view.y / 750.0)
 	# Fallback runs (C draws no casket) have no body art: the pearl sweep stays hidden.
 	sweep.texture = body_texture
-	for particles: GPUParticles2D in [gold, dust, sparks]:
+	for particles: FxParticleLayer in [gold, dust, sparks]:
 		var motion := particles.process_material as ParticleProcessMaterial
 		var base_min := 0.30 if particles == dust else (0.10 if particles == gold else 0.14)
 		var base_max := 0.55 if particles == dust else (0.26 if particles == gold else 0.30)
@@ -281,7 +282,7 @@ func _retire_transients() -> void:
 		ray.hide()
 	flare.hide()
 	sweep.hide()
-	for particles: GPUParticles2D in [gold, dust, sparks]:
+	for particles: FxParticleLayer in [gold, dust, sparks]:
 		particles.restart()
 		particles.emitting = false
 		particles.hide()

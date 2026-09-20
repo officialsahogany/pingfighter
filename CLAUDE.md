@@ -188,12 +188,12 @@ them. Heading text must match between registry essence and ledger.
 - [GRT-064](docs/godot_runtime_traps.md#grt-064) — Godot 실창 성능 수용 로그의 교차-씬 경계·환경 혼합 트랩
 - [GRT-065](docs/godot_runtime_traps.md#grt-065) — Godot blend_add 프리멀티플라이 알파² 소멸 트랩 (rgb×alpha 를 ADD 에 넣으면 빛이 alpha² 로 죽는다)
 - [GRT-066](docs/godot_runtime_traps.md#grt-066) — Godot draw_colored_polygon 호출당 삼각분할 비용 트랩 (볼록 쿼드도 예외 없음, 4점 텍스처 쿼드는 draw_primitive)
+- [GRT-067](docs/godot_runtime_traps.md#grt-067) — Godot Compatibility(WebGL2) 수동 파티클 방출 미지원 트랩 (emit_particle 은 경고 한 줄로 버려지고 ParticleProcessMaterial 은 방출 색을 매 프레임 덮어쓴다)
 
 ## Legacy reference
 
 Old stage order, Python coordinate rules, Pygame icon chains, and other historical
-details are preserved in the archive and focused legacy documents. They never
-override the current Godot boundary, owner checklists, or stable GRT rules.
+details live in the archive and focused legacy documents; they never override the
+current Godot boundary, owner checklists, or stable GRT rules.
 
-Run `tools/verify_agent_harness.ps1` after changing this file, the rule file,
-the ledger, AGENTS, skills, or harness workflows.
+Run `tools/verify_agent_harness.ps1` after changing this file, the rule file, the ledger, AGENTS, skills, or harness workflows.
