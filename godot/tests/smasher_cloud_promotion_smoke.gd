@@ -47,13 +47,13 @@ func _init() -> void:
 			total += 1
 		_expect(Insets.SHEET_BODY_INSET_RATIOS[path].is_equal_approx(horizontal), "measured horizontal inset: " + path)
 		_expect(Insets.SHEET_VERTICAL_INSET_RATIOS[path].is_equal_approx(vertical), "measured vertical inset: " + path)
-	_expect(total == 56, "five sheets / 56 frames")
+	_expect(total == 72, "seven sheets / 72 frames (idle, walk L/R, attack L/R, cloud-surf dash L/R)")
 	if not _failures.is_empty():
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
 		return
-	print("smasher_cloud_promotion_smoke: ok sheets=5 frames=56 alpha_insets=measured prewarm=file_exists sampling=linear")
+	print("smasher_cloud_promotion_smoke: ok sheets=7 frames=72 alpha_insets=measured prewarm=file_exists sampling=linear")
 	quit(0)
 
 

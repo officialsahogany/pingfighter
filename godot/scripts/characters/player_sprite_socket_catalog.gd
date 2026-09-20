@@ -12,8 +12,8 @@ extends RefCounted
 # numbers by hand.
 #
 # Direction resolution: exact match -> "any" -> mirror of the opposite
-# direction (dash uses this fallback; pixel walk has native left/right
-# entries). Mirroring flips x (cell_w - x) AND swaps the _l/_r socket ids so a
+# direction (dash left/right are both authored since the 2026-09-20 cloud-surf
+# dash; pixel walk has native left/right entries). Mirroring flips x (cell_w - x) AND swaps the _l/_r socket ids so a
 # socket id always names the screen-side it sits on.
 #
 # Fail-closed: unknown character / motion / empty data resolve to {} so
@@ -44,15 +44,25 @@ const SMASHER_SOCKETS := {
 		],
 	},
 	"dash": {
+		"left": [
+			{"foot_l": Vector2(49.0, 128.0), "foot_r": Vector2(98.0, 128.0), "head_top": Vector2(78.0, 34.0)},
+			{"foot_l": Vector2(51.0, 122.0), "foot_r": Vector2(107.0, 122.0), "head_top": Vector2(84.4, 35.0)},
+			{"foot_l": Vector2(58.0, 128.0), "foot_r": Vector2(116.0, 128.0), "head_top": Vector2(82.9, 44.0)},
+			{"foot_l": Vector2(60.0, 127.0), "foot_r": Vector2(119.0, 127.0), "head_top": Vector2(77.4, 43.0)},
+			{"foot_l": Vector2(63.0, 126.0), "foot_r": Vector2(119.0, 126.0), "head_top": Vector2(81.1, 42.0)},
+			{"foot_l": Vector2(61.0, 125.0), "foot_r": Vector2(119.0, 125.0), "head_top": Vector2(77.3, 41.0)},
+			{"foot_l": Vector2(62.0, 126.0), "foot_r": Vector2(119.0, 126.0), "head_top": Vector2(80.8, 42.0)},
+			{"foot_l": Vector2(63.0, 127.0), "foot_r": Vector2(118.0, 127.0), "head_top": Vector2(79.2, 43.0)},
+		],
 		"right": [
-			{"foot_l": Vector2(20.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(69.8, 51.0)},
-			{"foot_l": Vector2(20.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(69.5, 52.0)},
-			{"foot_l": Vector2(20.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(70.1, 51.0)},
-			{"foot_l": Vector2(21.0, 128.0), "foot_r": Vector2(73.0, 128.0), "head_top": Vector2(69.9, 53.0)},
-			{"foot_l": Vector2(18.0, 127.0), "foot_r": Vector2(75.0, 127.0), "head_top": Vector2(70.0, 52.0)},
-			{"foot_l": Vector2(20.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(70.8, 53.0)},
-			{"foot_l": Vector2(20.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(70.1, 51.0)},
-			{"foot_l": Vector2(22.0, 128.0), "foot_r": Vector2(75.0, 128.0), "head_top": Vector2(70.1, 52.0)},
+			{"foot_l": Vector2(57.0, 126.0), "foot_r": Vector2(100.0, 126.0), "head_top": Vector2(80.8, 33.0)},
+			{"foot_l": Vector2(55.0, 124.0), "foot_r": Vector2(98.0, 124.0), "head_top": Vector2(84.6, 44.0)},
+			{"foot_l": Vector2(45.0, 127.0), "foot_r": Vector2(87.0, 127.0), "head_top": Vector2(79.2, 40.0)},
+			{"foot_l": Vector2(40.0, 123.0), "foot_r": Vector2(87.0, 123.0), "head_top": Vector2(80.8, 40.0)},
+			{"foot_l": Vector2(41.0, 122.0), "foot_r": Vector2(88.0, 122.0), "head_top": Vector2(81.2, 39.0)},
+			{"foot_l": Vector2(41.0, 121.0), "foot_r": Vector2(88.0, 121.0), "head_top": Vector2(80.7, 39.0)},
+			{"foot_l": Vector2(40.0, 122.0), "foot_r": Vector2(86.0, 122.0), "head_top": Vector2(80.5, 39.0)},
+			{"foot_l": Vector2(41.0, 123.0), "foot_r": Vector2(86.0, 123.0), "head_top": Vector2(80.2, 40.0)},
 		],
 	},
 	"idle": {

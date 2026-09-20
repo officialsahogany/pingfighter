@@ -79,10 +79,19 @@ SHEETS = [
         "rows": 2,
         "frames": 8,
     },
+    # Cloud-surf dash (2026-09-20): both directions are authored, no mirror.
+    {
+        "motion": "dash",
+        "direction": "left",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png",
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+    },
     {
         "motion": "dash",
         "direction": "right",
-        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png",
         "cols": 4,
         "rows": 2,
         "frames": 8,

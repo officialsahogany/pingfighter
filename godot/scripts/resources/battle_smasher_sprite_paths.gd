@@ -8,8 +8,9 @@ const PLAYER_SPRITE_PATH := "res://assets/sprites/smasher_walk_strip.png"
 # frames advance per travelled px (GRT-012), so the loop is a bob, not a step.
 const PLAYER_WALK_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
 const PLAYER_WALK_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png"
-const PLAYER_DASH_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_left_autosprite_v1_mirror_4x2_160_clean.png"
-const PLAYER_DASH_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png"
+# 활주 = 구름 서핑 돌진(2026-09-20 사용자 선택 2번): 좌=방패 앞세움, 우=법구 앞세움(방패 왼팔 계약 유지), 미러 아님.
+const PLAYER_DASH_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png"
+const PLAYER_DASH_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png"
 const SMASHER_IDLE_SHEET_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
 const PLAYER_IDLE_SPRITE_PATH := SMASHER_IDLE_SHEET_PATH
 const SMASHER_DEBUG_PADDLE_OVERLAY_SHEET_PATH := "res://assets/sprites/characters/smasher/customization_debug/smasher_debug_paddle_overlay_sheet.png"

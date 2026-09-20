@@ -31,7 +31,7 @@
 | 걷기 좌/우 | `hanmiryang_rear_cloud_walk_{left,right}_lean_p2p_v2_4x2_160.png` | 8f 루프, 네이티브 좌우(미러 아님). v2=구름 잠금(아래 참조) |
 | 공격 좌 | `hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png` | 16f, 방패 최대 돌출 f6~f8, f8~f12 유지 |
 | 공격 우 | `hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png` | 16f, 최저점 f7, f8~f9 유지 |
-| 대시 좌/우 | `hanmiryang_rear_cloud_dash_*` (8/10 v5 판을 정본으로 커밋) | 기존 |
+| 활주 좌/우 | `hanmiryang_rear_cloud_dash_surf_{left,right}_p2p_v1_4x2_160.png` | 8f, 구름 서핑(아래 "활주 v1 서핑" 참조). 옛 미러 v1 시트는 경로에서만 해제 |
 
 패킹: 단일 고정 변환(안티지터). 기준 프레임 alpha 높이 104px, 바닥 y=129 =
 라이브 v5 계약. 걷기 lean 시트는 시트당 상수 오프셋(+7/+8px)으로 구름 바닥을
@@ -70,6 +70,32 @@ lean→lean 루프로 뽑았다. 결과: 남색 밑단 81~82%, 구름 폭 77~79(
 프레임 간 모션 |dA| 7~17, 뒷모습 유지(피부 픽셀 ≤4; 오른쪽 루프 v1 은 f3~f6 에서
 고개가 돌아 얼굴이 보여 반려, v2 로 재생성). 기준 오프셋 0(포즈 프레이밍이
 anchor 와 일치). 수치 스크립트: `navy_metric.py`, `cloud_metric.py`.
+
+## 활주 v1 서핑 (2026-09-20, 사용자 선택 2번: "구름을 서핑보드처럼 옆으로 타며 방패를 앞세운 돌진")
+
+옛 활주는 정면 걷기 v1 을 미러한 시트라 방향감이 없었다. 새 시트는 `SD Rear
+Left/Right Anchor` 를 `first_frame_pose_id`, 서핑 포즈(`pose_surf_left.png`,
+`pose_surf_right_v3.png`)를 `last_frame_pose_id` 로 둔 p2p 8f: f0 정면 서기 →
+f2 부터 몸을 옆으로 틀고 무릎을 낮춘 서핑 자세 → f7 홀드. 왼쪽은 방패를
+앞세우고 구름이 뒤로 꼬리를 길게 끈다. 오른쪽은 AutoSprite 가 방패를 몸 앞으로
+가로지르게 두지 못하고 두 번 연속 손을 바꿔 그려(방패가 오른손으로), 법구를
+앞세우고 방패는 왼팔에 붙여 뒤를 가리는 구도로 확정(v3). 패킹은 idle 계열과
+같은 단일 고정 변환(`seg_L1/seg_R1` 기준, 구름 바닥 y=128, 셀 가장자리 알파 0),
+레시피는 `*_pack.json`. 미리보기: `dash_surf_v1_strips.png`(좌/우 8f),
+`vulkan_760x750_dash_surf_left_hold.png`(실창 홀드 프레임).
+
+배선: `battle_smasher_sprite_paths.gd` 활주 경로 교체, 렌더러 홀드 시퀀스
+`SMASHER_DASH_SEQUENCE_START_FRAME 0 / HOLD 7`(옛 2→5), 0.66 진행부터 f7 홀드.
+`player_sprite_body_insets.gd` 재생성, `player_sprite_socket_catalog.gd` 활주 좌/우
+재저작(옛 미러 항목 제거, 좌 f0 foot_l (49,128)), 매니페스트 7시트 72f.
+씰: `stage1_dalji_result_sprite_smoke`(늦은 활주 = (480,160) 셀),
+`smasher_cloud_promotion_smoke`(72f/7시트), `player_socket_glow_smoke`,
+`player_socket_part_overlay_smoke`, `smasher_walk_motion_drive_smoke`,
+`player_sprite_wall_slide_smoke`, `smasher_pixel_motion_smoke` GREEN.
+반증: 홀드 프레임을 옛 5로 되돌리면 `stage1_dalji_result_sprite_smoke` RED
+("late Smasher dash should hold on the final cloud-surf frame (cell 7)").
+실창: `tools/run_smasher_surf_dash_windowed_qa.ps1` 760x750 Vulkan 6캡처(대기 →
+좌 진입/홀드 → 우 진입/홀드 → 대기 복귀), 홀드 영역 (480,160) 양방향 확인.
 
 ## 알려진 점
 

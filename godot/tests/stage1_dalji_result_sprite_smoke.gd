@@ -10,8 +10,8 @@ const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_
 const SMASHER_REAR_IDLE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
 const SMASHER_REAR_MOVE_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
 const SMASHER_REAR_MOVE_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png"
-const SMASHER_DASH_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_left_autosprite_v1_mirror_4x2_160_clean.png"
-const SMASHER_DASH_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png"
+const SMASHER_DASH_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png"
+const SMASHER_DASH_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png"
 const SMASHER_ATTACK_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png"
 const SMASHER_ATTACK_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png"
 
@@ -159,8 +159,8 @@ func _init() -> void:
 	_expect(textures.get("player_idle_sprite_texture", null) == expected_smasher_idle, "Smasher idle fallback should share the hanmiryang rear-cloud idle sheet")
 	_expect(textures.get("player_walk_left_texture", null) == expected_smasher_left_walk, "Smasher left walk should load the hanmiryang rear-cloud glide sheet")
 	_expect(textures.get("player_walk_right_texture", null) == expected_smasher_right_walk, "Smasher right walk should load the hanmiryang rear-cloud glide sheet")
-	_expect(textures.get("player_dash_left_texture", null) == expected_smasher_left_dash, "Smasher left dash should load the hanmiryang cloud dash sheet")
-	_expect(textures.get("player_dash_right_texture", null) == expected_smasher_right_dash, "Smasher right dash should load the hanmiryang cloud dash sheet")
+	_expect(textures.get("player_dash_left_texture", null) == expected_smasher_left_dash, "Smasher left dash should load the hanmiryang cloud-surf dash sheet")
+	_expect(textures.get("player_dash_right_texture", null) == expected_smasher_right_dash, "Smasher right dash should load the hanmiryang cloud-surf dash sheet")
 	_expect(textures.get("player_attack_left_sheet", null) == expected_smasher_left_attack, "Smasher left contact should load the shield-smash attack sheet")
 	_expect(textures.get("player_attack_right_sheet", null) == expected_smasher_right_attack, "Smasher right contact should load the racket-smash attack sheet")
 
@@ -221,11 +221,11 @@ func _init() -> void:
 	_expect(int(left_dash_context.get("player_directional_dash_grid_cols", 0)) == 4, "Smasher dash draw context should expose the 4-column grid")
 	_expect(left_dash_context.get("player_dash_left_texture", null) == expected_smasher_left_dash, "draw context should expose Smasher left dash sheet")
 	_expect(right_dash_context.get("player_dash_right_texture", null) == expected_smasher_right_dash, "draw context should expose Smasher right dash sheet")
-	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", left_dash_context) == expected_smasher_left_dash, "left dash should select the mirrored cloud dash sheet")
-	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", right_dash_context) == expected_smasher_right_dash, "right dash should select the authored cloud dash sheet")
+	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", left_dash_context) == expected_smasher_left_dash, "left dash should select the authored left cloud-surf dash sheet (not a mirror)")
+	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", right_dash_context) == expected_smasher_right_dash, "right dash should select the authored right cloud-surf dash sheet")
 	_expect(int(left_dash_context.get("dash_elapsed_frames", 0.0)) == 11, "Smasher dash context should expose elapsed frames for pose hold timing")
 	var late_dash_region: Rect2 = player_sprite_renderer.call("_get_player_directional_dash_region", left_dash_context)
-	_expect(late_dash_region.position == Vector2(160.0, 160.0), "late Smasher dash should hold on 1-based frame #6")
+	_expect(late_dash_region.position == Vector2(480.0, 160.0), "late Smasher dash should hold on the final cloud-surf frame (cell 7)")
 	var defeat_context: Dictionary = context_builder.build(
 		{"textures": textures},
 		{"scoreboard_state": FakeScoreboardState.new(2, 2, 2.0, "player")}

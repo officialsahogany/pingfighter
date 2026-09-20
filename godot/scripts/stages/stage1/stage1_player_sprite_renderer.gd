@@ -11,8 +11,10 @@ const DEFAULT_PLAYER_DIRECTIONAL_WALK_GRID_COLS := 4
 const DEFAULT_PLAYER_DIRECTIONAL_WALK_FRAME_COUNT := 8
 const DEFAULT_PLAYER_DIRECTIONAL_DASH_GRID_COLS := 4
 const DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT := 8
-const SMASHER_DASH_SEQUENCE_START_FRAME := 2
-const SMASHER_DASH_HOLD_FRAME := 5
+# 한미량 활주 = 구름 서핑 돌진 시트(2026-09-20): 0~1 웅크림, 2 서핑 시작, 3~7 홀드 변주.
+# 첫 66% 동안 0→7 로 들어가고 이후 7(돌진 완성)을 대시 끝까지 홀드한다.
+const SMASHER_DASH_SEQUENCE_START_FRAME := 0
+const SMASHER_DASH_HOLD_FRAME := 7
 const SMASHER_DASH_HOLD_START_PROGRESS := 0.66
 # 세린 활주 = 슬라이딩 태클: 0~7 로 미끄러져 들어간 뒤 마지막 프레임(태클 완성)을 대시가
 # 끝날 때까지 홀드한다(사용자 2026-09-20 "최대한 마지막까지 길게 보이도록").

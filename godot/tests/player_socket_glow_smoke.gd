@@ -119,9 +119,11 @@ func _verify_catalog_left_mirror_swaps_ids() -> void:
 	_expect(sockets.has("foot_l") and sockets.has("foot_r"), "walk left f0 should resolve native sockets")
 	_expect_vec(sockets.get("foot_l", Vector2.ZERO), Vector2(47.0, 125.0), "walk left foot_l uses its authored painted anchor")
 	_expect_vec(sockets.get("foot_r", Vector2.ZERO), Vector2(98.0, 125.0), "walk left foot_r uses its authored painted anchor")
+	# 2026-09-20 구름 서핑 활주: 좌/우 시트가 각각 저작되어 대시도 미러 폴백이 아니라 자기 앵커를 쓴다.
 	var dash_right: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "right", 0, dest)
 	var dash_left: Dictionary = PlayerSpriteSocketCatalog.resolve_screen_sockets("smasher", "dash", "left", 0, dest)
-	_expect_vec(dash_left.foot_l, Vector2(160.0 - dash_right.foot_r.x, dash_right.foot_r.y), "dash fallback mirrors x and swaps foot ids")
+	_expect_vec(dash_left.foot_l, Vector2(49.0, 128.0), "dash left f0 uses its authored cloud-surf anchor (not a mirror of right)")
+	_expect(not dash_left.foot_l.is_equal_approx(Vector2(160.0 - dash_right.foot_r.x, dash_right.foot_r.y)), "dash left must no longer be the mirror of dash right")
 	var foot_l: Vector2 = sockets.get("foot_l", Vector2.ZERO)
 	var foot_r: Vector2 = sockets.get("foot_r", Vector2.ZERO)
 	_expect(foot_l.x < foot_r.x, "mirrored socket ids must keep foot_l on the screen-left side")

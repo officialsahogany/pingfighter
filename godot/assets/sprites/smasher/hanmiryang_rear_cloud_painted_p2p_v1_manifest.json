@@ -12,7 +12,8 @@
     "walk_left": "v2 (2026-09-19, user: cloud must keep the navy underside when moving): Glide Lean Left CloudLock pose (cmu8hqljf000zsy6ruzf2gm4t) loop (cmu8hvg5x0006oa5aablpgiaa) f0..7, baseline +0px; navy underside 81% of idle (v1 was 16%)",
     "walk_right": "v2: Glide Lean Right CloudLock pose (cmu8hqg0m000tsy6rquw44mk9) loop v2 (cmu8i2n5j000812p4pfotk3ok) f0..7, baseline +0px; navy underside 82% (v1 23%). Loop v1 (cmu8hwwwo000gnbdhccyzsfsy) rejected: head turned to show the face on f3..f6",
     "rejected": "free-prompt motion (4 sheets) rotated the camera to the front or refused to move the shield arm; anchor->anchor glide loops were static",
-    "cloud_lock": "Pose prompt must pin the ornate cloud (size, silhouette, red/teal swirls, gold dots, dark navy underside, no tail); the first lean poses stretched the cloud into a flat tailed shape and lost the navy underside"
+    "cloud_lock": "Pose prompt must pin the ornate cloud (size, silhouette, red/teal swirls, gold dots, dark navy underside, no tail); the first lean poses stretched the cloud into a flat tailed shape and lost the navy underside",
+    "dash_surf_20260920": "user chose option 2: dash as cloud-surfing charge. Poses Cloud Surf Dash Left (shield rammed forward, cloud banked with tail) / Cloud Surf Dash Right v3 (beopgu lance forward, shield guarding at the left hip; AutoSprite swapped the shield into the right hand twice when asked for a cross-body shield lead, so the right dash leads with the beopgu to keep the shield-left/beopgu-right identity contract). Segments per side: anchor->pose entry [3,5]/[2,3] + pose start [7] + locked-off hold loop [0,2,4,6,7]; per-segment ground anchor (scale from the L1/R1 anchor, cloud bottom y=128). Replaces the mirrored v1 dash pair. Renderer hold sequence now 0->7 over the first 66% then frame 7 held to the end."
   },
   "sampling": "linear (painted); must not enter smasher_pixel_textures.gd nearest gate",
   "sheets": [
@@ -70,6 +71,28 @@
       ],
       "cell": 160,
       "sha256": "a2137d943b955503d7f7a1a160623eead3c7745d3d186996ed591340c7d876fb"
+    },
+    {
+      "key": "dash_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "278beddb938709a9e8318f9df2367a0ca26bb143ef651a24180703364e6cc181"
+    },
+    {
+      "key": "dash_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "6bf25b3e730c5bd2d42aae561fdb97a8568d66407b0813fccc30bd9a408f530e"
     }
   ]
 }
