@@ -131,6 +131,7 @@ env:
     res://tests/stage1_playfield_direct_floor_smoke.gd
     res://tests/stage2_playfield_direct_floor_smoke.gd
     res://tests/stage3_playfield_floor_seam_smoke.gd
+    res://tests/stage3_center_seal_statue_smoke.gd
     res://tests/feedback28_hud_wall_parity_smoke.gd
     res://tests/feedback28_command_timing_smoke.gd
     res://tests/feedback28_ice_slide_hud_wall_smoke.gd

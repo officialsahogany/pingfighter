@@ -8,6 +8,24 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const Stage3EllipseGeometryCache := preload("res://scripts/stages/stage3/stage3_ellipse_geometry_cache.gd")
 const Stage3PlayfieldPresentationState := preload("res://scripts/stages/stage3/stage3_playfield_presentation_state.gd")
 const Stage3PlayfieldTextureCache := preload("res://scripts/stages/stage3/stage3_playfield_texture_cache.gd")
+# 3층 중앙 봉인 석상 (사용자 결정 2026-09-20: 쿠로미 실루엣 → 연묘 계열 고양이 영물 봉인 석상).
+# 2층 악어 엠블럼과 같은 구조: 비트맵 베이스 2장(봉인/각성) + 절차 오버레이(눈동자·입·혀·각성 균열·파편·꼬리·반짝이).
+# 앵커는 채택 후보 1024px 원본에서 잰 값을 소스 한 변 대비 비율로 둔다
+# (docs/art_candidates/stage3_center_seal_statue_20260920/README.md 의 앵커 표). 원화가 없으면 아래 절차 마스코트가
+# 그대로 대체 경로다. `kuromi` 식별자는 호환 ID 로 유지한다.
+const StatueArtLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const STATUE_SEALED_ART_PATH := "res://assets/sprites/stage3/stage3_center_seal_statue_sealed_imagegen_v1.png"
+const STATUE_AWAKENED_ART_PATH := "res://assets/sprites/stage3/stage3_center_seal_statue_awakened_imagegen_v1.png"
+const STATUE_HEAD_CENTER_FRAC := Vector2(0.5, 0.495)
+const STATUE_HEAD_RADIUS_FRAC := 0.2246
+const STATUE_TOP_CROP_FRAC := 0.0  # 최종 짝은 끈이 매듭으로 끝나 캔버스 안에 들어온다(크롭 불필요, 경로는 유지).
+const STATUE_HEAD_RADIUS_PER_SIZE := 0.667  # size 60 → 머리 반지름 40 게임단위(원 반지름 120 안, 전체 높이 약 150).
+const STATUE_EYE_OFFSET_FRAC := Vector2(0.0977, -0.0303)
+const STATUE_EYE_SIZE_FRAC := Vector2(0.107, 0.051)
+const STATUE_MOUTH_OFFSET_FRAC := 0.0479
+const STATUE_SEAL_DISC_OFFSET_FRAC := -0.2607
+const STATUE_SEAL_DISC_RADIUS_FRAC := 0.0586
+const STATUE_TAIL_BASE_FRAC := Vector2(0.20, 0.33)
 
 const HEART_PARTICLE_LIMIT := Stage3PlayfieldPresentationState.HEART_PARTICLE_LIMIT
 const HEART_PARTICLE_DRAW_LIMIT_LOD := 24
@@ -133,6 +151,9 @@ var ellipse_outline_points_cache: Dictionary:
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
 var _active_quality_scale: float = 1.0
+var statue_sealed_texture: Texture2D
+var statue_awakened_texture: Texture2D
+var _statue_art_load_attempted := false
 
 
 func _init() -> void:
@@ -147,6 +168,11 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_done:
 		return true
+	if not _statue_art_load_attempted:
+		# 중앙 석상 베이스 2장도 진입 프리웜에서 가져온다(GRT-003: 첫 전투 프레임 로드 금지).
+		_statue_art_load_attempted = true
+		statue_sealed_texture = StatueArtLoader.load_imported_texture(STATUE_SEALED_ART_PATH)
+		statue_awakened_texture = StatueArtLoader.load_imported_texture(STATUE_AWAKENED_ART_PATH)
 	if _prewarm_step_index < 6:
 		@warning_ignore("integer_division")
 		var phase: int = int(_prewarm_step_index / 2)
@@ -255,6 +281,10 @@ func _floor_cache_width() -> int:
 
 
 # 비생성 조회(씰·QA): 프리웜이 구운 운영 폭·현재 국면 바닥 텍스처. 없으면 null.
+func has_statue_art() -> bool:
+	return statue_sealed_texture != null and statue_awakened_texture != null
+
+
 func get_floor_texture() -> Texture2D:
 	var cached: Variant = _playfield_texture_cache.checker_texture_cache.get("%d:%d:%d" % [_floor_cache_width(), DEFAULT_CACHE_HEIGHT, wrapi(emotional_phase, 0, 3)], null)
 	return cached if cached is Texture2D else null
@@ -491,6 +521,10 @@ func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vec
 	var stone_dark := Color(38.0 / 255.0, 36.0 / 255.0, 32.0 / 255.0, 1.0)
 	var stone_light := Color(143.0 / 255.0, 128.0 / 255.0, 92.0 / 255.0, 1.0)
 	var stone_crack := Color(155.0 / 255.0, 62.0 / 255.0, 42.0 / 255.0, 1.0)
+
+	if statue_sealed_texture != null:
+		_draw_sealed_statue(canvas, context, center, size, quality_scale, stone_dark)
+		return
 
 	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
 	for i in range(shadow_layers, 0, -1):
@@ -732,6 +766,9 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 	var emotional: int = wrapi(int(context.get("stage3_emotional_phase", emotional_phase)), 0, 3)
 	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", center), center)
 	var frame_time: float = time_sec * 60.0
+	if statue_awakened_texture != null:
+		_draw_awakened_statue(canvas, context, center, size, quality_scale, emotional, ball_pos, frame_time)
+		return
 
 	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
 	for i in range(shadow_layers, 0, -1):
@@ -839,6 +876,127 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 		var alpha: float = maxf(0.0, blush_intensity - float(idx) * 30.0 / 255.0)
 		_draw_ellipse(canvas, Rect2(left_eye_center + Vector2(-blush_size * 0.5, blush_y - left_eye_center.y - blush_size / 3.0), Vector2(blush_size, blush_size * 0.5)), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, alpha), 16)
 		_draw_ellipse(canvas, Rect2(right_eye_center + Vector2(-blush_size * 0.5, blush_y - right_eye_center.y - blush_size / 3.0), Vector2(blush_size, blush_size * 0.5)), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, alpha), 16)
+
+
+# --- 봉인 석상 비트맵 경로 -------------------------------------------------------------------------------------
+# 소스 한 변이 게임단위 몇 px 인지. 머리 반지름(size*0.667)이 소스 머리 반지름 비율(0.303)에 대응한다.
+func _statue_plate_units(size: float) -> float:
+	return size * STATUE_HEAD_RADIUS_PER_SIZE / STATUE_HEAD_RADIUS_FRAC
+
+
+func _draw_statue_plate(canvas: CanvasItem, texture: Texture2D, center: Vector2, size: float) -> void:
+	var plate: float = _statue_plate_units(size)
+	var tex_size: Vector2 = texture.get_size()
+	if tex_size.x <= 0.0 or tex_size.y <= 0.0:
+		return
+	var crop_px: float = tex_size.y * STATUE_TOP_CROP_FRAC
+	var plate_height: float = plate * tex_size.y / tex_size.x
+	var origin: Vector2 = center - Vector2(STATUE_HEAD_CENTER_FRAC.x * plate, STATUE_HEAD_CENTER_FRAC.y * plate_height)
+	var dest := Rect2(origin + Vector2(0.0, plate_height * STATUE_TOP_CROP_FRAC), Vector2(plate, plate_height * (1.0 - STATUE_TOP_CROP_FRAC)))
+	canvas.draw_texture_rect_region(texture, dest, Rect2(0.0, crop_px, tex_size.x, tex_size.y - crop_px))
+
+
+func _draw_statue_shadow(canvas: CanvasItem, center: Vector2, head_radius: float, tint: Color, alpha_step: float, quality_scale: float) -> void:
+	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
+	for i in range(shadow_layers, 0, -1):
+		canvas.draw_circle(center + Vector2(0.0, head_radius * 0.55), head_radius * 1.05 + float(i) * 2.0, Color(tint.r, tint.g, tint.b, float(i) * alpha_step / 255.0))
+
+
+func _draw_sealed_statue(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float, stone_dark: Color) -> void:
+	var head_radius: float = size * STATUE_HEAD_RADIUS_PER_SIZE
+	_draw_statue_shadow(canvas, center, head_radius, stone_dark, 5.0, quality_scale)
+	_draw_statue_plate(canvas, statue_sealed_texture, center, size)
+	# 정적 붉은 균열 선은 그리지 않는다(부적 띠가 봉인 표식). 3점 각성 3초 동안만 진행도 균열·링을 얹는다.
+	if bool(context.get("stage3_kuromi_awakening", false)):
+		_draw_kuromi_awakening_cracks(canvas, center, head_radius, clampf(float(context.get("stage3_kuromi_awakening_progress", 0.0)), 0.0, 1.0), quality_scale)
+
+
+func _draw_awakened_statue(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float, emotional: int, ball_pos: Vector2, frame_time: float) -> void:
+	var head_radius: float = size * STATUE_HEAD_RADIUS_PER_SIZE
+	var plate: float = _statue_plate_units(size)
+	_draw_statue_shadow(canvas, center, head_radius, LAVENDER, 3.0, quality_scale)
+	# 꼬리와 원판 후광은 몸 뒤에 깔린다(꼬리는 몸 실루엣 밖으로 나온 부분만 보인다).
+	_draw_statue_tail(canvas, context, center, plate, ball_pos, quality_scale)
+	_draw_statue_seal_glow(canvas, center + Vector2(0.0, STATUE_SEAL_DISC_OFFSET_FRAC * plate), STATUE_SEAL_DISC_RADIUS_FRAC * plate, frame_time)
+	_draw_statue_plate(canvas, statue_awakened_texture, center, size)
+	_draw_statue_eyes(canvas, center, plate, emotional, ball_pos)
+	var mouth_y: float = center.y + STATUE_MOUTH_OFFSET_FRAC * plate
+	var mouth_head_size: float = head_radius * 0.9
+	if bool(context.get("stage3_kuromi_eating_active", false)):
+		_draw_kuromi_tongue_capture(canvas, context, center, mouth_y, quality_scale)
+	_draw_kuromi_mouth(canvas, context, center, mouth_head_size, emotional, mouth_y)
+	if bool(context.get("stage3_kuromi_awakened", false)):
+		var sparkle_time: float = frame_time * 0.01
+		var sparkle_count: int = _get_lod_count(KUROMI_AWAKE_SPARKLE_COUNT, KUROMI_AWAKE_SPARKLE_COUNT_LOD, KUROMI_AWAKE_SPARKLE_COUNT_SEVERE_LOD, quality_scale)
+		for idx in range(sparkle_count):
+			var angle: float = sparkle_time + float(idx) * TAU / float(sparkle_count)
+			var sparkle_dist: float = head_radius * 1.45 + sin(sparkle_time * 2.0 + float(idx)) * 10.0
+			var sparkle_pos := center + Vector2(cos(angle), sin(angle)) * sparkle_dist
+			_draw_star(canvas, sparkle_pos, 3.0 + absf(sin(sparkle_time * 3.0 + float(idx))) * 2.0, Color(1.0, 245.0 / 255.0, 170.0 / 255.0, 0.78 * absf(sin(sparkle_time * 3.0 + float(idx)))))
+
+
+func _draw_statue_seal_glow(canvas: CanvasItem, disc_center: Vector2, disc_radius: float, frame_time: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(frame_time * 0.05)
+	for idx in range(3):
+		var radius: float = disc_radius * (1.15 + float(idx) * 0.35 + pulse * 0.2)
+		canvas.draw_circle(disc_center, radius, Color(1.0, 0.86, 0.55, (0.16 - float(idx) * 0.045) * (0.6 + 0.4 * pulse)))
+
+
+# 고양이 세로 동공. 원화의 빈 호박빛 안구면 위에 홍채·세로 동공·하이라이트를 얹고 공을 추적한다.
+func _draw_statue_eyes(canvas: CanvasItem, center: Vector2, plate: float, emotional: int, ball_pos: Vector2) -> void:
+	var eye_size: Vector2 = STATUE_EYE_SIZE_FRAC * plate
+	var iris_radius: float = eye_size.y * 0.40
+	for side in [-1.0, 1.0]:
+		var eye_center: Vector2 = center + Vector2(side * STATUE_EYE_OFFSET_FRAC.x, STATUE_EYE_OFFSET_FRAC.y) * plate
+		var pupil_offset := Vector2.ZERO
+		var delta: Vector2 = ball_pos - eye_center
+		if delta.length() > 0.01:
+			var direction: Vector2 = delta.normalized()
+			pupil_offset = Vector2(direction.x * eye_size.x * 0.22, direction.y * eye_size.y * 0.14)
+		if emotional == 2:
+			pupil_offset.y += eye_size.y * 0.08
+		var pupil_center: Vector2 = eye_center + pupil_offset
+		canvas.draw_circle(pupil_center, iris_radius, Color(184.0 / 255.0, 126.0 / 255.0, 48.0 / 255.0, 1.0))
+		canvas.draw_circle(pupil_center, iris_radius * 0.78, Color(120.0 / 255.0, 78.0 / 255.0, 30.0 / 255.0, 1.0))
+		var slit_width: float = iris_radius * (0.36 if emotional != 1 else 0.7)
+		_draw_ellipse(canvas, Rect2(pupil_center - Vector2(slit_width, iris_radius * 0.95), Vector2(slit_width * 2.0, iris_radius * 1.9)), SOFT_BLACK, 14)
+		canvas.draw_circle(pupil_center + Vector2(-iris_radius * 0.35, -iris_radius * 0.38), iris_radius * 0.26, Color(1.0, 1.0, 1.0, 0.85))
+		if emotional == 2:
+			canvas.draw_circle(eye_center + Vector2(0.0, eye_size.y * 0.5 + 3.0), 3.0, BABY_BLUE)
+
+
+# 각성 꼬리. 몸 뒤 아래쪽에서 공 반대편으로 나와 흔들리며 끝에 작은 황동 방울이 달린다(원본 겹 치환: 꼬리 끝 하트 → 방울).
+func _draw_statue_tail(canvas: CanvasItem, context: Dictionary, center: Vector2, plate: float, ball_pos: Vector2, quality_scale: float) -> void:
+	if bool(context.get("stage3_tail_whip_active", false)):
+		return
+	var frame_time: float = time_sec * 60.0
+	var side: float = -1.0 if ball_pos.x >= center.x else 1.0
+	var tail_base: Vector2 = center + Vector2(side * STATUE_TAIL_BASE_FRAC.x, STATUE_TAIL_BASE_FRAC.y) * plate
+	var tail_base_angle: float = (PI * 0.5) + side * (PI * 0.34)
+	var tail_points: Array[Vector2] = []
+	var tail_point_count: int = _get_lod_count(KUROMI_IDLE_TAIL_POINT_COUNT, KUROMI_IDLE_TAIL_POINT_COUNT_LOD, KUROMI_IDLE_TAIL_POINT_COUNT_SEVERE_LOD, quality_scale)
+	for idx in range(tail_point_count):
+		var t: float = float(idx) / float(maxi(1, tail_point_count - 1))
+		var wave: float = sin(t * TAU + frame_time * 0.01) * 20.0 * (1.0 - t * 0.5)
+		var distance: float = plate * 0.42 * t * t
+		var depth_offset: float = cos(frame_time * 0.008 + t * 3.0) * 8.0 * (1.0 - t)
+		var tail_angle: float = tail_base_angle + wave * 0.02 - side * t * 1.1
+		tail_points.append(tail_base + Vector2(
+			distance * cos(tail_angle) + depth_offset * sin(tail_angle),
+			distance * sin(tail_angle) - depth_offset * cos(tail_angle)
+		))
+	if tail_points.size() < 2:
+		return
+	var ink := Color(46.0 / 255.0, 38.0 / 255.0, 50.0 / 255.0, 1.0)
+	for idx in range(tail_points.size() - 1):
+		var progress: float = float(idx) / float(tail_points.size())
+		canvas.draw_line(tail_points[idx], tail_points[idx + 1], _lerp_color(ink, LAVENDER, progress * 0.6), maxf(1.5, 9.0 - float(idx) * 0.35), true)
+	var end_point: Vector2 = tail_points[tail_points.size() - 1]
+	var bell_radius: float = plate * 0.024
+	canvas.draw_circle(end_point + Vector2(1.5, 1.5), bell_radius + 1.0, Color(0.0, 0.0, 0.0, 0.25))
+	canvas.draw_circle(end_point, bell_radius, Color(166.0 / 255.0, 126.0 / 255.0, 72.0 / 255.0, 1.0))
+	canvas.draw_circle(end_point + Vector2(-bell_radius * 0.3, -bell_radius * 0.3), bell_radius * 0.35, Color(210.0 / 255.0, 176.0 / 255.0, 112.0 / 255.0, 1.0))
+	canvas.draw_line(end_point + Vector2(0.0, bell_radius * 0.2), end_point + Vector2(0.0, bell_radius * 0.85), SOFT_BLACK, 1.2, true)
 
 
 func _draw_kuromi_ear(canvas: CanvasItem, center: Vector2, base: Vector2, tip: Vector2, inner_base: Vector2, side: float, quality_scale: float) -> void:

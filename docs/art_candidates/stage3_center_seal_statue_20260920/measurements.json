@@ -1,0 +1,115 @@
+{
+  "coordinate_space": "source pixels in the delivered 1024x1024 PNG",
+  "measurement_method": "visible/opaque bounds are computed from alpha; feature anchors are 1x source-pixel visual anchors recorded after the fixed-canvas edit pair was generated",
+  "files": {
+    "stage3_center_seal_statue_sealed_imagegen_v1.png": {
+      "size_px": [
+        1024,
+        1024
+      ],
+      "visible_bbox_alpha_gt_8": [
+        270,
+        73,
+        831,
+        934
+      ],
+      "opaque_bbox_alpha_ge_250": [
+        272,
+        74,
+        829,
+        933
+      ],
+      "visible_pixel_count_alpha_gt_8": 338021,
+      "semi_transparent_pixel_count": 337229,
+      "edge_semi_transparent_pixel_count": 3809,
+      "transparent_rgb_residue_pixel_count": 0,
+      "transparent_rgb_residue_max_channel": 0,
+      "corner_alpha_max_20px": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "stage3_center_seal_statue_awakened_imagegen_v1.png": {
+      "size_px": [
+        1024,
+        1024
+      ],
+      "visible_bbox_alpha_gt_8": [
+        269,
+        72,
+        753,
+        936
+      ],
+      "opaque_bbox_alpha_ge_250": [
+        271,
+        73,
+        751,
+        934
+      ],
+      "visible_pixel_count_alpha_gt_8": 322873,
+      "semi_transparent_pixel_count": 322072,
+      "edge_semi_transparent_pixel_count": 3318,
+      "transparent_rgb_residue_pixel_count": 0,
+      "transparent_rgb_residue_max_channel": 0,
+      "corner_alpha_max_20px": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "anchors": {
+    "head_circle": {
+      "center": [
+        512,
+        461
+      ],
+      "radius_x": 220,
+      "radius_y": 155,
+      "basis": "dominant face oval, excluding upright ears and seated body"
+    },
+    "eyes_awakened": {
+      "left_center": [
+        407,
+        476
+      ],
+      "right_center": [
+        615,
+        476
+      ],
+      "left_size": [
+        103,
+        53
+      ],
+      "right_size": [
+        103,
+        53
+      ],
+      "basis": "pale amber eye-surface bounds, B only; no pupils baked"
+    },
+    "muzzle_center": [
+      512,
+      535
+    ],
+    "nose_center": [
+      512,
+      526
+    ],
+    "crown_coin_center": [
+      512,
+      245
+    ],
+    "crown_coin_radius": 53,
+    "collar_bell_center": [
+      512,
+      702
+    ],
+    "sealed_tail_root": [
+      706,
+      650
+    ]
+  }
+}

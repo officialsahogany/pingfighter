@@ -99,6 +99,8 @@ func _wide_draw_is_seamless() -> void:
 	for call in canvas.calls:
 		if call.kind != "texture" and call.kind != "texture_region":
 			continue
+		if call.texture == renderer.statue_sealed_texture or call.texture == renderer.statue_awakened_texture:
+			continue  # 중앙 봉인 석상 원판은 바닥이 아니다(stage3_center_seal_statue_smoke 가 봉인).
 		if call.kind == "texture_region" and call.texture == baked:
 			var rows := band * 750.0 / HEIGHT
 			if call.rect == Rect2(0.0, 0.0, WIDE, HEIGHT) and call.source == Rect2(source_x, 0.0, WIDE, 750.0):
@@ -127,6 +129,6 @@ func _legacy_unchanged() -> void:
 	for call in canvas.calls:
 		if call.kind == "texture" and call.texture == legacy_floor and call.rect == Rect2(0.0, 0.0, 760.0, HEIGHT):
 			legacy += 1
-		elif call.kind == "texture_region":
+		elif call.kind == "texture_region" and call.texture != renderer.statue_sealed_texture and call.texture != renderer.statue_awakened_texture:
 			regions += 1
 	_expect(legacy == 1 and regions == 0, "legacy 760 still draws its own 760 bake as one rect (%d rect, %d regions)" % [legacy, regions])
