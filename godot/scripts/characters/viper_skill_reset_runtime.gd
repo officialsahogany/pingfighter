@@ -51,6 +51,7 @@ static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary
 	runtime._clear_blade_projectile()
 	runtime.clear_blade_hit_speed_cap()
 	runtime.clear_blade_carry_guard_slow()
+	runtime.clear_blade_hud_pierce()
 	runtime.dark_blade_window = false; runtime.dark_blade_window_frames = 0.0; runtime.nerve_strike_combo_used = false; runtime.blade_followup_projectiles.clear()
 	runtime._reset_dive_runtime(true)
 	runtime._reset_marshal_runtime_fields()

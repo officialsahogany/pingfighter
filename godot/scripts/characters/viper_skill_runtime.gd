@@ -209,6 +209,10 @@ var blade_dark_combo_window := false; var blade_dark_fire_frames := 0.0; var bla
 var blade_carry_guard_slow_pending := false
 # 소비 뒤 다음 플레이어 타격까지 유효속도 캡도 0.6배(보스 반사가 임팩트 부스트로 캡에 붙는 경우까지 −40%).
 var blade_guard_return_slow_active := false
+# 월영참/혈영참 관통(사용자 결정 2026-09-20 "두 초식은 상대가 가드를 너무 쉽게 한다"): 검기에 맞아 날아간 공은 보스 쪽 HUD
+# 장애물(스킬카드·활주구슬·카드 캡)을 관통한다. 검기 타격(apply_hit, air/dark 공통)에 무장, 패들 접촉(플레이어/보스)·
+# 라운드 리셋에 해제. 검기탄(ricochet)은 대상이 아니다. 공 경로 소비=ball_motion_event_processor → collision_detector.
+var blade_hud_pierce_armed := false
 var dark_blade_window := false; var dark_blade_window_frames := 0.0; var blade_spin_sound_active := false; var blade_spin_audio: Object = null; var blade_followup_projectiles: Array = []
 var nerve_strike_active := false; var nerve_strike_phase := 0; var nerve_strike_phase_frames := 0.0
 var nerve_strike_start_pos := Vector2.ZERO; var nerve_strike_pos := Vector2.ZERO; var nerve_strike_dash_target_pos := Vector2.ZERO
@@ -488,6 +492,9 @@ func consume_blade_carry_guard_slow() -> bool:
 	blade_guard_return_slow_active = armed
 	return armed
 func is_blade_guard_return_slow_active() -> bool: return blade_guard_return_slow_active
+func arm_blade_hud_pierce() -> void: blade_hud_pierce_armed = true
+func clear_blade_hud_pierce() -> void: blade_hud_pierce_armed = false
+func is_blade_hud_pierce_armed() -> bool: return blade_hud_pierce_armed
 func is_phantom_kick_speed_limit_disabled() -> bool: return phantom_kick_speed_limit_disabled
 func get_boss_ai_context() -> Dictionary:
 	var context: Dictionary = context_builder.build_boss_ai_context(self)

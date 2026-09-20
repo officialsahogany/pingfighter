@@ -46,6 +46,10 @@ func register_hit(obstacle_id: String, now_msec: int) -> void:
 	last_hit_msec[obstacle_id] = now_msec
 	consecutive_hits += 1
 
+# 월영참/혈영참 관통(2026-09-20): 관통 접촉은 테두리 펄스(brightness)만 남기고 군집 탈출 스트릭·페이로드 디바운스는 건드리지 않는다.
+func register_pierce(obstacle_id: String, now_msec: int) -> void:
+	last_hit_msec[obstacle_id] = now_msec
+
 func can_apply_payload(obstacle_id: String, now_msec: int) -> bool:
 	return now_msec - int(last_payload_msec.get(obstacle_id, -PAYLOAD_DEBOUNCE_MSEC)) >= PAYLOAD_DEBOUNCE_MSEC
 

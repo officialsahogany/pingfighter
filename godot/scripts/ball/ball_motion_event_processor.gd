@@ -55,6 +55,8 @@ func step_motion(
 		perf_logger.finish_sample("ball.motion.collision", started)
 	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
+	if bool(step_context.get("hud_obstacle_pierce_boss_side", false)):
+		_register_hud_pierce_flash(scene, step_context, context, deps)
 
 	var event: String = str(step_result.get("event", "none"))
 	var hud_hits: Object = deps.get("hud_obstacle_hit_state", null)
@@ -252,6 +254,11 @@ func _build_step_context(context: Dictionary, scene: Dictionary, deps: Dictionar
 			step_context["viper_dual_glitch_state"] = str(viper_collision_context.get("viper_dual_glitch_state", "idle"))
 		if viper_collision_context.has("viper_dual_glitch_clone_rects"):
 			step_context["viper_dual_glitch_clone_rects"] = viper_collision_context.get("viper_dual_glitch_clone_rects", [])
+	# 월영참/혈영참 관통(사용자 결정 2026-09-20): 검기에 맞아 날아간 공은 보스 쪽 HUD 장애물(스킬카드·활주구슬·카드 캡)을
+	# 관통한다. 무장·해제는 viper 런타임(blade_hud_pierce)이 소유하고 여기서는 공 경로(스텝 컨텍스트) 플래그로만 옮긴다
+	# (effects 경로 컨텍스트가 아니라 deps 의 런타임을 직접 읽는다). 검출기는 겹침 뒤에만 id 를 보므로 비무장 비용은 없다.
+	if viper_skill_runtime != null and viper_skill_runtime.has_method("is_blade_hud_pierce_armed") and bool(viper_skill_runtime.is_blade_hud_pierce_armed()):
+		step_context["hud_obstacle_pierce_boss_side"] = true
 	if _is_selected_character(context, "smasher", "blacksmith"):
 		var blacksmith_shield_state: Object = deps.get("blacksmith_thor_shield_state", null)
 		if blacksmith_shield_state != null and blacksmith_shield_state.has_method("get_ball_collision_context"):
@@ -383,6 +390,31 @@ func _process_adversity_armor(step_result: Dictionary, scene: Dictionary, deps: 
 			deps
 		)
 	_register_ball_hit_pulse(step_result, scene, deps, "adversity_armor", 0.78)
+
+
+# 관통 접촉 표시(2026-09-20): 관통 중인 공이 보스 쪽 장애물과 겹치는 프레임에 그 장애물의 접촉 펄스만 남긴다
+# (hud_obstacle_feedback 테두리 발광). 반사·페이로드·눌림·군집 스트릭은 없다. 무장 프레임에만 돌고 장애물 수는 한 자리.
+func _register_hud_pierce_flash(scene: Dictionary, step_context: Dictionary, context: Dictionary, deps: Dictionary) -> void:
+	var hits: Object = deps.get("hud_obstacle_hit_state", null)
+	if hits == null or not hits.has_method("register_pierce"):
+		return
+	var ball_pos := _get_vector2(scene, "ball_pos", Vector2.ZERO)
+	var half := float(step_context.get("ball_size", 28.6)) * 0.5
+	var now_msec := int(context.get("current_msec", Time.get_ticks_msec()))
+	for obstacle in step_context.get("hud_obstacles", []):
+		if not (obstacle is Dictionary):
+			continue
+		var obstacle_id := str(obstacle.get("id", ""))
+		if not HudBumperDwell.is_boss_side(obstacle_id):
+			continue
+		var overlapping := false
+		if str(obstacle.get("shape", "")) == "circle":
+			var reach := float(obstacle.get("radius", 0.0)) + half
+			overlapping = ball_pos.distance_squared_to(obstacle.get("center", Vector2.INF)) < reach * reach
+		else:
+			overlapping = Rect2(obstacle.get("rect", Rect2())).grow(half).has_point(ball_pos)
+		if overlapping:
+			hits.register_pierce(obstacle_id, now_msec)
 
 
 func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:

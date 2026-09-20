@@ -66,6 +66,7 @@ func build(runtime: Object) -> Dictionary:
 		"blade_air_combo_window": runtime.blade_air_combo_window,
 		"blade_dark_combo_window": runtime.blade_dark_combo_window,
 		"blade_hit_speed_cap_active": runtime.blade_hit_speed_cap_active,
+		"blade_hud_pierce_armed": runtime.blade_hud_pierce_armed,
 		"dark_blade_window": runtime.dark_blade_window,
 		"dark_blade_window_frames": runtime.dark_blade_window_frames,
 		"blade_followup_projectiles": runtime.blade_followup_projectiles,

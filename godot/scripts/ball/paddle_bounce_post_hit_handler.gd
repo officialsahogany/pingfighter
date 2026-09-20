@@ -80,6 +80,9 @@ func apply(
 		var carry_runtime: Object = deps.get("viper_skill_runtime", null)
 		if carry_runtime != null and carry_runtime.has_method("clear_blade_carry_guard_slow"):
 			carry_runtime.clear_blade_carry_guard_slow()
+		# 월영참/혈영참 관통(2026-09-20): 플레이어가 다시 치면 그 공은 더 이상 "검기에 맞아 날아간 공"이 아니다.
+		if carry_runtime != null and carry_runtime.has_method("clear_blade_hud_pierce"):
+			carry_runtime.clear_blade_hud_pierce()
 		var gauge_before_player_hit: float = special_gauge
 		# 신령환 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
 		# 히트로 게이지를 소진해 알약을 끌 수 있으므로, "접촉 시점" 활성 상태를
@@ -299,6 +302,9 @@ func apply(
 		var viper_skill_runtime: Object = deps.get("viper_skill_runtime", null)
 		if viper_skill_runtime != null and viper_skill_runtime.has_method("clear_blade_hit_speed_cap"):
 			viper_skill_runtime.clear_blade_hit_speed_cap()
+		# 월영참/혈영참 관통(2026-09-20): 보스가 가드하면 관통 권리는 끝난다(되돌아오는 공은 HUD 장애물에 정상 반사).
+		if viper_skill_runtime != null and viper_skill_runtime.has_method("clear_blade_hud_pierce"):
+			viper_skill_runtime.clear_blade_hud_pierce()
 		var boss_start: int = _perf_begin(perf_logger)
 		boss_result = boss_post_hit_handler.apply(
 			ball_pos,

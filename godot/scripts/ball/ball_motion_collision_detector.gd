@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const HudBumperDwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 
 const EVENT_WALL := "wall"
 const EVENT_HUD_OBSTACLE := "hud_obstacle"
@@ -52,6 +53,10 @@ func check_hud_obstacles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float,
 		return {}
 	var obstacles: Array = context.get("hud_obstacles", [])
 	var half := ball_size * 0.5
+	# 월영참/혈영참 관통(사용자 결정 2026-09-20): 검기에 맞아 날아간 공(viper 런타임 blade_hud_pierce 무장 →
+	# ball_motion_event_processor 가 스텝 컨텍스트로 옮김)은 보스 쪽 장애물(활주구슬·스킬카드·카드 캡)에 닿아도
+	# 이벤트를 내지 않고 지나간다. 겹침이 확인된 뒤에만 id 를 보므로 비무장 프레임 비용은 0.
+	var pierce_boss_side: bool = bool(context.get("hud_obstacle_pierce_boss_side", false))
 	for obstacle: Dictionary in obstacles:
 		var normal := Vector2.ZERO
 		var separated := ball_pos
@@ -88,6 +93,8 @@ func check_hud_obstacles(ball_pos: Vector2, ball_vel: Vector2, ball_size: float,
 				continue
 			separated += normal * depth
 			impact = separated - normal * half
+		if pierce_boss_side and HudBumperDwell.is_boss_side(str(obstacle.get("id", ""))):
+			continue
 		var shape_center: Vector2 = obstacle.center if obstacle.get("shape", "circle") == "circle" else Rect2(obstacle.get("rect", Rect2())).get_center()
 		var shape_radius: float = float(obstacle.radius) if obstacle.get("shape", "circle") == "circle" else 0.0
 		return {"event": EVENT_HUD_OBSTACLE, "obstacle_id": str(obstacle.id),

@@ -68,6 +68,10 @@ const RIM_ROLL_EXIT_ELEVATION_DEG := 45.0
 # 빠져나가 좌측 상단 대각선(전장 중앙 쪽 위)으로 랜덤 각 발사(속력 보존). 밑면 반사가 우측 아래 구석으로 떨어져
 # 실점하던 것을 막는다. 각은 게임플레이 결과라 전역 RNG.
 const ITEM_TRAY_ID_PREFIXES: Array[String] = ["item_slot_", "item_tray_cap"]
+# 보스 쪽 HUD 장애물(사용자 결정 2026-09-20): 활주구슬(boss_orb) + 스킬카드 트레이(카드·위/아래 캡). 월영참/혈영참
+# 검기에 맞아 날아간 공은 이것들을 관통한다(반사·페이로드·눌림 없음). 플레이어 쪽 구슬·아이템 트레이는 대상이 아니다.
+const BOSS_ORB_ID := "boss_orb"
+const BOSS_SIDE_ID_PREFIXES: Array[String] = ["boss_card_", "boss_tray_cap"]
 const ITEM_TRAY_UNDERSIDE_MIN_ELEVATION_DEG := 25.0
 const ITEM_TRAY_UNDERSIDE_MAX_ELEVATION_DEG := 65.0
 const ITEM_TRAY_UNDERSIDE_CLEARANCE_PX := 0.5
@@ -108,6 +112,16 @@ static func is_skill_orb(obstacle_id: String) -> bool:
 # 눌림을 타는 장애물: 큰 구슬 3종 + 초식구슬. 아이템 슬롯·보스 카드·트레이 캡은 즉시 반사.
 static func is_item_tray(obstacle_id: String) -> bool:
 	for prefix in ITEM_TRAY_ID_PREFIXES:
+		if obstacle_id.begins_with(prefix):
+			return true
+	return false
+
+
+# 검기 관통 대상(보스 활주구슬·스킬카드·카드 트레이 캡). 플레이어 쪽 큰 구슬은 BIG_ORB 라도 false.
+static func is_boss_side(obstacle_id: String) -> bool:
+	if obstacle_id == BOSS_ORB_ID:
+		return true
+	for prefix in BOSS_SIDE_ID_PREFIXES:
 		if obstacle_id.begins_with(prefix):
 			return true
 	return false

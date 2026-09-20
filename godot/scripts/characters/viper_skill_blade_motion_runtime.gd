@@ -192,6 +192,11 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	var speed_cap: float = float(constants.get("dark_max_ball_speed", 50.0)) if dark_mode else float(constants.get("air_max_ball_speed", 40.0))
 	var next_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(ball_vel, impact_boost, speed_cap, runtime.visibility_query.get_runtime_skill_level(deps, "blade_amp"), dark_mode, hit_speed_scale, float(constants.get("air_hit_speed_mult", 2.1)), float(constants.get("dark_hit_speed_mult", 2.4)))
 	runtime.blade_hit_speed_cap_active = speed_cap
+	if runtime.has_method("arm_blade_hud_pierce"):
+		# 관통(사용자 결정 2026-09-20): 월영참/혈영참 공통. 검기에 맞아 날아간 공은 보스 쪽 HUD 장애물(스킬카드·
+		# 활주구슬·카드 캡)에 반사되지 않고 지나간다. 해제는 패들 접촉·라운드 리셋(paddle_bounce_post_hit_handler /
+		# viper_skill_reset_runtime). 검기탄(ricochet)은 apply_hit 을 타지 않으므로 무장하지 않는다.
+		runtime.arm_blade_hud_pierce()
 	if dark_mode and runtime.has_method("arm_blade_carry_guard_slow"):
 		# 혈영참(2026-09-19): 검기에 맞아 날아간 공을 보스가 가드하면 되돌아오는 속도를 한 번 −40%.
 		# 검기탄(피드백28 B1)과 같은 무장 플래그를 쓰므로 소비(보스 타격 1회)·해제(플레이어 타격·라운드
