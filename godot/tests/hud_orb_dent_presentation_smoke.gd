@@ -25,7 +25,7 @@ func _init() -> void:
 	var full: Dictionary = Presentation.build_ball_squash(Vector2(1.0, 0.0), 1.0)
 	_expect(is_equal_approx(float(full.axis_scale), 0.66) and is_equal_approx(float(full.perpendicular_scale), 1.0 / sqrt(0.66)) and full.axis == Vector2(1.0, 0.0), "full squash 34 percent along the normal, volume kept")
 	var centers: Dictionary = Presentation.build_obstacle_centers(1334.0, 750.0, "smasher")
-	_expect(centers.get("player_gauge") == Vector2(147, 650) and centers.get("player_dash") == Vector2(1243, 653) and centers.get("boss_orb") == Vector2(1243, 128), "obstacle centers come from the shared field anchors")
+	_expect(centers.get("player_gauge") == Vector2(147, 650) and centers.get("player_dash") == Vector2(1243, 653) and centers.get("boss_orb") == Vector2(1243, 104), "obstacle centers come from the shared field anchors")
 	_expect(Presentation.build_obstacle_centers(760.0, 750.0, "smasher").is_empty(), "760 has no bumper orbs")
 
 	# 렌더러 override.

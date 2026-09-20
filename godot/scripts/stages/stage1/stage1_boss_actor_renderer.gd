@@ -881,9 +881,11 @@ func _draw_boss_cooldown_pause_marker(
 	boss_hitbox_height: float,
 	shake_offset: Vector2
 ) -> void:
+	# 공용 status_effect_overlay_renderer 와 같은 -30: 보스 열 25 에서 마커 중심 y15 (전장 안). 종전 -54 는 풀블리드 열 49
+	# 에서만 같은 자리였고, 열 25 로 복귀(2026-09-20)하면 중심이 y-9 로 전장 위쪽에 잘렸다.
 	var center := Vector2(
 		boss_pos.x + boss_paddle_size.x * 0.5 + shake_offset.x,
-		boss_pos.y + boss_hitbox_height * 0.5 - 54.0 + shake_offset.y
+		boss_pos.y + boss_hitbox_height * 0.5 - 30.0 + shake_offset.y
 	)
 	var phase: float = float(Time.get_ticks_msec()) * 0.006
 	var pulse: float = 0.55 + 0.45 * sin(phase)

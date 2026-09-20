@@ -1,5 +1,21 @@
 # Godot Module Ownership Ledger
 
+## Full-bleed boss lane revert (2026-09-20)
+
+- `core/battle_playfield_width_policy`: full-bleed boss lane offset 0 (lane y25,
+  same as legacy) and boss orb row = lane + 79 (y104) instead of the PW-6 A
+  y49/y128 pair; the top bar no longer overlaps the field since the full-bleed
+  frame, and the user asked for the boss to sit higher. Every consumer keeps
+  reading the policy/owner `boss_pos`; no owner moved.
+- `stages/stage1/stage1_boss_actor_renderer`: tear-gas cooldown pause marker
+  uses the shared -30 offset so it stays inside the field on the y25 lane.
+- Checks: `stage1_wide_boss_row_smoke` (lane/orb seal + 49/128 reverse RED),
+  `all_stages_width_policy_smoke`, `boss_rope_bounce_smoke` (chord 39 stays),
+  `stage1_playfield_full_bleed_layout_smoke`, `hud_orb_dent_presentation_smoke`,
+  `hud_cluster_escape_smoke`, `smasher_warp_gate_portal_suction_smoke`;
+  `stage1_full_bleed_vulkan_qa.ps1` boss-row script at 1920x1080 / 2560x1600
+  (boss hitbox occlusion 0, orb frame/top-bar overlap 0).
+
 ## PW-11-b physics context frame cache (2026-09-16)
 
 - `hud/hud_obstacle_frame_cache` (registry `hud_obstacle_frame_cache`, prewarmed
@@ -12731,27 +12747,6 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   The host keeps only contact embers, release / reflection one-shots, the
   release ribbon-pulse tween, and the shared boss-hit fragments + flash. The
   texture cache bakes three pieces (ribbon, ember, shard).
-- BF-FX-1 (2026-09-20, Claude procedural FX lane, user request "keep the fan
-  silhouette, raise the texture quality"): `viper_blade_fan_texture_cache.gd`
-  owns the sliced boot bake of six procedural pieces for Moon Shadow Slash /
-  Blood Shadow Slash (`fan_air` / `fan_dark` polar fan bodies: ink core,
-  brush-strand wash with ink-cloud mottling, moon-crescent rim band at
-  `RIM_V` with a bulging middle and undulating stroke, outer haze;
-  `streak_air` / `streak_dark` two-period scrolling brush overlays; neutral
-  `wake` strip; neutral `ember` dot). `viper_skill_runtime.prewarm_assets_step`
-  step 7 advances it (8 ladder steps at 12288 px/step; total viper ladder 55
-  of the 64-step seal budget). `viper_skill_blade_effect_renderer.gd` keeps
-  the fan geometry (`build_blade_arc_points`, `tail_shift`, hitbox rim at
-  half_w x 1.12 / height x 1.08) and draws the textured path as reusable
-  `draw_primitive` triangle fans (body, scrolling streak overlay, six-step
-  fading echo smear with rim alpha suppressed, short wake quads, prebaked
-  core glow via `peek_glow_texture`, ember blits); the pre-BF-FX-1 flat
-  polygon drawing survives as `draw_blade_projectile_legacy`, used only
-  before prewarm (GRT-003 lookup-only draw). Seal:
-  `tests/viper_blade_fan_fx_smoke.gd` (ladder, profiles, lookup-only draw,
-  runtime wiring) + `tools/run_blade_fan_fx_vulkan_qa.ps1` (pixel leg;
-  evidence `docs/qa_evidence/blade_fan_fx_20260920/`).
-
 
 ## 2026-08-01 Viper Wall-Leap Night Raid
 

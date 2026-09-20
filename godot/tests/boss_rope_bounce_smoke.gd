@@ -6,6 +6,7 @@ const Ai := preload("res://scripts/ai/boss_ai_state.gd")
 const Harness := preload("res://tests/support/stage1_wide_boss_guard_fixture.gd")
 const Geometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 const PlayerFixture := preload("res://tests/support/hud_rope_player_fixture.gd")
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 var failures := 0
 
 func check(value: bool, label: String) -> void:
@@ -18,12 +19,15 @@ func _init() -> void:
 	owner.set("playfield_width", 1334.0)
 	owner.set("current_stage", 1)
 	owner.set("ball_active", true)
-	owner.set("boss_pos", Vector2(617.0, 49.0))
+	var lane: float = Policy.get_boss_lane_y(1334.0)
+	owner.set("boss_pos", Vector2(617.0, lane))
 	var builder := Builder.new()
 	var context := builder.build_context(owner, null)
 	context.waiting_for_serve = false
-	# PW-6 boss bottom y89 intersects the orb at y128: chord distance is 39.
-	var tangent := 1334.0 - 91.0 - sqrt(55.0 * 55.0 - 39.0 * 39.0)
+	# Boss bottom (lane + 40) intersects the orb (lane + 79): chord distance is 39 whatever the lane is.
+	var chord_distance: float = Policy.get_boss_orb_y(1334.0) - (lane + 40.0)
+	check(is_equal_approx(chord_distance, 39.0), "orb follows the boss lane so the chord distance stays 39")
+	var tangent := 1334.0 - 91.0 - sqrt(55.0 * 55.0 - chord_distance * chord_distance)
 	check(is_equal_approx(float(context.get("boss_rope_right", -1.0)), tangent - 50.0), "AI right bound uses chord minus half paddle")
 	check((context.hud_ropes as Array).size() >= 1, "production builder carries ropes")
 	var rebuilds: int = builder.rope_context.build_count
@@ -35,7 +39,7 @@ func _init() -> void:
 	context.hud_obstacle_hit_state = hits
 	var walk_ai := Ai.new()
 	walk_ai.boss_dash_tokens = 0
-	var walking := walk_ai.update(1.0 / 60.0, Vector2(tangent - 100.5, 49), 16.0, context)
+	var walking := walk_ai.update(1.0 / 60.0, Vector2(tangent - 100.5, lane), 16.0, context)
 	check(is_equal_approx(walk_ai.rope_motion.velocity, -4.0), "boss ordinary movement creates leftward small rebound")
 	var walk_start: float = walking.boss_pos.x
 	for tick in range(30):
@@ -50,14 +54,14 @@ func _init() -> void:
 		if obstacle.id != "boss_card_0":
 			continue
 		left_checks += 1
-		var span := Geometry.horizontal_span(obstacle, Rect2(0, 49, 1334, 40))
+		var span := Geometry.horizontal_span(obstacle, Rect2(0, lane, 1334, 40))
 		var left_ai := Ai.new()
 		left_ai.boss_dash_tokens = 0
-		var left := left_ai.update(1.0 / 60.0, Vector2(span.y + 0.5, 49), -16.0, left_context)
+		var left := left_ai.update(1.0 / 60.0, Vector2(span.y + 0.5, lane), -16.0, left_context)
 		check(is_equal_approx(left_ai.rope_motion.velocity, 4.0) and is_equal_approx(left.boss_pos.x, span.y), "boss left card rectangle symmetry")
 	check(left_checks == 1, "left symmetry exercises the current per-card obstacle")
 	var ai := Ai.new()
-	var pos := Vector2(tangent - 101.0, 49.0)
+	var pos := Vector2(tangent - 101.0, lane)
 	ai._start_boss_dash(1, 1284.0, 300.0, context)
 	var tokens: int = ai.boss_dash_tokens
 	var moved := ai.update(1.0 / 60.0, pos, 0.0, context)
@@ -103,7 +107,7 @@ func _corner_chase(source: Dictionary, clamped: bool) -> int:
 		context.erase("boss_rope_right")
 	var ai := Ai.new()
 	ai.boss_dash_tokens = 0
-	var pos := Vector2(1000, 49)
+	var pos := Vector2(1000, Policy.get_boss_lane_y(1334.0))
 	var velocity := 0.0
 	var previous := 0
 	var reversals := 0

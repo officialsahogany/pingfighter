@@ -22,10 +22,14 @@ func _init() -> void:
 	var registry := Fixture.Registry.new()
 	var ball := BallContext.new()
 	_expect(not Policy.is_full_bleed(760.000061035156) and Policy.get_boss_lane_y(760.000061035156) == 25.0, "760 screen-rounding remains legacy")
+	# 2026-09-20 사용자 결정: 풀블리드 프레임이 상단 바를 전장 밖으로 올린 뒤 PW-6 A 의 24px 하강을 되돌려 보스 열은
+	# 레거시와 같은 25, 활주구슬은 열 + 79 = 104. 정책 값 자체를 봉인해 상수 되돌림(49/128)을 RED 로 잡는다.
+	_expect(Policy.FULL_BLEED_BOSS_LANE_OFFSET == 0.0 and Policy.get_boss_lane_y(1334.0) == 25.0, "full bleed boss row returns to the legacy 25 lane")
+	_expect(Policy.get_boss_orb_y(1334.0) == 104.0 and Policy.get_boss_orb_y(1334.0) - Policy.get_boss_lane_y(1334.0) == 79.0, "full bleed orb keeps the +79 lane gap (rope chord)")
 	# Both transition directions start from the previous row; reset must use the destination policy.
 	for width: float in [1334.0, 760.0, 1334.0]:
 		owner.set("playfield_width", width)
-		var expected := 49.0 if width > 760.0 else 25.0
+		var expected := Policy.get_boss_lane_y(width)
 		_expect(Config.new().build_startup_context(owner).boss_y == expected, "startup row")
 		var reset := Round.new().reset_ball(ball.build_reset_config(owner), {}, {})
 		owner.set("boss_pos", reset.boss_pos)
@@ -47,7 +51,7 @@ func _init() -> void:
 			var legacy := Hud.new().build_layout(Vector2(260, 25), Vector2(760, 750), {"height": 750.0})
 			_expect(legacy.boss_right_top_center.y == 95.0, "760 orb stays at offset + 70")
 		else:
-			_expect(Hud.get_field_anchors(width, 750, "smasher").boss_orb_center.y == 128.0, "full bleed orb row")
+			_expect(Hud.get_field_anchors(width, 750, "smasher").boss_orb_center.y == Policy.get_boss_orb_y(width), "full bleed orb row")
 	for size in [Vector2(1920, 1080), Vector2(2560, 1600), Vector2(3838, 2157), Vector2(3840, 2160)]:
 		var layout := View.new().build_game_layout(size, 1334, 750)
 		var context := {"view_size": size, "game_offset": layout.game_offset, "game_size": layout.game_size, "height": 750.0, "selected_character_type": "smasher", "runtime_skill_levels": {"sensor": 5, "dashgear": 5}, "stage1_dalji_boss_skill_hud_active": true, "stage1_dalji_boss_skill_hud_skills": [{"id": "probe", "status": "ready"}]}
@@ -57,7 +61,7 @@ func _init() -> void:
 		_expect(is_equal_approx((tray.position.y - layout.game_offset.y) / layout.render_scale, 52.0), "tray top is field y52")
 		_expect(not context.boss_skill_card_owned_strip_rect.has_area(), "owned perks reserve no card height")
 		_expect(tray.position.y >= context.boss_skill_card_top_limit, "tray clears top band")
-	print("PW6_BOSS_ROW wide=49 orb=128 tray=52 legacy=25 legacy_orb=70 transitions=3 resolutions=4")
+	print("PW6_BOSS_ROW wide=%d orb=%d tray=52 legacy=25 legacy_orb=70 transitions=3 resolutions=4" % [int(Policy.get_boss_lane_y(1334.0)), int(Policy.get_boss_orb_y(1334.0))])
 	if _failures.is_empty():
 		print("stage1_wide_boss_row_smoke: ok")
 	else:

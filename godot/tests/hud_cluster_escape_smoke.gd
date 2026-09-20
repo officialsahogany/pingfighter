@@ -9,6 +9,7 @@ extends SceneTree
 const Fixture := preload("res://tests/support/hud_obstacle_fixture.gd")
 const Dwell := preload("res://scripts/ball/hud_bumper_dwell_state.gd")
 const Layout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const ObstacleLayout := preload("res://scripts/hud/battle_hud_obstacle_layout.gd")
 const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 
@@ -140,7 +141,7 @@ func _pocket_roll_rejects_outside_contacts() -> void:
 	_expect(Dwell.build_pocket_roll(above, 17.0, BALL_RADIUS, obstacles).is_empty(), "contact on the ring's outer face is not a pocket")
 	var below := GAUGE_CENTER + Vector2.DOWN * (Layout.PILLAR_ORB_RADIUS_BASE + BALL_RADIUS)
 	_expect(Dwell.build_pocket_roll(below, 17.0, BALL_RADIUS, obstacles).is_empty(), "contact under the hub (outside the ring span) is not a pocket")
-	var boss_orb := Vector2(WIDTH - 91.0, 128.0 + Layout.PILLAR_ORB_RADIUS_BASE + BALL_RADIUS)
+	var boss_orb := Vector2(WIDTH - 91.0, Policy.get_boss_orb_y(WIDTH) + Layout.PILLAR_ORB_RADIUS_BASE + BALL_RADIUS)
 	_expect(Dwell.build_pocket_roll(boss_orb, 17.0, BALL_RADIUS, obstacles).is_empty(), "boss orb contact is not a pocket")
 	_expect(Dwell.build_pocket_roll(GAUGE_CONTACT, 17.0, BALL_RADIUS, []).is_empty(), "no obstacle list → no pocket")
 
@@ -181,7 +182,7 @@ func _non_pocket_fifth_contact_launches_to_centre() -> void:
 	var f := Fixture.new()
 	f.context.max_ball_speed = 30.0
 	var processor := Processor.new()
-	var boss_orb := Vector2(WIDTH - 91.0, 128.0)
+	var boss_orb := Vector2(WIDTH - 91.0, Policy.get_boss_orb_y(WIDTH))
 	var contact := boss_orb + Vector2.DOWN * (Layout.PILLAR_ORB_RADIUS_BASE + BALL_RADIUS)
 	var scene := {}
 	for hit in range(1, 6):

@@ -32,7 +32,7 @@ func _run() -> void:
 		_expect(Policy.apply_stage_entry(owner) == 1334.0, "stage entry %d" % stage)
 		owner.boss_pos.y = Policy.get_boss_lane_y(owner.playfield_width)
 		owner.player_pos.y = Policy.get_player_lane_y(owner.playfield_width)
-		_expect(owner.boss_pos.y == 49.0 and owner.player_pos.y == 688.0, "rows %d" % stage)
+		_expect(owner.boss_pos.y == 25.0 and owner.player_pos.y == 688.0, "rows %d" % stage)
 		var context := ball.build_update_context(owner)
 		if stage != 1:
 			_expect(stage1_hud.build_hud_obstacle_cards({"current_stage": stage}, registry).is_empty(), "no invisible Stage 1 cards on stage %d" % stage)

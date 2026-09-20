@@ -26,6 +26,7 @@ const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_conf
 const SmasherSkillOrbTooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const SmasherWarpGateState := preload("res://scripts/characters/smasher_warp_gate_state.gd")
 const SuctionState := preload("res://scripts/characters/smasher_warp_gate_portal_suction_state.gd")
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const FIELD_WIDTH := 760.0
 const WIDE_WIDTH := 1334.0
@@ -556,7 +557,8 @@ func _test_contract3_reverse_leg_right_capture_exits_left_top() -> void:
 	_expect(bool(wide["warp_gate"].is_ball_captured()), "와이드 필드에서도 포획돼야 한다")
 	var wide_exit: Vector2 = SuctionState.get_exit_center(-1, wide["gate_lines"], wide["boss_y"])
 	_expect(is_equal_approx(wide_exit.x, WIDE_WIDTH - 150.0 - SuctionState.WG_EXIT_INSET), "와이드 배출 x 는 우측 로프 경계에서 안쪽 110 이어야 한다")
-	_expect(is_equal_approx(wide_exit.y, 49.0 + SuctionState.WG_EXIT_Y), "와이드 배출 y 는 풀블리드 보스 열(49) + 90 이어야 한다")
+	_expect(is_equal_approx(float(wide["boss_y"]), Policy.get_boss_lane_y(WIDE_WIDTH)), "와이드 하네스 boss_y 는 정책 보스 열이어야 한다")
+	_expect(is_equal_approx(wide_exit.y, float(wide["boss_y"]) + SuctionState.WG_EXIT_Y), "와이드 배출 y 는 풀블리드 보스 열 + 90 이어야 한다")
 
 
 func _test_contract3_fps_scale_correction() -> void:

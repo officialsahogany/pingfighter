@@ -10,7 +10,13 @@ const BOSS_WIDE_MOVEMENT_SCALE_MODE := "width_ratio"
 const PLAYER_WIDE_MOVEMENT_SCALE := 1.5
 const PLAYER_WIDE_DASH_DISTANCE_SCALE := 1.3
 const DEFAULT_BOSS_LANE_Y := 25.0
-const FULL_BLEED_BOSS_LANE_OFFSET := 24.0
+# 풀블리드 보스 열 오프셋. PW-6 A(2026-09-15)는 상단 바가 전장 위 41px 를 덮어 보스 패들 상단 16px 이 가려지자 24 를 내렸다.
+# 풀블리드 프레임(2026-09-18)이 바를 전장 밖 띠(FULL_BLEED_TOP_RESERVE)로 올린 뒤에는 그 근거가 사라졌고, 실플레이에서
+# 보스가 아래로 처져 보였다(사용자 결정 2026-09-20 "보스를 y 축 기준 조금 더 위로"). 레거시 760 과 같은 열 25 로 복귀.
+const FULL_BLEED_BOSS_LANE_OFFSET := 0.0
+# 풀블리드 보스 활주구슬 중심 = 보스 열 + 79 (PW-6 A 의 49→128 관계). 구슬 원(r55)이 보스 패들 밴드(열..열+40)와 만나야
+# hud_rope_context 가 오른쪽 보스 로프를 만들므로, 열이 움직이면 구슬도 같은 양만큼 따라가 로프 현(chord)을 유지한다.
+const FULL_BLEED_BOSS_ORB_LANE_GAP := 79.0
 const DEFAULT_PLAYER_LANE_Y := 700.0
 const FULL_BLEED_PLAYER_LANE_OFFSET := 12.0
 # 풀블리드 프레임(전장 단위, 사용자 결정 2026-09-18 "어떤 모니터든 같은 구도"): 창에 맞추는 것은 전장 750 이 아니라
@@ -40,7 +46,7 @@ static func get_boss_lane_y(width: float) -> float:
 
 
 static func get_boss_orb_y(width: float) -> float:
-	return 128.0 if is_full_bleed(width) else 70.0
+	return get_boss_lane_y(width) + FULL_BLEED_BOSS_ORB_LANE_GAP if is_full_bleed(width) else 70.0
 
 
 static func get_boss_y(owner: Object) -> float:

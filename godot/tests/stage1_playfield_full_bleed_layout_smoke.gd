@@ -43,7 +43,7 @@ func _init() -> void:
 			var anchors := Hud.get_field_anchors(1334.0, 750.0, character)
 			_expect(anchors.gauge_center == Vector2(147, 650), "gauge shared field anchor")
 			_expect(anchors.player_dash_center == Vector2(1243, 653), "player dash anchor")
-			_expect(anchors.boss_orb_center == Vector2(1243, 128), "boss orb anchor")
+			_expect(anchors.boss_orb_center == Vector2(1243, 104), "boss orb anchor (boss lane 25 + 79, 2026-09-20)")
 			_expect(anchors.item_tray_rect == Rect2(1250, 321, 50, 138), "three slot anchor")
 			_expect(anchors.boss_card_origin == Vector2(24, 52), "card origin below top boundary")
 			var context := {"height": 750.0, "selected_character_type": character}

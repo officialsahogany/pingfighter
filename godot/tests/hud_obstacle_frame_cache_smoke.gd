@@ -11,6 +11,7 @@ const AiBuilder := preload("res://scripts/core/battle_update_boss_ai_context_bui
 const BallContext := preload("res://scripts/ball/ball_update_context.gd")
 const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+const Policy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 var _failures: Array[String] = []
 
 class SixSlots extends RefCounted:
@@ -36,8 +37,8 @@ func _check_shared_frame_build() -> void:
 	fixture.owner.set("current_stage", 1)
 	fixture.owner.set("player_paddle_width", 155.0)
 	fixture.owner.set("player_paddle_height", 50.0)
-	# 풀블리드 보스 열(y49): 보스 밴드가 보스 오브(y128, r55)와 만나야 보스 로프가 생긴다.
-	fixture.owner.set("boss_pos", Vector2(617.0, 49.0))
+	# 풀블리드 보스 열(정책 lane): 보스 밴드가 보스 오브(lane + 79, r55)와 만나야 보스 로프가 생긴다.
+	fixture.owner.set("boss_pos", Vector2(617.0, Policy.get_boss_lane_y(1334.0)))
 	await physics_frame
 	var ball_builder := BallContext.new()
 	var config_builder := ConfigBuilder.new()

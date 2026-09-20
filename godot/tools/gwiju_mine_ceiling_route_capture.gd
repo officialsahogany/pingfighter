@@ -22,7 +22,7 @@ class FakeOwner:
 
 	var player_pos := Vector2(1000.0, 688.0)
 	var player_paddle_width := 155.0
-	var boss_pos := Vector2(560.0, 49.0)
+	var boss_pos := Vector2(560.0, PlayfieldWidthPolicy.get_boss_lane_y(1334.0))
 	var boss_paddle_width := 100.0
 	var boss_hitbox_height := 40.0
 	var playfield_width := 1334.0

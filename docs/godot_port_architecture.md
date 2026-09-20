@@ -108,8 +108,13 @@ pool. Enabled renderer fixtures explicitly pass `true`. PSO boot skips the strip
 host; draw step 24 stays because it also warms ward/reverb effects. Common perk
 icon prewarm remains owned by the overlay boot step for TAB and choice screens.
 
-`battle_playfield_width_policy` owns boss lane y49 and orb y128 on full-bleed
-desktops, and legacy y25/orb y70. Startup and round reset select the destination
+`battle_playfield_width_policy` owns the full-bleed boss lane and orb row, and
+legacy y25/orb y70. PW-6 A lowered the full-bleed lane to y49 (orb y128) because
+the top bar then covered the field's top 41 px; after the full-bleed frame
+(2026-09-18) moved the bar into its own band above the field, the user asked for
+the boss to sit higher (2026-09-20), so the full-bleed lane offset is 0 (lane y25,
+same as legacy) and the orb follows the lane at lane + 79 = y104, which keeps the
+boss band/orb rope chord unchanged. Startup and round reset select the destination
 lane; collision, AI, effects, drawing, serve and intro read the actual boss row.
 Phantom expiry/reveal and `hud_rope_context`'s collision band use that row.
 The width comparison tolerates 0.001 field px so screen-rounding of 760 does
@@ -5021,7 +5026,7 @@ collision, laser target, EMP, debris and reward consumers; `CENTER` remains a
 compatibility default only. Cells, wall thickness and orbit radii keep their
 existing sizes. The four boss cards use the shared inside-field wide anchors
 when letterbox width is zero. The boss renderer also places the complete
-normal/super sprite below the wide top strip (sprite top >= boss lane 49),
+normal/super sprite below the wide top strip (sprite top >= the policy boss lane),
 including shake, and carries that visual offset into status overlays. This
 leaves the collision row and the 760 sprite center unchanged. Seals: `stage6_wide_grid_smoke.gd`,
 `stage6_wide_mobile_parity_smoke.gd`, `stage6_wide_boss_guard_rate_smoke.gd` and

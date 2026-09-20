@@ -137,7 +137,7 @@ func _run() -> void:
 			var turn := TurnSpy.new()
 			predictor.set("_turn_inertia_resolver", turn)
 			predictor._simulated_evasion_clears_the_ball(
-				{"width": width, "boss_center_x": width - 100.0, "boss_y": 49.0},
+				{"width": width, "boss_center_x": width - 100.0, "boss_y": Policy.get_boss_lane_y(width)},
 				Vector2(width - 100.0, 300), Vector2(0, -10), 1.0, 100.0,
 				width - 100.0, -1.0, 150.0, 70.0)
 			_expect(turn.first_center == width - 100.0, "prediction simulation consumes width without play_right")
