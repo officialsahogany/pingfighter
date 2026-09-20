@@ -203,6 +203,8 @@ func _test_recoil_and_animation() -> void:
 		near(actor.get("player_hit_frame", -1), 1.0, "leg15 slash frame")
 		near(actor.get("player_hit_side", 0), row[1], "leg15 slash facing")
 		near(actor.get("player_hit_lunge_x", -1), 0.0, "leg15 no visual-only lunge")
+		# 참격은 발차기(기본 타격 시트)가 아니라 칼 휘두르기 시트로 그린다(2026-09-20).
+		expect(str(actor.get("player_hit_variant", "")) == "viper_slash", "leg15 slash draws the sword-swing variant")
 		for index in range(35):
 			tick(f, {"left_pressed": true, "up_pressed": true, "down_pressed": true}, 1260 + index * 10, 0.01)
 			near(f.player_pos.y, 560.0, "leg4 recoil preserves y")

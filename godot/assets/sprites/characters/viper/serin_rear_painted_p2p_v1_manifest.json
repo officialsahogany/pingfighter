@@ -28,7 +28,8 @@
       "hover_left_v2": "user: hover always faced right -> new pose Hover Left Jaw (left jaw/ear visible, ponytail to the right, like the left kick anchor) + hover bob loop pose->same pose",
       "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]",
       "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly",
-      "blade_fire_v2": "user clarified: item 3 meant the AXIS spin AFTER the blade is fired (phase 2, blade_fire sheet), not the pre-fire tumble. The legacy pixel blade_fire sheet is an airborne yaw turnaround (back->side->front->side->back); v1 was a standing throw. v2 = Blade Throw Release -> same pose with an explicit one-turn vertical-axis spin prompt, 24f regenerated, monotonic frames [1,5,7,10,12,14,16,19] (60ms loop = one turn per 480ms, 2-3 turns over the 66/90-frame rest phase)"
+      "blade_fire_v2": "user clarified: item 3 meant the AXIS spin AFTER the blade is fired (phase 2, blade_fire sheet), not the pre-fire tumble. The legacy pixel blade_fire sheet is an airborne yaw turnaround (back->side->front->side->back); v1 was a standing throw. v2 = Blade Throw Release -> same pose with an explicit one-turn vertical-axis spin prompt, 24f regenerated, monotonic frames [1,5,7,10,12,14,16,19] (60ms loop = one turn per 480ms, 2-3 turns over the 66/90-frame rest phase)",
+      "slash_v1": "user: wall-leap-raid left click and the ricochet-slash (검기파) fire must be a SWORD SWING, not the basic-hit kick sheet. New player_hit_variant \"viper_slash\" route -> slash L/R sheets (impact on frame 3 like the SLASH_IMPACT_FRAME contract). Left = Rear Left Anchor -> Slash Left Impact (SL1 f2,3,5,7) + Slash Left Impact -> anchor (SL2 f1,3,5,7); Right = Original -> Slash Right Impact (SR1 f2,4,6,7) + back (SR2 f0,4,6,7; f1-3 had a purple glitch and were skipped). Kick sheets stay the basic hit."
     }
   },
   "sampling": "linear (painted)",
@@ -320,6 +321,30 @@
       ],
       "cell": 160,
       "sha256": "a64dffcc9db8d4e3578c6a3eaf200ab7adad1d7478a516b6fed35536956db263"
+    },
+    {
+      "key": "slash_left",
+      "texture_key": "viper_player_slash_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_slash_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "09361ed3d195d42e950fa0e1767d1a35e9284d66071fb0486c36a064df85c937"
+    },
+    {
+      "key": "slash_right",
+      "texture_key": "viper_player_slash_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_slash_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "4c2a446bd26d5a8cf2ffdcabff50e00d13e9e2a4ccf5bdf889b6848edcedd052"
     }
   ]
 }

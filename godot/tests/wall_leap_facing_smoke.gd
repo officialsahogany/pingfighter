@@ -5,8 +5,12 @@ const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_
 
 const WALK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_run_left_p2p_v1_4x2_160.png"
 const WALK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_run_right_p2p_v1_4x2_160.png"
-const ATTACK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
-const ATTACK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
+# 좌클릭 검기 = 칼 휘두르기 시트(2026-09-20 사용자 지적: 발차기가 아니라 칼). 발차기
+# 시트는 폴백/기본 타격 전용이라 라우터가 그쪽으로 새면 RED 여야 한다.
+const ATTACK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_left_p2p_v1_4x2_160.png"
+const ATTACK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_right_p2p_v1_4x2_160.png"
+const KICK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
+const KICK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
 const BLADE_TRAIL_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_trail_imagegen_v1.png"
 const BLADE_BURST_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_slash_burst_imagegen_v1.png"
 
@@ -17,12 +21,15 @@ var _walk_left: Texture2D
 var _walk_right: Texture2D
 var _attack_left: Texture2D
 var _attack_right: Texture2D
+var _kick_left: Texture2D
+var _kick_right: Texture2D
 
 
 func _init() -> void:
 	_load_actor_sheets()
 	_verify_runtime_prewarm_contract()
 	_verify_walk_direction_and_idle_latch()
+	_verify_walk_cycle_advances_with_travel()
 	_verify_slash_sheet_and_blade_direction(-1)
 	_verify_slash_sheet_and_blade_direction(1)
 	_finish()
@@ -33,14 +40,18 @@ func _load_actor_sheets() -> void:
 	_walk_right = load(WALK_RIGHT_PATH) as Texture2D
 	_attack_left = load(ATTACK_LEFT_PATH) as Texture2D
 	_attack_right = load(ATTACK_RIGHT_PATH) as Texture2D
+	_kick_left = load(KICK_LEFT_PATH) as Texture2D
+	_kick_right = load(KICK_RIGHT_PATH) as Texture2D
 	_expect(_walk_left != null and _walk_right != null, "both authored Viper walk sheets must load")
 	_expect(_attack_left != null and _attack_right != null, "both authored Viper sword-swing sheets must load")
+	_expect(_kick_left != null and _kick_right != null, "both authored Viper kick (basic hit) sheets must load")
+	_expect(_attack_left != _kick_left and _attack_right != _kick_right, "픽스처 무효: 칼 시트와 발차기 시트가 같은 리소스다")
 
 
 func _verify_runtime_prewarm_contract() -> void:
 	var fixture: Dictionary = _support.make_fixture()
 	fixture["runtime"].prewarm_assets()
-	for path in [ATTACK_LEFT_PATH, ATTACK_RIGHT_PATH, BLADE_TRAIL_PATH, BLADE_BURST_PATH]:
+	for path in [ATTACK_LEFT_PATH, ATTACK_RIGHT_PATH, KICK_LEFT_PATH, KICK_RIGHT_PATH, BLADE_TRAIL_PATH, BLADE_BURST_PATH]:
 		_expect(ResourceLoader.has_cached(path), "runtime prewarm must cache %s before first visible use" % path)
 
 
@@ -71,6 +82,33 @@ func _verify_walk_direction_and_idle_latch() -> void:
 	_expect(not bool(right_resolved.get("flip_h", true)), "right movement must use its authored sheet without mirroring")
 
 
+func _verify_walk_cycle_advances_with_travel() -> void:
+	# 잠입 중 좌우 이동: 배틀 player_speed 는 0 으로 보고되어 공용 오도미터가 서므로
+	# 이 런타임이 이동 거리로 걷기 프레임을 굴려야 한다(2026-09-20 "정지 상태로 미끄러짐").
+	var fixture: Dictionary = _support.make_fixture()
+	_support.enter(fixture)
+	_support.advance_to_infiltrating(fixture)
+	var frames_seen := {}
+	for index in range(40):
+		_support.route_once(fixture, {"direction": -1.0})
+		frames_seen[int(fixture["runtime"].get_actor_draw_context().get("player_sprite_frame", -1))] = true
+	_expect(frames_seen.size() >= 4, "40 frames of leftward infiltration travel must cycle through at least 4 walk frames, saw %s" % [frames_seen.keys()])
+	_expect(not frames_seen.has(-1), "infiltration walk must publish player_sprite_frame")
+	_support.route_once(fixture, {})
+	_expect(int(fixture["runtime"].get_actor_draw_context().get("player_sprite_frame", -1)) == 0, "stopping must reset the infiltration walk cycle to frame 0")
+	# 벽에 막혀 실제 이동이 0 이면 프레임도 멈춘다(제자리 걸음 금지).
+	var pinned: Dictionary = _support.make_fixture()
+	_support.enter(pinned)
+	_support.advance_to_infiltrating(pinned)
+	for index in range(400):
+		_support.route_once(pinned, {"direction": -1.0})
+	var wall_frame := int(pinned["runtime"].get_actor_draw_context().get("player_sprite_frame", -1))
+	for index in range(10):
+		_support.route_once(pinned, {"direction": -1.0})
+	_expect(is_zero_approx(float(pinned["runtime"].wall_leap_state.current_pos.x)), "픽스처 무효: 400 프레임 좌이동 뒤에도 왼쪽 벽에 닿지 않았다")
+	_expect(int(pinned["runtime"].get_actor_draw_context().get("player_sprite_frame", -1)) == wall_frame, "pressing into the wall with zero travel must not advance the walk cycle")
+
+
 func _verify_slash_sheet_and_blade_direction(direction: int) -> void:
 	var fixture: Dictionary = _support.make_fixture()
 	_support.enter(fixture)
@@ -84,7 +122,9 @@ func _verify_slash_sheet_and_blade_direction(direction: int) -> void:
 	_expect(int(windup_context.get("player_hit_side", 0)) == direction, "sword swing side must equal the latched movement facing")
 	var windup_resolved := _resolve(windup_context, false)
 	var expected_attack: Texture2D = _attack_left if direction < 0 else _attack_right
+	_expect(str(windup_context.get("player_hit_variant", "")) == "viper_slash", "SLASH must flag the sword-swing variant so the router leaves the kick sheet")
 	_expect(windup_resolved.get("texture", null) == expected_attack, "Stage1 sprite router must resolve the matching authored sword-swing sheet")
+	_expect(windup_resolved.get("texture", null) != (_kick_left if direction < 0 else _kick_right), "SLASH must not draw the basic-hit kick sheet")
 	_expect(not bool(windup_resolved.get("flip_h", true)), "sword swing must not mirror the opposite attack sheet")
 
 	_support.advance_frames(fixture, 6)
@@ -108,8 +148,11 @@ func _resolve(runtime_context: Dictionary, move_active: bool) -> Dictionary:
 		"selected_character_type": "viper",
 		"player_walk_left_texture": _walk_left,
 		"player_walk_right_texture": _walk_right,
-		"player_attack_left_sheet": _attack_left,
-		"player_attack_right_sheet": _attack_right,
+		"player_attack_left_sheet": _kick_left,
+		"player_attack_right_sheet": _kick_right,
+		"viper_slash_left_sheet": _attack_left,
+		"viper_slash_right_sheet": _attack_right,
+		"has_viper_slash_sheet": true,
 		"player_directional_walk_cell_width": 160.0,
 		"player_directional_walk_cell_height": 160.0,
 		"player_directional_walk_grid_cols": 4,

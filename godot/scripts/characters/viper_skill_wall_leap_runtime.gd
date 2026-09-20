@@ -26,6 +26,8 @@ const RMB_INPUT_LOCK_SECONDS := 0.25
 const BALL_MOTION_MULTIPLIER := 0.50
 const SLASH_FRAME_SECONDS := 0.032
 const SLASH_FRAME_COUNT := 8
+const WALK_FRAME_SECONDS := 0.10
+const WALK_FRAME_COUNT := 8
 const SLASH_IMPACT_FRAME := 3
 const SLASH_ANIMATION_SECONDS := SLASH_FRAME_SECONDS * SLASH_FRAME_COUNT
 const BLADE_SPEED_PER_FRAME := 14.0
@@ -70,13 +72,19 @@ const KNOCKBACK_FRAMES := 18.0
 const KNOCKBACK_DECAY := 0.88
 const RETURN_COLLISION_COOLDOWN := 6.0
 
-const ATTACK_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH
-const ATTACK_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH
+# 좌클릭 검기는 칼 휘두르기 시트(player_hit_variant "viper_slash")로 그린다. 기본 타격
+# 시트(발차기)는 시트가 없을 때의 폴백이라 둘 다 프리웜한다.
+const ATTACK_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_SLASH_LEFT_SHEET_PATH
+const ATTACK_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH
+const KICK_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH
+const KICK_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH
 const BLADE_TRAIL_TEXTURE_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_trail_imagegen_v1.png"
 const BLADE_BURST_TEXTURE_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_slash_burst_imagegen_v1.png"
 const PREWARM_PATHS := [
 	ATTACK_LEFT_SHEET_PATH,
 	ATTACK_RIGHT_SHEET_PATH,
+	KICK_LEFT_SHEET_PATH,
+	KICK_RIGHT_SHEET_PATH,
 	BLADE_TRAIL_TEXTURE_PATH,
 	BLADE_BURST_TEXTURE_PATH,
 ]
@@ -89,6 +97,12 @@ var tween_start_pos := Vector2.ZERO
 var tween_target_pos := Vector2.ZERO
 var facing_dir := 1
 var lateral_motion_dir := 0
+# 잠입 중 좌우 이동은 이 런타임이 current_pos 를 직접 움직이고 배틀 player_speed 는
+# 0 으로 보고하므로, 공용 애니메이션 상태의 걷기 오도미터가 돌지 않아 걷기 시트
+# 0 프레임이 미끄러져 보였다(사용자 지적 2026-09-20). 여기서 같은 규칙(이동 거리
+# 기반, 멈추면 0 프레임)으로 걷기 프레임을 굴려 draw 컨텍스트에 싣는다.
+var walk_odometer_px := 0.0
+var walk_frame := 0
 var slash_animation_elapsed_seconds := 0.0
 var slash_presentation_active := false
 var blade_active := false
@@ -346,6 +360,7 @@ func get_actor_draw_context() -> Dictionary:
 		"player_speed": float(lateral_motion_dir),
 		"player_sprite_modulate": _get_actor_sprite_modulate(body_heat_ratio),
 		"player_walk_direction": facing_dir,
+		"player_sprite_frame": walk_frame if lateral_motion_dir != 0 else 0,
 		"viper_wall_leap_raid_visual_y_offset": maxf(0.0, INFILTRATION_VISUAL_MIN_Y - current_pos.y),
 		"viper_wall_leap_raid_active": true,
 		"viper_wall_leap_raid_state": state,
@@ -366,6 +381,8 @@ func get_actor_draw_context() -> Dictionary:
 			"player_hit_lunge_y": 0.0,
 			"player_hit_scale_x": 0.0,
 			"player_hit_scale_y": 0.0,
+			# 좌클릭 검기는 발차기(기본 타격 시트)가 아니라 칼 휘두르기다.
+			"player_hit_variant": "viper_slash",
 		}, true)
 	return context
 
@@ -438,6 +455,8 @@ func reset() -> void:
 	tween_target_pos = Vector2.ZERO
 	facing_dir = 1
 	lateral_motion_dir = 0
+	walk_odometer_px = 0.0
+	walk_frame = 0
 	slash_animation_elapsed_seconds = 0.0
 	slash_presentation_active = false
 	blade_active = false
@@ -604,13 +623,23 @@ func _update_lateral_position(delta: float, config: Dictionary, input_snapshot: 
 	var direction := clampf(float(input_snapshot.get("direction", 0.0)), -1.0, 1.0)
 	if absf(direction) <= 0.01:
 		lateral_motion_dir = 0
+		walk_odometer_px = 0.0
+		walk_frame = 0
 		return
 	facing_dir = 1 if direction > 0.0 else -1
 	lateral_motion_dir = facing_dir
 	var speed := maxf(0.0, float(config.get("paddle_speed", 4.0))) * 60.0
 	var width := maxf(1.0, float(config.get("width", 760.0)))
 	var paddle_width := maxf(1.0, float(config.get("paddle_width", config.get("player_paddle_width", 155.0))))
+	var previous_x := current_pos.x
 	current_pos.x = clampf(current_pos.x + direction * speed * delta, 0.0, maxf(0.0, width - paddle_width))
+	# 공용 걷기 오도미터와 같은 예산(최고 속도 x 60fps x 0.10s)으로 한 프레임씩 굴린다.
+	# 벽에 막혀 실제 이동이 0 이면 프레임도 멈춘다(제자리 걸음 금지).
+	var distance_budget := maxf(1.0, maxf(0.0, float(config.get("paddle_speed", 4.0))) * 60.0 * WALK_FRAME_SECONDS)
+	walk_odometer_px += absf(current_pos.x - previous_x)
+	if walk_odometer_px >= distance_budget:
+		walk_odometer_px -= distance_budget
+		walk_frame = (walk_frame + 1) % WALK_FRAME_COUNT
 
 
 func _spawn_blade(config: Dictionary, deps: Dictionary) -> void:

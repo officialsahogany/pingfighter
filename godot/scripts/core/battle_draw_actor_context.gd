@@ -273,6 +273,10 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var player_attack_left_sheet: Variant = _get_value(textures, "player_attack_left_sheet") if use_smasher_textures else (_get_value(textures, "viper_player_attack_left_sheet") if is_viper else (_get_value(textures, "optimus_player_attack_left_sheet") if is_optimus else (_get_value(textures, "blacksmith_player_attack_left_sheet") if is_blacksmith else null)))
 	var player_attack_right_sheet: Variant = _get_value(textures, "player_attack_right_sheet") if use_smasher_textures else (_get_value(textures, "viper_player_attack_right_sheet") if is_viper else (_get_value(textures, "optimus_player_attack_right_sheet") if is_optimus else (_get_value(textures, "blacksmith_player_attack_right_sheet") if is_blacksmith else null)))
 	var player_attack_sheet: Variant = _get_value(textures, "player_attack_sheet") if use_smasher_textures else null
+	# 세린 칼 휘두르기(월담야습 좌클릭 / 검기파): 타격 변형 "viper_slash" 가 켜진 프레임에서만 기본 타격 시트 대신 그린다.
+	var viper_slash_left_sheet: Variant = _get_value(textures, "viper_player_slash_left_sheet") if is_viper else null
+	var viper_slash_right_sheet: Variant = _get_value(textures, "viper_player_slash_right_sheet") if is_viper else null
+	var has_viper_slash_sheet: bool = is_viper and (viper_slash_left_sheet is Texture2D or viper_slash_right_sheet is Texture2D)
 	var blacksmith_thor_shield_deploy_sheet: Variant = _get_value(textures, "blacksmith_player_thor_shield_deploy_sheet") if is_blacksmith else null
 	var has_blacksmith_thor_shield_deploy_sheet: bool = blacksmith_thor_shield_deploy_sheet is Texture2D
 	var blacksmith_thor_shield_stretch_texture: Variant = _get_value(textures, "blacksmith_thor_shield_stretch_texture") if is_blacksmith else null
@@ -587,6 +591,9 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		"player_hit_right_strip_texture": player_hit_right_strip_texture,
 		"player_attack_left_sheet": player_attack_left_sheet,
 		"player_attack_right_sheet": player_attack_right_sheet,
+		"viper_slash_left_sheet": viper_slash_left_sheet,
+		"viper_slash_right_sheet": viper_slash_right_sheet,
+		"has_viper_slash_sheet": has_viper_slash_sheet,
 		"player_attack_sheet": player_attack_sheet,
 		"blacksmith_thor_shield_deploy_sheet": blacksmith_thor_shield_deploy_sheet,
 		"has_blacksmith_thor_shield_deploy_sheet": has_blacksmith_thor_shield_deploy_sheet,

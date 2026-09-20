@@ -128,6 +128,29 @@ v1 3장은 삭제, 매니페스트 path/sha 갱신, 인셋 표 재생성. 실창
 hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡처 추가 → 13캡처.
 `vulkan_760x750_feedback_v2_3x.png` = idle / hover_left / hover_right / tumble 크롭.
 
+## 월담야습 / 검기파 피드백 (2026-09-20, 사용자 2건)
+
+1. **월담야습 잠입 중 좌우 이동이 정지 포즈로 미끄러짐** → 원인: 런타임이 배틀
+   `player_speed` 를 0 으로 보고하고 `current_pos` 를 직접 움직이므로 공용
+   `player_actor_animation_state` 의 이동거리 오도미터가 서고, draw 컨텍스트의
+   `player_speed=lateral_motion_dir` 로 걷기 시트만 골라져 0 프레임이 미끄러짐.
+   수리 = `viper_skill_wall_leap_runtime` 이 같은 규칙(최고속도x60x0.10 px 예산, 멈추면
+   0, 벽에 막혀 이동 0 이면 정지)으로 `walk_frame` 을 굴려 `player_sprite_frame` 으로
+   덮어쓴다. 씰 `wall_leap_facing_smoke` 걷기 사이클 레그(40프레임에 4프레임 이상·정지 0·
+   벽 밀기 0). 반증: 프레임을 0 고정하면 RED.
+2. **월담야습 좌클릭 검기 / 검기파 참격이 발차기 모션** → 둘 다 공용 `player_hit_*`
+   경로로 기본 타격(옆차기) 시트를 그리고 있었다(옛 도트도 동일). 새 변형 키
+   `player_hit_variant = "viper_slash"` 를 두 런타임의 draw 컨텍스트가 싣고, 라우터
+   `_get_player_directional_attack_texture` 가 그때만 칼 시트(`viper_slash_left/right_sheet`,
+   없으면 발차기 폴백)를 고른다. 시트 = `serin_rear_slash_{left,right}_p2p_v1_4x2_160.png`
+   (Rear Left Anchor/Original → Slash Impact 포즈 → 앵커, 임팩트 = 프레임 3 =
+   `SLASH_IMPACT_FRAME` 계약, SR2 f1~3 보라 글리치 프레임은 제외). 경로 상수·
+   battle_resources 스펙/캐시·draw 컨텍스트·월담야습 프리웜(칼+발차기 둘 다)·매니페스트
+   26장·인셋 표. 씰: `wall_leap_facing_smoke`(변형 플래그·칼 시트 해석·발차기 시트 배제)·
+   `viper_ricochet_slash_smoke` leg15(변형 플래그). 반증: 플래그 제거 시 RED 8건.
+   실창 QA 하네스에 월담야습 SLASH 포크 좌/우 캡처 추가(15캡처).
+   `slash_left_right_v1_2x.png`.
+
 ## 남은 것
 
 - 체공 시각 언어(제트팩 하드웨어 vs 부유+바람결) 사용자 결정.

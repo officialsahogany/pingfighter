@@ -574,7 +574,9 @@ func get_actor_draw_context() -> Dictionary:
 			"player_hit_timer": SLASH_FRAME_SECONDS * SLASH_FRAME_COUNT - swing_elapsed,
 			"player_hit_anim_duration": SLASH_FRAME_SECONDS * SLASH_FRAME_COUNT,
 			"player_hit_effective_anim_duration": SLASH_FRAME_SECONDS * SLASH_FRAME_COUNT,
-			"player_hit_lunge_x": 0.0, "player_hit_lunge_y": 0.0, "player_hit_scale_x": 0.0, "player_hit_scale_y": 0.0}, true)
+			"player_hit_lunge_x": 0.0, "player_hit_lunge_y": 0.0, "player_hit_scale_x": 0.0, "player_hit_scale_y": 0.0,
+			# 검기파 참격은 발차기(기본 타격 시트)가 아니라 칼 휘두르기다(사용자 지적 2026-09-20).
+			"player_hit_variant": "viper_slash"}, true)
 	return context
 
 

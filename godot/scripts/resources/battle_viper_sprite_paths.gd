@@ -11,6 +11,10 @@ const VIPER_PLAYER_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/vipe
 const VIPER_PLAYER_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_run_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
+# 칼 휘두르기(월담야습 좌클릭 검기 / 검기파 참격). 기본 타격(발차기) 시트와 같은 4x2 8f 계약,
+# player_hit_variant == "viper_slash" 일 때만 기본 타격 시트 대신 쓰인다.
+const VIPER_PLAYER_SLASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_left_p2p_v1_4x2_160.png"
+const VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_WALL_CLING_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_wall_cling_left_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_WALL_CLING_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_wall_cling_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_WALL_FLIGHT_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_wall_flight_left_p2p_v1_4x2_160.png"

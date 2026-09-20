@@ -971,6 +971,17 @@ func _get_viper_wall_cling_sprite_region(context: Dictionary) -> Rect2:
 
 func _get_player_directional_attack_texture(context: Dictionary) -> Variant:
 	var side: int = int(context.get("player_hit_side", context.get("player_walk_direction", 1)))
+	# 세린 칼 휘두르기 변형(월담야습 좌클릭 검기 / 검기파 참격): 같은 8f 타격 프레임
+	# 계약을 타되 발차기 시트 대신 칼 시트를 고른다. 시트가 없으면 기본 타격으로 폴백.
+	if str(context.get("player_hit_variant", "")) == "viper_slash" and bool(context.get("has_viper_slash_sheet", false)):
+		var slash_primary := "viper_slash_left_sheet" if side < 0 else "viper_slash_right_sheet"
+		var slash_fallback := "viper_slash_right_sheet" if side < 0 else "viper_slash_left_sheet"
+		var slash_texture = context.get(slash_primary, null)
+		if slash_texture is Texture2D:
+			return slash_texture
+		slash_texture = context.get(slash_fallback, null)
+		if slash_texture is Texture2D:
+			return slash_texture
 	var primary_key := "player_attack_left_sheet" if side < 0 else "player_attack_right_sheet"
 	var fallback_key := "player_attack_right_sheet" if side < 0 else "player_attack_left_sheet"
 	var texture = context.get(primary_key, null)

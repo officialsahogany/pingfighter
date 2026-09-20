@@ -186,6 +186,21 @@ func _run() -> void:
 	skill_runtime.blade_motion_phase = 0
 	battle.set("player_pos", anchor_pos)
 	await _tick()
+	# 월담야습 좌클릭 검기 = 칼 휘두르기 시트(발차기 아님, 2026-09-20). 포즈만 포크해 그린다.
+	var wall_leap: Object = skill_runtime.wall_leap_state
+	wall_leap.state = wall_leap.STATE_SLASH
+	wall_leap.current_pos = anchor_pos
+	wall_leap.facing_dir = -1
+	wall_leap.slash_presentation_active = true
+	wall_leap.slash_animation_elapsed_seconds = wall_leap.SLASH_FRAME_SECONDS * 3.0
+	if not await _capture("wall_leap_slash_left", "serin_rear_slash_left_"):
+		return
+	wall_leap.facing_dir = 1
+	if not await _capture("wall_leap_slash_right", "serin_rear_slash_right_"):
+		return
+	wall_leap.reset()
+	battle.set("player_pos", anchor_pos)
+	await _tick()
 	var file := FileAccess.open(_output.path_join("runtime_frames.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(_records, "\t"))
 	file.close()
