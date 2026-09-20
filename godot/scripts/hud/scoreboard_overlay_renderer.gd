@@ -6,6 +6,7 @@ const ScoreboardOverlayHeaderRenderer := preload("res://scripts/hud/scoreboard_o
 const ScoreboardOverlayScorePanelRenderer := preload("res://scripts/hud/scoreboard_overlay_score_panel_renderer.gd")
 const ScoreboardOverlayFooterRenderer := preload("res://scripts/hud/scoreboard_overlay_footer_renderer.gd")
 const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
+const ScoreboardOverlayAzaleaPetalRenderer := preload("res://scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd")
 
 const DIM_ALPHA := 180.0 / 255.0
 const WideFloor := preload("res://scripts/stages/common/wide_floor_extension.gd")
@@ -26,6 +27,7 @@ var header_renderer: Object = ScoreboardOverlayHeaderRenderer.new()
 var score_panel_renderer: Object = ScoreboardOverlayScorePanelRenderer.new()
 var footer_renderer: Object = ScoreboardOverlayFooterRenderer.new()
 var victory_renderer: Object = ScoreboardOverlayVictoryRenderer.new()
+var petal_renderer: Object = ScoreboardOverlayAzaleaPetalRenderer.new()
 var _ember_panel_payload: Dictionary = {"active": false, "player": 0, "boss": 0, "timer": 0.0, "event": {}}
 
 
@@ -99,6 +101,19 @@ func draw(
 	_draw_shadow_backdrop(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha)
 	_perf_end(perf_logger, "scoreboard.overlay.shadow", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	# 최종 승리 진달래 꽃잎 벽: 그림자 딤 위, 빛줄기·박·두루마리·초상 명판 아래 (사용자 결정 2026-09-20).
+	if alpha > 0.001 and player_stage_clear:
+		petal_renderer.draw(
+			canvas,
+			gameplay_width,
+			gameplay_height,
+			WideFloor.grade_band_field_px(draw_context, gameplay_width),
+			alpha,
+			scoreboard_timer,
+			_get_winner_shadow_rect(_get_result_focus_side(hud_state), draw_context, gameplay_width, gameplay_height)
+		)
+	_perf_end(perf_logger, "scoreboard.overlay.petals", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_draw_stage_light_beams(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha, animation_frame)
 	_perf_end(perf_logger, "scoreboard.overlay.light", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -170,6 +185,11 @@ func draw(
 			hud_state.has_method("is_ember_mode") and bool(hud_state.is_ember_mode())
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.footer", sample_start)
+
+
+# 부트 프리웜 소유자 (GRT-063): 꽃잎 아틀라스/UV 는 여기서만 준비된다.
+func prewarm_victory_petals() -> bool:
+	return bool(ScoreboardOverlayAzaleaPetalRenderer.prewarm_assets())
 
 
 func _build_ember_panel_payload(hud_state: Object) -> Dictionary:

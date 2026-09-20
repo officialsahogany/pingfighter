@@ -1,0 +1,415 @@
+extends RefCounted
+
+# 최종 승리 점수판 뒤 진달래 꽃잎 벽 (사용자 결정 2026-09-20).
+#
+# 레퍼런스: Sclash 라운드 승리 벚꽃 전환 — 화면 1/8~1/5 크기의 붓질 꽃잎이
+# 위·좌우 위 모서리에서 쏟아져 들어와 화면을 덮는다. 환격전은 조선풍이므로
+# 진달래(분홍 자주, 끝이 살짝 갈라진 긴 타원 꽃잎)로 옮긴다.
+#
+# 그리기 자리: `scoreboard_overlay_renderer.draw` 의 그림자 딤 다음, 빛줄기·박·
+# 두루마리·초상 명판 이전. 동그라미 친 세 요소(점수판·승리 초상·박)가 전부
+# 앞에 오도록 z 순서를 따로 만들지 않고 즉시 모드 체인 순서만 쓴다.
+#
+# 계약
+#   - 타임라인은 점수판 타이머 하나에서만 파생한다 (박 열림 0.62s 와 같은 축).
+#     별도 상태·정리 코드가 없고, 오버레이 알파가 0 이면 함께 사라진다.
+#   - 배치는 격자 + 해시 지터의 고정 배치표다. RNG 를 쓰지 않는다 (게임 RNG 무접촉).
+#   - 승자 스포트라이트 타원(`_get_winner_shadow_rect`) 안쪽 꽃잎은 그리지 않는다.
+#   - draw 경로는 할당·이미지 작업·리소스 조회를 하지 않는다. 텍스처·UV 는
+#     부트 프리웜(`prewarm_assets`)에서만 만든다 (GRT-003 / GRT-063).
+#   - 회전 쿼드는 `draw_primitive` 텍스처 쿼드로 낸다 (GRT-066). `draw_set_transform`
+#     은 배틀 캔버스 변환을 되돌리므로 쓰지 않는다 (GRT-061).
+#
+# 자산
+#   imagegen(Codex) 아틀라스 `ATLAS_PATH` (4x2 셀, 셀당 꽃잎 1장, 투명 배경) 가
+#   있으면 그것을 쓰고, 없으면 절차 베이크 4장(+좌우 뒤집기 4) 으로 대체한다.
+#   지시문: docs/victory_azalea_petals_imagegen_codex_directive_2026_09_20.md
+
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
+
+const ATLAS_PATH := "res://assets/sprites/hud/scoreboard_victory_azalea_petals_imagegen_v1.png"
+const ATLAS_COLS := 4
+const ATLAS_ROWS := 2
+const CELL_COUNT := ATLAS_COLS * ATLAS_ROWS
+
+const PROCEDURAL_CELL := 96
+const PROCEDURAL_SHAPES := 4
+
+# 타임라인 — 박이 터지는 프레임에 첫 꽃잎이 들어온다.
+const ENTRY_START: float = ScoreboardOverlayVictoryRenderer.CELEBRATION_OPEN_START
+const ENTRY_DURATION := 0.42
+const ENTRY_STAGGER := 0.34
+const ENTRY_ALPHA_PORTION := 0.35
+
+# 배치표 — 앞 겹(큰 꽃잎)과 뒤 겹(작고 어두운 꽃잎). 화면 밖 6% 까지 깔아
+# 가장자리에서 잘린 꽃잎이 보이게 한다 (와이드 세로 띠는 band 로 확장).
+const FRONT_COLS := 7
+const FRONT_ROWS := 7
+const BACK_COLS := 6
+const BACK_ROWS := 6
+const EDGE_BLEED := 0.06
+const FRONT_SIZE_RATIO := 0.27
+const BACK_SIZE_RATIO := 0.19
+const PETAL_ASPECT := 0.62
+const JITTER_RATIO := 0.55
+const PETAL_ALPHA := 0.94
+const BACK_TINT := Color(0.74, 0.66, 0.72, 1.0)
+const FRONT_TINT := Color(1.0, 1.0, 1.0, 1.0)
+const EXCLUSION_GROW := 1.22
+
+const DRIFT_X := 7.0
+const DRIFT_Y := 5.0
+const DRIFT_ROT := 0.075
+
+# 진달래 팔레트 (절차 베이크 전용, imagegen 은 자체 채색).
+const AZALEA_DEEP := Color(0.78, 0.30, 0.52, 1.0)
+const AZALEA_MID := Color(0.90, 0.53, 0.70, 1.0)
+const AZALEA_LIGHT := Color(0.97, 0.78, 0.86, 1.0)
+const AZALEA_THROAT := Color(0.62, 0.20, 0.40, 1.0)
+
+static var _atlas_texture: Texture2D = null
+static var _cell_uvs: Array[PackedVector2Array] = []
+static var _asset_source := ""
+static var _prewarmed := false
+
+var last_draw_count := 0
+var _points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+
+
+# ---------------------------------------------------------------- prewarm
+
+static func prewarm_assets() -> bool:
+	if _prewarmed and _atlas_texture != null:
+		return true
+	_cell_uvs.clear()
+	if ProjectResourceLoader.texture_resource_exists(ATLAS_PATH):
+		var texture: Texture2D = ProjectResourceLoader.load_texture(
+			ATLAS_PATH,
+			"Victory azalea petal atlas is missing: %s",
+			"Failed to load victory azalea petal atlas: %s"
+		)
+		if texture != null:
+			_atlas_texture = texture
+			_asset_source = "imagegen"
+			for row in range(ATLAS_ROWS):
+				for col in range(ATLAS_COLS):
+					_cell_uvs.append(_cell_uv(col, row, ATLAS_COLS, ATLAS_ROWS, false))
+	if _atlas_texture == null:
+		_atlas_texture = _bake_procedural_atlas()
+		_asset_source = "procedural"
+		for shape in range(PROCEDURAL_SHAPES):
+			_cell_uvs.append(_cell_uv(shape, 0, PROCEDURAL_SHAPES, 1, false))
+		for shape in range(PROCEDURAL_SHAPES):
+			_cell_uvs.append(_cell_uv(shape, 0, PROCEDURAL_SHAPES, 1, true))
+	_prewarmed = _atlas_texture != null and not _cell_uvs.is_empty()
+	return _prewarmed
+
+
+static func release_assets_for_tests() -> void:
+	_atlas_texture = null
+	_cell_uvs.clear()
+	_asset_source = ""
+	_prewarmed = false
+
+
+static func get_asset_status() -> Dictionary:
+	return {
+		"ready": _prewarmed,
+		"source": _asset_source,
+		"cells": _cell_uvs.size(),
+	}
+
+
+static func _cell_uv(col: int, row: int, cols: int, rows: int, flip_x: bool) -> PackedVector2Array:
+	var u0: float = float(col) / float(cols)
+	var u1: float = float(col + 1) / float(cols)
+	var v0: float = float(row) / float(rows)
+	var v1: float = float(row + 1) / float(rows)
+	if flip_x:
+		var swap: float = u0
+		u0 = u1
+		u1 = swap
+	return PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)])
+
+
+# ---------------------------------------------------------------- draw
+
+func draw(
+	canvas: CanvasItem,
+	gameplay_width: float,
+	gameplay_height: float,
+	band: float,
+	alpha: float,
+	scoreboard_timer: float,
+	exclusion_rect: Rect2
+) -> void:
+	last_draw_count = 0
+	if canvas == null or alpha <= 0.001 or not _prewarmed or _atlas_texture == null:
+		return
+	var entry_time: float = scoreboard_timer - ENTRY_START
+	if entry_time <= 0.0:
+		return
+	var cover := Rect2(
+		-gameplay_width * EDGE_BLEED,
+		-band - gameplay_height * EDGE_BLEED,
+		gameplay_width * (1.0 + EDGE_BLEED * 2.0),
+		gameplay_height * (1.0 + EDGE_BLEED * 2.0) + band * 2.0
+	)
+	var exclusion_center: Vector2 = exclusion_rect.get_center()
+	var exclusion_radii: Vector2 = _exclusion_radii(exclusion_rect)
+	var base_size: float = minf(gameplay_width, gameplay_height)
+	_draw_layer(
+		canvas, cover, BACK_COLS, BACK_ROWS, base_size * BACK_SIZE_RATIO, BACK_TINT, 1000,
+		entry_time, scoreboard_timer, alpha, exclusion_center, exclusion_radii
+	)
+	_draw_layer(
+		canvas, cover, FRONT_COLS, FRONT_ROWS, base_size * FRONT_SIZE_RATIO, FRONT_TINT, 0,
+		entry_time, scoreboard_timer, alpha, exclusion_center, exclusion_radii
+	)
+
+
+func _draw_layer(
+	canvas: CanvasItem,
+	cover: Rect2,
+	cols: int,
+	rows: int,
+	petal_width: float,
+	tint: Color,
+	seed_base: int,
+	entry_time: float,
+	scoreboard_timer: float,
+	alpha: float,
+	exclusion_center: Vector2,
+	exclusion_radii: Vector2
+) -> void:
+	var cell_w: float = cover.size.x / float(cols)
+	var cell_h: float = cover.size.y / float(rows)
+	var petal_height: float = petal_width * PETAL_ASPECT
+	var half := Vector2(petal_width * 0.5, petal_height * 0.5)
+	var cell_count: int = _cell_uvs.size()
+	for row in range(rows):
+		for col in range(cols):
+			var index: int = seed_base + row * cols + col
+			var h_x: float = _stable_random(index, 1.0)
+			var h_y: float = _stable_random(index, 2.0)
+			var h_rot: float = _stable_random(index, 3.0)
+			var h_delay: float = _stable_random(index, 4.0)
+			var h_cell: float = _stable_random(index, 5.0)
+			var h_scale: float = _stable_random(index, 6.0)
+			var rest := Vector2(
+				cover.position.x + (float(col) + 0.5 + (h_x - 0.5) * JITTER_RATIO) * cell_w,
+				cover.position.y + (float(row) + 0.5 + (h_y - 0.5) * JITTER_RATIO) * cell_h
+			)
+			if _inside_exclusion(rest, exclusion_center, exclusion_radii, half):
+				continue
+			var progress: float = clampf((entry_time - h_delay * ENTRY_STAGGER) / ENTRY_DURATION, 0.0, 1.0)
+			if progress <= 0.0:
+				continue
+			var eased: float = 1.0 - pow(1.0 - progress, 3.0)
+			var spawn_offset: Vector2 = _spawn_offset(col, cols, cover)
+			var drift := Vector2(
+				sin(scoreboard_timer * 0.9 + h_x * TAU) * DRIFT_X,
+				sin(scoreboard_timer * 0.7 + h_y * TAU) * DRIFT_Y
+			)
+			var center: Vector2 = rest + spawn_offset * (1.0 - eased) + drift * eased
+			var rotation: float = (
+				(h_rot - 0.5) * PI
+				+ (1.0 - eased) * 2.4 * (1.0 if h_rot > 0.5 else -1.0)
+				+ sin(scoreboard_timer * 0.8 + h_rot * TAU) * DRIFT_ROT
+			)
+			var scale: float = lerpf(0.72, 1.0, eased) * lerpf(0.86, 1.14, h_scale)
+			var petal_alpha: float = (
+				PETAL_ALPHA * alpha
+				* _smoothstep01(progress / ENTRY_ALPHA_PORTION)
+			)
+			_draw_petal(
+				canvas, center, half * scale, rotation,
+				int(h_cell * float(cell_count)) % cell_count,
+				Color(tint.r, tint.g, tint.b, petal_alpha)
+			)
+			last_draw_count += 1
+
+
+func _draw_petal(
+	canvas: CanvasItem,
+	center: Vector2,
+	half: Vector2,
+	rotation: float,
+	cell: int,
+	color: Color
+) -> void:
+	if color.a <= 0.001:
+		return
+	var cos_r: float = cos(rotation)
+	var sin_r: float = sin(rotation)
+	var ax := Vector2(cos_r, sin_r) * half.x
+	var ay := Vector2(-sin_r, cos_r) * half.y
+	_points[0] = center - ax - ay
+	_points[1] = center + ax - ay
+	_points[2] = center + ax + ay
+	_points[3] = center - ax + ay
+	_colors[0] = color
+	_colors[1] = color
+	_colors[2] = color
+	_colors[3] = color
+	canvas.draw_primitive(_points, _colors, _cell_uvs[cell], _atlas_texture)
+
+
+static func _spawn_offset(col: int, cols: int, cover: Rect2) -> Vector2:
+	# 왼쪽 1/3 은 왼쪽 위, 오른쪽 1/3 은 오른쪽 위, 가운데는 바로 위에서 들어온다.
+	var third: float = float(col) / float(maxi(1, cols - 1))
+	var dx: float = 0.0
+	if third < 0.34:
+		dx = -cover.size.x * 0.42
+	elif third > 0.66:
+		dx = cover.size.x * 0.42
+	return Vector2(dx, -cover.size.y * 0.62)
+
+
+# 빈 rect(승자 타원 없음)는 배제하지 않는다. 그 외에는 타원을 1.22배 키우고 꽃잎 반폭의 35% 를 더한다.
+static func _exclusion_radii(exclusion_rect: Rect2) -> Vector2:
+	if exclusion_rect.size.x <= 0.0 or exclusion_rect.size.y <= 0.0:
+		return Vector2.ZERO
+	return Vector2(
+		maxf(8.0, exclusion_rect.size.x * 0.5 * EXCLUSION_GROW),
+		maxf(8.0, exclusion_rect.size.y * 0.5 * EXCLUSION_GROW)
+	)
+
+
+static func _inside_exclusion(rest: Vector2, center: Vector2, radii: Vector2, half: Vector2) -> bool:
+	if radii.x <= 0.0 or radii.y <= 0.0:
+		return false
+	var dx: float = (rest.x - center.x) / (radii.x + half.x * 0.35)
+	var dy: float = (rest.y - center.y) / (radii.y + half.y * 0.35)
+	return dx * dx + dy * dy < 1.0
+
+
+static func _stable_random(index: int, salt: float) -> float:
+	var value: float = sin(float(index + 1) * 12.9898 + salt * 78.233) * 43758.5453
+	return value - floorf(value)
+
+
+static func _smoothstep01(value: float) -> float:
+	var t: float = clampf(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+# ---------------------------------------------------------------- tests
+
+# 테스트 전용 배치 조회 (할당 있음). draw 와 같은 수식으로 rest/가시성만 돌려준다.
+func resolve_layout_for_tests(
+	gameplay_width: float,
+	gameplay_height: float,
+	band: float,
+	scoreboard_timer: float,
+	exclusion_rect: Rect2
+) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var cover := Rect2(
+		-gameplay_width * EDGE_BLEED,
+		-band - gameplay_height * EDGE_BLEED,
+		gameplay_width * (1.0 + EDGE_BLEED * 2.0),
+		gameplay_height * (1.0 + EDGE_BLEED * 2.0) + band * 2.0
+	)
+	var exclusion_center: Vector2 = exclusion_rect.get_center()
+	var exclusion_radii: Vector2 = _exclusion_radii(exclusion_rect)
+	var base_size: float = minf(gameplay_width, gameplay_height)
+	var entry_time: float = scoreboard_timer - ENTRY_START
+	for layer in [
+		[BACK_COLS, BACK_ROWS, base_size * BACK_SIZE_RATIO, 1000, "back"],
+		[FRONT_COLS, FRONT_ROWS, base_size * FRONT_SIZE_RATIO, 0, "front"],
+	]:
+		var cols: int = int(layer[0])
+		var rows: int = int(layer[1])
+		var petal_width: float = float(layer[2])
+		var seed_base: int = int(layer[3])
+		var half := Vector2(petal_width * 0.5, petal_width * PETAL_ASPECT * 0.5)
+		var cell_w: float = cover.size.x / float(cols)
+		var cell_h: float = cover.size.y / float(rows)
+		for row in range(rows):
+			for col in range(cols):
+				var index: int = seed_base + row * cols + col
+				var rest := Vector2(
+					cover.position.x + (float(col) + 0.5 + (_stable_random(index, 1.0) - 0.5) * JITTER_RATIO) * cell_w,
+					cover.position.y + (float(row) + 0.5 + (_stable_random(index, 2.0) - 0.5) * JITTER_RATIO) * cell_h
+				)
+				var excluded: bool = _inside_exclusion(rest, exclusion_center, exclusion_radii, half)
+				var progress: float = clampf(
+					(entry_time - _stable_random(index, 4.0) * ENTRY_STAGGER) / ENTRY_DURATION, 0.0, 1.0
+				)
+				result.append({
+					"layer": str(layer[4]),
+					"index": index,
+					"rest": rest,
+					"half": half,
+					"excluded": excluded,
+					"progress": progress,
+					"visible": (not excluded) and progress > 0.0,
+				})
+	return result
+
+
+# ---------------------------------------------------------------- procedural bake
+
+# 부트 프리웜 전용. 진달래 꽃잎 4장(셀 96px) 을 한 줄 아틀라스로 굽는다.
+# 드로우 경로에서는 절대 호출하지 않는다.
+static func _bake_procedural_atlas() -> Texture2D:
+	var width: int = PROCEDURAL_CELL * PROCEDURAL_SHAPES
+	var height: int = PROCEDURAL_CELL
+	var bytes := PackedByteArray()
+	bytes.resize(width * height * 4)
+	var half: float = float(PROCEDURAL_CELL) * 0.5
+	for shape in range(PROCEDURAL_SHAPES):
+		var shape_seed: float = float(shape) * 3.7
+		var edge_wobble: float = 0.05 + 0.02 * float(shape)
+		var notch_depth: float = 0.10 + 0.05 * _stable_random(shape, 11.0)
+		var streak_freq: float = 9.0 + 3.0 * _stable_random(shape, 12.0)
+		var origin_x: int = shape * PROCEDURAL_CELL
+		for y in range(height):
+			var ny: float = (float(y) + 0.5 - half) / half
+			for x in range(PROCEDURAL_CELL):
+				var nx: float = (float(x) + 0.5 - half) / half
+				# 긴 타원(가로 0.86, 세로 0.56) + 끝(오른쪽) 살짝 갈라짐 + 붓 가장자리 흔들림.
+				var angle: float = atan2(ny, nx)
+				var wobble: float = (
+					1.0
+					+ edge_wobble * sin(angle * 5.0 + shape_seed)
+					+ edge_wobble * 0.6 * sin(angle * 11.0 + shape_seed * 1.7)
+				)
+				var rx: float = 0.86 * wobble
+				var ry: float = 0.56 * wobble
+				var ellipse: float = (nx * nx) / (rx * rx) + (ny * ny) / (ry * ry)
+				var notch: float = 0.0
+				if nx > 0.35:
+					var tip: float = (nx - 0.35) / 0.55
+					notch = notch_depth * tip * tip * (1.0 - clampf(absf(ny) / 0.16, 0.0, 1.0))
+				var coverage: float = 1.0 - ellipse - notch
+				var edge_soft: float = 0.16
+				var alpha: float = clampf(coverage / edge_soft + 0.5, 0.0, 1.0)
+				alpha = alpha * alpha * (3.0 - 2.0 * alpha)
+				var offset: int = ((y * width) + origin_x + x) * 4
+				if alpha <= 0.002:
+					bytes[offset] = 0
+					bytes[offset + 1] = 0
+					bytes[offset + 2] = 0
+					bytes[offset + 3] = 0
+					continue
+				# 채색: 밑동(왼쪽) 짙은 목구멍 → 몸통 중간 분홍 → 가장자리 밝음, 축 방향 붓결.
+				var along: float = clampf((nx + 0.86) / 1.72, 0.0, 1.0)
+				var radial: float = clampf(ellipse, 0.0, 1.0)
+				var streak: float = 0.5 + 0.5 * sin(ny * streak_freq + nx * 2.0 + shape_seed)
+				var color: Color = AZALEA_MID.lerp(AZALEA_LIGHT, radial * 0.75 + streak * 0.18)
+				color = color.lerp(AZALEA_DEEP, (1.0 - along) * 0.45 * (1.0 - radial))
+				if along < 0.2:
+					color = color.lerp(AZALEA_THROAT, (0.2 - along) / 0.2 * 0.7)
+				# 흰 붓 하이라이트 한 줄 (Sclash 꽃잎의 흰 결).
+				var highlight: float = clampf(1.0 - absf(ny * 1.35 + 0.18 - 0.22 * sin(nx * 3.0 + shape_seed)) / 0.09, 0.0, 1.0)
+				color = color.lerp(Color(1.0, 0.94, 0.97, 1.0), highlight * 0.42 * (1.0 - radial * 0.5))
+				bytes[offset] = int(clampf(color.r, 0.0, 1.0) * 255.0)
+				bytes[offset + 1] = int(clampf(color.g, 0.0, 1.0) * 255.0)
+				bytes[offset + 2] = int(clampf(color.b, 0.0, 1.0) * 255.0)
+				bytes[offset + 3] = int(alpha * 255.0)
+	var image: Image = Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, bytes)
+	return ImageTexture.create_from_image(image)

@@ -410,6 +410,7 @@ env:
     res://tests/ember_scoreboard_flame_panel_smoke.gd
     res://tests/scoreboard_scroll_single_window_smoke.gd
     res://tests/scoreboard_overlay_letterbox_band_smoke.gd
+    res://tests/scoreboard_victory_azalea_petals_smoke.gd
     res://tests/full_bleed_cover_band_smoke.gd
     res://tests/feedback29_nimbus_dash_recharge_smoke.gd
     res://tests/feedback29_dash_orb_readability_smoke.gd

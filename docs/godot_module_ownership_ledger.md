@@ -9655,6 +9655,19 @@ This section is intentionally long; use search to find the nearest owner.
   character-select/scoreboard portrait source paths and crop anchors.
   `battle_resources.gd` prewarms the selected portrait into `battle_textures`;
   the victory renderer performs no draw-time loads.
+- `scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd`
+  Owns the final-victory azalea petal wall behind the result scroll (user
+  decision 2026-09-20, Sclash cherry-blossom reference moved to Joseon
+  azalea): grid-plus-hash fixed layout, bak-synchronized entry from the top
+  corners, gentle drift, winner-spotlight exclusion, and `draw_primitive`
+  textured quads. The overlay renderer draws it after the shadow dim and
+  before the light beams, bak, scroll, and portrait plaque so those stay in
+  front. Boot prewarm step `overlay_nodes.7` (`scoreboard_renderer.
+  prewarm_victory_petals`) loads the imagegen atlas
+  `assets/sprites/hud/scoreboard_victory_azalea_petals_imagegen_v1.png`
+  (4x2 cells) or bakes the interim procedural 4-petal atlas; draw performs
+  no loads, image work, or allocation. Directive:
+  `docs/victory_azalea_petals_imagegen_codex_directive_2026_09_20.md`.
 - `scripts/hud/scoreboard_overlay_frame_renderer.gd`
   Owns the full-screen Hwangyeokjeon result-scroll texture, its shadow,
   fallback paper treatment, and the scroll-only draw boundary.

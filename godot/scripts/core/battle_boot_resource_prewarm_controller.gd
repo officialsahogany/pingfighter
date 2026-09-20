@@ -1965,7 +1965,7 @@ func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) 
 	if not complete:
 		return false
 	_perk_overlay_node_prewarm_step += 1
-	if _perk_overlay_node_prewarm_step < 7:
+	if _perk_overlay_node_prewarm_step < 8:
 		stage_runtime_prewarm_detail_label = "overlay_nodes.%d" % _perk_overlay_node_prewarm_step
 		return false
 	battle_runtime_perk_overlay_prewarmed = true
@@ -2013,6 +2013,12 @@ func _finish_runtime_perk_overlay_node_step(owner: Object, module_getter: Callab
 			if owner is Node and drawer != null and drawer.has_method("prewarm_floor_ember_charge_fx"):
 				stage_runtime_prewarm_detail_label = "floor_ember_charge_fx"
 				return bool(drawer.prewarm_floor_ember_charge_fx(owner as Node))
+		7:
+			# 최종 승리 진달래 꽃잎 아틀라스 (부트 로딩 프레임 — draw 밖, GRT-063).
+			var scoreboard_renderer: Object = _get_module(module_getter, "scoreboard_renderer")
+			if scoreboard_renderer != null and scoreboard_renderer.has_method("prewarm_victory_petals"):
+				stage_runtime_prewarm_detail_label = "victory_azalea_petals"
+				return bool(scoreboard_renderer.prewarm_victory_petals())
 	return true
 
 

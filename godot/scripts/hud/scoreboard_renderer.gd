@@ -327,6 +327,12 @@ func prepare_retained_hud(canvas: CanvasItem) -> void:
 	_get_or_create_top_mini_retained_host(canvas)
 
 
+func prewarm_victory_petals() -> bool:
+	if overlay_renderer != null and overlay_renderer.has_method("prewarm_victory_petals"):
+		return bool(overlay_renderer.prewarm_victory_petals())
+	return true
+
+
 func is_top_mini_visible() -> bool:
 	return _top_mini_external_visible and _top_mini_presentation_visible
 
