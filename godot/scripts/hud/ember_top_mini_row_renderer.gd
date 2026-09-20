@@ -43,7 +43,7 @@ const DISH_ASPECT := float(TextureCache.DISH_WIDTH) / float(TextureCache.DISH_HE
 # 슬롯별 미세 변주: 자세 3종 순환·홀수 슬롯 좌우 반전·±3% 크기. 정지 픽셀은 슬롯 함수라 시간 불변.
 const SLOT_SCALE_JITTER := 0.03
 
-const QUAD_ASPECT := 0.70
+const QUAD_ASPECT := 0.78
 const SPARK_COUNT := 4
 const DRAW_BUDGET := 40
 static var last_player_layout: Dictionary = {}
