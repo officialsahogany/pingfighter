@@ -12747,6 +12747,27 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   The host keeps only contact embers, release / reflection one-shots, the
   release ribbon-pulse tween, and the shared boss-hit fragments + flash. The
   texture cache bakes three pieces (ribbon, ember, shard).
+- BF-FX-1 (2026-09-20, Claude procedural FX lane, user request "keep the fan
+  silhouette, raise the texture quality"): `viper_blade_fan_texture_cache.gd`
+  owns the sliced boot bake of six procedural pieces for Moon Shadow Slash /
+  Blood Shadow Slash (`fan_air` / `fan_dark` polar fan bodies: ink core,
+  brush-strand wash with ink-cloud mottling, moon-crescent rim band at
+  `RIM_V` with a bulging middle and undulating stroke, outer haze;
+  `streak_air` / `streak_dark` two-period scrolling brush overlays; neutral
+  `wake` strip; neutral `ember` dot). `viper_skill_runtime.prewarm_assets_step`
+  step 7 advances it (8 ladder steps at 12288 px/step; total viper ladder 55
+  of the 64-step seal budget). `viper_skill_blade_effect_renderer.gd` keeps
+  the fan geometry (`build_blade_arc_points`, `tail_shift`, hitbox rim at
+  half_w x 1.12 / height x 1.08) and draws the textured path as reusable
+  `draw_primitive` triangle fans (body, scrolling streak overlay, six-step
+  fading echo smear with rim alpha suppressed, short wake quads, prebaked
+  core glow via `peek_glow_texture`, ember blits); the pre-BF-FX-1 flat
+  polygon drawing survives as `draw_blade_projectile_legacy`, used only
+  before prewarm (GRT-003 lookup-only draw). Seal:
+  `tests/viper_blade_fan_fx_smoke.gd` (ladder, profiles, lookup-only draw,
+  runtime wiring) + `tools/run_blade_fan_fx_vulkan_qa.ps1` (pixel leg;
+  evidence `docs/qa_evidence/blade_fan_fx_20260920/`).
+
 
 ## 2026-08-01 Viper Wall-Leap Night Raid
 
