@@ -119,6 +119,11 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 		"player_has_attack_sheet": has_attack_sheet,
 		"player_hit_frame_count": 16 if has_directional_attack_sheet else (8 if has_legacy_attack_sheet else (8 if has_commando_attack_sheet else 4)),
 		"player_hit_linear_frames": has_directional_attack_sheet,
+		# 타격 시트에서 실제 임팩트(발/무기가 공에 닿는) 프레임. 0 이면 미선언 = 접촉 순간
+		# 0 프레임부터 재생(옛 동작). 선언되면 선행 재생이 이 프레임을 접촉 시점에 맞추고,
+		# 선행 없이 접촉했을 때는 이 프레임부터 시작한다(사용자 지적 2026-09-20: 빠른 공은
+		# 맞고 난 뒤 늦게 찬다). 세린 16f 파워 킥 = 인덱스 8(점프 킥 피크).
+		"player_hit_impact_frame": 8 if (is_viper and has_directional_attack_sheet) else 0,
 		"player_hit_anim_duration": (
 			PLAYER_LEGACY_ATTACK_ANIM_DURATION
 			if (is_viper and has_directional_attack_sheet)

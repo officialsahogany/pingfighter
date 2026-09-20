@@ -419,6 +419,7 @@ func _update_actor_animation(
 		"player_walk_distance_per_frame": float(context.get("player_walk_distance_per_frame", 0.0)),
 		"player_has_hit_sprite": bool(context.get("player_has_attack_sheet", false)),
 		"player_hit_frame_count": int(context.get("player_hit_frame_count", 4)),
+		"player_hit_impact_frame": int(context.get("player_hit_impact_frame", 0)),
 		"player_hit_linear_frames": bool(context.get("player_hit_linear_frames", false)),
 		"player_hit_anim_duration": float(context.get("player_hit_anim_duration", 0.36)),
 		"ball_pos": _get_vector2(context, "ball_pos", Vector2.ZERO),

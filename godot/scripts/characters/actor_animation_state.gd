@@ -31,7 +31,9 @@ func trigger_player_hit(
 	hit_duration: float = PLAYER_HIT_ANIM_DURATION,
 	intensity: float = PLAYER_HIT_INTENSITY_NORMAL
 ) -> void:
-	player_state.trigger_hit(hit_pos, has_hit_texture, hit_duration, intensity)
+	# 접촉 트리거: 임팩트 프레임이 선언된 시트는 접촉 순간에 임팩트 프레임이 보이도록
+	# 시작/스냅한다(선행 재생이 이미 돌고 있으면 뒤처진 만큼만 앞당김).
+	player_state.trigger_contact_hit(hit_pos, has_hit_texture, hit_duration, intensity)
 
 
 func trigger_boss_hit(boss_vel: float, has_hit_texture: bool, hit_duration: float = BOSS_HIT_ANIM_DURATION) -> void:

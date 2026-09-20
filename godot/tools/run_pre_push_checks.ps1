@@ -678,6 +678,7 @@ $focusedSmoke = @(
     "res://tests/wall_leap_floor_save_scope_smoke.gd",
     "res://tests/wall_leap_blade_projectile_smoke.gd",
     "res://tests/wall_leap_facing_smoke.gd",
+    "res://tests/viper_kick_contact_timing_smoke.gd",
     "res://tests/wall_leap_blast_vfx_smoke.gd",
     "res://tests/wall_leap_ball_return_target_smoke.gd",
     "res://tests/lingpet_mokrin_transform_registration_smoke.gd",

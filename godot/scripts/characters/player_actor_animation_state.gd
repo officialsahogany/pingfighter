@@ -47,6 +47,9 @@ var hit_base_duration := HIT_ANIM_DURATION
 var hit_frame := 0
 var hit_side := -1
 var hit_center := false
+# 타격 시트의 임팩트 프레임(0 = 미선언). update() 컨텍스트에서 매 프레임 갱신된다.
+var hit_impact_frame := 0
+var hit_frame_count_hint := HIT_FRAME_COUNT
 var anim_clock := 0.0
 
 # Center-hit threshold: hit_pos is NORMALIZED [-1.0, 1.0] (offset / paddle_half_width).
@@ -86,6 +89,8 @@ func reset() -> void:
 
 
 func update(delta: float, context: Dictionary) -> void:
+	hit_impact_frame = max(0, int(context.get("player_hit_impact_frame", 0)))
+	hit_frame_count_hint = max(1, int(context.get("player_hit_frame_count", HIT_FRAME_COUNT)))
 	_maybe_trigger_anticipated_hit(context)
 	anim_clock += delta
 
@@ -260,6 +265,12 @@ func _maybe_trigger_anticipated_hit(context: Dictionary) -> void:
 	var downward_speed: float = max(0.01, ball_vel.y * impact_boost)
 	var frames_to_contact: float = vertical_gap / downward_speed
 	var start_frame: int = _get_anticipatory_start_frame(frames_to_contact)
+	if hit_impact_frame > 0:
+		start_frame = _get_impact_aligned_start_frame(
+			frames_to_contact,
+			int(context.get("player_hit_frame_count", HIT_FRAME_COUNT)),
+			float(context.get("player_hit_anim_duration", HIT_ANIM_DURATION))
+		)
 	if start_frame < 0:
 		return
 
@@ -277,6 +288,46 @@ func _maybe_trigger_anticipated_hit(context: Dictionary) -> void:
 		start_frame,
 		int(context.get("player_hit_frame_count", HIT_FRAME_COUNT))
 	)
+
+
+## 임팩트 프레임이 선언된 시트: 접촉 예상 시점(게임 프레임, 60fps)에 임팩트 프레임이
+## 정확히 오도록 시작 프레임을 거꾸로 계산한다. 아직 너무 멀면(-1) 다음 프레임에 다시 본다.
+## 아주 빠른 공은 windup 을 잘라 임팩트 직전부터 시작한다.
+func _get_impact_aligned_start_frame(frames_to_contact: float, frame_count: int, hit_duration: float) -> int:
+	var safe_count: int = max(1, frame_count)
+	var safe_duration: float = max(0.001, hit_duration)
+	var sheet_frames_per_game_frame: float = float(safe_count) / (safe_duration * 60.0)
+	var desired: float = float(hit_impact_frame) - frames_to_contact * sheet_frames_per_game_frame
+	if desired < -0.5:
+		return -1
+	return clamp(int(round(desired)), 0, min(hit_impact_frame, safe_count - 1))
+
+
+## 실제 접촉(패들 바운스) 트리거. 임팩트 프레임이 선언된 시트는 접촉 순간에 임팩트가
+## 보여야 한다: 선행 재생이 없었으면 임팩트 프레임부터 시작하고, 선행 재생이 뒤처져
+## 있으면 임팩트 프레임까지 스냅한다(앞서 있으면 그대로 follow-through).
+func trigger_contact_hit(
+	hit_pos: float,
+	has_hit_texture: bool,
+	hit_duration: float = HIT_ANIM_DURATION,
+	intensity: float = INTENSITY_NORMAL
+) -> void:
+	if not has_hit_texture:
+		return
+	if hit_impact_frame <= 0:
+		trigger_hit(hit_pos, has_hit_texture, hit_duration, intensity)
+		return
+	var frame_count: int = max(1, hit_frame_count_hint)
+	if not hit_active:
+		trigger_hit(hit_pos, has_hit_texture, hit_duration, intensity, hit_impact_frame, frame_count)
+		return
+	trigger_hit(hit_pos, has_hit_texture, hit_duration, intensity)
+	var effective_duration: float = get_effective_hit_duration()
+	var impact_progress: float = clamp(float(hit_impact_frame) / float(frame_count), 0.0, 0.999)
+	var impact_timer: float = max(0.001, effective_duration * (1.0 - impact_progress))
+	if hit_timer > impact_timer:
+		hit_timer = impact_timer
+		hit_frame = min(hit_impact_frame, frame_count - 1)
 
 
 func _get_anticipatory_start_frame(frames_to_contact: float) -> int:
