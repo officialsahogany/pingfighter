@@ -77,8 +77,37 @@ class FakeRegistry:
 		return null
 
 
+class FakeObstacleCache:
+	extends RefCounted
+
+	var obstacles: Array[Dictionary] = []
+	var calls := 0
+
+	func get_obstacles(_owner: Object, _width: float, _height: float = 750.0) -> Array[Dictionary]:
+		calls += 1
+		return obstacles
+
+
+class FakeWideRegistry:
+	extends RefCounted
+
+	var audio := FakeAudio.new()
+	var cache := FakeObstacleCache.new()
+
+	func get_instance(key: String) -> Object:
+		if key == "game_audio":
+			return audio
+		return null
+
+	func get_cached_instance(key: String) -> Object:
+		if key == "hud_obstacle_frame_cache":
+			return cache
+		return null
+
+
 func _init() -> void:
 	_verify_activation_helper_queues_pending_throw()
+	_verify_wide_field_targets_stay_inside_hud_obstacles()
 	_verify_activation_helper_owns_item_targets_and_blockers()
 	_verify_radial_throw_targets_stay_inside_effect_bounds()
 	_verify_molotov_target_stays_inside_fire_zone_bounds()
@@ -225,6 +254,87 @@ func _verify_radial_throw_targets_stay_inside_effect_bounds() -> void:
 		_get_vector2(gas_controller.get_pending_throws()[0], "target_position").x >= min(gas_controller.FIELD_WIDTH * 0.5, gas_controller.TEAR_GAS_MAX_RADIUS_X),
 		"tear gas target should stay far enough from the left pillar for its full smoke width"
 	)
+
+
+# 1334 풀블리드 HUD 장애물(좌측 보스 스킬카드 레일 x 24~162·y 77~197, 우측 활주구슬 중심 (1243,128) r55) 안쪽으로
+# 착지점을 들여오는 계약(조사 2026-09-20). 보스가 로프 끝이나 넉백으로 로프 밖에 있어도 착지 중심은 장애물 밖.
+func _verify_wide_field_targets_stay_inside_hud_obstacles() -> void:
+	var card_rect := Rect2(24.0, 77.0, 138.0, 120.0)
+	var obstacles: Array[Dictionary] = [
+		{"id": "boss_card_0", "shape": "rect", "rect": card_rect},
+		{"id": "boss_orb", "shape": "circle", "center": Vector2(1243.0, 128.0), "radius": 55.0},
+	]
+	var clearance: float = ActiveItemThrowActivation.HUD_OBSTACLE_TARGET_CLEARANCE
+	_expect(is_equal_approx(clearance, 16.0), "HUD obstacle target clearance should be the documented 16px")
+
+	# 순수 기하: 카드 안쪽 점은 오른쪽 끝 + 여유로, 구슬 안쪽 점은 현(chord) 왼쪽 끝 - 여유로 밀려난다.
+	var pushed_left: Vector2 = ActiveItemThrowActivation.clamp_target_x_between_obstacles(Vector2(157.0, 119.0), obstacles, 1334.0, clearance)
+	_expect(pushed_left == Vector2(178.0, 119.0), "landing point inside the boss card rail should be pushed to its right edge plus clearance (got %s)" % str(pushed_left))
+	var pushed_right: Vector2 = ActiveItemThrowActivation.clamp_target_x_between_obstacles(Vector2(1209.0, 119.0), obstacles, 1334.0, clearance)
+	_expect(pushed_right == Vector2(1172.0, 119.0), "landing point inside the boss dash orb should be pushed to the chord's left edge minus clearance (got %s)" % str(pushed_right))
+	var untouched_mid: Vector2 = ActiveItemThrowActivation.clamp_target_x_between_obstacles(Vector2(700.0, 119.0), obstacles, 1334.0, clearance)
+	_expect(untouched_mid == Vector2(700.0, 119.0), "mid-field landing point should not move")
+	var untouched_high: Vector2 = ActiveItemThrowActivation.clamp_target_x_between_obstacles(Vector2(1209.0, 45.0), obstacles, 1334.0, clearance)
+	_expect(untouched_high == Vector2(1209.0, 45.0), "landing band above both obstacles (y 45) should not be clamped")
+	var folded: Vector2 = ActiveItemThrowActivation.clamp_target_x_between_obstacles(
+		Vector2(650.0, 100.0),
+		[{"id": "l", "shape": "rect", "rect": Rect2(600.0, 80.0, 100.0, 40.0)}, {"id": "r", "shape": "rect", "rect": Rect2(720.0, 80.0, 100.0, 40.0)}],
+		1334.0, clearance
+	)
+	_expect(folded == Vector2(710.0, 100.0), "inverted inner range should fold to its midpoint (got %s)" % str(folded))
+
+	# 생산 경로: 다이너마이트(반경 클램프 없음, y 120)는 보스가 우측 로프 끝에 있으면 ±30 난수가 구슬 현에 닿을 수 있다.
+	var activation: Object = ActiveItemThrowActivation.new()
+	for sample in range(8):
+		var owner := FakeOwner.new()
+		owner.boss_pos = Vector2(1104.0, 49.0)
+		var controller: Object = ActiveItemThrowController.new()
+		controller.field_width = 1334.0
+		var registry := FakeWideRegistry.new()
+		registry.cache.obstacles = obstacles
+		_expect(activation.activate_dynamite(controller, owner, registry), "wide dynamite activation should succeed")
+		var target: Vector2 = _get_vector2(controller.get_pending_throws()[0], "target_position")
+		_expect(target.x <= 1172.0 + 0.001, "dynamite landing next to the right rope should stay left of the dash orb chord (sample %d got %s)" % [sample, str(target)])
+		_expect(is_equal_approx(target.y, controller.DYNAMITE_LAND_Y), "dynamite landing y should be unchanged by the HUD clamp")
+		_expect(registry.cache.calls == 1, "wide activation should consult the shared obstacle frame cache exactly once")
+
+	# 넉백/대시로 보스가 로프 밖(구슬 뒤)에 있어도 착지 중심은 구슬 밖.
+	var knocked_owner := FakeOwner.new()
+	knocked_owner.boss_pos = Vector2(1250.0, 49.0)
+	var knocked_controller: Object = ActiveItemThrowController.new()
+	knocked_controller.field_width = 1334.0
+	var knocked_registry := FakeWideRegistry.new()
+	knocked_registry.cache.obstacles = obstacles
+	_expect(activation.activate_dynamite(knocked_controller, knocked_owner, knocked_registry), "knocked-back dynamite activation should succeed")
+	_expect(_get_vector2(knocked_controller.get_pending_throws()[0], "target_position").x <= 1172.0 + 0.001, "dynamite aimed at a boss behind the dash orb should land in front of the orb")
+	var knocked_flare_controller: Object = ActiveItemThrowController.new()
+	knocked_flare_controller.field_width = 1334.0
+	_expect(activation.activate_flare(knocked_flare_controller, knocked_owner, knocked_registry), "knocked-back flare activation should succeed")
+	_expect(_get_vector2(knocked_flare_controller.get_pending_throws()[0], "target_position").x <= 1172.0 + 0.001, "flare aimed at a boss behind the dash orb should land in front of the orb")
+
+	# 좌측: 보스가 카드 레일 앞(중심 30)에 있으면 착지 중심은 카드 오른쪽 끝 + 여유 이상.
+	var left_owner := FakeOwner.new()
+	left_owner.boss_pos = Vector2(-20.0, 49.0)
+	var left_controller: Object = ActiveItemThrowController.new()
+	left_controller.field_width = 1334.0
+	var left_registry := FakeWideRegistry.new()
+	left_registry.cache.obstacles = obstacles
+	_expect(activation.activate_dynamite(left_controller, left_owner, left_registry), "left-rail dynamite activation should succeed")
+	_expect(_get_vector2(left_controller.get_pending_throws()[0], "target_position").x >= 178.0 - 0.001, "dynamite aimed at a boss over the card rail should land right of the rail plus clearance")
+
+	# 음성 레그 1: 760 레거시 전장은 장애물이 없으므로 캐시를 조회하지 않고 착지가 그대로다(중심 30 ± 30 < 178).
+	var legacy_controller: Object = ActiveItemThrowController.new()
+	var legacy_registry := FakeWideRegistry.new()
+	legacy_registry.cache.obstacles = obstacles
+	_expect(activation.activate_dynamite(legacy_controller, left_owner, legacy_registry), "legacy dynamite activation should succeed")
+	_expect(legacy_registry.cache.calls == 0, "760 field should never consult the HUD obstacle cache")
+	_expect(_get_vector2(legacy_controller.get_pending_throws()[0], "target_position").x < 178.0, "760 field landing should stay boss-relative (no HUD clamp)")
+
+	# 음성 레그 2: 프레임 캐시가 없는 레지스트리(픽스처 경로)는 1334 에서도 무변.
+	var no_cache_controller: Object = ActiveItemThrowController.new()
+	no_cache_controller.field_width = 1334.0
+	_expect(activation.activate_dynamite(no_cache_controller, left_owner, FakeRegistry.new()), "wide dynamite without obstacle cache should succeed")
+	_expect(_get_vector2(no_cache_controller.get_pending_throws()[0], "target_position").x < 178.0, "wide field without the obstacle cache should keep the boss-relative landing")
 
 
 func _verify_molotov_target_stays_inside_fire_zone_bounds() -> void:

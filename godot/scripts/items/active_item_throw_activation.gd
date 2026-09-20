@@ -4,12 +4,19 @@ const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_r
 const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
+const HudRopeGeometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
+const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_THROW_CENTER_Y_OFFSET := 25.0
 const BOSS_BASE_WIDTH := 100.0
+# 풀블리드 HUD 장애물(보스 스킬카드 레일·활주구슬·아이템 슬롯)에서 착지점을 띄우는 여유. 투척 목표는 "보스 중심 ± 난수"
+# 인데 보스가 로프 끝에 붙어 있으면 난수 폭 + 보스 아래 y 오프셋 때문에 최루탄·조명탄이 카드/구슬 안쪽에 떨어졌다
+# (조사 2026-09-20). 거미줄(피드백28 A7)처럼 착지 y 띠에서 장애물 수평 스팬 안쪽으로 들여온다.
+const HUD_OBSTACLE_TARGET_CLEARANCE := 16.0
 
 
 func get_player_throw_center(owner: Object) -> Vector2:
@@ -46,10 +53,10 @@ func activate_grenade(controller: Object, owner: Object, registry: Object) -> bo
 		-_get_float(controller, "GRENADE_TARGET_RANDOM_X", 30.0),
 		_get_float(controller, "GRENADE_TARGET_RANDOM_X", 30.0)
 	)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		_clamp_radial_target_x(controller, target_x, "GRENADE_EXPLOSION_RADIUS", 190.0),
 		boss_pos.y + 20.0
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -70,10 +77,10 @@ func activate_flare(controller: Object, owner: Object, registry: Object) -> bool
 		-_get_float(controller, "FLARE_TARGET_RANDOM_X", 50.0),
 		_get_float(controller, "FLARE_TARGET_RANDOM_X", 50.0)
 	)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		_clamp_radial_target_x(controller, target_x, "FLARE_RADIUS", 180.0),
 		boss_pos.y + 40.0 + _get_float(controller, "FLARE_TARGET_BELOW_BOSS", 40.0)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -94,10 +101,10 @@ func activate_tear_gas(controller: Object, owner: Object, registry: Object) -> b
 		-_get_float(controller, "TEAR_GAS_TARGET_RANDOM_X", 55.0),
 		_get_float(controller, "TEAR_GAS_TARGET_RANDOM_X", 55.0)
 	)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		_clamp_radial_target_x(controller, target_x, "TEAR_GAS_MAX_RADIUS_X", 240.0),
 		boss_pos.y + 40.0 + _get_float(controller, "TEAR_GAS_TARGET_BELOW_BOSS", 30.0)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -115,10 +122,10 @@ func activate_dynamite(controller: Object, owner: Object, registry: Object) -> b
 		return false
 
 	var boss_pos: Vector2 = get_boss_position(owner)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		boss_pos.x + BOSS_BASE_WIDTH * 0.5 + randf_range(-30.0, 30.0),
 		_get_float(controller, "DYNAMITE_LAND_Y", 120.0)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -140,10 +147,10 @@ func activate_molotov(controller: Object, owner: Object, registry: Object) -> bo
 		-_get_float(controller, "MOLOTOV_TARGET_RANDOM_X", 50.0),
 		_get_float(controller, "MOLOTOV_TARGET_RANDOM_X", 50.0)
 	)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		_clamp_molotov_target_x(controller, target_x),
 		_resolve_molotov_target_y(controller, boss_pos)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -180,6 +187,39 @@ func _clamp_radial_target_x(controller: Object, target_x: float, radius_key: Str
 	var field_width: float = _get_float(controller, "field_width", FIELD_WIDTH)
 	var margin: float = min(field_width * 0.5, max(10.0, _get_float(controller, radius_key, fallback_radius)))
 	return clamp(target_x, margin, max(margin, field_width - margin))
+
+
+# 착지점을 풀블리드 HUD 장애물 안쪽으로 들여온다. 760 레거시/모바일(장애물 없음)과 프레임 캐시가 없는 픽스처 경로는 무변.
+# 프레임 캐시는 부트 프리웜이 만든 공유 인스턴스만 조회한다(핫 패스 지연 생성 없음, GRT-003).
+func clamp_target_inside_hud_obstacles(controller: Object, owner: Object, registry: Object, target: Vector2, clearance: float = HUD_OBSTACLE_TARGET_CLEARANCE) -> Vector2:
+	var field_width: float = _get_float(controller, "field_width", FIELD_WIDTH)
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		return target
+	var cache: Object = HudObstacleFrameCache.resolve_shared(registry)
+	if cache == null or not cache.has_method("get_obstacles"):
+		return target
+	return clamp_target_x_between_obstacles(target, cache.get_obstacles(owner, field_width, FIELD_HEIGHT), field_width, clearance)
+
+
+# 착지 y 를 중심으로 clearance 높이의 띠에서 각 장애물의 수평 스팬을 구해, 전장 왼쪽 절반의 장애물은 그 오른쪽 끝 +
+# clearance 를 하한으로, 오른쪽 절반의 장애물은 왼쪽 끝 - clearance 를 상한으로 삼는다. 구간이 뒤집히면 가운데로 접는다.
+static func clamp_target_x_between_obstacles(target: Vector2, obstacles: Array, field_width: float, clearance: float) -> Vector2:
+	var band := Rect2(0.0, target.y - clearance, field_width, clearance * 2.0)
+	var low: float = -INF
+	var high: float = INF
+	for obstacle in obstacles:
+		if not (obstacle is Dictionary):
+			continue
+		var span: Vector2 = HudRopeGeometry.horizontal_span(obstacle, band)
+		if span.x > span.y:
+			continue
+		if (span.x + span.y) * 0.5 < field_width * 0.5:
+			low = maxf(low, span.y + clearance)
+		else:
+			high = minf(high, span.x - clearance)
+	if low > high:
+		return Vector2((low + high) * 0.5, target.y)
+	return Vector2(clampf(target.x, low, high), target.y)
 
 
 func activate_boomerang(
@@ -219,10 +259,10 @@ func activate_banana(controller: Object, owner: Object, registry: Object) -> boo
 		return false
 
 	var boss_pos: Vector2 = get_boss_position(owner)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		boss_pos.x + BOSS_BASE_WIDTH * 0.5 + randf_range(-50.0, 50.0),
 		_get_float(controller, "BANANA_LAND_Y", 45.0)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
@@ -240,10 +280,10 @@ func activate_soap(controller: Object, owner: Object, registry: Object) -> bool:
 		return false
 
 	var boss_pos: Vector2 = get_boss_position(owner)
-	var target := Vector2(
+	var target := clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(
 		boss_pos.x + BOSS_BASE_WIDTH * 0.5 + randf_range(-40.0, 40.0),
 		_get_float(controller, "SOAP_LAND_Y", 45.0)
-	)
+	))
 	_queue_controller_pending_throw(
 		controller,
 		owner,
