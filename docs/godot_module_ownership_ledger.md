@@ -12766,7 +12766,9 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   Blood Shadow Slash (`fan_air` / `fan_dark` polar fan bodies: ink core,
   brush-strand wash with ink-cloud mottling, moon-crescent rim band at
   `RIM_V` with a bulging middle, a thin keen white edge line inside it, an
-  ink shadow band under the edge, a bright center spine, thin outer haze;
+  ink shadow band under the edge, a bright center spine, a hard outer cut
+  just past the edge with only a short haze, and keen side-edge lines with
+  a 2-3 texel angular feather (rev2, user: sharper end lines);
   `streak_air` / `streak_dark` two-period scrolling brush overlays; neutral
   `wake` strip; neutral `ember` dot). `viper_skill_runtime.prewarm_assets_step`
   step 7 advances it (8 ladder steps at 12288 px/step; total viper ladder 55

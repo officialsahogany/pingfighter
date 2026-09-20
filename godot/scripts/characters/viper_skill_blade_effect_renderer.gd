@@ -241,7 +241,8 @@ func _draw_textured_fan(canvas: CanvasItem, center: Vector2, radius_x: float, ra
 
 
 func _side_feather(t: float) -> float:
-	return smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.88, 1.0, t))
+	# 끝선 날카롭게(rev2): 붓결 오버레이의 양옆 정점 페더도 좁힌다.
+	return smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.96, 1.0, t))
 
 
 # 잔광 띠: 트레일 점을 따라 쿼드를 이어 붙인다. u 는 트레일 전체(꼬리 0 → 머리 1), v 는 두께.

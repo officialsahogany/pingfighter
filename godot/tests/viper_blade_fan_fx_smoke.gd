@@ -181,15 +181,20 @@ func _test_piece_profiles() -> void:
 	var a_center := _fan_row_alpha_avg(fan_air, 0.03, 0.3, 0.7)
 	var a_wash := _fan_row_alpha_avg(fan_air, 0.42, 0.3, 0.7)
 	var a_rim := _fan_row_alpha_avg(fan_air, rim_v, 0.3, 0.7)
-	var a_haze := _fan_row_alpha_avg(fan_air, 0.92, 0.3, 0.7)
+	# rev2(끝선 날카롭게): 날 바깥은 급하게 끊긴다. RIM_V+0.045 에서 거의 투명해야 한다.
+	var a_haze := _fan_row_alpha_avg(fan_air, Pieces.RIM_V + 0.045, 0.3, 0.7)
 	var a_outer := _fan_row_alpha_avg(fan_air, 0.995, 0.3, 0.7)
-	expect(a_rim > a_wash and a_wash > a_haze and a_haze > 0.02, "leg3 radial profile rim(%.2f) > wash(%.2f) > haze(%.2f)" % [a_rim, a_wash, a_haze])
+	expect(a_rim > a_wash and a_wash > a_haze and a_haze < 0.08, "leg3 radial profile rim(%.2f) > wash(%.2f) > outside(%.2f), outer contour cut sharp" % [a_rim, a_wash, a_haze])
 	expect(a_rim > 0.75, "leg3 moon crescent is a strong band (%.2f)" % a_rim)
 	expect(a_center > 0.15, "leg3 center core glows (%.2f)" % a_center)
 	expect(a_outer < 0.06, "leg3 outer haze feathers to transparent (%.2f)" % a_outer)
-	var a_side := _fan_pixel(fan_air, 0.006, rim_v).a
-	var a_side_far := _fan_pixel(fan_air, 0.994, rim_v).a
-	expect(a_side < a_rim * 0.35 and a_side_far < a_rim * 0.35, "leg3 angular ends feather (%.2f/%.2f vs %.2f)" % [a_side, a_side_far, a_rim])
+	# rev2(끝선 날카롭게): 양옆 페더는 첫 텍셀 열에서만 남는다(u≈0.003 은 어둡고, 옆날선 u≈0.02 는 밝다).
+	var a_side := _fan_pixel(fan_air, 0.002, rim_v).a
+	var a_side_far := _fan_pixel(fan_air, 0.998, rim_v).a
+	expect(a_side < a_rim * 0.5 and a_side_far < a_rim * 0.5, "leg3 angular ends feather within the first texel (%.2f/%.2f vs %.2f)" % [a_side, a_side_far, a_rim])
+	var a_side_line := _fan_pixel(fan_air, 0.018, 0.5).a
+	var a_side_inner := _fan_pixel(fan_air, 0.10, 0.5).a
+	expect(a_side_line > a_side_inner + 0.15, "leg3 side edge line is brighter than the wash beside it (%.2f vs %.2f)" % [a_side_line, a_side_inner])
 	var rim_color := _fan_pixel(fan_air, 0.5, rim_v)
 	expect((rim_color.r + rim_color.g + rim_color.b) / 3.0 > 0.80, "leg3 air crescent reads as moonlight (lum %.2f)" % ((rim_color.r + rim_color.g + rim_color.b) / 3.0))
 	# u=0.5 는 척추선(달빛)이라 워시 색은 옆(u=0.36)에서 읽는다.
