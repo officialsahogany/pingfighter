@@ -8,25 +8,29 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const Stage3EllipseGeometryCache := preload("res://scripts/stages/stage3/stage3_ellipse_geometry_cache.gd")
 const Stage3PlayfieldPresentationState := preload("res://scripts/stages/stage3/stage3_playfield_presentation_state.gd")
 const Stage3PlayfieldTextureCache := preload("res://scripts/stages/stage3/stage3_playfield_texture_cache.gd")
-# 3층 중앙 봉인 석상 (사용자 결정 2026-09-20: 쿠로미 실루엣 → 연묘 계열 고양이 영물 봉인 석상).
-# 2층 악어 엠블럼과 같은 구조: 비트맵 베이스 2장(봉인/각성) + 절차 오버레이(눈동자·입·혀·각성 균열·파편·꼬리·반짝이).
-# 앵커는 채택 후보 1024px 원본에서 잰 값을 소스 한 변 대비 비율로 둔다
-# (docs/art_candidates/stage3_center_seal_statue_20260920/README.md 의 앵커 표). 원화가 없으면 아래 절차 마스코트가
-# 그대로 대체 경로다. `kuromi` 식별자는 호환 ID 로 유지한다.
-const StatueArtLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const STATUE_SEALED_ART_PATH := "res://assets/sprites/stage3/stage3_center_seal_statue_sealed_imagegen_v1.png"
-const STATUE_AWAKENED_ART_PATH := "res://assets/sprites/stage3/stage3_center_seal_statue_awakened_imagegen_v1.png"
-const STATUE_HEAD_CENTER_FRAC := Vector2(0.5, 0.495)
-const STATUE_HEAD_RADIUS_FRAC := 0.2246
-const STATUE_TOP_CROP_FRAC := 0.0  # 최종 짝은 끈이 매듭으로 끝나 캔버스 안에 들어온다(크롭 불필요, 경로는 유지).
-const STATUE_HEAD_RADIUS_PER_SIZE := 0.667  # size 60 → 머리 반지름 40 게임단위(원 반지름 120 안, 전체 높이 약 150).
-const STATUE_EYE_OFFSET_FRAC := Vector2(0.0977, -0.0303)
-const STATUE_EYE_SIZE_FRAC := Vector2(0.107, 0.051)
-const STATUE_MOUTH_OFFSET_FRAC := 0.0479
-const STATUE_SEAL_DISC_OFFSET_FRAC := -0.2607
-const STATUE_SEAL_DISC_RADIUS_FRAC := 0.0586
-const STATUE_TAIL_BASE_FRAC := Vector2(0.20, 0.33)
-
+# 3층 중앙 봉인 석상 팔레트 (사용자 결정 2026-09-20: 쿠로미 실루엣 → 연묘 계열 고양이 영물 봉인 석상.
+# 2차 피드백: 2층식 비트맵 원판이 아니라 기존 쿠로미식 절차 드로우를 차용 — 귀 흔들림·동공 추적·공을 따라 흔드는 꼬리 유지).
+# 겹 치환표: 광대모자 뿔귀→고양이 귀, 이마 해골→황동 엽전 봉인 원판(붉은 매듭 끈), 하트 코→주홍 점 코, 볼터치→볼 주홍 안료,
+# 꼬리 끝 하트→황동 방울, 신규: 옥 봉인패·붉은 매듭 목줄+방울·한지 부적 띠(각성 시 찢어짐).
+# 디자인 레퍼런스: docs/art_candidates/stage3_center_seal_statue_20260920 (imagegen 후보 2장, 런타임 미사용). `kuromi` 식별자는 호환 ID.
+const STATUE_STONE_BASE := Color(128.0 / 255.0, 118.0 / 255.0, 102.0 / 255.0, 1.0)
+const STATUE_STONE_DARK := Color(60.0 / 255.0, 56.0 / 255.0, 50.0 / 255.0, 1.0)
+const STATUE_STONE_LIGHT := Color(172.0 / 255.0, 160.0 / 255.0, 132.0 / 255.0, 1.0)
+const STATUE_STONE_CRACK := Color(155.0 / 255.0, 62.0 / 255.0, 42.0 / 255.0, 1.0)
+const STATUE_STONE_EAR := Color(196.0 / 255.0, 184.0 / 255.0, 156.0 / 255.0, 1.0)
+const STATUE_INK := Color(50.0 / 255.0, 41.0 / 255.0, 54.0 / 255.0, 1.0)
+const STATUE_INK_DARK := Color(28.0 / 255.0, 22.0 / 255.0, 32.0 / 255.0, 1.0)
+const STATUE_INK_LIGHT := Color(92.0 / 255.0, 76.0 / 255.0, 98.0 / 255.0, 1.0)
+const STATUE_INK_EAR := Color(118.0 / 255.0, 64.0 / 255.0, 70.0 / 255.0, 1.0)
+const STATUE_BRASS := Color(166.0 / 255.0, 126.0 / 255.0, 72.0 / 255.0, 1.0)
+const STATUE_BRASS_LIGHT := Color(214.0 / 255.0, 180.0 / 255.0, 114.0 / 255.0, 1.0)
+const STATUE_CINNABAR := Color(182.0 / 255.0, 70.0 / 255.0, 48.0 / 255.0, 1.0)
+const STATUE_HANJI := Color(222.0 / 255.0, 209.0 / 255.0, 180.0 / 255.0, 1.0)
+const STATUE_JADE := Color(74.0 / 255.0, 151.0 / 255.0, 128.0 / 255.0, 1.0)
+const STATUE_JADE_LIGHT := Color(128.0 / 255.0, 200.0 / 255.0, 176.0 / 255.0, 1.0)
+const STATUE_AMBER := Color(232.0 / 255.0, 212.0 / 255.0, 160.0 / 255.0, 1.0)
+const STATUE_IRIS := Color(184.0 / 255.0, 126.0 / 255.0, 48.0 / 255.0, 1.0)
+const STATUE_IRIS_DARK := Color(112.0 / 255.0, 72.0 / 255.0, 28.0 / 255.0, 1.0)
 const HEART_PARTICLE_LIMIT := Stage3PlayfieldPresentationState.HEART_PARTICLE_LIMIT
 const HEART_PARTICLE_DRAW_LIMIT_LOD := 24
 const HEART_PARTICLE_DRAW_LIMIT_SEVERE_LOD := 18
@@ -151,9 +155,6 @@ var ellipse_outline_points_cache: Dictionary:
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
 var _active_quality_scale: float = 1.0
-var statue_sealed_texture: Texture2D
-var statue_awakened_texture: Texture2D
-var _statue_art_load_attempted := false
 
 
 func _init() -> void:
@@ -168,11 +169,6 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_done:
 		return true
-	if not _statue_art_load_attempted:
-		# 중앙 석상 베이스 2장도 진입 프리웜에서 가져온다(GRT-003: 첫 전투 프레임 로드 금지).
-		_statue_art_load_attempted = true
-		statue_sealed_texture = StatueArtLoader.load_imported_texture(STATUE_SEALED_ART_PATH)
-		statue_awakened_texture = StatueArtLoader.load_imported_texture(STATUE_AWAKENED_ART_PATH)
 	if _prewarm_step_index < 6:
 		@warning_ignore("integer_division")
 		var phase: int = int(_prewarm_step_index / 2)
@@ -281,10 +277,6 @@ func _floor_cache_width() -> int:
 
 
 # 비생성 조회(씰·QA): 프리웜이 구운 운영 폭·현재 국면 바닥 텍스처. 없으면 null.
-func has_statue_art() -> bool:
-	return statue_sealed_texture != null and statue_awakened_texture != null
-
-
 func get_floor_texture() -> Texture2D:
 	var cached: Variant = _playfield_texture_cache.checker_texture_cache.get("%d:%d:%d" % [_floor_cache_width(), DEFAULT_CACHE_HEIGHT, wrapi(emotional_phase, 0, 3)], null)
 	return cached if cached is Texture2D else null
@@ -340,7 +332,7 @@ func get_performance_snapshot() -> Dictionary:
 func _prewarm_stadium_geometry(width: float, height: float) -> void:
 	var center := Vector2(width * 0.5, height * 0.5)
 	var head_size: float = 60.0 * 0.6
-	var face_rect := Rect2(center.x - head_size, center.y - head_size + 8.0, head_size * 2.0, head_size * 1.9)
+	var face_rect := _statue_face_rect(center, head_size)
 	_ellipse_points(face_rect, 18)
 	_ellipse_outline_points(face_rect, 18)
 	_ellipse_points(face_rect.grow(-2.0), 18)
@@ -348,21 +340,17 @@ func _prewarm_stadium_geometry(width: float, height: float) -> void:
 	for idx in range(5):
 		var offset: float = float(idx) * 2.0
 		_ellipse_points(Rect2(face_rect.position + Vector2(offset, offset), face_rect.size - Vector2(offset * 2.0, offset * 2.0)), 18)
+	var body_rect := _statue_body_rect(center, head_size)
+	_ellipse_points(body_rect, 18)
+	_ellipse_points(body_rect.grow(-2.0), 18)
+	_ellipse_points(_statue_light_rect(center, head_size), 18)
 
-	var eye_y: float = center.y - head_size * 0.1
-	var eye_spacing: float = head_size / 2.2
-	var eye_width: float = head_size * 0.5
-	var eye_height: float = head_size * 0.6
-	var pupil_width: float = eye_width * 0.3
-	var pupil_height: float = eye_height * 0.35
 	for side in [-1.0, 1.0]:
-		var eye_rect := Rect2(center.x + side * eye_spacing - eye_width * 0.5, eye_y - eye_height * 0.5, eye_width, eye_height)
+		var eye_rect := _statue_eye_rect(center, head_size, side, 0.0)
 		_ellipse_points(eye_rect, 18)
 		_ellipse_outline_points(eye_rect, 18)
 		_ellipse_points(eye_rect.grow(-2.0), 20)
 		_ellipse_points(eye_rect.grow(-3.0), 18)
-		var pupil_rect := Rect2(center.x + side * eye_spacing - pupil_width * 0.5, eye_y - pupil_height * 0.5 + 2.0, pupil_width, pupil_height)
-		_ellipse_points(pupil_rect, 18)
 
 	var mouth_y: float = center.y + head_size * 0.43
 	_ellipse_points(Rect2(center.x - head_size / 5.0, mouth_y - 5.0, head_size / 5.0, 15.0), 14)
@@ -517,93 +505,19 @@ func _draw_kuromi_severe_lod(canvas: CanvasItem, context: Dictionary, center: Ve
 
 func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float) -> void:
 	var head_size: float = size * 0.6
-	var stone_base := Color(82.0 / 255.0, 78.0 / 255.0, 68.0 / 255.0, 1.0)
-	var stone_dark := Color(38.0 / 255.0, 36.0 / 255.0, 32.0 / 255.0, 1.0)
-	var stone_light := Color(143.0 / 255.0, 128.0 / 255.0, 92.0 / 255.0, 1.0)
-	var stone_crack := Color(155.0 / 255.0, 62.0 / 255.0, 42.0 / 255.0, 1.0)
-
-	if statue_sealed_texture != null:
-		_draw_sealed_statue(canvas, context, center, size, quality_scale, stone_dark)
-		return
-
 	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
 	for i in range(shadow_layers, 0, -1):
-		canvas.draw_circle(center + Vector2(0.0, 10.0), head_size + float(i) * 2.0, Color(stone_dark.r, stone_dark.g, stone_dark.b, float(i) * 5.0 / 255.0))
+		canvas.draw_circle(center + Vector2(0.0, 10.0), head_size + float(i) * 2.0, Color(STATUE_STONE_DARK.r, STATUE_STONE_DARK.g, STATUE_STONE_DARK.b, float(i) * 5.0 / 255.0))
 
-	var face_rect := Rect2(center.x - head_size, center.y - head_size + 8.0, head_size * 2.0, head_size * 1.9)
-	_draw_ellipse(canvas, face_rect, stone_dark)
-	_draw_ellipse(canvas, face_rect.grow(-2.0), stone_base)
-
-	var ear_height: float = head_size * 0.82
-	var ear_width: float = head_size * 0.62
-	var left_ear_points := PackedVector2Array([
-		center + Vector2(-head_size * 0.5, -head_size * 0.5 + 5.0),
-		center + Vector2(-head_size * 0.5 - ear_width * 0.5, -head_size - ear_height),
-		center + Vector2(-head_size * 0.25, -head_size * 0.5 + 5.0),
-	])
-	var right_ear_points := PackedVector2Array([
-		center + Vector2(head_size * 0.5, -head_size * 0.5 + 5.0),
-		center + Vector2(head_size * 0.5 + ear_width * 0.5, -head_size - ear_height),
-		center + Vector2(head_size * 0.25, -head_size * 0.5 + 5.0),
-	])
-	canvas.draw_colored_polygon(left_ear_points, stone_dark)
-	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-head_size * 0.5 + 4.0, -head_size * 0.5 + 5.0),
-		center + Vector2(-head_size * 0.5 - ear_width * 0.5 + 8.0, -head_size - ear_height + 15.0),
-		center + Vector2(-head_size / 3.0, -head_size * 0.5 + 5.0),
-	]), stone_base)
-	canvas.draw_colored_polygon(right_ear_points, stone_dark)
-	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(head_size * 0.5 - 4.0, -head_size * 0.5 + 5.0),
-		center + Vector2(head_size * 0.5 + ear_width * 0.5 - 8.0, -head_size - ear_height + 15.0),
-		center + Vector2(head_size / 3.0, -head_size * 0.5 + 5.0),
-	]), stone_base)
-
-	var seal_center := Vector2(center.x, center.y - head_size - ear_height * 0.42 + 5.0)
-	var seal_size: float = ear_width * 0.64
-	canvas.draw_circle(seal_center, seal_size + 2.0, stone_dark)
-	canvas.draw_circle(seal_center, seal_size, stone_light)
-	_draw_kuromi_heart(canvas, seal_center, seal_size * 0.56, stone_dark, Color.TRANSPARENT, false)
-	canvas.draw_circle(seal_center, maxf(1.0, seal_size * 0.15), stone_base)
-
-	var eye_y: float = center.y - head_size * 0.1
-	var eye_spacing: float = head_size / 2.2
-	var eye_width: float = head_size * 0.5
-	var eye_height: float = head_size * 0.6
-	var pupil_width: float = eye_width * 0.3
-	var pupil_height: float = eye_height * 0.35
-	for side in [-1.0, 1.0]:
-		var eye_rect := Rect2(center.x + side * eye_spacing - eye_width * 0.5, eye_y - eye_height * 0.5, eye_width, eye_height)
-		_draw_ellipse_outline(canvas, eye_rect, stone_dark, 2.0)
-		_draw_ellipse(canvas, eye_rect.grow(-3.0), stone_light)
-		var pupil_rect := Rect2(center.x + side * eye_spacing - pupil_width * 0.5, eye_y - pupil_height * 0.5 + 2.0, pupil_width, pupil_height)
-		_draw_ellipse(canvas, pupil_rect, stone_dark)
-		canvas.draw_circle(pupil_rect.position + Vector2(pupil_width / 3.0, pupil_height / 3.0), 3.0, Color(160.0 / 255.0, 160.0 / 255.0, 160.0 / 255.0, 1.0))
-
-	var nose_y: float = center.y + head_size / 6.0
-	canvas.draw_circle(Vector2(center.x, nose_y), 2.0, stone_dark)
-	var mouth_y: float = center.y + head_size / 4.0
-	canvas.draw_polyline(PackedVector2Array([
-		Vector2(center.x - head_size / 6.0, mouth_y),
-		Vector2(center.x - head_size / 12.0, mouth_y + 4.0),
-		Vector2(center.x, mouth_y - 2.0),
-		Vector2(center.x + head_size / 12.0, mouth_y + 4.0),
-		Vector2(center.x + head_size / 6.0, mouth_y),
-	]), stone_dark, 2.0, true)
-	canvas.draw_line(Vector2(center.x, nose_y + 2.0), Vector2(center.x, mouth_y - 3.0), stone_dark, 1.0, true)
-	for side in [-1.0, 1.0]:
-		for whisker_idx in range(2):
-			var whisker_y: float = mouth_y - 1.0 + float(whisker_idx) * 5.0
-			canvas.draw_line(
-				Vector2(center.x + side * head_size * 0.22, whisker_y),
-				Vector2(center.x + side * head_size * 0.72, whisker_y + side * float(whisker_idx * 2 - 1)),
-				stone_dark,
-				1.2,
-				true
-			)
-
+	# 돌 꼬리는 몸 뒤에서 나온다.
 	_draw_petrified_tail(canvas, center, head_size, quality_scale)
-	_draw_petrified_stone_cracks(canvas, center, head_size, stone_crack, quality_scale)
+	_draw_statue_body_and_head(canvas, center, head_size, STATUE_STONE_BASE, STATUE_STONE_DARK, STATUE_STONE_LIGHT, STATUE_STONE_EAR, 0.0, quality_scale)
+	_draw_statue_crown(canvas, center, head_size, 0.0)
+	_draw_statue_face(canvas, context, center, head_size, false, 0, center, 0.0, quality_scale)
+	# 균열은 얼굴 위, 목줄·부적 아래.
+	_draw_petrified_stone_cracks(canvas, center, head_size * 0.85, STATUE_STONE_CRACK, quality_scale)
+	_draw_statue_collar(canvas, center, head_size)
+	_draw_statue_talisman(canvas, center, head_size, false)
 	if bool(context.get("stage3_kuromi_awakening", false)):
 		_draw_kuromi_awakening_cracks(canvas, center, head_size, clampf(float(context.get("stage3_kuromi_awakening_progress", 0.0)), 0.0, 1.0), quality_scale)
 
@@ -745,20 +659,21 @@ func _draw_simple_kuromi_stone_fragment(canvas: CanvasItem, center: Vector2, siz
 
 
 func _draw_petrified_tail(canvas: CanvasItem, center: Vector2, head_size: float, quality_scale: float) -> void:
-	var stone_base := Color(120.0 / 255.0, 120.0 / 255.0, 120.0 / 255.0, 1.0)
-	var stone_dark := Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 1.0)
+	# 돌 꼬리: 몸 오른쪽 뒤에서 나와 위로 말린다. 끝에 작은 황동 방울(원본 꼬리 끝 하트 치환).
 	var points: Array[Vector2] = []
-	var tail_base := center + Vector2(0.0, head_size)
+	var tail_base := center + Vector2(head_size * 0.55, head_size * 1.55)
 	var point_count: int = _get_lod_count(KUROMI_PETRIFIED_TAIL_POINT_COUNT, KUROMI_PETRIFIED_TAIL_POINT_COUNT_LOD, KUROMI_PETRIFIED_TAIL_POINT_COUNT_SEVERE_LOD, quality_scale)
 	for idx in range(point_count):
 		var t: float = float(idx) / float(maxi(1, point_count - 1))
-		points.append(tail_base + Vector2(sin(t * PI) * 20.0, t * 40.0))
+		points.append(tail_base + Vector2(t * head_size * 0.62 + sin(t * PI) * head_size * 0.12, -sin(t * PI * 0.9) * head_size * 0.95 + t * head_size * 0.15))
 	for idx in range(points.size() - 1):
-		var thickness: float = maxf(1.0, 8.0 - float(idx) * 0.7)
-		canvas.draw_line(points[idx], points[idx + 1], stone_base, thickness + 2.0, true)
-		canvas.draw_line(points[idx], points[idx + 1], stone_dark, thickness, true)
+		var thickness: float = maxf(1.5, 8.0 - float(idx) * 0.55)
+		canvas.draw_line(points[idx], points[idx + 1], STATUE_STONE_DARK, thickness + 2.0, true)
+		canvas.draw_line(points[idx], points[idx + 1], STATUE_STONE_BASE, thickness, true)
 	if not points.is_empty():
-		_draw_kuromi_heart(canvas, points[points.size() - 1], 8.0, stone_dark, Color.TRANSPARENT, false)
+		var tip: Vector2 = points[points.size() - 1]
+		canvas.draw_line(tip, tip + Vector2(0.0, head_size * 0.16), STATUE_CINNABAR, 1.6, true)
+		_draw_statue_bell(canvas, tip + Vector2(0.0, head_size * 0.26), head_size * 0.1)
 
 
 func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float) -> void:
@@ -766,97 +681,20 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 	var emotional: int = wrapi(int(context.get("stage3_emotional_phase", emotional_phase)), 0, 3)
 	var ball_pos: Vector2 = _as_vector2(context.get("ball_pos", center), center)
 	var frame_time: float = time_sec * 60.0
-	if statue_awakened_texture != null:
-		_draw_awakened_statue(canvas, context, center, size, quality_scale, emotional, ball_pos, frame_time)
-		return
 
 	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
 	for i in range(shadow_layers, 0, -1):
-		canvas.draw_circle(center + Vector2(0.0, 10.0), head_size + float(i) * 2.0, Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, float(i) * 3.0 / 255.0))
+		canvas.draw_circle(center + Vector2(0.0, 10.0), head_size + float(i) * 2.0, Color(STATUE_INK_DARK.r, STATUE_INK_DARK.g, STATUE_INK_DARK.b, float(i) * 4.0 / 255.0))
 
-	var face_rect := Rect2(center.x - head_size, center.y - head_size + 8.0, head_size * 2.0, head_size * 1.9)
-	var face_layer_count: int = _get_lod_count(KUROMI_FACE_LAYER_COUNT, KUROMI_FACE_LAYER_COUNT_LOD, KUROMI_FACE_LAYER_COUNT_SEVERE_LOD, quality_scale)
-	for idx in range(face_layer_count):
-		var offset: float = float(idx) * 2.0
-		var tone: float = float(idx) * 2.0 / 255.0
-		_draw_ellipse(
-			canvas,
-			Rect2(face_rect.position + Vector2(offset, offset), face_rect.size - Vector2(offset * 2.0, offset * 2.0)),
-			Color(54.0 / 255.0 - tone, 50.0 / 255.0 - tone, 43.0 / 255.0 - float(idx) * 2.0 / 255.0, 1.0)
-		)
-	_draw_ellipse_outline(canvas, face_rect, Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, 200.0 / 255.0), 3.0)
-	_draw_ellipse_outline(canvas, face_rect, SOFT_BLACK, 1.0)
-
-	var ear_height: float = head_size * 0.82
-	var ear_width: float = head_size * 0.62
+	# 살아난 꼬리는 공 반대편으로 나와 공을 따라 흔들린다(원본 쿠로미 꼬리 수식 유지). 몸 뒤에 깔린다.
+	_draw_awake_kuromi_tail(canvas, context, center, head_size, ball_pos, quality_scale)
 	var ear_wiggle: float = sin(frame_time * 0.008) * 2.0
-	var left_base := center + Vector2(-head_size * 0.5, -head_size * 0.5 + 5.0)
-	var right_base := center + Vector2(head_size * 0.5, -head_size * 0.5 + 5.0)
-	var left_tip := center + Vector2(-head_size * 0.5 - ear_width * 0.5 + ear_wiggle, -head_size - ear_height)
-	var right_tip := center + Vector2(head_size * 0.5 + ear_width * 0.5 - ear_wiggle, -head_size - ear_height)
-	var left_inner_base := center + Vector2(-head_size * 0.25, -head_size * 0.5 + 5.0)
-	var right_inner_base := center + Vector2(head_size * 0.25, -head_size * 0.5 + 5.0)
-	_draw_kuromi_ear(canvas, center, left_base, left_tip, left_inner_base, -1.0, quality_scale)
-	_draw_kuromi_ear(canvas, center, right_base, right_tip, right_inner_base, 1.0, quality_scale)
-
-	var skull_center := Vector2(center.x, center.y - head_size - ear_height * 0.42 + 5.0)
-	var skull_size: float = ear_width * 0.64
-	for idx in range(3):
-		canvas.draw_circle(skull_center, skull_size + 3.0 - float(idx), Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, float(100 - idx * 20) / 255.0))
-	canvas.draw_circle(skull_center, skull_size, SOFT_BLACK)
-	canvas.draw_circle(skull_center, maxf(1.0, skull_size - 2.0), LAVENDER)
-	_draw_kuromi_heart(canvas, skull_center, skull_size * 0.56, SOFT_BLACK, Color.TRANSPARENT, false)
-	canvas.draw_circle(skull_center, maxf(1.0, skull_size * 0.15), WHITE)
-	_draw_ellipse(canvas, Rect2(skull_center + Vector2(-skull_size - 5.0, -3.0), Vector2(6.0, 8.0)), PASTEL_PINK, 14)
-	_draw_ellipse(canvas, Rect2(skull_center + Vector2(skull_size - 1.0, -3.0), Vector2(6.0, 8.0)), PASTEL_PINK, 14)
-
-	var eye_y: float = center.y - head_size / 6.0
-	if emotional == 1:
-		eye_y -= 2.0
-	elif emotional == 2:
-		eye_y += 3.0
-	var eye_spacing: float = head_size / 2.2
-	var eye_width: float = head_size * 0.25
-	var eye_height: float = head_size * 0.3
-	var left_eye_center := Vector2(center.x - eye_spacing, eye_y)
-	var right_eye_center := Vector2(center.x + eye_spacing, eye_y)
-	for eye_center in [left_eye_center, right_eye_center]:
-		var eye_rect := Rect2(eye_center - Vector2(eye_width * 0.5, eye_height * 0.5), Vector2(eye_width, eye_height))
-		_draw_ellipse_outline(canvas, eye_rect, SOFT_BLACK, 2.0, 20)
-		_draw_ellipse(canvas, eye_rect.grow(-2.0), Color(1.0, 248.0 / 255.0, 1.0, 1.0), 20)
-		var delta: Vector2 = ball_pos - eye_center
-		var pupil_offset: Vector2 = Vector2.ZERO
-		if delta.length() > 0.01:
-			pupil_offset = Vector2(cos(delta.angle()) * eye_width * 0.1, sin(delta.angle()) * eye_height * 0.1)
-		var pupil_center: Vector2 = eye_center + pupil_offset
-		var pupil_size: float = eye_width * 0.6
-		canvas.draw_circle(pupil_center, pupil_size, Color(83.0 / 255.0, 58.0 / 255.0, 28.0 / 255.0, 1.0))
-		canvas.draw_circle(pupil_center, pupil_size * 0.8, Color(184.0 / 255.0, 126.0 / 255.0, 48.0 / 255.0, 1.0))
-		canvas.draw_circle(pupil_center, pupil_size * 0.5, SOFT_BLACK)
-		canvas.draw_circle(pupil_center + Vector2(-pupil_size / 3.0, -pupil_size / 3.0), pupil_size * 0.4, WHITE)
-		canvas.draw_circle(pupil_center + Vector2(pupil_size / 4.0, -pupil_size / 4.0), pupil_size * 0.2, WHITE)
-		canvas.draw_circle(pupil_center + Vector2(-pupil_size / 5.0, pupil_size / 4.0), pupil_size * 0.12, Color(1.0, 240.0 / 255.0, 250.0 / 255.0, 1.0))
-	if emotional == 2:
-		canvas.draw_circle(left_eye_center + Vector2(0.0, eye_height * 0.5 + 3.0), 3.0, BABY_BLUE)
-		canvas.draw_circle(right_eye_center + Vector2(0.0, eye_height * 0.5 + 3.0), 3.0, BABY_BLUE)
-
-	var nose_y: float = center.y + head_size / 6.0
-	_draw_kuromi_heart(canvas, Vector2(center.x, nose_y), 3.0, Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, 200.0 / 255.0), Color.TRANSPARENT, false)
-	var mouth_y: float = center.y + head_size / 4.0
-	if bool(context.get("stage3_kuromi_eating_active", false)):
-		_draw_kuromi_tongue_capture(canvas, context, center, mouth_y, quality_scale)
-	_draw_kuromi_mouth(canvas, context, center, head_size, emotional, mouth_y)
-	canvas.draw_line(Vector2(center.x, nose_y + 2.0), Vector2(center.x, mouth_y - 3.0), Color(SOFT_BLACK.r, SOFT_BLACK.g, SOFT_BLACK.b, 80.0 / 255.0), 1.0, true)
-	for side in [-1.0, 1.0]:
-		for whisker_idx in range(2):
-			var whisker_y: float = mouth_y - 1.0 + float(whisker_idx) * 5.0
-			canvas.draw_line(
-				Vector2(center.x + side * head_size * 0.22, whisker_y),
-				Vector2(center.x + side * head_size * 0.72, whisker_y + side * float(whisker_idx * 2 - 1)),
-				Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, 0.72),
-				1.2,
-				true
-			)
+	_draw_statue_body_and_head(canvas, center, head_size, STATUE_INK, STATUE_INK_DARK, STATUE_INK_LIGHT, STATUE_INK_EAR, ear_wiggle, quality_scale)
+	var glow: float = 0.5 + 0.5 * sin(frame_time * 0.05)
+	_draw_statue_crown(canvas, center, head_size, glow)
+	_draw_statue_face(canvas, context, center, head_size, true, emotional, ball_pos, frame_time, quality_scale)
+	_draw_statue_collar(canvas, center, head_size)
+	_draw_statue_talisman(canvas, center, head_size, true)
 
 	if bool(context.get("stage3_kuromi_awakened", false)):
 		var sparkle_time: float = frame_time * 0.01
@@ -866,169 +704,6 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 			var sparkle_dist: float = head_size * 1.5 + sin(sparkle_time * 2.0 + float(idx)) * 10.0
 			var sparkle_pos := center + Vector2(cos(angle), sin(angle)) * sparkle_dist
 			_draw_star(canvas, sparkle_pos, 3.0 + absf(sin(sparkle_time * 3.0 + float(idx))) * 2.0, Color(1.0, 245.0 / 255.0, 170.0 / 255.0, 0.78 * absf(sin(sparkle_time * 3.0 + float(idx)))))
-
-	_draw_awake_kuromi_tail(canvas, context, center, head_size, ball_pos, quality_scale)
-
-	var blush_y: float = center.y + head_size / 5.0
-	var blush_intensity: float = (100.0 + absf(sin(frame_time * 0.006)) * 50.0) / 255.0
-	for idx in range(3):
-		var blush_size: float = 15.0 - float(idx) * 3.0
-		var alpha: float = maxf(0.0, blush_intensity - float(idx) * 30.0 / 255.0)
-		_draw_ellipse(canvas, Rect2(left_eye_center + Vector2(-blush_size * 0.5, blush_y - left_eye_center.y - blush_size / 3.0), Vector2(blush_size, blush_size * 0.5)), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, alpha), 16)
-		_draw_ellipse(canvas, Rect2(right_eye_center + Vector2(-blush_size * 0.5, blush_y - right_eye_center.y - blush_size / 3.0), Vector2(blush_size, blush_size * 0.5)), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, alpha), 16)
-
-
-# --- 봉인 석상 비트맵 경로 -------------------------------------------------------------------------------------
-# 소스 한 변이 게임단위 몇 px 인지. 머리 반지름(size*0.667)이 소스 머리 반지름 비율(0.303)에 대응한다.
-func _statue_plate_units(size: float) -> float:
-	return size * STATUE_HEAD_RADIUS_PER_SIZE / STATUE_HEAD_RADIUS_FRAC
-
-
-func _draw_statue_plate(canvas: CanvasItem, texture: Texture2D, center: Vector2, size: float) -> void:
-	var plate: float = _statue_plate_units(size)
-	var tex_size: Vector2 = texture.get_size()
-	if tex_size.x <= 0.0 or tex_size.y <= 0.0:
-		return
-	var crop_px: float = tex_size.y * STATUE_TOP_CROP_FRAC
-	var plate_height: float = plate * tex_size.y / tex_size.x
-	var origin: Vector2 = center - Vector2(STATUE_HEAD_CENTER_FRAC.x * plate, STATUE_HEAD_CENTER_FRAC.y * plate_height)
-	var dest := Rect2(origin + Vector2(0.0, plate_height * STATUE_TOP_CROP_FRAC), Vector2(plate, plate_height * (1.0 - STATUE_TOP_CROP_FRAC)))
-	canvas.draw_texture_rect_region(texture, dest, Rect2(0.0, crop_px, tex_size.x, tex_size.y - crop_px))
-
-
-func _draw_statue_shadow(canvas: CanvasItem, center: Vector2, head_radius: float, tint: Color, alpha_step: float, quality_scale: float) -> void:
-	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
-	for i in range(shadow_layers, 0, -1):
-		canvas.draw_circle(center + Vector2(0.0, head_radius * 0.55), head_radius * 1.05 + float(i) * 2.0, Color(tint.r, tint.g, tint.b, float(i) * alpha_step / 255.0))
-
-
-func _draw_sealed_statue(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float, stone_dark: Color) -> void:
-	var head_radius: float = size * STATUE_HEAD_RADIUS_PER_SIZE
-	_draw_statue_shadow(canvas, center, head_radius, stone_dark, 5.0, quality_scale)
-	_draw_statue_plate(canvas, statue_sealed_texture, center, size)
-	# 정적 붉은 균열 선은 그리지 않는다(부적 띠가 봉인 표식). 3점 각성 3초 동안만 진행도 균열·링을 얹는다.
-	if bool(context.get("stage3_kuromi_awakening", false)):
-		_draw_kuromi_awakening_cracks(canvas, center, head_radius, clampf(float(context.get("stage3_kuromi_awakening_progress", 0.0)), 0.0, 1.0), quality_scale)
-
-
-func _draw_awakened_statue(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float, emotional: int, ball_pos: Vector2, frame_time: float) -> void:
-	var head_radius: float = size * STATUE_HEAD_RADIUS_PER_SIZE
-	var plate: float = _statue_plate_units(size)
-	_draw_statue_shadow(canvas, center, head_radius, LAVENDER, 3.0, quality_scale)
-	# 꼬리와 원판 후광은 몸 뒤에 깔린다(꼬리는 몸 실루엣 밖으로 나온 부분만 보인다).
-	_draw_statue_tail(canvas, context, center, plate, ball_pos, quality_scale)
-	_draw_statue_seal_glow(canvas, center + Vector2(0.0, STATUE_SEAL_DISC_OFFSET_FRAC * plate), STATUE_SEAL_DISC_RADIUS_FRAC * plate, frame_time)
-	_draw_statue_plate(canvas, statue_awakened_texture, center, size)
-	_draw_statue_eyes(canvas, center, plate, emotional, ball_pos)
-	var mouth_y: float = center.y + STATUE_MOUTH_OFFSET_FRAC * plate
-	var mouth_head_size: float = head_radius * 0.9
-	if bool(context.get("stage3_kuromi_eating_active", false)):
-		_draw_kuromi_tongue_capture(canvas, context, center, mouth_y, quality_scale)
-	_draw_kuromi_mouth(canvas, context, center, mouth_head_size, emotional, mouth_y)
-	if bool(context.get("stage3_kuromi_awakened", false)):
-		var sparkle_time: float = frame_time * 0.01
-		var sparkle_count: int = _get_lod_count(KUROMI_AWAKE_SPARKLE_COUNT, KUROMI_AWAKE_SPARKLE_COUNT_LOD, KUROMI_AWAKE_SPARKLE_COUNT_SEVERE_LOD, quality_scale)
-		for idx in range(sparkle_count):
-			var angle: float = sparkle_time + float(idx) * TAU / float(sparkle_count)
-			var sparkle_dist: float = head_radius * 1.45 + sin(sparkle_time * 2.0 + float(idx)) * 10.0
-			var sparkle_pos := center + Vector2(cos(angle), sin(angle)) * sparkle_dist
-			_draw_star(canvas, sparkle_pos, 3.0 + absf(sin(sparkle_time * 3.0 + float(idx))) * 2.0, Color(1.0, 245.0 / 255.0, 170.0 / 255.0, 0.78 * absf(sin(sparkle_time * 3.0 + float(idx)))))
-
-
-func _draw_statue_seal_glow(canvas: CanvasItem, disc_center: Vector2, disc_radius: float, frame_time: float) -> void:
-	var pulse: float = 0.5 + 0.5 * sin(frame_time * 0.05)
-	for idx in range(3):
-		var radius: float = disc_radius * (1.15 + float(idx) * 0.35 + pulse * 0.2)
-		canvas.draw_circle(disc_center, radius, Color(1.0, 0.86, 0.55, (0.16 - float(idx) * 0.045) * (0.6 + 0.4 * pulse)))
-
-
-# 고양이 세로 동공. 원화의 빈 호박빛 안구면 위에 홍채·세로 동공·하이라이트를 얹고 공을 추적한다.
-func _draw_statue_eyes(canvas: CanvasItem, center: Vector2, plate: float, emotional: int, ball_pos: Vector2) -> void:
-	var eye_size: Vector2 = STATUE_EYE_SIZE_FRAC * plate
-	var iris_radius: float = eye_size.y * 0.40
-	for side in [-1.0, 1.0]:
-		var eye_center: Vector2 = center + Vector2(side * STATUE_EYE_OFFSET_FRAC.x, STATUE_EYE_OFFSET_FRAC.y) * plate
-		var pupil_offset := Vector2.ZERO
-		var delta: Vector2 = ball_pos - eye_center
-		if delta.length() > 0.01:
-			var direction: Vector2 = delta.normalized()
-			pupil_offset = Vector2(direction.x * eye_size.x * 0.22, direction.y * eye_size.y * 0.14)
-		if emotional == 2:
-			pupil_offset.y += eye_size.y * 0.08
-		var pupil_center: Vector2 = eye_center + pupil_offset
-		canvas.draw_circle(pupil_center, iris_radius, Color(184.0 / 255.0, 126.0 / 255.0, 48.0 / 255.0, 1.0))
-		canvas.draw_circle(pupil_center, iris_radius * 0.78, Color(120.0 / 255.0, 78.0 / 255.0, 30.0 / 255.0, 1.0))
-		var slit_width: float = iris_radius * (0.36 if emotional != 1 else 0.7)
-		_draw_ellipse(canvas, Rect2(pupil_center - Vector2(slit_width, iris_radius * 0.95), Vector2(slit_width * 2.0, iris_radius * 1.9)), SOFT_BLACK, 14)
-		canvas.draw_circle(pupil_center + Vector2(-iris_radius * 0.35, -iris_radius * 0.38), iris_radius * 0.26, Color(1.0, 1.0, 1.0, 0.85))
-		if emotional == 2:
-			canvas.draw_circle(eye_center + Vector2(0.0, eye_size.y * 0.5 + 3.0), 3.0, BABY_BLUE)
-
-
-# 각성 꼬리. 몸 뒤 아래쪽에서 공 반대편으로 나와 흔들리며 끝에 작은 황동 방울이 달린다(원본 겹 치환: 꼬리 끝 하트 → 방울).
-func _draw_statue_tail(canvas: CanvasItem, context: Dictionary, center: Vector2, plate: float, ball_pos: Vector2, quality_scale: float) -> void:
-	if bool(context.get("stage3_tail_whip_active", false)):
-		return
-	var frame_time: float = time_sec * 60.0
-	var side: float = -1.0 if ball_pos.x >= center.x else 1.0
-	var tail_base: Vector2 = center + Vector2(side * STATUE_TAIL_BASE_FRAC.x, STATUE_TAIL_BASE_FRAC.y) * plate
-	var tail_base_angle: float = (PI * 0.5) + side * (PI * 0.34)
-	var tail_points: Array[Vector2] = []
-	var tail_point_count: int = _get_lod_count(KUROMI_IDLE_TAIL_POINT_COUNT, KUROMI_IDLE_TAIL_POINT_COUNT_LOD, KUROMI_IDLE_TAIL_POINT_COUNT_SEVERE_LOD, quality_scale)
-	for idx in range(tail_point_count):
-		var t: float = float(idx) / float(maxi(1, tail_point_count - 1))
-		var wave: float = sin(t * TAU + frame_time * 0.01) * 20.0 * (1.0 - t * 0.5)
-		var distance: float = plate * 0.42 * t * t
-		var depth_offset: float = cos(frame_time * 0.008 + t * 3.0) * 8.0 * (1.0 - t)
-		var tail_angle: float = tail_base_angle + wave * 0.02 - side * t * 1.1
-		tail_points.append(tail_base + Vector2(
-			distance * cos(tail_angle) + depth_offset * sin(tail_angle),
-			distance * sin(tail_angle) - depth_offset * cos(tail_angle)
-		))
-	if tail_points.size() < 2:
-		return
-	var ink := Color(46.0 / 255.0, 38.0 / 255.0, 50.0 / 255.0, 1.0)
-	for idx in range(tail_points.size() - 1):
-		var progress: float = float(idx) / float(tail_points.size())
-		canvas.draw_line(tail_points[idx], tail_points[idx + 1], _lerp_color(ink, LAVENDER, progress * 0.6), maxf(1.5, 9.0 - float(idx) * 0.35), true)
-	var end_point: Vector2 = tail_points[tail_points.size() - 1]
-	var bell_radius: float = plate * 0.024
-	canvas.draw_circle(end_point + Vector2(1.5, 1.5), bell_radius + 1.0, Color(0.0, 0.0, 0.0, 0.25))
-	canvas.draw_circle(end_point, bell_radius, Color(166.0 / 255.0, 126.0 / 255.0, 72.0 / 255.0, 1.0))
-	canvas.draw_circle(end_point + Vector2(-bell_radius * 0.3, -bell_radius * 0.3), bell_radius * 0.35, Color(210.0 / 255.0, 176.0 / 255.0, 112.0 / 255.0, 1.0))
-	canvas.draw_line(end_point + Vector2(0.0, bell_radius * 0.2), end_point + Vector2(0.0, bell_radius * 0.85), SOFT_BLACK, 1.2, true)
-
-
-func _draw_kuromi_ear(canvas: CanvasItem, center: Vector2, base: Vector2, tip: Vector2, inner_base: Vector2, side: float, quality_scale: float) -> void:
-	var ear_layer_count: int = _get_lod_count(KUROMI_EAR_LAYER_COUNT, KUROMI_EAR_LAYER_COUNT_LOD, KUROMI_EAR_LAYER_COUNT_SEVERE_LOD, quality_scale)
-	for idx in range(ear_layer_count):
-		var scale: float = 1.0 - float(idx) * 0.15
-		var color := Color(54.0 / 255.0 - float(idx) * 5.0 / 255.0, 50.0 / 255.0 - float(idx) * 5.0 / 255.0, 43.0 / 255.0 - float(idx) * 4.0 / 255.0, 1.0)
-		canvas.draw_colored_polygon(PackedVector2Array([
-			base,
-			center + (tip - center) * scale,
-			inner_base,
-		]), color)
-	var outline := PackedVector2Array([base, tip, inner_base, base])
-	canvas.draw_polyline(outline, Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, 150.0 / 255.0), 2.0, true)
-	var inner_tip := tip + Vector2(-side * 8.0, 15.0)
-	var inner_third := Vector2(center.x + side * absf(inner_base.x - center.x) * 4.0 / 3.0, base.y)
-	canvas.draw_colored_polygon(PackedVector2Array([
-		base + Vector2(-side * 4.0, 0.0),
-		inner_tip,
-		inner_third,
-	]), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, 180.0 / 255.0))
-	canvas.draw_circle(tip + Vector2(-side * 10.0, 20.0), 3.0, Color(1.0, 1.0, 1.0, 150.0 / 255.0))
-
-
-func _draw_skull_heart_eye(canvas: CanvasItem, center: Vector2, color: Color) -> void:
-	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(0.0, -2.5),
-		center + Vector2(2.5, 0.0),
-		center + Vector2(0.0, 2.5),
-		center + Vector2(-2.5, 0.0),
-	]), color)
-	canvas.draw_circle(center, 0.8, WHITE)
 
 
 func _draw_kuromi_tongue_capture(canvas: CanvasItem, context: Dictionary, center: Vector2, mouth_y: float, quality_scale: float) -> void:
@@ -1242,21 +917,250 @@ func _draw_awake_kuromi_tail(canvas: CanvasItem, context: Dictionary, center: Ve
 		return
 	for idx in range(tail_points.size() - 1):
 		var thickness: float = maxf(1.0, (8.0 - float(idx) * 0.3) * 1.5)
-		canvas.draw_line(tail_points[idx] + Vector2(2.0, 2.0), tail_points[idx + 1] + Vector2(2.0, 2.0), Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, 50.0 / 255.0), thickness + 2.0, true)
+		canvas.draw_line(tail_points[idx] + Vector2(2.0, 2.0), tail_points[idx + 1] + Vector2(2.0, 2.0), Color(STATUE_INK_DARK.r, STATUE_INK_DARK.g, STATUE_INK_DARK.b, 50.0 / 255.0), thickness + 2.0, true)
 	for idx in range(tail_points.size() - 1):
 		var progress: float = float(idx) / float(tail_points.size())
-		var color := _lerp_color(SOFT_BLACK, LAVENDER, progress)
+		var color := _lerp_color(STATUE_INK, STATUE_INK_LIGHT, progress)
 		canvas.draw_line(tail_points[idx], tail_points[idx + 1], color, maxf(1.0, 8.0 - float(idx) * 0.35), true)
 	for idx in range(0, tail_points.size() - 1, 3):
 		@warning_ignore("integer_division")
 		if idx < tail_points.size() / 2:
-			canvas.draw_circle(tail_points[idx], maxf(1.0, 3.0 - float(idx) / 4.0), Color(1.0, 1.0, 1.0, 80.0 / 255.0))
+			canvas.draw_circle(tail_points[idx], maxf(1.0, 3.0 - float(idx) / 4.0), Color(1.0, 1.0, 1.0, 60.0 / 255.0))
 	var end_point: Vector2 = tail_points[tail_points.size() - 1]
-	var heart_pulse: float = absf(sin(frame_time * 0.015)) * 2.0 + 8.0
+	var bell_pulse: float = absf(sin(frame_time * 0.015)) * 1.5 + head_size * 0.12
 	for idx in range(3):
-		var glow_alpha: float = float(60 - idx * 15) / 255.0
-		canvas.draw_circle(end_point, heart_pulse + float(idx) * 2.0, Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, glow_alpha))
-	_draw_kuromi_heart(canvas, end_point, heart_pulse, PASTEL_PINK, SOFT_BLACK, true)
+		var glow_alpha: float = float(54 - idx * 14) / 255.0
+		canvas.draw_circle(end_point, bell_pulse + 2.0 + float(idx) * 2.5, Color(STATUE_BRASS_LIGHT.r, STATUE_BRASS_LIGHT.g, STATUE_BRASS_LIGHT.b, glow_alpha))
+	_draw_statue_bell(canvas, end_point, bell_pulse)
+
+
+# --- 봉인 석상 절차 드로우 부품 ------------------------------------------------------------------------------
+func _statue_face_rect(center: Vector2, head_size: float) -> Rect2:
+	return Rect2(center.x - head_size, center.y - head_size + 8.0, head_size * 2.0, head_size * 1.9)
+
+
+func _statue_body_rect(center: Vector2, head_size: float) -> Rect2:
+	return Rect2(center.x - head_size * 0.82, center.y + head_size * 0.62, head_size * 1.64, head_size * 1.25)
+
+
+func _statue_light_rect(center: Vector2, head_size: float) -> Rect2:
+	return Rect2(center.x - head_size * 0.72, center.y - head_size * 0.78, head_size * 1.44, head_size * 0.95)
+
+
+func _statue_eye_center(center: Vector2, head_size: float, side: float, lift: float) -> Vector2:
+	return Vector2(center.x + side * head_size / 2.2, center.y - head_size * 0.12 - lift)
+
+
+func _statue_eye_rect(center: Vector2, head_size: float, side: float, lift: float) -> Rect2:
+	var eye_size := Vector2(head_size * 0.5, head_size * 0.27)
+	return Rect2(_statue_eye_center(center, head_size, side, lift) - eye_size * 0.5, eye_size)
+
+
+func _statue_coin_center(center: Vector2, head_size: float) -> Vector2:
+	return center + Vector2(0.0, -head_size * 1.42)
+
+
+func _statue_bell_center(center: Vector2, head_size: float) -> Vector2:
+	return center + Vector2(0.0, head_size * 1.24)
+
+
+# 몸통(아래 살짝 보임) + 고양이 귀 + 머리. 머리는 원본처럼 겹 타원(face_layer_count)으로 부드럽게 명암을 낸다.
+func _draw_statue_body_and_head(canvas: CanvasItem, center: Vector2, head_size: float, base: Color, dark: Color, light: Color, inner_ear: Color, ear_wiggle: float, quality_scale: float) -> void:
+	var body := _statue_body_rect(center, head_size)
+	_draw_ellipse(canvas, body, dark)
+	_draw_ellipse(canvas, body.grow(-2.0), base)
+	for side in [-1.0, 1.0]:
+		var base_outer := center + Vector2(side * head_size * 0.86, -head_size * 0.42)
+		var base_inner := center + Vector2(side * head_size * 0.26, -head_size * 0.80)
+		var tip := center + Vector2(side * (head_size * 0.74 + ear_wiggle), -head_size * 1.58)
+		_draw_kuromi_ear(canvas, center, base_outer, tip, base_inner, side, quality_scale, base, dark, inner_ear)
+	var face := _statue_face_rect(center, head_size)
+	_draw_ellipse(canvas, face, dark)
+	var face_layer_count: int = _get_lod_count(KUROMI_FACE_LAYER_COUNT, KUROMI_FACE_LAYER_COUNT_LOD, KUROMI_FACE_LAYER_COUNT_SEVERE_LOD, quality_scale)
+	for idx in range(face_layer_count):
+		var offset: float = 2.0 + float(idx) * 2.0
+		var tone: float = float(idx) / float(maxi(1, face_layer_count - 1))
+		_draw_ellipse(canvas, Rect2(face.position + Vector2(offset, offset), face.size - Vector2(offset * 2.0, offset * 2.0)), _lerp_color(base, light, tone * 0.32))
+	_draw_ellipse(canvas, _statue_light_rect(center, head_size), Color(light.r, light.g, light.b, 0.30))
+
+
+# 고양이 귀: 바깥 어두운 삼각 + 안쪽 겹(ear_layer_count) + 안귀 색. 호환 이름 유지.
+func _draw_kuromi_ear(canvas: CanvasItem, _center: Vector2, base: Vector2, tip: Vector2, inner_base: Vector2, side: float, quality_scale: float, fill: Color = STATUE_STONE_BASE, dark: Color = STATUE_STONE_DARK, inner_ear: Color = STATUE_STONE_LIGHT) -> void:
+	var ear_layer_count: int = _get_lod_count(KUROMI_EAR_LAYER_COUNT, KUROMI_EAR_LAYER_COUNT_LOD, KUROMI_EAR_LAYER_COUNT_SEVERE_LOD, quality_scale)
+	var centroid: Vector2 = (base + tip + inner_base) / 3.0
+	canvas.draw_colored_polygon(PackedVector2Array([
+		centroid + (base - centroid) * 1.08,
+		centroid + (tip - centroid) * 1.06,
+		centroid + (inner_base - centroid) * 1.08,
+	]), dark)
+	for idx in range(ear_layer_count):
+		var shrink: float = 0.86 - float(idx) * 0.05
+		var color := _lerp_color(fill, dark, float(idx) * 0.08)
+		canvas.draw_colored_polygon(PackedVector2Array([
+			centroid + (base - centroid) * shrink,
+			centroid + (tip - centroid) * shrink,
+			centroid + (inner_base - centroid) * shrink,
+		]), color)
+	var inner_centroid: Vector2 = centroid + (tip - centroid) * 0.1 + Vector2(-side * 1.5, 2.0)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		inner_centroid + (base - centroid) * 0.5,
+		inner_centroid + (tip - centroid) * 0.58,
+		inner_centroid + (inner_base - centroid) * 0.5,
+	]), Color(inner_ear.r, inner_ear.g, inner_ear.b, 0.9))
+
+
+# 정수리 봉인: 붉은 매듭 끈에 매달린 황동 엽전 원판(마름모 구멍) + 이마 옥 봉인패. glow>0 이면 각성 후광.
+func _draw_statue_crown(canvas: CanvasItem, center: Vector2, head_size: float, glow: float) -> void:
+	var coin := _statue_coin_center(center, head_size)
+	var radius: float = head_size * 0.34
+	var lozenge := center + Vector2(0.0, -head_size * 0.62)
+	canvas.draw_line(coin + Vector2(0.0, radius), lozenge + Vector2(0.0, -head_size * 0.2), STATUE_CINNABAR, 2.2, true)
+	canvas.draw_line(coin + Vector2(0.0, -radius), coin + Vector2(0.0, -radius - head_size * 0.24), STATUE_CINNABAR, 2.2, true)
+	var knot := coin + Vector2(0.0, -radius - head_size * 0.3)
+	canvas.draw_circle(knot, head_size * 0.09, STATUE_CINNABAR)
+	canvas.draw_circle(knot + Vector2(-head_size * 0.1, head_size * 0.05), head_size * 0.06, STATUE_CINNABAR)
+	canvas.draw_circle(knot + Vector2(head_size * 0.1, head_size * 0.05), head_size * 0.06, STATUE_CINNABAR)
+	if glow > 0.0:
+		for idx in range(3):
+			canvas.draw_circle(coin, radius * (1.25 + float(idx) * 0.4 + glow * 0.2), Color(1.0, 0.86, 0.55, (0.15 - float(idx) * 0.04) * (0.6 + 0.4 * glow)))
+	canvas.draw_circle(coin, radius + 1.5, STATUE_STONE_DARK)
+	canvas.draw_circle(coin, radius, STATUE_BRASS)
+	canvas.draw_arc(coin, radius * 0.8, -2.7, -0.6, 12, STATUE_BRASS_LIGHT, 1.8, true)
+	var hole: float = radius * 0.42
+	canvas.draw_colored_polygon(PackedVector2Array([
+		coin + Vector2(0.0, -hole), coin + Vector2(hole, 0.0), coin + Vector2(0.0, hole), coin + Vector2(-hole, 0.0),
+	]), STATUE_STONE_DARK)
+	var plate: float = head_size * 0.3
+	canvas.draw_colored_polygon(PackedVector2Array([
+		lozenge + Vector2(0.0, -plate), lozenge + Vector2(plate * 0.82, 0.0), lozenge + Vector2(0.0, plate), lozenge + Vector2(-plate * 0.82, 0.0),
+	]), STATUE_BRASS)
+	var gem: float = plate * 0.72
+	canvas.draw_colored_polygon(PackedVector2Array([
+		lozenge + Vector2(0.0, -gem), lozenge + Vector2(gem * 0.82, 0.0), lozenge + Vector2(0.0, gem), lozenge + Vector2(-gem * 0.82, 0.0),
+	]), _lerp_color(STATUE_JADE, STATUE_JADE_LIGHT, glow * 0.5))
+	canvas.draw_circle(lozenge + Vector2(-gem * 0.25, -gem * 0.3), maxf(1.0, gem * 0.16), Color(1.0, 1.0, 1.0, 0.7))
+
+
+# 눈·코·입·수염·볼 안료. 봉인은 감은 돌눈, 각성은 호박빛 눈에 세로 동공이 공을 추적한다.
+func _draw_statue_face(canvas: CanvasItem, context: Dictionary, center: Vector2, head_size: float, awake: bool, emotional: int, ball_pos: Vector2, frame_time: float, quality_scale: float) -> void:
+	var ink: Color = STATUE_INK_DARK if awake else STATUE_STONE_DARK
+	var lift: float = 0.0
+	if awake and emotional == 1:
+		lift = 2.0
+	elif awake and emotional == 2:
+		lift = -3.0
+	for side in [-1.0, 1.0]:
+		var eye_center := _statue_eye_center(center, head_size, side, lift)
+		if not awake:
+			canvas.draw_arc(eye_center + Vector2(0.0, -head_size * 0.06), head_size * 0.24, 0.3, PI - 0.3, 12, STATUE_STONE_DARK, 2.4, true)
+			canvas.draw_line(eye_center + Vector2(side * head_size * 0.2, head_size * 0.02), eye_center + Vector2(side * head_size * 0.3, -head_size * 0.03), STATUE_STONE_DARK, 1.6, true)
+			continue
+		var eye_rect := _statue_eye_rect(center, head_size, side, lift)
+		_draw_ellipse_outline(canvas, eye_rect, ink, 2.0, 20)
+		_draw_ellipse(canvas, eye_rect.grow(-2.0), STATUE_AMBER, 20)
+		var delta: Vector2 = ball_pos - eye_center
+		var pupil_offset := Vector2.ZERO
+		if delta.length() > 0.01:
+			var direction: Vector2 = delta.normalized()
+			pupil_offset = Vector2(direction.x * eye_rect.size.x * 0.2, direction.y * eye_rect.size.y * 0.14)
+		var pupil_center: Vector2 = eye_center + pupil_offset
+		var iris_radius: float = eye_rect.size.y * 0.42
+		canvas.draw_circle(pupil_center, iris_radius, STATUE_IRIS)
+		canvas.draw_circle(pupil_center, iris_radius * 0.76, STATUE_IRIS_DARK)
+		var slit_width: float = iris_radius * (0.9 if emotional == 1 else 0.5)
+		canvas.draw_line(pupil_center + Vector2(0.0, -iris_radius * 0.9), pupil_center + Vector2(0.0, iris_radius * 0.9), STATUE_INK_DARK, slit_width, true)
+		canvas.draw_circle(pupil_center + Vector2(-iris_radius * 0.35, -iris_radius * 0.38), iris_radius * 0.28, Color(1.0, 1.0, 1.0, 0.85))
+		if emotional == 2:
+			canvas.draw_circle(eye_center + Vector2(0.0, eye_rect.size.y * 0.5 + 3.0), 3.0, STATUE_JADE_LIGHT)
+
+	var nose_y: float = center.y + head_size / 6.0
+	canvas.draw_circle(Vector2(center.x, nose_y), 2.6, STATUE_CINNABAR)
+	canvas.draw_circle(Vector2(center.x - 0.8, nose_y - 0.8), 0.9, Color(1.0, 0.85, 0.8, 0.8))
+	var mouth_y: float = center.y + head_size / 4.0
+	if awake:
+		if bool(context.get("stage3_kuromi_eating_active", false)):
+			_draw_kuromi_tongue_capture(canvas, context, center, mouth_y, quality_scale)
+		_draw_kuromi_mouth(canvas, context, center, head_size, emotional, mouth_y)
+	else:
+		canvas.draw_polyline(PackedVector2Array([
+			Vector2(center.x - head_size / 6.0, mouth_y),
+			Vector2(center.x - head_size / 12.0, mouth_y + 4.0),
+			Vector2(center.x, mouth_y - 2.0),
+			Vector2(center.x + head_size / 12.0, mouth_y + 4.0),
+			Vector2(center.x + head_size / 6.0, mouth_y),
+		]), STATUE_STONE_DARK, 2.0, true)
+	canvas.draw_line(Vector2(center.x, nose_y + 2.0), Vector2(center.x, mouth_y - 3.0), Color(ink.r, ink.g, ink.b, 0.6), 1.0, true)
+	var whisker_color := Color(STATUE_INK_LIGHT.r, STATUE_INK_LIGHT.g, STATUE_INK_LIGHT.b, 0.85) if awake else STATUE_STONE_DARK
+	for side in [-1.0, 1.0]:
+		for whisker_idx in range(2):
+			var whisker_y: float = mouth_y - 1.0 + float(whisker_idx) * 5.0
+			canvas.draw_line(
+				Vector2(center.x + side * head_size * 0.22, whisker_y),
+				Vector2(center.x + side * head_size * 0.72, whisker_y + side * float(whisker_idx * 2 - 1)),
+				whisker_color,
+				1.2,
+				true
+			)
+	# 볼 안료(원본 볼터치 치환). 각성 시 원본처럼 은은히 맥동한다.
+	var cheek_alpha: float = 0.72
+	if awake:
+		cheek_alpha = 0.6 + absf(sin(frame_time * 0.006)) * 0.35
+	var cheek_color := Color(STATUE_CINNABAR.r, STATUE_CINNABAR.g, STATUE_CINNABAR.b, cheek_alpha)
+	for side in [-1.0, 1.0]:
+		var cheek := center + Vector2(side * head_size * 0.58, head_size * 0.02)
+		canvas.draw_line(cheek, cheek + Vector2(side * head_size * 0.28, -head_size * 0.1), cheek_color, 2.6, true)
+		canvas.draw_line(cheek + Vector2(side * head_size * 0.04, head_size * 0.13), cheek + Vector2(side * head_size * 0.26, head_size * 0.06), cheek_color, 2.2, true)
+
+
+# 붉은 매듭 목줄 + 턱 밑 황동 방울.
+func _draw_statue_collar(canvas: CanvasItem, center: Vector2, head_size: float) -> void:
+	var collar_center := center + Vector2(0.0, head_size * 0.5)
+	canvas.draw_arc(collar_center, head_size * 0.66, 0.28, PI - 0.28, 20, STATUE_STONE_DARK, 6.0, true)
+	canvas.draw_arc(collar_center, head_size * 0.66, 0.28, PI - 0.28, 20, STATUE_CINNABAR, 4.0, true)
+	var knot := collar_center + Vector2(0.0, head_size * 0.66)
+	canvas.draw_circle(knot, head_size * 0.1, STATUE_CINNABAR)
+	canvas.draw_circle(knot + Vector2(-head_size * 0.1, 0.0), head_size * 0.06, STATUE_CINNABAR)
+	canvas.draw_circle(knot + Vector2(head_size * 0.1, 0.0), head_size * 0.06, STATUE_CINNABAR)
+	_draw_statue_bell(canvas, _statue_bell_center(center, head_size), head_size * 0.17)
+
+
+func _draw_statue_bell(canvas: CanvasItem, bell: Vector2, radius: float) -> void:
+	canvas.draw_circle(bell + Vector2(1.5, 1.5), radius + 1.0, Color(0.0, 0.0, 0.0, 0.28))
+	canvas.draw_circle(bell, radius + 1.0, STATUE_STONE_DARK)
+	canvas.draw_circle(bell, radius, STATUE_BRASS)
+	canvas.draw_circle(bell + Vector2(-radius * 0.3, -radius * 0.32), radius * 0.3, STATUE_BRASS_LIGHT)
+	canvas.draw_line(bell + Vector2(0.0, radius * 0.15), bell + Vector2(0.0, radius * 0.85), STATUE_STONE_DARK, 1.4, true)
+	canvas.draw_circle(bell + Vector2(0.0, radius * 0.22), maxf(1.0, radius * 0.16), STATUE_STONE_DARK)
+
+
+# 한지 부적 띠. 봉인: 왼쪽 귀 밑에서 주둥이를 가로질러 붙음. 각성: 찢어진 조각만 귀에 걸림.
+func _draw_statue_talisman(canvas: CanvasItem, center: Vector2, head_size: float, torn: bool) -> void:
+	var strip_center: Vector2
+	var half := Vector2.ZERO
+	var rotation: float
+	if torn:
+		strip_center = center + Vector2(-head_size * 0.6, -head_size * 0.98)
+		half = Vector2(head_size * 0.1, head_size * 0.22)
+		rotation = 0.42
+	else:
+		strip_center = center + Vector2(-head_size * 0.44, -head_size * 0.02)
+		half = Vector2(head_size * 0.15, head_size * 0.62)
+		rotation = 0.27
+	var axis_x := Vector2(cos(rotation), sin(rotation))
+	var axis_y := Vector2(-sin(rotation), cos(rotation))
+	var quad := PackedVector2Array([
+		strip_center - axis_x * half.x - axis_y * half.y,
+		strip_center + axis_x * half.x - axis_y * half.y,
+		strip_center + axis_x * half.x + axis_y * half.y + axis_x * (half.x * 0.3 if torn else 0.0),
+		strip_center - axis_x * half.x + axis_y * (half.y * (0.7 if torn else 1.0)),
+	])
+	canvas.draw_colored_polygon(quad, STATUE_HANJI)
+	canvas.draw_polyline(PackedVector2Array([quad[0], quad[1], quad[2], quad[3], quad[0]]), Color(STATUE_STONE_DARK.r, STATUE_STONE_DARK.g, STATUE_STONE_DARK.b, 0.45), 1.0, true)
+	var mark_len: float = half.y * (0.5 if torn else 0.34)
+	canvas.draw_line(strip_center - axis_y * half.y * 0.55 - axis_x * half.x * 0.1, strip_center - axis_y * (half.y * 0.55 - mark_len) + axis_x * half.x * 0.15, STATUE_CINNABAR, 2.4, true)
+	if not torn:
+		canvas.draw_line(strip_center + axis_y * half.y * 0.05 + axis_x * half.x * 0.15, strip_center + axis_y * (half.y * 0.05 + mark_len) - axis_x * half.x * 0.1, STATUE_CINNABAR, 2.4, true)
+		canvas.draw_circle(strip_center + axis_y * half.y * 0.62, 2.0, STATUE_CINNABAR)
 
 
 func _draw_petrified_stone_cracks(canvas: CanvasItem, center: Vector2, head_size: float, color: Color, quality_scale: float) -> void:
@@ -1279,20 +1183,6 @@ func _draw_petrified_stone_cracks(canvas: CanvasItem, center: Vector2, head_size
 		var start := center + offset
 		var finish := start + Vector2(cos(angle), sin(angle)) * length
 		canvas.draw_line(start, finish, color, 1.0, true)
-
-
-func _draw_kuromi_heart(canvas: CanvasItem, center: Vector2, size: float, fill: Color, outline: Color, draw_outline: bool) -> void:
-	# Compatibility helper name: central mascot accents are now warding seals.
-	var seal := PackedVector2Array([
-		center + Vector2(0.0, -size),
-		center + Vector2(size * 0.78, 0.0),
-		center + Vector2(0.0, size),
-		center + Vector2(-size * 0.78, 0.0),
-	])
-	canvas.draw_colored_polygon(seal, fill)
-	canvas.draw_circle(center, maxf(1.0, size * 0.22), LAVENDER)
-	if draw_outline:
-		canvas.draw_polyline(PackedVector2Array([seal[0], seal[1], seal[2], seal[3], seal[0]]), outline, 1.0, true)
 
 
 func _draw_ellipse(canvas: CanvasItem, rect: Rect2, color: Color, segments: int = 32) -> void:
