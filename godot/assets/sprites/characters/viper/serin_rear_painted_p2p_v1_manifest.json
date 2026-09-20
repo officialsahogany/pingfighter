@@ -27,7 +27,8 @@
       "idle_v2": "user: idle faced slightly right -> new straight-rear pose (Idle Straight Rear) + locked-off breathing loop pose->same pose, 3s; the family scale still comes from the v1 idle anchor",
       "hover_left_v2": "user: hover always faced right -> new pose Hover Left Jaw (left jaw/ear visible, ponytail to the right, like the left kick anchor) + hover bob loop pose->same pose",
       "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]",
-      "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly"
+      "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly",
+      "blade_fire_v2": "user clarified: item 3 meant the AXIS spin AFTER the blade is fired (phase 2, blade_fire sheet), not the pre-fire tumble. The legacy pixel blade_fire sheet is an airborne yaw turnaround (back->side->front->side->back); v1 was a standing throw. v2 = Blade Throw Release -> same pose with an explicit one-turn vertical-axis spin prompt, 24f regenerated, monotonic frames [1,5,7,10,12,14,16,19] (60ms loop = one turn per 480ms, 2-3 turns over the 66/90-frame rest phase)"
     }
   },
   "sampling": "linear (painted)",
@@ -227,14 +228,14 @@
     {
       "key": "blade_fire",
       "texture_key": "viper_player_blade_fire_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v2_4x2_160.png",
       "grid": [
         4,
         2,
         8
       ],
       "cell": 160,
-      "sha256": "7cfe2eadb0f1fc02ec2503fd2d33902c6d4b5feb0bebb5d4e246367bd0018363"
+      "sha256": "09e5e1bc0aa7d6f65dce717dcad9425f3e41cc703064d6401bbef8a421b1247b"
     },
     {
       "key": "throw",

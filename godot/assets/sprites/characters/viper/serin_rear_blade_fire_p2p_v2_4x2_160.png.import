@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n2htbljae5up"
-path="res://.godot/imported/serin_rear_blade_fire_p2p_v1_4x2_160.png-93f29b048174d52b5d82f5033c9c4e00.ctex"
+uid="uid://byrtox6823fxf"
+path="res://.godot/imported/serin_rear_blade_fire_p2p_v2_4x2_160.png-8784f16c061f04f6ae1aa9b5a2232ba6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v1_4x2_160.png"
-dest_files=["res://.godot/imported/serin_rear_blade_fire_p2p_v1_4x2_160.png-93f29b048174d52b5d82f5033c9c4e00.ctex"]
+source_file="res://assets/sprites/characters/viper/serin_rear_blade_fire_p2p_v2_4x2_160.png"
+dest_files=["res://.godot/imported/serin_rear_blade_fire_p2p_v2_4x2_160.png-8784f16c061f04f6ae1aa9b5a2232ba6.ctex"]
 
 [params]
 

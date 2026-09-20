@@ -115,6 +115,15 @@ frame-0 바닥 앵커, 셀 가장자리 알파 0 게이트. 비트맵 소스는 
 시뮬. 실창 하네스는 `blade_spin_angle = PI/3` 을 포크해 그린 각도 60° 를 단언.
 → `serin_rear_tumble_p2p_v3_4x2_160.png` (v2 삭제)
 
+3-blade_fire v2 (사용자 명확화 "검기 발사 후 축회전, 발사 전 다람쥐 회전 말고"): 3번의
+진짜 대상은 **발사 후(phase 2) blade_fire 시트**였다. 옛 도트 blade_fire 는 공중에서
+세로축으로 한 바퀴 도는 턴어라운드(뒤→옆→앞→옆→뒤)인데 v1 은 서서 던지는 동작.
+v2 = Blade Throw Release→같은 포즈, "세로축 1회전 피겨 스핀" 프롬프트로 24f 재추출 후
+단조 8프레임 [1,5,7,10,12,14,16,19] (60ms 루프 = 480ms 에 1회전, phase 2 66/90프레임
+동안 2~3회전 = 옛 시트와 같은 리듬). 발 앵커 y=152 (점프는 런타임).
+`blade_fire_v2_yaw_spin_2x.png`. → `serin_rear_blade_fire_p2p_v2_4x2_160.png` (v1 삭제)
+텀블 v3(발사 전 공)은 유지: 옛 시트와 같은 중심 고정 공 구조.
+
 v1 3장은 삭제, 매니페스트 path/sha 갱신, 인셋 표 재생성. 실창 QA 하네스에
 hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡처 추가 → 13캡처.
 `vulkan_760x750_feedback_v2_3x.png` = idle / hover_left / hover_right / tumble 크롭.
