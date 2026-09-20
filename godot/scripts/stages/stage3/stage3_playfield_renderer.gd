@@ -8,6 +8,8 @@ const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.g
 const Stage3EllipseGeometryCache := preload("res://scripts/stages/stage3/stage3_ellipse_geometry_cache.gd")
 const Stage3PlayfieldPresentationState := preload("res://scripts/stages/stage3/stage3_playfield_presentation_state.gd")
 const Stage3PlayfieldTextureCache := preload("res://scripts/stages/stage3/stage3_playfield_texture_cache.gd")
+# 3차(2026-09-20): 사용자 레퍼런스 비트맵 파츠 리그. 준비되면 아래 절차 석상 대신 원판을 그리고, 꼬리·동공·오라·도깨비불은 절차로 움직인다.
+const Stage3CenterSealRig := preload("res://scripts/stages/stage3/stage3_center_seal_rig.gd")
 # 3층 중앙 봉인 석상 팔레트 (사용자 결정 2026-09-20: 쿠로미 실루엣 → 연묘 계열 고양이 영물 봉인 석상.
 # 2차 피드백: 2층식 비트맵 원판이 아니라 기존 쿠로미식 절차 드로우를 차용 — 귀 흔들림·동공 추적·공을 따라 흔드는 꼬리 유지).
 # 겹 치환표: 광대모자 뿔귀→고양이 귀, 이마 해골→황동 엽전 봉인 원판(붉은 매듭 끈), 하트 코→주홍 점 코, 볼터치→볼 주홍 안료,
@@ -155,6 +157,7 @@ var ellipse_outline_points_cache: Dictionary:
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
 var _active_quality_scale: float = 1.0
+var _center_seal_rig := Stage3CenterSealRig.new()
 
 
 func _init() -> void:
@@ -169,6 +172,7 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_done:
 		return true
+	_center_seal_rig.prewarm_step()
 	if _prewarm_step_index < 6:
 		@warning_ignore("integer_division")
 		var phase: int = int(_prewarm_step_index / 2)
@@ -509,6 +513,12 @@ func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vec
 	for i in range(shadow_layers, 0, -1):
 		canvas.draw_circle(center + Vector2(0.0, 10.0), head_size + float(i) * 2.0, Color(STATUE_STONE_DARK.r, STATUE_STONE_DARK.g, STATUE_STONE_DARK.b, float(i) * 5.0 / 255.0))
 
+	if _center_seal_rig.is_ready():
+		_center_seal_rig.draw_sealed(canvas, center, size)
+		if bool(context.get("stage3_kuromi_awakening", false)):
+			_draw_kuromi_awakening_cracks(canvas, center, head_size, clampf(float(context.get("stage3_kuromi_awakening_progress", 0.0)), 0.0, 1.0), quality_scale)
+		return
+
 	# 돌 꼬리는 몸 뒤에서 나온다.
 	_draw_petrified_tail(canvas, center, head_size, quality_scale)
 	_draw_statue_body_and_head(canvas, center, head_size, STATUE_STONE_BASE, STATUE_STONE_DARK, STATUE_STONE_LIGHT, STATUE_STONE_EAR, 0.0, quality_scale)
@@ -688,6 +698,21 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 
 	# 살아난 꼬리는 공 반대편으로 나와 공을 따라 흔들린다(원본 쿠로미 꼬리 수식 유지). 몸 뒤에 깔린다.
 	_draw_awake_kuromi_tail(canvas, context, center, head_size, ball_pos, quality_scale)
+	if _center_seal_rig.is_ready():
+		_center_seal_rig.draw_awakened_back(canvas, center, size, time_sec)
+		_center_seal_rig.draw_awakened_body(canvas, center, size)
+		_center_seal_rig.draw_awakened_eyes(canvas, center, size, emotional, ball_pos)
+		var rig_mouth_y: float = _center_seal_rig.mouth_y(center, size)
+		var eating: bool = bool(context.get("stage3_kuromi_eating_active", false))
+		if eating:
+			_draw_kuromi_tongue_capture(canvas, context, center, rig_mouth_y, quality_scale)
+		if eating or emotional != 0:
+			# 기본 표정은 원판의 미소를 그대로 둔다. 감정 단계·먹기만 절차 입을 얹는다.
+			_draw_kuromi_mouth(canvas, context, center, head_size, emotional, rig_mouth_y)
+		if bool(context.get("stage3_kuromi_awakened", false)):
+			_draw_awake_sparkles(canvas, center, head_size, frame_time, quality_scale)
+			_center_seal_rig.draw_spirit_orbs(canvas, center, size, time_sec, _get_lod_count(2, 2, 1, quality_scale))
+		return
 	var ear_wiggle: float = sin(frame_time * 0.008) * 2.0
 	_draw_statue_body_and_head(canvas, center, head_size, STATUE_INK, STATUE_INK_DARK, STATUE_INK_LIGHT, STATUE_INK_EAR, ear_wiggle, quality_scale)
 	var glow: float = 0.5 + 0.5 * sin(frame_time * 0.05)
@@ -697,13 +722,17 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 	_draw_statue_talisman(canvas, center, head_size, true)
 
 	if bool(context.get("stage3_kuromi_awakened", false)):
-		var sparkle_time: float = frame_time * 0.01
-		var sparkle_count: int = _get_lod_count(KUROMI_AWAKE_SPARKLE_COUNT, KUROMI_AWAKE_SPARKLE_COUNT_LOD, KUROMI_AWAKE_SPARKLE_COUNT_SEVERE_LOD, quality_scale)
-		for idx in range(sparkle_count):
-			var angle: float = sparkle_time + float(idx) * TAU / float(sparkle_count)
-			var sparkle_dist: float = head_size * 1.5 + sin(sparkle_time * 2.0 + float(idx)) * 10.0
-			var sparkle_pos := center + Vector2(cos(angle), sin(angle)) * sparkle_dist
-			_draw_star(canvas, sparkle_pos, 3.0 + absf(sin(sparkle_time * 3.0 + float(idx))) * 2.0, Color(1.0, 245.0 / 255.0, 170.0 / 255.0, 0.78 * absf(sin(sparkle_time * 3.0 + float(idx)))))
+		_draw_awake_sparkles(canvas, center, head_size, frame_time, quality_scale)
+
+
+func _draw_awake_sparkles(canvas: CanvasItem, center: Vector2, head_size: float, frame_time: float, quality_scale: float) -> void:
+	var sparkle_time: float = frame_time * 0.01
+	var sparkle_count: int = _get_lod_count(KUROMI_AWAKE_SPARKLE_COUNT, KUROMI_AWAKE_SPARKLE_COUNT_LOD, KUROMI_AWAKE_SPARKLE_COUNT_SEVERE_LOD, quality_scale)
+	for idx in range(sparkle_count):
+		var angle: float = sparkle_time + float(idx) * TAU / float(sparkle_count)
+		var sparkle_dist: float = head_size * 1.5 + sin(sparkle_time * 2.0 + float(idx)) * 10.0
+		var sparkle_pos := center + Vector2(cos(angle), sin(angle)) * sparkle_dist
+		_draw_star(canvas, sparkle_pos, 3.0 + absf(sin(sparkle_time * 3.0 + float(idx))) * 2.0, Color(1.0, 245.0 / 255.0, 170.0 / 255.0, 0.78 * absf(sin(sparkle_time * 3.0 + float(idx)))))
 
 
 func _draw_kuromi_tongue_capture(canvas: CanvasItem, context: Dictionary, center: Vector2, mouth_y: float, quality_scale: float) -> void:
@@ -918,6 +947,10 @@ func _draw_awake_kuromi_tail(canvas: CanvasItem, context: Dictionary, center: Ve
 	for idx in range(tail_points.size() - 1):
 		var thickness: float = maxf(1.0, (8.0 - float(idx) * 0.3) * 1.5)
 		canvas.draw_line(tail_points[idx] + Vector2(2.0, 2.0), tail_points[idx + 1] + Vector2(2.0, 2.0), Color(STATUE_INK_DARK.r, STATUE_INK_DARK.g, STATUE_INK_DARK.b, 50.0 / 255.0), thickness + 2.0, true)
+	if _center_seal_rig.is_ready():
+		# 레퍼런스 스티커풍: 굵은 먹 외곽선 위에 몸 색을 채운다.
+		for idx in range(tail_points.size() - 1):
+			canvas.draw_line(tail_points[idx], tail_points[idx + 1], STATUE_INK_DARK, maxf(3.0, 8.0 - float(idx) * 0.35) + 4.5, true)
 	for idx in range(tail_points.size() - 1):
 		var progress: float = float(idx) / float(tail_points.size())
 		var color := _lerp_color(STATUE_INK, STATUE_INK_LIGHT, progress)
@@ -931,7 +964,9 @@ func _draw_awake_kuromi_tail(canvas: CanvasItem, context: Dictionary, center: Ve
 	for idx in range(3):
 		var glow_alpha: float = float(54 - idx * 14) / 255.0
 		canvas.draw_circle(end_point, bell_pulse + 2.0 + float(idx) * 2.5, Color(STATUE_BRASS_LIGHT.r, STATUE_BRASS_LIGHT.g, STATUE_BRASS_LIGHT.b, glow_alpha))
-	_draw_statue_bell(canvas, end_point, bell_pulse)
+	var tail_tip_angle: float = (end_point - tail_points[tail_points.size() - 2]).angle()
+	if not _center_seal_rig.draw_tail_bell(canvas, end_point, head_size * 0.17, tail_tip_angle * 0.15):
+		_draw_statue_bell(canvas, end_point, bell_pulse)
 
 
 # --- 봉인 석상 절차 드로우 부품 ------------------------------------------------------------------------------

@@ -99,6 +99,8 @@ func _wide_draw_is_seamless() -> void:
 	for call in canvas.calls:
 		if call.kind != "texture" and call.kind != "texture_region":
 			continue
+		if (call.rect as Rect2).size.x < 400.0:
+			continue  # 중앙 봉인 석상 원판(파츠 리그)은 바닥이 아니다(stage3_center_seal_statue_smoke 가 봉인).
 		if call.kind == "texture_region" and call.texture == baked:
 			var rows := band * 750.0 / HEIGHT
 			if call.rect == Rect2(0.0, 0.0, WIDE, HEIGHT) and call.source == Rect2(source_x, 0.0, WIDE, 750.0):

@@ -5996,7 +5996,7 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/stages/stage3/stage3_playfield_renderer.gd`
   Owns the Stage 3 center playfield background port from
   `ui/stage3_menhera_world.py`: emotional checkerboard field, dashed center
-  court ring, electric pulse, petrified/awakened center seal statue (2026-09-20 procedural cat-guardian reskin of the Kuromi mascot: cat ears, brass coin seal, talisman strip, collar bell, ball-tracking slit pupils, tail that swings opposite the ball; no bitmap plates), floating heart
+  court ring, electric pulse, petrified/awakened center seal statue (2026-09-20 3rd: `stage3_center_seal_rig.gd` bitmap parts rig from the user's reference — sealed plate, awakened body/aura plates, tail-bell piece — with procedural ball-tracking slit pupils, breathing aura, coin/gem glow, spirit orbs and the Kuromi-formula tail that swings opposite the ball; the procedural cat statue remains the missing-plate fallback), floating heart
   particles, heart/star border, Python-coordinate Kuromi face / normal-tail
   geometry, and the score-3 Kuromi awakening cracks / stone-fragment burst. It
   remains the CanvasItem draw-order, render-quality, performance-label, and
