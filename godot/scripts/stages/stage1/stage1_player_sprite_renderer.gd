@@ -21,6 +21,11 @@ const SMASHER_DASH_HOLD_START_PROGRESS := 0.66
 const VIPER_DASH_SEQUENCE_START_FRAME := 0
 const VIPER_DASH_HOLD_FRAME := 7
 const VIPER_DASH_HOLD_START_PROGRESS := 0.55
+# 활주 후딜 복귀(사용자 2026-09-20 "활주가 순식간에 지나가 어떤 모션인지 안 보인다"):
+# 활주가 끝나는 순간 대기 자세로 튀지 않고, 후딜(dash_recovering) 진행의 앞 80% 동안
+# 활주 시트를 홀드 프레임→0 으로 되감아 원래 자세로 돌아온다. 0 프레임은 두 시트 모두
+# 서 있는 앵커 포즈라 남은 20% 동안 0 을 들고 있다가 대기 시트로 넘어가도 끊기지 않는다.
+const DASH_RECOVERY_RETURN_END_PROGRESS := 0.8
 const WHEEL_SPIN_PREWARM_DEST_RECT := Rect2(Vector2(-4096.0, -4096.0), Vector2(1.0, 1.0))
 const WHEEL_SPIN_PREWARM_TINT := Color(1.0, 1.0, 1.0, 0.01)
 const DEFAULT_PLAYER_SILHOUETTE_RIM_INTENSITY := 0.65
@@ -440,6 +445,33 @@ func draw(
 					"frame_count": int(context.get("blacksmith_thor_shield_deploy_frame_count", 16)),
 					"cell_width": float(context.get("blacksmith_thor_shield_deploy_cell_width", 160.0)),
 					"cell_height": float(context.get("blacksmith_thor_shield_deploy_cell_height", 160.0)),
+				},
+				true
+			)
+			return
+
+	# 활주 후딜 복귀: 후딜 동안은 입력이 막혀 speed 0(= move 비활성)이므로 대기 분기보다
+	# 먼저 잡아 활주 시트를 되감는다. 연쇄 활주로 dash_active 가 다시 서면 아래 활주 분기가 이긴다.
+	if not player_move_active and _is_dash_recovery_return_active(context):
+		var recovery_dash_texture = _get_player_directional_dash_texture(context)
+		if recovery_dash_texture is Texture2D:
+			var recovery_dash_texture_typed: Texture2D = recovery_dash_texture
+			var recovery_dash_frame: int = _get_player_dash_recovery_frame(context)
+			_draw_texture_with_customization_overlays(
+				canvas,
+				recovery_dash_texture_typed,
+				player_visual_rect,
+				_get_player_directional_dash_region(context, recovery_dash_frame),
+				context,
+				"dash",
+				recovery_dash_frame,
+				_get_walk_direction(context),
+				{
+					"grid_cols": int(context.get("player_directional_dash_grid_cols", DEFAULT_PLAYER_DIRECTIONAL_DASH_GRID_COLS)),
+					"grid_rows": 2,
+					"frame_count": int(context.get("player_directional_dash_frame_count", DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT)),
+					"cell_width": float(context.get("player_directional_dash_cell_width", 160.0)),
+					"cell_height": float(context.get("player_directional_dash_cell_height", 160.0)),
 				},
 				true
 			)
@@ -1146,12 +1178,47 @@ func _get_player_directional_dash_frame(context: Dictionary) -> int:
 func _should_use_smasher_dash_hold_sequence(context: Dictionary, max_frame: int) -> bool:
 	if not bool(context.get("dash_active", false)):
 		return false
+	return _character_has_dash_hold_sequence(context, max_frame)
+
+
+## 활주 홀드 시퀀스(0→홀드 프레임 후 유지) 계약이 있는 캐릭터인가. 활주 진행/후딜 복귀 공용.
+func _character_has_dash_hold_sequence(context: Dictionary, max_frame: int) -> bool:
 	var character_type: String = str(context.get("selected_character_type", "smasher"))
 	if character_type == "viper":
 		return max_frame >= VIPER_DASH_HOLD_FRAME
 	if max_frame < SMASHER_DASH_HOLD_FRAME:
 		return false
 	return character_type == "smasher"
+
+
+## 활주 후딜 복귀 모션을 그릴 상태인가: 활주는 끝났고(dash_active false) 후딜이 돌고 있으며
+## (후딜 생략 스킬이면 total 0 → 복귀 없음) 방향 활주 시트와 홀드 시퀀스 계약이 있는 캐릭터.
+func _is_dash_recovery_return_active(context: Dictionary) -> bool:
+	if bool(context.get("dash_active", false)) or not bool(context.get("dash_recovering", false)):
+		return false
+	if not bool(context.get("has_player_directional_dash_sheet", false)):
+		return false
+	if float(context.get("dash_recovery_total_frames", 0.0)) <= 0.0:
+		return false
+	var max_frame: int = max(0, int(context.get("player_directional_dash_frame_count", DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT)) - 1)
+	return _character_has_dash_hold_sequence(context, max_frame)
+
+
+## 후딜 진행(0→1)을 홀드 프레임→시작 프레임 되감기로 사상한다. 앞 80% 에 걸쳐 되감고
+## 나머지는 시작 프레임(서 있는 앵커 포즈)을 든다.
+func _get_player_dash_recovery_frame(context: Dictionary) -> int:
+	var max_frame: int = max(0, int(context.get("player_directional_dash_frame_count", DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT)) - 1)
+	var is_viper: bool = str(context.get("selected_character_type", "smasher")) == "viper"
+	var start_frame: int = min(VIPER_DASH_SEQUENCE_START_FRAME if is_viper else SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
+	var hold_frame: int = min(VIPER_DASH_HOLD_FRAME if is_viper else SMASHER_DASH_HOLD_FRAME, max_frame)
+	if hold_frame <= start_frame:
+		return start_frame
+	var progress: float = clamp(float(context.get("dash_recovery_progress", 1.0)), 0.0, 1.0)
+	if progress >= DASH_RECOVERY_RETURN_END_PROGRESS:
+		return start_frame
+	var return_progress: float = clamp(progress / DASH_RECOVERY_RETURN_END_PROGRESS, 0.0, 0.999)
+	var span: int = max(1, hold_frame - start_frame + 1)
+	return clamp(hold_frame - int(floor(return_progress * float(span))), start_frame, hold_frame)
 
 
 func _get_player_directional_walk_region(context: Dictionary) -> Rect2:

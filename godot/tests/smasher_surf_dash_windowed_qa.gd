@@ -86,6 +86,32 @@ func _run() -> void:
 		return
 	if not _last_region_is_final_cell("right"):
 		return
+	# 활주 후딜 복귀(2026-09-20): 활주가 끝나고 후딜이 도는 동안 활주 시트를 7→0 으로 되감는다.
+	# 후딜 진행 0 / 0.4 / 0.9 에서 각각 홀드 셀(480,160) / 중간 셀 / 0 셀이어야 한다.
+	dash_state.dash_active = false
+	dash_state.dash_timer = 0.0
+	dash_state.dash_elapsed_frames = 0.0
+	dash_state.dash_recovery_total_frames = 42.0
+	dash_state.dash_stun_timer = 42.0
+	battle.set("player_speed", 0.0)
+	if not await _capture("dash_recovery_start", "hanmiryang_rear_cloud_dash_surf_right_"):
+		return
+	if not _last_region_is_final_cell("recovery-start"):
+		return
+	dash_state.dash_stun_timer = 42.0 * 0.6
+	if not await _capture("dash_recovery_mid", "hanmiryang_rear_cloud_dash_surf_right_"):
+		return
+	var mid_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if mid_region.begins_with("[P: (480.0, 160.0)") or mid_region.begins_with("[P: (0.0, 0.0)"):
+		_fail("mid recovery must show an intermediate surf cell, got %s" % mid_region)
+		return
+	dash_state.dash_stun_timer = 42.0 * 0.1
+	if not await _capture("dash_recovery_end", "hanmiryang_rear_cloud_dash_surf_right_"):
+		return
+	var end_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if not end_region.begins_with("[P: (0.0, 0.0)"):
+		_fail("late recovery must hold the standing cell (0,0), got %s" % end_region)
+		return
 	dash_facade.reset_round()
 	battle.set("player_speed", 0.0)
 	if not await _capture("idle_after_dash", "hanmiryang_rear_cloud_idle_"):

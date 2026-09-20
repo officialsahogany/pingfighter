@@ -32,7 +32,7 @@ try {
     if ($exitCode -ne 0 -or $errors.Count -gt 0 -or -not $text.Contains($qaName + ': ok')) {
         throw "Han Miryang surf dash QA failed (exit=$exitCode); preserved log: $logPath"
     }
-    $required = @('idle.png','dash_surf_left_entry.png','dash_surf_left_hold.png','dash_surf_right_entry.png','dash_surf_right_hold.png','idle_after_dash.png','runtime_frames.json')
+    $required = @('idle.png','dash_surf_left_entry.png','dash_surf_left_hold.png','dash_surf_right_entry.png','dash_surf_right_hold.png','dash_recovery_start.png','dash_recovery_mid.png','dash_recovery_end.png','idle_after_dash.png','runtime_frames.json')
     foreach ($name in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $outputDir $name))) { throw "Missing capture: $name" }
     }

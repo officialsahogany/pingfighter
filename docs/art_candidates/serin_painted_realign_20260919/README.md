@@ -201,6 +201,12 @@ hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡�
 - 씰 `viper_player_sprite_port_smoke` 활주 레그: 시트 로드·좌/우 선택·경과 0/4/8/12 프레임에
   0/3/7/7. 반증: 경로 제외 + 홀드 시퀀스 끄기 → RED 14건. 실창 QA: 대시 상태 포크
   (진입 0%, 홀드 80%) 3캡처, 홀드 셀 (480,160) 단언. `dash_slide_left_right_v1_2x.png`.
+- 활주 후딜 복귀(2026-09-20 사용자: "활주가 순식간에 지나가 어떤 모션인지 안 보인다"):
+  후딜(`dash_recovering`, 입력 차단·speed 0) 진행의 앞 80% 동안 활주 시트를 7→0 으로
+  되감아 태클 자세에서 일어나는 모션을 그리고, 나머지는 0(서 있는 앵커)을 든다.
+  렌더러 `_is_dash_recovery_return_active` / `_get_player_dash_recovery_frame`
+  (`DASH_RECOVERY_RETURN_END_PROGRESS 0.8`), 한미량과 공용. 씰
+  `player_dash_recovery_return_smoke`(세린/한미량 스윕·활주 홀드 셀과 이음새·방향·옛 경로).
 
 ## 남은 것
 
