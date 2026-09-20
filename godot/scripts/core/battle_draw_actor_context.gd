@@ -143,7 +143,7 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var player_walk_right_texture: Variant = _get_value(textures, "player_walk_right_texture") if use_smasher_textures else null
 	var player_dash_left_texture: Variant = _get_value(textures, "player_dash_left_texture") if use_smasher_textures else null
 	var player_dash_right_texture: Variant = _get_value(textures, "player_dash_right_texture") if use_smasher_textures else null
-	# 활주 후딜 복귀 시트(2026-09-20): 한미량만 전용 시트가 있고, 없는 캐릭터는 렌더러가 활주 시트를 되감는다.
+	# 활주 후딜 복귀 시트(2026-09-20): 한미량·세린은 전용 시트, 없는 캐릭터는 렌더러가 활주 시트를 되감는다.
 	var player_dash_recover_left_texture: Variant = _get_value(textures, "player_dash_recover_left_texture") if use_smasher_textures else null
 	var player_dash_recover_right_texture: Variant = _get_value(textures, "player_dash_recover_right_texture") if use_smasher_textures else null
 	if not use_smasher_textures:
@@ -156,6 +156,8 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 			# 세린 활주 = 슬라이딩 태클 시트(2026-09-20). 없으면 달리기 시트 폴백(옛 동작).
 			player_dash_left_texture = _get_value(textures, "viper_player_dash_left_sheet")
 			player_dash_right_texture = _get_value(textures, "viper_player_dash_right_sheet")
+			player_dash_recover_left_texture = _get_value(textures, "viper_player_dash_recover_left_sheet")
+			player_dash_recover_right_texture = _get_value(textures, "viper_player_dash_recover_right_sheet")
 		elif is_optimus:
 			player_walk_left_texture = _get_value(textures, "optimus_player_walk_left_sheet")
 			player_walk_right_texture = _get_value(textures, "optimus_player_walk_right_sheet")

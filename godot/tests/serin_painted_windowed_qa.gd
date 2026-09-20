@@ -226,6 +226,34 @@ func _run() -> void:
 	battle.set("player_speed", 6.0)
 	if not await _capture("dash_slide_right_hold", "serin_rear_dash_slide_right_"):
 		return
+	# 활주 후딜 복귀(2026-09-20): 후딜 동안 전용 복귀 시트(태클 홀드 → 서기)를 0→7 순재생한다.
+	# 후딜 진행 0 / 0.4 / 0.9 에서 0 셀 / 중간 셀 / 마지막 셀(480,160).
+	dash_state.dash_active = false
+	dash_state.dash_timer = 0.0
+	dash_state.dash_elapsed_frames = 0.0
+	dash_state.dash_recovery_total_frames = 42.0
+	dash_state.dash_stun_timer = 42.0
+	battle.set("player_speed", 0.0)
+	if not await _capture("dash_recovery_start", "serin_rear_dash_recover_right_"):
+		return
+	var recovery_start_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if not recovery_start_region.begins_with("[P: (0.0, 0.0)"):
+		_fail("recovery must start at the recover sheet's first cell (0,0), got %s" % recovery_start_region)
+		return
+	dash_state.dash_stun_timer = 42.0 * 0.6
+	if not await _capture("dash_recovery_mid", "serin_rear_dash_recover_right_"):
+		return
+	var recovery_mid_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if recovery_mid_region.begins_with("[P: (480.0, 160.0)") or recovery_mid_region.begins_with("[P: (0.0, 0.0)"):
+		_fail("mid recovery must show an intermediate recover cell, got %s" % recovery_mid_region)
+		return
+	dash_state.dash_stun_timer = 42.0 * 0.1
+	if not await _capture("dash_recovery_end", "serin_rear_dash_recover_right_"):
+		return
+	var recovery_end_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if not recovery_end_region.begins_with("[P: (480.0, 160.0)"):
+		_fail("late recovery must hold the recover sheet's last cell (480,160), got %s" % recovery_end_region)
+		return
 	dash_facade.reset_round()
 	battle.set("player_speed", 0.0)
 	await _tick()

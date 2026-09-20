@@ -11,6 +11,9 @@ const VIPER_PLAYER_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/vipe
 # 활주(대시) = 축구식 슬라이딩 태클(사용자 2026-09-20). 4x2 8f: 0~3 진입, 4~7 슬라이드, 대시 끝까지 7 홀드.
 const VIPER_PLAYER_DASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_dash_slide_left_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_DASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_dash_slide_right_p2p_v1_4x2_160.png"
+# 활주 후딜 복귀 시트(2026-09-20 사용자: "세린도 대시 후 복귀 동작"): 슬라이딩 태클 홀드 → 서기 앵커 p2p 8f, 후딜 동안 0→7 순재생.
+const VIPER_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_dash_recover_left_p2p_v1_4x2_160.png"
+const VIPER_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_dash_recover_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_run_right_p2p_v1_4x2_160.png"
 const VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v2_4x4_160.png"
 const VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v2_4x4_160.png"

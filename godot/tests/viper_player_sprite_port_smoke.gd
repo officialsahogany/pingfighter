@@ -204,6 +204,9 @@ func _init() -> void:
 	# 마지막 프레임(태클 완성)을 대시가 끝날 때까지 홀드한다.
 	_expect(_has_texture(textures, "viper_player_dash_left_sheet") and _has_texture(textures, "viper_player_dash_right_sheet"), "viper slide-tackle dash sheets should load")
 	_expect(_texture_size(textures, "viper_player_dash_left_sheet") == Vector2(640.0, 320.0), "viper left dash sheet should be 4x2 grid of 160x160 cells")
+	# 활주 후딜 복귀 시트(2026-09-20): 태클 홀드 → 서기 앵커, 좌/우 각각 로드되고 draw 컨텍스트로 노출된다.
+	_expect(_has_texture(textures, "viper_player_dash_recover_left_sheet") and _has_texture(textures, "viper_player_dash_recover_right_sheet"), "viper dash recover sheets should load")
+	_expect(_texture_size(textures, "viper_player_dash_recover_left_sheet") == Vector2(640.0, 320.0), "viper dash recover sheet should be 4x2 grid of 160x160 cells")
 	var sprite_renderer: Object = Stage1PlayerSpriteRenderer.new()
 	var dash_stages := {0.0: 0, 4.0: 3, 8.0: 7, 12.0: 7}
 	for elapsed_value in dash_stages.keys():
@@ -221,6 +224,7 @@ func _init() -> void:
 				{"animation_state": FakeAnimationState.new()}
 			)
 			_expect(bool(dash_context.get("has_player_directional_dash_sheet", false)), "viper dash draw context must expose the slide-tackle dash sheets")
+			_expect(bool(dash_context.get("has_player_dash_recover_sheet", false)) and dash_context.get("player_dash_recover_left_texture", null) == textures.get("viper_player_dash_recover_left_sheet", null), "viper dash draw context must expose the dash recover sheets")
 			var expected_key := "viper_player_dash_left_sheet" if direction < 0.0 else "viper_player_dash_right_sheet"
 			_expect(sprite_renderer.call("_get_player_directional_dash_texture", dash_context) == textures.get(expected_key, null), "viper dash must select the %s slide-tackle sheet" % ("left" if direction < 0.0 else "right"))
 			var frame: int = int(sprite_renderer.call("_get_player_directional_dash_frame", dash_context))

@@ -32,7 +32,8 @@
       "slash_v1": "user: wall-leap-raid left click and the ricochet-slash (검기파) fire must be a SWORD SWING, not the basic-hit kick sheet. New player_hit_variant \"viper_slash\" route -> slash L/R sheets (impact on frame 3 like the SLASH_IMPACT_FRAME contract). Left = Rear Left Anchor -> Slash Left Impact (SL1 f2,3,5,7) + Slash Left Impact -> anchor (SL2 f1,3,5,7); Right = Original -> Slash Right Impact (SR1 f2,4,6,7) + back (SR2 f0,4,6,7; f1-3 had a purple glitch and were skipped). Kick sheets stay the basic hit.",
       "kick_v2_16f": "user: keep the up-kick, make the basic SIDE kick higher-frame, more dynamic and powerful. New poses Kick L/R Chamber (knee coiled) + Kick L/R Power Peak (jumping kick, torso tilted, speed streaks); 3 segments per side (anchor->chamber, chamber->peak, peak->anchor) 8f each, 16 monotonic frames: L = L1[1,2,7] (L1 f3-6 were a face-showing turnaround, dropped) + L2[1,3,4,5,6,7] + L3[0,1,2,3,4,5,7]; R = R1[2,5,7] + R2[1,2,3,4,6,7] + R3[0,1,2,3,4,5,7]. Peak at index 8. Runtime contract: viper directional attack 4x4 16f (draw context rows 4 / frame_count 16, sprite context player_hit_frame_count 16, hologram clone 16f); the slash sheets stay 4x2 8f because their contexts emit frame 0..7 only.",
       "dash_slide_v1": "user: dash (활주) as a soccer sliding tackle held as long as possible. New route: viper_player_dash_left/right_sheet (Serin had NO dash sheet before; run sheet was drawn). Poses Slide Tackle L/R (low on hip, lead leg straight along the ground, dust + violet streaks); entry segment anchor->tackle [2,5,7] + locked-off hold loop [0,2,4,6,7] (the slide-start frame is ground-anchored with the hold group so the slide sits on y=152 while the standing entry frames keep the standing anchor). Renderer: viper dash hold sequence start 0 -> hold 7 over the first 55% of the dash, then frame 7 held to the end."
-    }
+    },
+    "dash_recover_20260920": "user: Serin too gets a dedicated post-dash return sheet. Slide Tackle Left (cmu9eh9lx000cn427o1cyecr0) -> Rear Left Anchor (cmu8jxfx10007bzcvqz4lr1ru) p2p 8f (sheet cmu9tnt5k000ngdt3s2eeh5mf) and Slide Tackle Right (cmu9ehk73000un427kr2zwdge) -> Original (cmu8jwiwi0008wlsftp1kz2c0) p2p 8f (sheet cmu9tnnkw0008gdt3jbc037vt): she pulls the tackle leg in, pushes up through a crouch and stands into the rear stance while the dust fades. Family transform (L from seg_L1, R from the idle anchor, 100px) with a per-frame bottom ramp from the slide hold bottom (L 154 / R 150) to the standing baseline 152 so slide f7 -> recover f0 and recover f7 -> dash-entry anchor stay within 1-4px. Renderer plays it 0->7 over the first 80% of the dash recovery, then holds f7 until idle takes over (was: reversing the slide sheet)."
   },
   "sampling": "linear (painted)",
   "sheets": [
@@ -371,6 +372,30 @@
       ],
       "cell": 160,
       "sha256": "b0ea74bd32cbc038a1bc445999c1822dd8176b1cc42c5b433a53260d16a12276"
+    },
+    {
+      "key": "dash_recover_left",
+      "texture_key": "viper_player_dash_recover_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_dash_recover_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "c4406b4a314c8fb20a66ca25e22013387236d41c921fdcd08484cb22ca684fe5"
+    },
+    {
+      "key": "dash_recover_right",
+      "texture_key": "viper_player_dash_recover_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_dash_recover_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "17d6399db623f09af5d9e9ecdd985f4df5e79614d5aab7e3d9e4c8852caeb7d5"
     }
   ]
 }

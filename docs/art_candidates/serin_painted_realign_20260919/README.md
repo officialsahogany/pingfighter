@@ -207,6 +207,16 @@ hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡�
   렌더러 `_is_dash_recovery_return_active` / `_get_player_dash_recovery_frame`
   (`DASH_RECOVERY_RETURN_END_PROGRESS 0.8`), 한미량과 공용. 씰
   `player_dash_recovery_return_smoke`(세린/한미량 스윕·활주 홀드 셀과 이음새·방향·옛 경로).
+- 활주 후딜 전용 복귀 시트 v1(2026-09-20, 사용자 "세린도 대시 후 복귀 동작"):
+  `serin_rear_dash_recover_{left,right}_p2p_v1_4x2_160.png`. `Slide Tackle L/R` 포즈 →
+  `Rear Left Anchor` / `Original` 앵커 p2p 8f: 뻗은 다리를 거두고 손으로 밀어 웅크렸다가
+  일어서며 먼지가 사라진다. 가족 변환(L=seg_L1, R=idle 앵커, 100px) + 밑면 램프(태클 홀드
+  밑면 L 154 / R 150 → 서기 152)로 활주 f7→복귀 f0 동일, 복귀 f7 = 활주 진입 앵커.
+  렌더러는 전용 시트가 있으면 되감기 대신 0→7 순재생(`player_dash_recover_*_texture`,
+  `viper_player_dash_recover_{left,right}_sheet`). 매니페스트 30시트. 씰
+  `viper_player_sprite_port_smoke`(로드·컨텍스트 노출), 실창 `run_serin_painted_windowed_qa.ps1`
+  21캡처(후딜 0/0.4/0.9 = 복귀 0 셀·중간 셀·(480,160)). `dash_recover_v1_strips.png`,
+  `vulkan_760x750_dash_recovery_strip.png`.
 
 ## 남은 것
 
