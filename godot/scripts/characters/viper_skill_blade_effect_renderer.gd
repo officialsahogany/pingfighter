@@ -14,10 +14,10 @@ const FAN_ARC_SPAN := PI * 0.70
 const FAN_SEGMENTS := 16
 const GHOST_SEGMENTS := 8
 # 잔상 스미어: 트레일 머리 바로 뒤 GHOST_COUNT 점마다 점점 옅고 납작한 팬을 이어 그려 연속 잔상을 만든다.
-const GHOST_COUNT := 6
-const GHOST_BASE_ALPHA := 0.24
-# 잔상은 테(초승달)를 정점 알파로 눌러 줄무늬가 아니라 안쪽 워시가 번진 스미어로 읽히게 한다.
-const GHOST_RIM_ALPHA_SCALE := 0.10
+const GHOST_COUNT := 3
+const GHOST_BASE_ALPHA := 0.34
+# 잔상 테는 정점 알파로 절반쯤 눌러 속도선처럼 또렷하되 본체 날보다 약하게 둔다(타격감 조정 2026-09-20).
+const GHOST_RIM_ALPHA_SCALE := 0.45
 # 잔광 띠는 머리 바로 뒤 몇 점만(긴 줄기 금지: 우산대처럼 읽힌다).
 const WAKE_SEGMENTS := 8
 # 붓결 오버레이 u 스크롤(1/msec). 조각은 두 주기를 이어 구웠으므로 오프셋은 [0, 0.5) 안에서만 돈다.
@@ -150,8 +150,8 @@ func draw_blade_projectile(
 			break
 		var ghost_center: Vector2 = _get_vector2(trail[trail_index], pos) + shake_offset
 		var fade: float = 1.0 - float(back) / float(GHOST_COUNT + 1)
-		var ghost_scale: float = 1.0 - 0.02 * float(back)
-		var ghost_squash: float = 1.0 - 0.07 * float(back)
+		var ghost_scale: float = 1.0 - 0.025 * float(back)
+		var ghost_squash: float = 1.0 - 0.10 * float(back)
 		_draw_textured_fan(canvas, ghost_center, radius_x * ghost_scale, radius_y * ghost_scale * ghost_squash, tail_shift * ghost_scale, GHOST_SEGMENTS, fan_texture, alive * GHOST_BASE_ALPHA * fade * fade, 0.0, 1.0, 0.0, 0.0, false, GHOST_RIM_ALPHA_SCALE)
 
 	# 3. 본체(달빛 초승달 테 + 붓결 워시). 호를 따라 흐르는 미세한 명멸.
@@ -165,22 +165,49 @@ func draw_blade_projectile(
 	# 5. 중심 발광(프리베이크 글로우 조회 전용; 보이는 반경은 요청의 ~0.55배).
 	var glow_texture: Texture2D = ImpactFlareTextureCache.peek_glow_texture()
 	if glow_texture != null:
-		var glow_size: float = (62.0 if not dark_mode else 76.0) + 20.0 * pulse
+		var glow_size: float = (56.0 if not dark_mode else 70.0) + 16.0 * pulse
 		var glow_tint: Color = DARK_CORE_TINT if dark_mode else AIR_CORE_TINT
-		glow_tint.a = (0.40 if not dark_mode else 0.46) * alive
+		glow_tint.a = (0.46 if not dark_mode else 0.52) * alive
 		canvas.draw_texture_rect(glow_texture, Rect2(center - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)), false, glow_tint)
+	# 중심 섬광(4점 별): 발사점에 또렷한 타격 포인트를 준다.
+	var sparkle_texture: Texture2D = ImpactFlareTextureCache.peek_sparkle_texture()
+	if sparkle_texture != null:
+		var sparkle_size: float = (30.0 if not dark_mode else 38.0) + 14.0 * pulse
+		var sparkle_tint: Color = DARK_SPARK_TINT if dark_mode else AIR_SPARK_TINT
+		sparkle_tint.a = (0.70 + 0.30 * pulse) * alive
+		canvas.draw_texture_rect(sparkle_texture, Rect2(center - Vector2(sparkle_size, sparkle_size) * 0.5, Vector2(sparkle_size, sparkle_size)), false, sparkle_tint)
 
-	# 6. 테를 따라 흩날리는 불티(점 조각 블릿).
-	var spark_count: int = 14 if dark_mode else 8
+	# 6. 날에서 바깥으로 튀는 불티 줄기(점 조각을 방사 방향으로 늘린 쿼드): 베는 순간의 파편감.
+	var spark_count: int = 14 if dark_mode else 10
 	var spark_tint: Color = DARK_SPARK_TINT if dark_mode else AIR_SPARK_TINT
+	_quad_uvs[0] = Vector2(0.0, 0.0)
+	_quad_uvs[1] = Vector2(1.0, 0.0)
+	_quad_uvs[2] = Vector2(1.0, 1.0)
+	_quad_uvs[3] = Vector2(0.0, 1.0)
 	for i in range(spark_count):
 		var t: float = float(i) / max(1.0, float(spark_count - 1))
 		var angle: float = FAN_ARC_START + t * FAN_ARC_SPAN
-		var spark: Vector2 = center + Vector2(cos(angle) * half_w * 1.10 + tail_shift * t, sin(angle) * height * 1.10)
+		var rim: Vector2 = center + Vector2(cos(angle) * half_w * 1.12 + tail_shift * t, sin(angle) * height * 1.08)
+		var outward: Vector2 = (rim - center)
+		if outward.length_squared() < 0.01:
+			continue
+		outward = outward.normalized()
 		var shimmer: float = 0.55 + 0.45 * sin(float(now_msec) * 0.02 + float(i) * 1.7)
-		var spark_size: float = 6.0 + shimmer * 7.0
-		spark_tint.a = 0.74 * alive * shimmer
-		canvas.draw_texture_rect(ember_texture, Rect2(spark - Vector2(spark_size, spark_size) * 0.5, Vector2(spark_size, spark_size)), false, spark_tint)
+		var streak_len: float = 14.0 + 24.0 * shimmer
+		var streak_half_w: float = 2.2 + 1.8 * shimmer
+		var side_vec: Vector2 = outward.orthogonal() * streak_half_w
+		var head: Vector2 = rim + outward * streak_len
+		_quad_points[0] = rim - side_vec
+		_quad_points[1] = head - side_vec
+		_quad_points[2] = head + side_vec
+		_quad_points[3] = rim + side_vec
+		var c_root := Color(spark_tint.r, spark_tint.g, spark_tint.b, 1.0 * alive * (0.5 + 0.5 * shimmer))
+		var c_tip := Color(spark_tint.r, spark_tint.g, spark_tint.b, 0.0)
+		_quad_colors[0] = c_root
+		_quad_colors[1] = c_tip
+		_quad_colors[2] = c_tip
+		_quad_colors[3] = c_root
+		canvas.draw_primitive(_quad_points, _quad_colors, _quad_uvs, ember_texture)
 
 
 # 극좌표 조각을 부채꼴 삼각형 팬(중심 + 호) 위에 펼친다. u 는 호 방향(u_offset + t×u_span), v 는

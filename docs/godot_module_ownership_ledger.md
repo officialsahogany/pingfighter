@@ -12752,16 +12752,18 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   owns the sliced boot bake of six procedural pieces for Moon Shadow Slash /
   Blood Shadow Slash (`fan_air` / `fan_dark` polar fan bodies: ink core,
   brush-strand wash with ink-cloud mottling, moon-crescent rim band at
-  `RIM_V` with a bulging middle and undulating stroke, outer haze;
+  `RIM_V` with a bulging middle, a thin keen white edge line inside it, an
+  ink shadow band under the edge, a bright center spine, thin outer haze;
   `streak_air` / `streak_dark` two-period scrolling brush overlays; neutral
   `wake` strip; neutral `ember` dot). `viper_skill_runtime.prewarm_assets_step`
   step 7 advances it (8 ladder steps at 12288 px/step; total viper ladder 55
   of the 64-step seal budget). `viper_skill_blade_effect_renderer.gd` keeps
   the fan geometry (`build_blade_arc_points`, `tail_shift`, hitbox rim at
   half_w x 1.12 / height x 1.08) and draws the textured path as reusable
-  `draw_primitive` triangle fans (body, scrolling streak overlay, six-step
-  fading echo smear with rim alpha suppressed, short wake quads, prebaked
-  core glow via `peek_glow_texture`, ember blits); the pre-BF-FX-1 flat
+  `draw_primitive` triangle fans (body, scrolling streak overlay, three
+  speed-line echoes with rim alpha at 0.45, short wake quads, prebaked core
+  glow + sparkle via `peek_*_texture`, outward spark-streak quads; rev1
+  2026-09-20 after the user judged rev0 too soft); the pre-BF-FX-1 flat
   polygon drawing survives as `draw_blade_projectile_legacy`, used only
   before prewarm (GRT-003 lookup-only draw). Seal:
   `tests/viper_blade_fan_fx_smoke.gd` (ladder, profiles, lookup-only draw,

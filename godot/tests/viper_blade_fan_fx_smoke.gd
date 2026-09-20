@@ -192,8 +192,9 @@ func _test_piece_profiles() -> void:
 	expect(a_side < a_rim * 0.35 and a_side_far < a_rim * 0.35, "leg3 angular ends feather (%.2f/%.2f vs %.2f)" % [a_side, a_side_far, a_rim])
 	var rim_color := _fan_pixel(fan_air, 0.5, rim_v)
 	expect((rim_color.r + rim_color.g + rim_color.b) / 3.0 > 0.80, "leg3 air crescent reads as moonlight (lum %.2f)" % ((rim_color.r + rim_color.g + rim_color.b) / 3.0))
-	var wash_air := _fan_pixel(fan_air, 0.5, 0.42)
-	var wash_dark := _fan_pixel(fan_dark, 0.5, 0.42)
+	# u=0.5 는 척추선(달빛)이라 워시 색은 옆(u=0.36)에서 읽는다.
+	var wash_air := _fan_pixel(fan_air, 0.36, 0.42)
+	var wash_dark := _fan_pixel(fan_dark, 0.36, 0.42)
 	expect(wash_air.b > wash_air.r + 0.10, "leg3 air wash is violet (b %.2f > r %.2f)" % [wash_air.b, wash_air.r])
 	expect(wash_dark.r > wash_dark.b + 0.25, "leg3 dark wash is crimson (r %.2f > b %.2f)" % [wash_dark.r, wash_dark.b])
 	# 붓결: 같은 반지름에서 호를 따라 알파가 출렁인다(평면 워시가 아니다).

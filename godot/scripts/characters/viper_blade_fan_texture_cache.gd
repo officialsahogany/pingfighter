@@ -250,24 +250,30 @@ static func _fill_fan_rows(image: Image, y_start: int, y_end: int, ink: Color, b
 		var core := pow(clampf(1.0 - v / 0.30, 0.0, 1.0), 2.0) * 0.70
 		var wash := smoothstep(0.03, 0.30, v) * (1.0 - smoothstep(RIM_V - 0.10, RIM_V + 0.02, v))
 		var crescent_center := RIM_V - 0.015
-		var shoulder := exp(-pow((v - (RIM_V - 0.03)) / 0.17, 2.0)) * 0.62
-		var halo := smoothstep(RIM_V - 0.04, RIM_V + 0.04, v) * pow(1.0 - smoothstep(RIM_V + 0.02, 1.0, v), 1.2) * 0.40
+		var shoulder := exp(-pow((v - (RIM_V - 0.03)) / 0.12, 2.0)) * 0.42
+		var halo := smoothstep(RIM_V - 0.04, RIM_V + 0.04, v) * pow(1.0 - smoothstep(RIM_V + 0.02, 0.92, v), 1.6) * 0.22
+		# 날(刃): 초승달 안쪽의 얇고 뜨거운 심선. 타격감의 핵심이라 부드러운 띠와 별개로 날카롭게 굽는다.
+		var keen := exp(-pow((v - crescent_center) / 0.014, 2.0))
+		# 먹띠: 날 바로 안쪽의 진한 먹 그림자. 밝은 날이 튀어나오게 대비를 준다.
+		var ink_band := exp(-pow((v - (RIM_V - 0.085)) / 0.045, 2.0)) * 0.70
 		for x in range(FAN_WIDTH):
 			var u := (float(x) + 0.5) / float(FAN_WIDTH)
 			var side := smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.93, 1.0, u))
 			var brush := _brush(u, v, 1.0)
-			var strand := pow(smoothstep(0.15, 1.0, brush), 0.9)
+			var strand := pow(smoothstep(0.25, 1.0, brush), 1.5)
+			# 척추선: 가운데 밝은 한 줄기(이전 검기의 spine 계승).
+			var spine := exp(-pow((u - 0.5) / 0.014, 2.0)) * smoothstep(0.04, 0.22, v) * (1.0 - smoothstep(RIM_V - 0.12, RIM_V - 0.02, v))
 			var grain := _grain(float(x), float(y), 7.0, 11)
 			var cloud := _grain(float(x), float(y), 14.0, 47)
 			# 초승달: 가운데가 두껍고 양끝으로 가늘어지는 달의 테. 붓결로 밝기가 출렁인다.
 			var moon_bulge := 0.55 + 0.45 * sin(u * PI)
 			var crescent := exp(-pow((v - crescent_center) / (0.030 + 0.030 * moon_bulge), 2.0))
-			var wash_alpha := wash * 0.92 * (0.78 + 0.26 * strand) * (0.80 + 0.36 * cloud) * (0.90 + 0.20 * grain)
+			var wash_alpha := wash * 1.0 * (0.62 + 0.50 * strand) * (0.84 + 0.30 * cloud) * (0.92 + 0.16 * grain)
 			# 붓으로 그은 달의 테: 낮은 주기로 굵기·밝기가 출렁이고 붓결로도 흔들린다.
 			var stroke_wave := 0.85 + 0.15 * sin(u * TAU * 2.5 + 1.0)
-			var edge_alpha := (crescent * (0.50 + 0.28 * moon_bulge) + shoulder * (0.70 + 0.30 * moon_bulge)) * (0.80 + 0.30 * strand) * stroke_wave
+			var edge_alpha := (crescent * (0.55 + 0.30 * moon_bulge) + shoulder * (0.70 + 0.30 * moon_bulge)) * (0.84 + 0.24 * strand) * stroke_wave + keen * 1.0
 			var halo_alpha := halo * (0.80 + 0.30 * grain)
-			var alpha := clampf((core + wash_alpha + edge_alpha + halo_alpha) * side, 0.0, 1.0)
+			var alpha := clampf((core + wash_alpha + ink_band + edge_alpha + halo_alpha + spine * 0.9) * side, 0.0, 1.0)
 			if alpha <= 0.003:
 				continue
 			var radial := clampf(v / RIM_V, 0.0, 1.0)
@@ -277,7 +283,9 @@ static func _fill_fan_rows(image: Image, y_start: int, y_end: int, ink: Color, b
 			else:
 				base = body.lerp(light, smoothstep(0.48, 1.0, radial))
 			base = base.lerp(light, strand * 0.28)
-			var edge_mix := clampf(crescent * 1.0 + shoulder * 0.55, 0.0, 1.0)
+			# 먹띠는 먹빛으로 가라앉히고, 날은 달빛으로 완전히 띄운다.
+			base = base.lerp(ink, clampf(ink_band / 0.70, 0.0, 1.0) * 0.75)
+			var edge_mix := clampf(crescent * 0.9 + shoulder * 0.45 + keen * 1.4 + spine * 0.9, 0.0, 1.0)
 			var color := base.lerp(moon, edge_mix)
 			var halo_mix := clampf(halo / 0.40, 0.0, 1.0) * smoothstep(RIM_V + 0.03, RIM_V + 0.12, v)
 			color = color.lerp(haze, halo_mix)
