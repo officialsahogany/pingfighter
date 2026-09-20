@@ -21,21 +21,21 @@ const SOCKET_SHADOW := Color(0.16, 0.12, 0.075)
 const SOCKET_BODY := Color(0.29, 0.225, 0.13)
 const SOCKET_RIM := Color(0.43, 0.36, 0.24)
 # 접시 정점색(도자기 조각에 곱셈). 위 두 점 = 입술·안벽(불빛 반사), 아래 두 점 = 몸통.
-const DISH_LIT_TOP_PLAYER := Color(0.86, 0.95, 1.0)
-const DISH_LIT_TOP_BOSS := Color(1.0, 0.91, 0.74)
+const DISH_LIT_TOP_PLAYER := Color(0.90, 0.97, 1.0)
+const DISH_LIT_TOP_BOSS := Color(1.0, 0.94, 0.82)
 const DISH_LIT_BOTTOM := Color(1.0, 1.0, 1.0)
-# 꺼진 접시: 어둑한 회색으로 가라앉되 형태는 남는다.
-const DISH_UNLIT_TOP := Color(0.76, 0.77, 0.80)
-const DISH_UNLIT_BOTTOM := Color(0.64, 0.64, 0.66)
+# 꺼진 접시: 어둑하게 가라앉되 형태는 남는다.
+const DISH_UNLIT_TOP := Color(0.66, 0.67, 0.70)
+const DISH_UNLIT_BOTTOM := Color(0.58, 0.58, 0.60)
 const MAX_REVEAL_MSEC := 600.0
 const MAX_REVEAL_COLOR := Color(0.85, 0.92, 1.0, 0.95)
 # 접시 자리의 세로 구간(아이콘 높이 배율, socket_center_y 기준). 위 끝은 불꽃 쿼드가
 # 겹쳐 앉는 자리, 아래 끝은 띠 홈 안쪽 여백에 맞춘다.
-const SOCKET_TOP := -0.22
+const SOCKET_TOP := -0.26
 const SOCKET_BOTTOM := 0.20
 # 불꽃 쿼드 밑변이 접시 위 끝보다 이만큼(아이콘 높이 배율) 아래로 내려와 접시에 앉는다.
 # 조각의 밑동(HUD_FLAME_BASE_V)이 접시 입술 안쪽 약 30% 지점에 오는 값이다.
-const FLAME_FOOT_OVERLAP := 0.36
+const FLAME_FOOT_OVERLAP := 0.33
 # 접시 폭(피치 배율)과 조각 가로세로비.
 const DISH_WIDTH_RATIO := 0.95
 const DISH_ASPECT := float(TextureCache.DISH_WIDTH) / float(TextureCache.DISH_HEIGHT)
@@ -43,7 +43,7 @@ const DISH_ASPECT := float(TextureCache.DISH_WIDTH) / float(TextureCache.DISH_HE
 # 슬롯별 미세 변주: 자세 3종 순환·홀수 슬롯 좌우 반전·±3% 크기. 정지 픽셀은 슬롯 함수라 시간 불변.
 const SLOT_SCALE_JITTER := 0.03
 
-const QUAD_ASPECT := 0.76
+const QUAD_ASPECT := 0.70
 const SPARK_COUNT := 4
 const DRAW_BUDGET := 40
 static var last_player_layout: Dictionary = {}
