@@ -4,6 +4,7 @@ const BallUpdateOwnerSnapshot := preload("res://scripts/ball/ball_update_owner_s
 const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_effects_context.gd")
+const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 const PAINTED_MANIFEST_PATH := "res://assets/sprites/characters/viper/serin_rear_painted_p2p_v1_manifest.json"
 
 
@@ -198,6 +199,32 @@ func _init() -> void:
 	_expect(actor_context.get("player_attack_right_sheet", null) == textures.get("viper_player_attack_right_sheet", null), "viper draw context should use the viper subculture right attack sheet")
 	_expect(int(actor_context.get("player_directional_attack_grid_rows", 0)) == 4, "viper attack draw context should advertise 4x4 grid (rows=4)")
 	_expect(int(actor_context.get("player_hit_frame_count", 0)) == 16, "viper attack draw context should advertise 16 hit frames")
+
+	# 활주 = 슬라이딩 태클 시트(2026-09-20): 좌/우 시트가 로드·선택되고, 진입 프레임을 지나
+	# 마지막 프레임(태클 완성)을 대시가 끝날 때까지 홀드한다.
+	_expect(_has_texture(textures, "viper_player_dash_left_sheet") and _has_texture(textures, "viper_player_dash_right_sheet"), "viper slide-tackle dash sheets should load")
+	_expect(_texture_size(textures, "viper_player_dash_left_sheet") == Vector2(640.0, 320.0), "viper left dash sheet should be 4x2 grid of 160x160 cells")
+	var sprite_renderer: Object = Stage1PlayerSpriteRenderer.new()
+	var dash_stages := {0.0: 0, 4.0: 3, 8.0: 7, 12.0: 7}
+	for elapsed_value in dash_stages.keys():
+		var elapsed: float = float(elapsed_value)
+		for direction in [-1.0, 1.0]:
+			var dash_context: Dictionary = BattleDrawActorContext.new().build(
+				{
+					"textures": textures,
+					"selected_character_type": "viper",
+					"player_speed": 6.0 * direction,
+					"player_pos": Vector2(302.5, 700.0),
+					"player_paddle_size": Vector2(155.0, 50.0),
+					"dash_snapshot": {"active": true, "direction": direction, "elapsed_frames": elapsed, "timer": 15.0 - elapsed},
+				},
+				{"animation_state": FakeAnimationState.new()}
+			)
+			_expect(bool(dash_context.get("has_player_directional_dash_sheet", false)), "viper dash draw context must expose the slide-tackle dash sheets")
+			var expected_key := "viper_player_dash_left_sheet" if direction < 0.0 else "viper_player_dash_right_sheet"
+			_expect(sprite_renderer.call("_get_player_directional_dash_texture", dash_context) == textures.get(expected_key, null), "viper dash must select the %s slide-tackle sheet" % ("left" if direction < 0.0 else "right"))
+			var frame: int = int(sprite_renderer.call("_get_player_directional_dash_frame", dash_context))
+			_expect(frame == int(dash_stages[elapsed_value]), "viper dash at elapsed %.0f/15 must show frame %d (got %d)" % [elapsed, int(dash_stages[elapsed_value]), frame])
 	_expect(actor_context.get("player_hit_left_strip_texture", null) is Texture2D, "viper draw context should use the viper left hit texture")
 	_expect(actor_context.get("player_attack_sheet", null) == null, "viper draw context should not inherit smasher legacy attack texture")
 	_expect(actor_context.get("viper_stun_sheet", null) == textures.get("viper_player_stun_sheet", null), "viper draw context should expose the stun sheet for renderer override")

@@ -150,6 +150,9 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		elif is_viper:
 			player_walk_left_texture = _get_value(textures, "viper_player_walk_left_sheet")
 			player_walk_right_texture = _get_value(textures, "viper_player_walk_right_sheet")
+			# 세린 활주 = 슬라이딩 태클 시트(2026-09-20). 없으면 달리기 시트 폴백(옛 동작).
+			player_dash_left_texture = _get_value(textures, "viper_player_dash_left_sheet")
+			player_dash_right_texture = _get_value(textures, "viper_player_dash_right_sheet")
 		elif is_optimus:
 			player_walk_left_texture = _get_value(textures, "optimus_player_walk_left_sheet")
 			player_walk_right_texture = _get_value(textures, "optimus_player_walk_right_sheet")
@@ -162,7 +165,7 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		player_walk_left_texture is Texture2D
 		or player_walk_right_texture is Texture2D
 	)
-	var has_player_directional_dash_sheet: bool = (use_smasher_textures or is_blacksmith) and (
+	var has_player_directional_dash_sheet: bool = (use_smasher_textures or is_blacksmith or is_viper) and (
 		player_dash_left_texture is Texture2D
 		or player_dash_right_texture is Texture2D
 	)

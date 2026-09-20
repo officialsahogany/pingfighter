@@ -30,7 +30,8 @@
       "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly",
       "blade_fire_v2": "user clarified: item 3 meant the AXIS spin AFTER the blade is fired (phase 2, blade_fire sheet), not the pre-fire tumble. The legacy pixel blade_fire sheet is an airborne yaw turnaround (back->side->front->side->back); v1 was a standing throw. v2 = Blade Throw Release -> same pose with an explicit one-turn vertical-axis spin prompt, 24f regenerated, monotonic frames [1,5,7,10,12,14,16,19] (60ms loop = one turn per 480ms, 2-3 turns over the 66/90-frame rest phase)",
       "slash_v1": "user: wall-leap-raid left click and the ricochet-slash (검기파) fire must be a SWORD SWING, not the basic-hit kick sheet. New player_hit_variant \"viper_slash\" route -> slash L/R sheets (impact on frame 3 like the SLASH_IMPACT_FRAME contract). Left = Rear Left Anchor -> Slash Left Impact (SL1 f2,3,5,7) + Slash Left Impact -> anchor (SL2 f1,3,5,7); Right = Original -> Slash Right Impact (SR1 f2,4,6,7) + back (SR2 f0,4,6,7; f1-3 had a purple glitch and were skipped). Kick sheets stay the basic hit.",
-      "kick_v2_16f": "user: keep the up-kick, make the basic SIDE kick higher-frame, more dynamic and powerful. New poses Kick L/R Chamber (knee coiled) + Kick L/R Power Peak (jumping kick, torso tilted, speed streaks); 3 segments per side (anchor->chamber, chamber->peak, peak->anchor) 8f each, 16 monotonic frames: L = L1[1,2,7] (L1 f3-6 were a face-showing turnaround, dropped) + L2[1,3,4,5,6,7] + L3[0,1,2,3,4,5,7]; R = R1[2,5,7] + R2[1,2,3,4,6,7] + R3[0,1,2,3,4,5,7]. Peak at index 8. Runtime contract: viper directional attack 4x4 16f (draw context rows 4 / frame_count 16, sprite context player_hit_frame_count 16, hologram clone 16f); the slash sheets stay 4x2 8f because their contexts emit frame 0..7 only."
+      "kick_v2_16f": "user: keep the up-kick, make the basic SIDE kick higher-frame, more dynamic and powerful. New poses Kick L/R Chamber (knee coiled) + Kick L/R Power Peak (jumping kick, torso tilted, speed streaks); 3 segments per side (anchor->chamber, chamber->peak, peak->anchor) 8f each, 16 monotonic frames: L = L1[1,2,7] (L1 f3-6 were a face-showing turnaround, dropped) + L2[1,3,4,5,6,7] + L3[0,1,2,3,4,5,7]; R = R1[2,5,7] + R2[1,2,3,4,6,7] + R3[0,1,2,3,4,5,7]. Peak at index 8. Runtime contract: viper directional attack 4x4 16f (draw context rows 4 / frame_count 16, sprite context player_hit_frame_count 16, hologram clone 16f); the slash sheets stay 4x2 8f because their contexts emit frame 0..7 only.",
+      "dash_slide_v1": "user: dash (활주) as a soccer sliding tackle held as long as possible. New route: viper_player_dash_left/right_sheet (Serin had NO dash sheet before; run sheet was drawn). Poses Slide Tackle L/R (low on hip, lead leg straight along the ground, dust + violet streaks); entry segment anchor->tackle [2,5,7] + locked-off hold loop [0,2,4,6,7] (the slide-start frame is ground-anchored with the hold group so the slide sits on y=152 while the standing entry frames keep the standing anchor). Renderer: viper dash hold sequence start 0 -> hold 7 over the first 55% of the dash, then frame 7 held to the end."
     }
   },
   "sampling": "linear (painted)",
@@ -346,6 +347,30 @@
       ],
       "cell": 160,
       "sha256": "4c2a446bd26d5a8cf2ffdcabff50e00d13e9e2a4ccf5bdf889b6848edcedd052"
+    },
+    {
+      "key": "dash_left",
+      "texture_key": "viper_player_dash_left_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_dash_slide_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "cf93ce62b5713d17a126f9e662209ceb4a787fc584520124e2543a1441ca9b42"
+    },
+    {
+      "key": "dash_right",
+      "texture_key": "viper_player_dash_right_sheet",
+      "path": "res://assets/sprites/characters/viper/serin_rear_dash_slide_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "b0ea74bd32cbc038a1bc445999c1822dd8176b1cc42c5b433a53260d16a12276"
     }
   ]
 }

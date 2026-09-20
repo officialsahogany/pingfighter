@@ -14,6 +14,11 @@ const DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT := 8
 const SMASHER_DASH_SEQUENCE_START_FRAME := 2
 const SMASHER_DASH_HOLD_FRAME := 5
 const SMASHER_DASH_HOLD_START_PROGRESS := 0.66
+# 세린 활주 = 슬라이딩 태클: 0~7 로 미끄러져 들어간 뒤 마지막 프레임(태클 완성)을 대시가
+# 끝날 때까지 홀드한다(사용자 2026-09-20 "최대한 마지막까지 길게 보이도록").
+const VIPER_DASH_SEQUENCE_START_FRAME := 0
+const VIPER_DASH_HOLD_FRAME := 7
+const VIPER_DASH_HOLD_START_PROGRESS := 0.55
 const WHEEL_SPIN_PREWARM_DEST_RECT := Rect2(Vector2(-4096.0, -4096.0), Vector2(1.0, 1.0))
 const WHEEL_SPIN_PREWARM_TINT := Color(1.0, 1.0, 1.0, 0.01)
 const DEFAULT_PLAYER_SILHOUETTE_RIM_INTENSITY := 0.65
@@ -1123,23 +1128,27 @@ func _get_player_directional_dash_frame(context: Dictionary) -> int:
 	if total_frames <= 0.001:
 		return fallback_frame
 	var progress: float = clamp(elapsed_frames / total_frames, 0.0, 1.0)
-	var start_frame: int = min(SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
-	var hold_frame: int = min(SMASHER_DASH_HOLD_FRAME, max_frame)
+	var is_viper: bool = str(context.get("selected_character_type", "smasher")) == "viper"
+	var start_frame: int = min(VIPER_DASH_SEQUENCE_START_FRAME if is_viper else SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
+	var hold_frame: int = min(VIPER_DASH_HOLD_FRAME if is_viper else SMASHER_DASH_HOLD_FRAME, max_frame)
+	var hold_start_progress: float = VIPER_DASH_HOLD_START_PROGRESS if is_viper else SMASHER_DASH_HOLD_START_PROGRESS
 	if hold_frame <= start_frame:
 		return fallback_frame
-	if progress >= SMASHER_DASH_HOLD_START_PROGRESS:
+	if progress >= hold_start_progress:
 		return hold_frame
-	var lead_progress: float = clamp(progress / SMASHER_DASH_HOLD_START_PROGRESS, 0.0, 0.999)
+	var lead_progress: float = clamp(progress / hold_start_progress, 0.0, 0.999)
 	var span: int = max(1, hold_frame - start_frame + 1)
 	return clamp(start_frame + int(floor(lead_progress * float(span))), start_frame, hold_frame)
 
 
 func _should_use_smasher_dash_hold_sequence(context: Dictionary, max_frame: int) -> bool:
-	if max_frame < SMASHER_DASH_HOLD_FRAME:
-		return false
 	if not bool(context.get("dash_active", false)):
 		return false
 	var character_type: String = str(context.get("selected_character_type", "smasher"))
+	if character_type == "viper":
+		return max_frame >= VIPER_DASH_HOLD_FRAME
+	if max_frame < SMASHER_DASH_HOLD_FRAME:
+		return false
 	return character_type == "smasher"
 
 

@@ -201,6 +201,34 @@ func _run() -> void:
 	wall_leap.reset()
 	battle.set("player_pos", anchor_pos)
 	await _tick()
+	# 활주 = 슬라이딩 태클 시트(2026-09-20). 공용 대시 상태를 포크해 진입(0%)과 홀드(80%)를 그린다.
+	var dash_facade: Object = registry.get_instance("smasher_dash_state")
+	if dash_facade == null:
+		_fail("smasher_dash_state (shared dash state) missing")
+		return
+	var dash_state: Object = dash_facade.motion_state
+	dash_state.dash_active = true
+	dash_state.dash_direction = -1.0
+	dash_state.dash_timer = 15.0
+	dash_state.dash_elapsed_frames = 0.0
+	battle.set("player_speed", -6.0)
+	if not await _capture("dash_slide_left_entry", "serin_rear_dash_slide_left_"):
+		return
+	dash_state.dash_timer = 3.0
+	dash_state.dash_elapsed_frames = 12.0
+	if not await _capture("dash_slide_left_hold", "serin_rear_dash_slide_left_"):
+		return
+	var hold_region: String = str(_records[_records.size() - 1].get("region", ""))
+	if not hold_region.begins_with("[P: (480.0, 160.0)"):
+		_fail("late dash must hold the final slide cell (480,160), got %s" % hold_region)
+		return
+	dash_state.dash_direction = 1.0
+	battle.set("player_speed", 6.0)
+	if not await _capture("dash_slide_right_hold", "serin_rear_dash_slide_right_"):
+		return
+	dash_facade.reset_round()
+	battle.set("player_speed", 0.0)
+	await _tick()
 	var file := FileAccess.open(_output.path_join("runtime_frames.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(_records, "\t"))
 	file.close()

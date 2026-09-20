@@ -76,6 +76,8 @@ const VIPER_PLAYER_WALK_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_
 const VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH
 const VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH
 const VIPER_PLAYER_SLASH_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_SLASH_LEFT_SHEET_PATH
+const VIPER_PLAYER_DASH_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_DASH_LEFT_SHEET_PATH
+const VIPER_PLAYER_DASH_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_DASH_RIGHT_SHEET_PATH
 const VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH
 const VIPER_PLAYER_WALL_CLING_LEFT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_WALL_CLING_LEFT_SHEET_PATH
 const VIPER_PLAYER_WALL_CLING_RIGHT_SHEET_PATH := BattleViperSpritePaths.VIPER_PLAYER_WALL_CLING_RIGHT_SHEET_PATH
@@ -1003,6 +1005,8 @@ func _get_viper_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["viper_player_attack_left_sheet"], VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH),
 		_texture_spec(["viper_player_attack_right_sheet"], VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH),
 		_texture_spec(["viper_player_slash_left_sheet"], VIPER_PLAYER_SLASH_LEFT_SHEET_PATH),
+		_texture_spec(["viper_player_dash_left_sheet"], VIPER_PLAYER_DASH_LEFT_SHEET_PATH),
+		_texture_spec(["viper_player_dash_right_sheet"], VIPER_PLAYER_DASH_RIGHT_SHEET_PATH),
 		_texture_spec(["viper_player_slash_right_sheet"], VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH),
 		_texture_spec(["viper_player_wall_cling_left_sheet"], VIPER_PLAYER_WALL_CLING_LEFT_SHEET_PATH),
 		_texture_spec(["viper_player_wall_cling_right_sheet"], VIPER_PLAYER_WALL_CLING_RIGHT_SHEET_PATH),
@@ -1157,6 +1161,8 @@ func _load_viper_player_textures(include_result_sheets: bool = false) -> void:
 	_resource_cache["viper_player_attack_left_sheet"] = _load_texture_resource(VIPER_PLAYER_ATTACK_LEFT_SHEET_PATH)
 	_resource_cache["viper_player_attack_right_sheet"] = _load_texture_resource(VIPER_PLAYER_ATTACK_RIGHT_SHEET_PATH)
 	_resource_cache["viper_player_slash_left_sheet"] = _load_texture_resource(VIPER_PLAYER_SLASH_LEFT_SHEET_PATH)
+	_resource_cache["viper_player_dash_left_sheet"] = _load_texture_resource(VIPER_PLAYER_DASH_LEFT_SHEET_PATH)
+	_resource_cache["viper_player_dash_right_sheet"] = _load_texture_resource(VIPER_PLAYER_DASH_RIGHT_SHEET_PATH)
 	_resource_cache["viper_player_slash_right_sheet"] = _load_texture_resource(VIPER_PLAYER_SLASH_RIGHT_SHEET_PATH)
 	_resource_cache["viper_player_wall_cling_left_sheet"] = _load_texture_resource(VIPER_PLAYER_WALL_CLING_LEFT_SHEET_PATH)
 	_resource_cache["viper_player_wall_cling_right_sheet"] = _load_texture_resource(VIPER_PLAYER_WALL_CLING_RIGHT_SHEET_PATH)

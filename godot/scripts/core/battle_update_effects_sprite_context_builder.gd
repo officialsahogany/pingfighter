@@ -61,6 +61,12 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 			or _has_texture(textures, "blacksmith_player_dash_right_sheet")
 		)
 	) or (
+		is_viper
+		and (
+			_has_texture(textures, "viper_player_dash_left_sheet")
+			or _has_texture(textures, "viper_player_dash_right_sheet")
+		)
+	) or (
 		not is_viper
 		and not is_commando
 		and not is_blacksmith

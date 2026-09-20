@@ -186,6 +186,22 @@ hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡�
   앞선 follow-through 비되감기, 미선언 0 프레임, 파사드 경로. 반증: 옛 표 + 직접 trigger_hit
   이면 느린 공 11프레임(이름)·빠른 공 0프레임(늦음) RED.
 
+## 활주 = 슬라이딩 태클 시트 (2026-09-20, 사용자 "축구 태클 자세, 최대한 마지막까지 길게")
+
+- 세린에겐 활주 시트 자체가 없었다(도트 시절부터 달리기 시트를 그림; 대시 시트 경로는
+  한미량/대장장이만). 새 경로 `viper_player_dash_left/right_sheet`: 경로 상수, battle_resources
+  스펙/캐시, draw 컨텍스트(`has_player_directional_dash_sheet` viper 포함), 스프라이트 컨텍스트.
+- 시트 = `serin_rear_dash_slide_{left,right}_p2p_v1_4x2_160.png`: 포즈 `Slide Tackle L/R`(엉덩이로
+  미끄러지며 앞다리를 땅에 길게, 먼지+보라 속도선) → 진입 세그먼트 앵커→태클 [2,5] + 태클 시작
+  [7] + 홀드 루프(locked-off, 먼지만) [0,2,4,6,7]. ★진입 프레임(서 있음)과 슬라이드 프레임은
+  바닥선이 달라 세그먼트별 바닥 앵커(슬라이드 시작 프레임을 홀드 그룹에 넣어 y=152).
+- 렌더러 홀드 시퀀스를 세린에도 적용: 대시 진행 0~55% 동안 0→7 진입, 이후 대시가 끝날 때까지
+  7(태클 완성) 홀드(`VIPER_DASH_SEQUENCE_START_FRAME/HOLD_FRAME/HOLD_START_PROGRESS`).
+  한미량 시퀀스(2→5, 66%)는 그대로.
+- 씰 `viper_player_sprite_port_smoke` 활주 레그: 시트 로드·좌/우 선택·경과 0/4/8/12 프레임에
+  0/3/7/7. 반증: 경로 제외 + 홀드 시퀀스 끄기 → RED 14건. 실창 QA: 대시 상태 포크
+  (진입 0%, 홀드 80%) 3캡처, 홀드 셀 (480,160) 단언. `dash_slide_left_right_v1_2x.png`.
+
 ## 남은 것
 
 - 체공 시각 언어(제트팩 하드웨어 vs 부유+바람결) 사용자 결정.
