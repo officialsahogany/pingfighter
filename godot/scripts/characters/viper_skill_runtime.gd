@@ -13,6 +13,7 @@ const RuntimePerkActivationNotifier := preload(
 	"res://scripts/characters/runtime_perk_activation_notifier.gd"
 )
 const ViperSkillBladeEffectRenderer := preload("res://scripts/characters/viper_skill_blade_effect_renderer.gd")
+const BladeFanTextureCache := preload("res://scripts/characters/viper_blade_fan_texture_cache.gd")
 const ViperSkillBladeBallMotionRuntime := preload("res://scripts/characters/viper_skill_blade_ball_motion_runtime.gd")
 const ViperSkillBladeMotionRuntime := preload("res://scripts/characters/viper_skill_blade_motion_runtime.gd")
 const ViperSkillBladeWindowRuntime := preload("res://scripts/characters/viper_skill_blade_window_runtime.gd")
@@ -314,6 +315,10 @@ func prewarm_assets_step() -> bool:
 		6:
 			# RS-FX-1: 검기파 칼날 조각 베이크 + 파티클 기본 머티리얼(슬라이스).
 			if not bool(ricochet_slash_state.prewarm_assets_step()):
+				return false
+		7:
+			# BF-FX-1: 월영참/혈영참 부채꼴 검기 극좌표 조각 베이크(행 밴드 슬라이스).
+			if not bool(BladeFanTextureCache.prewarm_step()):
 				return false
 		_:
 			_asset_prewarm_step_index = 0

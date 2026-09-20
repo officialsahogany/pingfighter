@@ -1,5 +1,46 @@
 extends RefCounted
 
+# 세린 월영참/혈영참 검기 드로어. BF-FX-1(2026-09-20): 검기 본체는 부채꼴 실루엣과 꼬리 휨을
+# 그대로 두고, 프리웜에서 구운 극좌표 조각(viper_blade_fan_texture_cache)을 원래 호의 삼각형 팬
+# 위에 UV 로 펼친다(draw_primitive, GRT-066). 붓결 오버레이는 u 스크롤로 흐르고, 잔광은 draw_line
+# 대신 띠 조각 쿼드, 불티는 점 조각 블릿이다. 조각이 아직 없으면(프리웜 전) 이전 평면 폴리곤
+# 경로로 내려간다(GRT-003: 드로우에서 굽지 않는다).
+
+const Pieces := preload("res://scripts/characters/viper_blade_fan_texture_cache.gd")
+const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
+
+const FAN_ARC_START := PI * 1.15
+const FAN_ARC_SPAN := PI * 0.70
+const FAN_SEGMENTS := 16
+const GHOST_SEGMENTS := 8
+# 잔상 스미어: 트레일 머리 바로 뒤 GHOST_COUNT 점마다 점점 옅고 납작한 팬을 이어 그려 연속 잔상을 만든다.
+const GHOST_COUNT := 6
+const GHOST_BASE_ALPHA := 0.24
+# 잔상은 테(초승달)를 정점 알파로 눌러 줄무늬가 아니라 안쪽 워시가 번진 스미어로 읽히게 한다.
+const GHOST_RIM_ALPHA_SCALE := 0.10
+# 잔광 띠는 머리 바로 뒤 몇 점만(긴 줄기 금지: 우산대처럼 읽힌다).
+const WAKE_SEGMENTS := 8
+# 붓결 오버레이 u 스크롤(1/msec). 조각은 두 주기를 이어 구웠으므로 오프셋은 [0, 0.5) 안에서만 돈다.
+const STREAK_SCROLL_PER_MSEC := 0.00026
+
+const AIR_WAKE_TINT := Color(0.64, 0.44, 0.97, 1.0)
+const DARK_WAKE_TINT := Color(0.96, 0.24, 0.18, 1.0)
+const AIR_CORE_TINT := Color(0.74, 0.52, 1.0, 1.0)
+const DARK_CORE_TINT := Color(1.0, 0.36, 0.28, 1.0)
+const AIR_SPARK_TINT := Color(0.92, 0.80, 1.0, 1.0)
+const DARK_SPARK_TINT := Color(1.0, 0.56, 0.40, 1.0)
+
+# 드로우 경로 무할당: 삼각형/쿼드 정점·색·UV 와 호 점 버퍼를 재사용한다.
+var _tri_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _tri_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+var _tri_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _quad_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _arc_scratch := PackedVector2Array()
+# 테스트 관측용: 마지막 검기 드로우가 텍스처 경로였는지.
+var last_projectile_draw_textured := false
+
 
 func get_draw_constants(
 	base_width: float,
@@ -67,6 +108,164 @@ func get_main_blade_alive(runtime: Object, fadeout_frames: float) -> float:
 
 
 func draw_blade_projectile(
+	canvas: CanvasItem,
+	pos: Vector2,
+	width: float,
+	dark_mode: bool,
+	trail_value: Variant,
+	alive: float,
+	shake_offset: Vector2,
+	constants: Dictionary
+) -> void:
+	if alive <= 0.01:
+		return
+	var fan_texture: Texture2D = Pieces.get_texture("fan_dark" if dark_mode else "fan_air")
+	var streak_texture: Texture2D = Pieces.get_texture("streak_dark" if dark_mode else "streak_air")
+	var wake_texture: Texture2D = Pieces.get_texture("wake")
+	var ember_texture: Texture2D = Pieces.get_texture("ember")
+	if fan_texture == null or streak_texture == null or wake_texture == null or ember_texture == null:
+		last_projectile_draw_textured = false
+		draw_blade_projectile_legacy(canvas, pos, width, dark_mode, trail_value, alive, shake_offset, constants)
+		return
+	last_projectile_draw_textured = true
+	var center: Vector2 = pos + shake_offset
+	var half_w: float = max(24.0, width * 0.5)
+	var height: float = float(constants.get("dark_hitbox_height", 83.0)) if dark_mode else float(constants.get("hitbox_height", 55.0))
+	var trail: Array = trail_value if trail_value is Array else []
+	var tail_shift: float = get_blade_tail_shift(pos, trail, height)
+	var now_msec: int = Time.get_ticks_msec()
+	var pulse: float = 0.5 + 0.5 * sin(float(now_msec) * (0.012 if dark_mode else 0.018))
+	# 원래 부채꼴 실루엣(호 반지름 half_w×1.12 / height×1.08)을 히트박스 테로 두고, 조각은 그 테가
+	# RIM_V 에 오도록 FAN_DRAW_SCALE 만큼 더 펼친다(테 바깥은 안개 후광).
+	var radius_x: float = half_w * 1.12 * Pieces.FAN_DRAW_SCALE
+	var radius_y: float = height * 1.08 * Pieces.FAN_DRAW_SCALE
+
+	# 1. 잔광 띠(트레일을 따라 이어 붙인 쿼드, 머리로 갈수록 넓고 밝다).
+	_draw_wake_ribbon(canvas, trail, pos, shake_offset, half_w, alive, DARK_WAKE_TINT if dark_mode else AIR_WAKE_TINT, wake_texture)
+
+	# 2. 잔상 스미어(트레일 머리 뒤 연속 점, 뒤로 갈수록 옅고 납작하게).
+	for back in range(1, GHOST_COUNT + 1):
+		var trail_index: int = trail.size() - 1 - back
+		if trail_index < 0:
+			break
+		var ghost_center: Vector2 = _get_vector2(trail[trail_index], pos) + shake_offset
+		var fade: float = 1.0 - float(back) / float(GHOST_COUNT + 1)
+		var ghost_scale: float = 1.0 - 0.02 * float(back)
+		var ghost_squash: float = 1.0 - 0.07 * float(back)
+		_draw_textured_fan(canvas, ghost_center, radius_x * ghost_scale, radius_y * ghost_scale * ghost_squash, tail_shift * ghost_scale, GHOST_SEGMENTS, fan_texture, alive * GHOST_BASE_ALPHA * fade * fade, 0.0, 1.0, 0.0, 0.0, false, GHOST_RIM_ALPHA_SCALE)
+
+	# 3. 본체(달빛 초승달 테 + 붓결 워시). 호를 따라 흐르는 미세한 명멸.
+	var shimmer_phase: float = float(now_msec) * 0.0045
+	_draw_textured_fan(canvas, center, radius_x, radius_y, tail_shift, FAN_SEGMENTS, fan_texture, alive * (0.94 + 0.06 * pulse), 0.0, 1.0, shimmer_phase, 0.10, false)
+
+	# 4. 붓결 오버레이(u 스크롤, 양끝 정점 페더).
+	var u_offset: float = fmod(float(now_msec) * STREAK_SCROLL_PER_MSEC, 0.5)
+	_draw_textured_fan(canvas, center, radius_x * 0.985, radius_y * 0.985, tail_shift, FAN_SEGMENTS, streak_texture, alive * (0.50 + 0.18 * pulse), u_offset, 0.5, shimmer_phase * 1.7, 0.16, true)
+
+	# 5. 중심 발광(프리베이크 글로우 조회 전용; 보이는 반경은 요청의 ~0.55배).
+	var glow_texture: Texture2D = ImpactFlareTextureCache.peek_glow_texture()
+	if glow_texture != null:
+		var glow_size: float = (62.0 if not dark_mode else 76.0) + 20.0 * pulse
+		var glow_tint: Color = DARK_CORE_TINT if dark_mode else AIR_CORE_TINT
+		glow_tint.a = (0.40 if not dark_mode else 0.46) * alive
+		canvas.draw_texture_rect(glow_texture, Rect2(center - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)), false, glow_tint)
+
+	# 6. 테를 따라 흩날리는 불티(점 조각 블릿).
+	var spark_count: int = 14 if dark_mode else 8
+	var spark_tint: Color = DARK_SPARK_TINT if dark_mode else AIR_SPARK_TINT
+	for i in range(spark_count):
+		var t: float = float(i) / max(1.0, float(spark_count - 1))
+		var angle: float = FAN_ARC_START + t * FAN_ARC_SPAN
+		var spark: Vector2 = center + Vector2(cos(angle) * half_w * 1.10 + tail_shift * t, sin(angle) * height * 1.10)
+		var shimmer: float = 0.55 + 0.45 * sin(float(now_msec) * 0.02 + float(i) * 1.7)
+		var spark_size: float = 6.0 + shimmer * 7.0
+		spark_tint.a = 0.74 * alive * shimmer
+		canvas.draw_texture_rect(ember_texture, Rect2(spark - Vector2(spark_size, spark_size) * 0.5, Vector2(spark_size, spark_size)), false, spark_tint)
+
+
+# 극좌표 조각을 부채꼴 삼각형 팬(중심 + 호) 위에 펼친다. u 는 호 방향(u_offset + t×u_span), v 는
+# 중심 0 → 호 1. 정점 알파로 양끝 페더와 호를 따라 흐르는 명멸을 준다.
+func _draw_textured_fan(canvas: CanvasItem, center: Vector2, radius_x: float, radius_y: float, tail_shift: float, segments: int, texture: Texture2D, alpha: float, u_offset: float, u_span: float, shimmer_phase: float, shimmer_amp: float, side_feather: bool, rim_alpha_scale: float = 1.0) -> void:
+	if alpha <= 0.003 or texture == null:
+		return
+	var segment_count: int = max(2, segments)
+	_fill_arc_points(_arc_scratch, center, radius_x, radius_y, tail_shift, segment_count)
+	_tri_points[0] = center
+	_tri_colors[0] = Color(1.0, 1.0, 1.0, alpha)
+	for i in range(1, segment_count):
+		var t0: float = float(i - 1) / float(segment_count - 1)
+		var t1: float = float(i) / float(segment_count - 1)
+		var a0: float = alpha * rim_alpha_scale
+		var a1: float = alpha * rim_alpha_scale
+		if side_feather:
+			a0 *= _side_feather(t0)
+			a1 *= _side_feather(t1)
+		if shimmer_amp > 0.0:
+			a0 *= 1.0 - shimmer_amp * (0.5 + 0.5 * sin(shimmer_phase + t0 * TAU * 1.5))
+			a1 *= 1.0 - shimmer_amp * (0.5 + 0.5 * sin(shimmer_phase + t1 * TAU * 1.5))
+		_tri_points[1] = _arc_scratch[i - 1]
+		_tri_points[2] = _arc_scratch[i]
+		_tri_uvs[0] = Vector2(u_offset + (t0 + t1) * 0.5 * u_span, 0.0)
+		_tri_uvs[1] = Vector2(u_offset + t0 * u_span, 1.0)
+		_tri_uvs[2] = Vector2(u_offset + t1 * u_span, 1.0)
+		_tri_colors[1] = Color(1.0, 1.0, 1.0, a0)
+		_tri_colors[2] = Color(1.0, 1.0, 1.0, a1)
+		canvas.draw_primitive(_tri_points, _tri_colors, _tri_uvs, texture)
+
+
+func _side_feather(t: float) -> float:
+	return smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.88, 1.0, t))
+
+
+# 잔광 띠: 트레일 점을 따라 쿼드를 이어 붙인다. u 는 트레일 전체(꼬리 0 → 머리 1), v 는 두께.
+func _draw_wake_ribbon(canvas: CanvasItem, trail: Array, pos: Vector2, shake_offset: Vector2, half_w: float, alive: float, tint: Color, texture: Texture2D) -> void:
+	var point_count: int = trail.size()
+	if point_count < 2:
+		return
+	var width_scale: float = clampf(half_w / 175.0, 0.6, 1.6)
+	var first: int = max(1, point_count - WAKE_SEGMENTS)
+	var span: float = float(point_count - first)
+	for i in range(first, point_count):
+		var prev: Vector2 = _get_vector2(trail[i - 1], pos) + shake_offset
+		var curr: Vector2 = _get_vector2(trail[i], pos) + shake_offset
+		var along: Vector2 = curr - prev
+		if along.length_squared() < 0.01:
+			continue
+		var normal: Vector2 = along.normalized().orthogonal()
+		var r0: float = float(i - 1 - first + 1) / max(1.0, span)
+		var r1: float = float(i - first + 1) / max(1.0, span)
+		var hw0: float = (14.0 + 40.0 * r0) * width_scale
+		var hw1: float = (14.0 + 40.0 * r1) * width_scale
+		_quad_points[0] = prev - normal * hw0
+		_quad_points[1] = curr - normal * hw1
+		_quad_points[2] = curr + normal * hw1
+		_quad_points[3] = prev + normal * hw0
+		_quad_uvs[0] = Vector2(r0, 0.0)
+		_quad_uvs[1] = Vector2(r1, 0.0)
+		_quad_uvs[2] = Vector2(r1, 1.0)
+		_quad_uvs[3] = Vector2(r0, 1.0)
+		var c0 := Color(tint.r, tint.g, tint.b, 0.16 * r0 * r0 * alive)
+		var c1 := Color(tint.r, tint.g, tint.b, 0.16 * r1 * r1 * alive)
+		_quad_colors[0] = c0
+		_quad_colors[1] = c1
+		_quad_colors[2] = c1
+		_quad_colors[3] = c0
+		canvas.draw_primitive(_quad_points, _quad_colors, _quad_uvs, texture)
+
+
+func _fill_arc_points(out: PackedVector2Array, center: Vector2, half_w: float, height: float, tail_shift: float, segments: int) -> void:
+	var segment_count: int = max(2, segments)
+	if out.size() != segment_count:
+		out.resize(segment_count)
+	for i in range(segment_count):
+		var t: float = float(i) / float(segment_count - 1)
+		var angle: float = FAN_ARC_START + t * FAN_ARC_SPAN
+		var curve_shift: float = tail_shift * t * t * (3.0 - 2.0 * t)
+		out[i] = center + Vector2(cos(angle) * half_w + curve_shift, sin(angle) * height)
+
+
+# 프리웜 전 폴백(BF-FX-1 이전의 평면 폴리곤 검기). 조각이 준비되면 쓰이지 않는다.
+func draw_blade_projectile_legacy(
 	canvas: CanvasItem,
 	pos: Vector2,
 	width: float,
