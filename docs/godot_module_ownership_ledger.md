@@ -3179,8 +3179,12 @@ This section is intentionally long; use search to find the nearest owner.
   arrays / timers and compatibility wrappers for the old private soap
   methods.
 - `scripts/items/active_item_throw_spider_mine.gd`
-  Owns spider-mine direct deployment, floor / wall / embedding / armed /
-  exploding state progression, setup and walk-loop audio routing,
+  Owns spider-mine direct deployment, floor / wall / ceiling / embedding /
+  armed / exploding state progression (2026-09-20: the mine climbs the side
+  wall to the boss's back wall and embeds at the ceiling inset, with a
+  downward trigger reach, instead of embedding on the side wall), the
+  `mount` / embed-offset helpers shared with the renderer, setup and
+  walk-loop audio routing,
   explosion feedback, boss stun / knockback / slow application,
   explosion-particle lifecycle, and slow timer decay. The throw
   controller keeps authoritative arrays / timers and compatibility
@@ -3233,7 +3237,8 @@ This section is intentionally long; use search to find the nearest owner.
   trail glow, break particles, fallback Boomerang shape, and Boomerang asset
   prewarm. `scripts/items/active_item_throw_spider_mine_renderer.gd` owns
   Spider Mine icon and 4x4 sheet prewarm, state-to-sheet / frame selection,
-  wall-angle sheet / fallback rotation, spawn / crawl / armed body drawing,
+  wall / ceiling mount sheet / fallback rotation and tuck, spawn / crawl /
+  armed body drawing,
   leg fallback, armed beacon pulses, explosion drawing, break particles, and
   windup fallback drawing.
   `scripts/items/active_item_throw_slip_renderer.gd` owns Banana

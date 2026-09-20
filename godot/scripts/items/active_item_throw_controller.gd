@@ -212,7 +212,10 @@ const SPIDER_MINE_SLOW_FACTOR := 0.4
 const SPIDER_MINE_TEXT_DURATION_FRAMES := 60.0
 const SPIDER_MINE_WALL_OFFSET := 18.0
 const SPIDER_MINE_FLOOR_CLEARANCE := 10.0
-const SPIDER_MINE_CORNER_OFFSET_Y := 12.0
+# 귀주뢰 천장(보스 뒷벽) 설치 지점: 옆벽에서 전장 폭 × 비율 만큼 안쪽 (좌/우는 플레이어 위치, 2026-09-20).
+const SPIDER_MINE_CEILING_INSET_RATIO := 0.25
+# 천장에 박힌 귀주뢰가 아래(보스 레인)로 뻗는 감지 폭.
+const SPIDER_MINE_CEILING_TRIGGER_REACH := 40.0
 const SPIDER_MINE_FLASH_INTERVAL_FRAMES := 6.0
 const SPIDER_MINE_MAX_EMBED_DEPTH := 6.0
 const SPIDER_MINE_BOSS_STUN_FRAMES := 6.0
@@ -864,6 +867,10 @@ func _move_spider_mine_towards(mine: Dictionary, target: Vector2, speed: float) 
 
 func _get_spider_mine_rect(mine: Dictionary) -> Rect2:
 	return throw_spider_mine.get_mine_rect(self, mine)
+
+
+func _get_spider_mine_trigger_rect(mine: Dictionary) -> Rect2:
+	return throw_spider_mine.get_mine_trigger_rect(self, mine)
 
 
 func _trigger_spider_mine_explosion(owner: Object, registry: Object, mine: Dictionary, reason: String) -> void:

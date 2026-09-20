@@ -62,6 +62,10 @@ func _init() -> void:
 	_verify_helper_deploys_spider_mine()
 	_verify_controller_windup_release_delegates_spider_mine()
 	_verify_mine_state_updates_and_walk_audio()
+	_verify_wall_mine_climbs_to_ceiling()
+	_verify_ceiling_mine_crawls_inward_then_embeds()
+	_verify_ceiling_mine_triggers_under_boss_lane()
+	_verify_wide_field_deploy_targets_ceiling_inset()
 	_verify_boss_explosion_applies_effects()
 	_verify_particles_and_slow_decay()
 	_verify_renderer_uses_spider_mine_sheets()
@@ -88,7 +92,10 @@ func _verify_helper_deploys_spider_mine() -> void:
 	_expect(str(mine.get("side", "")) == "left", "spider mine helper should choose player side")
 	_expect(_get_vector2(mine, "position") == Vector2(264.0, 719.0), "spider mine helper should preserve legacy spawn position")
 	_expect(is_equal_approx(float(mine.get("wall_x", 0.0)), 31.0), "spider mine helper should preserve wall target")
-	_expect(is_equal_approx(float(mine.get("corner_y", 0.0)), 50.0), "spider mine helper should preserve corner target")
+	_expect(is_equal_approx(float(mine.get("ceiling_y", 0.0)), 31.0), "spider mine helper should target the ceiling row at the wall inset")
+	_expect(is_equal_approx(float(mine.get("ceiling_x", 0.0)), 760.0 * controller.SPIDER_MINE_CEILING_INSET_RATIO), "left-side spider mine should target the left ceiling inset")
+	_expect(str(mine.get("mount", "")) == "floor", "spider mine helper should start mounted on the floor")
+	_expect(not mine.has("corner_y"), "spider mine helper should no longer emit the side-wall corner target")
 	_expect(is_equal_approx(float(mine.get("boss_width", 0.0)), 100.0), "spider mine helper should store boss width")
 
 
@@ -119,7 +126,9 @@ func _verify_mine_state_updates_and_walk_audio() -> void:
 		"position": Vector2(40.0, 719.0),
 		"wall_x": 31.0,
 		"floor_y": 719.0,
-		"corner_y": 50.0,
+		"ceiling_x": 190.0,
+		"ceiling_y": 31.0,
+		"mount": "floor",
 		"state": "floor",
 		"delay_timer": 0.0,
 		"flash_timer": 0.0,
@@ -139,7 +148,141 @@ func _verify_mine_state_updates_and_walk_audio() -> void:
 
 	_expect(str(controller.get_spider_mines()[0].get("state", "")) == "wall", "floor spider mine should reach wall when close enough")
 	_expect(_get_vector2(controller.get_spider_mines()[0], "position") == Vector2(31.0, 719.0), "floor spider mine should snap to wall target")
+	_expect(str(controller.get_spider_mines()[0].get("mount", "")) == "wall", "spider mine reaching the wall should record the wall mount")
 	_expect(registry.audio.calls == ["sync_walk:true"], "walking spider mine should sync walk loop active")
+
+
+func _make_mine(position: Vector2, state: String, mount: String, extras: Dictionary = {}) -> Dictionary:
+	var mine := {
+		"position": position,
+		"wall_x": 31.0,
+		"floor_y": 719.0,
+		"ceiling_x": 190.0,
+		"ceiling_y": 31.0,
+		"mount": mount,
+		"state": state,
+		"delay_timer": 0.0,
+		"flash_timer": 0.0,
+		"side": "left",
+		"size": ActiveItemThrowController.SPIDER_MINE_SIZE,
+		"glow_phase": 0.0,
+		"armed_elapsed": 0.0,
+		"step_phase": 0.0,
+		"embed_timer": 0.0,
+		"embed_depth": 0.0,
+		"embed_slam_timer": 0.0,
+		"boss_width": 100.0,
+	}
+	mine.merge(extras, true)
+	return mine
+
+
+func _verify_wall_mine_climbs_to_ceiling() -> void:
+	var controller: Object = ActiveItemThrowController.new()
+	var registry := FakeRegistry.new()
+	var mines: Array[Dictionary] = [
+		_make_mine(Vector2(31.0, 38.0), "wall", "wall"),
+		_make_mine(Vector2(31.0, 400.0), "wall", "wall"),
+	]
+	controller.spider_mines = mines
+
+	controller._update_spider_mines(FakeOwner.new(), registry, 1.0 / 60.0)
+
+	var reached: Dictionary = controller.get_spider_mines()[0]
+	_expect(str(reached.get("state", "")) == "ceiling", "wall spider mine reaching the ceiling row should start crawling along the ceiling instead of embedding on the side wall")
+	_expect(str(reached.get("mount", "")) == "ceiling", "spider mine reaching the ceiling row should record the ceiling mount")
+	_expect(_get_vector2(reached, "position") == Vector2(31.0, 31.0), "wall spider mine should snap to the top corner")
+	var climbing: Dictionary = controller.get_spider_mines()[1]
+	_expect(str(climbing.get("state", "")) == "wall", "wall spider mine far from the ceiling should keep climbing")
+	_expect(is_equal_approx(_get_vector2(climbing, "position").y, 400.0 - controller.SPIDER_MINE_CLIMB_SPEED), "wall spider mine should climb by the climb speed per frame")
+	_expect(is_equal_approx(_get_vector2(climbing, "position").x, 31.0), "wall spider mine should stay glued to the wall x while climbing")
+	_expect(registry.audio.calls == ["sync_walk:true"], "ceiling-bound spider mines should keep the walk loop active")
+
+
+func _verify_ceiling_mine_crawls_inward_then_embeds() -> void:
+	var controller: Object = ActiveItemThrowController.new()
+	var registry := FakeRegistry.new()
+	var mines: Array[Dictionary] = [
+		_make_mine(Vector2(185.0, 31.0), "ceiling", "ceiling"),
+		_make_mine(Vector2(100.0, 34.0), "ceiling", "ceiling"),
+	]
+	controller.spider_mines = mines
+
+	controller._update_spider_mines(FakeOwner.new(), registry, 1.0 / 60.0)
+
+	var embedding: Dictionary = controller.get_spider_mines()[0]
+	_expect(str(embedding.get("state", "")) == "embedding", "ceiling spider mine reaching the ceiling inset should start embedding")
+	_expect(_get_vector2(embedding, "position") == Vector2(190.0, 31.0), "ceiling spider mine should snap to the ceiling inset target")
+	_expect(is_equal_approx(float(embedding.get("embed_timer", 0.0)), controller.SPIDER_MINE_EMBED_DELAY_FRAMES), "ceiling embed should start the full embed delay")
+	var crawling: Dictionary = controller.get_spider_mines()[1]
+	_expect(str(crawling.get("state", "")) == "ceiling", "ceiling spider mine far from the inset should keep crawling")
+	_expect(_get_vector2(crawling, "position") == Vector2(100.0 + controller.SPIDER_MINE_TRAVEL_SPEED, 31.0), "ceiling spider mine should crawl inward at travel speed on the ceiling row")
+
+	var embedding_mines: Array[Dictionary] = [_make_mine(Vector2(190.0, 31.0), "embedding", "ceiling", {"embed_timer": 0.5})]
+	controller.spider_mines = embedding_mines
+	controller._update_spider_mines(FakeOwner.new(), registry, 1.0 / 60.0)
+	var armed: Dictionary = controller.get_spider_mines()[0]
+	_expect(str(armed.get("state", "")) == "armed", "ceiling embed timer expiry should arm the mine")
+	_expect(_get_vector2(armed, "position") == Vector2(190.0, 31.0), "armed ceiling spider mine should hold the ceiling inset position")
+	_expect(is_equal_approx(float(armed.get("embed_depth", 0.0)), controller.SPIDER_MINE_MAX_EMBED_DEPTH), "ceiling arm should slam to max embed depth")
+	_expect(ActiveItemThrowSpiderMine.get_embed_offset(armed) == Vector2(0.0, -controller.SPIDER_MINE_MAX_EMBED_DEPTH), "ceiling embed offset should push up into the ceiling")
+	_expect(ActiveItemThrowSpiderMine.get_embed_offset({"mount": "wall", "embed_depth": 6.0}) == Vector2(0.0, 6.0), "wall embed offset should keep the legacy downward slam")
+	_expect(ActiveItemThrowSpiderMine.get_embed_offset({"state": "armed", "embed_depth": 6.0}) == Vector2(0.0, 6.0), "legacy armed dictionaries without a mount should infer the side wall")
+	_expect(registry.audio.calls.has("play_spider_mine_setup"), "ceiling arm should play the setup cue")
+
+
+func _verify_ceiling_mine_triggers_under_boss_lane() -> void:
+	var controller: Object = ActiveItemThrowController.new()
+	var registry := FakeRegistry.new()
+	var owner := FakeOwner.new()
+	owner.boss_pos = Vector2(150.0, 49.0)
+	var armed_mine: Dictionary = _make_mine(Vector2(190.0, 31.0), "armed", "ceiling", {"embed_depth": 6.0})
+	var trigger_rect: Rect2 = controller._get_spider_mine_trigger_rect(armed_mine)
+	var body_rect: Rect2 = controller._get_spider_mine_rect(armed_mine)
+	_expect(body_rect == Rect2(177.0, 12.0, 26.0, 26.0), "ceiling mine body rect should sit at the embedded ceiling row")
+	_expect(trigger_rect.position == body_rect.position and trigger_rect.size == Vector2(26.0, 26.0 + controller.SPIDER_MINE_CEILING_TRIGGER_REACH), "ceiling mine trigger rect should extend downward toward the boss lane")
+	_expect(not body_rect.intersects(Rect2(150.0, 49.0, 100.0, 40.0)), "ceiling mine body rect alone should not reach the full-bleed boss lane (this is why the trigger reach exists)")
+
+	var armed_mines: Array[Dictionary] = [armed_mine.duplicate(true)]
+	controller.spider_mines = armed_mines
+	controller._update_spider_mines(owner, registry, 1.0 / 60.0)
+	_expect(str(controller.get_spider_mines()[0].get("state", "")) == "exploding", "boss passing under an armed ceiling mine should trigger it")
+	# update_mines 는 같은 프레임 말미에 update_slow 로 1프레임 감쇠시키므로 180 이 아니라 179 가 정상.
+	_expect(is_equal_approx(controller.spider_mine_slow_timer_frames, controller.SPIDER_MINE_SLOW_DURATION_FRAMES - 1.0), "ceiling mine boss trigger should apply the slow (decayed once by the same-frame slow tick)")
+	_expect(is_equal_approx(controller.grenade_boss_knockback_vel, controller.SPIDER_MINE_BOSS_KNOCKBACK_POWER), "mine left of the boss center should knock the boss to the right")
+
+	var far_controller: Object = ActiveItemThrowController.new()
+	var far_owner := FakeOwner.new()
+	far_owner.boss_pos = Vector2(400.0, 49.0)
+	var far_mines: Array[Dictionary] = [armed_mine.duplicate(true)]
+	far_controller.spider_mines = far_mines
+	far_controller._update_spider_mines(far_owner, FakeRegistry.new(), 1.0 / 60.0)
+	_expect(str(far_controller.get_spider_mines()[0].get("state", "")) == "armed", "boss away from the ceiling inset should leave the mine armed")
+
+	var legacy_controller: Object = ActiveItemThrowController.new()
+	var legacy_owner := FakeOwner.new()
+	legacy_owner.boss_pos = Vector2(150.0, 60.0)
+	var legacy_mines: Array[Dictionary] = [_make_mine(Vector2(190.0, 31.0), "armed", "wall", {"embed_depth": 6.0})]
+	legacy_controller.spider_mines = legacy_mines
+	legacy_controller._update_spider_mines(legacy_owner, FakeRegistry.new(), 1.0 / 60.0)
+	_expect(str(legacy_controller.get_spider_mines()[0].get("state", "")) == "armed", "wall-mounted mines should keep the body-only trigger (no downward reach)")
+
+
+func _verify_wide_field_deploy_targets_ceiling_inset() -> void:
+	var helper: Object = ActiveItemThrowSpiderMine.new()
+	var controller: Object = ActiveItemThrowController.new()
+	controller.field_width = 1334.0
+	var owner := FakeOwner.new()
+	owner.player_pos = Vector2(1000.0, 680.0)
+
+	helper.deploy_mine(controller, owner)
+
+	var mine: Dictionary = controller.get_spider_mines()[0]
+	_expect(str(mine.get("side", "")) == "right", "right-side player on the wide field should send the mine right")
+	_expect(is_equal_approx(float(mine.get("wall_x", 0.0)), 1334.0 - 31.0), "wide-field right mine should climb the right wall")
+	_expect(is_equal_approx(float(mine.get("ceiling_x", 0.0)), 1334.0 * (1.0 - controller.SPIDER_MINE_CEILING_INSET_RATIO)), "wide-field right mine should embed at the right ceiling inset, not the side wall")
+	_expect(is_equal_approx(float(mine.get("ceiling_y", 0.0)), 31.0), "wide-field mine should use the same ceiling row")
+	_expect(float(mine.get("ceiling_x", 0.0)) < float(mine.get("wall_x", 0.0)) - 300.0, "wide-field ceiling inset should sit well inside the boss's reach")
 
 
 func _verify_boss_explosion_applies_effects() -> void:
@@ -212,6 +355,13 @@ func _verify_renderer_uses_spider_mine_sheets() -> void:
 	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "left"}, "embedding"), 90.0), "embedding spider mines should keep their left-wall leg contact")
 	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "right"}, "armed"), -90.0), "armed spider mines should keep their right-wall leg contact")
 	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "left"}, "floor"), 0.0), "floor spider mines should remain upright before reaching a wall")
+	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "left", "mount": "ceiling"}, "armed"), 180.0), "ceiling-mounted armed spider mines should hang legs-up from the boss's back wall")
+	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "right", "mount": "ceiling"}, "embedding"), 180.0), "ceiling-mounted embedding spider mines should keep the ceiling contact")
+	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "left"}, "ceiling"), 180.0), "ceiling-crawl state should infer the ceiling contact without a mount key")
+	_expect(is_equal_approx(renderer._get_spider_mine_sheet_angle_degrees({"side": "left", "mount": "wall"}, "wall"), 90.0), "explicit wall mount should keep the side-wall contact")
+	_expect(renderer._get_spider_mine_sheet_texture_for_state("ceiling") == renderer._get_spider_mine_crawl_sheet_texture(), "ceiling spider mines should use the crawl sheet")
+	_expect(renderer._get_spider_mine_render_center(Vector2(190.0, 31.0), {"side": "left", "mount": "ceiling"}, "armed") == Vector2(190.0, 13.0), "ceiling spider mines should visually tuck up into the back wall")
+	_expect(renderer._get_spider_mine_render_center(Vector2(190.0, 31.0), {"side": "left", "mount": "ceiling", "position": Vector2(190.0, 31.0), "wall_x": 31.0}, "exploding") == Vector2(190.0, 13.0), "exploding ceiling spider mines should keep the ceiling tuck")
 	_expect(renderer._get_spider_mine_render_center(Vector2(31.0, 50.0), {"side": "left"}, "wall") == Vector2(13.0, 50.0), "left-wall spider mines should visually tuck into the wall")
 	_expect(renderer._get_spider_mine_render_center(Vector2(729.0, 50.0), {"side": "right"}, "wall") == Vector2(747.0, 50.0), "right-wall spider mines should visually tuck into the wall")
 	_expect(renderer._get_spider_mine_render_center(Vector2(31.0, 719.0), {"side": "left"}, "floor") == Vector2(31.0, 719.0), "floor spider mines should not tuck before reaching a wall")

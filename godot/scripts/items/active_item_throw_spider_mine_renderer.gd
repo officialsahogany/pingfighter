@@ -2,6 +2,7 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
+const ActiveItemThrowSpiderMine := preload("res://scripts/items/active_item_throw_spider_mine.gd")
 
 const SPIDER_MINE_ICON_PATH := ActiveItemCatalog.SPIDER_MINE_ICON_PATH
 const SPIDER_MINE_CRAWL_SHEET_PATH := "res://assets/sprites/items/spider_mine_crawl_sheet.png"
@@ -80,7 +81,7 @@ func draw_spider_mines(canvas: CanvasItem, spider_mines: Array, shake_offset: Ve
 			continue
 		var mine: Dictionary = mine_value
 		var state: String = str(mine.get("state", "spawn"))
-		var center: Vector2 = _get_vector2(mine, "position", Vector2.ZERO) + Vector2(0.0, float(mine.get("embed_depth", 0.0))) + shake_offset
+		var center: Vector2 = _get_vector2(mine, "position", Vector2.ZERO) + ActiveItemThrowSpiderMine.get_embed_offset(mine) + shake_offset
 		var render_center: Vector2 = _get_spider_mine_render_center(center, mine, state)
 		if state == "exploding":
 			_draw_spider_mine_explosion(canvas, render_center, mine)
@@ -190,7 +191,7 @@ func get_spider_mine_deploy_sheet_texture() -> Texture2D:
 
 
 func get_spider_mine_sheet_texture_for_state(state: String) -> Texture2D:
-	if state == "floor" or state == "wall":
+	if state == "floor" or state == "wall" or state == "ceiling":
 		return get_spider_mine_crawl_sheet_texture()
 	if state == "spawn" or state == "embedding":
 		return get_spider_mine_deploy_sheet_texture()
@@ -206,7 +207,7 @@ func get_spider_mine_sheet_frame(mine: Dictionary, state: String) -> int:
 	if state == "embedding":
 		var embed_progress: float = 1.0 - clamp(float(mine.get("embed_timer", 0.0)) / SPIDER_MINE_EMBED_DELAY_FRAMES, 0.0, 1.0)
 		return clamp(int(floor(embed_progress * float(SPIDER_MINE_SHEET_FRAME_COUNT))), 0, SPIDER_MINE_SHEET_FRAME_COUNT - 1)
-	if state == "floor" or state == "wall":
+	if state == "floor" or state == "wall" or state == "ceiling":
 		var crawl_elapsed: float = float(mine.get("step_phase", 0.0)) / SPIDER_MINE_CRAWL_STEP_PHASE_PER_FRAME
 		return _get_spider_mine_loop_frame(crawl_elapsed, SPIDER_MINE_CRAWL_FRAME_INTERVAL_FRAMES)
 	if state == "armed":
@@ -215,8 +216,12 @@ func get_spider_mine_sheet_frame(mine: Dictionary, state: String) -> int:
 	return _get_spider_mine_loop_frame(glow_elapsed, SPIDER_MINE_IDLE_FRAME_INTERVAL_FRAMES)
 
 
+# 시트의 다리 방향을 붙어 있는 면으로 돌린다: 옆벽 ±90, 천장(보스 뒷벽) 180 (다리가 위, 신호등이 보스 쪽 아래).
 func get_spider_mine_sheet_angle_degrees(mine: Dictionary, state: String) -> float:
-	if state == "wall" or state == "embedding" or state == "armed":
+	var mount: String = ActiveItemThrowSpiderMine.get_mount(mine, state)
+	if mount == "ceiling":
+		return 180.0
+	if mount == "wall":
 		return 90.0 if str(mine.get("side", "left")) == "left" else -90.0
 	return 0.0
 
@@ -236,11 +241,10 @@ func get_spider_mine_sheet_source_rect(texture: Texture2D, frame_index: int) -> 
 
 
 func _get_spider_mine_render_center(center: Vector2, mine: Dictionary, state: String) -> Vector2:
-	var should_tuck: bool = state == "wall" or state == "embedding" or state == "armed"
-	if state == "exploding":
-		var position: Vector2 = _get_vector2(mine, "position", center)
-		should_tuck = is_equal_approx(position.x, float(mine.get("wall_x", position.x)))
-	if not should_tuck:
+	var mount: String = ActiveItemThrowSpiderMine.get_mount(mine, state)
+	if mount == "ceiling":
+		return center + Vector2(0.0, -SPIDER_MINE_WALL_VISUAL_TUCK)
+	if mount != "wall":
 		return center
 	var wall_dir: float = -1.0 if str(mine.get("side", "left")) == "left" else 1.0
 	return center + Vector2(wall_dir * SPIDER_MINE_WALL_VISUAL_TUCK, 0.0)
@@ -295,8 +299,9 @@ func _draw_spider_mine_legs(canvas: CanvasItem, center: Vector2, mine: Dictionar
 		return
 
 	var step_phase: float = float(mine.get("step_phase", 0.0))
-	var leg_amp: float = 4.4 if state == "floor" or state == "wall" else 1.6
+	var leg_amp: float = 4.4 if state == "floor" or state == "wall" or state == "ceiling" else 1.6
 	var contact_dir: float = -1.0 if str(mine.get("side", "left")) == "left" else 1.0
+	var mount: String = ActiveItemThrowSpiderMine.get_mount(mine, state)
 	for i in range(SPIDER_MINE_LEG_DXS.size()):
 		var dx: float = SPIDER_MINE_LEG_DXS[i]
 		var dy: float = SPIDER_MINE_LEG_DYS[i]
@@ -304,12 +309,15 @@ func _draw_spider_mine_legs(canvas: CanvasItem, center: Vector2, mine: Dictionar
 		var swing: float = sin(step_phase + phase_shift) * leg_amp
 		var base_pos: Vector2
 		var tip_pos: Vector2
-		if state == "wall" or state == "embedding":
+		if mount == "wall":
 			base_pos = center + Vector2(dx * 0.2, dy * 0.15 + 2.0)
 			tip_pos = center + Vector2(
 				contact_dir * (SPIDER_MINE_DRAW_SIZE * 0.5 - 3.0),
 				dy * 0.6 + cos(step_phase * 0.45 + phase_shift) * 1.6
 			)
+		elif mount == "ceiling":
+			base_pos = center + Vector2(dx * 0.35, -3.0)
+			tip_pos = center + Vector2((dx * 1.4 + swing) * leg_visibility, -(SPIDER_MINE_DRAW_SIZE * 0.5 - 4.0) - cos(step_phase * 0.5 + phase_shift) * (2.4 * leg_visibility))
 		else:
 			base_pos = center + Vector2(dx * 0.35, 3.0)
 			tip_pos = center + Vector2((dx * 1.4 + swing) * leg_visibility, SPIDER_MINE_DRAW_SIZE * 0.5 - 4.0 + cos(step_phase * 0.5 + phase_shift) * (2.4 * leg_visibility))
