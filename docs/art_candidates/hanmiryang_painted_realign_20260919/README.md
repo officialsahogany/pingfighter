@@ -106,6 +106,17 @@ f2 부터 몸을 옆으로 틀고 무릎을 낮춘 서핑 자세 → f7 홀드. 
 실창: `run_smasher_surf_dash_windowed_qa.ps1` 9캡처(후딜 0/0.4/0.9 = 홀드 셀·중간 셀·0 셀),
 `vulkan_760x750_dash_recovery_strip.png`(홀드→후딜 3단→대기).
 
+후딜 복귀 v1 전용 시트(2026-09-20, 사용자가 되감기를 확인한 뒤 "대시 후 복귀 동작을 하나
+제작하는 게 나을 듯"): `hanmiryang_rear_cloud_dash_recover_{left,right}_p2p_v1_4x2_160.png`.
+`Cloud Surf Dash Left`/`Right v3` 포즈를 `first_frame_pose_id`, `SD Rear Left/Right Anchor`
+를 `last_frame_pose_id` 로 둔 p2p 8f: 서핑 웅크림에서 무릎을 펴고 몸을 뒤로 돌려 서며
+구름 꼬리가 접혀 들어간다. 패킹은 가족 고정 배율(L1/R1 앵커)에 구름 밑면만 프레임별
+램프(서핑 홀드 밑면 L 128 / R 124 → 대기 지면 130)로 맞춰 두 이음새(서핑 f7→복귀 f0,
+복귀 f7→대기 f0)가 bbox 1~2px 안에 든다. 렌더러는 전용 시트가 있으면 후딜 앞 80% 에
+0→7 순재생 후 f7(앵커) 유지, 없으면(세린) 활주 시트 되감기 폴백. 소켓 `dash_recover`
+좌/우 저작, 인셋 재생성, 매니페스트 9시트 88f. 미리보기 `dash_recover_v1_strips.png`,
+실창 `vulkan_760x750_dash_recovery_strip.png`(갱신).
+
 ## 알려진 점
 
 - 오른쪽 내리치기는 스냅보다 호를 그리는 스윙. 더 날카롭게 원하면 R2 구간만

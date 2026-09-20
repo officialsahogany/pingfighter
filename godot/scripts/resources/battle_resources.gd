@@ -49,6 +49,8 @@ const PLAYER_WALK_LEFT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_WALK_LEFT_
 const PLAYER_WALK_RIGHT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_WALK_RIGHT_SPRITE_PATH
 const PLAYER_DASH_LEFT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_DASH_LEFT_SPRITE_PATH
 const PLAYER_DASH_RIGHT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_DASH_RIGHT_SPRITE_PATH
+const PLAYER_DASH_RECOVER_LEFT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_DASH_RECOVER_LEFT_SPRITE_PATH
+const PLAYER_DASH_RECOVER_RIGHT_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_DASH_RECOVER_RIGHT_SPRITE_PATH
 const SMASHER_IDLE_SHEET_PATH := BattleSmasherSpritePaths.SMASHER_IDLE_SHEET_PATH
 const PLAYER_IDLE_SPRITE_PATH := BattleSmasherSpritePaths.PLAYER_IDLE_SPRITE_PATH
 const SMASHER_DEBUG_PADDLE_OVERLAY_SHEET_PATH := BattleSmasherSpritePaths.SMASHER_DEBUG_PADDLE_OVERLAY_SHEET_PATH
@@ -952,6 +954,8 @@ func _get_smasher_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["player_walk_right_texture"], str(sheet_paths["walk_right"])),
 		_texture_spec(["player_dash_left_texture"], PLAYER_DASH_LEFT_SPRITE_PATH),
 		_texture_spec(["player_dash_right_texture"], PLAYER_DASH_RIGHT_SPRITE_PATH),
+		_texture_spec(["player_dash_recover_left_texture"], PLAYER_DASH_RECOVER_LEFT_SPRITE_PATH),
+		_texture_spec(["player_dash_recover_right_texture"], PLAYER_DASH_RECOVER_RIGHT_SPRITE_PATH),
 		_texture_spec(["player_idle_back_sheet", "player_idle_sprite_texture"], str(sheet_paths["idle"])),
 		_texture_spec(["player_hit_sprite_texture"], PLAYER_HIT_SPRITE_PATH),
 		_texture_spec(["player_hit_left_strip_texture"], PLAYER_HIT_LEFT_STRIP_PATH),
@@ -1132,6 +1136,8 @@ func _load_smasher_player_textures(include_result_sheets: bool) -> void:
 	_resource_cache["player_walk_right_texture"] = _load_texture_resource(str(sheet_paths["walk_right"]))
 	_resource_cache["player_dash_left_texture"] = _load_texture_resource(PLAYER_DASH_LEFT_SPRITE_PATH)
 	_resource_cache["player_dash_right_texture"] = _load_texture_resource(PLAYER_DASH_RIGHT_SPRITE_PATH)
+	_resource_cache["player_dash_recover_left_texture"] = _load_texture_resource(PLAYER_DASH_RECOVER_LEFT_SPRITE_PATH)
+	_resource_cache["player_dash_recover_right_texture"] = _load_texture_resource(PLAYER_DASH_RECOVER_RIGHT_SPRITE_PATH)
 	var idle_sheet: Texture2D = _load_texture_resource(str(sheet_paths["idle"]))
 	_resource_cache["player_idle_back_sheet"] = idle_sheet
 	_resource_cache["player_idle_sprite_texture"] = idle_sheet

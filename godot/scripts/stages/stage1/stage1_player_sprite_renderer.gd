@@ -23,9 +23,12 @@ const VIPER_DASH_HOLD_FRAME := 7
 const VIPER_DASH_HOLD_START_PROGRESS := 0.55
 # 활주 후딜 복귀(사용자 2026-09-20 "활주가 순식간에 지나가 어떤 모션인지 안 보인다"):
 # 활주가 끝나는 순간 대기 자세로 튀지 않고, 후딜(dash_recovering) 진행의 앞 80% 동안
-# 활주 시트를 홀드 프레임→0 으로 되감아 원래 자세로 돌아온다. 0 프레임은 두 시트 모두
-# 서 있는 앵커 포즈라 남은 20% 동안 0 을 들고 있다가 대기 시트로 넘어가도 끊기지 않는다.
+# 복귀 모션을 그린다. 전용 복귀 시트(player_dash_recover_*_texture, 한미량: 서핑 홀드 →
+# 정면 서기 p2p)가 있으면 0→7 순재생, 없으면(세린) 활주 시트를 홀드 프레임→0 으로 되감는다.
+# 두 경우 모두 마지막 프레임이 서 있는 앵커 포즈라 남은 20% 동안 그 프레임을 들고 있다가
+# 대기 시트로 넘어가도 끊기지 않는다.
 const DASH_RECOVERY_RETURN_END_PROGRESS := 0.8
+const DASH_RECOVER_SHEET_FRAME_COUNT := 8
 const WHEEL_SPIN_PREWARM_DEST_RECT := Rect2(Vector2(-4096.0, -4096.0), Vector2(1.0, 1.0))
 const WHEEL_SPIN_PREWARM_TINT := Color(1.0, 1.0, 1.0, 0.01)
 const DEFAULT_PLAYER_SILHOUETTE_RIM_INTENSITY := 0.65
@@ -453,7 +456,8 @@ func draw(
 	# 활주 후딜 복귀: 후딜 동안은 입력이 막혀 speed 0(= move 비활성)이므로 대기 분기보다
 	# 먼저 잡아 활주 시트를 되감는다. 연쇄 활주로 dash_active 가 다시 서면 아래 활주 분기가 이긴다.
 	if not player_move_active and _is_dash_recovery_return_active(context):
-		var recovery_dash_texture = _get_player_directional_dash_texture(context)
+		var uses_recover_sheet: bool = _get_player_dash_recover_texture(context) is Texture2D
+		var recovery_dash_texture = _get_player_dash_recover_texture(context) if uses_recover_sheet else _get_player_directional_dash_texture(context)
 		if recovery_dash_texture is Texture2D:
 			var recovery_dash_texture_typed: Texture2D = recovery_dash_texture
 			var recovery_dash_frame: int = _get_player_dash_recovery_frame(context)
@@ -463,7 +467,7 @@ func draw(
 				player_visual_rect,
 				_get_player_directional_dash_region(context, recovery_dash_frame),
 				context,
-				"dash",
+				"dash_recover" if uses_recover_sheet else "dash",
 				recovery_dash_frame,
 				_get_walk_direction(context),
 				{
@@ -1204,16 +1208,34 @@ func _is_dash_recovery_return_active(context: Dictionary) -> bool:
 	return _character_has_dash_hold_sequence(context, max_frame)
 
 
-## 후딜 진행(0→1)을 홀드 프레임→시작 프레임 되감기로 사상한다. 앞 80% 에 걸쳐 되감고
-## 나머지는 시작 프레임(서 있는 앵커 포즈)을 든다.
+## 마지막 활주 방향의 전용 복귀 시트. 없으면 null(→ 활주 시트 되감기 폴백).
+func _get_player_dash_recover_texture(context: Dictionary) -> Variant:
+	var direction: int = int(context.get("player_walk_direction", 1))
+	var primary_key := "player_dash_recover_left_texture" if direction < 0 else "player_dash_recover_right_texture"
+	var fallback_key := "player_dash_recover_right_texture" if direction < 0 else "player_dash_recover_left_texture"
+	var texture = context.get(primary_key, null)
+	if texture is Texture2D:
+		return texture
+	var fallback = context.get(fallback_key, null)
+	return fallback if fallback is Texture2D else null
+
+
+## 후딜 진행(0→1)을 복귀 프레임으로 사상한다. 앞 80% 에 걸쳐 전용 복귀 시트는 0→마지막으로
+## 순재생, 되감기 폴백은 홀드 프레임→시작 프레임으로; 나머지는 끝 프레임(서 있는 앵커 포즈)을 든다.
 func _get_player_dash_recovery_frame(context: Dictionary) -> int:
+	var progress: float = clamp(float(context.get("dash_recovery_progress", 1.0)), 0.0, 1.0)
+	if _get_player_dash_recover_texture(context) is Texture2D:
+		var last_frame: int = DASH_RECOVER_SHEET_FRAME_COUNT - 1
+		if progress >= DASH_RECOVERY_RETURN_END_PROGRESS:
+			return last_frame
+		var play_progress: float = clamp(progress / DASH_RECOVERY_RETURN_END_PROGRESS, 0.0, 0.999)
+		return clamp(int(floor(play_progress * float(DASH_RECOVER_SHEET_FRAME_COUNT))), 0, last_frame)
 	var max_frame: int = max(0, int(context.get("player_directional_dash_frame_count", DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT)) - 1)
 	var is_viper: bool = str(context.get("selected_character_type", "smasher")) == "viper"
 	var start_frame: int = min(VIPER_DASH_SEQUENCE_START_FRAME if is_viper else SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
 	var hold_frame: int = min(VIPER_DASH_HOLD_FRAME if is_viper else SMASHER_DASH_HOLD_FRAME, max_frame)
 	if hold_frame <= start_frame:
 		return start_frame
-	var progress: float = clamp(float(context.get("dash_recovery_progress", 1.0)), 0.0, 1.0)
 	if progress >= DASH_RECOVERY_RETURN_END_PROGRESS:
 		return start_frame
 	var return_progress: float = clamp(progress / DASH_RECOVERY_RETURN_END_PROGRESS, 0.0, 0.999)

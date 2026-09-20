@@ -143,6 +143,9 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var player_walk_right_texture: Variant = _get_value(textures, "player_walk_right_texture") if use_smasher_textures else null
 	var player_dash_left_texture: Variant = _get_value(textures, "player_dash_left_texture") if use_smasher_textures else null
 	var player_dash_right_texture: Variant = _get_value(textures, "player_dash_right_texture") if use_smasher_textures else null
+	# 활주 후딜 복귀 시트(2026-09-20): 한미량만 전용 시트가 있고, 없는 캐릭터는 렌더러가 활주 시트를 되감는다.
+	var player_dash_recover_left_texture: Variant = _get_value(textures, "player_dash_recover_left_texture") if use_smasher_textures else null
+	var player_dash_recover_right_texture: Variant = _get_value(textures, "player_dash_recover_right_texture") if use_smasher_textures else null
 	if not use_smasher_textures:
 		if is_commando:
 			player_walk_left_texture = _get_value(textures, "commando_player_walk_left_sheet")
@@ -590,6 +593,9 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		"player_walk_right_texture": player_walk_right_texture,
 		"player_dash_left_texture": player_dash_left_texture,
 		"player_dash_right_texture": player_dash_right_texture,
+		"player_dash_recover_left_texture": player_dash_recover_left_texture,
+		"player_dash_recover_right_texture": player_dash_recover_right_texture,
+		"has_player_dash_recover_sheet": player_dash_recover_left_texture is Texture2D or player_dash_recover_right_texture is Texture2D,
 		"player_idle_sprite_texture": player_idle_sprite_texture,
 		"player_hit_sprite_texture": player_hit_sprite_texture,
 		"player_hit_left_strip_texture": player_hit_left_strip_texture,

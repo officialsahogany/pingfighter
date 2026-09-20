@@ -11,6 +11,10 @@ const PLAYER_WALK_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_
 # 활주 = 구름 서핑 돌진(2026-09-20 사용자 선택 2번): 좌=방패 앞세움, 우=법구 앞세움(방패 왼팔 계약 유지), 미러 아님.
 const PLAYER_DASH_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png"
 const PLAYER_DASH_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png"
+# 활주 후딜 복귀 시트(2026-09-20 사용자: "대시 후 복귀 동작을 하나 제작"): 서핑 홀드 포즈 → 정면 서기 앵커 p2p 8f.
+# 후딜(dash_recovering) 동안 0→7 순재생. 좌/우 각각 저작, 미러 아님.
+const PLAYER_DASH_RECOVER_LEFT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png"
+const PLAYER_DASH_RECOVER_RIGHT_SPRITE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png"
 const SMASHER_IDLE_SHEET_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
 const PLAYER_IDLE_SPRITE_PATH := SMASHER_IDLE_SHEET_PATH
 const SMASHER_DEBUG_PADDLE_OVERLAY_SHEET_PATH := "res://assets/sprites/characters/smasher/customization_debug/smasher_debug_paddle_overlay_sheet.png"

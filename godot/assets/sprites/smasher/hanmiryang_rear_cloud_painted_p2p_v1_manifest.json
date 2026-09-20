@@ -13,7 +13,8 @@
     "walk_right": "v2: Glide Lean Right CloudLock pose (cmu8hqg0m000tsy6rquw44mk9) loop v2 (cmu8i2n5j000812p4pfotk3ok) f0..7, baseline +0px; navy underside 82% (v1 23%). Loop v1 (cmu8hwwwo000gnbdhccyzsfsy) rejected: head turned to show the face on f3..f6",
     "rejected": "free-prompt motion (4 sheets) rotated the camera to the front or refused to move the shield arm; anchor->anchor glide loops were static",
     "cloud_lock": "Pose prompt must pin the ornate cloud (size, silhouette, red/teal swirls, gold dots, dark navy underside, no tail); the first lean poses stretched the cloud into a flat tailed shape and lost the navy underside",
-    "dash_surf_20260920": "user chose option 2: dash as cloud-surfing charge. Poses Cloud Surf Dash Left (shield rammed forward, cloud banked with tail) / Cloud Surf Dash Right v3 (beopgu lance forward, shield guarding at the left hip; AutoSprite swapped the shield into the right hand twice when asked for a cross-body shield lead, so the right dash leads with the beopgu to keep the shield-left/beopgu-right identity contract). Segments per side: anchor->pose entry [3,5]/[2,3] + pose start [7] + locked-off hold loop [0,2,4,6,7]; per-segment ground anchor (scale from the L1/R1 anchor, cloud bottom y=128). Replaces the mirrored v1 dash pair. Renderer hold sequence now 0->7 over the first 66% then frame 7 held to the end."
+    "dash_surf_20260920": "user chose option 2: dash as cloud-surfing charge. Poses Cloud Surf Dash Left (shield rammed forward, cloud banked with tail) / Cloud Surf Dash Right v3 (beopgu lance forward, shield guarding at the left hip; AutoSprite swapped the shield into the right hand twice when asked for a cross-body shield lead, so the right dash leads with the beopgu to keep the shield-left/beopgu-right identity contract). Segments per side: anchor->pose entry [3,5]/[2,3] + pose start [7] + locked-off hold loop [0,2,4,6,7]; per-segment ground anchor (scale from the L1/R1 anchor, cloud bottom y=128). Replaces the mirrored v1 dash pair. Renderer hold sequence now 0->7 over the first 66% then frame 7 held to the end.",
+    "dash_recover_20260920": "user (after checking the reversed-dash recovery): make a dedicated post-dash return motion. Cloud Surf Dash Left (cmu9i0rfy00034r9r7g8f057z) -> SD Rear Left Anchor (cmsmf1fin002ki0ht7inybfai) p2p 8f (sheet cmu9ku9jj0001121p50fu9prc) and Cloud Surf Dash Right v3 (cmu9i8yrw0062aoy27f366gti) -> SD Rear Right Anchor (cmsmejs9p009i10hc85kei1ih) p2p 8f (sheet cmu9kttwp000x667l7x9624w6): she rises out of the surfing crouch, squares back to the rear stance, the cloud tail folds back. Fixed family scale from the L1/R1 anchor, per-frame cloud-bottom ramp from the surf hold bottom (L 128 / R 124) to the idle ground 130 so both seams (surf f7 -> recover f0, recover f7 -> idle f0) stay within 1-2px. Renderer plays it 0->7 over the first 80% of the dash recovery (dash_recovering), then holds f7 (= anchor) until idle takes over."
   },
   "sampling": "linear (painted); must not enter smasher_pixel_textures.gd nearest gate",
   "sheets": [
@@ -93,6 +94,28 @@
       ],
       "cell": 160,
       "sha256": "6bf25b3e730c5bd2d42aae561fdb97a8568d66407b0813fccc30bd9a408f530e"
+    },
+    {
+      "key": "dash_recover_left",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "f3859ac49cb3a3394b4d335ebaa18c6216395818896e6009512866a424392831"
+    },
+    {
+      "key": "dash_recover_right",
+      "path": "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png",
+      "grid": [
+        4,
+        2,
+        8
+      ],
+      "cell": 160,
+      "sha256": "4b59987bb1b244f16f43ebc7ce77a4d85bb5b9bf52e5014e1090d802814cf4aa"
     }
   ]
 }

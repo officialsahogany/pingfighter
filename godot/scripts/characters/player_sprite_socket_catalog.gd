@@ -65,6 +65,28 @@ const SMASHER_SOCKETS := {
 			{"foot_l": Vector2(41.0, 123.0), "foot_r": Vector2(86.0, 123.0), "head_top": Vector2(80.2, 40.0)},
 		],
 	},
+	"dash_recover": {
+		"left": [
+			{"foot_l": Vector2(60.0, 127.0), "foot_r": Vector2(119.0, 127.0), "head_top": Vector2(77.4, 43.0)},
+			{"foot_l": Vector2(61.0, 128.0), "foot_r": Vector2(125.0, 128.0), "head_top": Vector2(70.3, 42.0)},
+			{"foot_l": Vector2(62.0, 128.0), "foot_r": Vector2(128.0, 128.0), "head_top": Vector2(65.1, 40.0)},
+			{"foot_l": Vector2(54.0, 129.0), "foot_r": Vector2(130.0, 129.0), "head_top": Vector2(61.8, 45.0)},
+			{"foot_l": Vector2(56.0, 129.0), "foot_r": Vector2(129.0, 129.0), "head_top": Vector2(67.5, 47.0)},
+			{"foot_l": Vector2(56.0, 128.0), "foot_r": Vector2(103.0, 128.0), "head_top": Vector2(73.5, 40.0)},
+			{"foot_l": Vector2(49.0, 129.0), "foot_r": Vector2(102.0, 129.0), "head_top": Vector2(75.3, 30.0)},
+			{"foot_l": Vector2(48.0, 129.0), "foot_r": Vector2(102.0, 129.0), "head_top": Vector2(76.5, 27.0)},
+		],
+		"right": [
+			{"foot_l": Vector2(40.0, 122.0), "foot_r": Vector2(87.0, 122.0), "head_top": Vector2(80.8, 39.0)},
+			{"foot_l": Vector2(46.0, 124.0), "foot_r": Vector2(89.0, 124.0), "head_top": Vector2(83.6, 41.0)},
+			{"foot_l": Vector2(48.0, 125.0), "foot_r": Vector2(101.0, 125.0), "head_top": Vector2(88.0, 40.0)},
+			{"foot_l": Vector2(56.0, 126.0), "foot_r": Vector2(105.0, 126.0), "head_top": Vector2(90.2, 40.0)},
+			{"foot_l": Vector2(55.0, 126.0), "foot_r": Vector2(104.0, 126.0), "head_top": Vector2(84.4, 33.0)},
+			{"foot_l": Vector2(54.0, 127.0), "foot_r": Vector2(103.0, 127.0), "head_top": Vector2(77.3, 30.0)},
+			{"foot_l": Vector2(54.0, 127.0), "foot_r": Vector2(104.0, 127.0), "head_top": Vector2(76.6, 29.0)},
+			{"foot_l": Vector2(54.0, 128.0), "foot_r": Vector2(104.0, 128.0), "head_top": Vector2(76.6, 30.0)},
+		],
+	},
 	"idle": {
 		"any": [
 			{"foot_l": Vector2(48.0, 128.0), "foot_r": Vector2(103.0, 128.0), "head_top": Vector2(76.8, 26.0)},

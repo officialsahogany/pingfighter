@@ -4,11 +4,13 @@ extends SceneTree
 # 후딜 동안 마지막 활주 자세에서 원래 자세로 되돌아오는 모션을 하면 어떨까").
 # 계약(stage1_player_sprite_renderer):
 #   1) 활주가 끝나고 후딜(dash_recovering)이 도는 동안 move 비활성 상태에서 대기 시트 대신
-#      활주 시트를 홀드 프레임(7)→0 으로 되감아 그린다 (한미량/세린 = 홀드 시퀀스 캐릭터),
-#   2) 후딜 진행 앞 80% 에 걸쳐 단조 감소, 이후 0 프레임(서 있는 앵커 포즈) 유지,
+#      복귀 모션을 그린다: 전용 복귀 시트(player_dash_recover_*_texture, 한미량 2026-09-20
+#      "대시 후 복귀 동작을 하나 제작")가 있으면 0→7 순재생, 없으면(세린) 활주 시트를 홀드
+#      프레임(7)→0 으로 되감는다 (홀드 시퀀스 캐릭터만),
+#   2) 후딜 진행 앞 80% 에 걸쳐 단조(순재생=증가, 되감기=감소), 이후 끝 프레임(서 있는 앵커) 유지,
 #   3) 되감기 첫 프레임 = 활주 홀드 셀(480,160)이라 활주→후딜 전환에 점프가 없다,
 #   4) 후딜 생략(total 0)·후딜 아님·활주 시트 없음·홀드 시퀀스 없는 캐릭터는 옛 동작(대기) 그대로,
-#   5) 되감기는 마지막 활주 방향 시트를 쓴다(player_walk_direction 은 speed 0 이면 dash_direction).
+#   5) 복귀는 마지막 활주 방향 시트를 쓴다(player_walk_direction 은 speed 0 이면 dash_direction).
 
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
@@ -20,6 +22,8 @@ var _failures: Array[String] = []
 var _renderer: Object = Stage1PlayerSpriteRenderer.new()
 var _dash_left: Texture2D = _make_texture(640, 320)
 var _dash_right: Texture2D = _make_texture(640, 320)
+var _recover_left: Texture2D = _make_texture(640, 320)
+var _recover_right: Texture2D = _make_texture(640, 320)
 var _idle: Texture2D = _make_texture(640, 320)
 var _walk: Texture2D = _make_texture(640, 320)
 
@@ -27,6 +31,7 @@ var _walk: Texture2D = _make_texture(640, 320)
 func _init() -> void:
 	for character in ["smasher", "viper"]:
 		_verify_return_sweep(character)
+	_verify_recover_sheet_sweep()
 	_verify_seam_with_active_hold()
 	_verify_direction_follows_last_dash()
 	_verify_legacy_paths_untouched()
@@ -43,8 +48,11 @@ func _make_texture(width: int, height: int) -> Texture2D:
 	return ImageTexture.create_from_image(Image.create(width, height, false, Image.FORMAT_RGBA8))
 
 
-func _context(character: String, recovering: bool, progress: float, total_frames: float = 42.0, direction: int = -1, dash_active: bool = false, has_dash_sheet: bool = true) -> Dictionary:
+func _context(character: String, recovering: bool, progress: float, total_frames: float = 42.0, direction: int = -1, dash_active: bool = false, has_dash_sheet: bool = true, has_recover_sheet: bool = false) -> Dictionary:
 	return {
+		"player_dash_recover_left_texture": _recover_left if has_recover_sheet else null,
+		"player_dash_recover_right_texture": _recover_right if has_recover_sheet else null,
+		"has_player_dash_recover_sheet": has_recover_sheet,
 		"selected_character_type": character,
 		"player_speed": 0.0,
 		"player_walk_direction": direction,
@@ -111,6 +119,31 @@ func _verify_return_sweep(character: String) -> void:
 	# 되감기 도중 실제로 중간 프레임을 거친다(홀드→0 으로 점프하지 않는다).
 	var mid_frame: int = _frame_of(_resolve(_context(character, true, 0.4)).get("region", null))
 	_expect(mid_frame > 0 and mid_frame < HOLD_FRAME, "%s 후딜 40%%: 중간 프레임을 거쳐야 한다 (got %d)" % [character, mid_frame])
+
+
+func _verify_recover_sheet_sweep() -> void:
+	# 전용 복귀 시트가 있으면 되감기가 아니라 복귀 시트를 0→7 로 순재생한다.
+	var previous_frame: int = -1
+	for progress in PROGRESS_SWEEP:
+		var context: Dictionary = _context("smasher", true, progress, 42.0, -1, false, true, true)
+		var resolved: Dictionary = _resolve(context)
+		_expect(resolved.get("texture", null) == _recover_left,
+			"복귀 시트 %.2f: 활주 시트 되감기가 아니라 전용 복귀 시트를 그려야 한다" % progress)
+		var frame: int = _frame_of(resolved.get("region", null))
+		_expect(frame >= previous_frame, "복귀 시트 %.2f: 순재생은 단조 증가여야 한다 (%d -> %d)" % [progress, previous_frame, frame])
+		if progress <= 0.0:
+			_expect(frame == 0, "복귀 시트 시작은 0 프레임(서핑 홀드 포즈)이어야 한다 (got %d)" % frame)
+		if progress >= 0.8:
+			_expect(frame == HOLD_FRAME, "복귀 시트 %.2f: 80%% 이후는 마지막 프레임(앵커)을 들어야 한다 (got %d)" % [progress, frame])
+		previous_frame = frame
+	var mid_frame: int = _frame_of(_resolve(_context("smasher", true, 0.4, 42.0, -1, false, true, true)).get("region", null))
+	_expect(mid_frame > 0 and mid_frame < HOLD_FRAME, "복귀 시트 40%%: 중간 프레임을 거쳐야 한다 (got %d)" % mid_frame)
+	var right: Dictionary = _resolve(_context("smasher", true, 0.2, 42.0, 1, false, true, true))
+	_expect(right.get("texture", null) == _recover_right, "오른쪽 활주 뒤 후딜은 오른쪽 복귀 시트를 써야 한다")
+	# 복귀 시트가 없는 캐릭터(세린)는 되감기 폴백 그대로.
+	var fallback: Dictionary = _resolve(_context("viper", true, 0.0))
+	_expect(fallback.get("texture", null) == _dash_left and _frame_of(fallback.get("region", null)) == HOLD_FRAME,
+		"복귀 시트가 없으면 활주 시트 되감기(홀드 프레임부터)로 폴백해야 한다")
 
 
 func _verify_seam_with_active_hold() -> void:

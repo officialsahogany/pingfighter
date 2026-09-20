@@ -96,6 +96,24 @@ SHEETS = [
         "rows": 2,
         "frames": 8,
     },
+    # Post-dash recovery (2026-09-20): surf hold pose -> standing anchor, played
+    # forward during the dash recovery window. Native left/right, no mirror.
+    {
+        "motion": "dash_recover",
+        "direction": "left",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png",
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+    },
+    {
+        "motion": "dash_recover",
+        "direction": "right",
+        "path": "godot/assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png",
+        "cols": 4,
+        "rows": 2,
+        "frames": 8,
+    },
     {
         "motion": "idle",
         "direction": "any",

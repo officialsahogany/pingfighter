@@ -12,6 +12,8 @@ const SMASHER_REAR_MOVE_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_re
 const SMASHER_REAR_MOVE_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png"
 const SMASHER_DASH_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_left_p2p_v1_4x2_160.png"
 const SMASHER_DASH_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_surf_right_p2p_v1_4x2_160.png"
+const SMASHER_DASH_RECOVER_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_left_p2p_v1_4x2_160.png"
+const SMASHER_DASH_RECOVER_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_recover_right_p2p_v1_4x2_160.png"
 const SMASHER_ATTACK_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png"
 const SMASHER_ATTACK_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png"
 
@@ -161,6 +163,10 @@ func _init() -> void:
 	_expect(textures.get("player_walk_right_texture", null) == expected_smasher_right_walk, "Smasher right walk should load the hanmiryang rear-cloud glide sheet")
 	_expect(textures.get("player_dash_left_texture", null) == expected_smasher_left_dash, "Smasher left dash should load the hanmiryang cloud-surf dash sheet")
 	_expect(textures.get("player_dash_right_texture", null) == expected_smasher_right_dash, "Smasher right dash should load the hanmiryang cloud-surf dash sheet")
+	# 활주 후딜 복귀 시트(2026-09-20): 서핑 홀드 → 정면 서기, 좌/우 각각 로드.
+	_expect(textures.get("player_dash_recover_left_texture", null) == load(SMASHER_DASH_RECOVER_LEFT_PATH), "Smasher left dash recovery should load the cloud-surf recover sheet")
+	_expect(textures.get("player_dash_recover_right_texture", null) == load(SMASHER_DASH_RECOVER_RIGHT_PATH), "Smasher right dash recovery should load the cloud-surf recover sheet")
+	_expect(_texture_size(textures, "player_dash_recover_left_texture") == Vector2(640.0, 320.0), "Smasher dash recover sheet should be a 4x2 8-frame runtime sheet")
 	_expect(textures.get("player_attack_left_sheet", null) == expected_smasher_left_attack, "Smasher left contact should load the shield-smash attack sheet")
 	_expect(textures.get("player_attack_right_sheet", null) == expected_smasher_right_attack, "Smasher right contact should load the racket-smash attack sheet")
 
@@ -221,6 +227,7 @@ func _init() -> void:
 	_expect(int(left_dash_context.get("player_directional_dash_grid_cols", 0)) == 4, "Smasher dash draw context should expose the 4-column grid")
 	_expect(left_dash_context.get("player_dash_left_texture", null) == expected_smasher_left_dash, "draw context should expose Smasher left dash sheet")
 	_expect(right_dash_context.get("player_dash_right_texture", null) == expected_smasher_right_dash, "draw context should expose Smasher right dash sheet")
+	_expect(right_dash_context.get("player_dash_recover_right_texture", null) == load(SMASHER_DASH_RECOVER_RIGHT_PATH) and bool(right_dash_context.get("has_player_dash_recover_sheet", false)), "draw context should expose the Smasher dash recover sheet")
 	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", left_dash_context) == expected_smasher_left_dash, "left dash should select the authored left cloud-surf dash sheet (not a mirror)")
 	_expect(player_sprite_renderer.call("_get_player_directional_dash_texture", right_dash_context) == expected_smasher_right_dash, "right dash should select the authored right cloud-surf dash sheet")
 	_expect(int(left_dash_context.get("dash_elapsed_frames", 0.0)) == 11, "Smasher dash context should expose elapsed frames for pose hold timing")
