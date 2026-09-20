@@ -151,6 +151,24 @@ hover_left/hover_right(체공+좌/우 입력, 기대 시트 접두 단언) 2캡�
    실창 QA 하네스에 월담야습 SLASH 포크 좌/우 캡처 추가(15캡처).
    `slash_left_right_v1_2x.png`.
 
+## 기본 옆차기 16f 파워 킥 v2 (2026-09-20, 사용자 "윗발차기는 좋고 옆차기를 더 고프레임·역동적·힘차게")
+
+- 새 포즈 Kick L/R Chamber(무릎 접어 코일) + Kick L/R Power Peak(점프 옆차기, 상체 기울임,
+  보라 속도선). 세그먼트 3개/방향(앵커→챔버, 챔버→피크, 피크→앵커) 8f 씩 → 단조 16프레임:
+  L = L1[1,2,7](L1 f3~6 은 정면 노출 턴어라운드라 제외) + L2[1,3,4,5,6,7] + L3[0,1,2,3,4,5,7],
+  R = R1[2,5,7] + R2[1,2,3,4,6,7] + R3[0,1,2,3,4,5,7]. 피크 = 인덱스 8. 발 앵커 y=152
+  (점프 프레임은 프레임-0 기준 고정 변환이라 자연히 떠오른다).
+- 런타임 계약: 세린 기본 타격 4x4 16f — `battle_draw_actor_context`(rows 4 / hit_frame_count 16),
+  `battle_update_effects_sprite_context_builder`(16), `viper_skill_runtime` 홀로그램 잔상
+  16f + v2 경로. 칼 시트(월담야습/검기파)는 4x2 8f 유지(자기 컨텍스트가 frame 0..7 만 냄,
+  같은 160px 셀·4열 슬라이스라 안전). 타격 길이 0.40s 그대로 → 25ms/프레임.
+- 씰: `viper_player_sprite_port_smoke`(640x640·16), `viper_shadow_step_port_smoke`(잔상 4x4
+  마지막 셀 (480,480)), `viper_shadow_step_angled_kick_smoke`(UV 16셀), `wall_leap_facing_smoke`
+  경로. 덤: `stage1_dalji_result_sprite_smoke` 의 한미량 경로 상수가 9/19 회화 착지 뒤 낡아
+  RED 였던 것(걷기 v2·공격 시트) 갱신.
+- 실창 QA: attack_left/right 캡처가 v2 4x4 시트 셀 3(챔버) 로 그려짐. `attack_kick_v2_16f_2x.png`.
+- 롤백 = v1 4x2 시트 복원 + 위 세 상수(rows 2 / 8 / 홀로그램 8) 되돌리기.
+
 ## 남은 것
 
 - 체공 시각 언어(제트팩 하드웨어 vs 부유+바람결) 사용자 결정.

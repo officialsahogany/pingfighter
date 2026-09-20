@@ -22,10 +22,11 @@ const BattlePlayfieldEffectsDrawer := preload("res://scripts/core/battle_playfie
 const PLAYER_CENTER := Vector2(380.0, 690.0)
 const PADDLE_SIZE := Vector2(155.0, 50.0)
 const VISUAL_SIZE := Vector2(160.0, 160.0)
-const SHEET_SIZE := Vector2(640.0, 320.0)
+# 2026-09-20: 기본 옆차기 시트가 4x4 16f 파워 킥으로 바뀌었다(잔상도 같은 시트).
+const SHEET_SIZE := Vector2(640.0, 640.0)
 const GRID_COLS := 4
-const GRID_ROWS := 2
-const FRAME_COUNT := 8
+const GRID_ROWS := 4
+const FRAME_COUNT := 16
 
 # 잔상 8장이 동시에 떠 있는 진행도. 잔상 i 는 t 가 (0.15 + 0.02i, 0.40 + 0.02i]
 # 안일 때만 그려지므로 8장 모두 열리는 구간은 (0.29, 0.40] 이다.
@@ -296,7 +297,7 @@ func _verify_uvs_are_normalized_over_every_frame() -> void:
 			uvs[0],
 			Vector2(float(col) / float(GRID_COLS), float(row) / float(GRID_ROWS)),
 			NEAR,
-			"frame %d must land on the declared 4x2 cell origin" % frame
+			"frame %d must land on the declared 4x4 cell origin" % frame
 		)
 		_expect_near(
 			uvs[1].x - uvs[0].x,
@@ -308,11 +309,11 @@ func _verify_uvs_are_normalized_over_every_frame() -> void:
 			uvs[3].y - uvs[0].y,
 			1.0 / float(GRID_ROWS),
 			NEAR,
-			"frame %d cell height must be one of two rows" % frame
+			"frame %d cell height must be one of four rows" % frame
 		)
 		_expect(not seen.has(uvs[0]), "frame %d must not reuse another frame's cell" % frame)
 		seen.append(uvs[0])
-	_expect(seen.size() == FRAME_COUNT, "all eight declared frames must map to distinct cells")
+	_expect(seen.size() == FRAME_COUNT, "all sixteen declared frames must map to distinct cells")
 
 
 # 표식 제거의 구조면. 배선이 남으면 활주 내내 드로우 경로가 깨어 있다(GRT-016).

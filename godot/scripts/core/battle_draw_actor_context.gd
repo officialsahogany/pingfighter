@@ -335,8 +335,10 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 		player_attack_left_sheet is Texture2D
 		or player_attack_right_sheet is Texture2D
 	)
-	var player_directional_attack_frame_count: int = 16 if is_blacksmith else (8 if (is_viper or is_optimus) else 16)
-	var player_directional_attack_grid_rows: int = 4 if is_blacksmith else (2 if (is_viper or is_optimus) else 4)
+	# 세린 기본 옆차기는 2026-09-20 부터 4x4 16f(더 역동적인 파워 킥). 칼 시트(월담야습/검기파)는
+	# 4x2 8f 지만 자기 컨텍스트가 frame 0..7 만 내므로 같은 160px 셀·4열 슬라이스로 안전하다.
+	var player_directional_attack_frame_count: int = 16 if (is_blacksmith or is_viper) else (8 if is_optimus else 16)
+	var player_directional_attack_grid_rows: int = 4 if (is_blacksmith or is_viper) else (2 if is_optimus else 4)
 	var has_player_legacy_attack_sheet: bool = use_smasher_textures and textures.get("player_attack_sheet", null) is Texture2D
 	var _has_player_attack_sheet: bool = has_player_directional_attack_sheet or has_player_legacy_attack_sheet
 	var player_speed: float = float(context.get("player_speed", 0.0))

@@ -9,8 +9,8 @@ const WALK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_run_r
 # 시트는 폴백/기본 타격 전용이라 라우터가 그쪽으로 새면 RED 여야 한다.
 const ATTACK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_left_p2p_v1_4x2_160.png"
 const ATTACK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_slash_right_p2p_v1_4x2_160.png"
-const KICK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png"
-const KICK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
+const KICK_LEFT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v2_4x4_160.png"
+const KICK_RIGHT_PATH := "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v2_4x4_160.png"
 const BLADE_TRAIL_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_trail_imagegen_v1.png"
 const BLADE_BURST_PATH := "res://assets/sprites/characters/viper/air_blade/viper_air_blade_slash_burst_imagegen_v1.png"
 

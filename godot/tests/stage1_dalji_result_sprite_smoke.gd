@@ -8,12 +8,12 @@ const Stage1DaljiSpinningTopRenderer := preload("res://scripts/stages/stage1/sta
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
 const SMASHER_REAR_IDLE_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png"
-const SMASHER_REAR_MOVE_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_glide_left_autosprite_v1_mirror_4x2_160_clean.png"
-const SMASHER_REAR_MOVE_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_glide_right_autosprite_v1_4x2_160_clean.png"
+const SMASHER_REAR_MOVE_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_left_lean_p2p_v2_4x2_160.png"
+const SMASHER_REAR_MOVE_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_walk_right_lean_p2p_v2_4x2_160.png"
 const SMASHER_DASH_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_left_autosprite_v1_mirror_4x2_160_clean.png"
 const SMASHER_DASH_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png"
-const SMASHER_ATTACK_LEFT_PATH := "res://assets/sprites/smasher/smasher_attack_left_sheet_16f.png"
-const SMASHER_ATTACK_RIGHT_PATH := "res://assets/sprites/smasher/smasher_attack_right_sheet_16f.png"
+const SMASHER_ATTACK_LEFT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_left_shield_bash_p2p_v1_4x4_160.png"
+const SMASHER_ATTACK_RIGHT_PATH := "res://assets/sprites/smasher/hanmiryang_rear_cloud_attack_right_beopgu_smash_p2p_v1_4x4_160.png"
 
 
 class FakeOwner:

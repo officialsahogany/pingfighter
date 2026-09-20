@@ -114,11 +114,11 @@ func _init() -> void:
 	var left_hologram_sheet_value: Variant = runtime.call("_get_viper_hologram_attack_sheet", -1)
 	_expect(left_hologram_sheet_value is Texture2D, "shadow step hologram should load Viper's left attack sheet")
 	var left_hologram_sheet: Texture2D = left_hologram_sheet_value
-	_expect(left_hologram_sheet.get_size() == Vector2(640.0, 320.0), "shadow step hologram should not use the old 250x120 Viper hit strip")
+	_expect(left_hologram_sheet.get_size() == Vector2(640.0, 640.0), "shadow step hologram should use the 4x4 16f kick sheet, not the old 250x120 hit strip")
 	var right_hologram_sheet_value: Variant = runtime.call("_get_viper_hologram_attack_sheet", 1)
 	_expect(right_hologram_sheet_value is Texture2D, "shadow step hologram should load Viper's right attack sheet")
 	var right_hologram_sheet: Texture2D = right_hologram_sheet_value
-	_expect(right_hologram_sheet.get_size() == Vector2(640.0, 320.0), "shadow step right hologram should use the new 4x2 attack sheet")
+	_expect(right_hologram_sheet.get_size() == Vector2(640.0, 640.0), "shadow step right hologram should use the 4x4 16f kick sheet")
 	var first_region_value: Variant = runtime.call("_get_viper_hologram_attack_source_region", 0.0)
 	_expect(first_region_value is Rect2, "shadow step hologram should expose a valid first source region")
 	var first_region: Rect2 = first_region_value
@@ -126,7 +126,7 @@ func _init() -> void:
 	var last_region_value: Variant = runtime.call("_get_viper_hologram_attack_source_region", 1.0)
 	_expect(last_region_value is Rect2, "shadow step hologram should expose a valid final source region")
 	var last_region: Rect2 = last_region_value
-	_expect(last_region == Rect2(480.0, 160.0, 160.0, 160.0), "shadow step hologram final frame should stay inside the 4x2 attack sheet")
+	_expect(last_region == Rect2(480.0, 480.0, 160.0, 160.0), "shadow step hologram final frame should be cell 15 of the 4x4 kick sheet")
 	var input := FakeInput.new()
 	var skill_config := FakeSkillConfig.new()
 	var skill_state := FakeSkillState.new()

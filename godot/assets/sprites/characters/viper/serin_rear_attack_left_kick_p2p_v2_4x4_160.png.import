@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cw7of8061bj13"
-path="res://.godot/imported/serin_rear_attack_right_kick_p2p_v1_4x2_160.png-5a2e73cf3ce7c2e3286772518064b366.ctex"
+uid="uid://cv2050tq4ktay"
+path="res://.godot/imported/serin_rear_attack_left_kick_p2p_v2_4x4_160.png-af02a051b000e99e890e2a4c7c6e1788.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png"
-dest_files=["res://.godot/imported/serin_rear_attack_right_kick_p2p_v1_4x2_160.png-5a2e73cf3ce7c2e3286772518064b366.ctex"]
+source_file="res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v2_4x4_160.png"
+dest_files=["res://.godot/imported/serin_rear_attack_left_kick_p2p_v2_4x4_160.png-af02a051b000e99e890e2a4c7c6e1788.ctex"]
 
 [params]
 

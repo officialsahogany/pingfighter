@@ -29,7 +29,8 @@
       "tumble_v2": "user: blade-spin tumble lacked rotation detail -> Tumble Full Spin (true 360 somersault, Tumble Curl -> Tumble Curl), regenerated at 24f and sampled monotonic frames [0,5,8,10,12,14,16,19]",
       "tumble_v3": "user: v2 (sheet-baked somersault) did not read as a 360 spin because the RUNTIME already rotates the tumble sprite (player_sprite_rotation_degrees = blade_spin_angle, 2 turns / 3 dark) and the two rotations fought; like the legacy pixel sheet, v3 is a stable compact ball (Tumble Ball Tight pose, locked-off hold loop, only hair/tassel flutter) packed with a fixed transform whose frame-0 bbox center sits on the cell center (80,80) so the runtime spin pivots cleanly",
       "blade_fire_v2": "user clarified: item 3 meant the AXIS spin AFTER the blade is fired (phase 2, blade_fire sheet), not the pre-fire tumble. The legacy pixel blade_fire sheet is an airborne yaw turnaround (back->side->front->side->back); v1 was a standing throw. v2 = Blade Throw Release -> same pose with an explicit one-turn vertical-axis spin prompt, 24f regenerated, monotonic frames [1,5,7,10,12,14,16,19] (60ms loop = one turn per 480ms, 2-3 turns over the 66/90-frame rest phase)",
-      "slash_v1": "user: wall-leap-raid left click and the ricochet-slash (검기파) fire must be a SWORD SWING, not the basic-hit kick sheet. New player_hit_variant \"viper_slash\" route -> slash L/R sheets (impact on frame 3 like the SLASH_IMPACT_FRAME contract). Left = Rear Left Anchor -> Slash Left Impact (SL1 f2,3,5,7) + Slash Left Impact -> anchor (SL2 f1,3,5,7); Right = Original -> Slash Right Impact (SR1 f2,4,6,7) + back (SR2 f0,4,6,7; f1-3 had a purple glitch and were skipped). Kick sheets stay the basic hit."
+      "slash_v1": "user: wall-leap-raid left click and the ricochet-slash (검기파) fire must be a SWORD SWING, not the basic-hit kick sheet. New player_hit_variant \"viper_slash\" route -> slash L/R sheets (impact on frame 3 like the SLASH_IMPACT_FRAME contract). Left = Rear Left Anchor -> Slash Left Impact (SL1 f2,3,5,7) + Slash Left Impact -> anchor (SL2 f1,3,5,7); Right = Original -> Slash Right Impact (SR1 f2,4,6,7) + back (SR2 f0,4,6,7; f1-3 had a purple glitch and were skipped). Kick sheets stay the basic hit.",
+      "kick_v2_16f": "user: keep the up-kick, make the basic SIDE kick higher-frame, more dynamic and powerful. New poses Kick L/R Chamber (knee coiled) + Kick L/R Power Peak (jumping kick, torso tilted, speed streaks); 3 segments per side (anchor->chamber, chamber->peak, peak->anchor) 8f each, 16 monotonic frames: L = L1[1,2,7] (L1 f3-6 were a face-showing turnaround, dropped) + L2[1,3,4,5,6,7] + L3[0,1,2,3,4,5,7]; R = R1[2,5,7] + R2[1,2,3,4,6,7] + R3[0,1,2,3,4,5,7]. Peak at index 8. Runtime contract: viper directional attack 4x4 16f (draw context rows 4 / frame_count 16, sprite context player_hit_frame_count 16, hologram clone 16f); the slash sheets stay 4x2 8f because their contexts emit frame 0..7 only."
     }
   },
   "sampling": "linear (painted)",
@@ -73,26 +74,26 @@
     {
       "key": "attack_left",
       "texture_key": "viper_player_attack_left_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_attack_left_kick_p2p_v2_4x4_160.png",
       "grid": [
         4,
-        2,
-        8
+        4,
+        16
       ],
       "cell": 160,
-      "sha256": "0bd4dcd6b6a3cba069b78de48bcd1a9d28e84d484792597ad9874e1bb2a3f2e2"
+      "sha256": "16fc7d3d3f39c1b6de449dc6f0c2418511b4328d8ba43e92e18dbd508194876a"
     },
     {
       "key": "attack_right",
       "texture_key": "viper_player_attack_right_sheet",
-      "path": "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v1_4x2_160.png",
+      "path": "res://assets/sprites/characters/viper/serin_rear_attack_right_kick_p2p_v2_4x4_160.png",
       "grid": [
         4,
-        2,
-        8
+        4,
+        16
       ],
       "cell": 160,
-      "sha256": "94890dfda64246c724467cd5dffef76f7a13b96b0259e64525e4c8ac4a62356a"
+      "sha256": "60e326c25aba5b6b228b1349ce65589dfd1da7ed0c9cacef0081b72810871135"
     },
     {
       "key": "up_kick_left",
