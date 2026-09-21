@@ -14,6 +14,10 @@ var paddle_hits: Dictionary = {}
 # 피드백28 B5: 활주 접촉의 구슬 찌그러짐(탱탱볼) 요청. serial 은 연출 소유자(hud_orb_dent_presentation)가 소비한다.
 var paddle_wobble: Dictionary = {}
 var _paddle_wobble_serial := 0
+# 활주 반동 발사(사용자 결정 2026-09-22): 플레이어 활주가 구슬에 닿은 접촉 프레임의 요청. serial 은 공 경로
+# (hud_bumper_dwell_state.consume_paddle_dash_recoil)가 소비한다. 걷기 접촉은 요청을 내지 않는다.
+var paddle_dash_recoil: Dictionary = {}
+var _paddle_dash_recoil_serial := 0
 
 
 func register_paddle_wobble(obstacle_id: String, bounce_dir: int, now_msec: int, bounce_scale: float = 1.0) -> void:
@@ -28,6 +32,13 @@ func has_pending_paddle_wobble(consumed_serial: int) -> bool:
 func register_paddle_hit(obstacle_id: String, kind: String, from_side: int, now_msec: int) -> void:
 	last_hit_msec[obstacle_id] = now_msec
 	paddle_hits[obstacle_id] = {"kind": kind, "from_side": from_side, "now": now_msec, "strength": 1.0 if kind == "dash" else 0.4}
+	if kind == "dash":
+		_paddle_dash_recoil_serial += 1
+		paddle_dash_recoil = {"serial": _paddle_dash_recoil_serial, "obstacle_id": obstacle_id, "from_side": from_side, "now": now_msec}
+
+
+func has_pending_paddle_dash_recoil(consumed_serial: int) -> bool:
+	return not paddle_dash_recoil.is_empty() and int(paddle_dash_recoil.get("serial", 0)) > consumed_serial
 
 func get_paddle_hit(obstacle_id: String) -> Dictionary:
 	var hit: Dictionary = paddle_hits.get(obstacle_id, {})
@@ -90,3 +101,4 @@ func reset() -> void:
 	# 피드백28 B5(코덱스 리뷰 P2-2): 끝난 찌그러짐 요청은 서브/리셋에서 지운다. serial 은 단조(되감지 않음)라
 	# 연출 소유자의 소비 번호와 어긋나 옛 요청이 되살아나지 않는다.
 	paddle_wobble = {}
+	paddle_dash_recoil = {}

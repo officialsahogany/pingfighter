@@ -72,6 +72,17 @@ const ITEM_TRAY_ID_PREFIXES: Array[String] = ["item_slot_", "item_tray_cap"]
 # 검기에 맞아 날아간 공은 이것들을 관통한다(반사·페이로드·눌림 없음). 플레이어 쪽 구슬·아이템 트레이는 대상이 아니다.
 const BOSS_ORB_ID := "boss_orb"
 const BOSS_SIDE_ID_PREFIXES: Array[String] = ["boss_card_", "boss_tray_cap"]
+# 활주 반동 발사(사용자 결정 2026-09-22): 활주구슬(player_dash)과 오른쪽 벽 사이 주머니(36px 틈, 패들 로프가 못 닿는
+# 자리)에 들어간 공은 몇 번 튕기다 아래로 떨어져 실점했다. 플레이어가 활주로 그 구슬을 치면(접촉 프레임, 걷기 접촉
+# 제외) 구슬 반동이 주머니 쪽 공을 위로 튀겨 올린다. 주머니 = 구슬 중심선 기준 벽 쪽 + 구슬 꼭대기(구슬 r + 공 r)
+# 아래. 방향은 수직 위가 기본이고 그 직선이 구슬에 걸리면 벽 쪽 접선까지만 기울인다(최소 앙각 35°). 자유 공이 그
+# 기울기로도 못 빠져나가면(구슬 밑) 구슬 테두리를 따라 적도(벽 쪽)까지 굴려 수직 위로 내보낸다(주머니 굴림과 같은
+# dwell 소유 채널). 속력은 큰 구슬 반사와 같은 +30%(max_ball_speed 상한). 공이 그 구슬 눌림 중이면 보관된 방출
+# 속도를 이 발사로 바꾼다. 기력구슬 쪽은 초식구슬 고리가 있어 대상이 아니다.
+const RECOIL_LAUNCH_ORB_IDS: Array[String] = ["player_dash"]
+const RECOIL_LAUNCH_SPEED_SCALE := 1.3
+const RECOIL_LAUNCH_MIN_ELEVATION_DEG := 35.0
+const RECOIL_LAUNCH_CLEARANCE_PX := 1.0
 const ITEM_TRAY_UNDERSIDE_MIN_ELEVATION_DEG := 25.0
 const ITEM_TRAY_UNDERSIDE_MAX_ELEVATION_DEG := 65.0
 const ITEM_TRAY_UNDERSIDE_CLEARANCE_PX := 0.5
@@ -99,6 +110,8 @@ var _max_depth_px := MAX_DEPTH_PX
 var _last_release: Dictionary = {}
 # 주머니 굴림(비어 있으면 일반 눌림). build_pocket_roll 결과 + 시작 극좌표·스윕·프레임 수.
 var _roll: Dictionary = {}
+# 마지막으로 소비한 활주 반동 요청 serial(hud_obstacle_hit_state.paddle_dash_recoil). 단조 — reset() 이 되감지 않는다.
+var _recoil_serial_seen := 0
 
 
 static func is_big_orb(obstacle_id: String) -> bool:
@@ -162,6 +175,93 @@ static func build_item_tray_underside_launch(reflected: Vector2, normal: Vector2
 
 static func is_dwell_target(obstacle_id: String) -> bool:
 	return is_big_orb(obstacle_id) or is_skill_orb(obstacle_id)
+
+
+static func is_recoil_launch_orb(obstacle_id: String) -> bool:
+	return obstacle_id in RECOIL_LAUNCH_ORB_IDS
+
+
+# 활주 반동 주머니 판정: 공 중심이 구슬 중심선 기준 벽 쪽(전장 중앙 반대쪽)이고 구슬 꼭대기(구슬 r + 공 r) 아래.
+static func is_in_orb_wall_pocket(ball_pos: Vector2, orb_center: Vector2, orb_radius: float, ball_radius: float, field_width: float) -> bool:
+	var side := 1.0 if orb_center.x > field_width * 0.5 else -1.0
+	if (ball_pos.x - orb_center.x) * side <= 0.0:
+		return false
+	return ball_pos.y > orb_center.y - orb_radius - ball_radius
+
+
+# 활주 반동 발사 계획. 주머니 밖이면 빈 dict. "ball_vel" = 발사 속도(속력 +30%·상한), "clean" = 수직 위 직선(또는 최소
+# 앙각 안의 벽 쪽 접선)이 구슬 도달 원(구슬 r + 공 r + 여유)에 걸리지 않고, 벽에서 한 번 반사된 뒤(벽 기준 거울상 구슬로
+# 펼쳐서 판정)에도 걸리지 않는가. clean 이 아니면 호출자는 굴림으로 대체한다(구슬 밑에서 낮게 쏘면 벽 반사 뒤 구슬
+# 옆면에 되맞아 다시 떨어진다).
+static func compute_recoil_launch(ball_pos: Vector2, speed: float, ball_radius: float, orb_center: Vector2, orb_radius: float, field_width: float, max_speed: float) -> Dictionary:
+	if speed <= 0.0001 or orb_radius <= 0.0 or orb_center == Vector2.INF:
+		return {}
+	if not is_in_orb_wall_pocket(ball_pos, orb_center, orb_radius, ball_radius, field_width):
+		return {}
+	var side := 1.0 if orb_center.x > field_width * 0.5 else -1.0
+	var to_center := orb_center - ball_pos
+	var distance := to_center.length()
+	var reach := orb_radius + ball_radius + RECOIL_LAUNCH_CLEARANCE_PX
+	var tilt := 0.0
+	# 수직 위 직선이 도달 원에 걸리는가: 중심이 공보다 위에 있고 옆 거리가 도달 반경보다 작을 때. 걸리면 벽 쪽으로
+	# 접선(중심 방향에서 반각 asin(reach/d))까지 기울인다. 공이 중심선 벽 쪽에 있으므로 벽 쪽 회전은 늘 중심에서 멀어진다.
+	if distance > 0.0001 and to_center.y < 0.0 and absf(to_center.x) < reach:
+		var half_cone := asin(clampf(reach / distance, 0.0, 1.0))
+		var off_axis := acos(clampf(-to_center.y / distance, -1.0, 1.0))
+		tilt = maxf(0.0, half_cone - off_axis)
+	var max_tilt := deg_to_rad(90.0 - RECOIL_LAUNCH_MIN_ELEVATION_DEG)
+	var clean := tilt <= max_tilt + 0.0001
+	var direction := Vector2.UP.rotated(side * minf(tilt, max_tilt))
+	if clean and tilt > 0.0:
+		# 벽 반사 뒤 되맞음: 공 중심이 닿는 벽선(field_width - 공 r / 공 r) 기준 거울상 구슬을 같은 반직선으로 판정한다.
+		var wall_line := field_width - ball_radius if side > 0.0 else ball_radius
+		var to_mirror := Vector2(wall_line * 2.0 - orb_center.x, orb_center.y) - ball_pos
+		if to_mirror.dot(direction) > 0.0 and absf(to_mirror.cross(direction)) < reach:
+			clean = false
+	var launch_speed := speed * RECOIL_LAUNCH_SPEED_SCALE
+	if max_speed > 0.0:
+		launch_speed = minf(launch_speed, max_speed)
+	return {
+		"ball_vel": direction * launch_speed,
+		"clean": clean,
+	}
+
+
+# 활주 반동 굴림 계획(clean 발사가 없을 때): 허브 = 활주구슬. 테두리를 따라 벽 쪽 적도(오른쪽 구슬 0°)까지 짧은 쪽으로
+# 굴러 수직 위로 방출한다 — 적도 방출점에서 수직 위 직선은 도달 원에 걸리지 않는다.
+static func build_recoil_rim_roll(ball_pos: Vector2, speed: float, ball_radius: float, orb_center: Vector2, orb_radius: float, field_width: float, max_speed: float) -> Dictionary:
+	if speed <= 0.0001 or ball_radius <= 0.0 or orb_radius <= 0.0 or orb_center == Vector2.INF:
+		return {}
+	var side := 1.0 if orb_center.x > field_width * 0.5 else -1.0
+	var start := ball_pos - orb_center
+	if start.length_squared() <= 0.0001:
+		return {}
+	var exit_angle := 0.0 if side > 0.0 else PI
+	var inner := orb_radius + ball_radius
+	var launch_speed := speed * RECOIL_LAUNCH_SPEED_SCALE
+	if max_speed > 0.0:
+		launch_speed = minf(launch_speed, max_speed)
+	return {
+		"hub_id": "",
+		"hub_center": orb_center,
+		"hub_radius": orb_radius,
+		"inner_radius": inner,
+		"roll_radius": inner - POCKET_ROLL_DEPTH_PX,
+		"exit_angle": exit_angle,
+		"sweep": wrapf(exit_angle - start.angle(), -PI, PI),
+		"release_pos": orb_center + Vector2(side, 0.0) * (inner + 0.5),
+		"exit_velocity": Vector2.UP * launch_speed,
+	}
+
+
+# id 가 같은 원형 HUD 장애물. 없으면 빈 dict.
+static func find_circle_obstacle(hud_obstacles: Array, obstacle_id: String) -> Dictionary:
+	for obstacle in hud_obstacles:
+		if not (obstacle is Dictionary) or str(obstacle.get("shape", "")) != "circle":
+			continue
+		if str(obstacle.get("id", "")) == obstacle_id and obstacle.get("center", null) is Vector2:
+			return obstacle
+	return {}
 
 
 static func is_player_big_orb(obstacle_id: String) -> bool:
@@ -356,6 +456,52 @@ func is_pocket_roll() -> bool:
 
 func get_pocket_roll() -> Dictionary:
 	return _roll
+
+
+func get_recoil_serial_seen() -> int:
+	return _recoil_serial_seen
+
+
+# 활주 반동 발사 소비(공 경로, apply_dwell_ball_motion 뒤·프레임당 1회). 요청은 적중 여부와 무관하게 한 번만 시도한다.
+# 요청이 없거나 대상 구슬이 아니면 빈 dict.
+#  - 이 구슬 눌림 중(굴림 아님): 보관된 방출 속도를 접촉점 기준 발사로 바꾼다 → {"override": true, "ball_vel"} (방출 프레임에 실린다).
+#  - 다른 소유자(ball_owned)·다른 구슬 눌림·굴림 중: 손대지 않는다 → 빈 dict.
+#  - 자유 공, 주머니 안: clean 발사면 {"ball_vel"}; 아니면 테두리 굴림을 시작하고 {"roll": true, "ball_vel": ZERO, "skip_ball_motion_step": true}.
+func consume_paddle_dash_recoil(hits: Object, ball_pos: Vector2, ball_vel: Vector2, ball_radius: float, hud_obstacles: Array, field_width: float, max_speed: float, ball_owned: bool) -> Dictionary:
+	if hits == null or not hits.has_method("has_pending_paddle_dash_recoil") or not bool(hits.has_pending_paddle_dash_recoil(_recoil_serial_seen)):
+		return {}
+	var request: Variant = hits.get("paddle_dash_recoil")
+	if not (request is Dictionary):
+		return {}
+	_recoil_serial_seen = int(request.get("serial", _recoil_serial_seen))
+	var obstacle_id := str(request.get("obstacle_id", ""))
+	if not is_recoil_launch_orb(obstacle_id):
+		return {}
+	var orb := find_circle_obstacle(hud_obstacles, obstacle_id)
+	if orb.is_empty():
+		return {}
+	var center: Vector2 = orb.get("center", Vector2.INF)
+	var radius := float(orb.get("radius", 0.0))
+	if _active:
+		if _obstacle_id != obstacle_id or not _roll.is_empty():
+			return {}
+		var held: Dictionary = compute_recoil_launch(_contact_pos, _exit_velocity.length(), ball_radius, center, radius, field_width, max_speed)
+		if held.is_empty():
+			return {}
+		_exit_velocity = held.ball_vel
+		return {"override": true, "ball_vel": _exit_velocity}
+	if ball_owned:
+		return {}
+	var launch: Dictionary = compute_recoil_launch(ball_pos, ball_vel.length(), ball_radius, center, radius, field_width, max_speed)
+	if launch.is_empty():
+		return {}
+	if bool(launch.get("clean", false)):
+		return {"ball_vel": launch.ball_vel}
+	var roll := build_recoil_rim_roll(ball_pos, ball_vel.length(), ball_radius, center, radius, field_width, max_speed)
+	if roll.is_empty():
+		return {"ball_vel": launch.ball_vel}
+	begin_pocket_roll(obstacle_id, ball_pos, (ball_pos - center).normalized(), roll, center, radius)
+	return {"roll": true, "ball_vel": Vector2.ZERO, "skip_ball_motion_step": true}
 
 
 func begin(obstacle_id: String, contact_pos: Vector2, normal: Vector2, exit_velocity: Vector2, obstacle_center: Vector2 = Vector2.INF, obstacle_radius: float = 0.0) -> void:

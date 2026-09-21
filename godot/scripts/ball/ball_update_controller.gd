@@ -92,6 +92,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	# HUD 범퍼 눌림 소유는 skip 조기 반환보다 먼저 틱해야 방출 프레임에 skip 을 내리고
 	# 같은 프레임에 반사 속도로 즉시 출발한다(허공환영 차지와 같은 이유).
 	frame_motion_controller.apply_hud_bumper_dwell(scene, fps_scale, frame_deps)
+	# 활주 반동 발사(2026-09-22): 활주구슬 활주 접촉 프레임의 요청을 dwell 틱 직후에 소비한다(눌림 중 공은 방출 속도 교체,
+	# 자유 공은 즉시 발사 또는 테두리 굴림 시작 = dwell 소유·skip).
+	frame_motion_controller.apply_hud_orb_recoil_launch(scene, frame_context, frame_deps)
 	# 건곤환문 포탈 흡입·포획·배출(WG-S1)도 공 소유형이라 skip 조기 반환보다 먼저 틱한다. 포획 프레임에
 	# skip 을 올려 아래 step_motion(실점 게이트)에 닿지 않고, 배출 프레임에 skip 을 내려 즉시 정상 출발한다.
 	frame_motion_controller.apply_smasher_warp_gate_portal_suction(scene, fps_scale, frame_context, frame_deps)

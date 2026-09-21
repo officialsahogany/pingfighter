@@ -337,6 +337,41 @@ func apply_hud_bumper_dwell(scene: Dictionary, fps_scale: float, deps: Dictionar
 	_apply_viper_motion_result(scene, dwell.apply_dwell_ball_motion(fps_scale))
 
 
+# 활주 반동 발사(사용자 결정 2026-09-22): 플레이어 활주가 활주구슬에 닿은 프레임(hud_obstacle_hit_state 의 요청)에
+# 구슬~오른쪽 벽 주머니에 갇힌 공을 위로 튀겨 올린다. apply_hud_bumper_dwell 뒤에 돌아야 이 구슬 눌림 중인 공(방출
+# 속도 교체)과 자유 공(즉시 발사 또는 테두리 굴림 시작)을 같은 프레임에 구분한다. 발사·굴림 시작 프레임에만 공 타격
+# 펄스 + 벽 타격음(HUD 장애물 접촉과 같은 채널); 구슬 테두리 펄스·찌그러짐은 활주 접촉 쪽이 이미 켠다.
+func apply_hud_orb_recoil_launch(scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:
+	var dwell: Object = deps.get("hud_bumper_dwell_state", null)
+	if dwell == null or not dwell.has_method("consume_paddle_dash_recoil"):
+		return
+	var ball_pos := _get_vector2(scene, "ball_pos", Vector2.ZERO)
+	var result: Dictionary = dwell.consume_paddle_dash_recoil(
+		deps.get("hud_obstacle_hit_state", null),
+		ball_pos,
+		_get_vector2(scene, "ball_vel", Vector2.ZERO),
+		float(context.get("ball_size", 28.6)) * 0.5,
+		context.get("hud_obstacles", []),
+		float(context.get("width", 760.0)),
+		float(context.get("max_ball_speed", 0.0)),
+		bool(scene.get("skip_ball_motion_step", false))
+	)
+	if result.is_empty():
+		return
+	var launch_vel := _get_vector2(result, "ball_vel", Vector2.ZERO)
+	if not bool(result.get("override", false)):
+		scene["ball_vel"] = launch_vel
+		if result.has("skip_ball_motion_step"):
+			scene["skip_ball_motion_step"] = bool(result.get("skip_ball_motion_step", false))
+	var pulse_vel := launch_vel if launch_vel != Vector2.ZERO else Vector2.UP
+	var audio: Object = deps.get("audio", null)
+	if audio != null and audio.has_method("play_wall_hit"):
+		audio.play_wall_hit(pulse_vel.length())
+	var ball_effects: Object = deps.get("ball_effects", null)
+	if ball_effects != null and ball_effects.has_method("register_hit_pulse"):
+		ball_effects.register_hit_pulse(ball_pos, pulse_vel, 0.8, "hud_obstacle")
+
+
 # 허공환영 발동 직후 1초 차지는 같은 owned-ball skip 계약을 쓴다. 위치·속도·
 # skip을 scene snapshot에 함께 써야 원래 속도나 과거 skip 값이 되살아나지 않는다.
 func apply_smasher_void_phantom_charge(
