@@ -5,6 +5,10 @@ const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const PerkConversionFlags := preload(
 	"res://scripts/characters/perk_conversion_flags.gd"
 )
+const MythicItemActivationEffectRuntime := preload(
+	"res://scripts/items/mythic_item_activation_effect_runtime.gd"
+)
+const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const RuntimePerkCatalog := preload(
 	"res://scripts/characters/runtime_perk_catalog.gd"
 )
@@ -79,12 +83,29 @@ class FakeUnlockStore:
 
 class FakeMythicItemRuntime:
 	extends RefCounted
+	var activation_starts: Array = []
 
 	func refresh_runtime_perk_scaling(
 		_owner: Object = null,
 		_registry: Object = null
 	) -> void:
 		pass
+
+	# 객체가 아니라 instance id 를 보관한다: registry.instances 가 이 fake 를 들고 있어
+	# 객체를 잡으면 RefCounted 순환으로 종료 시 ObjectDB 누수(RED)가 난다.
+	func start_activation_effect(owner: Object = null, registry: Object = null) -> void:
+		activation_starts.append({
+			"owner_id": owner.get_instance_id() if owner != null else 0,
+			"registry_id": registry.get_instance_id() if registry != null else 0,
+		})
+
+
+class FakeGameAudio:
+	extends RefCounted
+	var megingjord_plays := 0
+
+	func play_megingjord() -> void:
+		megingjord_plays += 1
 
 
 func _init() -> void:
@@ -103,6 +124,7 @@ func _run() -> void:
 	_verify_zero_balance_probe_lock()
 	_verify_three_production_payment_paths()
 	_verify_live_victory_prepare_path()
+	_verify_real_mythic_runtime_activation_effect()
 	_verify_seven_locale_tooltip_copy()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
@@ -806,6 +828,13 @@ func _verify_training_payment_path() -> void:
 			+ "zero-Muhon receipt: result=%s record=%s" % [result, record]
 		)
 	)
+	var training_mythic: FakeMythicItemRuntime = registry.instances["mythic_item_runtime"]
+	_expect(
+		training_mythic.activation_starts.size() == 1
+		and int((training_mythic.activation_starts[0] as Dictionary).get("owner_id", 0)) == owner.get_instance_id()
+		and int((training_mythic.activation_starts[0] as Dictionary).get("registry_id", 0)) == registry.get_instance_id(),
+		"waived training choice must start the activation effect once with the node-modal owner and registry"
+	)
 
 	var charged_runtime := _owned_runtime()
 	var charged_registry := _registry_for(charged_runtime)
@@ -933,6 +962,20 @@ func _verify_live_victory_prepare_path() -> void:
 			int(runtime.get_samjaegaemun_muhon_waiver_debug_snapshot().get("roll_count", -1)) == 2,
 			"live victory payments must each consume exactly one Samjaegaemun roll (seed %d)" % seed
 		)
+		# 발동 연출: 면제된 결제마다 정확히 한 번, 청구된 결제에는 없음. 원본 메긴교르드 번개가
+		# CD-1 이후 시작점을 잃었던 결함의 씰(2026-09-22).
+		var fake_mythic: FakeMythicItemRuntime = registry.instances["mythic_item_runtime"]
+		var expected_starts := int(purchase_waived) + int(upgrade_was_waived)
+		_expect(
+			fake_mythic.activation_starts.size() == expected_starts,
+			"live victory payments must start the activation effect once per waived payment: %d != %d (seed %d)"
+			% [fake_mythic.activation_starts.size(), expected_starts, seed]
+		)
+		for start_value: Variant in fake_mythic.activation_starts:
+			_expect(
+				int((start_value as Dictionary).get("registry_id", 0)) == registry.get_instance_id(),
+				"activation effect must be started with the prepared battle registry so megin.wav can resolve game_audio (seed %d)" % seed
+			)
 	_expect(
 		registry_empty_after_prepare == seed_count,
 		"prepare_vertical_slice_combat must leave _active_registry empty; this seal's axis moved: %d/%d"
@@ -952,6 +995,40 @@ func _verify_live_victory_prepare_path() -> void:
 	print(
 		"feedback19_cd_live_victory_seal: prepare_registry_empty=%d/%d card_waived=%d/%d upgrade_waived=%d/%d"
 		% [registry_empty_after_prepare, seed_count, card_waived, seed_count, upgrade_waived, seed_count]
+	)
+
+
+# 실제 mythic 런타임 레그: start_activation_effect 가 원본 메긴교르드 연출(파티클·볼트 빌드,
+# 활성 창, megin.wav 를 game_audio 로 라우팅)을 실제로 켜는지. 흐름 레그의 fake 는 호출만 세므로
+# 이 레그가 호출 뒤 실제 상태 전이를 잠근다.
+func _verify_real_mythic_runtime_activation_effect() -> void:
+	var mythic: Object = MythicItemRuntime.new()
+	while not mythic.prewarm_initialization_step(false):
+		pass
+	var audio := FakeGameAudio.new()
+	var registry := FakeRegistry.new()
+	registry.instances = {"game_audio": audio}
+	_expect(
+		not bool(mythic.is_activation_effect_active()),
+		"fresh mythic runtime must start with the activation effect idle"
+	)
+	mythic.start_activation_effect(null, registry)
+	_expect(
+		bool(mythic.is_activation_effect_active()),
+		"start_activation_effect must open the activation window without an owner"
+	)
+	_expect(
+		audio.megingjord_plays == 1,
+		"start_activation_effect must route megin.wav through game_audio exactly once"
+	)
+	_expect(
+		mythic.activation_particles.size() == MythicItemActivationEffectRuntime.PARTICLE_COUNT
+		and mythic.activation_bolts.size() == MythicItemActivationEffectRuntime.BOLT_COUNT,
+		"start_activation_effect must build the ported particle and bolt sets"
+	)
+	print(
+		"feedback19_cd_activation_effect_seal: real_runtime_active=true megin_plays=%d particles=%d bolts=%d"
+		% [audio.megingjord_plays, mythic.activation_particles.size(), mythic.activation_bolts.size()]
 	)
 
 

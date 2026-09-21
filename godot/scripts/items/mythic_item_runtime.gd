@@ -2719,6 +2719,15 @@ func draw_activation_effect(canvas: CanvasItem, view_size: Vector2) -> void:
 	activation_effect_runtime.draw(self, canvas, view_size)
 
 
+# 삼재개문(megingjord) 발동 연출 시작점. CD-1 이 추가선택 런타임을 은퇴시키며 유일한 호출부를
+# 잃었던 원본 메긴교르드 번개(플래시·링·볼트·파티클·문구·megin.wav)를 무혼 면제 확정 시점에
+# 다시 켠다. owner 는 리드로우 요청용이라 null 이어도 된다(보상 카드·탑 노드 모달은 매 프레임
+# 리드로우한다). 연출은 벽시계 기반이라 물리 차단 국면에서도 update 없이 흐른다.
+func start_activation_effect(owner: Object = null, registry: Object = null) -> void:
+	_ensure_helpers_ready()
+	activation_effect_runtime.start(self, owner, registry)
+
+
 func get_snapshot() -> Dictionary:
 	_ensure_helpers_ready()
 	return snapshot_builder.build_snapshot(self)

@@ -577,6 +577,12 @@ func _notify_samjaegaemun_muhon_waiver(
 			event_kind,
 			receipt.duplicate(true)
 		)
+	# 원본 메긴교르드 발동 연출(번개·플래시·문구·megin.wav). HUD 오오라는 보상 카드 국면에서
+	# 모달 게이트에 막히므로 이 연출이 면제의 유일한 시청각 피드백이다. 카드·강화·수련 세 결제
+	# 경로가 모두 이 함수를 지나며, 그리기는 battle_scene_drawer 가 탑 모달 위에서 맡는다.
+	var mythic_item_runtime := _get_registry_instance(_payment_registry(), "mythic_item_runtime")
+	if mythic_item_runtime != null and mythic_item_runtime.has_method("start_activation_effect"):
+		mythic_item_runtime.call("start_activation_effect", _active_owner, _payment_registry())
 
 
 func finalize_reward_pick(vision_boss_slot_id: String = "") -> Dictionary:

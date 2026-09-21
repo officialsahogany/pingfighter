@@ -156,6 +156,9 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	preload("res://scripts/core/meta_screen_perf.gd").leave()
 	_perf_end(perf_logger, "draw.scene.tower_fullscreen_map", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	_draw_tower_modal_mythic_activation(canvas, registry, view_size)
+	_perf_end(perf_logger, "draw.scene.tower_modal_mythic_activation", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_draw_top_bar_over_screen_space_surface(canvas, registry, view_size, layout)
 	_sync_floor_ember_charge_fx(registry, view_size)
 	if EmberRunHudProjection.should_defer_top_bar(registry):
@@ -917,7 +920,13 @@ func _draw_hud_overlays(canvas: CanvasItem, registry: Object, _view_size: Vector
 	if perk_renderer == null or not perk_renderer.has_method("draw"):
 		return
 	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
-	var mythic_item_runtime: Object = _get_instance(registry, "mythic_item_runtime")
+	# 탑 모달(보상 카드·노드 모달)이 열려 있으면 삼재개문 발동 연출은 아래 전용 패스가 모달 위에
+	# 그린다. 여기서도 넘기면 같은 프레임에 모달 밑으로 한 번 더 그려지므로 그때는 넘기지 않는다.
+	var mythic_item_runtime: Object = (
+		null
+		if _tower_modal_owns_mythic_activation(registry)
+		else _get_instance(registry, "mythic_item_runtime")
+	)
 	if (
 		_method_accepts_argument_count(perk_renderer, "has_visible_effects", 2)
 		and not bool(perk_renderer.has_visible_effects(perk_state, mythic_item_runtime))
@@ -1028,6 +1037,35 @@ func _build_tower_map_walker_model(canvas: CanvasItem) -> Dictionary:
 		"frame_count": 8,
 		"character_type": character_type,
 	}
+
+
+# 삼재개문 발동 연출(mythic 활성 효과)의 탑 모달 위 전용 패스. 퍽 오버레이 패스는 보상 카드와
+# 탑 지도/노드 모달보다 먼저 그려져 그 밑에 깔리므로, 탑 모달이 열려 있는 동안은 여기서 한 번만
+# 그린다(오버레이 패스에는 그때 mythic 런타임을 넘기지 않는다). 상단 띠·페이드는 그대로 위에 남는다.
+func _tower_modal_owns_mythic_activation(registry: Object) -> bool:
+	var loot_state: Object = _get_cached_instance(registry, "victory_loot_phase_state")
+	if _object_bool_method(loot_state, "is_reward_pick_active"):
+		return true
+	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	return _object_bool_method(flow_owner, "is_active")
+
+
+func _draw_tower_modal_mythic_activation(
+	canvas: CanvasItem,
+	registry: Object,
+	view_size: Vector2
+) -> void:
+	if not _tower_modal_owns_mythic_activation(registry):
+		return
+	# GRT-003: 드로우 경로에서 콜드 생성하지 않는다. 캐시에 없으면 활성일 수도 없다.
+	var mythic_item_runtime: Object = _get_cached_instance(registry, "mythic_item_runtime")
+	if (
+		mythic_item_runtime == null
+		or not mythic_item_runtime.has_method("draw_activation_effect")
+		or not _object_bool_method(mythic_item_runtime, "is_activation_effect_active")
+	):
+		return
+	mythic_item_runtime.draw_activation_effect(canvas, view_size)
 
 
 func _draw_tower_reward_pick(
