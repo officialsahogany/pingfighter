@@ -43,8 +43,12 @@ func begin(
 	active_candidates: Array[Dictionary],
 	run_state: Object = null,
 	width: float = TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH,
-	count_scale: float = 1.0
+	count_scale: float = 1.0,
+	kind_count_scales: Dictionary = {}
 ) -> Dictionary:
+	# count_scale: 삼라만상 — 금화·무혼·불씨 전부에 걸리는 배율.
+	# kind_count_scales: 낙성결(muhon)·취금결(gold) 종류별 배율 {"gold": 1.4, "muhon": 1.3}.
+	# 두 배율은 곱으로 겹친다(삼라만상 ×4 × 낙성결 3성 ×2.2 = ×8.8). 불씨는 count_scale 만 받는다.
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
 	if eligible_candidates.is_empty():
@@ -97,8 +101,10 @@ func begin(
 
 	# 피드백28 D1: 절세무공 삼라만상 — 흩뿌려지는 개수 배율(4배). 기본 금화·무혼·아이템 배치 뒤에 덧붙여
 	# 미보유 스트림(자리·순서)은 그대로 두고, 자리가 모자라면 경로를 거부하지 않고 거기서 멈춘다(best-effort).
-	var extra_gold := scaled_pickup_count(gold_count, count_scale) - gold_count
-	var extra_muhon := scaled_pickup_count(muhon_count, count_scale) - muhon_count
+	# 취금결(gold)·낙성결(muhon)의 종류별 개수 배율은 같은 덧붙임 구간에서 삼라만상과 곱으로 겹친다
+	# (사용자 2026-09-22: 접촉 지급량 보너스 → 삼라만상과 같은 경로 흩뿌리기 개수 증가로 변경).
+	var extra_gold := scaled_pickup_count(gold_count, kind_count_scale(count_scale, kind_count_scales, KIND_GOLD)) - gold_count
+	var extra_muhon := scaled_pickup_count(muhon_count, kind_count_scale(count_scale, kind_count_scales, KIND_MUHON)) - muhon_count
 	var extras_open := true
 	for index in range(extra_gold):
 		if not _append_pickup(KIND_GOLD, gold_count + index, targets, rng, "", width):
@@ -173,6 +179,11 @@ static func scaled_pickup_count(base_count: int, count_scale: float) -> int:
 	if base_count <= 0:
 		return base_count
 	return maxi(base_count, int(round(float(base_count) * maxf(1.0, count_scale))))
+
+
+# 종류별 최종 개수 배율 = 공통 배율(삼라만상) × 종류 배율(취금결/낙성결). 미등록 종류·1 미만 값은 1.0.
+static func kind_count_scale(count_scale: float, kind_count_scales: Dictionary, kind: String) -> float:
+	return maxf(1.0, count_scale) * maxf(1.0, float(kind_count_scales.get(kind, 1.0)))
 
 
 func _append_pickup(

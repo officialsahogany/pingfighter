@@ -3,8 +3,10 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_state.gd"
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
-const ROUTE_CURRENCY_CONTACT_BONUS_VERSION := "feedback20_db_route_currency_v1"
-const ROUTE_CURRENCY_CONTACT_BONUS_LANES := {
+# 취금결(gold)·낙성결(muhon) 종류별 경로 흩뿌리기 개수 레인(+40/80/150%, +30/70/120%).
+# 사용자 2026-09-22: 종전 "접촉 시 개당 지급량 보너스"(피드백20 db)를 삼라만상과 같은 "흩뿌려지는 개수 증가"로 변경.
+# 레인 id 는 융합 기록·저장 호환 식별자라 `route_contact_*` 이름을 유지한다(의미만 개수).
+const ROUTE_SCATTER_KIND_COUNT_LANES := {
 	"gold": {
 		"perk_id": "gold_digger",
 		"lane_id": "route_contact_gold_bonus_pct",
@@ -706,7 +708,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		_route_pickup_state.build_active_candidates(_active_registry, _active_owner),
 		_run_state,
 		PlayfieldWidthPolicy.get_width(_active_owner),
-		_route_scatter_count_scale()
+		_route_scatter_count_scale(),
+		_route_scatter_kind_count_scales()
 	)
 	if not bool(pickup_roll.get("accepted", false)):
 		push_warning(
@@ -861,14 +864,9 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 		if pickup.is_empty() or bool(pickup.get("consumed", false)):
 			continue
 		var accepted := false
-		var pickup_amount := int(pickup.get("amount", 0))
+		# 개당 양은 흩뿌릴 때 정해진 그대로다(금화 100·무혼 1). 취금결·낙성결·삼라만상은 전부 개수에만 걸린다.
+		var awarded_amount := int(pickup.get("amount", 0))
 		var pickup_kind := str(pickup.get("kind", ""))
-		var award := _resolve_route_currency_contact_award(
-			pickup_kind,
-			pickup_amount,
-			pickup_id
-		)
-		var awarded_amount := int(award.get("amount", pickup_amount))
 		match pickup_kind:
 			TowerAscentRoutePickupState.KIND_EMBER:
 				_run_state.apply_ember_delta(1, "pickup")
@@ -925,53 +923,23 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 				_play_currency_gain_rise(pickup_kind)
 
 
-func _resolve_route_currency_contact_award(
-	pickup_kind: String,
-	base_amount: int,
-	pickup_id: String
-) -> Dictionary:
-	var result := {
-		"amount": base_amount,
-		"base_amount": base_amount,
-		"bonus_pct": 0.0,
-		"fractional_part": 0.0,
-		"fraction_roll": 0.0,
-	}
-	if base_amount <= 0 or not ROUTE_CURRENCY_CONTACT_BONUS_LANES.has(pickup_kind):
-		return result
+# 취금결(gold)·낙성결(muhon) 종류별 개수 배율 {"gold": 1+pct/100, "muhon": 1+pct/100}. 미보유·미등록이면 항목을 넣지 않는다.
+# 경로 진입(_route_pickup_state.begin)에 한 번 넘기며 삼라만상 공통 배율과 곱으로 겹친다.
+func _route_scatter_kind_count_scales() -> Dictionary:
+	var scales := {}
 	var runtime_perk_state := _get_registry_instance(_active_registry, "runtime_perk_state")
-	if (
-		runtime_perk_state == null
-		or not runtime_perk_state.has_method("get_converted_perk_option_value")
-	):
-		return result
-	var bonus_spec: Dictionary = ROUTE_CURRENCY_CONTACT_BONUS_LANES[pickup_kind]
-	var bonus_pct := maxf(0.0, float(runtime_perk_state.call(
-		"get_converted_perk_option_value",
-		str(bonus_spec.get("perk_id", "")),
-		str(bonus_spec.get("lane_id", ""))
-	)))
-	if bonus_pct <= 0.0:
-		return result
-	var exact_amount: float = float(base_amount) * (1.0 + bonus_pct / 100.0)
-	var awarded_amount := int(floor(exact_amount + 0.000001))
-	var fractional_part: float = exact_amount - floor(exact_amount)
-	var opportunity_id := "%s|%s|%s|%s|%s" % [
-		ROUTE_CURRENCY_CONTACT_BONUS_VERSION,
-		str(_run_state.get_run_id()),
-		_current_node_id,
-		pickup_id,
-		pickup_kind,
-	]
-	var fraction_roll: float = float(hash(opportunity_id) & 0x7fffffff) / 2147483648.0
-	if fractional_part > 0.0 and fraction_roll < fractional_part:
-		awarded_amount += 1
-	result["amount"] = maxi(base_amount, awarded_amount)
-	result["bonus_pct"] = bonus_pct
-	result["fractional_part"] = fractional_part
-	result["fraction_roll"] = fraction_roll
-	result["opportunity_id"] = opportunity_id
-	return result
+	if runtime_perk_state == null or not runtime_perk_state.has_method("get_converted_perk_option_value"):
+		return scales
+	for pickup_kind: String in ROUTE_SCATTER_KIND_COUNT_LANES.keys():
+		var lane_spec: Dictionary = ROUTE_SCATTER_KIND_COUNT_LANES[pickup_kind]
+		var bonus_pct := maxf(0.0, float(runtime_perk_state.call(
+			"get_converted_perk_option_value",
+			str(lane_spec.get("perk_id", "")),
+			str(lane_spec.get("lane_id", ""))
+		)))
+		if bonus_pct > 0.0:
+			scales[pickup_kind] = 1.0 + bonus_pct / 100.0
+	return scales
 
 
 # 삼라만상 개수 배율(1 + pct/100). 미보유·미등록이면 1.0. 경로 진입(_route_pickup_state.begin)에 한 번 넘긴다.

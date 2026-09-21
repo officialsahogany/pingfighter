@@ -78,7 +78,7 @@ const RUNTIME_PERCENT_POINT_SKILL_IDS := {
 
 const CONVERTED_TEMPLATES := {
 	"star_detector": {
-		"format": "무혼 보너스 출현 확률 +%s%%, 노드 선택 접촉 무혼 +%s%%",
+		"format": "무혼 보너스 출현 확률 +%s%%, 노드 선택 경로 무혼 개수 +%s%%",
 		"keys": ["star_bonus_pct", "route_contact_muhon_bonus_pct"],
 	},
 	"adversity_armor": {"format": "실점 후 발동 %s%%, 보호 %s초", "keys": ["trigger_chance_pct", "invincible_duration_sec"]},
@@ -103,7 +103,7 @@ const CONVERTED_TEMPLATES := {
 		"keys": ["wall_length_pct", "item_cooldown_pct", "wall_spawn_bonus_pct"],
 	},
 	"gold_digger": {
-		"format": "골드 획득량 +%s%%, 노드 선택 접촉 금화 +%s%%",
+		"format": "골드 획득량 +%s%%, 노드 선택 경로 금화 개수 +%s%%",
 		"keys": ["gold_bonus_pct", "route_contact_gold_bonus_pct"],
 	},
 	"lucky_coin": {"format": "아이템 더블스폰 확률 %s%%", "keys": ["double_spawn_pct"]},

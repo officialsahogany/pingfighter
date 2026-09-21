@@ -5,6 +5,7 @@ const Progression := preload("res://scripts/characters/runtime_perk_progression.
 const Overflow := preload("res://scripts/characters/runtime_perk_overflow_descriptions.gd")
 const RuntimeState := preload("res://scripts/characters/runtime_perk_state.gd")
 const RouteOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
+const PickupState := preload("res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd")
 const Flags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -44,13 +45,16 @@ func _run() -> void:
 		var actual := Progression.get_value("gold_digger", "route_contact_gold_bonus_pct", rank)
 		# Converted lane lookup retains its legacy level-zero-first convention;
 		# the effective runtime owner gates unowned perks to zero.
-		_expect(is_equal_approx(actual, EXPECTED[maxi(1, rank)]), "gold contact progression rank %d" % rank)
-		var award: Dictionary = route._resolve_route_currency_contact_award("gold", 100, "mc-rank-%d" % rank)
-		_expect(int(award["amount"]) == 100 + int(EXPECTED[rank]), "production route gold award rank %d must use approved lane" % rank)
-		_expect(is_equal_approx(float(award["bonus_pct"]), EXPECTED[rank]), "production route bonus rank %d" % rank)
-		var unrelated: Dictionary = route._resolve_route_currency_contact_award("muhon", 100, "mc-muhon")
-		_expect(int(unrelated["amount"]) == 100, "gold lane must not change unowned Muhon pickup")
-	_expect(int(route._resolve_route_currency_contact_award("gold", 0, "mc-zero")["amount"]) == 0, "zero pickup must remain zero")
+		_expect(is_equal_approx(actual, EXPECTED[maxi(1, rank)]), "gold route-scatter progression rank %d" % rank)
+		# 2026-09-22: the lane is a route scatter COUNT scale (×(1 + pct/100)) fed into begin(), not a contact award.
+		var kind_scales: Dictionary = route._route_scatter_kind_count_scales()
+		if rank == 0:
+			_expect(kind_scales.is_empty(), "unowned gold lane must add no scatter scale entry")
+		else:
+			_expect(is_equal_approx(float(kind_scales.get("gold", 0.0)), 1.0 + EXPECTED[rank] / 100.0), "production route gold scatter scale rank %d must use approved lane (%s)" % [rank, str(kind_scales)])
+		_expect(not kind_scales.has("muhon"), "gold lane must not add a Muhon scatter scale")
+		_expect(PickupState.scaled_pickup_count(2, float(kind_scales.get("gold", 1.0))) == int(round(2.0 * (1.0 + EXPECTED[rank] / 100.0))), "2 base gold pickups scale to round(2 × (1 + pct/100)) at rank %d" % rank)
+	_expect(PickupState.scaled_pickup_count(0, 2.5) == 0, "zero base count must remain zero")
 	var snapshots: Array = []
 	var hangul := RegEx.new()
 	hangul.compile("[가-힣]")

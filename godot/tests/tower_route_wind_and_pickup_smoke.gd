@@ -177,7 +177,7 @@ func _init() -> void:
 	_verify_pickup_roll_layout_and_rng()
 	_verify_swept_pickup_contact()
 	_verify_currency_collection_and_double_consume_guard()
-	_verify_mugong_route_currency_contact_bonus_scope()
+	_verify_mugong_route_scatter_count_scope()
 	_verify_currency_feedback_budget_lifetime_and_rng_isolation()
 	_verify_active_item_bag_open_and_full_boundaries()
 	_verify_wrap_preserves_one_shot_pickups_until_target_cleanup()
@@ -632,7 +632,7 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 	)
 
 
-func _verify_mugong_route_currency_contact_bonus_scope() -> void:
+func _verify_mugong_route_scatter_count_scope() -> void:
 	_leg_count += 1
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var flow := TowerAscentFlowOwner.new()
@@ -647,82 +647,136 @@ func _verify_mugong_route_currency_contact_bonus_scope() -> void:
 	registry.instances["game_audio"] = PickupGameAudio.new()
 	_expect(
 		flow.ensure_run_started(owner, {
-			"run_id": "route-pickup-mugong-bonus",
+			"run_id": "route-pickup-mugong-scatter",
 			"run_state": {"gold": 10, "muhon": 20},
 		}),
-		"Mugong route-contact fixture run must start"
+		"Mugong route-scatter fixture run must start"
 	)
 	flow.set("_active_owner", owner)
 	flow.set("_active_registry", registry)
+	# 사용자 2026-09-22: 취금결·낙성결의 노드 선택 레인은 접촉 지급량이 아니라 삼라만상과 같은
+	# 흩뿌리기 개수 배율이다. 3성 = 금화 +150% (×2.5) / 무혼 +120% (×2.2).
+	var kind_scales: Dictionary = flow.call("_route_scatter_kind_count_scales")
+	_expect(
+		kind_scales.size() == 2
+		and is_equal_approx(float(kind_scales.get("gold", 0.0)), 2.5)
+		and is_equal_approx(float(kind_scales.get("muhon", 0.0)), 2.2),
+		"3-star 취금결/낙성결 must resolve gold ×2.5 and Muhon ×2.2 scatter scales (%s)" % str(kind_scales)
+	)
+	var seed_value := 44331
+	var candidates: Array[Dictionary] = [{
+		"name": "gauge_charge",
+		"type": "active",
+		"chance": 1.0,
+	}]
+	var base_state := TowerAscentRoutePickupState.new()
+	_expect(
+		bool(_begin_pickup_state(base_state, seed_value).get("accepted", false)),
+		"baseline (unowned) route pickups must roll"
+	)
 	var state: Object = flow.get("_route_pickup_state")
 	var feedback_state: Object = flow.get("_route_pickup_feedback_state")
 	var gameplay_rng_before: Dictionary = flow.get("_gameplay_rng_state").duplicate(true)
 	feedback_state.begin_route(gameplay_rng_before)
 	_expect(
-		bool(_begin_pickup_state(state, 44331).get("accepted", false)),
-		"Mugong route-contact pickups must roll"
+		bool(state.begin(
+			{"seed": seed_value, "state": seed_value},
+			_route_targets(),
+			candidates,
+			null,
+			TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH,
+			1.0,
+			kind_scales
+		).get("accepted", false)),
+		"Mugong-scaled route pickups must roll"
 	)
+	var base_pickups: Array[Dictionary] = base_state.get_pickups()
+	var scaled_pickups: Array[Dictionary] = state.get_pickups()
+	var base_gold := _count_pickup_kind(base_pickups, TowerAscentRoutePickupState.KIND_GOLD)
+	var base_muhon := _count_pickup_kind(base_pickups, TowerAscentRoutePickupState.KIND_MUHON)
+	var scaled_gold := _count_pickup_kind(scaled_pickups, TowerAscentRoutePickupState.KIND_GOLD)
+	var scaled_muhon := _count_pickup_kind(scaled_pickups, TowerAscentRoutePickupState.KIND_MUHON)
+	_expect(
+		scaled_gold > base_gold
+		and scaled_gold == TowerAscentRoutePickupState.scaled_pickup_count(base_gold, 2.5),
+		"3-star 취금결 must scatter round(base × 2.5) gold pickups (%d -> %d)" % [base_gold, scaled_gold]
+	)
+	_expect(
+		scaled_muhon > base_muhon
+		and scaled_muhon == TowerAscentRoutePickupState.scaled_pickup_count(base_muhon, 2.2),
+		"3-star 낙성결 must scatter round(base × 2.2) Muhon pickups (%d -> %d)" % [base_muhon, scaled_muhon]
+	)
+	_expect(
+		_count_pickup_kind(scaled_pickups, TowerAscentRoutePickupState.KIND_ACTIVE_ITEM) == 1,
+		"kind scales must not multiply the active-item bag"
+	)
+	# 미보유 스트림 보존: 기본 픽업(자리·순서·아이템)은 앞쪽에 그대로 있고 추가분은 뒤에 붙는다.
+	var prefix_preserved := scaled_pickups.size() >= base_pickups.size()
+	for index in range(base_pickups.size()):
+		if prefix_preserved and scaled_pickups[index] != base_pickups[index]:
+			prefix_preserved = false
+	_expect(prefix_preserved, "kind scales must append extras after the unowned base stream")
+	# 개당 양은 그대로: 접촉 시 금화 100·무혼 1 을 정확히 한 번 지급한다(지급량 보너스 없음).
 	var currency_ids: Array[String] = []
 	var expected_gold := 10
 	var expected_muhon := 20
-	var gold_contacts := 0
-	var muhon_contacts := 0
-	for pickup in state.get_pickups():
+	for pickup in scaled_pickups:
 		var pickup_kind := str(pickup.get("kind", ""))
-		if not pickup_kind in [
-			TowerAscentRoutePickupState.KIND_GOLD,
-			TowerAscentRoutePickupState.KIND_MUHON,
-		]:
-			continue
-		var pickup_id := str(pickup.get("id", ""))
-		var award: Dictionary = flow.call(
-			"_resolve_route_currency_contact_award",
-			pickup_kind,
-			int(pickup.get("amount", 0)),
-			pickup_id
-		)
-		currency_ids.append(pickup_id)
 		if pickup_kind == TowerAscentRoutePickupState.KIND_GOLD:
-			gold_contacts += 1
-			expected_gold += int(award.get("amount", 0))
-			_expect(
-				is_equal_approx(float(award.get("bonus_pct", 0.0)), 150.0),
-				"3-star gold route contact must resolve the 150-percent 취금결 lane"
-			)
-			_expect(int(award.get("amount", 0)) == 250, "3-star gold contact must turn 100 into 250")
+			expected_gold += 100
+		elif pickup_kind == TowerAscentRoutePickupState.KIND_MUHON:
+			expected_muhon += 1
 		else:
-			muhon_contacts += 1
-			expected_muhon += int(award.get("amount", 0))
-			_expect(
-				is_equal_approx(float(award.get("bonus_pct", 0.0)), 120.0),
-				"3-star Muhon route contact must resolve the 120-percent 낙성결 lane"
-			)
-			_expect(
-				int(award.get("amount", 0)) in [2, 3]
-				and is_equal_approx(float(award.get("fractional_part", 0.0)), 0.2),
-				"3-star indivisible Muhon must preserve a deterministic 120-percent fractional award (1 -> 2.2)"
-			)
-	_expect(gold_contacts > 0 and muhon_contacts > 0, "Mugong fixture must exercise both route currencies")
+			continue
+		_expect(
+			int(pickup.get("amount", 0)) == (100 if pickup_kind == TowerAscentRoutePickupState.KIND_GOLD else 1),
+			"Mugong kind scales must leave per-pickup amounts at 100 gold / 1 Muhon"
+		)
+		currency_ids.append(str(pickup.get("id", "")))
 	flow.call("_collect_route_pickup_contacts", currency_ids)
 	var contact_balances: Dictionary = flow.get_run_state_snapshot()
 	_expect(
 		int(contact_balances.get("gold", 0)) == expected_gold
 		and int(contact_balances.get("muhon", 0)) == expected_muhon,
-		"production contact traversal must credit the resolved Mugong-lane awards exactly once"
+		"production contact traversal must credit exactly 100 gold / 1 Muhon per scattered pickup (%s)" % str(contact_balances)
 	)
 	_expect(
 		flow.get("_gameplay_rng_state") == gameplay_rng_before,
-		"deterministic fractional Muhon rounding must not advance gameplay RNG"
+		"kind-scaled contact traversal must not advance gameplay RNG"
 	)
-	var direct_gold: Dictionary = flow.call("collect_gold", 100)
-	var direct_muhon: Dictionary = flow.call("collect_muhon", 1, owner)
-	var direct_balances: Dictionary = flow.get_run_state_snapshot()
+	# 역방향: 취금결만 보유하면 무혼 개수는 기본 그대로, 미보유면 배율 항목이 없다.
+	runtime_perk_state.runtime_skill_levels = {"gold_digger": 1}
+	var gold_only_scales: Dictionary = flow.call("_route_scatter_kind_count_scales")
 	_expect(
-		bool(direct_gold.get("accepted", false))
-		and bool(direct_muhon.get("accepted", false))
-		and int(direct_balances.get("gold", 0)) == expected_gold + 100
-		and int(direct_balances.get("muhon", 0)) == expected_muhon + 1,
-		"reverse leg: generic non-contact currency awards must receive zero route Mugong bonus"
+		gold_only_scales.size() == 1 and is_equal_approx(float(gold_only_scales.get("gold", 0.0)), 1.4),
+		"1-star 취금결 alone must resolve only the gold ×1.4 scale (%s)" % str(gold_only_scales)
+	)
+	var gold_only_state := TowerAscentRoutePickupState.new()
+	gold_only_state.begin(
+		{"seed": seed_value, "state": seed_value},
+		_route_targets(),
+		candidates,
+		null,
+		TowerAscentTuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH,
+		1.0,
+		gold_only_scales
+	)
+	_expect(
+		_count_pickup_kind(gold_only_state.get_pickups(), TowerAscentRoutePickupState.KIND_MUHON) == base_muhon
+		and _count_pickup_kind(gold_only_state.get_pickups(), TowerAscentRoutePickupState.KIND_GOLD)
+			== TowerAscentRoutePickupState.scaled_pickup_count(base_gold, 1.4),
+		"reverse leg: the gold lane must not touch the Muhon scatter count"
+	)
+	runtime_perk_state.runtime_skill_levels = {}
+	_expect(
+		(flow.call("_route_scatter_kind_count_scales") as Dictionary).is_empty(),
+		"reverse leg: unowned Mugong must resolve no kind scale entries"
+	)
+	_expect(
+		is_equal_approx(TowerAscentRoutePickupState.kind_count_scale(4.0, {"muhon": 2.2}, "muhon"), 8.8)
+		and is_equal_approx(TowerAscentRoutePickupState.kind_count_scale(4.0, {"muhon": 2.2}, "gold"), 4.0)
+		and is_equal_approx(TowerAscentRoutePickupState.kind_count_scale(0.5, {"gold": 0.5}, "gold"), 1.0),
+		"kind_count_scale must multiply 삼라만상 by the kind scale and clamp both at 1.0"
 	)
 
 

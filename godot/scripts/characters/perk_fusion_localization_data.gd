@@ -526,7 +526,7 @@ const BYPRODUCT_DETAILS := {
 
 const OPTION_LABELS := {
 	"zh": {
-		"route_contact_muhon_bonus_pct": "路线接触武魂", "route_contact_gold_bonus_pct": "路线接触金币",
+		"route_contact_muhon_bonus_pct": "路线武魂数量", "route_contact_gold_bonus_pct": "路线金币数量",
 		"runtime_skill_bonus": "效果数值", "star_bonus_pct": "武魂加成", "trigger_chance_pct": "触发概率", "invincible_duration_sec": "无敌持续时间",
 		"boomerang_knockback_pct": "回旋镖击退", "boomerang_stun_pct": "回旋镖眩晕概率", "boomerang_launch_speed_pct": "回旋镖发射速度", "boomerang_homing_pct": "回旋镖追踪力", "boomerang_spawn_bonus_pct": "回旋镖生成量",
 		"auto_dash_token_count": "自动冲刺令牌", "auto_dash_cooldown_sec": "自动冲刺冷却", "attraction_range": "吸引范围", "bonus_perk_chance": "额外特性概率", "fusion_rare_slot_bonus_pct": "合一稀有槽概率", "fusion_byproduct_count_shift_pct": "合一多结果权重", "chargebag_pct": "充能袋加成", "gauge_preserve_pct": "能量保留量",
@@ -536,7 +536,7 @@ const OPTION_LABELS := {
 		"knee_charge_pct": "护膝充能量", "soul_burst_gauge_cost": "灵魂爆发能量消耗", "stun_resist_pct": "眩晕抗性", "knockback_resist_pct": "击退抗性", "posture_correction_pct": "架势校正", "mist_trigger_chance_pct": "毒雾触发概率", "mist_duration_sec": "毒雾持续时间", "perk_level_bonus": "特性有效等级加成", "sage_speed_penalty_pct": "贤者戒指速度惩罚", "sage_body_penalty_pct": "贤者戒指体型惩罚",
 	},
 	"ja": {
-		"route_contact_muhon_bonus_pct": "ルート接触武魂", "route_contact_gold_bonus_pct": "ルート接触ゴールド",
+		"route_contact_muhon_bonus_pct": "ルート武魂の個数", "route_contact_gold_bonus_pct": "ルート金貨の個数",
 		"runtime_skill_bonus": "効果値", "star_bonus_pct": "武魂ボーナス", "trigger_chance_pct": "発動率", "invincible_duration_sec": "無敵時間",
 		"boomerang_knockback_pct": "ブーメランノックバック", "boomerang_stun_pct": "ブーメラン気絶率", "boomerang_launch_speed_pct": "ブーメラン射出速度", "boomerang_homing_pct": "ブーメラン誘導力", "boomerang_spawn_bonus_pct": "ブーメラン生成量",
 		"auto_dash_token_count": "自動ダッシュトークン", "auto_dash_cooldown_sec": "自動ダッシュ再使用時間", "attraction_range": "吸引範囲", "bonus_perk_chance": "追加パーク率", "fusion_rare_slot_bonus_pct": "合一希少枠率", "fusion_byproduct_count_shift_pct": "合一複数結果比率", "chargebag_pct": "チャージバッグボーナス", "gauge_preserve_pct": "ゲージ保持量",
@@ -546,7 +546,7 @@ const OPTION_LABELS := {
 		"knee_charge_pct": "ニーパッド充填量", "soul_burst_gauge_cost": "ソウルバーストのゲージ消費量", "stun_resist_pct": "気絶耐性", "knockback_resist_pct": "ノックバック耐性", "posture_correction_pct": "姿勢補正", "mist_trigger_chance_pct": "毒霧発動率", "mist_duration_sec": "毒霧持続時間", "perk_level_bonus": "パーク有効レベルボーナス", "sage_speed_penalty_pct": "賢者の指輪の速度ペナルティ", "sage_body_penalty_pct": "賢者の指輪の体格ペナルティ",
 	},
 	"es": {
-		"route_contact_muhon_bonus_pct": "Muhon por contacto de ruta", "route_contact_gold_bonus_pct": "Oro por contacto de ruta",
+		"route_contact_muhon_bonus_pct": "Cantidad de Muhon en la ruta", "route_contact_gold_bonus_pct": "Cantidad de oro en la ruta",
 		"runtime_skill_bonus": "Valor del efecto", "star_bonus_pct": "Bonificación de alma marcial", "trigger_chance_pct": "Probabilidad de activación", "invincible_duration_sec": "Duración de invencibilidad",
 		"boomerang_knockback_pct": "Empuje del bumerán", "boomerang_stun_pct": "Probabilidad de aturdir del bumerán", "boomerang_launch_speed_pct": "Velocidad de lanzamiento del bumerán", "boomerang_homing_pct": "Guiado del bumerán", "boomerang_spawn_bonus_pct": "Cantidad de bumeranes",
 		"auto_dash_token_count": "Tokens de impulso automático", "auto_dash_cooldown_sec": "Recarga del impulso automático", "attraction_range": "Alcance de atracción", "bonus_perk_chance": "Probabilidad de ventaja adicional", "fusion_rare_slot_bonus_pct": "Probabilidad de ranura rara de fusión", "fusion_byproduct_count_shift_pct": "Proporción de resultados múltiples", "chargebag_pct": "Bonificación de bolsa de carga", "gauge_preserve_pct": "Energía conservada",
@@ -556,7 +556,7 @@ const OPTION_LABELS := {
 		"knee_charge_pct": "Carga de rodillera", "soul_burst_gauge_cost": "Coste de energía de Explosión de alma", "stun_resist_pct": "Resistencia al aturdimiento", "knockback_resist_pct": "Resistencia al empuje", "posture_correction_pct": "Corrección de postura", "mist_trigger_chance_pct": "Activación de niebla tóxica", "mist_duration_sec": "Duración de niebla tóxica", "perk_level_bonus": "Bonificación de nivel efectivo", "sage_speed_penalty_pct": "Penalización de velocidad del anillo sabio", "sage_body_penalty_pct": "Penalización de tamaño del anillo sabio",
 	},
 	"pt-BR": {
-		"route_contact_muhon_bonus_pct": "Muhon por contato de rota", "route_contact_gold_bonus_pct": "Ouro por contato de rota",
+		"route_contact_muhon_bonus_pct": "Quantidade de Muhon na rota", "route_contact_gold_bonus_pct": "Quantidade de ouro na rota",
 		"runtime_skill_bonus": "Valor do efeito", "star_bonus_pct": "Bônus de alma marcial", "trigger_chance_pct": "Chance de ativação", "invincible_duration_sec": "Duração da invencibilidade",
 		"boomerang_knockback_pct": "Repulsão do bumerangue", "boomerang_stun_pct": "Chance de atordoar do bumerangue", "boomerang_launch_speed_pct": "Velocidade de lançamento do bumerangue", "boomerang_homing_pct": "Rastreamento do bumerangue", "boomerang_spawn_bonus_pct": "Quantidade de bumerangues",
 		"auto_dash_token_count": "Tokens de impulso automático", "auto_dash_cooldown_sec": "Recarga do impulso automático", "attraction_range": "Alcance de atração", "bonus_perk_chance": "Chance de vantagem extra", "fusion_rare_slot_bonus_pct": "Chance do espaço raro da fusão", "fusion_byproduct_count_shift_pct": "Proporção de resultados múltiplos", "chargebag_pct": "Bônus da bolsa de carga", "gauge_preserve_pct": "Energia preservada",
@@ -566,7 +566,7 @@ const OPTION_LABELS := {
 		"knee_charge_pct": "Carga da joelheira", "soul_burst_gauge_cost": "Custo de energia da Explosão da alma", "stun_resist_pct": "Resistência a atordoamento", "knockback_resist_pct": "Resistência a repulsão", "posture_correction_pct": "Correção de postura", "mist_trigger_chance_pct": "Ativação da névoa tóxica", "mist_duration_sec": "Duração da névoa tóxica", "perk_level_bonus": "Bônus de nível efetivo", "sage_speed_penalty_pct": "Penalidade de velocidade do anel sábio", "sage_body_penalty_pct": "Penalidade de tamanho do anel sábio",
 	},
 	"ru": {
-		"route_contact_muhon_bonus_pct": "Мухон за контакт на маршруте", "route_contact_gold_bonus_pct": "Золото за контакт на маршруте",
+		"route_contact_muhon_bonus_pct": "Количество мухона на маршруте", "route_contact_gold_bonus_pct": "Количество золота на маршруте",
 		"runtime_skill_bonus": "Величина эффекта", "star_bonus_pct": "Бонус боевого духа", "trigger_chance_pct": "Шанс срабатывания", "invincible_duration_sec": "Длительность неуязвимости",
 		"boomerang_knockback_pct": "Отбрасывание бумеранга", "boomerang_stun_pct": "Шанс оглушения бумерангом", "boomerang_launch_speed_pct": "Скорость запуска бумеранга", "boomerang_homing_pct": "Наведение бумеранга", "boomerang_spawn_bonus_pct": "Количество бумерангов",
 		"auto_dash_token_count": "Жетоны авто-рывка", "auto_dash_cooldown_sec": "Перезарядка авто-рывка", "attraction_range": "Радиус притяжения", "bonus_perk_chance": "Шанс дополнительного перка", "fusion_rare_slot_bonus_pct": "Шанс редкого слота слияния", "fusion_byproduct_count_shift_pct": "Доля нескольких результатов", "chargebag_pct": "Бонус сумки заряда", "gauge_preserve_pct": "Сохранённая энергия",

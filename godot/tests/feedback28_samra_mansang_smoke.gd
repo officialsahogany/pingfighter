@@ -4,7 +4,8 @@ extends SceneTree
 # (사용자 결정 9/17: 양이 아니라 개수.) 카탈로그(절세무공 명단 15, 1레벨, 유효경지 면제)·값표(route_scatter_count_bonus_pct 300)·
 # 현지화 6개 언어·승리 보상 픽 절세무공 후보(supreme lane)·배치(tower_ascent_route_pickup_state.begin count_scale: 금화/무혼
 # 기본 개수의 4배, 미보유 스트림(기본 자리·순서·아이템) 보존, 자리 부족은 경로 거부가 아니라 중단, 불씨도 4개)·
-# 호출 경로(_begin_route_aim 이 _route_scatter_count_scale() 을 begin 에 넘긴다)·개당 양은 그대로(접촉 보상 100/1, 불씨 +1)·
+# 호출 경로(_begin_route_aim 이 _route_scatter_count_scale() 을 begin 에 넘긴다)·개당 양은 그대로(금화 100/무혼 1, 불씨 +1)·
+# 2026-09-22: 취금결·낙성결의 노드 선택 레인도 개수 배율이 되어 같은 begin 에 종류별 배율(kind_count_scales)로 곱해 들어간다.
 # 미보유 무변. 아이콘(코덱스 승격 accepted/feedback28): 정적 128×128 + 8×1 시트 1024×128, 250ms 케이던스, 8프레임 서로 다름,
 # 보스 상자 절세무공 명단(MYTHIC_PERK_IDS) 편입·획득 연출 시트 경로 일치.
 const Catalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
@@ -140,7 +141,7 @@ func _count_scale_owner() -> void:
 	_expect(is_equal_approx(route._route_scatter_count_scale(), 4.0), "owned: count scale 4.0 (%s)" % route._route_scatter_count_scale())
 	# 호출 경로: 경로 진입이 배율을 배치 begin 에 넘긴다(GRT-048 caller-path).
 	var source: String = FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
-	_expect(source.contains("PlayfieldWidthPolicy.get_width(_active_owner),\n\t\t_route_scatter_count_scale()\n\t)"), "_begin_route_aim passes the count scale into _route_pickup_state.begin")
+	_expect(source.contains("PlayfieldWidthPolicy.get_width(_active_owner),\n\t\t_route_scatter_count_scale(),\n\t\t_route_scatter_kind_count_scales()\n\t)"), "_begin_route_aim passes the count scale and the per-kind scales into _route_pickup_state.begin")
 	_expect(PickupState.scaled_pickup_count(2, 4.0) == 8 and PickupState.scaled_pickup_count(5, 4.0) == 20 and PickupState.scaled_pickup_count(3, 1.0) == 3 and PickupState.scaled_pickup_count(3, 0.5) == 3 and PickupState.scaled_pickup_count(0, 4.0) == 0, "scaled_pickup_count: ×4 rounds, never below base, zero stays zero")
 
 
@@ -208,18 +209,34 @@ func _ember_count() -> void:
 
 
 func _amounts_unchanged() -> void:
-	# 개당 양은 손대지 않는다: 접촉 보상(금화 100/무혼 1)과 불씨 +1 은 보유 여부와 무관.
+	# 개당 양은 손대지 않는다: 금화 100/무혼 1 과 불씨 +1 은 보유 여부와 무관. 취금결·낙성결의 노드 선택 레인도
+	# 2026-09-22 부터 개수 배율(_route_scatter_kind_count_scales → begin kind_count_scales)이라 접촉 지급량 헬퍼는 없다.
 	var registry := Registry.new()
 	var runtime := RuntimeState.new()
 	registry.state = runtime
 	var route := RouteOwner.new()
 	route._active_registry = registry
 	runtime.runtime_skill_levels = {PERK_ID: 1}
-	_expect(int(route._resolve_route_currency_contact_award("gold", 100, "d1c-gold")["amount"]) == 100 and int(route._resolve_route_currency_contact_award("muhon", 1, "d1c-muhon")["amount"]) == 1, "owned: per-pickup amounts stay 100 gold / 1 muhon")
+	_expect((route._route_scatter_kind_count_scales() as Dictionary).is_empty(), "owned samra alone: no per-kind scale entries")
 	runtime.runtime_skill_levels = {PERK_ID: 1, "gold_digger": 1}
-	_expect(int(route._resolve_route_currency_contact_award("gold", 100, "d1c-stack")["amount"]) == 140, "the gold contact bonus alone still applies (140)")
+	var kind_scales: Dictionary = route._route_scatter_kind_count_scales()
+	_expect(kind_scales.size() == 1 and is_equal_approx(float(kind_scales.get("gold", 0.0)), 1.4), "samra + 1-star gold_digger: only the gold kind scale 1.4 (%s)" % str(kind_scales))
+	var seed_value := _find_small_seed()
+	var state: Object = PickupState.new()
+	var roll: Dictionary = state.begin({"seed": seed_value, "state": seed_value}, _targets(), _candidates(), RunStateStub.new(), Tuning.PlayfieldWidthPolicy.DEFAULT_PLAYFIELD_WIDTH, 4.0, kind_scales)
+	_expect(bool(roll.get("accepted", false)) and _count(state.get_pickups(), PickupState.KIND_GOLD) > 0 and _count(state.get_pickups(), PickupState.KIND_MUHON) > 0, "stacked (samra ×4 × gold_digger ×1.4) route must roll gold and muhon pickups")
+	for pickup in state.get_pickups():
+		var kind := str(pickup.get("kind", ""))
+		if kind == PickupState.KIND_GOLD:
+			_expect(int(pickup.get("amount", 0)) == 100, "owned: every gold pickup stays 100")
+		elif kind == PickupState.KIND_MUHON:
+			_expect(int(pickup.get("amount", 0)) == 1, "owned: every muhon pickup stays 1")
+	var base_state: Object = PickupState.new()
+	base_state.begin({"seed": seed_value, "state": seed_value}, _targets(), _candidates(), RunStateStub.new())
+	var base_gold := _count(base_state.get_pickups(), PickupState.KIND_GOLD)
+	_expect(_count(state.get_pickups(), PickupState.KIND_GOLD) == PickupState.scaled_pickup_count(base_gold, 4.0 * 1.4), "the gold lane stacks multiplicatively with samra on the gold count (%d -> %d)" % [base_gold, _count(state.get_pickups(), PickupState.KIND_GOLD)])
 	var source: String = FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd")
-	_expect(source.contains("_run_state.apply_ember_delta(1, \"pickup\")") and not source.contains("_scale_route_scatter_amount"), "an ember pickup grants +1; no amount scaling remains")
+	_expect(source.contains("_run_state.apply_ember_delta(1, \"pickup\")") and not source.contains("_scale_route_scatter_amount") and not source.contains("_resolve_route_currency_contact_award"), "an ember pickup grants +1; no amount scaling or contact-award helper remains")
 
 
 func _find_small_seed() -> int:
