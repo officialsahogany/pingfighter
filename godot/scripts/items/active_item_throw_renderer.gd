@@ -13,8 +13,9 @@ const SlipRenderer := preload("res://scripts/items/active_item_throw_slip_render
 const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 const AimGaugeDrawer := preload("res://scripts/hud/aim_gauge_drawer.gd")
 
-# 포인터 조준 홀드 동안 아이템을 든 높이(와인드업 포즈 곡선의 정점).
-const AIM_HOLD_PREVIEW_PROGRESS := 0.5
+# 포인터 조준 홀드 동안 아이템은 손(발사점)에 쥔 채 쉰다(포즈 곡선 0). 클릭이 종전 와인드업을
+# 처음부터 재생하므로 들어올림이 여기서 이어진다.
+const AIM_HOLD_PREVIEW_PROGRESS := 0.0
 
 const TEAR_GAS_ICON_PATH := ActiveItemCatalog.TEAR_GAS_ICON_PATH
 const BOOMERANG_ICON_PATH := ActiveItemCatalog.BOOMERANG_ICON_PATH
@@ -258,7 +259,7 @@ func _draw_grenade_throw_windups(canvas: CanvasItem, pending_throws: Array, shak
 		var progress: float = clamp(float(now_msec - start_msec) / float(duration_msec), 0.0, 1.0)
 		var aim_hold: bool = ActiveItemThrowAim.is_hold(pending_throw)
 		if aim_hold:
-			# 조준 중엔 시계가 멈춰 있다 — 아이템을 든 채로 화살표가 마우스를 따른다.
+			# 조준 중엔 시계가 멈춰 있다 — 아이템을 손에 쥔 채로 화살표가 마우스를 따른다.
 			progress = AIM_HOLD_PREVIEW_PROGRESS
 		var pending_start_pos: Vector2 = _get_vector2(pending_throw, "start_position", Vector2.ZERO) + shake_offset
 		var launch_pos: Vector2 = _get_windup_preview_launch_position(pending_start_pos, item_name)

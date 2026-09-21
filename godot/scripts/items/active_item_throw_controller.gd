@@ -473,8 +473,9 @@ func _update_aim_hold(owner: Object, registry: Object) -> void:
 		)
 
 
-# 클릭 확정: 화살표 방향선이 아이템 착지 줄과 만나는 x 를 목표로 잡고 릴리즈 구간
-# (와인드업 마지막 30%)을 연다. 이 구간만 종전처럼 플레이어 제어가 잠긴다.
+# 클릭 확정: 화살표 방향선이 아이템 착지 줄과 만나는 x 를 목표로 잡고 종전 와인드업
+# (준비동작 전체: 들어올림 → 유지 → 릴리즈)을 처음부터 재생한다. 이 동안만 종전처럼
+# 플레이어 제어가 잠긴다.
 func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, registry: Object) -> bool:
 	var index: int = throw_query.find_aim_hold_index(self)
 	if index < 0:
@@ -491,7 +492,6 @@ func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, regist
 	var target := Vector2(ActiveItemThrowAim.landing_x(start_position, angle_degrees, landing_y), landing_y)
 	target = throw_activation.resolve_aimed_target(self, owner, registry, item_name, target)
 	var windup_msec: int = max(1, int(pending_throw.get("windup_msec", GRENADE_THROW_WINDUP_MSEC)))
-	var release_msec: int = max(1, int(ceil(float(windup_msec) * ActiveItemThrowAim.RELEASE_PHASE_RATIO)))
 	var now_msec: int = Time.get_ticks_msec()
 	pending_throw["start_position"] = start_position
 	pending_throw["target_position"] = target
@@ -499,9 +499,8 @@ func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, regist
 	pending_throw[ActiveItemThrowAim.ANGLE_KEY] = angle_degrees
 	pending_throw[ActiveItemThrowAim.HOLD_KEY] = false
 	pending_throw[ActiveItemThrowAim.POINTER_AIMED_KEY] = true
-	# 포즈 곡선의 릴리즈 구간(0.7→1.0)에서 이어 재생한다.
-	pending_throw["start_msec"] = now_msec - (windup_msec - release_msec)
-	pending_throw["release_msec"] = now_msec + release_msec
+	pending_throw["start_msec"] = now_msec
+	pending_throw["release_msec"] = now_msec + windup_msec
 	throw_activation.play_throw_before_audio(registry)
 	return true
 

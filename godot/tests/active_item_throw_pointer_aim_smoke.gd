@@ -4,7 +4,7 @@ extends SceneTree
 # 계약: (1) 포인터가 없으면 종전처럼 즉시 와인드업(자동 목표) — 픽스처·헤드리스 무변.
 # (2) 포인터가 있으면 투척류는 무장 홀드로 남고 시계로 릴리즈되지 않으며 플레이어 제어를 잠그지 않는다.
 # (3) 홀드 중 화살표는 포인터를 따르고 부채꼴(±55°) 밖으로 접힌다.
-# (4) 좌클릭 확정 = 방향선 × 착지 줄 교점이 목표, 릴리즈 구간(와인드업 30%)만 잠금, 조준 오차 0.
+# (4) 좌클릭 확정 = 방향선 × 착지 줄 교점이 목표, 종전 와인드업(준비동작 전체) 동안만 잠금, 조준 오차 0.
 # (5) 같은 번호키 재입력 = 취소 + 아이템·쿨다운 앵커·기력 보너스 복구.
 # (6) 입력 라우터는 좌클릭 press 만 받고 캐릭터 입력 리더의 주 포인터를 억제한다.
 # (7) 부메랑·귀주뢰는 포인터가 있어도 종전 즉시 경로.
@@ -282,15 +282,14 @@ func _verify_click_confirms_direction_landing_row_and_release_phase() -> void:
 	var windup: int = int(pending.get("windup_msec", 0))
 	var release_msec: int = int(pending.get("release_msec", 0))
 	var start_msec: int = int(pending.get("start_msec", 0))
-	_expect(release_msec - start_msec == windup, "confirm must keep the full windup span so the pose curve resumes at its release phase")
+	_expect(release_msec - start_msec == windup, "confirm must keep the full windup span")
 	var release_delta: int = release_msec - before_msec
-	var expected_release: int = int(ceil(float(windup) * ActiveItemThrowAim.RELEASE_PHASE_RATIO))
-	_expect(release_delta >= expected_release - 1 and release_delta <= expected_release + 40, "confirm must open only the release phase (%d ms), got %d" % [expected_release, release_delta])
-	_expect(controller.is_player_control_locked(), "release phase locks player control like the classic windup")
+	_expect(release_delta >= windup - 1 and release_delta <= windup + 40, "confirm must replay the whole classic windup (%d ms) so the throw preparation motion is kept, got %d" % [windup, release_delta])
+	_expect(controller.is_player_control_locked(), "the windup after the click locks player control like the classic throw")
 	_expect(registry.audio.calls.has("play_throw_before"), "confirm plays the throw-before cue")
 	var context: Dictionary = controller.get_actor_draw_context()
-	_expect(bool(context.get("active_item_throw_windup_active", false)), "release phase drives the player throw pose")
-	_expect(float(context.get("active_item_throw_windup_progress", 0.0)) >= 0.69, "release phase pose progress must start at the hold->release boundary (>=0.7)")
+	_expect(bool(context.get("active_item_throw_windup_active", false)), "the windup after the click drives the player throw pose")
+	_expect(float(context.get("active_item_throw_windup_progress", 1.0)) <= 0.1, "pose progress must start from the raise phase (0) so the preparation motion plays, got %f" % float(context.get("active_item_throw_windup_progress", 1.0)))
 	_expect(not controller.confirm_aim_hold(pointer, owner, registry), "a second click has nothing to confirm")
 
 

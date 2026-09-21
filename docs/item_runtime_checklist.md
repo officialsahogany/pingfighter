@@ -716,11 +716,12 @@ These are the bugs most likely to survive a "looks registered" pass:
   `active_item_throw_aim.is_pointer_aim_available()` holds (window,
   non-headless, no gamepad use press, in-tree owner) the pending throw is
   stored with `aim_hold = true` and the sentinel release clock: no
-  wall-clock release, no player-control lock, the item is drawn raised with
-  the fan + arrow gauge above the player, and the arrow follows the
+  wall-clock release, no player-control lock, the item rests at the hand
+  under the fan + arrow gauge above the player, and the arrow follows the
   pointer each physics tick. `battle_active_item_throw_aim_input_router.gd`
   confirms on the left press (landing x = aim line at the item landing
-  row, aim error scaled to 0, release phase = last 30% of the windup, the
+  row, aim error scaled to 0, the full classic windup replayed from the
+  click so the preparation motion is kept (user 2026-09-22), the
   character reader primary pointer suppressed). The same slot number key
   cancels and refunds item / cooldown anchor / gauge bonus / tower record
   through `active_item_runtime.cancel_throw_aim_hold()`; round end keeps
