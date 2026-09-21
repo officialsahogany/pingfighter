@@ -104,7 +104,7 @@ func _check_training() -> void:
 func _check_knee() -> void:
 	for index in range(4):
 		_check(is_equal_approx(Progression.get_value("knee_pads", "knee_charge_pct", index + 1),
-			[50.0, 100.0, 170.0, 205.0][index]), "A4 knee level %d" % (index + 1))
+			[120.0, 180.0, 300.0, 360.0][index]), "A4 knee level %d" % (index + 1))
 
 
 func _check_recovery() -> void:

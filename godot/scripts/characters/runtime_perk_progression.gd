@@ -199,8 +199,6 @@ static var PROGRESSIONS: Dictionary = {
 	# average step, made explicit here so shrinking the table in S3 cannot
 	# silently change overflow. level_zero="first" preserves the existing
 	# PerkConversionValues clamp-to-Lv.1 behavior for direct raw queries.
-	# route_contact_*_bonus_pct: 노드 선택 경로에 흩뿌려지는 해당 통화 픽업 개수 배율(삼라만상과 곱).
-	# 사용자 2026-09-22 결정으로 접촉 지급량 → 개수 증가로 바뀌었고, id 는 융합 기록·저장 호환용으로 유지한다.
 	"star_detector": _converted({
 		"star_bonus_pct": _converted_lane([6.0, 15.0, 25.0], 5.0),
 		"route_contact_muhon_bonus_pct": _converted_lane([30.0, 70.0, 120.0], 50.0),
@@ -255,7 +253,7 @@ static var PROGRESSIONS: Dictionary = {
 		"rainbow_glove_trigger_chance_pct": _converted_lane([2.0, 4.0, 7.0], 1.0, 100.0),
 		"rainbow_glove_cooldown_reduction_pct": _converted_lane([5.0, 12.0, 20.0], 3.0, 95.0),
 	}),
-	"knee_pads": _converted({"knee_charge_pct": _converted_lane([50.0, 100.0, 170.0], 35.0)}),
+	"knee_pads": _converted({"knee_charge_pct": _converted_lane([120.0, 180.0, 300.0], 60.0)}),
 	"soul_burst": _converted({"soul_burst_gauge_cost": _converted_lane([166.0, 137.0, 100.0], -17.5, INF, 0.0, POLARITY_LOWER_IS_BETTER)}),
 	"venom_mist_gauntlet": _converted({
 		"mist_trigger_chance_pct": _converted_lane([14.0, 32.0, 55.0], 8.75, 100.0),

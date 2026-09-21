@@ -274,7 +274,7 @@ func _verify_runtime_consumers_use_batch1_getters() -> void:
 		}
 	)
 	_expect(bool(knee_result.get("activated", false)), "ON Kick Charger perk should activate without old equipped gate")
-	_expect_close(float(knee_result.get("charge_amount", 0.0)), 42.0, "ON Kick Charger Lv5 should charge 70% of Soldier base gauge")
+	_expect_close(float(knee_result.get("charge_amount", 0.0)), 252.0, "ON Kick Charger Lv5 (300 + 60 + 60 percent) should charge 420% of Soldier base gauge")
 	_expect(knee_audio.active_item_calls == 1, "ON Kick Charger activation should still use routed audio")
 
 	var bulletproof_runtime: Object = _make_runtime({"bulletproof_hat": 5})

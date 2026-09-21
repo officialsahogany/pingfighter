@@ -52,6 +52,7 @@ const POST_MIGRATION_ADDITIVE_LANES := {
 const BALANCE_REDESIGNED_LANES := {
 	"item_luck/spawn_wait_reduction": true,
 	"training_mastery/training_amplify": true,
+	"knee_pads/knee_charge_pct": true,
 }
 
 # Ratio/rounding fixture classification. Every non-structural lane is checked
@@ -289,7 +290,7 @@ const S3_AUTHORED := {
 	"neural_helmet": {"aipill_gauge_reduction": [8.0, 17.0, 30.0], "aipill_ball_speed_bonus_pct": [3.0, 6.0, 10.0], "aipill_spawn_bonus_pct": [83.0, 191.0, 330.0]},
 	"commando_arm": {"throw_speed_pct": [6.0, 14.0, 24.0], "explosion_range_pct": [5.0, 10.0, 18.0], "smoke_duration_pct": [12.0, 28.0, 48.0], "prep_reduction_pct": [12.0, 28.0, 48.0]},
 	"rainbow_fur_glove": {"rainbow_glove_trigger_chance_pct": [2.0, 4.0, 7.0], "rainbow_glove_cooldown_reduction_pct": [5.0, 12.0, 20.0]},
-	"knee_pads": {"knee_charge_pct": [18.0, 41.0, 70.0]},
+	"knee_pads": {"knee_charge_pct": [120.0, 180.0, 300.0]},
 	"soul_burst": {"soul_burst_gauge_cost": [166.0, 137.0, 100.0]},
 	"venom_mist_gauntlet": {"mist_trigger_chance_pct": [14.0, 32.0, 55.0], "mist_duration_sec": [1.375, 3.19, 5.5]},
 	"sage_ring": {"trigger_chance_pct": [5.0, 5.0, 5.0], "perk_level_bonus": [1.0, 2.0, 3.0], "duration_sec": [2.5, 5.8, 10.0]},
@@ -582,6 +583,10 @@ func _s3_value(perk_id: String, lane_id: String, level: int) -> float:
 		return float(level) * 0.10
 	if key == "training_mastery/training_amplify":
 		return 0.70 + float(level - 3) * 0.20
+	if key == "knee_pads/knee_charge_pct":
+		# Feedback24 A (bb0ec01505) replaced the five-star equivalence; the
+		# 2026-09-22 user rebalance authored 120/180/300 with +60 overflow.
+		return 300.0 + float(level - 3) * 60.0
 	if _uses_direct_rank_contract(perk_id, lane_id):
 		return float(level)
 	return _legacy_value(perk_id, lane_id, level + 2)

@@ -93,7 +93,7 @@ func _init() -> void:
 	var converted := ConvertedKneeRuntime.new()
 	for index in range(4):
 		converted.level = index + 1
-		_expect_close(MythicItemKneePadsRuntime.new().get_charge_pct(converted), [50.0, 100.0, 170.0, 205.0][index], "A4 production converted knee level %d" % converted.level)
+		_expect_close(MythicItemKneePadsRuntime.new().get_charge_pct(converted), [120.0, 180.0, 300.0, 360.0][index], "A4 production converted knee level %d" % converted.level)
 	conversion_flags.debug_set_enabled(previous_conversion)
 	_verify_runtime_constant_ownership()
 	var catalog := MythicItemCatalog.new()
