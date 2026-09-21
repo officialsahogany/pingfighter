@@ -315,8 +315,18 @@ func _find_victory_margin_reward_record(resolution_id: String) -> Dictionary:
 	return {}
 
 
+# 승리 결제(보상 카드·무공 강화)는 prepare_vertical_slice_combat 의 리셋이 _active_registry 를
+# 비운 뒤, begin 이 다시 채우기 전에 일어난다. 정산(_apply_triumph_kindle)과 같은 이유로 준비
+# 시점에 빌린 배틀 레지스트리로 폴백해야 삼재개문 면제·융합 무혼 할인이 runtime_perk_state 를 본다
+# (2026-09-22: 보유해도 굴림 0회였던 결함). 노드 모달 안에서는 _active_registry 가 그대로 우선한다.
+func _payment_registry() -> Object:
+	if _active_registry != null:
+		return _active_registry
+	return _prepared_battle_registry.get_ref() if _prepared_battle_registry != null else null
+
+
 func _get_effective_muhon_cost(base_cost: int) -> int:
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state := _get_registry_instance(_payment_registry(), "runtime_perk_state")
 	if runtime_state != null and runtime_state.has_method("get_effective_muhon_cost"):
 		return maxi(0, int(runtime_state.call("get_effective_muhon_cost", base_cost)))
 	return maxi(0, base_cost)
@@ -325,7 +335,7 @@ func _get_effective_muhon_cost(base_cost: int) -> int:
 # Quotes and payments both start from the undiscounted authored list price.
 func _get_effective_reward_pick_cost(choice: Dictionary, base_cost: int) -> int:
 	var discounted_cost := maxi(0, base_cost)
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state := _get_registry_instance(_payment_registry(), "runtime_perk_state")
 	if (
 		str(choice.get("reward_pick_kind", "")) == "fusion"
 		and runtime_state != null
@@ -512,7 +522,7 @@ func _preview_samjaegaemun_muhon_waiver(
 	base_cost: int
 ) -> Dictionary:
 	var normalized_cost := maxi(0, base_cost)
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state := _get_registry_instance(_payment_registry(), "runtime_perk_state")
 	if (
 		runtime_state != null
 		and runtime_state.has_method("preview_samjaegaemun_muhon_waiver")
@@ -538,7 +548,7 @@ func _preview_samjaegaemun_muhon_waiver(
 
 
 func _commit_samjaegaemun_muhon_waiver(preview_receipt: Dictionary) -> Dictionary:
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state := _get_registry_instance(_payment_registry(), "runtime_perk_state")
 	if (
 		runtime_state != null
 		and runtime_state.has_method("commit_samjaegaemun_muhon_waiver")
@@ -559,7 +569,7 @@ func _notify_samjaegaemun_muhon_waiver(
 ) -> void:
 	if not bool(receipt.get("waived", false)):
 		return
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state := _get_registry_instance(_payment_registry(), "runtime_perk_state")
 	if runtime_state != null and runtime_state.has_method("notify_runtime_perk_activated"):
 		runtime_state.call(
 			"notify_runtime_perk_activated",

@@ -102,6 +102,7 @@ func _run() -> void:
 	_verify_node_scoped_single_use_rate()
 	_verify_zero_balance_probe_lock()
 	_verify_three_production_payment_paths()
+	_verify_live_victory_prepare_path()
 	_verify_seven_locale_tooltip_copy()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
@@ -858,6 +859,99 @@ func _verify_training_payment_path() -> void:
 		and not bool(charged_result.get("muhon_waived", true))
 		and int(charged_flow.get_run_state_snapshot().get("muhon", -1)) == 0,
 		"non-waived training payment must charge its full listed Muhon cost"
+	)
+
+
+# 실전 승리 결제 경로 씰 (2026-09-22). 위 _payment_flow 픽스처는 _active_registry 를 직접
+# 대입하므로 "실전에서 그 레지스트리가 비어 있다" 는 축을 보지 못했고, 실제로는 착지 이후
+# 삼재개문이 보상 카드·강화 결제에서 한 번도 굴려지지 않았다. 실전 순서는
+# prepare_vertical_slice_combat -> _reset_runtime_state(_active_registry = null) -> 보상 카드이므로,
+# 결제 헬퍼는 준비 시점에 빌린 배틀 레지스트리(_prepared_battle_registry)로 폴백해야 한다.
+func _verify_live_victory_prepare_path() -> void:
+	var seed_count := 24
+	var card_eligible := 0
+	var card_waived := 0
+	var upgrade_eligible := 0
+	var upgrade_waived := 0
+	var registry_empty_after_prepare := 0
+	for seed in range(1, seed_count + 1):
+		var runtime := _owned_runtime()
+		var registry := _registry_for(runtime)
+		var flow := TowerAscentFlowOwner.new()
+		var prepared := bool(flow.prepare_vertical_slice_combat(FakeOwner.new(), {
+			"registry": registry,
+			"run_id": "feedback19-live-victory-%d" % seed,
+			"current_stage": 1,
+			"map_seed": seed,
+			"run_state": {"muhon": 4, "gold": 0, "chance_gems": 0},
+		}))
+		_expect(
+			prepared,
+			"live victory fixture must prepare through prepare_vertical_slice_combat (seed %d)" % seed
+		)
+		if not prepared:
+			continue
+		# 이 씰이 덮는 축: 준비 직후 _active_registry 는 비어 있어야 실전 상태다. 여기서 RED 가
+		# 나면 prepare 계약이 바뀐 것이므로 씰 축을 다시 잡아라(폴백 자체는 그대로 필요할 수 있다).
+		registry_empty_after_prepare += int(flow.get("_active_registry") == null)
+		var purchase: Dictionary = flow.apply_reward_pick_purchase(
+			0,
+			_reward_choice("tower_bag_expansion", 0),
+			1,
+			Callable(self, "_accept_effect"),
+			Callable(),
+			0
+		)
+		var purchase_waiver: Dictionary = purchase.get("muhon_waiver", {})
+		var purchase_waived := bool(purchase.get("muhon_waived", false))
+		card_eligible += int(bool(purchase_waiver.get("eligible", false)))
+		card_waived += int(purchase_waived)
+		var expected_after_purchase := 4 if purchase_waived else 3
+		_expect(
+			bool(purchase.get("applied", false))
+			and int(flow.get_run_state_snapshot().get("muhon", -1)) == expected_after_purchase,
+			"live reward-card payment must charge 0 when waived and the listed cost otherwise (seed %d)" % seed
+		)
+		var upgrade: Dictionary = flow.apply_reward_pick_upgrade(
+			0,
+			{"id": "common_swiftness"},
+			2,
+			1,
+			Callable(self, "_accept_effect")
+		)
+		var upgrade_waiver: Dictionary = upgrade.get("muhon_waiver", {})
+		var upgrade_was_waived := bool(upgrade.get("muhon_waived", false))
+		upgrade_eligible += int(bool(upgrade_waiver.get("eligible", false)))
+		upgrade_waived += int(upgrade_was_waived)
+		var expected_after_upgrade := expected_after_purchase - (0 if upgrade_was_waived else 1)
+		_expect(
+			bool(upgrade.get("applied", false))
+			and int(flow.get_run_state_snapshot().get("muhon", -1)) == expected_after_upgrade,
+			"live upgrade payment must charge 0 when waived and the listed cost otherwise (seed %d)" % seed
+		)
+		_expect(
+			int(runtime.get_samjaegaemun_muhon_waiver_debug_snapshot().get("roll_count", -1)) == 2,
+			"live victory payments must each consume exactly one Samjaegaemun roll (seed %d)" % seed
+		)
+	_expect(
+		registry_empty_after_prepare == seed_count,
+		"prepare_vertical_slice_combat must leave _active_registry empty; this seal's axis moved: %d/%d"
+		% [registry_empty_after_prepare, seed_count]
+	)
+	_expect(
+		card_eligible == seed_count and upgrade_eligible == seed_count,
+		"every live reward-card and upgrade payment must reach the owned Samjaegaemun policy: card %d/%d upgrade %d/%d"
+		% [card_eligible, seed_count, upgrade_eligible, seed_count]
+	)
+	_expect(
+		card_waived > 0 and card_waived < seed_count
+		and upgrade_waived > 0 and upgrade_waived < seed_count,
+		"live victory payments must both waive and charge across seeds: card %d/%d upgrade %d/%d"
+		% [card_waived, seed_count, upgrade_waived, seed_count]
+	)
+	print(
+		"feedback19_cd_live_victory_seal: prepare_registry_empty=%d/%d card_waived=%d/%d upgrade_waived=%d/%d"
+		% [registry_empty_after_prepare, seed_count, card_waived, seed_count, upgrade_waived, seed_count]
 	)
 
 
