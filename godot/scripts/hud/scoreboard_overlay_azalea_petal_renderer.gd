@@ -12,6 +12,9 @@ extends RefCounted
 #
 # 계약
 #   - 원래 등장/배치/흔들림을 보존한다. ScoreboardState가 무혼 완료 후 퇴장만 연다.
+#     퇴장은 밀어내기가 아니라 빛에 녹아 사라지기다 (사용자 결정 2026-09-21): 제자리에서
+#     분홍이 따뜻한 흰빛으로 달아오르며(정점 색 >1 로 텍스처를 포화) 살짝 부풀고 떠오른 뒤
+#     알파가 꺼진다. 꽃잎마다 h_delay 로 시차를 둔다.
 #     흔들림 시계는 보상 대기/스킵과 독립적으로 흐르고 reset에서 함께 초기화된다.
 #   - 배치는 격자 + 해시 지터의 고정 배치표다. RNG 를 쓰지 않는다 (게임 RNG 무접촉).
 #   - 승자 스포트라이트 타원(`_get_winner_shadow_rect`) 안쪽 꽃잎은 그리지 않는다.
@@ -65,6 +68,13 @@ const EXCLUSION_GROW := 1.22
 
 const EXIT_STAGGER := 0.12
 const EXIT_DURATION: float = VictoryAzaleaTimeline.EXIT_DURATION - EXIT_STAGGER
+# 빛에 녹는 퇴장: 앞 55% 동안 달아오르고, 30% 지점부터 꺼진다. 정점 색 곱은 분홍(0.90,0.55,0.70)을
+# 따뜻한 흰빛으로 포화시키는 값이다 (r 1.3배, g 2.4배, b 1.6배 추가).
+const EXIT_GLOW_PORTION := 0.55
+const EXIT_FADE_START := 0.30
+const EXIT_SWELL := 0.30
+const EXIT_LIFT := 22.0
+const EXIT_GLOW_GAIN := Color(1.3, 2.4, 1.6, 0.0)
 const TOTAL_COUNT := BACK_COLS * BACK_ROWS + FRONT_COLS * FRONT_ROWS
 
 const DRIFT_X := 7.0
@@ -87,6 +97,7 @@ var _sample_center := Vector2.ZERO
 var _sample_half := Vector2.ZERO
 var _sample_rotation := 0.0
 var _sample_alpha := 0.0
+var _sample_glow := 0.0
 var _sample_progress := 0.0
 var _sample_excluded := false
 var _sample_cell := 0
@@ -195,12 +206,17 @@ func _draw_layer(
 			if _sample_alpha <= 0.001:
 				continue
 			_draw_petal(canvas, _sample_center, _sample_half, _sample_rotation, _sample_cell,
-				Color(tint.r, tint.g, tint.b, _sample_alpha * alpha))
+				Color(
+					tint.r * (1.0 + EXIT_GLOW_GAIN.r * _sample_glow),
+					tint.g * (1.0 + EXIT_GLOW_GAIN.g * _sample_glow),
+					tint.b * (1.0 + EXIT_GLOW_GAIN.b * _sample_glow),
+					_sample_alpha * alpha
+				))
 			last_draw_count += 1
 
 
 # Original landed layout and entry formulas, shared by draw and the test probe.
-# Only the ambient clock and the reward-controlled outward exit are new.
+# Only the ambient clock and the reward-controlled melt-into-light exit are new.
 func _sample_petal(
 	col: int, row: int, cols: int, rows: int, petal_width: float, seed_base: int,
 	cover: Rect2, timer: float, motion_time: float,
@@ -240,10 +256,12 @@ func _sample_petal(
 	_sample_alpha = PETAL_ALPHA * _smoothstep01(_sample_progress / ENTRY_ALPHA_PORTION)
 	var exit_age: float = timer - VictoryAzaleaTimeline.HOLD_TIME - h_delay * EXIT_STAGGER
 	var exit_progress: float = _smoothstep01(exit_age / EXIT_DURATION)
-	var side: float = -1.0 if _sample_rest.x < cover.get_center().x else 1.0
-	_sample_center += Vector2(side * (cover.size.x * 0.72 + petal_width), cover.size.y * (0.09 + h_y * 0.08)) * exit_progress
-	_sample_rotation += side * 0.25 * exit_progress
-	_sample_alpha *= 1.0 - _smoothstep01((exit_age - EXIT_DURATION * 0.45) / (EXIT_DURATION * 0.55))
+	# 빛에 녹아 사라지기: 제자리에서 달아오르고(glow), 살짝 부풀며 떠오른 뒤 꺼진다.
+	_sample_glow = _smoothstep01(exit_progress / EXIT_GLOW_PORTION)
+	_sample_half *= 1.0 + EXIT_SWELL * exit_progress
+	_sample_center += Vector2(0.0, -EXIT_LIFT * exit_progress)
+	_sample_rotation += (h_rot - 0.5) * 0.3 * exit_progress
+	_sample_alpha *= 1.0 - _smoothstep01((exit_progress - EXIT_FADE_START) / (1.0 - EXIT_FADE_START))
 	if _sample_excluded or _sample_progress <= 0.0 or timer >= VictoryAzaleaTimeline.END_TIME:
 		_sample_alpha = 0.0
 
@@ -346,6 +364,7 @@ func resolve_layout_for_tests(
 					"layer": str(layer[4]), "index": int(layer[3]) + row * cols + col,
 					"rest": _sample_rest, "center": _sample_center, "half": _sample_half,
 					"rotation": _sample_rotation, "cell": _sample_cell, "alpha": _sample_alpha,
+					"glow": _sample_glow,
 					"excluded": _sample_excluded, "progress": _sample_progress,
 					"visible": _sample_alpha > 0.001,
 				})

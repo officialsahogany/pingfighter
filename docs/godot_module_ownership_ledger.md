@@ -9673,7 +9673,8 @@ This section is intentionally long; use search to find the nearest owner.
   final decision 2026-09-20): preserve the landed top/side entry, 64 front
   plus 36 back slots, original sizes/tints and winner-spotlight exclusion.
   Gentle original sway (7px/5px/0.075rad) continues through both the Ember
-  and Muhon presentations, followed by lateral dispersal
+  and Muhon presentations, followed by an in-place melt into light (glow to
+  warm white, slight swell and lift, then fade; user decision 2026-09-21)
   over 1.24s before the existing soul/replay/loot continuation. `scoreboard_state.gd`
   owns the reward-completion boundary, hold/exit clock, continuous ambient
   clock (unaffected by reward skips), and one-shot callback;

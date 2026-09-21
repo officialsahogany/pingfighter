@@ -195,11 +195,20 @@ func _verify_sway_and_reward_exit() -> void:
 	var start := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
 	state.update_victory_margin_transform(0.65)
 	var leaving := renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())
-	var outward := 0
+	# 빛에 녹는 퇴장 (사용자 결정 2026-09-21): 제자리에서 달아오르고(glow↑) 부풀며(half↑) 꺼진다(alpha↓). 밀려나지 않는다.
+	var melting := 0
+	var displaced := 0
 	for i in range(start.size()):
-		if start[i]["visible"] and absf((leaving[i]["center"] as Vector2).x - 380.0) > absf((start[i]["center"] as Vector2).x - 380.0) + 100.0:
-			outward += 1
-	_expect(outward >= 70 and finished[0] == 0, "original petals exit sideways while replay waits")
+		if not start[i]["visible"]:
+			continue
+		if (leaving[i]["center"] as Vector2).distance_to(start[i]["center"]) > 60.0:
+			displaced += 1
+		var glow_up: bool = float(leaving[i]["glow"]) > float(start[i]["glow"]) + 0.3
+		var swell: bool = (leaving[i]["half"] as Vector2).x > (start[i]["half"] as Vector2).x * 1.05
+		var fading: bool = float(leaving[i]["alpha"]) < float(start[i]["alpha"]) - 0.05
+		if glow_up and swell and fading:
+			melting += 1
+	_expect(melting >= 70 and displaced == 0 and finished[0] == 0, "petals melt into light in place (glow up, swell, fade) while replay waits (melting=%d displaced=%d)" % [melting, displaced])
 	state.update_victory_margin_transform(Timeline.EXIT_DURATION - 0.65)
 	_expect(_count_visible(renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())) == 0, "last petals disappear before continuation")
 	_expect(finished[0] == 1, "continuation follows petal exit exactly once")
