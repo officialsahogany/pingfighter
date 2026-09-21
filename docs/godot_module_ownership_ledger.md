@@ -3197,8 +3197,11 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/items/active_item_throw_spider_mine.gd`
   Owns spider-mine direct deployment, floor / wall / ceiling / embedding /
   armed / exploding state progression (2026-09-20: the mine climbs the side
-  wall to the boss's back wall and embeds at the ceiling inset, with a
-  downward trigger reach, instead of embedding on the side wall), the
+  wall to the boss's back wall and embeds on the ceiling row, with a
+  downward trigger reach, instead of embedding on the side wall; 2026-09-21:
+  on full-bleed fields the embed x sits just inside the boss-band HUD
+  obstacles, i.e. the boss skill-card rail / boss dash orb full x extent
+  read from the shared obstacle frame cache, ratio inset otherwise), the
   `mount` / embed-offset helpers shared with the renderer, setup and
   walk-loop audio routing,
   explosion feedback, boss stun / knockback / slow application,

@@ -1,17 +1,19 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 
 func throw_spider_mine(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
-	deploy_mine(controller, owner, _get_vector2(pending_throw, "start_position", Vector2.ZERO))
+	deploy_mine(controller, owner, _get_vector2(pending_throw, "start_position", Vector2.ZERO), registry)
 
 	var audio: Object = _get_instance(registry, "game_audio")
 	if audio != null and audio.has_method("play_throw"):
 		audio.play_throw()
 
 
-func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2 = Vector2.ZERO) -> void:
+func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2 = Vector2.ZERO, registry: Object = null) -> void:
 	var field_width: float = _get_float(controller, "field_width", 760.0)
 	var field_height: float = _get_float(controller, "FIELD_HEIGHT", 750.0)
 	var mine_size: float = _get_float(controller, "SPIDER_MINE_SIZE", 26.0)
@@ -36,6 +38,15 @@ func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2
 	var ceiling_inset: float = field_width * clamp(_get_float(controller, "SPIDER_MINE_CEILING_INSET_RATIO", 0.25), 0.0, 0.5)
 	ceiling_inset = max(ceiling_inset, wall_inset)
 	var ceiling_center_x: float = ceiling_inset if side == "left" else field_width - ceiling_inset
+	# 풀블리드(1334): 비율 지점은 너무 안쪽이라(사용자 피드백 2026-09-21) 보스 레인 띠와 겹치는 HUD 장애물, 즉 좌 보스
+	# 스킬카드 레일 / 우 활주구슬의 x 전폭 바로 안쪽(+여유)에 둔다. 장애물 x 전폭 안쪽이면 보스 로프 현(chord) 안쪽이기도
+	# 하므로 보스 패들 가장자리가 항상 닿는다. 760 레거시/모바일·프레임 캐시 없는 픽스처는 비율 지점 그대로.
+	var hud_bounds: Vector2 = resolve_ceiling_hud_bounds_for_owner(controller, owner, registry, field_width)
+	var hud_clearance: float = _get_float(controller, "SPIDER_MINE_CEILING_HUD_CLEARANCE", 30.0)
+	if side == "left" and is_finite(hud_bounds.x):
+		ceiling_center_x = clampf(hud_bounds.x + hud_clearance, wall_inset, field_width * 0.5)
+	elif side == "right" and is_finite(hud_bounds.y):
+		ceiling_center_x = clampf(hud_bounds.y - hud_clearance, field_width * 0.5, field_width - wall_inset)
 
 	var spawn_offset: float = mine_size + 10.0
 	var start_x: float = player_pos.x - spawn_offset if side == "left" else player_pos.x + player_width + spawn_offset
@@ -60,6 +71,58 @@ func deploy_mine(controller: Object, owner: Object, fallback_player_pos: Vector2
 		"embed_slam_timer": 0.0,
 		"boss_width": boss_width,
 	})
+
+
+# 풀블리드 HUD 장애물 안쪽 경계(x 전폭 기준): 왼쪽 절반 장애물의 오른쪽 끝 최대값, 오른쪽 절반 장애물의 왼쪽 끝 최소값.
+# 장애물은 부트 프리웜이 만든 공유 hud_obstacle_frame_cache 만 조회한다(핫 패스 지연 생성 없음, GRT-003). 레지스트리는
+# 호출자가 준 것이 없으면 소유자의 gameplay_modules 를 쓴다(활성화 콜백 경로는 레지스트리를 넘기지 않는다).
+func resolve_ceiling_hud_bounds_for_owner(controller: Object, owner: Object, registry: Object, field_width: float) -> Vector2:
+	if not PlayfieldWidthPolicy.is_full_bleed(field_width):
+		return Vector2(-INF, INF)
+	var modules: Object = registry
+	if modules == null:
+		var owner_modules: Variant = BattleSceneOwnerReader.get_value(owner, "gameplay_modules", null)
+		if owner_modules is Object:
+			modules = owner_modules
+	var cache: Object = HudObstacleFrameCache.resolve_shared(modules)
+	if cache == null or not cache.has_method("get_obstacles"):
+		return Vector2(-INF, INF)
+	var boss_height: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "boss_hitbox_height", 40.0)))
+	var band := Rect2(0.0, PlayfieldWidthPolicy.get_boss_lane_y(field_width), field_width, boss_height)
+	return resolve_ceiling_hud_bounds(cache.get_obstacles(owner, field_width, _get_float(controller, "FIELD_HEIGHT", 750.0)), band, field_width)
+
+
+# 순수 기하. band(보스 레인 띠)와 세로로 겹치는 장애물만 세고, 로프 계약(현)과 달리 원 지름/사각 폭 전체를 쓴다:
+# 귀주뢰는 천장 행(y 31)에 있어 현으로는 겹치지 않지만 "구슬/카드 위를 넘어가지 않는다" 는 x 전폭 기준이다.
+static func resolve_ceiling_hud_bounds(obstacles: Array, band: Rect2, field_width: float) -> Vector2:
+	var low: float = -INF
+	var high: float = INF
+	for obstacle in obstacles:
+		if not (obstacle is Dictionary):
+			continue
+		var extent: Vector2 = _obstacle_x_extent_in_band(obstacle, band)
+		if extent.x > extent.y:
+			continue
+		if (extent.x + extent.y) * 0.5 < field_width * 0.5:
+			low = maxf(low, extent.y)
+		else:
+			high = minf(high, extent.x)
+	return Vector2(low, high)
+
+
+static func _obstacle_x_extent_in_band(obstacle: Dictionary, band: Rect2) -> Vector2:
+	if str(obstacle.get("shape", "")) == "circle":
+		var center: Vector2 = obstacle.get("center", Vector2.INF)
+		var radius: float = float(obstacle.get("radius", 0.0))
+		if center == Vector2.INF or radius <= 0.0:
+			return Vector2(INF, -INF)
+		if absf(center.y - clampf(center.y, band.position.y, band.end.y)) >= radius:
+			return Vector2(INF, -INF)
+		return Vector2(center.x - radius, center.x + radius)
+	var rect: Rect2 = obstacle.get("rect", Rect2())
+	if not rect.has_area() or rect.end.y <= band.position.y or rect.position.y >= band.end.y:
+		return Vector2(INF, -INF)
+	return Vector2(rect.position.x, rect.end.x)
 
 
 func update_mines(controller: Object, owner: Object, registry: Object, delta: float) -> void:

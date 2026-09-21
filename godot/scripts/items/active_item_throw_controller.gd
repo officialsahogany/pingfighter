@@ -212,7 +212,9 @@ const SPIDER_MINE_SLOW_FACTOR := 0.4
 const SPIDER_MINE_TEXT_DURATION_FRAMES := 60.0
 const SPIDER_MINE_WALL_OFFSET := 18.0
 const SPIDER_MINE_FLOOR_CLEARANCE := 10.0
-# 귀주뢰 천장(보스 뒷벽) 설치 지점: 옆벽에서 전장 폭 × 비율 만큼 안쪽 (좌/우는 플레이어 위치, 2026-09-20).
+# 귀주뢰 천장(보스 뒷벽) 설치 지점. 풀블리드는 보스 레인 띠와 겹치는 HUD 장애물(좌 스킬카드 레일 / 우 활주구슬) x 전폭에서
+# 이 여유만큼 안쪽(사용자 피드백 2026-09-21 "구슬·스킬카드를 넘지 않는 선에서 사이드로"). 760/캐시 없음은 폭 × 비율 안쪽.
+const SPIDER_MINE_CEILING_HUD_CLEARANCE := 30.0
 const SPIDER_MINE_CEILING_INSET_RATIO := 0.25
 # 천장에 박힌 귀주뢰가 아래(보스 레인)로 뻗는 감지 폭.
 const SPIDER_MINE_CEILING_TRIGGER_REACH := 40.0
@@ -739,8 +741,8 @@ func _throw_spider_mine(owner: Object, pending_throw: Dictionary, registry: Obje
 	throw_spider_mine.throw_spider_mine(self, owner, pending_throw, registry)
 
 
-func _deploy_spider_mine(owner: Object, fallback_player_pos: Vector2 = Vector2.ZERO) -> void:
-	throw_spider_mine.deploy_mine(self, owner, fallback_player_pos)
+func _deploy_spider_mine(owner: Object, fallback_player_pos: Vector2 = Vector2.ZERO, registry: Object = null) -> void:
+	throw_spider_mine.deploy_mine(self, owner, fallback_player_pos, registry)
 
 
 func _throw_flare(owner: Object, pending_throw: Dictionary, registry: Object) -> void:

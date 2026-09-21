@@ -17,6 +17,37 @@ class FakeOwner:
 	var boss_hitbox_height := 40.0
 
 
+class FakeOwnerWithModules:
+	extends FakeOwner
+
+	var gameplay_modules: Object
+
+
+class FakeObstacleCache:
+	extends RefCounted
+
+	var obstacles: Array[Dictionary] = []
+	var calls := 0
+
+	func get_obstacles(_owner: Object, _width: float, _height: float = 750.0) -> Array[Dictionary]:
+		calls += 1
+		return obstacles
+
+
+class FakeWideRegistry:
+	extends RefCounted
+
+	var cache := FakeObstacleCache.new()
+
+	func get_instance(_key: String) -> Object:
+		return null
+
+	func get_cached_instance(key: String) -> Object:
+		if key == "hud_obstacle_frame_cache":
+			return cache
+		return null
+
+
 class FakeAudio:
 	extends RefCounted
 
@@ -66,6 +97,7 @@ func _init() -> void:
 	_verify_ceiling_mine_crawls_inward_then_embeds()
 	_verify_ceiling_mine_triggers_under_boss_lane()
 	_verify_wide_field_deploy_targets_ceiling_inset()
+	_verify_wide_field_deploy_hugs_hud_obstacles()
 	_verify_boss_explosion_applies_effects()
 	_verify_particles_and_slow_decay()
 	_verify_renderer_uses_spider_mine_sheets()
@@ -280,9 +312,85 @@ func _verify_wide_field_deploy_targets_ceiling_inset() -> void:
 	var mine: Dictionary = controller.get_spider_mines()[0]
 	_expect(str(mine.get("side", "")) == "right", "right-side player on the wide field should send the mine right")
 	_expect(is_equal_approx(float(mine.get("wall_x", 0.0)), 1334.0 - 31.0), "wide-field right mine should climb the right wall")
-	_expect(is_equal_approx(float(mine.get("ceiling_x", 0.0)), 1334.0 * (1.0 - controller.SPIDER_MINE_CEILING_INSET_RATIO)), "wide-field right mine should embed at the right ceiling inset, not the side wall")
+	_expect(is_equal_approx(float(mine.get("ceiling_x", 0.0)), 1334.0 * (1.0 - controller.SPIDER_MINE_CEILING_INSET_RATIO)), "wide-field right mine without an obstacle cache should fall back to the ratio ceiling inset")
 	_expect(is_equal_approx(float(mine.get("ceiling_y", 0.0)), 31.0), "wide-field mine should use the same ceiling row")
 	_expect(float(mine.get("ceiling_x", 0.0)) < float(mine.get("wall_x", 0.0)) - 300.0, "wide-field ceiling inset should sit well inside the boss's reach")
+
+
+# 사용자 피드백 2026-09-21: 천장 설치 지점이 너무 안쪽 → 보스 레인 띠와 겹치는 HUD 장애물(좌 스킬카드 레일 x 24~162 ·
+# 우 활주구슬 중심 (1243,104) r55 → x 1188~1298) 의 x 전폭 바로 안쪽 + 여유 30 에 둔다. 띠 밖 장애물(아이템 슬롯·하단 구슬)은 무시.
+func _verify_wide_field_deploy_hugs_hud_obstacles() -> void:
+	var obstacles: Array[Dictionary] = [
+		{"id": "boss_card_0", "shape": "rect", "rect": Rect2(24.0, 52.0, 138.0, 36.0)},
+		{"id": "boss_tray_cap_bottom", "shape": "rect", "rect": Rect2(24.0, 88.0, 138.0, 84.0)},
+		{"id": "boss_orb", "shape": "circle", "center": Vector2(1243.0, 104.0), "radius": 55.0},
+		{"id": "item_slot_0", "shape": "rect", "rect": Rect2(1254.0, 325.0, 42.0, 42.0)},
+		{"id": "player_gauge", "shape": "circle", "center": Vector2(147.0, 650.0), "radius": 55.0},
+		{"id": "player_dash", "shape": "circle", "center": Vector2(1243.0, 653.0), "radius": 55.0},
+	]
+	var band := Rect2(0.0, 25.0, 1334.0, 40.0)
+	var bounds: Vector2 = ActiveItemThrowSpiderMine.resolve_ceiling_hud_bounds(obstacles, band, 1334.0)
+	_expect(bounds == Vector2(162.0, 1188.0), "boss-band HUD bounds should be the card rail right edge and the dash orb full-extent left edge (got %s)" % str(bounds))
+	var off_band: Vector2 = ActiveItemThrowSpiderMine.resolve_ceiling_hud_bounds(obstacles.slice(3), band, 1334.0)
+	_expect(off_band == Vector2(-INF, INF), "obstacles outside the boss band should not bound the ceiling embed (got %s)" % str(off_band))
+	var clearance: float = ActiveItemThrowController.SPIDER_MINE_CEILING_HUD_CLEARANCE
+	_expect(is_equal_approx(clearance, 30.0), "ceiling HUD clearance should be the documented 30px")
+
+	# 우측 플레이어: 활주구슬 왼쪽 끝(1188) - 30 = 1158. 레지스트리를 직접 넘기는 투척 경로.
+	var helper: Object = ActiveItemThrowSpiderMine.new()
+	var right_controller: Object = ActiveItemThrowController.new()
+	right_controller.field_width = 1334.0
+	var right_owner := FakeOwner.new()
+	right_owner.player_pos = Vector2(1000.0, 680.0)
+	var right_registry := FakeWideRegistry.new()
+	right_registry.cache.obstacles = obstacles
+	helper.deploy_mine(right_controller, right_owner, Vector2.ZERO, right_registry)
+	var right_mine: Dictionary = right_controller.get_spider_mines()[0]
+	_expect(is_equal_approx(float(right_mine.get("ceiling_x", 0.0)), 1188.0 - clearance), "right mine should embed just inside the dash orb (got %s)" % str(right_mine.get("ceiling_x", 0.0)))
+	_expect(is_equal_approx(float(right_mine.get("wall_x", 0.0)), 1334.0 - 31.0), "right mine should still climb the right wall")
+	_expect(is_equal_approx(float(right_mine.get("ceiling_y", 0.0)), 31.0), "right mine should keep the ceiling row")
+	_expect(right_registry.cache.calls == 1, "wide deploy should consult the shared obstacle cache exactly once")
+
+	# 좌측 플레이어: 카드 레일 오른쪽 끝(162) + 30 = 192. 레지스트리는 소유자의 gameplay_modules 로(활성화 콜백 경로).
+	var left_controller: Object = ActiveItemThrowController.new()
+	left_controller.field_width = 1334.0
+	var left_owner := FakeOwnerWithModules.new()
+	left_owner.player_pos = Vector2(200.0, 680.0)
+	var left_registry := FakeWideRegistry.new()
+	left_registry.cache.obstacles = obstacles
+	left_owner.gameplay_modules = left_registry
+	left_controller._deploy_spider_mine(left_owner)
+	var left_mine: Dictionary = left_controller.get_spider_mines()[0]
+	_expect(str(left_mine.get("side", "")) == "left", "left-side player should send the mine left")
+	_expect(is_equal_approx(float(left_mine.get("ceiling_x", 0.0)), 162.0 + clearance), "left mine should embed just inside the card rail via the owner's module registry (got %s)" % str(left_mine.get("ceiling_x", 0.0)))
+	_expect(left_registry.cache.calls == 1, "owner-registry deploy should consult the shared obstacle cache exactly once")
+
+	# 보스가 로프 끝(구슬 현 1204 - 패들 100 = x 1104)에 있어도 구슬 안쪽 귀주뢰(1158, 몸통 1145~1171)에 닿아 터진다.
+	var trigger_controller: Object = ActiveItemThrowController.new()
+	trigger_controller.field_width = 1334.0
+	var trigger_owner := FakeOwner.new()
+	trigger_owner.boss_pos = Vector2(1104.0, 25.0)
+	var armed: Array[Dictionary] = [_make_mine(Vector2(1158.0, 31.0), "armed", "ceiling", {"embed_depth": 6.0, "ceiling_x": 1158.0, "side": "right", "wall_x": 1303.0})]
+	trigger_controller.spider_mines = armed
+	trigger_controller._update_spider_mines(trigger_owner, FakeRegistry.new(), 1.0 / 60.0)
+	_expect(str(trigger_controller.get_spider_mines()[0].get("state", "")) == "exploding", "boss parked at its right rope limit should still trigger the orb-side ceiling mine")
+
+	# 음성 1: 760 레거시는 캐시가 있어도 조회하지 않고 비율 지점(190) 그대로.
+	var legacy_controller: Object = ActiveItemThrowController.new()
+	var legacy_owner := FakeOwner.new()
+	var legacy_registry := FakeWideRegistry.new()
+	legacy_registry.cache.obstacles = obstacles
+	helper.deploy_mine(legacy_controller, legacy_owner, Vector2.ZERO, legacy_registry)
+	_expect(is_equal_approx(float(legacy_controller.get_spider_mines()[0].get("ceiling_x", 0.0)), 760.0 * ActiveItemThrowController.SPIDER_MINE_CEILING_INSET_RATIO), "760 field should keep the ratio ceiling inset")
+	_expect(legacy_registry.cache.calls == 0, "760 field should never consult the HUD obstacle cache")
+
+	# 음성 2: 띠 밖 장애물만 있으면 1334 에서도 비율 지점.
+	var empty_controller: Object = ActiveItemThrowController.new()
+	empty_controller.field_width = 1334.0
+	var empty_registry := FakeWideRegistry.new()
+	empty_registry.cache.obstacles = obstacles.slice(3)
+	helper.deploy_mine(empty_controller, right_owner, Vector2.ZERO, empty_registry)
+	_expect(is_equal_approx(float(empty_controller.get_spider_mines()[0].get("ceiling_x", 0.0)), 1334.0 * (1.0 - ActiveItemThrowController.SPIDER_MINE_CEILING_INSET_RATIO)), "wide field with no boss-band obstacles should fall back to the ratio ceiling inset")
 
 
 func _verify_boss_explosion_applies_effects() -> void:
