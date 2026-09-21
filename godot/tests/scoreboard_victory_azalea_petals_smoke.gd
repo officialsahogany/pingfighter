@@ -209,6 +209,7 @@ func _verify_sway_and_reward_exit() -> void:
 		if glow_up and swell and fading:
 			melting += 1
 	_expect(melting >= 70 and displaced == 0 and finished[0] == 0, "petals melt into light in place (glow up, swell, fade) while replay waits (melting=%d displaced=%d)" % [melting, displaced])
+	_expect(float(leaving[0]["exit"]) > 0.3 and is_zero_approx(float(first[0]["exit"])), "exit progress is exposed only during the reward exit")
 	state.update_victory_margin_transform(Timeline.EXIT_DURATION - 0.65)
 	_expect(_count_visible(renderer.resolve_layout_for_tests(760.0, 750.0, 0.0, state.get_victory_petal_timer(), PLAYER_EXCLUSION, state.get_victory_petal_motion_time())) == 0, "last petals disappear before continuation")
 	_expect(finished[0] == 1, "continuation follows petal exit exactly once")
@@ -234,7 +235,7 @@ func _verify_source_contracts() -> void:
 	_expect(overlay_source.find("func prewarm_victory_petals() -> bool:") >= 0, "overlay renderer owns the petal prewarm entry")
 
 	var petal_source := FileAccess.get_file_as_string("res://scripts/hud/scoreboard_overlay_azalea_petal_renderer.gd")
-	for signature in ["func draw(", "func _draw_layer(", "func _sample_petal(", "func _draw_petal("]:
+	for signature in ["func draw(", "func _draw_layer(", "func _sample_petal(", "func _draw_petal(", "func _draw_soft_quad(", "func _draw_exit_halo(", "func _draw_exit_motes("]:
 		var body: String = SourceContractFunctionBody.extract(petal_source, signature)
 		_expect(body != "", "petal draw body %s is readable" % signature)
 		for forbidden in ["load_texture", "ResourceLoader", "Image.", "ImageTexture", "get_image(", "draw_set_transform", "PackedVector2Array(", "PackedColorArray(", ".new("]:
@@ -242,6 +243,38 @@ func _verify_source_contracts() -> void:
 	_expect(petal_source.find("RandomNumberGenerator") < 0 and petal_source.find("randf") < 0, "petal layout uses no RNG")
 	_expect(petal_source.find("draw_primitive(") >= 0, "petal quads use draw_primitive (GRT-066)")
 	_expect(petal_source.find("_bake_procedural_atlas") >= 0 and SourceContractFunctionBody.extract(petal_source, "func prewarm_assets(").find("_bake_procedural_atlas()") >= 0, "procedural bake only runs inside prewarm")
+
+
+class ExitProbeCanvas:
+	extends Node2D
+	var renderer: Object = Petals.new()
+	var timer := 0.0
+	func _draw() -> void:
+		renderer.draw(self, 760.0, 750.0, 0.0, 1.0, timer, PLAYER_EXCLUSION, 5.0)
+
+
+# 고퀄 퇴장 겹: 퇴장 중에만 halo/mote 추가 드로우가 생기고, 유지 중에는 0 이다.
+func _verify_exit_extra_layers(viewport: SubViewport) -> void:
+	var probe := ExitProbeCanvas.new()
+	viewport.add_child(probe)
+	probe.timer = Timeline.HOLD_TIME - 0.05
+	probe.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(int(probe.renderer.last_exit_extra_count) == 0 and int(probe.renderer.last_draw_count) > 40, "holding petals draw no halo or motes")
+	probe.timer = Timeline.HOLD_TIME + 0.55
+	probe.queue_redraw()
+	await process_frame
+	await process_frame
+	var extras: int = int(probe.renderer.last_exit_extra_count)
+	_expect(extras > int(probe.renderer.last_draw_count), "melting petals add halo and mote draws (extras=%d petals=%d)" % [extras, int(probe.renderer.last_draw_count)])
+	_expect(extras <= int(probe.renderer.last_draw_count) * (1 + Petals.EXIT_MOTES_PER_PETAL), "exit extras stay within the halo plus mote budget")
+	probe.timer = Timeline.END_TIME + 0.01
+	probe.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(int(probe.renderer.last_exit_extra_count) == 0 and int(probe.renderer.last_draw_count) == 0, "after END_TIME nothing is drawn")
+	probe.free()
 
 
 func _verify_draw_path() -> void:
@@ -322,6 +355,7 @@ func _verify_draw_path() -> void:
 	_expect(int(petal_renderer.last_draw_count) == victory_count, "re-prewarmed petals draw the same count (%d)" % victory_count)
 
 	canvas.free()
+	await _verify_exit_extra_layers(viewport)
 	viewport.free()
 	await process_frame
 

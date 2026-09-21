@@ -75,6 +75,19 @@ const EXIT_FADE_START := 0.30
 const EXIT_SWELL := 0.30
 const EXIT_LIFT := 22.0
 const EXIT_GLOW_GAIN := Color(1.3, 2.4, 1.6, 0.0)
+# 고퀄 겹 (사용자 요청 2026-09-21): 꽃잎 뒤 따뜻한 빛 무리(halo) + 꽃잎에서 떨어져 떠오르는 빛 알갱이(motes).
+# 같은 즉시 모드 체인 안에서 MIX 로만 그린다 (꽃잎별 셰이더/ADD 재질은 공유 캔버스에 붙일 수 없다).
+const EXIT_HALO_SCALE := 1.75
+const EXIT_HALO_ALPHA := 0.50
+const EXIT_HALO_COLOR := Color(1.0, 0.93, 0.78, 1.0)
+const EXIT_HALO_FADE_START := 0.55
+const EXIT_MOTES_PER_PETAL := 5
+const EXIT_MOTE_RISE := 78.0
+const EXIT_MOTE_SIZE := 7.5
+const EXIT_MOTE_COLOR := Color(1.4, 1.3, 1.1, 1.0)
+const EXIT_MOTE_LIFE := 0.45
+const HALO_TEXTURE_SIZE := 64
+const MOTE_TEXTURE_SIZE := 16
 const TOTAL_COUNT := BACK_COLS * BACK_ROWS + FRONT_COLS * FRONT_ROWS
 
 const DRIFT_X := 7.0
@@ -88,6 +101,9 @@ const AZALEA_LIGHT := Color(0.97, 0.78, 0.86, 1.0)
 const AZALEA_THROAT := Color(0.62, 0.20, 0.40, 1.0)
 
 static var _atlas_texture: Texture2D = null
+static var _halo_texture: Texture2D = null
+static var _mote_texture: Texture2D = null
+static var _full_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
 static var _cell_uvs: Array[PackedVector2Array] = []
 static var _asset_source := ""
 static var _prewarmed := false
@@ -98,11 +114,14 @@ var _sample_half := Vector2.ZERO
 var _sample_rotation := 0.0
 var _sample_alpha := 0.0
 var _sample_glow := 0.0
+var _sample_exit := 0.0
+var _sample_index := 0
 var _sample_progress := 0.0
 var _sample_excluded := false
 var _sample_cell := 0
 
 var last_draw_count := 0
+var last_exit_extra_count := 0
 var _points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 
@@ -132,12 +151,18 @@ static func prewarm_assets() -> bool:
 			_cell_uvs.append(_cell_uv(shape, 0, PROCEDURAL_SHAPES, 1, false))
 		for shape in range(PROCEDURAL_SHAPES):
 			_cell_uvs.append(_cell_uv(shape, 0, PROCEDURAL_SHAPES, 1, true))
-	_prewarmed = _atlas_texture != null and not _cell_uvs.is_empty()
+	if _halo_texture == null:
+		_halo_texture = _bake_radial(HALO_TEXTURE_SIZE, 2.2)
+	if _mote_texture == null:
+		_mote_texture = _bake_radial(MOTE_TEXTURE_SIZE, 1.4)
+	_prewarmed = _atlas_texture != null and not _cell_uvs.is_empty() and _halo_texture != null and _mote_texture != null
 	return _prewarmed
 
 
 static func release_assets_for_tests() -> void:
 	_atlas_texture = null
+	_halo_texture = null
+	_mote_texture = null
 	_cell_uvs.clear()
 	_asset_source = ""
 	_prewarmed = false
@@ -176,6 +201,7 @@ func draw(
 	motion_time: float = -1.0
 ) -> void:
 	last_draw_count = 0
+	last_exit_extra_count = 0
 	if canvas == null or alpha <= 0.001 or not _prewarmed or _atlas_texture == null:
 		return
 	if scoreboard_timer <= ENTRY_START or scoreboard_timer >= VictoryAzaleaTimeline.END_TIME:
@@ -205,6 +231,8 @@ func _draw_layer(
 			_sample_petal(col, row, cols, rows, petal_width, seed_base, cover, timer, motion_time, exclusion_center, exclusion_radii)
 			if _sample_alpha <= 0.001:
 				continue
+			if _sample_exit > 0.0:
+				_draw_exit_halo(canvas, alpha)
 			_draw_petal(canvas, _sample_center, _sample_half, _sample_rotation, _sample_cell,
 				Color(
 					tint.r * (1.0 + EXIT_GLOW_GAIN.r * _sample_glow),
@@ -213,6 +241,8 @@ func _draw_layer(
 					_sample_alpha * alpha
 				))
 			last_draw_count += 1
+			if _sample_exit > 0.0:
+				_draw_exit_motes(canvas, alpha)
 
 
 # Original landed layout and entry formulas, shared by draw and the test probe.
@@ -226,6 +256,7 @@ func _sample_petal(
 	var cell_h: float = cover.size.y / float(rows)
 	var half := Vector2(petal_width * 0.5, petal_width * PETAL_ASPECT * 0.5)
 	var index: int = seed_base + row * cols + col
+	_sample_index = index
 	var h_x: float = _stable_random(index, 1.0)
 	var h_y: float = _stable_random(index, 2.0)
 	var h_rot: float = _stable_random(index, 3.0)
@@ -257,6 +288,7 @@ func _sample_petal(
 	var exit_age: float = timer - VictoryAzaleaTimeline.HOLD_TIME - h_delay * EXIT_STAGGER
 	var exit_progress: float = _smoothstep01(exit_age / EXIT_DURATION)
 	# 빛에 녹아 사라지기: 제자리에서 달아오르고(glow), 살짝 부풀며 떠오른 뒤 꺼진다.
+	_sample_exit = exit_progress
 	_sample_glow = _smoothstep01(exit_progress / EXIT_GLOW_PORTION)
 	_sample_half *= 1.0 + EXIT_SWELL * exit_progress
 	_sample_center += Vector2(0.0, -EXIT_LIFT * exit_progress)
@@ -294,6 +326,55 @@ func _draw_petal(
 	_colors[2] = color
 	_colors[3] = color
 	canvas.draw_primitive(_points, _colors, _cell_uvs[cell], _atlas_texture)
+
+
+# 축 정렬 소프트 쿼드 (halo / mote). 정점·색 배열 재사용, 할당 없음.
+func _draw_soft_quad(canvas: CanvasItem, center: Vector2, half: Vector2, texture: Texture2D, color: Color) -> void:
+	if color.a <= 0.001 or texture == null:
+		return
+	_points[0] = center - half
+	_points[1] = Vector2(center.x + half.x, center.y - half.y)
+	_points[2] = center + half
+	_points[3] = Vector2(center.x - half.x, center.y + half.y)
+	_colors[0] = color
+	_colors[1] = color
+	_colors[2] = color
+	_colors[3] = color
+	canvas.draw_primitive(_points, _colors, _full_uvs, texture)
+
+
+# 꽃잎 뒤 따뜻한 빛 무리: 달아오름(glow)에 맞춰 커지고, 후반에 꽃잎과 함께 잦아든다.
+func _draw_exit_halo(canvas: CanvasItem, alpha: float) -> void:
+	var fade: float = 1.0 - _smoothstep01((_sample_exit - EXIT_HALO_FADE_START) / (1.0 - EXIT_HALO_FADE_START))
+	var halo_alpha: float = EXIT_HALO_ALPHA * _sample_glow * fade * alpha
+	if halo_alpha <= 0.001:
+		return
+	var radius: float = _sample_half.x * EXIT_HALO_SCALE * (0.75 + 0.45 * _sample_exit)
+	_draw_soft_quad(canvas, _sample_center, Vector2(radius, radius * 0.82), _halo_texture,
+		Color(EXIT_HALO_COLOR.r, EXIT_HALO_COLOR.g, EXIT_HALO_COLOR.b, halo_alpha))
+	last_exit_extra_count += 1
+
+
+# 꽃잎에서 떨어져 위로 떠오르는 빛 알갱이. 꽃잎별 고정 해시, 탄생 시점 시차, 종 모양 알파.
+func _draw_exit_motes(canvas: CanvasItem, alpha: float) -> void:
+	for mote in range(EXIT_MOTES_PER_PETAL):
+		var seed: int = _sample_index * 16 + mote
+		var birth: float = 0.18 + 0.5 * _stable_random(seed, 21.0)
+		var local: float = (_sample_exit - birth) / EXIT_MOTE_LIFE
+		if local <= 0.0 or local >= 1.0:
+			continue
+		var origin := Vector2(
+			(_stable_random(seed, 22.0) - 0.5) * _sample_half.x * 1.3,
+			(_stable_random(seed, 23.0) - 0.5) * _sample_half.y * 1.1
+		)
+		var rise: float = EXIT_MOTE_RISE * (0.65 + 0.7 * _stable_random(seed, 24.0))
+		var sway: float = sin(local * 5.5 + _stable_random(seed, 25.0) * TAU) * 7.0
+		var pos: Vector2 = _sample_center + origin + Vector2(sway, -rise * local * local * (2.0 - local))
+		var size: float = EXIT_MOTE_SIZE * (0.55 + 0.9 * _stable_random(seed, 26.0)) * (1.0 - 0.35 * local)
+		var mote_alpha: float = sin(local * PI) * alpha * (0.7 + 0.3 * _stable_random(seed, 27.0))
+		_draw_soft_quad(canvas, pos, Vector2(size, size), _mote_texture,
+			Color(EXIT_MOTE_COLOR.r, EXIT_MOTE_COLOR.g, EXIT_MOTE_COLOR.b, mote_alpha))
+		last_exit_extra_count += 1
 
 
 static func _spawn_offset(col: int, cols: int, cover: Rect2) -> Vector2:
@@ -364,7 +445,7 @@ func resolve_layout_for_tests(
 					"layer": str(layer[4]), "index": int(layer[3]) + row * cols + col,
 					"rest": _sample_rest, "center": _sample_center, "half": _sample_half,
 					"rotation": _sample_rotation, "cell": _sample_cell, "alpha": _sample_alpha,
-					"glow": _sample_glow,
+					"glow": _sample_glow, "exit": _sample_exit,
 					"excluded": _sample_excluded, "progress": _sample_progress,
 					"visible": _sample_alpha > 0.001,
 				})
@@ -372,6 +453,26 @@ func resolve_layout_for_tests(
 
 
 # ---------------------------------------------------------------- procedural bake
+
+# 부트 프리웜 전용. 부드러운 원형 빛 조각 (halo / mote). 알파 = (1 - r)^power.
+static func _bake_radial(size: int, power: float) -> Texture2D:
+	var bytes := PackedByteArray()
+	bytes.resize(size * size * 4)
+	var half: float = float(size) * 0.5
+	for y in range(size):
+		for x in range(size):
+			var dx: float = (float(x) + 0.5 - half) / half
+			var dy: float = (float(y) + 0.5 - half) / half
+			var r: float = sqrt(dx * dx + dy * dy)
+			var a: float = pow(clampf(1.0 - r, 0.0, 1.0), power)
+			var offset: int = (y * size + x) * 4
+			bytes[offset] = 255
+			bytes[offset + 1] = 255
+			bytes[offset + 2] = 255
+			bytes[offset + 3] = int(a * 255.0)
+	var image: Image = Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, bytes)
+	return ImageTexture.create_from_image(image)
+
 
 # 부트 프리웜 전용. 진달래 꽃잎 4장(셀 96px) 을 한 줄 아틀라스로 굽는다.
 # 드로우 경로에서는 절대 호출하지 않는다.
