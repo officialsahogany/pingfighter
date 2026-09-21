@@ -484,7 +484,14 @@ func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, regist
 	var item_name: String = str(pending_throw.get("item_name", "grenade"))
 	var start_position: Vector2 = throw_activation.get_player_throw_center(owner)
 	var origin: Vector2 = ActiveItemThrowAim.gauge_origin(start_position, ActiveItemThrowAim.player_pos(owner))
-	var angle_degrees: float = ActiveItemThrowAim.angle_toward(origin, pointer_playfield_position)
+	var pointer_angle_degrees: float = ActiveItemThrowAim.angle_toward(origin, pointer_playfield_position)
+	# 조준 오차: 확정 각에 균등 난수를 한 번 더한다(권위 난수 — 종전 활성화 난수와 같은 전역 RNG).
+	var error_degrees: float = ActiveItemThrowAim.pointer_aim_error_degrees(self, item_name)
+	var angle_degrees: float = clampf(
+		pointer_angle_degrees + randf_range(-error_degrees, error_degrees),
+		-ActiveItemThrowAim.MAX_ANGLE_DEGREES,
+		ActiveItemThrowAim.MAX_ANGLE_DEGREES
+	)
 	var landing_y: float = float(pending_throw.get(
 		ActiveItemThrowAim.LANDING_Y_KEY,
 		_get_vector2(pending_throw, "target_position", Vector2(start_position.x, 45.0)).y
@@ -496,7 +503,9 @@ func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, regist
 	pending_throw["start_position"] = start_position
 	pending_throw["target_position"] = target
 	pending_throw[ActiveItemThrowAim.ORIGIN_KEY] = origin
+	# 화살표는 실제로 날아갈 각(오차 포함)을 가리키고, 포인터 각은 따로 남긴다.
 	pending_throw[ActiveItemThrowAim.ANGLE_KEY] = angle_degrees
+	pending_throw[ActiveItemThrowAim.POINTER_ANGLE_KEY] = pointer_angle_degrees
 	pending_throw[ActiveItemThrowAim.HOLD_KEY] = false
 	pending_throw[ActiveItemThrowAim.POINTER_AIMED_KEY] = true
 	pending_throw["start_msec"] = now_msec

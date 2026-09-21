@@ -720,8 +720,11 @@ These are the bugs most likely to survive a "looks registered" pass:
   under the fan + arrow gauge above the player, and the arrow follows the
   pointer each physics tick. `battle_active_item_throw_aim_input_router.gd`
   confirms on the left press (landing x = aim line at the item landing
-  row, aim error scaled to 0, the full classic windup replayed from the
-  click so the preparation motion is kept (user 2026-09-22), the
+  row, one confirm-time aim error of `<ITEM>_AIM_ERROR_DEGREES` (default
+  15) x `POINTER_AIM_ERROR_SCALE` 0.4 added to the confirmed angle (user
+  2026-09-22: mouse aim must not be exact) with the release-time error
+  zeroed so it is never applied twice, the full classic windup replayed
+  from the click so the preparation motion is kept (user 2026-09-22), the
   character reader primary pointer suppressed). The same slot number key
   cancels and refunds item / cooldown anchor / gauge bonus / tower record
   through `active_item_runtime.cancel_throw_aim_hold()`; round end keeps

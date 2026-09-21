@@ -4,7 +4,8 @@ extends SceneTree
 # 계약: (1) 포인터가 없으면 종전처럼 즉시 와인드업(자동 목표) — 픽스처·헤드리스 무변.
 # (2) 포인터가 있으면 투척류는 무장 홀드로 남고 시계로 릴리즈되지 않으며 플레이어 제어를 잠그지 않는다.
 # (3) 홀드 중 화살표는 포인터를 따르고 부채꼴(±55°) 밖으로 접힌다.
-# (4) 좌클릭 확정 = 방향선 × 착지 줄 교점이 목표, 종전 와인드업(준비동작 전체) 동안만 잠금, 조준 오차 0.
+# (4) 좌클릭 확정 = (포인터 각 ± 조준 오차) 방향선 × 착지 줄 교점이 목표, 종전 와인드업(준비동작 전체) 동안만 잠금.
+#     오차는 확정 때 한 번(아이템 오차 × 0.4), 릴리즈 시 무작위 오차는 0 — 목표까지는 정확히 날아간다.
 # (5) 같은 번호키 재입력 = 취소 + 아이템·쿨다운 앵커·기력 보너스 복구.
 # (6) 입력 라우터는 좌클릭 press 만 받고 캐릭터 입력 리더의 주 포인터를 억제한다.
 # (7) 부메랑·귀주뢰는 포인터가 있어도 종전 즉시 경로.
@@ -157,6 +158,7 @@ func _init() -> void:
 	_verify_hold_tracks_pointer_and_clamps_to_fan()
 	_verify_click_confirms_direction_landing_row_and_release_phase()
 	_verify_confirmed_release_flies_exactly_along_aim()
+	_verify_confirm_aim_error_varies_and_stays_bounded()
 	_verify_boomerang_and_spider_mine_skip_pointer_aim()
 	_verify_runtime_cancel_restores_item_cooldown_and_gauge()
 	_verify_same_slot_key_cancels_before_slot_controller_reads_it()
@@ -273,12 +275,17 @@ func _verify_click_confirms_direction_landing_row_and_release_phase() -> void:
 	if controller.pending_throws.is_empty():
 		return
 	var pending: Dictionary = controller.pending_throws[0]
-	var angle: float = ActiveItemThrowAim.angle_toward(origin, pointer)
+	var pointer_angle: float = ActiveItemThrowAim.angle_toward(origin, pointer)
+	var error_degrees: float = ActiveItemThrowAim.pointer_aim_error_degrees(controller, "grenade")
+	_expect(is_equal_approx(error_degrees, 15.0 * ActiveItemThrowAim.POINTER_AIM_ERROR_SCALE), "grenade pointer aim error = GRENADE_AIM_ERROR_DEGREES x scale, got %f" % error_degrees)
+	_expect(is_equal_approx(float(pending.get(ActiveItemThrowAim.POINTER_ANGLE_KEY, -999.0)), pointer_angle), "confirm keeps the raw pointer angle")
+	var angle: float = float(pending.get(ActiveItemThrowAim.ANGLE_KEY, -999.0))
+	_expect(absf(angle - pointer_angle) <= error_degrees + 0.0001, "confirmed angle must stay within the pointer aim error (%f deg): pointer %f confirmed %f" % [error_degrees, pointer_angle, angle])
 	var landing_y: float = owner.boss_pos.y + 20.0
 	var expected_x: float = clampf(ActiveItemThrowAim.landing_x(start, angle, landing_y), 190.0, 760.0 - 190.0)
 	var target: Vector2 = pending.get("target_position", Vector2.ZERO)
 	_expect(is_equal_approx(target.y, landing_y), "confirmed target keeps the item landing row, got %f" % target.y)
-	_expect(is_equal_approx(target.x, expected_x), "confirmed target x must be the aim line at the landing row (radial-clamped): expected %f got %f" % [expected_x, target.x])
+	_expect(is_equal_approx(target.x, expected_x), "confirmed target x must be the (error-adjusted) aim line at the landing row (radial-clamped): expected %f got %f" % [expected_x, target.x])
 	var windup: int = int(pending.get("windup_msec", 0))
 	var release_msec: int = int(pending.get("release_msec", 0))
 	var start_msec: int = int(pending.get("start_msec", 0))
@@ -318,8 +325,38 @@ func _verify_confirmed_release_flies_exactly_along_aim() -> void:
 	var velocity: Vector2 = grenade.get("velocity", Vector2.ZERO)
 	var expected_direction: Vector2 = (target - start).normalized()
 	var deviation_degrees: float = rad_to_deg(velocity.normalized().angle_to(expected_direction))
-	_expect(absf(deviation_degrees) < 0.01, "pointer-aimed grenade must fly exactly along the aim line (no random aim error), deviation %f deg" % deviation_degrees)
+	_expect(absf(deviation_degrees) < 0.01, "pointer-aimed grenade must fly exactly toward its confirmed target (release adds no second error), deviation %f deg" % deviation_degrees)
 	_expect((grenade.get("target_position", Vector2.ZERO) as Vector2).is_equal_approx(target), "spawned grenade keeps the confirmed target")
+
+
+func _verify_confirm_aim_error_varies_and_stays_bounded() -> void:
+	# 같은 포인터로 여러 번 확정하면 오차가 실제로 퍼지고(0 이 아님) 반폭을 넘지 않으며 부채꼴 안에 머문다.
+	seed(0x41A1)
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var start: Vector2 = Vector2(owner.player_pos.x + 77.5, owner.player_pos.y + 25.0)
+	var origin: Vector2 = ActiveItemThrowAim.gauge_origin(start, owner.player_pos)
+	var pointer := Vector2(origin.x + 30.0, origin.y - 400.0)
+	var pointer_angle: float = ActiveItemThrowAim.angle_toward(origin, pointer)
+	var max_abs_deviation := 0.0
+	var distinct_angles: Dictionary = {}
+	for _sample in range(24):
+		var controller: Object = _make_controller()
+		controller.pointer_aim_override = {"available": true, "position": pointer}
+		_expect(controller.activate_tear_gas(owner, registry), "tear gas should arm for the aim error sample")
+		_expect(controller.confirm_aim_hold(pointer, owner, registry), "sample click must confirm")
+		if controller.pending_throws.is_empty():
+			continue
+		var angle: float = float(controller.pending_throws[0].get(ActiveItemThrowAim.ANGLE_KEY, 0.0))
+		distinct_angles[snappedf(angle, 0.001)] = true
+		max_abs_deviation = maxf(max_abs_deviation, absf(angle - pointer_angle))
+		_expect(absf(angle) <= ActiveItemThrowAim.MAX_ANGLE_DEGREES + 0.0001, "error-adjusted angle must stay inside the fan")
+	var tear_gas_error: float = ActiveItemThrowAim.pointer_aim_error_degrees(_make_controller(), "tear_gas")
+	_expect(is_equal_approx(tear_gas_error, 12.0 * ActiveItemThrowAim.POINTER_AIM_ERROR_SCALE), "tear gas pointer aim error = TEAR_GAS_AIM_ERROR_DEGREES x scale, got %f" % tear_gas_error)
+	_expect(distinct_angles.size() >= 8, "confirm-time aim error must actually vary between throws (distinct angles %d)" % distinct_angles.size())
+	_expect(max_abs_deviation > 0.5, "confirm-time aim error must be non-trivial, max deviation %f" % max_abs_deviation)
+	_expect(max_abs_deviation <= tear_gas_error + 0.0001, "confirm-time aim error must never exceed its half-width %f, got %f" % [tear_gas_error, max_abs_deviation])
+	_expect(is_equal_approx(ActiveItemThrowAim.pointer_aim_error_degrees(_make_controller(), "banana"), ActiveItemThrowAim.POINTER_AIM_DEFAULT_ERROR_DEGREES * ActiveItemThrowAim.POINTER_AIM_ERROR_SCALE), "items without an aim-error constant use the default x scale")
 
 
 func _verify_boomerang_and_spider_mine_skip_pointer_aim() -> void:
@@ -430,7 +467,7 @@ func _verify_input_router_confirms_left_press_and_suppresses_reader() -> void:
 	var origin: Vector2 = ActiveItemThrowAim.gauge_origin(start, owner.player_pos)
 	# 픽스처 오너에는 뷰포트가 없어 레이아웃 폴백(중앙 정렬·배율 1)이 이벤트 좌표를 그대로 전장 좌표로 쓴다.
 	var expected_angle: float = ActiveItemThrowAim.angle_toward(origin, press.position)
-	_expect(is_equal_approx(float(pending.get(ActiveItemThrowAim.ANGLE_KEY, -999.0)), expected_angle), "router must aim from the event position")
+	_expect(is_equal_approx(float(pending.get(ActiveItemThrowAim.POINTER_ANGLE_KEY, -999.0)), expected_angle), "router must aim from the event position")
 	_expect(not router.handle_input(press, owner, registry), "a second press after confirm passes through (nothing armed)")
 
 

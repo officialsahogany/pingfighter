@@ -29,6 +29,12 @@ const POINTER_AIMED_KEY := "aim_pointer_confirmed"
 
 # 부채꼴 텍스처(탑 경로 조준 게이지)가 그리는 각. 화살표는 이 밖으로 못 나간다.
 const MAX_ANGLE_DEGREES := 55.0
+# 조준 투척 오차(사용자 2026-09-22: 마우스 조준도 무조건 그 방향은 아니다). 클릭 확정 각에
+# 아이템 조준 오차(`<ITEM>_AIM_ERROR_DEGREES`, 없으면 기본값) × 이 배율의 균등 난수를 한 번
+# 더한다. 종전 자동 조준의 ±15°/±12° 대비 0.4 배 = ±6° / ±4.8°.
+const POINTER_AIM_ERROR_SCALE := 0.4
+const POINTER_AIM_DEFAULT_ERROR_DEGREES := 15.0
+const POINTER_ANGLE_KEY := "aim_pointer_angle_degrees"
 # 게이지 원점 = 패들 위 이만큼(탑 경로 게이지와 같은 간격).
 const GAUGE_PLAYER_GAP := 100.0
 const GAUGE_RADIUS := 58.0
@@ -141,9 +147,20 @@ static func build_hold_fields(start_position: Vector2, player_pos: Vector2, targ
 		# 첫 화살표는 종전 자동 목표(보스 쪽)를 가리켰다가 다음 물리 틱부터 포인터를 따른다.
 		ANGLE_KEY: angle_toward(origin, target_position),
 		LANDING_Y_KEY: target_position.y,
-		# 조준한 투척은 릴리즈 시 무작위 조준 오차를 곱해 없앤다(정밀함이 곧 플레이어 기량).
+		# 조준 오차는 클릭 확정 때 각에 한 번 더한다(pointer_aim_error_degrees). 릴리즈 시 오차는
+		# 0 으로 곱해 두 번 적용되지 않게 한다.
 		AIM_ERROR_SCALE_KEY: 0.0,
 	}
+
+
+# 클릭 확정 때 더하는 조준 오차의 반폭(도). 아이템 상수가 있으면 그것 × 배율, 없으면 기본 × 배율.
+static func pointer_aim_error_degrees(controller: Object, item_name: String) -> float:
+	var base_degrees: float = POINTER_AIM_DEFAULT_ERROR_DEGREES
+	if controller != null:
+		var value: Variant = controller.get(item_name.strip_edges().to_upper() + "_AIM_ERROR_DEGREES")
+		if value is float or value is int:
+			base_degrees = float(value)
+	return maxf(0.0, base_degrees * POINTER_AIM_ERROR_SCALE)
 
 
 static func player_pos(owner: Object) -> Vector2:

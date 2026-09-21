@@ -108,12 +108,16 @@ func _run() -> void:
 	var landing_y: float = float(owner.get("boss_pos").y) + 20.0
 	var target: Vector2 = Vector2.ZERO
 	if not controller.pending_throws.is_empty():
-		target = controller.pending_throws[0].get("target_position", Vector2.ZERO)
-		var expected_x: float = ActiveItemThrowAim.landing_x(start, expected_angle, landing_y)
+		var confirmed: Dictionary = controller.pending_throws[0]
+		target = confirmed.get("target_position", Vector2.ZERO)
+		var confirmed_angle: float = float(confirmed.get(ActiveItemThrowAim.ANGLE_KEY, -999.0))
+		var error_degrees: float = ActiveItemThrowAim.pointer_aim_error_degrees(controller, "grenade")
+		_expect(absf(confirmed_angle - expected_angle) <= error_degrees + 0.0001, "confirmed angle must be the pointer angle within the aim error (%f): pointer %f confirmed %f" % [error_degrees, expected_angle, confirmed_angle])
+		var expected_x: float = ActiveItemThrowAim.landing_x(start, confirmed_angle, landing_y)
 		var margin: float = minf(field_width * 0.5, 190.0)
 		expected_x = clampf(expected_x, margin, field_width - margin)
 		_expect(is_equal_approx(target.y, landing_y), "confirmed target keeps the grenade landing row, got %f" % target.y)
-		_expect(absf(target.x - expected_x) <= 32.0, "confirmed target x must follow the aim line (HUD obstacle clearance aside): expected %f got %f" % [expected_x, target.x])
+		_expect(absf(target.x - expected_x) <= 32.0, "confirmed target x must follow the error-adjusted aim line (HUD obstacle clearance aside): expected %f got %f" % [expected_x, target.x])
 	await _capture(owner, "02_release_pose")
 	var release_deadline := Time.get_ticks_msec() + 3000
 	while controller.grenades.is_empty() and Time.get_ticks_msec() < release_deadline:
