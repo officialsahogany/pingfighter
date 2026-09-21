@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 
 
 func throw_tear_gas(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -16,7 +17,7 @@ func throw_tear_gas(controller: Object, owner: Object, pending_throw: Dictionary
 		pending_throw,
 		-_get_float(controller, "TEAR_GAS_AIM_ERROR_DEGREES"),
 		_get_float(controller, "TEAR_GAS_AIM_ERROR_DEGREES")
-	)))
+	) * _get_aim_error_scale(pending_throw)))
 	_get_array(controller, "tear_gas_projectiles").append({
 		"position": start_pos,
 		"velocity": direction * _get_float(controller, "TEAR_GAS_SPEED_PER_FRAME"),
@@ -577,6 +578,12 @@ func _update_zone_particles(controller: Object, zone: Dictionary, fps_scale: flo
 	if write_index < particles.size():
 		particles.resize(write_index)
 	zone["particles"] = particles
+
+
+# 포인터로 조준한 투척(aim_error_scale 0)은 무작위 조준 오차를 곱해 없앤다. 난수 소비는 그대로라
+# 자동 조준 경로의 난수열과 어긋나지 않는다.
+func _get_aim_error_scale(pending_throw: Dictionary) -> float:
+	return maxf(0.0, float(pending_throw.get(ActiveItemThrowAim.AIM_ERROR_SCALE_KEY, 1.0)))
 
 
 func _get_player_throw_start(owner: Object, pending_throw: Dictionary, y_offset: float) -> Vector2:

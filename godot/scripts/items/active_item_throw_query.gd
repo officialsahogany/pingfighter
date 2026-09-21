@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
+
 const VISIBLE_EFFECT_ARRAY_KEYS := [
 	"pending_throws",
 	"grenades",
@@ -29,6 +31,28 @@ const VISIBLE_EFFECT_ARRAY_KEYS := [
 
 func is_throw_windup_active(controller: Object) -> bool:
 	return not _get_array(controller, "pending_throws").is_empty()
+
+
+# 시계로 릴리즈되는 예비동작만(포인터 조준 홀드 제외). 플레이어 제어 잠금은 이쪽을 본다:
+# 조준 중에는 이동·스킬이 자유롭고 클릭 뒤 릴리즈 구간만 종전처럼 잠긴다.
+func is_throw_release_windup_active(controller: Object) -> bool:
+	for pending_value in _get_array(controller, "pending_throws"):
+		if pending_value is Dictionary and not ActiveItemThrowAim.is_hold(pending_value):
+			return true
+	return false
+
+
+func has_aim_hold(controller: Object) -> bool:
+	return find_aim_hold_index(controller) >= 0
+
+
+func find_aim_hold_index(controller: Object) -> int:
+	var pending_throws: Array = _get_array(controller, "pending_throws")
+	for index in range(pending_throws.size()):
+		var pending_value: Variant = pending_throws[index]
+		if pending_value is Dictionary and ActiveItemThrowAim.is_hold(pending_value):
+			return index
+	return -1
 
 
 func has_visible_effects(controller: Object) -> bool:

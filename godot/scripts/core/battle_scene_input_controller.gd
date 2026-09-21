@@ -23,6 +23,9 @@ const BattlePreIntroStageInputRouter := preload(
 const BattleTowerMapOverlayInputRouter := preload(
 	"res://scripts/core/battle_tower_map_overlay_input_router.gd"
 )
+const BattleActiveItemThrowAimInputRouter := preload(
+	"res://scripts/core/battle_active_item_throw_aim_input_router.gd"
+)
 const TowerAscentScreenSpaceSurfacePolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_screen_space_surface_policy.gd"
 )
@@ -46,6 +49,7 @@ var _reward_modal_input_router := BattleRewardModalInputRouter.new()
 var _combat_shortcut_input_router := BattleCombatShortcutInputRouter.new()
 var _pre_intro_stage_input_router := BattlePreIntroStageInputRouter.new()
 var _tower_map_overlay_input_router := BattleTowerMapOverlayInputRouter.new()
+var _throw_aim_input_router := BattleActiveItemThrowAimInputRouter.new()
 
 
 func handle_unhandled_input(
@@ -125,6 +129,10 @@ func handle_unhandled_input(
 		_mark_handled(owner)
 		return
 	if _handle_active_item_hud_input(event, owner, registry, module_getter, context):
+		return
+	# 투척류 조준 홀드 중의 좌클릭은 던지기 확정이다. HUD 슬롯 클릭(위) 다음, 링펫 클릭(아래)
+	# 보다 먼저 — 조준 중엔 전장 어디를 눌러도 던진다.
+	if _throw_aim_input_router.handle_input(event, owner, registry):
 		return
 	if _lingpet_input_router.handle_companion_input(event, owner, registry, module_getter):
 		return

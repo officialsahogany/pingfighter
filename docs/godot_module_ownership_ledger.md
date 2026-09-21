@@ -3237,6 +3237,20 @@ This section is intentionally long; use search to find the nearest owner.
   The throw controller still owns the public/private item-specific release
   handlers that spawn projectile state and keeps a compatibility wrapper
   for old private windup release calls.
+- `scripts/items/active_item_throw_aim.gd`
+  Owns the throwable pointer-aim policy (user decision 2026-09-21): the
+  pointer-aim item set (grenade / flare / tear gas / dynamite / molotov /
+  banana / soap; boomerang and spider mine stay immediate), desktop
+  availability (window + non-headless + no gamepad use press + in-tree
+  owner; mobile, gamepad, and fixtures keep the boss auto-target), viewport
+  to playfield pointer conversion through the cached `battle_view_layout`,
+  gauge origin / fan-clamped arrow angle / landing-row intersection math,
+  the hold sentinel release clock, and the hold field set stored on the
+  pending throw. `active_item_throw_activation.gd` arms holds,
+  `active_item_throw_controller.gd` tracks / confirms / cancels them,
+  `active_item_throw_windup.gd` skips them on the release clock, and
+  `active_item_runtime.gd` owns the same-slot-key cancel gesture plus the
+  item / cooldown-anchor / gauge-bonus / tower-record refund.
 - `scripts/items/active_item_throw_renderer.gd`
   Owns the active throw render facade: public draw signature, draw-order and
   perf labels, generic windup pose / throw-icon lookup, throw-icon texture
@@ -9860,6 +9874,12 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/hud/active_item_hud_panel_renderer.gd`
   Owns active-item HUD tray panel drawing. Slot-local status visuals stay
   in the slot status renderer so progress frames remain inside the wells.
+- `scripts/hud/aim_gauge_drawer.gd`
+  Owns the shared aim gauge (fan + arrow) draw: the tower route-aim imagegen
+  textures, pivot / radius / arrow-orbit constants, no-alloc `draw_primitive`
+  arrow quad, and the texture-less procedural fallback. The throwable
+  pointer-aim hold (`active_item_throw_renderer.gd`) is its first consumer;
+  the tower route renderer keeps its own copy of the same look for now.
 - `scripts/hud/active_item_hud_slot_renderer.gd`
   Owns active-item HUD per-slot drawing: slot backgrounds, item icons,
   status overlays, selection borders, and inside-slot number badges. It
@@ -11532,6 +11552,14 @@ This section is intentionally long; use search to find the nearest owner.
   latching, and success-only redraw/handled marking. Runtime state, reaction
   effects, overlay-local cut-in/overflow input, rendering, and modal physics
   remain with their existing owners.
+- `scripts/core/battle_active_item_throw_aim_input_router.gd`
+  Owns the throwable pointer-aim confirm click: while a hold is armed it
+  takes the left mouse press after the active-item HUD slot route and
+  before the companion click route, converts the event to playfield
+  coordinates, confirms through `active_item_runtime`, suppresses the
+  character input reader primary pointer until release, and marks the
+  event handled. Hold state, cancel gestures, and rendering stay with the
+  item runtime owners.
 - `scripts/core/battle_terminal_screen_input_router.gd`
   Owns the chance-gem continue, defeat settlement, and stage-clear result input
   ladder in that order, including chance-gem refusal fallthrough, viewport-size

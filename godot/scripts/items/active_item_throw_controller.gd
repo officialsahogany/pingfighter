@@ -6,6 +6,7 @@ const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_r
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
 const PerkFusionSpectralTwinThrowState := preload("res://scripts/characters/perk_fusion_spectral_twin_throw_state.gd")
 const ActiveItemThrowActivation := preload("res://scripts/items/active_item_throw_activation.gd")
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 const ActiveItemThrowBanana := preload("res://scripts/items/active_item_throw_banana.gd")
 const ActiveItemThrowBoomerang := preload("res://scripts/items/active_item_throw_boomerang.gd")
 const ActiveItemThrowDynamite := preload("res://scripts/items/active_item_throw_dynamite.gd")
@@ -294,6 +295,9 @@ var throw_soap: Object = ActiveItemThrowSoap.new()
 var throw_spider_mine: Object = ActiveItemThrowSpiderMine.new()
 var throw_tear_gas: Object = ActiveItemThrowTearGas.new()
 var throw_windup: Object = ActiveItemThrowWindup.new()
+# 씰 전용: 헤드리스에서 포인터 조준을 흉내낸다 {"available": bool, "position": Vector2}.
+# 비어 있으면 실제 뷰포트 마우스(active_item_throw_aim.resolve_pointer)를 쓴다.
+var pointer_aim_override: Dictionary = {}
 
 
 var field_width := FIELD_WIDTH
@@ -338,6 +342,7 @@ func update(
 		return
 	var perf_logger: Object = registry.get_cached_instance("battle_perf_logger") if registry != null and registry.has_method("get_cached_instance") else null
 	var sample_start := int(perf_logger.begin_sample()) if perf_logger != null else 0
+	_update_aim_hold(owner, registry)
 	_update_throw_windups(owner, registry)
 	if perf_logger != null:
 		perf_logger.finish_sample("physics.items.throws.release", sample_start)
@@ -437,6 +442,80 @@ func cancel_pending_throw_windups() -> void:
 	pending_throws.clear()
 
 
+# --- 포인터 조준 홀드 (active_item_throw_aim.gd) ---
+
+func has_aim_hold() -> bool:
+	return throw_query.has_aim_hold(self)
+
+
+func get_aim_hold() -> Dictionary:
+	var index: int = throw_query.find_aim_hold_index(self)
+	if index < 0:
+		return {}
+	return pending_throws[index]
+
+
+# 조준 중: 손 위치·게이지 원점을 플레이어에 붙이고 화살표를 포인터 쪽으로 돌린다.
+func _update_aim_hold(owner: Object, registry: Object) -> void:
+	var index: int = throw_query.find_aim_hold_index(self)
+	if index < 0:
+		return
+	var pending_throw: Dictionary = pending_throws[index]
+	var start_position: Vector2 = throw_activation.get_player_throw_center(owner)
+	var origin: Vector2 = ActiveItemThrowAim.gauge_origin(start_position, ActiveItemThrowAim.player_pos(owner))
+	pending_throw["start_position"] = start_position
+	pending_throw[ActiveItemThrowAim.ORIGIN_KEY] = origin
+	var pointer: Dictionary = ActiveItemThrowAim.resolve_pointer(owner, registry, pointer_aim_override)
+	if bool(pointer.get("available", false)):
+		pending_throw[ActiveItemThrowAim.ANGLE_KEY] = ActiveItemThrowAim.angle_toward(
+			origin,
+			_get_vector2(pointer, "position", origin)
+		)
+
+
+# 클릭 확정: 화살표 방향선이 아이템 착지 줄과 만나는 x 를 목표로 잡고 릴리즈 구간
+# (와인드업 마지막 30%)을 연다. 이 구간만 종전처럼 플레이어 제어가 잠긴다.
+func confirm_aim_hold(pointer_playfield_position: Vector2, owner: Object, registry: Object) -> bool:
+	var index: int = throw_query.find_aim_hold_index(self)
+	if index < 0:
+		return false
+	var pending_throw: Dictionary = pending_throws[index]
+	var item_name: String = str(pending_throw.get("item_name", "grenade"))
+	var start_position: Vector2 = throw_activation.get_player_throw_center(owner)
+	var origin: Vector2 = ActiveItemThrowAim.gauge_origin(start_position, ActiveItemThrowAim.player_pos(owner))
+	var angle_degrees: float = ActiveItemThrowAim.angle_toward(origin, pointer_playfield_position)
+	var landing_y: float = float(pending_throw.get(
+		ActiveItemThrowAim.LANDING_Y_KEY,
+		_get_vector2(pending_throw, "target_position", Vector2(start_position.x, 45.0)).y
+	))
+	var target := Vector2(ActiveItemThrowAim.landing_x(start_position, angle_degrees, landing_y), landing_y)
+	target = throw_activation.resolve_aimed_target(self, owner, registry, item_name, target)
+	var windup_msec: int = max(1, int(pending_throw.get("windup_msec", GRENADE_THROW_WINDUP_MSEC)))
+	var release_msec: int = max(1, int(ceil(float(windup_msec) * ActiveItemThrowAim.RELEASE_PHASE_RATIO)))
+	var now_msec: int = Time.get_ticks_msec()
+	pending_throw["start_position"] = start_position
+	pending_throw["target_position"] = target
+	pending_throw[ActiveItemThrowAim.ORIGIN_KEY] = origin
+	pending_throw[ActiveItemThrowAim.ANGLE_KEY] = angle_degrees
+	pending_throw[ActiveItemThrowAim.HOLD_KEY] = false
+	pending_throw[ActiveItemThrowAim.POINTER_AIMED_KEY] = true
+	# 포즈 곡선의 릴리즈 구간(0.7→1.0)에서 이어 재생한다.
+	pending_throw["start_msec"] = now_msec - (windup_msec - release_msec)
+	pending_throw["release_msec"] = now_msec + release_msec
+	throw_activation.play_throw_before_audio(registry)
+	return true
+
+
+# 취소(같은 번호키 재입력·라운드 정리): 홀드만 걷어낸다. 아이템 복구는 호출자(runtime)의
+# pending_throw_recovery 몫이다.
+func cancel_aim_hold() -> bool:
+	var index: int = throw_query.find_aim_hold_index(self)
+	if index < 0:
+		return false
+	pending_throws.remove_at(index)
+	return true
+
+
 # 퍽 모달 동안 벽시계 앵커 동결. 정지 마커는 소유자(active_item_runtime)가 든다.
 # ⚠️`windup_msec` 는 길이라 제외 — 같이 밀면 던지기 예비동작이 모달 길이만큼
 # 늘어난다. 규칙은 runtime_perk_modal_time_shift.gd 참조.
@@ -450,7 +529,8 @@ func shift_runtime_perk_modal_time(pause_started_msec: int, resumed_msec: int) -
 
 
 func is_player_control_locked() -> bool:
-	return is_throw_windup_active()
+	# 조준 홀드는 잠그지 않는다 — 클릭 뒤 릴리즈 구간만 종전처럼 잠긴다.
+	return throw_query.is_throw_release_windup_active(self)
 
 
 func has_visible_effects() -> bool:

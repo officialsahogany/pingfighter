@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const ActiveItemSlotController := preload("res://scripts/items/active_item_slot_controller.gd")
 
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_BASE_PADDLE_HEIGHT := 50.0
@@ -157,6 +158,8 @@ func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 
 func update(owner: Object, registry: Object, delta: float, perf_logger: Object = null) -> Dictionary:
 	_ensure_helpers_ready()
+	# 조준 홀드 취소(같은 번호키 재입력)는 슬롯 컨트롤러가 그 키 에지를 "사용"으로 읽기 전에 소비한다.
+	_update_throw_aim_cancel_gesture(owner, registry)
 	var result: Variant
 	if _get_method_argument_count(update_driver, "apply_update") >= 9:
 		result = update_driver.apply_update(
@@ -634,6 +637,82 @@ func try_smartphone_auto_defense(owner: Object, registry: Object) -> String:
 func restore_pending_throw_item_on_round_end(owner: Object, registry: Object) -> bool:
 	_ensure_helpers_ready()
 	return use_facade.restore_pending_throw_item_on_round_end(self, owner, registry)
+
+
+# --- 투척류 포인터 조준 홀드 (active_item_throw_aim.gd) ---
+
+func has_throw_aim_hold() -> bool:
+	# 캐시 조회 전용 — 헬퍼가 아직 없으면 홀드도 없다.
+	return throw_controller != null and throw_controller.has_method("has_aim_hold") and bool(throw_controller.has_aim_hold())
+
+
+# 좌클릭 확정(입력 라우터). 전장 좌표를 받아 릴리즈 구간을 연다.
+func confirm_throw_aim_hold(playfield_position: Vector2, owner: Object, registry: Object) -> bool:
+	if not has_throw_aim_hold():
+		return false
+	var confirmed: bool = bool(throw_controller.confirm_aim_hold(playfield_position, owner, registry))
+	if confirmed:
+		_request_owner_redraw(owner)
+	return confirmed
+
+
+# 취소: 홀드를 걷고 소비된 아이템을 원래 슬롯에 되돌린다(라운드 종료 복구와 같은 경로).
+# 사용 시 받은 기력(게이지) 보너스와 탑 사용 기록도 함께 되돌려 무장/취소 반복이 공짜가 되지 않게 한다.
+func cancel_throw_aim_hold(owner: Object, registry: Object) -> bool:
+	if not has_throw_aim_hold():
+		return false
+	_ensure_helpers_ready()
+	var restored: bool = bool(pending_throw_recovery.restore_cancelled_throw(
+		owner,
+		registry,
+		slot_controller,
+		throw_controller
+	))
+	throw_controller.cancel_aim_hold()
+	if restored:
+		_refund_active_item_use_gauge_bonus(owner, registry)
+		var restored_id := str(pending_throw_recovery.last_restored_item_id)
+		if not restored_id.is_empty():
+			var tower: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+			if tower != null and tower.has_method("refund_active_item_use"):
+				tower.refund_active_item_use(restored_id)
+	_request_owner_redraw(owner)
+	return true
+
+
+func _update_throw_aim_cancel_gesture(owner: Object, registry: Object) -> void:
+	if not has_throw_aim_hold() or slot_controller == null or pending_throw_recovery == null:
+		return
+	var slot_index: int = int(pending_throw_recovery.pending_throw_item_backup.get("index", -1))
+	if slot_index < 0 or slot_index >= ActiveItemSlotController.SLOT_KEY_CODES.size():
+		return
+	var key_code: int = int(ActiveItemSlotController.SLOT_KEY_CODES[slot_index])
+	var pressed: bool = Input.is_key_pressed(key_code)
+	var was_pressed: bool = bool(slot_controller.slot_key_pressed.get(slot_index, false))
+	if not pressed or was_pressed:
+		return
+	# 슬롯 컨트롤러가 같은 프레임에 이 키를 "사용" 에지로 다시 읽지 않도록 눌림 상태를 먼저 기록한다.
+	slot_controller.slot_key_pressed[slot_index] = true
+	cancel_throw_aim_hold(owner, registry)
+
+
+func _refund_active_item_use_gauge_bonus(owner: Object, registry: Object) -> void:
+	if owner == null:
+		return
+	var runtime_perk_state: Object = _get_cached_instance(registry, "runtime_perk_state")
+	if runtime_perk_state == null or not runtime_perk_state.has_method("get_active_item_use_gauge_bonus"):
+		return
+	var gauge_bonus: float = float(runtime_perk_state.get_active_item_use_gauge_bonus())
+	if gauge_bonus <= 0.0:
+		return
+	var current_gauge: float = float(BattleSceneOwnerReader.get_value(owner, "special_gauge", 0.0))
+	owner.set("special_gauge", maxf(0.0, current_gauge - gauge_bonus))
+
+
+func _get_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	return registry.get_cached_instance(key)
 
 
 func draw_field_items(

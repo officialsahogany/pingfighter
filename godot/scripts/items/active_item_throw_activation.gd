@@ -6,6 +6,7 @@ const RuntimePerkActivationNotifier := preload(
 )
 const HudRopeGeometry := preload("res://scripts/characters/hud_rope_bounce_resolver.gd")
 const HudObstacleFrameCache := preload("res://scripts/hud/hud_obstacle_frame_cache.gd")
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 const FIELD_WIDTH := 760.0
@@ -189,6 +190,25 @@ func _clamp_radial_target_x(controller: Object, target_x: float, radius_key: Str
 	return clamp(target_x, margin, max(margin, field_width - margin))
 
 
+# 포인터 조준 확정 목표. 활성화 때 자동 목표에 걸던 아이템별 x 클램프(효과 반경 / 화염 폭)와
+# HUD 장애물 여유를 조준 x 에 그대로 건다. 착지 y 는 무장 때 잡힌 값(아이템 상수) 그대로.
+func resolve_aimed_target(controller: Object, owner: Object, registry: Object, item_name: String, target: Vector2) -> Vector2:
+	var target_x: float = target.x
+	match item_name:
+		"grenade":
+			target_x = _clamp_radial_target_x(controller, target_x, "GRENADE_EXPLOSION_RADIUS", 190.0)
+		"flare":
+			target_x = _clamp_radial_target_x(controller, target_x, "FLARE_RADIUS", 180.0)
+		"tear_gas":
+			target_x = _clamp_radial_target_x(controller, target_x, "TEAR_GAS_MAX_RADIUS_X", 240.0)
+		"molotov":
+			target_x = _clamp_molotov_target_x(controller, target_x)
+		_:
+			var field_width: float = _get_float(controller, "field_width", FIELD_WIDTH)
+			target_x = clamp(target_x, 10.0, max(10.0, field_width - 10.0))
+	return clamp_target_inside_hud_obstacles(controller, owner, registry, Vector2(target_x, target.y))
+
+
 # 착지점을 풀블리드 HUD 장애물 안쪽으로 들여온다. 760 레거시/모바일(장애물 없음)과 프레임 캐시가 없는 픽스처 경로는 무변.
 # 프레임 캐시는 부트 프리웜이 만든 공유 인스턴스만 조회한다(핫 패스 지연 생성 없음, GRT-003).
 func clamp_target_inside_hud_obstacles(controller: Object, owner: Object, registry: Object, target: Vector2, clearance: float = HUD_OBSTACLE_TARGET_CLEARANCE) -> Vector2:
@@ -366,6 +386,13 @@ func _queue_controller_pending_throw(
 	)
 	var merged_extra_fields: Dictionary = extra_fields.duplicate(true)
 	merged_extra_fields["base_windup_msec"] = windup_msec
+	if _should_hold_for_pointer_aim(controller, owner, item_name):
+		# 포인터 조준: 목표는 무장 때 계산된 자동 목표(보스 쪽)로 시작하고 클릭이 확정한다.
+		merged_extra_fields.merge(ActiveItemThrowAim.build_hold_fields(
+			get_player_throw_center(owner),
+			ActiveItemThrowAim.player_pos(owner),
+			target_position
+		), true)
 	_append_pending_throw(
 		_get_array(controller, "pending_throws"),
 		owner,
@@ -417,8 +444,14 @@ func _append_pending_throw(
 	}
 	for key in extra_fields:
 		pending_throw[key] = extra_fields[key]
+	var pointer_hold: bool = ActiveItemThrowAim.is_hold(pending_throw)
+	if pointer_hold:
+		# 시간 릴리즈 없음 — 클릭(confirm_aim_hold)이 릴리즈 구간을 연다.
+		pending_throw["release_msec"] = ActiveItemThrowAim.HOLD_RELEASE_SENTINEL_MSEC
 	pending_throws.append(pending_throw)
-	play_throw_before_audio(registry)
+	if not pointer_hold:
+		# 무장 홀드는 던지는 순간(클릭)에 예비동작 소리를 낸다.
+		play_throw_before_audio(registry)
 	if play_active_item_audio:
 		play_active_item_audio_cue(registry)
 
@@ -433,6 +466,17 @@ func play_active_item_audio_cue(registry: Object) -> void:
 	var audio: Object = _get_instance(registry, "game_audio")
 	if audio != null and audio.has_method("play_active_item"):
 		audio.play_active_item()
+
+
+func _should_hold_for_pointer_aim(controller: Object, owner: Object, item_name: String) -> bool:
+	if not ActiveItemThrowAim.is_pointer_aim_item(item_name):
+		return false
+	var override: Dictionary = {}
+	if controller != null:
+		var override_value: Variant = controller.get("pointer_aim_override")
+		if override_value is Dictionary:
+			override = override_value
+	return ActiveItemThrowAim.is_pointer_aim_available(owner, override)
 
 
 func _is_activation_blocked(controller: Object, registry: Object, lock_msec: int = -1) -> bool:

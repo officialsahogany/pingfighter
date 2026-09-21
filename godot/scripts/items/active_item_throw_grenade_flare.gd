@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 const GrenadeExplosionDrawer := preload("res://scripts/effects/grenade_explosion_drawer.gd")
 
 
@@ -13,7 +14,7 @@ func throw_grenade(controller: Object, owner: Object, pending_throw: Dictionary,
 		direction = Vector2.UP
 	else:
 		direction = direction.normalized()
-	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "GRENADE_AIM_ERROR_DEGREES"), _get_float(controller, "GRENADE_AIM_ERROR_DEGREES"))))
+	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "GRENADE_AIM_ERROR_DEGREES"), _get_float(controller, "GRENADE_AIM_ERROR_DEGREES")) * _get_aim_error_scale(pending_throw)))
 	var speed: float = _get_float(controller, "GRENADE_SPEED_PER_FRAME") * _get_commando_throw_speed_multiplier(controller, registry)
 	var velocity: Vector2 = direction * speed
 	var position: Vector2 = start_pos
@@ -40,7 +41,7 @@ func throw_flare(controller: Object, owner: Object, pending_throw: Dictionary, r
 		direction = Vector2.UP
 	else:
 		direction = direction.normalized()
-	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "FLARE_AIM_ERROR_DEGREES"), _get_float(controller, "FLARE_AIM_ERROR_DEGREES"))))
+	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "FLARE_AIM_ERROR_DEGREES"), _get_float(controller, "FLARE_AIM_ERROR_DEGREES")) * _get_aim_error_scale(pending_throw)))
 	var speed: float = _get_float(controller, "FLARE_SPEED_PER_FRAME") * _get_commando_throw_speed_multiplier(controller, registry)
 	var velocity: Vector2 = direction * speed
 	var position: Vector2 = start_pos
@@ -427,6 +428,12 @@ func is_stage2_speed_defense_boss_immune(registry: Object) -> bool:
 		and stage2_skill_state.has_method("is_boss_status_immune")
 		and bool(stage2_skill_state.is_boss_status_immune())
 	)
+
+
+# 포인터로 조준한 투척(aim_error_scale 0)은 무작위 조준 오차를 곱해 없앤다. 난수 소비는 그대로라
+# 자동 조준 경로의 난수열과 어긋나지 않는다.
+func _get_aim_error_scale(pending_throw: Dictionary) -> float:
+	return maxf(0.0, float(pending_throw.get(ActiveItemThrowAim.AIM_ERROR_SCALE_KEY, 1.0)))
 
 
 func _get_player_throw_start(owner: Object, pending_throw: Dictionary, y_offset: float) -> Vector2:

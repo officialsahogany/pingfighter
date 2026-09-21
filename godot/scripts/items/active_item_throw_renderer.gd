@@ -10,6 +10,11 @@ const TearGasRenderer := preload("res://scripts/items/active_item_throw_tear_gas
 const BoomerangRenderer := preload("res://scripts/items/active_item_throw_boomerang_renderer.gd")
 const SpiderMineRenderer := preload("res://scripts/items/active_item_throw_spider_mine_renderer.gd")
 const SlipRenderer := preload("res://scripts/items/active_item_throw_slip_renderer.gd")
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
+const AimGaugeDrawer := preload("res://scripts/hud/aim_gauge_drawer.gd")
+
+# 포인터 조준 홀드 동안 아이템을 든 높이(와인드업 포즈 곡선의 정점).
+const AIM_HOLD_PREVIEW_PROGRESS := 0.5
 
 const TEAR_GAS_ICON_PATH := ActiveItemCatalog.TEAR_GAS_ICON_PATH
 const BOOMERANG_ICON_PATH := ActiveItemCatalog.BOOMERANG_ICON_PATH
@@ -251,6 +256,10 @@ func _draw_grenade_throw_windups(canvas: CanvasItem, pending_throws: Array, shak
 		var release_msec: int = int(pending_throw.get("release_msec", start_msec + fallback_duration_msec))
 		var duration_msec: int = max(1, release_msec - start_msec)
 		var progress: float = clamp(float(now_msec - start_msec) / float(duration_msec), 0.0, 1.0)
+		var aim_hold: bool = ActiveItemThrowAim.is_hold(pending_throw)
+		if aim_hold:
+			# 조준 중엔 시계가 멈춰 있다 — 아이템을 든 채로 화살표가 마우스를 따른다.
+			progress = AIM_HOLD_PREVIEW_PROGRESS
 		var pending_start_pos: Vector2 = _get_vector2(pending_throw, "start_position", Vector2.ZERO) + shake_offset
 		var launch_pos: Vector2 = _get_windup_preview_launch_position(pending_start_pos, item_name)
 		var throw_pos: Vector2 = _get_windup_preview_position(launch_pos, progress)
@@ -285,6 +294,23 @@ func _draw_grenade_throw_windups(canvas: CanvasItem, pending_throws: Array, shak
 			_spider_mine_renderer.draw_spider_mine_windup_fallback(canvas, throw_pos)
 		elif item_name == "grenade":
 			_grenade_renderer.draw_grenade_fallback(canvas, throw_pos)
+		if aim_hold:
+			_draw_aim_hold_gauge(canvas, pending_throw, shake_offset)
+
+
+# 조준 게이지: 머리 위 부채꼴 + 마우스를 따라 도는 화살표(탑 경로 선택 게이지와 같은 그림).
+func _draw_aim_hold_gauge(canvas: CanvasItem, pending_throw: Dictionary, shake_offset: Vector2) -> void:
+	var origin: Vector2 = _get_vector2(
+		pending_throw,
+		ActiveItemThrowAim.ORIGIN_KEY,
+		_get_vector2(pending_throw, "start_position", Vector2.ZERO) + Vector2(0.0, -ActiveItemThrowAim.GAUGE_PLAYER_GAP)
+	) + shake_offset
+	AimGaugeDrawer.draw(
+		canvas,
+		origin,
+		float(pending_throw.get(ActiveItemThrowAim.ANGLE_KEY, 0.0)),
+		ActiveItemThrowAim.GAUGE_RADIUS
+	)
 
 
 func _get_windup_preview_position(start_pos: Vector2, progress: float) -> Vector2:

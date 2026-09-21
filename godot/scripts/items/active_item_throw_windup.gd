@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
+
 
 func update_pending_throws(
 	pending_throws: Array[Dictionary],
@@ -13,7 +15,8 @@ func update_pending_throws(
 	var now_msec: int = Time.get_ticks_msec()
 	var next_pending: Array[Dictionary] = []
 	for pending_throw in pending_throws:
-		if now_msec < int(pending_throw.get("release_msec", now_msec)):
+		# 포인터 조준 홀드는 시계가 아니라 클릭(confirm_aim_hold)이 릴리즈 구간을 연다.
+		if ActiveItemThrowAim.is_hold(pending_throw) or now_msec < int(pending_throw.get("release_msec", now_msec)):
 			next_pending.append(pending_throw)
 			continue
 		release_callback.call(owner, pending_throw, registry)
@@ -43,11 +46,12 @@ func build_draw_context(
 	hold_angle_degrees: float,
 	release_angle_degrees: float
 ) -> Dictionary:
-	if pending_throws.is_empty():
+	# 조준 홀드는 플레이어 자세(기울기·잠금)에 얹지 않는다 — 조준 중엔 자유롭게 움직인다.
+	var pending_throw: Dictionary = find_release_windup(pending_throws)
+	if pending_throw.is_empty():
 		return {
 			"active": false,
 		}
-	var pending_throw: Dictionary = pending_throws[0]
 	var progress: float = get_windup_progress(pending_throw, fallback_duration_msec)
 	return {
 		"active": true,
@@ -55,6 +59,14 @@ func build_draw_context(
 		"angle_degrees": get_pose_angle_degrees(progress, hold_angle_degrees, release_angle_degrees),
 		"item_name": str(pending_throw.get("item_name", "grenade")),
 	}
+
+
+# 시계로 릴리즈되는 첫 예비동작(조준 홀드 제외). 없으면 빈 사전.
+func find_release_windup(pending_throws: Array) -> Dictionary:
+	for pending_value in pending_throws:
+		if pending_value is Dictionary and not ActiveItemThrowAim.is_hold(pending_value):
+			return pending_value
+	return {}
 
 
 func get_windup_progress(pending_throw: Dictionary, fallback_duration_msec: int) -> float:

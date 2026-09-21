@@ -55,6 +55,12 @@ func restore_on_round_end(owner: Object, registry: Object, slot_controller: Obje
 	return true
 
 
+# 조준 홀드 취소(같은 번호키 재입력): 라운드 종료 복구와 같은 경로로 홀드를 걷고 아이템을
+# 원래 슬롯·쿨다운 앵커로 되돌린다.
+func restore_cancelled_throw(owner: Object, registry: Object, slot_controller: Object, throw_controller: Object) -> bool:
+	return restore_on_round_end(owner, registry, slot_controller, throw_controller)
+
+
 func backup_pending_throw_item(
 	item_data: Dictionary,
 	slot_index: int,

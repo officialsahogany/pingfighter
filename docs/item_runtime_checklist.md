@@ -710,6 +710,25 @@ These are the bugs most likely to survive a "looks registered" pass:
   new throwable active item or a new consumption path, wire the same
   save / clear / restore hooks. Alchemy-recycle already keeps the item
   in the slot, so the backup save is gated on `not recycle_triggered`.
+- **Throwable pointer aim (user decision 2026-09-21): desktop slot use arms
+  a hold, the left click throws.** `active_item_throw_activation.gd` keeps
+  every item target / landing-row / clamp rule, but when
+  `active_item_throw_aim.is_pointer_aim_available()` holds (window,
+  non-headless, no gamepad use press, in-tree owner) the pending throw is
+  stored with `aim_hold = true` and the sentinel release clock: no
+  wall-clock release, no player-control lock, the item is drawn raised with
+  the fan + arrow gauge above the player, and the arrow follows the
+  pointer each physics tick. `battle_active_item_throw_aim_input_router.gd`
+  confirms on the left press (landing x = aim line at the item landing
+  row, aim error scaled to 0, release phase = last 30% of the windup, the
+  character reader primary pointer suppressed). The same slot number key
+  cancels and refunds item / cooldown anchor / gauge bonus / tower record
+  through `active_item_runtime.cancel_throw_aim_hold()`; round end keeps
+  the existing pending-throw restore. Boomerang and spider mine, gamepad
+  (Y) use, mobile, and RefCounted fixtures stay on the immediate
+  auto-target path, so existing throw seals are unchanged. Seals:
+  `active_item_throw_pointer_aim_smoke` and
+  `tools/run_active_item_throw_pointer_aim_battle_visual_qa.ps1`.
 - **Godot active-item ports must classify the Python activation shape
   before using a generic controller.** Do not infer "throwable" from
   broad metadata sets such as `throwing_items` alone. For each active
