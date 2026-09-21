@@ -19,7 +19,7 @@ static func apply_motion(runtime: Object, fps_scale: float, scene: Dictionary, c
 	if result.is_empty() and runtime.shadow_hologram_active:
 		ball_vel = _apply_hologram_motion(runtime, scene, motion_context, deps, constants, result, ball_vel)
 	if runtime.shadow_curve_active and ball_vel.length() > 0.0:
-		var curve_motion: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(ball_vel, runtime.shadow_curve_timer, runtime.shadow_curve_total, runtime.shadow_curve_force, runtime.shadow_curve_dir, fps_scale)
+		var curve_motion: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(ball_vel, runtime.shadow_curve_timer, runtime.shadow_curve_total, runtime.shadow_curve_force, runtime.shadow_curve_dir, fps_scale, runtime.shadow_curve_min_climb_ratio)
 		var curved_vel: Vector2 = _get_vector2(curve_motion.get("ball_vel", ball_vel), ball_vel)
 		runtime.shadow_curve_timer = float(curve_motion.get("timer", 0.0))
 		runtime.shadow_curve_active = bool(curve_motion.get("active", false))

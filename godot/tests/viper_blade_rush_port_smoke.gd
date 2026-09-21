@@ -12,6 +12,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const BallMotionEventProcessor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const BallMotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
+const BallSpeedPolicy := preload("res://scripts/ball/ball_speed_policy.gd")
 
 
 class FakeInput:
@@ -183,6 +184,7 @@ func _init() -> void:
 	_test_blade_touch_ball_sound_route_removed()
 	_test_marshal_hit_dark_blade_window_and_handoff()
 	_test_air_blade_activation_hit_and_dark_combo()
+	_test_shadow_curve_climb_floor_geometry()
 	_test_blade_prep_movement_fall_and_launch_jump()
 	_test_dark_blade_rising_body_contact_accepts_upward_ball()
 	_test_air_blade_descent_hit_point_follows_character()
@@ -372,6 +374,36 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 50.0) <= 0.001, "dark blade should cap ball speed at 50 regardless of league")
 	_expect(float(runtime.get_blade_hit_speed_cap()) == 50.0, "dark blade cap should remain active after the blade hit")
 	_expect(audio.blade_fire == 2, "dark blade ball hit should not replay projectile-launch audio")
+
+
+func _test_shadow_curve_climb_floor_geometry() -> void:
+	# 2026-09-21 버그: 월영참 검기에 맞은 공이 오히려 플레이어 쪽 아래로 내려왔다. 검기 타격은 입사각을
+	# 유지한 채 위로만 뒤집는데(-abs(vy)), 바깥쪽 휨은 진행 방향 기준 회전이라 낮은 각으로 날아간
+	# 공은 몇 틱 만에 수평선을 넘어 아래로 꺾였다. 공유 커브 기하의 상승각 바닥(min_climb_ratio, 기본 0 =
+	# 기존 레인 무변경)은 바닥각을 넘기는 회전을 적용하지 않고 커브를 끝낸다.
+	var min_climb_ratio: float = sin(deg_to_rad(BallSpeedPolicy.MIN_BOUNCE_ANGLE_DEG))
+	var shallow_vel := Vector2(-39.0, -8.6)
+	var unguarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(shallow_vel, 24.0, 24.0, 8.0, -1, 1.0)
+	_expect(_get_vector2(unguarded, "ball_vel", shallow_vel).y > shallow_vel.y, "control: an unguarded outward bend flattens a left-going shallow shot toward the floor")
+	_expect(bool(unguarded.get("active", false)), "control: the unguarded curve keeps running")
+	var guarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(shallow_vel, 24.0, 24.0, 8.0, -1, 1.0, min_climb_ratio)
+	_expect(_same_vector2(_get_vector2(guarded, "ball_vel", Vector2.ZERO), shallow_vel, 0.0001), "climb floor should leave a shot already below the floor untouched")
+	_expect(not bool(guarded.get("active", true)) and float(guarded.get("timer", 1.0)) == 0.0, "climb floor should end the curve instead of stalling it")
+	# 바닥각 위의 공은 평소처럼 휜다(바닥은 넘길 때만 개입).
+	var steep_vel := Vector2(-20.0, -34.6)
+	var steep_guarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(steep_vel, 24.0, 24.0, 8.0, -1, 1.0, min_climb_ratio)
+	var steep_unguarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(steep_vel, 24.0, 24.0, 8.0, -1, 1.0)
+	_expect(_same_vector2(_get_vector2(steep_guarded, "ball_vel", Vector2.ZERO), _get_vector2(steep_unguarded, "ball_vel", Vector2.ONE), 0.0001), "climb floor should not alter a bend that stays above the floor")
+	_expect(bool(steep_guarded.get("active", false)), "climb floor should keep a safe curve alive")
+	# 내려가는 공(y > 0)은 바닥 대상이 아니다: 기존 레인 의미론 보존.
+	var descending := Vector2(-39.0, 8.6)
+	var descending_guarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(descending, 24.0, 24.0, 8.0, -1, 1.0, min_climb_ratio)
+	_expect(_same_vector2(_get_vector2(descending_guarded, "ball_vel", Vector2.ZERO), _get_vector2(ViperSkillGeometry.shadow_step_curve_motion(descending, 24.0, 24.0, 8.0, -1, 1.0), "ball_vel", Vector2.ONE), 0.0001), "climb floor only guards shots travelling toward the opponent")
+	var shared_runtime: Object = ViperSkillRuntime.new()
+	shared_runtime._set_shadow_curve(24.0, 8.0, -1)
+	_expect(float(shared_runtime.get("shadow_curve_min_climb_ratio")) == 0.0, "existing curve lanes (shadow step / marshal / core flip) arm with no floor")
+	shared_runtime._set_shadow_curve(24.0, 8.0, -1, min_climb_ratio)
+	_expect(abs(float(shared_runtime.get("shadow_curve_min_climb_ratio")) - min_climb_ratio) <= 0.0001, "_set_shadow_curve should store the requested climb floor")
 
 
 func _test_blade_prep_movement_fall_and_launch_jump() -> void:

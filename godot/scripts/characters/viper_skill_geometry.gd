@@ -372,12 +372,17 @@ static func shadow_step_curve_motion(
 	total_frames: float,
 	force: float,
 	curve_dir: int,
-	fps_scale: float
+	fps_scale: float,
+	min_climb_ratio: float = 0.0
 ) -> Dictionary:
 	var progress: float = 1.0 - timer / max(1.0, total_frames)
 	var rot_deg: float = (1.0 - progress) * force * 0.35
 	var curved_vel: Vector2 = ball_vel.rotated(float(curve_dir) * deg_to_rad(rot_deg))
 	var next_timer: float = max(0.0, timer - fps_scale)
+	if min_climb_ratio > 0.0 and ball_vel.y < 0.0 and -curved_vel.y < min_climb_ratio * curved_vel.length():
+		# 상승각 바닥(월영참 2026-09-21): 휨은 진행 방향 기준 회전이라 낮게 날아간 공을 수평선 너머로
+		# 눕혀 플레이어 쪽으로 되돌릴 수 있다. 바닥각을 넘기는 회전은 적용하지 않고 커브를 끝낸다.
+		return {"ball_vel": ball_vel, "timer": 0.0, "active": false}
 	return {
 		"ball_vel": curved_vel,
 		"timer": next_timer,
