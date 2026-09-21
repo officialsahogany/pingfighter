@@ -395,6 +395,15 @@ func _test_shadow_curve_climb_floor_geometry() -> void:
 	var steep_unguarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(steep_vel, 24.0, 24.0, 8.0, -1, 1.0)
 	_expect(_same_vector2(_get_vector2(steep_guarded, "ball_vel", Vector2.ZERO), _get_vector2(steep_unguarded, "ball_vel", Vector2.ONE), 0.0001), "climb floor should not alter a bend that stays above the floor")
 	_expect(bool(steep_guarded.get("active", false)), "climb floor should keep a safe curve alive")
+	# 경계 y == 0(검기 타격 -abs(0) = 수평 발사): 좌우 모두 첫 회전을 막고 커브를 끝낸다. 첫 틱을 놓치면
+	# 다음 틱부터 y > 0 이라 게이트 밖이 되어 플레이어 쪽으로 계속 꺾인다(코덱스 리뷰 2026-09-21).
+	for horizontal in [Vector2(-40.0, 0.0), Vector2(40.0, 0.0)]:
+		var horizontal_dir: int = -1 if horizontal.x < 0.0 else 1
+		var horizontal_unguarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(horizontal, 24.0, 24.0, 8.0, horizontal_dir, 1.0)
+		_expect(_get_vector2(horizontal_unguarded, "ball_vel", Vector2.ZERO).y > 0.0, "control: an unguarded outward bend turns a horizontal launch toward the player (%s)" % str(horizontal))
+		var horizontal_guarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(horizontal, 24.0, 24.0, 8.0, horizontal_dir, 1.0, min_climb_ratio)
+		_expect(_same_vector2(_get_vector2(horizontal_guarded, "ball_vel", Vector2.ZERO), horizontal, 0.0001), "climb floor should keep a horizontal launch on its heading (%s)" % str(horizontal))
+		_expect(not bool(horizontal_guarded.get("active", true)), "climb floor should end the curve on a horizontal launch (%s)" % str(horizontal))
 	# 내려가는 공(y > 0)은 바닥 대상이 아니다: 기존 레인 의미론 보존.
 	var descending := Vector2(-39.0, 8.6)
 	var descending_guarded: Dictionary = ViperSkillGeometry.shadow_step_curve_motion(descending, 24.0, 24.0, 8.0, -1, 1.0, min_climb_ratio)
