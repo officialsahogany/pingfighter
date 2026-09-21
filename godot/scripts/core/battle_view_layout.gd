@@ -37,6 +37,17 @@ const PHYSICS_TICKS_PROJECT_DEFAULT := 72
 const PHYSICS_TICKS_SYNC_MIN := 30
 const PHYSICS_TICKS_SYNC_MAX := 120
 const VSYNC_MODE_AUTO := DisplaySettingsConfigCodec.VSYNC_MODE_AUTO
+# Fullscreen geometry verification: Windows has been observed to apply only the
+# size half of the fullscreen MoveWindow (fullscreen size left at the windowed
+# position, straddling a second monitor). Re-check the OS rect shortly after a
+# fullscreen switch and re-anchor it a bounded number of times.
+const FULLSCREEN_GEOMETRY_VERIFY_FRAMES := 2
+const FULLSCREEN_GEOMETRY_RECHECK_SEC := 0.5
+# Late re-checks land at +1s and +3s after the switch so a delayed OS reposition
+# during boot is still caught before the first battle re-applies the mode.
+const FULLSCREEN_GEOMETRY_LATE_CHECK_SEC := 1.0
+const FULLSCREEN_GEOMETRY_LATE_CHECK_COUNT := 2
+const FULLSCREEN_GEOMETRY_MAX_REPAIRS := 2
 const VSYNC_MODE_OPTIONS: Array[int] = [
 	VSYNC_MODE_AUTO,
 	DisplayServer.VSYNC_ENABLED,
@@ -64,6 +75,8 @@ static var _project_physics_ticks_initialized := false
 static var _runtime_window_geometry_configured := false
 static var _configure_window_count := 0
 static var _last_configure_window_summary := "not_called"
+static var _display_mode_request_serial := 0
+static var _last_fullscreen_verify_summary := "not_run"
 static var _last_settings_save_summary := "not_saved"
 static var _settings_load_count := 0
 static var _last_settings_load_summary := "not_loaded"
@@ -99,6 +112,7 @@ func configure_window(window: Window) -> void:
 		return
 	_configure_window_count += 1
 	var can_manage_window := _can_manage_os_window()
+	var target_screen := _resolve_window_screen(window)
 	var saved_display_mode := get_saved_display_mode()
 	var remember_display_mode := get_remember_display_mode()
 	var saved_vsync_mode: int = get_saved_vsync_mode()
@@ -107,6 +121,12 @@ func configure_window(window: Window) -> void:
 	var window_geometry_action := "unmanaged"
 	if can_manage_window:
 		if remember_display_mode and saved_display_mode != DISPLAY_MODE_WINDOWED:
+			# Pin the mode switch to the monitor that owns most of the pre-switch
+			# window area (a no-op when the window already sits inside one monitor).
+			# The straddle seen in the field is handled afterwards by the fullscreen
+			# geometry verify in apply_display_mode, not by screen selection.
+			if target_screen >= 0:
+				window.current_screen = target_screen
 			var applied_saved_mode := apply_display_mode(window, saved_display_mode)
 			window_geometry_action = "apply_%s" % applied_saved_mode
 		elif not is_fullscreen(window):
@@ -171,18 +191,134 @@ func apply_display_mode(window: Window, mode: String) -> String:
 		return normalized_mode
 	if not _can_manage_os_window():
 		return get_display_mode(window)
+	_display_mode_request_serial += 1
 	if normalized_mode == DISPLAY_MODE_EXCLUSIVE_FULLSCREEN:
 		if window.mode != Window.MODE_EXCLUSIVE_FULLSCREEN:
 			_remember_windowed_geometry(window)
 			window.mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+		_schedule_fullscreen_geometry_verify(window, normalized_mode)
 		return DISPLAY_MODE_EXCLUSIVE_FULLSCREEN
 	if normalized_mode == DISPLAY_MODE_FULLSCREEN:
 		if window.mode != Window.MODE_FULLSCREEN:
 			_remember_windowed_geometry(window)
 			window.mode = Window.MODE_FULLSCREEN
+		_schedule_fullscreen_geometry_verify(window, normalized_mode)
 		return DISPLAY_MODE_FULLSCREEN
 	_restore_windowed(window)
 	return DISPLAY_MODE_WINDOWED
+
+
+func _schedule_fullscreen_geometry_verify(window: Window, requested_mode: String) -> void:
+	if window == null or not window.is_inside_tree():
+		return
+	if DisplayServer.get_name().to_lower() == "headless" or DisplayServer.get_screen_count() <= 0:
+		return
+	_verify_fullscreen_geometry_async(window, requested_mode, _display_mode_request_serial)
+
+
+static func _verify_fullscreen_geometry_async(window: Window, requested_mode: String, serial: int) -> void:
+	var tree := window.get_tree()
+	if tree == null:
+		return
+	var repairs := 0
+	var late_checks_done := 0
+	_last_fullscreen_verify_summary = "pending"
+	await _wait_process_frames(tree, FULLSCREEN_GEOMETRY_VERIFY_FRAMES)
+	while true:
+		if not _fullscreen_verify_still_wanted(window, serial):
+			_last_fullscreen_verify_summary = "superseded_repairs=%d" % repairs
+			return
+		var mismatch := describe_fullscreen_geometry_mismatch(window, requested_mode)
+		if mismatch == "":
+			if repairs == 0 and late_checks_done < FULLSCREEN_GEOMETRY_LATE_CHECK_COUNT:
+				late_checks_done += 1
+				await tree.create_timer(FULLSCREEN_GEOMETRY_LATE_CHECK_SEC * float(late_checks_done), true, false, true).timeout
+				continue
+			_last_fullscreen_verify_summary = "ok_repairs=%d" % repairs
+			if repairs > 0:
+				print("[display] fullscreen geometry repaired after %d attempt(s)" % repairs)
+			return
+		if repairs >= FULLSCREEN_GEOMETRY_MAX_REPAIRS:
+			_last_fullscreen_verify_summary = "failed_repairs=%d_%s" % [repairs, mismatch.replace(" ", "_")]
+			push_warning("[display] fullscreen geometry still off after %d repair(s): %s" % [repairs, mismatch])
+			return
+		repairs += 1
+		print("[display] fullscreen geometry mismatch (%s) requested=%s node_pos=%s node_size=%s; repair %d/%d" % [
+			mismatch, requested_mode, window.position, window.size, repairs, FULLSCREEN_GEOMETRY_MAX_REPAIRS])
+		if repairs > 1:
+			await tree.create_timer(FULLSCREEN_GEOMETRY_RECHECK_SEC, true, false, true).timeout
+			if not _fullscreen_verify_still_wanted(window, serial):
+				_last_fullscreen_verify_summary = "superseded_repairs=%d" % repairs
+				return
+		_repair_fullscreen_geometry(window, requested_mode)
+		await _wait_process_frames(tree, FULLSCREEN_GEOMETRY_VERIFY_FRAMES)
+
+
+static func _wait_process_frames(tree: SceneTree, frames: int) -> void:
+	for _i in range(maxi(frames, 1)):
+		await tree.process_frame
+
+
+static func _fullscreen_verify_still_wanted(window: Window, serial: int) -> bool:
+	if serial != _display_mode_request_serial:
+		return false
+	return is_instance_valid(window) and window.is_inside_tree()
+
+
+## Returns "" when the OS window really covers the screen it reports, otherwise a
+## short reason token. Compares live DisplayServer values, not the Window node's
+## cached position/size, because the cached copy is what the failed move left behind.
+static func describe_fullscreen_geometry_mismatch(window: Window, requested_mode: String) -> String:
+	if window == null:
+		return ""
+	var expected_mode := Window.MODE_EXCLUSIVE_FULLSCREEN if requested_mode == DISPLAY_MODE_EXCLUSIVE_FULLSCREEN else Window.MODE_FULLSCREEN
+	var actual_mode := window.mode
+	if actual_mode == Window.MODE_MINIMIZED:
+		return ""
+	var window_id := window.get_window_id()
+	var screen := DisplayServer.window_get_current_screen(window_id)
+	if screen < 0 or screen >= DisplayServer.get_screen_count():
+		return ""
+	var screen_position := DisplayServer.screen_get_position(screen)
+	var screen_size := DisplayServer.screen_get_size(screen)
+	if screen_size.x <= 0 or screen_size.y <= 0:
+		return ""
+	return judge_fullscreen_geometry(
+		actual_mode, expected_mode,
+		DisplayServer.window_get_position(window_id), DisplayServer.window_get_size(window_id),
+		screen_position, screen_size, screen)
+
+
+## Pure judgment behind describe_fullscreen_geometry_mismatch so the contract can
+## be sealed headless with real observed values.
+static func judge_fullscreen_geometry(
+	actual_mode: int, expected_mode: int,
+	os_position: Vector2i, os_size: Vector2i,
+	screen_position: Vector2i, screen_size: Vector2i, screen: int
+) -> String:
+	if actual_mode != expected_mode:
+		return "mode=%d expected=%d" % [actual_mode, expected_mode]
+	if os_position != screen_position:
+		return "position=%s expected=%s screen=%d" % [os_position, screen_position, screen]
+	if os_size != screen_size:
+		return "size=%s expected=%s screen=%d" % [os_size, screen_size, screen]
+	return ""
+
+
+static func _repair_fullscreen_geometry(window: Window, requested_mode: String) -> void:
+	var window_id := window.get_window_id()
+	var screen := DisplayServer.window_get_current_screen(window_id)
+	# A fullscreen window ignores position writes, so drop to windowed, park the
+	# window fully inside the target monitor, then re-enter fullscreen there.
+	window.mode = Window.MODE_WINDOWED
+	var park_rect := build_window_rect_for_usable_rect(DisplayServer.screen_get_usable_rect(screen))
+	if park_rect.size.x > 0 and park_rect.size.y > 0:
+		window.size = park_rect.size
+		window.position = park_rect.position
+	if requested_mode == DISPLAY_MODE_EXCLUSIVE_FULLSCREEN:
+		window.mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+	else:
+		window.mode = Window.MODE_FULLSCREEN
 
 
 func get_display_mode(window: Window) -> String:
@@ -282,7 +418,11 @@ func is_online_simulation_tick_locked() -> bool:
 
 
 static func get_configure_window_summary() -> String:
-	return _last_configure_window_summary
+	return "%s fs_verify=%s" % [_last_configure_window_summary, _last_fullscreen_verify_summary]
+
+
+static func get_fullscreen_verify_summary() -> String:
+	return _last_fullscreen_verify_summary
 
 
 static func get_settings_save_summary() -> String:
@@ -791,7 +931,7 @@ static func build_window_rect_for_usable_rect(usable_rect: Rect2i) -> Rect2i:
 func _apply_default_window_geometry(window: Window) -> bool:
 	if window == null:
 		return false
-	var target_rect := _build_default_window_rect(window.current_screen)
+	var target_rect := _build_default_window_rect(_resolve_window_screen(window))
 	if target_rect.size.x <= 0 or target_rect.size.y <= 0:
 		return false
 	window.size = target_rect.size
@@ -799,14 +939,55 @@ func _apply_default_window_geometry(window: Window) -> bool:
 	return true
 
 
+func _resolve_window_screen(window: Window) -> int:
+	var screen_count := DisplayServer.get_screen_count()
+	if screen_count <= 0:
+		return -1
+	var current_screen := window.current_screen if window != null else -1
+	var window_rect := Rect2i(window.position, window.size) if window != null else Rect2i()
+	if current_screen >= 0 and current_screen < screen_count:
+		var current_rect := Rect2i(DisplayServer.screen_get_position(current_screen), DisplayServer.screen_get_size(current_screen))
+		if current_rect.encloses(window_rect):
+			return current_screen
+	var best_screen := clampi(DisplayServer.get_primary_screen(), 0, screen_count - 1)
+	var best_area := -1
+	for screen_index in range(screen_count):
+		var screen_rect := Rect2i(DisplayServer.screen_get_position(screen_index), DisplayServer.screen_get_size(screen_index))
+		var overlap := screen_rect.intersection(window_rect)
+		var overlap_area := maxi(0, overlap.size.x) * maxi(0, overlap.size.y)
+		if overlap_area > best_area:
+			best_area = overlap_area
+			best_screen = screen_index
+	return best_screen
+
+
 func _remember_windowed_geometry(window: Window) -> void:
 	if window == null or is_fullscreen(window):
 		return
 	if window.size.x <= 0 or window.size.y <= 0:
 		return
+	if not is_plausible_windowed_geometry(window):
+		return
 	_last_windowed_size = window.size
 	_last_windowed_position = window.position
 	_last_windowed_screen = window.current_screen
+
+
+## A window that already spans its whole monitor is a half-applied fullscreen
+## switch, not a windowed layout worth restoring on the next F11.
+static func is_plausible_windowed_geometry(window: Window) -> bool:
+	if window == null:
+		return false
+	var screen := window.current_screen
+	if screen < 0 or screen >= DisplayServer.get_screen_count():
+		return true
+	return is_plausible_windowed_size(window.size, DisplayServer.screen_get_size(screen))
+
+
+static func is_plausible_windowed_size(window_size: Vector2i, screen_size: Vector2i) -> bool:
+	if screen_size.x <= 0 or screen_size.y <= 0:
+		return true
+	return window_size.x < screen_size.x and window_size.y < screen_size.y
 
 
 func _restore_windowed(window: Window) -> void:
