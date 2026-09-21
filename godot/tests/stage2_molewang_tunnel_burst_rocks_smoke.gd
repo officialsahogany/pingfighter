@@ -2,6 +2,8 @@ extends SceneTree
 
 # 지굴왕 땅굴파기 발동 → 땅굴 판 자리에서 바위 8개(피드백28 B6, 옛 4~5개)가 보스 벽쪽(청린귀 방어벽
 # 띠)으로 튀어나가 흩어지고, 5초 뒤부터 0.4~1초 간격으로 하나씩 자연 파괴된다.
+# 바위는 좀더 미리 흩뿌려진다(사용자 2026-09-22): 760·1334 폭 모두 마지막 바위까지 굴 파기(0.5초)가
+# 끝나기 전에 착지해, 보스가 땅속을 이동하는 동안 벽이 이미 서 있다.
 # 실제 Stage2PillarBackground + 실제 molewang state 를 관통해 봉인한다.
 
 const Stage2MolewangBossState := preload("res://scripts/stages/stage2/stage2_molewang_boss_state.gd")
@@ -10,7 +12,7 @@ const Stage2QuakeRockDropState := preload("res://scripts/stages/stage2/stage2_qu
 const Stage2RockLifecycleCoordinator := preload("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
 const Stage2RockQuery := preload("res://scripts/stages/stage2/stage2_rock_query.gd")
 
-const EXPECTED_LEG_COUNT := 5
+const EXPECTED_LEG_COUNT := 6
 const TICK := 1.0 / 72.0
 const BOSS_WIDTH := 124.0
 const BOSS_HEIGHT := 40.0
@@ -39,6 +41,7 @@ class FakeAudio:
 func _init() -> void:
 	_verify_activation_spawns_scattered_wall_rocks()
 	_verify_burst_flight_arc_and_landing()
+	_verify_wide_field_wall_lands_before_dig_ends()
 	_verify_timed_one_by_one_crumble()
 	_verify_plain_expiry_and_no_arc_paths_unchanged()
 	_verify_missing_background_and_full_field_gates()
@@ -54,7 +57,7 @@ func _init() -> void:
 		quit(1)
 
 
-func _build_context() -> Dictionary:
+func _build_context(width: float = 760.0) -> Dictionary:
 	return {
 		"current_stage": 2,
 		"stage_boss_variant": "molewang",
@@ -63,15 +66,15 @@ func _build_context() -> Dictionary:
 		"ball_pos": Vector2(300.0, 60.0),
 		"ball_vel": Vector2(4.0, 6.0),
 		"ball_size": 32.0,
-		"boss_pos": Vector2(318.0, 25.0),
+		"boss_pos": Vector2(width * 0.5 - BOSS_WIDTH * 0.5, 25.0),
 		"boss_y": 25.0,
 		"boss_paddle_width": BOSS_WIDTH,
 		"boss_hitbox_height": BOSS_HEIGHT,
-		"player_pos": Vector2(302.5, 700.0),
+		"player_pos": Vector2(width * 0.5 - 77.5, 700.0),
 		"player_paddle_size": Vector2(155.0, 50.0),
 		"play_left": 0.0,
-		"play_right": 760.0,
-		"width": 760.0,
+		"play_right": width,
+		"width": width,
 		"height": 750.0,
 	}
 
@@ -162,6 +165,7 @@ func _verify_burst_flight_arc_and_landing() -> void:
 				saw_airborne_above_both_endpoints = true
 	_expect(saw_airborne_above_both_endpoints, "mid-flight rocks must rise above both the dig point and the landing band (parabolic pop-out)")
 	_expect(saw_unlanded_rock, "in-flight rocks must read as not landed so ball contact ignores them")
+	_advance_to_dig_end_and_expect_wall_standing(background, query, context, deps, elapsed, 760.0)
 	while elapsed < 1.5:
 		background.update(TICK, context, deps)
 		elapsed += TICK
@@ -172,6 +176,60 @@ func _verify_burst_flight_arc_and_landing() -> void:
 		_expect((rock.get("pos", Vector2.ZERO) as Vector2).is_equal_approx(rock.get("target_pos", Vector2.ONE)), "landed burst rocks must sit exactly on their scatter target")
 		_expect(is_equal_approx(float(rock.get("shadow_scale", 0.0)), 1.0), "landed burst rocks must restore the full ground shadow")
 	_leg_count += 1
+
+
+func _verify_wide_field_wall_lands_before_dig_ends() -> void:
+	# 1334 폭에서는 가장자리 바위가 가장 멀리 난다. 옛 0.05초 간격 + 0.40 + px*0.0005 비행은 마지막
+	# 바위가 발동 1초 뒤에나 앉아 보스가 이미 아래에서 솟는 시점이었다(사용자 2026-09-22).
+	var background := Stage2PillarBackground.new()
+	var state := Stage2MolewangBossState.new()
+	var audio := FakeAudio.new()
+	var context := _build_context(1334.0)
+	var hit: Dictionary = _trigger_tunnel(state, background, audio, context)
+	_expect(int(hit.get("molewang_tunnel_burst_rock_count", -1)) == 8, "wide-field dig must still throw 8 rocks")
+	var query := Stage2RockQuery.new()
+	var max_x := 0.0
+	for rock_value in background.rocks:
+		var rock: Dictionary = rock_value
+		max_x = maxf(max_x, (rock.get("target_pos", Vector2.ZERO) as Vector2).x)
+	_expect(max_x > 760.0, "wide-field burst must scatter into the right extension so the far-flight case is exercised")
+	_advance_to_dig_end_and_expect_wall_standing(background, query, context, {"audio": audio}, 0.0, 1334.0)
+	_leg_count += 1
+
+
+func _advance_to_dig_end_and_expect_wall_standing(
+	background: Object,
+	query: Object,
+	context: Dictionary,
+	deps: Dictionary,
+	elapsed: float,
+	width: float
+) -> void:
+	# 발동 직후의 발사 지연 + 비행 시간 합이 곧 착지 시각이다. 틱 반올림과 무관한 계약 씰.
+	var dig_sec: float = Stage2MolewangBossState.TUNNEL_DIG_SEC
+	var latest_landing := 0.0
+	for rock_value in background.rocks:
+		var rock: Dictionary = rock_value
+		if query.is_landed(rock):
+			continue
+		latest_landing = maxf(latest_landing, float(rock.get("drop_delay", 0.0)) + float(rock.get("fall_timer", 0.0)))
+	_expect(
+		latest_landing + elapsed < dig_sec,
+		"[%.0f] the last burst rock must be scheduled to land before the dig ends (%.2fs), got %.3fs" % [width, dig_sec, latest_landing + elapsed]
+	)
+	# 시뮬레이션 씰: 굴 파기가 끝나는 틱에 바위 전부가 착지 상태(= 공과 충돌하는 벽)여야 한다.
+	while elapsed + 0.00001 < dig_sec:
+		background.update(TICK, context, deps)
+		elapsed += TICK
+	var landed_count := 0
+	for rock_value in background.rocks:
+		var rock: Dictionary = rock_value
+		if query.is_landed(rock):
+			landed_count += 1
+	_expect(
+		landed_count == background.get_rock_count() and landed_count > 0,
+		"[%.0f] every burst rock must stand as a wall by the end of the dig (%.2fs), landed %d/%d" % [width, dig_sec, landed_count, background.get_rock_count()]
+	)
 
 
 func _verify_timed_one_by_one_crumble() -> void:

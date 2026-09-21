@@ -3,10 +3,14 @@ extends SceneTree
 # 지굴왕 땅굴파기 → 땅굴 자리에서 바위가 보스 벽쪽으로 튀어나가 흩어지고 5초 뒤
 # 하나씩 부서지는 실창 Vulkan 캡처. 생산 변형 디스패처 + 실제 Stage2 필라 배경을
 # 관통하며 상단 띠(보스 사각형 제외)의 점등 픽셀로 바위 유무를 판정한다.
+# 바위는 좀더 미리 흩뿌려진다(사용자 2026-09-22): 03 캡처는 굴 파기가 끝나는 틱(TUNNEL_DIG_SEC)에
+# 찍으며 그 시점에 8개 전부가 착지해 벽으로 서 있어야 한다.
 
 const Stage2BossVariantState := preload("res://scripts/stages/stage2/stage2_boss_variant_skill_state.gd")
 const Stage2VariantBossRenderer := preload("res://scripts/stages/stage2/stage2_variant_boss_renderer.gd")
 const Stage2PillarBackground := preload("res://scripts/stages/stage2/stage2_pillar_background.gd")
+const Stage2RockLifecycleCoordinator := preload("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
+const Stage2MolewangBossState := preload("res://scripts/stages/stage2/stage2_molewang_boss_state.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const PLAYFIELD_SIZE := Vector2(760.0, 750.0)
@@ -92,14 +96,16 @@ func _run() -> void:
 		_fail("production update did not auto-start ready Molewang Tunnel Raid")
 		return
 	var burst_count: int = int(_state.molewang_state.tunnel_burst_rock_count)
-	if burst_count < 4 or burst_count > 5:
-		_fail("tunnel dig threw %d rocks through the production route (expected 4~5)" % burst_count)
+	var expected_burst: int = Stage2RockLifecycleCoordinator.TUNNEL_BURST_ROCK_COUNT_MAX
+	if burst_count != expected_burst:
+		_fail("tunnel dig threw %d rocks through the production route (expected %d, feedback28 B6)" % [burst_count, expected_burst])
 		return
 	_elapsed = 0.0
+	var dig_end: float = Stage2MolewangBossState.TUNNEL_DIG_SEC
 	var timeline := [
 		{"label": "01_burst_launch", "until": 0.10},
 		{"label": "02_burst_apex", "until": 0.24},
-		{"label": "03_wall_settled", "until": 1.20},
+		{"label": "03_wall_settled", "until": dig_end},
 		{"label": "04_hold_before_crumble", "until": 4.85},
 	]
 	for frame_value in timeline:
@@ -107,6 +113,14 @@ func _run() -> void:
 		_advance_until(float(frame.get("until", 0.0)))
 		if _failed:
 			return
+		if str(frame.get("label", "")) == "03_wall_settled":
+			var landed := 0
+			for rock_value in _background.rocks:
+				if _background.rock_query.is_landed(rock_value as Dictionary):
+					landed += 1
+			if landed != burst_count:
+				_fail("every burst rock must stand as a wall when the dig ends (%.2fs): landed %d/%d" % [dig_end, landed, burst_count])
+				return
 		await _capture(str(frame.get("label", "frame")))
 		if _failed:
 			return

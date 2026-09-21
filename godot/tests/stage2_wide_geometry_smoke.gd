@@ -9,7 +9,9 @@ const WebHost := preload("res://scripts/stages/stage2/stage2_arachne_web_fx_host
 const Monkey := preload("res://scripts/stages/stage2/stage2_monkey_banana_event.gd")
 const Hud := preload("res://scripts/stages/stage2/stage2_boss_skill_hud_renderer.gd")
 const Layout := preload("res://scripts/core/battle_view_layout.gd")
-const MOBILE_SHA256 := "6df0e71a7206077bfc765e8f56078d428d5834a3bb9651818baefb47b6eb005d"
+# 2026-09-22 땅굴파기 바위 선행 착지(FLIGHT 0.40+px*0.0005 → 0.20+px*0.0002)로 760 페이로드의
+# fall_timer/fall_total 이 바뀌어 재고정. 직전 핀 6df0e71a... 는 옛 상수 인플레이스 복원으로 재현 확인.
+const MOBILE_SHA256 := "7a56eda7b56f3554b43a4b13df8482d8956cc5c900ff04c99c6d0b7d0fc2fe7d"
 var failures: Array[String] = []
 
 func _init() -> void:

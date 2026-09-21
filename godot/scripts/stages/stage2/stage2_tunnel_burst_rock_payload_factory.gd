@@ -4,8 +4,11 @@ extends "res://scripts/stages/stage2/stage2_crisis_rock_wall_payload_factory.gd"
 # arc onto the boss-wall band, reusing the crisis-wall lane picker so the
 # scattered rocks keep the same clearance contract as the rage wall.
 
-const FLIGHT_BASE_SEC := 0.40
-const FLIGHT_PER_PX_SEC := 0.0005
+# 바위를 좀더 미리 흩뿌리기(사용자 2026-09-22): 0.40 + px*0.0005 는 1334 폭 가장자리 바위가 발동 1초
+# 뒤에나 앉아 보스가 이미 아래쪽에서 솟는 시점이었다. 발사 간격 0.02초와 합쳐 가장 먼 바위(≈520px)도
+# 0.14 + 0.20 + 0.10 ≈ 0.45초, 즉 굴 파기 0.5초 안에 착지한다. 포물선 높이는 그대로고 속도만 빨라진다.
+const FLIGHT_BASE_SEC := 0.20
+const FLIGHT_PER_PX_SEC := 0.0002
 const ARC_BASE_HEIGHT := 48.0
 const ARC_PER_PX := 0.06
 const ARC_JITTER := 16.0

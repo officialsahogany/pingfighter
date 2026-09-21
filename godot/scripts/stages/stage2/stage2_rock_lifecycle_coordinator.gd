@@ -26,7 +26,10 @@ const LAND_LEAF_STRENGTH := 0.72
 # 피드백28 B6(2026-09-17): 땅굴파기 바위 4~5개 → 8개(MAX_ROCKS 와 같다; 남은 슬롯만큼 줄어든다).
 const TUNNEL_BURST_ROCK_COUNT_MIN := 8
 const TUNNEL_BURST_ROCK_COUNT_MAX := 8
-const TUNNEL_BURST_LAUNCH_STAGGER_SEC := 0.05
+# 바위를 좀더 미리 흩뿌리기(사용자 2026-09-22): 8개가 0.35초에 걸쳐 나가던 것을 0.14초 안에 다 던진다.
+# 비행 시간(payload factory FLIGHT_*)과 합쳐 마지막 바위도 굴 파기(TUNNEL_DIG_SEC 0.5초)가 끝나기
+# 전에 착지해, 보스가 땅속을 이동하는 동안 벽이 이미 서 있다.
+const TUNNEL_BURST_LAUNCH_STAGGER_SEC := 0.02
 const TUNNEL_BURST_HOLD_SEC := 5.0
 const TUNNEL_BURST_DECAY_GAP_MIN_SEC := 0.4
 const TUNNEL_BURST_DECAY_GAP_MAX_SEC := 1.0
