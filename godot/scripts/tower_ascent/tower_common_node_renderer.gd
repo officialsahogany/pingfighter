@@ -100,6 +100,14 @@ func _draw_node_modal(
 			"button_receipt": {},
 			"transparent_margin_flat_backing": false,
 			"card_count_policy": "repeat_for_actual_action_count",
+			# 도장 무드(2026-09-21) 수령: 초점 후광·무대 안창·명판·제목 장식·꽃잎.
+			"card_focus_halo_draw_count": 0,
+			"stage_interior_draw_count": 0,
+			"stage_plaque_drawn": false,
+			"stage_plaque_rect": Rect2(),
+			"title_ornament_receipt": {},
+			"petal_draw_count": 0,
+			"petal_reduced_lod": false,
 		}
 	var uses_shop_stacked := bool(layout_flags.get(LAYOUT_FLAG_SHOP_STACKED, false))
 	if uses_shop_stacked:
@@ -162,6 +170,26 @@ func _draw_node_modal(
 			maxi(10, int(round(16.0 * content_scale))),
 			INK_SOFT
 		)
+		if uses_training_c01:
+			# 도장 무드: 제목 양옆 구름 장식 + 설명 끝 낙관(C02 선택 비트맵, 부재 시 무동작).
+			# 글리프 세로 중심은 기준선에서 글자 크기의 약 0.37 위다.
+			var title_font_size := maxi(12, int(round(30.0 * content_scale)))
+			var description_font_size := maxi(10, int(round(16.0 * content_scale)))
+			_training._training_ui_c01_last_draw_receipt["title_ornament_receipt"] = (
+				_training._draw_training_title_ornaments(
+					canvas,
+					font,
+					str(model.get("title", "")),
+					_screen_point(Vector2(380.0, 64.0), content_scale, header_offset)
+						- Vector2(0.0, float(title_font_size) * 0.37),
+					title_font_size,
+					str(model.get("description", "")),
+					_screen_point(Vector2(380.0, 100.0), content_scale, header_offset)
+						- Vector2(0.0, float(description_font_size) * 0.37),
+					description_font_size,
+					content_scale
+				)
+			)
 		# 공통 노드 셸(파계승 등)의 무혼·금화 잔액 행은 상단 띠가 같은 값을 상시 표시하므로
 		# 그리지 않는다(사용자 결정 2026-09-13). build_balance_row_layout 계약은 포인터 씰용으로 유지.
 	if bool(layout_flags.get(LAYOUT_FLAG_TRAINING_STAGE, false)):
@@ -199,6 +227,32 @@ func _draw_node_modal(
 		):
 			training_card_ordinal += 1
 			if uses_training_c01:
+				# 도장 무드: 초점(키보드 선택·hover·누름) 카드 뒤에 실루엣 후광을 먼저
+				# 깐다. 크롬 여백 바깥으로만 번지는 부드러운 발광이지 상자 테두리가 아니다
+				# (UI-008). 크롬은 그 위에 그대로 얹힌다.
+				var focus_visual: Dictionary = (
+					interaction_visuals[index] as Dictionary
+					if (
+						has_pointer_visuals
+						and index < interaction_visuals.size()
+						and interaction_visuals[index] is Dictionary
+					)
+					else {}
+				)
+				var focus_strength := TrainingPresentation.resolve_training_card_focus_strength(
+					index == selected_index,
+					float(focus_visual.get("hover_blend", 0.0)),
+					bool(focus_visual.get("pressed", false))
+				)
+				if _training._draw_training_card_focus_halo(
+					canvas,
+					row_rect,
+					focus_strength,
+					content_scale
+				):
+					_training._training_ui_c01_last_draw_receipt["card_focus_halo_draw_count"] = int(
+						_training._training_ui_c01_last_draw_receipt.get("card_focus_halo_draw_count", 0)
+					) + 1
 				if _training._draw_training_ui_art_texture(
 					canvas,
 					TowerTrainingUiArtCatalog.ROLE_CARD_CHROME,
@@ -347,6 +401,16 @@ func _draw_node_modal(
 		maxi(10, int(round(14.0 * content_scale))),
 		INK_SOFT
 	)
+	if uses_training_c01:
+		# 도장 무드: 홍매화 꽃잎 드리프트는 맨 위 층. 표현 시계는 벽시계이며 씰은
+		# render_context 로 고정 시각을 넣는다. 게임플레이 RNG 는 소비하지 않는다.
+		var petal_time_value: Variant = render_context.get("training_petal_time_sec", null)
+		var petal_time_sec := (
+			float(petal_time_value)
+			if petal_time_value is float or petal_time_value is int
+			else float(Time.get_ticks_msec()) * 0.001
+		)
+		_training._draw_training_petal_drift(canvas, model, render_context, petal_time_sec)
 	if uses_shop_stacked:
 		_shop._tower_shop_draw_debug_state["draw_ops"] = int(
 			_shop._tower_shop_draw_debug_state.get("draw_ops", 0)

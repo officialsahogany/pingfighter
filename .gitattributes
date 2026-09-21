@@ -36,6 +36,7 @@ docs/qa_evidence/blade_fan_fx_20260920/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/viper_ricochet_slash/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/victory_azalea_petals_20260920/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/victory_azalea_fan_20260920/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/tower_training_dojo_c02_20260921/**/*.png filter=lfs diff=lfs merge=lfs -text
 art_sources/araul_prologue/**/*.png filter=lfs diff=lfs merge=lfs -text
 art_sources/araul_prologue/**/*.json text eol=lf
 docs/qa_evidence/araul_prologue_v2/**/*.png filter=lfs diff=lfs merge=lfs -text

@@ -176,6 +176,18 @@ static func get_asset_status() -> Dictionary:
 	}
 
 
+# 수련장 꽃잎 드리프트(tower_training_petal_drift_renderer) 가 같은 아틀라스·셀 UV 를
+# 재사용한다. prewarm_assets() 뒤에만 유효하며 draw 경로에서 로드하지 않는다.
+static func get_atlas_texture() -> Texture2D:
+	return _atlas_texture if _prewarmed else null
+
+
+static func get_cell_uv(cell: int) -> PackedVector2Array:
+	if _cell_uvs.is_empty():
+		return _full_uvs
+	return _cell_uvs[posmod(cell, _cell_uvs.size())]
+
+
 static func _cell_uv(col: int, row: int, cols: int, rows: int, flip_x: bool) -> PackedVector2Array:
 	var u0: float = float(col) / float(cols)
 	var u1: float = float(col + 1) / float(cols)

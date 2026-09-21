@@ -588,6 +588,7 @@ $focusedSmoke = @(
     "res://tests/feedback17_w_campfire_rework_smoke.gd",
     "res://tests/feedback20_dg_campfire_ignition_gather_point_smoke.gd",
     "res://tests/feedback17_ab1_training_ui_wiring_smoke.gd",
+    "res://tests/tower_training_dojo_polish_smoke.gd",
     "res://tests/feedback15_ascension_result_redesign_smoke.gd",
     "res://tests/perk_fusion_confirm_readability_smoke.gd",
     "res://tests/perk_fusion_result_icon_prepare_smoke.gd",

@@ -39,6 +39,7 @@ const KEY_COST_MUHON := "tower_ascent.node_modal.cost.muhon"
 const KEY_INSUFFICIENT_MUHON := "tower_ascent.node_modal.insufficient.muhon"
 const KEY_TRAINING_STAT_OPTION := "tower_ascent.node_modal.training.stat_option"
 const KEY_TRAINING_STATS_TITLE := "tower_ascent.node_modal.training.stats_title"
+const KEY_TRAINING_STAGE_TITLE := "tower_ascent.node_modal.training.stage_title"
 const KEY_TRAINING_MAXIMUM := "tower_ascent.node_modal.training.maximum"
 const KEY_TRAINING_COMPLETED := "tower_ascent.node_modal.training.completed"
 const KEY_TRAINING_TIMING_BADGE := "tower_ascent.node_modal.training.timing_badge"
@@ -322,6 +323,7 @@ const TEXT_BY_LOCALE := {
 		KEY_MONK_MUGONG_SLOT_FULL: "무공 슬롯이 가득 찼습니다.",
 		KEY_TRAINING_STAT_OPTION: "체질 수련: {name}",
 		KEY_TRAINING_STATS_TITLE: "플레이어 능력치",
+		KEY_TRAINING_STAGE_TITLE: "수련 미리보기",
 		KEY_TRAINING_MAXIMUM: "효과 한계",
 		KEY_TRAINING_COMPLETED: "{name} 습득 완료",
 		KEY_TRAINING_TIMING_BADGE: "행운 판정 폭 {width}% · 최대 효과 +{effect}%",
@@ -610,6 +612,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "Requires {required} Gold, {shortfall} short",
 		KEY_SHOP_PURCHASED: "Purchased {name}",
 		KEY_TRAINING_STATS_TITLE: "Player Stats",
+		KEY_TRAINING_STAGE_TITLE: "Training Preview",
 		KEY_TRAINING_MAXIMUM: "Effect limit",
 		KEY_TRAINING_TIMING_BADGE: "Luck window {width}% · Max effect +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Up to {effect} on judgment success",
@@ -813,6 +816,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "需要 {required} 金币，还差 {shortfall}",
 		KEY_SHOP_PURCHASED: "已购买{name}",
 		KEY_TRAINING_STATS_TITLE: "玩家属性",
+		KEY_TRAINING_STAGE_TITLE: "修炼预览",
 		KEY_TRAINING_MAXIMUM: "效果上限",
 		KEY_TRAINING_TIMING_BADGE: "幸运判定宽度 {width}% · 最大效果 +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "判定成功时最多 {effect}",
@@ -1016,6 +1020,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "金貨が{required}必要、あと{shortfall}",
 		KEY_SHOP_PURCHASED: "{name}を購入しました",
 		KEY_TRAINING_STATS_TITLE: "プレイヤー能力値",
+		KEY_TRAINING_STAGE_TITLE: "修練プレビュー",
 		KEY_TRAINING_MAXIMUM: "効果上限",
 		KEY_TRAINING_TIMING_BADGE: "幸運判定幅 {width}% · 最大効果 +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "判定成功時は最大 {effect}",
@@ -1219,6 +1224,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "Se necesitan {required} de oro, faltan {shortfall}",
 		KEY_SHOP_PURCHASED: "Compra completada: {name}",
 		KEY_TRAINING_STATS_TITLE: "Estadísticas del jugador",
+		KEY_TRAINING_STAGE_TITLE: "Vista previa del entrenamiento",
 		KEY_TRAINING_MAXIMUM: "Límite de efecto",
 		KEY_TRAINING_TIMING_BADGE: "Zona de suerte {width}% · Efecto máx. +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Hasta {effect} al acertar el juicio",
@@ -1422,6 +1428,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "Requer {required} de ouro, faltam {shortfall}",
 		KEY_SHOP_PURCHASED: "Compra concluída: {name}",
 		KEY_TRAINING_STATS_TITLE: "Atributos do jogador",
+		KEY_TRAINING_STAGE_TITLE: "Prévia do treino",
 		KEY_TRAINING_MAXIMUM: "Limite do efeito",
 		KEY_TRAINING_TIMING_BADGE: "Faixa de sorte {width}% · Efeito máx. +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Até {effect} ao acertar o julgamento",
@@ -1625,6 +1632,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_GOLD: "Нужно {required} золота, не хватает {shortfall}",
 		KEY_SHOP_PURCHASED: "Куплено: {name}",
 		KEY_TRAINING_STATS_TITLE: "Характеристики игрока",
+		KEY_TRAINING_STAGE_TITLE: "Предпросмотр тренировки",
 		KEY_TRAINING_MAXIMUM: "Предел эффекта",
 		KEY_TRAINING_TIMING_BADGE: "Ширина удачи {width}% · Макс. эффект +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "До {effect} при успешной оценке",

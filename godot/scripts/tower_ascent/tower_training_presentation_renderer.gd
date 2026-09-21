@@ -15,6 +15,32 @@ const TowerTrainingUiArtCatalog := preload(
 	"res://scripts/tower_ascent/tower_training_ui_art_catalog.gd"
 )
 
+const TowerTrainingPetalDrift := preload(
+	"res://scripts/tower_ascent/tower_training_petal_drift_renderer.gd"
+)
+
+const TowerAscentNodeModalLocalization := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
+)
+
+# 수련장 C02 도장 무드(2026-09-21): 무대 명판·제목 장식·카드 초점 후광·꽃잎 드리프트.
+# 기준 캔버스(760x750) 단위이며 content_scale 로 곱한다.
+const TRAINING_STAGE_PLAQUE_HEIGHT := 20.0
+const TRAINING_STAGE_PLAQUE_PAD_X := 22.0
+const TRAINING_STAGE_PLAQUE_FONT_SIZE := 12
+const TRAINING_STAGE_PLAQUE_TOP_OVERHANG := 11.0
+const TRAINING_TITLE_FLOURISH_HEIGHT := 22.0
+const TRAINING_TITLE_FLOURISH_ASPECT := 512.0 / 160.0
+const TRAINING_TITLE_FLOURISH_GAP := 12.0
+const TRAINING_TITLE_SEAL_SIZE := 20.0
+const TRAINING_TITLE_SEAL_GAP := 8.0
+const TRAINING_CARD_FOCUS_HALO_GROW := 24.0
+const TRAINING_CARD_FOCUS_HALO_ALPHA := 0.9
+const TRAINING_CARD_FOCUS_HALO_TEXTURE_SIZE := Vector2i(128, 64)
+const TRAINING_CARD_FOCUS_HALO_TEXTURE_BAND := 28.0
+const TRAINING_CARD_FOCUS_HALO_COLOR := Color(1.0, 0.72, 0.28, 1.0)
+const TRAINING_CARD_FOCUS_SELECTED_STRENGTH := 0.62
+
 const TRAINING_DUMMY_TEXTURE_PATH := (
 	"res://assets/sprites/tower/noncombat/training_dummy_imagegen_v1.png"
 )
@@ -71,9 +97,65 @@ var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
 
 var _training_ui_c01_last_draw_receipt: Dictionary = {}
 
+var _training_petal_drift: Object = TowerTrainingPetalDrift.new()
+
+var _training_card_focus_halo_texture: Texture2D = null
+
+var _training_stage_plaque_last_rect := Rect2()
+
 
 func prewarm_training_ui_art_assets() -> Dictionary:
-	return _training_ui_art_catalog.prewarm_all()
+	var state: Dictionary = _training_ui_art_catalog.prewarm_all()
+	# 도장 무드 동반 자산: 꽃잎 아틀라스(승리 진달래와 공유, 멱등)와 카드 초점
+	# 후광 텍스처. 둘 다 부트 스텝에서 한 번만 만들고 draw 는 소비만 한다(GRT-003).
+	TowerTrainingPetalDrift.prewarm()
+	if _training_card_focus_halo_texture == null:
+		_training_card_focus_halo_texture = _bake_training_card_focus_halo_texture()
+	state["petal_drift_ready"] = TowerTrainingPetalDrift.is_ready()
+	state["card_focus_halo_ready"] = _training_card_focus_halo_texture != null
+	return state
+
+
+func get_training_dojo_debug_state() -> Dictionary:
+	return {
+		"petal_drift_ready": TowerTrainingPetalDrift.is_ready(),
+		"card_focus_halo_ready": _training_card_focus_halo_texture != null,
+		"stage_interior_ready": _training_ui_art_catalog.has_optional_texture(
+			TowerTrainingUiArtCatalog.ROLE_STAGE_INTERIOR_C02
+		),
+		"title_flourish_ready": _training_ui_art_catalog.has_optional_texture(
+			TowerTrainingUiArtCatalog.ROLE_TITLE_FLOURISH_C02
+		),
+		"title_seal_ready": _training_ui_art_catalog.has_optional_texture(
+			TowerTrainingUiArtCatalog.ROLE_TITLE_SEAL_C02
+		),
+		"background_c02_ready": _training_ui_art_catalog.has_optional_texture(
+			TowerTrainingUiArtCatalog.ROLE_BACKGROUND_C02
+		),
+		"stage_plaque_last_rect": _training_stage_plaque_last_rect,
+	}
+
+
+static func _bake_training_card_focus_halo_texture() -> Texture2D:
+	# 카드 비율(2:1)의 후광 원판. 둥근 사각 SDF 로 가장자리 BAND px 동안 알파가
+	# 0→1 로 매끈하게 차오르고 중심은 가득 찬다. 카드 rect 보다 GROW 만큼 키워
+	# 늘려 그리면 실루엣 바깥에는 램프의 바깥쪽 절반만 남아 "실루엣에서 가장 밝고
+	# 바깥으로 꺼지는 빛" 이 된다. 크롬 투명 여백 안쪽도 이미 램프 위라 상자 모서리가
+	# 드러나지 않는다(UI-008 / GRT-057). 중심부는 페인티드 크롬에 가린다.
+	var size := TRAINING_CARD_FOCUS_HALO_TEXTURE_SIZE
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var band := TRAINING_CARD_FOCUS_HALO_TEXTURE_BAND
+	for y in range(size.y):
+		for x in range(size.x):
+			var edge_x := minf(float(x) + 0.5, float(size.x - x) - 0.5)
+			var edge_y := minf(float(y) + 0.5, float(size.y - y) - 0.5)
+			var out_x := maxf(0.0, band - edge_x)
+			var out_y := maxf(0.0, band - edge_y)
+			var dist := sqrt(out_x * out_x + out_y * out_y)
+			var t := clampf(1.0 - dist / band, 0.0, 1.0)
+			var alpha := t * t * (3.0 - 2.0 * t)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
 
 
 func get_training_ui_art_debug_state() -> Dictionary:
@@ -356,6 +438,7 @@ func _draw_training_stage_layout(
 	var shaken_stage_rect := Rect2(stage_rect.position + shake_offset, stage_rect.size)
 	var uses_training_c01: bool = _training_ui_art_catalog.is_ready()
 	var stage_content_rect := shaken_stage_rect
+	var stage_interior_drawn := false
 	if uses_training_c01 and _draw_training_ui_art_texture(
 		canvas,
 		TowerTrainingUiArtCatalog.ROLE_STAGE_PANEL,
@@ -365,6 +448,16 @@ func _draw_training_stage_layout(
 		# inside an even deeper inset so no rectangle can show through that margin.
 		stage_content_rect = shaken_stage_rect.grow(-12.0 * content_scale)
 		_training_ui_c01_last_draw_receipt["stage_panel_draw_count"] = 1
+		# C02 도장 안창(벽·족자·등잔·마루)은 C01 액자의 어두운 속면 위, 액자 테 안쪽에
+		# 깔린다. 착지 전에는 아래 평면 바닥 채움이 그대로다.
+		stage_interior_drawn = _draw_training_optional_texture(
+			canvas,
+			TowerTrainingUiArtCatalog.ROLE_STAGE_INTERIOR_C02,
+			stage_content_rect
+		)
+		_training_ui_c01_last_draw_receipt["stage_interior_draw_count"] = (
+			1 if stage_interior_drawn else 0
+		)
 	# S3 remains inside the existing fullscreen renderer. There is no Node host,
 	# so GRT-039 cannot acquire a (0,0) spawn transform or physics interpolation;
 	# only the training-stage coordinates below receive the bounded shake offset.
@@ -384,15 +477,16 @@ func _draw_training_stage_layout(
 				Color(0.36, 0.22, 0.13, 0.055 + band_progress * 0.025),
 				true
 			)
-	var floor_rect := Rect2(
-		stage_content_rect.position + Vector2(0.0, stage_content_rect.size.y * 0.61),
-		Vector2(stage_content_rect.size.x, stage_content_rect.size.y * 0.39)
-	)
-	canvas.draw_rect(
-		floor_rect,
-		Color(0.23, 0.13, 0.075, 0.34 if uses_training_c01 else 0.90),
-		true
-	)
+	if not stage_interior_drawn:
+		var floor_rect := Rect2(
+			stage_content_rect.position + Vector2(0.0, stage_content_rect.size.y * 0.61),
+			Vector2(stage_content_rect.size.x, stage_content_rect.size.y * 0.39)
+		)
+		canvas.draw_rect(
+			floor_rect,
+			Color(0.23, 0.13, 0.075, 0.34 if uses_training_c01 else 0.90),
+			true
+		)
 	var player_slot: Rect2 = model.get("training_player_slot_rect", Rect2())
 	player_slot.position += shake_offset
 	var dummy_slot: Rect2 = model.get("training_dummy_slot_rect", Rect2())
@@ -450,13 +544,275 @@ func _draw_training_stage_layout(
 			str(visual_model.get("judgment_kind", "base")),
 			float(visual_model.get("message_progress", 0.0))
 		)
-	if bool(timing_model.get("visible", false)):
+	var timing_visible := bool(timing_model.get("visible", false))
+	if timing_visible:
 		_draw_training_timing_gauge(
 			canvas,
 			stage_rect,
 			content_scale,
 			timing_model
 		)
+	# 무대 명판("수련 미리보기")은 액자 윗변에 걸친다. 판정 게이지가 같은 띠를 쓰는
+	# 동안은 숨겨 두 요소가 겹치지 않는다.
+	_training_stage_plaque_last_rect = Rect2()
+	if uses_training_c01 and not timing_visible:
+		_training_stage_plaque_last_rect = _draw_training_stage_plaque(
+			canvas,
+			shaken_stage_rect,
+			content_scale
+		)
+	if uses_training_c01:
+		_training_ui_c01_last_draw_receipt["stage_plaque_drawn"] = (
+			_training_stage_plaque_last_rect.has_area()
+		)
+		_training_ui_c01_last_draw_receipt["stage_plaque_rect"] = (
+			_training_stage_plaque_last_rect
+		)
+
+
+func _draw_training_stage_plaque(
+	canvas: CanvasItem,
+	stage_rect: Rect2,
+	content_scale: float
+) -> Rect2:
+	var font := ThemeDB.fallback_font
+	var text := TowerAscentNodeModalLocalization.text(
+		TowerAscentNodeModalLocalization.KEY_TRAINING_STAGE_TITLE
+	)
+	if text.is_empty() or font == null:
+		return Rect2()
+	var font_size := maxi(9, int(round(float(TRAINING_STAGE_PLAQUE_FONT_SIZE) * content_scale)))
+	var text_width := font.get_string_size(
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size
+	).x
+	var height := TRAINING_STAGE_PLAQUE_HEIGHT * content_scale
+	var width := minf(
+		stage_rect.size.x * 0.72,
+		text_width + TRAINING_STAGE_PLAQUE_PAD_X * 2.0 * content_scale
+	)
+	var rect := Rect2(
+		Vector2(
+			stage_rect.get_center().x - width * 0.5,
+			stage_rect.position.y - TRAINING_STAGE_PLAQUE_TOP_OVERHANG * content_scale
+		),
+		Vector2(width, height)
+	)
+	var tip := minf(7.0 * content_scale, height * 0.32)
+	var shadow_offset := Vector2(1.5, 2.2) * content_scale
+	canvas.draw_colored_polygon(
+		_training_plaque_points(rect, tip, shadow_offset),
+		Color(0.02, 0.012, 0.008, 0.36)
+	)
+	canvas.draw_colored_polygon(
+		_training_plaque_points(rect, tip, Vector2.ZERO),
+		Color(0.11, 0.075, 0.055, 0.98)
+	)
+	var inner := rect.grow(-2.2 * content_scale)
+	canvas.draw_rect(inner, Color(0.17, 0.115, 0.082, 0.96), true)
+	var rim := Color(0.86, 0.68, 0.34, 0.86)
+	var rim_width := maxf(1.0, 1.2 * content_scale)
+	canvas.draw_line(
+		Vector2(rect.position.x + tip, rect.position.y + rim_width * 0.5),
+		Vector2(rect.end.x - tip, rect.position.y + rim_width * 0.5),
+		rim,
+		rim_width
+	)
+	canvas.draw_line(
+		Vector2(rect.position.x + tip, rect.end.y - rim_width * 0.5),
+		Vector2(rect.end.x - tip, rect.end.y - rim_width * 0.5),
+		rim,
+		rim_width
+	)
+	var cap_radius := 3.2 * content_scale
+	for side_value: Variant in [-1.0, 1.0]:
+		var side := float(side_value)
+		var cap_center := Vector2(
+			rect.get_center().x + side * (width * 0.5 - tip - cap_radius * 1.4),
+			rect.get_center().y
+		)
+		canvas.draw_colored_polygon(
+			PackedVector2Array([
+				cap_center + Vector2(0.0, -cap_radius),
+				cap_center + Vector2(cap_radius, 0.0),
+				cap_center + Vector2(0.0, cap_radius),
+				cap_center + Vector2(-cap_radius, 0.0),
+			]),
+			Color(0.93, 0.76, 0.40, 0.92)
+		)
+	canvas.draw_string(
+		font,
+		Vector2(rect.position.x, rect.position.y + height * 0.5 + float(font_size) * 0.36),
+		text,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		width,
+		font_size,
+		Color(0.96, 0.89, 0.72, 1.0)
+	)
+	return rect
+
+
+static func _training_plaque_points(rect: Rect2, tip: float, offset: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([
+		offset + Vector2(rect.position.x + tip, rect.position.y),
+		offset + Vector2(rect.end.x - tip, rect.position.y),
+		offset + Vector2(rect.end.x, rect.get_center().y),
+		offset + Vector2(rect.end.x - tip, rect.end.y),
+		offset + Vector2(rect.position.x + tip, rect.end.y),
+		offset + Vector2(rect.position.x, rect.get_center().y),
+	])
+
+
+func _draw_training_title_ornaments(
+	canvas: CanvasItem,
+	font: Font,
+	title: String,
+	title_center: Vector2,
+	title_font_size: int,
+	description: String,
+	description_center: Vector2,
+	description_font_size: int,
+	content_scale: float
+) -> Dictionary:
+	# 제목 양옆 금빛 구름 장식(왼쪽 원본·오른쪽 미러)과 설명 끝의 낙관. 둘 다 C02
+	# 선택 비트맵이며 부재 시 아무것도 그리지 않는다(제목·설명 텍스트는 그대로).
+	var receipt := {"flourish_draw_count": 0, "seal_draw_count": 0}
+	if canvas == null or font == null:
+		return receipt
+	var flourish: Texture2D = _training_ui_art_catalog.get_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_TITLE_FLOURISH_C02
+	)
+	if flourish != null and not title.is_empty():
+		var title_width := font.get_string_size(
+			title,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			-1,
+			title_font_size
+		).x
+		var height := TRAINING_TITLE_FLOURISH_HEIGHT * content_scale
+		var width := height * TRAINING_TITLE_FLOURISH_ASPECT
+		var gap := TRAINING_TITLE_FLOURISH_GAP * content_scale
+		var top := title_center.y - height * 0.5
+		var left_rect := Rect2(
+			Vector2(title_center.x - title_width * 0.5 - gap - width, top),
+			Vector2(width, height)
+		)
+		# 오른쪽은 음수 폭으로 뒤집되 position 은 점유 구간의 왼쪽 끝이다.
+		var right_rect := Rect2(
+			Vector2(title_center.x + title_width * 0.5 + gap, top),
+			Vector2(-width, height)
+		)
+		canvas.draw_texture_rect(flourish, left_rect, false, Color.WHITE)
+		canvas.draw_texture_rect(flourish, right_rect, false, Color.WHITE)
+		receipt["flourish_draw_count"] = 2
+		receipt["flourish_left_rect"] = left_rect
+		receipt["flourish_right_rect"] = Rect2(right_rect.position, Vector2(width, height))
+	var seal: Texture2D = _training_ui_art_catalog.get_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_TITLE_SEAL_C02
+	)
+	if seal != null and not description.is_empty():
+		var description_width := font.get_string_size(
+			description,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			-1,
+			description_font_size
+		).x
+		var size := TRAINING_TITLE_SEAL_SIZE * content_scale
+		var seal_rect := Rect2(
+			Vector2(
+				description_center.x + description_width * 0.5
+				+ TRAINING_TITLE_SEAL_GAP * content_scale,
+				description_center.y - size * 0.5
+			),
+			Vector2(size, size)
+		)
+		canvas.draw_texture_rect(seal, seal_rect, false, Color.WHITE)
+		receipt["seal_draw_count"] = 1
+		receipt["seal_rect"] = seal_rect
+	return receipt
+
+
+static func resolve_training_card_focus_strength(
+	selected: bool,
+	hover_blend: float,
+	pressed: bool
+) -> float:
+	# 키보드 초점 카드는 은은하게, 포인터 hover 는 블렌드만큼, 누름은 가득.
+	var strength := maxf(
+		TRAINING_CARD_FOCUS_SELECTED_STRENGTH if selected else 0.0,
+		clampf(hover_blend, 0.0, 1.0)
+	)
+	if pressed:
+		strength = 1.0
+	return strength
+
+
+func _draw_training_card_focus_halo(
+	canvas: CanvasItem,
+	card_rect: Rect2,
+	strength: float,
+	content_scale: float
+) -> bool:
+	if (
+		canvas == null
+		or _training_card_focus_halo_texture == null
+		or strength <= 0.004
+		or not card_rect.has_area()
+	):
+		return false
+	var grow := TRAINING_CARD_FOCUS_HALO_GROW * content_scale
+	var halo_rect := card_rect.grow(grow)
+	canvas.draw_texture_rect(
+		_training_card_focus_halo_texture,
+		halo_rect,
+		false,
+		Color(
+			TRAINING_CARD_FOCUS_HALO_COLOR.r,
+			TRAINING_CARD_FOCUS_HALO_COLOR.g,
+			TRAINING_CARD_FOCUS_HALO_COLOR.b,
+			TRAINING_CARD_FOCUS_HALO_ALPHA * strength
+		)
+	)
+	return true
+
+
+func _draw_training_petal_drift(
+	canvas: CanvasItem,
+	model: Dictionary,
+	render_context: Dictionary,
+	time_sec: float
+) -> int:
+	var view_size: Vector2 = model.get("view_size", Vector2(760.0, 750.0))
+	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
+	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
+	var reduced_lod := bool(render_context.get("node_modal_static_hud_lod", false))
+	var count: int = _training_petal_drift.draw(
+		canvas,
+		view_size,
+		content_offset.x,
+		content_scale,
+		time_sec,
+		reduced_lod
+	)
+	_training_ui_c01_last_draw_receipt["petal_draw_count"] = count
+	_training_ui_c01_last_draw_receipt["petal_reduced_lod"] = reduced_lod
+	return count
+
+
+func _draw_training_optional_texture(
+	canvas: CanvasItem,
+	role: String,
+	rect: Rect2
+) -> bool:
+	if canvas == null or not rect.has_area():
+		return false
+	var texture: Texture2D = _training_ui_art_catalog.get_optional_texture(role)
+	if texture == null:
+		return false
+	canvas.draw_texture_rect(texture, rect, false, Color.WHITE)
+	return true
 
 
 func _draw_training_timing_gauge(

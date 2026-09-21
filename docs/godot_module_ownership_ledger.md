@@ -488,6 +488,21 @@ character controllers, actual distance, special modes, 760 and rope recoil;
   training art/textures, dummy and character drawing, timing gauge and judgment
   presentation, stat-panel dispatch and training draw receipts. The flow facade
   retains modal selection, hit-test contracts and the ordered boot job cursor.
+  2026-09-21 dojo mood (user mockup): also owns the optional C02 stage interior
+  draw, the "수련 미리보기" stage plaque (hidden while the timing gauge is
+  visible), title flourish/seal placement, the card focus halo (rounded-rect
+  ramp texture baked at boot, drawn 24px larger than the card so only the
+  silhouette-edge fall-off shows; UI-008/GRT-057) and the petal-drift dispatch.
+  Optional C02 roles live in `tower_training_ui_art_catalog.gd` (`OPTIONAL_ROLES`,
+  quiet miss, never gates `is_ready`); `tower_noncombat_node_background_catalog.gd`
+  prefers the C02 background when present. Seal:
+  `tests/tower_training_dojo_polish_smoke.gd`.
+- `scripts/tower_ascent/tower_training_petal_drift_renderer.gd`: 수련장 홍매화
+  꽃잎 드리프트. Reuses the victory azalea atlas (`scoreboard_overlay_azalea_
+  petal_renderer.gd::get_atlas_texture/get_cell_uv`), index-hash deterministic
+  lanes inside the letterbox side bands, wall-clock presentation time only (no
+  gameplay RNG), 14 quads (6 under static HUD LOD) via `draw_primitive`, no
+  allocation on the draw path. Prewarmed in the tower renderer boot step 6.
 - `scripts/tower_ascent/tower_campfire_presentation_renderer.gd`: owns campfire
   artwork, action rows and receipts; borrows the existing shared button drawer.
 - `scripts/tower_ascent/tower_node_button_renderer.gd`: owns that single drawer,

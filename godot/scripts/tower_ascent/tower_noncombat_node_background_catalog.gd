@@ -134,9 +134,24 @@ func prewarm_node_kind(node_kind: String) -> Dictionary:
 			resolution["training_ui_bundle_ready"] = bool(
 				bundle_state.get("bundle_ready", false)
 			)
-			texture = _training_ui_art_catalog.get_texture(
-				TowerTrainingUiArtCatalog.ROLE_BACKGROUND
+			# 수련장 C02 풀블리드 도장 배경이 착지해 있으면 그것이 C01 한지 배경을 덮는다.
+			# 선택 역할이라 부재 시 C01 경로·사유는 그대로다.
+			var c02_texture: Texture2D = _training_ui_art_catalog.get_optional_texture(
+				TowerTrainingUiArtCatalog.ROLE_BACKGROUND_C02
 			)
+			resolution["training_ui_c02_background"] = c02_texture != null
+			if c02_texture != null:
+				texture = c02_texture
+				resolution["background_path"] = str(
+					TowerTrainingUiArtCatalog.OPTIONAL_ASSET_PATHS.get(
+						TowerTrainingUiArtCatalog.ROLE_BACKGROUND_C02,
+						path
+					)
+				)
+			else:
+				texture = _training_ui_art_catalog.get_texture(
+					TowerTrainingUiArtCatalog.ROLE_BACKGROUND
+				)
 		else:
 			texture = _load_bitmap_once(path)
 		resolution["texture"] = texture
@@ -198,6 +213,13 @@ func get_cached_resolution(node_kind: String) -> Dictionary:
 		"reason": "not_prewarmed",
 		"cold_prewarm_usec": 0,
 	}
+
+
+func debug_set_training_optional_texture(role: String, texture: Variant) -> void:
+	# 씰 전용: 아직 착지하지 않은 C02 배경을 주입한 뒤 캐시를 비워 재해석시킨다.
+	_training_ui_art_catalog.debug_set_optional_texture(role, texture)
+	_resolution_by_kind.erase("training")
+	_cold_prewarm_usec_by_kind.erase("training")
 
 
 func get_debug_state() -> Dictionary:
