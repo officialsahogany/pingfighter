@@ -83,6 +83,9 @@ func apply(
 		# 월영참/혈영참 관통(2026-09-20): 플레이어가 다시 치면 그 공은 더 이상 "검기에 맞아 날아간 공"이 아니다.
 		if carry_runtime != null and carry_runtime.has_method("clear_blade_hud_pierce"):
 			carry_runtime.clear_blade_hud_pierce()
+		# 검기 벽 뱅크샷(2026-09-22): 플레이어가 다시 치면 대기 중인 포물선·벽 가속·복원도 모두 끝난다.
+		if carry_runtime != null and carry_runtime.has_method("clear_blade_wall_bank_shot"):
+			carry_runtime.clear_blade_wall_bank_shot()
 		var gauge_before_player_hit: float = special_gauge
 		# 신령환 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
 		# 히트로 게이지를 소진해 알약을 끌 수 있으므로, "접촉 시점" 활성 상태를

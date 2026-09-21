@@ -4,6 +4,7 @@ const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catal
 const DaljiVisionChosikRenderer := preload("res://scripts/characters/dalji_vision_chosik_renderer.gd")
 const Stage1DaljiSpinningTopMotion := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_motion.gd")
 const Stage1DaljiSpinningTopPayloadFactory := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_payload_factory.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 
 const SKILL_ID := CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID
 const COST := CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_COST
@@ -17,16 +18,18 @@ const TOP_HIT_PUSH_SPEED := 12.0
 const TOP_HIT_BOOST_FRAMES := 12.0
 const TOP_HIT_SPEED_BOOST := 3.0
 const TOP_BALL_SPEED_MULT := 1.50
-const WALL_REBOUND_SPEED_MULT := 1.30
-const WALL_REBOUND_UPWARD_RATIO_MIN := 0.36
-const WALL_REBOUND_UPWARD_RATIO_MAX := 0.68
-const WALL_BOOST_PENDING_FRAMES := 120.0
-const BOOSTED_BALL_SPEED_CAP_FRAMES := 240.0
+# 벽쪽 커브 → 첫 벽 +30% → 보스 가드 복원 레인은 BallWallBankShotLane 으로 추출됐다(2026-09-22, 세린 검기와 공유).
+# 상수 이름은 호환용 별칭으로 남긴다.
+const WALL_REBOUND_SPEED_MULT := BallWallBankShotLane.WALL_REBOUND_SPEED_MULT
+const WALL_REBOUND_UPWARD_RATIO_MIN := BallWallBankShotLane.WALL_REBOUND_UPWARD_RATIO_MIN
+const WALL_REBOUND_UPWARD_RATIO_MAX := BallWallBankShotLane.WALL_REBOUND_UPWARD_RATIO_MAX
+const WALL_BOOST_PENDING_FRAMES := BallWallBankShotLane.WALL_BOOST_PENDING_FRAMES
+const BOOSTED_BALL_SPEED_CAP_FRAMES := BallWallBankShotLane.BOOSTED_BALL_SPEED_CAP_FRAMES
 const FIELD_WIDTH := 760.0
-const WALLWARD_CURVE_VERTICAL_RATIO := 0.85
-const WALLWARD_CURVE_ESTIMATED_X_RATIO := 0.82
-const WALLWARD_CURVE_MIN_FRAMES := 10.0
-const WALLWARD_CURVE_MAX_FRAMES := 80.0
+const WALLWARD_CURVE_VERTICAL_RATIO := BallWallBankShotLane.WALLWARD_CURVE_VERTICAL_RATIO
+const WALLWARD_CURVE_ESTIMATED_X_RATIO := BallWallBankShotLane.WALLWARD_CURVE_ESTIMATED_X_RATIO
+const WALLWARD_CURVE_MIN_FRAMES := BallWallBankShotLane.WALLWARD_CURVE_MIN_FRAMES
+const WALLWARD_CURVE_MAX_FRAMES := BallWallBankShotLane.WALLWARD_CURVE_MAX_FRAMES
 
 var cooldown_remaining := 0.0
 var cooldown_duration := BASE_COOLDOWN_SEC
@@ -38,16 +41,7 @@ var player_anchor := Vector2.ZERO
 var visual_time := 0.0
 var renderer: Object = DaljiVisionChosikRenderer.new()
 var _reflection_roll_for_tests: Callable = Callable()
-var _pending_wall_boost_side := ""
-var _pending_wall_boost_frames := 0.0
-var _pending_wall_upward_ratio := WALL_REBOUND_UPWARD_RATIO_MIN
-var _pending_pre_top_speed := 0.0
-var _wall_curve_vertical_sign := 1.0
-var _wall_curve_elapsed_frames := 0.0
-var _wall_curve_duration_frames := WALLWARD_CURVE_MIN_FRAMES
-var _boosted_ball_speed_cap := 0.0
-var _boosted_ball_speed_cap_frames := 0.0
-var _boss_guard_restore_effective_speed := 0.0
+var _bank_shot: RefCounted = BallWallBankShotLane.new()
 
 
 var _field_width := FIELD_WIDTH
@@ -122,28 +116,18 @@ func apply_ball_motion(
 			speed = 8.0
 		# Preserve the speed from before the first linked-top contact. A ball can
 		# touch the second top before reaching its wall, and the eventual boss
-		# guard must remove every accumulated +50% top boost together.
-		if _pending_pre_top_speed <= 0.001:
-			_pending_pre_top_speed = speed
+		# guard must remove every accumulated +50% top boost together (the lane
+		# keeps only the first contact's pre-hit speed).
+		var pre_top_speed := speed
 		speed *= TOP_BALL_SPEED_MULT
-		_pending_wall_boost_side = target_side
-		_pending_wall_boost_frames = WALL_BOOST_PENDING_FRAMES
-		_pending_wall_upward_ratio = lerpf(
-			WALL_REBOUND_UPWARD_RATIO_MIN,
-			WALL_REBOUND_UPWARD_RATIO_MAX,
-			side_phase
+		var reflection_direction: Vector2 = _bank_shot.arm(
+			target_side,
+			speed,
+			pre_top_speed,
+			lerpf(WALL_REBOUND_UPWARD_RATIO_MIN, WALL_REBOUND_UPWARD_RATIO_MAX, side_phase),
+			top_pos,
+			_field_width
 		)
-		_wall_curve_vertical_sign = 1.0 if top_pos.y < 375.0 else -1.0
-		_wall_curve_elapsed_frames = 0.0
-		var target_wall_x := 0.0 if target_side == "left" else _field_width
-		var distance_to_wall := absf(target_wall_x - top_pos.x)
-		_wall_curve_duration_frames = clampf(
-			distance_to_wall / maxf(0.001, speed * WALLWARD_CURVE_ESTIMATED_X_RATIO),
-			WALLWARD_CURVE_MIN_FRAMES,
-			WALLWARD_CURVE_MAX_FRAMES
-		)
-		var reflection_direction := _get_wallward_curve_direction(target_side, 0.0)
-		_open_boosted_ball_speed_cap(speed)
 
 		var push_direction := Vector2.DOWN
 		if contact_delta.length_squared() > 0.001:
@@ -170,82 +154,27 @@ func consume_wall_rebound_speed_boost(
 	pre_wall_speed: float = -1.0,
 	impact_boost: float = 1.0
 ) -> Dictionary:
-	var normalized_side := side.strip_edges().to_lower()
-	if (
-		_pending_wall_boost_frames <= 0.0
-		or _pending_wall_boost_side == ""
-		or normalized_side != _pending_wall_boost_side
-	):
+	var result: Dictionary = _bank_shot.consume_wall_rebound_speed_boost(ball_vel, side, pre_wall_speed, impact_boost)
+	if result.is_empty():
 		return {}
-	_pending_wall_boost_side = ""
-	_pending_wall_boost_frames = 0.0
-	_clear_wallward_curve()
-	var source_speed := pre_wall_speed if pre_wall_speed >= 0.0 else ball_vel.length()
-	var pre_top_speed := _pending_pre_top_speed if _pending_pre_top_speed > 0.001 else source_speed
-	_pending_pre_top_speed = 0.0
-	_boss_guard_restore_effective_speed = pre_top_speed * maxf(1.0, impact_boost)
-	var boosted_speed := source_speed * WALL_REBOUND_SPEED_MULT
-	var away_from_wall_sign := 1.0 if normalized_side == "left" else -1.0
-	var boosted_velocity := Vector2(
-		away_from_wall_sign,
-		-_pending_wall_upward_ratio
-	).normalized() * boosted_speed
-	_pending_wall_upward_ratio = WALL_REBOUND_UPWARD_RATIO_MIN
-	_open_boosted_ball_speed_cap(boosted_velocity.length())
-	return {
-		"ball_vel": boosted_velocity,
-		"dalji_vision_wall_rebound_boosted": true,
-	}
+	result["dalji_vision_wall_rebound_boosted"] = true
+	return result
 
 
 func apply_wallward_curve(ball_vel: Vector2, fps_scale: float) -> Vector2:
-	if _pending_wall_boost_side == "" or _pending_wall_boost_frames <= 0.0:
-		return ball_vel
-	var speed := ball_vel.length()
-	if speed <= 0.001:
-		return ball_vel
-	_wall_curve_elapsed_frames = minf(
-		_wall_curve_duration_frames,
-		_wall_curve_elapsed_frames + maxf(0.0, fps_scale)
-	)
-	var progress := clampf(
-		_wall_curve_elapsed_frames / maxf(0.001, _wall_curve_duration_frames),
-		0.0,
-		1.0
-	)
-	return _get_wallward_curve_direction(_pending_wall_boost_side, progress) * speed
+	return _bank_shot.apply_wallward_curve(ball_vel, fps_scale)
 
 
 func consume_boss_guard_wall_speed_restore_effective_speed() -> float:
-	var restore_speed := maxf(0.0, _boss_guard_restore_effective_speed)
-	if restore_speed <= 0.001:
-		return 0.0
-	_boss_guard_restore_effective_speed = 0.0
-	_boosted_ball_speed_cap = 0.0
-	_boosted_ball_speed_cap_frames = 0.0
-	return restore_speed
+	return _bank_shot.consume_boss_guard_wall_speed_restore_effective_speed()
 
 
 func advance_ball_motion_modifiers(fps_scale: float) -> void:
-	var safe_scale := maxf(0.0, fps_scale)
-	if _pending_wall_boost_frames > 0.0:
-		_pending_wall_boost_frames = maxf(0.0, _pending_wall_boost_frames - safe_scale)
-		if _pending_wall_boost_frames <= 0.0:
-			_pending_wall_boost_side = ""
-			_pending_wall_upward_ratio = WALL_REBOUND_UPWARD_RATIO_MIN
-			_pending_pre_top_speed = 0.0
-			_clear_wallward_curve()
-	if _boosted_ball_speed_cap_frames > 0.0:
-		_boosted_ball_speed_cap_frames = maxf(0.0, _boosted_ball_speed_cap_frames - safe_scale)
-		if _boosted_ball_speed_cap_frames <= 0.0:
-			_boosted_ball_speed_cap = 0.0
-			_boss_guard_restore_effective_speed = 0.0
+	_bank_shot.advance_ball_motion_modifiers(fps_scale)
 
 
 func get_boosted_ball_speed_cap() -> float:
-	if _boosted_ball_speed_cap_frames <= 0.0:
-		return 0.0
-	return maxf(0.0, _boosted_ball_speed_cap)
+	return _bank_shot.get_boosted_ball_speed_cap()
 
 
 func is_movement_locked() -> bool:
@@ -289,6 +218,7 @@ func get_active_duration_remaining_sec() -> float:
 
 
 func get_snapshot() -> Dictionary:
+	var lane_snapshot: Dictionary = _bank_shot.get_snapshot()
 	return {
 		"cooldown_remaining": cooldown_remaining,
 		"cooldown_ratio": get_cooldown_ratio(),
@@ -299,13 +229,13 @@ func get_snapshot() -> Dictionary:
 		"visual_time": visual_time,
 		"active_duration_ratio": get_active_duration_ratio(),
 		"active_duration_remaining_sec": get_active_duration_remaining_sec(),
-		"pending_wall_boost_side": _pending_wall_boost_side,
-		"pending_wall_boost_frames": _pending_wall_boost_frames,
-		"pending_pre_top_speed": _pending_pre_top_speed,
-		"wall_curve_elapsed_frames": _wall_curve_elapsed_frames,
-		"wall_curve_duration_frames": _wall_curve_duration_frames,
+		"pending_wall_boost_side": lane_snapshot.get("pending_wall_boost_side", ""),
+		"pending_wall_boost_frames": lane_snapshot.get("pending_wall_boost_frames", 0.0),
+		"pending_pre_top_speed": lane_snapshot.get("pending_pre_hit_speed", 0.0),
+		"wall_curve_elapsed_frames": lane_snapshot.get("wall_curve_elapsed_frames", 0.0),
+		"wall_curve_duration_frames": lane_snapshot.get("wall_curve_duration_frames", WALLWARD_CURVE_MIN_FRAMES),
 		"boosted_ball_speed_cap": get_boosted_ball_speed_cap(),
-		"boss_guard_restore_effective_speed": _boss_guard_restore_effective_speed,
+		"boss_guard_restore_effective_speed": lane_snapshot.get("boss_guard_restore_effective_speed", 0.0),
 	}
 
 
@@ -350,22 +280,6 @@ func set_reflection_roll_for_tests(callback: Callable) -> void:
 	_reflection_roll_for_tests = callback
 
 
-func _get_wallward_curve_direction(side: String, progress: float) -> Vector2:
-	var side_sign := -1.0 if side == "left" else 1.0
-	var vertical_ratio := (
-		_wall_curve_vertical_sign
-		* cos(clampf(progress, 0.0, 1.0) * PI)
-		* WALLWARD_CURVE_VERTICAL_RATIO
-	)
-	return Vector2(side_sign, vertical_ratio).normalized()
-
-
-func _clear_wallward_curve() -> void:
-	_wall_curve_vertical_sign = 1.0
-	_wall_curve_elapsed_frames = 0.0
-	_wall_curve_duration_frames = WALLWARD_CURVE_MIN_FRAMES
-
-
 func _can_listen_for_command(config: Dictionary, deps: Dictionary) -> bool:
 	if cast_remaining > 0.0 or cooldown_remaining > 0.0:
 		return false
@@ -406,20 +320,8 @@ func _activate(config: Dictionary, deps: Dictionary) -> Dictionary:
 	return {"activated": true, "movement_locked": true, "special_gauge": next_gauge}
 
 
-func _open_boosted_ball_speed_cap(speed: float) -> void:
-	_boosted_ball_speed_cap = maxf(_boosted_ball_speed_cap, maxf(0.0, speed))
-	_boosted_ball_speed_cap_frames = BOOSTED_BALL_SPEED_CAP_FRAMES
-
-
 func _clear_ball_motion_modifiers() -> void:
-	_pending_wall_boost_side = ""
-	_pending_wall_boost_frames = 0.0
-	_pending_wall_upward_ratio = WALL_REBOUND_UPWARD_RATIO_MIN
-	_pending_pre_top_speed = 0.0
-	_clear_wallward_curve()
-	_boosted_ball_speed_cap = 0.0
-	_boosted_ball_speed_cap_frames = 0.0
-	_boss_guard_restore_effective_speed = 0.0
+	_bank_shot.clear()
 
 
 func _spawn_tops(origin: Vector2, field_height: float) -> void:

@@ -7,6 +7,7 @@ var _hud_payload := HudPayload.new()
 const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_combat_identity.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 
 const OVERDRIVE_REFLECTION_EVENTS := {
@@ -293,6 +294,7 @@ func _process_wall(step_result: Dictionary, scene: Dictionary, context: Dictiona
 			"stage_background": deps.get("stage_background", null),
 			"feedback": deps.get("feedback", null),
 			"dalji_vision_chosik_state": deps.get("dalji_vision_chosik_state", null),
+			"viper_skill_runtime": deps.get("viper_skill_runtime", null),
 		}
 	)
 	scene.merge(result, true)
@@ -879,20 +881,16 @@ func _restore_perk_fusion_thunder_drive_after_boss_guard(
 	_close_perk_fusion_overload_cap(scene)
 
 
+# 벽 뱅크샷 소유자(연환팽이·세린 검기) 전부에서 복원 속도를 소비한다. 둘 다 있으면 더 낮은 쪽(먼저 맞은 타격 전 속도).
 func _restore_dalji_vision_wall_boost_after_boss_guard(
 	scene: Dictionary,
 	deps: Dictionary
 ) -> void:
-	var state: Object = deps.get("dalji_vision_chosik_state", null)
-	if (
-		state == null
-		or not state.has_method("consume_boss_guard_wall_speed_restore_effective_speed")
-	):
-		return
-	var restore_effective_speed := maxf(
-		0.0,
-		float(state.consume_boss_guard_wall_speed_restore_effective_speed())
-	)
+	var restore_effective_speed := 0.0
+	for state: Object in BallWallBankShotLane.owners(deps, "consume_boss_guard_wall_speed_restore_effective_speed"):
+		var owner_restore := maxf(0.0, float(state.consume_boss_guard_wall_speed_restore_effective_speed()))
+		if owner_restore > 0.001:
+			restore_effective_speed = owner_restore if restore_effective_speed <= 0.001 else minf(restore_effective_speed, owner_restore)
 	if restore_effective_speed <= 0.001:
 		return
 	var velocity := _get_vector2(scene, "ball_vel", Vector2.ZERO)

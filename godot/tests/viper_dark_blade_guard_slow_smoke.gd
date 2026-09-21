@@ -108,6 +108,9 @@ func _apply_hit(dark_mode: bool) -> Object:
 	context.merge(scene, true)
 	var result: Dictionary = runtime.call("_apply_blade_hit", scene, context, deps, dark_mode, true, false, false, 1.0)
 	_expect(result.has("ball_vel") and Vector2(result.ball_vel).y < 0.0, "%s hit launches the ball upward" % ("dark" if dark_mode else "air"))
+	# 검기 벽 뱅크샷(2026-09-22)은 타격 뒤 120프레임 동안 공을 벽 쪽 포물선으로 돌린다. 이 씰은 가드 감속 레인만 보므로
+	# 합성 재발사 궤도가 휘지 않게 레인을 접는다(뱅크샷 자체는 viper_blade_wall_bank_shot_smoke 가 봉인).
+	runtime.clear_blade_wall_bank_shot()
 	return runtime
 
 

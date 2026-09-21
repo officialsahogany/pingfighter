@@ -42,6 +42,7 @@ func build(runtime: Object) -> Dictionary:
 		"shadow_curve_timer": runtime.shadow_curve_timer,
 		"shadow_curve_total": runtime.shadow_curve_total,
 		"shadow_curve_force": runtime.shadow_curve_force,
+		"blade_wall_bank_shot": runtime.get_blade_wall_bank_shot_snapshot(),
 		"shadow_starburst_active": runtime.shadow_starburst_active,
 		"shadow_starburst_pos": runtime.shadow_starburst_pos,
 		"shadow_starburst_frame": runtime.shadow_starburst_frame,

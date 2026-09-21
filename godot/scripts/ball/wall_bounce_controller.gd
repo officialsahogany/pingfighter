@@ -1,6 +1,7 @@
 extends RefCounted
 
 const WallBounceState := preload("res://scripts/ball/wall_bounce_state.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 
 var wall_bounce_state = WallBounceState.new()
 
@@ -38,24 +39,22 @@ func process(
 	var updated_ball_vel: Variant = bounce_result.get("ball_vel", ball_velocity)
 	if updated_ball_vel is Vector2:
 		response["ball_vel"] = updated_ball_vel
-	var dalji_vision_state: Object = deps.get("dalji_vision_chosik_state", null)
-	if (
-		not bool(bounce_result.get("rematch_requested", false))
-		and dalji_vision_state != null
-		and dalji_vision_state.has_method("consume_wall_rebound_speed_boost")
-	):
-		# The normal wall resolver damps first. Linked Tops instead derives its
-		# one-shot +30% exit from the pre-wall speed and remembers the effective
-		# pre-top speed for the eventual boss-guard restore.
-		var linked_top_result: Variant = dalji_vision_state.call(
-			"consume_wall_rebound_speed_boost",
-			_get_vector2(response, "ball_vel", ball_velocity),
-			side,
-			ball_velocity.length(),
-			impact_boost
-		)
-		if linked_top_result is Dictionary:
-			response.merge(linked_top_result as Dictionary, true)
+	if not bool(bounce_result.get("rematch_requested", false)):
+		# The normal wall resolver damps first. A wall bank shot (Linked Tops, Viper
+		# blade) instead derives its one-shot +30% exit from the pre-wall speed and
+		# remembers the effective pre-hit speed for the eventual boss-guard restore.
+		# Owners are consulted in BANK_SHOT_OWNER_DEP_KEYS order; the first armed one wins.
+		for bank_shot_owner: Object in BallWallBankShotLane.owners(deps, "consume_wall_rebound_speed_boost"):
+			var bank_shot_result: Variant = bank_shot_owner.call(
+				"consume_wall_rebound_speed_boost",
+				_get_vector2(response, "ball_vel", ball_velocity),
+				side,
+				ball_velocity.length(),
+				impact_boost
+			)
+			if bank_shot_result is Dictionary and not (bank_shot_result as Dictionary).is_empty():
+				response.merge(bank_shot_result as Dictionary, true)
+				break
 	if bool(bounce_result.get("rematch_requested", false)):
 		response["rematch_requested"] = true
 

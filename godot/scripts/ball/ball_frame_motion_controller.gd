@@ -4,6 +4,7 @@ const EventCombatIdentity := preload("res://scripts/tower_ascent/tower_event_com
 const RicochetSlash := preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd")
 
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 
 
 func update_power_freeze(delta: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> void:
@@ -42,19 +43,17 @@ func update_trampoline_launch_cap(scene: Dictionary, fps_scale: float) -> void:
 	scene["trampoline_launch_speed_cap"] = 0.0
 
 
+# 벽 뱅크샷 소유자(달지 비전 연환팽이 + 세린 검기, BallWallBankShotLane.BANK_SHOT_OWNER_DEP_KEYS)를 모두 틱한다.
 func update_dalji_vision_ball_modifiers(
 	scene: Dictionary,
 	fps_scale: float,
 	deps: Dictionary
 ) -> void:
-	var state: Object = deps.get("dalji_vision_chosik_state", null)
-	if state == null:
-		return
-	if state.has_method("advance_ball_motion_modifiers"):
+	for state: Object in BallWallBankShotLane.owners(deps, "advance_ball_motion_modifiers"):
 		state.advance_ball_motion_modifiers(fps_scale)
 	if bool(scene.get("skip_ball_motion_step", false)):
 		return
-	if state.has_method("apply_wallward_curve"):
+	for state: Object in BallWallBankShotLane.owners(deps, "apply_wallward_curve"):
 		var velocity := _get_vector2(scene, "ball_vel", Vector2.ZERO)
 		scene["ball_vel"] = state.apply_wallward_curve(velocity, fps_scale)
 
@@ -152,10 +151,10 @@ func _is_viper_guard_return_slow_active(deps: Dictionary) -> bool:
 
 
 func _get_dalji_vision_speed_cap(deps: Dictionary) -> float:
-	var state: Object = deps.get("dalji_vision_chosik_state", null)
-	if state == null or not state.has_method("get_boosted_ball_speed_cap"):
-		return 0.0
-	return maxf(0.0, float(state.get_boosted_ball_speed_cap()))
+	var cap := 0.0
+	for state: Object in BallWallBankShotLane.owners(deps, "get_boosted_ball_speed_cap"):
+		cap = maxf(cap, float(state.get_boosted_ball_speed_cap()))
+	return cap
 
 
 # 벽력추진 호환 캡 failsafe TTL(프레임): 보스 가드/득점/라운드 리셋이 정상

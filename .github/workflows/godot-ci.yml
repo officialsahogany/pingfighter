@@ -144,6 +144,7 @@ env:
     res://tests/feedback28_blade_guard_slow_smoke.gd
     res://tests/viper_dark_blade_guard_slow_smoke.gd
     res://tests/viper_blade_hud_pierce_smoke.gd
+    res://tests/viper_blade_wall_bank_shot_smoke.gd
     res://tests/feedback28_currency_gain_rise_smoke.gd
     res://tests/feedback28_samra_mansang_smoke.gd
     res://tests/feedback28_bitmap_wiring_smoke.gd

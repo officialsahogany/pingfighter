@@ -192,6 +192,16 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	var speed_cap: float = float(constants.get("dark_max_ball_speed", 50.0)) if dark_mode else float(constants.get("air_max_ball_speed", 40.0))
 	var next_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(ball_vel, impact_boost, speed_cap, runtime.visibility_query.get_runtime_skill_level(deps, "blade_amp"), dark_mode, hit_speed_scale, float(constants.get("air_hit_speed_mult", 2.1)), float(constants.get("dark_hit_speed_mult", 2.4)))
 	runtime.blade_hit_speed_cap_active = speed_cap
+	# 벽 뱅크샷(사용자 요청 2026-09-22): 검기 타격 속도는 유지하되 방향은 연환팽이 레인이 정한다 — 목표 벽까지 포물선,
+	# 첫 벽 반사에서 +30%(= 검기 최고 속도), 보스 가드 시 타격 전 속도 복원. 검기탄(ricochet)은 apply_hit 을 안 탄다.
+	var bank_shot_armed: bool = false
+	if runtime.get("blade_wall_bank_shot") != null:
+		next_vel = _arm_wall_bank_shot(runtime, ball_pos, ball_vel, next_vel, context, constants)
+		bank_shot_armed = true
+	if bank_shot_armed:
+		# 뱅크샷이 방향을 소유한다: 이전 타격이 남긴 공유 커브 레인(무영보/무영발)이 매 프레임 회전을 겹치지 않게 접는다.
+		runtime.shadow_curve_active = false
+		runtime.shadow_curve_timer = 0.0
 	if runtime.has_method("arm_blade_hud_pierce"):
 		# 관통(사용자 결정 2026-09-20): 월영참/혈영참 공통. 검기에 맞아 날아간 공은 보스 쪽 HUD 장애물(스킬카드·
 		# 활주구슬·카드 캡)에 반사되지 않고 지나간다. 해제는 패들 접촉·라운드 리셋(paddle_bounce_post_hit_handler /
@@ -225,6 +235,25 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	if allow_gold:
 		result.merge(runtime.runtime_action_router.award_skill_gold(deps, int(constants.get("hit_gold", 30)), context), true)
 	return runtime._mark_result_released_chaos_hit(result, released_chaos)
+
+
+# 검기 벽 뱅크샷 무장(2026-09-22). 발사 속도 = 검기 타격 속도 / 벽 가속 배율(첫 벽에서 검기 최고 속도가 된다),
+# 목표 벽 = 타격 속도의 가로 방향(거의 수직이면 가까운 벽), 벽 반사 상향비 = 타격 높이(낮을수록 가파르게, 연환팽이 범위),
+# 포물선은 항상 상승→하강, 지속은 레인이 연환팽이 규칙으로 정한다. 보스 가드 복원용 타격 전 속도는 첫 타격 것만 보존(레인 규칙).
+static func _arm_wall_bank_shot(runtime: Object, ball_pos: Vector2, incoming_vel: Vector2, hit_vel: Vector2, context: Dictionary, constants: Dictionary) -> Vector2:
+	var lane: Object = runtime.get("blade_wall_bank_shot")
+	var field_width: float = float(context.get("width", context.get("play_right", 760.0)))
+	var field_height: float = float(context.get("height", 750.0))
+	var target_side: String = "left" if hit_vel.x < 0.0 else "right"
+	if absf(hit_vel.x) <= 0.1:
+		target_side = "left" if ball_pos.x <= field_width * 0.5 else "right"
+	var launch_speed: float = hit_vel.length() / maxf(1.0, float(constants.get("bank_shot_launch_speed_divisor", 1.3)))
+	var height_t: float = clampf((ball_pos.y - field_height * 0.5) / maxf(1.0, field_height * 0.5), 0.0, 1.0)
+	var upward_ratio: float = lerpf(float(constants.get("bank_shot_upward_ratio_min", 0.36)), float(constants.get("bank_shot_upward_ratio_max", 0.68)), height_t)
+	# 검기는 타격 높이와 무관하게 항상 솟았다가 벽으로 내려꽂힌다(연환팽이의 상반부 "먼저 파고들기" 규칙을 쓰면 위쪽에서
+	# 맞은 공이 잠깐 플레이어 쪽으로 내려와 2026-09-21 버그와 같은 인상을 준다).
+	var direction: Vector2 = lane.arm(target_side, launch_speed, incoming_vel.length(), upward_ratio, ball_pos, field_width, -1.0)
+	return direction * launch_speed
 
 
 static func append_followup_projectile(runtime: Object, pos: Vector2, start_y: float, target_y: float, width: float, dark_mode: bool, hit_speed_scale: float, extra_fields: Dictionary) -> void:
