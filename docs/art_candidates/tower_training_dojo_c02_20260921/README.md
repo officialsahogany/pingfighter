@@ -10,7 +10,7 @@
 | 요소 | 레인 | 상태 |
 | --- | --- | --- |
 | 카드 초점 후광(키보드 선택·hover·누름), 무대 명판 "수련 미리보기", 홍매화 꽃잎 드리프트, C02 선택 역할 카탈로그·그리기 자리 | Claude 절차 (이 배치) | 착지 |
-| 풀블리드 도장 배경, 무대 안창(벽·족자·등잔·마루), 제목 구름 장식, 낙관 | Codex imagegen 비트맵 | 지시문 발행, 미착지 |
+| 풀블리드 도장 배경, 무대 안창(벽·족자·등잔·마루), 제목 구름 장식, 낙관 | Codex imagegen 비트맵 | 착지(Codex `1d973f89f` 검수 착지 2026-09-22) |
 
 Codex 지시문: `docs/tower_training_dojo_c02_imagegen_codex_directive_2026_09_21.md`.
 
@@ -38,6 +38,18 @@ Codex 지시문: `docs/tower_training_dojo_c02_imagegen_codex_directive_2026_09_
 - `qa/01_idle_focus_halo_plaque_petals_2020x1246.png` — 유휴: 카드 1 은은한 후광,
   무대 명판, 양쪽 여백 꽃잎.
 - `qa/02_hover_focus_halo_2020x1246.png` — 카드 1 hover: 후광 가득.
+- `qa/03_c02_landed_idle_2020x1246.png` — C02 4장 착지 뒤 유휴: 도장 배경·안창·제목 장식·낙관.
+- `qa/04_c02_landed_card_hit_gauge_2020x1246.png` — 카드 타격: 판정 게이지가 뜨고 명판은 숨음.
+- `qa/codex/` — Codex 레인 자체 캡처 2장(격리 트리, 같은 QA 툴).
+
+## C02 착지 기록 (2026-09-22)
+
+Codex 커밋 `1d973f89f`(브랜치 `codex/training-dojo-c02-20260921`, 기준 8de3ae827)의 PNG 4장 + `.import` 4개 +
+매니페스트 + 캡처 2장을 그대로 승격. 관제탑 검수: 크기 4/4 일치, 투명 자산 알파 bbox 여백·가장자리 알파 0(밝은/어두운
+합성 프린지 없음), `.import` BOM 없음·uid 줄 없음·경로 MD5 해시 일치, 매니페스트 sha256 = 실제 파일. ctex/md5 는 Codex 의
+격리 임포트 프로젝트(같은 Godot 4.6.2) 산출물을 본 트리 캐시에 시딩. 동반 코드: 카탈로그의 선택 역할 로드 계수를 C01
+GRT-042 계수(`load_attempt_count == 4`)와 분리(`optional_load_attempt_count`), 씰은 착지 여부를 읽어 유휴 프레임 기대값을
+정한다(착지 시 안창 1·장식 2·낙관 1, 역할을 비우면 0).
 
 ## C02 비트맵 계약 (Codex 산출물이 맞춰야 하는 것)
 

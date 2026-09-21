@@ -1,0 +1,363 @@
+{
+  "asset_id": "tower_training_ui_c02",
+  "approval": {
+    "status": "landed",
+    "landing_owner": "control_tower",
+    "landed_from": "codex/training-dojo-c02-20260921@1d973f89f",
+    "user_review": "pending_2026_09_22",
+    "review_note": "관제탑 검수: 규격 4/4·알파 프린지 0·.import BOM/uid/해시 OK·Vulkan 2020x1246 캡처 03/04"
+  },
+  "baseline": {
+    "head": "8de3ae827b2a65326aa61524f202bbe432d1581b",
+    "initial_head": "9284e948f78b2490dfad7450aa5bcc45bce72e68",
+    "required_ancestor": "49e0df68c",
+    "branch": "codex/training-dojo-c02-20260921"
+  },
+  "assets": {
+    "background_c02": {
+      "path": "res://assets/ui/tower_training_screen/c02/tower_training_background_imagegen_c02.png",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "sha256": "37dfbb0abee1b1bd3bfbe04cd9fdc56c8fa49c200afe60f51f9dfd9a4eeee9a0",
+      "alpha": "opaque",
+      "generation_source": {
+        "file": "C:\\Users\\woduq\\.codex\\generated_images\\01a0c491-5337-7d22-a23c-79db4a375460\\exec-41641efe-1f68-4146-bbe2-15853f827c47.png",
+        "size": [
+          1672,
+          941
+        ],
+        "sha256": "f3277b7dfe8bc1950fe06656e65eea025fea947b301955a1f9b12a2e3d1c9dfe"
+      },
+      "import": {
+        "compress_mode": 2,
+        "high_quality": true,
+        "mipmaps": false
+      }
+    },
+    "stage_interior_c02": {
+      "path": "res://assets/ui/tower_training_screen/c02/tower_training_stage_interior_imagegen_c02.png",
+      "source_size": [
+        1024,
+        500
+      ],
+      "sha256": "e6a8d301049c2c053a8a37ca7a1eb256c2ab0f6bf495b0c172206894ae029590",
+      "alpha": "opaque",
+      "generation_source": {
+        "file": "C:\\Users\\woduq\\.codex\\generated_images\\01a0c491-5337-7d22-a23c-79db4a375460\\exec-20fb0ae0-84f9-4262-89f0-da0eb919a22f.png",
+        "size": [
+          1794,
+          876
+        ],
+        "sha256": "22350840d5636bde2107d5489fbbd4f64ec45f942a69146076939308cf5ed878"
+      },
+      "import": {
+        "compress_mode": 2,
+        "high_quality": true,
+        "mipmaps": false
+      }
+    },
+    "title_flourish_c02": {
+      "path": "res://assets/ui/tower_training_screen/c02/tower_training_title_flourish_imagegen_c02.png",
+      "source_size": [
+        512,
+        160
+      ],
+      "sha256": "86301b502d5687558532b335349e2a9cf5a7a0119677c18b06a9c4eb0abc4f00",
+      "alpha": "transparent",
+      "generation_source": {
+        "file": "C:\\Users\\woduq\\.codex\\generated_images\\01a0c491-5337-7d22-a23c-79db4a375460\\exec-43e2670f-67c6-4e58-a946-b11c173aeac3.png",
+        "size": [
+          2172,
+          724
+        ],
+        "sha256": "ef3c81e4b550eb9b7857841c86a5e778235518d03f1ba0a29d3b8540ec26c522"
+      },
+      "import": {
+        "compress_mode": 0,
+        "high_quality": false,
+        "mipmaps": true
+      }
+    },
+    "title_seal_c02": {
+      "path": "res://assets/ui/tower_training_screen/c02/tower_training_title_seal_imagegen_c02.png",
+      "source_size": [
+        160,
+        160
+      ],
+      "sha256": "fa3142f5ada1aed79be32c52abb0987d53f302964a1ae1c3bd712df1bb77bcfc",
+      "alpha": "transparent",
+      "generation_source": {
+        "file": "C:\\Users\\woduq\\.codex\\generated_images\\01a0c491-5337-7d22-a23c-79db4a375460\\exec-7f571203-bc88-4e32-b91b-cd01a388446d.png",
+        "size": [
+          1254,
+          1254
+        ],
+        "sha256": "48b4a642a736a129404d3ddac43091d63543eeefd1550da0694a9cebafc7be10"
+      },
+      "import": {
+        "compress_mode": 0,
+        "high_quality": false,
+        "mipmaps": true
+      }
+    }
+  },
+  "import": {
+    "tracked_sidecars_required": true,
+    "utf8_bom": false,
+    "handwritten_uid": false,
+    "path_hash": "MD5 of complete UTF-8 res:// source path"
+  },
+  "runtime": {
+    "catalog": "OPTIONAL_ROLES",
+    "prewarm_owner": "res://scripts/tower_ascent/tower_training_ui_art_catalog.gd::prewarm_all",
+    "background_owner": "res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd",
+    "presentation_owner": "res://scripts/tower_ascent/tower_training_presentation_renderer.gd",
+    "missing_or_wrong_size_fallback": "retained C01 per optional role",
+    "atomic_bundle": false
+  },
+  "generation": {
+    "tool": "Codex built-in image_gen",
+    "prompts": {
+      "initial": {
+        "background": "Use case: precise-object-edit. Asset type: opaque 1920x1080 fullscreen game background, environment only.\nUse the attached training-dojo mockup as a composition and mood reference. Repaint it as a CLEAN EMPTY ENVIRONMENT PLATE, removing EVERY UI element, HUD, card, panel, rectangular training stage window, button, title, subtitle, stat, number, icon, character, and training dummy. No ghosts or traces of their frames. There must be no center panel or banner.\nStyle: stylized hand-painted 2D art for Korean Joseon folklore fantasy, slightly watercolor-like soft painterly color, large simple color masses, restrained detail, no photoreal textures, no plastic 3D gloss, no sharp lineart, no dense microdetail.\n1920x1080 landscape composition: black walnut lacquer columns restricted to outer x0–6% and x94–100%, one red tassel on each. A narrow muted dancheong beam across ONLY top 0–4%. Wood floor boards ONLY at bottom y93–100%, with their perspective beginning below y92%; do not darken the central safe area. Stone lanterns at far left/right x7–17% and 83–90%, y62–90%. Soft pink-red plum bushes at bottom corners. A flowering plum branch enters from upper left, ending by x28%, y22%, but keep its dark trunk and dense flowers at x<20% and y<6%.\nCenter is extremely pale warm hanji and distant misty ink mountains, faint pine silhouettes and a distant pavilion. STRICT readable safe zone x21–79%, y6–92%: every large color mass stays very light warm parchment, perceptual brightness above 0.78. No dark trees, floor, rails, outlines or deep shadows in this safe zone. Dissolve landscape to pale fog there. Atmospheric mountains may be richer outside x21–79%.\nRight inner wall within x90–94%, y8–40% has only these exact vertical ink brush characters: larger 修練 and smaller 心身一如. No other text anywhere. Palette warm pale hanji #e9dcc0 through #d9c8a5, charcoal ink outside safe area, walnut #3a2718, restrained gold #c9a24a, vermilion #b8312f, pink #f2a7b5.\nIt must feel like standing in a pavilion overlooking an ink landscape, with a bright spacious empty central background for runtime UI. Output only the full opaque background image at 1920x1080.",
+        "stage": "Use case: stylized-concept. Asset type: opaque 1024x500 training dojo interior background plate, no frame.\nPaint an empty Joseon Korean fantasy training-dojo interior in soft hand-painted 2D watercolor-like style. Large simplified masses, quiet readable shapes and restrained brush texture. Wall of dark walnut wood planks occupying upper 60%; perceptual wall brightness under 0.35. Bottom 40% is a wooden plank floor with very subdued warm reflections.\nKeep central x20–80% completely empty of props, figures, mannequins, furniture, signs, frames and decorations. The upper center y0–35% must be especially calm, nearly dark, for a runtime judgment message.\nTwo slender vertical hanging scrolls ONLY at the upper corners: left x3–16%, y5–65% has the EXACT four characters 百練自得 written top to bottom; right x84–97%, y5–65% has EXACT 無我之境 top to bottom. Broad calligraphic ink strokes on muted aged warm paper, not bright white. Exactly one simple small oil lamp/candlestick on each far side near floor level, warm local light confined to corners, no central glow.\nNo outer picture frame, no ornamental border, no characters, no dummy, no Korean, English, numbers, labels or additional text. Do not draw a UI screenshot. Warm walnut #3a2718 and dark brown shadows, controlled lantern orange. No realism, 3D gloss, sharp lineart, dense microdetail or excessive bloom. Output a single opaque landscape image, exact final composition 1024x500 (aspect 2.048:1).",
+        "flourish": "Use case: stylized-concept. Asset type: single LEFT title flourish bitmap to chroma-key, target 512x160.\nDraw ONLY one elegant Korean Joseon gold cloud-and-arabesque flourish on perfectly uniform flat pure chroma green #00ff00. The green is a removable technical matte, not part of the art. No texture, gradient, illumination, shadow or reflection on the green.\nSingle horizontal left-hand ornament: a bold rounded cloud curl mass at the LEFT around x8–30%, tapering through a long graceful narrow golden brush line toward the RIGHT, ending at x95%. Vertically centered at y50%. Keep all paint inside x5–95%, y15–85%, with green margin around every side. The right-side counterpart will be mirrored by runtime; DO NOT draw a second or paired flourish.\nSoft hand-painted restrained two-tone warm gold #c9a24a with darker gold #8c6a2a, large clean organic curves, Joseon folklore decorative shape. Subtle watercolor brush variation within the painted gold, no black outlines, no white highlights, no sparkle, no glow, no drop shadow, no metal bevel, no frame. No text or letters. Large left cloud, thin right tail; avoid overly fine filigree. Output a wide image matching 512:160 aspect; the only background color is pure #00ff00.",
+        "seal": "Use case: stylized-concept. Asset type: square vermilion traditional Korean calligraphic seal stamp, target 160x160 with 12px transparent margins after chroma-key.\nPaint one square cinnabar-red #b8312f stamped-ink seal, centered, on perfectly uniform flat pure chroma green #00ff00. This is removable technical matte: no gradients, no shadows, no background texture. Square seal occupies exactly x7.5–92.5%, y7.5–92.5% (12px margins at 160x160).\nThe seal contains EXACTLY TWO Chinese seal-script characters 修練, arranged vertically: 修 above 練. Traditional Korean literati seal, recognizable structure and elegant hand-cut seal-script strokes. Thin square red stamp border, red positive ink character strokes and green negative spaces between strokes so the holes become transparent after keying. No opaque paper square under the seal. Slightly uneven pressed ink edges and restrained missing flecks, readable simplified shapes at 20px display.\nSoft hand-made painted stamp, flat dark vermilion with subtle ink variation. No emboss, bevel, 3D, drop shadow, glow, gold, extra characters, signature, numerals or text outside the square. Output a single square image with uniform pure green around and within the negative spaces."
+      },
+      "revision": {
+        "background": "Edit this environment plate. CRITICAL CHANGES: remove the teal-and-gold user-interface HUD banner still visible across the top; replace the top 0–4% with a simple muted traditional wooden dancheong architectural beam, no jewel corners and no UI chrome. Repaint the ENTIRE image into softer simplified hand-painted watercolor GAME ART: about half as many mountain/tree details, larger color shapes, softly blended shading, no realistic textures or glossy floor. Move the floor down so its top is at y93%, leaving only the bottom 7% for visible floor. The WHOLE central rectangle x21–79%, y6–92% must be pale warm hanji with only barely visible fog silhouettes: EVERY pixel in it should remain perceptually above brightness 0.78 (8-bit luma >200). Soften central mountain ridges into near-white parchment; no dark branches or rails in that region. The side landscape can keep enough contrast for misty mountains and pine trees. Keep far-edge walnut columns, one red tassel each side, lanterns at far edges, and bottom-corner pink plum bushes. Preserve only the right wall exact ink characters 修練 and 心身一如 at x90–96%, y8–40%. No other text. No UI remnants, cards, frames, buttons, characters. Make both lanterns clearly stylized gray-brown STONE, not glossy metal. Retain spacious asymmetric landscape and bright warm mood. Exact output 1920x1080, fully opaque.",
+        "stage": "Edit this empty dojo interior, preserve the exact scroll inscriptions 百練自得 on left and 無我之境 on right, their side placement, the dark empty center and two small side oil lamps. Change the wall/floor junction to exactly y60% so the bottom 40% is visible wood floor (currently only about 29%). Keep central x20–80% empty with no props. Soften and simplify detailed wood textures into larger soft hand-painted watercolor color masses for stylized Korean Joseon fantasy 2D game art. Maintain dark wall brightness under 0.35, no new glow at center. Scrolls stay only in x3–16% and x84–97%, y5–65%. No frame or UI. Output opaque 1024x500.",
+        "seal": "Edit this red two-character seal. Keep exact text 修練 vertically, but change the regular brush-calligraphy glyph style into traditional archaic SEAL SCRIPT (篆書), with compact squared and rounded continuous hand-cut strokes like a Korean literati name seal. Keep characters readable, 修 above 練. Make the ink muted cinnabar #b8312f, not bright scarlet. Preserve subtle uneven stamped impression and a thin square outer red border, no shadow, no emboss, no white paper. Center a true square mark with empty 7.5% margins on all sides, matching 12px margins at final 160x160. Clean genuinely transparent alpha background and transparent spaces between the red strokes. No green/magenta fringe. Output 160x160 RGBA square."
+      }
+    },
+    "final_refinements": {
+      "background": "Edit this image for one critical requirement: clear the central UI safe zone. In the entire rectangle from x18% to x82%, y5% to y94%, dissolve EVERY dark branch, flower, mountain, pine, rail and floor into pale cream #f4e8d0 mist. This large region is a luminous soft parchment opening: allow only faint pale beige silhouettes no darker than #ded6c6. No dark or midtone pixels or strong shadows anywhere in this rectangle. Keep transition from side landscape gradual and naturally misty, not a visible rectangular border. Shorten upper-left flowering branch so ALL its branches and blossoms stay left of x18% or above y5%. Set floor TOP EDGE at y95%, restrict dark floor to bottom 5%. Preserve only OUTSIDE this safe zone the handsome hand-painted stone lanterns, far-edge wood columns, side mountains, bottom-corner plum blossoms and right-hand characters 修練 / 心身一如. Keep original soft painterly Joseon atmosphere, no HUD or UI. Do not add any elements. Need a very bright 1920x1080 empty background for legible game text.",
+      "stage_interior": "Make one precise layout edit to this dojo background. MOVE THE WALL-FLOOR JUNCTION UP from its current y=69% to y=60%. This means the floor must occupy the ENTIRE BOTTOM FORTY PERCENT of the canvas, not thirty percent. Shorten the wall and scrolls vertically to fit in the upper60%; floor visible below y60 must be empty wooden planks extending forward. Keep exact inscriptions 百練自得 on left scroll, 無我之境 on right scroll. Keep empty dark central wall and empty center floor, no props in x20–80%. Keep exactly two small lamps at far edges. Preserve soft simple hand-painted watercolor brush shapes and dark warm brown palette, no outer frame. Do not just change color or texture: the important requested change is moving that horizontal wall-floor boundary UP noticeably by one tenth of the total image height. Output opaque 1024x500."
+    }
+  },
+  "postprocess": {
+    "method": "Pillow Lanczos size normalization; generated RGBA alpha retained; residual green chroma and alpha below 8 removed; detached alpha components smaller than 12 source pixels removed; semi-transparent edge RGB unmixed from nearest opaque pigment. No procedural art or glyph drawing.",
+    "flourish": "Visible pigment fit within 460x112 on 512x160, centered; left curl and right tail retained.",
+    "seal": "Visible ink resized to 136x136, centered with exactly 12px transparent margins."
+  },
+  "validation": {
+    "status": "review_pending",
+    "checked_head": "8de3ae827b2a65326aa61524f202bbe432d1581b",
+    "static_assets": {
+      "status": "GREEN",
+      "terminal": "C02_STATIC_ASSET_CHECK_OK roles=4 imports=4 manifest=1",
+      "metrics": {
+        "background_c02": {
+          "size": [
+            1920,
+            1080
+          ],
+          "mode": "RGB",
+          "sha256": "37dfbb0abee1b1bd3bfbe04cd9fdc56c8fa49c200afe60f51f9dfd9a4eeee9a0",
+          "alpha_extrema": [
+            255,
+            255
+          ],
+          "bbox": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "import_path_md5": "938c4e78b4c6172b5982e9dc12f2fd22",
+          "safe_zone_srgb_luma": {
+            "min": 0.8166886274509804,
+            "mean": 0.950480803048166,
+            "fraction_below_078": 0
+          }
+        },
+        "stage_interior_c02": {
+          "size": [
+            1024,
+            500
+          ],
+          "mode": "RGB",
+          "sha256": "e6a8d301049c2c053a8a37ca7a1eb256c2ab0f6bf495b0c172206894ae029590",
+          "alpha_extrema": [
+            255,
+            255
+          ],
+          "bbox": [
+            0,
+            0,
+            1024,
+            500
+          ],
+          "import_path_md5": "6f3f28584c0b2ddfd56a3cd95587f6e5",
+          "central_wall_srgb_luma": {
+            "max": 0.30421176470588235,
+            "mean": 0.09865260940580359
+          }
+        },
+        "title_flourish_c02": {
+          "size": [
+            512,
+            160
+          ],
+          "mode": "RGBA",
+          "sha256": "86301b502d5687558532b335349e2a9cf5a7a0119677c18b06a9c4eb0abc4f00",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "bbox": [
+            26,
+            31,
+            486,
+            129
+          ],
+          "import_path_md5": "9b919d1cd7b87226529822c6fc9473c8"
+        },
+        "title_seal_c02": {
+          "size": [
+            160,
+            160
+          ],
+          "mode": "RGBA",
+          "sha256": "fa3142f5ada1aed79be32c52abb0987d53f302964a1ae1c3bd712df1bb77bcfc",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "bbox": [
+            12,
+            12,
+            148,
+            148
+          ],
+          "import_path_md5": "eea593e0a61a71f1a82a3911da10841a"
+        }
+      }
+    },
+    "graphical_import": {
+      "status": "GREEN",
+      "exit_code": 0,
+      "terminal": "C02_GRAPHICAL_IMPORT_OK exit=0 artifacts=10",
+      "mode": "Separate graphical editor --import project, no headless import, independent cache; source res:// paths and import params preserved. Generated editor uid lines were not copied into tracked sidecars.",
+      "renderer": "Vulkan 1.4.325 / Forward Mobile / NVIDIA GeForce RTX 5070"
+    },
+    "vulkan_qa": {
+      "status": "GREEN",
+      "wrapper": "godot/tools/run_tower_training_relayout_visual_qa.ps1",
+      "wrapper_exit_code": 0,
+      "terminal": "Tower training relayout Vulkan visual QA passed.",
+      "captures_total": 10,
+      "acceptance_size": [
+        2020,
+        1246
+      ],
+      "captures": [
+        {
+          "path": "docs/art_candidates/tower_training_dojo_c02_20260921/qa/codex/training_relayout_00_idle.png",
+          "size": [
+            2020,
+            1246
+          ],
+          "sha256": "6719ca7e6a93b5be482a5b0f5225f2f391e5493e6fde53ef3de11493e746c543"
+        },
+        {
+          "path": "docs/art_candidates/tower_training_dojo_c02_20260921/qa/codex/training_relayout_01_card_1_hit.png",
+          "size": [
+            2020,
+            1246
+          ],
+          "sha256": "fd28ee994ebb9aa183da85092069d3d7043c88e8cbb1f33156e94b655360f10b"
+        }
+      ],
+      "priority": "BelowNormal verified for caller and running Godot children; caller restored in finally",
+      "log": "D:/codex_tmp/training_dojo_c02_support_20260922/visual_latest.log"
+    },
+    "focused_smokes": {
+      "status": "BASELINE_CONTRACT_RED",
+      "wrapper_exit_code": 1,
+      "pass": 0,
+      "fail": 2,
+      "tests": [
+        {
+          "path": "res://tests/tower_training_dojo_polish_smoke.gd",
+          "reason": "The baseline production-draw test unconditionally expects stage_interior_draw_count, flourish_draw_count and seal_draw_count to be zero before fixture injection, even when real C02 assets are installed.",
+          "terminal_error": "without landed C02 art the interior and title ornaments draw nothing"
+        },
+        {
+          "path": "res://tests/feedback17_ab1_training_ui_wiring_smoke.gd",
+          "reason": "The baseline catalog test pins load_attempt_count to 4 for first and repeated prewarm, excluding the 4 newly installed optional C02 roles.",
+          "terminal_errors": [
+            "GRT-042: all four approved textures must prewarm before first draw",
+            "GRT-042: repeated prewarm must not repeat file work"
+          ]
+        }
+      ],
+      "log": "D:/codex_tmp/training_dojo_c02_support_20260922/smokes_latest.log",
+      "gd_files_changed": 0
+    },
+    "negative_c02_absent": {
+      "status": "GREEN",
+      "wrapper_exit_code": 0,
+      "pass": 2,
+      "fail": 0,
+      "terminal": "Smoke summary: PASS=2 FAIL=0 TOTAL=2; All Godot smoke tests passed.",
+      "method": "Temporarily moved only the 4 owned C02 PNGs and their 4 sidecars, ran the same two production smokes, restored all 8 files in finally and verified original SHA256 values.",
+      "log": "D:/codex_tmp/training_dojo_c02_support_20260922/smokes_c02_absent.log"
+    },
+    "headless_load": {
+      "status": "ENVIRONMENT_RED",
+      "wrapper": "godot/tools/run_headless_load_check.ps1",
+      "wrapper_exit_code": 1,
+      "engine_exit_code": 0,
+      "reason": "Broader boot requires unmaterialized baseline Live2D sheets/atlases and BGM WAVs in this isolated asset gate. The wrapper correctly rejected resource errors despite graceful engine exit 0.",
+      "examples": [
+        "res://assets/ui/character_live2d/han_miryang_idle_clickmatched_calm_breathing_v47_edge_polish_page00_safe.png",
+        "res://assets/bgm/joseon_dalbuk_bgm.wav"
+      ],
+      "log": "D:/codex_tmp/training_dojo_c02_support_20260922/load_latest.log"
+    },
+    "warnings": {
+      "gd_warning_scan": "NOT_APPLICABLE: no .gd file added or edited by this candidate",
+      "vulkan_error_count": 0,
+      "vulkan_warning_count": 4,
+      "baseline_missing_settlement_icons": [
+        "boss_biyeon_imagegen_v1.png",
+        "boss_ure_imagegen_v1.png",
+        "boss_danhong_imagegen_v1.png",
+        "boss_mukhyeon_imagegen_v1.png"
+      ]
+    },
+    "unrun": [
+      "Full nightly smoke suite",
+      "Complete boot with all baseline LFS assets materialized",
+      "Uncontended cold-entry performance",
+      "Main-tree integration and push"
+    ],
+    "landing_note": "Control tower owns landing and baseline smoke-contract updates; this candidate contains bitmap assets, sidecars, manifest and the two requested captures only."
+  },
+  "art_review": {
+    "reference_path": "D:\\main\\bosspong\\docs\\art_candidates\\tower_training_dojo_c02_20260921\\reference\\tower_training_dojo_mockup_reference_1672x941.png",
+    "reference_sha256": "eea1036e47eed9ae54fe33ff4c107d14bffc3a44c2984bcec8ac4a0d18d72c85",
+    "art_direction": "docs/art/art_direction.md",
+    "style_comparison": "docs/art_candidates/monkey_forest_watercolor_20260920/qa/ordinary_stage2.png",
+    "offline_art_review": "broadly aligned: soft painted mountains and timber, large value masses, low center contrast, restrained ornaments; inherited C01 runtime chrome evaluated separately",
+    "display_size_checks": {
+      "flourish_height": 22,
+      "seal_size": [
+        20,
+        20
+      ]
+    },
+    "background_crops": [
+      "21:9",
+      "1:1"
+    ],
+    "assumptions": [
+      "Brightness interpreted as display-referred sRGB weighted luma (0.2126 R + 0.7152 G + 0.0722 B), not linear radiometric luminance.",
+      "Bottom 40 percent of stage is uninterrupted empty floor; generated boundary is slightly above 60 percent.",
+      "Built-in tool returned RGBA for requested chroma-matte assets; preserve alpha and remove residual chroma instead of re-keying opaque pigment."
+    ]
+  }
+}

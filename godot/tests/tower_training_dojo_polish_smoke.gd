@@ -172,6 +172,14 @@ func _verify_optional_catalog_and_background_override() -> void:
 			)
 	var rejected: Array = state.get("optional_rejected_roles", [])
 	_expect(rejected.is_empty(), "no C02 optional role may be rejected: %s" % str(rejected))
+	# GRT-042 계수 분리: C01 4장 계수는 C02 가 착지해도 4 그대로, 선택 역할은 자기 계수로.
+	var loaded_optional: Array = state.get("optional_loaded_roles", [])
+	_expect(
+		int(state.get("load_attempt_count", -1)) == 4
+		and int(state.get("optional_load_attempt_count", -1)) == loaded_optional.size() + rejected.size(),
+		"C02 loads must not disturb the C01 GRT-042 load count (got %s / optional %s)"
+		% [state.get("load_attempt_count"), state.get("optional_load_attempt_count")]
+	)
 
 	# 배경 카탈로그: 주입 → C02 우선, 제거 → C01 복귀(부정 leg).
 	var background_catalog := TowerNoncombatNodeBackgroundCatalog.new()
@@ -318,7 +326,18 @@ func _verify_production_draw_receipts() -> void:
 	_expect(stage_rect.has_area() and int(model.get("selected_index", -1)) == 0,
 		"production training model must expose the stage rect and keyboard focus on card 0")
 
-	# 1) 유휴 프레임: 선택 후광 1, 명판 표시, 꽃잎 전체, C02 없음.
+	# 1) 유휴 프레임: 선택 후광 1, 명판 표시, 꽃잎 전체. C02 안창/장식/낙관은 실제
+	# 착지 여부를 그대로 반영해야 한다(착지 전 0, 착지 후 안창 1·장식 2·낙관 1).
+	var art_catalog: Object = _flow_renderer.get("_training_ui_art_catalog")
+	var landed_interior: bool = art_catalog.has_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_STAGE_INTERIOR_C02
+	)
+	var landed_flourish: bool = art_catalog.has_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_TITLE_FLOURISH_C02
+	)
+	var landed_seal: bool = art_catalog.has_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_TITLE_SEAL_C02
+	)
 	var receipt := await _draw_and_take_receipt(model, {})
 	_expect(
 		int(receipt.get("card_focus_halo_draw_count", -1)) == 1,
@@ -344,10 +363,27 @@ func _verify_production_draw_receipts() -> void:
 		"idle frame draws the full petal lane set"
 	)
 	_expect(
+		int(receipt.get("stage_interior_draw_count", -1)) == (1 if landed_interior else 0)
+		and int((receipt.get("title_ornament_receipt", {}) as Dictionary).get("flourish_draw_count", -1))
+			== (2 if landed_flourish else 0)
+		and int((receipt.get("title_ornament_receipt", {}) as Dictionary).get("seal_draw_count", -1))
+			== (1 if landed_seal else 0),
+		"idle frame must draw C02 interior/ornaments exactly when they are landed (interior=%s flourish=%s seal=%s)"
+		% [landed_interior, landed_flourish, landed_seal]
+	)
+	# 부정 leg: 세 역할을 비우면(착지 여부와 무관하게) 안창·장식·낙관은 0 이어야 한다.
+	for role: String in [
+		TowerTrainingUiArtCatalog.ROLE_STAGE_INTERIOR_C02,
+		TowerTrainingUiArtCatalog.ROLE_TITLE_FLOURISH_C02,
+		TowerTrainingUiArtCatalog.ROLE_TITLE_SEAL_C02,
+	]:
+		art_catalog.debug_set_optional_texture(role, null)
+	receipt = await _draw_and_take_receipt(model, {})
+	_expect(
 		int(receipt.get("stage_interior_draw_count", -1)) == 0
 		and int((receipt.get("title_ornament_receipt", {}) as Dictionary).get("flourish_draw_count", -1)) == 0
 		and int((receipt.get("title_ornament_receipt", {}) as Dictionary).get("seal_draw_count", -1)) == 0,
-		"without landed C02 art the interior and title ornaments draw nothing"
+		"with the C02 roles cleared the interior and title ornaments draw nothing"
 	)
 	var full_petals := int(receipt.get("petal_draw_count", 0))
 
@@ -386,7 +422,6 @@ func _verify_production_draw_receipts() -> void:
 	)
 
 	# 5) C02 주입: 안창 1, 장식 2, 낙관 1 — 제목 양옆·설명 오른쪽에 자리한다.
-	var art_catalog: Object = _flow_renderer.get("_training_ui_art_catalog")
 	art_catalog.debug_set_optional_texture(
 		TowerTrainingUiArtCatalog.ROLE_STAGE_INTERIOR_C02,
 		_make_fake_texture(Vector2i(1024, 500))

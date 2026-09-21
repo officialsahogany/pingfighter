@@ -69,6 +69,9 @@ const STATS_CONTENT_WINDOW_SOURCE_RECT := Rect2(42.0, 36.0, 539.0, 401.0)
 var _textures: Dictionary = {}
 var _optional_textures: Dictionary = {}
 var _optional_rejected_roles: Array[String] = []
+# C01 4장의 GRT-042 계수(load_attempt_count == 4)와 분리한다. 선택 역할이 착지해도
+# "승인 번들은 정확히 4회 로드" 라는 기존 씰 의미가 그대로 남는다.
+var _optional_load_attempt_count := 0
 var _rejected_roles: Array[String] = []
 var _prewarm_attempted := false
 var _bundle_ready := false
@@ -112,7 +115,7 @@ func _prewarm_optional_roles() -> void:
 		var path := str(OPTIONAL_ASSET_PATHS.get(role, ""))
 		if path.is_empty() or not ProjectResourceLoader.texture_resource_exists(path):
 			continue
-		_load_attempt_count += 1
+		_optional_load_attempt_count += 1
 		var texture := ProjectResourceLoader.load_imported_texture(
 			path,
 			"Tower training C02 asset failed to resolve; keeping the C01 presentation",
@@ -237,6 +240,7 @@ func get_debug_state() -> Dictionary:
 		"fallback": "complete_legacy_training_ui" if not _bundle_ready else "none",
 		"optional_loaded_roles": _optional_textures.keys(),
 		"optional_rejected_roles": _optional_rejected_roles.duplicate(),
+		"optional_load_attempt_count": _optional_load_attempt_count,
 		"optional_paths": OPTIONAL_ASSET_PATHS.duplicate(true),
 		"optional_expected_sizes": OPTIONAL_EXPECTED_SIZES.duplicate(true),
 	}
