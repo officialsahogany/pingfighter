@@ -142,7 +142,9 @@ func _test_special_overflow_values() -> void:
 	# S3 Lv.4 is legacy Lv.6.
 	_expect_text("jetpack_enhance", 4, "능공허도 최대 게이지 +120%, 체공 중 게이지 획득 +40%")
 	_expect_text("kick_enhance", 5, "킥 발사 정밀도 +56%, 공속 +84%, 준비 -49%, 용광로 넉백볼 50%")
-	_expect_text("blade_amp", 4, "참격 사거리/가로폭 +50%(캡), 참격 속도 +60%, 추가 유도검기")
+	_expect_text("blade_amp", 4, "참격 사거리/가로폭 +50%(캡), 참격 속도 +60%, 기력 소모 -60, 추가 유도검기")
+	# The gauge lane clamps at 100 (value_max), matching the runtime subtrahend.
+	_expect_text("blade_amp", 10, "참격 사거리/가로폭 +50%(캡), 참격 속도 +120%, 기력 소모 -100, 추가 유도검기")
 	_expect_text(
 		"four_poisons", 4,
 		"천뢰진각/혼천흑창 준비 -44%, 천뢰진각 수면 +30%, 독영절맥 혼란 +80%, 쌍영분신 지속 +38%, 쌍영분신 HP 5, 4초식 쿨 -24%, 슈퍼아머, 분신 복제"
