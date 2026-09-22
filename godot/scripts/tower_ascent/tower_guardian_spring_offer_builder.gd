@@ -22,9 +22,17 @@ const HIT_GAUGE_GAIN_STEP := 2.0
 const DEFENSE_OR_APPEARANCE_MIN := 0.15
 const DEFENSE_OR_APPEARANCE_MAX := 0.80
 const DEFENSE_OR_APPEARANCE_STEP := 0.01
+# 생명력 레인(사용자 2026-09-22): 보통 개체는 부화 대역 35~60초에 머물고, 프리미엄
+# 개체(130~200초)만 별도 등급 레인으로 아주 가끔 등장한다. MIN/MAX 는 전체 봉투다.
 const VITALITY_MIN := DurationStats.SPRING_OFFER_VITALITY_MIN
+const VITALITY_NORMAL_MAX := DurationStats.SPRING_OFFER_VITALITY_NORMAL_MAX
+const VITALITY_PREMIUM_MIN := DurationStats.SPRING_OFFER_VITALITY_PREMIUM_MIN
 const VITALITY_MAX := DurationStats.SPRING_OFFER_VITALITY_MAX
 const VITALITY_STEP := 5.0
+# 프리미엄 생명력 개체 등장 확률. 층 편향 q_floor 로 1층 3% -> 10층 6%.
+const VITALITY_PREMIUM_CHANCE_MIN := 0.03
+const VITALITY_PREMIUM_CHANCE_MAX := 0.06
+const VITALITY_TIER_LANE_KEY := "vitality_tier"
 
 
 func build_first_pick_candidates(
@@ -140,9 +148,15 @@ func _build_generated_offer(
 		"defense_or_appearance", DEFENSE_OR_APPEARANCE_MIN,
 		DEFENSE_OR_APPEARANCE_MAX, DEFENSE_OR_APPEARANCE_STEP
 	)
+	var vitality_premium := _roll_vitality_premium(
+		map_seed, node_id, pet_id, offer_index, floor_number
+	)
 	var vitality := _roll_continuous_value(
 		map_seed, node_id, pet_id, offer_index, floor_number,
-		"vitality", VITALITY_MIN, VITALITY_MAX, VITALITY_STEP
+		"vitality",
+		VITALITY_PREMIUM_MIN if vitality_premium else VITALITY_MIN,
+		VITALITY_MAX if vitality_premium else VITALITY_NORMAL_MAX,
+		VITALITY_STEP
 	)
 	var stat_roll := _build_stat_roll(
 		pet_id,
@@ -353,6 +367,31 @@ func _roll_second_slot_unlock(
 	return _roll_lane_unit(map_seed, node_id, pet_id, offer_index, lane_key) < probability
 
 
+# Premium tier owns its own RNG lane so the existing continuous lanes keep their
+# draws; only the band the vitality lane maps into changes.
+func _roll_vitality_premium(
+	map_seed: int,
+	node_id: String,
+	pet_id: String,
+	offer_index: int,
+	current_floor: int
+) -> bool:
+	var probability := lerpf(
+		VITALITY_PREMIUM_CHANCE_MIN,
+		VITALITY_PREMIUM_CHANCE_MAX,
+		_floor_quality(current_floor)
+	)
+	return _roll_lane_unit(map_seed, node_id, pet_id, offer_index, VITALITY_TIER_LANE_KEY) < probability
+
+
+static func vitality_premium_chance(current_floor: int) -> float:
+	return lerpf(
+		VITALITY_PREMIUM_CHANCE_MIN,
+		VITALITY_PREMIUM_CHANCE_MAX,
+		_floor_quality(current_floor)
+	)
+
+
 func _roll_continuous_value(
 	map_seed: int,
 	node_id: String,
@@ -446,6 +485,25 @@ func roll_second_slot_unlock_for_tests(
 ) -> bool:
 	return _roll_second_slot_unlock(
 		sample_seed, "distribution", "sample", 0, current_floor, lane_key, active
+	)
+
+
+func roll_vitality_premium_for_tests(current_floor: int, sample_seed: int) -> bool:
+	return _roll_vitality_premium(sample_seed, "distribution", "sample", 0, current_floor)
+
+
+func roll_vitality_for_tests(current_floor: int, sample_seed: int) -> float:
+	var premium := _roll_vitality_premium(sample_seed, "distribution", "sample", 0, current_floor)
+	return _roll_continuous_value(
+		sample_seed,
+		"distribution",
+		"sample",
+		0,
+		current_floor,
+		"vitality",
+		VITALITY_PREMIUM_MIN if premium else VITALITY_MIN,
+		VITALITY_MAX if premium else VITALITY_NORMAL_MAX,
+		VITALITY_STEP
 	)
 
 

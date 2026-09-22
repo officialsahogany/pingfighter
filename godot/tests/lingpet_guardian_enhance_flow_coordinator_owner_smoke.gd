@@ -109,9 +109,10 @@ func _verify_production_flow() -> void:
 		== LingpetEnhancementBuffStore.REWARD_TYPE_DURATION,
 		"production random roll must preserve the selected duration candidate"
 	)
+	# 사용자 2026-09-22: 강화 1회 = +10초 (40/50 -> 50/60).
 	_expect(
-		is_equal_approx(runtime.get_duration_pool_current(), 45.0)
-		and is_equal_approx(runtime.get_duration_pool_max(), 55.0),
+		is_equal_approx(runtime.get_duration_pool_current(), 50.0)
+		and is_equal_approx(runtime.get_duration_pool_max(), 60.0),
 		"flow application must raise shared current and maximum duration together"
 	)
 	_expect(runtime.is_guardian_enhance_cutin_active(), "accepted production roll must start presentation")
@@ -119,8 +120,8 @@ func _verify_production_flow() -> void:
 	var fallback: Dictionary = runtime.apply_guardian_enhance_duration_fallback(owner, registry)
 	_expect(bool(fallback.get("accepted", false)), "production fallback must remain accepted")
 	_expect(
-		is_equal_approx(runtime.get_duration_pool_current(), 60.0)
-		and is_equal_approx(runtime.get_duration_pool_max(), 55.0),
+		is_equal_approx(runtime.get_duration_pool_current(), 65.0)
+		and is_equal_approx(runtime.get_duration_pool_max(), 60.0),
 		"fallback must overfill current by fifteen seconds without changing maximum"
 	)
 	var detail: Dictionary = fallback.get("result_detail", {}) as Dictionary

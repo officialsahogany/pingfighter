@@ -336,6 +336,10 @@ const GUARDIAN_SPRING_BROWSE_VITALITY_PRICE_GOLD := 220.0
 const GUARDIAN_SPRING_BROWSE_DEFENSE_PRICE_GOLD := 160.0
 const GUARDIAN_SPRING_BROWSE_MOVE_PRICE_GOLD := 100.0
 const GUARDIAN_SPRING_BROWSE_VIGOR_PRICE_GOLD := 100.0
+# 프리미엄 생명력(130초 이상) 개체 할증(사용자 2026-09-22: 그런 개체는 3000금화 이상).
+# 다른 항이 전부 0 이어도 1층에서 300 + 220 + 2800 = 3320G 로 3000G 를 넘긴다.
+const GUARDIAN_SPRING_BROWSE_VITALITY_PREMIUM_PRICE_GOLD := 2800.0
+const GUARDIAN_SPRING_BROWSE_VITALITY_PREMIUM_RANGE_PRICE_GOLD := 500.0
 const GUARDIAN_SPRING_BROWSE_FLOOR_MULTIPLIER := 1.10
 const TEMP_PHASE_C_REST_RESTORE_PER_NODE := 1
 
@@ -358,6 +362,12 @@ static func guardian_spring_browse_price_gold(
 		+ GUARDIAN_SPRING_BROWSE_DEFENSE_PRICE_GOLD * float(quality.get("defense", 0.0))
 		+ GUARDIAN_SPRING_BROWSE_MOVE_PRICE_GOLD * float(quality.get("move", 0.0))
 		+ GUARDIAN_SPRING_BROWSE_VIGOR_PRICE_GOLD * float(quality.get("vigor", 0.0))
+		+ (
+			GUARDIAN_SPRING_BROWSE_VITALITY_PREMIUM_PRICE_GOLD
+			if bool(quality.get("premium_vitality", false))
+			else 0.0
+		)
+		+ GUARDIAN_SPRING_BROWSE_VITALITY_PREMIUM_RANGE_PRICE_GOLD * float(quality.get("vitality_premium", 0.0))
 	)
 	var floor_price := base_price * pow(
 		GUARDIAN_SPRING_BROWSE_FLOOR_MULTIPLIER,

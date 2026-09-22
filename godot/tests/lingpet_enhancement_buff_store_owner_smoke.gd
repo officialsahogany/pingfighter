@@ -22,6 +22,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_stack_caps_saturate()
 	_verify_defense_and_appearance_tuning()
+	_verify_defense_gate_stops_at_total_cap()
 	_verify_replacement_and_uncapped_skill_fallback()
 	_verify_effective_skill_level_channel()
 	_verify_serialization_owner()
@@ -43,7 +44,7 @@ func _verify_stack_caps_saturate() -> void:
 			pet_data,
 			{"type": LingpetEnhancementBuffStore.REWARD_TYPE_MOBILITY}
 		)
-	for _index in range(9):
+	for _index in range(LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS + 3):
 		LingpetEnhancementBuffStore.apply_reward_to_pet_counts(
 			pet_data,
 			{"type": LingpetEnhancementBuffStore.REWARD_TYPE_DEFENSE}
@@ -61,8 +62,8 @@ func _verify_stack_caps_saturate() -> void:
 	)
 	_expect_eq(
 		int(counts.get("defense_stacks", 0)),
-		6,
-		"defense stacks should saturate at the tuned cap"
+		LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS,
+		"defense stacks should saturate at the store-owned safety bound"
 	)
 	_expect_eq(
 		int(counts.get("gauge_stacks", 0)),
@@ -71,7 +72,7 @@ func _verify_stack_caps_saturate() -> void:
 	)
 	_expect_eq(
 		int(counts.get("support_stacks", 0)),
-		10,
+		LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS + 4,
 		"derived support stacks should remain defense plus gauge"
 	)
 
@@ -97,14 +98,33 @@ func _verify_defense_and_appearance_tuning() -> void:
 		patrol_rewards
 	)
 	patrol_profile.set_enhancement_rewards(patrol_rewards)
+	# 사용자 2026-09-22: 방어율은 강화로 80% 까지. 스택 레인은 부화 개체값 천장과
+	# 나누지 않고 합계 캡(0.80)에만 걸린다. 안전 상한 스택 수는 캡을 넘겨야 한다.
+	_expect(
+		float(LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
+		* LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS
+		>= LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_CAP - 0.0005,
+		"MAX_DEFENSE_STACKS x per-stack bonus must reach the 80 percent total cap"
+	)
 	_expect_float(
 		patrol_profile.get_stat("defense_rate", 0.0),
-		base_defense + minf(
-			float(LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
+		minf(
+			base_defense
+			+ float(LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
 			* LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS,
-			LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_STACK_CAP
+			LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_CAP
 		),
-		"maximum defense stacks should respect the profile-owned defense cap"
+		"maximum defense stacks should reach and respect the 80 percent total cap"
+	)
+	_expect_float(
+		patrol_profile.get_stat("defense_rate", 0.0),
+		LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_CAP,
+		"maximum defense stacks on the Maribo base must land exactly on the 80 percent cap"
+	)
+	# Reverse leg: the old shared +0.08 stack ceiling would stop two stacks short.
+	_expect(
+		patrol_profile.get_stat("defense_rate", 0.0) > base_defense + 0.08 + 0.0005,
+		"defense stacks must no longer be clamped by the retired +0.08 stack ceiling"
 	)
 
 	var flight_profile := LingpetCurrentProfile.new()
@@ -135,6 +155,67 @@ func _verify_defense_and_appearance_tuning() -> void:
 			LingpetCurrentProfile.ENHANCEMENT_FLIGHT_APPEARANCE_CAP
 		),
 		"maximum flight mobility stacks should respect the profile-owned appearance cap"
+	)
+
+
+# 사용자 2026-09-22: 방어율 강화는 합계 80% 에서 멈춘다. 게이트는 바닥값(기본+패시브+
+# 부화 개체값) 위에 스택을 얹어 판정하므로 죽은 뽑기(효과 0)가 없고, 마지막
+# 스택은 캡까지만 붙는다.
+func _verify_defense_gate_stops_at_total_cap() -> void:
+	var bonus := LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_BONUS
+	var cap := LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_CAP
+	var card := {"type": LingpetEnhancementBuffStore.REWARD_TYPE_DEFENSE}
+	var overshoot := _make_pet_data()
+	overshoot[LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY] = 0.30
+	var applied := 0
+	while LingpetEnhancementBuffStore.can_apply_reward_card(overshoot, card) and applied < 32:
+		if applied == 6:
+			_expect_float(
+				LingpetEnhancementBuffStore.get_next_defense_stack_gain(overshoot),
+				cap - (0.30 + 6.0 * bonus),
+				"the final defense stack must report only the gain that fits under the cap"
+			)
+		LingpetEnhancementBuffStore.apply_reward_to_pet_counts(overshoot, card)
+		applied += 1
+	_expect_eq(applied, 7, "a 30 percent floor must accept exactly seven defense stacks before the 80 percent cap")
+	_expect_float(
+		LingpetEnhancementBuffStore.get_defense_rate_after_stacks(overshoot, applied),
+		cap,
+		"seven stacks on a 30 percent floor must land on the 80 percent cap"
+	)
+	_expect(
+		not LingpetEnhancementBuffStore.can_apply_reward_card(overshoot, card),
+		"a capped defense lane must leave the candidate pool"
+	)
+	var exact := _make_pet_data()
+	exact[LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY] = 0.16
+	var exact_applied := 0
+	while LingpetEnhancementBuffStore.can_apply_reward_card(exact, card) and exact_applied < 32:
+		LingpetEnhancementBuffStore.apply_reward_to_pet_counts(exact, card)
+		exact_applied += 1
+	_expect_eq(exact_applied, 8, "a 16 percent floor must reach the cap in exactly eight stacks with no zero-gain draw")
+	_expect_float(
+		LingpetEnhancementBuffStore.get_next_defense_stack_gain(exact),
+		0.0,
+		"a lane sitting on the cap must report zero further gain"
+	)
+	var saturated := _make_pet_data()
+	saturated[LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY] = cap
+	_expect(
+		not LingpetEnhancementBuffStore.can_apply_reward_card(saturated, card),
+		"a floor already at the cap must never offer a defense stack"
+	)
+	var flight := _make_pet_data()
+	flight["reward_motion_style"] = LingpetEnhancementBuffStore.MOTION_STYLE_FLIGHT
+	flight[LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY] = 0.0
+	_expect(
+		not LingpetEnhancementBuffStore.can_apply_reward_card(flight, card),
+		"flight guardians must stay excluded from the defense lane"
+	)
+	var no_floor := _make_pet_data()
+	_expect(
+		LingpetEnhancementBuffStore.can_apply_reward_card(no_floor, card),
+		"a pet without a configured floor must still be offered its first defense stack"
 	)
 
 
@@ -267,10 +348,13 @@ func _fully_maxed_counts() -> Dictionary:
 	counts["passive_skill_bonus"] = 4
 	counts["second_active_skill_bonus"] = 4
 	counts["second_passive_skill_bonus"] = 4
-	counts["mobility_stacks"] = 6
-	counts["defense_stacks"] = 6
-	counts["gauge_stacks"] = 4
-	counts["support_stacks"] = 10
+	counts["mobility_stacks"] = LingpetEnhancementBuffStore.MAX_MOBILITY_STACKS
+	counts["defense_stacks"] = LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS
+	counts["gauge_stacks"] = LingpetEnhancementBuffStore.MAX_GAUGE_STACKS
+	counts["support_stacks"] = (
+		LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS
+		+ LingpetEnhancementBuffStore.MAX_GAUGE_STACKS
+	)
 	counts["signature"] = LingpetEnhancementBuffStore.build_reward_signature(counts)
 	return counts
 

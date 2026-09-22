@@ -3,6 +3,7 @@ extends RefCounted
 const LingpetGuardianStarPresentation := preload(
 	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
 )
+const LingpetDurationState := preload("res://scripts/lingpet/lingpet_duration_state.gd")
 
 const SAVE_KEY := "hatch_stat_rolls"
 const LEGACY_MOBILITY_KEY := "hatch_mobility_headstart"
@@ -318,7 +319,11 @@ static func _sanitize_guardian_offer_profile(raw_profile: Dictionary) -> Diction
 	if raw_profile.has("appearance_rate"):
 		result["appearance_rate"] = clampf(float(raw_profile.get("appearance_rate", 0.0)), 0.0, 0.80)
 	if raw_profile.has("duration_pool_max"):
-		result["duration_pool_max"] = clampf(float(raw_profile.get("duration_pool_max", 100.0)), 100.0, 200.0)
+		result["duration_pool_max"] = clampf(
+			float(raw_profile.get("duration_pool_max", LingpetDurationState.SPRING_OFFER_VITALITY_MIN)),
+			LingpetDurationState.SPRING_OFFER_VITALITY_MIN,
+			LingpetDurationState.SPRING_OFFER_VITALITY_MAX
+		)
 	if raw_profile.has("guardian_quality_score"):
 		result["guardian_quality_score"] = clampf(float(raw_profile.get("guardian_quality_score", 0.0)), 0.0, 1.0)
 	if raw_profile.has("guardian_star_rating"):

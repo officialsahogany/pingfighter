@@ -2,6 +2,10 @@
 
 상태: 2026-09-02 승인. 구현 지시는 `docs/feedback20_df3_df4_guardian_generation_star_approval.md`를 따른다.
 
+개정 2026-09-22: 생명력 레인(보통 35~60초 + 프리미엄 130~200초 2단 등급), 생명력 품질
+정규화, 프리미엄 가격 할증·별점 가산은 `docs/guardian_vitality_defense_spring_rebalance_2026_09_22.md`
+가 우선한다. 아래 표의 생명력 100~200초 범위와 예시 카드 5장은 그 이전 값이다.
+
 ## 1. 생성 범위와 독립 분포
 
 오퍼마다 `map_seed`, `node_id`, `pet_id`, `offer_index`, `lane_key`를 합친 전용 시드로

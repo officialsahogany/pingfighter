@@ -15,9 +15,11 @@ const ENHANCEMENT_MOBILITY_SPEED_BONUS_PCT := 5.0
 const ENHANCEMENT_MOBILITY_SPEED_CAP_PCT := 30.0
 const ENHANCEMENT_FLIGHT_APPEARANCE_BONUS := 0.05
 const ENHANCEMENT_FLIGHT_APPEARANCE_CAP := 0.30
-const ENHANCEMENT_PATROL_DEFENSE_BONUS := 0.04
-const ENHANCEMENT_PATROL_DEFENSE_STACK_CAP := 0.08
-const ENHANCEMENT_PATROL_DEFENSE_CAP := 0.80
+# Defense enhancement amounts are owned by the buff store (it gates the candidate
+# against the same cap); these aliases keep the profile-side names for consumers.
+const ENHANCEMENT_PATROL_DEFENSE_BONUS := LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_BONUS
+const ENHANCEMENT_PATROL_DEFENSE_HATCH_CAP := LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_HATCH_CAP
+const ENHANCEMENT_PATROL_DEFENSE_CAP := LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_CAP
 const ENHANCEMENT_HIT_GAUGE_CARD_BONUS := 5.0
 
 var pet_id := DEFAULT_PET_ID
@@ -115,12 +117,15 @@ func get_stat(stat_name: String, fallback: float) -> float:
 		"catch_height":
 			return base_value * (1.0 + (_get_passive_effect_value("catch_size_bonus_pct") + _get_passive_effect_value("catch_height_bonus_pct")) / 100.0)
 		"defense_rate":
-			var defense_bonus := _get_passive_effect_value("defense_rate_bonus")
+			var defense_stacks := 0
 			if _is_patrol_motion_style():
-				var defense_stacks := mini(_get_enhancement_reward_count("defense_stacks"), LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
-				var hatch_defense_bonus := _hatch_defense_headstart * ENHANCEMENT_PATROL_DEFENSE_STACK_CAP
-				defense_bonus += minf(hatch_defense_bonus + float(defense_stacks) * ENHANCEMENT_PATROL_DEFENSE_BONUS, ENHANCEMENT_PATROL_DEFENSE_STACK_CAP)
-			return clampf(base_value + defense_bonus, 0.0, ENHANCEMENT_PATROL_DEFENSE_CAP)
+				defense_stacks = mini(_get_enhancement_reward_count("defense_stacks"), LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
+			return clampf(
+				_get_defense_rate_enhancement_floor(base_value)
+				+ float(defense_stacks) * ENHANCEMENT_PATROL_DEFENSE_BONUS,
+				0.0,
+				ENHANCEMENT_PATROL_DEFENSE_CAP
+			)
 		"hit_gauge_gain":
 			var gauge_bonus := _get_passive_effect_value("hit_gauge_gain_bonus")
 			var gauge_stacks := mini(_get_enhancement_reward_count("gauge_stacks"), LingpetEnhancementBuffStore.MAX_GAUGE_STACKS)
@@ -138,6 +143,23 @@ func get_stat(stat_name: String, fallback: float) -> float:
 				return maxf(0.0, _get_passive_effect_value("gauge_gain_bonus_pct"))
 			return maxf(0.0, base_value)
 	return base_value
+
+
+# Defense rate without enhancement stacks: catalog/offer base + passive bonus +
+# hatch headstart (its own +8%p ceiling). The enhancement candidate gate adds the
+# stack lane on top of this floor against the shared 80 percent total cap.
+func get_defense_rate_enhancement_floor() -> float:
+	var base_value := LingpetCatalog.get_stat(pet_id, "defense_rate", 0.0)
+	if _guardian_offer_profile.has("defense_rate"):
+		base_value = float(_guardian_offer_profile.get("defense_rate", base_value))
+	return _get_defense_rate_enhancement_floor(base_value)
+
+
+func _get_defense_rate_enhancement_floor(base_value: float) -> float:
+	var defense_bonus := _get_passive_effect_value("defense_rate_bonus")
+	if _is_patrol_motion_style():
+		defense_bonus += _hatch_defense_headstart * ENHANCEMENT_PATROL_DEFENSE_HATCH_CAP
+	return clampf(base_value + defense_bonus, 0.0, ENHANCEMENT_PATROL_DEFENSE_CAP)
 
 
 func get_visual_layout_value(layout_key: String, fallback: float) -> float:

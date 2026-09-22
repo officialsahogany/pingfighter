@@ -201,6 +201,12 @@ func get_duration_increase_count() -> int:
 	return _duration_state.get_duration_increase_count()
 
 
+# Count contract for the shared candidate builder: the duration owner reports the
+# lane as exhausted when its absolute ceiling closes it before the count cap.
+func get_duration_increase_count_for_candidates() -> int:
+	return _duration_state.get_duration_increase_count_for_candidates()
+
+
 func set_duration_pool_for_tests(current: float, maximum: float = 0.0) -> void:
 	_duration_state.set_pool_for_tests(current, maximum)
 	_dirty = true
@@ -256,7 +262,7 @@ func build_guardian_enhancement_candidates(
 		return []
 	return LingpetEnhancementBuffStore.build_guardian_enhancement_candidates(
 		_get_or_create_pet_data(normalized_pet_id),
-		get_duration_increase_count(),
+		get_duration_increase_count_for_candidates(),
 		has_second_active_skill,
 		has_second_passive_skill
 	)
@@ -274,7 +280,7 @@ func can_apply_guardian_enhancement(
 	return LingpetEnhancementBuffStore.can_apply_guardian_enhancement(
 		_get_or_create_pet_data(normalized_pet_id),
 		candidate,
-		get_duration_increase_count(),
+		get_duration_increase_count_for_candidates(),
 		has_second_active_skill,
 		has_second_passive_skill
 	)
@@ -349,6 +355,25 @@ func configure_reward_context(
 
 func get_pet_data(pet_id: String) -> Dictionary:
 	return _get_existing_pet_data(_normalize_pet_id(pet_id)).duplicate(true)
+
+
+# Enhancement-free defense rate of the offer target (catalog/offer base + passive
+# + hatch headstart). The buff-store defense gate stacks its bonus on this floor
+# against the 80 percent total cap, so it must be refreshed before each offer.
+func set_reward_context_defense_rate_floor(pet_id: String, defense_rate_floor: float) -> void:
+	var normalized_pet_id := _normalize_pet_id(pet_id)
+	if normalized_pet_id.is_empty():
+		return
+	var pet_data := _get_or_create_pet_data(normalized_pet_id)
+	var next_floor := clampf(defense_rate_floor, 0.0, LingpetEnhancementBuffStore.ENHANCEMENT_PATROL_DEFENSE_CAP)
+	if (
+		pet_data.has(LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY)
+		and is_equal_approx(float(pet_data.get(LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY, -1.0)), next_floor)
+	):
+		return
+	pet_data[LingpetEnhancementBuffStore.DEFENSE_RATE_FLOOR_KEY] = next_floor
+	_profile_revision += 1
+	_pets[normalized_pet_id] = pet_data
 
 
 # Replacement starts the incoming guardian with fresh per-pet enhancement state.

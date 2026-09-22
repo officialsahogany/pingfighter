@@ -19,6 +19,9 @@ const LingpetHatchStatRollState := preload(
 const LingpetGuardianRunState := preload(
 	"res://scripts/lingpet/lingpet_guardian_run_state.gd"
 )
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
 const TowerAscentGuardianSpringNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_guardian_spring_node.gd"
 )
@@ -99,7 +102,7 @@ func _init() -> void:
 	_verify_rng_lane_separation()
 	_verify_three_surface_star_parity()
 	if _failures.is_empty():
-		print("feedback20_df_guardian_vitality_spring_options_smoke: ok STARS=1..5 DISTRIBUTION=F1,F5,F10x5000 PRICE=350,830,1630,3270,5000 RNG=LANES+GLOBAL UI=TAB+SPRING+COMPARE LOCALES=7")
+		print("feedback20_df_guardian_vitality_spring_options_smoke: ok STARS=1..5 DISTRIBUTION=F1,F5,F10x5000+VITALITY_TIER PRICE=360,830,1640,3120,3320,3350,6150,12780 RNG=LANES+GLOBAL UI=TAB+SPRING+COMPARE LOCALES=7")
 		quit(0)
 		return
 	for failure in _failures:
@@ -191,12 +194,18 @@ func _verify_score_boundaries_and_price_examples() -> void:
 			TowerAscentTuning.guardian_star_rating_for_score(float(boundary_scores[index])) == int(expected_stars[index]),
 			"star boundary %.2f must map to %d" % [float(boundary_scores[index]), int(expected_stars[index])]
 		)
+	# 사용자 2026-09-22: 생명력 보통 대역 35~60초(품질은 강화 천장 80초 기준), 프리미엄
+	# 130초 이상은 별도 등급(점수 +0.45, 할증 2800G + 범위 500G)이라 1층 최소 사양도
+	# 3000G 를 넘고 4성 이상이다.
 	var examples := [
-		[1, 1, 0, 1, 0, 160.0, 48.0, 0.20, 110.0, 0.0458, 1, 350],
-		[3, 2, 0, 1, 0, 250.0, 65.0, 0.35, 135.0, 0.2409, 2, 830],
-		[5, 2, 1, 2, 0, 330.0, 80.0, 0.45, 150.0, 0.4586, 3, 1630],
-		[8, 3, 2, 2, 1, 420.0, 105.0, 0.65, 180.0, 0.7660, 4, 3270],
-		[10, 3, 3, 3, 3, 500.0, 120.0, 0.80, 200.0, 1.0000, 5, 5000],
+		[1, 1, 0, 1, 0, 160.0, 48.0, 0.20, 40.0, 0.0475, 1, 360],
+		[3, 2, 0, 1, 0, 250.0, 65.0, 0.35, 50.0, 0.2382, 2, 830],
+		[5, 2, 1, 2, 0, 330.0, 80.0, 0.45, 60.0, 0.4675, 3, 1640],
+		[8, 3, 2, 2, 1, 420.0, 105.0, 0.65, 55.0, 0.7091, 4, 3120],
+		[1, 1, 0, 1, 0, 120.0, 40.0, 0.15, 130.0, 0.6100, 4, 3320],
+		[1, 1, 0, 1, 0, 160.0, 48.0, 0.20, 130.0, 0.6398, 4, 3350],
+		[5, 2, 1, 2, 0, 330.0, 80.0, 0.45, 155.0, 0.9886, 5, 6150],
+		[10, 3, 3, 3, 3, 500.0, 120.0, 0.80, 200.0, 1.0000, 5, 12780],
 	]
 	for example_value in examples:
 		var example: Array = example_value as Array
@@ -219,14 +228,49 @@ func _verify_score_boundaries_and_price_examples() -> void:
 			TowerAscentTuning.guardian_spring_browse_price_gold(int(example[0]), loadout, stats) == int(example[11]),
 			"approved floor %d example price must equal %dG" % [int(example[0]), int(example[11])]
 		)
+	_verify_premium_vitality_grade()
+
+
+# 프리미엄 생명력 개체 계약: 다른 레인이 전부 최소여도 1층 3000G 이상·4성 이상,
+# 129초는 프리미엄이 아니며(보통 대역 정규화 1.0 상한), 130초 경계에서 가격이 계단으로 뛴다.
+func _verify_premium_vitality_grade() -> void:
+	var minimal_loadout := _example_loadout(1, 0, 1, 0)
+	var premium_floor_stats := _example_stats(120.0, 40.0, 0.15, LingpetGuardianStarPresentation.VITALITY_PREMIUM_MIN)
+	var below_stats := _example_stats(120.0, 40.0, 0.15, LingpetGuardianStarPresentation.VITALITY_PREMIUM_MIN - 1.0)
+	var premium_price := TowerAscentTuning.guardian_spring_browse_price_gold(1, minimal_loadout, premium_floor_stats)
+	var below_price := TowerAscentTuning.guardian_spring_browse_price_gold(1, minimal_loadout, below_stats)
+	_expect(premium_price >= 3000, "a floor-1 premium guardian with every other lane at minimum must cost at least 3000G (got %d)" % premium_price)
+	_expect(below_price < 1000, "a 129-second guardian must stay in the normal price band (got %d)" % below_price)
+	_expect(premium_price - below_price >= 2500, "the premium step at 130 seconds must be a visible price cliff")
+	var premium_quality := LingpetGuardianStarPresentation.normalized_quality(minimal_loadout, premium_floor_stats)
+	var below_quality := LingpetGuardianStarPresentation.normalized_quality(minimal_loadout, below_stats)
+	_expect(bool(premium_quality.get("premium_vitality", false)) and not bool(below_quality.get("premium_vitality", true)), "premium_vitality must flip exactly at the 130-second boundary")
+	_expect(is_equal_approx(float(below_quality.get("vitality", -1.0)), 1.0), "normal-band vitality quality must saturate at the 80-second enhancement ceiling")
+	_expect(is_equal_approx(float(_example_quality(60.0).get("vitality", -1.0)), 25.0 / 45.0), "a 60-second guardian must read 25/45 of the normal vitality band")
+	_expect(is_equal_approx(float(_example_quality(35.0).get("vitality", -1.0)), 0.0), "a 35-second hatch floor must read zero vitality quality")
+	var premium_star := TowerAscentTuning.guardian_star_rating_for_score(
+		TowerAscentTuning.guardian_spring_quality_score(minimal_loadout, premium_floor_stats)
+	)
+	var below_star := TowerAscentTuning.guardian_star_rating_for_score(
+		TowerAscentTuning.guardian_spring_quality_score(minimal_loadout, below_stats)
+	)
+	_expect(premium_star >= 4, "a premium guardian must grade at least four stars even with minimal skills (got %d)" % premium_star)
+	_expect(below_star <= 2, "a minimal-skill normal-band guardian must stay in the low star band (got %d)" % below_star)
+
+
+func _example_quality(vitality: float) -> Dictionary:
+	return LingpetGuardianStarPresentation.normalized_quality(
+		_example_loadout(1, 0, 1, 0),
+		_example_stats(120.0, 40.0, 0.15, vitality)
+	)
 
 
 func _verify_monotonic_quality() -> void:
 	var fixtures := [
-		[_example_loadout(1, 0, 1, 0), _example_stats(120.0, 40.0, 0.15, 100.0)],
-		[_example_loadout(2, 0, 1, 0), _example_stats(200.0, 50.0, 0.20, 110.0)],
-		[_example_loadout(2, 1, 2, 0), _example_stats(300.0, 70.0, 0.40, 140.0)],
-		[_example_loadout(3, 2, 2, 1), _example_stats(400.0, 100.0, 0.65, 180.0)],
+		[_example_loadout(1, 0, 1, 0), _example_stats(120.0, 40.0, 0.15, 35.0)],
+		[_example_loadout(2, 0, 1, 0), _example_stats(200.0, 50.0, 0.20, 45.0)],
+		[_example_loadout(2, 1, 2, 0), _example_stats(300.0, 70.0, 0.40, 60.0)],
+		[_example_loadout(3, 2, 2, 1), _example_stats(400.0, 100.0, 0.65, 130.0)],
 		[_example_loadout(3, 3, 3, 3), _example_stats(500.0, 120.0, 0.80, 200.0)],
 	]
 	var previous_price := -1
@@ -272,6 +316,7 @@ func _verify_distribution_seal() -> void:
 			absf(observed_continuous_mean - expected_continuous_mean) <= 0.02,
 			"floor %d continuous lane mean must stay within 2 percentage points (got %.3f expected %.3f)" % [floor_number, observed_continuous_mean, expected_continuous_mean]
 		)
+		_verify_vitality_tier_distribution(builder, floor_number, q_floor)
 	# Explicit low-floor seal: lucky primary Lv.3 and second-active outcomes stay live.
 	var saw_floor_one_level_three := false
 	var saw_floor_two_level_three := false
@@ -282,6 +327,48 @@ func _verify_distribution_seal() -> void:
 		saw_floor_one_second_active = saw_floor_one_second_active or bool(builder.roll_second_slot_unlock_for_tests(1, sample_seed, "second_active_unlock", true))
 	_expect(saw_floor_one_level_three and saw_floor_two_level_three, "floors 1-2 must retain lucky primary Lv.3 outcomes")
 	_expect(saw_floor_one_second_active, "floor 1 must retain the approved 8 percent second-active outcome")
+
+
+# 생명력 2단 분포: 프리미엄(130초 이상)은 층별 3%->6% 로 아주 가끔, 나머지는 전부
+# 보통 대역 35~60초에 머물며 층 편향 평균(1층 43초, 10층 52초 부근)을 따른다.
+func _verify_vitality_tier_distribution(builder: Object, floor_number: int, q_floor: float) -> void:
+	var premium_count := 0
+	var normal_total := 0.0
+	var normal_count := 0
+	var out_of_band := 0
+	for sample_seed in range(5000):
+		var vitality := float(builder.roll_vitality_for_tests(floor_number, sample_seed))
+		if vitality >= TowerGuardianSpringOfferBuilder.VITALITY_PREMIUM_MIN:
+			premium_count += 1
+			if vitality > TowerGuardianSpringOfferBuilder.VITALITY_MAX:
+				out_of_band += 1
+		else:
+			normal_count += 1
+			normal_total += vitality
+			if vitality < TowerGuardianSpringOfferBuilder.VITALITY_MIN or vitality > TowerGuardianSpringOfferBuilder.VITALITY_NORMAL_MAX:
+				out_of_band += 1
+	var observed_premium := float(premium_count) / 5000.0
+	var expected_premium := TowerGuardianSpringOfferBuilder.vitality_premium_chance(floor_number)
+	_expect(
+		absf(observed_premium - expected_premium) <= 0.01,
+		"floor %d premium vitality rate must stay within 1 percentage point (got %.4f expected %.4f)" % [floor_number, observed_premium, expected_premium]
+	)
+	_expect(premium_count > 0, "floor %d must still surface premium vitality guardians occasionally" % floor_number)
+	_expect(out_of_band == 0, "floor %d vitality rolls must stay inside the normal or premium band (%d escaped)" % [floor_number, out_of_band])
+	var observed_normal_mean := normal_total / float(maxi(1, normal_count))
+	var expected_normal_mean := lerpf(
+		TowerGuardianSpringOfferBuilder.VITALITY_MIN,
+		TowerGuardianSpringOfferBuilder.VITALITY_NORMAL_MAX,
+		lerpf(1.0 / 3.0, 2.0 / 3.0, q_floor)
+	)
+	_expect(
+		absf(observed_normal_mean - expected_normal_mean) <= 2.0,
+		"floor %d normal-band vitality mean must sit near %.1f seconds (got %.1f)" % [floor_number, expected_normal_mean, observed_normal_mean]
+	)
+	_expect(
+		observed_normal_mean >= 35.0 and observed_normal_mean <= 60.0,
+		"floor %d normal-band vitality mean must stay inside the hatch band" % floor_number
+	)
 
 
 func _verify_level_distribution(

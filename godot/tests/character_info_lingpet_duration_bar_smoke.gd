@@ -197,6 +197,10 @@ func _verify_live_stowed_runtime_merge() -> void:
 	), "live TAB fixture should activate Maribo with explicit active and passive levels")
 	runtime.update(6.1, owner, registry)
 	runtime.set_duration_pool_for_tests(30.0, 60.0)
+	# The test setter bypasses the production owners that refresh the cached star
+	# rating (vitality now grades 35~80초). Re-sync so both summoned and stowed
+	# snapshots read the rating for the 60-second pool, not the hatch roll.
+	runtime._sync_owner(owner, registry)
 	var summoned_panel_snapshot: Dictionary = CharacterInfoOverlayLingpetPresenter.build_panel_snapshot(
 		owner,
 		Callable(CharacterInfoOverlayValueUtils, "safe_owner_get"),

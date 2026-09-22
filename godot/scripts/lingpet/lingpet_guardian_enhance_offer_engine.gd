@@ -17,7 +17,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "현재 수호령에게 적용 가능한 강화 중 하나를 무작위로 획득합니다.",
 		"active_skill": "액티브 스킬 +1",
 		"passive_skill": "패시브 스킬 +1",
-		"duration": "생명력 +5초",
+		"duration": "생명력 +10초",
+		"duration_stat": "생명력",
 		"defense": "방어율 증가",
 		"gauge": "기력 획득량 증가",
 		"mobility": "이동속도 증가",
@@ -38,7 +39,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "Gain one random enhancement that can be applied to the current guardian spirit.",
 		"active_skill": "Active Skill +1",
 		"passive_skill": "Passive Skill +1",
-		"duration": "Vitality +5 sec",
+		"duration": "Vitality +10 sec",
+		"duration_stat": "Vitality",
 		"defense": "Defense Rate Up",
 		"gauge": "Energy Gain Up",
 		"mobility": "Move Speed Up",
@@ -59,7 +61,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "随机获得一项当前守护灵可用的强化。",
 		"active_skill": "主动技能 +1",
 		"passive_skill": "被动技能 +1",
-		"duration": "生命力 +5秒",
+		"duration": "生命力 +10秒",
+		"duration_stat": "生命力",
 		"defense": "防御率提升",
 		"gauge": "能量获取量提升",
 		"mobility": "移动速度提升",
@@ -80,7 +83,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "現在の守護霊に適用できる強化をランダムで1つ獲得します。",
 		"active_skill": "アクティブスキル +1",
 		"passive_skill": "パッシブスキル +1",
-		"duration": "生命力 +5秒",
+		"duration": "生命力 +10秒",
+		"duration_stat": "生命力",
 		"defense": "防御率上昇",
 		"gauge": "気力獲得量上昇",
 		"mobility": "移動速度上昇",
@@ -101,7 +105,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "Obtén una mejora aleatoria aplicable al espíritu guardián actual.",
 		"active_skill": "Habilidad activa +1",
 		"passive_skill": "Habilidad pasiva +1",
-		"duration": "Vitalidad +5 s",
+		"duration": "Vitalidad +10 s",
+		"duration_stat": "Vitalidad",
 		"defense": "Defensa aumentada",
 		"gauge": "Ganancia de energía aumentada",
 		"mobility": "Velocidad aumentada",
@@ -122,7 +127,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "Receba um aprimoramento aleatório aplicável ao espírito guardião atual.",
 		"active_skill": "Habilidade ativa +1",
 		"passive_skill": "Habilidade passiva +1",
-		"duration": "Vitalidade +5 s",
+		"duration": "Vitalidade +10 s",
+		"duration_stat": "Vitalidade",
 		"defense": "Defesa aumentada",
 		"gauge": "Ganho de energia aumentado",
 		"mobility": "Velocidade aumentada",
@@ -143,7 +149,8 @@ const _COPY_BY_LANGUAGE := {
 		"description": "Получите одно случайное доступное усиление для текущего духа-хранителя.",
 		"active_skill": "Активный навык +1",
 		"passive_skill": "Пассивный навык +1",
-		"duration": "Живучесть +5 сек.",
+		"duration": "Живучесть +10 сек.",
+		"duration_stat": "Живучесть",
 		"defense": "Повышение защиты",
 		"gauge": "Повышение получения энергии",
 		"mobility": "Повышение скорости",
@@ -279,10 +286,12 @@ static func format_result_feedback(
 	if kind == "stat" and float(detail.get("stat_amount", 0.0)) > 0.0:
 		var amount_text := _format_amount(float(detail.get("stat_amount", 0.0)))
 		var unit_text := _result_unit(str(detail.get("stat_unit", "")), copy)
-		# Duration candidate labels already contain their +5 second value in every
-		# locale. Reuse that complete label instead of rendering "+5 sec" twice.
-		if label.find("+%s%s" % [amount_text, unit_text]) >= 0:
-			return label
+		# The duration candidate label carries its nominal +10 second step. The
+		# applied amount can be smaller at the 80-second ceiling, so the result
+		# line renders the bare stat name plus the amount that actually landed.
+		var reward_type := str(candidate.get("type", ""))
+		if reward_type == LingpetEnhancementBuffStore.REWARD_TYPE_DURATION:
+			label = str(copy.get("duration_stat", label))
 		return str(copy.get("result_amount", "{label} +{amount}{unit}")).format({
 			"label": label,
 			"amount": amount_text,

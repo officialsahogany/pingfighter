@@ -199,7 +199,7 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 			"patrol_speed_default": 120.0,
 			"hit_gauge_gain": 40.0,
 			"defense_or_appearance": 0.15,
-			"duration_pool_max": 100.0,
+			"duration_pool_max": 35.0,
 		}
 	))
 	var maximum_price := int(tuning.call(
@@ -225,8 +225,10 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 		}
 	))
 	_s7_example_prices = [minimum_price, maximum_price]
+	# 사용자 2026-09-22: 생명력 바닥 35초 = 0 기여, 200초 프리미엄 최고점은 할증
+	# 2800 + 500 이 1.1^9 층 배율까지 받아 12780G 다.
 	_expect(
-		_s7_example_prices == [300, 5000],
+		_s7_example_prices == [300, 12780],
 		"S7 examples must preserve the approved minimum and maximum formula endpoints"
 	)
 	var first_a := builder.build_first_pick_candidates(7721, "spring-07")

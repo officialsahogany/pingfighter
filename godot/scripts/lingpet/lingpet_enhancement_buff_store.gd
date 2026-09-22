@@ -1,8 +1,13 @@
 extends RefCounted
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LingpetDurationState := preload("res://scripts/lingpet/lingpet_duration_state.gd")
 
 const REWARD_COUNTS_KEY := "reward_counts"
+# Enhancement-free defense rate (catalog base + passive + hatch headstart) that the
+# run-context owner writes before an offer is built. The defense candidate gate
+# stacks its bonus on top of this floor against the 80 percent total cap.
+const DEFENSE_RATE_FLOOR_KEY := "defense_rate_floor"
 
 const REWARD_TYPE_ACTIVE_UNLOCK := "active_unlock"
 const REWARD_TYPE_PASSIVE_UNLOCK := "passive_unlock"
@@ -22,9 +27,16 @@ const MOTION_STYLE_FLIGHT := "flight"
 # capped and must never be normalized through this value.
 const SKILL_LEVEL_MAX := LingpetCatalog.SKILL_LEVEL_MAX
 const MAX_MOBILITY_STACKS := 6
-const MAX_DEFENSE_STACKS := 6
+# 방어율 강화(사용자 2026-09-22): 지상형 한정, 스택당 +8%p, 합계 80% 까지. 부화
+# 개체값은 별도 +8%p 천장을 쓰고 스택 천장과 나누지 않는다. MAX_DEFENSE_STACKS 는
+# CAP / BONUS 의 안전 상한이며 실제 게이트는 바닥값 + 스택 합계 < CAP 다.
+const ENHANCEMENT_PATROL_DEFENSE_BONUS := 0.08
+const ENHANCEMENT_PATROL_DEFENSE_HATCH_CAP := 0.08
+const ENHANCEMENT_PATROL_DEFENSE_CAP := 0.80
+const ENHANCEMENT_PATROL_DEFENSE_GATE_EPSILON := 0.0005
+const MAX_DEFENSE_STACKS := 10
 const MAX_GAUGE_STACKS := 4
-const MAX_DURATION_INCREASES := 2
+const MAX_DURATION_INCREASES := LingpetDurationState.MAX_DURATION_INCREASES
 
 # §9-3 reservation: a future duration-increase enhancement is run-global and
 # belongs to the shared duration owner. It must never be persisted in this
@@ -276,16 +288,50 @@ static func can_apply_reward_card(
 		REWARD_TYPE_MOBILITY:
 			return int(counts.get("mobility_stacks", 0)) < MAX_MOBILITY_STACKS
 		REWARD_TYPE_DEFENSE:
-			return (
+			if (
 				_normalize_motion_style(str(pet_data.get("reward_motion_style", MOTION_STYLE_PATROL)))
-				== MOTION_STYLE_PATROL
-				and int(counts.get("defense_stacks", 0)) < MAX_DEFENSE_STACKS
+				!= MOTION_STYLE_PATROL
+			):
+				return false
+			var defense_stacks := int(counts.get("defense_stacks", 0))
+			if defense_stacks >= MAX_DEFENSE_STACKS:
+				return false
+			return (
+				get_defense_rate_after_stacks(pet_data, defense_stacks)
+				< ENHANCEMENT_PATROL_DEFENSE_CAP - ENHANCEMENT_PATROL_DEFENSE_GATE_EPSILON
 			)
 		REWARD_TYPE_GAUGE:
 			return int(counts.get("gauge_stacks", 0)) < MAX_GAUGE_STACKS
 		REWARD_TYPE_NO_REWARD:
 			return true
 	return true
+
+
+static func get_defense_rate_floor(pet_data: Dictionary) -> float:
+	return clampf(
+		float(pet_data.get(DEFENSE_RATE_FLOOR_KEY, 0.0)),
+		0.0,
+		ENHANCEMENT_PATROL_DEFENSE_CAP
+	)
+
+
+static func get_defense_rate_after_stacks(pet_data: Dictionary, defense_stacks: int) -> float:
+	return minf(
+		ENHANCEMENT_PATROL_DEFENSE_CAP,
+		get_defense_rate_floor(pet_data)
+		+ float(maxi(0, defense_stacks)) * ENHANCEMENT_PATROL_DEFENSE_BONUS
+	)
+
+
+# Real gain of the next defense stack. The final stack before the total cap may
+# add less than the full per-stack bonus; result copy must show that amount.
+static func get_next_defense_stack_gain(pet_data: Dictionary) -> float:
+	var defense_stacks := int(reward_counts_snapshot(pet_data).get("defense_stacks", 0))
+	return maxf(
+		0.0,
+		get_defense_rate_after_stacks(pet_data, defense_stacks + 1)
+		- get_defense_rate_after_stacks(pet_data, defense_stacks)
+	)
 
 
 static func select_replacement_reward_card(

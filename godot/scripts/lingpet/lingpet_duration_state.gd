@@ -17,10 +17,17 @@ const LEGACY_SAVE_KEYS := [
 const DURATION_MIN := 0.0
 const DURATION_ROLL_MIN := 35
 const DURATION_ROLL_MAX := 50
-const DURATION_INCREASE_SECONDS := 5.0
-const MAX_DURATION_INCREASES := 2
+const DURATION_INCREASE_SECONDS := 10.0
+const MAX_DURATION_INCREASES := 3
+# 강화로 닿는 생명력 천장(사용자 2026-09-22): 부화 최고 롤 50초 + 10초 x 3회 = 80초.
+# 샘터에서 산 더 큰 풀은 이 천장 위에 있으므로 강화 레인이 닫히고, 천장 바로
+# 아래에서는 마지막 증가분이 천장까지만 붙는다.
 const DURATION_ENHANCED_MAX := float(DURATION_ROLL_MAX) + DURATION_INCREASE_SECONDS * MAX_DURATION_INCREASES
-const SPRING_OFFER_VITALITY_MIN := 100.0
+# 샘터 열람 생명력 레인. 보통 개체는 부화 대역(35~60초)에 머물고, 프리미엄 개체만
+# 130초 이상을 받는다. MIN/MAX 는 구매 적용 시 허용 봉투다.
+const SPRING_OFFER_VITALITY_MIN := float(DURATION_ROLL_MIN)
+const SPRING_OFFER_VITALITY_NORMAL_MAX := 60.0
+const SPRING_OFFER_VITALITY_PREMIUM_MIN := 130.0
 const SPRING_OFFER_VITALITY_MAX := 200.0
 const REVALIDATION_FALLBACK_SECONDS := 15.0
 const DRAIN_PER_SECOND := 1.0
@@ -290,20 +297,42 @@ func get_duration_increase_count() -> int:
 
 
 func can_apply_duration_increase() -> bool:
-	return is_initialized() and get_duration_increase_count() < MAX_DURATION_INCREASES
+	return (
+		is_initialized()
+		and get_duration_increase_count() < MAX_DURATION_INCREASES
+		and _pool_max < DURATION_ENHANCED_MAX - VALUE_SNAP_EPSILON
+	)
+
+
+# The shared candidate builder only understands the count contract. When the
+# absolute ceiling closes the lane first (a Spring pool at or above the enhanced
+# maximum), report the count as exhausted so the duration candidate leaves the
+# pool instead of being rolled and rejected at confirm time.
+func get_duration_increase_count_for_candidates() -> int:
+	if is_initialized() and not can_apply_duration_increase():
+		return MAX_DURATION_INCREASES
+	return get_duration_increase_count()
+
+
+func get_next_duration_increase_seconds() -> float:
+	if not can_apply_duration_increase():
+		return 0.0
+	return minf(DURATION_INCREASE_SECONDS, DURATION_ENHANCED_MAX - _pool_max)
 
 
 func apply_duration_increase() -> Dictionary:
 	if not can_apply_duration_increase():
 		return {"accepted": false, "blocked_reason": "duration_increase_cap"}
+	var amount := get_next_duration_increase_seconds()
 	var before_current := _pool_current
 	var before_max := _pool_max
-	_pool_max = _sanitize_max_value(_pool_max + DURATION_INCREASE_SECONDS)
-	_pool_current = _sanitize_uncapped_current(_pool_current + DURATION_INCREASE_SECONDS)
+	_pool_max = _sanitize_max_value(_pool_max + amount)
+	_pool_current = _sanitize_uncapped_current(_pool_current + amount)
 	_duration_increase_count += 1
 	return {
 		"accepted": true,
 		"storage_owner": "lingpet_duration_state",
+		"amount": amount,
 		"duration_increase_count": get_duration_increase_count(),
 		"pool_current_before": before_current,
 		"pool_current": _pool_current,

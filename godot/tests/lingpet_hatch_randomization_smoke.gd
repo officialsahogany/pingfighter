@@ -152,11 +152,11 @@ func _verify_hatch_stat_roll_projection_and_caps() -> void:
 	var base_speed := LingpetCatalog.get_stat("maribo", "patrol_speed_default", 120.0)
 	var base_defense := LingpetCatalog.get_stat("maribo", "defense_rate", 0.0)
 	_expect_float(profile.get_stat("patrol_speed_default", 0.0), base_speed * 1.15, "hatch mobility headstart should raise patrol speed by its share of the +30 percent cap")
-	var defense_cap := LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_STACK_CAP
+	var defense_cap := LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_HATCH_CAP
 	_expect_float(
 		profile.get_stat("defense_rate", 0.0),
 		base_defense + 0.5 * defense_cap,
-		"hatch defense headstart should raise patrol defense by its share of the +%.2f cap" % defense_cap
+		"hatch defense headstart should raise patrol defense by its share of the +%.2f hatch cap" % defense_cap
 	)
 
 	var capped_rewards := LingpetGuardianRunState.get_empty_reward_counts()
@@ -165,10 +165,22 @@ func _verify_hatch_stat_roll_projection_and_caps() -> void:
 	capped_rewards["signature"] = "hatch-cap-fixture"
 	profile.set_enhancement_rewards(capped_rewards)
 	_expect_float(profile.get_stat("patrol_speed_default", 0.0), base_speed * 1.30, "hatch mobility plus enhancement mobility should share the +30 percent cap")
+	# 사용자 2026-09-22: 부화 개체값은 자기 천장(+0.08)만 쓰고, 강화 스택은 그 위에
+	# 합계 80% 까지 쌓인다. 두 레인이 하나의 +0.08 천장을 나누던 계약은 끝났다.
 	_expect_float(
 		profile.get_stat("defense_rate", 0.0),
-		base_defense + defense_cap,
-		"hatch defense plus enhancement defense should share the +%.2f cap" % defense_cap
+		minf(
+			base_defense
+			+ 0.5 * defense_cap
+			+ float(LingpetGuardianRunState.MAX_DEFENSE_STACKS)
+			* LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS,
+			LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_CAP
+		),
+		"hatch defense headstart plus enhancement stacks should climb to the 80 percent total cap"
+	)
+	_expect(
+		profile.get_stat("defense_rate", 0.0) > base_defense + defense_cap + 0.0005,
+		"enhancement defense stacks must not be clamped by the hatch headstart ceiling"
 	)
 
 	var flight_profile := LingpetCurrentProfile.new()

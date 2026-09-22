@@ -14,7 +14,8 @@ static func build(
 	before_pet_data: Dictionary,
 	after_pet_data: Dictionary,
 	before_loadout: Dictionary,
-	after_loadout: Dictionary
+	after_loadout: Dictionary,
+	apply_result: Dictionary = {}
 ) -> Dictionary:
 	var reward_type := str(candidate.get("type", ""))
 	if reward_type in [
@@ -33,7 +34,7 @@ static func build(
 			before_loadout,
 			after_loadout
 		)
-	return _build_stat_detail(candidate)
+	return _build_stat_detail(candidate, before_pet_data, apply_result)
 
 
 static func build_fallback() -> Dictionary:
@@ -106,7 +107,14 @@ static func _build_skill_detail(
 	}
 
 
-static func _build_stat_detail(candidate: Dictionary) -> Dictionary:
+# Stat amounts come from the owners that applied them: the defense lane's last
+# stack before the 80 percent cap and the duration lane's last step before the
+# 80-second ceiling both add less than a full step, and the cut-in must say so.
+static func _build_stat_detail(
+	candidate: Dictionary,
+	before_pet_data: Dictionary = {},
+	apply_result: Dictionary = {}
+) -> Dictionary:
 	var reward_type := str(candidate.get("type", ""))
 	var amount := 0.0
 	var unit := ""
@@ -118,13 +126,17 @@ static func _build_stat_detail(candidate: Dictionary) -> Dictionary:
 				amount = LingpetCurrentProfile.ENHANCEMENT_MOBILITY_SPEED_BONUS_PCT
 			unit = "percent"
 		LingpetEnhancementBuffStore.REWARD_TYPE_DEFENSE:
-			amount = LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS * 100.0
+			amount = (
+				LingpetEnhancementBuffStore.get_next_defense_stack_gain(before_pet_data)
+				if not before_pet_data.is_empty()
+				else LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS
+			) * 100.0
 			unit = "percent"
 		LingpetEnhancementBuffStore.REWARD_TYPE_GAUGE:
 			amount = LingpetCurrentProfile.ENHANCEMENT_HIT_GAUGE_CARD_BONUS
 			unit = "points"
 		LingpetEnhancementBuffStore.REWARD_TYPE_DURATION:
-			amount = LingpetDurationState.DURATION_INCREASE_SECONDS
+			amount = float(apply_result.get("amount", LingpetDurationState.DURATION_INCREASE_SECONDS))
 			unit = "seconds"
 	return {
 		"kind": "stat",

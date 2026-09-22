@@ -1,5 +1,6 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetEnhancementBuffStore := preload(
 	"res://scripts/lingpet/lingpet_enhancement_buff_store.gd"
 )
@@ -81,7 +82,7 @@ func build_offer(owner: Object, current_pet_id: String) -> Dictionary:
 	var result: Dictionary = _offer_engine.build_offer(
 		owner,
 		_guardian_run_state.get_pet_data(pet_id),
-		_guardian_run_state.get_duration_increase_count(),
+		_guardian_run_state.get_duration_increase_count_for_candidates(),
 		bool(skill_availability.get("has_second_active", false)),
 		bool(skill_availability.get("has_second_passive", false))
 	)
@@ -266,7 +267,8 @@ func apply_candidate(
 		before_pet_data,
 		after_pet_data,
 		before_loadout,
-		after_loadout
+		after_loadout,
+		result
 	)
 	result["result_detail"] = detail
 	_copy_detail_fields(result, detail)
@@ -329,6 +331,24 @@ func _configure_reward_context(pet_id: String, current_pet_id: String) -> void:
 		_loadout_state,
 		_guardian_run_state
 	)
+	_guardian_run_state.set_reward_context_defense_rate_floor(
+		pet_id,
+		_resolve_defense_rate_floor(pet_id, current_pet_id)
+	)
+
+
+# The synced current profile carries the offer target's hatch headstart, offer
+# profile, and passive bonus. Any other owned pet falls back to its catalog base,
+# which can only under-estimate the floor (one extra offer, never a lost one).
+func _resolve_defense_rate_floor(pet_id: String, current_pet_id: String) -> float:
+	if (
+		_current_profile != null
+		and _current_profile.has_method("get_defense_rate_enhancement_floor")
+		and str(_current_profile.normalize_pet_id(current_pet_id)) == pet_id
+		and str(_current_profile.get("pet_id")) == pet_id
+	):
+		return float(_current_profile.get_defense_rate_enhancement_floor())
+	return LingpetCatalog.get_stat(pet_id, "defense_rate", 0.0)
 
 
 static func _copy_detail_fields(result: Dictionary, detail: Dictionary) -> void:

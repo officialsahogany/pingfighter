@@ -109,11 +109,15 @@ func _verify_missing_and_zero_rating_migrate_then_track_profile() -> void:
 			expected_score,
 			"fallback must use the approved weighted formula"
 		)
+		# 사용자 2026-09-22: 보통 대역 품질은 부화 바닥 35초 ~ 강화 천장 80초 정규화라
+		# 41초 부화 풀도 0 이 아니라 6/45 의 생명력 품질을 받는다.
 		_expect_float(
 			float(quality.get("vitality", -1.0)),
-			0.0,
-			"legacy 41-second vitality must clamp to the new range floor"
+			(LEGACY_DURATION - LingpetGuardianStarPresentation.VITALITY_QUALITY_MIN)
+			/ (LingpetGuardianStarPresentation.VITALITY_QUALITY_MAX - LingpetGuardianStarPresentation.VITALITY_QUALITY_MIN),
+			"legacy 41-second vitality must read its share of the hatch-to-ceiling band"
 		)
+		_expect(not bool(quality.get("premium_vitality", true)), "a 41-second hatch pool must never grade as premium vitality")
 		_expect(int(computed.get("guardian_star_rating", 0)) >= EXPECTED_STAR, "3/3 legacy fixture must compute at least three stars")
 
 		var migrated: Dictionary = state.ensure_guardian_rating(

@@ -21,7 +21,9 @@ const TowerAscentGuardianSpringNode := preload(
 
 const PET_ID := "maribo"
 const PRICE_GOLD := 830
-const DURATION_MAX := 200.0
+# 80초 = 강화 천장이자 보통 대역 생명력 품질 1.0. 130초 이상은 프리미엄 등급 가산으로
+# 처음부터 5성이 되어 성장 단계별 별점 상승을 볼 수 없다(사용자 2026-09-22 개정).
+const DURATION_MAX := 80.0
 
 var _failures: Array[String] = []
 

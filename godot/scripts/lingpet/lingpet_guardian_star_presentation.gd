@@ -1,9 +1,25 @@
 extends RefCounted
 
+const LingpetDurationState := preload("res://scripts/lingpet/lingpet_duration_state.gd")
+
 const STAR_GLYPH := "★"
 const STAR_MIN := 1
 const STAR_MAX := 5
 const MAX_SKILL_SLOT_COUNT := 2
+# Vitality quality (사용자 2026-09-22): the normal band runs from the hatch floor
+# to the enhancement ceiling (35~80초). Premium vitality (130초 이상) is a separate
+# grade: full vitality quality plus a fixed score bonus that lifts the card into
+# the 4~5성 band (0.16 + 0.45 = 0.61 >= the 4성 floor even with every other lane at
+# zero), and a premium price surcharge in the tuning owner.
+const VITALITY_QUALITY_MIN := LingpetDurationState.SPRING_OFFER_VITALITY_MIN
+const VITALITY_QUALITY_MAX := LingpetDurationState.DURATION_ENHANCED_MAX
+const VITALITY_PREMIUM_MIN := LingpetDurationState.SPRING_OFFER_VITALITY_PREMIUM_MIN
+const VITALITY_PREMIUM_MAX := LingpetDurationState.SPRING_OFFER_VITALITY_MAX
+const PREMIUM_VITALITY_SCORE_BONUS := 0.45
+
+
+static func is_premium_vitality(duration_pool_max: float) -> bool:
+	return duration_pool_max >= VITALITY_PREMIUM_MIN - 0.0005
 
 
 static func normalized_quality(loadout: Dictionary, stats: Dictionary) -> Dictionary:
@@ -19,10 +35,22 @@ static func normalized_quality(loadout: Dictionary, stats: Dictionary) -> Dictio
 	var passive := 0.55 * float(passive_level - 1) / 2.0
 	if not second_passive_id.is_empty():
 		passive += 0.25 + 0.20 * float(second_passive_level - 1) / 2.0
+	var vitality_value := float(stats.get("duration_pool_max", VITALITY_QUALITY_MIN))
+	var premium := is_premium_vitality(vitality_value)
 	return {
 		"active": clampf(active, 0.0, 1.0),
 		"passive": clampf(passive, 0.0, 1.0),
-		"vitality": clampf((float(stats.get("duration_pool_max", 100.0)) - 100.0) / 100.0, 0.0, 1.0),
+		"vitality": 1.0 if premium else clampf(
+			(vitality_value - VITALITY_QUALITY_MIN) / (VITALITY_QUALITY_MAX - VITALITY_QUALITY_MIN),
+			0.0,
+			1.0
+		),
+		"vitality_premium": clampf(
+			(vitality_value - VITALITY_PREMIUM_MIN) / (VITALITY_PREMIUM_MAX - VITALITY_PREMIUM_MIN),
+			0.0,
+			1.0
+		) if premium else 0.0,
+		"premium_vitality": premium,
 		"defense": clampf((float(stats.get("defense_or_appearance", 0.15)) - 0.15) / 0.65, 0.0, 1.0),
 		"move": clampf((float(stats.get("patrol_speed_default", 120.0)) - 120.0) / 380.0, 0.0, 1.0),
 		"vigor": clampf((float(stats.get("hit_gauge_gain", 40.0)) - 40.0) / 80.0, 0.0, 1.0),
@@ -37,7 +65,8 @@ static func compute_from_loadout_and_stats(loadout: Dictionary, stats: Dictionar
 		+ 0.16 * float(quality.get("vitality", 0.0))
 		+ 0.12 * float(quality.get("defense", 0.0))
 		+ 0.10 * float(quality.get("move", 0.0))
-		+ 0.10 * float(quality.get("vigor", 0.0)),
+		+ 0.10 * float(quality.get("vigor", 0.0))
+		+ (PREMIUM_VITALITY_SCORE_BONUS if bool(quality.get("premium_vitality", false)) else 0.0),
 		0.0,
 		1.0
 	)
