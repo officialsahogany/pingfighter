@@ -15,10 +15,18 @@ const HANJI_SHADOW := Color(169.0 / 255.0, 143.0 / 255.0, 92.0 / 255.0)
 const INK_TEXT := Color(45.0 / 255.0, 35.0 / 255.0, 27.0 / 255.0)
 const JADE := Color(98.0 / 255.0, 155.0 / 255.0, 139.0 / 255.0)
 const SEAL_RED := Color(139.0 / 255.0, 44.0 / 255.0, 33.0 / 255.0)
+# 환격전 카드 테두리 팔레트(사용자 레퍼런스 2026-09-22, 강화 모달 옻칠 프레임과 같은
+# 계열): 짙은 청록 옻칠 띠 + 금선 두 줄 + 금 모서리 장식. 목재/황동 상수는 배경·원장
+# 크롬이 계속 쓰므로 그대로 두고 카드 전용 상수를 더한다.
+const LACQUER_GREEN := Color(26.0 / 255.0, 58.0 / 255.0, 50.0 / 255.0)
+const LACQUER_GREEN_LIGHT := Color(44.0 / 255.0, 92.0 / 255.0, 79.0 / 255.0)
+const LACQUER_GREEN_DEEP := Color(14.0 / 255.0, 36.0 / 255.0, 31.0 / 255.0)
+const GOLD := Color(201.0 / 255.0, 162.0 / 255.0, 77.0 / 255.0)
+const GOLD_LIGHT := Color(236.0 / 255.0, 206.0 / 255.0, 128.0 / 255.0)
 const BACKDROP_DIM_ALPHA := 0.64
 const BACKDROP_WASH_ALPHA := 0.06
 const CARD_PAPER_VARIANT_COUNT := 4
-# 카드 바깥 테두리(어두운 목재 + 황동 선) 두께. 종이면은 여기서 시작하므로 카드
+# 카드 바깥 테두리(청록 옻칠 띠 + 금선) 두께. 종이면은 여기서 시작하므로 카드
 # 안쪽에 무언가를 앉히는 소비자는 이 상수를 읽어야 한다 -- 리터럴 8.0을 다시
 # 타이핑하면 테두리를 바꿀 때 조용히 어긋난다.
 const CARD_PAPER_INSET := 8.0
@@ -108,12 +116,16 @@ static func draw_card_base(
 		canvas.draw_rect(rect.grow(7.0), Color(1.0, 220.0 / 255.0, 120.0 / 255.0, 0.78 * alpha), false, 2.5)
 	var card_shadow := Rect2(rect.position - Vector2(3.0, 2.0) + Vector2(2.0, 4.0), rect.size + Vector2(6.0, 4.0))
 	canvas.draw_rect(card_shadow, Color(0.0, 0.0, 0.0, 0.32 * alpha))
-	canvas.draw_rect(rect, Color(DARK_WOOD.r, DARK_WOOD.g, DARK_WOOD.b, 0.98 * alpha))
-	canvas.draw_rect(rect.grow(-4.0), Color(AGED_BRASS.r, AGED_BRASS.g, AGED_BRASS.b, 0.96 * alpha), false, 2.0)
+	# 옻칠 띠(8px) 안에 금선 두 줄: 바깥 가는 선, 종이 바로 바깥 굵은 선. 선택 카드는
+	# 띠가 한 톤 밝아진다.
+	var band := LACQUER_GREEN.lerp(LACQUER_GREEN_LIGHT, 0.45) if selected else LACQUER_GREEN
+	canvas.draw_rect(rect, Color(band.r, band.g, band.b, 0.98 * alpha))
+	canvas.draw_rect(rect.grow(-0.5), Color(GOLD.r, GOLD.g, GOLD.b, 0.88 * alpha), false, 1.0)
+	canvas.draw_rect(rect.grow(-CARD_PAPER_INSET + 1.75), Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, 0.92 * alpha), false, 1.5)
 	var paper := rect.grow(-CARD_PAPER_INSET)
 	var paper_color := HANJI_LIGHT.lerp(Color(218.0 / 255.0, 190.0 / 255.0, 126.0 / 255.0), 0.20) if premium else HANJI_LIGHT
 	canvas.draw_rect(paper, Color(paper_color.r, paper_color.g, paper_color.b, 0.98 * alpha))
-	canvas.draw_rect(paper, Color(HANJI_SHADOW.r, HANJI_SHADOW.g, HANJI_SHADOW.b, 0.66 * alpha), false, 1.0)
+	canvas.draw_rect(paper, Color(LACQUER_GREEN_DEEP.r, LACQUER_GREEN_DEEP.g, LACQUER_GREEN_DEEP.b, 0.55 * alpha), false, 1.0)
 	# The surface recipe is deterministic per card position: enough variation to
 	# avoid a cloned-panel read, with no random state churn or texture upload in the
 	# always-redrawn choice modal.
@@ -262,9 +274,10 @@ static func _draw_ornament_cell(
 
 
 static func draw_nameplate(canvas: CanvasItem, rect: Rect2, selected: bool, premium: bool, alpha: float) -> void:
-	var fill := Color(56.0 / 255.0, 37.0 / 255.0, 23.0 / 255.0, 0.94 * alpha)
+	# 명패도 카드 띠와 같은 옻칠 청록. 절세무공은 한 톤 따뜻한 청록으로 구분한다.
+	var fill := Color(LACQUER_GREEN_DEEP.r, LACQUER_GREEN_DEEP.g, LACQUER_GREEN_DEEP.b, 0.94 * alpha)
 	if premium:
-		fill = Color(70.0 / 255.0, 47.0 / 255.0, 23.0 / 255.0, 0.97 * alpha)
+		fill = Color(30.0 / 255.0, 62.0 / 255.0, 48.0 / 255.0, 0.97 * alpha)
 	var tip: float = minf(7.0, rect.size.y * 0.22)
 	var plate := PackedVector2Array([
 		Vector2(rect.position.x + tip, rect.position.y),
@@ -274,10 +287,10 @@ static func draw_nameplate(canvas: CanvasItem, rect: Rect2, selected: bool, prem
 		Vector2(rect.position.x + tip, rect.end.y),
 		Vector2(rect.position.x, rect.get_center().y),
 	])
-	canvas.draw_colored_polygon(plate, Color(DARK_WOOD.r, DARK_WOOD.g, DARK_WOOD.b, 0.98 * alpha))
+	canvas.draw_colored_polygon(plate, Color(LACQUER_GREEN.r, LACQUER_GREEN.g, LACQUER_GREEN.b, 0.98 * alpha))
 	var inner := rect.grow(-3.0)
 	canvas.draw_rect(inner, fill)
-	var border := BRASS_LIGHT if selected or premium else AGED_BRASS
+	var border := GOLD_LIGHT if selected or premium else GOLD
 	canvas.draw_line(Vector2(rect.position.x + tip, rect.position.y), Vector2(rect.end.x - tip, rect.position.y), Color(border.r, border.g, border.b, (0.92 if selected else 0.65) * alpha), 1.4)
 	canvas.draw_line(Vector2(rect.position.x + tip, rect.end.y), Vector2(rect.end.x - tip, rect.end.y), Color(border.r, border.g, border.b, (0.92 if selected else 0.65) * alpha), 1.4)
 	canvas.draw_circle(Vector2(rect.position.x + tip + 3.0, rect.get_center().y), 1.5, Color(BRASS_LIGHT.r, BRASS_LIGHT.g, BRASS_LIGHT.b, 0.64 * alpha))
@@ -560,6 +573,50 @@ static func _draw_lower_ink_landscape(canvas: CanvasItem, rect: Rect2, variant: 
 		canvas.draw_arc(center, rect.size.y * 0.035, PI, TAU, 12, Color(wash.r, wash.g, wash.b, PAPER_LANDSCAPE_ALPHA * 0.54 * alpha), 1.0)
 
 
+# 카드 안 표 제목 장식(사용자 레퍼런스 2026-09-22): 제목 양옆 금색 구름 문양과
+# 오른쪽 작은 낙관. half_width 는 제목 글자 폭의 절반, size 는 글자 크기.
+static func draw_card_title_flourish(canvas: CanvasItem, center: Vector2, half_width: float, size: float, alpha: float) -> void:
+	var gap: float = maxf(12.0, size * 1.1)
+	var scale: float = clampf(size / 18.0, 0.6, 1.6)
+	_draw_cloud_curl_scaled(canvas, Vector2(center.x - half_width - gap, center.y), 1.0, scale, alpha)
+	_draw_cloud_curl_scaled(canvas, Vector2(center.x + half_width + gap, center.y), -1.0, scale, alpha)
+	var seal_size: float = maxf(7.0, size * 0.42)
+	_draw_small_seal(canvas, Rect2(Vector2(center.x + half_width + 2.0, center.y - size * 0.62), Vector2(seal_size, seal_size)), alpha)
+
+
+# 표와 세부 문구 사이의 가는 금선 + 매듭 구분선.
+static func draw_divider_knot(canvas: CanvasItem, center: Vector2, half_width: float, alpha: float) -> void:
+	var line := Color(GOLD.r, GOLD.g, GOLD.b, 0.62 * alpha)
+	canvas.draw_line(Vector2(center.x - half_width, center.y), Vector2(center.x - 9.0, center.y), line, 1.0)
+	canvas.draw_line(Vector2(center.x + 9.0, center.y), Vector2(center.x + half_width, center.y), line, 1.0)
+	var diamond := PackedVector2Array([
+		center + Vector2(0.0, -4.0), center + Vector2(4.0, 0.0), center + Vector2(0.0, 4.0), center + Vector2(-4.0, 0.0), center + Vector2(0.0, -4.0),
+	])
+	canvas.draw_polyline(diamond, Color(GOLD.r, GOLD.g, GOLD.b, 0.90 * alpha), 1.2, true)
+	canvas.draw_circle(center, 1.4, Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, 0.90 * alpha))
+
+
+# 격자 표 네 귀의 작은 금 꺾쇠.
+static func draw_grid_corner_brackets(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
+	var length: float = clampf(minf(rect.size.x, rect.size.y) * 0.06, 4.0, 8.0)
+	_draw_corner_brackets(canvas, rect.grow(1.0), Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, 0.95 * alpha), length, 1.6)
+
+
+static func _draw_cloud_curl_scaled(canvas: CanvasItem, center: Vector2, direction: float, scale: float, alpha: float) -> void:
+	var color := Color(GOLD.r, GOLD.g, GOLD.b, 0.70 * alpha)
+	canvas.draw_arc(center, 8.0 * scale, PI * 0.15, PI * 1.65, 16, color, 1.2)
+	canvas.draw_arc(center + Vector2(direction * 7.0 * scale, 2.5 * scale), 4.6 * scale, PI * 0.1, PI * 1.5, 12, color, 1.0)
+	canvas.draw_arc(center + Vector2(-direction * 5.0 * scale, 3.5 * scale), 3.2 * scale, PI * 0.3, PI * 1.4, 10, Color(color, color.a * 0.75), 0.9)
+
+
+static func _draw_small_seal(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
+	canvas.draw_rect(rect, Color(SEAL_RED.r, SEAL_RED.g, SEAL_RED.b, 0.80 * alpha))
+	var inner := rect.grow(-maxf(1.5, rect.size.x * 0.2))
+	var seal_ink := Color(235.0 / 255.0, 213.0 / 255.0, 174.0 / 255.0, 0.72 * alpha)
+	canvas.draw_rect(inner, seal_ink, false, 1.0)
+	canvas.draw_line(Vector2(inner.get_center().x, inner.position.y), Vector2(inner.get_center().x, inner.end.y), seal_ink, 1.0)
+
+
 static func _draw_title_seal(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
 	canvas.draw_rect(rect, Color(SEAL_RED.r, SEAL_RED.g, SEAL_RED.b, 0.82 * alpha))
 	canvas.draw_rect(rect.grow(-3.0), Color(231.0 / 255.0, 205.0 / 255.0, 159.0 / 255.0, 0.72 * alpha), false, 1.0)
@@ -645,9 +702,9 @@ static func _draw_card_corner_ornaments(canvas: CanvasItem, rect: Rect2, alpha: 
 	]
 	var x_axes: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.RIGHT, Vector2.LEFT]
 	var y_axes: Array[Vector2] = [Vector2.DOWN, Vector2.DOWN, Vector2.UP, Vector2.UP]
-	var plate_color := Color(DARK_WOOD.r, DARK_WOOD.g, DARK_WOOD.b, (0.76 if emphasized else 0.68) * alpha)
-	var edge_color := Color(AGED_BRASS.r, AGED_BRASS.g, AGED_BRASS.b, (0.96 if emphasized else 0.86) * alpha)
-	var highlight_color := Color(BRASS_LIGHT.r, BRASS_LIGHT.g, BRASS_LIGHT.b, (0.82 if emphasized else 0.68) * alpha)
+	var plate_color := Color(LACQUER_GREEN.r, LACQUER_GREEN.g, LACQUER_GREEN.b, (0.92 if emphasized else 0.84) * alpha)
+	var edge_color := Color(GOLD.r, GOLD.g, GOLD.b, (0.98 if emphasized else 0.90) * alpha)
+	var highlight_color := Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, (0.88 if emphasized else 0.74) * alpha)
 	for corner_index: int in range(origins.size()):
 		var origin: Vector2 = origins[corner_index]
 		var axis_x: Vector2 = x_axes[corner_index]
