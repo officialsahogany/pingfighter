@@ -3,7 +3,7 @@ extends RefCounted
 # GRT-054: this is the one behavioral authority for Samjaegaemun's waiver rate.
 # Player-facing copy and the converted-value inspection table derive from it.
 const PERK_ID := "megingjord"
-const WAIVER_CHANCE_PERCENT := 40.0
+const WAIVER_CHANCE_PERCENT := 30.0
 const ROLL_BUCKET_COUNT := 1000000
 const POLICY_VERSION := "samjaegaemun_muhon_waiver_v1"
 

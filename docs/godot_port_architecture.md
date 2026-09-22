@@ -6357,7 +6357,7 @@ stepped asset warmup; noncombat arrival and restored-modal drawing remain gated
 until it completes. `runtime_perk_icon_renderer.gd` must commit each harvested
 Guardian portrait into its instance cache because the draw API never loads.
 
-Converted Samjaegaemun's fixed 40% Muhon-waiver authority is
+Converted Samjaegaemun's fixed 30% Muhon-waiver authority is
 `runtime_perk_muhon_waiver_policy.gd`, reached through
 `runtime_perk_state.gd`. The Tower economy owner supplies stable action IDs plus
 one shared, single-use waiver opportunity ID per node. It first requires the

@@ -2852,7 +2852,7 @@ This section is intentionally long; use search to find the nearest owner.
   `scripts/items/pandora_legacy_grant_router.gd`; the old Megingjord
   perk-choice extra-pick chain, per-item roll option, counters, resets, and
   snapshots are retired with no compatibility fallback. Converted
-  Samjaegaemun instead delegates its fixed 40% Muhon-waiver threshold and
+  Samjaegaemun instead delegates its fixed 30% Muhon-waiver threshold and
   per-opportunity receipt cache to
   `scripts/characters/runtime_perk_muhon_waiver_policy.gd`; owned-item name
   queries, public/debug inventory item read/count snapshots, debug-menu
