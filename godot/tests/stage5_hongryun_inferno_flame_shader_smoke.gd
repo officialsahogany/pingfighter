@@ -360,14 +360,14 @@ func _verify_burst_phase() -> void:
 # ---------------------------------------------------------------------------
 # 6. 신화 아이템 회귀
 # ---------------------------------------------------------------------------
-# 화염병 액티브 아이템은 WritheEmber 의 `hongryun_inferno_*` 프리셋과 charge
-# 호스트의 공유 굽기 두 개를 그대로 쓴다. V5 가 홍련을 전용 셰이더로 옮기면서
-# 그쪽을 건드리지 않았는지 여기서 못 박는다.
+# 열화병 액티브 아이템(화조뢰·용염토식 공유 지대)은 WritheEmber 의
+# `hongryun_inferno_charge`(잔불 바닥) / `hongryun_inferno_burst`(착탄 플래시)
+# 프리셋과 charge 호스트의 공유 heat 굽기를 그대로 쓴다. 불꽃 본체는 2026-09-22
+# 부터 전용 `fire_zone_flame.gdshader`(MIX)라 홍련 셰이더와 무관하다. V5 가
+# 홍련을 전용 셰이더로 옮기면서 그쪽을 건드리지 않았는지 여기서 못 박는다.
 func _verify_mythic_writhe_regression() -> void:
 	for preset_name in [
 		"hongryun_inferno_charge",
-		"hongryun_inferno_trail",
-		"hongryun_inferno_dragon_ring",
 		"hongryun_inferno_burst",
 	]:
 		_expect(
@@ -380,23 +380,28 @@ func _verify_mythic_writhe_regression() -> void:
 	)
 	_expect(
 		ChargeHost._get_dragon_ring_texture() != null,
-		"molotov item still consumes the shared dragon ring bake"
+		"stage5 dragon ring bake must survive (charge host still owns it)"
 	)
 
 	var molotov_status: Dictionary = MolotovFxHost.build_pipeline_status()
 	for key in [
 		"molotov_fx_host_shader_floor_ready",
 		"molotov_fx_host_shader_flame_ready",
-		"molotov_fx_host_shader_char_ring_ready",
 		"molotov_fx_host_shader_burst_ready",
+		"molotov_fx_host_scorch_ready",
+		"molotov_fx_host_smoke_ready",
 	]:
 		_expect(
 			bool(molotov_status.get(key, false)),
 			"molotov pipeline status '%s' must stay ready after the stage5 shader swap" % key
 		)
 	_expect(
-		int(molotov_status.get("molotov_fx_host_layers", 0)) == 6,
-		"molotov item must keep its own 6-layer stack"
+		int(molotov_status.get("molotov_fx_host_layers", 0)) == 7,
+		"molotov item must keep its own 7-layer stack"
+	)
+	_expect(
+		MolotovFxHost.get_flame_shader() != ChargeHost.get_flame_shader(),
+		"fire zone flame body must be its own MIX shader family, not the stage5 ADD flame shader"
 	)
 
 

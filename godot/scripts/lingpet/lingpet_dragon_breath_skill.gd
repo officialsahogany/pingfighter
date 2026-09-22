@@ -707,6 +707,10 @@ func _play_fire_zone_feedback(registry: Object, low_volume: bool = false) -> voi
 func _draw_fire_zones_molotov(canvas: CanvasItem, shake_offset: Vector2) -> void:
 	if not _fire_zones.is_empty():
 		_ensure_zone_fx_renderer()
+		# 전용 렌더러 인스턴스는 아이템 렌더러와 달리 아무도 폭을 넣어 주지 않아
+		# 760 기본값으로 플레이필드 변환을 풀었다(1334 확폭 스테이지에서 호스트
+		# 위치·배율·클립이 어긋난다). 스킬이 아는 실폭을 매 그리기마다 동기화한다.
+		_zone_fx_renderer.set("field_width", _field_width)
 		_zone_fx_renderer.draw_molotov_fire_zones(canvas, _build_molotov_zone_payload(), shake_offset, _elapsed)
 		_zone_fx_dirty = true
 	elif _zone_fx_dirty:

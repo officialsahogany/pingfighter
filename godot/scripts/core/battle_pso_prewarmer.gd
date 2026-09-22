@@ -54,6 +54,7 @@ const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
 const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
 const Stage3AliceMirrorGlassShader := preload("res://shaders/stage3_alice_mirror_glass.gdshader")
+const FireZoneFlameShader := preload("res://shaders/fire_zone_flame.gdshader")
 const Stage5HongryunFlameShader := preload(
 	"res://shaders/stage5_hongryun_flame.gdshader"
 )
@@ -169,6 +170,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/tower_spring_particle_clip.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_prayer_blessing.gdshader": "battle_pso.step30",
 	"res://shaders/ember_victory_light.gdshader": "battle_pso.step30",
+	"res://shaders/fire_zone_flame.gdshader": "battle_pso.step7",
 	"res://shaders/boss_soul_dissolve.gdshader": "battle_pso.step30",
 	"res://shaders/boss_soul_light.gdshader": "battle_pso.step30",
 	"res://shaders/pandora_pearl_sweep.gdshader": "battle_pso.step30",
@@ -1769,6 +1771,17 @@ func _prewarm_playfield_primitives() -> void:
 		ellipse_transform,
 		Color(1.0, 0.92, 0.20, 0.32)
 	)
+	# 화염 지대(열화병/화조뢰/용염토식) 불꽃 본체 셰이더. 첫 착탄 프레임에서
+	# PSO 를 컴파일하면 그 프레임이 스톨이 된다. MIX 프리셋 유니폼은 호스트가
+	# 소유하므로 여기서는 셰이더 기본값으로 쿼드 한 장만 그린다.
+	var previous_material: Material = material
+	var flame_material := ShaderMaterial.new()
+	flame_material.shader = FireZoneFlameShader
+	flame_material.set_shader_parameter("elapsed", 1.0)
+	flame_material.set_shader_parameter("life", 1.0)
+	material = flame_material
+	draw_rect(Rect2(Vector2(400.0, 1250.0), Vector2(96.0, 64.0)), Color.WHITE)
+	material = previous_material
 
 
 func _prewarm_stage7_akamu_pillar_field_textures() -> void:

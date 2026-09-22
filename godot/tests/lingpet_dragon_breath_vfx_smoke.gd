@@ -10,6 +10,7 @@ extends SceneTree
 const DragonBreathSkill := preload("res://scripts/lingpet/lingpet_dragon_breath_skill.gd")
 const DragonBreathTextureCache := preload("res://scripts/lingpet/lingpet_dragon_breath_texture_cache.gd")
 const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
+const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
 
@@ -23,6 +24,9 @@ var _probe: BreathVfxProbe = null
 class FakeOwner:
 	extends RefCounted
 
+	# 확폭 스테이지(1~7층)의 생산 폭. 전용 몰로토프 렌더러 인스턴스가 이 폭으로
+	# 플레이필드 변환을 풀어야 호스트가 제자리에 선다.
+	var playfield_width := 1334.0
 	var boss_pos := Vector2(330.0, 25.0)
 	var boss_vel := 0.0
 	var boss_paddle_width := 100.0
@@ -172,6 +176,27 @@ func _verify_breath_zone_host_attached() -> void:
 	)
 	if breath_host != null:
 		_expect(breath_host.visible, "dragon breath zone host should be visible while a fire zone is alive")
+	# 전용 렌더러 인스턴스는 스킬이 아는 확폭(1334)으로 플레이필드 변환을 풀어야
+	# 한다. 760 기본값이 남으면 호스트 위치·배율·클립이 전부 760 레이아웃으로 어긋난다.
+	var zone_renderer: Object = _skill.get("_zone_fx_renderer")
+	_expect(zone_renderer != null, "dragon breath must own a dedicated molotov-zone renderer after drawing a zone")
+	if zone_renderer != null:
+		_expect(
+			is_equal_approx(float(zone_renderer.get("field_width")), 1334.0),
+			"dragon breath zone renderer must sync the owner's wide playfield width (got %s)" % [zone_renderer.get("field_width")]
+		)
+		# 렌더러는 캔버스의 실제 뷰포트 크기로 레이아웃을 푼다(헤드리스에서는
+		# 창 크기 지정이 프로젝트 기본 뷰포트를 바꾸지 않는다). 같은 입력으로 대조한다.
+		var viewport_size: Vector2 = _probe.get_viewport_rect().size
+		var layout: Dictionary = BattleViewLayout.new().build_game_layout(viewport_size, 1334.0, 750.0)
+		var snapshot: Dictionary = _skill.get_snapshot()
+		var zone_pos: Vector2 = snapshot.get("dragon_breath_fire_zone_pos", Vector2.ZERO)
+		var expected_screen: Vector2 = Vector2(layout.get("game_offset", Vector2.ZERO)) + zone_pos * float(layout.get("render_scale", 1.0))
+		if breath_host != null:
+			_expect(
+				breath_host.position.is_equal_approx(expected_screen),
+				"dragon breath zone host must sit at the wide-layout screen position of its zone (host %s vs expected %s)" % [breath_host.position, expected_screen]
+			)
 
 
 func _verify_empty_draw_hides_zone_host() -> void:

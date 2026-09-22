@@ -194,6 +194,12 @@ func _sync_molotov_fx_hosts(canvas: CanvasItem, fire_zones: Array, shake_offset:
 		var layout: Dictionary = _get_molotov_playfield_layout(canvas)
 		playfield_game_offset = layout.get("game_offset", Vector2.ZERO)
 		playfield_render_scale = max(0.001, float(layout.get("render_scale", 1.0)))
+	# 호스트의 불기둥은 지대 위로 솟으므로 플레이필드(스크린 px) 밖으로 새지 않게
+	# 클립 rect 를 함께 넘긴다. 셰이크는 zone_pos 에만 실리고 클립은 흔들지 않는다.
+	var playfield_clip_rect := Rect2(
+		playfield_game_offset,
+		Vector2(field_width, MOLOTOV_PLAYFIELD_GAME_HEIGHT) * playfield_render_scale
+	)
 
 	var slot_used: Array = []
 	slot_used.resize(_molotov_fx_hosts.size())
@@ -271,6 +277,9 @@ func _sync_molotov_fx_hosts(canvas: CanvasItem, fire_zones: Array, shake_offset:
 		var center_screen: Vector2 = playfield_game_offset + center_game * playfield_render_scale
 		var host_state := {
 			"zone_pos": center_screen,
+			# 게임 좌표(셰이크 제외). 호스트가 불기둥 높이를 필드 위 가장자리에 맞춰 자른다.
+			"zone_game_pos": _get_vector2(zone, "position", Vector2.ZERO),
+			"playfield_clip_rect": playfield_clip_rect,
 			"width": width,
 			"height": height,
 			"life_ratio": life_ratio,
