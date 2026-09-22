@@ -2,11 +2,11 @@ extends RefCounted
 
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
-const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ScoreboardTopMiniDeuceRenderer := preload("res://scripts/hud/scoreboard_top_mini_deuce_renderer.gd")
 const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
+const ScoreboardTopMiniStakesLabel := preload("res://scripts/hud/scoreboard_top_mini_stakes_label.gd")
 
 const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const EmberTopBarMapHint := preload("res://scripts/hud/ember_top_bar_map_hint.gd")
@@ -237,13 +237,9 @@ func _draw_body(
 		)
 		sparkle_intensity = sin(sparkle_progress * PI)
 
-	# deuce_mode 플래그가 배선되지 않은 호출자를 위한 폴백. 발동선은 룰 정본에서
-	# 읽어야 한다(리터럴 4를 두면 7점제에서 4:4에 듀스 연출이 잘못 뜬다).
-	var is_deuce := deuce_mode or (not bool(stakes.get("ember_mode", false)) and
-		player_score >= MatchScoreState.DEUCE_TRIGGER
-		and boss_score >= MatchScoreState.DEUCE_TRIGGER
-		and player_score == boss_score
-	)
+	# 불타는 판 술어는 표지 소유자 한 곳에서만 읽는다(7점제 6:6 듀스 + 불씨 모드 마지막 불씨).
+	# 한쪽만 마지막 불씨(3:1 등)도 같은 연출을 쓴다 — 문구만 바뀌고 불이 안 붙던 사용자 지적 2026-09-22.
+	var is_deuce := ScoreboardTopMiniStakesLabel.is_flame_board_active(stakes, deuce_mode, player_score, boss_score)
 	if is_deuce:
 		deuce_renderer.draw(canvas, box_rect, scale_factor, t, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
 	elif bool(stakes.get("ember_run_projection", false)):

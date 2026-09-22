@@ -4,12 +4,7 @@ const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_tex
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
 const ScoreboardTopMiniNormalChromeRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_chrome_renderer.gd")
-const ScoreboardTopMiniStakesLabel := preload("res://scripts/hud/scoreboard_top_mini_stakes_label.gd")
 const ScoreboardTopMiniTextRenderer := preload("res://scripts/hud/scoreboard_top_mini_text_renderer.gd")
-
-# 한쪽만 마지막 불씨일 때 정지 프레임에 얹는 "결정전!" 표지의 고정 발광. 펄스를 주지 않아
-# 리테인드 호스트가 같은 상태 키를 재사용한다(재발행 0). LOD 에서는 듀스 표지처럼 발광을 끈다.
-const LAST_EMBER_LABEL_GLOW_STRENGTH := 0.6
 
 # The approved reference puts saturation on the bloom edge, while the solid
 # stroke stays near the bright end of each palette.
@@ -70,24 +65,8 @@ func draw_ember_values(
 		"boss_rect": _get_score_pulse_rect(layout.get("boss_rect", Rect2()), sparkle_intensity),
 	}
 	_draw_scores(canvas, score_layout, player_score, boss_score, sparkle_intensity, quality_scale, stakes, digit_texture, texture_ready)
-	if ScoreboardTopMiniStakesLabel.is_last_ember_label_active(stakes):
-		_draw_last_ember_label(canvas, rect, scale_factor, quality_scale, stakes)
-
-
-# 불씨 모드에서 어느 한쪽만 마지막 불씨: 양쪽 다 1 인 듀스 렌더러와 같은 자리·같은 문구("결정전!")를
-# 상태 색(승기 금 / 위기 적) 발광으로 얹는다. 7점제 매치 포인트와 지도 투영(can_win 강제 false)은
-# 게이트를 통과하지 않는다. 듀스 렌더러로 승격하지 않는 이유는 표지 소유자 머리말 참조(GRT-043).
-func _draw_last_ember_label(canvas: Node2D, rect: Rect2, scale_factor: float, quality_scale: float, stakes: Dictionary) -> void:
-	text_renderer.draw_score_text(
-		canvas,
-		ScoreboardTopMiniStakesLabel.label_center(rect, scale_factor),
-		ScoreboardTopMiniStakesLabel.resolve_text(stakes),
-		ScoreboardTopMiniStakesLabel.label_font_size(scale_factor),
-		ScoreboardTopMiniStakesLabel.LABEL_BODY_COLOR,
-		ScoreboardTopMiniStakesLabel.LABEL_SHADOW_COLOR,
-		_get_frame_status_color(stakes),
-		LAST_EMBER_LABEL_GLOW_STRENGTH if quality_scale >= 0.85 else 0.0
-	)
+	# 마지막 불씨 표지/불꽃은 여기서 그리지 않는다. 그 상태는 미니 렌더러가 듀스(불타는 판)
+	# 경로로 보내므로 이 렌더러에 표지를 두면 죽은 분기가 된다 (2026-09-22 2차 지적).
 
 
 func _draw_background(canvas: Node2D, rect: Rect2, scale_factor: float, quality_scale: float, stakes: Dictionary, textures: Dictionary, status_color: Color) -> void:

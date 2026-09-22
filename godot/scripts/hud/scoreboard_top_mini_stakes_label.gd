@@ -1,13 +1,14 @@
 extends RefCounted
 
-# 상단 미니 점수판 머리 표지("연장전!" 자리) 문구의 단일 소유자.
+# 상단 미니 점수판 머리 표지("연장전!" 자리) 문구 + 불타는 판 디스패치의 단일 소유자.
 #   7점제 듀스(6:6 사다리)                    -> "연장전!"  규칙상 실제 연장이다.
 #   불씨 모드, 어느 한쪽이라도 마지막 불씨(1)  -> "결정전!"  연장이 아니라 다음 판이 승부를 가른다.
 # 전투 노드 1:1 에 "연장전!" 이 뜨는 것이 어색하다는 사용자 지적(2026-09-22)으로 갈랐다.
-# 양쪽 다 1 이면 듀스 렌더러(불꽃 크롬) 위에, 한쪽만 1 이면 일반 렌더러의 정지 프레임 위에
-# 같은 문구를 얹는다. 후자를 듀스 렌더러로 승격하지 않는다: 2불씨 전투 노드는 2라운드부터
-# 상시라 유병률이 높고, 프리미엄 절차 리드로우를 매 프레임 지불하게 된다(GRT-043).
+# 같은 날 2차 지적: 3:1 처럼 한쪽만 마지막 불씨일 때 문구만 바뀌고 판에 불이 안 붙었다
+# (문구는 일반 렌더러의 정지 프레임에 얹고, 불꽃은 듀스 렌더러에만 있었다). 마지막 불씨면
+# 양쪽/한쪽을 가리지 않고 같은 불타는 판을 쓴다 — 표지와 연출이 갈리지 않게 술어를 하나로 둔다.
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 
 const OVERTIME_LABEL_TEXT := "연장전!"
 const LAST_EMBER_LABEL_TEXT := "결정전!"
@@ -24,10 +25,26 @@ static func is_ember_stakes(stakes: Dictionary) -> bool:
 	return bool(stakes.get("ember_mode", false))
 
 
-# 일반 렌더러 경로의 표지 게이트. 7점제 매치 포인트(4:2 등)는 종전대로 표지가 없다.
+# 마지막 불씨 게이트. 7점제 매치 포인트(4:2 등)와 지도 투영(can_win 강제 false)은 해당 없음.
 static func is_last_ember_label_active(stakes: Dictionary) -> bool:
 	return is_ember_stakes(stakes) and (
 		bool(stakes.get("player_can_win", false)) or bool(stakes.get("boss_can_win", false))
+	)
+
+
+# 불타는 판(듀스 렌더러) 디스패치 정본. 두 호출자가 같은 술어를 읽어야 표지와 연출이 갈리지 않는다:
+# scoreboard_renderer 는 리테인드 상태 키와 animated(= 매 프레임 재발행 → 불꽃이 실제로 움직인다)를,
+# scoreboard_top_mini_renderer 는 어느 렌더러로 그릴지를 정한다. 마지막 인자 두 개는 deuce_mode 를
+# 배선하지 않은 호출자용 7점제 폴백(리터럴 6을 두면 룰 변경 때 조용히 어긋난다, GRT-054).
+static func is_flame_board_active(stakes: Dictionary, deuce_mode: bool, player_score: int, boss_score: int) -> bool:
+	if deuce_mode or is_last_ember_label_active(stakes):
+		return true
+	if is_ember_stakes(stakes):
+		return false
+	return (
+		player_score >= MatchScoreState.DEUCE_TRIGGER
+		and boss_score >= MatchScoreState.DEUCE_TRIGGER
+		and player_score == boss_score
 	)
 
 
