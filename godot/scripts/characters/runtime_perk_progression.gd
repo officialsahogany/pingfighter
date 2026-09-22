@@ -199,6 +199,8 @@ static var PROGRESSIONS: Dictionary = {
 	# average step, made explicit here so shrinking the table in S3 cannot
 	# silently change overflow. level_zero="first" preserves the existing
 	# PerkConversionValues clamp-to-Lv.1 behavior for direct raw queries.
+	# route_contact_*_bonus_pct: 노드 선택 경로에 흩뿌려지는 해당 통화 픽업 개수 배율(삼라만상과 곱).
+	# 사용자 2026-09-22 결정으로 접촉 지급량 → 개수 증가로 바뀌었고, id 는 융합 기록·저장 호환용으로 유지한다.
 	"star_detector": _converted({
 		"star_bonus_pct": _converted_lane([6.0, 15.0, 25.0], 5.0),
 		"route_contact_muhon_bonus_pct": _converted_lane([30.0, 70.0, 120.0], 50.0),
