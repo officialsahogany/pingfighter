@@ -13,6 +13,7 @@ const TEXT := {
 	"아이템": ["Items", "道具", "アイテム", "Objetos", "Itens", "Предметы"],
 	"재시작!": ["Restart!", "重新开始！", "再開！", "¡Reinicio!", "Reinício!", "Начинаем заново!"],
 	"연장전!": ["Deuce!", "加赛！", "デュース！", "¡Desempate!", "Desempate!", "Ровно!"],
+	"결정전!": ["Match point!", "赛点！", "マッチポイント！", "¡Punto de partido!", "Match point!", "Матчбол!"],
 	"승부의 경계가 열렸습니다": ["The match hangs in the balance", "胜负未定，再决高下", "勝負はここから", "El duelo aún no está decidido", "O duelo ainda não foi decidido", "Исход поединка ещё не решён"],
 	"화면을 클릭해 계속": ["Click to continue", "点击画面继续", "画面をクリックして続行", "Haz clic para continuar", "Clique na tela para continuar", "Нажмите на экран, чтобы продолжить"],
 	"%d : %d  동점": ["%d : %d  Tied", "%d : %d  平分", "%d : %d  同点", "%d : %d  Empate", "%d : %d  Empate", "%d : %d  Ничья"],

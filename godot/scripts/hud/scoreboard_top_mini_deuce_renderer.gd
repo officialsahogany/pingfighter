@@ -5,9 +5,9 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const ScoreboardTopMiniDeuceEffectRenderer := preload("res://scripts/hud/scoreboard_top_mini_deuce_effect_renderer.gd")
 const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
 const ScoreboardTopMiniNormalChromeRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_chrome_renderer.gd")
+const ScoreboardTopMiniStakesLabel := preload("res://scripts/hud/scoreboard_top_mini_stakes_label.gd")
 const ScoreboardTopMiniTextRenderer := preload("res://scripts/hud/scoreboard_top_mini_text_renderer.gd")
 
-const OVERTIME_LABEL_TEXT := "연장전!"
 const DEUCE_BODY_COLOR := Color(1.0, 176.0 / 255.0, 84.0 / 255.0)
 const DEUCE_GLOW_COLOR := Color(1.0, 92.0 / 255.0, 18.0 / 255.0)
 const DEUCE_FRAME_GLOW_COLOR := Color(1.0, 128.0 / 255.0, 34.0 / 255.0)
@@ -56,14 +56,14 @@ func draw(
 			pulse = effect_renderer.draw(canvas, rect, scale_factor, t, quality_scale, stakes)
 		_draw_segment_fallback(canvas, rect, scale_factor, t, player_score, boss_score, stakes, pulse, glow_strength)
 
-	var deuce_label_y: float = maxf(10.0 * scale_factor, rect.position.y - 12.0 * scale_factor)
+	# 문구는 표지 소유자가 고른다: 7점제 6:6 은 "연장전!", 불씨 모드 양쪽 마지막 불씨는 "결정전!".
 	text_renderer.draw_score_text(
 		canvas,
-		Vector2(rect.get_center().x, deuce_label_y),
-		OVERTIME_LABEL_TEXT,
-		maxi(10, int(11.0 * scale_factor)),
-		Color(1.0, 1.0, 230.0 / 255.0),
-		Color(100.0 / 255.0, 30.0 / 255.0, 5.0 / 255.0, 0.95),
+		ScoreboardTopMiniStakesLabel.label_center(rect, scale_factor),
+		ScoreboardTopMiniStakesLabel.resolve_text(stakes),
+		ScoreboardTopMiniStakesLabel.label_font_size(scale_factor),
+		ScoreboardTopMiniStakesLabel.LABEL_BODY_COLOR,
+		ScoreboardTopMiniStakesLabel.LABEL_SHADOW_COLOR,
 		DEUCE_GLOW_COLOR,
 		pulse if not lod_active else 0.0
 	)
