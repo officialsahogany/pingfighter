@@ -47,6 +47,8 @@ static func normalize_for_restore(
 		"aircraft_arrival_delay": max(0.0, float(snapshot.get("aircraft_arrival_delay", 0.0))),
 		"aircraft_direction": "right_to_left" if str(snapshot.get("aircraft_direction", "left_to_right")) == "right_to_left" else "left_to_right",
 		"aircraft_pos": _get_vector2(snapshot.get("aircraft_pos", defaults.get("aircraft_pos", Vector2.ZERO)), defaults.get("aircraft_pos", Vector2.ZERO)),
+		# 비행이 시작된 전장 폭(끝점·이동 시간·추락 클램프). 구형 세이브는 760 레거시 폭으로 복원한다.
+		"aircraft_play_width": max(1.0, float(snapshot.get("aircraft_play_width", defaults.get("aircraft_play_width", 760.0)))),
 		"aircraft_crashing": aircraft_crashing,
 		"aircraft_crash_elapsed": max(0.0, float(snapshot.get("aircraft_crash_elapsed", 0.0))),
 		"aircraft_crash_timer": max(0.0, float(snapshot.get("aircraft_crash_timer", 0.0))),

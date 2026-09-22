@@ -279,6 +279,7 @@ func apply_save_snapshot(snapshot: Dictionary, deps: Dictionary = {}) -> Diction
 		{
 			"radio_duration": _hold_feedback_state.get_radio_duration(),
 			"aircraft_pos": _aircraft_state.pos,
+			"aircraft_play_width": _aircraft_state.play_width,
 			"aircraft_crash_target_pos": _aircraft_state.crash_target_pos,
 		},
 		_aircraft_state.get_travel_duration(),

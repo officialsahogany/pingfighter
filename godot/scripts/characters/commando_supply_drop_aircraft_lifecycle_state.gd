@@ -5,10 +5,16 @@ const PYTHON_AIRCRAFT_ARRIVAL_MIN_FRAMES := 90
 const PYTHON_AIRCRAFT_ARRIVAL_MAX_FRAMES := 300
 const PYTHON_AIRCRAFT_SPEED_PX_PER_FRAME := 2.0
 
+const DEFAULT_PLAY_WIDTH := 760.0
 # Match the fire-support stealth lane: the aircraft starts at the screen edge
 # beyond the centered game canvas, while payloads remain clamped to the canvas.
-const AIRCRAFT_START_X := -360.0
-const AIRCRAFT_END_X := 1120.0
+# 풀블리드 전장(1334)은 전장이 곧 화면이라 같은 여백을 전장 폭 뒤에 붙인다: 끝점은 비행 시작에
+# 잡은 play_width 를 따르고(get_end_x), 760 레거시는 종전 1120 그대로다. 끝점을 760 상수에 두면
+# 와이드에서 항공기가 전장 안(x 1120)에서 사라지거나 거기서 불쑥 나타나고, 오른쪽 HUD(보스
+# 활주구슬 안쪽 ~1188)까지 물자를 실어 갈 수 없다.
+const AIRCRAFT_EDGE_MARGIN := 360.0
+const AIRCRAFT_START_X := -AIRCRAFT_EDGE_MARGIN
+const AIRCRAFT_END_X := DEFAULT_PLAY_WIDTH + AIRCRAFT_EDGE_MARGIN
 const AIRCRAFT_ALTITUDE_Y := 56.0
 const AIRCRAFT_SPEED_PIXELS_PER_SECOND := PYTHON_AIRCRAFT_SPEED_PX_PER_FRAME / FRAME_SECONDS
 const AIRCRAFT_COLLISION_SIZE := Vector2(96.0, 44.0)
@@ -16,9 +22,10 @@ const AIRCRAFT_INVULNERABLE_SECONDS := 0.25
 const AIRCRAFT_CRASH_SECONDS := 1.5
 const AIRCRAFT_CRASH_GROUND_Y := 660.0
 const AIRCRAFT_CRASH_DRIFT_X := 96.0
+const AIRCRAFT_CRASH_EDGE_INSET := 42.0
 const PAYLOAD_SPAWN_OFFSET := Vector2(0.0, 104.0)
-const DEFAULT_PLAY_WIDTH := 760.0
 
+var play_width := DEFAULT_PLAY_WIDTH
 var spawned := false
 var arrival_delay := 0.0
 var arrival_timer := 0.0
@@ -37,6 +44,7 @@ var flight_duration := get_travel_duration()
 
 
 func reset() -> void:
+	play_width = DEFAULT_PLAY_WIDTH
 	spawned = false
 	arrival_delay = 0.0
 	arrival_timer = 0.0
@@ -55,6 +63,8 @@ func reset() -> void:
 
 
 func begin(deps: Dictionary = {}) -> Dictionary:
+	# 비행 한 번은 시작 프레임의 전장 폭에 고정된다(끝점·이동 시간·추락 클램프·투하 게이트 폴백).
+	play_width = _get_play_width(deps, DEFAULT_PLAY_WIDTH)
 	spawned = false
 	arrival_delay = _get_arrival_delay(deps)
 	arrival_timer = arrival_delay
@@ -74,11 +84,13 @@ func begin(deps: Dictionary = {}) -> Dictionary:
 		"aircraft_arrival_delay": arrival_delay,
 		"aircraft_direction": direction,
 		"aircraft_pos": pos,
+		"aircraft_play_width": play_width,
 		"flight_duration": flight_duration,
 	}
 
 
 func restore(snapshot: Dictionary, active: bool) -> void:
+	play_width = _get_play_width(snapshot, play_width, "aircraft_play_width")
 	direction = _normalize_direction(str(snapshot.get("aircraft_direction", "left_to_right")))
 	var fallback_pos: Vector2 = get_start_pos()
 	crashing = bool(snapshot.get("aircraft_crashing", false))
@@ -112,6 +124,7 @@ func get_snapshot() -> Dictionary:
 		"aircraft_arrival_delay": arrival_delay,
 		"aircraft_direction": direction,
 		"aircraft_pos": pos,
+		"aircraft_play_width": play_width,
 		"aircraft_rect": get_collision_rect(),
 		"aircraft_crashing": crashing,
 		"aircraft_crash_elapsed": crash_elapsed,
@@ -210,7 +223,7 @@ func begin_crash(active: bool, source: String = "unknown") -> bool:
 	crash_start_pos = pos
 	var drift_sign: float = 1.0 if direction != "right_to_left" else -1.0
 	crash_target_pos = Vector2(
-		clamp(pos.x + AIRCRAFT_CRASH_DRIFT_X * drift_sign, 42.0, 718.0),
+		clamp(pos.x + AIRCRAFT_CRASH_DRIFT_X * drift_sign, AIRCRAFT_CRASH_EDGE_INSET, play_width - AIRCRAFT_CRASH_EDGE_INSET),
 		AIRCRAFT_CRASH_GROUND_Y
 	)
 	return true
@@ -274,12 +287,14 @@ func get_payload_drop_zone_elapsed_window(deps: Dictionary = {}) -> Vector2:
 	var enter_elapsed := 0.0
 	var exit_elapsed := 0.0
 	var speed: float = max(1.0, AIRCRAFT_SPEED_PIXELS_PER_SECOND)
+	var start_x: float = get_start_x()
+	var end_x: float = get_end_x()
 	if direction == "right_to_left":
-		enter_elapsed = (AIRCRAFT_END_X - (bounds.y - PAYLOAD_SPAWN_OFFSET.x)) / speed
-		exit_elapsed = (AIRCRAFT_END_X - (bounds.x - PAYLOAD_SPAWN_OFFSET.x)) / speed
+		enter_elapsed = (end_x - (bounds.y - PAYLOAD_SPAWN_OFFSET.x)) / speed
+		exit_elapsed = (end_x - (bounds.x - PAYLOAD_SPAWN_OFFSET.x)) / speed
 	else:
-		enter_elapsed = ((bounds.x - PAYLOAD_SPAWN_OFFSET.x) - AIRCRAFT_START_X) / speed
-		exit_elapsed = ((bounds.y - PAYLOAD_SPAWN_OFFSET.x) - AIRCRAFT_START_X) / speed
+		enter_elapsed = ((bounds.x - PAYLOAD_SPAWN_OFFSET.x) - start_x) / speed
+		exit_elapsed = ((bounds.y - PAYLOAD_SPAWN_OFFSET.x) - start_x) / speed
 	var travel_duration: float = get_travel_duration()
 	enter_elapsed = clamp(enter_elapsed, 0.0, travel_duration)
 	exit_elapsed = clamp(exit_elapsed, 0.0, travel_duration)
@@ -289,34 +304,46 @@ func get_payload_drop_zone_elapsed_window(deps: Dictionary = {}) -> Vector2:
 
 
 func get_payload_drop_gate_bounds(deps: Dictionary = {}) -> Vector2:
-	var play_width: float = max(1.0, float(deps.get("play_width", deps.get("width", DEFAULT_PLAY_WIDTH))))
-	var min_x: float = clamp(float(deps.get("commando_supply_drop_aircraft_center_min_x", 0.0)), 0.0, play_width)
-	var max_x: float = clamp(float(deps.get("commando_supply_drop_aircraft_center_max_x", play_width)), 0.0, play_width)
+	var gate_width: float = _get_play_width(deps, play_width)
+	var min_x: float = clamp(float(deps.get("commando_supply_drop_aircraft_center_min_x", 0.0)), 0.0, gate_width)
+	var max_x: float = clamp(float(deps.get("commando_supply_drop_aircraft_center_max_x", gate_width)), 0.0, gate_width)
 	if max_x < min_x:
-		var center_x: float = play_width * 0.5
+		var center_x: float = gate_width * 0.5
 		return Vector2(center_x, center_x)
 	return Vector2(min_x, max_x)
 
 
+func get_start_x() -> float:
+	return AIRCRAFT_START_X
+
+
+func get_end_x() -> float:
+	return play_width + AIRCRAFT_EDGE_MARGIN
+
+
 func get_start_pos() -> Vector2:
-	var start_x := AIRCRAFT_START_X
+	var start_x: float = get_start_x()
 	if direction == "right_to_left":
-		start_x = AIRCRAFT_END_X
+		start_x = get_end_x()
 	return Vector2(start_x, AIRCRAFT_ALTITUDE_Y)
 
 
 func get_travel_duration() -> float:
-	return absf(AIRCRAFT_END_X - AIRCRAFT_START_X) / max(1.0, AIRCRAFT_SPEED_PIXELS_PER_SECOND)
+	return absf(get_end_x() - get_start_x()) / max(1.0, AIRCRAFT_SPEED_PIXELS_PER_SECOND)
 
 
 func _update_visual() -> void:
 	var progress: float = clamp(flight_elapsed / max(0.001, get_travel_duration()), 0.0, 1.0)
-	var start_x := AIRCRAFT_START_X
-	var end_x := AIRCRAFT_END_X
+	var start_x: float = get_start_x()
+	var end_x: float = get_end_x()
 	if direction == "right_to_left":
-		start_x = AIRCRAFT_END_X
-		end_x = AIRCRAFT_START_X
+		start_x = get_end_x()
+		end_x = get_start_x()
 	pos = Vector2(lerpf(start_x, end_x, progress), AIRCRAFT_ALTITUDE_Y)
+
+
+func _get_play_width(source: Dictionary, fallback: float, key: String = "play_width") -> float:
+	return max(1.0, float(source.get(key, source.get("width", fallback))))
 
 
 func _get_arrival_delay(deps: Dictionary) -> float:

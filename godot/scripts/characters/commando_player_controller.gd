@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SmasherPlayerController := preload("res://scripts/characters/smasher_player_controller.gd")
+const CommandoSupplyDropRuntimeContext := preload("res://scripts/characters/commando_supply_drop_runtime_context.gd")
 
 var shared_controller: Object = SmasherPlayerController.new()
 
@@ -51,6 +52,9 @@ func update(
 	var supply_state: Object = deps.get("commando_supply_drop_state", null)
 	if not skill_input_locked and supply_state != null and supply_state.has_method("update_input"):
 		deps["commando_supply_drop_collision_context"] = _build_supply_drop_collision_context(player_pos, config, deps)
+		# 해동청 투하 구간·전장 폭: 조작 config 가 실어 온 공유 HUD 장애물(스킬카드 레일·보스 활주구슬)에서
+		# 매 프레임 읽는다(deps 는 프레임마다 새로 만들어지므로 여기서 실어야 물자 상태에 닿는다).
+		CommandoSupplyDropRuntimeContext.apply_drop_zone_deps(config, deps)
 		var supply_result: Dictionary = supply_state.update_input(
 			input_snapshot,
 			delta,

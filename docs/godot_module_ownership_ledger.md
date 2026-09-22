@@ -13914,3 +13914,24 @@ D1 rev6 preserves the opt-in gate:
 - 씰: `fx_particle_layer_compat_fallback_smoke`(CI/pre-push 등재). 실렌더:
   `tools/run_fx_particle_layer_compat_visual_qa.ps1 -Renderer gl_compatibility|mobile`
   (2020x1246, 폴백/raw-GPU 반증/실호스트 꼬리 차분).
+
+## 2026-09-22 해동청(호란 물자투하) 투하 범위 = 스킬카드 안쪽 ~ 보스 활주구슬 안쪽
+
+- `scripts/characters/commando_supply_drop_runtime_context.gd`
+  `apply_drop_zone_deps(config, deps)` 가 조작 config 의 공유 HUD 장애물 목록
+  (`hud_obstacles`, 공 범퍼와 같은 rect)에서 왼쪽 보스 스킬카드 면/트레이 캡의
+  오른쪽 끝과 오른쪽 보스 활주구슬(`boss_orb`) 원의 왼쪽 끝을 읽어 항공기 투하
+  게이트(`commando_supply_drop_aircraft_center_min/max_x`)와 낙하 지점 클램프
+  (`commando_supply_drop_center_min/max_x`) 두 키 쌍 + `play_width` 를 deps 에
+  싣는다. 목록 동일성 캐시(프레임당 재스캔 없음). 한쪽만 있으면 그쪽만 안전
+  여백으로 대체, 목록이 없는 760 레거시는 키 집합·값 모두 종전 기본 유지.
+- `scripts/characters/commando_player_controller.gd` 가 `update_input` 직전에
+  위 producer 를 부른다(deps 는 프레임마다 새로 만들어진다).
+- `scripts/characters/commando_supply_drop_aircraft_lifecycle_state.gd`
+  비행 시작 프레임의 `play_width` 를 잡아 끝점(`get_end_x` = 폭 + 360)·이동
+  시간·추락 x 클램프·투하 게이트 폴백이 폭을 따른다(760 은 종전 1120 그대로).
+  스냅샷/코덱 키 `aircraft_play_width`(구형 세이브는 760 복원).
+- 씰 `tests/commando_supply_drop_hud_drop_zone_smoke.gd`(CI/pre-push 등재):
+  공유 목록 → 구간 162/1188, 생산 config 빌더 → 컨트롤러 실경로 deps, 좌/우
+  전 비행 낙하 x 전부 구간 안 + 항공기가 1120 을 지나 전장 밖까지 비행,
+  구간 키 제거 반증(첫 낙하 138 < 162), 760 레거시 불변, 세이브 왕복.
