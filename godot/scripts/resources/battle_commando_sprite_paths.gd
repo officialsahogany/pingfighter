@@ -30,6 +30,11 @@ const COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := "res://assets/sprites/cha
 const COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_attack_club_strike_p2p_v1_4x2_160.png"
 # 임시 무기 오버레이: AutoSprite 조준 포즈에서 잘라낸 단총통(위를 향함, 코덱스 리디자인 전까지).
 const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := "res://assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png"
+const COMMANDO_WEAPON_AIM_DAN_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongtong_v1.png"
+const COMMANDO_WEAPON_AIM_SAMAN_SOKCHONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_saman_sokchong_v1.png"
+const COMMANDO_WEAPON_AIM_YEONJU_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png"
+const COMMANDO_WEAPON_AIM_TUMANG_CHONGTONG_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png"
+const COMMANDO_WEAPON_AIM_SINGI_HWAJEON_PATH := "res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png"
 
 # 트윈스틱 조준 무기 오버레이 등록부: 텍스처 키 -> 경로. 로더(battle_resources)가 이 사전을
 # 그대로 돌며 스펙을 만들고, `commando_aim_anchor_table.WEAPON_OVERLAYS` 의 `texture_key` 가
@@ -38,6 +43,11 @@ const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := "res://assets/sprites/characters/c
 # (GRT-004) 아트가 실제로 들어온 뒤에 등재한다. 씰: commando_twin_stick_aim_smoke.
 const COMMANDO_WEAPON_AIM_OVERLAY_PATHS := {
 	"commando_weapon_aim_hand_cannon": COMMANDO_WEAPON_AIM_HAND_CANNON_PATH,
+	"commando_weapon_aim_dan_chongtong": COMMANDO_WEAPON_AIM_DAN_CHONGTONG_PATH,
+	"commando_weapon_aim_saman_sokchong": COMMANDO_WEAPON_AIM_SAMAN_SOKCHONG_PATH,
+	"commando_weapon_aim_yeonju_chongtong": COMMANDO_WEAPON_AIM_YEONJU_CHONGTONG_PATH,
+	"commando_weapon_aim_tumang_chongtong": COMMANDO_WEAPON_AIM_TUMANG_CHONGTONG_PATH,
+	"commando_weapon_aim_singi_hwajeon": COMMANDO_WEAPON_AIM_SINGI_HWAJEON_PATH,
 }
 
 # Commando weapon-action sheets are 4x2 grids. They appear only during the

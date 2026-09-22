@@ -1,0 +1,3 @@
+BATCH1_CHILD_PRIORITY pid=26408 before=BelowNormal verified=BelowNormal
+BATCH1_CHILD_PRIORITY pid=11528 before=BelowNormal verified=BelowNormal
+BATCH1_CHILD_PRIORITY pid=11528 before=AboveNormal verified=BelowNormal

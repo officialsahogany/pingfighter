@@ -9,8 +9,8 @@ extends RefCounted
 #   overlay_top_left = anchor - pivot            (각 0 일 때)
 #   회전은 anchor 를 축으로 aim_angle(0 = 위, + = 오른쪽)만큼.
 #   muzzle_source   = anchor + rotate(muzzle - pivot, aim_angle)   ← 발사 기하 총구(셀 좌표)
-# 임시 오버레이: 단총통/삼안속총은 AutoSprite 포즈에서 잘라낸 단총통, 나머지는 옛 b2v2 원근
-# 스프라이트(링피아풍, 코덱스 리디자인 전까지).
+# 배치 1 오버레이: 단총통·삼안속총·연주총통·투망총통·신기화전은 환격전 회화 원화.
+# 범위 밖인 bazooka·bowling_trap·suicide_drone 은 옛 b2v2 원근 스프라이트를 유지한다.
 
 const BAND_LEFT := "left"
 const BAND_CENTER := "center"
@@ -59,34 +59,34 @@ const FRAME_ANCHORS := {
 # 무기 오버레이. draw_size / pivot / muzzle 은 셀(160) 단위. 텍스처는 위를 향한 무기 그림.
 const WEAPON_OVERLAYS := {
 	"pistol": {
-		"texture_key": "commando_weapon_aim_hand_cannon",
-		"draw_size": Vector2(12.0, 34.0),
-		"pivot": Vector2(6.0, 31.0),
-		"muzzle": Vector2(6.0, 1.0),
+		"texture_key": "commando_weapon_aim_dan_chongtong",
+		"draw_size": Vector2(14.0, 34.0),
+		"pivot": Vector2(7.0, 30.0),
+		"muzzle": Vector2(7.0, 2.0),
 	},
 	"commando_pistol": {
-		"texture_key": "commando_weapon_aim_hand_cannon",
-		"draw_size": Vector2(12.0, 34.0),
-		"pivot": Vector2(6.0, 31.0),
-		"muzzle": Vector2(6.0, 1.0),
+		"texture_key": "commando_weapon_aim_saman_sokchong",
+		"draw_size": Vector2(18.0, 32.0),
+		"pivot": Vector2(9.0, 28.0),
+		"muzzle": Vector2(9.0, 2.0),
 	},
 	"ak47": {
-		"texture_key": "commando_weapon_b2v2_ak47",
-		"draw_size": Vector2(30.0, 76.0),
-		"pivot": Vector2(15.0, 58.0),
-		"muzzle": Vector2(15.0, 2.0),
+		"texture_key": "commando_weapon_aim_yeonju_chongtong",
+		"draw_size": Vector2(20.0, 52.0),
+		"pivot": Vector2(10.0, 45.0),
+		"muzzle": Vector2(10.0, 2.0),
 	},
 	"net_gun": {
-		"texture_key": "commando_weapon_b2v2_net_gun",
-		"draw_size": Vector2(30.0, 68.0),
-		"pivot": Vector2(15.0, 54.0),
-		"muzzle": Vector2(15.0, 2.0),
+		"texture_key": "commando_weapon_aim_tumang_chongtong",
+		"draw_size": Vector2(26.0, 40.0),
+		"pivot": Vector2(13.0, 35.0),
+		"muzzle": Vector2(13.0, 3.0),
 	},
 	"fire_support": {
-		"texture_key": "commando_weapon_b2v2_bazooka",
-		"draw_size": Vector2(24.0, 84.0),
-		"pivot": Vector2(12.0, 62.0),
-		"muzzle": Vector2(12.0, 2.0),
+		"texture_key": "commando_weapon_aim_singi_hwajeon",
+		"draw_size": Vector2(30.0, 44.0),
+		"pivot": Vector2(15.0, 39.0),
+		"muzzle": Vector2(15.0, 3.0),
 	},
 	"bazooka": {
 		"texture_key": "commando_weapon_b2v2_bazooka",

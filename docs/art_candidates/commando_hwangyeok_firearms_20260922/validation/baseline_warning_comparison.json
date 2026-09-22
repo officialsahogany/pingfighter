@@ -1,0 +1,12 @@
+{
+  "identical": true,
+  "warnings": [
+    "WARNING: [TowerAscent] floor1_identity rejected: authoritative map_seed is missing",
+    "WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'",
+    "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_biyeon_imagegen_v1.png",
+    "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_ure_imagegen_v1.png",
+    "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_danhong_imagegen_v1.png",
+    "WARNING: Settlement texture missing at res://assets/sprites/tower/map_icons/boss_mukhyeon_imagegen_v1.png",
+    "WARNING: ObjectDB instances leaked at exit (run with --verbose for details)."
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "source_directory": "E:\\codex_tmp\\bosspong_commando_hwangyeok_firearms_20260922\\godot\\.tmp\\horan_twin_stick_candidate_38668_20260922143830840",
+  "terminal": "horan_twin_stick_windowed_qa: ok captures=21 root=760x750",
+  "png_files": 24,
+  "captures": [
+    {
+      "file": "aim_idle_center.png",
+      "bytes": 882127,
+      "sha256": "6898fbe69ca09df726a8504ef9bade9258b00a336f195c16ba190e740c74e817"
+    },
+    {
+      "file": "aim_idle_center_no_overlay.png",
+      "bytes": 883824,
+      "sha256": "d872675d3297c544407bff0c47c4fce47f41f95f4b2e128c95727fb3a8a01f7a"
+    },
+    {
+      "file": "aim_idle_center_with_again.png",
+      "bytes": 883901,
+      "sha256": "503a5b6745a9fe82077a19f84748356c47e44131f08df6c542f3d7e4cfc54dab"
+    },
+    {
+      "file": "aim_idle_left.png",
+      "bytes": 884079,
+      "sha256": "e7191335b68e4a0ba9a741955ea95880ba4d7145e15a3303be6fa3e8871844c3"
+    },
+    {
+      "file": "aim_idle_left_no_overlay.png",
+      "bytes": 883943,
+      "sha256": "c14269232cd75ad5c453708f95e91dacd9152bf3db53bbafa7d0ec648cad5839"
+    },
+    {
+      "file": "aim_idle_left_with_again.png",
+      "bytes": 884081,
+      "sha256": "a77c0b048c5acf0d77b9605e6509bbe2b27031328b0108a7abacf317061b17f8"
+    },
+    {
+      "file": "aim_idle_right.png",
+      "bytes": 884216,
+      "sha256": "8e37596055a0312609ca68daf51b61710039dc9f81d17753174635d4cc4d5313"
+    },
+    {
+      "file": "aim_idle_right_no_overlay.png",
+      "bytes": 884080,
+      "sha256": "8d21026f26ab3aa395d0dfd3eeaf9163ab8d6f8f9e6b4b5b63aa1a7b749a5070"
+    },
+    {
+      "file": "aim_idle_right_with_again.png",
+      "bytes": 884216,
+      "sha256": "8e37596055a0312609ca68daf51b61710039dc9f81d17753174635d4cc4d5313"
+    },
+    {
+      "file": "aim_walk_left_right.png",
+      "bytes": 884190,
+      "sha256": "e9d818f238beb297f00b9ffe21c1d3c965de1226aa258bb812e4dba63189a92f"
+    },
+    {
+      "file": "aim_walk_right_center.png",
+      "bytes": 883831,
+      "sha256": "3c3e76b7a743210632105c8555c79500690dc2ce2806ef36c2ee5ba47e1557dc"
+    },
+    {
+      "file": "aim_walk_right_left.png",
+      "bytes": 883921,
+      "sha256": "5e65a03a7607704a3b79b3a9f52f8c12f352e87933cbf68052948f4cb3f8d2ad"
+    },
+    {
+      "file": "club_strike_left.png",
+      "bytes": 884316,
+      "sha256": "d857f24f6f475152e337f383130b8014167a45b35d82a9c52cdc3ee6c33338fd"
+    },
+    {
+      "file": "club_strike_right.png",
+      "bytes": 884246,
+      "sha256": "6578dee0d264158dae3d407d48d3c9cf32cb4b61d87585b5faa6cee5cb356263"
+    },
+    {
+      "file": "dash_recovery_end.png",
+      "bytes": 883044,
+      "sha256": "1489df138772a605343d52a1ce3e8a2f6f59504fe741691727165fbfc92550c4"
+    },
+    {
+      "file": "dash_recovery_mid.png",
+      "bytes": 883331,
+      "sha256": "064a7b5b69322629b50d51ae82bfd5aa83d6390a66ff6443388b04c7abf7fadb"
+    },
+    {
+      "file": "dash_recovery_start.png",
+      "bytes": 883808,
+      "sha256": "b010fc5888906b6105d55a20bdfadc0078189943adce7e0296a92c57864c6d2c"
+    },
+    {
+      "file": "dash_sprint_left_entry.png",
+      "bytes": 884740,
+      "sha256": "0616706dadc788d91b238992e89721a81dd02ba187e6f81aa040d6a2bd8b619c"
+    },
+    {
+      "file": "dash_sprint_left_hold.png",
+      "bytes": 884956,
+      "sha256": "3d9915e9f7f8720092758dca5a2473d864fd51d5036fac4eeac05513ee28dfc4"
+    },
+    {
+      "file": "dash_sprint_right_hold.png",
+      "bytes": 884938,
+      "sha256": "5b7c83ccbb8cfa5e10ea245708a5b0e96de0070a7c5d3ff35b017ad6599e05fe"
+    },
+    {
+      "file": "fire_recoil.png",
+      "bytes": 884497,
+      "sha256": "1bf4d0018a3eded1437062cbcb9b893d3e165e826b7b09d7ab05f152fe09861c"
+    },
+    {
+      "file": "fire_recoil_no_overlay.png",
+      "bytes": 884431,
+      "sha256": "bdd09080841ba8227d5b739136a69d73b6a6aca83a5bba3a7354667377d40098"
+    },
+    {
+      "file": "fire_recoil_with_again.png",
+      "bytes": 884482,
+      "sha256": "fd4f2090bb20df52e43138ebcadc2e6025f2a8a3c70c34adfa6310c9af664878"
+    },
+    {
+      "file": "fire_windup.png",
+      "bytes": 883867,
+      "sha256": "88041d492a517b8887be022a1360d7f155a40a61e8121f67f9ff33db133ff69e"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "result": "PASS",
+  "assets": 9,
+  "uids_unique": 9,
+  "bom_count": 0,
+  "fixed_anchors": 5,
+  "rows": [
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongtong_v1.png",
+      "png_sha256": "1e7a180018b98f53046d4c0e906cc44cce554c6c332a562695b413cfe7155e27",
+      "uid": "uid://3y6vgxcclf5a",
+      "import_sha256": "262a4158ea0f299fda328b67b859ab2a2396affc9316976ea50f2c6275bd5075",
+      "artifact": ".godot/imported/commando_weapon_aim_dan_chongtong_v1.png-14a78c7f425f11275ce90c131b06a75b.ctex",
+      "artifact_sha256": "26a9a1b90f761d5c284d06aa4a9c2127af44fc0fe70d7012b9d4d9df9d4fc3b7"
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_saman_sokchong_v1.png",
+      "png_sha256": "6135b62b169d368636a282d6f236bb1a7ea543688f3435e61f79bbed2124c854",
+      "uid": "uid://cc3r3h6tfs7xq",
+      "import_sha256": "bdad8a90ef1962e355d6c139b6a203cff99b6db0a426ccca6890693af192bf3d",
+      "artifact": ".godot/imported/commando_weapon_aim_saman_sokchong_v1.png-bba8b4a9c8357153010a8733ac4a1d0a.ctex",
+      "artifact_sha256": "f2efa429520d28c30e35ef2a86afc2ce56bf2058d02e7532eecd7f67cbb2d1cb"
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png",
+      "png_sha256": "6a47d8e62092b78909d3cd0c26abaa69b96bf4a142e84ce5204c3d1a7c9fc0d7",
+      "uid": "uid://c1rbf2bpsxu0y",
+      "import_sha256": "6240316ebd65c11afbfb3d11f1359c7ba70bd0aef1dbd4abd6f4ee83c400d98e",
+      "artifact": ".godot/imported/commando_weapon_aim_yeonju_chongtong_v1.png-313b519fe122364069d6738257f1c683.ctex",
+      "artifact_sha256": "1262fe40e266b902a221b031fd244e6c30386ee5d9d117a714e992d515d325ec"
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png",
+      "png_sha256": "411df76c04cf9b45b7c4e8b673a981766762119212cfae2c32aa55a5dc602dbe",
+      "uid": "uid://m4dbafy7ahwb",
+      "import_sha256": "300d60b6e866fe48952d9a737baeba620dbdf5c7abb778b3142efed8defe4fd2",
+      "artifact": ".godot/imported/commando_weapon_aim_tumang_chongtong_v1.png-541bf297465ad65b46690e7c0cbd268b.ctex",
+      "artifact_sha256": "c61ee2c988c993481a56f7b1ad24103a8cb3a37c36348a50f4806f8e96b593e3"
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png",
+      "png_sha256": "0811d68f3e242bf9bef49bce69f1919752cc6f8d0bce81779a82ec6b811ba8cc",
+      "uid": "uid://dvr7mbi28xlpe",
+      "import_sha256": "0a11b98d685d2f9159ef392a66f3498bc2dab25e4695c8ff4052414d60d11af3",
+      "artifact": ".godot/imported/commando_weapon_aim_singi_hwajeon_v1.png-bb5ec94e602b7a50b9140b1a9b28c406.ctex",
+      "artifact_sha256": "d241b57e47c10bfa19c2cd5adde47fc13b857ee45583caeff98106e054fd0cdc"
+    },
+    {
+      "path": "assets/sprites/skills/commando_pistol_skill_orb_hwangyeok_v1.png",
+      "png_sha256": "859a94acb3cf18bbef42aa7e56e4648a0642dbb351ad479afe58388cf69a7c40",
+      "uid": "uid://dv0n14m2ot5bo",
+      "import_sha256": "812c09c2be60b0d0fff587a937700c57f46c9c73bb814b23b290669d7500bf30",
+      "artifact": ".godot/imported/commando_pistol_skill_orb_hwangyeok_v1.png-17a52581d3d1d987933156c9318bd785.ctex",
+      "artifact_sha256": "c6445398e9da24d6b8c7ecf8a6e399bc8f440ef99bbb5e9f94229909b04cbe37"
+    },
+    {
+      "path": "assets/sprites/skills/commando_ak47_skill_orb_hwangyeok_v1.png",
+      "png_sha256": "f595bb573108db78e790a6353cb10330f87175fffbe6c935d54f2b2a0fe7907c",
+      "uid": "uid://5e6mm353brbe",
+      "import_sha256": "a94aefd43027046f3704a5b22346ae9a9679b0ef47cb478ce115702361f677cd",
+      "artifact": ".godot/imported/commando_ak47_skill_orb_hwangyeok_v1.png-bbdb7a8bd162e4f5514efe7a4e03558d.ctex",
+      "artifact_sha256": "a342a0b0f38f31a6bf009d8bc018b19ff46a1e817053df051a28b530afc732be"
+    },
+    {
+      "path": "assets/sprites/skills/commando_net_gun_skill_orb_hwangyeok_v1.png",
+      "png_sha256": "8db151c84280d0dd7c73c13107ffd55445fcc689ba5080d1050a8eb22c752aa2",
+      "uid": "uid://cwrba16vl61d6",
+      "import_sha256": "0ab05c38203b9a001bf793df1eef75ae8ba317e689411f6860a2227c369aea76",
+      "artifact": ".godot/imported/commando_net_gun_skill_orb_hwangyeok_v1.png-d0b3d17a48cbd86165743254eb650766.ctex",
+      "artifact_sha256": "dc04ad1cc819f85a3ebc78a153df5f48f27d397fe258634355ea649352b904b7"
+    },
+    {
+      "path": "assets/sprites/skills/commando_fire_support_skill_orb_hwangyeok_v1.png",
+      "png_sha256": "c4ce7e7212fd37163f1516c4f7d8e515b43d2b88605bd1a55b725bc8206d3caf",
+      "uid": "uid://b5xyqam38tr7w",
+      "import_sha256": "19f7c8207d6147e194e008cc41b4666bd800d43b8f7242502ee8911a36f78328",
+      "artifact": ".godot/imported/commando_fire_support_skill_orb_hwangyeok_v1.png-0bb2fdf77c2695e5706c33bb30a3c5c8.ctex",
+      "artifact_sha256": "9d98effb085cf368305d18680b04cb1ed77f004cdd9e132f69b507607a3ac352"
+    }
+  ]
+}

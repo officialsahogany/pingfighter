@@ -1,0 +1,31 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_twin_stick_aim_smoke: ok
+
+==> res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+BATCH1_OVERLAY_LOADED pistol res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongto
+ng_v1.png (224.0, 544.0)
+BATCH1_OVERLAY_LOADED commando_pistol res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_sa
+man_sokchong_v1.png (288.0, 512.0)
+BATCH1_OVERLAY_LOADED ak47 res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongt
+ong_v1.png (320.0, 832.0)
+BATCH1_OVERLAY_LOADED net_gun res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_cho
+ngtong_v1.png (416.0, 640.0)
+BATCH1_OVERLAY_LOADED fire_support res://assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi
+_hwajeon_v1.png (480.0, 704.0)
+BATCH1_ORB_LOADED commando_pistol res://assets/sprites/skills/commando_pistol_skill_orb_hwangyeok_v1.png
+BATCH1_ORB_LOADED ak47 res://assets/sprites/skills/commando_ak47_skill_orb_hwangyeok_v1.png
+BATCH1_ORB_LOADED net_gun res://assets/sprites/skills/commando_net_gun_skill_orb_hwangyeok_v1.png
+BATCH1_ORB_LOADED fire_support res://assets/sprites/skills/commando_fire_support_skill_orb_hwangyeok_v1.png
+horan_batch1_resources_smoke: ok
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.

@@ -1,0 +1,27 @@
+--- a/godot/tests/commando_twin_stick_aim_smoke.gd
++++ b/godot/tests/commando_twin_stick_aim_smoke.gd
+@@ -140 +140 @@
+-	var expected_muzzle: Vector2 = CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0) + Vector2(0.0, -30.0).rotated(deg_to_rad(45.0))
++	var expected_muzzle: Vector2 = CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0) + Vector2(0.0, -28.0).rotated(deg_to_rad(45.0))
+@@ -184 +184 @@
+-	_expect(pistol.get("draw_size", Vector2.ZERO) == Vector2(12.0, 34.0) and pistol.get("pivot", Vector2.ZERO) == Vector2(6.0, 31.0) and pistol.get("muzzle", Vector2.ZERO) == Vector2(6.0, 1.0), "hand cannon overlay dims")
++	_expect(pistol.get("draw_size", Vector2.ZERO) == Vector2(14.0, 34.0) and pistol.get("pivot", Vector2.ZERO) == Vector2(7.0, 30.0) and pistol.get("muzzle", Vector2.ZERO) == Vector2(7.0, 2.0), "dan chongtong fixed overlay dims")
+@@ -186 +186 @@
+-	_expect(str(CommandoAimAnchorTable.get_weapon_overlay("ak47").get("texture_key", "")) == "commando_weapon_b2v2_ak47", "ak47 uses the b2v2 perspective sprite until the redesign")
++	_expect(str(CommandoAimAnchorTable.get_weapon_overlay("ak47").get("texture_key", "")) == "commando_weapon_aim_yeonju_chongtong", "ak47 uses the hwangyeok yeonju overlay")
+@@ -299,2 +299,2 @@
+-	_expect(idle_right.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_hand_cannon"), "pistol overlay = hand cannon")
+-	_expect(idle_right.get("commando_aim_overlay_draw_size", Vector2.ZERO) == Vector2(12.0, 34.0), "overlay draw size flows through")
++	_expect(idle_right.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_dan_chongtong"), "pistol overlay = dan chongtong")
++	_expect(idle_right.get("commando_aim_overlay_draw_size", Vector2.ZERO) == Vector2(14.0, 34.0), "overlay draw size flows through")
+@@ -321 +321 @@
+-	# 무기별 오버레이: ak47 은 b2v2 텍스처.
++	# 무기별 오버레이: ak47 은 환격전 연주총통 텍스처.
+@@ -323 +323 @@
+-	_expect(ak_context.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_b2v2_ak47"), "ak47 overlay = b2v2 ak47 sprite")
++	_expect(ak_context.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_yeonju_chongtong"), "ak47 overlay = yeonju chongtong sprite")
+--- a/godot/tests/horan_twin_stick_windowed_qa.gd
++++ b/godot/tests/horan_twin_stick_windowed_qa.gd
+@@ -16 +16 @@
+-const OVERLAY_TEXTURE_KEY := "commando_weapon_aim_hand_cannon"
++const OVERLAY_TEXTURE_KEY := "commando_weapon_aim_dan_chongtong"

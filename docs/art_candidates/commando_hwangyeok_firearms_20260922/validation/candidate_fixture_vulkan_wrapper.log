@@ -1,0 +1,25 @@
+BATCH1_CANDIDATE_PRIORITY=BelowNormal
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+HORAN_CAPTURE aim_idle_center source=horan_rear_aim_idle_center_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_center inside=54 outside=0 animated=0 muzzle_screen=(381.1394, 389.6852)
+HORAN_CAPTURE aim_idle_left source=horan_rear_aim_idle_left_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_left inside=70 outside=0 animated=0 muzzle_screen=(354.2495, 407.6888)
+HORAN_CAPTURE aim_idle_right source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_right inside=69 outside=0 animated=0 muzzle_screen=(404.1553, 404.8402)
+HORAN_CAPTURE aim_walk_left_right source=horan_rear_aim_walk_left_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE aim_walk_right_left source=horan_rear_aim_walk_right_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE aim_walk_right_center source=horan_rear_aim_walk_right_center_p2p_v1_4x2_160.png
+HORAN_CAPTURE fire_windup source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE fire_recoil source=horan_rear_aim_idle_right_p2p_v1_4x2_160.png
+HORAN_OVERLAY fire_recoil inside=334 outside=0 animated=754 muzzle_screen=(479.3507, 404.8331)
+HORAN_CAPTURE dash_sprint_left_entry source=horan_rear_dash_sprint_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_sprint_left_hold source=horan_rear_dash_sprint_left_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_sprint_right_hold source=horan_rear_dash_sprint_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_start source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_mid source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE dash_recovery_end source=horan_rear_dash_recover_right_p2p_v1_4x2_160.png
+HORAN_CAPTURE club_strike_right source=horan_rear_attack_club_strike_p2p_v1_4x2_160.png
+HORAN_CAPTURE club_strike_left source=horan_rear_attack_club_strike_p2p_v1_4x2_160.png
+horan_twin_stick_windowed_qa: ok captures=21 root=760x750
+BATCH1_CANDIDATE_VULKAN_PASS exit=0 output=E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot\.tmp\horan_twin_stick_candidate_38668_20260922143830840

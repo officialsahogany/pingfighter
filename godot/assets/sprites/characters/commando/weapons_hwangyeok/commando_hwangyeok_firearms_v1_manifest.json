@@ -1,0 +1,413 @@
+{
+  "schema": 1,
+  "batch": 1,
+  "base_head": "7282704e345bcf44b42f6fb415fa27c1aa3c9916",
+  "generator": "built-in image_gen",
+  "source_pixels_per_cell": 16,
+  "postprocess": "Offline connected alpha speck removal, fixed-canvas affine placement and premultiplied resampling; no procedural painting.",
+  "assets": [
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongtong_v1.png",
+      "sha256": "1e7a180018b98f53046d4c0e906cc44cce554c6c332a562695b413cfe7155e27",
+      "canvas": [
+        224,
+        544
+      ],
+      "alpha_bbox": [
+        48,
+        22,
+        206,
+        528
+      ],
+      "transparent_margins": [
+        48,
+        22,
+        18,
+        16
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "weapon_id": "pistol",
+      "pivot": [
+        112,
+        480
+      ],
+      "muzzle": [
+        112,
+        32
+      ],
+      "texture_key": "commando_weapon_aim_dan_chongtong",
+      "prompt_summary": "Short dark matchlock; three bamboo bands; blackwood grip; cinnabar tassel; one match ember.",
+      "raw_file": "exec-5a114460-15f8-47a7-b198-8b4a98c8b734.png",
+      "raw_sha256": "2d8fa08a4c640e5c8fe8acad54bd0cd97ddb44012b101a718f771cd1b5d47fd8",
+      "source_muzzle": [
+        399,
+        237
+      ],
+      "source_grip": [
+        399,
+        1530
+      ],
+      "offline_scale": [
+        0.56,
+        0.34648105181747874
+      ],
+      "anchor_alpha": {
+        "pivot": 253,
+        "muzzle": 253
+      }
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_saman_sokchong_v1.png",
+      "sha256": "6135b62b169d368636a282d6f236bb1a7ea543688f3435e61f79bbed2124c854",
+      "canvas": [
+        288,
+        512
+      ],
+      "alpha_bbox": [
+        50,
+        16,
+        238,
+        494
+      ],
+      "transparent_margins": [
+        50,
+        16,
+        50,
+        18
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "weapon_id": "commando_pistol",
+      "pivot": [
+        144,
+        448
+      ],
+      "muzzle": [
+        144,
+        32
+      ],
+      "texture_key": "commando_weapon_aim_saman_sokchong",
+      "prompt_summary": "Three clover muzzle holes; two bamboo bands; iron binding; squat barrel; navy knot.",
+      "raw_file": "exec-46a37b04-1652-421a-8f6d-20f52033ec8d.png",
+      "raw_sha256": "f58cf46792b0ce133af16c4cca420e56a54ced142f3763e75f69ee378534cd6e",
+      "source_muzzle": [
+        470,
+        145
+      ],
+      "source_grip": [
+        470,
+        1450
+      ],
+      "offline_scale": [
+        0.42,
+        0.31877394636015327
+      ],
+      "anchor_alpha": {
+        "pivot": 253,
+        "muzzle": 253
+      }
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png",
+      "sha256": "6a47d8e62092b78909d3cd0c26abaa69b96bf4a142e84ce5204c3d1a7c9fc0d7",
+      "canvas": [
+        320,
+        832
+      ],
+      "alpha_bbox": [
+        126,
+        27,
+        274,
+        786
+      ],
+      "transparent_margins": [
+        126,
+        27,
+        46,
+        46
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "weapon_id": "ak47",
+      "pivot": [
+        160,
+        720
+      ],
+      "muzzle": [
+        160,
+        32
+      ],
+      "texture_key": "commando_weapon_aim_yeonju_chongtong",
+      "prompt_summary": "Long bamboo-banded repeating cannon; round chamber drum; cinnabar spiral; soot muzzle.",
+      "raw_file": "exec-d68ddedd-1c2f-42a1-ae56-69e2375f45e9.png",
+      "raw_sha256": "50c9e3f693c308e8e10ffa03d9cfbb137dcd805c75c8fb07c2bbb9ac4aa90df2",
+      "source_muzzle": [
+        389,
+        60
+      ],
+      "source_grip": [
+        389,
+        1740
+      ],
+      "offline_scale": [
+        0.65,
+        0.4095238095238095
+      ],
+      "anchor_alpha": {
+        "pivot": 253,
+        "muzzle": 253
+      }
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png",
+      "sha256": "411df76c04cf9b45b7c4e8b673a981766762119212cfae2c32aa55a5dc602dbe",
+      "canvas": [
+        416,
+        640
+      ],
+      "alpha_bbox": [
+        21,
+        19,
+        396,
+        615
+      ],
+      "transparent_margins": [
+        21,
+        19,
+        20,
+        25
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "weapon_id": "net_gun",
+      "pivot": [
+        208,
+        560
+      ],
+      "muzzle": [
+        208,
+        48
+      ],
+      "texture_key": "commando_weapon_aim_tumang_chongtong",
+      "prompt_summary": "Wide upright trumpet muzzle; folded moss-green hemp net; four lead weights; two bamboo bands.",
+      "raw_file": "exec-cb35eb4d-5358-4c17-809c-2c3cc4e40dd0.png",
+      "raw_sha256": "d98ee1cd4973a6566aaacd9cb35d8a5850036e297f12b01102a60347840948ff",
+      "source_muzzle": [
+        505,
+        130
+      ],
+      "source_grip": [
+        505,
+        1350
+      ],
+      "offline_scale": [
+        0.415,
+        0.419672131147541
+      ],
+      "anchor_alpha": {
+        "pivot": 253,
+        "muzzle": 253
+      }
+    },
+    {
+      "path": "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png",
+      "sha256": "0811d68f3e242bf9bef49bce69f1919752cc6f8d0bce81779a82ec6b811ba8cc",
+      "canvas": [
+        480,
+        704
+      ],
+      "alpha_bbox": [
+        28,
+        45,
+        453,
+        685
+      ],
+      "transparent_margins": [
+        28,
+        45,
+        27,
+        19
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "weapon_id": "fire_support",
+      "pivot": [
+        240,
+        624
+      ],
+      "muzzle": [
+        240,
+        48
+      ],
+      "texture_key": "commando_weapon_aim_singi_hwajeon",
+      "prompt_summary": "Seven fanned fire-arrows; blackwood lattice; paper powder tubes; orange-red paper feathers; match ember.",
+      "raw_file": "exec-f890cda0-143f-4729-8dff-4409af82b02e.png",
+      "raw_sha256": "d0316bbba256a07841a5db95d09d8c2cbf4fc1df5f8786b0391c4c890b2638ed",
+      "source_muzzle": [
+        517,
+        80
+      ],
+      "source_grip": [
+        517,
+        1305
+      ],
+      "offline_scale": [
+        0.45,
+        0.47020408163265304
+      ],
+      "anchor_alpha": {
+        "pivot": 253,
+        "muzzle": 241
+      }
+    },
+    {
+      "path": "assets/sprites/skills/commando_pistol_skill_orb_hwangyeok_v1.png",
+      "sha256": "859a94acb3cf18bbef42aa7e56e4648a0642dbb351ad479afe58388cf69a7c40",
+      "canvas": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        48,
+        48,
+        1206,
+        1206
+      ],
+      "transparent_margins": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skill_id": "commando_pistol",
+      "pivot": null,
+      "muzzle": null,
+      "raw_file": "exec-07a879e4-7424-4ead-80c0-7b075dfdccc4.png",
+      "raw_sha256": "663fa68966c5a5ef082e29ea923296c11954c1bc3b1ab6a61fa49c4dc0333125",
+      "prompt_summary": "One diagonal Joseon firearm, one thin gold ring, deep indigo watercolor interior, single mist wisp #c8b478."
+    },
+    {
+      "path": "assets/sprites/skills/commando_ak47_skill_orb_hwangyeok_v1.png",
+      "sha256": "f595bb573108db78e790a6353cb10330f87175fffbe6c935d54f2b2a0fe7907c",
+      "canvas": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        48,
+        48,
+        1206,
+        1206
+      ],
+      "transparent_margins": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skill_id": "ak47",
+      "pivot": null,
+      "muzzle": null,
+      "raw_file": "exec-83e0420b-56be-4ff8-b897-d0f57b0986ce.png",
+      "raw_sha256": "d1d60bccdb1f202308684102f5442fc28052a5ac2a0d42c6652992a540b0a0a0",
+      "prompt_summary": "One diagonal Joseon firearm, one thin gold ring, deep indigo watercolor interior, single mist wisp #6e8755."
+    },
+    {
+      "path": "assets/sprites/skills/commando_net_gun_skill_orb_hwangyeok_v1.png",
+      "sha256": "8db151c84280d0dd7c73c13107ffd55445fcc689ba5080d1050a8eb22c752aa2",
+      "canvas": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        48,
+        48,
+        1206,
+        1206
+      ],
+      "transparent_margins": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skill_id": "net_gun",
+      "pivot": null,
+      "muzzle": null,
+      "raw_file": "exec-d975c7ec-0a8e-4fda-94fd-c281d3d06bce.png",
+      "raw_sha256": "338c5bd50ca59c7926599cd63e876fd5c12f6bf1a32eeff9e3f416019110950a",
+      "prompt_summary": "One diagonal Joseon firearm, one thin gold ring, deep indigo watercolor interior, single mist wisp #64b464."
+    },
+    {
+      "path": "assets/sprites/skills/commando_fire_support_skill_orb_hwangyeok_v1.png",
+      "sha256": "c4ce7e7212fd37163f1516c4f7d8e515b43d2b88605bd1a55b725bc8206d3caf",
+      "canvas": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        48,
+        48,
+        1206,
+        1206
+      ],
+      "transparent_margins": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skill_id": "fire_support",
+      "pivot": null,
+      "muzzle": null,
+      "raw_file": "exec-4a570226-a058-4fd8-b280-a2fb3032f7fb.png",
+      "raw_sha256": "0670fb2f94e2e33fed056cdb4626ce548552b5af0b2421e48219f42fb22eb14a",
+      "prompt_summary": "One diagonal Joseon firearm, one thin gold ring, deep indigo watercolor interior, single mist wisp #ff6432."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+extends SceneTree
+
+const Resources := preload("res://scripts/resources/battle_resources.gd")
+const Anchors := preload("res://scripts/characters/commando_aim_anchor_table.gd")
+const SpritePaths := preload("res://scripts/resources/battle_commando_sprite_paths.gd")
+const IconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
+
+func _init() -> void:
+	var textures: Dictionary = Resources.new().load_all({"selected_character_type":"soldier", "current_stage":1, "include_all_characters":false, "include_all_stages":false, "include_result_sheets":false})
+	for weapon: String in ["pistol", "commando_pistol", "ak47", "net_gun", "fire_support"]:
+		var spec: Dictionary = Anchors.get_weapon_overlay(weapon)
+		var key: String = spec.texture_key
+		var texture: Texture2D = textures.get(key)
+		if texture == null or texture.resource_path != SpritePaths.COMMANDO_WEAPON_AIM_OVERLAY_PATHS[key] or texture.get_size() != spec.draw_size * 16.0:
+			push_error("batch1 production overlay path/size mismatch: " + weapon)
+			quit(1)
+			return
+		print("BATCH1_OVERLAY_LOADED %s %s %s" % [weapon,texture.resource_path,texture.get_size()])
+	var icons: Dictionary = textures.get("commando_skill_icon_textures",{})
+	for skill: String in ["commando_pistol", "ak47", "net_gun", "fire_support"]:
+		var texture: Texture2D = icons.get(skill)
+		if texture == null or texture.resource_path != IconPaths.COMMANDO_SKILL_ICON_PATHS[skill] or not texture.resource_path.ends_with("_hwangyeok_v1.png") or texture.get_size() != Vector2(1254,1254):
+			push_error("batch1 production orb path/size mismatch: " + skill)
+			quit(1)
+			return
+		print("BATCH1_ORB_LOADED %s %s" % [skill,texture.resource_path])
+	for weapon: String in ["bazooka", "bowling_trap", "suicide_drone"]:
+		if not str(Anchors.get_weapon_overlay(weapon).texture_key).begins_with("commando_weapon_b2v2_"):
+			push_error("out-of-scope overlay changed: " + weapon)
+			quit(1)
+			return
+	print("horan_batch1_resources_smoke: ok")
+	quit(0)

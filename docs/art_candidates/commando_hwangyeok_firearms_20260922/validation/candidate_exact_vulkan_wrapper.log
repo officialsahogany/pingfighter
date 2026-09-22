@@ -1,0 +1,14 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+HORAN_CAPTURE aim_idle_center source=horan_rear_aim_idle_center_p2p_v1_4x2_160.png
+HORAN_OVERLAY aim_idle_center inside=0 outside=0 animated=4 muzzle_screen=(381.1394, 389.6852)
+ERROR: HORAN-QA aim_idle_center: weapon overlay must change at least 40 pixels near the muzzle, got 0
+Horan twin-stick QA failed (exit=1); preserved log: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot\.t
+mp\horan_twin_stick_13792_20260922143615243\godot.log
+At E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot\tools\run_horan_twin_stick_windowed_qa.ps1:33 char:
+9
++         throw "Horan twin-stick QA failed (exit=$exitCode); preserved ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Horan twin-stic...15243\godot.log:String) [], RuntimeException
+    + FullyQualifiedErrorId : Horan twin-stick QA failed (exit=1); preserved log: E:\codex_tmp\bosspong_commando_hwang
+   yeok_firearms_20260922\godot\.tmp\horan_twin_stick_13792_20260922143615243\godot.log

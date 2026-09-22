@@ -1,0 +1,59 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: muzzle_source = right idle anchor + rotated (muzzle - pivot)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+ERROR: dan chongtong fixed overlay dims
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+ERROR: ak47 uses the hwangyeok yeonju overlay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+ERROR: pistol overlay = dan chongtong
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+ERROR: overlay draw size flows through
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+ERROR: ak47 overlay = yeonju chongtong sprite
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd:71)
+
+FAILED: res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd
+  res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd failed with exit code 1
+
+==> res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: batch1 production overlay path/size mismatch: pistol
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd:15)
+
+FAILED: res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd
+  res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=2 TOTAL=2
+Failed smoke tests:
+  - res://.tmp/horan_b1_checks/commando_twin_stick_aim_smoke.gd: res://.tmp/horan_b1_checks/commando_twin_stick_aim_smo
+ke.gd failed with exit code 1
+  - res://.tmp/horan_b1_checks/horan_batch1_resources_smoke.gd: res://.tmp/horan_b1_checks/horan_batch1_resources_smoke
+.gd failed with exit code 1
+Godot smoke suite failed: 2 of 2 tests failed
+At E:\codex_tmp\bosspong_commando_hwangyeok_firearms_20260922\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 2 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 2 of 2 tests failed
