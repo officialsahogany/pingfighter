@@ -14,7 +14,6 @@ const BallFrameMotionController := preload("res://scripts/ball/ball_frame_motion
 const BallMotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const BallSpeedPolicy := preload("res://scripts/ball/ball_speed_policy.gd")
-const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 
 
 class FakeInput:
@@ -300,6 +299,7 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	var jetpack := FakeJetpack.new()
 	var perk_state := FakePerkState.new()
 	var deps := _deps(input, skill_config, skill_state, audio, orb, feedback, jetpack, perk_state)
+	deps["viper_skill_runtime"] = runtime
 	var config := _base_config()
 	var player_pos := Vector2(302.5, 560.0)
 
@@ -337,29 +337,26 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	motion_context.merge(scene, true)
 	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
 	_expect(result.has("ball_vel"), "blade hitbox should strike the ball once")
-	# 검기 벽 뱅크샷(2026-09-22): 타격 속도(캡 40)는 벽 가속 배율로 나눠 발사되고 첫 벽에서 40 이 된다(viper_blade_wall_bank_shot_smoke).
-	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 40.0 / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT) <= 0.001, "Moon Shadow Slash should launch at the 40 cap divided by the wall rebound multiplier regardless of league")
-	_expect(float(runtime.get_blade_hit_speed_cap()) == 40.0, "Moon Shadow Slash cap should remain active after the blade hit")
-	_expect(_get_vector2(result, "ball_vel", Vector2.ZERO).y < 0.0, "Moon Shadow Slash should launch the ball climbing")
-	_expect(runtime.is_blade_wall_bank_shot_pending() and str(runtime.get_blade_wall_bank_shot_snapshot().get("pending_wall_boost_side", "")) == "left", "a center-left vertical hit should arm the left-wall bank shot")
-	_expect(not bool(runtime.get_snapshot().get("shadow_curve_active", false)), "the bank shot replaces the shared outward-curve lane")
-	_expect(perk_state.gold == 30, "Moon Shadow Slash ball hit should grant 30 skill gold")
-	_expect(audio.blade_fire == 1, "Moon Shadow Slash ball hit should not replay projectile-launch audio")
-	_expect(not bool(runtime.get_snapshot().get("marshal_ready", false)), "normal Moon Shadow Slash should not directly open marshal kick")
+	# 검기 폭 중앙 타격(사용자 요청 2026-09-22 2차): 기존처럼 직선으로 나가고 캡 40 그대로다.
+	# 가장자리 타격의 굴곡 강도 기울기는 viper_blade_wall_bank_shot_smoke 가 봉인한다.
+	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 40.0) <= 0.001, "air blade should cap ball speed at 40 regardless of league")
+	_expect(float(runtime.get_blade_hit_speed_cap()) == 40.0, "air blade cap should remain active after the blade hit")
+	_expect(_get_vector2(result, "ball_vel", Vector2.ZERO).y < 0.0, "air blade should force the ball upward")
+	_expect(not runtime.is_blade_wall_bank_shot_pending(), "a centre-width hit should stay straight (no wall bank shot armed)")
+	_expect(not bool(runtime.get_snapshot().get("shadow_curve_active", false)), "a centre hit leaves no curve lane armed")
+	_expect(perk_state.gold == 30, "air blade ball hit should grant 30 skill gold")
+	_expect(audio.blade_fire == 1, "air blade ball hit should not replay projectile-launch audio")
+	_expect(not bool(runtime.get_snapshot().get("marshal_ready", false)), "normal air blade should not directly open marshal kick")
 
 	# Production frame order ticks the wall bank-shot lane (update_dalji_vision_ball_modifiers)
-	# before the blade projectile lane. The first six ticks must visibly bend the shot toward
-	# the targeted wall while preserving the launch speed.
+	# before the blade projectile lane. A centre-width hit must stay perfectly straight there.
 	scene.merge(result, true)
 	var launch_vel: Vector2 = _get_vector2(scene, "ball_vel", Vector2.ZERO)
 	var frame_motion := BallFrameMotionController.new()
 	for _i in range(6):
 		frame_motion.update_dalji_vision_ball_modifiers(scene, 1.0, {"viper_skill_runtime": runtime})
-	var curved_vel: Vector2 = _get_vector2(scene, "ball_vel", Vector2.ZERO)
-	_expect(curved_vel.x < -5.0, "air blade should carry a center-left vertical shot toward the left wall within six live motion ticks")
-	_expect(curved_vel.normalized().dot(launch_vel.normalized()) < 0.999, "the bank-shot arc should visibly bend within six ticks")
-	_expect(abs(curved_vel.length() - launch_vel.length()) <= 0.001, "the bank-shot arc should rotate velocity without changing the launch speed")
-	_expect(runtime.is_blade_wall_bank_shot_pending(), "the bank shot stays pending until the wall (or its 120-frame window)")
+	_expect(_get_vector2(scene, "ball_vel", Vector2.ZERO).is_equal_approx(launch_vel), "a centre blade hit keeps flying straight through six live motion ticks")
+	_expect(not runtime.is_blade_wall_bank_shot_pending(), "a centre blade hit leaves nothing pending on the bank-shot lane")
 
 	for _i in range(30):
 		runtime.update_effects(1.0, Time.get_ticks_msec(), motion_context, deps)
@@ -390,9 +387,9 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	motion_context.merge(scene, true)
 	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
 	_expect(result.has("ball_vel"), "dark blade hitbox should strike the ball once")
-	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 50.0 / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT) <= 0.001, "dark blade should launch at the 50 cap divided by the wall rebound multiplier regardless of league")
+	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 50.0) <= 0.001, "dark blade should cap ball speed at 50 regardless of league")
 	_expect(float(runtime.get_blade_hit_speed_cap()) == 50.0, "dark blade cap should remain active after the blade hit")
-	_expect(runtime.is_blade_wall_bank_shot_pending(), "dark blade re-arms the wall bank shot")
+	_expect(not runtime.is_blade_wall_bank_shot_pending(), "a centre dark blade hit also stays straight")
 	_expect(not bool(runtime.get_snapshot().get("shadow_curve_active", true)), "dark blade never arms the shared outward curve")
 	_expect(audio.blade_fire == 2, "dark blade ball hit should not replay projectile-launch audio")
 

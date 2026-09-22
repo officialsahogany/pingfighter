@@ -137,6 +137,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_test_lane_owner_lookup()
+	_test_edge_offset_drives_curve_strength()
 	_test_air_blade_bank_shot_full_production_path()
 	_test_dark_blade_bank_shot_and_boss_guard_before_wall()
 	_test_player_rehit_and_round_reset_clear_lane()
@@ -147,6 +148,96 @@ func _run() -> void:
 		return
 	print("viper_blade_wall_bank_shot_smoke: ok")
 	quit(0)
+
+
+# 굴곡 강도 = 검기 폭 안에서의 타격 위치(사용자 요청 2026-09-22 2차): 중앙은 기존처럼 직선, 가장자리로 갈수록 커브가 심해진다.
+func _test_edge_offset_drives_curve_strength() -> void:
+	var deadzone: float = ViperSkillRuntime.BLADE_BANK_SHOT_CENTER_DEADZONE
+	var min_strength: float = ViperSkillRuntime.BLADE_BANK_SHOT_MIN_CURVE_STRENGTH
+	_expect(deadzone > 0.0 and deadzone < 1.0 and min_strength > 0.0 and min_strength < 1.0, "fixture: the deadzone and minimum strength constants are in range")
+
+	# 중앙 타격: 무장 없음, 발사 = 검기 타격 속도·방향 그대로(직선), 캡 창도 열리지 않는다.
+	var incoming := Vector2(-14.0, -4.0)
+	var straight_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(incoming, 1.0, AIR_CAP, 0, false, 1.0, 2.1, 2.4)
+	var center: Dictionary = _fire_blade_and_hit(false, incoming, 0, 0.0)
+	var center_runtime: Object = center["runtime"]
+	_expect(_same_vector2(center["launch_vel"], straight_vel, 0.0001), "a centre hit should launch exactly like the plain blade hit (%s vs %s)" % [str(center["launch_vel"]), str(straight_vel)])
+	_expect(not center_runtime.is_blade_wall_bank_shot_pending(), "a centre hit should not arm the wall bank shot")
+	_expect(center_runtime.get_boosted_ball_speed_cap() == 0.0, "a centre hit should not open the lane speed-cap window")
+	_expect(not bool(center_runtime.get_snapshot().get("shadow_curve_active", true)), "a centre hit should leave no curve lane armed at all")
+	_expect(bool(center_runtime.is_blade_hud_pierce_armed()), "a centre hit still arms the HUD obstacle pierce")
+	var straight_scene := {"ball_vel": center["launch_vel"]}
+	var frame_motion := BallFrameMotionController.new()
+	for _frame in range(24):
+		frame_motion.update_dalji_vision_ball_modifiers(straight_scene, 1.0, {"viper_skill_runtime": center_runtime})
+	_expect(_same_vector2(_get_vector2(straight_scene, "ball_vel", Vector2.ZERO), center["launch_vel"], 0.0001), "a centre hit should stay perfectly straight through 24 live motion ticks")
+
+	# 경계: deadzone 안쪽은 직선, 바로 밖은 최소 강도로 무장.
+	var inside: Dictionary = _fire_blade_and_hit(false, incoming, 0, deadzone - 0.02)
+	_expect(not inside["runtime"].is_blade_wall_bank_shot_pending(), "just inside the deadzone stays straight")
+	_expect(_same_vector2(inside["launch_vel"], straight_vel, 0.0001), "just inside the deadzone keeps the plain blade launch")
+	var outside: Dictionary = _fire_blade_and_hit(false, incoming, 0, deadzone + 0.02)
+	_expect(outside["runtime"].is_blade_wall_bank_shot_pending(), "just outside the deadzone arms the bank shot")
+	var outside_strength: float = float(outside["runtime"].get_blade_wall_bank_shot_snapshot().get("curve_strength", 0.0))
+	_expect(outside_strength >= min_strength - 0.001 and outside_strength <= min_strength + 0.08, "just outside the deadzone should use about the minimum curve strength (%.3f)" % outside_strength)
+
+	# 가장자리로 갈수록 강도·굴곡·속도 배분이 단조 증가한다.
+	var previous_strength := 0.0
+	var previous_bend := -1.0
+	var previous_launch_speed := straight_vel.length() + 1.0
+	for edge_t: float in [0.45, 0.6, 0.8, 1.0]:
+		var leg: Dictionary = _fire_blade_and_hit(false, incoming, 0, edge_t)
+		var runtime: Object = leg["runtime"]
+		var lane: Dictionary = runtime.get_blade_wall_bank_shot_snapshot()
+		var strength: float = float(lane.get("curve_strength", 0.0))
+		var launch: Vector2 = leg["launch_vel"]
+		var label := "edge_t=%.2f" % edge_t
+		_expect(runtime.is_blade_wall_bank_shot_pending(), "%s: an off-centre hit arms the bank shot" % label)
+		_expect(strength > previous_strength + 0.001, "%s: curve strength should grow toward the edge (%.3f > %.3f)" % [label, strength, previous_strength])
+		_expect(launch.y < 0.0, "%s: the launch still climbs" % label)
+		# 벽은 공이 가던 쪽(왼쪽)이고, 가장자리 위치는 굴곡의 세기만 정한다.
+		_expect_eq(str(lane.get("pending_wall_boost_side", "")), "left", "%s: the armed wall follows the ball's own heading" % label)
+		# 발사 방향이 직선에서 더 많이 벌어지고(굴곡), 발사 속도는 더 낮아진다(벽 가속 몫이 커진다).
+		var bend: float = launch.normalized().angle_to(straight_vel.normalized())
+		_expect(absf(bend) > previous_bend + 0.001, "%s: the launch should bend further off the straight line (%.4f rad)" % [label, absf(bend)])
+		_expect(launch.length() < previous_launch_speed - 0.001, "%s: the launch speed should drop as the wall boost share grows (%.3f)" % [label, launch.length()])
+		# 강도와 무관하게 "첫 벽 반사 뒤 = 검기 타격 속도" 불변식.
+		var wall_mult: float = float(lane.get("wall_rebound_mult", 0.0))
+		_expect_close(launch.length() * wall_mult, straight_vel.length(), "%s: launch speed times the wall multiplier should return the blade hit speed" % label)
+		var wall_result: Dictionary = runtime.consume_wall_rebound_speed_boost(launch, "left", launch.length(), 1.0)
+		_expect_close(_get_vector2(wall_result, "ball_vel", Vector2.ZERO).length(), straight_vel.length(), "%s: the real wall rebound lands on the blade hit speed" % label)
+		previous_strength = strength
+		previous_bend = absf(bend)
+		previous_launch_speed = launch.length()
+	_expect_close(previous_strength, 1.0, "the very edge should use the full Linked Tops curve strength")
+
+	# 좌우 어느 가장자리에 맞든 목표 벽은 공이 가던 쪽이고, 같은 거리면 굴곡 세기도 같다.
+	# (맞은 가장자리 쪽 벽을 노리게 하면 반대로 날아가던 공이 중간 강도에서 아래로 꺾인다 — 구현 주석 참조.)
+	var expected_side_strength: float = lerpf(min_strength, 1.0, (0.9 - deadzone) / (1.0 - deadzone))
+	for side_edge_t: float in [-0.9, 0.9]:
+		var rightward: Dictionary = _fire_blade_and_hit(false, Vector2(16.0, -5.0), 0, side_edge_t)
+		var rightward_lane: Dictionary = rightward["runtime"].get_blade_wall_bank_shot_snapshot()
+		_expect_eq(str(rightward_lane.get("pending_wall_boost_side", "")), "right", "a right-travelling ball banks toward the right wall (edge_t=%.1f)" % side_edge_t)
+		_expect(rightward["launch_vel"].x > 0.0 and rightward["launch_vel"].y < 0.0, "a right-travelling ball launches rightward and climbing (edge_t=%.1f)" % side_edge_t)
+		_expect_close(float(rightward_lane.get("curve_strength", 0.0)), expected_side_strength, "both edges give the same curve strength at the same distance from centre (edge_t=%.1f)" % side_edge_t)
+
+	# 굴곡의 크기 = 포물선 한 바퀴 동안 진행 방향이 휘는 총 각도. 중앙(0) < 중간(0.55) < 가장자리(1.0).
+	# (경로 이탈 픽셀은 강도가 클수록 발사 속도가 낮아 호를 늦게 끝내므로 24틱 비교로는 뒤집힌다.)
+	var sweeps: Array[float] = []
+	for edge_t: float in [0.0, 0.55, 1.0]:
+		var leg: Dictionary = _fire_blade_and_hit(false, incoming, 0, edge_t)
+		var launch: Vector2 = leg["launch_vel"]
+		var scene := {"ball_vel": launch}
+		var motion := BallFrameMotionController.new()
+		var arc_frames: int = ceili(maxf(1.0, float(leg["runtime"].get_blade_wall_bank_shot_snapshot().get("wall_curve_duration_frames", 1.0))))
+		var sweep := 0.0
+		for _frame in range(arc_frames):
+			motion.update_dalji_vision_ball_modifiers(scene, 1.0, {"viper_skill_runtime": leg["runtime"]})
+			sweep = maxf(sweep, absf(_get_vector2(scene, "ball_vel", Vector2.ZERO).angle_to(launch)))
+		sweeps.append(rad_to_deg(sweep))
+	_expect(sweeps[0] <= 0.01, "the centre shot never bends at all (%.3f deg)" % sweeps[0])
+	_expect(sweeps[1] > 15.0, "the mid-edge shot bends visibly across its arc (%.1f deg)" % sweeps[1])
+	_expect(sweeps[2] > sweeps[1] + 10.0, "the edge shot bends much harder than the mid-edge shot (%.1f vs %.1f deg)" % [sweeps[2], sweeps[1]])
 
 
 func _test_lane_owner_lookup() -> void:
@@ -163,7 +254,8 @@ func _test_lane_owner_lookup() -> void:
 
 # 월영참(air): 왼쪽으로 낮게 날아온 공을 검기가 맞힘 → 왼쪽 벽으로 포물선 → 벽 +30% → 보스 가드 복원.
 func _test_air_blade_bank_shot_full_production_path() -> void:
-	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0))
+	# 가장자리 끝(-1.0) 타격 = 연환팽이 전부 강도. 왼쪽 가장자리라 왼쪽 벽으로 뱅크샷.
+	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0), 0, -1.0)
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var ball_pos: Vector2 = leg["ball_pos"]
@@ -179,7 +271,7 @@ func _test_air_blade_bank_shot_full_production_path() -> void:
 	_expect_eq(str(lane_snapshot.get("pending_wall_boost_side", "")), "left", "the hit should arm exactly the targeted wall")
 	_expect_close(float(lane_snapshot.get("pending_pre_hit_speed", 0.0)), pre_hit_speed, "the lane should remember the pre-hit speed for the boss-guard restore")
 	_expect_close(float(lane_snapshot.get("wall_curve_vertical_sign", 0.0)), -1.0, "the blade arc always rises first, then dives into the wall")
-	var high: Dictionary = _fire_blade_and_hit(true, Vector2(-30.0, -10.0), 24)
+	var high: Dictionary = _fire_blade_and_hit(true, Vector2(-30.0, -10.0), 24, -1.0)
 	_expect(float(high["ball_pos"].y) < FIELD_HEIGHT * 0.5, "fixture: the dark blade contact point sits in the upper half")
 	_expect(high["launch_vel"].y < 0.0 and float(high["runtime"].get_blade_wall_bank_shot_snapshot().get("wall_curve_vertical_sign", 0.0)) == -1.0, "an upper-half blade hit still launches climbing (override of the Linked Tops dip-first rule)")
 	_expect(runtime.is_blade_wall_bank_shot_pending(), "the hit should leave the bank shot pending")
@@ -225,7 +317,7 @@ func _test_air_blade_bank_shot_full_production_path() -> void:
 	_expect_close(wall_velocity.length(), blade_hit_speed, "after the wall the ball reaches exactly the blade hit speed the old straight launch had")
 	_expect(wall_velocity.x > 0.0 and wall_velocity.y < 0.0, "the first wall rebound should leave the wall and travel bossward")
 	_expect_close(absf(wall_velocity.y / wall_velocity.x), upward_ratio, "the rebound climb ratio should be the one armed at the hit")
-	var capped: Dictionary = _fire_blade_and_hit(false, Vector2(-30.0, -10.0))
+	var capped: Dictionary = _fire_blade_and_hit(false, Vector2(-30.0, -10.0), 0, -1.0)
 	var capped_launch: Vector2 = capped["launch_vel"]
 	_expect_close(capped_launch.length(), AIR_CAP / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT, "a fast incoming ball launches at the 40 cap divided by the wall multiplier")
 	var capped_wall: Dictionary = capped["runtime"].consume_wall_rebound_speed_boost(capped_launch, "left", capped_launch.length(), 1.0)
@@ -261,7 +353,8 @@ func _test_air_blade_bank_shot_full_production_path() -> void:
 
 # 혈영참(dark): 오른쪽으로 날아온 공 → 오른쪽 벽. 벽 전에 보스가 가드하면 커브·벽 가속은 접히고 복원은 없다.
 func _test_dark_blade_bank_shot_and_boss_guard_before_wall() -> void:
-	var leg: Dictionary = _fire_blade_and_hit(true, Vector2(12.0, -6.0))
+	# 오른쪽 가장자리 끝(+1.0) 타격 = 연환팽이 전부 강도.
+	var leg: Dictionary = _fire_blade_and_hit(true, Vector2(12.0, -6.0), 0, 1.0)
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var dark_hit_speed: float = ViperSkillGeometry.blade_hit_velocity(Vector2(12.0, -6.0), 1.0, DARK_CAP, 0, true, 1.0, 2.1, 2.4).length()
@@ -291,12 +384,12 @@ func _test_dark_blade_bank_shot_and_boss_guard_before_wall() -> void:
 
 
 func _test_player_rehit_and_round_reset_clear_lane() -> void:
-	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0))
+	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0), 0, -1.0)
 	var runtime: Object = leg["runtime"]
 	_expect(runtime.is_blade_wall_bank_shot_pending(), "precondition: the hit leaves the bank shot pending")
 	runtime.clear_blade_wall_bank_shot()
 	_expect(not runtime.is_blade_wall_bank_shot_pending() and runtime.get_boosted_ball_speed_cap() == 0.0, "clear_blade_wall_bank_shot folds the arc and the cap window")
-	var reset_leg: Dictionary = _fire_blade_and_hit(true, Vector2(12.0, -6.0))
+	var reset_leg: Dictionary = _fire_blade_and_hit(true, Vector2(12.0, -6.0), 0, 1.0)
 	var reset_runtime: Object = reset_leg["runtime"]
 	reset_runtime.reset_round()
 	_expect(not reset_runtime.is_blade_wall_bank_shot_pending(), "round reset clears the pending bank shot")
@@ -329,7 +422,7 @@ func _test_dalji_lane_parity_after_extraction() -> void:
 # 실제 BallUpdateController 관통: 검기 타격으로 무장한 런타임을 공 픽스처에 넣고 벽까지 굴려 +30% 가 실 벽 경로에서
 # 붙는지, 이어서 플레이어 패들 재타격이 실 paddle_bounce_post_hit_handler 경로에서 레인을 접는지 본다.
 func _test_full_ball_controller_wall_boost_then_player_rehit() -> void:
-	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0))
+	var leg: Dictionary = _fire_blade_and_hit(false, Vector2(-14.0, -4.0), 0, -1.0)
 	var runtime: Object = leg["runtime"]
 	var launch_vel: Vector2 = leg["launch_vel"]
 	var ball := BallFixture.new(FIELD_WIDTH)
@@ -373,7 +466,8 @@ func _test_full_ball_controller_wall_boost_then_player_rehit() -> void:
 
 
 # advance_frames > 0 이면 공을 멀리 두고 검기를 그만큼 올려보낸 뒤 맞힌다(혈영참 사거리 500 → 상반부 타격 픽스처).
-func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_frames: int = 0) -> Dictionary:
+# edge_t: 검기 폭 안에서의 타격 위치(-1 왼쪽 끝 ~ 0 중앙 ~ +1 오른쪽 끝). 뱅크샷 레그는 가장자리(±0.9)로 때려야 무장한다.
+func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_frames: int = 0, edge_t: float = 0.9) -> Dictionary:
 	var runtime: Object = ViperSkillRuntime.new()
 	var input := FakeInput.new()
 	var deps := {
@@ -431,7 +525,8 @@ func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_fr
 	var snap: Dictionary = runtime.get_snapshot()
 	_expect(bool(snap.get("blade_projectile_active", false)), "the blade projectile should be live after the prep")
 	var projectile_pos: Vector2 = _get_vector2(snap, "blade_projectile_pos", Vector2.ZERO)
-	var ball_pos: Vector2 = projectile_pos + Vector2(0.0, -24.0)
+	var half_width: float = maxf(1.0, float(snap.get("blade_projectile_width", 350.0))) * 0.5
+	var ball_pos: Vector2 = projectile_pos + Vector2(clampf(edge_t, -1.0, 1.0) * half_width, -24.0)
 	var scene := {"ball_pos": ball_pos, "ball_vel": incoming_ball_vel, "player_collision_cooldown": 0.0, "ball_impact_boost": 1.0}
 	var motion_context: Dictionary = config.duplicate(true)
 	motion_context.merge(scene, true)
@@ -453,6 +548,10 @@ func _expect_eq(actual: Variant, expected: Variant, message: String) -> void:
 
 func _expect_close(actual: float, expected: float, message: String, epsilon: float = 0.01) -> void:
 	_expect(absf(actual - expected) <= epsilon, "%s (expected %.4f, got %.4f)" % [message, expected, actual])
+
+
+func _same_vector2(left: Vector2, right: Vector2, epsilon: float = 0.01) -> bool:
+	return left.distance_to(right) <= epsilon
 
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:
