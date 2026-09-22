@@ -174,6 +174,13 @@ func tear_down(free_self: bool = false) -> void:
 	super.tear_down(free_self)
 
 
+# 실창 QA 전용. 개체 시드는 인스턴스 id 에서 나와 실행마다 달라지므로, 픽셀 판정을
+# 결정적으로 만들려는 QA 가 캡처 직전에 고정한다. 생산 경로는 부르지 않는다.
+func debug_set_seed(value: float) -> void:
+	if _veil_material != null:
+		_veil_material.set_shader_parameter("seed", value)
+
+
 func get_debug_status() -> Dictionary:
 	var clip_ok: bool = (
 		_playfield_clip != null

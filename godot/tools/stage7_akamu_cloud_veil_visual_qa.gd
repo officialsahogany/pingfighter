@@ -20,6 +20,12 @@ extends SceneTree
 #      캐릭터가 그대로 보인다"로 잡혔다). 연막 아래에 밝은 미끼 사각을 깔고
 #      그 미끼가 얼마나 **안 비치는가**를 센다. 고체 위상(alpha=1.0)에서는
 #      미끼가 사실상 전부 가려져야 한다.
+#   5) lane — 실전 착지 기하(플레이어 열, 1334x750). 위 넷은 지면선이 화면 안에
+#      있는 중간 착지를 재지만 실전 연막은 늘 플레이어 열에 착지해 지면선이 필드
+#      바닥 아래로 내려간다. 플레이어 본체 대역에 전폭 미끼를 깔고 연막 유/무
+#      캡처 차이로 투과율 지도를 뽑아, 중앙 대역은 바닥 행까지 불투명해야 하고
+#      바닥 행의 본체 반폭이 윗행보다 좁아지면 안 된다(비껴 선 플레이어의 하단이
+#      상단보다 더 비친다 — 사용자 실플레이 2026-09-22).
 #
 # 헤드리스 스모크는 노드/유니폼/생명주기 계약만 본다. 픽셀 판정은 여기다.
 
@@ -29,9 +35,42 @@ const PlayfieldRenderer := preload(
 const CloudVeilFxHost := preload(
 	"res://scripts/stages/stage7/stage7_akamu_cloud_veil_fx_host.gd"
 )
+const CloudState := preload("res://scripts/stages/stage7/stage7_akamu_cloud_state.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const CLOUD_VEIL_FX_HOST_NAME := "Stage7AkamuCloudVeilFxHost"
+# 셰이더 시드. 생산 호스트는 인스턴스 id 로 시드를 뽑아 실행마다 결이 달라지고, 그
+# 결이 지면 접촉 요철·침식 자락을 흔들어 지표가 실행마다 1~3% 씩 움직였다. 캡처
+# 직전에 고정해 실행 간 판정을 결정적으로 만든다(시계는 FIXED_ELAPSED).
+const FIXED_SEED := 0.37
 
 # 플레이필드 = 풀 캔버스 760x750. 레거시 80px 인셋을 넣지 않는다.
 const VIEW_SIZE := Vector2i(760, 750)
+# 플레이어 열 레그. 실전 연막은 항상 플레이어 열에 착지한다(착지 중심 = 플레이어
+# 중심 - 40 + 80). 위 레그들은 지면선이 화면 안에 있는 중간 착지를 재고, 이 레그는
+# 풀블리드 데스크톱 전장(1334x750, 플레이어 열 688)에서 착지선(781)이 필드 바닥
+# 아래로 내려간 실전 기하를 생산 클라우드 상태 그대로 재현해, 플레이어 본체 대역이
+# 바닥 행까지 가려지는지 잰다. 미끼 없이/있이 두 캡처(같은 호스트·시드·시계)의
+# 차이로 투과율(1-alpha)을 직접 뽑는다 — luma 문턱(OCCLUDED_LUMA_MAX)은 살짝
+# 비치는 띠(투과 10~20%)를 못 잡는다(사용자 실플레이 2026-09-22 "캐릭터 하단이
+# 살짝 보임"이 바로 그 띠였다).
+const LANE_VIEW_SIZE := Vector2i(1334, 750)
+const PLAYER_PADDLE_SIZE := Vector2(155.0, 50.0)
+# 플레이어 본체 스프라이트 rect 는 패들 아랫변보다 12px 더 내려온다
+# (stage1_player_actor_renderer 의 player_visual_rect). 풀블리드 열에서는 그 끝이
+# 정확히 필드 바닥(750)이다.
+const PLAYER_SPRITE_OVERHANG_PX := 12.0
+# 행 평균 투과율 상한(중앙 대역). 바닥 행까지 전부 이 아래여야 한다.
+const LANE_ROW_TRANSMISSION_MAX := 0.03
+# 바닥 행 본체 반폭 / 윗행 본체 반폭 하한. 지면 쪽으로 좁아지는 돔(종전 0.92 안팎)이면
+# 비껴 선 플레이어의 바닥 행이 윗행보다 더 비친다. 자락이 바닥까지 퍼지면 1.0 이상.
+const LANE_CORE_BOTTOM_RATIO_MIN := 0.98
+# 표본 위생: 미끼가 실제로 찍히고(맨 미끼 luma), 연막이 그 대역 위에 실제로 있다.
+const LANE_BARE_DECOY_LUMA_MIN := 0.85
+const LANE_VEIL_PRESENCE_MIN := 0.05
+# 프로파일 행 폭(윗행/바닥행 평균)과 x 대역(플레이어 중심 - 연막 중심, px).
+const LANE_PROFILE_ROWS := 12
+const LANE_PROFILE_DX: Array[int] = [-320, -240, -160, -80, 0, 80, 160, 240, 320]
 const CLOUD_CENTER := Vector2(380.0, 300.0)
 # 아카무 무대의 어두운 바닥. 연막 판정은 이 위에서 한다.
 const DARK_STAGE := Color(0.031, 0.027, 0.055)
@@ -93,6 +132,8 @@ func _run() -> void:
 	await _capture_occlusion("decoy_bare", output_dir, false)
 	await _capture_occlusion("decoy_veiled", output_dir, true)
 	_compare_phases()
+	# 플레이어 열 레그는 창 크기를 바꾸므로 760 레그들 뒤에 둔다.
+	await _capture_lane_transmission(output_dir)
 	_finish()
 
 
@@ -119,6 +160,9 @@ func _capture_phase(phase: String, output_dir: String) -> void:
 	for _index in range(8):
 		probe.queue_redraw()
 		await process_frame
+	_pin_veil_seed(probe)
+	probe.queue_redraw()
+	await process_frame
 
 	var image: Image = await _grab()
 	_verify_dark_backdrop(image, phase)
@@ -169,6 +213,9 @@ func _capture_occlusion(phase: String, output_dir: String, with_veil: bool) -> v
 		for _index in range(8):
 			probe.queue_redraw()
 			await process_frame
+		_pin_veil_seed(probe)
+		probe.queue_redraw()
+		await process_frame
 	else:
 		for _index in range(2):
 			await process_frame
@@ -219,6 +266,309 @@ func _measure_occlusion(image: Image) -> Dictionary:
 		"total": total,
 		"mean_luma": luma_sum / maxf(1.0, float(total)),
 	}
+
+
+# 플레이어 열 레그. 생산 클라우드 상태(try_start → pre → down 착지 → 전개 완료)가
+# 낸 draw_context 를 그대로 렌더러에 먹여 실전 착지 기하를 만든다. 세 캡처:
+#   veiled       — 연막만(미끼 숨김)
+#   veiled_decoy — 연막 + 미끼. 같은 프로브·호스트·시드·시계라 연막 픽셀은 동일하고
+#                  차이는 오직 미끼가 비친 만큼이다.
+#   bare_decoy   — 미끼만(프로브 숨김). 표본 위생.
+# 미끼는 플레이어 본체 대역(패들 윗변 ~ 스프라이트 rect 아랫변 = 필드 바닥)을 전폭으로
+# 덮는 띠다. 한 쌍의 캡처에서 투과율 지도를 뽑고, 플레이어가 설 수 있는 x 대역마다
+# 행 프로파일(윗행 vs 바닥행)을 본다 — 타원 자락이 바닥 쪽에서 좁아지면 바닥행
+# 투과율이 윗행보다 커진다.
+func _capture_lane_transmission(output_dir: String) -> void:
+	var root_window: Window = get_root()
+	root_window.content_scale_size = LANE_VIEW_SIZE
+	root_window.size = LANE_VIEW_SIZE
+	for _index in range(2):
+		await process_frame
+
+	var field := Vector2(LANE_VIEW_SIZE)
+	var lane_y: float = WidthPolicy.get_player_lane_y(field.x, PLAYER_PADDLE_SIZE.y)
+	var player_pos := Vector2(field.x * 0.5 - PLAYER_PADDLE_SIZE.x * 0.5, lane_y)
+	var band_rect := Rect2(
+		Vector2(0.0, lane_y),
+		Vector2(field.x, PLAYER_PADDLE_SIZE.y + PLAYER_SPRITE_OVERHANG_PX)
+	)
+
+	var backdrop := ColorRect.new()
+	backdrop.color = DARK_STAGE
+	backdrop.position = Vector2.ZERO
+	backdrop.size = field
+	get_root().add_child(backdrop)
+
+	var decoy := ColorRect.new()
+	decoy.color = DECOY_COLOR
+	decoy.position = band_rect.position
+	decoy.size = band_rect.size
+	decoy.visible = false
+	get_root().add_child(decoy)
+
+	var renderer: Object = PlayfieldRenderer.new()
+	renderer.prewarm_assets()
+	var probe := CloudDrawProbe.new()
+	probe.renderer = renderer
+	probe.context = _build_lane_context(field, player_pos)
+	get_root().add_child(probe)
+	for _index in range(8):
+		probe.queue_redraw()
+		await process_frame
+	_pin_veil_seed(probe)
+	probe.queue_redraw()
+	await process_frame
+
+	var veiled: Image = await _grab()
+	_verify_dark_backdrop(veiled, "lane_veiled")
+	_save(veiled, "%s/cloud_veil_lane_veiled.png" % output_dir)
+	decoy.visible = true
+	probe.queue_redraw()
+	await process_frame
+	var veiled_decoy: Image = await _grab()
+	_save(veiled_decoy, "%s/cloud_veil_lane_veiled_decoy.png" % output_dir)
+	probe.visible = false
+	await process_frame
+	var bare: Image = await _grab()
+	_save(bare, "%s/cloud_veil_lane_bare_decoy.png" % output_dir)
+
+	var cloud: Dictionary = probe.context.get("stage7_akamu_cloud", {})
+	var center: Vector2 = _as_vector2(cloud.get("center", Vector2.ZERO), Vector2.ZERO)
+	var map: Dictionary = _measure_transmission_map(veiled, veiled_decoy, band_rect)
+	var center_band := Rect2(player_pos, Vector2(PLAYER_PADDLE_SIZE.x, band_rect.size.y))
+	var bare_luma: float = _mean_luma(bare, center_band)
+	var veil_presence: float = _mean_backdrop_distance(veiled, center_band)
+	_report.append(
+		"lane: center=%s ground_y=%.1f band=%s bare_luma=%.3f veil_presence=%.3f"
+		% [str(center), center.y + LOGICAL_SIZE.y * 0.5, str(band_rect), bare_luma, veil_presence]
+	)
+	# x 대역 프로파일. dx = 플레이어 중심 - 연막 중심. 폭은 패들 폭.
+	var center_profile: Dictionary = {}
+	for dx in LANE_PROFILE_DX:
+		var profile: Dictionary = _band_row_profile(map, center.x + float(dx), PLAYER_PADDLE_SIZE.x * 0.5)
+		if dx == 0:
+			center_profile = profile
+		_report.append(
+			"lane dx=%+d: top=%.4f bottom=%.4f max_row=%.4f@y%d"
+			% [
+				dx,
+				float(profile.get("top", 0.0)),
+				float(profile.get("bottom", 0.0)),
+				float(profile.get("max_row", 0.0)),
+				int(profile.get("max_row_y", -1)),
+			]
+		)
+	_metrics["lane"] = center_profile
+	# 실루엣 폭. 중앙 열에서 바깥으로 걸어 투과율이 0.5 를 넘는 첫 열까지가 본체
+	# 반폭이다. 위 행과 바닥 행의 반폭을 비교한다 — 지면 쪽으로 좁아지는 돔이면
+	# 바닥 반폭이 위보다 좁다.
+	var span_top: float = _band_core_half_width(map, center.x, 0, LANE_PROFILE_ROWS)
+	var span_bottom: float = _band_core_half_width(
+		map, center.x, int(map.get("h", 0)) - LANE_PROFILE_ROWS, int(map.get("h", 0))
+	)
+	_metrics["lane_core_half_width"] = {"top": span_top, "bottom": span_bottom}
+	_report.append(
+		"lane core half-width (px, t<0.5 contiguous from center): top rows=%.1f bottom rows=%.1f"
+		% [span_top, span_bottom]
+	)
+
+	# 표본 위생 둘. 미끼가 안 찍히거나 연막이 그 대역에 없으면 투과율 0 은 공허하다.
+	_expect(
+		bare_luma >= LANE_BARE_DECOY_LUMA_MIN,
+		"lane: bare decoy must be visible before the veil is judged (sanity: luma=%.3f)" % bare_luma
+	)
+	_expect(
+		veil_presence >= LANE_VEIL_PRESENCE_MIN,
+		"lane: the veil must actually cover the player band (sanity: presence=%.3f)" % veil_presence
+	)
+	# 은신 계약(플레이어 열, 중앙). 본체 대역의 어느 행도 바닥까지 비치면 안 된다.
+	_expect(
+		float(center_profile.get("max_row", 1.0)) <= LANE_ROW_TRANSMISSION_MAX,
+		"lane: the veil must stay opaque down to the field bottom over the player band (row y=%d transmits %.4f > %.2f; the player's feet show through)"
+			% [
+				int(center_profile.get("max_row_y", -1)),
+				float(center_profile.get("max_row", 1.0)),
+				LANE_ROW_TRANSMISSION_MAX,
+			]
+	)
+	# 착지 자락 계약. 바닥 행의 본체 반폭이 윗행보다 좁으면(지면 쪽으로 좁아지는 돔)
+	# 중앙에서 비껴 선 플레이어의 하단이 상단보다 더 비친다 — 사용자 실플레이
+	# 2026-09-22 "캐릭터 하단이 살짝 보임". 자락이 바닥까지 퍼져야 한다.
+	_expect(
+		span_bottom >= span_top * LANE_CORE_BOTTOM_RATIO_MIN,
+		"lane: the veil must reach the floor as wide as it stands above it (core half-width bottom rows %.1f < top rows %.1f x %.2f; the sides lift off the floor and show an off-center player's lower body)"
+			% [span_bottom, span_top, LANE_CORE_BOTTOM_RATIO_MIN]
+	)
+
+	if renderer.has_method("reset"):
+		renderer.reset()
+	probe.queue_free()
+	decoy.queue_free()
+	backdrop.queue_free()
+	await process_frame
+
+
+# 생산 착지 기하. 보스 열의 보스가 플레이어 열로 대시해 착지하면 연막 중심은
+# (전장 중심 x, 플레이어 중심 y - 40 + 80) 이다. 상태 머신을 실제로 굴려 뽑는다.
+func _build_lane_context(field: Vector2, player_pos: Vector2) -> Dictionary:
+	var cloud_state: Object = CloudState.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var boss_size := Vector2(100.0, 40.0)
+	var boss_pos := Vector2(field.x * 0.5 - boss_size.x * 0.5, WidthPolicy.get_boss_lane_y(field.x))
+	var context := {
+		"width": field.x,
+		"height": field.y,
+		"boss_pos": boss_pos,
+		"boss_paddle_size": boss_size,
+		"player_pos": player_pos,
+		"player_paddle_size": PLAYER_PADDLE_SIZE,
+	}
+	var started: Dictionary = cloud_state.try_start(context, 500.0, true, true, true, false, rng)
+	if started.is_empty():
+		_failures.append("lane: the production cloud state refused to start")
+		return {}
+	cloud_state.advance(CloudState.PRECAST_SEC + 0.001)
+	cloud_state.advance(CloudState.DASH_SEC + 0.001)
+	# 전개(0.28s) 완료 뒤 고체 위상(alpha 1.0, 3초까지) 안.
+	cloud_state.advance(1.0)
+	var cloud: Dictionary = (cloud_state.draw_context as Dictionary).duplicate()
+	if not bool(cloud.get("active", false)):
+		_failures.append("lane: the cloud field must be active after the landing dash")
+		return {}
+	# 결·알갱이 시계는 다른 레그와 같은 고정값. 두 캡처 사이에 변하지만 않으면 된다.
+	cloud["elapsed_sec"] = FIXED_ELAPSED
+	return {
+		"game_offset": Vector2.ZERO,
+		"render_scale": 1.0,
+		"current_stage": 7,
+		"width": field.x,
+		"height": field.y,
+		"boss_pos": boss_pos,
+		"boss_paddle_size": boss_size,
+		"player_pos": player_pos,
+		"player_paddle_size": PLAYER_PADDLE_SIZE,
+		"stage7_akamu_cloud": cloud,
+	}
+
+
+# 미끼 없이/있이 두 캡처의 차이에서 투과율(1-alpha) 지도를 뽑는다. MIX 합성이라
+# with - without = (1-a) * (미끼색 - 바닥색) 이 성립한다.
+func _measure_transmission_map(without_decoy: Image, with_decoy: Image, rect: Rect2) -> Dictionary:
+	var x0: int = int(rect.position.x)
+	var x1: int = mini(int(rect.end.x), with_decoy.get_width())
+	var y0: int = int(rect.position.y) + 1
+	var y1: int = mini(int(rect.end.y), with_decoy.get_height())
+	var span := Vector3(
+		DECOY_COLOR.r - DARK_STAGE.r,
+		DECOY_COLOR.g - DARK_STAGE.g,
+		DECOY_COLOR.b - DARK_STAGE.b
+	)
+	var w: int = maxi(0, x1 - x0)
+	var h: int = maxi(0, y1 - y0)
+	var values := PackedFloat32Array()
+	values.resize(w * h)
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var a: Color = without_decoy.get_pixel(x, y)
+			var b: Color = with_decoy.get_pixel(x, y)
+			var t: float = (
+				(b.r - a.r) / span.x + (b.g - a.g) / span.y + (b.b - a.b) / span.z
+			) / 3.0
+			values[(y - y0) * w + (x - x0)] = clampf(t, 0.0, 1.0)
+	return {"x0": x0, "y0": y0, "w": w, "h": h, "values": values}
+
+
+# x 대역 [cx-half_w, cx+half_w] 의 행 평균 프로파일. top/bottom 은 위·아래
+# LANE_PROFILE_ROWS 행 평균, max_row 는 최악 행.
+func _band_row_profile(map: Dictionary, cx: float, half_w: float) -> Dictionary:
+	var x0: int = int(map.get("x0", 0))
+	var w: int = int(map.get("w", 0))
+	var h: int = int(map.get("h", 0))
+	var y0: int = int(map.get("y0", 0))
+	var values: PackedFloat32Array = map.get("values", PackedFloat32Array())
+	var bx0: int = clampi(int(cx - half_w) - x0, 0, w)
+	var bx1: int = clampi(int(cx + half_w) - x0, 0, w)
+	var rows: Array[float] = []
+	var max_row: float = 0.0
+	var max_row_y: int = -1
+	for row in range(h):
+		var sum: float = 0.0
+		for x in range(bx0, bx1):
+			sum += values[row * w + x]
+		var mean: float = sum / maxf(1.0, float(bx1 - bx0))
+		rows.append(mean)
+		if mean > max_row:
+			max_row = mean
+			max_row_y = y0 + row
+	var top: float = 0.0
+	var bottom: float = 0.0
+	var edge_rows: int = mini(LANE_PROFILE_ROWS, rows.size())
+	for index in range(edge_rows):
+		top += rows[index]
+		bottom += rows[rows.size() - 1 - index]
+	return {
+		"rows": rows,
+		"top": top / maxf(1.0, float(edge_rows)),
+		"bottom": bottom / maxf(1.0, float(edge_rows)),
+		"max_row": max_row,
+		"max_row_y": max_row_y,
+	}
+
+
+# 행 구간 [row0, row1) 에서 중앙 열 cx 로부터 좌우로 걸어 투과율 < 0.5 가 이어지는
+# 반폭(px)의 평균. 좌우 평균.
+func _band_core_half_width(map: Dictionary, cx: float, row0: int, row1: int) -> float:
+	var x0: int = int(map.get("x0", 0))
+	var w: int = int(map.get("w", 0))
+	var values: PackedFloat32Array = map.get("values", PackedFloat32Array())
+	var center_col: int = clampi(int(cx) - x0, 0, maxi(0, w - 1))
+	var sum: float = 0.0
+	var n: int = 0
+	for row in range(maxi(0, row0), mini(row1, int(map.get("h", 0)))):
+		var base: int = row * w
+		var left: int = center_col
+		while left > 0 and values[base + left - 1] < 0.5:
+			left -= 1
+		var right: int = center_col
+		while right < w - 1 and values[base + right + 1] < 0.5:
+			right += 1
+		sum += float(right - left) * 0.5
+		n += 1
+	return sum / maxf(1.0, float(n))
+
+
+func _mean_luma(image: Image, rect: Rect2) -> float:
+	var sum: float = 0.0
+	var n: int = 0
+	for y in range(int(rect.position.y) + 1, mini(int(rect.end.y), image.get_height())):
+		for x in range(int(rect.position.x) + 1, mini(int(rect.end.x) - 1, image.get_width())):
+			sum += _luma(image.get_pixel(x, y))
+			n += 1
+	return sum / maxf(1.0, float(n))
+
+
+func _mean_backdrop_distance(image: Image, rect: Rect2) -> float:
+	var sum: float = 0.0
+	var n: int = 0
+	for y in range(int(rect.position.y) + 1, mini(int(rect.end.y), image.get_height())):
+		for x in range(int(rect.position.x) + 1, mini(int(rect.end.x) - 1, image.get_width())):
+			sum += _distance_from_backdrop(image.get_pixel(x, y))
+			n += 1
+	return sum / maxf(1.0, float(n))
+
+func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
+	if value is Vector2:
+		return value
+	return fallback
+
+
+# 프로브에 붙은 셰이더 호스트의 시드를 고정한다. 호스트는 지연 부착이라 워밍 프레임
+# 뒤에 부른다. 폴백(절차) 레그에는 호스트가 없다.
+func _pin_veil_seed(probe: Node) -> void:
+	var host: Node = BattleFxRegistry.find_host(probe, CLOUD_VEIL_FX_HOST_NAME)
+	if host != null and host.has_method("debug_set_seed"):
+		host.debug_set_seed(FIXED_SEED)
 
 
 func _build_context() -> Dictionary:

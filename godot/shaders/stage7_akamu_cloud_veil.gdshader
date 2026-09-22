@@ -105,18 +105,31 @@ void fragment() {
 	// 밀도장을 **지면 위 공간에 맞춘다.** 착지 연막은 지면에서 위로 부푼다.
 	// 쿼드 중심 대칭으로 두면 밀도의 절반이 지면 아래에 배치됐다가 잘려서
 	// 얇은 띠만 남는다(2차 지면 수리 캡처에서 그 상태로 잡혔다).
-	// 쿼드 위끝 -> -1, 지면선 -> +GROUND_VY 로 다시 매핑한다.
+	// 쿼드 위끝 -> -1, 지면선 -> +GROUND_VY_* 로 다시 매핑한다.
 	//
 	// ⚠ 지면선을 타원의 맨 아래(+1)에 두면 지면 바로 위 20~30px 가 타원 자락이라
 	// 얇아진다 — 플레이어는 지면에 서 있으므로 딱 그 띠가 비친다(미끼 QA 85%).
 	// 타원 바닥을 지면 **아래**에 두고 ground_cut 이 평평하게 잘라내면 바닥에
 	// 눌러앉은 연기가 되고, 지면 접촉 띠까지 본체가 꽉 찬다.
-	const float GROUND_VY = 0.55;
+	//
+	// ⚠ 2차(0.55)로도 부족했다. 지면선이 적도보다 한참 아래라 본체 타원이 지면
+	// 쪽으로 좁아지고, 실전(플레이어 열 착지, 지면선 781 = 필드 바닥 아래)에서는
+	// 화면 바닥 행이 적도 폭의 92% 뿐이라 중앙에서 ±160~240px 비껴 선 플레이어의
+	// **바닥 행이 윗행보다 두 배 비쳤다**(실창 QA dx=±240: top 0.20~0.27 / bottom
+	// 0.41~0.45; 사용자 실플레이 2026-09-22 "캐릭터 하단이 살짝 보임"). 실루엣을
+	// 본체 ∪ 자락으로 만든다: 자락 타원은 지면선을 적도 바로 아래(GROUND_VY_SKIRT)에
+	// 두어 접촉 띠가 타원의 가장 넓은 자리다 — 바닥을 따라 옆으로 퍼진 치맛자락.
+	// 본체 위쪽 실루엣과 빛(차크라 산란 광원·반투명 내부 가림 마스크)은 종전 좌표를
+	// 지켜 수용된 모양과 광원 자리를 바꾸지 않는다.
+	const float GROUND_VY_BODY = 0.55;
+	const float GROUND_VY_SKIRT = 0.10;
 	float span = max(0.35, ground_v + 1.0);
-	float vy = (p.y + 1.0) / span * (1.0 + GROUND_VY) - 1.0;
+	float vy_body = (p.y + 1.0) / span * (1.0 + GROUND_VY_BODY) - 1.0;
+	float vy_skirt = (p.y + 1.0) / span * (1.0 + GROUND_VY_SKIRT) - 1.0;
 	// 타원 정규화. 쿼드 경계는 radial = quad_margin 이므로 마스크는 1.0 부근에서
 	// 0 에 닿고 자락이 쿼드 안에서 끝난다.
-	float radial = length(vec2(p.x * quad_margin, vy));
+	float radial_body = length(vec2(p.x * quad_margin, vy_body));
+	float radial = min(radial_body, length(vec2(p.x * quad_margin, vy_skirt)));
 
 	// 노이즈는 게임 px 기준으로 돌린다. 쿼드가 커져도 결의 크기가 유지된다.
 	vec2 np = p * radius_px * 0.016;
@@ -181,7 +194,7 @@ void fragment() {
 
 	// 차크라 산란. 중심 광원이 연기를 통과하며 번진다 — 얇은 곳에서 더 밝다.
 	float pulse = 0.72 + 0.28 * sin(t * 2.1 + seed * 6.0);
-	float scatter = exp(-radial * 2.35) * pulse;
+	float scatter = exp(-radial_body * 2.35) * pulse;
 	col += chakra_color * scatter * (0.35 + thin * 0.9) * chakra_gain;
 
 	// 부유 정기. 고주파 밝은 알갱이가 결을 따라 떠다닌다.
@@ -203,7 +216,7 @@ void fragment() {
 	// 마스크" 타원(0.7w x 0.6h)을 한 겹 더 얹었다 — 반투명 위상에서도 중심은
 	// 두 겹 합성 1-(1-a)^2 로 더 짙다. 그 안쪽 겹을 여기서 재현한다.
 	float phase_a = v_modulate.a;
-	float inner = smoothstep(0.78, 0.55, radial);
+	float inner = smoothstep(0.78, 0.55, radial_body);
 	float stacked_a = 1.0 - (1.0 - phase_a) * (1.0 - phase_a);
 	float alpha = cover * mix(phase_a, stacked_a, inner * core);
 
