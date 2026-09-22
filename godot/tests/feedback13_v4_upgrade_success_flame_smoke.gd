@@ -30,7 +30,6 @@ const FLAME_SHADER_PATH := (
 const EXPECTED_FLAME_BLEND := "mix_over_card"
 const BURST_PARTICLE_NODE_NAME := "UpgradeFlameBurstParticles"
 
-
 var _failures: Array[String] = []
 
 
