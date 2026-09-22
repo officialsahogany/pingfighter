@@ -67,7 +67,7 @@ const RIM_ROLL_EXIT_ELEVATION_DEG := 45.0
 # 액티브 아이템 트레이 밑면 접촉(사용자 결정 2026-09-17): 밑면에 맞은 공은 트레이 아래 모서리(전장 중앙 쪽)로
 # 빠져나가 좌측 상단 대각선(전장 중앙 쪽 위)으로 랜덤 각 발사(속력 보존). 밑면 반사가 우측 아래 구석으로 떨어져
 # 실점하던 것을 막는다. 각은 게임플레이 결과라 전역 RNG.
-const ITEM_TRAY_ID_PREFIXES: Array[String] = ["item_slot_", "item_tray_cap"]
+const ITEM_TRAY_ID_PREFIXES: Array[String] = ["item_slot_", "item_tray_"]
 # 보스 쪽 HUD 장애물(사용자 결정 2026-09-20): 활주구슬(boss_orb) + 스킬카드 트레이(카드·위/아래 캡). 월영참/혈영참
 # 검기에 맞아 날아간 공은 이것들을 관통한다(반사·페이로드·눌림 없음). 플레이어 쪽 구슬·아이템 트레이는 대상이 아니다.
 const BOSS_ORB_ID := "boss_orb"

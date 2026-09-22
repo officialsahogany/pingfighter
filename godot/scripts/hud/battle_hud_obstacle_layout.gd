@@ -31,11 +31,12 @@ func build_obstacles(width: float, height: float, context: Dictionary) -> Array[
 	result.append(_circle("player_dash", anchors.player_dash_center, FieldLayout.PILLAR_ORB_RADIUS_BASE))
 	result.append(_circle("boss_orb", anchors.boss_orb_center, FieldLayout.PILLAR_ORB_RADIUS_BASE))
 	var item_rects: Array[Rect2] = []
-	for index in range(capacity):
-		var rect := Rect2(anchors.item_tray_rect.position + Vector2(4, 4 + index * 44), Vector2(42, 42))
+	for index in range(anchors.item_slot_rects.size()):
+		var rect: Rect2 = anchors.item_slot_rects[index]
 		item_rects.append(rect)
 		result.append({"id": "item_slot_%d" % index, "shape": "rect", "rect": rect})
 	_append_caps(result, "item_tray_cap", anchors.item_tray_rect, item_rects)
+	_append_tray_backwall(result, "item_tray_backwall", anchors.item_tray_rect, width)
 	var card_rects: Array[Rect2] = []
 	for index in range(cards.size()):
 		var card: Dictionary = cards[index].duplicate()
@@ -51,6 +52,19 @@ func build_obstacles(width: float, height: float, context: Dictionary) -> Array[
 	_obstacles = result
 	build_count += 1
 	return _obstacles
+
+# 트레이 뒤 통로 봉쇄(사용자 요청 2026-09-22 "액티브 아이템 슬롯도 벽처럼"): 아이템 트레이는 오른쪽 프레임에서
+# 34px 떨어져 있어 공(지름 28.6)이 겨우 들어가는 통로가 생기고, 그 안에 들어간 공은 벽과 트레이 사이를 프레임마다
+# 튕기며 아래로 미끄러진다(실플레이 2026-09-22). 트레이 뒤를 프레임까지 채워 통로 자체를 없앤다 — 그리는 트레이
+# 위치·크기는 그대로고, 공은 트레이 안쪽 면에서 벽처럼 튕긴다. 보스 카드 트레이(왼쪽 24px)는 공이 못 들어가 대상 아님.
+func _append_tray_backwall(result: Array[Dictionary], id: String, tray: Rect2, width: float) -> void:
+	if not tray.has_area():
+		return
+	var gap := width - tray.end.x
+	if gap <= 0.0:
+		return
+	result.append({"id": id, "shape": "rect", "rect": Rect2(tray.end.x, tray.position.y, gap, tray.size.y)})
+
 
 # Exposed top/bottom caps reflect without covering the playable slot face.
 func _append_caps(result: Array[Dictionary], id: String, tray: Rect2, faces: Array[Rect2]) -> void:

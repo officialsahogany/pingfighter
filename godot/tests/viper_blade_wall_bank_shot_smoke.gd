@@ -185,7 +185,9 @@ func _test_edge_offset_drives_curve_strength() -> void:
 	var previous_strength := 0.0
 	var previous_bend := -1.0
 	var previous_launch_speed := straight_vel.length() + 1.0
-	for edge_t: float in [0.45, 0.6, 0.8, 1.0]:
+	var full_edge: float = ViperSkillRuntime.BLADE_BANK_SHOT_FULL_CURVE_EDGE
+	_expect(full_edge > deadzone and full_edge <= 1.0, "fixture: the full-strength plateau sits between the deadzone and the tip")
+	for edge_t: float in [0.36, 0.48, 0.60, full_edge]:
 		var leg: Dictionary = _fire_blade_and_hit(false, incoming, 0, edge_t)
 		var runtime: Object = leg["runtime"]
 		var lane: Dictionary = runtime.get_blade_wall_bank_shot_snapshot()
@@ -209,11 +211,20 @@ func _test_edge_offset_drives_curve_strength() -> void:
 		previous_strength = strength
 		previous_bend = absf(bend)
 		previous_launch_speed = launch.length()
-	_expect_close(previous_strength, 1.0, "the very edge should use the full Linked Tops curve strength")
+	_expect_close(previous_strength, 1.0, "the plateau edge should already use the full Linked Tops curve strength")
+	# 평탄 구간(폭 72%~끝)은 전부 순수 연환팽이 커브와 동일해야 한다(실플레이 2026-09-22: "가장자리 끝도 예전보다 덜 휜다").
+	var pure_curve_start := Vector2(-1.0, -BallWallBankShotLane.WALLWARD_CURVE_VERTICAL_RATIO).normalized()
+	for plateau_t: float in [full_edge, 0.85, 1.0]:
+		var plateau: Dictionary = _fire_blade_and_hit(false, incoming, 0, -plateau_t)
+		var plateau_lane: Dictionary = plateau["runtime"].get_blade_wall_bank_shot_snapshot()
+		_expect_close(float(plateau_lane.get("curve_strength", 0.0)), 1.0, "edge_t=-%.2f should use the full curve strength" % plateau_t)
+		_expect_close(float(plateau_lane.get("wall_rebound_mult", 0.0)), BallWallBankShotLane.WALL_REBOUND_SPEED_MULT, "edge_t=-%.2f should use the full +30 percent wall boost" % plateau_t)
+		_expect(_same_vector2(plateau["launch_vel"].normalized(), pure_curve_start, 0.0001), "edge_t=-%.2f should launch exactly along the pure Linked Tops arc (%s)" % [plateau_t, str(plateau["launch_vel"].normalized())])
+		_expect_close(plateau["launch_vel"].length(), straight_vel.length() / BallWallBankShotLane.WALL_REBOUND_SPEED_MULT, "edge_t=-%.2f keeps the full-strength launch speed split" % plateau_t)
 
 	# 좌우 어느 가장자리에 맞든 목표 벽은 공이 가던 쪽이고, 같은 거리면 굴곡 세기도 같다.
 	# (맞은 가장자리 쪽 벽을 노리게 하면 반대로 날아가던 공이 중간 강도에서 아래로 꺾인다 — 구현 주석 참조.)
-	var expected_side_strength: float = lerpf(min_strength, 1.0, (0.9 - deadzone) / (1.0 - deadzone))
+	var expected_side_strength: float = lerpf(min_strength, 1.0, clampf((0.9 - deadzone) / (full_edge - deadzone), 0.0, 1.0))
 	for side_edge_t: float in [-0.9, 0.9]:
 		var rightward: Dictionary = _fire_blade_and_hit(false, Vector2(16.0, -5.0), 0, side_edge_t)
 		var rightward_lane: Dictionary = rightward["runtime"].get_blade_wall_bank_shot_snapshot()
@@ -224,7 +235,7 @@ func _test_edge_offset_drives_curve_strength() -> void:
 	# 굴곡의 크기 = 포물선 한 바퀴 동안 진행 방향이 휘는 총 각도. 중앙(0) < 중간(0.55) < 가장자리(1.0).
 	# (경로 이탈 픽셀은 강도가 클수록 발사 속도가 낮아 호를 늦게 끝내므로 24틱 비교로는 뒤집힌다.)
 	var sweeps: Array[float] = []
-	for edge_t: float in [0.0, 0.55, 1.0]:
+	for edge_t: float in [0.0, 0.45, full_edge]:
 		var leg: Dictionary = _fire_blade_and_hit(false, incoming, 0, edge_t)
 		var launch: Vector2 = leg["launch_vel"]
 		var scene := {"ball_vel": launch}
@@ -236,7 +247,7 @@ func _test_edge_offset_drives_curve_strength() -> void:
 			sweep = maxf(sweep, absf(_get_vector2(scene, "ball_vel", Vector2.ZERO).angle_to(launch)))
 		sweeps.append(rad_to_deg(sweep))
 	_expect(sweeps[0] <= 0.01, "the centre shot never bends at all (%.3f deg)" % sweeps[0])
-	_expect(sweeps[1] > 15.0, "the mid-edge shot bends visibly across its arc (%.1f deg)" % sweeps[1])
+	_expect(sweeps[1] > 20.0, "the mid-edge shot bends visibly across its arc (%.1f deg)" % sweeps[1])
 	_expect(sweeps[2] > sweeps[1] + 10.0, "the edge shot bends much harder than the mid-edge shot (%.1f vs %.1f deg)" % [sweeps[2], sweeps[1]])
 
 

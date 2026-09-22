@@ -263,7 +263,9 @@ static func _arm_wall_bank_shot(runtime: Object, ball_pos: Vector2, incoming_vel
 	var center_x: float = float(context.get("blade_hit_center_x", runtime.blade_projectile_pos.x))
 	var edge_t: float = clampf((ball_pos.x - center_x) / half_width, -1.0, 1.0)
 	var deadzone: float = clampf(float(constants.get("bank_shot_center_deadzone", 0.30)), 0.0, 0.95)
-	var edge_ratio: float = (absf(edge_t) - deadzone) / maxf(0.001, 1.0 - deadzone)
+	# 최대 굴곡 평탄 구간: 폭 full_edge(기본 0.72) 밖은 전부 연환팽이 강도 1.0(실플레이 2026-09-22 "가장자리 끝도 덜 휜다").
+	var full_edge: float = clampf(float(constants.get("bank_shot_full_curve_edge", 0.72)), deadzone + 0.01, 1.0)
+	var edge_ratio: float = (absf(edge_t) - deadzone) / maxf(0.001, full_edge - deadzone)
 	if edge_ratio <= 0.0:
 		return {}
 	var strength: float = lerpf(clampf(float(constants.get("bank_shot_min_curve_strength", 0.25)), 0.0, 1.0), 1.0, clampf(edge_ratio, 0.0, 1.0))
