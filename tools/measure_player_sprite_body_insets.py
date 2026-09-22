@@ -111,6 +111,11 @@ EXPECTED_SKIPS = {
     # Horan twin-stick aim: the hand cannon is rotated about the fist anchor by
     # the renderer, not a body sheet.
     "assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_dan_chongtong_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_saman_sokchong_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_yeonju_chongtong_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_tumang_chongtong_v1.png": "weapon prop overlay",
+    "assets/sprites/characters/commando/weapons_hwangyeok/commando_weapon_aim_singi_hwajeon_v1.png": "weapon prop overlay",
     # Optimus is still a placeholder character -- these paths are reserved and
     # the art does not exist yet. Delete the entry when the sheet lands.
     "assets/sprites/characters/optimus/optimus_attack_left_sheet.png": "reserved path, art not authored",

@@ -37,22 +37,30 @@ const OVERLAY_ANIMATIONS := {
 	"aim_walk_left_left": true, "aim_walk_left_center": true, "aim_walk_left_right": true,
 	"aim_walk_right_left": true, "aim_walk_right_center": true, "aim_walk_right_right": true,
 }
-# 뒷모습에서 정면 조준은 양손이 몸통에 가려지므로 가운데 띠의 오버레이는 몸 뒤에 그려 총열만
-# 어깨 위로 보이게 한다(옆 띠는 뻗은 팔 끝이 보이므로 몸 앞).
+# 뒷모습에서 정면 조준은 양손이 몸통에 가려지므로 가운데 띠의 오버레이는 몸 뒤에 그려 총구 쪽만
+# 머리 옆으로 보이게 한다(옆 띠는 뻗은 팔 끝이 보이므로 몸 앞).
 const OVERLAY_BEHIND_BODY_BANDS := {BAND_CENTER: true}
+
+# 띠별 축 방향 단축(foreshortening). 가운데 띠는 화면 위쪽 = 화면 안쪽(보스 쪽)을 겨누는
+# 구간이라 총이 카메라에서 멀어지며 짧게 보여야 한다. 전장을 2D 로 펴 놓은 탓에 각만 그대로
+# 쓰면 총이 세로로 꼿꼿이 서서 머리 위 모자·안테나처럼 읽힌다(2026-09-22 환격전 화기 리디자인
+# 에서 실측: 투망총통 나팔이 머리 위 깔때기, 신기화전이 깃털 관). 길이(y)만 줄이고 폭은 둔다.
+# ★ 표시 = 물리: 단축은 그리기와 `resolve_muzzle_source` 에 **같이** 걸린다. 그리기만 줄이면
+#   총구 섬광·발사체가 그려지지 않은 총구 끝에서 나온다.
+const BAND_AXIS_SCALE := {BAND_CENTER: 0.85}
 
 # 프레임별 그립 앵커(셀 좌표) — 생성 블록. `py tools/author_commando_aim_anchors.py` 로 재측정하고
 # 통째로 붙여 넣는다(--check 가 표류를 잡는다). 옆 띠는 팔 대역(62~104행) 실루엣 바깥끝 9px 의 알파
 # 중심 = 주먹. 가운데 띠는 양손이 몸통 뒤에 숨어 가슴 높이 상수(82,64)에서 몸 뒤로 그린다.
 const FRAME_ANCHORS := {
 	"aim_idle_left": [Vector2(54.6, 87.4), Vector2(54.6, 86.1), Vector2(53.3, 85.5), Vector2(53.6, 85.3), Vector2(54.7, 86.2), Vector2(54.5, 86.6), Vector2(53.4, 86.2), Vector2(54.5, 86.5)],
-	"aim_idle_center": [Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0)],
+	"aim_idle_center": [Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0)],
 	"aim_idle_right": [Vector2(102.6, 82.4), Vector2(102.7, 82.5), Vector2(106.7, 82.1), Vector2(108.6, 81.1), Vector2(106.5, 80.8), Vector2(104.5, 81.7), Vector2(103.7, 82.6), Vector2(102.7, 82.6)],
 	"aim_walk_left_left": [Vector2(53.6, 88.8), Vector2(52.7, 87.5), Vector2(52.8, 87.5), Vector2(54.7, 87.9), Vector2(53.6, 88.8), Vector2(51.7, 89.4), Vector2(52.7, 87.6), Vector2(54.6, 88.2)],
-	"aim_walk_left_center": [Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0)],
+	"aim_walk_left_center": [Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0)],
 	"aim_walk_left_right": [Vector2(104.3, 83.5), Vector2(104.4, 85.4), Vector2(99.0, 94.3), Vector2(84.7, 82.2), Vector2(86.5, 81.3), Vector2(94.2, 82.7), Vector2(106.4, 84.2), Vector2(105.2, 82.8)],
 	"aim_walk_right_left": [Vector2(59.1, 83.1), Vector2(57.0, 80.7), Vector2(55.0, 79.9), Vector2(54.1, 80.2), Vector2(55.2, 81.0), Vector2(58.2, 81.6), Vector2(59.1, 82.3), Vector2(58.9, 84.2)],
-	"aim_walk_right_center": [Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0), Vector2(82.0, 64.0)],
+	"aim_walk_right_center": [Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0), Vector2(101.0, 66.0)],
 	"aim_walk_right_right": [Vector2(104.4, 86.5), Vector2(114.1, 81.9), Vector2(118.0, 80.0), Vector2(105.5, 82.1), Vector2(101.6, 83.9), Vector2(111.8, 81.2), Vector2(116.1, 79.6), Vector2(102.5, 82.7)],
 }
 
@@ -133,11 +141,26 @@ static func get_frame_anchor(animation_id: String, frame_index: int) -> Vector2:
 	return list[clampi(frame_index, 0, list.size() - 1)]
 
 
-static func get_weapon_overlay(weapon_id: String) -> Dictionary:
+static func get_band_axis_scale(band: String) -> float:
+	return float(BAND_AXIS_SCALE.get(band, 1.0))
+
+
+# 띠를 주면 축 단축을 반영한 치수를 돌려준다(그리기·발사 기하 공통 진입점).
+static func get_weapon_overlay(weapon_id: String, band: String = "") -> Dictionary:
 	var entry: Variant = WEAPON_OVERLAYS.get(weapon_id, null)
-	if entry is Dictionary:
-		return entry
-	return WEAPON_OVERLAYS["pistol"]
+	var overlay: Dictionary = entry if entry is Dictionary else WEAPON_OVERLAYS["pistol"]
+	var axis_scale: float = get_band_axis_scale(band) if band != "" else 1.0
+	if is_equal_approx(axis_scale, 1.0):
+		return overlay
+	var draw_size: Vector2 = overlay.get("draw_size", Vector2.ZERO)
+	var pivot: Vector2 = overlay.get("pivot", Vector2.ZERO)
+	var muzzle: Vector2 = overlay.get("muzzle", Vector2.ZERO)
+	return {
+		"texture_key": overlay.get("texture_key", ""),
+		"draw_size": Vector2(draw_size.x, draw_size.y * axis_scale),
+		"pivot": Vector2(pivot.x, pivot.y * axis_scale),
+		"muzzle": Vector2(muzzle.x, muzzle.y * axis_scale),
+	}
 
 
 # 발사 기하용 총구 셀 좌표: 띠의 대기 시트 프레임 0 앵커 기준(걷기 프레임과 몇 px 차는 허용).
@@ -145,6 +168,6 @@ static func resolve_muzzle_source(band: String, weapon_id: String, aim_angle_deg
 	var anchor: Vector2 = get_frame_anchor(resolve_animation(false, 1, band), 0)
 	if anchor == Vector2.ZERO:
 		return Vector2.ZERO
-	var overlay: Dictionary = get_weapon_overlay(weapon_id)
+	var overlay: Dictionary = get_weapon_overlay(weapon_id, band)
 	var muzzle_offset: Vector2 = (overlay.get("muzzle", Vector2.ZERO) as Vector2) - (overlay.get("pivot", Vector2.ZERO) as Vector2)
 	return anchor + muzzle_offset.rotated(deg_to_rad(aim_angle_degrees))

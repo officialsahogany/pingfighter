@@ -294,7 +294,7 @@ func build_aim_context(
 	var sheet: Variant = textures.get(AIM_SHEET_TEXTURE_KEYS.get(animation_id, ""), null)
 	var frame: int = int(animation_context.get("player_sprite_frame", 0)) if moving else int(animation_context.get("player_idle_frame", 0))
 	frame = clampi(frame, 0, IDLE_FRAME_COUNT - 1)
-	var overlay: Dictionary = CommandoAimAnchorTable.get_weapon_overlay(weapon_id)
+	var overlay: Dictionary = CommandoAimAnchorTable.get_weapon_overlay(weapon_id, band)
 	var overlay_texture: Variant = textures.get(str(overlay.get("texture_key", "")), null)
 	var pistol_state: Dictionary = _get_dict(firearm_context.get("commando_firearm_pistol_state", {}))
 	var recoil_frames: float = float(pistol_state.get("post_fire_animation_frames", 0.0))

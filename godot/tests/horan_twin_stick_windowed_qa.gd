@@ -13,7 +13,7 @@ const DepsBuilder := preload("res://scripts/core/battle_update_player_control_de
 const ResultApplier := preload("res://scripts/core/battle_scene_actor_update_result_applier.gd")
 const CommandoAimState := preload("res://scripts/characters/commando_aim_state.gd")
 
-const OVERLAY_TEXTURE_KEY := "commando_weapon_aim_hand_cannon"
+const OVERLAY_TEXTURE_KEY := "commando_weapon_aim_dan_chongtong"
 const OVERLAY_BOX_HALF := 40.0
 const OVERLAY_MIN_DIFF_PIXELS := 40
 const OVERLAY_NEIGHBOURHOOD_PX := 150.0

@@ -137,7 +137,7 @@ func _verify_sample_snapshot() -> void:
 	_expect((snapshot.get("direction", Vector2.ZERO) as Vector2).is_equal_approx(CommandoAimState.direction_from_angle(45.0)), "snapshot direction matches the angle")
 	_expect(snapshot.get("origin", Vector2.ZERO) == ORIGIN, "snapshot keeps the hand origin")
 	_expect(str(snapshot.get("weapon_id", "")) == "pistol", "snapshot keeps the weapon id")
-	var expected_muzzle: Vector2 = CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0) + Vector2(0.0, -30.0).rotated(deg_to_rad(45.0))
+	var expected_muzzle: Vector2 = CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0) + Vector2(0.0, -28.0).rotated(deg_to_rad(45.0))
 	_expect((snapshot.get("muzzle_source", Vector2.ZERO) as Vector2).is_equal_approx(expected_muzzle), "muzzle_source = right idle anchor + rotated (muzzle - pivot)")
 	# 손에 너무 가까운 포인터는 이전 각을 유지한다.
 	state.set_override({"available": true, "position": ORIGIN + Vector2(2.0, -2.0)})
@@ -173,6 +173,8 @@ func _verify_anchor_table() -> void:
 	# 옆 띠 앵커는 뻗은 팔 쪽에 있다.
 	_expect(CommandoAimAnchorTable.get_frame_anchor("aim_idle_left", 0).x < 70.0, "left idle anchor sits on the left arm")
 	_expect(CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0).x > 95.0, "right idle anchor sits on the right arm")
+	# 가운데 띠 앵커는 머리 중심(≈82)보다 오른쪽이어야 한다 — 가슴 중앙에서 올리면 총이 정수리를 타고 올라간다.
+	_expect(CommandoAimAnchorTable.get_frame_anchor("aim_idle_center", 0).x >= 95.0, "center anchor sits right of the head centre, not on the crown")
 	_expect(CommandoAimAnchorTable.get_frame_anchor("missing", 0) == Vector2.ZERO, "unknown animation has no anchor")
 	_expect(CommandoAimAnchorTable.get_frame_anchor("aim_idle_left", 99) == CommandoAimAnchorTable.get_frame_anchor("aim_idle_left", 7), "frame index clamps")
 	_expect(CommandoAimAnchorTable.resolve_animation(false, -1, "left") == "aim_idle_left", "idle + left band")
@@ -181,9 +183,23 @@ func _verify_anchor_table() -> void:
 	_expect(CommandoAimAnchorTable.resolve_animation(false, 1, "bogus") == "aim_idle_center", "unknown band falls back to center")
 	_expect(CommandoAimAnchorTable.is_overlay_behind_body("center") and not CommandoAimAnchorTable.is_overlay_behind_body("left") and not CommandoAimAnchorTable.is_overlay_behind_body("right"), "only the center band draws the overlay behind the body")
 	var pistol: Dictionary = CommandoAimAnchorTable.get_weapon_overlay("pistol")
-	_expect(pistol.get("draw_size", Vector2.ZERO) == Vector2(12.0, 34.0) and pistol.get("pivot", Vector2.ZERO) == Vector2(6.0, 31.0) and pistol.get("muzzle", Vector2.ZERO) == Vector2(6.0, 1.0), "hand cannon overlay dims")
+	_expect(pistol.get("draw_size", Vector2.ZERO) == Vector2(14.0, 34.0) and pistol.get("pivot", Vector2.ZERO) == Vector2(7.0, 30.0) and pistol.get("muzzle", Vector2.ZERO) == Vector2(7.0, 2.0), "dan chongtong overlay dims")
 	_expect(CommandoAimAnchorTable.get_weapon_overlay("unknown_weapon") == pistol, "unknown weapon falls back to the hand cannon")
-	_expect(str(CommandoAimAnchorTable.get_weapon_overlay("ak47").get("texture_key", "")) == "commando_weapon_b2v2_ak47", "ak47 uses the b2v2 perspective sprite until the redesign")
+	_expect(str(CommandoAimAnchorTable.get_weapon_overlay("ak47").get("texture_key", "")) == "commando_weapon_aim_yeonju_chongtong", "ak47 uses the hwangyeok yeonju chongtong overlay")
+	_expect(str(CommandoAimAnchorTable.get_weapon_overlay("bazooka").get("texture_key", "")) == "commando_weapon_b2v2_bazooka", "bazooka stays on the legacy b2v2 sprite (out of scope)")
+	# 가운데 띠 축 단축: 길이(y)만 줄고 폭(x)·텍스처는 그대로, 옆 띠는 손대지 않는다.
+	var center_pistol: Dictionary = CommandoAimAnchorTable.get_weapon_overlay("pistol", "center")
+	_expect(is_equal_approx(CommandoAimAnchorTable.get_band_axis_scale("center"), 0.85), "center band foreshortens the overlay axis")
+	_expect(is_equal_approx(CommandoAimAnchorTable.get_band_axis_scale("left"), 1.0) and is_equal_approx(CommandoAimAnchorTable.get_band_axis_scale("right"), 1.0), "side bands keep the full overlay length")
+	_expect(is_equal_approx((center_pistol.get("draw_size", Vector2.ZERO) as Vector2).y, 34.0 * 0.85), "center band shortens draw_size.y")
+	_expect(is_equal_approx((center_pistol.get("draw_size", Vector2.ZERO) as Vector2).x, 14.0), "center band keeps the overlay width")
+	_expect(is_equal_approx((center_pistol.get("pivot", Vector2.ZERO) as Vector2).y, 30.0 * 0.85) and is_equal_approx((center_pistol.get("muzzle", Vector2.ZERO) as Vector2).y, 2.0 * 0.85), "center band scales pivot and muzzle with the axis")
+	_expect(str(center_pistol.get("texture_key", "")) == "commando_weapon_aim_dan_chongtong", "axis scaling keeps the texture key")
+	_expect(CommandoAimAnchorTable.get_weapon_overlay("pistol", "left") == CommandoAimAnchorTable.get_weapon_overlay("pistol"), "an unscaled band returns the authored entry")
+	# ★ 표시 = 물리: 발사 기하 총구도 같은 단축을 받는다.
+	var center_muzzle: Vector2 = CommandoAimAnchorTable.resolve_muzzle_source("center", "pistol", 0.0)
+	var center_anchor: Vector2 = CommandoAimAnchorTable.get_frame_anchor("aim_idle_center", 0)
+	_expect(is_equal_approx(center_muzzle.y, center_anchor.y - 28.0 * 0.85), "center band muzzle_source follows the foreshortened axis")
 
 
 func _base_config() -> Dictionary:
@@ -296,8 +312,8 @@ func _verify_draw_context_selects_aim_sheet() -> void:
 	_expect(idle_right.get("commando_aim_sheet", null) == _textures.get("commando_player_aim_idle_right_sheet"), "aim sheet texture = right idle sheet")
 	_expect(is_equal_approx(float(idle_right.get("commando_aim_angle_degrees", 0.0)), 45.0), "aim angle flows into the draw context")
 	_expect(idle_right.get("commando_aim_anchor", Vector2.ZERO) == CommandoAimAnchorTable.get_frame_anchor("aim_idle_right", 0), "anchor = right idle frame 0")
-	_expect(idle_right.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_hand_cannon"), "pistol overlay = hand cannon")
-	_expect(idle_right.get("commando_aim_overlay_draw_size", Vector2.ZERO) == Vector2(12.0, 34.0), "overlay draw size flows through")
+	_expect(idle_right.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_dan_chongtong"), "pistol overlay = dan chongtong")
+	_expect(idle_right.get("commando_aim_overlay_draw_size", Vector2.ZERO) == Vector2(14.0, 34.0), "overlay draw size flows through")
 	_expect(not bool(idle_right.get("commando_aim_overlay_behind", true)), "right band draws the overlay in front")
 	_expect(not bool(idle_right.get("commando_pistol_fire_active", true)), "legacy pistol fire sheet stays off under aim")
 
@@ -305,6 +321,7 @@ func _verify_draw_context_selects_aim_sheet() -> void:
 	_expect(str(walk_left_center.get("commando_aim_animation", "")) == "aim_walk_left_center", "walking left + center band → aim_walk_left_center")
 	_expect(walk_left_center.get("commando_aim_sheet", null) == _textures.get("commando_player_aim_walk_left_center_sheet"), "walk sheet texture = left/center")
 	_expect(bool(walk_left_center.get("commando_aim_overlay_behind", false)), "center band draws the overlay behind the body")
+	_expect(is_equal_approx((walk_left_center.get("commando_aim_overlay_draw_size", Vector2.ZERO) as Vector2).y, 34.0 * 0.85), "the draw context hands the renderer the foreshortened center length")
 
 	var walk_right_left: Dictionary = _build_draw_context(_snapshot(-40.0, "left", ORIGIN + Vector2(-200.0, -200.0)), 3.0)
 	_expect(str(walk_right_left.get("commando_aim_animation", "")) == "aim_walk_right_left", "walking right + left band → aim_walk_right_left")
@@ -318,9 +335,9 @@ func _verify_draw_context_selects_aim_sheet() -> void:
 	var no_state: Dictionary = _build_draw_context(null, 0.0)
 	_expect(str(no_state.get("commando_aim_animation", "")) == "aim_idle_center", "missing aim state → center idle")
 
-	# 무기별 오버레이: ak47 은 b2v2 텍스처.
+	# 무기별 오버레이: ak47 은 환격전 연주총통 텍스처.
 	var ak_context: Dictionary = _build_draw_context(_snapshot(0.0, "center", ORIGIN + Vector2(0.0, -200.0), "ak47"), 0.0, {"commando_weapon_controller": FakeWeaponController.new("ak47")})
-	_expect(ak_context.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_b2v2_ak47"), "ak47 overlay = b2v2 ak47 sprite")
+	_expect(ak_context.get("commando_aim_overlay_texture", null) == _textures.get("commando_weapon_aim_yeonju_chongtong"), "ak47 overlay = yeonju chongtong sprite")
 
 	# 조준 시트를 빼면(옛 텍스처 세트) 조준이 서지 않는다.
 	var legacy_textures: Dictionary = _textures.duplicate()

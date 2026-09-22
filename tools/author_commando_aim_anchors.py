@@ -10,8 +10,12 @@ Side bands (left / right): the aim arm is the horizontal extreme of the body in
 the arm band, so the anchor is the alpha centroid of the outermost `DEPTH` px
 of the silhouette inside `ARM_ROWS`.
 Center band: both fists are hidden behind the torso (rear view, arms forward),
-so the overlay is drawn BEHIND the body from a fixed chest-high anchor and only
-the barrel shows above the shoulders; the constant is authored, not measured.
+so the overlay is drawn BEHIND the body from a fixed anchor and only the muzzle
+end shows past her head; the constant is authored, not measured. It sits to the
+RIGHT of the head centre on purpose -- a chest-centre anchor sends the barrel
+straight over the crown, which reads as a hat once the weapon is longer than the
+temporary hand cannon (measured on the 2026-09-22 Joseon redesign: the net gun
+bell became a funnel on her head, the singijeon rack a feather crown).
 
 Usage (from the repo root):
 
@@ -40,7 +44,7 @@ ALPHA_MIN = 96
 ARM_ROWS = (62, 104)
 # How much of the arm tip (from the outermost column inward) counts as the fist.
 DEPTH = 9
-CENTER_ANCHOR = (82.0, 64.0)
+CENTER_ANCHOR = (101.0, 66.0)
 
 # animation id -> (sheet file, band)
 SHEETS = {
