@@ -277,6 +277,12 @@ func reset_stage_state(deps: Dictionary) -> void:
 	# 불씨 표현은 정적 상태 머신이라 리셋·취소·스테이지 전환에서 직접 0 으로 내린다
 	# (GRT-062: 남은 포락이 다음 랠리·다음 전투로 새면 안 된다).
 	EmberRoundPresentation.clear()
+	# 실점 파단도 같은 경계에서 내린다. 득점 직후의 서브 리셋(ball_round_cleanup)에는
+	# 절대 넣지 않는다 — 그 경계는 이 연출이 막 시작한 프레임이라 거기서 지우면
+	# 한 프레임도 보이지 않는다. 여기(리셋·취소·스테이지 전환)만이 진짜 불연속이다.
+	var concede_breach: Object = deps.get("score_concede_breach_state", null)
+	if concede_breach != null and concede_breach.has_method("clear"):
+		concede_breach.clear()
 
 
 func _build_reset_result(active_item_slots: Array, deps: Dictionary = {}) -> Dictionary:

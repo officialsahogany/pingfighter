@@ -7,6 +7,8 @@ func build_deps(registry: Object) -> Dictionary:
 		"round_state": _get_instance(registry, "round_flow_state"),
 		"scoreboard_state": _get_instance(registry, "scoreboard_state"),
 		"ball_intensity": _get_instance(registry, "ball_intensity"),
+		# 리셋·취소·스테이지 전환 경계에서 실점 파단을 내리기 위해 필요하다.
+		"score_concede_breach_state": _get_instance(registry, "score_concede_breach_state"),
 		"victory_highlight_playback_state": _get_instance(registry, "victory_highlight_playback_state"),
 		"boss_soul_ascension_state": _get_instance(registry, "boss_soul_ascension_state"),
 		"victory_highlight_recorder": _get_instance(registry, "victory_highlight_recorder"),

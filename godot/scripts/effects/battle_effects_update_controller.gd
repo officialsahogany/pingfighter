@@ -25,6 +25,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 			feedback,
 			deps.get("cheongringwi_vision_chosik_state", null)
 		)
+	# 실점 파단은 feedback 유무와 무관하게 자기 시계를 돌려야 한다(공백 프레임 금지).
+	# feedback 이 있으면 리셋 직후인 이 자리에서 결정적 오프셋을 민다 — 아래
+	# hitstop 게이트보다 위라 게이트가 열려도 정확히 한 번만 틱한다.
+	_update_score_concede_breach(delta, feedback, deps)
 
 	var audio = deps.get("audio", null)
 	if audio != null:
@@ -379,6 +383,17 @@ func _update_hitstop_particles(delta: float, deps: Dictionary, loop_audio_allowe
 # 회전(고주파) — offset.length()가 항상 곡선 강도와 일치해야 BANG 스파이크
 # 12px이 그대로 12px로 착지한다(주파수 상이 sin/cos 조합은 실길이가
 # 0~√2×강도로 요동해 스파이크가 2.5px로 증발하거나 17px로 튄다).
+# 실점 파단(연출 조사 2026-09-23 P1) 틱. 상태가 결정적 셰이크를 직접 밀고
+# 수명이 다하면 스스로 clear() 한다. 전역 RNG 는 소비하지 않는다.
+func _update_score_concede_breach(delta: float, feedback: Object, deps: Dictionary) -> void:
+	var breach: Object = deps.get("score_concede_breach_state", null)
+	if breach == null or not breach.has_method("update"):
+		return
+	if breach.has_method("has_visible_work") and not bool(breach.has_visible_work()):
+		return
+	breach.update(delta, feedback)
+
+
 func _push_odins_eye_cinematic_shake(feedback: Object, mythic_item_runtime: Object, now_msec: int) -> void:
 	if mythic_item_runtime == null or not feedback.has_method("push_fixed_shake_offset"):
 		return

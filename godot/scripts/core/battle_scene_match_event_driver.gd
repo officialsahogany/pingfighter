@@ -41,6 +41,13 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 	var sample_start: int = _perf_begin(perf_logger)
 	_restore_pending_active_item_throw(owner, registry)
 	_perf_end(perf_logger, "physics.score_event.restore_pending_throw", sample_start)
+	# 실점 파단(연출 조사 2026-09-23 P1): 모든 득점 경로가 이 한 지점으로 모인다
+	# (볼 이벤트 프로세서의 두 분기 + 스테이지5 홍련 바닥 미스 우회 경로). 여기서
+	# 발동해야 경로마다 중복 배선하지 않고 빠뜨리지도 않는다. 반드시 _reset_ball
+	# 콜백을 넘기는 match_flow_driver 호출보다 먼저다 — 리셋 뒤에는 공이 이미 치워진다.
+	sample_start = _perf_begin(perf_logger)
+	_trigger_score_concede_breach(scoring_side, owner, registry)
+	_perf_end(perf_logger, "physics.score_event.concede_breach", sample_start)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver != null and match_flow_driver.has_method("handle_score_event"):
 		sample_start = _perf_begin(perf_logger)
@@ -50,6 +57,26 @@ func handle_score_event(scoring_side: String, owner: Object, registry: Object) -
 		else:
 			match_flow_driver.handle_score_event(registry, scoring_side, reset_ball_callback, current_stage)
 		_perf_end(perf_logger, "physics.score_event.match_flow_driver", sample_start)
+
+
+# 공이 골라인을 넘은 자리에 지는 쪽 불씨와 같은 색의 파단을 놓는다.
+# scoring_side 는 점수를 얻은 쪽이므로 불씨를 잃는 쪽은 그 반대다.
+# 표시 전용: 판정·점수·오디오·게임플레이 RNG 를 건드리지 않는다.
+func _trigger_score_concede_breach(scoring_side: String, owner: Object, registry: Object) -> void:
+	if scoring_side != "player" and scoring_side != "boss":
+		return
+	var breach: Object = _get_instance(registry, "score_concede_breach_state")
+	if breach == null or not breach.has_method("trigger"):
+		return
+	var conceding_side: String = "boss" if scoring_side == "player" else "player"
+	# 공은 이미 선 밖으로 나가 있다. x 만 쓰고 y 는 상태가 골라인으로 고정한다.
+	var ball_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "ball_pos", Vector2.ZERO)
+	var ball_vel: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO)
+	var field_size := Vector2(
+		PlayfieldWidthPolicy.get_width(owner),
+		PlayfieldWidthPolicy.PLAYFIELD_HEIGHT
+	)
+	breach.trigger(conceding_side, ball_pos, ball_vel, field_size)
 
 
 func handle_round_restart_event(reason: String, owner: Object, registry: Object) -> void:

@@ -13,6 +13,10 @@ const MODULES := {
 		"path": "res://scripts/effects/currency_gain_rise_state.gd",
 		"label": "currency gain rise presentation (feedback28 D2)",
 	},
+	"score_concede_breach_state": {
+		"path": "res://scripts/effects/score_concede_breach_state.gd",
+		"label": "score concede goal-line breach presentation (W1)",
+	},
 	"battle_feedback_state": {
 		"path": "res://scripts/effects/battle_feedback_state.gd",
 		"label": "battle feedback state",

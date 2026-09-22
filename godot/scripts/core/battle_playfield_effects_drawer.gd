@@ -758,6 +758,18 @@ func draw_commando_reload_delivery(canvas: CanvasItem, registry: Object, shake_o
 		delivery_state.draw(canvas, shake_offset)
 
 
+# 실점 파단(연출 조사 2026-09-23 P1): 공이 골라인을 넘은 자리의 빛. 타격 이펙트와
+# 같은 즉시 드로우 층·같은 shake_offset 을 쓴다.
+# ⚠️peek 전용(핫패스): 미캐시 = 이번 전투에 아직 실점이 없었다 = 그릴 것이 없다.
+func draw_score_concede_breach(canvas: Object, registry: Object, shake_offset: Vector2) -> void:
+	var breach: Object = _get_cached_instance(registry, "score_concede_breach_state")
+	if breach == null or not breach.has_method("has_visible_work"):
+		return
+	if not bool(breach.has_visible_work()) or not breach.has_method("draw"):
+		return
+	breach.draw(canvas, shake_offset)
+
+
 func draw_impact_and_combo_effects(
 	canvas: CanvasItem,
 	registry: Object,
@@ -769,6 +781,7 @@ func draw_impact_and_combo_effects(
 		var impact_renderer: Object = _get_instance(registry, "impact_effects_renderer")
 		if impact_renderer != null:
 			impact_renderer.draw(canvas, impact_effects, shake_offset)
+	draw_score_concede_breach(canvas, registry, shake_offset)
 	sync_currency_gain_rise_fx(canvas, registry, shake_offset, draw_context)
 
 	if not _is_smasher_context(draw_context):

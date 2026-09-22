@@ -11,6 +11,7 @@ func build_deps(registry: Object) -> Dictionary:
 		"animation_state": _get_instance(registry, "actor_animation_state"),
 		"impact_effects": _get_instance(registry, "impact_effects"),
 		"ball_effects": _get_instance(registry, "ball_effects"),
+		"score_concede_breach_state": _get_instance(registry, "score_concede_breach_state"),
 		"movement_state": _get_instance(registry, "player_movement_state"),
 		"status_effect_state": _get_instance(registry, "status_effect_state"),
 		"active_item_runtime": _get_instance(registry, "active_item_runtime"),
