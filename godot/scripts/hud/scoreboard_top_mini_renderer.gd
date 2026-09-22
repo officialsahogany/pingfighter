@@ -88,6 +88,46 @@ static func build_cloud_protected_rects(chrome: Dictionary, stakes: Dictionary, 
 	return protected
 
 
+# 상단 미니 띠 판 rect 정본(풀블리드 분기 + 불씨 띠 크롬 치환). 불씨 승리 FX
+# (ember_victory_fx_host)가 회수 불씨의 출발점을 같은 값에서 뽑아야 실제로 그려진 불씨 줄에서
+# 날아오른다. 드로우 경로가 그대로 쓰므로 새 컨테이너를 만들지 않는다(크롬은 메모이즈된 읽기전용,
+# 비불씨 분기의 `{}` 는 종전과 같은 한 개).
+static func resolve_top_bar_chrome(
+	game_offset: Vector2,
+	game_size: Vector2,
+	gameplay_width: float,
+	ember_mode: bool,
+	hud_rects: Dictionary = {}
+) -> Dictionary:
+	if not ember_mode or TopBar.texture() == null:
+		return {}
+	return TopBar.build_layout(game_offset, game_size, gameplay_width, hud_rects)
+
+
+static func resolve_box_rect(
+	game_offset: Vector2,
+	game_size: Vector2,
+	gameplay_width: float,
+	chrome: Dictionary = {}
+) -> Rect2:
+	if not chrome.is_empty():
+		return chrome.board_rect
+	var wide := PlayfieldWidthPolicy.is_full_bleed(gameplay_width)
+	var box_height: float = max(30.0, floor(41.0 * game_size.x / maxf(0.001, gameplay_width)))
+	if not wide:
+		box_height = min(box_height, game_offset.y * 0.86)
+	var box_width: float = box_height * BOARD_ASPECT
+	var box_rect := Rect2(
+		game_offset.x + (game_size.x - box_width) * 0.5,
+		max(2.0, (game_offset.y - box_height) * 0.5),
+		box_width,
+		box_height
+	)
+	if wide:
+		box_rect.position.y = game_offset.y
+	return box_rect
+
+
 func _draw_body(
 	canvas: Node2D,
 	game_offset: Vector2,
@@ -127,23 +167,10 @@ func _draw_body(
 		return
 
 	var scale_factor: float = game_size.x / gameplay_width
-	var box_height: float = max(30.0, floor(41.0 * scale_factor))
-	if not wide:
-		box_height = min(box_height, game_offset.y * 0.86)
-	var box_width: float = box_height * BOARD_ASPECT
-	var box_rect := Rect2(
-		game_offset.x + (game_size.x - box_width) * 0.5,
-		max(2.0, (game_offset.y - box_height) * 0.5),
-		box_width,
-		box_height
-	)
-
-	if wide:
-		box_rect.position.y = game_offset.y
-	var chrome: Dictionary = {}
-	if bool(stakes.get("ember_mode", false)) and TopBar.texture() != null:
-		chrome = TopBar.build_layout(game_offset, game_size, gameplay_width, stakes.get("top_bar_hud_rects", {}))
-		box_rect = chrome.board_rect
+	var chrome: Dictionary = resolve_top_bar_chrome(game_offset, game_size, gameplay_width,
+		bool(stakes.get("ember_mode", false)), stakes.get("top_bar_hud_rects", {}))
+	var box_rect := resolve_box_rect(game_offset, game_size, gameplay_width, chrome)
+	if not chrome.is_empty():
 		stakes = stakes.duplicate()
 		stakes["top_bar_layout"] = chrome
 		if part <= 0:

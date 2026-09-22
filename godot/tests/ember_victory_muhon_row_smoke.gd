@@ -5,6 +5,22 @@ const HudDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_
 const Overlay := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
 const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const TopMini := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
+const RowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const TopBar := preload("res://scripts/hud/ember_top_bar_chrome.gd")
+const Tooltip := preload("res://scripts/hud/ember_top_bar_currency_tooltip.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const TexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+
+class RowDrawCanvas:
+	extends Node2D
+	# 생산 draw 를 실제 _draw 안에서 돌려야 불씨 줄이 그려지고 히트 사각이 발행된다.
+	var renderer: Object = null
+	var args: Array = []
+	func _draw() -> void:
+		if renderer != null and not args.is_empty():
+			renderer.callv("draw", args)
+
 
 class AudioSpy:
 	extends RefCounted
@@ -21,6 +37,9 @@ func run() -> void:
 		await verify_row(count, true)
 	for count in [1, 5, 16]:
 		await verify_full_bleed_row(count)
+	await verify_row_origin_parity(3, TopBar.texture() != null)
+	expect(Loader.load_imported_texture(TexturePaths.TOP_BAR_CHROME_TEXTURE_PATH) != null, "top bar chrome texture loads for the painted leg")
+	await verify_row_origin_parity(5, true)
 	await verify_skip_and_process_owner()
 	for count in range(1, 17):
 		expect(VictoryFx.total_duration(count) <= 5.200001, "every supported count fits duration cap")
@@ -133,6 +152,58 @@ func verify_full_bleed_row(count: int) -> void:
 		expect(drawn.encloses(silhouette), "orb %d silhouette stays inside the drawn hanji window" % index)
 	var span: float = positions[count - 1].x - positions[0].x + diameter
 	print("EMBER_VICTORY_FULL_BLEED n=%d window_w=%.2f orb_d=%.2f span=%.2f" % [count, drawn.size.x, diameter, span])
+	state.reset()
+	fixture.canvas.free()
+
+
+# 회수 불씨가 날아오르는 출발점(_origins)은 상단 미니 띠가 **실제로 그린** 보스 불씨 줄
+# 안이어야 한다. 기준은 호스트의 재구성이 아니라 생산 draw 가 발행한 히트 사각이다
+# (그린 자리 = 날아오르는 자리). 풀블리드에서 띠는 전장 위(y=game_offset.y)에 붙고,
+# 불씨 모드에서는 띠 크롬의 groove 기하가 판 rect 를 통째로 치환한다 — 41*scale 재구성은
+# 두 분기를 모두 놓쳐 불씨가 허공에서 솟는다.
+func verify_row_origin_parity(count: int, chrome_expected: bool) -> void:
+	var field := Vector2(WidthPolicy.WIDE_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
+	var render_scale := 1.62
+	var offset := Vector2(41.0, 44.0 * render_scale)
+	var size := field * render_scale
+	var fixture := prepare(count)
+	await process_frame
+	var state: Object = fixture.state
+	var host: Object = state.get_ember_victory_fx_host()
+	state.sync_ember_victory_fx(fixture.canvas, offset, size)
+	var driver := Driver.new()
+	expect(driver._try_start_victory_margin_transform(fixture.registry, null, Callable()), "origin-parity victory starts")
+	expect((TopBar.texture() != null) == chrome_expected, "top bar chrome presence matches this leg (%s)" % chrome_expected)
+	Tooltip.publish_hit_rect(Tooltip.KIND_EMBER_BOSS, Rect2())
+	var renderer: Object = TopMini.new()
+	var canvas := RowDrawCanvas.new()
+	canvas.renderer = renderer
+	canvas.args = [canvas, offset, size, field.x, count, 0, false, 0.0, 0.35, 0.0, 1.0, {
+		"ember_mode": true,
+		"top_bar_hud_rects": {"left": [], "right": []},
+		"ember_row": {"rules_active": true, "player_current": count, "player_max": count,
+			"boss_current": count, "boss_max": count, "envelope": {}, "event": {}, "final": false},
+	}]
+	root.add_child(canvas)
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	expect(int(renderer.last_ember_row_draw_count) > 0, "production top bar drew the ember rows (chrome=%s)" % chrome_expected)
+	var drawn_row: Rect2 = Tooltip.get_hit_rect(Tooltip.KIND_EMBER_BOSS)
+	expect(drawn_row.has_area(), "the drawn boss ember row published its bounds")
+	var origins: PackedVector2Array = host.get("_origins")
+	# 기준값은 전부 이번 draw 가 남긴 것이다. 가로: 발행된 줄 bounds(= anchor.x .. anchor.x + slots*pitch),
+	# 세로: 같은 draw 가 남긴 플레이어 줄 레이아웃의 anchor.y(양쪽 줄은 같은 판 rect 에서 같은 높이를 쓴다).
+	# "bounds 안"만 보면 크롬 레그에서 어긋난 출발점도 통과하므로 정확한 슬롯 좌표까지 못 박는다.
+	var drawn_pitch: float = drawn_row.size.x / float(count)
+	var drawn_anchor_y: float = float(Vector2(RowRenderer.last_player_layout.anchor).y)
+	expect(RowRenderer.last_player_frame >= 0, "the row renderer published this frame's layout")
+	for index in range(count):
+		var drawn_center := Vector2(drawn_row.position.x + (index + 0.5) * drawn_pitch, drawn_anchor_y)
+		expect(drawn_row.has_point(origins[index]), "recovered ember %d rises from inside the drawn boss row (chrome=%s)" % [index, chrome_expected])
+		expect(origins[index].distance_to(drawn_center) <= 0.5, "recovered ember %d starts on its drawn slot %s (got %s, chrome=%s)" % [index, str(drawn_center), str(origins[index]), chrome_expected])
+	print("EMBER_VICTORY_ORIGIN n=%d chrome=%s row=%s origin0=%s" % [count, chrome_expected, str(drawn_row), str(origins[0])])
+	canvas.free()
 	state.reset()
 	fixture.canvas.free()
 

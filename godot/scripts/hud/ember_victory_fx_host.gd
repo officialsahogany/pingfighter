@@ -4,6 +4,7 @@ const Pieces := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const MuhonVisualGeometry := preload("res://scripts/effects/muhon_visual_geometry.gd")
 const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const TopMini := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
 const Scroll := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
 const LightShader := preload("res://shaders/ember_victory_light.gdshader")
@@ -211,10 +212,17 @@ func begin(count: int) -> bool:
 
 
 func _layout_paths() -> void:
-	var height := minf(maxf(30.0, floorf(41.0 * _scale)), _offset.y * 0.86)
-	var width := height * 3.585
-	var board := Rect2(_offset.x + (_size.x - width) * 0.5, maxf(2, (_offset.y - height) * 0.5), width, height)
-	var layout := Row.build_side_layout(board, _scale, _offset, _size, {"boss_max": spawned_count, "boss_current": 0}, "boss")
+	# 회수 불씨의 출발점 = 실제로 그려진 상단 미니 띠 불씨 줄. 판 rect 는 그리는 소유자
+	# (scoreboard_top_mini_renderer.resolve_box_layout)가 풀블리드 분기(띠는 전장 위 y=offset.y)와
+	# 불씨 띠 크롬 치환(board_rect/groove 기하)까지 포함해 정한다. 여기서 41*scale 로 재구성하면
+	# 두 자리가 갈라져 불씨가 띠가 아닌 허공에서 솟는다.
+	var field_width: float = _size.x / _scale
+	var chrome: Dictionary = TopMini.resolve_top_bar_chrome(_offset, _size, field_width, true)
+	var board := TopMini.resolve_box_rect(_offset, _size, field_width, chrome)
+	var row_payload: Dictionary = {"boss_max": spawned_count, "boss_current": 0}
+	if not chrome.is_empty():
+		row_payload["top_bar_layout"] = chrome
+	var layout := Row.build_side_layout(board, _scale, _offset, _size, row_payload, "boss")
 	_slot_height = maxf(10.0 * _scale, float(layout.height))
 	var pitch := minf(window_rect.size.x * 0.90 / maxi(1, spawned_count), MUHON_ORB_DIAMETER * 2.2 * _scale)
 	# Dense goals keep every silhouette separate.
@@ -224,7 +232,8 @@ func _layout_paths() -> void:
 	if spawned_count > 1:
 		pitch = minf(pitch, maxf(0.0, window_rect.size.x - _orb_diameter * 2.7) / float(spawned_count - 1))
 	for index in range(spawned_count):
-		_origins[index] = Vector2(layout.anchor) + Vector2((index + 0.5) * float(layout.pitch), 0)
+		# 드로어(_draw_side)와 같은 식: anchor + direction * (slot + 0.5) * pitch.
+		_origins[index] = Vector2(layout.anchor) + Vector2(float(layout.direction) * (index + 0.5) * float(layout.pitch), 0)
 		_row_positions[index] = window_rect.get_center() + Vector2((index - (spawned_count - 1) * 0.5) * pitch, 0)
 		_controls[index] = _origins[index].lerp(_row_positions[index], 0.48) + Vector2((index % 3 - 1) * 22.0, -48.0) * _scale
 
