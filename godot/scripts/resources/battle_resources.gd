@@ -142,6 +142,23 @@ const COMMANDO_PLAYER_SUICIDE_DRONE_CONTROL_SHEET_PATH := BattleCommandoSpritePa
 # both hands free. Frame index is driven by `player_hit_timer` /
 # `player_effective_hit_duration` mapped onto frames 0..7.
 const COMMANDO_PLAYER_ATTACK_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_ATTACK_SHEET_PATH
+const COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH
+const COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH
+const COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH
+const COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH
+const COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH
+const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := BattleCommandoSpritePaths.COMMANDO_WEAPON_AIM_HAND_CANNON_PATH
+const COMMANDO_AIM_SHEET_PATHS := {
+	"commando_player_aim_idle_left_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_IDLE_LEFT_SHEET_PATH,
+	"commando_player_aim_idle_center_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_IDLE_CENTER_SHEET_PATH,
+	"commando_player_aim_idle_right_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_IDLE_RIGHT_SHEET_PATH,
+	"commando_player_aim_walk_left_left_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_LEFT_LEFT_SHEET_PATH,
+	"commando_player_aim_walk_left_center_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_LEFT_CENTER_SHEET_PATH,
+	"commando_player_aim_walk_left_right_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_LEFT_RIGHT_SHEET_PATH,
+	"commando_player_aim_walk_right_left_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_RIGHT_LEFT_SHEET_PATH,
+	"commando_player_aim_walk_right_center_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_RIGHT_CENTER_SHEET_PATH,
+	"commando_player_aim_walk_right_right_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_WALK_RIGHT_RIGHT_SHEET_PATH,
+}
 # Commando radio-call sheet: 640x320 PNG, 4x2 grid, 8 frames, back view.
 # Shared by supply_drop, emergency_supply, and fire_support radio phases.
 const COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH
@@ -1058,7 +1075,15 @@ func _get_commando_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["commando_player_net_gun_fire_sheet"], COMMANDO_PLAYER_NET_GUN_FIRE_SHEET_PATH),
 		_texture_spec(["commando_player_bowling_trap_place_sheet"], COMMANDO_PLAYER_BOWLING_TRAP_PLACE_SHEET_PATH),
 		_texture_spec(["commando_player_suicide_drone_control_sheet"], COMMANDO_PLAYER_SUICIDE_DRONE_CONTROL_SHEET_PATH),
-		_texture_spec(["commando_player_attack_sheet"], COMMANDO_PLAYER_ATTACK_SHEET_PATH),
+		# 호란 회화 재정렬(2026-09-22): 공 타격은 빈손 곤봉 스윙 시트, 활주/복귀 신설, 조준 띠 9시트,
+		# 임시 단총통 오버레이. 옛 subculture 공격 시트는 commando_player_legacy_attack_sheet 로만 남긴다.
+		_texture_spec(["commando_player_legacy_attack_sheet"], COMMANDO_PLAYER_ATTACK_SHEET_PATH),
+		_texture_spec(["commando_player_attack_sheet"], COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH),
+		_texture_spec(["commando_player_dash_left_sheet"], COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH),
+		_texture_spec(["commando_player_dash_right_sheet"], COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH),
+		_texture_spec(["commando_player_dash_recover_left_sheet"], COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH),
+		_texture_spec(["commando_player_dash_recover_right_sheet"], COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH),
+		_texture_spec(["commando_weapon_aim_hand_cannon"], COMMANDO_WEAPON_AIM_HAND_CANNON_PATH),
 		_texture_spec(["commando_player_radio_call_sheet"], COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH),
 		_texture_spec(["commando_weapon_overlay_ak47"], COMMANDO_WEAPON_OVERLAY_AK47_PATH),
 		_texture_spec(["commando_weapon_overlay_bazooka"], COMMANDO_WEAPON_OVERLAY_BAZOOKA_PATH),
@@ -1078,6 +1103,8 @@ func _get_commando_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["commando_weapon_b2v2_bowling_trap"], COMMANDO_WEAPON_B2V2_BOWLING_TRAP_PATH),
 		_texture_spec(["commando_weapon_b2v2_suicide_drone"], COMMANDO_WEAPON_B2V2_SUICIDE_DRONE_PATH),
 	]
+	for aim_key in COMMANDO_AIM_SHEET_PATHS:
+		specs.append(_texture_spec([aim_key], COMMANDO_AIM_SHEET_PATHS[aim_key]))
 	if include_result_sheets:
 		specs.append(_texture_spec(["player_victory_sheet"], COMMANDO_PLAYER_VICTORY_SHEET_PATH))
 		specs.append(_texture_spec(["player_defeat_sheet"], COMMANDO_PLAYER_DEFEAT_SHEET_PATH))

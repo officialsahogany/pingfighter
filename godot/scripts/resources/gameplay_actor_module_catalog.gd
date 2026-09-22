@@ -41,6 +41,10 @@ const MODULES := {
 		"path": "res://scripts/characters/commando_firearm_runtime.gd",
 		"label": "commando firearm runtime",
 	},
+	"commando_aim_state": {
+		"path": "res://scripts/characters/commando_aim_state.gd",
+		"label": "commando twin-stick aim state",
+	},
 	"commando_supply_drop_state": {
 		"path": "res://scripts/characters/commando_supply_drop_state.gd",
 		"label": "commando supply drop state",

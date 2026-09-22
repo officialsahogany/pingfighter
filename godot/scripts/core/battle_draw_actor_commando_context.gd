@@ -4,6 +4,7 @@ extends RefCounted
 ## The shared actor context retains final public key assembly.
 
 const CommandoWeaponAnchorTable := preload("res://scripts/characters/commando_weapon_anchor_table.gd")
+const CommandoAimAnchorTable := preload("res://scripts/characters/commando_aim_anchor_table.gd")
 
 const IDLE_FRAME_COUNT := 8
 const IDLE_GRID_COLS := 4
@@ -250,3 +251,68 @@ func _get_array(value: Variant) -> Array:
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:
 	var value: Variant = source.get(key, fallback)
 	return value as Vector2 if value is Vector2 else fallback
+
+
+# --- 트윈스틱 조준 몸 시트 + 무기 오버레이 투영 (2026-09-22) ---
+#
+# 회화 조준 시트(빈 그립)가 로드돼 있으면 대기/걷기 대신 조준 띠(left/center/right) 시트를 고르고,
+# 들고 있는 화기 오버레이를 그립 앵커에서 마우스 각으로 돌려 얹는다. 포인터가 없으면(모바일·
+# 헤드리스) 정면 띠 + 위를 향한 오버레이. 활주·타격·화기 시트가 이기는 동안은 렌더러가 먼저 그린다.
+const AIM_SHEET_TEXTURE_KEYS := {
+	"aim_idle_left": "commando_player_aim_idle_left_sheet",
+	"aim_idle_center": "commando_player_aim_idle_center_sheet",
+	"aim_idle_right": "commando_player_aim_idle_right_sheet",
+	"aim_walk_left_left": "commando_player_aim_walk_left_left_sheet",
+	"aim_walk_left_center": "commando_player_aim_walk_left_center_sheet",
+	"aim_walk_left_right": "commando_player_aim_walk_left_right_sheet",
+	"aim_walk_right_left": "commando_player_aim_walk_right_left_sheet",
+	"aim_walk_right_center": "commando_player_aim_walk_right_center_sheet",
+	"aim_walk_right_right": "commando_player_aim_walk_right_right_sheet",
+}
+# 발사 반동: 단총통 사후 프레임(18f)이 남은 비율만큼 오버레이를 총구 반대쪽으로 민다(셀 px).
+const AIM_RECOIL_MAX_PX := 5.0
+
+
+func build_aim_context(
+	textures: Dictionary,
+	deps: Dictionary,
+	animation_context: Dictionary,
+	player_speed: float,
+	player_walk_direction: int,
+	weapon_id: String,
+	firearm_context: Dictionary
+) -> Dictionary:
+	var aim_state: Object = deps.get("commando_aim_state", null)
+	var snapshot: Dictionary = {}
+	if aim_state != null and aim_state.has_method("get_snapshot"):
+		snapshot = aim_state.get_snapshot()
+	var pointer_available: bool = bool(snapshot.get("available", false))
+	var band: String = str(snapshot.get("band", CommandoAimAnchorTable.BAND_CENTER)) if pointer_available else CommandoAimAnchorTable.BAND_CENTER
+	var angle_degrees: float = float(snapshot.get("angle_degrees", 0.0)) if pointer_available else 0.0
+	var moving: bool = abs(player_speed) > 0.2
+	var animation_id: String = CommandoAimAnchorTable.resolve_animation(moving, player_walk_direction, band)
+	var sheet: Variant = textures.get(AIM_SHEET_TEXTURE_KEYS.get(animation_id, ""), null)
+	var frame: int = int(animation_context.get("player_sprite_frame", 0)) if moving else int(animation_context.get("player_idle_frame", 0))
+	frame = clampi(frame, 0, IDLE_FRAME_COUNT - 1)
+	var overlay: Dictionary = CommandoAimAnchorTable.get_weapon_overlay(weapon_id)
+	var overlay_texture: Variant = textures.get(str(overlay.get("texture_key", "")), null)
+	var pistol_state: Dictionary = _get_dict(firearm_context.get("commando_firearm_pistol_state", {}))
+	var recoil_frames: float = float(pistol_state.get("post_fire_animation_frames", 0.0))
+	var recoil_max: float = maxf(1.0, float(pistol_state.get("post_fire_animation_max_frames", 18.0)))
+	var recoil: float = clampf(recoil_frames / recoil_max, 0.0, 1.0)
+	return {
+		"commando_aim_active": sheet is Texture2D,
+		"commando_aim_pointer_available": pointer_available,
+		"commando_aim_band": band,
+		"commando_aim_angle_degrees": angle_degrees,
+		"commando_aim_animation": animation_id,
+		"commando_aim_sheet": sheet if sheet is Texture2D else null,
+		"commando_aim_frame": frame,
+		"commando_aim_anchor": CommandoAimAnchorTable.get_frame_anchor(animation_id, frame),
+		"commando_aim_overlay_texture": overlay_texture if (overlay_texture is Texture2D and CommandoAimAnchorTable.has_overlay(animation_id)) else null,
+		"commando_aim_overlay_draw_size": overlay.get("draw_size", Vector2.ZERO),
+		"commando_aim_overlay_pivot": overlay.get("pivot", Vector2.ZERO),
+		"commando_aim_overlay_muzzle": overlay.get("muzzle", Vector2.ZERO),
+		"commando_aim_overlay_behind": CommandoAimAnchorTable.is_overlay_behind_body(band),
+		"commando_aim_recoil_px": recoil * AIM_RECOIL_MAX_PX,
+	}

@@ -67,6 +67,12 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 			or _has_texture(textures, "viper_player_dash_right_sheet")
 		)
 	) or (
+		is_commando
+		and (
+			_has_texture(textures, "commando_player_dash_left_sheet")
+			or _has_texture(textures, "commando_player_dash_right_sheet")
+		)
+	) or (
 		not is_viper
 		and not is_commando
 		and not is_blacksmith
@@ -129,7 +135,8 @@ func build_context(textures: Dictionary, character_type: Variant) -> Dictionary:
 		# 0 프레임부터 재생(옛 동작). 선언되면 선행 재생이 이 프레임을 접촉 시점에 맞추고,
 		# 선행 없이 접촉했을 때는 이 프레임부터 시작한다(사용자 지적 2026-09-20: 빠른 공은
 		# 맞고 난 뒤 늦게 찬다). 세린 16f 파워 킥 = 인덱스 8(점프 킥 피크).
-		"player_hit_impact_frame": 8 if (is_viper and has_directional_attack_sheet) else 0,
+		# 세린 옆차기 16f = 8, 호란 곤봉 스윙 8f = 2(조준 자세 → 강타). 미선언 캐릭터는 0(접촉 시 0 프레임부터).
+		"player_hit_impact_frame": 8 if (is_viper and has_directional_attack_sheet) else (2 if has_commando_attack_sheet else 0),
 		"player_hit_anim_duration": (
 			PLAYER_LEGACY_ATTACK_ANIM_DURATION
 			if (is_viper and has_directional_attack_sheet)

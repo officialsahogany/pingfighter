@@ -130,6 +130,21 @@ static func build_firearm_spawn_geometry_state(
 	var target: Vector2 = get_boss_target_pos(config, field_size.x)
 	var aim_origin: Vector2 = get_firearm_aim_origin(weapon_id, origin)
 	var angle_offset: float = float(profile.get("angle_offset", 0.0))
+	var pointer_aim: Dictionary = get_pointer_aim(config, weapon_id, base_weapon_id, profile)
+	if not pointer_aim.is_empty():
+		# 트윈스틱 조준(2026-09-22): 보스 자동 목표 대신 포인터 방향으로 쏜다. 총구는 조준
+		# 스냅샷의 셀 좌표(무기 오버레이 회전 끝점)를 플레이어 시각 rect 로 사상한 자리.
+		var muzzle_source: Vector2 = get_vector2(pointer_aim.get("muzzle_source", Vector2.ZERO), Vector2.ZERO)
+		if muzzle_source != Vector2.ZERO and source_cell_size != Vector2.ZERO:
+			origin = get_commando_fire_sheet_world_pos(config, muzzle_source, field_size, source_cell_size, player_foot_y_offset)
+			aim_origin = origin
+		var aim_direction: Vector2 = get_vector2(pointer_aim.get("direction", Vector2.UP), Vector2.UP)
+		if str(profile.get("kind", "bullet")) == "support":
+			# 화전 지원은 낙하 지점이 목표다: 포인터 자리(전장 안으로 클램프).
+			var pointer: Vector2 = get_vector2(pointer_aim.get("pointer", target), target)
+			target = Vector2(clampf(pointer.x, 0.0, field_size.x), clampf(pointer.y, 0.0, field_size.y))
+		else:
+			target = aim_origin + aim_direction * POINTER_AIM_TARGET_DISTANCE
 	var direction: Vector2 = CommandoFirearmProjectileSpawnState.get_fire_direction(
 		target,
 		aim_origin,
@@ -142,7 +157,36 @@ static func build_firearm_spawn_geometry_state(
 		"aim_origin": aim_origin,
 		"angle_offset": angle_offset,
 		"direction": direction,
+		"pointer_aimed": not pointer_aim.is_empty(),
 	}
+
+
+# 포인터 조준을 받는 화기(사용자 2026-09-22): 단총통·삼안속총·연주총통·투망총통·신기화전.
+# 벽력완구(수직 발사)·질려포통·화조뢰는 종전 자동 조준.
+const POINTER_AIM_WEAPON_IDS := {
+	"pistol": true,
+	"commando_pistol": true,
+	"ak47": true,
+	"net_gun": true,
+	"fire_support": true,
+}
+const POINTER_AIM_TARGET_DISTANCE := 1600.0
+
+
+static func is_pointer_aim_weapon(weapon_id: String, base_weapon_id: String) -> bool:
+	return bool(POINTER_AIM_WEAPON_IDS.get(weapon_id, false)) or weapon_id == base_weapon_id
+
+
+# config.commando_aim_snapshot 이 살아 있고(포인터 가용) 이 화기가 조준형이면 그 스냅샷, 아니면 {}.
+static func get_pointer_aim(config: Dictionary, weapon_id: String, base_weapon_id: String, profile: Dictionary) -> Dictionary:
+	if bool(profile.get("vertical_launch", false)) or bool(profile.get("slingshot", false)):
+		return {}
+	if not is_pointer_aim_weapon(weapon_id, base_weapon_id):
+		return {}
+	var snapshot: Variant = config.get("commando_aim_snapshot", null)
+	if not (snapshot is Dictionary) or not bool((snapshot as Dictionary).get("available", false)):
+		return {}
+	return snapshot
 
 
 static func is_pistol_weapon(weapon_id: String, base_weapon_id: String) -> bool:

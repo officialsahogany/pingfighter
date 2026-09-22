@@ -242,6 +242,7 @@ static func get_selected_character_runtime_module_keys(character_type: String) -
 				"commando_supply_drop_state",
 				"commando_weapon_controller",
 				"commando_emergency_supply_state",
+				"commando_aim_state",
 			])
 		"viper":
 			keys.append_array([

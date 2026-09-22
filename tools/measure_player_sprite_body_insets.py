@@ -108,6 +108,9 @@ EXPECTED_SKIPS = {
     "assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_net_gun.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_pistol.png": "weapon prop overlay",
     "assets/sprites/characters/commando/weapons_b2_perspective/commando_weapon_b2v2_suicide_drone.png": "weapon prop overlay",
+    # Horan twin-stick aim: the hand cannon is rotated about the fist anchor by
+    # the renderer, not a body sheet.
+    "assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png": "weapon prop overlay",
     # Optimus is still a placeholder character -- these paths are reserved and
     # the art does not exist yet. Delete the entry when the sheet lands.
     "assets/sprites/characters/optimus/optimus_attack_left_sheet.png": "reserved path, art not authored",

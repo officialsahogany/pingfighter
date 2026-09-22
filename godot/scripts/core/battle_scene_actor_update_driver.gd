@@ -109,6 +109,8 @@ func update_player_control(owner: Object, registry: Object, delta: float) -> voi
 	var rope_owned: bool = rope_movement != null and rope_movement.has_method("is_rope_motion_active") and rope_movement.is_rope_motion_active()
 	if bool(vision_input_frame.get("horizontal_input_blocked", false)):
 		config["horizontal_input_locked"] = true
+	if character_runtime.is_commando(character_type):
+		_sample_commando_aim(owner, registry, config, player_control_deps)
 	sample_start = _perf_begin(perf_logger)
 	var result: Dictionary = controller.update(
 		delta,
@@ -445,3 +447,23 @@ func _perf_begin(perf_logger: Object) -> int:
 func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
 	if perf_logger != null and perf_logger.has_method("finish_sample"):
 		perf_logger.finish_sample(label, start_usec)
+
+
+# 호란 트윈스틱 조준(2026-09-22): 컨트롤러보다 먼저 포인터를 전장 좌표로 잡아 config 에
+# 싣는다. 화기 발사 기하와 draw 컨텍스트가 같은 스냅샷을 읽는다(표시 = 물리).
+func _sample_commando_aim(owner: Object, registry: Object, config: Dictionary, player_control_deps: Dictionary) -> void:
+	var aim_state: Object = player_control_deps.get("commando_aim_state", null)
+	if aim_state == null or not aim_state.has_method("sample"):
+		return
+	var player_pos: Vector2 = _get_owner_vector2(owner, "player_pos", Vector2.ZERO)
+	var paddle_size := Vector2(
+		float(_get_owner_value(owner, "player_paddle_width", 155.0)),
+		float(_get_owner_value(owner, "player_paddle_height", 50.0))
+	)
+	var weapon_id := "pistol"
+	var weapon_controller: Object = player_control_deps.get("commando_weapon_controller", null)
+	if weapon_controller != null and "current_weapon_id" in weapon_controller:
+		weapon_id = str(weapon_controller.current_weapon_id)
+	# 손(총 그립) 높이 ≈ 패들 중심. 각도 원점이라 몇 px 차이는 각에 거의 영향이 없다.
+	aim_state.sample(owner, registry, player_pos + paddle_size * 0.5, weapon_id)
+	config["commando_aim_snapshot"] = aim_state.get_snapshot()

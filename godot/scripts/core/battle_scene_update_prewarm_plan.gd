@@ -55,6 +55,8 @@ func get_player_control_context_keys(character_type: String) -> Array:
 			"commando_emergency_supply_state",
 			"commando_reload_delivery_state",
 			"commando_firearm_runtime",
+			# 트윈스틱 조준(2026-09-22): 컨트롤 deps 빌더가 매 틱 요청하는 키와 1:1(콜드 생성 0, GRT-003/042).
+			"commando_aim_state",
 			"commando_supply_drop_state",
 		])
 	elif character_runtime.is_blacksmith(normalized_character):

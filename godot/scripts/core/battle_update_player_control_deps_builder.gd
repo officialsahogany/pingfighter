@@ -86,6 +86,7 @@ func build_deps(registry: Object, character_type: String = PlayerCharacterRuntim
 		"commando_emergency_supply_state": _get_instance(registry, "commando_emergency_supply_state") if is_commando else null,
 		"commando_reload_delivery_state": _get_instance(registry, "commando_reload_delivery_state") if is_commando else null,
 		"commando_firearm_runtime": _get_instance(registry, "commando_firearm_runtime") if is_commando else null,
+		"commando_aim_state": _get_instance(registry, "commando_aim_state") if is_commando else null,
 		"commando_supply_drop_state": _get_instance(registry, "commando_supply_drop_state") if is_commando else null,
 		"blacksmith_thor_shield_state": _get_instance(registry, "blacksmith_thor_shield_state") if is_blacksmith else null,
 		"power_state": null if is_viper or is_commando or is_optimus or is_blacksmith else _get_instance(registry, "smasher_power_smash_state"),

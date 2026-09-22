@@ -39,6 +39,7 @@ func _init() -> void:
 	_verify_weapon_fire_textures_load()
 	_verify_weapon_fire_visual_scale()
 	_verify_actor_context_for_each_weapon()
+	_verify_aim_path_keeps_only_non_pointer_weapon_sheets()
 	_verify_weapon_fire_flip_follows_movement_direction()
 	_verify_suicide_drone_fire_flip_follows_drone_side()
 	_verify_frame_region_mapping()
@@ -107,6 +108,22 @@ func _verify_weapon_fire_visual_scale() -> void:
 			max_height <= 116,
 			"%s max frame body height must not pop oversized (got %d)" % [key, max_height]
 		)
+
+
+# 트윈스틱 조준(2026-09-22) 제품 경로: 회화 조준 시트가 로드돼 있으면 조준형 화기(삼안속총·투망총통·
+# 신기화전)의 옛 발사 시트는 켜지지 않고 조준 몸 시트 + 오버레이가 그대로 선다. 벽력완구(bazooka)·
+# 질려포통(bowling_trap)·화조뢰(suicide_drone) 시트는 종전대로 켜진다. 아래 legacy 검사들은 조준
+# 시트를 뺀 텍스처로 옛 계약을 지킨다.
+func _verify_aim_path_keeps_only_non_pointer_weapon_sheets() -> void:
+	for weapon_id in WEAPON_EXPECTATIONS.keys():
+		var expectation: Dictionary = WEAPON_EXPECTATIONS[weapon_id]
+		var ctx: Dictionary = _build_actor_context("soldier", weapon_id, float(expectation["timer_max"]), false, 0.0, Vector2.ZERO, false, true)
+		var pointer_aimed: bool = weapon_id in ["ak47", "net_gun", "fire_support"]
+		_expect(
+			bool(ctx.get("commando_weapon_fire_active", false)) == (not pointer_aimed),
+			"aim path: %s weapon fire active must be %s" % [weapon_id, str(not pointer_aimed)]
+		)
+		_expect(bool(ctx.get("commando_aim_active", false)), "aim path: %s keeps the aim body sheet active" % weapon_id)
 
 
 func _verify_actor_context_for_each_weapon() -> void:
@@ -183,9 +200,10 @@ func _build_actor_context(
 	pistol_also_active: bool,
 	player_speed: float = 0.0,
 	drone_pos: Vector2 = Vector2.ZERO,
-	drone_active: bool = false
+	drone_active: bool = false,
+	keep_aim_sheets: bool = false
 ) -> Dictionary:
-	var textures: Dictionary = _load_commando_textures()
+	var textures: Dictionary = _load_commando_textures(keep_aim_sheets)
 	var draw_builder := BattleDrawActorContext.new()
 	return draw_builder.build({
 		"selected_character_type": character_type,
@@ -199,15 +217,21 @@ func _build_actor_context(
 	})
 
 
-func _load_commando_textures() -> Dictionary:
+func _load_commando_textures(keep_aim_sheets: bool = false) -> Dictionary:
 	var resources := BattleResources.new()
-	return resources.load_all({
+	var textures: Dictionary = resources.load_all({
 		"selected_character_type": "soldier",
 		"current_stage": 1,
 		"include_all_characters": false,
 		"include_all_stages": false,
 		"include_result_sheets": false,
 	})
+	if not keep_aim_sheets:
+		# 옛 경로 재현: 회화 조준 시트를 빼면 옛 발사 시트 계약이 그대로 산다.
+		for key in textures.keys():
+			if str(key).begins_with("commando_player_aim_"):
+				textures.erase(key)
+	return textures
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -107,10 +107,26 @@ func _verify_actor_context_inactive_when_idle() -> void:
 func _verify_actor_context_inactive_when_pistol_firing() -> void:
 	# Commando attack must yield to the pistol-fire branch so they don't both
 	# fire at once. The mutual-exclusion guard lives in battle_draw_actor_context.gd.
-	var actor_context: Dictionary = _build_actor_context_with_hit_state(true, true, "soldier")
+	# 옛 경로(회화 조준 시트 없음)에서만 권총 발사 시트가 켜진다.
+	var actor_context: Dictionary = _build_actor_context_with_hit_state(true, true, "soldier", -1, false)
+	_expect(
+		bool(actor_context.get("commando_pistol_fire_active", false)),
+		"legacy path: commando_pistol_fire_active must be true while the pistol windup runs"
+	)
 	_expect(
 		not bool(actor_context.get("commando_attack_active", true)),
 		"commando_attack_active must be false while commando_pistol_fire_active is true"
+	)
+	# 트윈스틱 조준(2026-09-22) 제품 경로: 조준 시트가 로드되면 권총 발사 시트가 꺼지므로
+	# 공 접촉 곤봉 스윙이 발사 중에도 그대로 이긴다.
+	var aim_context: Dictionary = _build_actor_context_with_hit_state(true, true, "soldier", -1, true)
+	_expect(
+		not bool(aim_context.get("commando_pistol_fire_active", true)),
+		"aim path: commando_pistol_fire_active must stay false while the aim sheets are loaded"
+	)
+	_expect(
+		bool(aim_context.get("commando_attack_active", false)),
+		"aim path: the club strike must stay active while the pistol windup runs"
 	)
 
 
@@ -169,7 +185,8 @@ func _build_actor_context_with_hit_state(
 	hit_active: bool,
 	pistol_firing: bool,
 	character_type: String,
-	hit_side: int = -1
+	hit_side: int = -1,
+	keep_aim_sheets: bool = true
 ) -> Dictionary:
 	var resources := BattleResources.new()
 	var textures: Dictionary = resources.load_all({
@@ -179,6 +196,10 @@ func _build_actor_context_with_hit_state(
 		"include_all_stages": false,
 		"include_result_sheets": false,
 	})
+	if not keep_aim_sheets:
+		for key in textures.keys():
+			if str(key).begins_with("commando_player_aim_"):
+				textures.erase(key)
 	var fake_animation_state := FakeAnimationState.new(hit_active, hit_side)
 	var deps: Dictionary = {
 		"animation_state": fake_animation_state,

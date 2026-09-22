@@ -138,6 +138,21 @@ func _verify_weapon_fire_and_pistol_fire_take_priority() -> void:
 	})
 	_expect(bool(pistol_ctx.get("commando_pistol_fire_active", false)), "pistol-fire should be active in priority test")
 	_expect(not bool(pistol_ctx.get("commando_radio_call_active", true)), "pistol-fire sheet should take priority over radio-call pose")
+	# 트윈스틱 조준(2026-09-22) 제품 경로: 조준 시트가 로드되면 조준형 화기의 옛 발사 시트가 꺼지므로
+	# 무전 포즈가 단총통 지연 발사·삼안속총 발사 중에도 그대로 이긴다(무전 중엔 조준하지 않는다).
+	var aim_pistol_ctx: Dictionary = _build_actor_context({
+		"commando_supply_drop_state": FakeSupplyDropState.new(true),
+		"commando_firearm_runtime": FakeFirearmRuntime.new(false, false, true),
+	}, "soldier", true)
+	_expect(not bool(aim_pistol_ctx.get("commando_pistol_fire_active", true)), "aim path: legacy pistol-fire sheet stays off")
+	_expect(bool(aim_pistol_ctx.get("commando_radio_call_active", false)), "aim path: radio-call pose wins over the aim pose during pistol windup")
+	var aim_weapon_ctx: Dictionary = _build_actor_context({
+		"commando_supply_drop_state": FakeSupplyDropState.new(true),
+		"commando_firearm_runtime": FakeFirearmRuntime.new(false, true, false),
+		"commando_weapon_controller": FakeWeaponController.new("ak47"),
+	}, "soldier", true)
+	_expect(not bool(aim_weapon_ctx.get("commando_weapon_fire_active", true)), "aim path: ak47 fire sheet stays off")
+	_expect(bool(aim_weapon_ctx.get("commando_radio_call_active", false)), "aim path: radio-call pose wins over the aim pose during ak47 fire")
 
 
 func _verify_non_commando_skips_radio_pose() -> void:
@@ -170,7 +185,7 @@ func _verify_frame_region_mapping() -> void:
 		)
 
 
-func _build_actor_context(deps: Dictionary, character_type: String = "soldier") -> Dictionary:
+func _build_actor_context(deps: Dictionary, character_type: String = "soldier", keep_aim_sheets: bool = false) -> Dictionary:
 	var resources := BattleResources.new()
 	var textures: Dictionary = resources.load_all({
 		"selected_character_type": character_type,
@@ -179,6 +194,11 @@ func _build_actor_context(deps: Dictionary, character_type: String = "soldier") 
 		"include_all_stages": false,
 		"include_result_sheets": false,
 	})
+	if not keep_aim_sheets:
+		# 옛 경로 재현(2026-09-22 트윈스틱 조준 전 계약): 회화 조준 시트를 뺀다.
+		for key in textures.keys():
+			if str(key).begins_with("commando_player_aim_"):
+				textures.erase(key)
 	var draw_builder := BattleDrawActorContext.new()
 	return draw_builder.build({
 		"selected_character_type": character_type,

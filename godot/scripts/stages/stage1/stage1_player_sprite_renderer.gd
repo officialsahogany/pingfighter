@@ -21,6 +21,15 @@ const SMASHER_DASH_HOLD_START_PROGRESS := 0.66
 const VIPER_DASH_SEQUENCE_START_FRAME := 0
 const VIPER_DASH_HOLD_FRAME := 7
 const VIPER_DASH_HOLD_START_PROGRESS := 0.55
+# 호란 활주 = 사냥꾼 스프린트 런지(2026-09-22): 진입 3프레임(0~2) 뒤 런지(3~7)를 홀드한다.
+# 호란 시트는 0→7 진행 후 7 홀드(세린과 같은 계약, 55%).
+const COMMANDO_DASH_SEQUENCE_START_FRAME := 0
+const COMMANDO_DASH_HOLD_FRAME := 7
+const COMMANDO_DASH_HOLD_START_PROGRESS := 0.55
+# 호란 무기 오버레이(트윈스틱 조준): draw_primitive 정점/UV/색은 호출마다 새로 만들지 않는다.
+static var _aim_overlay_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _aim_overlay_uvs := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+static var _aim_overlay_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 # 활주 후딜 복귀(사용자 2026-09-20 "활주가 순식간에 지나가 어떤 모션인지 안 보인다"):
 # 활주가 끝나는 순간 대기 자세로 튀지 않고, 후딜(dash_recovering) 진행의 앞 80% 동안
 # 복귀 모션을 그린다. 전용 복귀 시트(player_dash_recover_*_texture, 한미량: 서핑 홀드 →
@@ -479,6 +488,39 @@ func draw(
 				},
 				true
 			)
+			return
+
+	# 호란 트윈스틱 조준(2026-09-22): 대기/걷기 대신 조준 띠 시트(빈 그립) + 무기 오버레이를
+	# 그린다. 활주(dash_active)·활주 복귀·타격·화기 시트가 이기는 프레임은 위 분기들이 먼저 잡는다.
+	if bool(context.get("commando_aim_active", false)) and not bool(context.get("dash_active", false)):
+		var aim_sheet = context.get("commando_aim_sheet", null)
+		if aim_sheet is Texture2D:
+			var aim_sheet_typed: Texture2D = aim_sheet
+			var aim_frame: int = int(context.get("commando_aim_frame", 0))
+			# 가운데 띠: 양손이 몸통 뒤에 숨는 정면 조준이라 무기를 몸 뒤에 먼저 그려 총열만 어깨 위로 보인다.
+			var overlay_behind: bool = bool(context.get("commando_aim_overlay_behind", false))
+			if overlay_behind:
+				_draw_commando_aim_overlay(canvas, context, player_visual_rect)
+			_draw_texture_with_customization_overlays(
+				canvas,
+				aim_sheet_typed,
+				player_visual_rect,
+				_get_cell_region(aim_frame, 4, 160.0, 160.0),
+				context,
+				"aim",
+				aim_frame,
+				_get_walk_direction(context) if player_move_active else "back",
+				{
+					"grid_cols": 4,
+					"grid_rows": 2,
+					"frame_count": 8,
+					"cell_width": 160.0,
+					"cell_height": 160.0,
+				},
+				true
+			)
+			if not overlay_behind:
+				_draw_commando_aim_overlay(canvas, context, player_visual_rect)
 			return
 
 	var idle_texture = context.get("player_idle_sprite_texture", null)
@@ -1166,10 +1208,10 @@ func _get_player_directional_dash_frame(context: Dictionary) -> int:
 	if total_frames <= 0.001:
 		return fallback_frame
 	var progress: float = clamp(elapsed_frames / total_frames, 0.0, 1.0)
-	var is_viper: bool = str(context.get("selected_character_type", "smasher")) == "viper"
-	var start_frame: int = min(VIPER_DASH_SEQUENCE_START_FRAME if is_viper else SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
-	var hold_frame: int = min(VIPER_DASH_HOLD_FRAME if is_viper else SMASHER_DASH_HOLD_FRAME, max_frame)
-	var hold_start_progress: float = VIPER_DASH_HOLD_START_PROGRESS if is_viper else SMASHER_DASH_HOLD_START_PROGRESS
+	var contract: Dictionary = _get_dash_sequence_contract(context)
+	var start_frame: int = min(int(contract["start"]), max_frame)
+	var hold_frame: int = min(int(contract["hold"]), max_frame)
+	var hold_start_progress: float = float(contract["hold_start"])
 	if hold_frame <= start_frame:
 		return fallback_frame
 	if progress >= hold_start_progress:
@@ -1190,9 +1232,21 @@ func _character_has_dash_hold_sequence(context: Dictionary, max_frame: int) -> b
 	var character_type: String = str(context.get("selected_character_type", "smasher"))
 	if character_type == "viper":
 		return max_frame >= VIPER_DASH_HOLD_FRAME
+	if character_type == "soldier" or character_type == "commando":
+		return max_frame >= COMMANDO_DASH_HOLD_FRAME
 	if max_frame < SMASHER_DASH_HOLD_FRAME:
 		return false
 	return character_type == "smasher"
+
+
+# 캐릭터별 활주 홀드 시퀀스 상수 {start, hold, hold_start}.
+func _get_dash_sequence_contract(context: Dictionary) -> Dictionary:
+	var character_type: String = str(context.get("selected_character_type", "smasher"))
+	if character_type == "viper":
+		return {"start": VIPER_DASH_SEQUENCE_START_FRAME, "hold": VIPER_DASH_HOLD_FRAME, "hold_start": VIPER_DASH_HOLD_START_PROGRESS}
+	if character_type == "soldier" or character_type == "commando":
+		return {"start": COMMANDO_DASH_SEQUENCE_START_FRAME, "hold": COMMANDO_DASH_HOLD_FRAME, "hold_start": COMMANDO_DASH_HOLD_START_PROGRESS}
+	return {"start": SMASHER_DASH_SEQUENCE_START_FRAME, "hold": SMASHER_DASH_HOLD_FRAME, "hold_start": SMASHER_DASH_HOLD_START_PROGRESS}
 
 
 ## 활주 후딜 복귀 모션을 그릴 상태인가: 활주는 끝났고(dash_active false) 후딜이 돌고 있으며
@@ -1231,9 +1285,9 @@ func _get_player_dash_recovery_frame(context: Dictionary) -> int:
 		var play_progress: float = clamp(progress / DASH_RECOVERY_RETURN_END_PROGRESS, 0.0, 0.999)
 		return clamp(int(floor(play_progress * float(DASH_RECOVER_SHEET_FRAME_COUNT))), 0, last_frame)
 	var max_frame: int = max(0, int(context.get("player_directional_dash_frame_count", DEFAULT_PLAYER_DIRECTIONAL_DASH_FRAME_COUNT)) - 1)
-	var is_viper: bool = str(context.get("selected_character_type", "smasher")) == "viper"
-	var start_frame: int = min(VIPER_DASH_SEQUENCE_START_FRAME if is_viper else SMASHER_DASH_SEQUENCE_START_FRAME, max_frame)
-	var hold_frame: int = min(VIPER_DASH_HOLD_FRAME if is_viper else SMASHER_DASH_HOLD_FRAME, max_frame)
+	var contract: Dictionary = _get_dash_sequence_contract(context)
+	var start_frame: int = min(int(contract["start"]), max_frame)
+	var hold_frame: int = min(int(contract["hold"]), max_frame)
 	if hold_frame <= start_frame:
 		return start_frame
 	if progress >= DASH_RECOVERY_RETURN_END_PROGRESS:
@@ -1241,6 +1295,58 @@ func _get_player_dash_recovery_frame(context: Dictionary) -> int:
 	var return_progress: float = clamp(progress / DASH_RECOVERY_RETURN_END_PROGRESS, 0.0, 0.999)
 	var span: int = max(1, hold_frame - start_frame + 1)
 	return clamp(hold_frame - int(floor(return_progress * float(span))), start_frame, hold_frame)
+
+
+func _get_cell_region(frame: int, grid_cols: int, cell_w: float, cell_h: float) -> Rect2:
+	var safe_cols: int = max(1, grid_cols)
+	var col: int = frame % safe_cols
+	@warning_ignore("integer_division")
+	var row: int = int(frame / safe_cols)
+	return Rect2(float(col) * cell_w, float(row) * cell_h, cell_w, cell_h)
+
+
+# 호란 무기 오버레이: 그립 앵커(셀 좌표)를 몸 rect 로 사상하고, 위를 향한 무기 그림을 조준 각만큼
+# 앵커 축으로 돌려 4점 쿼드로 그린다(GRT-061: 호출자 변환을 건드리지 않고 게임 좌표 점을 직접
+# 변환, GRT-066: 텍스처 쿼드는 draw_primitive). 반동은 총구 반대 방향 평행이동.
+func _draw_commando_aim_overlay(canvas: CanvasItem, context: Dictionary, player_visual_rect: Rect2) -> void:
+	if _resolve_only:
+		return
+	var overlay_texture = context.get("commando_aim_overlay_texture", null)
+	if not (overlay_texture is Texture2D):
+		return
+	if not fill_commando_aim_overlay_quad(context, player_visual_rect, _aim_overlay_points):
+		return
+	var overlay_texture_typed: Texture2D = overlay_texture
+	var modulate: Color = _as_color(context.get("player_sprite_modulate", Color.WHITE), Color.WHITE)
+	for index in range(4):
+		_aim_overlay_colors[index] = modulate
+	canvas.draw_primitive(_aim_overlay_points, _aim_overlay_colors, _aim_overlay_uvs, overlay_texture_typed)
+
+
+# 오버레이 쿼드 계산(순수 함수, 씰이 직접 호출). out_points 는 4점 배열이며 [0]=왼쪽 위 …
+# 시계 방향. 그릴 게 없으면 false. 앵커·크기·피벗은 셀(160) 단위라 몸 rect 배율을 곱한다.
+static func fill_commando_aim_overlay_quad(context: Dictionary, player_visual_rect: Rect2, out_points: PackedVector2Array) -> bool:
+	if out_points.size() < 4:
+		return false
+	var anchor: Vector2 = context.get("commando_aim_anchor", Vector2.ZERO)
+	if anchor == Vector2.ZERO:
+		return false
+	var cell_scale: Vector2 = player_visual_rect.size / Vector2(160.0, 160.0)
+	var draw_size: Vector2 = (context.get("commando_aim_overlay_draw_size", Vector2.ZERO) as Vector2) * cell_scale
+	var pivot: Vector2 = (context.get("commando_aim_overlay_pivot", Vector2.ZERO) as Vector2) * cell_scale
+	if draw_size.x <= 0.0 or draw_size.y <= 0.0:
+		return false
+	var angle: float = deg_to_rad(float(context.get("commando_aim_angle_degrees", 0.0)))
+	var axis_x := Vector2(cos(angle), sin(angle))
+	var axis_y := Vector2(-sin(angle), cos(angle))
+	var recoil_px: float = float(context.get("commando_aim_recoil_px", 0.0)) * cell_scale.y
+	var anchor_world: Vector2 = player_visual_rect.position + anchor * cell_scale + axis_y * recoil_px
+	var top_left: Vector2 = anchor_world - axis_x * pivot.x - axis_y * pivot.y
+	out_points[0] = top_left
+	out_points[1] = top_left + axis_x * draw_size.x
+	out_points[2] = top_left + axis_x * draw_size.x + axis_y * draw_size.y
+	out_points[3] = top_left + axis_y * draw_size.y
+	return true
 
 
 func _get_player_directional_walk_region(context: Dictionary) -> Rect2:

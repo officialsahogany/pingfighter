@@ -217,6 +217,8 @@ const PISTOL_PENDING_FIRE_GEOMETRY_KEYS := [
 	"boss_hitbox_height",
 	"width",
 	"height",
+	# 트윈스틱 조준: 지연 발사(단총통 24프레임)도 방아쇠가 아니라 실제 격발 순간의 조준을 쓴다.
+	"commando_aim_snapshot",
 ]
 const DOPING_POTION_HEAD_LEG_MULTIPLIER := 2.0
 const DOPING_POTION_FIRE_RATE_MULTIPLIER := 0.5

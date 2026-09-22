@@ -17,6 +17,7 @@ func _init() -> void:
 	_verify_actor_context_inactive_when_idle()
 	_verify_pistol_fire_dest_size_matches_walk_idle_body()
 	_verify_pistol_fire_flip_follows_movement_direction()
+	_verify_aim_path_replaces_pistol_fire_sheet_with_recoil()
 
 	if _failures.is_empty():
 		print("commando_pistol_fire_sheet_smoke: ok")
@@ -58,6 +59,51 @@ func _verify_runtime_pistol_state_keys() -> void:
 	_expect(float(pistol_state.get("fire_delay_frames", -1.0)) == 0.0, "fire_delay_frames should default to 0")
 	_expect(float(pistol_state.get("post_fire_animation_frames", -1.0)) == 0.0, "post_fire_animation_frames should default to 0")
 	_expect(not bool(pistol_state.get("animation_active", true)), "animation_active should default to false")
+
+
+# 트윈스틱 조준(2026-09-22) 제품 경로: 회화 조준 시트가 로드돼 있으면 옛 권총 발사 시트는
+# 켜지지 않고(commando_pistol_fire_active false), 조준 몸 시트가 그대로 서 있는 채 오버레이
+# 반동(사후 18f 잔여 비율 × AIM_RECOIL_MAX_PX 5)이 발사를 표현한다. 아래 legacy 검사들은
+# 조준 시트를 뺀 텍스처(옛 경로)로 옛 프레임 사상 계약을 지킨다.
+func _verify_aim_path_replaces_pistol_fire_sheet_with_recoil() -> void:
+	var just_fired: Dictionary = _build_actor_context_with_pistol_state({
+		"fire_delay_frames": 0.0,
+		"fire_delay_max_frames": 24.0,
+		"post_fire_animation_frames": 18.0,
+		"post_fire_animation_max_frames": 18.0,
+	}, 0.0, true)
+	_expect(not bool(just_fired.get("commando_pistol_fire_active", true)), "Aim path: pistol-fire sheet must stay inactive right after the shot")
+	_expect(bool(just_fired.get("commando_aim_active", false)), "Aim path: aim body sheet must be active right after the shot")
+	var recoil_just_fired: float = float(just_fired.get("commando_aim_recoil_px", -1.0))
+	_expect(is_equal_approx(recoil_just_fired, 5.0), "Aim path: full post-shot window must push the overlay by 5px, got %f" % recoil_just_fired)
+
+	var mid_post: Dictionary = _build_actor_context_with_pistol_state({
+		"fire_delay_frames": 0.0,
+		"fire_delay_max_frames": 24.0,
+		"post_fire_animation_frames": 9.0,
+		"post_fire_animation_max_frames": 18.0,
+	}, 0.0, true)
+	var recoil_mid: float = float(mid_post.get("commando_aim_recoil_px", -1.0))
+	_expect(is_equal_approx(recoil_mid, 2.5), "Aim path: half post-shot window must push the overlay by 2.5px, got %f" % recoil_mid)
+
+	var windup: Dictionary = _build_actor_context_with_pistol_state({
+		"fire_delay_frames": 12.0,
+		"fire_delay_max_frames": 24.0,
+		"post_fire_animation_frames": 0.0,
+		"post_fire_animation_max_frames": 18.0,
+	}, 0.0, true)
+	_expect(not bool(windup.get("commando_pistol_fire_active", true)), "Aim path: windup must not switch to the legacy pistol-fire sheet")
+	_expect(bool(windup.get("commando_aim_active", false)), "Aim path: aim body sheet must stay active during windup")
+	_expect(is_zero_approx(float(windup.get("commando_aim_recoil_px", 1.0))), "Aim path: windup carries no recoil")
+
+	var idle: Dictionary = _build_actor_context_with_pistol_state({
+		"fire_delay_frames": 0.0,
+		"fire_delay_max_frames": 24.0,
+		"post_fire_animation_frames": 0.0,
+		"post_fire_animation_max_frames": 18.0,
+	}, 0.0, true)
+	_expect(is_zero_approx(float(idle.get("commando_aim_recoil_px", 1.0))), "Aim path: idle carries no recoil")
+	_expect(bool(idle.get("commando_aim_active", false)), "Aim path: aim body sheet replaces idle")
 
 
 func _verify_actor_context_windup_phase() -> void:
@@ -150,7 +196,7 @@ func _verify_pistol_fire_flip_follows_movement_direction() -> void:
 	)
 
 
-func _build_actor_context_with_pistol_state(pistol_state: Dictionary, player_speed: float = 0.0) -> Dictionary:
+func _build_actor_context_with_pistol_state(pistol_state: Dictionary, player_speed: float = 0.0, keep_aim_sheets: bool = false) -> Dictionary:
 	var resources := BattleResources.new()
 	var textures: Dictionary = resources.load_all({
 		"selected_character_type": "soldier",
@@ -159,6 +205,11 @@ func _build_actor_context_with_pistol_state(pistol_state: Dictionary, player_spe
 		"include_all_stages": false,
 		"include_result_sheets": false,
 	})
+	if not keep_aim_sheets:
+		# 옛 경로 재현: 회화 조준 시트를 빼면 옛 권총 발사 시트 계약이 그대로 산다.
+		for key in textures.keys():
+			if str(key).begins_with("commando_player_aim_"):
+				textures.erase(key)
 	var fake_runtime := FakeCommandoFirearmRuntime.new(pistol_state)
 	var draw_builder := BattleDrawActorContext.new()
 	return draw_builder.build({

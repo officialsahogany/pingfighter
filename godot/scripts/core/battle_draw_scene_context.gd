@@ -97,6 +97,7 @@ func _build_full_scene_deps(registry, feedback, power_state) -> Dictionary:
 		"commando_weapon_controller": _get_instance(registry, "commando_weapon_controller"),
 		"commando_supply_drop_state": _get_instance(registry, "commando_supply_drop_state"),
 		"commando_reload_delivery_state": _get_instance(registry, "commando_reload_delivery_state"),
+		"commando_aim_state": _get_instance(registry, "commando_aim_state"),
 		"viper_jetpack_state": _get_instance(registry, "viper_jetpack_state"),
 		"viper_skill_runtime": _get_instance(registry, "viper_skill_runtime"),
 		"stage_ball_spawn_intro": _get_instance(registry, "stage_ball_spawn_intro"),
@@ -188,6 +189,8 @@ func _append_character_scene_deps(deps: Dictionary, registry, character_type: St
 			deps["commando_weapon_controller"] = _get_instance(registry, "commando_weapon_controller")
 			deps["commando_supply_drop_state"] = _get_instance(registry, "commando_supply_drop_state")
 			deps["commando_reload_delivery_state"] = _get_instance(registry, "commando_reload_delivery_state")
+			# 트윈스틱 조준 스냅샷(조준 몸 시트 띠 + 오버레이 각)을 draw 컨텍스트가 읽는다.
+			deps["commando_aim_state"] = _get_instance(registry, "commando_aim_state")
 		"viper":
 			deps["viper_jetpack_state"] = _get_instance(registry, "viper_jetpack_state")
 			deps["viper_skill_runtime"] = _get_instance(registry, "viper_skill_runtime")

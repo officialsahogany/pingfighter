@@ -8,6 +8,29 @@ const COMMANDO_PLAYER_BASE_GRIP_IDLE_BACK_SHEET_PATH := "res://assets/sprites/ch
 const COMMANDO_PLAYER_BASE_GRIP_WALK_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/base_grip/commando_base_grip_walk_left_gemini_v1.png"
 const COMMANDO_PLAYER_BASE_GRIP_WALK_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/base_grip/commando_base_grip_walk_right_gemini_v1.png"
 
+# 호란 회화 재정렬 + 트윈스틱 조준(2026-09-22, 사용자 결정: 세린·한미량과 같은 AutoSprite 치비
+# 뒷모습 계열, 화기를 들면 항상 마우스를 따라 조준, 이동 중에도 조준 자세). 몸 시트는 전부
+# 빈 그립(무기 없음)이고 무기는 오버레이 한 장을 그립 앵커에서 조준 각으로 돌려 얹는다
+# (commando_aim_anchor_table). 조준 띠 left/center/right × 대기/걷기(좌/우) = 9시트.
+const COMMANDO_PLAYER_AIM_IDLE_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_left_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_IDLE_CENTER_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_center_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_IDLE_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_idle_right_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_LEFT_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_left_left_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_LEFT_CENTER_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_left_center_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_LEFT_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_left_right_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_RIGHT_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_right_left_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_RIGHT_CENTER_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_right_center_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_AIM_WALK_RIGHT_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_aim_walk_right_right_p2p_v1_4x2_160.png"
+# 활주 = 빈손 사냥꾼 스프린트 런지(진입 3 + 홀드 5), 후딜 복귀 = 런지 → 조준 자세.
+const COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_dash_sprint_left_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_dash_sprint_right_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_left_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_dash_recover_right_p2p_v1_4x2_160.png"
+# 공 타격 = 빈손 곤봉 스윙(조준 자세 → 우측 하단 강타 → 복귀), 임팩트 프레임 2. 좌측 타격은 미러.
+const COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_attack_club_strike_p2p_v1_4x2_160.png"
+# 임시 무기 오버레이: AutoSprite 조준 포즈에서 잘라낸 단총통(위를 향함, 코덱스 리디자인 전까지).
+const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := "res://assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png"
+
 # Commando weapon-action sheets are 4x2 grids. They appear only during the
 # matching firing / placement / control trigger windows.
 const COMMANDO_PLAYER_PISTOL_FIRE_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_pistol_fire_sheet.png"
