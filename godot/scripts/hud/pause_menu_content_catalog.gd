@@ -67,4 +67,9 @@ static func get_focused_option_description(tab: String, focus: int, controls_dev
 			return translate("settings.desc.language_back", "이전 화면으로 돌아갑니다.")
 		if focus >= 0 and focus < PauseMenuOptionsNavigationPolicy.LANGUAGE_FOCUS_COUNT - 1:
 			return translate("settings.desc.language", "게임 언어를 선택합니다.")
+	elif tab == PauseMenuOptionsNavigationPolicy.TAB_GAME:
+		if focus == PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS:
+			return translate("settings.desc.game_throw_aim", "투척 아이템을 어떻게 겨눌지 고릅니다.")
+		if focus == PauseMenuOptionsNavigationPolicy.GAME_BACK_FOCUS:
+			return translate("settings.desc.game_back", "이전 화면으로 돌아갑니다.")
 	return ""

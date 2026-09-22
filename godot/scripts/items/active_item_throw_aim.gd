@@ -16,6 +16,7 @@ extends RefCounted
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const ThrowAimSettings := preload("res://scripts/core/throw_aim_settings.gd")
 
 const FIELD_HEIGHT := 750.0
 
@@ -65,6 +66,9 @@ static func is_hold(pending_throw: Dictionary) -> bool:
 static func is_pointer_aim_available(owner: Object, override: Dictionary = {}) -> bool:
 	if not override.is_empty():
 		return bool(override.get("available", false))
+	# ESC → 설정 → 게임 탭 "투척 아이템 조준": 자동 조준이면 종전 즉시 자동 목표 경로다.
+	if not ThrowAimSettings.is_manual_throw_aim():
+		return false
 	if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
 		return false
 	if DisplayServer.get_name().to_lower().contains("headless"):

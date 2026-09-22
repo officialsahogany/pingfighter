@@ -6,6 +6,7 @@ const PauseMenuLanguageSettingsController := preload("res://scripts/hud/pause_me
 const PauseMenuOptionsNavigationPolicy := preload("res://scripts/hud/pause_menu_options_navigation_policy.gd")
 const PauseMenuOptionsRenderer := preload("res://scripts/hud/pause_menu_options_renderer.gd")
 const PauseMenuOverlayLayout := preload("res://scripts/hud/pause_menu_overlay_layout.gd")
+const ThrowAimSettings := preload("res://scripts/core/throw_aim_settings.gd")
 
 const SOUND_SLIDER_BGM := "bgm"
 const SOUND_SLIDER_SFX := "sfx"
@@ -24,6 +25,7 @@ const COMMAND_APPLY_60HZ := &"apply_60hz"
 const COMMAND_SAVE_DISPLAY := &"save_display"
 const COMMAND_SELECT_CONTROL_DEVICE := &"select_control_device"
 const COMMAND_SET_LANGUAGE := &"set_language"
+const COMMAND_SET_THROW_AIM_MODE := &"set_throw_aim_mode"
 
 
 func route_button(
@@ -64,6 +66,8 @@ func route_options_click(position: Vector2, options_tab: String, controls_device
 			return route_controls_click(position, panel_rect, controls_device)
 		PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE:
 			return route_language_click(position, panel_rect)
+		PauseMenuOptionsNavigationPolicy.TAB_GAME:
+			return route_game_click(position, panel_rect)
 	return route_sound_click(position, view_size, panel_rect)
 
 
@@ -167,6 +171,22 @@ func route_language_click(position: Vector2, panel_rect: Rect2) -> Dictionary:
 	return _command(PauseMenuInputCommandRouter.COMMAND_NONE)
 
 
+func route_game_click(position: Vector2, panel_rect: Rect2) -> Dictionary:
+	if PauseMenuOverlayLayout.get_game_throw_aim_auto_rect(panel_rect).has_point(position):
+		return _command(COMMAND_SET_THROW_AIM_MODE, {
+			"mode": ThrowAimSettings.THROW_AIM_MODE_AUTO,
+			"focus": PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS,
+		})
+	if PauseMenuOverlayLayout.get_game_throw_aim_manual_rect(panel_rect).has_point(position):
+		return _command(COMMAND_SET_THROW_AIM_MODE, {
+			"mode": ThrowAimSettings.THROW_AIM_MODE_MANUAL,
+			"focus": PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS,
+		})
+	if PauseMenuOverlayLayout.get_game_back_button_rect(panel_rect).has_point(position):
+		return _command(PauseMenuInputCommandRouter.COMMAND_CLOSE_OPTIONS)
+	return _command(PauseMenuInputCommandRouter.COMMAND_NONE)
+
+
 func route_motion(options_open: bool, dragging_slider: String, mouse_x: float, view_size: Vector2 = Vector2.ZERO) -> Dictionary:
 	if options_open and not dragging_slider.is_empty():
 		return _command(COMMAND_DRAG_SLIDER, {
@@ -186,6 +206,8 @@ func _get_clicked_tab(position: Vector2, panel_rect: Rect2) -> String:
 		return PauseMenuOptionsNavigationPolicy.TAB_CONTROLS
 	if PauseMenuOverlayLayout.get_language_tab_rect(panel_rect).has_point(position):
 		return PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE
+	if PauseMenuOverlayLayout.get_game_tab_rect(panel_rect).has_point(position):
+		return PauseMenuOptionsNavigationPolicy.TAB_GAME
 	return ""
 
 

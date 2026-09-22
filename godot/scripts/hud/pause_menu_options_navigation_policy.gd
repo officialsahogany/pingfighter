@@ -4,6 +4,7 @@ const TAB_SOUND := "sound"
 const TAB_DISPLAY := "display"
 const TAB_CONTROLS := "controls"
 const TAB_LANGUAGE := "language"
+const TAB_GAME := "game"
 const DEVICE_KEYBOARD_MOUSE := "keyboard_mouse"
 const DEVICE_JOYPAD := "joypad"
 const SCOPE_MAIN := "main"
@@ -13,10 +14,14 @@ const DISPLAY_FOCUS_COUNT := 9
 const CONTROLS_BASE_FOCUS_COUNT := 2
 const CONTROLS_JOYPAD_FOCUS_COUNT := 3
 const LANGUAGE_FOCUS_COUNT := 8
+# 게임 탭: 0 = 투척 아이템 조준(자동/수동), 1 = 뒤로가기.
+const GAME_FOCUS_COUNT := 2
+const GAME_THROW_AIM_FOCUS := 0
+const GAME_BACK_FOCUS := 1
 
 
 static func get_tabs() -> Array[String]:
-	return [TAB_SOUND, TAB_DISPLAY, TAB_CONTROLS, TAB_LANGUAGE]
+	return [TAB_SOUND, TAB_DISPLAY, TAB_CONTROLS, TAB_LANGUAGE, TAB_GAME]
 
 
 static func cycle_tab(current_tab: String, direction: int) -> String:
@@ -84,4 +89,6 @@ static func get_feedback_count(scope: String, main_count: int) -> int:
 			return CONTROLS_JOYPAD_FOCUS_COUNT if parts.size() >= 3 and str(parts[2]) == DEVICE_JOYPAD else CONTROLS_BASE_FOCUS_COUNT
 		TAB_LANGUAGE:
 			return LANGUAGE_FOCUS_COUNT
+		TAB_GAME:
+			return GAME_FOCUS_COUNT
 	return 0

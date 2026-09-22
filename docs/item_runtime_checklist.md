@@ -730,7 +730,9 @@ These are the bugs most likely to survive a "looks registered" pass:
   through `active_item_runtime.cancel_throw_aim_hold()`; round end keeps
   the existing pending-throw restore. Boomerang and spider mine, gamepad
   (Y) use, mobile, and RefCounted fixtures stay on the immediate
-  auto-target path, so existing throw seals are unchanged. Seals:
+  auto-target path, so existing throw seals are unchanged. The ESC settings
+  game tab (`throw_aim_settings.gd`, default manual) switches the whole
+  feature back to the classic auto-target path when set to auto. Seals:
   `active_item_throw_pointer_aim_smoke` and
   `tools/run_active_item_throw_pointer_aim_battle_visual_qa.ps1`.
 - **Godot active-item ports must classify the Python activation shape

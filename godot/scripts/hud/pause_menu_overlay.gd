@@ -7,6 +7,8 @@ const PauseMenuContentCatalog := preload("res://scripts/hud/pause_menu_content_c
 const PauseMenuControlsSettingsController := preload("res://scripts/hud/pause_menu_controls_settings_controller.gd")
 const PauseMenuDisplaySettingsController := preload("res://scripts/hud/pause_menu_display_settings_controller.gd")
 const PauseMenuDisplaySettingsState := preload("res://scripts/hud/pause_menu_display_settings_state.gd")
+const PauseMenuGameSettingsController := preload("res://scripts/hud/pause_menu_game_settings_controller.gd")
+const ThrowAimSettings := preload("res://scripts/core/throw_aim_settings.gd")
 const PauseMenuInputCommandRouter := preload("res://scripts/hud/pause_menu_input_command_router.gd")
 const PauseMenuLanguageSettingsController := preload("res://scripts/hud/pause_menu_language_settings_controller.gd")
 const PauseMenuMainRenderer := preload("res://scripts/hud/pause_menu_main_renderer.gd")
@@ -32,6 +34,7 @@ const OPTIONS_TAB_SOUND := PauseMenuOptionsNavigationPolicy.TAB_SOUND
 const OPTIONS_TAB_DISPLAY := PauseMenuOptionsNavigationPolicy.TAB_DISPLAY
 const OPTIONS_TAB_CONTROLS := PauseMenuOptionsNavigationPolicy.TAB_CONTROLS
 const OPTIONS_TAB_LANGUAGE := PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE
+const OPTIONS_TAB_GAME := PauseMenuOptionsNavigationPolicy.TAB_GAME
 const CONTROL_DEVICE_KEYBOARD_MOUSE := PauseMenuOptionsNavigationPolicy.DEVICE_KEYBOARD_MOUSE
 const CONTROL_DEVICE_JOYPAD := PauseMenuOptionsNavigationPolicy.DEVICE_JOYPAD
 const DISPLAY_MODE_FULLSCREEN := PauseMenuDisplaySettingsState.DISPLAY_MODE_FULLSCREEN
@@ -83,6 +86,7 @@ const DISPLAY_FOCUS_COUNT := PauseMenuOptionsNavigationPolicy.DISPLAY_FOCUS_COUN
 const CONTROLS_BASE_FOCUS_COUNT := PauseMenuOptionsNavigationPolicy.CONTROLS_BASE_FOCUS_COUNT
 const CONTROLS_JOYPAD_FOCUS_COUNT := PauseMenuOptionsNavigationPolicy.CONTROLS_JOYPAD_FOCUS_COUNT
 const LANGUAGE_FOCUS_COUNT := PauseMenuOptionsNavigationPolicy.LANGUAGE_FOCUS_COUNT
+const GAME_FOCUS_COUNT := PauseMenuOptionsNavigationPolicy.GAME_FOCUS_COUNT
 const SELECTION_SCOPE_MAIN := "main"
 
 const PANEL_COLOR := PauseMenuOptionsRenderer.PANEL_COLOR
@@ -133,6 +137,7 @@ var _display_settings_state := PauseMenuDisplaySettingsState.new()
 var _display_settings_controller := PauseMenuDisplaySettingsController.new(_display_settings_state)
 var _input_command_router := PauseMenuInputCommandRouter.new()
 var _language_settings_controller := PauseMenuLanguageSettingsController.new()
+var _game_settings_controller := PauseMenuGameSettingsController.new()
 var _main_renderer := PauseMenuMainRenderer.new()
 var _options_renderer := PauseMenuOptionsRenderer.new()
 var _options_navigation_state := PauseMenuOptionsNavigationState.new()
@@ -210,6 +215,9 @@ var gamepad_vibration_level: int:
 var language_code: String:
 	get: return _language_settings_controller.language_code
 	set(value): _language_settings_controller.language_code = value
+var throw_aim_mode: String:
+	get: return _game_settings_controller.throw_aim_mode
+	set(value): _game_settings_controller.throw_aim_mode = value
 
 
 func is_active() -> bool:
@@ -423,6 +431,20 @@ func _execute_input_command(command: Dictionary, owner: Object, registry: Object
 			else:
 				_play_ui_confirm(registry)
 			return _activate_language_focus(owner)
+		PauseMenuInputCommandRouter.COMMAND_ADJUST_GAME:
+			if direction != 0 and options_focus == PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS:
+				_cycle_throw_aim_mode(direction)
+				if str(command.get("feedback", "")) == "confirm":
+					_play_ui_confirm(registry)
+				else:
+					_play_ui_move(registry)
+		PauseMenuInputCommandRouter.COMMAND_ACTIVATE_GAME:
+			if options_focus == PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS:
+				_cycle_throw_aim_mode(1)
+				_play_ui_confirm(registry)
+			else:
+				_play_ui_back(registry)
+				return _close_options_page()
 		PauseMenuPointerCommandRouter.COMMAND_CLEAR_DRAG:
 			dragging_slider = ""
 		PauseMenuPointerCommandRouter.COMMAND_ACTIVATE_MAIN_INDEX:
@@ -473,6 +495,9 @@ func _execute_input_command(command: Dictionary, owner: Object, registry: Object
 			_play_ui_confirm(registry)
 		PauseMenuPointerCommandRouter.COMMAND_SET_LANGUAGE:
 			_set_language_option(str(command.get("language", LanguageSettings.DEFAULT_LANGUAGE)), owner)
+			_play_ui_confirm(registry)
+		PauseMenuPointerCommandRouter.COMMAND_SET_THROW_AIM_MODE:
+			_set_throw_aim_mode_option(str(command.get("mode", "")))
 			_play_ui_confirm(registry)
 	return {"handled": true}
 
@@ -625,6 +650,8 @@ func _select_options_tab(tab: String, owner: Object = null, registry: Object = n
 		_sync_controls_settings()
 	elif options_tab == OPTIONS_TAB_LANGUAGE:
 		_sync_language_settings()
+	elif options_tab == OPTIONS_TAB_GAME:
+		_sync_game_settings()
 	return changed
 
 
@@ -706,6 +733,18 @@ func _sync_language_settings() -> void:
 	_language_settings_controller.sync()
 
 
+func _sync_game_settings() -> void:
+	_game_settings_controller.sync()
+
+
+func _cycle_throw_aim_mode(direction: int) -> void:
+	_game_settings_controller.cycle(direction)
+
+
+func _set_throw_aim_mode_option(mode: String) -> void:
+	_game_settings_controller.set_mode(mode)
+
+
 func _cycle_language(direction: int, owner: Object) -> void:
 	_language_settings_controller.cycle(direction, owner)
 
@@ -735,6 +774,8 @@ func _reset_current_tab_to_defaults(owner: Object, registry: Object) -> void:
 			_options_navigation_state.clamp_controls_focus()
 		OPTIONS_TAB_LANGUAGE:
 			_set_language_option(LanguageSettings.DEFAULT_LANGUAGE, owner)
+		OPTIONS_TAB_GAME:
+			_game_settings_controller.reset()
 
 
 func _notify_language_changed(owner: Object) -> void:
@@ -949,6 +990,7 @@ func _build_options_render_snapshot(registry: Object, owner: Object = null) -> D
 		"display_tab_label": _text("settings.tab.display"),
 		"controls_tab_label": _text("settings.tab.controls"),
 		"language_tab_label": _text("settings.tab.language"),
+		"game_tab_label": _text("settings.tab.game"),
 		"reset_label": _text("settings.reset", "초기화"),
 		"back_label": _get_options_back_label(),
 		"bgm_label": _text("sound.bgm_volume"),
@@ -999,6 +1041,13 @@ func _build_options_render_snapshot(registry: Object, owner: Object = null) -> D
 		],
 		"current_language_label": _text("language.current") % current_language_name,
 		"language_subtitle": _text("language.subtitle"),
+		"throw_aim_label": _text("game.throw_aim"),
+		"throw_aim_auto_label": _game_settings_controller.get_mode_label(ThrowAimSettings.THROW_AIM_MODE_AUTO),
+		"throw_aim_manual_label": _game_settings_controller.get_mode_label(ThrowAimSettings.THROW_AIM_MODE_MANUAL),
+		"throw_aim_mode": throw_aim_mode,
+		"throw_aim_auto_mode": ThrowAimSettings.THROW_AIM_MODE_AUTO,
+		"throw_aim_note": _game_settings_controller.get_mode_note(),
+		"game_back_focus_index": PauseMenuOptionsNavigationPolicy.GAME_BACK_FOCUS,
 	}
 
 
@@ -1530,6 +1579,10 @@ func _get_language_tab_rect(panel_rect: Rect2) -> Rect2:
 	return PauseMenuOverlayLayout.get_language_tab_rect(panel_rect)
 
 
+func _get_game_tab_rect(panel_rect: Rect2) -> Rect2:
+	return PauseMenuOverlayLayout.get_game_tab_rect(panel_rect)
+
+
 func _get_reset_button_rect(panel_rect: Rect2) -> Rect2:
 	return PauseMenuOverlayLayout.get_reset_button_rect(panel_rect)
 
@@ -1689,6 +1742,22 @@ func _get_language_note_rect(panel_rect: Rect2) -> Rect2:
 
 func _get_language_back_button_rect(panel_rect: Rect2) -> Rect2:
 	return PauseMenuOverlayLayout.get_language_back_button_rect(panel_rect)
+
+
+func _get_game_throw_aim_auto_rect(panel_rect: Rect2) -> Rect2:
+	return PauseMenuOverlayLayout.get_game_throw_aim_auto_rect(panel_rect)
+
+
+func _get_game_throw_aim_manual_rect(panel_rect: Rect2) -> Rect2:
+	return PauseMenuOverlayLayout.get_game_throw_aim_manual_rect(panel_rect)
+
+
+func _get_game_note_rect(panel_rect: Rect2) -> Rect2:
+	return PauseMenuOverlayLayout.get_game_note_rect(panel_rect)
+
+
+func _get_game_back_button_rect(panel_rect: Rect2) -> Rect2:
+	return PauseMenuOverlayLayout.get_game_back_button_rect(panel_rect)
 
 
 func _get_options_back_label() -> String:

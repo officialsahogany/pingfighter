@@ -170,6 +170,10 @@ static func get_language_tab_rect(panel_rect: Rect2) -> Rect2:
 	return Rect2(panel_rect.position + Vector2(478.0, 14.0), Vector2(122.0, 36.0))
 
 
+static func get_game_tab_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(panel_rect.position + Vector2(610.0, 14.0), Vector2(96.0, 36.0))
+
+
 static func get_reset_button_rect(panel_rect: Rect2) -> Rect2:
 	return Rect2(panel_rect.position + Vector2(panel_rect.size.x - 142.0, 14.0), Vector2(124.0, 34.0))
 
@@ -341,4 +345,21 @@ static func get_language_note_rect(panel_rect: Rect2) -> Rect2:
 
 
 static func get_language_back_button_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(Vector2(panel_rect.get_center().x - 85.0, panel_rect.end.y - 72.0), Vector2(170.0, 48.0))
+
+
+# 게임 탭: 투척 아이템 조준 행(자동 / 수동 알약 두 개) + 설명 띠 + 뒤로가기.
+static func get_game_throw_aim_auto_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(panel_rect.position + Vector2(330.0, 103.0), Vector2(178.0, 42.0))
+
+
+static func get_game_throw_aim_manual_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(panel_rect.position + Vector2(524.0, 103.0), Vector2(178.0, 42.0))
+
+
+static func get_game_note_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(panel_rect.position + Vector2(96.0, 170.0), Vector2(panel_rect.size.x - 192.0, 40.0))
+
+
+static func get_game_back_button_rect(panel_rect: Rect2) -> Rect2:
 	return Rect2(Vector2(panel_rect.get_center().x - 85.0, panel_rect.end.y - 72.0), Vector2(170.0, 48.0))

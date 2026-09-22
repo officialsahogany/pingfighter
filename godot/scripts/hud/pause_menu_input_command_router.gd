@@ -18,6 +18,8 @@ const COMMAND_ADJUST_CONTROLS := &"adjust_controls"
 const COMMAND_ACTIVATE_CONTROLS := &"activate_controls"
 const COMMAND_CYCLE_LANGUAGE := &"cycle_language"
 const COMMAND_ACTIVATE_LANGUAGE := &"activate_language"
+const COMMAND_ADJUST_GAME := &"adjust_game"
+const COMMAND_ACTIVATE_GAME := &"activate_game"
 
 
 func route_key(
@@ -63,6 +65,8 @@ func route_options_key(
 			return route_controls_key(key_event, controls_device)
 		PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE:
 			return route_language_key(key_event, options_focus)
+		PauseMenuOptionsNavigationPolicy.TAB_GAME:
+			return route_game_key(key_event, options_focus)
 	return route_sound_key(key_event, options_focus)
 
 
@@ -124,6 +128,21 @@ func route_language_key(key_event: InputEventKey, options_focus: int) -> Diction
 	return _command(COMMAND_NONE)
 
 
+func route_game_key(key_event: InputEventKey, options_focus: int) -> Dictionary:
+	if _is_key(key_event, KEY_UP):
+		return _command(COMMAND_MOVE_OPTIONS_FOCUS, -1, PauseMenuOptionsNavigationPolicy.GAME_FOCUS_COUNT)
+	if _is_key(key_event, KEY_DOWN):
+		return _command(COMMAND_MOVE_OPTIONS_FOCUS, 1, PauseMenuOptionsNavigationPolicy.GAME_FOCUS_COUNT)
+	if options_focus == PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS:
+		if _is_key(key_event, KEY_LEFT):
+			return _command(COMMAND_ADJUST_GAME, -1)
+		if _is_key(key_event, KEY_RIGHT):
+			return _command(COMMAND_ADJUST_GAME, 1)
+	if _is_confirm_key(key_event):
+		return _command(COMMAND_ACTIVATE_GAME)
+	return _command(COMMAND_NONE)
+
+
 func route_gamepad(
 	event: InputEvent,
 	options_open: bool,
@@ -165,6 +184,8 @@ func route_options_gamepad(
 			return route_controls_gamepad(event, controls_device)
 		PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE:
 			return route_language_gamepad(event, options_focus)
+		PauseMenuOptionsNavigationPolicy.TAB_GAME:
+			return route_game_gamepad(event, options_focus)
 	return route_sound_gamepad(event, options_focus)
 
 
@@ -217,6 +238,18 @@ func route_language_gamepad(event: InputEvent, options_focus: int) -> Dictionary
 		return _command(COMMAND_CYCLE_LANGUAGE, horizontal_direction)
 	if GamepadInput.is_confirm_event(event):
 		return _command(COMMAND_ACTIVATE_LANGUAGE)
+	return _command(COMMAND_NONE)
+
+
+func route_game_gamepad(event: InputEvent, options_focus: int) -> Dictionary:
+	var vertical_direction := GamepadInput.get_menu_vertical_event(event)
+	if vertical_direction != 0:
+		return _command(COMMAND_MOVE_OPTIONS_FOCUS, vertical_direction, PauseMenuOptionsNavigationPolicy.GAME_FOCUS_COUNT)
+	var horizontal_direction := GamepadInput.get_menu_horizontal_event(event)
+	if horizontal_direction != 0 and options_focus == PauseMenuOptionsNavigationPolicy.GAME_THROW_AIM_FOCUS:
+		return _command(COMMAND_ADJUST_GAME, horizontal_direction)
+	if GamepadInput.is_confirm_event(event):
+		return _command(COMMAND_ACTIVATE_GAME)
 	return _command(COMMAND_NONE)
 
 

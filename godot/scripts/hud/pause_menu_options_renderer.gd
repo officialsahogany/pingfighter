@@ -11,6 +11,7 @@ const OPTIONS_TAB_SOUND := PauseMenuOptionsNavigationPolicy.TAB_SOUND
 const OPTIONS_TAB_DISPLAY := PauseMenuOptionsNavigationPolicy.TAB_DISPLAY
 const OPTIONS_TAB_CONTROLS := PauseMenuOptionsNavigationPolicy.TAB_CONTROLS
 const OPTIONS_TAB_LANGUAGE := PauseMenuOptionsNavigationPolicy.TAB_LANGUAGE
+const OPTIONS_TAB_GAME := PauseMenuOptionsNavigationPolicy.TAB_GAME
 const CONTROL_DEVICE_JOYPAD := PauseMenuOptionsNavigationPolicy.DEVICE_JOYPAD
 const SOUND_SLIDER_BGM := "bgm"
 const SOUND_SLIDER_SFX := "sfx"
@@ -74,6 +75,7 @@ func draw_window(
 	draw_tab(canvas, font, PauseMenuOverlayLayout.get_display_tab_rect(panel_rect), str(snapshot.get("display_tab_label", "")), options_tab == OPTIONS_TAB_DISPLAY, "display")
 	draw_tab(canvas, font, PauseMenuOverlayLayout.get_controls_tab_rect(panel_rect), str(snapshot.get("controls_tab_label", "")), options_tab == OPTIONS_TAB_CONTROLS, "controls")
 	draw_tab(canvas, font, PauseMenuOverlayLayout.get_language_tab_rect(panel_rect), str(snapshot.get("language_tab_label", "")), options_tab == OPTIONS_TAB_LANGUAGE, "language")
+	draw_tab(canvas, font, PauseMenuOverlayLayout.get_game_tab_rect(panel_rect), str(snapshot.get("game_tab_label", "")), options_tab == OPTIONS_TAB_GAME, "game")
 	draw_button(canvas, font, PauseMenuOverlayLayout.get_reset_button_rect(panel_rect), str(snapshot.get("reset_label", "")), false, mouse_pos)
 
 	var content_rect := Rect2(panel_rect.position + Vector2(28.0, 84.0), Vector2(panel_rect.size.x - 56.0, panel_rect.size.y - 166.0))
@@ -84,6 +86,8 @@ func draw_window(
 		draw_controls_tab(canvas, font, panel_rect, mouse_pos, snapshot)
 	elif options_tab == OPTIONS_TAB_LANGUAGE:
 		draw_language_tab(canvas, font, panel_rect, mouse_pos, snapshot)
+	elif options_tab == OPTIONS_TAB_GAME:
+		draw_game_tab(canvas, font, panel_rect, mouse_pos, snapshot)
 	else:
 		draw_volume_slider(
 			canvas,
@@ -270,6 +274,31 @@ func draw_language_tab(
 	draw_button(canvas, font, PauseMenuOverlayLayout.get_language_back_button_rect(panel_rect), str(snapshot.get("back_label", "")), options_focus == 7, mouse_pos)
 
 
+# 게임 탭: 투척 아이템 조준(자동 / 수동) 알약 + 선택 설명 띠 + 뒤로가기.
+func draw_game_tab(
+	canvas: CanvasItem,
+	font: Font,
+	panel_rect: Rect2,
+	mouse_pos: Vector2,
+	snapshot: Dictionary
+) -> void:
+	var options_focus := int(snapshot.get("options_focus", 0))
+	var throw_aim_mode := str(snapshot.get("throw_aim_mode", ""))
+	var auto_mode := str(snapshot.get("throw_aim_auto_mode", "auto"))
+	_draw_text(canvas, font, str(snapshot.get("throw_aim_label", "")), panel_rect.position + Vector2(54.0, 137.0), 19, INK)
+	draw_mode_pill(canvas, font, PauseMenuOverlayLayout.get_game_throw_aim_auto_rect(panel_rect), str(snapshot.get("throw_aim_auto_label", "")), throw_aim_mode == auto_mode, options_focus == 0, mouse_pos)
+	draw_mode_pill(canvas, font, PauseMenuOverlayLayout.get_game_throw_aim_manual_rect(panel_rect), str(snapshot.get("throw_aim_manual_label", "")), throw_aim_mode != auto_mode, options_focus == 0, mouse_pos)
+	draw_recommendation_block(canvas, font, PauseMenuOverlayLayout.get_game_note_rect(panel_rect), str(snapshot.get("throw_aim_note", "")))
+	draw_button(
+		canvas,
+		font,
+		PauseMenuOverlayLayout.get_game_back_button_rect(panel_rect),
+		str(snapshot.get("back_label", "")),
+		options_focus == int(snapshot.get("game_back_focus_index", 1)),
+		mouse_pos
+	)
+
+
 func draw_options_header(canvas: CanvasItem, panel_rect: Rect2) -> void:
 	var top_rect := Rect2(panel_rect.position + Vector2(12.0, 3.0), Vector2(maxf(0.0, panel_rect.size.x - 24.0), 59.0))
 	var body_rect := Rect2(panel_rect.position + Vector2(3.0, 12.0), Vector2(maxf(0.0, panel_rect.size.x - 6.0), 50.0))
@@ -337,6 +366,14 @@ func draw_tab_icon(canvas: CanvasItem, kind: String, icon_rect: Rect2, color: Co
 			canvas.draw_arc(center, 3.5, PI * 0.5, PI * 1.5, 16, color, 1.0)
 			canvas.draw_line(center + Vector2(-6.0, -2.5), center + Vector2(6.0, -2.5), Color(color.r, color.g, color.b, color.a * 0.72), 1.0)
 			canvas.draw_line(center + Vector2(-6.0, 2.5), center + Vector2(6.0, 2.5), Color(color.r, color.g, color.b, color.a * 0.72), 1.0)
+		"game":
+			# 조준점: 원 + 십자 + 중심점.
+			canvas.draw_arc(center, 6.5, 0.0, TAU, 24, color, 1.2)
+			canvas.draw_line(center + Vector2(-9.0, 0.0), center + Vector2(-3.5, 0.0), color, 1.2)
+			canvas.draw_line(center + Vector2(3.5, 0.0), center + Vector2(9.0, 0.0), color, 1.2)
+			canvas.draw_line(center + Vector2(0.0, -9.0), center + Vector2(0.0, -3.5), color, 1.2)
+			canvas.draw_line(center + Vector2(0.0, 3.5), center + Vector2(0.0, 9.0), color, 1.2)
+			canvas.draw_circle(center, 1.4, color)
 
 
 func draw_scanlines(canvas: CanvasItem, rect: Rect2) -> void:

@@ -8428,6 +8428,14 @@ This section is intentionally long; use search to find the nearest owner.
   Owns the persisted 1-5 gamepad vibration sensitivity setting. Level 3 is
   the shipped rumble baseline, while the pause/settings controls tab edits
   the stored value and `battle_feedback_state.gd` applies it at dispatch time.
+- `scripts/core/throw_aim_settings.gd`
+  Owns the persisted throwable aim mode (`user://gameplay_settings.cfg`,
+  `[gameplay] throw_aim_mode`): `manual` (default; pointer aim hold, left
+  click throws) or `auto` (classic immediate boss auto-target). ESC settings
+  game tab edits it through `pause_menu_game_settings_controller.gd`;
+  `active_item_throw_aim.is_pointer_aim_available()` reads it first (user
+  request 2026-09-22). Static cache like the vibration store; seals restore
+  the file bytes around their runs.
 - `scripts/core/league_settings.gd`
   Owns the persisted last-selected league (difficulty: junior / champion /
   limit / mythic) under `user://league_settings.cfg` so the character-select
@@ -12503,6 +12511,13 @@ This section is intentionally long; use search to find the nearest owner.
   the overlay retains compatibility wrappers and localized render-snapshot
   assembly. Regression guard:
   `tests/pause_menu_language_settings_controller_owner_smoke.gd`.
+- `scripts/hud/pause_menu_game_settings_controller.gd`
+  Owns the settings game tab (throwable aim auto / manual): stored-mode
+  sync, cycle / set / reset write-through to `throw_aim_settings.gd`, and
+  the localized pill labels and mode note. The overlay keeps the
+  compatibility `throw_aim_mode` property and the render-snapshot fields;
+  the navigation policy owns the tab order (`game` last) and its two focus
+  rows. Regression guard: `tests/pause_menu_game_tab_smoke.gd`.
 - `scripts/hud/pause_menu_selection_feedback_state.gd` and
   `scripts/hud/pause_menu_selection_feedback_renderer.gd`
   Own selection slide/pop clocks and hover transitions, plus main/options focus

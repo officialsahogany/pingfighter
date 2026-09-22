@@ -7,10 +7,12 @@ var failure_count := 0
 
 func _init() -> void:
 	var tabs := NavigationPolicy.get_tabs()
-	_expect(tabs == ["sound", "display", "controls", "language"], "settings tabs should retain their visible navigation order")
+	_expect(tabs == ["sound", "display", "controls", "language", "game"], "settings tabs should retain their visible navigation order (game tab last, 2026-09-22)")
 	_expect(NavigationPolicy.cycle_tab("sound", 1) == "display", "forward tab navigation should advance once")
-	_expect(NavigationPolicy.cycle_tab("sound", -1) == "language", "backward tab navigation should wrap")
-	_expect(NavigationPolicy.cycle_tab("language", 1) == "sound", "forward tab navigation should wrap")
+	_expect(NavigationPolicy.cycle_tab("sound", -1) == "game", "backward tab navigation should wrap to the game tab")
+	_expect(NavigationPolicy.cycle_tab("language", 1) == "game", "forward tab navigation should reach the game tab after language")
+	_expect(NavigationPolicy.cycle_tab("game", 1) == "sound", "forward tab navigation should wrap")
+	_expect(NavigationPolicy.GAME_FOCUS_COUNT == 2 and NavigationPolicy.GAME_THROW_AIM_FOCUS == 0 and NavigationPolicy.GAME_BACK_FOCUS == 1, "game tab should expose the throw-aim row and back")
 	_expect(NavigationPolicy.cycle_tab("invalid", 1) == "display", "unknown tab should preserve the legacy sound-index fallback before stepping")
 
 	_expect(NavigationPolicy.cycle_controls_device("keyboard_mouse", 1) == "joypad", "control device should cycle to joypad")
@@ -35,6 +37,7 @@ func _init() -> void:
 	_expect(NavigationPolicy.get_feedback_count("options:controls:keyboard_mouse", 0) == 2, "keyboard controls scope should expose two rows")
 	_expect(NavigationPolicy.get_feedback_count("options:controls:joypad", 0) == 3, "joypad controls scope should expose three rows")
 	_expect(NavigationPolicy.get_feedback_count("options:language", 0) == 8, "language scope should expose seven locales and back")
+	_expect(NavigationPolicy.get_feedback_count("options:game", 0) == 2, "game scope should expose the throw-aim row and back")
 	_expect(NavigationPolicy.get_feedback_count("invalid", 4) == 0, "unknown scope should expose no feedback rows")
 
 	if failure_count > 0:

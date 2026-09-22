@@ -9,6 +9,7 @@ const Isolation := preload("res://tests/support/battle_qa_save_isolation.gd")
 const TowerFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
 const ActiveItemThrowAim := preload("res://scripts/items/active_item_throw_aim.gd")
 const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
+const ThrowAimSettings := preload("res://scripts/core/throw_aim_settings.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const GAUGE_REGION_HALF := Vector2(90.0, 100.0)
@@ -16,6 +17,7 @@ const GAUGE_PIXEL_DELTA_MIN := 400
 
 var failures: Array[String] = []
 var output_directory := "res://.tmp/throw_pointer_aim_qa"
+var _saved_throw_aim_mode := ""
 
 
 func _init() -> void:
@@ -69,6 +71,9 @@ func _run() -> void:
 	registry.get_instance("round_flow_state").begin_serve(Time.get_ticks_msec() - 5000)
 	var runtime: Object = registry.get_instance("active_item_runtime")
 	var controller: Object = runtime.throw_controller
+	# ESC → 설정 → 게임 탭 값은 플레이어 것이다: 씰 동안만 수동으로 두고 끝에 되돌린다.
+	_saved_throw_aim_mode = ThrowAimSettings.get_throw_aim_mode()
+	ThrowAimSettings.set_throw_aim_mode(ThrowAimSettings.THROW_AIM_MODE_MANUAL)
 	var before_image: Image = await _capture(owner, "00_before_arm")
 
 	# --- 무장: 실제 데스크톱 가용성(창·비헤드리스·패드 미사용)으로 홀드가 잡힌다.
@@ -152,6 +157,27 @@ func _run() -> void:
 	var slots: Array = owner.get("active_item_slots")
 	_expect(slots.size() == 1 and str(slots[0].get("name", "")) == "grenade", "cancel restores the grenade to its slot")
 	await _capture(owner, "04_cancelled_restored")
+
+	# --- 자동 조준 설정: 같은 슬롯 사용이 홀드 없이 종전 즉시 와인드업(보스 자동 목표)으로 간다.
+	ThrowAimSettings.set_throw_aim_mode(ThrowAimSettings.THROW_AIM_MODE_AUTO)
+	runtime.slot_controller.last_item_use_msec = -1000000
+	var auto_slots: Array = owner.get("active_item_slots")
+	if not auto_slots.is_empty():
+		auto_slots[0]["last_use_msec"] = -1000000
+	_expect(runtime.use_slot(0, owner, registry), "auto-aim slot use must arm")
+	_expect(not runtime.has_throw_aim_hold(), "auto-aim setting must skip the pointer hold")
+	_expect(controller.pending_throws.size() == 1 and runtime.is_player_control_locked(), "auto-aim setting must queue the classic immediate windup (control locked)")
+	if not controller.pending_throws.is_empty():
+		var auto_target: Vector2 = controller.pending_throws[0].get("target_position", Vector2.ZERO)
+		var boss_center_x: float = float(owner.get("boss_pos").x) + 50.0
+		_expect(absf(auto_target.x - boss_center_x) <= 30.0 + 190.0, "auto-aim target must come from the boss auto-target path, got x=%f boss=%f" % [auto_target.x, boss_center_x])
+	await _capture(owner, "05_auto_mode_windup")
+	var grenades_before_auto: int = controller.grenades.size()
+	var auto_deadline := Time.get_ticks_msec() + 3000
+	while not controller.pending_throws.is_empty() and Time.get_ticks_msec() < auto_deadline:
+		controller.update(owner, registry, 1.0 / 60.0)
+		await process_frame
+	_expect(controller.pending_throws.is_empty() and controller.grenades.size() == grenades_before_auto + 1, "auto-aim windup must release by the clock into a real grenade")
 	_expect(FileAccess.file_exists(paths.plaza), "scene startup must materialize its isolated plaza save")
 	await _finish(owner, before)
 
@@ -185,6 +211,8 @@ func _count_changed_pixels(before: Image, after: Image, region: Rect2i) -> int:
 
 
 func _finish(owner: Node, before: Dictionary) -> void:
+	if not _saved_throw_aim_mode.is_empty():
+		ThrowAimSettings.set_throw_aim_mode(_saved_throw_aim_mode)
 	var registry: Object = owner.get("gameplay_modules")
 	var mythic: Object = registry.get_cached_instance("mythic_item_runtime")
 	if mythic != null:
