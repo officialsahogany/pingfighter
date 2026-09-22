@@ -602,6 +602,28 @@ static func draw_grid_corner_brackets(canvas: CanvasItem, rect: Rect2, alpha: fl
 	_draw_corner_brackets(canvas, rect.grow(1.0), Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, 0.95 * alpha), length, 1.6)
 
 
+# 카드 호버 표 아래 빈 띠의 수묵 구름(사용자 요청 2026-09-22). 겹친 옅은 먹 원판 두 무리와
+# 가는 수평 안개선. 본문 위가 아니라 표 아래 빈 자리에만 그린다. 결정적(무작위 없음).
+static func draw_hover_ink_clouds(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
+	if not rect.has_area():
+		return
+	var ink := Color(INK_NAVY.r, INK_NAVY.g, INK_NAVY.b, 1.0)
+	var unit: float = clampf(rect.size.y * 0.18, 5.0, 14.0)
+	var base_y: float = rect.end.y - unit * 1.9
+	for cluster: Array in [[rect.position.x + rect.size.x * 0.30, 1.0], [rect.position.x + rect.size.x * 0.72, 0.78]]:
+		var cx: float = cluster[0]
+		var scale: float = cluster[1]
+		for puff: Vector3 in [Vector3(-1.9, 0.35, 1.05), Vector3(-0.9, -0.25, 1.35), Vector3(0.2, -0.55, 1.6), Vector3(1.3, -0.15, 1.3), Vector3(2.2, 0.4, 1.0)]:
+			var center := Vector2(cx + puff.x * unit * scale, base_y + puff.y * unit * scale)
+			var radius: float = puff.z * unit * scale
+			canvas.draw_circle(center, radius * 1.35, Color(ink, 0.022 * alpha))
+			canvas.draw_circle(center, radius, Color(ink, 0.034 * alpha))
+			canvas.draw_circle(center, radius * 0.62, Color(ink, 0.030 * alpha))
+	var mist_y: float = rect.end.y - unit * 0.55
+	canvas.draw_line(Vector2(rect.position.x + rect.size.x * 0.08, mist_y), Vector2(rect.position.x + rect.size.x * 0.62, mist_y), Color(ink, 0.10 * alpha), 1.0)
+	canvas.draw_line(Vector2(rect.position.x + rect.size.x * 0.48, mist_y + unit * 0.35), Vector2(rect.position.x + rect.size.x * 0.94, mist_y + unit * 0.35), Color(ink, 0.07 * alpha), 1.0)
+
+
 static func _draw_cloud_curl_scaled(canvas: CanvasItem, center: Vector2, direction: float, scale: float, alpha: float) -> void:
 	var color := Color(GOLD.r, GOLD.g, GOLD.b, 0.70 * alpha)
 	canvas.draw_arc(center, 8.0 * scale, PI * 0.15, PI * 1.65, 16, color, 1.2)
