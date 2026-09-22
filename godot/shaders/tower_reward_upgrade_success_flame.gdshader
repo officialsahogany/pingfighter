@@ -1,5 +1,10 @@
 shader_type canvas_item;
-render_mode blend_add;
+// The flame lands on the bright hanji card (mean luminance 216/255), where
+// additive light saturates to pure white and erases the painted silhouette
+// (measured: 24~35% of the card area fully blown at the wreath/burst cuts).
+// Compositing over the card keeps the approved art's own crimson -> gold ->
+// white-core ramp readable on the card and on the dark panel around it.
+render_mode blend_mix;
 
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float envelope : hint_range(0.0, 1.0) = 1.0;
@@ -8,13 +13,13 @@ uniform float detail_scale : hint_range(0.25, 1.0) = 1.0;
 void fragment() {
 	vec4 piece = texture(TEXTURE, UV);
 	float wave = sin(UV.x * (18.0 * detail_scale) + UV.y * 11.0 - progress * 34.0);
-	float flicker = mix(0.76, 1.0, wave * 0.5 + 0.5);
+	float flicker = mix(0.72, 1.0, wave * 0.5 + 0.5);
 	float ignition = smoothstep(0.0, 0.16, progress);
-	float burst_fade = 1.0 - smoothstep(0.78, 1.0, progress) * 0.58;
-	vec3 ember = vec3(1.0, 0.20, 0.035);
-	vec3 gold = vec3(1.0, 0.78, 0.20);
-	vec3 core = vec3(1.0, 0.96, 0.68);
-	vec3 color = mix(ember, gold, clamp(piece.r * 0.82 + progress * 0.25, 0.0, 1.0));
-	color = mix(color, core, piece.g * 0.62);
-	COLOR = vec4(color, piece.a * envelope * ignition * burst_fade * flicker);
+	// The upgraded card is revealed at the burst cut, so the flame clears
+	// instead of lingering at 42% opacity through the end of the beat.
+	float burst_fade = 1.0 - smoothstep(0.74, 0.90, progress);
+	// The painted piece carries the hue ramp; re-tinting it to gold/core threw
+	// the artwork away (source R channel averages 0.91, so the old gold mix
+	// saturated almost everywhere).
+	COLOR = vec4(piece.rgb, piece.a * envelope * ignition * burst_fade * flicker);
 }

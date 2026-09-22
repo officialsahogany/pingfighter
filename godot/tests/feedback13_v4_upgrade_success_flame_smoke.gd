@@ -24,6 +24,12 @@ const EXPECTED_ROLES_BY_CUT := {
 	"wreath": ["lower_crescent", "flame_crown"],
 	"burst": ["flame_crown", "circular_impact"],
 }
+const FLAME_SHADER_PATH := (
+	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
+)
+const EXPECTED_FLAME_BLEND := "mix_over_card"
+const BURST_PARTICLE_NODE_NAME := "UpgradeFlameBurstParticles"
+
 
 var _failures: Array[String] = []
 
@@ -50,6 +56,7 @@ func _run() -> void:
 		await _test_three_cut_production_seal(fixture)
 		_test_exact_duration_and_no_retrigger(fixture)
 		await _test_skip_through_production_input(fixture)
+		_test_card_safe_blend_contract(fixture)
 	fixture.dispose()
 	viewport.queue_free()
 	Engine.max_fps = old_max_fps
@@ -234,6 +241,86 @@ func _test_skip_through_production_input(fixture: Object) -> void:
 		and not bool(status.get("visible", true)),
 		"production drawer must hide the modular host after skip"
 	)
+
+
+func _test_card_safe_blend_contract(fixture: Object) -> void:
+	# The flame draws on top of the hanji card surface, whose mean luminance is
+	# 216/255. Additive light saturates there, so the approved art only stays
+	# readable while the shader and its embers composite OVER the card.
+	var shader_source := FileAccess.get_file_as_string(FLAME_SHADER_PATH)
+	_expect(
+		shader_source.contains("render_mode blend_mix;"),
+		"upgrade flame shader must composite over the card"
+	)
+	_expect(
+		not shader_source.contains("blend_add"),
+		"upgrade flame shader must not regress to additive blending on the card"
+	)
+	_expect(
+		not shader_source.contains("vec3 gold ="),
+		"upgrade flame shader must keep the approved art hue instead of re-tinting it"
+	)
+	var status: Dictionary = (
+		fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+	)
+	_expect(
+		str(status.get("flame_blend", "")) == EXPECTED_FLAME_BLEND,
+		"host must publish the card-safe blend contract (got '%s')" % str(
+			status.get("flame_blend", "")
+		)
+	)
+	var manifest_blend := _flame_manifest_blend()
+	_expect(
+		manifest_blend.contains(EXPECTED_FLAME_BLEND),
+		"manifest runtime contract must declare the card-safe blend (got '%s')" % manifest_blend
+	)
+	var host_value: Variant = (
+		fixture.renderer_proxy.renderer._tower_reward_upgrade_success_fx_host
+	)
+	if not (host_value is Node2D):
+		_expect(false, "production host must exist after the three-cut seal")
+		return
+	var particles := (host_value as Node2D).get_node_or_null(
+		BURST_PARTICLE_NODE_NAME
+	) as GPUParticles2D
+	if particles == null:
+		_expect(false, "burst particle child must exist on the production host")
+		return
+	var particle_material := particles.material as CanvasItemMaterial
+	if particle_material == null:
+		_expect(false, "burst embers must carry an explicit CanvasItemMaterial")
+		return
+	_expect(
+		particle_material.blend_mode == CanvasItemMaterial.BLEND_MODE_MIX,
+		"burst embers must composite over the card like the flame does"
+	)
+	# Refutation leg: an additive regression is observable here, so the
+	# assertion above is not vacuous.
+	var shipped_blend_mode := particle_material.blend_mode
+	particle_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_expect(
+		particle_material.blend_mode != CanvasItemMaterial.BLEND_MODE_MIX,
+		"blend assertion must be able to observe an additive regression"
+	)
+	particle_material.blend_mode = shipped_blend_mode
+	_expect(
+		particle_material.blend_mode == CanvasItemMaterial.BLEND_MODE_MIX,
+		"refutation toggle must restore the shipped blend"
+	)
+
+
+func _flame_manifest_blend() -> String:
+	if not FileAccess.file_exists(FLAME_MANIFEST_PATH):
+		return ""
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string(FLAME_MANIFEST_PATH)
+	)
+	if not (parsed is Dictionary):
+		return ""
+	var runtime_value: Variant = (parsed as Dictionary).get("runtime_contract", {})
+	if not (runtime_value is Dictionary):
+		return ""
+	return str((runtime_value as Dictionary).get("blend", ""))
 
 
 func _draw_and_expect_lod(

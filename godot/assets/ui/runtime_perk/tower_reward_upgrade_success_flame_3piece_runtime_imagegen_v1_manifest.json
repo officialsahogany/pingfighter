@@ -49,7 +49,7 @@
       "wreath": ["lower_crescent", "flame_crown"],
       "burst": ["flame_crown", "circular_impact"]
     },
-    "blend": "canvas_item_add_with_upgrade_flame_shader_and_particles",
+    "blend": "canvas_item_mix_over_card_with_upgrade_flame_shader_and_particles",
     "fallback_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd",
     "fallback_source": "procedural_wreath_and_ember_images"
   },

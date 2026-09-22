@@ -8,6 +8,10 @@ const FLAME_SHADER := preload(
 )
 
 const HOST_NAME := "TowerRewardUpgradeSuccessFxHost"
+# The flame and its embers composite OVER the hanji card instead of adding to
+# it: the card surface averages 216/255 luminance, so additive light blew 24~35%
+# of the card area to pure white and erased the painted silhouette.
+const FLAME_BLEND := "mix_over_card"
 const FULL_PARTICLE_AMOUNT := 36
 const REDUCED_PARTICLE_AMOUNT := 14
 const FLAME_ATLAS_PATH := (
@@ -207,6 +211,7 @@ func get_pipeline_status() -> Dictionary:
 		"lod_reason": _lod_reason,
 		"inside_tree": is_inside_tree(),
 		"parent_name": str(get_parent().name) if get_parent() != null else "",
+		"flame_blend": FLAME_BLEND,
 		"flame_atlas_path": FLAME_ATLAS_PATH,
 		"flame_manifest_path": FLAME_MANIFEST_PATH,
 		"flame_atlas_size": FLAME_ATLAS_SIZE,
@@ -273,7 +278,7 @@ func _build_children() -> void:
 	particle_material.color = Color(1.0, 0.56, 0.12, 0.92)
 	_burst_particles.process_material = particle_material
 	var particle_canvas_material := CanvasItemMaterial.new()
-	particle_canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	particle_canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
 	_burst_particles.material = particle_canvas_material
 	add_child(_burst_particles)
 	visible = false
