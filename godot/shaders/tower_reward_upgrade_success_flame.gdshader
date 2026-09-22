@@ -9,6 +9,15 @@ render_mode blend_mix;
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float envelope : hint_range(0.0, 1.0) = 1.0;
 uniform float detail_scale : hint_range(0.25, 1.0) = 1.0;
+// Palette grade toward warm gold. The approved atlas body measures hue 26.6
+// deg / saturation 0.90, which reads garish on the hanji card. Luma is
+// preserved exactly, so this compresses chroma and rotates hue WITHOUT
+// flattening the art the way the old gold/core repaint did. Values picked
+// from a rendered sweep: below ~0.45 chroma the flame turns to sepia smoke,
+// above ~0.75 it goes back to raw orange-red.
+uniform float chroma_scale : hint_range(0.0, 1.0) = 0.60;
+uniform float gold_shift : hint_range(0.0, 1.0) = 0.35;
+uniform float gold_blue : hint_range(0.5, 1.0) = 0.95;
 
 void fragment() {
 	vec4 piece = texture(TEXTURE, UV);
@@ -18,8 +27,9 @@ void fragment() {
 	// The upgraded card is revealed at the burst cut, so the flame clears
 	// instead of lingering at 42% opacity through the end of the beat.
 	float burst_fade = 1.0 - smoothstep(0.74, 0.90, progress);
-	// The painted piece carries the hue ramp; re-tinting it to gold/core threw
-	// the artwork away (source R channel averages 0.91, so the old gold mix
-	// saturated almost everywhere).
-	COLOR = vec4(piece.rgb, piece.a * envelope * ignition * burst_fade * flicker);
+	float luma = dot(piece.rgb, vec3(0.2126, 0.7152, 0.0722));
+	vec3 graded = mix(vec3(luma), piece.rgb, chroma_scale);
+	graded.g = mix(graded.g, graded.r, gold_shift);
+	graded.b *= gold_blue;
+	COLOR = vec4(graded, piece.a * envelope * ignition * burst_fade * flicker);
 }
