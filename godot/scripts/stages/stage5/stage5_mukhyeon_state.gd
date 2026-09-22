@@ -207,8 +207,10 @@ func query_collision(from: Vector2, to: Vector2, velocity: Vector2, ball_size: f
 			if ratio >= 0.0 and ratio < best_ratio:
 				best_ratio = ratio
 				var point := from.lerp(to, ratio)
-				var exit_pos := Vector2(portal_x(1 - index) + clampf(point.x - center.x, -PORTAL_HALF.x, PORTAL_HALF.x), PORTAL_Y - PORTAL_HALF.y - radius - 2.0)
-				best = {"event": "stage5_mukhyeon_portal", "cycle": cycle, "ball_pos": exit_pos, "ball_vel": velocity, "entry": point}
+				# 반대 거울 아래로 나와 플레이어 쪽으로 되쏘아진다. 거울 위로 상승 방향
+				# 그대로 내보내면 묵현이 제 초식에 실점한다 (사용자 2026-09-22).
+				var exit_pos := Vector2(portal_x(1 - index) + clampf(point.x - center.x, -PORTAL_HALF.x, PORTAL_HALF.x), PORTAL_Y + PORTAL_HALF.y + radius + 2.0)
+				best = {"event": "stage5_mukhyeon_portal", "cycle": cycle, "ball_pos": exit_pos, "ball_vel": Vector2(velocity.x, absf(velocity.y)), "entry": point}
 	for shard: Dictionary in shards:
 		var previous: Vector2 = shard["prev"]
 		var current: Vector2 = shard["pos"]
@@ -261,7 +263,7 @@ func get_actor_draw_context() -> Dictionary:
 
 func get_hud_context() -> Dictionary:
 	return {"stage5_boss_skill_hud_active": true, "stage5_boss_skill_hud_boss_name": "흑경술사 묵현", "stage5_boss_skill_hud_skills": [
-		_skill("mukhyeon_mirror_gate", "쌍경전이", "올라가는 공이 거울에 닿으면 반대편으로 한 번 이동합니다. 속도와 방향은 유지됩니다.", portal_cooldown, PORTAL_COOLDOWN, portal_warning > 0.0 or portal_remaining > 0.0, false),
+		_skill("mukhyeon_mirror_gate", "쌍경전이", "올라가는 공이 거울에 닿으면 반대편 거울 아래로 되쏘아집니다. 속도는 그대로이니 받을 자리를 다시 잡으세요.", portal_cooldown, PORTAL_COOLDOWN, portal_warning > 0.0 or portal_remaining > 0.0, false),
 		_skill("mukhyeon_shard_rain", "파경비", "내려오는 거울 파편을 공으로 깨거나 사이로 피하세요.", shard_cooldown, SHARD_COOLDOWN, shard_warning > 0.0 or not shards.is_empty(), false),
 		_skill("mukhyeon_tempered_hit", "경화타", "손거울이 빛나면 다음 보스 타구가 18% 빨라집니다. 미리 받는 위치를 잡으세요.", charge_cooldown, CHARGE_COOLDOWN, charge_flash > 0.0, true),
 	]}

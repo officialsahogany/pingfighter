@@ -1,6 +1,7 @@
 extends SceneTree
 
 const State := preload("res://scripts/stages/stage5/stage5_boss_state.gd")
+const Mukhyeon := preload("res://scripts/stages/stage5/stage5_mukhyeon_state.gd")
 const Processor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const Stepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const PostHit := preload("res://scripts/ball/paddle_bounce_boss_post_hit_handler.gd")
@@ -59,12 +60,29 @@ func _test_portals() -> void:
 	_check(state.query_mukhyeon_collision(Vector2(225, 500), Vector2(225, 100), Vector2(0, -600), 16).is_empty(), "ball outside visible mirror glass does not warp")
 	var hit := state.query_mukhyeon_collision(Vector2(190, 500), Vector2(190, 100), Vector2(0, -600), 16)
 	_check(not hit.is_empty() and state.mukhyeon.portal_uses == 0, "swept portal query is pure")
+	# 사용자 2026-09-22: 반대 거울 위로 상승 방향 그대로 내보내면 묵현이 제 초식에
+	# 실점한다. 출구는 반대 거울 아래, 속도는 크기 유지·아래(플레이어) 방향, 횡속도 보존.
+	var mirror_bottom: float = Mukhyeon.PORTAL_Y + Mukhyeon.PORTAL_HALF.y
+	var slanted := state.query_mukhyeon_collision(Vector2(190, 500), Vector2(250, 100), Vector2(90, -600), 16)
+	_check(not slanted.is_empty() and (slanted.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(90, 600)) and (slanted.get("ball_pos", Vector2.ZERO) as Vector2).y - 8.0 > mirror_bottom, "slanted entry keeps lateral speed and flips only the climb into a descent (%s @ %s)" % [str(slanted.get("ball_vel", null)), str(slanted.get("ball_pos", null))])
+	var processor := Processor.new()
 	var scene := {"ball_pos": Vector2(190, 500), "ball_vel": Vector2(0, -600)}
-	Processor.new().step_motion(scene, 1.0, context, deps, {})
+	processor.step_motion(scene, 1.0, context, deps, {})
 	_check(state.mukhyeon.portal_uses == 1 and state.mukhyeon.portal_remaining == 0.0, "production ball pipeline consumes pair once")
 	_check(is_equal_approx((scene["ball_pos"] as Vector2).x, 570.0), "production warp reaches opposite mirror")
-	_check((scene["ball_vel"] as Vector2).is_equal_approx(Vector2(0, -600)), "portal preserves velocity")
+	_check((scene["ball_pos"] as Vector2).y - 8.0 > mirror_bottom, "production warp exits below the opposite mirror glass (y=%.1f)" % (scene["ball_pos"] as Vector2).y)
+	_check((scene["ball_vel"] as Vector2).is_equal_approx(Vector2(0, 600)), "portal keeps speed and shoots the ball down toward the player (%s)" % str(scene["ball_vel"]))
 	_check(not state.commit_mukhyeon_collision(hit), "pair cannot commit twice")
+	# 자기 실점 반증: 워프 뒤 생산 스텝을 이어 돌리면 공은 보스 골라인(y<0)으로
+	# 되돌아가지 않고 플레이어 쪽 바닥에 닿아 보스 득점(outcome == boss)으로 끝난다.
+	var lowest_y: float = (scene["ball_pos"] as Vector2).y
+	var outcome := ""
+	for _frame in range(12):
+		outcome = processor.step_motion(scene, 1.0, context, deps, {})
+		lowest_y = minf(lowest_y, (scene["ball_pos"] as Vector2).y)
+		if not outcome.is_empty():
+			break
+	_check(outcome == "boss" and lowest_y > mirror_bottom, "warped ball never climbs back toward Mukhyeon and ends at the player goal line (outcome=%s lowest_y=%.1f)" % [outcome, lowest_y])
 	_check(state.danhong.mark_cooldown == other_clock and state.dragon_orb_count == 0, "other stage-5 owners stay idle")
 	state.mukhyeon.portal_remaining = 0.1
 	state.update(0.1, context, deps)

@@ -93,6 +93,9 @@ func _verify_portal_collision(width: float) -> void:
 	var exit_pos: Vector2 = hit.get("ball_pos", Vector2.ZERO)
 	_expect(is_equal_approx(exit_pos.x, state.portal_x(1)), "portal 0 exits at portal 1 x (%.1f) at width %.0f" % [state.portal_x(1), width])
 	_expect(is_equal_approx(exit_pos.x / width, 0.75), "portal exit x ratio == 0.75 at width %.0f" % width)
+	# 사용자 2026-09-22: 출구는 반대 거울 아래(플레이어 쪽), 속도는 크기 유지·하강.
+	_expect(exit_pos.y - 10.0 > MukhyeonState.PORTAL_Y + MukhyeonState.PORTAL_HALF.y, "portal exit sits below the opposite mirror glass (y=%.1f) at width %.0f" % [exit_pos.y, width])
+	_expect((hit.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(0.0, 10.0)), "portal exit velocity points down toward the player at width %.0f" % width)
 	var miss: Dictionary = state.query_collision(Vector2(entry_x, 260.0), Vector2(entry_x, 360.0), Vector2(0.0, 10.0), 20.0)
 	_expect(miss.is_empty(), "falling ball does not use the mirror at width %.0f" % width)
 
