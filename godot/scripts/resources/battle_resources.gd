@@ -147,7 +147,7 @@ const COMMANDO_PLAYER_DASH_LEFT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO
 const COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH
 const COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH
 const COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH := BattleCommandoSpritePaths.COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH
-const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := BattleCommandoSpritePaths.COMMANDO_WEAPON_AIM_HAND_CANNON_PATH
+const COMMANDO_WEAPON_AIM_OVERLAY_PATHS := BattleCommandoSpritePaths.COMMANDO_WEAPON_AIM_OVERLAY_PATHS
 const COMMANDO_AIM_SHEET_PATHS := {
 	"commando_player_aim_idle_left_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_IDLE_LEFT_SHEET_PATH,
 	"commando_player_aim_idle_center_sheet": BattleCommandoSpritePaths.COMMANDO_PLAYER_AIM_IDLE_CENTER_SHEET_PATH,
@@ -1083,7 +1083,6 @@ func _get_commando_player_texture_specs(include_result_sheets: bool) -> Array:
 		_texture_spec(["commando_player_dash_right_sheet"], COMMANDO_PLAYER_DASH_RIGHT_SHEET_PATH),
 		_texture_spec(["commando_player_dash_recover_left_sheet"], COMMANDO_PLAYER_DASH_RECOVER_LEFT_SHEET_PATH),
 		_texture_spec(["commando_player_dash_recover_right_sheet"], COMMANDO_PLAYER_DASH_RECOVER_RIGHT_SHEET_PATH),
-		_texture_spec(["commando_weapon_aim_hand_cannon"], COMMANDO_WEAPON_AIM_HAND_CANNON_PATH),
 		_texture_spec(["commando_player_radio_call_sheet"], COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH),
 		_texture_spec(["commando_weapon_overlay_ak47"], COMMANDO_WEAPON_OVERLAY_AK47_PATH),
 		_texture_spec(["commando_weapon_overlay_bazooka"], COMMANDO_WEAPON_OVERLAY_BAZOOKA_PATH),
@@ -1105,6 +1104,8 @@ func _get_commando_player_texture_specs(include_result_sheets: bool) -> Array:
 	]
 	for aim_key in COMMANDO_AIM_SHEET_PATHS:
 		specs.append(_texture_spec([aim_key], COMMANDO_AIM_SHEET_PATHS[aim_key]))
+	for overlay_key in COMMANDO_WEAPON_AIM_OVERLAY_PATHS:
+		specs.append(_texture_spec([overlay_key], COMMANDO_WEAPON_AIM_OVERLAY_PATHS[overlay_key]))
 	if include_result_sheets:
 		specs.append(_texture_spec(["player_victory_sheet"], COMMANDO_PLAYER_VICTORY_SHEET_PATH))
 		specs.append(_texture_spec(["player_defeat_sheet"], COMMANDO_PLAYER_DEFEAT_SHEET_PATH))

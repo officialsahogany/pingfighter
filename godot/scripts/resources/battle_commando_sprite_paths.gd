@@ -31,6 +31,15 @@ const COMMANDO_PLAYER_CLUB_STRIKE_SHEET_PATH := "res://assets/sprites/characters
 # 임시 무기 오버레이: AutoSprite 조준 포즈에서 잘라낸 단총통(위를 향함, 코덱스 리디자인 전까지).
 const COMMANDO_WEAPON_AIM_HAND_CANNON_PATH := "res://assets/sprites/characters/commando/painted/commando_weapon_aim_hand_cannon_v1.png"
 
+# 트윈스틱 조준 무기 오버레이 등록부: 텍스처 키 -> 경로. 로더(battle_resources)가 이 사전을
+# 그대로 돌며 스펙을 만들고, `commando_aim_anchor_table.WEAPON_OVERLAYS` 의 `texture_key` 가
+# 여기 키를 가리킨다. 환격전 화기 리디자인(코덱스 imagegen)이 들어오면 **이 사전에 한 줄씩만
+# 추가**하면 로더·프리웜은 손대지 않아도 된다. 없는 파일을 등재하면 부트 로드가 매번 실패하니
+# (GRT-004) 아트가 실제로 들어온 뒤에 등재한다. 씰: commando_twin_stick_aim_smoke.
+const COMMANDO_WEAPON_AIM_OVERLAY_PATHS := {
+	"commando_weapon_aim_hand_cannon": COMMANDO_WEAPON_AIM_HAND_CANNON_PATH,
+}
+
 # Commando weapon-action sheets are 4x2 grids. They appear only during the
 # matching firing / placement / control trigger windows.
 const COMMANDO_PLAYER_PISTOL_FIRE_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_pistol_fire_sheet.png"

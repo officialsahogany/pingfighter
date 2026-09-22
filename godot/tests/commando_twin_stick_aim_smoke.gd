@@ -27,6 +27,7 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 const PlayerControlDepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const GameplayActorModuleCatalog := preload("res://scripts/resources/gameplay_actor_module_catalog.gd")
+const BattleCommandoSpritePaths := preload("res://scripts/resources/battle_commando_sprite_paths.gd")
 
 const FIELD_SIZE := Vector2(760.0, 750.0)
 const CELL_SIZE := Vector2(160.0, 160.0)
@@ -83,6 +84,20 @@ func _verify_aim_sheets_load() -> void:
 		if sheet is Texture2D:
 			_expect((sheet as Texture2D).get_size() == Vector2(640.0, 320.0), "%s must be a 4x2 160px sheet" % key)
 	_expect(_textures.get("commando_weapon_aim_hand_cannon", null) is Texture2D, "soldier must load the hand cannon overlay")
+	# 무기 오버레이 등록부 계약(환격전 화기 리디자인이 한 줄씩 추가할 자리):
+	#   (1) 등재된 키는 전부 실제로 로드돼야 하고(없는 파일 등재 = 부트 로드 실패, GRT-004),
+	#   (2) 조준 테이블이 가리키는 `commando_weapon_aim_*` 키는 전부 등재돼 있어야 한다
+	#       (등재 없이 가리키면 오버레이가 조용히 사라진다).
+	var overlay_registry: Dictionary = BattleCommandoSpritePaths.COMMANDO_WEAPON_AIM_OVERLAY_PATHS
+	_expect(not overlay_registry.is_empty(), "the weapon aim overlay registry must not be empty")
+	for overlay_key in overlay_registry:
+		_expect(_textures.get(overlay_key, null) is Texture2D, "registered aim overlay %s must load for the soldier" % str(overlay_key))
+		_expect(str(overlay_registry[overlay_key]).begins_with("res://"), "aim overlay %s must declare a res:// path" % str(overlay_key))
+	for weapon_id in CommandoAimAnchorTable.WEAPON_OVERLAYS:
+		var texture_key: String = str((CommandoAimAnchorTable.WEAPON_OVERLAYS[weapon_id] as Dictionary).get("texture_key", ""))
+		if not texture_key.begins_with("commando_weapon_aim_"):
+			continue
+		_expect(overlay_registry.has(texture_key), "%s points at unregistered aim overlay %s" % [str(weapon_id), texture_key])
 	for key in ["commando_player_dash_left_sheet", "commando_player_dash_right_sheet", "commando_player_dash_recover_left_sheet", "commando_player_dash_recover_right_sheet"]:
 		_expect(_textures.get(key, null) is Texture2D, "soldier must load %s" % key)
 
