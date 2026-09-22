@@ -2,6 +2,9 @@ extends "res://tests/feedback24_e_ember_victory_smoke.gd"
 
 const Pillar := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
 const HudDrawer := preload("res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd")
+const Overlay := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
+const ScrollFrame := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
+const WidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 
 class AudioSpy:
 	extends RefCounted
@@ -16,6 +19,8 @@ func run() -> void:
 	for count in [3, 8]:
 		await verify_row(count, false)
 		await verify_row(count, true)
+	for count in [1, 5, 16]:
+		await verify_full_bleed_row(count)
 	await verify_skip_and_process_owner()
 	for count in range(1, 17):
 		expect(VictoryFx.total_duration(count) <= 5.200001, "every supported count fits duration cap")
@@ -95,6 +100,39 @@ func verify_row(count: int, inside: bool) -> void:
 		expect(not child.visible, "teardown hides every pooled child")
 	expect(host.spawned_count == 0 and host.arrived_count == 0 and host.arrival_burst_count == 0, "teardown clears counters")
 	print("EMBER_VICTORY_ROW n=%d inside=%s total=%.3f arrivals=%s pool=%d" % [count, inside, VictoryFx.total_duration(count), arrivals, pool_count])
+	state.reset()
+	fixture.canvas.free()
+
+
+# 풀블리드(1334) 전장에서도 무혼 오브 줄이 제품 소유자가 그리는 한지 창 안에 통째로 들어가는가.
+# 화면 배율을 size.x / 760 으로 재는 회귀는 창과 오브를 함께 1.755배로 부풀리므로, 호스트의
+# window_rect 를 그대로 기준 삼으면 공허 GREEN 이 된다. 기준은 오버레이/프레임 소유자가 실제로
+# 그리는 창이고, 검사 대상은 오브 중심이 아니라 지름을 포함한 실루엣 전체다.
+func verify_full_bleed_row(count: int) -> void:
+	var field := Vector2(WidthPolicy.WIDE_PLAYFIELD_WIDTH, WidthPolicy.PLAYFIELD_HEIGHT)
+	var render_scale := 1.62
+	var offset := Vector2(37.0, 71.0)
+	var fixture := prepare(count)
+	await process_frame
+	var state: Object = fixture.state
+	var host: Object = state.get_ember_victory_fx_host()
+	state.sync_ember_victory_fx(fixture.canvas, offset, field * render_scale)
+	var board_size: Vector2 = Overlay.new()._resolve_scroll_board_size(field.x, field.y)
+	var board := Rect2(offset + (field - board_size) * 0.5 * render_scale, board_size * render_scale)
+	var drawn: Rect2 = ScrollFrame.get_score_window_inner_rect(board)
+	var host_window: Rect2 = host.window_rect
+	expect(host_window.position.distance_to(drawn.position) <= 0.5 and host_window.size.distance_to(drawn.size) <= 0.5,
+		"full-bleed row window matches the drawn scroll paper window")
+	var driver := Driver.new()
+	expect(driver._try_start_victory_margin_transform(fixture.registry, null, Callable()), "full-bleed victory starts")
+	host.sample(VictoryFx.collection_start(count) - 0.01, 0.0)
+	var positions: PackedVector2Array = host.get("_row_positions")
+	var diameter: float = float(host.get("_orb_diameter"))
+	for index in range(count):
+		var silhouette := Rect2(positions[index] - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter)
+		expect(drawn.encloses(silhouette), "orb %d silhouette stays inside the drawn hanji window" % index)
+	var span: float = positions[count - 1].x - positions[0].x + diameter
+	print("EMBER_VICTORY_FULL_BLEED n=%d window_w=%.2f orb_d=%.2f span=%.2f" % [count, drawn.size.x, diameter, span])
 	state.reset()
 	fixture.canvas.free()
 

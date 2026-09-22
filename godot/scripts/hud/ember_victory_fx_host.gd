@@ -169,7 +169,10 @@ func sync_layout(canvas: CanvasItem, offset: Vector2, size: Vector2) -> void:
 	var layout_changed := offset != _offset or size != _size
 	_offset = offset
 	_size = size
-	_scale = size.x / 760.0
+	# 화면 배율은 항상 높이 기준이다(battle_view_layout: game_size = 전장 크기 x render_scale,
+	# 전장 높이는 항상 750). 전장 폭은 760(레거시) 또는 1334(풀블리드)라 size.x / 760 으로
+	# 재면 풀블리드에서 1.755배가 되고, 한지 창과 무혼 오브가 함께 부풀어 오브가 창 밖으로 넘친다.
+	_scale = maxf(0.001, size.y / 750.0)
 	var board_size := Vector2(700.0, 700.0 / Scroll.SCROLL_BOARD_ASPECT) * _scale
 	var board := Rect2(offset + (size - board_size) * 0.5, board_size)
 	window_rect = ScrollFrame.get_score_window_inner_rect(board)
