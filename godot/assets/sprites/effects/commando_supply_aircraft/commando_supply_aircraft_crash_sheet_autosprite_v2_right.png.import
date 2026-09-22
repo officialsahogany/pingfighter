@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://briprv1u8offn"
-path="res://.godot/imported/commando_supply_aircraft_crash_sheet_autosprite_v1_right.png-251ad25bfa2861d46a032ad5072e4ae3.ctex"
+uid="uid://pk54to7dtkn"
+path="res://.godot/imported/commando_supply_aircraft_crash_sheet_autosprite_v2_right.png-bb6c7658339b84c1ac1b2db0bafc79c5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v1_right.png"
-dest_files=["res://.godot/imported/commando_supply_aircraft_crash_sheet_autosprite_v1_right.png-251ad25bfa2861d46a032ad5072e4ae3.ctex"]
+source_file="res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v2_right.png"
+dest_files=["res://.godot/imported/commando_supply_aircraft_crash_sheet_autosprite_v2_right.png-bb6c7658339b84c1ac1b2db0bafc79c5.ctex"]
 
 [params]
 

@@ -217,7 +217,9 @@ func _verify_crash_lifecycle() -> void:
 	var mid: Dictionary = owner.advance_crash(0.75)
 	_expect(bool(mid.get("aircraft_crashing", false)), "half-duration crash should remain active")
 	_expect(mid.get("smoke_position", Vector2.ZERO) == owner.pos, "active crash should publish the current smoke anchor")
-	_expect_close(absf(owner.crash_rotation), PI * 0.575, "half-duration crash should rotate through half the full arc")
+	# v2 한지 기구 아트: 뒤집히는 나선 추락(207도)이 아니라 기울며 가라앉는다(26도의 절반).
+	_expect_close(absf(owner.crash_rotation), deg_to_rad(13.0), "half-duration crash should rotate through half the listing arc")
+	_expect(absf(owner.crash_rotation) < PI * 0.25, "a paper balloon must list, never tumble past a quarter turn")
 	var finished: Dictionary = owner.advance_crash(0.75)
 	_expect(bool(finished.get("aircraft_exploded", false)), "exact crash-duration edge should publish explosion")
 	_expect(bool(finished.get("crash_finished", false)), "exact crash-duration edge should publish the one-shot impact event")

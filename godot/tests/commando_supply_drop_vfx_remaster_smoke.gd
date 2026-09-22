@@ -163,7 +163,8 @@ func _verify_aircraft_vfx_pipeline() -> void:
 	_expect(str(sprite_status.get("active_path", "")).ends_with("_right.png"), "default left-to-right flight should use the right-facing mirrored sheet")
 	_expect(bool(sprite_status.get("crash_left_loaded", false)), "right-to-left supply aircraft crash sheet should load")
 	_expect(bool(sprite_status.get("crash_right_loaded", false)), "left-to-right mirrored supply aircraft crash sheet should load")
-	_expect(str(sprite_status.get("crash_active_path", "")).ends_with("_crash_sheet_autosprite_v1_right.png"), "default left-to-right crash should use the right-facing mirrored crash sheet")
+	# v2 = 조선 한지 기구 수송선(사용자 2026-09-22). 아트 버전을 되돌리면 이 줄이 RED 가 된다.
+	_expect(str(sprite_status.get("crash_active_path", "")).ends_with("_crash_sheet_autosprite_v2_right.png"), "default left-to-right crash should use the right-facing mirrored crash sheet")
 	var snapshot: Dictionary = _supply_state.get_snapshot()
 	_expect(is_equal_approx(_get_vector2(snapshot.get("aircraft_pos", Vector2.ZERO), Vector2.ZERO).x, -360.0), "left-to-right supply aircraft should spawn from the same off-canvas edge lane as fire support")
 	_expect(is_equal_approx(float(sprite_status.get("speed_pixels_per_second", 0.0)), 120.0), "active aircraft should expose Python 2px/frame movement speed")

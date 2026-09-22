@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gpapb7t2l744"
-path="res://.godot/imported/commando_supply_aircraft_tilt_sheet_autosprite_v1_right.png-0b345369790c893211ad8b33dd3f6d24.ctex"
+uid="uid://bsf3ifo2x7wvq"
+path="res://.godot/imported/commando_supply_aircraft_tilt_sheet_autosprite_v2_left.png-1e400e17466d70a6f057e3b3004de373.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v1_right.png"
-dest_files=["res://.godot/imported/commando_supply_aircraft_tilt_sheet_autosprite_v1_right.png-0b345369790c893211ad8b33dd3f6d24.ctex"]
+source_file="res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v2_left.png"
+dest_files=["res://.godot/imported/commando_supply_aircraft_tilt_sheet_autosprite_v2_left.png-1e400e17466d70a6f057e3b3004de373.ctex"]
 
 [params]
 

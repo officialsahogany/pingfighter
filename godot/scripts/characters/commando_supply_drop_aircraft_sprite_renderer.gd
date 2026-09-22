@@ -2,16 +2,18 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const TILT_SHEET_LEFT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v1_left.png"
-const TILT_SHEET_RIGHT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v1_right.png"
+# v2(사용자 2026-09-22): 현대 군용 수송기 → 조선 한지 기구 수송선(해동청 보급 비행선).
+# 아트 계약·프롬프트·레이아웃 근거는 같은 폴더의 commando_supply_aircraft_assets_manifest.json.
+const TILT_SHEET_LEFT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v2_left.png"
+const TILT_SHEET_RIGHT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_tilt_sheet_autosprite_v2_right.png"
 const TILT_FRAME_COUNT := 16
 const TILT_GRID_COLS := 4
 const TILT_GRID_ROWS := 4
 const TILT_FRAME_INTERVAL := 0.06
 const TILT_DRAW_SIZE := Vector2(148.0, 148.0)
 
-const CRASH_SHEET_LEFT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v1_left.png"
-const CRASH_SHEET_RIGHT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v1_right.png"
+const CRASH_SHEET_LEFT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v2_left.png"
+const CRASH_SHEET_RIGHT_PATH := "res://assets/sprites/effects/commando_supply_aircraft/commando_supply_aircraft_crash_sheet_autosprite_v2_right.png"
 const CRASH_FRAME_COUNT := 16
 const CRASH_GRID_COLS := 4
 const CRASH_GRID_ROWS := 4

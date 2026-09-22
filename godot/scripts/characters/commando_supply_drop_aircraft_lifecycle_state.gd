@@ -23,6 +23,10 @@ const AIRCRAFT_CRASH_SECONDS := 1.5
 const AIRCRAFT_CRASH_GROUND_Y := 660.0
 const AIRCRAFT_CRASH_DRIFT_X := 96.0
 const AIRCRAFT_CRASH_EDGE_INSET := 42.0
+# 격추 자세(v2 아트, 사용자 2026-09-22): 구형 프로펠러기는 207도(PI*1.15)로 뒤집히며 나선 추락했지만,
+# 조선 한지 기구는 봉투가 찢어지며 가라앉는다 — 뒤집으면 매단 선체가 기구 위로 올라가 그림이 깨진다.
+# 기울기만 남기고 낙하(위치 보간)와 지속 시간은 그대로 둔다.
+const AIRCRAFT_CRASH_ROTATION_MAX_DEGREES := 26.0
 const PAYLOAD_SPAWN_OFFSET := Vector2(0.0, 104.0)
 
 var play_width := DEFAULT_PLAY_WIDTH
@@ -239,7 +243,7 @@ func advance_crash(delta: float) -> Dictionary:
 	var eased: float = progress * progress
 	pos = crash_start_pos.lerp(crash_target_pos, eased)
 	var rotation_sign: float = 1.0 if direction != "right_to_left" else -1.0
-	crash_rotation = rotation_sign * lerpf(0.0, PI * 1.15, progress)
+	crash_rotation = rotation_sign * lerpf(0.0, deg_to_rad(AIRCRAFT_CRASH_ROTATION_MAX_DEGREES), progress)
 	var result: Dictionary = {}
 	if safe_delta > 0.0:
 		result["smoke_position"] = pos
