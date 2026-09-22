@@ -343,6 +343,15 @@ func _verify_production_draw_receipts() -> void:
 		int(receipt.get("card_focus_halo_draw_count", -1)) == 1,
 		"idle frame draws exactly one focus halo for the keyboard-selected card"
 	)
+	# 상태 문구: C02 도장 배경이 있으면 마루 위 한지색+외곽선, 없으면 먹색.
+	var landed_background: bool = art_catalog.has_optional_texture(
+		TowerTrainingUiArtCatalog.ROLE_BACKGROUND_C02
+	)
+	_expect(
+		str(receipt.get("status_text_style", "")) == ("deck_paper_outlined" if landed_background else "ink"),
+		"status text style must follow the landed C02 background (landed=%s got=%s)"
+		% [landed_background, receipt.get("status_text_style", "")]
+	)
 	_expect(
 		bool(receipt.get("stage_plaque_drawn", false)),
 		"idle frame draws the 수련 미리보기 plaque"

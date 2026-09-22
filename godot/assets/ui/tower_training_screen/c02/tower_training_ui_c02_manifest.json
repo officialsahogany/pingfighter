@@ -20,7 +20,7 @@
         1920,
         1080
       ],
-      "sha256": "37dfbb0abee1b1bd3bfbe04cd9fdc56c8fa49c200afe60f51f9dfd9a4eeee9a0",
+      "sha256": "ca9101a675d07a6286bb4c992430215a6967424b0e48715cd6a9cffddef0df47",
       "alpha": "opaque",
       "generation_source": {
         "file": "C:\\Users\\woduq\\.codex\\generated_images\\01a0c491-5337-7d22-a23c-79db4a375460\\exec-41641efe-1f68-4146-bbe2-15853f827c47.png",
@@ -34,6 +34,12 @@
         "compress_mode": 2,
         "high_quality": true,
         "mipmaps": false
+      },
+      "tone_v2": {
+        "date": "2026-09-22",
+        "reason": "사용자: 배경이 너무 하얘서 노드 선택 공 발사 때 흰 공이 안 보인다",
+        "op": "per-channel multiply (0.78, 0.73, 0.64) on the accepted C02 composition",
+        "center_luminance": "0.95 -> 0.70 (C01 hanji 0.68)"
       }
     },
     "stage_interior_c02": {

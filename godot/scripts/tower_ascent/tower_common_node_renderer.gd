@@ -392,16 +392,40 @@ func _draw_node_modal(
 		"status_baseline",
 		_screen_point(Vector2(126.0, 680.0), content_scale, content_offset)
 	)
+	var status_text := str(model.get("status_text", ""))
+	var status_font_size := maxi(10, int(round(14.0 * content_scale)))
+	var status_on_deck: bool = (
+		uses_training_c01
+		and bool(_training._training_ui_art_catalog.has_optional_texture(
+			TowerTrainingUiArtCatalog.ROLE_BACKGROUND_C02
+		))
+	)
+	if status_on_deck:
+		# C02 도장 배경에서는 상태 문구 기준선이 어두운 마루 널 위에 놓인다(톤 v2 로
+		# 더 어두워짐). 먹색 대신 한지색 글자 + 옅은 먹 외곽선으로 나무 위에서도 읽힌다.
+		canvas.draw_string_outline(
+			font,
+			status_baseline,
+			status_text,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			508.0 * content_scale,
+			status_font_size,
+			maxi(2, int(round(4.0 * content_scale))),
+			Color(0.08, 0.05, 0.03, 0.80)
+		)
 	canvas.draw_string(
 		font,
 		status_baseline,
-		str(model.get("status_text", "")),
+		status_text,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		508.0 * content_scale,
-		maxi(10, int(round(14.0 * content_scale))),
-		INK_SOFT
+		status_font_size,
+		Color(0.96, 0.90, 0.74, 1.0) if status_on_deck else INK_SOFT
 	)
 	if uses_training_c01:
+		_training._training_ui_c01_last_draw_receipt["status_text_style"] = (
+			"deck_paper_outlined" if status_on_deck else "ink"
+		)
 		# 도장 무드: 홍매화 꽃잎 드리프트는 맨 위 층. 표현 시계는 벽시계이며 씰은
 		# render_context 로 고정 시각을 넣는다. 게임플레이 RNG 는 소비하지 않는다.
 		var petal_time_value: Variant = render_context.get("training_petal_time_sec", null)
