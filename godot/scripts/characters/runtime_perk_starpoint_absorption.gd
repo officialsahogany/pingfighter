@@ -18,8 +18,15 @@ const SOURCE_PLAYFIELD_OFFSET_Y := -120.0
 const COLLECTION_FEEDBACK_PREFIX := "무혼"
 const COLLECTION_FEEDBACK_TEMPLATE := "%s +%d"
 const COLLECTION_FEEDBACK_TIMER := 1.0
+# 무공 선택 닫힘 여운이 흡수 효과에 실리는 키와, 여운이 없을 때 돌려주는 읽기 전용 빈 효과.
+const CHOICE_CLOSE_KEY := "choice_close"
+const EMPTY_EFFECT := {}
 
 var effect: Dictionary = {}
+# 무공 선택 닫힘 여운(화면 전환 연출 조사 2026-09-23 §5-1). 표준 확정 경로가 확정 직전에 무장하고,
+# 같은 호출 사슬에서 모달이 완전히 닫혀 흡수가 시작될 때만 효과에 싣는다. 흡수가 시작되지 않은
+# 닫힘(다음 선택 연쇄, 해금 쇼케이스, 교체 대기)은 확정 경로가 해제해 다음 흡수로 새지 않는다.
+var _pending_choice_close: Dictionary = {}
 
 
 func build_collection_update(
@@ -90,6 +97,7 @@ func should_clear_pre_choice_after_open(post_collection_plan: Dictionary, choice
 
 func reset() -> void:
 	effect.clear()
+	_pending_choice_close = {}
 
 
 func is_active() -> bool:
@@ -104,6 +112,7 @@ func is_active_from_runtime_state(runtime_state: Object) -> bool:
 func start(owner: Object) -> void:
 	if owner == null:
 		effect.clear()
+		_pending_choice_close = {}
 		return
 	effect = {
 		"active": true,
@@ -114,6 +123,48 @@ func start(owner: Object) -> void:
 		"screen_scale": 1.0,
 		"particles": _build_particles(),
 	}
+	if not _pending_choice_close.is_empty():
+		effect[CHOICE_CLOSE_KEY] = _pending_choice_close
+		_pending_choice_close = {}
+
+
+func arm_choice_close(payload: Dictionary) -> void:
+	_pending_choice_close = payload.duplicate(true)
+
+
+func disarm_choice_close() -> void:
+	_pending_choice_close = {}
+
+
+func has_pending_choice_close() -> bool:
+	return not _pending_choice_close.is_empty()
+
+
+# 표시 전용 조회(복사 없음). 여운이 실린 활성 흡수 효과면 그 dict, 아니면 읽기 전용 빈 효과.
+func get_choice_close_effect() -> Dictionary:
+	if bool(effect.get("active", false)) and effect.has(CHOICE_CLOSE_KEY):
+		return effect
+	return EMPTY_EFFECT
+
+
+static func arm_choice_close_from_runtime_state(runtime_state: Object, payload: Dictionary) -> void:
+	var helper: Object = RuntimePerkRuntimeStateAccess.get_object(runtime_state, "_starpoint_absorption")
+	if helper != null and helper.has_method("arm_choice_close"):
+		helper.call("arm_choice_close", payload)
+
+
+static func disarm_choice_close_from_runtime_state(runtime_state: Object) -> void:
+	var helper: Object = RuntimePerkRuntimeStateAccess.get_object(runtime_state, "_starpoint_absorption")
+	if helper != null and helper.has_method("disarm_choice_close"):
+		helper.call("disarm_choice_close")
+
+
+static func get_choice_close_effect_from_runtime_state(runtime_state: Object) -> Dictionary:
+	var helper: Object = RuntimePerkRuntimeStateAccess.get_object(runtime_state, "_starpoint_absorption")
+	if helper == null or not helper.has_method("get_choice_close_effect"):
+		return EMPTY_EFFECT
+	var value: Variant = helper.call("get_choice_close_effect")
+	return value if value is Dictionary else EMPTY_EFFECT
 
 
 func start_from_runtime_state(runtime_state: Object, owner: Object) -> Dictionary:

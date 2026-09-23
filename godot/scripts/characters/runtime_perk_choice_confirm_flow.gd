@@ -6,6 +6,8 @@ const RuntimePerkCallbackMap := preload("res://scripts/characters/runtime_perk_c
 
 const RuntimePerkPayloadAccess := preload("res://scripts/characters/runtime_perk_payload_access.gd")
 
+const RuntimePerkStarpointAbsorption := preload("res://scripts/characters/runtime_perk_starpoint_absorption.gd")
+
 const CALLBACK_IS_SELECTABLE := "is_selectable"
 const CALLBACK_GET_CARD_RECTS := "get_card_rects"
 const CALLBACK_APPLY_CHOICE := "apply_choice"
@@ -89,6 +91,15 @@ func choose_selected(
 	if bool(flight_result.get("started_flight", false)):
 		return _with_choice_result(flight_result, choice_id)
 
+	# 무공 선택 닫힘 여운(표시 전용). 고른 카드 사각형은 적용 전에 받아 둔다.
+	var close_payload: Dictionary = _build_choice_close_payload(
+		choice,
+		current_choices,
+		selected_index,
+		view_size,
+		runtime_state,
+		callbacks
+	)
 	var applied: bool = RuntimePerkCallbackMap.call_bool(
 		callbacks,
 		CALLBACK_APPLY_CHOICE,
@@ -104,15 +115,58 @@ func choose_selected(
 		}
 
 	RuntimePerkCallbackMap.call_optional(callbacks, CALLBACK_PLAY_CARD_SELECT_AUDIO, [registry])
+	# 같은 호출 사슬에서 모달이 완전히 닫혀 무혼 흡수가 시작될 때만 여운이 실린다. 흡수가 시작되지
+	# 않았으면(다음 선택 연쇄, 해금 쇼케이스, 교체 대기) 여기서 버려 다음 흡수로 새지 않게 한다.
+	if not close_payload.is_empty():
+		RuntimePerkStarpointAbsorption.arm_choice_close_from_runtime_state(runtime_state, close_payload)
 	RuntimePerkCallbackMap.call_optional(
 		callbacks,
 		CALLBACK_FINISH_OR_OPEN_UNLOCK_SHOWCASE,
 		[choice_id, owner, registry, perf_logger, choice]
 	)
+	RuntimePerkStarpointAbsorption.disarm_choice_close_from_runtime_state(runtime_state)
 	return {
 		"accepted": true,
 		"choice_id": choice_id,
 		"applied": true,
+	}
+
+
+func _build_choice_close_payload(
+	choice: Dictionary,
+	current_choices: Array,
+	selected_index: int,
+	view_size: Vector2,
+	runtime_state: Object,
+	callbacks: Dictionary
+) -> Dictionary:
+	if choice.is_empty() or view_size == Vector2.ZERO:
+		return {}
+	var card_rects: Array = RuntimePerkCallbackMap.call_array(callbacks, CALLBACK_GET_CARD_RECTS, [view_size])
+	if selected_index < 0 or selected_index >= card_rects.size():
+		return {}
+	var card_rect: Rect2 = RuntimePerkPayloadAccess.as_rect2(card_rects[selected_index])
+	if not card_rect.has_area():
+		return {}
+	# 고르지 않은 카드는 짧게 접혀 물러난다. 모양만 필요하니 카드 dict 와 자리만 싣는다.
+	var others: Array = []
+	for index in range(mini(current_choices.size(), card_rects.size())):
+		if index == selected_index:
+			continue
+		var other_rect: Rect2 = RuntimePerkPayloadAccess.as_rect2(card_rects[index])
+		var other_choice: Dictionary = RuntimePerkPayloadAccess.as_dict(current_choices[index])
+		if other_rect.has_area() and not other_choice.is_empty():
+			others.append({
+				"choice": other_choice.duplicate(true),
+				"card_rect": other_rect,
+				"paper_variant": index,
+			})
+	return {
+		"choice": choice.duplicate(true),
+		"card_rect": card_rect,
+		"paper_variant": selected_index,
+		"animation_time": RuntimePerkRuntimeStateAccess.get_float(runtime_state, "animation_time"),
+		"others": others,
 	}
 
 

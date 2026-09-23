@@ -108,6 +108,7 @@ const HwangyeokUnifiedButtonDrawer := preload(
 const RuntimePerkTraditionalChrome = StatsPanelRenderer.RuntimePerkTraditionalChrome
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const MuhonCostGlyph := preload("res://scripts/hud/muhon_cost_glyph.gd")
+const RuntimePerkChoiceCloseBeat := preload("res://scripts/hud/runtime_perk_choice_close_beat.gd")
 const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const TowerAscentNodeModalLocalization = StatsPanelRenderer.TowerAscentNodeModalLocalization
 const TowerRewardPickLocalization := preload(
@@ -943,6 +944,11 @@ func draw(
 	_capture_draw_msec()
 	_prepare_text_caches()
 	if not bool(runtime_state.is_choice_active()):
+		# 무공 선택 닫힘 여운: 판이 걷히고 고른 카드가 패들로 날아간다(표시 전용, 흡수 창 동안).
+		# 피드백 글과 흡수 별은 그 위에 그린다.
+		var close_start: int = _perf_begin(perf_logger)
+		_draw_choice_close_beat(canvas, runtime_state, view_size, icon_renderer)
+		_perf_end(perf_logger, "hud.perk_overlay.choice_close_beat", close_start)
 		var inactive_start: int = _perf_begin(perf_logger)
 		_draw_feedback(canvas, runtime_state, view_size)
 		_perf_end(perf_logger, "hud.perk_overlay.feedback", inactive_start)
@@ -2941,6 +2947,20 @@ func _choice_flight_bezier(source: Vector2, target: Vector2, t: float, arc: floa
 #   [0.85, 1.00]  arrival burst ring + central flash, alpha fading out
 func _draw_starpoint_absorption_effect(canvas: CanvasItem, runtime_state: Object) -> void:
 	_selection_effects._draw_starpoint_absorption_effect(canvas, runtime_state)
+
+
+# 무공 선택 닫힘 여운(화면 전환 연출 조사 2026-09-23 §5-1). 판과 좌우 명패는 열림과 같은 부품을
+# 걷히는 알파로 다시 그리고(확정 프레임의 알파 1.0 에서 이어진다), 고른 카드 한 장은 같은 카드
+# 렌더러로 패들까지 날린다. 여운이 실린 흡수가 없으면 아무것도 그리지 않는다.
+func _draw_choice_close_beat(canvas: CanvasItem, runtime_state: Object, view_size: Vector2, icon_renderer: Object) -> void:
+	var effect: Dictionary = RuntimePerkChoiceCloseBeat.get_effect(runtime_state)
+	if effect.is_empty():
+		return
+	var backdrop_alpha: float = RuntimePerkChoiceCloseBeat.backdrop_alpha(float(effect.get("age", 0.0)))
+	if backdrop_alpha > 0.001:
+		RuntimePerkTraditionalChrome.draw_backdrop(canvas, view_size, backdrop_alpha, _traditional_ornament_atlas_texture)
+		_draw_training_signage(canvas, view_size, backdrop_alpha)
+	RuntimePerkChoiceCloseBeat.draw_card_flight(canvas, view_size, effect, _choice_cards, icon_renderer)
 
 
 func _draw_starpoint_absorption_trail(
