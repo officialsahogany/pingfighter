@@ -1,12 +1,12 @@
 extends RefCounted
 
 const CharacterInfoOverlayHeaderPresenter := preload("res://scripts/hud/character_info_overlay_header_presenter.gd")
+const CharacterInfoOverlayOpeningFxPresenter := preload("res://scripts/hud/character_info_overlay_opening_fx_presenter.gd")
 const PremiumPanelFrame := preload("res://scripts/hud/premium_panel_frame.gd")
 
 # Kept local (not on the state script) — presenters must not preload the overlay
 # state script: core inherits it, and a presenter preload creates a resolve cycle.
 const EDITORIAL_BG_ALPHA := 0.20
-const BACKDROP_DIM_ALPHA := 0.30
 const MYSTIC_BACKDROP_ALPHA := 0.90
 const CharacterInfoOverlayLingpetPresenter := preload("res://scripts/hud/character_info_overlay_lingpet_presenter.gd")
 const CharacterInfoOverlayOwnerState := preload("res://scripts/hud/character_info_overlay_owner_state.gd")
@@ -59,8 +59,22 @@ static func draw_frame(
 ) -> void:
 	var perf_logger: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "battle_perf_logger")
 	var sample_start: int = _perf_begin(perf_logger)
-	var alpha: float = clamp(float(target.get("animation_time")) / open_animation_duration, 0.0, 1.0)
-	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.0, 0.0, 0.0, BACKDROP_DIM_ALPHA * alpha))
+	var progress := CharacterInfoOverlayOpeningFxPresenter.presentation_progress(
+		float(target.get("animation_time")),
+		open_animation_duration,
+		bool(target.get("_closing")),
+		float(target.get("_closing_start_animation_time"))
+	)
+	var alpha := progress
+	var reveal_scale := CharacterInfoOverlayOpeningFxPresenter.panel_scale(progress)
+	var revealed_panel_rect := CharacterInfoOverlayOpeningFxPresenter.projected_panel_rect(panel_rect, reveal_scale)
+	CharacterInfoOverlayOpeningFxPresenter.draw_backdrop(canvas, view_size, panel_rect, progress)
+	var opening_cloud_texture: Texture2D = null
+	var opening_cloud_value: Variant = target.get("_opening_cloud_texture")
+	if opening_cloud_value is Texture2D:
+		opening_cloud_texture = opening_cloud_value as Texture2D
+	CharacterInfoOverlayOpeningFxPresenter.draw_cloud_layer(canvas, opening_cloud_texture, panel_rect, revealed_panel_rect, progress, false)
+	canvas.draw_set_transform(CharacterInfoOverlayOpeningFxPresenter.panel_transform_origin(panel_rect, reveal_scale), 0.0, reveal_scale)
 
 	CharacterInfoOverlayTextureDrawer.draw_main_panel(canvas, panel_rect, panel_color, panel_border, 3.0)
 	# The mystic blurred backdrop stays INSIDE the panel so the battle scene
@@ -85,10 +99,11 @@ static func draw_frame(
 	target.set("_header_status_width_cache", CharacterInfoOverlayHeaderPresenter.draw_header(canvas, owner, panel_rect, font, registry, runtime_state, runtime_snapshot, character_type, character_runtime, header_subtitle_cache, header_status_text_cache, header_status_width_cache, text_dim, accent_gold, accent_blue, class_emblem, Callable(target, "_text_size"), Callable(target, "_draw_text_xy")))
 	_perf_end(perf_logger, "character_info.frame", sample_start)
 
-	var mouse_pos := Vector2.ZERO
-	var viewport: Viewport = canvas.get_viewport()
-	if viewport != null:
-		mouse_pos = viewport.get_mouse_position()
+	var mouse_pos := Vector2.INF
+	if progress >= 1.0:
+		var viewport: Viewport = canvas.get_viewport()
+		if viewport != null:
+			mouse_pos = viewport.get_mouse_position()
 	var active_item_runtime: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "active_item_runtime")
 	var mythic_item_runtime: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "mythic_item_runtime")
 	var lingpet_runtime: Object = CharacterInfoOverlayOwnerState.get_instance(registry, "lingpet_egg_runtime")
@@ -111,10 +126,14 @@ static func draw_frame(
 
 	hover_data.clear()
 	hover_data = _draw_sections(target, canvas, owner, registry, font, mouse_pos, hover_data, perf_logger, runtime_state, runtime_snapshot, active_item_runtime, mythic_item_runtime, active_item_hud_visuals, runtime_perk_icon_renderer, runtime_perk_catalog, skill_snapshot, character_type, active_item_slot_capacity, active_item_slots, stat_sources, layout_equipment_rect, layout_skill_rect, layout_active_items_rect, layout_perk_rect, layout_lingpet_rect, layout_stats_rect, layout_inventory_rect, lingpet_skill_icon_rects, lingpet_unlock_card_rects, lingpet_slot_tab_rects, lingpet_art_texture_cache, lingpet_skill_icon_texture_cache, empty_ringpet_hero_texture, lingpet_hatch_required_hits, section_color, section_border, overlay_grid_fill, stat_buff_color, overlay_grid_empty_text, accent_blue, accent_gold, text_soft, overlay_slot_fill, fallback_symbol_ring_segments, ui_text_scale)
-	if not hover_data.is_empty():
+	if progress >= 1.0 and not hover_data.is_empty():
 		sample_start = _perf_begin(perf_logger)
 		target.call("_draw_tooltip", canvas, hover_data, mouse_pos, view_size, font, runtime_perk_icon_renderer)
 		_perf_end(perf_logger, "character_info.tooltip", sample_start)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	CharacterInfoOverlayOpeningFxPresenter.draw_reveal_edge_glow(canvas, revealed_panel_rect, progress)
+	CharacterInfoOverlayOpeningFxPresenter.draw_cloud_layer(canvas, opening_cloud_texture, panel_rect, revealed_panel_rect, progress, true)
+	CharacterInfoOverlayOpeningFxPresenter.draw_foreground_accents(canvas, revealed_panel_rect, progress)
 
 
 static func _draw_sections(target: Object, canvas: CanvasItem, owner: Object, registry: Object, font: Font, mouse_pos: Vector2, hover_data: Dictionary, perf_logger: Object, runtime_state: Object, runtime_snapshot: Dictionary, active_item_runtime: Object, mythic_item_runtime: Object, active_item_hud_visuals: Object, runtime_perk_icon_renderer: Object, runtime_perk_catalog: Object, skill_snapshot: Dictionary, character_type: String, active_item_slot_capacity: int, active_item_slots: Array, stat_sources: Array, layout_equipment_rect: Rect2, layout_skill_rect: Rect2, layout_active_items_rect: Rect2, layout_perk_rect: Rect2, layout_lingpet_rect: Rect2, layout_stats_rect: Rect2, layout_inventory_rect: Rect2, lingpet_skill_icon_rects: Array[Rect2], lingpet_unlock_card_rects: Array, lingpet_slot_tab_rects: Array, lingpet_art_texture_cache: Dictionary, lingpet_skill_icon_texture_cache: Dictionary, empty_ringpet_hero_texture: Texture2D, lingpet_hatch_required_hits: int, section_color: Color, section_border: Color, overlay_grid_fill: Color, stat_buff_color: Color, overlay_grid_empty_text: Color, accent_blue: Color, accent_gold: Color, text_soft: Color, overlay_slot_fill: Color, fallback_symbol_ring_segments: int, ui_text_scale: float) -> Dictionary:
