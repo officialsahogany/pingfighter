@@ -13,8 +13,13 @@ const BOWLING_TRAP_LAUNCH_SHEET_PATH := "res://assets/sprites/effects/commando_b
 const BOWLING_TRAP_SHEET_COLS := 4
 const BOWLING_TRAP_SHEET_ROWS := 4
 const BOWLING_TRAP_SHEET_FRAME_COUNT := 16
-const SUPPORT_AIRCRAFT_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_volley_hwangyeok_v1.png"
+const SUPPORT_AIRCRAFT_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_bicha_hwangyeok_v1.png"
 const SUPPORT_BOMB_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_fire_canister_hwangyeok_v1.png"
+const SUICIDE_DRONE_FIELD_SHEET_PATH := "res://assets/sprites/effects/commando_suicide_drone_field_firebird_sheet_hwangyeok_v1.png"
+const SUICIDE_DRONE_FIELD_SHEET_COLS := 4
+const SUICIDE_DRONE_FIELD_SHEET_ROWS := 4
+const SUICIDE_DRONE_FIELD_SHEET_FRAME_COUNT := 16
+const BIGYEOK_SHELL_TEXTURE_PATH := "res://assets/sprites/effects/commando_bigyeok_jincheonroe_shell_hwangyeok_v1.png"
 
 const REMASTER_TEXTURE_FAMILIES := [
 	"muzzle_glow",

@@ -1,0 +1,32 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_commando_hwangyeok_batch5_20260924\godot
+Smoke count: 5
+Per-test timeout: 300s
+
+==> res://tests/commando_firearm_vfx_texture_remaster_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_vfx_texture_remaster_smoke: ok
+
+==> res://tests/commando_firearm_renderer_prewarm_gate_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_renderer_prewarm_gate_smoke: ok
+
+==> res://tests/commando_firearm_stage1_visual_qa_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_stage1_visual_qa_smoke: ok
+
+==> res://tests/commando_firearm_runtime_vfx_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_runtime_vfx_smoke: ok
+
+==> res://tests/commando_firearm_renderer_fx_host_lifecycle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+commando_firearm_renderer_fx_host_lifecycle_smoke: ok
+
+Smoke summary: PASS=5 FAIL=0 TOTAL=5
+All Godot smoke tests passed.

@@ -1,0 +1,38 @@
+{
+  "window": [
+    760,
+    750
+  ],
+  "rendering_driver": "Vulkan",
+  "screen_game_scale": 0.65,
+  "background_rgb": [
+    107,
+    127,
+    130
+  ],
+  "roi_non_background_pixels": {
+    "bicha": 1378,
+    "bomb_one": 559,
+    "bomb_two": 555
+  },
+  "regions_xyxy": {
+    "bicha": [
+      345,
+      225,
+      415,
+      280
+    ],
+    "bomb_one": [
+      335,
+      305,
+      366,
+      345
+    ],
+    "bomb_two": [
+      398,
+      345,
+      430,
+      385
+    ]
+  }
+}

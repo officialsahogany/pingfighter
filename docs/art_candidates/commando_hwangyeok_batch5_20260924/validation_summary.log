@@ -1,0 +1,7 @@
+BATCH5_VALIDATION_OK
+Asset QA: BATCH5_ASSET_QA_OK; 1024x1024 4x4 firebird, 1024x512 bicha, 256x256 shell; bomb centroid range 0.19x2.32px; f15/f0 47px seam mean absolute 0; bicha alpha outside source rect 0; shell diameter 170px.
+Import QA: BATCH5_IMPORT_QA_OK; 3 unique UIDs, BPTC and ASTC cache present, high quality, mipmaps off.
+Warning scan: 1 touched GDScript, 0 warnings.
+Focused smokes: PASS=5 FAIL=0 TOTAL=5. Initial bare-name invocation failed path resolution; see smoke_invocation_error.log. The corrected res://tests/*.gd invocation passed.
+Headless load: Godot headless load check passed with graceful quit marker.
+Windowed Vulkan: 760x750, production Stage 1 firearm renderer draw path, rightward bicha flight and two existing fire-canister bomb projectiles; bicha/bomb1/bomb2 distinct-region lit pixels = 1378/559/555. Firebird and shared shell await renderer wiring by control tower; screen-size strips supplied.

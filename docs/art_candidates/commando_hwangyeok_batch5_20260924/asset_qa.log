@@ -1,0 +1,5 @@
+BATCH5_ASSET_QA_OK bomb_deviation=[0.19,2.32]px f15_f0_screen_47px_mean_abs=0.0 f0_f2_screen_47px_mean_abs=20.309 shell_diameter=170px
+Firebird: AutoSprite character cmuefv6x9000b448d0i5yh4y7, selected spritesheet cmueglzqe00105u04z92tieuj. All 16 cells use scale 0.875 and offset (16,16); all alpha bounds have >=16px margin.
+Bicha: 1024x512, source rect (270,41,483,430), alpha outside rect 0; 59x52 screen preview inspected.
+Shell: 256x256, ball center (128,140), diameter 170px; 17x17 screen preview inspected.
+Import metadata: BPTC high quality, ASTC enabled, mipmaps off; new UIDs generated with Godot 4.6.2 ResourceUID.
