@@ -24,12 +24,34 @@ const SUPPORT_AIRCRAFT_TEXTURE_PATH := Stage1CommandoFirearmAssets.SUPPORT_AIRCR
 const SUPPORT_BOMB_TEXTURE_PATH := Stage1CommandoFirearmAssets.SUPPORT_BOMB_TEXTURE_PATH
 const SUPPORT_AIRCRAFT_SOURCE_RECT := Rect2(Vector2(270.0, 41.0), Vector2(483.0, 430.0))
 const SUPPORT_AIRCRAFT_DRAW_SIZE := Vector2(90.0, 80.4)
-const SUPPORT_AIRCRAFT_TRAIL_COUNT := 4
-const SUPPORT_AIRCRAFT_SHADOW_OFFSET := Vector2(0.0, 42.0)
-const SUPPORT_BOMB_DRAW_LENGTH_SCALE := 6.5
-const SUPPORT_BOMB_DRAW_WIDTH_SCALE := 4.3
+const SUPPORT_AIRCRAFT_SHADOW_OFFSET := Vector2(0.0, 78.0)
 const SUPPORT_MISSILE_LAUNCH_FLASH_FRAMES := 12.0
 const SUPPORT_MISSILE_SMOKE_PUFFS := 5
+const SUICIDE_DRONE_FIELD_SHEET_PATH := Stage1CommandoFirearmAssets.SUICIDE_DRONE_FIELD_SHEET_PATH
+const SUICIDE_DRONE_FIELD_SHEET_COLS := Stage1CommandoFirearmAssets.SUICIDE_DRONE_FIELD_SHEET_COLS
+const SUICIDE_DRONE_FIELD_SHEET_ROWS := Stage1CommandoFirearmAssets.SUICIDE_DRONE_FIELD_SHEET_ROWS
+const SUICIDE_DRONE_FIELD_SHEET_FRAME_COUNT := Stage1CommandoFirearmAssets.SUICIDE_DRONE_FIELD_SHEET_FRAME_COUNT
+# 불새 셀 256 을 전장 88px 로 그린다(날개 편 폭 약 72px, 760 창에서 약 47px). 오르내릴 때 최대 30도 기운다.
+const SUICIDE_DRONE_FIELD_DRAW_SIZE := 88.0
+const SUICIDE_DRONE_FIELD_TILT_MAX := PI / 6.0
+# 비격진천뢰 원화(256) 안의 구 중심·지름·심지 끝. 심지를 날아가는 반대쪽으로 돌려 불티가 뒤로 끌리게 한다.
+const BIGYEOK_SHELL_SOURCE_SIZE := 256.0
+const BIGYEOK_SHELL_SPHERE_CENTER := Vector2(128.0, 140.0)
+const BIGYEOK_SHELL_SPHERE_DIAMETER := 170.0
+const BIGYEOK_SHELL_FUSE_TIP := Vector2(128.0, 30.0)
+const BAZOOKA_SHELL_DRAW_DIAMETER := 22.0
+const SUPPORT_SHELL_DRAW_DIAMETER := 26.0
+# 벽력완구 탄은 쏘아 올린 불티 꼬리 셋, 신기화전 포탄은 떨어뜨린 것이라 심지 불티 하나만(로켓처럼 읽히지 않게).
+const BAZOOKA_SHELL_TRAIL_EMBERS := 3
+const SUPPORT_SHELL_TRAIL_EMBERS := 1
+const SHELL_FUSE_EMBER_COLOR := Color(1.0, 0.54, 0.24)
+const SHELL_SMOKE_COLOR := Color(0.58, 0.56, 0.52)
+# 포탄은 비차 중심 34px 아래(배 밑 갈고리)에서 출발한다(= commando_firearm_support_projectile_resolver 의 launch_offset).
+# 그림자는 그 순간 비차 그림자 자리에서 출발해 벽에 닿을 때 포탄과 겹친다.
+const SUPPORT_SHELL_RELEASE_OFFSET := 34.0
+const SUPPORT_AIRCRAFT_ROLL_VISUAL_SCALE := 0.8
+const SUPPORT_AIRCRAFT_WIND_WISPS := 4
+const HANJI_WIND_COLOR := Color(0.96, 0.92, 0.84)
 
 const REMASTER_TEXTURE_FAMILIES := Stage1CommandoFirearmAssets.REMASTER_TEXTURE_FAMILIES
 const REQUIRED_VISUAL_FAMILIES := Stage1CommandoFirearmAssets.REQUIRED_VISUAL_FAMILIES
@@ -42,7 +64,12 @@ static var bowling_trap_capture_sheet_texture: Texture2D = null
 static var bowling_trap_launch_sheet_texture: Texture2D = null
 static var support_aircraft_texture: Texture2D = null
 static var support_bomb_texture: Texture2D = null
+static var suicide_drone_field_sheet_texture: Texture2D = null
 static var _prewarmed: bool = false
+# 회전 텍스처 쿼드용 재사용 배열(GRT-066: 4점 쿼드는 draw_primitive, 매 호출 배열 할당 금지).
+var _quad_points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 static var _prewarm_step_index: int = 0
 
 
@@ -102,12 +129,14 @@ static func prewarm_assets_step() -> bool:
 			_get_support_aircraft_texture()
 		13:
 			_get_support_bomb_texture()
+		14:
+			_get_suicide_drone_field_sheet_texture()
 		_:
 			_prewarmed = true
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 13:
+	if _prewarm_step_index > 14:
 		_prewarmed = true
 		_prewarm_step_index = 0
 		return true
@@ -163,6 +192,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_draw_muzzle_flashes(canvas, _get_array(draw_items.get("muzzle_flashes", [])), shake_offset)
 	_draw_projectiles(canvas, _get_array(draw_items.get("projectiles", [])), shake_offset)
 	_draw_shell_casings(canvas, _get_array(draw_items.get("shell_casings", [])), shake_offset)
+	_draw_support_aircraft_bodies(canvas, _get_array(draw_items.get("support_calls", [])), shake_offset)
 	_draw_impact_texture_layers(canvas, _get_array(draw_items.get("impact_flashes", [])), shake_offset)
 	_draw_impact_flashes(canvas, _get_array(draw_items.get("impact_flashes", [])), shake_offset)
 	_draw_pistol_feedbacks(canvas, _get_array(draw_items.get("pistol_feedbacks", [])), shake_offset)
@@ -213,6 +243,8 @@ func build_texture_remaster_plan(context: Dictionary) -> Dictionary:
 		"support_aircraft_texture_ready": _get_support_aircraft_texture() != null,
 		"support_aircraft_draw_size": SUPPORT_AIRCRAFT_DRAW_SIZE,
 		"support_bomb_texture_ready": _get_support_bomb_texture() != null,
+		"suicide_drone_field_sheet_ready": _get_suicide_drone_field_sheet_texture() != null,
+		"suicide_drone_field_sheet_frame_count": SUICIDE_DRONE_FIELD_SHEET_FRAME_COUNT,
 		"grenade_explosion_texture_pieces_ready": GrenadeExplosionDrawer.are_texture_assets_ready(),
 		"support_airstrike_explosion_texture_layers": _get_support_airstrike_explosion_layer_count(impact_flashes),
 		"bowling_trap_sheet_frame_count": BOWLING_TRAP_SHEET_FRAME_COUNT,
@@ -253,7 +285,7 @@ func build_visual_identity_report(context: Dictionary) -> Dictionary:
 		_add_visual_identity(counts, layers, "fire_support", "radio_target_marker")
 		if bool(call.get("aircraft_active", false)):
 			_add_visual_identity(counts, layers, "fire_support", "aircraft_silhouette")
-			_add_visual_identity(counts, layers, "fire_support", "aircraft_motion_trails")
+			_add_visual_identity(counts, layers, "fire_support", "aircraft_hanji_wind")
 	for value in _get_array(draw_items.get("bowling_traps", [])):
 		var trap: Dictionary = _get_dict(value)
 		var state: String = str(trap.get("state", "waiting"))
@@ -526,15 +558,15 @@ func _projectile_visual_layer(projectile: Dictionary, family: String) -> String:
 		"ak47":
 			return "rapid_bullet"
 		"bazooka":
-			return "accelerating_rocket_smoke"
+			return "bigyeok_shell_fuse_smoke"
 		"net_gun":
 			return "harpoon_rope"
 		"fire_support":
-			return "imagegen_bomb_projectile"
+			return "bigyeok_shell_drop"
 		"bowling_trap":
 			return "captured_ball_or_clamp"
 		"suicide_drone":
-			return "manual_drone_rotor"
+			return "firebird_bomb_carrier"
 	return str(projectile.get("kind", "projectile"))
 
 
@@ -726,6 +758,14 @@ func _draw_support_calls(canvas: CanvasItem, calls: Array, shake_offset: Vector2
 		var call: Dictionary = _get_dict(value)
 		_draw_support_call_marker(canvas, call, shake_offset)
 		if bool(call.get("aircraft_active", false)):
+			_draw_support_aircraft_ground_shadow(canvas, call, shake_offset)
+
+
+func _draw_support_aircraft_bodies(canvas: CanvasItem, calls: Array, shake_offset: Vector2) -> void:
+	for value in calls:
+		@warning_ignore("shadowed_variable_base_class")
+		var call: Dictionary = _get_dict(value)
+		if bool(call.get("aircraft_active", false)):
 			_draw_support_aircraft(canvas, call, shake_offset)
 
 
@@ -849,6 +889,57 @@ static func _get_support_bomb_texture() -> Texture2D:
 	return support_bomb_texture
 
 
+static func _get_suicide_drone_field_sheet_texture() -> Texture2D:
+	if suicide_drone_field_sheet_texture != null:
+		return suicide_drone_field_sheet_texture
+	suicide_drone_field_sheet_texture = Stage1CommandoFirearmAssets.load_suicide_drone_field_sheet_texture()
+	return suicide_drone_field_sheet_texture
+
+
+# 불새 한 칸의 자세: 좌우(`facing`, 런타임이 마지막 방향을 기억), 오르내림 기울기, 날갯짓 칸(`flap_phase`).
+static func resolve_drone_field_pose(projectile: Dictionary) -> Dictionary:
+	var velocity: Vector2 = Stage1ContextReader.as_vector2(projectile.get("velocity", Vector2.ZERO), Vector2.ZERO)
+	var facing: float = -1.0 if float(projectile.get("facing", 1.0)) < 0.0 else 1.0
+	var max_speed: float = maxf(1.0, float(projectile.get("max_speed", 14.0)))
+	var tilt: float = clampf(velocity.y / max_speed, -1.0, 1.0) * SUICIDE_DRONE_FIELD_TILT_MAX * facing
+	var frame: int = posmod(int(floor(float(projectile.get("flap_phase", 0.0)))), SUICIDE_DRONE_FIELD_SHEET_FRAME_COUNT)
+	var col: int = frame % SUICIDE_DRONE_FIELD_SHEET_COLS
+	var row: int = int(float(frame) / float(SUICIDE_DRONE_FIELD_SHEET_COLS))
+	var cell_uv := Vector2(1.0 / float(SUICIDE_DRONE_FIELD_SHEET_COLS), 1.0 / float(SUICIDE_DRONE_FIELD_SHEET_ROWS))
+	return {
+		"frame": frame,
+		"facing": facing,
+		"flip_h": facing < 0.0,
+		"tilt": tilt,
+		"uv_rect": Rect2(Vector2(float(col), float(row)) * cell_uv, cell_uv),
+		"draw_size": SUICIDE_DRONE_FIELD_DRAW_SIZE,
+	}
+
+
+# 비격진천뢰 한 발의 자세: 구 중심 = 투사체 위치, 심지는 날아가는 반대쪽. 원화 심지는 12시(-y)라 R(θ)·(0,-1) = -dir.
+static func resolve_bigyeok_shell_pose(pos: Vector2, dir: Vector2, sphere_diameter: float) -> Dictionary:
+	var quad_size: float = sphere_diameter * BIGYEOK_SHELL_SOURCE_SIZE / BIGYEOK_SHELL_SPHERE_DIAMETER
+	var source_to_world: float = quad_size / BIGYEOK_SHELL_SOURCE_SIZE
+	var rotation: float = dir.angle() + PI * 1.5
+	var source_center := Vector2(BIGYEOK_SHELL_SOURCE_SIZE, BIGYEOK_SHELL_SOURCE_SIZE) * 0.5
+	return {
+		"quad_center": pos + ((source_center - BIGYEOK_SHELL_SPHERE_CENTER) * source_to_world).rotated(rotation),
+		"quad_size": quad_size,
+		"rotation": rotation,
+		"fuse_tip": pos + ((BIGYEOK_SHELL_FUSE_TIP - BIGYEOK_SHELL_SPHERE_CENTER) * source_to_world).rotated(rotation),
+	}
+
+
+# 비차에서 떨어진 포탄의 땅 그림자: 투하 순간 비차 그림자 자리 → 벽에 닿는 순간 포탄 자리.
+static func resolve_support_shell_drop_shadow(projectile: Dictionary) -> Dictionary:
+	var flight_frames: float = maxf(1.0, float(projectile.get("support_flight_frames", 90.0)))
+	var max_life: float = maxf(1.0, float(projectile.get("max_life_frames", flight_frames)))
+	var life: float = clampf(float(projectile.get("life_frames", max_life)), 0.0, max_life)
+	var progress: float = clampf((max_life - life) / flight_frames, 0.0, 1.0)
+	var altitude: float = (SUPPORT_AIRCRAFT_SHADOW_OFFSET.y - SUPPORT_SHELL_RELEASE_OFFSET) * (1.0 - progress)
+	return {"progress": progress, "shadow_offset": Vector2(0.0, altitude)}
+
+
 func _draw_rocket(canvas: CanvasItem, projectile: Dictionary, shake_offset: Vector2) -> void:
 	var pos: Vector2 = Stage1ContextReader.as_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
 	var velocity: Vector2 = Stage1ContextReader.as_vector2(projectile.get("velocity", Vector2.UP), Vector2.UP)
@@ -863,6 +954,10 @@ func _draw_rocket(canvas: CanvasItem, projectile: Dictionary, shake_offset: Vect
 		var ratio: float = float(index + 1) / float(max(1, smoke_trail.size()))
 		var smoke_radius: float = radius * lerp(0.42, 0.95, ratio)
 		canvas.draw_circle(smoke_pos, smoke_radius, Color(0.36, 0.35, 0.31, 0.08 + ratio * 0.16))
+	var shell_texture: Texture2D = _get_support_bomb_texture()
+	if shell_texture != null:
+		_draw_bigyeok_shell(canvas, shell_texture, pos, dir, BAZOOKA_SHELL_DRAW_DIAMETER, pos.y * 0.21 + pos.x * 0.07, BAZOOKA_SHELL_TRAIL_EMBERS)
+		return
 	canvas.draw_line(pos - dir * radius * 3.6, pos - dir * radius * 1.1, _with_alpha(secondary, 0.28), radius * 1.5, true)
 	canvas.draw_line(pos - dir * radius * 2.5, pos - dir * radius * 0.8, _with_alpha(Color(1.0, 0.25, 0.08), 0.52), radius * 0.85, true)
 	canvas.draw_colored_polygon(PackedVector2Array([
@@ -928,12 +1023,14 @@ func _draw_support_shell(canvas: CanvasItem, projectile: Dictionary, shake_offse
 	var life_frames: float = clamp(float(projectile.get("life_frames", max_life_frames)), 0.0, max_life_frames)
 	var age_frames: float = max_life_frames - life_frames
 	var is_wall_missile: bool = str(projectile.get("support_impact_mode", "")) == "opponent_wall"
+	var shell_texture: Texture2D = _get_support_bomb_texture()
+	if shell_texture != null:
+		_draw_support_dropped_shell(canvas, projectile, shell_texture, pos, dir, age_frames)
+		return
 	canvas.draw_line(prev_pos, pos, _with_alpha(secondary, 0.46), max(2.0, radius * 0.55), true)
 	_draw_support_missile_smoke_tail(canvas, tail, dir, side, shell_length, shell_width, secondary, age_frames, is_wall_missile)
 	if is_wall_missile and age_frames <= SUPPORT_MISSILE_LAUNCH_FLASH_FRAMES:
 		_draw_support_missile_launch_flash(canvas, tail, dir, side, shell_length, shell_width, color, secondary, age_frames)
-	if _draw_support_bomb_texture(canvas, pos, dir, side, radius):
-		return
 	canvas.draw_line(tail - dir * shell_length * 0.72, tail, _with_alpha(Color(1.0, 0.36, 0.08), 0.54), shell_width * 0.72, true)
 	canvas.draw_line(tail - dir * shell_length * 0.50, tail, _with_alpha(secondary, 0.74), shell_width * 0.38, true)
 	canvas.draw_colored_polygon(PackedVector2Array([
@@ -948,28 +1045,110 @@ func _draw_support_shell(canvas: CanvasItem, projectile: Dictionary, shake_offse
 	canvas.draw_line(tail - side * shell_width * 0.72, tail - side * shell_width * 1.35 - dir * shell_length * 0.16, _with_alpha(secondary, 0.82), 1.6, true)
 
 
-func _draw_support_bomb_texture(canvas: CanvasItem, pos: Vector2, dir: Vector2, side: Vector2, radius: float) -> bool:
-	var texture: Texture2D = _get_support_bomb_texture()
-	if texture == null:
-		return false
-	var draw_length: float = max(58.0, radius * SUPPORT_BOMB_DRAW_LENGTH_SCALE)
-	var draw_width: float = max(38.0, radius * SUPPORT_BOMB_DRAW_WIDTH_SCALE)
-	var half_length := draw_length * 0.5
-	var half_width := draw_width * 0.5
-	var points := PackedVector2Array([
-		pos - dir * half_length - side * half_width,
-		pos + dir * half_length - side * half_width,
-		pos + dir * half_length + side * half_width,
-		pos - dir * half_length + side * half_width,
-	])
-	var uvs := PackedVector2Array([
-		Vector2(0.0, 0.0),
-		Vector2(1.0, 0.0),
-		Vector2(1.0, 1.0),
-		Vector2(0.0, 1.0),
-	])
-	canvas.draw_colored_polygon(points, Color(1.0, 1.0, 1.0, 0.98), uvs, texture)
-	return true
+func _draw_support_dropped_shell(
+	canvas: CanvasItem,
+	projectile: Dictionary,
+	texture: Texture2D,
+	pos: Vector2,
+	dir: Vector2,
+	age_frames: float
+) -> void:
+	var drop: Dictionary = resolve_support_shell_drop_shadow(projectile)
+	var progress: float = float(drop.get("progress", 0.0))
+	var shadow_offset: Vector2 = drop.get("shadow_offset", Vector2.ZERO)
+	_draw_soft_shadow(
+		canvas,
+		pos + shadow_offset,
+		SUPPORT_SHELL_DRAW_DIAMETER * (0.62 + 0.22 * progress),
+		SUPPORT_SHELL_DRAW_DIAMETER * (0.24 + 0.06 * progress),
+		0.20 + 0.18 * progress
+	)
+	var side: Vector2 = dir.rotated(PI * 0.5)
+	for i in range(2):
+		var ratio: float = float(i + 1) / 2.0
+		var drift: float = sin(age_frames * 0.21 + float(i) * 1.9) * SUPPORT_SHELL_DRAW_DIAMETER * 0.16
+		var puff_pos: Vector2 = pos - dir * SUPPORT_SHELL_DRAW_DIAMETER * (0.85 + ratio * 0.75) + side * drift
+		ImpactFlareTextureCache.draw_glow(canvas, puff_pos, SUPPORT_SHELL_DRAW_DIAMETER * (0.34 + ratio * 0.22), SHELL_SMOKE_COLOR, 0.22 * (1.0 - ratio * 0.55))
+	_draw_bigyeok_shell(
+		canvas,
+		texture,
+		pos,
+		dir,
+		SUPPORT_SHELL_DRAW_DIAMETER,
+		age_frames * 0.55 + float(projectile.get("support_spawn_index", 0)) * 2.1,
+		SUPPORT_SHELL_TRAIL_EMBERS
+	)
+
+
+func _draw_bigyeok_shell(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	pos: Vector2,
+	dir: Vector2,
+	diameter: float,
+	flicker_phase: float,
+	trail_embers: int
+) -> void:
+	var pose: Dictionary = resolve_bigyeok_shell_pose(pos, dir, diameter)
+	var quad_size: float = float(pose.get("quad_size", diameter))
+	_draw_rotated_texture_quad(
+		canvas,
+		texture,
+		pose.get("quad_center", pos),
+		Vector2(quad_size, quad_size),
+		float(pose.get("rotation", 0.0)),
+		Rect2(0.0, 0.0, 1.0, 1.0),
+		Color(1.0, 1.0, 1.0, 1.0),
+		false
+	)
+	# 심지 불티는 선이 아니라 빛으로: 끝의 불씨 + 뒤로 끌리는 불티 셋.
+	# 구운 글로우 텍스처는 보이는 반경이 명목의 약 0.55배라 반경을 그만큼 크게 준다.
+	var fuse_tip: Vector2 = pose.get("fuse_tip", pos)
+	var flicker: float = 0.5 + 0.5 * sin(flicker_phase)
+	ImpactFlareTextureCache.draw_glow(canvas, fuse_tip, diameter * (0.72 + 0.16 * flicker), SHELL_FUSE_EMBER_COLOR, 0.48 + 0.22 * flicker)
+	ImpactFlareTextureCache.draw_sparkle(canvas, fuse_tip, diameter * 0.42, Color(1.0, 0.86, 0.52), 0.75 + 0.20 * flicker)
+	var side: Vector2 = dir.rotated(PI * 0.5)
+	for i in range(trail_embers):
+		var ratio: float = float(i + 1) / float(maxi(1, trail_embers))
+		var wobble: float = sin(flicker_phase * 1.7 + float(i) * 2.3) * diameter * 0.12
+		var ember_pos: Vector2 = fuse_tip - dir * diameter * (0.30 + ratio * 0.55) + side * wobble
+		ImpactFlareTextureCache.draw_glow(canvas, ember_pos, diameter * (0.34 - ratio * 0.10), SHELL_FUSE_EMBER_COLOR, 0.40 * (1.0 - ratio * 0.70))
+
+
+# 회전 텍스처 쿼드. 하위 즉시 렌더러라 draw_set_transform 대신 점을 직접 돌리고(GRT-061),
+# UV 는 0~1 로 정규화(GRT-033), 재사용 배열로 draw_primitive(GRT-066).
+func _draw_rotated_texture_quad(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	center: Vector2,
+	size: Vector2,
+	rotation: float,
+	uv_rect: Rect2,
+	modulate: Color,
+	flip_h: bool
+) -> void:
+	var x_axis: Vector2 = Vector2(cos(rotation), sin(rotation)) * size.x * 0.5
+	var y_axis: Vector2 = Vector2(-sin(rotation), cos(rotation)) * size.y * 0.5
+	_quad_points[0] = center - x_axis - y_axis
+	_quad_points[1] = center + x_axis - y_axis
+	_quad_points[2] = center + x_axis + y_axis
+	_quad_points[3] = center - x_axis + y_axis
+	var u_left: float = uv_rect.end.x if flip_h else uv_rect.position.x
+	var u_right: float = uv_rect.position.x if flip_h else uv_rect.end.x
+	_quad_uvs[0] = Vector2(u_left, uv_rect.position.y)
+	_quad_uvs[1] = Vector2(u_right, uv_rect.position.y)
+	_quad_uvs[2] = Vector2(u_right, uv_rect.end.y)
+	_quad_uvs[3] = Vector2(u_left, uv_rect.end.y)
+	for i in range(4):
+		_quad_colors[i] = modulate
+	canvas.draw_primitive(_quad_points, _quad_colors, _quad_uvs, texture)
+
+
+func _draw_soft_shadow(canvas: CanvasItem, pos: Vector2, radius_x: float, radius_y: float, alpha: float) -> void:
+	var glow: Texture2D = ImpactFlareTextureCache.get_glow_texture()
+	if glow == null or alpha <= 0.0:
+		return
+	canvas.draw_texture_rect(glow, Rect2(pos - Vector2(radius_x, radius_y), Vector2(radius_x, radius_y) * 2.0), false, Color(0.0, 0.0, 0.0, alpha))
 
 
 func _draw_support_missile_smoke_tail(
@@ -1108,6 +1287,29 @@ func _draw_bowling_trap_install_gauge(canvas: CanvasItem, pos: Vector2, width: f
 
 
 func _draw_drone(canvas: CanvasItem, projectile: Dictionary, shake_offset: Vector2) -> void:
+	var sheet: Texture2D = _get_suicide_drone_field_sheet_texture()
+	if sheet == null:
+		_draw_drone_procedural(canvas, projectile, shake_offset)
+		return
+	var pos: Vector2 = Stage1ContextReader.as_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+	var color: Color = Stage1ContextReader.as_color(projectile.get("color", Color(1.0, 0.42, 0.18)), Color(1.0, 0.42, 0.18))
+	var pose: Dictionary = resolve_drone_field_pose(projectile)
+	var draw_size: float = float(pose.get("draw_size", SUICIDE_DRONE_FIELD_DRAW_SIZE))
+	# 옛 청록 로터 광 대신 불새가 품은 따뜻한 빛.
+	ImpactFlareTextureCache.draw_glow(canvas, pos, draw_size * 0.55, color, 0.10)
+	_draw_rotated_texture_quad(
+		canvas,
+		sheet,
+		pos,
+		Vector2(draw_size, draw_size),
+		float(pose.get("tilt", 0.0)),
+		pose.get("uv_rect", Rect2(0.0, 0.0, 1.0, 1.0)),
+		Color(1.0, 1.0, 1.0, 1.0),
+		bool(pose.get("flip_h", false))
+	)
+
+
+func _draw_drone_procedural(canvas: CanvasItem, projectile: Dictionary, shake_offset: Vector2) -> void:
 	var pos: Vector2 = Stage1ContextReader.as_vector2(projectile.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
 	var velocity: Vector2 = Stage1ContextReader.as_vector2(projectile.get("velocity", Vector2.UP), Vector2.UP)
 	var dir: Vector2 = velocity.normalized() if velocity.length() > 0.001 else Vector2.UP
@@ -1177,16 +1379,19 @@ func _draw_support_aircraft(canvas: CanvasItem, call: Dictionary, shake_offset: 
 	var velocity: Vector2 = Stage1ContextReader.as_vector2(call.get("aircraft_velocity", Vector2.RIGHT), Vector2.RIGHT)
 	var dir: Vector2 = velocity.normalized() if velocity.length_squared() > 0.0001 else Vector2.RIGHT
 	var side: Vector2 = dir.rotated(PI * 0.5)
-	_draw_support_aircraft_motion_fx(canvas, call, pos, dir, side)
+	_draw_support_aircraft_wind(canvas, call, pos, dir, side)
 	var texture: Texture2D = _get_support_aircraft_texture()
 	if texture != null:
-		canvas.draw_texture_rect_region(
+		var texture_size: Vector2 = texture.get_size()
+		_draw_rotated_texture_quad(
+			canvas,
 			texture,
-			Rect2(pos - SUPPORT_AIRCRAFT_DRAW_SIZE * 0.5, SUPPORT_AIRCRAFT_DRAW_SIZE),
-			SUPPORT_AIRCRAFT_SOURCE_RECT,
+			pos,
+			SUPPORT_AIRCRAFT_DRAW_SIZE,
+			float(call.get("aircraft_curve_roll", 0.0)) * SUPPORT_AIRCRAFT_ROLL_VISUAL_SCALE,
+			Rect2(SUPPORT_AIRCRAFT_SOURCE_RECT.position / texture_size, SUPPORT_AIRCRAFT_SOURCE_RECT.size / texture_size),
 			Color(1.0, 1.0, 1.0, 0.96),
-			false,
-			true
+			false
 		)
 		return
 	var color: Color = Color(0.08, 0.09, 0.11, 0.92)
@@ -1210,32 +1415,26 @@ func _draw_support_aircraft(canvas: CanvasItem, call: Dictionary, shake_offset: 
 	canvas.draw_line(pos + Vector2(-w * 0.46, h * 0.25), pos + Vector2(-w * 0.68, h * 0.25), _with_alpha(glow, 0.34), 4.0, true)
 
 
-func _draw_support_aircraft_motion_fx(canvas: CanvasItem, support_call: Dictionary, pos: Vector2, dir: Vector2, side: Vector2) -> void:
-	var secondary: Color = Stage1ContextReader.as_color(support_call.get("secondary", Color(1.0, 0.82, 0.25)), Color(1.0, 0.82, 0.25))
+func _draw_support_aircraft_ground_shadow(canvas: CanvasItem, support_call: Dictionary, shake_offset: Vector2) -> void:
+	var pos: Vector2 = Stage1ContextReader.as_vector2(support_call.get("aircraft_pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
 	var timer: float = float(support_call.get("aircraft_spawn_timer", support_call.get("timer_frames", 0.0)))
-	var wave: float = sin(timer * 0.18)
-	var shadow_pos: Vector2 = pos + SUPPORT_AIRCRAFT_SHADOW_OFFSET + side * wave * 2.0
-	_draw_ellipse(canvas, shadow_pos, SUPPORT_AIRCRAFT_DRAW_SIZE.x * 0.46, SUPPORT_AIRCRAFT_DRAW_SIZE.y * 0.14, Color(0.0, 0.0, 0.0, 0.16))
-	_draw_ellipse(canvas, shadow_pos, SUPPORT_AIRCRAFT_DRAW_SIZE.x * 0.28, SUPPORT_AIRCRAFT_DRAW_SIZE.y * 0.08, Color(0.0, 0.0, 0.0, 0.09))
-	for i in range(SUPPORT_AIRCRAFT_TRAIL_COUNT):
-		var ratio: float = float(i + 1) / float(SUPPORT_AIRCRAFT_TRAIL_COUNT)
-		var lane: float = float(i) - (float(SUPPORT_AIRCRAFT_TRAIL_COUNT) - 1.0) * 0.5
-		var start: Vector2 = pos - dir * SUPPORT_AIRCRAFT_DRAW_SIZE.x * (0.34 + ratio * 0.16) + side * lane * 14.0
-		var end: Vector2 = start - dir * SUPPORT_AIRCRAFT_DRAW_SIZE.x * (0.28 + ratio * 0.36)
-		var alpha: float = (0.18 - ratio * 0.025) * (0.92 + 0.08 * wave)
-		canvas.draw_line(start, end, _with_alpha(Color(0.58, 0.74, 0.92), alpha), 1.2 + ratio * 1.5, true)
-		canvas.draw_line(start + side * 2.0, end + side * 2.0, _with_alpha(secondary, alpha * 0.35), 0.8 + ratio * 0.6, true)
-	for i in range(2):
-		var ratio: float = float(i + 1) / 2.0
-		var ghost_pos: Vector2 = pos - dir * SUPPORT_AIRCRAFT_DRAW_SIZE.x * (0.20 + ratio * 0.14)
-		var ghost_width: float = SUPPORT_AIRCRAFT_DRAW_SIZE.x * (0.36 + ratio * 0.05)
-		var ghost_height: float = SUPPORT_AIRCRAFT_DRAW_SIZE.y * (0.14 + ratio * 0.03)
-		canvas.draw_colored_polygon(PackedVector2Array([
-			ghost_pos + dir * ghost_width * 0.45,
-			ghost_pos + side * ghost_height,
-			ghost_pos - dir * ghost_width * 0.52,
-			ghost_pos - side * ghost_height,
-		]), _with_alpha(Color(0.24, 0.30, 0.40), 0.10 - ratio * 0.025))
+	var shadow_pos: Vector2 = pos + SUPPORT_AIRCRAFT_SHADOW_OFFSET + Vector2(0.0, sin(timer * 0.18) * 2.0)
+	_draw_soft_shadow(canvas, shadow_pos, SUPPORT_AIRCRAFT_DRAW_SIZE.x * 0.52, SUPPORT_AIRCRAFT_DRAW_SIZE.y * 0.17, 0.30)
+
+
+# 비차가 가르는 바람: 제트 비행운(선) 대신 날개 뒤·꼬리 뒤로 흩어지는 한지빛 바람결(빛 덩어리).
+func _draw_support_aircraft_wind(canvas: CanvasItem, support_call: Dictionary, pos: Vector2, dir: Vector2, side: Vector2) -> void:
+	var timer: float = float(support_call.get("aircraft_spawn_timer", support_call.get("timer_frames", 0.0)))
+	for i in range(SUPPORT_AIRCRAFT_WIND_WISPS):
+		var ratio: float = float(i + 1) / float(SUPPORT_AIRCRAFT_WIND_WISPS)
+		var lane: float = -0.30 if i % 2 == 0 else 0.12
+		var drift: float = sin(timer * 0.16 + float(i) * 1.9) * 2.5
+		var wisp_pos: Vector2 = (
+			pos
+			- dir * SUPPORT_AIRCRAFT_DRAW_SIZE.x * (0.36 + ratio * 0.40)
+			+ side * (lane * SUPPORT_AIRCRAFT_DRAW_SIZE.y + drift)
+		)
+		ImpactFlareTextureCache.draw_glow(canvas, wisp_pos, SUPPORT_AIRCRAFT_DRAW_SIZE.y * (0.24 - ratio * 0.08), HANJI_WIND_COLOR, 0.26 * (1.0 - ratio * 0.60))
 
 
 func _draw_net_field(canvas: CanvasItem, effect: Dictionary, shake_offset: Vector2) -> void:

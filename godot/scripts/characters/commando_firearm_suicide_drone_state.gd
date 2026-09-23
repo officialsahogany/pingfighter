@@ -16,6 +16,12 @@ const CommandoFirearmSuicideDroneBallBoostResolver := preload("res://scripts/cha
 const CommandoFirearmSuicideDroneGeometry := preload("res://scripts/characters/commando_firearm_suicide_drone_geometry.gd")
 const CommandoFirearmValueUtils := preload("res://scripts/characters/commando_firearm_value_utils.gd")
 
+# 현장 불새(배치 5 시트) 표현 전용 상태. 판정·이동에는 쓰지 않는다.
+const FIELD_FACING_SPEED_THRESHOLD := 0.8
+const FIELD_FLAP_FRAME_COUNT := 16
+const FIELD_FLAP_FRAMES_PER_STEP := 14.0 / 60.0
+const FIELD_FLAP_SPEED_BOOST := 0.6
+
 
 static func append_spawn_effects(
 	projectiles: Array,
@@ -239,6 +245,8 @@ static func build_projectile(
 		"grace_timer_frames": grace_frames,
 		"rotor_angle": 0.0,
 		"rotor_speed": rotor_base_speed,
+		"facing": -1.0 if target.x < origin.x else 1.0,
+		"flap_phase": 0.0,
 		"impact_radius": float(profile.get("impact_radius", 40.0)),
 		"explosion_radius": float(profile.get("explosion_radius", 150.0)),
 		"color": profile.get("color", Color(1.0, 0.42, 0.18)),
@@ -274,6 +282,11 @@ static func apply_input(
 	next_projectile["velocity"] = velocity
 	next_projectile["speed"] = velocity.length()
 	next_projectile["rotor_speed"] = rotor_base_speed + min(20.0, velocity.length() * rotor_speed_scale)
+	# 불새는 가로 속도가 분명할 때만 돌아서고, 멈춰 떠 있는 동안에는 마지막 방향을 본다.
+	if velocity.x > FIELD_FACING_SPEED_THRESHOLD:
+		next_projectile["facing"] = 1.0
+	elif velocity.x < -FIELD_FACING_SPEED_THRESHOLD:
+		next_projectile["facing"] = -1.0
 	return next_projectile
 
 
@@ -290,6 +303,15 @@ static func advance_active_projectile(
 	next_projectile["rotor_angle"] = fmod(
 		float(next_projectile.get("rotor_angle", 0.0)) + float(next_projectile.get("rotor_speed", rotor_base_speed)) * step,
 		360.0
+	)
+	var speed_ratio: float = clampf(
+		float(next_projectile.get("speed", 0.0)) / maxf(1.0, float(next_projectile.get("max_speed", 1.0))),
+		0.0,
+		1.0
+	)
+	next_projectile["flap_phase"] = fmod(
+		float(next_projectile.get("flap_phase", 0.0)) + FIELD_FLAP_FRAMES_PER_STEP * (1.0 + FIELD_FLAP_SPEED_BOOST * speed_ratio) * step,
+		float(FIELD_FLAP_FRAME_COUNT)
 	)
 	return clamp_projectile(next_projectile, field_size, default_size)
 
