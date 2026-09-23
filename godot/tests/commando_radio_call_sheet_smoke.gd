@@ -5,7 +5,7 @@ const BattleDrawContext := preload("res://scripts/core/battle_draw_context.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
 
-const RADIO_CALL_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_radio_call_sheet.png"
+const RADIO_CALL_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_horn_call_p2p_v1_4x2_160.png"
 
 var _failures: Array[String] = []
 

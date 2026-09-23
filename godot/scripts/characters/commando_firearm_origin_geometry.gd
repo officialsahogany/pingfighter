@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CommandoFirearmProjectileSpawnState := preload("res://scripts/characters/commando_firearm_projectile_spawn_state.gd")
+const CommandoAimAnchorTable := preload("res://scripts/characters/commando_aim_anchor_table.gd")
 
 
 static func get_player_muzzle_pos(config: Dictionary, field_size: Vector2) -> Vector2:
@@ -131,6 +132,13 @@ static func build_firearm_spawn_geometry_state(
 	var aim_origin: Vector2 = get_firearm_aim_origin(weapon_id, origin)
 	var angle_offset: float = float(profile.get("angle_offset", 0.0))
 	var pointer_aim: Dictionary = get_pointer_aim(config, weapon_id, base_weapon_id, profile)
+	if pointer_aim.is_empty() and bool(profile.get("vertical_launch", false)) and config.get("commando_aim_snapshot", null) is Dictionary:
+		# 2026-09-23: 벽력완구 발사는 옛 발사 시트 대신 조준 자세 + 오버레이로 그린다. 발사 창 동안 몸은
+		# 가운데 띠로 서서 완구를 곧게 세우므로 발사구도 그 오버레이 끝(가운데 띠·각 0)이다(표시=물리).
+		var vertical_muzzle: Vector2 = CommandoAimAnchorTable.resolve_muzzle_source(CommandoAimAnchorTable.BAND_CENTER, weapon_id, 0.0)
+		if source_cell_size != Vector2.ZERO:
+			origin = get_commando_fire_sheet_world_pos(config, vertical_muzzle, field_size, source_cell_size, player_foot_y_offset)
+			aim_origin = origin
 	if not pointer_aim.is_empty():
 		# 트윈스틱 조준(2026-09-22): 보스 자동 목표 대신 포인터 방향으로 쏜다. 총구는 조준
 		# 스냅샷의 셀 좌표(무기 오버레이 회전 끝점)를 플레이어 시각 rect 로 사상한 자리.

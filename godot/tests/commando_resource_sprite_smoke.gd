@@ -13,9 +13,9 @@ const COMMANDO_PLAYER_PATHS := [
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_walk_left_gemini_v1.png",
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_walk_right_gemini_v1.png",
 	"res://assets/sprites/characters/commando/commando_subculture_back_walk_sheet.png",
-	"res://assets/sprites/characters/commando/commando_subculture_radio_call_sheet.png",
-	"res://assets/sprites/characters/commando/commando_round_victory_autosprite_v1_8f_4x2_160_clean.png",
-	"res://assets/sprites/characters/commando/commando_round_defeat_back_autosprite_v1_8f_4x2_160_clean.png",
+	"res://assets/sprites/characters/commando/painted/horan_rear_horn_call_p2p_v1_4x2_160.png",
+	"res://assets/sprites/characters/commando/painted/horan_front_victory_p2p_v1_4x2_160.png",
+	"res://assets/sprites/characters/commando/painted/horan_rear_defeat_p2p_v1_4x2_160.png",
 ]
 
 const COMMANDO_ICON_IDS := [

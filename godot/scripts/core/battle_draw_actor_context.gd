@@ -6,7 +6,6 @@ const BattleContextReader := preload("res://scripts/core/battle_context_reader.g
 const ResultContext := preload("res://scripts/core/battle_draw_actor_result_context.gd")
 const BattleDrawActorCustomizationContext := preload("res://scripts/core/battle_draw_actor_customization_context.gd")
 const BattleDrawActorCommandoContext := preload("res://scripts/core/battle_draw_actor_commando_context.gd")
-const CommandoFirearmOriginGeometry := preload("res://scripts/characters/commando_firearm_origin_geometry.gd")
 const BattleDrawActorStageContext := preload("res://scripts/core/battle_draw_actor_stage_context.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const ViperHoverSheetOverride := preload("res://scripts/core/viper_hover_sheet_override.gd")
@@ -188,15 +187,15 @@ func build(context: Dictionary, deps: Dictionary, perf_logger: Object = null) ->
 	var commando_weapon_fire_state: Dictionary = _get_dict(commando_firearm_context.get("commando_firearm_weapon_fire_sheet_state", {})) if is_commando else {}
 	var commando_weapon_fire_id: String = str(commando_weapon_fire_state.get("weapon_id", ""))
 	var commando_weapon_fire_sheet: Variant = commando_context.get_weapon_fire_sheet(textures, commando_weapon_fire_id) if is_commando else null
-	# 트윈스틱 조준(2026-09-22): 회화 조준 시트가 로드돼 있으면 조준형 화기(단총통·삼안속총·
-	# 연주총통·투망총통·신기화전)의 옛 발사 시트를 쓰지 않는다 — 몸은 조준 자세 그대로, 오버레이
-	# 반동 + 런타임 총구 섬광이 발사를 표현한다. 벽력완구·질려포통·화조뢰 시트는 종전대로.
+	# 트윈스틱 조준(2026-09-22): 회화 조준 시트가 로드돼 있으면 옛 발사 시트를 쓰지 않는다 — 몸은
+	# 조준 자세 그대로, 오버레이 반동 + 런타임 총구 섬광이 발사를 표현한다. 2026-09-23 부터는
+	# 벽력완구 발사·질려포통 설치·화조뢰 조종 시트도 같다(옛 시트는 은퇴한 옛 캐릭터를 그린다).
 	var commando_aim_sheets_loaded: bool = is_commando and _get_value(textures, "commando_player_aim_idle_center_sheet") is Texture2D
 	var commando_weapon_fire_active: bool = (
 		is_commando
 		and bool(commando_weapon_fire_state.get("active", false))
 		and commando_weapon_fire_sheet is Texture2D
-		and not (commando_aim_sheets_loaded and CommandoFirearmOriginGeometry.is_pointer_aim_weapon(commando_weapon_fire_id, "pistol"))
+		and not commando_aim_sheets_loaded
 	)
 	var commando_weapon_fire_frame: int = commando_context.get_weapon_fire_frame(commando_weapon_fire_state) if commando_weapon_fire_active else 0
 	var pistol_state_dict: Dictionary = _get_dict(commando_firearm_context.get("commando_firearm_pistol_state", {})) if is_commando else {}

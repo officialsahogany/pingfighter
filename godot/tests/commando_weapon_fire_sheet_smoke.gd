@@ -110,18 +110,17 @@ func _verify_weapon_fire_visual_scale() -> void:
 		)
 
 
-# 트윈스틱 조준(2026-09-22) 제품 경로: 회화 조준 시트가 로드돼 있으면 조준형 화기(삼안속총·투망총통·
-# 신기화전)의 옛 발사 시트는 켜지지 않고 조준 몸 시트 + 오버레이가 그대로 선다. 벽력완구(bazooka)·
-# 질려포통(bowling_trap)·화조뢰(suicide_drone) 시트는 종전대로 켜진다. 아래 legacy 검사들은 조준
+# 트윈스틱 조준(2026-09-22) 제품 경로: 회화 조준 시트가 로드돼 있으면 옛 발사 시트는 켜지지 않고
+# 조준 몸 시트 + 오버레이가 그대로 선다. 2026-09-23 부터 벽력완구(bazooka)·질려포통(bowling_trap)·
+# 화조뢰(suicide_drone)도 같다(옛 시트는 은퇴한 옛 캐릭터를 그렸다). 아래 legacy 검사들은 조준
 # 시트를 뺀 텍스처로 옛 계약을 지킨다.
 func _verify_aim_path_keeps_only_non_pointer_weapon_sheets() -> void:
 	for weapon_id in WEAPON_EXPECTATIONS.keys():
 		var expectation: Dictionary = WEAPON_EXPECTATIONS[weapon_id]
 		var ctx: Dictionary = _build_actor_context("soldier", weapon_id, float(expectation["timer_max"]), false, 0.0, Vector2.ZERO, false, true)
-		var pointer_aimed: bool = weapon_id in ["ak47", "net_gun", "fire_support"]
 		_expect(
-			bool(ctx.get("commando_weapon_fire_active", false)) == (not pointer_aimed),
-			"aim path: %s weapon fire active must be %s" % [weapon_id, str(not pointer_aimed)]
+			not bool(ctx.get("commando_weapon_fire_active", true)),
+			"aim path: %s must not draw the legacy full-body weapon sheet" % weapon_id
 		)
 		_expect(bool(ctx.get("commando_aim_active", false)), "aim path: %s keeps the aim body sheet active" % weapon_id)
 

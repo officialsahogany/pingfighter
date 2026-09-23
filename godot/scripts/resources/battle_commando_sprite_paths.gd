@@ -59,9 +59,11 @@ const COMMANDO_PLAYER_NET_GUN_FIRE_SHEET_PATH := "res://assets/sprites/character
 const COMMANDO_PLAYER_BOWLING_TRAP_PLACE_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_bowling_trap_place_sheet.png"
 const COMMANDO_PLAYER_SUICIDE_DRONE_CONTROL_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_suicide_drone_control_sheet.png"
 const COMMANDO_PLAYER_ATTACK_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_attack_sheet.png"
-const COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH := "res://assets/sprites/characters/commando/commando_subculture_radio_call_sheet.png"
-const COMMANDO_PLAYER_VICTORY_SHEET_PATH := "res://assets/sprites/characters/commando/commando_round_victory_autosprite_v1_8f_4x2_160_clean.png"
-const COMMANDO_PLAYER_DEFEAT_SHEET_PATH := "res://assets/sprites/characters/commando/commando_round_defeat_back_autosprite_v1_8f_4x2_160_clean.png"
+# 회화 재정렬 2차(2026-09-23): 옛 무전·승리·패배 시트는 은퇴한 옛 캐릭터(흰 트윈테일·베레모)를 그렸다.
+# 무전 호출 = 뿔피리(보급·재장약·신기화전 호출 공용, 110ms 8프레임 반복), 승리 = 정면 환호, 패배 = 뒷모습 무릎.
+const COMMANDO_PLAYER_RADIO_CALL_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_horn_call_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_VICTORY_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_front_victory_p2p_v1_4x2_160.png"
+const COMMANDO_PLAYER_DEFEAT_SHEET_PATH := "res://assets/sprites/characters/commando/painted/horan_rear_defeat_p2p_v1_4x2_160.png"
 
 const COMMANDO_WEAPON_OVERLAY_AK47_PATH := "res://assets/sprites/characters/commando/weapons/commando_weapon_overlay_ak47.png"
 const COMMANDO_WEAPON_OVERLAY_BAZOOKA_PATH := "res://assets/sprites/characters/commando/weapons/commando_weapon_overlay_bazooka.png"

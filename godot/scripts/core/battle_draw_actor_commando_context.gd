@@ -271,6 +271,11 @@ const AIM_SHEET_TEXTURE_KEYS := {
 }
 # 발사 반동: 단총통 사후 프레임(18f)이 남은 비율만큼 오버레이를 총구 반대쪽으로 민다(셀 px).
 const AIM_RECOIL_MAX_PX := 5.0
+# 옛 발사·설치·조종 시트 은퇴(2026-09-23): 벽력완구는 수직 발사라 발사 창 동안 가운데 띠로 서서
+# 완구를 곧게 세운다(발사 기하도 같은 가운데 띠·각 0 의 발사구). 질려포통·화조뢰는 내려놓거나
+# 날려 보낸 순간이라 그 창 동안 손이 빈다(오버레이를 그리지 않는다).
+const VERTICAL_LAUNCH_WEAPON_IDS := {"bazooka": true}
+const HAND_RELEASE_WEAPON_IDS := {"bowling_trap": true, "suicide_drone": true}
 
 
 func build_aim_context(
@@ -289,6 +294,14 @@ func build_aim_context(
 	var pointer_available: bool = bool(snapshot.get("available", false))
 	var band: String = str(snapshot.get("band", CommandoAimAnchorTable.BAND_CENTER)) if pointer_available else CommandoAimAnchorTable.BAND_CENTER
 	var angle_degrees: float = float(snapshot.get("angle_degrees", 0.0)) if pointer_available else 0.0
+	var fire_state: Dictionary = _get_dict(firearm_context.get("commando_firearm_weapon_fire_sheet_state", {}))
+	var fire_weapon_id: String = str(fire_state.get("weapon_id", ""))
+	var fire_active: bool = bool(fire_state.get("active", false))
+	var vertical_fire: bool = fire_active and VERTICAL_LAUNCH_WEAPON_IDS.has(fire_weapon_id)
+	var hand_released: bool = fire_active and HAND_RELEASE_WEAPON_IDS.has(fire_weapon_id)
+	if vertical_fire:
+		band = CommandoAimAnchorTable.BAND_CENTER
+		angle_degrees = 0.0
 	var moving: bool = abs(player_speed) > 0.2
 	var animation_id: String = CommandoAimAnchorTable.resolve_animation(moving, player_walk_direction, band)
 	var sheet: Variant = textures.get(AIM_SHEET_TEXTURE_KEYS.get(animation_id, ""), null)
@@ -300,6 +313,12 @@ func build_aim_context(
 	var recoil_frames: float = float(pistol_state.get("post_fire_animation_frames", 0.0))
 	var recoil_max: float = maxf(1.0, float(pistol_state.get("post_fire_animation_max_frames", 18.0)))
 	var recoil: float = clampf(recoil_frames / recoil_max, 0.0, 1.0)
+	if vertical_fire:
+		recoil = clampf(
+			float(fire_state.get("timer_frames", 0.0)) / maxf(1.0, float(fire_state.get("timer_max_frames", 1.0))),
+			0.0,
+			1.0
+		)
 	return {
 		"commando_aim_active": sheet is Texture2D,
 		"commando_aim_pointer_available": pointer_available,
@@ -309,7 +328,7 @@ func build_aim_context(
 		"commando_aim_sheet": sheet if sheet is Texture2D else null,
 		"commando_aim_frame": frame,
 		"commando_aim_anchor": CommandoAimAnchorTable.get_frame_anchor(animation_id, frame),
-		"commando_aim_overlay_texture": overlay_texture if (overlay_texture is Texture2D and CommandoAimAnchorTable.has_overlay(animation_id)) else null,
+		"commando_aim_overlay_texture": overlay_texture if (overlay_texture is Texture2D and CommandoAimAnchorTable.has_overlay(animation_id) and not hand_released) else null,
 		"commando_aim_overlay_draw_size": overlay.get("draw_size", Vector2.ZERO),
 		"commando_aim_overlay_pivot": overlay.get("pivot", Vector2.ZERO),
 		"commando_aim_overlay_muzzle": overlay.get("muzzle", Vector2.ZERO),

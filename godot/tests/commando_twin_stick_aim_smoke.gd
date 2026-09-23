@@ -59,6 +59,7 @@ func _init() -> void:
 	_verify_spawn_geometry_follows_pointer()
 	_verify_spawn_geometry_legacy_paths()
 	_verify_draw_context_selects_aim_sheet()
+	_verify_retired_weapon_sheets()
 	_verify_renderer_aim_branch()
 	_verify_overlay_quad()
 	_verify_dash_contract()
@@ -280,6 +281,13 @@ func _verify_spawn_geometry_legacy_paths() -> void:
 	var vertical: Dictionary = _spawn("bazooka", live_config, {"vertical_launch": true, "angle_offset": 0.0})
 	_expect(not bool(vertical.get("pointer_aimed", true)), "vertical launch ignores the pointer")
 	_expect((vertical.get("direction", Vector2.ZERO) as Vector2).is_equal_approx(Vector2.UP), "vertical launch still fires straight up")
+	# 2026-09-23: 옛 발사 시트 은퇴 → 발사구 = 가운데 띠·각 0 의 오버레이 끝(그리는 자세와 같은 자리).
+	var upright_muzzle: Vector2 = CommandoAimAnchorTable.resolve_muzzle_source(CommandoAimAnchorTable.BAND_CENTER, "bazooka", 0.0)
+	var upright_origin: Vector2 = CommandoFirearmOriginGeometry.get_commando_fire_sheet_world_pos(live_config, upright_muzzle, FIELD_SIZE, CELL_SIZE, FOOT_OFFSET)
+	_expect((vertical.get("origin", Vector2.ZERO) as Vector2).is_equal_approx(upright_origin), "vertical launch spawns at the upright aim-overlay muzzle")
+	var legacy_vertical: Dictionary = _spawn("bazooka", _base_config(), {"vertical_launch": true, "angle_offset": 0.0})
+	var legacy_origin: Vector2 = CommandoFirearmOriginGeometry.get_commando_fire_sheet_world_pos(_base_config(), Vector2(134.0, 69.0), FIELD_SIZE, CELL_SIZE, FOOT_OFFSET)
+	_expect((legacy_vertical.get("origin", Vector2.ZERO) as Vector2).is_equal_approx(legacy_origin), "without an aim snapshot the vertical launch keeps the legacy fire-sheet muzzle")
 	var trap: Dictionary = _spawn("bowling_trap", live_config, {"kind": "trap", "angle_offset": 0.0})
 	_expect(not bool(trap.get("pointer_aimed", true)), "bowling trap ignores the pointer")
 	var drone: Dictionary = _spawn("suicide_drone", live_config, {"kind": "drone", "angle_offset": 0.0})
@@ -349,6 +357,45 @@ func _verify_draw_context_selects_aim_sheet() -> void:
 		"player_speed": 0.0,
 	}, {"commando_firearm_runtime": FakeFirearmRuntime.new(), "commando_aim_state": FakeAimState.new(_snapshot(45.0, "right", ORIGIN))})
 	_expect(not bool(legacy.get("commando_aim_active", false)) and not legacy.has("commando_aim_sheet"), "without aim sheets the legacy idle/walk path stays (no aim keys merged)")
+
+
+# 2026-09-23: 벽력완구 발사·질려포통 설치·화조뢰 조종의 옛 몸 시트(은퇴한 옛 캐릭터)를 쓰지 않는다.
+func _verify_retired_weapon_sheets() -> void:
+	var snapshot: Dictionary = _snapshot(45.0, "right", ORIGIN + Vector2(200.0, -200.0), "bazooka")
+	var bazooka_fire := {"active": true, "weapon_id": "bazooka", "timer_frames": 20.0, "timer_max_frames": 40.0, "frame_count": 8}
+	var bazooka: Dictionary = _build_draw_context(snapshot, 0.0, {
+		"commando_weapon_controller": FakeWeaponController.new("bazooka"),
+		"commando_firearm_runtime": FakeFirearmRuntime.new(bazooka_fire),
+	})
+	_expect(not bool(bazooka.get("commando_weapon_fire_active", true)), "bazooka fire must not draw the legacy full-body fire sheet")
+	_expect(bool(bazooka.get("commando_aim_active", false)), "bazooka fire keeps the painted aim body")
+	_expect(str(bazooka.get("commando_aim_band", "")) == "center" and is_zero_approx(float(bazooka.get("commando_aim_angle_degrees", 1.0))), "vertical launch stands in the centre band at angle 0")
+	_expect(is_equal_approx(float(bazooka.get("commando_aim_recoil_px", 0.0)), 2.5), "vertical launch recoil follows the fire window")
+	var bazooka_key := str((CommandoAimAnchorTable.WEAPON_OVERLAYS["bazooka"] as Dictionary)["texture_key"])
+	_expect(bazooka.get("commando_aim_overlay_texture", null) == _textures.get(bazooka_key), "bazooka fire draws its weapon overlay")
+	for weapon_id in ["bowling_trap", "suicide_drone"]:
+		var release := {"active": true, "weapon_id": weapon_id, "timer_frames": 10.0, "timer_max_frames": 20.0, "frame_count": 8}
+		var released: Dictionary = _build_draw_context(_snapshot(-30.0, "left", ORIGIN + Vector2(-200.0, -200.0), weapon_id), 0.0, {
+			"commando_weapon_controller": FakeWeaponController.new(weapon_id),
+			"commando_firearm_runtime": FakeFirearmRuntime.new(release),
+		})
+		_expect(not bool(released.get("commando_weapon_fire_active", true)), "%s must not draw the legacy full-body sheet" % weapon_id)
+		_expect(bool(released.get("commando_aim_active", false)), "%s keeps the painted aim body" % weapon_id)
+		_expect(released.get("commando_aim_overlay_texture", "missing") == null, "%s leaves the hands during its window (no overlay)" % weapon_id)
+		var idle: Dictionary = _build_draw_context(_snapshot(-30.0, "left", ORIGIN + Vector2(-200.0, -200.0), weapon_id), 0.0, {
+			"commando_weapon_controller": FakeWeaponController.new(weapon_id),
+		})
+		_expect(idle.get("commando_aim_overlay_texture", null) is Texture2D, "%s is held again outside its window" % weapon_id)
+	# 조준 시트가 없는 옛 텍스처 세트에서는 옛 발사 시트가 폴백으로 남는다.
+	var legacy_textures: Dictionary = _textures.duplicate()
+	for key in AIM_SHEET_KEYS:
+		legacy_textures.erase(key)
+	var legacy: Dictionary = BattleDrawActorContext.new().build({
+		"selected_character_type": "soldier",
+		"textures": legacy_textures,
+		"player_speed": 0.0,
+	}, {"commando_firearm_runtime": FakeFirearmRuntime.new(bazooka_fire), "commando_weapon_controller": FakeWeaponController.new("bazooka")})
+	_expect(bool(legacy.get("commando_weapon_fire_active", false)), "without aim sheets the legacy fire sheet remains the fallback")
 
 
 func _verify_renderer_aim_branch() -> void:
@@ -512,9 +559,14 @@ class FakeWeaponController:
 
 class FakeFirearmRuntime:
 	extends RefCounted
+	var _weapon_fire_sheet_state: Dictionary = {}
+
+	func _init(weapon_fire_sheet_state: Dictionary = {}) -> void:
+		_weapon_fire_sheet_state = weapon_fire_sheet_state
 
 	func get_actor_draw_context() -> Dictionary:
 		return {
+			"commando_firearm_weapon_fire_sheet_state": _weapon_fire_sheet_state,
 			"commando_firearm_projectiles": [],
 			"commando_firearm_muzzle_flashes": [],
 			"commando_firearm_impact_flashes": [],
