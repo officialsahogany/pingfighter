@@ -357,7 +357,7 @@ func _build_sprite_context(local_msec: int, strike_active: bool) -> Dictionary:
 		context["commando_pistol_fire_grid_rows"] = 2
 		context["commando_pistol_fire_frame_count"] = 8
 		return context
-	if motion_kind == "commando_attack_fallback":
+	if motion_kind == "commando_attack_fallback" or motion_kind == "commando_club_strike":
 		context["commando_attack_active"] = true
 		context["commando_attack_sheet"] = _sprite_spec.get("attack_texture", null)
 		context["commando_attack_frame_count"] = 8
@@ -394,10 +394,13 @@ func _build_sprite_spec(character_type: String, texture_cache: Dictionary) -> Di
 			frame_count = 8
 			grid_rows = 2
 		PlayerCharacterRuntime.COMMANDO:
-			idle_key = "commando_player_idle_sheet"
-			attack_key = "commando_player_pistol_fire_sheet"
-			fallback_attack_key = "commando_player_attack_sheet"
-			motion_kind = "commando_pistol_fire"
+			# 호란 회화 시트(2026-09-23): 옛 기본 그립 대기·권총 발사 시트는 은퇴한 옛 캐릭터(흰 트윈테일·
+			# 베레모)를 그린다. 전투의 공 접촉과 같은 회화 곤봉 타격 시트로 대기(0번 칸 = 뒷모습 정자세)와
+			# 타격을 함께 그린다.
+			idle_key = "commando_player_attack_sheet"
+			attack_key = "commando_player_attack_sheet"
+			fallback_attack_key = ""
+			motion_kind = "commando_club_strike"
 			weapon_kind = "firearm"
 			frame_count = 8
 			grid_rows = 2

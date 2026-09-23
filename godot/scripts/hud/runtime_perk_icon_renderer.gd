@@ -40,6 +40,7 @@ func prewarm_settlement_icon(skill_id: String) -> void:
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
+const BattleSkillIconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
@@ -284,15 +285,15 @@ const SKILL_ICON_PATHS := {
 	"core_flip": "res://assets/sprites/skills/viper_core_flip_skill_orb.png",
 	"dual_glitch": "res://assets/sprites/skills/viper_dual_glitch_skill_orb.png",
 	"ignition_aura": "res://assets/sprites/skills/viper_ignition_aura_skill_orb.png",
-	"supply_drop": "res://assets/sprites/skills/commando_supply_drop_skill_orb.png",
-	"emergency_supply": "res://assets/sprites/skills/commando_emergency_supply_skill_orb.png",
-	"commando_pistol": "res://assets/sprites/skills/commando_pistol_skill_orb.png",
-	"net_gun": "res://assets/sprites/skills/commando_net_gun_skill_orb.png",
-	"fire_support": "res://assets/sprites/skills/commando_fire_support_skill_orb.png",
-	"bowling_trap": "res://assets/sprites/skills/commando_bowling_trap_skill_orb.png",
-	"suicide_drone": "res://assets/sprites/skills/commando_suicide_drone_skill_orb.png",
-	"bazooka": "res://assets/sprites/skills/commando_bazooka_skill_orb.png",
-	"ak47": "res://assets/sprites/skills/commando_ak47_skill_orb.png",
+	"supply_drop": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["supply_drop"],
+	"emergency_supply": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["emergency_supply"],
+	"commando_pistol": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["commando_pistol"],
+	"net_gun": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["net_gun"],
+	"fire_support": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["fire_support"],
+	"bowling_trap": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["bowling_trap"],
+	"suicide_drone": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["suicide_drone"],
+	"bazooka": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["bazooka"],
+	"ak47": BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS["ak47"],
 }
 
 # 비급 획득 카드 전용 표지. 전투 중 장착 초식은 SKILL_ICON_PATHS의

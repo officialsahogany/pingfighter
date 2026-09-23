@@ -365,6 +365,32 @@ func _test_fail_closed_actor_contracts() -> void:
 	_expect(bool(slot.get("player_flip", false)), "commando weapon-fire fixture must keep the reachable player flip flag")
 	_expect((slot.get("player_src", Rect2()) as Rect2).size == Vector2(16.0, 16.0), "commando flip fixture must resolve the contracted 4x2 source cell")
 
+	# 호란 조준 시트(2026-09-23): 대기·걷기 프레임은 회화 조준 띠 시트를 그린다. 옛 걷기 키(기본 그립 =
+	# 은퇴한 옛 캐릭터)는 조준 시트가 없을 때만.
+	var legacy_walk := _make_test_texture(Vector2i(64, 32), Color(0.9, 0.3, 0.2, 1.0))
+	var commando_aim := _resolver_actor_context()
+	commando_aim["player_speed"] = 3.0
+	commando_aim["player_walk_direction"] = 1
+	commando_aim["player_walk_right_texture"] = legacy_walk
+	commando_aim["player_directional_walk_frame_count"] = 8
+	commando_aim["player_directional_walk_grid_cols"] = 4
+	commando_aim["player_directional_walk_cell_width"] = 16.0
+	commando_aim["player_directional_walk_cell_height"] = 16.0
+	commando_aim["commando_aim_active"] = true
+	commando_aim["commando_aim_sheet"] = foreign_texture
+	commando_aim["commando_aim_frame"] = 5
+	VictoryHighlightActorResolver.resolve_into(commando_aim, slot)
+	_expect(slot.get("player_texture", null) == foreign_texture, "Horan walk frames must replay the painted aim-band sheet, not the legacy walk sheet")
+	_expect((slot.get("player_src", Rect2()) as Rect2) == Rect2(16.0, 16.0, 16.0, 16.0), "aim-band replay must resolve cell 5 of the 4x2 aim sheet")
+	commando_aim["player_speed"] = 0.0
+	VictoryHighlightActorResolver.resolve_into(commando_aim, slot)
+	_expect(slot.get("player_texture", null) == foreign_texture, "Horan idle frames must replay the painted aim-band sheet")
+	commando_aim["player_speed"] = 3.0
+	commando_aim["commando_aim_active"] = false
+	VictoryHighlightActorResolver.resolve_into(commando_aim, slot)
+	_expect(slot.get("player_texture", null) == legacy_walk, "without an active aim sheet the resolver keeps the directional walk path")
+	legacy_walk = null
+
 	var stage5_foreign_fallback := _resolver_actor_context()
 	stage5_foreign_fallback["current_stage"] = 5
 	stage5_foreign_fallback["boss_idle_sheet"] = foreign_texture

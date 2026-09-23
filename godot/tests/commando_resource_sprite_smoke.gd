@@ -5,6 +5,8 @@ const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const BattleUpdateEffectsSpriteContextBuilder := preload("res://scripts/core/battle_update_effects_sprite_context_builder.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const BattleSkillIconPaths := preload("res://scripts/resources/battle_skill_icon_paths.gd")
+const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
 
 const COMMANDO_PLAYER_PATHS := [
 	"res://assets/sprites/characters/commando/base_grip/commando_base_grip_idle_back_gemini_v1.png",
@@ -34,6 +36,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_direct_asset_loads()
 	_verify_resource_contexts()
+	_verify_orb_consumers_follow_battle_registry()
 
 	if _failures.is_empty():
 		print("commando_resource_sprite_smoke: ok")
@@ -60,6 +63,36 @@ func _verify_direct_asset_loads() -> void:
 		_expect(texture != null, "%s should load as a Commando skill icon" % path)
 		_expect(covered_ids.has(skill_id), "%s should be covered by the runtime icon renderer" % skill_id)
 		_expect(icon_renderer.has_icon(skill_id), "%s should load through the runtime icon renderer" % skill_id)
+
+
+# 호란 무공 구슬(2026-09-23): 전투 HUD 등록부가 환격전 구슬로 바뀐 뒤에도 퍽 카드 사본과 선택 화면
+# 미리보기가 옛 구슬을 가리키고 있었다. 소비처는 전부 등록부와 같은 경로여야 한다.
+func _verify_orb_consumers_follow_battle_registry() -> void:
+	for skill_id in COMMANDO_ICON_IDS:
+		var registry_path := str(BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS.get(skill_id, ""))
+		_expect(not registry_path.is_empty(), "%s must be registered in the battle HUD orb table" % skill_id)
+		_expect(
+			str(RuntimePerkIconRenderer.SKILL_ICON_PATHS.get(skill_id, "")) == registry_path,
+			"%s perk-card orb must match the battle HUD orb (%s)" % [skill_id, registry_path]
+		)
+	for firearm_id in ["commando_pistol", "ak47", "net_gun", "fire_support"]:
+		_expect(
+			str(BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS[firearm_id]).ends_with("_hwangyeok_v1.png"),
+			"%s battle orb must be the Hwangyeok redesign" % firearm_id
+		)
+	var soldier: Dictionary = {}
+	for character in CharacterSelectData.get_characters():
+		if str((character as Dictionary).get("id", "")) == "soldier":
+			soldier = character
+	var preview_ids: Array = soldier.get("skill_preview_ids", [])
+	var preview_paths: Array = soldier.get("skill_icon_paths", [])
+	_expect(not preview_ids.is_empty() and preview_ids.size() == preview_paths.size(), "Horan select preview must list one orb per preview skill")
+	for index in range(mini(preview_ids.size(), preview_paths.size())):
+		var preview_id := str(preview_ids[index])
+		_expect(
+			str(preview_paths[index]) == str(BattleSkillIconPaths.COMMANDO_SKILL_ICON_PATHS.get(preview_id, "")),
+			"Horan select preview orb %d (%s) must match the battle HUD orb" % [index, preview_id]
+		)
 
 
 func _verify_resource_contexts() -> void:

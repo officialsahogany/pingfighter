@@ -140,8 +140,20 @@ static func _resolve_player(context: Dictionary, slot: Dictionary) -> bool:
 		)
 		draw_size = _get_vector2(context, "player_directional_dash_draw_size", DEFAULT_PLAYER_DRAW_SIZE)
 	else:
+		# 호란 트윈스틱 조준(2026-09-22): 전투의 대기·걷기는 회화 조준 띠 시트다. 옛 대기·걷기 키
+		# (기본 그립 시트)는 은퇴한 옛 캐릭터를 그리므로 실전 렌더러와 같이 조준 시트를 먼저 쓴다.
+		# 무기 오버레이는 리플레이 슬롯(텍스처 하나)에 없어 몸만 그린다.
+		if bool(context.get("commando_aim_active", false)):
+			texture = _get_texture(context, "commando_aim_sheet")
+			if texture != null:
+				frame = int(context.get("commando_aim_frame", 0))
+				frame_count = 8
+				grid_cols = 4
+				grid_rows = 2
+				has_grid_contract = true
+				draw_size = _get_vector2(context, "player_idle_draw_size", DEFAULT_PLAYER_DRAW_SIZE)
 		var moving: bool = absf(float(context.get("player_speed", 0.0))) > 0.2
-		if moving:
+		if moving and texture == null:
 			var walk_key := "player_walk_left_texture" if direction < 0 else "player_walk_right_texture"
 			texture = _get_texture(context, walk_key)
 			frame = int(context.get("player_sprite_frame", 0))

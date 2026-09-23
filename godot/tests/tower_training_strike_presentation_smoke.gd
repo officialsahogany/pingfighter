@@ -38,9 +38,9 @@ const CHARACTER_LEGS := {
 		"contact_frame": 4,
 	},
 	"soldier": {
-		"motion_kind": "commando_pistol_fire",
+		"motion_kind": "commando_club_strike",
 		"weapon_kind": "firearm",
-		"source_key": "commando_player_pistol_fire_sheet",
+		"source_key": "commando_player_attack_sheet",
 		"contact_msec": 360,
 		"contact_frame": 4,
 	},
@@ -207,6 +207,11 @@ func _verify_all_character_motion_legs() -> void:
 		_expect(str(idle_debug.get("sprite_source_key", "")) == str(expected.get("source_key", "")), "%s must resolve the production cache key" % character_type)
 		_expect(bool(idle_debug.get("asset_present", false)), "%s approved source texture must be present" % character_type)
 		_expect(_has_resolved_sprite(idle_model), "%s idle must draw a visible production sprite" % character_type)
+		if character_type == "soldier":
+			# 호란 수련장(2026-09-23): 옛 기본 그립 대기 시트(은퇴한 옛 캐릭터)가 아니라 회화 곤봉 타격 시트의 정자세 칸.
+			var idle_sprite: Dictionary = idle_model.get("sprite", {})
+			_expect(idle_sprite.get("texture", null) == texture_cache["commando_player_attack_sheet"], "Horan dojo idle must draw the painted club-strike sheet")
+			_expect(idle_sprite.get("texture", null) != texture_cache["commando_player_idle_sheet"], "Horan dojo idle must not draw the retired base-grip idle sheet")
 
 		state.set_clock_msec_for_tests(1000)
 		_expect(state.start(), "%s card strike must start" % character_type)
