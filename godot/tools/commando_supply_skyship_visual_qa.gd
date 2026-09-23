@@ -10,16 +10,28 @@ extends SceneTree
 #   3) 전장 상단(y=0)과 좌우 밖으로 새지 않는다(고도 56 + 148 드로우).
 #   4) 추락 프레임이 기울되 뒤집히지 않는다(한지 기구는 가라앉는다): 마지막 프레임의
 #      기울기 각도를 실측해 상한(26도) 안인지 본다.
+#   5) 투하 물자(v2 보자기 궤짝, 사용자 2026-09-23): 생산 draw() 경로로 그린 궤짝이 줍기 판정
+#      상자(40x30, pos 중심)를 채우고, 궤짝 바닥이 판정 상자 바닥과 맞으며(화면 접촉 = 줍기),
+#      낙하산이 궤짝 위(pos-48)에 있다. 강한 임계로 재서 종류별 색 글로(옅은 알파)는 세지 않는다.
 # 캡처는 육안 검수용으로 저장한다.
 
 const SpriteRenderer := preload("res://scripts/characters/commando_supply_drop_aircraft_sprite_renderer.gd")
 const Lifecycle := preload("res://scripts/characters/commando_supply_drop_aircraft_lifecycle_state.gd")
 const SupplyDropState := preload("res://scripts/characters/commando_supply_drop_state.gd")
+const Presentation := preload("res://scripts/characters/commando_supply_drop_presentation_renderer.gd")
+const Collectible := preload("res://scripts/characters/commando_supply_drop_collectible_state.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const FIELD := Vector2(1334.0, 750.0)
 const FLIGHT_FRAME_TIMES := [0.0, 0.18, 0.42, 0.66, 0.90]
 const CRASH_FRAME_TIMES := [0.0, 0.5, 1.0, 1.4]
+# 하늘 두 개(현장 아이템 청록 / 대여 화기 금색 글로), 숲 한 개 — 두 배경 대비 모두에서 판정한다.
+const PAYLOAD_DROPS := [
+	{"pos": Vector2(300.0, 250.0), "type": "field_item"},
+	{"pos": Vector2(667.0, 250.0), "type": "rental_weapon"},
+	{"pos": Vector2(1034.0, 560.0), "type": "field_item"},
+]
+const STRONG_DELTA := 0.10
 
 var _failures: Array[String] = []
 var _metrics: Dictionary = {}
@@ -47,6 +59,8 @@ class CaptureCanvas:
 		draw_rect(Rect2(Vector2(0.0, FIELD.y * 0.5), Vector2(FIELD.x, FIELD.y * 0.5)), Color(0.12, 0.18, 0.14), true)
 		if mode == "flight":
 			_draw_flight()
+		elif mode == "payload":
+			_draw_payload()
 		else:
 			_draw_crash()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -56,6 +70,12 @@ class CaptureCanvas:
 		for i in range(FLIGHT_FRAME_TIMES.size()):
 			var pos := Vector2(step * float(i + 1), Lifecycle.AIRCRAFT_ALTITUDE_Y)
 			SpriteRenderer.draw_sprite(self, pos, "left_to_right", 0.0, false, float(FLIGHT_FRAME_TIMES[i]), 0.0, 0.09375)
+
+	func _draw_payload() -> void:
+		var drops: Array = []
+		for entry in PAYLOAD_DROPS:
+			drops.append({"pos": entry.pos, "type": entry.type, "active": true})
+		Presentation.draw(self, {"collectible_drops": drops})
 
 	func _draw_crash() -> void:
 		var step: float = FIELD.x / float(CRASH_FRAME_TIMES.size() + 1)
@@ -82,10 +102,12 @@ func _run() -> void:
 
 	var flight_image: Image = await _capture(root_window, canvas, "flight")
 	var crash_image: Image = await _capture(root_window, canvas, "crash")
-	if flight_image == null or crash_image == null:
+	var payload_image: Image = await _capture(root_window, canvas, "payload")
+	if flight_image == null or crash_image == null or payload_image == null:
 		_failures.append("Vulkan capture was empty")
 	else:
 		_verify(flight_image, crash_image, canvas)
+		_verify_payload(payload_image, canvas)
 
 	canvas.queue_free()
 	await process_frame
@@ -177,6 +199,86 @@ func _verify(flight: Image, crash: Image, canvas: Object) -> void:
 	_metrics["crash_tilt_deg"] = "%.1f" % Lifecycle.AIRCRAFT_CRASH_ROTATION_MAX_DEGREES
 
 
+func _verify_payload(image: Image, canvas: Object) -> void:
+	var scale: float = canvas.render_scale
+	var offset: Vector2 = canvas.game_offset
+	var sky := Color(0.58, 0.70, 0.80)
+	var forest := Color(0.12, 0.18, 0.14)
+	var worst_box_fill := 1.0
+	var worst_canopy_fill := 1.0
+	var worst_bottom_gap := 0.0
+	for entry in PAYLOAD_DROPS:
+		var pos: Vector2 = entry.pos
+		var box := Rect2(pos - Collectible.COLLECTIBLE_DROP_BOX_SIZE * 0.5, Collectible.COLLECTIBLE_DROP_BOX_SIZE)
+		# 판정 상자 안쪽 2px 은 제외(궤짝 36x29 가 40x30 상자 안에 들어가므로 가장자리는 원래 비어 있다).
+		var box_inner: Rect2i = _to_screen(box.grow_individual(-2.0, -1.0, -2.0, -1.0), offset, scale)
+		var box_fill: float = float(_count_strong(image, box_inner, sky, forest)) / float(maxi(1, box_inner.size.x * box_inner.size.y))
+		worst_box_fill = minf(worst_box_fill, box_fill)
+		if box_fill < 0.70:
+			_failures.append("payload %s: crate fills only %.1f%% of the 40x30 pickup box" % [str(pos), box_fill * 100.0])
+		var canopy := Rect2(pos + Presentation.SUPPLY_PAYLOAD_CANOPY_CENTER_OFFSET - Vector2(18.0, 9.0), Vector2(36.0, 18.0))
+		var canopy_rect: Rect2i = _to_screen(canopy, offset, scale)
+		var canopy_fill: float = float(_count_strong(image, canopy_rect, sky, forest)) / float(maxi(1, canopy_rect.size.x * canopy_rect.size.y))
+		worst_canopy_fill = minf(worst_canopy_fill, canopy_fill)
+		if canopy_fill < 0.60:
+			_failures.append("payload %s: canopy missing above the crate (%.1f%%)" % [str(pos), canopy_fill * 100.0])
+		# 궤짝 바닥: 궤짝 폭 안에서 강한 내용이 있는 가장 아래 행.
+		var column := Rect2(pos - Vector2(16.0, 0.0), Vector2(32.0, 40.0))
+		var bounds: Rect2i = _strong_bounds(image, _to_screen(column, offset, scale), sky, forest)
+		if bounds.size.y <= 0:
+			_failures.append("payload %s: no crate body below pos" % str(pos))
+			continue
+		var bottom_game: float = (float(bounds.end.y) - offset.y) / scale
+		var gap: float = bottom_game - box.end.y
+		worst_bottom_gap = gap if absf(gap) > absf(worst_bottom_gap) else worst_bottom_gap
+		if absf(gap) > 3.0:
+			_failures.append("payload %s: crate bottom %.1f vs pickup box bottom %.1f (gap %.1f)" % [str(pos), bottom_game, box.end.y, gap])
+	_metrics["payload_box_fill"] = "%.2f" % worst_box_fill
+	_metrics["payload_canopy_fill"] = "%.2f" % worst_canopy_fill
+	_metrics["payload_bottom_gap"] = "%.1f" % worst_bottom_gap
+
+
+func _is_strong(color: Color, sky: Color, forest: Color) -> bool:
+	var base: Color = sky
+	if _dist(color, forest) < _dist(color, sky):
+		base = forest
+	if _dist(color, LETTERBOX) < _dist(color, base):
+		base = LETTERBOX
+	return _dist(color, base) > STRONG_DELTA
+
+
+func _dist(a: Color, b: Color) -> float:
+	return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
+
+
+func _count_strong(image: Image, rect: Rect2i, sky: Color, forest: Color) -> int:
+	var count := 0
+	var size: Vector2i = image.get_size()
+	for y in range(maxi(0, rect.position.y), mini(size.y, rect.end.y)):
+		for x in range(maxi(0, rect.position.x), mini(size.x, rect.end.x)):
+			if _is_strong(image.get_pixel(x, y), sky, forest):
+				count += 1
+	return count
+
+
+func _strong_bounds(image: Image, rect: Rect2i, sky: Color, forest: Color) -> Rect2i:
+	var min_y := 1 << 30
+	var max_y := -1
+	var size: Vector2i = image.get_size()
+	for y in range(maxi(0, rect.position.y), mini(size.y, rect.end.y)):
+		var row_hits := 0
+		for x in range(maxi(0, rect.position.x), mini(size.x, rect.end.x)):
+			if _is_strong(image.get_pixel(x, y), sky, forest):
+				row_hits += 1
+		# 한 행의 1/4 이상이 강한 내용일 때만 몸통 행으로 센다(밧줄·잡티 제외).
+		if row_hits * 4 >= rect.size.x:
+			min_y = mini(min_y, y)
+			max_y = maxi(max_y, y)
+	if max_y < 0:
+		return Rect2i()
+	return Rect2i(Vector2i(rect.position.x, min_y), Vector2i(rect.size.x, max_y - min_y + 1))
+
+
 func _to_screen(rect_game: Rect2, offset: Vector2, scale: float) -> Rect2i:
 	return Rect2i(
 		Vector2i((rect_game.position * scale + offset).round()),
@@ -232,7 +334,7 @@ func _content_bounds(image: Image, rect: Rect2i, sky: Color, forest: Color) -> R
 
 func _format_metrics() -> String:
 	var parts: Array[String] = []
-	for key in ["flight_min_lit", "band_fill", "flight_top_y", "crash_min_lit", "crash_tilt_deg"]:
+	for key in ["flight_min_lit", "band_fill", "flight_top_y", "crash_min_lit", "crash_tilt_deg", "payload_box_fill", "payload_canopy_fill", "payload_bottom_gap"]:
 		parts.append("%s=%s" % [key, str(_metrics.get(key, "?"))])
 	return " ".join(parts)
 

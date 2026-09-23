@@ -191,7 +191,7 @@ func _verify_parachute_vfx_pipeline() -> void:
 	_expect(int(plan.get("parachute_texture_layers", 0)) >= 6, "drop and collectible parachutes should both be counted in the remaster plan")
 	var payload_status: Dictionary = _supply_state.build_payload_sprite_status()
 	_expect(bool(payload_status.get("active_loaded", false)), "supply payload parachute crate sprite should load")
-	_expect(str(payload_status.get("path", "")).ends_with("commando_supply_parachute_crate_imagegen_v1.png"), "supply payload should use the generated parachute crate PNG")
+	_expect(str(payload_status.get("path", "")).ends_with("commando_supply_parachute_crate_autosprite_v2.png"), "supply payload should use the generated parachute crate PNG")
 	_verify_host_status("collectible")
 
 

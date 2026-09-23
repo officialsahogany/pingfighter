@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://skbhn1fwqldq"
-path="res://.godot/imported/commando_supply_parachute_crate_imagegen_v1.png-8562e467fc616e2bb410aae92210bda9.ctex"
+uid="uid://dul12h8rypqlg"
+path="res://.godot/imported/commando_supply_parachute_crate_autosprite_v2.png-dca8a80148b3ed4bac2d038bc66f8b08.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/effects/commando_supply_drop/commando_supply_parachute_crate_imagegen_v1.png"
-dest_files=["res://.godot/imported/commando_supply_parachute_crate_imagegen_v1.png-8562e467fc616e2bb410aae92210bda9.ctex"]
+source_file="res://assets/sprites/effects/commando_supply_drop/commando_supply_parachute_crate_autosprite_v2.png"
+dest_files=["res://.godot/imported/commando_supply_parachute_crate_autosprite_v2.png-dca8a80148b3ed4bac2d038bc66f8b08.ctex"]
 
 [params]
 

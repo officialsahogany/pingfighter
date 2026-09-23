@@ -8,9 +8,17 @@ const CommandoSupplyDropEffectState := preload("res://scripts/characters/command
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const DROP_EFFECT_SECONDS := CommandoSupplyDropEffectState.DROP_EFFECT_SECONDS
-const SUPPLY_PAYLOAD_SPRITE_PATH := "res://assets/sprites/effects/commando_supply_drop/commando_supply_parachute_crate_imagegen_v1.png"
+# v2(사용자 2026-09-23): 픽셀 군용 낙하산 상자 → 한지 낙하산에 매단 보자기 궤짝(해동청 비행선과 같은 아트).
+# 512 캔버스 안에서 궤짝 몸통이 줍기 판정 상자(40x30, pos 중심)와 같은 자리·크기(36x29)에 오도록 배치했고,
+# 오프셋 -24 는 그 배치의 짝이다: 화면에서 궤짝이 패들에 닿는 순간 = 줍기가 발동하는 순간.
+const SUPPLY_PAYLOAD_SPRITE_PATH := "res://assets/sprites/effects/commando_supply_drop/commando_supply_parachute_crate_autosprite_v2.png"
 const SUPPLY_PAYLOAD_DRAW_SIZE := Vector2(84.0, 84.0)
-const SUPPLY_PAYLOAD_DRAW_OFFSET := Vector2(0.0, -14.0)
+const SUPPLY_PAYLOAD_DRAW_OFFSET := Vector2(0.0, -24.0)
+# 같은 배치의 실측 기준점(pos 기준, 그리기 px): 낙하산 중심 (0.9, -48.6)·폭 46.8, 궤짝 중심 (-0.1, 0.1).
+# 종류별 색 글로(현장 아이템 청록 / 대여 화기 금색)가 그림의 낙하산·궤짝 위에 앉도록 이 값을 쓴다.
+const SUPPLY_PAYLOAD_CANOPY_CENTER_OFFSET := Vector2(0.0, -48.0)
+const SUPPLY_PAYLOAD_CANOPY_GLOW_RADIUS := 26.0
+const SUPPLY_PAYLOAD_CRATE_CENTER_OFFSET := Vector2.ZERO
 
 static var _supply_payload_texture: Texture2D = null
 static var _supply_payload_texture_checked := false
@@ -166,10 +174,10 @@ static func _draw_parachute_texture_layer(canvas: CanvasItem, drop: Dictionary, 
 		alpha = clamp(float(drop.get("life", 0.0)) / duration, 0.0, 1.0) * 0.42
 	var payload_type: String = str(drop.get("type", ""))
 	var payload_color := Color(0.54, 0.90, 1.0, 1.0) if payload_type == "field_item" else Color(0.95, 0.82, 0.44, 1.0)
-	var canopy_pos := pos + Vector2(0.0, -28.0)
-	var box_pos := pos + Vector2(0.0, 8.0)
+	var canopy_pos := pos + SUPPLY_PAYLOAD_CANOPY_CENTER_OFFSET
+	var box_pos := pos + SUPPLY_PAYLOAD_CRATE_CENTER_OFFSET
 	ImpactFlareTextureCache.draw_glow(canvas, box_pos, 46.0, payload_color, alpha * 0.16)
-	ImpactShockwaveTextureCache.draw_full_ring(canvas, canopy_pos, 34.0, payload_color, alpha * 0.16)
+	ImpactShockwaveTextureCache.draw_full_ring(canvas, canopy_pos, SUPPLY_PAYLOAD_CANOPY_GLOW_RADIUS, payload_color, alpha * 0.16)
 	ImpactFlareTextureCache.draw_sparkle(canvas, box_pos, 24.0, Color(1.0, 0.96, 0.64, 1.0), alpha * 0.24)
 
 

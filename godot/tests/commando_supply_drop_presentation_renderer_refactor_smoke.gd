@@ -110,9 +110,10 @@ func _verify_payload_sprite_status() -> void:
 	var status: Dictionary = CommandoSupplyDropPresentationRenderer.build_payload_sprite_status()
 	_expect(bool(status.get("sprite_pipeline", false)), "presentation renderer should expose the payload sprite pipeline")
 	_expect(bool(status.get("active_loaded", false)), "presentation renderer should load the payload sprite")
-	_expect(str(status.get("path", "")).ends_with("commando_supply_parachute_crate_imagegen_v1.png"), "presentation renderer should own the payload sprite path")
+	_expect(str(status.get("path", "")).ends_with("commando_supply_parachute_crate_autosprite_v2.png"), "presentation renderer should own the payload sprite path")
 	_expect(status.get("draw_size", Vector2.ZERO) == Vector2(84.0, 84.0), "presentation renderer should preserve payload draw size")
-	_expect(status.get("draw_offset", Vector2.ZERO) == Vector2(0.0, -14.0), "presentation renderer should preserve payload draw offset")
+	# v2 보자기 궤짝 배치의 짝(궤짝 몸통 = 줍기 판정 상자). 아트를 바꾸면 이 값도 같이 바뀐다.
+	_expect(status.get("draw_offset", Vector2.ZERO) == Vector2(0.0, -24.0), "presentation renderer should keep the payload draw offset paired with the v2 crate layout")
 
 
 func _verify_production_context_facade() -> void:
