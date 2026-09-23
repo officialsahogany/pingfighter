@@ -30,11 +30,9 @@ func build_obstacles(width: float, height: float, context: Dictionary) -> Array[
 		result.append(_circle("skill_orb_%d" % index, anchors.skill_orb_centers[index], FieldLayout.PLAYER_SKILL_ORB_RADIUS))
 	result.append(_circle("player_dash", anchors.player_dash_center, FieldLayout.PILLAR_ORB_RADIUS_BASE))
 	result.append(_circle("boss_orb", anchors.boss_orb_center, FieldLayout.PILLAR_ORB_RADIUS_BASE))
-	var item_rects: Array[Rect2] = []
-	for index in range(anchors.item_slot_rects.size()):
-		var rect: Rect2 = anchors.item_slot_rects[index]
-		item_rects.append(rect)
-		result.append({"id": "item_slot_%d" % index, "shape": "rect", "rect": rect})
+	var item_rects := resolve_item_slot_rects(anchors, capacity)
+	for index in range(item_rects.size()):
+		result.append({"id": "item_slot_%d" % index, "shape": "rect", "rect": item_rects[index]})
 	_append_caps(result, "item_tray_cap", anchors.item_tray_rect, item_rects)
 	_append_tray_backwall(result, "item_tray_backwall", anchors.item_tray_rect, width)
 	var card_rects: Array[Rect2] = []
@@ -52,6 +50,20 @@ func build_obstacles(width: float, height: float, context: Dictionary) -> Array[
 	_obstacles = result
 	build_count += 1
 	return _obstacles
+
+# 슬롯 면은 필드 앵커가 싣는 `item_slot_rects` 를 쓴다(아이템 창 페이징이면 보이는 칸과 이동 줄 오프셋까지 반영).
+# 그 키가 없는 앵커(페이징 이전 생산자)에서는 같은 격자(트레이 안쪽 4px, 44px 간격, 42px 칸)를 용량만큼 만든다.
+# 8칸 이하에서는 두 결과가 같다. 6c878a6a9 가 소비 쪽만 착지해 HEAD 에서는 키 접근 오류로 장애물 빌드가 통째로 끊겼다.
+static func resolve_item_slot_rects(anchors: Dictionary, capacity: int) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if anchors.has("item_slot_rects"):
+		for rect: Rect2 in anchors["item_slot_rects"]:
+			rects.append(rect)
+		return rects
+	var tray: Rect2 = anchors.get("item_tray_rect", Rect2())
+	for index in range(capacity):
+		rects.append(Rect2(tray.position + Vector2(4, 4 + index * 44), Vector2(42, 42)))
+	return rects
 
 # 트레이 뒤 통로 봉쇄(사용자 요청 2026-09-22 "액티브 아이템 슬롯도 벽처럼"): 아이템 트레이는 오른쪽 프레임에서
 # 34px 떨어져 있어 공(지름 28.6)이 겨우 들어가는 통로가 생기고, 그 안에 들어간 공은 벽과 트레이 사이를 프레임마다

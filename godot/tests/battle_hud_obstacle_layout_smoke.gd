@@ -65,7 +65,26 @@ func _init() -> void:
 	_test_ai_context(fixture, expanded.hud_obstacles)
 	_test_tray_backwall_blocks_corridor()
 	_test_active_forms(fixture)
+	_test_item_slot_rect_sources()
 	_finish()
+
+# 슬롯 면의 출처(2026-09-23): 필드 앵커에 `item_slot_rects` 가 있으면 그대로(페이징 창의 이동 줄 오프셋 포함),
+# 없으면 페이징 이전 격자를 용량만큼. 6c878a6a9 는 소비 쪽만 착지해 키가 없는 HEAD 에서 빌드가 오류로 끊겼다.
+func _test_item_slot_rect_sources() -> void:
+	var tray := Rect2(1250, 280, 50, 182)
+	var legacy := Layout.resolve_item_slot_rects({"item_tray_rect": tray}, 4)
+	_expect(legacy.size() == 4, "anchors without item_slot_rects fall back to one face per capacity slot")
+	for index in range(legacy.size()):
+		_expect(legacy[index] == Rect2(tray.position + Vector2(4, 4 + index * 44), Vector2(42, 42)), "fallback face %d keeps the pre-paging grid" % index)
+		_expect(tray.encloses(legacy[index]), "fallback face %d stays inside the tray" % index)
+	var paged: Array[Rect2] = [Rect2(1254, 304, 42, 42), Rect2(1254, 348, 42, 42)]
+	var published := Layout.resolve_item_slot_rects({"item_tray_rect": tray, "item_slot_rects": paged}, 9)
+	_expect(published == paged, "published item_slot_rects win over the capacity grid (paged window offsets)")
+	var field := Field.get_field_anchors(1334, 750, "smasher", 5, 3, 48.0)
+	var faces := Layout.resolve_item_slot_rects(field, 3)
+	_expect(faces.size() == 3, "live field anchors resolve three faces for capacity 3")
+	for face in faces:
+		_expect((field.item_tray_rect as Rect2).encloses(face), "live field face stays inside the drawn tray")
 
 # 아이템 트레이 뒤 통로는 실제 공 경로에서 벽처럼 동작해야 한다(사용자 보고 2026-09-22: "슬롯에 맞으면 튕기지 않고
 # 계속 미끄러진다" = 트레이와 프레임 사이 34px 통로에서 벽↔트레이를 프레임마다 튕기며 내려갔다).
