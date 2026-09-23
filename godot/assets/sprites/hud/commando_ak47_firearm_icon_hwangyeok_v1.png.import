@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3xn1ekd36opv"
 path.bptc="res://.godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.bptc.ctex"
+path.astc="res://.godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_ak47_firearm_icon_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.bptc.ctex", "res://.godot/imported/commando_ak47_firearm_icon_hwangyeok_v1.png-a5ce1406b2b9733ee314fdaca949f510.astc.ctex"]
 
 [params]
 

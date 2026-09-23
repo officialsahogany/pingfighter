@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://duc36tolen0wf"
 path.bptc="res://.godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.bptc.ctex"
+path.astc="res://.godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_beretta_firearm_icon_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.bptc.ctex", "res://.godot/imported/commando_beretta_firearm_icon_hwangyeok_v1.png-79c3ba458a4bd4f9b6c2331de64253fb.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpeq6s4evsoq4"
 path.bptc="res://.godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.bptc.ctex"
+path.astc="res://.godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.bptc.ctex", "res://.godot/imported/commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png-b6636ff6dd53006557cda7b449ff6d1a.astc.ctex"]
 
 [params]
 

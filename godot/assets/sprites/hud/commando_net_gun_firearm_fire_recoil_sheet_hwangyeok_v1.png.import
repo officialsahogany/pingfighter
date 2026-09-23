@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccyielgj3dmlk"
 path.bptc="res://.godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.bptc.ctex"
+path.astc="res://.godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.bptc.ctex", "res://.godot/imported/commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png-59c0dfc6c8b1ff44961904d72ff4ded1.astc.ctex"]
 
 [params]
 

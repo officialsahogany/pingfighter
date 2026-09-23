@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b54wxi5ftiv7h"
 path.bptc="res://.godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.bptc.ctex"
+path.astc="res://.godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.bptc.ctex", "res://.godot/imported/commando_ak47_firearm_fire_recoil_sheet_hwangyeok_v1.png-cc6b5ab6f89345b3ff74f53d03112a92.astc.ctex"]
 
 [params]
 

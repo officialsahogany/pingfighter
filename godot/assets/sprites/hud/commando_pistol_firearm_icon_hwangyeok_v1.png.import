@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtq8s288lgjej"
 path.bptc="res://.godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.bptc.ctex"
+path.astc="res://.godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/hud/commando_pistol_firearm_icon_hwangyeok_v1.png"
-dest_files=["res://.godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.bptc.ctex"]
+dest_files=["res://.godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.bptc.ctex", "res://.godot/imported/commando_pistol_firearm_icon_hwangyeok_v1.png-7a95e800ed1095eb9d2054e404fce8a6.astc.ctex"]
 
 [params]
 
