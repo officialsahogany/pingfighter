@@ -8,6 +8,7 @@ const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const BallFrameMotionController := preload("res://scripts/ball/ball_frame_motion_controller.gd")
 const BallMotionEventProcessor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
 
@@ -187,6 +188,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	# 여기 오지 않으므로 홀드 중 분신 정지 계약도 유지된다.
 	frame_motion_controller.apply_smasher_void_phantom_decoys(scene, fps_scale, frame_context, frame_deps)
 	var stage_collision_start: int = _perf_begin(perf_logger)
+	var pre_collision_vel := _get_vector2(scene, "ball_vel", Vector2.ZERO)
 	_process_stage_background_collision(scene, frame_context, frame_deps)
 	_process_stage1_balloon_collision(scene, frame_context, frame_deps)
 	_process_commando_supply_drop_collision(scene, frame_context, frame_deps)
@@ -196,6 +198,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	frame_motion_controller.apply_smasher_wheel_collision(scene, frame_context, frame_deps)
 	frame_motion_controller.apply_shield_kiting_collision(scene, fps_scale, frame_context, frame_deps)
 	frame_motion_controller.apply_dash_spirit_collision(scene, frame_context, frame_deps)
+	# 스텝 뒤 충돌(스테이지 장애물·풍선·보급 상자·화기·테트로미노·아카무·휠·방패·대시 정령)이 공 방향을 바꿨으면 그 반사가
+	# 공을 소유한다. 벽 뱅크샷 대기를 접어 다음 커브 틱이 공을 그 장애물로 되돌리지 않게 한다(대기 소유권 규칙).
+	BallWallBankShotLane.end_pending_if_redirected(frame_deps, pre_collision_vel, _get_vector2(scene, "ball_vel", pre_collision_vel))
 	_perf_end(perf_logger, "ball.update.stage_collision", stage_collision_start)
 	if power_smashing_parabola_active and not _is_speed_limit_disabled(frame_context):
 		frame_motion_controller.apply_power_smash_speed_limit(
@@ -245,6 +250,8 @@ func _apply_dalji_vision_chosik(scene: Dictionary, context: Dictionary, deps: Di
 			scene[key] = result[key]
 	if not bool(result.get("dalji_vision_reflected", false)):
 		return false
+	# 팽이 타격은 새 뱅크샷의 무장이다: 공 하나에 뱅크샷 하나, 가장 최근 무장이 공을 소유한다(세린 검기 대기는 접는다).
+	BallWallBankShotLane.end_pending_all(deps, state)
 	var ball_intensity: Object = deps.get("ball_intensity", null)
 	if ball_intensity != null:
 		if ball_intensity.has_method("register_contact"):

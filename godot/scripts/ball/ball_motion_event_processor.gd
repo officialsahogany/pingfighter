@@ -26,6 +26,19 @@ const OVERDRIVE_REFLECTION_EVENTS := {
 	"stage5_danhong_talisman": true,
 }
 
+# 벽 뱅크샷 대기(연환팽이·세린 검기)를 자기 처리기가 직접 소비하거나 접는 이벤트. 나머지 이벤트는 공 방향을 바꿨으면
+# step_motion 이 대기를 접는다(BallWallBankShotLane 의 대기 소유권 규칙).
+const BANK_SHOT_SELF_RESOLVED_EVENTS := {
+	"none": true,
+	"wall": true,
+	"sand_terrain": true,
+	"hud_obstacle": true,
+	"player_paddle": true,
+	"boss_paddle": true,
+	"player_scored": true,
+	"boss_scored": true,
+}
+
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 
 
@@ -59,6 +72,7 @@ func step_motion(
 	if bool(step_context.get("hud_obstacle_pierce_boss_side", false)):
 		_register_hud_pierce_flash(scene, step_context, context, deps)
 
+	var pre_event_vel := _get_vector2(scene, "ball_vel", Vector2.ZERO)
 	var event: String = str(step_result.get("event", "none"))
 	var hud_hits: Object = deps.get("hud_obstacle_hit_state", null)
 	if hud_hits != null:
@@ -126,6 +140,10 @@ func step_motion(
 	elif event == "boss_scored":
 		_close_perk_fusion_overload_cap(scene)
 		outcome = "boss"
+	# 벽 뱅크샷 대기 소유권(2026-09-23): 위 처리기가 공 방향을 바꿨으면(아이템 배리어·스테이지 장애물·트램펄린 받기 등)
+	# 그 반사가 공을 소유한다. 대기를 접지 않으면 다음 커브 틱이 공을 그 면으로 되돌려 같은 곳에 다시 부딪힌다.
+	if not BANK_SHOT_SELF_RESOLVED_EVENTS.has(event):
+		BallWallBankShotLane.end_pending_if_redirected(deps, pre_event_vel, _get_vector2(scene, "ball_vel", pre_event_vel))
 	if outcome.is_empty() and int(context.get("current_stage", 0)) == 5 and str(context.get("stage_boss_variant", "")) == "mukhyeon":
 		var mirror_state: Object = deps.get("stage5_hongryun_state", null) as Object
 		if mirror_state != null and mirror_state.has_method("resolve_mukhyeon_player_hits"):
@@ -145,8 +163,19 @@ func step_motion(
 
 
 func _process_sand_terrain(step_result: Dictionary, scene: Dictionary, deps: Dictionary) -> void:
+	var pre_contact_vel := _get_vector2(scene, "ball_vel", Vector2.ZERO)
 	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
-	scene["ball_vel"] = _get_vector2(step_result, "ball_vel", _get_vector2(scene, "ball_vel", Vector2.ZERO))
+	scene["ball_vel"] = _get_vector2(step_result, "ball_vel", pre_contact_vel)
+	# 벽 뱅크샷 대기(2026-09-23): 좌우 벽에 붙은 모래 둑은 그 쪽 벽을 대신한다(스테퍼가 벽보다 먼저 판정). 그 쪽에 무장된
+	# 소유자가 벽 가속으로 소비하고, 소비가 없으면(위·아래 모래 포함) 방향이 바뀐 반사가 대기를 접는다.
+	var sand_side := str(step_result.get("side", ""))
+	var bank_shot_result: Dictionary = {}
+	if sand_side == "left" or sand_side == "right":
+		bank_shot_result = BallWallBankShotLane.consume_at_wall(deps, _get_vector2(scene, "ball_vel", pre_contact_vel), sand_side, pre_contact_vel.length(), float(scene.get("ball_impact_boost", 1.0)))
+	if bank_shot_result.is_empty():
+		BallWallBankShotLane.end_pending_if_redirected(deps, pre_contact_vel, _get_vector2(scene, "ball_vel", pre_contact_vel))
+	else:
+		scene.merge(bank_shot_result, true)
 	var impact_speed: float = float(step_result.get("impact_speed", scene["ball_vel"].length()))
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_wall_hit"):
@@ -471,6 +500,23 @@ func _process_hud_obstacle(step_result: Dictionary, scene: Dictionary, context: 
 	var wall_controller: Object = deps.get("wall_bounce_controller", null)
 	if pocket_roll.is_empty() and wall_controller != null and wall_controller.has_method("process_hud_side_bounce"):
 		reflected = _get_vector2(wall_controller.process_hud_side_bounce(reflected, normal, int(context.get("current_msec", Time.get_ticks_msec()))), "ball_vel", reflected)
+	# 벽 뱅크샷 대기(2026-09-23, 사용자 보고 "액티브 아이템 슬롯에 맞으면 튕기지 않고 계속 미끄러진다"): 대기 중 커브는
+	# 매 프레임 방향을 설정하므로, 여기서 정리하지 않으면 다음 틱이 반사된 공을 같은 장애물로 되돌린다.
+	# 액티브 아이템 트레이(슬롯·캡·백월)는 그쪽 벽을 대신한다. 그 쪽에 무장된 소유자가 1회 벽 가속으로 소비하고
+	# (밑면은 위에서 정한 모서리 위치를 두고 발사 방향만 레인 출구가 된다), 다른 쪽에 무장됐으면 대기만 접는다.
+	# 그 밖의 HUD 장애물(기력·활주 구슬, 초식구슬, 보스 구슬·카드·캡)은 자기 반사·눌림·방출을 그대로 두고 대기만 접는다
+	# (큰 구슬은 자체 +30%·상승 방출이 있어 벽 가속을 겹치지 않는다). 세린 관통 공은 보스 쪽 장애물에서 이벤트가 없다.
+	if HudBumperDwell.is_item_tray(obstacle_id):
+		var tray_x := obstacle_center.x if obstacle_center != Vector2.INF else _get_vector2(scene, "ball_pos", Vector2.ZERO).x
+		var tray_side := "right" if tray_x >= float(context.get("width", 760.0)) * 0.5 else "left"
+		var bank_shot_result: Dictionary = BallWallBankShotLane.consume_at_wall(deps, reflected, tray_side, velocity.length(), float(scene.get("ball_impact_boost", 1.0)))
+		if bank_shot_result.is_empty():
+			BallWallBankShotLane.end_pending_all(deps)
+		else:
+			scene.merge(bank_shot_result, true)
+			reflected = _get_vector2(bank_shot_result, "ball_vel", reflected)
+	else:
+		BallWallBankShotLane.end_pending_all(deps)
 	scene["ball_vel"] = reflected
 	# 피드백28 A2(2026-09-17): 풍운천선무 반격 공이 보스 대신 HUD 장애물(스킬카드·아이템 트레이 등)에 먼저 닿으면 벽 판정이
 	# 아니라서 회선(빙글빙글)이 걸리지 않고 힘없이 떨어졌다. 무장된 회선 권리는 보스 가드와 같은 방식으로 여기서 소비한다
@@ -674,6 +720,9 @@ func _process_paddle(
 	if result.is_empty():
 		return false
 	if bool(step_result.get("is_player", false)):
+		# 플레이어 반사(패들·분신·잔상)가 공을 새로 소유한다: 벽 전 재타격은 대기 중인 벽 뱅크샷을 접는다(연환팽이 포함.
+		# 세린 검기 레인은 post-hit 핸들러가 이미 통째로 비운다). 접지 않으면 커브가 반사된 공을 다시 벽 쪽으로 돌린다.
+		BallWallBankShotLane.end_pending_all(deps)
 		_record_highlight_paddle_hit(true, step_result, result, context, deps)
 		if is_afterimage_hit:
 			_consume_warp_gate_afterimage(step_result, scene, context, deps)
@@ -705,6 +754,9 @@ func _process_paddle(
 		return false
 	_record_highlight_paddle_hit(false, step_result, result, context, deps)
 	_restore_perk_fusion_thunder_drive_after_boss_guard(scene, deps)
+	# 벽 전 보스 가드도 대기를 접는다(연환팽이 포함): 되돌아오는 공을 커브가 다시 보스 쪽 장애물로 몰지 않게. 복원보다
+	# 먼저 접어야 연환팽이가 접힐 때 넘긴 타격 전 속도(누적 +50% 팽이 가속 제거)가 바로 이 가드에서 적용된다.
+	BallWallBankShotLane.end_pending_all(deps)
 	_restore_dalji_vision_wall_boost_after_boss_guard(scene, deps)
 	# 보스가 가드하면 벽력추진 효과 종료. 커밋된 정상 보스 반사만 인정한다
 	# (아카무 무형화 / 빈 결과는 위에서 이미 걸러졌다). reset() 이후의

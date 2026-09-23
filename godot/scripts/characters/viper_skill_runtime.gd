@@ -534,6 +534,8 @@ func consume_boss_guard_wall_speed_restore_effective_speed() -> float:
 func is_blade_wall_bank_shot_pending() -> bool: return blade_wall_bank_shot.is_pending()
 func get_blade_wall_bank_shot_snapshot() -> Dictionary: return blade_wall_bank_shot.get_snapshot()
 func clear_blade_wall_bank_shot() -> void: blade_wall_bank_shot.clear()
+# 벽 전에 다른 접촉이 공을 소유하면(HUD 구슬·보스 쪽 장애물·패들·스테이지 장애물) 커브·벽 가속만 접는다. 복원 속도·캡 창 유지.
+func end_pending_wall_bank_shot() -> void: blade_wall_bank_shot.fold_pending()
 func is_phantom_kick_speed_limit_disabled() -> bool: return phantom_kick_speed_limit_disabled
 func get_boss_ai_context() -> Dictionary:
 	var context: Dictionary = context_builder.build_boss_ai_context(self)

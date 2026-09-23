@@ -357,6 +357,8 @@ func apply_hud_orb_recoil_launch(scene: Dictionary, context: Dictionary, deps: D
 	)
 	if result.is_empty():
 		return
+	# 활주 반동 발사는 _process_hud_obstacle 을 거치지 않는 HUD 발사라 여기서 벽 뱅크샷 대기를 접는다(대기 소유권 규칙).
+	BallWallBankShotLane.end_pending_all(deps)
 	var launch_vel := _get_vector2(result, "ball_vel", Vector2.ZERO)
 	if not bool(result.get("override", false)):
 		scene["ball_vel"] = launch_vel

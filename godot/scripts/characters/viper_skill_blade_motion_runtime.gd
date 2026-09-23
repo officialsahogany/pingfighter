@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 
 
 static func try_phase2_followup_activation(runtime: Object, up_edge: bool, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary, now_msec: int, constants: Dictionary) -> Dictionary:
@@ -199,6 +200,12 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 		var bank_shot: Dictionary = _arm_wall_bank_shot(runtime, ball_pos, ball_vel, next_vel, context, constants)
 		if not bank_shot.is_empty():
 			next_vel = _get_vector2(bank_shot.get("ball_vel", next_vel), next_vel)
+		else:
+			# 중앙 타격은 직선 발사가 방향을 소유한다: 앞선 가장자리 타격이 남긴 대기 뱅크샷도 접는다(2026-09-23).
+			var own_lane: Object = runtime.get("blade_wall_bank_shot")
+			own_lane.clear_pending()
+		# 공 하나에 뱅크샷 하나, 가장 최근 타격이 공을 소유한다: 다른 소유자(연환팽이)의 대기는 접는다.
+		BallWallBankShotLane.end_pending_all(deps, runtime)
 	# 검기 타격은 방향을 온전히 소유한다: 직선(중앙 타격)이든 뱅크샷이든 이전 타격이 남긴 공유 커브 레인
 	# (무영보/무영발/핵심반전)이 매 프레임 회전을 덧씌우지 못하게 접는다.
 	runtime.shadow_curve_active = false

@@ -142,6 +142,7 @@ func _run() -> void:
 	_test_dark_blade_bank_shot_and_boss_guard_before_wall()
 	_test_player_rehit_and_round_reset_clear_lane()
 	_test_full_ball_controller_wall_boost_then_player_rehit()
+	_test_item_slots_consume_bank_shot()
 	_test_dalji_lane_parity_after_extraction()
 	if _failed:
 		quit(1)
@@ -257,10 +258,26 @@ func _test_lane_owner_lookup() -> void:
 	var owners: Array = BallWallBankShotLane.owners({"dalji_vision_chosik_state": dalji, "viper_skill_runtime": runtime, "other": RefCounted.new()}, "consume_wall_rebound_speed_boost")
 	_expect(owners.size() == 2 and owners[0] == dalji and owners[1] == runtime, "both bank-shot owners should be discovered in BANK_SHOT_OWNER_DEP_KEYS order")
 	_expect(BallWallBankShotLane.owners({"viper_skill_runtime": RefCounted.new()}, "apply_wallward_curve").is_empty(), "objects without the lane API must not be treated as owners")
-	for method_name: String in ["apply_wallward_curve", "consume_wall_rebound_speed_boost", "advance_ball_motion_modifiers", "get_boosted_ball_speed_cap", "consume_boss_guard_wall_speed_restore_effective_speed"]:
+	for method_name: String in ["apply_wallward_curve", "consume_wall_rebound_speed_boost", "advance_ball_motion_modifiers", "get_boosted_ball_speed_cap", "consume_boss_guard_wall_speed_restore_effective_speed", "end_pending_wall_bank_shot"]:
 		_expect(runtime.has_method(method_name) and dalji.has_method(method_name), "both owners should expose the shared lane method %s" % method_name)
 	_expect(not runtime.is_blade_wall_bank_shot_pending(), "a fresh Viper runtime has no pending bank shot")
 	_expect(runtime.get_boosted_ball_speed_cap() == 0.0, "a fresh Viper runtime opens no bank-shot speed cap")
+	# 대기 접기(end_pending_wall_bank_shot)는 커브·벽 가속만 끝낸다: 캡 창과 이미 저장된 가드 복원 속도는 남는다.
+	# 통째로 비우는 clear_blade_wall_bank_shot 과 다르다(플레이어 재타격·라운드 리셋 전용).
+	for owner: Object in [runtime, dalji]:
+		var lane: Object = owner.get("blade_wall_bank_shot") if owner == runtime else owner.get("_bank_shot")
+		lane.arm("left", 20.0, 10.0, 0.5, Vector2(300.0, 500.0), FIELD_WIDTH)
+		var consumed: Dictionary = lane.consume_wall_rebound_speed_boost(Vector2(-20.0, 0.0), "left", 20.0, 1.0)
+		_expect(not consumed.is_empty(), "fixture: the first arm is consumed at its wall")
+		lane.arm("right", 18.0, 9.0, 0.5, Vector2(300.0, 500.0), FIELD_WIDTH)
+		var cap_before: float = owner.get_boosted_ball_speed_cap()
+		var restore_before: float = float(lane.get_snapshot().get("boss_guard_restore_effective_speed", 0.0))
+		_expect(lane.is_pending() and cap_before > 0.0 and restore_before > 0.0, "fixture: a second arm is pending with an open cap and a stored restore")
+		owner.end_pending_wall_bank_shot()
+		_expect(not lane.is_pending(), "end_pending_wall_bank_shot folds the pending curve")
+		_expect_close(owner.get_boosted_ball_speed_cap(), cap_before, "end_pending_wall_bank_shot keeps the cap window")
+		_expect_close(float(lane.get_snapshot().get("boss_guard_restore_effective_speed", 0.0)), restore_before, "end_pending_wall_bank_shot keeps the stored boss-guard restore")
+		_expect(lane.get_snapshot().get("last_curve_direction", Vector2.ONE) == Vector2.ZERO, "a folded lane forgets its backstop direction")
 
 
 # 월영참(air): 왼쪽으로 낮게 날아온 공을 검기가 맞힘 → 왼쪽 벽으로 포물선 → 벽 +30% → 보스 가드 복원.
@@ -478,7 +495,8 @@ func _test_full_ball_controller_wall_boost_then_player_rehit() -> void:
 
 # advance_frames > 0 이면 공을 멀리 두고 검기를 그만큼 올려보낸 뒤 맞힌다(혈영참 사거리 500 → 상반부 타격 픽스처).
 # edge_t: 검기 폭 안에서의 타격 위치(-1 왼쪽 끝 ~ 0 중앙 ~ +1 오른쪽 끝). 뱅크샷 레그는 가장자리(±0.9)로 때려야 무장한다.
-func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_frames: int = 0, edge_t: float = 0.9) -> Dictionary:
+# extra_deps: 검기 타격 경로 deps 에 더할 항목(예: 대기 중인 연환팽이 상태 → 새 검기 무장이 그 대기를 접는지 본다).
+func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_frames: int = 0, edge_t: float = 0.9, field_width: float = FIELD_WIDTH, extra_deps: Dictionary = {}) -> Dictionary:
 	var runtime: Object = ViperSkillRuntime.new()
 	var input := FakeInput.new()
 	var deps := {
@@ -492,13 +510,14 @@ func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_fr
 		"viper_skill_runtime": runtime,
 		"runtime_perk_state": FakePerkState.new(),
 	}
+	deps.merge(extra_deps, true)
 	var config := {
 		"selected_character_type": "viper",
 		"ball_active": true,
-		"width": FIELD_WIDTH,
+		"width": field_width,
 		"height": FIELD_HEIGHT,
 		"play_left": 0.0,
-		"play_right": FIELD_WIDTH,
+		"play_right": field_width,
 		"paddle_width": 155.0,
 		"paddle_height": 50.0,
 		"player_floor_y": 680.0,
@@ -506,7 +525,7 @@ func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_fr
 		"ball_size": 28.6,
 		"special_gauge": 500.0,
 	}
-	var player_pos := Vector2(302.5, 560.0)
+	var player_pos := Vector2(field_width * 0.5 - 77.5, 560.0)
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, deps)
 	_expect(bool(result.get("activated", false)) and str(result.get("skill_name", "")) == "blade_rush", "Moon Shadow Slash should activate on an airborne W edge")
@@ -544,6 +563,56 @@ func _fire_blade_and_hit(dark_mode: bool, incoming_ball_vel: Vector2, advance_fr
 	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
 	_expect(result.has("ball_vel"), "the blade hitbox should strike the ball")
 	return {"runtime": runtime, "deps": deps, "config": config, "ball_pos": ball_pos, "launch_vel": _get_vector2(result, "ball_vel", Vector2.ZERO)}
+
+
+# 액티브 아이템 슬롯 = 오른쪽 벽(사용자 요청 2026-09-22 "슬롯도 벽처럼", 코덱스 수정 2026-09-23): 대기 중인 뱅크샷은
+# 슬롯 접촉에서 1회 벽 가속으로 소비되고, 다음 틱 커브가 공을 슬롯으로 되돌리지 않는다. 실궤적·다른 HUD 장애물 분류는
+# wall_bank_shot_contact_fold_smoke 가 맡는다.
+func _test_item_slots_consume_bank_shot() -> void:
+	for dark_mode: bool in [false, true]:
+		for edge_t: float in [0.0, 0.55, 1.0]:
+			for slot_index in range(3):
+				var leg := _fire_blade_and_hit(dark_mode, Vector2(14.0, -4.0), 0, edge_t, 1334.0)
+				var runtime: Object = leg.runtime
+				var ball := BallFixture.new(1334.0)
+				ball.context.selected_character_type = "viper"
+				ball.context.current_msec = 1000
+				ball.deps.viper_skill_runtime = runtime
+				var slot_id := "item_slot_%d" % slot_index
+				var rect := Rect2()
+				for obstacle: Dictionary in ball.context.hud_obstacles:
+					if str(obstacle.id) == slot_id:
+						rect = obstacle.rect
+				_expect(rect.has_area(), "fixture: production slot rectangle exists")
+				var label := "dark=%s edge=%.2f %s" % [dark_mode, edge_t, slot_id]
+				var armed := edge_t != 0.0
+				_expect(runtime.is_blade_wall_bank_shot_pending() == armed, "%s precondition: only an edge hit leaves the bank shot pending" % label)
+				var armed_upward_ratio := float(runtime.get_blade_wall_bank_shot_snapshot().get("pending_wall_upward_ratio", 0.0))
+				var launch: Vector2 = leg.launch_vel
+				ball.stepper.last_result = {}
+				var result := ball.launch(Vector2(rect.position.x - 14.3 - 2.0, rect.get_center().y), launch)
+				_expect(str(result.get("event", "")) == "hud_obstacle" and str(result.get("obstacle_id", "")) == slot_id, "%s hits the actual slot through BallUpdateController" % label)
+				var reflected: Vector2 = ball.context.ball_vel
+				_expect(reflected.x < 0.0 and reflected.y < 0.0, "%s exits left and upward: %s" % [label, reflected])
+				_expect(not runtime.is_blade_wall_bank_shot_pending(), "%s consumes the pending bank shot at the slot" % label)
+				# 복원 속도는 접촉 직후 스냅샷에서 읽는다(뒤의 추가 소비 호출이 저장하는 값과 섞이지 않게).
+				var restore_after_contact := float(runtime.get_blade_wall_bank_shot_snapshot().get("boss_guard_restore_effective_speed", 0.0))
+				_expect_close(restore_after_contact, Vector2(14.0, -4.0).length() if armed else 0.0, "%s stores the pre-hit boss-guard restore at the slot itself" % label)
+				var expected_mult := float(runtime.get_blade_wall_bank_shot_snapshot().wall_rebound_mult) if armed else 1.0
+				_expect_close(reflected.length(), launch.length() * expected_mult, "%s applies the wall boost once" % label, 0.5)
+				if armed:
+					_expect(reflected.normalized().dot(Vector2(-1.0, -armed_upward_ratio).normalized()) > 0.9999, "%s leaves along the lane wall exit (-1, -%.2f): %s" % [label, armed_upward_ratio, reflected])
+				var contacts := 1
+				for _frame in range(8):
+					ball.stepper.last_result = {}
+					result = ball.tick()
+					if str(result.get("event", "")) == "hud_obstacle":
+						contacts += 1
+					_expect(float(ball.context.ball_vel.x) < 0.0, "%s keeps moving away on subsequent ticks" % label)
+				_expect(contacts == 1, "%s must not be curved back into the tray (%d contacts)" % [label, contacts])
+				_expect(runtime.consume_wall_rebound_speed_boost(reflected, "right").is_empty(), "%s cannot boost again at the outer wall" % label)
+				var restored: float = runtime.consume_boss_guard_wall_speed_restore_effective_speed()
+				_expect_close(restored, Vector2(14.0, -4.0).length() if armed else 0.0, "%s retains the pre-hit boss-guard restore" % label)
 
 
 func _expect(condition: bool, message: String) -> void:

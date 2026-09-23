@@ -47,6 +47,11 @@ var _bank_shot: RefCounted = BallWallBankShotLane.new()
 var _field_width := FIELD_WIDTH
 
 
+func _init() -> void:
+	# 벽 전에 대기가 접혀도(구슬·패들·장애물) 누적 +50% 팽이 가속은 다음 보스 가드가 걷어낸다(연환팽이 원래 설계).
+	_bank_shot.fold_keeps_restore = true
+
+
 func update(
 	delta: float,
 	input_snapshot: Dictionary,
@@ -175,6 +180,12 @@ func advance_ball_motion_modifiers(fps_scale: float) -> void:
 
 func get_boosted_ball_speed_cap() -> float:
 	return _bank_shot.get_boosted_ball_speed_cap()
+
+
+# 벽 전에 다른 접촉이 공을 소유하면 커브·벽 가속을 접는다(캡 창 유지). 팽이 타격 전 속도는 다음 보스 가드 복원으로
+# 넘긴다(fold_keeps_restore). BallWallBankShotLane.end_pending_all 이 부른다.
+func end_pending_wall_bank_shot() -> void:
+	_bank_shot.fold_pending()
 
 
 func is_movement_locked() -> bool:

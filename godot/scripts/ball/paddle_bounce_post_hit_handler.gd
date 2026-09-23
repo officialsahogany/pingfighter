@@ -2,6 +2,7 @@ extends RefCounted
 
 const RicochetSlash := preload("res://scripts/characters/viper_skill_ricochet_slash_runtime.gd")
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
+const BallWallBankShotLane := preload("res://scripts/ball/ball_wall_bank_shot_lane.gd")
 const PaddleBounceEventRouter := preload("res://scripts/ball/paddle_bounce_event_router.gd")
 const PaddleBounceBossPostHitHandler := preload("res://scripts/ball/paddle_bounce_boss_post_hit_handler.gd")
 const PaddleBouncePlayerPostHitHandler := preload("res://scripts/ball/paddle_bounce_player_post_hit_handler.gd")
@@ -86,6 +87,9 @@ func apply(
 		# 검기 벽 뱅크샷(2026-09-22): 플레이어가 다시 치면 대기 중인 포물선·벽 가속·복원도 모두 끝난다.
 		if carry_runtime != null and carry_runtime.has_method("clear_blade_wall_bank_shot"):
 			carry_runtime.clear_blade_wall_bank_shot()
+		# 연환팽이 등 다른 벽 뱅크샷 소유자의 대기도 접는다(2026-09-23). 정상 패들 경로 밖에서 플레이어 반사를 확정하는
+		# 해제 경로(혼돈창·홍련 가드·신경타격 방출)도 이 핸들러를 지나므로 여기서 함께 덮인다.
+		BallWallBankShotLane.end_pending_all(deps)
 		var gauge_before_player_hit: float = special_gauge
 		# 신령환 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
 		# 히트로 게이지를 소진해 알약을 끌 수 있으므로, "접촉 시점" 활성 상태를
