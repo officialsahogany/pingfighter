@@ -1,15 +1,46 @@
 extends RefCounted
 
 const VictoryHighlightFrameCaptureState := preload("res://scripts/core/victory_highlight_frame_capture_state.gd")
+const TraditionalChrome := preload("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 
 const CAPTURE_SIZE := VictoryHighlightFrameCaptureState.CAPTURE_SIZE
 const CAPTURE_BYTE_COUNT := VictoryHighlightFrameCaptureState.CAPTURE_BYTE_COUNT
 const FRAME_DEADLINE_USEC := 13_888
 const FRAME_INDEX_EPSILON := 0.000001
 const GAME_RECT := Rect2(Vector2.ZERO, Vector2(760.0, 750.0))
-const TOP_COPY_SCRIM_RECT := Rect2(22.0, 22.0, 716.0, 88.0)
-const BOTTOM_COPY_SCRIM_RECT := Rect2(132.0, 628.0, 496.0, 102.0)
-const COPY_SCRIM_COLOR := Color(0.012, 0.008, 0.018, 0.46)
+# The transient title and subtitle each read over their own feathered
+# lacquer-ink wash, never a flat rectangle: over the bright recorded floor a
+# hard-edged band reads as a panel pasted onto the replay (user report
+# 2026-09-23). Each wash follows its own line's fade, so a subtitle-only clip
+# keeps no shadow where the title was. The persistent skip hint has no area
+# scrim at all; the base renderer backs its glyphs with a lacquer halo so
+# nothing darkens the player's lane for the whole replay.
+const TITLE_COPY_SCRIM_SIZE := Vector2(520.0, 88.0)
+const TITLE_COPY_SCRIM_CENTER_Y := 44.0
+const SUBTITLE_COPY_SCRIM_SIZE := Vector2(400.0, 72.0)
+const SUBTITLE_COPY_SCRIM_CENTER_Y := 90.0
+const TITLE_COPY_SCRIM_RECT := Rect2(
+	GAME_RECT.size.x * 0.5 - TITLE_COPY_SCRIM_SIZE.x * 0.5,
+	TITLE_COPY_SCRIM_CENTER_Y - TITLE_COPY_SCRIM_SIZE.y * 0.5,
+	TITLE_COPY_SCRIM_SIZE.x,
+	TITLE_COPY_SCRIM_SIZE.y
+)
+const SUBTITLE_COPY_SCRIM_RECT := Rect2(
+	GAME_RECT.size.x * 0.5 - SUBTITLE_COPY_SCRIM_SIZE.x * 0.5,
+	SUBTITLE_COPY_SCRIM_CENTER_Y - SUBTITLE_COPY_SCRIM_SIZE.y * 0.5,
+	SUBTITLE_COPY_SCRIM_SIZE.x,
+	SUBTITLE_COPY_SCRIM_SIZE.y
+)
+# The brass title over the stone wall needs the deeper wash. The subtitle
+# carries its own glyph halo, so its wash only calms the floor behind it and
+# never stacks into a darker band between the two lines.
+const TITLE_COPY_SCRIM_ALPHA := 0.54
+const SUBTITLE_COPY_SCRIM_ALPHA := 0.34
+const COPY_SCRIM_MASK_SIZE := Vector2i(96, 48)
+# Normalized super-ellipse distance: flat full-strength core under the glyphs,
+# smoothstep falloff to exactly zero on every mask border texel.
+const COPY_SCRIM_MASK_CORE := 0.35
+const COPY_SCRIM_MASK_POWER := 2.2
 const TITLE_HOLD_SEC := 0.80
 const TITLE_FADE_SEC := 0.25
 const SUBTITLE_HOLD_SEC := 0.60
@@ -18,12 +49,13 @@ const SUBTITLE_FADE_SEC := 0.20
 var _capture_size := CAPTURE_SIZE
 var _capture_byte_count := CAPTURE_BYTE_COUNT
 var _game_rect := GAME_RECT
-var _top_scrim_rect := TOP_COPY_SCRIM_RECT
-var _bottom_scrim_rect := BOTTOM_COPY_SCRIM_RECT
+var _title_scrim_rect := TITLE_COPY_SCRIM_RECT
+var _subtitle_scrim_rect := SUBTITLE_COPY_SCRIM_RECT
 var _base_renderer: Object = null
 var _image: Image = null
 var _texture: ImageTexture = null
 var _swap_material: ShaderMaterial = null
+var _copy_scrim_texture: CanvasTexture = null
 var _content_material: Material = null
 var _prepared_clip_id := -1
 var _prepared_frame_index := -1
@@ -45,6 +77,13 @@ func configure_base_renderer(renderer: Object) -> void:
 
 
 func prewarm_assets() -> void:
+	if _copy_scrim_texture == null:
+		_copy_scrim_texture = _build_copy_scrim_texture()
+		# A renderer instance's first prewarm runs in the stage loading step. Later
+		# calls come from the frame-lane revival during live play and must never
+		# re-rasterize copy glyphs; configure_for_clips re-checks the glyph key at
+		# victory start instead.
+		_prewarm_copy_glyphs()
 	if _texture != null:
 		return
 	var blank := PackedByteArray()
@@ -85,9 +124,20 @@ func configure_for_clips(clips: Array[Dictionary]) -> bool:
 		_capture_size = frame_size
 		_capture_byte_count = frame_size.x * frame_size.y * 4
 	_game_rect = Rect2(Vector2.ZERO, Vector2(frame_size))
-	_top_scrim_rect = Rect2(22.0, 22.0, float(frame_size.x) - 44.0, 88.0)
-	_bottom_scrim_rect = Rect2(float(frame_size.x) * 0.5 - 248.0, 628.0, 496.0, 102.0)
+	_title_scrim_rect = Rect2(
+		float(frame_size.x) * 0.5 - TITLE_COPY_SCRIM_SIZE.x * 0.5,
+		TITLE_COPY_SCRIM_RECT.position.y,
+		TITLE_COPY_SCRIM_SIZE.x,
+		TITLE_COPY_SCRIM_SIZE.y
+	)
+	_subtitle_scrim_rect = Rect2(
+		float(frame_size.x) * 0.5 - SUBTITLE_COPY_SCRIM_SIZE.x * 0.5,
+		SUBTITLE_COPY_SCRIM_RECT.position.y,
+		SUBTITLE_COPY_SCRIM_SIZE.x,
+		SUBTITLE_COPY_SCRIM_SIZE.y
+	)
 	prewarm_assets()
+	_prewarm_copy_glyphs()
 	if _base_renderer != null and _base_renderer.has_method("configure_game_size"):
 		_base_renderer.configure_game_size(Vector2(frame_size))
 	var format := int(frame_clip.get("frame_data_format", RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM))
@@ -279,22 +329,19 @@ func draw_overlay(canvas: CanvasItem, playback: Object) -> void:
 	var previous_subtitle_alpha := get_subtitle_alpha_for_tests(
 		maxf(0.0, float(playback.get_previous_clip_time()))
 	)
-	var top_scrim_alpha := 0.0
-	var bottom_scrim_alpha := 0.0
+	var frame_clip_alpha := 0.0
+	var subtitle_scrim_alpha := 0.0
 	if _clip_has_frames(previous_clip):
-		top_scrim_alpha += previous_alpha * maxf(title_alpha, previous_subtitle_alpha)
-		bottom_scrim_alpha += previous_alpha
+		frame_clip_alpha += previous_alpha
+		subtitle_scrim_alpha += previous_alpha * previous_subtitle_alpha
 	if _clip_has_frames(current_clip):
-		top_scrim_alpha += current_alpha * maxf(title_alpha, current_subtitle_alpha)
-		bottom_scrim_alpha += current_alpha
-	if top_scrim_alpha > 0.001:
-		var top_scrim_color := COPY_SCRIM_COLOR
-		top_scrim_color.a *= clampf(top_scrim_alpha, 0.0, 1.0)
-		canvas.draw_rect(_top_scrim_rect, top_scrim_color, true)
-	if bottom_scrim_alpha > 0.001:
-		var bottom_scrim_color := COPY_SCRIM_COLOR
-		bottom_scrim_color.a *= clampf(bottom_scrim_alpha, 0.0, 1.0)
-		canvas.draw_rect(_bottom_scrim_rect, bottom_scrim_color, true)
+		frame_clip_alpha += current_alpha
+		subtitle_scrim_alpha += current_alpha * current_subtitle_alpha
+	var title_scrim_alpha := frame_clip_alpha * title_alpha
+	if title_scrim_alpha > 0.001:
+		_draw_copy_scrim(canvas, _title_scrim_rect, TITLE_COPY_SCRIM_ALPHA * clampf(title_scrim_alpha, 0.0, 1.0))
+	if subtitle_scrim_alpha > 0.001:
+		_draw_copy_scrim(canvas, _subtitle_scrim_rect, SUBTITLE_COPY_SCRIM_ALPHA * clampf(subtitle_scrim_alpha, 0.0, 1.0))
 	_draw_clip_overlay(
 		canvas,
 		playback,
@@ -330,7 +377,73 @@ func get_frame_content_rect_for_tests() -> Rect2:
 
 
 func get_overlay_scrim_rects_for_tests() -> Array[Rect2]:
-	return [_top_scrim_rect, _bottom_scrim_rect]
+	return [_title_scrim_rect, _subtitle_scrim_rect]
+
+
+func get_copy_scrim_texture_filter_for_tests() -> int:
+	return int(_copy_scrim_texture.texture_filter) if _copy_scrim_texture != null else -1
+
+
+func get_copy_scrim_mask_for_tests() -> Image:
+	if _copy_scrim_texture == null or not (_copy_scrim_texture.diffuse_texture is ImageTexture):
+		return null
+	return (_copy_scrim_texture.diffuse_texture as ImageTexture).get_image()
+
+
+func _prewarm_copy_glyphs() -> void:
+	if _base_renderer != null and _base_renderer.has_method("prewarm_copy_glyphs"):
+		_base_renderer.prewarm_copy_glyphs(_get_copy_glyph_oversampling())
+
+
+static func _get_copy_glyph_oversampling() -> float:
+	# The replay host draws in the root viewport; its canvas_items stretch sets
+	# the font oversampling the replay copy is rasterized at.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return 0.0
+	return tree.root.get_oversampling()
+
+
+func _draw_copy_scrim(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
+	if _copy_scrim_texture == null:
+		return
+	var color := TraditionalChrome.LACQUER_BLACK
+	color.a = clampf(alpha, 0.0, 1.0)
+	canvas.draw_texture_rect(_copy_scrim_texture, rect, false, color)
+
+
+static func _build_copy_scrim_texture() -> CanvasTexture:
+	var size := COPY_SCRIM_MASK_SIZE
+	var bytes := PackedByteArray()
+	bytes.resize(size.x * size.y * 4)
+	bytes.fill(255)
+	# Texel centers span exactly -1..1, so every border texel lands on zero. The
+	# mask is symmetric in both axes: bake one quadrant and mirror it.
+	var u_terms := PackedFloat64Array()
+	u_terms.resize(size.x)
+	for x in range(size.x):
+		u_terms[x] = pow(absf(float(2 * x - (size.x - 1)) / float(size.x - 1)), COPY_SCRIM_MASK_POWER)
+	var inverse_power := 1.0 / COPY_SCRIM_MASK_POWER
+	for y in range((size.y + 1) >> 1):
+		var v_term := pow(absf(float(2 * y - (size.y - 1)) / float(size.y - 1)), COPY_SCRIM_MASK_POWER)
+		var mirror_y := size.y - 1 - y
+		for x in range((size.x + 1) >> 1):
+			var distance := pow(u_terms[x] + v_term, inverse_power)
+			var alpha_byte := int(round((1.0 - smoothstep(COPY_SCRIM_MASK_CORE, 1.0, distance)) * 255.0))
+			var mirror_x := size.x - 1 - x
+			bytes[(y * size.x + x) * 4 + 3] = alpha_byte
+			bytes[(y * size.x + mirror_x) * 4 + 3] = alpha_byte
+			bytes[(mirror_y * size.x + x) * 4 + 3] = alpha_byte
+			bytes[(mirror_y * size.x + mirror_x) * 4 + 3] = alpha_byte
+	var mask := ImageTexture.create_from_image(
+		Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
+	)
+	var texture := CanvasTexture.new()
+	texture.diffuse_texture = mask
+	# The mask is upscaled several times; an inherited nearest filter would
+	# turn the feather into visible steps.
+	texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	return texture
 
 
 func _draw_clip_overlay(

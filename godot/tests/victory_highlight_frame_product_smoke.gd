@@ -3,11 +3,14 @@ extends SceneTree
 const BattleBootResourcePrewarmController := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 const BattleSceneMatchFlowDriver := preload("res://scripts/core/battle_scene_match_flow_driver.gd")
 const GameplayCoreModuleCatalog := preload("res://scripts/resources/gameplay_core_module_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const PlayfieldWidthPolicy := preload("res://scripts/core/battle_playfield_width_policy.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 const VictoryHighlightFrameCaptureState := preload("res://scripts/core/victory_highlight_frame_capture_state.gd")
 const VictoryHighlightFrameRenderer := preload("res://scripts/core/victory_highlight_frame_renderer.gd")
 const VictoryHighlightPlaybackState := preload("res://scripts/core/victory_highlight_playback_state.gd")
 const VictoryHighlightRecorder := preload("res://scripts/core/victory_highlight_recorder.gd")
+const VictoryHighlightRenderer := preload("res://scripts/core/victory_highlight_renderer.gd")
 
 var _failures: Array[String] = []
 var _rewarm_modules: Dictionary = {}
@@ -278,6 +281,8 @@ func _test_overlay_fade_contract() -> void:
 		"frame subtitle must fade to zero over the following 0.2 seconds"
 	)
 	var frame_renderer := VictoryHighlightFrameRenderer.new()
+	var base_renderer := VictoryHighlightRenderer.new()
+	frame_renderer.configure_base_renderer(base_renderer)
 	_expect(
 		frame_renderer.get_frame_content_rect_for_tests() == Rect2(Vector2.ZERO, Vector2(760.0, 750.0)),
 		"frame replay destination must be the exact full 760x750 game canvas"
@@ -285,8 +290,152 @@ func _test_overlay_fade_contract() -> void:
 	var scrims: Array[Rect2] = frame_renderer.get_overlay_scrim_rects_for_tests()
 	_expect(
 		scrims.size() == 2
-		and scrims[0].get_area() + scrims[1].get_area() < 760.0 * 750.0 * 0.25,
-		"frame copy readability must use two local scrims instead of a fullscreen dark veil"
+		and scrims[0].get_area() + scrims[1].get_area() < 760.0 * 750.0 * 0.25
+		and scrims[0].end.y < 160.0
+		and scrims[1].end.y < 160.0
+		and scrims[0].get_center().y < scrims[1].get_center().y,
+		"frame copy readability must use separate local title and subtitle scrims and no persistent area scrim over the player's lane"
+	)
+	var recorder_labels: Array[String] = []
+	var recorder_script: Script = VictoryHighlightRecorder
+	var recorder_constants: Dictionary = recorder_script.get_script_constant_map()
+	for constant_name in recorder_constants:
+		if str(constant_name).begins_with("LABEL_"):
+			recorder_labels.append(str(recorder_constants[constant_name]))
+	var warmed_subtitle_keys: Array = VictoryHighlightRenderer.SUBTITLE_KEYS
+	var every_label_warmed := not recorder_labels.is_empty() and warmed_subtitle_keys.size() == recorder_labels.size()
+	for label in recorder_labels:
+		every_label_warmed = every_label_warmed and warmed_subtitle_keys.has(label)
+	_expect(every_label_warmed, "replay glyph prewarm must cover every recorder subtitle label")
+	_expect(
+		base_renderer.get_prewarmed_copy_glyph_language_for_tests().is_empty(),
+		"replay copy glyphs must stay cold until the frame lane prewarm runs"
+	)
+	# Glyph rasters are cached per font oversampling: force a non-unit viewport
+	# value so a hardcoded or dropped oversampling cannot pass vacuously in
+	# headless, and pin a Latin locale so every glyph lives in the fallback
+	# font's own size caches.
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
+	var original_oversampling_override := root.oversampling_override
+	root.oversampling_override = 1.75
+	var viewport_oversampling := root.get_oversampling()
+	frame_renderer.prewarm_assets()
+	_expect(
+		is_equal_approx(viewport_oversampling, 1.75)
+		and base_renderer.get_prewarmed_copy_glyph_language_for_tests() == LanguageSettings.LANGUAGE_ENGLISH
+		and is_equal_approx(base_renderer.get_prewarmed_copy_glyph_oversampling_for_tests(), viewport_oversampling),
+		"frame lane prewarm must warm the replay copy and skip-hint halo glyphs for the active language at the viewport's font oversampling"
+	)
+	var missing_cache_sizes := _missing_font_size_caches([
+		Vector2i(49, 0),
+		Vector2i(31, 0),
+		Vector2i(31, 5),
+		Vector2i(31, 10),
+		Vector2i(24, 0),
+		Vector2i(24, 5),
+		Vector2i(24, 10),
+	])
+	_expect(
+		missing_cache_sizes.is_empty(),
+		"replay title/subtitle/hint and both glyph halo passes must be rasterized into the 1.75x size caches the replay draws from (missing %s)" % str(missing_cache_sizes)
+	)
+	root.oversampling_override = 1.25
+	frame_renderer.prewarm_assets()
+	_expect(
+		is_equal_approx(base_renderer.get_prewarmed_copy_glyph_oversampling_for_tests(), 1.75),
+		"the frame-lane revival during live play must not re-rasterize replay copy glyphs"
+	)
+	var mask: Image = frame_renderer.get_copy_scrim_mask_for_tests()
+	_expect(mask != null and not mask.is_empty(), "prewarm must bake the feathered copy scrim mask before any replay draw")
+	if mask != null and not mask.is_empty():
+		_expect_feathered_copy_scrim_mask(mask)
+	_expect(
+		frame_renderer.get_copy_scrim_texture_filter_for_tests() == CanvasItem.TEXTURE_FILTER_LINEAR,
+		"the copy scrim mask must force linear sampling because the battle owner filters NEAREST"
+	)
+	var wide_frame_size := Vector2i(int(PlayfieldWidthPolicy.WIDE_PLAYFIELD_WIDTH), 750)
+	var wide_clips: Array[Dictionary] = [{
+		"frame_frames": [PackedByteArray([1, 2, 3, 4])],
+		"frame_size": wide_frame_size,
+	}]
+	_expect(
+		frame_renderer.configure_for_clips(wide_clips),
+		"wide full-bleed frame clips must configure the frame renderer"
+	)
+	_expect(
+		is_equal_approx(base_renderer.get_prewarmed_copy_glyph_oversampling_for_tests(), 1.25),
+		"victory start must re-warm replay copy glyphs when the viewport oversampling changed after loading"
+	)
+	root.oversampling_override = original_oversampling_override
+	LanguageSettings.set_test_locale_override("")
+	var wide_scrims: Array[Rect2] = frame_renderer.get_overlay_scrim_rects_for_tests()
+	_expect(
+		wide_scrims.size() == 2
+		and is_equal_approx(wide_scrims[0].get_center().x, wide_frame_size.x * 0.5)
+		and is_equal_approx(wide_scrims[1].get_center().x, wide_frame_size.x * 0.5)
+		and wide_scrims[0].size == scrims[0].size
+		and wide_scrims[1].size == scrims[1].size,
+		"wide frames must keep both copy scrims centered on the copy at their fixed size instead of spanning the field"
+	)
+
+
+func _missing_font_size_caches(expected: Array) -> Array:
+	var server := TextServerManager.get_primary_interface()
+	var present := {}
+	for font_rid in ThemeDB.fallback_font.get_rids():
+		for info in server.font_get_size_cache_info(font_rid):
+			if int(info.get("glyphs", 0)) > 0:
+				present[info.get("size_px", Vector2i.ZERO)] = true
+	var missing: Array = []
+	for size in expected:
+		if not present.has(size):
+			missing.append(size)
+	return missing
+
+
+func _expect_feathered_copy_scrim_mask(mask: Image) -> void:
+	var width := mask.get_width()
+	var height := mask.get_height()
+	var border_alpha := 0.0
+	for x in range(width):
+		border_alpha = maxf(border_alpha, maxf(mask.get_pixel(x, 0).a, mask.get_pixel(x, height - 1).a))
+	for y in range(height):
+		border_alpha = maxf(border_alpha, maxf(mask.get_pixel(0, y).a, mask.get_pixel(width - 1, y).a))
+	var center_x := width >> 1
+	var center_y := height >> 1
+	_expect(
+		is_zero_approx(border_alpha) and mask.get_pixel(center_x, center_y).a > 0.99,
+		"copy scrim mask must run from a full core to exactly zero on every border texel"
+	)
+	# Endpoints alone also admit an inset hard box or a near-step falloff, so the
+	# ramp itself must stay a feather: never brightening outward, gentle adjacent
+	# steps, and a real band of partial coverage.
+	var monotonic := true
+	var max_row_step := 0.0
+	for x in range(center_x, width - 1):
+		var inner := mask.get_pixel(x, center_y).a
+		var outer := mask.get_pixel(x + 1, center_y).a
+		monotonic = monotonic and outer <= inner + 0.001
+		max_row_step = maxf(max_row_step, inner - outer)
+	var max_column_step := 0.0
+	for y in range(center_y, height - 1):
+		var inner := mask.get_pixel(center_x, y).a
+		var outer := mask.get_pixel(center_x, y + 1).a
+		monotonic = monotonic and outer <= inner + 0.001
+		max_column_step = maxf(max_column_step, inner - outer)
+	var partial_texels := 0
+	for y in range(height):
+		for x in range(width):
+			var coverage := mask.get_pixel(x, y).a
+			if coverage > 0.1 and coverage < 0.9:
+				partial_texels += 1
+	_expect(
+		monotonic and max_row_step < 0.12 and max_column_step < 0.2 and partial_texels > 1000,
+		"copy scrim mask must fall off as a feather instead of a hard-edged or near-step box (row step %.3f, column step %.3f, partial texels %d)" % [
+			max_row_step,
+			max_column_step,
+			partial_texels,
+		]
 	)
 
 
@@ -458,9 +607,13 @@ func _test_same_stage_frame_lane_rewarm() -> void:
 	root.add_child(owner)
 	var capture := FakeRewarmFrameCapture.new()
 	var recorder := FakeRewarmRecorder.new()
+	var frame_renderer := VictoryHighlightFrameRenderer.new()
+	var base_renderer := VictoryHighlightRenderer.new()
 	_rewarm_modules = {
 		"victory_highlight_frame_capture_state": capture,
 		"victory_highlight_recorder": recorder,
+		"victory_highlight_frame_renderer": frame_renderer,
+		"victory_highlight_renderer": base_renderer,
 		# The cached-stage path also revalidates its battle-scoped mythic host.
 		"mythic_item_runtime": FakeRewarmMythicRuntime.new(),
 	}
@@ -476,6 +629,11 @@ func _test_same_stage_frame_lane_rewarm() -> void:
 		and recorder.attached_capture == capture,
 		"same-stage match entry must reattach and resume an unavailable frame lane before declaring prewarm complete"
 	)
+	_expect(
+		frame_renderer.get_copy_scrim_mask_for_tests() == null
+		and base_renderer.get_prewarmed_copy_glyph_language_for_tests().is_empty(),
+		"the frame renderer must stay cold until the production staged prewarm sees an available capture lane"
+	)
 	var second_complete := controller.prewarm_stage_runtime_resources_step(
 		owner,
 		Callable(self, "_get_rewarm_module")
@@ -486,6 +644,11 @@ func _test_same_stage_frame_lane_rewarm() -> void:
 		and capture.available
 		and recorder.attach_calls >= 2,
 		"same-stage frame-lane rewarm must finish through the production staged prewarm API"
+	)
+	_expect(
+		frame_renderer.get_copy_scrim_mask_for_tests() != null
+		and base_renderer.get_prewarmed_copy_glyph_language_for_tests() == LanguageSettings.get_language(),
+		"the production staged prewarm must own the copy scrim bake and replay glyph warm-up before any victory start"
 	)
 	_rewarm_modules.clear()
 	owner.free()

@@ -13,6 +13,24 @@ const CONTENT_OFFSET := Vector2(
 )
 const TITLE_KEY := "victory_highlight_title"
 const SKIP_HINT_KEY := "victory_highlight_skip_hint"
+const SUBTITLE_KEYS := ["victory_highlight_finisher", "victory_highlight_long_rally", "victory_highlight_clutch"]
+const TITLE_FONT_SIZE := 28
+const SUBTITLE_FONT_SIZE := 18
+const SKIP_HINT_FONT_SIZE := 14
+# Over a recorded frame the persistent skip hint and the subtitle are backed by
+# a stacked lacquer glyph halo instead of a deep area scrim: a scrim box/oval sat
+# on the player's lane for the whole replay, never fit long locales, and read as
+# a dark smudge behind the caption (user report 2026-09-23).
+const FRAME_GLYPH_HALO_OUTER_SIZE := 6
+const FRAME_GLYPH_HALO_OUTER_ALPHA := 0.24
+const FRAME_GLYPH_HALO_INNER_SIZE := 3
+const FRAME_GLYPH_HALO_INNER_ALPHA := 0.60
+const FRAME_HINT_ALPHA := 0.90
+# The clip-progress dots lost the dark bottom scrim they were tuned on. A dim
+# brass dot sinks into the ochre recorded floor, and a dark backing disc reads
+# as a ring, so the frame lane draws the inactive dot in pale hanji instead.
+const FRAME_INACTIVE_DOT_COLOR := TraditionalChrome.HANJI_LIGHT
+const FRAME_INACTIVE_DOT_ALPHA := 0.78
 const BALL_COLOR := Color(1.0, 0.93, 0.68, 1.0)
 const SILHOUETTE_COLOR := Color(0.34, 0.28, 0.24, 1.0)
 const SKIP_HOLD_GAUGE_RECT := Rect2(270.0, GAME_SIZE.y - 27.0, 220.0, 7.0)
@@ -21,12 +39,87 @@ const SKIP_HOLD_GAUGE_RECT := Rect2(270.0, GAME_SIZE.y - 27.0, 220.0, 7.0)
 var _game_size := GAME_SIZE
 var _content_offset := CONTENT_OFFSET
 var _skip_hold_gauge_rect := SKIP_HOLD_GAUGE_RECT
+var _copy_glyphs_prewarmed_language := ""
+var _copy_glyphs_prewarmed_oversampling := -1.0
 
 
 func configure_game_size(game_size: Vector2) -> void:
 	_game_size = game_size
 	_content_offset = Vector2(game_size.x * (1.0 - CONTENT_SCALE) * 0.5, CONTENT_TOP)
 	_skip_hold_gauge_rect = Rect2(game_size.x * 0.5 - 110.0, game_size.y - 27.0, 220.0, 7.0)
+
+
+func prewarm_copy_glyphs(oversampling: float = 0.0) -> void:
+	var language := LanguageSettings.get_language()
+	if language == _copy_glyphs_prewarmed_language and is_equal_approx(oversampling, _copy_glyphs_prewarmed_oversampling):
+		return
+	_copy_glyphs_prewarmed_language = language
+	_copy_glyphs_prewarmed_oversampling = oversampling
+	# Font's native canvas submissions materialize the same glyph/outline cache
+	# the replay bridges use, so the first replay frame does not rasterize the
+	# copy. Glyph rasters are keyed by oversampling, so the caller passes the
+	# viewport's value. This temporary RID never enters a visible canvas.
+	var font: Font = ThemeDB.fallback_font
+	var canvas_rid := RenderingServer.canvas_item_create()
+	_prewarm_copy_line(font, canvas_rid, LanguageSettings.translate(TITLE_KEY, "승리의 순간"), TITLE_FONT_SIZE, 0, oversampling)
+	for key in SUBTITLE_KEYS:
+		var label := LanguageSettings.translate(key, "결정타")
+		_prewarm_copy_line(font, canvas_rid, label, SUBTITLE_FONT_SIZE, 0, oversampling)
+		_prewarm_copy_line(font, canvas_rid, label, SUBTITLE_FONT_SIZE, FRAME_GLYPH_HALO_OUTER_SIZE, oversampling)
+		_prewarm_copy_line(font, canvas_rid, label, SUBTITLE_FONT_SIZE, FRAME_GLYPH_HALO_INNER_SIZE, oversampling)
+	var hint := LanguageSettings.translate(SKIP_HINT_KEY, "길게 눌러 건너뛰기")
+	_prewarm_copy_line(font, canvas_rid, hint, SKIP_HINT_FONT_SIZE, 0, oversampling)
+	_prewarm_copy_line(font, canvas_rid, hint, SKIP_HINT_FONT_SIZE, FRAME_GLYPH_HALO_OUTER_SIZE, oversampling)
+	_prewarm_copy_line(font, canvas_rid, hint, SKIP_HINT_FONT_SIZE, FRAME_GLYPH_HALO_INNER_SIZE, oversampling)
+	RenderingServer.free_rid(canvas_rid)
+
+
+func get_prewarmed_copy_glyph_language_for_tests() -> String:
+	return _copy_glyphs_prewarmed_language
+
+
+func get_prewarmed_copy_glyph_oversampling_for_tests() -> float:
+	return _copy_glyphs_prewarmed_oversampling
+
+
+func _prewarm_copy_line(
+	font: Font,
+	canvas_rid: RID,
+	text: String,
+	font_size: int,
+	outline_size: int,
+	oversampling: float
+) -> void:
+	var justification := TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND
+	if outline_size <= 0:
+		font.draw_string(
+			canvas_rid,
+			Vector2.ZERO,
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			font_size,
+			Color.WHITE,
+			justification,
+			TextServer.DIRECTION_AUTO,
+			TextServer.ORIENTATION_HORIZONTAL,
+			oversampling
+		)
+		return
+	font.draw_string_outline(
+		canvas_rid,
+		Vector2.ZERO,
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size,
+		outline_size,
+		Color.WHITE,
+		justification,
+		TextServer.DIRECTION_AUTO,
+		TextServer.ORIENTATION_HORIZONTAL,
+		oversampling
+	)
 
 
 func draw(canvas: CanvasItem, playback: Object) -> void:
@@ -119,8 +212,8 @@ func draw_frame_clip_overlay_for_replay(
 	if alpha <= 0.001:
 		return
 	_draw_title(canvas, alpha * clampf(title_alpha, 0.0, 1.0))
-	_draw_subtitle(canvas, clip, alpha * clampf(subtitle_alpha, 0.0, 1.0))
-	_draw_persistent_copy(canvas, alpha, clip_index, clip_count)
+	_draw_subtitle(canvas, clip, alpha * clampf(subtitle_alpha, 0.0, 1.0), true)
+	_draw_persistent_copy(canvas, alpha, clip_index, clip_count, true)
 
 
 func draw_skip_hold_progress_for_replay(canvas: CanvasItem, playback: Object) -> void:
@@ -292,23 +385,26 @@ func _draw_title(canvas: CanvasItem, alpha: float) -> void:
 		return
 	var font: Font = ThemeDB.fallback_font
 	var title := LanguageSettings.translate(TITLE_KEY, "승리의 순간")
-	_draw_centered_text(canvas, font, title, 54.0, 28, _with_alpha(TraditionalChrome.BRASS_LIGHT, alpha))
+	_draw_centered_text(canvas, font, title, 54.0, TITLE_FONT_SIZE, _with_alpha(TraditionalChrome.BRASS_LIGHT, alpha))
 
 
-func _draw_subtitle(canvas: CanvasItem, clip: Dictionary, alpha: float) -> void:
+func _draw_subtitle(canvas: CanvasItem, clip: Dictionary, alpha: float, glyph_halo: bool = false) -> void:
 	if alpha <= 0.001:
 		return
 	var font: Font = ThemeDB.fallback_font
 	var label_key: String = str(clip.get("label_key", "victory_highlight_finisher"))
 	var label := LanguageSettings.translate(label_key, "결정타")
-	_draw_centered_text(canvas, font, label, 96.0, 18, _with_alpha(Color.WHITE, 0.90 * alpha))
+	if glyph_halo:
+		_draw_glyph_halo(canvas, font, label, 96.0, SUBTITLE_FONT_SIZE, alpha)
+	_draw_centered_text(canvas, font, label, 96.0, SUBTITLE_FONT_SIZE, _with_alpha(Color.WHITE, 0.90 * alpha))
 
 
 func _draw_persistent_copy(
 	canvas: CanvasItem,
 	alpha: float,
 	clip_index: int,
-	clip_count: int
+	clip_count: int,
+	glyph_halo: bool = false
 ) -> void:
 	if alpha <= 0.001:
 		return
@@ -317,11 +413,20 @@ func _draw_persistent_copy(
 	var dot_y := _game_size.y - 94.0
 	var dot_start := _game_size.x * 0.5 - float(clip_count - 1) * 10.0
 	for index in range(clip_count):
-		var dot_color := TraditionalChrome.SEAL_RED if index == clip_index else TraditionalChrome.BRASS_LIGHT
-		var dot_alpha := 0.95 if index == clip_index else 0.34
-		canvas.draw_circle(Vector2(dot_start + float(index) * 20.0, dot_y), 4.0, _with_alpha(dot_color, dot_alpha * alpha))
+		var dot_center := Vector2(dot_start + float(index) * 20.0, dot_y)
+		var dot_color := TraditionalChrome.SEAL_RED
+		var dot_alpha := 0.95
+		if index != clip_index:
+			dot_color = FRAME_INACTIVE_DOT_COLOR if glyph_halo else TraditionalChrome.BRASS_LIGHT
+			dot_alpha = FRAME_INACTIVE_DOT_ALPHA if glyph_halo else 0.34
+		canvas.draw_circle(dot_center, 4.0, _with_alpha(dot_color, dot_alpha * alpha), true, -1.0, glyph_halo)
 	var hint := LanguageSettings.translate(SKIP_HINT_KEY, "길게 눌러 건너뛰기")
-	_draw_centered_text(canvas, font, hint, _game_size.y - 42.0, 14, _with_alpha(Color.WHITE, 0.64 * alpha))
+	var hint_baseline := _game_size.y - 42.0
+	if not glyph_halo:
+		_draw_centered_text(canvas, font, hint, hint_baseline, SKIP_HINT_FONT_SIZE, _with_alpha(Color.WHITE, 0.64 * alpha))
+		return
+	_draw_glyph_halo(canvas, font, hint, hint_baseline, SKIP_HINT_FONT_SIZE, alpha)
+	_draw_centered_text(canvas, font, hint, hint_baseline, SKIP_HINT_FONT_SIZE, _with_alpha(Color.WHITE, FRAME_HINT_ALPHA * alpha))
 
 
 func _draw_skip_hold_progress(canvas: CanvasItem, playback: Object) -> void:
@@ -338,6 +443,48 @@ func _draw_skip_hold_progress(canvas: CanvasItem, playback: Object) -> void:
 
 func _draw_centered_text(canvas: CanvasItem, font: Font, text: String, baseline_y: float, size: int, color: Color) -> void:
 	canvas.draw_string(font, Vector2(34.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, _game_size.x - 68.0, size, color)
+
+
+func _draw_glyph_halo(canvas: CanvasItem, font: Font, text: String, baseline_y: float, size: int, alpha: float) -> void:
+	_draw_centered_text_outline(
+		canvas,
+		font,
+		text,
+		baseline_y,
+		size,
+		FRAME_GLYPH_HALO_OUTER_SIZE,
+		_with_alpha(TraditionalChrome.LACQUER_BLACK, FRAME_GLYPH_HALO_OUTER_ALPHA * alpha)
+	)
+	_draw_centered_text_outline(
+		canvas,
+		font,
+		text,
+		baseline_y,
+		size,
+		FRAME_GLYPH_HALO_INNER_SIZE,
+		_with_alpha(TraditionalChrome.LACQUER_BLACK, FRAME_GLYPH_HALO_INNER_ALPHA * alpha)
+	)
+
+
+func _draw_centered_text_outline(
+	canvas: CanvasItem,
+	font: Font,
+	text: String,
+	baseline_y: float,
+	size: int,
+	outline_size: int,
+	color: Color
+) -> void:
+	canvas.draw_string_outline(
+		font,
+		Vector2(34.0, baseline_y),
+		text,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		_game_size.x - 68.0,
+		size,
+		outline_size,
+		color
+	)
 
 
 func get_content_transform_for_tests() -> Dictionary:

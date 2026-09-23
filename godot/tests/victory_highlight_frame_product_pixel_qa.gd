@@ -4,6 +4,7 @@ const VictoryHighlightFrameRenderer := preload("res://scripts/core/victory_highl
 const VictoryHighlightFrameCaptureState := preload("res://scripts/core/victory_highlight_frame_capture_state.gd")
 const VictoryHighlightPlaybackState := preload("res://scripts/core/victory_highlight_playback_state.gd")
 const VictoryHighlightRenderer := preload("res://scripts/core/victory_highlight_renderer.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
 const PLAYBACK_VIEW_SIZE := Vector2i(900, 750)
@@ -27,6 +28,34 @@ const COLOR_TL := Color(0.95, 0.02, 0.92, 1.0)
 const COLOR_TR := Color(0.02, 0.92, 0.95, 1.0)
 const COLOR_BL := Color(0.96, 0.88, 0.02, 1.0)
 const COLOR_BR := Color(0.02, 0.92, 0.08, 1.0)
+# Glyph-free probes inside the cores of the title and subtitle scrims (the QA
+# pins Korean copy, so they never depend on the saved user language). Each
+# probe gets zero coverage from the other line's scrim.
+const TITLE_SCRIM_CORE_PROBE := Vector2i(270, 44)
+const SUBTITLE_SCRIM_CORE_PROBE := Vector2i(280, 90)
+# Glyph-free gap between the two lines: overlapping washes must not stack into a
+# band darker than one title wash core.
+const COPY_GAP_PROBE_X := 370
+const COPY_GAP_PROBE_ROWS := Vector2i(62, 80)
+const COPY_GAP_MAX_EXCESS := 0.04
+const LACQUER_RED := 18.0 / 255.0
+# Same recorded quadrant, outside every scrim. Scrim darkening is measured
+# against it in the same frame so clip crossfades, which dim the whole frame,
+# neither fake a scrim nor hide one.
+const UNSCRIMMED_REFERENCE := Vector2i(100, 200)
+const SCRIM_PRESENT_MIN_DARKENING := 0.12
+const SCRIM_ABSENT_MAX_DARKENING := 0.03
+# A hard-edged box steps ~0.4 in one pixel. Linear sampling of the feathered
+# mask stays under ~0.005 horizontally and ~0.025 vertically, while nearest
+# sampling (the battle owner's inherited filter) steps ~0.022 horizontally.
+const SCRIM_EDGE_MAX_STEP_HORIZONTAL := 0.012
+const SCRIM_EDGE_MAX_STEP_VERTICAL := 0.05
+const SKIP_HINT_BAND := Rect2i(100, 682, 560, 34)
+# Everything below the clip dots: only the skip hint's own glyph halo may darken
+# the recorded frame here (no area scrim or plate on the player's lane).
+const BOTTOM_LANE_BAND := Rect2i(0, 666, 760, 84)
+const BOTTOM_LANE_HALO_RADIUS := 4
+const INACTIVE_DOT_PROBE := Vector2i(390, 656)
 
 var _failures: Array[String] = []
 var _capture_requests := 0
@@ -73,6 +102,7 @@ func _initialize() -> void:
 		quit(2)
 		return
 	Engine.set("max_fps", int(VictoryHighlightFrameCaptureState.MAX_CAPTURE_HZ))
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	call_deferred("_run")
 
 
@@ -86,6 +116,9 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	var owner := TestOwner.new()
+	# The production battle owner filters NEAREST (battle_scene_lifecycle.gd) and
+	# the replay host inherits it; mirror that so filter overrides stay sealed.
+	owner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	viewport.add_child(owner)
 	var base_renderer := VictoryHighlightRenderer.new()
 	var frame_renderer := VictoryHighlightFrameRenderer.new()
@@ -150,11 +183,32 @@ func _run() -> void:
 		)
 		_expect(
 			_color_near(image.get_pixel(100, 200), COLOR_TL),
-			"frame replay must stay undimmed outside the two local copy scrims"
+			"frame replay must stay undimmed outside the local copy scrims"
 		)
 		_expect(
-			image.get_pixel(30, 40).r < COLOR_TL.r * 0.75,
-			"title readability must come from a local top scrim"
+			_local_scrim_darkening(image, TITLE_SCRIM_CORE_PROBE) > SCRIM_PRESENT_MIN_DARKENING
+			and _local_scrim_darkening(image, SUBTITLE_SCRIM_CORE_PROBE) > SCRIM_PRESENT_MIN_DARKENING,
+			"title and subtitle readability must come from their local scrims"
+		)
+		var lane_darkened := _count_bottom_lane_darkened(image)
+		_expect(
+			lane_darkened <= 20,
+			"the persistent skip hint must not darken the recorded frame outside its glyph halo (%d darkened lane pixels)" % lane_darkened
+		)
+		var halo_darkened := _count_halo_darkened(image, SKIP_HINT_BAND)
+		_expect(
+			halo_darkened > 150,
+			"skip-hint readability must come from a lacquer glyph halo hugging the hint (%d halo pixels)" % halo_darkened
+		)
+		_expect_feathered_copy_scrims(image)
+		var reference_red := image.get_pixel(UNSCRIMMED_REFERENCE.x, UNSCRIMMED_REFERENCE.y).r
+		var single_core_darkening := VictoryHighlightFrameRenderer.TITLE_COPY_SCRIM_ALPHA * (reference_red - LACQUER_RED)
+		var gap_darkening := 0.0
+		for row in range(COPY_GAP_PROBE_ROWS.x, COPY_GAP_PROBE_ROWS.y):
+			gap_darkening = maxf(gap_darkening, _local_scrim_darkening(image, Vector2i(COPY_GAP_PROBE_X, row)))
+		_expect(
+			gap_darkening <= single_core_darkening + COPY_GAP_MAX_EXCESS,
+			"the title and subtitle scrims must not stack into a darker band between the lines (gap %.3f vs one core %.3f)" % [gap_darkening, single_core_darkening]
 		)
 		_expect(
 			_count_neutral_glyph(image, Rect2i(100, 24, 560, 80)) > 20
@@ -249,6 +303,7 @@ func _run() -> void:
 			_playback_skipped_frames,
 		]
 	)
+	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
 		print("victory_highlight_frame_product_pixel_qa: ok")
 		quit(0)
@@ -302,6 +357,16 @@ func _test_frame_overlay_timeline(
 	var dots_band := Rect2i(350, 646, 60, 20)
 	_expect(_count_hold_brass(initial_image, title_band) > 20, "frame title must be visibly rendered during its initial hold")
 	_expect(_count_neutral_glyph(initial_image, subtitle_band) > 20, "frame subtitle must be visibly rendered during its initial hold")
+	var inactive_dot := initial_image.get_pixel(INACTIVE_DOT_PROBE.x, INACTIVE_DOT_PROBE.y)
+	var inactive_dot_floor := _quadrant_color_at(INACTIVE_DOT_PROBE)
+	var inactive_dot_lift := maxf(
+		absf(inactive_dot.r - inactive_dot_floor.r),
+		maxf(absf(inactive_dot.g - inactive_dot_floor.g), absf(inactive_dot.b - inactive_dot_floor.b))
+	)
+	_expect(
+		inactive_dot_lift > 0.4,
+		"the inactive clip-progress dot must stand out from the recorded frame (channel lift %.3f)" % inactive_dot_lift
+	)
 
 	playback.update(0.61)
 	await _render_frames(4)
@@ -313,6 +378,13 @@ func _test_frame_overlay_timeline(
 		and _count_neutral_glyph(title_fade_image, subtitle_band) < 5,
 		"at 0.81 seconds the title must be fading while the first subtitle has finished fading"
 	)
+	_expect(
+		title_fade_image != null
+		and not title_fade_image.is_empty()
+		and _local_scrim_darkening(title_fade_image, TITLE_SCRIM_CORE_PROBE) > SCRIM_PRESENT_MIN_DARKENING
+		and _local_scrim_darkening(title_fade_image, SUBTITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING,
+		"while only the fading title remains, only the title scrim may darken the frame"
+	)
 
 	playback.update(0.25)
 	await _render_frames(4)
@@ -322,8 +394,9 @@ func _test_frame_overlay_timeline(
 		and not transient_gone_image.is_empty()
 		and _count_hold_brass(transient_gone_image, title_band) < 5
 		and _count_neutral_glyph(transient_gone_image, subtitle_band) < 5
-		and _color_near(transient_gone_image.get_pixel(30, 40), COLOR_TL),
-		"after 1.05 seconds the title, subtitle, and their local top scrim must all be gone"
+		and _local_scrim_darkening(transient_gone_image, TITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING
+		and _local_scrim_darkening(transient_gone_image, SUBTITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING,
+		"after 1.05 seconds the title, subtitle, and both of their local scrims must all be gone"
 	)
 	_expect(
 		_count_neutral_glyph(transient_gone_image, skip_band) > 5
@@ -341,8 +414,9 @@ func _test_frame_overlay_timeline(
 		and not next_subtitle_image.is_empty()
 		and _count_hold_brass(next_subtitle_image, title_band) < 5
 		and _count_neutral_glyph(next_subtitle_image, subtitle_band) > 20
-		and not _color_near(next_subtitle_image.get_pixel(30, 40), COLOR_TL),
-		"a clip transition must restore only the subtitle and its scrim, never the global title"
+		and _local_scrim_darkening(next_subtitle_image, SUBTITLE_SCRIM_CORE_PROBE) > SCRIM_PRESENT_MIN_DARKENING
+		and _local_scrim_darkening(next_subtitle_image, TITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING,
+		"a clip transition must restore only the subtitle and its own scrim, never the global title or a shadow where it was"
 	)
 
 	playback.update(0.71)
@@ -353,7 +427,8 @@ func _test_frame_overlay_timeline(
 		and not next_subtitle_gone_image.is_empty()
 		and _count_hold_brass(next_subtitle_gone_image, title_band) < 5
 		and _count_neutral_glyph(next_subtitle_gone_image, subtitle_band) < 5
-		and _color_near(next_subtitle_gone_image.get_pixel(30, 40), COLOR_TL),
+		and _local_scrim_darkening(next_subtitle_gone_image, TITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING
+		and _local_scrim_darkening(next_subtitle_gone_image, SUBTITLE_SCRIM_CORE_PROBE) < SCRIM_ABSENT_MAX_DARKENING,
 		"each later subtitle and its local scrim must disappear after the 0.6+0.2-second timeline"
 	)
 	playback.reset()
@@ -752,6 +827,92 @@ func _count_green(image: Image, rect: Rect2i) -> int:
 		for x in range(bounded.position.x, bounded.end.x):
 			var color := image.get_pixel(x, y)
 			if color.r < 0.10 and color.g > 0.80 and color.b < 0.20:
+				count += 1
+	return count
+
+
+func _expect_feathered_copy_scrims(image: Image) -> void:
+	for scan in [
+		["title scrim horizontal", Vector2i(116, TITLE_SCRIM_CORE_PROBE.y), TITLE_SCRIM_CORE_PROBE, SCRIM_EDGE_MAX_STEP_HORIZONTAL, 0.3],
+		["title scrim vertical", Vector2i(TITLE_SCRIM_CORE_PROBE.x, 0), TITLE_SCRIM_CORE_PROBE, SCRIM_EDGE_MAX_STEP_VERTICAL, 0.3],
+		["subtitle scrim horizontal", Vector2i(176, SUBTITLE_SCRIM_CORE_PROBE.y), SUBTITLE_SCRIM_CORE_PROBE, SCRIM_EDGE_MAX_STEP_HORIZONTAL, 0.18],
+		["subtitle scrim vertical", Vector2i(SUBTITLE_SCRIM_CORE_PROBE.x, 130), SUBTITLE_SCRIM_CORE_PROBE, SCRIM_EDGE_MAX_STEP_VERTICAL, 0.18],
+	]:
+		var label: String = scan[0]
+		var outside: Vector2i = scan[1]
+		var core: Vector2i = scan[2]
+		var max_step_limit: float = scan[3]
+		var min_depth: float = scan[4]
+		var steps := maxi(absi(core.x - outside.x), absi(core.y - outside.y))
+		var direction := (core - outside) / steps
+		var previous := image.get_pixel(outside.x, outside.y).r
+		var max_step := 0.0
+		for index in range(1, steps + 1):
+			var point := outside + direction * index
+			var value := image.get_pixel(point.x, point.y).r
+			max_step = maxf(max_step, absf(value - previous))
+			previous = value
+		var depth := image.get_pixel(outside.x, outside.y).r - image.get_pixel(core.x, core.y).r
+		_expect(
+			depth > min_depth,
+			"%s must ramp from the undimmed recorded frame to a readable core (depth %.3f)" % [label, depth]
+		)
+		_expect(
+			max_step < max_step_limit,
+			"%s must feather out without a hard box or nearest-sampled edge (largest 1px step %.4f)" % [label, max_step]
+		)
+
+
+func _local_scrim_darkening(image: Image, probe: Vector2i) -> float:
+	return image.get_pixel(UNSCRIMMED_REFERENCE.x, UNSCRIMMED_REFERENCE.y).r - image.get_pixel(probe.x, probe.y).r
+
+
+func _count_bottom_lane_darkened(image: Image) -> int:
+	var band := BOTTOM_LANE_BAND.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var glyph := PackedByteArray()
+	glyph.resize(band.size.x * band.size.y)
+	for y in range(band.size.y):
+		for x in range(band.size.x):
+			var color := image.get_pixel(band.position.x + x, band.position.y + y)
+			if minf(color.r, minf(color.g, color.b)) > 0.5:
+				glyph[y * band.size.x + x] = 1
+	var count := 0
+	for y in range(band.size.y):
+		for x in range(band.size.x):
+			var point := band.position + Vector2i(x, y)
+			if image.get_pixel(point.x, point.y).get_luminance() >= _quadrant_color_at(point).get_luminance() * 0.9:
+				continue
+			if not _has_glyph_within(glyph, band.size, x, y, BOTTOM_LANE_HALO_RADIUS):
+				count += 1
+	return count
+
+
+func _has_glyph_within(glyph: PackedByteArray, size: Vector2i, x: int, y: int, radius: int) -> bool:
+	for dy in range(-radius, radius + 1):
+		var gy := y + dy
+		if gy < 0 or gy >= size.y:
+			continue
+		for dx in range(-radius, radius + 1):
+			var gx := x + dx
+			if gx >= 0 and gx < size.x and glyph[gy * size.x + gx] == 1:
+				return true
+	return false
+
+
+func _quadrant_color_at(point: Vector2i) -> Color:
+	var right := point.x * 2 >= CAPTURE_SIZE.x
+	if point.y * 2 >= CAPTURE_SIZE.y:
+		return COLOR_BR if right else COLOR_BL
+	return COLOR_TR if right else COLOR_TL
+
+
+func _count_halo_darkened(image: Image, rect: Rect2i) -> int:
+	var count := 0
+	var bounded := rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	for y in range(bounded.position.y, bounded.end.y):
+		for x in range(bounded.position.x, bounded.end.x):
+			var recorded := _quadrant_color_at(Vector2i(x, y))
+			if image.get_pixel(x, y).get_luminance() < recorded.get_luminance() * 0.6:
 				count += 1
 	return count
 
