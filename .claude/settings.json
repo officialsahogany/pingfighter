@@ -39,5 +39,19 @@
         "d:\\main\\bosspong\\.claude\\start_gemini_mcp.ps1"
       ]
     }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); case \"$input\" in *grep*|*'rg '*|*rg.exe*|*[Ss]elect-[Ss]tring*|*'sls '*) printf '%s' \"$input\" | py -3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_whole_tree_search.py\";; esac",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
