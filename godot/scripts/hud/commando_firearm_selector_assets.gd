@@ -15,7 +15,7 @@ const FIRE_SUPPORT_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_fire_
 const FIRE_SUPPORT_RADIO_AMMO_TEXTURE_PATH := "res://assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png"
 const BOWLING_TRAP_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_icon_hwangyeok_v1.png"
 const BOWLING_TRAP_INSTALL_SHEET_PATH := "res://assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_hwangyeok_v1.png"
-const BOWLING_TRAP_CAPTURE_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_autosprite_v1.png"
+const BOWLING_TRAP_CAPTURE_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_hwangyeok_v1.png"
 const SUICIDE_DRONE_ICON_TEXTURE_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_icon_hwangyeok_v1.png"
 const SUICIDE_DRONE_HOVER_SHEET_PATH := "res://assets/sprites/hud/commando_suicide_drone_firearm_hover_sheet_hwangyeok_v1.png"
 

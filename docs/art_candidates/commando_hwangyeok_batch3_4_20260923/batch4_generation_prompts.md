@@ -1,0 +1,9 @@
+# Batch 4 image_gen prompt set
+
+Built-in `image_gen`, five calls. Source files are recorded by filename in [the asset manifest](batch4_asset_manifest.json). The final 2048 atlas cells, dimensions, alpha gutters, and runtime source rectangle were prepared from these transparent images.
+
+1. **Installed jar:** “Single transparent armed Joseon fantasy jillyeo onggi jar. Full-bellied dark umber earthenware, black iron band and caltrop thorn crown around an upward-facing mouth, one lit fuse, straw rope handle knot. Centered front view, flat grounded base, soft hand-painted Korean folklore art. No science-fiction claws or cyan glow.”
+2. **Capture sheet:** “Transparent 4×4 sprite sheet of the exact same jar. Frames 0–2 white ball above; 3–6 ball descends into the mouth; 7–10 thorn jaws close; 11–15 ball held inside. Fixed jar position, row-major order, clear cell gutters.”
+3. **Launch sheet:** “Transparent 4×4 sprite sheet of the same jar and ball. Frames 0–3 compressed capture; 4–7 smoke and orange sparks as jaws open; 8–11 ball rises upward; 12–15 smoke fades and jar resets. Fixed scale and position, row-major order.” The generated f12 omitted the high ball seen in the old sheet, so that ball was copied from the generated f08 artwork into f12 during atlas preparation.
+4. **Volley:** “Three Joseon Daesingi-jeon rockets flying right in a compact staggered formation. Dark bamboo and iron shafts, powder canisters, red hanji tails, fire and smoke trailing left. Transparent, readable at 90×80, Korean folklore hand-painted game art. No airplane or modern bomb.”
+5. **Fire canister:** “Single horizontal Joseon fantasy projectile flying right, short broad earthen powder canister in red hanji and straw rope, rounded wrought-iron nose on the right, fire and smoke on the left. Draw 25 percent wider on a 2:1 art canvas for 1.51:1 runtime compression. Transparent.”

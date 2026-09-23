@@ -1,0 +1,104 @@
+{
+  "assets/sprites/effects/commando_bowling_trap_installed_hwangyeok_v1.png": {
+    "sha256": "f2980b418b563c77398c333315b693bd66bb25d9a33358a739c8184d6fb39231",
+    "size": [
+      512,
+      512
+    ],
+    "import": "vram",
+    "source": "exec-da94f8f4-0ed2-46eb-b8b6-e9b585c16d55.png",
+    "body_bbox": [
+      56,
+      75,
+      456,
+      474
+    ],
+    "base_y": 474
+  },
+  "assets/sprites/effects/commando_bowling_trap_capture_sheet_hwangyeok_v1.png": {
+    "sha256": "c8f1422a225dc9a94b1454060a2e0cde8669c966459758ca108cb7b7fa89301b",
+    "size": [
+      2048,
+      2048
+    ],
+    "import": "vram",
+    "source": "exec-e874d90d-152d-4609-9578-6c37eea21b3d.png",
+    "grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "base_y": 488,
+    "source_row_bands": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ],
+    "event_timing": "row_major_matches_legacy_16_frame_capture_or_launch"
+  },
+  "assets/sprites/effects/commando_bowling_trap_launch_sheet_hwangyeok_v1.png": {
+    "sha256": "a476b145572dce48a1d1d2d1ac0cd3263c307f70791c4163036e228ff429aa3e",
+    "size": [
+      2048,
+      2048
+    ],
+    "import": "vram",
+    "source": "exec-a6c34a67-1892-4abf-bf73-b60185f010d0.png",
+    "grid": [
+      4,
+      4,
+      16
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "base_y": 488,
+    "source_row_bands": [
+      0,
+      314,
+      627,
+      963,
+      1254
+    ],
+    "event_timing": "row_major_matches_legacy_16_frame_capture_or_launch"
+  },
+  "assets/sprites/effects/commando_fire_support_volley_hwangyeok_v1.png": {
+    "sha256": "a8bf07c25b3ee763fae1d56c900f4ca5538832cf8492fa95b6bd99ba4035f68e",
+    "size": [
+      1024,
+      512
+    ],
+    "import": "vram",
+    "source": "exec-a6d62950-c773-43d6-86ba-b3db4c498dcc.png",
+    "source_rect": [
+      270,
+      41,
+      483,
+      430
+    ],
+    "subject_bbox": [
+      278,
+      164,
+      745,
+      348
+    ]
+  },
+  "assets/sprites/effects/commando_fire_support_fire_canister_hwangyeok_v1.png": {
+    "sha256": "cc3f0c2ca472215b91fc2245bf6ec94438e25a9b771d50cecdb7d58c5c6a6b51",
+    "size": [
+      512,
+      256
+    ],
+    "import": "vram",
+    "source": "exec-7e1d0d94-9fc5-41c8-aa4c-a615088fde77.png",
+    "nose": "right",
+    "prewiden_fraction": 0.25
+  }
+}

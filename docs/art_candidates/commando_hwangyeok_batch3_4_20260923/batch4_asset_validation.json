@@ -1,0 +1,52 @@
+{
+  "commando_bowling_trap_installed_hwangyeok_v1.png": {
+    "size": [
+      512,
+      512
+    ],
+    "uid": "uid://coi6nxuaeqa82",
+    "bbox": [
+      56,
+      74,
+      456,
+      474
+    ]
+  },
+  "commando_bowling_trap_capture_sheet_hwangyeok_v1.png": {
+    "size": [
+      2048,
+      2048
+    ],
+    "uid": "uid://dnvrf5ps6rbtr",
+    "frames": 16
+  },
+  "commando_bowling_trap_launch_sheet_hwangyeok_v1.png": {
+    "size": [
+      2048,
+      2048
+    ],
+    "uid": "uid://d1ep7gg7n5vo6",
+    "frames": 16
+  },
+  "commando_fire_support_volley_hwangyeok_v1.png": {
+    "size": [
+      1024,
+      512
+    ],
+    "uid": "uid://qrpmlwl2giuh",
+    "subject_bbox": [
+      278,
+      164,
+      745,
+      348
+    ]
+  },
+  "commando_fire_support_fire_canister_hwangyeok_v1.png": {
+    "size": [
+      512,
+      256
+    ],
+    "uid": "uid://b344v7kj64ytu",
+    "nose_right": true
+  }
+}

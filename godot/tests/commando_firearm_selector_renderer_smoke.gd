@@ -40,7 +40,7 @@ func _verify_prewarm_assets() -> void:
 	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/hud/commando_fire_support_radio_ammo_icon_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the Hwangyeok fire-support radio ammo icon")
 	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/hud/commando_bowling_trap_firearm_icon_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the Hwangyeok bowling trap HUD icon")
 	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the bowling-trap HUD install sheet")
-	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/effects/commando_bowling_trap_capture_sheet_autosprite_v1.png") is Texture2D, "firearm selector prewarm should cache the bowling-trap HUD capture sheet")
+	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/effects/commando_bowling_trap_capture_sheet_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the bowling-trap HUD capture sheet")
 	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/hud/commando_suicide_drone_firearm_icon_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the Hwangyeok suicide-drone HUD icon")
 	_expect(ProjectResourceLoader.get_cached_texture("res://assets/sprites/hud/commando_suicide_drone_firearm_hover_sheet_hwangyeok_v1.png") is Texture2D, "firearm selector prewarm should cache the Hwangyeok suicide-drone HUD hover sheet")
 
@@ -449,7 +449,7 @@ func _verify_firearm_png_assets(panel_state: Dictionary) -> void:
 	_expect(bowling_trap_install_path == "res://assets/sprites/hud/commando_bowling_trap_firearm_install_sheet_hwangyeok_v1.png", "firearm selector should expose the Hwangyeok bowling trap install sheet path")
 	_verify_alpha_png_asset(bowling_trap_install_path, Vector2i(2048, 2048), "Hwangyeok bowling trap HUD install sheet")
 	var bowling_trap_capture_path: String = str(panel_state.get("bowling_trap_capture_sheet_path", ""))
-	_expect(bowling_trap_capture_path == "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_autosprite_v1.png", "firearm selector should expose the AutoSprite bowling trap capture sheet path")
+	_expect(bowling_trap_capture_path == "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_hwangyeok_v1.png", "firearm selector should expose the bowling trap capture sheet path")
 	_verify_alpha_png_asset(bowling_trap_capture_path, Vector2i(2048, 2048), "AutoSprite bowling trap HUD capture sheet")
 	var suicide_drone_icon_path: String = str(panel_state.get("suicide_drone_icon_path", ""))
 	_expect(suicide_drone_icon_path == "res://assets/sprites/hud/commando_suicide_drone_firearm_icon_hwangyeok_v1.png", "firearm selector should expose the Hwangyeok suicide-drone HUD icon path")

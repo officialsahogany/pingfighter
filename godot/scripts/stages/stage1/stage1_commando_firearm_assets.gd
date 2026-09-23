@@ -7,14 +7,14 @@ const SLINGSHOT_STONE_SHEET_COLS := 4
 const SLINGSHOT_STONE_SHEET_ROWS := 3
 const SLINGSHOT_STONE_VARIANTS_PER_LEVEL := 4
 const SLINGSHOT_STONE_MIN_DRAW_DIAMETERS := {1: 22.0, 2: 27.0, 3: 32.0}
-const BOWLING_TRAP_INSTALLED_TEXTURE_PATH := "res://assets/sprites/effects/commando_bowling_trap_installed_imagegen_v1.png"
-const BOWLING_TRAP_CAPTURE_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_autosprite_v1.png"
-const BOWLING_TRAP_LAUNCH_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_launch_sheet_autosprite_v1.png"
+const BOWLING_TRAP_INSTALLED_TEXTURE_PATH := "res://assets/sprites/effects/commando_bowling_trap_installed_hwangyeok_v1.png"
+const BOWLING_TRAP_CAPTURE_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_capture_sheet_hwangyeok_v1.png"
+const BOWLING_TRAP_LAUNCH_SHEET_PATH := "res://assets/sprites/effects/commando_bowling_trap_launch_sheet_hwangyeok_v1.png"
 const BOWLING_TRAP_SHEET_COLS := 4
 const BOWLING_TRAP_SHEET_ROWS := 4
 const BOWLING_TRAP_SHEET_FRAME_COUNT := 16
-const SUPPORT_AIRCRAFT_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_aircraft_stealth_imagegen_v1.png"
-const SUPPORT_BOMB_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_bomb_projectile_imagegen_v1.png"
+const SUPPORT_AIRCRAFT_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_volley_hwangyeok_v1.png"
+const SUPPORT_BOMB_TEXTURE_PATH := "res://assets/sprites/effects/commando_fire_support_fire_canister_hwangyeok_v1.png"
 
 const REMASTER_TEXTURE_FAMILIES := [
 	"muzzle_glow",
