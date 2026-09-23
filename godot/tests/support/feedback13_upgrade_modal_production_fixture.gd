@@ -81,6 +81,8 @@ class FixtureFlowOwner:
 	var upgrade_targets: Array[int] = []
 	var upgrade_calls := 0
 	var muhon_waiver_receipt: Dictionary = {}
+	var read_only_map_preview_visible := false
+	var read_only_map_preview_open_calls := 0
 
 	func get_reward_pick_context() -> Dictionary:
 		return {
@@ -129,6 +131,20 @@ class FixtureFlowOwner:
 
 	func finalize_reward_pick(_vision_boss_slot_id: String = "") -> Dictionary:
 		return {"accepted": true, "applied": true}
+
+	# The production map router opens the read-only preview through this owner
+	# (battle_tower_map_overlay_input_router.gd::_open_via_flow_owner).
+	func open_read_only_map_preview(
+		_owner: Object,
+		_registry: Object,
+		_context: Dictionary = {}
+	) -> bool:
+		read_only_map_preview_open_calls += 1
+		read_only_map_preview_visible = true
+		return true
+
+	func is_read_only_map_preview_visible() -> bool:
+		return read_only_map_preview_visible
 
 
 class FixtureOfferBuilder:

@@ -37,6 +37,9 @@ const EXPECTED_ATLAS_FALLBACK_ROLES := {
 }
 const UpgradeFlameHost := preload("res://scripts/hud/tower_reward_upgrade_success_fx_host.gd")
 const TowerRewardPickState := preload("res://scripts/tower_ascent/tower_reward_pick_state.gd")
+const TowerAscentFeatureFlags := preload(
+	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
+)
 const MOTION_SHEET_PATH := "res://assets/ui/runtime_perk/tower_reward_upgrade_success_flame_motion_24f_autosprite_v1.png"
 const MOTION_MANIFEST_PATH := (
 	"res://assets/ui/runtime_perk/"
@@ -86,6 +89,7 @@ func _run() -> void:
 		_verify_motion_host_nodes(fixture)
 	fixture.dispose()
 	await _test_static_fallback_without_motion(viewport)
+	await _test_map_preview_hides_without_reset(viewport)
 	viewport.queue_free()
 	Engine.max_fps = old_max_fps
 	await process_frame
@@ -927,6 +931,94 @@ func _test_static_fallback_without_motion(viewport: SubViewport) -> void:
 		"the fallback route must not build a flipbook sprite"
 	)
 	fixture.dispose()
+	await process_frame
+
+
+func _test_map_preview_hides_without_reset(viewport: SubViewport) -> void:
+	# M (or the map hint) during the presentation reaches the read-only map preview
+	# before the reward pick sees the key, so it neither skips nor commits. The drawer
+	# paints the fullscreen map over the board, but the FX host is a detached layer
+	# above it: it hides while the preview is up and resumes the same frame after.
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var fixture := UpgradeFixture.new()
+	if not fixture.build(viewport, Vector2(VIEW_SIZE)):
+		_expect(false, "map-preview fixture must start")
+		TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+		return
+	_expect(
+		fixture.open_upgrade_via_production_input(),
+		"map-preview leg must open the upgrade modal through production input"
+	)
+	var confirm_center: Vector2 = fixture.get_action_center("confirm")
+	fixture.route_mouse_motion(confirm_center)
+	fixture.route_mouse_button(confirm_center, true)
+	fixture.route_mouse_button(confirm_center, false)
+	fixture.reward_state.update(0.51)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var host := _motion_host(fixture)
+	var before := _motion_status(fixture)
+	var upgrade_calls := int(fixture.flow.upgrade_calls)
+	var serial := int(_success_model(fixture).get("serial", -1))
+	_expect(
+		host != null
+		and host.visible
+		and bool(before.get("active", false))
+		and str(before.get("cut", "")) == "wreath"
+		and not bool(_success_model(fixture).get("fx_suppressed_by_map_preview", true)),
+		"map-preview leg must start from a visible wreath with no preview reported"
+	)
+	fixture.route_key(KEY_M)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var covered := _motion_status(fixture)
+	var covered_model := _success_model(fixture)
+	_expect(
+		int(fixture.flow.read_only_map_preview_open_calls) == 1
+		and bool(covered_model.get("active", false))
+		and int(covered_model.get("serial", -2)) == serial
+		and int(fixture.flow.upgrade_calls) == upgrade_calls,
+		"M during the presentation must open the read-only preview without skipping or committing it"
+	)
+	_expect(
+		bool(covered_model.get("fx_suppressed_by_map_preview", false))
+		and host != null
+		and not host.visible
+		and bool(covered.get("suppressed", false))
+		and bool(covered.get("active", false)),
+		"the FX host must hide under the map preview without resetting"
+	)
+	# The preview freezes the success clock (physics lane blocked), so no update here.
+	fixture.flow.read_only_map_preview_visible = false
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var resumed := _motion_status(fixture)
+	_expect(
+		host != null
+		and host.visible
+		and not bool(resumed.get("suppressed", true))
+		and int(resumed.get("motion_frame_index", -1)) == int(before.get("motion_frame_index", -2))
+		and int(resumed.get("activation_tween_start_count", -1))
+		== int(before.get("activation_tween_start_count", -2))
+		and int(resumed.get("burst_restart_count", -1)) == int(before.get("burst_restart_count", -2)),
+		"closing the preview must resume the same frame without replaying the activation pop"
+	)
+	fixture.reward_state.update(0.94)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var burst := _motion_status(fixture)
+	_expect(
+		str(burst.get("cut", "")) == "burst"
+		and int(burst.get("burst_restart_count", -1))
+		== int(before.get("burst_restart_count", -2)) + 1,
+		"the burst must still fire exactly once after the preview closes"
+	)
+	fixture.dispose()
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	await process_frame
 
 

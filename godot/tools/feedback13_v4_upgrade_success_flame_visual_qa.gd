@@ -1,6 +1,9 @@
 extends SceneTree
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const TowerAscentFeatureFlags := preload(
+	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
+)
 const UpgradeFixture := preload(
 	"res://tests/support/feedback13_upgrade_modal_production_fixture.gd"
 )
@@ -28,6 +31,7 @@ const TWEEN_SETTLE_MSEC := 350
 var _captures := 0
 var _static_captures := 0
 var _high_refresh_captures := 0
+var _map_preview_pixels := PackedInt32Array()
 
 
 func _init() -> void:
@@ -125,6 +129,36 @@ func _run() -> void:
 	if border_ring > BORDER_RING_MAX_PX:
 		_fail("flipbook cell border shows %d changed px (max %d)" % [border_ring, BORDER_RING_MAX_PX], old_max_fps)
 		return
+	# --- map preview (M) mid-presentation: the host hides, then resumes the same frame ---
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	fixture.route_key(KEY_M)
+	var covered := await _grab_after_redraw(fixture, viewport, output_dir, "04b_wreath_map_preview_open")
+	fixture.flow.read_only_map_preview_visible = false
+	var reopened := await _grab_after_redraw(fixture, viewport, output_dir, "04c_wreath_map_preview_closed")
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	_map_preview_pixels = PackedInt32Array([
+		_count_changed(covered, wreath_hidden, flame_region),
+		_count_changed(reopened, frame_c, flame_region),
+		_count_changed(reopened, wreath_hidden, flame_region),
+	])
+	if (
+		int(fixture.flow.read_only_map_preview_open_calls) != 1
+		or _map_preview_pixels[0] > SAME_FRAME_MAX_PX
+		or _map_preview_pixels[1] > SAME_FRAME_MAX_PX
+		or _map_preview_pixels[2] < FRAME_STEP_MIN_PX
+	):
+		_fail(
+			"map preview gate: open %d px vs host hidden (max %d), closed %d px vs frame 23 (max %d), closed %d px vs hidden (min %d)" % [
+				_map_preview_pixels[0],
+				SAME_FRAME_MAX_PX,
+				_map_preview_pixels[1],
+				SAME_FRAME_MAX_PX,
+				_map_preview_pixels[2],
+				FRAME_STEP_MIN_PX,
+			],
+			old_max_fps
+		)
+		return
 	Engine.max_fps = 144
 	if await _capture(fixture, viewport, output_dir, "05_wreath_high_refresh", "wreath", "high_refresh", 23) == null:
 		_fail("wreath high-refresh capture failed", old_max_fps)
@@ -182,6 +216,11 @@ func _run() -> void:
 		rise_above,
 		rise_reverse,
 		border_ring,
+	])
+	print("feedback13_v4_upgrade_success_flame_visual_qa: map_preview_pixels open_vs_hidden=%d closed_vs_before=%d closed_vs_hidden=%d" % [
+		_map_preview_pixels[0],
+		_map_preview_pixels[1],
+		_map_preview_pixels[2],
 	])
 	print("feedback13_v4_upgrade_success_flame_visual_qa: approved_bitmap_promoted=true")
 	print("feedback13_v4_upgrade_success_flame_visual_qa: ok")
@@ -287,6 +326,13 @@ func _capture(
 		int(status.get("motion_frame_index", -1)),
 	])
 	return image
+
+
+func _grab_after_redraw(fixture: Object, viewport: SubViewport, output_dir: String, name: String) -> Image:
+	fixture.owner.queue_redraw()
+	for _frame_index in range(4):
+		await process_frame
+	return await _grab(viewport, output_dir, name, false)
 
 
 # Hides the host WITHOUT a redraw (a redraw would re-sync and show it again).

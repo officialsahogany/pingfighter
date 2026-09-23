@@ -1060,6 +1060,9 @@ func _build_upgrade_success_model() -> Dictionary:
 		"muhon_waiver_text": _upgrade_success_muhon_waiver_text,
 		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
 		"high_refresh_lod": BattleRenderQuality.is_high_refresh_lod_active(),
+		# The read-only map preview paints over the board while this clock is frozen;
+		# the detached FX host above it hides without resetting.
+		"fx_suppressed_by_map_preview": _is_read_only_map_preview_visible(),
 		"approved_flame_texture_promoted": bool(
 			flame_status.get("approved_flame_texture_promoted", false)
 		),
@@ -1068,6 +1071,14 @@ func _build_upgrade_success_model() -> Dictionary:
 			"procedural_resource_load_fallback"
 		)),
 	}
+
+
+func _is_read_only_map_preview_visible() -> bool:
+	return (
+		_flow_owner != null
+		and _flow_owner.has_method("is_read_only_map_preview_visible")
+		and bool(_flow_owner.call("is_read_only_map_preview_visible"))
+	)
 
 
 func _is_upgrade_success_skip_event(event: InputEvent) -> bool:
