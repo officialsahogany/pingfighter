@@ -69,16 +69,25 @@ func _draw_ending_choice(canvas: CanvasItem, flow: Object) -> void:
 	canvas.draw_string(font, Vector2(132.0, 286.0), str(model.get("body", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 17, INK_SOFT)
 	var actions: Array = model.get("actions", [])
 	var selected_index := int(model.get("selected_index", 0))
+	# 두 번 눌러 확정: 한 번 누른(지정된) 선택지는 통일 버튼의 눌림 상태로 그린다. 지정은 선택도
+	# 그쪽으로 옮기므로 다른 선택지는 이미 비선택 모양이다. 문구도 확인 문구로 바뀐다
+	# (ending_state.build_choice_view_model). other_dim_amount 는 카드 렌더러만 쓰고 통일 버튼은
+	# 무시하므로 쓰지 않는다(실창 QA 에서 0px 로 확인).
+	var armed_index := int(model.get("armed_index", -1))
 	for index in range(actions.size()):
 		var rect := Rect2(158.0, 382.0 + float(index) * 64.0, 444.0, 50.0)
 		var selected := index == selected_index
+		var visual_state := {"hover_blend": 1.0 if selected else 0.0}
+		if index == armed_index:
+			visual_state["pressed"] = true
 		_buttons._draw_node_modal_unified_button(
 			canvas, rect, actions[index] as Dictionary, selected, 1.0,
-			{"hover_blend": 1.0 if selected else 0.0},
+			visual_state,
 			BattleRenderQuality.is_fps_cap_lod_active() or BattleRenderQuality.is_high_refresh_lod_active(),
 			true, "ending_choice"
 		)
-	canvas.draw_string(font, Vector2(132.0, 548.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 14, CINNABAR_DARK)
+	var prompt_color := CINNABAR if armed_index >= 0 else CINNABAR_DARK
+	canvas.draw_string(font, Vector2(132.0, 548.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 14, prompt_color)
 
 
 func _draw_gauntlet_transition(canvas: CanvasItem, flow: Object) -> void:

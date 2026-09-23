@@ -732,30 +732,61 @@ func _confirm_gauntlet_transition() -> void:
 		callback.call(result.get("transition_plan", {}))
 
 func _handle_ending_choice_input(event: InputEvent) -> void:
+	# 확정 계약(tower_ascent_ending_state): 첫 확정 입력은 그 선택지를 지정만 하고, 같은 선택지에
+	# 한 번 더 와야 커밋한다. 진입 유예 동안의 확정 입력은 버린다. 선택 이동·호버·취소는 늘 받는다.
+	# 전에는 첫 좌클릭·첫 Enter/Space 가 곧바로 커밋해, 기본 선택(하산 = 런 종료)이 전투에서 넘어온
+	# Space 한 번이나 호버 표시 없는 오클릭 한 번에 확정될 수 있었다.
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:
 			return
 		if key_event.keycode in [KEY_UP, KEY_LEFT, KEY_W, KEY_A]:
 			_ending_state.move_choice_selection(-1)
+			_request_redraw(_active_owner)
 		elif key_event.keycode in [KEY_DOWN, KEY_RIGHT, KEY_S, KEY_D]:
 			_ending_state.move_choice_selection(1)
+			_request_redraw(_active_owner)
 		elif key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-			choose_ending_route(_ending_state.get_selected_choice())
+			_request_ending_choice_confirm(_ending_state.get_selected_choice_index())
+		elif key_event.keycode == KEY_ESCAPE:
+			if _ending_state.disarm_choice():
+				_request_redraw(_active_owner)
+		return
+	if event is InputEventMouseMotion:
+		_hover_ending_choice_at((event as InputEventMouseMotion).position)
+		return
+	if event is InputEventScreenDrag:
+		_hover_ending_choice_at((event as InputEventScreenDrag).position)
 		return
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
-		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
-			var index := _ending_choice_index_at(mouse_event.position)
-			if _ending_state.select_choice_index(index):
-				choose_ending_route(_ending_state.get_selected_choice())
+		if not mouse_event.pressed:
+			return
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			_request_ending_choice_confirm(_ending_choice_index_at(mouse_event.position))
+		elif mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+			if _ending_state.disarm_choice():
+				_request_redraw(_active_owner)
 		return
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
 		if touch_event.pressed:
-			var index := _ending_choice_index_at(touch_event.position)
-			if _ending_state.select_choice_index(index):
-				choose_ending_route(_ending_state.get_selected_choice())
+			_request_ending_choice_confirm(_ending_choice_index_at(touch_event.position))
+
+# 호버는 키보드와 같은 선택을 옮긴다(그 선택지가 강조된다). 선택이 옮겨 가면 지정은 풀린다.
+func _hover_ending_choice_at(position: Vector2) -> void:
+	var index := _ending_choice_index_at(position)
+	if index < 0 or index == _ending_state.get_selected_choice_index():
+		return
+	_ending_state.select_choice_index(index)
+	_request_redraw(_active_owner)
+
+func _request_ending_choice_confirm(index: int) -> void:
+	var outcome := str(_ending_state.request_choice_confirm(index))
+	if outcome == TowerAscentEndingState.CHOICE_CONFIRM_COMMIT:
+		choose_ending_route(_ending_state.get_selected_choice())
+	elif outcome == TowerAscentEndingState.CHOICE_CONFIRM_ARMED:
+		_request_redraw(_active_owner)
 
 func _ending_choice_index_at(position: Vector2) -> int:
 	# PW-11: 760 저작 선택지 rect 는 그리기(battle_scene_drawer 의 중앙 정렬 변환)와 같은 x 오프셋을 받는다.

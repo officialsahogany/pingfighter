@@ -16,6 +16,22 @@ const JUDGMENT_CHOICE_REQUIRED := "choice_required"
 const CHOICE_DESCEND := "descend"
 const CHOICE_CONTINUE := "continue"
 
+# 엔딩 선택 확정 계약 (화면 전환 연출 조사 2026-09-23 §3 결함).
+# 런의 최대 분기점인데 첫 좌클릭·첫 Enter/Space 가 곧바로 커밋했다. 기본 선택이
+# "하산한다"(= 런 종료·기록 확정)라 전투에서 넘어오며 누르던 Space 한 번, 또는 호버
+# 표시가 없던 오클릭 한 번으로 런이 끝날 수 있었다.
+#   1. 진입 유예: 패널이 처음 그려진 뒤 CHOICE_ENTRY_GRACE_MSEC 동안 확정 입력은 버린다.
+#   2. 두 번 눌러 확정: 첫 확정 입력은 그 선택지를 지정만 하고, 같은 선택지에 한 번 더
+#      와야 커밋 신호를 준다. 선택이 다른 쪽으로 옮겨 가면 지정은 풀린다.
+#   3. 지정·유예 시계는 저장하지 않는다(export_state 밖). 복원은 reset() 을 거치므로
+#      항상 지정 없음·유예 처음부터다.
+# 시계는 벽시계(ms)이고 테스트는 now_msec 를 넣는다. 탑 흐름 프레임 틱은 모달 게이트에
+# 따라 건너뛰어질 수 있어 유예가 영영 안 끝나는 경로를 만들 수 있으므로 쓰지 않는다.
+const CHOICE_ENTRY_GRACE_MSEC := 450
+const CHOICE_CONFIRM_IGNORED := "ignored"
+const CHOICE_CONFIRM_ARMED := "armed"
+const CHOICE_CONFIRM_COMMIT := "commit"
+
 var _resolution_id := ""
 var _judgment := JUDGMENT_NONE
 var _teaser_required := false
@@ -26,9 +42,13 @@ var _route_unlocked := false
 var _terminal_committed := false
 var _selected_choice_index := 0
 var _clear_floor := TowerAuditionBuildConfig.STANDARD_CLEAR_FLOOR
+# 확정 계약의 일시 상태(저장 안 함). -1 = 아직 그려지지 않음 / 지정 없음.
+var _choice_presented_msec := -1
+var _armed_choice_index := -1
 
 
 func reset() -> void:
+	_reset_choice_interaction()
 	_resolution_id = ""
 	_judgment = JUDGMENT_NONE
 	_teaser_required = false
@@ -69,6 +89,7 @@ func resolve_floor_nine(
 	if bool(record_store.call("has_fake_ending_clear")):
 		_judgment = JUDGMENT_CHOICE_REQUIRED
 		_choice_required = true
+		_reset_choice_interaction()
 		return _result(true, true, "choice_required")
 
 	var record_result: Dictionary = record_store.call(
@@ -98,18 +119,81 @@ func mark_teaser_presented() -> Dictionary:
 
 func move_choice_selection(direction: int) -> void:
 	if direction != 0:
-		_selected_choice_index = posmod(_selected_choice_index + signi(direction), 2)
+		_set_selected_choice_index(posmod(_selected_choice_index + signi(direction), 2))
 
 
 func select_choice_index(index: int) -> bool:
 	if index < 0 or index >= 2:
 		return false
-	_selected_choice_index = index
+	_set_selected_choice_index(index)
 	return true
 
 
 func get_selected_choice() -> String:
 	return CHOICE_DESCEND if _selected_choice_index <= 0 else CHOICE_CONTINUE
+
+
+func get_selected_choice_index() -> int:
+	return _selected_choice_index
+
+
+# 확정 입력 1회를 처리한다. 반환: CHOICE_CONFIRM_IGNORED / ARMED / COMMIT.
+# COMMIT 이어도 여기서 커밋하지 않는다. 호출자가 commit_choice 경로(저장 포함)를 탄다.
+# index 는 확정하려는 선택지다. 현재 선택과 다르면 선택을 옮기고(= 지정 해제) 새로 지정한다.
+func request_choice_confirm(index: int, now_msec: int = -1) -> String:
+	if _judgment != JUDGMENT_CHOICE_REQUIRED or not _choice.is_empty():
+		return CHOICE_CONFIRM_IGNORED
+	if index < 0 or index >= 2:
+		return CHOICE_CONFIRM_IGNORED
+	if not is_choice_input_open(now_msec):
+		return CHOICE_CONFIRM_IGNORED
+	if index != _selected_choice_index:
+		_set_selected_choice_index(index)
+	if _armed_choice_index == index:
+		_armed_choice_index = -1
+		return CHOICE_CONFIRM_COMMIT
+	_armed_choice_index = index
+	return CHOICE_CONFIRM_ARMED
+
+
+func get_armed_choice_index() -> int:
+	return _armed_choice_index
+
+
+# 지정을 푼다(ESC·우클릭 취소). 풀린 것이 있었으면 true.
+func disarm_choice() -> bool:
+	var was_armed := _armed_choice_index >= 0
+	_armed_choice_index = -1
+	return was_armed
+
+
+# 패널이 처음 그려진 순간부터 유예를 잰다. 그리기 전에는(복원 직후 포함) 입력을 받지 않는다.
+func is_choice_input_open(now_msec: int = -1) -> bool:
+	if _choice_presented_msec < 0:
+		return false
+	return _now_msec(now_msec) - _choice_presented_msec >= CHOICE_ENTRY_GRACE_MSEC
+
+
+func mark_choice_presented(now_msec: int = -1) -> void:
+	if _choice_presented_msec < 0:
+		_choice_presented_msec = _now_msec(now_msec)
+
+
+func _set_selected_choice_index(index: int) -> void:
+	if index == _selected_choice_index:
+		return
+	_selected_choice_index = index
+	# 지정은 그 선택지에 대한 것이다. 선택이 옮겨 가면 확정 대기도 같이 풀린다.
+	_armed_choice_index = -1
+
+
+func _reset_choice_interaction() -> void:
+	_choice_presented_msec = -1
+	_armed_choice_index = -1
+
+
+func _now_msec(now_msec: int) -> int:
+	return now_msec if now_msec >= 0 else Time.get_ticks_msec()
 
 
 func commit_choice(choice: String, record_store: Object) -> Dictionary:
@@ -205,12 +289,20 @@ func build_teaser_view_model() -> Dictionary:
 	}
 
 
-func build_choice_view_model() -> Dictionary:
+# 그리기 경로가 매 프레임 부른다. 첫 호출이 "패널이 보이기 시작한 순간"이라 유예 시계가 여기서 선다.
+func build_choice_view_model(now_msec: int = -1) -> Dictionary:
+	mark_choice_presented(now_msec)
+	var prompt_key := TowerAscentEndingLocalization.KEY_CHOICE_PROMPT
+	if _armed_choice_index == 0:
+		prompt_key = TowerAscentEndingLocalization.KEY_CHOICE_CONFIRM_DESCEND
+	elif _armed_choice_index == 1:
+		prompt_key = TowerAscentEndingLocalization.KEY_CHOICE_CONFIRM_CONTINUE
 	return {
 		"title": TowerAscentEndingLocalization.text(TowerAscentEndingLocalization.KEY_CHOICE_TITLE),
 		"body": TowerAscentEndingLocalization.text(TowerAscentEndingLocalization.KEY_CHOICE_BODY),
-		"prompt": TowerAscentEndingLocalization.text(TowerAscentEndingLocalization.KEY_CHOICE_PROMPT),
+		"prompt": TowerAscentEndingLocalization.text(prompt_key),
 		"selected_index": _selected_choice_index,
+		"armed_index": _armed_choice_index,
 		"actions": [
 			{
 				"id": CHOICE_DESCEND,
