@@ -1,9 +1,11 @@
 # 호란 화기 5종 환격전 리디자인 (imagegen, Codex 지시문, 2026-09-22)
 
-기준선: 본 트리 최신 HEAD. 관제탑이 **조준 뼈대와 오버레이 등록부를 먼저 착지**했다
-(`3c24f9ffc` 이후). 이 지시문은 **비트맵 + `.import` + 등록부 2곳의 줄 추가**만 만든다.
-**본 트리(`D:/main/bosspong`) 편집·통합·푸시 금지. 격리 트리에서 브랜치
-`codex/commando-hwangyeok-firearms-20260922` 를 만들어 커밋하고 SHA 를 보고하라. 착지는 관제탑.**
+기준선: 본 트리 최신 HEAD. 관제탑이 **조준 뼈대와 오버레이 등록부**(`3c24f9ffc`·`90dfd8eab`)에
+이어 **배치 1 아트**(`371fbd4ec` + 검수 수리 `19b2b2a32`)까지 착지했다.
+이 지시문은 **비트맵 + `.import` + 경로 상수 줄 교체**만 만든다.
+**본 트리(`D:/main/bosspong`) 편집·통합·푸시 금지. 격리 트리에서 브랜치를 만들어 커밋하고
+SHA 를 보고하라(배치 1 = `codex/commando-hwangyeok-firearms-20260922`, 배치 2 =
+`codex/commando-hwangyeok-firearms-hud-20260922`). 착지는 관제탑.**
 ` M godot/assets/**` LFS 유령 M 은 커밋에 넣지 않는다(`read-tree -u`·`checkout`·
 `sparse-checkout reapply` 금지).
 
@@ -128,13 +130,14 @@
   신기화전 `#ff6432`.
 - 단총통은 기본 화기라 구슬이 없다 — 만들지 말 것.
 
-## 배치 2 — HUD 선택기 아이콘 5 + 발사 반동 시트 4 (배치 1 승인 뒤)
+## 배치 2 — HUD 선택기 아이콘 5 + 발사 반동 시트 4 + 호출권 아이콘 (2026-09-23 개정)
 
-아이콘만 바꾸고 반동 시트를 두면 **발사 순간에 현대 총으로 되돌아간다**. 반드시 짝으로.
+배치 1 아트는 승인·착지했다(`371fbd4ec` + 검수 수리 `19b2b2a32`). 이제 화기 선택 패널이 남았다.
+**아이콘만 바꾸고 반동 시트를 두면 발사 순간에 현대 총으로 되돌아간다.** 반드시 짝으로 만든다.
 
-디렉터리: `godot/assets/sprites/hud/` · 기존 파일과 같은 규격
+디렉터리: `godot/assets/sprites/hud/`
 
-| 무기 | 아이콘 (1024 x 1024) | 반동 시트 (4x4 16f, 기존과 동일 셀) |
+| 무기 | 아이콘 **512x512** | 반동 시트 **2048x2048** (4x4, 셀 512, 16f) |
 | --- | --- | --- |
 | 단총통 | `commando_pistol_firearm_icon_hwangyeok_v1.png` | `commando_pistol_firearm_fire_recoil_sheet_hwangyeok_v1.png` |
 | 삼안속총 | `commando_beretta_firearm_icon_hwangyeok_v1.png` | `commando_beretta_firearm_fire_recoil_sheet_hwangyeok_v1.png` |
@@ -142,13 +145,51 @@
 | 투망총통 | `commando_net_gun_firearm_icon_hwangyeok_v1.png` | `commando_net_gun_firearm_fire_recoil_sheet_hwangyeok_v1.png` |
 | 신기화전 | `commando_fire_support_firearm_icon_hwangyeok_v1.png` | (없음 — 호출이라 반동 시트 미사용) |
 
-파일명의 `beretta`·`ak47` 은 **호환 식별자**다(런타임 상수명과 짝). 이름을 바꾸지 말 것.
-반동 시트는 기존 시트와 **프레임 의미가 같아야 한다**: 앞 4프레임 = 들어올림/준비,
-5프레임 = 격발 섬광, 이후 = 반동·복귀. 회전 보정 상수
-(`AK47_HUD_RECOIL_ROTATION_DEGREES_BY_FRAME` 등)는 기존 값을 그대로 쓸 수 있게 총이
-같은 축으로 눕도록 그린다.
+추가 1장 — 신기화전 **호출권 아이콘** `commando_fire_support_radio_ammo_icon_hwangyeok_v1.png`
+**512x512**. 지금은 현대식 무전기라 조선 발사대 옆에서 튄다. 붉은 한지 깃이 달린 **신호 화전 한 대**
+(또는 영기 한 자루)로 바꾼다. ★ 렌더러가 **하드코딩 소스 사각
+`FIRE_SUPPORT_RADIO_AMMO_SOURCE_RECT = Rect2(140, 53, 232, 406)`** 로 잘라 쓴다 —
+주제를 그 상자(좌상 140,53 / 232x406) 안에 꽉 채우고 밖은 비운다. 상자를 바꾸면 `.gd` 4번째
+파일을 건드려야 하니 바꾸지 말 것.
 
-## 배선 (이것만 고친다 — `.gd` 3파일, 줄 추가만)
+파일명의 `beretta`·`ak47` 은 **호환 식별자**다(런타임 상수명과 짝). 이름을 바꾸지 말 것.
+
+### ★ 크기 상한은 측정값이다 — 4096 을 따라가지 말 것
+
+기존 5장(`*_fire_recoil_sheet_*`)은 합쳐 **RGBA 224 MiB** 를 먹는다(4096x4096 셀 1024 짜리가 3장,
+각 64 MiB). 그런데 실제 표시 크기는 `ICON_SIZE 50 x PICTURE_SCALE 1.08~1.24 x resolved_scale`,
+즉 **한 프레임이 화면에서 60~110 px** 다. 셀 1024 는 17배 오버샘플이고 순수 낭비다.
+위 표의 **아이콘 512 · 시트 2048(셀 512)** 이 상한이며, 더 크게 만들지 말 것
+(셀 512 = 표시 대비 4.6배 여유). 배치 2 합계 RGBA 예산 ≈ **69 MiB**.
+Real-ESRGAN 업스케일 금지 — 원화를 처음부터 그 크기로 그린다.
+
+### 반동 시트 프레임 의미 (기존 상수를 그대로 쓴다)
+
+`scripts/hud/commando_firearm_selector_renderer.gd` 가 프레임을 이렇게 해석한다. 새 아트가
+이 의미와 **축**을 지켜야 기존 보정 상수를 손대지 않는다.
+
+- 16프레임 4x4, 읽기 순서 좌→우·상→하.
+- **f0~f3 = 들어올림·조준(`*_WINDUP_FRAME_COUNT := 4`)**, **f4 = 격발 섬광**,
+  **f5~f15 = 반동·복귀(`*_POST_FRAME_COUNT := 12`)**. f15 는 f0 과 이어져야 한다.
+- 총은 **셀 안에서 같은 축·같은 자리**에 눕는다(프레임마다 총이 헤엄치면 보정 상수가 어긋난다).
+  런타임이 프레임별로 추가 회전·이동을 얹으므로, **시트 자체에는 반동 회전을 굽지 말고**
+  섬광·연기·불티만 프레임 차이로 준다.
+- 연주총통: `AK47_FIRE_RECOIL_DRAW_SCALE 1.24`, `AK47_HUD_RECOIL_PIVOT_RATIO (0.24, 0.70)`
+  — 셀 가로 24% · 세로 70% 지점이 **개머리(회전축)** 여야 한다.
+  `AK47_HUD_RECOIL_ROTATION_DEGREES_BY_FRAME` 이 f0~f15 에 0/-2.5/-5.5/-8.0/-5.5/-2.5/-8.5/
+  -5.5/-3.0/-7.0/-4.0/-2.0/-1.0/-0.4/0/0 도를 더한다.
+- 투망총통: `NET_GUN_FIRE_RECOIL_DRAW_SCALE 1.22`, `NET_GUN_HUD_RECOIL_KICK_BY_FRAME`
+  이 프레임별 세로 킥을 준다(최대 -0.085 셀). 총구가 셀 위쪽을 향하게.
+- 단총통·삼안속총: 회전 보정 없음(`PISTOL_*` 은 프레임 인덱스만 쓴다). 총이 셀 중앙에 서면 된다.
+
+### 아이콘 구도
+
+- 배치 1 조준 오버레이와 **같은 총**이다. 오버레이는 수직 정렬이지만 아이콘은 **3/4 비스듬히**
+  놓아 총열·죽절띠·약실이 보이게 한다(구슬 아이콘과 같은 각도로 통일).
+- 50~110 px 로 줄어드니 배경 장식·글자 금지. 실루엣 + 큰 색면 2~3개.
+- 투명 배경. 패널 프레임(`commando_firearm_hud_frame_v1.png`)이 뒤에 깔리므로 테두리 그리지 말 것.
+
+## 배선 (이것만 고친다 — 배치 1 = `.gd` 3파일 줄 추가, 배치 2 = `.gd` 1파일 줄 교체)
 
 1. `godot/scripts/resources/battle_commando_sprite_paths.gd`
    - 새 오버레이 5개 경로 상수 추가.
@@ -169,8 +210,12 @@
    `bazooka`·`bowling_trap`·`suicide_drone` 은 이번 범위가 아니다 — 옛 b2v2 유지.
 3. `godot/scripts/resources/battle_skill_icon_paths.gd` `COMMANDO_SKILL_ICON_PATHS`
    - `commando_pistol` / `ak47` / `net_gun` / `fire_support` 4줄의 경로를 새 구슬로 교체.
-   - 배치 2 에서는 `godot/scripts/hud/commando_firearm_selector_assets.gd` 의 아이콘·반동
-     경로 상수를 교체.
+
+**배치 2 의 배선은 `.gd` 1파일뿐이다**: `godot/scripts/hud/commando_firearm_selector_assets.gd` 의
+아이콘 5 · 반동 시트 4 · 호출권 1 경로 상수 교체(총 10줄). `commando_firearm_selector_renderer.gd`
+의 보정 상수·소스 사각은 **건드리지 않는다**(아트가 그 값에 맞춘다).
+HUD 자산은 `measure_player_sprite_body_insets.py` 의 SOURCE_GLOBS(= `battle_*_sprite_paths.gd`)
+에 안 잡히므로 배치 1 과 달리 **몸 인셋 표·EXPECTED_SKIPS 작업은 없다**.
 
 옛 파일(`weapons_b2_perspective/*`, 옛 구슬·HUD 아이콘)은 **지우지 말 것** — 다른 소비자와
 기준선 씰이 참조한다.
@@ -183,14 +228,19 @@
 3. `./tools/run_warning_scan.ps1 -Paths` 로 만진 `.gd` 3파일.
 4. `./tools/run_smoke_tests.ps1 -Tests @("res://tests/commando_twin_stick_aim_smoke.gd",
    "res://tests/commando_resource_sprite_smoke.gd","res://tests/commando_base_grip_asset_smoke.gd",
-   "res://tests/commando_firearm_selector_renderer_smoke.gd")`
-   — 조준 씰이 **등록부 계약**을 검사한다: 등재한 키는 전부 로드돼야 하고,
+   "res://tests/commando_firearm_selector_renderer_smoke.gd",
+   "res://tests/commando_firearm_pillar_hud_context_smoke.gd")`
+   — 배치 1 의 조준 씰이 **등록부 계약**을 검사한다: 등재한 키는 전부 로드돼야 하고,
    `WEAPON_OVERLAYS` 가 가리키는 `commando_weapon_aim_*` 키는 전부 등재돼야 한다.
-   `commando_firearm_selector_renderer_smoke` 는 기준선 RED(리브랜드 카피)라 **같은 실패
-   목록인지**만 확인하고, 새 실패가 늘면 수리한다.
-5. 실창 확인: `./tools/run_horan_twin_stick_windowed_qa.ps1` (760x750 Vulkan, 21캡처).
-   기본 화기(단총통) 경로가 GREEN 이어야 한다. 나머지 4종은 하네스가 무기를 바꾸지 않으니
-   `.tmp/horan_twin_stick_*/` 캡처로 단총통만 눈으로 확인하고, 4종은 20px 축소 스트립으로 대체.
+   `commando_firearm_selector_renderer_smoke` 는 기준선 RED 2건(리브랜드 카피: Beretta 표시명 /
+   한국어 단총통 이름)이라 **같은 실패 목록인지**만 확인하고, 새 실패가 늘면 수리한다.
+   배치 2 는 경로 상수만 바꾸므로 나머지는 GREEN 이어야 한다.
+5. 실창 확인: `./tools/run_horan_twin_stick_windowed_qa.ps1` (760x750 Vulkan, 21캡처) 로
+   회귀가 없는지 본다(배치 2 는 몸·오버레이를 건드리지 않으므로 그대로 GREEN 이어야 한다).
+   **배치 2 의 본 증거는 HUD 패널 캡처다**: 화기를 5종으로 바꿔 가며 선택기 패널을 찍고,
+   (a) 아이콘이 프레임 안에 들어오는지, (b) 발사 중 반동 시트가 같은 총으로 이어지는지
+   (아이콘→f0~f3→f4 섬광→복귀), (c) 신기화전 호출권 아이콘이 잘리지 않는지 확인해 커밋한다.
+   50~110 px 실크기 스트립도 함께 낸다(배치 1 의 20px 스트립과 같은 취지).
 6. `git diff --check`.
 7. 매니페스트 `godot/assets/sprites/characters/commando/weapons_hwangyeok/
    commando_hwangyeok_firearms_v1_manifest.json`: 파일별 sha256·캔버스·피벗/총구·프롬프트 요지.
